@@ -13,6 +13,7 @@ import {
   WideTopActions,
 } from 'shared/ui'
 import { useBarCollapseOnScroll, useIsWideLayout, useScreenChromePadding } from 'shared/ui/layout'
+import { SplashInsetsGate } from 'shared/ui/splash-screen'
 import { useTheme } from 'shared/ui/theme'
 import { usePullToRefresh } from '../lib/usePullToRefresh'
 import { DynamicSectionsSlider } from './DynamicSectionsSlider'
@@ -51,6 +52,7 @@ export const ListenScreen = () => {
         edges={['top', 'left', 'right']}
         style={[styles.safeArea, { backgroundColor: currentTheme.background }]}
       >
+        <SplashInsetsGate />
         <PullToRefresh onRefresh={refresh} refreshing={isRefreshing}>
           <Animated.ScrollView
             onScroll={onScroll}

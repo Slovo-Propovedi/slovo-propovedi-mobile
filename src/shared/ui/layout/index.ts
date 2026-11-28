@@ -24,7 +24,6 @@ export {
 } from './bottomBarLayout'
 export { nextBarCollapsedState } from './lib/barCollapseScroll'
 export { getIsWideLayoutSync } from './lib/getIsWideLayoutSync'
-export { logInsetsChange } from './lib/insetsDebug'
 export {
   keyboardBottomInsetSv,
   useKeyboardBottomInsetSync,

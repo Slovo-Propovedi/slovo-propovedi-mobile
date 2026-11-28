@@ -3,7 +3,7 @@ import { type SuspenseFallbackProps } from 'expo-router'
 import { useEffect } from 'react'
 import { ActivityIndicator, View } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
-import { initialWindowMetrics, SafeAreaProvider } from 'react-native-safe-area-context'
+import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { watchSessionExpiry } from 'entities/auth'
 import { fetchMyFeatureFlags, hydrateCachedFeatureFlags } from 'entities/feature-flags'
 import { loadHistoryAction } from 'entities/listening-history'
@@ -23,8 +23,14 @@ import { initServerUrlAction, loadHapticsEnabled, loadToursDisabled } from 'shar
 import { reportError } from 'shared/model/error-dialog'
 import { ErrorBoundary, GlobalErrorHandler } from 'shared/ui/error-dialog'
 import { useKeyboardBottomInsetSync } from 'shared/ui/layout'
+import { preventSplashAutoHide, useSplashRelease } from 'shared/ui/splash-screen'
 import { COLORS, NavThemeProvider, ThemeProvider, useTheme } from 'shared/ui/theme'
 import RootLayout from './_RootLayout'
+
+// Must run at module scope, before expo-router's own auto-hide: the native
+// splash then covers the first frames until the start screen reports that its
+// safe-area padding is live (see `useSplashRelease`).
+preventSplashAutoHide()
 
 /**
  * Fallback component shown while the root layout's route content is loading via Suspense.
@@ -40,18 +46,16 @@ export function SuspenseFallback(_props: SuspenseFallbackProps) {
   )
 }
 
-// One provider above the router, on every platform. expo-router mounts its own
-// provider with the native window snapshot (`initialWindowMetrics`) on native
-// (ExpoRoot.js:100-126), so our outer provider brings no cold-start gain there —
-// it only adds a second measurement view (harmless). On web the router's provider
-// starts with `initialMetrics: undefined` (frozen zeros until its probe fills the
-// `env(safe-area-inset-*)` right after mount), so the outer provider is useful;
-// Expo's SSR-hydration caution about a second web provider does not apply, as the
-// web build is a client-only SPA, not a streamed server render. Screens apply the
-// safe area natively (`SafeAreaView`), which cancels a stale-inset frame in
-// pre-draw — no cold-start jump and no rotation shift.
+// One provider above the router content, on every platform. expo-router mounts
+// its own provider outside this tree with `initialMetrics: undefined` on native
+// and renders children only once it has real insets, so these screens inherit
+// live values; a snapshot seed here could only override them with stale ones.
+// On web the router seeds frozen zeros, so this provider's own probe measures
+// `env(safe-area-inset-*)` right after mount; Expo's SSR-hydration caution about
+// a second web provider does not apply, as the web build is a client-only SPA.
 const RootLayoutWithProvider = () => {
   useKeyboardBottomInsetSync()
+  useSplashRelease()
   useEffect(ensureIosWebShellClass, [])
 
   return (
@@ -61,7 +65,7 @@ const RootLayoutWithProvider = () => {
           <ErrorBoundary>
             <NavThemeProvider>
               <GlobalErrorHandler />
-              <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+              <SafeAreaProvider>
                 <RootLayout />
               </SafeAreaProvider>
             </NavThemeProvider>
