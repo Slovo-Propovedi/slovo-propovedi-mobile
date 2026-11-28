@@ -475,6 +475,7 @@ describe('<ListenScreen>', () => {
       StyleSheet.flatten(scrollView?.props.contentContainerStyle)?.paddingBottom,
     ).toBeUndefined()
 
+    // The reserve is a constant: a delivered bottom inset no longer grows it.
     mockBottomInset = 20
     mockedWithTiming.mockClear()
     await act(async () => {
@@ -486,7 +487,7 @@ describe('<ListenScreen>', () => {
       await rerender(<ListenScreen />)
     })
     expect(StyleSheet.flatten(getByTestId(BOTTOM_CHROME_SPACE_TEST_ID).props.style)?.height).toBe(
-      PLAYER_SIZES.wideMiniPlayerHeight + mockBottomInset + BAR_OUTER_GAP,
+      PLAYER_SIZES.wideMiniPlayerHeight + BAR_BOTTOM_INSET_MIN + BAR_OUTER_GAP,
     )
   })
 })

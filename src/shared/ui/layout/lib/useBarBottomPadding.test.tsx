@@ -75,7 +75,7 @@ describe('useBarBottomPadding', () => {
     expect(reportedInset.result.current).toBe(21)
   })
 
-  test('native android: inset 0 -> 12, 34 -> 34, independent of UA', async () => {
+  test('native: the bottom gap is the constant 12, independent of the inset and UA', async () => {
     Platform.OS = 'android'
     setNavigator('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)', 'iPhone')
 
@@ -85,6 +85,6 @@ describe('useBarBottomPadding', () => {
 
     mockBottomInset = 34
     const withInset = await renderHookWithProviders(() => useBarBottomPadding())
-    expect(withInset.result.current).toBe(34)
+    expect(withInset.result.current).toBe(12)
   })
 })

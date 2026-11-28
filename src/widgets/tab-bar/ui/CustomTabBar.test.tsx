@@ -158,32 +158,22 @@ describe('<CustomTabBar>', () => {
   })
 
   const findIslandsRow = () => {
-    const contentHeights = [
+    const rowHeights = [
       BAR_ROW_MIN_HEIGHT + BAR_BOTTOM_INSET_MIN,
       WIDE_BAR_ROW_HEIGHT + BAR_BOTTOM_INSET_MIN,
     ]
 
-    return screen.root?.queryAll(
-      instance =>
-        typeof instance.props.onLayout === 'function' &&
-        contentHeights.includes(StyleSheet.flatten(instance.props.style)?.height),
-    )[0]
+    return screen.root?.queryAll(instance => {
+      const flat = StyleSheet.flatten(instance.props.style)
+
+      return rowHeights.includes(flat?.height) && flat?.paddingBottom === BAR_BOTTOM_INSET_MIN
+    })[0]
   }
 
   const findIslandsRowAtHeight = (rowHeight: number) =>
     screen.root?.queryAll(
-      instance =>
-        typeof instance.props.onLayout === 'function' &&
-        StyleSheet.flatten(instance.props.style)?.height === rowHeight,
+      instance => StyleSheet.flatten(instance.props.style)?.height === rowHeight,
     )[0]
-
-  const fireLayout = async (height: number, width: number) => {
-    const row = findIslandsRow()
-
-    if (!row) throw new Error('islands row not found')
-
-    await fireEvent(row, 'layout', { nativeEvent: { layout: { height, width, x: 0, y: 0 } } })
-  }
 
   const findGlassBlurs = () =>
     screen.root?.queryAll(instance => instance.props.intensity === GLASS.blur.intensity) ?? []
@@ -320,28 +310,14 @@ describe('<CustomTabBar>', () => {
     expect(ctx.get(tabBarHeightAtom)).toBe(BAR_ROW_MIN_HEIGHT + BAR_BOTTOM_INSET_MIN)
   })
 
-  test('a real safe-area inset updates the height in the same render as the row padding', async () => {
+  test('the height stays constant when a bottom inset arrives', async () => {
     mockBottomInset = 34
     const { ctx } = await renderTabBar()
 
-    expect(ctx.get(tabBarHeightAtom)).toBe(BAR_ROW_MIN_HEIGHT + 34)
-    expect(findIslandsRowAtHeight(BAR_ROW_MIN_HEIGHT + 34)).toBeDefined()
-  })
-
-  test('ignores a zero-height layout report', async () => {
-    const { ctx } = await renderTabBar()
-
-    await fireLayout(0, 0)
-
+    // The bottom reserve is decoupled from the insets, so a late delivery
+    // cannot grow the row or settle the pill a step later.
     expect(ctx.get(tabBarHeightAtom)).toBe(BAR_ROW_MIN_HEIGHT + BAR_BOTTOM_INSET_MIN)
-  })
-
-  test('a layout taller than the derived height wins as a floor guard', async () => {
-    const { ctx } = await renderTabBar()
-
-    await fireLayout(140, 320)
-
-    expect(ctx.get(tabBarHeightAtom)).toBe(140)
+    expect(findIslandsRowAtHeight(BAR_ROW_MIN_HEIGHT + BAR_BOTTOM_INSET_MIN)).toBeDefined()
   })
 
   test('holds the portrait chrome width through a rotation', async () => {
@@ -352,9 +328,6 @@ describe('<CustomTabBar>', () => {
       <CustomTabBar state={createMockState(0)} {...props} />,
       { ctx: createCtx() },
     )
-
-    // A real layout pass pins the row at the portrait width.
-    await fireLayout(BAR_ROW_MIN_HEIGHT, mockWindowWidth)
 
     const portraitWidth = layoutBase() - BAR_SIDE_INSET_EXPANDED * 2
 
@@ -408,27 +381,21 @@ describe('<CustomTabBar>', () => {
     expect(styles.islandsRow).not.toHaveProperty('paddingRight')
   })
 
-  test('floors the bottom inset at 12 so the islands sit low without a system inset', async () => {
+  test('keeps the constant 12 bottom gap whatever the system inset', async () => {
     await renderTabBar()
 
     // Literal 12 (not the constant) guards the small bottom gap.
     expect(findIslandsRowAtHeight(BAR_ROW_MIN_HEIGHT + 12)).toBeDefined()
-  })
 
-  test('lifts the row exactly to the safe-area line on 3-button navigation', async () => {
+    // A 3-button-navigation inset (48) and a gesture inset (8) are ignored: the
+    // row never grows or shrinks with the bottom inset.
     mockBottomInset = 48
     await renderTabBar()
+    expect(findIslandsRowAtHeight(BAR_ROW_MIN_HEIGHT + 12)).toBeDefined()
 
-    expect(findIslandsRowAtHeight(BAR_ROW_MIN_HEIGHT + 48)).toBeDefined()
-  })
-
-  test('sits flush on the safe-area line for a real inset below the floor', async () => {
-    // A small real inset (gesture nav on some devices) must place the islands
-    // exactly on the safe-area line, without the extra floor distance.
     mockBottomInset = 8
     await renderTabBar()
-
-    expect(findIslandsRowAtHeight(BAR_ROW_MIN_HEIGHT + 8)).toBeDefined()
+    expect(findIslandsRowAtHeight(BAR_ROW_MIN_HEIGHT + 12)).toBeDefined()
   })
 
   test('renders the expanded island at the expanded height', async () => {

@@ -137,9 +137,9 @@ describe('getMiniPlayerGeometry compact position contract', () => {
 })
 
 describe('getMiniPlayerGeometry wide layout', () => {
-  // The wide pill's bottom inset comes from the chrome's bottom padding
-  // (`useBarBottomPadding`): the real safe-area line on a tablet, the desktop-web
-  // floor or the iOS-web islands gap — never a platform switch.
+  // The wide pill's bottom offset comes from the chrome's bottom padding
+  // (`useBarBottomPadding`): the constant native gap, the desktop-web floor or
+  // the iOS-web islands gap — never a platform switch in the geometry.
   const IPAD_BOTTOM_INSET = 20
   const DESKTOP_WEB_FLOOR = 25
 

@@ -68,7 +68,7 @@ describe('useScreenChromePadding', () => {
     })
   })
 
-  test('compact: the bottom reserve follows the insets in the same render, not the atom', async () => {
+  test('compact: the bottom reserve is constant and ignores both the inset and the atom', async () => {
     mockWindowWidth = 390
     mockBottomInset = 24
     // A post-rotation atom still carries the other orientation's height; it must
@@ -76,19 +76,17 @@ describe('useScreenChromePadding', () => {
     setTabBarHeight(getSharedTestCtx(), 200)
 
     const { rerender, result } = await renderHookWithProviders(() => useScreenChromePadding())
+    const constantReserve =
+      BAR_ROW_MIN_HEIGHT + BAR_BOTTOM_INSET_MIN + PLAYER_SIZES.miniPlayerHeight
 
-    expect(result.current.bottomChromeHeight).toBe(
-      BAR_ROW_MIN_HEIGHT + 24 + PLAYER_SIZES.miniPlayerHeight,
-    )
+    expect(result.current.bottomChromeHeight).toBe(constantReserve)
 
     mockBottomInset = 0
     await act(async () => {
       await rerender(undefined)
     })
 
-    expect(result.current.bottomChromeHeight).toBe(
-      BAR_ROW_MIN_HEIGHT + BAR_BOTTOM_INSET_MIN + PLAYER_SIZES.miniPlayerHeight,
-    )
+    expect(result.current.bottomChromeHeight).toBe(constantReserve)
   })
 
   test('wide: the island clearance and the first-content gap live in scroll content', async () => {
@@ -107,7 +105,7 @@ describe('useScreenChromePadding', () => {
     )
   })
 
-  test('wide native: the mini pill rests on the real safe-area line (iPad 20)', async () => {
+  test('wide native: the mini pill uses the constant bottom gap, not the inset (iPad 20)', async () => {
     Platform.OS = 'android'
     mockWindowWidth = 768
     mockBottomInset = 20
@@ -117,18 +115,21 @@ describe('useScreenChromePadding', () => {
     // The pill grew to 64; the screen's bottom reservation follows it.
     expect(PLAYER_SIZES.wideMiniPlayerHeight).toBe(64)
     expect(result.current).toMatchObject({
-      bottomBarHeight: WIDE_BAR_ROW_HEIGHT + 20,
-      bottomChromeHeight: 64 + 20 + BAR_OUTER_GAP,
+      bottomBarHeight: WIDE_BAR_ROW_HEIGHT + BAR_BOTTOM_INSET_MIN,
+      bottomChromeHeight: 64 + BAR_BOTTOM_INSET_MIN + BAR_OUTER_GAP,
       topChromeHeight: mockTopInset + BAR_TOP_ISLAND_MARGIN + WIDE_BAR_ROW_HEIGHT + BAR_OUTER_GAP,
       topChromeScrollInset:
         BAR_TOP_ISLAND_MARGIN + WIDE_BAR_ROW_HEIGHT + BAR_OUTER_GAP + WIDE_CONTENT_TOP_GAP,
     })
-    expect(result.current.bottomChromeSpaceStyle).toEqual({ height: 64 + 20 + BAR_OUTER_GAP })
+    expect(result.current.bottomChromeSpaceStyle).toEqual({
+      height: 64 + BAR_BOTTOM_INSET_MIN + BAR_OUTER_GAP,
+    })
   })
 
-  test('wide native: inset-less frames keep the chrome clearance floor', async () => {
+  test('wide native: a larger bottom inset is ignored too', async () => {
     Platform.OS = 'android'
     mockWindowWidth = 768
+    mockBottomInset = 34
 
     const { result } = await renderHookWithProviders(() => useScreenChromePadding())
 

@@ -35,11 +35,11 @@ describe('bottom bar geometry', () => {
 })
 
 describe('getBarBottomPadding', () => {
-  test('native: a real inset wins and the inset-less floor stays 12', () => {
+  test('native: the bottom padding is the constant 12 and ignores the inset', () => {
     expect(BAR_BOTTOM_INSET_MIN).toBe(12)
     expect(getBarBottomPadding(0, false)).toBe(12)
-    expect(getBarBottomPadding(8, false)).toBe(8)
-    expect(getBarBottomPadding(34, false)).toBe(34)
+    expect(getBarBottomPadding(8, false)).toBe(12)
+    expect(getBarBottomPadding(34, false)).toBe(12)
   })
 
   test('web: the visible gap cannot be smaller than the side insets', () => {

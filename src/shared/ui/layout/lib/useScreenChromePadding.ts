@@ -21,11 +21,10 @@ import { useIsWideLayout } from './useIsWideLayout'
  * CONTENT height — the derived row also carries the bottom padding, which must
  * not inflate the top chrome.
  *
- * The bar height is derived from the layout mode and the live insets, never from
- * `tabBarHeightAtom`: the atom is published a React hop after the insets commit
- * and still holds the other orientation's height right after a rotation, so
- * reading it here would settle the content's top and bottom paddings in
- * different commits. The atom remains the player worklet channel only.
+ * The bar height is derived from the layout mode and the CONSTANT chrome bottom
+ * padding (the bottom inset is off), never from `tabBarHeightAtom`: the atom is
+ * published a React hop later and would split the content's top and bottom
+ * paddings across commits. The atom remains the player worklet channel only.
  *
  * `topChromeScrollInset` is the part of `topChromeHeight` that belongs to a
  * scroll container's CONTENT, not to the screen layout: the safe-area strip
@@ -36,11 +35,8 @@ import { useIsWideLayout } from './useIsWideLayout'
  * `bottomChromeSpaceStyle` is the animated `height` of a trailing spacer that
  * replaces the content's bottom padding: an animated `paddingBottom` inside
  * `contentContainerStyle` is not supported by Reanimated, so the reserve lives
- * in a spacer instead. The spacer snaps on every change — the tween is gone on
- * purpose, so a rotation's reflow stays sharp and the real shift is visible.
- * Shortcut: only the main and search tab scrollers consume the spacer so far;
- * the remaining `bottomChromeHeight` consumers still pad statically — see
- * docs/debt.md.
+ * in a spacer instead. The spacer height is constant per layout mode (the bottom
+ * inset is off), so it never re-settles on an inset delivery.
  */
 export const useScreenChromePadding = (): {
   bottomBarHeight: number

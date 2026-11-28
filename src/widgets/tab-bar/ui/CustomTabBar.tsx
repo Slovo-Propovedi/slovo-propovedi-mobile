@@ -35,7 +35,7 @@ export const CustomTabBar = ({
   // orientations, so a rotation re-centres it (native flex) without resizing it.
   const layoutBaseWidth = useLayoutBaseWidth()
   const isWide = useIsWideLayout()
-  const { bottomPadding, onLayout } = useTabBarMeasurement()
+  const { bottomPadding } = useTabBarMeasurement()
   const activeRouteKey = useActiveTabRouteKey(state.routes, state.index)
   const visibleRoutes = getVisibleTabRoutes(state.routes)
   const morph = useTabIslandMorph({
@@ -82,7 +82,6 @@ export const CustomTabBar = ({
       style={getFloatingContainerStyle(isWide, insets.top, keyboardLiftStyle, shiftStyle)}
     >
       <Animated.View
-        onLayout={onLayout}
         pointerEvents='box-none'
         style={getIslandsRowStyle(isWide, bottomPadding, layoutBaseWidth, rowInsets)}
       >

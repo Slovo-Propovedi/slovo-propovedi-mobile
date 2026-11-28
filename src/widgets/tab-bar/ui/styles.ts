@@ -63,7 +63,7 @@ export const styles = {
   },
   // Fixed-height row keeps the measured tab-bar height stable across the morph;
   // only the island inside it changes width. The island anchors to the content
-  // box's bottom edge so its silhouette sits flush on the safe-area line
+  // box's bottom edge so its silhouette sits on the bottom padding line
   // (Issue #153), never floating above it by the leftover centering space.
   // The horizontal padding is NOT static: useRowInsetStyle animates it between
   // the expanded and the one-line side insets (longhand paddings only — an

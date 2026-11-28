@@ -53,9 +53,9 @@ export const getCompactMiniPlayerGeometry = ({
   // up with the row's inner edges on every width and in every bar state.
   const sideInset = getBarSideInset(progress)
   const innerWidth = columnWidth - sideInset * 2
-  // The derived row height includes the bottom safe-area padding and its fixed
+  // The derived row height includes the constant bottom padding and its fixed
   // BAR_ROW_MIN_HEIGHT content box, with the islands anchored to the box's
-  // bottom edge (the safe-area line). The expanded pill therefore rests one
+  // bottom edge (the bottom padding line). The expanded pill therefore rests one
   // pill-row gap above the expanded island's top edge — visibly detached, the
   // Apple Music floating pair (Issue #153).
   const expandedBottom = tabBarHeight - BAR_EXPANDED_ISLAND_TOP_MARGIN + BAR_PILL_ROW_GAP

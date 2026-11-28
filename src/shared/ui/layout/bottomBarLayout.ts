@@ -17,10 +17,10 @@ export const TAB_BAR_ISLAND_HEIGHT_EXPANDED = 60 as const
 // taller mini pill below it (user feedback 2026-11-27). Constant, never morphed.
 export const WIDE_TAB_ISLAND_HEIGHT = 48 as const
 // The expanded island's top edge sits this far below the row's top edge: the
-// islands are anchored to the row's bottom edge (the safe-area line), so the
-// gap is the unused space above the expanded island. The row's measured height
-// already includes the bottom safe-area padding, which keeps the offset valid
-// for any inset.
+// islands are anchored to the row's bottom edge (the bottom padding line), so
+// the gap is the unused space above the expanded island. The row's derived
+// height already includes the constant bottom padding, which keeps the offset
+// valid always.
 export const BAR_EXPANDED_ISLAND_TOP_MARGIN = BAR_ROW_MIN_HEIGHT - TAB_BAR_ISLAND_HEIGHT_EXPANDED
 // Wide row content height: the slim wide island plus the same bottom-anchor
 // slack the compact row keeps above its expanded island. The row height is a
@@ -89,9 +89,10 @@ export const getBarSideInset = (oneLineProgress: number): number => {
 
   return BAR_SIDE_INSET_EXPANDED + (BAR_SIDE_INSET_COLLAPSED - BAR_SIDE_INSET_EXPANDED) * progress
 }
-// Bottom clearance below the islands for inset-less screens that still need it
-// (desktop web, mobile browsers, and the early native frames before insets are
-// measured). A real inset places the islands flush on the safe-area line instead.
+// Constant bottom clearance below the islands on native. The bottom inset is
+// deliberately NOT applied: the chrome sits this far above the physical bottom
+// edge in every case, so its height never depends on a late bottom-inset
+// delivery and cannot settle a step after the first frame.
 export const BAR_BOTTOM_INSET_MIN = 12 as const
 // Equals BAR_SIDE_INSET_EXPANDED (25) — the web bottom gap mirrors the expanded chrome
 // side insets; keep in sync.
@@ -105,13 +106,12 @@ const BAR_BOTTOM_INSET_WEB = 25 as const
 // this gap, so the env() probe is deliberately ignored: it double-counts the OS
 // band whenever it reports one.
 export const IOS_WEB_ISLANDS_GAP = 21 as const
-// Bottom padding of the floating chrome: on web the visible bottom gap is at
-// least BAR_BOTTOM_INSET_WEB (the expanded chrome's side insets on
-// desktop/Android); max() lets a larger real inset (installed PWA safe-area
-// line) win; native keeps flush-on-inset and the 12 floor only for inset-less
-// early frames.
+// Bottom padding of the floating chrome: native is the constant
+// BAR_BOTTOM_INSET_MIN (bottom inset off by design). On web the visible gap is
+// at least BAR_BOTTOM_INSET_WEB (the expanded chrome's side insets); max() lets
+// a larger real inset (installed PWA safe-area line) win.
 export const getBarBottomPadding = (bottomInset: number, isWeb = false): number => {
-  if (!isWeb) return bottomInset > 0 ? bottomInset : BAR_BOTTOM_INSET_MIN
+  if (!isWeb) return BAR_BOTTOM_INSET_MIN
 
   return Math.max(bottomInset, BAR_BOTTOM_INSET_WEB)
 }
