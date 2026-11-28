@@ -12,6 +12,7 @@ import {
   PullToRefresh,
   WideTopActions,
 } from 'shared/ui'
+import { InsetSyncView } from 'shared/ui/inset-sync'
 import {
   useBarCollapseOnScroll,
   useIsWideLayout,
@@ -28,6 +29,10 @@ import { ListenTopRow } from './ListenTopRow'
 import { MyPlaylistsSlider } from './MyPlaylistsSlider'
 
 const BOTTOM_CHROME_SPACE_TEST_ID = 'bottom-chrome-space'
+
+// Stage-1 inset-sync prototype: flip to true to capture the native per-dispatch
+// WindowInsets sequence with `adb logcat -s INSETSYNC`. Off by default.
+const INSET_SYNC_DEBUG_LOGGING = false
 
 export const ListenScreen = () => {
   const { currentTheme } = useTheme()
@@ -53,49 +58,51 @@ export const ListenScreen = () => {
   const canOpenAdminPanel = authStatus === 'authenticated' && canAccessAdmin(authUser)
 
   return (
-    <BlurBackdrop routeKey={BLUR_TARGET_ROUTES.listen}>
-      <View
-        style={[
-          styles.container,
-          {
-            backgroundColor: currentTheme.background,
-            paddingLeft: insets.left,
-            paddingRight: insets.right,
-            paddingTop: insets.top,
-          },
-        ]}
-      >
-        <SplashInsetsGate />
-        <PullToRefresh onRefresh={refresh} refreshing={isRefreshing}>
-          <Animated.ScrollView
-            onScroll={onScroll}
-            ref={tourScrollableRef}
-            scrollEventThrottle={16}
-            keyboardDismissMode='on-drag'
-            keyboardShouldPersistTaps='handled'
-            onContentSizeChange={onContentSizeChange}
-            contentContainerStyle={[{ paddingTop: topChromeScrollInset }]}
-            style={[styles.scroll, { backgroundColor: currentTheme.background }]}
-            refreshControl={createRefreshControl(
-              isRefreshing,
-              refresh,
-              currentTheme.primary,
-              topChromeScrollInset,
-            )}
-          >
-            {!isWide && <ListenTopRow showAdminButton={canOpenAdminPanel} />}
-            <DynamicSectionsSlider onboardingTargetId='listen.sections' />
-            <MyPlaylistsSlider
-              onboardingTargetId='listen.my-playlists'
-              titleOnboardingTargetId='listen.my-playlists-title'
-            />
-            <Animated.View style={bottomChromeSpaceStyle} testID={BOTTOM_CHROME_SPACE_TEST_ID} />
-          </Animated.ScrollView>
-          <WideTopActions>
-            <ListenTopActions showAdminButton={canOpenAdminPanel} />
-          </WideTopActions>
-        </PullToRefresh>
-      </View>
-    </BlurBackdrop>
+    <InsetSyncView debugLogging={INSET_SYNC_DEBUG_LOGGING}>
+      <BlurBackdrop routeKey={BLUR_TARGET_ROUTES.listen}>
+        <View
+          style={[
+            styles.container,
+            {
+              backgroundColor: currentTheme.background,
+              paddingLeft: insets.left,
+              paddingRight: insets.right,
+              paddingTop: insets.top,
+            },
+          ]}
+        >
+          <SplashInsetsGate />
+          <PullToRefresh onRefresh={refresh} refreshing={isRefreshing}>
+            <Animated.ScrollView
+              onScroll={onScroll}
+              ref={tourScrollableRef}
+              scrollEventThrottle={16}
+              keyboardDismissMode='on-drag'
+              keyboardShouldPersistTaps='handled'
+              onContentSizeChange={onContentSizeChange}
+              contentContainerStyle={[{ paddingTop: topChromeScrollInset }]}
+              style={[styles.scroll, { backgroundColor: currentTheme.background }]}
+              refreshControl={createRefreshControl(
+                isRefreshing,
+                refresh,
+                currentTheme.primary,
+                topChromeScrollInset,
+              )}
+            >
+              {!isWide && <ListenTopRow showAdminButton={canOpenAdminPanel} />}
+              <DynamicSectionsSlider onboardingTargetId='listen.sections' />
+              <MyPlaylistsSlider
+                onboardingTargetId='listen.my-playlists'
+                titleOnboardingTargetId='listen.my-playlists-title'
+              />
+              <Animated.View style={bottomChromeSpaceStyle} testID={BOTTOM_CHROME_SPACE_TEST_ID} />
+            </Animated.ScrollView>
+            <WideTopActions>
+              <ListenTopActions showAdminButton={canOpenAdminPanel} />
+            </WideTopActions>
+          </PullToRefresh>
+        </View>
+      </BlurBackdrop>
+    </InsetSyncView>
   )
 }

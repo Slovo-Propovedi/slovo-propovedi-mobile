@@ -82,6 +82,7 @@
     "expo-splash-screen": "~58.0.15",
     "expo-status-bar": "~58.0.5",
     "expo-updates": "~58.0.23",
+    "inset-sync": "file:./modules/inset-sync",
     "jest": "~30.5.2",
     "react": "19.3.0",
     "react-dom": "19.3.0",
