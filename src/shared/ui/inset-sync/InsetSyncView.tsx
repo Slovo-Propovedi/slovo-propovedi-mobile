@@ -1,6 +1,5 @@
 import { type ReactNode, useCallback, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { acquireInsetSyncNativeView } from './acquireInsetSyncNativeView'
 import { INSET_SYNC_TOP_LEFT_RIGHT_EDGES, type InsetSyncEdge } from './edges'
 import { type InsetSyncEvent, type PaddingInsets } from './types'
@@ -18,42 +17,17 @@ export interface InsetSyncViewProps {
 const isSameInsets = (current: PaddingInsets, next: PaddingInsets) =>
   current.top === next.top && current.left === next.left && current.right === next.right
 
-// Non-Android fallback (iOS, web, a build without the native module): the same
-// edges are applied from the live safe-area delivery. It is deliberately not a
-// cache — the retired JS top/lateral pipeline carried the lag this view removes.
-const FallbackInsetView = ({
-  children,
-  edges,
-}: {
-  children?: ReactNode
-  edges: InsetSyncEdge[]
-}) => {
-  const insets = useSafeAreaInsets()
-
-  return (
-    <View
-      style={[
-        styles.fill,
-        {
-          paddingLeft: edges.includes('left') ? insets.left : 0,
-          paddingRight: edges.includes('right') ? insets.right : 0,
-          paddingTop: edges.includes('top') ? insets.top : 0,
-        },
-      ]}
-    >
-      {children}
-    </View>
-  )
-}
-
 /**
- * Sole top/lateral padding authority for the below-status-bar screens. On
- * Android the native view applies the system WindowInsets synchronously during
- * the dispatch, so the first frame after a rotation is already inset. It also
- * emits the values it applied, and they are echoed back as `paddingInsets`
- * here: the native setter re-applies the same padding on the next JS commits,
- * which otherwise reset the view's padding. Everywhere else the fallback pads
- * from the live safe-area delivery.
+ * Native first-frame bridge for the top/lateral safe-area insets on Android.
+ *
+ * At rest the content is positioned by the JS paddings the screens apply from
+ * the per-orientation cache (`useOrientationInsets`): Fabric children are laid
+ * out by Yoga and ignore a parent's native padding. The native view applies the
+ * same values synchronously during the system dispatch, covering the frames
+ * between the window relayout and the JS commit; that commit then lands the
+ * root padding with the same values, so the handoff never doubles the inset.
+ * On every other platform (and without the module) the wrapper is a layout
+ * passthrough — the JS root padding is the only padding there.
  * @param root0 - Component props.
  * @param root0.children - Screen content.
  * @param root0.debugLogging - Native per-dispatch logging.
@@ -78,7 +52,7 @@ export const InsetSyncView = ({
     setPaddingInsets(next)
   }, [])
 
-  if (!NativeInsetSyncView) return <FallbackInsetView edges={edges}>{children}</FallbackInsetView>
+  if (!NativeInsetSyncView) return <View style={styles.fill}>{children}</View>
 
   return (
     <NativeInsetSyncView

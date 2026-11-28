@@ -2,14 +2,13 @@ import { useAtom } from '@reatom/npm-react'
 import { usePathname } from 'expo-router'
 import { useCallback, useRef } from 'react'
 import { View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useAddToPlaylistModal } from 'features/add-to-playlist'
 import { useTourActionRegistrar } from 'features/onboarding'
 import { useSearchUrlSync, useSermonPlayback } from 'features/sermon-search'
 import { type SermonData } from 'entities/sermon'
 import { BLUR_TARGET_ROUTES, BlurBackdrop } from 'shared/ui'
 import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
-import { useScreenChromePadding } from 'shared/ui/layout'
+import { useOrientationInsets, useScreenChromePadding } from 'shared/ui/layout'
 import { useTheme } from 'shared/ui/theme'
 import { useClearSearchOnLeave } from '../lib/useClearSearchOnLeave'
 import { useSearchNavigation } from '../lib/useSearchNavigation'
@@ -28,12 +27,13 @@ const CLOSE_SERMON_PICKER_ACTION_ID = 'close-sermon-playlist-picker'
  * exactly as on a first visit.
  */
 export const SearchTabScreen = () => {
-  const { top: safeAreaTop } = useSafeAreaInsets()
+  const insets = useOrientationInsets()
   const { topChromeHeight } = useScreenChromePadding()
-  // The resolved top edge: the field pill needs the higher of the live safe
-  // area and the wide island band, so the top stays a computed layout padding.
-  // The lateral cutout edges are applied natively by the wrapper.
-  const topPadding = Math.max(safeAreaTop, topChromeHeight)
+  // The resolved top edge: the field pill needs the higher of the safe area and
+  // the wide island band, so the top is a layout padding beside the lateral
+  // ones, all taken from the per-orientation cache. The native wrapper carries
+  // the same lateral values as the first-frame bridge.
+  const topPadding = Math.max(insets.top, topChromeHeight)
   const { currentTheme } = useTheme()
   const pathname = usePathname()
   useClearSearchOnLeave(pathname)
@@ -64,6 +64,8 @@ export const SearchTabScreen = () => {
             styles.container,
             {
               backgroundColor: currentTheme.background,
+              paddingLeft: insets.left,
+              paddingRight: insets.right,
               paddingTop: topPadding,
             },
           ]}

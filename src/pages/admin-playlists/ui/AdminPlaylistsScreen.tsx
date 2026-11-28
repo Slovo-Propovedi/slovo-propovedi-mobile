@@ -9,7 +9,7 @@ import {
   WideTopActions,
 } from 'shared/ui'
 import { INSET_SYNC_TOP_LEFT_RIGHT_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
-import { useIsWideLayout, useScreenChromePadding } from 'shared/ui/layout'
+import { useIsWideLayout, useOrientationInsets, useScreenChromePadding } from 'shared/ui/layout'
 import { INDENTS, useTheme } from 'shared/ui/theme'
 import { type AdminPlaylistsListItem } from '../lib/playlistListItem'
 import { useAdminPlaylists } from '../lib/useAdminPlaylists'
@@ -32,6 +32,7 @@ const PlaylistSkeletonList = () => (
 
 export const AdminPlaylistsScreen = () => {
   const isWide = useIsWideLayout()
+  const insets = useOrientationInsets()
   const { bottomBarHeight, topChromeScrollInset: scrollInset } = useScreenChromePadding()
   const router = useRouter()
   const { currentTheme } = useTheme()
@@ -65,6 +66,9 @@ export const AdminPlaylistsScreen = () => {
             styles.container,
             {
               backgroundColor: currentTheme.background,
+              paddingLeft: insets.left,
+              paddingRight: insets.right,
+              paddingTop: insets.top,
             },
           ]}
         >

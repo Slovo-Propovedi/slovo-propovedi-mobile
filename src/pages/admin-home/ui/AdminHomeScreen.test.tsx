@@ -13,6 +13,7 @@ import {
 } from 'shared/api/generated'
 import { renderWithProviders } from 'shared/mocks'
 import { mockMeasureInWindow } from 'shared/mocks/measure'
+import { resetInsetsCacheForTests } from 'shared/ui/layout'
 import { AdminHomeScreen } from './AdminHomeScreen'
 
 const COMPACT_DIMENSIONS = { fontScale: 1, height: 390, width: 844 }
@@ -25,13 +26,19 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
 }))
 
 let mockTopInset = 24
+let mockLeftInset = 0
 
 jest.mock('react-native-safe-area-context', () => {
   const actual = jest.requireActual('react-native-safe-area-context')
 
   return {
     ...actual,
-    useSafeAreaInsets: () => ({ bottom: 0, left: 0, right: 0, top: mockTopInset }),
+    useSafeAreaInsets: () => ({
+      bottom: 0,
+      left: mockLeftInset,
+      right: 0,
+      top: mockTopInset,
+    }),
   }
 })
 
@@ -104,6 +111,22 @@ const SERMONS_COUNT = 21
 
 const SCROLL_HOST_TYPES = new Set(['RCTScrollView', 'ScrollView'])
 
+// The screen root is the only padded ancestor of the scroll host; the wrapper
+// stays as the native first-frame bridge beside the cache-driven JS padding.
+const rootPadding = (edge: 'paddingLeft' | 'paddingTop'): number => {
+  const [scrollHost] =
+    screen.root?.queryAll(instance => SCROLL_HOST_TYPES.has(String(instance.type))) ?? []
+  let padding = 0
+  let current: null | TestInstance = scrollHost ?? null
+
+  while (current !== null) {
+    padding += StyleSheet.flatten(current.props.style)?.[edge] ?? 0
+    current = current.parent
+  }
+
+  return padding
+}
+
 const findRefreshControl = (element: TestInstance) => {
   let current: null | TestInstance = element
 
@@ -147,6 +170,8 @@ describe('<AdminHomeScreen>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockTopInset = 24
+    mockLeftInset = 0
+    resetInsetsCacheForTests()
     mockUseWindowDimensions.mockReturnValue(COMPACT_DIMENSIONS)
     mockMeasureInWindow({ height: 44, width: 44, x: 300, y: 60 })
     mockSectionControllerFindAll.mockResolvedValue(
@@ -164,10 +189,13 @@ describe('<AdminHomeScreen>', () => {
     jest.restoreAllMocks()
   })
 
-  test('applies the top and lateral insets natively at the root', async () => {
+  test('applies the cached top and lateral insets at the screen root', async () => {
+    mockLeftInset = 8
     const { getByText } = await renderAdminHome('admin')
 
     expect(getByText('INSET_EDGES:top|left|right')).toBeTruthy()
+    expect(rootPadding('paddingTop')).toBe(24)
+    expect(rootPadding('paddingLeft')).toBe(8)
   })
 
   test('renders the back button, the title and the user caption', async () => {

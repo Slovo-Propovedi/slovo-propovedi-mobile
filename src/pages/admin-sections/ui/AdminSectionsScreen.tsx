@@ -10,7 +10,7 @@ import {
   WideTopActions,
 } from 'shared/ui'
 import { INSET_SYNC_TOP_LEFT_RIGHT_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
-import { useIsWideLayout, useScreenChromePadding } from 'shared/ui/layout'
+import { useIsWideLayout, useOrientationInsets, useScreenChromePadding } from 'shared/ui/layout'
 import { INDENTS, useTheme } from 'shared/ui/theme'
 import { type AdminSectionListItem } from '../lib/sectionListItem'
 import { useAdminSections } from '../lib/useAdminSections'
@@ -32,6 +32,7 @@ const SectionSkeletonList = () => (
 
 export const AdminSectionsScreen = () => {
   const isWide = useIsWideLayout()
+  const insets = useOrientationInsets()
   const { bottomBarHeight, topChromeScrollInset } = useScreenChromePadding()
   const router = useRouter()
   const { currentTheme } = useTheme()
@@ -58,6 +59,9 @@ export const AdminSectionsScreen = () => {
             styles.container,
             {
               backgroundColor: currentTheme.background,
+              paddingLeft: insets.left,
+              paddingRight: insets.right,
+              paddingTop: insets.top,
             },
           ]}
         >

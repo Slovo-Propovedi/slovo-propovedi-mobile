@@ -1,7 +1,9 @@
-import { act, fireEvent, waitFor, within } from '@testing-library/react-native'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
 import { type TestInstance } from 'test-renderer'
 import { sermonsMocks } from 'shared/api/generated'
 import { renderWithProviders } from 'shared/mocks'
+import { resetInsetsCacheForTests } from 'shared/ui/layout'
 import { AdminSermonsScreen } from './AdminSermonsScreen'
 
 // MarqueeText renders the title twice (visible + measurer), so a single-Text
@@ -67,17 +69,37 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
 }))
 
 let mockTopInset = 24
+let mockLeftInset = 0
 
 jest.mock('react-native-safe-area-context', () => {
   const actual = jest.requireActual('react-native-safe-area-context')
 
   return {
     ...actual,
-    useSafeAreaInsets: () => ({ bottom: 0, left: 0, right: 0, top: mockTopInset }),
+    useSafeAreaInsets: () => ({
+      bottom: 0,
+      left: mockLeftInset,
+      right: 0,
+      top: mockTopInset,
+    }),
   }
 })
 
-// The screen root is the only padded ancestor of the scroll host.
+// The screen root is the only padded ancestor of the scroll host; the wrapper
+// stays as the native first-frame bridge beside the cache-driven JS padding.
+const rootPadding = (edge: 'paddingLeft' | 'paddingTop'): number => {
+  const [scrollHost] =
+    screen.root?.queryAll(instance => SCROLL_HOST_TYPES.has(String(instance.type))) ?? []
+  let padding = 0
+  let current: null | TestInstance = scrollHost ?? null
+
+  while (current !== null) {
+    padding += StyleSheet.flatten(current.props.style)?.[edge] ?? 0
+    current = current.parent
+  }
+
+  return padding
+}
 const hasScrollAncestor = (element: TestInstance): boolean => {
   let current: null | TestInstance = element.parent
 
@@ -104,15 +126,20 @@ describe('<AdminSermonsScreen>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockTopInset = 24
+    mockLeftInset = 0
+    resetInsetsCacheForTests()
     mockUseWindowDimensions.mockReturnValue(WIDE_DIMENSIONS)
   })
 
-  test('applies the top and lateral insets natively at the root', async () => {
+  test('applies the cached top and lateral insets at the screen root', async () => {
     mockFindAll.mockResolvedValue({ count: 0, nextCursor: null, sermons: [] })
+    mockLeftInset = 8
 
     const { getByText } = await renderWithProviders(<AdminSermonsScreen />)
 
     expect(getByText('INSET_EDGES:top|left|right')).toBeTruthy()
+    expect(rootPadding('paddingTop')).toBe(24)
+    expect(rootPadding('paddingLeft')).toBe(8)
   })
 
   test('renders sermons with the preacher subtitle and media badges', async () => {

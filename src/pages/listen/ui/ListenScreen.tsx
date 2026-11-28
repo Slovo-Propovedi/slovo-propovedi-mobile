@@ -13,7 +13,12 @@ import {
   WideTopActions,
 } from 'shared/ui'
 import { INSET_SYNC_TOP_LEFT_RIGHT_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
-import { useBarCollapseOnScroll, useIsWideLayout, useScreenChromePadding } from 'shared/ui/layout'
+import {
+  useBarCollapseOnScroll,
+  useIsWideLayout,
+  useOrientationInsets,
+  useScreenChromePadding,
+} from 'shared/ui/layout'
 import { SplashInsetsGate } from 'shared/ui/splash-screen'
 import { useTheme } from 'shared/ui/theme'
 import { usePullToRefresh } from '../lib/usePullToRefresh'
@@ -27,6 +32,7 @@ const BOTTOM_CHROME_SPACE_TEST_ID = 'bottom-chrome-space'
 
 export const ListenScreen = () => {
   const { currentTheme } = useTheme()
+  const insets = useOrientationInsets()
   const isBarCollapseSuspended = useIsBarCollapseSuspended()
   const isWide = useIsWideLayout()
   const { bottomChromeSpaceStyle, topChromeScrollInset } = useScreenChromePadding()
@@ -55,6 +61,9 @@ export const ListenScreen = () => {
             styles.container,
             {
               backgroundColor: currentTheme.background,
+              paddingLeft: insets.left,
+              paddingRight: insets.right,
+              paddingTop: insets.top,
             },
           ]}
         >

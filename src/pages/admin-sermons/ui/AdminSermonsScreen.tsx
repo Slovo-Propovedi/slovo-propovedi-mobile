@@ -1,32 +1,30 @@
 import { useRouter } from 'expo-router'
-import { FlatList, Text, View } from 'react-native'
+import { FlatList, View } from 'react-native'
 import { type APITypes } from 'shared/api'
 import {
   BLUR_TARGET_ROUTES,
   BlurBackdrop,
   createRefreshControl,
-  EmptyState,
   PullToRefresh,
   WideTopActions,
 } from 'shared/ui'
 import { INSET_SYNC_TOP_LEFT_RIGHT_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
-import { useIsWideLayout, useScreenChromePadding } from 'shared/ui/layout'
+import { useIsWideLayout, useOrientationInsets, useScreenChromePadding } from 'shared/ui/layout'
 import { INDENTS, useTheme } from 'shared/ui/theme'
 import { useAdminSermons } from '../lib/useAdminSermons'
 import { AdminSermonRow } from './AdminSermonRow'
+import { AdminSermonsEmpty } from './AdminSermonsEmpty'
 import { AdminSermonsHeader } from './AdminSermonsHeader'
-import { AdminSermonSkeletonList } from './AdminSermonSkeletonList'
 import { AdminSermonsRetryFooter } from './AdminSermonsRetryFooter'
 import { AdminSermonsTopActions } from './AdminSermonsTopActions'
 import { styles } from './styles'
 
 const CREATE_ROUTE = '/admin/sermons/create'
-const LOAD_ERROR_MESSAGE = 'Не удалось загрузить проповеди'
-const EMPTY_MESSAGE = 'Проповедей пока нет'
 const LIST_TEST_ID = 'admin-sermons-list'
 
 export const AdminSermonsScreen = () => {
   const isWide = useIsWideLayout()
+  const insets = useOrientationInsets()
   const { bottomBarHeight, topChromeScrollInset: scrollInset } = useScreenChromePadding()
   const router = useRouter()
   const { currentTheme } = useTheme()
@@ -68,6 +66,9 @@ export const AdminSermonsScreen = () => {
             styles.container,
             {
               backgroundColor: currentTheme.background,
+              paddingLeft: insets.left,
+              paddingRight: insets.right,
+              paddingTop: insets.top,
             },
           ]}
         >
@@ -79,6 +80,7 @@ export const AdminSermonsScreen = () => {
               data={isLoading ? [] : sermons}
               onEndReached={() => void loadMore()}
               refreshControl={createRefreshControl(isRefreshing, refresh, primary, scrollInset)}
+              ListEmptyComponent={<AdminSermonsEmpty isError={isError} isLoading={isLoading} />}
               renderItem={({ item }) => (
                 <AdminSermonRow item={item} onPress={() => openSermon(item)} />
               )}
@@ -92,17 +94,6 @@ export const AdminSermonsScreen = () => {
                   loadMoreFailed={loadMoreFailed}
                   onRetry={() => void loadMore()}
                 />
-              }
-              ListEmptyComponent={
-                isLoading ? (
-                  <AdminSermonSkeletonList />
-                ) : isError ? (
-                  <Text style={[styles.error, { color: currentTheme.textMuted }]}>
-                    {LOAD_ERROR_MESSAGE}
-                  </Text>
-                ) : (
-                  <EmptyState message={EMPTY_MESSAGE} />
-                )
               }
               ListHeaderComponent={
                 <AdminSermonsHeader

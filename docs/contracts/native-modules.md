@@ -52,7 +52,7 @@ stack: CodedError ← applyMetadata ← anonymous (setInterval retry callback)
 
 `modules/inset-sync` — локальный Expo-модуль **с view** (не просто функции): регистрация через DSL `View(InsetSyncView::class)` в `ModuleDefinition`, отдельный `ViewManager` не нужен. JS находит view через `requireNativeView('InsetSync', 'InsetSyncView')`; `isInsetSyncAvailable()` (`requireOptionalNativeModule`) отсекает платформы без модуля.
 
-- **Назначение:** production-авторитет верхних и боковых safe-area инсетов (см. [`../features/inset-sync.md`](../features/inset-sync.md)). JS-пайплайн верх/боков (`useOrientationInsets` + кэш) удалён.
+- **Назначение:** нативный мост первых кадров для верх/боковых safe-area инсетов (см. [`../features/inset-sync.md`](../features/inset-sync.md)). REST-позицию задают JS-паддинги из кэша по ориентации (`useOrientationInsets` + `insetsCache*`): Fabric-дети игнорируют нативный padding родителя.
 - **Применение:** `onApplyWindowInsets` читает `statusBars`, `displayCutout`, `navigationBars` и применяет `top/left/right = max(status, cutout)` **синхронно** через `setPadding` в том же dispatch'е — это мост для первых кадров. `bottom` не применяется — нижним хромом владеет `useBarBottomPadding`.
 - **`edges`:** проп-массив `top`/`left`/`right` (как у `SafeAreaView`), по умолчанию все три; смена пере-применяет инсеты. `SearchTabScreen` передаёт только `left`/`right`.
 - **`onInsetsChanged` (событие):** после каждого dispatch'а view эмитит `{ top, left, right, frameWidth, frameHeight }`; идентичные значения отсекает JS-обёртка (shallow compare перед `setState`), а сама она держит значения в состоянии и возвращает их пропом `paddingInsets`.
@@ -60,7 +60,7 @@ stack: CodedError ← applyMetadata ← anonymous (setInterval retry callback)
 - **Layout params:** `generateDefaultLayoutParams()` возвращает `LinearLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)` — React-дети получают родные params (каноническое лечение cast-краша). Внутренний `FrameLayout` и проксирование child-аксессоров удалены: марджины замирали, потому что RN-родители глотают `requestLayout`.
 - **Потребление инсетов:** **не потребляются** — view возвращает исходные инсеты, вложенное JS-дерево (в т.ч. `useSafeAreaInsets` для вычисленных значений) продолжает получать сырые значения.
 - **Лог:** `debugLogging` — проп, по умолчанию `false`. Формат: `[INSETSYNC] +<delta>ms insets top=… left=… right=… bottom=… edges=… frame=… status=(l,t,r,b) cutout=(l,t,r,b) nav=(l,t,r,b)`. Тег logcat — `INSETSYNC`.
-- **Деградация:** на iOS/web и в сборке без модуля JS-обёртка рендерит `FallbackInsetView` — те же `edges` паддингом из живой доставки `useSafeAreaInsets`; ошибка резолва нативного view логируется и не роняет приложение.
+- **Деградация:** на iOS/web и в сборке без модуля JS-обёртка рендерит прозрачный layout-passthrough (обычный `View` без собственного паддинга — REST-позицию там задаёт JS-слой из кэша); ошибка резолва нативного view логируется и не роняет приложение.
 - **Тесты:** JS-обёртка — `src/shared/ui/inset-sync/InsetSyncView.test.tsx` (event → state → prop) и `InsetSyncView.fallback.test.tsx`; нативная часть — компиляция `:inset-sync:compileDebugKotlin` и device-проверка (нативный layout в jest не виден).
 
 ## expo-secure-store контракт

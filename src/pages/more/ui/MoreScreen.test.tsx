@@ -9,6 +9,7 @@ import { renderWithProviders } from 'shared/mocks'
 import {
   BAR_OUTER_GAP,
   BAR_TOP_ISLAND_MARGIN,
+  resetInsetsCacheForTests,
   WIDE_BAR_ROW_HEIGHT,
   WIDE_CONTENT_TOP_GAP,
 } from 'shared/ui/layout'
@@ -30,13 +31,19 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
 }))
 
 let mockTopInset = 0
+let mockLeftInset = 0
 
 jest.mock('react-native-safe-area-context', () => {
   const actual = jest.requireActual('react-native-safe-area-context')
 
   return {
     ...actual,
-    useSafeAreaInsets: () => ({ bottom: 0, left: 0, right: 0, top: mockTopInset }),
+    useSafeAreaInsets: () => ({
+      bottom: 0,
+      left: mockLeftInset,
+      right: 0,
+      top: mockTopInset,
+    }),
   }
 })
 
@@ -59,17 +66,20 @@ const firstScrollContentText = (): null | string => {
 
 // Total layout padding between the scroll host and the screen root. Any value
 // here is an opaque band that clips the list and swallows drags over it.
-const topBandHeightAboveScroller = (scrollView: TestInstance): number => {
-  let band = 0
-  let current: null | TestInstance = scrollView
+const ancestorPadding = (start: TestInstance, edge: 'paddingLeft' | 'paddingTop'): number => {
+  let padding = 0
+  let current: null | TestInstance = start
 
   while (current !== null) {
-    band += StyleSheet.flatten(current.props.style)?.paddingTop ?? 0
+    padding += StyleSheet.flatten(current.props.style)?.[edge] ?? 0
     current = current.parent
   }
 
-  return band
+  return padding
 }
+
+const topBandHeightAboveScroller = (scrollView: TestInstance): number =>
+  ancestorPadding(scrollView, 'paddingTop')
 
 const ADMIN_PANEL_LABEL = 'В админ панель'
 
@@ -155,6 +165,8 @@ describe('<MoreScreen>', () => {
     mockedRestoreSession.mockResolvedValue(null)
     mockUseWindowDimensions.mockReturnValue(WIDE_DIMENSIONS)
     mockTopInset = 0
+    mockLeftInset = 0
+    resetInsetsCacheForTests()
   })
 
   test('renders app name, version and description in the header', async () => {
@@ -296,6 +308,17 @@ describe('<MoreScreen>', () => {
     const { getByText } = await renderWithProviders(<MoreScreen />)
     await fireEvent.press(getByText('Поделиться приложением'))
     expect(mockPush).toHaveBeenCalledWith('/share')
+  })
+
+  test('applies the cached top and lateral insets at the screen root', async () => {
+    mockTopInset = 24
+    mockLeftInset = 8
+
+    await renderWithProviders(<MoreScreen />)
+
+    const scrollView = findContentScrollView()
+    expect(scrollView && ancestorPadding(scrollView, 'paddingTop')).toBe(24)
+    expect(scrollView && ancestorPadding(scrollView, 'paddingLeft')).toBe(8)
   })
 
   test('applies the top and lateral insets natively at the root', async () => {
