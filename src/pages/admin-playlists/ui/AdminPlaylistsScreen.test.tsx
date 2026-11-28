@@ -1,9 +1,7 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
-import { StyleSheet } from 'react-native'
+import { act, fireEvent, waitFor } from '@testing-library/react-native'
 import { type TestInstance } from 'test-renderer'
 import { playlistsMocks } from 'shared/api/generated'
 import { renderWithProviders } from 'shared/mocks'
-import { resetInsetsCacheForTests } from 'shared/ui/layout'
 import { AdminPlaylistsScreen } from './AdminPlaylistsScreen'
 
 // MarqueeText renders the title twice (visible + measurer), so a single-Text
@@ -37,6 +35,21 @@ jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush }),
 }))
 
+jest.mock('shared/ui/inset-sync', () => {
+  const actual = jest.requireActual('shared/ui/inset-sync')
+  const { Text } = jest.requireActual('react-native')
+
+  return {
+    ...actual,
+    InsetSyncView: ({ children, edges }: { children: React.ReactNode; edges?: string[] }) => (
+      <>
+        <Text>{`INSET_EDGES:${(edges ?? []).join('|')}`}</Text>
+        {children}
+      </>
+    ),
+  }
+})
+
 const SCROLL_HOST_TYPES = new Set(['RCTScrollView', 'ScrollView'])
 const CREATE_BUTTON_LABEL = 'Создать плейлист'
 
@@ -52,20 +65,6 @@ jest.mock('react-native-safe-area-context', () => {
 })
 
 // The screen root is the only padded ancestor of the scroll host.
-const rootPaddingTop = (): number => {
-  const [scrollHost] =
-    screen.root?.queryAll(instance => SCROLL_HOST_TYPES.has(String(instance.type))) ?? []
-  let padding = 0
-  let current: null | TestInstance = scrollHost ?? null
-
-  while (current !== null) {
-    padding += StyleSheet.flatten(current.props.style)?.paddingTop ?? 0
-    current = current.parent
-  }
-
-  return padding
-}
-
 const findRefreshControl = (element: TestInstance) => {
   let current: null | TestInstance = element
 
@@ -81,15 +80,14 @@ describe('<AdminPlaylistsScreen>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockTopInset = 24
-    resetInsetsCacheForTests()
   })
 
-  test('applies the cached top inset at the screen root', async () => {
+  test('applies the top and lateral insets natively at the root', async () => {
     mockFindAll.mockResolvedValue({ count: 0, playlists: [] })
 
-    await renderWithProviders(<AdminPlaylistsScreen />)
+    const { getByText } = await renderWithProviders(<AdminPlaylistsScreen />)
 
-    expect(rootPaddingTop()).toBe(24)
+    expect(getByText('INSET_EDGES:top|left|right')).toBeTruthy()
   })
 
   test('renders playlists with sermon and section counters', async () => {

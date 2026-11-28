@@ -9,7 +9,6 @@ import { renderWithProviders } from 'shared/mocks'
 import {
   BAR_OUTER_GAP,
   BAR_TOP_ISLAND_MARGIN,
-  resetInsetsCacheForTests,
   WIDE_BAR_ROW_HEIGHT,
   WIDE_CONTENT_TOP_GAP,
 } from 'shared/ui/layout'
@@ -91,6 +90,21 @@ jest.mock('shared/ui', () => {
   }
 })
 
+jest.mock('shared/ui/inset-sync', () => {
+  const actual = jest.requireActual('shared/ui/inset-sync')
+  const { Text } = jest.requireActual('react-native')
+
+  return {
+    ...actual,
+    InsetSyncView: ({ children, edges }: { children: ReactNode; edges?: string[] }) => (
+      <>
+        <Text>{`INSET_EDGES:${(edges ?? []).join('|')}`}</Text>
+        {children}
+      </>
+    ),
+  }
+})
+
 jest.mock('expo-router', () => ({
   useNavigation: () => ({ addListener: () => () => {} }),
   usePathname: () => '/more',
@@ -141,7 +155,6 @@ describe('<MoreScreen>', () => {
     mockedRestoreSession.mockResolvedValue(null)
     mockUseWindowDimensions.mockReturnValue(WIDE_DIMENSIONS)
     mockTopInset = 0
-    resetInsetsCacheForTests()
   })
 
   test('renders app name, version and description in the header', async () => {
@@ -285,13 +298,10 @@ describe('<MoreScreen>', () => {
     expect(mockPush).toHaveBeenCalledWith('/share')
   })
 
-  test('applies the cached top inset at the screen root', async () => {
-    mockTopInset = 24
+  test('applies the top and lateral insets natively at the root', async () => {
+    const { getByText } = await renderWithProviders(<MoreScreen />)
 
-    await renderWithProviders(<MoreScreen />)
-
-    const scrollView = findContentScrollView()
-    expect(scrollView && topBandHeightAboveScroller(scrollView)).toBe(24)
+    expect(getByText('INSET_EDGES:top|left|right')).toBeTruthy()
   })
 
   test('reserves the wide top island inside the scroll content, not as a band above it', async () => {

@@ -1,5 +1,6 @@
 import { View } from 'react-native'
-import { useOrientationInsets } from '../layout/lib/useOrientationInsets'
+import { INSET_SYNC_TOP_LEFT_RIGHT_EDGES } from '../inset-sync/edges'
+import { InsetSyncView } from '../inset-sync/InsetSyncView'
 import { useTheme } from '../theme/ThemeContext/useTheme'
 import { INDENTS } from '../theme/themed'
 import { AdminSermonRowSkeleton } from './admin-list-skeleton'
@@ -13,19 +14,20 @@ const ROW_COUNT = 6
 // после сплэша, чтобы интерфейс не «прыгал» на первый экран админки.
 export const AdminShellSkeleton = () => {
   const { currentTheme } = useTheme()
-  const insets = useOrientationInsets()
 
   return (
-    <View
-      style={[
-        styles.shell,
-        { backgroundColor: currentTheme.background, paddingTop: INDENTS.medium + insets.top },
-      ]}
-    >
-      <SkeletonBar style={styles.shellTitle} />
-      {Array.from({ length: ROW_COUNT }, (_, index) => (
-        <AdminSermonRowSkeleton key={index} />
-      ))}
-    </View>
+    <InsetSyncView edges={INSET_SYNC_TOP_LEFT_RIGHT_EDGES}>
+      <View
+        style={[
+          styles.shell,
+          { backgroundColor: currentTheme.background, paddingTop: INDENTS.medium },
+        ]}
+      >
+        <SkeletonBar style={styles.shellTitle} />
+        {Array.from({ length: ROW_COUNT }, (_, index) => (
+          <AdminSermonRowSkeleton key={index} />
+        ))}
+      </View>
+    </InsetSyncView>
   )
 }

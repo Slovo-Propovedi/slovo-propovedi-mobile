@@ -14,6 +14,10 @@ class InsetSyncModule : Module() {
         view.debugLogging = enabled
       }
 
+      Prop("edges") { view: InsetSyncView, edges: List<String>? ->
+        view.setEdges(edges)
+      }
+
       // Props arrive after the view is attached: force one fresh dispatch so the
       // first logged line is never lost to the prop-application race.
       OnViewDidUpdateProps { view: InsetSyncView ->

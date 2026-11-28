@@ -1,35 +1,27 @@
 import { useCallback, useRef } from 'react'
 import { type LayoutChangeEvent, StyleSheet, View } from 'react-native'
-import { useOrientationInsets } from '../layout/lib/useOrientationInsets'
 import { hideSplashScreen } from './splashScreen'
 
 const GATE_PROBE_ID = 'splash-insets-gate'
 
 /**
- * Releases the splash once the start screen's inset padding is applied.
+ * Releases the splash once the start screen has gone through its first layout.
  *
- * Screen roots pad from the per-orientation insets cache, so the probe checks
- * the same source the root pads with: the cached values when the orientation is
- * known, the live delivery while it is not. A layout offset that reaches those
- * values is the exact sign that the padding is live; a screen with zero insets
- * releases on the first layout. The splash stays held for the case where even
- * the cache has nothing yet (first-ever start with no stored entry) — the frame
- * then shifts once when the live delivery lands, but it is never shown.
+ * The screen root pads its top and lateral insets natively (`InsetSyncView`),
+ * inside the same first layout pass that produces this probe's layout event, so
+ * there is no later JS delivery to wait for: the first laid-out frame is already
+ * inset. A screen without insets releases the same way. The splash therefore
+ * never shows an unpadded frame, and the route timeout stays the last resort.
  */
 export const SplashInsetsGate = () => {
-  const { left, top } = useOrientationInsets()
   const hasReleasedRef = useRef(false)
 
-  const handleLayout = useCallback(
-    ({ nativeEvent: { layout } }: LayoutChangeEvent) => {
-      if (hasReleasedRef.current) return
-      if (layout.y < top || layout.x < left) return
+  const handleLayout = useCallback((_event: LayoutChangeEvent) => {
+    if (hasReleasedRef.current) return
 
-      hasReleasedRef.current = true
-      hideSplashScreen()
-    },
-    [left, top],
-  )
+    hasReleasedRef.current = true
+    hideSplashScreen()
+  }, [])
 
   return <View style={styles.probe} testID={GATE_PROBE_ID} onLayout={handleLayout} />
 }

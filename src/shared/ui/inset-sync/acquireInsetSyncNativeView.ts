@@ -6,15 +6,16 @@ import { type StyleProp, type ViewStyle } from 'react-native'
 interface InsetSyncNativeViewProps {
   children?: ReactNode
   debugLogging?: boolean
+  edges?: string[]
   style?: StyleProp<ViewStyle>
 }
 
 let cachedNativeView: ComponentType<InsetSyncNativeViewProps> | null | undefined
 
 /**
- * Resolves the native view once per JS runtime. The prototype is Android-only:
- * when the module is not linked (iOS, web, an older build) the caller renders a
- * plain View instead of crashing.
+ * Resolves the native view once per JS runtime. The view is Android-only:
+ * when the module is not linked (iOS, web, an older build) the caller renders
+ * a plain View instead of crashing.
  */
 export const acquireInsetSyncNativeView = () => {
   if (cachedNativeView !== undefined) return cachedNativeView

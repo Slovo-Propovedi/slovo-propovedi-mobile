@@ -48,16 +48,18 @@ stack: CodedError ← applyMetadata ← anonymous (setInterval retry callback)
 - **Ошибки:** failure-статусы (`STATUS_FAILURE*`) реджектят промис со стабильным машинным кодом (первый аргумент `Promise.reject`, в JS — `error.code`) и человекочитаемым описанием; коды — имена статусов, для несовпадения подписей — `INSTALL_SIGNATURE_MISMATCH`. `STATUS_PENDING_USER_ACTION` запускает системный диалог подтверждения без резолва.
 - **Разрешение:** `canRequestPackageInstalls()` / `openInstallPermissionSettings()` — проверка и открытие системного экрана «Разрешить установку из этого источника».
 
-## inset-sync контракт (stage-1 prototype)
+## inset-sync контракт
 
 `modules/inset-sync` — локальный Expo-модуль **с view** (не просто функции): регистрация через DSL `View(InsetSyncView::class)` в `ModuleDefinition`, отдельный `ViewManager` не нужен. JS находит view через `requireNativeView('InsetSync', 'InsetSyncView')`; `isInsetSyncAvailable()` (`requireOptionalNativeModule`) отсекает платформы без модуля.
 
-- **Назначение:** прототип нативного применения `WindowInsets` (stage 1, см. [`../features/inset-sync.md`](../features/inset-sync.md)). В проде не используется, по умолчанию выключен.
-- **Padding:** `InsetSyncView.onApplyWindowInsets` читает `statusBars`, `displayCutout`, `navigationBars` и применяет `top/left/right = max(status, cutout)`, `bottom = max(navigation, cutout)` через `setPadding` в том же проходе. API 30+, для API < 30 — legacy-поля.
-- **Потребление инсетов:** **не потребляются** — view возвращает исходные инсеты, чтобы вложенное JS-дерево продолжало получать сырые значения. Это осознанное условие stage 1; при переводе в прод политику потребления нужно пересмотреть.
-- **Лог:** `debugLogging` — проп, по умолчанию `false`. Формат: `[INSETSYNC] +<delta>ms insets top=… left=… right=… bottom=… frame=… status=(l,t,r,b) cutout=(l,t,r,b) nav=(l,t,r,b)`; маркер `config-change` пишется при смене конфигурации. Тег logcat — `INSETSYNC`.
-- **Деградация:** на iOS/web и в сборке без модуля JS-обёртка рендерит обычный `View` с теми же детьми; ошибка резолва нативного view логируется и не роняет приложение.
-- **Тесты:** JS-обёртка — `src/shared/ui/inset-sync/InsetSyncView.test.tsx`; нативная часть — только компиляция gradle (логика завязана на Android-вызовы).
+- **Назначение:** production-авторитет верхних и боковых safe-area инсетов (см. [`../features/inset-sync.md`](../features/inset-sync.md)). JS-пайплайн верх/боков (`useOrientationInsets` + кэш) удалён.
+- **Применение:** `onApplyWindowInsets` читает `statusBars`, `displayCutout`, `navigationBars` и применяет `top/left/right = max(status, cutout)` синхронно в том же dispatch'е. `bottom` не применяется — нижним хромом владеет `useBarBottomPadding`.
+- **`edges`:** проп-массив `top`/`left`/`right` (как у `SafeAreaView`), по умолчанию все три; смена пере-применяет инсеты. `SearchTabScreen` передаёт только `left`/`right`.
+- **Куда применяется:** на внутренний нативный `FrameLayout` (layout-марджины), не на сам `InsetSyncView` — React перезаписывает layout управляемого view на следующем коммите. React-дети проксируются внутрь (`addView`/`removeViewAt`/`getChildCount`/`getChildAt`).
+- **Потребление инсетов:** **не потребляются** — view возвращает исходные инсеты, вложенное JS-дерево (в т.ч. `useSafeAreaInsets` для вычисленных значений) продолжает получать сырые значения.
+- **Лог:** `debugLogging` — проп, по умолчанию `false`. Формат: `[INSETSYNC] +<delta>ms insets top=… left=… right=… bottom=… edges=… frame=… status=(l,t,r,b) cutout=(l,t,r,b) nav=(l,t,r,b)`. Тег logcat — `INSETSYNC`.
+- **Деградация:** на iOS/web и в сборке без модуля JS-обёртка рендерит `FallbackInsetView` — те же `edges` паддингом из живой доставки `useSafeAreaInsets`; ошибка резолва нативного view логируется и не роняет приложение.
+- **Тесты:** JS-обёртка — `src/shared/ui/inset-sync/InsetSyncView.test.tsx`; нативная часть — компиляция `:inset-sync:compileDebugKotlin` и device-проверка (нативный layout в jest не виден).
 
 ## expo-secure-store контракт
 

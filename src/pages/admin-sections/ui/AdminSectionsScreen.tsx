@@ -9,7 +9,8 @@ import {
   PullToRefresh,
   WideTopActions,
 } from 'shared/ui'
-import { useIsWideLayout, useOrientationInsets, useScreenChromePadding } from 'shared/ui/layout'
+import { INSET_SYNC_TOP_LEFT_RIGHT_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
+import { useIsWideLayout, useScreenChromePadding } from 'shared/ui/layout'
 import { INDENTS, useTheme } from 'shared/ui/theme'
 import { type AdminSectionListItem } from '../lib/sectionListItem'
 import { useAdminSections } from '../lib/useAdminSections'
@@ -34,7 +35,6 @@ export const AdminSectionsScreen = () => {
   const { bottomBarHeight, topChromeScrollInset } = useScreenChromePadding()
   const router = useRouter()
   const { currentTheme } = useTheme()
-  const insets = useOrientationInsets()
   const { isLoading, isRefreshing, isReordering, reload, reorder, sections } = useAdminSections()
 
   const openSection = (section: AdminSectionListItem) => {
@@ -51,56 +51,57 @@ export const AdminSectionsScreen = () => {
   )
 
   return (
-    <BlurBackdrop routeKey={BLUR_TARGET_ROUTES.adminSections}>
-      <View
-        style={[
-          styles.container,
-          {
-            backgroundColor: currentTheme.background,
-            paddingTop: insets.top,
-          },
-        ]}
-      >
-        <PullToRefresh onRefresh={reload} refreshing={isRefreshing}>
-          <DraggableFlatList
-            renderItem={renderItem}
-            keyExtractor={item => item.id}
-            data={isLoading ? [] : sections}
-            containerStyle={styles.listContainer}
-            onDragEnd={({ data }) => void reorder(data)}
-            ListEmptyComponent={
-              isLoading ? <SectionSkeletonList /> : <EmptyState message='Разделов пока нет' />
-            }
-            contentContainerStyle={[
-              styles.listContent,
-              { paddingBottom: bottomBarHeight + INDENTS.low, paddingTop: topChromeScrollInset },
-            ]}
-            refreshControl={createRefreshControl(
-              isRefreshing,
-              reload,
-              currentTheme.primary,
-              topChromeScrollInset,
-            )}
-            ListFooterComponent={
-              isReordering ? (
-                <View style={styles.reordering}>
-                  <AdminSectionRow.Skeleton />
-                </View>
-              ) : undefined
-            }
-            ListHeaderComponent={
-              <AdminSectionsHeader
-                showActions={!isWide}
-                count={sections.length}
-                onCreate={() => router.push(CREATE_ROUTE)}
-              />
-            }
-          />
-          <WideTopActions>
-            <AdminSectionsTopActions onCreate={() => router.push(CREATE_ROUTE)} />
-          </WideTopActions>
-        </PullToRefresh>
-      </View>
-    </BlurBackdrop>
+    <InsetSyncView edges={INSET_SYNC_TOP_LEFT_RIGHT_EDGES}>
+      <BlurBackdrop routeKey={BLUR_TARGET_ROUTES.adminSections}>
+        <View
+          style={[
+            styles.container,
+            {
+              backgroundColor: currentTheme.background,
+            },
+          ]}
+        >
+          <PullToRefresh onRefresh={reload} refreshing={isRefreshing}>
+            <DraggableFlatList
+              renderItem={renderItem}
+              keyExtractor={item => item.id}
+              data={isLoading ? [] : sections}
+              containerStyle={styles.listContainer}
+              onDragEnd={({ data }) => void reorder(data)}
+              ListEmptyComponent={
+                isLoading ? <SectionSkeletonList /> : <EmptyState message='Разделов пока нет' />
+              }
+              contentContainerStyle={[
+                styles.listContent,
+                { paddingBottom: bottomBarHeight + INDENTS.low, paddingTop: topChromeScrollInset },
+              ]}
+              refreshControl={createRefreshControl(
+                isRefreshing,
+                reload,
+                currentTheme.primary,
+                topChromeScrollInset,
+              )}
+              ListFooterComponent={
+                isReordering ? (
+                  <View style={styles.reordering}>
+                    <AdminSectionRow.Skeleton />
+                  </View>
+                ) : undefined
+              }
+              ListHeaderComponent={
+                <AdminSectionsHeader
+                  showActions={!isWide}
+                  count={sections.length}
+                  onCreate={() => router.push(CREATE_ROUTE)}
+                />
+              }
+            />
+            <WideTopActions>
+              <AdminSectionsTopActions onCreate={() => router.push(CREATE_ROUTE)} />
+            </WideTopActions>
+          </PullToRefresh>
+        </View>
+      </BlurBackdrop>
+    </InsetSyncView>
   )
 }

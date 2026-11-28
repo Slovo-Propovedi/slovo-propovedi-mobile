@@ -8,12 +8,7 @@ import {
   searchFocusRequestAtom,
 } from 'features/sermon-search/@x/barMorph'
 import { renderWithProviders } from 'shared/mocks'
-import {
-  BAR_OUTER_GAP,
-  BAR_TOP_ISLAND_MARGIN,
-  resetInsetsCacheForTests,
-  WIDE_BAR_ROW_HEIGHT,
-} from 'shared/ui/layout'
+import { BAR_OUTER_GAP, BAR_TOP_ISLAND_MARGIN, WIDE_BAR_ROW_HEIGHT } from 'shared/ui/layout'
 import { useSearchTourActions } from '../lib/useSearchTourActions'
 import { searchSessionNonceAtom } from '../model/searchSession'
 import { SearchTabScreen } from './SearchTabScreen'
@@ -56,6 +51,21 @@ jest.mock('shared/ui', () => {
     BlurBackdrop: ({ children, routeKey }: { children: React.ReactNode; routeKey: string }) => (
       <>
         <MockText>{`BLUR_TARGET:${routeKey}`}</MockText>
+        {children}
+      </>
+    ),
+  }
+})
+
+jest.mock('shared/ui/inset-sync', () => {
+  const actual = jest.requireActual('shared/ui/inset-sync')
+  const { Text: MockText } = jest.requireActual('react-native')
+
+  return {
+    ...actual,
+    InsetSyncView: ({ children, edges }: { children: React.ReactNode; edges?: string[] }) => (
+      <>
+        <MockText>{`INSET_EDGES:${(edges ?? []).join('|')}`}</MockText>
         {children}
       </>
     ),
@@ -128,7 +138,6 @@ describe('<SearchTabScreen>', () => {
     jest.clearAllMocks()
     mockPathname = '/listen'
     mockLeftInset = 0
-    resetInsetsCacheForTests()
     mockedUseSermonPlayback.mockReturnValue({
       closePicker: jest.fn(),
       modal: null,
@@ -143,17 +152,18 @@ describe('<SearchTabScreen>', () => {
     expect(getByText('SEARCH_SCREEN')).toBeTruthy()
   })
 
-  test('applies the cached lateral insets and the computed top as layout padding', async () => {
+  test('applies the computed top padding and native lateral edges', async () => {
     mockLeftInset = 8
 
     const { getByText } = await renderScreen()
     const page = getByText('SEARCH_SCREEN')
 
     // The field pill needs the higher of the safe area and the wide island
-    // band, so the top is a resolved padding; the cutout side comes from the
-    // per-orientation cache like the other roots.
+    // band, so the top stays a resolved JS padding; the cutout sides are
+    // applied natively by the wrapper.
     expect(ancestorPadding(page, 'paddingTop')).toBe(WIDE_TOP_CHROME_HEIGHT)
-    expect(ancestorPadding(page, 'paddingLeft')).toBe(8)
+    expect(ancestorPadding(page, 'paddingLeft')).toBe(0)
+    expect(getByText('INSET_EDGES:left|right')).toBeTruthy()
   })
 
   test('keeps the bottom search island in its closed circle pose on the route', async () => {

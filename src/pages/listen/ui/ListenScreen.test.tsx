@@ -11,7 +11,6 @@ import {
   BAR_BOTTOM_INSET_MIN,
   BAR_OUTER_GAP,
   BAR_TOP_ISLAND_MARGIN,
-  resetInsetsCacheForTests,
   resetLatchedBottomInset,
   WIDE_BAR_ROW_HEIGHT,
   WIDE_CONTENT_TOP_GAP,
@@ -22,7 +21,6 @@ import { ListenScreen } from './ListenScreen'
 
 const WIDE_DIMENSIONS = { fontScale: 1, height: 800, width: 1024 }
 const COMPACT_DIMENSIONS = { fontScale: 1, height: 390, width: 844 }
-const PORTRAIT_DIMENSIONS = { fontScale: 1, height: 844, width: 390 }
 
 let mockBottomInset = 0
 let mockLeftInset = 0
@@ -79,6 +77,21 @@ jest.mock('shared/ui', () => {
       </>
     ),
     PullToRefresh: ({ children }: { children: ReactNode }) => <>{children}</>,
+  }
+})
+
+jest.mock('shared/ui/inset-sync', () => {
+  const actual = jest.requireActual('shared/ui/inset-sync')
+  const { Text } = jest.requireActual('react-native')
+
+  return {
+    ...actual,
+    InsetSyncView: ({ children, edges }: { children: ReactNode; edges?: string[] }) => (
+      <>
+        <Text>{`INSET_EDGES:${(edges ?? []).join('|')}`}</Text>
+        {children}
+      </>
+    ),
   }
 })
 
@@ -225,14 +238,6 @@ const findContentScrollView = () =>
 
 // The screen always renders exactly one content scroller; tests fail loudly
 // instead of asserting against a missing host.
-const requireContentScrollView = (): TestInstance => {
-  const scrollView = findContentScrollView()
-
-  if (!scrollView) throw new Error('Expected a content scroll view')
-
-  return scrollView
-}
-
 // Text of the first content block inside the scroll container. In wide the
 // empty title row is gone, so the first section must own the top of the content.
 const firstScrollContentText = (): null | string => {
@@ -264,7 +269,6 @@ describe('<ListenScreen>', () => {
     mockedRestoreSession.mockResolvedValue(null)
     mockUseWindowDimensions.mockReturnValue(WIDE_DIMENSIONS)
     mockBottomInset = 0
-    resetInsetsCacheForTests()
     resetLatchedBottomInset()
     mockLeftInset = 0
     mockRightInset = 0
@@ -442,52 +446,10 @@ describe('<ListenScreen>', () => {
     expect(scrollView && ancestorPadding(scrollView, 'paddingTop')).toBe(0)
   })
 
-  test('applies the cached top and lateral insets at the screen root', async () => {
-    mockTopInset = 20
-    mockLeftInset = 8
+  test('applies the top and lateral insets natively at the root', async () => {
+    const { getByText } = await renderWithProviders(<ListenScreen />, {})
 
-    await renderWithProviders(<ListenScreen />, {})
-    const scrollView = requireContentScrollView()
-
-    expect(ancestorPadding(scrollView, 'paddingTop')).toBe(20)
-    expect(ancestorPadding(scrollView, 'paddingLeft')).toBe(8)
-    expect(ancestorPadding(scrollView, 'paddingRight')).toBe(0)
-  })
-
-  test('a rotation re-applies the cached orientation instead of the wave-1 zero', async () => {
-    // First landscape visit settles the camera-cutout edge in the cache.
-    mockLeftInset = 44
-    const { rerender } = await renderWithProviders(<ListenScreen />, {})
-    expect(ancestorPadding(requireContentScrollView(), 'paddingLeft')).toBe(44)
-
-    // Portrait records its own top edge; landscape then comes back with the
-    // bars-hidden zero wave.
-    mockUseWindowDimensions.mockReturnValue(PORTRAIT_DIMENSIONS)
-    mockLeftInset = 0
-    mockTopInset = 24
-    await act(async () => {
-      await rerender(<ListenScreen />)
-    })
-    expect(ancestorPadding(requireContentScrollView(), 'paddingTop')).toBe(24)
-
-    mockUseWindowDimensions.mockReturnValue(WIDE_DIMENSIONS)
-    mockTopInset = 0
-    await act(async () => {
-      await rerender(<ListenScreen />)
-    })
-
-    // The cached landscape lateral inset holds: no content under the cutout.
-    expect(ancestorPadding(requireContentScrollView(), 'paddingLeft')).toBe(44)
-
-    // The restored wave lands as the new settled value once the rotation storm
-    // settles (the non-empty landscape slot is held for 500 ms after the flip).
-    const settleSpy = jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 500)
-    mockRightInset = 48
-    await act(async () => {
-      await rerender(<ListenScreen />)
-    })
-    expect(ancestorPadding(requireContentScrollView(), 'paddingRight')).toBe(48)
-    settleSpy.mockRestore()
+    expect(getByText('INSET_EDGES:top|left|right')).toBeTruthy()
   })
 
   test('reserves the bottom chrome with a snapping spacer seeded by the inset latch', async () => {

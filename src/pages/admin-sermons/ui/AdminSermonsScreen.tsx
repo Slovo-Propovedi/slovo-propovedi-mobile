@@ -9,7 +9,8 @@ import {
   PullToRefresh,
   WideTopActions,
 } from 'shared/ui'
-import { useIsWideLayout, useOrientationInsets, useScreenChromePadding } from 'shared/ui/layout'
+import { INSET_SYNC_TOP_LEFT_RIGHT_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
+import { useIsWideLayout, useScreenChromePadding } from 'shared/ui/layout'
 import { INDENTS, useTheme } from 'shared/ui/theme'
 import { useAdminSermons } from '../lib/useAdminSermons'
 import { AdminSermonRow } from './AdminSermonRow'
@@ -29,7 +30,6 @@ export const AdminSermonsScreen = () => {
   const { bottomBarHeight, topChromeScrollInset: scrollInset } = useScreenChromePadding()
   const router = useRouter()
   const { currentTheme } = useTheme()
-  const insets = useOrientationInsets()
   const { primary } = currentTheme
   const {
     isError,
@@ -61,68 +61,69 @@ export const AdminSermonsScreen = () => {
   }
 
   return (
-    <BlurBackdrop routeKey={BLUR_TARGET_ROUTES.adminSermons}>
-      <View
-        style={[
-          styles.container,
-          {
-            backgroundColor: currentTheme.background,
-            paddingTop: insets.top,
-          },
-        ]}
-      >
-        <PullToRefresh onRefresh={refresh} refreshing={isRefreshing}>
-          <FlatList
-            testID={LIST_TEST_ID}
-            onEndReachedThreshold={0.5}
-            keyExtractor={item => item.id}
-            data={isLoading ? [] : sermons}
-            onEndReached={() => void loadMore()}
-            refreshControl={createRefreshControl(isRefreshing, refresh, primary, scrollInset)}
-            renderItem={({ item }) => (
-              <AdminSermonRow item={item} onPress={() => openSermon(item)} />
-            )}
-            contentContainerStyle={[
-              styles.listContent,
-              { paddingBottom: bottomBarHeight + INDENTS.low, paddingTop: scrollInset },
-            ]}
-            ListFooterComponent={
-              <AdminSermonsRetryFooter
-                isLoadingMore={isLoadingMore}
-                loadMoreFailed={loadMoreFailed}
-                onRetry={() => void loadMore()}
-              />
-            }
-            ListEmptyComponent={
-              isLoading ? (
-                <AdminSermonSkeletonList />
-              ) : isError ? (
-                <Text style={[styles.error, { color: currentTheme.textMuted }]}>
-                  {LOAD_ERROR_MESSAGE}
-                </Text>
-              ) : (
-                <EmptyState message={EMPTY_MESSAGE} />
-              )
-            }
-            ListHeaderComponent={
-              <AdminSermonsHeader
-                sort={sort}
-                order={order}
-                search={search}
-                showActions={!isWide}
-                count={sermons.length}
-                onOrderChange={onOrderChange}
-                onSortChange={handleSortChange}
-                onSearchChange={onSearchChange}
-                onCreate={() => router.push(CREATE_ROUTE)}
-              />
-            }
-          />
-          <WideTopActions>
-            <AdminSermonsTopActions onCreate={() => router.push(CREATE_ROUTE)} />
-          </WideTopActions>
-        </PullToRefresh>
-      </View>
-    </BlurBackdrop>
+    <InsetSyncView edges={INSET_SYNC_TOP_LEFT_RIGHT_EDGES}>
+      <BlurBackdrop routeKey={BLUR_TARGET_ROUTES.adminSermons}>
+        <View
+          style={[
+            styles.container,
+            {
+              backgroundColor: currentTheme.background,
+            },
+          ]}
+        >
+          <PullToRefresh onRefresh={refresh} refreshing={isRefreshing}>
+            <FlatList
+              testID={LIST_TEST_ID}
+              onEndReachedThreshold={0.5}
+              keyExtractor={item => item.id}
+              data={isLoading ? [] : sermons}
+              onEndReached={() => void loadMore()}
+              refreshControl={createRefreshControl(isRefreshing, refresh, primary, scrollInset)}
+              renderItem={({ item }) => (
+                <AdminSermonRow item={item} onPress={() => openSermon(item)} />
+              )}
+              contentContainerStyle={[
+                styles.listContent,
+                { paddingBottom: bottomBarHeight + INDENTS.low, paddingTop: scrollInset },
+              ]}
+              ListFooterComponent={
+                <AdminSermonsRetryFooter
+                  isLoadingMore={isLoadingMore}
+                  loadMoreFailed={loadMoreFailed}
+                  onRetry={() => void loadMore()}
+                />
+              }
+              ListEmptyComponent={
+                isLoading ? (
+                  <AdminSermonSkeletonList />
+                ) : isError ? (
+                  <Text style={[styles.error, { color: currentTheme.textMuted }]}>
+                    {LOAD_ERROR_MESSAGE}
+                  </Text>
+                ) : (
+                  <EmptyState message={EMPTY_MESSAGE} />
+                )
+              }
+              ListHeaderComponent={
+                <AdminSermonsHeader
+                  sort={sort}
+                  order={order}
+                  search={search}
+                  showActions={!isWide}
+                  count={sermons.length}
+                  onOrderChange={onOrderChange}
+                  onSortChange={handleSortChange}
+                  onSearchChange={onSearchChange}
+                  onCreate={() => router.push(CREATE_ROUTE)}
+                />
+              }
+            />
+            <WideTopActions>
+              <AdminSermonsTopActions onCreate={() => router.push(CREATE_ROUTE)} />
+            </WideTopActions>
+          </PullToRefresh>
+        </View>
+      </BlurBackdrop>
+    </InsetSyncView>
   )
 }

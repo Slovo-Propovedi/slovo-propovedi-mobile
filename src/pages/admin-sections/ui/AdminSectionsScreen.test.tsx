@@ -1,9 +1,7 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
-import { StyleSheet } from 'react-native'
+import { act, fireEvent, waitFor } from '@testing-library/react-native'
 import { type TestInstance } from 'test-renderer'
 import { sectionsMocks } from 'shared/api/generated'
 import { renderWithProviders } from 'shared/mocks'
-import { resetInsetsCacheForTests } from 'shared/ui/layout'
 import { AdminSectionsScreen } from './AdminSectionsScreen'
 
 // MarqueeText renders the title twice (visible + measurer), so a single-Text
@@ -49,6 +47,21 @@ jest.mock('react-native-draggable-flatlist', () => {
   return { __esModule: true, default: FlatList }
 })
 
+jest.mock('shared/ui/inset-sync', () => {
+  const actual = jest.requireActual('shared/ui/inset-sync')
+  const { Text } = jest.requireActual('react-native')
+
+  return {
+    ...actual,
+    InsetSyncView: ({ children, edges }: { children: React.ReactNode; edges?: string[] }) => (
+      <>
+        <Text>{`INSET_EDGES:${(edges ?? []).join('|')}`}</Text>
+        {children}
+      </>
+    ),
+  }
+})
+
 const SCROLL_HOST_TYPES = new Set(['RCTScrollView', 'ScrollView'])
 const CREATE_BUTTON_LABEL = 'Создать раздел'
 
@@ -64,20 +77,6 @@ jest.mock('react-native-safe-area-context', () => {
 })
 
 // The screen root is the only padded ancestor of the scroll host.
-const rootPaddingTop = (): number => {
-  const [scrollHost] =
-    screen.root?.queryAll(instance => SCROLL_HOST_TYPES.has(String(instance.type))) ?? []
-  let padding = 0
-  let current: null | TestInstance = scrollHost ?? null
-
-  while (current !== null) {
-    padding += StyleSheet.flatten(current.props.style)?.paddingTop ?? 0
-    current = current.parent
-  }
-
-  return padding
-}
-
 const findRefreshControl = (element: TestInstance) => {
   let current: null | TestInstance = element
 
@@ -102,17 +101,16 @@ describe('<AdminSectionsScreen>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockTopInset = 24
-    resetInsetsCacheForTests()
     mockFindAll.mockResolvedValue({
       count: 1,
       sections: [createSection()],
     })
   })
 
-  test('applies the cached top inset at the screen root', async () => {
-    await renderWithProviders(<AdminSectionsScreen />)
+  test('applies the top and lateral insets natively at the root', async () => {
+    const { getByText } = await renderWithProviders(<AdminSectionsScreen />)
 
-    expect(rootPaddingTop()).toBe(24)
+    expect(getByText('INSET_EDGES:top|left|right')).toBeTruthy()
   })
 
   test('renders fetched sections with their badges', async () => {

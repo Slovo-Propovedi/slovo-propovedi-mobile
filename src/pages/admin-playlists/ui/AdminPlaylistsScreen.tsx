@@ -8,7 +8,8 @@ import {
   PullToRefresh,
   WideTopActions,
 } from 'shared/ui'
-import { useIsWideLayout, useOrientationInsets, useScreenChromePadding } from 'shared/ui/layout'
+import { INSET_SYNC_TOP_LEFT_RIGHT_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
+import { useIsWideLayout, useScreenChromePadding } from 'shared/ui/layout'
 import { INDENTS, useTheme } from 'shared/ui/theme'
 import { type AdminPlaylistsListItem } from '../lib/playlistListItem'
 import { useAdminPlaylists } from '../lib/useAdminPlaylists'
@@ -34,7 +35,6 @@ export const AdminPlaylistsScreen = () => {
   const { bottomBarHeight, topChromeScrollInset: scrollInset } = useScreenChromePadding()
   const router = useRouter()
   const { currentTheme } = useTheme()
-  const insets = useOrientationInsets()
   const { primary } = currentTheme
   const {
     isError,
@@ -58,67 +58,68 @@ export const AdminPlaylistsScreen = () => {
   }
 
   return (
-    <BlurBackdrop routeKey={BLUR_TARGET_ROUTES.adminPlaylists}>
-      <View
-        style={[
-          styles.container,
-          {
-            backgroundColor: currentTheme.background,
-            paddingTop: insets.top,
-          },
-        ]}
-      >
-        <PullToRefresh onRefresh={refresh} refreshing={isRefreshing}>
-          <FlatList
-            onEndReachedThreshold={0.5}
-            keyExtractor={item => item.id}
-            data={isLoading ? [] : playlists}
-            onEndReached={() => void loadMore()}
-            refreshControl={createRefreshControl(isRefreshing, refresh, primary, scrollInset)}
-            renderItem={({ item }) => (
-              <AdminPlaylistRow item={item} onPress={() => openPlaylist(item)} />
-            )}
-            contentContainerStyle={[
-              styles.listContent,
-              { paddingBottom: bottomBarHeight + INDENTS.low, paddingTop: scrollInset },
-            ]}
-            ListFooterComponent={
-              <AdminPlaylistsRetryFooter
-                isLoadingMore={isLoadingMore}
-                loadMoreFailed={loadMoreFailed}
-                onRetry={() => void loadMore()}
-              />
-            }
-            ListEmptyComponent={
-              isLoading ? (
-                <PlaylistSkeletonList />
-              ) : isError ? (
-                <Text style={[styles.error, { color: currentTheme.textMuted }]}>
-                  Не удалось загрузить плейлисты
-                </Text>
-              ) : (
-                <EmptyState message='Плейлистов пока нет' />
-              )
-            }
-            ListHeaderComponent={
-              <AdminPlaylistsHeader
-                sort={sort}
-                order={order}
-                search={search}
-                showActions={!isWide}
-                count={playlists.length}
-                onSortChange={onSortChange}
-                onOrderChange={onOrderChange}
-                onSearchChange={onSearchChange}
-                onCreate={() => router.push(CREATE_ROUTE)}
-              />
-            }
-          />
-          <WideTopActions>
-            <AdminPlaylistsTopActions onCreate={() => router.push(CREATE_ROUTE)} />
-          </WideTopActions>
-        </PullToRefresh>
-      </View>
-    </BlurBackdrop>
+    <InsetSyncView edges={INSET_SYNC_TOP_LEFT_RIGHT_EDGES}>
+      <BlurBackdrop routeKey={BLUR_TARGET_ROUTES.adminPlaylists}>
+        <View
+          style={[
+            styles.container,
+            {
+              backgroundColor: currentTheme.background,
+            },
+          ]}
+        >
+          <PullToRefresh onRefresh={refresh} refreshing={isRefreshing}>
+            <FlatList
+              onEndReachedThreshold={0.5}
+              keyExtractor={item => item.id}
+              data={isLoading ? [] : playlists}
+              onEndReached={() => void loadMore()}
+              refreshControl={createRefreshControl(isRefreshing, refresh, primary, scrollInset)}
+              renderItem={({ item }) => (
+                <AdminPlaylistRow item={item} onPress={() => openPlaylist(item)} />
+              )}
+              contentContainerStyle={[
+                styles.listContent,
+                { paddingBottom: bottomBarHeight + INDENTS.low, paddingTop: scrollInset },
+              ]}
+              ListFooterComponent={
+                <AdminPlaylistsRetryFooter
+                  isLoadingMore={isLoadingMore}
+                  loadMoreFailed={loadMoreFailed}
+                  onRetry={() => void loadMore()}
+                />
+              }
+              ListEmptyComponent={
+                isLoading ? (
+                  <PlaylistSkeletonList />
+                ) : isError ? (
+                  <Text style={[styles.error, { color: currentTheme.textMuted }]}>
+                    Не удалось загрузить плейлисты
+                  </Text>
+                ) : (
+                  <EmptyState message='Плейлистов пока нет' />
+                )
+              }
+              ListHeaderComponent={
+                <AdminPlaylistsHeader
+                  sort={sort}
+                  order={order}
+                  search={search}
+                  showActions={!isWide}
+                  count={playlists.length}
+                  onSortChange={onSortChange}
+                  onOrderChange={onOrderChange}
+                  onSearchChange={onSearchChange}
+                  onCreate={() => router.push(CREATE_ROUTE)}
+                />
+              }
+            />
+            <WideTopActions>
+              <AdminPlaylistsTopActions onCreate={() => router.push(CREATE_ROUTE)} />
+            </WideTopActions>
+          </PullToRefresh>
+        </View>
+      </BlurBackdrop>
+    </InsetSyncView>
   )
 }

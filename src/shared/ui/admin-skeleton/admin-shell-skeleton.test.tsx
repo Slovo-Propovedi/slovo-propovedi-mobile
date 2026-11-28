@@ -2,25 +2,26 @@ import { screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import { type TestInstance } from 'test-renderer'
 import { renderWithProviders } from '../../mocks/renderWithProviders'
-import { resetInsetsCacheForTests } from '../layout'
 import { INDENTS } from '../theme/themed'
 import { AdminShellSkeleton } from './admin-shell-skeleton'
 
 const ROW_COUNT = 6
-const TOP_INSET = 24
 
-let mockTopInset = TOP_INSET
-
-jest.mock('react-native-safe-area-context', () => {
-  const actual = jest.requireActual('react-native-safe-area-context')
+jest.mock('../inset-sync/InsetSyncView', () => {
+  const { Text } = jest.requireActual('react-native')
 
   return {
-    ...actual,
-    useSafeAreaInsets: () => ({ bottom: 0, left: 0, right: 0, top: mockTopInset }),
+    InsetSyncView: ({ children, edges }: { children: React.ReactNode; edges?: string[] }) => (
+      <>
+        <Text>{`INSET_EDGES:${(edges ?? []).join('|')}`}</Text>
+        {children}
+      </>
+    ),
   }
 })
 
-// The shell root is the only padded ancestor of the rows.
+// The shell root is the only padded ancestor of the rows; the safe-area top
+// is applied natively by the wrapper, not as JS padding.
 const rootPaddingTop = (): number => {
   const [row] =
     screen.root?.queryAll(instance => instance.props.testID === 'admin-skeleton-row') ?? []
@@ -36,20 +37,16 @@ const rootPaddingTop = (): number => {
 }
 
 describe('<AdminShellSkeleton>', () => {
-  beforeEach(() => {
-    mockTopInset = TOP_INSET
-    resetInsetsCacheForTests()
-  })
-
   test('renders placeholder rows for the admin shell', async () => {
     const { findAllByTestId } = await renderWithProviders(<AdminShellSkeleton />)
 
     expect((await findAllByTestId('admin-skeleton-row')).length).toBe(ROW_COUNT)
   })
 
-  test('applies the cached top inset beside the shell padding', async () => {
-    await renderWithProviders(<AdminShellSkeleton />)
+  test('applies the top and lateral insets natively beside the shell padding', async () => {
+    const { getByText } = await renderWithProviders(<AdminShellSkeleton />)
 
-    expect(rootPaddingTop()).toBe(INDENTS.medium + TOP_INSET)
+    expect(getByText('INSET_EDGES:top|left|right')).toBeTruthy()
+    expect(rootPaddingTop()).toBe(INDENTS.medium)
   })
 })

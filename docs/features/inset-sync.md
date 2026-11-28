@@ -1,59 +1,61 @@
-# inset-sync (stage-1 prototype)
+# inset-sync (нативная авторитет паддингов)
 
-**Слой:** нативный модуль `modules/inset-sync` + обёртка `src/shared/ui/inset-sync` + интеграция в `pages/listen`
-**Статус:** экспериментальный прототип (stage 1), по умолчанию выключен
+**Слой:** нативный модуль `modules/inset-sync` + обёртка `src/shared/ui/inset-sync` + корни экранов
+**Статус:** production (stage 6.4) — единственный источник верхних и боковых инсетов
 
 ## Зачем
 
-Ответить на вопрос stage 6.3: **доставляет ли система реальный боковой вырез (cutout) синхронно в фазе поворота, пока системные бары скрыты**, или `left` остаётся нулём до восстановления баров. Для этого нужен нативный `View`, который читает `WindowInsets` напрямую в `onApplyWindowInsets` и пишет посерийную последовательность в logcat — без JS-раундтрипа и без `react-native-safe-area-context`.
+Верхние и боковые safe-area паддинги раньше приходили из JS-пайплайна с кэшем по ориентации. На устройстве он запаздывал на 0.3–1.9 с: первая после поворота доставка `react-native-safe-area-context` несёт инсеты **прошлой** ориентации, а в обратном направлении кэш давал лишний паддинг. Нативный `View` читает `WindowInsets` прямо в системном dispatch и применяет их в том же проходе — без JS-раундтрипа.
 
-Прототип **наблюдательный**: он применяет инсеты как собственный padding, но не заменяет существующий JS-пайплайн (`useOrientationInsets` и паддинги в `ListenScreen` остаются). Это позволяет сравнить нативную последовательность с JS-последовательностью на одном устройстве.
+Проверено на устройстве (Pixel, punch-hole): система отдаёт **реальный** боковой cutout (`left=108px`) в **первом** dispatch после поворота (+41 мс от старта, без нулевой волны, ровно один dispatch на поворот), и нативный паддинг стоит в первом landscape-кадре.
 
 ## Устройство
 
 ### Нативная часть (`modules/inset-sync`)
 
-Локальный Expo-модуль (как `modules/apk-installer` / `modules/audio-effects`), но с **View**: модуль регистрирует `InsetSyncView` через DSL `View(...)` в `ModuleDefinition`, отдельный `ViewManager` не нужен.
+Локальный Expo-модуль с View: `View(InsetSyncView::class)` в `ModuleDefinition`, отдельный `ViewManager` не нужен.
 
-- `InsetSyncModule.kt` — `Name("InsetSync")`, `View(InsetSyncView::class)`, проп `debugLogging`, `OnViewDidUpdateProps → requestApplyInsets()`.
-- `InsetSyncView.kt` — наследник `ExpoView` (это `LinearLayout`):
-  - `onAttachedToWindow()` — первый проход: `requestApplyInsets()`;
-  - `onApplyWindowInsets(insets)` — читает `statusBars`, `displayCutout`, `navigationBars` (платформенный `WindowInsets`, API 30+; для API < 30 — legacy-поля), считает `top/left/right = max(status, cutout)`, `bottom = max(navigation, cutout)` и **синхронно в том же проходе** применяет их через `setPadding`;
-  - инсеты **не потребляются** (`return super.onApplyWindowInsets(insets)`): прототип не должен менять поведение вложенного дерева, пока JS-пайплайн продолжает получать те же сырые инсеты;
-  - поворот отдельно не форсируется — система сама переотправляет инсеты; `onConfigurationChanged` пишет только маркер в лог.
-- По умолчанию логирование выключено (`debugLogging = false`); включение — проп `debugLogging` на обёртке.
-
-Формат строки (тег `INSETSYNC`):
+- `InsetSyncModule.kt` — `Name("InsetSync")`, пропы `debugLogging` и `edges`, `OnViewDidUpdateProps → requestApplyInsets()`.
+- `InsetSyncView.kt` — наследник `ExpoView` (`LinearLayout`):
+  - `onApplyWindowInsets(insets)` читает `statusBars`, `displayCutout`, `navigationBars` (API 30+; для API < 30 — legacy-поля), считает `top/left/right = max(status, cutout)` и применяет их **синхронно в том же проходе**;
+  - `edges` (как у `SafeAreaView`): какие края применять — `top`, `left`, `right`; по умолчанию все три. `bottom` не применяется никогда — нижним хромом владеет `useBarBottomPadding` (latch). Смена `edges` пере-применяет инсеты;
+  - инсеты **не потребляются** (`return super.onApplyWindowInsets(insets)`);
+  - поворот не форсируется — система сама переотправляет инсеты; `onConfigurationChanged` пишет только маркер в лог при `debugLogging`.
+- Логирование по умолчанию выключено. Формат (`adb logcat -s INSETSYNC`):
 
 ```text
-[INSETSYNC] +<delta>ms insets top=<px> left=<px> right=<px> bottom=<px> frame=<w>x<h> status=(l,t,r,b) cutout=(l,t,r,b) nav=(l,t,r,b)
+[INSETSYNC] +<delta>ms insets top=<px> left=<px> right=<px> bottom=<px> edges=<...> frame=<w>x<h> status=(l,t,r,b) cutout=(l,t,r,b) nav=(l,t,r,b)
 ```
 
-`<delta>` — миллисекунды от предыдущего dispatch (`SystemClock.elapsedRealtime`); первая строка — `+0ms`. Отдельный маркер `[INSETSYNC] config-change orientation=<n> frame=<w>x<h>` отмечает момент, когда View увидел смену конфигурации.
+### Почему инсеты живут на внутреннем FrameLayout
+
+React на следующем JS-коммите переписывает layout управляемого view, и прототипный `setPadding` на самом `InsetSyncView` терялся (на устройстве визуально оставался один паддинг 108 вместо двух). Поэтому инсеты применяются к **внутреннему `FrameLayout`**, созданному нативно и невидимому React: его layout-марджины несут `top/left/right`, а React-дети переезжают внутрь него (`addView`/`removeViewAt`/`getChildCount`/`getChildAt` проксируются в него). React никогда не переписывает этот child, поэтому нативная геометрия переживает любой JS-коммит.
+
+**Проверяется только на устройстве** (JS-тесты не видят нативный layout): первая после поворота отрисовка и последующие JS-коммиты должны сохранять отступ от выреза, без обрезки контента справа.
 
 ### JS-обёртка (`src/shared/ui/inset-sync`)
 
-- `InsetSyncView` — нативный view на Android; на iOS/web и при отсутствии модуля — прозрачный `View` с теми же детьми (fallback, приложение не падает).
-- Нативный view резолвится один раз за JS-runtime (`acquireInsetSyncNativeView`): `isInsetSyncAvailable()` → `requireNativeView('InsetSync', 'InsetSyncView')`, ошибка резолва логируется и деградирует в fallback.
-- Пропы: `children`, `debugLogging` (по умолчанию `false`).
+- `InsetSyncView` — нативный view на Android; на iOS/web и при отсутствии модуля — `FallbackInsetView`: те же `edges` применяются паддингом из **живой** доставки `useSafeAreaInsets` (не из кэша — кэш удалён вместе с JS-пайплайном).
+- Нативный view резолвится один раз за JS-runtime (`acquireInsetSyncNativeView`): `isInsetSyncAvailable()` → `requireNativeView('InsetSync', 'InsetSyncView')`, ошибка резолва деградирует в fallback.
+- Пропы: `children`, `edges`, `debugLogging` (по умолчанию `false`).
+- Константы выбора краёв: `INSET_SYNC_TOP_LEFT_RIGHT_EDGES` (верх + бока), `INSET_SYNC_LATERAL_EDGES` (только бока).
 
 ### Интеграция
 
-`src/pages/listen/ui/ListenScreen.tsx` оборачивает корневой `BlurBackdrop` в `InsetSyncView`; флаг `INSET_SYNC_DEBUG_LOGGING = false` в том же файле включает нативный лог. Существующие JS-инсеты (`useOrientationInsets`, паддинги контейнера) **не тронуты** — это условие сравнения stage 1.
+- `ListenScreen`, `MoreScreen`, `AdminShellSkeleton`, 4 корня админки — `edges={INSET_SYNC_TOP_LEFT_RIGHT_EDGES}`, JS-паддинги `top/left/right` удалены.
+- `SearchTabScreen` — `edges={INSET_SYNC_LATERAL_EDGES}`; его верх остаётся вычисленным JS-паддингом `max(insets.top, topChromeHeight)` (это layout-логика фиксированной шапки, а не прямая вставка инсета; `insets.top` читается из `useSafeAreaInsets`).
+- Не тронуты: стек `PlaylistScreen` и полноэкранный плеер (full-bleed под прозрачным статус-баром).
 
-## Как снять последовательность
+## Что удалено
 
-1. Собрать/установить debug-сборку (`yarn build-local-debug:android`), поднять Metro и `adb reverse tcp:8081 tcp:8081`.
-2. Временно поставить `INSET_SYNC_DEBUG_LOGGING = true` (JS-only, пересборка не нужна), перезагрузить экран.
-3. `adb logcat -s INSETSYNC` (или `adb logcat | grep INSETSYNC`), повернуть экран 3+ раза (`settings put system user_rotation 0/1`) и снять скриншоты на 0.2/0.5/1/2 с.
-4. Сопоставить первую строку после поворота со скринкастом: применён ли padding до первого видимого landscape-кадра.
+JS-пайплайн верхних/боковых инсетов: `useOrientationInsets`, `insetsCache`, `insetsCacheStorm`, `insetsCachePersistence` и их тесты. Ключ AsyncStorage `insets_cache_v1` никогда не участвовал в релизе и удалён. Остались: `useBarBottomPadding` (latch низа), `useTabBarMeasurement` (производная высота), `useScreenChromePadding` (нижний резерв + `topChromeHeight` широкой раскладки).
+
+## Сплэш-гейт
+
+`SplashInsetsGate` отпускает сплэш на первом layout корня «Слушать»: нативный паддинг применяется в том же первом layout-проходе, поэтому сплэш не может показать непаддженный кадр, а ждать JS-доставку больше нечего. Таймаут `useSplashRelease` (4 с) остаётся страховкой.
 
 ## Тесты
 
-- JS: `src/shared/ui/inset-sync/InsetSyncView.test.tsx` — нативная ветка (проп `debugLogging` доходит) и fallback без модуля.
-- В jest сам модуль замокан (`__mocks__/inset-sync.js` в `setupFiles`: `isInsetSyncAvailable() === false`), поэтому в остальных тестах обёртка прозрачна; файл обёртки подменяет `acquireInsetSyncNativeView` точечно.
-- Нативная часть проверяется компиляцией gradle (`yarn build-local-debug:android`); отдельного JVM-теста нет — логика целиком в Android-вызовах.
-
-## Жизненный цикл
-
-Это прототип, а не фича: после вердикта stage 6.3 либо нативное применение инсетов становится основным путём (тогда модуль переписывается в продакшн-вид и обёртка уходит из «Слушать»), либо прототип удаляется вместе с записью в `docs/debt.md`.
+- JS: `src/shared/ui/inset-sync/InsetSyncView.test.tsx` — дефолтные/кастомные `edges`, `debugLogging`, fallback с живыми инсетами.
+- Экраны: тесты проверяют `edges` через мок обёртки (нативные паддинги в jest не видны).
+- Нативная часть — только компиляция gradle (`:inset-sync:compileDebugKotlin`) и device-проверка; отдельного JVM-теста нет.

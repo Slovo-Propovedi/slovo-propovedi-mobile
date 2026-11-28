@@ -12,13 +12,8 @@ import {
   PullToRefresh,
   WideTopActions,
 } from 'shared/ui'
-import { InsetSyncView } from 'shared/ui/inset-sync'
-import {
-  useBarCollapseOnScroll,
-  useIsWideLayout,
-  useOrientationInsets,
-  useScreenChromePadding,
-} from 'shared/ui/layout'
+import { INSET_SYNC_TOP_LEFT_RIGHT_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
+import { useBarCollapseOnScroll, useIsWideLayout, useScreenChromePadding } from 'shared/ui/layout'
 import { SplashInsetsGate } from 'shared/ui/splash-screen'
 import { useTheme } from 'shared/ui/theme'
 import { usePullToRefresh } from '../lib/usePullToRefresh'
@@ -30,13 +25,8 @@ import { MyPlaylistsSlider } from './MyPlaylistsSlider'
 
 const BOTTOM_CHROME_SPACE_TEST_ID = 'bottom-chrome-space'
 
-// Stage-1 inset-sync prototype: flip to true to capture the native per-dispatch
-// WindowInsets sequence with `adb logcat -s INSETSYNC`. Off by default.
-const INSET_SYNC_DEBUG_LOGGING = false
-
 export const ListenScreen = () => {
   const { currentTheme } = useTheme()
-  const insets = useOrientationInsets()
   const isBarCollapseSuspended = useIsBarCollapseSuspended()
   const isWide = useIsWideLayout()
   const { bottomChromeSpaceStyle, topChromeScrollInset } = useScreenChromePadding()
@@ -58,16 +48,13 @@ export const ListenScreen = () => {
   const canOpenAdminPanel = authStatus === 'authenticated' && canAccessAdmin(authUser)
 
   return (
-    <InsetSyncView debugLogging={INSET_SYNC_DEBUG_LOGGING}>
+    <InsetSyncView edges={INSET_SYNC_TOP_LEFT_RIGHT_EDGES}>
       <BlurBackdrop routeKey={BLUR_TARGET_ROUTES.listen}>
         <View
           style={[
             styles.container,
             {
               backgroundColor: currentTheme.background,
-              paddingLeft: insets.left,
-              paddingRight: insets.right,
-              paddingTop: insets.top,
             },
           ]}
         >

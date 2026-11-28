@@ -1,3 +1,4 @@
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { PLAYER_SIZES } from '../../theme/themed'
 import {
   BAR_OUTER_GAP,
@@ -9,7 +10,6 @@ import {
 import { useBarBottomPadding } from './useBarBottomPadding'
 import { useInsetsSpace } from './useInsetsSpace'
 import { useIsWideLayout } from './useIsWideLayout'
-import { useOrientationInsets } from './useOrientationInsets'
 
 /**
  * Space the floating chrome occupies around screen content. Compact keeps the
@@ -32,9 +32,10 @@ import { useOrientationInsets } from './useOrientationInsets'
  * That keeps the first item below the island at rest yet lets it scroll under
  * the floating glass instead of being clipped by an opaque full-width band.
  *
- * The top edge comes from the per-orientation insets cache
- * (`useOrientationInsets`), the same authority the screen roots pad with, so
- * the island row and the content below it never disagree on a rotation.
+ * The top edge is the LIVE safe-area delivery (`useSafeAreaInsets`), read only
+ * for this computed top-chrome height; the screens' top/lateral padding itself
+ * is applied natively by `InsetSyncView`, so the island row and the content
+ * below it never disagree on a rotation.
  *
  * `bottomChromeSpaceStyle` is the animated `height` of a trailing spacer that
  * replaces the content's bottom padding: an animated `paddingBottom` inside
@@ -50,7 +51,7 @@ export const useScreenChromePadding = (): {
   topChromeScrollInset: number
 } => {
   const isWide = useIsWideLayout()
-  const insets = useOrientationInsets()
+  const { top } = useSafeAreaInsets()
   const barBottomPadding = useBarBottomPadding()
   const bottomBarHeight = (isWide ? WIDE_BAR_ROW_HEIGHT : BAR_ROW_MIN_HEIGHT) + barBottomPadding
   const bottomChromeHeight = isWide
@@ -71,7 +72,7 @@ export const useScreenChromePadding = (): {
     bottomBarHeight,
     bottomChromeHeight,
     bottomChromeSpaceStyle,
-    topChromeHeight: insets.top + BAR_TOP_ISLAND_MARGIN + WIDE_BAR_ROW_HEIGHT + BAR_OUTER_GAP,
+    topChromeHeight: top + BAR_TOP_ISLAND_MARGIN + WIDE_BAR_ROW_HEIGHT + BAR_OUTER_GAP,
     topChromeScrollInset:
       BAR_TOP_ISLAND_MARGIN + WIDE_BAR_ROW_HEIGHT + BAR_OUTER_GAP + WIDE_CONTENT_TOP_GAP,
   }
