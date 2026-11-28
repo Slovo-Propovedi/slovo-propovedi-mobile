@@ -22,8 +22,8 @@ Handoff между слоями бесшовный (проверено прот�
 - Доставка, идентичная последней записанной, пропускается (`lastRecordedRef`) — флип кадра сам по себе запись не создаёт.
 - Алл-зеро (top/left/right = 0) волна «полосы спрятаны» запись не создаёт и не перезаписывает.
 - Замена непустого слота в течение 500 мс после смены ориентации (`INSETS_SETTLE_MS`) откладывается в `insetsCacheStorm.ts` и применяется по истечении окна — реальное изменение (3-button ↔ gesture, обновление ОС) не теряется.
-- **Доверенный источник — нативное событие.** `InsetSyncView` на каждом `onInsetsChanged` пишет `{ top, left, right }` и frame в кэш с `source: 'native-event'` (относительный импорт `../layout/lib/insetsCache`). Нативное событие прочитано синхронно на собственном новом кадре, поэтому такой рекорд применяется сразу: он обходит 500 мс settle-окно, пишет слот на текущем рендере и вытесняет отложенную untrusted-доставку для той же ориентации. Поздняя safe-area-доставка остаётся seed'ом/страховкой и не перетирает доверенное значение (dedupe). Благодаря этому JS-паддинг готов уже к первому коммиту после флипа, а не через 300–450 мс.
-- Посещённые ориентации персистятся в AsyncStorage (`insets_cache_v1`, best-effort) и догидрируются в фоне; непосещённая и негидрированная ориентация падает в живую доставку (принятый первый визит, см. `docs/conventions.md`).
+- **Доверенный источник — нативное событие.** `InsetSyncView` на каждом `onInsetsChanged` пишет `{ top, left, right }` и frame в кэш с `source: 'native-event'` (относительный импорт `../layout/lib/insetsCache`). Событие несёт **сырые пиксели** (`WindowInsets`, frame в px), а кэш — dp-домен (safe-area-context и стили экранов в dp), поэтому обёртка делит все значения события и frame на `PixelRatio.get()` на границе. Нативное событие прочитано синхронно на собственном новом кадре, поэтому такой рекорд применяется сразу: он обходит 500 мс settle-окно, пишет слот на текущем рендере и вытесняет отложенную untrusted-доставку для той же ориентации. Поздняя safe-area-доставка остаётся seed'ом/страховкой и не перетирает доверенное значение (dedupe). Благодаря этому JS-паддинг готов уже к первому коммиту после флипа, а не через 300–450 мс.
+- Посещённые ориентации персистятся в AsyncStorage (`insets_cache_v2`, best-effort) и догидрируются в фоне; непосещённая и негидрированная ориентация падает в живую доставку (принятый первый визит, см. `docs/conventions.md`). Ключ поднят с `v1`: та версия писала в кэш px вместо dp и в релиз не попала (введена и заменена в одном невыпущенном цикле), поэтому её стор игнорируется.
 
 ## Устройство
 
@@ -31,10 +31,10 @@ Handoff между слоями бесшовный (проверено прот�
 
 Локальный Expo-модуль с View: `View(InsetSyncView::class)` в `ModuleDefinition`, отдельный `ViewManager` не нужен.
 
-- `InsetSyncModule.kt` — `Name("InsetSync")`, событие `onInsetsChanged`, пропы `debugLogging`, `edges` и `paddingInsets`, `OnViewDidUpdateProps → requestApplyInsets()`.
+- `InsetSyncModule.kt` — `Name("InsetSync")`, событие `onInsetsChanged`, пропы `debugLogging`, `edges` и `paddingInsets`, `OnViewDidUpdateProps → requestApplyInsets()`. Проп `paddingInsets` объявлен, но **сейчас не передаётся из JS** (эхо удалено): без него `OnViewDidUpdateProps → requestApplyInsets` срабатывает только на маунте с начальными пропами, то есть один раз, а не на каждом коммите.
 - `InsetSyncView.kt` — наследник `ExpoView` (`LinearLayout`):
   - `onApplyWindowInsets(insets)` читает `statusBars`, `displayCutout`, `navigationBars` (API 30+; для API < 30 — legacy-поля), считает `top/left/right = max(status, cutout)` и применяет их **синхронно в том же проходе** через `setPadding` — это мост, который закрывает первые кадры после поворота без JS-раундтрипа;
-  - тем же вызовом эмитит `onInsetsChanged` с `{ top, left, right, frameWidth, frameHeight }` на каждом dispatch; одинаковые значения отсекает JS-сторона (сравнение перед `setState`), поэтому повторный dispatch не рендерит дерево;
+  - тем же вызовом эмитит `onInsetsChanged` с `{ top, left, right, frameWidth, frameHeight }` в **пикселях** на каждом dispatch; JS-обёртка не держит состояние, поэтому повторный dispatch не рендерит дерево — она только конвертирует событие в dp и пишет в кэш;
   - `edges` (как у `SafeAreaView`): какие края применять — `top`, `left`, `right`; по умолчанию все три. `bottom` не применяется никогда — нижним хромом владеет `useBarBottomPadding` (latch). Смена `edges` пере-применяет инсеты;
   - `generateDefaultLayoutParams()` возвращает `LinearLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)`: React-дети маунтятся обычным путём и получают родные для `LinearLayout` параметры — каноническое лечение cast-краша;
   - инсеты **не потребляются** (`return super.onApplyWindowInsets(insets)`);
@@ -45,26 +45,28 @@ Handoff между слоями бесшовный (проверено прот�
 [INSETSYNC] +<delta>ms insets top=<px> left=<px> right=<px> bottom=<px> edges=<...> frame=<w>x<h> status=(l,t,r,b) cutout=(l,t,r,b) nav=(l,t,r,b)
 ```
 
-### Как padding переживает JS-коммиты (event → state → prop)
+### Как padding переживает JS-коммиты (bridge-only)
 
 1. **Синхронный `setPadding` в `onApplyWindowInsets` работает** — прототип закрывал вырез уже в первом landscape-кадре.
-2. **React-коммит перезаписывает `setPadding`**: RN применяет JS style padding тем же `setPadding` (`SurfaceMountingManager.updatePadding`).
+2. **React-коммит перезаписывает `setPadding`**: RN применяет JS style padding тем же `setPadding` (`SurfaceMountingManager.updatePadding`). На каждом коммите нативный слой снимается, а JS-паддинг корня ложится с теми же значениями — handoff бесшовный (проверено прототипом).
 3. **Марджины внутреннего `FrameLayout` не работают**: `requestLayout` глотается RN-родителями (`ReactViewGroup.requestLayout` — no-op), measure/layout замирает (отменено).
 
-**Принятая механика — prop-driven bridge:**
+**Принятая механика — bridge-only, без эха:**
 
-- view синхронно применяет `setPadding` и эмитит `onInsetsChanged`;
-- JS-обёртка держит значения события в `useState` (через ref, чтобы одинаковое событие не вызывало рендер) и возвращает их нативному view пропом `paddingInsets`;
-- `Prop("paddingInsets")` вызывает `setPadding` повторно — паддинг переживает каждый JS-коммит;
+- view синхронно применяет `setPadding` в системном dispatch'е и эмитит `onInsetsChanged` (сырые px);
+- JS-обёртка **не держит состояние** и **не передаёт `paddingInsets`**: событие только конвертируется в dp и пишется в кэш, из которого JS-паддинг корня задаёт REST-позицию;
+- без пропа `OnViewDidUpdateProps → requestApplyInsets` срабатывает лишь на маунте с начальными пропами, поэтому второго dispatch'а на поворот нет — и нет гонки с held safe-area-доставкой;
 - JS style padding на `InsetSyncView` не задаётся (только `flex: 1`), поэтому конкурирующего источника нет; JS-паддинг живёт на контенте **внутри** обёртки.
 
-**Проверяется только на устройстве** (JS-тесты не видят нативный layout): первая после поворота отрисовка и последующие JS-коммиты должны сохранять отступ от выреза, без обрезки контента справа и без двойного паддинга в покое.
+**Почему эхо удалено:** эхо возвращало значения события нативному view пропом, и `OnViewDidUpdateProps → requestApplyInsets` порождал второй dispatch на поворот; `recordInsets('native-event')` сбрасывал held-доставку до проверки на идентичность, и корректная dp-доставка safe-area гибла за ~16 мс до применения. Без эха второй dispatch исчезает, а правильная запись не вытесняется.
+
+**Проверяется только на устройстве** (JS-тесты не видят нативный layout): после поворота полосы должны устояться **один раз**, в покое — без пульсаций, величины корректные (портрет top ≈ 41 dp ≈ 108 px).
 
 ### JS-обёртка (`src/shared/ui/inset-sync`)
 
 - `InsetSyncView` — нативный view на Android; на iOS/web и при отсутствии модуля — **прозрачный layout-passthrough** (`View style={{ flex: 1 }}` без собственного паддинга: REST-позицию там задаёт JS-слой из кэша).
 - Нативный view резолвится один раз за JS-runtime (`acquireInsetSyncNativeView`): `isInsetSyncAvailable()` → `requireNativeView('InsetSync', 'InsetSyncView')`, ошибка резолва деградирует в passthrough.
-- Пропы обёртки: `children`, `edges`, `debugLogging` (по умолчанию `false`). Внутренние пропы нативного view: `onInsetsChanged` (событие) и `paddingInsets` (эхо значений).
+- Пропы обёртки: `children`, `edges`, `debugLogging` (по умолчанию `false`). Нативному view передаётся только `onInsetsChanged`; `paddingInsets` из JS не передаётся (объявлен в Kotlin, но не используется). Граница единиц — здесь: событие в px делится на `PixelRatio.get()` (и инсеты, и `frameWidth`/`frameHeight`) перед `recordInsets`.
 - Константы выбора краёв: `INSET_SYNC_TOP_LEFT_RIGHT_EDGES` (верх + бока), `INSET_SYNC_LATERAL_EDGES` (только бока).
 
 ### Интеграция
@@ -80,6 +82,6 @@ Handoff между слоями бесшовный (проверено прот�
 ## Тесты
 
 - JS-кэш: `insetsCache.test.ts` (seed, кадровая запись, шторм и отложенная доставка, гидрация, битое хранилище), `insetsCacheStorm.test.ts`, `useOrientationInsets.test.tsx` (кэш vs живая доставка, флип кадра, settle).
-- JS-обёртка: `InsetSyncView.test.tsx` — дефолтные/кастомные `edges`, `debugLogging`, event → state → prop (`onInsetsChanged` → `paddingInsets`), защита от повторного рендера; `InsetSyncView.fallback.test.tsx` — passthrough без паддинга.
+- JS-обёртка: `InsetSyncView.test.tsx` — дефолтные/кастомные `edges`, `debugLogging`, конверсия px → dp для инсетов и frame (мок `PixelRatio.get`), отсутствие `paddingInsets`-пропа, отсутствие ре-рендера; `InsetSyncView.fallback.test.tsx` — passthrough без паддинга. Кэш — `insetsCache.test.ts` (в т.ч. ключ `insets_cache_v2` и игнор px-отравленного `v1`).
 - Экраны: тесты проверяют и `edges` через мок обёртки, и JS-паддинги из кэша на корне, и сплэш-гейт.
 - Нативная часть — только компиляция gradle (`:inset-sync:compileDebugKotlin`) и device-проверка; отдельного JVM-теста нет.

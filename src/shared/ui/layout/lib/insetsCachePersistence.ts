@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import z from 'zod'
 
 /** AsyncStorage key of the per-orientation insets cache (see docs/contracts/storage.md). */
-export const INSETS_CACHE_KEY = 'insets_cache_v1'
+export const INSETS_CACHE_KEY = 'insets_cache_v2'
 
 const edgeInsetsSchema = z.object({
   bottom: z.number(),

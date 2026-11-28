@@ -1,6 +1,6 @@
 import { act, render } from '@testing-library/react-native'
 import { type ComponentType } from 'react'
-import { Text, View } from 'react-native'
+import { PixelRatio, Text, View } from 'react-native'
 import { type InsetSyncViewProps } from './InsetSyncView'
 import { type NativeInsetSyncViewProps, type PaddingInsets } from './types'
 
@@ -45,11 +45,15 @@ const loadInsetSyncView = () =>
   jest.requireActual<{ InsetSyncView: ComponentType<InsetSyncViewProps> }>('./InsetSyncView')
     .InsetSyncView
 
-const emitInsets = async (insets: PaddingInsets) => {
+// The native event is raw pixels; the wrapper's cache is a dp domain.
+const PIXEL_RATIO = 2.625
+
+const emitInsets = async (
+  insets: PaddingInsets,
+  frame = { frameHeight: 2400, frameWidth: 1080 },
+) => {
   await act(async () => {
-    mockInsetsHandler?.({
-      nativeEvent: { ...insets, frameHeight: 2400, frameWidth: 1080 },
-    })
+    mockInsetsHandler?.({ nativeEvent: { ...insets, ...frame } })
   })
 }
 
@@ -58,6 +62,11 @@ describe('<InsetSyncView>', () => {
     mockInsetsHandler = undefined
     mockRenderCount = 0
     mockRecordInsets.mockClear()
+    jest.spyOn(PixelRatio, 'get').mockReturnValue(PIXEL_RATIO)
+  })
+
+  afterEach(() => {
+    jest.restoreAllMocks()
   })
 
   test('renders the native view and passes debugLogging through', async () => {
@@ -69,7 +78,7 @@ describe('<InsetSyncView>', () => {
       </InsetSyncView>,
     )
 
-    expect(getByLabelText('inset-sync-native:true:top|left|right:0,0,0')).toBeTruthy()
+    expect(getByLabelText('inset-sync-native:true:top|left|right:none')).toBeTruthy()
     expect(getByText('content')).toBeTruthy()
   })
 
@@ -82,7 +91,7 @@ describe('<InsetSyncView>', () => {
       </InsetSyncView>,
     )
 
-    expect(getByLabelText('inset-sync-native:false:top|left|right:0,0,0')).toBeTruthy()
+    expect(getByLabelText('inset-sync-native:false:top|left|right:none')).toBeTruthy()
   })
 
   test('passes a custom edge selection to the native view', async () => {
@@ -94,26 +103,10 @@ describe('<InsetSyncView>', () => {
       </InsetSyncView>,
     )
 
-    expect(getByLabelText('inset-sync-native:false:left|right:0,0,0')).toBeTruthy()
+    expect(getByLabelText('inset-sync-native:false:left|right:none')).toBeTruthy()
   })
 
-  test('feeds the emitted insets back to the native view as paddingInsets', async () => {
-    const InsetSyncView = loadInsetSyncView()
-
-    const { getByLabelText } = await render(
-      <InsetSyncView>
-        <Text>content</Text>
-      </InsetSyncView>,
-    )
-
-    expect(getByLabelText('inset-sync-native:false:top|left|right:0,0,0')).toBeTruthy()
-
-    await emitInsets({ left: 8, right: 4, top: 24 })
-
-    expect(getByLabelText('inset-sync-native:false:top|left|right:24,8,4')).toBeTruthy()
-  })
-
-  test('feeds the emitted insets into the insets cache as a trusted native source', async () => {
+  test('converts the pixel event to dp before recording it in the cache', async () => {
     const InsetSyncView = loadInsetSyncView()
 
     await render(
@@ -121,20 +114,34 @@ describe('<InsetSyncView>', () => {
         <Text>content</Text>
       </InsetSyncView>,
     )
-    await emitInsets({ left: 8, right: 4, top: 24 })
+    await emitInsets({ left: 21, right: 10.5, top: 63 })
 
     expect(mockRecordInsets).toHaveBeenCalledWith(
-      { bottom: 0, left: 8, right: 4, top: 24 },
-      1080,
-      2400,
+      { bottom: 0, left: 21 / PIXEL_RATIO, right: 10.5 / PIXEL_RATIO, top: 63 / PIXEL_RATIO },
+      1080 / PIXEL_RATIO,
+      2400 / PIXEL_RATIO,
       'native-event',
     )
   })
 
-  test('ignores a repeated identical insets event instead of re-rendering', async () => {
+  test('does not echo the event back to the native view as a prop', async () => {
     const InsetSyncView = loadInsetSyncView()
 
     const { getByLabelText } = await render(
+      <InsetSyncView>
+        <Text>content</Text>
+      </InsetSyncView>,
+    )
+
+    await emitInsets({ left: 8, right: 4, top: 24 })
+
+    expect(getByLabelText('inset-sync-native:false:top|left|right:none')).toBeTruthy()
+  })
+
+  test('does not re-render on a repeated identical insets event', async () => {
+    const InsetSyncView = loadInsetSyncView()
+
+    await render(
       <InsetSyncView>
         <Text>content</Text>
       </InsetSyncView>,
@@ -146,6 +153,5 @@ describe('<InsetSyncView>', () => {
     await emitInsets({ left: 0, right: 0, top: 24 })
 
     expect(mockRenderCount).toBe(rendersAfterFirstEvent)
-    expect(getByLabelText('inset-sync-native:false:top|left|right:24,0,0')).toBeTruthy()
   })
 })

@@ -236,6 +236,25 @@ describe('insetsCache', () => {
     expect(getInsetsForOrientation(LANDSCAPE_SIZE.width, LANDSCAPE_SIZE.height)).toEqual(LANDSCAPE)
   })
 
+  test('uses the v2 key and ignores the px-poisoned v1 store', async () => {
+    await AsyncStorage.setItem(
+      'insets_cache_v1',
+      JSON.stringify({ landscape: LANDSCAPE, portrait: BOOT_INSETS }),
+    )
+
+    await hydrateInsetsCache()
+
+    expect(INSETS_CACHE_KEY).toBe('insets_cache_v2')
+    expect(getInsetsForOrientation(LANDSCAPE_SIZE.width, LANDSCAPE_SIZE.height)).toBeNull()
+  })
+
+  test('persists under the v2 key only', async () => {
+    recordInsets(LANDSCAPE, LANDSCAPE_SIZE.width, LANDSCAPE_SIZE.height)
+
+    expect(await AsyncStorage.getItem('insets_cache_v2')).not.toBeNull()
+    expect(await AsyncStorage.getItem('insets_cache_v1')).toBeNull()
+  })
+
   test('ignores malformed storage instead of throwing', async () => {
     mockConsole('warn')
     await AsyncStorage.setItem(INSETS_CACHE_KEY, 'not-json')

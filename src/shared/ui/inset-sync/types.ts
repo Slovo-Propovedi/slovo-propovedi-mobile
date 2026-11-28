@@ -12,11 +12,12 @@ export interface NativeInsetSyncViewProps {
   debugLogging?: boolean
   edges?: string[]
   onInsetsChanged?: (event: InsetSyncEvent) => void
+  /** Declared by the Kotlin view but currently unset from JS (no prop echo). */
   paddingInsets?: PaddingInsets
   style?: StyleProp<ViewStyle>
 }
 
-/** Top and lateral insets the native view applies and echoes back to JS. */
+/** Top and lateral insets of the native event, in raw pixels. */
 export interface PaddingInsets {
   left: number
   right: number
