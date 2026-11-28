@@ -34,6 +34,13 @@ jest.mock('react-native-safe-area-context', () => {
 
   return {
     ...actual,
+    // The library delivers frame and insets from one native event; this mock
+    // keeps them paired with the mocked window dimensions.
+    useSafeAreaFrame: () => {
+      const { height, width } = mockUseWindowDimensions()
+
+      return { height, width, x: 0, y: 0 }
+    },
     useSafeAreaInsets: () => ({
       bottom: mockBottomInset,
       left: mockLeftInset,

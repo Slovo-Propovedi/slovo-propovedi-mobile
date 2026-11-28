@@ -75,15 +75,14 @@ const persistInsetsCache = async (): Promise<void> => {
 }
 
 /**
- * Stores a live delivery as the settled insets of its orientation. An all-zero
- * delivery never creates or replaces an entry: it is either a device without
- * system bars or the transient bars-hidden wave of a rotation handoff.
+ * Stores a live delivery under its own frame's orientation (a stale delivery
+ * lands in its old slot). All-zero insets and a frameless delivery are ignored.
  * @param insets - Live delivery (top/bottom/left/right in dp).
- * @param width - Window width in dp.
- * @param height - Window height in dp.
+ * @param width - Frame width in dp of the delivery's own event.
+ * @param height - Frame height in dp of the delivery's own event.
  */
 export const recordInsets = (insets: EdgeInsets, width: number, height: number): void => {
-  if (!hasVisibleEdge(insets)) return
+  if (!hasVisibleEdge(insets) || width <= 0 || height <= 0) return
 
   const orientation = getOrientation(width, height)
   const current = cache[orientation]

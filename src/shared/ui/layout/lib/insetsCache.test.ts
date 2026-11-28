@@ -76,6 +76,12 @@ describe('insetsCache', () => {
     expect(getInsetsForOrientation(LANDSCAPE_SIZE.width, LANDSCAPE_SIZE.height)).toEqual(LANDSCAPE)
   })
 
+  test('a delivery without a frame has no orientation and is ignored', () => {
+    recordInsets(LANDSCAPE, 0, 0)
+
+    expect(getInsetsForOrientation(LANDSCAPE_SIZE.width, LANDSCAPE_SIZE.height)).toBeNull()
+  })
+
   test('persists the cache best-effort on a real delivery', async () => {
     recordInsets(LANDSCAPE, LANDSCAPE_SIZE.width, LANDSCAPE_SIZE.height)
 
