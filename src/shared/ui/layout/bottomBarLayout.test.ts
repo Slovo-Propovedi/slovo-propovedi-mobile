@@ -1,6 +1,5 @@
 import { SLIDER_REST_INSET } from '../slider/slider-layout.lib'
 import {
-  BAR_BOTTOM_INSET_MIN,
   BAR_CIRCLE_SIZE_EXPANDED,
   BAR_PILL_ROW_GAP,
   BAR_ROW_MIN_HEIGHT,
@@ -24,9 +23,9 @@ describe('bottom bar geometry', () => {
   })
 
   test('the web bottom gap mirrors the expanded chrome side insets', () => {
-    expect(getBarBottomPadding(0, true)).toBe(25)
-    expect(getBarBottomPadding(0, true)).toBe(BAR_SIDE_INSET_EXPANDED)
-    expect(getBarBottomPadding(0, true)).toBe(SLIDER_REST_INSET + 1)
+    expect(getBarBottomPadding(0)).toBe(25)
+    expect(getBarBottomPadding(0)).toBe(BAR_SIDE_INSET_EXPANDED)
+    expect(getBarBottomPadding(0)).toBe(SLIDER_REST_INSET + 1)
   })
 
   test('pins the 21dp islands gap: 8px below the indicator + 8px above + the 5px bar', () => {
@@ -35,17 +34,10 @@ describe('bottom bar geometry', () => {
 })
 
 describe('getBarBottomPadding', () => {
-  test('native: the bottom padding is the constant 12 and ignores the inset', () => {
-    expect(BAR_BOTTOM_INSET_MIN).toBe(12)
-    expect(getBarBottomPadding(0, false)).toBe(12)
-    expect(getBarBottomPadding(8, false)).toBe(12)
-    expect(getBarBottomPadding(34, false)).toBe(12)
-  })
-
   test('web: the visible gap cannot be smaller than the side insets', () => {
-    expect(getBarBottomPadding(0, true)).toBe(25)
-    expect(getBarBottomPadding(10, true)).toBe(25)
-    expect(getBarBottomPadding(34, true)).toBe(34)
+    expect(getBarBottomPadding(0)).toBe(25)
+    expect(getBarBottomPadding(10)).toBe(25)
+    expect(getBarBottomPadding(34)).toBe(34)
   })
 })
 

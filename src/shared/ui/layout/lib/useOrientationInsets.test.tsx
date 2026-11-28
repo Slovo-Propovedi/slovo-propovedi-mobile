@@ -1,5 +1,5 @@
 import { renderHookWithProviders } from '../../../mocks/renderWithProviders'
-import { getInsetsForOrientation, resetInsetsCacheForTests } from './insetsCache'
+import { getInsetsForOrientation, INSETS_SETTLE_MS, resetInsetsCacheForTests } from './insetsCache'
 import { useOrientationInsets } from './useOrientationInsets'
 
 let mockInsets = { bottom: 0, left: 0, right: 0, top: 24 }
@@ -31,6 +31,10 @@ const LANDSCAPE = { bottom: 0, left: 44, right: 0, top: 0 }
 const ZERO = { bottom: 0, left: 0, right: 0, top: 0 }
 
 describe('useOrientationInsets', () => {
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
   beforeEach(() => {
     resetInsetsCacheForTests()
     mockInsets = PORTRAIT
@@ -81,10 +85,34 @@ describe('useOrientationInsets', () => {
     await rerender(undefined)
     expect(result.current.left).toBe(44)
 
+    // The non-empty slot is held until the rotation storm settles.
+    jest.spyOn(Date, 'now').mockReturnValue(Date.now() + INSETS_SETTLE_MS)
     mockInsets = { bottom: 0, left: 0, right: 48, top: 0 }
     await rerender(undefined)
 
     expect(result.current).toEqual({ bottom: 0, left: 0, right: 48, top: 0 })
+  })
+
+  test('a frame flip alone with unchanged insets never records into the new slot', async () => {
+    const { rerender, result } = await renderHookWithProviders(() => useOrientationInsets())
+
+    // The landscape visit settles.
+    mockInsets = LANDSCAPE
+    mockDimensions = LANDSCAPE_DIMENSIONS
+    mockFrame = LANDSCAPE_FRAME
+    await rerender(undefined)
+
+    // Rotate back: the window and the frame flip with the relayout while the
+    // live delivery still carries the landscape values. Their repeat must not
+    // overwrite the portrait slot.
+    mockDimensions = PORTRAIT_DIMENSIONS
+    mockFrame = PORTRAIT_FRAME
+    await rerender(undefined)
+
+    expect(getInsetsForOrientation(PORTRAIT_DIMENSIONS.width, PORTRAIT_DIMENSIONS.height)).toEqual(
+      PORTRAIT,
+    )
+    expect(result.current).toEqual(PORTRAIT)
   })
 
   test('the first delivery of an unvisited orientation snaps without a tween', async () => {
@@ -141,10 +169,17 @@ describe('useOrientationInsets', () => {
     mockDimensions = LANDSCAPE_DIMENSIONS
     await rerender(undefined)
 
-    // The delivery's own frame flips with its insets.
-    const restored = { bottom: 0, left: 48, right: 0, top: 0 }
-    mockInsets = restored
+    // The frame flips with the bars-hidden zero wave: the orientation flip is
+    // recorded, the settled slot stays in place.
+    mockInsets = ZERO
     mockFrame = LANDSCAPE_FRAME
+    await rerender(undefined)
+    expect(result.current).toEqual(LANDSCAPE)
+
+    // Once the storm settles, the real delivery replaces the cached value.
+    const restored = { bottom: 0, left: 48, right: 0, top: 0 }
+    jest.spyOn(Date, 'now').mockReturnValue(Date.now() + INSETS_SETTLE_MS)
+    mockInsets = restored
     await rerender(undefined)
 
     expect(result.current).toEqual(restored)

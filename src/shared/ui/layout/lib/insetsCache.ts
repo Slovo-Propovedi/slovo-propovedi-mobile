@@ -1,43 +1,51 @@
-import AsyncStorage from '@react-native-async-storage/async-storage'
 import { initialWindowMetrics } from 'react-native-safe-area-context'
-import z from 'zod'
-
-/** AsyncStorage key of the per-orientation insets cache (see docs/contracts/storage.md). */
-export const INSETS_CACHE_KEY = 'insets_cache_v1'
-
-const edgeInsetsSchema = z.object({
-  bottom: z.number(),
-  left: z.number(),
-  right: z.number(),
-  top: z.number(),
-})
-
-export type EdgeInsets = z.infer<typeof edgeInsetsSchema>
-
-const insetsCacheSchema = z.object({
-  landscape: edgeInsetsSchema.nullable().default(null),
-  portrait: edgeInsetsSchema.nullable().default(null),
-})
-
-type InsetsCache = z.infer<typeof insetsCacheSchema>
+import {
+  type EdgeInsets,
+  type InsetsCache,
+  readInsetsCache,
+  writeInsetsCache,
+} from './insetsCachePersistence'
 
 const getOrientation = (width: number, height: number): keyof InsetsCache =>
   width > height ? 'landscape' : 'portrait'
+
+// The bottom edge is not a sysbar signal: a full-screen device may report only
+// it, so a delivery needs a visible top or side edge to describe the chrome.
+const hasVisibleEdge = (insets: EdgeInsets): boolean =>
+  insets.top > 0 || insets.left > 0 || insets.right > 0
+
+const INSET_EDGES = ['bottom', 'left', 'right', 'top'] as const
+
+/**
+ * Two deliveries carry the same values when all four edges match.
+ * @param first - Previously accepted delivery.
+ * @param second - Delivery to compare against it.
+ */
+export const areSameInsets = (first: EdgeInsets, second: EdgeInsets): boolean =>
+  INSET_EDGES.every(edge => first[edge] === second[edge])
+
+// The measured rotation storm lasts up to 468 ms: the relayout flips the frame
+// first and the deliveries still repeat the previous orientation's insets meanwhile.
+export const INSETS_SETTLE_MS = 500
 
 // The native window snapshot seeds the boot orientation synchronously, so the
 // first commit after a reload or a cold start already carries real insets; the
 // other orientation starts unknown and is hydrated from storage in the background.
 const seedFromWindowMetrics = (): InsetsCache => {
-  const cache: InsetsCache = { landscape: null, portrait: null }
+  const seed: InsetsCache = { landscape: null, portrait: null }
   const metrics = initialWindowMetrics
-  if (!metrics) return cache
+  if (!metrics || !hasVisibleEdge(metrics.insets)) return seed
 
-  const orientation = getOrientation(metrics.frame.width, metrics.frame.height)
-  cache[orientation] = { ...metrics.insets }
-  return cache
+  seed[getOrientation(metrics.frame.width, metrics.frame.height)] = { ...metrics.insets }
+
+  return seed
 }
 
 let cache = seedFromWindowMetrics()
+// Orientation of the last delivery and the moment it flipped: a replacement for
+// the other orientation's slot is held until the storm settles.
+let lastRecordedOrientation: keyof InsetsCache | null = null
+let lastOrientationFlipAt: null | number = null
 const listeners = new Set<() => void>()
 
 const notifyInsetsCache = (): void => listeners.forEach(listener => listener())
@@ -57,40 +65,39 @@ export const subscribeToInsetsCache = (listener: () => void): (() => void) => {
 export const getInsetsForOrientation = (width: number, height: number): EdgeInsets | null =>
   cache[getOrientation(width, height)]
 
-const hasVisibleEdge = (insets: EdgeInsets): boolean =>
-  insets.top > 0 || insets.left > 0 || insets.right > 0
-
-const INSET_EDGES = ['bottom', 'left', 'right', 'top'] as const
-
-const areSameInsets = (first: EdgeInsets, second: EdgeInsets): boolean =>
-  INSET_EDGES.every(edge => first[edge] === second[edge])
-
-const persistInsetsCache = async (): Promise<void> => {
-  try {
-    await AsyncStorage.setItem(INSETS_CACHE_KEY, JSON.stringify(cache))
-  } catch (error) {
-    // The cache is an optimization: a lost write costs one shift, never a crash.
-    console.warn('[insets-cache] persist failed:', error)
-  }
-}
+const isRotationStorm = (): boolean =>
+  lastOrientationFlipAt !== null && Date.now() - lastOrientationFlipAt < INSETS_SETTLE_MS
 
 /**
  * Stores a live delivery under its own frame's orientation (a stale delivery
  * lands in its old slot). All-zero insets and a frameless delivery are ignored.
+ *
+ * An EMPTY slot records immediately: the first visit has no better value. A
+ * non-empty slot is HELD while the rotation storm is still settling — the first
+ * deliveries after a flip repeat the previous orientation's insets, so a
+ * replacement inside that window is not trusted.
  * @param insets - Live delivery (top/bottom/left/right in dp).
  * @param width - Frame width in dp of the delivery's own event.
  * @param height - Frame height in dp of the delivery's own event.
  */
 export const recordInsets = (insets: EdgeInsets, width: number, height: number): void => {
-  if (!hasVisibleEdge(insets) || width <= 0 || height <= 0) return
+  if (width <= 0 || height <= 0) return
 
   const orientation = getOrientation(width, height)
+  if (lastRecordedOrientation !== null && lastRecordedOrientation !== orientation)
+    lastOrientationFlipAt = Date.now()
+
+  lastRecordedOrientation = orientation
+
+  if (!hasVisibleEdge(insets)) return
+
   const current = cache[orientation]
   if (current !== null && areSameInsets(current, insets)) return
+  if (current !== null && isRotationStorm()) return
 
   cache = { ...cache, [orientation]: insets }
   notifyInsetsCache()
-  void persistInsetsCache()
+  void writeInsetsCache(cache)
 }
 
 const mergeHydratedInsets = (stored: InsetsCache): void => {
@@ -107,22 +114,17 @@ const mergeHydratedInsets = (stored: InsetsCache): void => {
  * delivery recorded before the read wins over the stored copy.
  */
 export const hydrateInsetsCache = async (): Promise<void> => {
-  try {
-    const raw = await AsyncStorage.getItem(INSETS_CACHE_KEY)
-    if (!raw) return
+  const stored = await readInsetsCache()
+  if (!stored) return
 
-    const parsed = insetsCacheSchema.safeParse(JSON.parse(raw) as unknown)
-    if (!parsed.success) return
-
-    mergeHydratedInsets(parsed.data)
-  } catch (error) {
-    console.warn('[insets-cache] hydrate failed:', error)
-  }
+  mergeHydratedInsets(stored)
 }
 
-/** Test isolation only: restores the module-init seed. */
+/** Test isolation only: restores the module-init seed and clears the storm state. */
 export const resetInsetsCacheForTests = (): void => {
   cache = seedFromWindowMetrics()
+  lastRecordedOrientation = null
+  lastOrientationFlipAt = null
 }
 
 void hydrateInsetsCache()

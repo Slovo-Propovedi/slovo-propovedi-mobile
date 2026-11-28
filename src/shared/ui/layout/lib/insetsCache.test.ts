@@ -3,16 +3,22 @@ import { mockConsole } from '../../../mocks/console'
 import {
   getInsetsForOrientation,
   hydrateInsetsCache,
-  INSETS_CACHE_KEY,
+  INSETS_SETTLE_MS,
   recordInsets,
   resetInsetsCacheForTests,
 } from './insetsCache'
+import { INSETS_CACHE_KEY } from './insetsCachePersistence'
+
+const mockBootWindowMetrics = {
+  frame: { height: 844, width: 390, x: 0, y: 0 },
+  insets: { bottom: 34, left: 0, right: 0, top: 47 },
+}
+let mockInitialWindowMetrics: null | typeof mockBootWindowMetrics = mockBootWindowMetrics
 
 // The native window snapshot at process start: the app boots in portrait.
 jest.mock('react-native-safe-area-context', () => ({
-  initialWindowMetrics: {
-    frame: { height: 844, width: 390, x: 0, y: 0 },
-    insets: { bottom: 34, left: 0, right: 0, top: 47 },
+  get initialWindowMetrics() {
+    return mockInitialWindowMetrics
   },
 }))
 
@@ -30,9 +36,14 @@ const storedInsets = async (): Promise<unknown> => {
 
 describe('insetsCache', () => {
   beforeEach(async () => {
+    mockInitialWindowMetrics = mockBootWindowMetrics
     resetInsetsCacheForTests()
     await AsyncStorage.clear()
     jest.clearAllMocks()
+  })
+
+  afterEach(() => {
+    jest.useRealTimers()
   })
 
   test('seeds the boot orientation synchronously from the window snapshot', () => {
@@ -50,6 +61,20 @@ describe('insetsCache', () => {
       expect(freshCache.getInsetsForOrientation(PORTRAIT_SIZE.width, PORTRAIT_SIZE.height)).toEqual(
         BOOT_INSETS,
       )
+    })
+  })
+
+  test('an all-zero window snapshot does not seed a slot', () => {
+    mockInitialWindowMetrics = { frame: { height: 844, width: 390, x: 0, y: 0 }, insets: ZERO }
+
+    jest.isolateModules(() => {
+      const freshCache = jest.requireActual<{
+        getInsetsForOrientation: (width: number, height: number) => unknown
+      }>('./insetsCache')
+
+      expect(
+        freshCache.getInsetsForOrientation(PORTRAIT_SIZE.width, PORTRAIT_SIZE.height),
+      ).toBeNull()
     })
   })
 
@@ -74,6 +99,32 @@ describe('insetsCache', () => {
     recordInsets(ZERO, LANDSCAPE_SIZE.width, LANDSCAPE_SIZE.height)
 
     expect(getInsetsForOrientation(LANDSCAPE_SIZE.width, LANDSCAPE_SIZE.height)).toEqual(LANDSCAPE)
+  })
+
+  test('a stale new-slot delivery inside the rotation storm never replaces the slot', () => {
+    jest.useFakeTimers()
+    jest.setSystemTime(0)
+
+    // The landscape visit has settled its camera-cutout edge.
+    recordInsets(LANDSCAPE, LANDSCAPE_SIZE.width, LANDSCAPE_SIZE.height)
+
+    // Rotate to portrait: the frame flips with the window relayout while the
+    // delivery still carries the PREVIOUS orientation's insets.
+    recordInsets(LANDSCAPE, PORTRAIT_SIZE.width, PORTRAIT_SIZE.height)
+
+    expect(getInsetsForOrientation(PORTRAIT_SIZE.width, PORTRAIT_SIZE.height)).toEqual(BOOT_INSETS)
+    expect(getInsetsForOrientation(LANDSCAPE_SIZE.width, LANDSCAPE_SIZE.height)).toEqual(LANDSCAPE)
+
+    // The settled portrait delivery lands inside the measured poison window.
+    const settled = { bottom: 34, left: 0, right: 0, top: 32 }
+    jest.setSystemTime(INSETS_SETTLE_MS - 1)
+    recordInsets(settled, PORTRAIT_SIZE.width, PORTRAIT_SIZE.height)
+    expect(getInsetsForOrientation(PORTRAIT_SIZE.width, PORTRAIT_SIZE.height)).toEqual(BOOT_INSETS)
+
+    // After the window the settled delivery is accepted.
+    jest.setSystemTime(INSETS_SETTLE_MS)
+    recordInsets(settled, PORTRAIT_SIZE.width, PORTRAIT_SIZE.height)
+    expect(getInsetsForOrientation(PORTRAIT_SIZE.width, PORTRAIT_SIZE.height)).toEqual(settled)
   })
 
   test('a delivery without a frame has no orientation and is ignored', () => {

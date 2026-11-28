@@ -11,7 +11,9 @@ import { BAR_BOTTOM_INSET_MIN, getBarBottomPadding, IOS_WEB_ISLANDS_GAP } from '
 // hidden, rotation handoff) cannot drop it onto the bar — the latched value
 // stays constant per rotation, so the derived tab-bar height still never
 // settles a step after the first frame. Seeded from the window snapshot so the
-// first render already clears the bar when one is available.
+// first render already clears the bar when one is available. The latch is
+// monotonic: it never decreases, so a navigation-mode change (3-button ↔
+// gesture) mid-process only takes effect after an app restart.
 let latchedBottomInset = initialWindowMetrics?.insets.bottom ?? 0
 const latchListeners = new Set<() => void>()
 
@@ -70,5 +72,5 @@ export const useBarBottomPadding = (): number => {
 
   if (isIOSUserAgent()) return IOS_WEB_ISLANDS_GAP
 
-  return getBarBottomPadding(bottom, true)
+  return getBarBottomPadding(bottom)
 }

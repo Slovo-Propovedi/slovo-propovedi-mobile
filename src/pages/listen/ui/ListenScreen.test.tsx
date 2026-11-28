@@ -479,12 +479,15 @@ describe('<ListenScreen>', () => {
     // The cached landscape lateral inset holds: no content under the cutout.
     expect(ancestorPadding(requireContentScrollView(), 'paddingLeft')).toBe(44)
 
-    // The restored wave lands as the new settled value.
+    // The restored wave lands as the new settled value once the rotation storm
+    // settles (the non-empty landscape slot is held for 500 ms after the flip).
+    const settleSpy = jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 500)
     mockRightInset = 48
     await act(async () => {
       await rerender(<ListenScreen />)
     })
     expect(ancestorPadding(requireContentScrollView(), 'paddingRight')).toBe(48)
+    settleSpy.mockRestore()
   })
 
   test('reserves the bottom chrome with a snapping spacer seeded by the inset latch', async () => {

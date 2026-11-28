@@ -1,12 +1,13 @@
-import { useLayoutEffect, useSyncExternalStore } from 'react'
+import { useLayoutEffect, useRef, useSyncExternalStore } from 'react'
 import { useWindowDimensions } from 'react-native'
 import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
-  type EdgeInsets,
+  areSameInsets,
   getInsetsForOrientation,
   recordInsets,
   subscribeToInsetsCache,
 } from './insetsCache'
+import { type EdgeInsets } from './insetsCachePersistence'
 
 /**
  * Safe-area insets of the current orientation, applied from the
@@ -39,7 +40,15 @@ export const useOrientationInsets = (): EdgeInsets => {
     getInsetsForOrientation(width, height),
   )
 
+  const lastRecordedRef = useRef<EdgeInsets | null>(null)
   useLayoutEffect(() => {
+    // The library emits on a frame change alone too: the relayout flips the
+    // frame while the live insets still carry the previous orientation's
+    // values. Recording that repeat would poison the new orientation's slot.
+    if (lastRecordedRef.current !== null && areSameInsets(lastRecordedRef.current, liveInsets))
+      return
+
+    lastRecordedRef.current = liveInsets
     recordInsets(liveInsets, frame.width, frame.height)
   }, [frame.height, frame.width, liveInsets])
 
