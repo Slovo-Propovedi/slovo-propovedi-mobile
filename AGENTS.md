@@ -54,6 +54,8 @@ npm run build:all            # Build all platforms
 
 The full verification pass runs ONCE as a SEPARATE dedicated task, AFTER all implementation tasks are finished: the orchestrator delegates it as a single task and routes any failures back to the responsible agent. Full runs are never executed concurrently — two concurrent full runs hang the machine (laptop freeze). This holds in single-agent and multi-agent sessions alike.
 
+**Device builds are orchestrator-only too.** Agents never run `yarn build-local-debug:android`, `yarn build-local-release:android`, or any gradle build, and never run full test suites: builds and full runs are heavy, sequential, and orchestrator-scheduled. An agent that needs a new native build (for example after adding native code) reports the need; the orchestrator schedules the build as a standalone step. Device experiments run against the already-installed dev app via `adb`, logcat and a Metro reload — never via a fresh build.
+
 ## Mandatory Workflows: SDD, Plan-Implement, TDD
 
 Every non-trivial task runs through a workflow BEFORE implementation. Workflow skills live in `.opencode/skills/<name>/SKILL.md` with a byte-identical mirror in `.claude/skills/` (keep both copies in sync). Spec-driven commands live in `.opencode/commands/speckit.*.md` (mirrored in `.claude/commands/`).
