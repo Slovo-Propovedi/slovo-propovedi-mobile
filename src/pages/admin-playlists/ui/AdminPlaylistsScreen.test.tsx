@@ -1,4 +1,4 @@
-import { act, fireEvent, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { type TestInstance } from 'test-renderer'
 import { playlistsMocks } from 'shared/api/generated'
 import { renderWithProviders } from 'shared/mocks'
@@ -38,6 +38,16 @@ jest.mock('expo-router', () => ({
 const SCROLL_HOST_TYPES = new Set(['RCTScrollView', 'ScrollView'])
 const CREATE_BUTTON_LABEL = 'Создать плейлист'
 
+// The native safe-area view at the screen root: it recomputes the insets in
+// pre-draw, so a frame that still carries an old inset is never presented.
+const findNativeSafeAreaView = () =>
+  screen.root?.queryAll(
+    instance =>
+      typeof instance.props.edges === 'object' &&
+      instance.props.edges !== null &&
+      !Array.isArray(instance.props.edges),
+  )[0]
+
 const findRefreshControl = (element: TestInstance) => {
   let current: null | TestInstance = element
 
@@ -52,6 +62,19 @@ const findRefreshControl = (element: TestInstance) => {
 describe('<AdminPlaylistsScreen>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+  })
+
+  test('applies the top safe-area edge natively at the screen root', async () => {
+    mockFindAll.mockResolvedValue({ count: 0, playlists: [] })
+
+    await renderWithProviders(<AdminPlaylistsScreen />)
+
+    expect(findNativeSafeAreaView()?.props.edges).toEqual({
+      bottom: 'off',
+      left: 'off',
+      right: 'off',
+      top: 'additive',
+    })
   })
 
   test('renders playlists with sermon and section counters', async () => {

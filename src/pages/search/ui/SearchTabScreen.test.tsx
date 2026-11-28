@@ -1,4 +1,7 @@
 import { createCtx } from '@reatom/framework'
+import { screen } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
+import { type TestInstance } from 'test-renderer'
 import { useTourActionRegistrar } from 'features/onboarding'
 import { isSearchOpenAtom, searchQueryAtom, useSermonPlayback } from 'features/sermon-search'
 import {
@@ -6,9 +9,20 @@ import {
   searchFocusRequestAtom,
 } from 'features/sermon-search/@x/barMorph'
 import { renderWithProviders } from 'shared/mocks'
+import { BAR_OUTER_GAP, BAR_TOP_ISLAND_MARGIN, WIDE_BAR_ROW_HEIGHT } from 'shared/ui/layout'
 import { useSearchTourActions } from '../lib/useSearchTourActions'
 import { searchSessionNonceAtom } from '../model/searchSession'
 import { SearchTabScreen } from './SearchTabScreen'
+
+// The wide layout resolves a non-zero computed top edge, so the manual padding
+// and the native lateral edges can be asserted apart from each other.
+const WIDE_DIMENSIONS = { fontScale: 1, height: 800, width: 1024 }
+const WIDE_TOP_CHROME_HEIGHT = BAR_TOP_ISLAND_MARGIN + WIDE_BAR_ROW_HEIGHT + BAR_OUTER_GAP
+
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => WIDE_DIMENSIONS,
+}))
 
 let mockPathname = '/listen'
 
@@ -71,6 +85,20 @@ const mockedUseSearchTourActions = jest.mocked(useSearchTourActions)
 
 const CLOSE_PICKER_ACTION_ID = 'close-sermon-playlist-picker'
 
+// The native safe-area view at the screen root: it recomputes the insets in
+// pre-draw, so a frame that still carries an old inset is never presented.
+const findNativeSafeAreaView = (): null | TestInstance => {
+  const [safeAreaView] =
+    screen.root?.queryAll(
+      instance =>
+        typeof instance.props.edges === 'object' &&
+        instance.props.edges !== null &&
+        !Array.isArray(instance.props.edges),
+    ) ?? []
+
+  return safeAreaView ?? null
+}
+
 const renderScreen = async (ctx = createCtx()) => {
   const result = await renderWithProviders(<SearchTabScreen />, { ctx })
 
@@ -93,6 +121,23 @@ describe('<SearchTabScreen>', () => {
 
     expect(getByText('BLUR_TARGET:/search')).toBeTruthy()
     expect(getByText('SEARCH_SCREEN')).toBeTruthy()
+  })
+
+  test('applies the lateral safe-area edges natively and the computed top as layout padding', async () => {
+    await renderScreen()
+
+    const safeAreaView = findNativeSafeAreaView()
+
+    // The field pill needs the higher of the safe area and the wide island
+    // band, so the top stays a resolved layout padding; the cutout part of the
+    // edge is native.
+    expect(safeAreaView?.props.edges).toEqual({
+      bottom: 'off',
+      left: 'additive',
+      right: 'additive',
+      top: 'off',
+    })
+    expect(StyleSheet.flatten(safeAreaView?.props.style)?.paddingTop).toBe(WIDE_TOP_CHROME_HEIGHT)
   })
 
   test('keeps the bottom search island in its closed circle pose on the route', async () => {

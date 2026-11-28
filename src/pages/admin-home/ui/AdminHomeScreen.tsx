@@ -1,8 +1,7 @@
 import { useAtom } from '@reatom/npm-react'
 import { useRouter } from 'expo-router'
 import { ScrollView, View } from 'react-native'
-import Animated from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { SafeAreaView } from 'react-native-safe-area-context'
 import { authUserAtom } from 'entities/auth'
 import {
   BLUR_TARGET_ROUTES,
@@ -12,7 +11,7 @@ import {
   RefreshButton,
   WideTopActions,
 } from 'shared/ui'
-import { useInsetsPadding, useIsWideLayout, useScreenChromePadding } from 'shared/ui/layout'
+import { useIsWideLayout, useScreenChromePadding } from 'shared/ui/layout'
 import { INDENTS, useTheme } from 'shared/ui/theme'
 import { useAdminStats } from '../lib/useAdminStats'
 import { AdminHomeHeader } from './AdminHomeHeader'
@@ -22,8 +21,6 @@ import { AdminStatCard } from './AdminStatCard'
 import { styles } from './styles'
 
 export const AdminHomeScreen = () => {
-  const insets = useSafeAreaInsets()
-  const insetsPadding = useInsetsPadding({ top: insets.top })
   const isWide = useIsWideLayout()
   const { bottomBarHeight, topChromeScrollInset } = useScreenChromePadding()
   const router = useRouter()
@@ -33,8 +30,9 @@ export const AdminHomeScreen = () => {
 
   return (
     <BlurBackdrop routeKey={BLUR_TARGET_ROUTES.adminHome}>
-      <Animated.View
-        style={[styles.container, { backgroundColor: currentTheme.background }, insetsPadding]}
+      <SafeAreaView
+        edges={['top']}
+        style={[styles.container, { backgroundColor: currentTheme.background }]}
       >
         <PullToRefresh onRefresh={stats.reload} refreshing={stats.isRefreshing}>
           <ScrollView
@@ -88,7 +86,7 @@ export const AdminHomeScreen = () => {
             <RefreshButton />
           </WideTopActions>
         </PullToRefresh>
-      </Animated.View>
+      </SafeAreaView>
     </BlurBackdrop>
   )
 }

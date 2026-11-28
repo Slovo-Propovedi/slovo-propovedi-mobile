@@ -2,21 +2,18 @@ import { useAction, useAtom } from '@reatom/npm-react'
 import { useRouter } from 'expo-router'
 import { useEffect } from 'react'
 import { ScrollView, Text, View } from 'react-native'
-import Animated from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { SafeAreaView } from 'react-native-safe-area-context'
 import { HelpHeaderButton, OnboardingTarget, useTourScrollable } from 'features/onboarding'
 import { authStatusAtom, authUserAtom, canAccessAdmin, restoreSession } from 'entities/auth'
 import { APP_NAME, APP_VERSION } from 'shared/config'
 import { BLUR_TARGET_ROUTES, BlurBackdrop, ScreenTitleRow, WideTopActions } from 'shared/ui'
-import { useInsetsPadding, useIsWideLayout, useScreenChromePadding } from 'shared/ui/layout'
+import { useIsWideLayout, useScreenChromePadding } from 'shared/ui/layout'
 import { useTheme } from 'shared/ui/theme'
 import { AdminPanelButton } from './AdminPanelButton'
 import { MoreMenuSettingsItem } from './MoreMenuSettingsItem'
 import { styles } from './styles'
 
 export const MoreScreen = () => {
-  const insets = useSafeAreaInsets()
-  const insetsPadding = useInsetsPadding(insets)
   const isWide = useIsWideLayout()
   const { topChromeScrollInset } = useScreenChromePadding()
   const router = useRouter()
@@ -36,8 +33,9 @@ export const MoreScreen = () => {
 
   return (
     <BlurBackdrop routeKey={BLUR_TARGET_ROUTES.more}>
-      <Animated.View
-        style={[styles.container, { backgroundColor: currentTheme.background }, insetsPadding]}
+      <SafeAreaView
+        edges={['top', 'left', 'right']}
+        style={[styles.container, { backgroundColor: currentTheme.background }]}
       >
         <View style={styles.body}>
           <ScrollView
@@ -96,7 +94,7 @@ export const MoreScreen = () => {
             <HelpHeaderButton />
           </WideTopActions>
         </View>
-      </Animated.View>
+      </SafeAreaView>
     </BlurBackdrop>
   )
 }

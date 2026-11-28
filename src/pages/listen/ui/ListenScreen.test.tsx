@@ -230,21 +230,18 @@ const firstScrollContentText = (): null | string => {
   return firstText ? String(firstText.props.children) : null
 }
 
-// Lateral padding on the screen root above the scroller: the safe-area edges
-// the screen applies itself instead of a native SafeAreaView.
-const lateralPaddingAboveScroller = (scrollView: TestInstance) => {
-  let current: null | TestInstance = scrollView
+// The native safe-area view at the screen root. It recomputes the insets in
+// pre-draw, so a frame that still carries an old inset is never presented.
+const findNativeSafeAreaView = (): null | TestInstance => {
+  const [safeAreaView] =
+    screen.root?.queryAll(
+      instance =>
+        typeof instance.props.edges === 'object' &&
+        instance.props.edges !== null &&
+        !Array.isArray(instance.props.edges),
+    ) ?? []
 
-  while (current !== null) {
-    const style = StyleSheet.flatten(current.props.style)
-
-    if (style?.paddingLeft !== undefined)
-      return { left: style.paddingLeft, right: style.paddingRight }
-
-    current = current.parent
-  }
-
-  return null
+  return safeAreaView ?? null
 }
 
 // Total layout padding between the scroll host and the screen root. Any value
@@ -444,45 +441,26 @@ describe('<ListenScreen>', () => {
     expect(scrollView && topBandHeightAboveScroller(scrollView)).toBe(0)
   })
 
-  test('snaps the top safe-area padding when the insets arrive in two waves', async () => {
-    mockTopInset = 20
-    const { rerender } = await renderWithProviders(<ListenScreen />, {})
+  test('applies the safe-area top and lateral edges natively at the screen root', async () => {
+    await renderWithProviders(<ListenScreen />, {})
 
-    expect(topBandHeightAboveScroller(requireContentScrollView())).toBe(20)
-
-    // Rotation on Android restores the bars after the first inset commit.
-    mockTopInset = 0
-    mockedWithTiming.mockClear()
-    await act(async () => {
-      await rerender(<ListenScreen />)
+    // The native SafeAreaView recomputes the insets in pre-draw and cancels the
+    // stale frame: a rotation never presents content under the camera cutout.
+    expect(findNativeSafeAreaView()?.props.edges).toEqual({
+      bottom: 'off',
+      left: 'additive',
+      right: 'additive',
+      top: 'additive',
     })
-
-    expect(mockedWithTiming).not.toHaveBeenCalled()
-    // The mock re-evaluates the animated style at render time: the direct
-    // assignment is already in the shared value, the next commit paints it.
-    await act(async () => {
-      await rerender(<ListenScreen />)
-    })
-    expect(topBandHeightAboveScroller(requireContentScrollView())).toBe(0)
   })
 
-  test('snaps the lateral insets so the cutout reflow stays sharp', async () => {
-    const { rerender } = await renderWithProviders(<ListenScreen />, {})
+  test('does not pad the top inset through JS above the scroller', async () => {
+    mockTopInset = 20
+    await renderWithProviders(<ListenScreen />, {})
 
-    expect(lateralPaddingAboveScroller(requireContentScrollView())).toEqual({ left: 0, right: 0 })
-
-    // The camera cutout lands on the left after a rotation.
-    mockLeftInset = 44
-    mockedWithTiming.mockClear()
-    await act(async () => {
-      await rerender(<ListenScreen />)
-    })
-
-    expect(mockedWithTiming).not.toHaveBeenCalled()
-    await act(async () => {
-      await rerender(<ListenScreen />)
-    })
-    expect(lateralPaddingAboveScroller(requireContentScrollView())).toEqual({ left: 44, right: 0 })
+    // The inset is native-only: no JS band sits between the root and the list,
+    // so the two-wave inset delivery cannot shift the content.
+    expect(topBandHeightAboveScroller(requireContentScrollView())).toBe(0)
   })
 
   test('reserves the bottom chrome with a snapping spacer, not static padding', async () => {

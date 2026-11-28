@@ -46,6 +46,20 @@ const firstScrollContentText = (): null | string => {
   return firstText ? String(firstText.props.children) : null
 }
 
+// The native safe-area view at the screen root. It recomputes the insets in
+// pre-draw, so a frame that still carries an old inset is never presented.
+const findNativeSafeAreaView = (): null | TestInstance => {
+  const [safeAreaView] =
+    screen.root?.queryAll(
+      instance =>
+        typeof instance.props.edges === 'object' &&
+        instance.props.edges !== null &&
+        !Array.isArray(instance.props.edges),
+    ) ?? []
+
+  return safeAreaView ?? null
+}
+
 // Total layout padding between the scroll host and the screen root. Any value
 // here is an opaque band that clips the list and swallows drags over it.
 const topBandHeightAboveScroller = (scrollView: TestInstance): number => {
@@ -269,6 +283,20 @@ describe('<MoreScreen>', () => {
     const { getByText } = await renderWithProviders(<MoreScreen />)
     await fireEvent.press(getByText('Поделиться приложением'))
     expect(mockPush).toHaveBeenCalledWith('/share')
+  })
+
+  test('applies the safe-area top and lateral edges natively at the screen root', async () => {
+    await renderWithProviders(<MoreScreen />)
+
+    expect(findNativeSafeAreaView()?.props.edges).toEqual({
+      bottom: 'off',
+      left: 'additive',
+      right: 'additive',
+      top: 'additive',
+    })
+    // No JS band above the scroller: the safe area is native-only.
+    const scrollView = findContentScrollView()
+    expect(scrollView && topBandHeightAboveScroller(scrollView)).toBe(0)
   })
 
   test('reserves the wide top island inside the scroll content, not as a band above it', async () => {

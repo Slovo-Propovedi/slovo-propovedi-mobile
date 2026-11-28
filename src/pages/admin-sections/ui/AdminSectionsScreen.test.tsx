@@ -1,4 +1,4 @@
-import { act, fireEvent, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { type TestInstance } from 'test-renderer'
 import { sectionsMocks } from 'shared/api/generated'
 import { renderWithProviders } from 'shared/mocks'
@@ -50,6 +50,16 @@ jest.mock('react-native-draggable-flatlist', () => {
 const SCROLL_HOST_TYPES = new Set(['RCTScrollView', 'ScrollView'])
 const CREATE_BUTTON_LABEL = 'Создать раздел'
 
+// The native safe-area view at the screen root: it recomputes the insets in
+// pre-draw, so a frame that still carries an old inset is never presented.
+const findNativeSafeAreaView = () =>
+  screen.root?.queryAll(
+    instance =>
+      typeof instance.props.edges === 'object' &&
+      instance.props.edges !== null &&
+      !Array.isArray(instance.props.edges),
+  )[0]
+
 const findRefreshControl = (element: TestInstance) => {
   let current: null | TestInstance = element
 
@@ -76,6 +86,17 @@ describe('<AdminSectionsScreen>', () => {
     mockFindAll.mockResolvedValue({
       count: 1,
       sections: [createSection()],
+    })
+  })
+
+  test('applies the top safe-area edge natively at the screen root', async () => {
+    await renderWithProviders(<AdminSectionsScreen />)
+
+    expect(findNativeSafeAreaView()?.props.edges).toEqual({
+      bottom: 'off',
+      left: 'off',
+      right: 'off',
+      top: 'additive',
     })
   })
 

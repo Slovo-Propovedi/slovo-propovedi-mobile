@@ -8,7 +8,7 @@ import {
   WIDE_CONTENT_TOP_GAP,
 } from '../bottomBarLayout'
 import { useBarBottomPadding } from './useBarBottomPadding'
-import { useInsetsSpace } from './useInsetsPadding'
+import { useInsetsSpace } from './useInsetsSpace'
 import { useIsWideLayout } from './useIsWideLayout'
 
 /**

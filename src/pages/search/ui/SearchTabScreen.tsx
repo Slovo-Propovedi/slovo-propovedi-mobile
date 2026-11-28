@@ -1,14 +1,13 @@
 import { useAtom } from '@reatom/npm-react'
 import { usePathname } from 'expo-router'
 import { useCallback, useRef } from 'react'
-import Animated from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useAddToPlaylistModal } from 'features/add-to-playlist'
 import { useTourActionRegistrar } from 'features/onboarding'
 import { useSearchUrlSync, useSermonPlayback } from 'features/sermon-search'
 import { type SermonData } from 'entities/sermon'
 import { BLUR_TARGET_ROUTES, BlurBackdrop } from 'shared/ui'
-import { useInsetsPadding, useScreenChromePadding } from 'shared/ui/layout'
+import { useScreenChromePadding } from 'shared/ui/layout'
 import { useTheme } from 'shared/ui/theme'
 import { useClearSearchOnLeave } from '../lib/useClearSearchOnLeave'
 import { useSearchNavigation } from '../lib/useSearchNavigation'
@@ -30,12 +29,9 @@ export const SearchTabScreen = () => {
   const insets = useSafeAreaInsets()
   const { topChromeHeight } = useScreenChromePadding()
   // The resolved top edge: the field pill needs the higher of the safe area and
-  // the wide island band, and the glide must follow the resolved value.
-  const insetsPadding = useInsetsPadding({
-    left: insets.left,
-    right: insets.right,
-    top: Math.max(insets.top, topChromeHeight),
-  })
+  // the wide island band, so the top stays a layout padding while the lateral
+  // edges (the camera cutout on a rotation) are applied natively.
+  const topPadding = Math.max(insets.top, topChromeHeight)
   const { currentTheme } = useTheme()
   const pathname = usePathname()
   useClearSearchOnLeave(pathname)
@@ -60,8 +56,12 @@ export const SearchTabScreen = () => {
 
   return (
     <BlurBackdrop routeKey={BLUR_TARGET_ROUTES.search}>
-      <Animated.View
-        style={[styles.safeArea, { backgroundColor: currentTheme.background }, insetsPadding]}
+      <SafeAreaView
+        edges={['left', 'right']}
+        style={[
+          styles.safeArea,
+          { backgroundColor: currentTheme.background, paddingTop: topPadding },
+        ]}
       >
         <SearchScreen
           key={sessionNonce}
@@ -71,7 +71,7 @@ export const SearchTabScreen = () => {
           onPreacherPress={navigateToPreacher}
           onFirstSermonChange={handleFirstSermonChange}
         />
-      </Animated.View>
+      </SafeAreaView>
       {modal}
       {sermonPlaybackModal}
     </BlurBackdrop>

@@ -1,7 +1,7 @@
 import { useAction, useAtom } from '@reatom/npm-react'
 import { useEffect } from 'react'
 import Animated from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { SafeAreaView } from 'react-native-safe-area-context'
 import { useTourScrollable } from 'features/onboarding'
 import { useIsBarCollapseSuspended } from 'features/sermon-search/@x/suspension'
 import { authStatusAtom, authUserAtom, canAccessAdmin, restoreSession } from 'entities/auth'
@@ -12,12 +12,7 @@ import {
   PullToRefresh,
   WideTopActions,
 } from 'shared/ui'
-import {
-  useBarCollapseOnScroll,
-  useInsetsPadding,
-  useIsWideLayout,
-  useScreenChromePadding,
-} from 'shared/ui/layout'
+import { useBarCollapseOnScroll, useIsWideLayout, useScreenChromePadding } from 'shared/ui/layout'
 import { useTheme } from 'shared/ui/theme'
 import { usePullToRefresh } from '../lib/usePullToRefresh'
 import { DynamicSectionsSlider } from './DynamicSectionsSlider'
@@ -29,8 +24,6 @@ import { MyPlaylistsSlider } from './MyPlaylistsSlider'
 const BOTTOM_CHROME_SPACE_TEST_ID = 'bottom-chrome-space'
 
 export const ListenScreen = () => {
-  const insets = useSafeAreaInsets()
-  const insetsPadding = useInsetsPadding(insets)
   const { currentTheme } = useTheme()
   const isBarCollapseSuspended = useIsBarCollapseSuspended()
   const isWide = useIsWideLayout()
@@ -54,8 +47,9 @@ export const ListenScreen = () => {
 
   return (
     <BlurBackdrop routeKey={BLUR_TARGET_ROUTES.listen}>
-      <Animated.View
-        style={[styles.safeArea, { backgroundColor: currentTheme.background }, insetsPadding]}
+      <SafeAreaView
+        edges={['top', 'left', 'right']}
+        style={[styles.safeArea, { backgroundColor: currentTheme.background }]}
       >
         <PullToRefresh onRefresh={refresh} refreshing={isRefreshing}>
           <Animated.ScrollView
@@ -86,7 +80,7 @@ export const ListenScreen = () => {
             <ListenTopActions showAdminButton={canOpenAdminPanel} />
           </WideTopActions>
         </PullToRefresh>
-      </Animated.View>
+      </SafeAreaView>
     </BlurBackdrop>
   )
 }

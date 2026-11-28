@@ -78,6 +78,16 @@ const SERMONS_COUNT = 21
 
 const SCROLL_HOST_TYPES = new Set(['RCTScrollView', 'ScrollView'])
 
+// The native safe-area view at the screen root: it recomputes the insets in
+// pre-draw, so a frame that still carries an old inset is never presented.
+const findNativeSafeAreaView = () =>
+  screen.root?.queryAll(
+    instance =>
+      typeof instance.props.edges === 'object' &&
+      instance.props.edges !== null &&
+      !Array.isArray(instance.props.edges),
+  )[0]
+
 const findRefreshControl = (element: TestInstance) => {
   let current: null | TestInstance = element
 
@@ -135,6 +145,18 @@ describe('<AdminHomeScreen>', () => {
 
   afterEach(() => {
     jest.restoreAllMocks()
+  })
+
+  test('applies the top safe-area edge natively at the screen root', async () => {
+    await renderAdminHome('admin')
+
+    // The admin roots never had lateral insets, so only the top edge is native.
+    expect(findNativeSafeAreaView()?.props.edges).toEqual({
+      bottom: 'off',
+      left: 'off',
+      right: 'off',
+      top: 'additive',
+    })
   })
 
   test('renders the back button, the title and the user caption', async () => {

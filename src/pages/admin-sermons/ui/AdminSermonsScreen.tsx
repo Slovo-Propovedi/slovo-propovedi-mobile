@@ -1,7 +1,6 @@
 import { useRouter } from 'expo-router'
 import { FlatList, Text } from 'react-native'
-import Animated from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { SafeAreaView } from 'react-native-safe-area-context'
 import { type APITypes } from 'shared/api'
 import {
   BLUR_TARGET_ROUTES,
@@ -11,7 +10,7 @@ import {
   PullToRefresh,
   WideTopActions,
 } from 'shared/ui'
-import { useInsetsPadding, useIsWideLayout, useScreenChromePadding } from 'shared/ui/layout'
+import { useIsWideLayout, useScreenChromePadding } from 'shared/ui/layout'
 import { INDENTS, useTheme } from 'shared/ui/theme'
 import { useAdminSermons } from '../lib/useAdminSermons'
 import { AdminSermonRow } from './AdminSermonRow'
@@ -27,8 +26,6 @@ const EMPTY_MESSAGE = 'Проповедей пока нет'
 const LIST_TEST_ID = 'admin-sermons-list'
 
 export const AdminSermonsScreen = () => {
-  const insets = useSafeAreaInsets()
-  const insetsPadding = useInsetsPadding({ top: insets.top })
   const isWide = useIsWideLayout()
   const { bottomBarHeight, topChromeScrollInset: scrollInset } = useScreenChromePadding()
   const router = useRouter()
@@ -65,8 +62,9 @@ export const AdminSermonsScreen = () => {
 
   return (
     <BlurBackdrop routeKey={BLUR_TARGET_ROUTES.adminSermons}>
-      <Animated.View
-        style={[styles.container, { backgroundColor: currentTheme.background }, insetsPadding]}
+      <SafeAreaView
+        edges={['top']}
+        style={[styles.container, { backgroundColor: currentTheme.background }]}
       >
         <PullToRefresh onRefresh={refresh} refreshing={isRefreshing}>
           <FlatList
@@ -119,7 +117,7 @@ export const AdminSermonsScreen = () => {
             <AdminSermonsTopActions onCreate={() => router.push(CREATE_ROUTE)} />
           </WideTopActions>
         </PullToRefresh>
-      </Animated.View>
+      </SafeAreaView>
     </BlurBackdrop>
   )
 }

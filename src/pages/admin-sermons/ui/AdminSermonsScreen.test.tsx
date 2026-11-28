@@ -1,4 +1,4 @@
-import { act, fireEvent, waitFor, within } from '@testing-library/react-native'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native'
 import { type TestInstance } from 'test-renderer'
 import { sermonsMocks } from 'shared/api/generated'
 import { renderWithProviders } from 'shared/mocks'
@@ -46,6 +46,16 @@ const COMPACT_DIMENSIONS = { fontScale: 1, height: 390, width: 844 }
 
 const mockUseWindowDimensions = jest.fn(() => WIDE_DIMENSIONS)
 
+// The native safe-area view at the screen root: it recomputes the insets in
+// pre-draw, so a frame that still carries an old inset is never presented.
+const findNativeSafeAreaView = () =>
+  screen.root?.queryAll(
+    instance =>
+      typeof instance.props.edges === 'object' &&
+      instance.props.edges !== null &&
+      !Array.isArray(instance.props.edges),
+  )[0]
+
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
   default: () => mockUseWindowDimensions(),
@@ -77,6 +87,19 @@ describe('<AdminSermonsScreen>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockUseWindowDimensions.mockReturnValue(WIDE_DIMENSIONS)
+  })
+
+  test('applies the top safe-area edge natively at the screen root', async () => {
+    mockFindAll.mockResolvedValue({ count: 0, nextCursor: null, sermons: [] })
+
+    await renderWithProviders(<AdminSermonsScreen />)
+
+    expect(findNativeSafeAreaView()?.props.edges).toEqual({
+      bottom: 'off',
+      left: 'off',
+      right: 'off',
+      top: 'additive',
+    })
   })
 
   test('renders sermons with the preacher subtitle and media badges', async () => {

@@ -1,7 +1,7 @@
 import { reatomContext } from '@reatom/npm-react'
 import { type SuspenseFallbackProps } from 'expo-router'
-import { type ReactNode, useEffect } from 'react'
-import { ActivityIndicator, Platform, View } from 'react-native'
+import { useEffect } from 'react'
+import { ActivityIndicator, View } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { initialWindowMetrics, SafeAreaProvider } from 'react-native-safe-area-context'
 import { watchSessionExpiry } from 'entities/auth'
@@ -40,23 +40,16 @@ export function SuspenseFallback(_props: SuspenseFallbackProps) {
   )
 }
 
-// expo-router 58 mounts a frozen-zero WebSafeAreaProvider on web, so useSafeAreaInsets()
-// returns zeros there and every header, overlay and bottom padding sits under the iOS
-// status bar / home indicator in the PWA. On web we mount the library's own provider
-// above the router instead: it measures env(safe-area-inset-*) through a probe and feeds
-// all consumers (react-navigation headers included, since its SafeAreaProviderCompat
-// skips wrapping once a parent insets context exists). Expo's SSR-hydration caution
-// about a second web provider does not apply here — the web build is a client-only SPA,
-// not a streamed server render. Native keeps expo-router's provider untouched.
-// `initialWindowMetrics` is null on web, which is exactly the provider's default; the
-// probe fills in the measured insets right after mount.
-const SafeAreaBoundary = ({ children }: { children: ReactNode }) =>
-  Platform.OS === 'web' ? (
-    <SafeAreaProvider initialMetrics={initialWindowMetrics}>{children}</SafeAreaProvider>
-  ) : (
-    <>{children}</>
-  )
-
+// One provider above the router, on every platform. expo-router mounts its own with
+// `initialMetrics: undefined` (frozen zeros on web), so its first render has no insets;
+// a parent provider seeded with the native window snapshot (`initialWindowMetrics`)
+// makes children render with the real values immediately, and the router's provider
+// inherits them until its own events arrive. Screens then apply the safe area natively
+// (`SafeAreaView`), which cancels a stale-inset frame in pre-draw — no cold-start jump
+// and no rotation shift. On web `initialWindowMetrics` is null (the provider's default)
+// and the probe fills the measured `env(safe-area-inset-*)` right after mount; Expo's
+// SSR-hydration caution about a second web provider does not apply, as the web build is
+// a client-only SPA, not a streamed server render.
 const RootLayoutWithProvider = () => {
   useKeyboardBottomInsetSync()
   useEffect(ensureIosWebShellClass, [])
@@ -68,9 +61,9 @@ const RootLayoutWithProvider = () => {
           <ErrorBoundary>
             <NavThemeProvider>
               <GlobalErrorHandler />
-              <SafeAreaBoundary>
+              <SafeAreaProvider initialMetrics={initialWindowMetrics}>
                 <RootLayout />
-              </SafeAreaBoundary>
+              </SafeAreaProvider>
             </NavThemeProvider>
           </ErrorBoundary>
         </GestureHandlerRootView>
