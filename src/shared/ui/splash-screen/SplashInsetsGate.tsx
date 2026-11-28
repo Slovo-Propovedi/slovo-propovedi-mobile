@@ -1,6 +1,6 @@
 import { useCallback, useRef } from 'react'
 import { type LayoutChangeEvent, StyleSheet, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useOrientationInsets } from '../layout/lib/useOrientationInsets'
 import { hideSplashScreen } from './splashScreen'
 
 const GATE_PROBE_ID = 'splash-insets-gate'
@@ -8,15 +8,16 @@ const GATE_PROBE_ID = 'splash-insets-gate'
 /**
  * Releases the splash once the start screen's inset padding is applied.
  *
- * Screen roots pad from the per-orientation insets cache, which seeds the boot
- * orientation synchronously from the native window snapshot, so the first
- * layout is normally already padded. This probe guards the case where even the
- * cache has nothing (web, a first-ever start with no stored entry): a layout
- * offset that reaches the live insets is the exact sign that padding is live.
- * A screen with zero insets releases on the first layout.
+ * Screen roots pad from the per-orientation insets cache, so the probe checks
+ * the same source the root pads with: the cached values when the orientation is
+ * known, the live delivery while it is not. A layout offset that reaches those
+ * values is the exact sign that the padding is live; a screen with zero insets
+ * releases on the first layout. The splash stays held for the case where even
+ * the cache has nothing yet (first-ever start with no stored entry) — the frame
+ * then shifts once when the live delivery lands, but it is never shown.
  */
 export const SplashInsetsGate = () => {
-  const { left, top } = useSafeAreaInsets()
+  const { left, top } = useOrientationInsets()
   const hasReleasedRef = useRef(false)
 
   const handleLayout = useCallback(

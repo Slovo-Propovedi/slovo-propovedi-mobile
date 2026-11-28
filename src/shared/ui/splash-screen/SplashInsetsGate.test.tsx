@@ -1,6 +1,7 @@
 import { fireEvent, render } from '@testing-library/react-native'
 import * as SplashScreen from 'expo-splash-screen'
 import { type TestInstance } from 'test-renderer'
+import { resetInsetsCacheForTests } from '../layout/lib/insetsCache'
 import { SplashInsetsGate } from './SplashInsetsGate'
 
 jest.mock('expo-splash-screen', () => ({
@@ -27,6 +28,7 @@ describe('<SplashInsetsGate>', () => {
   beforeEach(() => {
     hideAsync.mockClear()
     mockInsets = { bottom: 0, left: 0, right: 0, top: 0 }
+    resetInsetsCacheForTests()
   })
 
   test('keeps the splash while the native padding is still missing', async () => {
