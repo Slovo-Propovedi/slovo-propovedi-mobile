@@ -1,5 +1,6 @@
 import { type ReactNode, useCallback, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
+import { recordInsets } from '../layout/lib/insetsCache'
 import { acquireInsetSyncNativeView } from './acquireInsetSyncNativeView'
 import { INSET_SYNC_TOP_LEFT_RIGHT_EDGES, type InsetSyncEdge } from './edges'
 import { type InsetSyncEvent, type PaddingInsets } from './types'
@@ -42,10 +43,21 @@ export const InsetSyncView = ({
   const paddingInsetsRef = useRef(ZERO_INSETS)
 
   // The event carries the values the native view already applied synchronously.
-  // Echoing them back as a prop keeps the padding across JS commits; the ref
-  // keeps the callback stable and stops a repeated event from re-rendering.
+  // It is also the earliest correct source for the per-orientation cache: the
+  // native dispatch lands ~40 ms after the flip, long before safe-area-context
+  // delivers the same values, so the JS root padding follows on the next render.
+  // Echoing the values back as a prop keeps the padding across JS commits; the
+  // ref keeps the callback stable and stops a repeated event from re-rendering.
   const handleInsetsChanged = useCallback(({ nativeEvent }: InsetSyncEvent) => {
     const next = { left: nativeEvent.left, right: nativeEvent.right, top: nativeEvent.top }
+
+    recordInsets(
+      { ...next, bottom: 0 },
+      nativeEvent.frameWidth,
+      nativeEvent.frameHeight,
+      'native-event',
+    )
+
     if (isSameInsets(paddingInsetsRef.current, next)) return
 
     paddingInsetsRef.current = next

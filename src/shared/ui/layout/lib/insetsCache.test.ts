@@ -5,6 +5,7 @@ import {
   hydrateInsetsCache,
   recordInsets,
   resetInsetsCacheForTests,
+  subscribeToInsetsCache,
 } from './insetsCache'
 import { INSETS_CACHE_KEY } from './insetsCachePersistence'
 import { INSETS_SETTLE_MS } from './insetsCacheStorm'
@@ -27,6 +28,7 @@ const PORTRAIT_SIZE = { height: 844, width: 390 }
 const LANDSCAPE_SIZE = { height: 390, width: 844 }
 const LANDSCAPE = { bottom: 0, left: 44, right: 0, top: 0 }
 const ZERO = { bottom: 0, left: 0, right: 0, top: 0 }
+const NATIVE_EVENT = 'native-event'
 
 const storedInsets = async (): Promise<unknown> => {
   const raw = await AsyncStorage.getItem(INSETS_CACHE_KEY)
@@ -149,6 +151,53 @@ describe('insetsCache', () => {
 
     jest.advanceTimersByTime(1)
     expect(getInsetsForOrientation(PORTRAIT_SIZE.width, PORTRAIT_SIZE.height)).toEqual(settled)
+  })
+
+  test('a trusted native record applies immediately inside the rotation storm', () => {
+    jest.useFakeTimers()
+    jest.setSystemTime(0)
+
+    // The landscape visit has settled its camera-cutout edge.
+    recordInsets(LANDSCAPE, LANDSCAPE_SIZE.width, LANDSCAPE_SIZE.height)
+
+    // Rotate to portrait: the native event carries the new frame and the real
+    // values, so it is applied at once instead of being held.
+    const trusted = { bottom: 34, left: 0, right: 0, top: 32 }
+    recordInsets(trusted, PORTRAIT_SIZE.width, PORTRAIT_SIZE.height, NATIVE_EVENT)
+
+    expect(getInsetsForOrientation(PORTRAIT_SIZE.width, PORTRAIT_SIZE.height)).toEqual(trusted)
+  })
+
+  test('a trusted native record supersedes a held untrusted delivery', () => {
+    jest.useFakeTimers()
+    jest.setSystemTime(0)
+
+    recordInsets(LANDSCAPE, LANDSCAPE_SIZE.width, LANDSCAPE_SIZE.height)
+
+    // The stale portrait wave is held inside the storm.
+    const stale = { ...LANDSCAPE }
+    recordInsets(stale, PORTRAIT_SIZE.width, PORTRAIT_SIZE.height)
+
+    // The trusted native event lands on the same orientation: it wins now and
+    // the stale held delivery must not override it when the window elapses.
+    const trusted = { bottom: 34, left: 0, right: 0, top: 32 }
+    recordInsets(trusted, PORTRAIT_SIZE.width, PORTRAIT_SIZE.height, NATIVE_EVENT)
+    expect(getInsetsForOrientation(PORTRAIT_SIZE.width, PORTRAIT_SIZE.height)).toEqual(trusted)
+
+    jest.advanceTimersByTime(INSETS_SETTLE_MS)
+    expect(getInsetsForOrientation(PORTRAIT_SIZE.width, PORTRAIT_SIZE.height)).toEqual(trusted)
+  })
+
+  test('a duplicate trusted record is deduplicated', () => {
+    const listener = jest.fn()
+    const unsubscribe = subscribeToInsetsCache(listener)
+    const trusted = { bottom: 0, left: 44, right: 0, top: 0 }
+
+    recordInsets(trusted, LANDSCAPE_SIZE.width, LANDSCAPE_SIZE.height, NATIVE_EVENT)
+    recordInsets(trusted, LANDSCAPE_SIZE.width, LANDSCAPE_SIZE.height, NATIVE_EVENT)
+
+    expect(listener).toHaveBeenCalledTimes(1)
+    unsubscribe()
   })
 
   test('a delivery without a frame has no orientation and is ignored', () => {

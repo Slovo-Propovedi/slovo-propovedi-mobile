@@ -66,3 +66,17 @@ export const resetInsetsStormForTests = (): void => {
   if (heldTimer !== null) clearTimeout(heldTimer)
   heldTimer = null
 }
+
+/**
+ * Drops a pending held delivery for one orientation: a trusted record for that
+ * slot supersedes the older untrusted delivery still waiting for the settle
+ * window, so it cannot land later and overwrite the trusted value.
+ * @param orientation - Orientation whose held delivery is discarded.
+ */
+export const discardHeldDelivery = (orientation: Orientation): void => {
+  if (heldDelivery?.orientation !== orientation) return
+
+  heldDelivery = null
+  if (heldTimer !== null) clearTimeout(heldTimer)
+  heldTimer = null
+}

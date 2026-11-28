@@ -1,5 +1,6 @@
+import { act } from '@testing-library/react-native'
 import { renderHookWithProviders } from '../../../mocks/renderWithProviders'
-import { getInsetsForOrientation, resetInsetsCacheForTests } from './insetsCache'
+import { getInsetsForOrientation, recordInsets, resetInsetsCacheForTests } from './insetsCache'
 import { INSETS_SETTLE_MS } from './insetsCacheStorm'
 import { useOrientationInsets } from './useOrientationInsets'
 
@@ -114,6 +115,33 @@ describe('useOrientationInsets', () => {
       PORTRAIT,
     )
     expect(result.current).toEqual(PORTRAIT)
+  })
+
+  test('a trusted native record re-renders the consumer immediately inside the storm', async () => {
+    const { rerender, result } = await renderHookWithProviders(() => useOrientationInsets())
+
+    // First landscape visit settles the camera-cutout edge.
+    mockInsets = LANDSCAPE
+    mockDimensions = LANDSCAPE_DIMENSIONS
+    mockFrame = LANDSCAPE_FRAME
+    await rerender(undefined)
+
+    mockInsets = PORTRAIT
+    mockDimensions = PORTRAIT_DIMENSIONS
+    mockFrame = PORTRAIT_FRAME
+    await rerender(undefined)
+
+    // Rotate again: the live delivery still carries the portrait values, while
+    // the trusted native event already reports the new landscape frame.
+    mockDimensions = LANDSCAPE_DIMENSIONS
+    mockFrame = LANDSCAPE_FRAME
+    const trusted = { bottom: 0, left: 48, right: 0, top: 0 }
+    await act(async () => {
+      recordInsets(trusted, LANDSCAPE_DIMENSIONS.width, LANDSCAPE_DIMENSIONS.height, 'native-event')
+    })
+    await rerender(undefined)
+
+    expect(result.current).toEqual(trusted)
   })
 
   test('the first delivery of an unvisited orientation snaps without a tween', async () => {

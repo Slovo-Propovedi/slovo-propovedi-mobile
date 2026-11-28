@@ -22,7 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Wide layout: page titles that duplicate the tab labels are not rendered at all, and their actions float in a fixed top-right overlay at the island's vertical middle; the mini-player keeps its full toolbar at every width
 
 ### Fixed
-- Rotation paints the correct top and side insets on the first frame and keeps them there: screen roots pad from a per-orientation inset cache (so the settled content is always inset), a native WindowInsets bridge covers the frames before the JS commit, and the applied values are re-applied after every render, so content never sits under the camera cutout and rotating back no longer over-pads
+- Rotation paints the correct top and side insets on the first frame and keeps them there: the native WindowInsets dispatch feeds the per-orientation inset cache as a trusted early source, so the content is repositioned by the first post-rotation commit instead of waiting for the late safe-area delivery, the native padding covers the frames before that commit, and the applied values are re-applied after every render — content never sits under the camera cutout and rotating back no longer over-pads
 - The search circle in the collapsed bottom bar responds to taps again (Android): its hit-test host had no height and the touch fell through to the page behind it
 - The mini-player pill keeps its position through a rotation: it is centred natively by its host column instead of by a JS-computed screen offset that lagged behind the island
 - Wide layout: the mini-player pill takes the compact or wide pose on the first frame after a resize or flip instead of lagging a render behind the tab bar

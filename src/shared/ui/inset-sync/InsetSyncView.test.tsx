@@ -33,6 +33,12 @@ jest.mock('./acquireInsetSyncNativeView', () => ({
   acquireInsetSyncNativeView: () => mockNativeView,
 }))
 
+const mockRecordInsets = jest.fn()
+
+jest.mock('../layout/lib/insetsCache', () => ({
+  recordInsets: (...args: unknown[]) => mockRecordInsets(...args),
+}))
+
 // The native view is resolved once at module load, so the module is required
 // inside the tests, after the mock above is in place.
 const loadInsetSyncView = () =>
@@ -51,6 +57,7 @@ describe('<InsetSyncView>', () => {
   beforeEach(() => {
     mockInsetsHandler = undefined
     mockRenderCount = 0
+    mockRecordInsets.mockClear()
   })
 
   test('renders the native view and passes debugLogging through', async () => {
@@ -104,6 +111,24 @@ describe('<InsetSyncView>', () => {
     await emitInsets({ left: 8, right: 4, top: 24 })
 
     expect(getByLabelText('inset-sync-native:false:top|left|right:24,8,4')).toBeTruthy()
+  })
+
+  test('feeds the emitted insets into the insets cache as a trusted native source', async () => {
+    const InsetSyncView = loadInsetSyncView()
+
+    await render(
+      <InsetSyncView>
+        <Text>content</Text>
+      </InsetSyncView>,
+    )
+    await emitInsets({ left: 8, right: 4, top: 24 })
+
+    expect(mockRecordInsets).toHaveBeenCalledWith(
+      { bottom: 0, left: 8, right: 4, top: 24 },
+      1080,
+      2400,
+      'native-event',
+    )
   })
 
   test('ignores a repeated identical insets event instead of re-rendering', async () => {

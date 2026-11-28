@@ -7,6 +7,12 @@ jest.mock('./acquireInsetSyncNativeView', () => ({
   acquireInsetSyncNativeView: () => null,
 }))
 
+const mockRecordInsets = jest.fn()
+
+jest.mock('../layout/lib/insetsCache', () => ({
+  recordInsets: (...args: unknown[]) => mockRecordInsets(...args),
+}))
+
 // The native view is resolved once at module load, so the module is required
 // inside the tests, after the mock above is in place.
 const loadInsetSyncView = () =>
@@ -14,6 +20,10 @@ const loadInsetSyncView = () =>
     .InsetSyncView
 
 describe('<InsetSyncView> fallback', () => {
+  beforeEach(() => {
+    mockRecordInsets.mockClear()
+  })
+
   test('renders a layout passthrough when the native module is missing', async () => {
     const InsetSyncView = loadInsetSyncView()
 
@@ -40,5 +50,17 @@ describe('<InsetSyncView> fallback', () => {
     expect(wrapperStyle?.paddingLeft).toBeUndefined()
     expect(wrapperStyle?.paddingRight).toBeUndefined()
     expect(wrapperStyle?.paddingTop).toBeUndefined()
+  })
+
+  test('never records insets without the native view', async () => {
+    const InsetSyncView = loadInsetSyncView()
+
+    await render(
+      <InsetSyncView>
+        <Text>content</Text>
+      </InsetSyncView>,
+    )
+
+    expect(mockRecordInsets).not.toHaveBeenCalled()
   })
 })

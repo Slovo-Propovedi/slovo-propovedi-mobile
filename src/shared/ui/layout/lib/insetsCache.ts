@@ -1,26 +1,26 @@
-import { initialWindowMetrics } from 'react-native-safe-area-context'
 import {
   type EdgeInsets,
   type InsetsCache,
   readInsetsCache,
   writeInsetsCache,
 } from './insetsCachePersistence'
+import { getOrientation, hasVisibleEdge, seedFromWindowMetrics } from './insetsCacheSeed'
 import {
+  discardHeldDelivery,
   holdDelivery,
   isRotationStorm,
   noteDeliveryOrientation,
   resetInsetsStormForTests,
 } from './insetsCacheStorm'
 
-const getOrientation = (width: number, height: number): keyof InsetsCache =>
-  width > height ? 'landscape' : 'portrait'
-
-// The bottom edge is not a sysbar signal: a full-screen device may report only
-// it, so a delivery needs a visible top or side edge to describe the chrome.
-const hasVisibleEdge = (insets: EdgeInsets): boolean =>
-  insets.top > 0 || insets.left > 0 || insets.right > 0
-
 const INSET_EDGES = ['bottom', 'left', 'right', 'top'] as const
+
+/**
+ * Origin of a delivery. The native `WindowInsets` event is read synchronously
+ * at the delivery's own new frame, so its values are trusted; safe-area
+ * deliveries can be stale, all-zero or unpaired with the frame flip.
+ */
+export type InsetsSource = 'native-event' | 'safe-area'
 
 /**
  * Two deliveries carry the same values when all four edges match.
@@ -33,16 +33,6 @@ export const areSameInsets = (first: EdgeInsets, second: EdgeInsets): boolean =>
 // The native window snapshot seeds the boot orientation synchronously, so the
 // first commit after a reload or a cold start already carries real insets; the
 // other orientation starts unknown and is hydrated from storage in the background.
-const seedFromWindowMetrics = (): InsetsCache => {
-  const seed: InsetsCache = { landscape: null, portrait: null }
-  const metrics = initialWindowMetrics
-  if (!metrics || !hasVisibleEdge(metrics.insets)) return seed
-
-  seed[getOrientation(metrics.frame.width, metrics.frame.height)] = { ...metrics.insets }
-
-  return seed
-}
-
 let cache = seedFromWindowMetrics()
 const listeners = new Set<() => void>()
 
@@ -79,11 +69,21 @@ const applyInsets = (insets: EdgeInsets, orientation: keyof InsetsCache): void =
  * orientation's insets, so a replacement inside that window is not trusted. The
  * held delivery applies when the window elapses, so a real change seen inside
  * the storm is never lost.
+ *
+ * A delivery from the `native-event` source is trusted: it is read synchronously
+ * at its own (new) frame, so it bypasses the settle hold, replaces the slot at
+ * once and discards any held untrusted delivery for that orientation.
  * @param insets - Live delivery (top/bottom/left/right in dp).
  * @param width - Frame width in dp of the delivery's own event.
  * @param height - Frame height in dp of the delivery's own event.
+ * @param source - Origin of the delivery; only `native-event` is trusted.
  */
-export const recordInsets = (insets: EdgeInsets, width: number, height: number): void => {
+export const recordInsets = (
+  insets: EdgeInsets,
+  width: number,
+  height: number,
+  source: InsetsSource = 'safe-area',
+): void => {
   if (width <= 0 || height <= 0) return
 
   const orientation = getOrientation(width, height)
@@ -91,9 +91,12 @@ export const recordInsets = (insets: EdgeInsets, width: number, height: number):
 
   if (!hasVisibleEdge(insets)) return
 
+  if (source === 'native-event') discardHeldDelivery(orientation)
+
   const current = cache[orientation]
   if (current !== null && areSameInsets(current, insets)) return
-  if (current !== null && isRotationStorm()) return holdDelivery(insets, orientation, applyInsets)
+  if (current !== null && isRotationStorm() && source !== 'native-event')
+    return holdDelivery(insets, orientation, applyInsets)
 
   applyInsets(insets, orientation)
 }
