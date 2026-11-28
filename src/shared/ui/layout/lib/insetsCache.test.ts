@@ -200,6 +200,41 @@ describe('insetsCache', () => {
     unsubscribe()
   })
 
+  test('a safe-area repeat within sub-pixel float noise is deduplicated', () => {
+    const listener = jest.fn()
+    const unsubscribe = subscribeToInsetsCache(listener)
+    // The native event carries float64 dp; safe-area-context re-delivers the
+    // same physical inset rounded through float32, ~7e-7 dp apart.
+    const trusted = { bottom: 28.19047619047619, left: 0, right: 0, top: 41.142857142857146 }
+    const floatNoisy = {
+      bottom: 28.190475463867188,
+      left: 0,
+      right: 0,
+      top: 41.14285659790039,
+    }
+
+    recordInsets(trusted, LANDSCAPE_SIZE.width, LANDSCAPE_SIZE.height, NATIVE_EVENT)
+    recordInsets(floatNoisy, LANDSCAPE_SIZE.width, LANDSCAPE_SIZE.height)
+
+    expect(listener).toHaveBeenCalledTimes(1)
+    expect(getInsetsForOrientation(LANDSCAPE_SIZE.width, LANDSCAPE_SIZE.height)).toEqual(trusted)
+    unsubscribe()
+  })
+
+  test('a repeat differing by a visible amount still applies', () => {
+    const listener = jest.fn()
+    const unsubscribe = subscribeToInsetsCache(listener)
+    const trusted = { bottom: 28.19, left: 0, right: 0, top: 41.14 }
+    const shifted = { ...trusted, bottom: 28.69 }
+
+    recordInsets(trusted, LANDSCAPE_SIZE.width, LANDSCAPE_SIZE.height, NATIVE_EVENT)
+    recordInsets(shifted, LANDSCAPE_SIZE.width, LANDSCAPE_SIZE.height)
+
+    expect(listener).toHaveBeenCalledTimes(2)
+    expect(getInsetsForOrientation(LANDSCAPE_SIZE.width, LANDSCAPE_SIZE.height)).toEqual(shifted)
+    unsubscribe()
+  })
+
   test('a delivery without a frame has no orientation and is ignored', () => {
     recordInsets(LANDSCAPE, 0, 0)
 

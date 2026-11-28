@@ -1,3 +1,4 @@
+import { areSameInsets } from './insetsCacheDedupe'
 import {
   type EdgeInsets,
   type InsetsCache,
@@ -13,22 +14,12 @@ import {
   resetInsetsStormForTests,
 } from './insetsCacheStorm'
 
-const INSET_EDGES = ['bottom', 'left', 'right', 'top'] as const
-
 /**
  * Origin of a delivery. The native `WindowInsets` event is read synchronously
  * at the delivery's own new frame, so its values are trusted; safe-area
  * deliveries can be stale, all-zero or unpaired with the frame flip.
  */
 export type InsetsSource = 'native-event' | 'safe-area'
-
-/**
- * Two deliveries carry the same values when all four edges match.
- * @param first - The last distinct delivery seen.
- * @param second - Delivery to compare against it.
- */
-export const areSameInsets = (first: EdgeInsets, second: EdgeInsets): boolean =>
-  INSET_EDGES.every(edge => first[edge] === second[edge])
 
 // The native window snapshot seeds the boot orientation synchronously, so the
 // first commit after a reload or a cold start already carries real insets; the

@@ -1,12 +1,8 @@
 import { useLayoutEffect, useRef, useSyncExternalStore } from 'react'
 import { useWindowDimensions } from 'react-native'
 import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context'
-import {
-  areSameInsets,
-  getInsetsForOrientation,
-  recordInsets,
-  subscribeToInsetsCache,
-} from './insetsCache'
+import { getInsetsForOrientation, recordInsets, subscribeToInsetsCache } from './insetsCache'
+import { areSameInsets } from './insetsCacheDedupe'
 import { type EdgeInsets } from './insetsCachePersistence'
 
 /**
