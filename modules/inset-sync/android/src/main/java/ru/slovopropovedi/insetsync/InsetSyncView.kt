@@ -50,6 +50,12 @@ private class InsetMetrics(
  * React children are re-parented into it, so their Yoga frames stay relative to
  * the inset content box and the native geometry survives every commit.
  *
+ * The managed view itself is a `LinearLayout`, but its child accessors are
+ * proxied to the frame's children for React's mounting pass. Its own
+ * measure/layout pass therefore cannot walk the children (they carry
+ * `FrameLayout` params), so this class sizes and places the frame in
+ * [onMeasure]/[onLayout] instead.
+ *
  * `edges` mirrors the SafeAreaView API: only the toggled sides are applied
  * (bottom is never applied — the bottom chrome has its own latch). Defaults to
  * all three so a view without the prop keeps the prototype behaviour.
@@ -59,16 +65,22 @@ private class InsetMetrics(
 class InsetSyncView(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
   var debugLogging = false
 
-  private val content = FrameLayout(context).apply {
-    layoutParams = LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
-  }
+  private val content = FrameLayout(context)
+
+  // The one instance shared with [content] and mutated in place: the ExpoView is a
+  // LinearLayout, so a foreign params type would be cast and thrown in its layout pass.
+  private val contentParams =
+    LinearLayout.LayoutParams(
+      LinearLayout.LayoutParams.MATCH_PARENT,
+      LinearLayout.LayoutParams.MATCH_PARENT,
+    )
   private var edges: Set<String> = ALL_EDGES
   private var appliedInsets = InsetEdges(0, 0, 0, 0)
   private var lastDispatchAtMs = 0L
 
   init {
     fitsSystemWindows = false
-    super.addView(content)
+    super.addView(content, -1, contentParams)
   }
 
   /** Selects which insets are applied; re-applies them on change. */
@@ -126,15 +138,43 @@ class InsetSyncView(context: Context, appContext: AppContext) : ExpoView(context
 
   override fun getChildAt(index: Int): View? = content.getChildAt(index)
 
+  // The LinearLayout pass would walk the proxied children above and cast their
+  // FrameLayout params; measuring and placing the frame here bypasses it.
+  override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+    val width = MeasureSpec.getSize(widthMeasureSpec)
+    val height = MeasureSpec.getSize(heightMeasureSpec)
+    val horizontalMargins = contentParams.leftMargin + contentParams.rightMargin
+    val verticalMargins = contentParams.topMargin + contentParams.bottomMargin
+
+    content.measure(
+      MeasureSpec.makeMeasureSpec(maxOf(0, width - horizontalMargins), MeasureSpec.EXACTLY),
+      MeasureSpec.makeMeasureSpec(maxOf(0, height - verticalMargins), MeasureSpec.EXACTLY),
+    )
+    setMeasuredDimension(width, height)
+  }
+
+  override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+    content.layout(
+      contentParams.leftMargin,
+      contentParams.topMargin,
+      contentParams.leftMargin + content.measuredWidth,
+      contentParams.topMargin + content.measuredHeight,
+    )
+  }
+
   private fun applyMargins() {
-    val params = content.layoutParams as LinearLayout.LayoutParams
     val left = if (EDGE_LEFT in edges) appliedInsets.left else 0
     val top = if (EDGE_TOP in edges) appliedInsets.top else 0
     val right = if (EDGE_RIGHT in edges) appliedInsets.right else 0
-    if (params.leftMargin == left && params.topMargin == top && params.rightMargin == right) return
+    if (contentParams.leftMargin == left &&
+      contentParams.topMargin == top &&
+      contentParams.rightMargin == right
+    ) {
+      return
+    }
 
-    params.setMargins(left, top, right, 0)
-    content.layoutParams = params
+    contentParams.setMargins(left, top, right, 0)
+    requestLayout()
   }
 
   private fun readMetrics(insets: WindowInsets): InsetMetrics {

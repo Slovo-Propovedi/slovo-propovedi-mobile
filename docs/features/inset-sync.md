@@ -19,6 +19,7 @@
 - `InsetSyncView.kt` — наследник `ExpoView` (`LinearLayout`):
   - `onApplyWindowInsets(insets)` читает `statusBars`, `displayCutout`, `navigationBars` (API 30+; для API < 30 — legacy-поля), считает `top/left/right = max(status, cutout)` и применяет их **синхронно в том же проходе**;
   - `edges` (как у `SafeAreaView`): какие края применять — `top`, `left`, `right`; по умолчанию все три. `bottom` не применяется никогда — нижним хромом владеет `useBarBottomPadding` (latch). Смена `edges` пере-применяет инсеты;
+  - `ExpoView` — это `LinearLayout`, а его child-аксессоры (`getChildCount`/`getChildAt`) проксированы внутрь фрейма ради React-mounting. Собственный measure/layout-проход `LinearLayout` прошёл бы по этим аксессорам в React-детей (с `FrameLayout.LayoutParams`) и упал бы на касте, поэтому `InsetSyncView` сам измеряет и размещает фрейм в `onMeasure`/`onLayout`. Смена инсетов мутирует тот же экземпляр `LinearLayout.LayoutParams` и вызывает `requestLayout()`; геометрию применяет ближайший measure/layout Fabric (RN-родители глотают `requestLayout`: `ReactViewGroup.requestLayout` — no-op);
   - инсеты **не потребляются** (`return super.onApplyWindowInsets(insets)`);
   - поворот не форсируется — система сама переотправляет инсеты; `onConfigurationChanged` пишет только маркер в лог при `debugLogging`.
 - Логирование по умолчанию выключено. Формат (`adb logcat -s INSETSYNC`):
@@ -29,7 +30,7 @@
 
 ### Почему инсеты живут на внутреннем FrameLayout
 
-React на следующем JS-коммите переписывает layout управляемого view, и прототипный `setPadding` на самом `InsetSyncView` терялся (на устройстве визуально оставался один паддинг 108 вместо двух). Поэтому инсеты применяются к **внутреннему `FrameLayout`**, созданному нативно и невидимому React: его layout-марджины несут `top/left/right`, а React-дети переезжают внутрь него (`addView`/`removeViewAt`/`getChildCount`/`getChildAt` проксируются в него). React никогда не переписывает этот child, поэтому нативная геометрия переживает любой JS-коммит.
+React на следующем JS-коммите переписывает layout управляемого view, и прототипный `setPadding` на самом `InsetSyncView` терялся (на устройстве визуально оставался один паддинг 108 вместо двух). Поэтому инсеты применяются к **внутреннему `FrameLayout`**, созданному нативно и невидимому React: его layout-марджины несут `top/left/right`, а React-дети переезжают внутрь него (`addView`/`removeViewAt`/`getChildCount`/`getChildAt` проксируются в него). React никогда не переписывает этот child, поэтому нативная геометрия переживает любой JS-коммит. Марджины живут в **одном** экземпляре `LinearLayout.LayoutParams`, который передан фрейму при `addView` и мутируется на месте: чужой тип params (например, `FrameLayout.LayoutParams`) `LinearLayout` приводит кастом и падает.
 
 **Проверяется только на устройстве** (JS-тесты не видят нативный layout): первая после поворота отрисовка и последующие JS-коммиты должны сохранять отступ от выреза, без обрезки контента справа.
 
