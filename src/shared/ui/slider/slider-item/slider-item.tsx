@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native'
-import { useLayoutBaseWidth } from '../../layout/lib/useLayoutBaseWidth'
 import { RADIUSES } from '../../theme/themed'
 import { TouchableButton } from '../../touchable-button/TouchableButton'
+import { useSliderLayoutBase } from '../lib/useSliderLayoutBase'
 import { SliderItemText } from '../slider-item-text/slider-item-text'
 import { getSliderCardLayout, getSliderLayoutViewport } from '../slider-layout.lib'
 import { SliderItemSkeleton } from './skeleton'
@@ -27,7 +27,7 @@ export const SliderItem = ({
   transform,
   whereIsSlideTitleLocated = WhereIsSlideTitleLocated.Under,
 }: SliderItemProps) => {
-  const baseWidth = useLayoutBaseWidth()
+  const baseWidth = useSliderLayoutBase()
   const conditionSize =
     cardWidth ?? getSliderCardLayout(size, getSliderLayoutViewport(baseWidth)).cardWidth
   const radius = (borderRadius ?? true) ? RADIUSES.slider : 0

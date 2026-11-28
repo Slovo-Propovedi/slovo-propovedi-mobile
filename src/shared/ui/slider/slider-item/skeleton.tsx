@@ -1,9 +1,9 @@
 import { StyleSheet, TouchableOpacity, View } from 'react-native'
 import Animated from 'react-native-reanimated'
-import { useLayoutBaseWidth } from '../../layout/lib/useLayoutBaseWidth'
 import { useSkeletonPulse } from '../../skeleton/useSkeletonPulse'
 import { useTheme } from '../../theme/ThemeContext/useTheme'
 import { FONT_SIZES, INDENTS, RADIUSES } from '../../theme/themed'
+import { useSliderLayoutBase } from '../lib/useSliderLayoutBase'
 import { SliderItemText } from '../slider-item-text/slider-item-text'
 import { getSliderCardLayout, getSliderLayoutViewport } from '../slider-layout.lib'
 import { getSliderItemImageHeight } from './slider-item.lib'
@@ -28,7 +28,7 @@ export const SliderItemSkeleton = ({
 }) => {
   const { currentTheme } = useTheme()
   const { pulseStyle } = useSkeletonPulse()
-  const baseWidth = useLayoutBaseWidth()
+  const baseWidth = useSliderLayoutBase()
 
   const itemWidth = getSliderCardLayout(size, getSliderLayoutViewport(baseWidth)).cardWidth
   const radius = (borderRadius ?? true) ? RADIUSES.slider : 0
