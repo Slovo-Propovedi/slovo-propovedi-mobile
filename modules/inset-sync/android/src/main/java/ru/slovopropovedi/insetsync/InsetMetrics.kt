@@ -20,6 +20,11 @@ internal class InsetMetrics(
 ) {
   // Status bar and cutout are applied on all sides; the navigation bar only on the
   // bottom (in landscape it may sit on the side, which is intentionally not applied).
+  // Legacy (<API 30) path: there is no per-type decomposition, so `legacyEdges`
+  // feeds the combined systemWindowInsetLeft/Right into `status` — in landscape
+  // those include a side navigation bar, so pre-R devices get laterally inflated
+  // `applied` insets. Platform-forced (no decomposition API before R) and benign:
+  // an approximation only on pre-R devices.
   val applied = InsetEdges(
     left = maxOf(status.left, cutout.left),
     top = maxOf(status.top, cutout.top),

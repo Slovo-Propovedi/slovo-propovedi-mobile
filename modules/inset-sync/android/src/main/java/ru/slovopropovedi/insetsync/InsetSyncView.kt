@@ -16,15 +16,17 @@ private const val EDGE_RIGHT = "right"
 private val ALL_EDGES = setOf(EDGE_TOP, EDGE_LEFT, EDGE_RIGHT)
 
 /**
- * Production padding authority for the top and lateral safe-area insets.
+ * First-frame bridge for the top and lateral safe-area insets.
  *
  * [onApplyWindowInsets] applies the insets with [setPadding] synchronously — the
  * bridge that makes the first frames after a rotation correct, before JS can
- * react. A later React commit rewrites the view's padding (RN applies the JS
- * style padding the same way), so the view also emits [onInsetsChanged]; the JS
- * wrapper echoes the values back through the `paddingInsets` prop and
- * [setPaddingInsets] re-applies them. The view carries no JS style padding:
- * after the synchronous bridge the prop is the only padding source.
+ * react. That padding does not survive a React commit: RN writes the JS style
+ * padding with the same `setPadding`, so every Fabric commit resets the native
+ * padding to 0. In the rest state the screens' own JS paddings, taken from the
+ * per-orientation inset cache, own the top/lateral insets; the view also emits
+ * [onInsetsChanged] so the JS wrapper can teach that cache a trusted early
+ * value. There is no echo back into the view: the `paddingInsets` prop stays
+ * declared but unset from JS.
  *
  * `edges` mirrors the SafeAreaView API: only the toggled sides are applied
  * (bottom is never applied — the bottom chrome has its own latch). Defaults to
@@ -61,7 +63,7 @@ class InsetSyncView(context: Context, appContext: AppContext) : ExpoView(context
     applyPadding()
   }
 
-  /** JS echo of [onInsetsChanged]: keeps the padding alive across JS commits. */
+  /** Sets the declared `paddingInsets` prop; JS does not pass it (no echo). */
   fun setPaddingInsets(next: Map<String, Int>?) {
     if (next == null) return
 

@@ -22,6 +22,7 @@
 - Блок «Дополнительно» (`AdminMoreActions`, заголовок внутри компонента): «Медиа» → `/admin/media` (виден всем, кто вошёл в админку), «Флаги» → `/admin/flags`, «Источники импорта» → `/admin/invidious`, «Пользователи» → `/admin/users` (последние три — только роль admin по `isAdminUser`). Это стековые экраны с нативной шапкой и кнопкой «Назад» (фолбэк `/admin`), они открываются только строками главной.
 - Скролл (`ScrollView`) резервирует место под плавающим таб-баром: `paddingBottom: tabBarHeight + INDENTS.low` (`tabBarHeightAtom`) — иначе последняя строка уходит под бар и недоступна (на web `body { overflow: hidden }`, документ не скроллится).
 - **Pull-to-refresh:** потягивание вниз перезагружает счётчики (`useAdminStats.reload`, спиннер `isRefreshing`); сбойные поля не затирают прежние значения (`mergeStats`). На web — собственный тач-жест `PullToRefresh` (см. [features/web.md](../features/web.md)).
+- **Инсеты корня:** корень паддит `top`/`left`/`right` из кэша по ориентации (`useOrientationInsets`) и обёрнут в `InsetSyncView` (`edges` top+left+right) — JS-паддинг позиционирует покой, нативный слой закрывает первые кадры после поворота (см. [../features/inset-sync.md](../features/inset-sync.md)).
 
 ## Откуда данные
 

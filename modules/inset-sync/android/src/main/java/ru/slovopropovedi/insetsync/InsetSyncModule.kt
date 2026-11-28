@@ -20,8 +20,8 @@ class InsetSyncModule : Module() {
         view.setEdges(edges)
       }
 
-      // The JS echo of the emitted insets: the setter re-applies the padding that
-      // the system dispatch already put in place, surviving the next JS commits.
+      // Declared but not passed from JS: the echo of the emitted insets was
+      // removed, so the setter only re-applies whatever values it is given.
       Prop("paddingInsets") { view: InsetSyncView, insets: Map<String, Int>? ->
         view.setPaddingInsets(insets)
       }

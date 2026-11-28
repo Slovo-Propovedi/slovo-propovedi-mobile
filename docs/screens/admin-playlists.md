@@ -23,6 +23,7 @@
 - **Состояния:** загрузка списка — скелетон-строки (`AdminPlaylistRow.Skeleton`, шапка остаётся видимой; дозагрузка — скелетон-строка в футере, ошибка дозагрузки — «Повторить загрузку»); пусто — `EmptyState` «Плейлистов пока нет»; ошибка загрузки первой страницы — `reportError` + текст в пустом состоянии.
 - **Отступ под плавающим таб-баром:** `paddingBottom: tabBarHeight + INDENTS.low` (без `PLAYER_SIZES.miniPlayerHeight` — в админке нет мини-плеера).
 - **Pull-to-refresh:** потягивание вниз перезагружает первую страницу (`useAdminPlaylists.refresh`, спиннер `isRefreshing`), сохраняя текущий поиск/сортировку. На web — собственный тач-жест `PullToRefresh` (см. [features/web.md](../features/web.md)).
+- **Инсеты корня:** корень паддит `top`/`left`/`right` из кэша по ориентации (`useOrientationInsets`) и обёрнут в `InsetSyncView` (`edges` top+left+right) — JS-паддинг позиционирует покой, нативный слой закрывает первые кадры после поворота (см. [../features/inset-sync.md](../features/inset-sync.md)).
 
 ## Деталь
 
