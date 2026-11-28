@@ -1,16 +1,9 @@
 import { requireNativeView } from 'expo'
 import { INSET_SYNC_MODULE_NAME, INSET_SYNC_VIEW_NAME, isInsetSyncAvailable } from 'inset-sync'
-import { type ComponentType, type ReactNode } from 'react'
-import { type StyleProp, type ViewStyle } from 'react-native'
+import { type ComponentType } from 'react'
+import { type NativeInsetSyncViewProps } from './types'
 
-interface InsetSyncNativeViewProps {
-  children?: ReactNode
-  debugLogging?: boolean
-  edges?: string[]
-  style?: StyleProp<ViewStyle>
-}
-
-let cachedNativeView: ComponentType<InsetSyncNativeViewProps> | null | undefined
+let cachedNativeView: ComponentType<NativeInsetSyncViewProps> | null | undefined
 
 /**
  * Resolves the native view once per JS runtime. The view is Android-only:
@@ -26,7 +19,7 @@ export const acquireInsetSyncNativeView = () => {
   }
 
   try {
-    cachedNativeView = requireNativeView<InsetSyncNativeViewProps>(
+    cachedNativeView = requireNativeView<NativeInsetSyncViewProps>(
       INSET_SYNC_MODULE_NAME,
       INSET_SYNC_VIEW_NAME,
     )

@@ -1,44 +1,60 @@
-import { render } from '@testing-library/react-native'
+import { act, render } from '@testing-library/react-native'
 import { type ComponentType } from 'react'
 import { Text, View } from 'react-native'
 import { type InsetSyncViewProps } from './InsetSyncView'
+import { type NativeInsetSyncViewProps, type PaddingInsets } from './types'
 
-const mockNativeView: ComponentType<InsetSyncViewProps> = ({ children, debugLogging, edges }) => (
-  <View accessibilityLabel={`inset-sync-native:${String(debugLogging)}:${(edges ?? []).join('|')}`}>
-    {children}
-  </View>
-)
+let mockInsetsHandler: NativeInsetSyncViewProps['onInsetsChanged']
+let mockRenderCount = 0
 
-let mockAcquiredView: ComponentType<InsetSyncViewProps> | null = mockNativeView
+const paddingLabel = (paddingInsets?: PaddingInsets) =>
+  paddingInsets ? `${paddingInsets.top},${paddingInsets.left},${paddingInsets.right}` : 'none'
+
+const mockNativeView: ComponentType<NativeInsetSyncViewProps> = ({
+  children,
+  debugLogging,
+  edges,
+  onInsetsChanged,
+  paddingInsets,
+}) => {
+  mockInsetsHandler = onInsetsChanged
+  mockRenderCount += 1
+
+  return (
+    <View
+      accessibilityLabel={`inset-sync-native:${String(debugLogging)}:${(edges ?? []).join('|')}:${paddingLabel(paddingInsets)}`}
+    >
+      {children}
+    </View>
+  )
+}
 
 jest.mock('./acquireInsetSyncNativeView', () => ({
-  acquireInsetSyncNativeView: () => mockAcquiredView,
+  acquireInsetSyncNativeView: () => mockNativeView,
 }))
 
-let mockFallbackInsets = { bottom: 0, left: 0, right: 0, top: 0 }
+// The native view is resolved once at module load, so the module is required
+// inside the tests, after the mock above is in place.
+const loadInsetSyncView = () =>
+  jest.requireActual<{ InsetSyncView: ComponentType<InsetSyncViewProps> }>('./InsetSyncView')
+    .InsetSyncView
 
-jest.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => mockFallbackInsets,
-}))
-
-// The native view is resolved once at module load, so each case needs a fresh module.
-const loadInsetSyncView = (acquiredView: ComponentType<InsetSyncViewProps> | null) => {
-  mockAcquiredView = acquiredView
-
-  let InsetSyncView: ComponentType<InsetSyncViewProps> | undefined
-  jest.isolateModules(() => {
-    InsetSyncView = jest.requireActual<{ InsetSyncView: ComponentType<InsetSyncViewProps> }>(
-      './InsetSyncView',
-    ).InsetSyncView
+const emitInsets = async (insets: PaddingInsets) => {
+  await act(async () => {
+    mockInsetsHandler?.({
+      nativeEvent: { ...insets, frameHeight: 2400, frameWidth: 1080 },
+    })
   })
-
-  if (!InsetSyncView) throw new Error('failed to load InsetSyncView')
-  return InsetSyncView
 }
 
 describe('<InsetSyncView>', () => {
+  beforeEach(() => {
+    mockInsetsHandler = undefined
+    mockRenderCount = 0
+  })
+
   test('renders the native view and passes debugLogging through', async () => {
-    const InsetSyncView = loadInsetSyncView(mockNativeView)
+    const InsetSyncView = loadInsetSyncView()
 
     const { getByLabelText, getByText } = await render(
       <InsetSyncView debugLogging>
@@ -46,12 +62,12 @@ describe('<InsetSyncView>', () => {
       </InsetSyncView>,
     )
 
-    expect(getByLabelText('inset-sync-native:true:top|left|right')).toBeTruthy()
+    expect(getByLabelText('inset-sync-native:true:top|left|right:0,0,0')).toBeTruthy()
     expect(getByText('content')).toBeTruthy()
   })
 
   test('applies top, left and right by default', async () => {
-    const InsetSyncView = loadInsetSyncView(mockNativeView)
+    const InsetSyncView = loadInsetSyncView()
 
     const { getByLabelText } = await render(
       <InsetSyncView>
@@ -59,11 +75,11 @@ describe('<InsetSyncView>', () => {
       </InsetSyncView>,
     )
 
-    expect(getByLabelText('inset-sync-native:false:top|left|right')).toBeTruthy()
+    expect(getByLabelText('inset-sync-native:false:top|left|right:0,0,0')).toBeTruthy()
   })
 
   test('passes a custom edge selection to the native view', async () => {
-    const InsetSyncView = loadInsetSyncView(mockNativeView)
+    const InsetSyncView = loadInsetSyncView()
 
     const { getByLabelText } = await render(
       <InsetSyncView edges={['left', 'right']}>
@@ -71,36 +87,40 @@ describe('<InsetSyncView>', () => {
       </InsetSyncView>,
     )
 
-    expect(getByLabelText('inset-sync-native:false:left|right')).toBeTruthy()
+    expect(getByLabelText('inset-sync-native:false:left|right:0,0,0')).toBeTruthy()
   })
 
-  test('falls back to a plain View when the native module is missing', async () => {
-    const InsetSyncView = loadInsetSyncView(null)
+  test('feeds the emitted insets back to the native view as paddingInsets', async () => {
+    const InsetSyncView = loadInsetSyncView()
 
-    const { getByText, queryByLabelText } = await render(
+    const { getByLabelText } = await render(
       <InsetSyncView>
         <Text>content</Text>
       </InsetSyncView>,
     )
 
-    expect(queryByLabelText(/inset-sync-native/)).toBeNull()
-    expect(getByText('content')).toBeTruthy()
+    expect(getByLabelText('inset-sync-native:false:top|left|right:0,0,0')).toBeTruthy()
+
+    await emitInsets({ left: 8, right: 4, top: 24 })
+
+    expect(getByLabelText('inset-sync-native:false:top|left|right:24,8,4')).toBeTruthy()
   })
 
-  test('pads the fallback view from the live insets for the selected edges', async () => {
-    mockFallbackInsets = { bottom: 0, left: 8, right: 4, top: 24 }
-    const InsetSyncView = loadInsetSyncView(null)
+  test('ignores a repeated identical insets event instead of re-rendering', async () => {
+    const InsetSyncView = loadInsetSyncView()
 
-    const { getByText } = await render(
-      <InsetSyncView edges={['left']}>
+    const { getByLabelText } = await render(
+      <InsetSyncView>
         <Text>content</Text>
       </InsetSyncView>,
     )
 
-    expect(getByText('content').parent).toHaveStyle({
-      paddingLeft: 8,
-      paddingRight: 0,
-      paddingTop: 0,
-    })
+    await emitInsets({ left: 0, right: 0, top: 24 })
+    const rendersAfterFirstEvent = mockRenderCount
+
+    await emitInsets({ left: 0, right: 0, top: 24 })
+
+    expect(mockRenderCount).toBe(rendersAfterFirstEvent)
+    expect(getByLabelText('inset-sync-native:false:top|left|right:24,0,0')).toBeTruthy()
   })
 })
