@@ -89,10 +89,9 @@ export const getBarSideInset = (oneLineProgress: number): number => {
 
   return BAR_SIDE_INSET_EXPANDED + (BAR_SIDE_INSET_COLLAPSED - BAR_SIDE_INSET_EXPANDED) * progress
 }
-// Constant bottom clearance below the islands on native. The bottom inset is
-// deliberately NOT applied: the chrome sits this far above the physical bottom
-// edge in every case, so its height never depends on a late bottom-inset
-// delivery and cannot settle a step after the first frame.
+// Floor of the chrome's native bottom clearance. The real gap is the latched
+// bottom inset (useBarBottomPadding); this floor covers the frames before the
+// first non-zero delivery and platforms reporting no bottom inset.
 export const BAR_BOTTOM_INSET_MIN = 12 as const
 // Equals BAR_SIDE_INSET_EXPANDED (25) — the web bottom gap mirrors the expanded chrome
 // side insets; keep in sync.
@@ -106,10 +105,11 @@ const BAR_BOTTOM_INSET_WEB = 25 as const
 // this gap, so the env() probe is deliberately ignored: it double-counts the OS
 // band whenever it reports one.
 export const IOS_WEB_ISLANDS_GAP = 21 as const
-// Bottom padding of the floating chrome: native is the constant
-// BAR_BOTTOM_INSET_MIN (bottom inset off by design). On web the visible gap is
-// at least BAR_BOTTOM_INSET_WEB (the expanded chrome's side insets); max() lets
-// a larger real inset (installed PWA safe-area line) win.
+// Bottom padding of the floating chrome from a raw inset. Native keeps the
+// BAR_BOTTOM_INSET_MIN floor (useBarBottomPadding latches the real inset above
+// it); on web the visible gap is at least BAR_BOTTOM_INSET_WEB (the expanded
+// chrome's side insets), and max() lets a larger real inset (installed PWA
+// safe-area line) win.
 export const getBarBottomPadding = (bottomInset: number, isWeb = false): number => {
   if (!isWeb) return BAR_BOTTOM_INSET_MIN
 

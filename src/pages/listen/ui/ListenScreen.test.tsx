@@ -11,6 +11,7 @@ import {
   BAR_BOTTOM_INSET_MIN,
   BAR_OUTER_GAP,
   BAR_TOP_ISLAND_MARGIN,
+  resetLatchedBottomInset,
   WIDE_BAR_ROW_HEIGHT,
   WIDE_CONTENT_TOP_GAP,
   WIDE_TAB_ISLAND_HEIGHT,
@@ -265,6 +266,7 @@ describe('<ListenScreen>', () => {
     mockedRestoreSession.mockResolvedValue(null)
     mockUseWindowDimensions.mockReturnValue(WIDE_DIMENSIONS)
     mockBottomInset = 0
+    resetLatchedBottomInset()
     mockLeftInset = 0
     mockRightInset = 0
     mockTopInset = 0
@@ -463,19 +465,20 @@ describe('<ListenScreen>', () => {
     expect(topBandHeightAboveScroller(requireContentScrollView())).toBe(0)
   })
 
-  test('reserves the bottom chrome with a snapping spacer, not static padding', async () => {
+  test('reserves the bottom chrome with a snapping spacer seeded by the inset latch', async () => {
     const { getByTestId, rerender } = await renderWithProviders(<ListenScreen />, {})
     const scrollView = findContentScrollView()
+    const floorReserve = PLAYER_SIZES.wideMiniPlayerHeight + BAR_BOTTOM_INSET_MIN + BAR_OUTER_GAP
 
     expect(StyleSheet.flatten(getByTestId(BOTTOM_CHROME_SPACE_TEST_ID).props.style)?.height).toBe(
-      PLAYER_SIZES.wideMiniPlayerHeight + BAR_BOTTOM_INSET_MIN + BAR_OUTER_GAP,
+      floorReserve,
     )
     // The reserve lives in the spacer, so the padding no longer jumps on its own.
     expect(
       StyleSheet.flatten(scrollView?.props.contentContainerStyle)?.paddingBottom,
     ).toBeUndefined()
 
-    // The reserve is a constant: a delivered bottom inset no longer grows it.
+    // The first non-zero delivery is latched: the reserve follows it once...
     mockBottomInset = 20
     mockedWithTiming.mockClear()
     await act(async () => {
@@ -483,11 +486,18 @@ describe('<ListenScreen>', () => {
     })
 
     expect(mockedWithTiming).not.toHaveBeenCalled()
+    const latchedReserve = PLAYER_SIZES.wideMiniPlayerHeight + 20 + BAR_OUTER_GAP
+    expect(StyleSheet.flatten(getByTestId(BOTTOM_CHROME_SPACE_TEST_ID).props.style)?.height).toBe(
+      latchedReserve,
+    )
+
+    // ...and the bars-hidden zero wave does not shrink it back.
+    mockBottomInset = 0
     await act(async () => {
       await rerender(<ListenScreen />)
     })
     expect(StyleSheet.flatten(getByTestId(BOTTOM_CHROME_SPACE_TEST_ID).props.style)?.height).toBe(
-      PLAYER_SIZES.wideMiniPlayerHeight + BAR_BOTTOM_INSET_MIN + BAR_OUTER_GAP,
+      latchedReserve,
     )
   })
 })

@@ -23,6 +23,7 @@ import {
   CONTENT_COLUMN_WIDTH,
   isBarCollapsedAtom,
   keyboardBottomInsetSv,
+  resetLatchedBottomInset,
   setBarCollapsed,
   TAB_BAR_ISLAND_HEIGHT,
   TAB_BAR_ISLAND_HEIGHT_EXPANDED,
@@ -146,6 +147,7 @@ describe('<CustomTabBar>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockBottomInset = 0
+    resetLatchedBottomInset()
     mockTopInset = 0
     mockWindowWidth = 400
     mockWindowHeight = 800
@@ -310,14 +312,15 @@ describe('<CustomTabBar>', () => {
     expect(ctx.get(tabBarHeightAtom)).toBe(BAR_ROW_MIN_HEIGHT + BAR_BOTTOM_INSET_MIN)
   })
 
-  test('the height stays constant when a bottom inset arrives', async () => {
+  test('latches a delivered bottom inset into the row and its height together', async () => {
     mockBottomInset = 34
     const { ctx } = await renderTabBar()
 
-    // The bottom reserve is decoupled from the insets, so a late delivery
-    // cannot grow the row or settle the pill a step later.
-    expect(ctx.get(tabBarHeightAtom)).toBe(BAR_ROW_MIN_HEIGHT + BAR_BOTTOM_INSET_MIN)
-    expect(findIslandsRowAtHeight(BAR_ROW_MIN_HEIGHT + BAR_BOTTOM_INSET_MIN)).toBeDefined()
+    // The nav-bar height is latched, so the row clears it; the height lands in
+    // the same commit as the padding (no second layout pass).
+    expect(ctx.get(tabBarHeightAtom)).toBe(BAR_ROW_MIN_HEIGHT + 34)
+    const row = findIslandsRowAtHeight(BAR_ROW_MIN_HEIGHT + 34)
+    expect(StyleSheet.flatten(row?.props.style)?.paddingBottom).toBe(34)
   })
 
   test('holds the portrait chrome width through a rotation', async () => {
@@ -381,21 +384,21 @@ describe('<CustomTabBar>', () => {
     expect(styles.islandsRow).not.toHaveProperty('paddingRight')
   })
 
-  test('keeps the constant 12 bottom gap whatever the system inset', async () => {
+  test('latches the system bottom inset and ignores the transient zero wave', async () => {
     await renderTabBar()
 
-    // Literal 12 (not the constant) guards the small bottom gap.
+    // Before any delivery the floor holds.
     expect(findIslandsRowAtHeight(BAR_ROW_MIN_HEIGHT + 12)).toBeDefined()
 
-    // A 3-button-navigation inset (48) and a gesture inset (8) are ignored: the
-    // row never grows or shrinks with the bottom inset.
+    // 3-button navigation (48) lifts the row above the nav bar...
     mockBottomInset = 48
     await renderTabBar()
-    expect(findIslandsRowAtHeight(BAR_ROW_MIN_HEIGHT + 12)).toBeDefined()
+    expect(findIslandsRowAtHeight(BAR_ROW_MIN_HEIGHT + 48)).toBeDefined()
 
-    mockBottomInset = 8
+    // ...and the bars-hidden 0 delivery must not drop it back to the floor.
+    mockBottomInset = 0
     await renderTabBar()
-    expect(findIslandsRowAtHeight(BAR_ROW_MIN_HEIGHT + 12)).toBeDefined()
+    expect(findIslandsRowAtHeight(BAR_ROW_MIN_HEIGHT + 48)).toBeDefined()
   })
 
   test('renders the expanded island at the expanded height', async () => {

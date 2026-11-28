@@ -11,6 +11,7 @@ import {
   WIDE_CONTENT_TOP_GAP,
 } from '../bottomBarLayout'
 import { setTabBarHeight } from '../model'
+import { resetLatchedBottomInset } from './useBarBottomPadding'
 import { useScreenChromePadding } from './useScreenChromePadding'
 
 // Mirrors BAR_BOTTOM_INSET_WEB, which stays module-private in bottomBarLayout.
@@ -46,6 +47,7 @@ afterEach(() => {
   mockWindowWidth = 1024
   mockTopInset = 20
   mockBottomInset = 0
+  resetLatchedBottomInset()
   setTabBarHeight(getSharedTestCtx(), PLAYER_SIZES.tabBarHeight)
 })
 
@@ -68,7 +70,7 @@ describe('useScreenChromePadding', () => {
     })
   })
 
-  test('compact: the bottom reserve is constant and ignores both the inset and the atom', async () => {
+  test('compact: the bottom reserve latches the inset but ignores the atom', async () => {
     mockWindowWidth = 390
     mockBottomInset = 24
     // A post-rotation atom still carries the other orientation's height; it must
@@ -76,17 +78,17 @@ describe('useScreenChromePadding', () => {
     setTabBarHeight(getSharedTestCtx(), 200)
 
     const { rerender, result } = await renderHookWithProviders(() => useScreenChromePadding())
-    const constantReserve =
-      BAR_ROW_MIN_HEIGHT + BAR_BOTTOM_INSET_MIN + PLAYER_SIZES.miniPlayerHeight
+    const latchedReserve = BAR_ROW_MIN_HEIGHT + 24 + PLAYER_SIZES.miniPlayerHeight
 
-    expect(result.current.bottomChromeHeight).toBe(constantReserve)
+    expect(result.current.bottomChromeHeight).toBe(latchedReserve)
 
+    // A transient zero delivery (bars hidden) must not shrink the reserve.
     mockBottomInset = 0
     await act(async () => {
       await rerender(undefined)
     })
 
-    expect(result.current.bottomChromeHeight).toBe(constantReserve)
+    expect(result.current.bottomChromeHeight).toBe(latchedReserve)
   })
 
   test('wide: the island clearance and the first-content gap live in scroll content', async () => {
@@ -105,7 +107,7 @@ describe('useScreenChromePadding', () => {
     )
   })
 
-  test('wide native: the mini pill uses the constant bottom gap, not the inset (iPad 20)', async () => {
+  test('wide native: the mini pill sits on the latched bottom gap (iPad 20)', async () => {
     Platform.OS = 'android'
     mockWindowWidth = 768
     mockBottomInset = 20
@@ -115,18 +117,18 @@ describe('useScreenChromePadding', () => {
     // The pill grew to 64; the screen's bottom reservation follows it.
     expect(PLAYER_SIZES.wideMiniPlayerHeight).toBe(64)
     expect(result.current).toMatchObject({
-      bottomBarHeight: WIDE_BAR_ROW_HEIGHT + BAR_BOTTOM_INSET_MIN,
-      bottomChromeHeight: 64 + BAR_BOTTOM_INSET_MIN + BAR_OUTER_GAP,
+      bottomBarHeight: WIDE_BAR_ROW_HEIGHT + 20,
+      bottomChromeHeight: 64 + 20 + BAR_OUTER_GAP,
       topChromeHeight: mockTopInset + BAR_TOP_ISLAND_MARGIN + WIDE_BAR_ROW_HEIGHT + BAR_OUTER_GAP,
       topChromeScrollInset:
         BAR_TOP_ISLAND_MARGIN + WIDE_BAR_ROW_HEIGHT + BAR_OUTER_GAP + WIDE_CONTENT_TOP_GAP,
     })
     expect(result.current.bottomChromeSpaceStyle).toEqual({
-      height: 64 + BAR_BOTTOM_INSET_MIN + BAR_OUTER_GAP,
+      height: 64 + 20 + BAR_OUTER_GAP,
     })
   })
 
-  test('wide native: a larger bottom inset is ignored too', async () => {
+  test('wide native: a larger latched inset clears the system bar', async () => {
     Platform.OS = 'android'
     mockWindowWidth = 768
     mockBottomInset = 34
@@ -134,7 +136,7 @@ describe('useScreenChromePadding', () => {
     const { result } = await renderHookWithProviders(() => useScreenChromePadding())
 
     expect(result.current.bottomChromeHeight).toBe(
-      PLAYER_SIZES.wideMiniPlayerHeight + BAR_BOTTOM_INSET_MIN + BAR_OUTER_GAP,
+      PLAYER_SIZES.wideMiniPlayerHeight + 34 + BAR_OUTER_GAP,
     )
   })
 

@@ -24,12 +24,13 @@ export {
 } from './bottomBarLayout'
 export { nextBarCollapsedState } from './lib/barCollapseScroll'
 export { getIsWideLayoutSync } from './lib/getIsWideLayoutSync'
+export { logInsetsChange } from './lib/insetsDebug'
 export {
   keyboardBottomInsetSv,
   useKeyboardBottomInsetSync,
   useKeyboardLiftStyle,
 } from './lib/keyboardInset'
-export { useBarBottomPadding } from './lib/useBarBottomPadding'
+export { resetLatchedBottomInset, useBarBottomPadding } from './lib/useBarBottomPadding'
 export { useBarCollapseOnScroll } from './lib/useBarCollapseOnScroll'
 export { useChromeLayoutShift } from './lib/useChromeLayoutShift'
 export { useIsWideLayout } from './lib/useIsWideLayout'

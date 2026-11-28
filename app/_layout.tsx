@@ -40,16 +40,16 @@ export function SuspenseFallback(_props: SuspenseFallbackProps) {
   )
 }
 
-// One provider above the router, on every platform. expo-router mounts its own with
-// `initialMetrics: undefined` (frozen zeros on web), so its first render has no insets;
-// a parent provider seeded with the native window snapshot (`initialWindowMetrics`)
-// makes children render with the real values immediately, and the router's provider
-// inherits them until its own events arrive. Screens then apply the safe area natively
-// (`SafeAreaView`), which cancels a stale-inset frame in pre-draw — no cold-start jump
-// and no rotation shift. On web `initialWindowMetrics` is null (the provider's default)
-// and the probe fills the measured `env(safe-area-inset-*)` right after mount; Expo's
-// SSR-hydration caution about a second web provider does not apply, as the web build is
-// a client-only SPA, not a streamed server render.
+// One provider above the router, on every platform. expo-router mounts its own
+// provider with the native window snapshot (`initialWindowMetrics`) on native
+// (ExpoRoot.js:100-126), so our outer provider brings no cold-start gain there —
+// it only adds a second measurement view (harmless). On web the router's provider
+// starts with `initialMetrics: undefined` (frozen zeros until its probe fills the
+// `env(safe-area-inset-*)` right after mount), so the outer provider is useful;
+// Expo's SSR-hydration caution about a second web provider does not apply, as the
+// web build is a client-only SPA, not a streamed server render. Screens apply the
+// safe area natively (`SafeAreaView`), which cancels a stale-inset frame in
+// pre-draw — no cold-start jump and no rotation shift.
 const RootLayoutWithProvider = () => {
   useKeyboardBottomInsetSync()
   useEffect(ensureIosWebShellClass, [])
