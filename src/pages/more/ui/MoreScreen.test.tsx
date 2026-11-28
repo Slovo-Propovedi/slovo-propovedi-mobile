@@ -9,6 +9,7 @@ import { renderWithProviders } from 'shared/mocks'
 import {
   BAR_OUTER_GAP,
   BAR_TOP_ISLAND_MARGIN,
+  resetInsetsCacheForTests,
   WIDE_BAR_ROW_HEIGHT,
   WIDE_CONTENT_TOP_GAP,
 } from 'shared/ui/layout'
@@ -29,6 +30,17 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   default: () => mockUseWindowDimensions(),
 }))
 
+let mockTopInset = 0
+
+jest.mock('react-native-safe-area-context', () => {
+  const actual = jest.requireActual('react-native-safe-area-context')
+
+  return {
+    ...actual,
+    useSafeAreaInsets: () => ({ bottom: 0, left: 0, right: 0, top: mockTopInset }),
+  }
+})
+
 const SCROLL_HOST_TYPES = new Set(['RCTScrollView', 'ScrollView'])
 const TITLE_ROW_TEST_ID = 'screen-title-row'
 
@@ -44,20 +56,6 @@ const findContentScrollView = () =>
 const firstScrollContentText = (): null | string => {
   const [firstText] = findContentScrollView()?.queryAll(node => node.type === 'Text') ?? []
   return firstText ? String(firstText.props.children) : null
-}
-
-// The native safe-area view at the screen root. It recomputes the insets in
-// pre-draw, so a frame that still carries an old inset is never presented.
-const findNativeSafeAreaView = (): null | TestInstance => {
-  const [safeAreaView] =
-    screen.root?.queryAll(
-      instance =>
-        typeof instance.props.edges === 'object' &&
-        instance.props.edges !== null &&
-        !Array.isArray(instance.props.edges),
-    ) ?? []
-
-  return safeAreaView ?? null
 }
 
 // Total layout padding between the scroll host and the screen root. Any value
@@ -142,6 +140,8 @@ describe('<MoreScreen>', () => {
     mockedRestoreSession.mockClear()
     mockedRestoreSession.mockResolvedValue(null)
     mockUseWindowDimensions.mockReturnValue(WIDE_DIMENSIONS)
+    mockTopInset = 0
+    resetInsetsCacheForTests()
   })
 
   test('renders app name, version and description in the header', async () => {
@@ -285,18 +285,13 @@ describe('<MoreScreen>', () => {
     expect(mockPush).toHaveBeenCalledWith('/share')
   })
 
-  test('applies the safe-area top and lateral edges natively at the screen root', async () => {
+  test('applies the cached top inset at the screen root', async () => {
+    mockTopInset = 24
+
     await renderWithProviders(<MoreScreen />)
 
-    expect(findNativeSafeAreaView()?.props.edges).toEqual({
-      bottom: 'off',
-      left: 'additive',
-      right: 'additive',
-      top: 'additive',
-    })
-    // No JS band above the scroller: the safe area is native-only.
     const scrollView = findContentScrollView()
-    expect(scrollView && topBandHeightAboveScroller(scrollView)).toBe(0)
+    expect(scrollView && topBandHeightAboveScroller(scrollView)).toBe(24)
   })
 
   test('reserves the wide top island inside the scroll content, not as a band above it', async () => {

@@ -6,16 +6,14 @@ import { hideSplashScreen } from './splashScreen'
 const GATE_PROBE_ID = 'splash-insets-gate'
 
 /**
- * Releases the splash once the screen's native `SafeAreaView` has applied its
- * insets.
+ * Releases the splash once the start screen's inset padding is applied.
  *
- * The native view receives insets through an asynchronous Fabric state commit,
- * so a screen root lays out unpadded first: drawing that frame shows the
- * content under the status bar and then shifts it down. Rendered as the first
- * child of the screen's `SafeAreaView`, this zero-height probe sits at the
- * padding origin, so a layout offset that reaches the insets is the exact sign
- * that the padding is live. A screen with zero insets releases on the first
- * layout.
+ * Screen roots pad from the per-orientation insets cache, which seeds the boot
+ * orientation synchronously from the native window snapshot, so the first
+ * layout is normally already padded. This probe guards the case where even the
+ * cache has nothing (web, a first-ever start with no stored entry): a layout
+ * offset that reaches the live insets is the exact sign that padding is live.
+ * A screen with zero insets releases on the first layout.
  */
 export const SplashInsetsGate = () => {
   const { left, top } = useSafeAreaInsets()

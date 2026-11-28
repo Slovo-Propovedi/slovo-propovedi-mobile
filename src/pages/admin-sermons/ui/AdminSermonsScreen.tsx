@@ -1,6 +1,5 @@
 import { useRouter } from 'expo-router'
-import { FlatList, Text } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { FlatList, Text, View } from 'react-native'
 import { type APITypes } from 'shared/api'
 import {
   BLUR_TARGET_ROUTES,
@@ -10,7 +9,7 @@ import {
   PullToRefresh,
   WideTopActions,
 } from 'shared/ui'
-import { useIsWideLayout, useScreenChromePadding } from 'shared/ui/layout'
+import { useIsWideLayout, useOrientationInsets, useScreenChromePadding } from 'shared/ui/layout'
 import { INDENTS, useTheme } from 'shared/ui/theme'
 import { useAdminSermons } from '../lib/useAdminSermons'
 import { AdminSermonRow } from './AdminSermonRow'
@@ -30,6 +29,7 @@ export const AdminSermonsScreen = () => {
   const { bottomBarHeight, topChromeScrollInset: scrollInset } = useScreenChromePadding()
   const router = useRouter()
   const { currentTheme } = useTheme()
+  const insets = useOrientationInsets()
   const { primary } = currentTheme
   const {
     isError,
@@ -62,9 +62,14 @@ export const AdminSermonsScreen = () => {
 
   return (
     <BlurBackdrop routeKey={BLUR_TARGET_ROUTES.adminSermons}>
-      <SafeAreaView
-        edges={['top']}
-        style={[styles.container, { backgroundColor: currentTheme.background }]}
+      <View
+        style={[
+          styles.container,
+          {
+            backgroundColor: currentTheme.background,
+            paddingTop: insets.top,
+          },
+        ]}
       >
         <PullToRefresh onRefresh={refresh} refreshing={isRefreshing}>
           <FlatList
@@ -117,7 +122,7 @@ export const AdminSermonsScreen = () => {
             <AdminSermonsTopActions onCreate={() => router.push(CREATE_ROUTE)} />
           </WideTopActions>
         </PullToRefresh>
-      </SafeAreaView>
+      </View>
     </BlurBackdrop>
   )
 }

@@ -1,6 +1,5 @@
 import { useRouter } from 'expo-router'
-import { FlatList, Text } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { FlatList, Text, View } from 'react-native'
 import {
   BLUR_TARGET_ROUTES,
   BlurBackdrop,
@@ -9,7 +8,7 @@ import {
   PullToRefresh,
   WideTopActions,
 } from 'shared/ui'
-import { useIsWideLayout, useScreenChromePadding } from 'shared/ui/layout'
+import { useIsWideLayout, useOrientationInsets, useScreenChromePadding } from 'shared/ui/layout'
 import { INDENTS, useTheme } from 'shared/ui/theme'
 import { type AdminPlaylistsListItem } from '../lib/playlistListItem'
 import { useAdminPlaylists } from '../lib/useAdminPlaylists'
@@ -35,6 +34,7 @@ export const AdminPlaylistsScreen = () => {
   const { bottomBarHeight, topChromeScrollInset: scrollInset } = useScreenChromePadding()
   const router = useRouter()
   const { currentTheme } = useTheme()
+  const insets = useOrientationInsets()
   const { primary } = currentTheme
   const {
     isError,
@@ -59,9 +59,14 @@ export const AdminPlaylistsScreen = () => {
 
   return (
     <BlurBackdrop routeKey={BLUR_TARGET_ROUTES.adminPlaylists}>
-      <SafeAreaView
-        edges={['top']}
-        style={[styles.container, { backgroundColor: currentTheme.background }]}
+      <View
+        style={[
+          styles.container,
+          {
+            backgroundColor: currentTheme.background,
+            paddingTop: insets.top,
+          },
+        ]}
       >
         <PullToRefresh onRefresh={refresh} refreshing={isRefreshing}>
           <FlatList
@@ -113,7 +118,7 @@ export const AdminPlaylistsScreen = () => {
             <AdminPlaylistsTopActions onCreate={() => router.push(CREATE_ROUTE)} />
           </WideTopActions>
         </PullToRefresh>
-      </SafeAreaView>
+      </View>
     </BlurBackdrop>
   )
 }

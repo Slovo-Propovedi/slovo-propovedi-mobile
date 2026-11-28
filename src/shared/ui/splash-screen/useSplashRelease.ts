@@ -11,8 +11,8 @@ export const SPLASH_FALLBACK_MS = 4000
  * Releases a splash held by `preventSplashAutoHide`.
  *
  * The start screen releases it through its own `SplashInsetsGate` once the
- * native safe-area padding is live. Routes without a gate (deep links that skip
- * the start screen) release right away, and the timeout covers everything else.
+ * inset padding is applied. Routes without a gate (deep links that skip the
+ * start screen) release right away, and the timeout covers everything else.
  */
 export const useSplashRelease = (): void => {
   const pathname = usePathname()

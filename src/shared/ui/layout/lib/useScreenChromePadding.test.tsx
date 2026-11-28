@@ -11,6 +11,7 @@ import {
   WIDE_CONTENT_TOP_GAP,
 } from '../bottomBarLayout'
 import { setTabBarHeight } from '../model'
+import { resetInsetsCacheForTests } from './insetsCache'
 import { resetLatchedBottomInset } from './useBarBottomPadding'
 import { useScreenChromePadding } from './useScreenChromePadding'
 
@@ -47,6 +48,7 @@ afterEach(() => {
   mockWindowWidth = 1024
   mockTopInset = 20
   mockBottomInset = 0
+  resetInsetsCacheForTests()
   resetLatchedBottomInset()
   setTabBarHeight(getSharedTestCtx(), PLAYER_SIZES.tabBarHeight)
 })

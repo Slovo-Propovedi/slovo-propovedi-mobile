@@ -11,6 +11,7 @@ import {
   BAR_BOTTOM_INSET_MIN,
   BAR_OUTER_GAP,
   BAR_TOP_ISLAND_MARGIN,
+  resetInsetsCacheForTests,
   resetLatchedBottomInset,
   WIDE_BAR_ROW_HEIGHT,
   WIDE_CONTENT_TOP_GAP,
@@ -21,6 +22,7 @@ import { ListenScreen } from './ListenScreen'
 
 const WIDE_DIMENSIONS = { fontScale: 1, height: 800, width: 1024 }
 const COMPACT_DIMENSIONS = { fontScale: 1, height: 390, width: 844 }
+const PORTRAIT_DIMENSIONS = { fontScale: 1, height: 844, width: 390 }
 
 let mockBottomInset = 0
 let mockLeftInset = 0
@@ -231,32 +233,21 @@ const firstScrollContentText = (): null | string => {
   return firstText ? String(firstText.props.children) : null
 }
 
-// The native safe-area view at the screen root. It recomputes the insets in
-// pre-draw, so a frame that still carries an old inset is never presented.
-const findNativeSafeAreaView = (): null | TestInstance => {
-  const [safeAreaView] =
-    screen.root?.queryAll(
-      instance =>
-        typeof instance.props.edges === 'object' &&
-        instance.props.edges !== null &&
-        !Array.isArray(instance.props.edges),
-    ) ?? []
-
-  return safeAreaView ?? null
-}
-
-// Total layout padding between the scroll host and the screen root. Any value
-// here is an opaque band that clips the list and swallows drags over it.
-const topBandHeightAboveScroller = (scrollView: TestInstance): number => {
-  let band = 0
-  let current: null | TestInstance = scrollView
+// Total layout padding between the scroll host and the screen root for one
+// edge. The screen root is the only padded ancestor of the scroller.
+const ancestorPadding = (
+  node: TestInstance,
+  edge: 'paddingLeft' | 'paddingRight' | 'paddingTop',
+): number => {
+  let padding = 0
+  let current: null | TestInstance = node
 
   while (current !== null) {
-    band += StyleSheet.flatten(current.props.style)?.paddingTop ?? 0
+    padding += StyleSheet.flatten(current.props.style)?.[edge] ?? 0
     current = current.parent
   }
 
-  return band
+  return padding
 }
 
 describe('<ListenScreen>', () => {
@@ -266,6 +257,7 @@ describe('<ListenScreen>', () => {
     mockedRestoreSession.mockResolvedValue(null)
     mockUseWindowDimensions.mockReturnValue(WIDE_DIMENSIONS)
     mockBottomInset = 0
+    resetInsetsCacheForTests()
     resetLatchedBottomInset()
     mockLeftInset = 0
     mockRightInset = 0
@@ -440,29 +432,52 @@ describe('<ListenScreen>', () => {
     )
     // No opaque plate above the scroller: the full-width chrome band would clip
     // the first cards and swallow drags that start over it.
-    expect(scrollView && topBandHeightAboveScroller(scrollView)).toBe(0)
+    expect(scrollView && ancestorPadding(scrollView, 'paddingTop')).toBe(0)
   })
 
-  test('applies the safe-area top and lateral edges natively at the screen root', async () => {
-    await renderWithProviders(<ListenScreen />, {})
-
-    // The native SafeAreaView recomputes the insets in pre-draw and cancels the
-    // stale frame: a rotation never presents content under the camera cutout.
-    expect(findNativeSafeAreaView()?.props.edges).toEqual({
-      bottom: 'off',
-      left: 'additive',
-      right: 'additive',
-      top: 'additive',
-    })
-  })
-
-  test('does not pad the top inset through JS above the scroller', async () => {
+  test('applies the cached top and lateral insets at the screen root', async () => {
     mockTopInset = 20
-    await renderWithProviders(<ListenScreen />, {})
+    mockLeftInset = 8
 
-    // The inset is native-only: no JS band sits between the root and the list,
-    // so the two-wave inset delivery cannot shift the content.
-    expect(topBandHeightAboveScroller(requireContentScrollView())).toBe(0)
+    await renderWithProviders(<ListenScreen />, {})
+    const scrollView = requireContentScrollView()
+
+    expect(ancestorPadding(scrollView, 'paddingTop')).toBe(20)
+    expect(ancestorPadding(scrollView, 'paddingLeft')).toBe(8)
+    expect(ancestorPadding(scrollView, 'paddingRight')).toBe(0)
+  })
+
+  test('a rotation re-applies the cached orientation instead of the wave-1 zero', async () => {
+    // First landscape visit settles the camera-cutout edge in the cache.
+    mockLeftInset = 44
+    const { rerender } = await renderWithProviders(<ListenScreen />, {})
+    expect(ancestorPadding(requireContentScrollView(), 'paddingLeft')).toBe(44)
+
+    // Portrait records its own top edge; landscape then comes back with the
+    // bars-hidden zero wave.
+    mockUseWindowDimensions.mockReturnValue(PORTRAIT_DIMENSIONS)
+    mockLeftInset = 0
+    mockTopInset = 24
+    await act(async () => {
+      await rerender(<ListenScreen />)
+    })
+    expect(ancestorPadding(requireContentScrollView(), 'paddingTop')).toBe(24)
+
+    mockUseWindowDimensions.mockReturnValue(WIDE_DIMENSIONS)
+    mockTopInset = 0
+    await act(async () => {
+      await rerender(<ListenScreen />)
+    })
+
+    // The cached landscape lateral inset holds: no content under the cutout.
+    expect(ancestorPadding(requireContentScrollView(), 'paddingLeft')).toBe(44)
+
+    // The restored wave lands as the new settled value.
+    mockRightInset = 48
+    await act(async () => {
+      await rerender(<ListenScreen />)
+    })
+    expect(ancestorPadding(requireContentScrollView(), 'paddingRight')).toBe(48)
   })
 
   test('reserves the bottom chrome with a snapping spacer seeded by the inset latch', async () => {

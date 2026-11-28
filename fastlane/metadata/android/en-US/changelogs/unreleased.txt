@@ -1,5 +1,5 @@
 Tablet: top tab+search island; full mini-player, no titles, actions right; haptic, layout animates
 Search: field top, folds on scroll, results morph, button detaches
-Fixed: no safe-area flash at launch, instant pill/collapse, rotation, bottom,
+Fixed: no safe-area flash at launch, pill/collapse, cached rotation pads, bottom,
 recording pause, split-screen; circle tap; pill rotation; playlist header; wide flip
-iOS web: full height, Safari toolbar/keyboard, 21px home gap
+iOS web: height, Safari toolbar/keyboard, 21px home

@@ -1,4 +1,3 @@
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { PLAYER_SIZES } from '../../theme/themed'
 import {
   BAR_OUTER_GAP,
@@ -10,6 +9,7 @@ import {
 import { useBarBottomPadding } from './useBarBottomPadding'
 import { useInsetsSpace } from './useInsetsSpace'
 import { useIsWideLayout } from './useIsWideLayout'
+import { useOrientationInsets } from './useOrientationInsets'
 
 /**
  * Space the floating chrome occupies around screen content. Compact keeps the
@@ -32,6 +32,10 @@ import { useIsWideLayout } from './useIsWideLayout'
  * That keeps the first item below the island at rest yet lets it scroll under
  * the floating glass instead of being clipped by an opaque full-width band.
  *
+ * The top edge comes from the per-orientation insets cache
+ * (`useOrientationInsets`), the same authority the screen roots pad with, so
+ * the island row and the content below it never disagree on a rotation.
+ *
  * `bottomChromeSpaceStyle` is the animated `height` of a trailing spacer that
  * replaces the content's bottom padding: an animated `paddingBottom` inside
  * `contentContainerStyle` is not supported by Reanimated, so the reserve lives
@@ -46,7 +50,7 @@ export const useScreenChromePadding = (): {
   topChromeScrollInset: number
 } => {
   const isWide = useIsWideLayout()
-  const insets = useSafeAreaInsets()
+  const insets = useOrientationInsets()
   const barBottomPadding = useBarBottomPadding()
   const bottomBarHeight = (isWide ? WIDE_BAR_ROW_HEIGHT : BAR_ROW_MIN_HEIGHT) + barBottomPadding
   const bottomChromeHeight = isWide

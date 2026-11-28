@@ -1,7 +1,7 @@
 import { useAction, useAtom } from '@reatom/npm-react'
 import { useEffect } from 'react'
+import { View } from 'react-native'
 import Animated from 'react-native-reanimated'
-import { SafeAreaView } from 'react-native-safe-area-context'
 import { useTourScrollable } from 'features/onboarding'
 import { useIsBarCollapseSuspended } from 'features/sermon-search/@x/suspension'
 import { authStatusAtom, authUserAtom, canAccessAdmin, restoreSession } from 'entities/auth'
@@ -12,7 +12,12 @@ import {
   PullToRefresh,
   WideTopActions,
 } from 'shared/ui'
-import { useBarCollapseOnScroll, useIsWideLayout, useScreenChromePadding } from 'shared/ui/layout'
+import {
+  useBarCollapseOnScroll,
+  useIsWideLayout,
+  useOrientationInsets,
+  useScreenChromePadding,
+} from 'shared/ui/layout'
 import { SplashInsetsGate } from 'shared/ui/splash-screen'
 import { useTheme } from 'shared/ui/theme'
 import { usePullToRefresh } from '../lib/usePullToRefresh'
@@ -26,6 +31,7 @@ const BOTTOM_CHROME_SPACE_TEST_ID = 'bottom-chrome-space'
 
 export const ListenScreen = () => {
   const { currentTheme } = useTheme()
+  const insets = useOrientationInsets()
   const isBarCollapseSuspended = useIsBarCollapseSuspended()
   const isWide = useIsWideLayout()
   const { bottomChromeSpaceStyle, topChromeScrollInset } = useScreenChromePadding()
@@ -48,9 +54,16 @@ export const ListenScreen = () => {
 
   return (
     <BlurBackdrop routeKey={BLUR_TARGET_ROUTES.listen}>
-      <SafeAreaView
-        edges={['top', 'left', 'right']}
-        style={[styles.safeArea, { backgroundColor: currentTheme.background }]}
+      <View
+        style={[
+          styles.container,
+          {
+            backgroundColor: currentTheme.background,
+            paddingLeft: insets.left,
+            paddingRight: insets.right,
+            paddingTop: insets.top,
+          },
+        ]}
       >
         <SplashInsetsGate />
         <PullToRefresh onRefresh={refresh} refreshing={isRefreshing}>
@@ -82,7 +95,7 @@ export const ListenScreen = () => {
             <ListenTopActions showAdminButton={canOpenAdminPanel} />
           </WideTopActions>
         </PullToRefresh>
-      </SafeAreaView>
+      </View>
     </BlurBackdrop>
   )
 }

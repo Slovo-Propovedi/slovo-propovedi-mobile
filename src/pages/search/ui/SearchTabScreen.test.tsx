@@ -1,5 +1,4 @@
 import { createCtx } from '@reatom/framework'
-import { screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import { type TestInstance } from 'test-renderer'
 import { useTourActionRegistrar } from 'features/onboarding'
@@ -9,7 +8,12 @@ import {
   searchFocusRequestAtom,
 } from 'features/sermon-search/@x/barMorph'
 import { renderWithProviders } from 'shared/mocks'
-import { BAR_OUTER_GAP, BAR_TOP_ISLAND_MARGIN, WIDE_BAR_ROW_HEIGHT } from 'shared/ui/layout'
+import {
+  BAR_OUTER_GAP,
+  BAR_TOP_ISLAND_MARGIN,
+  resetInsetsCacheForTests,
+  WIDE_BAR_ROW_HEIGHT,
+} from 'shared/ui/layout'
 import { useSearchTourActions } from '../lib/useSearchTourActions'
 import { searchSessionNonceAtom } from '../model/searchSession'
 import { SearchTabScreen } from './SearchTabScreen'
@@ -23,6 +27,17 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
   default: () => WIDE_DIMENSIONS,
 }))
+
+let mockLeftInset = 0
+
+jest.mock('react-native-safe-area-context', () => {
+  const actual = jest.requireActual('react-native-safe-area-context')
+
+  return {
+    ...actual,
+    useSafeAreaInsets: () => ({ bottom: 0, left: mockLeftInset, right: 0, top: 0 }),
+  }
+})
 
 let mockPathname = '/listen'
 
@@ -85,18 +100,21 @@ const mockedUseSearchTourActions = jest.mocked(useSearchTourActions)
 
 const CLOSE_PICKER_ACTION_ID = 'close-sermon-playlist-picker'
 
-// The native safe-area view at the screen root: it recomputes the insets in
-// pre-draw, so a frame that still carries an old inset is never presented.
-const findNativeSafeAreaView = (): null | TestInstance => {
-  const [safeAreaView] =
-    screen.root?.queryAll(
-      instance =>
-        typeof instance.props.edges === 'object' &&
-        instance.props.edges !== null &&
-        !Array.isArray(instance.props.edges),
-    ) ?? []
+// Total layout padding from the page content up to the screen root: the root is
+// the only padded ancestor of the mocked search page.
+const ancestorPadding = (
+  node: TestInstance,
+  edge: 'paddingLeft' | 'paddingRight' | 'paddingTop',
+): number => {
+  let padding = 0
+  let current: null | TestInstance = node
 
-  return safeAreaView ?? null
+  while (current !== null) {
+    padding += StyleSheet.flatten(current.props.style)?.[edge] ?? 0
+    current = current.parent
+  }
+
+  return padding
 }
 
 const renderScreen = async (ctx = createCtx()) => {
@@ -109,6 +127,8 @@ describe('<SearchTabScreen>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockPathname = '/listen'
+    mockLeftInset = 0
+    resetInsetsCacheForTests()
     mockedUseSermonPlayback.mockReturnValue({
       closePicker: jest.fn(),
       modal: null,
@@ -123,21 +143,17 @@ describe('<SearchTabScreen>', () => {
     expect(getByText('SEARCH_SCREEN')).toBeTruthy()
   })
 
-  test('applies the lateral safe-area edges natively and the computed top as layout padding', async () => {
-    await renderScreen()
+  test('applies the cached lateral insets and the computed top as layout padding', async () => {
+    mockLeftInset = 8
 
-    const safeAreaView = findNativeSafeAreaView()
+    const { getByText } = await renderScreen()
+    const page = getByText('SEARCH_SCREEN')
 
     // The field pill needs the higher of the safe area and the wide island
-    // band, so the top stays a resolved layout padding; the cutout part of the
-    // edge is native.
-    expect(safeAreaView?.props.edges).toEqual({
-      bottom: 'off',
-      left: 'additive',
-      right: 'additive',
-      top: 'off',
-    })
-    expect(StyleSheet.flatten(safeAreaView?.props.style)?.paddingTop).toBe(WIDE_TOP_CHROME_HEIGHT)
+    // band, so the top is a resolved padding; the cutout side comes from the
+    // per-orientation cache like the other roots.
+    expect(ancestorPadding(page, 'paddingTop')).toBe(WIDE_TOP_CHROME_HEIGHT)
+    expect(ancestorPadding(page, 'paddingLeft')).toBe(8)
   })
 
   test('keeps the bottom search island in its closed circle pose on the route', async () => {

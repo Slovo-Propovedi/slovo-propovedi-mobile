@@ -24,6 +24,7 @@ export {
 } from './bottomBarLayout'
 export { nextBarCollapsedState } from './lib/barCollapseScroll'
 export { getIsWideLayoutSync } from './lib/getIsWideLayoutSync'
+export { resetInsetsCacheForTests } from './lib/insetsCache'
 export {
   keyboardBottomInsetSv,
   useKeyboardBottomInsetSync,
@@ -34,6 +35,7 @@ export { useBarCollapseOnScroll } from './lib/useBarCollapseOnScroll'
 export { useChromeLayoutShift } from './lib/useChromeLayoutShift'
 export { useIsWideLayout } from './lib/useIsWideLayout'
 export { useLayoutBaseWidth } from './lib/useLayoutBaseWidth'
+export { useOrientationInsets } from './lib/useOrientationInsets'
 export { useScreenChromePadding } from './lib/useScreenChromePadding'
 export {
   isBarCollapsedAtom,

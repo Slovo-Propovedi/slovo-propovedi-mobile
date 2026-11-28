@@ -1,7 +1,6 @@
 import { useRouter } from 'expo-router'
 import { View } from 'react-native'
 import DraggableFlatList, { type RenderItemParams } from 'react-native-draggable-flatlist'
-import { SafeAreaView } from 'react-native-safe-area-context'
 import {
   BLUR_TARGET_ROUTES,
   BlurBackdrop,
@@ -10,7 +9,7 @@ import {
   PullToRefresh,
   WideTopActions,
 } from 'shared/ui'
-import { useIsWideLayout, useScreenChromePadding } from 'shared/ui/layout'
+import { useIsWideLayout, useOrientationInsets, useScreenChromePadding } from 'shared/ui/layout'
 import { INDENTS, useTheme } from 'shared/ui/theme'
 import { type AdminSectionListItem } from '../lib/sectionListItem'
 import { useAdminSections } from '../lib/useAdminSections'
@@ -35,6 +34,7 @@ export const AdminSectionsScreen = () => {
   const { bottomBarHeight, topChromeScrollInset } = useScreenChromePadding()
   const router = useRouter()
   const { currentTheme } = useTheme()
+  const insets = useOrientationInsets()
   const { isLoading, isRefreshing, isReordering, reload, reorder, sections } = useAdminSections()
 
   const openSection = (section: AdminSectionListItem) => {
@@ -52,9 +52,14 @@ export const AdminSectionsScreen = () => {
 
   return (
     <BlurBackdrop routeKey={BLUR_TARGET_ROUTES.adminSections}>
-      <SafeAreaView
-        edges={['top']}
-        style={[styles.container, { backgroundColor: currentTheme.background }]}
+      <View
+        style={[
+          styles.container,
+          {
+            backgroundColor: currentTheme.background,
+            paddingTop: insets.top,
+          },
+        ]}
       >
         <PullToRefresh onRefresh={reload} refreshing={isRefreshing}>
           <DraggableFlatList
@@ -95,7 +100,7 @@ export const AdminSectionsScreen = () => {
             <AdminSectionsTopActions onCreate={() => router.push(CREATE_ROUTE)} />
           </WideTopActions>
         </PullToRefresh>
-      </SafeAreaView>
+      </View>
     </BlurBackdrop>
   )
 }

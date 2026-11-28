@@ -1,7 +1,9 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
 import { type TestInstance } from 'test-renderer'
 import { sectionsMocks } from 'shared/api/generated'
 import { renderWithProviders } from 'shared/mocks'
+import { resetInsetsCacheForTests } from 'shared/ui/layout'
 import { AdminSectionsScreen } from './AdminSectionsScreen'
 
 // MarqueeText renders the title twice (visible + measurer), so a single-Text
@@ -50,15 +52,31 @@ jest.mock('react-native-draggable-flatlist', () => {
 const SCROLL_HOST_TYPES = new Set(['RCTScrollView', 'ScrollView'])
 const CREATE_BUTTON_LABEL = 'Создать раздел'
 
-// The native safe-area view at the screen root: it recomputes the insets in
-// pre-draw, so a frame that still carries an old inset is never presented.
-const findNativeSafeAreaView = () =>
-  screen.root?.queryAll(
-    instance =>
-      typeof instance.props.edges === 'object' &&
-      instance.props.edges !== null &&
-      !Array.isArray(instance.props.edges),
-  )[0]
+let mockTopInset = 24
+
+jest.mock('react-native-safe-area-context', () => {
+  const actual = jest.requireActual('react-native-safe-area-context')
+
+  return {
+    ...actual,
+    useSafeAreaInsets: () => ({ bottom: 0, left: 0, right: 0, top: mockTopInset }),
+  }
+})
+
+// The screen root is the only padded ancestor of the scroll host.
+const rootPaddingTop = (): number => {
+  const [scrollHost] =
+    screen.root?.queryAll(instance => SCROLL_HOST_TYPES.has(String(instance.type))) ?? []
+  let padding = 0
+  let current: null | TestInstance = scrollHost ?? null
+
+  while (current !== null) {
+    padding += StyleSheet.flatten(current.props.style)?.paddingTop ?? 0
+    current = current.parent
+  }
+
+  return padding
+}
 
 const findRefreshControl = (element: TestInstance) => {
   let current: null | TestInstance = element
@@ -83,21 +101,18 @@ const createSection = () =>
 describe('<AdminSectionsScreen>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockTopInset = 24
+    resetInsetsCacheForTests()
     mockFindAll.mockResolvedValue({
       count: 1,
       sections: [createSection()],
     })
   })
 
-  test('applies the top safe-area edge natively at the screen root', async () => {
+  test('applies the cached top inset at the screen root', async () => {
     await renderWithProviders(<AdminSectionsScreen />)
 
-    expect(findNativeSafeAreaView()?.props.edges).toEqual({
-      bottom: 'off',
-      left: 'off',
-      right: 'off',
-      top: 'additive',
-    })
+    expect(rootPaddingTop()).toBe(24)
   })
 
   test('renders fetched sections with their badges', async () => {
