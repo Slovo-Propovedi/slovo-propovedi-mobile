@@ -1,5 +1,6 @@
 import { renderHookWithProviders } from '../../../mocks/renderWithProviders'
-import { getInsetsForOrientation, INSETS_SETTLE_MS, resetInsetsCacheForTests } from './insetsCache'
+import { getInsetsForOrientation, resetInsetsCacheForTests } from './insetsCache'
+import { INSETS_SETTLE_MS } from './insetsCacheStorm'
 import { useOrientationInsets } from './useOrientationInsets'
 
 let mockInsets = { bottom: 0, left: 0, right: 0, top: 24 }

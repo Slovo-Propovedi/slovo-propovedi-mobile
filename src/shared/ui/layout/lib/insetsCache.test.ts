@@ -3,11 +3,11 @@ import { mockConsole } from '../../../mocks/console'
 import {
   getInsetsForOrientation,
   hydrateInsetsCache,
-  INSETS_SETTLE_MS,
   recordInsets,
   resetInsetsCacheForTests,
 } from './insetsCache'
 import { INSETS_CACHE_KEY } from './insetsCachePersistence'
+import { INSETS_SETTLE_MS } from './insetsCacheStorm'
 
 const mockBootWindowMetrics = {
   frame: { height: 844, width: 390, x: 0, y: 0 },
@@ -124,6 +124,30 @@ describe('insetsCache', () => {
     // After the window the settled delivery is accepted.
     jest.setSystemTime(INSETS_SETTLE_MS)
     recordInsets(settled, PORTRAIT_SIZE.width, PORTRAIT_SIZE.height)
+    expect(getInsetsForOrientation(PORTRAIT_SIZE.width, PORTRAIT_SIZE.height)).toEqual(settled)
+  })
+
+  test('a delivery held during the rotation storm applies when the window elapses', () => {
+    jest.useFakeTimers()
+    jest.setSystemTime(0)
+
+    // The landscape visit has settled its camera-cutout edge.
+    recordInsets(LANDSCAPE, LANDSCAPE_SIZE.width, LANDSCAPE_SIZE.height)
+
+    // Rotate to portrait: the frame flips while the delivery still carries the
+    // previous orientation's insets.
+    recordInsets(LANDSCAPE, PORTRAIT_SIZE.width, PORTRAIT_SIZE.height)
+
+    // A DIFFERING delivery arrives inside the storm: it is deferred, not dropped.
+    const settled = { bottom: 34, left: 0, right: 0, top: 32 }
+    recordInsets(settled, PORTRAIT_SIZE.width, PORTRAIT_SIZE.height)
+    expect(getInsetsForOrientation(PORTRAIT_SIZE.width, PORTRAIT_SIZE.height)).toEqual(BOOT_INSETS)
+
+    // No further delivery arrives: the held one lands once the window elapses.
+    jest.advanceTimersByTime(INSETS_SETTLE_MS - 1)
+    expect(getInsetsForOrientation(PORTRAIT_SIZE.width, PORTRAIT_SIZE.height)).toEqual(BOOT_INSETS)
+
+    jest.advanceTimersByTime(1)
     expect(getInsetsForOrientation(PORTRAIT_SIZE.width, PORTRAIT_SIZE.height)).toEqual(settled)
   })
 
