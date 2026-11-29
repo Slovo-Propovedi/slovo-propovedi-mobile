@@ -24,7 +24,7 @@
 - **Состояния:** загрузка списка — скелетон-строки (`AdminSectionRow.Skeleton`, шапка остаётся видимой; busy reorder — скелетон-строка в футере); пусто — `EmptyState` «Разделов пока нет»; ошибка загрузки — `reportError`; ошибка reorder — откат + тост.
 - **Высота и отступ под таб-баром (web):** `DraggableFlatList` рендерит собственный контейнер без `flex` — на react-native-web он растягивается по контенту, и список не скроллится (низ обрезается `body { overflow: hidden }` из `public/index.html`). Поэтому контейнеру задан `containerStyle={styles.listContainer}` с `flex: 1`, а `paddingBottom: tabBarHeight + INDENTS.low` (без `PLAYER_SIZES.miniPlayerHeight` — в админке нет мини-плеера).
 - **Pull-to-refresh:** потягивание вниз перезагружает разделы (`useAdminSections.reload`, спиннер `isRefreshing`); фоновое обновление по фокусу остаётся молчаливым. На web — собственный тач-жест `PullToRefresh` (см. [features/web.md](../features/web.md)).
-- **Инсеты корня:** корень паддит `top`/`left`/`right` из кэша по ориентации (`useOrientationInsets`) и обёрнут в `InsetSyncView` (`edges` top+left+right) — JS-паддинг позиционирует покой, нативный слой закрывает первые кадры после поворота (см. [../features/inset-sync.md](../features/inset-sync.md)).
+- **Инсеты корня:** корень обёрнут в `InsetSyncView` (`edges` top+left+right) — Yoga-паддинг обёртки из кэша по ориентации (`useOrientationInsets`) позиционирует покой, а нативный слой ставит единственный контентный контейнер в тот же padded-бокс для первых кадров после поворота (см. [../features/inset-sync.md](../features/inset-sync.md)).
 
 ## Деталь
 

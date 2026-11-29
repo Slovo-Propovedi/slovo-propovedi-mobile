@@ -34,9 +34,10 @@ import { useIsWideLayout } from './useIsWideLayout'
  *
  * The top edge is the LIVE safe-area delivery (`useSafeAreaInsets`), read only
  * for this computed top-chrome height; the top/lateral padding itself is owned
- * by `InsetSyncView` (from the per-orientation inset cache), which also shifts
- * the content for the frames before the commit, so the island row and the
- * content below it never disagree on a rotation.
+ * by `InsetSyncView` (from the per-orientation inset cache), whose native view
+ * also places its single content container at the padded box for the frames
+ * before the commit, so the island row and the content below it never disagree
+ * on a rotation.
  *
  * `bottomChromeSpaceStyle` is the animated `height` of a trailing spacer that
  * replaces the content's bottom padding: an animated `paddingBottom` inside

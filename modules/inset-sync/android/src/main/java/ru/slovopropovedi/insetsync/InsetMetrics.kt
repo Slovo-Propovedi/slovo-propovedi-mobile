@@ -18,30 +18,24 @@ internal data class FrameSize(val width: Int, val height: Int) {
   override fun toString() = "${width}x$height"
 }
 
-/** Parses the JS `paddingInsets` prop (px, no bottom) into the shift baseline. */
-internal fun paddingReference(next: Map<String, Int>) = InsetEdges(
-  left = next["left"] ?: 0,
-  top = next["top"] ?: 0,
-  right = next["right"] ?: 0,
-  bottom = 0,
-)
-
 internal class InsetMetrics(
   val status: InsetEdges,
   val cutout: InsetEdges,
   val navigation: InsetEdges,
 ) {
-  // Status bar and cutout are applied on all sides; the navigation bar only on the
-  // bottom (in landscape it may sit on the side, which is intentionally not applied).
+  // One edge model with the JS safe area: the navigation bar is applied on the
+  // bottom AND laterally (in landscape it may sit on the side, 3-button nav).
+  // The wrapper's Yoga padding uses the same safe-area values, so the native
+  // placement box equals the Yoga content box both at rest and after the commit.
   // Legacy (<API 30) path: there is no per-type decomposition, so `legacyEdges`
-  // feeds the combined systemWindowInsetLeft/Right into `status` — in landscape
-  // those include a side navigation bar, so pre-R devices get laterally inflated
-  // `applied` insets. Platform-forced (no decomposition API before R) and benign:
-  // an approximation only on pre-R devices.
+  // feeds the combined insets into both `status` (top) and `navigation`
+  // (laterals/bottom) — in landscape those include a side navigation bar, so
+  // pre-R devices get laterally inflated `applied` insets. Platform-forced (no
+  // decomposition API before R) and benign: an approximation on pre-R devices.
   val applied = InsetEdges(
-    left = maxOf(status.left, cutout.left),
+    left = maxOf(cutout.left, navigation.left),
     top = maxOf(status.top, cutout.top),
-    right = maxOf(status.right, cutout.right),
+    right = maxOf(cutout.right, navigation.right),
     bottom = maxOf(navigation.bottom, cutout.bottom),
   )
 }
@@ -49,7 +43,7 @@ internal class InsetMetrics(
 internal fun readMetrics(insets: WindowInsets): InsetMetrics {
   if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
     val legacy = legacyEdges(insets)
-    return InsetMetrics(status = legacy, cutout = EMPTY_EDGES, navigation = EMPTY_EDGES)
+    return InsetMetrics(status = legacy, cutout = EMPTY_EDGES, navigation = legacy)
   }
 
   return InsetMetrics(

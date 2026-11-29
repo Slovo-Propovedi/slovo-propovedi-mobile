@@ -24,7 +24,7 @@
 - **Состояния:** загрузка списка — скелетон-строки (`AdminSermonRow.Skeleton`, шапка остаётся видимой; дозагрузка — скелетон-строка в футере); пусто — `EmptyState` «Проповедей пока нет»; ошибка загрузки — `reportError` + текст в пустом состоянии.
 - **Отступ под плавающим таб-баром (web и натив):** `paddingBottom: tabBarHeight + INDENTS.low` — в админке нет мини-плеера, поэтому высота `PLAYER_SIZES.miniPlayerHeight` в формуле не участвует.
 - **Pull-to-refresh:** потягивание вниз перезагружает первую страницу (`useAdminSermons.refresh`, спиннер `isRefreshing`), сохраняя текущий поиск/сортировку/направление. На web — собственный тач-жест `PullToRefresh` (см. [features/web.md](../features/web.md)).
-- **Инсеты корня:** корень паддит `top`/`left`/`right` из кэша по ориентации (`useOrientationInsets`) и обёрнут в `InsetSyncView` (`edges` top+left+right) — JS-паддинг позиционирует покой, нативный слой закрывает первые кадры после поворота (см. [../features/inset-sync.md](../features/inset-sync.md)).
+- **Инсеты корня:** корень обёрнут в `InsetSyncView` (`edges` top+left+right) — Yoga-паддинг обёртки из кэша по ориентации (`useOrientationInsets`) позиционирует покой, а нативный слой ставит единственный контентный контейнер в тот же padded-бокс для первых кадров после поворота (см. [../features/inset-sync.md](../features/inset-sync.md)).
 
 ## Деталь
 

@@ -13,8 +13,10 @@ export interface NativeInsetSyncViewProps {
   edges?: string[]
   onInsetsChanged?: (event: InsetSyncEvent) => void
   /**
-   * The wrapper's committed Yoga padding in pixels: the native child-shift
-   * baseline. Set on every render; a value change re-baselines the shift.
+   * The wrapper's committed Yoga padding in pixels. DECLARED but never set from
+   * JS: the native placement box is computed from the dispatched insets and the
+   * view's own size, so the committed padding is not a baseline any more. The
+   * prop stays declared to avoid a pointless Kotlin rename/rebuild churn.
    */
   paddingInsets?: PaddingInsets
   style?: StyleProp<ViewStyle>

@@ -20,18 +20,11 @@ class InsetSyncModule : Module() {
         view.setEdges(edges)
       }
 
-      // The wrapper's committed Yoga padding in px: the baseline for the native
-      // child shift. It changes with the dimension commit, so a reference change
-      // (and only a change) asks for one fresh dispatch.
+      // DECLARED but unset from JS: the placement box is computed from the
+      // dispatched insets and the view's own size, so no committed-padding
+      // baseline crosses the bridge. Kept to avoid a pointless rename churn.
       Prop("paddingInsets") { view: InsetSyncView, insets: Map<String, Int>? ->
         view.setPaddingInsets(insets)
-      }
-
-      // Props arrive after the view is attached: force one fresh dispatch so the
-      // first logged line and the synchronous padding are never lost to the
-      // prop-application race.
-      OnViewDidUpdateProps { view: InsetSyncView ->
-        if (view.consumeReferenceChanged()) view.requestApplyInsets()
       }
     }
   }

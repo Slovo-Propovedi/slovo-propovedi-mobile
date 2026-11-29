@@ -14,15 +14,18 @@ import expo.modules.kotlin.viewevent.EventDispatcher
  * First-frame bridge for the top and lateral safe-area insets.
  *
  * [onApplyWindowInsets] applies the insets with [setPadding] synchronously and
- * shifts the direct children by the inset delta, so the content is already at
- * its target position before Fabric paints the JS commit. The shift is measured
- * against `paddingInsets` — the committed Yoga padding in pixels — because the
- * children's Yoga frames still carry the previous padding until that commit;
- * the commit's relayout lands the correct frames and resets the baseline.
+ * places the SINGLE content child at the padded content box, so the content is
+ * already at its target position before Fabric paints the JS commit. The box is
+ * computed directly from the view's own size and the dispatched insets — no
+ * baseline, no delta. The wrapper renders one Yoga-managed container, so the
+ * placement can never move an auxiliary view (blur target, splash probe); the
+ * commit's Yoga relayout lands that container at the same box because the
+ * wrapper's style padding and these insets share one edge model
+ * ([InsetMetrics.applied] includes the navigation-bar laterals).
  *
  * The view also emits [onInsetsChanged] so the JS wrapper can teach the
  * per-orientation cache a trusted early value. `edges` mirrors the
- * SafeAreaView API: only the toggled sides are applied and shifted (bottom is
+ * SafeAreaView API: only the toggled sides are applied and placed (bottom is
  * never applied — the bottom chrome has its own latch). Insets are left
  * unconsumed for descendants.
  */
@@ -31,11 +34,9 @@ class InsetSyncView(context: Context, appContext: AppContext) : ExpoView(context
 
   private val onInsetsChanged by EventDispatcher<Map<String, Any>>()
 
-  private val shifter = ChildShifter()
   private var edges: Set<String> = ALL_EDGES
   private var insets = InsetEdges(0, 0, 0, 0)
   private var lastDispatchAtMs = 0L
-  private var referenceChanged = false
 
   init {
     fitsSystemWindows = false
@@ -56,22 +57,17 @@ class InsetSyncView(context: Context, appContext: AppContext) : ExpoView(context
 
     edges = normalized
     applyPadding()
+    placeContentChild(insets)
   }
 
   /**
-   * Sets the wrapper's committed Yoga padding in pixels: the baseline the
-   * dispatched insets are compared against. A value change re-baselines the
-   * child shift and asks for a fresh dispatch so padding follows the commit.
+   * DECLARED but never set from JS: the placement box is computed from the
+   * dispatched insets and the view's own size, so the committed padding is no
+   * longer a baseline. The prop stays declared to avoid a pointless Kotlin
+   * rename/rebuild churn.
    */
-  fun setPaddingInsets(next: Map<String, Int>?) {
-    if (next == null) return
-
-    if (shifter.setReference(paddingReference(next), debugLogging)) referenceChanged = true
-  }
-
-  /** Consumes the pending reference change flagged by [setPaddingInsets]. */
-  fun consumeReferenceChanged(): Boolean =
-    referenceChanged.also { referenceChanged = false }
+  @Suppress("UNUSED_PARAMETER")
+  fun setPaddingInsets(next: Map<String, Int>?) = Unit
 
   override fun onAttachedToWindow() {
     super.onAttachedToWindow()
@@ -83,17 +79,16 @@ class InsetSyncView(context: Context, appContext: AppContext) : ExpoView(context
     this.insets = metrics.applied
 
     if (debugLogging) {
-      // Prop timing: a shift with no reference is a silent no-op on device.
       Log.i(
         LOG_TAG,
-        "[SHIFT] onApplyWindowInsets hasReference=${shifter.hasReference} " +
-          "insets=${metrics.applied} padding=($paddingLeft,$paddingTop,$paddingRight,$paddingBottom)",
+        "[PLACE] onApplyWindowInsets insets=${metrics.applied} " +
+          "padding=($paddingLeft,$paddingTop,$paddingRight,$paddingBottom) size=${width}x$height",
       )
     }
 
     // Synchronous bridge: no JS round-trip, so the first frame is already placed.
     applyPadding()
-    shifter.shiftChildren(this, metrics.applied, edges, debugLogging)
+    placeContentChild(metrics.applied)
     logDispatch(metrics)
     emitInsets(metrics)
     return super.onApplyWindowInsets(insets)
@@ -102,19 +97,19 @@ class InsetSyncView(context: Context, appContext: AppContext) : ExpoView(context
   /**
    * PROTOTYPE telemetry: logs every Android layout pass with the self frame and
    * the direct children's frames. A pass between a dispatch and the next one is
-   * either Fabric re-laying the children (the shift is wiped) or the dimension
-   * commit landing the reference.
+   * either Fabric re-laying the container (placement is overwritten) or the
+   * dimension commit landing the same box.
    */
   override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
     super.onLayout(changed, l, t, r, b)
     if (!debugLogging) return
 
-    Log.i(LOG_TAG, "[SHIFT] onLayout changed=$changed self=($l,$t,$r,$b) size=${width}x$height")
+    Log.i(LOG_TAG, "[PLACE] onLayout changed=$changed self=($l,$t,$r,$b) size=${width}x$height")
     for (index in 0 until childCount) {
       val child = getChildAt(index)
       Log.i(
         LOG_TAG,
-        "[SHIFT] onLayout child index=$index class=${child.javaClass.simpleName} " +
+        "[PLACE] onLayout child index=$index class=${child.javaClass.simpleName} " +
           "frame=(${child.left},${child.top},${child.right},${child.bottom})",
       )
     }
@@ -134,6 +129,40 @@ class InsetSyncView(context: Context, appContext: AppContext) : ExpoView(context
     if (paddingLeft == left && paddingTop == top && paddingRight == right) return
 
     setPadding(left, top, right, 0)
+  }
+
+  /**
+   * Places the single content child at the padded content box, directly from the
+   * view's own size and the dispatched insets. Disabled edges contribute zero;
+   * the bottom is never padded (its chrome has its own latch). An already placed
+   * frame is left untouched, so repeated dispatches are idempotent.
+   */
+  private fun placeContentChild(insets: InsetEdges) {
+    if (childCount == 0) return
+
+    val target = InsetEdges(
+      left = if (EDGE_LEFT in edges) insets.left else 0,
+      top = if (EDGE_TOP in edges) insets.top else 0,
+      right = width - if (EDGE_RIGHT in edges) insets.right else 0,
+      bottom = height,
+    )
+    val child = getChildAt(0)
+    val alreadyPlaced =
+      child.left == target.left && child.top == target.top &&
+        child.right == target.right && child.bottom == target.bottom
+    if (alreadyPlaced) {
+      if (debugLogging) Log.i(LOG_TAG, "[PLACE] dispatch skipped already placed target=$target")
+      return
+    }
+
+    child.layout(target.left, target.top, target.right, target.bottom)
+    if (debugLogging) {
+      Log.i(
+        LOG_TAG,
+        "[PLACE] placed index=0 class=${child.javaClass.simpleName} childCount=$childCount " +
+          "target=$target",
+      )
+    }
   }
 
   private fun emitInsets(metrics: InsetMetrics) {
