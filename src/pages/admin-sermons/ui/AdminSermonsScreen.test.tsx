@@ -131,15 +131,15 @@ describe('<AdminSermonsScreen>', () => {
     mockUseWindowDimensions.mockReturnValue(WIDE_DIMENSIONS)
   })
 
-  test('applies the cached top and lateral insets at the screen root', async () => {
+  test('leaves the safe-area padding to the inset-sync wrapper', async () => {
     mockFindAll.mockResolvedValue({ count: 0, nextCursor: null, sermons: [] })
     mockLeftInset = 8
 
     const { getByText } = await renderWithProviders(<AdminSermonsScreen />)
 
     expect(getByText('INSET_EDGES:top|left|right')).toBeTruthy()
-    expect(rootPadding('paddingTop')).toBe(24)
-    expect(rootPadding('paddingLeft')).toBe(8)
+    expect(rootPadding('paddingTop')).toBe(0)
+    expect(rootPadding('paddingLeft')).toBe(0)
   })
 
   test('renders sermons with the preacher subtitle and media badges', async () => {

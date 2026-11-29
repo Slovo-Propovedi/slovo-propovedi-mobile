@@ -5,6 +5,11 @@ import android.view.WindowInsets
 
 internal const val LOG_TAG = "INSETSYNC"
 
+internal const val EDGE_TOP = "top"
+internal const val EDGE_LEFT = "left"
+internal const val EDGE_RIGHT = "right"
+internal val ALL_EDGES = setOf(EDGE_TOP, EDGE_LEFT, EDGE_RIGHT)
+
 internal data class InsetEdges(val left: Int, val top: Int, val right: Int, val bottom: Int) {
   override fun toString() = "($left,$top,$right,$bottom)"
 }
@@ -12,6 +17,14 @@ internal data class InsetEdges(val left: Int, val top: Int, val right: Int, val 
 internal data class FrameSize(val width: Int, val height: Int) {
   override fun toString() = "${width}x$height"
 }
+
+/** Parses the JS `paddingInsets` prop (px, no bottom) into the shift baseline. */
+internal fun paddingReference(next: Map<String, Int>) = InsetEdges(
+  left = next["left"] ?: 0,
+  top = next["top"] ?: 0,
+  right = next["right"] ?: 0,
+  bottom = 0,
+)
 
 internal class InsetMetrics(
   val status: InsetEdges,

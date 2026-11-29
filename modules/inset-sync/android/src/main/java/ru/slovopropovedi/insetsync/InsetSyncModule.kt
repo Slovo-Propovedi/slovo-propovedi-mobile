@@ -20,8 +20,9 @@ class InsetSyncModule : Module() {
         view.setEdges(edges)
       }
 
-      // Declared but not passed from JS: the echo of the emitted insets was
-      // removed, so the setter only re-applies whatever values it is given.
+      // The wrapper's committed Yoga padding in px: the baseline for the native
+      // child shift. It changes with the dimension commit, so a reference change
+      // (and only a change) asks for one fresh dispatch.
       Prop("paddingInsets") { view: InsetSyncView, insets: Map<String, Int>? ->
         view.setPaddingInsets(insets)
       }
@@ -30,7 +31,7 @@ class InsetSyncModule : Module() {
       // first logged line and the synchronous padding are never lost to the
       // prop-application race.
       OnViewDidUpdateProps { view: InsetSyncView ->
-        view.requestApplyInsets()
+        if (view.consumeReferenceChanged()) view.requestApplyInsets()
       }
     }
   }

@@ -30,9 +30,9 @@ export const SearchTabScreen = () => {
   const insets = useOrientationInsets()
   const { topChromeHeight } = useScreenChromePadding()
   // The resolved top edge: the field pill needs the higher of the safe area and
-  // the wide island band, so the top is a layout padding beside the lateral
-  // ones, all taken from the per-orientation cache. The native wrapper carries
-  // the same lateral values as the first-frame bridge.
+  // the wide island band, so the top stays a layout padding. The lateral edges
+  // belong to the wrapper (INSET_SYNC_LATERAL_EDGES), which pads them at rest
+  // and shifts the content for the first frames after a rotation.
   const topPadding = Math.max(insets.top, topChromeHeight)
   const { currentTheme } = useTheme()
   const pathname = usePathname()
@@ -64,8 +64,6 @@ export const SearchTabScreen = () => {
             styles.container,
             {
               backgroundColor: currentTheme.background,
-              paddingLeft: insets.left,
-              paddingRight: insets.right,
               paddingTop: topPadding,
             },
           ]}

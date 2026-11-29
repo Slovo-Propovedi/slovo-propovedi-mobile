@@ -22,7 +22,6 @@ import { ListenScreen } from './ListenScreen'
 
 const WIDE_DIMENSIONS = { fontScale: 1, height: 800, width: 1024 }
 const COMPACT_DIMENSIONS = { fontScale: 1, height: 390, width: 844 }
-const PORTRAIT_DIMENSIONS = { fontScale: 1, height: 844, width: 390 }
 
 let mockBottomInset = 0
 let mockLeftInset = 0
@@ -457,52 +456,18 @@ describe('<ListenScreen>', () => {
     expect(scrollView && ancestorPadding(scrollView, 'paddingTop')).toBe(0)
   })
 
-  test('applies the cached top and lateral insets at the screen root', async () => {
+  test('leaves the safe-area padding to the inset-sync wrapper', async () => {
     mockTopInset = 20
     mockLeftInset = 8
 
     await renderWithProviders(<ListenScreen />, {})
     const scrollView = requireContentScrollView()
 
-    expect(ancestorPadding(scrollView, 'paddingTop')).toBe(20)
-    expect(ancestorPadding(scrollView, 'paddingLeft')).toBe(8)
+    // The wrapper owns the Yoga padding for both the first frames and rest, so
+    // the screen root adds no safe-area band of its own (one inset, not a sum).
+    expect(ancestorPadding(scrollView, 'paddingTop')).toBe(0)
+    expect(ancestorPadding(scrollView, 'paddingLeft')).toBe(0)
     expect(ancestorPadding(scrollView, 'paddingRight')).toBe(0)
-  })
-
-  test('a rotation re-applies the cached orientation instead of the wave-1 zero', async () => {
-    // First landscape visit settles the camera-cutout edge in the cache.
-    mockLeftInset = 44
-    const { rerender } = await renderWithProviders(<ListenScreen />, {})
-    expect(ancestorPadding(requireContentScrollView(), 'paddingLeft')).toBe(44)
-
-    // Portrait records its own top edge; landscape then comes back with the
-    // bars-hidden zero wave.
-    mockUseWindowDimensions.mockReturnValue(PORTRAIT_DIMENSIONS)
-    mockLeftInset = 0
-    mockTopInset = 24
-    await act(async () => {
-      await rerender(<ListenScreen />)
-    })
-    expect(ancestorPadding(requireContentScrollView(), 'paddingTop')).toBe(24)
-
-    mockUseWindowDimensions.mockReturnValue(WIDE_DIMENSIONS)
-    mockTopInset = 0
-    await act(async () => {
-      await rerender(<ListenScreen />)
-    })
-
-    // The cached landscape lateral inset holds: no content under the cutout.
-    expect(ancestorPadding(requireContentScrollView(), 'paddingLeft')).toBe(44)
-
-    // The restored wave lands as the new settled value once the rotation storm
-    // settles (the non-empty landscape slot is held for 500 ms after the flip).
-    const settleSpy = jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 500)
-    mockRightInset = 48
-    await act(async () => {
-      await rerender(<ListenScreen />)
-    })
-    expect(ancestorPadding(requireContentScrollView(), 'paddingRight')).toBe(48)
-    settleSpy.mockRestore()
   })
 
   test('applies the top and lateral insets natively at the root', async () => {

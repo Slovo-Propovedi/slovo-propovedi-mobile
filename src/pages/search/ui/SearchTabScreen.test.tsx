@@ -158,18 +158,17 @@ describe('<SearchTabScreen>', () => {
     expect(getByText('SEARCH_SCREEN')).toBeTruthy()
   })
 
-  test('applies the cached lateral insets and the computed top as layout padding', async () => {
+  test('keeps its computed top and leaves the lateral padding to the wrapper', async () => {
     mockLeftInset = 8
 
     const { getByText } = await renderScreen()
     const page = getByText('SEARCH_SCREEN')
 
     // The field pill needs the higher of the safe area and the wide island
-    // band, so the top is a resolved padding; the cutout side comes from the
-    // per-orientation cache like the other roots. The native wrapper carries
-    // the same lateral values as the first-frame bridge.
+    // band, so the top stays a resolved layout padding. The lateral edges are
+    // the wrapper's job (it pads them for both the first frames and rest).
     expect(ancestorPadding(page, 'paddingTop')).toBe(WIDE_TOP_CHROME_HEIGHT)
-    expect(ancestorPadding(page, 'paddingLeft')).toBe(8)
+    expect(ancestorPadding(page, 'paddingLeft')).toBe(0)
     expect(getByText('INSET_EDGES:left|right')).toBeTruthy()
   })
 

@@ -310,15 +310,15 @@ describe('<MoreScreen>', () => {
     expect(mockPush).toHaveBeenCalledWith('/share')
   })
 
-  test('applies the cached top and lateral insets at the screen root', async () => {
+  test('leaves the safe-area padding to the inset-sync wrapper', async () => {
     mockTopInset = 24
     mockLeftInset = 8
 
     await renderWithProviders(<MoreScreen />)
 
     const scrollView = findContentScrollView()
-    expect(scrollView && ancestorPadding(scrollView, 'paddingTop')).toBe(24)
-    expect(scrollView && ancestorPadding(scrollView, 'paddingLeft')).toBe(8)
+    expect(scrollView && ancestorPadding(scrollView, 'paddingTop')).toBe(0)
+    expect(scrollView && ancestorPadding(scrollView, 'paddingLeft')).toBe(0)
   })
 
   test('applies the top and lateral insets natively at the root', async () => {

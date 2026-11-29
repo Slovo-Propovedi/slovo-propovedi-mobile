@@ -33,10 +33,10 @@ import { useIsWideLayout } from './useIsWideLayout'
  * the floating glass instead of being clipped by an opaque full-width band.
  *
  * The top edge is the LIVE safe-area delivery (`useSafeAreaInsets`), read only
- * for this computed top-chrome height; the screens' top/lateral padding itself
- * comes from the per-orientation inset cache's JS paddings, with `InsetSyncView`
- * bridging only the frames before that commit, so the island row and the content
- * below it never disagree on a rotation.
+ * for this computed top-chrome height; the top/lateral padding itself is owned
+ * by `InsetSyncView` (from the per-orientation inset cache), which also shifts
+ * the content for the frames before the commit, so the island row and the
+ * content below it never disagree on a rotation.
  *
  * `bottomChromeSpaceStyle` is the animated `height` of a trailing spacer that
  * replaces the content's bottom padding: an animated `paddingBottom` inside

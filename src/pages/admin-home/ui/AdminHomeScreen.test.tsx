@@ -189,13 +189,13 @@ describe('<AdminHomeScreen>', () => {
     jest.restoreAllMocks()
   })
 
-  test('applies the cached top and lateral insets at the screen root', async () => {
+  test('leaves the safe-area padding to the inset-sync wrapper', async () => {
     mockLeftInset = 8
     const { getByText } = await renderAdminHome('admin')
 
     expect(getByText('INSET_EDGES:top|left|right')).toBeTruthy()
-    expect(rootPadding('paddingTop')).toBe(24)
-    expect(rootPadding('paddingLeft')).toBe(8)
+    expect(rootPadding('paddingTop')).toBe(0)
+    expect(rootPadding('paddingLeft')).toBe(0)
   })
 
   test('renders the back button, the title and the user caption', async () => {

@@ -1,7 +1,14 @@
 import { render } from '@testing-library/react-native'
 import { type ComponentType } from 'react'
 import { StyleSheet, Text } from 'react-native'
+import { type EdgeInsets } from '../layout/lib/insetsCachePersistence'
 import { type InsetSyncViewProps } from './InsetSyncView'
+
+let mockInsets: EdgeInsets = { bottom: 0, left: 0, right: 0, top: 0 }
+
+jest.mock('../layout/lib/useOrientationInsets', () => ({
+  useOrientationInsets: () => mockInsets,
+}))
 
 jest.mock('./acquireInsetSyncNativeView', () => ({
   acquireInsetSyncNativeView: () => null,
@@ -21,10 +28,11 @@ const loadInsetSyncView = () =>
 
 describe('<InsetSyncView> fallback', () => {
   beforeEach(() => {
+    mockInsets = { bottom: 0, left: 0, right: 0, top: 0 }
     mockRecordInsets.mockClear()
   })
 
-  test('renders a layout passthrough when the native module is missing', async () => {
+  test('renders a plain View when the native module is missing', async () => {
     const InsetSyncView = loadInsetSyncView()
 
     const { getByText, queryByLabelText } = await render(
@@ -37,7 +45,8 @@ describe('<InsetSyncView> fallback', () => {
     expect(getByText('content')).toBeTruthy()
   })
 
-  test('adds no padding of its own: the JS root padding positions the content', async () => {
+  test('owns the padding on every platform: the hook positions the content', async () => {
+    mockInsets = { bottom: 0, left: 12, right: 4, top: 20 }
     const InsetSyncView = loadInsetSyncView()
 
     const { getByText } = await render(
@@ -47,9 +56,25 @@ describe('<InsetSyncView> fallback', () => {
     )
 
     const wrapperStyle = StyleSheet.flatten(getByText('content').parent?.props.style)
-    expect(wrapperStyle?.paddingLeft).toBeUndefined()
-    expect(wrapperStyle?.paddingRight).toBeUndefined()
-    expect(wrapperStyle?.paddingTop).toBeUndefined()
+    expect(wrapperStyle?.paddingLeft).toBe(12)
+    expect(wrapperStyle?.paddingRight).toBe(4)
+    expect(wrapperStyle?.paddingTop).toBe(20)
+  })
+
+  test('filters the padding by the enabled edges', async () => {
+    mockInsets = { bottom: 0, left: 12, right: 4, top: 20 }
+    const InsetSyncView = loadInsetSyncView()
+
+    const { getByText } = await render(
+      <InsetSyncView edges={['left', 'right']}>
+        <Text>content</Text>
+      </InsetSyncView>,
+    )
+
+    const wrapperStyle = StyleSheet.flatten(getByText('content').parent?.props.style)
+    expect(wrapperStyle?.paddingLeft).toBe(12)
+    expect(wrapperStyle?.paddingRight).toBe(4)
+    expect(wrapperStyle?.paddingTop).toBe(0)
   })
 
   test('never records insets without the native view', async () => {

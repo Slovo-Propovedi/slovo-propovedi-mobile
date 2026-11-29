@@ -9,7 +9,7 @@ import {
   WideTopActions,
 } from 'shared/ui'
 import { INSET_SYNC_TOP_LEFT_RIGHT_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
-import { useIsWideLayout, useOrientationInsets, useScreenChromePadding } from 'shared/ui/layout'
+import { useIsWideLayout, useScreenChromePadding } from 'shared/ui/layout'
 import { INDENTS, useTheme } from 'shared/ui/theme'
 import { useAdminSermons } from '../lib/useAdminSermons'
 import { AdminSermonRow } from './AdminSermonRow'
@@ -24,7 +24,6 @@ const LIST_TEST_ID = 'admin-sermons-list'
 
 export const AdminSermonsScreen = () => {
   const isWide = useIsWideLayout()
-  const insets = useOrientationInsets()
   const { bottomBarHeight, topChromeScrollInset: scrollInset } = useScreenChromePadding()
   const router = useRouter()
   const { currentTheme } = useTheme()
@@ -61,17 +60,7 @@ export const AdminSermonsScreen = () => {
   return (
     <InsetSyncView edges={INSET_SYNC_TOP_LEFT_RIGHT_EDGES}>
       <BlurBackdrop routeKey={BLUR_TARGET_ROUTES.adminSermons}>
-        <View
-          style={[
-            styles.container,
-            {
-              backgroundColor: currentTheme.background,
-              paddingLeft: insets.left,
-              paddingRight: insets.right,
-              paddingTop: insets.top,
-            },
-          ]}
-        >
+        <View style={[styles.container, { backgroundColor: currentTheme.background }]}>
           <PullToRefresh onRefresh={refresh} refreshing={isRefreshing}>
             <FlatList
               testID={LIST_TEST_ID}

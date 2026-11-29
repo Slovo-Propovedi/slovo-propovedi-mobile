@@ -40,16 +40,18 @@ jest.mock('../inset-sync/InsetSyncView', () => {
   }
 })
 
-// The shell root is the only padded ancestor of the rows; the wrapper stays as
-// the native first-frame bridge beside the cache-driven JS padding.
+// The shell root is padded with the `padding` shorthand, so the walk starts
+// above the row (its own padding is internal) and sums both the specific edge
+// and the shorthand fallback.
 const rootPadding = (edge: 'paddingLeft' | 'paddingTop'): number => {
   const [row] =
     screen.root?.queryAll(instance => instance.props.testID === 'admin-skeleton-row') ?? []
   let padding = 0
-  let current: null | TestInstance = row ?? null
+  let current: null | TestInstance = row?.parent ?? null
 
   while (current !== null) {
-    padding += StyleSheet.flatten(current.props.style)?.[edge] ?? 0
+    const style = StyleSheet.flatten(current.props.style)
+    padding += style?.[edge] ?? style?.padding ?? 0
     current = current.parent
   }
 
@@ -69,11 +71,11 @@ describe('<AdminShellSkeleton>', () => {
     expect((await findAllByTestId('admin-skeleton-row')).length).toBe(ROW_COUNT)
   })
 
-  test('applies the cached top and lateral insets beside the shell padding', async () => {
+  test('keeps the shell padding and leaves the safe-area padding to the wrapper', async () => {
     const { getByText } = await renderWithProviders(<AdminShellSkeleton />)
 
     expect(getByText('INSET_EDGES:top|left|right')).toBeTruthy()
-    expect(rootPadding('paddingTop')).toBe(INDENTS.medium + TOP_INSET)
-    expect(rootPadding('paddingLeft')).toBe(LEFT_INSET)
+    expect(rootPadding('paddingTop')).toBe(INDENTS.medium)
+    expect(rootPadding('paddingLeft')).toBe(INDENTS.medium)
   })
 })
