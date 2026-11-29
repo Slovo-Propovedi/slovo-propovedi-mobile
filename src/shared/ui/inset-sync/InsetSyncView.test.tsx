@@ -202,6 +202,78 @@ describe('<InsetSyncView>', () => {
     )
   })
 
+  test('applies the event insets to the wrapper once they arrive', async () => {
+    const InsetSyncView = loadInsetSyncView()
+
+    const { getByLabelText } = await render(
+      <InsetSyncView>
+        <Text>content</Text>
+      </InsetSyncView>,
+    )
+    await emitInsets({ left: 21, right: 10.5, top: 63 })
+
+    // The event is frame-fresh and does not depend on the late JS dimensions,
+    // so the wrapper pads with it as soon as it lands.
+    expect(StyleSheet.flatten(getByLabelText(DEFAULT_NATIVE_LABEL).props.style)).toMatchObject({
+      paddingLeft: 8,
+      paddingRight: 4,
+      paddingTop: 24,
+    })
+  })
+
+  test('keeps the event insets while the hook still reads stale dims', async () => {
+    // A slow device emits the native event ~1 s before useWindowDimensions
+    // flips, so the hook still returns the previous orientation's insets.
+    mockInsets = withInsets({ left: 35.8, right: 49.5, top: 35.8 })
+    const InsetSyncView = loadInsetSyncView()
+
+    const { getByLabelText } = await render(
+      <InsetSyncView>
+        <Text>content</Text>
+      </InsetSyncView>,
+    )
+    await emitInsets({ left: 0, right: 0, top: 107.625 })
+
+    expect(StyleSheet.flatten(getByLabelText(DEFAULT_NATIVE_LABEL).props.style)).toMatchObject({
+      paddingLeft: 0,
+      paddingRight: 0,
+      paddingTop: 41,
+    })
+  })
+
+  test('clears the event insets once the hook catches up', async () => {
+    mockInsets = withInsets({ left: 8, top: 24 })
+    const InsetSyncView = loadInsetSyncView()
+
+    const { getByLabelText, rerender } = await render(
+      <InsetSyncView>
+        <Text>content</Text>
+      </InsetSyncView>,
+    )
+    await emitInsets({ left: 21, right: 10.5, top: 63 })
+
+    // The delayed hook now carries the same insets (its bottom edge differs but
+    // the wrapper never pads it), so the event overlay is released.
+    mockInsets = withInsets({ bottom: 48, left: 8, right: 4, top: 24 })
+    await rerender(
+      <InsetSyncView>
+        <Text>content</Text>
+      </InsetSyncView>,
+    )
+
+    // A later hook-only change applies normally: the event no longer masks it.
+    mockInsets = withInsets({ bottom: 48, left: 8, right: 4, top: 30 })
+    await rerender(
+      <InsetSyncView>
+        <Text>content</Text>
+      </InsetSyncView>,
+    )
+
+    expect(StyleSheet.flatten(getByLabelText(DEFAULT_NATIVE_LABEL).props.style)).toMatchObject({
+      paddingTop: 30,
+    })
+  })
+
   test('does not re-render on a repeated identical insets event', async () => {
     const InsetSyncView = loadInsetSyncView()
 

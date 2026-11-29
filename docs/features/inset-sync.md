@@ -16,13 +16,14 @@
 сохранял транзиентную 0-высоту контентного хоста (Fabric-промежуточное состояние после поворота).
 
 **Фон обёртки.** `InsetSyncView` сам рисует `currentTheme.background` — тот же фон, что у
-корней экранов. В окне перехода L→P Yoga-паддинг обёртки ещё какое-то время равен
-landscape-боковинам, поэтому контент внутри меряется уже, но фон рисует обёртка на всю коробку,
-и транзиентно освобождённая полоса остаётся того же цвета. В валидированном baseline паддинг жил
-на корнях экранов, а их фон охватывал всю коробку, поэтому транзиентное сужение было невидимым;
-в контейнерной архитектуре фон переехал внутрь padded-элемента и сужался вместе с ним, открывая
-белую/чёрную полосу — отсюда «новый» зазор. Отдельный проп `backgroundColor` не нужен: у всех
-обёрнутых корней (Listen, More, админка, Search) фон — тот же `currentTheme.background`.
+корней экранов. Полоса в переходе L→P оказалась **отсутствующим контентом**, а не дырой цвета:
+ранний коммит обёртки брал ещё landscape-инсеты из `useOrientationInsets()` (её ключ — поздние
+`useWindowDimensions`), и узкая коробка контента закреплялась до прихода размеров. Лечится это
+источником паддинга, а не цветом (см. «JS-обёртка»); фон остаётся страховкой на случай реального
+разрыва между padded-элементом и коробкой. В валидированном baseline паддинг жил на корнях
+экранов, а их фон охватывал всю коробку, поэтому транзиентное сужение было невидимым. Отдельный
+проп `backgroundColor` не нужен: у всех обёрнутых корней (Listen, More, админка, Search) фон —
+тот же `currentTheme.background`.
 
 Телеметрия включается пропом `debugLogging`; Kotlin пишет строки `[PLACE]` под тегом `INSETSYNC`
 (dispatch с size/insets/padding, каждая расстановка — target, `childCount`, класс поставленного
@@ -66,7 +67,7 @@ Handoff между слоями бесшовный: на каждом JS-ком�
     `bottom` не паддится никогда. Никаких дельт/`applied`/reference-состояния: если кадр уже равен target, расстановка пропускается (идемпотентно). Бокс берётся из собственного текущего размера view — после JS-коммита Yoga кладёт тот же контейнер в тот же бокс, потому что стиль-паддинг обёртки и нативные инсеты используют одну модель краёв. Ставится только когда инсеты подходят текущему кадру: бокс без боковых паддингов ориентационно-нейтрален, боковые применяются только на landscape-кадре (см. «Почему расстановки в dispatch недостаточно»);
   - повторяет ту же расстановку на **каждом** layout-проходе: `ViewTreeObserver.OnGlobalLayoutListener` регистрируется в `onAttachedToWindow` и снимается в `onDetachedFromWindow` (см. там же);
   - `InsetMetrics.applied` — **единая модель краёв с JS safe-area:** `top = max(status.top, cutout.top)`, `left = max(cutout.left, navigation.left)`, `right = max(cutout.right, navigation.right)`, `bottom = max(navigation.bottom, cutout.bottom)`. Боковые навигационной полосы включены намеренно (3-кнопочная навигация в landscape может стоять сбоку): раньше нативный `applied` исключал их, и reference/паддинг на Redmi Pad расходились с JS safe-area на ±130 px;
-  - тем же вызовом эмитит `onInsetsChanged` с `{ top, left, right, frameWidth, frameHeight }` в **пикселях** на каждом dispatch; JS-обёртка не держит состояние, поэтому повторный dispatch не рендерит дерево — она только конвертирует событие в dp и пишет в кэш;
+  - тем же вызовом эмитит `onInsetsChanged` с `{ top, left, right, frameWidth, frameHeight }` в **пикселях** на каждом dispatch; JS-обёртка конвертирует событие в dp, пишет в кэш и держит последние значения как event-first паддинг, поэтому повторный идентичный dispatch не рендерит дерево (дедуп в functional updater);
   - `edges` (как у `SafeAreaView`): какие края применять/ставить — `top`, `left`, `right`; по умолчанию все три. `bottom` не применяется никогда — нижним хромом владеет `useBarBottomPadding` (latch). Смена `edges` пере-применяет инсеты;
   - `generateDefaultLayoutParams()` возвращает `LinearLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)`: React-дети маунтятся обычным путём и получают родные для `LinearLayout` параметры — каноническое лечение cast-краша;
   - инсеты **не потребляются** (`return super.onApplyWindowInsets(insets)`);
@@ -90,7 +91,7 @@ Handoff между слоями бесшовный: на каждом JS-ком�
 
 - обёртка рендерит `<NativeView><View style={{ flex: 1 }}>{children}</View></NativeView>` — ровно один Yoga-ребёнок, поэтому нативная логика не может двинуть вспомогательные view (blur-таргет, сплэш-проба);
 - view синхронно применяет `setPadding` в системном dispatch'е, ставит контейнер в padded-бокс и эмитит `onInsetsChanged` (сырые px);
-- JS-обёртка **не держит состояние** и **не передаёт `paddingInsets`**: событие только конвертируется в dp и пишется в кэш, из которого JS-паддинг обёртки задаёт REST-позицию;
+- JS-обёртка **не передаёт `paddingInsets`**: событие конвертируется в dp, пишется в кэш и становится applied-паддингом обёртки до сходимости с хуком (см. «JS-обёртка»);
 - reference-состояние (`applied`) удалено вместе с `ChildShifter`: повторный dispatch с теми же инсетами — идемпотентная проверка кадра, а не накопление дельты.
 
 **Проверяется только на устройстве** (JS-тесты не видят нативный layout): после поворота полосы должны устояться **один раз**, в покое — без пульсаций, величины корректные (портрет top ≈ 41 dp ≈ 108 px; на Redmi Pad landscape `applied` = `(94, 94, 130, 0)`).
@@ -120,13 +121,14 @@ Handoff между слоями бесшовный: на каждом JS-ком�
 ### JS-обёртка (`src/shared/ui/inset-sync`)
 
 - `InsetSyncView` — нативный view на Android; на iOS/web и при отсутствии модуля — **прозрачный layout-passthrough** (`View style={{ flex: 1 }}` + тот же JS-паддинг из кэша).
+- Паддинг **event-first**: инсеты из `onInsetsChanged` (px→dp) держатся в state и применяются первыми — нативное событие — единственный источник, который одновременно ранний и не зависит от поздних `useWindowDimensions`; на медленном устройстве событие приходит примерно на 1 с раньше флипа размеров, поэтому ранний коммит несёт уже правильные инсеты новой ориентации. `useOrientationInsets()` — seed/fallback (холодный старт, iOS/web, отсутствие модуля): её ключ — `useWindowDimensions`, и опираться на неё в раннем коммите нельзя. Когда хук догоняет событие (`areSameInsets` без учёта `bottom`), event-overlay сбрасывается render-phase обновлением, и дальше паддингом управляют обычные изменения хука. Дедуп идентичного события — functional updater (возврат того же state без каскадного рендера), `bottom` в event-сравнениях всегда 0.
 - Нативный view резолвится один раз за JS-runtime (`acquireInsetSyncNativeView`): `isInsetSyncAvailable()` → `requireNativeView('InsetSync', 'InsetSyncView')`, ошибка резолва деградирует в passthrough.
 - Пропы обёртки: `children`, `edges`, `debugLogging` (по умолчанию `false`). Нативному view передаются `edges`, `debugLogging` и `onInsetsChanged`; `paddingInsets` из JS не передаётся. На нативном пути контент рендерится в единственном контейнере `View style={{ flex: 1 }}`; на fallback-пути дополнительный контейнер не нужен. Граница единиц — здесь: событие в px делится на `PixelRatio.get()` (и инсеты, и `frameWidth`/`frameHeight`) перед `recordInsets`.
 - Константы выбора краёв: `INSET_SYNC_TOP_LEFT_RIGHT_EDGES` (верх + бока), `INSET_SYNC_LATERAL_EDGES` (только бока).
 
 ### Интеграция
 
-- `ListenScreen`, `MoreScreen`, `AdminShellSkeleton`, 4 корня админки — `InsetSyncView` с `edges={INSET_SYNC_TOP_LEFT_RIGHT_EDGES}`; паддинг `top/left/right` из `useOrientationInsets()` задаёт **обёртка**, экраны своих safe-area паддингов не несут. Нативное событие обёртки — доверенный ранний вход кэша, поэтому JS-паддинг применяется на первом коммите после флипа.
+- `ListenScreen`, `MoreScreen`, `AdminShellSkeleton`, 4 корня админки — `InsetSyncView` с `edges={INSET_SYNC_TOP_LEFT_RIGHT_EDGES}`; паддинг `top/left/right` задаёт **обёртка** (event-first, хук — seed/fallback), экраны своих safe-area паддингов не несут. Нативное событие обёртки — доверенный ранний вход кэша, поэтому JS-паддинг применяется на первом коммите после флипа без зависимости от поздних размеров окна.
 - `SearchTabScreen` — `edges={INSET_SYNC_LATERAL_EDGES}`: бока паддит обёртка, верх остаётся вычисленным `max(cachedTop, topChromeHeight)` на корне экрана.
 - Не тронуты: стек `PlaylistScreen` и полноэкранный плеер (full-bleed под прозрачным статус-баром).
 
@@ -137,7 +139,7 @@ Handoff между слоями бесшовный: на каждом JS-ком�
 ## Тесты
 
 - JS-кэш: `insetsCache.test.ts` (seed, кадровая запись, шторм и отложенная доставка, гидрация, битое хранилище), `insetsCacheStorm.test.ts`, `useOrientationInsets.test.tsx` (кэш vs живая доставка, флип кадра, settle).
-- JS-обёртка: `InsetSyncView.test.tsx` — единственный контейнер внутри нативного view, дефолтные/кастомные `edges`, `debugLogging`, паддинг на нативном view (не на контейнере), отсутствие `paddingInsets`-пропа, конверсия px → dp для инсетов и frame (мок `PixelRatio.get`), отсутствие ре-рендера; `InsetSyncView.fallback.test.tsx` — passthrough с паддингом. Кэш — `insetsCache.test.ts` (в т.ч. ключ `insets_cache_v2` и игнор px-отравленного `v1`).
+- JS-обёртка: `InsetSyncView.test.tsx` — единственный контейнер внутри нативного view, дефолтные/кастомные `edges`, `debugLogging`, паддинг на нативном view (не на контейнере), event-first паддинг (событие бьёт устаревший хук), сброс event-overlay при сходимости хука, отсутствие `paddingInsets`-пропа, конверсия px → dp для инсетов и frame (мок `PixelRatio.get`), отсутствие ре-рендера на идентичное событие; `InsetSyncView.fallback.test.tsx` — passthrough с паддингом. Кэш — `insetsCache.test.ts` (в т.ч. ключ `insets_cache_v2` и игнор px-отравленного `v1`).
 - Экраны: тесты проверяют `edges` через мок обёртки и отсутствие собственных safe-area паддингов (паддинг — у обёртки); сохранённые вычисленные верхние отступы (Search, admin) — как раньше.
 - Сплэш-гейт: `SplashInsetsGate.test.tsx` — release на первом layout, ровно один release.
 - Нативная часть — только компиляция gradle (`:inset-sync:compileDebugKotlin`) и device-проверка; отдельного JVM-теста нет.
