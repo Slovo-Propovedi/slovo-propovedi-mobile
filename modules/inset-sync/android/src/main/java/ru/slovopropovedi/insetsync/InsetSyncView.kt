@@ -34,11 +34,13 @@ import expo.modules.kotlin.viewevent.EventDispatcher
  * between the dispatch and the JS dimension commit, using the wrapper's OLD
  * Yoga padding. A [ViewTreeObserver.OnGlobalLayoutListener] re-places the
  * container after every layout traversal, before the frame is drawn, so a
- * "wipe" pass is corrected within the same frame. Placement only happens for
- * the frame the current insets were dispatched with: a transient (new size, old
- * insets) pair has no correct box and is left to Yoga. Re-placement converges
- * once the commit lands: the Yoga frame equals the placement box and every
- * later traversal is a single frame comparison.
+ * "wipe" pass is corrected within the same frame. Placement only happens when
+ * the insets fit the current frame: a lateral-free box is orientation-agnostic
+ * (valid in either orientation), while a lateral-padded box is placed only on a
+ * landscape frame — the insets dispatch may flip orientation before the view
+ * resizes, so the frame captured at dispatch is not authoritative. Re-placement
+ * converges once the commit lands: the Yoga frame equals the placement box and
+ * every later traversal is a single frame comparison.
  */
 class InsetSyncView(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
   var debugLogging = false
@@ -49,10 +51,12 @@ class InsetSyncView(context: Context, appContext: AppContext) : ExpoView(context
   private var insets = InsetEdges(0, 0, 0, 0)
 
   /**
-   * The view frame the stored [insets] were dispatched with — the only size at
-   * which their placement box is correct. `null` until a dispatch carries a
-   * laid-out frame: an inset dispatch may arrive before the first layout (0x0),
-   * and such a pair has no usable box.
+   * The view frame captured at the insets dispatch. Its size is diagnostic; its
+   * ORIENTATION decides which frames may use the stored [insets]: the insets
+   * dispatch can flip to the new orientation before the view resizes, so the
+   * captured frame may still belong to the previous orientation. `null` until a
+   * dispatch carries a laid-out frame: an inset dispatch may arrive before the
+   * first layout (0x0), and such a pair has no usable box.
    */
   private var dispatchedFrame: FrameSize? = null
   private var lastDispatchAtMs = 0L
@@ -166,12 +170,19 @@ class InsetSyncView(context: Context, appContext: AppContext) : ExpoView(context
     setPadding(left, top, right, 0)
   }
 
+  /** Laterals the placement box actually applies: an excluded edge cannot make it orientation-sensitive. */
+  private fun hasLateralPadding(): Boolean =
+    (EDGE_LEFT in edges && insets.left > 0) || (EDGE_RIGHT in edges && insets.right > 0)
+
   /**
    * Places the single content child at the padded content box, directly from the
-   * view's own size and the dispatched insets. Placement needs a consistent
-   * (insets, frame) pair: the insets are valid only for the frame they arrived
-   * with, so a transient Fabric frame of another size has no correct box and is
-   * skipped — Yoga owns those frames until the next dispatch pairs fresh values.
+   * view's own size and the dispatched insets. The insets must fit the current
+   * frame: a box without lateral padding is orientation-agnostic (it is just the
+   * frame shifted down by the top inset), so it is placed even when the frame
+   * captured at dispatch still described the previous orientation — the insets
+   * dispatch flips before the view resizes. A box WITH lateral padding belongs
+   * to a landscape window and is placed only when the current frame is landscape
+   * too; a genuinely mixed pair has no correct box and is left to Yoga.
    * Disabled edges contribute zero; the bottom is never padded (its chrome has
    * its own latch). An already placed frame is left untouched, so every call is
    * idempotent: the dispatch places the first frame, and a later layout
@@ -181,13 +192,18 @@ class InsetSyncView(context: Context, appContext: AppContext) : ExpoView(context
    */
   private fun placeContent(source: PlacementSource) {
     if (childCount == 0) return
-    val frame = dispatchedFrame ?: return
+    val dispatched = dispatchedFrame ?: return
     if (width == 0 || height == 0) return
 
     val current = FrameSize(width, height)
-    if (current != frame) {
+    val sameOrientation = dispatched.isLandscape() == current.isLandscape()
+    if (!sameOrientation && hasLateralPadding()) {
       if (debugLogging) {
-        Log.i(LOG_TAG, "[PLACE] skip: frame mismatch current=$current dispatched=$frame")
+        Log.i(
+          LOG_TAG,
+          "[PLACE] skip: orientation mismatch current=$current dispatched=$dispatched " +
+            "lateral=(${insets.left},${insets.right})",
+        )
       }
       return
     }
@@ -260,3 +276,6 @@ class InsetSyncView(context: Context, appContext: AppContext) : ExpoView(context
  * every placement; [TRAVERSAL] (the global layout listener) logs corrections only.
  */
 private enum class PlacementSource { EXPLICIT, TRAVERSAL }
+
+/** Landscape is strictly wider than tall; a square frame counts as portrait. */
+private fun FrameSize.isLandscape() = width > height
