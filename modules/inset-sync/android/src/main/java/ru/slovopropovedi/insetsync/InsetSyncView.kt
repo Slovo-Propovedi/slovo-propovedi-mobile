@@ -19,10 +19,11 @@ import expo.modules.kotlin.viewevent.EventDispatcher
  * already at its target position before Fabric paints the JS commit. The box is
  * computed directly from the view's own size and the dispatched insets — no
  * baseline, no delta. The wrapper renders one Yoga-managed container, so the
- * placement can never move an auxiliary view (blur target, splash probe); the
- * commit's Yoga relayout lands that container at the same box because the
- * wrapper's style padding and these insets share one edge model
- * ([InsetMetrics.applied] includes the navigation-bar laterals).
+ * placement can never move an auxiliary view (blur target, splash probe). On
+ * Android the laterals live ONLY here: the committed Yoga padding carries the
+ * top only, so Fabric's commit-less resize relayout always measures the content
+ * full-width and the laterals are re-applied on dispatch, on every traversal
+ * and after every commit.
  *
  * The view also emits [onInsetsChanged] so the JS wrapper can teach the
  * per-orientation cache a trusted early value. `edges` mirrors the
@@ -31,18 +32,18 @@ import expo.modules.kotlin.viewevent.EventDispatcher
  * unconsumed for descendants.
  *
  * The dispatch placement alone is not enough: Fabric can re-lay the container
- * between the dispatch and the JS dimension commit, using the wrapper's OLD
- * Yoga padding. A [ViewTreeObserver.OnGlobalLayoutListener] re-places the
- * container after every layout traversal, this view's own layout pass
- * re-places it too (LinearLayout may position the child against pre-dispatch
- * padding), and every actual change invalidates the child so the corrected
- * frame is painted on the next vsync. Placement only happens when the insets
- * fit the current frame: a lateral-free box is orientation-agnostic (valid in
- * either orientation), while a lateral-padded box is placed only on a landscape
- * frame — the insets dispatch may flip orientation before the view resizes, so
- * the frame captured at dispatch is not authoritative. Re-placement converges
- * once the commit lands: the Yoga frame equals the placement box and every
- * later traversal is a single frame comparison.
+ * between the dispatch and the JS dimension commit, and every commit re-lays
+ * the single child at the full Yoga box (the committed padding has no laterals),
+ * so [placeAfterCommit] re-places after each props update. A
+ * [ViewTreeObserver.OnGlobalLayoutListener] re-places the container after every
+ * layout traversal, this view's own layout pass re-places it too (LinearLayout
+ * may position the child against pre-dispatch padding), and every actual change
+ * invalidates the child so the corrected frame is painted on the next vsync.
+ * Placement only happens when the insets fit the current frame: a lateral-free
+ * box is orientation-agnostic (valid in either orientation), while a
+ * lateral-padded box is placed only on a landscape frame — the insets dispatch
+ * may flip orientation before the view resizes, so the frame captured at
+ * dispatch is not authoritative.
  */
 class InsetSyncView(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
   var debugLogging = false
@@ -63,6 +64,7 @@ class InsetSyncView(context: Context, appContext: AppContext) : ExpoView(context
   private var dispatchedFrame: FrameSize? = null
   private var lastDispatchAtMs = 0L
   private var globalLayoutObserver: ViewTreeObserver? = null
+  private var commitPlacementPending = false
 
   private val globalLayoutListener = ViewTreeObserver.OnGlobalLayoutListener {
     placeContent(PlacementSource.TRAVERSAL)
@@ -91,13 +93,31 @@ class InsetSyncView(context: Context, appContext: AppContext) : ExpoView(context
   }
 
   /**
-   * DECLARED but never set from JS: the placement box is computed from the
-   * dispatched insets and the view's own size, so the committed padding is no
-   * longer a baseline. The prop stays declared to avoid a pointless Kotlin
-   * rename/rebuild churn.
+   * Called by the JS wrapper on every commit that changes the applied insets.
+   * The placed box is still computed from the last dispatched [insets] — the
+   * committed values are informational and only logged. The flag makes the
+   * following [placeAfterCommit] re-assert the placement after the commit.
    */
-  @Suppress("UNUSED_PARAMETER")
-  fun setPaddingInsets(next: Map<String, Int>?) = Unit
+  fun setPaddingInsets(next: Map<String, Int>?) {
+    commitPlacementPending = true
+    if (!debugLogging || next == null) return
+
+    Log.i(LOG_TAG, "[PLACE] commit insets=(${next["left"]},${next["top"]},${next["right"]})")
+  }
+
+  /**
+   * Re-asserts the placement after a JS props update. Fabric groups a batch's
+   * layout instructions AFTER its props updates, so a direct placement here
+   * would be overwritten by the child's own UpdateLayout in the same batch;
+   * posting defers it past the whole mount, so the full-width Yoga box the
+   * commit restored is re-inset before the frame is drawn.
+   */
+  fun placeAfterCommit() {
+    if (!commitPlacementPending) return
+
+    commitPlacementPending = false
+    post { placeContent(PlacementSource.COMMIT) }
+  }
 
   override fun onAttachedToWindow() {
     super.onAttachedToWindow()
@@ -262,9 +282,10 @@ class InsetSyncView(context: Context, appContext: AppContext) : ExpoView(context
             "target=$target source=${source.tag} repaint=true",
         )
       // A later pass rebuilt the frame differently: Fabric re-layout with the old
-      // Yoga padding, or Android's own LinearLayout pass against pre-dispatch
-      // padding. This line is the wipe count for the validation session.
-      PlacementSource.TRAVERSAL, PlacementSource.ON_LAYOUT ->
+      // Yoga padding, Android's own LinearLayout pass against pre-dispatch
+      // padding, or the commit's full-box re-lay. This line is the wipe count for
+      // the validation session.
+      PlacementSource.COMMIT, PlacementSource.TRAVERSAL, PlacementSource.ON_LAYOUT ->
         Log.i(
           LOG_TAG,
           "[PLACE] wipe-correction: frame was $previous → $target " +
@@ -298,11 +319,13 @@ class InsetSyncView(context: Context, appContext: AppContext) : ExpoView(context
 
 /**
  * Origin of a placement: [EXPLICIT] paths (inset dispatch, `edges` change) log
- * every placement; [TRAVERSAL] (the global layout listener) and [ON_LAYOUT]
- * (this view's own layout pass) log corrections only.
+ * every placement; [COMMIT] (the props-update hook), [TRAVERSAL] (the global
+ * layout listener) and [ON_LAYOUT] (this view's own layout pass) log corrections
+ * only.
  */
 private enum class PlacementSource(val tag: String) {
   EXPLICIT("explicit"),
+  COMMIT("commit"),
   TRAVERSAL("traversal"),
   ON_LAYOUT("onLayout"),
 }

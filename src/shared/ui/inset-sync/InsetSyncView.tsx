@@ -6,6 +6,7 @@ import { useOrientationInsets } from '../layout/lib/useOrientationInsets'
 import { useTheme } from '../theme/ThemeContext/useTheme'
 import { acquireInsetSyncNativeView } from './acquireInsetSyncNativeView'
 import { INSET_SYNC_TOP_LEFT_RIGHT_EDGES, type InsetSyncEdge } from './edges'
+import { toFallbackPadding, toNativePadding, toNativePixels } from './paddingDomains'
 import { type InsetSyncEvent, type PaddingInsets } from './types'
 
 const NativeInsetSyncView = acquireInsetSyncNativeView()
@@ -29,19 +30,23 @@ const isSamePaddingInsets = (current: PaddingInsets, next: PaddingInsets): boole
   current.top === next.top && current.left === next.left && current.right === next.right
 
 /**
- * Safe-area wrapper for the full-screen roots: the single owner of the
- * top/lateral Yoga padding on every platform. The padding is EVENT-FIRST: the
+ * Safe-area wrapper for the full-screen roots. The padding is EVENT-FIRST: the
  * native `onInsetsChanged` values are read synchronously at their own frame and
  * do not depend on `useWindowDimensions`, so they win the first commit after a
- * rotation — on a slow device the dimensions event can land a second late, and
- * the hook would otherwise commit the previous orientation's padding.
+ * rotation — on a slow device the dimensions event can land a second late.
  * `useOrientationInsets()` seeds and backs the padding up; once it carries the
  * same values the event overlay is dropped.
  *
- * The native view also places its SINGLE content child at the padded content
- * box in `onApplyWindowInsets` and after every layout traversal, so the first
- * painted frame is already placed. The event feeds the cache too: it carries
- * raw pixels while the cache is a dp domain, so values are converted here.
+ * On the native path the committed Yoga padding carries the TOP ONLY. Fabric
+ * relayouts the committed tree on a window resize without any JS commit, using
+ * the still-committed Yoga padding: stale landscape laterals there would measure
+ * the content narrow at the new portrait width. The laterals are therefore owned
+ * by the native view, which places its single content child at the padded
+ * content box on dispatch, on every traversal and after every commit — the
+ * `paddingInsets` prop re-asserts that placement. Without the module (iOS/web)
+ * the wrapper keeps the full Yoga padding and there is nothing to re-assert.
+ * The event feeds the cache too: it carries raw pixels while the cache is a dp
+ * domain, so values are converted here.
  * @param root0 - Component props.
  * @param root0.children - Screen content.
  * @param root0.debugLogging - Native per-dispatch logging.
@@ -66,17 +71,9 @@ export const InsetSyncView = ({
   )
     setEventInsets(null)
 
-  const wrapperStyle = [
-    styles.fill,
-    // The wrapper paints the theme background so the padded region — and any
-    // transient strip vacated while the insets catch up — matches the screens.
-    { backgroundColor: currentTheme.background },
-    {
-      paddingLeft: edges.includes('left') ? left : 0,
-      paddingRight: edges.includes('right') ? right : 0,
-      paddingTop: edges.includes('top') ? top : 0,
-    },
-  ]
+  // The wrapper paints the theme background so the padded region — and the
+  // lateral strips the native placement owns — matches the screens.
+  const frameStyle = [styles.fill, { backgroundColor: currentTheme.background }]
 
   useEffect(() => {
     console.log(`[INSETSYNC][JS] wrapper insets(dp)=(${left},${top},${right})`)
@@ -111,14 +108,16 @@ export const InsetSyncView = ({
     [edges],
   )
 
-  if (!NativeInsetSyncView) return <View style={wrapperStyle}>{children}</View>
+  if (!NativeInsetSyncView)
+    return <View style={[frameStyle, toFallbackPadding(insets, edges)]}>{children}</View>
 
   return (
     <NativeInsetSyncView
       edges={edges}
-      style={wrapperStyle}
       debugLogging={debugLogging}
       onInsetsChanged={handleInsetsChanged}
+      style={[frameStyle, toNativePadding(insets, edges)]}
+      paddingInsets={toNativePixels(filterByEdges(insets, edges))}
     >
       <View style={styles.fill}>{children}</View>
     </NativeInsetSyncView>

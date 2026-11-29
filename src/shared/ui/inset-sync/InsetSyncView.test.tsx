@@ -64,7 +64,7 @@ const loadInsetSyncView = () =>
 
 // The native event is raw pixels; the wrapper's cache is a dp domain.
 const PIXEL_RATIO = 2.625
-const DEFAULT_NATIVE_LABEL = 'inset-sync-native:false:top|left|right:no-padding'
+const DEFAULT_NATIVE_LABEL = 'inset-sync-native:false:top|left|right:padding:0,0,0'
 
 const withInsets = (insets: Partial<EdgeInsets>): EdgeInsets => ({
   bottom: 0,
@@ -108,14 +108,14 @@ describe('<InsetSyncView>', () => {
       </InsetSyncView>,
     )
 
-    const nativeView = getByLabelText('inset-sync-native:true:top|left|right:no-padding')
+    const nativeView = getByLabelText('inset-sync-native:true:top|left|right:padding:0,0,0')
     const container = getByText('content').parent
 
     expect(container?.parent).toBe(nativeView)
     expect(contentContainerStyle(getByText('content'))).toMatchObject({ flex: 1 })
   })
 
-  test('applies top, left and right to the native view by default', async () => {
+  test('keeps the committed Yoga padding top-only on the native path', async () => {
     mockInsets = withInsets({ left: 8, top: 24 })
     const InsetSyncView = loadInsetSyncView()
 
@@ -125,15 +125,33 @@ describe('<InsetSyncView>', () => {
       </InsetSyncView>,
     )
 
-    expect(StyleSheet.flatten(getByLabelText(DEFAULT_NATIVE_LABEL).props.style)).toMatchObject({
-      paddingLeft: 8,
-      paddingRight: 0,
-      paddingTop: 24,
-    })
+    const style = StyleSheet.flatten(
+      getByLabelText('inset-sync-native:false:top|left|right:padding:63,21,0').props.style,
+    )
+    // Fabric's commit-less resize relayout measures the content against the
+    // committed Yoga padding: stale landscape laterals would narrow the measure
+    // at the new portrait width. The laterals must therefore never live in Yoga.
+    expect(style).toMatchObject({ paddingLeft: 0, paddingRight: 0, paddingTop: 24 })
     // The single Yoga-managed child is a plain fill container: the native view
-    // owns the padding, so the placement box is the padded content box.
+    // owns the laterals, so the placement box is the padded content box.
     expect(contentContainerStyle(getByText('content'))).toMatchObject({ flex: 1 })
     expect(contentContainerStyle(getByText('content'))).not.toHaveProperty('paddingTop')
+  })
+
+  test('passes the applied insets in pixels as the commit trigger', async () => {
+    mockInsets = withInsets({ left: 8, top: 24 })
+    const InsetSyncView = loadInsetSyncView()
+
+    const { getByLabelText } = await render(
+      <InsetSyncView>
+        <Text>content</Text>
+      </InsetSyncView>,
+    )
+
+    // dp → raw px, rounded, edges-filtered: the native side logs the values and
+    // re-places the content after the commit (the placement target itself stays
+    // the last dispatched insets).
+    expect(getByLabelText('inset-sync-native:false:top|left|right:padding:63,21,0')).toBeTruthy()
   })
 
   test('passes a custom edge selection to the native view and filters the padding', async () => {
@@ -146,11 +164,10 @@ describe('<InsetSyncView>', () => {
       </InsetSyncView>,
     )
 
-    expect(
-      StyleSheet.flatten(
-        getByLabelText('inset-sync-native:false:left|right:no-padding').props.style,
-      ),
-    ).toMatchObject({ paddingLeft: 8, paddingRight: 8, paddingTop: 0 })
+    const style = StyleSheet.flatten(
+      getByLabelText('inset-sync-native:false:left|right:padding:0,21,21').props.style,
+    )
+    expect(style).toMatchObject({ paddingLeft: 0, paddingRight: 0, paddingTop: 0 })
   })
 
   test('paints the theme background on the native view', async () => {
@@ -167,21 +184,6 @@ describe('<InsetSyncView>', () => {
     expect(StyleSheet.flatten(getByLabelText(DEFAULT_NATIVE_LABEL).props.style)).toMatchObject({
       backgroundColor: WRAPPER_BACKGROUND,
     })
-  })
-
-  test('does not send the paddingInsets reference prop', async () => {
-    mockInsets = withInsets({ left: 8, top: 24 })
-    const InsetSyncView = loadInsetSyncView()
-
-    const { getByLabelText } = await render(
-      <InsetSyncView>
-        <Text>content</Text>
-      </InsetSyncView>,
-    )
-
-    // The native placement box is computed from the dispatched insets and the
-    // view's own size, so no committed-padding baseline crosses the bridge.
-    expect(getByLabelText(DEFAULT_NATIVE_LABEL)).toBeTruthy()
   })
 
   test('converts the pixel event to dp before recording it in the cache', async () => {
@@ -213,12 +215,12 @@ describe('<InsetSyncView>', () => {
     await emitInsets({ left: 21, right: 10.5, top: 63 })
 
     // The event is frame-fresh and does not depend on the late JS dimensions,
-    // so the wrapper pads with it as soon as it lands.
-    expect(StyleSheet.flatten(getByLabelText(DEFAULT_NATIVE_LABEL).props.style)).toMatchObject({
-      paddingLeft: 8,
-      paddingRight: 4,
-      paddingTop: 24,
-    })
+    // so the wrapper pads with it as soon as it lands — the top only: the
+    // laterals are native-owned.
+    const style = StyleSheet.flatten(
+      getByLabelText('inset-sync-native:false:top|left|right:padding:63,21,11').props.style,
+    )
+    expect(style).toMatchObject({ paddingLeft: 0, paddingRight: 0, paddingTop: 24 })
   })
 
   test('keeps the event insets while the hook still reads stale dims', async () => {
@@ -234,7 +236,11 @@ describe('<InsetSyncView>', () => {
     )
     await emitInsets({ left: 0, right: 0, top: 107.625 })
 
-    expect(StyleSheet.flatten(getByLabelText(DEFAULT_NATIVE_LABEL).props.style)).toMatchObject({
+    expect(
+      StyleSheet.flatten(
+        getByLabelText('inset-sync-native:false:top|left|right:padding:108,0,0').props.style,
+      ),
+    ).toMatchObject({
       paddingLeft: 0,
       paddingRight: 0,
       paddingTop: 41,
@@ -269,7 +275,12 @@ describe('<InsetSyncView>', () => {
       </InsetSyncView>,
     )
 
-    expect(StyleSheet.flatten(getByLabelText(DEFAULT_NATIVE_LABEL).props.style)).toMatchObject({
+    // top 30 dp → 79 px, laterals 8/4 dp → 21/11 px.
+    expect(
+      StyleSheet.flatten(
+        getByLabelText('inset-sync-native:false:top|left|right:padding:79,21,11').props.style,
+      ),
+    ).toMatchObject({
       paddingTop: 30,
     })
   })

@@ -13,10 +13,12 @@ export interface NativeInsetSyncViewProps {
   edges?: string[]
   onInsetsChanged?: (event: InsetSyncEvent) => void
   /**
-   * The wrapper's committed Yoga padding in pixels. DECLARED but never set from
-   * JS: the native placement box is computed from the dispatched insets and the
-   * view's own size, so the committed padding is not a baseline any more. The
-   * prop stays declared to avoid a pointless Kotlin rename/rebuild churn.
+   * The wrapper's applied insets in raw pixels, edges-filtered, passed on every
+   * commit that changes them. The native placement target stays the last
+   * dispatched WindowInsets — these values are the "a commit landed" trigger and
+   * are logged under `debugLogging`: `OnViewDidUpdateProps` re-places the content
+   * child after the commit's Yoga layout restored the full box (the committed
+   * Yoga padding carries the top only; the laterals are native-owned).
    */
   paddingInsets?: PaddingInsets
   style?: StyleProp<ViewStyle>

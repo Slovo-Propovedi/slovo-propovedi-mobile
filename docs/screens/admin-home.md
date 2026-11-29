@@ -22,7 +22,7 @@
 - Блок «Дополнительно» (`AdminMoreActions`, заголовок внутри компонента): «Медиа» → `/admin/media` (виден всем, кто вошёл в админку), «Флаги» → `/admin/flags`, «Источники импорта» → `/admin/invidious`, «Пользователи» → `/admin/users` (последние три — только роль admin по `isAdminUser`). Это стековые экраны с нативной шапкой и кнопкой «Назад» (фолбэк `/admin`), они открываются только строками главной.
 - Скролл (`ScrollView`) резервирует место под плавающим таб-баром: `paddingBottom: tabBarHeight + INDENTS.low` (`tabBarHeightAtom`) — иначе последняя строка уходит под бар и недоступна (на web `body { overflow: hidden }`, документ не скроллится).
 - **Pull-to-refresh:** потягивание вниз перезагружает счётчики (`useAdminStats.reload`, спиннер `isRefreshing`); сбойные поля не затирают прежние значения (`mergeStats`). На web — собственный тач-жест `PullToRefresh` (см. [features/web.md](../features/web.md)).
-- **Инсеты корня:** корень обёрнут в `InsetSyncView` (`edges` top+left+right) — Yoga-паддинг обёртки из кэша по ориентации (`useOrientationInsets`) позиционирует покой, а нативный слой ставит единственный контентный контейнер в тот же padded-бокс для первых кадров после поворота (см. [../features/inset-sync.md](../features/inset-sync.md)).
+- **Инсеты корня:** корень обёрнут в `InsetSyncView` (`edges` top+left+right) — верхний Yoga-паддинг обёртки из кэша по ориентации (`useOrientationInsets`) позиционирует покой, боковые ставит нативный слой (в закоммиченном Yoga-домене их нет — иначе commit-less relayout окна мерил бы контент по прошлой ориентации), он же ставит единственный контентный контейнер в padded-бокс на dispatch, на каждом traversal'е и после каждого коммита (см. [../features/inset-sync.md](../features/inset-sync.md)).
 
 ## Откуда данные
 
