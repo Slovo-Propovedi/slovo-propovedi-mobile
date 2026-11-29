@@ -22,8 +22,9 @@ export interface InsetSyncViewProps {
  * per-orientation cache and is applied by `paddingTop`/`paddingLeft`/
  * `paddingRight` — Yoga lays the children against it. On Android the native
  * view additionally places its SINGLE content child at the same padded content
- * box synchronously in `onApplyWindowInsets`, so the first painted frame is
- * already placed (see the native `placeContentChild`). The container is the only
+ * box synchronously in `onApplyWindowInsets` and re-places it after every layout
+ * traversal, so the first painted frame is already placed (see the native
+ * `placeContent`). The container is the only
  * Yoga-managed child of the native view, so the placement can never move an
  * auxiliary view (blur targets, probes) that lives inside it.
  *

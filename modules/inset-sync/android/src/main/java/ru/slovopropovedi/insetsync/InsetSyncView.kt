@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.res.Configuration
 import android.os.SystemClock
 import android.util.Log
+import android.view.ViewTreeObserver
 import android.view.WindowInsets
 import android.widget.LinearLayout
 import expo.modules.kotlin.AppContext
@@ -28,6 +29,16 @@ import expo.modules.kotlin.viewevent.EventDispatcher
  * SafeAreaView API: only the toggled sides are applied and placed (bottom is
  * never applied — the bottom chrome has its own latch). Insets are left
  * unconsumed for descendants.
+ *
+ * The dispatch placement alone is not enough: Fabric can re-lay the container
+ * between the dispatch and the JS dimension commit, using the wrapper's OLD
+ * Yoga padding. A [ViewTreeObserver.OnGlobalLayoutListener] re-places the
+ * container after every layout traversal, before the frame is drawn, so a
+ * "wipe" pass is corrected within the same frame. Placement only happens for
+ * the frame the current insets were dispatched with: a transient (new size, old
+ * insets) pair has no correct box and is left to Yoga. Re-placement converges
+ * once the commit lands: the Yoga frame equals the placement box and every
+ * later traversal is a single frame comparison.
  */
 class InsetSyncView(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
   var debugLogging = false
@@ -36,7 +47,20 @@ class InsetSyncView(context: Context, appContext: AppContext) : ExpoView(context
 
   private var edges: Set<String> = ALL_EDGES
   private var insets = InsetEdges(0, 0, 0, 0)
+
+  /**
+   * The view frame the stored [insets] were dispatched with — the only size at
+   * which their placement box is correct. `null` until a dispatch carries a
+   * laid-out frame: an inset dispatch may arrive before the first layout (0x0),
+   * and such a pair has no usable box.
+   */
+  private var dispatchedFrame: FrameSize? = null
   private var lastDispatchAtMs = 0L
+  private var globalLayoutObserver: ViewTreeObserver? = null
+
+  private val globalLayoutListener = ViewTreeObserver.OnGlobalLayoutListener {
+    placeContent(PlacementSource.TRAVERSAL)
+  }
 
   init {
     fitsSystemWindows = false
@@ -57,7 +81,7 @@ class InsetSyncView(context: Context, appContext: AppContext) : ExpoView(context
 
     edges = normalized
     applyPadding()
-    placeContentChild(insets)
+    placeContent(PlacementSource.EXPLICIT)
   }
 
   /**
@@ -71,12 +95,23 @@ class InsetSyncView(context: Context, appContext: AppContext) : ExpoView(context
 
   override fun onAttachedToWindow() {
     super.onAttachedToWindow()
+    val observer = viewTreeObserver
+    globalLayoutObserver = observer
+    observer.addOnGlobalLayoutListener(globalLayoutListener)
     requestApplyInsets()
+  }
+
+  override fun onDetachedFromWindow() {
+    globalLayoutObserver?.removeOnGlobalLayoutListener(globalLayoutListener)
+    globalLayoutObserver = null
+    super.onDetachedFromWindow()
   }
 
   override fun onApplyWindowInsets(insets: WindowInsets): WindowInsets {
     val metrics = readMetrics(insets)
     this.insets = metrics.applied
+    val frame = FrameSize(width, height)
+    dispatchedFrame = if (frame.width > 0 && frame.height > 0) frame else null
 
     if (debugLogging) {
       Log.i(
@@ -88,7 +123,7 @@ class InsetSyncView(context: Context, appContext: AppContext) : ExpoView(context
 
     // Synchronous bridge: no JS round-trip, so the first frame is already placed.
     applyPadding()
-    placeContentChild(metrics.applied)
+    placeContent(PlacementSource.EXPLICIT)
     logDispatch(metrics)
     emitInsets(metrics)
     return super.onApplyWindowInsets(insets)
@@ -133,12 +168,29 @@ class InsetSyncView(context: Context, appContext: AppContext) : ExpoView(context
 
   /**
    * Places the single content child at the padded content box, directly from the
-   * view's own size and the dispatched insets. Disabled edges contribute zero;
-   * the bottom is never padded (its chrome has its own latch). An already placed
-   * frame is left untouched, so repeated dispatches are idempotent.
+   * view's own size and the dispatched insets. Placement needs a consistent
+   * (insets, frame) pair: the insets are valid only for the frame they arrived
+   * with, so a transient Fabric frame of another size has no correct box and is
+   * skipped — Yoga owns those frames until the next dispatch pairs fresh values.
+   * Disabled edges contribute zero; the bottom is never padded (its chrome has
+   * its own latch). An already placed frame is left untouched, so every call is
+   * idempotent: the dispatch places the first frame, and a later layout
+   * traversal that rebuilt the frame with the pre-commit Yoga padding is
+   * corrected before that frame is drawn. `layout()` does not request a new
+   * pass, so re-placement never loops.
    */
-  private fun placeContentChild(insets: InsetEdges) {
+  private fun placeContent(source: PlacementSource) {
     if (childCount == 0) return
+    val frame = dispatchedFrame ?: return
+    if (width == 0 || height == 0) return
+
+    val current = FrameSize(width, height)
+    if (current != frame) {
+      if (debugLogging) {
+        Log.i(LOG_TAG, "[PLACE] skip: frame mismatch current=$current dispatched=$frame")
+      }
+      return
+    }
 
     val target = InsetEdges(
       left = if (EDGE_LEFT in edges) insets.left else 0,
@@ -151,17 +203,32 @@ class InsetSyncView(context: Context, appContext: AppContext) : ExpoView(context
       child.left == target.left && child.top == target.top &&
         child.right == target.right && child.bottom == target.bottom
     if (alreadyPlaced) {
-      if (debugLogging) Log.i(LOG_TAG, "[PLACE] dispatch skipped already placed target=$target")
+      if (debugLogging && source == PlacementSource.EXPLICIT) {
+        Log.i(LOG_TAG, "[PLACE] dispatch skipped already placed target=$target")
+      }
       return
     }
 
+    val previous = if (debugLogging) {
+      "(${child.left},${child.top},${child.right},${child.bottom})"
+    } else {
+      ""
+    }
     child.layout(target.left, target.top, target.right, target.bottom)
-    if (debugLogging) {
-      Log.i(
-        LOG_TAG,
-        "[PLACE] placed index=0 class=${child.javaClass.simpleName} childCount=$childCount " +
-          "target=$target",
-      )
+    if (!debugLogging) return
+
+    when (source) {
+      PlacementSource.EXPLICIT ->
+        Log.i(
+          LOG_TAG,
+          "[PLACE] placed index=0 class=${child.javaClass.simpleName} childCount=$childCount " +
+            "target=$target",
+        )
+      // The dispatch had placed this frame; a traversal rebuilt it differently
+      // (Fabric re-layout with the old Yoga padding before the JS commit). This
+      // line is the wipe count for the validation session.
+      PlacementSource.TRAVERSAL ->
+        Log.i(LOG_TAG, "[PLACE] wipe-correction: frame was $previous → $target")
     }
   }
 
@@ -187,3 +254,9 @@ class InsetSyncView(context: Context, appContext: AppContext) : ExpoView(context
     Log.i(LOG_TAG, formatDispatch(metrics, edges, FrameSize(width, height), deltaMs))
   }
 }
+
+/**
+ * Origin of a placement: [EXPLICIT] paths (inset dispatch, `edges` change) log
+ * every placement; [TRAVERSAL] (the global layout listener) logs corrections only.
+ */
+private enum class PlacementSource { EXPLICIT, TRAVERSAL }
