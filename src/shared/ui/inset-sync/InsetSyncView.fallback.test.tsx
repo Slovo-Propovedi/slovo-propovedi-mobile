@@ -10,6 +10,12 @@ jest.mock('../layout/lib/useOrientationInsets', () => ({
   useOrientationInsets: () => mockInsets,
 }))
 
+const WRAPPER_BACKGROUND = '#0f0f0f'
+
+jest.mock('../theme/ThemeContext/useTheme', () => ({
+  useTheme: () => ({ currentTheme: { background: WRAPPER_BACKGROUND } }),
+}))
+
 jest.mock('./acquireInsetSyncNativeView', () => ({
   acquireInsetSyncNativeView: () => null,
 }))
@@ -75,6 +81,19 @@ describe('<InsetSyncView> fallback', () => {
     expect(wrapperStyle?.paddingLeft).toBe(12)
     expect(wrapperStyle?.paddingRight).toBe(4)
     expect(wrapperStyle?.paddingTop).toBe(0)
+  })
+
+  test('paints the theme background on the fallback wrapper', async () => {
+    const InsetSyncView = loadInsetSyncView()
+
+    const { getByText } = await render(
+      <InsetSyncView>
+        <Text>content</Text>
+      </InsetSyncView>,
+    )
+
+    const wrapperStyle = StyleSheet.flatten(getByText('content').parent?.props.style)
+    expect(wrapperStyle?.backgroundColor).toBe(WRAPPER_BACKGROUND)
   })
 
   test('never records insets without the native view', async () => {

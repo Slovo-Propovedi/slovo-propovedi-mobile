@@ -14,6 +14,12 @@ jest.mock('../layout/lib/useOrientationInsets', () => ({
   useOrientationInsets: () => mockInsets,
 }))
 
+const WRAPPER_BACKGROUND = '#0f0f0f'
+
+jest.mock('../theme/ThemeContext/useTheme', () => ({
+  useTheme: () => ({ currentTheme: { background: WRAPPER_BACKGROUND } }),
+}))
+
 const paddingLabel = (paddingInsets?: PaddingInsets) =>
   paddingInsets
     ? `padding:${paddingInsets.top},${paddingInsets.left},${paddingInsets.right}`
@@ -58,6 +64,7 @@ const loadInsetSyncView = () =>
 
 // The native event is raw pixels; the wrapper's cache is a dp domain.
 const PIXEL_RATIO = 2.625
+const DEFAULT_NATIVE_LABEL = 'inset-sync-native:false:top|left|right:no-padding'
 
 const withInsets = (insets: Partial<EdgeInsets>): EdgeInsets => ({
   bottom: 0,
@@ -118,11 +125,11 @@ describe('<InsetSyncView>', () => {
       </InsetSyncView>,
     )
 
-    expect(
-      StyleSheet.flatten(
-        getByLabelText('inset-sync-native:false:top|left|right:no-padding').props.style,
-      ),
-    ).toMatchObject({ paddingLeft: 8, paddingRight: 0, paddingTop: 24 })
+    expect(StyleSheet.flatten(getByLabelText(DEFAULT_NATIVE_LABEL).props.style)).toMatchObject({
+      paddingLeft: 8,
+      paddingRight: 0,
+      paddingTop: 24,
+    })
     // The single Yoga-managed child is a plain fill container: the native view
     // owns the padding, so the placement box is the padded content box.
     expect(contentContainerStyle(getByText('content'))).toMatchObject({ flex: 1 })
@@ -146,6 +153,22 @@ describe('<InsetSyncView>', () => {
     ).toMatchObject({ paddingLeft: 8, paddingRight: 8, paddingTop: 0 })
   })
 
+  test('paints the theme background on the native view', async () => {
+    const InsetSyncView = loadInsetSyncView()
+
+    const { getByLabelText } = await render(
+      <InsetSyncView>
+        <Text>content</Text>
+      </InsetSyncView>,
+    )
+
+    // The wrapper owns the padded region and any transient strip vacated while
+    // the insets catch up, so it must paint the same background as the screens.
+    expect(StyleSheet.flatten(getByLabelText(DEFAULT_NATIVE_LABEL).props.style)).toMatchObject({
+      backgroundColor: WRAPPER_BACKGROUND,
+    })
+  })
+
   test('does not send the paddingInsets reference prop', async () => {
     mockInsets = withInsets({ left: 8, top: 24 })
     const InsetSyncView = loadInsetSyncView()
@@ -158,7 +181,7 @@ describe('<InsetSyncView>', () => {
 
     // The native placement box is computed from the dispatched insets and the
     // view's own size, so no committed-padding baseline crosses the bridge.
-    expect(getByLabelText('inset-sync-native:false:top|left|right:no-padding')).toBeTruthy()
+    expect(getByLabelText(DEFAULT_NATIVE_LABEL)).toBeTruthy()
   })
 
   test('converts the pixel event to dp before recording it in the cache', async () => {

@@ -2,6 +2,7 @@ import { type ReactNode, useCallback, useEffect } from 'react'
 import { PixelRatio, StyleSheet, View } from 'react-native'
 import { recordInsets } from '../layout/lib/insetsCache'
 import { useOrientationInsets } from '../layout/lib/useOrientationInsets'
+import { useTheme } from '../theme/ThemeContext/useTheme'
 import { acquireInsetSyncNativeView } from './acquireInsetSyncNativeView'
 import { INSET_SYNC_TOP_LEFT_RIGHT_EDGES, type InsetSyncEdge } from './edges'
 import { type InsetSyncEvent } from './types'
@@ -41,13 +42,20 @@ export const InsetSyncView = ({
   debugLogging = false,
   edges = INSET_SYNC_TOP_LEFT_RIGHT_EDGES,
 }: InsetSyncViewProps) => {
+  const { currentTheme } = useTheme()
   const insets = useOrientationInsets()
   const { left, right, top } = insets
-  const paddingStyle = {
-    paddingLeft: edges.includes('left') ? left : 0,
-    paddingRight: edges.includes('right') ? right : 0,
-    paddingTop: edges.includes('top') ? top : 0,
-  }
+  const wrapperStyle = [
+    styles.fill,
+    // The wrapper paints the theme background so the padded region — and any
+    // transient strip vacated while the insets catch up — matches the screens.
+    { backgroundColor: currentTheme.background },
+    {
+      paddingLeft: edges.includes('left') ? left : 0,
+      paddingRight: edges.includes('right') ? right : 0,
+      paddingTop: edges.includes('top') ? top : 0,
+    },
+  ]
 
   // PROTOTYPE telemetry: the hook's dp values the wrapper pads with.
   useEffect(() => {
@@ -73,13 +81,13 @@ export const InsetSyncView = ({
     )
   }, [])
 
-  if (!NativeInsetSyncView) return <View style={[styles.fill, paddingStyle]}>{children}</View>
+  if (!NativeInsetSyncView) return <View style={wrapperStyle}>{children}</View>
 
   return (
     <NativeInsetSyncView
       edges={edges}
+      style={wrapperStyle}
       debugLogging={debugLogging}
-      style={[styles.fill, paddingStyle]}
       onInsetsChanged={handleInsetsChanged}
     >
       <View style={styles.fill}>{children}</View>
