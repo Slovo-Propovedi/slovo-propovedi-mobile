@@ -27,15 +27,33 @@ internal class InsetMetrics(
   // bottom AND laterally (in landscape it may sit on the side, 3-button nav).
   // The wrapper's Yoga padding uses the same safe-area values, so the native
   // placement box equals the Yoga content box both at rest and after the commit.
+  //
+  // Mid-flight discriminator: during the system's own navigation-bar rotation
+  // animation Android briefly reports the bar on TWO axes at once (e.g.
+  // nav=(0,0,130,130) while a 3-button bar travels right→bottom). Trusting the
+  // lateral then paints a gap under a bar that is already leaving, and the
+  // settled dispatch drops it a few ms later. So a nav reported on both a
+  // lateral and the bottom is honored only on its bottom — the bar that is
+  // arriving/settling is the bottom one. Effect: settled landscape
+  // nav=(0,0,130,0) keeps the right bridge; settled portrait nav=(0,0,0,130)
+  // has right 0; mid-flight nav=(0,0,130,130) has right 0 too (no transient
+  // gap). The reverse transition (P→L) loses the lateral bridge for the
+  // animation window — acceptable, the bar is arriving there. The bottom
+  // handling is untouched: its chrome has its own latch.
+  //
   // Legacy (<API 30) path: there is no per-type decomposition, so `legacyEdges`
   // feeds the combined insets into both `status` (top) and `navigation`
   // (laterals/bottom) — in landscape those include a side navigation bar, so
   // pre-R devices get laterally inflated `applied` insets. Platform-forced (no
   // decomposition API before R) and benign: an approximation on pre-R devices.
+  /** True when [applied] dropped a lateral because [navigation] was mid-flight. */
+  val isMidFlightNav: Boolean =
+    navigation.bottom > 0 && (navigation.left > 0 || navigation.right > 0)
+
   val applied = InsetEdges(
-    left = maxOf(cutout.left, navigation.left),
+    left = maxOf(cutout.left, if (navigation.bottom > 0) 0 else navigation.left),
     top = maxOf(status.top, cutout.top),
-    right = maxOf(cutout.right, navigation.right),
+    right = maxOf(cutout.right, if (navigation.bottom > 0) 0 else navigation.right),
     bottom = maxOf(navigation.bottom, cutout.bottom),
   )
 }
@@ -60,9 +78,10 @@ internal fun formatDispatch(
   deltaMs: Long,
 ): String {
   val applied = metrics.applied
+  val midFlight = if (metrics.isMidFlightNav) " midflight" else ""
   return "[INSETSYNC] +${deltaMs}ms insets top=${applied.top} left=${applied.left} " +
     "right=${applied.right} bottom=${applied.bottom} edges=${edges.joinToString(",")} " +
-    "frame=$frame status=${metrics.status} cutout=${metrics.cutout} nav=${metrics.navigation}"
+    "frame=$frame status=${metrics.status} cutout=${metrics.cutout} nav=${metrics.navigation}$midFlight"
 }
 
 internal fun formatConfigurationChange(orientation: Int?, frame: FrameSize): String =
