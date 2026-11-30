@@ -1,7 +1,9 @@
 import { Entypo, Ionicons } from '@expo/vector-icons'
 import { useAtom } from '@reatom/npm-react'
 import { View } from 'react-native'
+import { UNAVAILABLE_TAB_MESSAGE, UNAVAILABLE_TAB_TITLE } from 'widgets/tab-bar/ui/useTabPress'
 import { type AudioPlayerData } from 'entities/sermon'
+import { showInfo } from 'shared/model/info-dialog'
 import { IconButton } from 'shared/ui/icon-button'
 import { PressableButton } from 'shared/ui/pressable-button'
 import { showPlaylistAtom } from '../../model/showPlaylistAtom'
@@ -34,10 +36,9 @@ export const MiniPlayerMenuCluster = ({
     <View style={styles.rightCluster}>
       <MiniPlayerMenuAnchor audio={audio} styles={styles} />
       <PressableButton
-        disabled
         style={styles.textButton}
         accessibilityLabel={TEXT_SERMON_LABEL}
-        accessibilityState={{ disabled: true }}
+        onPress={() => showInfo(UNAVAILABLE_TAB_MESSAGE, UNAVAILABLE_TAB_TITLE)}
       >
         <Ionicons style={styles.icon} size={MINI_WIDE_ICON_SIZE} name='document-text-outline' />
       </PressableButton>

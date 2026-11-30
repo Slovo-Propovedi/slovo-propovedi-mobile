@@ -2,10 +2,12 @@ import { createCtx, type Ctx } from '@reatom/framework'
 import { act, fireEvent, screen } from '@testing-library/react-native'
 import { type ReactNode } from 'react'
 import { type TestInstance } from 'test-renderer'
+import { UNAVAILABLE_TAB_MESSAGE, UNAVAILABLE_TAB_TITLE } from 'widgets/tab-bar/ui/useTabPress'
 import { isPlayerExpandedAtom, PlayerControlsSize } from 'entities/player'
 import { type AudioPlayerData } from 'entities/sermon'
 import { mockMeasureInWindow } from 'shared/mocks/measure'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
+import { showInfo } from 'shared/model/info-dialog'
 import { DarkTheme, FONT_SIZES, LightTheme, useTheme } from 'shared/ui/theme'
 import { showDetailsAtom } from '../../model/showDetailsAtom'
 import { showPlaylistAtom } from '../../model/showPlaylistAtom'
@@ -98,6 +100,10 @@ jest.mock('shared/ui/theme', () => {
 const mockUseTheme = jest.mocked(useTheme)
 const DARK_CONTEXT = { currentTheme: DarkTheme, isLight: false, themeMode: 'dark' } as const
 const LIGHT_CONTEXT = { currentTheme: LightTheme, isLight: true, themeMode: 'light' } as const
+
+jest.mock('shared/model/info-dialog', () => ({ showInfo: jest.fn() }))
+
+const mockedShowInfo = showInfo as jest.MockedFunction<typeof showInfo>
 
 jest.mock('entities/playlist', () => ({
   useFavoriteSermon: () => mockUseFavoriteSermon(),
@@ -405,14 +411,14 @@ describe('<MiniPlayerWideRow>', () => {
     )
   })
 
-  test('renders the text button disabled and inert', async () => {
+  test('shows the coming-soon dialog from the text button', async () => {
     const { getByLabelText } = await renderRow()
 
     const textButton = getByLabelText(TEXT_SERMON_LABEL)
 
-    expect(textButton).toBeDisabled()
+    expect(textButton).not.toBeDisabled()
     fireEvent.press(textButton)
-    expect(mockDropdownProps.mock.calls.every(([props]) => props.visible === false)).toBe(true)
+    expect(mockedShowInfo).toHaveBeenCalledWith(UNAVAILABLE_TAB_MESSAGE, UNAVAILABLE_TAB_TITLE)
   })
 
   test('details expands the player first, then shows the details sheet', async () => {
