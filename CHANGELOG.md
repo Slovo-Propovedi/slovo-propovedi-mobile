@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Search page follows a field-first layout: the Listen/Read switch sits under the field, the keyboard's search key morphs it into the results group tabs (the field then shows the query with its scope, e.g. «вера в Слушать»), and matching suggestions appear in a list under the field while typing — tapping one only fills the query
+- Search page follows a field-first layout: the Listen/Read switch sits under the field, the keyboard's search key morphs it into the results group tabs (the field then shows the query with its scope, e.g. «вера в Слушать»), and matching suggestions appear in a list under the field while typing — tapping one only fills the query; while the search page is open, the tab island and mini-player stay under the keyboard instead of rising above it
 
 ### Fixed
 
