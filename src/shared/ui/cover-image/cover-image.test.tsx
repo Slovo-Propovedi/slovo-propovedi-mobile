@@ -18,7 +18,16 @@ describe('<CoverImage>', () => {
     expect(image.props.source).toEqual({ uri: URI_STUB })
     expect(image.props.cachePolicy).toBe('memory-disk')
     expect(image.props.contentFit).toBe('cover')
-    expect(image.props.transition).toBe(200)
+    expect(image.props.transition).toMatchObject({ duration: 200 })
+  })
+
+  test('skips the crossfade on a cache hit but keeps it for fresh loads', async () => {
+    await renderWithProviders(<CoverImage uri={URI_STUB} testID='cover' />)
+
+    expect(screen.getByTestId('cover').props.transition).toEqual({
+      duration: 200,
+      skipOnCacheHit: 'all',
+    })
   })
 
   test('forwards an explicit transition override', async () => {

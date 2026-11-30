@@ -1,4 +1,4 @@
-import { Image } from 'expo-image'
+import { Image, type ImageTransition } from 'expo-image'
 import { type ReactNode } from 'react'
 import {
   type ImageStyle,
@@ -19,6 +19,14 @@ import { useNearViewport } from './useNearViewport'
 // `loading='lazy'` is therefore only ever passed on native.
 const getLoadingMode = (eager: boolean): 'eager' | 'lazy' =>
   Platform.OS === 'web' || eager ? 'eager' : 'lazy'
+
+// A cover view is resized (and its drawable re-requested) whenever the slider
+// relayouts it, e.g. on a rotation. expo-image treats that re-request as a new
+// source and replays the crossfade; when the drawable came from the cache the
+// image is already there, so the replay only reads as a flash. Skip the
+// transition for cache hits and keep it for genuinely fresh (network) images.
+const getTransition = (duration: number): ImageTransition | number =>
+  duration === 0 ? 0 : { duration, skipOnCacheHit: 'all' }
 
 // Non-eager covers show the backend's card-size preview (falling back to the
 // original on error, see `useCoverSource`) and wait for a slot in the shared cover queue (at most 5 load at a
@@ -56,13 +64,13 @@ export const CoverImage = ({
         <Image
           testID={testID}
           contentFit='cover'
-          onLoad={slot.release}
-          transition={transition}
+          onLoad={slot.loaded}
           cachePolicy='memory-disk'
           source={{ uri: cover.source }}
           recyclingKey={uri || undefined}
           loading={getLoadingMode(eager)}
           priority={eager ? 'high' : 'low'}
+          transition={getTransition(transition)}
           style={[StyleSheet.absoluteFill, imageStyle]}
           onError={cover.isThumbnail ? cover.fallBackToOriginal : slot.release}
         />
