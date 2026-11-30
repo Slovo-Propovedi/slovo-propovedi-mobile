@@ -509,8 +509,8 @@ describe('useExpandAnimation container visibility', () => {
     expect(await renderContainerOpacity(true, 0.05)).toBe(1)
   })
 
-  test('crossfades the collapsing container from the first animated frame', async () => {
-    expect(await renderContainerOpacity(false, 0.05)).toBe(0)
+  test('keeps the collapsing container opaque from the first animated frame', async () => {
+    expect(await renderContainerOpacity(false, 0.05)).toBe(1)
   })
 })
 

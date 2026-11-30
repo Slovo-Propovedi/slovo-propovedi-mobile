@@ -11,13 +11,13 @@ export const useOpacityStyles = (progress: SharedValue<number>) => {
   const backdropStyle = useAnimatedStyle(() => ({
     opacity: interpolate(progress.value, [0, 0.5], [0, 0.5]),
   }))
-  // Crossfade partner of the container sheet: it fades in under the still
-  // opaque sheet on collapse and is fully opaque before the sheet dissolves.
+  // The pill sits at full opacity under the sheet and is revealed the instant
+  // the opaque sheet hides at the collapsed rest.
   const miniStyle = useAnimatedStyle(() => ({
     opacity: getMiniPlayerOpacity(progress.value),
   }))
-  // Fully faded out by the point the sheet starts dissolving (0.5) and fully
-  // back once it is solid again on expand; no content ghosts through the ramp.
+  // Content fades out before the sheet reaches its opaque collapse plateau and
+  // is fully back once the sheet shows it again on expand.
   const fullStyle = useAnimatedStyle(() => ({
     opacity: interpolate(progress.value, [0.5, 0.8], [0, 1]),
   }))
