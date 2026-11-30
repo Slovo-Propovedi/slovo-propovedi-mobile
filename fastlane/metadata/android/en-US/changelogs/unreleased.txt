@@ -1,3 +1,5 @@
-Sub-screens (playlists, preacher, settings, history, offline, about, admin) keep content clear of the side camera cutout and nav bar in landscape; top stays under the native header; the player chrome clears the bars while the artwork stays full-bleed
+Sub-screens clear the landscape camera cutout and nav bar; top under the native header; player chrome clears the bars, artwork full-bleed
 
-Covers no longer flash gray or replay the fade when the phone rotates; a loaded cover comes back from the cache instantly
+Covers no longer flash gray or replay the fade on rotation; loaded covers come from cache instantly
+Wide mini-player: sermon-text button opens a «Coming soon» dialog
+Player: the sheet stays opaque through expand/collapse; pill shows after it hides

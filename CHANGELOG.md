@@ -7,10 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Wide layout (tablet/desktop): the mini-player's «Sermon text» button is no longer inert — tapping it opens the «Coming soon» dialog (the same one the locked Read tab shows), while the button stays dimmed until the reading section ships
+
 ### Fixed
 
 - Covers no longer flash gray or replay the crossfade when the phone rotates: a cover that already loaded is remembered across the slider's cell remounts and renders at once from the cache, and a drawable re-requested from the cache skips the fade
 - Sub-screens (playlist, playlist list, editor, preacher, settings, history, offline, about, share, admin lists/details/forms) keep their content clear of the side camera cutout and the system navigation bar in landscape: a lateral-only inset wrapper pads the sides, while the top stays under the native stack header with no double padding; the admin media grid measures from the content width so its last column no longer overflows; the fullscreen player keeps its artwork full-bleed but its close/help/stop-all buttons, controls row and description now stay clear of the bars
+- Expanding the player keeps the growing sheet fully opaque from the first frame of the drag, and collapsing keeps it opaque until the animation ends, so the mini-player is revealed only after the sheet hides — the gesture no longer starts with a see-through rectangle and the sheet no longer fades out under the pill
 
 ## [0.36.0] - 2026-11-30
 
