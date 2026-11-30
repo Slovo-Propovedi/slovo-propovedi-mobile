@@ -5,7 +5,6 @@
 export { isSearchRoutePath } from '../lib/isSearchRoutePath'
 export { isSearchOpenAtom, searchQueryAtom } from '../model'
 export {
-  focusSearchInput,
   isSearchFieldFocusedAtom,
   isSearchFieldVisibleAtom,
   isSearchQueryActive,
