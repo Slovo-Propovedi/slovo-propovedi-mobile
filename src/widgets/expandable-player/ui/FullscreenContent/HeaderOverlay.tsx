@@ -5,9 +5,13 @@ import { useSharedValue } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { HelpHeaderButton } from 'features/onboarding'
 import { IconButton } from 'shared/ui/icon-button'
-import { COLORS, INDENTS } from 'shared/ui/theme'
+import { COLORS } from 'shared/ui/theme'
 import { type createStyles } from '../ExpandablePlayer/styles'
-import { CLOSE_BUTTON_LEFT_OFFSET, HELP_BUTTON_RIGHT_OFFSET } from './expandedControlsStyles'
+import {
+  CLOSE_BUTTON_LEFT_OFFSET,
+  headerControlTop,
+  HELP_BUTTON_RIGHT_OFFSET,
+} from './expandedControlsStyles'
 import { NextSermonPlate } from './NextSermonPlate'
 import { StopAllCachingButton } from './StopAllCachingButton'
 
@@ -31,7 +35,7 @@ export const HeaderOverlay = ({
   styles: ReturnType<typeof createStyles>
 }) => {
   const isPanActive = useSharedValue(false)
-  const insetsTop = insets.top + INDENTS.low
+  const insetsTop = headerControlTop(insets.top)
 
   const markPanActive = () => {
     isPanActive.value = true

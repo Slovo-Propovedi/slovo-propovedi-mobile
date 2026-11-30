@@ -3,7 +3,7 @@ import { useEffect } from 'react'
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import { IconButton } from 'shared/ui/icon-button'
 import { type createStyles } from '../ExpandablePlayer/styles'
-import { STOP_ALL_BUTTON_RIGHT_OFFSET } from './expandedControlsStyles'
+import { headerControlTop, STOP_ALL_BUTTON_RIGHT_OFFSET } from './expandedControlsStyles'
 import { useStopAllCaching } from './useStopAllCaching'
 
 const ACCESSIBILITY_LABEL = 'Остановить все закачки'
@@ -32,7 +32,7 @@ export const StopAllCachingButton = ({
     <Animated.View
       style={[
         styles.stopAllButton,
-        { right: insets.right + STOP_ALL_BUTTON_RIGHT_OFFSET, top: insets.top },
+        { right: insets.right + STOP_ALL_BUTTON_RIGHT_OFFSET, top: headerControlTop(insets.top) },
         fadeStyle,
       ]}
     >

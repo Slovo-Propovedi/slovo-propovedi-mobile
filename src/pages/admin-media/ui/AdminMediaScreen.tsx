@@ -9,6 +9,7 @@ import { predictDropKinds, useFileDrop } from 'shared/lib/file-drop'
 import { showToast } from 'shared/model'
 import { createRefreshControl, DropOverlay, PullToRefresh } from 'shared/ui'
 import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
+import { useOrientationInsets } from 'shared/ui/layout'
 import { INDENTS, useTheme } from 'shared/ui/theme'
 import { measureMediaGrid } from '../lib/mediaGrid'
 import { useAdminMedia } from '../lib/useAdminMedia'
@@ -24,7 +25,9 @@ import { styles } from './styles'
 // (тап — полноэкранный просмотр) и блок осиротевших файлов сверху. Удаление
 // живого артворка сервер отклоняет (409).
 export const AdminMediaScreen = () => {
-  const insets = useSafeAreaInsets()
+  // Laterals come from the orientation cache the wrapper pads with; bottom stays live.
+  const { left, right } = useOrientationInsets()
+  const { bottom } = useSafeAreaInsets()
   const { width: windowWidth } = useWindowDimensions()
   const { currentTheme } = useTheme()
   const showToastAction = useAction(showToast)
@@ -52,7 +55,7 @@ export const AdminMediaScreen = () => {
 
   // The wrapper pads the laterals, shrinking the list below the window width:
   // measure the grid from the content width so the last column never overflows.
-  const { numColumns, tileSize } = measureMediaGrid(windowWidth - insets.left - insets.right)
+  const { numColumns, tileSize } = measureMediaGrid(windowWidth - left - right)
   const headerOptions = useAdminListHeaderActions({
     icon: 'cloud-upload-outline',
     isActionDisabled: isUploading,
@@ -87,13 +90,10 @@ export const AdminMediaScreen = () => {
             columnWrapperStyle={styles.gridRow}
             keyExtractor={item => item.fileName}
             refreshControl={createRefreshControl(isRefreshing, refresh, currentTheme.primary)}
+            contentContainerStyle={[styles.listContent, { paddingBottom: bottom + INDENTS.low }]}
             ListHeaderComponent={
               <AdminMediaListHeader progress={progress} isUploading={isUploading} />
             }
-            contentContainerStyle={[
-              styles.listContent,
-              { paddingBottom: insets.bottom + INDENTS.low },
-            ]}
             ListEmptyComponent={
               <MediaGridEmpty
                 isError={isError}

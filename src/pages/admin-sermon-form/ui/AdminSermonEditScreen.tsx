@@ -3,6 +3,7 @@ import { View } from 'react-native'
 import { useAdminFormHeader } from 'widgets/admin-form-header'
 import { type APITypes } from 'shared/api'
 import { AdminContentSkeleton, EmptyState } from 'shared/ui'
+import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { useTheme } from 'shared/ui/theme'
 import { useAdminSermonEntity } from '../lib/useAdminSermonEntity'
 import { useSermonFormController } from '../lib/useSermonFormController'
@@ -27,17 +28,19 @@ export const AdminSermonEditScreen = () => {
     )
 
   return (
-    <View style={[styles.container, { backgroundColor: currentTheme.background }]}>
-      {isLoading && !isNotFound ? (
-        <View style={styles.formContent}>
-          <AdminContentSkeleton />
-        </View>
-      ) : (
-        <View style={styles.centered}>
-          <EmptyState message='Проповедь не найдена' />
-        </View>
-      )}
-    </View>
+    <InsetSyncView edges={INSET_SYNC_LATERAL_EDGES}>
+      <View style={[styles.container, { backgroundColor: currentTheme.background }]}>
+        {isLoading && !isNotFound ? (
+          <View style={styles.formContent}>
+            <AdminContentSkeleton />
+          </View>
+        ) : (
+          <View style={styles.centered}>
+            <EmptyState message='Проповедь не найдена' />
+          </View>
+        )}
+      </View>
+    </InsetSyncView>
   )
 }
 

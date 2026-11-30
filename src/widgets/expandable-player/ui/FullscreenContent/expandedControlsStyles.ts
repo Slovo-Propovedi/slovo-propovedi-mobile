@@ -9,6 +9,10 @@ export const CLOSE_BUTTON_LEFT_OFFSET = INDENTS.medium
 export const HELP_BUTTON_RIGHT_OFFSET = INDENTS.medium
 export const STOP_ALL_BUTTON_RIGHT_OFFSET = INDENTS.medium + 48 + INDENTS.low
 
+// The three top-corner controls (close, help, stop-all) share one vertical
+// anchor, so the stop-all square never drifts from its neighbours.
+export const headerControlTop = (topInset: number): number => topInset + INDENTS.low
+
 export const expandedControlsStyles = StyleSheet.create({
   closeButton: {
     alignItems: 'center',
