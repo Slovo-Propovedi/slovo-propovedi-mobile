@@ -1,14 +1,19 @@
 import { useAtom } from '@reatom/npm-react'
 import { usePathname } from 'expo-router'
-import { useCallback, useRef } from 'react'
-import { View } from 'react-native'
+import { useCallback, useEffect, useRef } from 'react'
+import { Platform, View } from 'react-native'
 import { useAddToPlaylistModal } from 'features/add-to-playlist'
 import { useTourActionRegistrar } from 'features/onboarding'
 import { useSearchUrlSync, useSermonPlayback } from 'features/sermon-search'
 import { type SermonData } from 'entities/sermon'
 import { BLUR_TARGET_ROUTES, BlurBackdrop } from 'shared/ui'
 import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
-import { useOrientationInsets, useScreenChromePadding } from 'shared/ui/layout'
+import {
+  setKeyboardLiftSuppressed,
+  useIsWideLayout,
+  useOrientationInsets,
+  useScreenChromePadding,
+} from 'shared/ui/layout'
 import { useTheme } from 'shared/ui/theme'
 import { useClearSearchOnLeave } from '../lib/useClearSearchOnLeave'
 import { useSearchNavigation } from '../lib/useSearchNavigation'
@@ -37,7 +42,16 @@ export const SearchTabScreen = () => {
   const topPadding = Math.max(insets.top, topChromeHeight)
   const { currentTheme } = useTheme()
   const pathname = usePathname()
+  const isWide = useIsWideLayout()
   useClearSearchOnLeave(pathname)
+  // The compact search route hosts a typing surface: its islands must stay
+  // UNDER the keyboard instead of lifting above it. Wide ignores the lift
+  // anyway, and web keeps the inset for its Safari toolbar band.
+  useEffect(() => {
+    setKeyboardLiftSuppressed(pathname === '/search' && !isWide && Platform.OS !== 'web')
+
+    return () => setKeyboardLiftSuppressed(false)
+  }, [pathname, isWide])
   useSearchUrlSync()
   const [sessionNonce] = useAtom(searchSessionNonceAtom)
   const { navigateToPlaylist, navigateToPreacher } = useSearchNavigation()

@@ -1,5 +1,5 @@
 import { createCtx } from '@reatom/framework'
-import { StyleSheet } from 'react-native'
+import { Platform, StyleSheet } from 'react-native'
 import { type TestInstance } from 'test-renderer'
 import { useTourActionRegistrar } from 'features/onboarding'
 import { isSearchOpenAtom, searchQueryAtom, useSermonPlayback } from 'features/sermon-search'
@@ -11,7 +11,9 @@ import { renderWithProviders } from 'shared/mocks'
 import {
   BAR_OUTER_GAP,
   BAR_TOP_ISLAND_MARGIN,
+  getEffectiveKeyboardLift,
   resetInsetsCacheForTests,
+  setKeyboardLiftSuppressed,
   WIDE_BAR_ROW_HEIGHT,
 } from 'shared/ui/layout'
 import { useSearchTourActions } from '../lib/useSearchTourActions'
@@ -21,11 +23,15 @@ import { SearchTabScreen } from './SearchTabScreen'
 // The wide layout resolves a non-zero computed top edge, so the manual padding
 // and the native lateral edges can be asserted apart from each other.
 const WIDE_DIMENSIONS = { fontScale: 1, height: 800, width: 1024 }
+const COMPACT_DIMENSIONS = { fontScale: 1, height: 844, width: 390 }
 const WIDE_TOP_CHROME_HEIGHT = BAR_TOP_ISLAND_MARGIN + WIDE_BAR_ROW_HEIGHT + BAR_OUTER_GAP
+const SEARCH_ROUTE = '/search'
+
+let mockDimensions = WIDE_DIMENSIONS
 
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
-  default: () => WIDE_DIMENSIONS,
+  default: () => mockDimensions,
 }))
 
 let mockLeftInset = 0
@@ -142,13 +148,19 @@ describe('<SearchTabScreen>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockPathname = '/listen'
+    mockDimensions = WIDE_DIMENSIONS
     mockLeftInset = 0
+    setKeyboardLiftSuppressed(false)
     resetInsetsCacheForTests()
     mockedUseSermonPlayback.mockReturnValue({
       closePicker: jest.fn(),
       modal: null,
       onSermonPress: jest.fn(),
     })
+  })
+
+  afterEach(() => {
+    jest.restoreAllMocks()
   })
 
   test('renders the search page under its own blur target', async () => {
@@ -176,7 +188,7 @@ describe('<SearchTabScreen>', () => {
     const ctx = createCtx()
     isSearchOpenAtom(ctx, false)
 
-    mockPathname = '/search'
+    mockPathname = SEARCH_ROUTE
     const { rerender } = await renderScreen(ctx)
 
     // The field lives on the page now: the bottom island must not morph into a
@@ -198,7 +210,7 @@ describe('<SearchTabScreen>', () => {
 
     expect(ctx.get(searchFocusRequestAtom)).toBe(0)
 
-    mockPathname = '/search'
+    mockPathname = SEARCH_ROUTE
     await rerender(<SearchTabScreen />)
 
     expect(ctx.get(searchFocusRequestAtom)).toBeGreaterThan(0)
@@ -211,7 +223,7 @@ describe('<SearchTabScreen>', () => {
     isSearchFieldFocusedAtom(ctx, true)
     searchSessionNonceAtom(ctx, 3)
 
-    mockPathname = '/search'
+    mockPathname = SEARCH_ROUTE
     const { rerender } = await renderScreen(ctx)
 
     mockPathname = '/listen'
@@ -229,7 +241,7 @@ describe('<SearchTabScreen>', () => {
     searchSessionNonceAtom(ctx, 1)
     searchFocusRequestAtom(ctx, 0)
 
-    mockPathname = '/search'
+    mockPathname = SEARCH_ROUTE
     const { rerender } = await renderScreen(ctx)
     const focusRequestOnEntry = ctx.get(searchFocusRequestAtom)
 
@@ -251,5 +263,47 @@ describe('<SearchTabScreen>', () => {
       CLOSE_PICKER_ACTION_ID,
       expect.anything(),
     )
+  })
+
+  test('keeps the bottom chrome under the keyboard on the compact search route', async () => {
+    mockDimensions = COMPACT_DIMENSIONS
+    mockPathname = SEARCH_ROUTE
+
+    await renderScreen()
+
+    expect(getEffectiveKeyboardLift(240)).toBe(0)
+  })
+
+  test('lifts the bottom chrome again when the route leaves search', async () => {
+    mockDimensions = COMPACT_DIMENSIONS
+    mockPathname = SEARCH_ROUTE
+    const { rerender } = await renderScreen()
+
+    expect(getEffectiveKeyboardLift(240)).toBe(0)
+
+    mockPathname = '/listen'
+    await rerender(<SearchTabScreen />)
+
+    expect(getEffectiveKeyboardLift(240)).toBe(-240)
+  })
+
+  test('does not suppress the lift outside the compact layout on the search route', async () => {
+    mockPathname = SEARCH_ROUTE
+
+    // The default window is tablet-class (wide), where the lift is ignored anyway.
+    await renderScreen()
+
+    expect(getEffectiveKeyboardLift(240)).toBe(-240)
+  })
+
+  test('does not suppress the lift on web even on the compact search route', async () => {
+    mockDimensions = COMPACT_DIMENSIONS
+    mockPathname = SEARCH_ROUTE
+    jest.replaceProperty(Platform, 'OS', 'web')
+
+    await renderScreen()
+
+    // Web keeps the inset: it also compensates the Safari toolbar band when the keyboard is down.
+    expect(getEffectiveKeyboardLift(240)).toBe(-240)
   })
 })

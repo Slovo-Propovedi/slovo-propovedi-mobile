@@ -6,6 +6,7 @@ import {
   useKeyboardBottomInsetSync,
   useKeyboardLiftStyle,
 } from './keyboardInset'
+import { setKeyboardLiftSuppressed } from './keyboardLiftSuppression'
 
 type KeyboardListener = (event: { endCoordinates: { height: number } }) => void
 type VisualViewportListener = (event: Event) => void
@@ -226,6 +227,7 @@ describe('useKeyboardBottomInsetSync on web', () => {
 describe('useKeyboardLiftStyle', () => {
   beforeEach(() => {
     keyboardBottomInsetSv.value = 0
+    setKeyboardLiftSuppressed(false)
   })
 
   test('lifts by the keyboard height alone when no chrome shift is passed', async () => {
@@ -243,5 +245,28 @@ describe('useKeyboardLiftStyle', () => {
     const { result } = await renderHook(() => useKeyboardLiftStyle(chromeShift))
 
     expect(result.current).toMatchObject({ transform: [{ translateY: -200 }] })
+  })
+
+  test('keeps the chrome under the keyboard while the lift is suppressed', async () => {
+    keyboardBottomInsetSv.value = 240
+    setKeyboardLiftSuppressed(true)
+
+    const { result } = await renderHook(() => useKeyboardLiftStyle())
+
+    expect(result.current).toMatchObject({ transform: [{ translateY: 0 }] })
+  })
+
+  test('restores the lift when suppression clears', async () => {
+    keyboardBottomInsetSv.value = 240
+    setKeyboardLiftSuppressed(true)
+
+    const { rerender, result } = await renderHook(() => useKeyboardLiftStyle())
+
+    expect(result.current).toMatchObject({ transform: [{ translateY: 0 }] })
+
+    setKeyboardLiftSuppressed(false)
+    await rerender(undefined)
+
+    expect(result.current).toMatchObject({ transform: [{ translateY: -240 }] })
   })
 })

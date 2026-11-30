@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Keyboard, type KeyboardEvent, Platform } from 'react-native'
 import { makeMutable, type SharedValue, useAnimatedStyle } from 'react-native-reanimated'
+import { getEffectiveKeyboardLift } from './keyboardLiftSuppression'
 
 // WebKit on iOS may exclude the home-indicator band from
 // visualViewport.height, so `innerHeight - (height + offsetTop)` reads as a
@@ -60,7 +61,8 @@ const syncVisualViewportInset = () => {
 /**
  * Lifts a floating chrome wrapper above the on-screen keyboard. Applied to the
  * outer wrapper of every bottom-chrome layer, so the islands track the keyboard
- * frame by frame instead of being covered by it.
+ * frame by frame instead of being covered by it. The lift collapses to zero
+ * while the search route suppresses it (`setKeyboardLiftSuppressed`).
  *
  * An optional chrome-shift offset is composed into the SAME transform: a second
  * `translateY` style entry would replace the keyboard lift on the native/web
@@ -71,7 +73,9 @@ export const useKeyboardLiftStyle = (chromeShiftTranslateYSv?: SharedValue<numbe
   useAnimatedStyle(() => ({
     transform: [
       {
-        translateY: -keyboardBottomInsetSv.value + (chromeShiftTranslateYSv?.value ?? 0),
+        translateY:
+          getEffectiveKeyboardLift(keyboardBottomInsetSv.value) +
+          (chromeShiftTranslateYSv?.value ?? 0),
       },
     ],
   }))
