@@ -1,5 +1,5 @@
 import { useCallback, useRef } from 'react'
-import { type LayoutChangeEvent, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { hideSplashScreen } from './splashScreen'
 
 const GATE_PROBE_ID = 'splash-insets-gate'
@@ -17,12 +17,7 @@ const GATE_PROBE_ID = 'splash-insets-gate'
 export const SplashInsetsGate = () => {
   const hasReleasedRef = useRef(false)
 
-  const handleLayout = useCallback(({ nativeEvent: { layout } }: LayoutChangeEvent) => {
-    // PROTOTYPE telemetry: the probe layout that releases the splash.
-    console.log(
-      `[INSETSYNC][JS] splash probe layout y=${layout.y} x=${layout.x} ` +
-        `released=${hasReleasedRef.current}`,
-    )
+  const handleLayout = useCallback(() => {
     if (hasReleasedRef.current) return
 
     hasReleasedRef.current = true

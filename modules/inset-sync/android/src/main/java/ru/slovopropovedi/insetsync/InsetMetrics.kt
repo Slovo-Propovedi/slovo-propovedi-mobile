@@ -25,8 +25,9 @@ internal class InsetMetrics(
 ) {
   // One edge model with the JS safe area: the navigation bar is applied on the
   // bottom AND laterally (in landscape it may sit on the side, 3-button nav).
-  // The wrapper's Yoga padding uses the same safe-area values, so the native
-  // placement box equals the Yoga content box both at rest and after the commit.
+  // The wrapper's Yoga padding carries the same safe-area top and the laterals
+  // are applied here, so the native placement box equals the wrapper's padded
+  // content box both at rest and after the commit.
   //
   // Mid-flight discriminator: during the system's own navigation-bar rotation
   // animation Android briefly reports the bar on TWO axes at once (e.g.

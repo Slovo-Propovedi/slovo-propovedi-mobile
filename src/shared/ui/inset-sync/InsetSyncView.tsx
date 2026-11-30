@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useEffect, useState } from 'react'
+import { type ReactNode, useCallback, useState } from 'react'
 import { PixelRatio, StyleSheet, View } from 'react-native'
 import { recordInsets } from '../layout/lib/insetsCache'
 import { areSameInsets } from '../layout/lib/insetsCacheDedupe'
@@ -61,7 +61,6 @@ export const InsetSyncView = ({
   const hookInsets = useOrientationInsets()
   const [eventInsets, setEventInsets] = useState<null | PaddingInsets>(null)
   const insets = eventInsets ?? hookInsets
-  const { left, right, top } = insets
 
   // The hook caught up: drop the event overlay so later hook-only changes apply.
   // A render-phase adjustment drops the derived state before the commit.
@@ -74,10 +73,6 @@ export const InsetSyncView = ({
   // The wrapper paints the theme background so the padded region — and the
   // lateral strips the native placement owns — matches the screens.
   const frameStyle = [styles.fill, { backgroundColor: currentTheme.background }]
-
-  useEffect(() => {
-    console.log(`[INSETSYNC][JS] wrapper insets(dp)=(${left},${top},${right})`)
-  }, [left, top, right])
 
   // The native event reads WindowInsets in raw pixels; the cache stores dp, so
   // the whole payload — edges and frame — is divided by the pixel ratio. The

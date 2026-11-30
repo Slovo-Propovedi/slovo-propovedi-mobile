@@ -54,12 +54,12 @@ class InsetSyncView(context: Context, appContext: AppContext) : ExpoView(context
   private var insets = InsetEdges(0, 0, 0, 0)
 
   /**
-   * The view frame captured at the insets dispatch. Its size is diagnostic; its
-   * ORIENTATION decides which frames may use the stored [insets]: the insets
-   * dispatch can flip to the new orientation before the view resizes, so the
-   * captured frame may still belong to the previous orientation. `null` until a
-   * dispatch carries a laid-out frame: an inset dispatch may arrive before the
-   * first layout (0x0), and such a pair has no usable box.
+   * The view frame captured at the insets dispatch. Its orientation decides
+   * which frames may use the stored [insets]: the insets dispatch can flip to
+   * the new orientation before the view resizes, so the captured frame may
+   * still belong to the previous orientation. `null` until a dispatch carries a
+   * laid-out frame: an inset dispatch may arrive before the first layout (0x0),
+   * and such a pair has no usable box.
    */
   private var dispatchedFrame: FrameSize? = null
   private var lastDispatchAtMs = 0L
@@ -67,7 +67,7 @@ class InsetSyncView(context: Context, appContext: AppContext) : ExpoView(context
   private var commitPlacementPending = false
 
   private val globalLayoutListener = ViewTreeObserver.OnGlobalLayoutListener {
-    placeContent(PlacementSource.TRAVERSAL)
+    placeContent()
   }
 
   init {
@@ -89,20 +89,17 @@ class InsetSyncView(context: Context, appContext: AppContext) : ExpoView(context
 
     edges = normalized
     applyPadding()
-    placeContent(PlacementSource.EXPLICIT)
+    placeContent()
   }
 
   /**
    * Called by the JS wrapper on every commit that changes the applied insets.
-   * The placed box is still computed from the last dispatched [insets] — the
-   * committed values are informational and only logged. The flag makes the
-   * following [placeAfterCommit] re-assert the placement after the commit.
+   * The placed box is still computed from the last dispatched [insets]; the
+   * committed values are informational. The flag makes the following
+   * [placeAfterCommit] re-assert the placement after the commit.
    */
   fun setPaddingInsets(next: Map<String, Int>?) {
     commitPlacementPending = true
-    if (!debugLogging || next == null) return
-
-    Log.i(LOG_TAG, "[PLACE] commit insets=(${next["left"]},${next["top"]},${next["right"]})")
   }
 
   /**
@@ -116,7 +113,7 @@ class InsetSyncView(context: Context, appContext: AppContext) : ExpoView(context
     if (!commitPlacementPending) return
 
     commitPlacementPending = false
-    post { placeContent(PlacementSource.COMMIT) }
+    post { placeContent() }
   }
 
   override fun onAttachedToWindow() {
@@ -139,51 +136,20 @@ class InsetSyncView(context: Context, appContext: AppContext) : ExpoView(context
     val frame = FrameSize(width, height)
     dispatchedFrame = if (frame.width > 0 && frame.height > 0) frame else null
 
-    if (debugLogging) {
-      Log.i(
-        LOG_TAG,
-        "[PLACE] onApplyWindowInsets insets=${metrics.applied} " +
-          "padding=($paddingLeft,$paddingTop,$paddingRight,$paddingBottom) size=${width}x$height",
-      )
-    }
-
     // Synchronous bridge: no JS round-trip, so the first frame is already placed.
     applyPadding()
-    placeContent(PlacementSource.EXPLICIT)
+    placeContent()
     logDispatch(metrics)
     emitInsets(metrics)
     return super.onApplyWindowInsets(insets)
   }
 
-  /**
-   * PROTOTYPE telemetry: logs every Android layout pass with the self frame and
-   * the direct children's frames. A pass between a dispatch and the next one is
-   * either Fabric re-laying the container (placement is overwritten) or the
-   * dimension commit landing the same box.
-   *
-   * Android's own traversal also runs the placement: LinearLayout positions the
-   * child against this view's padding, which can still be the pre-dispatch one,
-   * so a corrected frame is applied before the pass is drawn. The global layout
-   * listener stays as the post-traversal safety net.
-   */
   override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
     super.onLayout(changed, l, t, r, b)
-    logLayoutPass(changed, l, t, r, b)
-    placeContent(PlacementSource.ON_LAYOUT)
-  }
-
-  private fun logLayoutPass(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
-    if (!debugLogging) return
-
-    Log.i(LOG_TAG, "[PLACE] onLayout changed=$changed self=($l,$t,$r,$b) size=${width}x$height")
-    for (index in 0 until childCount) {
-      val child = getChildAt(index)
-      Log.i(
-        LOG_TAG,
-        "[PLACE] onLayout child index=$index class=${child.javaClass.simpleName} " +
-          "frame=(${child.left},${child.top},${child.right},${child.bottom})",
-      )
-    }
+    // Android's own traversal may have positioned the child against this view's
+    // padding, which can still be the pre-dispatch one, so the corrected frame
+    // is applied before the pass is drawn.
+    placeContent()
   }
 
   override fun onConfigurationChanged(newConfig: Configuration?) {
@@ -225,23 +191,14 @@ class InsetSyncView(context: Context, appContext: AppContext) : ExpoView(context
    * painted one on screen. `layout()` does not request a new pass, so
    * re-placement never loops.
    */
-  private fun placeContent(source: PlacementSource) {
+  private fun placeContent() {
     if (childCount == 0) return
     val dispatched = dispatchedFrame ?: return
     if (width == 0 || height == 0) return
 
     val current = FrameSize(width, height)
     val sameOrientation = dispatched.isLandscape() == current.isLandscape()
-    if (!sameOrientation && hasLateralPadding()) {
-      if (debugLogging) {
-        Log.i(
-          LOG_TAG,
-          "[PLACE] skip: orientation mismatch current=$current dispatched=$dispatched " +
-            "lateral=(${insets.left},${insets.right})",
-        )
-      }
-      return
-    }
+    if (!sameOrientation && hasLateralPadding()) return
 
     val target = InsetEdges(
       left = if (EDGE_LEFT in edges) insets.left else 0,
@@ -253,18 +210,8 @@ class InsetSyncView(context: Context, appContext: AppContext) : ExpoView(context
     val alreadyPlaced =
       child.left == target.left && child.top == target.top &&
         child.right == target.right && child.bottom == target.bottom
-    if (alreadyPlaced) {
-      if (debugLogging && source == PlacementSource.EXPLICIT) {
-        Log.i(LOG_TAG, "[PLACE] dispatch skipped already placed target=$target")
-      }
-      return
-    }
+    if (alreadyPlaced) return
 
-    val previous = if (debugLogging) {
-      "(${child.left},${child.top},${child.right},${child.bottom})"
-    } else {
-      ""
-    }
     child.layout(target.left, target.top, target.right, target.bottom)
     // `layout()` only moves the frame; without a dirty region the previously
     // painted frame would stay on screen until something else redraws. Invalidate
@@ -272,26 +219,6 @@ class InsetSyncView(context: Context, appContext: AppContext) : ExpoView(context
     // corrected frame is painted on the next vsync.
     child.invalidate()
     invalidate()
-    if (!debugLogging) return
-
-    when (source) {
-      PlacementSource.EXPLICIT ->
-        Log.i(
-          LOG_TAG,
-          "[PLACE] placed index=0 class=${child.javaClass.simpleName} childCount=$childCount " +
-            "target=$target source=${source.tag} repaint=true",
-        )
-      // A later pass rebuilt the frame differently: Fabric re-layout with the old
-      // Yoga padding, Android's own LinearLayout pass against pre-dispatch
-      // padding, or the commit's full-box re-lay. This line is the wipe count for
-      // the validation session.
-      PlacementSource.COMMIT, PlacementSource.TRAVERSAL, PlacementSource.ON_LAYOUT ->
-        Log.i(
-          LOG_TAG,
-          "[PLACE] wipe-correction: frame was $previous → $target " +
-            "source=${source.tag} repaint=true",
-        )
-    }
   }
 
   private fun emitInsets(metrics: InsetMetrics) {
@@ -315,19 +242,6 @@ class InsetSyncView(context: Context, appContext: AppContext) : ExpoView(context
     lastDispatchAtMs = now
     Log.i(LOG_TAG, formatDispatch(metrics, edges, FrameSize(width, height), deltaMs))
   }
-}
-
-/**
- * Origin of a placement: [EXPLICIT] paths (inset dispatch, `edges` change) log
- * every placement; [COMMIT] (the props-update hook), [TRAVERSAL] (the global
- * layout listener) and [ON_LAYOUT] (this view's own layout pass) log corrections
- * only.
- */
-private enum class PlacementSource(val tag: String) {
-  EXPLICIT("explicit"),
-  COMMIT("commit"),
-  TRAVERSAL("traversal"),
-  ON_LAYOUT("onLayout"),
 }
 
 /** Landscape is strictly wider than tall; a square frame counts as portrait. */

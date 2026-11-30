@@ -148,9 +148,9 @@ describe('<InsetSyncView>', () => {
       </InsetSyncView>,
     )
 
-    // dp → raw px, rounded, edges-filtered: the native side logs the values and
-    // re-places the content after the commit (the placement target itself stays
-    // the last dispatched insets).
+    // dp → raw px, rounded, edges-filtered: the native side re-places the
+    // content after the commit (the placement target itself stays the last
+    // dispatched insets).
     expect(getByLabelText('inset-sync-native:false:top|left|right:padding:63,21,0')).toBeTruthy()
   })
 
