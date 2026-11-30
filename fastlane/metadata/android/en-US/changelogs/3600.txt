@@ -3,3 +3,5 @@ Search: field top, folds on scroll, results morph, button detaches
 Fix: launch push, pill/collapse, rotation insets from the first commit, bottom,
 recording pause, split-screen; circle tap; pill rotation; header; wide flip
 iOS web: height, Safari bars/keyboard, 21px home
+
+Full changelog: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-mobile/src/branch/main/CHANGELOG.md

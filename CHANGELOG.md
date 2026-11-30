@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.36.0] - 2026-11-30
+
 ### Added
 
 - Wide layout on tablet-class screens (at least 768 pt on the long side and 600 pt on the short side), so a phone in landscape keeps the usual look: text-only tabs and an icon-only search slot share one compact floating island at the top that hugs its content instead of spanning the column, and the mini-player becomes a taller bottom pill (64 pt, up to 650 pt wide) with the full control set — repeat, previous/play/next, favorites, sermon menu and the current playlist (a «Sermon text» button is reserved and inactive for now); the bottom island keeps the same safe-area gap as the tab-bar row (20 pt on iPad, 21 pt on iOS web) instead of hugging the screen edge, and screen content starts right under the floating top island without an extra bottom-inset-sized gap
@@ -1894,6 +1896,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add AGENTS.md
 - Remove old packages and notifications for correct app running
 
+[0.36.0]: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-mobile/src/tag/v0.36.0
 [0.35.1]: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-mobile/src/tag/v0.35.1
 [0.35.0]: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-mobile/src/tag/v0.35.0
 [0.34.0]: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-mobile/src/tag/v0.34.0

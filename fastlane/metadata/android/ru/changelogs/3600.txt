@@ -4,3 +4,5 @@
 Фикс: без вспышки, пилюля/кроссфейд, поворот: инсеты с первого коммита, низ,
 пауза записи, split; тап круга; пилюля стоит; шапка; широкая
 iOS-веб: высота, Safari/клавиатура, 21px home
+
+Полный список изменений: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-mobile/src/branch/main/CHANGELOG.md
