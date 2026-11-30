@@ -33,12 +33,7 @@ export const SearchPageField = () => {
   return (
     <View style={[styles.field, { backgroundColor: currentTheme.card }]}>
       <Ionicons name='search' size={MAGNIFIER_SIZE} color={currentTheme.textMuted} />
-      <SearchBar
-        isVisible
-        suggestionsPlacement='below'
-        onFocusChange={handleFocusChange}
-        isOpen={isSearchRoutePath(pathname)}
-      />
+      <SearchBar isVisible onFocusChange={handleFocusChange} isOpen={isSearchRoutePath(pathname)} />
     </View>
   )
 }
@@ -53,8 +48,5 @@ const styles = StyleSheet.create({
     marginBottom: INDENTS.low,
     marginHorizontal: INDENTS.medium,
     paddingLeft: INDENTS.middle,
-    // Its absolutely-positioned suggestions paint inside this node (zIndex 1),
-    // so the field itself must outrank the sections rendered after it on web.
-    zIndex: 1,
   },
 })

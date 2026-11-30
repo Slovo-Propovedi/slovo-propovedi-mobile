@@ -7,6 +7,7 @@ import { useDistinctValuesOnOpen } from './useDistinctValuesOnOpen'
 import { useExternalFocusRequest } from './useExternalFocusRequest'
 import { useExternalInputRequest } from './useExternalInputRequest'
 import { useResetInputOnClose } from './useResetInputOnClose'
+import { useSearchBarSelection } from './useSearchBarSelection'
 import { useSearchInputFocus } from './useSearchInputFocus'
 import { useVoiceInput } from './useVoiceInput'
 
@@ -27,6 +28,7 @@ export const useSearchBarModel = (
   // Local state drives the input so async re-renders (spinner flips, results
   // landing) can never push a stale query back. Seeded from the atom at mount.
   const [inputValue, setInputValue] = useState(() => ctx.get(searchQueryAtom))
+  const { clearSelection, selectAll, selection } = useSearchBarSelection()
   const [isFocused, setIsFocused] = useState(false)
   const [hasSelectedSuggestion, setHasSelectedSuggestion] = useState(false)
   const [inputRequest] = useAtom(searchInputRequestAtom)
@@ -37,6 +39,7 @@ export const useSearchBarModel = (
   useExternalFocusRequest(focusRequest, inputRef, isSearchFieldVisible)
 
   const handleChangeText = (text: string) => {
+    clearSelection()
     setInputValue(text)
     setQuery(text)
     setHasSelectedSuggestion(false)
@@ -49,10 +52,10 @@ export const useSearchBarModel = (
     },
   })
 
-  // Closing clears the local field too: a reopen must start with an empty input
-  // even though the bar stays mounted for the island's exit animation.
+  // Closing clears the local field too, so a reopen starts empty.
   useResetInputOnClose(isSearchOpen, () => {
     voiceInput.stopListening()
+    clearSelection()
     setInputValue('')
     setHasSelectedSuggestion(false)
   })
@@ -63,12 +66,14 @@ export const useSearchBarModel = (
       // An empty request is a session reset (leaving the search route): the mic
       // may still be live behind the cleared field.
       if (text === '') voiceInput.stopListening()
+      clearSelection()
       setInputValue(text)
       setHasSelectedSuggestion(false)
     },
   })
 
   const handleSelectSuggestion = (value: string) => {
+    clearSelection()
     setInputValue(value)
     setQuery(value)
     setHasSelectedSuggestion(true)
@@ -77,16 +82,15 @@ export const useSearchBarModel = (
   const handleClearQuery = () => {
     // The mic may still be live behind an empty-then-cleared field.
     voiceInput.stopListening()
+    clearSelection()
     setInputValue('')
     setHasSelectedSuggestion(false)
     setQuery('')
-    // The ⊗ sits inside the pill: pressing it must not hand focus away, or the
-    // external ✕ and the keyboard would disappear along with the query.
+    // The ⊗ sits inside the pill: pressing it must not hand focus away.
     inputRef.current?.focus()
   }
 
-  // A non-empty query clears in place; an empty one closes the whole search
-  // (the same path as the external ✕ and Escape).
+  // Non-empty clears in place; empty closes the whole search (✕ and Escape path).
   const handleClear = () => {
     if (inputValue.length > 0) {
       handleClearQuery()
@@ -99,9 +103,12 @@ export const useSearchBarModel = (
   }
 
   const handleFocusChange = (focused: boolean) => {
-    // Blurring the field (tap outside, keyboard dismissal) ends the voice
-    // session instead of leaving the browser microphone open.
-    if (!focused) voiceInput.stopListening()
+    // Blurring ends the voice session; focusing a non-empty field selects the
+    // whole query so typing replaces it in one stroke.
+    if (!focused) {
+      voiceInput.stopListening()
+      clearSelection()
+    } else if (inputValue.length > 0) selectAll(inputValue.length)
     setIsFocused(focused)
     onFocusChange?.(focused)
   }
@@ -117,6 +124,7 @@ export const useSearchBarModel = (
     inputValue,
     isFocused,
     isSearchOpen,
+    selection,
     voiceInput,
   }
 }

@@ -9,24 +9,28 @@ import { isSearchFieldVisibleAtom } from '../model-searchField'
 import { styles } from './SearchBar.styles'
 import { SearchBarClearButton } from './SearchBarClearButton'
 import { SearchBarMicButton } from './SearchBarMicButton'
+import { SearchBarSubmittedLabel } from './SearchBarSubmittedLabel'
 import { SearchSuggestions } from './SearchSuggestions'
 
 const SEARCH_PLACEHOLDER = 'Проповеди, проповедники, название книги'
 
 // The magnifier lives in the morphing search frame as its always-mounted first
-// child; this component is only the field's content row. The page-hosted field
-// passes its own session/visibility flags and opens suggestions downward; the
-// bottom pill keeps the atom-derived flags and the upward dropdown.
+// child; this component is only the field's content row. Suggestions render as
+// the floating dropdown while the field is focused.
 export const SearchBar = ({
+  contextLabel,
   isOpen,
+  isSubmitted = false,
   isVisible,
   onFocusChange,
-  suggestionsPlacement = 'above',
+  onSubmit,
 }: {
+  contextLabel?: string
   isOpen?: boolean
+  isSubmitted?: boolean
   isVisible?: boolean
   onFocusChange?: (isFocused: boolean) => void
-  suggestionsPlacement?: 'above' | 'below'
+  onSubmit?: () => void
 }) => {
   const { currentTheme } = useTheme()
   const [isOpenAtom] = useAtom(isSearchOpenAtom)
@@ -42,6 +46,7 @@ export const SearchBar = ({
     inputValue,
     isFocused,
     isSearchOpen,
+    selection,
     voiceInput,
   } = useSearchBarModel(isOpen ?? isOpenAtom, isVisible ?? isVisibleAtom, onFocusChange)
 
@@ -53,28 +58,37 @@ export const SearchBar = ({
   })
 
   const isQueryEmpty = inputValue.length === 0
+  const showSubmittedLabel = isSubmitted && !isFocused
 
   return (
     <View style={styles.container} pointerEvents='box-none'>
-      <TextInput
-        ref={inputRef}
-        value={inputValue}
-        autoCorrect={false}
-        autoCapitalize='none'
-        returnKeyType='search'
-        maxLength={INPUT_LIMITS.search}
-        onChangeText={handleChangeText}
-        placeholder={SEARCH_PLACEHOLDER}
-        onBlur={() => handleFocusChange(false)}
-        onFocus={() => handleFocusChange(true)}
-        accessibilityLabel={SEARCH_PLACEHOLDER}
-        placeholderTextColor={currentTheme.textMuted}
-        style={[
-          styles.input,
-          Platform.OS === 'web' && styles.webInputOutline,
-          { color: currentTheme.text },
-        ]}
-      />
+      <View style={styles.fieldSlot}>
+        <TextInput
+          ref={inputRef}
+          value={inputValue}
+          autoCorrect={false}
+          autoCapitalize='none'
+          selection={selection}
+          returnKeyType='search'
+          onSubmitEditing={onSubmit}
+          maxLength={INPUT_LIMITS.search}
+          onChangeText={handleChangeText}
+          placeholder={SEARCH_PLACEHOLDER}
+          onBlur={() => handleFocusChange(false)}
+          onFocus={() => handleFocusChange(true)}
+          accessibilityLabel={SEARCH_PLACEHOLDER}
+          placeholderTextColor={currentTheme.textMuted}
+          style={[
+            styles.input,
+            Platform.OS === 'web' && styles.webInputOutline,
+            showSubmittedLabel && styles.hiddenInput,
+            { color: currentTheme.text },
+          ]}
+        />
+        {showSubmittedLabel && (
+          <SearchBarSubmittedLabel query={inputValue} contextLabel={contextLabel} />
+        )}
+      </View>
       {isQueryEmpty && (
         <SearchBarMicButton
           onPress={voiceInput.startListening}
@@ -83,12 +97,10 @@ export const SearchBar = ({
         />
       )}
       {!isQueryEmpty && <SearchBarClearButton onPress={handleClearQuery} />}
-      {!hasSelectedSuggestion && (
+      {isFocused && !hasSelectedSuggestion && (
         <SearchSuggestions
           query={inputValue}
-          isFocused={isFocused}
-          onSelect={handleSelectSuggestion}
-          isBelow={suggestionsPlacement === 'below'}
+          onSelect={suggestion => handleSelectSuggestion(suggestion.value)}
         />
       )}
     </View>

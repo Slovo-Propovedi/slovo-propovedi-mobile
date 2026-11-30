@@ -1,11 +1,9 @@
 import { act } from '@testing-library/react-native'
-import { Platform, StyleSheet } from 'react-native'
+import { Platform } from 'react-native'
 import { searchQueryAtom } from 'features/sermon-search/@x/barMorph'
 import { createKeyDownEvent, installFakeDom } from 'shared/lib/testing'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
 import { SearchPageField } from './SearchPageField'
-
-const SEARCH_PLACEHOLDER = 'Проповеди, проповедники, название книги'
 
 const mockBack = jest.fn()
 const mockNavigate = jest.fn()
@@ -55,14 +53,6 @@ describe('<SearchPageField>', () => {
     jest.clearAllMocks()
     mockPathname = '/listen'
     searchQueryAtom(getSharedTestCtx(), '')
-  })
-
-  test('the field container stacks above the sections that follow it', async () => {
-    const { getByPlaceholderText } = await renderField()
-    const input = getByPlaceholderText(SEARCH_PLACEHOLDER)
-    const fieldContainer = input.parent?.parent
-
-    expect(StyleSheet.flatten(fieldContainer?.props.style).zIndex).toBe(1)
   })
 
   test('does not leave the search route on Escape while another tab is active', async () => {

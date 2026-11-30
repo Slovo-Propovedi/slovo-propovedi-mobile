@@ -527,6 +527,131 @@ describe('<SearchBar>', () => {
     // the collapsed row and its first tap is consumed by the focus handoff.
     expect(blurMock).toHaveBeenCalledTimes(1)
   })
+
+  test('shows the submitted query and its context in place of the input when unfocused', async () => {
+    const ctx = getSharedTestCtx()
+    searchQueryAtom(ctx, 'вера')
+    const { getByText } = await renderWithProviders(
+      <SearchBar isSubmitted contextLabel='Слушать' />,
+      { ctx },
+    )
+
+    expect(getByText(/вера/, { includeHiddenElements: true })).toBeTruthy()
+    expect(getByText(/в Слушать/, { includeHiddenElements: true })).toBeTruthy()
+  })
+
+  test('does not show the submitted overlay while the input is focused', async () => {
+    const ctx = getSharedTestCtx()
+    searchQueryAtom(ctx, 'вера')
+    const { getByPlaceholderText, queryByText } = await renderWithProviders(
+      <SearchBar isSubmitted contextLabel='Слушать' />,
+      { ctx },
+    )
+
+    await act(async () => {
+      fireEvent(getByPlaceholderText(SEARCH_PLACEHOLDER), 'focus')
+    })
+
+    expect(queryByText(/вера/, { includeHiddenElements: true })).toBeNull()
+  })
+
+  test('hides the submitted label from screen readers so the field is announced once', async () => {
+    const ctx = getSharedTestCtx()
+    searchQueryAtom(ctx, 'вера')
+    const { getByText } = await renderWithProviders(
+      <SearchBar isSubmitted contextLabel='Слушать' />,
+      { ctx },
+    )
+
+    // The opacity-0 input underneath stays mounted and is the real a11y target;
+    // the visual overlay must be invisible to assistive tech to avoid announcing
+    // the same query twice.
+    const overlay = getByText(/вера/, { includeHiddenElements: true }).parent
+
+    expect(overlay?.props.accessible).toBe(false)
+    expect(overlay?.props.importantForAccessibility).toBe('no-hide-descendants')
+  })
+
+  test('lets the query truncate while keeping the context suffix fully visible', async () => {
+    const ctx = getSharedTestCtx()
+    searchQueryAtom(ctx, 'вера')
+    const { getByText } = await renderWithProviders(
+      <SearchBar isSubmitted contextLabel='Слушать' />,
+      { ctx },
+    )
+
+    const queryStyle = StyleSheet.flatten(
+      getByText(/вера/, { includeHiddenElements: true }).props.style,
+    )
+    const suffixStyle = StyleSheet.flatten(
+      getByText(/Слушать/, { includeHiddenElements: true }).props.style,
+    )
+
+    // Only the query shrinks; the « в context» suffix must never be cut off.
+    expect(queryStyle.flexShrink).toBe(1)
+    expect(suffixStyle.flexShrink).toBe(0)
+  })
+
+  test('calls onSubmit when the submit event fires', async () => {
+    const ctx = getSharedTestCtx()
+    const onSubmit = jest.fn()
+    const { getByPlaceholderText } = await renderWithProviders(<SearchBar onSubmit={onSubmit} />, {
+      ctx,
+    })
+
+    await act(async () => {
+      fireEvent(getByPlaceholderText(SEARCH_PLACEHOLDER), 'submitEditing')
+    })
+
+    expect(onSubmit).toHaveBeenCalledTimes(1)
+  })
+
+  test('selects the whole query when a non-empty field gains focus', async () => {
+    const ctx = getSharedTestCtx()
+    searchQueryAtom(ctx, 'вера')
+    const { getByPlaceholderText } = await renderWithProviders(<SearchBar />, { ctx })
+    const input = getByPlaceholderText(SEARCH_PLACEHOLDER)
+
+    await act(async () => {
+      fireEvent(input, 'focus')
+    })
+
+    expect(input.props.selection).toEqual({ end: 4, start: 0 })
+  })
+
+  test('clears the select-all selection on blur so the caret behaves normally afterwards', async () => {
+    const ctx = getSharedTestCtx()
+    searchQueryAtom(ctx, 'вера')
+    const { getByPlaceholderText } = await renderWithProviders(<SearchBar />, { ctx })
+    const input = getByPlaceholderText(SEARCH_PLACEHOLDER)
+
+    await act(async () => {
+      fireEvent(input, 'focus')
+    })
+    expect(input.props.selection).toEqual({ end: 4, start: 0 })
+
+    await act(async () => {
+      fireEvent(input, 'blur')
+    })
+
+    expect(input.props.selection).toBeUndefined()
+  })
+
+  test('clears the select-all selection when the text changes', async () => {
+    const ctx = getSharedTestCtx()
+    searchQueryAtom(ctx, 'вера')
+    const { getByPlaceholderText } = await renderWithProviders(<SearchBar />, { ctx })
+    const input = getByPlaceholderText(SEARCH_PLACEHOLDER)
+
+    await act(async () => {
+      fireEvent(input, 'focus')
+    })
+    expect(input.props.selection).toEqual({ end: 4, start: 0 })
+
+    await fireEvent.changeText(input, 'вера в')
+
+    expect(input.props.selection).toBeUndefined()
+  })
 })
 
 const RECOGNIZED_PHRASE = 'привет мир'

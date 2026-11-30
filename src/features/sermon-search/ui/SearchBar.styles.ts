@@ -26,6 +26,18 @@ export const styles = StyleSheet.create({
     // The morph frame owns the left icon and its inset; the input follows it.
     paddingRight: INDENTS.low,
   },
+  // Holds the input and the submitted label in one slot, so the label reads in
+  // the exact same place the editable text occupied.
+  fieldSlot: {
+    flex: 1,
+    justifyContent: 'center',
+    minWidth: 0,
+  },
+  // The input stays mounted (and keeps its props/caret) while the submitted
+  // label is shown over it.
+  hiddenInput: {
+    opacity: 0,
+  },
   input: {
     borderRadius: RADIUSES.middle,
     flex: 1,
@@ -49,6 +61,27 @@ export const styles = StyleSheet.create({
     // IconButton's minHeight and the hitSlop passed by the caller.
     minWidth: 0,
     paddingHorizontal: INDENTS.low,
+  },
+  submittedOverlay: {
+    ...StyleSheet.absoluteFill,
+    alignItems: 'center',
+    // A row so the query and its « в context» suffix can shrink independently.
+    flexDirection: 'row',
+  },
+  submittedText: {
+    fontSize: FONT_SIZES.md,
+    lineHeight: FONT_SIZES.md + INDENTS.lowest,
+  },
+  // Aligns the query with the editable text it replaces; only the query may
+  // truncate so a long query never pushes the context suffix out of view.
+  submittedTextQuery: {
+    flexShrink: 1,
+    marginLeft: INDENTS.lowest,
+    paddingLeft: INDENTS.lowest,
+  },
+  // The suffix keeps its intrinsic width and is always shown in full.
+  submittedTextSuffix: {
+    flexShrink: 0,
   },
   // Web only: react-native-web renders the input as a DOM field, whose default
   // focus ring the design does not use (focus is shown by the caret alone).
