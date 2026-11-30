@@ -395,6 +395,9 @@ describe('onboarding scenario data', () => {
     expect(search.steps[3].title).toBe('Вкладки результатов')
     expect(search.steps[3].text).toContain('«Проповедники»')
     expect(search.steps[3].text).toContain('бесконечной прокруткой')
+    // The group tabs only exist in the submitted pose, so the card submits the
+    // demo query on enter before spotlighting them.
+    expect(search.steps[3].actionOnEnterId).toBe('submit-search-query')
     expect(search.steps[4].title).toBe('Включить проповедь')
     expect(search.steps[5].tapTargetId).toBe('search-results.first-sermon')
     expect(search.steps[5].targetId).toBeUndefined()

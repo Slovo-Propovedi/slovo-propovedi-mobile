@@ -17,6 +17,7 @@ import { INDENTS } from 'shared/ui/theme'
 import { type PagedSearch } from '../lib/pagedGroup'
 import { type SearchGroup } from '../lib/searchGroup'
 import { MIN_RESULTS_VIEW_LENGTH } from '../lib/searchThresholds'
+import { ROW_COVER_ALIGNMENT_PADDING } from './rowCoverAlignment'
 import { SearchResultsSkeleton } from './SearchResultsSkeleton'
 
 const NO_RESULTS_MESSAGE = 'Ничего не найдено'
@@ -56,10 +57,9 @@ export const SearchResultsList = ({
     group === 'sermons' ? paged.sermons : group === 'playlists' ? paged.playlists : paged.preachers
 
   const listProps = {
-    contentContainerStyle: [{ flexGrow: 1 }],
+    contentContainerStyle: [{ flexGrow: 1, paddingHorizontal: ROW_COVER_ALIGNMENT_PADDING }],
     ItemSeparatorComponent: SearchRowSeparator,
-    // Safe now that neither page pose depends on focus: dragging the list hides
-    // the keyboard and keeps scrolling instead of leaving a dead chrome strip.
+    // Poses are focus-invariant, so a drag hides the keyboard and keeps scrolling.
     keyboardDismissMode: 'on-drag' as const,
     keyboardShouldPersistTaps: 'handled' as const,
     ListEmptyComponent: groupState.isLoading ? (

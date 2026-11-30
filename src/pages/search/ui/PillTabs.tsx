@@ -1,10 +1,8 @@
-import { BlurView } from 'expo-blur'
 import { Fragment, type ReactElement } from 'react'
-import { Platform, ScrollView, View } from 'react-native'
-import { GLASS } from 'shared/ui'
-import { useTheme } from 'shared/ui/theme'
-import { getScopeTrackFill, styles } from './PillTabs.styles'
+import { ScrollView, View } from 'react-native'
+import { styles } from './PillTabs.styles'
 import { PillTabSegment } from './PillTabSegment'
+import { PillTabsScopeTrack } from './PillTabsScopeTrack'
 
 export interface PillTabItem {
   disabled?: boolean
@@ -20,7 +18,7 @@ interface PillTabsProps {
   stretch?: boolean
   value: string
   /**
-   * `scope` — card track with a blurred cast shadow and gray selection.
+   * `scope` — glass pill track with a gray selection.
    * `results` — trackless row of standalone labels; the selected item is an accent pill.
    */
   variant?: 'results' | 'scope'
@@ -37,12 +35,7 @@ export const PillTabs = ({
   variant = 'scope',
   wrapItem,
 }: PillTabsProps) => {
-  const { isLight } = useTheme()
   const isResults = variant === 'results'
-  // Web cannot feather the two native layers (see trackWebShadow), so there the
-  // shadow lives on the track itself instead.
-  const isWeb = Platform.OS === 'web'
-  const trackFill = getScopeTrackFill(isLight)
 
   const content = items.map(item => {
     const pill = (
@@ -76,38 +69,12 @@ export const PillTabs = ({
       </ScrollView>
     )
 
-  const shadowedTrack = (
-    <View style={stretch ? styles.scopeTrackWrapper : undefined}>
-      {!isWeb && <View style={styles.shadowBody} testID='pill-tabs-shadow-body' />}
-      {!isWeb && (
-        <BlurView
-          // Decorative feather layer with no blur target: selecting a dimezis
-          // method would make expo-blur warn and fall back to `none` anyway.
-          blurMethod='none'
-          style={styles.shadowBlur}
-          testID='pill-tabs-shadow-blur'
-          intensity={GLASS.blur.intensity}
-          tint={isLight ? 'light' : 'dark'}
-        />
-      )}
-      <View
-        testID='pill-tabs-track'
-        style={[
-          styles.track,
-          { backgroundColor: trackFill },
-          isWeb && styles.trackWebShadow,
-          stretch && styles.trackStretch,
-        ]}
-      >
-        {content}
-      </View>
-    </View>
-  )
+  const track = <PillTabsScopeTrack stretch={stretch}>{content}</PillTabsScopeTrack>
 
   if (stretch)
     return (
       <View style={styles.scopeRow} testID='pill-tabs-stretch-row'>
-        {shadowedTrack}
+        {track}
       </View>
     )
 
@@ -119,7 +86,7 @@ export const PillTabs = ({
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={styles.scopeScrollContent}
     >
-      {shadowedTrack}
+      {track}
     </ScrollView>
   )
 }

@@ -16,7 +16,8 @@ const SEARCH_PLACEHOLDER = 'Проповеди, проповедники, наз
 
 // The magnifier lives in the morphing search frame as its always-mounted first
 // child; this component is only the field's content row. Suggestions render as
-// the floating dropdown while the field is focused.
+// the floating dropdown while the field is focused, unless the host page owns
+// an in-flow list under the field (`showSuggestions={false}`).
 export const SearchBar = ({
   contextLabel,
   isOpen,
@@ -24,6 +25,7 @@ export const SearchBar = ({
   isVisible,
   onFocusChange,
   onSubmit,
+  showSuggestions = true,
 }: {
   contextLabel?: string
   isOpen?: boolean
@@ -31,6 +33,7 @@ export const SearchBar = ({
   isVisible?: boolean
   onFocusChange?: (isFocused: boolean) => void
   onSubmit?: () => void
+  showSuggestions?: boolean
 }) => {
   const { currentTheme } = useTheme()
   const [isOpenAtom] = useAtom(isSearchOpenAtom)
@@ -97,7 +100,7 @@ export const SearchBar = ({
         />
       )}
       {!isQueryEmpty && <SearchBarClearButton onPress={handleClearQuery} />}
-      {isFocused && !hasSelectedSuggestion && (
+      {showSuggestions && isFocused && !hasSelectedSuggestion && (
         <SearchSuggestions
           query={inputValue}
           onSelect={suggestion => handleSelectSuggestion(suggestion.value)}

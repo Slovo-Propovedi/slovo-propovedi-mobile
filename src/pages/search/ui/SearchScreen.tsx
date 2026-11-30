@@ -5,20 +5,20 @@ import { searchQueryAtom } from 'features/sermon-search'
 import { type PlaylistData } from 'entities/playlist'
 import { isSearchHistoryLoadedAtom, loadSearchHistoryAction } from 'entities/search-history'
 import { type AudioPlayerData, type SermonData } from 'entities/sermon'
-import { EmptyState } from 'shared/ui'
 import { INDENTS } from 'shared/ui/theme'
 import { type SearchGroup } from '../lib/searchGroup'
 import { MIN_RESULTS_VIEW_LENGTH } from '../lib/searchThresholds'
 import { usePagedSearch } from '../lib/usePagedSearch'
 import { useResultsTransition } from '../lib/useResultsTransition'
 import { useSearchResultActions } from '../lib/useSearchResultActions'
-import { RecentSearchesSection } from './RecentSearchesSection'
+import { useSearchSubmit } from '../lib/useSearchSubmit'
+import { submittedSearchQueryAtom } from '../model/searchSession'
 import { SearchChrome } from './SearchChrome'
+import { SearchMorphBlock } from './SearchMorphBlock'
+import { SearchPageContent } from './SearchPageContent'
 import { SearchPageField } from './SearchPageField'
-import { SearchResultsView } from './SearchResultsView'
-import { type SearchScope } from './SearchScopeTabs'
-
-const READ_PLACEHOLDER = 'Раздел «Читать» скоро появится'
+import { SEARCH_SCOPE_LABELS, type SearchScope } from './searchScopeLabels'
+import { SearchSuggestionsBlock } from './SearchSuggestionsBlock'
 
 const toSearchGroup = (key: string): SearchGroup => {
   if (key === 'playlists') return 'playlists'
@@ -41,11 +41,16 @@ export const SearchScreen = ({
   onSermonPress: (sermon: SermonData) => void
 }) => {
   const [query] = useAtom(searchQueryAtom)
+  const [submittedQuery] = useAtom(submittedSearchQueryAtom)
   const [isHistoryLoaded] = useAtom(isSearchHistoryLoadedAtom)
   const loadSearchHistory = useAction(loadSearchHistoryAction)
   const [scope, setScope] = useState<SearchScope>('listen')
   const [group, setGroup] = useState<SearchGroup>('sermons')
+  const [isFieldFocused, setIsFieldFocused] = useState(false)
+  const handleSubmit = useSearchSubmit()
   const showResults = query.trim().length >= MIN_RESULTS_VIEW_LENGTH
+  // Pure derivation: editing or clearing the query un-submits by itself.
+  const isSubmitted = submittedQuery !== null && submittedQuery === query
   const paged = usePagedSearch(scope === 'listen' ? query : '')
   const firstSermon = paged.sermons.items[0]
   const { handlePreacherPress, handleRemoveFromSearchHistory, handleSermonPress } =
@@ -67,47 +72,44 @@ export const SearchScreen = ({
     setGroup(toSearchGroup(key))
   }, [])
 
-  const { categoriesStyle, isResultsSettled, scopeStyle, titleStyle } =
-    useResultsTransition(showResults)
-
-  // Ruling: the results pose has no «Поиск» title — the group select takes its
-  // place. The field keeps one flow slot in both poses, so the chrome above it
-  // folds away (and the category pills unfold below it) instead of jumping.
-  const content = showResults ? (
-    scope === 'read' ? (
-      <EmptyState message={READ_PLACEHOLDER} />
-    ) : (
-      <SearchResultsView
-        group={group}
-        paged={paged}
-        query={query}
-        tabsStyle={categoriesStyle}
-        onChangeGroup={handleGroupChange}
-        onSermonPress={handleSermonPress}
-        onPlaylistPress={onPlaylistPress}
-        onAddToPlaylist={onAddToPlaylist}
-        onPreacherPress={handlePreacherPress}
-        onRemoveFromSearchHistory={handleRemoveFromSearchHistory}
-      />
-    )
-  ) : scope === 'read' ? (
-    <EmptyState message={READ_PLACEHOLDER} />
-  ) : (
-    <RecentSearchesSection onPress={handleSermonPress} onAddToPlaylist={onAddToPlaylist} />
-  )
+  // The title folds off the query threshold; the scope ⇄ group slot folds off
+  // the submitted pose. Two independent clocks keep the drivers separate.
+  const { isSettled, titleStyle } = useResultsTransition(showResults)
+  const { categoriesStyle, scopeStyle } = useResultsTransition(isSubmitted)
+  const showSuggestions =
+    isFieldFocused && query.trim() !== '' && !isSubmitted && scope === 'listen'
 
   return (
     <View style={styles.container}>
-      <SearchChrome
+      <SearchChrome titleStyle={titleStyle} isHidden={showResults && isSettled} />
+      <SearchPageField
+        onSubmit={handleSubmit}
+        isSubmitted={isSubmitted}
+        onFocusChange={setIsFieldFocused}
+        contextLabel={SEARCH_SCOPE_LABELS[scope]}
+      />
+      <SearchMorphBlock
+        group={group}
         scope={scope}
         scopeStyle={scopeStyle}
-        titleStyle={titleStyle}
-        onChange={handleScopeChange}
-        isHidden={showResults && isResultsSettled}
-        isScopeClipped={showResults || isResultsSettled}
+        isExpanded={isSubmitted}
+        categoriesStyle={categoriesStyle}
+        onChangeGroup={handleGroupChange}
+        onChangeScope={handleScopeChange}
       />
-      <SearchPageField />
-      {content}
+      {showSuggestions && <SearchSuggestionsBlock query={query} />}
+      <SearchPageContent
+        group={group}
+        paged={paged}
+        query={query}
+        scope={scope}
+        showResults={showResults}
+        onAddToPlaylist={onAddToPlaylist}
+        onPlaylistPress={onPlaylistPress}
+        onSermonPress={handleSermonPress}
+        onPreacherPress={handlePreacherPress}
+        onRemoveFromSearchHistory={handleRemoveFromSearchHistory}
+      />
     </View>
   )
 }

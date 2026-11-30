@@ -1,7 +1,8 @@
 import { type ColorValue, type StyleProp, Text, type ViewStyle } from 'react-native'
+import { getGlassFill } from 'shared/ui'
 import { PressableButton } from 'shared/ui/pressable-button'
 import { useTheme, withAlpha } from 'shared/ui/theme'
-import { getScopeTrackFill, styles } from './PillTabs.styles'
+import { styles } from './PillTabs.styles'
 
 // Gray selection overlay on the scope track: subtle on the white track, clearly
 // lighter on the pure-black one where a 10% black overlay disappears.
@@ -10,13 +11,13 @@ const SCOPE_SELECTED_ALPHA = { dark: 0.18, light: 0.1 } as const
 const getScopeSelectedFill = (isLight: boolean, text: ColorValue) =>
   withAlpha(text, isLight ? SCOPE_SELECTED_ALPHA.light : SCOPE_SELECTED_ALPHA.dark)
 
-// Unselected cells paint the surface they sit on — the scope track or the page
-// background. Android routes touches across a view only when it has a real
+// Unselected cells paint the surface they sit on — the glass scope track or the
+// page background. Android routes touches across a view only when it has a real
 // background drawable (transparent and near-invisible alphas behave as none —
 // user-verified on device), so the fill is needed for the hit area even though
-// it is invisible by design: it blends with the surrounding surface.
+// it is invisible by design: it blends with the surrounding glass.
 const getUnselectedFill = (isResults: boolean, isLight: boolean, background: ColorValue) =>
-  isResults ? background : getScopeTrackFill(isLight)
+  isResults ? background : getGlassFill(isLight)
 
 // In results the accent fill marks the selection, so the contrast comes from
 // boldness of the unselected labels instead of the selected one.

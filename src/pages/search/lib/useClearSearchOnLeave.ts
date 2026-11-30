@@ -6,7 +6,7 @@ import {
   isSearchRoutePath,
   resetSearchSession,
 } from 'features/sermon-search/@x/barMorph'
-import { searchSessionNonceAtom } from '../model/searchSession'
+import { searchSessionNonceAtom, submittedSearchQueryAtom } from '../model/searchSession'
 
 /**
  * Syncs the search session with the `/search` route ownership of the screen.
@@ -42,6 +42,7 @@ export const useClearSearchOnLeave = (pathname: string) => {
     if (!wasSearch || isSearch) return
 
     void resetSession()
+    submittedSearchQueryAtom(ctx, null)
     searchSessionNonceAtom(ctx, ctx.get(searchSessionNonceAtom) + 1)
     Keyboard.dismiss()
   }, [pathname, ctx, requestFocus, resetSession])

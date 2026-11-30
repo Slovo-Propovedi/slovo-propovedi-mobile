@@ -4,6 +4,7 @@ import { type ReactElement } from 'react'
 import { StyleSheet } from 'react-native'
 import { type TestInstance } from 'test-renderer'
 import { isSearchFieldFocusedAtom, searchQueryAtom } from 'features/sermon-search'
+import { distinctValuesAtom } from 'features/sermon-search/model-distinctValues'
 import { useFeatureFlag } from 'entities/feature-flags'
 import { searchHistoryAtom } from 'entities/search-history'
 import { type AudioPlayerData, type SermonData } from 'entities/sermon'
@@ -14,6 +15,7 @@ import { isBarCollapsedAtom, setBarCollapsed } from 'shared/ui/layout'
 import { INDENTS } from 'shared/ui/theme'
 import { type PagedSearch } from '../lib/pagedGroup'
 import { usePagedSearch } from '../lib/usePagedSearch'
+import { submittedSearchQueryAtom } from '../model/searchSession'
 import { PillTabs } from './PillTabs'
 import { SearchScreen } from './SearchScreen'
 
@@ -101,11 +103,14 @@ const GROUP_TABS_ID = 'search-group-tabs'
 const TITLE_BLOCK_ID = 'search-title-block'
 const SCOPE_BLOCK_ID = 'search-scope-block'
 const TITLE_BLOCK_HEIGHT = 48
-const SCOPE_BLOCK_HEIGHT = 60
+// The scope row: the 40pt glass track plus its 4/8 row paddings.
+const SCOPE_BLOCK_HEIGHT = 52
 const CATEGORY_ROW_HEIGHT = 44
 const CLEAR_LABEL = 'Очистить'
 const CANCEL_LABEL = 'Отмена'
 const CLEAR_DIALOG_TITLE = 'Очистить историю поиска?'
+const SUGGESTION = 'Иван Златоуст'
+const SUGGESTION_LABEL = `${SUGGESTION}, проповедник`
 
 const SERMON: SermonData = {
   artist: 'Иван',
@@ -158,9 +163,9 @@ const getScrollables = () =>
       instance.props.keyboardShouldPersistTaps === 'handled' && instance.props.horizontal !== true,
   ) ?? []
 
-// Depth-first render order: lets a test assert that the page field sits after
-// the scope select on the main page and before the results select while a query
-// is active, without depending on host-specific layout APIs.
+// Depth-first render order: lets a test assert that the page field sits above
+// the scope select and the results select, without depending on host-specific
+// layout APIs.
 const findNodeIndex = (predicate: (node: TestInstance) => boolean) =>
   (screen.root?.queryAll(() => true) ?? []).findIndex(predicate)
 
@@ -170,22 +175,46 @@ const getScopeTabsIndex = () => findNodeIndex(node => node.props.testID === 'pil
 
 const getResultsTabsIndex = () => findNodeIndex(node => node.props.testID === GROUP_TABS_ID)
 
+// Both morph rows stay mounted; the collapsed one is aria-hidden, which RNTL
+// hides from queries, so style assertions opt into hidden elements.
+const getScopeBlock = () => screen.getByTestId(SCOPE_BLOCK_ID, { includeHiddenElements: true })
+
+const getGroupTabs = () => screen.getByTestId(GROUP_TABS_ID, { includeHiddenElements: true })
+
+const focusField = async () => {
+  await act(async () => {
+    fireEvent(screen.getByPlaceholderText(SEARCH_PLACEHOLDER), 'focus')
+  })
+}
+
+const submitField = async () => {
+  await act(async () => {
+    fireEvent(screen.getByPlaceholderText(SEARCH_PLACEHOLDER), 'submitEditing')
+  })
+}
+
 const renderScreen = async ({
+  distinctValues,
   focused = false,
   history,
   paged = createPaged(),
   query = '',
   readEnabled = false,
+  submitted = false,
 }: {
+  distinctValues?: { artists: string[]; books: string[] }
   focused?: boolean
   history?: SermonData[]
   paged?: PagedSearch
   query?: string
   readEnabled?: boolean
+  submitted?: boolean
 } = {}) => {
   const ctx = createCtx()
   searchQueryAtom(ctx, query)
   isSearchFieldFocusedAtom(ctx, focused)
+  submittedSearchQueryAtom(ctx, submitted ? query : null)
+  if (distinctValues) distinctValuesAtom(ctx, distinctValues)
   if (history) searchHistoryAtom(ctx, history.map(historyEntry))
   mockUsePagedSearch.mockReturnValue(paged)
   mockUseFeatureFlag.mockReturnValue(readEnabled)
@@ -237,13 +266,13 @@ describe('<SearchScreen>', () => {
     expect(screen.getByText(SERMON.title)).toBeTruthy()
   })
 
-  test('renders the search field under the scope tabs on the main page', async () => {
+  test('renders the scope tabs under the search field on the main page', async () => {
     await renderScreen({ history: [SERMON] })
 
     const fieldIndex = getFieldIndex()
 
     expect(fieldIndex).toBeGreaterThanOrEqual(0)
-    expect(fieldIndex).toBeGreaterThan(getScopeTabsIndex())
+    expect(fieldIndex).toBeLessThan(getScopeTabsIndex())
   })
 
   test('renders the search field above the results content', async () => {
@@ -251,6 +280,7 @@ describe('<SearchScreen>', () => {
       focused: true,
       paged: createPaged({ sermons: createGroup([SERMON]) }),
       query: 'вера',
+      submitted: true,
     })
 
     const fieldIndex = getFieldIndex()
@@ -275,9 +305,7 @@ describe('<SearchScreen>', () => {
     })
     expect(ctx.get(isBarCollapsedAtom)).toBe(true)
 
-    await act(async () => {
-      fireEvent(screen.getByPlaceholderText(SEARCH_PLACEHOLDER), 'focus')
-    })
+    await focusField()
 
     expect(ctx.get(isBarCollapsedAtom)).toBe(false)
   })
@@ -304,11 +332,12 @@ describe('<SearchScreen>', () => {
     expect(container).toBeDefined()
   })
 
-  test('shows group pills and the selected group results for an active query', async () => {
+  test('shows group pills and the selected group results for a submitted query', async () => {
     const { onSermonPress } = await renderScreen({
       focused: true,
       paged: createPaged({ sermons: createGroup([SERMON]) }),
       query: 'вера',
+      submitted: true,
     })
 
     expect(screen.getByRole('button', { name: 'Проповеди' })).toBeSelected()
@@ -322,7 +351,11 @@ describe('<SearchScreen>', () => {
   })
 
   test('keeps the results visible when the field blurs with an active query', async () => {
-    await renderScreen({ paged: createPaged({ sermons: createGroup([SERMON]) }), query: 'вера' })
+    await renderScreen({
+      paged: createPaged({ sermons: createGroup([SERMON]) }),
+      query: 'вера',
+      submitted: true,
+    })
 
     expect(screen.queryByRole('header', { name: 'Поиск' })).toBeNull()
     expect(screen.getByText(SERMON.title)).toBeTruthy()
@@ -334,6 +367,7 @@ describe('<SearchScreen>', () => {
       focused: true,
       paged: createPaged({ playlists: createGroup([PLAYLIST]) }),
       query: 'вера',
+      submitted: true,
     })
 
     await fireEvent.press(screen.getByRole('button', { name: 'Плейлисты' }))
@@ -347,6 +381,7 @@ describe('<SearchScreen>', () => {
       focused: true,
       paged: createPaged({ playlists: createGroup([PLAYLIST]) }),
       query: 'вера',
+      submitted: true,
     })
 
     // The group row is the only pill row that is a horizontal ScrollView. Its
@@ -370,6 +405,7 @@ describe('<SearchScreen>', () => {
       focused: true,
       paged: createPaged({ preachers: createGroup([PREACHER]) }),
       query: 'вера',
+      submitted: true,
     })
 
     await fireEvent.press(screen.getByRole('button', { name: 'Проповедники' }))
@@ -378,59 +414,52 @@ describe('<SearchScreen>', () => {
     expect(onPreacherPress).toHaveBeenCalledWith(PREACHER)
   })
 
-  test('hides the scope tabs and recents from three characters', async () => {
-    await renderScreen({ focused: true, history: [SERMON], query: 'вер' })
+  test('keeps the scope pill and shows in-flow suggestions while typing an unsubmitted query', async () => {
+    await renderScreen({ distinctValues: { artists: [SUGGESTION], books: [] } })
+    await focusField()
 
-    expect(screen.queryByRole('button', { name: 'Слушать' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Читать' })).toBeNull()
-    expect(screen.queryByText(RECENT_SEARCHES_TITLE)).toBeNull()
-    expect(screen.getByRole('button', { name: 'Проповеди' })).toBeTruthy()
-  })
-
-  test('brings the scope tabs back when the query is cleared', async () => {
-    const { ctx } = await renderScreen({ focused: true, query: 'вер' })
-
-    await act(async () => {
-      searchQueryAtom(ctx, '')
-    })
+    await fireEvent.changeText(screen.getByPlaceholderText(SEARCH_PLACEHOLDER), 'иван')
 
     expect(screen.getByRole('button', { name: 'Слушать' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: SUGGESTION_LABEL })).toBeTruthy()
+    // The group tabs stay hidden until the query is submitted.
+    expect(screen.queryByRole('button', { name: 'Проповеди' })).toBeNull()
   })
 
-  test('folds the page title and scope select away when the results pose takes over', async () => {
+  test('fills the query from a suggestion without submitting or leaving the field', async () => {
+    const { ctx } = await renderScreen({ distinctValues: { artists: [SUGGESTION], books: [] } })
+    await focusField()
+    await fireEvent.changeText(screen.getByPlaceholderText(SEARCH_PLACEHOLDER), 'иван')
+
+    await fireEvent.press(screen.getByRole('button', { name: SUGGESTION_LABEL }))
+
+    expect(ctx.get(searchQueryAtom)).toBe(SUGGESTION)
+    expect(ctx.get(submittedSearchQueryAtom)).toBeNull()
+    expect(getScopeBlock()).toHaveStyle({ height: SCOPE_BLOCK_HEIGHT })
+  })
+
+  test('folds the page title away once the query reaches the results threshold', async () => {
     const { ctx } = await renderScreen({ focused: true, history: [SERMON] })
 
     expect(screen.getByTestId(TITLE_BLOCK_ID)).toHaveStyle({
       height: TITLE_BLOCK_HEIGHT,
       opacity: 1,
     })
-    expect(screen.getByTestId(SCOPE_BLOCK_ID)).toHaveStyle({
-      height: SCOPE_BLOCK_HEIGHT,
-      opacity: 1,
-    })
-    expect(screen.queryByTestId(GROUP_TABS_ID)).toBeNull()
 
     await act(async () => {
       searchQueryAtom(ctx, 'вера')
     })
-
-    // The flip starts the morph; its first frame still carries the whole chrome.
-    expect(screen.getByTestId(TITLE_BLOCK_ID)).toHaveStyle({
-      height: TITLE_BLOCK_HEIGHT,
-      opacity: 1,
-    })
-
     await act(async () => {
       advanceMorphFrames()
     })
 
-    // Landed: the space above the field is gone and the chrome is unmounted.
     expect(screen.queryByTestId(TITLE_BLOCK_ID)).toBeNull()
-    expect(screen.queryByTestId(SCOPE_BLOCK_ID)).toBeNull()
-    expect(screen.getByTestId(GROUP_TABS_ID)).toHaveStyle({
-      height: CATEGORY_ROW_HEIGHT,
+    // The scope pill is driven by the submitted pose, not by the query length.
+    expect(getScopeBlock()).toHaveStyle({
+      height: SCOPE_BLOCK_HEIGHT,
       opacity: 1,
     })
+    expect(screen.getByRole('button', { name: 'Слушать' })).toBeTruthy()
   })
 
   test('keeps the title half folded on an intermediate morph frame', async () => {
@@ -452,15 +481,84 @@ describe('<SearchScreen>', () => {
     expect(titleStyle.height).toBeLessThan(TITLE_BLOCK_HEIGHT)
   })
 
-  test('unfolds the category pills from under the field after the chrome folds', async () => {
-    const { buildElement, ctx, rerender } = await renderScreen({ focused: true })
+  test('morphs the scope pill into the group tabs on submit', async () => {
+    const { ctx } = await renderScreen({ query: 'вера' })
 
+    expect(getScopeBlock()).toHaveStyle({
+      height: SCOPE_BLOCK_HEIGHT,
+      opacity: 1,
+    })
+    expect(getGroupTabs()).toHaveStyle({ height: 0, opacity: 0 })
+
+    await submitField()
     await act(async () => {
-      searchQueryAtom(ctx, 'вера')
+      advanceMorphFrames()
     })
 
+    expect(ctx.get(submittedSearchQueryAtom)).toBe('вера')
+    expect(getScopeBlock()).toHaveStyle({ height: 0, opacity: 0 })
+    expect(getGroupTabs()).toHaveStyle({
+      height: CATEGORY_ROW_HEIGHT,
+      opacity: 1,
+    })
+    expect(screen.queryByRole('button', { name: 'Слушать' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Проповеди' })).toBeSelected()
+  })
+
+  test('hides the suggestions once the query is submitted', async () => {
+    await renderScreen({ distinctValues: { artists: [SUGGESTION], books: [] }, query: 'вера' })
+    await focusField()
+    await fireEvent.changeText(screen.getByPlaceholderText(SEARCH_PLACEHOLDER), 'иван')
+
+    expect(screen.getByRole('button', { name: SUGGESTION_LABEL })).toBeTruthy()
+
+    await submitField()
+
+    expect(screen.queryByRole('button', { name: SUGGESTION_LABEL })).toBeNull()
+  })
+
+  test('ignores a submit below the results threshold', async () => {
+    const { ctx } = await renderScreen({ query: 'ве' })
+
+    await submitField()
+    await act(async () => {
+      advanceMorphFrames()
+    })
+
+    expect(ctx.get(submittedSearchQueryAtom)).toBeNull()
+    expect(getScopeBlock()).toHaveStyle({
+      height: SCOPE_BLOCK_HEIGHT,
+      opacity: 1,
+    })
+    expect(screen.getByRole('button', { name: 'Слушать' })).toBeTruthy()
+  })
+
+  test('un-submits and brings the scope pill back when the query changes', async () => {
+    const { ctx } = await renderScreen({ query: 'вера', submitted: true })
+
+    await act(async () => {
+      searchQueryAtom(ctx, 'вер')
+    })
+    await act(async () => {
+      advanceMorphFrames()
+    })
+
+    expect(getScopeBlock()).toHaveStyle({
+      height: SCOPE_BLOCK_HEIGHT,
+      opacity: 1,
+    })
+    expect(getGroupTabs()).toHaveStyle({ height: 0, opacity: 0 })
+    expect(screen.queryByRole('button', { name: 'Проповеди' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Слушать' })).toBeTruthy()
+  })
+
+  test('unfolds the group tabs from under the field after submit', async () => {
+    const { buildElement, rerender } = await renderScreen({ query: 'вера' })
+
+    await submitField()
+
     // First frame: categories exist below the field but are still folded away.
-    expect(screen.getByTestId(GROUP_TABS_ID)).toHaveStyle({ height: 0, opacity: 0 })
+    expect(getGroupTabs()).toHaveStyle({ height: 0, opacity: 0 })
     expect(getFieldIndex()).toBeLessThan(getResultsTabsIndex())
 
     await act(async () => {
@@ -470,26 +568,27 @@ describe('<SearchScreen>', () => {
       rerender(buildElement())
     })
 
-    // The title folded first; the pills wait for it to get out of the way.
-    expect(screen.getByTestId(GROUP_TABS_ID)).toHaveStyle({ height: 0 })
+    // The pills wait until the scope track has mostly folded.
+    expect(getGroupTabs()).toHaveStyle({ height: 0 })
 
     await act(async () => {
       advanceMorphFrames()
     })
 
-    expect(screen.getByTestId(GROUP_TABS_ID)).toHaveStyle({
+    expect(getGroupTabs()).toHaveStyle({
       height: CATEGORY_ROW_HEIGHT,
       opacity: 1,
     })
   })
 
-  test('keeps the chosen scope through a fold and unfold cycle', async () => {
+  test('keeps the chosen scope through a submit and reset cycle', async () => {
     const { ctx } = await renderScreen({ focused: true, readEnabled: true })
 
     await fireEvent.press(screen.getByRole('button', { name: 'Читать' }))
     await act(async () => {
       searchQueryAtom(ctx, 'вера')
     })
+    await submitField()
     await act(async () => {
       advanceMorphFrames()
     })
@@ -507,7 +606,7 @@ describe('<SearchScreen>', () => {
   })
 
   test('renders the group select in the results style', async () => {
-    await renderScreen({ focused: true, query: 'вера' })
+    await renderScreen({ focused: true, query: 'вера', submitted: true })
 
     expect(getTabsProps('sermons')?.variant).toBe('results')
   })
@@ -519,9 +618,9 @@ describe('<SearchScreen>', () => {
   })
 
   test('adds extra space below the results select', async () => {
-    await renderScreen({ focused: true, query: 'вера' })
+    await renderScreen({ focused: true, query: 'вера', submitted: true })
 
-    expect(screen.getByTestId(GROUP_TABS_ID)).toHaveStyle({ marginBottom: INDENTS.medium })
+    expect(getGroupTabs()).toHaveStyle({ marginBottom: INDENTS.medium })
   })
 
   test('explains that the read scope is unavailable when its flag is off', async () => {
@@ -627,6 +726,7 @@ describe('<SearchScreen>', () => {
       focused: true,
       paged: createPaged({ sermons: createGroup([SERMON]) }),
       query: 'вера',
+      submitted: true,
     })
 
     const scrollables = getScrollables()

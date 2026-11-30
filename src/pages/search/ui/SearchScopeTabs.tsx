@@ -2,8 +2,7 @@ import { UNAVAILABLE_TAB_MESSAGE, UNAVAILABLE_TAB_TITLE } from 'widgets/tab-bar/
 import { useFeatureFlag } from 'entities/feature-flags'
 import { showInfo } from 'shared/model/info-dialog'
 import { type PillTabItem, PillTabs } from './PillTabs'
-
-export type SearchScope = 'listen' | 'read'
+import { SEARCH_SCOPE_LABELS, type SearchScope } from './searchScopeLabels'
 
 export const SearchScopeTabs = ({
   onChange,
@@ -14,8 +13,8 @@ export const SearchScopeTabs = ({
 }) => {
   const isReadEnabled = useFeatureFlag('read')
   const items: PillTabItem[] = [
-    { key: 'listen', label: 'Слушать' },
-    { disabled: !isReadEnabled, key: 'read', label: 'Читать' },
+    { key: 'listen', label: SEARCH_SCOPE_LABELS.listen },
+    { disabled: !isReadEnabled, key: 'read', label: SEARCH_SCOPE_LABELS.read },
   ]
 
   const handleDisabledPress = () => {

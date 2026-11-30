@@ -32,7 +32,9 @@ export const searchScenario: OnboardingScenario = {
     },
     {
       // Same target id as the old compact results: it wraps the «Проповеди» group
-      // pill, which switches the full paginated list below.
+      // pill, which switches the full paginated list below. The pill only exists in
+      // the submitted pose, so entering the card commits the demo query first.
+      actionOnEnterId: 'submit-search-query',
       targetId: 'search-results.group-sermons',
       text: 'Результаты разложены по вкладкам «Проповеди», «Плейлисты» и «Проповедники»: переключите вкладку — под ней полный список с бесконечной прокруткой.',
       title: 'Вкладки результатов',

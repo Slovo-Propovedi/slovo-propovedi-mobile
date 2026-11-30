@@ -1,9 +1,13 @@
-import { act } from '@testing-library/react-native'
-import { Platform } from 'react-native'
+import { act, fireEvent, screen } from '@testing-library/react-native'
+import { Keyboard, Platform } from 'react-native'
 import { searchQueryAtom } from 'features/sermon-search/@x/barMorph'
 import { createKeyDownEvent, installFakeDom } from 'shared/lib/testing'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
 import { SearchPageField } from './SearchPageField'
+
+const SEARCH_PLACEHOLDER = 'Проповеди, проповедники, название книги'
+const CANCEL_LABEL = 'Закрыть поиск'
+const dismissSpy = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => {})
 
 const mockBack = jest.fn()
 const mockNavigate = jest.fn()
@@ -89,5 +93,54 @@ describe('<SearchPageField>', () => {
       restorePlatform.restore()
       dom.restore()
     }
+  })
+
+  test('forwards focus changes through the optional onFocusChange prop', async () => {
+    const onFocusChange = jest.fn()
+    await renderWithProviders(<SearchPageField onFocusChange={onFocusChange} />)
+    const input = screen.getByPlaceholderText(SEARCH_PLACEHOLDER)
+
+    await act(async () => {
+      fireEvent(input, 'focus')
+    })
+    expect(onFocusChange).toHaveBeenLastCalledWith(true)
+
+    await act(async () => {
+      fireEvent(input, 'blur')
+    })
+    expect(onFocusChange).toHaveBeenLastCalledWith(false)
+  })
+
+  test('clears the query and dismisses the keyboard from the cancel button', async () => {
+    const ctx = getSharedTestCtx()
+    searchQueryAtom(ctx, 'вера')
+    await renderField()
+
+    await act(async () => {
+      fireEvent(screen.getByPlaceholderText(SEARCH_PLACEHOLDER), 'focus')
+    })
+    await fireEvent.press(screen.getByLabelText(CANCEL_LABEL))
+
+    expect(ctx.get(searchQueryAtom)).toBe('')
+    expect(dismissSpy).toHaveBeenCalledTimes(1)
+  })
+
+  test('forwards the keyboard submit to the page owner', async () => {
+    const onSubmit = jest.fn()
+    await renderWithProviders(<SearchPageField onSubmit={onSubmit} />)
+
+    await act(async () => {
+      fireEvent(screen.getByPlaceholderText(SEARCH_PLACEHOLDER), 'submitEditing')
+    })
+
+    expect(onSubmit).toHaveBeenCalledTimes(1)
+  })
+
+  test('shows the submitted query with its scope context when unfocused', async () => {
+    const ctx = getSharedTestCtx()
+    searchQueryAtom(ctx, 'вера')
+    await renderWithProviders(<SearchPageField isSubmitted contextLabel='Слушать' />, { ctx })
+
+    expect(screen.getByText(/в Слушать/, { includeHiddenElements: true })).toBeTruthy()
   })
 })

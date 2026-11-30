@@ -1,8 +1,7 @@
 import { useAtom, useCtx } from '@reatom/npm-react'
-import { Fragment, useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import Animated from 'react-native-reanimated'
-import { SearchResultsRow, SearchRowSeparator } from 'features/sermon-search'
 import {
   clearSearchHistoryAction,
   removeSearchEntryAction,
@@ -13,6 +12,7 @@ import { ConfirmDialog } from 'shared/ui/confirm-dialog'
 import { useScreenChromePadding } from 'shared/ui/layout'
 import { PressableButton } from 'shared/ui/pressable-button'
 import { FONT_SIZES, INDENTS, useTheme } from 'shared/ui/theme'
+import { RecentSearchesRows } from './RecentSearchesRows'
 
 const SECTION_TITLE = 'Недавние поиски'
 const CLEAR_LABEL = 'Очистить'
@@ -81,18 +81,12 @@ export const RecentSearchesSection = ({
             <Text style={[styles.clear, { color: currentTheme.primary }]}>{CLEAR_LABEL}</Text>
           </PressableButton>
         </View>
-        {history.map(entry => (
-          <Fragment key={entry.sermon.id}>
-            <SearchResultsRow
-              inHistory={false}
-              onPress={onPress}
-              sermon={entry.sermon}
-              onAddToPlaylist={onAddToPlaylist}
-              onRemoveFromSearchHistory={removeHandlers.get(entry.sermon.id)}
-            />
-            <SearchRowSeparator />
-          </Fragment>
-        ))}
+        <RecentSearchesRows
+          entries={history}
+          onPress={onPress}
+          removeHandlers={removeHandlers}
+          onAddToPlaylist={onAddToPlaylist}
+        />
         <Animated.View style={bottomChromeSpaceStyle} />
       </ScrollView>
       <ConfirmDialog

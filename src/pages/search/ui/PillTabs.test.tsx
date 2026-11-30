@@ -1,9 +1,9 @@
 import { fireEvent, screen } from '@testing-library/react-native'
 import { Platform, StyleSheet } from 'react-native'
+import { type TestInstance } from 'test-renderer'
 import { renderWithProviders } from 'shared/mocks'
-import { GLASS } from 'shared/ui'
+import { getGlassFill } from 'shared/ui'
 import {
-  COLORS,
   DarkTheme,
   FONT_SIZES,
   INDENTS,
@@ -38,34 +38,13 @@ const SCOPE_ITEMS = [
 const TRACK_ID = 'pill-tabs-track'
 const SCROLL_ID = 'pill-tabs-scroll'
 const STRETCH_ROW_ID = 'pill-tabs-stretch-row'
-const SHADOW_BODY_ID = 'pill-tabs-shadow-body'
-const SHADOW_BLUR_ID = 'pill-tabs-shadow-blur'
-const TRACK_HEIGHT = 48
-const SEGMENT_HEIGHT = 42
-// Shadow body: the pill's shape shifted down so it peeks out under the track.
-const SHADOW_OFFSET_Y = 18
-// The backdrop blur frame is larger than the body on every side, which is what
-// feathers the body's edges.
-const SHADOW_FEATHER = 20
-const SHADOW_FILL = 'rgba(0, 0, 0, 0.09)'
+const TRACK_HEIGHT = 40
+const SEGMENT_HEIGHT = 34
 // The row itself only keeps a small shape-breathing gap under the pill.
 const SMALL_GAP = INDENTS.low
-// Theme-aware selection: subtle gray on the white track, clearly lighter on the
-// pure-black one. The theme is mocked so both branches are deterministic.
+// Theme-aware selection: subtle gray on the glass track, clearly lighter in the
+// dark theme. The theme is mocked so both branches are deterministic.
 const SELECTED_FILL = () => withAlpha(DarkTheme.text, 0.18)
-// Unselected cells paint the surface they sit on (the scope track / the page):
-// Android routes touches across the full view only when it has a background
-// drawable, and `transparent`/near-invisible alpha counts as none (device-
-// verified). Painting the surrounding color keeps the cell invisible by design.
-const TRACK_FILL = { dark: COLORS.black, light: COLORS.white } as const
-// Web cannot feather the native layers: react-native-web drops RN's array-form
-// `filter`, and expo-blur is only a thin `backdrop-filter` there. Safari renders
-// the same geometry (body shifted down) as a CSS box-shadow, but a box-shadow
-// spreads one low-alpha shape across the blur, so it needs a wider radius and a
-// denser fill to match the native feather's weight.
-const WEB_SHADOW_BLUR_RADIUS = 22
-const WEB_SHADOW_FILL = 'rgba(0, 0, 0, 0.13)'
-const WEB_SHADOW = `0px ${SHADOW_OFFSET_Y}px ${WEB_SHADOW_BLUR_RADIUS}px ${WEB_SHADOW_FILL}`
 
 const ORIGINAL_PLATFORM = Platform.OS
 
@@ -73,6 +52,18 @@ const trackStyle = () => StyleSheet.flatten(screen.getByTestId(TRACK_ID).props.s
 
 const segmentStyle = (label: string) =>
   StyleSheet.flatten(screen.getByRole('button', { name: label }).props.style)
+
+const findNodes = (predicate: (instance: TestInstance) => boolean) =>
+  screen.root?.queryAll(predicate) ?? []
+
+// The glass fill layer is absolutely positioned; the unselected segments paint
+// the same color but sit in the flow.
+const findGlassFill = (isLight: boolean) =>
+  findNodes(instance => {
+    const flat = StyleSheet.flatten(instance.props.style)
+
+    return flat?.position === 'absolute' && flat?.backgroundColor === getGlassFill(isLight)
+  })
 
 describe('<PillTabs>', () => {
   beforeEach(() => {
@@ -87,7 +78,7 @@ describe('<PillTabs>', () => {
     expect(screen.getByText(ITEMS[0].label)).toHaveStyle({ fontSize: FONT_SIZES.base })
   })
 
-  test('renders the segments inside one raised, pill-shaped track', async () => {
+  test('renders the segments inside one pill-shaped glass track', async () => {
     await renderWithProviders(<PillTabs items={ITEMS} value='sermons' onChange={jest.fn()} />)
 
     expect(screen.getByTestId(TRACK_ID)).toHaveStyle({
@@ -95,70 +86,25 @@ describe('<PillTabs>', () => {
       flexDirection: 'row',
       height: TRACK_HEIGHT,
     })
-    // Pure themed surface, not the off-white/dark-gray card token.
-    const fill = trackStyle().backgroundColor
-    expect(fill).not.toBe(DarkTheme.card)
-    expect(fill).toBe(COLORS.black)
-    // Android draws boxShadow as a background drawable clipped to the view, so
-    // an outset shadow degrades into an inner rim — the halo layer replaces it.
+    // Depth comes from the glass surface, not a themed slab or a shadow stack.
+    expect(trackStyle().backgroundColor).toBeUndefined()
     expect(trackStyle().boxShadow).toBeUndefined()
     expect(trackStyle().elevation).toBeUndefined()
+    expect(findGlassFill(false)).toHaveLength(1)
   })
 
-  test('casts the scope shadow as a pill-shaped body feathered by a backdrop blur', async () => {
-    await renderWithProviders(<PillTabs items={ITEMS} value='sermons' onChange={jest.fn()} />)
-
-    const body = screen.getByTestId(SHADOW_BODY_ID)
-    const bodyStyle = StyleSheet.flatten(body.props.style)
-
-    expect(body).toHaveStyle({
-      backgroundColor: SHADOW_FILL,
-      borderRadius: RADIUSES.round,
-      height: TRACK_HEIGHT,
-      pointerEvents: 'none',
-      position: 'absolute',
-    })
-    // Same shape as the pill, shifted down so it peeks out under the track.
-    expect(bodyStyle.left).toBe(0)
-    expect(bodyStyle.right).toBe(0)
-    expect(bodyStyle.top).toBe(SHADOW_OFFSET_Y)
-    expect(Number(bodyStyle.top)).toBeGreaterThan(0)
-    expect(Number(bodyStyle.top)).toBeLessThan(TRACK_HEIGHT)
-    // RN 0.88 filter blur (RenderEffect on Android 12+) feathers the body's
-    // edges in every direction, which BlurView alone cannot do without a target.
-    expect(bodyStyle.filter).toEqual([{ blur: 10 }])
-
-    const blur = screen.getByTestId(SHADOW_BLUR_ID)
-    const blurStyle = StyleSheet.flatten(blur.props.style)
-
-    expect(blur.props.intensity).toBe(GLASS.blur.intensity)
-    // A decorative feather layer has no blur target to capture, so it must ask
-    // for `none` explicitly: a dimezis method without `blurTarget` makes
-    // expo-blur warn and fall back anyway.
-    expect(blur.props.blurMethod).toBe('none')
-    expect(blur.props.blurTarget).toBeUndefined()
-    expect(['dark', 'light']).toContain(blur.props.tint)
-    expect(blur).toHaveStyle({ pointerEvents: 'none' })
-    // Larger frame than the body on every side — this is what feathers it.
-    expect(blurStyle.left).toBe(-SHADOW_FEATHER)
-    expect(blurStyle.right).toBe(-SHADOW_FEATHER)
-    expect(blurStyle.top).toBe(SHADOW_OFFSET_Y - SHADOW_FEATHER)
-    expect(blurStyle.bottom).toBe(-(SHADOW_OFFSET_Y + SHADOW_FEATHER))
-  })
-
-  test('web: casts the shadow as a CSS box-shadow on the track, without feather layers', async () => {
+  test('web: renders the same glass surface through the backdrop-filter path', async () => {
     Platform.OS = 'web'
 
     try {
       await renderWithProviders(<PillTabs items={ITEMS} value='sermons' onChange={jest.fn()} />)
 
-      // RNW cannot translate RN's array-form blur into CSS, and expo-blur on web
-      // is a 1px backdrop-filter — both feather layers would leave a hard edge.
-      expect(screen.queryByTestId(SHADOW_BODY_ID)).toBeNull()
-      expect(screen.queryByTestId(SHADOW_BLUR_ID)).toBeNull()
-      // The track itself carries the same geometry: pill shifted down 18px,
-      // blurred wider than on native, upper part hidden behind the opaque track.
-      expect(trackStyle().boxShadow).toBe(WEB_SHADOW)
+      const glassSheets = findNodes(
+        instance => StyleSheet.flatten(instance.props.style)?.backdropFilter !== undefined,
+      )
+
+      expect(glassSheets).toHaveLength(1)
+      expect(trackStyle().boxShadow).toBeUndefined()
     } finally {
       Platform.OS = ORIGINAL_PLATFORM
     }
@@ -172,21 +118,21 @@ describe('<PillTabs>', () => {
     expect(screen.getByRole('button', { name: 'Проповедники' })).not.toBeSelected()
   })
 
-  test('uses a subtle gray selection on a light track', async () => {
+  test('uses a subtle gray selection on a light glass track', async () => {
     mockUseTheme.mockReturnValue(LIGHT_CONTEXT)
     await renderWithProviders(<PillTabs items={ITEMS} value='playlists' onChange={jest.fn()} />)
 
-    expect(trackStyle().backgroundColor).toBe(COLORS.white)
+    expect(findGlassFill(true)).toHaveLength(1)
     expect(segmentStyle('Плейлисты').backgroundColor).toBe(withAlpha(LightTheme.text, 0.1))
-    // Unselected segments blend into the track with the track color itself.
-    expect(segmentStyle('Проповеди').backgroundColor).toBe(TRACK_FILL.light)
+    // Unselected segments paint the glass fill as their real Android drawable.
+    expect(segmentStyle('Проповеди').backgroundColor).toBe(getGlassFill(true))
   })
 
-  test('strengthens the scope selection fill on a dark track', async () => {
+  test('strengthens the scope selection fill on the dark glass track', async () => {
     mockUseTheme.mockReturnValue(DARK_CONTEXT)
     await renderWithProviders(<PillTabs items={ITEMS} value='playlists' onChange={jest.fn()} />)
 
-    expect(trackStyle().backgroundColor).toBe(COLORS.black)
+    expect(findGlassFill(false)).toHaveLength(1)
     expect(segmentStyle('Плейлисты').backgroundColor).toBe(SELECTED_FILL())
   })
 
@@ -202,18 +148,20 @@ describe('<PillTabs>', () => {
     expect(screen.getByText('Плейлисты')).toHaveStyle({ fontWeight: '600' })
   })
 
-  test('gives unselected scope segments the track color as their drawable', async () => {
+  test('gives unselected scope segments the glass fill as their drawable', async () => {
     await renderWithProviders(<PillTabs items={ITEMS} value='sermons' onChange={jest.fn()} />)
 
     const unselected = segmentStyle('Плейлисты')
 
-    expect(unselected.backgroundColor).toBe(TRACK_FILL.dark)
+    // A near-invisible alpha would count as no drawable on Android and drop the
+    // touch routing, so the cell paints the glass color it sits on.
+    expect(unselected.backgroundColor).toBe(getGlassFill(false))
     expect(unselected.borderWidth).toBeUndefined()
     expect(unselected.boxShadow).toBeUndefined()
     expect(unselected.elevation).toBeUndefined()
   })
 
-  test('keeps only a small gap in the scroll row so the halo can overflow it', async () => {
+  test('keeps only a small gap in the scroll row so the glass edge can breathe', async () => {
     await renderWithProviders(<PillTabs items={ITEMS} value='sermons' onChange={jest.fn()} />)
 
     const scroll = screen.getByTestId(SCROLL_ID)
@@ -222,13 +170,13 @@ describe('<PillTabs>', () => {
 
     expect(content.paddingBottom).toBe(SMALL_GAP)
     expect(content.overflow).not.toBe('hidden')
-    // Negative margins would shift content under the halo.
+    // Negative margins would shift content under the glass edge.
     expect(viewport.marginBottom).toBeUndefined()
     expect(viewport.marginHorizontal).toBeUndefined()
     expect(viewport.overflow).not.toBe('hidden')
   })
 
-  test('keeps only a small gap below the full-width track so the halo can overflow it', async () => {
+  test('keeps only a small gap below the full-width track', async () => {
     await renderWithProviders(
       <PillTabs stretch value='listen' items={SCOPE_ITEMS} onChange={jest.fn()} />,
     )
@@ -248,8 +196,6 @@ describe('<PillTabs>', () => {
     )
 
     expect(screen.queryByTestId(TRACK_ID)).toBeNull()
-    expect(screen.queryByTestId(SHADOW_BODY_ID)).toBeNull()
-    expect(screen.queryByTestId(SHADOW_BLUR_ID)).toBeNull()
 
     const row = StyleSheet.flatten(screen.getByTestId(SCROLL_ID).props.contentContainerStyle)
     expect(row.backgroundColor).toBeUndefined()

@@ -5,7 +5,7 @@ import { isSearchFieldFocusedAtom } from 'features/sermon-search'
 import { searchHistoryAtom, type SearchHistoryEntry } from 'entities/search-history'
 import { type AudioPlayerData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks'
-import { FONT_SIZES } from 'shared/ui/theme'
+import { FONT_SIZES, INDENTS } from 'shared/ui/theme'
 import { RecentSearchesSection } from './RecentSearchesSection'
 
 // The feature barrel re-exports the player-coupled search UI; these rows only
@@ -97,6 +97,20 @@ describe('<RecentSearchesSection>', () => {
     expect(clear).toHaveStyle({ fontSize: FONT_SIZES.h3, fontWeight: '400' })
     expect(FONT_SIZES.h3).toBeGreaterThan(FONT_SIZES.lg)
     expect(FONT_SIZES.h3).toBeLessThan(FONT_SIZES.h1)
+  })
+
+  test('indents the history rows so their covers align with the search field', async () => {
+    await renderWithProviders(<RecentSearchesSection onPress={jest.fn()} />, {
+      ctx: createCtxWithHistory([buildEntry('1', 'Первая', 1)]),
+    })
+
+    expect(screen.getByTestId('recent-searches-rows')).toHaveStyle({
+      paddingHorizontal: INDENTS.medium - INDENTS.middle,
+    })
+    // The section header keeps its own 16pt margin.
+    expect(screen.getByText(SECTION_TITLE).parent).toHaveStyle({
+      paddingHorizontal: INDENTS.medium,
+    })
   })
 
   test('renders nothing without history', async () => {

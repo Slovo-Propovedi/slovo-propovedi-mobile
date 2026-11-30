@@ -1,0 +1,101 @@
+import { screen } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
+import { type SermonData } from 'entities/sermon'
+import { renderWithProviders } from 'shared/mocks'
+import { INDENTS } from 'shared/ui/theme'
+import { type PagedSearch } from '../lib/pagedGroup'
+import { SearchResultsList } from './SearchResultsList'
+
+jest.mock('features/sermon-search', () => {
+  const { Text, View } = jest.requireActual('react-native')
+
+  return {
+    SearchPlaylistRow: () => null,
+    SearchPreacherRow: () => null,
+    SearchResultsRow: ({ sermon }: { sermon: { title: string } }) => <Text>{sermon.title}</Text>,
+    SearchRowSeparator: () => <View />,
+  }
+})
+
+jest.mock('features/sermon-search/@x/suspension', () => ({
+  useIsBarCollapseSuspended: jest.fn(() => false),
+}))
+
+jest.mock('entities/listening-history', () => ({
+  useHistoryProgressMap: jest.fn(() => new Map()),
+  useHistorySermonIds: jest.fn(() => new Set()),
+}))
+
+jest.mock('shared/ui/layout', () => ({
+  useBarCollapseOnScroll: jest.fn(() => ({ onScroll: jest.fn() })),
+  useScreenChromePadding: jest.fn(() => ({ bottomChromeSpaceStyle: {} })),
+}))
+
+jest.mock('entities/track-list', () => {
+  const { View } = jest.requireActual('react-native')
+
+  const TracksListItem = () => null
+  TracksListItem.Skeleton = () => <View testID='tracks-list-item-skeleton' />
+
+  return { TracksListItem }
+})
+
+const SERMON: SermonData = {
+  artist: 'Иван',
+  artwork: null,
+  audioUrl: 'https://example.com/sermon.mp3',
+  id: 'sermon-1',
+  title: 'Проповедь о вере',
+}
+
+const createGroup = <T,>(items: T[], isLoading = false) => ({
+  hasMore: false,
+  isLoading,
+  isLoadingMore: false,
+  items,
+  loadMore: jest.fn(),
+})
+
+const createPaged = (overrides: Partial<PagedSearch> = {}): PagedSearch => ({
+  playlists: createGroup([]),
+  preachers: createGroup([]),
+  sermons: createGroup([]),
+  ...overrides,
+})
+
+const renderList = (paged: PagedSearch = createPaged()) =>
+  renderWithProviders(
+    <SearchResultsList
+      query='вера'
+      paged={paged}
+      group='sermons'
+      onSermonPress={jest.fn()}
+      onPlaylistPress={jest.fn()}
+      onPreacherPress={jest.fn()}
+      onRemoveFromSearchHistory={jest.fn()}
+    />,
+  )
+
+const getListContentStyle = () => {
+  const list = screen.root?.queryAll(
+    instance => Array.isArray(instance.props.contentContainerStyle) && instance.props.data != null,
+  )[0]
+
+  return StyleSheet.flatten(list?.props.contentContainerStyle)
+}
+
+describe('<SearchResultsList>', () => {
+  test('indents the list so row covers align with the search field', async () => {
+    await renderList(createPaged({ sermons: createGroup([SERMON]) }))
+
+    expect(getListContentStyle()?.paddingHorizontal).toBe(INDENTS.medium - INDENTS.middle)
+  })
+
+  test('indents the loading skeleton by the same amount', async () => {
+    await renderList(createPaged({ sermons: createGroup([], true) }))
+
+    expect(screen.getByTestId('search-results-skeleton')).toHaveStyle({
+      paddingHorizontal: INDENTS.medium - INDENTS.middle,
+    })
+  })
+})

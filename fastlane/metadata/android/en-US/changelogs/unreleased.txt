@@ -1,5 +1,5 @@
-Sub-screens clear the landscape camera cutout and nav bar; top under the native header; player chrome clears the bars, artwork full-bleed
-
-Covers no longer flash gray or replay the fade on rotation; loaded covers come from cache instantly
-Wide mini-player: sermon-text button opens a «Coming soon» dialog
-Player: the sheet stays opaque through expand/collapse; pill shows after it hides
+Sub-screens clear the landscape cutout and nav bar; player chrome clears the bars
+Covers no longer flash or replay the fade on rotation; loaded covers come from cache
+Wide mini-player: sermon-text opens a «Coming soon» dialog
+Player: the sheet stays opaque through expand/collapse
+Search: scope switch under the field; the search key turns it into result tabs; suggestions under the field

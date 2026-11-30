@@ -1,9 +1,10 @@
-import { type Atom, createCtx, action as mockAction, atom as mockAtom } from '@reatom/framework'
+import { type AtomMut, createCtx, action as mockAction, atom as mockAtom } from '@reatom/framework'
 import { act, waitFor } from '@testing-library/react-native'
 import { useTourActionRegistrar } from 'features/onboarding'
 import { searchQueryAtom } from 'features/sermon-search'
 import { type SermonData } from 'entities/sermon'
 import { renderHookWithProviders } from 'shared/mocks'
+import { submittedSearchQueryAtom } from '../model/searchSession'
 import { useSearchTourActions } from './useSearchTourActions'
 
 jest.mock('features/onboarding', () => ({
@@ -14,8 +15,19 @@ jest.mock('features/onboarding', () => ({
 // query, the input-request signal and the results atom, so mock the module with
 // fresh ones. `typeSearchInput` mirrors the real action: it sets the query and
 // bumps the request so the visible SearchBar adopts the text.
-jest.mock('features/sermon-search', () => {
+//
+// The model (and the submit action it owns) reads the query through the
+// lightweight `@x/barMorph` bridge, so both modules must share one atom.
+jest.mock('features/sermon-search/@x/barMorph', () => {
   const mockSearchQueryAtom = mockAtom('', 'mockSearchQueryAtom')
+
+  return { searchQueryAtom: mockSearchQueryAtom }
+})
+
+jest.mock('features/sermon-search', () => {
+  const { searchQueryAtom: mockSearchQueryAtom } = jest.requireMock<{
+    searchQueryAtom: AtomMut<string>
+  }>('features/sermon-search/@x/barMorph')
   const mockSearchInputRequestAtom = mockAtom<{ nonce: number; text: string } | null>(
     null,
     'mockSearchInputRequestAtom',
@@ -35,6 +47,7 @@ jest.mock('features/sermon-search', () => {
 })
 
 const TYPE_QUERY = 'type-search-query'
+const SUBMIT_QUERY = 'submit-search-query'
 const PRESS_FIRST_SERMON = 'press-first-sermon'
 const FULL_QUERY = 'лицемерие'
 
@@ -56,7 +69,7 @@ const getRegisteredAction = (id: string) => {
 
 // The state the visible SearchBar input adopts its text from.
 const getSearchInputRequest = () =>
-  jest.requireMock<{ searchInputRequestAtom: Atom<{ nonce: number; text: string } | null> }>(
+  jest.requireMock<{ searchInputRequestAtom: AtomMut<{ nonce: number; text: string } | null> }>(
     'features/sermon-search',
   ).searchInputRequestAtom
 
@@ -127,6 +140,28 @@ describe('useSearchTourActions', () => {
     })
 
     expect(onPressFirstSermon).toHaveBeenCalledWith(SERMON)
+  })
+
+  test('submits the live query so the tour reaches the submitted pose', async () => {
+    const ctx = await renderActions(jest.fn())
+    searchQueryAtom(ctx, FULL_QUERY)
+
+    await act(async () => {
+      getRegisteredAction(SUBMIT_QUERY)?.()
+    })
+
+    expect(ctx.get(submittedSearchQueryAtom)).toBe(FULL_QUERY)
+  })
+
+  test('does not submit a query below the results threshold', async () => {
+    const ctx = await renderActions(jest.fn())
+    searchQueryAtom(ctx, 'ве')
+
+    await act(async () => {
+      getRegisteredAction(SUBMIT_QUERY)?.()
+    })
+
+    expect(ctx.get(submittedSearchQueryAtom)).toBeNull()
   })
 
   test('does nothing when no sermon is rendered', async () => {

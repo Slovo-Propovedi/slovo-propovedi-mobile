@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Wide layout (tablet/desktop): the mini-player's «Sermon text» button is no longer inert — tapping it opens the «Coming soon» dialog (the same one the locked Read tab shows), while the button stays dimmed until the reading section ships
 
+### Changed
+
+- Search page follows a field-first layout: the Listen/Read switch sits under the field, the keyboard's search key morphs it into the results group tabs (the field then shows the query with its scope, e.g. «вера в Слушать»), and matching suggestions appear in a list under the field while typing — tapping one only fills the query
+
 ### Fixed
 
 - Covers no longer flash gray or replay the crossfade when the phone rotates: a cover that already loaded is remembered across the slider's cell remounts and renders at once from the cache, and a drawable re-requested from the cache skips the fade
