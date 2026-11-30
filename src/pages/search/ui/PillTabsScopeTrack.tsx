@@ -24,7 +24,10 @@ export const PillTabsScopeTrack = ({
   return (
     <View style={stretch ? styles.scopeTrackWrapper : undefined}>
       <View testID='pill-tabs-track' style={[styles.track, stretch && styles.trackStretch]}>
-        <GlassSurface isLight={isLight} radius={RADIUSES.round} />
+        {/* The scope track sits inside the page's own Android blur target: a
+            real page blur would blur itself and crash in HWUI (see
+            `SearchPageField`). Tint + rim + sheen carry the depth. */}
+        <GlassSurface isLight={isLight} blurTarget={null} radius={RADIUSES.round} />
         {children}
       </View>
     </View>

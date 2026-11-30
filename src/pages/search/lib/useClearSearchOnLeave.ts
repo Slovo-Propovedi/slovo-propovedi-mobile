@@ -1,20 +1,16 @@
 import { useAction, useCtx } from '@reatom/npm-react'
 import { useEffect, useRef } from 'react'
 import { Keyboard } from 'react-native'
-import {
-  focusSearchInput,
-  isSearchRoutePath,
-  resetSearchSession,
-} from 'features/sermon-search/@x/barMorph'
+import { isSearchRoutePath, resetSearchSession } from 'features/sermon-search/@x/barMorph'
 import { searchSessionNonceAtom, submittedSearchQueryAtom } from '../model/searchSession'
 
 /**
  * Syncs the search session with the `/search` route ownership of the screen.
  *
- * Entering the search route focuses the page-hosted field: the input no longer
- * lives in the bottom island, so opening search must hand it focus itself.
- * While the router path stays `/search` (or a nested `/search/*` detail) the
- * session survives a detail push, so the focus request is not repeated.
+ * Opening the route does NOT focus the page field: the user taps it manually, so
+ * entering the search tab never raises the keyboard on its own (the
+ * external-focus channel stays for other paths). While the router path stays
+ * `/search` (or a nested `/search/*` detail) the session survives a detail push.
  *
  * When the path leaves the search route, the whole session is reset in one
  * transaction (query, focus, input channel, page/scope state via the session
@@ -26,7 +22,6 @@ import { searchSessionNonceAtom, submittedSearchQueryAtom } from '../model/searc
 export const useClearSearchOnLeave = (pathname: string) => {
   const ctx = useCtx()
   const resetSession = useAction(resetSearchSession)
-  const requestFocus = useAction(focusSearchInput)
   const wasSearchRef = useRef(false)
 
   useEffect(() => {
@@ -34,16 +29,11 @@ export const useClearSearchOnLeave = (pathname: string) => {
     const wasSearch = wasSearchRef.current
     wasSearchRef.current = isSearch
 
-    if (!wasSearch && isSearch) {
-      requestFocus()
-      return
-    }
-
     if (!wasSearch || isSearch) return
 
     void resetSession()
     submittedSearchQueryAtom(ctx, null)
     searchSessionNonceAtom(ctx, ctx.get(searchSessionNonceAtom) + 1)
     Keyboard.dismiss()
-  }, [pathname, ctx, requestFocus, resetSession])
+  }, [pathname, ctx, resetSession])
 }

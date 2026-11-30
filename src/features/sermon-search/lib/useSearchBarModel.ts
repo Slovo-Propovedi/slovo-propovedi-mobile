@@ -12,15 +12,16 @@ import { useSearchInputFocus } from './useSearchInputFocus'
 import { useVoiceInput } from './useVoiceInput'
 
 /**
- * Owns the input state and side effects: local text, external typing, focus
- * reporting, voice input and the clear/close semantics (⊗ and Escape).
+ * Owns the input state and side effects: text, external typing, focus reporting and clear/close.
  * @param isSearchOpen - Session open flag: the page field derives it from the search route, the retired bottom pill reads the atom.
  * @param isSearchFieldVisible - Field-on-screen flag: always true for the page field.
+ * @param isSubmitted - Whether the field shows the committed-query pose.
  * @param onFocusChange - Reports focus transitions to the field owner.
  */
 export const useSearchBarModel = (
   isSearchOpen: boolean,
   isSearchFieldVisible: boolean,
+  isSubmitted: boolean,
   onFocusChange?: (isFocused: boolean) => void,
 ) => {
   const ctx = useCtx()
@@ -36,7 +37,6 @@ export const useSearchBarModel = (
   const inputRef = useSearchInputFocus(isSearchFieldVisible)
   const closeSearch = useCloseSearch()
   useDistinctValuesOnOpen(isSearchOpen)
-  useExternalFocusRequest(focusRequest, inputRef, isSearchFieldVisible)
 
   const handleChangeText = (text: string) => {
     clearSelection()
@@ -92,10 +92,7 @@ export const useSearchBarModel = (
 
   // Non-empty clears in place; empty closes the whole search (✕ and Escape path).
   const handleClear = () => {
-    if (inputValue.length > 0) {
-      handleClearQuery()
-      return
-    }
+    if (inputValue.length > 0) return handleClearQuery()
 
     voiceInput.stopListening()
     inputRef.current?.blur()
@@ -103,15 +100,18 @@ export const useSearchBarModel = (
   }
 
   const handleFocusChange = (focused: boolean) => {
-    // Blurring ends the voice session; focusing a non-empty field selects the
-    // whole query so typing replaces it in one stroke.
+    // Blurring ends the voice session; focusing the submitted pose selects the
+    // whole query so typing replaces it in one stroke. An unsubmitted query is
+    // still being composed, so a refocus must keep the user's caret instead.
     if (!focused) {
       voiceInput.stopListening()
       clearSelection()
-    } else if (inputValue.length > 0) selectAll(inputValue.length)
+    } else if (isSubmitted && inputValue.length > 0) selectAll(inputValue.length)
     setIsFocused(focused)
     onFocusChange?.(focused)
   }
+
+  useExternalFocusRequest(focusRequest, inputRef, isSearchFieldVisible, handleFocusChange)
 
   return {
     handleChangeText,

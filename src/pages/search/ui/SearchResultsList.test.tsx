@@ -91,11 +91,14 @@ describe('<SearchResultsList>', () => {
     expect(getListContentStyle()?.paddingHorizontal).toBe(INDENTS.medium - INDENTS.middle)
   })
 
-  test('indents the loading skeleton by the same amount', async () => {
+  test('does not repeat the content indent inside the padded skeleton', async () => {
     await renderList(createPaged({ sermons: createGroup([], true) }))
 
-    expect(screen.getByTestId('search-results-skeleton')).toHaveStyle({
-      paddingHorizontal: INDENTS.medium - INDENTS.middle,
-    })
+    // The list's contentContainer already pads the covers; a second inner pad
+    // would push them to 20pt instead of the field's 16pt.
+    expect(
+      StyleSheet.flatten(screen.getByTestId('search-results-skeleton').props.style)
+        ?.paddingHorizontal,
+    ).toBeUndefined()
   })
 })

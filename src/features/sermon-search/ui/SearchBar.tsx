@@ -51,7 +51,12 @@ export const SearchBar = ({
     isSearchOpen,
     selection,
     voiceInput,
-  } = useSearchBarModel(isOpen ?? isOpenAtom, isVisible ?? isVisibleAtom, onFocusChange)
+  } = useSearchBarModel(
+    isOpen ?? isOpenAtom,
+    isVisible ?? isVisibleAtom,
+    isSubmitted,
+    onFocusChange,
+  )
 
   // Esc goes through the shared escape stack: its capture listener on document
   // sees the event before the focused input, so one path covers focus and blur.

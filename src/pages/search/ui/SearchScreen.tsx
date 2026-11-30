@@ -9,6 +9,7 @@ import { INDENTS } from 'shared/ui/theme'
 import { type SearchGroup } from '../lib/searchGroup'
 import { MIN_RESULTS_VIEW_LENGTH } from '../lib/searchThresholds'
 import { usePagedSearch } from '../lib/usePagedSearch'
+import { useResetSubmittedOnEmptyQuery } from '../lib/useResetSubmittedOnEmptyQuery'
 import { useResultsTransition } from '../lib/useResultsTransition'
 import { useSearchResultActions } from '../lib/useSearchResultActions'
 import { useSearchSubmit } from '../lib/useSearchSubmit'
@@ -64,6 +65,8 @@ export const SearchScreen = ({
     onFirstSermonChange?.(firstSermon)
   }, [firstSermon, onFirstSermonChange])
 
+  useResetSubmittedOnEmptyQuery(query)
+
   const handleScopeChange = useCallback((key: string) => {
     setScope(key === 'read' ? 'read' : 'listen')
   }, [])
@@ -97,7 +100,7 @@ export const SearchScreen = ({
         onChangeGroup={handleGroupChange}
         onChangeScope={handleScopeChange}
       />
-      {showSuggestions && <SearchSuggestionsBlock query={query} />}
+      <SearchSuggestionsBlock query={query} isVisible={showSuggestions} />
       <SearchPageContent
         group={group}
         paged={paged}

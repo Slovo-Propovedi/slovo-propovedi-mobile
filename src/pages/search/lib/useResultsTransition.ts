@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
-import { useAnimatedStyle, useFrameCallback } from 'react-native-reanimated'
-import { createAtomMorphClock } from 'shared/lib/hooks/atomMorphClock'
+import { useState } from 'react'
+import { useAnimatedStyle } from 'react-native-reanimated'
+import { useMorphClock } from 'shared/lib/hooks/useMorphClock'
 import { getResultsTransitionStyles, RESULTS_TRANSITION_DURATION_MS } from './resultsTransition'
 
 /**
@@ -14,31 +14,11 @@ export const useResultsTransition = (isExpanded: boolean) => {
   // initializer runs once, so a page mounted straight into the expanded pose
   // starts already settled.
   const [isSettled, setSettled] = useState(isExpanded)
-  const [clock] = useState(() => {
-    const created = createAtomMorphClock({
-      durationMs: RESULTS_TRANSITION_DURATION_MS,
-      onSettled: setSettled,
-    })
-    created.snapTo(isExpanded ? 1 : 0)
-
-    return created
-  })
-  const frameCallback = useFrameCallback(clock.frameStep, false)
-  const previousExpandedRef = useRef(isExpanded)
-
-  useEffect(() => clock.attachFrameHost(frameCallback), [clock, frameCallback])
-
-  useEffect(() => {
-    if (previousExpandedRef.current === isExpanded) return
-
-    previousExpandedRef.current = isExpanded
-    clock.start(isExpanded ? 1 : 0)
-  }, [clock, isExpanded])
+  const progress = useMorphClock(isExpanded, RESULTS_TRANSITION_DURATION_MS, setSettled)
 
   // The updaters close over the SharedValue directly: a plain container object
   // (the clock) is not a shared value, so Reanimated treats it as a React
   // dependency instead of a UI-thread input.
-  const { progress } = clock
   const titleStyle = useAnimatedStyle(() => getResultsTransitionStyles(progress.value).title)
   const scopeStyle = useAnimatedStyle(() => getResultsTransitionStyles(progress.value).scope)
   const categoriesStyle = useAnimatedStyle(

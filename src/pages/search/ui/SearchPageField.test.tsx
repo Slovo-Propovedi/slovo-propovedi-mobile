@@ -1,8 +1,13 @@
 import { act, fireEvent, screen } from '@testing-library/react-native'
-import { Keyboard, Platform } from 'react-native'
+import { type ComponentRef, createRef, type ReactElement } from 'react'
+import { Keyboard, Platform, StyleSheet, type View } from 'react-native'
 import { searchQueryAtom } from 'features/sermon-search/@x/barMorph'
 import { createKeyDownEvent, installFakeDom } from 'shared/lib/testing'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
+import { advanceMorphFrames } from 'shared/mocks/morphFrames'
+import { BlurTargetProvider, GLASS } from 'shared/ui'
+import { registerBlurTarget, unregisterBlurTarget } from 'shared/ui/glass/blurTargets'
+import { INDENTS, MIN_TOUCH_TARGET } from 'shared/ui/theme'
 import { SearchPageField } from './SearchPageField'
 
 const SEARCH_PLACEHOLDER = 'Проповеди, проповедники, название книги'
@@ -51,6 +56,25 @@ jest.mock('shared/api', () => ({
 }))
 
 const renderField = async () => await renderWithProviders(<SearchPageField />)
+
+const SLOT_ID = 'search-cancel-slot'
+const CANCEL_SLOT_SPACE = INDENTS.low + MIN_TOUCH_TARGET
+
+const getField = () => {
+  const slot = screen.getByTestId(SLOT_ID, { includeHiddenElements: true })
+  const field = slot.parent?.children[0]
+
+  return typeof field === 'string' ? undefined : field
+}
+
+const getFieldMarginRight = () => StyleSheet.flatten(getField()?.props.style)?.marginRight
+
+const settleSlot = async (rerender: (element: ReactElement) => Promise<unknown>) => {
+  await act(async () => {
+    advanceMorphFrames()
+  })
+  await rerender(<SearchPageField />)
+}
 
 describe('<SearchPageField>', () => {
   beforeEach(() => {
@@ -109,6 +133,125 @@ describe('<SearchPageField>', () => {
       fireEvent(input, 'blur')
     })
     expect(onFocusChange).toHaveBeenLastCalledWith(false)
+  })
+
+  test('collapses the inactive cancel slot so the field keeps the scope pill margins', async () => {
+    await renderField()
+    const slot = screen.getByTestId(SLOT_ID, { includeHiddenElements: true })
+    const button = screen.getByLabelText(CANCEL_LABEL, { includeHiddenElements: true })
+    const row = slot.parent
+    const field = getField()
+
+    // The 56dp slot reserve lives in the field's animated right margin, which
+    // collapses to zero so the right edge matches the scope track's margin.
+    expect(StyleSheet.flatten(row?.props.style)?.gap).toBeUndefined()
+    expect(StyleSheet.flatten(field?.props.style)).toMatchObject({
+      flex: 1,
+      marginRight: 0,
+      zIndex: 1,
+    })
+    expect(slot).toHaveStyle({ opacity: 0 })
+    expect(button).toBeDisabled()
+  })
+
+  test('shows the cancel circle for a focused field even while empty', async () => {
+    const { rerender } = await renderField()
+
+    await act(async () => {
+      fireEvent(screen.getByPlaceholderText(SEARCH_PLACEHOLDER), 'focus')
+    })
+    await settleSlot(rerender)
+
+    expect(screen.getByTestId(SLOT_ID)).toHaveStyle({ opacity: 1 })
+    expect(getFieldMarginRight()).toBe(CANCEL_SLOT_SPACE)
+  })
+
+  test('slides the field edge over the fading circle instead of snapping', async () => {
+    const { rerender } = await renderField()
+    const input = screen.getByPlaceholderText(SEARCH_PLACEHOLDER)
+
+    expect(getFieldMarginRight()).toBe(0)
+
+    await act(async () => {
+      fireEvent(input, 'focus')
+    })
+    await act(async () => {
+      advanceMorphFrames(1, 100)
+    })
+    await rerender(<SearchPageField />)
+
+    const midMargin = getFieldMarginRight() ?? 0
+
+    expect(midMargin).toBeGreaterThan(0)
+    expect(midMargin).toBeLessThan(CANCEL_SLOT_SPACE)
+
+    await settleSlot(rerender)
+    expect(getFieldMarginRight()).toBe(CANCEL_SLOT_SPACE)
+
+    await act(async () => {
+      fireEvent(input, 'blur')
+    })
+    // The first blur render still reserves the slot: the collapse is animated.
+    expect(getFieldMarginRight()).toBe(CANCEL_SLOT_SPACE)
+
+    await settleSlot(rerender)
+    expect(getFieldMarginRight()).toBe(0)
+  })
+
+  test('shows a pressable cancel circle for a submitted query while unfocused', async () => {
+    const ctx = getSharedTestCtx()
+    searchQueryAtom(ctx, 'вера')
+    await renderWithProviders(<SearchPageField />, { ctx })
+
+    const button = screen.getByLabelText(CANCEL_LABEL)
+
+    expect(screen.getByTestId(SLOT_ID)).toHaveStyle({ opacity: 1 })
+    expect(getFieldMarginRight()).toBe(CANCEL_SLOT_SPACE)
+    expect(button).not.toBeDisabled()
+  })
+
+  test('shows the cancel circle for a non-empty focused field', async () => {
+    const ctx = getSharedTestCtx()
+    searchQueryAtom(ctx, 'вера')
+    const { rerender } = await renderWithProviders(<SearchPageField />, { ctx })
+
+    await act(async () => {
+      fireEvent(screen.getByPlaceholderText(SEARCH_PLACEHOLDER), 'focus')
+    })
+    await settleSlot(rerender)
+
+    expect(screen.getByTestId(SLOT_ID)).toHaveStyle({ opacity: 1 })
+  })
+
+  test('page glass never blurs the page it is rendered inside on Android', async () => {
+    Object.defineProperty(Platform, 'OS', { configurable: true, value: 'android' })
+    Object.defineProperty(Platform, 'Version', { configurable: true, value: 35 })
+    const pageTarget = createRef<ComponentRef<typeof View>>()
+
+    try {
+      await act(async () => {
+        registerBlurTarget(mockPathname, pageTarget)
+      })
+      // The page publishes its own target (BlurBackdrop): glass rendered inside
+      // that target must not ask for a native blur, or HWUI recurses through the
+      // self-referencing render tree and the app dies with a stack overflow.
+      await renderWithProviders(<SearchPageField />, { AdditionalWrapper: BlurTargetProvider })
+
+      const blurs =
+        screen.root?.queryAll(instance => instance.props.intensity === GLASS.blur.intensity) ?? []
+
+      expect(blurs.length).toBeGreaterThan(0)
+      for (const blur of blurs) {
+        expect(blur.props.blurTarget).toBeUndefined()
+        expect(blur.props.blurMethod).toBe('none')
+      }
+    } finally {
+      await act(async () => {
+        unregisterBlurTarget(mockPathname, pageTarget)
+      })
+      Object.defineProperty(Platform, 'OS', { configurable: true, value: 'ios' })
+      Object.defineProperty(Platform, 'Version', { configurable: true, value: undefined })
+    }
   })
 
   test('clears the query and dismisses the keyboard from the cancel button', async () => {

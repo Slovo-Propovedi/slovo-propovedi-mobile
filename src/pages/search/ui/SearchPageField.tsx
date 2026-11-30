@@ -1,23 +1,33 @@
 import { Ionicons } from '@expo/vector-icons'
-import { useAction } from '@reatom/npm-react'
+import { useAction, useAtom } from '@reatom/npm-react'
 import { usePathname } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { Keyboard, StyleSheet, View } from 'react-native'
-import { SearchBar, typeSearchInput } from 'features/sermon-search'
+import Animated, { useAnimatedStyle } from 'react-native-reanimated'
+import { SearchBar, searchQueryAtom, typeSearchInput } from 'features/sermon-search'
 import { isSearchRoutePath } from 'features/sermon-search/@x/barMorph'
+import { useMorphClock } from 'shared/lib/hooks/useMorphClock'
 import { GlassSurface } from 'shared/ui'
 import { setBarCollapsed } from 'shared/ui/layout'
 import { INDENTS, MIN_TOUCH_TARGET, RADIUSES, useTheme } from 'shared/ui/theme'
+import { RESULTS_TRANSITION_DURATION_MS } from '../lib/resultsTransition'
 import { SearchFieldCancelButton } from './SearchFieldCancelButton'
 
 const MAGNIFIER_SIZE = 20
+// The slot owns the circle plus its leading gap; the field's right margin
+// animates this reserve while the pinned circle fades.
+const CANCEL_SLOT_SPACE = INDENTS.low + MIN_TOUCH_TARGET
 
 /**
  * The page-hosted search field: the same `SearchBar` row the bottom pill used,
  * framed as a round glass input at the top of the page. Focusing it expands the
  * floating bar even when a previous scroll collapsed it; scrolling afterwards
  * collapses it again, because the search route no longer suspends the driver.
- * The glass cancel circle sits to its right and only appears while focused.
+ * The glass cancel circle sits to its right and appears while the field is
+ * focused or holds text — in the submitted pose the field is blurred but the
+ * query is still there, so the circle stays reachable. The field's right margin
+ * and the circle's opacity share one morph clock, and the field paints above
+ * the circle, so the edge slides over the fading button instead of snapping.
  * @param root0 - Component props.
  * @param root0.contextLabel - Scope name shown in the submitted display swap.
  * @param root0.isSubmitted - Whether the field shows the committed-query pose.
@@ -40,7 +50,13 @@ export const SearchPageField = ({
   const pathname = usePathname()
   const applyBarCollapsed = useAction(setBarCollapsed)
   const typeQuery = useAction(typeSearchInput)
+  const [query] = useAtom(searchQueryAtom)
   const [isFocused, setIsFocused] = useState(false)
+  const isCancelActive = isFocused || query.trim().length > 0
+  const cancelProgress = useMorphClock(isCancelActive, RESULTS_TRANSITION_DURATION_MS)
+  const fieldStyle = useAnimatedStyle(() => ({
+    marginRight: CANCEL_SLOT_SPACE * cancelProgress.value,
+  }))
 
   const handleFocusChange = useCallback(
     (focused: boolean) => {
@@ -60,8 +76,12 @@ export const SearchPageField = ({
 
   return (
     <View style={styles.row}>
-      <View style={styles.field}>
-        <GlassSurface isLight={isLight} radius={RADIUSES.round} />
+      <Animated.View style={[styles.field, fieldStyle]}>
+        {/* The page field is rendered INSIDE the page's own Android blur target
+            (`BlurBackdrop`): real page glass would blur itself and recurse HWUI
+            into a stack overflow. Nothing scrolls under this flat slab anyway,
+            so tint + rim + sheen carry the depth. */}
+        <GlassSurface isLight={isLight} blurTarget={null} radius={RADIUSES.round} />
         <Ionicons name='search' size={MAGNIFIER_SIZE} color={currentTheme.textMuted} />
         <SearchBar
           isVisible
@@ -73,8 +93,12 @@ export const SearchPageField = ({
           onFocusChange={handleFocusChange}
           isOpen={isSearchRoutePath(pathname)}
         />
-      </View>
-      <SearchFieldCancelButton isActive={isFocused} onPress={handleCancel} />
+      </Animated.View>
+      <SearchFieldCancelButton
+        onPress={handleCancel}
+        isActive={isCancelActive}
+        progress={cancelProgress}
+      />
     </View>
   )
 }
@@ -88,11 +112,13 @@ const styles = StyleSheet.create({
     gap: INDENTS.low,
     height: MIN_TOUCH_TARGET,
     paddingLeft: INDENTS.middle,
+    // The row pins the circle absolutely; the growing field must paint over the
+    // fading circle instead of leaving it visible in the overlap.
+    zIndex: 1,
   },
   row: {
     alignItems: 'center',
     flexDirection: 'row',
-    gap: INDENTS.low,
     marginBottom: INDENTS.low,
     marginHorizontal: INDENTS.medium,
   },

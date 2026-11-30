@@ -1,38 +1,101 @@
 import { fireEvent, screen } from '@testing-library/react-native'
+import { Platform } from 'react-native'
+import { makeMutable } from 'react-native-reanimated'
 import { renderWithProviders } from 'shared/mocks'
+import { MIN_TOUCH_TARGET } from 'shared/ui/theme'
 import { SearchFieldCancelButton } from './SearchFieldCancelButton'
 
 const CANCEL_LABEL = 'Закрыть поиск'
+const SLOT_ID = 'search-cancel-slot'
 
-const renderButton = async (isActive: boolean, onPress: () => void) =>
-  await renderWithProviders(<SearchFieldCancelButton onPress={onPress} isActive={isActive} />)
+const renderButton = async (isActive: boolean, progressValue = isActive ? 1 : 0) => {
+  const progress = makeMutable(progressValue)
+  const onPress = jest.fn()
+  const buildElement = (active: boolean) => (
+    <SearchFieldCancelButton onPress={onPress} isActive={active} progress={progress} />
+  )
+  const result = await renderWithProviders(buildElement(isActive))
+
+  return { ...result, buildElement, onPress, progress }
+}
+
+const getSlot = () => screen.getByTestId(SLOT_ID, { includeHiddenElements: true })
 
 describe('<SearchFieldCancelButton>', () => {
   test('renders an accessible cancel control', async () => {
-    await renderButton(true, jest.fn())
+    await renderButton(true)
 
     expect(screen.getByLabelText(CANCEL_LABEL)).toBeTruthy()
   })
 
   test('calls onPress when active', async () => {
-    const onPress = jest.fn()
-    await renderButton(true, onPress)
+    const { onPress } = await renderButton(true)
 
     await fireEvent.press(screen.getByLabelText(CANCEL_LABEL))
 
     expect(onPress).toHaveBeenCalledTimes(1)
   })
 
-  test('is hidden and not pressable when inactive', async () => {
-    const onPress = jest.fn()
-    await renderButton(false, onPress)
-    const button = screen.getByLabelText(CANCEL_LABEL)
+  test('keeps its own touch target and reads the row morph progress', async () => {
+    const { buildElement, progress, rerender } = await renderButton(true)
 
+    expect(getSlot()).toHaveStyle({ opacity: 1 })
+    expect(screen.getByLabelText(CANCEL_LABEL)).toHaveStyle({ width: MIN_TOUCH_TARGET })
+
+    progress.value = 0.5
+    await rerender(buildElement(true))
+
+    // Opacity is an animated style sourced from the row clock, not local state.
+    expect(getSlot()).toHaveStyle({ opacity: 0.5 })
+  })
+
+  test('collapses its slot entirely when inactive', async () => {
+    const { onPress } = await renderButton(false)
+    const button = screen.getByLabelText(CANCEL_LABEL, { includeHiddenElements: true })
+
+    // Fully transparent, clipped by the field margin animation, and untouchable:
+    // the field must reach the same right margin as the scope pill.
+    expect(getSlot()).toHaveStyle({ opacity: 0 })
     expect(button).toBeDisabled()
-    expect(button).toHaveStyle({ opacity: 0 })
 
     await fireEvent.press(button)
 
     expect(onPress).not.toHaveBeenCalled()
+  })
+
+  test('hides the inactive circle from assistive technology', async () => {
+    await renderButton(false)
+
+    // The collapsed circle is not a disabled control the user must tab past:
+    // it is absent from the accessibility tree until the field is live.
+    expect(screen.queryByLabelText(CANCEL_LABEL)).toBeNull()
+  })
+
+  test('keeps the web pointer-down from blurring the field before the click lands', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      await renderButton(true)
+      const event = { preventDefault: jest.fn() }
+
+      await fireEvent(screen.getByLabelText(CANCEL_LABEL), 'pointerDown', event)
+
+      expect(event.preventDefault).toHaveBeenCalledTimes(1)
+    } finally {
+      restorePlatform.restore()
+    }
+  })
+
+  test('leaves the native pointer-down untouched', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    try {
+      await renderButton(true)
+      const event = { preventDefault: jest.fn() }
+
+      await fireEvent(screen.getByLabelText(CANCEL_LABEL), 'pointerDown', event)
+
+      expect(event.preventDefault).not.toHaveBeenCalled()
+    } finally {
+      restorePlatform.restore()
+    }
   })
 })

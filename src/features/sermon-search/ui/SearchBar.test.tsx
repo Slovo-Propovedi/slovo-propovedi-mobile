@@ -384,6 +384,22 @@ describe('<SearchBar>', () => {
     expect(onFocusChange).toHaveBeenLastCalledWith(false)
   })
 
+  test('reports focus when an external focus request is applied', async () => {
+    const ctx = getSharedTestCtx()
+    isSearchOpenAtom(ctx, true)
+    const onFocusChange = jest.fn()
+    await renderWithProviders(<SearchBar onFocusChange={onFocusChange} />, { ctx })
+
+    await act(async () => {
+      focusSearchInput(ctx)
+    })
+
+    // The route-entry autofocus focuses the native input without a user
+    // gesture, so the page field must learn about it through the same channel
+    // as a tap: otherwise the cancel circle stays hidden under a live caret.
+    expect(onFocusChange).toHaveBeenLastCalledWith(true)
+  })
+
   test('Escape on web clears the query and keeps the search open when the query is non-empty', async () => {
     const { dispatchKeyDown, restore } = installFakeDom()
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
@@ -606,10 +622,10 @@ describe('<SearchBar>', () => {
     expect(onSubmit).toHaveBeenCalledTimes(1)
   })
 
-  test('selects the whole query when a non-empty field gains focus', async () => {
+  test('selects the whole query when a submitted non-empty field gains focus', async () => {
     const ctx = getSharedTestCtx()
     searchQueryAtom(ctx, 'вера')
-    const { getByPlaceholderText } = await renderWithProviders(<SearchBar />, { ctx })
+    const { getByPlaceholderText } = await renderWithProviders(<SearchBar isSubmitted />, { ctx })
     const input = getByPlaceholderText(SEARCH_PLACEHOLDER)
 
     await act(async () => {
@@ -619,10 +635,25 @@ describe('<SearchBar>', () => {
     expect(input.props.selection).toEqual({ end: 4, start: 0 })
   })
 
-  test('clears the select-all selection on blur so the caret behaves normally afterwards', async () => {
+  test('keeps the caret on refocus of an unsubmitted query', async () => {
     const ctx = getSharedTestCtx()
     searchQueryAtom(ctx, 'вера')
     const { getByPlaceholderText } = await renderWithProviders(<SearchBar />, { ctx })
+    const input = getByPlaceholderText(SEARCH_PLACEHOLDER)
+
+    await act(async () => {
+      fireEvent(input, 'focus')
+    })
+
+    // The query is still being composed: selecting it all on refocus would
+    // replace the user's text on the next keystroke.
+    expect(input.props.selection).toBeUndefined()
+  })
+
+  test('clears the select-all selection on blur so the caret behaves normally afterwards', async () => {
+    const ctx = getSharedTestCtx()
+    searchQueryAtom(ctx, 'вера')
+    const { getByPlaceholderText } = await renderWithProviders(<SearchBar isSubmitted />, { ctx })
     const input = getByPlaceholderText(SEARCH_PLACEHOLDER)
 
     await act(async () => {
@@ -640,7 +671,7 @@ describe('<SearchBar>', () => {
   test('clears the select-all selection when the text changes', async () => {
     const ctx = getSharedTestCtx()
     searchQueryAtom(ctx, 'вера')
-    const { getByPlaceholderText } = await renderWithProviders(<SearchBar />, { ctx })
+    const { getByPlaceholderText } = await renderWithProviders(<SearchBar isSubmitted />, { ctx })
     const input = getByPlaceholderText(SEARCH_PLACEHOLDER)
 
     await act(async () => {

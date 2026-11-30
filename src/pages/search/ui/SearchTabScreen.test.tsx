@@ -201,7 +201,7 @@ describe('<SearchTabScreen>', () => {
     expect(ctx.get(isSearchOpenAtom)).toBe(false)
   })
 
-  test('focuses the page field when the search route opens', async () => {
+  test('does not focus the page field when the search route opens', async () => {
     const ctx = createCtx()
     searchFocusRequestAtom(ctx, 0)
 
@@ -213,7 +213,8 @@ describe('<SearchTabScreen>', () => {
     mockPathname = SEARCH_ROUTE
     await rerender(<SearchTabScreen />)
 
-    expect(ctx.get(searchFocusRequestAtom)).toBeGreaterThan(0)
+    // Entering the tab leaves the field untouched: no autofocus, no keyboard.
+    expect(ctx.get(searchFocusRequestAtom)).toBe(0)
   })
 
   test('resets the session when the path moves away from search', async () => {
@@ -243,16 +244,14 @@ describe('<SearchTabScreen>', () => {
 
     mockPathname = SEARCH_ROUTE
     const { rerender } = await renderScreen(ctx)
-    const focusRequestOnEntry = ctx.get(searchFocusRequestAtom)
 
     mockPathname = '/search/playlist'
     await rerender(<SearchTabScreen />)
 
     expect(ctx.get(searchQueryAtom)).toBe('вера')
     expect(ctx.get(searchSessionNonceAtom)).toBe(1)
-    // A detail push stays inside the search route: the page field is not
-    // re-focused, it keeps the focus the session already owns.
-    expect(ctx.get(searchFocusRequestAtom)).toBe(focusRequestOnEntry)
+    // A detail push stays inside the search route: nothing re-requests focus.
+    expect(ctx.get(searchFocusRequestAtom)).toBe(0)
   })
 
   test('registers the tour actions on behalf of the page', async () => {
@@ -284,6 +283,31 @@ describe('<SearchTabScreen>', () => {
     mockPathname = '/listen'
     await rerender(<SearchTabScreen />)
 
+    expect(getEffectiveKeyboardLift(240)).toBe(-240)
+  })
+
+  test('restores the keyboard lift when the page unmounts while suppressed', async () => {
+    mockDimensions = COMPACT_DIMENSIONS
+    mockPathname = SEARCH_ROUTE
+    const { unmount } = await renderScreen()
+
+    expect(getEffectiveKeyboardLift(240)).toBe(0)
+
+    await unmount()
+
+    // The suppression is scoped to the mounted search page: leaving it must
+    // hand the shared lift back to the rest of the app.
+    expect(getEffectiveKeyboardLift(240)).toBe(-240)
+  })
+
+  test('keeps the keyboard lift on a nested search detail route', async () => {
+    mockDimensions = COMPACT_DIMENSIONS
+    mockPathname = '/search/playlist'
+
+    await renderScreen()
+
+    // Only the compact root owns the typing surface; a detail screen keeps the
+    // normal bottom-chrome lift.
     expect(getEffectiveKeyboardLift(240)).toBe(-240)
   })
 

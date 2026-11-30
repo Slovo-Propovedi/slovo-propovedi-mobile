@@ -3,7 +3,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { type ReactElement } from 'react'
 import { StyleSheet } from 'react-native'
 import { type TestInstance } from 'test-renderer'
-import { isSearchFieldFocusedAtom, searchQueryAtom } from 'features/sermon-search'
+import { searchQueryAtom } from 'features/sermon-search'
 import { distinctValuesAtom } from 'features/sermon-search/model-distinctValues'
 import { useFeatureFlag } from 'entities/feature-flags'
 import { searchHistoryAtom } from 'entities/search-history'
@@ -108,6 +108,7 @@ const SCOPE_BLOCK_HEIGHT = 52
 const CATEGORY_ROW_HEIGHT = 44
 const CLEAR_LABEL = 'Очистить'
 const CANCEL_LABEL = 'Отмена'
+const FIELD_CANCEL_LABEL = 'Закрыть поиск'
 const CLEAR_DIALOG_TITLE = 'Очистить историю поиска?'
 const SUGGESTION = 'Иван Златоуст'
 const SUGGESTION_LABEL = `${SUGGESTION}, проповедник`
@@ -187,6 +188,12 @@ const focusField = async () => {
   })
 }
 
+const blurField = async () => {
+  await act(async () => {
+    fireEvent(screen.getByPlaceholderText(SEARCH_PLACEHOLDER), 'blur')
+  })
+}
+
 const submitField = async () => {
   await act(async () => {
     fireEvent(screen.getByPlaceholderText(SEARCH_PLACEHOLDER), 'submitEditing')
@@ -212,7 +219,6 @@ const renderScreen = async ({
 } = {}) => {
   const ctx = createCtx()
   searchQueryAtom(ctx, query)
-  isSearchFieldFocusedAtom(ctx, focused)
   submittedSearchQueryAtom(ctx, submitted ? query : null)
   if (distinctValues) distinctValuesAtom(ctx, distinctValues)
   if (history) searchHistoryAtom(ctx, history.map(historyEntry))
@@ -233,6 +239,10 @@ const renderScreen = async ({
     />
   )
   const result = await renderWithProviders(buildElement(), { ctx })
+
+  // Focus is local field state now: seed it through the real focus handler
+  // instead of a retired atom.
+  if (focused) await focusField()
 
   return {
     ...result,
@@ -552,6 +562,48 @@ describe('<SearchScreen>', () => {
     expect(screen.getByRole('button', { name: 'Слушать' })).toBeTruthy()
   })
 
+  test('does not replay the submitted pose when a cleared query is retyped', async () => {
+    const { ctx } = await renderScreen({ query: 'вера', submitted: true })
+
+    await act(async () => {
+      searchQueryAtom(ctx, '')
+    })
+    await act(async () => {
+      advanceMorphFrames()
+    })
+
+    // Clearing drops the committed query, so retyping the same text starts a
+    // fresh unsubmitted search instead of morphing straight to categories.
+    expect(ctx.get(submittedSearchQueryAtom)).toBeNull()
+
+    await act(async () => {
+      searchQueryAtom(ctx, 'вера')
+    })
+    await act(async () => {
+      advanceMorphFrames()
+    })
+
+    expect(ctx.get(submittedSearchQueryAtom)).toBeNull()
+    expect(getScopeBlock()).toHaveStyle({ height: SCOPE_BLOCK_HEIGHT, opacity: 1 })
+    expect(getGroupTabs()).toHaveStyle({ height: 0, opacity: 0 })
+    expect(screen.queryByRole('button', { name: 'Проповеди' })).toBeNull()
+  })
+
+  test('returns to the main pose when the cancel circle clears a submitted query', async () => {
+    const { ctx } = await renderScreen({ history: [SERMON], query: 'вера', submitted: true })
+
+    await fireEvent.press(screen.getByLabelText(FIELD_CANCEL_LABEL))
+    await act(async () => {
+      advanceMorphFrames()
+    })
+
+    expect(ctx.get(searchQueryAtom)).toBe('')
+    expect(ctx.get(submittedSearchQueryAtom)).toBeNull()
+    expect(screen.getByRole('header', { name: 'Поиск' })).toBeTruthy()
+    expect(getScopeBlock()).toHaveStyle({ height: SCOPE_BLOCK_HEIGHT, opacity: 1 })
+    expect(getGroupTabs()).toHaveStyle({ height: 0, opacity: 0 })
+  })
+
   test('unfolds the group tabs from under the field after submit', async () => {
     const { buildElement, rerender } = await renderScreen({ query: 'вера' })
 
@@ -632,11 +684,9 @@ describe('<SearchScreen>', () => {
   })
 
   test('keeps scope pills and recents mounted when the field blurs', async () => {
-    const { ctx } = await renderScreen({ focused: true, history: [SERMON] })
+    await renderScreen({ focused: true, history: [SERMON] })
 
-    await act(async () => {
-      isSearchFieldFocusedAtom(ctx, false)
-    })
+    await blurField()
 
     expect(screen.getByRole('header', { name: 'Поиск' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Слушать' })).toBeSelected()
@@ -646,12 +696,10 @@ describe('<SearchScreen>', () => {
   })
 
   test('keeps the main page content while the clear-history dialog is open', async () => {
-    const { ctx } = await renderScreen({ focused: true, history: [SERMON] })
+    await renderScreen({ focused: true, history: [SERMON] })
 
     await fireEvent.press(screen.getByText(CLEAR_LABEL))
-    await act(async () => {
-      isSearchFieldFocusedAtom(ctx, false)
-    })
+    await blurField()
 
     expect(screen.getByText(CLEAR_DIALOG_TITLE)).toBeTruthy()
     expect(screen.getByRole('header', { name: 'Поиск' })).toBeTruthy()
@@ -661,20 +709,16 @@ describe('<SearchScreen>', () => {
   })
 
   test('keeps the main page on cancel', async () => {
-    const { ctx } = await renderScreen({ focused: true, history: [SERMON] })
+    await renderScreen({ focused: true, history: [SERMON] })
 
     await fireEvent.press(screen.getByText(CLEAR_LABEL))
-    await act(async () => {
-      isSearchFieldFocusedAtom(ctx, false)
-    })
+    await blurField()
 
     await fireEvent.press(screen.getByText(CANCEL_LABEL))
 
     expect(screen.queryByText(CLEAR_DIALOG_TITLE)).toBeNull()
 
-    await act(async () => {
-      isSearchFieldFocusedAtom(ctx, true)
-    })
+    await focusField()
 
     expect(screen.getByRole('header', { name: 'Поиск' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Слушать' })).toBeTruthy()
@@ -685,18 +729,14 @@ describe('<SearchScreen>', () => {
     const { ctx } = await renderScreen({ focused: true, history: [SERMON] })
 
     await fireEvent.press(screen.getByText(CLEAR_LABEL))
-    await act(async () => {
-      isSearchFieldFocusedAtom(ctx, false)
-    })
+    await blurField()
 
     await fireEvent.press(screen.getAllByText(CLEAR_LABEL).at(-1) as never)
 
     await waitFor(() => expect(ctx.get(searchHistoryAtom)).toEqual([]))
     expect(screen.queryByText(CLEAR_DIALOG_TITLE)).toBeNull()
 
-    await act(async () => {
-      isSearchFieldFocusedAtom(ctx, true)
-    })
+    await focusField()
 
     expect(screen.getByRole('button', { name: 'Слушать' })).toBeTruthy()
     expect(screen.queryByText(RECENT_SEARCHES_TITLE)).toBeNull()

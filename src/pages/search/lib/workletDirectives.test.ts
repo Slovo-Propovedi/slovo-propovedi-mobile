@@ -28,7 +28,7 @@ describe('search transition worklet directives', () => {
   test('animated updaters close over the shared progress value, not the clock container', () => {
     const source = readSource('useResultsTransition.ts')
 
-    expect(source).toContain('const { progress } = clock')
+    expect(source).toContain('const progress = useMorphClock(')
     expect(source).not.toContain('clock.progress.value')
   })
 })

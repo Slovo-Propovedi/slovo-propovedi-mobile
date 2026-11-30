@@ -1,8 +1,10 @@
-import { fireEvent, screen } from '@testing-library/react-native'
-import { Platform, StyleSheet } from 'react-native'
+import { act, fireEvent, screen } from '@testing-library/react-native'
+import { type ComponentRef, createRef } from 'react'
+import { Platform, StyleSheet, type View } from 'react-native'
 import { type TestInstance } from 'test-renderer'
 import { renderWithProviders } from 'shared/mocks'
-import { getGlassFill } from 'shared/ui'
+import { BlurTargetProvider, getGlassFill, GLASS } from 'shared/ui'
+import { registerBlurTarget, unregisterBlurTarget } from 'shared/ui/glass/blurTargets'
 import {
   DarkTheme,
   FONT_SIZES,
@@ -13,6 +15,8 @@ import {
   withAlpha,
 } from 'shared/ui/theme'
 import { PillTabs } from './PillTabs'
+
+jest.mock('expo-router', () => ({ usePathname: () => '/search' }))
 
 jest.mock('shared/ui/theme', () => {
   const actual = jest.requireActual('shared/ui/theme')
@@ -107,6 +111,35 @@ describe('<PillTabs>', () => {
       expect(trackStyle().boxShadow).toBeUndefined()
     } finally {
       Platform.OS = ORIGINAL_PLATFORM
+    }
+  })
+
+  test('scope glass never blurs the page track it is rendered inside on Android', async () => {
+    Object.defineProperty(Platform, 'OS', { configurable: true, value: 'android' })
+    Object.defineProperty(Platform, 'Version', { configurable: true, value: 35 })
+    const pageTarget = createRef<ComponentRef<typeof View>>()
+
+    try {
+      await act(async () => {
+        registerBlurTarget('/search', pageTarget)
+      })
+      await renderWithProviders(<PillTabs items={ITEMS} value='sermons' onChange={jest.fn()} />, {
+        AdditionalWrapper: BlurTargetProvider,
+      })
+
+      const blurs = findNodes(instance => instance.props.intensity === GLASS.blur.intensity)
+
+      expect(blurs.length).toBeGreaterThan(0)
+      for (const blur of blurs) {
+        expect(blur.props.blurTarget).toBeUndefined()
+        expect(blur.props.blurMethod).toBe('none')
+      }
+    } finally {
+      await act(async () => {
+        unregisterBlurTarget('/search', pageTarget)
+      })
+      Object.defineProperty(Platform, 'OS', { configurable: true, value: 'ios' })
+      Object.defineProperty(Platform, 'Version', { configurable: true, value: undefined })
     }
   })
 
