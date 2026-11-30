@@ -24,9 +24,10 @@ class InsetSyncModule : Module() {
       }
 
       // The wrapper passes its applied insets in px on every commit that changes
-      // them. They are the actual committed Yoga padding, so the placement can
-      // match the box Yoga measured during an orientation mismatch; the prop
-      // also acts as the "a commit landed" trigger that re-asserts the placement
+      // them. They are the actual committed Yoga padding and the ONLY placement
+      // source: placing against them keeps the container frame equal to the box
+      // Yoga measured, in both rotation directions and at rest. The prop also
+      // acts as the "a commit landed" trigger that re-asserts the placement
       // after Fabric re-laid the content (an idempotent no-op once Yoga's box
       // equals it).
       Prop("paddingInsets") { view: InsetSyncView, insets: Map<String, Int>? ->
