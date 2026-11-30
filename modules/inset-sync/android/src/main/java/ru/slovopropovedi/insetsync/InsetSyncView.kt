@@ -43,11 +43,13 @@ import expo.modules.kotlin.views.ExpoView
  * layout traversal, this view's own layout pass re-places it too (LinearLayout
  * may position the child against pre-dispatch padding), and every actual change
  * invalidates the child so the corrected frame is painted on the next vsync.
- * Placement only happens when the insets fit the current frame: a lateral-free
- * box is orientation-agnostic (valid in either orientation), while a
- * lateral-padded box is placed only on a landscape frame — the insets dispatch
- * may flip orientation before the view resizes, so the frame captured at
- * dispatch is not authoritative.
+ * Placement only happens with insets that fit the current frame: the dispatch
+ * captures the frame it applies to, and while the view still reports that frame
+ * the dispatched insets are authoritative. Once the view has resized to the new
+ * orientation, the resize relayout has measured the content with the previous
+ * commit's Yoga padding, so the placement follows the last committed padding
+ * ([committedInsets]) — the frame then matches Yoga's measure. Without a
+ * committed value the mixed pair has no truthful box and is left to Yoga.
  */
 class InsetSyncView(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
   var debugLogging = false
@@ -64,6 +66,18 @@ class InsetSyncView(context: Context, appContext: AppContext) : ExpoView(context
    * and such a pair has no usable box.
    */
   private var dispatchedFrame: FrameSize? = null
+
+  /**
+   * The wrapper's ACTUAL committed Yoga padding (px, edges filtered), sent with
+   * every commit that changes the applied insets. During an orientation
+   * mismatch it is the padding the Fabric resize relayout measured the content
+   * with, so [placeContent] places against it to keep the frame consistent with
+   * Yoga's measure. `null` until the first commit: the wrapper sends the prop
+   * from the same render that commits the style, so the two travel together and
+   * cannot disagree; if a render ever commits a style without a prop update,
+   * the values self-correct on the next commit.
+   */
+  private var committedInsets: InsetEdges? = null
   private var lastDispatchAtMs = 0L
   private var globalLayoutObserver: ViewTreeObserver? = null
   private var commitPlacementPending = false
@@ -96,12 +110,22 @@ class InsetSyncView(context: Context, appContext: AppContext) : ExpoView(context
 
   /**
    * Called by the JS wrapper on every commit that changes the applied insets.
-   * The placed box is still computed from the last dispatched [insets]; the
-   * committed values are informational. The flag makes the following
-   * [placeAfterCommit] re-assert the placement after the commit (an idempotent
-   * no-op once Yoga's box equals the target).
+   * The values are the wrapper's actual committed Yoga padding (px, edges
+   * filtered), so they are stored as [committedInsets]: while the dispatched
+   * insets contradict the current frame's orientation, [placeContent] matches
+   * the placement box to what Yoga measured with exactly these values. The flag
+   * makes the following [placeAfterCommit] re-assert the placement after the
+   * commit (an idempotent no-op once Yoga's box equals the target).
    */
   fun setPaddingInsets(next: Map<String, Int>?) {
+    committedInsets = next?.let {
+      InsetEdges(
+        left = it["left"] ?: 0,
+        top = it["top"] ?: 0,
+        right = it["right"] ?: 0,
+        bottom = 0,
+      )
+    }
     commitPlacementPending = true
   }
 
@@ -171,28 +195,30 @@ class InsetSyncView(context: Context, appContext: AppContext) : ExpoView(context
     setPadding(left, top, right, 0)
   }
 
-  /** Laterals the placement box actually applies: an excluded edge cannot make it orientation-sensitive. */
-  private fun hasLateralPadding(): Boolean =
-    (EDGE_LEFT in edges && insets.left > 0) || (EDGE_RIGHT in edges && insets.right > 0)
-
   /**
    * Places the single content child at the padded content box, directly from the
-   * view's own size and the dispatched insets. The insets must fit the current
-   * frame: a box without lateral padding is orientation-agnostic (it is just the
-   * frame shifted down by the top inset), so it is placed even when the frame
-   * captured at dispatch still described the previous orientation — the insets
-   * dispatch flips before the view resizes. A box WITH lateral padding belongs
-   * to a landscape window and is placed only when the current frame is landscape
-   * too; a genuinely mixed pair has no correct box and is left to Yoga.
+   * view's own size and the insets that match the current frame. A dispatch
+   * places the first frame from the dispatched insets: they were read for the
+   * frame captured at dispatch, so while the view still reports that frame they
+   * are authoritative (the insets dispatch may flip orientation before the view
+   * resizes, hence the frame check rather than blind trust).
+   *
+   * Once the view has resized to another orientation, the resize relayout has
+   * already measured the content with the PREVIOUS commit's Yoga padding, so the
+   * box is computed from [committedInsets]: a full-width frame over that narrow
+   * measure paints an empty strip, while a frame matched to the stale laterals
+   * is a consistent narrow layout until the commit lands. Without a committed
+   * value there is no truthful box for the mixed pair and the placement is
+   * skipped, leaving it to Yoga.
+   *
    * Disabled edges contribute zero; the bottom is never padded (its chrome has
    * its own latch). An already placed frame is left untouched, so every call is
-   * idempotent: the dispatch places the first frame, and a later layout
-   * traversal that rebuilt the frame with the pre-commit Yoga padding (Fabric,
-   * or Android's own LinearLayout pass against pre-dispatch padding) is
-   * corrected before that frame is drawn. Every actual change also invalidates
-   * the child: `layout()` alone moves the frame but leaves the previously
-   * painted one on screen. `layout()` does not request a new pass, so
-   * re-placement never loops.
+   * idempotent: the dispatch places the first frame, and a later layout traversal
+   * that rebuilt the frame with the pre-commit Yoga padding (Fabric, or Android's
+   * own LinearLayout pass against pre-dispatch padding) is corrected before that
+   * frame is drawn. Every actual change also invalidates the child: `layout()`
+   * alone moves the frame but leaves the previously painted one on screen.
+   * `layout()` does not request a new pass, so re-placement never loops.
    */
   private fun placeContent() {
     if (childCount == 0) return
@@ -201,12 +227,12 @@ class InsetSyncView(context: Context, appContext: AppContext) : ExpoView(context
 
     val current = FrameSize(width, height)
     val sameOrientation = dispatched.isLandscape() == current.isLandscape()
-    if (!sameOrientation && hasLateralPadding()) return
+    val source = if (sameOrientation) insets else committedInsets ?: return
 
     val target = InsetEdges(
-      left = if (EDGE_LEFT in edges) insets.left else 0,
-      top = if (EDGE_TOP in edges) insets.top else 0,
-      right = width - if (EDGE_RIGHT in edges) insets.right else 0,
+      left = if (EDGE_LEFT in edges) source.left else 0,
+      top = if (EDGE_TOP in edges) source.top else 0,
+      right = width - if (EDGE_RIGHT in edges) source.right else 0,
       bottom = height,
     )
     val child = getChildAt(0)
