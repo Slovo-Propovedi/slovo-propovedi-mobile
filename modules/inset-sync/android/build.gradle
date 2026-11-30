@@ -13,3 +13,10 @@ android {
     versionName '0.1.0'
   }
 }
+
+dependencies {
+  // ReactContext/Arguments for the RCTDeviceEventEmitter insets channel.
+  // expo-modules-core keeps react-android as an `implementation` dependency, so
+  // it is not visible on this module's compile classpath transitively.
+  implementation 'com.facebook.react:react-android'
+}

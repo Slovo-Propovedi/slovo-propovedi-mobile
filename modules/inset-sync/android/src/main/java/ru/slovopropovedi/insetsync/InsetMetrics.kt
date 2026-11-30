@@ -5,6 +5,16 @@ import android.view.WindowInsets
 
 internal const val LOG_TAG = "INSETSYNC"
 
+/**
+ * Name of the insets device event emitted through `ReactContext.emitDeviceEvent`
+ * (`RCTDeviceEventEmitter`). It is NOT an Expo view event: a Fabric view event
+ * rides the UI-frame event beat, which the main thread pumps from its
+ * Choreographer, so a rotation's relayout (measured ~777 ms on the Redmi Pad)
+ * holds it back ~1 s. A device event crosses the JS call invoker directly and
+ * reaches the wrapper in ~10 ms. The name and the pixel payload are unchanged.
+ */
+internal const val INSET_SYNC_EVENT_NAME = "onInsetsChanged"
+
 internal const val EDGE_TOP = "top"
 internal const val EDGE_LEFT = "left"
 internal const val EDGE_RIGHT = "right"

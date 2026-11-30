@@ -1,13 +1,19 @@
-import { type ReactNode, useCallback, useState } from 'react'
-import { PixelRatio, StyleSheet, View } from 'react-native'
+import { type ReactNode, useCallback, useEffect, useState } from 'react'
+import { DeviceEventEmitter, PixelRatio, StyleSheet, View } from 'react-native'
 import { recordInsets } from '../layout/lib/insetsCache'
 import { areSameInsets } from '../layout/lib/insetsCacheDedupe'
 import { useOrientationInsets } from '../layout/lib/useOrientationInsets'
 import { useTheme } from '../theme/ThemeContext/useTheme'
 import { acquireInsetSyncNativeView } from './acquireInsetSyncNativeView'
 import { INSET_SYNC_TOP_LEFT_RIGHT_EDGES, type InsetSyncEdge } from './edges'
-import { toNativePixels } from './paddingDomains'
-import { type InsetSyncEvent, type PaddingInsets } from './types'
+import { INSET_SYNC_EVENT_NAME } from './events'
+import {
+  filterByEdges,
+  isSamePaddingInsets,
+  toNativePixels,
+  withZeroBottom,
+} from './paddingDomains'
+import { type NativeInsetsPayload, type PaddingInsets } from './types'
 
 const NativeInsetSyncView = acquireInsetSyncNativeView()
 
@@ -17,34 +23,20 @@ export interface InsetSyncViewProps {
   edges?: InsetSyncEdge[]
 }
 
-const filterByEdges = (insets: PaddingInsets, edges: InsetSyncEdge[]): PaddingInsets => ({
-  left: edges.includes('left') ? insets.left : 0,
-  right: edges.includes('right') ? insets.right : 0,
-  top: edges.includes('top') ? insets.top : 0,
-})
-
-// The event has no bottom edge and the wrapper never pads it; zero it always.
-const withZeroBottom = (insets: PaddingInsets) => ({ bottom: 0, ...insets })
-
-const isSamePaddingInsets = (current: PaddingInsets, next: PaddingInsets): boolean =>
-  current.top === next.top && current.left === next.left && current.right === next.right
-
 /**
  * Safe-area wrapper for the full-screen roots. The padding is EVENT-FIRST: the
- * native event is read synchronously at its own frame, so it wins the first
- * commit after a rotation; `useOrientationInsets()` seeds and backs it up,
+ * native device event is read synchronously at its own frame, so it wins the
+ * first commit after a rotation; `useOrientationInsets()` seeds and backs it up,
  * dropping the event overlay once the hook matches.
  *
+ * The native view emits the insets as a `ReactContext.emitDeviceEvent`
+ * (`RCTDeviceEventEmitter`, see `events.ts`) device event: a Fabric view event
+ * rides the UI-frame event beat and lags ~1 s after a rotation, this one ~10 ms.
+ *
  * The committed Yoga padding carries the top and both laterals, so Yoga
- * measures the content at the inset edge at rest. The native view places its
- * single content child at the same box on dispatch, on every traversal and
- * after every commit (`paddingInsets` is the commit trigger): pre-commit
- * frames are placed, and at rest the placement is an idempotent no-op.
- * Fabric's commit-less resize relayout can still measure with the previous
- * orientation's laterals for ~0.2–0.3 s on a slow device — accepted over
- * measuring full-width and permanently clipping the content at the inset
- * edge. Without the module (iOS/web) the same Yoga padding applies and
- * nothing is placed; the event also feeds the cache (raw pixels → dp).
+ * measures the content at the inset edge at rest; the native view places its
+ * single child at that same box on dispatch, traversal and commit. Without the
+ * module (iOS/web) nothing is placed; the event still feeds the cache.
  * @param root0 - Component props.
  * @param root0.children - Screen content.
  * @param root0.debugLogging - Native per-dispatch logging.
@@ -84,19 +76,19 @@ export const InsetSyncView = ({
   // The native event reads WindowInsets in raw pixels; the cache stores dp, so
   // the whole payload — edges and frame — is divided by the pixel ratio. The
   // same dp values feed the wrapper padding, bypassing the late JS dimensions.
-  const handleInsetsChanged = useCallback(
-    ({ nativeEvent }: InsetSyncEvent) => {
+  const handleNativeInsets = useCallback(
+    (payload: NativeInsetsPayload) => {
       const scale = PixelRatio.get()
       const dpInsets: PaddingInsets = {
-        left: nativeEvent.left / scale,
-        right: nativeEvent.right / scale,
-        top: nativeEvent.top / scale,
+        left: payload.left / scale,
+        right: payload.right / scale,
+        top: payload.top / scale,
       }
 
       recordInsets(
         withZeroBottom(dpInsets),
-        nativeEvent.frameWidth / scale,
-        nativeEvent.frameHeight / scale,
+        payload.frameWidth / scale,
+        payload.frameHeight / scale,
         'native-event',
       )
 
@@ -110,6 +102,14 @@ export const InsetSyncView = ({
     [edges],
   )
 
+  useEffect(() => {
+    if (!NativeInsetSyncView) return
+
+    const subscription = DeviceEventEmitter.addListener(INSET_SYNC_EVENT_NAME, handleNativeInsets)
+
+    return () => subscription.remove()
+  }, [handleNativeInsets])
+
   if (!NativeInsetSyncView) return <View style={frameStyle}>{children}</View>
 
   return (
@@ -117,7 +117,6 @@ export const InsetSyncView = ({
       edges={edges}
       style={frameStyle}
       debugLogging={debugLogging}
-      onInsetsChanged={handleInsetsChanged}
       paddingInsets={toNativePixels(appliedInsets)}
     >
       <View style={styles.fill}>{children}</View>

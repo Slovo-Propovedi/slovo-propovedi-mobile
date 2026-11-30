@@ -7,9 +7,10 @@ import android.util.Log
 import android.view.ViewTreeObserver
 import android.view.WindowInsets
 import android.widget.LinearLayout
+import com.facebook.react.bridge.Arguments
+import com.facebook.react.bridge.ReactContext
 import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.views.ExpoView
-import expo.modules.kotlin.viewevent.EventDispatcher
 
 /**
  * First-frame bridge for the top and lateral safe-area insets.
@@ -25,11 +26,14 @@ import expo.modules.kotlin.viewevent.EventDispatcher
  * ([InsetMetrics.applied] includes the navigation-bar laterals). The placement
  * then bridges the frames before that commit and re-asserts the box after it.
  *
- * The view also emits [onInsetsChanged] so the JS wrapper can teach the
- * per-orientation cache a trusted early value. `edges` mirrors the
- * SafeAreaView API: only the toggled sides are applied and placed (bottom is
- * never applied — the bottom chrome has its own latch). Insets are left
- * unconsumed for descendants.
+ * The view also emits [INSET_SYNC_EVENT_NAME] as an `RCTDeviceEventEmitter`
+ * device event so the JS wrapper can teach the per-orientation cache a trusted
+ * early value. The channel is deliberate: an Expo/Fabric view event is pumped
+ * by the main thread's Choreographer and lags ~1 s after a rotation while the
+ * window is being relaid out, whereas the device event lands in ~10 ms. `edges`
+ * mirrors the SafeAreaView API: only the toggled sides are applied and placed
+ * (bottom is never applied — the bottom chrome has its own latch). Insets are
+ * left unconsumed for descendants.
  *
  * The dispatch placement alone is not enough: Fabric can re-lay the container
  * between the dispatch and the JS dimension commit, so [placeAfterCommit]
@@ -47,8 +51,6 @@ import expo.modules.kotlin.viewevent.EventDispatcher
  */
 class InsetSyncView(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
   var debugLogging = false
-
-  private val onInsetsChanged by EventDispatcher<Map<String, Any>>()
 
   private var edges: Set<String> = ALL_EDGES
   private var insets = InsetEdges(0, 0, 0, 0)
@@ -222,17 +224,30 @@ class InsetSyncView(context: Context, appContext: AppContext) : ExpoView(context
     invalidate()
   }
 
+  /**
+   * Emits the applied insets through `RCTDeviceEventEmitter`, in raw pixels
+   * (`{ top, left, right, frameWidth, frameHeight }`). The wrapper divides the
+   * values by the pixel ratio and feeds both the event-first padding and the
+   * per-orientation cache. The React instance may be gone (teardown, reload):
+   * this bridge is cosmetic, so a missing context or a dropped event is never
+   * allowed to crash the view.
+   */
   private fun emitInsets(metrics: InsetMetrics) {
+    val reactContext = context as? ReactContext ?: return
     val frame = FrameSize(width, height)
-    onInsetsChanged(
-      mapOf(
-        "top" to metrics.applied.top,
-        "left" to metrics.applied.left,
-        "right" to metrics.applied.right,
-        "frameWidth" to frame.width,
-        "frameHeight" to frame.height,
-      ),
-    )
+    val payload = Arguments.createMap().apply {
+      putInt("top", metrics.applied.top)
+      putInt("left", metrics.applied.left)
+      putInt("right", metrics.applied.right)
+      putInt("frameWidth", frame.width)
+      putInt("frameHeight", frame.height)
+    }
+
+    try {
+      reactContext.emitDeviceEvent(INSET_SYNC_EVENT_NAME, payload)
+    } catch (error: Exception) {
+      Log.w(LOG_TAG, "insets device event was dropped", error)
+    }
   }
 
   private fun logDispatch(metrics: InsetMetrics) {

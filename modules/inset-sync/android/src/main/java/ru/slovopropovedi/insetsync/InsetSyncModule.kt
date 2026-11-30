@@ -10,7 +10,10 @@ class InsetSyncModule : Module() {
     View(InsetSyncView::class) {
       Name("InsetSyncView")
 
-      Events("onInsetsChanged")
+      // The insets leave the view as an RCTDeviceEventEmitter device event
+      // (InsetSyncView.emitInsets), not as an Expo view event: a Fabric view
+      // event rides the UI-frame event beat and lags behind a rotation's
+      // main-thread relayout.
 
       Prop("debugLogging") { view: InsetSyncView, enabled: Boolean ->
         view.debugLogging = enabled

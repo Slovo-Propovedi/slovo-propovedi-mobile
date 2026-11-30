@@ -1,7 +1,8 @@
-import { render } from '@testing-library/react-native'
+import { act, render } from '@testing-library/react-native'
 import { type ComponentType } from 'react'
-import { StyleSheet, Text } from 'react-native'
+import { DeviceEventEmitter, StyleSheet, Text } from 'react-native'
 import { type EdgeInsets } from '../layout/lib/insetsCachePersistence'
+import { INSET_SYNC_EVENT_NAME } from './events'
 import { type InsetSyncViewProps } from './InsetSyncView'
 
 let mockInsets: EdgeInsets = { bottom: 0, left: 0, right: 0, top: 0 }
@@ -104,6 +105,15 @@ describe('<InsetSyncView> fallback', () => {
         <Text>content</Text>
       </InsetSyncView>,
     )
+    await act(async () => {
+      DeviceEventEmitter.emit(INSET_SYNC_EVENT_NAME, {
+        frameHeight: 2400,
+        frameWidth: 1080,
+        left: 0,
+        right: 0,
+        top: 10,
+      })
+    })
 
     expect(mockRecordInsets).not.toHaveBeenCalled()
   })

@@ -1,13 +1,17 @@
 import { act, render } from '@testing-library/react-native'
 import { type ComponentType } from 'react'
-import { PixelRatio, StyleSheet, Text, View } from 'react-native'
+import { DeviceEventEmitter, PixelRatio, StyleSheet, Text, View } from 'react-native'
 import { type TestInstance } from 'test-renderer'
 import { type EdgeInsets } from '../layout/lib/insetsCachePersistence'
+import { INSET_SYNC_EVENT_NAME } from './events'
 import { type InsetSyncViewProps } from './InsetSyncView'
-import { type NativeInsetSyncViewProps, type PaddingInsets } from './types'
+import {
+  type NativeInsetsPayload,
+  type NativeInsetSyncViewProps,
+  type PaddingInsets,
+} from './types'
 
 let mockInsets: EdgeInsets = { bottom: 0, left: 0, right: 0, top: 0 }
-let mockInsetsHandler: NativeInsetSyncViewProps['onInsetsChanged']
 let mockRenderCount = 0
 
 jest.mock('../layout/lib/useOrientationInsets', () => ({
@@ -29,11 +33,9 @@ const mockNativeView: ComponentType<NativeInsetSyncViewProps> = ({
   children,
   debugLogging,
   edges,
-  onInsetsChanged,
   paddingInsets,
   style,
 }) => {
-  mockInsetsHandler = onInsetsChanged
   mockRenderCount += 1
 
   return (
@@ -79,7 +81,10 @@ const emitInsets = async (
   frame = { frameHeight: 2400, frameWidth: 1080 },
 ) => {
   await act(async () => {
-    mockInsetsHandler?.({ nativeEvent: { ...insets, ...frame } })
+    DeviceEventEmitter.emit(INSET_SYNC_EVENT_NAME, {
+      ...insets,
+      ...frame,
+    } satisfies NativeInsetsPayload)
   })
 }
 
@@ -89,7 +94,6 @@ const contentContainerStyle = (content: TestInstance) =>
 describe('<InsetSyncView>', () => {
   beforeEach(() => {
     mockInsets = withInsets({})
-    mockInsetsHandler = undefined
     mockRenderCount = 0
     mockRecordInsets.mockClear()
     jest.spyOn(PixelRatio, 'get').mockReturnValue(PIXEL_RATIO)
