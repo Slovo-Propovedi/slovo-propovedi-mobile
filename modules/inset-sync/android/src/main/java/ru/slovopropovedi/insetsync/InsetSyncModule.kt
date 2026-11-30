@@ -22,8 +22,8 @@ class InsetSyncModule : Module() {
 
       // The wrapper passes its applied insets in px on every commit that changes
       // them: the placement target stays the dispatched WindowInsets, the prop is
-      // the "a commit landed" trigger that re-insets the content after Fabric
-      // re-laid it at the full Yoga box (the committed padding has no laterals).
+      // the "a commit landed" trigger that re-asserts the placement after Fabric
+      // re-laid the content (an idempotent no-op once Yoga's box equals it).
       Prop("paddingInsets") { view: InsetSyncView, insets: Map<String, Int>? ->
         view.setPaddingInsets(insets)
       }

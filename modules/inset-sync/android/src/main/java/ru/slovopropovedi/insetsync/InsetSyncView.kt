@@ -19,11 +19,11 @@ import expo.modules.kotlin.viewevent.EventDispatcher
  * already at its target position before Fabric paints the JS commit. The box is
  * computed directly from the view's own size and the dispatched insets — no
  * baseline, no delta. The wrapper renders one Yoga-managed container, so the
- * placement can never move an auxiliary view (blur target, splash probe). On
- * Android the laterals live ONLY here: the committed Yoga padding carries the
- * top only, so Fabric's commit-less resize relayout always measures the content
- * full-width and the laterals are re-applied on dispatch, on every traversal
- * and after every commit.
+ * placement can never move an auxiliary view (blur target, splash probe); the
+ * commit's Yoga relayout lands that container at the same box because the
+ * wrapper's style padding and these insets share one edge model
+ * ([InsetMetrics.applied] includes the navigation-bar laterals). The placement
+ * then bridges the frames before that commit and re-asserts the box after it.
  *
  * The view also emits [onInsetsChanged] so the JS wrapper can teach the
  * per-orientation cache a trusted early value. `edges` mirrors the
@@ -32,9 +32,9 @@ import expo.modules.kotlin.viewevent.EventDispatcher
  * unconsumed for descendants.
  *
  * The dispatch placement alone is not enough: Fabric can re-lay the container
- * between the dispatch and the JS dimension commit, and every commit re-lays
- * the single child at the full Yoga box (the committed padding has no laterals),
- * so [placeAfterCommit] re-places after each props update. A
+ * between the dispatch and the JS dimension commit, so [placeAfterCommit]
+ * re-places after each props update (an idempotent no-op once Yoga's box equals
+ * the placement target). A
  * [ViewTreeObserver.OnGlobalLayoutListener] re-places the container after every
  * layout traversal, this view's own layout pass re-places it too (LinearLayout
  * may position the child against pre-dispatch padding), and every actual change
@@ -96,7 +96,8 @@ class InsetSyncView(context: Context, appContext: AppContext) : ExpoView(context
    * Called by the JS wrapper on every commit that changes the applied insets.
    * The placed box is still computed from the last dispatched [insets]; the
    * committed values are informational. The flag makes the following
-   * [placeAfterCommit] re-assert the placement after the commit.
+   * [placeAfterCommit] re-assert the placement after the commit (an idempotent
+   * no-op once Yoga's box equals the target).
    */
   fun setPaddingInsets(next: Map<String, Int>?) {
     commitPlacementPending = true
@@ -106,8 +107,8 @@ class InsetSyncView(context: Context, appContext: AppContext) : ExpoView(context
    * Re-asserts the placement after a JS props update. Fabric groups a batch's
    * layout instructions AFTER its props updates, so a direct placement here
    * would be overwritten by the child's own UpdateLayout in the same batch;
-   * posting defers it past the whole mount, so the full-width Yoga box the
-   * commit restored is re-inset before the frame is drawn.
+   * posting defers it past the whole mount, so the commit's Yoga box is
+   * re-inset before the frame is drawn.
    */
   fun placeAfterCommit() {
     if (!commitPlacementPending) return

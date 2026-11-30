@@ -23,7 +23,7 @@
 - **Состояния:** загрузка списка — скелетон-строки (`AdminPlaylistRow.Skeleton`, шапка остаётся видимой; дозагрузка — скелетон-строка в футере, ошибка дозагрузки — «Повторить загрузку»); пусто — `EmptyState` «Плейлистов пока нет»; ошибка загрузки первой страницы — `reportError` + текст в пустом состоянии.
 - **Отступ под плавающим таб-баром:** `paddingBottom: tabBarHeight + INDENTS.low` (без `PLAYER_SIZES.miniPlayerHeight` — в админке нет мини-плеера).
 - **Pull-to-refresh:** потягивание вниз перезагружает первую страницу (`useAdminPlaylists.refresh`, спиннер `isRefreshing`), сохраняя текущий поиск/сортировку. На web — собственный тач-жест `PullToRefresh` (см. [features/web.md](../features/web.md)).
-- **Инсеты корня:** корень обёрнут в `InsetSyncView` (`edges` top+left+right) — верхний Yoga-паддинг обёртки из кэша по ориентации (`useOrientationInsets`) позиционирует покой, боковые ставит нативный слой (в закоммиченном Yoga-домене их нет — иначе commit-less relayout окна мерил бы контент по прошлой ориентации), он же ставит единственный контентный контейнер в padded-бокс на dispatch, на каждом traversal'е и после каждого коммита (см. [../features/inset-sync.md](../features/inset-sync.md)).
+- **Инсеты корня:** корень обёрнут в `InsetSyncView` (`edges` top+left+right) — Yoga-паддинг обёртки (верх и бока) из кэша по ориентации (`useOrientationInsets`) позиционирует покой: контент меряется ровно по линии инсета; нативный слой держит тот же padded-бокс на dispatch, на каждом traversal'е и после каждого коммита (в покое — идемпотентный no-op; см. [../features/inset-sync.md](../features/inset-sync.md)).
 
 ## Деталь
 

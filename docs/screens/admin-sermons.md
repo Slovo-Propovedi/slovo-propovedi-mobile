@@ -24,7 +24,7 @@
 - **Состояния:** загрузка списка — скелетон-строки (`AdminSermonRow.Skeleton`, шапка остаётся видимой; дозагрузка — скелетон-строка в футере); пусто — `EmptyState` «Проповедей пока нет»; ошибка загрузки — `reportError` + текст в пустом состоянии.
 - **Отступ под плавающим таб-баром (web и натив):** `paddingBottom: tabBarHeight + INDENTS.low` — в админке нет мини-плеера, поэтому высота `PLAYER_SIZES.miniPlayerHeight` в формуле не участвует.
 - **Pull-to-refresh:** потягивание вниз перезагружает первую страницу (`useAdminSermons.refresh`, спиннер `isRefreshing`), сохраняя текущий поиск/сортировку/направление. На web — собственный тач-жест `PullToRefresh` (см. [features/web.md](../features/web.md)).
-- **Инсеты корня:** корень обёрнут в `InsetSyncView` (`edges` top+left+right) — верхний Yoga-паддинг обёртки из кэша по ориентации (`useOrientationInsets`) позиционирует покой, боковые ставит нативный слой (в закоммиченном Yoga-домене их нет — иначе commit-less relayout окна мерил бы контент по прошлой ориентации), он же ставит единственный контентный контейнер в padded-бокс на dispatch, на каждом traversal'е и после каждого коммита (см. [../features/inset-sync.md](../features/inset-sync.md)).
+- **Инсеты корня:** корень обёрнут в `InsetSyncView` (`edges` top+left+right) — Yoga-паддинг обёртки (верх и бока) из кэша по ориентации (`useOrientationInsets`) позиционирует покой: контент меряется ровно по линии инсета; нативный слой держит тот же padded-бокс на dispatch, на каждом traversal'е и после каждого коммита (в покое — идемпотентный no-op; см. [../features/inset-sync.md](../features/inset-sync.md)).
 
 ## Деталь
 

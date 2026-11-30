@@ -115,7 +115,7 @@ describe('<InsetSyncView>', () => {
     expect(contentContainerStyle(getByText('content'))).toMatchObject({ flex: 1 })
   })
 
-  test('keeps the committed Yoga padding top-only on the native path', async () => {
+  test('keeps the top, left and right in the committed Yoga domain on the native path', async () => {
     mockInsets = withInsets({ left: 8, top: 24 })
     const InsetSyncView = loadInsetSyncView()
 
@@ -128,12 +128,12 @@ describe('<InsetSyncView>', () => {
     const style = StyleSheet.flatten(
       getByLabelText('inset-sync-native:false:top|left|right:padding:63,21,0').props.style,
     )
-    // Fabric's commit-less resize relayout measures the content against the
-    // committed Yoga padding: stale landscape laterals would narrow the measure
-    // at the new portrait width. The laterals must therefore never live in Yoga.
-    expect(style).toMatchObject({ paddingLeft: 0, paddingRight: 0, paddingTop: 24 })
-    // The single Yoga-managed child is a plain fill container: the native view
-    // owns the laterals, so the placement box is the padded content box.
+    // Yoga measures the content at the inset edge, so the laterals are part of
+    // the committed padding on the native path too (the placement box matches
+    // it at rest).
+    expect(style).toMatchObject({ paddingLeft: 8, paddingRight: 0, paddingTop: 24 })
+    // The single Yoga-managed child is a plain fill container: the wrapper owns
+    // the padding, so the placement box is the padded content box.
     expect(contentContainerStyle(getByText('content'))).toMatchObject({ flex: 1 })
     expect(contentContainerStyle(getByText('content'))).not.toHaveProperty('paddingTop')
   })
@@ -167,7 +167,7 @@ describe('<InsetSyncView>', () => {
     const style = StyleSheet.flatten(
       getByLabelText('inset-sync-native:false:left|right:padding:0,21,21').props.style,
     )
-    expect(style).toMatchObject({ paddingLeft: 0, paddingRight: 0, paddingTop: 0 })
+    expect(style).toMatchObject({ paddingLeft: 8, paddingRight: 8, paddingTop: 0 })
   })
 
   test('paints the theme background on the native view', async () => {
@@ -215,12 +215,11 @@ describe('<InsetSyncView>', () => {
     await emitInsets({ left: 21, right: 10.5, top: 63 })
 
     // The event is frame-fresh and does not depend on the late JS dimensions,
-    // so the wrapper pads with it as soon as it lands — the top only: the
-    // laterals are native-owned.
+    // so the wrapper pads with it as soon as it lands — top and laterals alike.
     const style = StyleSheet.flatten(
       getByLabelText('inset-sync-native:false:top|left|right:padding:63,21,11').props.style,
     )
-    expect(style).toMatchObject({ paddingLeft: 0, paddingRight: 0, paddingTop: 24 })
+    expect(style).toMatchObject({ paddingLeft: 8, paddingRight: 4, paddingTop: 24 })
   })
 
   test('keeps the event insets while the hook still reads stale dims', async () => {

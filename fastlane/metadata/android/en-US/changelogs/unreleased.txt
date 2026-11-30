@@ -1,6 +1,5 @@
 Tablet: top island; full mini-player, no titles, actions right; haptic; layout anim
 Search: field top, folds on scroll, results morph, button detaches
 Fix: launch push, pill/collapse, rotation content on frame 1, bottom,
-recording pause, split-screen; circle tap; pill rotation; header; wide flip;
-no strip after rotate back
+recording pause, split-screen; circle tap; pill rotation; header; wide flip
 iOS web: height, Safari bars/keyboard, 21px home
