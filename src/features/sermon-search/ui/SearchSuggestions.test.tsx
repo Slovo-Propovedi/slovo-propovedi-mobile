@@ -189,6 +189,7 @@ describe('<SearchSuggestions> list variant', () => {
 
     expect(StyleSheet.flatten(list.props.style).maxHeight).toBe(240)
     expect(list.props.keyboardShouldPersistTaps).toBe('handled')
+    expect(list.props.keyboardDismissMode).toBe('on-drag')
   })
 
   test('lays the rows out in flow without the popup chrome', async () => {

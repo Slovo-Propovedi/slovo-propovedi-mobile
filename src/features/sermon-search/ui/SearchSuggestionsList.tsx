@@ -19,7 +19,7 @@ export const SearchSuggestionsList = ({
   onSelect: (suggestion: Suggestion) => void
   suggestions: Suggestion[]
 }) => (
-  <ScrollView style={styles.list} keyboardShouldPersistTaps='handled'>
+  <ScrollView style={styles.list} keyboardDismissMode='on-drag' keyboardShouldPersistTaps='handled'>
     {suggestions.map((suggestion, index) => (
       <Fragment key={`${suggestion.category}:${suggestion.value}`}>
         {index > 0 && <SearchSuggestionSeparator />}
