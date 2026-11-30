@@ -1,7 +1,7 @@
 {
   "name": "inset-sync",
   "version": "0.1.0",
-  "description": "Local Expo module: a native Android view that applies and logs WindowInsets synchronously in onApplyWindowInsets (stage-1 inset-sync prototype)",
+  "description": "Native first-frame inset bridge for Android (validated on device)",
   "main": "index.ts",
   "license": "GPL-3.0-or-later",
   "peerDependencies": {

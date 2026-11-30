@@ -142,7 +142,7 @@ describe('<InsetSyncView>', () => {
     expect(contentContainerStyle(getByText('content'))).not.toHaveProperty('paddingTop')
   })
 
-  test('passes the applied insets in pixels as the commit trigger', async () => {
+  test('passes the committed Yoga padding in pixels to the native view', async () => {
     mockInsets = withInsets({ left: 8, top: 24 })
     const InsetSyncView = loadInsetSyncView()
 
@@ -152,9 +152,8 @@ describe('<InsetSyncView>', () => {
       </InsetSyncView>,
     )
 
-    // dp → raw px, rounded, edges-filtered: the native side re-places the
-    // content after the commit (the placement target itself stays the last
-    // dispatched insets).
+    // dp → raw px, rounded, edges-filtered: the native side stores these as the
+    // committed Yoga padding and re-places the content in that exact box.
     expect(getByLabelText('inset-sync-native:false:top|left|right:padding:63,21,0')).toBeTruthy()
   })
 

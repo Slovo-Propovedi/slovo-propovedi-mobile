@@ -3,8 +3,9 @@ import { type InsetSyncEdge } from './edges'
 import { type PaddingInsets } from './types'
 
 /**
- * Dp → the raw pixels of the native commit trigger. The placement target stays
- * the last dispatched insets; these values only witness that a commit landed.
+ * Dp → the raw pixels of the committed Yoga padding sent to the native view.
+ * Those values ARE the placement target — the box Yoga measured the content
+ * with — not just a commit witness.
  * @param insets - Applied dp insets.
  */
 export const toNativePixels = (insets: PaddingInsets): PaddingInsets => {

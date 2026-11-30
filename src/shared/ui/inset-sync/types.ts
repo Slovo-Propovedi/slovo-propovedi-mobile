@@ -17,12 +17,10 @@ export interface NativeInsetSyncViewProps {
   debugLogging?: boolean
   edges?: string[]
   /**
-   * The wrapper's applied insets in raw pixels, edges-filtered, passed on every
-   * commit that changes them. The native placement target stays the last
-   * dispatched WindowInsets — these values are the "a commit landed" trigger:
-   * `OnViewDidUpdateProps` re-places the content child after the commit's Yoga
-   * layout restored the full box (the committed Yoga padding carries the top
-   * only; the laterals are native-owned).
+   * The wrapper's committed Yoga padding in raw pixels, edges-filtered, passed
+   * on every commit that changes it. It IS the placement target: the native
+   * view stores it as the committed padding and re-places the content child in
+   * that exact box, so the laterals live in the Yoga domain.
    */
   paddingInsets?: PaddingInsets
   style?: StyleProp<ViewStyle>
