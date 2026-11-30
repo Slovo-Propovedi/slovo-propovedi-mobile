@@ -1,6 +1,7 @@
-Sub-screens avoid the landscape cutout and nav bar
+Sub-screens avoid cutout and nav bar
 Covers don't flash on rotation; cached ones render at once
-Wide mini-player: sermon-text shows «Coming soon»
+Wide mini-player: «Sermon text» coming
 Player sheet stays opaque through expand/collapse
-Search: scope switch under field; search key opens result tabs
+Search: scope switch under field; search key opens tabs
 Search: no Android crash; field matches the pill width; ✕ when focused or filled; no keyboard on open
+Search rows: large system fonts no longer clip

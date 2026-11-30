@@ -16,7 +16,9 @@ export const SearchChrome = ({
 
   return (
     <Animated.View testID='search-title-block' style={[styles.clip, titleStyle]}>
-      <ScreenTitleRow title='Поиск' />
+      {/* The morph folds this row over a fixed 48dp height: cap the system font
+          scale (the tab-bar precedent) so a large font never clips the title. */}
+      <ScreenTitleRow title='Поиск' maxFontSizeMultiplier={1.2} />
     </Animated.View>
   )
 }

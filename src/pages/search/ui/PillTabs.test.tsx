@@ -82,6 +82,17 @@ describe('<PillTabs>', () => {
     expect(screen.getByText(ITEMS[0].label)).toHaveStyle({ fontSize: FONT_SIZES.base })
   })
 
+  test.each(['scope', 'results'] as const)(
+    'caps the %s label font scale so the fixed pill height keeps the text inside',
+    async variant => {
+      await renderWithProviders(
+        <PillTabs items={ITEMS} value='sermons' variant={variant} onChange={jest.fn()} />,
+      )
+
+      expect(screen.getByText(ITEMS[0].label).props.maxFontSizeMultiplier).toBe(1.2)
+    },
+  )
+
   test('renders the segments inside one pill-shaped glass track', async () => {
     await renderWithProviders(<PillTabs items={ITEMS} value='sermons' onChange={jest.fn()} />)
 

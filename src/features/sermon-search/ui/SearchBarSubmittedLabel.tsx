@@ -6,7 +6,8 @@ import { styles } from './SearchBar.styles'
 // the user reads "query в context" instead of the editable text. The field
 // itself stays mounted underneath, so tapping still focuses the real input.
 // The overlay is visual-only: the mounted input remains the single a11y target,
-// otherwise a screen reader would announce the same query twice.
+// otherwise a screen reader would announce the same query twice. It fills the
+// fixed 48dp field, so its font scale is capped (the tab-bar precedent).
 export const SearchBarSubmittedLabel = ({
   contextLabel,
   query,
@@ -25,6 +26,7 @@ export const SearchBarSubmittedLabel = ({
     >
       <Text
         numberOfLines={1}
+        maxFontSizeMultiplier={1.2}
         style={[styles.submittedText, styles.submittedTextQuery, { color: currentTheme.text }]}
       >
         {query}
@@ -32,6 +34,7 @@ export const SearchBarSubmittedLabel = ({
       {contextLabel ? (
         <Text
           numberOfLines={1}
+          maxFontSizeMultiplier={1.2}
           style={[
             styles.submittedText,
             styles.submittedTextSuffix,

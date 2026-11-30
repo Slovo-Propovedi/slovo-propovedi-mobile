@@ -72,6 +72,10 @@ export const PillTabSegment = ({
       accessibilityState={{ selected }}
     >
       <Text
+        // Both variants sit in fixed-height rows (34/36 plus the morph's 44):
+        // cap the system font scale as the tab bar does so large text never
+        // clips against those heights.
+        maxFontSizeMultiplier={1.2}
         style={[
           styles.label,
           isResults && styles.resultsLabel,

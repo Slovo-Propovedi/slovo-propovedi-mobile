@@ -448,6 +448,12 @@ describe('<SearchScreen>', () => {
     expect(getScopeBlock()).toHaveStyle({ height: SCOPE_BLOCK_HEIGHT })
   })
 
+  test('caps the title font scale so the fixed morph height keeps the header inside', async () => {
+    await renderScreen({ history: [SERMON] })
+
+    expect(screen.getByRole('header', { name: 'Поиск' }).props.maxFontSizeMultiplier).toBe(1.2)
+  })
+
   test('folds the page title away once the query reaches the results threshold', async () => {
     const { ctx } = await renderScreen({ focused: true, history: [SERMON] })
 

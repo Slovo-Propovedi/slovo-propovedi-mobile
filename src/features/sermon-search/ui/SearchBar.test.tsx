@@ -554,6 +554,12 @@ describe('<SearchBar>', () => {
 
     expect(getByText(/вера/, { includeHiddenElements: true })).toBeTruthy()
     expect(getByText(/в Слушать/, { includeHiddenElements: true })).toBeTruthy()
+    // The label replaces the text of the fixed 48dp field: cap its growth so a
+    // large system font never spills over the field edge.
+    expect(getByText(/вера/, { includeHiddenElements: true }).props.maxFontSizeMultiplier).toBe(1.2)
+    expect(
+      getByText(/в Слушать/, { includeHiddenElements: true }).props.maxFontSizeMultiplier,
+    ).toBe(1.2)
   })
 
   test('does not show the submitted overlay while the input is focused', async () => {
