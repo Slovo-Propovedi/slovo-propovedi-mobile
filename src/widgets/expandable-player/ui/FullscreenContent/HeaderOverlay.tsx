@@ -5,8 +5,9 @@ import { useSharedValue } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { HelpHeaderButton } from 'features/onboarding'
 import { IconButton } from 'shared/ui/icon-button'
-import { COLORS } from 'shared/ui/theme'
+import { COLORS, INDENTS } from 'shared/ui/theme'
 import { type createStyles } from '../ExpandablePlayer/styles'
+import { CLOSE_BUTTON_LEFT_OFFSET, HELP_BUTTON_RIGHT_OFFSET } from './expandedControlsStyles'
 import { NextSermonPlate } from './NextSermonPlate'
 import { StopAllCachingButton } from './StopAllCachingButton'
 
@@ -16,7 +17,7 @@ export const HeaderOverlay = ({
   collapseOnTap,
   currentAudioId,
   hasNextSermon,
-  insetsTop,
+  insets,
   nextSermonTitle,
   styles,
 }: {
@@ -25,11 +26,12 @@ export const HeaderOverlay = ({
   collapseOnTap: () => void
   currentAudioId: string
   hasNextSermon: boolean
-  insetsTop: number
+  insets: { left: number; right: number; top: number }
   nextSermonTitle: string | undefined
   styles: ReturnType<typeof createStyles>
 }) => {
   const isPanActive = useSharedValue(false)
+  const insetsTop = insets.top + INDENTS.low
 
   const markPanActive = () => {
     isPanActive.value = true
@@ -62,8 +64,11 @@ export const HeaderOverlay = ({
       <GestureDetector gesture={closePanGesture}>
         <IconButton
           accessibilityLabel='Свернуть плеер'
-          style={[styles.closeButton, { top: insetsTop }]}
           Icon={<Entypo name='chevron-down' style={styles.closeIcon} />}
+          style={[
+            styles.closeButton,
+            { left: insets.left + CLOSE_BUTTON_LEFT_OFFSET, top: insetsTop },
+          ]}
           onPress={() => {
             // Pan activation marks the shared value; onPress checks it so a pointer-up after a
             // drag never collapses the player (web RNGH does not cancel Pressable press)
@@ -75,15 +80,20 @@ export const HeaderOverlay = ({
       {hasNextSermon && nextSermonTitle && (
         <NextSermonPlate
           styles={styles}
-          insetsTop={insetsTop}
+          insets={insets}
           currentAudioId={currentAudioId}
           nextSermonTitle={nextSermonTitle}
         />
       )}
-      <View style={[styles.helpButton, { top: insetsTop }]}>
+      <View
+        style={[
+          styles.helpButton,
+          { right: insets.right + HELP_BUTTON_RIGHT_OFFSET, top: insetsTop },
+        ]}
+      >
         <HelpHeaderButton scope='player' tintColor={COLORS.white} />
       </View>
-      <StopAllCachingButton styles={styles} insetsTop={insetsTop} />
+      <StopAllCachingButton styles={styles} insets={insets} />
     </>
   )
 }

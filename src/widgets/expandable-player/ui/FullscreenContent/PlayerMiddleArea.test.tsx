@@ -27,7 +27,6 @@ const renderMiddleArea = ({ onTogglePlay }: { onTogglePlay: () => void }) =>
   render(
     <PlayerMiddleArea
       audio={AUDIO}
-      insetsTop={0}
       showDetails={false}
       tapSeek={jest.fn()}
       stopSeek={jest.fn()}
@@ -35,6 +34,7 @@ const renderMiddleArea = ({ onTogglePlay }: { onTogglePlay: () => void }) =>
       onCloseDetails={jest.fn()}
       onTogglePlay={onTogglePlay}
       styles={createStyles(LightTheme)}
+      insets={{ left: 0, right: 0, top: 0 }}
     />,
   )
 

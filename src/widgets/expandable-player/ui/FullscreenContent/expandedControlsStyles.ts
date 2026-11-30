@@ -2,12 +2,19 @@ import { StyleSheet } from 'react-native'
 import { APP_MAX_CONTENT_WIDTH } from 'shared/ui/layout'
 import { FONT_SIZES, INDENTS } from 'shared/ui/theme'
 
+// Base offsets of the edge controls. The applied safe-area inset is added on
+// top of these at render time, so the controls keep their visual rhythm while
+// moving clear of the landscape cutout/navigation bar.
+export const CLOSE_BUTTON_LEFT_OFFSET = INDENTS.medium
+export const HELP_BUTTON_RIGHT_OFFSET = INDENTS.medium
+export const STOP_ALL_BUTTON_RIGHT_OFFSET = INDENTS.medium + 48 + INDENTS.low
+
 export const expandedControlsStyles = StyleSheet.create({
   closeButton: {
     alignItems: 'center',
     height: 48,
     justifyContent: 'center',
-    left: INDENTS.medium,
+    left: CLOSE_BUTTON_LEFT_OFFSET,
     position: 'absolute',
     width: 48,
     zIndex: 300,
@@ -42,7 +49,7 @@ export const expandedControlsStyles = StyleSheet.create({
     height: 48,
     justifyContent: 'center',
     position: 'absolute',
-    right: INDENTS.medium,
+    right: HELP_BUTTON_RIGHT_OFFSET,
     width: 48,
     zIndex: 300,
   },
@@ -88,9 +95,9 @@ export const expandedControlsStyles = StyleSheet.create({
     height: 48,
     justifyContent: 'center',
     position: 'absolute',
-    // Left of the always-on help button (right: INDENTS.medium, width 48) so the
-    // two 48×48 controls coexist while a caching run is active.
-    right: INDENTS.medium + 48 + INDENTS.low,
+    // Left of the always-on help button (right: HELP_BUTTON_RIGHT_OFFSET, width
+    // 48) so the two 48×48 controls coexist while a caching run is active.
+    right: STOP_ALL_BUTTON_RIGHT_OFFSET,
     width: 48,
     zIndex: 300,
   },

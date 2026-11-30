@@ -42,12 +42,12 @@ const localStyles = StyleSheet.create({
 
 export const DetailsOverlay = ({
   audio,
-  insetsTop,
+  insets,
   onClose,
   styles,
 }: {
   audio: AudioPlayerData
-  insetsTop: number
+  insets: { left: number; right: number; top: number }
   onClose: () => void
   styles: ReturnType<typeof createStyles>
 }) => {
@@ -55,7 +55,16 @@ export const DetailsOverlay = ({
 
   return (
     <OnboardingTarget id='player-fullscreen.details' style={localStyles.targetWrapper}>
-      <View style={[styles.descriptionContainer, { marginTop: insetsTop + HEADER_OFFSET }]}>
+      <View
+        style={[
+          styles.descriptionContainer,
+          {
+            marginLeft: INDENTS.medium + insets.left,
+            marginRight: INDENTS.medium + insets.right,
+            marginTop: insets.top + HEADER_OFFSET,
+          },
+        ]}
+      >
         <Pressable
           tabIndex={-1}
           onPress={onClose}

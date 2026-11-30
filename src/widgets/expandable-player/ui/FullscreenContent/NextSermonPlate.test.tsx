@@ -21,10 +21,10 @@ const styles = {
 const renderPlate = (currentAudioId = 'audio-1') =>
   renderWithProviders(
     <NextSermonPlate
-      insetsTop={8}
       styles={styles}
       nextSermonTitle={TITLE}
       currentAudioId={currentAudioId}
+      insets={{ left: 0, right: 0, top: 8 }}
     />,
   )
 
@@ -69,10 +69,10 @@ describe('<NextSermonPlate>', () => {
 
     await rerender(
       <NextSermonPlate
-        insetsTop={8}
         styles={styles}
         nextSermonTitle={TITLE}
         currentAudioId='audio-2'
+        insets={{ left: 0, right: 0, top: 8 }}
       />,
     )
 

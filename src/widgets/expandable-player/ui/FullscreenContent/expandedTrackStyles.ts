@@ -2,10 +2,10 @@ import { StyleSheet } from 'react-native'
 import { FONT_SIZES, INDENTS, RADIUSES } from 'shared/ui/theme'
 
 // Horizontal inset so the pill never slides under the 48×48 close button
-// (expandedControlsStyles.closeButton: left: INDENTS.medium, width: 48) or the
-// always-on 48×48 help button that owns the right slot (expandedControlsStyles
-// .helpButton: right: INDENTS.medium, width: 48).
-const CLOSE_BUTTON_SAFE_AREA = INDENTS.medium + 48 + INDENTS.medium
+// (expandedControlsStyles.closeButton) or the always-on 48×48 help button that
+// owns the right slot (expandedControlsStyles.helpButton). The applied lateral
+// safe-area inset is added to this value at render time.
+export const NEXT_SERMON_HORIZONTAL_SAFE_AREA = INDENTS.medium + 48 + INDENTS.medium
 
 export const expandedTrackStyles = StyleSheet.create({
   artistName: {
@@ -18,7 +18,7 @@ export const expandedTrackStyles = StyleSheet.create({
   nextSermonAnchor: {
     alignItems: 'center',
     left: 0,
-    paddingHorizontal: CLOSE_BUTTON_SAFE_AREA,
+    paddingHorizontal: NEXT_SERMON_HORIZONTAL_SAFE_AREA,
     // In StyleSheet.create (not inline): web RNW has no CSS value 'box-none', it only
     // polyfills box-none/box-only when compiling styles to classes (see web.md).
     pointerEvents: 'box-none',

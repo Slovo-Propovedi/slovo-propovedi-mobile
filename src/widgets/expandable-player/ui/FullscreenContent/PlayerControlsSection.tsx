@@ -6,6 +6,7 @@ import { type AudioPlayerData } from 'entities/sermon'
 import { millisToMinutesAndSeconds } from 'shared/lib/player'
 import { MovingText } from 'shared/ui'
 import { useBarBottomPadding } from 'shared/ui/layout'
+import { INDENTS } from 'shared/ui/theme'
 import { getPlayerSubtitle } from '../../lib/getPlayerSubtitle'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { BoundaryHint } from './BoundaryHint'
@@ -16,6 +17,7 @@ import { PlayerMenuAnchor } from './PlayerMenuAnchor'
 export const PlayerControlsSection = ({
   audio,
   duration,
+  insets,
   isCached,
   onAddToPlaylist,
   onOpenPlaylist,
@@ -34,6 +36,7 @@ export const PlayerControlsSection = ({
 }: {
   audio: AudioPlayerData
   duration: number
+  insets: { left: number; right: number }
   isCached: boolean
   onAddToPlaylist?: (sermon: AudioPlayerData) => void
   onOpenPlaylist: () => void
@@ -55,7 +58,16 @@ export const PlayerControlsSection = ({
   const [previewPosition, setPreviewPosition] = useState<null | number>(null)
 
   return (
-    <View style={[styles.bottomContentContainer, { paddingBottom: bottomPadding }]}>
+    <View
+      style={[
+        styles.bottomContentContainer,
+        {
+          paddingBottom: bottomPadding,
+          paddingLeft: INDENTS.medium + insets.left,
+          paddingRight: INDENTS.medium + insets.right,
+        },
+      ]}
+    >
       <View style={styles.trackInfoRow}>
         <View style={styles.trackInfoTextContainer}>
           <MovingText

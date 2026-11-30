@@ -1,8 +1,7 @@
 import { type ViewStyle } from 'react-native'
 import Animated, { type AnimatedStyle } from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { type AudioPlayerData } from 'entities/sermon'
-import { INDENTS } from 'shared/ui/theme'
+import { useOrientationInsets } from 'shared/ui/layout'
 import { getNextSermonInfo } from '../../lib/getNextSermonInfo'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { type PlaylistMenuSlot } from '../PlaylistBottomSheet/PlaylistBottomSheet'
@@ -28,7 +27,7 @@ export const FullscreenContent = ({
   playlistMenuComponent?: PlaylistMenuSlot
   styles: ReturnType<typeof createStyles>
 }) => {
-  const insets = useSafeAreaInsets()
+  const insets = useOrientationInsets()
   const {
     audio,
     duration,
@@ -75,22 +74,22 @@ export const FullscreenContent = ({
       <Animated.View style={[styles.fullContainer, fullStyle]}>
         <HeaderOverlay
           styles={styles}
+          insets={insets}
           currentAudioId={audio.id}
           hasNextSermon={nextSermon.hasNext}
           nextSermonTitle={nextSermon.title}
           collapseOnPan={handleCollapsePress}
           collapseOnTap={handleCollapsePress}
-          insetsTop={insets.top + INDENTS.low}
           closePlaylistOnSwipe={() => showPlaylist && setShowPlaylist(false)}
         />
         <PlayerEdgeFades />
         <PlayerMiddleArea
           audio={audio}
           styles={styles}
+          insets={insets}
           tapSeek={tapSeek}
           stopSeek={stopSeek}
           startSeek={startSeek}
-          insetsTop={insets.top}
           showDetails={showDetails}
           onTogglePlay={handleTogglePlay}
           onCloseDetails={() => setShowDetails(false)}
@@ -99,6 +98,7 @@ export const FullscreenContent = ({
           audio={audio}
           seekTo={seekTo}
           styles={styles}
+          insets={insets}
           duration={duration}
           isCached={isCached}
           playlist={playlist}

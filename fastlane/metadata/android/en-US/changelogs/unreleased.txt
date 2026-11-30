@@ -1,3 +1,3 @@
-Sub-screens (playlists, preacher, settings, history, offline, about, admin) keep content clear of the side camera cutout and nav bar in landscape; top stays under the native header
+Sub-screens (playlists, preacher, settings, history, offline, about, admin) keep content clear of the side camera cutout and nav bar in landscape; top stays under the native header; the player chrome clears the bars while the artwork stays full-bleed
 
 Covers no longer flash gray or replay the fade when the phone rotates; a loaded cover comes back from the cache instantly
