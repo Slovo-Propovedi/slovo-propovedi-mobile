@@ -5,6 +5,21 @@ import { usersMocks } from 'shared/api/generated'
 import { renderWithProviders } from 'shared/mocks'
 import { AdminUserDetailScreen } from './AdminUserDetailScreen'
 
+jest.mock('shared/ui/inset-sync', () => {
+  const actual = jest.requireActual('shared/ui/inset-sync')
+  const { Text } = jest.requireActual('react-native')
+
+  return {
+    ...actual,
+    InsetSyncView: ({ children, edges }: { children: React.ReactNode; edges?: string[] }) => (
+      <>
+        <Text>{`INSET_EDGES:${(edges ?? []).join('|')}`}</Text>
+        {children}
+      </>
+    ),
+  }
+})
+
 const mockFindOne = jest.fn()
 const mockRemove = jest.fn()
 const mockChangePassword = jest.fn()
@@ -89,6 +104,7 @@ describe('<AdminUserDetailScreen>', () => {
 
     const { findAllByText, findByText } = await renderWithProviders(<AdminUserDetailScreen />)
 
+    expect(await findByText('INSET_EDGES:left|right')).toBeTruthy()
     expect((await findAllByText('target@test.ru')).length).toBeGreaterThan(0)
     expect(await findByText('target')).toBeTruthy()
     expect(await findByText(ROLE_LABELS.moderator)).toBeTruthy()

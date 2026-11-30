@@ -8,6 +8,7 @@ import { useRequireAdminRole } from 'entities/auth'
 import { withBottomInset } from 'shared/lib/utils/withBottomInset'
 import { AdminContentSkeleton, EmptyState } from 'shared/ui'
 import { ConfirmDialog } from 'shared/ui/confirm-dialog'
+import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { useTheme } from 'shared/ui/theme'
 import { TouchableItem } from 'shared/ui/touchable-item'
 import { useAdminUserDetail } from '../lib/useAdminUserDetail'
@@ -53,62 +54,66 @@ export const AdminUserDetailScreen = () => {
 
   if (!user)
     return (
-      <View style={[styles.container, { backgroundColor: currentTheme.background }]}>
-        {isNotFound ? (
-          <View style={styles.centered}>
-            <EmptyState message={NOT_FOUND_MESSAGE} />
-          </View>
-        ) : (
-          <View style={styles.content}>
-            <AdminContentSkeleton />
-          </View>
-        )}
-      </View>
+      <InsetSyncView edges={INSET_SYNC_LATERAL_EDGES}>
+        <View style={[styles.container, { backgroundColor: currentTheme.background }]}>
+          {isNotFound ? (
+            <View style={styles.centered}>
+              <EmptyState message={NOT_FOUND_MESSAGE} />
+            </View>
+          ) : (
+            <View style={styles.content}>
+              <AdminContentSkeleton />
+            </View>
+          )}
+        </View>
+      </InsetSyncView>
     )
 
   return (
-    <View style={[styles.container, { backgroundColor: currentTheme.background }]}>
-      <Stack.Screen options={headerOptions} />
-      <ScrollView contentContainerStyle={withBottomInset(styles.content, insets.bottom)}>
-        <View style={styles.header}>
-          <View style={[styles.avatar, { backgroundColor: currentTheme.primary }]}>
-            <Text style={styles.avatarText}>{user.name.slice(0, 1).toUpperCase()}</Text>
+    <InsetSyncView edges={INSET_SYNC_LATERAL_EDGES}>
+      <View style={[styles.container, { backgroundColor: currentTheme.background }]}>
+        <Stack.Screen options={headerOptions} />
+        <ScrollView contentContainerStyle={withBottomInset(styles.content, insets.bottom)}>
+          <View style={styles.header}>
+            <View style={[styles.avatar, { backgroundColor: currentTheme.primary }]}>
+              <Text style={styles.avatarText}>{user.name.slice(0, 1).toUpperCase()}</Text>
+            </View>
+            <View style={styles.headerText}>
+              <Text style={[styles.title, { color: currentTheme.text }]}>{user.name}</Text>
+              <Text style={[styles.subtitle, { color: currentTheme.textMuted }]}>{user.email}</Text>
+            </View>
           </View>
-          <View style={styles.headerText}>
-            <Text style={[styles.title, { color: currentTheme.text }]}>{user.name}</Text>
-            <Text style={[styles.subtitle, { color: currentTheme.textMuted }]}>{user.email}</Text>
+
+          <View style={styles.actions}>
+            <TouchableItem
+              onPress={() => setIsPasswordOpen(true)}
+              style={[styles.actionButton, { backgroundColor: currentTheme.surface }]}
+            >
+              <Ionicons size={18} name='key-outline' color={currentTheme.textMuted} />
+              <Text style={[styles.actionText, { color: currentTheme.textMuted }]}>
+                {PASSWORD_LABEL}
+              </Text>
+            </TouchableItem>
           </View>
-        </View>
 
-        <View style={styles.actions}>
-          <TouchableItem
-            onPress={() => setIsPasswordOpen(true)}
-            style={[styles.actionButton, { backgroundColor: currentTheme.surface }]}
-          >
-            <Ionicons size={18} name='key-outline' color={currentTheme.textMuted} />
-            <Text style={[styles.actionText, { color: currentTheme.textMuted }]}>
-              {PASSWORD_LABEL}
-            </Text>
-          </TouchableItem>
-        </View>
+          <UserStatGrid user={user} />
+        </ScrollView>
 
-        <UserStatGrid user={user} />
-      </ScrollView>
-
-      <ConfirmDialog
-        title={DELETE_TITLE}
-        visible={isDeleteOpen}
-        onConfirm={() => void handleDelete()}
-        onCancel={() => setIsDeleteOpen(false)}
-        confirmText={isDeleting ? 'Удаление…' : DELETE_LABEL}
-        message={`Пользователь «${user.name}» будет удалён без возможности восстановления.`}
-      />
-      <PasswordDialog
-        visible={isPasswordOpen}
-        onSubmit={changePassword}
-        isSubmitting={isChangingPassword}
-        onClose={() => setIsPasswordOpen(false)}
-      />
-    </View>
+        <ConfirmDialog
+          title={DELETE_TITLE}
+          visible={isDeleteOpen}
+          onConfirm={() => void handleDelete()}
+          onCancel={() => setIsDeleteOpen(false)}
+          confirmText={isDeleting ? 'Удаление…' : DELETE_LABEL}
+          message={`Пользователь «${user.name}» будет удалён без возможности восстановления.`}
+        />
+        <PasswordDialog
+          visible={isPasswordOpen}
+          onSubmit={changePassword}
+          isSubmitting={isChangingPassword}
+          onClose={() => setIsPasswordOpen(false)}
+        />
+      </View>
+    </InsetSyncView>
   )
 }

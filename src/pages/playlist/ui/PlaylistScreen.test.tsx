@@ -16,6 +16,21 @@ import { isOnlineAtom } from 'shared/model'
 import { BAR_OUTER_GAP, BAR_TOP_ISLAND_MARGIN, WIDE_BAR_ROW_HEIGHT } from 'shared/ui/layout'
 import { PlaylistScreen } from './PlaylistScreen'
 
+jest.mock('shared/ui/inset-sync', () => {
+  const actual = jest.requireActual('shared/ui/inset-sync')
+  const { Text } = jest.requireActual('react-native')
+
+  return {
+    ...actual,
+    InsetSyncView: ({ children, edges }: { children: React.ReactNode; edges?: string[] }) => (
+      <>
+        <Text>{`INSET_EDGES:${(edges ?? []).join('|')}`}</Text>
+        {children}
+      </>
+    ),
+  }
+})
+
 /* ── Mocks ─────────────────────────────────────────────────────────── */
 
 let mockWindowWidth = 390
@@ -368,7 +383,9 @@ describe('<PlaylistScreen>', () => {
     const ctx = createCtx()
     dynamicSectionsAtom(ctx, [makeSection()])
 
-    const { container } = await renderScreen(ctx)
+    const { container, getByText } = await renderScreen(ctx)
+
+    expect(getByText('INSET_EDGES:left|right')).toBeTruthy()
 
     const lists = container.queryAll(
       node => node.props?.contentContainerStyle?.paddingTop !== undefined,

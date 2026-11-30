@@ -4,6 +4,21 @@ import { StyleSheet } from 'react-native'
 import { renderWithProviders } from 'shared/mocks'
 import { AboutScreen } from './AboutScreen'
 
+jest.mock('shared/ui/inset-sync', () => {
+  const actual = jest.requireActual('shared/ui/inset-sync')
+  const { Text } = jest.requireActual('react-native')
+
+  return {
+    ...actual,
+    InsetSyncView: ({ children, edges }: { children: React.ReactNode; edges?: string[] }) => (
+      <>
+        <Text>{`INSET_EDGES:${(edges ?? []).join('|')}`}</Text>
+        {children}
+      </>
+    ),
+  }
+})
+
 const mockOpenURL = jest.mocked(openURL)
 
 jest.mock('expo-linking', () => ({
@@ -43,6 +58,7 @@ describe('<AboutScreen>', () => {
 
   test('renders app name and version', async () => {
     const { getByText } = await renderWithProviders(<AboutScreen />)
+    expect(getByText('INSET_EDGES:left|right')).toBeTruthy()
     expect(getByText('TestApp')).toBeTruthy()
     expect(getByText('Версия 1.0.0')).toBeTruthy()
   })

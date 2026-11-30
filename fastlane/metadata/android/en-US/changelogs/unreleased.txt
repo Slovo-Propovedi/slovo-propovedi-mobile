@@ -1,0 +1,1 @@
+Sub-screens (playlists, preacher, settings, history, offline, about, admin) keep content clear of the side camera cutout and nav bar in landscape; top stays under the native header

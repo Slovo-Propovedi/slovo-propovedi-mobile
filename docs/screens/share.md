@@ -10,6 +10,8 @@
 
 ## Что показывается
 
+- **Safe-area:** `SafeAreaView` с `edges={['left','right','bottom']}` — боковые и нижний края; верх убран, его даёт нативная шапка стека.
+
 `ShareScreen` (`src/pages/share/ui/ShareScreen.tsx`, стили `src/pages/share/ui/styles.ts`) — три `CollapsibleSection` (`src/pages/share/ui/CollapsibleSection.tsx`), управляемые одним состоянием `expandedSection: 'landing' | 'webApp' | 'release' | null` в `ShareScreen`; при открытии одной секции другая закрывается (нажатие на уже открытую секцию сворачивает её, оставляя обе закрытыми).
 
 - **«Сайт»** — открыта по умолчанию (`expandedSection` инициализируется `'landing'`). Содержимое — `ShareLinkCard` (`src/pages/share/ui/ShareLinkCard.tsx`) со статической ссылкой `LANDING_URL` (`src/pages/share/lib/constants.ts` — `https://slovo-propovedi.ru/`).

@@ -4,6 +4,21 @@ import { renderWithProviders } from 'shared/mocks'
 import { mockMeasureInWindow } from 'shared/mocks/measure'
 import { AdminPlaylistDetailScreen } from './AdminPlaylistDetailScreen'
 
+jest.mock('shared/ui/inset-sync', () => {
+  const actual = jest.requireActual('shared/ui/inset-sync')
+  const { Text } = jest.requireActual('react-native')
+
+  return {
+    ...actual,
+    InsetSyncView: ({ children, edges }: { children: React.ReactNode; edges?: string[] }) => (
+      <>
+        <Text>{`INSET_EDGES:${(edges ?? []).join('|')}`}</Text>
+        {children}
+      </>
+    ),
+  }
+})
+
 // MarqueeText renders the title twice (visible + measurer), so a single-Text
 // stub keeps text queries unambiguous in list-row tests.
 jest.mock('shared/ui/marquee-text/marquee-text', () => {
@@ -137,6 +152,7 @@ describe('<AdminPlaylistDetailScreen>', () => {
 
     const { findByText } = await renderWithProviders(<AdminPlaylistDetailScreen />)
 
+    expect(await findByText('INSET_EDGES:left|right')).toBeTruthy()
     expect(await findByText('Плейлист')).toBeTruthy()
     expect(await findByText('Описание')).toBeTruthy()
     expect(await findByText('Проповеди плейлиста (1)')).toBeTruthy()

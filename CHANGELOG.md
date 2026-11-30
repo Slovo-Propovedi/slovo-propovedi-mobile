@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Sub-screens (playlist, playlist list, editor, preacher, settings, history, offline, about, share, admin lists/details/forms) keep their content clear of the side camera cutout and the system navigation bar in landscape: a lateral-only inset wrapper pads the sides, while the top stays under the native stack header with no double padding; the admin media grid measures from the content width so its last column no longer overflows
+
 ## [0.36.0] - 2026-11-30
 
 ### Added

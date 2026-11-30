@@ -1,12 +1,12 @@
 import { usePathname } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { useMemo } from 'react'
-import { View } from 'react-native'
 import { useHistoryProgressMap, useHistorySermonIds } from 'entities/listening-history'
 import { FAVORITES_PLAYLIST } from 'entities/playlist'
 import { createTracksListStyles } from 'entities/track-list'
 import { useScreenTransitionTracking } from 'shared/routing'
 import { BlurBackdrop } from 'shared/ui'
+import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { useTheme } from 'shared/ui/theme'
 import { useCollapsingHeader } from '../lib/useCollapsingHeader'
 import { usePlaylistAddToPlaylist } from '../lib/usePlaylistAddToPlaylist'
@@ -95,7 +95,7 @@ export const PlaylistScreen = () => {
           notFound={!isImportingCustomPlaylist && notFound}
         />
       ) : (
-        <View style={styles.container}>
+        <InsetSyncView edges={INSET_SYNC_LATERAL_EDGES}>
           <StatusBar style={statusBarStyle} />
           <PlaylistTrackList
             data={tracksListData}
@@ -122,7 +122,7 @@ export const PlaylistScreen = () => {
           />
           {modal}
           {renderDialog()}
-        </View>
+        </InsetSyncView>
       )}
     </BlurBackdrop>
   )

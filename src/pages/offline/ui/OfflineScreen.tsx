@@ -11,6 +11,7 @@ import { useIsBarCollapseSuspended } from 'features/sermon-search/@x/suspension'
 import { sermonCachingEnabledAtom } from 'entities/offline-cache'
 import { isPlayingAtom } from 'entities/player'
 import { createTracksListStyles, TracksListSkeleton } from 'entities/track-list'
+import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { useBarCollapseOnScroll, useScreenChromePadding } from 'shared/ui/layout'
 import { INDENTS, useTheme } from 'shared/ui/theme'
 import { buildOfflinePlaylist } from '../lib/offlinePlaylist'
@@ -80,44 +81,48 @@ export const OfflineScreen = () => {
 
   if (isLoading && items.length === 0)
     return (
-      <View style={tracksListStyles.container}>
-        <View style={styles.skeletonList}>
-          <TracksListSkeleton rowStyle={styles.skeletonRow} />
+      <InsetSyncView edges={INSET_SYNC_LATERAL_EDGES}>
+        <View style={tracksListStyles.container}>
+          <View style={styles.skeletonList}>
+            <TracksListSkeleton rowStyle={styles.skeletonRow} />
+          </View>
         </View>
-      </View>
+      </InsetSyncView>
     )
 
   return (
-    <View style={tracksListStyles.container}>
-      <OnboardingTarget id='offline.rows' style={{ flex: 1 }}>
-        <Animated.FlatList
-          data={items}
-          onScroll={onScroll}
-          ref={tourScrollableRef}
-          scrollEventThrottle={16}
-          windowSize={LIST_WINDOW_SIZE}
-          maxToRenderPerBatch={ROWS_PER_BATCH}
-          keyExtractor={item => item.sermon.id}
-          ItemSeparatorComponent={OfflineSeparator}
-          initialNumToRender={INITIAL_ROWS_TO_RENDER}
-          ListEmptyComponent={<OfflineEmptyState isCachingEnabled={isCachingEnabled} />}
-          contentContainerStyle={{
-            flexGrow: 1,
-            justifyContent: items.length === 0 ? 'center' : undefined,
-            paddingBottom: bottomChromeHeight + INDENTS.low,
-          }}
-          renderItem={({ item }) => (
-            <OfflineRow
-              item={item}
-              isPlaying={isPlaying}
-              onPress={handlePlayPress}
-              onAddToPlaylist={openAddToPlaylist}
-            />
-          )}
-        />
-      </OnboardingTarget>
-      {dialog}
-      {modal}
-    </View>
+    <InsetSyncView edges={INSET_SYNC_LATERAL_EDGES}>
+      <View style={tracksListStyles.container}>
+        <OnboardingTarget id='offline.rows' style={{ flex: 1 }}>
+          <Animated.FlatList
+            data={items}
+            onScroll={onScroll}
+            ref={tourScrollableRef}
+            scrollEventThrottle={16}
+            windowSize={LIST_WINDOW_SIZE}
+            maxToRenderPerBatch={ROWS_PER_BATCH}
+            keyExtractor={item => item.sermon.id}
+            ItemSeparatorComponent={OfflineSeparator}
+            initialNumToRender={INITIAL_ROWS_TO_RENDER}
+            ListEmptyComponent={<OfflineEmptyState isCachingEnabled={isCachingEnabled} />}
+            contentContainerStyle={{
+              flexGrow: 1,
+              justifyContent: items.length === 0 ? 'center' : undefined,
+              paddingBottom: bottomChromeHeight + INDENTS.low,
+            }}
+            renderItem={({ item }) => (
+              <OfflineRow
+                item={item}
+                isPlaying={isPlaying}
+                onPress={handlePlayPress}
+                onAddToPlaylist={openAddToPlaylist}
+              />
+            )}
+          />
+        </OnboardingTarget>
+        {dialog}
+        {modal}
+      </View>
+    </InsetSyncView>
   )
 }

@@ -4,6 +4,21 @@ import { type filesMocks } from 'shared/api/generated'
 import { renderWithProviders } from 'shared/mocks'
 import { AdminMediaScreen } from './AdminMediaScreen'
 
+jest.mock('shared/ui/inset-sync', () => {
+  const actual = jest.requireActual('shared/ui/inset-sync')
+  const { Text } = jest.requireActual('react-native')
+
+  return {
+    ...actual,
+    InsetSyncView: ({ children, edges }: { children: React.ReactNode; edges?: string[] }) => (
+      <>
+        <Text>{`INSET_EDGES:${(edges ?? []).join('|')}`}</Text>
+        {children}
+      </>
+    ),
+  }
+})
+
 const mockGetFiles = jest.fn()
 const mockRemoveFile = jest.fn()
 const mockUpload = jest.fn()
@@ -114,6 +129,7 @@ describe('<AdminMediaScreen>', () => {
 
     const { findByText, unmount } = await renderWithProviders(<AdminMediaScreen />)
 
+    expect(await findByText('INSET_EDGES:left|right')).toBeTruthy()
     expect(await findByText('cover.jpg')).toBeTruthy()
     expect(await findByText('2.0 КБ')).toBeTruthy()
     expect(await findByText('используется')).toBeTruthy()

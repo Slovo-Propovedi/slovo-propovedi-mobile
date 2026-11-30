@@ -8,6 +8,21 @@ import { FAVORITES_PLAYLIST, myPlaylistsAtom } from 'entities/playlist'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { OfflineScreen } from './OfflineScreen'
 
+jest.mock('shared/ui/inset-sync', () => {
+  const actual = jest.requireActual('shared/ui/inset-sync')
+  const { Text } = jest.requireActual('react-native')
+
+  return {
+    ...actual,
+    InsetSyncView: ({ children, edges }: { children: React.ReactNode; edges?: string[] }) => (
+      <>
+        <Text>{`INSET_EDGES:${(edges ?? []).join('|')}`}</Text>
+        {children}
+      </>
+    ),
+  }
+})
+
 jest.mock('entities/offline-cache', () => ({
   ...jest.requireActual('entities/offline-cache'),
   useTrackItemCache: jest.fn(() => ({
@@ -122,6 +137,7 @@ describe('<OfflineScreen>', () => {
   test('renders sermon titles', async () => {
     const { getByText } = await renderWithProviders(<OfflineScreen />)
 
+    expect(getByText('INSET_EDGES:left|right')).toBeTruthy()
     expect(getByText('Офлайн-проповедь')).toBeTruthy()
   })
 

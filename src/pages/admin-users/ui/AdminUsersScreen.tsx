@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useAdminListHeaderActions } from 'widgets/admin-list-header'
 import { useRequireAdminRole } from 'entities/auth'
 import { createRefreshControl, EmptyState, PullToRefresh } from 'shared/ui'
+import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { INDENTS, useTheme } from 'shared/ui/theme'
 import { TouchableItem } from 'shared/ui/touchable-item'
 import { useAdminUsers } from '../lib/useAdminUsers'
@@ -61,61 +62,65 @@ export const AdminUsersScreen = () => {
   const emptyMessage = search.trim() !== '' ? NOT_FOUND_MESSAGE : EMPTY_MESSAGE
 
   return (
-    <View style={[styles.container, { backgroundColor: currentTheme.background }]}>
-      <Stack.Screen options={headerOptions} />
-      <PullToRefresh onRefresh={refresh} refreshing={isRefreshing}>
-        <FlatList
-          onEndReachedThreshold={0.5}
-          data={isLoading ? [] : users}
-          keyExtractor={item => item.id}
-          onEndReached={() => void loadMore()}
-          refreshControl={createRefreshControl(isRefreshing, refresh, currentTheme.primary)}
-          renderItem={({ item }) => <AdminUserRow item={item} onPress={() => openUser(item.id)} />}
-          contentContainerStyle={[
-            styles.listContent,
-            { paddingBottom: insets.bottom + INDENTS.low },
-          ]}
-          ListEmptyComponent={
-            isLoading ? (
-              <UserSkeletonList />
-            ) : isError ? (
-              <Text style={[styles.error, { color: currentTheme.textMuted }]}>{LOAD_ERROR}</Text>
-            ) : (
-              <EmptyState message={emptyMessage} />
-            )
-          }
-          ListFooterComponent={
-            isLoadingMore ? (
-              <AdminUserRow.Skeleton />
-            ) : loadMoreFailed ? (
-              <TouchableItem
-                onPress={() => void loadMore()}
-                style={[styles.retry, { backgroundColor: currentTheme.surface }]}
-              >
-                <Text style={[styles.retryText, { color: currentTheme.primary }]}>
-                  {LOAD_MORE_FAILED_LABEL}
-                </Text>
-              </TouchableItem>
-            ) : undefined
-          }
-          ListHeaderComponent={
-            <View style={styles.header}>
-              <AdminUsersHeader />
-              <TextInput
-                value={search}
-                onChangeText={onSearchChange}
-                placeholder='Имя, email или логин…'
-                accessibilityLabel='Поиск пользователей'
-                placeholderTextColor={currentTheme.placeholder}
-                style={[
-                  styles.input,
-                  { borderColor: currentTheme.textMuted, color: currentTheme.text },
-                ]}
-              />
-            </View>
-          }
-        />
-      </PullToRefresh>
-    </View>
+    <InsetSyncView edges={INSET_SYNC_LATERAL_EDGES}>
+      <View style={[styles.container, { backgroundColor: currentTheme.background }]}>
+        <Stack.Screen options={headerOptions} />
+        <PullToRefresh onRefresh={refresh} refreshing={isRefreshing}>
+          <FlatList
+            onEndReachedThreshold={0.5}
+            data={isLoading ? [] : users}
+            keyExtractor={item => item.id}
+            onEndReached={() => void loadMore()}
+            refreshControl={createRefreshControl(isRefreshing, refresh, currentTheme.primary)}
+            renderItem={({ item }) => (
+              <AdminUserRow item={item} onPress={() => openUser(item.id)} />
+            )}
+            contentContainerStyle={[
+              styles.listContent,
+              { paddingBottom: insets.bottom + INDENTS.low },
+            ]}
+            ListEmptyComponent={
+              isLoading ? (
+                <UserSkeletonList />
+              ) : isError ? (
+                <Text style={[styles.error, { color: currentTheme.textMuted }]}>{LOAD_ERROR}</Text>
+              ) : (
+                <EmptyState message={emptyMessage} />
+              )
+            }
+            ListFooterComponent={
+              isLoadingMore ? (
+                <AdminUserRow.Skeleton />
+              ) : loadMoreFailed ? (
+                <TouchableItem
+                  onPress={() => void loadMore()}
+                  style={[styles.retry, { backgroundColor: currentTheme.surface }]}
+                >
+                  <Text style={[styles.retryText, { color: currentTheme.primary }]}>
+                    {LOAD_MORE_FAILED_LABEL}
+                  </Text>
+                </TouchableItem>
+              ) : undefined
+            }
+            ListHeaderComponent={
+              <View style={styles.header}>
+                <AdminUsersHeader />
+                <TextInput
+                  value={search}
+                  onChangeText={onSearchChange}
+                  placeholder='Имя, email или логин…'
+                  accessibilityLabel='Поиск пользователей'
+                  placeholderTextColor={currentTheme.placeholder}
+                  style={[
+                    styles.input,
+                    { borderColor: currentTheme.textMuted, color: currentTheme.text },
+                  ]}
+                />
+              </View>
+            }
+          />
+        </PullToRefresh>
+      </View>
+    </InsetSyncView>
   )
 }

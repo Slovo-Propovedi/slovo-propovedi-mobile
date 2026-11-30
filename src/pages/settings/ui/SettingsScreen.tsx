@@ -8,6 +8,7 @@ import {
   type BackupSectionControls,
 } from 'features/settings-backup'
 import { isWebVibrationSupported } from 'shared/lib/haptics'
+import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { INDENTS, isMaterialYouSupported, useTheme } from 'shared/ui/theme'
 import { DynamicColorsItem } from './DynamicColorsItem'
 import { HapticsSettingsItem } from './HapticsSettingsItem'
@@ -51,39 +52,41 @@ export const SettingsScreen = () => {
   }, [isBackupTour])
 
   return (
-    <View style={[styles.container, { backgroundColor: currentTheme.background }]}>
-      <ScrollView ref={tourScrollableRef} contentContainerStyle={styles.content}>
-        <SettingsItem
-          title='Тема оформления'
-          icon='color-palette-outline'
-          onboardingTargetId='settings.theme'
-          description='Светлая, тёмная или как в системе'
-          onPress={() => {
-            setShowThemeDialog(true)
+    <InsetSyncView edges={INSET_SYNC_LATERAL_EDGES}>
+      <View style={[styles.container, { backgroundColor: currentTheme.background }]}>
+        <ScrollView ref={tourScrollableRef} contentContainerStyle={styles.content}>
+          <SettingsItem
+            title='Тема оформления'
+            icon='color-palette-outline'
+            onboardingTargetId='settings.theme'
+            description='Светлая, тёмная или как в системе'
+            onPress={() => {
+              setShowThemeDialog(true)
+            }}
+          />
+          {isMaterialYouSupported() && (
+            <OnboardingTarget id='settings.dynamic-colors'>
+              <DynamicColorsItem />
+            </OnboardingTarget>
+          )}
+          {showHapticsItem && <HapticsSettingsItem onboardingTargetId='settings.haptics' />}
+          <ToursSettingsItem onboardingTargetId='settings.tours' />
+          <OnboardingTarget id='settings.backup'>
+            <BackupSection
+              bindControls={bindBackupControls}
+              renderControlWrapper={wrapBackupControl}
+            />
+          </OnboardingTarget>
+          <ServerUrlSettings onboardingTargetId='settings.server' />
+        </ScrollView>
+        <ThemeDialog
+          visible={showThemeDialog}
+          onDismiss={() => {
+            setShowThemeDialog(false)
           }}
         />
-        {isMaterialYouSupported() && (
-          <OnboardingTarget id='settings.dynamic-colors'>
-            <DynamicColorsItem />
-          </OnboardingTarget>
-        )}
-        {showHapticsItem && <HapticsSettingsItem onboardingTargetId='settings.haptics' />}
-        <ToursSettingsItem onboardingTargetId='settings.tours' />
-        <OnboardingTarget id='settings.backup'>
-          <BackupSection
-            bindControls={bindBackupControls}
-            renderControlWrapper={wrapBackupControl}
-          />
-        </OnboardingTarget>
-        <ServerUrlSettings onboardingTargetId='settings.server' />
-      </ScrollView>
-      <ThemeDialog
-        visible={showThemeDialog}
-        onDismiss={() => {
-          setShowThemeDialog(false)
-        }}
-      />
-    </View>
+      </View>
+    </InsetSyncView>
   )
 }
 

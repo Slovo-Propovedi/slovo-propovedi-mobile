@@ -9,6 +9,7 @@ import { type APITypes } from 'shared/api'
 import { showToast } from 'shared/model'
 import { AdminContentSkeleton, EmptyState } from 'shared/ui'
 import { ConfirmDialog } from 'shared/ui/confirm-dialog'
+import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { useTheme } from 'shared/ui/theme'
 import { useAdminPlaylistDetail } from '../lib/useAdminPlaylistDetail'
 import { PlaylistDetailListHeader } from './PlaylistDetailListHeader'
@@ -58,48 +59,52 @@ export const AdminPlaylistDetailScreen = () => {
 
   if (!playlist)
     return (
+      <InsetSyncView edges={INSET_SYNC_LATERAL_EDGES}>
+        <SafeAreaView
+          edges={['bottom']}
+          style={[styles.container, { backgroundColor: currentTheme.background }]}
+        >
+          {isNotFound ? (
+            <View style={styles.centered}>
+              <EmptyState message='Плейлист не найден' />
+            </View>
+          ) : (
+            <View style={styles.listContent}>
+              <AdminContentSkeleton />
+            </View>
+          )}
+        </SafeAreaView>
+      </InsetSyncView>
+    )
+
+  return (
+    <InsetSyncView edges={INSET_SYNC_LATERAL_EDGES}>
       <SafeAreaView
         edges={['bottom']}
         style={[styles.container, { backgroundColor: currentTheme.background }]}
       >
-        {isNotFound ? (
-          <View style={styles.centered}>
-            <EmptyState message='Плейлист не найден' />
-          </View>
-        ) : (
-          <View style={styles.listContent}>
-            <AdminContentSkeleton />
-          </View>
-        )}
+        <Stack.Screen options={headerOptions} />
+        <DraggableFlatList
+          data={sermons}
+          renderItem={renderItem}
+          keyExtractor={item => item.id}
+          containerStyle={styles.listContainer}
+          contentContainerStyle={styles.listContent}
+          onDragEnd={({ data }) => void reorder(data)}
+          ListEmptyComponent={<EmptyState message='Проповедей пока нет' />}
+          ListHeaderComponent={
+            <PlaylistDetailListHeader refresh={refresh} sermons={sermons} playlist={playlist} />
+          }
+        />
+        <ConfirmDialog
+          title={DELETE_TITLE}
+          visible={isDeleteOpen}
+          onConfirm={() => void handleDelete()}
+          onCancel={() => setIsDeleteOpen(false)}
+          confirmText={isDeleting ? 'Удаление…' : 'Удалить'}
+          message={`Плейлист «${playlist.title}» будет удалён безвозвратно.`}
+        />
       </SafeAreaView>
-    )
-
-  return (
-    <SafeAreaView
-      edges={['bottom']}
-      style={[styles.container, { backgroundColor: currentTheme.background }]}
-    >
-      <Stack.Screen options={headerOptions} />
-      <DraggableFlatList
-        data={sermons}
-        renderItem={renderItem}
-        keyExtractor={item => item.id}
-        containerStyle={styles.listContainer}
-        contentContainerStyle={styles.listContent}
-        onDragEnd={({ data }) => void reorder(data)}
-        ListEmptyComponent={<EmptyState message='Проповедей пока нет' />}
-        ListHeaderComponent={
-          <PlaylistDetailListHeader refresh={refresh} sermons={sermons} playlist={playlist} />
-        }
-      />
-      <ConfirmDialog
-        title={DELETE_TITLE}
-        visible={isDeleteOpen}
-        onConfirm={() => void handleDelete()}
-        onCancel={() => setIsDeleteOpen(false)}
-        confirmText={isDeleting ? 'Удаление…' : 'Удалить'}
-        message={`Плейлист «${playlist.title}» будет удалён безвозвратно.`}
-      />
-    </SafeAreaView>
+    </InsetSyncView>
   )
 }

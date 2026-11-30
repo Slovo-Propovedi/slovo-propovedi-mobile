@@ -4,6 +4,21 @@ import { formatRelativeDate } from 'shared/lib/format'
 import { renderWithProviders } from 'shared/mocks'
 import { AdminFlagDetailScreen } from './AdminFlagDetailScreen'
 
+jest.mock('shared/ui/inset-sync', () => {
+  const actual = jest.requireActual('shared/ui/inset-sync')
+  const { Text } = jest.requireActual('react-native')
+
+  return {
+    ...actual,
+    InsetSyncView: ({ children, edges }: { children: React.ReactNode; edges?: string[] }) => (
+      <>
+        <Text>{`INSET_EDGES:${(edges ?? []).join('|')}`}</Text>
+        {children}
+      </>
+    ),
+  }
+})
+
 const mockFindFlags = jest.fn()
 const mockRemove = jest.fn()
 const mockSetOverride = jest.fn()
@@ -92,6 +107,7 @@ describe('<AdminFlagDetailScreen>', () => {
   test('renders the flag card and the user list', async () => {
     const { findByText } = await renderWithProviders(<AdminFlagDetailScreen />)
 
+    expect(await findByText('INSET_EDGES:left|right')).toBeTruthy()
     expect(await findByText('Читать')).toBeTruthy()
     expect(await findByText('read')).toBeTruthy()
     expect(await findByText('Иван')).toBeTruthy()

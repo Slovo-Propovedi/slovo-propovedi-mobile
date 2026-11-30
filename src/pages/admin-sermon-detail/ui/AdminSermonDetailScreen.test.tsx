@@ -4,6 +4,21 @@ import { mockConsole, renderHookWithProviders, renderWithProviders } from 'share
 import { useAdminSermonDetail } from '../lib/useAdminSermonDetail'
 import { AdminSermonDetailScreen } from './AdminSermonDetailScreen'
 
+jest.mock('shared/ui/inset-sync', () => {
+  const actual = jest.requireActual('shared/ui/inset-sync')
+  const { Text } = jest.requireActual('react-native')
+
+  return {
+    ...actual,
+    InsetSyncView: ({ children, edges }: { children: React.ReactNode; edges?: string[] }) => (
+      <>
+        <Text>{`INSET_EDGES:${(edges ?? []).join('|')}`}</Text>
+        {children}
+      </>
+    ),
+  }
+})
+
 // MarqueeText renders the title twice (visible + measurer), so a single-Text
 // stub keeps text queries unambiguous in list-row tests.
 jest.mock('shared/ui/marquee-text/marquee-text', () => {
@@ -103,6 +118,7 @@ describe('<AdminSermonDetailScreen>', () => {
 
     const { findByText } = await renderWithProviders(<AdminSermonDetailScreen />)
 
+    expect(await findByText('INSET_EDGES:left|right')).toBeTruthy()
     expect(await findByText('Сила веры')).toBeTruthy()
     expect(await findByText('Иоанн · Иоанна 3:16')).toBeTruthy()
     expect(await findByText('Разбор текста')).toBeTruthy()

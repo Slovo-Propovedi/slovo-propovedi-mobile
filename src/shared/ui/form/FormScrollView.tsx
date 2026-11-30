@@ -10,6 +10,8 @@ import {
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { withBottomInset } from '../../lib/utils/withBottomInset'
+import { INSET_SYNC_LATERAL_EDGES } from '../inset-sync/edges'
+import { InsetSyncView } from '../inset-sync/InsetSyncView'
 import { useTheme } from '../theme/ThemeContext/useTheme'
 import { FormSubmitContext } from './formSubmitContext'
 
@@ -77,23 +79,25 @@ export const FormScrollView = ({
   }, [])
 
   return (
-    <FormSubmitContext.Provider value={onSubmit ?? null}>
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={isIos ? 'padding' : undefined}
-        keyboardVerticalOffset={isIos ? insets.top + NAV_HEADER_HEIGHT : 0}
-      >
-        <ScrollView
-          testID={SCROLL_TEST_ID}
-          onScroll={handleScroll}
-          scrollEventThrottle={16}
-          keyboardShouldPersistTaps='handled'
-          style={{ backgroundColor: currentTheme.background }}
-          contentContainerStyle={withBottomInset(contentContainerStyle, insets.bottom)}
+    <InsetSyncView edges={INSET_SYNC_LATERAL_EDGES}>
+      <FormSubmitContext.Provider value={onSubmit ?? null}>
+        <KeyboardAvoidingView
+          style={{ flex: 1 }}
+          behavior={isIos ? 'padding' : undefined}
+          keyboardVerticalOffset={isIos ? insets.top + NAV_HEADER_HEIGHT : 0}
         >
-          {children}
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </FormSubmitContext.Provider>
+          <ScrollView
+            testID={SCROLL_TEST_ID}
+            onScroll={handleScroll}
+            scrollEventThrottle={16}
+            keyboardShouldPersistTaps='handled'
+            style={{ backgroundColor: currentTheme.background }}
+            contentContainerStyle={withBottomInset(contentContainerStyle, insets.bottom)}
+          >
+            {children}
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </FormSubmitContext.Provider>
+    </InsetSyncView>
   )
 }

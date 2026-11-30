@@ -10,10 +10,6 @@ export const createStyles = (theme: ThemeColors) =>
       flex: 1,
       justifyContent: 'center',
     },
-    container: {
-      backgroundColor: theme.background,
-      flex: 1,
-    },
     contentSection: {
       backgroundColor: theme.background,
       paddingBottom: INDENTS.medium,

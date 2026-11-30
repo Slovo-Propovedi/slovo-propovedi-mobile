@@ -5,6 +5,21 @@ import { renderWithProviders } from 'shared/mocks'
 import { usePreacherSermons } from '../lib/usePreacherSermons'
 import { PreacherScreen } from './PreacherScreen'
 
+jest.mock('shared/ui/inset-sync', () => {
+  const actual = jest.requireActual('shared/ui/inset-sync')
+  const { Text } = jest.requireActual('react-native')
+
+  return {
+    ...actual,
+    InsetSyncView: ({ children, edges }: { children: React.ReactNode; edges?: string[] }) => (
+      <>
+        <Text>{`INSET_EDGES:${(edges ?? []).join('|')}`}</Text>
+        {children}
+      </>
+    ),
+  }
+})
+
 const mockUsePreacherSermons = usePreacherSermons as jest.MockedFunction<typeof usePreacherSermons>
 const mockSetHeaderTitle = jest.fn()
 const mockUseScreenTransitionTracking = jest.fn()
@@ -107,6 +122,7 @@ describe('<PreacherScreen>', () => {
 
     await renderScreen()
 
+    expect(screen.getByText('INSET_EDGES:left|right')).toBeTruthy()
     expect(screen.getByText(items[0].title)).toBeTruthy()
     expect(screen.getByText(items[1].title)).toBeTruthy()
     expect(mockUsePreacherSermons).toHaveBeenCalledWith(ARTIST)

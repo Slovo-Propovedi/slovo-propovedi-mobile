@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native'
 import { useScreenTransitionTracking } from 'shared/routing'
 import { useHeaderTitle } from 'shared/routing/useHeaderTitle'
 import { BlurBackdrop, EmptyState } from 'shared/ui'
+import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { useTheme } from 'shared/ui/theme'
 import { usePreacherSermons } from '../lib/usePreacherSermons'
 import { PreacherSermonsList } from './PreacherSermonsList'
@@ -41,22 +42,24 @@ export const PreacherScreen = () => {
   }, [artist, setHeaderTitle])
 
   return (
-    <BlurBackdrop routeKey={pathname}>
-      <View style={[styles.container, { backgroundColor: currentTheme.background }]}>
-        {artist ? (
-          <PreacherSermonsList
-            items={items}
-            hasMore={hasMore}
-            loadMore={loadMore}
-            isLoading={isLoading}
-            isLoadingMore={isLoadingMore}
-            loadMoreFailed={loadMoreFailed}
-          />
-        ) : (
-          <EmptyState message={INVALID_ARTIST_MESSAGE} />
-        )}
-      </View>
-    </BlurBackdrop>
+    <InsetSyncView edges={INSET_SYNC_LATERAL_EDGES}>
+      <BlurBackdrop routeKey={pathname}>
+        <View style={[styles.container, { backgroundColor: currentTheme.background }]}>
+          {artist ? (
+            <PreacherSermonsList
+              items={items}
+              hasMore={hasMore}
+              loadMore={loadMore}
+              isLoading={isLoading}
+              isLoadingMore={isLoadingMore}
+              loadMoreFailed={loadMoreFailed}
+            />
+          ) : (
+            <EmptyState message={INVALID_ARTIST_MESSAGE} />
+          )}
+        </View>
+      </BlurBackdrop>
+    </InsetSyncView>
   )
 }
 

@@ -2,6 +2,21 @@ import { fireEvent } from '@testing-library/react-native'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
 import { SettingsScreen } from './SettingsScreen'
 
+jest.mock('shared/ui/inset-sync', () => {
+  const actual = jest.requireActual('shared/ui/inset-sync')
+  const { Text } = jest.requireActual('react-native')
+
+  return {
+    ...actual,
+    InsetSyncView: ({ children, edges }: { children: React.ReactNode; edges?: string[] }) => (
+      <>
+        <Text>{`INSET_EDGES:${(edges ?? []).join('|')}`}</Text>
+        {children}
+      </>
+    ),
+  }
+})
+
 jest.mock('expo-router', () => ({
   useNavigation: () => ({ addListener: jest.fn() }),
 }))
@@ -21,6 +36,7 @@ describe('<SettingsScreen>', () => {
 
     const { getByText } = await renderWithProviders(<SettingsScreen />, { ctx })
 
+    expect(getByText('INSET_EDGES:left|right')).toBeTruthy()
     expect(getByText(THEME_SETTINGS_TITLE)).toBeTruthy()
   })
 

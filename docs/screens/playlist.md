@@ -10,6 +10,8 @@
 
 ## Что показывается
 
+- **Safe-area (боковые):** боковые края (вырез/навбар) паддит `InsetSyncView` с `edges={INSET_SYNC_LATERAL_EDGES}` — включая full-bleed hero (он `width:'100%'`, ширина считается по инсетам); верх hero по-прежнему уходит под прозрачный статус-бар (нативной шапки нет). См. [../features/inset-sync.md](../features/inset-sync.md).
+
 - Схлопывающаяся шапка (`PlaylistHeader`, `src/pages/playlist/ui/PlaylistHeader.tsx` + `useCollapsingHeader` из `src/pages/playlist/lib/useCollapsingHeader.ts`). Обложка шапки — через `CoverImage` (eager, фолбэк `IMAGE_PLACEHOLDER`), поверх — блюр 70% (`BlurView` из `expo-blur`, `tint='dark'`) и затемняющий оверлей (`COLORS.black`, opacity 0.3) под заголовком. На Android блюр не работает без `blurTarget`: обложка обёрнута в `BlurTargetView` с `ref`, который передаётся в `BlurView` (`blurMethod='dimezisBlurViewSdk31Plus'` — реальный блюр на Android 12+, на более старых версиях тихий фолбэк на полупрозрачную заливку без блюра).
 - Отступы списка треков (`PlaylistTrackList`): снизу `bottomChromeHeight + INDENTS.low` из `useScreenChromePadding()` (в широкой раскладке это мини-пилюля плюс нижний отступ хрома), сверху в широкой раскладке — `topChromeHeight`, в компактной — 0.
 - **Широкая раскладка.** Верхний остров табов плавает над прозрачной шапкой с обложкой, поэтому контент списка опускается ниже него на `topChromeHeight` (иначе шапка оказалась бы под островом); нижний хром в этой раскладке — одна мини-пилюля без таб-ряда.

@@ -8,6 +8,21 @@ import { renderWithProviders } from 'shared/mocks'
 import { showToast } from 'shared/model'
 import { AdminLoginScreen } from './AdminLoginScreen'
 
+jest.mock('shared/ui/inset-sync', () => {
+  const actual = jest.requireActual('shared/ui/inset-sync')
+  const { Text } = jest.requireActual('react-native')
+
+  return {
+    ...actual,
+    InsetSyncView: ({ children, edges }: { children: React.ReactNode; edges?: string[] }) => (
+      <>
+        <Text>{`INSET_EDGES:${(edges ?? []).join('|')}`}</Text>
+        {children}
+      </>
+    ),
+  }
+})
+
 const mockReplace = jest.fn()
 
 jest.mock('expo-router', () => ({
@@ -53,6 +68,7 @@ describe('<AdminLoginScreen>', () => {
       ctx,
     })
 
+    expect(getByText('INSET_EDGES:left|right')).toBeTruthy()
     expect(getByText('Имя пользователя')).toBeTruthy()
     expect(getByText('Пароль')).toBeTruthy()
     expect(getByPlaceholderText(USERNAME_PLACEHOLDER)).toBeTruthy()

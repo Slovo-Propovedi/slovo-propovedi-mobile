@@ -8,6 +8,7 @@ import { useAdminDetailHeader } from 'widgets/admin-form-header'
 import { showToast } from 'shared/model'
 import { AdminContentSkeleton, EmptyState } from 'shared/ui'
 import { ConfirmDialog } from 'shared/ui/confirm-dialog'
+import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { useTheme } from 'shared/ui/theme'
 import { useAdminSermonDetail } from '../lib/useAdminSermonDetail'
 import { SermonDescriptionCard } from './SermonDescriptionCard'
@@ -52,74 +53,78 @@ export const AdminSermonDetailScreen = () => {
 
   if (!sermon)
     return (
+      <InsetSyncView edges={INSET_SYNC_LATERAL_EDGES}>
+        <SafeAreaView
+          edges={['bottom']}
+          style={[styles.container, { backgroundColor: currentTheme.background }]}
+        >
+          {isNotFound ? (
+            <View style={styles.centered}>
+              <EmptyState message='Проповедь не найдена' />
+            </View>
+          ) : (
+            <View style={styles.listContent}>
+              <AdminContentSkeleton />
+            </View>
+          )}
+        </SafeAreaView>
+      </InsetSyncView>
+    )
+
+  return (
+    <InsetSyncView edges={INSET_SYNC_LATERAL_EDGES}>
       <SafeAreaView
         edges={['bottom']}
         style={[styles.container, { backgroundColor: currentTheme.background }]}
       >
-        {isNotFound ? (
-          <View style={styles.centered}>
-            <EmptyState message='Проповедь не найдена' />
-          </View>
-        ) : (
-          <View style={styles.listContent}>
-            <AdminContentSkeleton />
-          </View>
-        )}
-      </SafeAreaView>
-    )
+        <Stack.Screen options={headerOptions} />
+        <ScrollView contentContainerStyle={styles.listContent}>
+          <SermonDetailHeader sermon={sermon} />
 
-  return (
-    <SafeAreaView
-      edges={['bottom']}
-      style={[styles.container, { backgroundColor: currentTheme.background }]}
-    >
-      <Stack.Screen options={headerOptions} />
-      <ScrollView contentContainerStyle={styles.listContent}>
-        <SermonDetailHeader sermon={sermon} />
-
-        {sermon.description ? (
-          <SermonDescriptionCard
-            player={player}
-            audioUrl={sermon.audioUrl}
-            description={sermon.description}
-          />
-        ) : null}
-
-        <SermonMediaCard
-          player={player}
-          status={status}
-          audioUrl={sermon.audioUrl}
-          youtubeUrl={sermon.youtubeUrl}
-          textFileUrl={sermon.textFileUrl}
-        />
-
-        <Text style={[styles.sectionTitle, { color: currentTheme.text }]}>
-          {`Плейлисты (${sermon.playlists.length})`}
-        </Text>
-        {sermon.playlists.length === 0 ? (
-          <Text style={[styles.subtitle, { color: currentTheme.textMuted }]}>
-            Проповедь не в плейлистах
-          </Text>
-        ) : (
-          sermon.playlists.map(playlist => (
-            <SermonPlaylistRow
-              key={playlist.id}
-              playlist={playlist}
-              onPress={() =>
-                router.push({ params: { id: playlist.id }, pathname: '/admin/playlists/[id]' })
-              }
+          {sermon.description ? (
+            <SermonDescriptionCard
+              player={player}
+              audioUrl={sermon.audioUrl}
+              description={sermon.description}
             />
-          ))
-        )}
-      </ScrollView>
-      <ConfirmDialog
-        title={DELETE_TITLE}
-        visible={isDeleteOpen}
-        onConfirm={() => void handleDelete()}
-        onCancel={() => setIsDeleteOpen(false)}
-        confirmText={isDeleting ? 'Удаление…' : 'Удалить'}
-        message={`Проповедь «${sermon.title}» будет удалена безвозвратно.`}
-      />
-    </SafeAreaView>
+          ) : null}
+
+          <SermonMediaCard
+            player={player}
+            status={status}
+            audioUrl={sermon.audioUrl}
+            youtubeUrl={sermon.youtubeUrl}
+            textFileUrl={sermon.textFileUrl}
+          />
+
+          <Text style={[styles.sectionTitle, { color: currentTheme.text }]}>
+            {`Плейлисты (${sermon.playlists.length})`}
+          </Text>
+          {sermon.playlists.length === 0 ? (
+            <Text style={[styles.subtitle, { color: currentTheme.textMuted }]}>
+              Проповедь не в плейлистах
+            </Text>
+          ) : (
+            sermon.playlists.map(playlist => (
+              <SermonPlaylistRow
+                key={playlist.id}
+                playlist={playlist}
+                onPress={() =>
+                  router.push({ params: { id: playlist.id }, pathname: '/admin/playlists/[id]' })
+                }
+              />
+            ))
+          )}
+        </ScrollView>
+        <ConfirmDialog
+          title={DELETE_TITLE}
+          visible={isDeleteOpen}
+          onConfirm={() => void handleDelete()}
+          onCancel={() => setIsDeleteOpen(false)}
+          confirmText={isDeleting ? 'Удаление…' : 'Удалить'}
+          message={`Проповедь «${sermon.title}» будет удалена безвозвратно.`}
+        />
+      </SafeAreaView>
+    </InsetSyncView>
   )
 }

@@ -4,6 +4,21 @@ import { usersMocks } from 'shared/api/generated'
 import { renderWithProviders } from 'shared/mocks'
 import { AdminUsersScreen } from './AdminUsersScreen'
 
+jest.mock('shared/ui/inset-sync', () => {
+  const actual = jest.requireActual('shared/ui/inset-sync')
+  const { Text } = jest.requireActual('react-native')
+
+  return {
+    ...actual,
+    InsetSyncView: ({ children, edges }: { children: React.ReactNode; edges?: string[] }) => (
+      <>
+        <Text>{`INSET_EDGES:${(edges ?? []).join('|')}`}</Text>
+        {children}
+      </>
+    ),
+  }
+})
+
 // MarqueeText renders the title twice (visible + measurer), so a single-Text
 // stub keeps text queries unambiguous in list-row tests.
 jest.mock('shared/ui/marquee-text/marquee-text', () => {
@@ -84,6 +99,7 @@ describe('<AdminUsersScreen>', () => {
 
     const { findByText } = await renderWithProviders(<AdminUsersScreen />)
 
+    expect(await findByText('INSET_EDGES:left|right')).toBeTruthy()
     expect(await findByText('Пользователь 0')).toBeTruthy()
     expect(await findByText('user0@test.ru')).toBeTruthy()
     expect(await findByText('Пользователь')).toBeTruthy()

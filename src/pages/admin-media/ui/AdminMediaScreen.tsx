@@ -8,6 +8,7 @@ import { type APITypes } from 'shared/api'
 import { predictDropKinds, useFileDrop } from 'shared/lib/file-drop'
 import { showToast } from 'shared/model'
 import { createRefreshControl, DropOverlay, PullToRefresh } from 'shared/ui'
+import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { INDENTS, useTheme } from 'shared/ui/theme'
 import { measureMediaGrid } from '../lib/mediaGrid'
 import { useAdminMedia } from '../lib/useAdminMedia'
@@ -49,7 +50,9 @@ export const AdminMediaScreen = () => {
   const { handleFiles } = useDroppedImageUpload(upload, isUploading)
   const { draggedItems, isDragActive } = useFileDrop(handleFiles)
 
-  const { numColumns, tileSize } = measureMediaGrid(windowWidth)
+  // The wrapper pads the laterals, shrinking the list below the window width:
+  // measure the grid from the content width so the last column never overflows.
+  const { numColumns, tileSize } = measureMediaGrid(windowWidth - insets.left - insets.right)
   const headerOptions = useAdminListHeaderActions({
     icon: 'cloud-upload-outline',
     isActionDisabled: isUploading,
@@ -73,50 +76,52 @@ export const AdminMediaScreen = () => {
   const containerStyle = { backgroundColor: currentTheme.background }
 
   return (
-    <View style={[styles.container, containerStyle]}>
-      <Stack.Screen options={headerOptions} />
-      <PullToRefresh onRefresh={refresh} refreshing={isRefreshing}>
-        <FlatList
-          data={files}
-          numColumns={numColumns}
-          key={`media-grid-${numColumns}`}
-          columnWrapperStyle={styles.gridRow}
-          keyExtractor={item => item.fileName}
-          refreshControl={createRefreshControl(isRefreshing, refresh, currentTheme.primary)}
-          ListHeaderComponent={
-            <AdminMediaListHeader progress={progress} isUploading={isUploading} />
-          }
-          contentContainerStyle={[
-            styles.listContent,
-            { paddingBottom: insets.bottom + INDENTS.low },
-          ]}
-          ListEmptyComponent={
-            <MediaGridEmpty
-              isError={isError}
-              tileSize={tileSize}
-              isLoading={isLoading}
-              numColumns={numColumns}
-            />
-          }
-          renderItem={({ item }) => (
-            <MediaTile
-              file={item}
-              size={tileSize}
-              onPress={() => setViewerTarget(item)}
-              onDelete={() => setDeleteTarget(item)}
-            />
-          )}
+    <InsetSyncView edges={INSET_SYNC_LATERAL_EDGES}>
+      <View style={[styles.container, containerStyle]}>
+        <Stack.Screen options={headerOptions} />
+        <PullToRefresh onRefresh={refresh} refreshing={isRefreshing}>
+          <FlatList
+            data={files}
+            numColumns={numColumns}
+            key={`media-grid-${numColumns}`}
+            columnWrapperStyle={styles.gridRow}
+            keyExtractor={item => item.fileName}
+            refreshControl={createRefreshControl(isRefreshing, refresh, currentTheme.primary)}
+            ListHeaderComponent={
+              <AdminMediaListHeader progress={progress} isUploading={isUploading} />
+            }
+            contentContainerStyle={[
+              styles.listContent,
+              { paddingBottom: insets.bottom + INDENTS.low },
+            ]}
+            ListEmptyComponent={
+              <MediaGridEmpty
+                isError={isError}
+                tileSize={tileSize}
+                isLoading={isLoading}
+                numColumns={numColumns}
+              />
+            }
+            renderItem={({ item }) => (
+              <MediaTile
+                file={item}
+                size={tileSize}
+                onPress={() => setViewerTarget(item)}
+                onDelete={() => setDeleteTarget(item)}
+              />
+            )}
+          />
+        </PullToRefresh>
+        <AdminMediaOverlays
+          isDeleting={isDeleting}
+          deleteTarget={deleteTarget}
+          viewerTarget={viewerTarget}
+          onCloseViewer={() => setViewerTarget(null)}
+          onConfirmDelete={() => void handleDelete()}
+          onCancelDelete={() => setDeleteTarget(null)}
         />
-      </PullToRefresh>
-      <AdminMediaOverlays
-        isDeleting={isDeleting}
-        deleteTarget={deleteTarget}
-        viewerTarget={viewerTarget}
-        onCloseViewer={() => setViewerTarget(null)}
-        onConfirmDelete={() => void handleDelete()}
-        onCancelDelete={() => setDeleteTarget(null)}
-      />
-      <DropOverlay entries={dropEntries} visible={isDragActive} />
-    </View>
+        <DropOverlay entries={dropEntries} visible={isDragActive} />
+      </View>
+    </InsetSyncView>
   )
 }

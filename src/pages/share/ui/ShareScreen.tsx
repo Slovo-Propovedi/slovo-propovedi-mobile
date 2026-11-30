@@ -71,7 +71,10 @@ export const ShareScreen = () => {
   }
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: currentTheme.background }]}>
+    <SafeAreaView
+      edges={['left', 'right', 'bottom']}
+      style={[styles.container, { backgroundColor: currentTheme.background }]}
+    >
       <ScrollView contentContainerStyle={styles.content}>
         <CollapsibleSection
           title={LANDING_TITLE}

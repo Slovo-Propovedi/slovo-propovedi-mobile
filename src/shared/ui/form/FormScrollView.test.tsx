@@ -4,6 +4,21 @@ import { renderWithProviders } from '../../mocks'
 import { FormScrollView } from './FormScrollView'
 import { useFormSubmit } from './formSubmitContext'
 
+jest.mock('../inset-sync/InsetSyncView', () => {
+  const actual = jest.requireActual('../inset-sync/InsetSyncView')
+  const { Text: MockText } = jest.requireActual('react-native')
+
+  return {
+    ...actual,
+    InsetSyncView: ({ children, edges }: { children: React.ReactNode; edges?: string[] }) => (
+      <>
+        <MockText>{`INSET_EDGES:${(edges ?? []).join('|')}`}</MockText>
+        {children}
+      </>
+    ),
+  }
+})
+
 let mockBottomInset = 0
 
 jest.mock('react-native-safe-area-context', () => {
@@ -85,5 +100,15 @@ describe('<FormScrollView>', () => {
     } finally {
       mockBottomInset = 0
     }
+  })
+
+  test('wraps the body in the lateral-only inset wrapper', async () => {
+    const { getByText } = await renderWithProviders(
+      <FormScrollView>
+        <SubmitConsumer />
+      </FormScrollView>,
+    )
+
+    expect(getByText('INSET_EDGES:left|right')).toBeTruthy()
   })
 })

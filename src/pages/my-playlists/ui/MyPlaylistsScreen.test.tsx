@@ -12,6 +12,21 @@ import { BAR_OUTER_GAP, BAR_TOP_ISLAND_MARGIN, WIDE_BAR_ROW_HEIGHT } from 'share
 import { INDENTS } from 'shared/ui/theme'
 import { MyPlaylistsScreen } from './MyPlaylistsScreen'
 
+jest.mock('shared/ui/inset-sync', () => {
+  const actual = jest.requireActual('shared/ui/inset-sync')
+  const { Text } = jest.requireActual('react-native')
+
+  return {
+    ...actual,
+    InsetSyncView: ({ children, edges }: { children: React.ReactNode; edges?: string[] }) => (
+      <>
+        <Text>{`INSET_EDGES:${(edges ?? []).join('|')}`}</Text>
+        {children}
+      </>
+    ),
+  }
+})
+
 const mockPush = jest.fn()
 
 jest.mock('expo-router', () => {
@@ -149,6 +164,8 @@ describe('<MyPlaylistsScreen>', () => {
     seedPlaylists(ctx)
 
     const { getAllByText, getByText } = await renderWithProviders(<MyPlaylistsScreen />, { ctx })
+
+    expect(getByText('INSET_EDGES:left|right')).toBeTruthy()
 
     // Favorites is the list header (scrolls with the list), rendered exactly once.
     expect(getByText('heart')).toBeTruthy()

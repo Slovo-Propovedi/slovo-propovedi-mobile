@@ -16,6 +16,21 @@ import { resolveEntryFallbackPlaylist } from '../lib/resolveEntryFallbackPlaylis
 import { HistoryHeaderMenu } from './HistoryHeaderMenu'
 import { HistoryScreen } from './HistoryScreen'
 
+jest.mock('shared/ui/inset-sync', () => {
+  const actual = jest.requireActual('shared/ui/inset-sync')
+  const { Text } = jest.requireActual('react-native')
+
+  return {
+    ...actual,
+    InsetSyncView: ({ children, edges }: { children: React.ReactNode; edges?: string[] }) => (
+      <>
+        <Text>{`INSET_EDGES:${(edges ?? []).join('|')}`}</Text>
+        {children}
+      </>
+    ),
+  }
+})
+
 jest.mock('entities/offline-cache', () => ({
   ...jest.requireActual('entities/offline-cache'),
   useTrackItemCache: jest.fn(() => ({
@@ -177,6 +192,7 @@ describe('<HistoryScreen>', () => {
 
     const { getByText } = await renderWithProviders(<HistoryScreen />, { ctx })
 
+    expect(getByText('INSET_EDGES:left|right')).toBeTruthy()
     expect(getByText(MOCK_SERMON_TITLE)).toBeTruthy()
   })
 

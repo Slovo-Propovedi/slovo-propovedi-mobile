@@ -13,6 +13,8 @@
 
 ## Список
 
+- **Safe-area (боковые):** корень обёрнут в `InsetSyncView` с `edges={INSET_SYNC_LATERAL_EDGES}` — боковые края (вырез камеры слева, системный навбар справа) паддит обёртка, верх остаётся за нативной шапкой стека (двойного верхнего паддинга нет); низ — прежний `insets.bottom`. См. [../features/inset-sync.md](../features/inset-sync.md).
+
 **Файлы:** `src/pages/admin-users/ui/AdminUsersScreen.tsx`, `AdminUsersHeader.tsx`, `AdminUserRow.tsx`, `lib/useAdminUsers.ts`
 
 - **Что показывается:** внутриэкранная шапка «Пользователи» (`AdminUsersHeader`) + «Управление администраторами системы.» + иконка-кнопка создания (`person-add-outline`, `accessibilityLabel='Создать пользователя'`) справа; поле поиска «Имя, email или логин…»; карточки: аватар-инициал, имя, email, бейдж роли (`ROLE_LABELS`) и бейдж логина.
