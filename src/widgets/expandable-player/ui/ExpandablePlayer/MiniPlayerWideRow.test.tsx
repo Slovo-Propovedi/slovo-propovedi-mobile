@@ -417,6 +417,7 @@ describe('<MiniPlayerWideRow>', () => {
     const textButton = getByLabelText(TEXT_SERMON_LABEL)
 
     expect(textButton).not.toBeDisabled()
+    expect(textButton).toHaveStyle({ opacity: 0.5 })
     fireEvent.press(textButton)
     expect(mockedShowInfo).toHaveBeenCalledWith(UNAVAILABLE_TAB_MESSAGE, UNAVAILABLE_TAB_TITLE)
   })

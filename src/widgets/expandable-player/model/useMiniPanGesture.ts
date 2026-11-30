@@ -1,9 +1,9 @@
 import { Dimensions } from 'react-native'
 import { Gesture } from 'react-native-gesture-handler'
-import { type SharedValue, withTiming } from 'react-native-reanimated'
+import { type SharedValue } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { getExpandedRestingBottom } from '../lib/getExpandedRestingBottom'
-import { COLLAPSE_DURATION_MS, EXPAND_DURATION_MS } from './expandDurations'
+import { settleProgress } from './settleProgress'
 
 // Velocity threshold for fast swipe detection
 const VELOCITY_THRESHOLD = 500
@@ -54,18 +54,25 @@ export const useMiniPanGesture = ({
     .failOffsetY(5) // Fail immediately if swiping down more than 5px
     .onUpdate(e => {
       'worklet'
-      // translationY is negative when swiping up, use absolute value
-      const normalizedProgress = Math.abs(e.translationY) / dragDistance
+      // translationY is negative when swiping up; dragging back below the start
+      // point (positive) must not paint the sheet, so the ramp floors at 0.
+      const normalizedProgress = Math.max(0, -e.translationY) / dragDistance
       progress.value = Math.min(1, normalizedProgress)
     })
     .onEnd(e => {
       'worklet'
       const shouldOpen = progress.value >= SNAP_THRESHOLD || e.velocityY < -VELOCITY_THRESHOLD
 
-      progress.value = withTiming(shouldOpen ? 1 : 0, {
-        duration: shouldOpen ? EXPAND_DURATION_MS : COLLAPSE_DURATION_MS,
-      })
+      settleProgress(progress, shouldOpen ? 1 : 0)
 
       if (shouldOpen && onOpen) scheduleOnRN(onOpen)
+    })
+    .onFinalize((_e, success) => {
+      'worklet'
+      // A cancelled gesture never runs onEnd: without settling here the sheet
+      // would stay frozen mid-drag. The atom flip stays on the success path.
+      if (success) return
+
+      settleProgress(progress, progress.value >= SNAP_THRESHOLD ? 1 : 0)
     })
 }

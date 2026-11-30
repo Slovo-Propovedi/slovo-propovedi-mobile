@@ -15,10 +15,10 @@ const TEXT_SERMON_LABEL = 'Текст проповеди'
 const OPEN_PLAYLIST_LABEL = 'Открыть плейлист'
 
 /**
- * Right cluster of the wide pill: the ⋯ menu, the disabled text-sermon
- * placeholder and the queue burger, always in that order. The burger opens the
- * shared queue sheet while the pill stays collapsed — the collapsed sheet host
- * draws above the pill layer.
+ * Right cluster of the wide pill: the ⋯ menu, the dimmed text-sermon
+ * placeholder whose tap opens the «Coming soon» info dialog, and the queue
+ * burger, always in that order. The burger opens the shared queue sheet while
+ * the pill stays collapsed — the collapsed sheet host draws above the pill layer.
  * @param root0 - Cluster props.
  * @param root0.audio - Current sermon (menu source).
  * @param root0.styles - Wide-pill styles built for the active theme.

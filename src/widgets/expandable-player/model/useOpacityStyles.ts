@@ -16,8 +16,8 @@ export const useOpacityStyles = (progress: SharedValue<number>) => {
   const miniStyle = useAnimatedStyle(() => ({
     opacity: getMiniPlayerOpacity(progress.value),
   }))
-  // Content fades out before the sheet reaches its opaque collapse plateau and
-  // is fully back once the sheet shows it again on expand.
+  // Content fades out as the collapse passes 0.8 → 0.5 and is fully back once
+  // the sheet shows it again on expand; the sheet itself stays opaque throughout.
   const fullStyle = useAnimatedStyle(() => ({
     opacity: interpolate(progress.value, [0.5, 0.8], [0, 1]),
   }))
