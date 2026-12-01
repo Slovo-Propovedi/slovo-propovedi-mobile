@@ -1,4 +1,5 @@
 import { act, fireEvent, screen } from '@testing-library/react-native'
+import { useState } from 'react'
 import { Platform, StyleSheet } from 'react-native'
 import * as Reanimated from 'react-native-reanimated'
 import { type SharedValue, withTiming } from 'react-native-reanimated'
@@ -15,6 +16,43 @@ const FLEX_START = 'flex-start'
 const propsStub = {
   testID: TEST_ID,
   text: 'Hello World',
+}
+
+// Flushers of the async-write shared values created by the mock below.
+const pendingSharedValueWrites: Array<() => void> = []
+
+// Models Reanimated 4's native guest shared value (`mutables.native.ts`): a JS
+// write is queued (`setAsync`), while a JS read synchronously pulls the current
+// UI-runtime value (`getSync`). Reading straight after a write consequently
+// returns the PREVIOUS value — the real-device behavior the jest mock hides.
+const useAsyncWriteSharedValue = <Value,>(initial: Value) => {
+  const [holder] = useState(() => {
+    let uiValue = initial
+    let nextValue = initial
+    let dirty = false
+
+    pendingSharedValueWrites.push(() => {
+      if (!dirty) return
+      uiValue = nextValue
+      dirty = false
+    })
+
+    return {
+      get value(): Value {
+        return uiValue
+      },
+      set value(value: Value) {
+        nextValue = value
+        dirty = true
+      },
+    }
+  })
+
+  return holder as unknown as SharedValue<Value>
+}
+
+const flushSharedValueWrites = () => {
+  for (const flush of pendingSharedValueWrites) flush()
 }
 
 const createCycle = (): MarqueeCycle => ({
@@ -72,6 +110,7 @@ describe('<MarqueeText />', () => {
   afterEach(() => {
     jest.useRealTimers()
     jest.restoreAllMocks()
+    pendingSharedValueWrites.length = 0
   })
   test('returns null when text is empty', async () => {
     const { queryByTestId } = await renderWithProviders(<MarqueeText text='' />)
@@ -206,6 +245,36 @@ describe('<MarqueeText />', () => {
     await fireTextLayout(propsStub.text, 300)
 
     expect(screen.getAllByText(propsStub.text)).toHaveLength(3)
+  })
+
+  test('measures a narrowed fallback box from the layout event, not a stale readback', async () => {
+    // Reanimated's native shared value applies JS writes asynchronously while a
+    // JS read pulls the UI runtime's current value, so `containerWidth.value`
+    // right after assigning the layout width still reports the PREVIOUS box.
+    // Evaluating overflow from that readback missed a collapsed pill that only
+    // barely overflows: no duplicate copy, no scroll, no edge fade.
+    jest
+      .spyOn(Reanimated, 'useSharedValue')
+      .mockImplementation(useAsyncWriteSharedValue as unknown as typeof Reanimated.useSharedValue)
+
+    await renderWithProviders(<MarqueeText fadeEdge testID={TEST_ID} text={propsStub.text} />)
+
+    // Expanded pose: the box and the text are both 300dp, so the text fits.
+    await fireEvent(screen.getByTestId(CONTAINER_FALLBACK_TEST_ID), 'layout', {
+      nativeEvent: { layout: { width: 300 } },
+    })
+    await fireTextLayout(propsStub.text, 300)
+    flushSharedValueWrites()
+    expect(screen.getAllByText(propsStub.text)).toHaveLength(2)
+
+    // Collapsed pose: the box narrows to 100dp. The event's own width must drive
+    // the evaluation; a readback would still see 300 and report a fit.
+    await fireEvent(screen.getByTestId(CONTAINER_FALLBACK_TEST_ID), 'layout', {
+      nativeEvent: { layout: { width: 100 } },
+    })
+
+    expect(screen.getAllByText(propsStub.text)).toHaveLength(3)
+    expect(screen.getByTestId(EDGE_FADE_GRADIENT_TEST_ID)).toBeTruthy()
   })
 
   test('resets to static when the fallback reports a fitting width', async () => {

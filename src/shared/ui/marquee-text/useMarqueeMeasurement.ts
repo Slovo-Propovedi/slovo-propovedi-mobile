@@ -10,12 +10,7 @@ import {
 } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { shouldMarquee } from './marquee-utils'
-
-// If a device never reports the hidden measurer's `onTextLayout`, `textWidth`
-// stays 0 and the title never marquees. Remount the measurer with a growing
-// delay and a barely-visible opacity until a layout pass lands.
-const MEASURER_RETRY_MAX_ATTEMPTS = 5
-const MEASURER_RETRY_BASE_MS = 400
+import { useMarqueeMeasurerRetry } from './useMarqueeMeasurerRetry'
 
 export const useMarqueeMeasurement = (text: string) => {
   const isWeb = Platform.OS === 'web'
@@ -39,8 +34,9 @@ export const useMarqueeMeasurement = (text: string) => {
   // overflow geometry (and the duplicate-copy gate) in step with the animation.
   const handleWorkletLayout = useEvent((event: ReanimatedEvent<LayoutChangeEvent>) => {
     'worklet'
-    containerWidth.value = event.layout.width
-    scheduleOnRN(applyNeedsRepeat, containerWidth.value, textWidth.value)
+    const width = event.layout.width
+    containerWidth.value = width
+    scheduleOnRN(applyNeedsRepeat, width, textWidth.value)
   })
 
   const applyTextWidth = useCallback(
@@ -71,10 +67,18 @@ export const useMarqueeMeasurement = (text: string) => {
   // confirmed) never dispatch the Reanimated worklet onLayout above, so a plain
   // View probe measures the container through the standard RN pipeline. Both
   // paths may report; they set the same shared value.
+  //
+  // The delivered width must drive the evaluation: on native a JS write reaches
+  // the shared value asynchronously (`setAsync`) while a JS read syncs the UI
+  // runtime's value (`getSync`), so reading `containerWidth.value` right after
+  // assigning it still reports the PREVIOUS box — a shrinking pill would latch
+  // `needsRepeat` from the wider box it just left and a barely-overflowing line
+  // would silently stay static.
   const handleContainerFallbackLayout = useCallback(
     (event: LayoutChangeEvent) => {
-      containerWidth.value = event.nativeEvent.layout.width
-      applyNeedsRepeat(containerWidth.value, textWidth.value)
+      const width = event.nativeEvent.layout.width
+      containerWidth.value = width
+      applyNeedsRepeat(width, textWidth.value)
     },
     [applyNeedsRepeat, containerWidth, textWidth],
   )
@@ -90,31 +94,22 @@ export const useMarqueeMeasurement = (text: string) => {
 
   const measurerAttempt = attemptState.text === text ? attemptState.count : 0
 
-  // Native-only self-heal: remount the measurer until a width lands. A landed
-  // width stops the loop; the pending timer is cleared on re-run/unmount.
-  useEffect(() => {
-    if (isWeb || !text) return
+  // A measurement can land between scheduling a retry and its timer firing, so
+  // the callback re-checks the latch before spending another attempt.
+  const retryMeasurer = useCallback(() => {
     if (measuredRef.current) return
-
-    if (measurerAttempt >= MEASURER_RETRY_MAX_ATTEMPTS) {
-      console.warn(
-        `MarqueeText: text width measurement failed after ${MEASURER_RETRY_MAX_ATTEMPTS} attempts`,
-      )
-      return
-    }
-
-    const timer = setTimeout(
-      () => {
-        if (measuredRef.current) return
-        setAttemptState(current =>
-          current.text === text ? { count: current.count + 1, text } : { count: 1, text },
-        )
-      },
-      MEASURER_RETRY_BASE_MS * (measurerAttempt + 1),
+    setAttemptState(current =>
+      current.text === text ? { count: current.count + 1, text } : { count: 1, text },
     )
+  }, [text])
 
-    return () => clearTimeout(timer)
-  }, [isWeb, measurerAttempt, text])
+  useMarqueeMeasurerRetry({
+    attempt: measurerAttempt,
+    isWeb,
+    measuredRef,
+    onRetry: retryMeasurer,
+    text,
+  })
 
   return {
     applyTextWidth,
