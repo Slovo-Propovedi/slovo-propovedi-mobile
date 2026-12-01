@@ -83,10 +83,12 @@ jest.mock('entities/track-list', () => {
     <Text onPress={props.onPress}>{props.title}</Text>
   )
   TracksListItem.Skeleton = () => <View testID='tracks-list-item-skeleton' />
+  const TracksListSkeleton = () => <View testID='tracks-list-skeleton' />
 
   return {
     TRACK_LIST_ITEM_SIZES: jest.requireActual('entities/track-list').TRACK_LIST_ITEM_SIZES,
     TracksListItem,
+    TracksListSkeleton,
   }
 })
 

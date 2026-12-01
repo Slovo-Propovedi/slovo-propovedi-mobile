@@ -35,8 +35,9 @@ jest.mock('entities/track-list', () => {
 
   const TracksListItem = () => null
   TracksListItem.Skeleton = () => <View testID='tracks-list-item-skeleton' />
+  const TracksListSkeleton = () => <View testID='tracks-list-skeleton' />
 
-  return { TracksListItem }
+  return { TracksListItem, TracksListSkeleton }
 })
 
 const SERMON: SermonData = {

@@ -29,7 +29,7 @@
 
 ### Геометрия строки
 
-Строка плоская: фоновой заливки-карточки и радиуса нет. Горизонтальные метрики: `marginHorizontal: 12`, внутри `paddingHorizontal: 12`, обложка 50 и зазор 12 — текстовая колонка начинается на 86 от края экрана (`TRACK_LIST_ITEM_SIZES.leftOffset`). Разделитель — отдельный sibling строки (`marginLeft: 86`, `marginRight: 0`), поэтому линия доходит до правого края. Заливка появляется только у строки с открытым меню (`itemContainerActive`, `withAlpha(theme.text, 0.12)`). На Android у строки нет собственного drawable — это стандартный `Pressable` в `FlatList`; см. риск в [screens/search.md](../screens/search.md).
+Строка плоская: фоновой заливки-карточки и радиуса нет. Горизонтальные метрики: `marginHorizontal: 12`, внутри `paddingHorizontal: 12`, обложка 50 и зазор 12 — текстовая колонка начинается на 86 от края экрана (`TRACK_LIST_ITEM_SIZES.textColumnLeftOffset`). Разделитель — отдельный sibling строки (`marginLeft: 86`, `marginRight: 0`), поэтому линия доходит до правого края. Заливка появляется только у строки с открытым меню (`itemContainerActive`, `withAlpha(theme.text, 0.12)`). На Android у строки нет собственного drawable — это стандартный `Pressable` в `FlatList`; см. риск в [screens/search.md](../screens/search.md).
 
 ### Что строка владеет сама (общее для всех вариантов)
 
@@ -74,14 +74,14 @@
 
 Все скелетоны (`TracksListItemSkeleton` из `entities/track-list`, `MarqueeTextSkeleton`, `SliderItemSkeleton`, `SliderSkeleton` из `shared/ui`) пульсируют через общий хук `useSkeletonPulse` (`src/shared/ui/skeleton/useSkeletonPulse.ts`): opacity 0.5↔1 за ~700ms (withRepeat + withTiming, cancelAnimation при размонтировании), результат — `pulseStyle`, который прикладывается к `Animated.View` скелетона.
 
-- `TracksListItem.Skeleton` — одна пульсирующая плоская строка без заливки-карточки (обложка + две полосы текста), повторяет геометрию реальной строки (`TRACK_LIST_ITEM_SIZES`, включая `marginHorizontal: 12`), пульс opacity 0.5↔1 ~700ms. Роу-скелетон доступен только как свойство строки.
-- `TracksListSkeleton` — стек из N строк с разделителями. Пропсы: `rowCount` (по умолчанию 6), `rowStyle` (дополнительный стиль строки для нестандартного контейнера), `showDividers` (по умолчанию true). Список-скелетон прикрепляется к **компоненту списка**, когда такой существует (`PlaylistSheetList.Skeleton`); если отдельного компонента списка нет (экран рендерит инлайн-`FlatList`), импортируется напрямую из барреля.
+- `TracksListItem.Skeleton` — одна пульсирующая плоская строка без заливки-карточки (обложка + две полосы текста), повторяет геометрию реальной строки (`TRACK_LIST_ITEM_SIZES`, включая `marginHorizontal: 12`), пульс opacity 0.5↔1 ~700ms. Роу-скелетон доступен только как свойство строки. Стиль потребителя прикладывается **первым**, базовый стиль строки — последним: так же, как у `TracksListItemBase`, базовые `marginHorizontal`/`padding` побеждают, а скелетон остаётся выровнен с реальными строками.
+- `TracksListSkeleton` — стек из N строк с разделителями. Пропсы: `rowCount` (по умолчанию 6), `showDividers` (по умолчанию true). Список-скелетон прикрепляется к **компоненту списка**, когда такой существует (`PlaylistSheetList.Skeleton`); если отдельного компонента списка нет (экран рендерит инлайн-`FlatList`), импортируется напрямую из барреля.
 
 ```tsx
 // Экран с инлайн-списком (нет отдельного компонента списка):
 import { TracksListSkeleton } from 'entities/track-list'
 
-<TracksListSkeleton rowStyle={styles.skeletonRow} />
+<TracksListSkeleton />
 
 // Отдельный компонент списка прикрепляет скелетон к себе:
 // src/widgets/expandable-player/ui/PlaylistBottomSheet/PlaylistSheetList.tsx
@@ -95,7 +95,7 @@ export const PlaylistSheetList = PlaylistSheetListWithSkeleton
 // <PlaylistSheetList.Skeleton rowCount={8} />
 ```
 
-Потребители: `OfflineScreen` и `HistoryScreen` (6 строк без `rowStyle` — горизонтальный отступ строка несёт сама), `PlaylistSheetList` (8 строк внутри оверлея без горизонтального паддинга, без `rowStyle` — геометрия совпадает с реальными строками шторки, чтобы при reveal ничего не сдвигалось).
+Потребители: `OfflineScreen` и `HistoryScreen` (6 строк), `SearchResultsSkeleton` и `PreacherSermonsSkeleton` (6 строк с разделителями — скелетон повторяет реальные строки поиска/проповедника), `PlaylistSheetList` (8 строк внутри оверлея без горизонтального паддинга — геометрия совпадает с реальными строками шторки, чтобы при reveal ничего не сдвигалось).
 
 ### Конвенция «элемент + скелетон»
 

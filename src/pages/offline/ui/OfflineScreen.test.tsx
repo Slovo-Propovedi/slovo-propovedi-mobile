@@ -153,7 +153,8 @@ describe('<OfflineScreen>', () => {
     const list = container.queryAll(
       node => node.props.data !== undefined && node.props.contentContainerStyle !== undefined,
     )[0]
-    const style = StyleSheet.flatten(list?.props.contentContainerStyle)
+    if (list === undefined) throw new Error('Offline track list was not rendered')
+    const style = StyleSheet.flatten(list.props.contentContainerStyle)
 
     expect(style?.borderTopWidth).toBeUndefined()
   })

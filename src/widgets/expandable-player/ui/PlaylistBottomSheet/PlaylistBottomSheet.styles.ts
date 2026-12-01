@@ -18,7 +18,7 @@ export const createStyles = (themeColors: ThemeColors) =>
     divider: {
       backgroundColor: themeColors.surface,
       height: DIVIDER_HEIGHT,
-      marginLeft: TRACK_LIST_ITEM_SIZES.leftOffset,
+      marginLeft: TRACK_LIST_ITEM_SIZES.textColumnLeftOffset,
       // Flush right: the list content has no horizontal padding.
       marginRight: 0,
       marginVertical: INDENTS.low,

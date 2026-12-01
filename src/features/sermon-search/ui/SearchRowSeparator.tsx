@@ -11,7 +11,7 @@ export const SearchRowSeparator = () => {
 const styles = StyleSheet.create({
   separator: {
     height: 1,
-    marginLeft: TRACK_LIST_ITEM_SIZES.leftOffset,
+    marginLeft: TRACK_LIST_ITEM_SIZES.textColumnLeftOffset,
     // Flush right: the list content has no horizontal padding.
     marginRight: 0,
   },

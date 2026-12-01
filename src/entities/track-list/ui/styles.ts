@@ -13,7 +13,8 @@ const ROW_ACTIVE_ALPHA = 0.12
 
 export const TRACK_LIST_ITEM_SIZES = {
   albumArtSize: ALBUM_ART_SIZE,
-  leftOffset: ROW_HORIZONTAL_MARGIN + ROW_HORIZONTAL_PADDING + ALBUM_ART_SIZE + ALBUM_ART_GAP,
+  textColumnLeftOffset:
+    ROW_HORIZONTAL_MARGIN + ROW_HORIZONTAL_PADDING + ALBUM_ART_SIZE + ALBUM_ART_GAP,
 } as const
 
 export const createTracksListStyles = (theme: ThemeColors) =>
@@ -51,7 +52,7 @@ export const createTracksListStyles = (theme: ThemeColors) =>
     divider: {
       backgroundColor: theme.surface,
       height: 1,
-      marginLeft: TRACK_LIST_ITEM_SIZES.leftOffset,
+      marginLeft: TRACK_LIST_ITEM_SIZES.textColumnLeftOffset,
       // Flush right: the list content has no horizontal padding.
       marginRight: 0,
       marginVertical: INDENTS.low,

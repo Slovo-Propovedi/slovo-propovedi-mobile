@@ -65,12 +65,12 @@ describe('<TracksListItemSkeleton>', () => {
     expect(skeleton).toHaveStyle({ pointerEvents: 'none' })
   })
 
-  test('applies the consumer row style last so screen margins win', async () => {
+  test('applies the consumer row style first so the base row margin wins', async () => {
     const rowStyle = StyleSheet.create({ row: { marginHorizontal: INDENTS.medium } })
 
     await renderWithProviders(<TracksListItemSkeleton style={rowStyle.row} />)
 
     const { skeleton } = getSkeletonParts()
-    expect(skeleton).toHaveStyle({ marginHorizontal: INDENTS.medium })
+    expect(skeleton).toHaveStyle({ marginHorizontal: INDENTS.middle })
   })
 })

@@ -11,7 +11,7 @@ export const TracksListItemSkeleton = ({ style }: { style?: StyleProp<ViewStyle>
   return (
     <Animated.View
       testID='tracks-list-item-skeleton'
-      style={[styles.card, pulseStyle, style, { pointerEvents: 'none' }]}
+      style={[style, styles.card, pulseStyle, { pointerEvents: 'none' }]}
     >
       <View style={[styles.art, { backgroundColor: currentTheme.card }]} />
       <View style={styles.textColumn}>
