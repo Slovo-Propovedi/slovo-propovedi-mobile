@@ -47,8 +47,9 @@ export const styles = StyleSheet.create({
     borderRadius: RADIUSES.round,
     // The Pressable itself is the cell: numeric height + flex width make the
     // hit rect exactly the highlighted segment, padding-free. The background is
-    // committed per state in PillTabSegment (unselected paints the glass fill:
-    // Android needs a real drawable to route full-area taps).
+    // committed per state in PillTabSegment (scope: transparent until selected,
+    // results: page background). Touch does not depend on a drawable — Pressable
+    // keeps the cell as collapsable={false} (flat-row device smoke).
     height: SEGMENT_HEIGHT,
     justifyContent: 'center',
     paddingHorizontal: INDENTS.middle,

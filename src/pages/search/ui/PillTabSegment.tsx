@@ -1,5 +1,4 @@
 import { type ColorValue, type StyleProp, Text, type ViewStyle } from 'react-native'
-import { getGlassFill } from 'shared/ui'
 import { PressableButton } from 'shared/ui/pressable-button'
 import { useTheme, withAlpha } from 'shared/ui/theme'
 import { styles } from './PillTabs.styles'
@@ -11,13 +10,14 @@ const SCOPE_SELECTED_ALPHA = { dark: 0.18, light: 0.1 } as const
 const getScopeSelectedFill = (isLight: boolean, text: ColorValue) =>
   withAlpha(text, isLight ? SCOPE_SELECTED_ALPHA.light : SCOPE_SELECTED_ALPHA.dark)
 
-// Unselected cells paint the surface they sit on — the glass scope track or the
-// page background. Android routes touches across a view only when it has a real
-// background drawable (transparent and near-invisible alphas behave as none —
-// user-verified on device), so the fill is needed for the hit area even though
-// it is invisible by design: it blends with the surrounding glass.
-const getUnselectedFill = (isResults: boolean, isLight: boolean, background: ColorValue) =>
-  isResults ? background : getGlassFill(isLight)
+// Unselected cells inside the scope pill paint nothing: the glass track behind
+// them is the only fill, so the cell stays fully transparent. Android does not
+// need a background drawable for the touch area — Pressable keeps the cell as
+// collapsable={false}, and the flat-row device smoke proved the whole segment
+// (including its empty half) still receives taps without a drawable.
+// In results the cells sit on the page background directly, so they keep it.
+const getUnselectedFill = (isResults: boolean, background: ColorValue) =>
+  isResults ? { backgroundColor: background } : undefined
 
 // In results the accent fill marks the selection, so the contrast comes from
 // boldness of the unselected labels instead of the selected one.
@@ -48,9 +48,7 @@ export const PillTabSegment = ({
     isResults ? styles.resultsItem : styles.segment,
     !isResults && stretch && styles.segmentStretch,
     isResults && selected && styles.resultsItemSelected,
-    !selected && {
-      backgroundColor: getUnselectedFill(isResults, isLight, currentTheme.background),
-    },
+    !selected && getUnselectedFill(isResults, currentTheme.background),
     selected && {
       backgroundColor: isResults
         ? currentTheme.primary

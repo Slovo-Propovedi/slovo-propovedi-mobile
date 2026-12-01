@@ -60,8 +60,8 @@ const segmentStyle = (label: string) =>
 const findNodes = (predicate: (instance: TestInstance) => boolean) =>
   screen.root?.queryAll(predicate) ?? []
 
-// The glass fill layer is absolutely positioned; the unselected segments paint
-// the same color but sit in the flow.
+// The glass fill layer is absolutely positioned and belongs to the track alone:
+// the segment cells paint no background of their own.
 const findGlassFill = (isLight: boolean) =>
   findNodes(instance => {
     const flat = StyleSheet.flatten(instance.props.style)
@@ -168,8 +168,8 @@ describe('<PillTabs>', () => {
 
     expect(findGlassFill(true)).toHaveLength(1)
     expect(segmentStyle('Плейлисты').backgroundColor).toBe(withAlpha(LightTheme.text, 0.1))
-    // Unselected segments paint the glass fill as their real Android drawable.
-    expect(segmentStyle('Проповеди').backgroundColor).toBe(getGlassFill(true))
+    // The inactive segment paints nothing: the glass track shows through it.
+    expect(segmentStyle('Проповеди').backgroundColor).toBeUndefined()
   })
 
   test('strengthens the scope selection fill on the dark glass track', async () => {
@@ -192,14 +192,14 @@ describe('<PillTabs>', () => {
     expect(screen.getByText('Плейлисты')).toHaveStyle({ fontWeight: '600' })
   })
 
-  test('gives unselected scope segments the glass fill as their drawable', async () => {
+  test('leaves unselected scope segments fully transparent', async () => {
     await renderWithProviders(<PillTabs items={ITEMS} value='sermons' onChange={jest.fn()} />)
 
     const unselected = segmentStyle('Плейлисты')
 
-    // A near-invisible alpha would count as no drawable on Android and drop the
-    // touch routing, so the cell paints the glass color it sits on.
-    expect(unselected.backgroundColor).toBe(getGlassFill(false))
+    // No fill at all — not even a near-invisible alpha. Android still routes
+    // full-area taps because Pressable keeps the cell as collapsable={false}.
+    expect(unselected.backgroundColor).toBeUndefined()
     expect(unselected.borderWidth).toBeUndefined()
     expect(unselected.boxShadow).toBeUndefined()
     expect(unselected.elevation).toBeUndefined()
