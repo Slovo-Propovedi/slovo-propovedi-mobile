@@ -7,4 +7,4 @@ Search/lists: 24dp gutter; taller field
 Flat rows, inset separators, top rule
 Search history: survives full storage
 Lists collapse the bar on scroll
-Mini-player title scrolls when collapsed
+Mini-player text scrolls in every bar pose

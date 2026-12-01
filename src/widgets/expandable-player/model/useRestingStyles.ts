@@ -49,7 +49,7 @@ const getMiniRestingTops = ({
  * settled state (not the live props), so while a morph is in flight this layer
  * carries the START geometry — never the destination a frame early — and the
  * animated layer drives toward the target on top of it. At settle both layers
- * agree in the destination state up to the sub-pixel
+ * agree in the destination state up to the one-physical-pixel
  * `MINI_BAR_RESTING_HEAL_DP` width restatement the pill carries on purpose.
  *
  * `barExpandedTop` / `barCollapsedTop` are both mini resting tops regardless of

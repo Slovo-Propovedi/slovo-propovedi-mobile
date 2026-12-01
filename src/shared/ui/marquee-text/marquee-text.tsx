@@ -18,7 +18,7 @@ export interface MarqueeTextProps {
   centerWhenStatic?: boolean
   /** Fades the trailing clip edge while the text overflows (no solid background needed). */
   fadeEdge?: boolean
-  /** When set, this row has no clock: it follows the leader's published cycle. */
+  /** When set, this row rides the leader's published phase while it overflows, and scrolls on its own clock while the leader fits. */
   followCycle?: MarqueeCycle
   /** When set, this row publishes its own cycle for followers. */
   publishCycle?: MarqueeCycle

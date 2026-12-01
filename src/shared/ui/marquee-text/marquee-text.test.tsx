@@ -1,9 +1,10 @@
 import { act, fireEvent, screen } from '@testing-library/react-native'
 import { Platform, StyleSheet } from 'react-native'
 import * as Reanimated from 'react-native-reanimated'
-import { withTiming } from 'react-native-reanimated'
+import { type SharedValue, withTiming } from 'react-native-reanimated'
 import { renderWithProviders } from '../../mocks/renderWithProviders'
 import { usePersistentSharedValue } from '../../mocks/usePersistentSharedValue'
+import { type MarqueeCycle } from './marquee-cycle'
 import { CONTAINER_FALLBACK_TEST_ID, EDGE_FADE_GRADIENT_TEST_ID } from './marquee-styles'
 import { MarqueeText } from './marquee-text'
 import * as marqueeAnimation from './useMarqueeAnimation'
@@ -15,6 +16,15 @@ const propsStub = {
   testID: TEST_ID,
   text: 'Hello World',
 }
+
+const createCycle = (): MarqueeCycle => ({
+  leaderOverflows: { value: false } as SharedValue<boolean>,
+  msPerPx: { value: 0 } as SharedValue<number>,
+  partnerLoopDistance: { value: 0 } as SharedValue<number>,
+  scrollElapsed: { value: 0 } as SharedValue<number>,
+  scrollMs: { value: 0 } as SharedValue<number>,
+  startToken: { value: 0 } as SharedValue<number>,
+})
 
 // The native container receives a Reanimated worklet event (nativeEvent fields
 // flattened); the web fallback receives the plain RN event. Both shapes are
@@ -466,6 +476,20 @@ describe('<MarqueeText />', () => {
 
     await fireContainerLayout(100)
     await fireTextLayout(propsStub.text, 400)
+    expect(screen.getByTestId(EDGE_FADE_GRADIENT_TEST_ID)).toBeTruthy()
+  })
+
+  test('keeps the fade on a follower when the leader fits but it overflows', async () => {
+    // The fade belongs to the row's own overflow: a subtitle that overflows
+    // while the title fits must show its right-edge fade (and scroll), not be
+    // gated by the leader's static cycle.
+    await renderWithProviders(
+      <MarqueeText fadeEdge testID={TEST_ID} text={propsStub.text} followCycle={createCycle()} />,
+    )
+
+    await fireContainerLayout(100)
+    await fireTextLayout(propsStub.text, 400)
+
     expect(screen.getByTestId(EDGE_FADE_GRADIENT_TEST_ID)).toBeTruthy()
   })
 

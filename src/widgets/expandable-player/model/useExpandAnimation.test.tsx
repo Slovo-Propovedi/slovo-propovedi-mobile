@@ -1,6 +1,6 @@
 import { createCtx } from '@reatom/framework'
 import { act } from '@testing-library/react-native'
-import { AppState, type AppStateStatus, Text } from 'react-native'
+import { AppState, type AppStateStatus, PixelRatio, Text } from 'react-native'
 import * as Reanimated from 'react-native-reanimated'
 import { withTiming } from 'react-native-reanimated'
 import { oneLineBarMorphDriver } from 'widgets/tab-bar/@x/morph'
@@ -46,7 +46,7 @@ jest.mock('react-native/Libraries/Utilities/Dimensions', () => ({
   __esModule: true,
   default: {
     addEventListener: jest.fn(),
-    get: () => ({ height: mockWindowHeight, width: mockWindowWidth }),
+    get: () => ({ height: mockWindowHeight, scale: 2, width: mockWindowWidth }),
     removeEventListener: jest.fn(),
   },
 }))
@@ -231,9 +231,10 @@ describe('useExpandAnimation restingContainerStyle', () => {
     // commit that repeats the SAME width is a no-op for Yoga and the marquee
     // keeps the PREVIOUS pose's measurement (inverted scrolling: collapsed
     // measures the expanded box and vice versa). The resting width therefore
-    // carries a bounded sub-pixel offset — the same "defeat the no-diff skip"
-    // trick as the Issue #63 heal tick — so the commit differs from the
-    // shadow-tree value and Yoga re-lays the pill (and its marquee box) out.
+    // carries a bounded offset of at least one PHYSICAL pixel — the same
+    // "defeat the no-diff skip" trick as the Issue #63 heal tick — so the
+    // commit differs from the shadow-tree value and Yoga re-lays the pill (and
+    // its marquee box) out. Sub-pixel offsets (the old 0.01dp) rounded away.
     const animatedWidth = (barCollapsed: boolean) =>
       getMiniBarStyle({
         barProgress: barCollapsed ? 1 : 0,
@@ -253,8 +254,9 @@ describe('useExpandAnimation restingContainerStyle', () => {
 
     expect(expandedDelta).toBeCloseTo(-MINI_BAR_RESTING_HEAL_DP, 5)
     expect(collapsedDelta).toBeCloseTo(MINI_BAR_RESTING_HEAL_DP, 5)
-    // Sub-pixel by construction: the restatement must never be visible.
-    expect(Math.abs(collapsedDelta)).toBeLessThan(0.5)
+    // At least one full physical pixel, yet still sub-visual.
+    expect(Math.abs(collapsedDelta) * PixelRatio.get()).toBeGreaterThanOrEqual(1)
+    expect(Math.abs(collapsedDelta) * PixelRatio.get()).toBeLessThan(2)
   })
 })
 
@@ -471,8 +473,8 @@ describe('useExpandAnimation first committed frame', () => {
       width: number
     }
 
-    // The heal channels add a sub-pixel offset (±0.01dp) to the pill's committed
-    // bottom and width, so compare the geometry within that tolerance rather
+    // The heal channels add a one-physical-pixel width offset to the pill's
+    // committed geometry, so compare the geometry within that tolerance rather
     // than exactly.
     const {
       bottom: restingBottom,
@@ -482,7 +484,7 @@ describe('useExpandAnimation first committed frame', () => {
     expect(result.miniBarStyle).toMatchObject(restingGeometry)
     const animatedPill = result.miniBarStyle as unknown as { bottom: number; width: number }
     expect(animatedPill.bottom).toBeCloseTo(restingBottom, 1)
-    expect(animatedPill.width).toBeCloseTo(restingWidth, 1)
+    expect(Math.abs(animatedPill.width - restingWidth)).toBeCloseTo(MINI_BAR_RESTING_HEAL_DP, 5)
     expect(containerStyle).toMatchObject({
       bottom: EXPANDED_BOTTOM,
       left: BAR_SIDE_INSET_EXPANDED,
@@ -617,8 +619,9 @@ describe('useExpandAnimation window rotation', () => {
     const portraitWidth = 390 - BAR_SIDE_INSET_EXPANDED * 2
 
     expect(portraitWidth).toBe(340)
-    // The pill's committed width carries the sub-pixel heal offset; the container
-    // is not part of the marquee measurement path and stays exact.
+    // The pill's committed width carries the one-physical-pixel heal offset
+    // (sub-visual, density-safe); the container is not part of the marquee
+    // measurement path and stays exact.
     expect(restingPillWidth(renders[renders.length - 1])).toBeCloseTo(
       portraitWidth - MINI_BAR_RESTING_HEAL_DP,
       5,
