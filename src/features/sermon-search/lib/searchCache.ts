@@ -5,12 +5,18 @@ import { createQueryCache, getQueryCacheKey } from 'shared/lib/cache'
 
 export const MAX_CACHED_SEARCH_QUERIES = 30
 
+// The AsyncStorage SQLite DB is capped at 6 MiB on device; a single cached query
+// can be ~600 KB, so the key-count cap alone let 30 queries eat most of the DB.
+// Keep the whole search cache under ~1.5 MiB and evict the oldest entries first.
+export const SEARCH_CACHE_BYTE_BUDGET = 1_572_864
+
 const sermonsArraySchema = z.array(sermonSchema)
 
 export const getSearchCacheKey = (query: string): string =>
   getQueryCacheKey(CACHED_SERMON_SEARCH, query)
 
 const sermonSearchCache = createQueryCache({
+  byteBudget: SEARCH_CACHE_BYTE_BUDGET,
   indexKey: CACHED_SERMON_SEARCH_INDEX,
   label: 'Search',
   maxEntries: MAX_CACHED_SEARCH_QUERIES,

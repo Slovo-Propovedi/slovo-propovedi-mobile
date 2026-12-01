@@ -55,7 +55,10 @@ describe('playlistSearchCache', () => {
 
     const index = JSON.parse((await AsyncStorage.getItem(CACHED_PLAYLIST_SEARCH_INDEX)) ?? '[]')
 
-    expect(index).toEqual([`${CACHED_PLAYLIST_SEARCH}:q:вера`, `${CACHED_PLAYLIST_SEARCH}:q:index`])
+    expect(index.map((entry: { key: string }) => entry.key)).toEqual([
+      `${CACHED_PLAYLIST_SEARCH}:q:вера`,
+      `${CACHED_PLAYLIST_SEARCH}:q:index`,
+    ])
     expect(await getCachedPlaylistSearch('вера')).toEqual([playlist])
     expect(await getCachedPlaylistSearch('index')).toEqual([playlist])
   })
