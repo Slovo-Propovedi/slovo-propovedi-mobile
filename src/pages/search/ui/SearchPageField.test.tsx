@@ -7,7 +7,8 @@ import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
 import { advanceMorphFrames } from 'shared/mocks/morphFrames'
 import { BlurTargetProvider, GLASS } from 'shared/ui'
 import { registerBlurTarget, unregisterBlurTarget } from 'shared/ui/glass/blurTargets'
-import { INDENTS, MIN_TOUCH_TARGET } from 'shared/ui/theme'
+import { TAB_BAR_ISLAND_HEIGHT_EXPANDED } from 'shared/ui/layout'
+import { INDENTS } from 'shared/ui/theme'
 import { SearchPageField } from './SearchPageField'
 
 const SEARCH_PLACEHOLDER = 'Проповеди, проповедники, название книги'
@@ -58,7 +59,7 @@ jest.mock('shared/api', () => ({
 const renderField = async () => await renderWithProviders(<SearchPageField />)
 
 const SLOT_ID = 'search-cancel-slot'
-const CANCEL_SLOT_SPACE = INDENTS.low + MIN_TOUCH_TARGET
+const CANCEL_SLOT_SPACE = INDENTS.low + TAB_BAR_ISLAND_HEIGHT_EXPANDED
 
 const getField = () => {
   const slot = screen.getByTestId(SLOT_ID, { includeHiddenElements: true })
@@ -135,6 +136,13 @@ describe('<SearchPageField>', () => {
     expect(onFocusChange).toHaveBeenLastCalledWith(false)
   })
 
+  test('uses the tab-bar island height for the field', async () => {
+    await renderField()
+    const field = getField()
+
+    expect(StyleSheet.flatten(field?.props.style)?.height).toBe(TAB_BAR_ISLAND_HEIGHT_EXPANDED)
+  })
+
   test('collapses the inactive cancel slot so the field keeps the scope pill margins', async () => {
     await renderField()
     const slot = screen.getByTestId(SLOT_ID, { includeHiddenElements: true })
@@ -142,8 +150,8 @@ describe('<SearchPageField>', () => {
     const row = slot.parent
     const field = getField()
 
-    // The 56dp slot reserve lives in the field's animated right margin, which
-    // collapses to zero so the right edge matches the scope track's margin.
+    // The island-height slot reserve lives in the field's animated right margin,
+    // which collapses to zero so the right edge matches the scope track's margin.
     expect(StyleSheet.flatten(row?.props.style)?.gap).toBeUndefined()
     expect(StyleSheet.flatten(field?.props.style)).toMatchObject({
       flex: 1,

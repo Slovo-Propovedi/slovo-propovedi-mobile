@@ -2,11 +2,12 @@ import { Ionicons } from '@expo/vector-icons'
 import { Platform, StyleSheet } from 'react-native'
 import Animated, { type SharedValue, useAnimatedStyle } from 'react-native-reanimated'
 import { GlassSurface } from 'shared/ui'
+import { TAB_BAR_ISLAND_HEIGHT_EXPANDED } from 'shared/ui/layout'
 import { PressableButton } from 'shared/ui/pressable-button'
-import { MIN_TOUCH_TARGET, RADIUSES, useTheme } from 'shared/ui/theme'
+import { RADIUSES, useTheme } from 'shared/ui/theme'
 
 const CANCEL_LABEL = 'Закрыть поиск'
-const CLOSE_ICON_SIZE = 22
+const CLOSE_ICON_SIZE = 24
 
 /**
  * The round glass circle beside the page search field. It stays pinned to the
@@ -65,9 +66,9 @@ export const SearchFieldCancelButton = ({
 const styles = StyleSheet.create({
   button: {
     alignItems: 'center',
-    height: MIN_TOUCH_TARGET,
+    height: TAB_BAR_ISLAND_HEIGHT_EXPANDED,
     justifyContent: 'center',
-    width: MIN_TOUCH_TARGET,
+    width: TAB_BAR_ISLAND_HEIGHT_EXPANDED,
   },
   // Pinned to the row's right edge: the field margin, not this box, animates the
   // reserved slot, so the circle never moves while it fades.

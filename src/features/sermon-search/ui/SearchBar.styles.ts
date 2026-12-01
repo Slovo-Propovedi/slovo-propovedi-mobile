@@ -41,8 +41,9 @@ export const styles = StyleSheet.create({
   input: {
     borderRadius: RADIUSES.middle,
     flex: 1,
-    fontSize: FONT_SIZES.md,
-    lineHeight: FONT_SIZES.md + INDENTS.lowest,
+    fontSize: FONT_SIZES.lg,
+    fontWeight: '600',
+    lineHeight: FONT_SIZES.lg + INDENTS.lowest,
     marginLeft: INDENTS.lowest,
     // react-native-web gives flex items `min-width: auto`, so the field keeps
     // its intrinsic DOM width and pushes the trailing button past the pill.
@@ -69,8 +70,9 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
   },
   submittedText: {
-    fontSize: FONT_SIZES.md,
-    lineHeight: FONT_SIZES.md + INDENTS.lowest,
+    fontSize: FONT_SIZES.lg,
+    fontWeight: '600',
+    lineHeight: FONT_SIZES.lg + INDENTS.lowest,
   },
   // Aligns the query with the editable text it replaces; only the query may
   // truncate so a long query never pushes the context suffix out of view.

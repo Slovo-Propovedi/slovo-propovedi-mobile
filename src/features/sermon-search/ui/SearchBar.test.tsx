@@ -6,7 +6,7 @@ import { createKeyDownEvent, installFakeDom } from 'shared/lib/testing'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
 import { showInfo } from 'shared/model/info-dialog'
 import { setBarCollapsed } from 'shared/ui/layout'
-import { INDENTS } from 'shared/ui/theme'
+import { FONT_SIZES, INDENTS } from 'shared/ui/theme'
 import {
   isSearchOpenAtom,
   searchInputRequestAtom,
@@ -554,7 +554,7 @@ describe('<SearchBar>', () => {
 
     expect(getByText(/вера/, { includeHiddenElements: true })).toBeTruthy()
     expect(getByText(/в Слушать/, { includeHiddenElements: true })).toBeTruthy()
-    // The label replaces the text of the fixed 48dp field: cap its growth so a
+    // The label replaces the text of the fixed island-height field: cap its growth so a
     // large system font never spills over the field edge.
     expect(getByText(/вера/, { includeHiddenElements: true }).props.maxFontSizeMultiplier).toBe(1.2)
     expect(
@@ -592,6 +592,23 @@ describe('<SearchBar>', () => {
 
     expect(overlay?.props.accessible).toBe(false)
     expect(overlay?.props.importantForAccessibility).toBe('no-hide-descendants')
+  })
+
+  test('renders the field text and submitted label in large semibold type', async () => {
+    const ctx = getSharedTestCtx()
+    searchQueryAtom(ctx, 'вера')
+    const { getByPlaceholderText, getByText } = await renderWithProviders(
+      <SearchBar isSubmitted contextLabel='Слушать' />,
+      { ctx },
+    )
+
+    const inputStyle = StyleSheet.flatten(getByPlaceholderText(SEARCH_PLACEHOLDER).props.style)
+    const queryStyle = StyleSheet.flatten(
+      getByText(/вера/, { includeHiddenElements: true }).props.style,
+    )
+
+    expect(inputStyle).toMatchObject({ fontSize: FONT_SIZES.lg, fontWeight: '600' })
+    expect(queryStyle).toMatchObject({ fontSize: FONT_SIZES.lg, fontWeight: '600' })
   })
 
   test('lets the query truncate while keeping the context suffix fully visible', async () => {

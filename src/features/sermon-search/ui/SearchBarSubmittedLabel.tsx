@@ -7,7 +7,7 @@ import { styles } from './SearchBar.styles'
 // itself stays mounted underneath, so tapping still focuses the real input.
 // The overlay is visual-only: the mounted input remains the single a11y target,
 // otherwise a screen reader would announce the same query twice. It fills the
-// fixed 48dp field, so its font scale is capped (the tab-bar precedent).
+// fixed island-height field, so its font scale is capped (the tab-bar precedent).
 export const SearchBarSubmittedLabel = ({
   contextLabel,
   query,

@@ -8,15 +8,17 @@ import { SearchBar, searchQueryAtom, typeSearchInput } from 'features/sermon-sea
 import { isSearchRoutePath } from 'features/sermon-search/@x/barMorph'
 import { useMorphClock } from 'shared/lib/hooks/useMorphClock'
 import { GlassSurface } from 'shared/ui'
-import { setBarCollapsed } from 'shared/ui/layout'
-import { INDENTS, MIN_TOUCH_TARGET, RADIUSES, useTheme } from 'shared/ui/theme'
+import { setBarCollapsed, TAB_BAR_ISLAND_HEIGHT_EXPANDED } from 'shared/ui/layout'
+import { INDENTS, RADIUSES, useTheme } from 'shared/ui/theme'
 import { RESULTS_TRANSITION_DURATION_MS } from '../lib/resultsTransition'
 import { SearchFieldCancelButton } from './SearchFieldCancelButton'
 
-const MAGNIFIER_SIZE = 20
+const MAGNIFIER_SIZE = 24
+// The field and its cancel circle match the expanded tab-bar island height.
+const SEARCH_FIELD_HEIGHT = TAB_BAR_ISLAND_HEIGHT_EXPANDED
 // The slot owns the circle plus its leading gap; the field's right margin
 // animates this reserve while the pinned circle fades.
-const CANCEL_SLOT_SPACE = INDENTS.low + MIN_TOUCH_TARGET
+const CANCEL_SLOT_SPACE = INDENTS.low + TAB_BAR_ISLAND_HEIGHT_EXPANDED
 
 /**
  * The page-hosted search field: the same `SearchBar` row the bottom pill used,
@@ -110,7 +112,7 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     gap: INDENTS.low,
-    height: MIN_TOUCH_TARGET,
+    height: SEARCH_FIELD_HEIGHT,
     paddingLeft: INDENTS.middle,
     // The row pins the circle absolutely; the growing field must paint over the
     // fading circle instead of leaving it visible in the overlap.

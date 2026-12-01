@@ -2,7 +2,7 @@ import { fireEvent, screen } from '@testing-library/react-native'
 import { Platform } from 'react-native'
 import { makeMutable } from 'react-native-reanimated'
 import { renderWithProviders } from 'shared/mocks'
-import { MIN_TOUCH_TARGET } from 'shared/ui/theme'
+import { TAB_BAR_ISLAND_HEIGHT_EXPANDED } from 'shared/ui/layout'
 import { SearchFieldCancelButton } from './SearchFieldCancelButton'
 
 const CANCEL_LABEL = 'Закрыть поиск'
@@ -40,7 +40,10 @@ describe('<SearchFieldCancelButton>', () => {
     const { buildElement, progress, rerender } = await renderButton(true)
 
     expect(getSlot()).toHaveStyle({ opacity: 1 })
-    expect(screen.getByLabelText(CANCEL_LABEL)).toHaveStyle({ width: MIN_TOUCH_TARGET })
+    expect(screen.getByLabelText(CANCEL_LABEL)).toHaveStyle({
+      height: TAB_BAR_ISLAND_HEIGHT_EXPANDED,
+      width: TAB_BAR_ISLAND_HEIGHT_EXPANDED,
+    })
 
     progress.value = 0.5
     await rerender(buildElement(true))
