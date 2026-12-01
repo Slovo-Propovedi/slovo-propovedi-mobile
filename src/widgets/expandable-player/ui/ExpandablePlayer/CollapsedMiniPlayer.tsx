@@ -4,7 +4,7 @@ import { type GestureType } from 'react-native-gesture-handler'
 import Animated, { type AnimatedStyle, useAnimatedStyle } from 'react-native-reanimated'
 import { searchFocusMorphDriver } from 'widgets/search-island/@x/morphDrivers'
 import { useOnboardingTargetRef } from 'features/onboarding'
-import { isSearchFieldFocusedAtom } from 'features/sermon-search/@x/barMorph'
+import { isSearchChromeRetractAtom } from 'features/sermon-search/@x/barMorph'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { useAtomMorphDriver } from 'shared/lib/hooks/useAtomMorphDriver'
@@ -77,7 +77,7 @@ export const CollapsedMiniPlayer = ({
   const isWideLayout = useIsWideLayout()
   const miniStyles = createMiniStyles(currentTheme, isWideLayout)
   const keyboardLiftStyle = useKeyboardLiftStyle()
-  const [isHidden] = useAtom(isSearchFieldFocusedAtom)
+  const [isHidden] = useAtom(isSearchChromeRetractAtom)
   // Same shared value the search frame reads.
   const { progress: focusProgress, settled: focusSettled } =
     useAtomMorphDriver(searchFocusMorphDriver)

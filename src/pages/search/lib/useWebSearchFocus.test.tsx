@@ -51,12 +51,11 @@ describe('useWebSearchFocus', () => {
       result.current(true)
     })
 
-    // Native keeps the chrome parked under the keyboard via the lift
-    // suppression, so the focus retraction never runs there.
+    // Native suppresses the lift for the whole route; it never needs the flag.
     expect(ctx.get(isSearchFieldFocusedAtom)).toBe(false)
   })
 
-  test('leaves the top-pinned wide bar out of the focus retraction', async () => {
+  test('leaves the top-pinned wide bar out of the suppression gate', async () => {
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
     const ctx = getSharedTestCtx()
     mockWindowWidth = 1024

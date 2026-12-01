@@ -1,7 +1,7 @@
 import { useAtom } from '@reatom/npm-react'
 import { useAnimatedStyle, useSharedValue } from 'react-native-reanimated'
 import { searchFocusMorphDriver } from 'widgets/search-island/@x/morphDrivers'
-import { isSearchFieldFocusedAtom } from 'features/sermon-search/@x/barMorph'
+import { isSearchChromeRetractAtom } from 'features/sermon-search/@x/barMorph'
 import { useAtomMorphDriver } from 'shared/lib/hooks/useAtomMorphDriver'
 import { useLayoutEffectSharedValue } from 'shared/lib/hooks/useLayoutEffectSharedValue'
 import { isTabIslandCollapsedAtom } from '../model/barMorph'
@@ -38,7 +38,7 @@ export const useTabIslandMorph = ({
   routeCount,
 }: TabIslandMorphInput) => {
   const [liveIsCollapsed] = useAtom(isTabIslandCollapsedAtom)
-  const [isFocused] = useAtom(isSearchFieldFocusedAtom)
+  const [isFocused] = useAtom(isSearchChromeRetractAtom)
   const { progress, settled: settledCollapsed } = useAtomMorphDriver(tabIslandMorphDriver)
   const { progress: oneLineProgress, settled: settledOneLine } =
     useAtomMorphDriver(oneLineBarMorphDriver)

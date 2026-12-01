@@ -1,7 +1,7 @@
 import { useAtom } from '@reatom/npm-react'
 import { useRef } from 'react'
 import { useIsSearchFieldVisible } from 'features/sermon-search'
-import { isSearchFieldFocusedAtom } from 'features/sermon-search/@x/barMorph'
+import { isSearchChromeRetractAtom } from 'features/sermon-search/@x/barMorph'
 import {
   currentAudioAtom,
   currentPlaylistAtom,
@@ -34,7 +34,7 @@ export const useExpandablePlayerState = () => {
   const [audio] = useAtom(currentAudioAtom)
   const [isBarCollapsed] = useAtom(isBarCollapsedAtom)
   const isSearchFieldVisible = useIsSearchFieldVisible()
-  const [isSearchFieldFocused] = useAtom(isSearchFieldFocusedAtom)
+  const [isSearchFieldRetracted] = useAtom(isSearchChromeRetractAtom)
   const [playing] = useAtom(isPlayingAtom)
   const [expanded] = useAtom(isPlayerExpandedAtom)
   const [playlist] = useAtom(currentPlaylistAtom)
@@ -56,7 +56,7 @@ export const useExpandablePlayerState = () => {
     // The mini pill tucks under the bottom islands only while the input field
     // itself has focus; dialogs that hold the search focus leave it in place.
     // Its whole subtree must drop below the tab bar's zIndex 10 while tucked.
-    isPillTucked: isSearchFieldFocused && !expanded,
+    isPillTucked: isSearchFieldRetracted && !expanded,
     playing,
     playlist,
     tabBarHeight,

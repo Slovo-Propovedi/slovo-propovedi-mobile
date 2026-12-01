@@ -8,4 +8,4 @@ Flat rows, inset separators, top rule
 Search history: survives full storage
 Lists collapse the bar on scroll
 Mini-player text scrolls in every bar pose
-Web: search focus hides bar/player
+Web: keyboard overlays bar/player

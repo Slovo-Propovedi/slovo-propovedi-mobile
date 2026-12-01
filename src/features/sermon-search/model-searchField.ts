@@ -1,4 +1,5 @@
 import { action, atom } from '@reatom/framework'
+import { Platform } from 'react-native'
 import { isBarCollapsedAtom } from 'shared/ui/layout'
 import { isSearchOpenAtom, MIN_QUERY_LENGTH, searchQueryAtom } from './model'
 
@@ -23,12 +24,23 @@ export const isSearchFieldVisibleAtom = atom(ctx => {
 // field; the morph reads this flag to retract the tab island.
 export const isSearchFieldFocusedAtom = atom(false, 'isSearchFieldFocusedAtom')
 
-// External writer for the focus flag: the page field reports its focus on
-// mobile web so the compact chrome retracts instead of riding the keyboard.
-// Native never writes it — its lift suppression keeps the chrome under.
+// External writer for the focus flag: the page field reports focus on mobile
+// web, where the search route reads it as the keyboard-lift suppression gate —
+// the island and mini player stay parked UNDER the keyboard (nothing lifts or
+// hides). With the field blurred the web lift keeps compensating the Safari
+// toolbar band. Native never writes it; its suppression is route-mounted.
 export const setSearchFieldFocused = action((ctx, focused: boolean) => {
   isSearchFieldFocusedAtom(ctx, focused)
 }, 'setSearchFieldFocused')
+
+// Visual retraction of the compact bottom chrome (the retired bottom-pill
+// mode). Web must NOT retract: there the same focus flag only gates the lift
+// suppression, so the island and mini player remain visible under the keyboard.
+export const isSearchChromeRetractAtom = atom(ctx => {
+  if (Platform.OS === 'web') return false
+
+  return ctx.spy(isSearchFieldFocusedAtom)
+}, 'isSearchChromeRetractAtom')
 
 // External request to focus the visible search input: a tap anywhere on the
 // open pill's surface bumps the nonce, and `SearchBar` focuses the field once

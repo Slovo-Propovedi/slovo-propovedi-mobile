@@ -4,7 +4,11 @@ import { useCallback, useEffect, useRef } from 'react'
 import { Platform, View } from 'react-native'
 import { useAddToPlaylistModal } from 'features/add-to-playlist'
 import { useTourActionRegistrar } from 'features/onboarding'
-import { useSearchUrlSync, useSermonPlayback } from 'features/sermon-search'
+import {
+  isSearchFieldFocusedAtom,
+  useSearchUrlSync,
+  useSermonPlayback,
+} from 'features/sermon-search'
 import { type SermonData } from 'entities/sermon'
 import { BLUR_TARGET_ROUTES, BlurBackdrop } from 'shared/ui'
 import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
@@ -43,15 +47,20 @@ export const SearchTabScreen = () => {
   const { currentTheme } = useTheme()
   const pathname = usePathname()
   const isWide = useIsWideLayout()
+  const [isSearchFieldFocused] = useAtom(isSearchFieldFocusedAtom)
   useClearSearchOnLeave(pathname)
   // The compact search route hosts a typing surface: its islands must stay
-  // UNDER the keyboard instead of lifting above it. Wide ignores the lift
-  // anyway, and web keeps the inset for its Safari toolbar band.
+  // UNDER the keyboard. Native suppresses for the whole route; on mobile web
+  // only while the field is focused (keyboard guaranteed up), so a blurred
+  // field keeps the visual-viewport lift that compensates the Safari toolbar
+  // band.
   useEffect(() => {
-    setKeyboardLiftSuppressed(pathname === '/search' && !isWide && Platform.OS !== 'web')
+    const isCompactSearchRoute = pathname === '/search' && !isWide
+    const isSuppressionActive = Platform.OS !== 'web' || isSearchFieldFocused
+    setKeyboardLiftSuppressed(isCompactSearchRoute && isSuppressionActive)
 
     return () => setKeyboardLiftSuppressed(false)
-  }, [pathname, isWide])
+  }, [isSearchFieldFocused, isWide, pathname])
   useSearchUrlSync()
   const [sessionNonce] = useAtom(searchSessionNonceAtom)
   const { navigateToPlaylist, navigateToPreacher } = useSearchNavigation()

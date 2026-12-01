@@ -320,14 +320,29 @@ describe('<SearchTabScreen>', () => {
     expect(getEffectiveKeyboardLift(240)).toBe(-240)
   })
 
-  test('does not suppress the lift on web even on the compact search route', async () => {
+  test('keeps the web lift while the compact search field is not focused', async () => {
     mockDimensions = COMPACT_DIMENSIONS
     mockPathname = SEARCH_ROUTE
     jest.replaceProperty(Platform, 'OS', 'web')
 
     await renderScreen()
 
-    // Web keeps the inset: it also compensates the Safari toolbar band when the keyboard is down.
+    // With the keyboard down the web lift keeps compensating the Safari
+    // toolbar band, exactly as before the parity change.
     expect(getEffectiveKeyboardLift(240)).toBe(-240)
+  })
+
+  test('suppresses the web lift while the compact search field is focused', async () => {
+    mockDimensions = COMPACT_DIMENSIONS
+    mockPathname = SEARCH_ROUTE
+    jest.replaceProperty(Platform, 'OS', 'web')
+    const ctx = createCtx()
+    isSearchFieldFocusedAtom(ctx, true)
+
+    await renderScreen(ctx)
+
+    // The keyboard is up: `interactive-widget=resizes-overlay` keeps the
+    // layout size and the chrome stays under the keyboard, like native.
+    expect(getEffectiveKeyboardLift(240)).toBe(0)
   })
 })

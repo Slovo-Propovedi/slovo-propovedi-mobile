@@ -146,7 +146,7 @@ describe('<SearchPageField>', () => {
     expect(onFocusChange).toHaveBeenLastCalledWith(false)
   })
 
-  test('retracts the compact web chrome on focus and brings it back on blur', async () => {
+  test('reports web focus to the suppression gate and clears it on blur', async () => {
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
     const ctx = getSharedTestCtx()
     try {
@@ -156,8 +156,7 @@ describe('<SearchPageField>', () => {
       await act(async () => {
         fireEvent(input, 'focus')
       })
-      // Web cannot keep the chrome under the keyboard: the focused field hides
-      // the tab island and tucks the mini player instead.
+      // The search route reads the flag to keep the chrome under the keyboard.
       expect(ctx.get(isSearchFieldFocusedAtom)).toBe(true)
 
       await act(async () => {
@@ -169,7 +168,7 @@ describe('<SearchPageField>', () => {
     }
   })
 
-  test('keeps the native chrome flag untouched on focus', async () => {
+  test('keeps the native suppression gate untouched on focus', async () => {
     const ctx = getSharedTestCtx()
     await renderWithProviders(<SearchPageField />, { ctx })
 
@@ -177,7 +176,7 @@ describe('<SearchPageField>', () => {
       fireEvent(screen.getByPlaceholderText(SEARCH_PLACEHOLDER), 'focus')
     })
 
-    // Native parks the chrome under the keyboard via the lift suppression.
+    // Native suppresses the lift for the whole search route.
     expect(ctx.get(isSearchFieldFocusedAtom)).toBe(false)
   })
 

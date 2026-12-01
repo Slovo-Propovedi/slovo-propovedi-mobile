@@ -22,14 +22,14 @@ const SEARCH_FIELD_HEIGHT = TAB_BAR_ISLAND_HEIGHT_EXPANDED
 const CANCEL_SLOT_SPACE = INDENTS.low + TAB_BAR_ISLAND_HEIGHT_EXPANDED
 
 /**
- * The page-hosted search field: a round glass `SearchBar` at the page top.
- * Focusing expands the floating bar even after a scroll collapsed it; scrolling
- * afterwards collapses it again (the search route no longer suspends the driver).
+ * The page-hosted search field: the same `SearchBar` row the bottom pill used,
+ * framed as a round glass input at the top of the page. Focusing it expands the
+ * floating bar even when a previous scroll collapsed it; scrolling afterwards
+ * collapses it again, because the search route no longer suspends the driver.
  * The glass cancel circle sits to its right and appears while the field is
  * focused or holds text — in the submitted pose the field is blurred but the
- * query is still there, so the circle stays reachable. The field's right margin
- * and the circle's opacity share one morph clock, and the field paints above
- * the circle, so the edge slides over the fading button instead of snapping.
+ * query is still there, so the circle stays reachable. Field margin and circle
+ * opacity share one morph clock, so the growing edge slides over the fading button.
  * @param root0 - Component props.
  * @param root0.contextLabel - Scope name shown in the submitted display swap.
  * @param root0.isSubmitted - Whether the field shows the committed-query pose.
