@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Search history keeps working when local storage fills up: cached searches now share a byte budget, so a few large queries can no longer consume the whole database and block unrelated writes
 - Large system fonts no longer clip the search page's morphing rows: the title, scope and group labels (and the submitted query in the field) cap their font scale like the tab bar, so the fixed morph heights keep the text inside instead of cutting it off
 - The search page no longer crashes on Android when it opens: the page field, its cancel circle and the scope track draw their glass without a native backdrop blur inside the page's own blur target (a BlurView inside its own BlurTargetView captured itself, recursing the Android render thread into a native stack overflow); the field's right edge now matches the scope pill instead of reserving space for an invisible cancel button, and that circle now appears whenever the field is focused or holds text (so it stays reachable in the submitted pose, where the field is blurred but filled) and morphs in and out with the field instead of snapping; the search field also no longer steals focus when the page opens
 - Covers no longer flash gray or replay the crossfade when the phone rotates: a cover that already loaded is remembered across the slider's cell remounts and renders at once from the cache, and a drawable re-requested from the cache skips the fade

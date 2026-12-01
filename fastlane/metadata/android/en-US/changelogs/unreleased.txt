@@ -1,7 +1,8 @@
-Sub-screens clear cutout and nav bar
-Covers don't flash on rotation; cached render at once
+Sub-screens clear cutout/navbar
+Covers don't flash on rotate; cached instantly
 Wide mini-player: «Sermon text» soon
-Player sheet stays opaque while expanding
-Search: scope under field; key opens tabs; no crash; ✕ when focused; no keyboard on open
-Search and lists share a 24dp gutter; taller semibold field; big fonts don't clip
-Flat rows, inset separators, top rule per list
+Player sheet opaque on expand
+Search: scope under field; key opens tabs; no crash/keyboard; ✕ on focus
+Search/lists: 24dp gutter; taller semibold field; big fonts fit
+Flat rows, inset separators, top rule
+Search history writes no longer break when local storage fills up
