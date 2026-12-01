@@ -2,7 +2,8 @@ Sub-screens clear cutout/navbar
 Covers don't flash on rotate; cached instantly
 Wide mini-player: «Sermon text» soon
 Player sheet opaque on expand
-Search: scope under field; key opens tabs; no crash/keyboard; ✕ on focus
-Search/lists: 24dp gutter; taller semibold field; big fonts fit
+Search: scope under field; key tabs; crash/keyboard/✕ fixed
+Search/lists: 24dp gutter; taller semibold field
 Flat rows, inset separators, top rule
-Search history writes no longer break when local storage fills up
+Search history writes survive a full local store
+Lists collapse the bar on scroll

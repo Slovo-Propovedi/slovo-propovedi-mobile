@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Track and playlist rows are flat — the card fill and corner radius are gone — with separators that start at the text column and run flush right, and a full-width rule above each list's first row; the rule closes the playlist header instead of sitting above it, while the offline and listening-history screens keep their previous look
+- Scrolling the recent searches, a preacher's sermons or the Read tab now collapses the floating bar and mini-player just like Listen
 - The search screen, track rows and playlist cards share one 24 dp edge gutter: the field, the scope and results pills, the covers and the row menus now line up with the page title instead of each holding its own inset
 - The search field and its cancel circle now stand as tall as the expanded tab-bar island, and the field's text is larger and semibold, so the field reads as a sibling of the island instead of a smaller control
 - Opening the search tab no longer raises the keyboard by itself: the page field takes focus only when tapped, while the round ✕ shows whenever the field is focused or holds text

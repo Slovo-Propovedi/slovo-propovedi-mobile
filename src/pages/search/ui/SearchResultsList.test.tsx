@@ -1,7 +1,8 @@
-import { screen } from '@testing-library/react-native'
+import { fireEvent, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import { type SermonData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks'
+import { useBarCollapseOnScroll } from 'shared/ui/layout'
 import { type PagedSearch } from '../lib/pagedGroup'
 import { SearchResultsList } from './SearchResultsList'
 
@@ -26,9 +27,13 @@ jest.mock('entities/listening-history', () => ({
 }))
 
 jest.mock('shared/ui/layout', () => ({
-  useBarCollapseOnScroll: jest.fn(() => ({ onScroll: jest.fn() })),
+  useBarCollapseOnScroll: jest.fn(),
   useScreenChromePadding: jest.fn(() => ({ bottomChromeSpaceStyle: {} })),
 }))
+
+const mockUseBarCollapseOnScroll = useBarCollapseOnScroll as jest.MockedFunction<
+  typeof useBarCollapseOnScroll
+>
 
 jest.mock('entities/track-list', () => {
   const { View } = jest.requireActual('react-native')
@@ -85,6 +90,36 @@ const getListContentStyle = () => {
 }
 
 describe('<SearchResultsList>', () => {
+  let mockOnScroll: jest.Mock
+  let mockOnContentSizeChange: jest.Mock
+
+  beforeEach(() => {
+    mockOnScroll = jest.fn()
+    mockOnContentSizeChange = jest.fn()
+    mockUseBarCollapseOnScroll.mockReturnValue({
+      onContentSizeChange: mockOnContentSizeChange,
+      onScroll: mockOnScroll,
+    })
+  })
+
+  test('reports content-size changes so pagination does not read as a scroll', async () => {
+    await renderList(createPaged({ sermons: createGroup([SERMON]) }))
+
+    const scrollView = screen.root?.queryAll(i => i.type === 'RCTScrollView', {
+      includeSelf: true,
+    })[0]
+
+    await fireEvent.scroll(scrollView as never, {
+      nativeEvent: { contentOffset: { x: 0, y: 120 }, contentSize: { height: 900, width: 300 } },
+    })
+    await fireEvent(scrollView as never, 'contentSizeChange', {
+      nativeEvent: { contentSize: { height: 900, width: 300 } },
+    })
+
+    expect(mockOnScroll).toHaveBeenCalledTimes(1)
+    expect(mockOnContentSizeChange).toHaveBeenCalledTimes(1)
+  })
+
   test('leaves the horizontal padding to the rows and rules a top hairline', async () => {
     await renderList(createPaged({ sermons: createGroup([SERMON]) }))
 

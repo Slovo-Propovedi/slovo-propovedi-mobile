@@ -4,6 +4,7 @@ import { type ReactNode } from 'react'
 import { useFeatureFlag } from 'entities/feature-flags'
 import { type BookData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks'
+import { useBarCollapseOnScroll } from 'shared/ui/layout'
 import {
   getNotesForPreachersBooksSlider,
   notesForPreachersBooksSliderAtom,
@@ -36,7 +37,18 @@ const mockNavigateToBooksList = jest.fn()
 
 jest.mock('entities/feature-flags', () => ({ useFeatureFlag: jest.fn() }))
 
+jest.mock('shared/ui/layout/lib/useBarCollapseOnScroll', () => ({
+  useBarCollapseOnScroll: jest.fn(),
+}))
+
+jest.mock('features/sermon-search/@x/suspension', () => ({
+  useIsBarCollapseSuspended: jest.fn(() => false),
+}))
+
 const mockedUseFeatureFlag = useFeatureFlag as jest.MockedFunction<typeof useFeatureFlag>
+const mockUseBarCollapseOnScroll = useBarCollapseOnScroll as jest.MockedFunction<
+  typeof useBarCollapseOnScroll
+>
 
 jest.mock('../lib/useReadNavigation', () => ({
   useReadNavigation: () => ({
@@ -131,10 +143,36 @@ const makeBook = (id: string, title: string): BookData => ({
 })
 
 describe('<ReadScreen>', () => {
+  let mockOnScroll: jest.Mock
+  let mockOnContentSizeChange: jest.Mock
+
   beforeEach(() => {
     jest.clearAllMocks()
     mockedUseFeatureFlag.mockReturnValue(true)
     mockUseWindowDimensions.mockReturnValue(WIDE_DIMENSIONS)
+    mockOnScroll = jest.fn()
+    mockOnContentSizeChange = jest.fn()
+    mockUseBarCollapseOnScroll.mockReturnValue({
+      onContentSizeChange: mockOnContentSizeChange,
+      onScroll: mockOnScroll,
+    })
+  })
+
+  test('drives the bar collapse from the tab scroll', async () => {
+    const { root } = await renderWithProviders(<ReadScreen />)
+
+    const scrollView = root?.queryAll(i => i.type === 'RCTScrollView', { includeSelf: true })[0]
+
+    await fireEvent.scroll(scrollView as never, {
+      nativeEvent: { contentOffset: { x: 0, y: 120 }, contentSize: { height: 900, width: 300 } },
+    })
+    await fireEvent(scrollView as never, 'contentSizeChange', {
+      nativeEvent: { contentSize: { height: 900, width: 300 } },
+    })
+
+    expect(mockUseBarCollapseOnScroll).toHaveBeenCalledWith({ isSuspended: false })
+    expect(mockOnScroll).toHaveBeenCalledTimes(1)
+    expect(mockOnContentSizeChange).toHaveBeenCalledTimes(1)
   })
 
   test('renders nothing when the read feature flag is disabled', async () => {

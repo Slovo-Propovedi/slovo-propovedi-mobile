@@ -6,8 +6,21 @@ import { isSearchFieldFocusedAtom } from 'features/sermon-search'
 import { searchHistoryAtom, type SearchHistoryEntry } from 'entities/search-history'
 import { type AudioPlayerData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks'
+import { useBarCollapseOnScroll } from 'shared/ui/layout'
 import { FONT_SIZES, INDENTS } from 'shared/ui/theme'
 import { RecentSearchesSection } from './RecentSearchesSection'
+
+jest.mock('shared/ui/layout/lib/useBarCollapseOnScroll', () => ({
+  useBarCollapseOnScroll: jest.fn(),
+}))
+
+jest.mock('features/sermon-search/@x/suspension', () => ({
+  useIsBarCollapseSuspended: jest.fn(() => false),
+}))
+
+const mockUseBarCollapseOnScroll = useBarCollapseOnScroll as jest.MockedFunction<
+  typeof useBarCollapseOnScroll
+>
 
 // The feature barrel re-exports the player-coupled search UI; these rows only
 // need the track/search surface.
@@ -75,6 +88,39 @@ const CANCEL_LABEL = 'Отмена'
 const REMOVE_FROM_SEARCH_HISTORY = 'Удалить из истории поиска'
 
 describe('<RecentSearchesSection>', () => {
+  let mockOnScroll: jest.Mock
+  let mockOnContentSizeChange: jest.Mock
+
+  beforeEach(() => {
+    mockOnScroll = jest.fn()
+    mockOnContentSizeChange = jest.fn()
+    mockUseBarCollapseOnScroll.mockReturnValue({
+      onContentSizeChange: mockOnContentSizeChange,
+      onScroll: mockOnScroll,
+    })
+  })
+
+  test('drives the bar collapse from its scroll', async () => {
+    await renderWithProviders(<RecentSearchesSection onPress={jest.fn()} />, {
+      ctx: createCtxWithHistory([buildEntry('1', 'Первая', 1)]),
+    })
+
+    const scrollView = screen.root?.queryAll(i => i.type === 'RCTScrollView', {
+      includeSelf: true,
+    })[0]
+
+    await fireEvent.scroll(scrollView as never, {
+      nativeEvent: { contentOffset: { x: 0, y: 120 }, contentSize: { height: 900, width: 300 } },
+    })
+    await fireEvent(scrollView as never, 'contentSizeChange', {
+      nativeEvent: { contentSize: { height: 900, width: 300 } },
+    })
+
+    expect(mockUseBarCollapseOnScroll).toHaveBeenCalledWith({ isSuspended: false })
+    expect(mockOnScroll).toHaveBeenCalledTimes(1)
+    expect(mockOnContentSizeChange).toHaveBeenCalledTimes(1)
+  })
+
   test('renders stored sermons with the header and clear action', async () => {
     const ctx = createCtx()
     searchHistoryAtom(ctx, [buildEntry('1', 'Первая', 2), buildEntry('2', 'Вторая', 1)])

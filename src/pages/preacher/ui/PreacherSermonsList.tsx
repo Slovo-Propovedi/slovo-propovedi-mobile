@@ -1,9 +1,11 @@
 import { useCallback } from 'react'
-import { ActivityIndicator, FlatList, StyleSheet } from 'react-native'
+import { ActivityIndicator, StyleSheet } from 'react-native'
+import Animated from 'react-native-reanimated'
 import { SearchResultsRow, SearchRowSeparator, useSermonPlayback } from 'features/sermon-search'
+import { useIsBarCollapseSuspended } from 'features/sermon-search/@x/suspension'
 import { type SermonData } from 'entities/sermon'
 import { EmptyState } from 'shared/ui'
-import { useScreenChromePadding } from 'shared/ui/layout'
+import { useBarCollapseOnScroll, useScreenChromePadding } from 'shared/ui/layout'
 import { INDENTS, useTheme } from 'shared/ui/theme'
 import { PreacherListActionRow } from './PreacherListActionRow'
 import { PreacherSermonsSkeleton } from './PreacherSermonsSkeleton'
@@ -31,6 +33,12 @@ export const PreacherSermonsList = ({
   const { currentTheme } = useTheme()
   const { bottomChromeHeight } = useScreenChromePadding()
   const { modal, onSermonPress } = useSermonPlayback()
+  const isBarCollapseSuspended = useIsBarCollapseSuspended()
+  // Pagination mounts rows above the viewport, so the driver also needs the
+  // content-size signal to re-baseline instead of reading the shift as a scroll.
+  const { onContentSizeChange, onScroll } = useBarCollapseOnScroll({
+    isSuspended: isBarCollapseSuspended,
+  })
   // An exhausted auto-continue run can end with hasMore but no rows; an empty
   // list cannot scroll, so onEndReached would never reach the remaining pages.
   const showManualLoadMore = hasMore && !isLoading && items.length === 0
@@ -44,11 +52,14 @@ export const PreacherSermonsList = ({
 
   return (
     <>
-      <FlatList
+      <Animated.FlatList
         data={items}
+        onScroll={onScroll}
         renderItem={renderItem}
+        scrollEventThrottle={16}
         onEndReachedThreshold={0.4}
         keyExtractor={item => item.id}
+        onContentSizeChange={onContentSizeChange}
         ItemSeparatorComponent={SearchRowSeparator}
         onEndReached={() => {
           if (hasMore && !isLoadingMore) void loadMore()

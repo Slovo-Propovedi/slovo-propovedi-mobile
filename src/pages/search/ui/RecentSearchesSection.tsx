@@ -1,7 +1,8 @@
 import { useAtom, useCtx } from '@reatom/npm-react'
 import { useCallback, useMemo, useState } from 'react'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import Animated from 'react-native-reanimated'
+import { useIsBarCollapseSuspended } from 'features/sermon-search/@x/suspension'
 import {
   clearSearchHistoryAction,
   removeSearchEntryAction,
@@ -9,7 +10,7 @@ import {
 } from 'entities/search-history'
 import { type AudioPlayerData, type SermonData } from 'entities/sermon'
 import { ConfirmDialog } from 'shared/ui/confirm-dialog'
-import { useScreenChromePadding } from 'shared/ui/layout'
+import { useBarCollapseOnScroll, useScreenChromePadding } from 'shared/ui/layout'
 import { PressableButton } from 'shared/ui/pressable-button'
 import { FONT_SIZES, INDENTS, useTheme } from 'shared/ui/theme'
 import { RecentSearchesRows } from './RecentSearchesRows'
@@ -31,6 +32,9 @@ export const RecentSearchesSection = ({
   const ctx = useCtx()
   const [history] = useAtom(searchHistoryAtom)
   const { bottomChromeSpaceStyle } = useScreenChromePadding()
+  const { onContentSizeChange, onScroll } = useBarCollapseOnScroll({
+    isSuspended: useIsBarCollapseSuspended(),
+  })
   const [isDialogVisible, setDialogVisible] = useState(false)
 
   const handleRemove = useCallback(
@@ -70,10 +74,13 @@ export const RecentSearchesSection = ({
 
   return (
     <>
-      <ScrollView
+      <Animated.ScrollView
+        onScroll={onScroll}
+        scrollEventThrottle={16}
         keyboardDismissMode='on-drag'
         keyboardShouldPersistTaps='handled'
         contentContainerStyle={styles.content}
+        onContentSizeChange={onContentSizeChange}
       >
         <View style={styles.header}>
           <Text style={[styles.title, { color: currentTheme.text }]}>{SECTION_TITLE}</Text>
@@ -88,7 +95,7 @@ export const RecentSearchesSection = ({
           onAddToPlaylist={onAddToPlaylist}
         />
         <Animated.View style={bottomChromeSpaceStyle} />
-      </ScrollView>
+      </Animated.ScrollView>
       <ConfirmDialog
         title={DIALOG_TITLE}
         onCancel={closeDialog}

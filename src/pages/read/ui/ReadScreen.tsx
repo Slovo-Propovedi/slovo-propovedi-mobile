@@ -1,9 +1,11 @@
-import { ScrollView, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
+import Animated from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { HelpHeaderButton, useTourScrollable } from 'features/onboarding'
+import { useIsBarCollapseSuspended } from 'features/sermon-search/@x/suspension'
 import { useFeatureFlag } from 'entities/feature-flags'
 import { BLUR_TARGET_ROUTES, BlurBackdrop, ScreenTitleRow, WideTopActions } from 'shared/ui'
-import { useIsWideLayout } from 'shared/ui/layout'
+import { useBarCollapseOnScroll, useIsWideLayout } from 'shared/ui/layout'
 import { useTheme } from 'shared/ui/theme'
 import { NotesForPreachersBooksSlider } from './NotesForPreachersBooksSlider'
 import { TopicalAndThematicBooksSlider } from './TopicalAndThematicBooksSlider'
@@ -14,6 +16,11 @@ export const ReadScreen = () => {
   const isWide = useIsWideLayout()
   const { currentTheme } = useTheme()
   const tourScrollableRef = useTourScrollable()
+  const isBarCollapseSuspended = useIsBarCollapseSuspended()
+  // Called before the flag gate below: hooks must run on every render.
+  const { onContentSizeChange, onScroll } = useBarCollapseOnScroll({
+    isSuspended: isBarCollapseSuspended,
+  })
 
   // Флаги не загружены / нет доступа — экран не показывает контент.
   // Видимая блокировка таба остаётся в CustomTabBar (диалог «Скоро будет доступно»).
@@ -29,14 +36,17 @@ export const ReadScreen = () => {
               <HelpHeaderButton />
             </ScreenTitleRow>
           )}
-          <ScrollView
+          <Animated.ScrollView
+            onScroll={onScroll}
             ref={tourScrollableRef}
+            scrollEventThrottle={16}
+            onContentSizeChange={onContentSizeChange}
             style={[styles.content, { backgroundColor: currentTheme.background }]}
           >
             <NotesForPreachersBooksSlider onboardingTargetId='read.notes' />
             <VerseByVerseBooksSlider onboardingTargetId='read.verse-by-verse' />
             <TopicalAndThematicBooksSlider onboardingTargetId='read.topical' />
-          </ScrollView>
+          </Animated.ScrollView>
           <WideTopActions>
             <HelpHeaderButton />
           </WideTopActions>

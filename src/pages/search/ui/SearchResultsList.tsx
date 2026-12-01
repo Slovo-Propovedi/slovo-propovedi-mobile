@@ -48,13 +48,14 @@ export const SearchResultsList = ({
   const historySermonIds = useHistorySermonIds()
   const { bottomChromeSpaceStyle } = useScreenChromePadding()
   const isBarCollapseSuspended = useIsBarCollapseSuspended()
-  const { onScroll } = useBarCollapseOnScroll({ isSuspended: isBarCollapseSuspended })
+  const barCollapseHandlers = useBarCollapseOnScroll({ isSuspended: isBarCollapseSuspended })
   const showEmptyState = query.trim().length >= MIN_RESULTS_VIEW_LENGTH
 
   const groupState =
     group === 'sermons' ? paged.sermons : group === 'playlists' ? paged.playlists : paged.preachers
 
   const listProps = {
+    ...barCollapseHandlers,
     contentContainerStyle: [
       { borderTopColor: currentTheme.surface, borderTopWidth: StyleSheet.hairlineWidth },
       { flexGrow: 1 },
@@ -78,7 +79,6 @@ export const SearchResultsList = ({
       if (groupState.hasMore && !groupState.isLoadingMore) groupState.loadMore()
     },
     onEndReachedThreshold: 0.4,
-    onScroll,
     scrollEventThrottle: 16,
   }
 
