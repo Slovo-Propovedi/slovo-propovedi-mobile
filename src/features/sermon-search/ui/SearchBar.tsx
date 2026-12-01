@@ -49,7 +49,7 @@ export const SearchBar = ({
     inputValue,
     isFocused,
     isSearchOpen,
-    selection,
+    selectionControl,
     voiceInput,
   } = useSearchBarModel(
     isOpen ?? isOpenAtom,
@@ -76,16 +76,20 @@ export const SearchBar = ({
           value={inputValue}
           autoCorrect={false}
           autoCapitalize='none'
-          selection={selection}
           returnKeyType='search'
           onSubmitEditing={onSubmit}
           maxLength={INPUT_LIMITS.search}
           onChangeText={handleChangeText}
           placeholder={SEARCH_PLACEHOLDER}
+          selection={selectionControl.selection}
           onBlur={() => handleFocusChange(false)}
           onFocus={() => handleFocusChange(true)}
           accessibilityLabel={SEARCH_PLACEHOLDER}
           placeholderTextColor={currentTheme.textMuted}
+          // The forced select-all range is released the moment the input
+          // reports any selection change (programmatic echo or user tap), so a
+          // later tap places the caret instead of re-selecting everything.
+          onSelectionChange={selectionControl.clearSelection}
           style={[
             styles.input,
             Platform.OS === 'web' && styles.webInputOutline,

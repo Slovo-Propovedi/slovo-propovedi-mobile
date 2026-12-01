@@ -29,7 +29,7 @@ export const useSearchBarModel = (
   // Local state drives the input so async re-renders (spinner flips, results
   // landing) can never push a stale query back. Seeded from the atom at mount.
   const [inputValue, setInputValue] = useState(() => ctx.get(searchQueryAtom))
-  const { clearSelection, selectAll, selection } = useSearchBarSelection()
+  const selectionControl = useSearchBarSelection()
   const [isFocused, setIsFocused] = useState(false)
   const [hasSelectedSuggestion, setHasSelectedSuggestion] = useState(false)
   const [inputRequest] = useAtom(searchInputRequestAtom)
@@ -39,7 +39,7 @@ export const useSearchBarModel = (
   useDistinctValuesOnOpen(isSearchOpen)
 
   const handleChangeText = (text: string) => {
-    clearSelection()
+    selectionControl.clearSelection()
     setInputValue(text)
     setQuery(text)
     setHasSelectedSuggestion(false)
@@ -55,7 +55,7 @@ export const useSearchBarModel = (
   // Closing clears the local field too, so a reopen starts empty.
   useResetInputOnClose(isSearchOpen, () => {
     voiceInput.stopListening()
-    clearSelection()
+    selectionControl.clearSelection()
     setInputValue('')
     setHasSelectedSuggestion(false)
   })
@@ -66,14 +66,14 @@ export const useSearchBarModel = (
       // An empty request is a session reset (leaving the search route): the mic
       // may still be live behind the cleared field.
       if (text === '') voiceInput.stopListening()
-      clearSelection()
+      selectionControl.clearSelection()
       setInputValue(text)
       setHasSelectedSuggestion(false)
     },
   })
 
   const handleSelectSuggestion = (value: string) => {
-    clearSelection()
+    selectionControl.clearSelection()
     setInputValue(value)
     setQuery(value)
     setHasSelectedSuggestion(true)
@@ -82,7 +82,7 @@ export const useSearchBarModel = (
   const handleClearQuery = () => {
     // The mic may still be live behind an empty-then-cleared field.
     voiceInput.stopListening()
-    clearSelection()
+    selectionControl.clearSelection()
     setInputValue('')
     setHasSelectedSuggestion(false)
     setQuery('')
@@ -105,8 +105,8 @@ export const useSearchBarModel = (
     // still being composed, so a refocus must keep the user's caret instead.
     if (!focused) {
       voiceInput.stopListening()
-      clearSelection()
-    } else if (isSubmitted && inputValue.length > 0) selectAll(inputValue.length)
+      selectionControl.clearSelection()
+    } else if (isSubmitted && inputValue.length > 0) selectionControl.selectAll(inputValue.length)
     setIsFocused(focused)
     onFocusChange?.(focused)
   }
@@ -124,7 +124,7 @@ export const useSearchBarModel = (
     inputValue,
     isFocused,
     isSearchOpen,
-    selection,
+    selectionControl,
     voiceInput,
   }
 }

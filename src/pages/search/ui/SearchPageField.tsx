@@ -111,7 +111,7 @@ const styles = StyleSheet.create({
     borderRadius: RADIUSES.round,
     flex: 1,
     flexDirection: 'row',
-    gap: INDENTS.low,
+    gap: INDENTS.lowest,
     height: SEARCH_FIELD_HEIGHT,
     paddingLeft: INDENTS.middle,
     // The row pins the circle absolutely; the growing field must paint over the

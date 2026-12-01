@@ -1,6 +1,9 @@
 import { Text, View } from 'react-native'
+import { EdgeFadeContainer } from 'shared/ui'
 import { useTheme } from 'shared/ui/theme'
 import { styles } from './SearchBar.styles'
+
+const LABEL_FADE_TEST_ID = 'submitted-label-fade'
 
 // Sits in the input's slot once a query is submitted and the field is blurred:
 // the user reads "query в context" instead of the editable text. The field
@@ -8,6 +11,9 @@ import { styles } from './SearchBar.styles'
 // The overlay is visual-only: the mounted input remains the single a11y target,
 // otherwise a screen reader would announce the same query twice. It fills the
 // fixed island-height field, so its font scale is capped (the tab-bar precedent).
+// Both texts clip instead of ellipsizing, and the row's trailing edge is masked
+// by the same edge fade the mini player uses, so the query and the suffix run
+// out under the fade the way the reference does.
 export const SearchBarSubmittedLabel = ({
   contextLabel,
   query,
@@ -24,26 +30,28 @@ export const SearchBarSubmittedLabel = ({
       style={styles.submittedOverlay}
       importantForAccessibility='no-hide-descendants'
     >
-      <Text
-        numberOfLines={1}
-        maxFontSizeMultiplier={1.2}
-        style={[styles.submittedText, styles.submittedTextQuery, { color: currentTheme.text }]}
-      >
-        {query}
-      </Text>
-      {contextLabel ? (
-        <Text
-          numberOfLines={1}
-          maxFontSizeMultiplier={1.2}
-          style={[
-            styles.submittedText,
-            styles.submittedTextSuffix,
-            { color: currentTheme.textMuted },
-          ]}
-        >
-          {` в ${contextLabel}`}
-        </Text>
-      ) : null}
+      <EdgeFadeContainer fading enabled testID={LABEL_FADE_TEST_ID} style={styles.submittedFade}>
+        <View style={styles.submittedRow}>
+          <Text
+            numberOfLines={1}
+            ellipsizeMode='clip'
+            maxFontSizeMultiplier={1.2}
+            style={[styles.submittedText, styles.submittedTextQuery, { color: currentTheme.text }]}
+          >
+            {query}
+          </Text>
+          {contextLabel ? (
+            <Text
+              numberOfLines={1}
+              ellipsizeMode='clip'
+              maxFontSizeMultiplier={1.2}
+              style={[styles.submittedText, { color: currentTheme.textMuted }]}
+            >
+              {` в ${contextLabel}`}
+            </Text>
+          ) : null}
+        </View>
+      </EdgeFadeContainer>
     </View>
   )
 }

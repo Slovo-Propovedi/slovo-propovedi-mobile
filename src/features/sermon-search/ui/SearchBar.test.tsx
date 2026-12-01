@@ -580,7 +580,7 @@ describe('<SearchBar>', () => {
   test('hides the submitted label from screen readers so the field is announced once', async () => {
     const ctx = getSharedTestCtx()
     searchQueryAtom(ctx, 'вера')
-    const { getByText } = await renderWithProviders(
+    const { getByTestId } = await renderWithProviders(
       <SearchBar isSubmitted contextLabel='Слушать' />,
       { ctx },
     )
@@ -588,7 +588,7 @@ describe('<SearchBar>', () => {
     // The opacity-0 input underneath stays mounted and is the real a11y target;
     // the visual overlay must be invisible to assistive tech to avoid announcing
     // the same query twice.
-    const overlay = getByText(/вера/, { includeHiddenElements: true }).parent
+    const overlay = getByTestId('submitted-label-fade', { includeHiddenElements: true }).parent
 
     expect(overlay?.props.accessible).toBe(false)
     expect(overlay?.props.importantForAccessibility).toBe('no-hide-descendants')
@@ -611,7 +611,7 @@ describe('<SearchBar>', () => {
     expect(queryStyle).toMatchObject({ fontSize: FONT_SIZES.lg, fontWeight: '600' })
   })
 
-  test('lets the query truncate while keeping the context suffix fully visible', async () => {
+  test('clips the submitted label instead of ellipsizing it', async () => {
     const ctx = getSharedTestCtx()
     searchQueryAtom(ctx, 'вера')
     const { getByText } = await renderWithProviders(
@@ -619,16 +619,15 @@ describe('<SearchBar>', () => {
       { ctx },
     )
 
-    const queryStyle = StyleSheet.flatten(
-      getByText(/вера/, { includeHiddenElements: true }).props.style,
-    )
-    const suffixStyle = StyleSheet.flatten(
-      getByText(/Слушать/, { includeHiddenElements: true }).props.style,
-    )
+    const query = getByText(/вера/, { includeHiddenElements: true })
+    const suffix = getByText(/Слушать/, { includeHiddenElements: true })
 
-    // Only the query shrinks; the « в context» suffix must never be cut off.
-    expect(queryStyle.flexShrink).toBe(1)
-    expect(suffixStyle.flexShrink).toBe(0)
+    // No ellipsis character anywhere: the row clips and the trailing edge is
+    // masked by the same fade the mini player uses.
+    expect(query.props.ellipsizeMode).toBe('clip')
+    expect(suffix.props.ellipsizeMode).toBe('clip')
+    expect(query.props.numberOfLines).toBe(1)
+    expect(suffix.props.numberOfLines).toBe(1)
   })
 
   test('calls onSubmit when the submit event fires', async () => {
@@ -705,6 +704,50 @@ describe('<SearchBar>', () => {
     await fireEvent.changeText(input, 'вера в')
 
     expect(input.props.selection).toBeUndefined()
+  })
+
+  test('releases the select-all range when the input reports a caret move', async () => {
+    const ctx = getSharedTestCtx()
+    searchQueryAtom(ctx, 'вера')
+    const { getByPlaceholderText } = await renderWithProviders(<SearchBar isSubmitted />, { ctx })
+    const input = getByPlaceholderText(SEARCH_PLACEHOLDER)
+
+    await act(async () => {
+      fireEvent(input, 'focus')
+    })
+    expect(input.props.selection).toEqual({ end: 4, start: 0 })
+
+    await act(async () => {
+      fireEvent(input, 'selectionChange', { nativeEvent: { selection: { end: 2, start: 2 } } })
+    })
+
+    // Released: the platform caret keeps the tapped spot instead of the next
+    // tap re-selecting the whole query.
+    expect(input.props.selection).toBeUndefined()
+  })
+
+  test('re-applies the select-all range once on a later refocus', async () => {
+    const ctx = getSharedTestCtx()
+    searchQueryAtom(ctx, 'вера')
+    const { getByPlaceholderText } = await renderWithProviders(<SearchBar isSubmitted />, { ctx })
+    const input = getByPlaceholderText(SEARCH_PLACEHOLDER)
+
+    await act(async () => {
+      fireEvent(input, 'focus')
+    })
+    await act(async () => {
+      fireEvent(input, 'selectionChange', { nativeEvent: { selection: { end: 2, start: 2 } } })
+    })
+    expect(input.props.selection).toBeUndefined()
+
+    await act(async () => {
+      fireEvent(input, 'blur')
+    })
+    await act(async () => {
+      fireEvent(input, 'focus')
+    })
+
+    expect(input.props.selection).toEqual({ end: 4, start: 0 })
   })
 })
 

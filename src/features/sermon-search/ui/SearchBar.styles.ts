@@ -44,7 +44,6 @@ export const styles = StyleSheet.create({
     fontSize: FONT_SIZES.lg,
     fontWeight: '600',
     lineHeight: FONT_SIZES.lg + INDENTS.lowest,
-    marginLeft: INDENTS.lowest,
     // react-native-web gives flex items `min-width: auto`, so the field keeps
     // its intrinsic DOM width and pushes the trailing button past the pill.
     // `minWidth: 0` is what allows the row to actually shrink the input.
@@ -63,10 +62,17 @@ export const styles = StyleSheet.create({
     minWidth: 0,
     paddingHorizontal: INDENTS.low,
   },
+  // The row overflows to the right and is clipped; the mask fade (the same
+  // edge fade the mini player uses for its titles) hides the clipped tail
+  // instead of drawing an ellipsis into the glass.
+  submittedFade: {
+    flex: 1,
+  },
   submittedOverlay: {
     ...StyleSheet.absoluteFill,
-    alignItems: 'center',
-    // A row so the query and its « в context» suffix can shrink independently.
+    justifyContent: 'center',
+  },
+  submittedRow: {
     flexDirection: 'row',
   },
   submittedText: {
@@ -74,16 +80,10 @@ export const styles = StyleSheet.create({
     fontWeight: '600',
     lineHeight: FONT_SIZES.lg + INDENTS.lowest,
   },
-  // Aligns the query with the editable text it replaces; only the query may
-  // truncate so a long query never pushes the context suffix out of view.
+  // Aligns the query with the editable text it replaces; both texts keep their
+  // intrinsic width and run under the trailing fade.
   submittedTextQuery: {
-    flexShrink: 1,
-    marginLeft: INDENTS.lowest,
     paddingLeft: INDENTS.lowest,
-  },
-  // The suffix keeps its intrinsic width and is always shown in full.
-  submittedTextSuffix: {
-    flexShrink: 0,
   },
   // Web only: react-native-web renders the input as a DOM field, whose default
   // focus ring the design does not use (focus is shown by the caret alone).

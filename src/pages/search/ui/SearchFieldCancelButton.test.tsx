@@ -8,6 +8,22 @@ import { SearchFieldCancelButton } from './SearchFieldCancelButton'
 const CANCEL_LABEL = 'Закрыть поиск'
 const SLOT_ID = 'search-cancel-slot'
 
+const mockIoniconsSpy = jest.fn()
+
+jest.mock('@expo/vector-icons', () => {
+  const { Text } = jest.requireActual('react-native')
+  const actual = jest.requireActual('@expo/vector-icons')
+
+  return {
+    ...actual,
+    Ionicons: (props: { name: string; size: number }) => {
+      mockIoniconsSpy(props)
+
+      return <Text>{props.name}</Text>
+    },
+  }
+})
+
 const renderButton = async (isActive: boolean, progressValue = isActive ? 1 : 0) => {
   const progress = makeMutable(progressValue)
   const onPress = jest.fn()
@@ -26,6 +42,16 @@ describe('<SearchFieldCancelButton>', () => {
     await renderButton(true)
 
     expect(screen.getByLabelText(CANCEL_LABEL)).toBeTruthy()
+  })
+
+  test('fills the circle with a thin close glyph', async () => {
+    await renderButton(true)
+
+    expect(mockIoniconsSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        size: Math.round(TAB_BAR_ISLAND_HEIGHT_EXPANDED * 0.8),
+      }),
+    )
   })
 
   test('calls onPress when active', async () => {

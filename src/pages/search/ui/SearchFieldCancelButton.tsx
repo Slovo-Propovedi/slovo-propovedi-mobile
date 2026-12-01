@@ -7,7 +7,9 @@ import { PressableButton } from 'shared/ui/pressable-button'
 import { RADIUSES, useTheme } from 'shared/ui/theme'
 
 const CANCEL_LABEL = 'Закрыть поиск'
-const CLOSE_ICON_SIZE = 24
+// The thin-stroke glyph fills ~80% of the 60dp circle, leaving ~6dp breathing
+// room per side.
+const CLOSE_ICON_SIZE = Math.round(TAB_BAR_ISLAND_HEIGHT_EXPANDED * 0.8)
 
 /**
  * The round glass circle beside the page search field. It stays pinned to the
@@ -57,7 +59,7 @@ export const SearchFieldCancelButton = ({
         {/* This circle sits inside the page's own Android blur target: a real
             page blur would blur itself and crash in HWUI (see `SearchPageField`). */}
         <GlassSurface isLight={isLight} blurTarget={null} radius={RADIUSES.round} />
-        <Ionicons name='close' size={CLOSE_ICON_SIZE} color={currentTheme.textMuted} />
+        <Ionicons name='close-outline' size={CLOSE_ICON_SIZE} color={currentTheme.textMuted} />
       </PressableButton>
     </Animated.View>
   )

@@ -1,0 +1,49 @@
+import { screen } from '@testing-library/react-native'
+import { processColor } from 'react-native'
+import { renderWithProviders } from 'shared/mocks'
+import { EDGE_FADE_GRADIENT_TEST_ID } from 'shared/ui/marquee-text/marquee-styles'
+import { SearchBarSubmittedLabel } from './SearchBarSubmittedLabel'
+
+const CONTEXT = 'Слушать'
+const LONG_QUERY = 'очень длинный запрос который заведомо не помещается в поле целиком'
+const LABEL_FADE_TEST_ID = 'submitted-label-fade'
+
+const renderLabel = (query: string) =>
+  renderWithProviders(<SearchBarSubmittedLabel query={query} contextLabel={CONTEXT} />)
+
+describe('<SearchBarSubmittedLabel>', () => {
+  test('renders the whole label even when it overflows the field', async () => {
+    await renderLabel(LONG_QUERY)
+
+    // Nothing is dropped from the tree: the row clips and fades, it does not
+    // shorten the query or the suffix.
+    expect(screen.getByText(LONG_QUERY, { includeHiddenElements: true })).toBeTruthy()
+    expect(screen.getByText(` в ${CONTEXT}`, { includeHiddenElements: true })).toBeTruthy()
+  })
+
+  test('clips both texts instead of drawing an ellipsis', async () => {
+    await renderLabel(LONG_QUERY)
+
+    const query = screen.getByText(LONG_QUERY, { includeHiddenElements: true })
+    const suffix = screen.getByText(` в ${CONTEXT}`, { includeHiddenElements: true })
+
+    expect(query.props.ellipsizeMode).toBe('clip')
+    expect(suffix.props.ellipsizeMode).toBe('clip')
+    expect(query.props.numberOfLines).toBe(1)
+    expect(suffix.props.numberOfLines).toBe(1)
+  })
+
+  test('masks the trailing edge with the mini-player fade', async () => {
+    await renderLabel(LONG_QUERY)
+
+    expect(screen.getByTestId(LABEL_FADE_TEST_ID, { includeHiddenElements: true })).toBeTruthy()
+
+    // Same mechanism and geometry as the mini player: a horizontal mask ramp,
+    // opaque up to the fade strip and transparent at the right edge.
+    const gradient = screen.getByTestId(EDGE_FADE_GRADIENT_TEST_ID, { includeHiddenElements: true })
+
+    expect(gradient.props.startPoint).toEqual([0, 0])
+    expect(gradient.props.endPoint).toEqual([1, 0])
+    expect(gradient.props.colors).toEqual(['#000000', '#00000000'].map(processColor))
+  })
+})
