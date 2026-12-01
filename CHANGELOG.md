@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Track and playlist rows are flat — the card fill and corner radius are gone — with separators that start at the text column and run flush right, and a full-width rule above each list's first row; the rule closes the playlist header instead of sitting above it, while the offline and listening-history screens keep their previous look
+- The search screen, track rows and playlist cards share one 24 dp edge gutter: the field, the scope and results pills, the covers and the row menus now line up with the page title instead of each holding its own inset
+- The search field and its cancel circle now stand as tall as the expanded tab-bar island, and the field's text is larger and semibold, so the field reads as a sibling of the island instead of a smaller control
 - Opening the search tab no longer raises the keyboard by itself: the page field takes focus only when tapped, while the round ✕ shows whenever the field is focused or holds text
 - Search page follows a field-first layout: the Listen/Read switch sits under the field, the keyboard's search key morphs it into the results group tabs (the field then shows the query with its scope, e.g. «вера в Слушать»), and matching suggestions appear in a list under the field while typing — tapping one only fills the query; opening the page no longer grabs focus or raises the keyboard on its own (it opens on a tap), the suggestion list folds away smoothly when the field blurs instead of making the results jump, and while the search page is open, the tab island and mini-player stay under the keyboard instead of rising above it
 

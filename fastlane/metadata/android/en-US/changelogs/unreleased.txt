@@ -1,7 +1,7 @@
-Sub-screens avoid cutout and nav bar
-Covers don't flash on rotation; cached ones render at once
-Wide mini-player: «Sermon text» coming
-Player sheet stays opaque through expand/collapse
-Search: scope switch under field; search key opens tabs
-Search: no Android crash; field matches the pill width; ✕ when focused or filled; no keyboard on open
-Search rows: large system fonts no longer clip
+Sub-screens clear cutout and nav bar
+Covers don't flash on rotation; cached render at once
+Wide mini-player: «Sermon text» soon
+Player sheet stays opaque while expanding
+Search: scope under field; key opens tabs; no crash; ✕ when focused; no keyboard on open
+Search and lists share a 24dp gutter; taller semibold field; big fonts don't clip
+Flat rows, inset separators, top rule per list
