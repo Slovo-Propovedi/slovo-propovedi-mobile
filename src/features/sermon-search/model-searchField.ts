@@ -23,6 +23,13 @@ export const isSearchFieldVisibleAtom = atom(ctx => {
 // field; the morph reads this flag to retract the tab island.
 export const isSearchFieldFocusedAtom = atom(false, 'isSearchFieldFocusedAtom')
 
+// External writer for the focus flag: the page field reports its focus on
+// mobile web so the compact chrome retracts instead of riding the keyboard.
+// Native never writes it — its lift suppression keeps the chrome under.
+export const setSearchFieldFocused = action((ctx, focused: boolean) => {
+  isSearchFieldFocusedAtom(ctx, focused)
+}, 'setSearchFieldFocused')
+
 // External request to focus the visible search input: a tap anywhere on the
 // open pill's surface bumps the nonce, and `SearchBar` focuses the field once
 // per request. Focus stays user-driven — only a real gesture raises this.

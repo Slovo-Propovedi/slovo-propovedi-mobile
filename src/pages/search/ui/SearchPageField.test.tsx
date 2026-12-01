@@ -1,7 +1,7 @@
 import { act, fireEvent, screen } from '@testing-library/react-native'
 import { type ComponentRef, createRef, type ReactElement } from 'react'
 import { Keyboard, Platform, StyleSheet, type View } from 'react-native'
-import { searchQueryAtom } from 'features/sermon-search/@x/barMorph'
+import { isSearchFieldFocusedAtom, searchQueryAtom } from 'features/sermon-search/@x/barMorph'
 import { createKeyDownEvent, installFakeDom } from 'shared/lib/testing'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
 import { advanceMorphFrames } from 'shared/mocks/morphFrames'
@@ -22,6 +22,13 @@ const mockCreateDistinctValuesResponse = {
   books: [],
 }
 let mockPathname = '/listen'
+let mockWindowWidth = 400
+let mockWindowHeight = 800
+
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ fontScale: 1, height: mockWindowHeight, width: mockWindowWidth }),
+}))
 
 jest.mock('expo-audio', () => ({
   createAudioPlayer: jest.fn(),
@@ -81,7 +88,10 @@ describe('<SearchPageField>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockPathname = '/listen'
+    mockWindowWidth = 400
+    mockWindowHeight = 800
     searchQueryAtom(getSharedTestCtx(), '')
+    isSearchFieldFocusedAtom(getSharedTestCtx(), false)
   })
 
   test('does not leave the search route on Escape while another tab is active', async () => {
@@ -134,6 +144,41 @@ describe('<SearchPageField>', () => {
       fireEvent(input, 'blur')
     })
     expect(onFocusChange).toHaveBeenLastCalledWith(false)
+  })
+
+  test('retracts the compact web chrome on focus and brings it back on blur', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    const ctx = getSharedTestCtx()
+    try {
+      await renderWithProviders(<SearchPageField />, { ctx })
+      const input = screen.getByPlaceholderText(SEARCH_PLACEHOLDER)
+
+      await act(async () => {
+        fireEvent(input, 'focus')
+      })
+      // Web cannot keep the chrome under the keyboard: the focused field hides
+      // the tab island and tucks the mini player instead.
+      expect(ctx.get(isSearchFieldFocusedAtom)).toBe(true)
+
+      await act(async () => {
+        fireEvent(input, 'blur')
+      })
+      expect(ctx.get(isSearchFieldFocusedAtom)).toBe(false)
+    } finally {
+      restorePlatform.restore()
+    }
+  })
+
+  test('keeps the native chrome flag untouched on focus', async () => {
+    const ctx = getSharedTestCtx()
+    await renderWithProviders(<SearchPageField />, { ctx })
+
+    await act(async () => {
+      fireEvent(screen.getByPlaceholderText(SEARCH_PLACEHOLDER), 'focus')
+    })
+
+    // Native parks the chrome under the keyboard via the lift suppression.
+    expect(ctx.get(isSearchFieldFocusedAtom)).toBe(false)
   })
 
   test('sits on the page gutter so the field starts at the title x', async () => {

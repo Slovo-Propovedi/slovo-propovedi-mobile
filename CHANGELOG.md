@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Mobile web: focusing the search field now hides the tab bar and mini-player instead of letting the keyboard lift carry them above the input (native keeps them parked under the keyboard via the existing lift suppression)
 - The mini-player subtitle scrolls in the pose that actually needs it: after the bar collapses the marquee measures the collapsed pill instead of the previous expanded box (and the reverse on expand), so text that overflows the one-line slot scrolls while the wider expanded pill keeps it static — switching tabs no longer re-applies the stale measurement, collapsed text is restated by at least a full physical pixel so the layout actually re-flows, and a subtitle that overflows while the title fits now runs its own scroll cycle with its right-edge fade instead of freezing, even when it misses the collapsed width by only a hair (the collapsed field is measured from the layout event, never from the previous box)
 - Search history keeps working when local storage fills up: cached searches now share a byte budget, so a few large queries can no longer consume the whole database and block unrelated writes
 - Large system fonts no longer clip the search page's morphing rows: the title, scope and group labels (and the submitted query in the field) cap their font scale like the tab bar, so the fixed morph heights keep the text inside instead of cutting it off

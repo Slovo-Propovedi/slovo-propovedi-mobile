@@ -11,6 +11,7 @@ import { GlassSurface } from 'shared/ui'
 import { setBarCollapsed, TAB_BAR_ISLAND_HEIGHT_EXPANDED } from 'shared/ui/layout'
 import { INDENTS, RADIUSES, useTheme } from 'shared/ui/theme'
 import { RESULTS_TRANSITION_DURATION_MS } from '../lib/resultsTransition'
+import { useWebSearchFocus } from '../lib/useWebSearchFocus'
 import { SearchFieldCancelButton } from './SearchFieldCancelButton'
 
 const MAGNIFIER_SIZE = 24
@@ -21,10 +22,9 @@ const SEARCH_FIELD_HEIGHT = TAB_BAR_ISLAND_HEIGHT_EXPANDED
 const CANCEL_SLOT_SPACE = INDENTS.low + TAB_BAR_ISLAND_HEIGHT_EXPANDED
 
 /**
- * The page-hosted search field: the same `SearchBar` row the bottom pill used,
- * framed as a round glass input at the top of the page. Focusing it expands the
- * floating bar even when a previous scroll collapsed it; scrolling afterwards
- * collapses it again, because the search route no longer suspends the driver.
+ * The page-hosted search field: a round glass `SearchBar` at the page top.
+ * Focusing expands the floating bar even after a scroll collapsed it; scrolling
+ * afterwards collapses it again (the search route no longer suspends the driver).
  * The glass cancel circle sits to its right and appears while the field is
  * focused or holds text — in the submitted pose the field is blurred but the
  * query is still there, so the circle stays reachable. The field's right margin
@@ -52,6 +52,7 @@ export const SearchPageField = ({
   const pathname = usePathname()
   const applyBarCollapsed = useAction(setBarCollapsed)
   const typeQuery = useAction(typeSearchInput)
+  const reportWebFocus = useWebSearchFocus()
   const [query] = useAtom(searchQueryAtom)
   const [isFocused, setIsFocused] = useState(false)
   const isCancelActive = isFocused || query.trim().length > 0
@@ -64,11 +65,12 @@ export const SearchPageField = ({
     (focused: boolean) => {
       setIsFocused(focused)
       onFocusChange?.(focused)
+      reportWebFocus(focused)
       if (!focused) return
 
       applyBarCollapsed(false)
     },
-    [applyBarCollapsed, onFocusChange],
+    [applyBarCollapsed, onFocusChange, reportWebFocus],
   )
 
   const handleCancel = useCallback(() => {

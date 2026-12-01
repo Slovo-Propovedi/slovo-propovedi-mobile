@@ -1,8 +1,11 @@
 import { useAtom } from '@reatom/npm-react'
 import { useWindowDimensions, View } from 'react-native'
-import Animated, { type SharedValue } from 'react-native-reanimated'
+import Animated, { type SharedValue, useAnimatedStyle } from 'react-native-reanimated'
+import { searchFocusMorphDriver } from 'widgets/search-island/@x/morphDrivers'
 import { OnboardingTarget } from 'features/onboarding'
 import { useOpenSearch } from 'features/sermon-search'
+import { isSearchFieldFocusedAtom } from 'features/sermon-search/@x/barMorph'
+import { useAtomMorphDriver } from 'shared/lib/hooks/useAtomMorphDriver'
 import { useLayoutEffectSharedValue } from 'shared/lib/hooks/useLayoutEffectSharedValue'
 import { GlassSurface } from 'shared/ui'
 import { CONTENT_COLUMN_WIDTH, tabBarHeightAtom, useLayoutBaseWidth } from 'shared/ui/layout'
@@ -72,6 +75,11 @@ export const TabBarSearchButton = ({
   // pre-paint mirror the player uses.
   const tabBarHeightShared = useLayoutEffectSharedValue(tabBarHeight)
   const openSearch = useOpenSearch()
+  const [isSearchFieldFocused] = useAtom(isSearchFieldFocusedAtom)
+  // Same focus clock as the island and the mini pill: the whole compact bar
+  // leaves the row together while the page field is focused on mobile web.
+  const { progress: focusProgress } = useAtomMorphDriver(searchFocusMorphDriver)
+  const focusFadeStyle = useAnimatedStyle(() => ({ opacity: 1 - focusProgress.value }))
   const { buttonStyle, capsuleStyle, glassStyle } = useSearchSeparation({
     contentWidth: contentWidthShared,
     expandedSearchWidth: expandedSearchWidthShared,
@@ -84,7 +92,10 @@ export const TabBarSearchButton = ({
   })
 
   return (
-    <View pointerEvents='box-none' style={searchButtonStyles.layer}>
+    <Animated.View
+      style={[searchButtonStyles.layer, focusFadeStyle]}
+      pointerEvents={isSearchFieldFocused ? 'none' : 'box-none'}
+    >
       <View
         pointerEvents='box-none'
         style={[searchButtonStyles.column, { maxWidth: Math.min(baseWidth, CONTENT_COLUMN_WIDTH) }]}
@@ -114,6 +125,6 @@ export const TabBarSearchButton = ({
           </View>
         </Animated.View>
       </View>
-    </View>
+    </Animated.View>
   )
 }

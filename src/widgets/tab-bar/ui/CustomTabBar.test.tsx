@@ -242,6 +242,21 @@ describe('<CustomTabBar>', () => {
       )
     })[0]
 
+  // Root layer of the detached search button: the absolute wrapper that spans
+  // the islands row and carries the button's focus fade.
+  const findSearchButtonLayer = () =>
+    screen.root?.queryAll(instance => {
+      const flat = StyleSheet.flatten(instance.props.style)
+
+      return (
+        flat?.position === 'absolute' &&
+        flat?.zIndex === 20 &&
+        flat?.top === 0 &&
+        flat?.left === 0 &&
+        flat?.right === 0
+      )
+    })[0]
+
   const searchGlassOpacity = () => {
     const host = findSearchButtonHost()
 
@@ -528,6 +543,27 @@ describe('<CustomTabBar>', () => {
     })
 
     expect(findIsland()?.props.pointerEvents).toBe('none')
+  })
+
+  test('hides the detached search circle while the search field is focused', async () => {
+    const { ctx } = await renderTabBar()
+
+    expect(findSearchButtonLayer()?.props.pointerEvents).toBe('box-none')
+
+    await act(async () => {
+      isSearchFieldFocusedAtom(ctx, true)
+    })
+
+    // Web cannot keep the chrome under the keyboard, so the whole compact bar
+    // leaves the row: the circle stops receiving touches on the flip itself and
+    // fades out with the shared focus morph instead of riding the keyboard.
+    expect(findSearchButtonLayer()?.props.pointerEvents).toBe('none')
+
+    await act(async () => {
+      advanceMorphFrames()
+    })
+
+    expect(StyleSheet.flatten(findSearchButtonLayer()?.props.style)?.opacity).toBe(0)
   })
 
   test('gates the floating chrome so drags beside the islands reach the list', async () => {
