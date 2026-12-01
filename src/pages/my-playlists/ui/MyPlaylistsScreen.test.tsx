@@ -1,5 +1,6 @@
 import { createCtx } from '@reatom/framework'
 import { act, fireEvent, userEvent, waitFor } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
 import { getListItemCardArtworkSize } from 'entities/list-item'
 import {
   FAVORITES_PLAYLIST,
@@ -406,6 +407,34 @@ describe('<MyPlaylistsScreen>', () => {
 
     expect(dividers).toHaveLength(3)
     expect(getByText(CREATE_ROW_TEXT)).toBeTruthy()
+  })
+
+  test('leaves the normal-view gutter to the flat rows and rules a hairline', async () => {
+    const ctx = createCtx()
+    seedPlaylists(ctx)
+
+    const { container } = await renderWithProviders(<MyPlaylistsScreen />, { ctx })
+
+    const list = container.queryAll(
+      node => node.props?.contentContainerStyle != null && node.props?.data != null,
+    )[0]
+    // The normal view shares the flat playlist list: rows self-margin.
+    expect(StyleSheet.flatten(list.props.contentContainerStyle).paddingHorizontal).toBeUndefined()
+
+    const rows = container.queryAll(
+      node =>
+        node.type === 'View' &&
+        StyleSheet.flatten(node.props.style)?.marginHorizontal === INDENTS.middle,
+    )
+    // Favorites + two local playlists + the create row.
+    expect(rows).toHaveLength(4)
+
+    const hairlines = container.queryAll(
+      node =>
+        node.type === 'View' &&
+        StyleSheet.flatten(node.props.style)?.borderTopWidth === StyleSheet.hairlineWidth,
+    )
+    expect(hairlines).toHaveLength(1)
   })
 
   test('does not render a divider when the playlists list is empty', async () => {

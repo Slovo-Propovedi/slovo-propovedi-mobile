@@ -55,17 +55,18 @@ export const PlaylistList = ({
         ListEmptyComponent={
           <Text style={[styles.emptyText, { color: currentTheme.textMuted }]}>{EMPTY_TEXT}</Text>
         }
-        contentContainerStyle={[
-          styles.listContent,
-          {
-            paddingBottom: bottomChromeHeight + INDENTS.low,
-            paddingTop: headerHeight + TITLE_TOP_GAP,
-          },
-        ]}
+        contentContainerStyle={{
+          paddingBottom: bottomChromeHeight + INDENTS.low,
+          paddingTop: headerHeight + TITLE_TOP_GAP,
+        }}
         ListHeaderComponent={
-          <View onLayout={onTitleLayout} style={styles.titleContainer}>
-            <Text style={[styles.title, { color: currentTheme.text }]}>{title}</Text>
-          </View>
+          <>
+            <View onLayout={onTitleLayout} style={styles.titleContainer}>
+              <Text style={[styles.title, { color: currentTheme.text }]}>{title}</Text>
+            </View>
+            {/* Full-bleed rule between the content title and the first card. */}
+            <View style={[styles.topHairline, { borderTopColor: currentTheme.surface }]} />
+          </>
         }
       />
     </View>
@@ -75,9 +76,7 @@ export const PlaylistList = ({
 const styles = StyleSheet.create({
   container: { flex: 1 },
   emptyText: { fontSize: FONT_SIZES.md, marginHorizontal: 'auto', marginTop: INDENTS.high },
-  listContent: {
-    paddingHorizontal: INDENTS.medium,
-  },
   title: { fontSize: FONT_SIZES.h1 },
   titleContainer: { alignItems: 'center', paddingBottom: INDENTS.high },
+  topHairline: { borderTopWidth: StyleSheet.hairlineWidth },
 })

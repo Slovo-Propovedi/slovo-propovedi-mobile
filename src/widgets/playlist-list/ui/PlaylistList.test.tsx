@@ -1,8 +1,18 @@
 import { fireEvent } from '@testing-library/react-native'
-import { Text } from 'react-native'
+import { StyleSheet, Text } from 'react-native'
+import { getListItemCardArtworkSize } from 'entities/list-item'
 import { renderWithProviders } from 'shared/mocks'
+import { INDENTS } from 'shared/ui/theme'
 import { type PlaylistListItemData } from '../model'
 import { PlaylistList } from './PlaylistList'
+
+const BASE_WIDTH = 390
+
+jest.mock('shared/ui/layout', () => {
+  const actual = jest.requireActual('shared/ui/layout')
+
+  return { ...actual, useLayoutBaseWidth: () => BASE_WIDTH }
+})
 
 jest.mock('shared/ui/collapsing-navbar-driver', () => ({
   useCollapsingNavbarDriver: jest.fn(() => ({ headerBgOpacity: 0 })),
@@ -75,6 +85,52 @@ describe('<PlaylistList>', () => {
     )
 
     expect(getByText(EMPTY_TEXT)).toBeTruthy()
+  })
+
+  test('leaves the row gutter to the rows and rules a hairline above the first card', async () => {
+    const { container } = await renderWithProviders(
+      <PlaylistList
+        title={TITLE}
+        onPressPlaylist={jest.fn()}
+        playlists={[makeItem('a', PLAYLIST_A_TITLE)]}
+      />,
+    )
+
+    const list = container.queryAll(
+      node => node.props?.contentContainerStyle != null && node.props?.data != null,
+    )[0]
+    const contentStyle = StyleSheet.flatten(list.props.contentContainerStyle)
+    // The rows self-margin to the 24dp gutter; the list adds no inner pad.
+    expect(contentStyle.paddingHorizontal).toBeUndefined()
+
+    const hairlines = container.queryAll(
+      node =>
+        node.type === 'View' &&
+        StyleSheet.flatten(node.props.style)?.borderTopWidth === StyleSheet.hairlineWidth,
+    )
+    expect(hairlines).toHaveLength(1)
+    expect(StyleSheet.flatten(hairlines[0].props.style).borderTopColor).toBeDefined()
+  })
+
+  test('starts separators at the playlist text column', async () => {
+    const { container } = await renderWithProviders(
+      <PlaylistList
+        title={TITLE}
+        onPressPlaylist={jest.fn()}
+        playlists={[makeItem('a', PLAYLIST_A_TITLE), makeItem('b', PLAYLIST_B_TITLE)]}
+      />,
+    )
+
+    const separators = container.queryAll(node => {
+      const style = StyleSheet.flatten(node.props.style)
+
+      return node.type === 'View' && style?.height === 1 && style?.marginVertical === INDENTS.low
+    })
+    expect(separators).toHaveLength(1)
+    // Row margin (12) + card padding (12) + cover + header gap (16).
+    expect(StyleSheet.flatten(separators[0].props.style).marginLeft).toBe(
+      getListItemCardArtworkSize(BASE_WIDTH) + INDENTS.middle + INDENTS.middle + INDENTS.medium,
+    )
   })
 
   test('renders the footer below the rows', async () => {

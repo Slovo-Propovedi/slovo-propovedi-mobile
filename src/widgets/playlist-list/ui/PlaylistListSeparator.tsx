@@ -3,10 +3,14 @@ import { getListItemCardArtworkSize } from 'entities/list-item'
 import { useLayoutBaseWidth } from 'shared/ui/layout'
 import { INDENTS, useTheme } from 'shared/ui/theme'
 
+// The separator starts at the playlist text column: row margin (12) + card
+// padding (12) + cover + cover gap (16) = cover + 40.
+const TEXT_COLUMN_OFFSET = INDENTS.middle + INDENTS.middle + INDENTS.medium
+
 export const PlaylistListSeparator = () => {
   const { currentTheme } = useTheme()
   const baseWidth = useLayoutBaseWidth()
-  const dividerLeftOffset = getListItemCardArtworkSize(baseWidth) + INDENTS.medium + INDENTS.medium
+  const dividerLeftOffset = getListItemCardArtworkSize(baseWidth) + TEXT_COLUMN_OFFSET
 
   return (
     <View

@@ -67,6 +67,7 @@ export const PlaylistHeader = ({
           />
         </OnboardingTarget>
       </View>
+      <View style={headerStyles.bottomHairline} />
     </>
   )
 }

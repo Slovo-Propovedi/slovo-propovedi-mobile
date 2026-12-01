@@ -24,10 +24,10 @@ export const createListItemBaseStyles = (theme: ThemeColors, baseWidth: number) 
     },
     card: {
       alignItems: 'center',
-      backgroundColor: theme.card,
-      borderRadius: RADIUSES.middle,
+      // Transparent row: like the track rows, the card carries no fill or
+      // radius, and the caller (or a consumer style) adds the gutter margin.
       flexDirection: 'row',
-      paddingHorizontal: INDENTS.medium,
+      paddingHorizontal: INDENTS.middle,
       paddingVertical: INDENTS.medium,
     },
     cardArtwork: {

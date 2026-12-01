@@ -1,7 +1,12 @@
 import { getListItemCardArtworkSize, ListItemBase } from 'entities/list-item'
 import { PlaylistLetterAvatar } from 'shared/ui'
 import { useLayoutBaseWidth } from 'shared/ui/layout'
+import { INDENTS } from 'shared/ui/theme'
 import { type PlaylistListItemData } from '../model'
+
+// The list content has no horizontal padding: the row self-margins to the
+// 24dp page gutter together with its own 12dp padding (12 + 12).
+const ROW_STYLE = { marginHorizontal: INDENTS.middle }
 
 // Строка плейлиста в списке. Слот обложки обязателен: без artwork/artworkNode он
 // схлопывался бы, и высота строки падала. Поэтому при `artwork: null` в тот же
@@ -21,6 +26,7 @@ export const PlaylistListItem = ({
   return (
     <ListItemBase
       onPress={onPress}
+      style={ROW_STYLE}
       title={item.title}
       artwork={item.artwork}
       subtitle={item.subtitle}

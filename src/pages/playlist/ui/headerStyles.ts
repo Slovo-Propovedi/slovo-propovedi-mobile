@@ -11,6 +11,12 @@ export const createHeaderStyles = (theme: ThemeColors) =>
       right: 0,
       top: 0,
     },
+    // Full-bleed rule under the header block, directly above the first track
+    // row; kept outside the blur layers so it never gets blurred.
+    bottomHairline: {
+      borderTopColor: theme.surface,
+      borderTopWidth: StyleSheet.hairlineWidth,
+    },
     contentSection: {
       backgroundColor: theme.background,
       paddingBottom: INDENTS.medium,

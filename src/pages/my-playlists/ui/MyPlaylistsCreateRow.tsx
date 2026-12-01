@@ -8,8 +8,10 @@ import { MyPlaylistsMarkerAvatar } from './MyPlaylistsMarkerAvatar'
 const CREATE_ICON = 'add'
 const CREATE_TITLE = 'Создать плейлист'
 // Card rows carry no own bottom margin (the server list spaces them with a
-// separator); this list has none, so the row keeps the previous rhythm.
-const ROW_STYLE = { marginBottom: INDENTS.medium }
+// separator); this list has none, so the row keeps the previous rhythm. The
+// normal-view list content has no horizontal padding, so the row self-margins
+// to the 24dp gutter like the playlist rows above it.
+const ROW_STYLE = { marginBottom: INDENTS.medium, marginHorizontal: INDENTS.middle }
 
 // Строка «Создать плейлист»: завершает список (футер), не перетаскивается.
 // Плюс лежит в слоте обложки `card`-строки серверного списка плейлистов

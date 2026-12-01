@@ -397,7 +397,27 @@ describe('<PlaylistScreen>', () => {
     expect(contentStyle.paddingTop).toBe(
       BAR_TOP_ISLAND_MARGIN + WIDE_BAR_ROW_HEIGHT + BAR_OUTER_GAP,
     )
-    expect(contentStyle.borderTopWidth).toBe(StyleSheet.hairlineWidth)
+    // The hairline belongs under the header, not on top of the list content.
+    expect(contentStyle.borderTopWidth).toBeUndefined()
+  })
+
+  test('rules the hairline between the header and the first track row', async () => {
+    const ctx = createCtx()
+    dynamicSectionsAtom(ctx, [makeSection()])
+
+    const { container } = await renderScreen(ctx)
+
+    const nodes = container.queryAll(() => true)
+    const hairlineIndex = nodes.findIndex(
+      node =>
+        node.type === 'View' &&
+        StyleSheet.flatten(node.props.style)?.borderTopWidth === StyleSheet.hairlineWidth,
+    )
+    const playAllIndex = nodes.findIndex(node => node.props?.children === PLAY_ALL_TEXT)
+    const firstTrackIndex = nodes.findIndex(node => node.props?.children === SERMON_1.title)
+
+    expect(hairlineIndex).toBeGreaterThan(playAllIndex)
+    expect(hairlineIndex).toBeLessThan(firstTrackIndex)
   })
 
   test('renders the playlist title and its tracks', async () => {

@@ -1,7 +1,8 @@
 import { fireEvent } from '@testing-library/react-native'
-import { Text } from 'react-native'
+import { StyleSheet, Text } from 'react-native'
 import { getListItemCardArtworkSize } from 'entities/list-item'
 import { renderWithProviders } from 'shared/mocks'
+import { INDENTS } from 'shared/ui/theme'
 import { type PlaylistListItemData } from '../model'
 import { PlaylistListItem } from './PlaylistListItem'
 
@@ -74,6 +75,26 @@ describe('<PlaylistListItem>', () => {
     )
 
     expect(queryByText(PLAYLIST_SUBTITLE)).toBeNull()
+  })
+
+  test('renders a flat self-margined card row', async () => {
+    const { container } = await renderWithProviders(
+      <PlaylistListItem item={makeItem()} onPress={jest.fn()} />,
+    )
+
+    const rows = container.queryAll(node => {
+      const style = StyleSheet.flatten(node.props.style)
+
+      return node.type === 'View' && style?.paddingVertical === INDENTS.medium
+    })
+
+    expect(rows).toHaveLength(1)
+    const rowStyle = StyleSheet.flatten(rows[0].props.style)
+    // The row is transparent: no card fill and no radius, like the track rows.
+    expect(rowStyle.backgroundColor).toBeUndefined()
+    expect(rowStyle.borderRadius).toBeUndefined()
+    expect(rowStyle.marginHorizontal).toBe(INDENTS.middle)
+    expect(rowStyle.paddingHorizontal).toBe(INDENTS.middle)
   })
 
   test('renders the letter tile at the standard artwork size when artwork is absent', async () => {
