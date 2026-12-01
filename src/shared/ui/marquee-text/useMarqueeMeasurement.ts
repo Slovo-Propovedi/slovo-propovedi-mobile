@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { type LayoutChangeEvent, Platform } from 'react-native'
 import {
   type ReanimatedEvent,
+  useAnimatedReaction,
   useDerivedValue,
   useEvent,
   useSharedValue,
@@ -49,6 +50,21 @@ export const useMarqueeMeasurement = (text: string) => {
       applyNeedsRepeat(containerWidth.value, width)
     },
     [applyNeedsRepeat, containerWidth, textWidth],
+  )
+
+  // A JS write to `textWidth` reaches the UI runtime asynchronously, so a
+  // container event handled in between reads 0 and latches `needsRepeat` false
+  // with nothing left to re-evaluate until the next container layout. Re-run the
+  // JS evaluation from the UI thread once the width is visible there: both reads
+  // then come from the same runtime (the same mirroring `useMarqueePartnerLoop`
+  // uses for its JS-written width channel).
+  useAnimatedReaction(
+    () => textWidth.value,
+    (width, previousWidth) => {
+      if (width <= 0 || width === previousWidth) return
+      scheduleOnRN(applyNeedsRepeat, containerWidth.value, width)
+    },
+    [applyNeedsRepeat],
   )
 
   // Plain-JS fallback for the same box: some OEM builds (Xiaomi/Android 15

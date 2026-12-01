@@ -1,7 +1,9 @@
 import { act, fireEvent, screen } from '@testing-library/react-native'
 import { Platform, StyleSheet } from 'react-native'
+import * as Reanimated from 'react-native-reanimated'
 import { withTiming } from 'react-native-reanimated'
 import { renderWithProviders } from '../../mocks/renderWithProviders'
+import { usePersistentSharedValue } from '../../mocks/usePersistentSharedValue'
 import { CONTAINER_FALLBACK_TEST_ID, EDGE_FADE_GRADIENT_TEST_ID } from './marquee-styles'
 import { MarqueeText } from './marquee-text'
 import * as marqueeAnimation from './useMarqueeAnimation'
@@ -281,6 +283,66 @@ describe('<MarqueeText />', () => {
     await fireContainerLayout(400)
     await fireTextLayout(propsStub.text, 300)
     expect(screen.getAllByText(propsStub.text)).toHaveLength(2)
+  })
+
+  test('re-measures after a settle-driven restatement of the container width', async () => {
+    // The mini pill's width is animated on the UI thread, so after a bar morph
+    // the player commits a restated container width for the landed pose. Yoga
+    // then re-lays this box out and the delivered onLayout must update the
+    // measurement WITHOUT a fresh text measurement — the measured text width is
+    // unchanged, only the box it fits into is.
+    jest
+      .spyOn(Reanimated, 'useSharedValue')
+      .mockImplementation(usePersistentSharedValue as unknown as typeof Reanimated.useSharedValue)
+
+    const { rerender } = await renderWithProviders(
+      <MarqueeText testID={TEST_ID} text={propsStub.text} style={{ width: 340 }} />,
+    )
+
+    await fireContainerLayout(340)
+    await fireTextLayout(propsStub.text, 300)
+    expect(screen.getAllByText(propsStub.text)).toHaveLength(2)
+
+    // Collapsed pose restatement: the committed box narrows; the already
+    // measured title now overflows it.
+    await rerender(<MarqueeText testID={TEST_ID} text={propsStub.text} style={{ width: 216 }} />)
+    await fireContainerLayout(216)
+    expect(screen.getAllByText(propsStub.text)).toHaveLength(3)
+
+    // The next restatement (expanded pose) returns the row to static.
+    await rerender(<MarqueeText testID={TEST_ID} text={propsStub.text} style={{ width: 340 }} />)
+    await fireContainerLayout(340)
+    expect(screen.getAllByText(propsStub.text)).toHaveLength(2)
+  })
+
+  test('re-evaluates overflow when the text width lands on the UI thread', async () => {
+    // The container worklet can handle its onLayout before the JS-written text
+    // width is visible to the UI runtime, latching needsRepeat=false with no
+    // further container event to correct it. The measurement hook mirrors the
+    // width on the UI thread and re-runs the JS evaluation once it lands.
+    const reactionSpy = jest.spyOn(Reanimated, 'useAnimatedReaction')
+    await renderWithProviders(<MarqueeText testID={TEST_ID} text={propsStub.text} />)
+
+    await fireContainerLayout(100)
+    expect(screen.getAllByText(propsStub.text)).toHaveLength(2)
+
+    // The textWidth mirror is the reaction whose prepare reads a plain number;
+    // the other marquee reactions derive geometry objects.
+    const mirrorReaction = reactionSpy.mock.calls.find(([prepare]) => {
+      try {
+        return typeof prepare() === 'number'
+      } catch {
+        return false
+      }
+    })
+    const react = mirrorReaction?.[1] as ((width: number, previous: number) => void) | undefined
+    if (!react) throw new Error('textWidth mirror reaction was not registered')
+
+    await act(async () => {
+      react(300, 0)
+    })
+
+    expect(screen.getAllByText(propsStub.text)).toHaveLength(3)
   })
 
   test('hides the stale duplicate copy while the JS state still says it repeats', async () => {

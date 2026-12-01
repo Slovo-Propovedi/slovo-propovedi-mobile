@@ -20,6 +20,8 @@ import {
 } from 'shared/ui/layout'
 import { PLAYER_SIZES } from 'shared/ui/theme'
 import { getContainerGeometryStyle } from '../lib/getContainerGeometryStyle'
+import { MINI_BAR_RESTING_HEAL_DP } from '../lib/getHealedMiniBarRestingStyle'
+import { getMiniBarStyle } from '../lib/getMiniBarStyle'
 import { useExpandAnimation } from './useExpandAnimation'
 import * as geometrySharedValues from './useGeometrySharedValues'
 
@@ -28,6 +30,7 @@ const PILL_RADIUS = PLAYER_SIZES.miniPlayerHeight / 2
 const EXPANDED_BOTTOM = TAB_BAR_HEIGHT - BAR_EXPANDED_ISLAND_TOP_MARGIN + BAR_PILL_ROW_GAP
 const COLLAPSED_BOTTOM = TAB_BAR_HEIGHT - BAR_ROW_MIN_HEIGHT
 const COLLAPSED_LEFT = BAR_SIDE_INSET_COLLAPSED + BAR_CIRCLE_SIZE + BAR_OUTER_GAP
+const NO_RENDER_MESSAGE = 'useExpandAnimation did not render'
 
 const mockedWithTiming = withTiming as jest.Mock
 
@@ -148,7 +151,9 @@ describe('useExpandAnimation foreground snap', () => {
 })
 
 describe('useExpandAnimation restingContainerStyle', () => {
-  const renderResting = async (barCollapsed: boolean) => {
+  const renderResting = async (
+    barCollapsed: boolean,
+  ): Promise<null | ReturnType<typeof useExpandAnimation>> => {
     let capturedResult: null | ReturnType<typeof useExpandAnimation> = null
     const ctx = createCtx()
     setBarCollapsed(ctx, barCollapsed)
@@ -205,7 +210,7 @@ describe('useExpandAnimation restingContainerStyle', () => {
         bottom: COLLAPSED_BOTTOM,
         height: TAB_BAR_ISLAND_HEIGHT,
         right: COLLAPSED_LEFT,
-        width: 400 - COLLAPSED_LEFT * 2,
+        width: 400 - COLLAPSED_LEFT * 2 + MINI_BAR_RESTING_HEAL_DP,
       },
       restingContainerStyle: {
         borderBottomLeftRadius: TAB_BAR_ISLAND_HEIGHT / 2,
@@ -218,6 +223,38 @@ describe('useExpandAnimation restingContainerStyle', () => {
         width: 400 - COLLAPSED_LEFT * 2,
       },
     })
+  })
+
+  test('nudges the settled pill width so Yoga restates the landed geometry', async () => {
+    // The marquee measures its box from onLayout. Reanimated applies the final
+    // pill width on the UI thread without a React layout pass, so a settle
+    // commit that repeats the SAME width is a no-op for Yoga and the marquee
+    // keeps the PREVIOUS pose's measurement (inverted scrolling: collapsed
+    // measures the expanded box and vice versa). The resting width therefore
+    // carries a bounded sub-pixel offset — the same "defeat the no-diff skip"
+    // trick as the Issue #63 heal tick — so the commit differs from the
+    // shadow-tree value and Yoga re-lays the pill (and its marquee box) out.
+    const animatedWidth = (barCollapsed: boolean) =>
+      getMiniBarStyle({
+        barProgress: barCollapsed ? 1 : 0,
+        contentWidth: mockWindowWidth,
+        fullScreenHeight: mockWindowHeight,
+        screenWidth: mockWindowWidth,
+        tabBarHeight: TAB_BAR_HEIGHT,
+        wideBottomInset: 0,
+      }).width
+
+    const expanded = await renderResting(false)
+    const collapsed = await renderResting(true)
+    if (!expanded || !collapsed) throw new Error(NO_RENDER_MESSAGE)
+
+    const expandedDelta = expanded.miniBarRestingStyle.width - animatedWidth(false)
+    const collapsedDelta = collapsed.miniBarRestingStyle.width - animatedWidth(true)
+
+    expect(expandedDelta).toBeCloseTo(-MINI_BAR_RESTING_HEAL_DP, 5)
+    expect(collapsedDelta).toBeCloseTo(MINI_BAR_RESTING_HEAL_DP, 5)
+    // Sub-pixel by construction: the restatement must never be visible.
+    expect(Math.abs(collapsedDelta)).toBeLessThan(0.5)
   })
 })
 
@@ -237,12 +274,12 @@ describe('useExpandAnimation bar-morph resting commit', () => {
   const COLLAPSED_PILL = {
     bottom: COLLAPSED_BOTTOM,
     right: COLLAPSED_LEFT,
-    width: 400 - COLLAPSED_LEFT * 2,
+    width: 400 - COLLAPSED_LEFT * 2 + MINI_BAR_RESTING_HEAL_DP,
   }
   const EXPANDED_PILL = {
     bottom: EXPANDED_BOTTOM,
     right: BAR_SIDE_INSET_EXPANDED,
-    width: 400 - BAR_SIDE_INSET_EXPANDED * 2,
+    width: 400 - BAR_SIDE_INSET_EXPANDED * 2 - MINI_BAR_RESTING_HEAL_DP,
   }
   const COLLAPSED_CONTAINER = {
     bottom: COLLAPSED_BOTTOM,
@@ -321,7 +358,7 @@ describe('useExpandAnimation expand-morph resting commit', () => {
   const EXPANDED_PILL = {
     bottom: EXPANDED_BOTTOM,
     right: BAR_SIDE_INSET_EXPANDED,
-    width: 400 - BAR_SIDE_INSET_EXPANDED * 2,
+    width: 400 - BAR_SIDE_INSET_EXPANDED * 2 - MINI_BAR_RESTING_HEAL_DP,
   }
   const EXPANDED_CONTAINER = {
     bottom: EXPANDED_BOTTOM,
@@ -421,7 +458,7 @@ describe('useExpandAnimation first committed frame', () => {
       />,
     )
     const result = captured.current
-    if (!result) throw new Error('useExpandAnimation did not render')
+    if (!result) throw new Error(NO_RENDER_MESSAGE)
 
     // No frame may paint the pill anywhere but its resting spot: the animated
     // layer's very first values must already agree with the React resting layer.
@@ -434,14 +471,18 @@ describe('useExpandAnimation first committed frame', () => {
       width: number
     }
 
-    // The heal channel adds a sub-pixel re-apply offset (±0.01dp) to the pill's
-    // bottom, so compare the geometry within that tolerance rather than exactly.
-    const { bottom: restingBottom, ...restingGeometry } = result.miniBarRestingStyle
+    // The heal channels add a sub-pixel offset (±0.01dp) to the pill's committed
+    // bottom and width, so compare the geometry within that tolerance rather
+    // than exactly.
+    const {
+      bottom: restingBottom,
+      width: restingWidth,
+      ...restingGeometry
+    } = result.miniBarRestingStyle
     expect(result.miniBarStyle).toMatchObject(restingGeometry)
-    expect((result.miniBarStyle as unknown as { bottom: number }).bottom).toBeCloseTo(
-      restingBottom,
-      1,
-    )
+    const animatedPill = result.miniBarStyle as unknown as { bottom: number; width: number }
+    expect(animatedPill.bottom).toBeCloseTo(restingBottom, 1)
+    expect(animatedPill.width).toBeCloseTo(restingWidth, 1)
     expect(containerStyle).toMatchObject({
       bottom: EXPANDED_BOTTOM,
       left: BAR_SIDE_INSET_EXPANDED,
@@ -483,7 +524,7 @@ describe('useExpandAnimation container visibility', () => {
 
     const { rerender } = await renderWithProviders(renderHarness(0))
     const result = captured.current
-    if (!result) throw new Error('useExpandAnimation did not render')
+    if (!result) throw new Error(NO_RENDER_MESSAGE)
 
     // The animated style is evaluated at render time in the reanimated mock, so
     // a shared-value write only becomes observable on the next render.
@@ -576,7 +617,12 @@ describe('useExpandAnimation window rotation', () => {
     const portraitWidth = 390 - BAR_SIDE_INSET_EXPANDED * 2
 
     expect(portraitWidth).toBe(340)
-    expect(restingPillWidth(renders[renders.length - 1])).toBe(portraitWidth)
+    // The pill's committed width carries the sub-pixel heal offset; the container
+    // is not part of the marquee measurement path and stays exact.
+    expect(restingPillWidth(renders[renders.length - 1])).toBeCloseTo(
+      portraitWidth - MINI_BAR_RESTING_HEAL_DP,
+      5,
+    )
     expect(restingContainerWidth(renders[renders.length - 1])).toBe(portraitWidth)
 
     mockWindowWidth = 844
@@ -591,7 +637,7 @@ describe('useExpandAnimation window rotation', () => {
     // fullscreen sheet.
     const rotated = renders[renders.length - 1]
 
-    expect(restingPillWidth(rotated)).toBe(portraitWidth)
+    expect(restingPillWidth(rotated)).toBe(restingPillWidth(renders[0]))
     expect(restingContainerWidth(rotated)).toBe(portraitWidth)
     // The pill sits in the natively centred column: its style carries only the
     // 25dp inner inset, never the live 227dp column offset. The column itself

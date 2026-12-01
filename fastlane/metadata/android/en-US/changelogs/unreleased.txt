@@ -2,8 +2,9 @@ Sub-screens clear cutout/navbar
 Covers don't flash on rotate; cached instantly
 Wide mini-player: «Sermon text» soon
 Player sheet opaque on expand
-Search: scope under field; key tabs; crash/keyboard/✕ fixed
-Search/lists: 24dp gutter; taller semibold field
+Search: scope under field; crash/keyboard fixed
+Search/lists: 24dp gutter; taller field
 Flat rows, inset separators, top rule
-Search history writes survive a full local store
+Search history: survives full storage
 Lists collapse the bar on scroll
+Mini-player title scrolls when collapsed

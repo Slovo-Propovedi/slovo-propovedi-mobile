@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useIsWideLayout } from 'shared/ui/layout'
-import { getMiniBarStyle } from '../lib/getMiniBarStyle'
+import { getHealedMiniBarRestingStyle } from '../lib/getHealedMiniBarRestingStyle'
 import { getRestingContainerStyle } from '../lib/getRestingContainerStyle'
 
 interface MiniRestingTopsInput extends Omit<UseRestingStylesInput, 'barCollapsed' | 'expanded'> {
@@ -49,7 +49,8 @@ const getMiniRestingTops = ({
  * settled state (not the live props), so while a morph is in flight this layer
  * carries the START geometry — never the destination a frame early — and the
  * animated layer drives toward the target on top of it. At settle both layers
- * agree in the destination state (Issue #63 shadow-tree defense).
+ * agree in the destination state up to the sub-pixel
+ * `MINI_BAR_RESTING_HEAL_DP` width restatement the pill carries on purpose.
  *
  * `barExpandedTop` / `barCollapsedTop` are both mini resting tops regardless of
  * the settled state: the geometry guard derives its expectation from the live
@@ -99,15 +100,20 @@ export const useRestingStyles = ({
       tabBarHeight,
       wideBottomInset,
     })
-    const miniBarRestingStyle = getMiniBarStyle({
-      barProgress: restingBarCollapsed ? 1 : 0,
-      contentWidth,
-      fullScreenHeight,
-      isWideLayout,
-      screenWidth,
-      tabBarHeight,
-      wideBottomInset,
-    })
+    // The committed width must differ from the UI-thread value for Yoga to
+    // re-lay the marquee box out (see getHealedMiniBarRestingStyle).
+    const miniBarRestingStyle = getHealedMiniBarRestingStyle(
+      {
+        barProgress: restingBarCollapsed ? 1 : 0,
+        contentWidth,
+        fullScreenHeight,
+        isWideLayout,
+        screenWidth,
+        tabBarHeight,
+        wideBottomInset,
+      },
+      restingBarCollapsed,
+    )
 
     return { barCollapsedTop, barExpandedTop, miniBarRestingStyle, restingContainerStyle }
   }, [
