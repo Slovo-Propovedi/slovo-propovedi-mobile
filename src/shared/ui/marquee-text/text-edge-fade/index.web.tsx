@@ -8,6 +8,7 @@ import { type EdgeFadeContainerProps } from './types'
 export const EdgeFadeContainer = ({
   children,
   containerRef,
+  contentStyle,
   fading,
   onLayout,
   style,
@@ -19,6 +20,6 @@ export const EdgeFadeContainer = ({
     onLayout={onLayout}
     style={fading ? [style, WEB_EDGE_FADE_STYLE] : style}
   >
-    {children}
+    {contentStyle ? <View style={contentStyle}>{children}</View> : children}
   </View>
 )

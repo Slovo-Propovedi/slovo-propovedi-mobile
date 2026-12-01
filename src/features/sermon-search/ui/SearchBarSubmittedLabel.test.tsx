@@ -1,5 +1,5 @@
 import { screen } from '@testing-library/react-native'
-import { processColor } from 'react-native'
+import { processColor, StyleSheet } from 'react-native'
 import { renderWithProviders } from 'shared/mocks'
 import { EDGE_FADE_GRADIENT_TEST_ID } from 'shared/ui/marquee-text/marquee-styles'
 import { SearchBarSubmittedLabel } from './SearchBarSubmittedLabel'
@@ -45,5 +45,29 @@ describe('<SearchBarSubmittedLabel>', () => {
     expect(gradient.props.startPoint).toEqual([0, 0])
     expect(gradient.props.endPoint).toEqual([1, 0])
     expect(gradient.props.colors).toEqual(['#000000', '#00000000'].map(processColor))
+  })
+
+  test('vertically centers the label row inside the full-height fade wrapper', async () => {
+    await renderLabel(LONG_QUERY)
+
+    const query = screen.getByText(LONG_QUERY, { includeHiddenElements: true })
+    const row = query.parent
+
+    expect(row).not.toBeNull()
+    expect(StyleSheet.flatten(row?.props.style)).toMatchObject({
+      alignItems: 'center',
+      flexDirection: 'row',
+    })
+
+    const fade = screen.getByTestId(LABEL_FADE_TEST_ID, { includeHiddenElements: true })
+
+    // The wrapper centers its content-height masked row vertically while
+    // keeping the row full-width and left-aligned, so the fade stays pinned to
+    // the field's right edge instead of the text's.
+    expect(StyleSheet.flatten(fade.props.style)).toMatchObject({
+      alignItems: 'center',
+      flexDirection: 'row',
+      justifyContent: 'flex-start',
+    })
   })
 })

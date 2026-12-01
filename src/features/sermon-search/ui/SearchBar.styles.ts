@@ -64,15 +64,24 @@ export const styles = StyleSheet.create({
   },
   // The row overflows to the right and is clipped; the mask fade (the same
   // edge fade the mini player uses for its titles) hides the clipped tail
-  // instead of drawing an ellipsis into the glass.
+  // instead of drawing an ellipsis into the glass. The wrapper is a centering
+  // row: its content-height MaskedView is centred vertically, while the masked
+  // content stays full-width so the fade remains pinned to the field edge.
   submittedFade: {
+    alignItems: 'center',
     flex: 1,
+    flexDirection: 'row',
+    justifyContent: 'flex-start',
+  },
+  submittedFadeContent: {
+    width: '100%',
   },
   submittedOverlay: {
     ...StyleSheet.absoluteFill,
     justifyContent: 'center',
   },
   submittedRow: {
+    alignItems: 'center',
     flexDirection: 'row',
   },
   submittedText: {

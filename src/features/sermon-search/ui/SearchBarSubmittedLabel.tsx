@@ -30,7 +30,13 @@ export const SearchBarSubmittedLabel = ({
       style={styles.submittedOverlay}
       importantForAccessibility='no-hide-descendants'
     >
-      <EdgeFadeContainer fading enabled testID={LABEL_FADE_TEST_ID} style={styles.submittedFade}>
+      <EdgeFadeContainer
+        fading
+        enabled
+        testID={LABEL_FADE_TEST_ID}
+        style={styles.submittedFade}
+        contentStyle={styles.submittedFadeContent}
+      >
         <View style={styles.submittedRow}>
           <Text
             numberOfLines={1}
