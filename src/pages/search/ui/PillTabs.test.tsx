@@ -220,6 +220,34 @@ describe('<PillTabs>', () => {
     expect(viewport.overflow).not.toBe('hidden')
   })
 
+  test('pads the scrolling scope row to the page gutter', async () => {
+    await renderWithProviders(<PillTabs items={ITEMS} value='sermons' onChange={jest.fn()} />)
+
+    const content = StyleSheet.flatten(screen.getByTestId(SCROLL_ID).props.contentContainerStyle)
+
+    expect(content.paddingHorizontal).toBe(INDENTS.high)
+  })
+
+  test('pads the stretched scope row to the page gutter', async () => {
+    await renderWithProviders(
+      <PillTabs stretch value='listen' items={SCOPE_ITEMS} onChange={jest.fn()} />,
+    )
+
+    const row = StyleSheet.flatten(screen.getByTestId(STRETCH_ROW_ID).props.style)
+
+    expect(row.paddingHorizontal).toBe(INDENTS.high)
+  })
+
+  test('pads the results row to the page gutter', async () => {
+    await renderWithProviders(
+      <PillTabs items={ITEMS} variant='results' value='playlists' onChange={jest.fn()} />,
+    )
+
+    const row = StyleSheet.flatten(screen.getByTestId(SCROLL_ID).props.contentContainerStyle)
+
+    expect(row.paddingHorizontal).toBe(INDENTS.high)
+  })
+
   test('keeps only a small gap below the full-width track', async () => {
     await renderWithProviders(
       <PillTabs stretch value='listen' items={SCOPE_ITEMS} onChange={jest.fn()} />,

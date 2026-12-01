@@ -113,7 +113,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexDirection: 'row',
     justifyContent: 'space-between',
-    paddingHorizontal: INDENTS.medium,
+    paddingHorizontal: INDENTS.high,
     paddingVertical: INDENTS.middle,
   },
   title: {

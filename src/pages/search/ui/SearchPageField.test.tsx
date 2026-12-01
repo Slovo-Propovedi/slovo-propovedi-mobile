@@ -136,6 +136,13 @@ describe('<SearchPageField>', () => {
     expect(onFocusChange).toHaveBeenLastCalledWith(false)
   })
 
+  test('sits on the page gutter so the field starts at the title x', async () => {
+    await renderField()
+    const row = screen.getByTestId(SLOT_ID, { includeHiddenElements: true }).parent
+
+    expect(StyleSheet.flatten(row?.props.style)?.marginHorizontal).toBe(INDENTS.high)
+  })
+
   test('uses the tab-bar island height for the field', async () => {
     await renderField()
     const field = getField()

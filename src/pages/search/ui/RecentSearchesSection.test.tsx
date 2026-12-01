@@ -107,9 +107,9 @@ describe('<RecentSearchesSection>', () => {
     expect(screen.getByTestId('recent-searches-rows')).toHaveStyle({
       paddingHorizontal: INDENTS.medium - INDENTS.middle,
     })
-    // The section header keeps its own 16pt margin.
+    // The section header sits on the page gutter, level with the field and title.
     expect(screen.getByText(SECTION_TITLE).parent).toHaveStyle({
-      paddingHorizontal: INDENTS.medium,
+      paddingHorizontal: INDENTS.high,
     })
   })
 

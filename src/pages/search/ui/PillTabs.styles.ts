@@ -7,7 +7,7 @@ const TRACK_PADDING = 3
 // does not reliably define the Android hit rect, an explicit size does.
 const SEGMENT_HEIGHT = TRACK_HEIGHT - 2 * TRACK_PADDING
 const ITEM_HEIGHT = 36
-const PAGE_GUTTER = INDENTS.medium
+const PAGE_GUTTER = INDENTS.high
 const ROW_GUTTER = INDENTS.lowest
 const SMALL_GAP = INDENTS.low
 

@@ -122,6 +122,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexDirection: 'row',
     marginBottom: INDENTS.low,
-    marginHorizontal: INDENTS.medium,
+    // The page gutter: the field starts at the «Поиск» title x.
+    marginHorizontal: INDENTS.high,
   },
 })
