@@ -41,7 +41,7 @@ export const EdgeFadeContainer = ({
   if (!enabled)
     return (
       <Animated.View style={style} testID={testID} onLayout={onLayout}>
-        {children}
+        {contentStyle ? <View style={contentStyle}>{children}</View> : children}
         {/* Plain non-animated pipeline fallback: the Reanimated worklet onLayout
             never dispatches on some OEM builds (Xiaomi/Android 15 confirmed). */}
         <View

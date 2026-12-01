@@ -7,8 +7,8 @@ import { useTheme } from 'shared/ui/theme'
 
 /**
  * The stored-search rows with their separators. Rows carry their own gutter
- * margin; the block only rules the hairline between the section header and the
- * first row.
+ * margin; the block rules the hairline under the section header and between
+ * rows, leaving the final row unruled.
  * @param root0 - Rows props.
  * @param root0.entries - Stored search entries, newest first.
  * @param root0.onAddToPlaylist - Opens the add-to-playlist flow.
@@ -37,7 +37,7 @@ export const RecentSearchesRows = ({
         borderTopWidth: StyleSheet.hairlineWidth,
       }}
     >
-      {entries.map(entry => (
+      {entries.map((entry, index) => (
         <Fragment key={entry.sermon.id}>
           <SearchResultsRow
             inHistory={false}
@@ -46,7 +46,7 @@ export const RecentSearchesRows = ({
             onAddToPlaylist={onAddToPlaylist}
             onRemoveFromSearchHistory={removeHandlers.get(entry.sermon.id)}
           />
-          <SearchRowSeparator />
+          {index < entries.length - 1 && <SearchRowSeparator />}
         </Fragment>
       ))}
     </View>

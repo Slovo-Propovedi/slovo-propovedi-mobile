@@ -6,9 +6,10 @@ export interface EdgeFadeContainerProps {
   /** Callback ref to the container node (web DOM guards attach listeners to it). */
   containerRef?: (instance: unknown) => void
   /**
-   * Style for the masked content node. Native applies it to `MaskedView`, web
-   * to an inner wrapper; lets a consumer keep the masked row full-width while
-   * the outer container centres it.
+   * Style for the masked content node. Native applies it to `MaskedView` when
+   * enabled and to a plain wrapper otherwise; web always applies it to an inner
+   * wrapper. Lets a consumer keep the masked row full-width while the outer
+   * container centres it.
    */
   contentStyle?: StyleProp<ViewStyle>
   /** Whether the consumer opted into the edge treatment at all (static per call site). */

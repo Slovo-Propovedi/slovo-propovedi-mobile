@@ -5,6 +5,7 @@ import { StyleSheet } from 'react-native'
 import { isSearchFieldFocusedAtom } from 'features/sermon-search'
 import { searchHistoryAtom, type SearchHistoryEntry } from 'entities/search-history'
 import { type AudioPlayerData } from 'entities/sermon'
+import { TRACK_LIST_ITEM_SIZES } from 'entities/track-list'
 import { renderWithProviders } from 'shared/mocks'
 import { useBarCollapseOnScroll } from 'shared/ui/layout'
 import { FONT_SIZES, INDENTS } from 'shared/ui/theme'
@@ -86,6 +87,17 @@ const CLEAR_LABEL = 'Очистить'
 const DIALOG_TITLE = 'Очистить историю поиска?'
 const CANCEL_LABEL = 'Отмена'
 const REMOVE_FROM_SEARCH_HISTORY = 'Удалить из истории поиска'
+
+// Separators are anonymous decorative views; identify them by the shared
+// SearchRowSeparator style (hairline height + the row text-column inset).
+const countRowSeparators = () =>
+  screen.root?.queryAll(
+    node => {
+      const style = StyleSheet.flatten(node.props.style)
+      return style?.height === 1 && style?.marginLeft === TRACK_LIST_ITEM_SIZES.textColumnLeftOffset
+    },
+    { includeSelf: true },
+  ).length ?? 0
 
 describe('<RecentSearchesSection>', () => {
   let mockOnScroll: jest.Mock
@@ -169,6 +181,22 @@ describe('<RecentSearchesSection>', () => {
     await renderWithProviders(<RecentSearchesSection onPress={jest.fn()} />)
 
     expect(screen.queryByText(SECTION_TITLE)).toBeNull()
+  })
+
+  test('separates stored rows without a trailing hairline', async () => {
+    const ctx = createCtxWithHistory([buildEntry('1', 'Первая', 2), buildEntry('2', 'Вторая', 1)])
+
+    await renderWithProviders(<RecentSearchesSection onPress={jest.fn()} />, { ctx })
+
+    expect(countRowSeparators()).toBe(1)
+  })
+
+  test('draws no separator under a single stored row', async () => {
+    await renderWithProviders(<RecentSearchesSection onPress={jest.fn()} />, {
+      ctx: createCtxWithHistory([buildEntry('1', 'Первая', 1)]),
+    })
+
+    expect(countRowSeparators()).toBe(0)
   })
 
   test('plays the pressed recent sermon', async () => {
