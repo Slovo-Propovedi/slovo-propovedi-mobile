@@ -12,7 +12,7 @@
 
 - **Safe-area (боковые):** корень обёрнут в `InsetSyncView` с `edges={INSET_SYNC_LATERAL_EDGES}` — боковые края (вырез камеры слева, системный навбар справа) паддит обёртка, верх остаётся за нативной шапкой стека (двойного верхнего паддинга нет); низ — прежний `insets.bottom`. См. [../features/inset-sync.md](../features/inset-sync.md).
 
-- `FlatList` записей истории; каждая строка — `HistoryRow` (`src/pages/history/ui/HistoryRow.tsx`), рендерящий `TracksListItem` (`entities/track-list`):
+- `FlatList` записей истории; каждая строка — `HistoryRow` (`src/pages/history/ui/HistoryRow.tsx`), рендерящий `TracksListItem` (`entities/track-list`). Верхней hairline-линии над первой строкой у этого списка нет — экран исключён из общего стиля списков треков:
   - заголовок — название проповеди;
   - сабтайтл — `formatRelativeDate(lastPlayedAt)` (относительная дата прослушивания);
   - обложка — через `CoverImage` с фолбэком `IMAGE_PLACEHOLDER`;
@@ -40,7 +40,7 @@
 
 ## Состояния
 
-- Загрузка: пока `isHistoryLoadedAtom` (`entities/listening-history`) ещё `false` и история пуста — скелетоны `TracksListSkeleton` (`entities/track-list`, 6 строк с разделителями); скелетон повторяет форму элемента списка (та же карточка-строка с обложкой и двумя полосами текста, с теми же отступами), поэтому при загрузке ничего не сдвигается; после загрузки из AsyncStorage атом становится `true`.
+- Загрузка: пока `isHistoryLoadedAtom` (`entities/listening-history`) ещё `false` и история пуста — скелетоны `TracksListSkeleton` (`entities/track-list`, 6 строк с разделителями); скелетон повторяет форму элемента списка (та же плоская строка с обложкой и двумя полосами текста, с теми же отступами), поэтому при загрузке ничего не сдвигается; после загрузки из AsyncStorage атом становится `true`.
 - Пусто: «История пуста».
 - Очистка: подтверждение через `ConfirmDialog`.
 

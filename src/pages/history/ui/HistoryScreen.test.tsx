@@ -1,5 +1,6 @@
 import { createCtx } from '@reatom/framework'
 import { act, fireEvent, waitFor } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
 import {
   clearHistoryAction,
   historyAtom,
@@ -102,7 +103,12 @@ jest.mock('entities/player', () => {
 })
 
 jest.mock('entities/track-list', () => {
-  const { Pressable, StyleSheet, Text, View: RNView } = jest.requireActual('react-native')
+  const {
+    Pressable,
+    StyleSheet: RNStyleSheet,
+    Text,
+    View: RNView,
+  } = jest.requireActual('react-native')
   const TracksListItem = (props: {
     menuActions?: Array<{ onPress: () => void; text: string }>
     onPress: () => void
@@ -131,8 +137,8 @@ jest.mock('entities/track-list', () => {
   )
 
   return {
-    createTracksListStyles: () => StyleSheet.create({ container: {}, divider: {} }),
-    TRACK_LIST_ITEM_SIZES: { albumArtSize: 48 },
+    createTracksListStyles: () => RNStyleSheet.create({ container: {}, divider: {} }),
+    TRACK_LIST_ITEM_SIZES: jest.requireActual('entities/track-list').TRACK_LIST_ITEM_SIZES,
     TracksListItem,
     TracksListSkeleton,
   }
@@ -194,6 +200,19 @@ describe('<HistoryScreen>', () => {
 
     expect(getByText('INSET_EDGES:left|right')).toBeTruthy()
     expect(getByText(MOCK_SERMON_TITLE)).toBeTruthy()
+  })
+
+  test('keeps the history list free of the track-list top hairline', async () => {
+    const ctx = seedHistory([mockEntry])
+
+    const { container } = await renderWithProviders(<HistoryScreen />, { ctx })
+
+    const list = container.queryAll(
+      node => node.props.data !== undefined && node.props.contentContainerStyle !== undefined,
+    )[0]
+    const style = StyleSheet.flatten(list?.props.contentContainerStyle)
+
+    expect(style?.borderTopWidth).toBeUndefined()
   })
 
   test('shows empty state when history is empty', async () => {

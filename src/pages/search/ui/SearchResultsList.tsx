@@ -1,5 +1,5 @@
 import { type ReactElement } from 'react'
-import { ActivityIndicator } from 'react-native'
+import { ActivityIndicator, StyleSheet } from 'react-native'
 import Animated from 'react-native-reanimated'
 import {
   SearchPlaylistRow,
@@ -11,16 +11,13 @@ import { useIsBarCollapseSuspended } from 'features/sermon-search/@x/suspension'
 import { useHistoryProgressMap, useHistorySermonIds } from 'entities/listening-history'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData, type SermonData } from 'entities/sermon'
-import { EmptyState } from 'shared/ui'
 import { useBarCollapseOnScroll, useScreenChromePadding } from 'shared/ui/layout'
-import { INDENTS } from 'shared/ui/theme'
+import { INDENTS, useTheme } from 'shared/ui/theme'
 import { type PagedSearch } from '../lib/pagedGroup'
 import { type SearchGroup } from '../lib/searchGroup'
 import { MIN_RESULTS_VIEW_LENGTH } from '../lib/searchThresholds'
-import { ROW_COVER_ALIGNMENT_PADDING } from './rowCoverAlignment'
-import { SearchResultsSkeleton } from './SearchResultsSkeleton'
+import { SearchResultsListEmpty } from './SearchResultsListEmpty'
 
-const NO_RESULTS_MESSAGE = 'Ничего не найдено'
 const FOOTER_STYLE = { paddingVertical: INDENTS.medium }
 
 export const SearchResultsList = ({
@@ -46,6 +43,7 @@ export const SearchResultsList = ({
   wrapFirstRow?: (row: ReactElement) => ReactElement
   wrapMenuButton?: (button: ReactElement) => ReactElement
 }) => {
+  const { currentTheme } = useTheme()
   const progressMap = useHistoryProgressMap()
   const historySermonIds = useHistorySermonIds()
   const { bottomChromeSpaceStyle } = useScreenChromePadding()
@@ -57,16 +55,17 @@ export const SearchResultsList = ({
     group === 'sermons' ? paged.sermons : group === 'playlists' ? paged.playlists : paged.preachers
 
   const listProps = {
-    contentContainerStyle: [{ flexGrow: 1, paddingHorizontal: ROW_COVER_ALIGNMENT_PADDING }],
+    contentContainerStyle: [
+      { borderTopColor: currentTheme.surface, borderTopWidth: StyleSheet.hairlineWidth },
+      { flexGrow: 1 },
+    ],
     ItemSeparatorComponent: SearchRowSeparator,
     // Poses are focus-invariant, so a drag hides the keyboard and keeps scrolling.
     keyboardDismissMode: 'on-drag' as const,
     keyboardShouldPersistTaps: 'handled' as const,
-    ListEmptyComponent: groupState.isLoading ? (
-      <SearchResultsSkeleton />
-    ) : showEmptyState ? (
-      <EmptyState message={NO_RESULTS_MESSAGE} />
-    ) : undefined,
+    ListEmptyComponent: (
+      <SearchResultsListEmpty showEmptyState={showEmptyState} isLoading={groupState.isLoading} />
+    ),
     // An animated `paddingBottom` inside `contentContainerStyle` is not
     // supported by Reanimated, so the bottom reserve is a gliding spacer.
     ListFooterComponent: (

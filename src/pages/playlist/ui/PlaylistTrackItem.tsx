@@ -1,5 +1,4 @@
 import { memo, type ReactElement, useCallback } from 'react'
-import { StyleSheet } from 'react-native'
 import { useTrackItemCache } from 'entities/offline-cache'
 import {
   type MenuActionItem,
@@ -7,7 +6,6 @@ import {
   TracksListItem,
 } from 'entities/track-list'
 import { type SermonShape } from 'shared/model'
-import { INDENTS } from 'shared/ui/theme'
 
 export const PlaylistTrackItem = memo(
   ({
@@ -55,7 +53,6 @@ export const PlaylistTrackItem = memo(
         title={title}
         sermon={sermon}
         artwork={artwork}
-        style={styles.row}
         subtitle={subtitle}
         onPress={handlePress}
         cacheState={cacheState}
@@ -72,9 +69,3 @@ export const PlaylistTrackItem = memo(
     )
   },
 )
-
-const styles = StyleSheet.create({
-  row: {
-    marginHorizontal: INDENTS.medium,
-  },
-})

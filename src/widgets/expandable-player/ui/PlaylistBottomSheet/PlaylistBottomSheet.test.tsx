@@ -1,13 +1,15 @@
 import { createCtx } from '@reatom/framework'
 import { act } from '@testing-library/react-native'
 import { type ComponentType } from 'react'
-import { Text } from 'react-native'
+import { type StyleProp, StyleSheet, Text, type ViewStyle } from 'react-native'
 import { currentAudioAtom } from 'entities/player'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData, type SermonData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
+import { DarkTheme } from 'shared/ui/theme'
 import type BottomSheet from '@gorhom/bottom-sheet'
 import { PlaylistBottomSheet } from './PlaylistBottomSheet'
+import { createStyles, PLAYLIST_SHEET_ROW_STRIDE } from './PlaylistBottomSheet.styles'
 
 jest.mock('entities/offline-cache', () => ({
   ...jest.requireActual('entities/offline-cache'),
@@ -40,7 +42,7 @@ let mockOnScrollEndDrag: (() => void) | undefined
 let mockOnMomentumScrollBegin: (() => void) | undefined
 let mockOnMomentumScrollEnd: (() => void) | undefined
 let mockInitialNumToRender: number | undefined
-let mockContentContainerStyle: unknown
+let mockContentContainerStyle: StyleProp<ViewStyle>
 let mockOnScroll: ((event: { nativeEvent: { contentOffset: { y: number } } }) => void) | undefined
 
 jest.mock('@gorhom/bottom-sheet', () => {
@@ -65,7 +67,7 @@ jest.mock('@gorhom/bottom-sheet', () => {
     BottomSheetFlatList: React.forwardRef(
       (
         props: {
-          contentContainerStyle?: unknown
+          contentContainerStyle?: StyleProp<ViewStyle>
           initialNumToRender?: number
           onMomentumScrollBegin?: () => void
           onMomentumScrollEnd?: () => void
@@ -120,7 +122,7 @@ jest.mock('entities/track-list', () => {
   const TracksListSkeleton = () => null
 
   return {
-    TRACK_LIST_ITEM_SIZES: { albumArtSize: 50, leftOffset: 60 },
+    TRACK_LIST_ITEM_SIZES: jest.requireActual('entities/track-list').TRACK_LIST_ITEM_SIZES,
     TracksListItem,
     TracksListSkeleton,
   }
@@ -210,6 +212,30 @@ describe('<PlaylistBottomSheet>', () => {
   afterEach(() => {
     jest.clearAllTimers()
     jest.useRealTimers()
+  })
+
+  test('leaves the horizontal padding to the rows and rules a top hairline', async () => {
+    const ctx = createCtx()
+    const sermons = [makeSermon('s1'), makeSermon('s2')]
+    currentAudioAtom(ctx, makeAudio('s1'))
+
+    await renderSheet(ctx, makePlaylist(sermons))
+
+    const style = StyleSheet.flatten(mockContentContainerStyle)
+
+    expect(style?.paddingHorizontal).toBeUndefined()
+    expect(style?.borderTopWidth).toBe(StyleSheet.hairlineWidth)
+    expect(style?.borderTopColor).toBeDefined()
+  })
+
+  test('starts separators at the text column and runs them flush to the right edge', () => {
+    const styles = createStyles(DarkTheme)
+
+    expect(styles.divider).toMatchObject({ marginLeft: 86, marginRight: 0 })
+  })
+
+  test('keeps the fixed row stride unchanged by the horizontal gutter', () => {
+    expect(PLAYLIST_SHEET_ROW_STRIDE).toBe(91)
   })
 
   test('mounts the sheet at the final snap index', async () => {

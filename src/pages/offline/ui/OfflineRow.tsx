@@ -1,6 +1,5 @@
 import { useAtom } from '@reatom/npm-react'
 import { memo, useCallback, useMemo } from 'react'
-import { StyleSheet } from 'react-native'
 import { type OfflineSermonItem } from 'features/offline-sermons'
 import { useHistoryProgress } from 'entities/listening-history'
 import { useTrackItemCache } from 'entities/offline-cache'
@@ -8,13 +7,8 @@ import { currentAudioAtom } from 'entities/player'
 import { type SermonData } from 'entities/sermon'
 import { TracksListItem } from 'entities/track-list'
 import { type MenuItem } from 'shared/ui/menu'
-import { INDENTS } from 'shared/ui/theme'
 
 const ADD_TO_PLAYLIST_TEXT = 'Добавить в плейлист'
-
-const styles = StyleSheet.create({
-  row: { marginHorizontal: INDENTS.medium },
-})
 
 export const OfflineRow = memo(
   ({
@@ -48,7 +42,6 @@ export const OfflineRow = memo(
 
     return (
       <TracksListItem
-        style={styles.row}
         sermon={item.sermon}
         onPress={handlePress}
         cacheState={cacheState}

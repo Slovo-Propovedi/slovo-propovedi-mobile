@@ -1,4 +1,5 @@
 import { act, fireEvent, screen } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
 import { mapSermonEntityToSermonData } from 'entities/sermon'
 import { sermonsMocks } from 'shared/api/generated'
 import { renderWithProviders } from 'shared/mocks'
@@ -128,6 +129,16 @@ describe('<PreacherScreen>', () => {
     expect(mockUsePreacherSermons).toHaveBeenCalledWith(ARTIST)
     expect(mockSetHeaderTitle).toHaveBeenCalledWith(ARTIST)
     expect(mockUseScreenTransitionTracking).toHaveBeenCalledTimes(1)
+  })
+
+  test('rules a full-bleed hairline above the first sermon row', async () => {
+    mockUsePreacherSermons.mockReturnValue(createState({ items: [buildSermon('s1')] }))
+
+    await renderScreen()
+
+    const contentStyle = StyleSheet.flatten(getList()?.props.contentContainerStyle)
+    expect(contentStyle?.borderTopWidth).toBe(StyleSheet.hairlineWidth)
+    expect(contentStyle?.borderTopColor).toBeDefined()
   })
 
   test('loads the next page when the list end is reached', async () => {

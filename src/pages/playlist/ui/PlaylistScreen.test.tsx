@@ -1,6 +1,7 @@
 import { createCtx } from '@reatom/framework'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { type ComponentType } from 'react'
+import { StyleSheet } from 'react-native'
 import { useTourActionRegistrar } from 'features/onboarding'
 import {
   FAVORITES_PLAYLIST,
@@ -392,9 +393,11 @@ describe('<PlaylistScreen>', () => {
     )
     expect(lists).toHaveLength(1)
     // Test insets are zero, so the top chrome is the island row plus its gaps.
-    expect(lists[0].props.contentContainerStyle.paddingTop).toBe(
+    const contentStyle = StyleSheet.flatten(lists[0].props.contentContainerStyle)
+    expect(contentStyle.paddingTop).toBe(
       BAR_TOP_ISLAND_MARGIN + WIDE_BAR_ROW_HEIGHT + BAR_OUTER_GAP,
     )
+    expect(contentStyle.borderTopWidth).toBe(StyleSheet.hairlineWidth)
   })
 
   test('renders the playlist title and its tracks', async () => {

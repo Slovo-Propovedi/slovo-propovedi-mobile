@@ -4,7 +4,7 @@ import { SearchResultsRow, SearchRowSeparator, useSermonPlayback } from 'feature
 import { type SermonData } from 'entities/sermon'
 import { EmptyState } from 'shared/ui'
 import { useScreenChromePadding } from 'shared/ui/layout'
-import { INDENTS } from 'shared/ui/theme'
+import { INDENTS, useTheme } from 'shared/ui/theme'
 import { PreacherListActionRow } from './PreacherListActionRow'
 import { PreacherSermonsSkeleton } from './PreacherSermonsSkeleton'
 
@@ -28,6 +28,7 @@ export const PreacherSermonsList = ({
   loadMore: () => Promise<void>
   loadMoreFailed: boolean
 }) => {
+  const { currentTheme } = useTheme()
   const { bottomChromeHeight } = useScreenChromePadding()
   const { modal, onSermonPress } = useSermonPlayback()
   // An exhausted auto-continue run can end with hasMore but no rows; an empty
@@ -49,10 +50,17 @@ export const PreacherSermonsList = ({
         onEndReachedThreshold={0.4}
         keyExtractor={item => item.id}
         ItemSeparatorComponent={SearchRowSeparator}
-        contentContainerStyle={[styles.content, { paddingBottom: bottomChromeHeight }]}
         onEndReached={() => {
           if (hasMore && !isLoadingMore) void loadMore()
         }}
+        contentContainerStyle={[
+          styles.content,
+          {
+            borderTopColor: currentTheme.surface,
+            borderTopWidth: StyleSheet.hairlineWidth,
+            paddingBottom: bottomChromeHeight,
+          },
+        ]}
         ListFooterComponent={
           isLoadingMore ? (
             <ActivityIndicator style={FOOTER_STYLE} />

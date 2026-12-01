@@ -25,7 +25,11 @@
 | `renderFavoriteButton` | нет | Обёртка сердечка `(button) => ReactElement` — DI-аналог `renderMenuButton` (например, `OnboardingTarget` первой строки); действует, только когда передан `sermon`. |
 | `renderMenuItem` | нет | Обёртка каждой строки дропдауна (`(row, item) => ReactElement`) — например, в `OnboardingTarget` по `item.onboardingTargetId`. |
 | `cacheActionOnboardingTargetIds` | нет | Onboarding target ids встроенного кэш-пункта меню (`{ add, remove }`): пункт оборачивается в `add`-цель, пока строка не в кэше, и в `remove`-цель, когда в кэше. Строковые id как plain data; сущность онбординг не импортирует. |
-| `style` | нет | Стиль строки (обычно `marginHorizontal: INDENTS.medium`). |
+| `style` | нет | Дополнительный стиль строки; базовые отступы и плоский фон строка задаёт сама. |
+
+### Геометрия строки
+
+Строка плоская: фоновой заливки-карточки и радиуса нет. Горизонтальные метрики: `marginHorizontal: 12`, внутри `paddingHorizontal: 12`, обложка 50 и зазор 12 — текстовая колонка начинается на 86 от края экрана (`TRACK_LIST_ITEM_SIZES.leftOffset`). Разделитель — отдельный sibling строки (`marginLeft: 86`, `marginRight: 0`), поэтому линия доходит до правого края. Заливка появляется только у строки с открытым меню (`itemContainerActive`, `withAlpha(theme.text, 0.12)`). На Android у строки нет собственного drawable — это стандартный `Pressable` в `FlatList`; см. риск в [screens/search.md](../screens/search.md).
 
 ### Что строка владеет сама (общее для всех вариантов)
 
@@ -70,8 +74,8 @@
 
 Все скелетоны (`TracksListItemSkeleton` из `entities/track-list`, `MarqueeTextSkeleton`, `SliderItemSkeleton`, `SliderSkeleton` из `shared/ui`) пульсируют через общий хук `useSkeletonPulse` (`src/shared/ui/skeleton/useSkeletonPulse.ts`): opacity 0.5↔1 за ~700ms (withRepeat + withTiming, cancelAnimation при размонтировании), результат — `pulseStyle`, который прикладывается к `Animated.View` скелетона.
 
-- `TracksListItem.Skeleton` — одна пульсирующая строка-карточка (обложка + две полосы текста), повторяет геометрию реальной строки (`TRACK_LIST_ITEM_SIZES`), пульс opacity 0.5↔1 ~700ms. Роу-скелетон доступен только как свойство строки.
-- `TracksListSkeleton` — стек из N строк с разделителями. Пропсы: `rowCount` (по умолчанию 6), `rowStyle` (например `marginHorizontal: INDENTS.medium`), `showDividers` (по умолчанию true). Список-скелетон прикрепляется к **компоненту списка**, когда такой существует (`PlaylistSheetList.Skeleton`); если отдельного компонента списка нет (экран рендерит инлайн-`FlatList`), импортируется напрямую из барреля.
+- `TracksListItem.Skeleton` — одна пульсирующая плоская строка без заливки-карточки (обложка + две полосы текста), повторяет геометрию реальной строки (`TRACK_LIST_ITEM_SIZES`, включая `marginHorizontal: 12`), пульс opacity 0.5↔1 ~700ms. Роу-скелетон доступен только как свойство строки.
+- `TracksListSkeleton` — стек из N строк с разделителями. Пропсы: `rowCount` (по умолчанию 6), `rowStyle` (дополнительный стиль строки для нестандартного контейнера), `showDividers` (по умолчанию true). Список-скелетон прикрепляется к **компоненту списка**, когда такой существует (`PlaylistSheetList.Skeleton`); если отдельного компонента списка нет (экран рендерит инлайн-`FlatList`), импортируется напрямую из барреля.
 
 ```tsx
 // Экран с инлайн-списком (нет отдельного компонента списка):
@@ -91,7 +95,7 @@ export const PlaylistSheetList = PlaylistSheetListWithSkeleton
 // <PlaylistSheetList.Skeleton rowCount={8} />
 ```
 
-Потребители: `OfflineScreen` и `HistoryScreen` (6 строк, `rowStyle` с горизонтальными отступами), `PlaylistSheetList` (8 строк внутри оверлея с `paddingHorizontal: INDENTS.medium`, без `rowStyle` — геометрия совпадает с реальными строками шторки, чтобы при reveal ничего не сдвигалось).
+Потребители: `OfflineScreen` и `HistoryScreen` (6 строк без `rowStyle` — горизонтальный отступ строка несёт сама), `PlaylistSheetList` (8 строк внутри оверлея без горизонтального паддинга, без `rowStyle` — геометрия совпадает с реальными строками шторки, чтобы при reveal ничего не сдвигалось).
 
 ### Конвенция «элемент + скелетон»
 

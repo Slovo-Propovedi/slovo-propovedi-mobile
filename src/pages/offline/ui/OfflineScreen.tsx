@@ -33,9 +33,6 @@ const styles = StyleSheet.create({
   skeletonList: {
     paddingTop: INDENTS.low,
   },
-  skeletonRow: {
-    marginHorizontal: INDENTS.medium,
-  },
 })
 
 export const OfflineScreen = () => {
@@ -84,7 +81,7 @@ export const OfflineScreen = () => {
       <InsetSyncView edges={INSET_SYNC_LATERAL_EDGES}>
         <View style={tracksListStyles.container}>
           <View style={styles.skeletonList}>
-            <TracksListSkeleton rowStyle={styles.skeletonRow} />
+            <TracksListSkeleton />
           </View>
         </View>
       </InsetSyncView>

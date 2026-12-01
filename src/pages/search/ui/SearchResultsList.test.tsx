@@ -2,7 +2,6 @@ import { screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import { type SermonData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks'
-import { INDENTS } from 'shared/ui/theme'
 import { type PagedSearch } from '../lib/pagedGroup'
 import { SearchResultsList } from './SearchResultsList'
 
@@ -85,17 +84,20 @@ const getListContentStyle = () => {
 }
 
 describe('<SearchResultsList>', () => {
-  test('indents the list so row covers align with the search field', async () => {
+  test('leaves the horizontal padding to the rows and rules a top hairline', async () => {
     await renderList(createPaged({ sermons: createGroup([SERMON]) }))
 
-    expect(getListContentStyle()?.paddingHorizontal).toBe(INDENTS.medium - INDENTS.middle)
+    const style = getListContentStyle()
+
+    expect(style?.paddingHorizontal).toBeUndefined()
+    expect(style?.borderTopWidth).toBe(StyleSheet.hairlineWidth)
+    expect(style?.borderTopColor).toBeDefined()
   })
 
-  test('does not repeat the content indent inside the padded skeleton', async () => {
+  test('keeps the skeleton unpadded so its rows carry the same margin', async () => {
     await renderList(createPaged({ sermons: createGroup([], true) }))
 
-    // The list's contentContainer already pads the covers; a second inner pad
-    // would push them to 20pt instead of the field's 16pt.
+    // Rows self-margin to the 24dp gutter; an extra inner pad would shift them.
     expect(
       StyleSheet.flatten(screen.getByTestId('search-results-skeleton').props.style)
         ?.paddingHorizontal,

@@ -1,6 +1,7 @@
 import { createCtx } from '@reatom/framework'
 import { act, fireEvent } from '@testing-library/react-native'
 import { useNavigation } from 'expo-router'
+import { StyleSheet } from 'react-native'
 import { type OfflineSermonItem, useOfflineSermons } from 'features/offline-sermons'
 import { sermonCachingEnabledAtom } from 'entities/offline-cache'
 import { usePlayNewSermon } from 'entities/player'
@@ -67,7 +68,12 @@ jest.mock('entities/listening-history', () => ({
 }))
 
 jest.mock('entities/track-list', () => {
-  const { Pressable, StyleSheet, Text, View: RNView } = jest.requireActual('react-native')
+  const {
+    Pressable,
+    StyleSheet: RNStyleSheet,
+    Text,
+    View: RNView,
+  } = jest.requireActual('react-native')
   const TracksListItem = (props: {
     menuActions?: Array<{ onPress: () => void; text: string }>
     onPress: () => void
@@ -96,8 +102,8 @@ jest.mock('entities/track-list', () => {
   )
 
   return {
-    createTracksListStyles: () => StyleSheet.create({ container: {}, divider: {} }),
-    TRACK_LIST_ITEM_SIZES: { albumArtSize: 48 },
+    createTracksListStyles: () => RNStyleSheet.create({ container: {}, divider: {} }),
+    TRACK_LIST_ITEM_SIZES: jest.requireActual('entities/track-list').TRACK_LIST_ITEM_SIZES,
     TracksListItem,
     TracksListSkeleton,
   }
@@ -139,6 +145,17 @@ describe('<OfflineScreen>', () => {
 
     expect(getByText('INSET_EDGES:left|right')).toBeTruthy()
     expect(getByText('Офлайн-проповедь')).toBeTruthy()
+  })
+
+  test('keeps the offline list free of the track-list top hairline', async () => {
+    const { container } = await renderWithProviders(<OfflineScreen />)
+
+    const list = container.queryAll(
+      node => node.props.data !== undefined && node.props.contentContainerStyle !== undefined,
+    )[0]
+    const style = StyleSheet.flatten(list?.props.contentContainerStyle)
+
+    expect(style?.borderTopWidth).toBeUndefined()
   })
 
   test('shows empty state when no offline sermons', async () => {

@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native'
-import { INDENTS, useTheme } from 'shared/ui/theme'
+import { TRACK_LIST_ITEM_SIZES } from 'entities/track-list'
+import { useTheme } from 'shared/ui/theme'
 
 export const SearchRowSeparator = () => {
   const { currentTheme } = useTheme()
@@ -10,7 +11,8 @@ export const SearchRowSeparator = () => {
 const styles = StyleSheet.create({
   separator: {
     height: 1,
-    marginLeft: 48 + INDENTS.middle + INDENTS.medium,
-    marginRight: INDENTS.medium,
+    marginLeft: TRACK_LIST_ITEM_SIZES.leftOffset,
+    // Flush right: the list content has no horizontal padding.
+    marginRight: 0,
   },
 })

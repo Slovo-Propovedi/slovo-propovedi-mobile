@@ -6,7 +6,7 @@ import { PressableButton } from 'shared/ui/pressable-button'
 import { FONT_SIZES, INDENTS, RADIUSES, useTheme } from 'shared/ui/theme'
 
 /**
- * Playlist/preacher search row. Geometry (padding, radius, 50px artwork, title
+ * Playlist/preacher search row. Geometry (padding, margins, 50px artwork, title
  * and subtitle typography, min height) mirrors TracksListItem exactly so all
  * three search groups share the same row height — without pulling in the track
  * row's cache badge and dots menu, which do not apply to playlists/preachers.
@@ -33,7 +33,7 @@ export const SearchListItem = ({
   const { currentTheme } = useTheme()
 
   return (
-    <PressableButton onPress={onPress} style={[styles.row, { backgroundColor: currentTheme.card }]}>
+    <PressableButton onPress={onPress} style={styles.row}>
       {artworkNode ? (
         <View style={styles.artworkSpacer}>{artworkNode}</View>
       ) : artwork == null ? null : (
@@ -65,8 +65,8 @@ const styles = StyleSheet.create({
   },
   row: {
     alignItems: 'center',
-    borderRadius: RADIUSES.middle,
     flexDirection: 'row',
+    marginHorizontal: INDENTS.middle,
     paddingHorizontal: INDENTS.middle,
     paddingVertical: INDENTS.middle,
   },

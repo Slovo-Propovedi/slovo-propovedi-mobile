@@ -1,10 +1,19 @@
 import { StyleSheet } from 'react-native'
 import { FONT_SIZES, INDENTS, RADIUSES } from 'shared/ui/theme/themed'
 import { type ThemeColors } from 'shared/ui/theme/types'
+import { withAlpha } from 'shared/ui/theme/withAlpha'
+
+const ALBUM_ART_SIZE = 50
+// The text column starts after the row margin, the row padding, the cover and
+// the cover gap: 12 + 12 + 50 + 12 = 86.
+const ROW_HORIZONTAL_MARGIN = INDENTS.middle
+const ROW_HORIZONTAL_PADDING = INDENTS.middle
+const ALBUM_ART_GAP = INDENTS.middle
+const ROW_ACTIVE_ALPHA = 0.12
 
 export const TRACK_LIST_ITEM_SIZES = {
-  albumArtSize: 50,
-  leftOffset: 60,
+  albumArtSize: ALBUM_ART_SIZE,
+  leftOffset: ROW_HORIZONTAL_MARGIN + ROW_HORIZONTAL_PADDING + ALBUM_ART_SIZE + ALBUM_ART_GAP,
 } as const
 
 export const createTracksListStyles = (theme: ThemeColors) =>
@@ -43,6 +52,8 @@ export const createTracksListStyles = (theme: ThemeColors) =>
       backgroundColor: theme.surface,
       height: 1,
       marginLeft: TRACK_LIST_ITEM_SIZES.leftOffset,
+      // Flush right: the list content has no horizontal padding.
+      marginRight: 0,
       marginVertical: INDENTS.low,
     },
     dotsButton: {
@@ -50,13 +61,14 @@ export const createTracksListStyles = (theme: ThemeColors) =>
     },
     itemContainer: {
       alignItems: 'center',
-      backgroundColor: theme.card,
-      borderRadius: RADIUSES.middle,
       flexDirection: 'row',
+      // Transparent row: the only fill is the menu-open state below.
+      marginHorizontal: INDENTS.middle,
       paddingHorizontal: INDENTS.middle,
       paddingVertical: INDENTS.middle,
     },
     itemContainerActive: {
+      backgroundColor: withAlpha(theme.text, ROW_ACTIVE_ALPHA),
       zIndex: 100,
     },
     playOrSoundBarsIconContainer: {

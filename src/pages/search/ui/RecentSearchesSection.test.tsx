@@ -1,6 +1,7 @@
 import { createCtx } from '@reatom/framework'
 import { fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { type ReactElement } from 'react'
+import { StyleSheet } from 'react-native'
 import { isSearchFieldFocusedAtom } from 'features/sermon-search'
 import { searchHistoryAtom, type SearchHistoryEntry } from 'entities/search-history'
 import { type AudioPlayerData } from 'entities/sermon'
@@ -99,14 +100,17 @@ describe('<RecentSearchesSection>', () => {
     expect(FONT_SIZES.h3).toBeLessThan(FONT_SIZES.h1)
   })
 
-  test('indents the history rows so their covers align with the search field', async () => {
+  test('leaves the row gutter to the rows and rules a hairline above them', async () => {
     await renderWithProviders(<RecentSearchesSection onPress={jest.fn()} />, {
       ctx: createCtxWithHistory([buildEntry('1', 'Первая', 1)]),
     })
 
-    expect(screen.getByTestId('recent-searches-rows')).toHaveStyle({
-      paddingHorizontal: INDENTS.medium - INDENTS.middle,
-    })
+    const rows = screen.getByTestId('recent-searches-rows')
+    const style = StyleSheet.flatten(rows.props.style)
+
+    expect(style?.paddingHorizontal).toBeUndefined()
+    expect(style?.borderTopWidth).toBe(StyleSheet.hairlineWidth)
+    expect(style?.borderTopColor).toBeDefined()
     // The section header sits on the page gutter, level with the field and title.
     expect(screen.getByText(SECTION_TITLE).parent).toHaveStyle({
       paddingHorizontal: INDENTS.high,
