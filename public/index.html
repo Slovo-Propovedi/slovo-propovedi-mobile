@@ -3,9 +3,14 @@
   <head>
     <meta charset="utf-8" />
     <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <!-- `interactive-widget` accepts only `overlays-content`, `resizes-content`
+         and `resizes-visual`. `overlays-content` keeps BOTH viewports unsized
+         while the keyboard is up, so the page is not squeezed and the bottom
+         chrome stays under the keyboard (Android Chrome 108+). An unknown
+         keyword is ignored and Chrome falls back to resizing the layout. -->
     <meta
       name="viewport"
-      content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover, interactive-widget=resizes-overlay"
+      content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover, interactive-widget=overlays-content"
     />
     <title>%WEB_TITLE%</title>
     <meta

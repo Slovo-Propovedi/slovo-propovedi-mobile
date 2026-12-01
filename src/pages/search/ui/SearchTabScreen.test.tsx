@@ -338,8 +338,8 @@ describe('<SearchTabScreen>', () => {
 
     await renderScreen(ctx)
 
-    // The keyboard is up: `interactive-widget=resizes-overlay` keeps the
-    // layout size and the chrome stays under the keyboard, like native.
+    // The keyboard is up: `interactive-widget=overlays-content` keeps both
+    // viewports unsized, so the chrome stays under the keyboard, like native.
     expect(getEffectiveKeyboardLift(240)).toBe(0)
   })
 })
