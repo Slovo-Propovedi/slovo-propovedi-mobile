@@ -14,7 +14,6 @@ import {
   typeSearchInput,
 } from '../model'
 import { distinctValuesAtom } from '../model-distinctValues'
-import { focusSearchInput, searchFocusRequestAtom } from '../model-searchField'
 import { resetSearchSession } from '../model-session'
 import { SearchBar } from './SearchBar'
 
@@ -84,7 +83,6 @@ beforeEach(() => {
   mockRouterNavigate.mockClear()
   searchQueryAtom(ctx, '')
   searchInputRequestAtom(ctx, null)
-  searchFocusRequestAtom(ctx, 0)
   isSearchOpenAtom(ctx, false)
   distinctValuesAtom(ctx, null)
   setBarCollapsed(ctx, false)
@@ -197,58 +195,6 @@ describe('<SearchBar>', () => {
     await flushAnimationFrame()
 
     expect(focusMock).not.toHaveBeenCalled()
-  })
-
-  test('does not replay a stale focus request on remount', async () => {
-    const ctx = getSharedTestCtx()
-    isSearchOpenAtom(ctx, true)
-    // The atom keeps the last nonce after the request was handled; mounting the
-    // bar again must not focus from that stale value.
-    focusSearchInput(ctx)
-    const focusMock = (TextInput as unknown as { prototype: { focus: jest.Mock } }).prototype.focus
-    focusMock.mockClear()
-
-    await renderWithProviders(<SearchBar />, { ctx })
-    await flushAnimationFrame()
-
-    expect(focusMock).not.toHaveBeenCalled()
-
-    await act(async () => {
-      focusSearchInput(ctx)
-    })
-
-    expect(focusMock).toHaveBeenCalledTimes(1)
-  })
-
-  test('does not steal focus while search is closed', async () => {
-    const ctx = getSharedTestCtx()
-    const focusMock = (TextInput as unknown as { prototype: { focus: jest.Mock } }).prototype.focus
-    focusMock.mockClear()
-
-    await renderWithProviders(<SearchBar />, { ctx })
-    await flushAnimationFrame()
-
-    // A request that arrives while the field is invisible is consumed without
-    // focusing: the closed bar must never raise the keyboard behind the UI.
-    await act(async () => {
-      focusSearchInput(ctx)
-    })
-
-    expect(focusMock).not.toHaveBeenCalled()
-  })
-
-  test('focuses the input when the open pill requests focus from a surface tap', async () => {
-    const ctx = getSharedTestCtx()
-    isSearchOpenAtom(ctx, true)
-    const focusMock = (TextInput as unknown as { prototype: { focus: jest.Mock } }).prototype.focus
-    await renderWithProviders(<SearchBar />, { ctx })
-    focusMock.mockClear()
-
-    await act(async () => {
-      focusSearchInput(ctx)
-    })
-
-    expect(focusMock).toHaveBeenCalledTimes(1)
   })
 
   test('clearing the query keeps the input focused for continued typing', async () => {
@@ -382,22 +328,6 @@ describe('<SearchBar>', () => {
       fireEvent(input, 'blur')
     })
     expect(onFocusChange).toHaveBeenLastCalledWith(false)
-  })
-
-  test('reports focus when an external focus request is applied', async () => {
-    const ctx = getSharedTestCtx()
-    isSearchOpenAtom(ctx, true)
-    const onFocusChange = jest.fn()
-    await renderWithProviders(<SearchBar onFocusChange={onFocusChange} />, { ctx })
-
-    await act(async () => {
-      focusSearchInput(ctx)
-    })
-
-    // The route-entry autofocus focuses the native input without a user
-    // gesture, so the page field must learn about it through the same channel
-    // as a tap: otherwise the cancel circle stays hidden under a live caret.
-    expect(onFocusChange).toHaveBeenLastCalledWith(true)
   })
 
   test('Escape on web clears the query and keeps the search open when the query is non-empty', async () => {

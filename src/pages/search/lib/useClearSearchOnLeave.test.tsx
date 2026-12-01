@@ -3,7 +3,6 @@ import { Keyboard } from 'react-native'
 import {
   isSearchFieldFocusedAtom,
   isSearchOpenAtom,
-  searchFocusRequestAtom,
   searchQueryAtom,
 } from 'features/sermon-search/@x/barMorph'
 import { renderHookWithProviders } from 'shared/mocks'
@@ -76,24 +75,24 @@ describe('useClearSearchOnLeave', () => {
     expect(ctx.get(searchQueryAtom)).toBe('вера')
     expect(ctx.get(searchSessionNonceAtom)).toBe(2)
     expect(dismissSpy).not.toHaveBeenCalled()
-    // The detail push stays inside the search route, so nothing re-requests
-    // focus for the page field.
-    expect(ctx.get(searchFocusRequestAtom)).toBe(0)
+    // The detail push stays inside the search route, so nothing focuses the
+    // page field.
+    expect(ctx.get(isSearchFieldFocusedAtom)).toBe(false)
   })
 
   test('does not focus the page field when the search route opens', async () => {
     const ctx = createCtx()
-    searchFocusRequestAtom(ctx, 0)
+    isSearchFieldFocusedAtom(ctx, false)
 
     const { rerender } = await renderClear({ pathname: '/listen' }, { ctx })
 
-    expect(ctx.get(searchFocusRequestAtom)).toBe(0)
+    expect(ctx.get(isSearchFieldFocusedAtom)).toBe(false)
 
     await rerender({ pathname: '/search' })
 
     // Opening the search tab must not raise the keyboard: the user taps the
-    // field manually. The external-focus channel stays for other paths.
-    expect(ctx.get(searchFocusRequestAtom)).toBe(0)
+    // field manually.
+    expect(ctx.get(isSearchFieldFocusedAtom)).toBe(false)
   })
 
   test('does not write the retired bottom island open flag on the route', async () => {

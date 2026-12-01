@@ -1,10 +1,8 @@
 import { useAtom, useCtx } from '@reatom/npm-react'
 import { useState } from 'react'
 import { searchInputRequestAtom, searchQueryAtom } from '../model'
-import { searchFocusRequestAtom } from '../model-searchField'
 import { useCloseSearch } from './useCloseSearch'
 import { useDistinctValuesOnOpen } from './useDistinctValuesOnOpen'
-import { useExternalFocusRequest } from './useExternalFocusRequest'
 import { useExternalInputRequest } from './useExternalInputRequest'
 import { useResetInputOnClose } from './useResetInputOnClose'
 import { useSearchBarSelection } from './useSearchBarSelection'
@@ -33,7 +31,6 @@ export const useSearchBarModel = (
   const [isFocused, setIsFocused] = useState(false)
   const [hasSelectedSuggestion, setHasSelectedSuggestion] = useState(false)
   const [inputRequest] = useAtom(searchInputRequestAtom)
-  const [focusRequest] = useAtom(searchFocusRequestAtom)
   const inputRef = useSearchInputFocus(isSearchFieldVisible)
   const closeSearch = useCloseSearch()
   useDistinctValuesOnOpen(isSearchOpen)
@@ -110,8 +107,6 @@ export const useSearchBarModel = (
     setIsFocused(focused)
     onFocusChange?.(focused)
   }
-
-  useExternalFocusRequest(focusRequest, inputRef, isSearchFieldVisible, handleFocusChange)
 
   return {
     handleChangeText,

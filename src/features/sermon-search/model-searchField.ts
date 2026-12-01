@@ -41,12 +41,3 @@ export const isSearchChromeRetractAtom = atom(ctx => {
 
   return ctx.spy(isSearchFieldFocusedAtom)
 }, 'isSearchChromeRetractAtom')
-
-// External request to focus the visible search input: a tap anywhere on the
-// open pill's surface bumps the nonce, and `SearchBar` focuses the field once
-// per request. Focus stays user-driven — only a real gesture raises this.
-export const searchFocusRequestAtom = atom(0, 'searchFocusRequestAtom')
-
-export const focusSearchInput = action(ctx => {
-  searchFocusRequestAtom(ctx, ctx.get(searchFocusRequestAtom) + 1)
-}, 'focusSearchInput')

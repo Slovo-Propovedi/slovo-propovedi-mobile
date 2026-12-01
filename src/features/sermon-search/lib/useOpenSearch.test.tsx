@@ -2,7 +2,7 @@ import { createCtx } from '@reatom/framework'
 import { act } from '@testing-library/react-native'
 import { renderHookWithProviders } from 'shared/mocks'
 import { isBarCollapsedAtom, setBarCollapsed } from 'shared/ui/layout'
-import { searchFocusRequestAtom } from '../model-searchField'
+import { isSearchFieldFocusedAtom } from '../model-searchField'
 import { useOpenSearch } from './useOpenSearch'
 
 const mockNavigate = jest.fn()
@@ -33,29 +33,29 @@ describe('useOpenSearch', () => {
     await act(async () => open())
 
     expect(ctx.get(isBarCollapsedAtom)).toBe(false)
-    expect(ctx.get(searchFocusRequestAtom)).toBe(0)
     expect(mockNavigate).toHaveBeenCalledWith('/search')
   })
 
-  test('focuses the page field instead of re-navigating on the search index', async () => {
+  test('expands the bar without focusing the field on the search index', async () => {
     mockPathname = '/search'
     const { ctx, open } = await renderOpen()
     setBarCollapsed(ctx, true)
 
     await act(async () => open())
 
-    // The page owns the field: the circle only asks it to focus again.
+    expect(ctx.get(isBarCollapsedAtom)).toBe(false)
     expect(mockNavigate).not.toHaveBeenCalled()
-    expect(ctx.get(searchFocusRequestAtom)).toBe(1)
+    // Opening search must never raise the keyboard: the user taps the field.
+    expect(ctx.get(isSearchFieldFocusedAtom)).toBe(false)
   })
 
-  test('returns to the index from a nested detail instead of focusing underneath it', async () => {
+  test('returns to the index from a nested detail instead of re-navigating underneath it', async () => {
     mockPathname = '/search/playlist'
     const { ctx, open } = await renderOpen()
 
     await act(async () => open())
 
     expect(mockNavigate).toHaveBeenCalledWith('/search')
-    expect(ctx.get(searchFocusRequestAtom)).toBe(0)
+    expect(ctx.get(isSearchFieldFocusedAtom)).toBe(false)
   })
 })

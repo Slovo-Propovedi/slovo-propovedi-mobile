@@ -3,10 +3,7 @@ import { Platform, StyleSheet } from 'react-native'
 import { type TestInstance } from 'test-renderer'
 import { useTourActionRegistrar } from 'features/onboarding'
 import { isSearchOpenAtom, searchQueryAtom, useSermonPlayback } from 'features/sermon-search'
-import {
-  isSearchFieldFocusedAtom,
-  searchFocusRequestAtom,
-} from 'features/sermon-search/@x/barMorph'
+import { isSearchFieldFocusedAtom } from 'features/sermon-search/@x/barMorph'
 import { renderWithProviders } from 'shared/mocks'
 import {
   BAR_OUTER_GAP,
@@ -203,18 +200,18 @@ describe('<SearchTabScreen>', () => {
 
   test('does not focus the page field when the search route opens', async () => {
     const ctx = createCtx()
-    searchFocusRequestAtom(ctx, 0)
+    isSearchFieldFocusedAtom(ctx, false)
 
     mockPathname = '/listen'
     const { rerender } = await renderScreen(ctx)
 
-    expect(ctx.get(searchFocusRequestAtom)).toBe(0)
+    expect(ctx.get(isSearchFieldFocusedAtom)).toBe(false)
 
     mockPathname = SEARCH_ROUTE
     await rerender(<SearchTabScreen />)
 
     // Entering the tab leaves the field untouched: no autofocus, no keyboard.
-    expect(ctx.get(searchFocusRequestAtom)).toBe(0)
+    expect(ctx.get(isSearchFieldFocusedAtom)).toBe(false)
   })
 
   test('resets the session when the path moves away from search', async () => {
@@ -240,7 +237,7 @@ describe('<SearchTabScreen>', () => {
     const ctx = createCtx()
     searchQueryAtom(ctx, 'вера')
     searchSessionNonceAtom(ctx, 1)
-    searchFocusRequestAtom(ctx, 0)
+    isSearchFieldFocusedAtom(ctx, false)
 
     mockPathname = SEARCH_ROUTE
     const { rerender } = await renderScreen(ctx)
@@ -250,8 +247,8 @@ describe('<SearchTabScreen>', () => {
 
     expect(ctx.get(searchQueryAtom)).toBe('вера')
     expect(ctx.get(searchSessionNonceAtom)).toBe(1)
-    // A detail push stays inside the search route: nothing re-requests focus.
-    expect(ctx.get(searchFocusRequestAtom)).toBe(0)
+    // A detail push stays inside the search route: nothing focuses the field.
+    expect(ctx.get(isSearchFieldFocusedAtom)).toBe(false)
   })
 
   test('registers the tour actions on behalf of the page', async () => {

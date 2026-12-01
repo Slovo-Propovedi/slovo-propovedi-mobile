@@ -9,6 +9,5 @@ export {
   isSearchFieldFocusedAtom,
   isSearchFieldVisibleAtom,
   isSearchQueryActive,
-  searchFocusRequestAtom,
 } from '../model-searchField'
 export { resetSearchSession } from '../model-session'

@@ -1,12 +1,12 @@
 import { act, fireEvent } from '@testing-library/react-native'
-import { Platform, StyleSheet, TextInput } from 'react-native'
+import { StyleSheet, TextInput } from 'react-native'
 import { makeMutable } from 'react-native-reanimated'
 import { type TestInstance } from 'test-renderer'
 import { isSearchOpenAtom } from 'features/sermon-search'
 import { sermonsMocks } from 'shared/api/generated'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
 import { setBarCollapsed } from 'shared/ui/layout'
-import { SEARCH_FOCUS_SURFACE_TEST_ID, SearchIslandContent } from './SearchIslandContent'
+import { SearchIslandContent } from './SearchIslandContent'
 
 // Jest hoists mock factories above imports, so the factory may only reference
 // `mock`-prefixed bindings. This alias keeps the namespace import intact.
@@ -92,22 +92,6 @@ describe('<SearchIslandContent>', () => {
     })
   })
 
-  test('focuses the input from a press on the open pill surface', async () => {
-    const ctx = getSharedTestCtx()
-    await act(async () => {
-      isSearchOpenAtom(ctx, true)
-    })
-    const { getByTestId } = await renderContent(true)
-    const focus = focusMock()
-    focus.mockClear()
-
-    await fireEvent.press(
-      getByTestId(SEARCH_FOCUS_SURFACE_TEST_ID, { includeHiddenElements: true }),
-    )
-
-    expect(focus).toHaveBeenCalledTimes(1)
-  })
-
   test('pressing the mic does not request focus', async () => {
     const ctx = getSharedTestCtx()
     await act(async () => {
@@ -122,52 +106,26 @@ describe('<SearchIslandContent>', () => {
     expect(focus).not.toHaveBeenCalled()
   })
 
-  test('cancels the web pointer press so a tap on the surface keeps the input focused', async () => {
+  test('lays the content over the row and lets its gaps fall through', async () => {
     const ctx = getSharedTestCtx()
     await act(async () => {
       isSearchOpenAtom(ctx, true)
     })
-    const { getByTestId } = await renderContent(true)
-    const surface = getByTestId(SEARCH_FOCUS_SURFACE_TEST_ID, { includeHiddenElements: true })
-    const originalPlatform = Platform.OS
-
-    try {
-      Platform.OS = 'web'
-      const webEvent = { preventDefault: jest.fn() }
-      surface.props.onPointerDown(webEvent)
-      expect(webEvent.preventDefault).toHaveBeenCalledTimes(1)
-
-      Platform.OS = 'ios'
-      const nativeEvent = { preventDefault: jest.fn() }
-      surface.props.onPointerDown(nativeEvent)
-      expect(nativeEvent.preventDefault).not.toHaveBeenCalled()
-    } finally {
-      Platform.OS = originalPlatform
-    }
-  })
-
-  test('lays the focus surface under the content and lets row gaps fall through', async () => {
-    const ctx = getSharedTestCtx()
-    await act(async () => {
-      isSearchOpenAtom(ctx, true)
-    })
-    const { getByPlaceholderText, getByTestId } = await renderContent(true)
+    const { getByPlaceholderText } = await renderContent(true)
     const input = getByPlaceholderText(SEARCH_PLACEHOLDER, { includeHiddenElements: true })
 
-    expect(
-      getByTestId(SEARCH_FOCUS_SURFACE_TEST_ID, { includeHiddenElements: true }).props
-        .pointerEvents,
-    ).toBe('auto')
     expect(findContentWrapper(input).props.pointerEvents).toBe('box-none')
   })
 
-  test('keeps the surface inert while closed and opens search from the circle', async () => {
-    const { getByRole, getByTestId, onOpenSearch } = await renderContent(false)
-
-    expect(getByTestId(SEARCH_FOCUS_SURFACE_TEST_ID).props.pointerEvents).toBe('none')
+  test('opens search from the closed circle without focusing the field', async () => {
+    const { getByRole, onOpenSearch } = await renderContent(false)
+    const focus = focusMock()
+    focus.mockClear()
 
     await fireEvent.press(getByRole('button', { name: SEARCH_LABEL }))
 
     expect(onOpenSearch).toHaveBeenCalledTimes(1)
+    // Opening search must never raise the keyboard: the user taps the field.
+    expect(focus).not.toHaveBeenCalled()
   })
 })
