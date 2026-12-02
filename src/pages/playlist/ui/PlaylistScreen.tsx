@@ -5,7 +5,10 @@ import { createTracksListStyles } from 'entities/track-list'
 import { useScreenTransitionTracking } from 'shared/routing'
 import { BlurBackdrop } from 'shared/ui'
 import { useTheme } from 'shared/ui/theme'
-import { getPlaylistHeaderPresentation } from '../lib/playlistHeaderPresentation'
+import {
+  getPlaylistHeaderPresentation,
+  getThemeHeaderPresentation,
+} from '../lib/playlistHeaderPresentation'
 import { useArtworkPalette } from '../lib/useArtworkPalette'
 import { usePlaylistAddToPlaylist } from '../lib/usePlaylistAddToPlaylist'
 import { usePlaylistPlaybackTarget } from '../lib/usePlaylistPlaybackTarget'
@@ -35,11 +38,14 @@ export const PlaylistScreen = () => {
     notFound,
     playlist: resolvedPlaylist,
   } = usePlaylistScreenSource()
+  const isStatusOnly = isImportingCustomPlaylist || isLoading || notFound
   const playlist = resolvedPlaylist ?? EMPTY_PLAYLIST
   const { artwork, description, sermons: list = [], title } = playlist
 
   const palette = useArtworkPalette(artwork)
-  const { headerIconColor, statusBarStyle } = getPlaylistHeaderPresentation(palette)
+  const { headerIconColor, statusBarStyle } = isStatusOnly
+    ? getThemeHeaderPresentation(isLight, currentTheme)
+    : getPlaylistHeaderPresentation(palette)
 
   const progressMap = useHistoryProgressMap()
   const historySermonIds = useHistorySermonIds()
@@ -75,7 +81,6 @@ export const PlaylistScreen = () => {
 
   const tracksListStyles = useMemo(() => createTracksListStyles(currentTheme), [currentTheme])
   const styles = useMemo(() => createStyles(currentTheme), [currentTheme])
-  const isStatusOnly = isImportingCustomPlaylist || isLoading || notFound
 
   return (
     <BlurBackdrop routeKey={pathname}>

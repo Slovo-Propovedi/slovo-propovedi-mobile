@@ -1,6 +1,9 @@
-import { COLORS } from 'shared/ui/theme'
+import { COLORS, DarkTheme, LightTheme } from 'shared/ui/theme'
 import { derivePaletteColors } from './paletteColors'
-import { getPlaylistHeaderPresentation } from './playlistHeaderPresentation'
+import {
+  getPlaylistHeaderPresentation,
+  getThemeHeaderPresentation,
+} from './playlistHeaderPresentation'
 
 const DARK_PALETTE = {
   colors: {
@@ -37,6 +40,17 @@ describe('getPlaylistHeaderPresentation', () => {
     expect(getPlaylistHeaderPresentation(LIGHT_PALETTE)).toEqual({
       headerIconColor: '#1a1a1a',
       statusBarStyle: 'dark',
+    })
+  })
+
+  test('keeps the loading/not-found screen on the theme status bar', () => {
+    expect(getThemeHeaderPresentation(true, LightTheme)).toEqual({
+      headerIconColor: LightTheme.text,
+      statusBarStyle: 'dark',
+    })
+    expect(getThemeHeaderPresentation(false, DarkTheme)).toEqual({
+      headerIconColor: COLORS.white,
+      statusBarStyle: 'light',
     })
   })
 
