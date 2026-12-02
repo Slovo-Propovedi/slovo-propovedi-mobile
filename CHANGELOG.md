@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The playlist hero gradient now blends the artwork into the artwork's dominant colour instead of reading black: the resolved gradient sits directly on the blurred artwork, and the dark pre-palette gradient is only a veil that fades out once the palette arrives
 - The playlist screen no longer flashes white before the artwork palette resolves: the pre-palette frame is a dark neutral with light text, the artwork colour (or the brand orange for playlists without artwork) crossfades in over 200 ms, and the play pill flips its contrast against the brand background
 - Search on web: Escape neither jumps back to the Listen tab nor clears the typed query — it only leaves the input, keeping the search route open
 - Mobile web now behaves like native while the search field is focused: the keyboard overlays the tab island and mini-player instead of the page shrinking and carrying them above the input (`interactive-widget=overlays-content` viewport, which keeps both viewports unsized while the keyboard is up, plus the same lift suppression `/search` already uses on native); when the field blurs the web lift keeps compensating the Safari toolbar band as before, and Firefox Android (which may not support the keyword) can still shrink the page

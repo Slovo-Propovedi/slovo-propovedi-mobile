@@ -12,3 +12,4 @@ Web: keyboard overlays
 Playlist: search, gradient
 Dividers, row dots
 Playlist: no white flash
+Playlist: gradient color fix
