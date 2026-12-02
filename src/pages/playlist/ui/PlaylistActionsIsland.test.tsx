@@ -1,10 +1,10 @@
 import { fireEvent, render, waitFor } from '@testing-library/react-native'
-import { type ReactNode } from 'react'
-import { StyleSheet } from 'react-native'
+import { type ReactNode, type Ref } from 'react'
+import { StyleSheet, type ViewInstance, type ViewProps } from 'react-native'
 import { type PlaylistData } from 'entities/playlist'
 import { mockMeasureInWindow } from 'shared/mocks/measure'
 import { SLIDER_REST_INSET } from 'shared/ui'
-import { DarkTheme, LightTheme, RADIUSES } from 'shared/ui/theme'
+import { DarkTheme, LightTheme } from 'shared/ui/theme'
 import { PlaylistActionsIsland } from './PlaylistActionsIsland'
 
 const mockUseTheme = jest.fn()
@@ -24,21 +24,41 @@ const ISLAND_WIDTH = 100
 const mockWindowWidth = 390
 const MEASURED_X = mockWindowWidth - HEADER_NATIVE_INSET - ISLAND_WIDTH
 
-const mockGlassSurface = jest.fn()
+const mockGlassPill = jest.fn()
 
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
   default: () => ({ fontScale: 1, height: 844, width: mockWindowWidth }),
 }))
 
-jest.mock('shared/ui', () => ({
-  GlassSurface: (props: unknown) => {
-    const { View: MockView } = jest.requireActual('react-native')
-    mockGlassSurface(props)
+jest.mock('shared/ui', () => {
+  const actual = jest.requireActual('shared/ui')
+  const { forwardRef } = jest.requireActual('react')
+  const { View: MockView } = jest.requireActual('react-native')
 
-    return <MockView testID='glass-surface' />
-  },
-}))
+  return {
+    ...actual,
+    GlassPill: forwardRef(
+      (
+        props: {
+          children?: ReactNode
+          onLayout?: ViewProps['onLayout']
+          style?: unknown
+          testID?: string
+        },
+        ref: Ref<ViewInstance>,
+      ) => {
+        mockGlassPill(props)
+
+        return (
+          <MockView ref={ref} style={props.style} testID={props.testID} onLayout={props.onLayout}>
+            {props.children}
+          </MockView>
+        )
+      },
+    ),
+  }
+})
 
 jest.mock('features/onboarding', () => ({
   OnboardingHelpRow: ({ children, tintColor }: { children: ReactNode; tintColor?: string }) => {
@@ -110,11 +130,11 @@ describe('<PlaylistActionsIsland>', () => {
 
     const host = getByTestId('playlist-actions-island')
 
-    expect(StyleSheet.flatten(host.props.style)).toMatchObject({ borderRadius: RADIUSES.round })
-    expect(mockGlassSurface).toHaveBeenCalledWith(
-      expect.objectContaining({ isLight: true, radius: RADIUSES.round }),
+    expect(StyleSheet.flatten(host.props.style)).toMatchObject({ flexDirection: 'row' })
+    expect(mockGlassPill).toHaveBeenCalledWith(
+      expect.objectContaining({ isLight: true, shape: 'capsule' }),
     )
-    expect(mockGlassSurface.mock.calls[0][0]).not.toHaveProperty('blurTarget')
+    expect(mockGlassPill.mock.calls[0][0]).not.toHaveProperty('blurTarget')
 
     await fireEvent(host, 'layout', {
       nativeEvent: { layout: { height: 52, width: ISLAND_WIDTH, x: 0, y: 0 } },

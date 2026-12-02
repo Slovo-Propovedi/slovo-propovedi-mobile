@@ -37,6 +37,7 @@ export const PlaylistActionsIsland = ({
   return (
     <PlaylistIslandGlass
       edge='right'
+      shape='capsule'
       isLight={isLight}
       style={styles.island}
       testID='playlist-actions-island'

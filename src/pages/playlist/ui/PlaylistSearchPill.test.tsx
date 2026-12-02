@@ -1,5 +1,6 @@
 import { createCtx } from '@reatom/framework'
 import { fireEvent, waitFor } from '@testing-library/react-native'
+import { type ReactNode } from 'react'
 import { StyleSheet } from 'react-native'
 import { renderWithProviders } from 'shared/mocks'
 import { DarkTheme, LightTheme } from 'shared/ui/theme'
@@ -13,6 +14,22 @@ jest.mock('shared/ui/theme', () => {
   const actual = jest.requireActual('shared/ui/theme')
 
   return { ...actual, useTheme: () => mockUseTheme() }
+})
+
+const mockGlassPill = jest.fn()
+
+jest.mock('shared/ui', () => {
+  const actual = jest.requireActual('shared/ui')
+  const { View: MockView } = jest.requireActual('react-native')
+
+  return {
+    ...actual,
+    GlassPill: (props: { children?: ReactNode; style?: unknown }) => {
+      mockGlassPill(props)
+
+      return <MockView style={props.style}>{props.children}</MockView>
+    },
+  }
 })
 
 const PLACEHOLDER = 'Поиск'
@@ -61,6 +78,14 @@ describe('<PlaylistSearchPill>', () => {
       node => StyleSheet.flatten(node.props.style)?.height === SEARCH_PILL_HEIGHT,
     )
     expect(fields).toHaveLength(1)
+  })
+
+  test('uses the shared glass capsule and opts out of the page blur target', async () => {
+    await renderWithProviders(<PlaylistSearchPill isVisible />)
+
+    expect(mockGlassPill).toHaveBeenCalledWith(
+      expect.objectContaining({ blurTarget: null, shape: 'capsule' }),
+    )
   })
 
   test('typing writes the page-local query and the clear chip empties it', async () => {

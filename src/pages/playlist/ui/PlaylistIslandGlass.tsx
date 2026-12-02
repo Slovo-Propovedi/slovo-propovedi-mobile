@@ -1,19 +1,16 @@
 import { type ReactNode, useRef, useState } from 'react'
 import {
   type StyleProp,
-  StyleSheet,
   useWindowDimensions,
-  View,
   type ViewInstance,
   type ViewStyle,
 } from 'react-native'
-import { GlassSurface, SLIDER_REST_INSET } from 'shared/ui'
-import { RADIUSES } from 'shared/ui/theme'
+import { GlassPill, type GlassPillShape, SLIDER_REST_INSET } from 'shared/ui'
 import { getIslandMargin } from '../lib/islandInset'
 
 /**
- * Shared host frame of the playlist top-bar islands. It renders the app-wide
- * `GlassSurface` with no explicit blur target, so it inherits the page target
+ * Shared host frame of the playlist top-bar islands. It renders the shared
+ * `GlassPill` with no explicit blur target, so it inherits the page target
  * exactly like the tab bar and the mini player. The native header is a sibling
  * of the page's `BlurTargetView`, never its descendant, so the Android dimezis
  * blur is safe here (the page-owned hero buttons do opt out with `null`).
@@ -25,23 +22,26 @@ import { getIslandMargin } from '../lib/islandInset'
  *
  * Only size/shape and spacing belong to the caller: the glass treatment is the
  * shared recipe, never a per-island fill or rim.
- * @param props - Island content, theme, host geometry and screen edge.
+ * @param props - Island content, theme, shape, host geometry and screen edge.
  * @param props.children - Buttons rendered above the glass.
  * @param props.edge - Screen edge the island hugs; selects the measured gutter.
  * @param props.isLight - Active theme, selecting the shared glass fill and rim.
- * @param props.style - Host geometry (circle vs capsule); not glass styling.
+ * @param props.shape - Pill shape; a circle centres/clips, a capsule lays out its row.
+ * @param props.style - Host geometry (size, spacing); not glass styling.
  * @param props.testID - Host identity for tests.
  */
 export const PlaylistIslandGlass = ({
   children,
   edge,
   isLight,
+  shape,
   style,
   testID,
 }: {
   children: ReactNode
   edge: 'left' | 'right'
   isLight: boolean
+  shape: GlassPillShape
   style?: StyleProp<ViewStyle>
   testID?: string
 }) => {
@@ -62,21 +62,15 @@ export const PlaylistIslandGlass = ({
   const edgeStyle = edge === 'left' ? { marginLeft: margin } : { marginRight: margin }
 
   return (
-    <View
+    <GlassPill
       ref={hostRef}
+      shape={shape}
       testID={testID}
+      isLight={isLight}
       onLayout={handleLayout}
-      style={[styles.host, edgeStyle, style]}
+      style={[edgeStyle, style]}
     >
-      <GlassSurface isLight={isLight} radius={RADIUSES.round} />
       {children}
-    </View>
+    </GlassPill>
   )
 }
-
-const styles = StyleSheet.create({
-  host: {
-    borderRadius: RADIUSES.round,
-    position: 'relative',
-  },
-})

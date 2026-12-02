@@ -39,6 +39,22 @@ jest.mock('@expo/vector-icons', () => ({
   },
 }))
 
+const mockGlassPill = jest.fn()
+
+jest.mock('shared/ui', () => {
+  const actual = jest.requireActual('shared/ui')
+  const { View: MockView } = jest.requireActual('react-native')
+
+  return {
+    ...actual,
+    GlassPill: (props: { children?: ReactNode; style?: unknown }) => {
+      mockGlassPill(props)
+
+      return <MockView style={props.style}>{props.children}</MockView>
+    },
+  }
+})
+
 jest.mock('expo-blur', () => {
   const { View } = jest.requireActual('react-native')
   return { BlurTargetView: View, BlurView: View }
@@ -157,6 +173,15 @@ describe('<PlaylistHeroControls>', () => {
 
     expect(pill).toBeDisabled()
     expect(pill).toHaveStyle({ opacity: 0.4 })
+  })
+
+  test('glass circles are the shared GlassPill and opt out of the page blur target', async () => {
+    await renderControls()
+
+    expect(mockGlassPill).toHaveBeenCalledTimes(2)
+    expect(mockGlassPill).toHaveBeenCalledWith(
+      expect.objectContaining({ blurTarget: null, shape: 'circle' }),
+    )
   })
 
   test('scroll-down button reveals the sermon list', async () => {

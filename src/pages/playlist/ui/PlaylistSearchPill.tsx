@@ -1,10 +1,10 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useAtom } from '@reatom/npm-react'
 import { useEffect, useRef } from 'react'
-import { Platform, StyleSheet, TextInput, type TextInputInstance, View } from 'react-native'
+import { Platform, StyleSheet, TextInput, type TextInputInstance } from 'react-native'
 import { SearchBarClearButton, SearchBarMicButton, useVoiceInput } from 'features/sermon-search'
 import { INPUT_LIMITS } from 'shared/lib/validation/inputLimits'
-import { GlassSurface } from 'shared/ui'
+import { GlassPill } from 'shared/ui'
 import { FONT_SIZES, INDENTS, RADIUSES, useTheme } from 'shared/ui/theme'
 import { SEARCH_PILL_HEIGHT } from '../lib/searchPillStretch'
 import { playlistSearchQueryAtom } from '../model'
@@ -51,13 +51,12 @@ export const PlaylistSearchPill = ({ isVisible }: { isVisible: boolean }) => {
   const isQueryEmpty = query.length === 0
 
   return (
-    <View style={styles.field}>
+    <GlassPill shape='capsule' isLight={isLight} blurTarget={null} style={styles.field}>
       {/* Same glass recipe as the tab-bar islands and the mini player
-          (`GlassSurface`, rounded, theme-tinted). `blurTarget={null}` only opts
+          (`GlassPill`, theme-tinted capsule). `blurTarget={null}` only opts
           out of the page's own Android blur target: a native blur of the page
           that contains this field would recurse (same reason the search page
           field and the playlist hero buttons do it). */}
-      <GlassSurface isLight={isLight} blurTarget={null} radius={RADIUSES.round} />
       <Ionicons name='search' size={MAGNIFIER_SIZE} color={currentTheme.text} />
       <TextInput
         value={query}
@@ -85,14 +84,13 @@ export const PlaylistSearchPill = ({ isVisible }: { isVisible: boolean }) => {
       ) : (
         <SearchBarClearButton onPress={handleClear} />
       )}
-    </View>
+    </GlassPill>
   )
 }
 
 const styles = StyleSheet.create({
   field: {
     alignItems: 'center',
-    borderRadius: RADIUSES.round,
     flexDirection: 'row',
     gap: INDENTS.lowest,
     height: SEARCH_PILL_HEIGHT,

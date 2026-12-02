@@ -25,6 +25,7 @@ export const PlaylistBackIsland = ({ isLight }: { isLight: boolean }) => {
   return (
     <PlaylistIslandGlass
       edge='left'
+      shape='circle'
       isLight={isLight}
       style={styles.island}
       testID='playlist-back-island'
@@ -46,9 +47,7 @@ const styles = StyleSheet.create({
     marginLeft: 8,
   },
   island: {
-    alignItems: 'center',
     height: BAR_CIRCLE_SIZE,
-    justifyContent: 'center',
     width: BAR_CIRCLE_SIZE,
   },
 })
