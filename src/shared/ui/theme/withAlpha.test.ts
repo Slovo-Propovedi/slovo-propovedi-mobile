@@ -1,5 +1,5 @@
 import { type ColorValue, Platform } from 'react-native'
-import { withAlpha } from './withAlpha'
+import { compositeOverBlack, withAlpha } from './withAlpha'
 
 describe('withAlpha', () => {
   test('appends alpha to a 6-digit hex color', () => {
@@ -34,5 +34,25 @@ describe('withAlpha', () => {
 
   test('returns a malformed hex string unchanged', () => {
     expect(withAlpha('#zzzzzz', 0.35)).toBe('#zzzzzz')
+  })
+})
+
+describe('compositeOverBlack', () => {
+  test('scales an opaque hex color under the black layer', () => {
+    expect(compositeOverBlack('#123456', 0.3)).toBe('rgba(13, 36, 60, 1)')
+  })
+
+  test('scales an rgb() color under the black layer', () => {
+    expect(compositeOverBlack('rgb(241, 96, 49)', 0.5)).toBe('rgba(121, 48, 25, 1)')
+  })
+
+  test('returns a named color string unchanged', () => {
+    expect(compositeOverBlack('red', 0.3)).toBe('red')
+  })
+
+  test('returns a non-string color value unchanged', () => {
+    const platformColor = Platform.select({ android: 'red', default: 'blue' }) as ColorValue
+
+    expect(compositeOverBlack(platformColor, 0.3)).toBe(platformColor)
   })
 })

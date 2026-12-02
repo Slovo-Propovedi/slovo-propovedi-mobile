@@ -46,6 +46,15 @@ const parseRgb = (rgb: string): null | Rgba => {
   return { alpha, blue, green, red }
 }
 
+const parseColor = (color: ColorValue): null | Rgba => {
+  if (typeof color !== 'string') return null
+
+  if (color.startsWith('#')) return parseHex(color)
+  if (color.startsWith('rgb')) return parseRgb(color)
+
+  return null
+}
+
 /**
  * Returns a color with the given alpha, for the theme's `primary` when a
  * less intense variant is needed (for example the ON track of a switch whose
@@ -59,15 +68,30 @@ const parseRgb = (rgb: string): null | Rgba => {
  * @param alpha - Target opacity in the 0..1 range.
  */
 export const withAlpha = (color: ColorValue, alpha: number): ColorValue => {
-  if (typeof color !== 'string') return color
-
-  const rgba = color.startsWith('#')
-    ? parseHex(color)
-    : color.startsWith('rgb')
-      ? parseRgb(color)
-      : null
+  const rgba = parseColor(color)
 
   if (!rgba) return color
 
   return `rgba(${rgba.red}, ${rgba.green}, ${rgba.blue}, ${alpha})`
+}
+
+/**
+ * Composites an OPAQUE color under a black layer of the given alpha. This is
+ * the color a flat black scrim leaves behind (channel × (1 − alpha)), used when
+ * an opaque layer above the scrim must paint the same result the scrimmed plane
+ * shows below it. Values that cannot be parsed are returned unchanged, matching
+ * `withAlpha`'s safe fallback.
+ * @param color - Opaque theme color value.
+ * @param alpha - Opacity of the black layer in the 0..1 range.
+ */
+export const compositeOverBlack = (color: ColorValue, alpha: number): ColorValue => {
+  const rgba = parseColor(color)
+
+  if (!rgba) return color
+
+  const scale = 1 - alpha
+
+  return `rgba(${Math.round(rgba.red * scale)}, ${Math.round(rgba.green * scale)}, ${Math.round(
+    rgba.blue * scale,
+  )}, 1)`
 }

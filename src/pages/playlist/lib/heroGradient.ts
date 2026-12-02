@@ -1,3 +1,4 @@
+import { getScrimmedColor } from 'shared/ui/dark-scrim'
 import { INDENTS, withAlpha } from 'shared/ui/theme'
 
 // Above this stop the artwork still peeks through the seam; from here the
@@ -19,10 +20,14 @@ const alpha = (color: string, value: number): string => {
 /**
  * Stops of the hero info gradient: clear at the very top (artwork peeks through
  * the seam), palette-dominant through the title band, solid by the controls row.
- * @param background - Resolved page background (palette dominant / brand).
+ * The colors are the page background as it reads under the shared `DarkScrim`:
+ * the gradient is an opaque layer above that scrim, so its solid stop must paint
+ * the same scrimmed dominant the list below shows — otherwise the solid zone
+ * would sit lighter than the page. No second scrim is added over the gradient.
+ * @param background - Raw resolved page background (palette dominant / brand).
  */
-export const getHeroGradientColors = (background: string): [string, string, string] => [
-  alpha(background, 0),
-  alpha(background, DOMINANT_ALPHA),
-  background,
-]
+export const getHeroGradientColors = (background: string): [string, string, string] => {
+  const scrimmed = getScrimmedColor(background)
+
+  return [alpha(scrimmed, 0), alpha(scrimmed, DOMINANT_ALPHA), scrimmed]
+}

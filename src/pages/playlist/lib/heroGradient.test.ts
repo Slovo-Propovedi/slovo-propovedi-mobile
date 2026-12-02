@@ -1,3 +1,4 @@
+import { getScrimmedColor } from 'shared/ui/dark-scrim'
 import { INDENTS } from 'shared/ui/theme'
 import {
   getHeroGradientColors,
@@ -6,12 +7,16 @@ import {
 } from './heroGradient'
 
 describe('getHeroGradientColors', () => {
-  test('fades from clear artwork to a palette-dominant band before the solid color', () => {
+  test('fades from clear artwork to a scrimmed palette band before the solid color', () => {
     expect(getHeroGradientColors('#123456')).toEqual([
-      'rgba(18, 52, 86, 0)',
-      'rgba(18, 52, 86, 0.8)',
-      '#123456',
+      'rgba(13, 36, 60, 0)',
+      'rgba(13, 36, 60, 0.8)',
+      'rgba(13, 36, 60, 1)',
     ])
+  })
+
+  test('paints the same scrimmed color the page background shows under the scrim', () => {
+    expect(getHeroGradientColors('#123456')[2]).toBe(getScrimmedColor('#123456'))
   })
 
   test('reaches the palette-dominant stop by the title band, not past it', () => {
