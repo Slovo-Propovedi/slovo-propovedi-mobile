@@ -6,11 +6,11 @@ import { isShareSupported } from 'shared/lib/isShareSupported'
 import { Modal } from 'shared/ui/modal'
 import { FONT_SIZES, INDENTS, RADIUSES, useTheme } from 'shared/ui/theme'
 import { PlaylistMenuRow } from './PlaylistMenuRow'
-import { SHARE_TEXT } from './PlaylistShareMenuItem'
 
 const ICON_SIZE = 18
 const SEND_ICON = 'share-outline'
 const COPY_ICON = 'copy-outline'
+const SHARE_TEXT = 'Поделиться плейлистом'
 const SEND_TEXT = 'Отправить ссылку'
 const COPY_TEXT = 'Копировать ссылку'
 const QR_SIZE = 220

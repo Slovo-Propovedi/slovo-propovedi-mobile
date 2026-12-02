@@ -1,4 +1,3 @@
-import { useCallback } from 'react'
 import { ErrorModal } from 'shared/ui/error-modal'
 import { buildAddAllToPlaylistHandler } from '../lib/buildAddAllToPlaylistHandler'
 import { useLocalPlaylistPublish } from '../lib/useLocalPlaylistPublish'
@@ -7,13 +6,10 @@ import { usePlaylistHistoryMenu } from '../lib/usePlaylistHistoryMenu'
 import { usePlaylistManagementMenu } from '../lib/usePlaylistManagementMenu'
 import { usePlaylistMenuTourActions } from '../lib/usePlaylistMenuTourActions'
 import { usePlaylistOfflineMenu } from '../lib/usePlaylistOfflineMenu'
-import { usePlaylistShare } from '../lib/usePlaylistShare'
-import { usePlaylistShareTourActions } from '../lib/usePlaylistShareTourActions'
 import { PlaylistHeaderActions } from './PlaylistHeaderActions'
 import { PlaylistHeaderDialogs } from './PlaylistHeaderDialogs'
 import { type PlaylistHeaderMenuProps } from './PlaylistHeaderMenu.types'
 import { PlaylistHeaderMenuDropdown } from './PlaylistHeaderMenuDropdown'
-import { PlaylistShareModal } from './PlaylistShareModal'
 
 export const PlaylistHeaderMenu = ({
   accessibilityLabel = 'Меню плейлиста',
@@ -43,16 +39,7 @@ export const PlaylistHeaderMenu = ({
     setMenuVisible,
   } = offlineMenu
 
-  const closeMenuSetter = useCallback(() => setMenuVisible(false), [setMenuVisible])
-
-  const share = usePlaylistShare(playlist, closeMenuSetter)
-  const closeMenu = usePlaylistMenuTourActions(
-    handleOpenMenu,
-    setMenuVisible,
-    share.closeShareModal,
-  )
-
-  usePlaylistShareTourActions(share.openShareModal)
+  const closeMenu = usePlaylistMenuTourActions(handleOpenMenu, setMenuVisible)
 
   const addAllHandler = buildAddAllToPlaylistHandler(onAddAllToPlaylist, playlist, closeMenu)
   const historyMenu = usePlaylistHistoryMenu(playlist, closeMenu)
@@ -88,8 +75,6 @@ export const PlaylistHeaderMenu = ({
         isCaching={isCaching}
         canPublish={canPublish}
         onPublish={handlePublish}
-        onShare={share.openShareModal}
-        isShareDisabled={!share.canShare}
         onStopCaching={handleStopCaching}
         onAddAllToPlaylist={addAllHandler}
         canMarkAll={historyMenu.canMarkAll}
@@ -104,16 +89,6 @@ export const PlaylistHeaderMenu = ({
         isAddAllToOfflineDisabled={isAddAllToOfflineDisabled}
         canRemoveFromHistory={historyMenu.canRemoveFromHistory}
       />
-
-      {share.shareUrl !== null && (
-        <PlaylistShareModal
-          url={share.shareUrl}
-          onClose={share.closeShareModal}
-          isVisible={share.isShareModalVisible}
-          onCopy={() => void share.copyShareLink()}
-          onShare={() => void share.sendShareLink()}
-        />
-      )}
 
       <PlaylistHeaderDialogs
         tracksData={tracksData}

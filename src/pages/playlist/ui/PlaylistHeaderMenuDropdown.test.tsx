@@ -2,7 +2,6 @@ import { fireEvent, render, screen } from '@testing-library/react-native'
 import { PlaylistHeaderMenuDropdown } from './PlaylistHeaderMenuDropdown'
 import { PlaylistHistoryMenuItem } from './PlaylistHistoryMenuItem'
 import { PlaylistOfflineMenuItem } from './PlaylistOfflineMenuItem'
-import { PlaylistShareMenuItem } from './PlaylistShareMenuItem'
 
 jest.mock('shared/ui/theme', () => {
   const actual = jest.requireActual('shared/ui/theme')
@@ -69,7 +68,6 @@ const ALL_CACHED_TEXT = 'Плейлист в офлайне'
 const CLEAR_CACHE_TEXT = 'Удалить из офлайн все'
 const MARK_ALL_TEXT = 'Пометить все прослушанными'
 const REMOVE_TEXT = 'Удалить проповеди из истории'
-const SHARE_TEXT = 'Поделиться плейлистом'
 const PUBLISH_TEXT = 'Добавить в глобальные'
 const DELETE_TEXT = 'Удалить плейлист'
 const CLEAR_TEXT = 'Очистить плейлист'
@@ -87,7 +85,6 @@ const defaultProps = {
   isCaching: false,
   isClearCacheDisabled: false,
   isOfflineItemsVisible: true,
-  isShareDisabled: false,
   onAddAllToOffline: jest.fn(),
   onClear: jest.fn(),
   onClearCache: jest.fn(),
@@ -96,7 +93,6 @@ const defaultProps = {
   onMarkAll: jest.fn(),
   onPublish: jest.fn(),
   onRemoveFromHistory: jest.fn(),
-  onShare: jest.fn(),
   onStopCaching: jest.fn(),
   visible: true,
 }
@@ -202,30 +198,6 @@ describe('<PlaylistHeaderMenuDropdown>', () => {
 
     expect(screen.getByText(ADD_ALL_TO_OFFLINE_TEXT)).toBeTruthy()
     expect(screen.getByText(CLEAR_CACHE_TEXT)).toBeTruthy()
-  })
-
-  test('always renders the share item', async () => {
-    await renderDropdown()
-
-    expect(screen.getByText(SHARE_TEXT)).toBeTruthy()
-  })
-
-  test('fires onShare when the share item is pressed', async () => {
-    const onShare = jest.fn()
-    await renderDropdown({ onShare })
-
-    fireEvent.press(screen.getByText(SHARE_TEXT))
-
-    expect(onShare).toHaveBeenCalledTimes(1)
-  })
-
-  test('does not fire onShare when the share item is disabled', async () => {
-    const onShare = jest.fn()
-    await renderDropdown({ isShareDisabled: true, onShare })
-
-    fireEvent.press(screen.getByText(SHARE_TEXT))
-
-    expect(onShare).not.toHaveBeenCalled()
   })
 
   test('hides the add-all-to-playlist item without a callback (player sheet)', async () => {
@@ -343,7 +315,6 @@ describe('<PlaylistHeaderMenuDropdown>', () => {
     })
 
     const ids = [
-      'playlist.menu-share',
       'playlist.menu-add-all',
       'playlist.menu-publish',
       'playlist.menu-offline-add',
@@ -365,25 +336,25 @@ describe('<PlaylistHeaderMenuDropdown> dividers', () => {
     jest.clearAllMocks()
   })
 
-  const countDividers = () => screen.getAllByText(DIVIDER_TEXT).length
+  const countDividers = () => screen.queryAllByText(DIVIDER_TEXT).length
 
-  test('renders a single divider before the offline group', async () => {
+  test('leads with the offline group without a divider', async () => {
     await renderDropdown()
 
-    expect(countDividers()).toBe(1)
+    expect(countDividers()).toBe(0)
   })
 
-  test('adds a divider between the share row and the batch rows', async () => {
+  test('separates the offline group from the batch rows', async () => {
     await renderDropdown({ onAddAllToPlaylist: jest.fn() })
 
-    expect(countDividers()).toBe(2)
+    expect(countDividers()).toBe(1)
   })
 
   test('separates history and destructive groups from the rest', async () => {
     await renderDropdown({ canClear: true, canMarkAll: true })
 
-    // offline leading + history + destructive
-    expect(countDividers()).toBe(3)
+    // offline|history + history|destructive
+    expect(countDividers()).toBe(2)
   })
 
   test('renders exactly one divider per non-empty group boundary', async () => {
@@ -396,15 +367,15 @@ describe('<PlaylistHeaderMenuDropdown> dividers', () => {
       onAddAllToPlaylist: jest.fn(),
     })
 
-    // share|batch, batch|offline, offline|history, history|destructive
-    expect(countDividers()).toBe(4)
+    // batch|offline, offline|history, history|destructive
+    expect(countDividers()).toBe(3)
   })
 
   test('keeps one divider per boundary when batch and offline groups are hidden', async () => {
     await renderDropdown({ canClear: true, canMarkAll: true, isOfflineItemsVisible: false })
 
-    // history + destructive
-    expect(countDividers()).toBe(2)
+    // history leads bare, then destructive
+    expect(countDividers()).toBe(1)
   })
 })
 
@@ -440,25 +411,5 @@ describe('<PlaylistHistoryMenuItem>', () => {
     fireEvent.press(screen.getByText('Mark all'))
 
     expect(onPress).toHaveBeenCalledTimes(1)
-  })
-})
-
-describe('<PlaylistShareMenuItem>', () => {
-  test('calls onPress when not disabled', async () => {
-    const onPress = jest.fn()
-    await render(<PlaylistShareMenuItem text='Share' onPress={onPress} />)
-
-    fireEvent.press(screen.getByText('Share'))
-
-    expect(onPress).toHaveBeenCalledTimes(1)
-  })
-
-  test('does not call onPress when disabled', async () => {
-    const onPress = jest.fn()
-    await render(<PlaylistShareMenuItem isDisabled text='Share' onPress={onPress} />)
-
-    fireEvent.press(screen.getByText('Share'))
-
-    expect(onPress).not.toHaveBeenCalled()
   })
 })

@@ -27,6 +27,7 @@ jest.mock('@expo/vector-icons', () => {
 
 jest.mock('features/onboarding', () => ({
   OnboardingTarget: ({ children }: { children: ReactNode }) => <>{children}</>,
+  useTourActionRegistrar: jest.fn(),
 }))
 
 jest.mock('shared/routing', () => ({
@@ -38,7 +39,15 @@ jest.mock('expo-router', () => ({
 }))
 
 jest.mock('../lib/usePlaylistShare', () => ({
-  usePlaylistShare: () => ({ canShare: true, sendShareLink: jest.fn() }),
+  usePlaylistShare: () => ({
+    canShare: true,
+    closeShareModal: jest.fn(),
+    copyShareLink: jest.fn(),
+    isShareModalVisible: false,
+    openShareModal: jest.fn(),
+    sendShareLink: jest.fn(),
+    shareUrl: null,
+  }),
 }))
 
 const PLAYLIST: PlaylistData = {

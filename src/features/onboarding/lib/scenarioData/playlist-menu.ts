@@ -20,12 +20,6 @@ export const playlistMenuScenario: OnboardingScenario = {
     },
     {
       skipIfMissing: true,
-      targetId: 'playlist.menu-share',
-      text: 'Отправьте плейлист ссылкой — например, в мессенджер.',
-      title: 'Поделиться',
-    },
-    {
-      skipIfMissing: true,
       targetId: 'playlist.menu-add-all',
       text: 'Добавьте все проповеди плейлиста в другой ваш плейлист.',
       title: 'Добавить все проповеди',

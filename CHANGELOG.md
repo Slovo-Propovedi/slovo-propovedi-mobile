@@ -15,7 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Playlist screen gets an artwork-led hero: the blurred cover fades into the artwork's dominant color, the title sits on that seam, and a controls row adds an icon-only play pill, an offline button with live add/stop/cached states and a button that scrolls straight to the track list; the description expands from two lines with «ЕЩЁ», and the header/list rule became an inset divider aligned with the sliders' rest line
-- The playlist screen's top bar is now two floating glass islands over the artwork: back on the left, and help, edit (local playlists), direct share and the dots menu in one capsule on the right; the dots menu keeps its QR share item
+- The playlist screen's top bar is now two floating glass islands over the artwork: back on the left, and help, edit (local playlists), share and the dots menu in one capsule on the right; the share button opens the QR share modal directly (the system share sheet stays one tap away inside it via «Отправить ссылку»), and the dots menu no longer carries a share item
 - The playlist screen's islands now stand as tall as the expanded mini-player (60 dp), the back chevron and the help/edit/share/menu glyphs grow one step inside unchanged buttons, and the hero offline/scroll glyphs grow one step inside the unchanged circles
 - Track and playlist rows are flat — the card fill and corner radius are gone — with separators that start at the text column and run flush right, and a full-width rule above each list's first row on the offline and listening-history screens
 - Scrolling the recent searches, a preacher's sermons or the Read tab now collapses the floating bar and mini-player just like Listen
@@ -65,6 +65,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Wide layout: page titles that duplicate the tab labels are not rendered at all, and their actions float in a fixed top-right overlay at the island's vertical middle; the mini-player keeps its full toolbar at every width
 
 ### Fixed
+
 - Rotation paints the correct top and side insets from the first post-rotation commit and keeps them there: the native WindowInsets dispatch feeds the per-orientation inset cache as a trusted early source, so the content is repositioned by that commit instead of waiting for the late safe-area delivery, and the cached values take over in the same commit — the content never settles under the camera cutout (a short transient on slow devices is documented) and rotating back no longer over-pads
 - The search circle in the collapsed bottom bar responds to taps again (Android): its hit-test host had no height and the touch fell through to the page behind it
 - The mini-player pill keeps its position through a rotation: it is centred natively by its host column instead of by a JS-computed screen offset that lagged behind the island

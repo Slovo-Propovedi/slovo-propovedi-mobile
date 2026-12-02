@@ -62,14 +62,14 @@ const mockCanGoBack = jest.fn(() => false)
 const mockPathname = jest.fn(() => '/listen')
 const mockRouterBack = jest.fn()
 const mockRouterReplace = jest.fn()
-const mockSendShareLink = jest.fn()
+const mockOpenShareModal = jest.fn()
 const mockUsePlaylistShare = jest.fn((..._args: unknown[]) => ({
   canShare: true,
   closeShareModal: jest.fn(),
   copyShareLink: jest.fn(),
   isShareModalVisible: false,
-  openShareModal: jest.fn(),
-  sendShareLink: mockSendShareLink,
+  openShareModal: mockOpenShareModal,
+  sendShareLink: jest.fn(),
   shareUrl: null,
 }))
 
@@ -865,14 +865,14 @@ describe('<PlaylistScreen> glass top-bar islands', () => {
     expect(actions.getByText(MENU_TARGET_TEXT)).toBeTruthy()
   })
 
-  test('share island button triggers the direct share flow', async () => {
+  test('share island button opens the share modal', async () => {
     const ctx = createCtx()
     await renderLoaded(ctx)
 
     const actions = await renderHeaderMenu(ctx)
     await fireEvent.press(actions.getByRole('button', { name: SHARE_LABEL }))
 
-    expect(mockSendShareLink).toHaveBeenCalledTimes(1)
+    expect(mockOpenShareModal).toHaveBeenCalledTimes(1)
   })
 
   test('shows the edit pencil for a local non-favorites playlist', async () => {

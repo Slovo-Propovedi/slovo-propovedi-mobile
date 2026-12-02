@@ -141,6 +141,7 @@ const MENU_BUTTON_LABEL = 'Меню плейлиста'
 const OPEN_MENU_ACTION = 'open-playlist-menu'
 const CLOSE_MENU_ACTION = 'close-playlist-menu'
 const SHARE_ROW_TEXT = 'Поделиться плейлистом'
+const OFFLINE_ADD_TEXT = 'Добавить все в офлайн'
 
 const openMenu = async () => {
   const utils = await renderMenu()
@@ -189,13 +190,13 @@ describe('<PlaylistHeaderMenu>', () => {
       .mocked(useTourActionRegistrar)
       .mock.calls.find(([id]) => id === OPEN_MENU_ACTION)?.[1]
     expect(action).toBeDefined()
-    expect(screen.queryByText(SHARE_ROW_TEXT)).toBeNull()
+    expect(screen.queryByText(OFFLINE_ADD_TEXT)).toBeNull()
 
     await act(async () => {
       action?.()
     })
 
-    expect(screen.getByText(SHARE_ROW_TEXT)).toBeTruthy()
+    expect(screen.getByText(OFFLINE_ADD_TEXT)).toBeTruthy()
   })
 
   test('registers the close-menu tour action, which closes the dropdown', async () => {
@@ -205,11 +206,17 @@ describe('<PlaylistHeaderMenu>', () => {
       .mocked(useTourActionRegistrar)
       .mock.calls.find(([id]) => id === CLOSE_MENU_ACTION)?.[1]
     expect(action).toBeDefined()
-    expect(screen.getByText(SHARE_ROW_TEXT)).toBeTruthy()
+    expect(screen.getByText(OFFLINE_ADD_TEXT)).toBeTruthy()
 
     await act(async () => {
       action?.()
     })
+
+    expect(screen.queryByText(OFFLINE_ADD_TEXT)).toBeNull()
+  })
+
+  test('no longer renders the share item in the menu', async () => {
+    await openMenu()
 
     expect(screen.queryByText(SHARE_ROW_TEXT)).toBeNull()
   })

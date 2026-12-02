@@ -41,12 +41,10 @@ const makePlaylist = (id: string): PlaylistData => ({
 const renderShare = async (id: string, playlists?: LocalPlaylistData[]) => {
   const ctx = createCtx()
   if (playlists) myPlaylistsAtom(ctx, playlists)
-  const onCloseMenu = jest.fn()
-  const { result } = await renderHookWithProviders(
-    () => usePlaylistShare(makePlaylist(id), onCloseMenu),
-    { ctx },
-  )
-  return { ctx, onCloseMenu, result }
+  const { result } = await renderHookWithProviders(() => usePlaylistShare(makePlaylist(id)), {
+    ctx,
+  })
+  return { ctx, result }
 }
 
 const openModal = async (openShareModal: () => void) => {
@@ -66,14 +64,13 @@ describe('usePlaylistShare', () => {
   })
 
   test('canShare is false for a placeholder id and openShareModal is a no-op', async () => {
-    const { onCloseMenu, result } = await renderShare('default')
+    const { result } = await renderShare('default')
 
     expect(result.current.canShare).toBe(false)
     expect(result.current.shareUrl).toBeNull()
 
     await openModal(result.current.openShareModal)
 
-    expect(onCloseMenu).not.toHaveBeenCalled()
     expect(result.current.isShareModalVisible).toBe(false)
   })
   test('canShare is false for favorites even though it is local', async () => {
@@ -83,15 +80,14 @@ describe('usePlaylistShare', () => {
     expect(result.current.shareUrl).toBeNull()
   })
 
-  test('openShareModal closes the menu and reveals the modal with the server URL', async () => {
-    const { onCloseMenu, result } = await renderShare(VALID_UUID)
+  test('openShareModal reveals the modal with the server URL', async () => {
+    const { result } = await renderShare(VALID_UUID)
 
     expect(result.current.canShare).toBe(true)
     expect(result.current.shareUrl).toBe(buildPlaylistShareUrl(VALID_UUID))
 
     await openModal(result.current.openShareModal)
 
-    expect(onCloseMenu).toHaveBeenCalledTimes(1)
     expect(result.current.isShareModalVisible).toBe(true)
   })
 
@@ -102,7 +98,7 @@ describe('usePlaylistShare', () => {
       sermons: [],
       title: PLAYLIST_TITLE,
     }
-    const { onCloseMenu, result } = await renderShare('local-1', [FAVORITES_PLAYLIST, local])
+    const { result } = await renderShare('local-1', [FAVORITES_PLAYLIST, local])
 
     expect(result.current.shareUrl).toBe(
       buildCustomPlaylistShareUrl({ sermonIds: ['s-1', 's-2'], title: PLAYLIST_TITLE }),
@@ -110,7 +106,6 @@ describe('usePlaylistShare', () => {
 
     await openModal(result.current.openShareModal)
 
-    expect(onCloseMenu).toHaveBeenCalledTimes(1)
     expect(result.current.isShareModalVisible).toBe(true)
   })
 

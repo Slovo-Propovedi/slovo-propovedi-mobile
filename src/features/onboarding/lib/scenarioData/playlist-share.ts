@@ -1,5 +1,7 @@
 import { type OnboardingScenario } from '../scenarios'
 
+const SHARE_TARGET_ID = 'playlist.share'
+
 export const playlistShareScenario: OnboardingScenario = {
   description: 'QR-код, копирование и отправка ссылки на плейлист',
   icon: 'share-outline',
@@ -11,22 +13,14 @@ export const playlistShareScenario: OnboardingScenario = {
       title: 'Поделиться плейлистом',
     },
     {
-      tapActionId: 'open-playlist-menu',
-      tapTargetId: 'playlist.menu',
-      targetId: 'playlist.menu',
-      text: 'Открываем меню плейлиста.',
-      title: 'Меню плейлиста',
-    },
-    {
-      skipIfMissing: true,
-      targetId: 'playlist.menu-share',
-      text: 'Пункт открывает окно «Поделиться плейлистом».',
-      title: 'Поделиться',
+      targetId: SHARE_TARGET_ID,
+      text: 'Кнопка «Поделиться плейлистом» в верхней панели открывает окно шеринга.',
+      title: 'Кнопка «Поделиться»',
     },
     {
       tapActionId: 'open-playlist-share',
-      tapTargetId: 'playlist.menu-share',
-      targetId: 'playlist.menu-share',
+      tapTargetId: SHARE_TARGET_ID,
+      targetId: SHARE_TARGET_ID,
       text: 'Открываем окно и покажем кнопки.',
       title: 'Окно шеринга',
     },
@@ -52,7 +46,7 @@ export const playlistShareScenario: OnboardingScenario = {
       title: 'Отправить ссылку',
     },
     {
-      actionOnEnterId: 'close-playlist-menu',
+      actionOnEnterId: 'close-playlist-share',
       presentOnTop: true,
       text: 'Наведите камеру на QR-код, скопируйте или отправьте ссылку — плейлист появится у получателя со всеми проповедями.',
       title: 'Готово',

@@ -172,7 +172,7 @@ describe('useStepNavigation skipIfMissing cards', () => {
   const PLAYLIST_MENU = scenariosById['playlist-menu']
 
   test('skips forward a hidden card whose target never registers', async () => {
-    // playlist-menu deck index 1 is the `skipIfMissing` «share» card.
+    // playlist-menu deck index 1 is the `skipIfMissing` «add all» card.
     const { ctx } = await renderNavigation(PLAYLIST_MENU, 1)
 
     await waitFor(
@@ -188,7 +188,7 @@ describe('useStepNavigation skipIfMissing cards', () => {
 
   test('skips a hidden card instantly when a sibling target has registered', async () => {
     const { ctx } = await renderNavigation(PLAYLIST_MENU, 1, {
-      'playlist.menu-add-all': { 'instance-1': TARGET_RECT },
+      'playlist.menu-publish': { 'instance-1': TARGET_RECT },
     })
 
     await waitFor(
@@ -218,7 +218,7 @@ describe('useStepNavigation skipIfMissing cards', () => {
 
   test('does not skip a hidden-capable card whose target is registered', async () => {
     const { ctx } = await renderNavigation(PLAYLIST_MENU, 1, {
-      'playlist.menu-share': { 'instance-1': TARGET_RECT },
+      'playlist.menu-add-all': { 'instance-1': TARGET_RECT },
     })
 
     await act(async () => {

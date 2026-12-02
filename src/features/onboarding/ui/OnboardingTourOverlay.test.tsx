@@ -344,16 +344,15 @@ describe('<OnboardingTourOverlay>', () => {
     const MENU_RECT: OnboardingTargetRect = { height: 40, width: 200, x: 10, y: 300 }
 
     // A server playlist hides publish/clear/delete, so three menu cards are dropped and
-    // the interactive sermon-menu card is the last visible one: 7 cards of 7.
-    const { getByText, queryByText } = await renderAtDeck('playlist-menu', 9, {
+    // the interactive sermon-menu card is the last visible one: 6 cards of 6.
+    const { getByText, queryByText } = await renderAtDeck('playlist-menu', 8, {
       'playlist.menu-add-all': instances(MENU_RECT),
       'playlist.menu-history-mark': instances(MENU_RECT),
       'playlist.menu-offline-add': instances(MENU_RECT),
       'playlist.menu-offline-remove': instances(MENU_RECT),
-      'playlist.menu-share': instances(MENU_RECT),
     })
 
-    expect(getByText('Шаг 7 из 7')).toBeTruthy()
+    expect(getByText('Шаг 6 из 6')).toBeTruthy()
     expect(getByText(DONE_LABEL)).toBeTruthy()
     expect(queryByText(NEXT_LABEL)).toBeNull()
   })
@@ -589,7 +588,7 @@ describe('<OnboardingTourOverlay>', () => {
 
     const { getByTestId, getByText, queryByTestId, queryByText } = await renderAtDeck(
       'playlist-menu',
-      9,
+      8,
       { 'playlist.first-row': instances(ROW_RECT) },
     )
 
@@ -605,7 +604,7 @@ describe('<OnboardingTourOverlay>', () => {
     registerTourAction('close-playlist-menu', action)
 
     const ROW_RECT: OnboardingTargetRect = { height: 80, width: 320, x: 0, y: 400 }
-    const { rerender } = await renderAtDeck('playlist-menu', 9, {
+    const { rerender } = await renderAtDeck('playlist-menu', 8, {
       'playlist.first-row': instances(ROW_RECT),
     })
 

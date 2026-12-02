@@ -7,6 +7,7 @@ import { buildTourDeck, resolveDeckProgress } from './tourDeck'
 const FIRST_ROW_TARGET_ID = 'playlist.first-row'
 const ROW_MENU_ADD_TARGET_ID = 'playlist.row-menu-add'
 const OFFLINE_ITEM_TARGET_ID = 'more.offline-item'
+const SHARE_TARGET_ID = 'playlist.share'
 
 describe('onboarding scenario data', () => {
   test('welcome runs eight steps and ends on the tours setting', () => {
@@ -439,15 +440,14 @@ describe('onboarding scenario data', () => {
 
     expect(playlistMenu.title).toBe('Экран плейлиста')
     expect(playlistMenu.screens).toEqual(['/listen/playlist'])
-    expect(playlistMenu.steps).toHaveLength(11)
+    expect(playlistMenu.steps).toHaveLength(10)
     expect(playlistMenu.steps[0].targetId).toBe('playlist.playback')
     expect(playlistMenu.steps[1].targetId).toBe('playlist.menu')
     expect(playlistMenu.steps[1].tapTargetId).toBe('playlist.menu')
     expect(playlistMenu.steps[1].tapActionId).toBe('open-playlist-menu')
-    // Steps 2..9 are the header menu items; step 10 is the pass-through card
+    // Steps 2..8 are the header menu items; step 9 is the pass-through card
     // anchored to the first sermon row.
-    expect(playlistMenu.steps.slice(2, 10).map(step => step.targetId)).toEqual([
-      'playlist.menu-share',
+    expect(playlistMenu.steps.slice(2, 9).map(step => step.targetId)).toEqual([
       'playlist.menu-add-all',
       'playlist.menu-publish',
       'playlist.menu-offline-add',
@@ -463,11 +463,11 @@ describe('onboarding scenario data', () => {
     expect(playlistMenu.steps[offlineRemoveIndex - 1].targetId).toBe('playlist.menu-offline-add')
     // Every menu item may be absent (admin/local-only/feature-gated): the tour
     // drops its step instead of spotlighting a hidden row.
-    expect(playlistMenu.steps.slice(2, 10).every(step => step.skipIfMissing === true)).toBe(true)
-    expect(playlistMenu.steps[10].interactive).toBe(true)
-    expect(playlistMenu.steps[10].targetId).toBe(FIRST_ROW_TARGET_ID)
-    expect(playlistMenu.steps[10].areaTargetIds).toEqual([FIRST_ROW_TARGET_ID])
-    expect(playlistMenu.steps[10].actionOnEnterId).toBe('close-playlist-menu')
+    expect(playlistMenu.steps.slice(2, 9).every(step => step.skipIfMissing === true)).toBe(true)
+    expect(playlistMenu.steps[9].interactive).toBe(true)
+    expect(playlistMenu.steps[9].targetId).toBe(FIRST_ROW_TARGET_ID)
+    expect(playlistMenu.steps[9].areaTargetIds).toEqual([FIRST_ROW_TARGET_ID])
+    expect(playlistMenu.steps[9].actionOnEnterId).toBe('close-playlist-menu')
   })
 
   test('favorites tour explains the row-menu favorite item and where the playlist lives', () => {
@@ -579,48 +579,42 @@ describe('onboarding scenario data', () => {
     expect(deck[5].entryStepIndexes).toEqual([7])
   })
 
-  test('playlist-share walks the header menu into the share modal and ends on «Готово»', () => {
+  test('playlist-share opens the share modal from the island button', () => {
     const playlistShare = scenariosById['playlist-share']
 
     expect(playlistShare.title).toBe('Поделиться плейлистом')
     expect(playlistShare.screens).toEqual(['/listen/playlist'])
-    expect(playlistShare.steps).toHaveLength(8)
+    expect(playlistShare.steps).toHaveLength(7)
     expect(playlistShare.steps[0].targetId).toBeUndefined()
     expect(playlistShare.steps[0].tapTargetId).toBeUndefined()
-    // The intro card's exit visualization opens the header menu itself.
-    expect(playlistShare.steps[1].targetId).toBe('playlist.menu')
-    expect(playlistShare.steps[1].tapTargetId).toBe('playlist.menu')
-    expect(playlistShare.steps[1].tapActionId).toBe('open-playlist-menu')
-    // The «Поделиться» row may be absent: the tour drops its card instead of
-    // spotlighting a hidden item. Its exit visualization opens the share modal.
-    expect(playlistShare.steps[2].targetId).toBe('playlist.menu-share')
-    expect(playlistShare.steps[2].skipIfMissing).toBe(true)
-    expect(playlistShare.steps[3].targetId).toBe('playlist.menu-share')
-    expect(playlistShare.steps[3].tapTargetId).toBe('playlist.menu-share')
-    expect(playlistShare.steps[3].tapActionId).toBe('open-playlist-share')
+    // The intro card's exit visualization spotlights the island share button and
+    // opens the share modal from it.
+    expect(playlistShare.steps[1].targetId).toBe(SHARE_TARGET_ID)
+    expect(playlistShare.steps[2].targetId).toBe(SHARE_TARGET_ID)
+    expect(playlistShare.steps[2].tapTargetId).toBe(SHARE_TARGET_ID)
+    expect(playlistShare.steps[2].tapActionId).toBe('open-playlist-share')
     // The three modal cards re-present the tour window above the app modal.
-    expect(playlistShare.steps[4].targetId).toBe('playlist.share-modal-qr')
+    expect(playlistShare.steps[3].targetId).toBe('playlist.share-modal-qr')
+    expect(playlistShare.steps[3].presentOnTop).toBe(true)
+    expect(playlistShare.steps[3].skipIfMissing).toBe(true)
+    expect(playlistShare.steps[4].targetId).toBe('playlist.share-modal-copy')
     expect(playlistShare.steps[4].presentOnTop).toBe(true)
     expect(playlistShare.steps[4].skipIfMissing).toBe(true)
-    expect(playlistShare.steps[5].targetId).toBe('playlist.share-modal-copy')
+    expect(playlistShare.steps[5].targetId).toBe('playlist.share-modal-send')
     expect(playlistShare.steps[5].presentOnTop).toBe(true)
     expect(playlistShare.steps[5].skipIfMissing).toBe(true)
-    expect(playlistShare.steps[6].targetId).toBe('playlist.share-modal-send')
+    // The final targetless card re-presents on top and closes the modal on enter.
+    expect(playlistShare.steps[6].targetId).toBeUndefined()
     expect(playlistShare.steps[6].presentOnTop).toBe(true)
-    expect(playlistShare.steps[6].skipIfMissing).toBe(true)
-    // The final targetless card re-presents on top and closes the menu on enter.
-    expect(playlistShare.steps[7].targetId).toBeUndefined()
-    expect(playlistShare.steps[7].presentOnTop).toBe(true)
-    expect(playlistShare.steps[7].actionOnEnterId).toBe('close-playlist-menu')
+    expect(playlistShare.steps[6].actionOnEnterId).toBe('close-playlist-share')
   })
 
-  test('playlist-share folds its two exit visualizations into six cards', () => {
+  test('playlist-share folds its exit visualization into six cards', () => {
     const deck = buildTourDeck(scenariosById['playlist-share'].steps)
 
     expect(deck).toHaveLength(6)
-    expect(deck.map(entry => entry.cardIndex)).toEqual([0, 2, 4, 5, 6, 7])
-    expect(deck[0].exitStepIndexes).toEqual([1])
-    expect(deck[1].exitStepIndexes).toEqual([3])
+    expect(deck.map(entry => entry.cardIndex)).toEqual([0, 1, 3, 4, 5, 6])
+    expect(deck[1].exitStepIndexes).toEqual([2])
   })
 
   test('the playlist screen offers five local tours', () => {
