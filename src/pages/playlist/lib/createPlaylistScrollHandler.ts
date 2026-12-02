@@ -2,11 +2,11 @@ import { type ScrollHandlers, type SharedValue, withSpring } from 'react-native-
 import { scheduleOnRN } from 'react-native-worklets'
 import { nextBarCollapsedState } from 'shared/ui/layout'
 import { resolveScrollPillAction } from './searchPillInput'
-import { SEARCH_PILL_HEIGHT, SEARCH_PILL_SPRING } from './searchPillStretch'
+import { CONTENT_PULL_SPRING } from './searchPillStretch'
 
 interface PlaylistScrollHandlerParams {
   applyBarCollapsed: (isCollapsed: boolean) => void
-  exposed: SharedValue<number>
+  contentPull: SharedValue<number>
   isPullActive: SharedValue<boolean>
   isQueryEmpty: SharedValue<boolean>
   isRevealed: SharedValue<boolean>
@@ -20,12 +20,14 @@ interface PlaylistScrollHandlerParams {
 /**
  * Builds the playlist's single scroll worklet: it drives the search pill's
  * scroll branch (iOS-style momentum overscroll; the pull gesture owns the
- * stretch while active) and the floating bottom bar's collapse state. It is a
- * plain factory because the worklet mutates its shared-value inputs; the hook
- * that owns those values only wires it into `useAnimatedScrollHandler`.
+ * content yield while active) and the floating bottom bar's collapse state. The
+ * yield is a wrapper translateY written here, never a scroll offset, so the
+ * bar logic keeps reading the real `scrollY`. It is a plain factory because the
+ * worklet mutates its shared-value inputs; the hook that owns those values only
+ * wires it into `useAnimatedScrollHandler`.
  * @param params - Pill shared state, the bar mirrors and the JS setters.
  * @param params.applyBarCollapsed - Reatom action that sets the bar state.
- * @param params.exposed - Exposed pill height shared value.
+ * @param params.contentPull - Downward content translation shared value.
  * @param params.isPullActive - Whether the pull gesture owns the pull phase.
  * @param params.isQueryEmpty - Whether the pill query is empty.
  * @param params.isRevealed - Whether the pill is fully revealed.
@@ -38,7 +40,7 @@ interface PlaylistScrollHandlerParams {
  */
 export const createPlaylistScrollHandler = ({
   applyBarCollapsed,
-  exposed,
+  contentPull,
   isPullActive,
   isQueryEmpty,
   isRevealed,
@@ -62,7 +64,7 @@ export const createPlaylistScrollHandler = ({
     scrollY.value = offsetY
 
     const action = resolveScrollPillAction({
-      currentExposed: exposed.value,
+      currentPull: contentPull.value,
       isPullGestureActive: isPullActive.value,
       isQueryEmpty: isQueryEmpty.value,
       isRevealed: isRevealed.value,
@@ -72,12 +74,12 @@ export const createPlaylistScrollHandler = ({
 
     if (action.type === 'reveal') {
       isRevealed.value = true
-      exposed.value = withSpring(SEARCH_PILL_HEIGHT, SEARCH_PILL_SPRING)
+      contentPull.value = withSpring(0, CONTENT_PULL_SPRING)
       scheduleOnRN(setVisible, true)
-    } else if (action.type === 'stretch') exposed.value = action.exposed
+    } else if (action.type === 'yield') contentPull.value = action.translation
     else if (action.type === 'collapse') {
       isRevealed.value = false
-      exposed.value = withSpring(0, SEARCH_PILL_SPRING)
+      contentPull.value = withSpring(0, CONTENT_PULL_SPRING)
       scheduleOnRN(setVisible, false)
     }
 

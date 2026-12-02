@@ -1,44 +1,41 @@
 import {
-  getSearchPillPullStretch,
-  getSearchPillStretch,
+  CONTENT_PULL_RESISTANCE_K,
+  getContentPullTranslation,
   isSearchPillRevealPull,
   SEARCH_PILL_HEIGHT,
   SEARCH_PILL_PULL_DEADBAND,
   SEARCH_PILL_REVEAL_THRESHOLD,
-  SEARCH_PILL_STRETCH_K,
 } from './searchPillStretch'
 
-describe('getSearchPillStretch', () => {
-  test('stays hidden without an overscroll', () => {
-    expect(getSearchPillStretch(0)).toBe(0)
-    expect(getSearchPillStretch(-12)).toBe(0)
+describe('getContentPullTranslation', () => {
+  test('keeps the content in place without a pull', () => {
+    expect(getContentPullTranslation(0)).toBe(0)
+    expect(getContentPullTranslation(-12)).toBe(0)
   })
 
-  test('grows with diminishing returns', () => {
-    const firstStep = getSearchPillStretch(10)
-    const secondStep = getSearchPillStretch(20) - firstStep
+  test('ignores momentum jitter inside the deadband', () => {
+    expect(getContentPullTranslation(SEARCH_PILL_PULL_DEADBAND - 1)).toBe(0)
+  })
 
+  test('yields with diminishing returns past the deadband', () => {
+    const firstStep = getContentPullTranslation(10)
+    const secondStep = getContentPullTranslation(20) - firstStep
+
+    expect(getContentPullTranslation(SEARCH_PILL_PULL_DEADBAND)).toBeGreaterThan(0)
     expect(firstStep).toBeGreaterThan(0)
     expect(secondStep).toBeLessThan(firstStep)
-    expect(getSearchPillStretch(SEARCH_PILL_STRETCH_K)).toBe(SEARCH_PILL_STRETCH_K / 2)
+    expect(getContentPullTranslation(CONTENT_PULL_RESISTANCE_K)).toBe(CONTENT_PULL_RESISTANCE_K / 2)
   })
 
-  test('never exposes more than the pill height', () => {
-    expect(getSearchPillStretch(1000)).toBe(SEARCH_PILL_HEIGHT)
-  })
-})
-
-describe('getSearchPillPullStretch', () => {
-  test('ignores momentum jitter inside the deadband', () => {
-    expect(getSearchPillPullStretch(0)).toBe(0)
-    expect(getSearchPillPullStretch(SEARCH_PILL_PULL_DEADBAND - 1)).toBe(0)
+  test('never translates the content farther than the pill height', () => {
+    expect(getContentPullTranslation(1000)).toBe(SEARCH_PILL_HEIGHT)
   })
 
-  test('follows the damped curve past the deadband', () => {
-    expect(getSearchPillPullStretch(SEARCH_PILL_PULL_DEADBAND)).toBeGreaterThan(0)
-    expect(getSearchPillPullStretch(SEARCH_PILL_PULL_DEADBAND)).toBe(
-      getSearchPillStretch(SEARCH_PILL_PULL_DEADBAND),
-    )
+  test('the reveal threshold is crossed while the content has only partly yielded', () => {
+    const atRelease = getContentPullTranslation(SEARCH_PILL_REVEAL_THRESHOLD)
+
+    expect(atRelease).toBeGreaterThan(0)
+    expect(atRelease).toBeLessThan(SEARCH_PILL_HEIGHT)
   })
 })
 

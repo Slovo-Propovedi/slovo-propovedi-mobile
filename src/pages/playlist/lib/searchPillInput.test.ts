@@ -3,11 +3,16 @@ import {
   resolveScrollPillAction,
   SEARCH_PILL_COLLAPSE_OFFSET,
 } from './searchPillInput'
-import { SEARCH_PILL_PULL_ACTIVATION, SEARCH_PILL_REVEAL_THRESHOLD } from './searchPillStretch'
+import {
+  getContentPullTranslation,
+  SEARCH_PILL_HEIGHT,
+  SEARCH_PILL_PULL_ACTIVATION,
+  SEARCH_PILL_REVEAL_THRESHOLD,
+} from './searchPillStretch'
 
 describe('resolveScrollPillAction', () => {
   const base = {
-    currentExposed: 0,
+    currentPull: 0,
     isPullGestureActive: false,
     isQueryEmpty: true,
     isRevealed: false,
@@ -15,7 +20,7 @@ describe('resolveScrollPillAction', () => {
     velocity: 0,
   }
 
-  test('the pull gesture owns the stretch while it is active', () => {
+  test('the pull gesture owns the yield while it is active', () => {
     expect(
       resolveScrollPillAction({
         ...base,
@@ -26,16 +31,29 @@ describe('resolveScrollPillAction', () => {
     ).toEqual({ type: 'none' })
   })
 
-  test('stretches only past the deadband and only while moving up', () => {
+  test('yields content only past the deadband and only while moving up', () => {
     expect(resolveScrollPillAction({ ...base, offsetY: -4, velocity: -300 })).toEqual({
       type: 'none',
     })
     expect(resolveScrollPillAction({ ...base, offsetY: -20, velocity: 300 })).toEqual({
       type: 'none',
     })
-    expect(resolveScrollPillAction({ ...base, offsetY: -20, velocity: -300 })).toMatchObject({
-      type: 'stretch',
+    expect(resolveScrollPillAction({ ...base, offsetY: -20, velocity: -300 })).toEqual({
+      translation: getContentPullTranslation(20),
+      type: 'yield',
     })
+  })
+
+  test('below the threshold the content yields but the pill is never previewed', () => {
+    const action = resolveScrollPillAction({
+      ...base,
+      offsetY: -SEARCH_PILL_REVEAL_THRESHOLD / 2,
+      velocity: -300,
+    })
+
+    if (action.type !== 'yield') throw new Error(`expected a yield, got ${action.type}`)
+    expect(action.translation).toBeGreaterThan(0)
+    expect(action.translation).toBeLessThan(SEARCH_PILL_HEIGHT)
   })
 
   test('reveals at the threshold', () => {
@@ -80,9 +98,9 @@ describe('resolveScrollPillAction', () => {
     ).toEqual({ type: 'none' })
   })
 
-  test('a released partial stretch collapses once the pull stops', () => {
+  test('a released partial yield returns the content once the pull stops', () => {
     expect(
-      resolveScrollPillAction({ ...base, currentExposed: 18, offsetY: -6, velocity: 400 }),
+      resolveScrollPillAction({ ...base, currentPull: 18, offsetY: -6, velocity: 400 }),
     ).toEqual({ type: 'collapse' })
   })
 })

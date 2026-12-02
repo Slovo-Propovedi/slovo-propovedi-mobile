@@ -85,6 +85,7 @@ export const PlaylistScreenContent = ({
         renderItem={renderItem}
         data={search.tracksListData}
         onScroll={search.scrollHandler}
+        contentPull={search.contentPull}
         pullGesture={search.pullGesture}
         emptyMessage={search.emptyMessage}
         separatorRightInset={SLIDER_REST_INSET}

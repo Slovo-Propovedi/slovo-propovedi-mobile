@@ -1,7 +1,7 @@
 import { useHeaderHeight } from 'expo-router/react-navigation'
 import { type ReactElement, useMemo } from 'react'
 import { type GestureType } from 'react-native-gesture-handler'
-import { type useAnimatedScrollHandler } from 'react-native-reanimated'
+import { type SharedValue, type useAnimatedScrollHandler } from 'react-native-reanimated'
 import { FAVORITES_PLAYLIST } from 'entities/playlist'
 import { type SermonData } from 'entities/sermon'
 import { useCollapsingHeader } from '../lib/useCollapsingHeader'
@@ -15,6 +15,8 @@ const FAVORITES_EMPTY_MESSAGE = 'В избранном пока пусто'
 export interface PlaylistSearchScreenState {
   /** Full playlist rows: what the hero's offline button and menus cache. */
   allTracksData: TracksListData
+  /** Downward content translation (dp) driven by the pull gesture or overscroll. */
+  contentPull: SharedValue<number>
   emptyMessage?: string
   headerImageHeight: number
   /** Pan over the scrolling list that starts the pull-to-reveal at the top. */
@@ -41,14 +43,8 @@ export const usePlaylistSearchScreen = (
   playlistId: string,
 ): PlaylistSearchScreenState => {
   const { filteredSermons, isFilterActive, isQueryEmpty } = usePlaylistSearchFilter(sermons)
-  const {
-    headerImageHeight,
-    isSearchVisible,
-    pullGesture,
-    scrollHandler,
-    scrollY,
-    searchPillExposed,
-  } = useCollapsingHeader()
+  const { contentPull, headerImageHeight, isSearchVisible, pullGesture, scrollHandler, scrollY } =
+    useCollapsingHeader()
   // The list content starts under the transparent native header (the islands'
   // home), so the revealed pill must include that height to emerge below it.
   const headerHeight = useHeaderHeight()
@@ -68,13 +64,13 @@ export const usePlaylistSearchScreen = (
       scrollY={scrollY}
       isPinned={!isQueryEmpty}
       headerHeight={headerHeight}
-      exposed={searchPillExposed}
       isVisible={isSearchVisible}
     />
   )
 
   return {
     allTracksData,
+    contentPull,
     emptyMessage,
     headerImageHeight,
     pullGesture,

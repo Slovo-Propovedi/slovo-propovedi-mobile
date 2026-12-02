@@ -3,14 +3,13 @@ import { type SharedValue, withSpring } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { resolvePullGesturePhase } from './searchPillInput'
 import {
-  getSearchPillPullStretch,
+  CONTENT_PULL_SPRING,
+  getContentPullTranslation,
   isSearchPillRevealPull,
-  SEARCH_PILL_HEIGHT,
-  SEARCH_PILL_SPRING,
 } from './searchPillStretch'
 
 interface PullRevealGestureParams {
-  exposed: SharedValue<number>
+  contentPull: SharedValue<number>
   isPullActive: SharedValue<boolean>
   isRevealed: SharedValue<boolean>
   previousOffset: SharedValue<number>
@@ -22,12 +21,14 @@ interface PullRevealGestureParams {
 /**
  * Pull-to-reveal gesture for the in-flow search pill. A manual-activation pan
  * over the list starts only when the list is at its top and the user drags
- * downward; it then writes the SAME exposed/revealed shared values the scroll
- * worklet owns, so the scroll path skips the stretch while this gesture is
- * active and the two inputs cannot race. Below the reveal threshold the release
- * springs the pill back; the scroll path still serves iOS overscroll.
- * @param params - Pill shared state, the list offset and the visibility setter.
- * @param params.exposed - Exposed pill height consumed by the list item.
+ * downward. While the pull lasts the pill stays completely hidden and the
+ * scroll content yields with the damped resistance; crossing the threshold
+ * springs the content back and reveals the finished pill in one step. The
+ * gesture writes the SAME content/revealed shared values the scroll worklet
+ * owns, so the scroll path skips the yield while this gesture is active and the
+ * two inputs cannot race.
+ * @param params - Content shared state, the list offset and the visibility setter.
+ * @param params.contentPull - Downward content translation driven by the pull.
  * @param params.isPullActive - Set while the gesture owns the pull phase.
  * @param params.isRevealed - Whether the pill is fully revealed.
  * @param params.previousOffset - Scroll bookkeeping mirror, kept fresh so the
@@ -38,7 +39,7 @@ interface PullRevealGestureParams {
  * @returns The pan gesture to attach over the scrolling list.
  */
 export const createPullRevealGesture = ({
-  exposed,
+  contentPull,
   isPullActive,
   isRevealed,
   previousOffset,
@@ -76,12 +77,12 @@ export const createPullRevealGesture = ({
       if (isRevealed.value) return
 
       const pull = event.translationY
-      exposed.value = getSearchPillPullStretch(pull)
+      contentPull.value = getContentPullTranslation(pull)
 
       if (!isSearchPillRevealPull(pull)) return
 
       isRevealed.value = true
-      exposed.value = withSpring(SEARCH_PILL_HEIGHT, SEARCH_PILL_SPRING)
+      contentPull.value = withSpring(0, CONTENT_PULL_SPRING)
       scheduleOnRN(setVisible, true)
     })
     .onFinalize(() => {
@@ -89,5 +90,5 @@ export const createPullRevealGesture = ({
       isPullActive.value = false
       previousOffset.value = scrollY.value
       if (isRevealed.value) return
-      if (exposed.value > 0) exposed.value = withSpring(0, SEARCH_PILL_SPRING)
+      if (contentPull.value > 0) contentPull.value = withSpring(0, CONTENT_PULL_SPRING)
     })

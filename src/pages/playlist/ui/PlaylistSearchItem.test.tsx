@@ -18,7 +18,6 @@ const TOP_GAP = INDENTS.low
 
 const renderItem = (
   overrides: {
-    exposed?: number
     isPinned?: boolean
     isVisible?: boolean
     scrollY?: number
@@ -28,7 +27,6 @@ const renderItem = (
     <PlaylistSearchItem
       headerHeight={HEADER_HEIGHT}
       isPinned={overrides.isPinned ?? false}
-      exposed={shared(overrides.exposed ?? 0)}
       isVisible={overrides.isVisible ?? false}
       scrollY={shared(overrides.scrollY ?? 0)}
     />,
@@ -71,8 +69,18 @@ describe('<PlaylistSearchItem>', () => {
     expect(StyleSheet.flatten(hosts[0].props.style)).toMatchObject({ height: 0 })
   })
 
+  test('a pull below the reveal threshold cannot expose a sliver of the pill', async () => {
+    // The clip is binary: a partial pull has no representation in the tree, so
+    // the field is either clipped to exactly zero or shown at its full height.
+    const host = await getHostStyle({ isVisible: false })
+    const clip = await getClipStyle({ isVisible: false })
+
+    expect(host.height).toBe(0)
+    expect(clip.height).toBe(0)
+  })
+
   test('revealed host lets taps through its empty band, the field stays tappable', async () => {
-    const { container } = await renderItem({ exposed: SEARCH_PILL_HEIGHT, isVisible: true })
+    const { container } = await renderItem({ isVisible: true })
 
     const hosts = container.queryAll(node => node.props['aria-hidden'] === false)
 
@@ -80,35 +88,28 @@ describe('<PlaylistSearchItem>', () => {
     expect(hosts[0].props.pointerEvents).toBe('box-none')
   })
 
-  test('revealed host clears the native header, the gap and the pill', async () => {
-    const style = await getHostStyle({ exposed: SEARCH_PILL_HEIGHT, isVisible: true })
+  test('revealed host clears the native header, the gap and the pill in one step', async () => {
+    const style = await getHostStyle({ isVisible: true })
 
     expect(style.height).toBe(HEADER_HEIGHT + TOP_GAP + SEARCH_PILL_HEIGHT)
   })
 
-  test('field top is anchored below the islands at every exposure', async () => {
-    const full = await getClipStyle({ exposed: SEARCH_PILL_HEIGHT, isVisible: true })
-    const partial = await getClipStyle({ exposed: 20 })
+  test('the field appears already fully open, anchored below the islands', async () => {
+    const clip = await getClipStyle({ isVisible: true })
 
-    expect(full.top).toBe(HEADER_HEIGHT + TOP_GAP)
-    expect(partial.top).toBe(HEADER_HEIGHT + TOP_GAP)
-    expect(full.height).toBe(SEARCH_PILL_HEIGHT)
-    expect(partial.height).toBe(20)
+    expect(clip.top).toBe(HEADER_HEIGHT + TOP_GAP)
+    expect(clip.height).toBe(SEARCH_PILL_HEIGHT)
   })
 
   test('spans the content gutters', async () => {
-    const style = await getHostStyle({ exposed: SEARCH_PILL_HEIGHT, isVisible: true })
+    const style = await getHostStyle({ isVisible: true })
 
     expect(style.marginHorizontal).toBe(SLIDER_REST_INSET)
   })
 
   test('pins by compensating the list scroll offset while the query is active', async () => {
-    const pinned = await getHostStyle({ exposed: SEARCH_PILL_HEIGHT, isPinned: true, scrollY: 120 })
-    const unpinned = await getHostStyle({
-      exposed: SEARCH_PILL_HEIGHT,
-      isPinned: false,
-      scrollY: 120,
-    })
+    const pinned = await getHostStyle({ isPinned: true, isVisible: true, scrollY: 120 })
+    const unpinned = await getHostStyle({ isPinned: false, isVisible: true, scrollY: 120 })
 
     expect(pinned.transform).toEqual([{ translateY: 120 }])
     expect(unpinned.transform).toEqual([{ translateY: 0 }])
