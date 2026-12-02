@@ -1,0 +1,75 @@
+import { action, atom } from '@reatom/framework'
+import z from 'zod'
+import { ARTWORK_PALETTE_CACHE } from '../config/cache-storage-keys'
+import { getCachedJson } from '../lib/cache/getCachedJson'
+import { setCachedJson } from '../lib/cache/setCachedJson'
+
+// Bounded LRU-style cache: the least recently resolved artwork URIs are
+// evicted once the map grows past the cap. 50 covers the playlists a user
+// revisits, keeps the stored JSON small, and is recomputable at any time.
+export const ARTWORK_PALETTE_CACHE_LIMIT = 50
+
+const artworkPaletteEntrySchema = z.object({ dominant: z.string() })
+
+const artworkPaletteCacheSchema = z.record(z.string(), artworkPaletteEntrySchema)
+
+type ArtworkPaletteCache = z.infer<typeof artworkPaletteCacheSchema>
+
+export const artworkPaletteCacheAtom = atom<ArtworkPaletteCache>({}, 'artworkPaletteCacheAtom')
+
+// Re-inserting the URI moves it to the end of the object key order, so the
+// first key is always the least recently resolved one and is dropped over cap.
+const withEntry = (
+  cache: ArtworkPaletteCache,
+  artworkUri: string,
+  dominant: string,
+): ArtworkPaletteCache => {
+  const next = { ...cache }
+  delete next[artworkUri]
+  next[artworkUri] = { dominant }
+
+  const keys = Object.keys(next)
+  if (keys.length <= ARTWORK_PALETTE_CACHE_LIMIT) return next
+
+  const [oldest] = keys
+  delete next[oldest]
+
+  return next
+}
+
+/**
+ * Startup hydration: loads the persisted URI → dominant map before a playlist
+ * screen mounts, so a known artwork paints its final color on the first frame.
+ * A fresher in-memory entry (resolved while the read was in flight) wins.
+ */
+export const hydrateArtworkPaletteCache = action(async ctx => {
+  const stored = await getCachedJson(ARTWORK_PALETTE_CACHE, artworkPaletteCacheSchema).catch(
+    error => {
+      console.error('[artwork-palette] cache read failed:', error)
+      return undefined
+    },
+  )
+
+  if (!stored) return
+
+  await ctx.schedule(scheduledCtx => {
+    artworkPaletteCacheAtom(scheduledCtx, {
+      ...stored,
+      ...scheduledCtx.get(artworkPaletteCacheAtom),
+    })
+  })
+}, 'hydrateArtworkPaletteCache')
+
+/**
+ * Writes a resolved artwork palette through to the in-memory map and storage.
+ * Persistence failure is logged only: the cache is an optimization, never a
+ * source of truth.
+ */
+export const rememberArtworkPalette = action((ctx, artworkUri: string, dominant: string) => {
+  const next = withEntry(ctx.get(artworkPaletteCacheAtom), artworkUri, dominant)
+  artworkPaletteCacheAtom(ctx, next)
+
+  return setCachedJson(ARTWORK_PALETTE_CACHE, next).catch((error: unknown) =>
+    console.error('[artwork-palette] cache write failed:', error),
+  )
+}, 'rememberArtworkPalette')

@@ -1,13 +1,17 @@
+import { useAction, useAtom } from '@reatom/npm-react'
 import { useEffect, useState } from 'react'
 import { getColors } from 'react-native-image-colors'
+import { artworkPaletteCacheAtom, rememberArtworkPalette } from 'shared/model'
 import { getThumbnailUri } from 'shared/ui'
 import { COLORS } from 'shared/ui/theme'
 import { type ArtworkPaletteColors, derivePaletteColors, pickDominantColor } from './paletteColors'
 
 /**
- * Dark neutral base painted before the artwork palette resolves. A light theme
- * must not flash white under the hero while extraction runs, so the pending
- * state is always this dark color paired with light palette text.
+ * Dark neutral base painted before an unknown artwork's palette resolves. A
+ * light theme must not flash white under the hero while extraction runs, so the
+ * pending state is always this dark color paired with light palette text. Known
+ * artworks never reach this state: their palette comes from the persisted cache
+ * on the first frame.
  */
 export const PRE_PALETTE_BACKGROUND = COLORS.black
 
@@ -18,19 +22,17 @@ export interface ArtworkPaletteResult {
 
 interface ArtworkPaletteState {
   artwork: string
-  colors: ArtworkPaletteColors
   dominant: string
 }
 
-const brandPalette = (): ArtworkPaletteResult => ({
-  colors: derivePaletteColors(COLORS.primary),
-  dominant: COLORS.primary,
+const resolvedPalette = (dominant: string): ArtworkPaletteResult => ({
+  colors: derivePaletteColors(dominant),
+  dominant,
 })
 
-const pendingPalette = (): ArtworkPaletteResult => ({
-  colors: derivePaletteColors(PRE_PALETTE_BACKGROUND),
-  dominant: PRE_PALETTE_BACKGROUND,
-})
+const brandPalette = (): ArtworkPaletteResult => resolvedPalette(COLORS.primary)
+
+const pendingPalette = (): ArtworkPaletteResult => resolvedPalette(PRE_PALETTE_BACKGROUND)
 
 const readColors = (uri: string) =>
   getColors(uri, { cache: true, fallback: COLORS.primary, key: uri })
@@ -57,18 +59,22 @@ const readPaletteColors = async (artwork: string) => {
 /**
  * Extracts the artwork's dominant color and derives readable on-artwork colors.
  *
- * The result is always resolved: without artwork (or when extraction fails) it
- * is the brand orange; while a new URI is still resolving it is the dark neutral
- * base with light text, so the page never paints a white frame before the
- * palette arrives. A stale response from a previous URI (or an unmounted
- * consumer) is ignored.
+ * A URI already in the persisted cache (keyed by artwork URI, shared across
+ * playlists) resolves immediately — no pending frame, no fade-in. A cache miss
+ * paints the dark neutral base with light text only for the very first
+ * encounter, then writes the extracted dominant through to storage. Without
+ * artwork, or when extraction fails, the result is the brand orange; failures
+ * are not persisted so a wrong fallback never sticks to an artwork.
  * @param artwork - Artwork URI, or `null`/`undefined` when there is no artwork.
  */
 export const useArtworkPalette = (artwork: null | string | undefined): ArtworkPaletteResult => {
+  const [cache] = useAtom(artworkPaletteCacheAtom)
+  const rememberPalette = useAction(rememberArtworkPalette)
   const [state, setState] = useState<ArtworkPaletteState | null>(null)
+  const cached = artwork ? cache[artwork] : undefined
 
   useEffect(() => {
-    if (!artwork) return
+    if (!artwork || cached) return
 
     let cancelled = false
 
@@ -78,22 +84,26 @@ export const useArtworkPalette = (artwork: null | string | undefined): ArtworkPa
         if (cancelled) return
 
         const dominant = pickDominantColor(result, COLORS.primary)
-        setState({ artwork, colors: derivePaletteColors(dominant), dominant })
+        setState({ artwork, dominant })
+        void rememberPalette(artwork, dominant)
       } catch (error) {
         if (cancelled) return
 
         console.warn('Failed to read artwork palette', error)
-        setState({ artwork, colors: derivePaletteColors(COLORS.primary), dominant: COLORS.primary })
+        // Deliberately not cached: persisting the brand fallback would pin a
+        // wrong color to this artwork forever, so the next visit retries.
+        setState({ artwork, dominant: COLORS.primary })
       }
     })()
 
     return () => {
       cancelled = true
     }
-  }, [artwork])
+  }, [artwork, cached, rememberPalette])
 
   if (!artwork) return brandPalette()
+  if (cached) return resolvedPalette(cached.dominant)
   if (state?.artwork !== artwork) return pendingPalette()
 
-  return { colors: state.colors, dominant: state.dominant }
+  return resolvedPalette(state.dominant)
 }

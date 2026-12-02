@@ -106,11 +106,11 @@ describe('useBackgroundCrossfade', () => {
     mockLastMutable = null
   })
 
-  test('fades the resolved background in over 200ms', async () => {
+  test('paints the resolved color immediately on mount, with no fade-in', async () => {
     await renderCrossfade({ color: '#000' })
 
-    expect(mockInitialValues).toEqual([0])
-    expect(mockWithTiming).toHaveBeenCalledWith(1, { duration: BACKGROUND_FADE_MS })
+    expect(mockInitialValues).toEqual([1])
+    expect(mockWithTiming).not.toHaveBeenCalled()
   })
 
   test('restarts the fade whenever the resolved background changes', async () => {
@@ -153,11 +153,11 @@ describe('useBackgroundVeilFade', () => {
     mockLastMutable = null
   })
 
-  test('starts the dark veil opaque and fades it out over 200ms', async () => {
+  test('hides the veil immediately on mount, showing the final gradient', async () => {
     await renderVeil({ color: '#000' })
 
-    expect(mockInitialValues).toEqual([1])
-    expect(mockWithTiming).toHaveBeenCalledWith(0, { duration: BACKGROUND_FADE_MS })
+    expect(mockInitialValues).toEqual([0])
+    expect(mockWithTiming).not.toHaveBeenCalled()
   })
 
   test('lifts the veil again whenever the resolved background changes', async () => {

@@ -20,6 +20,7 @@ import { hydrateCachedSections } from 'entities/section'
 import { ensureIosWebShellClass } from 'shared/lib/hooks/ensureIosWebShellClass'
 import { ctx } from 'shared/lib/reatom-ctx'
 import { initServerUrlAction, loadHapticsEnabled, loadToursDisabled } from 'shared/model'
+import { hydrateArtworkPaletteCache } from 'shared/model/artworkPaletteCache'
 import { reportError } from 'shared/model/error-dialog'
 import { ErrorBoundary, GlobalErrorHandler } from 'shared/ui/error-dialog'
 import { useKeyboardBottomInsetSync } from 'shared/ui/layout'
@@ -110,6 +111,7 @@ watchSessionExpiry(ctx)
 void initServerUrlAction(ctx)
 void loadHapticsEnabled(ctx)
 void loadToursDisabled(ctx)
+void hydrateArtworkPaletteCache(ctx)
 void loadHistoryAction(ctx)
 void loadSearchHistoryAction(ctx)
 void hydrateCachedSections(ctx)

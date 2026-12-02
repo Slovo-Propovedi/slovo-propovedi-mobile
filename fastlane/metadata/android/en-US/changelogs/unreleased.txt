@@ -11,6 +11,7 @@ Mini-player text scrolls
 Web: keyboard overlays
 Playlist: search, gradient
 Dividers, row dots
-Playlist: no white flash
-Playlist: gradient color fix
+Playlist: no flash
+Hero gradient fix
 Playlist: static pull-down pill
+Playlist: color cache

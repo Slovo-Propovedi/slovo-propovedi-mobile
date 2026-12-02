@@ -80,6 +80,7 @@
 - `youtubeImport` — `source`, `invidiousBaseUrl`: ослабленная до partial `legacyImportSettingsSchema` из `shared/model` (терпит userinfo ради старых файлов, см. [Общий контракт с импортом аудио](#общий-контракт-с-импортом-аудио)).
 - Basic-auth учётные данные инстанса Invidious **не экспортируются**: секрет живёт в защищённом хранилище (`slovo_invidious_auth`, см. [contracts/storage.md](../contracts/storage.md)) и в файл не попадает — `readImportSettings` отдаёт адрес без userinfo. Старый бэкап с `user:pass@host` читается (legacy-схема) и импортируется усечённым: `applyYouTubeImport` срезает userinfo через `splitBasicAuthUrl` и сохраняет только голый адрес, не персистя креды.
 - Пустые скалярные секции не пишутся вовсе (`dropEmpty` в `buildPayload`): секция без единого определённого поля в файл не попадает.
+- Кэш палитры обложек (`artworkPaletteCache`, см. [contracts/storage.md](../contracts/storage.md)) **не входит** в резервную копию: это производный кэш доминирующего цвета, пересчитываемый из обложки; после импорта он просто заполняется заново при первом открытии плейлиста.
 
 Разбор недоверенного ввода двухэтапный (`parseBackupFile`): сначала лёгкий конверт `{kind, version}`, затем полная схема данных. Результат: `ok` (данные), `newer-version` (файл новее поддерживаемой версии), `invalid` (битый JSON, чужой маркер, плохие данные).
 

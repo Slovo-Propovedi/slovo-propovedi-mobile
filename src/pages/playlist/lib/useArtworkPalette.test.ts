@@ -1,6 +1,9 @@
-import { waitFor } from '@testing-library/react-native'
+import AsyncStorage from '@react-native-async-storage/async-storage'
+import { act, waitFor } from '@testing-library/react-native'
 import { getColors } from 'react-native-image-colors'
-import { mockConsole, renderHookWithProviders } from 'shared/mocks'
+import { ARTWORK_PALETTE_CACHE } from 'shared/config'
+import { getSharedTestCtx, mockConsole, renderHookWithProviders } from 'shared/mocks'
+import { artworkPaletteCacheAtom, hydrateArtworkPaletteCache } from 'shared/model'
 import { COLORS } from 'shared/ui/theme'
 import { derivePaletteColors } from './paletteColors'
 import { PRE_PALETTE_BACKGROUND, useArtworkPalette } from './useArtworkPalette'
@@ -19,9 +22,21 @@ const PENDING_PALETTE = {
   dominant: PRE_PALETTE_BACKGROUND,
 }
 
+const seedCache = (entries: Record<string, string>) =>
+  AsyncStorage.setItem(
+    ARTWORK_PALETTE_CACHE,
+    JSON.stringify(
+      Object.fromEntries(Object.entries(entries).map(([uri, dominant]) => [uri, { dominant }])),
+    ),
+  )
+
+const flushAsync = () => new Promise<void>(resolve => setTimeout(resolve, 0))
+
 describe('useArtworkPalette', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     jest.clearAllMocks()
+    await AsyncStorage.clear()
+    artworkPaletteCacheAtom(getSharedTestCtx(), {})
   })
 
   test('resolves the brand palette without extraction when artwork is missing', async () => {
@@ -35,7 +50,7 @@ describe('useArtworkPalette', () => {
     expect(mockGetColors).not.toHaveBeenCalled()
   })
 
-  test('paints the dark neutral base while extraction is still pending', async () => {
+  test('paints the dark neutral base while a first-ever extraction is pending', async () => {
     mockGetColors.mockReturnValueOnce(new Promise(() => undefined))
 
     const { result } = await renderHookWithProviders(() => useArtworkPalette(ARTWORK_URL))
@@ -43,7 +58,7 @@ describe('useArtworkPalette', () => {
     expect(result.current).toEqual(PENDING_PALETTE)
   })
 
-  test('extracts the dominant color and derives contrast colors', async () => {
+  test('extracts the dominant color, derives contrast colors, and caches it', async () => {
     const { result } = await renderHookWithProviders(() => useArtworkPalette(ARTWORK_URL))
 
     await waitFor(() => {
@@ -59,6 +74,11 @@ describe('useArtworkPalette', () => {
       separator: 'rgba(255, 255, 255, 0.2)',
       text: '#ffffff',
       textMuted: 'rgba(255, 255, 255, 0.75)',
+    })
+    await waitFor(async () => {
+      expect(JSON.parse((await AsyncStorage.getItem(ARTWORK_PALETTE_CACHE)) ?? 'null')).toEqual({
+        [ARTWORK_URL]: { dominant: '#f16031' },
+      })
     })
   })
 
@@ -113,5 +133,34 @@ describe('useArtworkPalette', () => {
       expect(warn).toHaveBeenCalled()
     })
     expect(result.current).toEqual(BRAND_PALETTE)
+    expect(await AsyncStorage.getItem(ARTWORK_PALETTE_CACHE)).toBeNull()
+  })
+
+  test('returns the persisted palette immediately, with no pending frame', async () => {
+    await seedCache({ [ARTWORK_URL]: '#123456' })
+    await hydrateArtworkPaletteCache(getSharedTestCtx())
+
+    const { result } = await renderHookWithProviders(() => useArtworkPalette(ARTWORK_URL))
+
+    expect(result.current).toEqual({
+      colors: derivePaletteColors('#123456'),
+      dominant: '#123456',
+    })
+    expect(mockGetColors).not.toHaveBeenCalled()
+  })
+
+  test('upgrades pending to the persisted palette when hydration lands late', async () => {
+    await seedCache({ [ARTWORK_URL]: '#123456' })
+    mockGetColors.mockReturnValueOnce(new Promise(() => undefined))
+
+    const { result } = await renderHookWithProviders(() => useArtworkPalette(ARTWORK_URL))
+    expect(result.current).toEqual(PENDING_PALETTE)
+
+    await act(async () => {
+      await hydrateArtworkPaletteCache(getSharedTestCtx())
+      await flushAsync()
+    })
+
+    expect(result.current.dominant).toBe('#123456')
   })
 })
