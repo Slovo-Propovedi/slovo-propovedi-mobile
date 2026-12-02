@@ -1,7 +1,7 @@
 Sub-screens: cutout/nav
 Covers: no rotate flash
 Wide pill: «Text» soon
-Playlist: hero, glass
+Playlist: hero, glass, search
 Player sheet opaque
 Search: tablet, keyboard
 Lists: 24dp, flat rows
@@ -9,11 +9,7 @@ Search history: cap
 Bar on scroll
 Mini-player text
 Web: keyboard overlays
-Playlist: search
 Dividers, row dots
-Playlist: no flash
-Playlist: pull-down unroll
-Playlist: taller hero
-Playlist: 60dp islands
+Playlist: no flash, pull-down unroll, taller hero, 60dp islands
 Back island: no jump
 Playlist: one scrim
