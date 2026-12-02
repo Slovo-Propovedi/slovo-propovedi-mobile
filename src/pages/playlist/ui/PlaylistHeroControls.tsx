@@ -1,7 +1,7 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { useWindowDimensions, View } from 'react-native'
 import { OnboardingTarget } from 'features/onboarding'
-import { COLORS, type ThemeColors } from 'shared/ui/theme'
+import { COLORS, type ThemeColors, useTheme } from 'shared/ui/theme'
 import { TouchableButton } from 'shared/ui/touchable-button'
 import { isBrandColor } from '../lib/paletteColors'
 import { type TrackToCache } from '../lib/PlaylistOfflineService'
@@ -52,9 +52,12 @@ export const PlaylistHeroControls = ({
   tracksData: TrackToCache[]
 }) => {
   const { width } = useWindowDimensions()
+  const { isLight } = useTheme()
   const offline = usePlaylistOfflineMenu(tracksData, playlistTitle)
   const textColor = palette.colors.text
-  const glassIsLight = !palette.colors.isDark
+  // Same theme glass variant as the islands, tab bar and mini player: only the
+  // button size/shape differs, never the glass treatment.
+  const glassIsLight = isLight
   const isAddAllDisabled = offline.isAddAllToOfflineDisabled || !offline.isOfflineItemsVisible
   const isBrandBackground = isBrandColor(palette.dominant)
   const pillBackground = isBrandBackground ? theme.background : palette.colors.text
