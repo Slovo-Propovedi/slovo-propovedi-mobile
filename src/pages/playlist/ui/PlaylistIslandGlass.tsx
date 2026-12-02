@@ -1,12 +1,10 @@
-import { type ReactNode, useRef, useState } from 'react'
-import {
-  type StyleProp,
-  useWindowDimensions,
-  type ViewInstance,
-  type ViewStyle,
-} from 'react-native'
-import { GlassPill, type GlassPillShape, SLIDER_REST_INSET } from 'shared/ui'
-import { getIslandMargin } from '../lib/islandInset'
+import { type ReactNode } from 'react'
+import { type StyleProp, type ViewStyle } from 'react-native'
+import { GlassPill, type GlassPillShape } from 'shared/ui'
+import { ISLAND_MARGIN } from '../lib/islandInset'
+
+const LEFT_EDGE_STYLE: ViewStyle = { marginLeft: ISLAND_MARGIN }
+const RIGHT_EDGE_STYLE: ViewStyle = { marginRight: ISLAND_MARGIN }
 
 /**
  * Shared host frame of the playlist top-bar islands. It renders the shared
@@ -16,15 +14,16 @@ import { getIslandMargin } from '../lib/islandInset'
  * blur is safe here (the page-owned hero buttons do opt out with `null`).
  *
  * The native header already pads its subviews (~16dp per platform), so the
- * gutter is derived: the host measures its real screen-edge gap and keeps only
- * the difference to `SLIDER_REST_INSET`. The header band sits outside
- * `InsetSyncView`, so lateral safe-area insets never reach it.
+ * island adds the static difference to `SLIDER_REST_INSET` before the first
+ * paint — never a measured margin that would land a frame later and shift the
+ * island. The header band sits outside `InsetSyncView`, so lateral safe-area
+ * insets never reach it.
  *
  * Only size/shape and spacing belong to the caller: the glass treatment is the
  * shared recipe, never a per-island fill or rim.
  * @param props - Island content, theme, shape, host geometry and screen edge.
  * @param props.children - Buttons rendered above the glass.
- * @param props.edge - Screen edge the island hugs; selects the measured gutter.
+ * @param props.edge - Screen edge the island hugs; selects the gutter side.
  * @param props.isLight - Active theme, selecting the shared glass fill and rim.
  * @param props.shape - Pill shape; a circle centres/clips, a capsule lays out its row.
  * @param props.style - Host geometry (size, spacing); not glass styling.
@@ -45,31 +44,10 @@ export const PlaylistIslandGlass = ({
   style?: StyleProp<ViewStyle>
   testID?: string
 }) => {
-  const hostRef = useRef<ViewInstance>(null)
-  const [margin, setMargin] = useState(0)
-  const { width: windowWidth } = useWindowDimensions()
-
-  const handleLayout = () => {
-    const host = hostRef.current
-    if (!host || typeof host.measureInWindow !== 'function') return
-
-    host.measureInWindow((x, _y, width) => {
-      const gap = edge === 'left' ? x : windowWidth - (x + width)
-      setMargin(current => getIslandMargin(current, gap, SLIDER_REST_INSET))
-    })
-  }
-
-  const edgeStyle = edge === 'left' ? { marginLeft: margin } : { marginRight: margin }
+  const edgeStyle = edge === 'left' ? LEFT_EDGE_STYLE : RIGHT_EDGE_STYLE
 
   return (
-    <GlassPill
-      ref={hostRef}
-      shape={shape}
-      testID={testID}
-      isLight={isLight}
-      onLayout={handleLayout}
-      style={[edgeStyle, style]}
-    >
+    <GlassPill shape={shape} testID={testID} isLight={isLight} style={[edgeStyle, style]}>
       {children}
     </GlassPill>
   )

@@ -1,8 +1,7 @@
-import { fireEvent, render, waitFor } from '@testing-library/react-native'
-import { type ReactNode, type Ref } from 'react'
-import { StyleSheet, type ViewInstance, type ViewProps } from 'react-native'
+import { render } from '@testing-library/react-native'
+import { type ReactNode } from 'react'
+import { StyleSheet } from 'react-native'
 import { type PlaylistData } from 'entities/playlist'
-import { mockMeasureInWindow } from 'shared/mocks/measure'
 import { SLIDER_REST_INSET } from 'shared/ui'
 import { TAB_BAR_ISLAND_HEIGHT_EXPANDED } from 'shared/ui/layout'
 import { DarkTheme, LightTheme } from 'shared/ui/theme'
@@ -19,45 +18,28 @@ jest.mock('shared/ui/theme', () => {
   return { ...actual, useTheme: () => mockUseTheme() }
 })
 
+// The native header already pads its subviews by ~16dp on both platforms; the
+// island only adds the difference to the content gutter, statically.
 const HEADER_NATIVE_INSET = 16
 const EXPECTED_MARGIN = SLIDER_REST_INSET - HEADER_NATIVE_INSET
-const ISLAND_WIDTH = 100
-const mockWindowWidth = 390
-const MEASURED_X = mockWindowWidth - HEADER_NATIVE_INSET - ISLAND_WIDTH
 
 const mockGlassPill = jest.fn()
 
-jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
-  __esModule: true,
-  default: () => ({ fontScale: 1, height: 844, width: mockWindowWidth }),
-}))
-
 jest.mock('shared/ui', () => {
   const actual = jest.requireActual('shared/ui')
-  const { forwardRef } = jest.requireActual('react')
   const { View: MockView } = jest.requireActual('react-native')
 
   return {
     ...actual,
-    GlassPill: forwardRef(
-      (
-        props: {
-          children?: ReactNode
-          onLayout?: ViewProps['onLayout']
-          style?: unknown
-          testID?: string
-        },
-        ref: Ref<ViewInstance>,
-      ) => {
-        mockGlassPill(props)
+    GlassPill: (props: { children?: ReactNode; style?: unknown; testID?: string }) => {
+      mockGlassPill(props)
 
-        return (
-          <MockView ref={ref} style={props.style} testID={props.testID} onLayout={props.onLayout}>
-            {props.children}
-          </MockView>
-        )
-      },
-    ),
+      return (
+        <MockView style={props.style} testID={props.testID}>
+          {props.children}
+        </MockView>
+      )
+    },
   }
 })
 
@@ -124,14 +106,7 @@ describe('<PlaylistActionsIsland>', () => {
     jest.restoreAllMocks()
   })
 
-  test('keeps the capsule shape, the expanded height and the header inset gutter', async () => {
-    mockMeasureInWindow({
-      height: TAB_BAR_ISLAND_HEIGHT_EXPANDED,
-      width: ISLAND_WIDTH,
-      x: MEASURED_X,
-      y: 0,
-    })
-
+  test('keeps the capsule shape, the expanded height and the static gutter', async () => {
     const { getByTestId } = await render(
       <PlaylistActionsIsland
         isLight
@@ -147,23 +122,12 @@ describe('<PlaylistActionsIsland>', () => {
     expect(StyleSheet.flatten(host.props.style)).toMatchObject({
       flexDirection: 'row',
       height: TAB_BAR_ISLAND_HEIGHT_EXPANDED,
+      marginRight: EXPECTED_MARGIN,
     })
     expect(mockGlassPill).toHaveBeenCalledWith(
       expect.objectContaining({ isLight: true, shape: 'capsule' }),
     )
     expect(mockGlassPill.mock.calls[0][0]).not.toHaveProperty('blurTarget')
-
-    await fireEvent(host, 'layout', {
-      nativeEvent: {
-        layout: { height: TAB_BAR_ISLAND_HEIGHT_EXPANDED, width: ISLAND_WIDTH, x: 0, y: 0 },
-      },
-    })
-
-    await waitFor(() => {
-      expect(StyleSheet.flatten(getByTestId('playlist-actions-island').props.style)).toMatchObject({
-        marginRight: EXPECTED_MARGIN,
-      })
-    })
   })
 
   test('tints every capsule icon from the active theme, not the artwork palette', async () => {

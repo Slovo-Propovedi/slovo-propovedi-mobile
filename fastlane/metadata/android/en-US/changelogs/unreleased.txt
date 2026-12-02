@@ -9,9 +9,10 @@ Search history: cap
 Bar on scroll
 Mini-player text
 Web: keyboard overlays
-Playlist: search, gradient
+Playlist: search
 Dividers, row dots
 Playlist: no flash
 Playlist: pull-down unroll
 Playlist: taller hero
-Playlist: 60dp islands, bigger icons
+Playlist: 60dp islands
+Back island: no jump
