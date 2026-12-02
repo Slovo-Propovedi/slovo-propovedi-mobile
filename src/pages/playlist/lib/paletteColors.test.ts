@@ -1,0 +1,87 @@
+import { type ImageColorsResult } from 'react-native-image-colors'
+import { derivePaletteColors, pickDominantColor } from './paletteColors'
+
+const FALLBACK = '#f16031'
+
+type AndroidResult = Extract<ImageColorsResult, { platform: 'android' }>
+type IosResult = Extract<ImageColorsResult, { platform: 'ios' }>
+type WebResult = Extract<ImageColorsResult, { platform: 'web' }>
+
+const buildAndroidResult = (dominant: string): AndroidResult => ({
+  average: '#000000',
+  darkMuted: '#000000',
+  darkVibrant: '#000000',
+  dominant,
+  lightMuted: '#000000',
+  lightVibrant: '#000000',
+  muted: '#000000',
+  platform: 'android',
+  vibrant: '#000000',
+})
+
+const buildIosResult = (primary: string): IosResult => ({
+  background: '#000000',
+  detail: '#000000',
+  platform: 'ios',
+  primary,
+  quality: 'low',
+  secondary: '#000000',
+})
+
+const buildWebResult = (dominant: string): WebResult => ({
+  darkMuted: '#000000',
+  darkVibrant: '#000000',
+  dominant,
+  lightMuted: '#000000',
+  lightVibrant: '#000000',
+  muted: '#000000',
+  platform: 'web',
+  vibrant: '#000000',
+})
+
+describe('pickDominantColor', () => {
+  test('uses dominant on android', () => {
+    expect(pickDominantColor(buildAndroidResult('#112233'), FALLBACK)).toBe('#112233')
+  })
+
+  test('uses dominant on web', () => {
+    expect(pickDominantColor(buildWebResult('#445566'), FALLBACK)).toBe('#445566')
+  })
+
+  test('uses primary on ios', () => {
+    expect(pickDominantColor(buildIosResult('#778899'), FALLBACK)).toBe('#778899')
+  })
+
+  test('falls back when the platform color is empty', () => {
+    expect(pickDominantColor(buildAndroidResult(''), FALLBACK)).toBe(FALLBACK)
+    expect(pickDominantColor(buildIosResult(''), FALLBACK)).toBe(FALLBACK)
+    expect(pickDominantColor(buildWebResult(''), FALLBACK)).toBe(FALLBACK)
+  })
+})
+
+describe('derivePaletteColors', () => {
+  test('picks near-white text for a dark dominant color', () => {
+    expect(derivePaletteColors('#000000')).toEqual({
+      isDark: true,
+      separator: 'rgba(255, 255, 255, 0.2)',
+      text: '#ffffff',
+      textMuted: 'rgba(255, 255, 255, 0.75)',
+    })
+  })
+
+  test('picks near-black text for a light dominant color', () => {
+    expect(derivePaletteColors('#ffffff')).toEqual({
+      isDark: false,
+      separator: 'rgba(26, 26, 26, 0.2)',
+      text: '#1a1a1a',
+      textMuted: 'rgba(26, 26, 26, 0.75)',
+    })
+  })
+
+  test('treats the brand color as dark', () => {
+    const colors = derivePaletteColors('#f16031')
+
+    expect(colors.isDark).toBe(true)
+    expect(colors.text).toBe('#ffffff')
+  })
+})
