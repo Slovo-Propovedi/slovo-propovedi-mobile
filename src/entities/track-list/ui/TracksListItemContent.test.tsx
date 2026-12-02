@@ -88,7 +88,7 @@ describe('<TracksListItemContent>', () => {
     expect(mockIconSpy).toHaveBeenCalledWith(expect.objectContaining({ name: DOTS_ICON, size: 20 }))
   })
 
-  test('playlist variant keeps the open dots on the palette text color', async () => {
+  test('playlist variant tints the open dots with primary', async () => {
     await renderWithProviders(
       <TracksListItemContent
         {...baseProps}
@@ -99,7 +99,7 @@ describe('<TracksListItemContent>', () => {
     )
 
     expect(mockIconSpy).toHaveBeenCalledWith(
-      expect.objectContaining({ color: '#ffffff', name: DOTS_ICON, size: 26 }),
+      expect.objectContaining({ color: mockTheme.primary, name: DOTS_ICON, size: 26 }),
     )
   })
 
