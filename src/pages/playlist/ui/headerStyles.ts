@@ -1,7 +1,6 @@
 import { StyleSheet } from 'react-native'
 import { SLIDER_REST_INSET } from 'shared/ui'
 import { FONT_SIZES, INDENTS } from 'shared/ui/theme'
-import { getTitleScrimColor } from '../lib/heroGradient'
 import { type ArtworkPaletteResult } from '../lib/useArtworkPalette'
 
 // How far the hero ramp reaches into the blurred cover: enough to cross the
@@ -31,8 +30,5 @@ export const createHeaderStyles = (palette: ArtworkPaletteResult) =>
       paddingHorizontal: INDENTS.medium,
       paddingTop: INDENTS.low,
       textAlign: 'center',
-    },
-    titleScrim: {
-      backgroundColor: getTitleScrimColor(palette.colors.isDark),
     },
   })

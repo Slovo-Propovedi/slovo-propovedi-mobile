@@ -9,10 +9,9 @@ import { PlaylistHeroGradient } from './PlaylistHeroGradient'
 /**
  * Playlist hero + info block. The cover keeps clear artwork at the top; the info
  * gradient then ramps across the seam, the title and the controls row, with the
- * solid dominant starting below the play row. The title sits over raw blurred
- * artwork with a subtle palette-picked scrim, then the expandable description
- * and the inset hairline divider. The block itself stays transparent: the page
- * background owns the palette color.
+ * solid dominant starting below the play row. The title sits directly over the
+ * hero gradient, then the expandable description and the inset hairline divider.
+ * The block itself stays transparent: the page background owns the palette color.
  * @param props - Playlist metadata, palette and the composed controls row.
  * @param props.artwork - Playlist artwork URI, or null/undefined without artwork.
  * @param props.controls - Composed hero controls row.
@@ -43,9 +42,7 @@ export const PlaylistHeader = ({
       <PlaylistHeroCover artwork={artwork} height={headerImageHeight} />
       <View style={headerStyles.gradientZone}>
         <PlaylistHeroGradient backgroundColor={palette.dominant} />
-        <View style={headerStyles.titleScrim}>
-          <Text style={headerStyles.title}>{title}</Text>
-        </View>
+        <Text style={headerStyles.title}>{title}</Text>
         {controls}
       </View>
       <View style={headerStyles.solidZone}>

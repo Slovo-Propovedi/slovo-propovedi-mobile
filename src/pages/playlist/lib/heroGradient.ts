@@ -1,8 +1,5 @@
-import { COLORS, withAlpha } from 'shared/ui/theme'
+import { withAlpha } from 'shared/ui/theme'
 
-// The palette color must own the title band; the light scrim only sharpens text
-// contrast on that already-tinted band.
-const TITLE_SCRIM_ALPHA = 0.1
 // Above this stop the artwork still peeks through the seam; from here the
 // gradient is dense enough that the title band reads as the palette color.
 const DOMINANT_ALPHA = 0.8
@@ -26,12 +23,3 @@ export const getHeroGradientColors = (background: string): [string, string, stri
   alpha(background, DOMINANT_ALPHA),
   background,
 ]
-
-/**
- * Scrim color behind the title, chosen by the palette's dark flag: a black
- * scrim under white text, a white scrim under dark text. It is intentionally
- * weak now that the gradient itself tints the band with the palette color.
- * @param isDark - Whether the resolved background is dark.
- */
-export const getTitleScrimColor = (isDark: boolean): string =>
-  alpha(isDark ? COLORS.black : COLORS.white, TITLE_SCRIM_ALPHA)
