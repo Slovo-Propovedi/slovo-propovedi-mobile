@@ -1,7 +1,7 @@
-import { type ColorValue, StyleSheet } from 'react-native'
+import { StyleSheet } from 'react-native'
 import { OnboardingHelpRow } from 'features/onboarding'
 import { type PlaylistData } from 'entities/playlist'
-import { INDENTS } from 'shared/ui/theme'
+import { INDENTS, useTheme } from 'shared/ui/theme'
 import { PlaylistHeaderMenu } from './PlaylistHeaderMenu'
 import { PlaylistIslandGlass } from './PlaylistIslandGlass'
 import { PlaylistShareButton } from './PlaylistShareButton'
@@ -9,9 +9,9 @@ import { type TracksListData } from './usePlaylistNavigationOptions'
 
 /**
  * Right top-bar island: help, the edit pencil (local playlists only), direct
- * share and the dots menu inside one shared glass capsule.
- * @param props - Playlist menu inputs, icon tint and theme.
- * @param props.iconColor - Icon tint from the palette presentation.
+ * share and the dots menu inside one shared glass capsule. Its icons follow the
+ * glass lightness (theme text), not the artwork palette.
+ * @param props - Playlist menu inputs and theme.
  * @param props.isLight - Active theme, selecting the shared glass recipe.
  * @param props.onAddAllToPlaylist - Opens the batch add-to-playlist modal.
  * @param props.playlist - Playlist shown on the screen.
@@ -19,40 +19,43 @@ import { type TracksListData } from './usePlaylistNavigationOptions'
  * @param props.tracksData - Tracks the menu caches.
  */
 export const PlaylistActionsIsland = ({
-  iconColor,
   isLight,
   onAddAllToPlaylist,
   playlist,
   playlistTitle,
   tracksData,
 }: {
-  iconColor: ColorValue
   isLight: boolean
   onAddAllToPlaylist: (playlist: PlaylistData) => void
   playlist: PlaylistData
   playlistTitle: string
   tracksData: TracksListData
-}) => (
-  <PlaylistIslandGlass
-    edge='right'
-    isLight={isLight}
-    style={styles.island}
-    testID='playlist-actions-island'
-  >
-    <OnboardingHelpRow tintColor={iconColor}>
-      <PlaylistHeaderMenu
-        isEditEnabled
-        playlist={playlist}
-        iconColor={iconColor}
-        tracksData={tracksData}
-        playlistTitle={playlistTitle}
-        onboardingTargetId='playlist.menu'
-        onAddAllToPlaylist={onAddAllToPlaylist}
-        beforeMenu={<PlaylistShareButton playlist={playlist} iconColor={iconColor} />}
-      />
-    </OnboardingHelpRow>
-  </PlaylistIslandGlass>
-)
+}) => {
+  const { currentTheme } = useTheme()
+  const iconColor = currentTheme.text
+
+  return (
+    <PlaylistIslandGlass
+      edge='right'
+      isLight={isLight}
+      style={styles.island}
+      testID='playlist-actions-island'
+    >
+      <OnboardingHelpRow tintColor={iconColor}>
+        <PlaylistHeaderMenu
+          isEditEnabled
+          playlist={playlist}
+          iconColor={iconColor}
+          tracksData={tracksData}
+          playlistTitle={playlistTitle}
+          onboardingTargetId='playlist.menu'
+          onAddAllToPlaylist={onAddAllToPlaylist}
+          beforeMenu={<PlaylistShareButton playlist={playlist} iconColor={iconColor} />}
+        />
+      </OnboardingHelpRow>
+    </PlaylistIslandGlass>
+  )
+}
 
 const styles = StyleSheet.create({
   island: {

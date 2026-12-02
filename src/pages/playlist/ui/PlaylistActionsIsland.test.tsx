@@ -4,8 +4,19 @@ import { StyleSheet } from 'react-native'
 import { type PlaylistData } from 'entities/playlist'
 import { mockMeasureInWindow } from 'shared/mocks/measure'
 import { SLIDER_REST_INSET } from 'shared/ui'
-import { RADIUSES } from 'shared/ui/theme'
+import { DarkTheme, LightTheme, RADIUSES } from 'shared/ui/theme'
 import { PlaylistActionsIsland } from './PlaylistActionsIsland'
+
+const mockUseTheme = jest.fn()
+const mockHelpRow = jest.fn()
+const mockHeaderMenu = jest.fn()
+const mockShareButton = jest.fn()
+
+jest.mock('shared/ui/theme', () => {
+  const actual = jest.requireActual('shared/ui/theme')
+
+  return { ...actual, useTheme: () => mockUseTheme() }
+})
 
 const HEADER_NATIVE_INSET = 16
 const EXPECTED_MARGIN = SLIDER_REST_INSET - HEADER_NATIVE_INSET
@@ -30,19 +41,40 @@ jest.mock('shared/ui', () => ({
 }))
 
 jest.mock('features/onboarding', () => ({
-  OnboardingHelpRow: ({ children }: { children: ReactNode }) => <>{children}</>,
+  OnboardingHelpRow: ({ children, tintColor }: { children: ReactNode; tintColor?: string }) => {
+    mockHelpRow({ tintColor })
+
+    return <>{children}</>
+  },
 }))
 
 jest.mock('./PlaylistHeaderMenu', () => {
   const { Text: MockText } = jest.requireActual('react-native')
 
-  return { PlaylistHeaderMenu: () => <MockText>menu</MockText> }
+  return {
+    PlaylistHeaderMenu: (props: { beforeMenu?: ReactNode; iconColor?: string }) => {
+      mockHeaderMenu({ iconColor: props.iconColor })
+
+      return (
+        <>
+          <MockText>menu</MockText>
+          {props.beforeMenu}
+        </>
+      )
+    },
+  }
 })
 
 jest.mock('./PlaylistShareButton', () => {
   const { Text: MockText } = jest.requireActual('react-native')
 
-  return { PlaylistShareButton: () => <MockText>share</MockText> }
+  return {
+    PlaylistShareButton: (props: { iconColor?: string }) => {
+      mockShareButton(props)
+
+      return <MockText>share</MockText>
+    },
+  }
 })
 
 const PLAYLIST: PlaylistData = {
@@ -56,6 +88,7 @@ const PLAYLIST: PlaylistData = {
 describe('<PlaylistActionsIsland>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockUseTheme.mockReturnValue({ currentTheme: DarkTheme, isLight: false })
   })
 
   afterEach(() => {
@@ -69,7 +102,6 @@ describe('<PlaylistActionsIsland>', () => {
       <PlaylistActionsIsland
         isLight
         tracksData={[]}
-        iconColor='#ffffff'
         playlist={PLAYLIST}
         onAddAllToPlaylist={jest.fn()}
         playlistTitle={PLAYLIST.title}
@@ -93,5 +125,45 @@ describe('<PlaylistActionsIsland>', () => {
         marginRight: EXPECTED_MARGIN,
       })
     })
+  })
+
+  test('tints every capsule icon from the active theme, not the artwork palette', async () => {
+    mockUseTheme.mockReturnValue({ currentTheme: LightTheme, isLight: true })
+    await render(
+      <PlaylistActionsIsland
+        isLight
+        tracksData={[]}
+        playlist={PLAYLIST}
+        onAddAllToPlaylist={jest.fn()}
+        playlistTitle={PLAYLIST.title}
+      />,
+    )
+
+    expect(mockHelpRow).toHaveBeenCalledWith({ tintColor: LightTheme.text })
+    expect(mockHeaderMenu).toHaveBeenCalledWith(
+      expect.objectContaining({ iconColor: LightTheme.text }),
+    )
+    expect(mockShareButton).toHaveBeenCalledWith(
+      expect.objectContaining({ iconColor: LightTheme.text }),
+    )
+
+    mockUseTheme.mockReturnValue({ currentTheme: DarkTheme, isLight: false })
+    await render(
+      <PlaylistActionsIsland
+        isLight={false}
+        tracksData={[]}
+        playlist={PLAYLIST}
+        onAddAllToPlaylist={jest.fn()}
+        playlistTitle={PLAYLIST.title}
+      />,
+    )
+
+    expect(mockHelpRow).toHaveBeenLastCalledWith({ tintColor: DarkTheme.text })
+    expect(mockHeaderMenu).toHaveBeenLastCalledWith(
+      expect.objectContaining({ iconColor: DarkTheme.text }),
+    )
+    expect(mockShareButton).toHaveBeenLastCalledWith(
+      expect.objectContaining({ iconColor: DarkTheme.text }),
+    )
   })
 })

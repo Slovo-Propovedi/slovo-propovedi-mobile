@@ -2,9 +2,18 @@ import { createCtx } from '@reatom/framework'
 import { fireEvent, waitFor } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import { renderWithProviders } from 'shared/mocks'
+import { DarkTheme, LightTheme } from 'shared/ui/theme'
 import { SEARCH_PILL_HEIGHT } from '../lib/searchPillStretch'
 import { playlistSearchQueryAtom } from '../model'
 import { PlaylistSearchPill } from './PlaylistSearchPill'
+
+const mockUseTheme = jest.fn()
+
+jest.mock('shared/ui/theme', () => {
+  const actual = jest.requireActual('shared/ui/theme')
+
+  return { ...actual, useTheme: () => mockUseTheme() }
+})
 
 const PLACEHOLDER = 'Поиск'
 const SEARCH_LABEL = 'Поиск в плейлисте'
@@ -12,7 +21,7 @@ const CLEAR_LABEL = 'Очистить'
 const MIC_LABEL = 'Голосовой ввод'
 const SEARCH_ICON = 'search'
 
-const mockIconNames = jest.fn()
+const mockIconProps = jest.fn()
 
 // The feature barrel re-exports playback hooks; the native audio module cannot
 // load outside a device.
@@ -25,16 +34,17 @@ jest.mock('@expo/vector-icons', () => {
   const { Text } = jest.requireActual('react-native')
 
   return {
-    Ionicons: ({ name }: { name: string }) => {
-      mockIconNames(name)
-      return <Text>{name}</Text>
+    Ionicons: (props: { color?: string; name: string }) => {
+      mockIconProps(props)
+      return <Text>{props.name}</Text>
     },
   }
 })
 
 describe('<PlaylistSearchPill>', () => {
   beforeEach(() => {
-    mockIconNames.mockClear()
+    mockIconProps.mockClear()
+    mockUseTheme.mockReturnValue({ currentTheme: DarkTheme, isLight: false })
   })
 
   test('renders the glass field with the magnifier and the «Поиск» placeholder', async () => {
@@ -45,7 +55,7 @@ describe('<PlaylistSearchPill>', () => {
     expect(getByPlaceholderText(PLACEHOLDER)).toBeTruthy()
     expect(getByLabelText(SEARCH_LABEL)).toBeTruthy()
     expect(getByLabelText(MIC_LABEL)).toBeTruthy()
-    expect(mockIconNames).toHaveBeenCalledWith(SEARCH_ICON)
+    expect(mockIconProps).toHaveBeenCalledWith(expect.objectContaining({ name: SEARCH_ICON }))
 
     const fields = container.queryAll(
       node => StyleSheet.flatten(node.props.style)?.height === SEARCH_PILL_HEIGHT,
@@ -70,5 +80,28 @@ describe('<PlaylistSearchPill>', () => {
 
     expect(ctx.get(playlistSearchQueryAtom)).toBe('')
     await waitFor(() => expect(getByLabelText(MIC_LABEL)).toBeTruthy())
+  })
+
+  test('field text and icons follow the glass lightness', async () => {
+    mockUseTheme.mockReturnValue({ currentTheme: LightTheme, isLight: true })
+    const light = await renderWithProviders(<PlaylistSearchPill isVisible />)
+
+    expect(mockIconProps).toHaveBeenCalledWith(
+      expect.objectContaining({ color: LightTheme.text, name: SEARCH_ICON }),
+    )
+    expect(StyleSheet.flatten(light.getByPlaceholderText(PLACEHOLDER).props.style)).toMatchObject({
+      color: LightTheme.text,
+    })
+
+    mockIconProps.mockClear()
+    mockUseTheme.mockReturnValue({ currentTheme: DarkTheme, isLight: false })
+    const dark = await renderWithProviders(<PlaylistSearchPill isVisible />)
+
+    expect(mockIconProps).toHaveBeenCalledWith(
+      expect.objectContaining({ color: DarkTheme.text, name: SEARCH_ICON }),
+    )
+    expect(StyleSheet.flatten(dark.getByPlaceholderText(PLACEHOLDER).props.style)).toMatchObject({
+      color: DarkTheme.text,
+    })
   })
 })

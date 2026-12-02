@@ -1,4 +1,4 @@
-import { COLORS, DarkTheme, LightTheme } from 'shared/ui/theme'
+import { COLORS } from 'shared/ui/theme'
 import { derivePaletteColors } from './paletteColors'
 import {
   getPlaylistHeaderPresentation,
@@ -29,29 +29,17 @@ const BRAND_PALETTE = {
 }
 
 describe('getPlaylistHeaderPresentation', () => {
-  test('uses light status-bar content and palette text on a dark artwork', () => {
-    expect(getPlaylistHeaderPresentation(DARK_PALETTE)).toEqual({
-      headerIconColor: '#ffffff',
-      statusBarStyle: 'light',
-    })
+  test('uses light status-bar content on a dark artwork', () => {
+    expect(getPlaylistHeaderPresentation(DARK_PALETTE)).toEqual({ statusBarStyle: 'light' })
   })
 
-  test('uses dark status-bar content and palette text on a light artwork', () => {
-    expect(getPlaylistHeaderPresentation(LIGHT_PALETTE)).toEqual({
-      headerIconColor: '#1a1a1a',
-      statusBarStyle: 'dark',
-    })
+  test('uses dark status-bar content on a light artwork', () => {
+    expect(getPlaylistHeaderPresentation(LIGHT_PALETTE)).toEqual({ statusBarStyle: 'dark' })
   })
 
   test('keeps the loading/not-found screen on the theme status bar', () => {
-    expect(getThemeHeaderPresentation(true, LightTheme)).toEqual({
-      headerIconColor: LightTheme.text,
-      statusBarStyle: 'dark',
-    })
-    expect(getThemeHeaderPresentation(false, DarkTheme)).toEqual({
-      headerIconColor: COLORS.white,
-      statusBarStyle: 'light',
-    })
+    expect(getThemeHeaderPresentation(true)).toEqual({ statusBarStyle: 'dark' })
+    expect(getThemeHeaderPresentation(false)).toEqual({ statusBarStyle: 'light' })
   })
 
   test('keeps light content on the dark pre-palette and brand backgrounds', () => {
@@ -60,13 +48,7 @@ describe('getPlaylistHeaderPresentation', () => {
       dominant: COLORS.black,
     }
 
-    expect(getPlaylistHeaderPresentation(pendingPalette)).toEqual({
-      headerIconColor: '#ffffff',
-      statusBarStyle: 'light',
-    })
-    expect(getPlaylistHeaderPresentation(BRAND_PALETTE)).toEqual({
-      headerIconColor: '#ffffff',
-      statusBarStyle: 'light',
-    })
+    expect(getPlaylistHeaderPresentation(pendingPalette)).toEqual({ statusBarStyle: 'light' })
+    expect(getPlaylistHeaderPresentation(BRAND_PALETTE)).toEqual({ statusBarStyle: 'light' })
   })
 })

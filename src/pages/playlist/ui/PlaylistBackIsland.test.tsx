@@ -3,8 +3,17 @@ import { StyleSheet } from 'react-native'
 import { mockMeasureInWindow } from 'shared/mocks/measure'
 import { SLIDER_REST_INSET } from 'shared/ui'
 import { BAR_CIRCLE_SIZE } from 'shared/ui/layout'
-import { RADIUSES } from 'shared/ui/theme'
+import { DarkTheme, LightTheme, RADIUSES } from 'shared/ui/theme'
 import { PlaylistBackIsland } from './PlaylistBackIsland'
+
+const mockUseTheme = jest.fn()
+const mockBackButton = jest.fn()
+
+jest.mock('shared/ui/theme', () => {
+  const actual = jest.requireActual('shared/ui/theme')
+
+  return { ...actual, useTheme: () => mockUseTheme() }
+})
 
 // Native header subviews start with the toolbar's / navigation bar's own ~16dp
 // inset; the island only adds the difference to the content gutter.
@@ -29,12 +38,19 @@ jest.mock('expo-router', () => ({
 jest.mock('widgets/sub-screen-header-back', () => {
   const { Text: MockText } = jest.requireActual('react-native')
 
-  return { HeaderBackButton: () => <MockText testID='back-chevron'>back</MockText> }
+  return {
+    HeaderBackButton: (props: { tintColor?: string }) => {
+      mockBackButton(props)
+
+      return <MockText testID='back-chevron'>back</MockText>
+    },
+  }
 })
 
 describe('<PlaylistBackIsland>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockUseTheme.mockReturnValue({ currentTheme: DarkTheme, isLight: false })
   })
 
   afterEach(() => {
@@ -49,7 +65,7 @@ describe('<PlaylistBackIsland>', () => {
       y: 0,
     })
 
-    const { getByTestId } = await render(<PlaylistBackIsland isLight iconColor='#ffffff' />)
+    const { getByTestId } = await render(<PlaylistBackIsland isLight />)
 
     const host = getByTestId('playlist-back-island')
 
@@ -75,5 +91,31 @@ describe('<PlaylistBackIsland>', () => {
       })
     })
     expect(getByTestId('back-chevron')).toHaveTextContent('back')
+  })
+
+  test('tints the chevron from the theme, not the artwork palette', async () => {
+    mockUseTheme.mockReturnValue({ currentTheme: LightTheme, isLight: true })
+    await render(<PlaylistBackIsland isLight />)
+
+    expect(mockBackButton).toHaveBeenLastCalledWith(
+      expect.objectContaining({ tintColor: LightTheme.text }),
+    )
+
+    mockUseTheme.mockReturnValue({ currentTheme: DarkTheme, isLight: false })
+    await render(<PlaylistBackIsland isLight={false} />)
+
+    expect(mockBackButton).toHaveBeenLastCalledWith(
+      expect.objectContaining({ tintColor: DarkTheme.text }),
+    )
+  })
+
+  test('centers the chevron inside the circle, compensating its native offset', async () => {
+    const { getByTestId } = await render(<PlaylistBackIsland isLight={false} />)
+
+    expect(StyleSheet.flatten(getByTestId('playlist-back-icon-box').props.style)).toMatchObject({
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginLeft: 8,
+    })
   })
 })

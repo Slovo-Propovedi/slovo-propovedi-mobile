@@ -198,6 +198,28 @@ describe('<PlaylistHeroControls>', () => {
     )
   })
 
+  test('glass button icons follow the glass lightness, not the palette text', async () => {
+    await renderControls({ palette: PALETTE, theme: LightTheme })
+
+    expect(mockIconSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ color: LightTheme.text, name: 'cloud-download' }),
+    )
+    expect(mockIconSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ color: LightTheme.text, name: 'arrow-down' }),
+    )
+    // The play pill is not glass: it keeps the palette contrast.
+    expect(mockIconSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ color: PALETTE.dominant, name: 'play' }),
+    )
+
+    mockIconSpy.mockClear()
+    await renderControls({ palette: PALETTE, theme: DarkTheme })
+
+    expect(mockIconSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ color: DarkTheme.text, name: 'cloud-download' }),
+    )
+  })
+
   test('extracted dominant keeps the inverted pill contrast', async () => {
     const { getByLabelText } = await renderControls({ palette: PALETTE, theme: LightTheme })
 

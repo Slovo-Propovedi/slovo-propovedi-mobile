@@ -1,6 +1,5 @@
 import { useNavigation } from 'expo-router'
 import { useEffect } from 'react'
-import { type ColorValue } from 'react-native'
 import { type PlaylistData } from 'entities/playlist'
 import { formatSermonReference, type SermonData } from 'entities/sermon'
 import { PlaylistActionsIsland } from './PlaylistActionsIsland'
@@ -23,14 +22,12 @@ export const buildTracksListData = (list: SermonData[], playlistArtwork: null | 
   }))
 
 export const usePlaylistNavigationOptions = ({
-  headerIconColor,
   isLight,
   onAddAllToPlaylist,
   playlist,
   title,
   tracksListData,
 }: {
-  headerIconColor: ColorValue
   isLight: boolean
   onAddAllToPlaylist: (playlist: PlaylistData) => void
   playlist: PlaylistData
@@ -41,13 +38,12 @@ export const usePlaylistNavigationOptions = ({
 
   useEffect(() => {
     navigation.setOptions({
-      headerLeft: () => <PlaylistBackIsland isLight={isLight} iconColor={headerIconColor} />,
+      headerLeft: () => <PlaylistBackIsland isLight={isLight} />,
       headerRight: () => (
         <PlaylistActionsIsland
           isLight={isLight}
           playlist={playlist}
           playlistTitle={title}
-          iconColor={headerIconColor}
           tracksData={tracksListData}
           onAddAllToPlaylist={onAddAllToPlaylist}
         />
@@ -57,5 +53,5 @@ export const usePlaylistNavigationOptions = ({
     return () => {
       navigation.setOptions({ headerLeft: undefined, headerRight: undefined })
     }
-  }, [navigation, title, tracksListData, headerIconColor, isLight, playlist, onAddAllToPlaylist])
+  }, [navigation, title, tracksListData, isLight, playlist, onAddAllToPlaylist])
 }

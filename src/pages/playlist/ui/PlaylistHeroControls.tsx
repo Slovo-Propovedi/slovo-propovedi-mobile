@@ -54,7 +54,9 @@ export const PlaylistHeroControls = ({
   const { width } = useWindowDimensions()
   const { isLight } = useTheme()
   const offline = usePlaylistOfflineMenu(tracksData, playlistTitle)
-  const textColor = palette.colors.text
+  // Glass icons follow the glass lightness (theme text); the play pill is not
+  // glass and keeps the palette contrast below.
+  const glassIconColor = theme.text
   // Same theme glass variant as the islands, tab bar and mini player: only the
   // button size/shape differs, never the glass treatment.
   const glassIsLight = isLight
@@ -69,7 +71,7 @@ export const PlaylistHeroControls = ({
       onPress={offline.handleStopCaching}
       accessibilityLabel={STOP_OFFLINE_LABEL}
     >
-      <MaterialCommunityIcons size={ICON_SIZE} color={textColor} name='stop-circle-outline' />
+      <MaterialCommunityIcons size={ICON_SIZE} color={glassIconColor} name='stop-circle-outline' />
     </HeroGlassButton>
   ) : (
     <HeroGlassButton
@@ -80,7 +82,7 @@ export const PlaylistHeroControls = ({
     >
       <MaterialCommunityIcons
         size={ICON_SIZE}
-        color={textColor}
+        color={glassIconColor}
         name={offline.allCached ? 'check-circle-outline' : 'cloud-download'}
       />
     </HeroGlassButton>
@@ -108,7 +110,7 @@ export const PlaylistHeroControls = ({
         onPress={onScrollToList}
         accessibilityLabel={SCROLL_LABEL}
       >
-        <MaterialCommunityIcons size={ICON_SIZE} name='arrow-down' color={textColor} />
+        <MaterialCommunityIcons size={ICON_SIZE} name='arrow-down' color={glassIconColor} />
       </HeroGlassButton>
     </View>
   )

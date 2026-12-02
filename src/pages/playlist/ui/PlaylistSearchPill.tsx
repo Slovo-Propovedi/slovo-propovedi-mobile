@@ -58,7 +58,7 @@ export const PlaylistSearchPill = ({ isVisible }: { isVisible: boolean }) => {
           that contains this field would recurse (same reason the search page
           field and the playlist hero buttons do it). */}
       <GlassSurface isLight={isLight} blurTarget={null} radius={RADIUSES.round} />
-      <Ionicons name='search' size={MAGNIFIER_SIZE} color={currentTheme.textMuted} />
+      <Ionicons name='search' size={MAGNIFIER_SIZE} color={currentTheme.text} />
       <TextInput
         value={query}
         ref={inputRef}
