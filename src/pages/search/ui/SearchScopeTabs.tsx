@@ -7,13 +7,11 @@ import { SEARCH_SCOPE_LABELS, type SearchScope } from './searchScopeLabels'
 export const SearchScopeTabs = ({
   horizontalInset,
   onChange,
-  stretch = true,
   value,
   verticalInset,
 }: {
   horizontalInset?: number
   onChange: (key: string) => void
-  stretch?: boolean
   value: SearchScope
   verticalInset?: number
 }) => {
@@ -29,9 +27,9 @@ export const SearchScopeTabs = ({
 
   return (
     <PillTabs
+      stretch
       items={items}
       value={value}
-      stretch={stretch}
       onChange={onChange}
       verticalInset={verticalInset}
       horizontalInset={horizontalInset}

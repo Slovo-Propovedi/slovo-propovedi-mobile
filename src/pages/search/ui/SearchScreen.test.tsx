@@ -882,7 +882,7 @@ describe('<SearchScreen>', () => {
       expect(within(row).getByRole('button', { name: 'Читать' })).toBeTruthy()
       // The scope pills render after the field in the same row.
       expect(getFieldIndex()).toBeLessThan(
-        findNodeIndex(node => node.props.testID === 'pill-tabs-scroll'),
+        findNodeIndex(node => node.props.testID === 'pill-tabs-stretch-row'),
       )
     })
 

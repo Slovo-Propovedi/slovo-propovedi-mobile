@@ -9,7 +9,7 @@ import { BlurTargetProvider, GLASS } from 'shared/ui'
 import { registerBlurTarget, unregisterBlurTarget } from 'shared/ui/glass/blurTargets'
 import { TAB_BAR_ISLAND_HEIGHT_EXPANDED } from 'shared/ui/layout'
 import { INDENTS } from 'shared/ui/theme'
-import { SearchPageField } from './SearchPageField'
+import { SCOPE_PILL_MIN_WIDTH, SearchPageField } from './SearchPageField'
 
 const SEARCH_PLACEHOLDER = 'Проповеди, проповедники, название книги'
 const CANCEL_LABEL = 'Закрыть поиск'
@@ -187,7 +187,7 @@ describe('<SearchPageField>', () => {
     expect(StyleSheet.flatten(row?.props.style)?.marginHorizontal).toBe(INDENTS.high)
   })
 
-  test('renders the scope pill in the field row with a middle gap and no page gutter', async () => {
+  test('sizes the wide scope pill to the Apple Music ratio at the page gutter', async () => {
     await renderWithProviders(
       <SearchPageField
         scopeControls={{
@@ -198,17 +198,44 @@ describe('<SearchPageField>', () => {
     )
 
     const row = screen.getByTestId('search-field-row')
-    const scroll = screen.getByTestId('pill-tabs-scroll')
-    const content = StyleSheet.flatten(scroll.props.contentContainerStyle)
+    const scopeRow = screen.getByTestId('pill-tabs-stretch-row')
+    const pill = StyleSheet.flatten(scopeRow.parent?.props.style)
 
     expect(within(row).getByPlaceholderText(SEARCH_PLACEHOLDER)).toBeTruthy()
     expect(within(row).getByRole('button', { name: 'Слушать' })).toBeSelected()
-    expect(StyleSheet.flatten(scroll.parent?.props.style)?.marginLeft).toBe(INDENTS.middle)
-    // The pill hugs the field without the page gutter and drops the page row's
-    // vertical breathing padding, so its 40pt track centers against the field.
-    expect(content.paddingHorizontal).toBe(0)
-    expect(content.paddingTop).toBe(0)
-    expect(content.paddingBottom).toBe(0)
+    // Same gutter as the page edges on both sides, and the Apple Music box
+    // ratio (~23% of the row) instead of hugging the labels.
+    expect(pill).toMatchObject({
+      marginLeft: INDENTS.high,
+      marginRight: INDENTS.high,
+      minWidth: SCOPE_PILL_MIN_WIDTH,
+      width: '23%',
+    })
+  })
+
+  test('stretches the wide scope track to fill its pill box', async () => {
+    await renderWithProviders(
+      <SearchPageField
+        scopeControls={{
+          onChange: jest.fn(),
+          value: 'listen',
+        }}
+      />,
+    )
+
+    const scopeRow = StyleSheet.flatten(screen.getByTestId('pill-tabs-stretch-row').props.style)
+    const track = StyleSheet.flatten(screen.getByTestId('pill-tabs-track').props.style)
+    const listen = StyleSheet.flatten(screen.getByRole('button', { name: 'Слушать' }).props.style)
+    const read = StyleSheet.flatten(screen.getByRole('button', { name: 'Читать' }).props.style)
+
+    // Inset 0 drops the row's breathing padding, so the track fills the pill box
+    // and the two segments split it evenly instead of hugging their labels.
+    expect(scopeRow.paddingHorizontal).toBe(0)
+    expect(scopeRow.paddingTop).toBe(0)
+    expect(scopeRow.paddingBottom).toBe(0)
+    expect(track.flexGrow).toBe(1)
+    expect(listen.flex).toBe(1)
+    expect(read.flex).toBe(1)
   })
 
   test('uses the tab-bar island height for the field', async () => {

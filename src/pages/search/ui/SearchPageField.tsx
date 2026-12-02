@@ -4,6 +4,8 @@ import { SearchPageFieldSlot } from './SearchPageFieldSlot'
 import { type SearchScope } from './searchScopeLabels'
 import { SearchScopeTabs } from './SearchScopeTabs'
 
+export const SCOPE_PILL_MIN_WIDTH = 240
+
 /**
  * The page-hosted search row: the glass field slot, plus — in the wide layout —
  * the scope select as a pill inline to its right. The compact row is unchanged:
@@ -48,7 +50,6 @@ export const SearchPageField = ({
       {scopeControls ? (
         <View style={styles.scopePill}>
           <SearchScopeTabs
-            stretch={false}
             verticalInset={0}
             horizontalInset={0}
             value={scopeControls.value}
@@ -67,7 +68,11 @@ const styles = StyleSheet.create({
     marginBottom: INDENTS.low,
   },
   scopePill: {
-    marginLeft: INDENTS.middle,
+    // Apple Music ratio: the pill takes ~23% of the row, never below 240, and
+    // sits at the same gutter as the page edges on both sides of the field.
+    marginLeft: INDENTS.high,
     marginRight: INDENTS.high,
+    minWidth: SCOPE_PILL_MIN_WIDTH,
+    width: '23%',
   },
 })
