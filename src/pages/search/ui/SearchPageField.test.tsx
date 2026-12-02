@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react-native'
+import { act, fireEvent, screen, within } from '@testing-library/react-native'
 import { type ComponentRef, createRef, type ReactElement } from 'react'
 import { Keyboard, Platform, StyleSheet, type View } from 'react-native'
 import { isSearchFieldFocusedAtom, searchQueryAtom } from 'features/sermon-search/@x/barMorph'
@@ -185,6 +185,30 @@ describe('<SearchPageField>', () => {
     const row = screen.getByTestId(SLOT_ID, { includeHiddenElements: true }).parent
 
     expect(StyleSheet.flatten(row?.props.style)?.marginHorizontal).toBe(INDENTS.high)
+  })
+
+  test('renders the scope pill in the field row with a middle gap and no page gutter', async () => {
+    await renderWithProviders(
+      <SearchPageField
+        scopeControls={{
+          onChange: jest.fn(),
+          value: 'listen',
+        }}
+      />,
+    )
+
+    const row = screen.getByTestId('search-field-row')
+    const scroll = screen.getByTestId('pill-tabs-scroll')
+    const content = StyleSheet.flatten(scroll.props.contentContainerStyle)
+
+    expect(within(row).getByPlaceholderText(SEARCH_PLACEHOLDER)).toBeTruthy()
+    expect(within(row).getByRole('button', { name: 'Слушать' })).toBeSelected()
+    expect(StyleSheet.flatten(scroll.parent?.props.style)?.marginLeft).toBe(INDENTS.middle)
+    // The pill hugs the field without the page gutter and drops the page row's
+    // vertical breathing padding, so its 40pt track centers against the field.
+    expect(content.paddingHorizontal).toBe(0)
+    expect(content.paddingTop).toBe(0)
+    expect(content.paddingBottom).toBe(0)
   })
 
   test('uses the tab-bar island height for the field', async () => {

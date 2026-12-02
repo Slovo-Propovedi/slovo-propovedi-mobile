@@ -248,6 +248,48 @@ describe('<PillTabs>', () => {
     expect(row.paddingHorizontal).toBe(INDENTS.high)
   })
 
+  test('drops the scope row page gutter for an explicit zero inset', async () => {
+    await renderWithProviders(
+      <PillTabs items={ITEMS} value='sermons' horizontalInset={0} onChange={jest.fn()} />,
+    )
+
+    const content = StyleSheet.flatten(screen.getByTestId(SCROLL_ID).props.contentContainerStyle)
+
+    expect(content.paddingHorizontal).toBe(0)
+  })
+
+  test('drops the stretched scope row page gutter for an explicit zero inset', async () => {
+    await renderWithProviders(
+      <PillTabs
+        stretch
+        value='listen'
+        horizontalInset={0}
+        items={SCOPE_ITEMS}
+        onChange={jest.fn()}
+      />,
+    )
+
+    const row = StyleSheet.flatten(screen.getByTestId(STRETCH_ROW_ID).props.style)
+
+    expect(row.paddingHorizontal).toBe(0)
+  })
+
+  test('pads the results row to an explicit tablet inset', async () => {
+    await renderWithProviders(
+      <PillTabs
+        items={ITEMS}
+        variant='results'
+        value='playlists'
+        horizontalInset={36}
+        onChange={jest.fn()}
+      />,
+    )
+
+    const row = StyleSheet.flatten(screen.getByTestId(SCROLL_ID).props.contentContainerStyle)
+
+    expect(row.paddingHorizontal).toBe(36)
+  })
+
   test('keeps only a small gap below the full-width track', async () => {
     await renderWithProviders(
       <PillTabs stretch value='listen' items={SCOPE_ITEMS} onChange={jest.fn()} />,

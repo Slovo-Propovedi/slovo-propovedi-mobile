@@ -21,6 +21,7 @@ const wrapGroupPill = (item: PillTabItem, pill: ReactElement) =>
  * the results group select. Both rows stay mounted so either direction can
  * animate; the collapsed one is hidden from assistive tech and drops taps.
  * @param root0 - Morph block props.
+ * @param root0.categoriesInset - Horizontal padding of the category row (wide).
  * @param root0.categoriesStyle - Animated reveal of the group select.
  * @param root0.group - Selected results group.
  * @param root0.isExpanded - Whether the submitted pose owns the slot.
@@ -28,9 +29,11 @@ const wrapGroupPill = (item: PillTabItem, pill: ReactElement) =>
  * @param root0.onChangeScope - Scope select handler.
  * @param root0.scope - Selected search scope.
  * @param root0.scopeStyle - Animated fold of the scope select.
+ * @param root0.showScopeRow - Whether the below-field scope row is rendered.
  * @returns The stacked scope ⇄ group select slot.
  */
 export const SearchMorphBlock = ({
+  categoriesInset,
   categoriesStyle,
   group,
   isExpanded,
@@ -38,7 +41,9 @@ export const SearchMorphBlock = ({
   onChangeScope,
   scope,
   scopeStyle,
+  showScopeRow = true,
 }: {
+  categoriesInset?: number
   categoriesStyle: ReturnType<typeof useAnimatedStyle>
   group: SearchGroup
   isExpanded: boolean
@@ -46,16 +51,19 @@ export const SearchMorphBlock = ({
   onChangeScope: (key: string) => void
   scope: SearchScope
   scopeStyle: ReturnType<typeof useAnimatedStyle>
+  showScopeRow?: boolean
 }) => (
   <View>
-    <Animated.View
-      aria-hidden={isExpanded}
-      testID='search-scope-block'
-      style={[styles.scopeBlock, scopeStyle]}
-      pointerEvents={isExpanded ? 'none' : 'auto'}
-    >
-      <SearchScopeTabs value={scope} onChange={onChangeScope} />
-    </Animated.View>
+    {showScopeRow ? (
+      <Animated.View
+        aria-hidden={isExpanded}
+        testID='search-scope-block'
+        style={[styles.scopeBlock, scopeStyle]}
+        pointerEvents={isExpanded ? 'none' : 'auto'}
+      >
+        <SearchScopeTabs value={scope} onChange={onChangeScope} />
+      </Animated.View>
+    ) : null}
     <Animated.View
       aria-hidden={!isExpanded}
       testID='search-group-tabs'
@@ -68,6 +76,7 @@ export const SearchMorphBlock = ({
         items={GROUP_ITEMS}
         wrapItem={wrapGroupPill}
         onChange={onChangeGroup}
+        horizontalInset={categoriesInset}
       />
     </Animated.View>
   </View>

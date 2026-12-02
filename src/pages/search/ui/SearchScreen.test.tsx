@@ -1,5 +1,5 @@
 import { createCtx } from '@reatom/framework'
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native'
 import { type ReactElement } from 'react'
 import { StyleSheet } from 'react-native'
 import { type TestInstance } from 'test-renderer'
@@ -22,6 +22,19 @@ import { SearchScreen } from './SearchScreen'
 const mockUsePagedSearch = usePagedSearch as jest.MockedFunction<typeof usePagedSearch>
 const mockUseFeatureFlag = useFeatureFlag as jest.MockedFunction<typeof useFeatureFlag>
 const mockShowInfo = showInfo as jest.MockedFunction<typeof showInfo>
+
+// Pin the window explicitly: the screen now resolves the wide layout from it, so
+// the compact cases must render against an explicit phone-sized window and the
+// wide cases switch it to a tablet-sized one.
+const COMPACT_DIMENSIONS = { fontScale: 1, height: 844, width: 390 }
+const WIDE_DIMENSIONS = { fontScale: 1, height: 800, width: 1024 }
+
+let mockDimensions = COMPACT_DIMENSIONS
+
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => mockDimensions,
+}))
 
 jest.mock('../lib/usePagedSearch', () => ({
   usePagedSearch: jest.fn(),
@@ -104,6 +117,7 @@ const READ_PLACEHOLDER = 'Раздел «Читать» скоро появит�
 const GROUP_TABS_ID = 'search-group-tabs'
 const TITLE_BLOCK_ID = 'search-title-block'
 const SCOPE_BLOCK_ID = 'search-scope-block'
+const FIELD_ROW_ID = 'search-field-row'
 const TITLE_BLOCK_HEIGHT = 48
 // The scope row: the 40pt glass track plus its 4/8 row paddings.
 const SCOPE_BLOCK_HEIGHT = 52
@@ -266,6 +280,7 @@ describe('<SearchScreen>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockUseFeatureFlag.mockReturnValue(false)
+    mockDimensions = COMPACT_DIMENSIONS
   })
 
   test('shows the title, scope pills and recents when the field is blurred with an empty query', async () => {
@@ -819,5 +834,70 @@ describe('<SearchScreen>', () => {
     expect(screen.getByText(READ_PLACEHOLDER)).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Проповеди' })).toBeNull()
     expect(mockUsePagedSearch).toHaveBeenLastCalledWith('')
+  })
+
+  describe('wide layout', () => {
+    beforeEach(() => {
+      mockDimensions = WIDE_DIMENSIONS
+    })
+
+    test('renders no page title at home', async () => {
+      await renderScreen({ history: [SERMON] })
+
+      expect(screen.queryByTestId(TITLE_BLOCK_ID)).toBeNull()
+      expect(screen.queryByRole('header', { name: 'Поиск' })).toBeNull()
+    })
+
+    test('renders no page title in the submitted pose', async () => {
+      await renderScreen({
+        focused: true,
+        paged: createPaged({ sermons: createGroup([SERMON]) }),
+        query: 'вера',
+        submitted: true,
+      })
+
+      expect(screen.queryByTestId(TITLE_BLOCK_ID)).toBeNull()
+      expect(screen.queryByRole('header', { name: 'Поиск' })).toBeNull()
+    })
+
+    test('renders the scope pills inline in the field row, after the field', async () => {
+      await renderScreen({ history: [SERMON] })
+
+      const row = screen.getByTestId(FIELD_ROW_ID)
+
+      expect(within(row).getByPlaceholderText(SEARCH_PLACEHOLDER)).toBeTruthy()
+      expect(within(row).getByRole('button', { name: 'Слушать' })).toBeSelected()
+      expect(within(row).getByRole('button', { name: 'Читать' })).toBeTruthy()
+      // The scope pills render after the field in the same row.
+      expect(getFieldIndex()).toBeLessThan(
+        findNodeIndex(node => node.props.testID === 'pill-tabs-scroll'),
+      )
+    })
+
+    test('drops the below-field scope row', async () => {
+      await renderScreen({ history: [SERMON] })
+
+      expect(screen.queryByTestId(SCOPE_BLOCK_ID, { includeHiddenElements: true })).toBeNull()
+    })
+
+    test('still reveals the group tabs and results on submit', async () => {
+      await renderScreen({
+        focused: true,
+        paged: createPaged({ sermons: createGroup([SERMON]) }),
+        query: 'вера',
+      })
+
+      await submitField()
+      await act(async () => {
+        advanceMorphFrames()
+      })
+
+      expect(getGroupTabs()).toHaveStyle({ height: CATEGORY_ROW_HEIGHT, opacity: 1 })
+      expect(screen.getByRole('button', { name: 'Проповеди' })).toBeSelected()
+      expect(screen.getByText(SERMON.title)).toBeTruthy()
+      expect(screen.queryByTestId(SCOPE_BLOCK_ID, { includeHiddenElements: true })).toBeNull()
+      // The wide category row aligns its first pill with the field magnifier.
+      expect(getTabsProps('sermons')?.horizontalInset).toBe(INDENTS.high + INDENTS.middle)
+    })
   })
 })

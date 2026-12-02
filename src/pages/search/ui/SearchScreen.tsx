@@ -1,10 +1,11 @@
 import { useAction, useAtom } from '@reatom/npm-react'
 import { useCallback, useEffect, useState } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { View } from 'react-native'
 import { searchQueryAtom } from 'features/sermon-search'
 import { type PlaylistData } from 'entities/playlist'
 import { isSearchHistoryLoadedAtom, loadSearchHistoryAction } from 'entities/search-history'
 import { type AudioPlayerData, type SermonData } from 'entities/sermon'
+import { useIsWideLayout } from 'shared/ui/layout'
 import { INDENTS } from 'shared/ui/theme'
 import { type SearchGroup } from '../lib/searchGroup'
 import { MIN_RESULTS_VIEW_LENGTH } from '../lib/searchThresholds'
@@ -19,6 +20,7 @@ import { SearchMorphBlock } from './SearchMorphBlock'
 import { SearchPageContent } from './SearchPageContent'
 import { SearchPageField } from './SearchPageField'
 import { SEARCH_SCOPE_LABELS, type SearchScope } from './searchScopeLabels'
+import { styles } from './SearchScreen.styles'
 import { SearchSuggestionsBlock } from './SearchSuggestionsBlock'
 
 const toSearchGroup = (key: string): SearchGroup => {
@@ -45,6 +47,7 @@ export const SearchScreen = ({
   const [submittedQuery] = useAtom(submittedSearchQueryAtom)
   const [isHistoryLoaded] = useAtom(isSearchHistoryLoadedAtom)
   const loadSearchHistory = useAction(loadSearchHistoryAction)
+  const isWide = useIsWideLayout()
   const [scope, setScope] = useState<SearchScope>('listen')
   const [group, setGroup] = useState<SearchGroup>('sermons')
   const [isFieldFocused, setIsFieldFocused] = useState(false)
@@ -75,6 +78,11 @@ export const SearchScreen = ({
     setGroup(toSearchGroup(key))
   }, [])
 
+  // Wide drops the title and moves the scope select into the field row.
+  const scopeControls = isWide ? { onChange: handleScopeChange, value: scope } : undefined
+  // The wide category row aligns its first pill with the field magnifier.
+  const categoriesInset = isWide ? INDENTS.high + INDENTS.middle : undefined
+
   // The title folds off the query threshold; the scope ⇄ group slot folds off
   // the submitted pose. Two independent clocks keep the drivers separate.
   const { isSettled, titleStyle } = useResultsTransition(showResults)
@@ -84,19 +92,22 @@ export const SearchScreen = ({
 
   return (
     <View style={styles.container}>
-      <SearchChrome titleStyle={titleStyle} isHidden={showResults && isSettled} />
+      {isWide ? null : <SearchChrome titleStyle={titleStyle} isHidden={showResults && isSettled} />}
       <SearchPageField
         onSubmit={handleSubmit}
         isSubmitted={isSubmitted}
+        scopeControls={scopeControls}
         onFocusChange={setIsFieldFocused}
         contextLabel={SEARCH_SCOPE_LABELS[scope]}
       />
       <SearchMorphBlock
         group={group}
         scope={scope}
+        showScopeRow={!isWide}
         scopeStyle={scopeStyle}
         isExpanded={isSubmitted}
         categoriesStyle={categoriesStyle}
+        categoriesInset={categoriesInset}
         onChangeGroup={handleGroupChange}
         onChangeScope={handleScopeChange}
       />
@@ -116,12 +127,3 @@ export const SearchScreen = ({
     </View>
   )
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    // Small breathing room below the top safe-area inset, which the screen
-    // wrapper already applies.
-    paddingTop: INDENTS.low,
-  },
-})

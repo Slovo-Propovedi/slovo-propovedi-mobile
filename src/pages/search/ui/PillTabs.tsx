@@ -1,5 +1,6 @@
 import { Fragment, type ReactElement } from 'react'
 import { ScrollView, View } from 'react-native'
+import { INDENTS } from 'shared/ui/theme'
 import { styles } from './PillTabs.styles'
 import { PillTabSegment } from './PillTabSegment'
 import { PillTabsScopeTrack } from './PillTabsScopeTrack'
@@ -11,6 +12,8 @@ export interface PillTabItem {
 }
 
 interface PillTabsProps {
+  /** Overrides the page-gutter horizontal padding of the row content. */
+  horizontalInset?: number
   items: PillTabItem[]
   onChange: (key: string) => void
   onDisabledPress?: () => void
@@ -22,20 +25,30 @@ interface PillTabsProps {
    * `results` — trackless row of standalone labels; the selected item is an accent pill.
    */
   variant?: 'results' | 'scope'
+  /** Overrides the row's vertical breathing padding (inline field pill). */
+  verticalInset?: number
   /** Page-owned wrapper around a single pill (e.g. An onboarding target). */
   wrapItem?: (item: PillTabItem, pill: ReactElement) => ReactElement
 }
 
 export const PillTabs = ({
+  horizontalInset = INDENTS.high,
   items,
   onChange,
   onDisabledPress,
   stretch = false,
   value,
   variant = 'scope',
+  verticalInset,
   wrapItem,
 }: PillTabsProps) => {
   const isResults = variant === 'results'
+  const scopeInsetStyle = {
+    paddingHorizontal: horizontalInset,
+    ...(verticalInset === undefined
+      ? {}
+      : { paddingBottom: verticalInset, paddingTop: verticalInset }),
+  }
 
   const content = items.map(item => {
     const pill = (
@@ -63,7 +76,7 @@ export const PillTabs = ({
         // the press; 'handled' lets the tapped pill fire.
         keyboardShouldPersistTaps='handled'
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.resultsRow}
+        contentContainerStyle={[styles.resultsRow, { paddingHorizontal: horizontalInset }]}
       >
         {content}
       </ScrollView>
@@ -73,7 +86,7 @@ export const PillTabs = ({
 
   if (stretch)
     return (
-      <View style={styles.scopeRow} testID='pill-tabs-stretch-row'>
+      <View testID='pill-tabs-stretch-row' style={[styles.scopeRow, scopeInsetStyle]}>
         {track}
       </View>
     )
@@ -84,7 +97,7 @@ export const PillTabs = ({
       testID='pill-tabs-scroll'
       style={styles.scopeScroll}
       showsHorizontalScrollIndicator={false}
-      contentContainerStyle={styles.scopeScrollContent}
+      contentContainerStyle={[styles.scopeScrollContent, scopeInsetStyle]}
     >
       {track}
     </ScrollView>
