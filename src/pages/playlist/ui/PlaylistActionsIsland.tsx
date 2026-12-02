@@ -1,20 +1,19 @@
-import { type ColorValue } from 'react-native'
+import { type ColorValue, StyleSheet } from 'react-native'
 import { OnboardingHelpRow } from 'features/onboarding'
 import { type PlaylistData } from 'entities/playlist'
-import { type ArtworkPaletteColors } from '../lib/paletteColors'
-import { PlaylistGlassCapsule } from './PlaylistGlassCapsule'
+import { INDENTS } from 'shared/ui/theme'
 import { PlaylistHeaderMenu } from './PlaylistHeaderMenu'
+import { PlaylistIslandGlass } from './PlaylistIslandGlass'
 import { PlaylistShareButton } from './PlaylistShareButton'
 import { type TracksListData } from './usePlaylistNavigationOptions'
 
 /**
  * Right top-bar island: help, the edit pencil (local playlists only), direct
- * share and the dots menu inside one glass capsule.
- * @param props - Playlist menu inputs, icon tint and palette.
+ * share and the dots menu inside one shared glass capsule.
+ * @param props - Playlist menu inputs, icon tint and theme.
  * @param props.iconColor - Icon tint from the palette presentation.
- * @param props.isLight - Active theme, used for the glass fallback.
+ * @param props.isLight - Active theme, selecting the shared glass recipe.
  * @param props.onAddAllToPlaylist - Opens the batch add-to-playlist modal.
- * @param props.paletteColors - Palette colors for the capsule tint.
  * @param props.playlist - Playlist shown on the screen.
  * @param props.playlistTitle - Title used by offline notifications.
  * @param props.tracksData - Tracks the menu caches.
@@ -23,7 +22,6 @@ export const PlaylistActionsIsland = ({
   iconColor,
   isLight,
   onAddAllToPlaylist,
-  paletteColors,
   playlist,
   playlistTitle,
   tracksData,
@@ -31,12 +29,16 @@ export const PlaylistActionsIsland = ({
   iconColor: ColorValue
   isLight: boolean
   onAddAllToPlaylist: (playlist: PlaylistData) => void
-  paletteColors: ArtworkPaletteColors | null
   playlist: PlaylistData
   playlistTitle: string
   tracksData: TracksListData
 }) => (
-  <PlaylistGlassCapsule isLight={isLight} paletteColors={paletteColors}>
+  <PlaylistIslandGlass
+    edge='right'
+    isLight={isLight}
+    style={styles.island}
+    testID='playlist-actions-island'
+  >
     <OnboardingHelpRow tintColor={iconColor}>
       <PlaylistHeaderMenu
         isEditEnabled
@@ -49,5 +51,13 @@ export const PlaylistActionsIsland = ({
         beforeMenu={<PlaylistShareButton playlist={playlist} iconColor={iconColor} />}
       />
     </OnboardingHelpRow>
-  </PlaylistGlassCapsule>
+  </PlaylistIslandGlass>
 )
+
+const styles = StyleSheet.create({
+  island: {
+    flexDirection: 'row',
+    paddingHorizontal: INDENTS.lowest,
+    paddingVertical: INDENTS.lowest,
+  },
+})

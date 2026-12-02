@@ -3,7 +3,6 @@ import { useEffect } from 'react'
 import { type ColorValue } from 'react-native'
 import { type PlaylistData } from 'entities/playlist'
 import { formatSermonReference, type SermonData } from 'entities/sermon'
-import { type ArtworkPaletteColors } from '../lib/paletteColors'
 import { PlaylistActionsIsland } from './PlaylistActionsIsland'
 import { PlaylistBackIsland } from './PlaylistBackIsland'
 
@@ -27,7 +26,6 @@ export const usePlaylistNavigationOptions = ({
   headerIconColor,
   isLight,
   onAddAllToPlaylist,
-  paletteColors,
   playlist,
   title,
   tracksListData,
@@ -35,7 +33,6 @@ export const usePlaylistNavigationOptions = ({
   headerIconColor: ColorValue
   isLight: boolean
   onAddAllToPlaylist: (playlist: PlaylistData) => void
-  paletteColors: ArtworkPaletteColors | null
   playlist: PlaylistData
   title: string
   tracksListData: TracksListData
@@ -44,13 +41,7 @@ export const usePlaylistNavigationOptions = ({
 
   useEffect(() => {
     navigation.setOptions({
-      headerLeft: () => (
-        <PlaylistBackIsland
-          isLight={isLight}
-          iconColor={headerIconColor}
-          paletteColors={paletteColors}
-        />
-      ),
+      headerLeft: () => <PlaylistBackIsland isLight={isLight} iconColor={headerIconColor} />,
       headerRight: () => (
         <PlaylistActionsIsland
           isLight={isLight}
@@ -58,7 +49,6 @@ export const usePlaylistNavigationOptions = ({
           playlistTitle={title}
           iconColor={headerIconColor}
           tracksData={tracksListData}
-          paletteColors={paletteColors}
           onAddAllToPlaylist={onAddAllToPlaylist}
         />
       ),
@@ -67,14 +57,5 @@ export const usePlaylistNavigationOptions = ({
     return () => {
       navigation.setOptions({ headerLeft: undefined, headerRight: undefined })
     }
-  }, [
-    navigation,
-    title,
-    tracksListData,
-    headerIconColor,
-    paletteColors,
-    isLight,
-    playlist,
-    onAddAllToPlaylist,
-  ])
+  }, [navigation, title, tracksListData, headerIconColor, isLight, playlist, onAddAllToPlaylist])
 }
