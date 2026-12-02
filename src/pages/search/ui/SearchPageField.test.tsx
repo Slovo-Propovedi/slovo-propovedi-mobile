@@ -245,6 +245,29 @@ describe('<SearchPageField>', () => {
     expect(read.height).toBe(SCOPE_SEGMENT_HEIGHT)
   })
 
+  test('keeps the wide field at the same island height as the scope pill', async () => {
+    await renderWithProviders(
+      <SearchPageField
+        scopeControls={{
+          onChange: jest.fn(),
+          value: 'listen',
+        }}
+      />,
+    )
+
+    const field = StyleSheet.flatten(getField()?.props.style)
+    const track = StyleSheet.flatten(screen.getByTestId('pill-tabs-track').props.style)
+
+    expect(track.height).toBe(TAB_BAR_ISLAND_HEIGHT_EXPANDED)
+    expect(field.height).toBe(TAB_BAR_ISLAND_HEIGHT_EXPANDED)
+    // The `flex` shorthand sets flexBasis 0, which wins over `height` on the
+    // column main axis: Yoga and react-native-web both collapse the field to the
+    // 48dp SearchBar row and leave the 60dp pill 12dp taller. Grow/shrink keep
+    // the fill behaviour without overriding the explicit height.
+    expect(field.flex).toBeUndefined()
+    expect(field.flexGrow).toBe(1)
+  })
+
   test('uses the tab-bar island height for the field', async () => {
     await renderField()
     const field = getField()
@@ -263,7 +286,7 @@ describe('<SearchPageField>', () => {
     // which collapses to zero so the right edge matches the scope track's margin.
     expect(StyleSheet.flatten(row?.props.style)?.gap).toBeUndefined()
     expect(StyleSheet.flatten(field?.props.style)).toMatchObject({
-      flex: 1,
+      flexGrow: 1,
       marginRight: 0,
       zIndex: 1,
     })

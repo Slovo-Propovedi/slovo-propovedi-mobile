@@ -111,8 +111,10 @@ const styles = StyleSheet.create({
   field: {
     alignItems: 'center',
     borderRadius: RADIUSES.round,
-    flex: 1,
     flexDirection: 'row',
+    // Grow/shrink, not `flex`: its flexBasis 0 would override the height below.
+    flexGrow: 1,
+    flexShrink: 1,
     gap: INDENTS.lowest,
     height: SEARCH_FIELD_HEIGHT,
     paddingLeft: INDENTS.middle,
