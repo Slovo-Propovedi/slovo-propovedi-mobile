@@ -12,8 +12,8 @@ const { __gestureMock } = jest.requireMock('react-native-gesture-handler') as {
   }
 }
 
-const REFERENCE_SCREEN_HEIGHT = 900
-const BASE_IMAGE_RATIO = 0.5
+const MAX_IMAGE_HEIGHT = 500
+const BASE_IMAGE_RATIO = 0.55
 const TOP_OFFSET_ABOVE_BAND = 40
 let mockWindowHeight = 800
 let mockInsets = { bottom: 0, left: 0, right: 0, top: 0 }
@@ -126,15 +126,15 @@ describe('useCollapsingHeader', () => {
     expect(result.current.headerImageHeight).toBe(400 * BASE_IMAGE_RATIO)
   })
 
-  test('caps the cover height at half of the reference screen', async () => {
+  test('caps the cover height at the 500 dp ceiling', async () => {
     mockWindowHeight = 1200
 
     const { result } = await renderHookWithProviders(() => useCollapsingHeader())
 
-    expect(result.current.headerImageHeight).toBe(REFERENCE_SCREEN_HEIGHT * BASE_IMAGE_RATIO)
+    expect(result.current.headerImageHeight).toBe(MAX_IMAGE_HEIGHT)
   })
 
-  test('uses half of the visible content area, excluding the system bars', async () => {
+  test('uses 55% of the visible content area, excluding the system bars', async () => {
     mockWindowHeight = 800
     mockInsets = { bottom: 48, left: 0, right: 0, top: 24 }
 
@@ -143,13 +143,13 @@ describe('useCollapsingHeader', () => {
     expect(result.current.headerImageHeight).toBe((800 - 24 - 48) * BASE_IMAGE_RATIO)
   })
 
-  test('caps the visible-area estimate at the 450 dp cover ceiling', async () => {
+  test('caps the visible-area estimate at the 500 dp cover ceiling', async () => {
     mockWindowHeight = 1200
     mockInsets = { bottom: 100, left: 0, right: 0, top: 100 }
 
     const { result } = await renderHookWithProviders(() => useCollapsingHeader())
 
-    expect(result.current.headerImageHeight).toBe(REFERENCE_SCREEN_HEIGHT * BASE_IMAGE_RATIO)
+    expect(result.current.headerImageHeight).toBe(MAX_IMAGE_HEIGHT)
   })
 })
 

@@ -11,6 +11,6 @@ Mini-player text scrolls
 Web: keyboard overlays
 Playlist: search, gradient
 Dividers, row dots
-Playlist: no flash (incl. black)
-Playlist: static pull-down pill
-Playlist: palette rows, cache
+Playlist: no flash (black too)
+Playlist: static pull-down
+Playlist: taller hero, palette, cache

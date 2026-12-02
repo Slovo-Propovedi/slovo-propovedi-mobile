@@ -9,11 +9,12 @@ import { createPlaylistScrollHandler } from './createPlaylistScrollHandler'
 import { createPullRevealGesture } from './createPullRevealGesture'
 import { useSearchPillReveal } from './useSearchPillReveal'
 
-// The cover keeps the proportions of an average phone on larger screens and
-// shrinks with the viewport on smaller ones.
-const REFERENCE_SCREEN_HEIGHT = 900
-// Cover height is half of the (capped) viewport height.
-const BASE_IMAGE_HEIGHT_RATIO = 0.5
+// Cover height tracks the visible content area but never outgrows the ceiling:
+// on large screens the cap keeps the hero proportional, on small ones the cover
+// shrinks with the viewport.
+const MAX_IMAGE_HEIGHT = 500
+// Cover height is 55% of the visible content area.
+const BASE_IMAGE_HEIGHT_RATIO = 0.55
 
 interface UseCollapsingHeaderResult {
   headerImageHeight: number
@@ -28,7 +29,7 @@ interface UseCollapsingHeaderResult {
 export const useCollapsingHeader = (): UseCollapsingHeaderResult => {
   const scrollY = useSharedValue(0)
   const { height: windowHeight } = useWindowDimensions()
-  // The window includes the system bars; the cover is half of what the user
+  // The window includes the system bars; the cover is 55% of what the user
   // actually sees. The cached inset delivery paints the real value on the first
   // commit (no measure-then-correct jump).
   const { bottom, top } = useOrientationInsets()
@@ -51,8 +52,7 @@ export const useCollapsingHeader = (): UseCollapsingHeaderResult => {
   const touchStartYSv = useSharedValue(0)
 
   const visibleHeight = Math.max(windowHeight - top - bottom, 0)
-  const headerImageHeight =
-    Math.min(visibleHeight, REFERENCE_SCREEN_HEIGHT) * BASE_IMAGE_HEIGHT_RATIO
+  const headerImageHeight = Math.min(visibleHeight * BASE_IMAGE_HEIGHT_RATIO, MAX_IMAGE_HEIGHT)
 
   const pullGesture = useMemo(
     () =>
