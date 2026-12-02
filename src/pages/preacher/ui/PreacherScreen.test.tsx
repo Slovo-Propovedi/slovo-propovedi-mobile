@@ -65,6 +65,7 @@ jest.mock('entities/offline-cache', () => ({
 
 jest.mock('entities/track-list', () => {
   const { Text, View } = jest.requireActual('react-native')
+  const actual = jest.requireActual('entities/track-list')
 
   const TracksListItem = (props: { onPress: () => void; title: string }) => (
     <Text onPress={props.onPress}>{props.title}</Text>
@@ -73,7 +74,9 @@ jest.mock('entities/track-list', () => {
   const TracksListSkeleton = () => <View testID='tracks-list-skeleton' />
 
   return {
-    TRACK_LIST_ITEM_SIZES: jest.requireActual('entities/track-list').TRACK_LIST_ITEM_SIZES,
+    getTextColumnLeftOffset: actual.getTextColumnLeftOffset,
+    ROW_HORIZONTAL_MARGIN: actual.ROW_HORIZONTAL_MARGIN,
+    TRACK_LIST_ITEM_SIZES: actual.TRACK_LIST_ITEM_SIZES,
     TracksListItem,
     TracksListSkeleton,
   }
