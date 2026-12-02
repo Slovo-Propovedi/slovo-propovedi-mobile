@@ -5,6 +5,10 @@ import { EDGE_FADE_GRADIENT_TEST_ID } from 'shared/ui/marquee-text/marquee-style
 import { SearchBarSubmittedLabel } from './SearchBarSubmittedLabel'
 
 const CONTEXT = 'Слушать'
+// The separator before «в» is a non-breaking space: the row is a flex container
+// on web, where each Text becomes its own block box and CSS collapses a regular
+// leading space (the bug read «верав Слушать»). NBSP is never collapsed.
+const CONTEXT_SUFFIX = `\u00A0в ${CONTEXT}`
 const LONG_QUERY = 'очень длинный запрос который заведомо не помещается в поле целиком'
 const LABEL_FADE_TEST_ID = 'submitted-label-fade'
 
@@ -18,14 +22,25 @@ describe('<SearchBarSubmittedLabel>', () => {
     // Nothing is dropped from the tree: the row clips and fades, it does not
     // shorten the query or the suffix.
     expect(screen.getByText(LONG_QUERY, { includeHiddenElements: true })).toBeTruthy()
-    expect(screen.getByText(` в ${CONTEXT}`, { includeHiddenElements: true })).toBeTruthy()
+    expect(screen.getByText(CONTEXT_SUFFIX, { includeHiddenElements: true })).toBeTruthy()
+  })
+
+  test('keeps a non-collapsing space between the query and the context on web', async () => {
+    await renderLabel('вера')
+
+    const suffix = screen.getByText(CONTEXT_SUFFIX, { includeHiddenElements: true })
+
+    // Pin the mechanism: the suffix really starts with U+00A0. On web the two
+    // Texts are separate block boxes in a flex row, so a regular leading space
+    // is stripped at the start of the line; NBSP survives CSS collapsing.
+    expect(suffix.props.children).toBe(CONTEXT_SUFFIX)
   })
 
   test('clips both texts instead of drawing an ellipsis', async () => {
     await renderLabel(LONG_QUERY)
 
     const query = screen.getByText(LONG_QUERY, { includeHiddenElements: true })
-    const suffix = screen.getByText(` в ${CONTEXT}`, { includeHiddenElements: true })
+    const suffix = screen.getByText(CONTEXT_SUFFIX, { includeHiddenElements: true })
 
     expect(query.props.ellipsizeMode).toBe('clip')
     expect(suffix.props.ellipsizeMode).toBe('clip')

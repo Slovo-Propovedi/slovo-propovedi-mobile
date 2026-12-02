@@ -488,13 +488,17 @@ describe('<SearchBar>', () => {
     )
 
     expect(getByText(/вера/, { includeHiddenElements: true })).toBeTruthy()
-    expect(getByText(/в Слушать/, { includeHiddenElements: true })).toBeTruthy()
+
+    const suffix = getByText(/в Слушать/, { includeHiddenElements: true })
+
+    // The row is a flex container on web, so a regular leading space would be
+    // collapsed at the start of the suffix's block box («верав Слушать»).
+    // Pin the non-breaking separator that survives on every platform.
+    expect(suffix.props.children).toBe('\u00A0в Слушать')
     // The label replaces the text of the fixed island-height field: cap its growth so a
     // large system font never spills over the field edge.
     expect(getByText(/вера/, { includeHiddenElements: true }).props.maxFontSizeMultiplier).toBe(1.2)
-    expect(
-      getByText(/в Слушать/, { includeHiddenElements: true }).props.maxFontSizeMultiplier,
-    ).toBe(1.2)
+    expect(suffix.props.maxFontSizeMultiplier).toBe(1.2)
   })
 
   test('does not show the submitted overlay while the input is focused', async () => {

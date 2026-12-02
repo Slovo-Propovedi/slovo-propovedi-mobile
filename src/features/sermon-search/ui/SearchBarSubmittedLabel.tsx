@@ -53,7 +53,11 @@ export const SearchBarSubmittedLabel = ({
               maxFontSizeMultiplier={1.2}
               style={[styles.submittedText, { color: currentTheme.textMuted }]}
             >
-              {` в ${contextLabel}`}
+              {/* NBSP, not a regular space: the row is a flex container on web,
+                  so this Text is its own block box and CSS strips a leading
+                  collapsible space (the bug rendered «верав Слушать»). NBSP is
+                  never collapsed and reads identically on native. */}
+              {`\u00A0в ${contextLabel}`}
             </Text>
           ) : null}
         </View>
