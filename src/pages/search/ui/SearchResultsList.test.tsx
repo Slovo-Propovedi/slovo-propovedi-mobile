@@ -6,6 +6,14 @@ import { useBarCollapseOnScroll } from 'shared/ui/layout'
 import { type PagedSearch } from '../lib/pagedGroup'
 import { SearchResultsList } from './SearchResultsList'
 
+interface MockSermonRowProps {
+  onRemoveFromSearchHistory?: () => void
+  rowGutter?: number
+  sermon: { id: string; title: string }
+}
+
+const mockRowRemovers: Array<{ handler?: () => void; id: string }> = []
+
 jest.mock('features/sermon-search', () => {
   const { Text, View } = jest.requireActual('react-native')
 
@@ -16,13 +24,11 @@ jest.mock('features/sermon-search', () => {
     SearchPreacherRow: ({ rowGutter }: { rowGutter?: number }) => (
       <Text>{`preacher:${rowGutter}`}</Text>
     ),
-    SearchResultsRow: ({
-      rowGutter,
-      sermon,
-    }: {
-      rowGutter?: number
-      sermon: { title: string }
-    }) => <Text>{`${sermon.title}:${rowGutter}`}</Text>,
+    SearchResultsRow: ({ onRemoveFromSearchHistory, rowGutter, sermon }: MockSermonRowProps) => {
+      mockRowRemovers.push({ handler: onRemoveFromSearchHistory, id: sermon.id })
+
+      return <Text>{`${sermon.title}:${rowGutter}`}</Text>
+    },
     SearchRowSeparator: ({ rowGutter }: { rowGutter?: number }) => (
       <View accessibilityLabel={`separator-${rowGutter}`} />
     ),
@@ -121,6 +127,9 @@ const getListContentStyle = () => {
   return StyleSheet.flatten(list?.props.contentContainerStyle)
 }
 
+const getRowRemovers = () =>
+  new Map(mockRowRemovers.map(({ handler, id }) => [id, handler] as const))
+
 describe('<SearchResultsList>', () => {
   let mockOnScroll: jest.Mock
   let mockOnContentSizeChange: jest.Mock
@@ -208,5 +217,32 @@ describe('<SearchResultsList>', () => {
     })
 
     expect(screen.getByText('preacher:24')).toBeTruthy()
+  })
+
+  test('keeps each row remove-from-history handler stable across unrelated renders', async () => {
+    const paged = createPaged({ sermons: createGroup([SERMON, SECOND_SERMON]) })
+    const onRemoveFromSearchHistory = jest.fn()
+    const element = (rowGutter: number) => (
+      <SearchResultsList
+        query='вера'
+        paged={paged}
+        group='sermons'
+        rowGutter={rowGutter}
+        onSermonPress={jest.fn()}
+        onPlaylistPress={jest.fn()}
+        onPreacherPress={jest.fn()}
+        onRemoveFromSearchHistory={onRemoveFromSearchHistory}
+      />
+    )
+
+    const { rerender } = await renderWithProviders(element(12))
+    const firstRemovers = getRowRemovers()
+
+    mockRowRemovers.length = 0
+    await rerender(element(24))
+    const secondRemovers = getRowRemovers()
+
+    expect(secondRemovers.get(SERMON.id)).toBe(firstRemovers.get(SERMON.id))
+    expect(secondRemovers.get(SECOND_SERMON.id)).toBe(firstRemovers.get(SECOND_SERMON.id))
   })
 })
