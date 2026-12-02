@@ -1,12 +1,8 @@
 import { StyleSheet } from 'react-native'
 import Animated, { type SharedValue, useAnimatedStyle } from 'react-native-reanimated'
 import { SLIDER_REST_INSET } from 'shared/ui'
-import { INDENTS } from 'shared/ui/theme'
-import { SEARCH_PILL_HEIGHT } from '../lib/searchPillStretch'
+import { PLAYLIST_CONTENT_GAP, SEARCH_PILL_HEIGHT } from '../lib/searchPillStretch'
 import { PlaylistSearchPill } from './PlaylistSearchPill'
-
-// Breathing room between the header islands and the revealed field.
-const SEARCH_PILL_TOP_GAP = INDENTS.low
 
 /**
  * In-flow host of the search pill at the very top of the scrolling content
@@ -40,7 +36,7 @@ export const PlaylistSearchItem = ({
 }) => {
   // Full reveal: header + gap + pill. Mapping the 0..pill progress onto this
   // total keeps a fully collapsed host at exactly 0.
-  const growth = (headerHeight + SEARCH_PILL_TOP_GAP + SEARCH_PILL_HEIGHT) / SEARCH_PILL_HEIGHT
+  const growth = (headerHeight + PLAYLIST_CONTENT_GAP + SEARCH_PILL_HEIGHT) / SEARCH_PILL_HEIGHT
   const itemStyle = useAnimatedStyle(() => ({
     height: exposed.value * growth,
     transform: [{ translateY: isPinned ? Math.max(scrollY.value, 0) : 0 }],
@@ -55,7 +51,7 @@ export const PlaylistSearchItem = ({
     >
       <Animated.View
         pointerEvents={isVisible ? 'auto' : 'none'}
-        style={[styles.clip, clipStyle, { top: headerHeight + SEARCH_PILL_TOP_GAP }]}
+        style={[styles.clip, clipStyle, { top: headerHeight + PLAYLIST_CONTENT_GAP }]}
       >
         <PlaylistSearchPill isVisible={isVisible} />
       </Animated.View>

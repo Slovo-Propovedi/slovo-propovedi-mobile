@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useWindowDimensions } from 'react-native'
 import { type SharedValue, useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated'
 import { useIsBarCollapseSuspended } from 'features/sermon-search/@x/suspension'
-import { setBarCollapsed } from 'shared/ui/layout'
+import { setBarCollapsed, useOrientationInsets } from 'shared/ui/layout'
 import { playlistSearchQueryAtom } from '../model'
 import { createPlaylistScrollHandler } from './createPlaylistScrollHandler'
 import { createPullRevealGesture } from './createPullRevealGesture'
@@ -29,6 +29,10 @@ interface UseCollapsingHeaderResult {
 export const useCollapsingHeader = (): UseCollapsingHeaderResult => {
   const scrollY = useSharedValue(0)
   const { height: windowHeight } = useWindowDimensions()
+  // The window includes the system bars; the cover is half of what the user
+  // actually sees. The cached inset delivery paints the real value on the first
+  // commit (no measure-then-correct jump).
+  const { bottom, top } = useOrientationInsets()
   const applyBarCollapsed = useAction(setBarCollapsed)
   const isSuspended = useIsBarCollapseSuspended()
   const isSuspendedSv = useSharedValue(isSuspended)
@@ -47,8 +51,9 @@ export const useCollapsingHeader = (): UseCollapsingHeaderResult => {
   const previousOffsetSv = useSharedValue(0)
   const touchStartYSv = useSharedValue(0)
 
+  const visibleHeight = Math.max(windowHeight - top - bottom, 0)
   const headerImageHeight =
-    Math.min(windowHeight, REFERENCE_SCREEN_HEIGHT) * BASE_IMAGE_HEIGHT_RATIO
+    Math.min(visibleHeight, REFERENCE_SCREEN_HEIGHT) * BASE_IMAGE_HEIGHT_RATIO
 
   const pullGesture = useMemo(
     () =>

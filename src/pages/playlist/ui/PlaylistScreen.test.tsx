@@ -16,6 +16,7 @@ import { mockMeasureInWindow } from 'shared/mocks/measure'
 import { isOnlineAtom } from 'shared/model'
 import { SLIDER_REST_INSET } from 'shared/ui'
 import { BAR_OUTER_GAP, BAR_TOP_ISLAND_MARGIN, WIDE_BAR_ROW_HEIGHT } from 'shared/ui/layout'
+import { PLAYLIST_CONTENT_GAP } from '../lib/searchPillStretch'
 import { playlistSearchQueryAtom } from '../model'
 import { PlaylistScreen } from './PlaylistScreen'
 
@@ -720,7 +721,10 @@ describe('<PlaylistScreen>', () => {
       await fireEvent(header, 'layout', { nativeEvent: { layout: { height: 640 } } })
       await fireEvent.press(getByLabelText(SCROLL_TO_LIST_LABEL))
 
-      expect(scrollToOffset).toHaveBeenCalledWith({ animated: true, offset: 640 })
+      expect(scrollToOffset).toHaveBeenCalledWith({
+        animated: true,
+        offset: 640 - (100 + PLAYLIST_CONTENT_GAP),
+      })
     } finally {
       scrollToOffset.mockRestore()
     }

@@ -2,6 +2,9 @@ import { TAB_BAR_ISLAND_HEIGHT_EXPANDED } from 'shared/ui/layout'
 
 /** Pill height: the field mirrors the expanded tab-bar island. */
 export const SEARCH_PILL_HEIGHT = TAB_BAR_ISLAND_HEIGHT_EXPANDED
+// Breathing room below the header islands: shared by the revealed pill and the
+// scroll-to-list anchor, so both land on the same line under the islands.
+export const PLAYLIST_CONTENT_GAP = 8
 // Rubber-band stiffness of the taffy pull: the exposed distance approaches K
 // asymptotically, so the first dp of the pull travel far and the rest barely
 // moves. K = 1.5 pill heights keeps the peeking edge readable before the snap.

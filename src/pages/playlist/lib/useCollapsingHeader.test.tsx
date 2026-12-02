@@ -8,11 +8,18 @@ import { useCollapsingHeader } from './useCollapsingHeader'
 const REFERENCE_SCREEN_HEIGHT = 900
 const BASE_IMAGE_RATIO = 0.5
 let mockWindowHeight = 800
+let mockInsets = { bottom: 0, left: 0, right: 0, top: 0 }
 
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
   default: () => ({ fontScale: 1, height: mockWindowHeight, width: 400 }),
 }))
+
+jest.mock('shared/ui/layout', () => {
+  const actual = jest.requireActual('shared/ui/layout')
+
+  return { ...actual, useOrientationInsets: () => mockInsets }
+})
 
 jest.mock('features/sermon-search/@x/suspension', () => ({
   useIsBarCollapseSuspended: () => false,
@@ -63,6 +70,7 @@ const scrollTo = async (
 describe('useCollapsingHeader', () => {
   beforeEach(() => {
     mockWindowHeight = 800
+    mockInsets = { bottom: 0, left: 0, right: 0, top: 0 }
   })
 
   test('re-derives the header image height from the live window, not the launch one', async () => {
@@ -85,6 +93,24 @@ describe('useCollapsingHeader', () => {
 
   test('caps the cover height at half of the reference screen', async () => {
     mockWindowHeight = 1200
+
+    const { result } = await renderHookWithProviders(() => useCollapsingHeader())
+
+    expect(result.current.headerImageHeight).toBe(REFERENCE_SCREEN_HEIGHT * BASE_IMAGE_RATIO)
+  })
+
+  test('uses half of the visible content area, excluding the system bars', async () => {
+    mockWindowHeight = 800
+    mockInsets = { bottom: 48, left: 0, right: 0, top: 24 }
+
+    const { result } = await renderHookWithProviders(() => useCollapsingHeader())
+
+    expect(result.current.headerImageHeight).toBe((800 - 24 - 48) * BASE_IMAGE_RATIO)
+  })
+
+  test('caps the visible-area estimate at the 450 dp cover ceiling', async () => {
+    mockWindowHeight = 1200
+    mockInsets = { bottom: 100, left: 0, right: 0, top: 100 }
 
     const { result } = await renderHookWithProviders(() => useCollapsingHeader())
 
