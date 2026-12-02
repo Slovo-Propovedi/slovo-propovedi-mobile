@@ -129,7 +129,7 @@ describe('<SearchPageField>', () => {
         dom.dispatchKeyDown(createKeyDownEvent('Escape'))
       })
 
-      // Escape never navigates: it blurs/clears in place.
+      // Escape never mutates the query or navigates: it only blurs in place.
       expect(mockBack).not.toHaveBeenCalled()
     } finally {
       restorePlatform.restore()

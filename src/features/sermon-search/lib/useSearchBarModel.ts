@@ -85,11 +85,9 @@ export const useSearchBarModel = (
     inputRef.current?.focus()
   }
 
-  // Escape never navigates: a non-empty query clears in place, an empty field
-  // just blurs (the web keyboard follows). The route closes only by leaving it.
+  // Escape never mutates the query or the route; it only blurs the field
+  // (stopping the mic if it is live). The route closes only by leaving it.
   const handleClear = () => {
-    if (inputValue.length > 0) return handleClearQuery()
-
     voiceInput.stopListening()
     inputRef.current?.blur()
   }

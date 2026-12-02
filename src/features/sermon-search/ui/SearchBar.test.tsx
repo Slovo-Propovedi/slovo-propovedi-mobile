@@ -330,21 +330,28 @@ describe('<SearchBar>', () => {
     expect(onFocusChange).toHaveBeenLastCalledWith(false)
   })
 
-  test('Escape on web clears the query and keeps the search open when the query is non-empty', async () => {
+  test('Escape on web with a non-empty query keeps the query and only blurs the field', async () => {
     const { dispatchKeyDown, restore } = installFakeDom()
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
     try {
       const ctx = getSharedTestCtx()
       isSearchOpenAtom(ctx, true)
       searchQueryAtom(ctx, 'вера')
+      const blurMock = (TextInput as unknown as { prototype: { blur: jest.Mock } }).prototype.blur
       await renderWithProviders(<SearchBar />, { ctx })
+      blurMock.mockClear()
+      const inputRequestBefore = ctx.get(searchInputRequestAtom)
 
       await act(async () => {
         dispatchKeyDown(createKeyDownEvent('Escape'))
       })
 
-      expect(ctx.get(searchQueryAtom)).toBe('')
+      expect(ctx.get(searchQueryAtom)).toBe('вера')
+      expect(blurMock).toHaveBeenCalled()
       expect(ctx.get(isSearchOpenAtom)).toBe(true)
+      expect(ctx.get(searchInputRequestAtom)).toEqual(inputRequestBefore)
+      expect(mockRouterBack).not.toHaveBeenCalled()
+      expect(mockRouterNavigate).not.toHaveBeenCalled()
     } finally {
       restorePlatform.restore()
       restore()
@@ -841,21 +848,28 @@ describe('<SearchBar> voice input availability', () => {
 })
 
 describe('<SearchBar> web Escape without input focus', () => {
-  test('Escape on document clears the query and keeps the search open when the query is non-empty', async () => {
+  test('Escape on document with a non-empty query keeps the query and only blurs the field', async () => {
     const { dispatchKeyDown, restore } = installFakeDom()
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
     try {
       const ctx = getSharedTestCtx()
       isSearchOpenAtom(ctx, true)
       searchQueryAtom(ctx, 'вера')
+      const blurMock = (TextInput as unknown as { prototype: { blur: jest.Mock } }).prototype.blur
       await renderWithProviders(<SearchBar />, { ctx })
+      blurMock.mockClear()
+      const inputRequestBefore = ctx.get(searchInputRequestAtom)
 
       await act(async () => {
         dispatchKeyDown(createKeyDownEvent('Escape'))
       })
 
-      expect(ctx.get(searchQueryAtom)).toBe('')
+      expect(ctx.get(searchQueryAtom)).toBe('вера')
+      expect(blurMock).toHaveBeenCalled()
       expect(ctx.get(isSearchOpenAtom)).toBe(true)
+      expect(ctx.get(searchInputRequestAtom)).toEqual(inputRequestBefore)
+      expect(mockRouterBack).not.toHaveBeenCalled()
+      expect(mockRouterNavigate).not.toHaveBeenCalled()
     } finally {
       restorePlatform.restore()
       restore()
