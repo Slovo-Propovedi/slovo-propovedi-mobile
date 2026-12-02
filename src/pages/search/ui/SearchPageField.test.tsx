@@ -187,7 +187,7 @@ describe('<SearchPageField>', () => {
     expect(StyleSheet.flatten(row?.props.style)?.marginHorizontal).toBe(INDENTS.high)
   })
 
-  test('sizes the wide scope pill to the Apple Music ratio at the page gutter', async () => {
+  test('sizes the wide scope pill to the Apple Music ratio with a tight field gap', async () => {
     await renderWithProviders(
       <SearchPageField
         scopeControls={{
@@ -203,10 +203,10 @@ describe('<SearchPageField>', () => {
 
     expect(within(row).getByPlaceholderText(SEARCH_PLACEHOLDER)).toBeTruthy()
     expect(within(row).getByRole('button', { name: 'Слушать' })).toBeSelected()
-    // Same gutter as the page edges on both sides, and the Apple Music box
-    // ratio (~23% of the row) instead of hugging the labels.
+    // Tighter field gap than the page gutter, the page gutter on the right, and
+    // the Apple Music box ratio (~23% of the row) instead of hugging the labels.
     expect(pill).toMatchObject({
-      marginLeft: INDENTS.high,
+      marginLeft: INDENTS.medium,
       marginRight: INDENTS.high,
       minWidth: SCOPE_PILL_MIN_WIDTH,
       width: '23%',

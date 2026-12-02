@@ -68,9 +68,10 @@ const styles = StyleSheet.create({
     marginBottom: INDENTS.low,
   },
   scopePill: {
-    // Apple Music ratio: the pill takes ~23% of the row, never below 240, and
-    // sits at the same gutter as the page edges on both sides of the field.
-    marginLeft: INDENTS.high,
+    // Apple Music ratio: the pill takes ~23% of the row, never below 240. The
+    // field gap is tighter than the page gutter on purpose; the right edge
+    // keeps the page gutter.
+    marginLeft: INDENTS.medium,
     marginRight: INDENTS.high,
     minWidth: SCOPE_PILL_MIN_WIDTH,
     width: '23%',
