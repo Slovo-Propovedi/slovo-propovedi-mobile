@@ -128,6 +128,9 @@ describe('<PlaylistHeroControls>', () => {
     const { container, getByLabelText, getByText } = await renderControls()
 
     expect(getByText('stop-circle-outline')).toBeTruthy()
+    expect(mockIconSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'stop-circle-outline', size: 26 }),
+    )
     expect(container.queryAll(node => node.type === 'ActivityIndicator')).toHaveLength(0)
 
     await fireEvent.press(getByLabelText('Остановить добавление в офлайн'))
@@ -140,6 +143,9 @@ describe('<PlaylistHeroControls>', () => {
     const { getByLabelText, getByText } = await renderControls()
 
     expect(getByText('check-circle-outline')).toBeTruthy()
+    expect(mockIconSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'check-circle-outline', size: 26 }),
+    )
 
     const button = getByLabelText('Все проповеди в офлайне')
 
@@ -239,10 +245,10 @@ describe('<PlaylistHeroControls>', () => {
     await renderControls({ palette: PALETTE, theme: LightTheme })
 
     expect(mockIconSpy).toHaveBeenCalledWith(
-      expect.objectContaining({ color: LightTheme.text, name: 'cloud-download' }),
+      expect.objectContaining({ color: LightTheme.text, name: 'cloud-download', size: 26 }),
     )
     expect(mockIconSpy).toHaveBeenCalledWith(
-      expect.objectContaining({ color: LightTheme.text, name: 'arrow-down' }),
+      expect.objectContaining({ color: LightTheme.text, name: 'arrow-down', size: 26 }),
     )
     // The play pill is not glass: it keeps the palette contrast.
     expect(mockIconSpy).toHaveBeenCalledWith(

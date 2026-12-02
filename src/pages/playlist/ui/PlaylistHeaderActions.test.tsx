@@ -1,0 +1,79 @@
+import { createRef, type ReactNode } from 'react'
+import { type ViewInstance } from 'react-native'
+import { type PlaylistData } from 'entities/playlist'
+import { renderWithProviders } from 'shared/mocks'
+import { PlaylistHeaderActions } from './PlaylistHeaderActions'
+import { PlaylistShareButton } from './PlaylistShareButton'
+
+const mockIonicons = jest.fn()
+const mockMaterialCommunityIcons = jest.fn()
+
+jest.mock('@expo/vector-icons', () => {
+  const { Text } = jest.requireActual('react-native')
+
+  return {
+    Ionicons: (props: { name: string }) => {
+      mockIonicons(props)
+
+      return <Text>{props.name}</Text>
+    },
+    MaterialCommunityIcons: (props: { name: string }) => {
+      mockMaterialCommunityIcons(props)
+
+      return <Text>{props.name}</Text>
+    },
+  }
+})
+
+jest.mock('features/onboarding', () => ({
+  OnboardingTarget: ({ children }: { children: ReactNode }) => <>{children}</>,
+}))
+
+jest.mock('shared/routing', () => ({
+  useNavigationGuard: () => (action: () => void) => action(),
+}))
+
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: jest.fn() }),
+}))
+
+jest.mock('../lib/usePlaylistShare', () => ({
+  usePlaylistShare: () => ({ canShare: true, sendShareLink: jest.fn() }),
+}))
+
+const PLAYLIST: PlaylistData = {
+  artwork: null,
+  description: '',
+  id: 'playlist-1',
+  sermons: [],
+  title: 'Плейлист',
+}
+
+describe('<PlaylistHeaderActions>', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+  })
+
+  test('grows every action glyph one step inside the unchanged button boxes', async () => {
+    await renderWithProviders(
+      <PlaylistHeaderActions
+        isEditable
+        onOpenMenu={jest.fn()}
+        playlistId={PLAYLIST.id}
+        accessibilityLabel='Меню плейлиста'
+        buttonRef={createRef<ViewInstance>()}
+        beforeMenu={<PlaylistShareButton playlist={PLAYLIST} />}
+      />,
+    )
+
+    expect(mockIonicons).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'create-outline', size: 26 }),
+    )
+    expect(mockIonicons).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'share-outline', size: 26 }),
+    )
+    expect(mockMaterialCommunityIcons).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'dots-horizontal', size: 26 }),
+    )
+  })
+})

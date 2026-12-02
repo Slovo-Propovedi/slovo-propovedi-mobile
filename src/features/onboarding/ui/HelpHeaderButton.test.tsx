@@ -108,4 +108,10 @@ describe('<HelpHeaderButton>', () => {
 
     expect(mockIoniconsSpy).toHaveBeenCalledWith(expect.objectContaining({ color: '#abcdef' }))
   })
+
+  test('honors an explicit iconSize override', async () => {
+    await renderWithProviders(<HelpHeaderButton iconSize={26} />)
+
+    expect(mockIoniconsSpy).toHaveBeenCalledWith(expect.objectContaining({ size: 26 }))
+  })
 })

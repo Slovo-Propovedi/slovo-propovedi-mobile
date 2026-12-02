@@ -2,9 +2,8 @@ import { Ionicons } from '@expo/vector-icons'
 import { type ColorValue } from 'react-native'
 import { IconButton } from 'shared/ui/icon-button'
 import { resolveColor, useTheme } from 'shared/ui/theme'
-import { headerMenuButtonStyles } from './styles'
+import { HEADER_ICON_SIZE, headerMenuButtonStyles } from './styles'
 
-const ICON_SIZE = 24
 const EDIT_ICON = 'create-outline'
 const EDIT_LABEL = 'Редактировать плейлист'
 
@@ -31,8 +30,8 @@ export const PlaylistEditButton = ({
       style={headerMenuButtonStyles.button}
       Icon={
         <Ionicons
-          size={ICON_SIZE}
           name={EDIT_ICON}
+          size={HEADER_ICON_SIZE}
           color={resolveColor(iconColor, currentTheme.text)}
         />
       }

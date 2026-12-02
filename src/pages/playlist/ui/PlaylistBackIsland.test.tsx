@@ -3,7 +3,7 @@ import { type ReactNode, type Ref } from 'react'
 import { StyleSheet, type ViewInstance, type ViewProps } from 'react-native'
 import { mockMeasureInWindow } from 'shared/mocks/measure'
 import { SLIDER_REST_INSET } from 'shared/ui'
-import { BAR_CIRCLE_SIZE } from 'shared/ui/layout'
+import { TAB_BAR_ISLAND_HEIGHT_EXPANDED } from 'shared/ui/layout'
 import { DarkTheme, LightTheme } from 'shared/ui/theme'
 import { PlaylistBackIsland } from './PlaylistBackIsland'
 
@@ -20,6 +20,7 @@ jest.mock('shared/ui/theme', () => {
 // inset; the island only adds the difference to the content gutter.
 const HEADER_NATIVE_INSET = 16
 const EXPECTED_MARGIN = SLIDER_REST_INSET - HEADER_NATIVE_INSET
+const BACK_ICON_SIZE = 28
 
 const mockGlassPill = jest.fn()
 
@@ -60,7 +61,7 @@ jest.mock('widgets/sub-screen-header-back', () => {
   const { Text: MockText } = jest.requireActual('react-native')
 
   return {
-    HeaderBackButton: (props: { tintColor?: string }) => {
+    HeaderBackButton: (props: { iconSize?: number; tintColor?: string }) => {
       mockBackButton(props)
 
       return <MockText testID='back-chevron'>back</MockText>
@@ -78,10 +79,10 @@ describe('<PlaylistBackIsland>', () => {
     jest.restoreAllMocks()
   })
 
-  test('is a strict circle that derives its gutter from the native header inset', async () => {
+  test('is a strict circle the size of the expanded mini player', async () => {
     mockMeasureInWindow({
-      height: BAR_CIRCLE_SIZE,
-      width: BAR_CIRCLE_SIZE,
+      height: TAB_BAR_ISLAND_HEIGHT_EXPANDED,
+      width: TAB_BAR_ISLAND_HEIGHT_EXPANDED,
       x: HEADER_NATIVE_INSET,
       y: 0,
     })
@@ -91,8 +92,8 @@ describe('<PlaylistBackIsland>', () => {
     const host = getByTestId('playlist-back-island')
 
     expect(StyleSheet.flatten(host.props.style)).toMatchObject({
-      height: BAR_CIRCLE_SIZE,
-      width: BAR_CIRCLE_SIZE,
+      height: TAB_BAR_ISLAND_HEIGHT_EXPANDED,
+      width: TAB_BAR_ISLAND_HEIGHT_EXPANDED,
     })
     expect(mockGlassPill).toHaveBeenCalledWith(
       expect.objectContaining({ isLight: true, shape: 'circle' }),
@@ -102,7 +103,14 @@ describe('<PlaylistBackIsland>', () => {
     expect(mockGlassPill.mock.calls[0][0]).not.toHaveProperty('blurTarget')
 
     await fireEvent(host, 'layout', {
-      nativeEvent: { layout: { height: BAR_CIRCLE_SIZE, width: BAR_CIRCLE_SIZE, x: 0, y: 0 } },
+      nativeEvent: {
+        layout: {
+          height: TAB_BAR_ISLAND_HEIGHT_EXPANDED,
+          width: TAB_BAR_ISLAND_HEIGHT_EXPANDED,
+          x: 0,
+          y: 0,
+        },
+      },
     })
 
     await waitFor(() => {
@@ -137,5 +145,13 @@ describe('<PlaylistBackIsland>', () => {
       justifyContent: 'center',
       marginLeft: 8,
     })
+  })
+
+  test('grows the chevron one step inside the same 48 dp touch target', async () => {
+    await render(<PlaylistBackIsland isLight={false} />)
+
+    expect(mockBackButton).toHaveBeenLastCalledWith(
+      expect.objectContaining({ iconSize: BACK_ICON_SIZE }),
+    )
   })
 })

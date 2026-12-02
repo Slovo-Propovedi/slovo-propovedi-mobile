@@ -4,9 +4,8 @@ import { type PlaylistData } from 'entities/playlist'
 import { IconButton } from 'shared/ui/icon-button'
 import { resolveColor, useTheme } from 'shared/ui/theme'
 import { usePlaylistShare } from '../lib/usePlaylistShare'
-import { headerMenuButtonStyles } from './styles'
+import { HEADER_ICON_SIZE, headerMenuButtonStyles } from './styles'
 
-const ICON_SIZE = 24
 const SHARE_ICON = 'share-outline'
 const SHARE_LABEL = 'Поделиться плейлистом'
 const ignoreMenuClose = () => undefined
@@ -37,8 +36,8 @@ export const PlaylistShareButton = ({
       style={headerMenuButtonStyles.button}
       Icon={
         <Ionicons
-          size={ICON_SIZE}
           name={SHARE_ICON}
+          size={HEADER_ICON_SIZE}
           color={resolveColor(iconColor, currentTheme.text)}
         />
       }

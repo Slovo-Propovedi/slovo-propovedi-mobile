@@ -15,9 +15,11 @@ import { ScenarioPickerModal } from './ScenarioPickerModal'
 const HELP_TARGET_ID = 'app.help-button'
 
 export const HelpHeaderButton = ({
+  iconSize = 22,
   scope,
   tintColor,
 }: {
+  iconSize?: number
   scope?: ScenarioScope
   tintColor?: ColorValue
 }) => {
@@ -36,7 +38,7 @@ export const HelpHeaderButton = ({
           accessibilityLabel='Онбординг и помощь'
           Icon={
             <Ionicons
-              size={22}
+              size={iconSize}
               name='help-circle-outline'
               color={resolveColor(tintColor, currentTheme.text)}
             />

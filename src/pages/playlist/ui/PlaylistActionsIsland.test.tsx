@@ -4,6 +4,7 @@ import { StyleSheet, type ViewInstance, type ViewProps } from 'react-native'
 import { type PlaylistData } from 'entities/playlist'
 import { mockMeasureInWindow } from 'shared/mocks/measure'
 import { SLIDER_REST_INSET } from 'shared/ui'
+import { TAB_BAR_ISLAND_HEIGHT_EXPANDED } from 'shared/ui/layout'
 import { DarkTheme, LightTheme } from 'shared/ui/theme'
 import { PlaylistActionsIsland } from './PlaylistActionsIsland'
 
@@ -61,8 +62,16 @@ jest.mock('shared/ui', () => {
 })
 
 jest.mock('features/onboarding', () => ({
-  OnboardingHelpRow: ({ children, tintColor }: { children: ReactNode; tintColor?: string }) => {
-    mockHelpRow({ tintColor })
+  OnboardingHelpRow: ({
+    children,
+    iconSize,
+    tintColor,
+  }: {
+    children: ReactNode
+    iconSize?: number
+    tintColor?: string
+  }) => {
+    mockHelpRow({ iconSize, tintColor })
 
     return <>{children}</>
   },
@@ -115,8 +124,13 @@ describe('<PlaylistActionsIsland>', () => {
     jest.restoreAllMocks()
   })
 
-  test('keeps the capsule shape and derives its right gutter from the header inset', async () => {
-    mockMeasureInWindow({ height: 52, width: ISLAND_WIDTH, x: MEASURED_X, y: 0 })
+  test('keeps the capsule shape, the expanded height and the header inset gutter', async () => {
+    mockMeasureInWindow({
+      height: TAB_BAR_ISLAND_HEIGHT_EXPANDED,
+      width: ISLAND_WIDTH,
+      x: MEASURED_X,
+      y: 0,
+    })
 
     const { getByTestId } = await render(
       <PlaylistActionsIsland
@@ -130,14 +144,19 @@ describe('<PlaylistActionsIsland>', () => {
 
     const host = getByTestId('playlist-actions-island')
 
-    expect(StyleSheet.flatten(host.props.style)).toMatchObject({ flexDirection: 'row' })
+    expect(StyleSheet.flatten(host.props.style)).toMatchObject({
+      flexDirection: 'row',
+      height: TAB_BAR_ISLAND_HEIGHT_EXPANDED,
+    })
     expect(mockGlassPill).toHaveBeenCalledWith(
       expect.objectContaining({ isLight: true, shape: 'capsule' }),
     )
     expect(mockGlassPill.mock.calls[0][0]).not.toHaveProperty('blurTarget')
 
     await fireEvent(host, 'layout', {
-      nativeEvent: { layout: { height: 52, width: ISLAND_WIDTH, x: 0, y: 0 } },
+      nativeEvent: {
+        layout: { height: TAB_BAR_ISLAND_HEIGHT_EXPANDED, width: ISLAND_WIDTH, x: 0, y: 0 },
+      },
     })
 
     await waitFor(() => {
@@ -159,7 +178,7 @@ describe('<PlaylistActionsIsland>', () => {
       />,
     )
 
-    expect(mockHelpRow).toHaveBeenCalledWith({ tintColor: LightTheme.text })
+    expect(mockHelpRow).toHaveBeenCalledWith({ iconSize: 26, tintColor: LightTheme.text })
     expect(mockHeaderMenu).toHaveBeenCalledWith(
       expect.objectContaining({ iconColor: LightTheme.text }),
     )
@@ -178,7 +197,7 @@ describe('<PlaylistActionsIsland>', () => {
       />,
     )
 
-    expect(mockHelpRow).toHaveBeenLastCalledWith({ tintColor: DarkTheme.text })
+    expect(mockHelpRow).toHaveBeenLastCalledWith({ iconSize: 26, tintColor: DarkTheme.text })
     expect(mockHeaderMenu).toHaveBeenLastCalledWith(
       expect.objectContaining({ iconColor: DarkTheme.text }),
     )

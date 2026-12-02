@@ -16,6 +16,9 @@ export const createStyles = (theme: ThemeColors) =>
   })
 
 const MENU_BUTTON_SIZE = 44
+// One visual step up from the previous 22/24 glyphs. The button boxes keep their
+// size; only the icon grows, so the pill stays the same width.
+export const HEADER_ICON_SIZE = 26
 
 export const screenStyles = StyleSheet.create({
   page: { flex: 1 },

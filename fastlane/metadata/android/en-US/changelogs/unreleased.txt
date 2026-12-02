@@ -1,16 +1,17 @@
 Sub-screens: cutout/nav
 Covers: no rotate flash
 Wide pill: «Text» soon
-Playlist: hero, glass, rows
+Playlist: hero, glass
 Player sheet opaque
 Search: tablet, keyboard
 Lists: 24dp, flat rows
 Search history: cap
 Bar on scroll
-Mini-player text scrolls
+Mini-player text
 Web: keyboard overlays
 Playlist: search, gradient
 Dividers, row dots
-Playlist: no flash (black too)
+Playlist: no flash
 Playlist: pull-down unroll
-Playlist: taller hero, palette, cache
+Playlist: taller hero
+Playlist: 60dp islands, bigger icons

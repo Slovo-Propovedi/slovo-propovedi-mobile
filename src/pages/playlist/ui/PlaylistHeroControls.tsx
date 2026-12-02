@@ -10,7 +10,7 @@ import { usePlaylistOfflineMenu } from '../lib/usePlaylistOfflineMenu'
 import { HeroGlassButton } from './HeroGlassButton'
 import { heroControlsStyles as styles } from './PlaylistHeroControls.styles'
 
-const ICON_SIZE = 22
+const ICON_SIZE = 26
 const PLAY_ICON_SIZE = 32
 const PLAY_PILL_WIDTH_RATIO = 0.5
 const ADD_OFFLINE_LABEL = 'Добавить все в офлайн'

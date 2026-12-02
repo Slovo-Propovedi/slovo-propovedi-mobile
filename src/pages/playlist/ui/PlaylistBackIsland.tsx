@@ -1,17 +1,18 @@
 import { type Href, usePathname } from 'expo-router'
 import { StyleSheet, View } from 'react-native'
 import { HeaderBackButton } from 'widgets/sub-screen-header-back'
-import { BAR_CIRCLE_SIZE } from 'shared/ui/layout'
+import { TAB_BAR_ISLAND_HEIGHT_EXPANDED } from 'shared/ui/layout'
 import { useTheme } from 'shared/ui/theme'
 import { PlaylistIslandGlass } from './PlaylistIslandGlass'
 
 const LISTEN_ROUTE = '/listen'
 const SEARCH_ROUTE = '/search'
+const BACK_ICON_SIZE = 28
 
 /**
  * Left top-bar island: the shared back button inside a strict glass circle.
- * The diameter mirrors the mini player's collapsed search circle (48dp), so the
- * two top-bar islands read as the same app-wide glass. The screen mounts from
+ * The diameter is the expanded mini-player height (`TAB_BAR_ISLAND_HEIGHT_EXPANDED`),
+ * the same source the expanded bottom-bar island uses. The screen mounts from
  * both stacks, so the no-history fallback follows the current pathname. The
  * chevron follows the glass lightness (theme text), not the artwork palette.
  * @param props - Island theme.
@@ -31,10 +32,14 @@ export const PlaylistBackIsland = ({ isLight }: { isLight: boolean }) => {
       testID='playlist-back-island'
     >
       {/* The shared back button carries its own -8 native-header offset; the
-          box shifts it back so the chevron is centered in the circle while the
-          48dp touch target stays intact. */}
+          wrapper shifts it back so the chevron stays centered in the circle
+          while the 48dp touch target stays intact. */}
       <View style={styles.iconBox} testID='playlist-back-icon-box'>
-        <HeaderBackButton tintColor={currentTheme.text} fallbackRoute={fallbackRoute} />
+        <HeaderBackButton
+          iconSize={BACK_ICON_SIZE}
+          tintColor={currentTheme.text}
+          fallbackRoute={fallbackRoute}
+        />
       </View>
     </PlaylistIslandGlass>
   )
@@ -47,7 +52,7 @@ const styles = StyleSheet.create({
     marginLeft: 8,
   },
   island: {
-    height: BAR_CIRCLE_SIZE,
-    width: BAR_CIRCLE_SIZE,
+    height: TAB_BAR_ISLAND_HEIGHT_EXPANDED,
+    width: TAB_BAR_ISLAND_HEIGHT_EXPANDED,
   },
 })
