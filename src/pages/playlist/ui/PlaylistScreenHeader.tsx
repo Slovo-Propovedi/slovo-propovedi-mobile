@@ -59,8 +59,11 @@ export const PlaylistScreenHeader = ({
   title: string
   tracksData: TrackToCache[]
 }) => {
+  // The pull pose is capped at the reserve: the frozen pose is held while the
+  // pill is open, and a rotation can shrink the reserve below it, so rendering
+  // past the reserve would open a gap above the cover.
   const pullStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: contentPull.value }],
+    transform: [{ translateY: Math.min(contentPull.value, reserveHeight) }],
   }))
 
   return (

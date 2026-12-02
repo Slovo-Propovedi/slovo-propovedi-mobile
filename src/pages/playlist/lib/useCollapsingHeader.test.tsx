@@ -3,6 +3,7 @@ import { act } from '@testing-library/react-native'
 import { renderHookWithProviders } from 'shared/mocks'
 import { playlistSearchQueryAtom } from '../model'
 import {
+  getContentPullTranslation,
   SEARCH_PILL_HEIGHT,
   SEARCH_PILL_REVEAL_THRESHOLD,
   SEARCH_PILL_SETTLE_CONFIG,
@@ -190,16 +191,18 @@ describe('useCollapsingHeader search pill', () => {
     expect(result.current.isSearchVisible).toBe(false)
   })
 
-  test('crossing the completion threshold unrolls to full and settles the content', async () => {
+  test('crossing the completion threshold unrolls to full and freezes the content pose', async () => {
     const { result } = await renderHeader()
 
     await pullTo(SEARCH_PILL_REVEAL_THRESHOLD)
 
+    const frozenPose = getContentPullTranslation(SEARCH_PILL_REVEAL_THRESHOLD, RESERVE)
+    expect(frozenPose).toBeGreaterThan(0)
     expect(result.current.isSearchVisible).toBe(true)
     expect(result.current.unrollHeight.value).toBe(SEARCH_PILL_HEIGHT)
-    expect(result.current.contentPull.value).toBe(0)
+    expect(result.current.contentPull.value).toBe(frozenPose)
     expect(mockWithTiming).toHaveBeenCalledWith(SEARCH_PILL_HEIGHT, SEARCH_PILL_SETTLE_CONFIG)
-    expect(mockWithTiming).toHaveBeenCalledWith(0, SEARCH_PILL_SETTLE_CONFIG)
+    expect(mockWithTiming).not.toHaveBeenCalledWith(0, SEARCH_PILL_SETTLE_CONFIG)
   })
 
   test('an incomplete release retracts the started strip and reveals nothing', async () => {
@@ -224,19 +227,22 @@ describe('useCollapsingHeader search pill', () => {
     expect(result.current.isSearchVisible).toBe(true)
   })
 
-  test('retracts when the empty-query list scrolls down', async () => {
+  test('closing on an empty-query scroll-down returns the hero to rest', async () => {
     const { result } = await renderHeader()
 
     await revealByDrag()
     expect(result.current.isSearchVisible).toBe(true)
+    expect(result.current.contentPull.value).toBeGreaterThan(0)
 
     await scrollTo(result.current.scrollHandler, 40)
 
     expect(result.current.isSearchVisible).toBe(false)
     expect(result.current.unrollHeight.value).toBe(0)
+    expect(result.current.contentPull.value).toBe(0)
+    expect(mockWithTiming).toHaveBeenCalledWith(0, SEARCH_PILL_SETTLE_CONFIG)
   })
 
-  test('stays revealed while the query is non-empty', async () => {
+  test('a pinned scroll keeps the revealed pill and the frozen hero pose', async () => {
     const ctx = createCtx()
     const { result } = await renderHookWithProviders(() => useCollapsingHeader(RESERVE), { ctx })
 
@@ -245,9 +251,33 @@ describe('useCollapsingHeader search pill', () => {
     })
 
     await revealByDrag()
+    const frozenPose = result.current.contentPull.value
+    expect(frozenPose).toBeGreaterThan(0)
+
     await scrollTo(result.current.scrollHandler, 400)
 
     expect(result.current.isSearchVisible).toBe(true)
+    expect(result.current.contentPull.value).toBe(frozenPose)
+  })
+
+  test('clearing the query and scrolling down returns the hero to rest', async () => {
+    const ctx = createCtx()
+    const { result } = await renderHookWithProviders(() => useCollapsingHeader(RESERVE), { ctx })
+
+    await act(async () => {
+      playlistSearchQueryAtom(ctx, 'вера')
+    })
+    await revealByDrag()
+    expect(result.current.contentPull.value).toBeGreaterThan(0)
+
+    await scrollTo(result.current.scrollHandler, 400)
+    await act(async () => {
+      playlistSearchQueryAtom(ctx, '')
+    })
+    await scrollTo(result.current.scrollHandler, 440)
+
+    expect(result.current.isSearchVisible).toBe(false)
+    expect(result.current.contentPull.value).toBe(0)
   })
 
   test('a fast-fling bounce-back keeps the revealed pill stable', async () => {

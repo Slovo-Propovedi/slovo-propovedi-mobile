@@ -6,7 +6,7 @@ import { SEARCH_PILL_SETTLE_CONFIG } from './searchPillStretch'
 
 interface PlaylistScrollHandlerParams {
   applyBarCollapsed: (isCollapsed: boolean) => void
-  /** Downward content translation mirror, retracted on a genuine collapse. */
+  /** Frozen content translation mirror, settled back to rest on a collapse. */
   contentPull: SharedValue<number>
   isPullActive: SharedValue<boolean>
   isQueryEmpty: SharedValue<boolean>
@@ -24,13 +24,13 @@ interface PlaylistScrollHandlerParams {
  * Builds the playlist's single scroll worklet: it drives the search pill's
  * scroll branch (collapse only; the active pull gesture owns the reveal) and
  * the floating bottom bar's collapse state. A genuine scroll-down retracts an
- * already revealed (or partly unrolled) pill, so the field cannot stay up
- * mid-scroll. It is a plain factory because the worklet mutates its shared-value
- * inputs; the hook that owns those values only wires it into
- * `useAnimatedScrollHandler`.
+ * already revealed (or partly unrolled) pill and returns the frozen hero pose
+ * to rest, so the field cannot stay up mid-scroll. It is a plain factory because
+ * the worklet mutates its shared-value inputs; the hook that owns those values
+ * only wires it into `useAnimatedScrollHandler`.
  * @param params - Pill shared state, the bar mirrors and the JS setters.
  * @param params.applyBarCollapsed - Reatom action that sets the bar state.
- * @param params.contentPull - Downward content translation mirror.
+ * @param params.contentPull - Frozen content translation mirror, settled on collapse.
  * @param params.isPullActive - Whether the pull gesture owns the pull phase.
  * @param params.isQueryEmpty - Whether the pill query is empty.
  * @param params.isRevealed - Whether the pill reveal is committed.
