@@ -1,7 +1,6 @@
 import { useAtom, useCtx } from '@reatom/npm-react'
 import { useState } from 'react'
 import { searchInputRequestAtom, searchQueryAtom } from '../model'
-import { useCloseSearch } from './useCloseSearch'
 import { useDistinctValuesOnOpen } from './useDistinctValuesOnOpen'
 import { useExternalInputRequest } from './useExternalInputRequest'
 import { useResetInputOnClose } from './useResetInputOnClose'
@@ -32,7 +31,6 @@ export const useSearchBarModel = (
   const [hasSelectedSuggestion, setHasSelectedSuggestion] = useState(false)
   const [inputRequest] = useAtom(searchInputRequestAtom)
   const inputRef = useSearchInputFocus(isSearchFieldVisible)
-  const closeSearch = useCloseSearch()
   useDistinctValuesOnOpen(isSearchOpen)
 
   const handleChangeText = (text: string) => {
@@ -87,13 +85,13 @@ export const useSearchBarModel = (
     inputRef.current?.focus()
   }
 
-  // Non-empty clears in place; empty closes the whole search (✕ and Escape path).
+  // Escape never navigates: a non-empty query clears in place, an empty field
+  // just blurs (the web keyboard follows). The route closes only by leaving it.
   const handleClear = () => {
     if (inputValue.length > 0) return handleClearQuery()
 
     voiceInput.stopListening()
     inputRef.current?.blur()
-    closeSearch()
   }
 
   const handleFocusChange = (focused: boolean) => {

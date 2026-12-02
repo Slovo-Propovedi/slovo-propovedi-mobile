@@ -351,7 +351,7 @@ describe('<SearchBar>', () => {
     }
   })
 
-  test('Escape on web with an empty query closes the search route', async () => {
+  test('Escape on web with an empty query keeps the search route open', async () => {
     const { dispatchKeyDown, restore } = installFakeDom()
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
     try {
@@ -359,6 +359,8 @@ describe('<SearchBar>', () => {
       isSearchOpenAtom(ctx, true)
       const blurMock = (TextInput as unknown as { prototype: { blur: jest.Mock } }).prototype.blur
       await renderWithProviders(<SearchBar />, { ctx })
+      blurMock.mockClear()
+      const inputRequestBefore = ctx.get(searchInputRequestAtom)
 
       await act(async () => {
         dispatchKeyDown(createKeyDownEvent('Escape'))
@@ -366,7 +368,10 @@ describe('<SearchBar>', () => {
 
       expect(ctx.get(searchQueryAtom)).toBe('')
       expect(blurMock).toHaveBeenCalled()
-      expect(mockRouterBack).toHaveBeenCalledTimes(1)
+      expect(ctx.get(isSearchOpenAtom)).toBe(true)
+      expect(ctx.get(searchInputRequestAtom)).toEqual(inputRequestBefore)
+      expect(mockRouterBack).not.toHaveBeenCalled()
+      expect(mockRouterNavigate).not.toHaveBeenCalled()
     } finally {
       restorePlatform.restore()
       restore()
@@ -853,7 +858,7 @@ describe('<SearchBar> web Escape without input focus', () => {
     }
   })
 
-  test('Escape on document with an empty query closes the search route', async () => {
+  test('Escape on document with an empty query keeps the search route open', async () => {
     const { dispatchKeyDown, restore } = installFakeDom()
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
     try {
@@ -861,6 +866,8 @@ describe('<SearchBar> web Escape without input focus', () => {
       isSearchOpenAtom(ctx, true)
       const blurMock = (TextInput as unknown as { prototype: { blur: jest.Mock } }).prototype.blur
       await renderWithProviders(<SearchBar />, { ctx })
+      blurMock.mockClear()
+      const inputRequestBefore = ctx.get(searchInputRequestAtom)
 
       await act(async () => {
         dispatchKeyDown(createKeyDownEvent('Escape'))
@@ -868,7 +875,10 @@ describe('<SearchBar> web Escape without input focus', () => {
 
       expect(ctx.get(searchQueryAtom)).toBe('')
       expect(blurMock).toHaveBeenCalled()
-      expect(mockRouterBack).toHaveBeenCalledTimes(1)
+      expect(ctx.get(isSearchOpenAtom)).toBe(true)
+      expect(ctx.get(searchInputRequestAtom)).toEqual(inputRequestBefore)
+      expect(mockRouterBack).not.toHaveBeenCalled()
+      expect(mockRouterNavigate).not.toHaveBeenCalled()
     } finally {
       restorePlatform.restore()
       restore()

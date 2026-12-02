@@ -2,7 +2,7 @@ Sub-screens clear cutout/navbar
 Covers don't flash on rotate
 Wide pill: «Sermon text» soon
 Player sheet opaque on expand
-Search: scope/crash/keyboard; tablet look
+Search: tablet look, keyboard; Esc stays
 Search/lists: 24dp gutter; taller field
 Flat rows, inset separators, top rule
 Search history: survives full storage
