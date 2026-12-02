@@ -44,6 +44,9 @@ const SCROLL_ID = 'pill-tabs-scroll'
 const STRETCH_ROW_ID = 'pill-tabs-stretch-row'
 const TRACK_HEIGHT = 40
 const SEGMENT_HEIGHT = 34
+const TRACK_PADDING = 3
+const OVERRIDE_TRACK_HEIGHT = 60
+const OVERRIDE_SEGMENT_HEIGHT = OVERRIDE_TRACK_HEIGHT - 2 * TRACK_PADDING
 // The row itself only keeps a small shape-breathing gap under the pill.
 const SMALL_GAP = INDENTS.low
 // Theme-aware selection: subtle gray on the glass track, clearly lighter in the
@@ -387,6 +390,23 @@ describe('<PillTabs>', () => {
     expect(trackStyle().flexGrow).toBe(1)
     expect(segmentStyle('Слушать').flex).toBe(1)
     expect(segmentStyle('Читать').flex).toBe(1)
+  })
+
+  test('sizes the scope track and segments to an explicit track height', async () => {
+    await renderWithProviders(
+      <PillTabs
+        stretch
+        value='listen'
+        items={SCOPE_ITEMS}
+        onChange={jest.fn()}
+        trackHeight={OVERRIDE_TRACK_HEIGHT}
+      />,
+    )
+
+    expect(trackStyle().height).toBe(OVERRIDE_TRACK_HEIGHT)
+    for (const label of ['Слушать', 'Читать'])
+      // The segment fills the track minus the glass padding on both edges.
+      expect(segmentStyle(label).height).toBe(OVERRIDE_SEGMENT_HEIGHT)
   })
 
   test('reports the pressed pill key', async () => {

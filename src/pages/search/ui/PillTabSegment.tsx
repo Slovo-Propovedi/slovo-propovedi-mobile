@@ -32,6 +32,7 @@ export const PillTabSegment = ({
   isResults,
   label,
   onPress,
+  segmentHeight,
   selected,
   stretch = false,
 }: {
@@ -39,6 +40,7 @@ export const PillTabSegment = ({
   isResults: boolean
   label: string
   onPress?: () => void
+  segmentHeight?: number
   selected: boolean
   stretch?: boolean
 }) => {
@@ -47,6 +49,7 @@ export const PillTabSegment = ({
   const segmentStyle: StyleProp<ViewStyle> = [
     isResults ? styles.resultsItem : styles.segment,
     !isResults && stretch && styles.segmentStretch,
+    !isResults && segmentHeight !== undefined && { height: segmentHeight },
     isResults && selected && styles.resultsItemSelected,
     !selected && getUnselectedFill(isResults, currentTheme.background),
     selected && {

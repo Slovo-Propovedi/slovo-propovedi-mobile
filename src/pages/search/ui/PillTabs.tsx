@@ -1,7 +1,7 @@
 import { Fragment, type ReactElement } from 'react'
 import { ScrollView, View } from 'react-native'
 import { INDENTS } from 'shared/ui/theme'
-import { styles } from './PillTabs.styles'
+import { styles, TRACK_HEIGHT, TRACK_PADDING } from './PillTabs.styles'
 import { PillTabSegment } from './PillTabSegment'
 import { PillTabsScopeTrack } from './PillTabsScopeTrack'
 
@@ -19,6 +19,8 @@ interface PillTabsProps {
   onDisabledPress?: () => void
   /** Scope only: full-width track with equal segments instead of a hugging one. */
   stretch?: boolean
+  /** Scope only: overrides the track height (segments derive from it). */
+  trackHeight?: number
   value: string
   /**
    * `scope` — glass pill track with a gray selection.
@@ -37,12 +39,14 @@ export const PillTabs = ({
   onChange,
   onDisabledPress,
   stretch = false,
+  trackHeight = TRACK_HEIGHT,
   value,
   variant = 'scope',
   verticalInset,
   wrapItem,
 }: PillTabsProps) => {
   const isResults = variant === 'results'
+  const segmentHeight = trackHeight - 2 * TRACK_PADDING
   const scopeInsetStyle = {
     paddingHorizontal: horizontalInset,
     ...(verticalInset === undefined
@@ -57,6 +61,7 @@ export const PillTabs = ({
         label={item.label}
         isResults={isResults}
         disabled={item.disabled}
+        segmentHeight={segmentHeight}
         selected={item.key === value}
         onPress={item.disabled ? onDisabledPress : () => onChange(item.key)}
       />
@@ -82,7 +87,11 @@ export const PillTabs = ({
       </ScrollView>
     )
 
-  const track = <PillTabsScopeTrack stretch={stretch}>{content}</PillTabsScopeTrack>
+  const track = (
+    <PillTabsScopeTrack stretch={stretch} trackHeight={trackHeight}>
+      {content}
+    </PillTabsScopeTrack>
+  )
 
   if (stretch)
     return (

@@ -67,6 +67,8 @@ const renderField = async () => await renderWithProviders(<SearchPageField />)
 
 const SLOT_ID = 'search-cancel-slot'
 const CANCEL_SLOT_SPACE = INDENTS.low + TAB_BAR_ISLAND_HEIGHT_EXPANDED
+const TRACK_PADDING = 3
+const SCOPE_SEGMENT_HEIGHT = TAB_BAR_ISLAND_HEIGHT_EXPANDED - 2 * TRACK_PADDING
 
 const getField = () => {
   const slot = screen.getByTestId(SLOT_ID, { includeHiddenElements: true })
@@ -234,8 +236,13 @@ describe('<SearchPageField>', () => {
     expect(scopeRow.paddingTop).toBe(0)
     expect(scopeRow.paddingBottom).toBe(0)
     expect(track.flexGrow).toBe(1)
+    expect(track.height).toBe(TAB_BAR_ISLAND_HEIGHT_EXPANDED)
     expect(listen.flex).toBe(1)
     expect(read.flex).toBe(1)
+    // The pill is flush with the field: the segments fill the track minus its
+    // glass padding, so no clipped or double-height glass.
+    expect(listen.height).toBe(SCOPE_SEGMENT_HEIGHT)
+    expect(read.height).toBe(SCOPE_SEGMENT_HEIGHT)
   })
 
   test('uses the tab-bar island height for the field', async () => {

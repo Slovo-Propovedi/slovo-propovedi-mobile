@@ -1,4 +1,5 @@
 import { StyleSheet, View } from 'react-native'
+import { TAB_BAR_ISLAND_HEIGHT_EXPANDED } from 'shared/ui/layout'
 import { INDENTS } from 'shared/ui/theme'
 import { SearchPageFieldSlot } from './SearchPageFieldSlot'
 import { type SearchScope } from './searchScopeLabels'
@@ -54,6 +55,7 @@ export const SearchPageField = ({
             horizontalInset={0}
             value={scopeControls.value}
             onChange={scopeControls.onChange}
+            trackHeight={TAB_BAR_ISLAND_HEIGHT_EXPANDED}
           />
         </View>
       ) : null}

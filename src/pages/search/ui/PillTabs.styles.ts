@@ -1,8 +1,8 @@
 import { StyleSheet } from 'react-native'
 import { FONT_SIZES, INDENTS, RADIUSES } from 'shared/ui/theme'
 
-const TRACK_HEIGHT = 40
-const TRACK_PADDING = 3
+export const TRACK_HEIGHT = 40
+export const TRACK_PADDING = 3
 // Definite numeric height for the pressable cell: stretch/percentage sizing
 // does not reliably define the Android hit rect, an explicit size does.
 const SEGMENT_HEIGHT = TRACK_HEIGHT - 2 * TRACK_PADDING

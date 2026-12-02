@@ -10,20 +10,26 @@ import { styles } from './PillTabs.styles'
  * @param root0 - Track props.
  * @param root0.children - The scope segments.
  * @param root0.stretch - Full-width track with equal segments.
+ * @param root0.trackHeight - Track height; the glass capsule fills it.
  * @returns The glass track wrapper.
  */
 export const PillTabsScopeTrack = ({
   children,
   stretch,
+  trackHeight,
 }: {
   children: ReactNode
   stretch: boolean
+  trackHeight: number
 }) => {
   const { isLight } = useTheme()
 
   return (
     <View style={stretch ? styles.scopeTrackWrapper : undefined}>
-      <View testID='pill-tabs-track' style={[styles.track, stretch && styles.trackStretch]}>
+      <View
+        testID='pill-tabs-track'
+        style={[styles.track, stretch && styles.trackStretch, { height: trackHeight }]}
+      >
         {/* The scope track sits inside the page's own Android blur target: a
             real page blur would blur itself and crash in HWUI (see
             `SearchPageField`). Tint + rim + sheen carry the depth. */}
