@@ -1,5 +1,5 @@
 import { type ImageColorsResult } from 'react-native-image-colors'
-import { derivePaletteColors, pickDominantColor } from './paletteColors'
+import { derivePaletteColors, isBrandColor, pickDominantColor } from './paletteColors'
 
 const FALLBACK = '#f16031'
 
@@ -56,6 +56,17 @@ describe('pickDominantColor', () => {
     expect(pickDominantColor(buildAndroidResult(''), FALLBACK)).toBe(FALLBACK)
     expect(pickDominantColor(buildIosResult(''), FALLBACK)).toBe(FALLBACK)
     expect(pickDominantColor(buildWebResult(''), FALLBACK)).toBe(FALLBACK)
+  })
+})
+
+describe('isBrandColor', () => {
+  test('matches the brand orange case-insensitively', () => {
+    expect(isBrandColor('#f16031')).toBe(true)
+    expect(isBrandColor('#F16031')).toBe(true)
+  })
+
+  test('rejects any other dominant color', () => {
+    expect(isBrandColor('#123456')).toBe(false)
   })
 })
 

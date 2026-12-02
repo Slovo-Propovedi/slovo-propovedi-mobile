@@ -39,11 +39,7 @@ export const PlaylistScreen = () => {
   const { artwork, description, sermons: list = [], title } = playlist
 
   const palette = useArtworkPalette(artwork)
-  const { headerIconColor, statusBarStyle } = getPlaylistHeaderPresentation(
-    palette,
-    isLight,
-    currentTheme,
-  )
+  const { headerIconColor, statusBarStyle } = getPlaylistHeaderPresentation(palette)
 
   const progressMap = useHistoryProgressMap()
   const historySermonIds = useHistorySermonIds()
@@ -65,7 +61,7 @@ export const PlaylistScreen = () => {
     handlePressItem,
     isPlaying,
     progressMap,
-    textColor: palette.colors?.text,
+    textColor: palette.colors.text,
   })
 
   usePlaylistNavigationOptions({

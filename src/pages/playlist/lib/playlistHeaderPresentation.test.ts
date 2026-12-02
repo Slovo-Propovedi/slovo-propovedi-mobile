@@ -1,4 +1,5 @@
-import { COLORS, DarkTheme, LightTheme } from 'shared/ui/theme'
+import { COLORS } from 'shared/ui/theme'
+import { derivePaletteColors } from './paletteColors'
 import { getPlaylistHeaderPresentation } from './playlistHeaderPresentation'
 
 const DARK_PALETTE = {
@@ -19,30 +20,38 @@ const LIGHT_PALETTE = {
   },
   dominant: '#f0f0f0',
 }
-const EMPTY_PALETTE = { colors: null, dominant: null }
+const BRAND_PALETTE = {
+  colors: derivePaletteColors(COLORS.primary),
+  dominant: COLORS.primary,
+}
 
 describe('getPlaylistHeaderPresentation', () => {
   test('uses light status-bar content and palette text on a dark artwork', () => {
-    expect(getPlaylistHeaderPresentation(DARK_PALETTE, false, DarkTheme)).toEqual({
+    expect(getPlaylistHeaderPresentation(DARK_PALETTE)).toEqual({
       headerIconColor: '#ffffff',
       statusBarStyle: 'light',
     })
   })
 
   test('uses dark status-bar content and palette text on a light artwork', () => {
-    expect(getPlaylistHeaderPresentation(LIGHT_PALETTE, false, DarkTheme)).toEqual({
+    expect(getPlaylistHeaderPresentation(LIGHT_PALETTE)).toEqual({
       headerIconColor: '#1a1a1a',
       statusBarStyle: 'dark',
     })
   })
 
-  test('falls back to the theme without a palette', () => {
-    expect(getPlaylistHeaderPresentation(EMPTY_PALETTE, true, LightTheme)).toEqual({
-      headerIconColor: LightTheme.text,
-      statusBarStyle: 'dark',
+  test('keeps light content on the dark pre-palette and brand backgrounds', () => {
+    const pendingPalette = {
+      colors: derivePaletteColors(COLORS.black),
+      dominant: COLORS.black,
+    }
+
+    expect(getPlaylistHeaderPresentation(pendingPalette)).toEqual({
+      headerIconColor: '#ffffff',
+      statusBarStyle: 'light',
     })
-    expect(getPlaylistHeaderPresentation(EMPTY_PALETTE, false, DarkTheme)).toEqual({
-      headerIconColor: COLORS.white,
+    expect(getPlaylistHeaderPresentation(BRAND_PALETTE)).toEqual({
+      headerIconColor: '#ffffff',
       statusBarStyle: 'light',
     })
   })

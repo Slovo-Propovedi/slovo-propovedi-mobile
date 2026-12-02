@@ -5,7 +5,7 @@ import { playlistSearchQueryAtom } from '../model'
 import { SEARCH_PILL_HEIGHT, SEARCH_PILL_REVEAL_THRESHOLD } from './searchPillStretch'
 import { useCollapsingHeader } from './useCollapsingHeader'
 
-const REFERENCE_SCREEN_HEIGHT = 800
+const REFERENCE_SCREEN_HEIGHT = 900
 const BASE_IMAGE_RATIO = 0.5
 let mockWindowHeight = 800
 

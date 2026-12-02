@@ -1,10 +1,16 @@
 import { fireEvent } from '@testing-library/react-native'
+import { type ReactNode } from 'react'
+import { Text as MockText } from 'react-native'
 import { renderWithProviders } from 'shared/mocks'
-import { DarkTheme } from 'shared/ui/theme'
+import { COLORS, DarkTheme, LightTheme, type ThemeColors } from 'shared/ui/theme'
+import { derivePaletteColors } from '../lib/paletteColors'
+import { type ArtworkPaletteResult } from '../lib/useArtworkPalette'
 import { PlaylistHeroControls } from './PlaylistHeroControls'
+import { PLAY_PILL_HEIGHT } from './PlaylistHeroControls.styles'
 
 const mockAddAllToOffline = jest.fn()
 const mockStopCaching = jest.fn()
+const mockIconSpy = jest.fn()
 const mockOfflineMenu = {
   allCached: false,
   handleAddAllToOfflineConfirm: mockAddAllToOffline,
@@ -21,11 +27,17 @@ jest.mock('../lib/usePlaylistOfflineMenu', () => ({
 jest.mock('features/onboarding', () => {
   const { Fragment } = jest.requireActual('react')
   return {
-    OnboardingTarget: ({ children }: { children: React.ReactNode }) => (
-      <Fragment>{children}</Fragment>
-    ),
+    OnboardingTarget: ({ children }: { children: ReactNode }) => <Fragment>{children}</Fragment>,
   }
 })
+
+jest.mock('@expo/vector-icons', () => ({
+  MaterialCommunityIcons: (props: { name: string }) => {
+    mockIconSpy(props)
+
+    return <MockText>{props.name}</MockText>
+  },
+}))
 
 jest.mock('expo-blur', () => {
   const { View } = jest.requireActual('react-native')
@@ -46,19 +58,29 @@ const PALETTE = {
   },
   dominant: '#123456',
 }
+const BRAND_PALETTE = {
+  colors: derivePaletteColors(COLORS.primary),
+  dominant: COLORS.primary,
+}
 
-const renderControls = async (overrides: { isPlayAllDisabled?: boolean } = {}) => {
+const renderControls = async (
+  overrides: {
+    isPlayAllDisabled?: boolean
+    palette?: ArtworkPaletteResult
+    theme?: ThemeColors
+  } = {},
+) => {
   const onPressPlayAll = jest.fn()
   const onScrollToList = jest.fn()
 
   const utils = await renderWithProviders(
     <PlaylistHeroControls
       tracksData={[]}
-      palette={PALETTE}
-      theme={DarkTheme}
       playlistTitle='Плейлист'
       onPressPlayAll={onPressPlayAll}
       onScrollToList={onScrollToList}
+      theme={overrides.theme ?? DarkTheme}
+      palette={overrides.palette ?? PALETTE}
       isPlayAllDisabled={overrides.isPlayAllDisabled ?? false}
     />,
   )
@@ -75,28 +97,33 @@ describe('<PlaylistHeroControls>', () => {
     mockOfflineMenu.isOfflineItemsVisible = true
   })
 
-  test('idle offline button starts caching every sermon', async () => {
-    const { getByLabelText } = await renderControls()
+  test('idle offline button starts caching every sermon with the menu cloud icon', async () => {
+    const { getByLabelText, getByText } = await renderControls()
+
+    expect(getByText('cloud-download')).toBeTruthy()
 
     await fireEvent.press(getByLabelText('Добавить все в офлайн'))
 
     expect(mockAddAllToOffline).toHaveBeenCalledTimes(1)
   })
 
-  test('caching offline button shows a spinner and stops the run', async () => {
+  test('caching replaces the spinner with the menu stop icon and stops the run', async () => {
     mockOfflineMenu.isCaching = true
-    const { container, getByLabelText } = await renderControls()
+    const { container, getByLabelText, getByText } = await renderControls()
 
-    expect(container.queryAll(node => node.type === 'ActivityIndicator')).toHaveLength(1)
+    expect(getByText('stop-circle-outline')).toBeTruthy()
+    expect(container.queryAll(node => node.type === 'ActivityIndicator')).toHaveLength(0)
 
     await fireEvent.press(getByLabelText('Остановить добавление в офлайн'))
 
     expect(mockStopCaching).toHaveBeenCalledTimes(1)
   })
 
-  test('fully cached offline button is disabled and keeps removal in the menu', async () => {
+  test('fully cached offline button shows the menu check icon and is disabled', async () => {
     mockOfflineMenu.allCached = true
-    const { getByLabelText } = await renderControls()
+    const { getByLabelText, getByText } = await renderControls()
+
+    expect(getByText('check-circle-outline')).toBeTruthy()
 
     const button = getByLabelText('Все проповеди в офлайне')
 
@@ -112,9 +139,7 @@ describe('<PlaylistHeroControls>', () => {
     mockOfflineMenu.isAddAllToOfflineDisabled = true
     const { getByLabelText } = await renderControls()
 
-    const button = getByLabelText('Добавить все в офлайн')
-
-    expect(button).toBeDisabled()
+    expect(getByLabelText('Добавить все в офлайн')).toBeDisabled()
   })
 
   test('play pill invokes the screen play-all handler', async () => {
@@ -140,5 +165,45 @@ describe('<PlaylistHeroControls>', () => {
     await fireEvent.press(getByLabelText('Показать список проповедей'))
 
     expect(onScrollToList).toHaveBeenCalledTimes(1)
+  })
+
+  test('side glass buttons match the taller play pill height', async () => {
+    const { getByLabelText } = await renderControls()
+
+    expect(getByLabelText('Добавить все в офлайн')).toHaveStyle({
+      height: PLAY_PILL_HEIGHT,
+      width: PLAY_PILL_HEIGHT,
+    })
+    expect(getByLabelText('Слушать плейлист')).toHaveStyle({ height: PLAY_PILL_HEIGHT })
+    expect(PLAY_PILL_HEIGHT).toBe(60)
+  })
+
+  test('play glyph grows with the pill', async () => {
+    await renderControls()
+
+    expect(mockIconSpy).toHaveBeenCalledWith(expect.objectContaining({ name: 'play', size: 32 }))
+  })
+
+  test('brand background flips the pill to the theme background with a brand icon', async () => {
+    const { getByLabelText } = await renderControls({
+      palette: BRAND_PALETTE,
+      theme: DarkTheme,
+    })
+
+    expect(getByLabelText('Слушать плейлист')).toHaveStyle({
+      backgroundColor: DarkTheme.background,
+    })
+    expect(mockIconSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ color: COLORS.primary, name: 'play' }),
+    )
+  })
+
+  test('extracted dominant keeps the inverted pill contrast', async () => {
+    const { getByLabelText } = await renderControls({ palette: PALETTE, theme: LightTheme })
+
+    expect(getByLabelText('Слушать плейлист')).toHaveStyle({ backgroundColor: '#ffffff' })
+    expect(mockIconSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ color: '#123456', name: 'play' }),
+    )
   })
 })

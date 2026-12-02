@@ -1,7 +1,10 @@
 import { StyleSheet } from 'react-native'
 import { INDENTS, RADIUSES } from 'shared/ui/theme'
 
-const PLAY_PILL_HEIGHT = 56
+// The user asked for the hero control row to sit slightly taller; 56 → 60 is
+// the smallest step that reads as a lift without changing the row rhythm. The
+// side glass circles share this exact height so the three controls stay a set.
+export const PLAY_PILL_HEIGHT = 60
 
 export const heroControlsStyles = StyleSheet.create({
   playPill: {

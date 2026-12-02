@@ -19,7 +19,7 @@ import {
 
 // The cover keeps the proportions of an average phone on larger screens and
 // shrinks with the viewport on smaller ones.
-const REFERENCE_SCREEN_HEIGHT = 800
+const REFERENCE_SCREEN_HEIGHT = 900
 // Cover height is half of the (capped) viewport height.
 const BASE_IMAGE_HEIGHT_RATIO = 0.5
 // Once revealed, the pill retracts when the list scrolls down past this band;

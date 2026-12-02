@@ -1,23 +1,24 @@
 import { type ReactElement } from 'react'
 import { Text, View } from 'react-native'
-import { type ThemeColors } from 'shared/ui/theme'
 import { type ArtworkPaletteResult } from '../lib/useArtworkPalette'
 import { createHeaderStyles } from './headerStyles'
 import { PlaylistDescription } from './PlaylistDescription'
 import { PlaylistHeroCover } from './PlaylistHeroCover'
+import { PlaylistHeroGradient } from './PlaylistHeroGradient'
 
 /**
- * Playlist hero + info block. The cover fades into the palette background, the
- * title sits on that seam as the first info element, then the controls row,
- * the expandable description and the inset hairline divider. The block itself
- * stays transparent: the page container owns the palette background.
+ * Playlist hero + info block. The cover keeps clear artwork at the top; the info
+ * gradient then ramps across the seam, the title and the controls row, with the
+ * solid dominant starting below the play row. The title sits over raw blurred
+ * artwork with a subtle palette-picked scrim, then the expandable description
+ * and the inset hairline divider. The block itself stays transparent: the page
+ * background owns the palette color.
  * @param props - Playlist metadata, palette and the composed controls row.
  * @param props.artwork - Playlist artwork URI, or null/undefined without artwork.
  * @param props.controls - Composed hero controls row.
  * @param props.description - Playlist description, if any.
  * @param props.headerImageHeight - Capped hero cover height.
- * @param props.palette - Artwork palette.
- * @param props.theme - Active theme fallback colors.
+ * @param props.palette - Resolved artwork palette.
  * @param props.title - Playlist title.
  */
 export const PlaylistHeader = ({
@@ -26,7 +27,6 @@ export const PlaylistHeader = ({
   description,
   headerImageHeight,
   palette,
-  theme,
   title,
 }: {
   artwork: null | string | undefined
@@ -34,25 +34,22 @@ export const PlaylistHeader = ({
   description?: string
   headerImageHeight: number
   palette: ArtworkPaletteResult
-  theme: ThemeColors
   title: string
 }) => {
-  const headerStyles = createHeaderStyles(palette, theme)
+  const headerStyles = createHeaderStyles(palette)
 
   return (
     <View>
-      <PlaylistHeroCover
-        theme={theme}
-        artwork={artwork}
-        palette={palette}
-        height={headerImageHeight}
-      />
-      <View style={headerStyles.info}>
-        <Text style={headerStyles.title}>{title}</Text>
+      <PlaylistHeroCover artwork={artwork} height={headerImageHeight} />
+      <View style={headerStyles.gradientZone}>
+        <PlaylistHeroGradient backgroundColor={palette.dominant} />
+        <View style={headerStyles.titleScrim}>
+          <Text style={headerStyles.title}>{title}</Text>
+        </View>
         {controls}
-        {description ? (
-          <PlaylistDescription theme={theme} palette={palette} text={description} />
-        ) : null}
+      </View>
+      <View style={headerStyles.solidZone}>
+        {description ? <PlaylistDescription palette={palette} text={description} /> : null}
         <View style={headerStyles.divider} />
       </View>
     </View>

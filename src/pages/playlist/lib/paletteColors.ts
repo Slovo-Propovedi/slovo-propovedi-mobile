@@ -1,6 +1,6 @@
 import { type ColorValue } from 'react-native'
 import { type ImageColorsResult } from 'react-native-image-colors'
-import { withAlpha } from 'shared/ui/theme'
+import { COLORS, withAlpha } from 'shared/ui/theme'
 
 const DARK_TEXT = '#1a1a1a'
 const DARK_THRESHOLD = 0.5
@@ -75,6 +75,15 @@ export const derivePaletteColors = (dominant: string): ArtworkPaletteColors => {
     textMuted: withTextAlpha(MUTED_ALPHA),
   }
 }
+
+/**
+ * Whether the resolved background is the brand orange. Playlists without
+ * artwork, and artwork extraction that fell back to the brand color, share this
+ * background; the play pill flips its contrast against it.
+ * @param dominant - Resolved background color.
+ */
+export const isBrandColor = (dominant: string): boolean =>
+  dominant.toLowerCase() === COLORS.primary.toLowerCase()
 
 /**
  * Picks the artwork color the palette is built from.

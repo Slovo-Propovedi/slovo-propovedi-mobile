@@ -11,6 +11,7 @@ import {
 import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { type ThemeColors } from 'shared/ui/theme'
 import { type ArtworkPaletteResult } from '../lib/useArtworkPalette'
+import { PlaylistBackground } from './PlaylistBackground'
 import { PlaylistScreenHeader } from './PlaylistScreenHeader'
 import { PlaylistTrackList } from './PlaylistTrackList'
 import { screenStyles } from './styles'
@@ -74,7 +75,8 @@ export const PlaylistScreenContent = ({
   title: string
 }) => (
   <InsetSyncView edges={INSET_SYNC_LATERAL_EDGES}>
-    <View style={[screenStyles.page, { backgroundColor: palette.dominant ?? theme.background }]}>
+    <View style={screenStyles.page}>
+      <PlaylistBackground backgroundColor={palette.dominant} />
       <StatusBar style={statusBarStyle} />
       <PlaylistTrackList
         ref={listRef}
@@ -83,7 +85,7 @@ export const PlaylistScreenContent = ({
         data={search.tracksListData}
         onScroll={search.scrollHandler}
         emptyMessage={search.emptyMessage}
-        separatorColor={palette.colors?.separator}
+        separatorColor={palette.colors.separator}
         headerElement={
           <>
             {search.searchItem}

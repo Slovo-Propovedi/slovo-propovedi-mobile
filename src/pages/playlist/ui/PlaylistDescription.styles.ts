@@ -1,7 +1,8 @@
 import { StyleSheet } from 'react-native'
+import { SLIDER_REST_INSET } from 'shared/ui'
 import { FONT_SIZES, INDENTS } from 'shared/ui/theme'
 
-const LINE_HEIGHT = FONT_SIZES.base * 1.5
+const LINE_HEIGHT = FONT_SIZES.md * 1.5
 const FADE_WIDTH = 96
 
 export const descriptionStyles = StyleSheet.create({
@@ -11,7 +12,7 @@ export const descriptionStyles = StyleSheet.create({
     paddingVertical: INDENTS.lowest,
   },
   container: {
-    marginTop: INDENTS.middle,
+    marginTop: SLIDER_REST_INSET,
     position: 'relative',
   },
   expander: {
@@ -37,13 +38,13 @@ export const descriptionStyles = StyleSheet.create({
     paddingLeft: INDENTS.lowest,
   },
   text: {
-    fontSize: FONT_SIZES.base,
+    fontSize: FONT_SIZES.md,
     lineHeight: LINE_HEIGHT,
     paddingHorizontal: INDENTS.medium,
     textAlign: 'center',
   },
   toggleLabel: {
-    fontSize: FONT_SIZES.base,
+    fontSize: FONT_SIZES.md,
     fontWeight: '700',
     letterSpacing: 0.5,
   },

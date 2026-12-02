@@ -1,7 +1,9 @@
 import { fireEvent } from '@testing-library/react-native'
 import { renderWithProviders } from 'shared/mocks'
-import { DarkTheme } from 'shared/ui/theme'
+import { SLIDER_REST_INSET } from 'shared/ui'
+import { FONT_SIZES } from 'shared/ui/theme'
 import { PlaylistDescription } from './PlaylistDescription'
+import { descriptionStyles } from './PlaylistDescription.styles'
 
 jest.mock('expo-linear-gradient', () => {
   const { View } = jest.requireActual('react-native')
@@ -25,7 +27,17 @@ const fireLayout = async (node: Parameters<typeof fireEvent>[0], height: number)
 }
 
 const renderDescription = async (text: string) =>
-  renderWithProviders(<PlaylistDescription text={text} palette={PALETTE} theme={DarkTheme} />)
+  renderWithProviders(<PlaylistDescription text={text} palette={PALETTE} />)
+
+describe('<PlaylistDescription> typography', () => {
+  test('uses the next size token and the slider gutters', () => {
+    expect(descriptionStyles.text).toMatchObject({
+      fontSize: FONT_SIZES.md,
+      lineHeight: FONT_SIZES.md * 1.5,
+    })
+    expect(descriptionStyles.container.marginTop).toBe(SLIDER_REST_INSET)
+  })
+})
 
 describe('<PlaylistDescription>', () => {
   test('shows no expander while the text fits two lines', async () => {

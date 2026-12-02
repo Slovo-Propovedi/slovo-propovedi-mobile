@@ -52,7 +52,6 @@ export const PlaylistScreenHeader = ({
   <View onLayout={onLayout}>
     <PlaylistHeader
       title={title}
-      theme={theme}
       artwork={artwork}
       palette={palette}
       description={description}

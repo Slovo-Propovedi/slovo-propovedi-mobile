@@ -1,8 +1,9 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons'
-import { ActivityIndicator, useWindowDimensions, View } from 'react-native'
+import { useWindowDimensions, View } from 'react-native'
 import { OnboardingTarget } from 'features/onboarding'
-import { type ThemeColors, useTheme } from 'shared/ui/theme'
+import { COLORS, type ThemeColors } from 'shared/ui/theme'
 import { TouchableButton } from 'shared/ui/touchable-button'
+import { isBrandColor } from '../lib/paletteColors'
 import { type TrackToCache } from '../lib/PlaylistOfflineService'
 import { type ArtworkPaletteResult } from '../lib/useArtworkPalette'
 import { usePlaylistOfflineMenu } from '../lib/usePlaylistOfflineMenu'
@@ -10,7 +11,7 @@ import { HeroGlassButton } from './HeroGlassButton'
 import { heroControlsStyles as styles } from './PlaylistHeroControls.styles'
 
 const ICON_SIZE = 22
-const PLAY_ICON_SIZE = 28
+const PLAY_ICON_SIZE = 32
 const PLAY_PILL_WIDTH_RATIO = 0.5
 const ADD_OFFLINE_LABEL = 'Добавить все в офлайн'
 const STOP_OFFLINE_LABEL = 'Остановить добавление в офлайн'
@@ -20,15 +21,17 @@ const SCROLL_LABEL = 'Показать список проповедей'
 
 /**
  * Hero controls: the offline-download circle, the icon-only play pill and the
- * scroll-to-list circle. The offline state and handlers are the same ones the
- * header menu uses (`usePlaylistOfflineMenu`), so both stay in sync.
+ * scroll-to-list circle. Icons mirror the header menu exactly: cloud while
+ * idle, stop-circle while caching and check-circle once fully cached. The
+ * offline state and handlers are the same ones the header menu uses
+ * (`usePlaylistOfflineMenu`), so both stay in sync.
  * @param props - Palette, theme, playlist cache source and screen handlers.
  * @param props.isPlayAllDisabled - Whether the playlist has no playable target.
  * @param props.onPressPlayAll - Starts the smart play-all target.
  * @param props.onScrollToList - Scrolls the list past the hero header.
- * @param props.palette - Artwork palette for contrast colors.
+ * @param props.palette - Resolved artwork palette for contrast colors.
  * @param props.playlistTitle - Title used by offline notifications.
- * @param props.theme - Active theme fallback colors.
+ * @param props.theme - Active theme; owns the brand-background pill contrast.
  * @param props.tracksData - Tracks the offline button caches.
  */
 export const PlaylistHeroControls = ({
@@ -49,11 +52,13 @@ export const PlaylistHeroControls = ({
   tracksData: TrackToCache[]
 }) => {
   const { width } = useWindowDimensions()
-  const { isLight } = useTheme()
   const offline = usePlaylistOfflineMenu(tracksData, playlistTitle)
-  const textColor = palette.colors?.text ?? theme.text
-  const glassIsLight = palette.colors ? !palette.colors.isDark : isLight
+  const textColor = palette.colors.text
+  const glassIsLight = !palette.colors.isDark
   const isAddAllDisabled = offline.isAddAllToOfflineDisabled || !offline.isOfflineItemsVisible
+  const isBrandBackground = isBrandColor(palette.dominant)
+  const pillBackground = isBrandBackground ? theme.background : palette.colors.text
+  const pillIconColor = isBrandBackground ? COLORS.primary : palette.dominant
 
   const offlineButton = offline.isCaching ? (
     <HeroGlassButton
@@ -61,7 +66,7 @@ export const PlaylistHeroControls = ({
       onPress={offline.handleStopCaching}
       accessibilityLabel={STOP_OFFLINE_LABEL}
     >
-      <ActivityIndicator size='small' color={textColor} />
+      <MaterialCommunityIcons size={ICON_SIZE} color={textColor} name='stop-circle-outline' />
     </HeroGlassButton>
   ) : (
     <HeroGlassButton
@@ -73,7 +78,7 @@ export const PlaylistHeroControls = ({
       <MaterialCommunityIcons
         size={ICON_SIZE}
         color={textColor}
-        name={offline.allCached ? 'check' : 'download-outline'}
+        name={offline.allCached ? 'check-circle-outline' : 'cloud-download'}
       />
     </HeroGlassButton>
   )
@@ -88,18 +93,11 @@ export const PlaylistHeroControls = ({
           accessibilityLabel={PLAY_LABEL}
           style={[
             styles.playPill,
-            {
-              backgroundColor: palette.colors?.text ?? theme.primary,
-              width: width * PLAY_PILL_WIDTH_RATIO,
-            },
+            { backgroundColor: pillBackground, width: width * PLAY_PILL_WIDTH_RATIO },
             isPlayAllDisabled && styles.playPillDisabled,
           ]}
         >
-          <MaterialCommunityIcons
-            name='play'
-            size={PLAY_ICON_SIZE}
-            color={palette.dominant ?? theme.background}
-          />
+          <MaterialCommunityIcons name='play' size={PLAY_ICON_SIZE} color={pillIconColor} />
         </TouchableButton>
       </OnboardingTarget>
       <HeroGlassButton
