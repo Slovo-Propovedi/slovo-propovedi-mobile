@@ -1,12 +1,11 @@
 import { forwardRef, type ReactElement } from 'react'
 import { Text, View, type ViewInstance } from 'react-native'
-import { CoverImage } from 'shared/ui/cover-image'
 import { MovingText } from 'shared/ui/MovingText'
 import { ProgressBar } from 'shared/ui/progress-bar/ProgressBar'
 import { type ThemeColors } from 'shared/ui/theme'
-import { PlayingStatusOrChacheIcon } from './PlayingStatusOrChacheIcon'
 import { createPlaylistVariantStyles } from './playlistVariantStyles'
 import { createTracksListStyles } from './styles'
+import { TracksListAlbumArt } from './TracksListAlbumArt'
 import { TracksListMenuTrigger } from './TracksListMenuTrigger'
 import { type TracksListItemVariant } from './types'
 
@@ -14,6 +13,8 @@ export const TracksListItemContent = forwardRef<
   ViewInstance,
   {
     artwork?: null | string
+    /** Palette background for the playlist variant's inverted badge. */
+    backgroundColor?: string
     dotsOnPress: () => void
     favoriteButton?: ReactElement
     isAudioPlaying: boolean
@@ -38,6 +39,7 @@ export const TracksListItemContent = forwardRef<
   (
     {
       artwork,
+      backgroundColor,
       dotsOnPress,
       favoriteButton,
       isAudioPlaying,
@@ -76,39 +78,26 @@ export const TracksListItemContent = forwardRef<
       tracksListStyles.title,
       variantStyles?.title,
       isCompleted && (variantStyles?.titleCompleted ?? tracksListStyles.titleCompleted),
-      isPlaying && tracksListStyles.titlePlaying,
+      isPlaying && (variantStyles?.titlePlaying ?? tracksListStyles.titlePlaying),
     ]
 
     return (
       <>
-        <View style={tracksListStyles.albumArtContainer}>
-          <CoverImage
-            uri={artwork}
-            testID='tracks-list-item-artwork'
-            style={[
-              tracksListStyles.albumArt,
-              variantStyles?.albumArt,
-              isCompleted && tracksListStyles.albumArtCompleted,
-              isPlaying && tracksListStyles.albumArtPlaying,
-            ]}
-          />
-          {isDownloading && (
-            <View style={tracksListStyles.progressBarBackground}>
-              <View
-                style={[tracksListStyles.progressBarFill, { width: `${progressValue * 100}%` }]}
-              />
-            </View>
-          )}
-          {!isDownloading && (!isCached || isPlaying) && (
-            <PlayingStatusOrChacheIcon
-              theme={theme}
-              isQueued={isQueued}
-              isPlaying={isPlaying}
-              isAudioPlaying={isAudioPlaying}
-              isSermonCachingEnabled={isSermonCachingEnabled}
-            />
-          )}
-        </View>
+        <TracksListAlbumArt
+          theme={theme}
+          artwork={artwork}
+          variant={variant}
+          isCached={isCached}
+          isQueued={isQueued}
+          isPlaying={isPlaying}
+          textColor={textColor}
+          isCompleted={isCompleted}
+          isDownloading={isDownloading}
+          progressValue={progressValue}
+          isAudioPlaying={isAudioPlaying}
+          backgroundColor={backgroundColor}
+          isSermonCachingEnabled={isSermonCachingEnabled}
+        />
         <View style={tracksListStyles.textContainer}>
           {isPlaylist ? (
             <Text numberOfLines={1} style={titleStyle} ellipsizeMode='tail'>
@@ -123,7 +112,9 @@ export const TracksListItemContent = forwardRef<
         </View>
         {favoriteButton}
         {renderMenuButton === undefined ? menuButton : renderMenuButton(menuButton)}
-        {progress != null && progress > 0 && <ProgressBar progress={progress} />}
+        {progress != null && progress > 0 && (
+          <ProgressBar progress={progress} color={isPlaylist ? textColor : undefined} />
+        )}
       </>
     )
   },

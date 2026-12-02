@@ -23,6 +23,8 @@ export const PlaylistTrackList = forwardRef<
   {
     data: TracksListData
     emptyMessage?: string
+    /** Palette color for the empty message; defaults to the theme text. */
+    emptyMessageColor?: ColorValue
     headerElement: ReactElement
     onScroll: ReturnType<typeof useAnimatedScrollHandler>
     /** Pull-to-reveal pan that must not be handed to the list while pulling. */
@@ -39,6 +41,7 @@ export const PlaylistTrackList = forwardRef<
     {
       data,
       emptyMessage = DEFAULT_EMPTY_MESSAGE,
+      emptyMessageColor,
       headerElement,
       onScroll,
       pullGesture,
@@ -74,7 +77,11 @@ export const PlaylistTrackList = forwardRef<
             ItemSeparatorComponent={Separator}
             ListHeaderComponent={headerElement}
             keyExtractor={item => item.id ?? ''}
-            ListEmptyComponent={<Text style={{ marginHorizontal: 'auto' }}>{emptyMessage}</Text>}
+            ListEmptyComponent={
+              <Text style={{ color: emptyMessageColor, marginHorizontal: 'auto' }}>
+                {emptyMessage}
+              </Text>
+            }
             contentContainerStyle={{
               paddingBottom: bottomChromeHeight + INDENTS.low,
               // The header is transparent, so the wide layout's floating top island

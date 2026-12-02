@@ -158,6 +158,18 @@ describe('<PlaylistHeroControls>', () => {
     expect(getByLabelText('Добавить все в офлайн')).toBeDisabled()
   })
 
+  test('play pill inverts to a white pill on a pink dominant', async () => {
+    const pinkDominant = '#ff9ecd'
+    const { getByLabelText } = await renderControls({
+      palette: { colors: derivePaletteColors(pinkDominant), dominant: pinkDominant },
+    })
+
+    expect(getByLabelText('Слушать плейлист')).toHaveStyle({ backgroundColor: '#ffffff' })
+    expect(mockIconSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ color: pinkDominant, name: 'play' }),
+    )
+  })
+
   test('play pill invokes the screen play-all handler', async () => {
     const { getByLabelText, onPressPlayAll } = await renderControls()
 

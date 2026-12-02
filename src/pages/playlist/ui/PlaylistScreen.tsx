@@ -60,6 +60,7 @@ export const PlaylistScreen = () => {
     usePlaylistScrollToList<TracksListData[number]>()
 
   const renderItem = usePlaylistItemRenderer({
+    backgroundColor: palette.dominant,
     bindRowMenu,
     buildMenuActions,
     cacheTrigger,

@@ -95,4 +95,20 @@ describe('derivePaletteColors', () => {
     expect(colors.isDark).toBe(true)
     expect(colors.text).toBe('#ffffff')
   })
+
+  test('keeps white text on typical artwork dominants', () => {
+    for (const dominant of ['#ff9ecd', '#f7a8c4', '#f16031', '#487788', '#281000', '#b0b0b0'])
+      expect(derivePaletteColors(dominant).text).toBe('#ffffff')
+  })
+
+  test('reserves dark text for clearly light or pastel dominants', () => {
+    for (const dominant of ['#ffffff', '#f5f5f5', '#eeeeee'])
+      expect(derivePaletteColors(dominant).text).toBe('#1a1a1a')
+  })
+
+  test('draws the dark-text boundary at the light end of the palette', () => {
+    // #d9d9d9 (L≈0.694) keeps white; #dcdcdc (L≈0.716) flips to dark.
+    expect(derivePaletteColors('#d9d9d9').text).toBe('#ffffff')
+    expect(derivePaletteColors('#dcdcdc').text).toBe('#1a1a1a')
+  })
 })

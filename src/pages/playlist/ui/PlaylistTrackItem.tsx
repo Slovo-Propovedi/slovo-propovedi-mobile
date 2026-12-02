@@ -12,6 +12,7 @@ export const PlaylistTrackItem = memo(
   ({
     artwork,
     audioUrl,
+    backgroundColor,
     bindMenuOpener,
     cacheActionOnboardingTargetIds,
     cacheTrigger,
@@ -31,6 +32,8 @@ export const PlaylistTrackItem = memo(
   }: {
     artwork: null | string
     audioUrl?: null | string
+    /** Palette background color for the playlist variant's inverted badge. */
+    backgroundColor?: string
     bindMenuOpener?: (controls: TrackListMenuControls) => void
     cacheActionOnboardingTargetIds?: { add: string; remove: string }
     cacheTrigger?: number
@@ -67,6 +70,7 @@ export const PlaylistTrackItem = memo(
         bindMenuOpener={bindMenuOpener}
         renderMenuItem={renderMenuItem}
         audioUrl={audioUrl ?? undefined}
+        backgroundColor={backgroundColor}
         isPlaying={currentAudioId === id}
         isAudioPlaying={currentAudioId === id && isPlaying}
         cacheActionOnboardingTargetIds={cacheActionOnboardingTargetIds}

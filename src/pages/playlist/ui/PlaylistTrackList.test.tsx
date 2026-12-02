@@ -1,3 +1,4 @@
+import { screen } from '@testing-library/react-native'
 import { StyleSheet, Text } from 'react-native'
 import { Gesture } from 'react-native-gesture-handler'
 import { renderWithProviders } from 'shared/mocks'
@@ -28,5 +29,22 @@ describe('<PlaylistTrackList>', () => {
     })
 
     expect(translated).toHaveLength(0)
+  })
+
+  test('colors the empty message from the palette', async () => {
+    await renderWithProviders(
+      <PlaylistTrackList
+        data={[]}
+        style={{ flex: 1 }}
+        emptyMessage='Пусто'
+        onScroll={jest.fn()}
+        renderItem={() => null}
+        pullGesture={Gesture.Pan()}
+        headerElement={<Text>Заголовок</Text>}
+        emptyMessageColor='rgba(255, 255, 255, 0.75)'
+      />,
+    )
+
+    expect(screen.getByText('Пусто')).toHaveStyle({ color: 'rgba(255, 255, 255, 0.75)' })
   })
 })

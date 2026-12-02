@@ -263,6 +263,7 @@ jest.mock('entities/track-list', () => {
     TRACK_LIST_ITEM_SIZES: { albumArtSize: 48 },
     TracksListItem: ({
       artwork,
+      backgroundColor,
       bindMenuOpener,
       isAudioPlaying,
       leadingMenuActions,
@@ -275,6 +276,7 @@ jest.mock('entities/track-list', () => {
     }: {
       artwork?: null | string
       audioUrl?: null | string
+      backgroundColor?: string
       bindMenuOpener?: (controls: { close: () => void; open: () => void }) => void
       isAudioPlaying?: boolean
       leadingMenuActions?: Array<{ text: string }>
@@ -300,6 +302,7 @@ jest.mock('entities/track-list', () => {
             <Text>{title}</Text>
             <Text>{`variant:${variant}`}</Text>
             <Text>{`textColor:${textColor}`}</Text>
+            <Text>{`backgroundColor:${backgroundColor ?? 'none'}`}</Text>
             <Text>{`artwork:${artwork ?? 'none'}`}</Text>
             {leadingMenuActions?.map(action => (
               <Text key={action.text}>{action.text}</Text>
@@ -542,6 +545,7 @@ describe('<PlaylistScreen>', () => {
 
     expect(getAllByText('variant:playlist').length).toBe(2)
     expect(getAllByText(`textColor:${MOCK_PALETTE.colors.text}`).length).toBe(2)
+    expect(getAllByText(`backgroundColor:${MOCK_PALETTE.dominant}`).length).toBe(2)
   })
 
   test('uses each sermon artwork with the playlist artwork as fallback', async () => {

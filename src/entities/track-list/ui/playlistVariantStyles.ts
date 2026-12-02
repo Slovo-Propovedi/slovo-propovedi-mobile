@@ -28,4 +28,9 @@ export const createPlaylistVariantStyles = (textColor: string) =>
     titleCompleted: {
       color: withAlpha(textColor, COMPLETED_ALPHA),
     },
+    // Playing stays on the palette text color: the artwork badge, not the title
+    // tint, carries the "now playing" cue on a colored background.
+    titlePlaying: {
+      color: textColor,
+    },
   })

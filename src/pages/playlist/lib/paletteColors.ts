@@ -3,7 +3,11 @@ import { type ImageColorsResult } from 'react-native-image-colors'
 import { COLORS, withAlpha } from 'shared/ui/theme'
 
 const DARK_TEXT = '#1a1a1a'
-const DARK_THRESHOLD = 0.5
+// White is the default on artwork; dark text is the exception for clearly light
+// or pastel dominants. At 0.7 #d9d9d9 (L≈0.694) still gets white while #dcdcdc
+// (L≈0.716) flips to dark, so pink, orange, teal and brown dominants all keep
+// white text instead of turning muddy.
+const LIGHT_THRESHOLD = 0.7
 const LIGHT_TEXT = '#ffffff'
 const MUTED_ALPHA = 0.75
 const SEPARATOR_ALPHA = 0.2
@@ -60,7 +64,7 @@ const relativeLuminance = (hex: string): number => {
  * @returns Text and separator colors plus the dark/light flag for the StatusBar.
  */
 export const derivePaletteColors = (dominant: string): ArtworkPaletteColors => {
-  const isDark = relativeLuminance(dominant) < DARK_THRESHOLD
+  const isDark = relativeLuminance(dominant) < LIGHT_THRESHOLD
   const text = isDark ? LIGHT_TEXT : DARK_TEXT
   const withTextAlpha = (alpha: number): ColorValue => {
     const color = withAlpha(text, alpha)

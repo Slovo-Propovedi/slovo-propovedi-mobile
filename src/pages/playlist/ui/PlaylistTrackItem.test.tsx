@@ -28,6 +28,7 @@ jest.mock('entities/track-list', () => {
   const { Pressable, Text, View } = jest.requireActual('react-native')
   return {
     TracksListItem: (props: {
+      backgroundColor?: string
       leadingMenuActions?: Array<{ onPress: () => void; text: string }>
       menuActions?: Array<{ text: string }>
       progress?: number
@@ -37,6 +38,7 @@ jest.mock('entities/track-list', () => {
       <View testID='tracks-list-item'>
         <Text>{props.title}</Text>
         <Text>{`textColor:${props.textColor ?? 'none'}`}</Text>
+        <Text>{`backgroundColor:${props.backgroundColor ?? 'none'}`}</Text>
         {props.leadingMenuActions?.map(action => (
           <Pressable key={action.text} onPress={action.onPress}>
             <Text>{action.text}</Text>
@@ -93,6 +95,12 @@ describe('<PlaylistTrackItem>', () => {
     await renderItem({ textColor: '#ffffff' })
 
     expect(screen.getByText('textColor:#ffffff')).toBeTruthy()
+  })
+
+  test('forwards the palette background color to the row', async () => {
+    await renderItem({ backgroundColor: '#123456', textColor: '#ffffff' })
+
+    expect(screen.getByText('backgroundColor:#123456')).toBeTruthy()
   })
 
   test('renders TracksListItem with storedProgress when no live progress', async () => {

@@ -26,7 +26,8 @@
 | `renderMenuItem` | нет | Обёртка каждой строки дропдауна (`(row, item) => ReactElement`) — например, в `OnboardingTarget` по `item.onboardingTargetId`. |
 | `cacheActionOnboardingTargetIds` | нет | Onboarding target ids встроенного кэш-пункта меню (`{ add, remove }`): пункт оборачивается в `add`-цель, пока строка не в кэше, и в `remove`-цель, когда в кэше. Строковые id как plain data; сущность онбординг не импортирует. |
 | `style` | нет | Дополнительный стиль строки; базовые отступы и плоский фон строка задаёт сама. |
-| `textColor` | нет | Цвет палитры для варианта `playlist` (заголовок, подпись с alpha 0.65, затемнение завершённых и закрытая иконка «⋯»); без пропа — `theme.text`. |
+| `textColor` | нет | Цвет палитры для варианта `playlist` (заголовок, подпись с alpha 0.65, затемнение завершённых, заголовок играющего трека и иконка «⋯» в обоих состояниях); без пропа — `theme.text`. |
+| `backgroundColor` | нет | Фон палитры для варианта `playlist`: плашка бейджа «играет/кэш» красится `textColor`, а глиф и столбики эквалайзера — этим цветом (инверсия как у play-пилюли). Без пропа бейдж остаётся темо-цветным. |
 | `variant` | нет | `'default'` (все потребители, кроме плейлиста) или `'playlist'` (opt-in вид экрана плейлиста). |
 
 ### Геометрия строки
@@ -39,7 +40,7 @@
 - **Индикатор кэша/очереди/облака** — `PlayingStatusOrChacheIcon` по `visualState` из `resolveCacheState` (`playing → downloading → cached → queued → cloud`).
 - **Прогресс-бар скачивания** — поверх обложки при `isDownloading`.
 - **Контекст-меню** — `TracksListItemContextMenu`: встроенный пункт «Добавить в офлайн / Удалить из офлайн / Остановить / Убрать из очереди» (`toggleCache` из `cacheState`) + кастомные `menuActions`. У пункта `MenuItem` поле `iconFamily` (`'ionicons'` по умолчанию | `'material-community'`) выбирает семейство иконки: MCI-глифы (например `playlist-remove`) рендерятся тем же размером и цветом. Якорь меню измеряется **viewport-координатами** через `measureInWindow()` (не `measure()`): меню рендерится в viewport-fixed `Modal`-портале, а `measure()` на web отдаёт page-координаты со сдвигом на скролл — на прокрученной странице меню улетало бы. Подробнее — [web.md](./web.md) → «Позиционирование меню (дропдауны) на web».
-- **Подсветка играющего** — заголовок/обложка primary + `AnimatedSoundBars` при `isAudioPlaying`.
+- **Подсветка играющего** — заголовок/обложка primary + `AnimatedSoundBars` при `isAudioPlaying` (в варианте `playlist` — цвета палитры, см. ниже).
 - **Сердечко «в избранном» (только дефолтный вариант)** — `FavoriteSermonButton` (`src/entities/track-list/ui/FavoriteSermonButton.tsx`) слева от «⋯»: `Ionicons heart` цвета `primary`, когда проповедь в «Избранном», `heart-outline` цвета `textMuted` — когда нет; `accessibilityLabel` — «Убрать из избранного» / «Добавить в избранное». Состояние и переключение даёт `useFavoriteSermon` из `entities/playlist` через `@x`-точку (`entities/playlist/@x/track-list`): клик пишет снапшот проповеди в локальный плейлист «Избранные» тем же `togglePlaylistSermon`, что и модалка добавления, без промежуточной модалки и подтверждений. Рендерится только при переданном пропсе `sermon`.
 
 ### Вариант `playlist`
@@ -47,9 +48,11 @@
 Экран плейлиста передаёт `variant='playlist'` и `textColor` из палитры обложки; все остальные потребители остаются на `default` без изменений. Отличия варианта:
 
 - обложка — скругление `RADIUSES.low / 2` (4) вместо `RADIUSES.low` (8);
-- заголовок — `FONT_SIZES.lg` (18) обычным начертанием (`'400'`), одна строка с `ellipsizeMode='tail'`, вместо `MovingText` (marquee выключен);
-- подпись — тот же `FONT_SIZES.base`, цвет `withAlpha(textColor, 0.65)`;
-- «⋯» — иконка 26 вместо 20, тач-таргет по-прежнему ≥ `MIN_TOUCH_TARGET` (его задаёт `IconButton`); в закрытом состоянии иконка красится в `textColor` палитры (проп строки), при открытом меню — в `theme.primary`, строка без заливки; дефолтный вариант всегда держит `theme.textMuted`;
+- заголовок — `FONT_SIZES.lg` (18) обычным начертанием (`'400'`), одна строка с `ellipsizeMode='tail'`, вместо `MovingText` (marquee выключен); заголовок играющего трека остаётся `textColor` палитры (не `theme.primary`) — состояние «играет» показывает бейдж;
+- подпись — тот же `FONT_SIZES.base`, цвет `withAlpha(textColor, 0.65)`; завершённая — `withAlpha(textColor, 0.6)`;
+- «⋯» — иконка 26 вместо 20, тач-таргет по-прежнему ≥ `MIN_TOUCH_TARGET` (его задаёт `IconButton`); и в закрытом, и в открытом состоянии иконка красится в `textColor` палитры (проп строки), строка без заливки; дефолтный вариант держит `theme.textMuted` и `theme.primary` при открытом меню;
+- бейдж «играет/кэш» — при переданном `backgroundColor` инвертируется от палитры: плашка `textColor`, глиф (`play`/`cloud`/`clock`) и столбики `AnimatedSoundBars` — `backgroundColor` (тот же контраст, что у play-пилюли); без `backgroundColor` остаётся `theme.primary`/белым (и чёрной плашкой кэша), как в дефолтном варианте;
+- полоса прогресса прослушивания (`ProgressBar`) получает `color=textColor`: заливка — чистый цвет палитры, дорожка — `withAlpha(textColor, 0.3)`; дефолтный вариант оставляет `theme.primary`/`theme.textMuted`;
 - сердечка в строке нет: избранное приходит первым пунктом меню (`leadingMenuActions`) и строится на том же `useFavoriteSermon`.
 
 ### Web-специфика: строка-ссылка и кнопка меню (три точки)

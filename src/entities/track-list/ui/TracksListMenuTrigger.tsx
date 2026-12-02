@@ -23,7 +23,9 @@ export const TracksListMenuTrigger = forwardRef<
   const styles = createTracksListStyles(theme)
   const isPlaylist = variant === 'playlist'
   const closedColor = isPlaylist && textColor !== undefined ? textColor : theme.textMuted
-  const color = isPlaylist && isMenuOpen ? theme.primary : closedColor
+  // The playlist variant keeps the open trigger on its palette color; the
+  // dropdown itself signals the open state. The default variant keeps primary.
+  const color = isMenuOpen && !isPlaylist ? theme.primary : closedColor
   const size = isPlaylist ? PLAYLIST_DOTS_ICON_SIZE : DEFAULT_DOTS_ICON_SIZE
 
   return (

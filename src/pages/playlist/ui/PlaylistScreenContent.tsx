@@ -89,6 +89,7 @@ export const PlaylistScreenContent = ({
         emptyMessage={search.emptyMessage}
         separatorRightInset={SLIDER_REST_INSET}
         separatorColor={palette.colors.separator}
+        emptyMessageColor={palette.colors.textMuted}
         headerElement={
           <>
             {search.searchItem}

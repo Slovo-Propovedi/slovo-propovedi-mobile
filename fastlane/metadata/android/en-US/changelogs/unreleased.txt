@@ -13,4 +13,4 @@ Playlist: search, smooth gradient
 Dividers, row dots
 Playlist: no flash
 Playlist: static pull-down pill
-Playlist: color cache
+Playlist: palette rows, cache

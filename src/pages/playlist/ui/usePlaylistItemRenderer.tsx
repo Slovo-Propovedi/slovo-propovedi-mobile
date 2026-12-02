@@ -31,6 +31,7 @@ const renderMenuRow = (row: ReactElement, item: MenuActionItem) =>
 /**
  * Builds the stable FlatList renderer for the playlist's track rows.
  * @param props - Row dependencies from the screen (actions and player state).
+ * @param props.backgroundColor - Palette background for the playlist-variant badges.
  * @param props.bindRowMenu - Hands the first row's dropdown controls to the screen.
  * @param props.buildMenuActions - Builds the per-row context menu, if playable.
  * @param props.cacheTrigger - Offline-cache change counter to re-render rows.
@@ -42,6 +43,7 @@ const renderMenuRow = (row: ReactElement, item: MenuActionItem) =>
  * @returns A memoized row renderer.
  */
 export const usePlaylistItemRenderer = ({
+  backgroundColor,
   bindRowMenu,
   buildMenuActions,
   cacheTrigger,
@@ -51,6 +53,7 @@ export const usePlaylistItemRenderer = ({
   progressMap,
   textColor,
 }: {
+  backgroundColor?: string
   bindRowMenu: (controls: TrackListMenuControls) => void
   buildMenuActions: (index: number) => MenuActionItem[] | undefined
   cacheTrigger?: number
@@ -76,6 +79,7 @@ export const usePlaylistItemRenderer = ({
           onPress={handlePressItem}
           cacheTrigger={cacheTrigger}
           currentAudioId={currentAudioId}
+          backgroundColor={backgroundColor}
           menuActions={buildMenuActions(index)}
           storedProgress={progressMap.get(item.id ?? '')}
           bindMenuOpener={index === 0 ? bindRowMenu : undefined}
@@ -91,6 +95,7 @@ export const usePlaylistItemRenderer = ({
       return <OnboardingTarget id={FIRST_ROW_TARGET_ID}>{row}</OnboardingTarget>
     },
     [
+      backgroundColor,
       bindRowMenu,
       buildMenuActions,
       cacheTrigger,

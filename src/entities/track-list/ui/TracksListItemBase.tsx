@@ -15,6 +15,7 @@ const ROW_ACCESSIBILITY_ROLE = Platform.OS === 'web' ? 'link' : 'button'
 export const TracksListItemBase = ({
   artwork,
   audioUrl,
+  backgroundColor,
   bindMenuOpener,
   cacheActionOnboardingTargetIds,
   cacheState,
@@ -93,6 +94,7 @@ export const TracksListItemBase = ({
           dotsOnPress={handleToggleMenu}
           isAudioPlaying={isAudioPlaying}
           favoriteButton={favoriteButton}
+          backgroundColor={backgroundColor}
           renderMenuButton={renderMenuButton}
           isSermonCachingEnabled={isSermonCachingEnabled}
         />

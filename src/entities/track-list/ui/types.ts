@@ -18,6 +18,11 @@ export interface TrackListMenuControls {
 export interface TracksListItemProps {
   artwork?: null | string
   audioUrl?: string
+  /**
+   * Palette background color for the playlist variant: the badge plate inverts
+   * to `textColor` and its glyph takes this color. Defaults to the theme.
+   */
+  backgroundColor?: string
   /** Hands the row's dropdown open/close controls to the owner (stable callback). */
   bindMenuOpener?: (controls: TrackListMenuControls) => void
   /**
