@@ -67,13 +67,16 @@ const renderField = async () => await renderWithProviders(<SearchPageField />)
 
 const SLOT_ID = 'search-cancel-slot'
 const COMPACT_CANCEL_SLOT_SPACE = INDENTS.low + TAB_BAR_ISLAND_HEIGHT_EXPANDED
-const WIDE_CANCEL_SLOT_SPACE = INDENTS.low + WIDE_TAB_ISLAND_HEIGHT
 const TRACK_PADDING = 3
 const WIDE_SEGMENT_HEIGHT = WIDE_TAB_ISLAND_HEIGHT - 2 * TRACK_PADDING
 
 const getField = () => {
-  const slot = screen.getByTestId(SLOT_ID, { includeHiddenElements: true })
-  const field = slot.parent?.children[0]
+  const row = screen.getByTestId('search-field-row')
+  const wrapper = row.children[0]
+
+  if (typeof wrapper === 'string') return undefined
+
+  const field = wrapper.children[0]
 
   return typeof field === 'string' ? undefined : field
 }
@@ -270,7 +273,7 @@ describe('<SearchPageField>', () => {
     expect(field.flexGrow).toBe(1)
   })
 
-  test('sizes the wide cancel circle and its reserve from the wide island height', async () => {
+  test('leaves the external cancel circle out of the wide search row', async () => {
     const scopeControls = { onChange: jest.fn(), value: 'listen' as const }
     const { rerender } = await renderWithProviders(
       <SearchPageField scopeControls={scopeControls} />,
@@ -284,14 +287,32 @@ describe('<SearchPageField>', () => {
     })
     await rerender(<SearchPageField scopeControls={scopeControls} />)
 
-    const button = screen.getByLabelText(CANCEL_LABEL, { includeHiddenElements: true })
+    // Wide clears through the SearchBar's inline clear chip: the external circle
+    // is compact-only, and the field reserves no space for it.
+    expect(screen.queryByTestId(SLOT_ID, { includeHiddenElements: true })).toBeNull()
+    expect(screen.queryByLabelText(CANCEL_LABEL, { includeHiddenElements: true })).toBeNull()
+    expect(getFieldMarginRight()).toBe(0)
+  })
 
-    // The wide slot reserve shrinks with the field, and the circle matches it.
-    expect(getFieldMarginRight()).toBe(WIDE_CANCEL_SLOT_SPACE)
-    expect(button).toHaveStyle({
-      height: WIDE_TAB_ISLAND_HEIGHT,
-      width: WIDE_TAB_ISLAND_HEIGHT,
+  test('keeps the wide field free of the cancel reserve for a typed query', async () => {
+    const ctx = getSharedTestCtx()
+    searchQueryAtom(ctx, 'вера')
+    const scopeControls = { onChange: jest.fn(), value: 'listen' as const }
+    const { rerender } = await renderWithProviders(
+      <SearchPageField scopeControls={scopeControls} />,
+      { ctx },
+    )
+
+    await act(async () => {
+      fireEvent(screen.getByPlaceholderText(SEARCH_PLACEHOLDER), 'focus')
     })
+    await act(async () => {
+      advanceMorphFrames()
+    })
+    await rerender(<SearchPageField scopeControls={scopeControls} />)
+
+    expect(screen.queryByTestId(SLOT_ID, { includeHiddenElements: true })).toBeNull()
+    expect(getFieldMarginRight()).toBe(0)
   })
 
   test('uses the tab-bar island height for the field', async () => {

@@ -21,16 +21,16 @@ import { SearchFieldCancelButton } from './SearchFieldCancelButton'
 const MAGNIFIER_SIZE = 24
 
 /**
- * The glass field with its pinned cancel circle, wrapped as one flex unit so the
- * page row can place a scope pill beside it. The circle appears while the field
- * is focused or holds text; field margin and circle opacity share one morph clock.
+ * The glass field with its leading magnifier and — in the compact layout only —
+ * a pinned cancel circle sharing one morph clock with the field margin. Wide
+ * clears through the SearchBar's inline chip: no external circle, no reserve.
  * @param root0 - Component props.
  * @param root0.contextLabel - Scope name shown in the submitted display swap.
  * @param root0.isInline - Whether a scope pill sits beside the field (wide layout).
  * @param root0.isSubmitted - Whether the field shows the committed-query pose.
  * @param root0.onFocusChange - Reports focus transitions to the page owner.
  * @param root0.onSubmit - Keyboard search-key handler owned by the page.
- * @returns The glass field slot with its leading magnifier and cancel circle.
+ * @returns The field slot row.
  */
 export const SearchPageFieldSlot = ({
   contextLabel,
@@ -55,8 +55,10 @@ export const SearchPageFieldSlot = ({
   const isCancelActive = isFocused || query.trim().length > 0
   const cancelProgress = useMorphClock(isCancelActive, RESULTS_TRANSITION_DURATION_MS)
   const fieldHeight = isInline ? WIDE_TAB_ISLAND_HEIGHT : TAB_BAR_ISLAND_HEIGHT_EXPANDED
+  // Wide clears via the inline chip: no circle and a static 0 reserve.
+  const cancelSlotSpace = isInline ? 0 : INDENTS.low + fieldHeight
   const fieldStyle = useAnimatedStyle(() => ({
-    marginRight: (INDENTS.low + fieldHeight) * cancelProgress.value,
+    marginRight: cancelSlotSpace * cancelProgress.value,
   }))
 
   const handleFocusChange = useCallback(
@@ -79,10 +81,8 @@ export const SearchPageFieldSlot = ({
   return (
     <View style={[styles.wrapper, isInline ? styles.wrapperInline : styles.wrapperPage]}>
       <Animated.View style={[styles.field, { height: fieldHeight }, fieldStyle]}>
-        {/* The page field is rendered INSIDE the page's own Android blur target
-            (`BlurBackdrop`): real page glass would blur itself and recurse HWUI
-            into a stack overflow. Nothing scrolls under this flat slab anyway,
-            so tint + rim + sheen carry the depth. */}
+        {/* The page field is INSIDE the page's Android blur target: real glass
+            would blur itself and recurse HWUI into a stack overflow. */}
         <GlassSurface isLight={isLight} blurTarget={null} radius={RADIUSES.round} />
         <Ionicons name='search' size={MAGNIFIER_SIZE} color={currentTheme.textMuted} />
         <SearchBar
@@ -96,12 +96,14 @@ export const SearchPageFieldSlot = ({
           isOpen={isSearchRoutePath(pathname)}
         />
       </Animated.View>
-      <SearchFieldCancelButton
-        size={fieldHeight}
-        onPress={handleCancel}
-        isActive={isCancelActive}
-        progress={cancelProgress}
-      />
+      {isInline ? null : (
+        <SearchFieldCancelButton
+          size={fieldHeight}
+          onPress={handleCancel}
+          isActive={isCancelActive}
+          progress={cancelProgress}
+        />
+      )}
     </View>
   )
 }
