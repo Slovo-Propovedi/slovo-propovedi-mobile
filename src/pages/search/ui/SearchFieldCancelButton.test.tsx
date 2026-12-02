@@ -2,7 +2,7 @@ import { fireEvent, screen } from '@testing-library/react-native'
 import { Platform } from 'react-native'
 import { makeMutable } from 'react-native-reanimated'
 import { renderWithProviders } from 'shared/mocks'
-import { TAB_BAR_ISLAND_HEIGHT_EXPANDED } from 'shared/ui/layout'
+import { TAB_BAR_ISLAND_HEIGHT_EXPANDED, WIDE_TAB_ISLAND_HEIGHT } from 'shared/ui/layout'
 import { SearchFieldCancelButton } from './SearchFieldCancelButton'
 
 const CANCEL_LABEL = 'Закрыть поиск'
@@ -24,11 +24,15 @@ jest.mock('@expo/vector-icons', () => {
   }
 })
 
-const renderButton = async (isActive: boolean, progressValue = isActive ? 1 : 0) => {
+const renderButton = async (
+  isActive: boolean,
+  progressValue = isActive ? 1 : 0,
+  size: number = TAB_BAR_ISLAND_HEIGHT_EXPANDED,
+) => {
   const progress = makeMutable(progressValue)
   const onPress = jest.fn()
   const buildElement = (active: boolean) => (
-    <SearchFieldCancelButton onPress={onPress} isActive={active} progress={progress} />
+    <SearchFieldCancelButton size={size} onPress={onPress} isActive={active} progress={progress} />
   )
   const result = await renderWithProviders(buildElement(isActive))
 
@@ -51,6 +55,18 @@ describe('<SearchFieldCancelButton>', () => {
       expect.objectContaining({
         size: Math.round(TAB_BAR_ISLAND_HEIGHT_EXPANDED * 0.8),
       }),
+    )
+  })
+
+  test('sizes the circle and glyph from the wide island height', async () => {
+    await renderButton(true, 1, WIDE_TAB_ISLAND_HEIGHT)
+
+    expect(screen.getByLabelText(CANCEL_LABEL)).toHaveStyle({
+      height: WIDE_TAB_ISLAND_HEIGHT,
+      width: WIDE_TAB_ISLAND_HEIGHT,
+    })
+    expect(mockIoniconsSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ size: Math.round(WIDE_TAB_ISLAND_HEIGHT * 0.8) }),
     )
   })
 

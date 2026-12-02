@@ -8,25 +8,22 @@ import { SearchBar, searchQueryAtom, typeSearchInput } from 'features/sermon-sea
 import { isSearchRoutePath } from 'features/sermon-search/@x/barMorph'
 import { useMorphClock } from 'shared/lib/hooks/useMorphClock'
 import { GlassSurface } from 'shared/ui'
-import { setBarCollapsed, TAB_BAR_ISLAND_HEIGHT_EXPANDED } from 'shared/ui/layout'
+import {
+  setBarCollapsed,
+  TAB_BAR_ISLAND_HEIGHT_EXPANDED,
+  WIDE_TAB_ISLAND_HEIGHT,
+} from 'shared/ui/layout'
 import { INDENTS, RADIUSES, useTheme } from 'shared/ui/theme'
 import { RESULTS_TRANSITION_DURATION_MS } from '../lib/resultsTransition'
 import { useWebSearchFocus } from '../lib/useWebSearchFocus'
 import { SearchFieldCancelButton } from './SearchFieldCancelButton'
 
 const MAGNIFIER_SIZE = 24
-// The field and its cancel circle match the expanded tab-bar island height.
-const SEARCH_FIELD_HEIGHT = TAB_BAR_ISLAND_HEIGHT_EXPANDED
-// The slot owns the circle plus its leading gap; the field's right margin
-// animates this reserve while the pinned circle fades.
-const CANCEL_SLOT_SPACE = INDENTS.low + TAB_BAR_ISLAND_HEIGHT_EXPANDED
 
 /**
- * The glass field with its pinned cancel circle, wrapped as a single flex unit so
- * the page row can place a scope pill beside it. Focusing it expands the floating
- * bar even when a previous scroll collapsed it. The circle appears while the
- * field is focused or holds text; field margin and circle opacity share one morph
- * clock, so the growing edge slides over the fading button.
+ * The glass field with its pinned cancel circle, wrapped as one flex unit so the
+ * page row can place a scope pill beside it. The circle appears while the field
+ * is focused or holds text; field margin and circle opacity share one morph clock.
  * @param root0 - Component props.
  * @param root0.contextLabel - Scope name shown in the submitted display swap.
  * @param root0.isInline - Whether a scope pill sits beside the field (wide layout).
@@ -57,8 +54,9 @@ export const SearchPageFieldSlot = ({
   const [isFocused, setIsFocused] = useState(false)
   const isCancelActive = isFocused || query.trim().length > 0
   const cancelProgress = useMorphClock(isCancelActive, RESULTS_TRANSITION_DURATION_MS)
+  const fieldHeight = isInline ? WIDE_TAB_ISLAND_HEIGHT : TAB_BAR_ISLAND_HEIGHT_EXPANDED
   const fieldStyle = useAnimatedStyle(() => ({
-    marginRight: CANCEL_SLOT_SPACE * cancelProgress.value,
+    marginRight: (INDENTS.low + fieldHeight) * cancelProgress.value,
   }))
 
   const handleFocusChange = useCallback(
@@ -80,7 +78,7 @@ export const SearchPageFieldSlot = ({
 
   return (
     <View style={[styles.wrapper, isInline ? styles.wrapperInline : styles.wrapperPage]}>
-      <Animated.View style={[styles.field, fieldStyle]}>
+      <Animated.View style={[styles.field, { height: fieldHeight }, fieldStyle]}>
         {/* The page field is rendered INSIDE the page's own Android blur target
             (`BlurBackdrop`): real page glass would blur itself and recurse HWUI
             into a stack overflow. Nothing scrolls under this flat slab anyway,
@@ -99,6 +97,7 @@ export const SearchPageFieldSlot = ({
         />
       </Animated.View>
       <SearchFieldCancelButton
+        size={fieldHeight}
         onPress={handleCancel}
         isActive={isCancelActive}
         progress={cancelProgress}
@@ -112,11 +111,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderRadius: RADIUSES.round,
     flexDirection: 'row',
-    // Grow/shrink, not `flex`: its flexBasis 0 would override the height below.
+    // Grow/shrink, not `flex`: its flexBasis 0 would override the explicit height.
     flexGrow: 1,
     flexShrink: 1,
     gap: INDENTS.lowest,
-    height: SEARCH_FIELD_HEIGHT,
     paddingLeft: INDENTS.middle,
     // The row pins the circle absolutely; the growing field must paint over the
     // fading circle instead of leaving it visible in the overlap.

@@ -7,9 +7,9 @@ import { PressableButton } from 'shared/ui/pressable-button'
 import { RADIUSES, useTheme } from 'shared/ui/theme'
 
 const CANCEL_LABEL = 'Закрыть поиск'
-// The thin-stroke glyph fills ~80% of the 60dp circle, leaving ~6dp breathing
-// room per side.
-const CLOSE_ICON_SIZE = Math.round(TAB_BAR_ISLAND_HEIGHT_EXPANDED * 0.8)
+// The thin-stroke glyph fills ~80% of the circle, leaving ~6dp breathing room
+// per side at the compact 60dp size.
+const getIconSize = (circleSize: number) => Math.round(circleSize * 0.8)
 
 /**
  * The round glass circle beside the page search field. It stays pinned to the
@@ -24,15 +24,18 @@ const CLOSE_ICON_SIZE = Math.round(TAB_BAR_ISLAND_HEIGHT_EXPANDED * 0.8)
  * @param root0.isActive - Whether the field is focused or holds text and the button is live.
  * @param root0.onPress - Clearing handler owned by the field.
  * @param root0.progress - Shared 0→1 slot progress owned by the field row.
+ * @param root0.size - Circle diameter (and its slot height) from the field height.
  */
 export const SearchFieldCancelButton = ({
   isActive,
   onPress,
   progress,
+  size = TAB_BAR_ISLAND_HEIGHT_EXPANDED,
 }: {
   isActive: boolean
   onPress: () => void
   progress: SharedValue<number>
+  size?: number
 }) => {
   const { currentTheme, isLight } = useTheme()
   const slotStyle = useAnimatedStyle(() => ({ opacity: progress.value }))
@@ -47,8 +50,8 @@ export const SearchFieldCancelButton = ({
       <PressableButton
         onPress={onPress}
         disabled={!isActive}
-        style={styles.button}
         accessibilityLabel={CANCEL_LABEL}
+        style={[styles.button, { height: size, width: size }]}
         // Web: a pointerdown on the circle blurs the input, React re-renders
         // the now-inactive button before mouseup, and the click is lost.
         // Cancelling the press keeps focus, so the click still lands.
@@ -59,7 +62,7 @@ export const SearchFieldCancelButton = ({
         {/* This circle sits inside the page's own Android blur target: a real
             page blur would blur itself and crash in HWUI (see `SearchPageField`). */}
         <GlassSurface isLight={isLight} blurTarget={null} radius={RADIUSES.round} />
-        <Ionicons name='close-outline' size={CLOSE_ICON_SIZE} color={currentTheme.textMuted} />
+        <Ionicons name='close-outline' size={getIconSize(size)} color={currentTheme.textMuted} />
       </PressableButton>
     </Animated.View>
   )
@@ -68,9 +71,7 @@ export const SearchFieldCancelButton = ({
 const styles = StyleSheet.create({
   button: {
     alignItems: 'center',
-    height: TAB_BAR_ISLAND_HEIGHT_EXPANDED,
     justifyContent: 'center',
-    width: TAB_BAR_ISLAND_HEIGHT_EXPANDED,
   },
   // Pinned to the row's right edge: the field margin, not this box, animates the
   // reserved slot, so the circle never moves while it fades.

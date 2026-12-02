@@ -7,7 +7,7 @@ import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
 import { advanceMorphFrames } from 'shared/mocks/morphFrames'
 import { BlurTargetProvider, GLASS } from 'shared/ui'
 import { registerBlurTarget, unregisterBlurTarget } from 'shared/ui/glass/blurTargets'
-import { TAB_BAR_ISLAND_HEIGHT_EXPANDED } from 'shared/ui/layout'
+import { TAB_BAR_ISLAND_HEIGHT_EXPANDED, WIDE_TAB_ISLAND_HEIGHT } from 'shared/ui/layout'
 import { INDENTS } from 'shared/ui/theme'
 import { SCOPE_PILL_MIN_WIDTH, SearchPageField } from './SearchPageField'
 
@@ -66,9 +66,10 @@ jest.mock('shared/api', () => ({
 const renderField = async () => await renderWithProviders(<SearchPageField />)
 
 const SLOT_ID = 'search-cancel-slot'
-const CANCEL_SLOT_SPACE = INDENTS.low + TAB_BAR_ISLAND_HEIGHT_EXPANDED
+const COMPACT_CANCEL_SLOT_SPACE = INDENTS.low + TAB_BAR_ISLAND_HEIGHT_EXPANDED
+const WIDE_CANCEL_SLOT_SPACE = INDENTS.low + WIDE_TAB_ISLAND_HEIGHT
 const TRACK_PADDING = 3
-const SCOPE_SEGMENT_HEIGHT = TAB_BAR_ISLAND_HEIGHT_EXPANDED - 2 * TRACK_PADDING
+const WIDE_SEGMENT_HEIGHT = WIDE_TAB_ISLAND_HEIGHT - 2 * TRACK_PADDING
 
 const getField = () => {
   const slot = screen.getByTestId(SLOT_ID, { includeHiddenElements: true })
@@ -114,7 +115,7 @@ describe('<SearchPageField>', () => {
     }
   })
 
-  test('leaves the search route on Escape when the search route is active', async () => {
+  test('keeps the search route on Escape when the search route is active', async () => {
     mockPathname = '/search'
     const dom = installFakeDom()
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
@@ -125,7 +126,8 @@ describe('<SearchPageField>', () => {
         dom.dispatchKeyDown(createKeyDownEvent('Escape'))
       })
 
-      expect(mockBack).toHaveBeenCalledTimes(1)
+      // Escape never navigates: it blurs/clears in place.
+      expect(mockBack).not.toHaveBeenCalled()
     } finally {
       restorePlatform.restore()
       dom.restore()
@@ -236,13 +238,13 @@ describe('<SearchPageField>', () => {
     expect(scopeRow.paddingTop).toBe(0)
     expect(scopeRow.paddingBottom).toBe(0)
     expect(track.flexGrow).toBe(1)
-    expect(track.height).toBe(TAB_BAR_ISLAND_HEIGHT_EXPANDED)
+    expect(track.height).toBe(WIDE_TAB_ISLAND_HEIGHT)
     expect(listen.flex).toBe(1)
     expect(read.flex).toBe(1)
     // The pill is flush with the field: the segments fill the track minus its
     // glass padding, so no clipped or double-height glass.
-    expect(listen.height).toBe(SCOPE_SEGMENT_HEIGHT)
-    expect(read.height).toBe(SCOPE_SEGMENT_HEIGHT)
+    expect(listen.height).toBe(WIDE_SEGMENT_HEIGHT)
+    expect(read.height).toBe(WIDE_SEGMENT_HEIGHT)
   })
 
   test('keeps the wide field at the same island height as the scope pill', async () => {
@@ -258,14 +260,38 @@ describe('<SearchPageField>', () => {
     const field = StyleSheet.flatten(getField()?.props.style)
     const track = StyleSheet.flatten(screen.getByTestId('pill-tabs-track').props.style)
 
-    expect(track.height).toBe(TAB_BAR_ISLAND_HEIGHT_EXPANDED)
-    expect(field.height).toBe(TAB_BAR_ISLAND_HEIGHT_EXPANDED)
+    expect(track.height).toBe(WIDE_TAB_ISLAND_HEIGHT)
+    expect(field.height).toBe(WIDE_TAB_ISLAND_HEIGHT)
     // The `flex` shorthand sets flexBasis 0, which wins over `height` on the
     // column main axis: Yoga and react-native-web both collapse the field to the
-    // 48dp SearchBar row and leave the 60dp pill 12dp taller. Grow/shrink keep
-    // the fill behaviour without overriding the explicit height.
+    // 48dp SearchBar row and leave the pill taller. Grow/shrink keep the fill
+    // behaviour without overriding the explicit height.
     expect(field.flex).toBeUndefined()
     expect(field.flexGrow).toBe(1)
+  })
+
+  test('sizes the wide cancel circle and its reserve from the wide island height', async () => {
+    const scopeControls = { onChange: jest.fn(), value: 'listen' as const }
+    const { rerender } = await renderWithProviders(
+      <SearchPageField scopeControls={scopeControls} />,
+    )
+
+    await act(async () => {
+      fireEvent(screen.getByPlaceholderText(SEARCH_PLACEHOLDER), 'focus')
+    })
+    await act(async () => {
+      advanceMorphFrames()
+    })
+    await rerender(<SearchPageField scopeControls={scopeControls} />)
+
+    const button = screen.getByLabelText(CANCEL_LABEL, { includeHiddenElements: true })
+
+    // The wide slot reserve shrinks with the field, and the circle matches it.
+    expect(getFieldMarginRight()).toBe(WIDE_CANCEL_SLOT_SPACE)
+    expect(button).toHaveStyle({
+      height: WIDE_TAB_ISLAND_HEIGHT,
+      width: WIDE_TAB_ISLAND_HEIGHT,
+    })
   })
 
   test('uses the tab-bar island height for the field', async () => {
@@ -303,7 +329,7 @@ describe('<SearchPageField>', () => {
     await settleSlot(rerender)
 
     expect(screen.getByTestId(SLOT_ID)).toHaveStyle({ opacity: 1 })
-    expect(getFieldMarginRight()).toBe(CANCEL_SLOT_SPACE)
+    expect(getFieldMarginRight()).toBe(COMPACT_CANCEL_SLOT_SPACE)
   })
 
   test('slides the field edge over the fading circle instead of snapping', async () => {
@@ -323,16 +349,16 @@ describe('<SearchPageField>', () => {
     const midMargin = getFieldMarginRight() ?? 0
 
     expect(midMargin).toBeGreaterThan(0)
-    expect(midMargin).toBeLessThan(CANCEL_SLOT_SPACE)
+    expect(midMargin).toBeLessThan(COMPACT_CANCEL_SLOT_SPACE)
 
     await settleSlot(rerender)
-    expect(getFieldMarginRight()).toBe(CANCEL_SLOT_SPACE)
+    expect(getFieldMarginRight()).toBe(COMPACT_CANCEL_SLOT_SPACE)
 
     await act(async () => {
       fireEvent(input, 'blur')
     })
     // The first blur render still reserves the slot: the collapse is animated.
-    expect(getFieldMarginRight()).toBe(CANCEL_SLOT_SPACE)
+    expect(getFieldMarginRight()).toBe(COMPACT_CANCEL_SLOT_SPACE)
 
     await settleSlot(rerender)
     expect(getFieldMarginRight()).toBe(0)
@@ -346,7 +372,7 @@ describe('<SearchPageField>', () => {
     const button = screen.getByLabelText(CANCEL_LABEL)
 
     expect(screen.getByTestId(SLOT_ID)).toHaveStyle({ opacity: 1 })
-    expect(getFieldMarginRight()).toBe(CANCEL_SLOT_SPACE)
+    expect(getFieldMarginRight()).toBe(COMPACT_CANCEL_SLOT_SPACE)
     expect(button).not.toBeDisabled()
   })
 
