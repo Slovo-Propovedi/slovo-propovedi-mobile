@@ -163,4 +163,49 @@ describe('useArtworkPalette', () => {
 
     expect(result.current.dominant).toBe('#123456')
   })
+
+  test('keeps the last extracted color while a different artwork is extracting', async () => {
+    mockGetColors.mockResolvedValueOnce({
+      average: '#123456',
+      darkMuted: '#123456',
+      darkVibrant: '#123456',
+      dominant: '#123456',
+      lightMuted: '#123456',
+      lightVibrant: '#123456',
+      muted: '#123456',
+      platform: 'android',
+      vibrant: '#123456',
+    })
+
+    const { rerender, result } = await renderHookWithProviders(
+      ({ artwork }: { artwork: string }) => useArtworkPalette(artwork),
+      { initialProps: { artwork: ARTWORK_URL } },
+    )
+    await waitFor(() => expect(result.current.dominant).toBe('#123456'))
+
+    mockGetColors.mockReturnValueOnce(new Promise(() => undefined))
+    await act(async () => {
+      await rerender({ artwork: STORED_ARTWORK_URL })
+    })
+
+    expect(result.current.dominant).toBe('#123456')
+  })
+
+  test('keeps the cache-hit color while a different artwork is extracting', async () => {
+    await seedCache({ [ARTWORK_URL]: '#123456' })
+    await hydrateArtworkPaletteCache(getSharedTestCtx())
+
+    const { rerender, result } = await renderHookWithProviders(
+      ({ artwork }: { artwork: string }) => useArtworkPalette(artwork),
+      { initialProps: { artwork: ARTWORK_URL } },
+    )
+    expect(result.current.dominant).toBe('#123456')
+
+    mockGetColors.mockReturnValueOnce(new Promise(() => undefined))
+    await act(async () => {
+      await rerender({ artwork: STORED_ARTWORK_URL })
+    })
+
+    expect(result.current.dominant).toBe('#123456')
+  })
 })
