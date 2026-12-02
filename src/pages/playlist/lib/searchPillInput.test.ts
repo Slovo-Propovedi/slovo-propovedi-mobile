@@ -38,14 +38,12 @@ describe('resolveScrollPillAction', () => {
     })
   })
 
-  test('reveals at the threshold while scrolling up into the overscroll', () => {
-    expect(
-      resolveScrollPillAction({
-        ...base,
-        offsetY: -SEARCH_PILL_REVEAL_THRESHOLD,
-        velocity: -800,
-      }),
-    ).toEqual({ type: 'reveal' })
+  test('never reveals from scroll events, even past the threshold', () => {
+    for (const [offsetY, velocity] of [
+      [-SEARCH_PILL_REVEAL_THRESHOLD, -800],
+      [-SEARCH_PILL_REVEAL_THRESHOLD * 2, -2000],
+    ])
+      expect(resolveScrollPillAction({ ...base, offsetY, velocity })).toEqual({ type: 'none' })
   })
 
   test('a revealed pill survives the momentum settle around zero', () => {

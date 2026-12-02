@@ -14,12 +14,12 @@ interface PullRevealGestureParams {
 }
 
 /**
- * Pull-to-reveal gesture for the in-flow search pill. A manual-activation pan
- * over the list starts only when the list is at its top and the user drags
- * downward. The gesture is measurement-only: it never moves the content, and
- * crossing the threshold commits the reveal, which the JS side flips visible
- * after a fixed pause. The gesture writes the SAME revealed shared value the
- * scroll worklet owns, so the two inputs cannot race or schedule two reveals.
+ * Pull-to-reveal gesture for the in-flow search pill, the sole reveal input: a
+ * manual-activation pan over the list starts only when the list is at its top
+ * and the user drags downward. The gesture is measurement-only: it never moves
+ * the content, and crossing the threshold commits the reveal, which the JS side
+ * flips visible after a fixed pause. Momentum scroll events cannot re-activate
+ * it because a pan only starts from touches, not from the list's inertia.
  * @param params - Reveal state, the list offset and the delayed reveal handoff.
  * @param params.isPullActive - Set while the gesture owns the pull phase.
  * @param params.isRevealed - Whether the pill reveal is committed.

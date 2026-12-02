@@ -11,7 +11,6 @@ interface PlaylistScrollHandlerParams {
   isRevealed: SharedValue<boolean>
   isSuspended: SharedValue<boolean>
   previousOffset: SharedValue<number>
-  revealAfterDelay: () => void
   scrollY: SharedValue<number>
   setVisible: (isVisible: boolean) => void
   wasBarCollapsed: SharedValue<boolean>
@@ -19,10 +18,9 @@ interface PlaylistScrollHandlerParams {
 
 /**
  * Builds the playlist's single scroll worklet: it drives the search pill's
- * scroll branch (iOS-style momentum overscroll; the pull gesture owns the
- * decision while active) and the floating bottom bar's collapse state. The
- * pill reveal is a binary state change scheduled with a fixed pause; a genuine
- * scroll-down during that pause cancels the pending flip. It is a plain factory
+ * scroll branch (collapse only; the active pull gesture owns the reveal) and
+ * the floating bottom bar's collapse state. A genuine scroll-down cancels a
+ * pending reveal, so the field cannot pop up mid-scroll. It is a plain factory
  * because the worklet mutates its shared-value inputs; the hook that owns those
  * values only wires it into `useAnimatedScrollHandler`.
  * @param params - Pill shared state, the bar mirrors and the JS setters.
@@ -33,7 +31,6 @@ interface PlaylistScrollHandlerParams {
  * @param params.isRevealed - Whether the pill reveal is committed.
  * @param params.isSuspended - Whether bar collapse is suspended.
  * @param params.previousOffset - Direction-fallback mirror of the last offset.
- * @param params.revealAfterDelay - Starts the fixed pause before the reveal.
  * @param params.scrollY - Live list offset shared value.
  * @param params.setVisible - React state setter for the revealed flag.
  * @param params.wasBarCollapsed - Last bar state applied by the worklet.
@@ -47,7 +44,6 @@ export const createPlaylistScrollHandler = ({
   isRevealed,
   isSuspended,
   previousOffset,
-  revealAfterDelay,
   scrollY,
   setVisible,
   wasBarCollapsed,
@@ -73,10 +69,7 @@ export const createPlaylistScrollHandler = ({
       velocity: directionVelocity,
     })
 
-    if (action.type === 'reveal') {
-      isRevealed.value = true
-      scheduleOnRN(revealAfterDelay)
-    } else if (action.type === 'collapse') {
+    if (action.type === 'collapse') {
       isRevealed.value = false
       scheduleOnRN(cancelReveal)
       scheduleOnRN(setVisible, false)

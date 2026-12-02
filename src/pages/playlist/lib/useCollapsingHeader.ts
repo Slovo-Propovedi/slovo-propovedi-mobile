@@ -83,7 +83,6 @@ export const useCollapsingHeader = (): UseCollapsingHeaderResult => {
       isRevealed: isRevealedSv,
       isSuspended: isSuspendedSv,
       previousOffset: previousOffsetSv,
-      revealAfterDelay,
       scrollY,
       setVisible: setIsSearchVisible,
       wasBarCollapsed: wasBarCollapsedSv,
