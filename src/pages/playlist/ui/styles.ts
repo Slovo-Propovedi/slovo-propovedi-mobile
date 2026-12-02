@@ -1,6 +1,5 @@
 import { StyleSheet } from 'react-native'
-import { COLORS, FONT_SIZES, INDENTS, RADIUSES, type ThemeColors } from 'shared/ui/theme'
-import { TITLE_TEXT_SHADOW } from './titleTextShadow'
+import { FONT_SIZES, type ThemeColors } from 'shared/ui/theme'
 
 export const createStyles = (theme: ThemeColors) =>
   StyleSheet.create({
@@ -10,91 +9,18 @@ export const createStyles = (theme: ThemeColors) =>
       flex: 1,
       justifyContent: 'center',
     },
-    contentSection: {
-      backgroundColor: theme.background,
-      paddingBottom: INDENTS.medium,
-      paddingHorizontal: INDENTS.medium,
-      paddingTop: INDENTS.medium,
-    },
-    description: {
-      color: theme.textMuted,
-      fontSize: FONT_SIZES.base,
-      lineHeight: FONT_SIZES.base * 1.5,
-      paddingHorizontal: INDENTS.medium,
-      textAlign: 'center',
-    },
     emptyText: {
       color: theme.textMuted,
       fontSize: FONT_SIZES.md,
     },
-    headerImage: {
-      height: '100%',
-      width: '100%',
-    },
-    headerImageContainer: {
-      overflow: 'hidden',
-    },
-    listContentContainer: {
-      backgroundColor: theme.background,
-      paddingBottom: INDENTS.high,
-    },
-    listHeaderContainer: {
-      backgroundColor: theme.background,
-    },
-    overlay: {
-      backgroundColor: COLORS.black,
-      bottom: 0,
-      left: 0,
-      opacity: 0.3,
-      position: 'absolute',
-      right: 0,
-      top: 0,
-    },
-    title: {
-      color: COLORS.white,
-      fontSize: FONT_SIZES.h1,
-      fontWeight: '700',
-      paddingHorizontal: INDENTS.medium,
-      textAlign: 'center',
-      ...TITLE_TEXT_SHADOW,
-    },
-    titleContainer: {
-      alignItems: 'center',
-      bottom: 0,
-      justifyContent: 'center',
-      left: 0,
-      position: 'absolute',
-      right: 0,
-      top: 0,
-    },
   })
 
-export const queueControlsStyles = StyleSheet.create({
-  button: {
-    alignItems: 'center',
-    borderRadius: RADIUSES.round,
-    flexDirection: 'row',
-    justifyContent: 'center',
-    marginRight: INDENTS.middle,
-    paddingHorizontal: INDENTS.high,
-    paddingVertical: INDENTS.middle,
-  },
-  buttonText: {
-    fontSize: FONT_SIZES.base,
-    fontWeight: '600',
-    marginLeft: INDENTS.low,
-  },
-  container: {
-    flexDirection: 'row',
-    justifyContent: 'flex-start',
-    paddingVertical: INDENTS.middle,
-  },
-  disabledButton: {
-    opacity: 0.5,
-  },
-})
-
 const MENU_BUTTON_SIZE = 44
+
+export const screenStyles = StyleSheet.create({
+  page: { flex: 1 },
+  transparentList: { backgroundColor: 'transparent' },
+})
 
 export const headerMenuButtonStyles = StyleSheet.create({
   button: {

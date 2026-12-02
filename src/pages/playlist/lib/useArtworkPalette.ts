@@ -3,7 +3,7 @@ import { getColors } from 'react-native-image-colors'
 import { COLORS } from 'shared/ui/theme'
 import { type ArtworkPaletteColors, derivePaletteColors, pickDominantColor } from './paletteColors'
 
-interface ArtworkPaletteResult {
+export interface ArtworkPaletteResult {
   colors: ArtworkPaletteColors | null
   dominant: null | string
 }

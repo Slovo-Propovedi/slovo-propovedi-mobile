@@ -1,0 +1,82 @@
+import { fireEvent } from '@testing-library/react-native'
+import { renderWithProviders } from 'shared/mocks'
+import { DarkTheme } from 'shared/ui/theme'
+import { PlaylistDescription } from './PlaylistDescription'
+
+jest.mock('expo-linear-gradient', () => {
+  const { View } = jest.requireActual('react-native')
+  return { LinearGradient: (props: Record<string, unknown>) => <View {...props} /> }
+})
+
+const PALETTE = {
+  colors: {
+    isDark: true,
+    separator: 'rgba(255, 255, 255, 0.2)',
+    text: '#ffffff',
+    textMuted: 'rgba(255, 255, 255, 0.75)',
+  },
+  dominant: '#123456',
+}
+const LONG_TEXT = 'Очень длинное описание плейлиста. '.repeat(12)
+const SHORT_TEXT = 'Короткое описание'
+
+const fireLayout = async (node: Parameters<typeof fireEvent>[0], height: number) => {
+  await fireEvent(node, 'layout', { nativeEvent: { layout: { height } } })
+}
+
+const renderDescription = async (text: string) =>
+  renderWithProviders(<PlaylistDescription text={text} palette={PALETTE} theme={DarkTheme} />)
+
+describe('<PlaylistDescription>', () => {
+  test('shows no expander while the text fits two lines', async () => {
+    const { getAllByText, queryByLabelText } = await renderDescription(SHORT_TEXT)
+
+    const [visible] = getAllByText(SHORT_TEXT, { includeHiddenElements: true })
+    await fireLayout(visible, 42)
+    const [, measure] = getAllByText(SHORT_TEXT, { includeHiddenElements: true })
+    await fireLayout(measure, 42)
+
+    expect(queryByLabelText('Показать описание полностью')).toBeNull()
+  })
+
+  test('reveals «ЕЩЁ» when the clamped text is taller than two lines and expands on tap', async () => {
+    const { container, getAllByText, getByLabelText, queryByLabelText } =
+      await renderDescription(LONG_TEXT)
+
+    const textNodes = getAllByText(LONG_TEXT, { includeHiddenElements: true })
+    const visible = textNodes.find(node => node.props.numberOfLines === 2)
+    const measure = textNodes.find(node => node.props.numberOfLines === undefined)
+    if (!visible || !measure) throw new Error('description text nodes were not rendered')
+
+    await fireLayout(visible, 42)
+    await fireLayout(measure, 210)
+
+    expect(getByLabelText('Показать описание полностью')).toBeTruthy()
+    // The «ЕЩЁ» fade is a horizontal gradient over the dominant background.
+    expect(container.queryAll(node => Array.isArray(node.props?.colors))).toHaveLength(1)
+
+    await fireEvent.press(getByLabelText('Показать описание полностью'))
+
+    expect(queryByLabelText('Показать описание полностью')).toBeNull()
+    expect(getByLabelText('Свернуть описание')).toBeTruthy()
+
+    await fireEvent.press(getByLabelText('Свернуть описание'))
+
+    expect(getByLabelText('Показать описание полностью')).toBeTruthy()
+  })
+
+  test('expanded text is no longer line-clamped', async () => {
+    const { getAllByText, getByLabelText } = await renderDescription(LONG_TEXT)
+    const textNodes = getAllByText(LONG_TEXT, { includeHiddenElements: true })
+    const visible = textNodes.find(node => node.props.numberOfLines === 2)
+    const measure = textNodes.find(node => node.props.numberOfLines === undefined)
+    if (!visible || !measure) throw new Error('description text nodes were not rendered')
+
+    await fireLayout(visible, 42)
+    await fireLayout(measure, 210)
+    await fireEvent.press(getByLabelText('Показать описание полностью'))
+
+    const expandedNodes = getAllByText(LONG_TEXT, { includeHiddenElements: true })
+    expect(expandedNodes.every(node => node.props.numberOfLines === undefined)).toBe(true)
+  })
+})

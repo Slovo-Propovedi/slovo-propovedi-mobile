@@ -1,0 +1,114 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons'
+import { ActivityIndicator, useWindowDimensions, View } from 'react-native'
+import { OnboardingTarget } from 'features/onboarding'
+import { type ThemeColors, useTheme } from 'shared/ui/theme'
+import { TouchableButton } from 'shared/ui/touchable-button'
+import { type TrackToCache } from '../lib/PlaylistOfflineService'
+import { type ArtworkPaletteResult } from '../lib/useArtworkPalette'
+import { usePlaylistOfflineMenu } from '../lib/usePlaylistOfflineMenu'
+import { HeroGlassButton } from './HeroGlassButton'
+import { heroControlsStyles as styles } from './PlaylistHeroControls.styles'
+
+const ICON_SIZE = 22
+const PLAY_ICON_SIZE = 28
+const PLAY_PILL_WIDTH_RATIO = 0.5
+const ADD_OFFLINE_LABEL = 'Добавить все в офлайн'
+const STOP_OFFLINE_LABEL = 'Остановить добавление в офлайн'
+const CACHED_LABEL = 'Все проповеди в офлайне'
+const PLAY_LABEL = 'Слушать плейлист'
+const SCROLL_LABEL = 'Показать список проповедей'
+
+/**
+ * Hero controls: the offline-download circle, the icon-only play pill and the
+ * scroll-to-list circle. The offline state and handlers are the same ones the
+ * header menu uses (`usePlaylistOfflineMenu`), so both stay in sync.
+ * @param props - Palette, theme, playlist cache source and screen handlers.
+ * @param props.isPlayAllDisabled - Whether the playlist has no playable target.
+ * @param props.onPressPlayAll - Starts the smart play-all target.
+ * @param props.onScrollToList - Scrolls the list past the hero header.
+ * @param props.palette - Artwork palette for contrast colors.
+ * @param props.playlistTitle - Title used by offline notifications.
+ * @param props.theme - Active theme fallback colors.
+ * @param props.tracksData - Tracks the offline button caches.
+ */
+export const PlaylistHeroControls = ({
+  isPlayAllDisabled,
+  onPressPlayAll,
+  onScrollToList,
+  palette,
+  playlistTitle,
+  theme,
+  tracksData,
+}: {
+  isPlayAllDisabled: boolean
+  onPressPlayAll: () => void
+  onScrollToList: () => void
+  palette: ArtworkPaletteResult
+  playlistTitle: string
+  theme: ThemeColors
+  tracksData: TrackToCache[]
+}) => {
+  const { width } = useWindowDimensions()
+  const { isLight } = useTheme()
+  const offline = usePlaylistOfflineMenu(tracksData, playlistTitle)
+  const textColor = palette.colors?.text ?? theme.text
+  const glassIsLight = palette.colors ? !palette.colors.isDark : isLight
+  const isAddAllDisabled = offline.isAddAllToOfflineDisabled || !offline.isOfflineItemsVisible
+
+  const offlineButton = offline.isCaching ? (
+    <HeroGlassButton
+      isLight={glassIsLight}
+      onPress={offline.handleStopCaching}
+      accessibilityLabel={STOP_OFFLINE_LABEL}
+    >
+      <ActivityIndicator size='small' color={textColor} />
+    </HeroGlassButton>
+  ) : (
+    <HeroGlassButton
+      isLight={glassIsLight}
+      onPress={offline.handleAddAllToOfflineConfirm}
+      disabled={offline.allCached || isAddAllDisabled}
+      accessibilityLabel={offline.allCached ? CACHED_LABEL : ADD_OFFLINE_LABEL}
+    >
+      <MaterialCommunityIcons
+        size={ICON_SIZE}
+        color={textColor}
+        name={offline.allCached ? 'check' : 'download-outline'}
+      />
+    </HeroGlassButton>
+  )
+
+  return (
+    <View style={styles.row}>
+      {offlineButton}
+      <OnboardingTarget id='playlist.playback'>
+        <TouchableButton
+          onPress={onPressPlayAll}
+          disabled={isPlayAllDisabled}
+          accessibilityLabel={PLAY_LABEL}
+          style={[
+            styles.playPill,
+            {
+              backgroundColor: palette.colors?.text ?? theme.primary,
+              width: width * PLAY_PILL_WIDTH_RATIO,
+            },
+            isPlayAllDisabled && styles.playPillDisabled,
+          ]}
+        >
+          <MaterialCommunityIcons
+            name='play'
+            size={PLAY_ICON_SIZE}
+            color={palette.dominant ?? theme.background}
+          />
+        </TouchableButton>
+      </OnboardingTarget>
+      <HeroGlassButton
+        isLight={glassIsLight}
+        onPress={onScrollToList}
+        accessibilityLabel={SCROLL_LABEL}
+      >
+        <MaterialCommunityIcons size={ICON_SIZE} name='arrow-down' color={textColor} />
+      </HeroGlassButton>
+    </View>
+  )
+}

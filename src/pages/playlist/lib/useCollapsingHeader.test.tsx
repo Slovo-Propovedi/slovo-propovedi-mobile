@@ -2,17 +2,13 @@ import { act } from '@testing-library/react-native'
 import { renderHookWithProviders } from 'shared/mocks'
 import { useCollapsingHeader } from './useCollapsingHeader'
 
-const HEADER_HEIGHT = 100
+const REFERENCE_SCREEN_HEIGHT = 800
 const BASE_IMAGE_RATIO = 0.5
 let mockWindowHeight = 800
 
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
   default: () => ({ fontScale: 1, height: mockWindowHeight, width: 400 }),
-}))
-
-jest.mock('expo-router/react-navigation', () => ({
-  useHeaderHeight: () => HEADER_HEIGHT,
 }))
 
 jest.mock('features/sermon-search/@x/suspension', () => ({
@@ -30,7 +26,7 @@ describe('useCollapsingHeader', () => {
       { initialProps: { revision: 0 } },
     )
 
-    expect(result.current.headerImageHeight).toBe(800 * BASE_IMAGE_RATIO + HEADER_HEIGHT)
+    expect(result.current.headerImageHeight).toBe(800 * BASE_IMAGE_RATIO)
 
     // A rotation lands in landscape: the image must shrink with the viewport
     // instead of keeping the portrait height captured at module load.
@@ -39,6 +35,14 @@ describe('useCollapsingHeader', () => {
       rerender({ revision: 1 })
     })
 
-    expect(result.current.headerImageHeight).toBe(400 * BASE_IMAGE_RATIO + HEADER_HEIGHT)
+    expect(result.current.headerImageHeight).toBe(400 * BASE_IMAGE_RATIO)
+  })
+
+  test('caps the cover height at half of the reference screen', async () => {
+    mockWindowHeight = 1200
+
+    const { result } = await renderHookWithProviders(() => useCollapsingHeader())
+
+    expect(result.current.headerImageHeight).toBe(REFERENCE_SCREEN_HEIGHT * BASE_IMAGE_RATIO)
   })
 })
