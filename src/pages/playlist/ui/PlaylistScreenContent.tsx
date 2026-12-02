@@ -8,6 +8,7 @@ import {
   View,
   type ViewStyle,
 } from 'react-native'
+import { SLIDER_REST_INSET } from 'shared/ui'
 import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { type ThemeColors } from 'shared/ui/theme'
 import { type ArtworkPaletteResult } from '../lib/useArtworkPalette'
@@ -85,6 +86,7 @@ export const PlaylistScreenContent = ({
         data={search.tracksListData}
         onScroll={search.scrollHandler}
         emptyMessage={search.emptyMessage}
+        separatorRightInset={SLIDER_REST_INSET}
         separatorColor={palette.colors.separator}
         headerElement={
           <>

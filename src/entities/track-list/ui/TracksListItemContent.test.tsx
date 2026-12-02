@@ -90,13 +90,21 @@ describe('<TracksListItemContent>', () => {
     )
   })
 
-  test('playlist variant keeps the dots glyph muted while its menu is closed', async () => {
+  test('playlist variant paints closed dots with the row palette text color', async () => {
     await renderWithProviders(
       <TracksListItemContent {...baseProps} variant='playlist' textColor='#ffffff' />,
     )
 
     expect(mockIconSpy).toHaveBeenCalledWith(
-      expect.objectContaining({ color: mockTheme.textMuted, name: DOTS_ICON, size: 26 }),
+      expect.objectContaining({ color: '#ffffff', name: DOTS_ICON, size: 26 }),
+    )
+  })
+
+  test('default variant keeps the muted dots color', async () => {
+    await renderWithProviders(<TracksListItemContent {...baseProps} />)
+
+    expect(mockIconSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ color: mockTheme.textMuted, name: DOTS_ICON, size: 20 }),
     )
   })
 

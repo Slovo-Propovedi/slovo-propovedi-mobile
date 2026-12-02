@@ -31,10 +31,12 @@ jest.mock('entities/track-list', () => {
       leadingMenuActions?: Array<{ onPress: () => void; text: string }>
       menuActions?: Array<{ text: string }>
       progress?: number
+      textColor?: string
       title: string
     }) => (
       <View testID='tracks-list-item'>
         <Text>{props.title}</Text>
+        <Text>{`textColor:${props.textColor ?? 'none'}`}</Text>
         {props.leadingMenuActions?.map(action => (
           <Pressable key={action.text} onPress={action.onPress}>
             <Text>{action.text}</Text>
@@ -85,6 +87,12 @@ describe('<PlaylistTrackItem>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockFavoriteState.isFavorite = false
+  })
+
+  test('forwards the palette text color to the row', async () => {
+    await renderItem({ textColor: '#ffffff' })
+
+    expect(screen.getByText('textColor:#ffffff')).toBeTruthy()
   })
 
   test('renders TracksListItem with storedProgress when no live progress', async () => {

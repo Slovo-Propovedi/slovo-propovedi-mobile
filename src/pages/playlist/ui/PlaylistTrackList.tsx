@@ -25,6 +25,8 @@ export const PlaylistTrackList = forwardRef<
     renderItem: ListRenderItem<TracksListData[number]>
     /** Palette separator color; falls back to the themed divider. */
     separatorColor?: ColorValue
+    /** Playlist-only right margin so the divider stops on the content gutter. */
+    separatorRightInset?: number
     style: StyleProp<ViewStyle>
   }
 >(
@@ -36,6 +38,7 @@ export const PlaylistTrackList = forwardRef<
       onScroll,
       renderItem,
       separatorColor,
+      separatorRightInset,
       style,
     },
     ref,
@@ -44,8 +47,10 @@ export const PlaylistTrackList = forwardRef<
     // FlatList needs a stable component identity: memoize the separator for the
     // palette color instead of recreating it on every render.
     const Separator = useMemo(
-      () => () => <PlaylistTrackSeparator color={separatorColor} />,
-      [separatorColor],
+      () => () => (
+        <PlaylistTrackSeparator color={separatorColor} rightInset={separatorRightInset} />
+      ),
+      [separatorColor, separatorRightInset],
     )
 
     return (

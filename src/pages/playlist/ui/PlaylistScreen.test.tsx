@@ -255,7 +255,10 @@ jest.mock('entities/track-list', () => {
   const { Fragment, useEffect, useState } = jest.requireActual('react')
   const { Pressable, Text, View } = jest.requireActual('react-native')
   return {
-    createTracksListStyles: () => ({ container: {}, divider: {} }),
+    createTracksListStyles: () => ({
+      container: {},
+      divider: { height: 1, marginLeft: 86, marginRight: 0 },
+    }),
     TRACK_LIST_ITEM_SIZES: { albumArtSize: 48 },
     TracksListItem: ({
       artwork,
@@ -574,6 +577,22 @@ describe('<PlaylistScreen>', () => {
     )
 
     expect(separators.length).toBeGreaterThan(0)
+  })
+
+  test('stops the track separators at the slider gutter', async () => {
+    const ctx = createCtx()
+    dynamicSectionsAtom(ctx, [makeSection()])
+
+    const { container } = await renderScreen(ctx)
+
+    const separators = container.queryAll(
+      node =>
+        StyleSheet.flatten(node.props.style)?.backgroundColor === PALETTE_SEPARATOR &&
+        StyleSheet.flatten(node.props.style)?.height === 1,
+    )
+
+    expect(separators.length).toBeGreaterThan(0)
+    expect(StyleSheet.flatten(separators[0].props.style).marginRight).toBe(SLIDER_REST_INSET)
   })
 
   test('shows the not-found state when the playlist param is missing', async () => {

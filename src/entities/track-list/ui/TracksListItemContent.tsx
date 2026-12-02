@@ -67,6 +67,7 @@ export const TracksListItemContent = forwardRef<
         ref={ref}
         theme={theme}
         variant={variant}
+        textColor={textColor}
         onPress={dotsOnPress}
         isMenuOpen={isMenuOpen}
       />

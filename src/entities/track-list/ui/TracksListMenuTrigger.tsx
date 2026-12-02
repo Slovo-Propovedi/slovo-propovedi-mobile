@@ -14,13 +14,16 @@ export const TracksListMenuTrigger = forwardRef<
   {
     isMenuOpen: boolean
     onPress: () => void
+    /** Palette text color for the playlist variant's closed state. */
+    textColor?: string
     theme: ThemeColors
     variant: TracksListItemVariant
   }
->(({ isMenuOpen, onPress, theme, variant }, ref) => {
+>(({ isMenuOpen, onPress, textColor, theme, variant }, ref) => {
   const styles = createTracksListStyles(theme)
   const isPlaylist = variant === 'playlist'
-  const color = isPlaylist && isMenuOpen ? theme.primary : theme.textMuted
+  const closedColor = isPlaylist && textColor !== undefined ? textColor : theme.textMuted
+  const color = isPlaylist && isMenuOpen ? theme.primary : closedColor
   const size = isPlaylist ? PLAYLIST_DOTS_ICON_SIZE : DEFAULT_DOTS_ICON_SIZE
 
   return (

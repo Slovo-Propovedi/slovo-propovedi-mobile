@@ -1,15 +1,14 @@
-Sub-screens: cutout/navbar ok
-Covers don't flash on rotate
+Sub-screens: cutout/navbar
+Covers: no rotate flash
 Wide pill: «Text» soon
-Playlist: hero, controls, text
+Playlist: hero, glass, rows
 Player sheet opaque
 Search: tablet, keyboard
-Search/lists: 24dp, field
-Flat rows, inset separators
-Search history: storage cap
-Lists: bar on scroll
+Lists: 24dp, flat rows
+Search history: cap
+Bar on scroll
 Mini-player text scrolls
 Web: keyboard overlays
-Playlist: glass top bar
-Playlist rows: lighter, menu
-Playlist: pull-to-search
+Playlist: search, gradient
+Dividers, row dots
+Playlist: no white flash
