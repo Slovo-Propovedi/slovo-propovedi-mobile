@@ -54,6 +54,15 @@ describe('<PlaylistSearchItem>', () => {
     expect(StyleSheet.flatten(hosts[0].props.style)).toMatchObject({ height: 0 })
   })
 
+  test('revealed host lets taps through its empty band, the field stays tappable', async () => {
+    const { container } = await renderItem({ exposed: SEARCH_PILL_HEIGHT, isVisible: true })
+
+    const hosts = container.queryAll(node => node.props['aria-hidden'] === false)
+
+    expect(hosts).toHaveLength(1)
+    expect(hosts[0].props.pointerEvents).toBe('box-none')
+  })
+
   test('revealed host clears the native header, the gap and the pill, field at the bottom', async () => {
     const { container } = await renderItem({ exposed: SEARCH_PILL_HEIGHT, isVisible: true })
 

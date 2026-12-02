@@ -50,7 +50,7 @@ export const PlaylistSearchItem = ({
     <Animated.View
       aria-hidden={!isVisible}
       style={[styles.item, itemStyle]}
-      pointerEvents={isVisible ? 'auto' : 'none'}
+      pointerEvents={isVisible ? 'box-none' : 'none'}
     >
       <View style={styles.field}>
         <PlaylistSearchPill isVisible={isVisible} />

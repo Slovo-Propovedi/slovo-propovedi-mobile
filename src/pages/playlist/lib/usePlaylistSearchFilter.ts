@@ -1,5 +1,5 @@
 import { useAtom } from '@reatom/npm-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { type SermonData } from 'entities/sermon'
 import { useDebounce } from 'shared/lib/hooks/useDebounce'
 import { playlistSearchQueryAtom } from '../model'
@@ -25,8 +25,15 @@ export const usePlaylistSearchFilter = (sermons: SermonData[]) => {
     applyFilterQuery(query)
   }, [applyFilterQuery, query])
 
-  // A different playlist must not open pre-filtered by a query the previous
-  // screen left behind.
+  // React Navigation can keep a previously opened playlist screen mounted and
+  // frozen, so the module-level atom may still hold its query. Clear it on mount
+  // before the debounce effect can commit that stale value to this screen.
+  useLayoutEffect(() => {
+    setQuery('')
+  }, [setQuery])
+
+  // The screen itself may also unmount (a different route, a fresh navigation
+  // stack), so clear the query there too.
   useEffect(
     () => () => {
       setQuery('')
