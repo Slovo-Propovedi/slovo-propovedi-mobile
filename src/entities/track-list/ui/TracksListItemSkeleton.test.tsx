@@ -73,4 +73,11 @@ describe('<TracksListItemSkeleton>', () => {
     const { skeleton } = getSkeletonParts()
     expect(skeleton).toHaveStyle({ marginHorizontal: INDENTS.middle })
   })
+
+  test('offsets the row by the row gutter after the base margin', async () => {
+    await renderWithProviders(<TracksListItemSkeleton rowGutter={24} />)
+
+    const { skeleton } = getSkeletonParts()
+    expect(skeleton).toHaveStyle({ marginHorizontal: 24 })
+  })
 })

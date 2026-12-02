@@ -30,6 +30,9 @@ const COMPACT_DIMENSIONS = { fontScale: 1, height: 844, width: 390 }
 const WIDE_DIMENSIONS = { fontScale: 1, height: 800, width: 1024 }
 
 let mockDimensions = COMPACT_DIMENSIONS
+// The gutter every real track row received on its last render; the row itself is
+// replaced by a text stub, so the gutter is asserted at this seam.
+let mockTrackRowGutter: number | undefined
 
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
@@ -92,14 +95,16 @@ jest.mock('entities/offline-cache', () => ({
 jest.mock('entities/track-list', () => {
   const { Text, View } = jest.requireActual('react-native')
 
-  const TracksListItem = (props: { onPress: () => void; title: string }) => (
-    <Text onPress={props.onPress}>{props.title}</Text>
-  )
+  const TracksListItem = (props: { onPress: () => void; rowGutter?: number; title: string }) => {
+    mockTrackRowGutter = props.rowGutter
+
+    return <Text onPress={props.onPress}>{props.title}</Text>
+  }
   TracksListItem.Skeleton = () => <View testID='tracks-list-item-skeleton' />
   const TracksListSkeleton = () => <View testID='tracks-list-skeleton' />
 
   return {
-    TRACK_LIST_ITEM_SIZES: jest.requireActual('entities/track-list').TRACK_LIST_ITEM_SIZES,
+    ...jest.requireActual('entities/track-list'),
     TracksListItem,
     TracksListSkeleton,
   }
@@ -281,6 +286,7 @@ describe('<SearchScreen>', () => {
     jest.clearAllMocks()
     mockUseFeatureFlag.mockReturnValue(false)
     mockDimensions = COMPACT_DIMENSIONS
+    mockTrackRowGutter = undefined
   })
 
   test('shows the title, scope pills and recents when the field is blurred with an empty query', async () => {
@@ -798,6 +804,12 @@ describe('<SearchScreen>', () => {
     scrollables.forEach(scrollable => expect(scrollable.props.keyboardDismissMode).toBe('on-drag'))
   })
 
+  test('keeps recent rows on the compact 12dp gutter', async () => {
+    await renderScreen({ history: [SERMON] })
+
+    expect(mockTrackRowGutter).toBe(12)
+  })
+
   test('dismisses the keyboard while the recent searches list scrolls', async () => {
     await renderScreen({ focused: true, history: [SERMON] })
 
@@ -898,6 +910,45 @@ describe('<SearchScreen>', () => {
       expect(screen.queryByTestId(SCOPE_BLOCK_ID, { includeHiddenElements: true })).toBeNull()
       // The wide category row aligns its first pill with the field magnifier.
       expect(getTabsProps('sermons')?.horizontalInset).toBe(INDENTS.high + INDENTS.middle)
+    })
+
+    test('aligns recent rows to the field magnifier edge', async () => {
+      await renderScreen({ history: [SERMON] })
+
+      expect(mockTrackRowGutter).toBe(INDENTS.high)
+    })
+
+    test('aligns result rows to the field magnifier edge', async () => {
+      await renderScreen({
+        focused: true,
+        paged: createPaged({ sermons: createGroup([SERMON]) }),
+        query: 'вера',
+        submitted: true,
+      })
+
+      expect(mockTrackRowGutter).toBe(INDENTS.high)
+    })
+
+    test('aligns playlist and preacher rows to the field magnifier edge', async () => {
+      await renderScreen({
+        focused: true,
+        paged: createPaged({
+          playlists: createGroup([PLAYLIST]),
+          preachers: createGroup([PREACHER]),
+        }),
+        query: 'вера',
+        submitted: true,
+      })
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Плейлисты' }))
+
+      const playlistRow = screen.getByText(PLAYLIST.title).parent?.parent
+
+      expect(playlistRow).toHaveStyle({ marginHorizontal: INDENTS.high })
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Проповедники' }))
+
+      expect(mockTrackRowGutter).toBe(INDENTS.high)
     })
   })
 })

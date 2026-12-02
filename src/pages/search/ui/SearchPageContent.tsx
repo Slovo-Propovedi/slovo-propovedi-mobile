@@ -22,6 +22,7 @@ const READ_PLACEHOLDER = 'Раздел «Читать» скоро появит�
  * @param root0.onSermonPress - Plays a sermon.
  * @param root0.paged - Paginated search state.
  * @param root0.query - The live query.
+ * @param root0.rowGutter - Horizontal row gutter aligned with the field magnifier.
  * @param root0.scope - Selected search scope.
  * @param root0.showResults - Whether the query crossed the results threshold.
  * @returns The page content for the current pose.
@@ -35,6 +36,7 @@ export const SearchPageContent = ({
   onSermonPress,
   paged,
   query,
+  rowGutter,
   scope,
   showResults,
 }: {
@@ -46,19 +48,27 @@ export const SearchPageContent = ({
   onSermonPress: (sermon: SermonData) => void
   paged: PagedSearch
   query: string
+  rowGutter?: number
   scope: SearchScope
   showResults: boolean
 }) => {
   if (scope === 'read') return <EmptyState message={READ_PLACEHOLDER} />
 
   if (!showResults)
-    return <RecentSearchesSection onPress={onSermonPress} onAddToPlaylist={onAddToPlaylist} />
+    return (
+      <RecentSearchesSection
+        rowGutter={rowGutter}
+        onPress={onSermonPress}
+        onAddToPlaylist={onAddToPlaylist}
+      />
+    )
 
   return (
     <SearchResultsList
       group={group}
       paged={paged}
       query={query}
+      rowGutter={rowGutter}
       onSermonPress={onSermonPress}
       onPlaylistPress={onPlaylistPress}
       onAddToPlaylist={onAddToPlaylist}

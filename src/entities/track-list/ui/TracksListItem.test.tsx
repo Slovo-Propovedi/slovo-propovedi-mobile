@@ -3,6 +3,7 @@ import { Text as MockText } from 'react-native'
 import { type SermonData } from 'entities/sermon'
 import { mockMeasureInWindow } from 'shared/mocks/measure'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
+import { INDENTS } from 'shared/ui/theme'
 import { type TrackCacheState } from './trackCacheState'
 import { TracksListItem } from './TracksListItem'
 import { type TrackListMenuControls } from './types'
@@ -264,6 +265,23 @@ describe('<TracksListItem>', () => {
 
     const downloadBars = container.queryAll(node => node.props.style?.height === 3)
     expect(downloadBars.length).toBeGreaterThan(0)
+  })
+
+  test('keeps the compact 12dp row gutter by default', async () => {
+    await renderItem()
+
+    expect(screen.getByRole('button', { name: new RegExp(TEST_TITLE) })).toHaveStyle({
+      marginHorizontal: INDENTS.middle,
+    })
+  })
+
+  test('aligns the cover to a wider row gutter when rowGutter is set', async () => {
+    await renderItem({ rowGutter: 24 })
+
+    // The row gutter is the cover's left offset: 24 = the field magnifier's edge.
+    expect(screen.getByRole('button', { name: new RegExp(TEST_TITLE) })).toHaveStyle({
+      marginHorizontal: 24,
+    })
   })
 
   test('renders the favorites heart when a sermon is provided', async () => {

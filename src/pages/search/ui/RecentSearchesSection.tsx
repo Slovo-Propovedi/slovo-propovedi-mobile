@@ -1,6 +1,6 @@
 import { useAtom, useCtx } from '@reatom/npm-react'
 import { useCallback, useMemo, useState } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { useIsBarCollapseSuspended } from 'features/sermon-search/@x/suspension'
 import {
@@ -12,8 +12,9 @@ import { type AudioPlayerData, type SermonData } from 'entities/sermon'
 import { ConfirmDialog } from 'shared/ui/confirm-dialog'
 import { useBarCollapseOnScroll, useScreenChromePadding } from 'shared/ui/layout'
 import { PressableButton } from 'shared/ui/pressable-button'
-import { FONT_SIZES, INDENTS, useTheme } from 'shared/ui/theme'
+import { useTheme } from 'shared/ui/theme'
 import { RecentSearchesRows } from './RecentSearchesRows'
+import { styles } from './RecentSearchesSection.styles'
 
 const SECTION_TITLE = 'Недавние поиски'
 const CLEAR_LABEL = 'Очистить'
@@ -24,9 +25,11 @@ const DIALOG_CONFIRM = 'Очистить'
 export const RecentSearchesSection = ({
   onAddToPlaylist,
   onPress,
+  rowGutter,
 }: {
   onAddToPlaylist?: (sermon: AudioPlayerData) => void
   onPress: (sermon: SermonData) => void
+  rowGutter?: number
 }) => {
   const { currentTheme } = useTheme()
   const ctx = useCtx()
@@ -91,6 +94,7 @@ export const RecentSearchesSection = ({
         <RecentSearchesRows
           entries={history}
           onPress={onPress}
+          rowGutter={rowGutter}
           removeHandlers={removeHandlers}
           onAddToPlaylist={onAddToPlaylist}
         />
@@ -107,24 +111,3 @@ export const RecentSearchesSection = ({
     </>
   )
 }
-
-const styles = StyleSheet.create({
-  clear: {
-    fontSize: FONT_SIZES.h3,
-    fontWeight: '400',
-  },
-  content: {
-    paddingTop: INDENTS.low,
-  },
-  header: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingHorizontal: INDENTS.high,
-    paddingVertical: INDENTS.middle,
-  },
-  title: {
-    fontSize: FONT_SIZES.h3,
-    fontWeight: '700',
-  },
-})

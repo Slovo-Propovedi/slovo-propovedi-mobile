@@ -26,6 +26,7 @@ export const TracksListItemBase = ({
   renderFavoriteButton,
   renderMenuButton,
   renderMenuItem,
+  rowGutter,
   sermon,
   style,
   subtitle,
@@ -70,6 +71,7 @@ export const TracksListItemBase = ({
         style={[
           style,
           tracksListStyles.itemContainer,
+          rowGutter === undefined ? undefined : { marginHorizontal: rowGutter },
           isMenuOpen && tracksListStyles.itemContainerActive,
         ]}
       >

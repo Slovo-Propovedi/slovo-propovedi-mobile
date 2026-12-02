@@ -48,22 +48,27 @@ jest.mock('entities/track-list', () => {
   const TracksListItem = (props: {
     menuActions?: Array<{ onPress: () => void; text: string }>
     renderMenuButton?: (button: ReactElement) => ReactElement
+    rowGutter?: number
     title: string
-  }) => (
-    <View>
-      <Text>{props.title}</Text>
-      {props.menuActions?.map(action => (
-        <Text key={action.text} onPress={action.onPress}>
-          {action.text}
-        </Text>
-      ))}
-    </View>
-  )
+  }) => {
+    mockRowGutter = props.rowGutter
+
+    return (
+      <View>
+        <Text>{props.title}</Text>
+        {props.menuActions?.map(action => (
+          <Text key={action.text} onPress={action.onPress}>
+            {action.text}
+          </Text>
+        ))}
+      </View>
+    )
+  }
   TracksListItem.Skeleton = () => <View testID='tracks-list-item-skeleton' />
   const TracksListSkeleton = () => <View testID='tracks-list-skeleton' />
 
   return {
-    TRACK_LIST_ITEM_SIZES: jest.requireActual('entities/track-list').TRACK_LIST_ITEM_SIZES,
+    ...jest.requireActual('entities/track-list'),
     TracksListItem,
     TracksListSkeleton,
   }
@@ -77,6 +82,8 @@ const buildSermon = (id: string, title: string): AudioPlayerData => ({
   title,
 })
 
+let mockRowGutter: number | undefined
+
 const buildEntry = (id: string, title: string, savedAt: number): SearchHistoryEntry => ({
   savedAt,
   sermon: buildSermon(id, title),
@@ -89,21 +96,28 @@ const CANCEL_LABEL = 'Отмена'
 const REMOVE_FROM_SEARCH_HISTORY = 'Удалить из истории поиска'
 
 // Separators are anonymous decorative views; identify them by the shared
-// SearchRowSeparator style (hairline height + the row text-column inset).
-const countRowSeparators = () =>
+// SearchRowSeparator style (hairline height, flush right, optional left offset).
+const getRowSeparators = (marginLeft?: number) =>
   screen.root?.queryAll(
     node => {
       const style = StyleSheet.flatten(node.props.style)
-      return style?.height === 1 && style?.marginLeft === TRACK_LIST_ITEM_SIZES.textColumnLeftOffset
+      return (
+        style?.height === 1 &&
+        style?.marginRight === 0 &&
+        (marginLeft === undefined || style?.marginLeft === marginLeft)
+      )
     },
     { includeSelf: true },
-  ).length ?? 0
+  ) ?? []
+
+const countRowSeparators = () => getRowSeparators(TRACK_LIST_ITEM_SIZES.textColumnLeftOffset).length
 
 describe('<RecentSearchesSection>', () => {
   let mockOnScroll: jest.Mock
   let mockOnContentSizeChange: jest.Mock
 
   beforeEach(() => {
+    mockRowGutter = undefined
     mockOnScroll = jest.fn()
     mockOnContentSizeChange = jest.fn()
     mockUseBarCollapseOnScroll.mockReturnValue({
@@ -189,6 +203,22 @@ describe('<RecentSearchesSection>', () => {
     await renderWithProviders(<RecentSearchesSection onPress={jest.fn()} />, { ctx })
 
     expect(countRowSeparators()).toBe(1)
+    // The compact separator still starts at the 86dp text column.
+    expect(getRowSeparators()[0]).toHaveStyle({
+      marginLeft: TRACK_LIST_ITEM_SIZES.textColumnLeftOffset,
+    })
+  })
+
+  test('aligns the rows and separators to the wide gutter', async () => {
+    const ctx = createCtxWithHistory([buildEntry('1', 'Первая', 2), buildEntry('2', 'Вторая', 1)])
+
+    await renderWithProviders(<RecentSearchesSection rowGutter={24} onPress={jest.fn()} />, {
+      ctx,
+    })
+
+    expect(mockRowGutter).toBe(24)
+    // 24 gutter + 12 padding + 50 cover + 12 gap = 98.
+    expect(getRowSeparators(98)).toHaveLength(1)
   })
 
   test('draws no separator under a single stored row', async () => {

@@ -6,15 +6,22 @@ import { withAlpha } from 'shared/ui/theme/withAlpha'
 const ALBUM_ART_SIZE = 50
 // The text column starts after the row margin, the row padding, the cover and
 // the cover gap: 12 + 12 + 50 + 12 = 86.
-const ROW_HORIZONTAL_MARGIN = INDENTS.middle
+export const ROW_HORIZONTAL_MARGIN = INDENTS.middle
 const ROW_HORIZONTAL_PADDING = INDENTS.middle
 const ALBUM_ART_GAP = INDENTS.middle
 const ROW_ACTIVE_ALPHA = 0.12
 
+/**
+ * Text-column offset for a row rendered on the given horizontal gutter.
+ * @param rowGutter - Horizontal row margin (gutter) in dp.
+ * @returns The left offset of the row's text column.
+ */
+export const getTextColumnLeftOffset = (rowGutter: number) =>
+  rowGutter + ROW_HORIZONTAL_PADDING + ALBUM_ART_SIZE + ALBUM_ART_GAP
+
 export const TRACK_LIST_ITEM_SIZES = {
   albumArtSize: ALBUM_ART_SIZE,
-  textColumnLeftOffset:
-    ROW_HORIZONTAL_MARGIN + ROW_HORIZONTAL_PADDING + ALBUM_ART_SIZE + ALBUM_ART_GAP,
+  textColumnLeftOffset: getTextColumnLeftOffset(ROW_HORIZONTAL_MARGIN),
 } as const
 
 export const createTracksListStyles = (theme: ThemeColors) =>

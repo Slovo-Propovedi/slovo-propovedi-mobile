@@ -47,6 +47,8 @@ export interface TracksListItemProps {
   renderMenuButton?: (button: ReactElement) => ReactElement
   /** Wraps each rendered dropdown row (e.g. In an onboarding target); falls back to the bare row. */
   renderMenuItem?: (row: ReactElement, item: MenuActionItem) => ReactElement
+  /** Horizontal row gutter overriding the default 12dp margin (search aligns covers to the field magnifier). */
+  rowGutter?: number
   /**
    * Sermon snapshot enabling the favorites heart; toggling saves it into the
    * favorites playlist.

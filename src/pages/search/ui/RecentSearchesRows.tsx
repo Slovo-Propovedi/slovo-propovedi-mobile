@@ -14,6 +14,7 @@ import { useTheme } from 'shared/ui/theme'
  * @param root0.onAddToPlaylist - Opens the add-to-playlist flow.
  * @param root0.onPress - Plays a stored sermon.
  * @param root0.removeHandlers - Stable per-sermon history removers.
+ * @param root0.rowGutter - Horizontal row gutter aligned with the field magnifier.
  * @returns The ruled rows block.
  */
 export const RecentSearchesRows = ({
@@ -21,11 +22,13 @@ export const RecentSearchesRows = ({
   onAddToPlaylist,
   onPress,
   removeHandlers,
+  rowGutter,
 }: {
   entries: SearchHistoryEntry[]
   onAddToPlaylist?: (sermon: AudioPlayerData) => void
   onPress: (sermon: SermonData) => void
   removeHandlers: Map<string, () => void>
+  rowGutter?: number
 }) => {
   const { currentTheme } = useTheme()
 
@@ -43,10 +46,11 @@ export const RecentSearchesRows = ({
             inHistory={false}
             onPress={onPress}
             sermon={entry.sermon}
+            rowGutter={rowGutter}
             onAddToPlaylist={onAddToPlaylist}
             onRemoveFromSearchHistory={removeHandlers.get(entry.sermon.id)}
           />
-          {index < entries.length - 1 && <SearchRowSeparator />}
+          {index < entries.length - 1 && <SearchRowSeparator rowGutter={rowGutter} />}
         </Fragment>
       ))}
     </View>

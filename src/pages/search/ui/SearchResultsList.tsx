@@ -1,24 +1,12 @@
 import { type ReactElement } from 'react'
-import { ActivityIndicator, StyleSheet } from 'react-native'
 import Animated from 'react-native-reanimated'
-import {
-  SearchPlaylistRow,
-  SearchPreacherRow,
-  SearchResultsRow,
-  SearchRowSeparator,
-} from 'features/sermon-search'
-import { useIsBarCollapseSuspended } from 'features/sermon-search/@x/suspension'
+import { SearchPlaylistRow, SearchPreacherRow, SearchResultsRow } from 'features/sermon-search'
 import { useHistoryProgressMap, useHistorySermonIds } from 'entities/listening-history'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData, type SermonData } from 'entities/sermon'
-import { useBarCollapseOnScroll, useScreenChromePadding } from 'shared/ui/layout'
-import { INDENTS, useTheme } from 'shared/ui/theme'
 import { type PagedSearch } from '../lib/pagedGroup'
 import { type SearchGroup } from '../lib/searchGroup'
-import { MIN_RESULTS_VIEW_LENGTH } from '../lib/searchThresholds'
-import { SearchResultsListEmpty } from './SearchResultsListEmpty'
-
-const FOOTER_STYLE = { paddingVertical: INDENTS.medium }
+import { useSearchResultsListProps } from './useSearchResultsListProps'
 
 export const SearchResultsList = ({
   group,
@@ -29,6 +17,7 @@ export const SearchResultsList = ({
   onSermonPress,
   paged,
   query,
+  rowGutter,
   wrapFirstRow,
   wrapMenuButton,
 }: {
@@ -40,47 +29,13 @@ export const SearchResultsList = ({
   onSermonPress: (sermon: SermonData) => void
   paged: PagedSearch
   query: string
+  rowGutter?: number
   wrapFirstRow?: (row: ReactElement) => ReactElement
   wrapMenuButton?: (button: ReactElement) => ReactElement
 }) => {
-  const { currentTheme } = useTheme()
   const progressMap = useHistoryProgressMap()
   const historySermonIds = useHistorySermonIds()
-  const { bottomChromeSpaceStyle } = useScreenChromePadding()
-  const isBarCollapseSuspended = useIsBarCollapseSuspended()
-  const barCollapseHandlers = useBarCollapseOnScroll({ isSuspended: isBarCollapseSuspended })
-  const showEmptyState = query.trim().length >= MIN_RESULTS_VIEW_LENGTH
-
-  const groupState =
-    group === 'sermons' ? paged.sermons : group === 'playlists' ? paged.playlists : paged.preachers
-
-  const listProps = {
-    ...barCollapseHandlers,
-    contentContainerStyle: [
-      { borderTopColor: currentTheme.surface, borderTopWidth: StyleSheet.hairlineWidth },
-      { flexGrow: 1 },
-    ],
-    ItemSeparatorComponent: SearchRowSeparator,
-    // Poses are focus-invariant, so a drag hides the keyboard and keeps scrolling.
-    keyboardDismissMode: 'on-drag' as const,
-    keyboardShouldPersistTaps: 'handled' as const,
-    ListEmptyComponent: (
-      <SearchResultsListEmpty showEmptyState={showEmptyState} isLoading={groupState.isLoading} />
-    ),
-    // An animated `paddingBottom` inside `contentContainerStyle` is not
-    // supported by Reanimated, so the bottom reserve is a gliding spacer.
-    ListFooterComponent: (
-      <>
-        {groupState.isLoadingMore && <ActivityIndicator style={FOOTER_STYLE} />}
-        <Animated.View style={bottomChromeSpaceStyle} />
-      </>
-    ),
-    onEndReached: () => {
-      if (groupState.hasMore && !groupState.isLoadingMore) groupState.loadMore()
-    },
-    onEndReachedThreshold: 0.4,
-    scrollEventThrottle: 16,
-  }
+  const listProps = useSearchResultsListProps({ group, paged, query, rowGutter })
 
   if (group === 'playlists')
     return (
@@ -88,7 +43,9 @@ export const SearchResultsList = ({
         {...listProps}
         data={paged.playlists.items}
         keyExtractor={item => item.id}
-        renderItem={({ item }) => <SearchPlaylistRow playlist={item} onPress={onPlaylistPress} />}
+        renderItem={({ item }) => (
+          <SearchPlaylistRow playlist={item} rowGutter={rowGutter} onPress={onPlaylistPress} />
+        )}
       />
     )
 
@@ -98,7 +55,9 @@ export const SearchResultsList = ({
         {...listProps}
         data={paged.preachers.items}
         keyExtractor={artist => artist}
-        renderItem={({ item }) => <SearchPreacherRow artist={item} onPress={onPreacherPress} />}
+        renderItem={({ item }) => (
+          <SearchPreacherRow artist={item} rowGutter={rowGutter} onPress={onPreacherPress} />
+        )}
       />
     )
 
@@ -106,6 +65,7 @@ export const SearchResultsList = ({
     const row = (
       <SearchResultsRow
         sermon={item}
+        rowGutter={rowGutter}
         onPress={onSermonPress}
         onAddToPlaylist={onAddToPlaylist}
         progress={progressMap.get(item.id)}

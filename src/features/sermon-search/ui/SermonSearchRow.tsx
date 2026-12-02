@@ -13,6 +13,7 @@ export const SermonSearchRow = memo(
     onPress,
     onRemoveFromSearchHistory,
     progress,
+    rowGutter,
     sermon,
   }: {
     inHistory?: boolean
@@ -21,6 +22,7 @@ export const SermonSearchRow = memo(
     onPress: () => void
     onRemoveFromSearchHistory?: () => void
     progress?: number
+    rowGutter?: number
     sermon: SermonData
   }) => {
     const audio = toAudioPlayerData(sermon)
@@ -46,6 +48,7 @@ export const SermonSearchRow = memo(
         subtitle={subtitle}
         progress={progress}
         title={sermon.title}
+        rowGutter={rowGutter}
         cacheState={cacheState}
         artwork={sermon.artwork}
         menuActions={menuActions}

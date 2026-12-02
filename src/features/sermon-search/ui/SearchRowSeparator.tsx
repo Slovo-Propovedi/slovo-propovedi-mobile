@@ -1,17 +1,30 @@
 import { StyleSheet, View } from 'react-native'
-import { TRACK_LIST_ITEM_SIZES } from 'entities/track-list'
+import { getTextColumnLeftOffset, ROW_HORIZONTAL_MARGIN } from 'entities/track-list'
 import { useTheme } from 'shared/ui/theme'
 
-export const SearchRowSeparator = () => {
+export const SearchRowSeparator = ({
+  rowGutter = ROW_HORIZONTAL_MARGIN,
+}: {
+  rowGutter?: number
+} = {}) => {
   const { currentTheme } = useTheme()
 
-  return <View style={[styles.separator, { backgroundColor: currentTheme.surface }]} />
+  return (
+    <View
+      style={[
+        styles.separator,
+        {
+          backgroundColor: currentTheme.surface,
+          marginLeft: getTextColumnLeftOffset(rowGutter),
+        },
+      ]}
+    />
+  )
 }
 
 const styles = StyleSheet.create({
   separator: {
     height: 1,
-    marginLeft: TRACK_LIST_ITEM_SIZES.textColumnLeftOffset,
     // Flush right: the list content has no horizontal padding.
     marginRight: 0,
   },

@@ -5,9 +5,10 @@ import { searchQueryAtom } from 'features/sermon-search'
 import { type PlaylistData } from 'entities/playlist'
 import { isSearchHistoryLoadedAtom, loadSearchHistoryAction } from 'entities/search-history'
 import { type AudioPlayerData, type SermonData } from 'entities/sermon'
+import { ROW_HORIZONTAL_MARGIN } from 'entities/track-list'
 import { useIsWideLayout } from 'shared/ui/layout'
 import { INDENTS } from 'shared/ui/theme'
-import { type SearchGroup } from '../lib/searchGroup'
+import { type SearchGroup, toSearchGroup } from '../lib/searchGroup'
 import { MIN_RESULTS_VIEW_LENGTH } from '../lib/searchThresholds'
 import { usePagedSearch } from '../lib/usePagedSearch'
 import { useResetSubmittedOnEmptyQuery } from '../lib/useResetSubmittedOnEmptyQuery'
@@ -22,13 +23,6 @@ import { SearchPageField } from './SearchPageField'
 import { SEARCH_SCOPE_LABELS, type SearchScope } from './searchScopeLabels'
 import { styles } from './SearchScreen.styles'
 import { SearchSuggestionsBlock } from './SearchSuggestionsBlock'
-
-const toSearchGroup = (key: string): SearchGroup => {
-  if (key === 'playlists') return 'playlists'
-  if (key === 'preachers') return 'preachers'
-
-  return 'sermons'
-}
 
 export const SearchScreen = ({
   onAddToPlaylist,
@@ -122,6 +116,7 @@ export const SearchScreen = ({
         onPlaylistPress={onPlaylistPress}
         onSermonPress={handleSermonPress}
         onPreacherPress={handlePreacherPress}
+        rowGutter={isWide ? INDENTS.high : ROW_HORIZONTAL_MARGIN}
         onRemoveFromSearchHistory={handleRemoveFromSearchHistory}
       />
     </View>

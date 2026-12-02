@@ -4,14 +4,26 @@ import { useSkeletonPulse } from 'shared/ui/skeleton/useSkeletonPulse'
 import { FONT_SIZES, INDENTS, RADIUSES, useTheme } from 'shared/ui/theme'
 import { TRACK_LIST_ITEM_SIZES } from './styles'
 
-export const TracksListItemSkeleton = ({ style }: { style?: StyleProp<ViewStyle> }) => {
+export const TracksListItemSkeleton = ({
+  rowGutter,
+  style,
+}: {
+  rowGutter?: number
+  style?: StyleProp<ViewStyle>
+}) => {
   const { currentTheme } = useTheme()
   const { pulseStyle } = useSkeletonPulse()
 
   return (
     <Animated.View
       testID='tracks-list-item-skeleton'
-      style={[style, styles.card, pulseStyle, { pointerEvents: 'none' }]}
+      style={[
+        style,
+        styles.card,
+        rowGutter === undefined ? undefined : { marginHorizontal: rowGutter },
+        pulseStyle,
+        { pointerEvents: 'none' },
+      ]}
     >
       <View style={[styles.art, { backgroundColor: currentTheme.card }]} />
       <View style={styles.textColumn}>

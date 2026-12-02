@@ -10,10 +10,22 @@ jest.mock('features/sermon-search', () => {
   const { Text, View } = jest.requireActual('react-native')
 
   return {
-    SearchPlaylistRow: () => null,
-    SearchPreacherRow: () => null,
-    SearchResultsRow: ({ sermon }: { sermon: { title: string } }) => <Text>{sermon.title}</Text>,
-    SearchRowSeparator: () => <View />,
+    SearchPlaylistRow: ({ rowGutter }: { rowGutter?: number }) => (
+      <Text>{`playlist:${rowGutter}`}</Text>
+    ),
+    SearchPreacherRow: ({ rowGutter }: { rowGutter?: number }) => (
+      <Text>{`preacher:${rowGutter}`}</Text>
+    ),
+    SearchResultsRow: ({
+      rowGutter,
+      sermon,
+    }: {
+      rowGutter?: number
+      sermon: { title: string }
+    }) => <Text>{`${sermon.title}:${rowGutter}`}</Text>,
+    SearchRowSeparator: ({ rowGutter }: { rowGutter?: number }) => (
+      <View accessibilityLabel={`separator-${rowGutter}`} />
+    ),
   }
 })
 
@@ -53,6 +65,22 @@ const SERMON: SermonData = {
   title: 'Проповедь о вере',
 }
 
+const SECOND_SERMON: SermonData = {
+  ...SERMON,
+  id: 'sermon-2',
+  title: 'Проповедь о любви',
+}
+
+const PLAYLIST = {
+  artwork: null,
+  description: 'Описание',
+  id: 'playlist-1',
+  sermons: [],
+  title: 'Плейлист веры',
+}
+
+const PREACHER = 'Иван'
+
 const createGroup = <T,>(items: T[], isLoading = false) => ({
   hasMore: false,
   isLoading,
@@ -68,15 +96,19 @@ const createPaged = (overrides: Partial<PagedSearch> = {}): PagedSearch => ({
   ...overrides,
 })
 
-const renderList = (paged: PagedSearch = createPaged()) =>
+const renderList = (
+  paged: PagedSearch = createPaged(),
+  options: { group?: 'playlists' | 'preachers' | 'sermons'; rowGutter?: number } = {},
+) =>
   renderWithProviders(
     <SearchResultsList
       query='вера'
       paged={paged}
-      group='sermons'
       onSermonPress={jest.fn()}
       onPlaylistPress={jest.fn()}
       onPreacherPress={jest.fn()}
+      rowGutter={options.rowGutter}
+      group={options.group ?? 'sermons'}
       onRemoveFromSearchHistory={jest.fn()}
     />,
   )
@@ -138,5 +170,43 @@ describe('<SearchResultsList>', () => {
       StyleSheet.flatten(screen.getByTestId('search-results-skeleton').props.style)
         ?.paddingHorizontal,
     ).toBeUndefined()
+  })
+
+  test('forwards the wide gutter to sermon rows and separators', async () => {
+    await renderList(createPaged({ sermons: createGroup([SERMON, SECOND_SERMON]) }), {
+      rowGutter: 24,
+    })
+
+    expect(screen.getByText(`${SERMON.title}:24`)).toBeTruthy()
+    expect(screen.getByText(`${SECOND_SERMON.title}:24`)).toBeTruthy()
+    expect(screen.getByLabelText('separator-24')).toBeTruthy()
+  })
+
+  test('forwards the compact gutter to sermon rows and separators', async () => {
+    await renderList(createPaged({ sermons: createGroup([SERMON, SECOND_SERMON]) }), {
+      rowGutter: 12,
+    })
+
+    expect(screen.getByText(`${SERMON.title}:12`)).toBeTruthy()
+    expect(screen.getByText(`${SECOND_SERMON.title}:12`)).toBeTruthy()
+    expect(screen.getByLabelText('separator-12')).toBeTruthy()
+  })
+
+  test('forwards the gutter to playlist rows', async () => {
+    await renderList(createPaged({ playlists: createGroup([PLAYLIST]) }), {
+      group: 'playlists',
+      rowGutter: 24,
+    })
+
+    expect(screen.getByText('playlist:24')).toBeTruthy()
+  })
+
+  test('forwards the gutter to preacher rows', async () => {
+    await renderList(createPaged({ preachers: createGroup([PREACHER]) }), {
+      group: 'preachers',
+      rowGutter: 24,
+    })
+
+    expect(screen.getByText('preacher:24')).toBeTruthy()
   })
 })

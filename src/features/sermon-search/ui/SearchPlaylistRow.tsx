@@ -8,11 +8,14 @@ export const SearchPlaylistRow = memo(
   ({
     onPress,
     playlist,
+    rowGutter,
   }: {
     onPress: (playlist: PlaylistData) => void
     playlist: PlaylistData
+    rowGutter?: number
   }) => (
     <SearchListItem
+      rowGutter={rowGutter}
       title={playlist.title}
       artwork={playlist.artwork}
       subtitle={playlist.description}

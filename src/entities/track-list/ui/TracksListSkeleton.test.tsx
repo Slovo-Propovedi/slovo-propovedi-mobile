@@ -6,8 +6,11 @@ import { TracksListSkeleton } from './TracksListSkeleton'
 jest.mock('./TracksListItemSkeleton', () => {
   const { View } = jest.requireActual('react-native')
   return {
-    TracksListItemSkeleton: ({ style }: { style?: unknown }) => (
-      <View style={style} testID='tracks-list-item-skeleton' />
+    TracksListItemSkeleton: ({ rowGutter }: { rowGutter?: number }) => (
+      <View
+        testID='tracks-list-item-skeleton'
+        style={rowGutter === undefined ? undefined : { marginHorizontal: rowGutter }}
+      />
     ),
   }
 })
@@ -49,6 +52,18 @@ describe('<TracksListSkeleton>', () => {
     expect(TRACK_LIST_ITEM_SIZES.textColumnLeftOffset).toBe(
       INDENTS.middle * 3 + TRACK_LIST_ITEM_SIZES.albumArtSize,
     )
+  })
+
+  test('offsets rows and dividers to a wider row gutter', async () => {
+    const { container, getAllByTestId } = await renderWithProviders(
+      <TracksListSkeleton rowCount={2} rowGutter={24} />,
+    )
+
+    const dividers = container.queryAll(node => node.props.style?.height === DIVIDER_HEIGHT)
+
+    // The wide gutter (24) shifts the text column from 86 to 98.
+    expect(dividers[0]).toHaveStyle({ marginLeft: 98, marginRight: 0 })
+    expect(getAllByTestId(ROW_TEST_ID)[0]).toHaveStyle({ marginHorizontal: 24 })
   })
 
   test('omits dividers when showDividers is false', async () => {

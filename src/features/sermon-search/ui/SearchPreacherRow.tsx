@@ -20,10 +20,19 @@ const NEUTRAL_CACHE_STATE: TracksListItemProps['cacheState'] = {
 const renderNoMenuButton = () => <></>
 
 export const SearchPreacherRow = memo(
-  ({ artist, onPress }: { artist: string; onPress: (artist: string) => void }) => (
+  ({
+    artist,
+    onPress,
+    rowGutter,
+  }: {
+    artist: string
+    onPress: (artist: string) => void
+    rowGutter?: number
+  }) => (
     <TracksListItem
       title={artist}
       isPlaying={false}
+      rowGutter={rowGutter}
       onPress={() => onPress(artist)}
       cacheState={NEUTRAL_CACHE_STATE}
       renderMenuButton={renderNoMenuButton}
