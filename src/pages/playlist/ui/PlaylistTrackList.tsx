@@ -7,6 +7,7 @@ import {
   Text,
   type ViewStyle,
 } from 'react-native'
+import { GestureDetector, type GestureType } from 'react-native-gesture-handler'
 import Animated, { type useAnimatedScrollHandler } from 'react-native-reanimated'
 import { useScreenChromePadding } from 'shared/ui/layout'
 import { INDENTS } from 'shared/ui/theme'
@@ -22,6 +23,8 @@ export const PlaylistTrackList = forwardRef<
     emptyMessage?: string
     headerElement: ReactElement
     onScroll: ReturnType<typeof useAnimatedScrollHandler>
+    /** Pull-to-reveal pan that must not be handed to the list while pulling. */
+    pullGesture: GestureType
     renderItem: ListRenderItem<TracksListData[number]>
     /** Palette separator color; falls back to the themed divider. */
     separatorColor?: ColorValue
@@ -36,6 +39,7 @@ export const PlaylistTrackList = forwardRef<
       emptyMessage = DEFAULT_EMPTY_MESSAGE,
       headerElement,
       onScroll,
+      pullGesture,
       renderItem,
       separatorColor,
       separatorRightInset,
@@ -54,24 +58,26 @@ export const PlaylistTrackList = forwardRef<
     )
 
     return (
-      <Animated.FlatList
-        ref={ref}
-        data={data}
-        style={style}
-        onScroll={onScroll}
-        renderItem={renderItem}
-        scrollEventThrottle={16}
-        ItemSeparatorComponent={Separator}
-        ListHeaderComponent={headerElement}
-        keyExtractor={item => item.id ?? ''}
-        ListEmptyComponent={<Text style={{ marginHorizontal: 'auto' }}>{emptyMessage}</Text>}
-        contentContainerStyle={{
-          paddingBottom: bottomChromeHeight + INDENTS.low,
-          // The header is transparent, so the wide layout's floating top island
-          // would cover the top of the artwork header; compact reserves nothing.
-          paddingTop: topChromeHeight,
-        }}
-      />
+      <GestureDetector gesture={pullGesture}>
+        <Animated.FlatList
+          ref={ref}
+          data={data}
+          style={style}
+          onScroll={onScroll}
+          renderItem={renderItem}
+          scrollEventThrottle={16}
+          ItemSeparatorComponent={Separator}
+          ListHeaderComponent={headerElement}
+          keyExtractor={item => item.id ?? ''}
+          ListEmptyComponent={<Text style={{ marginHorizontal: 'auto' }}>{emptyMessage}</Text>}
+          contentContainerStyle={{
+            paddingBottom: bottomChromeHeight + INDENTS.low,
+            // The header is transparent, so the wide layout's floating top island
+            // would cover the top of the artwork header; compact reserves nothing.
+            paddingTop: topChromeHeight,
+          }}
+        />
+      </GestureDetector>
     )
   },
 )

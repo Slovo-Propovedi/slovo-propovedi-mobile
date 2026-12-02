@@ -6,8 +6,18 @@ export const SEARCH_PILL_HEIGHT = TAB_BAR_ISLAND_HEIGHT_EXPANDED
 // asymptotically, so the first dp of the pull travel far and the rest barely
 // moves. K = 1.5 pill heights keeps the peeking edge readable before the snap.
 export const SEARCH_PILL_STRETCH_K = SEARCH_PILL_HEIGHT * 1.5
-// Raw overscroll distance that releases the pill fully into place.
+// Raw pull distance that releases the pill fully into place.
 export const SEARCH_PILL_REVEAL_THRESHOLD = SEARCH_PILL_HEIGHT * 0.8
+// Android reports a few px of negative offset while the edge effect settles.
+// A pull shorter than this is momentum jitter, never a deliberate one: the old
+// path stretched from it and blinked a sliver at the screen top.
+export const SEARCH_PILL_PULL_DEADBAND = 8
+// Vertical travel that arms the pull gesture, so a tap or a horizontal swipe
+// never steals the touch from the list.
+export const SEARCH_PILL_PULL_ACTIVATION = SEARCH_PILL_PULL_DEADBAND
+// The list is at its top when the offset is within this epsilon.
+export const SEARCH_PILL_TOP_EPSILON = 0.5
+export const SEARCH_PILL_SPRING = { damping: 18, stiffness: 220 }
 
 /**
  * Dampened pull distance of the playlist search pill. Grows with diminishing
@@ -23,4 +33,27 @@ export const getSearchPillStretch = (overscroll: number): number => {
   const damped = SEARCH_PILL_STRETCH_K * (1 - 1 / (1 + overscroll / SEARCH_PILL_STRETCH_K))
 
   return Math.min(damped, SEARCH_PILL_HEIGHT)
+}
+
+/**
+ * Pull distance of either input (scroll overscroll or the pull gesture) mapped
+ * onto the exposed pill height. Pulls inside the deadband stay fully retracted.
+ * @param pull - Positive downward pull distance in dp.
+ * @returns Exposed pill height in dp.
+ */
+export const getSearchPillPullStretch = (pull: number): number => {
+  'worklet'
+  if (pull < SEARCH_PILL_PULL_DEADBAND) return 0
+
+  return getSearchPillStretch(pull)
+}
+
+/**
+ * Whether a pull is long enough to release the pill into place.
+ * @param pull - Positive downward pull distance in dp.
+ */
+export const isSearchPillRevealPull = (pull: number): boolean => {
+  'worklet'
+
+  return pull >= SEARCH_PILL_REVEAL_THRESHOLD
 }

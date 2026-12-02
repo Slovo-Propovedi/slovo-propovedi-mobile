@@ -1,4 +1,4 @@
-import { StyleSheet, View } from 'react-native'
+import { StyleSheet } from 'react-native'
 import Animated, { type SharedValue, useAnimatedStyle } from 'react-native-reanimated'
 import { SLIDER_REST_INSET } from 'shared/ui'
 import { INDENTS } from 'shared/ui/theme'
@@ -9,17 +9,17 @@ import { PlaylistSearchPill } from './PlaylistSearchPill'
 const SEARCH_PILL_TOP_GAP = INDENTS.low
 
 /**
- * In-flow search pill at the very top of the scrolling content (inside the
- * list header, above the hero). The content starts under the transparent native
- * header, so the host's height includes the header offset: the field is pinned
- * to the host's bottom and slides out from under the islands as the host grows.
- * A non-empty query pins it over the content by compensating the list's own
- * scroll offset, so no `stickyHeaderIndices` fights the animated list wrapper.
+ * In-flow host of the search pill at the very top of the scrolling content
+ * (inside the list header, above the hero). The host is a spacer that grows with
+ * the exposed height; a clip pinned at `header + gap` (below the islands) grows
+ * with the same exposed height, so the field unrolls downward from under the
+ * islands and can never flash at the status bar mid-pull.
  *
- * The host clips the retracted field, so a fully hidden pill takes no space,
- * intercepts no touches and is absent from assistive tech.
+ * The collapsed host has zero height, intercepts no touches and is absent from
+ * assistive tech. A non-empty query pins the host by compensating the list's own
+ * scroll offset, so no `stickyHeaderIndices` fights the animated list wrapper.
  * @param root0 - Component props.
- * @param root0.exposed - Exposed pill height in dp driven by the scroll worklet.
+ * @param root0.exposed - Exposed pill height in dp driven by the pull/scroll.
  * @param root0.headerHeight - Native header height the field must clear.
  * @param root0.isPinned - Whether a non-empty query keeps the pill on screen.
  * @param root0.isVisible - Whether the pill is fully revealed and interactive.
@@ -45,6 +45,7 @@ export const PlaylistSearchItem = ({
     height: exposed.value * growth,
     transform: [{ translateY: isPinned ? Math.max(scrollY.value, 0) : 0 }],
   }))
+  const clipStyle = useAnimatedStyle(() => ({ height: exposed.value }))
 
   return (
     <Animated.View
@@ -52,25 +53,28 @@ export const PlaylistSearchItem = ({
       style={[styles.item, itemStyle]}
       pointerEvents={isVisible ? 'box-none' : 'none'}
     >
-      <View style={styles.field}>
+      <Animated.View
+        pointerEvents={isVisible ? 'auto' : 'none'}
+        style={[styles.clip, clipStyle, { top: headerHeight + SEARCH_PILL_TOP_GAP }]}
+      >
         <PlaylistSearchPill isVisible={isVisible} />
-      </View>
+      </Animated.View>
     </Animated.View>
   )
 }
 
 const styles = StyleSheet.create({
-  // Anchored to the host's bottom: the field slides out from under the header
-  // and the empty space above it is clipped while the host grows.
-  field: {
-    bottom: 0,
+  // The clip starts at the header line and grows with the exposed height: the
+  // field's top is anchored below the islands at every exposure, and the part
+  // above the clip boundary is cut instead of showing at the status bar.
+  clip: {
     left: 0,
+    overflow: 'hidden',
     position: 'absolute',
     right: 0,
   },
   item: {
     marginHorizontal: SLIDER_REST_INSET,
-    overflow: 'hidden',
     zIndex: 2,
   },
 })

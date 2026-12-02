@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The in-playlist search pill now actually opens on a pull-down at the top on Android: a manual pull gesture drives the taffy stretch (the scroll worklet only serves iOS-style overscroll), the field's top stays below the top-bar islands at every exposure instead of flashing at the status bar, and a small deadband ignores the micro-overscroll Android reports while the edge effect settles
 - The playlist hero gradient now blends the artwork into the artwork's dominant colour instead of reading black: the resolved gradient sits directly on the blurred artwork, and the dark pre-palette gradient is only a veil that fades out once the palette arrives
 - The playlist screen no longer flashes white before the artwork palette resolves: the pre-palette frame is a dark neutral with light text, the artwork colour (or the brand orange for playlists without artwork) crossfades in over 200 ms, and the play pill flips its contrast against the brand background
 - Search on web: Escape neither jumps back to the Listen tab nor clears the typed query — it only leaves the input, keeping the search route open

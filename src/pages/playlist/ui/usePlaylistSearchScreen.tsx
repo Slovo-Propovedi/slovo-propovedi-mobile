@@ -1,5 +1,6 @@
 import { useHeaderHeight } from 'expo-router/react-navigation'
 import { type ReactElement, useMemo } from 'react'
+import { type GestureType } from 'react-native-gesture-handler'
 import { type useAnimatedScrollHandler } from 'react-native-reanimated'
 import { FAVORITES_PLAYLIST } from 'entities/playlist'
 import { type SermonData } from 'entities/sermon'
@@ -16,6 +17,8 @@ export interface PlaylistSearchScreenState {
   allTracksData: TracksListData
   emptyMessage?: string
   headerImageHeight: number
+  /** Pan over the scrolling list that starts the pull-to-reveal at the top. */
+  pullGesture: GestureType
   scrollHandler: ReturnType<typeof useAnimatedScrollHandler>
   /** In-flow pill, rendered above the hero inside the list header. */
   searchItem: ReactElement
@@ -38,8 +41,14 @@ export const usePlaylistSearchScreen = (
   playlistId: string,
 ): PlaylistSearchScreenState => {
   const { filteredSermons, isFilterActive, isQueryEmpty } = usePlaylistSearchFilter(sermons)
-  const { headerImageHeight, isSearchVisible, scrollHandler, scrollY, searchPillExposed } =
-    useCollapsingHeader()
+  const {
+    headerImageHeight,
+    isSearchVisible,
+    pullGesture,
+    scrollHandler,
+    scrollY,
+    searchPillExposed,
+  } = useCollapsingHeader()
   // The list content starts under the transparent native header (the islands'
   // home), so the revealed pill must include that height to emerge below it.
   const headerHeight = useHeaderHeight()
@@ -68,6 +77,7 @@ export const usePlaylistSearchScreen = (
     allTracksData,
     emptyMessage,
     headerImageHeight,
+    pullGesture,
     scrollHandler,
     searchItem,
     tracksListData,

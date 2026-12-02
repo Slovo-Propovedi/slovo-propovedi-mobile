@@ -1,49 +1,34 @@
 import { useAction, useAtom } from '@reatom/npm-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useWindowDimensions } from 'react-native'
-import {
-  type SharedValue,
-  useAnimatedScrollHandler,
-  useSharedValue,
-  withSpring,
-} from 'react-native-reanimated'
-import { scheduleOnRN } from 'react-native-worklets'
+import { type SharedValue, useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated'
 import { useIsBarCollapseSuspended } from 'features/sermon-search/@x/suspension'
-import { nextBarCollapsedState, setBarCollapsed } from 'shared/ui/layout'
+import { setBarCollapsed } from 'shared/ui/layout'
 import { playlistSearchQueryAtom } from '../model'
-import {
-  getSearchPillStretch,
-  SEARCH_PILL_HEIGHT,
-  SEARCH_PILL_REVEAL_THRESHOLD,
-} from './searchPillStretch'
+import { createPlaylistScrollHandler } from './createPlaylistScrollHandler'
+import { createPullRevealGesture } from './createPullRevealGesture'
 
 // The cover keeps the proportions of an average phone on larger screens and
 // shrinks with the viewport on smaller ones.
 const REFERENCE_SCREEN_HEIGHT = 900
 // Cover height is half of the (capped) viewport height.
 const BASE_IMAGE_HEIGHT_RATIO = 0.5
-// Once revealed, the pill retracts only on a genuine downward move past this
-// band; the rubber-band settle back to 0 stays below it, so a bounce cannot
-// hide a fresh reveal. It is deliberately lower than the reveal threshold and
-// disjoint from the reveal band: the two paths never share a boundary.
-const SEARCH_PILL_COLLAPSE_OFFSET = 16
-const SEARCH_PILL_SPRING = { damping: 18, stiffness: 220 }
 
 interface UseCollapsingHeaderResult {
   headerImageHeight: number
   /** Fully revealed: the only state where the pill accepts touches. */
   isSearchVisible: boolean
+  /** Pan over the list that owns the pull-to-reveal phase at the top. */
+  pullGesture: ReturnType<typeof createPullRevealGesture>
   scrollHandler: ReturnType<typeof useAnimatedScrollHandler>
   scrollY: SharedValue<number>
-  /** Exposed pill height (dp) driven directly by the overscroll pull. */
+  /** Exposed pill height (dp) driven by the pull gesture or overscroll. */
   searchPillExposed: SharedValue<number>
 }
 
 export const useCollapsingHeader = (): UseCollapsingHeaderResult => {
   const scrollY = useSharedValue(0)
   const { height: windowHeight } = useWindowDimensions()
-  // The same scroll handler also drives the floating bottom bar, so the list
-  // keeps a single worklet instead of stacking a second scroll handler.
   const applyBarCollapsed = useAction(setBarCollapsed)
   const isSuspended = useIsBarCollapseSuspended()
   const isSuspendedSv = useSharedValue(isSuspended)
@@ -55,11 +40,51 @@ export const useCollapsingHeader = (): UseCollapsingHeaderResult => {
   const [isSearchVisible, setIsSearchVisible] = useState(false)
   const isRevealedSv = useSharedValue(false)
   const searchPillExposed = useSharedValue(0)
-  // Direction fallback for platforms without event velocity (react-native-web).
+  // The pull gesture owns the stretch while active; the scroll worklet reads
+  // this to stay out of the way. `previousOffsetSv` keeps the direction
+  // fallback fresh across the handoff.
+  const isPullGestureActiveSv = useSharedValue(false)
   const previousOffsetSv = useSharedValue(0)
+  const touchStartYSv = useSharedValue(0)
 
   const headerImageHeight =
     Math.min(windowHeight, REFERENCE_SCREEN_HEIGHT) * BASE_IMAGE_HEIGHT_RATIO
+
+  const pullGesture = useMemo(
+    () =>
+      createPullRevealGesture({
+        exposed: searchPillExposed,
+        isPullActive: isPullGestureActiveSv,
+        isRevealed: isRevealedSv,
+        previousOffset: previousOffsetSv,
+        scrollY,
+        setVisible: setIsSearchVisible,
+        touchStartY: touchStartYSv,
+      }),
+    [
+      isPullGestureActiveSv,
+      isRevealedSv,
+      previousOffsetSv,
+      scrollY,
+      searchPillExposed,
+      touchStartYSv,
+    ],
+  )
+
+  const scrollHandler = useAnimatedScrollHandler(
+    createPlaylistScrollHandler({
+      applyBarCollapsed,
+      exposed: searchPillExposed,
+      isPullActive: isPullGestureActiveSv,
+      isQueryEmpty: isSearchQueryEmptySv,
+      isRevealed: isRevealedSv,
+      isSuspended: isSuspendedSv,
+      previousOffset: previousOffsetSv,
+      scrollY,
+      setVisible: setIsSearchVisible,
+      wasBarCollapsed: wasBarCollapsedSv,
+    }),
+  )
 
   useEffect(() => {
     isSuspendedSv.value = isSuspended
@@ -69,59 +94,10 @@ export const useCollapsingHeader = (): UseCollapsingHeaderResult => {
     isSearchQueryEmptySv.value = isSearchQueryEmpty
   }, [isSearchQueryEmpty, isSearchQueryEmptySv])
 
-  const scrollHandler = useAnimatedScrollHandler({
-    onScroll: event => {
-      const offsetY = event.contentOffset.y
-      const previousOffset = previousOffsetSv.value
-      const delta = offsetY - previousOffset
-      // Native reports event velocity; react-native-web usually omits it (or
-      // sends 0), so fall back to the consecutive-offset delta.
-      const reportedVelocity = event.velocity?.y
-      const directionVelocity =
-        typeof reportedVelocity === 'number' && reportedVelocity !== 0 ? reportedVelocity : delta
-      const isMovingUp = directionVelocity < 0
-      const isMovingDown = directionVelocity > 0
-
-      previousOffsetSv.value = offsetY
-      scrollY.value = offsetY
-
-      const pull = -offsetY
-
-      // Taffy: stretch only while the gesture moves up; a bounce-back is a
-      // release, never a new pull. The threshold snaps it open, a release
-      // below it springs it closed.
-      if (pull > 0 && isMovingUp && !isRevealedSv.value) {
-        searchPillExposed.value = getSearchPillStretch(pull)
-
-        if (pull >= SEARCH_PILL_REVEAL_THRESHOLD) {
-          isRevealedSv.value = true
-          searchPillExposed.value = withSpring(SEARCH_PILL_HEIGHT, SEARCH_PILL_SPRING)
-          scheduleOnRN(setIsSearchVisible, true)
-        }
-      } else if (isRevealedSv.value) {
-        // A non-empty query pins the pill: only a genuine downward move past
-        // the collapse band retracts it, once the query is empty again.
-        if (offsetY > SEARCH_PILL_COLLAPSE_OFFSET && isMovingDown && isSearchQueryEmptySv.value) {
-          isRevealedSv.value = false
-          searchPillExposed.value = withSpring(0, SEARCH_PILL_SPRING)
-          scheduleOnRN(setIsSearchVisible, false)
-        }
-      } else if (searchPillExposed.value > 0 && !isMovingUp)
-        searchPillExposed.value = withSpring(0, SEARCH_PILL_SPRING)
-
-      if (isSuspendedSv.value) return
-
-      const nextCollapsed = nextBarCollapsedState(event.contentOffset.y, wasBarCollapsedSv.value)
-      if (nextCollapsed === null) return
-
-      wasBarCollapsedSv.value = nextCollapsed
-      scheduleOnRN(applyBarCollapsed, nextCollapsed)
-    },
-  })
-
   return {
     headerImageHeight,
     isSearchVisible,
+    pullGesture,
     scrollHandler,
     scrollY,
     searchPillExposed,

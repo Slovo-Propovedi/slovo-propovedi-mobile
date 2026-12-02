@@ -12,7 +12,8 @@ jest.mock('expo-audio', () => ({
 }))
 
 const shared = (value: number) => ({ value }) as unknown as SharedValue<number>
-const HEADER_HEIGHT = 100
+// Fractions the device actually reports for a MIUI status bar + native header.
+const HEADER_HEIGHT = 90.1818
 const TOP_GAP = INDENTS.low
 
 const renderItem = (
@@ -43,6 +44,22 @@ const getHostStyle = async (overrides: Parameters<typeof renderItem>[0]) => {
   return StyleSheet.flatten(hosts[0].props.style)
 }
 
+const getClipStyle = async (overrides: Parameters<typeof renderItem>[0]) => {
+  const { container } = await renderItem(overrides)
+  const clips = container.queryAll(node => {
+    const style = StyleSheet.flatten(node.props.style)
+
+    return (
+      style?.position === 'absolute' &&
+      style?.overflow === 'hidden' &&
+      style?.top === HEADER_HEIGHT + TOP_GAP
+    )
+  })
+  if (clips.length !== 1) throw new Error(`expected one pill clip, got ${clips.length}`)
+
+  return StyleSheet.flatten(clips[0].props.style)
+}
+
 describe('<PlaylistSearchItem>', () => {
   test('collapsed and retracted at rest: zero footprint, no touches', async () => {
     const { container } = await renderItem()
@@ -63,26 +80,20 @@ describe('<PlaylistSearchItem>', () => {
     expect(hosts[0].props.pointerEvents).toBe('box-none')
   })
 
-  test('revealed host clears the native header, the gap and the pill, field at the bottom', async () => {
-    const { container } = await renderItem({ exposed: SEARCH_PILL_HEIGHT, isVisible: true })
+  test('revealed host clears the native header, the gap and the pill', async () => {
+    const style = await getHostStyle({ exposed: SEARCH_PILL_HEIGHT, isVisible: true })
 
-    const hosts = container.queryAll(node => node.props['aria-hidden'] === false)
-    expect(hosts).toHaveLength(1)
-    expect(StyleSheet.flatten(hosts[0].props.style).height).toBe(
-      HEADER_HEIGHT + TOP_GAP + SEARCH_PILL_HEIGHT,
-    )
+    expect(style.height).toBe(HEADER_HEIGHT + TOP_GAP + SEARCH_PILL_HEIGHT)
+  })
 
-    const fields = container.queryAll(node => {
-      const style = StyleSheet.flatten(node.props.style)
+  test('field top is anchored below the islands at every exposure', async () => {
+    const full = await getClipStyle({ exposed: SEARCH_PILL_HEIGHT, isVisible: true })
+    const partial = await getClipStyle({ exposed: 20 })
 
-      return style?.position === 'absolute' && style.top === undefined && style.bottom === 0
-    })
-    expect(fields).toHaveLength(1)
-    expect(StyleSheet.flatten(fields[0].props.style)).toMatchObject({
-      bottom: 0,
-      left: 0,
-      right: 0,
-    })
+    expect(full.top).toBe(HEADER_HEIGHT + TOP_GAP)
+    expect(partial.top).toBe(HEADER_HEIGHT + TOP_GAP)
+    expect(full.height).toBe(SEARCH_PILL_HEIGHT)
+    expect(partial.height).toBe(20)
   })
 
   test('spans the content gutters', async () => {

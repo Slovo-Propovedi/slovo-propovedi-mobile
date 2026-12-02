@@ -1,6 +1,10 @@
 import {
+  getSearchPillPullStretch,
   getSearchPillStretch,
+  isSearchPillRevealPull,
   SEARCH_PILL_HEIGHT,
+  SEARCH_PILL_PULL_DEADBAND,
+  SEARCH_PILL_REVEAL_THRESHOLD,
   SEARCH_PILL_STRETCH_K,
 } from './searchPillStretch'
 
@@ -21,5 +25,26 @@ describe('getSearchPillStretch', () => {
 
   test('never exposes more than the pill height', () => {
     expect(getSearchPillStretch(1000)).toBe(SEARCH_PILL_HEIGHT)
+  })
+})
+
+describe('getSearchPillPullStretch', () => {
+  test('ignores momentum jitter inside the deadband', () => {
+    expect(getSearchPillPullStretch(0)).toBe(0)
+    expect(getSearchPillPullStretch(SEARCH_PILL_PULL_DEADBAND - 1)).toBe(0)
+  })
+
+  test('follows the damped curve past the deadband', () => {
+    expect(getSearchPillPullStretch(SEARCH_PILL_PULL_DEADBAND)).toBeGreaterThan(0)
+    expect(getSearchPillPullStretch(SEARCH_PILL_PULL_DEADBAND)).toBe(
+      getSearchPillStretch(SEARCH_PILL_PULL_DEADBAND),
+    )
+  })
+})
+
+describe('isSearchPillRevealPull', () => {
+  test('releases at the reveal threshold and above', () => {
+    expect(isSearchPillRevealPull(SEARCH_PILL_REVEAL_THRESHOLD - 1)).toBe(false)
+    expect(isSearchPillRevealPull(SEARCH_PILL_REVEAL_THRESHOLD)).toBe(true)
   })
 })

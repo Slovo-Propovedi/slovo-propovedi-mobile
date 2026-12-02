@@ -183,6 +183,23 @@ describe('useCollapsingHeader search pill', () => {
     expect(result.current.searchPillExposed.value).toBe(SEARCH_PILL_HEIGHT)
   })
 
+  test('momentum jitter around the list top never stretches the pill', async () => {
+    const { result } = await renderHookWithProviders(() => useCollapsingHeader())
+
+    // Android reports a few px of negative offset while the edge effect
+    // settles; the old path turned that into a visible status-bar sliver.
+    for (const [y, velocity] of [
+      [-6, -1],
+      [-1.5, 0],
+      [-3, -200],
+      [-6.2, 400],
+    ]) {
+      await scrollTo(result.current.scrollHandler, y, velocity)
+      expect(result.current.searchPillExposed.value).toBe(0)
+      expect(result.current.isSearchVisible).toBe(false)
+    }
+  })
+
   test('a bouncing partial stretch never becomes visible or re-stretches', async () => {
     const { result } = await renderHookWithProviders(() => useCollapsingHeader())
 
