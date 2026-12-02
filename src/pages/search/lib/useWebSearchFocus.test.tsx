@@ -55,7 +55,7 @@ describe('useWebSearchFocus', () => {
     expect(ctx.get(isSearchFieldFocusedAtom)).toBe(false)
   })
 
-  test('leaves the top-pinned wide bar out of the suppression gate', async () => {
+  test('writes the focus flag in the wide layout on mobile web', async () => {
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
     const ctx = getSharedTestCtx()
     mockWindowWidth = 1024
@@ -67,13 +67,15 @@ describe('useWebSearchFocus', () => {
         result.current(true)
       })
 
-      expect(ctx.get(isSearchFieldFocusedAtom)).toBe(false)
+      // The wide layout hosts the same typing surface, so its focus gates the
+      // suppression exactly like the compact one.
+      expect(ctx.get(isSearchFieldFocusedAtom)).toBe(true)
     } finally {
       restorePlatform.restore()
     }
   })
 
-  test('clears the flag when the window turns wide while focused', async () => {
+  test('keeps the focus flag when the window turns wide while focused', async () => {
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
     const ctx = getSharedTestCtx()
     try {
@@ -90,7 +92,9 @@ describe('useWebSearchFocus', () => {
         rerender(undefined)
       })
 
-      expect(ctx.get(isSearchFieldFocusedAtom)).toBe(false)
+      // The field stays focused across the layout switch: the flag keeps
+      // gating the web suppression in the wide layout too.
+      expect(ctx.get(isSearchFieldFocusedAtom)).toBe(true)
     } finally {
       restorePlatform.restore()
     }

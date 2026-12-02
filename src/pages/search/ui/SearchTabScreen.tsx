@@ -14,7 +14,6 @@ import { BLUR_TARGET_ROUTES, BlurBackdrop } from 'shared/ui'
 import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import {
   setKeyboardLiftSuppressed,
-  useIsWideLayout,
   useOrientationInsets,
   useScreenChromePadding,
 } from 'shared/ui/layout'
@@ -46,21 +45,20 @@ export const SearchTabScreen = () => {
   const topPadding = Math.max(insets.top, topChromeHeight)
   const { currentTheme } = useTheme()
   const pathname = usePathname()
-  const isWide = useIsWideLayout()
   const [isSearchFieldFocused] = useAtom(isSearchFieldFocusedAtom)
   useClearSearchOnLeave(pathname)
-  // The compact search route hosts a typing surface: its islands must stay
-  // UNDER the keyboard. Native suppresses for the whole route; on mobile web
-  // only while the field is focused (keyboard guaranteed up), so a blurred
+  // The search route hosts a typing surface in both layouts: its islands must
+  // stay UNDER the keyboard. Native suppresses for the whole route; on mobile
+  // web only while the field is focused (keyboard guaranteed up), so a blurred
   // field keeps the visual-viewport lift that compensates the Safari toolbar
   // band.
   useEffect(() => {
-    const isCompactSearchRoute = pathname === '/search' && !isWide
+    const isSearchRoute = pathname === '/search'
     const isSuppressionActive = Platform.OS !== 'web' || isSearchFieldFocused
-    setKeyboardLiftSuppressed(isCompactSearchRoute && isSuppressionActive)
+    setKeyboardLiftSuppressed(isSearchRoute && isSuppressionActive)
 
     return () => setKeyboardLiftSuppressed(false)
-  }, [isSearchFieldFocused, isWide, pathname])
+  }, [isSearchFieldFocused, pathname])
   useSearchUrlSync()
   const [sessionNonce] = useAtom(searchSessionNonceAtom)
   const { navigateToPlaylist, navigateToPreacher } = useSearchNavigation()

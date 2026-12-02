@@ -308,13 +308,14 @@ describe('<SearchTabScreen>', () => {
     expect(getEffectiveKeyboardLift(240)).toBe(-240)
   })
 
-  test('does not suppress the lift outside the compact layout on the search route', async () => {
+  test('suppresses the lift on the wide search route too', async () => {
     mockPathname = SEARCH_ROUTE
 
-    // The default window is tablet-class (wide), where the lift is ignored anyway.
+    // The default window is tablet-class (wide): the route hosts a typing
+    // surface here as well, so the bottom chrome stays under the keyboard.
     await renderScreen()
 
-    expect(getEffectiveKeyboardLift(240)).toBe(-240)
+    expect(getEffectiveKeyboardLift(240)).toBe(0)
   })
 
   test('keeps the web lift while the compact search field is not focused', async () => {
@@ -340,6 +341,19 @@ describe('<SearchTabScreen>', () => {
 
     // The keyboard is up: `interactive-widget=overlays-content` keeps both
     // viewports unsized, so the chrome stays under the keyboard, like native.
+    expect(getEffectiveKeyboardLift(240)).toBe(0)
+  })
+
+  test('suppresses the web lift while the wide search field is focused', async () => {
+    mockPathname = SEARCH_ROUTE
+    jest.replaceProperty(Platform, 'OS', 'web')
+    const ctx = createCtx()
+    isSearchFieldFocusedAtom(ctx, true)
+
+    await renderScreen(ctx)
+
+    // The wide layout is no exception on web: while the field is focused the
+    // chrome stays parked under the keyboard.
     expect(getEffectiveKeyboardLift(240)).toBe(0)
   })
 })
