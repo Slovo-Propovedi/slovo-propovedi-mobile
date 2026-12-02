@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Playlist screen: pulling the list down from the top reveals a glass search pill under the top-bar islands that filters the tracks by title or artist as you type, keeps the filter while the list scrolls, and clears back to the full list with one tap
 - Wide layout (tablet/desktop): the mini-player's «Sermon text» button is no longer inert — tapping it opens the «Coming soon» dialog (the same one the locked Read tab shows), while the button stays dimmed until the reading section ships
 
 ### Changed

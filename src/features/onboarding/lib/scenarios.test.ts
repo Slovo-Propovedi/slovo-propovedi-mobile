@@ -56,13 +56,14 @@ describe('onboarding scenario data', () => {
 
     // A notable release replaces the cards with its own novelties; old steps are
     // dropped instead of accumulated.
-    expect(whatsNew.steps).toHaveLength(5)
+    expect(whatsNew.steps).toHaveLength(6)
     expect(whatsNew.steps.map(step => step.title)).toEqual([
       'Поиск отдельной страницей',
       'Поле и подсказки',
       'Вкладки результатов',
       'Плейлист в цветах обложки',
       'Строки плейлиста',
+      'Поиск в плейлисте',
     ])
 
     // Pure announcement cards: no route/target, so the tour starts on the first
@@ -126,8 +127,8 @@ describe('onboarding scenario data', () => {
     const whatsNew = scenariosById.whatsNew
     const whatsNewDeck = buildTourDeck(whatsNew.steps)
 
-    expect(whatsNewDeck).toHaveLength(5)
-    expect(whatsNewDeck.map(entry => entry.cardIndex)).toEqual([0, 1, 2, 3, 4])
+    expect(whatsNewDeck).toHaveLength(6)
+    expect(whatsNewDeck.map(entry => entry.cardIndex)).toEqual([0, 1, 2, 3, 4, 5])
     expect(whatsNewDeck.every(entry => entry.entryStepIndexes.length === 0)).toBe(true)
     expect(whatsNewDeck.every(entry => entry.exitStepIndexes.length === 0)).toBe(true)
   })

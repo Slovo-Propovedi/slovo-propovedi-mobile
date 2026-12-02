@@ -7,7 +7,6 @@ import { BlurBackdrop } from 'shared/ui'
 import { useTheme } from 'shared/ui/theme'
 import { getPlaylistHeaderPresentation } from '../lib/playlistHeaderPresentation'
 import { useArtworkPalette } from '../lib/useArtworkPalette'
-import { useCollapsingHeader } from '../lib/useCollapsingHeader'
 import { usePlaylistAddToPlaylist } from '../lib/usePlaylistAddToPlaylist'
 import { usePlaylistPlaybackTarget } from '../lib/usePlaylistPlaybackTarget'
 import { usePlaylistPlayerState } from '../lib/usePlaylistPlayerState'
@@ -18,11 +17,8 @@ import { PlaylistScreenContent } from './PlaylistScreenContent'
 import { PlaylistStatusView } from './PlaylistStatusView'
 import { createStyles, screenStyles } from './styles'
 import { usePlaylistItemRenderer } from './usePlaylistItemRenderer'
-import {
-  buildTracksListData,
-  type TracksListData,
-  usePlaylistNavigationOptions,
-} from './usePlaylistNavigationOptions'
+import { type TracksListData, usePlaylistNavigationOptions } from './usePlaylistNavigationOptions'
+import { usePlaylistSearchScreen } from './usePlaylistSearchScreen'
 
 const EMPTY_PLAYLIST = { artwork: null, description: '', id: 'default', sermons: [], title: '' }
 
@@ -57,11 +53,9 @@ export const PlaylistScreen = () => {
 
   const { cacheTrigger, currentAudio, isPlaying } = usePlaylistPlayerState()
   const { target: playAllTarget } = usePlaylistPlaybackTarget(playlist)
-  const { headerImageHeight, scrollHandler } = useCollapsingHeader()
+  const search = usePlaylistSearchScreen(list, artwork, playlist.id)
   const { handleHeaderLayout, handleScrollToList, listRef } =
     usePlaylistScrollToList<TracksListData[number]>()
-
-  const tracksListData = useMemo(() => buildTracksListData(list, artwork), [list, artwork])
 
   const renderItem = usePlaylistItemRenderer({
     bindRowMenu,
@@ -81,7 +75,7 @@ export const PlaylistScreen = () => {
     paletteColors: palette.colors,
     playlist,
     title,
-    tracksListData,
+    tracksListData: search.allTracksData,
   })
 
   const tracksListStyles = useMemo(() => createTracksListStyles(currentTheme), [currentTheme])
@@ -101,20 +95,17 @@ export const PlaylistScreen = () => {
         <PlaylistScreenContent
           modal={modal}
           title={title}
+          search={search}
           artwork={artwork}
           listRef={listRef}
           palette={palette}
           theme={currentTheme}
           dialog={renderDialog()}
           renderItem={renderItem}
-          playlistId={playlist.id}
           description={description}
-          scrollHandler={scrollHandler}
           statusBarStyle={statusBarStyle}
-          tracksListData={tracksListData}
           onHeaderLayout={handleHeaderLayout}
           onScrollToList={handleScrollToList}
-          headerImageHeight={headerImageHeight}
           isPlayAllDisabled={playAllTarget === null}
           listStyle={[tracksListStyles.container, screenStyles.transparentList]}
           onPressPlayAll={() => void handlePressPlayAll(playAllTarget ?? undefined)}

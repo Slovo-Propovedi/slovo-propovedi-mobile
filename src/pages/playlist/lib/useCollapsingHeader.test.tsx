@@ -1,5 +1,8 @@
+import { createCtx } from '@reatom/framework'
 import { act } from '@testing-library/react-native'
 import { renderHookWithProviders } from 'shared/mocks'
+import { playlistSearchQueryAtom } from '../model'
+import { SEARCH_PILL_HEIGHT, SEARCH_PILL_REVEAL_THRESHOLD } from './searchPillStretch'
 import { useCollapsingHeader } from './useCollapsingHeader'
 
 const REFERENCE_SCREEN_HEIGHT = 800
@@ -14,6 +17,41 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
 jest.mock('features/sermon-search/@x/suspension', () => ({
   useIsBarCollapseSuspended: () => false,
 }))
+
+// The shared-value factory must survive re-renders: the worklet mirror is read
+// on the next scroll event, and Reanimated keeps one stable object per hook.
+jest.mock('react-native-reanimated', () => {
+  const React = jest.requireActual('react')
+  const { FlatList, View } = jest.requireActual('react-native')
+  const createAnimatedComponent = (Component: unknown) => Component
+
+  return {
+    __esModule: true,
+    createAnimatedComponent,
+    default: { createAnimatedComponent, FlatList, View },
+    makeMutable: (init: unknown) => ({ value: init }),
+    useAnimatedScrollHandler: (handler: { onScroll: unknown }) => handler.onScroll,
+    useSharedValue: (init: unknown) => {
+      const ref = React.useRef(null)
+      if (ref.current === null) ref.current = { value: init }
+
+      return ref.current
+    },
+    withSpring: (toValue: unknown) => toValue,
+    withTiming: (toValue: unknown) => toValue,
+  }
+})
+
+type ScrollHandler = (event: { contentOffset: { y: number } }) => void
+
+const scrollTo = async (
+  handler: ReturnType<typeof useCollapsingHeader>['scrollHandler'],
+  y: number,
+) => {
+  await act(async () => {
+    ;(handler as unknown as ScrollHandler)({ contentOffset: { y } })
+  })
+}
 
 describe('useCollapsingHeader', () => {
   beforeEach(() => {
@@ -44,5 +82,79 @@ describe('useCollapsingHeader', () => {
     const { result } = await renderHookWithProviders(() => useCollapsingHeader())
 
     expect(result.current.headerImageHeight).toBe(REFERENCE_SCREEN_HEIGHT * BASE_IMAGE_RATIO)
+  })
+})
+
+describe('useCollapsingHeader search pill', () => {
+  test('stretches partially on a small pull without revealing', async () => {
+    const { result } = await renderHookWithProviders(() => useCollapsingHeader())
+
+    expect(result.current.isSearchVisible).toBe(false)
+
+    await scrollTo(result.current.scrollHandler, -20)
+
+    expect(result.current.searchPillExposed.value).toBeGreaterThan(0)
+    expect(result.current.searchPillExposed.value).toBeLessThan(SEARCH_PILL_HEIGHT)
+    expect(result.current.isSearchVisible).toBe(false)
+  })
+
+  test('releases into place when the pull crosses the reveal threshold', async () => {
+    const { result } = await renderHookWithProviders(() => useCollapsingHeader())
+
+    await scrollTo(result.current.scrollHandler, -SEARCH_PILL_REVEAL_THRESHOLD)
+
+    expect(result.current.isSearchVisible).toBe(true)
+    expect(result.current.searchPillExposed.value).toBe(SEARCH_PILL_HEIGHT)
+  })
+
+  test('springs back out of view when released below the threshold', async () => {
+    const { result } = await renderHookWithProviders(() => useCollapsingHeader())
+
+    await scrollTo(result.current.scrollHandler, -20)
+    expect(result.current.searchPillExposed.value).toBeGreaterThan(0)
+
+    await scrollTo(result.current.scrollHandler, 0)
+
+    expect(result.current.searchPillExposed.value).toBe(0)
+    expect(result.current.isSearchVisible).toBe(false)
+  })
+
+  test('stays revealed after the overscroll settles back to the top', async () => {
+    const { result } = await renderHookWithProviders(() => useCollapsingHeader())
+
+    await scrollTo(result.current.scrollHandler, -SEARCH_PILL_REVEAL_THRESHOLD)
+    await scrollTo(result.current.scrollHandler, 0)
+
+    expect(result.current.isSearchVisible).toBe(true)
+    expect(result.current.searchPillExposed.value).toBe(SEARCH_PILL_HEIGHT)
+  })
+
+  test('retracts when the empty-query list scrolls down', async () => {
+    const { result } = await renderHookWithProviders(() => useCollapsingHeader())
+
+    await scrollTo(result.current.scrollHandler, -SEARCH_PILL_REVEAL_THRESHOLD)
+    expect(result.current.isSearchVisible).toBe(true)
+
+    await scrollTo(result.current.scrollHandler, 40)
+
+    expect(result.current.isSearchVisible).toBe(false)
+    expect(result.current.searchPillExposed.value).toBe(0)
+  })
+
+  test('stays pinned while the query is non-empty', async () => {
+    const ctx = createCtx()
+    const { result } = await renderHookWithProviders(() => useCollapsingHeader(), { ctx })
+
+    await act(async () => {
+      playlistSearchQueryAtom(ctx, 'вера')
+    })
+
+    await scrollTo(result.current.scrollHandler, -SEARCH_PILL_REVEAL_THRESHOLD)
+    expect(result.current.isSearchVisible).toBe(true)
+
+    await scrollTo(result.current.scrollHandler, 400)
+
+    expect(result.current.isSearchVisible).toBe(true)
+    expect(result.current.searchPillExposed.value).toBe(SEARCH_PILL_HEIGHT)
   })
 })

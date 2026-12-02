@@ -16,6 +16,7 @@ import { mockMeasureInWindow } from 'shared/mocks/measure'
 import { isOnlineAtom } from 'shared/model'
 import { SLIDER_REST_INSET } from 'shared/ui'
 import { BAR_OUTER_GAP, BAR_TOP_ISLAND_MARGIN, WIDE_BAR_ROW_HEIGHT } from 'shared/ui/layout'
+import { playlistSearchQueryAtom } from '../model'
 import { PlaylistScreen } from './PlaylistScreen'
 
 jest.mock('shared/ui/inset-sync', () => {
@@ -255,6 +256,7 @@ jest.mock('entities/track-list', () => {
   const { Pressable, Text, View } = jest.requireActual('react-native')
   return {
     createTracksListStyles: () => ({ container: {}, divider: {} }),
+    TRACK_LIST_ITEM_SIZES: { albumArtSize: 48 },
     TracksListItem: ({
       artwork,
       bindMenuOpener,
@@ -358,6 +360,7 @@ jest.mock('react-native-reanimated', () => {
     withDelay: (_delay: number, value: unknown) => value,
     withRepeat: (value: unknown) => value,
     withSequence: (...values: unknown[]) => values[values.length - 1],
+    withSpring: (toValue: unknown) => toValue,
     withTiming: jest.fn((toValue: unknown) => toValue),
   }
 })
@@ -1198,6 +1201,84 @@ describe('<PlaylistScreen> remove-from-playlist flow', () => {
 
     expect(mockTogglePlaylistSermon).not.toHaveBeenCalled()
     await waitFor(() => expect(queryByText(REMOVE_DIALOG_TITLE)).toBeNull())
+  })
+})
+
+describe('<PlaylistScreen> in-playlist search', () => {
+  const NOTHING_FOUND_TEXT = 'Ничего не найдено'
+  const SEARCH_LABEL = 'Поиск в плейлисте'
+  const SERMON_1_ARTIST = 'Иоанн Златоуст'
+  const SERMON_2_ARTIST = 'Апостол Пётр'
+
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockUseIsLocalPlaylist.mockReturnValue(false)
+    mockParams.playlist = PLAYLIST_ID
+  })
+
+  const renderSearchable = async () => {
+    const ctx = createCtx()
+    dynamicSectionsAtom(ctx, [
+      makeSection({
+        playlists: [
+          {
+            ...PLAYLIST,
+            sermons: [
+              { ...SERMON_1, artist: SERMON_1_ARTIST },
+              { ...SERMON_2, artist: SERMON_2_ARTIST },
+            ],
+          },
+        ],
+      }),
+    ])
+    const utils = await renderScreen(ctx)
+    return { ...utils, ctx }
+  }
+
+  // The debounce timer and the atom subscription settle outside the fireEvent
+  // act boundary, so each interaction flushes a full quiet period inside act.
+  const DEBOUNCE_SETTLE_MS = 500
+  const settle = async (interaction: () => void) => {
+    await act(async () => {
+      interaction()
+      await new Promise(resolve => setTimeout(resolve, DEBOUNCE_SETTLE_MS))
+    })
+  }
+
+  test('filters the list by artist without leaving the screen', async () => {
+    const { getByLabelText, getByText, queryByText } = await renderSearchable()
+
+    // The pill is scroll-driven and hidden in this environment; drive its field
+    // directly (a11y hides the hidden layer by design).
+    const field = getByLabelText(SEARCH_LABEL, { includeHiddenElements: true })
+    await settle(() => fireEvent.changeText(field, 'пётр'))
+
+    expect(queryByText(SERMON_1.title)).toBeNull()
+    expect(getByText(SERMON_2.title)).toBeTruthy()
+  })
+
+  test('reports «Ничего не найдено» when the filter matches nothing', async () => {
+    const { getByLabelText, getByText } = await renderSearchable()
+    const field = getByLabelText(SEARCH_LABEL, { includeHiddenElements: true })
+
+    await settle(() => fireEvent.changeText(field, 'покаяние'))
+
+    expect(getByText(NOTHING_FOUND_TEXT)).toBeTruthy()
+  })
+
+  test('clearing the query restores the full list', async () => {
+    const { ctx, getByLabelText, getByText, queryByText } = await renderSearchable()
+    const field = getByLabelText(SEARCH_LABEL, { includeHiddenElements: true })
+
+    await settle(() => fireEvent.changeText(field, 'пётр'))
+    expect(queryByText(SERMON_1.title)).toBeNull()
+
+    // The ✕ lives inside the hidden (pointerEvents="none") layer here; the pill
+    // test covers the button itself, so drive its output atom directly.
+    await settle(() => playlistSearchQueryAtom(ctx, ''))
+
+    expect(getByText(SERMON_1.title)).toBeTruthy()
+    expect(getByText(SERMON_2.title)).toBeTruthy()
   })
 })
 
