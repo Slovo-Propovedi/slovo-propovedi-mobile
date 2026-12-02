@@ -1,6 +1,7 @@
 import { StyleSheet } from 'react-native'
 import { type SharedValue } from 'react-native-reanimated'
 import { renderWithProviders } from 'shared/mocks'
+import { SLIDER_REST_INSET } from 'shared/ui'
 import { INDENTS } from 'shared/ui/theme'
 import { SEARCH_PILL_HEIGHT } from '../lib/searchPillStretch'
 import { PlaylistSearchItem } from './PlaylistSearchItem'
@@ -11,6 +12,7 @@ jest.mock('expo-audio', () => ({
 }))
 
 const shared = (value: number) => ({ value }) as unknown as SharedValue<number>
+const HEADER_HEIGHT = 100
 const TOP_GAP = INDENTS.low
 
 const renderItem = (
@@ -23,6 +25,7 @@ const renderItem = (
 ) =>
   renderWithProviders(
     <PlaylistSearchItem
+      headerHeight={HEADER_HEIGHT}
       isPinned={overrides.isPinned ?? false}
       exposed={shared(overrides.exposed ?? 0)}
       isVisible={overrides.isVisible ?? false}
@@ -48,14 +51,35 @@ describe('<PlaylistSearchItem>', () => {
 
     expect(hosts).toHaveLength(1)
     expect(hosts[0].props.pointerEvents).toBe('none')
-    expect(StyleSheet.flatten(hosts[0].props.style)).toMatchObject({ height: 0, paddingTop: 0 })
+    expect(StyleSheet.flatten(hosts[0].props.style)).toMatchObject({ height: 0 })
   })
 
-  test('full reveal grows the flow by the pill plus its gap', async () => {
+  test('revealed host clears the native header, the gap and the pill, field at the bottom', async () => {
+    const { container } = await renderItem({ exposed: SEARCH_PILL_HEIGHT, isVisible: true })
+
+    const hosts = container.queryAll(node => node.props['aria-hidden'] === false)
+    expect(hosts).toHaveLength(1)
+    expect(StyleSheet.flatten(hosts[0].props.style).height).toBe(
+      HEADER_HEIGHT + TOP_GAP + SEARCH_PILL_HEIGHT,
+    )
+
+    const fields = container.queryAll(node => {
+      const style = StyleSheet.flatten(node.props.style)
+
+      return style?.position === 'absolute' && style.top === undefined && style.bottom === 0
+    })
+    expect(fields).toHaveLength(1)
+    expect(StyleSheet.flatten(fields[0].props.style)).toMatchObject({
+      bottom: 0,
+      left: 0,
+      right: 0,
+    })
+  })
+
+  test('spans the content gutters', async () => {
     const style = await getHostStyle({ exposed: SEARCH_PILL_HEIGHT, isVisible: true })
 
-    expect(style.height).toBe(SEARCH_PILL_HEIGHT + TOP_GAP)
-    expect(style.paddingTop).toBe(TOP_GAP)
+    expect(style.marginHorizontal).toBe(SLIDER_REST_INSET)
   })
 
   test('pins by compensating the list scroll offset while the query is active', async () => {

@@ -1,3 +1,4 @@
+import { useHeaderHeight } from 'expo-router/react-navigation'
 import { type ReactElement, useMemo } from 'react'
 import { type useAnimatedScrollHandler } from 'react-native-reanimated'
 import { FAVORITES_PLAYLIST } from 'entities/playlist'
@@ -39,6 +40,9 @@ export const usePlaylistSearchScreen = (
   const { filteredSermons, isFilterActive, isQueryEmpty } = usePlaylistSearchFilter(sermons)
   const { headerImageHeight, isSearchVisible, scrollHandler, scrollY, searchPillExposed } =
     useCollapsingHeader()
+  // The list content starts under the transparent native header (the islands'
+  // home), so the revealed pill must include that height to emerge below it.
+  const headerHeight = useHeaderHeight()
 
   const allTracksData = useMemo(() => buildTracksListData(sermons, artwork), [sermons, artwork])
   const tracksListData = useMemo(
@@ -54,6 +58,7 @@ export const usePlaylistSearchScreen = (
     <PlaylistSearchItem
       scrollY={scrollY}
       isPinned={!isQueryEmpty}
+      headerHeight={headerHeight}
       exposed={searchPillExposed}
       isVisible={isSearchVisible}
     />

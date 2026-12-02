@@ -42,14 +42,21 @@ jest.mock('react-native-reanimated', () => {
   }
 })
 
-type ScrollHandler = (event: { contentOffset: { y: number } }) => void
+type ScrollHandler = (event: {
+  contentOffset: { y: number }
+  velocity?: { x: number; y: number }
+}) => void
 
 const scrollTo = async (
   handler: ReturnType<typeof useCollapsingHeader>['scrollHandler'],
   y: number,
+  velocityY?: number,
 ) => {
   await act(async () => {
-    ;(handler as unknown as ScrollHandler)({ contentOffset: { y } })
+    ;(handler as unknown as ScrollHandler)({
+      contentOffset: { y },
+      ...(velocityY === undefined ? {} : { velocity: { x: 0, y: velocityY } }),
+    })
   })
 }
 
@@ -156,5 +163,67 @@ describe('useCollapsingHeader search pill', () => {
 
     expect(result.current.isSearchVisible).toBe(true)
     expect(result.current.searchPillExposed.value).toBe(SEARCH_PILL_HEIGHT)
+  })
+
+  test('a fast-fling bounce-back keeps the revealed pill stable', async () => {
+    const { result } = await renderHookWithProviders(() => useCollapsingHeader())
+
+    // A fling into the overscroll reveals the pill.
+    await scrollTo(result.current.scrollHandler, -SEARCH_PILL_REVEAL_THRESHOLD, -2000)
+    expect(result.current.isSearchVisible).toBe(true)
+
+    // The rubber band bounces back (positive velocity, still above the top):
+    // it is a release, not a new pull, and must not collapse or re-stretch.
+    await scrollTo(result.current.scrollHandler, -20, 900)
+    expect(result.current.isSearchVisible).toBe(true)
+    expect(result.current.searchPillExposed.value).toBe(SEARCH_PILL_HEIGHT)
+
+    await scrollTo(result.current.scrollHandler, 0, 1400)
+    expect(result.current.isSearchVisible).toBe(true)
+    expect(result.current.searchPillExposed.value).toBe(SEARCH_PILL_HEIGHT)
+  })
+
+  test('a bouncing partial stretch never becomes visible or re-stretches', async () => {
+    const { result } = await renderHookWithProviders(() => useCollapsingHeader())
+
+    await scrollTo(result.current.scrollHandler, -30, -1500)
+    expect(result.current.isSearchVisible).toBe(false)
+
+    const visibleStates: boolean[] = []
+    for (const [y, velocity] of [
+      [-12, 600],
+      [-4, 300],
+      [-9, 500],
+    ]) {
+      await scrollTo(result.current.scrollHandler, y, velocity)
+      visibleStates.push(result.current.isSearchVisible)
+    }
+
+    expect(visibleStates).toEqual([false, false, false])
+    expect(result.current.searchPillExposed.value).toBe(0)
+  })
+
+  test('jitter around the reveal threshold cannot alternate the state', async () => {
+    const { result } = await renderHookWithProviders(() => useCollapsingHeader())
+
+    // Below the threshold the jitter stays a partial stretch, never a reveal.
+    for (const y of [-46, -47.5, -46.2]) {
+      await scrollTo(result.current.scrollHandler, y, -1000)
+      expect(result.current.isSearchVisible).toBe(false)
+    }
+
+    await scrollTo(result.current.scrollHandler, -SEARCH_PILL_REVEAL_THRESHOLD, -1000)
+    expect(result.current.isSearchVisible).toBe(true)
+
+    // Once revealed, a boundary bounce in either direction must not hide it.
+    for (const [y, velocity] of [
+      [-47, 400],
+      [-49, -400],
+      [-48, 300],
+      [-47.5, 200],
+    ]) {
+      await scrollTo(result.current.scrollHandler, y, velocity)
+      expect(result.current.isSearchVisible).toBe(true)
+    }
   })
 })

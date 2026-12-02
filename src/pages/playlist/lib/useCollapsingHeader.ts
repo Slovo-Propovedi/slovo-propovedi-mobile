@@ -22,9 +22,11 @@ import {
 const REFERENCE_SCREEN_HEIGHT = 900
 // Cover height is half of the (capped) viewport height.
 const BASE_IMAGE_HEIGHT_RATIO = 0.5
-// Once revealed, the pill retracts when the list scrolls down past this band;
-// the rubber-band settle back to 0 stays inside it.
-const SEARCH_PILL_HIDE_OFFSET = 8
+// Once revealed, the pill retracts only on a genuine downward move past this
+// band; the rubber-band settle back to 0 stays below it, so a bounce cannot
+// hide a fresh reveal. It is deliberately lower than the reveal threshold and
+// disjoint from the reveal band: the two paths never share a boundary.
+const SEARCH_PILL_COLLAPSE_OFFSET = 16
 const SEARCH_PILL_SPRING = { damping: 18, stiffness: 220 }
 
 interface UseCollapsingHeaderResult {
@@ -53,6 +55,8 @@ export const useCollapsingHeader = (): UseCollapsingHeaderResult => {
   const [isSearchVisible, setIsSearchVisible] = useState(false)
   const isRevealedSv = useSharedValue(false)
   const searchPillExposed = useSharedValue(0)
+  // Direction fallback for platforms without event velocity (react-native-web).
+  const previousOffsetSv = useSharedValue(0)
 
   const headerImageHeight =
     Math.min(windowHeight, REFERENCE_SCREEN_HEIGHT) * BASE_IMAGE_HEIGHT_RATIO
@@ -67,32 +71,42 @@ export const useCollapsingHeader = (): UseCollapsingHeaderResult => {
 
   const scrollHandler = useAnimatedScrollHandler({
     onScroll: event => {
-      scrollY.value = event.contentOffset.y
       const offsetY = event.contentOffset.y
+      const previousOffset = previousOffsetSv.value
+      const delta = offsetY - previousOffset
+      // Native reports event velocity; react-native-web usually omits it (or
+      // sends 0), so fall back to the consecutive-offset delta.
+      const reportedVelocity = event.velocity?.y
+      const directionVelocity =
+        typeof reportedVelocity === 'number' && reportedVelocity !== 0 ? reportedVelocity : delta
+      const isMovingUp = directionVelocity < 0
+      const isMovingDown = directionVelocity > 0
+
+      previousOffsetSv.value = offsetY
+      scrollY.value = offsetY
+
       const pull = -offsetY
 
-      // Search pill taffy: the exposed height follows the overscroll directly
-      // (damped), the threshold crossing releases it with a spring, and a
-      // release below the threshold springs it back out of view.
-      if (pull > 0) {
-        if (!isRevealedSv.value) {
-          searchPillExposed.value = getSearchPillStretch(pull)
+      // Taffy: stretch only while the gesture moves up; a bounce-back is a
+      // release, never a new pull. The threshold snaps it open, a release
+      // below it springs it closed.
+      if (pull > 0 && isMovingUp && !isRevealedSv.value) {
+        searchPillExposed.value = getSearchPillStretch(pull)
 
-          if (pull >= SEARCH_PILL_REVEAL_THRESHOLD) {
-            isRevealedSv.value = true
-            searchPillExposed.value = withSpring(SEARCH_PILL_HEIGHT, SEARCH_PILL_SPRING)
-            scheduleOnRN(setIsSearchVisible, true)
-          }
+        if (pull >= SEARCH_PILL_REVEAL_THRESHOLD) {
+          isRevealedSv.value = true
+          searchPillExposed.value = withSpring(SEARCH_PILL_HEIGHT, SEARCH_PILL_SPRING)
+          scheduleOnRN(setIsSearchVisible, true)
         }
       } else if (isRevealedSv.value) {
-        // A non-empty query pins the pill: it only retracts once cleared and
-        // the list scrolls down again.
-        if (offsetY > SEARCH_PILL_HIDE_OFFSET && isSearchQueryEmptySv.value) {
+        // A non-empty query pins the pill: only a genuine downward move past
+        // the collapse band retracts it, once the query is empty again.
+        if (offsetY > SEARCH_PILL_COLLAPSE_OFFSET && isMovingDown && isSearchQueryEmptySv.value) {
           isRevealedSv.value = false
           searchPillExposed.value = withSpring(0, SEARCH_PILL_SPRING)
           scheduleOnRN(setIsSearchVisible, false)
         }
-      } else if (searchPillExposed.value > 0)
+      } else if (searchPillExposed.value > 0 && !isMovingUp)
         searchPillExposed.value = withSpring(0, SEARCH_PILL_SPRING)
 
       if (isSuspendedSv.value) return
