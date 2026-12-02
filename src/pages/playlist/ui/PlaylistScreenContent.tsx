@@ -103,7 +103,9 @@ export const PlaylistScreenContent = ({
               onLayout={onHeaderLayout}
               onPressPlayAll={onPressPlayAll}
               onScrollToList={onScrollToList}
+              contentPull={search.contentPull}
               tracksData={search.allTracksData}
+              reserveHeight={search.reserveHeight}
               isPlayAllDisabled={isPlayAllDisabled}
               headerImageHeight={search.headerImageHeight}
             />

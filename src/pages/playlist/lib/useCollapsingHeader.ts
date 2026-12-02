@@ -7,16 +7,17 @@ import { setBarCollapsed, useOrientationInsets } from 'shared/ui/layout'
 import { playlistSearchQueryAtom } from '../model'
 import { createPlaylistScrollHandler } from './createPlaylistScrollHandler'
 import { createPullRevealGesture } from './createPullRevealGesture'
-import { useSearchPillReveal } from './useSearchPillReveal'
 
 // Cover height tracks the visible content area but never outgrows the ceiling:
 // on large screens the cap keeps the hero proportional, on small ones the cover
 // shrinks with the viewport.
-const MAX_IMAGE_HEIGHT = 500
-// Cover height is 55% of the visible content area.
-const BASE_IMAGE_HEIGHT_RATIO = 0.55
+const MAX_IMAGE_HEIGHT = 600
+// Cover height is 65% of the visible content area.
+const BASE_IMAGE_HEIGHT_RATIO = 0.65
 
 interface UseCollapsingHeaderResult {
+  /** Downward content translation while the user pulls at the top. */
+  contentPull: SharedValue<number>
   headerImageHeight: number
   /** Fully revealed: the only state where the pill accepts touches. */
   isSearchVisible: boolean
@@ -24,12 +25,22 @@ interface UseCollapsingHeaderResult {
   pullGesture: ReturnType<typeof createPullRevealGesture>
   scrollHandler: ReturnType<typeof useAnimatedScrollHandler>
   scrollY: SharedValue<number>
+  /** Visible clip height of the pill while it unrolls. */
+  unrollHeight: SharedValue<number>
 }
 
-export const useCollapsingHeader = (): UseCollapsingHeaderResult => {
+/**
+ * Header height and the pull-to-reveal shared state of the playlist screen.
+ * @param reserve - Full pill occupied height: the cover top reserve and the
+ *   content translation ceiling.
+ * @returns Cover height, the pull/scrolled shared values and the visible flag.
+ */
+export const useCollapsingHeader = (reserve: number): UseCollapsingHeaderResult => {
   const scrollY = useSharedValue(0)
+  const contentPull = useSharedValue(0)
+  const unrollHeight = useSharedValue(0)
   const { height: windowHeight } = useWindowDimensions()
-  // The window includes the system bars; the cover is 55% of what the user
+  // The window includes the system bars; the cover is 65% of what the user
   // actually sees. The cached inset delivery paints the real value on the first
   // commit (no measure-then-correct jump).
   const { bottom, top } = useOrientationInsets()
@@ -42,7 +53,6 @@ export const useCollapsingHeader = (): UseCollapsingHeaderResult => {
   const isSearchQueryEmpty = searchQuery.trim().length === 0
   const isSearchQueryEmptySv = useSharedValue(isSearchQueryEmpty)
   const [isSearchVisible, setIsSearchVisible] = useState(false)
-  const { cancelReveal, revealAfterDelay } = useSearchPillReveal(setIsSearchVisible)
   const isRevealedSv = useSharedValue(false)
   // The pull gesture owns the decision while active; the scroll worklet reads
   // this to stay out of the way. `previousOffsetSv` keeps the direction
@@ -57,27 +67,32 @@ export const useCollapsingHeader = (): UseCollapsingHeaderResult => {
   const pullGesture = useMemo(
     () =>
       createPullRevealGesture({
+        contentPull,
         isPullActive: isPullGestureActiveSv,
         isRevealed: isRevealedSv,
         previousOffset: previousOffsetSv,
-        revealAfterDelay,
+        reserve,
         scrollY,
+        setVisible: setIsSearchVisible,
         touchStartY: touchStartYSv,
+        unrollHeight,
       }),
     [
+      contentPull,
       isPullGestureActiveSv,
       isRevealedSv,
       previousOffsetSv,
-      revealAfterDelay,
+      reserve,
       scrollY,
       touchStartYSv,
+      unrollHeight,
     ],
   )
 
   const scrollHandler = useAnimatedScrollHandler(
     createPlaylistScrollHandler({
       applyBarCollapsed,
-      cancelReveal,
+      contentPull,
       isPullActive: isPullGestureActiveSv,
       isQueryEmpty: isSearchQueryEmptySv,
       isRevealed: isRevealedSv,
@@ -85,6 +100,7 @@ export const useCollapsingHeader = (): UseCollapsingHeaderResult => {
       previousOffset: previousOffsetSv,
       scrollY,
       setVisible: setIsSearchVisible,
+      unrollHeight,
       wasBarCollapsed: wasBarCollapsedSv,
     }),
   )
@@ -97,5 +113,13 @@ export const useCollapsingHeader = (): UseCollapsingHeaderResult => {
     isSearchQueryEmptySv.value = isSearchQueryEmpty
   }, [isSearchQueryEmpty, isSearchQueryEmptySv])
 
-  return { headerImageHeight, isSearchVisible, pullGesture, scrollHandler, scrollY }
+  return {
+    contentPull,
+    headerImageHeight,
+    isSearchVisible,
+    pullGesture,
+    scrollHandler,
+    scrollY,
+    unrollHeight,
+  }
 }

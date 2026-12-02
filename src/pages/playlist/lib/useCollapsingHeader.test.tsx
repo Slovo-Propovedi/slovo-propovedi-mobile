@@ -2,7 +2,14 @@ import { createCtx } from '@reatom/framework'
 import { act } from '@testing-library/react-native'
 import { renderHookWithProviders } from 'shared/mocks'
 import { playlistSearchQueryAtom } from '../model'
-import { SEARCH_PILL_REVEAL_DELAY_MS, SEARCH_PILL_REVEAL_THRESHOLD } from './searchPillStretch'
+import {
+  SEARCH_PILL_HEIGHT,
+  SEARCH_PILL_REVEAL_THRESHOLD,
+  SEARCH_PILL_SETTLE_CONFIG,
+  SEARCH_PILL_UNROLL_DRAG_CAP,
+  SEARCH_PILL_UNROLL_START,
+  SEARCH_PILL_UNROLL_STRIP,
+} from './searchPillStretch'
 import { useCollapsingHeader } from './useCollapsingHeader'
 
 const { __gestureMock } = jest.requireMock('react-native-gesture-handler') as {
@@ -12,9 +19,9 @@ const { __gestureMock } = jest.requireMock('react-native-gesture-handler') as {
   }
 }
 
-const MAX_IMAGE_HEIGHT = 500
-const BASE_IMAGE_RATIO = 0.55
-const TOP_OFFSET_ABOVE_BAND = 40
+const MAX_IMAGE_HEIGHT = 600
+const BASE_IMAGE_RATIO = 0.65
+const RESERVE = 158
 let mockWindowHeight = 800
 let mockInsets = { bottom: 0, left: 0, right: 0, top: 0 }
 
@@ -52,8 +59,13 @@ jest.mock('react-native-reanimated', () => {
 
       return ref.current
     },
+    withTiming: jest.fn((toValue: unknown) => toValue),
   }
 })
+
+const { withTiming: mockWithTiming } = jest.requireMock('react-native-reanimated') as {
+  withTiming: jest.Mock
+}
 
 type ScrollHandler = (event: {
   contentOffset: { y: number }
@@ -88,19 +100,14 @@ const releasePull = async () => {
   })
 }
 
-const waitForRevealDelay = async () => {
-  await act(async () => {
-    await new Promise(resolve => setTimeout(resolve, SEARCH_PILL_REVEAL_DELAY_MS + 30))
-  })
-}
-
-// The pill is revealed by the active drag only: pull past the threshold,
-// release, then let the fixed pause land the visible flip.
+// The active drag is the only reveal input: crossing the completion threshold
+// unrolls the field to full and settles the content immediately.
 const revealByDrag = async () => {
   await pullTo(SEARCH_PILL_REVEAL_THRESHOLD)
   await releasePull()
-  await waitForRevealDelay()
 }
+
+const renderHeader = () => renderHookWithProviders(() => useCollapsingHeader(RESERVE))
 
 describe('useCollapsingHeader', () => {
   beforeEach(() => {
@@ -110,7 +117,7 @@ describe('useCollapsingHeader', () => {
 
   test('re-derives the header image height from the live window, not the launch one', async () => {
     const { rerender, result } = await renderHookWithProviders(
-      (_props: { revision: number }) => useCollapsingHeader(),
+      (_props: { revision: number }) => useCollapsingHeader(RESERVE),
       { initialProps: { revision: 0 } },
     )
 
@@ -126,28 +133,28 @@ describe('useCollapsingHeader', () => {
     expect(result.current.headerImageHeight).toBe(400 * BASE_IMAGE_RATIO)
   })
 
-  test('caps the cover height at the 500 dp ceiling', async () => {
+  test('caps the cover height at the 600 dp ceiling', async () => {
     mockWindowHeight = 1200
 
-    const { result } = await renderHookWithProviders(() => useCollapsingHeader())
+    const { result } = await renderHeader()
 
     expect(result.current.headerImageHeight).toBe(MAX_IMAGE_HEIGHT)
   })
 
-  test('uses 55% of the visible content area, excluding the system bars', async () => {
+  test('uses 65% of the visible content area, excluding the system bars', async () => {
     mockWindowHeight = 800
     mockInsets = { bottom: 48, left: 0, right: 0, top: 24 }
 
-    const { result } = await renderHookWithProviders(() => useCollapsingHeader())
+    const { result } = await renderHeader()
 
     expect(result.current.headerImageHeight).toBe((800 - 24 - 48) * BASE_IMAGE_RATIO)
   })
 
-  test('caps the visible-area estimate at the 500 dp cover ceiling', async () => {
+  test('caps the visible-area estimate at the 600 dp cover ceiling', async () => {
     mockWindowHeight = 1200
     mockInsets = { bottom: 100, left: 0, right: 0, top: 100 }
 
-    const { result } = await renderHookWithProviders(() => useCollapsingHeader())
+    const { result } = await renderHeader()
 
     expect(result.current.headerImageHeight).toBe(MAX_IMAGE_HEIGHT)
   })
@@ -156,68 +163,60 @@ describe('useCollapsingHeader', () => {
 describe('useCollapsingHeader search pill', () => {
   beforeEach(() => {
     __gestureMock.reset()
+    mockWithTiming.mockClear()
   })
 
-  test('a drag below the threshold reveals nothing', async () => {
-    const { result } = await renderHookWithProviders(() => useCollapsingHeader())
+  test('a drag below the start threshold unrolls nothing', async () => {
+    const { result } = await renderHeader()
 
-    await pullTo(20)
-    await releasePull()
+    await pullTo(SEARCH_PILL_UNROLL_START - 1)
 
+    expect(result.current.unrollHeight.value).toBe(0)
     expect(result.current.isSearchVisible).toBe(false)
   })
 
-  test('the active drag threshold schedules the reveal after the delay', async () => {
-    const { result } = await renderHookWithProviders(() => useCollapsingHeader())
+  test('a deliberate drag first opens a narrow strip, still visual-only', async () => {
+    const { result } = await renderHeader()
+
+    await pullTo(SEARCH_PILL_UNROLL_START)
+
+    expect(result.current.unrollHeight.value).toBe(SEARCH_PILL_UNROLL_STRIP)
+    expect(result.current.isSearchVisible).toBe(false)
+
+    await pullTo((SEARCH_PILL_UNROLL_START + SEARCH_PILL_REVEAL_THRESHOLD) / 2)
+
+    expect(result.current.unrollHeight.value).toBeGreaterThan(SEARCH_PILL_UNROLL_STRIP)
+    expect(result.current.unrollHeight.value).toBeLessThan(SEARCH_PILL_UNROLL_DRAG_CAP)
+    expect(result.current.isSearchVisible).toBe(false)
+  })
+
+  test('crossing the completion threshold unrolls to full and settles the content', async () => {
+    const { result } = await renderHeader()
 
     await pullTo(SEARCH_PILL_REVEAL_THRESHOLD)
-
-    expect(result.current.isSearchVisible).toBe(false)
-
-    await waitForRevealDelay()
 
     expect(result.current.isSearchVisible).toBe(true)
+    expect(result.current.unrollHeight.value).toBe(SEARCH_PILL_HEIGHT)
+    expect(result.current.contentPull.value).toBe(0)
+    expect(mockWithTiming).toHaveBeenCalledWith(SEARCH_PILL_HEIGHT, SEARCH_PILL_SETTLE_CONFIG)
+    expect(mockWithTiming).toHaveBeenCalledWith(0, SEARCH_PILL_SETTLE_CONFIG)
   })
 
-  test('a genuine scroll-down during the delay cancels the reveal', async () => {
-    const { result } = await renderHookWithProviders(() => useCollapsingHeader())
+  test('an incomplete release retracts the started strip and reveals nothing', async () => {
+    const { result } = await renderHeader()
 
-    await pullTo(SEARCH_PILL_REVEAL_THRESHOLD)
-    await releasePull()
-    await scrollTo(result.current.scrollHandler, TOP_OFFSET_ABOVE_BAND, 800)
+    await pullTo(SEARCH_PILL_UNROLL_START + 8)
+    expect(result.current.unrollHeight.value).toBeGreaterThan(0)
 
-    await waitForRevealDelay()
-
-    expect(result.current.isSearchVisible).toBe(false)
-  })
-
-  test('a repeated pull during the delay cannot stack reveal timers', async () => {
-    const setTimeoutSpy = jest.spyOn(globalThis, 'setTimeout')
-    await renderHookWithProviders(() => useCollapsingHeader())
-
-    await pullTo(SEARCH_PILL_REVEAL_THRESHOLD)
-    await releasePull()
-    await pullTo(SEARCH_PILL_REVEAL_THRESHOLD + 10)
-
-    const revealTimers = setTimeoutSpy.mock.calls.filter(
-      ([, delay]) => delay === SEARCH_PILL_REVEAL_DELAY_MS,
-    )
-    expect(revealTimers).toHaveLength(1)
-
-    setTimeoutSpy.mockRestore()
-  })
-
-  test('releasing the pull below the threshold leaves the pill hidden', async () => {
-    const { result } = await renderHookWithProviders(() => useCollapsingHeader())
-
-    await pullTo(20)
     await releasePull()
 
+    expect(result.current.unrollHeight.value).toBe(0)
+    expect(result.current.contentPull.value).toBe(0)
     expect(result.current.isSearchVisible).toBe(false)
   })
 
   test('stays revealed after the overscroll settles back to the top', async () => {
-    const { result } = await renderHookWithProviders(() => useCollapsingHeader())
+    const { result } = await renderHeader()
 
     await revealByDrag()
     await scrollTo(result.current.scrollHandler, 0)
@@ -226,7 +225,7 @@ describe('useCollapsingHeader search pill', () => {
   })
 
   test('retracts when the empty-query list scrolls down', async () => {
-    const { result } = await renderHookWithProviders(() => useCollapsingHeader())
+    const { result } = await renderHeader()
 
     await revealByDrag()
     expect(result.current.isSearchVisible).toBe(true)
@@ -234,11 +233,12 @@ describe('useCollapsingHeader search pill', () => {
     await scrollTo(result.current.scrollHandler, 40)
 
     expect(result.current.isSearchVisible).toBe(false)
+    expect(result.current.unrollHeight.value).toBe(0)
   })
 
   test('stays revealed while the query is non-empty', async () => {
     const ctx = createCtx()
-    const { result } = await renderHookWithProviders(() => useCollapsingHeader(), { ctx })
+    const { result } = await renderHookWithProviders(() => useCollapsingHeader(RESERVE), { ctx })
 
     await act(async () => {
       playlistSearchQueryAtom(ctx, 'вера')
@@ -251,7 +251,7 @@ describe('useCollapsingHeader search pill', () => {
   })
 
   test('a fast-fling bounce-back keeps the revealed pill stable', async () => {
-    const { result } = await renderHookWithProviders(() => useCollapsingHeader())
+    const { result } = await renderHeader()
 
     await revealByDrag()
     expect(result.current.isSearchVisible).toBe(true)
@@ -266,7 +266,7 @@ describe('useCollapsingHeader search pill', () => {
   })
 
   test('momentum jitter around the list top never reveals the pill', async () => {
-    const { result } = await renderHookWithProviders(() => useCollapsingHeader())
+    const { result } = await renderHeader()
 
     // Android reports a few px of negative offset while the edge effect
     // settles; the old path turned that into a visible status-bar sliver.
@@ -281,8 +281,26 @@ describe('useCollapsingHeader search pill', () => {
     }
   })
 
+  test('a quick upward fling with no deliberate drag never unrolls or reveals', async () => {
+    const { result } = await renderHeader()
+
+    // Inertia only produces scroll events; no touch, hence no active pan. Even
+    // a violent fling through the top must leave both the clip and the reveal
+    // untouched.
+    for (const [y, velocity] of [
+      [-120, -3200],
+      [-64, -2400],
+      [-SEARCH_PILL_REVEAL_THRESHOLD, -1800],
+      [0, -4000],
+    ])
+      await scrollTo(result.current.scrollHandler, y, velocity)
+
+    expect(result.current.unrollHeight.value).toBe(0)
+    expect(result.current.isSearchVisible).toBe(false)
+  })
+
   test('a bouncing partial pull never becomes visible', async () => {
-    const { result } = await renderHookWithProviders(() => useCollapsingHeader())
+    const { result } = await renderHeader()
 
     await scrollTo(result.current.scrollHandler, -30, -1500)
     expect(result.current.isSearchVisible).toBe(false)
@@ -301,7 +319,7 @@ describe('useCollapsingHeader search pill', () => {
   })
 
   test('jitter around the reveal threshold cannot alternate the state', async () => {
-    const { result } = await renderHookWithProviders(() => useCollapsingHeader())
+    const { result } = await renderHeader()
 
     // Below the threshold the jitter never schedules a reveal.
     for (const y of [-46, -47.5, -46.2]) {
@@ -325,8 +343,7 @@ describe('useCollapsingHeader search pill', () => {
   })
 
   test('momentum after a below-threshold release never reveals the pill', async () => {
-    const setTimeoutSpy = jest.spyOn(globalThis, 'setTimeout')
-    const { result } = await renderHookWithProviders(() => useCollapsingHeader())
+    const { result } = await renderHeader()
 
     // The drag never reached the threshold and the finger is already up.
     await pullTo(20)
@@ -341,23 +358,17 @@ describe('useCollapsingHeader search pill', () => {
     ])
       await scrollTo(result.current.scrollHandler, y, velocity)
 
-    await waitForRevealDelay()
-
-    const revealTimers = setTimeoutSpy.mock.calls.filter(
-      ([, delay]) => delay === SEARCH_PILL_REVEAL_DELAY_MS,
-    )
-    expect(revealTimers).toHaveLength(0)
+    expect(result.current.unrollHeight.value).toBe(0)
     expect(result.current.isSearchVisible).toBe(false)
-
-    setTimeoutSpy.mockRestore()
   })
 
   test('scroll events do not fight the active pull gesture', async () => {
-    const { result } = await renderHookWithProviders(() => useCollapsingHeader())
+    const { result } = await renderHeader()
 
     await pullTo(20)
     await scrollTo(result.current.scrollHandler, -40, -800)
 
     expect(result.current.isSearchVisible).toBe(false)
+    expect(result.current.unrollHeight.value).toBe(SEARCH_PILL_UNROLL_STRIP)
   })
 })

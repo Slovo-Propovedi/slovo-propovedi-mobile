@@ -12,5 +12,5 @@ Web: keyboard overlays
 Playlist: search, gradient
 Dividers, row dots
 Playlist: no flash (black too)
-Playlist: static pull-down
+Playlist: pull-down unroll
 Playlist: taller hero, palette, cache

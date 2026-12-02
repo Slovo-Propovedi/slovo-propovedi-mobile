@@ -1,18 +1,18 @@
-import { StyleSheet, View } from 'react-native'
+import { StyleSheet } from 'react-native'
 import Animated, { type SharedValue, useAnimatedStyle } from 'react-native-reanimated'
 import { SLIDER_REST_INSET } from 'shared/ui'
-import { PLAYLIST_CONTENT_GAP, SEARCH_PILL_HEIGHT } from '../lib/searchPillStretch'
+import { getSearchPillOccupiedHeight, getSearchPillTopOffset } from '../lib/searchPillStretch'
 import { PlaylistSearchPill } from './PlaylistSearchPill'
 
 /**
  * In-flow host of the search pill at the very top of the scrolling content
  * (inside the list header, above the hero, painting over it via `zIndex`). The
- * host is binary: exactly zero height and absent from assistive tech, or the
- * full `header + gap + pill` height with an equal negative bottom margin, so
- * the cover never shifts — hidden and revealed states contribute the same flow
- * height. The field stays mounted inside a clip that is exactly 0 or exactly
- * the pill height: it never unrolls and appears in one React commit once the
- * delayed reveal decision flips.
+ * host always occupies its full `header + gap + pill` height but cancels it
+ * with an equal negative bottom margin, so the cover never shifts — the pill
+ * contributes zero net flow height in every state. The field sits in a clip
+ * anchored below the islands and unrolls downward from a narrow strip to full
+ * height as the pull progresses; it is visual-only (no touches, hidden from
+ * assistive tech) until the reveal is committed.
  *
  * A non-empty query pins the host by compensating the list's own scroll offset,
  * so no `stickyHeaderIndices` fights the animated list wrapper.
@@ -21,60 +21,52 @@ import { PlaylistSearchPill } from './PlaylistSearchPill'
  * @param root0.isPinned - Whether a non-empty query keeps the pill on screen.
  * @param root0.isVisible - Whether the pill is fully revealed and interactive.
  * @param root0.scrollY - List scroll offset used to compensate the pinned pill.
+ * @param root0.unrollHeight - Visible clip height while the field unrolls.
  */
 export const PlaylistSearchItem = ({
   headerHeight,
   isPinned,
   isVisible,
   scrollY,
+  unrollHeight,
 }: {
   headerHeight: number
   isPinned: boolean
   isVisible: boolean
   scrollY: SharedValue<number>
+  unrollHeight: SharedValue<number>
 }) => {
   const pinnedStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: isPinned ? Math.max(scrollY.value, 0) : 0 }],
   }))
-  const fullHeight = headerHeight + PLAYLIST_CONTENT_GAP + SEARCH_PILL_HEIGHT
-  // The host occupies flow space only to anchor the clip; the equal negative
-  // bottom margin cancels it, so the hero starts on the same line either way.
-  const hostFlowStyle = isVisible
-    ? { height: fullHeight, marginBottom: -fullHeight }
-    : styles.hidden
+  const clipStyle = useAnimatedStyle(() => ({ height: unrollHeight.value }))
+  const fullHeight = getSearchPillOccupiedHeight(headerHeight)
 
   return (
     <Animated.View
       aria-hidden={!isVisible}
       pointerEvents={isVisible ? 'box-none' : 'none'}
-      style={[styles.item, hostFlowStyle, pinnedStyle]}
+      style={[styles.item, { height: fullHeight, marginBottom: -fullHeight }, pinnedStyle]}
     >
-      <View
+      <Animated.View
         pointerEvents={isVisible ? 'auto' : 'none'}
-        style={[
-          styles.clip,
-          {
-            height: isVisible ? SEARCH_PILL_HEIGHT : 0,
-            top: headerHeight + PLAYLIST_CONTENT_GAP,
-          },
-        ]}
+        style={[styles.clip, clipStyle, { top: getSearchPillTopOffset(headerHeight) }]}
       >
         <PlaylistSearchPill isVisible={isVisible} />
-      </View>
+      </Animated.View>
     </Animated.View>
   )
 }
 
 const styles = StyleSheet.create({
   // The field is pinned to the header line: its top edge always sits below the
-  // islands, and the full height is present only while the pill is revealed.
+  // islands, and only the animated clip height decides how much is visible.
   clip: {
     left: 0,
     overflow: 'hidden',
     position: 'absolute',
     right: 0,
   },
-  hidden: { height: 0, marginBottom: 0 },
   item: {
     marginHorizontal: SLIDER_REST_INSET,
     zIndex: 2,

@@ -1,42 +1,62 @@
 import { Gesture, type GestureType } from 'react-native-gesture-handler'
-import { type SharedValue } from 'react-native-reanimated'
+import { type SharedValue, withTiming } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { resolvePullGesturePhase } from './searchPillInput'
-import { isSearchPillRevealPull } from './searchPillStretch'
+import {
+  getContentPullTranslation,
+  getSearchPillUnrollHeight,
+  isSearchPillRevealPull,
+  SEARCH_PILL_HEIGHT,
+  SEARCH_PILL_SETTLE_CONFIG,
+} from './searchPillStretch'
 
 interface PullRevealGestureParams {
+  /** Downward content translation (dp) driven by the damped pull. */
+  contentPull: SharedValue<number>
   isPullActive: SharedValue<boolean>
   isRevealed: SharedValue<boolean>
   previousOffset: SharedValue<number>
-  revealAfterDelay: () => void
+  /** Cover top reserve: the translation ceiling that keeps the gap filled. */
+  reserve: number
   scrollY: SharedValue<number>
+  setVisible: (isVisible: boolean) => void
   touchStartY: SharedValue<number>
+  /** Visible clip height of the unrolling search field. */
+  unrollHeight: SharedValue<number>
 }
 
 /**
  * Pull-to-reveal gesture for the in-flow search pill, the sole reveal input: a
  * manual-activation pan over the list starts only when the list is at its top
- * and the user drags downward. The gesture is measurement-only: it never moves
- * the content, and crossing the threshold commits the reveal, which the JS side
- * flips visible after a fixed pause. Momentum scroll events cannot re-activate
- * it because a pan only starts from touches, not from the list's inertia.
- * @param params - Reveal state, the list offset and the delayed reveal handoff.
+ * and the user drags downward. The pull drives two consumers of the same damped
+ * progress: the content slides down within the cover's top reserve, and past a
+ * small start threshold the pill unrolls from a strip. Crossing the completion
+ * threshold animates the field to full and settles the content, both with a
+ * non-oscillating timing config. Releasing below completion retracts the strip
+ * completely. Momentum cannot activate the pan, so inertia never reveals.
+ * @param params - Reveal state, the pull progress consumers and the list offset.
+ * @param params.contentPull - Downward content translation driven by the pull.
  * @param params.isPullActive - Set while the gesture owns the pull phase.
  * @param params.isRevealed - Whether the pill reveal is committed.
  * @param params.previousOffset - Scroll bookkeeping mirror, kept fresh so the
  *   first scroll event after the handoff cannot compute a stale velocity.
- * @param params.revealAfterDelay - JS-side delayed binary reveal.
+ * @param params.reserve - Cover top reserve, capping the content translation.
  * @param params.scrollY - Live list offset, read on the UI thread.
+ * @param params.setVisible - JS-side visible flag setter.
  * @param params.touchStartY - Absolute Y of the touch-down, per gesture.
+ * @param params.unrollHeight - Visible clip height of the unrolling field.
  * @returns The pan gesture to attach over the scrolling list.
  */
 export const createPullRevealGesture = ({
+  contentPull,
   isPullActive,
   isRevealed,
   previousOffset,
-  revealAfterDelay,
+  reserve,
   scrollY,
+  setVisible,
   touchStartY,
+  unrollHeight,
 }: PullRevealGestureParams): GestureType =>
   Gesture.Pan()
     .manualActivation(true)
@@ -66,13 +86,24 @@ export const createPullRevealGesture = ({
     .onUpdate(event => {
       'worklet'
       if (isRevealed.value) return
-      if (!isSearchPillRevealPull(event.translationY)) return
+
+      const pull = event.translationY
+      contentPull.value = getContentPullTranslation(pull, reserve)
+      unrollHeight.value = getSearchPillUnrollHeight(pull)
+
+      if (!isSearchPillRevealPull(pull)) return
 
       isRevealed.value = true
-      scheduleOnRN(revealAfterDelay)
+      unrollHeight.value = withTiming(SEARCH_PILL_HEIGHT, SEARCH_PILL_SETTLE_CONFIG)
+      contentPull.value = withTiming(0, SEARCH_PILL_SETTLE_CONFIG)
+      scheduleOnRN(setVisible, true)
     })
     .onFinalize(() => {
       'worklet'
       isPullActive.value = false
       previousOffset.value = scrollY.value
+      if (isRevealed.value) return
+
+      if (unrollHeight.value > 0) unrollHeight.value = withTiming(0, SEARCH_PILL_SETTLE_CONFIG)
+      if (contentPull.value > 0) contentPull.value = withTiming(0, SEARCH_PILL_SETTLE_CONFIG)
     })

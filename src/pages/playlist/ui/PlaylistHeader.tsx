@@ -16,8 +16,9 @@ import { PlaylistHeroGradient } from './PlaylistHeroGradient'
  * @param props.artwork - Playlist artwork URI, or null/undefined without artwork.
  * @param props.controls - Composed hero controls row.
  * @param props.description - Playlist description, if any.
- * @param props.headerImageHeight - Capped hero cover height.
+ * @param props.headerImageHeight - Capped visible hero cover height.
  * @param props.palette - Resolved artwork palette.
+ * @param props.reserveHeight - Cropped top reserve that fills the pull gap.
  * @param props.title - Playlist title.
  */
 export const PlaylistHeader = ({
@@ -26,6 +27,7 @@ export const PlaylistHeader = ({
   description,
   headerImageHeight,
   palette,
+  reserveHeight,
   title,
 }: {
   artwork: null | string | undefined
@@ -33,13 +35,18 @@ export const PlaylistHeader = ({
   description?: string
   headerImageHeight: number
   palette: ArtworkPaletteResult
+  reserveHeight: number
   title: string
 }) => {
   const headerStyles = createHeaderStyles(palette)
 
   return (
     <View>
-      <PlaylistHeroCover artwork={artwork} height={headerImageHeight} />
+      <PlaylistHeroCover
+        artwork={artwork}
+        height={headerImageHeight}
+        reserveHeight={reserveHeight}
+      />
       <View style={headerStyles.gradientZone}>
         <PlaylistHeroGradient backgroundColor={palette.dominant} />
         <Text style={headerStyles.title}>{title}</Text>

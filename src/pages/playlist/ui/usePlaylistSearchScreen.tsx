@@ -1,9 +1,10 @@
 import { useHeaderHeight } from 'expo-router/react-navigation'
 import { type ReactElement, useMemo } from 'react'
 import { type GestureType } from 'react-native-gesture-handler'
-import { type useAnimatedScrollHandler } from 'react-native-reanimated'
+import { type SharedValue, type useAnimatedScrollHandler } from 'react-native-reanimated'
 import { FAVORITES_PLAYLIST } from 'entities/playlist'
 import { type SermonData } from 'entities/sermon'
+import { getSearchPillOccupiedHeight } from '../lib/searchPillStretch'
 import { useCollapsingHeader } from '../lib/useCollapsingHeader'
 import { usePlaylistSearchFilter } from '../lib/usePlaylistSearchFilter'
 import { PlaylistSearchItem } from './PlaylistSearchItem'
@@ -15,10 +16,14 @@ const FAVORITES_EMPTY_MESSAGE = 'В избранном пока пусто'
 export interface PlaylistSearchScreenState {
   /** Full playlist rows: what the hero's offline button and menus cache. */
   allTracksData: TracksListData
+  /** Downward header translation driven by the pull gesture. */
+  contentPull: SharedValue<number>
   emptyMessage?: string
   headerImageHeight: number
   /** Pan over the scrolling list that starts the pull-to-reveal at the top. */
   pullGesture: GestureType
+  /** Cropped cover top reserve: the full pill occupied height. */
+  reserveHeight: number
   scrollHandler: ReturnType<typeof useAnimatedScrollHandler>
   /** In-flow pill, rendered above the hero inside the list header. */
   searchItem: ReactElement
@@ -41,11 +46,22 @@ export const usePlaylistSearchScreen = (
   playlistId: string,
 ): PlaylistSearchScreenState => {
   const { filteredSermons, isFilterActive, isQueryEmpty } = usePlaylistSearchFilter(sermons)
-  const { headerImageHeight, isSearchVisible, pullGesture, scrollHandler, scrollY } =
-    useCollapsingHeader()
   // The list content starts under the transparent native header (the islands'
   // home), so the revealed pill must include that height to emerge below it.
   const headerHeight = useHeaderHeight()
+  // One source for the reserve and the pill geometry: the full height the field
+  // occupies at its final position. The cover reserves exactly this much above
+  // its edge, so a full pull fits the whole field over cover artwork.
+  const reserveHeight = getSearchPillOccupiedHeight(headerHeight)
+  const {
+    contentPull,
+    headerImageHeight,
+    isSearchVisible,
+    pullGesture,
+    scrollHandler,
+    scrollY,
+    unrollHeight,
+  } = useCollapsingHeader(reserveHeight)
 
   const allTracksData = useMemo(() => buildTracksListData(sermons, artwork), [sermons, artwork])
   const tracksListData = useMemo(
@@ -63,14 +79,17 @@ export const usePlaylistSearchScreen = (
       isPinned={!isQueryEmpty}
       headerHeight={headerHeight}
       isVisible={isSearchVisible}
+      unrollHeight={unrollHeight}
     />
   )
 
   return {
     allTracksData,
+    contentPull,
     emptyMessage,
     headerImageHeight,
     pullGesture,
+    reserveHeight,
     scrollHandler,
     searchItem,
     tracksListData,
