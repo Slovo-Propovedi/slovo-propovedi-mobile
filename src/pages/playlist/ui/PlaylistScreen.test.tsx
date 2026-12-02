@@ -56,6 +56,20 @@ const mockUseIsLocalPlaylist = jest.fn()
 const mockOpenAddAllToPlaylist = jest.fn()
 const mockOpenAddToPlaylist = jest.fn()
 const mockUseScreenTransitionTracking = jest.fn()
+const mockCanGoBack = jest.fn(() => false)
+const mockPathname = jest.fn(() => '/listen')
+const mockRouterBack = jest.fn()
+const mockRouterReplace = jest.fn()
+const mockSendShareLink = jest.fn()
+const mockUsePlaylistShare = jest.fn((..._args: unknown[]) => ({
+  canShare: true,
+  closeShareModal: jest.fn(),
+  copyShareLink: jest.fn(),
+  isShareModalVisible: false,
+  openShareModal: jest.fn(),
+  sendShareLink: mockSendShareLink,
+  shareUrl: null,
+}))
 
 // The tour drives the row menu through the screen's registrations; the modal
 // itself is irrelevant here, so keep it unmounted and spy on the open handler.
@@ -67,18 +81,37 @@ jest.mock('features/add-to-playlist', () => ({
   }),
 }))
 
-// Keep the real onboarding UI (the first row's target wrapper) but spy on the
+// Keep the real onboarding UI but surface target ids as text and spy on the
 // action registrar so tests can invoke what the tour would perform.
 jest.mock('features/onboarding', () => {
   const actual = jest.requireActual('features/onboarding')
-  return { ...actual, useTourActionRegistrar: jest.fn() }
+  const { Text } = jest.requireActual('react-native')
+  return {
+    ...actual,
+    OnboardingTarget: ({ children, id }: { children: React.ReactNode; id?: string }) => (
+      <>
+        {id === undefined ? null : <Text>{`ONBOARDING_TARGET:${id}`}</Text>}
+        {children}
+      </>
+    ),
+    useTourActionRegistrar: jest.fn(),
+  }
 })
 
 jest.mock('expo-router', () => ({
+  router: {
+    back: () => mockRouterBack(),
+    canGoBack: () => mockCanGoBack(),
+    replace: (href: unknown) => mockRouterReplace(href),
+  },
   useLocalSearchParams: () => mockParams,
   useNavigation: () => ({ setOptions: mockSetOptions }),
-  usePathname: () => '/listen',
+  usePathname: () => mockPathname(),
   useRouter: () => ({ replace: mockReplace, setParams: jest.fn() }),
+}))
+
+jest.mock('../lib/usePlaylistShare', () => ({
+  usePlaylistShare: (...args: unknown[]) => mockUsePlaylistShare(...args),
 }))
 
 jest.mock('expo-router/react-navigation', () => ({
@@ -378,19 +411,30 @@ const renderScreen = async (ctx?: ReturnType<typeof createCtx>) => {
   return renderWithProviders(<PlaylistScreen />, { ctx: c })
 }
 
-const renderHeaderMenu = async (ctx: ReturnType<typeof createCtx>) => {
-  const headerRightCall = mockSetOptions.mock.calls.find(
-    ([opts]: [{ headerRight?: unknown }]) => typeof opts.headerRight === 'function',
+const getHeaderSlot = (slot: 'headerLeft' | 'headerRight') => {
+  const call = mockSetOptions.mock.calls.find(
+    ([opts]: [{ headerLeft?: unknown; headerRight?: unknown }]) => typeof opts[slot] === 'function',
   )
-  if (!headerRightCall) throw new Error('headerRight was not set via navigation options')
-  const HeaderRight = headerRightCall[0].headerRight as ComponentType
+  if (!call) throw new Error(`${slot} was not set via navigation options`)
+  return call[0][slot] as ComponentType
+}
+
+const renderHeaderMenu = async (ctx: ReturnType<typeof createCtx>) => {
+  const HeaderRight = getHeaderSlot('headerRight')
   return renderWithProviders(<HeaderRight />, { ctx })
+}
+
+const renderBackIsland = async (ctx: ReturnType<typeof createCtx>) => {
+  const HeaderLeft = getHeaderSlot('headerLeft')
+  return renderWithProviders(<HeaderLeft />, { ctx })
 }
 
 /* ── Tests ─────────────────────────────────────────────────────────── */
 
 beforeEach(() => {
   mockUseIsLocalPlaylist.mockReturnValue(false)
+  mockPathname.mockReturnValue('/listen')
+  mockCanGoBack.mockReturnValue(false)
 })
 
 describe('<PlaylistScreen>', () => {
@@ -629,15 +673,19 @@ describe('<PlaylistScreen>', () => {
     expect(queryByLabelText(SHOW_DESCRIPTION_LABEL)).toBeNull()
   })
 
-  test('sets the header right menu via navigation options', async () => {
+  test('sets both glass islands via navigation options', async () => {
     const ctx = createCtx()
     dynamicSectionsAtom(ctx, [makeSection()])
 
     await renderScreen(ctx)
 
+    const hasHeaderLeft = mockSetOptions.mock.calls.some(
+      ([opts]: [{ headerLeft?: unknown }]) => typeof opts.headerLeft === 'function',
+    )
     const hasHeaderRight = mockSetOptions.mock.calls.some(
       ([opts]: [{ headerRight?: unknown }]) => typeof opts.headerRight === 'function',
     )
+    expect(hasHeaderLeft).toBe(true)
     expect(hasHeaderRight).toBe(true)
   })
 
@@ -672,6 +720,91 @@ describe('<PlaylistScreen>', () => {
 
     expect(getByTestId(`${PLAYING_INDICATOR_PREFIX}${SERMON_1.title}`)).toBeTruthy()
     expect(queryByTestId(`${PLAYING_INDICATOR_PREFIX}${SERMON_2.title}`)).toBeNull()
+  })
+})
+
+describe('<PlaylistScreen> glass top-bar islands', () => {
+  const BACK_LABEL = 'Назад'
+  const HELP_LABEL = 'Онбординг и помощь'
+  const SHARE_LABEL = 'Поделиться плейлистом'
+  const EDIT_LABEL = 'Редактировать плейлист'
+  const MENU_TARGET_TEXT = 'ONBOARDING_TARGET:playlist.menu'
+
+  const renderLoaded = async (ctx: ReturnType<typeof createCtx>) => {
+    dynamicSectionsAtom(ctx, [makeSection()])
+    return renderScreen(ctx)
+  }
+
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockParams.playlist = PLAYLIST_ID
+  })
+
+  test('back island falls back to the listen route on the listen stack', async () => {
+    mockPathname.mockReturnValue('/listen/playlist')
+    mockCanGoBack.mockReturnValue(false)
+    const ctx = createCtx()
+    await renderLoaded(ctx)
+
+    const back = await renderBackIsland(ctx)
+    await fireEvent.press(back.getByLabelText(BACK_LABEL))
+
+    expect(mockRouterReplace).toHaveBeenCalledWith('/listen')
+  })
+
+  test('back island falls back to the search route on the search stack', async () => {
+    mockPathname.mockReturnValue('/search/playlist')
+    mockCanGoBack.mockReturnValue(false)
+    const ctx = createCtx()
+    await renderLoaded(ctx)
+
+    const back = await renderBackIsland(ctx)
+    await fireEvent.press(back.getByLabelText(BACK_LABEL))
+
+    expect(mockRouterReplace).toHaveBeenCalledWith('/search')
+  })
+
+  test('actions island exposes help, share and the playlist.menu target', async () => {
+    const ctx = createCtx()
+    await renderLoaded(ctx)
+
+    const actions = await renderHeaderMenu(ctx)
+
+    expect(actions.getByLabelText(HELP_LABEL)).toBeTruthy()
+    expect(actions.getByRole('button', { name: SHARE_LABEL })).toBeTruthy()
+    expect(actions.getByText(MENU_TARGET_TEXT)).toBeTruthy()
+  })
+
+  test('share island button triggers the direct share flow', async () => {
+    const ctx = createCtx()
+    await renderLoaded(ctx)
+
+    const actions = await renderHeaderMenu(ctx)
+    await fireEvent.press(actions.getByRole('button', { name: SHARE_LABEL }))
+
+    expect(mockSendShareLink).toHaveBeenCalledTimes(1)
+  })
+
+  test('shows the edit pencil for a local non-favorites playlist', async () => {
+    const ctx = createCtx()
+    myPlaylistsAtom(ctx, [
+      FAVORITES_PLAYLIST,
+      { id: PLAYLIST_ID, sermonIds: [SERMON_1.id], sermons: [SERMON_1], title: PLAYLIST_TITLE },
+    ])
+    await renderLoaded(ctx)
+
+    const actions = await renderHeaderMenu(ctx)
+
+    expect(actions.getByLabelText(EDIT_LABEL)).toBeTruthy()
+  })
+
+  test('hides the edit pencil for a server playlist', async () => {
+    const ctx = createCtx()
+    await renderLoaded(ctx)
+
+    const actions = await renderHeaderMenu(ctx)
+
+    expect(actions.queryByLabelText(EDIT_LABEL)).toBeNull()
   })
 })
 

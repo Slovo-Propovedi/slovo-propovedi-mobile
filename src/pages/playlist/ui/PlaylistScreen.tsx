@@ -75,7 +75,9 @@ export const PlaylistScreen = () => {
 
   usePlaylistNavigationOptions({
     headerIconColor,
+    isLight,
     onAddAllToPlaylist: openAddAllToPlaylist,
+    paletteColors: palette.colors,
     playlist,
     title,
     tracksListData,

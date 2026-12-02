@@ -15,10 +15,9 @@ import { type PlaylistHeaderMenuProps } from './PlaylistHeaderMenu.types'
 import { PlaylistHeaderMenuDropdown } from './PlaylistHeaderMenuDropdown'
 import { PlaylistShareModal } from './PlaylistShareModal'
 
-const DEFAULT_MENU_LABEL = 'Меню плейлиста'
-
 export const PlaylistHeaderMenu = ({
-  accessibilityLabel = DEFAULT_MENU_LABEL,
+  accessibilityLabel = 'Меню плейлиста',
+  beforeMenu,
   iconColor,
   isEditEnabled = false,
   onAddAllToPlaylist,
@@ -70,6 +69,7 @@ export const PlaylistHeaderMenu = ({
       <PlaylistHeaderActions
         buttonRef={buttonRef}
         iconColor={iconColor}
+        beforeMenu={beforeMenu}
         playlistId={playlist.id}
         onOpenMenu={handleOpenMenu}
         accessibilityLabel={accessibilityLabel}

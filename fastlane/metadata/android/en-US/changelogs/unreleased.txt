@@ -10,3 +10,4 @@ Search history: storage cap
 Lists: bar collapses on scroll
 Mini-player text scrolls
 Web: keyboard overlays bar/player
+Playlist: glass top bar
