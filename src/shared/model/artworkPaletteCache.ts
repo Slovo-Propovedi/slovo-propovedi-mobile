@@ -9,7 +9,17 @@ import { setCachedJson } from '../lib/cache/setCachedJson'
 // revisits, keeps the stored JSON small, and is recomputable at any time.
 export const ARTWORK_PALETTE_CACHE_LIMIT = 50
 
-const artworkPaletteEntrySchema = z.object({ dominant: z.string() })
+// Bumped whenever the extraction meaning changes. Version 2 stores the
+// bottom-strip dominant instead of the whole-image dominant; legacy entries
+// fail hydration and are re-extracted on the next visit exactly once. A bump is
+// required rather than waiting for LRU write-through: cache hits skip
+// extraction entirely, so old whole-image colors would otherwise never refresh.
+const ARTWORK_PALETTE_CACHE_VERSION = 2
+
+const artworkPaletteEntrySchema = z.object({
+  dominant: z.string(),
+  version: z.literal(ARTWORK_PALETTE_CACHE_VERSION),
+})
 
 const artworkPaletteCacheSchema = z.record(z.string(), artworkPaletteEntrySchema)
 
@@ -26,7 +36,7 @@ const withEntry = (
 ): ArtworkPaletteCache => {
   const next = { ...cache }
   delete next[artworkUri]
-  next[artworkUri] = { dominant }
+  next[artworkUri] = { dominant, version: ARTWORK_PALETTE_CACHE_VERSION }
 
   const keys = Object.keys(next)
   if (keys.length <= ARTWORK_PALETTE_CACHE_LIMIT) return next

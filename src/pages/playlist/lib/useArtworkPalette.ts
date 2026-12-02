@@ -1,10 +1,9 @@
 import { useAction, useAtom } from '@reatom/npm-react'
 import { useEffect, useState } from 'react'
-import { getColors } from 'react-native-image-colors'
 import { artworkPaletteCacheAtom, rememberArtworkPalette } from 'shared/model'
-import { getThumbnailUri } from 'shared/ui'
 import { COLORS } from 'shared/ui/theme'
 import { type ArtworkPaletteColors, derivePaletteColors, pickDominantColor } from './paletteColors'
+import { readArtworkPalette } from './readArtworkPalette'
 
 /**
  * Dark neutral base painted before an unknown artwork's palette resolves. A
@@ -34,30 +33,11 @@ const brandPalette = (): ArtworkPaletteResult => resolvedPalette(COLORS.primary)
 
 const pendingPalette = (): ArtworkPaletteResult => resolvedPalette(PRE_PALETTE_BACKGROUND)
 
-const readColors = (uri: string) =>
-  getColors(uri, { cache: true, fallback: COLORS.primary, key: uri })
-
 /**
- * Reads the palette from the card-size thumbnail: the native loader would
- * download the full-size artwork (1–1.7 MB) and leave the page on the dark
- * pending frame for 15–20 s on a cold start. The wash color difference from the
- * original is imperceptible. Custom/local URIs (no thumbnail convention) and a
- * thumbnail that fails to decode fall back to the original.
- * @param artwork - Artwork URI.
- */
-const readPaletteColors = async (artwork: string) => {
-  const thumbnail = getThumbnailUri(artwork)
-  if (!thumbnail) return readColors(artwork)
-
-  try {
-    return await readColors(thumbnail)
-  } catch {
-    return readColors(artwork)
-  }
-}
-
-/**
- * Extracts the artwork's dominant color and derives readable on-artwork colors.
+ * Extracts the artwork's palette and derives readable on-artwork colors.
+ *
+ * The palette comes from the artwork's bottom strip (see `readArtworkPalette`),
+ * so the gradient blends into the color the artwork ends with.
  *
  * A URI already in the persisted cache (keyed by artwork URI, shared across
  * playlists) resolves immediately — no pending frame, no fade-in. A cache miss
@@ -96,7 +76,7 @@ export const useArtworkPalette = (artwork: null | string | undefined): ArtworkPa
 
     void (async () => {
       try {
-        const result = await readPaletteColors(artwork)
+        const result = await readArtworkPalette(artwork)
         if (cancelled) return
 
         const dominant = pickDominantColor(result, COLORS.primary)

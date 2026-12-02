@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { act, waitFor } from '@testing-library/react-native'
+import { ImageManipulator } from 'expo-image-manipulator'
 import { getColors } from 'react-native-image-colors'
 import { ARTWORK_PALETTE_CACHE } from 'shared/config'
 import { getSharedTestCtx, mockConsole, renderHookWithProviders } from 'shared/mocks'
@@ -9,10 +10,20 @@ import { derivePaletteColors } from './paletteColors'
 import { PRE_PALETTE_BACKGROUND, useArtworkPalette } from './useArtworkPalette'
 
 const mockGetColors = jest.mocked(getColors)
+const mockManipulate = jest.mocked(ImageManipulator.manipulate)
+const manipulatorMock = jest.requireMock<{
+  __resetManipulatorMock: () => void
+  __setImageSize: (size: { height: number; width: number }) => void
+  __setLoadError: (error: Error | null) => void
+}>('expo-image-manipulator')
 const ARTWORK_URL = 'https://example.com/artwork.jpg'
 const ARTWORK_UUID = '7e050797-10c8-4849-9dfb-103eac0472eb'
 const STORED_ARTWORK_URL = `https://minio.example.com/files/${ARTWORK_UUID}.jpg`
 const THUMBNAIL_URL = `https://minio.example.com/files/thumbs/${ARTWORK_UUID}.webp`
+const BOTTOM_STRIP_URI = 'file://mock/artwork-bottom-strip.png'
+const BOTTOM_STRIP_KEY_SUFFIX = '#bottom-strip'
+// Bump of the persisted palette-payload version that rules out pre-strip slots.
+const CACHE_VERSION = 2
 const BRAND_PALETTE = {
   colors: derivePaletteColors(COLORS.primary),
   dominant: COLORS.primary,
@@ -26,7 +37,12 @@ const seedCache = (entries: Record<string, string>) =>
   AsyncStorage.setItem(
     ARTWORK_PALETTE_CACHE,
     JSON.stringify(
-      Object.fromEntries(Object.entries(entries).map(([uri, dominant]) => [uri, { dominant }])),
+      Object.fromEntries(
+        Object.entries(entries).map(([uri, dominant]) => [
+          uri,
+          { dominant, version: CACHE_VERSION },
+        ]),
+      ),
     ),
   )
 
@@ -35,6 +51,7 @@ const flushAsync = () => new Promise<void>(resolve => setTimeout(resolve, 0))
 describe('useArtworkPalette', () => {
   beforeEach(async () => {
     jest.clearAllMocks()
+    manipulatorMock.__resetManipulatorMock()
     await AsyncStorage.clear()
     artworkPaletteCacheAtom(getSharedTestCtx(), {})
   })
@@ -58,16 +75,26 @@ describe('useArtworkPalette', () => {
     expect(result.current).toEqual(PENDING_PALETTE)
   })
 
-  test('extracts the dominant color, derives contrast colors, and caches it', async () => {
+  test('extracts the bottom-strip dominant, derives contrast colors, and caches it', async () => {
+    manipulatorMock.__setImageSize({ height: 800, width: 1000 })
+
     const { result } = await renderHookWithProviders(() => useArtworkPalette(ARTWORK_URL))
 
     await waitFor(() => {
       expect(result.current.dominant).toBe('#f16031')
     })
-    expect(mockGetColors).toHaveBeenCalledWith(ARTWORK_URL, {
+    expect(mockManipulate).toHaveBeenCalledWith(ARTWORK_URL)
+    const context = mockManipulate.mock.results[0].value
+    expect(context.crop).toHaveBeenCalledWith({
+      height: 10,
+      originX: 0,
+      originY: 790,
+      width: 1000,
+    })
+    expect(mockGetColors).toHaveBeenCalledWith(BOTTOM_STRIP_URI, {
       cache: true,
       fallback: COLORS.primary,
-      key: ARTWORK_URL,
+      key: `${ARTWORK_URL}${BOTTOM_STRIP_KEY_SUFFIX}`,
     })
     expect(result.current.colors).toEqual({
       isDark: true,
@@ -77,7 +104,7 @@ describe('useArtworkPalette', () => {
     })
     await waitFor(async () => {
       expect(JSON.parse((await AsyncStorage.getItem(ARTWORK_PALETTE_CACHE)) ?? 'null')).toEqual({
-        [ARTWORK_URL]: { dominant: '#f16031' },
+        [ARTWORK_URL]: { dominant: '#f16031', version: CACHE_VERSION },
       })
     })
   })
@@ -88,16 +115,47 @@ describe('useArtworkPalette', () => {
     await waitFor(() => {
       expect(result.current.dominant).toBe('#f16031')
     })
+    expect(mockManipulate).toHaveBeenCalledWith(THUMBNAIL_URL)
+    expect(mockGetColors).toHaveBeenCalledWith(BOTTOM_STRIP_URI, {
+      cache: true,
+      fallback: COLORS.primary,
+      key: `${THUMBNAIL_URL}${BOTTOM_STRIP_KEY_SUFFIX}`,
+    })
+  })
+
+  test('falls back to whole-image extraction when the strip cannot be cropped', async () => {
+    const { warn } = mockConsole('warn')
+    manipulatorMock.__setLoadError(new Error('decode failed'))
+    mockGetColors.mockResolvedValueOnce({
+      average: '#123456',
+      darkMuted: '#123456',
+      darkVibrant: '#123456',
+      dominant: '#123456',
+      lightMuted: '#123456',
+      lightVibrant: '#123456',
+      muted: '#123456',
+      platform: 'android',
+      vibrant: '#123456',
+    })
+
+    const { result } = await renderHookWithProviders(() => useArtworkPalette(STORED_ARTWORK_URL))
+
+    await waitFor(() => {
+      expect(result.current.dominant).toBe('#123456')
+    })
     expect(mockGetColors).toHaveBeenCalledWith(THUMBNAIL_URL, {
       cache: true,
       fallback: COLORS.primary,
       key: THUMBNAIL_URL,
     })
+    expect(mockGetColors).not.toHaveBeenCalledWith(BOTTOM_STRIP_URI, expect.anything())
+    expect(warn).not.toHaveBeenCalled()
   })
 
   test('falls back to the full-size original when the thumbnail decode rejects', async () => {
     const { warn } = mockConsole('warn')
     mockGetColors
+      .mockRejectedValueOnce(new Error('strip decode failed'))
       .mockRejectedValueOnce(new Error('thumbnail decode failed'))
       .mockResolvedValueOnce({
         average: '#123456',
@@ -117,6 +175,7 @@ describe('useArtworkPalette', () => {
       expect(result.current.dominant).toBe('#123456')
     })
     expect(mockGetColors.mock.calls.map(([uri]) => uri)).toEqual([
+      BOTTOM_STRIP_URI,
       THUMBNAIL_URL,
       STORED_ARTWORK_URL,
     ])
@@ -125,7 +184,7 @@ describe('useArtworkPalette', () => {
 
   test('falls back to the brand palette and warns when extraction rejects', async () => {
     const { warn } = mockConsole('warn')
-    mockGetColors.mockRejectedValueOnce(new Error('CORS'))
+    mockGetColors.mockRejectedValueOnce(new Error('CORS')).mockRejectedValueOnce(new Error('CORS'))
 
     const { result } = await renderHookWithProviders(() => useArtworkPalette(ARTWORK_URL))
 

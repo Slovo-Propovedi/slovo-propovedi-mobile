@@ -9,6 +9,9 @@ import {
 } from './artworkPaletteCache'
 
 const DOMINANT = '#123456'
+// Bump of the persisted palette-payload version that rules out pre-strip slots.
+const CACHE_VERSION = 2 as const
+const entry = (dominant: string) => ({ dominant, version: CACHE_VERSION })
 const uri = (index: number) => `https://example.com/artwork-${index}.jpg`
 
 const readStoredCache = async () =>
@@ -24,8 +27,8 @@ describe('artworkPaletteCache', () => {
 
     await rememberArtworkPalette(ctx, uri(1), DOMINANT)
 
-    expect(ctx.get(artworkPaletteCacheAtom)).toEqual({ [uri(1)]: { dominant: DOMINANT } })
-    expect(await readStoredCache()).toEqual({ [uri(1)]: { dominant: DOMINANT } })
+    expect(ctx.get(artworkPaletteCacheAtom)).toEqual({ [uri(1)]: entry(DOMINANT) })
+    expect(await readStoredCache()).toEqual({ [uri(1)]: entry(DOMINANT) })
   })
 
   test('evicts the least recently resolved entry once the cap is exceeded', async () => {
@@ -37,7 +40,7 @@ describe('artworkPaletteCache', () => {
     const cache = ctx.get(artworkPaletteCacheAtom)
     expect(Object.keys(cache)).toHaveLength(ARTWORK_PALETTE_CACHE_LIMIT)
     expect(cache[uri(0)]).toBeUndefined()
-    expect(cache[uri(ARTWORK_PALETTE_CACHE_LIMIT)]).toEqual({ dominant: DOMINANT })
+    expect(cache[uri(ARTWORK_PALETTE_CACHE_LIMIT)]).toEqual(entry(DOMINANT))
   })
 
   test('re-resolving an entry refreshes its recency', async () => {
@@ -50,11 +53,20 @@ describe('artworkPaletteCache', () => {
     await rememberArtworkPalette(ctx, uri(ARTWORK_PALETTE_CACHE_LIMIT), DOMINANT)
 
     const cache = ctx.get(artworkPaletteCacheAtom)
-    expect(cache[uri(0)]).toEqual({ dominant: DOMINANT })
+    expect(cache[uri(0)]).toEqual(entry(DOMINANT))
     expect(cache[uri(1)]).toBeUndefined()
   })
 
   test('hydrates the persisted map into the atom', async () => {
+    await AsyncStorage.setItem(ARTWORK_PALETTE_CACHE, JSON.stringify({ [uri(1)]: entry(DOMINANT) }))
+    const ctx = createCtx()
+
+    await hydrateArtworkPaletteCache(ctx)
+
+    expect(ctx.get(artworkPaletteCacheAtom)).toEqual({ [uri(1)]: entry(DOMINANT) })
+  })
+
+  test('drops whole-image entries written before the bottom-strip version', async () => {
     await AsyncStorage.setItem(
       ARTWORK_PALETTE_CACHE,
       JSON.stringify({ [uri(1)]: { dominant: DOMINANT } }),
@@ -63,19 +75,16 @@ describe('artworkPaletteCache', () => {
 
     await hydrateArtworkPaletteCache(ctx)
 
-    expect(ctx.get(artworkPaletteCacheAtom)).toEqual({ [uri(1)]: { dominant: DOMINANT } })
+    expect(ctx.get(artworkPaletteCacheAtom)).toEqual({})
   })
 
   test('keeps a fresher in-memory entry when hydration reads the same URI', async () => {
-    await AsyncStorage.setItem(
-      ARTWORK_PALETTE_CACHE,
-      JSON.stringify({ [uri(1)]: { dominant: DOMINANT } }),
-    )
+    await AsyncStorage.setItem(ARTWORK_PALETTE_CACHE, JSON.stringify({ [uri(1)]: entry(DOMINANT) }))
     const ctx = createCtx()
-    artworkPaletteCacheAtom(ctx, { [uri(1)]: { dominant: '#abcdef' } })
+    artworkPaletteCacheAtom(ctx, { [uri(1)]: entry('#abcdef') })
 
     await hydrateArtworkPaletteCache(ctx)
 
-    expect(ctx.get(artworkPaletteCacheAtom)[uri(1)]).toEqual({ dominant: '#abcdef' })
+    expect(ctx.get(artworkPaletteCacheAtom)[uri(1)]).toEqual(entry('#abcdef'))
   })
 })

@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The playlist background palette now comes from the artwork's bottom edge (the last 10 px) instead of the whole cover, so the hero gradient blends into the color the artwork actually ends with instead of jumping to an averaged dominant; playlists cached before this change repaint once from their cover on the next visit
 - Playlist screen gets an artwork-led hero: the blurred cover fades into the artwork's dominant color, the title sits on that seam, and a controls row adds an icon-only play pill, an offline button with live add/stop/cached states and a button that scrolls straight to the track list; the description expands from two lines with «ЕЩЁ», and the header/list rule became an inset divider aligned with the sliders' rest line
 - The playlist screen's top bar is now two floating glass islands over the artwork: back on the left, and help, edit (local playlists), share and the dots menu in one capsule on the right; the share button opens the QR share modal directly (the system share sheet stays one tap away inside it via «Отправить ссылку»), and the dots menu no longer carries a share item
 - The playlist screen's islands now stand as tall as the expanded mini-player (60 dp), the back chevron and the help/edit/share/menu glyphs grow one step inside unchanged buttons, and the hero offline/scroll glyphs grow one step inside the unchanged circles
