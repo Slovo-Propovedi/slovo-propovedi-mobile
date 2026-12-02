@@ -7,6 +7,7 @@ import { setBarCollapsed, useOrientationInsets } from 'shared/ui/layout'
 import { playlistSearchQueryAtom } from '../model'
 import { createPlaylistScrollHandler } from './createPlaylistScrollHandler'
 import { createPullRevealGesture } from './createPullRevealGesture'
+import { useSearchPillReveal } from './useSearchPillReveal'
 
 // The cover keeps the proportions of an average phone on larger screens and
 // shrinks with the viewport on smaller ones.
@@ -15,12 +16,10 @@ const REFERENCE_SCREEN_HEIGHT = 900
 const BASE_IMAGE_HEIGHT_RATIO = 0.5
 
 interface UseCollapsingHeaderResult {
-  /** Downward translation (dp) of the scroll content while the user pulls. */
-  contentPull: SharedValue<number>
   headerImageHeight: number
   /** Fully revealed: the only state where the pill accepts touches. */
   isSearchVisible: boolean
-  /** Pan over the list that owns the pull-to-reveal phase at the top. */
+  /** Pan over the list that measures the pull-to-reveal at the top. */
   pullGesture: ReturnType<typeof createPullRevealGesture>
   scrollHandler: ReturnType<typeof useAnimatedScrollHandler>
   scrollY: SharedValue<number>
@@ -42,11 +41,11 @@ export const useCollapsingHeader = (): UseCollapsingHeaderResult => {
   const isSearchQueryEmpty = searchQuery.trim().length === 0
   const isSearchQueryEmptySv = useSharedValue(isSearchQueryEmpty)
   const [isSearchVisible, setIsSearchVisible] = useState(false)
+  const { cancelReveal, revealAfterDelay } = useSearchPillReveal(setIsSearchVisible)
   const isRevealedSv = useSharedValue(false)
-  const contentPull = useSharedValue(0)
-  // The pull gesture owns the yield while active; the scroll worklet reads this
-  // to stay out of the way. `previousOffsetSv` keeps the direction fallback
-  // fresh across the handoff.
+  // The pull gesture owns the decision while active; the scroll worklet reads
+  // this to stay out of the way. `previousOffsetSv` keeps the direction
+  // fallback fresh across the handoff.
   const isPullGestureActiveSv = useSharedValue(false)
   const previousOffsetSv = useSharedValue(0)
   const touchStartYSv = useSharedValue(0)
@@ -58,26 +57,33 @@ export const useCollapsingHeader = (): UseCollapsingHeaderResult => {
   const pullGesture = useMemo(
     () =>
       createPullRevealGesture({
-        contentPull,
         isPullActive: isPullGestureActiveSv,
         isRevealed: isRevealedSv,
         previousOffset: previousOffsetSv,
+        revealAfterDelay,
         scrollY,
-        setVisible: setIsSearchVisible,
         touchStartY: touchStartYSv,
       }),
-    [contentPull, isPullGestureActiveSv, isRevealedSv, previousOffsetSv, scrollY, touchStartYSv],
+    [
+      isPullGestureActiveSv,
+      isRevealedSv,
+      previousOffsetSv,
+      revealAfterDelay,
+      scrollY,
+      touchStartYSv,
+    ],
   )
 
   const scrollHandler = useAnimatedScrollHandler(
     createPlaylistScrollHandler({
       applyBarCollapsed,
-      contentPull,
+      cancelReveal,
       isPullActive: isPullGestureActiveSv,
       isQueryEmpty: isSearchQueryEmptySv,
       isRevealed: isRevealedSv,
       isSuspended: isSuspendedSv,
       previousOffset: previousOffsetSv,
+      revealAfterDelay,
       scrollY,
       setVisible: setIsSearchVisible,
       wasBarCollapsed: wasBarCollapsedSv,
@@ -92,12 +98,5 @@ export const useCollapsingHeader = (): UseCollapsingHeaderResult => {
     isSearchQueryEmptySv.value = isSearchQueryEmpty
   }, [isSearchQueryEmpty, isSearchQueryEmptySv])
 
-  return {
-    contentPull,
-    headerImageHeight,
-    isSearchVisible,
-    pullGesture,
-    scrollHandler,
-    scrollY,
-  }
+  return { headerImageHeight, isSearchVisible, pullGesture, scrollHandler, scrollY }
 }

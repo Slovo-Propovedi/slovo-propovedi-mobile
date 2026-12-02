@@ -15,6 +15,7 @@ const shared = (value: number) => ({ value }) as unknown as SharedValue<number>
 // Fractions the device actually reports for a MIUI status bar + native header.
 const HEADER_HEIGHT = 90.1818
 const TOP_GAP = INDENTS.low
+const FULL_HEIGHT = HEADER_HEIGHT + TOP_GAP + SEARCH_PILL_HEIGHT
 
 const renderItem = (
   overrides: {
@@ -66,7 +67,7 @@ describe('<PlaylistSearchItem>', () => {
 
     expect(hosts).toHaveLength(1)
     expect(hosts[0].props.pointerEvents).toBe('none')
-    expect(StyleSheet.flatten(hosts[0].props.style)).toMatchObject({ height: 0 })
+    expect(StyleSheet.flatten(hosts[0].props.style)).toMatchObject({ height: 0, marginBottom: 0 })
   })
 
   test('a pull below the reveal threshold cannot expose a sliver of the pill', async () => {
@@ -91,7 +92,24 @@ describe('<PlaylistSearchItem>', () => {
   test('revealed host clears the native header, the gap and the pill in one step', async () => {
     const style = await getHostStyle({ isVisible: true })
 
-    expect(style.height).toBe(HEADER_HEIGHT + TOP_GAP + SEARCH_PILL_HEIGHT)
+    expect(style.height).toBe(FULL_HEIGHT)
+  })
+
+  test('the revealed pill contributes no flow height: the cover never shifts', async () => {
+    // The host occupies its full height but compensates it with an equal
+    // negative bottom margin, so the hero starts on the same line whether the
+    // pill is hidden or revealed.
+    const hidden = await getHostStyle({ isVisible: false })
+    const revealed = await getHostStyle({ isVisible: true })
+
+    expect(hidden.height + (hidden.marginBottom ?? 0)).toBe(0)
+    expect(revealed.height + revealed.marginBottom).toBe(0)
+  })
+
+  test('the revealed pill paints above the cover', async () => {
+    const style = await getHostStyle({ isVisible: true })
+
+    expect(style.zIndex).toBe(2)
   })
 
   test('the field appears already fully open, anchored below the islands', async () => {

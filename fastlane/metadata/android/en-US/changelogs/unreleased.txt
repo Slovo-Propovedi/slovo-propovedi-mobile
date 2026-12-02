@@ -13,4 +13,4 @@ Playlist: search, gradient
 Dividers, row dots
 Playlist: no white flash
 Playlist: gradient color fix
-Playlist: instant pull-down pill
+Playlist: static pull-down pill

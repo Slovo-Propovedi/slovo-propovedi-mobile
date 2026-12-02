@@ -6,14 +6,11 @@ import {
   type StyleProp,
   StyleSheet,
   Text,
+  View,
   type ViewStyle,
 } from 'react-native'
 import { GestureDetector, type GestureType } from 'react-native-gesture-handler'
-import Animated, {
-  type SharedValue,
-  type useAnimatedScrollHandler,
-  useAnimatedStyle,
-} from 'react-native-reanimated'
+import Animated, { type useAnimatedScrollHandler } from 'react-native-reanimated'
 import { useScreenChromePadding } from 'shared/ui/layout'
 import { INDENTS } from 'shared/ui/theme'
 import { PlaylistTrackSeparator } from './PlaylistTrackSeparator'
@@ -24,8 +21,6 @@ const DEFAULT_EMPTY_MESSAGE = 'Этот плейлист пустой'
 export const PlaylistTrackList = forwardRef<
   FlatList<TracksListData[number]>,
   {
-    /** Downward content translation (dp) while the user pulls at the top. */
-    contentPull: SharedValue<number>
     data: TracksListData
     emptyMessage?: string
     headerElement: ReactElement
@@ -42,7 +37,6 @@ export const PlaylistTrackList = forwardRef<
 >(
   (
     {
-      contentPull,
       data,
       emptyMessage = DEFAULT_EMPTY_MESSAGE,
       headerElement,
@@ -56,11 +50,6 @@ export const PlaylistTrackList = forwardRef<
     ref,
   ) => {
     const { bottomChromeHeight, topChromeHeight } = useScreenChromePadding()
-    // The yield is a wrapper transform, not a scroll offset: the list keeps its
-    // real `scrollY` (bar collapse, pinning) while the content visibly resists.
-    const pullStyle = useAnimatedStyle(() => ({
-      transform: [{ translateY: contentPull.value }],
-    }))
     // FlatList needs a stable component identity: memoize the separator for the
     // palette color instead of recreating it on every render.
     const Separator = useMemo(
@@ -72,7 +61,9 @@ export const PlaylistTrackList = forwardRef<
 
     return (
       <GestureDetector gesture={pullGesture}>
-        <Animated.View style={[styles.yieldedContent, pullStyle]}>
+        {/* The pull is measurement-only: the list is never translated, so the
+            content stays put while the gesture decides whether to reveal. */}
+        <View style={styles.content}>
           <Animated.FlatList
             ref={ref}
             data={data}
@@ -91,7 +82,7 @@ export const PlaylistTrackList = forwardRef<
               paddingTop: topChromeHeight,
             }}
           />
-        </Animated.View>
+        </View>
       </GestureDetector>
     )
   },
@@ -99,5 +90,5 @@ export const PlaylistTrackList = forwardRef<
 PlaylistTrackList.displayName = 'PlaylistTrackList'
 
 const styles = StyleSheet.create({
-  yieldedContent: { flex: 1 },
+  content: { flex: 1 },
 })

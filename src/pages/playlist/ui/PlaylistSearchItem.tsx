@@ -6,12 +6,13 @@ import { PlaylistSearchPill } from './PlaylistSearchPill'
 
 /**
  * In-flow host of the search pill at the very top of the scrolling content
- * (inside the list header, above the hero). The host is binary: either exactly
- * zero height and absent from assistive tech, or the full `header + gap + pill`
- * height with the field already in its final position below the islands. The
- * field stays mounted inside a clip that is exactly 0 or exactly the pill
- * height — it never unrolls; it appears in one React commit once the shared
- * reveal decision flips.
+ * (inside the list header, above the hero, painting over it via `zIndex`). The
+ * host is binary: exactly zero height and absent from assistive tech, or the
+ * full `header + gap + pill` height with an equal negative bottom margin, so
+ * the cover never shifts — hidden and revealed states contribute the same flow
+ * height. The field stays mounted inside a clip that is exactly 0 or exactly
+ * the pill height: it never unrolls and appears in one React commit once the
+ * delayed reveal decision flips.
  *
  * A non-empty query pins the host by compensating the list's own scroll offset,
  * so no `stickyHeaderIndices` fights the animated list wrapper.
@@ -36,12 +37,17 @@ export const PlaylistSearchItem = ({
     transform: [{ translateY: isPinned ? Math.max(scrollY.value, 0) : 0 }],
   }))
   const fullHeight = headerHeight + PLAYLIST_CONTENT_GAP + SEARCH_PILL_HEIGHT
+  // The host occupies flow space only to anchor the clip; the equal negative
+  // bottom margin cancels it, so the hero starts on the same line either way.
+  const hostFlowStyle = isVisible
+    ? { height: fullHeight, marginBottom: -fullHeight }
+    : styles.hidden
 
   return (
     <Animated.View
       aria-hidden={!isVisible}
       pointerEvents={isVisible ? 'box-none' : 'none'}
-      style={[styles.item, { height: isVisible ? fullHeight : 0 }, pinnedStyle]}
+      style={[styles.item, hostFlowStyle, pinnedStyle]}
     >
       <View
         pointerEvents={isVisible ? 'auto' : 'none'}
@@ -68,6 +74,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: 0,
   },
+  hidden: { height: 0, marginBottom: 0 },
   item: {
     marginHorizontal: SLIDER_REST_INSET,
     zIndex: 2,

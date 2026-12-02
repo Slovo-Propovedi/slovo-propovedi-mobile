@@ -1,8 +1,6 @@
 import {
-  getContentPullTranslation,
   isSearchPillRevealPull,
   SEARCH_PILL_PULL_ACTIVATION,
-  SEARCH_PILL_PULL_DEADBAND,
   SEARCH_PILL_TOP_EPSILON,
 } from './searchPillStretch'
 
@@ -11,36 +9,30 @@ import {
 // a boundary and a bounce cannot alternate the state.
 export const SEARCH_PILL_COLLAPSE_OFFSET = 16
 
-type ScrollPillAction =
-  | { translation: number; type: 'yield' }
-  | { type: 'collapse' }
-  | { type: 'none' }
-  | { type: 'reveal' }
+type ScrollPillAction = { type: 'collapse' } | { type: 'none' } | { type: 'reveal' }
 
 /**
  * The scroll-driven branch of the single pill state machine. The pull gesture
- * owns the content yield while it is active, so scroll events are no-ops for
- * it and the two inputs cannot race; the scroll path only serves iOS-style
- * momentum overscroll, with a deadband that keeps the Android edge-settle
- * jitter from moving the content.
+ * owns the decision while it is active, so scroll events are no-ops for it and
+ * the two inputs cannot race; the scroll path only serves iOS-style momentum
+ * overscroll, with a deadband that keeps the Android edge-settle jitter from
+ * committing a reveal. Nothing here moves the content: the pull is a
+ * measurement, and only the pill's binary state changes.
  * @param params - Current pill state and the scroll event's offset/velocity.
- * @param params.currentPull - Current content translation, `> 0` while yielded.
- * @param params.isPullGestureActive - Whether the pull gesture owns the yield.
+ * @param params.isPullGestureActive - Whether the pull gesture owns the pull.
  * @param params.isQueryEmpty - Whether the pill query is empty.
- * @param params.isRevealed - Whether the pill is fully revealed.
+ * @param params.isRevealed - Whether the pill reveal is committed.
  * @param params.offsetY - List content offset; negative above the top.
  * @param params.velocity - Direction velocity, positive downward.
- * @returns What the scroll worklet should do with the content and the pill.
+ * @returns What the scroll worklet should do with the pill.
  */
 export const resolveScrollPillAction = ({
-  currentPull,
   isPullGestureActive,
   isQueryEmpty,
   isRevealed,
   offsetY,
   velocity,
 }: {
-  currentPull: number
   isPullGestureActive: boolean
   isQueryEmpty: boolean
   isRevealed: boolean
@@ -50,24 +42,14 @@ export const resolveScrollPillAction = ({
   'worklet'
   if (isPullGestureActive) return { type: 'none' }
 
-  const pull = -offsetY
-  const isMovingUp = velocity < 0
-  const isMovingDown = velocity > 0
-
-  if (!isRevealed && isMovingUp) {
-    if (isSearchPillRevealPull(pull)) return { type: 'reveal' }
-    if (pull >= SEARCH_PILL_PULL_DEADBAND)
-      return { translation: getContentPullTranslation(pull), type: 'yield' }
-  }
-
-  if (isRevealed) {
-    if (offsetY > SEARCH_PILL_COLLAPSE_OFFSET && isMovingDown && isQueryEmpty)
-      return { type: 'collapse' }
+  if (!isRevealed) {
+    if (velocity < 0 && isSearchPillRevealPull(-offsetY)) return { type: 'reveal' }
 
     return { type: 'none' }
   }
 
-  if (currentPull > 0 && !isMovingUp) return { type: 'collapse' }
+  if (offsetY > SEARCH_PILL_COLLAPSE_OFFSET && velocity > 0 && isQueryEmpty)
+    return { type: 'collapse' }
 
   return { type: 'none' }
 }

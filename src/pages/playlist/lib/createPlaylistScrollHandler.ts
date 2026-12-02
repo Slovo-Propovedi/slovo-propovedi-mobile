@@ -1,17 +1,17 @@
-import { type ScrollHandlers, type SharedValue, withSpring } from 'react-native-reanimated'
+import { type ScrollHandlers, type SharedValue } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { nextBarCollapsedState } from 'shared/ui/layout'
 import { resolveScrollPillAction } from './searchPillInput'
-import { CONTENT_PULL_SPRING } from './searchPillStretch'
 
 interface PlaylistScrollHandlerParams {
   applyBarCollapsed: (isCollapsed: boolean) => void
-  contentPull: SharedValue<number>
+  cancelReveal: () => void
   isPullActive: SharedValue<boolean>
   isQueryEmpty: SharedValue<boolean>
   isRevealed: SharedValue<boolean>
   isSuspended: SharedValue<boolean>
   previousOffset: SharedValue<number>
+  revealAfterDelay: () => void
   scrollY: SharedValue<number>
   setVisible: (isVisible: boolean) => void
   wasBarCollapsed: SharedValue<boolean>
@@ -20,19 +20,20 @@ interface PlaylistScrollHandlerParams {
 /**
  * Builds the playlist's single scroll worklet: it drives the search pill's
  * scroll branch (iOS-style momentum overscroll; the pull gesture owns the
- * content yield while active) and the floating bottom bar's collapse state. The
- * yield is a wrapper translateY written here, never a scroll offset, so the
- * bar logic keeps reading the real `scrollY`. It is a plain factory because the
- * worklet mutates its shared-value inputs; the hook that owns those values only
- * wires it into `useAnimatedScrollHandler`.
+ * decision while active) and the floating bottom bar's collapse state. The
+ * pill reveal is a binary state change scheduled with a fixed pause; a genuine
+ * scroll-down during that pause cancels the pending flip. It is a plain factory
+ * because the worklet mutates its shared-value inputs; the hook that owns those
+ * values only wires it into `useAnimatedScrollHandler`.
  * @param params - Pill shared state, the bar mirrors and the JS setters.
  * @param params.applyBarCollapsed - Reatom action that sets the bar state.
- * @param params.contentPull - Downward content translation shared value.
+ * @param params.cancelReveal - Drops a pending delayed reveal.
  * @param params.isPullActive - Whether the pull gesture owns the pull phase.
  * @param params.isQueryEmpty - Whether the pill query is empty.
- * @param params.isRevealed - Whether the pill is fully revealed.
+ * @param params.isRevealed - Whether the pill reveal is committed.
  * @param params.isSuspended - Whether bar collapse is suspended.
  * @param params.previousOffset - Direction-fallback mirror of the last offset.
+ * @param params.revealAfterDelay - Starts the fixed pause before the reveal.
  * @param params.scrollY - Live list offset shared value.
  * @param params.setVisible - React state setter for the revealed flag.
  * @param params.wasBarCollapsed - Last bar state applied by the worklet.
@@ -40,12 +41,13 @@ interface PlaylistScrollHandlerParams {
  */
 export const createPlaylistScrollHandler = ({
   applyBarCollapsed,
-  contentPull,
+  cancelReveal,
   isPullActive,
   isQueryEmpty,
   isRevealed,
   isSuspended,
   previousOffset,
+  revealAfterDelay,
   scrollY,
   setVisible,
   wasBarCollapsed,
@@ -64,7 +66,6 @@ export const createPlaylistScrollHandler = ({
     scrollY.value = offsetY
 
     const action = resolveScrollPillAction({
-      currentPull: contentPull.value,
       isPullGestureActive: isPullActive.value,
       isQueryEmpty: isQueryEmpty.value,
       isRevealed: isRevealed.value,
@@ -74,12 +75,10 @@ export const createPlaylistScrollHandler = ({
 
     if (action.type === 'reveal') {
       isRevealed.value = true
-      contentPull.value = withSpring(0, CONTENT_PULL_SPRING)
-      scheduleOnRN(setVisible, true)
-    } else if (action.type === 'yield') contentPull.value = action.translation
-    else if (action.type === 'collapse') {
+      scheduleOnRN(revealAfterDelay)
+    } else if (action.type === 'collapse') {
       isRevealed.value = false
-      contentPull.value = withSpring(0, CONTENT_PULL_SPRING)
+      scheduleOnRN(cancelReveal)
       scheduleOnRN(setVisible, false)
     }
 
