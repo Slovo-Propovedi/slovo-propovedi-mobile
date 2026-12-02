@@ -1,4 +1,4 @@
-Sub-screens: cutout/navbar
+Sub-screens: cutout/nav
 Covers: no rotate flash
 Wide pill: «Text» soon
 Playlist: hero, glass, rows
@@ -9,9 +9,8 @@ Search history: cap
 Bar on scroll
 Mini-player text scrolls
 Web: keyboard overlays
-Playlist: search, smooth gradient
+Playlist: search, gradient
 Dividers, row dots
-Playlist: no flash
+Playlist: no flash (incl. black)
 Playlist: static pull-down pill
 Playlist: palette rows, cache
-Playlist: no black flash
