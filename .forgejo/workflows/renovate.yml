@@ -29,7 +29,7 @@ on:
 
 jobs:
   renovate:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
 
     # Regenerating the yarn.lock for a ~2000-package RN tree is memory-heavy;
     # share the group with ci.yml / release.yml so it never overlaps a build

@@ -129,7 +129,7 @@ concurrency:
 
 jobs:
   bump:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
 
     outputs:
       version: ${{ steps.bump.outputs.version }}
@@ -360,7 +360,7 @@ jobs:
     needs: bump
     # Only when the bump actually landed on main; a red bump job is the signal.
     if: needs.bump.result == 'success'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
 
     # The wait must not hold a runner slot indefinitely: 30 min covers the
     # 60×15s poll budget plus checkout; the default would be hours.

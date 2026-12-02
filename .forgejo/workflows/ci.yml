@@ -22,7 +22,7 @@ on:
 
 jobs:
   dco:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     # Tags point at commits already checked when they were pushed to main;
     # some Forgejo versions still dispatch this workflow for tag pushes
     # despite the `branches: [main]` filter, so guard explicitly.
@@ -236,7 +236,7 @@ jobs:
     # guard as the dco job); some Forgejo versions dispatch this workflow for
     # tag pushes despite the `branches: [main]` filter.
     if: github.ref_type != 'tag'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
 
     outputs:
       fallback: ${{ steps.dispatch.outputs.fallback }}
@@ -355,7 +355,7 @@ jobs:
   local:
     needs: [dco, remote]
     if: always() && needs.remote.outputs.fallback == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
 
     # Both runner slots share one 4 GB host; heavy jobs must not overlap with
     # the release build. Same group as the heavy `release.yml` jobs — see its
@@ -378,7 +378,7 @@ jobs:
     # Tag pushes are already checked when they reached main (same guard as dco);
     # a status posted here would otherwise fail a release tag's CI lookup.
     if: always() && github.ref_type != 'tag'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
 
     steps:
       - name: Checkout repository

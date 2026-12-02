@@ -71,7 +71,7 @@ on:
 
 jobs:
   changes:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
 
     outputs:
       native: ${{ steps.detect.outputs.native }}
@@ -187,7 +187,7 @@ jobs:
     # the landing keeps pointing at the latest APK release.
     needs: changes
     if: needs.changes.outputs.native == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
 
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -399,7 +399,7 @@ jobs:
     # APK-only: web is built locally by web-package; js-only tags never contact
     # GitHub (create-release is native-only, so it is always 'success' here).
     if: "!cancelled() && needs.changes.result == 'success' && needs.changes.outputs.native == 'true' && needs.create-release.result == 'success'"
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
 
     outputs:
       fallback: ${{ steps.dispatch.outputs.fallback }}
@@ -484,7 +484,7 @@ jobs:
     # and go out through the `ota` job instead.
     needs: [changes, build-remote]
     if: needs.changes.outputs.native == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
 
     concurrency:
       group: memory-heavy-jobs
@@ -646,7 +646,7 @@ jobs:
     # produced, so web must not ship either. js-only tags have no android job at
     # all (skipped by the native gate), so they ship as before.
     if: "!cancelled() && needs.changes.result == 'success' && (needs.changes.outputs.native != 'true' || needs.android-package.result == 'success')"
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
 
     concurrency:
       group: memory-heavy-jobs
@@ -933,7 +933,7 @@ jobs:
     # rebuild. The web zip is attached here with the APK assets, so the
     # GitHub/Codeberg mirrors always carry the full asset set.
     needs: [create-release, android-package, web-package]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
 
     # Deliberately NOT in the `memory-heavy-jobs` concurrency group: this job
     # only downloads an artifact and calls HTTP APIs (no Gradle/Metro), so it
@@ -1538,7 +1538,7 @@ jobs:
     # No create-release dependency: a JS-only tag creates no release object.
     needs: changes
     if: needs.changes.outputs.native == 'false'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
 
     concurrency:
       group: memory-heavy-jobs

@@ -52,7 +52,7 @@ on:
 
 jobs:
   purge:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
 
     # Same group as release.yml / ota-publish.yml: the re-publish runs an
     # `expo export` (memory-heavy on the 4 GB host) and must never overlap a
