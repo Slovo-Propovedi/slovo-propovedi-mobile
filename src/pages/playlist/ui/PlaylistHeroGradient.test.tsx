@@ -4,7 +4,11 @@ import { COLORS } from 'shared/ui/theme'
 import { BACKGROUND_FADE_MS } from '../lib/useBackgroundCrossfade'
 import { PlaylistHeroGradient } from './PlaylistHeroGradient'
 
-const mockGradientProps: { colors: string[]; pointerEvents?: string }[] = []
+const mockGradientProps: {
+  colors: string[]
+  locations?: readonly number[]
+  pointerEvents?: string
+}[] = []
 const mockVeilProps: { pointerEvents?: string }[] = []
 const mockInitialOpacities: unknown[] = []
 const mockTimings: { duration: number; toValue: unknown }[] = []
@@ -12,7 +16,11 @@ const mockTimings: { duration: number; toValue: unknown }[] = []
 jest.mock('expo-linear-gradient', () => {
   const { View } = jest.requireActual('react-native')
   return {
-    LinearGradient: (props: { colors: string[]; pointerEvents?: string }) => {
+    LinearGradient: (props: {
+      colors: string[]
+      locations?: readonly number[]
+      pointerEvents?: string
+    }) => {
       mockGradientProps.push(props)
 
       return <View />
@@ -28,10 +36,12 @@ jest.mock('react-native-reanimated', () => {
 
     return <View>{props.children}</View>
   }
+  const createAnimatedComponent = (Component: unknown) => Component
 
   return {
     __esModule: true,
-    default: { View: AnimatedView },
+    createAnimatedComponent,
+    default: { createAnimatedComponent, View: AnimatedView },
     useAnimatedStyle: (factory: () => unknown) => factory(),
     useSharedValue: (initial: unknown) => {
       const ref = React.useRef(null)
@@ -51,8 +61,9 @@ jest.mock('react-native-reanimated', () => {
 })
 
 const RESOLVED_COLOR = '#123456'
-const RESOLVED_STOPS = ['rgba(18, 52, 86, 0)', RESOLVED_COLOR]
-const PENDING_STOPS = ['rgba(0, 0, 0, 0)', COLORS.black]
+const RESOLVED_STOPS = ['rgba(18, 52, 86, 0)', 'rgba(18, 52, 86, 0.8)', RESOLVED_COLOR]
+const PENDING_STOPS = ['rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0.8)', COLORS.black]
+const GRADIENT_LOCATIONS = [0, 0.4, 1]
 
 describe('<PlaylistHeroGradient>', () => {
   beforeEach(() => {
@@ -70,6 +81,8 @@ describe('<PlaylistHeroGradient>', () => {
     expect(bottom).toEqual(RESOLVED_STOPS)
     expect(bottom).not.toContain(COLORS.black)
     expect(veil).toEqual(PENDING_STOPS)
+    expect(mockGradientProps[0].locations).toEqual(GRADIENT_LOCATIONS)
+    expect(mockGradientProps[1].locations).toEqual(GRADIENT_LOCATIONS)
   })
 
   test('keeps the dark pending layer as a veil that starts opaque and fades out', async () => {

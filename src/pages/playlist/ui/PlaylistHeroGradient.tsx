@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient'
 import { StyleSheet } from 'react-native'
 import Animated from 'react-native-reanimated'
-import { getHeroGradientColors } from '../lib/heroGradient'
+import { getHeroGradientColors, HERO_GRADIENT_LOCATIONS } from '../lib/heroGradient'
 import { PRE_PALETTE_BACKGROUND } from '../lib/useArtworkPalette'
 import { useBackgroundVeilFade } from '../lib/useBackgroundCrossfade'
 
@@ -23,11 +23,13 @@ export const PlaylistHeroGradient = ({ backgroundColor }: { backgroundColor: str
       <LinearGradient
         pointerEvents='none'
         style={StyleSheet.absoluteFill}
+        locations={HERO_GRADIENT_LOCATIONS}
         colors={getHeroGradientColors(backgroundColor)}
       />
       <Animated.View pointerEvents='none' style={[StyleSheet.absoluteFill, veilStyle]}>
         <LinearGradient
           style={StyleSheet.absoluteFill}
+          locations={HERO_GRADIENT_LOCATIONS}
           colors={getHeroGradientColors(PRE_PALETTE_BACKGROUND)}
         />
       </Animated.View>

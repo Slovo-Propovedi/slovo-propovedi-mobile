@@ -7,6 +7,9 @@ import { PRE_PALETTE_BACKGROUND, useArtworkPalette } from './useArtworkPalette'
 
 const mockGetColors = jest.mocked(getColors)
 const ARTWORK_URL = 'https://example.com/artwork.jpg'
+const ARTWORK_UUID = '7e050797-10c8-4849-9dfb-103eac0472eb'
+const STORED_ARTWORK_URL = `https://minio.example.com/files/${ARTWORK_UUID}.jpg`
+const THUMBNAIL_URL = `https://minio.example.com/files/thumbs/${ARTWORK_UUID}.webp`
 const BRAND_PALETTE = {
   colors: derivePaletteColors(COLORS.primary),
   dominant: COLORS.primary,
@@ -57,6 +60,47 @@ describe('useArtworkPalette', () => {
       text: '#ffffff',
       textMuted: 'rgba(255, 255, 255, 0.75)',
     })
+  })
+
+  test('reads the stored cover thumbnail instead of downloading the original', async () => {
+    const { result } = await renderHookWithProviders(() => useArtworkPalette(STORED_ARTWORK_URL))
+
+    await waitFor(() => {
+      expect(result.current.dominant).toBe('#f16031')
+    })
+    expect(mockGetColors).toHaveBeenCalledWith(THUMBNAIL_URL, {
+      cache: true,
+      fallback: COLORS.primary,
+      key: THUMBNAIL_URL,
+    })
+  })
+
+  test('falls back to the full-size original when the thumbnail decode rejects', async () => {
+    const { warn } = mockConsole('warn')
+    mockGetColors
+      .mockRejectedValueOnce(new Error('thumbnail decode failed'))
+      .mockResolvedValueOnce({
+        average: '#123456',
+        darkMuted: '#123456',
+        darkVibrant: '#123456',
+        dominant: '#123456',
+        lightMuted: '#123456',
+        lightVibrant: '#123456',
+        muted: '#123456',
+        platform: 'android',
+        vibrant: '#123456',
+      })
+
+    const { result } = await renderHookWithProviders(() => useArtworkPalette(STORED_ARTWORK_URL))
+
+    await waitFor(() => {
+      expect(result.current.dominant).toBe('#123456')
+    })
+    expect(mockGetColors.mock.calls.map(([uri]) => uri)).toEqual([
+      THUMBNAIL_URL,
+      STORED_ARTWORK_URL,
+    ])
+    expect(warn).not.toHaveBeenCalled()
   })
 
   test('falls back to the brand palette and warns when extraction rejects', async () => {
