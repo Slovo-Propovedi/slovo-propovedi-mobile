@@ -20,17 +20,19 @@ export const TracksListItemBase = ({
   cacheState,
   isAudioPlaying = false,
   isPlaying,
+  leadingMenuActions,
   menuActions,
   onPress,
   progress,
-  renderFavoriteButton,
   renderMenuButton,
   renderMenuItem,
   rowGutter,
   sermon,
   style,
   subtitle,
+  textColor,
   title,
+  variant = 'default',
 }: TracksListItemProps) => {
   const { currentTheme } = useTheme()
   const tracksListStyles = createTracksListStyles(currentTheme)
@@ -53,14 +55,12 @@ export const TracksListItemBase = ({
     menuAnchor,
   } = useTrackListItemMenu({ audioUrl, bindMenuOpener, onPress, toggleCache })
 
-  const bareFavoriteButton =
-    sermon === undefined ? undefined : (
+  // The playlist row moves the favorite toggle into its menu, so the heart stays
+  // only in the default variant.
+  const favoriteButton =
+    sermon === undefined || variant === 'playlist' ? undefined : (
       <FavoriteSermonButton sermon={sermon} style={tracksListStyles.dotsButton} />
     )
-  const favoriteButton =
-    bareFavoriteButton === undefined || renderFavoriteButton === undefined
-      ? bareFavoriteButton
-      : renderFavoriteButton(bareFavoriteButton)
 
   return (
     <>
@@ -72,12 +72,13 @@ export const TracksListItemBase = ({
           style,
           tracksListStyles.itemContainer,
           rowGutter === undefined ? undefined : { marginHorizontal: rowGutter },
-          isMenuOpen && tracksListStyles.itemContainerActive,
+          isMenuOpen && variant === 'default' && tracksListStyles.itemContainerActive,
         ]}
       >
         <TracksListItemContent
           title={title}
           artwork={artwork}
+          variant={variant}
           isCached={isCached}
           progress={progress}
           ref={dotsButtonRef}
@@ -85,6 +86,8 @@ export const TracksListItemBase = ({
           isQueued={isQueued}
           theme={currentTheme}
           isPlaying={isPlaying}
+          textColor={textColor}
+          isMenuOpen={isMenuOpen}
           isDownloading={isDownloading}
           progressValue={progressValue}
           dotsOnPress={handleToggleMenu}
@@ -105,6 +108,7 @@ export const TracksListItemBase = ({
         renderMenuItem={renderMenuItem}
         isCacheDisabled={isCacheDisabled}
         onToggleCache={handleToggleCache}
+        leadingMenuActions={leadingMenuActions}
         isSermonCachingEnabled={isSermonCachingEnabled}
         cacheActionOnboardingTargetIds={cacheActionOnboardingTargetIds}
       />

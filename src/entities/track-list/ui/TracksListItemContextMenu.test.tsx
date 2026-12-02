@@ -142,6 +142,29 @@ describe('<TracksListItemContextMenu>', () => {
     expect(screen.getByText(ADD_TO_OFFLINE_TEXT)).toBeTruthy()
   })
 
+  test('renders leading menu actions before the cache and custom items', async () => {
+    const leadingActions = [{ onPress: jest.fn(), text: 'В избранное' }]
+    const customActions = [{ onPress: jest.fn(), text: 'Custom Action' }]
+    const renderMenuItem = jest.fn<ReactElement, [ReactElement, { text: string }]>(row => row)
+
+    const { container } = await renderWithProviders(
+      <TracksListItemContextMenu
+        {...baseProps}
+        menuActions={customActions}
+        renderMenuItem={renderMenuItem}
+        leadingMenuActions={leadingActions}
+      />,
+    )
+
+    await measureMenu(container)
+
+    expect(renderMenuItem.mock.calls.map(([, item]) => item.text)).toEqual([
+      'В избранное',
+      ADD_TO_OFFLINE_TEXT,
+      'Custom Action',
+    ])
+  })
+
   test('pressing menuActions item calls its onPress and onClose', async () => {
     const customOnPress = jest.fn()
     const customActions = [{ onPress: customOnPress, text: 'Share' }]

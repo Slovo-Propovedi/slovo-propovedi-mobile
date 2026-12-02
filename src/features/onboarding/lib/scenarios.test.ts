@@ -56,12 +56,13 @@ describe('onboarding scenario data', () => {
 
     // A notable release replaces the cards with its own novelties; old steps are
     // dropped instead of accumulated.
-    expect(whatsNew.steps).toHaveLength(4)
+    expect(whatsNew.steps).toHaveLength(5)
     expect(whatsNew.steps.map(step => step.title)).toEqual([
       'Поиск отдельной страницей',
       'Поле и подсказки',
       'Вкладки результатов',
       'Плейлист в цветах обложки',
+      'Строки плейлиста',
     ])
 
     // Pure announcement cards: no route/target, so the tour starts on the first
@@ -125,8 +126,8 @@ describe('onboarding scenario data', () => {
     const whatsNew = scenariosById.whatsNew
     const whatsNewDeck = buildTourDeck(whatsNew.steps)
 
-    expect(whatsNewDeck).toHaveLength(4)
-    expect(whatsNewDeck.map(entry => entry.cardIndex)).toEqual([0, 1, 2, 3])
+    expect(whatsNewDeck).toHaveLength(5)
+    expect(whatsNewDeck.map(entry => entry.cardIndex)).toEqual([0, 1, 2, 3, 4])
     expect(whatsNewDeck.every(entry => entry.entryStepIndexes.length === 0)).toBe(true)
     expect(whatsNewDeck.every(entry => entry.exitStepIndexes.length === 0)).toBe(true)
   })
@@ -468,19 +469,22 @@ describe('onboarding scenario data', () => {
     expect(playlistMenu.steps[10].actionOnEnterId).toBe('close-playlist-menu')
   })
 
-  test('favorites tour explains the row heart and where the playlist lives', () => {
+  test('favorites tour explains the row-menu favorite item and where the playlist lives', () => {
     const favorites = scenariosById.favorites
 
     expect(favorites.title).toBe('Избранное')
     expect(favorites.screens).toEqual(['/listen/playlist'])
-    expect(favorites.steps).toHaveLength(3)
+    expect(favorites.steps).toHaveLength(4)
     // The opening card describes the tour, so it carries no target.
     expect(favorites.steps[0].targetId).toBeUndefined()
     expect(favorites.steps[0].tapActionId).toBeUndefined()
-    expect(favorites.steps[1].targetId).toBe('playlist.row-favorite')
-    expect(favorites.steps[1].skipIfMissing).toBe(true)
-    expect(favorites.steps[1].tapActionId).toBeUndefined()
-    expect(favorites.steps[2].targetId).toBeUndefined()
+    // The favorite item lives in the row menu, so the tour opens it first.
+    expect(favorites.steps[1].targetId).toBe('playlist.first-row')
+    expect(favorites.steps[1].tapActionId).toBe('open-playlist-row-menu')
+    expect(favorites.steps[2].targetId).toBe('playlist.row-favorite')
+    expect(favorites.steps[2].skipIfMissing).toBe(true)
+    expect(favorites.steps[2].tapActionId).toBeUndefined()
+    expect(favorites.steps[3].targetId).toBeUndefined()
   })
 
   test('player-actions spotlights the favorite and playlist buttons in the fullscreen player', () => {

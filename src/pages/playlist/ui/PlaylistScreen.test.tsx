@@ -256,20 +256,28 @@ jest.mock('entities/track-list', () => {
   return {
     createTracksListStyles: () => ({ container: {}, divider: {} }),
     TracksListItem: ({
+      artwork,
       bindMenuOpener,
       isAudioPlaying,
+      leadingMenuActions,
       menuActions,
       onPress,
       renderMenuItem,
+      textColor,
       title,
+      variant,
     }: {
+      artwork?: null | string
       audioUrl?: null | string
       bindMenuOpener?: (controls: { close: () => void; open: () => void }) => void
       isAudioPlaying?: boolean
+      leadingMenuActions?: Array<{ text: string }>
       menuActions?: Array<{ onboardingTargetId?: string; onPress: () => void; text: string }>
       onPress?: () => void
       renderMenuItem?: (row: React.ReactNode, item: object) => React.ReactNode
+      textColor?: string
       title: string
+      variant?: string
     }) => {
       const [isMenuOpen, setIsMenuOpen] = useState(false)
 
@@ -284,6 +292,12 @@ jest.mock('entities/track-list', () => {
         <Pressable onPress={onPress} testID='tracks-list-item'>
           <View>
             <Text>{title}</Text>
+            <Text>{`variant:${variant}`}</Text>
+            <Text>{`textColor:${textColor}`}</Text>
+            <Text>{`artwork:${artwork ?? 'none'}`}</Text>
+            {leadingMenuActions?.map(action => (
+              <Text key={action.text}>{action.text}</Text>
+            ))}
             {menuActions?.map(action => {
               const row = (
                 <Pressable onPress={action.onPress}>
@@ -511,6 +525,52 @@ describe('<PlaylistScreen>', () => {
     expect(getByText(SERMON_1.title)).toBeTruthy()
     expect(getByText(SERMON_2.title)).toBeTruthy()
     expect(mockUseScreenTransitionTracking).toHaveBeenCalledTimes(1)
+  })
+
+  test('renders the track rows in the playlist variant with the palette text color', async () => {
+    const ctx = createCtx()
+    dynamicSectionsAtom(ctx, [makeSection()])
+
+    const { getAllByText } = await renderScreen(ctx)
+
+    expect(getAllByText('variant:playlist').length).toBe(2)
+    expect(getAllByText(`textColor:${MOCK_PALETTE.colors.text}`).length).toBe(2)
+  })
+
+  test('uses each sermon artwork with the playlist artwork as fallback', async () => {
+    const ctx = createCtx()
+    dynamicSectionsAtom(ctx, [
+      makeSection({
+        playlists: [
+          {
+            ...PLAYLIST,
+            artwork: 'playlist-art',
+            sermons: [
+              { ...SERMON_1, artwork: null },
+              { ...SERMON_2, artwork: 'sermon-art' },
+            ],
+          },
+        ],
+      }),
+    ])
+
+    const { getByText } = await renderScreen(ctx)
+
+    expect(getByText('artwork:playlist-art')).toBeTruthy()
+    expect(getByText('artwork:sermon-art')).toBeTruthy()
+  })
+
+  test('paints the track separators with the palette separator', async () => {
+    const ctx = createCtx()
+    dynamicSectionsAtom(ctx, [makeSection()])
+
+    const { container } = await renderScreen(ctx)
+
+    const separators = container.queryAll(
+      node => StyleSheet.flatten(node.props.style)?.backgroundColor === PALETTE_SEPARATOR,
+    )
+
+    expect(separators.length).toBeGreaterThan(0)
   })
 
   test('shows the not-found state when the playlist param is missing', async () => {

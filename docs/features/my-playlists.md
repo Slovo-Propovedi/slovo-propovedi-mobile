@@ -140,15 +140,21 @@ reorder, персист принадлежности при toggle и CRUD-му�
 
 ### Точки переключения избранного
 
-Избранное переключается из трёх мест. Сердечки идут общим хуком
+Избранное переключается из четырёх мест. Все они идут общим хуком
 `useFavoriteSermon` (`src/entities/playlist/lib/useFavoriteSermon.ts`), который читает
 `isFavorite` из `myPlaylistsAtom` по `sermon.id` и зовёт
 `togglePlaylistSermon(ctx, FAVORITES_PLAYLIST.id, sermon, !isFavorite, { suppressPlayerReset: true })`:
 
-- **Сердечко строки** (`FavoriteSermonButton`, `entities/track-list`): слева от «⋯» во всех
-  списках проповедей — выдача и «Недавние поиски» страницы поиска, история, офлайн, экран
-  плейлиста и шторка очереди плеера. Строка получает снапшот пропсом `sermon`, поэтому списки
-  без снапшота (id-only участники) сердечка не показывают (см. [track-list.md](./track-list.md)).
+- **Пункт меню строки плейлиста** (`useFavoriteMenuAction`,
+  `src/pages/playlist/lib/useFavoriteMenuAction.ts`): на экране плейлиста сердечка в строке нет —
+  «Добавить в избранное» / «Удалить из избранного» стоит **первым** пунктом меню «⋯» (перед
+  кэш-пунктом, проп `leadingMenuActions`). Пункт строится на том же `useFavoriteSermon` со
+  снапшотом `sermon` строки.
+- **Сердечко строки** (`FavoriteSermonButton`, `entities/track-list`): в дефолтном варианте
+  строки слева от «⋯» — выдача и «Недавние поиски» страницы поиска, история, офлайн и шторка
+  очереди плеера (экран плейлиста перешёл на пункт меню выше). Строка получает снапшот пропсом
+  `sermon`, поэтому списки без снапшота (id-only участники) сердечка не показывают (см.
+  [track-list.md](./track-list.md)).
 - **Сердечко полноэкранного плеера** (`PlayerMenuButtons`, цель онбординга
   `player-fullscreen.favorite`): то же `useFavoriteSermon` для текущей проповеди, рядом с
   кнопками «＋ Добавить в плейлист» и «⋮ Меню» (см. [player.md](./player.md)).

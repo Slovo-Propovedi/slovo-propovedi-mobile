@@ -15,6 +15,8 @@ export interface TracksListItemContextMenuProps {
   isMenuOpen: boolean
   /** Global sermon-caching setting; when off, the cache action is omitted. */
   isSermonCachingEnabled: boolean
+  /** Actions rendered above the cache item (leading menu affordances). */
+  leadingMenuActions?: MenuItem[]
   menuActions?: MenuItem[]
   onClose: () => void
   onToggleCache: () => void
@@ -54,6 +56,7 @@ export const TracksListItemContextMenu = ({
   isCacheDisabled = false,
   isMenuOpen,
   isSermonCachingEnabled,
+  leadingMenuActions,
   menuActions,
   onClose,
   onToggleCache,
@@ -70,6 +73,7 @@ export const TracksListItemContextMenu = ({
   // Caching off in settings: the cache action is meaningless, so the row menu
   // keeps only its non-cache items.
   const items: MenuActionItem[] = [
+    ...(leadingMenuActions ?? []),
     ...(isSermonCachingEnabled
       ? [
           {

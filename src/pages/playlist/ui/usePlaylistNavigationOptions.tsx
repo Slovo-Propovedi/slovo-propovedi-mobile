@@ -9,9 +9,9 @@ import { PlaylistBackIsland } from './PlaylistBackIsland'
 
 export type TracksListData = ReturnType<typeof buildTracksListData>
 
-export const buildTracksListData = (list: SermonData[], artwork: null | string) =>
+export const buildTracksListData = (list: SermonData[], playlistArtwork: null | string) =>
   list.map(sermon => ({
-    artwork,
+    artwork: sermon.artwork ?? playlistArtwork,
     audioUrl: sermon.audioUrl,
     id: sermon.id,
     sermon,

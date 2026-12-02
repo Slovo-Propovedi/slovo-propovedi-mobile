@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Opening the search tab no longer raises the keyboard by itself: the page field takes focus only when tapped, while the round ✕ shows whenever the field is focused or holds text
 - Search page follows a field-first layout: the Listen/Read switch sits under the field, the keyboard's search key morphs it into the results group tabs (the field then shows the query with its scope, e.g. «вера в Слушать»), and matching suggestions appear in a list under the field while typing — tapping one only fills the query; opening the page no longer grabs focus or raises the keyboard on its own (it opens on a tap), the suggestion list folds away smoothly when the field blurs instead of making the results jump, and while the search page is open, the tab island and mini-player stay under the keyboard instead of rising above it
 - Tablet (wide) search page: the Listen/Read switch now sits as a pill beside the field instead of under it, the «Поиск» title is gone, and the result covers and separators line up with the field's magnifier
+- Playlist track rows get a lighter redesign: tighter cover corners, a larger regular single-line title, a dimmer subtitle and a bigger row-menu button that tints when the menu opens without dimming the row; the favorite toggle moved from the row into the first slot of its menu, and each row now uses its own sermon artwork with the playlist cover as fallback
 
 ### Fixed
 

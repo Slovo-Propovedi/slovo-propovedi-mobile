@@ -6,6 +6,7 @@ import {
   TracksListItem,
 } from 'entities/track-list'
 import { type SermonShape } from 'shared/model'
+import { useFavoriteMenuAction } from '../lib/useFavoriteMenuAction'
 
 export const PlaylistTrackItem = memo(
   ({
@@ -15,16 +16,17 @@ export const PlaylistTrackItem = memo(
     cacheActionOnboardingTargetIds,
     cacheTrigger,
     currentAudioId,
+    favoriteMenuOnboardingTargetId,
     id,
     index,
     isPlaying,
     menuActions,
     onPress,
-    renderFavoriteButton,
     renderMenuItem,
     sermon,
     storedProgress,
     subtitle,
+    textColor,
     title,
   }: {
     artwork: null | string
@@ -33,28 +35,32 @@ export const PlaylistTrackItem = memo(
     cacheActionOnboardingTargetIds?: { add: string; remove: string }
     cacheTrigger?: number
     currentAudioId?: string
+    favoriteMenuOnboardingTargetId?: string
     id: string | undefined
     index: number
     isPlaying: boolean
     menuActions?: MenuActionItem[]
     onPress: (index: number) => void
-    renderFavoriteButton?: (button: ReactElement) => ReactElement
     renderMenuItem?: (row: ReactElement, item: MenuActionItem) => ReactElement
     sermon?: SermonShape
     storedProgress?: number
     subtitle?: string
+    textColor?: string
     title: string
   }) => {
     const handlePress = useCallback(() => onPress(index), [index, onPress])
     const cacheState = useTrackItemCache(audioUrl ?? undefined, cacheTrigger)
+    const favoriteMenuAction = useFavoriteMenuAction(sermon, favoriteMenuOnboardingTargetId)
 
     return (
       <TracksListItem
         title={title}
         sermon={sermon}
         artwork={artwork}
+        variant='playlist'
         subtitle={subtitle}
         onPress={handlePress}
+        textColor={textColor}
         cacheState={cacheState}
         progress={storedProgress}
         menuActions={menuActions}
@@ -62,9 +68,9 @@ export const PlaylistTrackItem = memo(
         renderMenuItem={renderMenuItem}
         audioUrl={audioUrl ?? undefined}
         isPlaying={currentAudioId === id}
-        renderFavoriteButton={renderFavoriteButton}
         isAudioPlaying={currentAudioId === id && isPlaying}
         cacheActionOnboardingTargetIds={cacheActionOnboardingTargetIds}
+        leadingMenuActions={favoriteMenuAction === undefined ? undefined : [favoriteMenuAction]}
       />
     )
   },

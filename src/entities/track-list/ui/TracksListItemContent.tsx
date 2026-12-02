@@ -1,13 +1,14 @@
-import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { forwardRef, type ReactElement } from 'react'
 import { Text, View, type ViewInstance } from 'react-native'
 import { CoverImage } from 'shared/ui/cover-image'
-import { IconButton } from 'shared/ui/icon-button'
 import { MovingText } from 'shared/ui/MovingText'
 import { ProgressBar } from 'shared/ui/progress-bar/ProgressBar'
 import { type ThemeColors } from 'shared/ui/theme'
 import { PlayingStatusOrChacheIcon } from './PlayingStatusOrChacheIcon'
+import { createPlaylistVariantStyles } from './playlistVariantStyles'
 import { createTracksListStyles } from './styles'
+import { TracksListMenuTrigger } from './TracksListMenuTrigger'
+import { type TracksListItemVariant } from './types'
 
 export const TracksListItemContent = forwardRef<
   ViewInstance,
@@ -18,6 +19,7 @@ export const TracksListItemContent = forwardRef<
     isAudioPlaying: boolean
     isCached: boolean
     isDownloading: boolean
+    isMenuOpen?: boolean
     isPlaying: boolean
     isQueued?: boolean
     isSermonCachingEnabled: boolean
@@ -26,8 +28,11 @@ export const TracksListItemContent = forwardRef<
     /** Wraps the ⋯ trigger (e.g. In an onboarding target); falls back to the bare trigger. */
     renderMenuButton?: (button: ReactElement) => ReactElement
     subtitle?: string
+    /** Palette text color for the playlist variant; defaults to the theme text. */
+    textColor?: string
     theme: ThemeColors
     title: string
+    variant?: TracksListItemVariant
   }
 >(
   (
@@ -38,6 +43,7 @@ export const TracksListItemContent = forwardRef<
       isAudioPlaying,
       isCached,
       isDownloading,
+      isMenuOpen = false,
       isPlaying,
       isQueued = false,
       isSermonCachingEnabled,
@@ -45,22 +51,32 @@ export const TracksListItemContent = forwardRef<
       progressValue,
       renderMenuButton,
       subtitle,
+      textColor,
       theme,
       title,
+      variant = 'default',
     },
     ref,
   ) => {
     const tracksListStyles = createTracksListStyles(theme)
+    const isPlaylist = variant === 'playlist'
+    const variantStyles = isPlaylist ? createPlaylistVariantStyles(textColor ?? theme.text) : null
     const isCompleted = progress != null && progress >= 1
     const menuButton = (
-      <IconButton
+      <TracksListMenuTrigger
         ref={ref}
+        theme={theme}
+        variant={variant}
         onPress={dotsOnPress}
-        accessibilityLabel='Меню трека'
-        style={tracksListStyles.dotsButton}
-        Icon={<MaterialCommunityIcons size={20} name='dots-horizontal' color={theme.textMuted} />}
+        isMenuOpen={isMenuOpen}
       />
     )
+    const titleStyle = [
+      tracksListStyles.title,
+      variantStyles?.title,
+      isCompleted && (variantStyles?.titleCompleted ?? tracksListStyles.titleCompleted),
+      isPlaying && tracksListStyles.titlePlaying,
+    ]
 
     return (
       <>
@@ -70,6 +86,7 @@ export const TracksListItemContent = forwardRef<
             testID='tracks-list-item-artwork'
             style={[
               tracksListStyles.albumArt,
+              variantStyles?.albumArt,
               isCompleted && tracksListStyles.albumArtCompleted,
               isPlaying && tracksListStyles.albumArtPlaying,
             ]}
@@ -92,15 +109,16 @@ export const TracksListItemContent = forwardRef<
           )}
         </View>
         <View style={tracksListStyles.textContainer}>
-          <MovingText
-            text={title}
-            style={[
-              tracksListStyles.title,
-              isCompleted && tracksListStyles.titleCompleted,
-              isPlaying && tracksListStyles.titlePlaying,
-            ]}
-          />
-          {subtitle ? <Text style={tracksListStyles.subtitle}>{subtitle}</Text> : null}
+          {isPlaylist ? (
+            <Text numberOfLines={1} style={titleStyle} ellipsizeMode='tail'>
+              {title}
+            </Text>
+          ) : (
+            <MovingText text={title} style={titleStyle} />
+          )}
+          {subtitle ? (
+            <Text style={[tracksListStyles.subtitle, variantStyles?.subtitle]}>{subtitle}</Text>
+          ) : null}
         </View>
         {favoriteButton}
         {renderMenuButton === undefined ? menuButton : renderMenuButton(menuButton)}

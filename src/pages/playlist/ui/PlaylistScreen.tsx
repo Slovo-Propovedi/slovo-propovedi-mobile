@@ -71,6 +71,7 @@ export const PlaylistScreen = () => {
     handlePressItem,
     isPlaying,
     progressMap,
+    textColor: palette.colors?.text,
   })
 
   usePlaylistNavigationOptions({

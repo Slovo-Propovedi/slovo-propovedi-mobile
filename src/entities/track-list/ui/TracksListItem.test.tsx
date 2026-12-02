@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
-import { Text as MockText } from 'react-native'
+import { Text as MockText, StyleSheet } from 'react-native'
 import { type SermonData } from 'entities/sermon'
 import { mockMeasureInWindow } from 'shared/mocks/measure'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
@@ -302,5 +302,31 @@ describe('<TracksListItem>', () => {
     fireEvent.press(screen.getByLabelText(FAVORITE_BUTTON_LABEL))
 
     expect(mockToggleFavorite).toHaveBeenCalledTimes(1)
+  })
+
+  test('fills the row while the default-variant menu is open', async () => {
+    await renderItem({ audioUrl: AUDIO_URL })
+
+    fireEvent.press(screen.getByRole('button', { name: DOTS_BUTTON_LABEL }))
+    await waitFor(() => expect(screen.getByTestId(CONTEXT_MENU_TEST_ID)).toBeTruthy())
+
+    const row = screen.getByRole('button', { name: new RegExp(TEST_TITLE) })
+    expect(StyleSheet.flatten(row.props.style).backgroundColor).toBeTruthy()
+  })
+
+  test('does not fill the row while the playlist-variant menu is open', async () => {
+    await renderItem({ audioUrl: AUDIO_URL, textColor: '#ffffff', variant: 'playlist' })
+
+    fireEvent.press(screen.getByRole('button', { name: DOTS_BUTTON_LABEL }))
+    await waitFor(() => expect(screen.getByTestId(CONTEXT_MENU_TEST_ID)).toBeTruthy())
+
+    const row = screen.getByRole('button', { name: new RegExp(TEST_TITLE) })
+    expect(StyleSheet.flatten(row.props.style).backgroundColor).toBeUndefined()
+  })
+
+  test('drops the favorites heart from the playlist variant', async () => {
+    await renderItem({ sermon: SERMON, textColor: '#ffffff', variant: 'playlist' })
+
+    expect(screen.queryByLabelText(FAVORITE_BUTTON_LABEL)).toBeNull()
   })
 })

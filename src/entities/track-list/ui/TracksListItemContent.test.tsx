@@ -69,6 +69,73 @@ describe('<TracksListItemContent>', () => {
     expect(mockIconSpy).toHaveBeenCalledWith(expect.objectContaining({ name: DOTS_ICON }))
   })
 
+  test('default variant keeps the compact dots glyph', async () => {
+    await renderWithProviders(<TracksListItemContent {...baseProps} />)
+
+    expect(mockIconSpy).toHaveBeenCalledWith(expect.objectContaining({ name: DOTS_ICON, size: 20 }))
+  })
+
+  test('playlist variant enlarges the dots glyph and tints it primary while open', async () => {
+    await renderWithProviders(
+      <TracksListItemContent
+        {...baseProps}
+        isMenuOpen={true}
+        variant='playlist'
+        textColor='#ffffff'
+      />,
+    )
+
+    expect(mockIconSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ color: mockTheme.primary, name: DOTS_ICON, size: 26 }),
+    )
+  })
+
+  test('playlist variant keeps the dots glyph muted while its menu is closed', async () => {
+    await renderWithProviders(
+      <TracksListItemContent {...baseProps} variant='playlist' textColor='#ffffff' />,
+    )
+
+    expect(mockIconSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ color: mockTheme.textMuted, name: DOTS_ICON, size: 26 }),
+    )
+  })
+
+  test('playlist variant renders the title as one regular-weight ellipsized line', async () => {
+    await renderWithProviders(
+      <TracksListItemContent {...baseProps} variant='playlist' textColor='#ffffff' />,
+    )
+
+    const title = screen.getByText(TEST_TITLE)
+
+    expect(title).toHaveStyle({ fontSize: 18, fontWeight: '400' })
+    expect(title.props.numberOfLines).toBe(1)
+    expect(title.props.ellipsizeMode).toBe('tail')
+  })
+
+  test('playlist variant paints the subtitle semi-transparent text color', async () => {
+    await renderWithProviders(
+      <TracksListItemContent
+        {...baseProps}
+        variant='playlist'
+        textColor='#ffffff'
+        subtitle='Подзаголовок'
+      />,
+    )
+
+    expect(screen.getByText('Подзаголовок')).toHaveStyle({
+      color: 'rgba(255, 255, 255, 0.65)',
+      fontSize: 14,
+    })
+  })
+
+  test('playlist variant rounds the artwork corner tighter than the default row', async () => {
+    await renderWithProviders(
+      <TracksListItemContent {...baseProps} variant='playlist' textColor='#ffffff' />,
+    )
+
+    expect(screen.getByTestId(ARTWORK_TEST_ID).parent).toHaveStyle({ borderRadius: 4 })
+  })
+
   test('renders cloud icon when not cached, not downloading, not queued', async () => {
     await renderWithProviders(<TracksListItemContent {...baseProps} />)
 

@@ -30,16 +30,13 @@ export interface TracksListItemProps {
   cacheState: TrackCacheState
   isAudioPlaying?: boolean
   isPlaying: boolean
+  /** Menu actions rendered above the built-in cache item (playlist favorite toggle). */
+  leadingMenuActions?: MenuActionItem[]
   /** Custom context-menu actions. Added after the default cache toggle. */
   menuActions?: MenuActionItem[]
   onPress: () => void
   /** Listening progress 0..1, renders a thin bar along the row bottom edge. A value of 1 dims the row (listened). */
   progress?: number
-  /**
-   * Wraps the ♥ favorites trigger (e.g. In an onboarding target); falls back to the
-   * bare trigger. Only used when `sermon` is provided.
-   */
-  renderFavoriteButton?: (button: ReactElement) => ReactElement
   /**
    * Wraps the row's ⋯ menu trigger (e.g. In an onboarding target); falls back to the
    * bare trigger. Generic, so the entity never imports features/onboarding.
@@ -50,11 +47,19 @@ export interface TracksListItemProps {
   /** Horizontal row gutter overriding the default 12dp margin (search aligns covers to the field magnifier). */
   rowGutter?: number
   /**
-   * Sermon snapshot enabling the favorites heart; toggling saves it into the
-   * favorites playlist.
+   * Sermon snapshot enabling the default variant's favorites heart.
+   * `undefined` keeps the row heart-free (id-only rows).
    */
   sermon?: SermonShape
   style?: StyleProp<ViewStyle>
   subtitle?: string
+  /** Palette text color for the playlist variant (title, subtitle, completed dimming). */
+  textColor?: string
   title: string
+  /** Row look; `playlist` is the opt-in palette-driven playlist-screen variant. */
+  variant?: TracksListItemVariant
 }
+
+// The playlist screen opts into a denser, palette-driven row; every other
+// consumer keeps the default rendering untouched.
+export type TracksListItemVariant = 'default' | 'playlist'

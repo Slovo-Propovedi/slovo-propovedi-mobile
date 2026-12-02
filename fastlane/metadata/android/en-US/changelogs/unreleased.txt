@@ -2,12 +2,13 @@ Sub-screens: cutout/navbar ok
 Covers don't flash on rotate
 Wide pill: «Sermon text» soon
 Playlist: hero colors, controls, text
-Player sheet opaque on expand
+Player sheet opaque
 Search: tablet, keyboard, Esc
-Search/lists: 24dp, taller field
+Search/lists: 24dp, field
 Flat rows, inset separators
 Search history: storage cap
 Lists: bar collapses on scroll
 Mini-player text scrolls
-Web: keyboard overlays bar/player
+Web: keyboard overlays
 Playlist: glass top bar
+Playlist rows: lighter, favorite in menu

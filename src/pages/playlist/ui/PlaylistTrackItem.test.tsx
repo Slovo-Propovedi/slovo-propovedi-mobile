@@ -1,6 +1,15 @@
-import { screen } from '@testing-library/react-native'
+import { fireEvent, screen } from '@testing-library/react-native'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { PlaylistTrackItem } from './PlaylistTrackItem'
+
+const mockFavoriteState = {
+  isFavorite: false,
+  toggleFavorite: jest.fn(),
+}
+
+jest.mock('entities/playlist', () => ({
+  useFavoriteSermon: () => mockFavoriteState,
+}))
 
 jest.mock('entities/offline-cache', () => ({
   useTrackItemCache: jest.fn(() => ({
@@ -16,15 +25,21 @@ jest.mock('entities/offline-cache', () => ({
 }))
 
 jest.mock('entities/track-list', () => {
-  const { Text, View } = jest.requireActual('react-native')
+  const { Pressable, Text, View } = jest.requireActual('react-native')
   return {
     TracksListItem: (props: {
+      leadingMenuActions?: Array<{ onPress: () => void; text: string }>
       menuActions?: Array<{ text: string }>
       progress?: number
       title: string
     }) => (
       <View testID='tracks-list-item'>
         <Text>{props.title}</Text>
+        {props.leadingMenuActions?.map(action => (
+          <Pressable key={action.text} onPress={action.onPress}>
+            <Text>{action.text}</Text>
+          </Pressable>
+        ))}
         {props.menuActions?.map(action => (
           <Text key={action.text}>{action.text}</Text>
         ))}
@@ -43,6 +58,16 @@ const PROGRESS_BAR_TEST_ID = 'progress-bar'
 const SERMON_ID = 'sermon-1'
 const TEST_TITLE = 'Test Sermon'
 const MARK_ACTION_TEXT = 'Пометить прослушанной'
+const ADD_TO_FAVORITES_TEXT = 'Добавить в избранное'
+const REMOVE_FROM_FAVORITES_TEXT = 'Удалить из избранного'
+
+const SERMON = {
+  artist: 'Автор',
+  artwork: null,
+  audioUrl: 'https://example.com/1.mp3',
+  id: SERMON_ID,
+  title: TEST_TITLE,
+}
 
 const defaultProps = {
   artwork: '',
@@ -59,6 +84,7 @@ const renderItem = (props?: Partial<React.ComponentProps<typeof PlaylistTrackIte
 describe('<PlaylistTrackItem>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockFavoriteState.isFavorite = false
   })
 
   test('renders TracksListItem with storedProgress when no live progress', async () => {
@@ -88,5 +114,30 @@ describe('<PlaylistTrackItem>', () => {
     await renderItem({ menuActions })
 
     expect(screen.getByText(MARK_ACTION_TEXT)).toBeTruthy()
+  })
+
+  test('leads the row menu with «Добавить в избранное» for a non-favorite sermon', async () => {
+    mockFavoriteState.isFavorite = false
+
+    await renderItem({ sermon: SERMON })
+
+    expect(screen.getByText(ADD_TO_FAVORITES_TEXT)).toBeTruthy()
+  })
+
+  test('switches the row-menu label to removal for a favorite sermon', async () => {
+    mockFavoriteState.isFavorite = true
+
+    await renderItem({ sermon: SERMON })
+
+    expect(screen.getByText(REMOVE_FROM_FAVORITES_TEXT)).toBeTruthy()
+  })
+
+  test('pressing the favorite menu item toggles favorites with the row sermon snapshot', async () => {
+    mockFavoriteState.isFavorite = false
+
+    await renderItem({ sermon: SERMON })
+    fireEvent.press(screen.getByText(ADD_TO_FAVORITES_TEXT))
+
+    expect(mockFavoriteState.toggleFavorite).toHaveBeenCalledTimes(1)
   })
 })

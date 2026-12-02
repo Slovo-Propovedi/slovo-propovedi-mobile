@@ -15,7 +15,6 @@ import { type ThemeColors } from 'shared/ui/theme'
 import { type ArtworkPaletteResult } from '../lib/useArtworkPalette'
 import { PlaylistScreenHeader } from './PlaylistScreenHeader'
 import { PlaylistTrackList } from './PlaylistTrackList'
-import { PlaylistTrackSeparator } from './PlaylistTrackSeparator'
 import { screenStyles } from './styles'
 import { type TracksListData } from './usePlaylistNavigationOptions'
 
@@ -93,7 +92,7 @@ export const PlaylistScreenContent = ({
         data={tracksListData}
         renderItem={renderItem}
         onScroll={scrollHandler}
-        ItemSeparatorComponent={PlaylistTrackSeparator}
+        separatorColor={palette.colors?.separator}
         emptyMessage={playlistId === FAVORITES_PLAYLIST.id ? 'В избранном пока пусто' : undefined}
         headerElement={
           <PlaylistScreenHeader
