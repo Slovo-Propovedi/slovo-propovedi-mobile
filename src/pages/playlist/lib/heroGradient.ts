@@ -1,4 +1,4 @@
-import { withAlpha } from 'shared/ui/theme'
+import { INDENTS, withAlpha } from 'shared/ui/theme'
 
 // Above this stop the artwork still peeks through the seam; from here the
 // gradient is dense enough that the title band reads as the palette color.
@@ -6,6 +6,9 @@ const DOMINANT_ALPHA = 0.8
 // Alpha reaches the dominant stop before the title starts, so the band over the
 // artwork is ≥ ~70% palette even at its top edge.
 export const HERO_GRADIENT_LOCATIONS = [0, 0.4, 1] as const
+// The gradient runs past the controls row into the solid zone: the palette color
+// grows out of the ramp instead of meeting the solid fill at a visible edge.
+export const HERO_GRADIENT_OVERLAP = INDENTS.medium
 
 const alpha = (color: string, value: number): string => {
   const result = withAlpha(color, value)

@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The playlist hero gradient now crosses the bottom of the controls row by one inset, so the solid artwork color grows out of the ramp instead of meeting it at a visible seam
 - The playlist screen no longer shows the dark pre-palette frame for a cover it has already colored: the extracted dominant color is cached per artwork (up to 50 covers), so returning to a playlist — or opening any playlist with that cover — paints its final color on the first frame, while a cover seen for the first time still fades in and a failed extraction is retried on the next visit
 - The in-playlist search pill no longer unrolls while you pull and never moves the page: the pull is only measured, the cover and list stay put, and the finished field appears in one step below the top-bar islands after a short fixed pause, sitting above the cover without shifting it by a pixel; releasing below the threshold keeps it hidden, and a real scroll-down during the pause cancels the pending reveal. A manual pull gesture drives this on Android, the scroll path serves iOS-style overscroll, and a small deadband ignores the micro-overscroll Android reports while the edge effect settles
 - The playlist hero gradient now blends the artwork into the artwork's dominant colour instead of reading black: the resolved gradient sits directly on the blurred artwork, and the dark pre-palette gradient is only a veil that fades out once the palette arrives

@@ -9,9 +9,8 @@ Search history: cap
 Bar on scroll
 Mini-player text scrolls
 Web: keyboard overlays
-Playlist: search, gradient
+Playlist: search, smooth gradient
 Dividers, row dots
 Playlist: no flash
-Hero gradient fix
 Playlist: static pull-down pill
 Playlist: color cache
