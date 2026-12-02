@@ -6,9 +6,7 @@ import {
   HERO_GRADIENT_LOCATIONS,
   HERO_GRADIENT_OVERLAP,
 } from '../lib/heroGradient'
-import { PRE_PALETTE_BACKGROUND } from '../lib/useArtworkPalette'
-import { useBackgroundVeilFade } from '../lib/useBackgroundCrossfade'
-
+import { useColorCrossfade } from '../lib/useColorCrossfade'
 const OVERLAP_STYLE = { bottom: -HERO_GRADIENT_OVERLAP } as const
 
 /**
@@ -17,31 +15,31 @@ const OVERLAP_STYLE = { bottom: -HERO_GRADIENT_OVERLAP } as const
  * row: its solid stop overlaps the solid zone by one medium inset, so the
  * palette color grows out of the ramp without a seam instead of meeting it at
  * an edge. Its translucent mid stops blend the artwork into the palette color
- * instead of compositing over a dark base. A dark veil with the same stops sits
- * on top and fades out with the page crossfade clock, keeping the pending dark
- * look before the palette arrives.
+ * instead of compositing over a dark base. The previous gradient stays beneath
+ * the incoming one and the new stops fade in over 200 ms, so a color change is a
+ * color-to-color blend; only the pending palette fades up from the dark neutral.
  * @param props - Resolved page background color.
  * @param props.backgroundColor - Artwork dominant / brand / pending base.
  */
 export const PlaylistHeroGradient = ({ backgroundColor }: { backgroundColor: string }) => {
-  const veilStyle = useBackgroundVeilFade(backgroundColor)
+  const { baseColor, style: fadeStyle } = useColorCrossfade(backgroundColor)
 
   return (
     <>
       <LinearGradient
         pointerEvents='none'
         locations={HERO_GRADIENT_LOCATIONS}
-        colors={getHeroGradientColors(backgroundColor)}
+        colors={getHeroGradientColors(baseColor)}
         style={[StyleSheet.absoluteFill, OVERLAP_STYLE]}
       />
       <Animated.View
         pointerEvents='none'
-        style={[StyleSheet.absoluteFill, OVERLAP_STYLE, veilStyle]}
+        style={[StyleSheet.absoluteFill, OVERLAP_STYLE, fadeStyle]}
       >
         <LinearGradient
           style={StyleSheet.absoluteFill}
           locations={HERO_GRADIENT_LOCATIONS}
-          colors={getHeroGradientColors(PRE_PALETTE_BACKGROUND)}
+          colors={getHeroGradientColors(backgroundColor)}
         />
       </Animated.View>
     </>

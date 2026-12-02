@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The playlist background no longer resets to black once its artwork palette is resolved: opening another playlist over the current one keeps the previous color while the new cover's palette loads, and a color change now blends old-to-new instead of fading through the dark pre-palette base (the dark frame remains only for the very first palette on a fresh screen)
 - Playlist rows and their empty state now take every color from the artwork palette: the playing/cache badge, the now-playing title, the closed row-menu dots and the listening progress bar follow the palette instead of the theme, and only near-white/pastel covers switch to dark text — pink, orange, teal and brown covers keep white text and a white play pill; an open row menu still tints its dots with the brand primary
 - The playlist hero gradient now crosses the bottom of the controls row by one inset, so the solid artwork color grows out of the ramp instead of meeting it at a visible seam
 - The playlist screen no longer shows the dark pre-palette frame for a cover it has already colored: the extracted dominant color is cached per artwork (up to 50 covers), so returning to a playlist — or opening any playlist with that cover — paints its final color on the first frame, while a cover seen for the first time still fades in and a failed extraction is retried on the next visit

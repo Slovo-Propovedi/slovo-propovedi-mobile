@@ -14,3 +14,4 @@ Dividers, row dots
 Playlist: no flash
 Playlist: static pull-down pill
 Playlist: palette rows, cache
+Playlist: no black flash

@@ -1,24 +1,21 @@
 import { StyleSheet, View } from 'react-native'
 import Animated from 'react-native-reanimated'
-import { PRE_PALETTE_BACKGROUND } from '../lib/useArtworkPalette'
-import { useBackgroundCrossfade } from '../lib/useBackgroundCrossfade'
+import { useColorCrossfade } from '../lib/useColorCrossfade'
 
 /**
- * Page background: the constant dark neutral base with the resolved color
- * crossfading in over it. The resolved color is the artwork dominant, the brand
- * orange without artwork, or the dark base while extraction is pending — so a
- * light theme never flashes white before the palette arrives.
+ * Page background: the color the previous frame showed, with the incoming color
+ * crossfading in over it. On the first frame of an unknown artwork the base is
+ * the dark pre-palette neutral, so a cold start fades up from black; a later
+ * color change (pending resolved, playlist switched in place) blends the old
+ * color into the new one and never passes through the dark base.
  * @param props - Resolved page background color.
  * @param props.backgroundColor - Artwork dominant / brand / pending base.
  */
 export const PlaylistBackground = ({ backgroundColor }: { backgroundColor: string }) => {
-  const fadeStyle = useBackgroundCrossfade(backgroundColor)
+  const { baseColor, style: fadeStyle } = useColorCrossfade(backgroundColor)
 
   return (
-    <View
-      pointerEvents='none'
-      style={[StyleSheet.absoluteFill, { backgroundColor: PRE_PALETTE_BACKGROUND }]}
-    >
+    <View pointerEvents='none' style={[StyleSheet.absoluteFill, { backgroundColor: baseColor }]}>
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor }, fadeStyle]} />
     </View>
   )

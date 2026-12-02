@@ -1,7 +1,6 @@
-import { render } from '@testing-library/react-native'
+import { act, render } from '@testing-library/react-native'
 import { type ReactNode } from 'react'
 import { type StyleProp, StyleSheet, type ViewStyle } from 'react-native'
-import { COLORS } from 'shared/ui/theme'
 import { HERO_GRADIENT_OVERLAP } from '../lib/heroGradient'
 import { PlaylistHeroGradient } from './PlaylistHeroGradient'
 
@@ -67,8 +66,14 @@ jest.mock('react-native-reanimated', () => {
 })
 
 const RESOLVED_COLOR = '#123456'
-const RESOLVED_STOPS = ['rgba(18, 52, 86, 0)', 'rgba(18, 52, 86, 0.8)', RESOLVED_COLOR]
-const PENDING_STOPS = ['rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0.8)', COLORS.black]
+const NEXT_COLOR = '#abcdef'
+
+const hexToRgba = (color: string, alpha: number) => {
+  const [red, green, blue] = [1, 3, 5].map(index => parseInt(color.slice(index, index + 2), 16))
+
+  return `rgba(${red}, ${green}, ${blue}, ${alpha})`
+}
+const resolvedStops = (color: string) => [hexToRgba(color, 0), hexToRgba(color, 0.8), color]
 const GRADIENT_LOCATIONS = [0, 0.4, 1]
 
 describe('<PlaylistHeroGradient>', () => {
@@ -79,33 +84,47 @@ describe('<PlaylistHeroGradient>', () => {
     mockTimings.length = 0
   })
 
-  test('blends the artwork into the palette color, never over a dark base', async () => {
+  test('paints the resolved gradient on both layers on mount', async () => {
     await render(<PlaylistHeroGradient backgroundColor={RESOLVED_COLOR} />)
 
-    const [bottom, veil] = mockGradientProps.map(({ colors }) => colors)
+    const [base, incoming] = mockGradientProps.map(({ colors }) => colors)
 
-    expect(bottom).toEqual(RESOLVED_STOPS)
-    expect(bottom).not.toContain(COLORS.black)
-    expect(veil).toEqual(PENDING_STOPS)
+    expect(base).toEqual(resolvedStops(RESOLVED_COLOR))
+    expect(incoming).toEqual(resolvedStops(RESOLVED_COLOR))
     expect(mockGradientProps[0].locations).toEqual(GRADIENT_LOCATIONS)
     expect(mockGradientProps[1].locations).toEqual(GRADIENT_LOCATIONS)
   })
 
-  test('keeps the dark pending layer as a veil that starts hidden', async () => {
+  test('starts the incoming layer settled, with no fade-in on mount', async () => {
     await render(<PlaylistHeroGradient backgroundColor={RESOLVED_COLOR} />)
 
-    expect(mockInitialOpacities).toEqual([0])
+    expect(mockInitialOpacities).toEqual([1])
     expect(mockTimings).toEqual([])
   })
 
-  test('extends the gradient and the veil below the controls row to hide the joint', async () => {
+  test('keeps the previous gradient under the incoming one on a color change', async () => {
+    const { rerender } = await render(<PlaylistHeroGradient backgroundColor={RESOLVED_COLOR} />)
+    mockGradientProps.length = 0
+
+    await act(async () => {
+      await rerender(<PlaylistHeroGradient backgroundColor={NEXT_COLOR} />)
+    })
+
+    const [base, incoming] = mockGradientProps.map(({ colors }) => colors)
+
+    expect(base).toEqual(resolvedStops(RESOLVED_COLOR))
+    expect(incoming).toEqual(resolvedStops(NEXT_COLOR))
+    expect(mockTimings).toEqual([{ duration: 200, toValue: 1 }])
+  })
+
+  test('extends both gradient layers below the controls row to hide the joint', async () => {
     await render(<PlaylistHeroGradient backgroundColor={RESOLVED_COLOR} />)
 
     const gradientStyle = StyleSheet.flatten(mockGradientProps[0].style)
-    const veilStyle = StyleSheet.flatten(mockVeilProps[0].style)
+    const incomingStyle = StyleSheet.flatten(mockVeilProps[0].style)
 
     expect(gradientStyle?.bottom).toBe(-HERO_GRADIENT_OVERLAP)
-    expect(veilStyle?.bottom).toBe(-HERO_GRADIENT_OVERLAP)
+    expect(incomingStyle?.bottom).toBe(-HERO_GRADIENT_OVERLAP)
   })
 
   test('never lets the gradient intercept touches', async () => {
