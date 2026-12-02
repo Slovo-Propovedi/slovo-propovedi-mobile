@@ -13,7 +13,7 @@ export const SEARCH_PILL_REVEAL_THRESHOLD = SEARCH_PILL_HEIGHT * 0.8
 export const SEARCH_PILL_REVEAL_DELAY_MS = 250
 // Android reports a few px of negative offset while the edge effect settles.
 // A pull shorter than this is momentum jitter, never a deliberate one.
-export const SEARCH_PILL_PULL_DEADBAND = 8
+const SEARCH_PILL_PULL_DEADBAND = 8
 // Vertical travel that arms the pull gesture, so a tap or a horizontal swipe
 // never steals the touch from the list.
 export const SEARCH_PILL_PULL_ACTIVATION = SEARCH_PILL_PULL_DEADBAND
