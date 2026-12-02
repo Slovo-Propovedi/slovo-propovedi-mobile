@@ -1,4 +1,26 @@
-import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
+import { loadImageManipulator } from './loadImageManipulator'
+
+let hasWarnedMissingImageManipulator = false
+
+// Cosmetic feature: a missing native module must never crash the app (the
+// Issue #45 class). The manipulator is imported lazily so a build without it
+// only skips the bottom-strip extraction and falls back to whole-image colors,
+// instead of failing app startup — this is the user-reported reload crash
+// "Cannot find native module 'ExpoImageManipulator'". The failure is surfaced
+// once and rethrown for the caller's fallback chain; it never becomes an
+// unhandled rejection.
+const loadImageManipulatorOrWarn = async () => {
+  try {
+    return await loadImageManipulator()
+  } catch (error) {
+    if (!hasWarnedMissingImageManipulator) {
+      hasWarnedMissingImageManipulator = true
+      console.warn('expo-image-manipulator is unavailable; using whole-image artwork colors', error)
+    }
+
+    throw error
+  }
+}
 
 /**
  * Height, in source-image pixels, of the bottom strip the artwork palette is
@@ -35,6 +57,7 @@ export const getBottomStripCrop = (imageSize: {
  * @returns Local URI of the saved bottom strip.
  */
 export const cropArtworkBottomStrip = async (uri: string): Promise<string> => {
+  const { ImageManipulator, SaveFormat } = await loadImageManipulatorOrWarn()
   const context = ImageManipulator.manipulate(uri)
 
   try {

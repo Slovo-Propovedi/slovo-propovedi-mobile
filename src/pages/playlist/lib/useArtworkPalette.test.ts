@@ -9,6 +9,13 @@ import { COLORS } from 'shared/ui/theme'
 import { derivePaletteColors } from './paletteColors'
 import { PRE_PALETTE_BACKGROUND, useArtworkPalette } from './useArtworkPalette'
 
+// The real loader performs a native dynamic import() that Jest's CommonJS VM
+// cannot intercept. Resolve the setup mock instead so the bottom-strip path
+// stays exercised.
+jest.mock('./loadImageManipulator', () => ({
+  loadImageManipulator: () => Promise.resolve(jest.requireMock('expo-image-manipulator')),
+}))
+
 const mockGetColors = jest.mocked(getColors)
 const mockManipulate = jest.mocked(ImageManipulator.manipulate)
 const manipulatorMock = jest.requireMock<{
