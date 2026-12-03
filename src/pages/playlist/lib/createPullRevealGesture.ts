@@ -12,6 +12,8 @@ import {
 interface PullRevealGestureParams {
   /** Downward content translation (dp) driven by the damped pull. */
   contentPull: SharedValue<number>
+  /** Whether the playlist has no sermons; an empty list has nothing to search. */
+  isListEmpty: SharedValue<boolean>
   isPullActive: SharedValue<boolean>
   isRevealed: SharedValue<boolean>
   previousOffset: SharedValue<number>
@@ -38,6 +40,7 @@ interface PullRevealGestureParams {
  * inertia never reveals.
  * @param params - Reveal state, the pull progress consumers and the list offset.
  * @param params.contentPull - Downward content translation driven by the pull.
+ * @param params.isListEmpty - Whether the playlist has no sermons; blocks the pull.
  * @param params.isPullActive - Set while the gesture owns the pull phase.
  * @param params.isRevealed - Whether the pill reveal is committed.
  * @param params.previousOffset - Scroll bookkeeping mirror, kept fresh so the
@@ -51,6 +54,7 @@ interface PullRevealGestureParams {
  */
 export const createPullRevealGesture = ({
   contentPull,
+  isListEmpty,
   isPullActive,
   isRevealed,
   previousOffset,
@@ -65,7 +69,14 @@ export const createPullRevealGesture = ({
     .onTouchesDown((event, manager) => {
       'worklet'
       touchStartY.value = event.allTouches[0]?.absoluteY ?? 0
-      if (resolvePullGesturePhase({ deltaY: 0, offsetY: scrollY.value }) === 'fail') manager.fail()
+      if (
+        resolvePullGesturePhase({
+          deltaY: 0,
+          isListEmpty: isListEmpty.value,
+          offsetY: scrollY.value,
+        }) === 'fail'
+      )
+        manager.fail()
     })
     .onTouchesMove((event, manager) => {
       'worklet'
@@ -74,6 +85,7 @@ export const createPullRevealGesture = ({
 
       const phase = resolvePullGesturePhase({
         deltaY: touch.absoluteY - touchStartY.value,
+        isListEmpty: isListEmpty.value,
         offsetY: scrollY.value,
       })
 
@@ -82,12 +94,13 @@ export const createPullRevealGesture = ({
     })
     .onStart(() => {
       'worklet'
+      if (isListEmpty.value) return
       isPullActive.value = true
       previousOffset.value = scrollY.value
     })
     .onUpdate(event => {
       'worklet'
-      if (isRevealed.value) return
+      if (isListEmpty.value || isRevealed.value) return
 
       const pull = event.translationY
       contentPull.value = getContentPullTranslation(pull, reserve)

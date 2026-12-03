@@ -33,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Scrolling the opened in-playlist search away now hides the search pill instantly instead of shrinking the field over 220 ms before it disappears (the cover and rows still settle back smoothly)
+- An empty playlist no longer offers in-playlist search: the pull-down gesture is inert and the search pill stays hidden while there is nothing to search, and an already open pill collapses at once when the last track is removed
 - The playlist back island's chevron now sits a touch left of the circle's optical centre instead of a hair right of it: a 0.8 dp wrapper nudge offsets the glyph's ink at 36 dp
 - Opening a playlist no longer shifts the hero a moment after the first frame: the cover height is frozen to the frame the screen opened with (a rotation still recomputes), and the native inset event no longer overwrites the safe-area bottom in the per-orientation cache with a zero
 - The playlist screen's back island no longer jumps left on open: its gutter is a static per-platform value known before the first frame instead of a measurement that landed after the first paint, so the back button appears in its final place

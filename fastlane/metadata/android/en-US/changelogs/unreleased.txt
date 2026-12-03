@@ -1,7 +1,7 @@
 Sub-screens: cutout/nav
 Covers: no rotate flash
 Wide pill: «Text» soon
-Playlist: hero, glass, rows, pull; search hides instantly; 48dp isles
+Playlist: hero, glass, rows, pull; search hides instantly and is off when the list is empty; 48dp isles
 Player sheet opaque
 Search: tablet/keys
 Lists: 24dp, flat

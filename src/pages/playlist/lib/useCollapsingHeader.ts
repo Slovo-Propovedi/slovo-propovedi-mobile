@@ -7,6 +7,7 @@ import { setBarCollapsed, useOrientationInsets } from 'shared/ui/layout'
 import { playlistSearchQueryAtom } from '../model'
 import { createPlaylistScrollHandler } from './createPlaylistScrollHandler'
 import { createPullRevealGesture } from './createPullRevealGesture'
+import { useCollapsePillOnEmpty } from './useCollapsePillOnEmpty'
 import { useFrozenCoverHeight } from './useFrozenCoverHeight'
 
 interface UseCollapsingHeaderResult {
@@ -27,16 +28,18 @@ interface UseCollapsingHeaderResult {
  * Header height and the pull-to-reveal shared state of the playlist screen.
  * @param reserve - Full pill occupied height: the cover top reserve and the
  *   content translation ceiling.
+ * @param isListEmpty - Whether the playlist has no sermons; the pull gesture
+ *   and the search pill are disabled then.
  * @returns Cover height, the pull/scrolled shared values and the visible flag.
  */
-export const useCollapsingHeader = (reserve: number): UseCollapsingHeaderResult => {
+export const useCollapsingHeader = (
+  reserve: number,
+  isListEmpty: boolean,
+): UseCollapsingHeaderResult => {
   const scrollY = useSharedValue(0)
   const contentPull = useSharedValue(0)
   const revealHeight = useSharedValue(0)
   const { height: windowHeight, width: windowWidth } = useWindowDimensions()
-  // The window includes the system bars; the cover is 65% of what the user
-  // actually sees. The opening frame is frozen per window size: a late inset
-  // delivery must not shift the mounted hero.
   const { bottom, top } = useOrientationInsets()
   const applyBarCollapsed = useAction(setBarCollapsed)
   const isSuspended = useIsBarCollapseSuspended()
@@ -48,19 +51,24 @@ export const useCollapsingHeader = (reserve: number): UseCollapsingHeaderResult 
   const isSearchQueryEmptySv = useSharedValue(isSearchQueryEmpty)
   const [isSearchVisible, setIsSearchVisible] = useState(false)
   const isRevealedSv = useSharedValue(false)
-  // The pull gesture owns the decision while active; the scroll worklet reads
-  // this to stay out of the way. `previousOffsetSv` keeps the direction
-  // fallback fresh across the handoff.
   const isPullGestureActiveSv = useSharedValue(false)
   const previousOffsetSv = useSharedValue(0)
   const touchStartYSv = useSharedValue(0)
 
   const headerImageHeight = useFrozenCoverHeight(windowWidth, windowHeight, top, bottom)
+  const isListEmptySv = useCollapsePillOnEmpty({
+    contentPull,
+    isListEmpty,
+    isRevealed: isRevealedSv,
+    revealHeight,
+    setVisible: setIsSearchVisible,
+  })
 
   const pullGesture = useMemo(
     () =>
       createPullRevealGesture({
         contentPull,
+        isListEmpty: isListEmptySv,
         isPullActive: isPullGestureActiveSv,
         isRevealed: isRevealedSv,
         previousOffset: previousOffsetSv,
@@ -72,12 +80,14 @@ export const useCollapsingHeader = (reserve: number): UseCollapsingHeaderResult 
       }),
     [
       contentPull,
+      isListEmptySv,
       isPullGestureActiveSv,
       isRevealedSv,
       previousOffsetSv,
       reserve,
       revealHeight,
       scrollY,
+      setIsSearchVisible,
       touchStartYSv,
     ],
   )

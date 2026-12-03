@@ -48,21 +48,26 @@ type PullGesturePhase = 'activate' | 'fail' | 'wait'
 
 /**
  * Arbitration for a touch over the scrolling list: the pull gesture may only
- * start when the list is at its top and the drag is deliberately downward;
- * everything else belongs to the list.
- * @param params - Touch travel since touch-down and the current list offset.
+ * start when the list has something to search, is at its top and the drag is
+ * deliberately downward; everything else belongs to the list.
+ * @param params - Touch travel since touch-down, the current list offset and
+ *   whether the playlist has no sermons.
  * @param params.deltaY - Vertical travel since touch-down, positive downward.
+ * @param params.isListEmpty - Whether the playlist has no sermons; no search.
  * @param params.offsetY - Current list offset; the pull only starts at the top.
  * @returns Whether to activate, fail (hand the touch to the list) or wait.
  */
 export const resolvePullGesturePhase = ({
   deltaY,
+  isListEmpty,
   offsetY,
 }: {
   deltaY: number
+  isListEmpty: boolean
   offsetY: number
 }): PullGesturePhase => {
   'worklet'
+  if (isListEmpty) return 'fail'
   if (offsetY > SEARCH_PILL_TOP_EPSILON) return 'fail'
   if (deltaY >= SEARCH_PILL_PULL_ACTIVATION) return 'activate'
   if (deltaY <= -SEARCH_PILL_PULL_ACTIVATION) return 'fail'

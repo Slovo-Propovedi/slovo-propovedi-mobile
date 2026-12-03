@@ -80,23 +80,35 @@ describe('resolveScrollPillAction', () => {
 })
 
 describe('resolvePullGesturePhase', () => {
+  const base = { isListEmpty: false }
+
   test('fails when the list is not at the top', () => {
-    expect(resolvePullGesturePhase({ deltaY: 40, offsetY: 120 })).toBe('fail')
+    expect(resolvePullGesturePhase({ ...base, deltaY: 40, offsetY: 120 })).toBe('fail')
   })
 
   test('activates on a deliberate downward pull at the top', () => {
-    expect(resolvePullGesturePhase({ deltaY: SEARCH_PILL_PULL_ACTIVATION, offsetY: 0 })).toBe(
-      'activate',
-    )
+    expect(
+      resolvePullGesturePhase({ ...base, deltaY: SEARCH_PILL_PULL_ACTIVATION, offsetY: 0 }),
+    ).toBe('activate')
   })
 
   test('fails on an upward drag so the list keeps scrolling', () => {
-    expect(resolvePullGesturePhase({ deltaY: -SEARCH_PILL_PULL_ACTIVATION, offsetY: 0 })).toBe(
-      'fail',
-    )
+    expect(
+      resolvePullGesturePhase({ ...base, deltaY: -SEARCH_PILL_PULL_ACTIVATION, offsetY: 0 }),
+    ).toBe('fail')
   })
 
   test('waits inside the slop', () => {
-    expect(resolvePullGesturePhase({ deltaY: 2, offsetY: 0 })).toBe('wait')
+    expect(resolvePullGesturePhase({ ...base, deltaY: 2, offsetY: 0 })).toBe('wait')
+  })
+
+  test('fails on an empty playlist even for a deliberate downward pull', () => {
+    expect(
+      resolvePullGesturePhase({
+        deltaY: SEARCH_PILL_PULL_ACTIVATION,
+        isListEmpty: true,
+        offsetY: 0,
+      }),
+    ).toBe('fail')
   })
 })

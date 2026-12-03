@@ -61,7 +61,7 @@ export const usePlaylistSearchScreen = (
     revealHeight,
     scrollHandler,
     scrollY,
-  } = useCollapsingHeader(reserveHeight)
+  } = useCollapsingHeader(reserveHeight, sermons.length === 0)
 
   const allTracksData = useMemo(() => buildTracksListData(sermons, artwork), [sermons, artwork])
   const tracksListData = useMemo(

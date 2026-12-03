@@ -105,7 +105,8 @@ const revealByDrag = async () => {
   await releasePull()
 }
 
-const renderHeader = () => renderHookWithProviders(() => useCollapsingHeader(RESERVE))
+const renderHeader = (isListEmpty = false) =>
+  renderHookWithProviders(() => useCollapsingHeader(RESERVE, isListEmpty))
 
 describe('useCollapsingHeader', () => {
   beforeEach(() => {
@@ -115,7 +116,7 @@ describe('useCollapsingHeader', () => {
 
   test('re-derives the header image height from the live window, not the launch one', async () => {
     const { rerender, result } = await renderHookWithProviders(
-      (_props: { revision: number }) => useCollapsingHeader(RESERVE),
+      (_props: { revision: number }) => useCollapsingHeader(RESERVE, false),
       { initialProps: { revision: 0 } },
     )
 
@@ -136,7 +137,7 @@ describe('useCollapsingHeader', () => {
     mockInsets = { bottom: 0, left: 0, right: 0, top: 24 }
 
     const { rerender, result } = await renderHookWithProviders(
-      (_props: { revision: number }) => useCollapsingHeader(RESERVE),
+      (_props: { revision: number }) => useCollapsingHeader(RESERVE, false),
       { initialProps: { revision: 0 } },
     )
     const openedHeight = result.current.headerImageHeight
@@ -157,7 +158,7 @@ describe('useCollapsingHeader', () => {
     mockInsets = { bottom: 0, left: 0, right: 0, top: 24 }
 
     const { rerender, result } = await renderHookWithProviders(
-      (_props: { revision: number }) => useCollapsingHeader(RESERVE),
+      (_props: { revision: number }) => useCollapsingHeader(RESERVE, false),
       { initialProps: { revision: 0 } },
     )
     const portraitHeight = result.current.headerImageHeight
@@ -289,7 +290,9 @@ describe('useCollapsingHeader search pill', () => {
 
   test('a pinned scroll keeps the revealed pill and the frozen hero pose', async () => {
     const ctx = createCtx()
-    const { result } = await renderHookWithProviders(() => useCollapsingHeader(RESERVE), { ctx })
+    const { result } = await renderHookWithProviders(() => useCollapsingHeader(RESERVE, false), {
+      ctx,
+    })
 
     await act(async () => {
       playlistSearchQueryAtom(ctx, 'вера')
@@ -307,7 +310,9 @@ describe('useCollapsingHeader search pill', () => {
 
   test('clearing the query and scrolling down returns the hero to rest', async () => {
     const ctx = createCtx()
-    const { result } = await renderHookWithProviders(() => useCollapsingHeader(RESERVE), { ctx })
+    const { result } = await renderHookWithProviders(() => useCollapsingHeader(RESERVE, false), {
+      ctx,
+    })
 
     await act(async () => {
       playlistSearchQueryAtom(ctx, 'вера')
@@ -445,5 +450,36 @@ describe('useCollapsingHeader search pill', () => {
 
     expect(result.current.isSearchVisible).toBe(false)
     expect(result.current.revealHeight.value).toBe(0)
+  })
+
+  test('an empty playlist never stretches the content nor reveals the pill', async () => {
+    const { result } = await renderHeader(true)
+
+    await pullTo(SEARCH_PILL_REVEAL_THRESHOLD)
+    await releasePull()
+
+    expect(result.current.contentPull.value).toBe(0)
+    expect(result.current.revealHeight.value).toBe(0)
+    expect(result.current.isSearchVisible).toBe(false)
+    expect(mockWithTiming).not.toHaveBeenCalled()
+  })
+
+  test('an open pill collapses immediately when the playlist empties', async () => {
+    const { rerender, result } = await renderHookWithProviders(
+      ({ isEmpty }: { isEmpty: boolean }) => useCollapsingHeader(RESERVE, isEmpty),
+      { initialProps: { isEmpty: false } },
+    )
+
+    await revealByDrag()
+    expect(result.current.isSearchVisible).toBe(true)
+    expect(result.current.revealHeight.value).toBe(SEARCH_PILL_HEIGHT)
+
+    await act(async () => {
+      rerender({ isEmpty: true })
+    })
+
+    expect(result.current.isSearchVisible).toBe(false)
+    expect(result.current.revealHeight.value).toBe(0)
+    expect(result.current.contentPull.value).toBe(0)
   })
 })
