@@ -5,9 +5,42 @@
  * REST API сервиса «Слово.Проповеди».
  * Позволяет управлять проповедями, плейлистами, разделами, загружать файлы и работать с пользователями.
  *
- * OpenAPI spec version: 0.24.1
+ * OpenAPI spec version: 0.24.2
  */
 import * as zod from 'zod'
+
+/**
+ * Список всех обложек.
+ * @summary Список обложек
+ */
+export const coversControllerFindAll200ResponsePrimaryColorRegExp = new RegExp('^#[0-9a-fA-F]{6}$')
+export const coversControllerFindAll200ResponseBottomColorRegExp = new RegExp('^#[0-9a-fA-F]{6}$')
+
+export const CoversControllerFindAll200ResponseItem = zod.object({
+  id: zod.uuid(),
+  fileName: zod.string().describe('Имя объекта в bucket `files` (MinIO).'),
+  fileUrl: zod.string().describe('Публичный URL файла: `${MINIO_PUBLIC_URI}/files/<fileName>`.'),
+  primaryColor: zod
+    .string()
+    .regex(coversControllerFindAll200ResponsePrimaryColorRegExp)
+    .nullable()
+    .describe('Основной цвет изображения в целом (hex `#RRGGBB`); null, пока цвет не посчитан.'),
+  bottomColor: zod
+    .string()
+    .regex(coversControllerFindAll200ResponseBottomColorRegExp)
+    .nullable()
+    .describe(
+      'Основной цвет нижней полосы обложки (hex `#RRGGBB`); используется клиентами для фона и градиента. null, пока цвет не посчитан.',
+    ),
+  blurhash: zod
+    .string()
+    .nullable()
+    .describe(
+      'BlurHash обложки — вычисляется бэкендом из миниатюры или сохраняется из клиентского пересчёта через PATCH; null, пока не сгенерирован. Хэш кодируется из пикселей изображения; количество компонентов и режим интерполяции задаются при создании/пересчёте (`blurhashComponents`, по умолчанию 3×2 и линейная интерполяция), визуальный результат клиент получает через собственный декодер.',
+    ),
+  createdAt: zod.iso.datetime({ offset: true }).describe('Дата создания записи обложки'),
+})
+export const CoversControllerFindAll200Response = zod.array(CoversControllerFindAll200ResponseItem)
 
 /**
  * Запись создаётся автоматически при выборе файла: сервер сразу вычисляет оба цвета — цвет нижней полосы миниатюры и основной цвет целого изображения (с учётом брендовой метки). Если обложка с таким fileName уже существует, возвращается существующая запись (200) — повторное использование картинки не создаёт дубликат. Параметры генерации BlurHash (`blurhashComponents`) клиент передаёт сам и запоминает последние использованные настройки.
@@ -20,6 +53,8 @@ export const coversControllerCreateBodyBlurhashComponentsXMax = 9
 export const coversControllerCreateBodyBlurhashComponentsYDefault = 2
 export const coversControllerCreateBodyBlurhashComponentsYMin = 1
 export const coversControllerCreateBodyBlurhashComponentsYMax = 9
+
+export const coversControllerCreateBodyBlurhashComponentsLinearDefault = true
 
 export const CoversControllerCreateBody = zod.object({
   fileName: zod
@@ -39,10 +74,16 @@ export const CoversControllerCreateBody = zod.object({
         .max(coversControllerCreateBodyBlurhashComponentsYMax)
         .default(coversControllerCreateBodyBlurhashComponentsYDefault)
         .describe('Количество компонентов по вертикали.'),
+      linear: zod
+        .boolean()
+        .default(coversControllerCreateBodyBlurhashComponentsLinearDefault)
+        .describe(
+          'Линейная интерполяция при кодировании BlurHash. По умолчанию true (более плавный, размытый результат).',
+        ),
     })
     .optional()
     .describe(
-      'Параметры генерации BlurHash: количество компонентов по горизонтали (x) и вертикали (y). Если объект не передан, используются 3×2.',
+      'Параметры генерации BlurHash: количество компонентов по горизонтали (x) и вертикали (y) и режим интерполяции (linear). Если объект не передан, используются 3×2 и линейная интерполяция.',
     ),
 })
 
@@ -69,7 +110,7 @@ export const CoversControllerCreate200Response = zod.object({
     .string()
     .nullable()
     .describe(
-      'BlurHash обложки — вычисляется бэкендом из миниатюры; null, пока не сгенерирован. Хэш кодируется из пикселей изображения; количество компонентов задаётся при создании/пересчёте (`blurhashComponents`, по умолчанию 3×2), визуальный результат клиент получает через собственный декодер.',
+      'BlurHash обложки — вычисляется бэкендом из миниатюры или сохраняется из клиентского пересчёта через PATCH; null, пока не сгенерирован. Хэш кодируется из пикселей изображения; количество компонентов и режим интерполяции задаются при создании/пересчёте (`blurhashComponents`, по умолчанию 3×2 и линейная интерполяция), визуальный результат клиент получает через собственный декодер.',
     ),
   createdAt: zod.iso.datetime({ offset: true }).describe('Дата создания записи обложки'),
 })
@@ -97,10 +138,52 @@ export const CoversControllerCreate201Response = zod.object({
     .string()
     .nullable()
     .describe(
-      'BlurHash обложки — вычисляется бэкендом из миниатюры; null, пока не сгенерирован. Хэш кодируется из пикселей изображения; количество компонентов задаётся при создании/пересчёте (`blurhashComponents`, по умолчанию 3×2), визуальный результат клиент получает через собственный декодер.',
+      'BlurHash обложки — вычисляется бэкендом из миниатюры или сохраняется из клиентского пересчёта через PATCH; null, пока не сгенерирован. Хэш кодируется из пикселей изображения; количество компонентов и режим интерполяции задаются при создании/пересчёте (`blurhashComponents`, по умолчанию 3×2 и линейная интерполяция), визуальный результат клиент получает через собственный декодер.',
     ),
   createdAt: zod.iso.datetime({ offset: true }).describe('Дата создания записи обложки'),
 })
+
+/**
+ * Возвращает обложку по имени файла в bucket `files`; 404, если обложка для файла ещё не создана.
+ * @summary Получить обложку по имени файла
+ */
+export const CoversControllerFindByFileNameParams = zod.object({
+  fileName: zod.string(),
+})
+
+export const coversControllerFindByFileName200ResponsePrimaryColorRegExp = new RegExp(
+  '^#[0-9a-fA-F]{6}$',
+)
+export const coversControllerFindByFileName200ResponseBottomColorRegExp = new RegExp(
+  '^#[0-9a-fA-F]{6}$',
+)
+
+export const CoversControllerFindByFileName200Response = zod.object({
+  id: zod.uuid(),
+  fileName: zod.string().describe('Имя объекта в bucket `files` (MinIO).'),
+  fileUrl: zod.string().describe('Публичный URL файла: `${MINIO_PUBLIC_URI}/files/<fileName>`.'),
+  primaryColor: zod
+    .string()
+    .regex(coversControllerFindByFileName200ResponsePrimaryColorRegExp)
+    .nullable()
+    .describe('Основной цвет изображения в целом (hex `#RRGGBB`); null, пока цвет не посчитан.'),
+  bottomColor: zod
+    .string()
+    .regex(coversControllerFindByFileName200ResponseBottomColorRegExp)
+    .nullable()
+    .describe(
+      'Основной цвет нижней полосы обложки (hex `#RRGGBB`); используется клиентами для фона и градиента. null, пока цвет не посчитан.',
+    ),
+  blurhash: zod
+    .string()
+    .nullable()
+    .describe(
+      'BlurHash обложки — вычисляется бэкендом из миниатюры или сохраняется из клиентского пересчёта через PATCH; null, пока не сгенерирован. Хэш кодируется из пикселей изображения; количество компонентов и режим интерполяции задаются при создании/пересчёте (`blurhashComponents`, по умолчанию 3×2 и линейная интерполяция), визуальный результат клиент получает через собственный декодер.',
+    ),
+  createdAt: zod.iso.datetime({ offset: true }).describe('Дата создания записи обложки'),
+})
+
+export const CoversControllerFindByFileName404Response = zod.unknown()
 
 /**
  * @summary Получить обложку по ID
@@ -132,7 +215,7 @@ export const CoversControllerFindOne200Response = zod.object({
     .string()
     .nullable()
     .describe(
-      'BlurHash обложки — вычисляется бэкендом из миниатюры; null, пока не сгенерирован. Хэш кодируется из пикселей изображения; количество компонентов задаётся при создании/пересчёте (`blurhashComponents`, по умолчанию 3×2), визуальный результат клиент получает через собственный декодер.',
+      'BlurHash обложки — вычисляется бэкендом из миниатюры или сохраняется из клиентского пересчёта через PATCH; null, пока не сгенерирован. Хэш кодируется из пикселей изображения; количество компонентов и режим интерполяции задаются при создании/пересчёте (`blurhashComponents`, по умолчанию 3×2 и линейная интерполяция), визуальный результат клиент получает через собственный декодер.',
     ),
   createdAt: zod.iso.datetime({ offset: true }).describe('Дата создания записи обложки'),
 })
@@ -140,8 +223,8 @@ export const CoversControllerFindOne200Response = zod.object({
 export const CoversControllerFindOne404Response = zod.unknown()
 
 /**
- * Сохраняет цвета обложки — вручную исправленные или принятые после пересчёта.
- * @summary Сохранить цвета обложки
+ * Сохраняет цвета и BlurHash обложки — вручную исправленные или принятые после пересчёта. Переданный `fileName` заменяет изображение: сервер заново вычисляет primaryColor, bottomColor и blurhash из нового файла и сохраняет их, после чего применяет явно переданные значения. Отсутствующее поле не меняется.
+ * @summary Сохранить цвета, BlurHash и изображение обложки
  */
 export const CoversControllerUpdateParams = zod.object({
   id: zod.uuid(),
@@ -149,8 +232,16 @@ export const CoversControllerUpdateParams = zod.object({
 
 export const coversControllerUpdateBodyPrimaryColorRegExp = new RegExp('^#[0-9a-fA-F]{6}$')
 export const coversControllerUpdateBodyBottomColorRegExp = new RegExp('^#[0-9a-fA-F]{6}$')
+export const coversControllerUpdateBodyBlurhashMin = 6
+export const coversControllerUpdateBodyBlurhashMax = 90
 
 export const CoversControllerUpdateBody = zod.object({
+  fileName: zod
+    .string()
+    .optional()
+    .describe(
+      'Смена изображения обложки: имя объекта в bucket `files`, ранее загруженного через POST /files. При передаче сервер заново вычисляет primaryColor, bottomColor и blurhash из нового файла и СОХРАНЯЕТ их; явно переданные цвета применяются после пересчёта.',
+    ),
   primaryColor: zod
     .string()
     .regex(coversControllerUpdateBodyPrimaryColorRegExp)
@@ -161,6 +252,14 @@ export const CoversControllerUpdateBody = zod.object({
     .regex(coversControllerUpdateBodyBottomColorRegExp)
     .nullish()
     .describe('Цвет нижней полосы обложки (hex `#RRGGBB`); null сбрасывает значение.'),
+  blurhash: zod
+    .string()
+    .min(coversControllerUpdateBodyBlurhashMin)
+    .max(coversControllerUpdateBodyBlurhashMax)
+    .optional()
+    .describe(
+      'BlurHash обложки (base83), вычисленный клиентом через пересчёт; сохраняется как есть. Отсутствие поля — значение не меняется.',
+    ),
 })
 
 export const coversControllerUpdate200ResponsePrimaryColorRegExp = new RegExp('^#[0-9a-fA-F]{6}$')
@@ -186,13 +285,13 @@ export const CoversControllerUpdate200Response = zod.object({
     .string()
     .nullable()
     .describe(
-      'BlurHash обложки — вычисляется бэкендом из миниатюры; null, пока не сгенерирован. Хэш кодируется из пикселей изображения; количество компонентов задаётся при создании/пересчёте (`blurhashComponents`, по умолчанию 3×2), визуальный результат клиент получает через собственный декодер.',
+      'BlurHash обложки — вычисляется бэкендом из миниатюры или сохраняется из клиентского пересчёта через PATCH; null, пока не сгенерирован. Хэш кодируется из пикселей изображения; количество компонентов и режим интерполяции задаются при создании/пересчёте (`blurhashComponents`, по умолчанию 3×2 и линейная интерполяция), визуальный результат клиент получает через собственный декодер.',
     ),
   createdAt: zod.iso.datetime({ offset: true }).describe('Дата создания записи обложки'),
 })
 
 /**
- * Пересчитывает цвета обложки и BlurHash и возвращает результат БЕЗ сохранения. Пересчёт BlurHash использует переданные `blurhashComponents` (по умолчанию 3×2); вычисленные значения возвращаются, но НЕ сохраняются — клиент показывает их и сохраняет цвета отдельным запросом PATCH /covers/{id} (настройки компонентов клиент запоминает сам).
+ * Пересчитывает цвета обложки и BlurHash и возвращает результат БЕЗ сохранения. Пересчёт BlurHash использует переданные `blurhashComponents` (по умолчанию 3×2); вычисленные значения возвращаются, но НЕ сохраняются — клиент показывает их и сохраняет принятые цвета вместе с BlurHash отдельным запросом PATCH /covers/{id} (настройки компонентов клиент запоминает сам).
  * @summary Пересчитать цвета и BlurHash обложки
  */
 export const CoversControllerRecalculateParams = zod.object({
@@ -206,6 +305,8 @@ export const coversControllerRecalculateBodyBlurhashComponentsXMax = 9
 export const coversControllerRecalculateBodyBlurhashComponentsYDefault = 2
 export const coversControllerRecalculateBodyBlurhashComponentsYMin = 1
 export const coversControllerRecalculateBodyBlurhashComponentsYMax = 9
+
+export const coversControllerRecalculateBodyBlurhashComponentsLinearDefault = true
 
 export const CoversControllerRecalculateBody = zod.object({
   blurhashComponents: zod
@@ -222,10 +323,16 @@ export const CoversControllerRecalculateBody = zod.object({
         .max(coversControllerRecalculateBodyBlurhashComponentsYMax)
         .default(coversControllerRecalculateBodyBlurhashComponentsYDefault)
         .describe('Количество компонентов по вертикали.'),
+      linear: zod
+        .boolean()
+        .default(coversControllerRecalculateBodyBlurhashComponentsLinearDefault)
+        .describe(
+          'Линейная интерполяция при кодировании BlurHash. По умолчанию true (более плавный, размытый результат).',
+        ),
     })
     .optional()
     .describe(
-      'Параметры генерации BlurHash: количество компонентов по горизонтали (x) и вертикали (y). Если объект не передан, используются 3×2.',
+      'Параметры генерации BlurHash: количество компонентов по горизонтали (x) и вертикали (y) и режим интерполяции (linear). Если объект не передан, используются 3×2 и линейная интерполяция.',
     ),
 })
 
@@ -256,7 +363,7 @@ export const CoversControllerRecalculate200Response = zod.object({
     .string()
     .nullable()
     .describe(
-      'BlurHash обложки — вычисляется бэкендом из миниатюры; null, пока не сгенерирован. Хэш кодируется из пикселей изображения; количество компонентов задаётся при создании/пересчёте (`blurhashComponents`, по умолчанию 3×2), визуальный результат клиент получает через собственный декодер.',
+      'BlurHash обложки — вычисляется бэкендом из миниатюры или сохраняется из клиентского пересчёта через PATCH; null, пока не сгенерирован. Хэш кодируется из пикселей изображения; количество компонентов и режим интерполяции задаются при создании/пересчёте (`blurhashComponents`, по умолчанию 3×2 и линейная интерполяция), визуальный результат клиент получает через собственный декодер.',
     ),
   createdAt: zod.iso.datetime({ offset: true }).describe('Дата создания записи обложки'),
 })

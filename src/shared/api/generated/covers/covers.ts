@@ -5,7 +5,7 @@
  * REST API сервиса «Слово.Проповеди».
  * Позволяет управлять проповедями, плейлистами, разделами, загружать файлы и работать с пользователями.
  *
- * OpenAPI spec version: 0.24.1
+ * OpenAPI spec version: 0.24.2
  */
 import type {
   CoverDto,
@@ -19,6 +19,15 @@ import { customInstance } from '../../axiosInstance.ts'
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1]
 
 export const getCovers = () => {
+  /**
+   * Список всех обложек.
+   * @summary Список обложек
+   */
+  const coversControllerFindAll = (
+    options?: SecondParameter<typeof customInstance<CoverDto[]>>,
+  ) => {
+    return customInstance<CoverDto[]>({ url: `/covers`, method: 'GET' }, options)
+  }
   /**
    * Запись создаётся автоматически при выборе файла: сервер сразу вычисляет оба цвета — цвет нижней полосы миниатюры и основной цвет целого изображения (с учётом брендовой метки). Если обложка с таким fileName уже существует, возвращается существующая запись (200) — повторное использование картинки не создаёт дубликат. Параметры генерации BlurHash (`blurhashComponents`) клиент передаёт сам и запоминает последние использованные настройки.
    * @summary Создать обложку
@@ -38,6 +47,16 @@ export const getCovers = () => {
     )
   }
   /**
+   * Возвращает обложку по имени файла в bucket `files`; 404, если обложка для файла ещё не создана.
+   * @summary Получить обложку по имени файла
+   */
+  const coversControllerFindByFileName = (
+    fileName: string,
+    options?: SecondParameter<typeof customInstance<CoverDto>>,
+  ) => {
+    return customInstance<CoverDto>({ url: `/covers/by-file/${fileName}`, method: 'GET' }, options)
+  }
+  /**
    * @summary Получить обложку по ID
    */
   const coversControllerFindOne = (
@@ -47,8 +66,8 @@ export const getCovers = () => {
     return customInstance<CoverDto>({ url: `/covers/${id}`, method: 'GET' }, options)
   }
   /**
-   * Сохраняет цвета обложки — вручную исправленные или принятые после пересчёта.
-   * @summary Сохранить цвета обложки
+   * Сохраняет цвета и BlurHash обложки — вручную исправленные или принятые после пересчёта. Переданный `fileName` заменяет изображение: сервер заново вычисляет primaryColor, bottomColor и blurhash из нового файла и сохраняет их, после чего применяет явно переданные значения. Отсутствующее поле не меняется.
+   * @summary Сохранить цвета, BlurHash и изображение обложки
    */
   const coversControllerUpdate = (
     id: string,
@@ -66,7 +85,7 @@ export const getCovers = () => {
     )
   }
   /**
-   * Пересчитывает цвета обложки и BlurHash и возвращает результат БЕЗ сохранения. Пересчёт BlurHash использует переданные `blurhashComponents` (по умолчанию 3×2); вычисленные значения возвращаются, но НЕ сохраняются — клиент показывает их и сохраняет цвета отдельным запросом PATCH /covers/{id} (настройки компонентов клиент запоминает сам).
+   * Пересчитывает цвета обложки и BlurHash и возвращает результат БЕЗ сохранения. Пересчёт BlurHash использует переданные `blurhashComponents` (по умолчанию 3×2); вычисленные значения возвращаются, но НЕ сохраняются — клиент показывает их и сохраняет принятые цвета вместе с BlurHash отдельным запросом PATCH /covers/{id} (настройки компонентов клиент запоминает сам).
    * @summary Пересчитать цвета и BlurHash обложки
    */
   const coversControllerRecalculate = (
@@ -85,14 +104,22 @@ export const getCovers = () => {
     )
   }
   return {
+    coversControllerFindAll,
     coversControllerCreate,
+    coversControllerFindByFileName,
     coversControllerFindOne,
     coversControllerUpdate,
     coversControllerRecalculate,
   }
 }
+export type CoversControllerFindAllResult = NonNullable<
+  Awaited<ReturnType<ReturnType<typeof getCovers>['coversControllerFindAll']>>
+>
 export type CoversControllerCreateResult = NonNullable<
   Awaited<ReturnType<ReturnType<typeof getCovers>['coversControllerCreate']>>
+>
+export type CoversControllerFindByFileNameResult = NonNullable<
+  Awaited<ReturnType<ReturnType<typeof getCovers>['coversControllerFindByFileName']>>
 >
 export type CoversControllerFindOneResult = NonNullable<
   Awaited<ReturnType<ReturnType<typeof getCovers>['coversControllerFindOne']>>

@@ -5,11 +5,43 @@
  * REST API сервиса «Слово.Проповеди».
  * Позволяет управлять проповедями, плейлистами, разделами, загружать файлы и работать с пользователями.
  *
- * OpenAPI spec version: 0.24.1
+ * OpenAPI spec version: 0.24.2
  */
 import { faker } from '@faker-js/faker'
 
 import type { CoverDto } from '../api.schemas'
+
+export const getCoversControllerFindAllResponseMock = (overrideResponse?: CoverDto[]): CoverDto[] =>
+  overrideResponse ??
+  Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    blurhash: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    bottomColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
+    createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
+    fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    id: faker.string.uuid(),
+    primaryColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
+  }))
+
+export const getCoversControllerFindAllResponseMock200 = (
+  overrideResponse?: CoverDto[],
+): CoverDto[] =>
+  overrideResponse ??
+  Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    blurhash: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    bottomColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
+    createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
+    fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    id: faker.string.uuid(),
+    primaryColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
+  }))
 
 export const getCoversControllerCreateResponseMock = (
   overrideResponse: Partial<Extract<CoverDto, object>> = {},
@@ -72,6 +104,38 @@ export const getCoversControllerCreateResponseMock200 = (
 })
 
 export const getCoversControllerCreateResponseMock201 = (
+  overrideResponse: Partial<Extract<CoverDto, object>> = {},
+): CoverDto => ({
+  blurhash: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  bottomColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
+  createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
+  fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  id: faker.string.uuid(),
+  primaryColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
+  ...overrideResponse,
+})
+
+export const getCoversControllerFindByFileNameResponseMock = (
+  overrideResponse: Partial<Extract<CoverDto, object>> = {},
+): CoverDto => ({
+  blurhash: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  bottomColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
+  createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
+  fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  id: faker.string.uuid(),
+  primaryColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
+  ...overrideResponse,
+})
+
+export const getCoversControllerFindByFileNameResponseMock200 = (
   overrideResponse: Partial<Extract<CoverDto, object>> = {},
 ): CoverDto => ({
   blurhash: faker.helpers.arrayElement([
