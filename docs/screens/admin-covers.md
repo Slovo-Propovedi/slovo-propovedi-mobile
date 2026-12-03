@@ -10,14 +10,14 @@
 
 ## Что показывается
 
-- Шапка «Обложки» с подсказкой; при загрузке — прогресс-бар.
-- Сетка квадратных плиток (`CoverTile`): изображение через `CoverImage` и имя файла. Тап по плитке открывает `/admin/covers/[id]/edit`.
+- Шапка «Обложки» с подсказкой и полем «Поиск обложек» (`CoversSearchField`, `accessibilityLabel='Поиск обложек'`); при загрузке — прогресс-бар.
+- Сетка квадратных плиток (`CoverTile`) в `FlatList` с `numColumns`: поиск по `label`/`fileName`, серверная пагинация и бесконечная прокрутка (`onEndReached` догружает следующую страницу offset += limit, конец списка определяется по `total`). Подпись плитки — **label**, а если его нет — `fileName`; подпись занимает две строки и крупнее прежней (`FONT_SIZES.base` против `sm`), чтобы человекочитаемое название читалось. Тап по плитке открывает `/admin/covers/[id]/edit`.
 - Нативная шапка: «Загрузить обложку» (`cloud-upload-outline`) и кнопка «Обновить» на web.
-- Состояния: первичная загрузка — спиннер (`CoversEmpty`), пусто — `EmptyState` «Обложек пока нет», ошибка — текст «Не удалось загрузить обложки». Pull-to-refresh не переключает уже показанную (в том числе пустую) сетку в состояние загрузки — у него свой индикатор.
+- Состояния: первичная загрузка — спиннер (`CoversEmpty`), пусто — `EmptyState` «Обложек пока нет», пустая выдача поиска — «Ничего не найдено», ошибка — «Не удалось загрузить обложки»; в футере списка — спиннер при догрузке следующей страницы. Pull-to-refresh не переключает уже показанную сетку в состояние загрузки — у него свой индикатор. Поиск и pull-to-refresh сбрасывают offset на 0.
 
 ## Откуда данные
 
-- `coversApi.getCovers().coversControllerFindAll` (`src/pages/admin-covers/lib/useCovers.ts`) — список `CoverDto[]`, pull-to-refresh, тихая перезагрузка после создания.
+- `fetchCoversPage(query, offset)` (`src/shared/api/covers.ts`) → `coversControllerFindAll({ query, limit: 30, offset })` (`src/pages/admin-covers/lib/useCovers.ts`): ответ — конверт `CoversListDto { items, total, limit, offset }`; сервер сам фильтрует по `label`/`fileName` (регистронезависимо, wildcards литеральны) и сортирует (created_at DESC, id DESC). Поиск дебаунсится 400 мс; первая страница перезагружается при фокусе экрана (возврат из редактора показывает новый label), `loadMore` дописывает страницы, пока `items.length < total`.
 - Загрузка: `expo-document-picker` (только изображения, allow-list из `widgets/admin-form-pickers`) → `uploadSermonFile` (`POST /files`) → `coversControllerCreate({ fileName })` (идемпотентен по имени файла) → переход на страницу обложки (`src/pages/admin-covers/lib/useCreateCover.ts`).
 - Цвета и BlurHash считает сервер — клиент их не вычисляет.
 

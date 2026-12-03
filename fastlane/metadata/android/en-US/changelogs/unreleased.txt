@@ -1,7 +1,7 @@
-Playlist: hero, glass, 48dp, search; voice hide keys, tap selects all
+Playlist: hero icons, glass, 48dp, search; voice hide, tap all; large lists faster
 Player: opaque sheet
 Search: tablet keys
 Lists/history: flat, 24dp, cap
 Bar/mini-player: scroll, text
 Web: keys; deep links prod
-Admin: covers catalog + editor, tools
+Admin: cover labels + search, catalog/editor, tools
