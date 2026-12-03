@@ -11,6 +11,8 @@ import { inflightCache } from './inflightCache'
 import { commitAudioUrl, readCommittedUrls } from './webCacheManifest'
 import * as webDownloadJournal from './webDownloadJournal'
 
+const AUDIO_CACHE_STORAGE_KEY = 'audio-cache-v1'
+
 const AUDIO_URL = 'https://cdn.example.com/sermon-1.mp3'
 const OTHER_URL = 'https://cdn.example.com/sermon-2.mp3'
 
@@ -59,7 +61,7 @@ const keyOf = (request: Request | string): string => {
   return new URL(url, documentBase).href
 }
 
-const bucket = (): FakeCache => cacheStorage.buckets.get('audio-cache-v1') as FakeCache
+const bucket = (): FakeCache => cacheStorage.buckets.get(AUDIO_CACHE_STORAGE_KEY) as FakeCache
 
 const readManifest = async (): Promise<string[]> => {
   const entry = await bucket().match(MANIFEST_URL)
@@ -310,7 +312,7 @@ describe('AudioCacheService.web', () => {
     await expect(audioCacheService.isCached(OTHER_URL)).resolves.toBe(true)
 
     await audioCacheService.clearCache()
-    expect(cacheStorage.delete).toHaveBeenCalledWith('audio-cache-v1')
+    expect(cacheStorage.delete).toHaveBeenCalledWith(AUDIO_CACHE_STORAGE_KEY)
   })
 
   test('clearCache also clears the active-downloads journal', async () => {
@@ -358,7 +360,7 @@ describe('AudioCacheService.web', () => {
 
   test('skips download when track is committed in the manifest', async () => {
     const fetchSpy = mockFetchOk(1024)
-    await cacheStorage.open('audio-cache-v1')
+    await cacheStorage.open(AUDIO_CACHE_STORAGE_KEY)
     await bucket().put(AUDIO_URL, corsResponse(1024))
     await bucket().put(
       MANIFEST_URL,
@@ -376,7 +378,7 @@ describe('AudioCacheService.web', () => {
   })
 
   test('skip path does not journal the url', async () => {
-    await cacheStorage.open('audio-cache-v1')
+    await cacheStorage.open(AUDIO_CACHE_STORAGE_KEY)
     await bucket().put(AUDIO_URL, corsResponse(1024))
     await bucket().put(
       MANIFEST_URL,
@@ -422,7 +424,7 @@ describe('AudioCacheService.web', () => {
 
   test('re-downloads and deletes a stale entry that is present but uncommitted', async () => {
     mockFetchOk(1024)
-    await cacheStorage.open('audio-cache-v1')
+    await cacheStorage.open(AUDIO_CACHE_STORAGE_KEY)
     await bucket().put(AUDIO_URL, corsResponse(1024))
     await bucket().put(MANIFEST_URL, new Response(JSON.stringify({ urls: [], version: 1 })))
     bucket().delete.mockClear()
@@ -451,7 +453,7 @@ describe('AudioCacheService.web', () => {
   })
 
   test('reads the committed manifest from any route', async () => {
-    await cacheStorage.open('audio-cache-v1')
+    await cacheStorage.open(AUDIO_CACHE_STORAGE_KEY)
     await bucket().put(
       MANIFEST_URL,
       new Response(JSON.stringify({ unverified: [], urls: [AUDIO_URL], version: 2 })),
@@ -465,7 +467,7 @@ describe('AudioCacheService.web', () => {
   })
 
   test('legacy migration builds the manifest on first commit', async () => {
-    await cacheStorage.open('audio-cache-v1')
+    await cacheStorage.open(AUDIO_CACHE_STORAGE_KEY)
     await bucket().put(AUDIO_URL, corsResponse(1024))
     bucket().put.mockClear()
 
@@ -487,7 +489,7 @@ describe('AudioCacheService.web', () => {
   })
 
   test('removeFromCache with no manifest does not enumerate the bucket', async () => {
-    await cacheStorage.open('audio-cache-v1')
+    await cacheStorage.open(AUDIO_CACHE_STORAGE_KEY)
     await bucket().put(AUDIO_URL, corsResponse(1024))
     bucket().keys.mockClear()
     bucket().put.mockClear()
@@ -510,7 +512,7 @@ describe('AudioCacheService.web', () => {
   })
 
   test('parallel isCached calls on a legacy bucket never build the manifest', async () => {
-    await cacheStorage.open('audio-cache-v1')
+    await cacheStorage.open(AUDIO_CACHE_STORAGE_KEY)
     await bucket().put(AUDIO_URL, corsResponse(1024))
     bucket().keys.mockClear()
     bucket().put.mockClear()
@@ -533,7 +535,7 @@ describe('AudioCacheService.web', () => {
 
     await cacheAudio(AUDIO_URL)
 
-    expect(cacheStorage.delete).toHaveBeenCalledWith('audio-cache-v1')
+    expect(cacheStorage.delete).toHaveBeenCalledWith(AUDIO_CACHE_STORAGE_KEY)
     expect(fetchSpy).toHaveBeenCalledTimes(1)
     expect(bucket().put).toHaveBeenCalledWith(AUDIO_URL, expect.any(Response))
     await expect(audioCacheService.isCached(AUDIO_URL)).resolves.toBe(true)

@@ -4,6 +4,11 @@ import { type TestInstance } from 'test-renderer'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { type TrackCacheVisualState } from './trackCacheState'
 import { TracksListItemContextMenu } from './TracksListItemContextMenu'
+import { type MenuActionItem } from './types'
+
+const PLAYLIST_REMOVE_ICON = 'playlist-remove'
+const CACHE_ADD_TARGET_ID = 'row.cache-add'
+const CACHE_REMOVE_TARGET_ID = 'row.cache-remove'
 
 const ADD_TO_OFFLINE_TEXT = 'Добавить в офлайн'
 const REMOVE_CACHE_TEXT = 'Удалить из офлайн'
@@ -193,9 +198,9 @@ describe('<TracksListItemContextMenu>', () => {
   })
 
   test('renders a MaterialCommunityIcons glyph when the menuAction sets iconFamily', async () => {
-    const customActions = [
+    const customActions: MenuActionItem[] = [
       {
-        icon: 'playlist-remove' as const,
+        icon: PLAYLIST_REMOVE_ICON,
         iconFamily: 'material-community' as const,
         onPress: jest.fn(),
         text: 'Удалить из плейлиста',
@@ -208,10 +213,10 @@ describe('<TracksListItemContextMenu>', () => {
 
     expect(screen.getByText('Удалить из плейлиста')).toBeTruthy()
     expect(mockMaterialCommunityIconsSpy).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'playlist-remove' }),
+      expect.objectContaining({ name: PLAYLIST_REMOVE_ICON }),
     )
     expect(mockIoniconsSpy).not.toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'playlist-remove' }),
+      expect.objectContaining({ name: PLAYLIST_REMOVE_ICON }),
     )
   })
 
@@ -253,13 +258,19 @@ describe('<TracksListItemContextMenu>', () => {
         isCached={false}
         visualState='cloud'
         renderMenuItem={renderMenuItem}
-        cacheActionOnboardingTargetIds={{ add: 'row.cache-add', remove: 'row.cache-remove' }}
+        cacheActionOnboardingTargetIds={{
+          add: CACHE_ADD_TARGET_ID,
+          remove: CACHE_REMOVE_TARGET_ID,
+        }}
       />,
     )
 
     expect(renderMenuItem).toHaveBeenCalledWith(
       expect.anything(),
-      expect.objectContaining({ onboardingTargetId: 'row.cache-add', text: ADD_TO_OFFLINE_TEXT }),
+      expect.objectContaining({
+        onboardingTargetId: CACHE_ADD_TARGET_ID,
+        text: ADD_TO_OFFLINE_TEXT,
+      }),
     )
   })
 
@@ -272,13 +283,19 @@ describe('<TracksListItemContextMenu>', () => {
         isCached={true}
         visualState='cached'
         renderMenuItem={renderMenuItem}
-        cacheActionOnboardingTargetIds={{ add: 'row.cache-add', remove: 'row.cache-remove' }}
+        cacheActionOnboardingTargetIds={{
+          add: CACHE_ADD_TARGET_ID,
+          remove: CACHE_REMOVE_TARGET_ID,
+        }}
       />,
     )
 
     expect(renderMenuItem).toHaveBeenCalledWith(
       expect.anything(),
-      expect.objectContaining({ onboardingTargetId: 'row.cache-remove', text: REMOVE_CACHE_TEXT }),
+      expect.objectContaining({
+        onboardingTargetId: CACHE_REMOVE_TARGET_ID,
+        text: REMOVE_CACHE_TEXT,
+      }),
     )
   })
 

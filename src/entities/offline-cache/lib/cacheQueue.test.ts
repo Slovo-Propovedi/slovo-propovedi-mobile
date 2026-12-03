@@ -22,6 +22,8 @@ import {
 import { inflightCache, resetInflightCache } from './inflightCache'
 import { createInflightDownload } from './inflightDownload'
 
+const CACHE_A_PATH = '/cache/a.mp3'
+
 jest.mock('./cacheAudioWithProgress', () => ({
   cacheAudioWithProgress: jest.fn(),
 }))
@@ -123,8 +125,8 @@ describe('enqueueCache', () => {
     const result = enqueueCache(ctx, URL_A, MANUAL_SOURCE)
 
     expect(mockedCacheAudioWithProgress).not.toHaveBeenCalled()
-    download.resolve('/cache/a.mp3')
-    await expect(result).resolves.toBe('/cache/a.mp3')
+    download.resolve(CACHE_A_PATH)
+    await expect(result).resolves.toBe(CACHE_A_PATH)
   })
 
   test('treats an aborted inflight entry as fresh instead of joining it (Bug B)', async () => {
@@ -328,7 +330,7 @@ describe('requester registry', () => {
 
     expect(getCacheRequesters(URL_A)).toEqual(new Set([MANUAL_SOURCE]))
 
-    download.resolve('/cache/a.mp3')
+    download.resolve(CACHE_A_PATH)
     await result
 
     expect(getCacheRequesters(URL_A)).toEqual(new Set())
@@ -406,7 +408,7 @@ describe('enqueueCache onProgress', () => {
 
     expect(progress).toEqual([0.42])
 
-    download.resolve('/cache/a.mp3')
+    download.resolve(CACHE_A_PATH)
     await result
   })
 })

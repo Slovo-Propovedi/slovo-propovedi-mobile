@@ -5,6 +5,8 @@ import { createLocalPlaylist } from './createLocalPlaylist'
 import { FAVORITES_PLAYLIST } from './localPlaylists'
 import { myPlaylistsAtom } from './model'
 
+const CUSTOM_PLAYLIST_ID = 'custom-0123456789abcdef'
+
 const MY_PLAYLISTS_KEY = 'myPlaylists'
 
 describe('createLocalPlaylist', () => {
@@ -33,15 +35,15 @@ describe('createLocalPlaylist', () => {
     myPlaylistsAtom(ctx, [FAVORITES_PLAYLIST])
 
     const created = await createLocalPlaylist(ctx, {
-      id: 'custom-0123456789abcdef',
+      id: CUSTOM_PLAYLIST_ID,
       sermonIds: ['s-1'],
       title: 'Импорт',
     })
 
-    expect(created.id).toBe('custom-0123456789abcdef')
+    expect(created.id).toBe(CUSTOM_PLAYLIST_ID)
     expect(ctx.get(myPlaylistsAtom).map(playlist => playlist.id)).toEqual([
       FAVORITES_PLAYLIST.id,
-      'custom-0123456789abcdef',
+      CUSTOM_PLAYLIST_ID,
     ])
   })
 

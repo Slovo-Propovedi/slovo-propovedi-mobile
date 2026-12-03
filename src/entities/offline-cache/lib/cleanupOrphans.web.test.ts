@@ -4,6 +4,8 @@ import { deleteAudioEntry } from './webCacheApi'
 import { isUrlCommitted, readCommittedUrls } from './webCacheManifest'
 import { getActiveDownloads, removeActiveDownloadEntries } from './webDownloadJournal'
 
+const REMOTE_AUDIO_URL = 'https://cdn.example.com/a.mp3'
+
 jest.mock('./openAudioCache', () => ({
   openAudioCache: jest.fn(),
 }))
@@ -64,7 +66,7 @@ describe('cleanupOrphanedDownloads (web)', () => {
   })
 
   test('skips fresh entries without any cache access', async () => {
-    mockedGetActiveDownloads.mockResolvedValue([entry('https://cdn.example.com/a.mp3', Date.now())])
+    mockedGetActiveDownloads.mockResolvedValue([entry(REMOTE_AUDIO_URL, Date.now())])
 
     await cleanupOrphanedDownloads()
 
@@ -74,7 +76,7 @@ describe('cleanupOrphanedDownloads (web)', () => {
   })
 
   test('deletes stale uncommitted entries and drops their journal rows', async () => {
-    const staleUrl = 'https://cdn.example.com/a.mp3'
+    const staleUrl = REMOTE_AUDIO_URL
     mockedGetActiveDownloads.mockResolvedValue([entry(staleUrl, Date.now() - STALE_MS - 1)])
 
     await cleanupOrphanedDownloads()
@@ -86,7 +88,7 @@ describe('cleanupOrphanedDownloads (web)', () => {
   })
 
   test('keeps the cache entry for a stale committed download, only drops the journal row', async () => {
-    const committedUrl = 'https://cdn.example.com/a.mp3'
+    const committedUrl = REMOTE_AUDIO_URL
     mockedGetActiveDownloads.mockResolvedValue([entry(committedUrl, Date.now() - STALE_MS - 1)])
     mockedIsUrlCommitted.mockReturnValue(true)
 
@@ -100,7 +102,7 @@ describe('cleanupOrphanedDownloads (web)', () => {
 
   test('continues past a failed delete and never throws', async () => {
     mockedGetActiveDownloads.mockResolvedValue([
-      entry('https://cdn.example.com/a.mp3', Date.now() - STALE_MS - 1),
+      entry(REMOTE_AUDIO_URL, Date.now() - STALE_MS - 1),
       entry('https://cdn.example.com/b.mp3', Date.now() - STALE_MS - 1),
     ])
     mockedDeleteAudioEntry.mockRejectedValueOnce(new Error('delete failed'))

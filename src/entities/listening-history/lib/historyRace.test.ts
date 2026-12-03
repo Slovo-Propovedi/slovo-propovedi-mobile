@@ -10,6 +10,9 @@ import { markHistoryCompletedAction } from './markHistoryCompleted'
 import { recordPlaybackStartAction } from './recordPlaybackStart'
 import { removeHistoryEntryAction } from './removeHistoryEntry'
 
+const REMOVED_SERMON_ID = 'removed-sermon'
+const KEPT_SERMON_ID = 'kept-sermon'
+
 const mockHistoryWriteResolvers: Array<() => void> = []
 
 jest.mock('./historyStorage', () => ({
@@ -133,12 +136,12 @@ describe('listening-history race (commitHistory)', () => {
   })
 
   test('removed entry is not resurrected by a later flush (tombstone)', async () => {
-    const entryRemoved = makeEntry('removed-sermon', { durationMs: 10000, positionMs: 1000 })
-    const entryKept = makeEntry('kept-sermon')
+    const entryRemoved = makeEntry(REMOVED_SERMON_ID, { durationMs: 10000, positionMs: 1000 })
+    const entryKept = makeEntry(KEPT_SERMON_ID)
     const ctx = createCtx()
     historyAtom(ctx, [entryRemoved, entryKept])
 
-    const remove = removeHistoryEntryAction(ctx, 'removed-sermon')
+    const remove = removeHistoryEntryAction(ctx, REMOVED_SERMON_ID)
     await resolveAllPendingWrites()
     await remove
 
@@ -147,29 +150,29 @@ describe('listening-history race (commitHistory)', () => {
     const flush = flushHistoryProgressAction(ctx, {
       durationMs: 10000,
       positionMs: 7000,
-      sermon: { ...mockAudio, id: 'removed-sermon' },
+      sermon: { ...mockAudio, id: REMOVED_SERMON_ID },
     })
     await resolveAllPendingWrites()
     await flush
 
     const atomState = ctx.get(historyAtom)
     expect(atomState).toHaveLength(1)
-    expect(getEntrySermon(atomState[0])?.id).toBe('kept-sermon')
+    expect(getEntrySermon(atomState[0])?.id).toBe(KEPT_SERMON_ID)
   })
 
   test('tombstone blocks only the removed sermon; other sermons still flush', async () => {
-    const entryKept = makeEntry('kept-sermon', { durationMs: 10000, positionMs: 1000 })
+    const entryKept = makeEntry(KEPT_SERMON_ID, { durationMs: 10000, positionMs: 1000 })
     const ctx = createCtx()
-    historyAtom(ctx, [makeEntry('removed-sermon'), entryKept])
+    historyAtom(ctx, [makeEntry(REMOVED_SERMON_ID), entryKept])
 
-    const remove = removeHistoryEntryAction(ctx, 'removed-sermon')
+    const remove = removeHistoryEntryAction(ctx, REMOVED_SERMON_ID)
     await resolveAllPendingWrites()
     await remove
 
     const flush = flushHistoryProgressAction(ctx, {
       durationMs: 10000,
       positionMs: 4000,
-      sermon: { ...mockAudio, id: 'kept-sermon' },
+      sermon: { ...mockAudio, id: KEPT_SERMON_ID },
     })
     await resolveAllPendingWrites()
     await flush

@@ -5,6 +5,8 @@ import { COLORS } from 'shared/ui/theme'
 import { PlayerControls } from './PlayerControls'
 import { PlayerControlsSize } from './PlayerControls.types'
 
+const BUFFERING_INDICATOR_LABEL = 'buffering-indicator'
+
 const PREVIEW_URL = 'https://test.com/preview1.mp3'
 const TEST_ARTIST = 'Test Artist'
 const PLAY_LABEL = 'Воспроизвести'
@@ -120,7 +122,7 @@ describe('<PlayerControls>', () => {
       <PlayerControls {...mockPlayerControlsProps} />,
     )
     expect(getByRole('button', { name: PLAY_LABEL })).toBeTruthy()
-    expect(queryByTestId('buffering-indicator')).toBeNull()
+    expect(queryByTestId(BUFFERING_INDICATOR_LABEL)).toBeNull()
   })
 
   test('keeps play/pause button visible while playing', async () => {
@@ -137,7 +139,7 @@ describe('<PlayerControls>', () => {
       <PlayerControls {...mockPlayerControlsProps} />,
     )
     expect(getByRole('button', { name: PAUSE_LABEL })).toBeTruthy()
-    expect(queryByTestId('buffering-indicator')).toBeNull()
+    expect(queryByTestId(BUFFERING_INDICATOR_LABEL)).toBeNull()
     const iconNames = mockEntypoSpy.mock.calls.map(
       (call: [Record<string, unknown>]) => call[0].name,
     )
@@ -158,7 +160,7 @@ describe('<PlayerControls>', () => {
       <PlayerControls {...mockPlayerControlsProps} />,
     )
     expect(queryByRole('button', { name: new RegExp(`${PLAY_LABEL}|${PAUSE_LABEL}`) })).toBeNull()
-    expect(queryByTestId('buffering-indicator')).toBeTruthy()
+    expect(queryByTestId(BUFFERING_INDICATOR_LABEL)).toBeTruthy()
   })
 
   test('fullscreen renders next button on last track (Issue #67)', async () => {

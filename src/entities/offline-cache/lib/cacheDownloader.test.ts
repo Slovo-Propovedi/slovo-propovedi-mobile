@@ -15,6 +15,10 @@ import {
 import { getAudioCacheDirectory } from './getAudioCacheDirectory'
 import { createThrottledProgress, PROGRESS_TICK_MIN_INTERVAL_MS } from './progressThrottler'
 
+const DOWNLOADED_FILE_URL = 'file://downloaded.mp3'
+const CACHE_PREFIX = 'file://cache/'
+const NETWORK_LOST_ERROR = 'network lost'
+
 jest.mock('@react-native-community/netinfo', () => ({
   __esModule: true,
   default: { fetch: jest.fn().mockResolvedValue({ isConnected: true }) },
@@ -84,7 +88,7 @@ describe('downloadToCache', () => {
     mockFileState.part = false
     mockCacheDir.exists = true
     mockedGetAudioCacheDirectory.mockReturnValue(mockCacheDir)
-    ;(File.downloadFileAsync as jest.Mock).mockResolvedValue({ uri: 'file://downloaded.mp3' })
+    ;(File.downloadFileAsync as jest.Mock).mockResolvedValue({ uri: DOWNLOADED_FILE_URL })
     ;(NetInfo.fetch as jest.Mock).mockResolvedValue({ isConnected: true })
     consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
   })
@@ -99,7 +103,7 @@ describe('downloadToCache', () => {
 
     const result = await downloadToCache(EXAMPLE_URL)
 
-    expect(result).toContain('file://cache/')
+    expect(result).toContain(CACHE_PREFIX)
     expect(File.downloadFileAsync).not.toHaveBeenCalled()
   })
 
@@ -113,7 +117,7 @@ describe('downloadToCache', () => {
     expect(onProgress).toHaveBeenCalledWith(1)
     expect(getPartFile()?.rename).toHaveBeenCalled()
     expect(getPartFile()?.delete).not.toHaveBeenCalled()
-    expect(result).toContain('file://cache/')
+    expect(result).toContain(CACHE_PREFIX)
   })
 
   test('reports 100 on completion of a chunked download without totalBytes', async () => {
@@ -125,7 +129,7 @@ describe('downloadToCache', () => {
       ) => {
         opts.onProgress?.({ bytesWritten: ESTIMATED_AUDIO_BYTES / 2, totalBytes: 0 })
         opts.onProgress?.({ bytesWritten: ESTIMATED_AUDIO_BYTES, totalBytes: 0 })
-        return Promise.resolve({ uri: 'file://downloaded.mp3' })
+        return Promise.resolve({ uri: DOWNLOADED_FILE_URL })
       },
     )
     const onProgress = jest.fn()
@@ -135,7 +139,7 @@ describe('downloadToCache', () => {
     expect(onProgress).toHaveBeenCalledWith(0.5)
     expect(onProgress).toHaveBeenCalledWith(ESTIMATED_PROGRESS_CAP_PERCENT / 100)
     expect(onProgress).toHaveBeenLastCalledWith(1)
-    expect(result).toContain('file://cache/')
+    expect(result).toContain(CACHE_PREFIX)
   })
 
   test('deletes stale .part file before downloading', async () => {
@@ -147,22 +151,22 @@ describe('downloadToCache', () => {
     // A `.part` orphaned by a killed app must be dropped before the retry loop.
     expect(getPartFile()?.delete).toHaveBeenCalledTimes(1)
     expect(File.downloadFileAsync).toHaveBeenCalledTimes(1)
-    expect(result).toContain('file://cache/')
+    expect(result).toContain(CACHE_PREFIX)
   })
 
   test('succeeds on third attempt after two failures', async () => {
     const onProgress = jest.fn()
     ;(File.downloadFileAsync as jest.Mock)
-      .mockRejectedValueOnce(new Error('network lost'))
-      .mockRejectedValueOnce(new Error('network lost'))
-      .mockResolvedValueOnce({ uri: 'file://downloaded.mp3' })
+      .mockRejectedValueOnce(new Error(NETWORK_LOST_ERROR))
+      .mockRejectedValueOnce(new Error(NETWORK_LOST_ERROR))
+      .mockResolvedValueOnce({ uri: DOWNLOADED_FILE_URL })
 
     const result = await downloadToCache(EXAMPLE_URL, onProgress)
 
     expect(File.downloadFileAsync).toHaveBeenCalledTimes(3)
     expect(onProgress.mock.calls.filter(([progress]) => progress === 0)).toHaveLength(3)
     expect(getPartFile()?.delete).not.toHaveBeenCalled()
-    expect(result).toContain('file://cache/')
+    expect(result).toContain(CACHE_PREFIX)
   })
 
   test('resets estimated progress across retries so the next attempt is not stuck at 0', async () => {
@@ -176,7 +180,7 @@ describe('downloadToCache', () => {
         ) => {
           // First attempt climbs the estimated path to the 95% cap, then dies.
           opts.onProgress?.({ bytesWritten: ESTIMATED_AUDIO_BYTES, totalBytes: 0 })
-          return Promise.reject(new Error('network lost'))
+          return Promise.reject(new Error(NETWORK_LOST_ERROR))
         },
       )
       .mockImplementationOnce(
@@ -186,7 +190,7 @@ describe('downloadToCache', () => {
           opts: { onProgress?: (data: { bytesWritten: number; totalBytes: number }) => void },
         ) => {
           opts.onProgress?.({ bytesWritten: ESTIMATED_AUDIO_BYTES / 2, totalBytes: 0 })
-          return Promise.resolve({ uri: 'file://downloaded.mp3' })
+          return Promise.resolve({ uri: DOWNLOADED_FILE_URL })
         },
       )
 
@@ -198,7 +202,7 @@ describe('downloadToCache', () => {
     // attempt's 50% tick would be suppressed by the 95% high-water mark.
     expect(onProgress).toHaveBeenCalledWith(0.5)
     expect(onProgress).toHaveBeenLastCalledWith(1)
-    expect(result).toContain('file://cache/')
+    expect(result).toContain(CACHE_PREFIX)
   })
 
   test('throws last error and retains the partial file after all attempts exhausted', async () => {
@@ -220,12 +224,12 @@ describe('downloadToCache', () => {
       .mockImplementationOnce((_url: string, _file: unknown, opts: { signal: AbortSignal }) =>
         createStalledDownload(opts.signal),
       )
-      .mockResolvedValueOnce({ uri: 'file://downloaded.mp3' })
+      .mockResolvedValueOnce({ uri: DOWNLOADED_FILE_URL })
 
     const promise = downloadToCache(EXAMPLE_URL)
     await jest.advanceTimersByTimeAsync(DOWNLOAD_STALL_TIMEOUT_MS + STALL_CHECK_INTERVAL_MS)
 
-    await expect(promise).resolves.toContain('file://cache/')
+    await expect(promise).resolves.toContain(CACHE_PREFIX)
     expect(File.downloadFileAsync).toHaveBeenCalledTimes(2)
   })
 
@@ -287,19 +291,19 @@ describe('downloadToCache', () => {
       .mockImplementationOnce((_url: string, _file: unknown, opts: { signal: AbortSignal }) =>
         createStalledDownload(opts.signal),
       )
-      .mockResolvedValueOnce({ uri: 'file://downloaded.mp3' })
+      .mockResolvedValueOnce({ uri: DOWNLOADED_FILE_URL })
 
     const promise = downloadToCache(EXAMPLE_URL, undefined, controller.signal)
     await jest.advanceTimersByTimeAsync(DOWNLOAD_STALL_TIMEOUT_MS + STALL_CHECK_INTERVAL_MS)
 
-    await expect(promise).resolves.toContain('file://cache/')
+    await expect(promise).resolves.toContain(CACHE_PREFIX)
     expect(File.downloadFileAsync).toHaveBeenCalledTimes(2)
   })
 
   test('aborts mid-backoff-sleep: prompt CacheCancelledError, .part deleted, no retry', async () => {
     mockFileState.part = true
     const controller = new AbortController()
-    ;(File.downloadFileAsync as jest.Mock).mockRejectedValueOnce(new Error('network lost'))
+    ;(File.downloadFileAsync as jest.Mock).mockRejectedValueOnce(new Error(NETWORK_LOST_ERROR))
 
     // sleepAbortable resolves only when abort fires — no timer needed.
     mockedSleepAbortable.mockImplementation(
@@ -328,7 +332,7 @@ describe('downloadToCache', () => {
     jest.useFakeTimers()
     mockFileState.part = true
     const controller = new AbortController()
-    ;(File.downloadFileAsync as jest.Mock).mockRejectedValueOnce(new Error('network lost'))
+    ;(File.downloadFileAsync as jest.Mock).mockRejectedValueOnce(new Error(NETWORK_LOST_ERROR))
     ;(NetInfo.fetch as jest.Mock).mockResolvedValue({ isConnected: false })
 
     const promise = downloadToCache(EXAMPLE_URL, undefined, controller.signal)
@@ -353,8 +357,8 @@ describe('downloadToCache', () => {
     jest.useFakeTimers()
     mockFileState.part = true
     ;(File.downloadFileAsync as jest.Mock)
-      .mockRejectedValueOnce(new Error('network lost'))
-      .mockResolvedValueOnce({ uri: 'file://downloaded.mp3' })
+      .mockRejectedValueOnce(new Error(NETWORK_LOST_ERROR))
+      .mockResolvedValueOnce({ uri: DOWNLOADED_FILE_URL })
 
     mockedSleepAbortable.mockImplementation(
       (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms)),
@@ -374,7 +378,7 @@ describe('downloadToCache', () => {
 
     // After the full delay, the retry proceeds.
     await jest.advanceTimersByTimeAsync(1)
-    await expect(promise).resolves.toContain('file://cache/')
+    await expect(promise).resolves.toContain(CACHE_PREFIX)
     expect(File.downloadFileAsync).toHaveBeenCalledTimes(2)
   })
 
@@ -482,7 +486,7 @@ describe('downloadToCache', () => {
           opts.onProgress?.({ bytesWritten: 100, totalBytes: 1000 })
           opts.onProgress?.({ bytesWritten: 200, totalBytes: 1000 })
           opts.onProgress?.({ bytesWritten: 300, totalBytes: 1000 })
-          return Promise.resolve({ uri: 'file://downloaded.mp3' })
+          return Promise.resolve({ uri: DOWNLOADED_FILE_URL })
         },
       )
 
@@ -492,7 +496,7 @@ describe('downloadToCache', () => {
       expect(onProgress).toHaveBeenCalledWith(1)
       expect(onProgress).not.toHaveBeenCalledWith(0.2)
       expect(onProgress).not.toHaveBeenCalledWith(0.3)
-      expect(result).toContain('file://cache/')
+      expect(result).toContain(CACHE_PREFIX)
     })
   })
 })

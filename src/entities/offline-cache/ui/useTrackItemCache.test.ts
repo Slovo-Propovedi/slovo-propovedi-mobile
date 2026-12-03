@@ -11,6 +11,8 @@ import { sermonCachingEnabledAtom } from '../lib/sermonCachingSetting'
 import { cacheUpdateTriggerAtom, playlistDownloadProgressAtom } from '../model'
 import { useTrackItemCache } from './useTrackItemCache'
 
+const CACHED_FILE_URL = 'file:///cached.mp3'
+
 const AUDIO_URL = 'https://example.com/audio.mp3'
 const AUDIO_CACHE_SERVICE_MODULE = '../lib/AudioCacheService'
 const CACHE_QUEUE_MODULE = '../lib/cacheQueue'
@@ -21,7 +23,7 @@ jest.mock(AUDIO_CACHE_SERVICE_MODULE, () => {
   return {
     ...actual,
     audioCacheService: {
-      cacheAudio: jest.fn().mockResolvedValue('file:///cached.mp3'),
+      cacheAudio: jest.fn().mockResolvedValue(CACHED_FILE_URL),
       isCached: jest.fn().mockResolvedValue(false),
     },
     removeFromCache: jest.fn().mockResolvedValue(true),
@@ -40,7 +42,7 @@ jest.mock(CACHE_QUEUE_ENQUEUE_MODULE, () => {
   const actual = jest.requireActual(CACHE_QUEUE_ENQUEUE_MODULE)
   return {
     ...actual,
-    enqueueCache: jest.fn().mockResolvedValue('file:///cached.mp3'),
+    enqueueCache: jest.fn().mockResolvedValue(CACHED_FILE_URL),
   }
 })
 
@@ -68,7 +70,7 @@ describe('useTrackItemCache', () => {
 
     jest.clearAllMocks()
     mockedIsCached.mockResolvedValue(false)
-    mockedEnqueueCache.mockResolvedValue('file:///cached.mp3')
+    mockedEnqueueCache.mockResolvedValue(CACHED_FILE_URL)
   })
 
   describe('initial state', () => {

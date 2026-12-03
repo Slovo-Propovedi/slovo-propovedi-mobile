@@ -22,6 +22,10 @@ import {
 } from '../model'
 import { usePlayNewSermon } from './usePlaySermon'
 
+const ARTWORK_FILE = 'artwork.jpg'
+const OTHER_ARTWORK_FILE = 'other-artwork.jpg'
+const SECOND_PLAYLIST_ID = 'playlist-2'
+
 const mockPlay = jest.fn().mockResolvedValue(undefined)
 const mockReplaceAudio = jest.fn().mockResolvedValue(null)
 const mockResumeAfterPause = jest.fn().mockResolvedValue(undefined)
@@ -86,14 +90,14 @@ jest.setTimeout(30_000)
 
 const mockSermon = {
   artist: 'Author',
-  artwork: 'artwork.jpg',
+  artwork: ARTWORK_FILE,
   audioUrl: AUDIO_URL,
   id: SERMON_ID,
   title: 'Test Sermon',
 }
 
 const mockPlaylist = {
-  artwork: 'artwork.jpg',
+  artwork: ARTWORK_FILE,
   description: 'Test playlist',
   id: 'playlist-1',
   sermons: [],
@@ -337,8 +341,8 @@ describe('usePlayNewSermon', () => {
   test('same sermon playing, different playlist → context/artwork switch without re-playing', async () => {
     const otherPlaylist = {
       ...mockPlaylist,
-      artwork: 'other-artwork.jpg',
-      id: 'playlist-2',
+      artwork: OTHER_ARTWORK_FILE,
+      id: SECOND_PLAYLIST_ID,
       title: 'Other Playlist',
     }
 
@@ -355,15 +359,17 @@ describe('usePlayNewSermon', () => {
       await result.current({ playlist: otherPlaylist, sermon: mockSermon })
     })
 
-    expect(ctx.get(currentPlaylistAtom)).toEqual(expect.objectContaining({ id: 'playlist-2' }))
+    expect(ctx.get(currentPlaylistAtom)).toEqual(
+      expect.objectContaining({ id: SECOND_PLAYLIST_ID }),
+    )
     // The sermon's own artwork wins over the chosen playlist artwork.
-    expect(ctx.get(currentAudioAtom)).toEqual(expect.objectContaining({ artwork: 'artwork.jpg' }))
+    expect(ctx.get(currentAudioAtom)).toEqual(expect.objectContaining({ artwork: ARTWORK_FILE }))
     expect(mockReplaceAudio).not.toHaveBeenCalled()
     expect(mockResumeAfterPause).not.toHaveBeenCalled()
     expect(mockPlay).not.toHaveBeenCalled()
     expect(mockSeekTo).not.toHaveBeenCalled()
     expect(mockReassertLockScreenMetadata).toHaveBeenCalledWith(
-      expect.objectContaining({ albumTitle: 'Other Playlist', artworkUrl: 'artwork.jpg' }),
+      expect.objectContaining({ albumTitle: 'Other Playlist', artworkUrl: ARTWORK_FILE }),
     )
     expect(mockSetLockScreenMetadata).not.toHaveBeenCalled()
     // Playback did not restart, so no playback-start history write (which could
@@ -373,7 +379,7 @@ describe('usePlayNewSermon', () => {
 
   test('same sermon switch uses the chosen playlist artwork when the sermon has none', async () => {
     const bareSermon = { ...mockSermon, artwork: null }
-    const otherPlaylist = { ...mockPlaylist, artwork: 'other-artwork.jpg', id: 'playlist-2' }
+    const otherPlaylist = { ...mockPlaylist, artwork: OTHER_ARTWORK_FILE, id: SECOND_PLAYLIST_ID }
 
     const { result } = await renderHookWithProviders(() => usePlayNewSermon(), { ctx })
     await setAtomState({
@@ -389,12 +395,12 @@ describe('usePlayNewSermon', () => {
     })
 
     expect(ctx.get(currentAudioAtom)).toEqual(
-      expect.objectContaining({ artwork: 'other-artwork.jpg' }),
+      expect.objectContaining({ artwork: OTHER_ARTWORK_FILE }),
     )
   })
 
   test('same sermon paused, different playlist → playlist switches and resumes', async () => {
-    const otherPlaylist = { ...mockPlaylist, id: 'playlist-2' }
+    const otherPlaylist = { ...mockPlaylist, id: SECOND_PLAYLIST_ID }
 
     const { result } = await renderHookWithProviders(() => usePlayNewSermon(), { ctx })
     await setAtomState({
@@ -409,7 +415,9 @@ describe('usePlayNewSermon', () => {
       await result.current({ playlist: otherPlaylist, sermon: mockSermon })
     })
 
-    expect(ctx.get(currentPlaylistAtom)).toEqual(expect.objectContaining({ id: 'playlist-2' }))
+    expect(ctx.get(currentPlaylistAtom)).toEqual(
+      expect.objectContaining({ id: SECOND_PLAYLIST_ID }),
+    )
     expect(mockResumeAfterPause).toHaveBeenCalledWith(AUDIO_URL)
     expect(mockReplaceAudio).not.toHaveBeenCalled()
     expect(mockPlay).not.toHaveBeenCalled()

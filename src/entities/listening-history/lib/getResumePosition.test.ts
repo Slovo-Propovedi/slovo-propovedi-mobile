@@ -2,6 +2,8 @@ import { type ListeningHistory } from '../model/types'
 import { getResumePosition } from './getResumePosition'
 import { type SermonProgressRecord } from './progressStorage'
 
+const EVICTED_SERMON_ID = 'evicted-sermon'
+
 const makeEntries = (overrides: Record<string, unknown> = {}): ListeningHistory => [
   {
     durationMs: 3_600_000,
@@ -56,23 +58,23 @@ describe('getResumePosition', () => {
 
   test('falls back to the progress record when the catalog has no entry', () => {
     const records: Record<string, SermonProgressRecord> = {
-      'evicted-sermon': { durationMs: 3_600_000, positionMs: 900_000, updatedAt: 1 },
+      [EVICTED_SERMON_ID]: { durationMs: 3_600_000, positionMs: 900_000, updatedAt: 1 },
     }
-    expect(getResumePosition([], 'evicted-sermon', records)).toBe(900_000)
+    expect(getResumePosition([], EVICTED_SERMON_ID, records)).toBe(900_000)
   })
 
   test('falls back to 0 for a completed progress record', () => {
     const records: Record<string, SermonProgressRecord> = {
-      'evicted-sermon': { durationMs: 3_600_000, positionMs: 3_595_000, updatedAt: 1 },
+      [EVICTED_SERMON_ID]: { durationMs: 3_600_000, positionMs: 3_595_000, updatedAt: 1 },
     }
-    expect(getResumePosition([], 'evicted-sermon', records)).toBe(0)
+    expect(getResumePosition([], EVICTED_SERMON_ID, records)).toBe(0)
   })
 
   test('falls back to 0 for a zero-position progress record', () => {
     const records: Record<string, SermonProgressRecord> = {
-      'evicted-sermon': { durationMs: 3_600_000, positionMs: 0, updatedAt: 1 },
+      [EVICTED_SERMON_ID]: { durationMs: 3_600_000, positionMs: 0, updatedAt: 1 },
     }
-    expect(getResumePosition([], 'evicted-sermon', records)).toBe(0)
+    expect(getResumePosition([], EVICTED_SERMON_ID, records)).toBe(0)
   })
 
   test('catalog entry wins over the progress record', () => {

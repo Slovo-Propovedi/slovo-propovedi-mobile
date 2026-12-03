@@ -8,10 +8,13 @@ import { type ListeningHistory, type ListeningHistoryEntry } from '../model/type
 import { getEntrySermon } from './getEntrySermon'
 import { recordPlaybackStartAction } from './recordPlaybackStart'
 
+const ARTWORK_FILE = 'sermon.jpg'
+const AUDIO_URL = 'https://example.com/audio.mp3'
+
 const mockAudio: AudioPlayerData = {
   artist: 'Author',
-  artwork: 'sermon.jpg',
-  audioUrl: 'https://example.com/audio.mp3',
+  artwork: ARTWORK_FILE,
+  audioUrl: AUDIO_URL,
   id: 'sermon-1',
   title: 'Test Sermon',
 }
@@ -36,8 +39,8 @@ const makeEntry = (
     sermons: [
       {
         artist: 'Author',
-        artwork: 'sermon.jpg',
-        audioUrl: 'https://example.com/audio.mp3',
+        artwork: ARTWORK_FILE,
+        audioUrl: AUDIO_URL,
         id: sermonId,
         title: `Sermon ${sermonId}`,
       },
@@ -146,8 +149,8 @@ describe('recordPlaybackStartAction', () => {
 
     const merged = {
       artist: 'Author',
-      artwork: 'sermon.jpg',
-      audioUrl: 'https://example.com/audio.mp3',
+      artwork: ARTWORK_FILE,
+      audioUrl: AUDIO_URL,
       id: 'sermon-1',
       title: 'Test Sermon',
     }

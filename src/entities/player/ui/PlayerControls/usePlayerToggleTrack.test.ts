@@ -11,6 +11,11 @@ import { currentAudioAtom, positionAtom, RepeatMode, repeatModeAtom } from '../.
 import { trackToggleNoticeAtom } from '../../trackToggleNotice'
 import { usePlayerToggleTrack } from './usePlayerToggleTrack'
 
+const PREV_SERMON_ID = 'sermon-prev'
+const CURRENT_SERMON_ID = 'sermon-current'
+const NEXT_SERMON_ID = 'sermon-next'
+const NEXT_SERMON_TITLE = 'Next Sermon'
+
 const mockPlay = jest.fn().mockResolvedValue(undefined)
 const mockReplaceAudio = jest.fn().mockResolvedValue(null)
 const mockSeekTo = jest.fn().mockResolvedValue(undefined)
@@ -63,22 +68,22 @@ const mockPlaylist: PlaylistData = {
       artist: 'Author Prev',
       artwork: 'prev.jpg',
       audioUrl: PREV_AUDIO_URL,
-      id: 'sermon-prev',
+      id: PREV_SERMON_ID,
       title: 'Prev Sermon',
     },
     {
       artist: 'Author Current',
       artwork: 'current.jpg',
       audioUrl: AUDIO_URL,
-      id: 'sermon-current',
+      id: CURRENT_SERMON_ID,
       title: 'Current Sermon',
     },
     {
       artist: 'Author Next',
       artwork: 'next.jpg',
       audioUrl: NEXT_AUDIO_URL,
-      id: 'sermon-next',
-      title: 'Next Sermon',
+      id: NEXT_SERMON_ID,
+      title: NEXT_SERMON_TITLE,
     },
   ],
   title: 'Test Playlist',
@@ -137,7 +142,7 @@ describe('usePlayerToggleTrack', () => {
     const { result } = await renderHookWithProviders(() => usePlayerToggleTrack(defaultProps), {
       ctx,
     })
-    await setAtomState({ currentAudio: { id: 'sermon-current' } })
+    await setAtomState({ currentAudio: { id: CURRENT_SERMON_ID } })
 
     await act(async () => {
       await result.current('next')
@@ -148,7 +153,7 @@ describe('usePlayerToggleTrack', () => {
       expect.anything(),
       expect.objectContaining({
         positionMs: RESUME_MS,
-        sermonId: 'sermon-next',
+        sermonId: NEXT_SERMON_ID,
       }),
     )
   })
@@ -159,7 +164,7 @@ describe('usePlayerToggleTrack', () => {
     const { result } = await renderHookWithProviders(() => usePlayerToggleTrack(defaultProps), {
       ctx,
     })
-    await setAtomState({ currentAudio: { id: 'sermon-current' } })
+    await setAtomState({ currentAudio: { id: CURRENT_SERMON_ID } })
 
     await act(async () => {
       await result.current('next')
@@ -174,7 +179,7 @@ describe('usePlayerToggleTrack', () => {
     const { result } = await renderHookWithProviders(() => usePlayerToggleTrack(defaultProps), {
       ctx,
     })
-    await setAtomState({ currentAudio: { id: 'sermon-current' } })
+    await setAtomState({ currentAudio: { id: CURRENT_SERMON_ID } })
 
     await act(async () => {
       await result.current('prev')
@@ -190,7 +195,7 @@ describe('usePlayerToggleTrack', () => {
       ctx,
     })
     await setAtomState({
-      currentAudio: { id: 'sermon-current' },
+      currentAudio: { id: CURRENT_SERMON_ID },
       position: 30000,
     })
 
@@ -203,16 +208,16 @@ describe('usePlayerToggleTrack', () => {
       expect.anything(),
       expect.objectContaining({
         markOldCompleted: false,
-        newAudio: expect.objectContaining({ id: 'sermon-next' }),
+        newAudio: expect.objectContaining({ id: NEXT_SERMON_ID }),
         oldPositionMs: 30000,
-        oldSermonId: 'sermon-current',
+        oldSermonId: CURRENT_SERMON_ID,
       }),
     )
     expect(mockSavePlaybackProgress).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({
         positionMs: 0,
-        sermonId: 'sermon-next',
+        sermonId: NEXT_SERMON_ID,
       }),
     )
   })
@@ -232,7 +237,7 @@ describe('usePlayerToggleTrack', () => {
       expect.anything(),
       expect.objectContaining({
         positionMs: 0,
-        sermonId: 'sermon-next',
+        sermonId: NEXT_SERMON_ID,
       }),
     )
   })
@@ -250,8 +255,8 @@ describe('usePlayerToggleTrack', () => {
       expect.objectContaining({
         artwork: mockPlaylist.artwork,
         audioUrl: NEXT_AUDIO_URL,
-        id: 'sermon-next',
-        title: 'Next Sermon',
+        id: NEXT_SERMON_ID,
+        title: NEXT_SERMON_TITLE,
       }),
     )
   })
@@ -269,7 +274,7 @@ describe('usePlayerToggleTrack', () => {
       albumTitle: mockPlaylist.title,
       artist: 'Author Next',
       artworkUrl: mockPlaylist.artwork,
-      title: 'Next Sermon',
+      title: NEXT_SERMON_TITLE,
     })
   })
 
@@ -280,7 +285,7 @@ describe('usePlayerToggleTrack', () => {
       ctx,
     })
     await setAtomState({
-      currentAudio: { id: 'sermon-current' },
+      currentAudio: { id: CURRENT_SERMON_ID },
       position: 20000,
     })
 
@@ -292,8 +297,8 @@ describe('usePlayerToggleTrack', () => {
       expect.anything(),
       expect.objectContaining({
         markOldCompleted: false,
-        newAudio: expect.objectContaining({ id: 'sermon-prev' }),
-        oldSermonId: 'sermon-current',
+        newAudio: expect.objectContaining({ id: PREV_SERMON_ID }),
+        oldSermonId: CURRENT_SERMON_ID,
       }),
     )
   })
@@ -351,7 +356,7 @@ describe('usePlayerToggleTrack', () => {
       expect.objectContaining({
         artwork: mockPlaylist.artwork,
         audioUrl: PREV_AUDIO_URL,
-        id: 'sermon-prev',
+        id: PREV_SERMON_ID,
         title: 'Prev Sermon',
       }),
     )
@@ -378,8 +383,8 @@ describe('usePlayerToggleTrack', () => {
       expect.objectContaining({
         artwork: mockPlaylist.artwork,
         audioUrl: NEXT_AUDIO_URL,
-        id: 'sermon-next',
-        title: 'Next Sermon',
+        id: NEXT_SERMON_ID,
+        title: NEXT_SERMON_TITLE,
       }),
     )
     expect(mockReplaceAudio).toHaveBeenCalledWith(NEXT_AUDIO_URL, 0)
@@ -401,7 +406,9 @@ describe('usePlayerToggleTrack', () => {
       await result.current('next')
     })
 
-    expect(mockSetCurrentAudio).toHaveBeenCalledWith(expect.objectContaining({ id: 'sermon-next' }))
+    expect(mockSetCurrentAudio).toHaveBeenCalledWith(
+      expect.objectContaining({ id: NEXT_SERMON_ID }),
+    )
     expect(ctx.get(trackToggleNoticeAtom)).toBeNull()
   })
 
@@ -522,7 +529,7 @@ describe('usePlayerToggleTrack', () => {
     const { result } = await renderHookWithProviders(() => usePlayerToggleTrack(defaultProps), {
       ctx,
     })
-    await setAtomState({ currentAudio: { id: 'sermon-current' }, isOnline: false })
+    await setAtomState({ currentAudio: { id: CURRENT_SERMON_ID }, isOnline: false })
 
     await act(async () => {
       await result.current('next')
@@ -539,7 +546,7 @@ describe('usePlayerToggleTrack', () => {
     const { result } = await renderHookWithProviders(() => usePlayerToggleTrack(defaultProps), {
       ctx,
     })
-    await setAtomState({ currentAudio: { id: 'sermon-current' }, isOnline: false })
+    await setAtomState({ currentAudio: { id: CURRENT_SERMON_ID }, isOnline: false })
 
     await act(async () => {
       await result.current('next')
@@ -553,7 +560,7 @@ describe('usePlayerToggleTrack', () => {
     const { result } = await renderHookWithProviders(() => usePlayerToggleTrack(defaultProps), {
       ctx,
     })
-    await setAtomState({ currentAudio: { id: 'sermon-current' }, isOnline: true })
+    await setAtomState({ currentAudio: { id: CURRENT_SERMON_ID }, isOnline: true })
 
     await act(async () => {
       await result.current('next')
