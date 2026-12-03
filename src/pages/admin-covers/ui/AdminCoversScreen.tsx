@@ -1,7 +1,9 @@
 import { Stack, useRouter } from 'expo-router'
+import { useCallback } from 'react'
 import { FlatList, Text, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useAdminListHeaderActions } from 'widgets/admin-list-header'
+import { type APITypes } from 'shared/api'
 import { createRefreshControl, PullToRefresh } from 'shared/ui'
 import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { useOrientationInsets } from 'shared/ui/layout'
@@ -24,10 +26,14 @@ export const AdminCoversScreen = () => {
   const { width: windowWidth } = useWindowDimensions()
   const { currentTheme } = useTheme()
   const { covers, isError, isLoading, isRefreshing, refresh, reload } = useCovers()
-  const { createCover, isUploading, progress } = useCreateCover(cover => {
-    void reload()
-    router.push({ params: { id: cover.id }, pathname: '/admin/covers/[id]/edit' })
-  })
+  const handleCreated = useCallback(
+    (cover: APITypes.CoverDto) => {
+      void reload()
+      router.push({ params: { id: cover.id }, pathname: '/admin/covers/[id]/edit' })
+    },
+    [reload, router],
+  )
+  const { createCover, isUploading, progress } = useCreateCover(handleCreated)
 
   const { numColumns, tileSize } = measureCoverGrid(windowWidth - left - right)
   const headerOptions = useAdminListHeaderActions({

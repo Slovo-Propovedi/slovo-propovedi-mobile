@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { type APITypes, coversApi } from 'shared/api'
 import { reportError } from 'shared/model/error-dialog'
 
@@ -26,12 +26,15 @@ export const useCovers = (): CoversState => {
   const [isError, setIsError] = useState(false)
   const [isRefreshing, setIsRefreshing] = useState(false)
   const [reloadToken, setReloadToken] = useState(0)
+  const hasLoaded = useRef(false)
 
   useEffect(() => {
     let isActive = true
 
     const load = async () => {
-      setIsLoading(true)
+      // A refresh keeps the grid visible; only the very first load owns the
+      // loading branch. Pull-to-refresh has its own spinner.
+      if (!hasLoaded.current) setIsLoading(true)
       setIsError(false)
       try {
         const next = await fetchCovers()
@@ -42,6 +45,7 @@ export const useCovers = (): CoversState => {
           reportError(error, LOAD_ERROR_MESSAGE)
         }
       } finally {
+        hasLoaded.current = true
         if (isActive) {
           setIsLoading(false)
           setIsRefreshing(false)

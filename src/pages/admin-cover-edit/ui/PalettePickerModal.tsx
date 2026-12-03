@@ -1,11 +1,11 @@
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useTheme } from 'shared/ui/theme'
+import { BRAND_COLOR } from 'shared/brand'
+import { INDENTS, useTheme } from 'shared/ui/theme'
 import { PALETTE_COLORS } from '../lib/paletteColors'
 import { styles } from './styles'
 
 const TITLE = 'Выберите цвет'
-const BRAND_COLOR = PALETTE_COLORS[0]
 const SELECTED_BORDER = 3
 
 export const PalettePickerModal = ({
@@ -28,7 +28,7 @@ export const PalettePickerModal = ({
         <Pressable
           style={[
             styles.modalCard,
-            { backgroundColor: currentTheme.surface, paddingBottom: bottom + 16 },
+            { backgroundColor: currentTheme.surface, paddingBottom: bottom + INDENTS.medium },
           ]}
         >
           <Text style={[styles.modalTitle, { color: currentTheme.text }]}>{TITLE}</Text>
