@@ -4,6 +4,8 @@ import { type ReactNode } from 'react'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { SoundSettingsBottomSheet } from './SoundSettingsBottomSheet'
 
+const PITCH_LABEL = 'Высота тона'
+
 jest.mock('expo-router', () => ({
   useNavigation: () => ({ addListener: jest.fn() }),
 }))
@@ -88,7 +90,7 @@ describe('<SoundSettingsBottomSheet>', () => {
 
     fireStep('Громкость')
     fireStep('Баланс')
-    fireStep('Высота тона')
+    fireStep(PITCH_LABEL)
 
     expect(mockApplyVolume).toHaveBeenCalledWith(0.85)
     expect(mockSetVolume).toHaveBeenCalledWith(0.85)
@@ -113,7 +115,7 @@ describe('<SoundSettingsBottomSheet>', () => {
     expect(getByText('Громкость')).toBeTruthy()
     expect(queryByText('Баланс')).toBeNull()
     expect(queryByText('Эквалайзер')).toBeNull()
-    expect(queryByText('Высота тона')).toBeNull()
+    expect(queryByText(PITCH_LABEL)).toBeNull()
   })
 
   test('renders effect sections, presets and band labels when supported', async () => {
@@ -124,7 +126,7 @@ describe('<SoundSettingsBottomSheet>', () => {
     expect(getByText('Левый')).toBeTruthy()
     expect(getByText('Правый')).toBeTruthy()
     expect(getByText('Эквалайзер')).toBeTruthy()
-    expect(getByText('Высота тона')).toBeTruthy()
+    expect(getByText(PITCH_LABEL)).toBeTruthy()
     expect(getByText('Ровно')).toBeTruthy()
     expect(getByText('Голос')).toBeTruthy()
     expect(getByText('Бас')).toBeTruthy()
@@ -180,7 +182,7 @@ describe('<SoundSettingsBottomSheet>', () => {
 
     fireStep('Громкость')
     fireStep('Баланс')
-    fireStep('Высота тона')
+    fireStep(PITCH_LABEL)
 
     expect(mockApplyVolume).toHaveBeenCalledWith(0.85)
     expect(mockSetVolume).toHaveBeenCalledWith(0.85)

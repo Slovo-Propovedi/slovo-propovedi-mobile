@@ -1,5 +1,7 @@
 import { createDropTracker } from './dropTracker'
 
+const SERMON_FILE_NAME = 'sermon.mp3'
+
 const file = (name: string) => ({ name }) as unknown as File
 
 const item = (kind: string, type: string, name?: string) => ({ kind, name, type })
@@ -68,7 +70,7 @@ describe('createDropTracker', () => {
 
   test('returns dropped files, prevents default and resets state', () => {
     const tracker = createDropTracker()
-    const files = [file('cover.png'), file('sermon.mp3')]
+    const files = [file('cover.png'), file(SERMON_FILE_NAME)]
     tracker.dragEnter(fileDrag())
 
     const event = fileDrag(files)
@@ -138,10 +140,10 @@ describe('createDropTracker', () => {
 
   test('keeps the same items array reference across repeated identical dragover', () => {
     const tracker = createDropTracker()
-    tracker.dragEnter(fileDrag([], { items: [item('file', AUDIO_MIME, 'sermon.mp3')] }))
+    tracker.dragEnter(fileDrag([], { items: [item('file', AUDIO_MIME, SERMON_FILE_NAME)] }))
     const first = tracker.draggedItems
 
-    tracker.dragOver(fileDrag([], { items: [item('file', AUDIO_MIME, 'sermon.mp3')] }))
+    tracker.dragOver(fileDrag([], { items: [item('file', AUDIO_MIME, SERMON_FILE_NAME)] }))
 
     expect(tracker.draggedItems).toBe(first)
   })

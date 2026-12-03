@@ -1,5 +1,7 @@
 import { extractLaunchPath, shouldAttemptRecovery } from './launchPath'
 
+const PLAYLIST_DEEP_LINK = '/listen/playlist?playlist=x'
+
 const HTTPS_PLAYLIST_URL = 'https://app.slovo-propovedi.ru/listen/playlist?playlist=x'
 const HTTPS_HOST = 'https://app.slovo-propovedi.ru'
 const CUSTOM_SCHEME_URL = 'slovo-propovedi://foo/bar?a=1'
@@ -12,7 +14,7 @@ const DEV_CLIENT_PATH = '/expo-development-client/?url=http%3A%2F%2Flocalhost%3A
 
 describe('extractLaunchPath', () => {
   test('extracts path and query from an https URL', () => {
-    expect(extractLaunchPath(HTTPS_PLAYLIST_URL)).toBe('/listen/playlist?playlist=x')
+    expect(extractLaunchPath(HTTPS_PLAYLIST_URL)).toBe(PLAYLIST_DEEP_LINK)
   })
 
   test('returns null for a host-only https URL', () => {
@@ -28,7 +30,7 @@ describe('extractLaunchPath', () => {
   })
 
   test('normalizes an empty authority in a triple-slash custom-scheme URL', () => {
-    expect(extractLaunchPath(TRIPLE_SLASH_PLAYLIST_URL)).toBe('/listen/playlist?playlist=x')
+    expect(extractLaunchPath(TRIPLE_SLASH_PLAYLIST_URL)).toBe(PLAYLIST_DEEP_LINK)
   })
 
   test('returns null for a triple-slash custom-scheme root', () => {
@@ -55,7 +57,7 @@ describe('extractLaunchPath', () => {
 
 describe('shouldAttemptRecovery', () => {
   test('recovers a playlist link from the listen fallback', () => {
-    expect(shouldAttemptRecovery('/listen', '/listen/playlist?playlist=x')).toBe(true)
+    expect(shouldAttemptRecovery('/listen', PLAYLIST_DEEP_LINK)).toBe(true)
   })
 
   test('recovers from the index redirect', () => {

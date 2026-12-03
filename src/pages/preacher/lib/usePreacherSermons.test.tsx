@@ -4,6 +4,9 @@ import { sermonsMocks } from 'shared/api/generated'
 import { renderHookWithProviders } from 'shared/mocks'
 import { usePreacherSermons } from './usePreacherSermons'
 
+const PREACHER_NAME = 'Пётр Петров'
+const SECOND_ARTIST_NAME = 'second-artist'
+
 const mockFindAll = jest.fn()
 
 jest.mock('shared/api', () => ({
@@ -17,7 +20,7 @@ jest.mock('shared/model/error-dialog', () => ({ reportError: jest.fn() }))
 jest.setTimeout(30_000)
 
 const ARTIST = 'Иван Иванов'
-const OTHER_ARTIST = 'Пётр Петров'
+const OTHER_ARTIST = PREACHER_NAME
 const PAGE_SIZE = 20
 const AUTO_CONTINUE_PAGE_LIMIT = 10
 
@@ -100,7 +103,7 @@ describe('usePreacherSermons', () => {
   })
 
   test('keeps paging while a page has no exact-artist matches', async () => {
-    const unrelated = buildSermon('unrelated', 'Пётр Петров')
+    const unrelated = buildSermon('unrelated', PREACHER_NAME)
     const exact = buildSermon('exact', ARTIST)
     mockFindAll
       .mockResolvedValueOnce(buildPage([unrelated], 'c1'))
@@ -120,7 +123,7 @@ describe('usePreacherSermons', () => {
   })
 
   test('caps one auto-continue run at ten pages', async () => {
-    const unrelated = buildSermon('unrelated', 'Пётр Петров')
+    const unrelated = buildSermon('unrelated', PREACHER_NAME)
     mockFindAll.mockResolvedValue(buildPage([unrelated], 'always-more'))
 
     const { result } = await renderHookWithProviders(() => usePreacherSermons(ARTIST))
@@ -160,7 +163,7 @@ describe('usePreacherSermons', () => {
 
   test('drops the late response of the previous artist after an artist change', async () => {
     const firstArtistPage = deferred<APITypes.AllSermonsResponse>()
-    const secondArtistSermon = buildSermon('second-artist', OTHER_ARTIST)
+    const secondArtistSermon = buildSermon(SECOND_ARTIST_NAME, OTHER_ARTIST)
     mockFindAll.mockImplementation(({ search }: { search: string }) => {
       if (search === ARTIST) return firstArtistPage.promise
 
@@ -174,14 +177,14 @@ describe('usePreacherSermons', () => {
 
     await rerender({ artist: OTHER_ARTIST })
     await waitFor(() =>
-      expect(result.current.items.map(sermon => sermon.id)).toEqual(['second-artist']),
+      expect(result.current.items.map(sermon => sermon.id)).toEqual([SECOND_ARTIST_NAME]),
     )
 
     await act(async () => {
       firstArtistPage.resolve(buildPage([buildSermon('first-artist', ARTIST)], null))
     })
 
-    expect(result.current.items.map(sermon => sermon.id)).toEqual(['second-artist'])
+    expect(result.current.items.map(sermon => sermon.id)).toEqual([SECOND_ARTIST_NAME])
     expect(result.current.hasMore).toBe(false)
   })
 })

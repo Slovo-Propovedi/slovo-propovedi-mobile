@@ -2,6 +2,9 @@ import { act, renderHook } from '@testing-library/react-native'
 import { getErrorDetail, getErrorMessage } from '../../lib/error-utils'
 import { useErrorDialog } from './useErrorDialog'
 
+const UNKNOWN_ERROR_MESSAGE = 'Неизвестная ошибка'
+const NO_DETAILS_MESSAGE = 'Нет деталей'
+
 describe('getErrorMessage', () => {
   test('returns error.message for an Error instance', () => {
     expect(getErrorMessage(new Error('something broke'))).toBe('something broke')
@@ -12,23 +15,23 @@ describe('getErrorMessage', () => {
   })
 
   test('returns fallback for a number', () => {
-    expect(getErrorMessage(42)).toBe('Неизвестная ошибка')
+    expect(getErrorMessage(42)).toBe(UNKNOWN_ERROR_MESSAGE)
   })
 
   test('returns fallback for null', () => {
-    expect(getErrorMessage(null)).toBe('Неизвестная ошибка')
+    expect(getErrorMessage(null)).toBe(UNKNOWN_ERROR_MESSAGE)
   })
 
   test('returns fallback for undefined', () => {
-    expect(getErrorMessage(undefined)).toBe('Неизвестная ошибка')
+    expect(getErrorMessage(undefined)).toBe(UNKNOWN_ERROR_MESSAGE)
   })
 
   test('returns fallback for a plain object', () => {
-    expect(getErrorMessage({ a: 1 })).toBe('Неизвестная ошибка')
+    expect(getErrorMessage({ a: 1 })).toBe(UNKNOWN_ERROR_MESSAGE)
   })
 
   test('returns fallback for an array', () => {
-    expect(getErrorMessage([1, 2])).toBe('Неизвестная ошибка')
+    expect(getErrorMessage([1, 2])).toBe(UNKNOWN_ERROR_MESSAGE)
   })
 })
 
@@ -57,15 +60,15 @@ describe('getErrorDetail', () => {
   })
 
   test('returns fallback for null', () => {
-    expect(getErrorDetail(null)).toBe('Нет деталей')
+    expect(getErrorDetail(null)).toBe(NO_DETAILS_MESSAGE)
   })
 
   test('returns fallback for undefined', () => {
-    expect(getErrorDetail(undefined)).toBe('Нет деталей')
+    expect(getErrorDetail(undefined)).toBe(NO_DETAILS_MESSAGE)
   })
 
   test('returns fallback for a number', () => {
-    expect(getErrorDetail(42)).toBe('Нет деталей')
+    expect(getErrorDetail(42)).toBe(NO_DETAILS_MESSAGE)
   })
 })
 

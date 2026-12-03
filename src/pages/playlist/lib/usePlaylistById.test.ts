@@ -6,6 +6,8 @@ import { dynamicSectionsAtom, type SectionData } from 'entities/section'
 import { renderHookWithProviders } from 'shared/mocks/renderWithProviders'
 import { usePlaylistById } from './usePlaylistById'
 
+const CUSTOM_PLAYLIST_ID = 'custom-abcdef012345'
+
 const mockResolvePlaylistFromCache = jest.fn()
 const mockResolvePlaylistFromApi = jest.fn()
 
@@ -315,7 +317,7 @@ describe('usePlaylistById', () => {
     mockResolvePlaylistFromCache.mockResolvedValue(undefined)
     mockResolvePlaylistFromApi.mockResolvedValue(undefined)
 
-    const { result } = await renderHookWithProviders(() => usePlaylistById('custom-abcdef012345'))
+    const { result } = await renderHookWithProviders(() => usePlaylistById(CUSTOM_PLAYLIST_ID))
     await act(async () => {})
 
     expect(result.current.playlist).toBeUndefined()
@@ -327,14 +329,14 @@ describe('usePlaylistById', () => {
     const ctx = createLoadedCtx()
     myPlaylistsAtom(ctx, [
       { id: FAVORITES_PLAYLIST.id, sermonIds: [], sermons: [], title: FAVORITES_PLAYLIST.title },
-      { id: 'custom-abcdef012345', sermonIds: ['s1'], sermons: [], title: 'Импортированный' },
+      { id: CUSTOM_PLAYLIST_ID, sermonIds: ['s1'], sermons: [], title: 'Импортированный' },
     ])
 
-    const { result } = await renderHookWithProviders(() => usePlaylistById('custom-abcdef012345'), {
+    const { result } = await renderHookWithProviders(() => usePlaylistById(CUSTOM_PLAYLIST_ID), {
       ctx,
     })
 
-    expect(result.current.playlist?.id).toBe('custom-abcdef012345')
+    expect(result.current.playlist?.id).toBe(CUSTOM_PLAYLIST_ID)
     expect(result.current.isLoading).toBe(false)
     expect(result.current.notFound).toBe(false)
     expect(mockResolvePlaylistFromCache).not.toHaveBeenCalled()

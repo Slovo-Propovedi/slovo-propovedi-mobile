@@ -7,6 +7,11 @@ import { SHARE_MESSAGE } from '../lib/constants'
 import { type LatestReleaseState } from '../lib/useLatestReleaseUrl'
 import { ShareScreen } from './ShareScreen'
 
+const RELEASE_TITLE = 'Релиз 1.2.0'
+const RELEASE_ERROR_MESSAGE = 'Не удалось загрузить информацию о релизе'
+const COPY_LINK_LABEL = 'Скопировать ссылку'
+const SHARE_LINK_LABEL = 'Поделиться ссылкой'
+
 const mockUseLatestReleaseUrl = jest.fn()
 const mockRetry = jest.fn()
 const mockShareLink = jest.fn()
@@ -21,7 +26,7 @@ const READY_STATE: LatestReleaseState = {
   release: {
     body: 'Release notes',
     htmlUrl: RELEASE_URL,
-    name: 'Релиз 1.2.0',
+    name: RELEASE_TITLE,
     publishedAt: '2026-01-01T00:00:00Z',
     tagName: 'v1.2.0',
     version: '1.2.0',
@@ -90,7 +95,7 @@ describe('<ShareScreen>', () => {
     expect(getByText(LANDING_URL)).toBeTruthy()
     expect(getByTestId('qr-code')).toBeTruthy()
     expect(getByText('Приложение')).toBeTruthy()
-    expect(queryByText('Не удалось загрузить информацию о релизе')).toBeNull()
+    expect(queryByText(RELEASE_ERROR_MESSAGE)).toBeNull()
   })
 
   test('pressing the landing header collapses it', async () => {
@@ -109,7 +114,7 @@ describe('<ShareScreen>', () => {
     await fireEvent.press(getByRole('button', { name: /^Приложение/ }))
 
     expect(queryByText(LANDING_URL)).toBeNull()
-    expect(queryByText('Релиз 1.2.0')).toBeTruthy()
+    expect(queryByText(RELEASE_TITLE)).toBeTruthy()
   })
 
   test('expanding the web app section shows its url and qr code, collapsing the landing section', async () => {
@@ -127,7 +132,7 @@ describe('<ShareScreen>', () => {
     mockUseLatestReleaseUrl.mockReturnValue({ retry: mockRetry, state: { status: 'loading' } })
 
     const { getByText } = await renderWithProviders(<ShareScreen />)
-    await fireEvent.press(getByText('Скопировать ссылку'))
+    await fireEvent.press(getByText(COPY_LINK_LABEL))
     await act(async () => {})
 
     expect(Clipboard.setStringAsync).toHaveBeenCalledWith(`${SHARE_MESSAGE}\n${LANDING_URL}`)
@@ -139,7 +144,7 @@ describe('<ShareScreen>', () => {
     mockUseLatestReleaseUrl.mockReturnValue({ retry: mockRetry, state: { status: 'loading' } })
 
     const { getByText } = await renderWithProviders(<ShareScreen />)
-    await fireEvent.press(getByText('Поделиться ссылкой'))
+    await fireEvent.press(getByText(SHARE_LINK_LABEL))
     await act(async () => {})
 
     expect(mockShareLink).toHaveBeenCalledWith({
@@ -153,7 +158,7 @@ describe('<ShareScreen>', () => {
     mockUseLatestReleaseUrl.mockReturnValue({ retry: mockRetry, state: { status: 'loading' } })
 
     const { ctx, getByText } = await renderWithProviders(<ShareScreen />)
-    await fireEvent.press(getByText('Поделиться ссылкой'))
+    await fireEvent.press(getByText(SHARE_LINK_LABEL))
     await act(async () => {})
 
     expect(ctx.get(toastAtom)).toBe(SHARE_ERROR_MESSAGE)
@@ -165,8 +170,8 @@ describe('<ShareScreen>', () => {
 
     const { getByText, queryByText } = await renderWithProviders(<ShareScreen />)
 
-    expect(queryByText('Поделиться ссылкой')).toBeNull()
-    expect(getByText('Скопировать ссылку')).toBeTruthy()
+    expect(queryByText(SHARE_LINK_LABEL)).toBeNull()
+    expect(getByText(COPY_LINK_LABEL)).toBeTruthy()
   })
 
   test('expanding the release section while loading shows no error message', async () => {
@@ -175,7 +180,7 @@ describe('<ShareScreen>', () => {
     const { getByRole, queryByText } = await renderWithProviders(<ShareScreen />)
     await fireEvent.press(getByRole('button', { name: /^Приложение/ }))
 
-    expect(queryByText('Не удалось загрузить информацию о релизе')).toBeNull()
+    expect(queryByText(RELEASE_ERROR_MESSAGE)).toBeNull()
   })
 
   test('expanding the release section on error shows error message and retry button', async () => {
@@ -184,7 +189,7 @@ describe('<ShareScreen>', () => {
     const { getByRole, getByText } = await renderWithProviders(<ShareScreen />)
     await fireEvent.press(getByRole('button', { name: /^Приложение/ }))
 
-    expect(getByText('Не удалось загрузить информацию о релизе')).toBeTruthy()
+    expect(getByText(RELEASE_ERROR_MESSAGE)).toBeTruthy()
     expect(getByText('Повторить')).toBeTruthy()
   })
 
@@ -204,7 +209,7 @@ describe('<ShareScreen>', () => {
     const { getAllByTestId, getByRole, getByText } = await renderWithProviders(<ShareScreen />)
     await fireEvent.press(getByRole('button', { name: /^Приложение/ }))
 
-    expect(getByText('Релиз 1.2.0')).toBeTruthy()
+    expect(getByText(RELEASE_TITLE)).toBeTruthy()
     expect(getByText('Версия 1.2.0')).toBeTruthy()
     expect(getByText(RELEASE_URL)).toBeTruthy()
     expect(getAllByTestId('qr-code')).toHaveLength(1)
@@ -216,7 +221,7 @@ describe('<ShareScreen>', () => {
 
     const { getByRole, getByText } = await renderWithProviders(<ShareScreen />)
     await fireEvent.press(getByRole('button', { name: /^Приложение/ }))
-    await fireEvent.press(getByText('Скопировать ссылку'))
+    await fireEvent.press(getByText(COPY_LINK_LABEL))
     await act(async () => {})
 
     expect(Clipboard.setStringAsync).toHaveBeenCalledWith(`${SHARE_MESSAGE}\n${RELEASE_URL}`)

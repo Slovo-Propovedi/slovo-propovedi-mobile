@@ -4,6 +4,9 @@ import { usersMocks } from 'shared/api/generated'
 import { renderWithProviders } from 'shared/mocks'
 import { AdminUsersScreen } from './AdminUsersScreen'
 
+const FIRST_USER_NAME = 'Пользователь 0'
+const USERS_TITLE = 'Пользователи'
+
 jest.mock('shared/ui/inset-sync', () => {
   const actual = jest.requireActual('shared/ui/inset-sync')
   const { Text } = jest.requireActual('react-native')
@@ -100,7 +103,7 @@ describe('<AdminUsersScreen>', () => {
     const { findByText } = await renderWithProviders(<AdminUsersScreen />)
 
     expect(await findByText('INSET_EDGES:left|right')).toBeTruthy()
-    expect(await findByText('Пользователь 0')).toBeTruthy()
+    expect(await findByText(FIRST_USER_NAME)).toBeTruthy()
     expect(await findByText('user0@test.ru')).toBeTruthy()
     expect(await findByText('Пользователь')).toBeTruthy()
     expect(await findByText('login0')).toBeTruthy()
@@ -112,7 +115,7 @@ describe('<AdminUsersScreen>', () => {
     const { findByText, getByPlaceholderText, queryByText, unmount } = await renderWithProviders(
       <AdminUsersScreen />,
     )
-    await findByText('Пользователь 0')
+    await findByText(FIRST_USER_NAME)
 
     // The search term is applied by a 300ms debounce: let it fire inside act so
     // the filtered list update is not reported as an unwrapped state change.
@@ -122,7 +125,7 @@ describe('<AdminUsersScreen>', () => {
     })
 
     await waitFor(() => expect(queryByText('Пользователь 1')).toBeTruthy())
-    await waitFor(() => expect(queryByText('Пользователь 0')).toBeNull())
+    await waitFor(() => expect(queryByText(FIRST_USER_NAME)).toBeNull())
 
     unmount()
   })
@@ -132,7 +135,7 @@ describe('<AdminUsersScreen>', () => {
 
     const { findByLabelText, findByText } = await renderWithProviders(<AdminUsersScreen />)
 
-    expect(await findByText('Пользователи')).toBeTruthy()
+    expect(await findByText(USERS_TITLE)).toBeTruthy()
     fireEvent.press(await findByLabelText('Создать пользователя'))
 
     expect(mockPush).toHaveBeenCalledWith('/admin/users/create')
@@ -151,7 +154,7 @@ describe('<AdminUsersScreen>', () => {
 
     const { findAllByTestId, findByText } = await renderWithProviders(<AdminUsersScreen />)
 
-    expect(await findByText('Пользователи')).toBeTruthy()
+    expect(await findByText(USERS_TITLE)).toBeTruthy()
     expect((await findAllByTestId('admin-skeleton-row')).length).toBeGreaterThan(0)
   })
 
@@ -159,7 +162,7 @@ describe('<AdminUsersScreen>', () => {
     mockFindAll.mockResolvedValue(createUsers(1))
 
     const { findByText } = await renderWithProviders(<AdminUsersScreen />)
-    fireEvent.press(await findByText('Пользователь 0'))
+    fireEvent.press(await findByText(FIRST_USER_NAME))
 
     expect(mockPush).toHaveBeenCalledWith({ params: { id: 'u0' }, pathname: '/admin/users/[id]' })
   })
@@ -168,7 +171,7 @@ describe('<AdminUsersScreen>', () => {
     mockFindAll.mockResolvedValue(createUsers(0))
 
     const { findByText } = await renderWithProviders(<AdminUsersScreen />)
-    const refreshControl = findRefreshControl(await findByText('Пользователи'))
+    const refreshControl = findRefreshControl(await findByText(USERS_TITLE))
 
     await act(async () => {
       await refreshControl.props.onRefresh()

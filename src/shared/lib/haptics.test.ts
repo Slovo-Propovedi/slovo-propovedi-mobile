@@ -15,6 +15,8 @@ import {
 } from './haptics'
 import { ctx } from './reatom-ctx/ctx'
 
+const HAPTICS_DISABLED_TEST_TITLE = 'is a no-op when haptics are disabled'
+
 jest.mock('./reatom-ctx/ctx', () => ({
   ctx: { get: jest.fn(() => true) },
 }))
@@ -127,7 +129,7 @@ describe('hapticLight', () => {
     }
   })
 
-  test('is a no-op when haptics are disabled', () => {
+  test(HAPTICS_DISABLED_TEST_TITLE, () => {
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
     try {
       mockedCtxGet.mockReturnValue(false)
@@ -198,7 +200,7 @@ describe('hapticTick', () => {
     }
   })
 
-  test('is a no-op when haptics are disabled', () => {
+  test(HAPTICS_DISABLED_TEST_TITLE, () => {
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
     try {
       mockedCtxGet.mockReturnValue(false)
@@ -266,7 +268,7 @@ describe('hapticLanding', () => {
     }
   })
 
-  test('is a no-op when haptics are disabled', () => {
+  test(HAPTICS_DISABLED_TEST_TITLE, () => {
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'ios')
     try {
       mockedCtxGet.mockReturnValue(false)
@@ -346,7 +348,7 @@ describe('hapticHighlightPass', () => {
     }
   })
 
-  test('is a no-op when haptics are disabled', () => {
+  test(HAPTICS_DISABLED_TEST_TITLE, () => {
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'ios')
     try {
       mockedCtxGet.mockReturnValue(false)

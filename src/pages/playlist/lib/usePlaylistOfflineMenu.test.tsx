@@ -16,6 +16,8 @@ import { isCachingPlaylistAtom } from '../model'
 import { playlistOfflineService } from './PlaylistOfflineService'
 import { usePlaylistOfflineMenu } from './usePlaylistOfflineMenu'
 
+const FIRST_AUDIO_URL = 'http://example.com/1.mp3'
+
 jest.mock('entities/offline-cache', () => {
   const actual = jest.requireActual('entities/offline-cache')
   return {
@@ -34,7 +36,7 @@ const mockedClearCache = jest.mocked(audioCacheService.clearCache)
 const mockedHasInflightCacheDownloads = jest.mocked(hasInflightCacheDownloads)
 
 const TRACKS = [
-  { audioUrl: 'http://example.com/1.mp3', id: '1', title: 'Первая' },
+  { audioUrl: FIRST_AUDIO_URL, id: '1', title: 'Первая' },
   { audioUrl: 'http://example.com/2.mp3', id: '2', title: 'Вторая' },
 ]
 
@@ -104,7 +106,7 @@ describe('usePlaylistOfflineMenu', () => {
 
     test('is true when the queue is non-empty', async () => {
       const { result } = await renderMenuWithQueue({
-        'http://example.com/1.mp3': { enqueuedAt: 0, source: 'playlist' },
+        [FIRST_AUDIO_URL]: { enqueuedAt: 0, source: 'playlist' },
       })
       await settleCacheStatus()
 
@@ -116,7 +118,7 @@ describe('usePlaylistOfflineMenu', () => {
       await settleCacheStatus()
 
       await act(() => {
-        activeCacheUrlAtom(ctx, 'http://example.com/1.mp3')
+        activeCacheUrlAtom(ctx, FIRST_AUDIO_URL)
       })
 
       expect(result.current.isClearCacheDisabled).toBe(true)
@@ -130,7 +132,7 @@ describe('usePlaylistOfflineMenu', () => {
       expect(result.current.isClearCacheDisabled).toBe(false)
 
       await act(() => {
-        activeCacheUrlAtom(ctx, 'http://example.com/1.mp3')
+        activeCacheUrlAtom(ctx, FIRST_AUDIO_URL)
       })
 
       expect(result.current.isClearCacheDisabled).toBe(true)
@@ -214,7 +216,7 @@ describe('usePlaylistOfflineMenu', () => {
       const { ctx, result } = await renderMenu()
       await settleCacheStatus()
       await act(() => {
-        markUrlCached(ctx, 'http://example.com/1.mp3')
+        markUrlCached(ctx, FIRST_AUDIO_URL)
       })
       const before = ctx.get(cacheUpdateTriggerAtom)
 

@@ -9,6 +9,7 @@ const mockPlaylistFindAll = jest.fn()
 
 const SAVE_LABEL = 'Сохранить'
 const ENTER_TITLE = 'Раздел с Enter'
+const SECTION_TITLE = 'Новый раздел'
 
 jest.mock('shared/api', () => ({
   playlistsApi: {
@@ -64,15 +65,15 @@ describe('<SectionForm>', () => {
   test('create submits the built dto', async () => {
     const { getByLabelText, getByRole } = await renderWithProviders(<SectionForm mode='create' />)
 
-    await fireEvent.changeText(getByLabelText('Название'), '  Новый раздел  ')
-    await waitFor(() => expect(getByLabelText('Название').props.value).toBe('  Новый раздел  '))
+    await fireEvent.changeText(getByLabelText('Название'), `  ${SECTION_TITLE}  `)
+    await waitFor(() => expect(getByLabelText('Название').props.value).toBe(`  ${SECTION_TITLE}  `))
     await act(async () => {
       await fireEvent.press(getByRole('button', { name: SAVE_LABEL }))
     })
 
     await waitFor(() => expect(mockCreate).toHaveBeenCalledTimes(1))
     expect(mockCreate).toHaveBeenCalledWith(
-      expect.objectContaining({ description: null, title: 'Новый раздел' }),
+      expect.objectContaining({ description: null, title: SECTION_TITLE }),
     )
   })
 
@@ -105,7 +106,7 @@ describe('<SectionForm>', () => {
     const saveButton = await waitFor(() => getByRole('button', { name: SAVE_LABEL }))
     expect(saveButton).toBeDisabled()
 
-    fireEvent.changeText(getByLabelText('Название'), 'Новый раздел')
+    fireEvent.changeText(getByLabelText('Название'), SECTION_TITLE)
 
     await waitFor(() => expect(getByRole('button', { name: SAVE_LABEL })).toBeEnabled())
   })

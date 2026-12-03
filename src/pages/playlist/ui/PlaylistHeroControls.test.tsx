@@ -9,6 +9,10 @@ import { PlaylistHeroControls } from './PlaylistHeroControls'
 import { PLAY_PILL_HEIGHT } from './PlaylistHeroControls.styles'
 import { HEADER_ICON_SIZE } from './styles'
 
+const CLOUD_DOWNLOAD_ICON = 'cloud-download'
+const ADD_ALL_OFFLINE_LABEL = 'Добавить все в офлайн'
+const LISTEN_PLAYLIST_LABEL = 'Слушать плейлист'
+
 const mockAddAllToOffline = jest.fn()
 const mockStopCaching = jest.fn()
 const mockIconSpy = jest.fn()
@@ -119,9 +123,9 @@ describe('<PlaylistHeroControls>', () => {
   test('idle offline button starts caching every sermon with the menu cloud icon', async () => {
     const { getByLabelText, getByText } = await renderControls()
 
-    expect(getByText('cloud-download')).toBeTruthy()
+    expect(getByText(CLOUD_DOWNLOAD_ICON)).toBeTruthy()
 
-    await fireEvent.press(getByLabelText('Добавить все в офлайн'))
+    await fireEvent.press(getByLabelText(ADD_ALL_OFFLINE_LABEL))
 
     expect(mockAddAllToOffline).toHaveBeenCalledTimes(1)
   })
@@ -164,7 +168,7 @@ describe('<PlaylistHeroControls>', () => {
     mockOfflineMenu.isAddAllToOfflineDisabled = true
     const { getByLabelText } = await renderControls()
 
-    expect(getByLabelText('Добавить все в офлайн')).toBeDisabled()
+    expect(getByLabelText(ADD_ALL_OFFLINE_LABEL)).toBeDisabled()
   })
 
   test('play pill inverts to a white pill on a pink dominant', async () => {
@@ -177,7 +181,7 @@ describe('<PlaylistHeroControls>', () => {
       },
     })
 
-    expect(getByLabelText('Слушать плейлист')).toHaveStyle({ backgroundColor: '#ffffff' })
+    expect(getByLabelText(LISTEN_PLAYLIST_LABEL)).toHaveStyle({ backgroundColor: '#ffffff' })
     expect(mockIconSpy).toHaveBeenCalledWith(
       expect.objectContaining({ color: pinkDominant, name: 'play' }),
     )
@@ -186,7 +190,7 @@ describe('<PlaylistHeroControls>', () => {
   test('play pill invokes the screen play-all handler', async () => {
     const { getByLabelText, onPressPlayAll } = await renderControls()
 
-    await fireEvent.press(getByLabelText('Слушать плейлист'))
+    await fireEvent.press(getByLabelText(LISTEN_PLAYLIST_LABEL))
 
     expect(onPressPlayAll).toHaveBeenCalledTimes(1)
   })
@@ -194,7 +198,7 @@ describe('<PlaylistHeroControls>', () => {
   test('disabled play pill is dimmed', async () => {
     const { getByLabelText } = await renderControls({ isPlayAllDisabled: true })
 
-    const pill = getByLabelText('Слушать плейлист')
+    const pill = getByLabelText(LISTEN_PLAYLIST_LABEL)
 
     expect(pill).toBeDisabled()
     expect(pill).toHaveStyle({ opacity: 0.4 })
@@ -220,11 +224,11 @@ describe('<PlaylistHeroControls>', () => {
   test('side glass buttons match the taller play pill height', async () => {
     const { getByLabelText } = await renderControls()
 
-    expect(getByLabelText('Добавить все в офлайн')).toHaveStyle({
+    expect(getByLabelText(ADD_ALL_OFFLINE_LABEL)).toHaveStyle({
       height: PLAY_PILL_HEIGHT,
       width: PLAY_PILL_HEIGHT,
     })
-    expect(getByLabelText('Слушать плейлист')).toHaveStyle({ height: PLAY_PILL_HEIGHT })
+    expect(getByLabelText(LISTEN_PLAYLIST_LABEL)).toHaveStyle({ height: PLAY_PILL_HEIGHT })
     expect(PLAY_PILL_HEIGHT).toBe(60)
   })
 
@@ -240,7 +244,7 @@ describe('<PlaylistHeroControls>', () => {
       theme: DarkTheme,
     })
 
-    expect(getByLabelText('Слушать плейлист')).toHaveStyle({
+    expect(getByLabelText(LISTEN_PLAYLIST_LABEL)).toHaveStyle({
       backgroundColor: DarkTheme.background,
     })
     expect(mockIconSpy).toHaveBeenCalledWith(
@@ -254,7 +258,7 @@ describe('<PlaylistHeroControls>', () => {
     expect(mockIconSpy).toHaveBeenCalledWith(
       expect.objectContaining({
         color: LightTheme.text,
-        name: 'cloud-download',
+        name: CLOUD_DOWNLOAD_ICON,
         size: HEADER_ICON_SIZE,
       }),
     )
@@ -274,14 +278,14 @@ describe('<PlaylistHeroControls>', () => {
     await renderControls({ palette: PALETTE, theme: DarkTheme })
 
     expect(mockIconSpy).toHaveBeenCalledWith(
-      expect.objectContaining({ color: DarkTheme.text, name: 'cloud-download' }),
+      expect.objectContaining({ color: DarkTheme.text, name: CLOUD_DOWNLOAD_ICON }),
     )
   })
 
   test('extracted dominant keeps the inverted pill contrast', async () => {
     const { getByLabelText } = await renderControls({ palette: PALETTE, theme: LightTheme })
 
-    expect(getByLabelText('Слушать плейлист')).toHaveStyle({ backgroundColor: '#ffffff' })
+    expect(getByLabelText(LISTEN_PLAYLIST_LABEL)).toHaveStyle({ backgroundColor: '#ffffff' })
     expect(mockIconSpy).toHaveBeenCalledWith(
       expect.objectContaining({ color: '#123456', name: 'play' }),
     )

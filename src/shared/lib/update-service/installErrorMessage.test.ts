@@ -1,6 +1,14 @@
 import { classifyUpdateError, isUnexpectedUpdateError } from './installErrorMessage'
 import { type UpdateErrorKind } from './installStatusErrors'
 
+const INSTALL_SIGNATURE_KIND = 'install-signature'
+const INSTALL_ABORTED_KIND = 'install-aborted'
+const INSTALL_BLOCKED_KIND = 'install-blocked'
+const INSTALL_CONFLICT_KIND = 'install-conflict'
+const INSTALL_INCOMPATIBLE_KIND = 'install-incompatible'
+const INSTALL_INVALID_KIND = 'install-invalid'
+const INSTALL_STORAGE_KIND = 'install-storage'
+
 const GENERIC_MESSAGE = 'Не удалось установить обновление'
 const SIGNATURE_MESSAGE =
   'Обновление несовместимо: подписи установленной и новой версии различаются. Удалите приложение и установите его заново'
@@ -48,30 +56,30 @@ describe('classifyUpdateError', () => {
     )
 
     expect(classifyUpdateError(error)).toEqual({
-      kind: 'install-signature',
+      kind: INSTALL_SIGNATURE_KIND,
       message: SIGNATURE_MESSAGE,
     })
   })
 
   test.each([
-    ['STATUS_FAILURE_ABORTED', 'install-aborted', ABORTED_MESSAGE],
-    ['STATUS_FAILURE_BLOCKED', 'install-blocked', BLOCKED_MESSAGE],
-    ['STATUS_FAILURE_CONFLICT', 'install-conflict', CONFLICT_MESSAGE],
-    ['STATUS_FAILURE_INCOMPATIBLE', 'install-incompatible', INCOMPATIBLE_MESSAGE],
-    ['STATUS_FAILURE_INVALID', 'install-invalid', INVALID_MESSAGE],
-    ['STATUS_FAILURE_STORAGE', 'install-storage', STORAGE_MESSAGE],
+    ['STATUS_FAILURE_ABORTED', INSTALL_ABORTED_KIND, ABORTED_MESSAGE],
+    ['STATUS_FAILURE_BLOCKED', INSTALL_BLOCKED_KIND, BLOCKED_MESSAGE],
+    ['STATUS_FAILURE_CONFLICT', INSTALL_CONFLICT_KIND, CONFLICT_MESSAGE],
+    ['STATUS_FAILURE_INCOMPATIBLE', INSTALL_INCOMPATIBLE_KIND, INCOMPATIBLE_MESSAGE],
+    ['STATUS_FAILURE_INVALID', INSTALL_INVALID_KIND, INVALID_MESSAGE],
+    ['STATUS_FAILURE_STORAGE', INSTALL_STORAGE_KIND, STORAGE_MESSAGE],
   ])('maps %s to a dedicated install error', (status, kind, message) => {
     expect(classifyUpdateError(nativeInstallError(status))).toEqual({ kind, message })
   })
 
   test.each([
-    ['STATUS_FAILURE_ABORTED', 'install-aborted', ABORTED_MESSAGE],
-    ['STATUS_FAILURE_BLOCKED', 'install-blocked', BLOCKED_MESSAGE],
-    ['STATUS_FAILURE_CONFLICT', 'install-conflict', CONFLICT_MESSAGE],
-    ['STATUS_FAILURE_INCOMPATIBLE', 'install-incompatible', INCOMPATIBLE_MESSAGE],
-    ['STATUS_FAILURE_INVALID', 'install-invalid', INVALID_MESSAGE],
-    ['STATUS_FAILURE_STORAGE', 'install-storage', STORAGE_MESSAGE],
-    ['INSTALL_SIGNATURE_MISMATCH', 'install-signature', SIGNATURE_MESSAGE],
+    ['STATUS_FAILURE_ABORTED', INSTALL_ABORTED_KIND, ABORTED_MESSAGE],
+    ['STATUS_FAILURE_BLOCKED', INSTALL_BLOCKED_KIND, BLOCKED_MESSAGE],
+    ['STATUS_FAILURE_CONFLICT', INSTALL_CONFLICT_KIND, CONFLICT_MESSAGE],
+    ['STATUS_FAILURE_INCOMPATIBLE', INSTALL_INCOMPATIBLE_KIND, INCOMPATIBLE_MESSAGE],
+    ['STATUS_FAILURE_INVALID', INSTALL_INVALID_KIND, INVALID_MESSAGE],
+    ['STATUS_FAILURE_STORAGE', INSTALL_STORAGE_KIND, STORAGE_MESSAGE],
+    ['INSTALL_SIGNATURE_MISMATCH', INSTALL_SIGNATURE_KIND, SIGNATURE_MESSAGE],
   ])('maps the %s rejection code without relying on the message', (code, kind, message) => {
     expect(classifyUpdateError(codedError(code))).toEqual({ kind, message })
   })
@@ -79,7 +87,7 @@ describe('classifyUpdateError', () => {
   test('prefers the rejection code over a misleading legacy message', () => {
     expect(
       classifyUpdateError(codedError('STATUS_FAILURE_BLOCKED', 'STATUS_FAILURE_ABORTED')),
-    ).toEqual({ kind: 'install-blocked', message: BLOCKED_MESSAGE })
+    ).toEqual({ kind: INSTALL_BLOCKED_KIND, message: BLOCKED_MESSAGE })
   })
 
   test('classifies an unknown code with no message as unknown', () => {
@@ -146,13 +154,13 @@ describe('isUnexpectedUpdateError', () => {
   test.each<UpdateErrorKind>([
     'download',
     'extract',
-    'install-aborted',
-    'install-blocked',
-    'install-conflict',
-    'install-incompatible',
-    'install-invalid',
-    'install-signature',
-    'install-storage',
+    INSTALL_ABORTED_KIND,
+    INSTALL_BLOCKED_KIND,
+    INSTALL_CONFLICT_KIND,
+    INSTALL_INCOMPATIBLE_KIND,
+    INSTALL_INVALID_KIND,
+    INSTALL_SIGNATURE_KIND,
+    INSTALL_STORAGE_KIND,
     'offline',
   ])('treats %s as foreseen (curated message → dialog only)', kind => {
     expect(isUnexpectedUpdateError(kind)).toBe(false)

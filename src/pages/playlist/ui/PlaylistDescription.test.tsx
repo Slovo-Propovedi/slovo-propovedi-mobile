@@ -5,6 +5,8 @@ import { FONT_SIZES } from 'shared/ui/theme'
 import { PlaylistDescription } from './PlaylistDescription'
 import { descriptionStyles } from './PlaylistDescription.styles'
 
+const SHOW_FULL_DESCRIPTION_LABEL = 'Показать описание полностью'
+
 jest.mock('expo-linear-gradient', () => {
   const { View } = jest.requireActual('react-native')
   return { LinearGradient: (props: Record<string, unknown>) => <View {...props} /> }
@@ -49,7 +51,7 @@ describe('<PlaylistDescription>', () => {
     const [, measure] = getAllByText(SHORT_TEXT, { includeHiddenElements: true })
     await fireLayout(measure, 42)
 
-    expect(queryByLabelText('Показать описание полностью')).toBeNull()
+    expect(queryByLabelText(SHOW_FULL_DESCRIPTION_LABEL)).toBeNull()
   })
 
   test('reveals «ЕЩЁ» when the clamped text is taller than two lines and expands on tap', async () => {
@@ -64,18 +66,18 @@ describe('<PlaylistDescription>', () => {
     await fireLayout(visible, 42)
     await fireLayout(measure, 210)
 
-    expect(getByLabelText('Показать описание полностью')).toBeTruthy()
+    expect(getByLabelText(SHOW_FULL_DESCRIPTION_LABEL)).toBeTruthy()
     // The «ЕЩЁ» fade is a horizontal gradient over the dominant background.
     expect(container.queryAll(node => Array.isArray(node.props?.colors))).toHaveLength(1)
 
-    await fireEvent.press(getByLabelText('Показать описание полностью'))
+    await fireEvent.press(getByLabelText(SHOW_FULL_DESCRIPTION_LABEL))
 
-    expect(queryByLabelText('Показать описание полностью')).toBeNull()
+    expect(queryByLabelText(SHOW_FULL_DESCRIPTION_LABEL)).toBeNull()
     expect(getByLabelText('Свернуть описание')).toBeTruthy()
 
     await fireEvent.press(getByLabelText('Свернуть описание'))
 
-    expect(getByLabelText('Показать описание полностью')).toBeTruthy()
+    expect(getByLabelText(SHOW_FULL_DESCRIPTION_LABEL)).toBeTruthy()
   })
 
   test('expanded text is no longer line-clamped', async () => {
@@ -87,7 +89,7 @@ describe('<PlaylistDescription>', () => {
 
     await fireLayout(visible, 42)
     await fireLayout(measure, 210)
-    await fireEvent.press(getByLabelText('Показать описание полностью'))
+    await fireEvent.press(getByLabelText(SHOW_FULL_DESCRIPTION_LABEL))
 
     const expandedNodes = getAllByText(LONG_TEXT, { includeHiddenElements: true })
     expect(expandedNodes.every(node => node.props.numberOfLines === undefined)).toBe(true)

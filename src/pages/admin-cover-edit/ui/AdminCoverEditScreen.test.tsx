@@ -3,6 +3,8 @@ import { coversMocks } from 'shared/api/generated'
 import { renderWithProviders } from 'shared/mocks'
 import { AdminCoverEditScreen } from './AdminCoverEditScreen'
 
+const SAMPLING_CONFIRM_LABEL = 'sampling-confirm'
+
 jest.mock('shared/ui/inset-sync', () => {
   const actual = jest.requireActual('shared/ui/inset-sync')
   const { Text } = jest.requireActual('react-native')
@@ -92,7 +94,10 @@ jest.mock('./CoverSamplingOverlay', () => {
       <>
         <Text>{`SAMPLING_INITIAL:${initialColor}`}</Text>
         <Pressable onPress={onClose} accessibilityLabel='sampling-close' />
-        <Pressable onPress={() => onConfirm('#abcdef')} accessibilityLabel='sampling-confirm' />
+        <Pressable
+          onPress={() => onConfirm('#abcdef')}
+          accessibilityLabel={SAMPLING_CONFIRM_LABEL}
+        />
       </>
     ),
   }
@@ -228,14 +233,14 @@ describe('<AdminCoverEditScreen>', () => {
 
     await renderScreen()
     await fireEvent.press(screen.getByLabelText('Пипетка: Основной цвет'))
-    await screen.findByLabelText('sampling-confirm')
+    await screen.findByLabelText(SAMPLING_CONFIRM_LABEL)
 
     await fireEvent.press(screen.getByLabelText('preview-change'))
     await waitFor(() =>
       expect(mockUpdate).toHaveBeenCalledWith('cover-1', { fileName: NEW_FILE_NAME }),
     )
 
-    expect(screen.queryByLabelText('sampling-confirm')).toBeNull()
+    expect(screen.queryByLabelText(SAMPLING_CONFIRM_LABEL)).toBeNull()
   })
 
   test('a sampling confirm writes the active row color', async () => {
@@ -245,8 +250,8 @@ describe('<AdminCoverEditScreen>', () => {
 
     await renderScreen()
     await fireEvent.press(screen.getByLabelText('Пипетка: Основной цвет'))
-    await screen.findByLabelText('sampling-confirm')
-    await fireEvent.press(screen.getByLabelText('sampling-confirm'))
+    await screen.findByLabelText(SAMPLING_CONFIRM_LABEL)
+    await fireEvent.press(screen.getByLabelText(SAMPLING_CONFIRM_LABEL))
     await fireEvent.press(screen.getByLabelText('Сохранить'))
 
     await waitFor(() =>
