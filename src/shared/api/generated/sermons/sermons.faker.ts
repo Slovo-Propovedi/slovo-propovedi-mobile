@@ -5,7 +5,7 @@
  * REST API сервиса «Слово.Проповеди».
  * Позволяет управлять проповедями, плейлистами, разделами, загружать файлы и работать с пользователями.
  *
- * OpenAPI spec version: 0.24.3
+ * OpenAPI spec version: 0.24.4
  */
 import { faker } from '@faker-js/faker'
 
@@ -28,6 +28,10 @@ export const getSermonControllerCreateResponseCoverDtoMock = (
     bottomColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
     createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
     fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    fileUploadedAt: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + 'Z',
+      null,
+    ]),
     fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
     id: faker.string.uuid(),
     label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
@@ -535,6 +539,10 @@ export const getSermonControllerFindAllResponseCoverDtoMock = (
     bottomColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
     createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
     fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    fileUploadedAt: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + 'Z',
+      null,
+    ]),
     fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
     id: faker.string.uuid(),
     label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
@@ -1114,6 +1122,10 @@ export const getSermonControllerFindOneResponseCoverDtoMock = (
     bottomColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
     createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
     fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    fileUploadedAt: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + 'Z',
+      null,
+    ]),
     fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
     id: faker.string.uuid(),
     label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),

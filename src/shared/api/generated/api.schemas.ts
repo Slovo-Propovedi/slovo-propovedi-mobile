@@ -5,7 +5,7 @@
  * REST API сервиса «Слово.Проповеди».
  * Позволяет управлять проповедями, плейлистами, разделами, загружать файлы и работать с пользователями.
  *
- * OpenAPI spec version: 0.24.3
+ * OpenAPI spec version: 0.24.4
  */
 export interface HealthResponse {
   status: string
@@ -32,6 +32,11 @@ export interface CoverDto {
   createdAt: string
   /** Имя объекта в bucket `files` (MinIO). */
   fileName: string
+  /**
+   * Дата загрузки файла обложки в MinIO (lastModified объекта); null, пока не известна (старые записи до миграции).
+   * @nullable
+   */
+  fileUploadedAt: string | null
   /** Публичный URL файла: `${MINIO_PUBLIC_URI}/files/<fileName>`. */
   fileUrl: string
   id: string
@@ -960,4 +965,15 @@ export type CoversControllerFindAllParams = {
    * @minimum 0
    */
   offset?: number
+  /** Сортировка результатов: `name` — по названию обложки (label, иначе fileName), A→Z; `uploadedAt` — по дате загрузки файла, новые сверху (по умолчанию); `id` — по uuid обложки (убывание, новые uuidv7 первыми). */
+  sortBy?: CoversControllerFindAllSortBy
 }
+
+export type CoversControllerFindAllSortBy =
+  (typeof CoversControllerFindAllSortBy)[keyof typeof CoversControllerFindAllSortBy]
+
+export const CoversControllerFindAllSortBy = {
+  name: 'name',
+  uploadedAt: 'uploadedAt',
+  id: 'id',
+} as const

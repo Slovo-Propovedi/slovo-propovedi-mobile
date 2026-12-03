@@ -5,7 +5,7 @@
  * REST API сервиса «Слово.Проповеди».
  * Позволяет управлять проповедями, плейлистами, разделами, загружать файлы и работать с пользователями.
  *
- * OpenAPI spec version: 0.24.3
+ * OpenAPI spec version: 0.24.4
  */
 import { faker } from '@faker-js/faker'
 
@@ -22,6 +22,10 @@ export const getCoversControllerFindAllResponseMock = (
     bottomColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
     createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
     fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    fileUploadedAt: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + 'Z',
+      null,
+    ]),
     fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
     id: faker.string.uuid(),
     label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
@@ -44,6 +48,10 @@ export const getCoversControllerFindAllResponseMock200 = (
     bottomColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
     createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
     fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    fileUploadedAt: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + 'Z',
+      null,
+    ]),
     fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
     id: faker.string.uuid(),
     label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
@@ -70,6 +78,10 @@ export const getCoversControllerCreateResponseMock = (
       ]),
       createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
       fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      fileUploadedAt: faker.helpers.arrayElement([
+        faker.date.past().toISOString().slice(0, 19) + 'Z',
+        null,
+      ]),
       fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
       id: faker.string.uuid(),
       label: faker.helpers.arrayElement([
@@ -93,6 +105,10 @@ export const getCoversControllerCreateResponseMock = (
       ]),
       createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
       fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      fileUploadedAt: faker.helpers.arrayElement([
+        faker.date.past().toISOString().slice(0, 19) + 'Z',
+        null,
+      ]),
       fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
       id: faker.string.uuid(),
       label: faker.helpers.arrayElement([
@@ -117,6 +133,10 @@ export const getCoversControllerCreateResponseMock200 = (
   bottomColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
   createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
   fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  fileUploadedAt: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 19) + 'Z',
+    null,
+  ]),
   fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
   id: faker.string.uuid(),
   label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
@@ -134,6 +154,10 @@ export const getCoversControllerCreateResponseMock201 = (
   bottomColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
   createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
   fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  fileUploadedAt: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 19) + 'Z',
+    null,
+  ]),
   fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
   id: faker.string.uuid(),
   label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
@@ -151,6 +175,10 @@ export const getCoversControllerFindByFileNameResponseMock = (
   bottomColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
   createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
   fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  fileUploadedAt: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 19) + 'Z',
+    null,
+  ]),
   fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
   id: faker.string.uuid(),
   label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
@@ -168,6 +196,10 @@ export const getCoversControllerFindByFileNameResponseMock200 = (
   bottomColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
   createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
   fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  fileUploadedAt: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 19) + 'Z',
+    null,
+  ]),
   fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
   id: faker.string.uuid(),
   label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
@@ -185,6 +217,10 @@ export const getCoversControllerFindOneResponseMock = (
   bottomColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
   createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
   fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  fileUploadedAt: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 19) + 'Z',
+    null,
+  ]),
   fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
   id: faker.string.uuid(),
   label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
@@ -202,6 +238,10 @@ export const getCoversControllerFindOneResponseMock200 = (
   bottomColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
   createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
   fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  fileUploadedAt: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 19) + 'Z',
+    null,
+  ]),
   fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
   id: faker.string.uuid(),
   label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
@@ -219,6 +259,10 @@ export const getCoversControllerUpdateResponseMock = (
   bottomColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
   createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
   fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  fileUploadedAt: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 19) + 'Z',
+    null,
+  ]),
   fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
   id: faker.string.uuid(),
   label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
@@ -236,6 +280,10 @@ export const getCoversControllerUpdateResponseMock200 = (
   bottomColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
   createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
   fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  fileUploadedAt: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 19) + 'Z',
+    null,
+  ]),
   fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
   id: faker.string.uuid(),
   label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
@@ -253,6 +301,10 @@ export const getCoversControllerRecalculateResponseMock = (
   bottomColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
   createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
   fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  fileUploadedAt: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 19) + 'Z',
+    null,
+  ]),
   fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
   id: faker.string.uuid(),
   label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
@@ -270,6 +322,10 @@ export const getCoversControllerRecalculateResponseMock200 = (
   bottomColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
   createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
   fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  fileUploadedAt: faker.helpers.arrayElement([
+    faker.date.past().toISOString().slice(0, 19) + 'Z',
+    null,
+  ]),
   fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
   id: faker.string.uuid(),
   label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),

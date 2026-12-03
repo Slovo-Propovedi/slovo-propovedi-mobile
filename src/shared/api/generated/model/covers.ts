@@ -5,7 +5,7 @@
  * REST API сервиса «Слово.Проповеди».
  * Позволяет управлять проповедями, плейлистами, разделами, загружать файлы и работать с пользователями.
  *
- * OpenAPI spec version: 0.24.3
+ * OpenAPI spec version: 0.24.4
  */
 import * as zod from 'zod'
 
@@ -21,6 +21,8 @@ export const coversControllerFindAllQueryLimitMax = 100
 
 export const coversControllerFindAllQueryOffsetDefault = 0
 export const coversControllerFindAllQueryOffsetMin = 0
+
+export const coversControllerFindAllQuerySortByDefault = `uploadedAt`
 
 export const CoversControllerFindAllQueryParams = zod.object({
   query: zod
@@ -41,6 +43,12 @@ export const CoversControllerFindAllQueryParams = zod.object({
     .min(coversControllerFindAllQueryOffsetMin)
     .default(coversControllerFindAllQueryOffsetDefault)
     .describe('Смещение от начала списка'),
+  sortBy: zod
+    .enum(['name', 'uploadedAt', 'id'])
+    .default(coversControllerFindAllQuerySortByDefault)
+    .describe(
+      'Сортировка результатов: `name` — по названию обложки (label, иначе fileName), A→Z; `uploadedAt` — по дате загрузки файла, новые сверху (по умолчанию); `id` — по uuid обложки (убывание, новые uuidv7 первыми).',
+    ),
 })
 
 export const coversControllerFindAll200ResponseItemsItemPrimaryColorRegExp = new RegExp(
@@ -84,6 +92,12 @@ export const CoversControllerFindAll200Response = zod
           .nullable()
           .describe(
             'BlurHash обложки — вычисляется бэкендом из миниатюры или сохраняется из клиентского пересчёта через PATCH; null, пока не сгенерирован. Хэш кодируется из пикселей изображения; количество компонентов и режим интерполяции задаются при создании/пересчёте (`blurhashComponents`, по умолчанию 3×2 и линейная интерполяция), визуальный результат клиент получает через собственный декодер.',
+          ),
+        fileUploadedAt: zod.iso
+          .datetime({ offset: true })
+          .nullable()
+          .describe(
+            'Дата загрузки файла обложки в MinIO (lastModified объекта); null, пока не известна (старые записи до миграции).',
           ),
         createdAt: zod.iso.datetime({ offset: true }).describe('Дата создания записи обложки'),
       }),
@@ -179,6 +193,12 @@ export const CoversControllerCreate200Response = zod.object({
     .describe(
       'BlurHash обложки — вычисляется бэкендом из миниатюры или сохраняется из клиентского пересчёта через PATCH; null, пока не сгенерирован. Хэш кодируется из пикселей изображения; количество компонентов и режим интерполяции задаются при создании/пересчёте (`blurhashComponents`, по умолчанию 3×2 и линейная интерполяция), визуальный результат клиент получает через собственный декодер.',
     ),
+  fileUploadedAt: zod.iso
+    .datetime({ offset: true })
+    .nullable()
+    .describe(
+      'Дата загрузки файла обложки в MinIO (lastModified объекта); null, пока не известна (старые записи до миграции).',
+    ),
   createdAt: zod.iso.datetime({ offset: true }).describe('Дата создания записи обложки'),
 })
 
@@ -212,6 +232,12 @@ export const CoversControllerCreate201Response = zod.object({
     .nullable()
     .describe(
       'BlurHash обложки — вычисляется бэкендом из миниатюры или сохраняется из клиентского пересчёта через PATCH; null, пока не сгенерирован. Хэш кодируется из пикселей изображения; количество компонентов и режим интерполяции задаются при создании/пересчёте (`blurhashComponents`, по умолчанию 3×2 и линейная интерполяция), визуальный результат клиент получает через собственный декодер.',
+    ),
+  fileUploadedAt: zod.iso
+    .datetime({ offset: true })
+    .nullable()
+    .describe(
+      'Дата загрузки файла обложки в MinIO (lastModified объекта); null, пока не известна (старые записи до миграции).',
     ),
   createdAt: zod.iso.datetime({ offset: true }).describe('Дата создания записи обложки'),
 })
@@ -259,6 +285,12 @@ export const CoversControllerFindByFileName200Response = zod.object({
     .describe(
       'BlurHash обложки — вычисляется бэкендом из миниатюры или сохраняется из клиентского пересчёта через PATCH; null, пока не сгенерирован. Хэш кодируется из пикселей изображения; количество компонентов и режим интерполяции задаются при создании/пересчёте (`blurhashComponents`, по умолчанию 3×2 и линейная интерполяция), визуальный результат клиент получает через собственный декодер.',
     ),
+  fileUploadedAt: zod.iso
+    .datetime({ offset: true })
+    .nullable()
+    .describe(
+      'Дата загрузки файла обложки в MinIO (lastModified объекта); null, пока не известна (старые записи до миграции).',
+    ),
   createdAt: zod.iso.datetime({ offset: true }).describe('Дата создания записи обложки'),
 })
 
@@ -301,6 +333,12 @@ export const CoversControllerFindOne200Response = zod.object({
     .nullable()
     .describe(
       'BlurHash обложки — вычисляется бэкендом из миниатюры или сохраняется из клиентского пересчёта через PATCH; null, пока не сгенерирован. Хэш кодируется из пикселей изображения; количество компонентов и режим интерполяции задаются при создании/пересчёте (`blurhashComponents`, по умолчанию 3×2 и линейная интерполяция), визуальный результат клиент получает через собственный декодер.',
+    ),
+  fileUploadedAt: zod.iso
+    .datetime({ offset: true })
+    .nullable()
+    .describe(
+      'Дата загрузки файла обложки в MinIO (lastModified объекта); null, пока не известна (старые записи до миграции).',
     ),
   createdAt: zod.iso.datetime({ offset: true }).describe('Дата создания записи обложки'),
 })
@@ -385,6 +423,12 @@ export const CoversControllerUpdate200Response = zod.object({
     .describe(
       'BlurHash обложки — вычисляется бэкендом из миниатюры или сохраняется из клиентского пересчёта через PATCH; null, пока не сгенерирован. Хэш кодируется из пикселей изображения; количество компонентов и режим интерполяции задаются при создании/пересчёте (`blurhashComponents`, по умолчанию 3×2 и линейная интерполяция), визуальный результат клиент получает через собственный декодер.',
     ),
+  fileUploadedAt: zod.iso
+    .datetime({ offset: true })
+    .nullable()
+    .describe(
+      'Дата загрузки файла обложки в MinIO (lastModified объекта); null, пока не известна (старые записи до миграции).',
+    ),
   createdAt: zod.iso.datetime({ offset: true }).describe('Дата создания записи обложки'),
 })
 
@@ -468,6 +512,12 @@ export const CoversControllerRecalculate200Response = zod.object({
     .nullable()
     .describe(
       'BlurHash обложки — вычисляется бэкендом из миниатюры или сохраняется из клиентского пересчёта через PATCH; null, пока не сгенерирован. Хэш кодируется из пикселей изображения; количество компонентов и режим интерполяции задаются при создании/пересчёте (`blurhashComponents`, по умолчанию 3×2 и линейная интерполяция), визуальный результат клиент получает через собственный декодер.',
+    ),
+  fileUploadedAt: zod.iso
+    .datetime({ offset: true })
+    .nullable()
+    .describe(
+      'Дата загрузки файла обложки в MinIO (lastModified объекта); null, пока не известна (старые записи до миграции).',
     ),
   createdAt: zod.iso.datetime({ offset: true }).describe('Дата создания записи обложки'),
 })
