@@ -9,10 +9,13 @@ import { type ArtworkPaletteResult } from '../lib/useArtworkPalette'
 import { usePlaylistOfflineMenu } from '../lib/usePlaylistOfflineMenu'
 import { HeroGlassButton } from './HeroGlassButton'
 import { heroControlsStyles as styles } from './PlaylistHeroControls.styles'
+import { HEADER_ICON_SIZE } from './styles'
 
-const ICON_SIZE = 26
+// The side circles reuse the top-right island glyph size so the hero row and the
+// header read as one icon system.
+const ICON_SIZE = HEADER_ICON_SIZE
 const PLAY_ICON_SIZE = 32
-const PLAY_PILL_WIDTH_RATIO = 0.5
+const PLAY_PILL_WIDTH_RATIO = 0.4
 const ADD_OFFLINE_LABEL = 'Добавить все в офлайн'
 const STOP_OFFLINE_LABEL = 'Остановить добавление в офлайн'
 const CACHED_LABEL = 'Все проповеди в офлайне'

@@ -7,6 +7,7 @@ import { derivePaletteColors } from '../lib/paletteColors'
 import { type ArtworkPaletteResult } from '../lib/useArtworkPalette'
 import { PlaylistHeroControls } from './PlaylistHeroControls'
 import { PLAY_PILL_HEIGHT } from './PlaylistHeroControls.styles'
+import { HEADER_ICON_SIZE } from './styles'
 
 const mockAddAllToOffline = jest.fn()
 const mockStopCaching = jest.fn()
@@ -131,7 +132,7 @@ describe('<PlaylistHeroControls>', () => {
 
     expect(getByText('stop-circle-outline')).toBeTruthy()
     expect(mockIconSpy).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'stop-circle-outline', size: 26 }),
+      expect.objectContaining({ name: 'stop-circle-outline', size: HEADER_ICON_SIZE }),
     )
     expect(container.queryAll(node => node.type === 'ActivityIndicator')).toHaveLength(0)
 
@@ -146,7 +147,7 @@ describe('<PlaylistHeroControls>', () => {
 
     expect(getByText('check-circle-outline')).toBeTruthy()
     expect(mockIconSpy).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'check-circle-outline', size: 26 }),
+      expect.objectContaining({ name: 'check-circle-outline', size: HEADER_ICON_SIZE }),
     )
 
     const button = getByLabelText('Все проповеди в офлайне')
@@ -251,10 +252,18 @@ describe('<PlaylistHeroControls>', () => {
     await renderControls({ palette: PALETTE, theme: LightTheme })
 
     expect(mockIconSpy).toHaveBeenCalledWith(
-      expect.objectContaining({ color: LightTheme.text, name: 'cloud-download', size: 26 }),
+      expect.objectContaining({
+        color: LightTheme.text,
+        name: 'cloud-download',
+        size: HEADER_ICON_SIZE,
+      }),
     )
     expect(mockIconSpy).toHaveBeenCalledWith(
-      expect.objectContaining({ color: LightTheme.text, name: 'arrow-down', size: 26 }),
+      expect.objectContaining({
+        color: LightTheme.text,
+        name: 'arrow-down',
+        size: HEADER_ICON_SIZE,
+      }),
     )
     // The play pill is not glass: it keeps the palette contrast.
     expect(mockIconSpy).toHaveBeenCalledWith(
