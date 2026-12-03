@@ -7,7 +7,7 @@ import { PlaylistIslandGlass } from './PlaylistIslandGlass'
 
 const LISTEN_ROUTE = '/listen'
 const SEARCH_ROUTE = '/search'
-const BACK_ICON_SIZE = 28
+const BACK_ICON_SIZE = 32
 
 /**
  * Left top-bar island: the shared back button inside a strict glass circle.

@@ -19,7 +19,7 @@ jest.mock('shared/ui/theme', () => {
 // island only adds the difference to the content gutter, statically.
 const HEADER_NATIVE_INSET = 16
 const EXPECTED_MARGIN = SLIDER_REST_INSET - HEADER_NATIVE_INSET
-const BACK_ICON_SIZE = 28
+const BACK_ICON_SIZE = 32
 
 const mockGlassPill = jest.fn()
 

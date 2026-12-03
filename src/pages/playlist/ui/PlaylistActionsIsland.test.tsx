@@ -141,7 +141,7 @@ describe('<PlaylistActionsIsland>', () => {
       />,
     )
 
-    expect(mockHelpRow).toHaveBeenCalledWith({ iconSize: 26, tintColor: LightTheme.text })
+    expect(mockHelpRow).toHaveBeenCalledWith({ iconSize: 30, tintColor: LightTheme.text })
     expect(mockHeaderMenu).toHaveBeenCalledWith(
       expect.objectContaining({ iconColor: LightTheme.text }),
     )
@@ -160,7 +160,7 @@ describe('<PlaylistActionsIsland>', () => {
       />,
     )
 
-    expect(mockHelpRow).toHaveBeenLastCalledWith({ iconSize: 26, tintColor: DarkTheme.text })
+    expect(mockHelpRow).toHaveBeenLastCalledWith({ iconSize: 30, tintColor: DarkTheme.text })
     expect(mockHeaderMenu).toHaveBeenLastCalledWith(
       expect.objectContaining({ iconColor: DarkTheme.text }),
     )

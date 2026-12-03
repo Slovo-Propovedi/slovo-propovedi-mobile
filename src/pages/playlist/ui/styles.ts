@@ -16,9 +16,10 @@ export const createStyles = (theme: ThemeColors) =>
   })
 
 const MENU_BUTTON_SIZE = 44
-// One visual step up from the previous 22/24 glyphs. The button boxes keep their
-// size; only the icon grows, so the pill stays the same width.
-export const HEADER_ICON_SIZE = 26
+// The largest glyph that still clears the 48 dp button boxes and the 48 dp
+// capsule (9 dp above and below a 30 dp glyph). The boxes keep their size;
+// only the icon grows, so the pill stays the same width.
+export const HEADER_ICON_SIZE = 30
 
 export const screenStyles = StyleSheet.create({
   page: { flex: 1 },
