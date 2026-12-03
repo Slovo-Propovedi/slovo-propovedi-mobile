@@ -37,7 +37,10 @@ export const PlaylistSearchPill = ({ isVisible }: { isVisible: boolean }) => {
   const voiceInput = useVoiceInput({
     onTranscript: text => {
       setQuery(text)
-      inputRef.current?.focus()
+      // The transcript is the finished query: drop the keyboard and focus so
+      // the user reads the filtered list instead of the field.
+      dismissSearchField(inputRef.current)
+      setFocused(false)
     },
   })
 

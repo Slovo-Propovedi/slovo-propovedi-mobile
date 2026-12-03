@@ -12,7 +12,27 @@ import { PlaylistSearchPill } from './PlaylistSearchPill'
 
 jest.mock('../lib/dismissSearchField', () => ({ dismissSearchField: jest.fn() }))
 
+jest.mock('features/sermon-search', () => {
+  const actual = jest.requireActual('features/sermon-search')
+
+  return {
+    ...actual,
+    useVoiceInput: (options: { onTranscript: (text: string) => void }) => {
+      mockVoiceOnTranscript = options.onTranscript
+
+      return {
+        isListening: false,
+        isUnavailable: false,
+        startListening: jest.fn(),
+        stopListening: jest.fn(),
+      }
+    },
+  }
+})
+
 const mockDismissSearchField = dismissSearchField as jest.MockedFunction<typeof dismissSearchField>
+
+let mockVoiceOnTranscript: ((text: string) => void) | undefined
 
 const mockUseTheme = jest.fn()
 
@@ -68,6 +88,7 @@ describe('<PlaylistSearchPill>', () => {
   beforeEach(() => {
     mockIconProps.mockClear()
     mockDismissSearchField.mockClear()
+    mockVoiceOnTranscript = undefined
     mockUseTheme.mockReturnValue({ currentTheme: DarkTheme, isLight: false })
   })
 
@@ -177,6 +198,26 @@ describe('<PlaylistSearchPill>', () => {
       playlistSearchFieldFocusedAtom(ctx, false)
     })
 
+    expect(mockDismissSearchField).toHaveBeenCalled()
+  })
+
+  test('a voice transcript fills the query and dismisses the field', async () => {
+    const ctx = createCtx()
+    const { getByPlaceholderText } = await renderWithProviders(<PlaylistSearchPill isVisible />, {
+      ctx,
+    })
+
+    await act(async () => {
+      fireEvent(getByPlaceholderText(PLACEHOLDER), 'focus')
+    })
+    mockDismissSearchField.mockClear()
+
+    await act(async () => {
+      mockVoiceOnTranscript?.('вера')
+    })
+
+    expect(ctx.get(playlistSearchQueryAtom)).toBe('вера')
+    expect(ctx.get(playlistSearchFieldFocusedAtom)).toBe(false)
     expect(mockDismissSearchField).toHaveBeenCalled()
   })
 

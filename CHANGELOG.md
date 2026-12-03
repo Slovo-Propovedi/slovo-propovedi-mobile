@@ -33,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A voice transcript in the playlist search now fills the query, drops the field's focus and hides the keyboard so the filtered results are readable right away
 - Scrolling down inside the playlist search now hides the keyboard and drops the field's focus instead of leaving it typing-ready behind the filtered list; with a query set the pinned pill stays and the scroll simply continues
 - Scrolling the opened in-playlist search away now hides the search pill instantly instead of shrinking the field over 220 ms before it disappears (the cover and rows still settle back smoothly)
 - An empty playlist no longer offers in-playlist search: the pull-down gesture is inert and the search pill stays hidden while there is nothing to search, and an already open pill collapses at once when the last track is removed
