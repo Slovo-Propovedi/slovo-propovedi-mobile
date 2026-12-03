@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { ActivityIndicator, View } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
+import { warmArtworkPaletteCache } from 'pages/playlist'
 import { watchSessionExpiry } from 'entities/auth'
 import { fetchMyFeatureFlags, hydrateCachedFeatureFlags } from 'entities/feature-flags'
 import { loadHistoryAction } from 'entities/listening-history'
@@ -111,10 +112,11 @@ watchSessionExpiry(ctx)
 void initServerUrlAction(ctx)
 void loadHapticsEnabled(ctx)
 void loadToursDisabled(ctx)
-void hydrateArtworkPaletteCache(ctx)
+void Promise.all([hydrateArtworkPaletteCache(ctx), hydrateCachedSections(ctx)])
+  .then(() => warmArtworkPaletteCache(ctx))
+  .catch(error => console.error('[artwork-palette] startup warm-up failed:', error))
 void loadHistoryAction(ctx)
 void loadSearchHistoryAction(ctx)
-void hydrateCachedSections(ctx)
 void hydrateCachedFeatureFlags(ctx).then(() => fetchMyFeatureFlags(ctx))
 
 export default RootLayoutWithProvider

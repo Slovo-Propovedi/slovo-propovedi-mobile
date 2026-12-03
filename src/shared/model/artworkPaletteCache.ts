@@ -5,9 +5,12 @@ import { getCachedJson } from '../lib/cache/getCachedJson'
 import { setCachedJson } from '../lib/cache/setCachedJson'
 
 // Bounded LRU-style cache: the least recently resolved artwork URIs are
-// evicted once the map grows past the cap. 50 covers the playlists a user
-// revisits, keeps the stored JSON small, and is recomputable at any time.
-export const ARTWORK_PALETTE_CACHE_LIMIT = 50
+// evicted once the map grows past the cap. 150 covers the whole known playlist
+// catalog (96 distinct cover artworks today) with headroom for growth, so the
+// startup palette warm-up never evicts the entries its own run just wrote. The
+// stored JSON stays small (~120 bytes per entry, well under 20 KB) and is
+// recomputable at any time.
+export const ARTWORK_PALETTE_CACHE_LIMIT = 150
 
 // Bumped whenever the extraction meaning changes. Version 3 stores the
 // brand-mark-decided bottom-strip dominant (version 2 stored the raw strip

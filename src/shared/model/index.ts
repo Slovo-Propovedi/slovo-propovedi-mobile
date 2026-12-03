@@ -1,5 +1,6 @@
 // Структурные формы на границе shared-слоя (см. domain/common)
 export {
+  ARTWORK_PALETTE_CACHE_LIMIT,
   artworkPaletteCacheAtom,
   hydrateArtworkPaletteCache,
   rememberArtworkPalette,
