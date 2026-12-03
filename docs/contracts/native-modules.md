@@ -33,7 +33,7 @@ stack: CodedError ← applyMetadata ← anonymous (setInterval retry callback)
 
 ## expo-asset контракт
 
-`Asset.fromModule(...)` + `downloadAsync()` (`src/shared/lib/app-icon.ts`):
+`Asset.fromModule(BRAND_IMAGE_SOURCE)` + `downloadAsync()` (`src/shared/lib/app-icon.ts`; сырой исходник ассета — `src/shared/brand.ts`):
 
 - В **release-сборках** `asset.uri` / `asset.localUri` МОГУТ быть **голыми именами ассетов без протокола** (`assets_fallbackartwork`) — не URL. Полагаться на них как на URI нельзя.
 - `downloadAsync()` — асинхронный; до его завершения `localUri` невалиден. Использовать локальный uri только после успешного `downloadAsync` и только если он прошёл `hasUriProtocol`.

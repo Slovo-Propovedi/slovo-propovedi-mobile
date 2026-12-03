@@ -723,7 +723,7 @@ const newAudio: AudioPlayerData = { ...newTrack, artwork: playlist.artwork }
 
 - **Санитизация на границе** (`LockScreenControls.applyMetadata`): `artworkUrl = [metadata.artworkUrl, getLocalAppIconUri()].find(hasUriProtocol)` — `hasUriProtocol` пропускает только значения с протоколом (`https://`, `http://`, `file://`, `asset:///`, `content://`), отбрасывает голые имена (`assets_fallbackartwork`), `''`, `null`. Ключ `artworkUrl` **полностью опускается**, если валидного значения нет (не отправляется даже как `undefined`).
 - **Fail-safe** (`setActiveForLockScreen` в `applyMetadata` и `clear`): вызов обёрнут в try-catch — `console.error('[LockScreenControls] setActiveForLockScreen failed:', error)` + `reportError(error, 'Не удалось обновить данные плеера на экране блокировки')`. Метод никогда не бросает вверх: lock screen косметичен, ошибка показывает диалог, но не роняет процесс.
-- **Валидация в app-icon** (`src/shared/lib/app-icon.ts`): `localAppIconUri` присваивается только если `asset.localUri` прошёл `hasUriProtocol`; `APP_ICON_URI` — live binding (`export let`), обновляется на валидный локальный uri после загрузки (плейсхолдер в UI начинает рендериться).
+- **Валидация в app-icon** (`src/shared/lib/app-icon.ts`; ассет — `BRAND_IMAGE_SOURCE` из `src/shared/brand.ts`): `localAppIconUri` присваивается только если `asset.localUri` прошёл `hasUriProtocol`; `APP_ICON_URI` — live binding (`export let`), обновляется на валидный локальный uri после загрузки (плейсхолдер в UI начинает рендериться).
 
 Ранее (до подтверждения корневой причины) считалось, что crash-loop вызывает нативный краш ExoPlayer/MediaSession:
 
