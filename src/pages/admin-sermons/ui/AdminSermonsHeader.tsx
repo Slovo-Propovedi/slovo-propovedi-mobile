@@ -61,7 +61,12 @@ export const AdminSermonsHeader = ({
         style={[styles.input, { borderColor: currentTheme.textMuted, color: currentTheme.text }]}
       />
       <View style={styles.controls}>
-        <AdminSelect value={sort} options={SORT_OPTIONS} onChange={onSortChange} />
+        <AdminSelect
+          value={sort}
+          options={SORT_OPTIONS}
+          onChange={onSortChange}
+          accessibilityLabel='Сортировка проповедей'
+        />
         <IconButton
           onPress={() => onOrderChange(order === 'asc' ? 'desc' : 'asc')}
           accessibilityLabel={order === 'asc' ? 'По возрастанию' : 'По убыванию'}

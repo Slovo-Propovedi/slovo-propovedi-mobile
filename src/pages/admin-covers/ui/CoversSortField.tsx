@@ -20,4 +20,11 @@ export const CoversSortField = ({
 }: {
   onChange: (sortBy: APITypes.CoversControllerFindAllSortBy) => void
   value: APITypes.CoversControllerFindAllSortBy
-}) => <AdminSelect value={value} onChange={onChange} options={SORT_OPTIONS} />
+}) => (
+  <AdminSelect
+    value={value}
+    onChange={onChange}
+    options={SORT_OPTIONS}
+    accessibilityLabel='Сортировка обложек'
+  />
+)
