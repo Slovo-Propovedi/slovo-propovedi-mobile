@@ -48,7 +48,7 @@ export const PlaylistHeader = ({
         reserveHeight={reserveHeight}
       />
       <View style={headerStyles.gradientZone}>
-        <PlaylistHeroGradient backgroundColor={palette.dominant} />
+        <PlaylistHeroGradient backgroundColor={palette.bottomColor} />
         <Text style={headerStyles.title}>{title}</Text>
         {controls}
       </View>

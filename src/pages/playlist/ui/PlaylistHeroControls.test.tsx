@@ -66,17 +66,19 @@ jest.mock('expo-linear-gradient', () => {
 })
 
 const PALETTE = {
+  bottomColor: '#123456',
   colors: {
     isDark: true,
     separator: 'rgba(255, 255, 255, 0.2)',
     text: '#ffffff',
     textMuted: 'rgba(255, 255, 255, 0.75)',
   },
-  dominant: '#123456',
+  primaryColor: '#123456',
 }
 const BRAND_PALETTE = {
+  bottomColor: COLORS.primary,
   colors: derivePaletteColors(COLORS.primary),
-  dominant: COLORS.primary,
+  primaryColor: COLORS.primary,
 }
 
 const renderControls = async (
@@ -167,7 +169,11 @@ describe('<PlaylistHeroControls>', () => {
   test('play pill inverts to a white pill on a pink dominant', async () => {
     const pinkDominant = '#ff9ecd'
     const { getByLabelText } = await renderControls({
-      palette: { colors: derivePaletteColors(pinkDominant), dominant: pinkDominant },
+      palette: {
+        bottomColor: pinkDominant,
+        colors: derivePaletteColors(pinkDominant),
+        primaryColor: pinkDominant,
+      },
     })
 
     expect(getByLabelText('Слушать плейлист')).toHaveStyle({ backgroundColor: '#ffffff' })
@@ -252,7 +258,7 @@ describe('<PlaylistHeroControls>', () => {
     )
     // The play pill is not glass: it keeps the palette contrast.
     expect(mockIconSpy).toHaveBeenCalledWith(
-      expect.objectContaining({ color: PALETTE.dominant, name: 'play' }),
+      expect.objectContaining({ color: PALETTE.bottomColor, name: 'play' }),
     )
 
     mockIconSpy.mockClear()

@@ -77,7 +77,7 @@ export const PlaylistScreenContent = ({
 }) => (
   <InsetSyncView edges={INSET_SYNC_LATERAL_EDGES}>
     <View style={screenStyles.page}>
-      <PlaylistBackground backgroundColor={palette.dominant} />
+      <PlaylistBackground backgroundColor={palette.bottomColor} />
       <StatusBar style={statusBarStyle} />
       <PlaylistTrackList
         ref={listRef}

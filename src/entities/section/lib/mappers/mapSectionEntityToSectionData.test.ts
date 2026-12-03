@@ -1,5 +1,6 @@
-import { sectionsMocks } from 'shared/api/generated'
+import { coversMocks, sectionsMocks } from 'shared/api/generated'
 import { mapSectionEntityToSectionData, normalizeItemsRows } from './mapSectionEntityToSectionData'
+import { mapSectionPlaylistToPlaylistData } from './mapSectionPlaylistToPlaylistData'
 
 const createSectionEntity = (itemsRows: null | number) =>
   sectionsMocks.getSectionControllerFindOneResponseMock({ itemsRows })
@@ -24,6 +25,22 @@ describe('mapSectionEntityToSectionData', () => {
 
     test('keeps an absent itemsRows as undefined', () => {
       expect(normalizeItemsRows(undefined)).toBeUndefined()
+    })
+  })
+})
+
+describe('mapSectionPlaylistToPlaylistData', () => {
+  test('maps the nested cover colors into the playlist', () => {
+    const playlist = sectionsMocks.getSectionControllerFindOneResponseMock().playlists[0]
+    playlist.cover = {
+      ...coversMocks.getCoversControllerCreateResponseMock(),
+      bottomColor: '#112233',
+      primaryColor: '#445566',
+    }
+
+    expect(mapSectionPlaylistToPlaylistData(playlist).cover).toEqual({
+      bottomColor: '#112233',
+      primaryColor: '#445566',
     })
   })
 })

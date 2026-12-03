@@ -18,6 +18,7 @@
  */
 export interface PlaylistShape {
   artwork: null | string
+  cover?: CoverShape | null | undefined
   description?: string | undefined
   id: string
   sections?: SectionShape[] | undefined
@@ -60,4 +61,13 @@ export interface SermonShape {
   title: string
   verse?: (number | number[])[] | null | number | number[] | undefined
   youtubeUrl?: null | string | undefined
+}
+
+/**
+ * Structural form of the server-computed cover colors on the shared-layer
+ * boundary. Kept minimal: only the two colors the client consumes.
+ */
+interface CoverShape {
+  bottomColor: null | string
+  primaryColor: null | string
 }

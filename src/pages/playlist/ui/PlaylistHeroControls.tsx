@@ -61,9 +61,9 @@ export const PlaylistHeroControls = ({
   // button size/shape differs, never the glass treatment.
   const glassIsLight = isLight
   const isAddAllDisabled = offline.isAddAllToOfflineDisabled || !offline.isOfflineItemsVisible
-  const isBrandBackground = isBrandColor(palette.dominant)
+  const isBrandBackground = isBrandColor(palette.bottomColor)
   const pillBackground = isBrandBackground ? theme.background : palette.colors.text
-  const pillIconColor = isBrandBackground ? COLORS.primary : palette.dominant
+  const pillIconColor = isBrandBackground ? COLORS.primary : palette.bottomColor
 
   const offlineButton = offline.isCaching ? (
     <HeroGlassButton

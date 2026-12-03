@@ -1,104 +1,26 @@
-import { useAction, useAtom } from '@reatom/npm-react'
-import { useEffect, useState } from 'react'
-import { artworkPaletteCacheAtom, rememberArtworkPalette } from 'shared/model'
+import { type PlaylistData } from 'entities/playlist'
 import { COLORS } from 'shared/ui/theme'
 import { type ArtworkPaletteColors, derivePaletteColors } from './paletteColors'
-import { readArtworkPalette } from './readArtworkPalette'
-
-/**
- * Dark neutral base painted before an unknown artwork's palette resolves. A
- * light theme must not flash white under the hero while extraction runs, so the
- * pending state is always this dark color paired with light palette text. Known
- * artworks never reach this state: their palette comes from the persisted cache
- * on the first frame.
- */
-export const PRE_PALETTE_BACKGROUND = COLORS.black
 
 export interface ArtworkPaletteResult {
+  bottomColor: string
   colors: ArtworkPaletteColors
-  dominant: string
+  primaryColor: string
 }
-
-interface ArtworkPaletteState {
-  artwork: string
-  dominant: string
-}
-
-const resolvedPalette = (dominant: string): ArtworkPaletteResult => ({
-  colors: derivePaletteColors(dominant),
-  dominant,
-})
-
-const brandPalette = (): ArtworkPaletteResult => resolvedPalette(COLORS.primary)
-
-const pendingPalette = (): ArtworkPaletteResult => resolvedPalette(PRE_PALETTE_BACKGROUND)
 
 /**
- * Extracts the artwork's palette and derives readable on-artwork colors.
+ * Resolves the playlist palette from the server-computed cover colors.
  *
- * The palette comes from the artwork's bottom strip (see `readArtworkPalette`),
- * so the gradient blends into the color the artwork ends with.
- *
- * A URI already in the persisted cache (keyed by artwork URI, shared across
- * playlists) resolves immediately — no pending frame, no fade-in. A cache miss
- * paints the dark neutral base with light text only when nothing has resolved on
- * this mounted screen yet: an in-place switch from a resolved playlist keeps the
- * previous color until the new artwork's palette lands, so a correct background
- * never regresses to the pending black. The first encounter is then written
- * through to storage. Without artwork, or when extraction fails, the result is
- * the brand orange; failures are not persisted so a wrong fallback never sticks
- * to an artwork.
- * @param artwork - Artwork URI, or `null`/`undefined` when there is no artwork.
+ * The backend owns color extraction, so this is a pure mapping: the cover's
+ * bottom color paints the page, its primary color is available for surfaces
+ * that need the whole-image color, and both fall back to the brand orange when
+ * the playlist has no cover or the server has not computed a color yet (items
+ * without a cover always use the branded placeholder artwork).
+ * @param cover - Nested cover from `PlaylistData`, or null/undefined without one.
  */
-export const useArtworkPalette = (artwork: null | string | undefined): ArtworkPaletteResult => {
-  const [cache] = useAtom(artworkPaletteCacheAtom)
-  const rememberPalette = useAction(rememberArtworkPalette)
-  const [state, setState] = useState<ArtworkPaletteState | null>(null)
-  const cached = artwork ? cache[artwork] : undefined
-  const resolvedDominant =
-    cached?.dominant ?? (state !== null && state.artwork === artwork ? state.dominant : undefined)
-  // Last color actually painted. It keeps the page from regressing to the dark
-  // pending base when a mounted screen switches to an uncached artwork (App Link
-  // / in-place playlist switch): the old color stays until the new palette
-  // resolves, then the usual crossfade runs color-to-color, never through black.
-  const [lastResolvedDominant, setLastResolvedDominant] = useState<null | string>(null)
+export const useArtworkPalette = (cover: PlaylistData['cover']): ArtworkPaletteResult => {
+  const bottomColor = cover?.bottomColor ?? COLORS.primary
+  const primaryColor = cover?.primaryColor ?? COLORS.primary
 
-  // Derived state updated during render (React's "adjust state on prop change"
-  // pattern): the first render with a resolved palette stores it synchronously,
-  // so a later render for a different, still-pending artwork already has it.
-  if (resolvedDominant !== undefined && resolvedDominant !== lastResolvedDominant)
-    setLastResolvedDominant(resolvedDominant)
-
-  useEffect(() => {
-    if (!artwork || cached) return
-
-    let cancelled = false
-
-    void (async () => {
-      try {
-        const dominant = await readArtworkPalette(artwork)
-        if (cancelled) return
-
-        setState({ artwork, dominant })
-        void rememberPalette(artwork, dominant)
-      } catch (error) {
-        if (cancelled) return
-
-        console.warn('Failed to read artwork palette', error)
-        // Deliberately not cached: persisting the brand fallback would pin a
-        // wrong color to this artwork forever, so the next visit retries.
-        setState({ artwork, dominant: COLORS.primary })
-      }
-    })()
-
-    return () => {
-      cancelled = true
-    }
-  }, [artwork, cached, rememberPalette])
-
-  if (!artwork) return brandPalette()
-  if (resolvedDominant !== undefined) return resolvedPalette(resolvedDominant)
-  if (lastResolvedDominant !== null) return resolvedPalette(lastResolvedDominant)
-
-  return pendingPalette()
+  return { bottomColor, colors: derivePaletteColors(bottomColor), primaryColor }
 }

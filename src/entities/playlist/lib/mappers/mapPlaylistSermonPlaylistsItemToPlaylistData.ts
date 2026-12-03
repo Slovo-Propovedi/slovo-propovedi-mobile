@@ -1,5 +1,5 @@
 import { type APITypes } from 'shared/api'
-import { type PlaylistData } from '../../model'
+import { type PlaylistData } from '../playlistDataSchema'
 
 /**
  * Маппер: PlaylistSermonPlaylistsItem (API) -> PlaylistData (App).

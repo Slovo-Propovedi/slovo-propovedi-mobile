@@ -239,13 +239,14 @@ jest.mock('expo-linear-gradient', () => {
 })
 
 const MOCK_PALETTE = {
+  bottomColor: '#123456',
   colors: {
     isDark: true,
     separator: 'rgba(255, 255, 255, 0.2)',
     text: '#ffffff',
     textMuted: 'rgba(255, 255, 255, 0.75)',
   },
-  dominant: '#123456',
+  primaryColor: '#123456',
 }
 
 jest.mock('../lib/useArtworkPalette', () => ({
@@ -545,7 +546,7 @@ describe('<PlaylistScreen>', () => {
 
     expect(getAllByText('variant:playlist').length).toBe(2)
     expect(getAllByText(`textColor:${MOCK_PALETTE.colors.text}`).length).toBe(2)
-    expect(getAllByText(`backgroundColor:${MOCK_PALETTE.dominant}`).length).toBe(2)
+    expect(getAllByText(`backgroundColor:${MOCK_PALETTE.bottomColor}`).length).toBe(2)
   })
 
   test('uses each sermon artwork with the playlist artwork as fallback', async () => {

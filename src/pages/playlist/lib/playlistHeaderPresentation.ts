@@ -7,9 +7,9 @@ interface HeaderPresentation {
 
 /**
  * Status-bar style for the currently rendered background: light content on a
- * dark artwork palette and vice versa. The pre-palette dark base therefore reads
- * light even in a light theme, matching the no-flash contract. Header icons are
- * owned by the glass recipe (theme text), not by the artwork palette.
+ * dark artwork palette and vice versa. Without a cover the palette is the brand
+ * orange, which reads light. Header icons are owned by the glass recipe (theme
+ * text), not by the artwork palette.
  * @param palette - Resolved artwork palette (or the dark/brand fallback).
  */
 export const getPlaylistHeaderPresentation = (

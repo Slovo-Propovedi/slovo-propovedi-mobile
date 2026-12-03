@@ -23,7 +23,14 @@ import { usePlaylistItemRenderer } from './usePlaylistItemRenderer'
 import { type TracksListData, usePlaylistNavigationOptions } from './usePlaylistNavigationOptions'
 import { usePlaylistSearchScreen } from './usePlaylistSearchScreen'
 
-const EMPTY_PLAYLIST = { artwork: null, description: '', id: 'default', sermons: [], title: '' }
+const EMPTY_PLAYLIST = {
+  artwork: null,
+  cover: null,
+  description: '',
+  id: 'default',
+  sermons: [],
+  title: '',
+}
 
 export const PlaylistScreen = () => {
   useScreenTransitionTracking()
@@ -42,7 +49,7 @@ export const PlaylistScreen = () => {
   const playlist = resolvedPlaylist ?? EMPTY_PLAYLIST
   const { artwork, description, sermons: list = [], title } = playlist
 
-  const palette = useArtworkPalette(artwork)
+  const palette = useArtworkPalette(playlist.cover)
   const { statusBarStyle } = isStatusOnly
     ? getThemeHeaderPresentation(isLight)
     : getPlaylistHeaderPresentation(palette)
@@ -60,7 +67,7 @@ export const PlaylistScreen = () => {
     usePlaylistScrollToList<TracksListData[number]>()
 
   const renderItem = usePlaylistItemRenderer({
-    backgroundColor: palette.dominant,
+    backgroundColor: palette.bottomColor,
     bindRowMenu,
     buildMenuActions,
     cacheTrigger,

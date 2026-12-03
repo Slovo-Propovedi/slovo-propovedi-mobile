@@ -1,0 +1,16 @@
+/**
+ * Static brand accent for surfaces that must not follow the active theme.
+ * Matches the theme's default primary; Material You may override
+ * `COLORS.primary` at runtime, while this value stays the branded orange.
+ */
+export const BRAND_COLOR = '#f16031'
+
+/**
+ * BlurHash of the branded placeholder artwork (`assets/fallback-artwork.png`,
+ * 1024×1024) used when an item has no cover.
+ *
+ * Computed once at development time, not at runtime: `sharp` decoded the PNG to
+ * raw RGBA pixels and the `blurhash` npm encoder produced this string with 3×2
+ * components. The result is hard-coded so the app never ships `sharp`/`blurhash`.
+ */
+export const BRAND_PLACEHOLDER_BLURHASH = 'B3QqjgJT|@w^smJT'

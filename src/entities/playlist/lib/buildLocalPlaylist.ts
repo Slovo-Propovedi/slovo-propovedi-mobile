@@ -1,6 +1,6 @@
 import { type SermonShape } from 'shared/model'
 import { type LocalPlaylistData } from '../localPlaylists'
-import { type PlaylistData } from '../model'
+import { type PlaylistData } from './playlistDataSchema'
 
 /**
  * Projects a local playlist into a renderable `PlaylistData`.

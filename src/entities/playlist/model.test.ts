@@ -1,4 +1,4 @@
-import { playlistDataSchema, playlistsArraySchema } from './model'
+import { playlistDataSchema, playlistsArraySchema } from './lib/playlistDataSchema'
 
 const validSermon = {
   artist: 'Pastor John',
@@ -47,6 +47,21 @@ describe('playlistDataSchema', () => {
   test('throws on missing required field: sermons', () => {
     const { sermons: _, ...rest } = validPlaylist
     expect(() => playlistDataSchema.parse(rest)).toThrow()
+  })
+
+  test('parses the nested cover colors', () => {
+    const result = playlistDataSchema.parse({
+      ...validPlaylist,
+      cover: { bottomColor: '#112233', primaryColor: '#445566' },
+    })
+
+    expect(result.cover).toEqual({ bottomColor: '#112233', primaryColor: '#445566' })
+  })
+
+  test('keeps legacy playlists without a cover valid', () => {
+    const result = playlistDataSchema.parse(validPlaylist)
+
+    expect(result.cover).toBeUndefined()
   })
 })
 

@@ -11,13 +11,14 @@ jest.mock('expo-linear-gradient', () => {
 })
 
 const PALETTE = {
+  bottomColor: '#123456',
   colors: {
     isDark: true,
     separator: 'rgba(255, 255, 255, 0.2)',
     text: '#ffffff',
     textMuted: 'rgba(255, 255, 255, 0.75)',
   },
-  dominant: '#123456',
+  primaryColor: '#123456',
 }
 const LONG_TEXT = 'Очень длинное описание плейлиста. '.repeat(12)
 const SHORT_TEXT = 'Короткое описание'
