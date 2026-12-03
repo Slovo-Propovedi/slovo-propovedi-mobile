@@ -81,6 +81,26 @@ describe('useCovers', () => {
     expect(mockFetchPage).toHaveBeenCalledTimes(2)
   })
 
+  test('keeps the in-flight first page when the mount debounce echo lands', async () => {
+    const firstPage = deferred<ReturnType<typeof page>>()
+    mockFetchPage.mockReturnValueOnce(firstPage.promise)
+
+    const { result } = await renderHookWithProviders(() => useCovers())
+    expect(result.current.isLoading).toBe(true)
+
+    // The search debounce fires once on mount with the unchanged empty query.
+    await act(async () => {
+      jest.advanceTimersByTime(400)
+    })
+
+    await act(async () => {
+      firstPage.resolve(page([buildCover('first')]))
+    })
+
+    expect(result.current.covers.map(cover => cover.id)).toEqual(['first'])
+    expect(result.current.isLoading).toBe(false)
+  })
+
   test('reloads from offset zero with the debounced search term', async () => {
     mockFetchPage.mockResolvedValue(page([]))
 

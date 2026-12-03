@@ -25,20 +25,25 @@ export const useCoversFilters = () => {
 
   const readGeneration = useCallback(() => generationRef.current, [])
 
+  // A no-op change must not bump the generation: the mount debounce echo of the
+  // empty search would otherwise invalidate the in-flight first page and leave
+  // the screen loading forever (nothing re-triggers the reload).
   const changeQuery = useCallback(
     (nextQuery: string) => {
+      if (nextQuery === query) return
       startNewGeneration()
       setQuery(nextQuery)
     },
-    [startNewGeneration],
+    [query, startNewGeneration],
   )
 
   const changeSortBy = useCallback(
     (nextSortBy: APITypes.CoversControllerFindAllSortBy) => {
+      if (nextSortBy === sortBy) return
       startNewGeneration()
       setSortBy(nextSortBy)
     },
-    [startNewGeneration],
+    [sortBy, startNewGeneration],
   )
 
   const debouncedSetQuery = useDebounce(changeQuery, SEARCH_DEBOUNCE_MS, [])

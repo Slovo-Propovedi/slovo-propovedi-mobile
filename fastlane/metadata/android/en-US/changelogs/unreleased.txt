@@ -1,4 +1,4 @@
-Playlist: hero icons, glass, 48dp, search; voice hide, tap all; large lists faster
+Playlist: hero icons, glass, 48dp, search; voice, large lists faster
 Player: opaque sheet
 Search: tablet keys
 Lists/history: flat, 24dp, cap
@@ -7,4 +7,4 @@ Web: keys; deep links prod
 Admin: cover labels + search/sort, catalog/editor, tools
 
 Playlist: instant open, faster tab return
-Covers: eyedropper touch, confirm/cancel island, palette drags
+Covers: eyedropper touch, confirm/cancel island, palette drags; no endless spinner

@@ -40,6 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The admin covers catalog no longer sits on its spinner forever: the debounced search echo on mount no longer invalidates the in-flight first page when the request takes longer than 400 ms, so covers appear as soon as the server answers
 - Android https App Links now belong to the production build alone: the verified-domain filter is declared only by the prod flavor, so an installed dev build no longer competes for app.slovo-propovedi.ru links
 - The fullscreen cover eyedropper now responds to touch: its gesture surface and the palette's hue/brightness controls are wrapped in a gesture root inside their native modals, so the floating colour square appears while dragging and panning reaches the wheel again — previously a modal opened its own view hierarchy and silently dropped every gesture
 - A small brand logo at the bottom of a playlist cover no longer paints the whole hero brand-orange: the hero colour is the cover's server-computed bottom colour, so a small mark only tints the strip it actually occupies, and a cover without a computed colour falls back to the branded orange
