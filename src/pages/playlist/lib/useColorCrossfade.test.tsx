@@ -2,11 +2,18 @@ import { act, render, renderHook } from '@testing-library/react-native'
 import { useLayoutEffect } from 'react'
 import { BACKGROUND_FADE_MS, useColorCrossfade } from './useColorCrossfade'
 
-const mockWithTiming = jest.fn((value: unknown, _config: unknown) => value)
+interface Timing {
+  duration: number
+  toValue: unknown
+}
+
 const mockInitialValues: unknown[] = []
-const mockAnimationStarts: number[] = []
 const mockObserved: number[] = []
+const mockTimings: Timing[] = []
+const mockSequences: Timing[][] = []
 let mockLastMutable: { value: number } | null = null
+
+const timing = (toValue: unknown, duration: number): Timing => ({ duration, toValue })
 
 jest.mock('react-native-reanimated', () => ({
   // Live opacity view: the probe below reads the shared value after layout
@@ -27,7 +34,9 @@ jest.mock('react-native-reanimated', () => ({
           return this._value
         },
         set value(next: number) {
-          this._value = next
+          // Animations are driven by the frame mocks below; the transition
+          // frame keeps the value the animation starts from.
+          if (typeof next === 'number') this._value = next
         },
       }
       mockLastMutable = ref.current
@@ -35,13 +44,18 @@ jest.mock('react-native-reanimated', () => ({
 
     return ref.current
   },
-  withTiming: (value: unknown, config: unknown) => {
-    // Emulate the first animation frame: the layer still shows its start value.
-    const start = mockLastMutable?.value ?? Number.NaN
-    mockAnimationStarts.push(start)
-    mockWithTiming(value, config)
+  withSequence: (...animations: Timing[]) => {
+    mockSequences.push(animations)
+    // The reset step is zero-length, so the transition frame paints its target.
+    if (mockLastMutable) mockLastMutable.value = Number(animations[0].toValue)
 
-    return start
+    return animations[0].toValue
+  },
+  withTiming: (toValue: unknown, config: { duration: number }) => {
+    const next = timing(toValue, config.duration)
+    mockTimings.push(next)
+
+    return next
   },
 }))
 
@@ -80,10 +94,10 @@ const expectTransitionFrame = async () => {
 
 describe('useColorCrossfade', () => {
   beforeEach(() => {
-    mockWithTiming.mockClear()
     mockInitialValues.length = 0
-    mockAnimationStarts.length = 0
     mockObserved.length = 0
+    mockTimings.length = 0
+    mockSequences.length = 0
     mockLastMutable = null
   })
 
@@ -92,21 +106,18 @@ describe('useColorCrossfade', () => {
 
     expect(mockInitialValues).toEqual([1])
     expect(result.current.baseColor).toBe('#000')
-    expect(mockWithTiming).not.toHaveBeenCalled()
+    expect(mockTimings).toEqual([])
+    expect(mockSequences).toEqual([])
   })
 
   test('keeps the previous color as the base of the incoming layer', async () => {
     const { rerender, result } = await renderCrossfade({ color: '#000' })
-
-    mockWithTiming.mockClear()
 
     await act(async () => {
       await rerender({ color: '#123456' })
     })
 
     expect(result.current.baseColor).toBe('#000')
-    expect(mockWithTiming).toHaveBeenCalledTimes(1)
-    expect(mockWithTiming).toHaveBeenCalledWith(1, { duration: BACKGROUND_FADE_MS })
   })
 
   test('advances the base to the color that was just visible on a second change', async () => {
@@ -124,24 +135,51 @@ describe('useColorCrossfade', () => {
 
   test('does not restart the fade when the color did not change', async () => {
     const { rerender } = await renderCrossfade({ color: '#000' })
-    mockWithTiming.mockClear()
 
     await act(async () => {
       await rerender({ color: '#000' })
     })
 
-    expect(mockWithTiming).not.toHaveBeenCalled()
+    expect(mockSequences).toEqual([])
   })
 
-  test('restarts the incoming fade from zero opacity on a color change', async () => {
+  test('resets and fades in one sequenced assignment', async () => {
     const { rerender } = await renderCrossfade({ color: '#000' })
-    mockAnimationStarts.length = 0
 
     await act(async () => {
       await rerender({ color: '#123456' })
     })
 
-    expect(mockAnimationStarts).toEqual([0])
+    expect(mockSequences).toEqual([[timing(0, 0), timing(1, BACKGROUND_FADE_MS)]])
+    expect(mockTimings).toEqual([timing(0, 0), timing(1, BACKGROUND_FADE_MS)])
+  })
+
+  test('the fade can only settle fully visible, never on the reset step', async () => {
+    const { rerender } = await renderCrossfade({ color: '#000' })
+
+    await act(async () => {
+      await rerender({ color: '#123456' })
+    })
+
+    const [sequence] = mockSequences
+    expect(sequence[0].toValue).toBe(0)
+    expect(sequence.at(-1)?.toValue).toBe(1)
+  })
+
+  test('a rapid second change replaces the fade with a fresh full sequence', async () => {
+    const { rerender } = await renderCrossfade({ color: '#000' })
+
+    await act(async () => {
+      await rerender({ color: '#123456' })
+    })
+    await act(async () => {
+      await rerender({ color: '#abcdef' })
+    })
+
+    expect(mockSequences).toEqual([
+      [timing(0, 0), timing(1, BACKGROUND_FADE_MS)],
+      [timing(0, 0), timing(1, BACKGROUND_FADE_MS)],
+    ])
   })
 
   test('paints the transition frame at zero opacity, not the stale full layer', async () => {

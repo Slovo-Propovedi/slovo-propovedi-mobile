@@ -14,6 +14,7 @@ const mockGradientProps: {
 const mockVeilProps: { pointerEvents?: string; style?: StyleProp<ViewStyle> }[] = []
 const mockInitialOpacities: unknown[] = []
 const mockTimings: { duration: number; toValue: unknown }[] = []
+const mockSequences: { duration: number; toValue: unknown }[][] = []
 
 jest.mock('expo-linear-gradient', () => {
   const { View } = jest.requireActual('react-native')
@@ -58,10 +59,18 @@ jest.mock('react-native-reanimated', () => {
 
       return ref.current
     },
-    withTiming: (toValue: unknown, config: { duration: number }) => {
-      mockTimings.push({ duration: config.duration, toValue })
+    // The reset and the fade are a single sequence; the settled state of the
+    // layer is the last step's target, which is what the probe paints.
+    withSequence: (...animations: { duration: number; toValue: unknown }[]) => {
+      mockSequences.push(animations)
 
-      return toValue
+      return animations[animations.length - 1].toValue
+    },
+    withTiming: (toValue: unknown, config: { duration: number }) => {
+      const next = { duration: config.duration, toValue }
+      mockTimings.push(next)
+
+      return next
     },
   }
 })
@@ -78,6 +87,7 @@ describe('<PlaylistHeroGradient>', () => {
     mockVeilProps.length = 0
     mockInitialOpacities.length = 0
     mockTimings.length = 0
+    mockSequences.length = 0
   })
 
   test('paints the resolved gradient on both layers on mount', async () => {
@@ -110,7 +120,26 @@ describe('<PlaylistHeroGradient>', () => {
 
     expect(base).toEqual(resolvedStops(RESOLVED_COLOR))
     expect(incoming).toEqual(resolvedStops(NEXT_COLOR))
-    expect(mockTimings).toEqual([{ duration: 200, toValue: 1 }])
+    expect(mockSequences).toEqual([
+      [
+        { duration: 0, toValue: 0 },
+        { duration: 200, toValue: 1 },
+      ],
+    ])
+    expect(mockTimings).toEqual([
+      { duration: 0, toValue: 0 },
+      { duration: 200, toValue: 1 },
+    ])
+  })
+
+  test('settles the incoming layer visible after the fade', async () => {
+    const { rerender } = await render(<PlaylistHeroGradient backgroundColor={RESOLVED_COLOR} />)
+
+    await act(async () => {
+      await rerender(<PlaylistHeroGradient backgroundColor={NEXT_COLOR} />)
+    })
+
+    expect(mockSequences.at(-1)?.at(-1)?.toValue).toBe(1)
   })
 
   test('extends both gradient layers below the controls row to hide the joint', async () => {

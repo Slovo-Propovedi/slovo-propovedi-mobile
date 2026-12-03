@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
+import { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated'
 
 /**
  * Background color crossfade length. One mechanism family for the whole screen:
@@ -17,6 +17,15 @@ export const BACKGROUND_FADE_MS = 200
  * the base and the new layer fades in over it, so a mounted screen blends
  * color-to-color and never passes through the dark pending base. Only a freshly
  * mounted pending palette (base = the dark neutral) fades up from black.
+ *
+ * The reset and the fade are ONE sequenced assignment. Both writes are
+ * delivered to the UI thread asynchronously, so a separate reset could in
+ * theory outlive or cancel the fade and leave the incoming layer stuck at zero
+ * opacity — the base, and on a cold open the pending black, would paint
+ * forever (the gradient stayed black until the screen reopened). A zero-length
+ * first step puts the reset and the fade in a single animation, so the layer
+ * either fades in from its start value or keeps the settled opacity 1; it can
+ * never settle at 0.
  * @param backgroundColor - Resolved background color the fade reacts to.
  */
 export const useColorCrossfade = (backgroundColor: string) => {
@@ -34,8 +43,10 @@ export const useColorCrossfade = (backgroundColor: string) => {
     if (previousColor.current === backgroundColor) return
 
     previousColor.current = backgroundColor
-    opacity.value = 0
-    opacity.value = withTiming(1, { duration: BACKGROUND_FADE_MS })
+    opacity.value = withSequence(
+      withTiming(0, { duration: 0 }),
+      withTiming(1, { duration: BACKGROUND_FADE_MS }),
+    )
   }, [backgroundColor, opacity])
 
   return {

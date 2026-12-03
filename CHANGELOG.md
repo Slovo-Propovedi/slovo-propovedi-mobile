@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Playlist screen: pulling the list down from the top reveals a glass search pill under the top-bar islands that filters the tracks by title or artist as you type, keeps the filter while the list scrolls, and clears back to the full list with one tap
 - Wide layout (tablet/desktop): the mini-player's «Sermon text» button is no longer inert — tapping it opens the «Coming soon» dialog (the same one the locked Read tab shows), while the button stays dimmed until the reading section ships
+- Playlist artwork colours are preloaded in the background at app start (two covers at a time, after the cold-start work settles), so opening a known playlist paints its final colour on the first frame instead of a dark placeholder
 
 ### Changed
 
@@ -35,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - A small brand logo at the bottom of a playlist cover no longer paints the whole hero brand-orange: a brand-colored bottom strip is split into thirds, and the orange survives only when the mark fills the majority of the strip, otherwise the surrounding artwork color wins
+- The playlist hero gradient no longer stays black after its colour changes: the crossfade reset and the fade are now one animation, so the incoming colour can never settle invisible until the screen is reopened
 - With the playlist search open, the last filtered track can now scroll fully above the mini-player and tab bar instead of staying hidden under the bottom chrome: the frozen pull pose reserves matching scroll room at the list end
 - A voice transcript in the playlist search now fills the query, drops the field's focus and hides the keyboard so the filtered results are readable right away
 - Scrolling down inside the playlist search now hides the keyboard and drops the field's focus instead of leaving it typing-ready behind the filtered list; with a query set the pinned pill stays and the scroll simply continues
