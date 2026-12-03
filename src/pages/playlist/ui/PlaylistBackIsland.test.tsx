@@ -19,7 +19,7 @@ jest.mock('shared/ui/theme', () => {
 // island only adds the difference to the content gutter, statically.
 const HEADER_NATIVE_INSET = 16
 const EXPECTED_MARGIN = SLIDER_REST_INSET - HEADER_NATIVE_INSET
-const BACK_ICON_SIZE = 32
+const BACK_ICON_SIZE = 36
 
 const mockGlassPill = jest.fn()
 
@@ -109,9 +109,9 @@ describe('<PlaylistBackIsland>', () => {
       alignItems: 'center',
       justifyContent: 'center',
       marginLeft: 8,
-      // Measured on device at 440 dpi: the glyph's ink mass sits ~1 px right of
-      // the circle centre at icon 32, so the wrapper nudges it back optically.
-      transform: [{ translateX: -0.4 }],
+      // Measured on device at 440 dpi: at glyph 36 the ink mass sits ~1.7 px
+      // (≈0.6 dp) left of the circle centre, a touch left as requested.
+      transform: [{ translateX: -0.8 }],
     })
   })
 

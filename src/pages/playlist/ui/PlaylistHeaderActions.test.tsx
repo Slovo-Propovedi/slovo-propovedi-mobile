@@ -76,13 +76,13 @@ describe('<PlaylistHeaderActions>', () => {
     )
 
     expect(mockIonicons).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'create-outline', size: 30 }),
+      expect.objectContaining({ name: 'create-outline', size: 34 }),
     )
     expect(mockIonicons).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'share-outline', size: 30 }),
+      expect.objectContaining({ name: 'share-outline', size: 34 }),
     )
     expect(mockMaterialCommunityIcons).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'dots-horizontal', size: 30 }),
+      expect.objectContaining({ name: 'dots-horizontal', size: 34 }),
     )
   })
 })

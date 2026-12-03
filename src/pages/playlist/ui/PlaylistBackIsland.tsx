@@ -7,12 +7,13 @@ import { PlaylistIslandGlass } from './PlaylistIslandGlass'
 
 const LISTEN_ROUTE = '/listen'
 const SEARCH_ROUTE = '/search'
-const BACK_ICON_SIZE = 32
-// Measured on the 440 dpi device: at glyph 32 the Ionicons chevron's ink mass
-// sits ~1 px (≈0.38 dp) right of the visible 48 dp circle centre — its arms are
-// right-heavy while the bounding box is already centred. Nudge the glyph back
-// optically; the shared button keeps its own -8 native-header offset.
-const CHEVRON_CENTERING_OFFSET_DP = -0.4
+const BACK_ICON_SIZE = 36
+// Measured on the 440 dpi device after growing the glyph to 36: with the old
+// -0.4 nudge the chevron's ink mass lands ~0.31 px (≈0.11 dp) left of the
+// visible 48 dp circle centre — dead centre optically. The user wants it a
+// touch further left, so the extra 0.4 dp bias lands the mass ~1.7 px (≈0.6 dp)
+// left of centre. The shared button keeps its own -8 native-header offset.
+const CHEVRON_CENTERING_OFFSET_DP = -0.8
 
 /**
  * Left top-bar island: the shared back button inside a strict glass circle.

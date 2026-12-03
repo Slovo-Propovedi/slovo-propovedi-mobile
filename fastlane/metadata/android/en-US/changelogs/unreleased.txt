@@ -1,7 +1,7 @@
 Sub-screens: cutout/nav
 Covers: no rotate flash
 Wide pill: «Text» soon
-Playlist: hero, glass, search, no flash/shift, pull search, tall hero, 48dp isles, bigger icons, rows, blur-only
+Playlist: hero, glass, search, no flash/shift, pull search, tall hero, 48dp isles, bigger glyphs left, rows, blur-only
 Player sheet opaque
 Search: tablet, keyboard
 Lists: 24dp, flat rows
