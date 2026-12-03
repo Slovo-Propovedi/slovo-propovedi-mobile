@@ -30,8 +30,13 @@ jest.mock('react-native-gesture-handler', () => {
 
   return {
     Gesture: {
+      Exclusive: () => pan,
       Native: () => chainableStub,
       Pan: () => pan,
+      Pinch: () => pan,
+      Race: () => pan,
+      Simultaneous: () => pan,
+      Tap: () => pan,
     },
     GestureDetector: ({ children }) => children,
     GestureHandlerRootView: View,

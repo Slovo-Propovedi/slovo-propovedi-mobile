@@ -44,6 +44,7 @@ const config: Config = {
     './__mocks__/expo-constants.js',
     './__mocks__/expo-haptics.js',
     './__mocks__/expo-image.js',
+    './__mocks__/expo-image-manipulator.js',
     './__mocks__/expo-navigation-bar.js',
     './__mocks__/expo-secure-store.js',
     './__mocks__/inset-sync.js',
