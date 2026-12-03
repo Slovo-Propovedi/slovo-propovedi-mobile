@@ -32,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The playlist back island's chevron now sits in the circle's optical centre instead of a hair right of it: a 0.4 dp wrapper nudge cancels the glyph's right-heavy ink at 32 dp
 - Opening a playlist no longer shifts the hero a moment after the first frame: the cover height is frozen to the frame the screen opened with (a rotation still recomputes), and the native inset event no longer overwrites the safe-area bottom in the per-orientation cache with a zero
 - The playlist screen's back island no longer jumps left on open: its gutter is a static per-platform value known before the first frame instead of a measurement that landed after the first paint, so the back button appears in its final place
 - The playlist background no longer resets to black once its artwork palette is resolved: opening another playlist over the current one keeps the previous color while the new cover's palette loads, and a color change now blends old-to-new instead of fading through the dark pre-palette base (the dark frame remains only for the very first palette on a fresh screen)

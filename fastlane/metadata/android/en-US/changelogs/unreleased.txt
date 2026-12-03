@@ -11,5 +11,5 @@ Mini-player text
 Web: keyboard overlays
 Dividers, row dots
 Playlist: no flash/hero shift, pull search, tall hero, 48dp isles, bigger icons, rows
-Back island: no jump
+Back island: no jump, centered chevron
 Playlist: blur-only

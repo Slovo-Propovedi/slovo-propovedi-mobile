@@ -8,6 +8,11 @@ import { PlaylistIslandGlass } from './PlaylistIslandGlass'
 const LISTEN_ROUTE = '/listen'
 const SEARCH_ROUTE = '/search'
 const BACK_ICON_SIZE = 32
+// Measured on the 440 dpi device: at glyph 32 the Ionicons chevron's ink mass
+// sits ~1 px (≈0.38 dp) right of the visible 48 dp circle centre — its arms are
+// right-heavy while the bounding box is already centred. Nudge the glyph back
+// optically; the shared button keeps its own -8 native-header offset.
+const CHEVRON_CENTERING_OFFSET_DP = -0.4
 
 /**
  * Left top-bar island: the shared back button inside a strict glass circle.
@@ -51,6 +56,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginLeft: 8,
+    transform: [{ translateX: CHEVRON_CENTERING_OFFSET_DP }],
   },
   island: {
     height: TAB_BAR_ISLAND_HEIGHT,

@@ -109,6 +109,9 @@ describe('<PlaylistBackIsland>', () => {
       alignItems: 'center',
       justifyContent: 'center',
       marginLeft: 8,
+      // Measured on device at 440 dpi: the glyph's ink mass sits ~1 px right of
+      // the circle centre at icon 32, so the wrapper nudges it back optically.
+      transform: [{ translateX: -0.4 }],
     })
   })
 
