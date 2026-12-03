@@ -63,6 +63,11 @@ const translations = (container: RenderResult['container']): number[] =>
       return transform[0]?.translateY ?? 0
     })
 
+const footerHeights = (container: RenderResult['container']): number[] =>
+  container
+    .queryAll(node => typeof StyleSheet.flatten(node.props.style)?.height === 'number')
+    .map(node => Number(StyleSheet.flatten(node.props.style).height))
+
 describe('<PlaylistTrackList>', () => {
   test('moves every sermon row and its separator with the pull', async () => {
     const { container } = await renderWithProviders(listElement({ contentPull: 42 }))
@@ -96,6 +101,27 @@ describe('<PlaylistTrackList>', () => {
     const { container } = await renderWithProviders(listElement({ contentPull: 42, data: [] }))
 
     expect(translations(container)).toEqual([42])
+  })
+
+  test('reserves the frozen pull as extra scroll room at the list end', async () => {
+    const { container } = await renderWithProviders(listElement({ contentPull: 42 }))
+
+    expect(footerHeights(container)).toContain(42)
+  })
+
+  test('clamps the end reserve to the cover reserve, like the rows', async () => {
+    const { container } = await renderWithProviders(listElement({ contentPull: RESERVE * 4 }))
+
+    expect(footerHeights(container)).toContain(RESERVE)
+  })
+
+  test('shrinks the end reserve to zero as the pull settles', async () => {
+    const { container, rerender } = await renderWithProviders(listElement({ contentPull: 42 }))
+    expect(footerHeights(container)).toContain(42)
+
+    await rerender(listElement())
+
+    expect(footerHeights(container)).not.toContain(42)
   })
 
   test('colors the empty message from the palette', async () => {

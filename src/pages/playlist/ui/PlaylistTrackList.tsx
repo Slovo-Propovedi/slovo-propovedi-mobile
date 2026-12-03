@@ -15,6 +15,7 @@ import Animated, { type SharedValue, type useAnimatedScrollHandler } from 'react
 import { useScreenChromePadding } from 'shared/ui/layout'
 import { INDENTS } from 'shared/ui/theme'
 import { PlaylistPullBlock } from './PlaylistPullBlock'
+import { PlaylistPullFooterReserve } from './PlaylistPullFooterReserve'
 import { PlaylistTrackSeparator } from './PlaylistTrackSeparator'
 import { type TracksListData } from './usePlaylistNavigationOptions'
 
@@ -96,6 +97,9 @@ export const PlaylistTrackList = forwardRef<
             ItemSeparatorComponent={Separator}
             ListHeaderComponent={headerElement}
             keyExtractor={item => item.id ?? ''}
+            ListFooterComponent={
+              <PlaylistPullFooterReserve contentPull={contentPull} reserveHeight={reserveHeight} />
+            }
             ListEmptyComponent={
               <PlaylistPullBlock contentPull={contentPull} reserveHeight={reserveHeight}>
                 <Text style={{ color: emptyMessageColor, marginHorizontal: 'auto' }}>
