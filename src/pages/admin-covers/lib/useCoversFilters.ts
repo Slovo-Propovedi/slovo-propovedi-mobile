@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { type APITypes } from 'shared/api'
+import { coversSchemas } from 'shared/api/generated'
 import { useDebounce } from 'shared/lib/hooks/useDebounce'
 
 const SEARCH_DEBOUNCE_MS = 400
-const DEFAULT_SORT: APITypes.CoversControllerFindAllSortBy = 'uploadedAt'
+const DEFAULT_SORT: APITypes.CoversControllerFindAllSortBy =
+  coversSchemas.coversControllerFindAllQuerySortByDefault
 
 /**
  * Search and sort inputs of the covers catalog. The generation guard lives with

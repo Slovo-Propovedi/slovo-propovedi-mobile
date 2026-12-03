@@ -4,7 +4,7 @@ import { AdminSelect, type AdminSelectOption } from 'shared/ui'
 const SORT_OPTIONS: AdminSelectOption<APITypes.CoversControllerFindAllSortBy>[] = [
   { label: 'По дате загрузки', value: 'uploadedAt' },
   { label: 'По имени', value: 'name' },
-  { label: 'По uuid', value: 'id' },
+  { label: 'По идентификатору', value: 'id' },
 ]
 
 /**

@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native'
 import { coversMocks } from 'shared/api/generated'
 import { renderWithProviders } from 'shared/mocks'
 import { AdminCoversScreen } from './AdminCoversScreen'
@@ -157,6 +157,7 @@ describe('<AdminCoversScreen>', () => {
     })
 
     await waitFor(() => expect(mockFindAll).toHaveBeenLastCalledWith('', 0, 'name'))
+    expect(within(screen.getByLabelText('Сортировка обложек')).getByText('По имени')).toBeTruthy()
   })
 
   test('uploads an image, creates the cover and navigates to it', async () => {
