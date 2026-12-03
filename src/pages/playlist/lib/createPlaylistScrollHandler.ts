@@ -24,8 +24,8 @@ interface PlaylistScrollHandlerParams {
  * Builds the playlist's single scroll worklet: it drives the search pill's
  * scroll branch (collapse only; the active pull gesture owns the reveal) and
  * the floating bottom bar's collapse state. A genuine scroll-down retracts an
- * already revealed (or partly unrolled) pill and returns the frozen hero pose
- * to rest, so the field cannot stay up mid-scroll. It is a plain factory because
+ * already revealed (or partly unrolled) pill and returns the frozen hero and
+ * rows to rest, so the field cannot stay up mid-scroll. It is a plain factory because
  * the worklet mutates its shared-value inputs; the hook that owns those values
  * only wires it into `useAnimatedScrollHandler`.
  * @param params - Pill shared state, the bar mirrors and the JS setters.

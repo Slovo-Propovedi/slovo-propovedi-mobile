@@ -29,13 +29,14 @@ interface PullRevealGestureParams {
  * Pull-to-reveal gesture for the in-flow search pill, the sole reveal input: a
  * manual-activation pan over the list starts only when the list is at its top
  * and the user drags downward. The pull drives two consumers of the same damped
- * progress: the content slides down within the cover's top reserve, and past a
- * small start threshold the pill unrolls from a strip. Crossing the completion
- * threshold animates the field to full with a non-oscillating timing config and
- * freezes the content pose where the pull left it: while the field is open the
- * hero keeps the pulled-down pose, and only the scroll collapse settles it back
- * to rest. Releasing below completion retracts the strip completely. Momentum
- * cannot activate the pan, so inertia never reveals.
+ * progress: the hero and the sermon rows slide down together within the cover's
+ * top reserve, and past a small start threshold the pill unrolls from a strip.
+ * Crossing the completion threshold animates the field to full with a
+ * non-oscillating timing config and freezes the content pose where the pull
+ * left it: while the field is open the hero and rows keep the pulled-down pose,
+ * and only the scroll collapse settles them back to rest. Releasing below
+ * completion retracts the strip completely. Momentum cannot activate the pan,
+ * so inertia never reveals.
  * @param params - Reveal state, the pull progress consumers and the list offset.
  * @param params.contentPull - Downward content translation driven by the pull.
  * @param params.isPullActive - Set while the gesture owns the pull phase.
@@ -97,9 +98,10 @@ export const createPullRevealGesture = ({
 
       isRevealed.value = true
       unrollHeight.value = withTiming(SEARCH_PILL_HEIGHT, SEARCH_PILL_SETTLE_CONFIG)
-      // Freeze the hero at the pulled-down pose: the field opens over the cover
-      // exactly as it looked when the pill appeared. The collapse path in the
-      // scroll handler is the one that settles the content back to rest.
+      // Freeze the hero and the rows at the pulled-down pose: the field opens
+      // over the cover exactly as it looked when the pill appeared. The collapse
+      // path in the scroll handler is the one that settles the content back to
+      // rest.
       scheduleOnRN(setVisible, true)
     })
     .onFinalize(() => {

@@ -1,17 +1,20 @@
 import { type LayoutChangeEvent } from 'react-native'
-import Animated, { type SharedValue, useAnimatedStyle } from 'react-native-reanimated'
+import { type SharedValue } from 'react-native-reanimated'
 import { type ThemeColors } from 'shared/ui/theme'
 import { type TrackToCache } from '../lib/PlaylistOfflineService'
 import { type ArtworkPaletteResult } from '../lib/useArtworkPalette'
 import { PlaylistHeader } from './PlaylistHeader'
 import { PlaylistHeroControls } from './PlaylistHeroControls'
+import { PlaylistPullBlock } from './PlaylistPullBlock'
 
 /**
  * Measured playlist header wrapper: the hero cover plus the transparent info
  * block, with the hero controls composed by the screen. While the user pulls at
- * the list top, the wrapper slides down by the damped pull; the cover's cropped
- * top reserve then fills the vacated band. The transform never affects layout,
- * so the measured header and the scroll-to-list anchor stay put.
+ * the list top, the wrapper slides down by the damped pull; the sermon cells
+ * read the same value and move with it, so the list never slides under the
+ * hero. The cover's cropped top reserve then fills the vacated band. The
+ * transform never affects layout, so the measured header and the scroll-to-list
+ * anchor stay put.
  * @param props - Playlist metadata, palette, cache source and screen handlers.
  * @param props.artwork - Playlist artwork URI.
  * @param props.contentPull - Downward translation driven by the active pull.
@@ -58,35 +61,29 @@ export const PlaylistScreenHeader = ({
   theme: ThemeColors
   title: string
   tracksData: TrackToCache[]
-}) => {
+}) => (
   // The pull pose is capped at the reserve: the frozen pose is held while the
   // pill is open, and a rotation can shrink the reserve below it, so rendering
   // past the reserve would open a gap above the cover.
-  const pullStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: Math.min(contentPull.value, reserveHeight) }],
-  }))
-
-  return (
-    <Animated.View style={pullStyle} onLayout={onLayout}>
-      <PlaylistHeader
-        title={title}
-        artwork={artwork}
-        palette={palette}
-        description={description}
-        reserveHeight={reserveHeight}
-        headerImageHeight={headerImageHeight}
-        controls={
-          <PlaylistHeroControls
-            theme={theme}
-            palette={palette}
-            tracksData={tracksData}
-            playlistTitle={playlistTitle}
-            onPressPlayAll={onPressPlayAll}
-            onScrollToList={onScrollToList}
-            isPlayAllDisabled={isPlayAllDisabled}
-          />
-        }
-      />
-    </Animated.View>
-  )
-}
+  <PlaylistPullBlock onLayout={onLayout} contentPull={contentPull} reserveHeight={reserveHeight}>
+    <PlaylistHeader
+      title={title}
+      artwork={artwork}
+      palette={palette}
+      description={description}
+      reserveHeight={reserveHeight}
+      headerImageHeight={headerImageHeight}
+      controls={
+        <PlaylistHeroControls
+          theme={theme}
+          palette={palette}
+          tracksData={tracksData}
+          playlistTitle={playlistTitle}
+          onPressPlayAll={onPressPlayAll}
+          onScrollToList={onScrollToList}
+          isPlayAllDisabled={isPlayAllDisabled}
+        />
+      }
+    />
+  </PlaylistPullBlock>
+)
