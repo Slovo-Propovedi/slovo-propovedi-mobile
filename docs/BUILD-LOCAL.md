@@ -3,6 +3,8 @@
 This document describes how to build the app locally without relying on EAS Cloud.
 Local builds are the FLOSS-compliant path — no proprietary services required.
 
+AI-агенты не запускают gradle-сборки и установку приложения — только пользователь (работа через запущенный пользователем дев-сервер). `npx expo prebuild` агентам разрешён. Контракт агентов описан в [AGENTS.md](../AGENTS.md).
+
 ## Prerequisites
 
 | Tool        | Version        | Notes                                                 |
