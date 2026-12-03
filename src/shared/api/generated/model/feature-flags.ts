@@ -5,7 +5,7 @@
  * REST API сервиса «Слово.Проповеди».
  * Позволяет управлять проповедями, плейлистами, разделами, загружать файлы и работать с пользователями.
  *
- * OpenAPI spec version: 0.23.4
+ * OpenAPI spec version: 0.24.1
  */
 import * as zod from 'zod'
 
@@ -48,6 +48,7 @@ export const FeatureFlagsControllerFindAll200Response = zod.object({
 export const featureFlagsControllerCreateBodyKeyMax = 100
 
 export const featureFlagsControllerCreateBodyKeyRegExp = new RegExp('^[a-z][a-z0-9-]*$')
+export const featureFlagsControllerCreateBodyTitleMin = 1
 export const featureFlagsControllerCreateBodyTitleMax = 200
 
 export const FeatureFlagsControllerCreateBody = zod.object({
@@ -56,7 +57,10 @@ export const FeatureFlagsControllerCreateBody = zod.object({
     .max(featureFlagsControllerCreateBodyKeyMax)
     .regex(featureFlagsControllerCreateBodyKeyRegExp)
     .describe('Уникальный ключ флага (lowercase kebab-case)'),
-  title: zod.string().min(1).max(featureFlagsControllerCreateBodyTitleMax),
+  title: zod
+    .string()
+    .min(featureFlagsControllerCreateBodyTitleMin)
+    .max(featureFlagsControllerCreateBodyTitleMax),
 })
 
 export const FeatureFlagsControllerCreate201Response = zod.object({
@@ -79,6 +83,7 @@ export const FeatureFlagsControllerUpdateParams = zod.object({
 export const featureFlagsControllerUpdateBodyKeyMax = 100
 
 export const featureFlagsControllerUpdateBodyKeyRegExp = new RegExp('^[a-z][a-z0-9-]*$')
+export const featureFlagsControllerUpdateBodyTitleMin = 1
 export const featureFlagsControllerUpdateBodyTitleMax = 200
 
 export const FeatureFlagsControllerUpdateBody = zod.object({
@@ -87,7 +92,11 @@ export const FeatureFlagsControllerUpdateBody = zod.object({
     .max(featureFlagsControllerUpdateBodyKeyMax)
     .regex(featureFlagsControllerUpdateBodyKeyRegExp)
     .optional(),
-  title: zod.string().min(1).max(featureFlagsControllerUpdateBodyTitleMax).optional(),
+  title: zod
+    .string()
+    .min(featureFlagsControllerUpdateBodyTitleMin)
+    .max(featureFlagsControllerUpdateBodyTitleMax)
+    .optional(),
   enabled: zod.boolean().optional(),
 })
 

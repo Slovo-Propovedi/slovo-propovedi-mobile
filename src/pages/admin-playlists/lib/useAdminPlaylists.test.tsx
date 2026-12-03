@@ -31,6 +31,7 @@ const buildResponse = (artwork: string) =>
     playlists: [
       {
         artwork,
+        cover: null,
         createdAt: '2024-01-01T00:00:00Z',
         description: 'Описание',
         id: 'p1',
@@ -45,6 +46,7 @@ const buildFullPage = () =>
   playlistsMocks.getPlaylistControllerFindAllResponseMock({
     playlists: Array.from({ length: PLAYLISTS_PAGE_SIZE }, (_, index) => ({
       artwork: '',
+      cover: null,
       createdAt: '2024-01-01T00:00:00Z',
       description: 'Описание',
       id: `p${index}`,

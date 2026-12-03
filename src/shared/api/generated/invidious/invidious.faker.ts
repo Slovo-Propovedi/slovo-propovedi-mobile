@@ -5,31 +5,43 @@
  * REST API сервиса «Слово.Проповеди».
  * Позволяет управлять проповедями, плейлистами, разделами, загружать файлы и работать с пользователями.
  *
- * OpenAPI spec version: 0.23.4
+ * OpenAPI spec version: 0.24.1
  */
 import { faker } from '@faker-js/faker'
 
 import type { InvidiousInstance } from '../api.schemas'
 
-export const getInvidiousInstancesControllerFindAllResponseMock = (): InvidiousInstance[] =>
+export const getInvidiousInstancesControllerFindAllResponseMock = (
+  overrideResponse?: InvidiousInstance[],
+): InvidiousInstance[] =>
+  overrideResponse ??
   Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     id: faker.number.int(),
     url: faker.string.alpha({ length: { min: 10, max: 20 } }),
   }))
 
-export const getInvidiousInstancesControllerFindAllResponseMock200 = (): InvidiousInstance[] =>
+export const getInvidiousInstancesControllerFindAllResponseMock200 = (
+  overrideResponse?: InvidiousInstance[],
+): InvidiousInstance[] =>
+  overrideResponse ??
   Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     id: faker.number.int(),
     url: faker.string.alpha({ length: { min: 10, max: 20 } }),
   }))
 
-export const getInvidiousInstancesControllerReplaceResponseMock = (): InvidiousInstance[] =>
+export const getInvidiousInstancesControllerReplaceResponseMock = (
+  overrideResponse?: InvidiousInstance[],
+): InvidiousInstance[] =>
+  overrideResponse ??
   Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     id: faker.number.int(),
     url: faker.string.alpha({ length: { min: 10, max: 20 } }),
   }))
 
-export const getInvidiousInstancesControllerReplaceResponseMock200 = (): InvidiousInstance[] =>
+export const getInvidiousInstancesControllerReplaceResponseMock200 = (
+  overrideResponse?: InvidiousInstance[],
+): InvidiousInstance[] =>
+  overrideResponse ??
   Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     id: faker.number.int(),
     url: faker.string.alpha({ length: { min: 10, max: 20 } }),

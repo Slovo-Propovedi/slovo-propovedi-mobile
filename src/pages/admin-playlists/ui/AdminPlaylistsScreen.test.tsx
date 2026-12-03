@@ -123,6 +123,7 @@ describe('<AdminPlaylistsScreen>', () => {
       playlists: [
         {
           artwork: 'cover',
+          cover: null,
           createdAt: '2024-01-01T12:00:00',
           description: 'Описание',
           id: 'p1',
@@ -146,6 +147,7 @@ describe('<AdminPlaylistsScreen>', () => {
         playlists: [
           {
             artwork: 'cover',
+            cover: null,
             createdAt: '2024-01-01T00:00:00Z',
             description: 'Описание',
             id: 'p1',

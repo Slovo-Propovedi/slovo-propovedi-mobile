@@ -5,22 +5,45 @@
  * REST API сервиса «Слово.Проповеди».
  * Позволяет управлять проповедями, плейлистами, разделами, загружать файлы и работать с пользователями.
  *
- * OpenAPI spec version: 0.23.4
+ * OpenAPI spec version: 0.24.1
  */
 import { faker } from '@faker-js/faker'
 
 import type {
   AllSermonsResponse,
+  CoverDto,
   SermonDistinctValuesResponse,
   SermonEntity,
   StatusSermonResponse,
 } from '../api.schemas'
+
+export const getSermonControllerCreateResponseCoverDtoMock = (
+  overrideResponse: Partial<CoverDto> = {},
+): CoverDto => ({
+  ...{
+    blurhash: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    bottomColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
+    createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
+    fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    id: faker.string.uuid(),
+    primaryColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
+  },
+  ...overrideResponse,
+})
 
 export const getSermonControllerCreateResponseMock = (
   overrideResponse: Partial<Extract<SermonEntity, object>> = {},
 ): SermonEntity => ({
   artist: faker.string.alpha({ length: { min: 10, max: 20 } }),
   artwork: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  artworkBlurhash: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
   audioUrl: faker.helpers.arrayElement([
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
@@ -33,12 +56,21 @@ export const getSermonControllerCreateResponseMock = (
     ),
     null,
   ]),
+  cover: faker.helpers.arrayElement([{ ...getSermonControllerCreateResponseCoverDtoMock() }, null]),
   createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
   description: faker.string.alpha({ length: { min: 10, max: 20 } }),
   id: faker.string.alpha({ length: { min: 10, max: 20 } }),
   playlists: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       artwork: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      artworkBlurhash: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      cover: faker.helpers.arrayElement([
+        { ...getSermonControllerCreateResponseCoverDtoMock() },
+        null,
+      ]),
       createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
       description: faker.string.alpha({ length: { min: 10, max: 20 } }),
       id: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -58,6 +90,14 @@ export const getSermonControllerCreateResponseMock = (
             (_, i) => i + 1,
           ).map(() => ({
             artwork: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            artworkBlurhash: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              null,
+            ]),
+            cover: faker.helpers.arrayElement([
+              { ...getSermonControllerCreateResponseCoverDtoMock() },
+              null,
+            ]),
             description: faker.string.alpha({ length: { min: 10, max: 20 } }),
             id: faker.string.alpha({ length: { min: 10, max: 20 } }),
             position: faker.number.int(),
@@ -74,6 +114,10 @@ export const getSermonControllerCreateResponseMock = (
             ).map(() => ({
               artist: faker.string.alpha({ length: { min: 10, max: 20 } }),
               artwork: faker.string.alpha({ length: { min: 10, max: 20 } }),
+              artworkBlurhash: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+                null,
+              ]),
               audioUrl: faker.helpers.arrayElement([
                 faker.string.alpha({ length: { min: 10, max: 20 } }),
                 null,
@@ -87,6 +131,10 @@ export const getSermonControllerCreateResponseMock = (
                 Array.from({ length: faker.number.int({ min: 2, max: 2 }) }, (_, i) => i + 1).map(
                   () => faker.number.int(),
                 ),
+                null,
+              ]),
+              cover: faker.helpers.arrayElement([
+                { ...getSermonControllerCreateResponseCoverDtoMock() },
                 null,
               ]),
               description: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -142,6 +190,10 @@ export const getSermonControllerCreateResponseMock = (
         () => ({
           artist: faker.string.alpha({ length: { min: 10, max: 20 } }),
           artwork: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          artworkBlurhash: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
           audioUrl: faker.helpers.arrayElement([
             faker.string.alpha({ length: { min: 10, max: 20 } }),
             null,
@@ -155,6 +207,10 @@ export const getSermonControllerCreateResponseMock = (
             Array.from({ length: faker.number.int({ min: 2, max: 2 }) }, (_, i) => i + 1).map(() =>
               faker.number.int(),
             ),
+            null,
+          ]),
+          cover: faker.helpers.arrayElement([
+            { ...getSermonControllerCreateResponseCoverDtoMock() },
             null,
           ]),
           description: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -228,6 +284,10 @@ export const getSermonControllerCreateResponseMock200 = (
 ): SermonEntity => ({
   artist: faker.string.alpha({ length: { min: 10, max: 20 } }),
   artwork: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  artworkBlurhash: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
   audioUrl: faker.helpers.arrayElement([
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
@@ -240,12 +300,21 @@ export const getSermonControllerCreateResponseMock200 = (
     ),
     null,
   ]),
+  cover: faker.helpers.arrayElement([{ ...getSermonControllerCreateResponseCoverDtoMock() }, null]),
   createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
   description: faker.string.alpha({ length: { min: 10, max: 20 } }),
   id: faker.string.alpha({ length: { min: 10, max: 20 } }),
   playlists: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       artwork: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      artworkBlurhash: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      cover: faker.helpers.arrayElement([
+        { ...getSermonControllerCreateResponseCoverDtoMock() },
+        null,
+      ]),
       createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
       description: faker.string.alpha({ length: { min: 10, max: 20 } }),
       id: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -265,6 +334,14 @@ export const getSermonControllerCreateResponseMock200 = (
             (_, i) => i + 1,
           ).map(() => ({
             artwork: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            artworkBlurhash: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              null,
+            ]),
+            cover: faker.helpers.arrayElement([
+              { ...getSermonControllerCreateResponseCoverDtoMock() },
+              null,
+            ]),
             description: faker.string.alpha({ length: { min: 10, max: 20 } }),
             id: faker.string.alpha({ length: { min: 10, max: 20 } }),
             position: faker.number.int(),
@@ -281,6 +358,10 @@ export const getSermonControllerCreateResponseMock200 = (
             ).map(() => ({
               artist: faker.string.alpha({ length: { min: 10, max: 20 } }),
               artwork: faker.string.alpha({ length: { min: 10, max: 20 } }),
+              artworkBlurhash: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+                null,
+              ]),
               audioUrl: faker.helpers.arrayElement([
                 faker.string.alpha({ length: { min: 10, max: 20 } }),
                 null,
@@ -294,6 +375,10 @@ export const getSermonControllerCreateResponseMock200 = (
                 Array.from({ length: faker.number.int({ min: 2, max: 2 }) }, (_, i) => i + 1).map(
                   () => faker.number.int(),
                 ),
+                null,
+              ]),
+              cover: faker.helpers.arrayElement([
+                { ...getSermonControllerCreateResponseCoverDtoMock() },
                 null,
               ]),
               description: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -349,6 +434,10 @@ export const getSermonControllerCreateResponseMock200 = (
         () => ({
           artist: faker.string.alpha({ length: { min: 10, max: 20 } }),
           artwork: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          artworkBlurhash: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
           audioUrl: faker.helpers.arrayElement([
             faker.string.alpha({ length: { min: 10, max: 20 } }),
             null,
@@ -362,6 +451,10 @@ export const getSermonControllerCreateResponseMock200 = (
             Array.from({ length: faker.number.int({ min: 2, max: 2 }) }, (_, i) => i + 1).map(() =>
               faker.number.int(),
             ),
+            null,
+          ]),
+          cover: faker.helpers.arrayElement([
+            { ...getSermonControllerCreateResponseCoverDtoMock() },
             null,
           ]),
           description: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -430,6 +523,24 @@ export const getSermonControllerCreateResponseMock200 = (
   ...overrideResponse,
 })
 
+export const getSermonControllerFindAllResponseCoverDtoMock = (
+  overrideResponse: Partial<CoverDto> = {},
+): CoverDto => ({
+  ...{
+    blurhash: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    bottomColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
+    createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
+    fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    id: faker.string.uuid(),
+    primaryColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
+  },
+  ...overrideResponse,
+})
+
 export const getSermonControllerFindAllResponseMock = (
   overrideResponse: Partial<Extract<AllSermonsResponse, object>> = {},
 ): AllSermonsResponse => ({
@@ -442,6 +553,10 @@ export const getSermonControllerFindAllResponseMock = (
     () => ({
       artist: faker.string.alpha({ length: { min: 10, max: 20 } }),
       artwork: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      artworkBlurhash: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
       audioUrl: faker.helpers.arrayElement([
         faker.string.alpha({ length: { min: 10, max: 20 } }),
         null,
@@ -457,12 +572,24 @@ export const getSermonControllerFindAllResponseMock = (
         ),
         null,
       ]),
+      cover: faker.helpers.arrayElement([
+        { ...getSermonControllerFindAllResponseCoverDtoMock() },
+        null,
+      ]),
       createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
       description: faker.string.alpha({ length: { min: 10, max: 20 } }),
       id: faker.string.alpha({ length: { min: 10, max: 20 } }),
       playlists: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
         () => ({
           artwork: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          artworkBlurhash: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
+          cover: faker.helpers.arrayElement([
+            { ...getSermonControllerFindAllResponseCoverDtoMock() },
+            null,
+          ]),
           createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
           description: faker.string.alpha({ length: { min: 10, max: 20 } }),
           id: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -487,6 +614,14 @@ export const getSermonControllerFindAllResponseMock = (
               (_, i) => i + 1,
             ).map(() => ({
               artwork: faker.string.alpha({ length: { min: 10, max: 20 } }),
+              artworkBlurhash: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+                null,
+              ]),
+              cover: faker.helpers.arrayElement([
+                { ...getSermonControllerFindAllResponseCoverDtoMock() },
+                null,
+              ]),
               description: faker.string.alpha({ length: { min: 10, max: 20 } }),
               id: faker.string.alpha({ length: { min: 10, max: 20 } }),
               position: faker.number.int(),
@@ -503,6 +638,10 @@ export const getSermonControllerFindAllResponseMock = (
               ).map(() => ({
                 artist: faker.string.alpha({ length: { min: 10, max: 20 } }),
                 artwork: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                artworkBlurhash: faker.helpers.arrayElement([
+                  faker.string.alpha({ length: { min: 10, max: 20 } }),
+                  null,
+                ]),
                 audioUrl: faker.helpers.arrayElement([
                   faker.string.alpha({ length: { min: 10, max: 20 } }),
                   null,
@@ -516,6 +655,10 @@ export const getSermonControllerFindAllResponseMock = (
                   Array.from({ length: faker.number.int({ min: 2, max: 2 }) }, (_, i) => i + 1).map(
                     () => faker.number.int(),
                   ),
+                  null,
+                ]),
+                cover: faker.helpers.arrayElement([
+                  { ...getSermonControllerFindAllResponseCoverDtoMock() },
                   null,
                 ]),
                 description: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -574,6 +717,10 @@ export const getSermonControllerFindAllResponseMock = (
           ).map(() => ({
             artist: faker.string.alpha({ length: { min: 10, max: 20 } }),
             artwork: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            artworkBlurhash: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              null,
+            ]),
             audioUrl: faker.helpers.arrayElement([
               faker.string.alpha({ length: { min: 10, max: 20 } }),
               null,
@@ -587,6 +734,10 @@ export const getSermonControllerFindAllResponseMock = (
               Array.from({ length: faker.number.int({ min: 2, max: 2 }) }, (_, i) => i + 1).map(
                 () => faker.number.int(),
               ),
+              null,
+            ]),
+            cover: faker.helpers.arrayElement([
+              { ...getSermonControllerFindAllResponseCoverDtoMock() },
               null,
             ]),
             description: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -670,6 +821,10 @@ export const getSermonControllerFindAllResponseMock200 = (
     () => ({
       artist: faker.string.alpha({ length: { min: 10, max: 20 } }),
       artwork: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      artworkBlurhash: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
       audioUrl: faker.helpers.arrayElement([
         faker.string.alpha({ length: { min: 10, max: 20 } }),
         null,
@@ -685,12 +840,24 @@ export const getSermonControllerFindAllResponseMock200 = (
         ),
         null,
       ]),
+      cover: faker.helpers.arrayElement([
+        { ...getSermonControllerFindAllResponseCoverDtoMock() },
+        null,
+      ]),
       createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
       description: faker.string.alpha({ length: { min: 10, max: 20 } }),
       id: faker.string.alpha({ length: { min: 10, max: 20 } }),
       playlists: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
         () => ({
           artwork: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          artworkBlurhash: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
+          cover: faker.helpers.arrayElement([
+            { ...getSermonControllerFindAllResponseCoverDtoMock() },
+            null,
+          ]),
           createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
           description: faker.string.alpha({ length: { min: 10, max: 20 } }),
           id: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -715,6 +882,14 @@ export const getSermonControllerFindAllResponseMock200 = (
               (_, i) => i + 1,
             ).map(() => ({
               artwork: faker.string.alpha({ length: { min: 10, max: 20 } }),
+              artworkBlurhash: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+                null,
+              ]),
+              cover: faker.helpers.arrayElement([
+                { ...getSermonControllerFindAllResponseCoverDtoMock() },
+                null,
+              ]),
               description: faker.string.alpha({ length: { min: 10, max: 20 } }),
               id: faker.string.alpha({ length: { min: 10, max: 20 } }),
               position: faker.number.int(),
@@ -731,6 +906,10 @@ export const getSermonControllerFindAllResponseMock200 = (
               ).map(() => ({
                 artist: faker.string.alpha({ length: { min: 10, max: 20 } }),
                 artwork: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                artworkBlurhash: faker.helpers.arrayElement([
+                  faker.string.alpha({ length: { min: 10, max: 20 } }),
+                  null,
+                ]),
                 audioUrl: faker.helpers.arrayElement([
                   faker.string.alpha({ length: { min: 10, max: 20 } }),
                   null,
@@ -744,6 +923,10 @@ export const getSermonControllerFindAllResponseMock200 = (
                   Array.from({ length: faker.number.int({ min: 2, max: 2 }) }, (_, i) => i + 1).map(
                     () => faker.number.int(),
                   ),
+                  null,
+                ]),
+                cover: faker.helpers.arrayElement([
+                  { ...getSermonControllerFindAllResponseCoverDtoMock() },
                   null,
                 ]),
                 description: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -802,6 +985,10 @@ export const getSermonControllerFindAllResponseMock200 = (
           ).map(() => ({
             artist: faker.string.alpha({ length: { min: 10, max: 20 } }),
             artwork: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            artworkBlurhash: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              null,
+            ]),
             audioUrl: faker.helpers.arrayElement([
               faker.string.alpha({ length: { min: 10, max: 20 } }),
               null,
@@ -815,6 +1002,10 @@ export const getSermonControllerFindAllResponseMock200 = (
               Array.from({ length: faker.number.int({ min: 2, max: 2 }) }, (_, i) => i + 1).map(
                 () => faker.number.int(),
               ),
+              null,
+            ]),
+            cover: faker.helpers.arrayElement([
+              { ...getSermonControllerFindAllResponseCoverDtoMock() },
               null,
             ]),
             description: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -910,11 +1101,33 @@ export const getSermonControllerGetDistinctValuesResponseMock200 = (
   ...overrideResponse,
 })
 
+export const getSermonControllerFindOneResponseCoverDtoMock = (
+  overrideResponse: Partial<CoverDto> = {},
+): CoverDto => ({
+  ...{
+    blurhash: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    bottomColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
+    createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
+    fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    id: faker.string.uuid(),
+    primaryColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
+  },
+  ...overrideResponse,
+})
+
 export const getSermonControllerFindOneResponseMock = (
   overrideResponse: Partial<Extract<SermonEntity, object>> = {},
 ): SermonEntity => ({
   artist: faker.string.alpha({ length: { min: 10, max: 20 } }),
   artwork: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  artworkBlurhash: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
   audioUrl: faker.helpers.arrayElement([
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
@@ -927,12 +1140,24 @@ export const getSermonControllerFindOneResponseMock = (
     ),
     null,
   ]),
+  cover: faker.helpers.arrayElement([
+    { ...getSermonControllerFindOneResponseCoverDtoMock() },
+    null,
+  ]),
   createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
   description: faker.string.alpha({ length: { min: 10, max: 20 } }),
   id: faker.string.alpha({ length: { min: 10, max: 20 } }),
   playlists: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       artwork: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      artworkBlurhash: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      cover: faker.helpers.arrayElement([
+        { ...getSermonControllerFindOneResponseCoverDtoMock() },
+        null,
+      ]),
       createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
       description: faker.string.alpha({ length: { min: 10, max: 20 } }),
       id: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -952,6 +1177,14 @@ export const getSermonControllerFindOneResponseMock = (
             (_, i) => i + 1,
           ).map(() => ({
             artwork: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            artworkBlurhash: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              null,
+            ]),
+            cover: faker.helpers.arrayElement([
+              { ...getSermonControllerFindOneResponseCoverDtoMock() },
+              null,
+            ]),
             description: faker.string.alpha({ length: { min: 10, max: 20 } }),
             id: faker.string.alpha({ length: { min: 10, max: 20 } }),
             position: faker.number.int(),
@@ -968,6 +1201,10 @@ export const getSermonControllerFindOneResponseMock = (
             ).map(() => ({
               artist: faker.string.alpha({ length: { min: 10, max: 20 } }),
               artwork: faker.string.alpha({ length: { min: 10, max: 20 } }),
+              artworkBlurhash: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+                null,
+              ]),
               audioUrl: faker.helpers.arrayElement([
                 faker.string.alpha({ length: { min: 10, max: 20 } }),
                 null,
@@ -981,6 +1218,10 @@ export const getSermonControllerFindOneResponseMock = (
                 Array.from({ length: faker.number.int({ min: 2, max: 2 }) }, (_, i) => i + 1).map(
                   () => faker.number.int(),
                 ),
+                null,
+              ]),
+              cover: faker.helpers.arrayElement([
+                { ...getSermonControllerFindOneResponseCoverDtoMock() },
                 null,
               ]),
               description: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -1036,6 +1277,10 @@ export const getSermonControllerFindOneResponseMock = (
         () => ({
           artist: faker.string.alpha({ length: { min: 10, max: 20 } }),
           artwork: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          artworkBlurhash: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
           audioUrl: faker.helpers.arrayElement([
             faker.string.alpha({ length: { min: 10, max: 20 } }),
             null,
@@ -1049,6 +1294,10 @@ export const getSermonControllerFindOneResponseMock = (
             Array.from({ length: faker.number.int({ min: 2, max: 2 }) }, (_, i) => i + 1).map(() =>
               faker.number.int(),
             ),
+            null,
+          ]),
+          cover: faker.helpers.arrayElement([
+            { ...getSermonControllerFindOneResponseCoverDtoMock() },
             null,
           ]),
           description: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -1122,6 +1371,10 @@ export const getSermonControllerFindOneResponseMock200 = (
 ): SermonEntity => ({
   artist: faker.string.alpha({ length: { min: 10, max: 20 } }),
   artwork: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  artworkBlurhash: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
   audioUrl: faker.helpers.arrayElement([
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
@@ -1134,12 +1387,24 @@ export const getSermonControllerFindOneResponseMock200 = (
     ),
     null,
   ]),
+  cover: faker.helpers.arrayElement([
+    { ...getSermonControllerFindOneResponseCoverDtoMock() },
+    null,
+  ]),
   createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
   description: faker.string.alpha({ length: { min: 10, max: 20 } }),
   id: faker.string.alpha({ length: { min: 10, max: 20 } }),
   playlists: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       artwork: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      artworkBlurhash: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      cover: faker.helpers.arrayElement([
+        { ...getSermonControllerFindOneResponseCoverDtoMock() },
+        null,
+      ]),
       createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
       description: faker.string.alpha({ length: { min: 10, max: 20 } }),
       id: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -1159,6 +1424,14 @@ export const getSermonControllerFindOneResponseMock200 = (
             (_, i) => i + 1,
           ).map(() => ({
             artwork: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            artworkBlurhash: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              null,
+            ]),
+            cover: faker.helpers.arrayElement([
+              { ...getSermonControllerFindOneResponseCoverDtoMock() },
+              null,
+            ]),
             description: faker.string.alpha({ length: { min: 10, max: 20 } }),
             id: faker.string.alpha({ length: { min: 10, max: 20 } }),
             position: faker.number.int(),
@@ -1175,6 +1448,10 @@ export const getSermonControllerFindOneResponseMock200 = (
             ).map(() => ({
               artist: faker.string.alpha({ length: { min: 10, max: 20 } }),
               artwork: faker.string.alpha({ length: { min: 10, max: 20 } }),
+              artworkBlurhash: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+                null,
+              ]),
               audioUrl: faker.helpers.arrayElement([
                 faker.string.alpha({ length: { min: 10, max: 20 } }),
                 null,
@@ -1188,6 +1465,10 @@ export const getSermonControllerFindOneResponseMock200 = (
                 Array.from({ length: faker.number.int({ min: 2, max: 2 }) }, (_, i) => i + 1).map(
                   () => faker.number.int(),
                 ),
+                null,
+              ]),
+              cover: faker.helpers.arrayElement([
+                { ...getSermonControllerFindOneResponseCoverDtoMock() },
                 null,
               ]),
               description: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -1243,6 +1524,10 @@ export const getSermonControllerFindOneResponseMock200 = (
         () => ({
           artist: faker.string.alpha({ length: { min: 10, max: 20 } }),
           artwork: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          artworkBlurhash: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
           audioUrl: faker.helpers.arrayElement([
             faker.string.alpha({ length: { min: 10, max: 20 } }),
             null,
@@ -1256,6 +1541,10 @@ export const getSermonControllerFindOneResponseMock200 = (
             Array.from({ length: faker.number.int({ min: 2, max: 2 }) }, (_, i) => i + 1).map(() =>
               faker.number.int(),
             ),
+            null,
+          ]),
+          cover: faker.helpers.arrayElement([
+            { ...getSermonControllerFindOneResponseCoverDtoMock() },
             null,
           ]),
           description: faker.string.alpha({ length: { min: 10, max: 20 } }),

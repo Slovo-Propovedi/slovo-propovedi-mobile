@@ -31,6 +31,7 @@ describe('sectionFormState', () => {
         playlists: [
           {
             artwork: '',
+            cover: null,
             description: '',
             id: 'p1',
             position: 0,
@@ -40,6 +41,7 @@ describe('sectionFormState', () => {
           },
           {
             artwork: '',
+            cover: null,
             description: '',
             id: 'p2',
             position: 1,

@@ -5,7 +5,7 @@
  * REST API сервиса «Слово.Проповеди».
  * Позволяет управлять проповедями, плейлистами, разделами, загружать файлы и работать с пользователями.
  *
- * OpenAPI spec version: 0.23.4
+ * OpenAPI spec version: 0.24.1
  */
 export interface HealthResponse {
   status: string
@@ -14,6 +14,76 @@ export interface HealthResponse {
 export interface IFileResponseDto {
   fileName: string
   fileUrl: string
+}
+
+export interface CoverDto {
+  /**
+   * BlurHash обложки — вычисляется бэкендом из миниатюры; null, пока не сгенерирован. Хэш кодируется из пикселей изображения; количество компонентов задаётся при создании/пересчёте (`blurhashComponents`, по умолчанию 3×2), визуальный результат клиент получает через собственный декодер.
+   * @nullable
+   */
+  blurhash: string | null
+  /**
+   * Основной цвет нижней полосы обложки (hex `#RRGGBB`); используется клиентами для фона и градиента. null, пока цвет не посчитан.
+   * @nullable
+   * @pattern ^#[0-9a-fA-F]{6}$
+   */
+  bottomColor: string | null
+  /** Дата создания записи обложки */
+  createdAt: string
+  /** Имя объекта в bucket `files` (MinIO). */
+  fileName: string
+  /** Публичный URL файла: `${MINIO_PUBLIC_URI}/files/<fileName>`. */
+  fileUrl: string
+  id: string
+  /**
+   * Основной цвет изображения в целом (hex `#RRGGBB`); null, пока цвет не посчитан.
+   * @nullable
+   * @pattern ^#[0-9a-fA-F]{6}$
+   */
+  primaryColor: string | null
+}
+
+/**
+ * Параметры генерации BlurHash: количество компонентов по горизонтали (x) и вертикали (y). Если объект не передан, используются 3×2.
+ */
+export interface BlurhashComponentsDto {
+  /**
+   * Количество компонентов по горизонтали.
+   * @minimum 1
+   * @maximum 9
+   */
+  x: number
+  /**
+   * Количество компонентов по вертикали.
+   * @minimum 1
+   * @maximum 9
+   */
+  y: number
+}
+
+export interface CreateCoverDto {
+  blurhashComponents?: BlurhashComponentsDto
+  /** Имя объекта в bucket `files`, ранее загруженного через `POST /files`. */
+  fileName: string
+}
+
+export interface RecalculateCoverDto {
+  blurhashComponents?: BlurhashComponentsDto
+}
+
+export interface UpdateCoverDto {
+  /**
+   * Цвет нижней полосы обложки (hex `#RRGGBB`); null сбрасывает значение.
+   * @nullable
+   * @pattern ^#[0-9a-fA-F]{6}$
+   */
+  bottomColor?: string | null
+  /**
+   * Основной цвет изображения (hex `#RRGGBB`); null сбрасывает значение.
+   * @nullable
+   * @pattern ^#[0-9a-fA-F]{6}$
+   */
+  primaryColor?: string | null
 }
 
 export interface FileMetadataDto {
@@ -149,11 +219,18 @@ export type PlaylistSermonPlaylistsItem = {
 export interface PlaylistSermon {
   artist: string
   artwork: string
+  /**
+   * BlurHash обложки — заглушка от бэкенда; null, если хэш ещё не посчитан.
+   * @nullable
+   */
+  artworkBlurhash?: string | null
   /** @nullable */
   audioUrl: string | null
   /** @nullable */
   book: string | null
   chapter: number | number[] | null
+  /** Полные данные обложки: сервер отдаёт здесь цвет нижней полосы (bottomColor) и основной цвет (primaryColor), рассчитанные на сервере — единые для всех платформ. null — обложка не назначена. */
+  cover: CoverDto | null
   description: string
   id: string
   playlists: PlaylistSermonPlaylistsItem[]
@@ -169,6 +246,13 @@ export interface PlaylistSermon {
 
 export interface SectionPlaylist {
   artwork: string
+  /**
+   * BlurHash обложки — заглушка от бэкенда; null, если хэш ещё не посчитан.
+   * @nullable
+   */
+  artworkBlurhash?: string | null
+  /** Полные данные обложки: сервер отдаёт здесь цвет нижней полосы (bottomColor) и основной цвет (primaryColor), рассчитанные на сервере — единые для всех платформ. null — обложка не назначена. */
+  cover: CoverDto | null
   description: string
   id: string
   position: number
@@ -196,6 +280,13 @@ export interface SectionEntity {
 
 export interface PlaylistEntity {
   artwork: string
+  /**
+   * BlurHash обложки — заглушка от бэкенда; null, если хэш ещё не посчитан.
+   * @nullable
+   */
+  artworkBlurhash?: string | null
+  /** Полные данные обложки: сервер отдаёт здесь цвет нижней полосы (bottomColor) и основной цвет (primaryColor), рассчитанные на сервере — единые для всех платформ. null — обложка не назначена. */
+  cover: CoverDto | null
   /** Дата добавления плейлиста */
   createdAt: string
   description: string
@@ -208,11 +299,18 @@ export interface PlaylistEntity {
 export interface SermonEntity {
   artist: string
   artwork: string
+  /**
+   * BlurHash обложки — заглушка от бэкенда; null, если хэш ещё не посчитан.
+   * @nullable
+   */
+  artworkBlurhash?: string | null
   /** @nullable */
   audioUrl: string | null
   /** @nullable */
   book: string | null
   chapter: number | number[] | null
+  /** Полные данные обложки: сервер отдаёт здесь цвет нижней полосы (bottomColor) и основной цвет (primaryColor), рассчитанные на сервере — единые для всех платформ. null — обложка не назначена. */
+  cover: CoverDto | null
   /** Дата добавления проповеди */
   createdAt: string
   description: string
@@ -299,6 +397,11 @@ export interface CreatePlaylistDto {
    */
   artwork: string
   /**
+   * ID обложки: назначение (`<uuid>`) или снятие (`null`). Если указан, данные обложки приоритетнее строки artwork.
+   * @nullable
+   */
+  coverId?: string | null
+  /**
    * @maxLength 10000
    * @nullable
    */
@@ -323,6 +426,11 @@ export interface UpdatePlaylistDto {
    * @pattern ^(https?://.*)?$
    */
   artwork: string
+  /**
+   * ID обложки: назначение (`<uuid>`) или снятие (`null`). Если указан, данные обложки приоритетнее строки artwork.
+   * @nullable
+   */
+  coverId?: string | null
   /**
    * @maxLength 10000
    * @nullable
@@ -376,6 +484,11 @@ export interface CreateSermonDto {
    */
   book: string | null
   chapter?: number | number[] | null
+  /**
+   * ID обложки: назначение (`<uuid>`) или снятие (`null`). Если указан, данные обложки приоритетнее строки artwork.
+   * @nullable
+   */
+  coverId?: string | null
   /**
    * @maxLength 10000
    * @nullable
@@ -439,6 +552,11 @@ export interface UpdateSermonDto {
    */
   book: string | null
   chapter?: number | number[] | null
+  /**
+   * ID обложки: назначение (`<uuid>`) или снятие (`null`). Если указан, данные обложки приоритетнее строки artwork.
+   * @nullable
+   */
+  coverId?: string | null
   /**
    * @maxLength 10000
    * @nullable
