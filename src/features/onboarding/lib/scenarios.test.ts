@@ -4,6 +4,18 @@ import * as whatsNewScenarioData from './scenarioData/whatsNew'
 import { scenarios, scenariosById } from './scenarios'
 import { buildTourDeck, resolveDeckProgress } from './tourDeck'
 
+const SETTINGS_ITEM_TARGET_ID = 'more.settings-item'
+const MINI_PLAYER_TARGET_ID = 'player.mini'
+const SEARCH_TOGGLE_TARGET_ID = 'listen.search-toggle'
+const FULLSCREEN_MENU_TARGET_ID = 'player-fullscreen.menu'
+const OPEN_PLAYER_MENU_ACTION_ID = 'open-player-menu'
+const PLAYLIST_ROUTE = '/listen/playlist'
+const PLAYLIST_MENU_TARGET_ID = 'playlist.menu'
+const PLAYLIST_OFFLINE_ADD_TARGET_ID = 'playlist.menu-offline-add'
+const PLAYLIST_OFFLINE_REMOVE_TARGET_ID = 'playlist.menu-offline-remove'
+const OPEN_PLAYLIST_ROW_MENU_ACTION_ID = 'open-playlist-row-menu'
+const MY_PLAYLISTS_ROUTE = '/listen/my-playlists'
+
 const FIRST_ROW_TARGET_ID = 'playlist.first-row'
 const ROW_MENU_ADD_TARGET_ID = 'playlist.row-menu-add'
 const OFFLINE_ITEM_TARGET_ID = 'more.offline-item'
@@ -22,7 +34,7 @@ describe('onboarding scenario data', () => {
     const welcome = scenariosById.welcome
 
     expect(welcome.steps[5].tapTargetId).toBe('tab.more')
-    expect(welcome.steps[6].tapTargetId).toBe('more.settings-item')
+    expect(welcome.steps[6].tapTargetId).toBe(SETTINGS_ITEM_TARGET_ID)
   })
 
   test('player scenario belongs to the listen screen picker', () => {
@@ -35,7 +47,7 @@ describe('onboarding scenario data', () => {
     expect(player.steps).toHaveLength(4)
     expect(player.steps[0].waitFor).toBe('sermonSelected')
     expect(player.steps[0].tapTargetId).toBe('tab.listen')
-    expect(player.steps[1].targetId).toBe('player.mini')
+    expect(player.steps[1].targetId).toBe(MINI_PLAYER_TARGET_ID)
     expect(player.steps[2].targetId).toBe('player.mini-play-pause')
     expect(player.steps[2].waitFor).toBe('paused')
   })
@@ -43,8 +55,8 @@ describe('onboarding scenario data', () => {
   test('player scenario ends by expanding the mini player to fullscreen itself', () => {
     const expandStep = scenariosById.player.steps[3]
 
-    expect(expandStep.targetId).toBe('player.mini')
-    expect(expandStep.tapTargetId).toBe('player.mini')
+    expect(expandStep.targetId).toBe(MINI_PLAYER_TARGET_ID)
+    expect(expandStep.tapTargetId).toBe(MINI_PLAYER_TARGET_ID)
     expect(expandStep.tapActionId).toBe('expand-player')
   })
 
@@ -136,15 +148,15 @@ describe('onboarding scenario data', () => {
 
   test('each scenario wires the tab, pill or row it taps when navigating', () => {
     expect(scenariosById.listen.steps[0].tapTargetId).toBe('tab.listen')
-    expect(scenariosById.listen.steps[1].targetId).toBe('listen.search-toggle')
-    expect(scenariosById.welcome.steps[3].targetId).toBe('listen.search-toggle')
+    expect(scenariosById.listen.steps[1].targetId).toBe(SEARCH_TOGGLE_TARGET_ID)
+    expect(scenariosById.welcome.steps[3].targetId).toBe(SEARCH_TOGGLE_TARGET_ID)
     expect(scenariosById.playlists.steps[1].tapTargetId).toBe('listen.my-playlists-title')
     expect(scenariosById.history.steps[1].tapTargetId).toBe('tab.more')
     expect(scenariosById.history.steps[2].tapTargetId).toBe('more.history-item')
     expect(scenariosById.offline.steps[0].tapTargetId).toBe(OFFLINE_ITEM_TARGET_ID)
     expect(scenariosById.offline.steps[1].tapTargetId).toBe(OFFLINE_ITEM_TARGET_ID)
-    expect(scenariosById.settings.steps[0].tapTargetId).toBe('more.settings-item')
-    expect(scenariosById.settings.steps[1].tapTargetId).toBe('more.settings-item')
+    expect(scenariosById.settings.steps[0].tapTargetId).toBe(SETTINGS_ITEM_TARGET_ID)
+    expect(scenariosById.settings.steps[1].tapTargetId).toBe(SETTINGS_ITEM_TARGET_ID)
     expect(scenariosById.read.steps[0].tapTargetId).toBe('tab.read')
   })
 
@@ -167,8 +179,8 @@ describe('onboarding scenario data', () => {
     expect(settings.steps).toHaveLength(7)
     expect(settings.steps[0]).toEqual({
       route: '/more',
-      tapTargetId: 'more.settings-item',
-      targetId: 'more.settings-item',
+      tapTargetId: SETTINGS_ITEM_TARGET_ID,
+      targetId: SETTINGS_ITEM_TARGET_ID,
       text: 'Чтобы открыть настройки, тапните по пункту «Настройки». Нажмите «Далее».',
       title: 'Настройки',
     })
@@ -197,10 +209,10 @@ describe('onboarding scenario data', () => {
     expect(backup.steps[2].targetId).toBeUndefined()
     expect(backup.steps[2].text).toMatch(/^Резервная копия сохраняет/)
     expect(backup.steps[3].route).toBe('/more')
-    expect(backup.steps[3].tapTargetId).toBe('more.settings-item')
-    expect(backup.steps[3].targetId).toBe('more.settings-item')
+    expect(backup.steps[3].tapTargetId).toBe(SETTINGS_ITEM_TARGET_ID)
+    expect(backup.steps[3].targetId).toBe(SETTINGS_ITEM_TARGET_ID)
     expect(backup.steps[4].route).toBe('/settings')
-    expect(backup.steps[4].tapTargetId).toBe('more.settings-item')
+    expect(backup.steps[4].tapTargetId).toBe(SETTINGS_ITEM_TARGET_ID)
     expect(backup.steps[4].targetId).toBe('settings.backup')
   })
 
@@ -310,7 +322,7 @@ describe('onboarding scenario data', () => {
     expect(intro.steps[1].targetId).toBe('player-fullscreen.controls')
     expect(intro.steps[2].targetId).toBe('player-fullscreen.repeat')
     expect(intro.steps[3].targetId).toBe('player-fullscreen.playlist')
-    expect(intro.steps[4].targetId).toBe('player-fullscreen.menu')
+    expect(intro.steps[4].targetId).toBe(FULLSCREEN_MENU_TARGET_ID)
   })
 
   test('player-intro makes the edge zones a highlighted area step', () => {
@@ -324,7 +336,7 @@ describe('onboarding scenario data', () => {
   })
 
   test('menu-driven player scenarios open the player menu first', () => {
-    const menuTargetId = 'player-fullscreen.menu'
+    const menuTargetId = FULLSCREEN_MENU_TARGET_ID
 
     expect(scenariosById['player-description'].steps[1].targetId).toBe(menuTargetId)
     expect(scenariosById['player-speed'].steps[1].targetId).toBe(menuTargetId)
@@ -336,8 +348,8 @@ describe('onboarding scenario data', () => {
 
     expect(description.steps).toHaveLength(4)
     expect(description.steps[0].title).toBe('Подробнее и таймкоды')
-    expect(description.steps[1].tapTargetId).toBe('player-fullscreen.menu')
-    expect(description.steps[1].tapActionId).toBe('open-player-menu')
+    expect(description.steps[1].tapTargetId).toBe(FULLSCREEN_MENU_TARGET_ID)
+    expect(description.steps[1].tapActionId).toBe(OPEN_PLAYER_MENU_ACTION_ID)
     expect(description.steps[2].targetId).toBe('player-fullscreen.menu-details')
     expect(description.steps[2].tapTargetId).toBe('player-fullscreen.menu-details')
     expect(description.steps[2].tapActionId).toBe('show-player-details')
@@ -350,7 +362,7 @@ describe('onboarding scenario data', () => {
 
     expect(speed.steps).toHaveLength(4)
     expect(speed.steps[0].title).toBe('Скорость прослушивания')
-    expect(speed.steps[1].tapActionId).toBe('open-player-menu')
+    expect(speed.steps[1].tapActionId).toBe(OPEN_PLAYER_MENU_ACTION_ID)
     expect(speed.steps[2].targetId).toBe('player-fullscreen.menu-speed')
     expect(speed.steps[2].tapTargetId).toBe('player-fullscreen.menu-speed')
     expect(speed.steps[2].tapActionId).toBe('open-player-speed-menu')
@@ -363,7 +375,7 @@ describe('onboarding scenario data', () => {
 
     expect(sound.steps).toHaveLength(4)
     expect(sound.steps[0].title).toBe('Настройка звука')
-    expect(sound.steps[1].tapActionId).toBe('open-player-menu')
+    expect(sound.steps[1].tapActionId).toBe(OPEN_PLAYER_MENU_ACTION_ID)
     expect(sound.steps[2].targetId).toBe('player-fullscreen.menu-sound')
     expect(sound.steps[2].tapActionId).toBe('open-player-sound-settings')
     expect(sound.steps[3].targetId).toBe('player-fullscreen.sound-sheet')
@@ -382,7 +394,7 @@ describe('onboarding scenario data', () => {
     // card, and it navigates on its own — no separate pure-navigation return, which
     // would reach «Поиск» first and make the pill entry skip without ever blinking.
     expect(search.steps[1].route).toBe('/search')
-    expect(search.steps[1].tapTargetId).toBe('listen.search-toggle')
+    expect(search.steps[1].tapTargetId).toBe(SEARCH_TOGGLE_TARGET_ID)
     expect(search.steps[1].targetId).toBeUndefined()
     // The typing card floats over the live UI (interactive, no target) and types the
     // query on enter; it is a card, not an exit, so it advances only on «Далее».
@@ -439,28 +451,28 @@ describe('onboarding scenario data', () => {
     const playlistMenu = scenariosById['playlist-menu']
 
     expect(playlistMenu.title).toBe('Экран плейлиста')
-    expect(playlistMenu.screens).toEqual(['/listen/playlist'])
+    expect(playlistMenu.screens).toEqual([PLAYLIST_ROUTE])
     expect(playlistMenu.steps).toHaveLength(10)
     expect(playlistMenu.steps[0].targetId).toBe('playlist.playback')
-    expect(playlistMenu.steps[1].targetId).toBe('playlist.menu')
-    expect(playlistMenu.steps[1].tapTargetId).toBe('playlist.menu')
+    expect(playlistMenu.steps[1].targetId).toBe(PLAYLIST_MENU_TARGET_ID)
+    expect(playlistMenu.steps[1].tapTargetId).toBe(PLAYLIST_MENU_TARGET_ID)
     expect(playlistMenu.steps[1].tapActionId).toBe('open-playlist-menu')
     // Steps 2..8 are the header menu items; step 9 is the pass-through card
     // anchored to the first sermon row.
     expect(playlistMenu.steps.slice(2, 9).map(step => step.targetId)).toEqual([
       'playlist.menu-add-all',
       'playlist.menu-publish',
-      'playlist.menu-offline-add',
-      'playlist.menu-offline-remove',
+      PLAYLIST_OFFLINE_ADD_TARGET_ID,
+      PLAYLIST_OFFLINE_REMOVE_TARGET_ID,
       'playlist.menu-history-mark',
       'playlist.menu-clear',
       'playlist.menu-delete',
     ])
     const offlineRemoveIndex = playlistMenu.steps.findIndex(
-      step => step.targetId === 'playlist.menu-offline-remove',
+      step => step.targetId === PLAYLIST_OFFLINE_REMOVE_TARGET_ID,
     )
     expect(playlistMenu.steps[offlineRemoveIndex].skipIfMissing).toBe(true)
-    expect(playlistMenu.steps[offlineRemoveIndex - 1].targetId).toBe('playlist.menu-offline-add')
+    expect(playlistMenu.steps[offlineRemoveIndex - 1].targetId).toBe(PLAYLIST_OFFLINE_ADD_TARGET_ID)
     // Every menu item may be absent (admin/local-only/feature-gated): the tour
     // drops its step instead of spotlighting a hidden row.
     expect(playlistMenu.steps.slice(2, 9).every(step => step.skipIfMissing === true)).toBe(true)
@@ -474,14 +486,14 @@ describe('onboarding scenario data', () => {
     const favorites = scenariosById.favorites
 
     expect(favorites.title).toBe('Избранное')
-    expect(favorites.screens).toEqual(['/listen/playlist'])
+    expect(favorites.screens).toEqual([PLAYLIST_ROUTE])
     expect(favorites.steps).toHaveLength(4)
     // The opening card describes the tour, so it carries no target.
     expect(favorites.steps[0].targetId).toBeUndefined()
     expect(favorites.steps[0].tapActionId).toBeUndefined()
     // The favorite item lives in the row menu, so the tour opens it first.
     expect(favorites.steps[1].targetId).toBe('playlist.first-row')
-    expect(favorites.steps[1].tapActionId).toBe('open-playlist-row-menu')
+    expect(favorites.steps[1].tapActionId).toBe(OPEN_PLAYLIST_ROW_MENU_ACTION_ID)
     expect(favorites.steps[2].targetId).toBe('playlist.row-favorite')
     expect(favorites.steps[2].skipIfMissing).toBe(true)
     expect(favorites.steps[2].tapActionId).toBeUndefined()
@@ -508,14 +520,14 @@ describe('onboarding scenario data', () => {
     const playlistAdd = scenariosById['playlist-add']
 
     expect(playlistAdd.title).toBe('Добавление в плейлист')
-    expect(playlistAdd.screens).toEqual(['/listen/playlist'])
+    expect(playlistAdd.screens).toEqual([PLAYLIST_ROUTE])
     expect(playlistAdd.steps).toHaveLength(7)
     expect(playlistAdd.steps[0].targetId).toBeUndefined()
     expect(playlistAdd.steps[0].tapActionId).toBeUndefined()
     expect(playlistAdd.steps[0].tapTargetId).toBeUndefined()
     expect(playlistAdd.steps[0].interactive).toBeUndefined()
     expect(playlistAdd.steps[1].targetId).toBe(FIRST_ROW_TARGET_ID)
-    expect(playlistAdd.steps[1].tapActionId).toBe('open-playlist-row-menu')
+    expect(playlistAdd.steps[1].tapActionId).toBe(OPEN_PLAYLIST_ROW_MENU_ACTION_ID)
     expect(playlistAdd.steps[1].tapTargetId).toBe(FIRST_ROW_TARGET_ID)
     expect(playlistAdd.steps[2].targetId).toBe(ROW_MENU_ADD_TARGET_ID)
     expect(playlistAdd.steps[3].targetId).toBe(ROW_MENU_ADD_TARGET_ID)
@@ -540,19 +552,19 @@ describe('onboarding scenario data', () => {
     const playlistOffline = scenariosById['playlist-offline']
 
     expect(playlistOffline.title).toBe('Прослушивание без интернета')
-    expect(playlistOffline.screens).toEqual(['/listen/playlist'])
+    expect(playlistOffline.screens).toEqual([PLAYLIST_ROUTE])
     expect(playlistOffline.steps).toHaveLength(9)
     expect(playlistOffline.steps[0].targetId).toBeUndefined()
     expect(playlistOffline.steps[0].tapActionId).toBeUndefined()
-    expect(playlistOffline.steps[1].tapTargetId).toBe('playlist.menu')
+    expect(playlistOffline.steps[1].tapTargetId).toBe(PLAYLIST_MENU_TARGET_ID)
     expect(playlistOffline.steps[1].tapActionId).toBe('open-playlist-menu')
-    expect(playlistOffline.steps[2].targetId).toBe('playlist.menu-offline-add')
-    expect(playlistOffline.steps[3].targetId).toBe('playlist.menu-offline-remove')
+    expect(playlistOffline.steps[2].targetId).toBe(PLAYLIST_OFFLINE_ADD_TARGET_ID)
+    expect(playlistOffline.steps[3].targetId).toBe(PLAYLIST_OFFLINE_REMOVE_TARGET_ID)
     // The row-menu exit closes the header menu opened at step 2, then blinks and
     // opens the row menu itself.
     expect(playlistOffline.steps[4].actionOnEnterId).toBe('close-playlist-menu')
     expect(playlistOffline.steps[4].tapTargetId).toBe(FIRST_ROW_TARGET_ID)
-    expect(playlistOffline.steps[4].tapActionId).toBe('open-playlist-row-menu')
+    expect(playlistOffline.steps[4].tapActionId).toBe(OPEN_PLAYLIST_ROW_MENU_ACTION_ID)
     // The row cache item is a toggle: the add card names the swap to «Удалить из
     // офлайна», and a separate removal card follows it.
     expect(playlistOffline.steps[5].targetId).toBe('playlist.row-menu-offline-add')
@@ -583,7 +595,7 @@ describe('onboarding scenario data', () => {
     const playlistShare = scenariosById['playlist-share']
 
     expect(playlistShare.title).toBe('Поделиться плейлистом')
-    expect(playlistShare.screens).toEqual(['/listen/playlist'])
+    expect(playlistShare.screens).toEqual([PLAYLIST_ROUTE])
     expect(playlistShare.steps).toHaveLength(7)
     expect(playlistShare.steps[0].targetId).toBeUndefined()
     expect(playlistShare.steps[0].tapTargetId).toBeUndefined()
@@ -619,7 +631,7 @@ describe('onboarding scenario data', () => {
 
   test('the playlist screen offers five local tours', () => {
     const localIds = scenarios
-      .filter(scenario => scenario.screens?.includes('/listen/playlist') ?? false)
+      .filter(scenario => scenario.screens?.includes(PLAYLIST_ROUTE) ?? false)
       .map(scenario => scenario.id)
 
     expect(localIds).toEqual([
@@ -634,7 +646,7 @@ describe('onboarding scenario data', () => {
   test('playlists scenario no longer claims the single-playlist screen', () => {
     expect(scenariosById.playlists.screens).toEqual([
       '/listen',
-      '/listen/my-playlists',
+      MY_PLAYLISTS_ROUTE,
       '/listen/playlist-list',
     ])
   })
@@ -650,7 +662,7 @@ describe('onboarding scenario data', () => {
     expect(playlists.steps[0].route).toBe('/listen')
     expect(playlists.steps[0].targetId).toBe('listen.my-playlists')
     expect(playlists.steps[0].title).toBe('Мои плейлисты')
-    expect(playlists.steps[1].route).toBe('/listen/my-playlists')
+    expect(playlists.steps[1].route).toBe(MY_PLAYLISTS_ROUTE)
     expect(playlists.steps[1].tapTargetId).toBe('listen.my-playlists-title')
     expect(playlists.steps[1].targetId).toBeUndefined()
     expect(playlists.steps[1].title).toBeUndefined()
@@ -663,7 +675,7 @@ describe('onboarding scenario data', () => {
     expect(fromListen.deckIndex).toBe(0)
     expect(fromListen.skippedDeckIndexes).toEqual([])
 
-    const fromMyPlaylists = resolveTourStart(playlists, deck, '/listen/my-playlists')
+    const fromMyPlaylists = resolveTourStart(playlists, deck, MY_PLAYLISTS_ROUTE)
     expect(fromMyPlaylists.deckIndex).toBe(1)
     expect(fromMyPlaylists.skippedDeckIndexes).toEqual([0])
   })
@@ -676,7 +688,7 @@ describe('resolveStepRoute', () => {
 
   test('inherits the nearest previous route for a routeless step', () => {
     // playlists step 3 («Добавить проповедь») has no route of its own.
-    expect(resolveStepRoute(scenariosById.playlists, 3)).toBe('/listen/my-playlists')
+    expect(resolveStepRoute(scenariosById.playlists, 3)).toBe(MY_PLAYLISTS_ROUTE)
   })
 
   test('returns undefined when no preceding step declares a route', () => {

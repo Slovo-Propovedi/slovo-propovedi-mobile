@@ -11,6 +11,8 @@ import { backupFileSchema } from '../model/backupPayload'
 import { BACKUP_KIND, BACKUP_VERSION } from '../model/backupScalars'
 import { applyImport } from './applyImport'
 
+const CATALOG_SERMON_ID = 'catalog-sermon'
+
 // applyImport тянет entities/player, а тот — нативный expo-audio.
 jest.mock('expo-audio', () => ({
   createAudioPlayer: jest.fn(),
@@ -61,7 +63,7 @@ describe('applyImport (progress records)', () => {
   test('replace clears stale records and writes file records plus catalog derivation', async () => {
     await writeProgressRecords({ 'old-sermon': record(1) })
     const file = makeFile({
-      listeningHistory: makeCatalogEntry('catalog-sermon'),
+      listeningHistory: makeCatalogEntry(CATALOG_SERMON_ID),
       sermonProgress: { 'file-sermon': record(9) },
     })
 
@@ -70,7 +72,7 @@ describe('applyImport (progress records)', () => {
     const stored = await readProgressRecords()
     expect(stored['old-sermon']).toBeUndefined()
     expect(stored['file-sermon']).toEqual(record(9))
-    expect(stored['catalog-sermon']).toEqual({
+    expect(stored[CATALOG_SERMON_ID]).toEqual({
       durationMs: 60_000,
       positionMs: 30_000,
       updatedAt: 5_000,
@@ -93,11 +95,11 @@ describe('applyImport (progress records)', () => {
 
   test('merge derives catalog entries missing from the file section', async () => {
     await writeProgressRecords({})
-    const file = makeFile({ listeningHistory: makeCatalogEntry('catalog-sermon') })
+    const file = makeFile({ listeningHistory: makeCatalogEntry(CATALOG_SERMON_ID) })
 
     await applyImport(createCtx(), file.data, 'merge')
 
-    expect((await readProgressRecords())['catalog-sermon']).toEqual({
+    expect((await readProgressRecords())[CATALOG_SERMON_ID]).toEqual({
       durationMs: 60_000,
       positionMs: 30_000,
       updatedAt: 5_000,
@@ -106,13 +108,13 @@ describe('applyImport (progress records)', () => {
 
   test('old file without the section derives records from the catalog (replace)', async () => {
     await writeProgressRecords({ 'old-sermon': record(1) })
-    const file = makeFile({ listeningHistory: makeCatalogEntry('catalog-sermon') })
+    const file = makeFile({ listeningHistory: makeCatalogEntry(CATALOG_SERMON_ID) })
 
     await applyImport(createCtx(), file.data, 'replace')
 
     const stored = await readProgressRecords()
     expect(stored['old-sermon']).toBeUndefined()
-    expect(stored['catalog-sermon']).toEqual({
+    expect(stored[CATALOG_SERMON_ID]).toEqual({
       durationMs: 60_000,
       positionMs: 30_000,
       updatedAt: 5_000,
@@ -120,7 +122,7 @@ describe('applyImport (progress records)', () => {
   })
 
   test('catalog history itself is written (replace) and hydrated into the atom', async () => {
-    const file = makeFile({ listeningHistory: makeCatalogEntry('catalog-sermon') })
+    const file = makeFile({ listeningHistory: makeCatalogEntry(CATALOG_SERMON_ID) })
 
     await applyImport(createCtx(), file.data, 'replace')
 
@@ -128,6 +130,6 @@ describe('applyImport (progress records)', () => {
       (await AsyncStorage.getItem(LISTENING_HISTORY)) ?? '[]',
     ) as ListeningHistory
     expect(storedHistory).toHaveLength(1)
-    expect(storedHistory[0]?.sermon?.id).toBe('catalog-sermon')
+    expect(storedHistory[0]?.sermon?.id).toBe(CATALOG_SERMON_ID)
   })
 })

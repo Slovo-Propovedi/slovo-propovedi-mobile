@@ -1,6 +1,8 @@
 import { BACKUP_KIND, BACKUP_VERSION } from '../model/backupScalars'
 import { parseBackupFile } from './parseBackupFile'
 
+const EXPORTED_AT = '2026-01-01T00:00:00.000Z'
+
 // backupPayload тянет entities/player, а тот — нативный expo-audio.
 jest.mock('expo-audio', () => ({
   createAudioPlayer: jest.fn(),
@@ -9,7 +11,7 @@ jest.mock('expo-audio', () => ({
 
 const validRaw = JSON.stringify({
   data: {},
-  exportedAt: '2026-01-01T00:00:00.000Z',
+  exportedAt: EXPORTED_AT,
   kind: BACKUP_KIND,
   version: BACKUP_VERSION,
 })
@@ -66,7 +68,7 @@ describe('parseBackupFile', () => {
           'sermon-1': { durationMs: 60_000, positionMs: 30_000, updatedAt: 1 },
         },
       },
-      exportedAt: '2026-01-01T00:00:00.000Z',
+      exportedAt: EXPORTED_AT,
       kind: BACKUP_KIND,
       version: BACKUP_VERSION,
     })
@@ -79,7 +81,7 @@ describe('parseBackupFile', () => {
       data: {
         sermonProgress: { 'sermon-1': { durationMs: -5, positionMs: 30_000, updatedAt: 1 } },
       },
-      exportedAt: '2026-01-01T00:00:00.000Z',
+      exportedAt: EXPORTED_AT,
       kind: BACKUP_KIND,
       version: BACKUP_VERSION,
     })
@@ -95,7 +97,7 @@ describe('parseBackupFile', () => {
           source: 'invidious',
         },
       },
-      exportedAt: '2026-01-01T00:00:00.000Z',
+      exportedAt: EXPORTED_AT,
       kind: BACKUP_KIND,
       version: BACKUP_VERSION,
     })

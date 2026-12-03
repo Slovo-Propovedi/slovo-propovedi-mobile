@@ -12,6 +12,11 @@ import { registerTourAction, unregisterTourAction } from './tourActions'
 import { buildTourDeck } from './tourDeck'
 import { useStepNavigation } from './useStepNavigation'
 
+const TYPE_SEARCH_QUERY_TARGET_ID = 'type-search-query'
+const INFO_ICON_NAME = 'information-circle-outline'
+const PLAYLIST_MENU_TARGET_ID = 'playlist-menu'
+const HIDDEN_ACTION_ID = 'hidden-action'
+
 jest.mock('expo-router', () => ({
   usePathname: () => '/listen',
   useRouter: () => ({ navigate: jest.fn() }),
@@ -85,16 +90,16 @@ describe('useStepNavigation exit transitions', () => {
 
   test('performs a targetless visualization immediately and advances', async () => {
     const action = jest.fn()
-    registerTourAction('type-search-query', action)
+    registerTourAction(TYPE_SEARCH_QUERY_TARGET_ID, action)
 
     // A synthetic scenario whose card owns a targetless visualization (no blink).
     const targetlessScenario: OnboardingScenario = {
       description: '',
-      icon: 'information-circle-outline',
+      icon: INFO_ICON_NAME,
       id: 'share',
       steps: [
         { text: '', title: 'Интро' },
-        { tapActionId: 'type-search-query', text: '', title: 'Без цели' },
+        { tapActionId: TYPE_SEARCH_QUERY_TARGET_ID, text: '', title: 'Без цели' },
         { targetId: 'listen.sections', text: '', title: 'Карточка' },
       ],
       title: '',
@@ -111,7 +116,7 @@ describe('useStepNavigation exit transitions', () => {
       await waitFor(() => expect(ctx.get(onboardingTourAtom)?.deckIndex).toBe(1), { timeout: 2000 })
     } finally {
       scenariosById.share = originalScenario
-      unregisterTourAction('type-search-query')
+      unregisterTourAction(TYPE_SEARCH_QUERY_TARGET_ID)
     }
   })
 })
@@ -169,7 +174,7 @@ describe('useStepNavigation card navigation', () => {
 })
 
 describe('useStepNavigation skipIfMissing cards', () => {
-  const PLAYLIST_MENU = scenariosById['playlist-menu']
+  const PLAYLIST_MENU = scenariosById[PLAYLIST_MENU_TARGET_ID]
 
   test('skips forward a hidden card whose target never registers', async () => {
     // playlist-menu deck index 1 is the `skipIfMissing` «add all» card.
@@ -179,7 +184,7 @@ describe('useStepNavigation skipIfMissing cards', () => {
       () =>
         expect(ctx.get(onboardingTourAtom)).toEqual({
           deckIndex: 2,
-          scenarioId: 'playlist-menu',
+          scenarioId: PLAYLIST_MENU_TARGET_ID,
           skippedDeckIndexes: [1],
         }),
       { timeout: 2000 },
@@ -195,7 +200,7 @@ describe('useStepNavigation skipIfMissing cards', () => {
       () =>
         expect(ctx.get(onboardingTourAtom)).toEqual({
           deckIndex: 2,
-          scenarioId: 'playlist-menu',
+          scenarioId: PLAYLIST_MENU_TARGET_ID,
           skippedDeckIndexes: [1],
         }),
       { timeout: 300 },
@@ -211,7 +216,7 @@ describe('useStepNavigation skipIfMissing cards', () => {
 
     expect(ctx.get(onboardingTourAtom)).toEqual({
       deckIndex: 1,
-      scenarioId: 'playlist-menu',
+      scenarioId: PLAYLIST_MENU_TARGET_ID,
       skippedDeckIndexes: [],
     })
   })
@@ -227,7 +232,7 @@ describe('useStepNavigation skipIfMissing cards', () => {
 
     expect(ctx.get(onboardingTourAtom)).toEqual({
       deckIndex: 1,
-      scenarioId: 'playlist-menu',
+      scenarioId: PLAYLIST_MENU_TARGET_ID,
       skippedDeckIndexes: [],
     })
   })
@@ -236,7 +241,11 @@ describe('useStepNavigation skipIfMissing cards', () => {
     const ctx = createCtx()
     const scenario = PLAYLIST_MENU
     const deck = buildTourDeck(scenario.steps)
-    onboardingTourAtom(ctx, { deckIndex: 1, scenarioId: 'playlist-menu', skippedDeckIndexes: [] })
+    onboardingTourAtom(ctx, {
+      deckIndex: 1,
+      scenarioId: PLAYLIST_MENU_TARGET_ID,
+      skippedDeckIndexes: [],
+    })
 
     const { rerender } = await renderHookWithProviders(
       ({ index }: { index: number }) => {
@@ -264,7 +273,7 @@ describe('useStepNavigation skipIfMissing cards', () => {
       () =>
         expect(ctx.get(onboardingTourAtom)).toEqual({
           deckIndex: 0,
-          scenarioId: 'playlist-menu',
+          scenarioId: PLAYLIST_MENU_TARGET_ID,
           skippedDeckIndexes: [1],
         }),
       { timeout: 2000 },
@@ -273,14 +282,14 @@ describe('useStepNavigation skipIfMissing cards', () => {
 
   test('a skipped card never plays its exit visualization', async () => {
     const action = jest.fn()
-    registerTourAction('hidden-action', action)
+    registerTourAction(HIDDEN_ACTION_ID, action)
     const scenario: OnboardingScenario = {
       description: '',
-      icon: 'information-circle-outline',
+      icon: INFO_ICON_NAME,
       id: 'player-description',
       steps: [
         { skipIfMissing: true, targetId: 'missing', text: '', title: '' },
-        { tapActionId: 'hidden-action', tapTargetId: 'missing-target', text: '', title: '' },
+        { tapActionId: HIDDEN_ACTION_ID, tapTargetId: 'missing-target', text: '', title: '' },
         { text: '', title: '' },
       ],
       title: '',
@@ -299,7 +308,7 @@ describe('useStepNavigation skipIfMissing cards', () => {
     )
     expect(action).not.toHaveBeenCalled()
 
-    unregisterTourAction('hidden-action')
+    unregisterTourAction(HIDDEN_ACTION_ID)
   })
 })
 
@@ -310,7 +319,7 @@ describe('useStepNavigation skipIfMissing cards', () => {
   const DESKTOP_ONLY_DECK_INDEX = 1
   const DESKTOP_ONLY_SCENARIO: OnboardingScenario = {
     description: 'Синтетический сценарий',
-    icon: 'information-circle-outline',
+    icon: INFO_ICON_NAME,
     id: 'whatsNew',
     steps: [
       { text: 'Вступление', title: 'Интро' },

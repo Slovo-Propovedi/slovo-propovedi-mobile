@@ -13,6 +13,13 @@ import {
 import { endOnboardingTour, onboardingEntryStepIndexAtom, onboardingTourAtom } from '../model/tour'
 import { OnboardingTourOverlay } from './OnboardingTourOverlay'
 
+const MY_PLAYLISTS_ROUTE = '/listen/my-playlists'
+const PLAYLIST_ADD_TARGET_ID = 'playlist-add'
+const PLAYLIST_MENU_TARGET_ID = 'playlist-menu'
+const PLAYER_INTRO_TARGET_ID = 'player-intro'
+const SERMON_MENU_LABEL = 'Меню проповеди'
+const TYPE_SEARCH_QUERY_TARGET_ID = 'type-search-query'
+
 jest.mock('react-native-svg', () => {
   const { View } = jest.requireActual('react-native')
 
@@ -103,13 +110,13 @@ const findAnchoredCardTop = (node: ReturnType<typeof screen.getByText>) => {
 const renderAtDeck = (
   scenarioId:
     | 'listen'
-    | 'player-intro'
     | 'player'
-    | 'playlist-add'
-    | 'playlist-menu'
     | 'playlists'
     | 'search'
-    | 'settings',
+    | 'settings'
+    | typeof PLAYER_INTRO_TARGET_ID
+    | typeof PLAYLIST_ADD_TARGET_ID
+    | typeof PLAYLIST_MENU_TARGET_ID,
   deckIndex: number,
   rects: Record<string, Record<string, OnboardingTargetRect>> = {},
   setup?: (ctx: ReturnType<typeof createCtx>) => void,
@@ -167,7 +174,7 @@ describe('<OnboardingTourOverlay>', () => {
   })
 
   test('renders a targetless card with a back button on its inherited route', async () => {
-    mockPathname.mockReturnValue('/listen/my-playlists')
+    mockPathname.mockReturnValue(MY_PLAYLISTS_ROUTE)
 
     const { getByText } = await renderAtDeck('playlists', 2)
 
@@ -176,7 +183,7 @@ describe('<OnboardingTourOverlay>', () => {
   })
 
   test('shows the done label on the last card', async () => {
-    mockPathname.mockReturnValue('/listen/my-playlists')
+    mockPathname.mockReturnValue(MY_PLAYLISTS_ROUTE)
 
     const { getByText, queryByText } = await renderAtDeck('playlists', 2)
 
@@ -185,7 +192,7 @@ describe('<OnboardingTourOverlay>', () => {
   })
 
   test('ends the tour when the primary button is pressed on the last card', async () => {
-    mockPathname.mockReturnValue('/listen/my-playlists')
+    mockPathname.mockReturnValue(MY_PLAYLISTS_ROUTE)
 
     const { ctx, getByText } = await renderAtDeck('playlists', 2)
 
@@ -210,7 +217,7 @@ describe('<OnboardingTourOverlay>', () => {
 
   test('counts only cards in the step counter', async () => {
     // playlist-add has seven steps but only five cards (two are exit visualizations).
-    const { getByText } = await renderAtDeck('playlist-add', 0, {
+    const { getByText } = await renderAtDeck(PLAYLIST_ADD_TARGET_ID, 0, {
       [PLAYLIST_FIRST_ROW]: instances(PLAYLIST_ROW_RECT),
     })
 
@@ -232,7 +239,7 @@ describe('<OnboardingTourOverlay>', () => {
 
     const { queryByText } = await renderAtDeck('playlists', 2)
 
-    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/listen/my-playlists'))
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith(MY_PLAYLISTS_ROUTE))
     expect(queryByText('Добавить проповедь')).toBeNull()
   })
 
@@ -255,7 +262,7 @@ describe('<OnboardingTourOverlay>', () => {
   })
 
   test('presents a card exit visualization blink inside the keyed modal', async () => {
-    const { getByTestId, getByText } = await renderAtDeck('playlist-add', 0, {
+    const { getByTestId, getByText } = await renderAtDeck(PLAYLIST_ADD_TARGET_ID, 0, {
       [PLAYLIST_FIRST_ROW]: instances(PLAYLIST_ROW_RECT),
     })
 
@@ -345,7 +352,7 @@ describe('<OnboardingTourOverlay>', () => {
 
     // A server playlist hides publish/clear/delete, so three menu cards are dropped and
     // the interactive sermon-menu card is the last visible one: 6 cards of 6.
-    const { getByText, queryByText } = await renderAtDeck('playlist-menu', 8, {
+    const { getByText, queryByText } = await renderAtDeck(PLAYLIST_MENU_TARGET_ID, 8, {
       'playlist.menu-add-all': instances(MENU_RECT),
       'playlist.menu-history-mark': instances(MENU_RECT),
       'playlist.menu-offline-add': instances(MENU_RECT),
@@ -366,10 +373,14 @@ describe('<OnboardingTourOverlay>', () => {
   })
 
   test('blocks the app under a registered area card with a spotlight modal', async () => {
-    const { getAllByTestId, getByTestId, getByText } = await renderAtDeck('player-intro', 0, {
-      'player-fullscreen.edge-back': instances(EDGE_BACK_RECT),
-      'player-fullscreen.edge-forward': instances(EDGE_FORWARD_RECT),
-    })
+    const { getAllByTestId, getByTestId, getByText } = await renderAtDeck(
+      PLAYER_INTRO_TARGET_ID,
+      0,
+      {
+        'player-fullscreen.edge-back': instances(EDGE_BACK_RECT),
+        'player-fullscreen.edge-forward': instances(EDGE_FORWARD_RECT),
+      },
+    )
 
     expect(getByTestId(TOUR_MODAL)).toBeTruthy()
     expect(getAllByTestId(AREA_HIGHLIGHT)).toHaveLength(2)
@@ -381,7 +392,7 @@ describe('<OnboardingTourOverlay>', () => {
   })
 
   test('advances from an area card when the primary button is pressed', async () => {
-    const { ctx, getByText } = await renderAtDeck('player-intro', 0, {
+    const { ctx, getByText } = await renderAtDeck(PLAYER_INTRO_TARGET_ID, 0, {
       'player-fullscreen.edge-back': instances(EDGE_BACK_RECT),
       'player-fullscreen.edge-forward': instances(EDGE_FORWARD_RECT),
     })
@@ -390,14 +401,14 @@ describe('<OnboardingTourOverlay>', () => {
 
     expect(ctx.get(onboardingTourAtom)).toEqual({
       deckIndex: 1,
-      scenarioId: 'player-intro',
+      scenarioId: PLAYER_INTRO_TARGET_ID,
       skippedDeckIndexes: [],
     })
   })
 
   test('renders the area card centered while no area rect has registered', async () => {
     const { getByTestId, getByText, queryAllByTestId, queryByText } = await renderAtDeck(
-      'player-intro',
+      PLAYER_INTRO_TARGET_ID,
       0,
     )
 
@@ -409,9 +420,13 @@ describe('<OnboardingTourOverlay>', () => {
   })
 
   test('cuts a hole only for the registered area rects of the card', async () => {
-    const { getAllByTestId, getByText, queryByText } = await renderAtDeck('player-intro', 0, {
-      'player-fullscreen.edge-back': instances(EDGE_BACK_RECT),
-    })
+    const { getAllByTestId, getByText, queryByText } = await renderAtDeck(
+      PLAYER_INTRO_TARGET_ID,
+      0,
+      {
+        'player-fullscreen.edge-back': instances(EDGE_BACK_RECT),
+      },
+    )
 
     expect(getAllByTestId(AREA_HIGHLIGHT)).toHaveLength(1)
     expect(getByText('hole:0,100')).toBeTruthy()
@@ -427,7 +442,7 @@ describe('<OnboardingTourOverlay>', () => {
     })
 
     expect(getByTestId(TOUR_MODAL)).toBeTruthy()
-    expect(getByText('Меню проповеди')).toBeTruthy()
+    expect(getByText(SERMON_MENU_LABEL)).toBeTruthy()
     expect(getByText(NEXT_LABEL)).toBeTruthy()
     expect(getByText(DIM)).toBeTruthy()
     expect(getByText('hole:300,400')).toBeTruthy()
@@ -523,7 +538,7 @@ describe('<OnboardingTourOverlay>', () => {
   test('shows the typing card while the query types, advancing only on «Далее»', async () => {
     mockPathname.mockReturnValue('/search')
     const calls: string[] = []
-    registerTourAction('type-search-query', () => calls.push('type'))
+    registerTourAction(TYPE_SEARCH_QUERY_TARGET_ID, () => calls.push('type'))
 
     const { ctx, getByText } = await renderAtDeck('search', 1, {
       'listen.search-toggle': instances(SECTIONS_RECT),
@@ -547,12 +562,12 @@ describe('<OnboardingTourOverlay>', () => {
     await waitFor(() => expect(ctx.get(onboardingTourAtom)?.deckIndex).toBe(2))
     expect(calls).toEqual(['type'])
 
-    unregisterTourAction('type-search-query')
+    unregisterTourAction(TYPE_SEARCH_QUERY_TARGET_ID)
   })
 
   test('fires the typing card enter action once on activation, not on re-render', async () => {
     const action = jest.fn()
-    registerTourAction('type-search-query', action)
+    registerTourAction(TYPE_SEARCH_QUERY_TARGET_ID, action)
 
     const { ctx, rerender } = await renderAtDeck('search', 1)
 
@@ -564,7 +579,7 @@ describe('<OnboardingTourOverlay>', () => {
     expect(action).toHaveBeenCalledTimes(1)
     expect(ctx.get(onboardingTourAtom)?.deckIndex).toBe(1)
 
-    unregisterTourAction('type-search-query')
+    unregisterTourAction(TYPE_SEARCH_QUERY_TARGET_ID)
   })
 
   test('blinks the first-sermon exit visualization after the «Включить проповедь» card', async () => {
@@ -587,7 +602,7 @@ describe('<OnboardingTourOverlay>', () => {
     const ROW_RECT: OnboardingTargetRect = { height: 80, width: 320, x: 0, y: 400 }
 
     const { getByTestId, getByText, queryByTestId, queryByText } = await renderAtDeck(
-      'playlist-menu',
+      PLAYLIST_MENU_TARGET_ID,
       8,
       { 'playlist.first-row': instances(ROW_RECT) },
     )
@@ -595,8 +610,8 @@ describe('<OnboardingTourOverlay>', () => {
     expect(queryByTestId(TOUR_MODAL)).toBeNull()
     expect(queryByText(DIM)).toBeNull()
     expect(getByTestId(AREA_HIGHLIGHT)).toBeTruthy()
-    expect(getByText('Меню проповеди')).toBeTruthy()
-    expect(findAnchoredCardTop(getByText('Меню проповеди'))).toBeLessThan(ROW_RECT.y)
+    expect(getByText(SERMON_MENU_LABEL)).toBeTruthy()
+    expect(findAnchoredCardTop(getByText(SERMON_MENU_LABEL))).toBeLessThan(ROW_RECT.y)
   })
 
   test('performs the card actionOnEnterId once on activation, not on re-render', async () => {
@@ -604,7 +619,7 @@ describe('<OnboardingTourOverlay>', () => {
     registerTourAction('close-playlist-menu', action)
 
     const ROW_RECT: OnboardingTargetRect = { height: 80, width: 320, x: 0, y: 400 }
-    const { rerender } = await renderAtDeck('playlist-menu', 8, {
+    const { rerender } = await renderAtDeck(PLAYLIST_MENU_TARGET_ID, 8, {
       'playlist.first-row': instances(ROW_RECT),
     })
 
@@ -656,7 +671,7 @@ describe('<OnboardingTourOverlay>', () => {
     const action = jest.fn()
     registerTourAction(PLAYLIST_ADD_ROW_ACTION, action)
 
-    const { ctx, getByText } = await renderAtDeck('playlist-add', 1, {
+    const { ctx, getByText } = await renderAtDeck(PLAYLIST_ADD_TARGET_ID, 1, {
       [PLAYLIST_FIRST_ROW]: instances(PLAYLIST_ROW_RECT),
       [PLAYLIST_ROW_MENU_ADD]: instances(PLAYLIST_ROW_RECT),
     })
@@ -666,7 +681,7 @@ describe('<OnboardingTourOverlay>', () => {
     await waitFor(() => expect(getByText('Добавление в плейлист')).toBeTruthy())
     expect(ctx.get(onboardingTourAtom)).toEqual({
       deckIndex: 0,
-      scenarioId: 'playlist-add',
+      scenarioId: PLAYLIST_ADD_TARGET_ID,
       skippedDeckIndexes: [],
     })
     expect(action).not.toHaveBeenCalled()
@@ -677,7 +692,7 @@ describe('<OnboardingTourOverlay>', () => {
     const action = jest.fn()
     registerTourAction(PLAYLIST_ADD_ROW_ACTION, action)
 
-    const { ctx, getByText } = await renderAtDeck('playlist-add', 0, {
+    const { ctx, getByText } = await renderAtDeck(PLAYLIST_ADD_TARGET_ID, 0, {
       [PLAYLIST_FIRST_ROW]: instances(PLAYLIST_ROW_RECT),
     })
 
@@ -692,7 +707,7 @@ describe('<OnboardingTourOverlay>', () => {
       () =>
         expect(ctx.get(onboardingTourAtom)).toEqual({
           deckIndex: 1,
-          scenarioId: 'playlist-add',
+          scenarioId: PLAYLIST_ADD_TARGET_ID,
           skippedDeckIndexes: [],
         }),
       { timeout: EXIT_FLOW_TIMEOUT_MS },
