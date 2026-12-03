@@ -1,0 +1,55 @@
+import { containRect, dodgeDistanceFor, pointInRect, squareOriginFor } from './samplingGeometry'
+
+const SQUARE = 54
+
+describe('containRect', () => {
+  test('centers a wide image with letterboxing', () => {
+    expect(containRect(400, 400, 2, 1)).toEqual({ height: 200, left: 0, top: 100, width: 400 })
+  })
+
+  test('returns an empty rect before layout', () => {
+    expect(containRect(0, 400, 2, 1)).toEqual({ height: 0, left: 0, top: 0, width: 0 })
+  })
+})
+
+describe('squareOriginFor', () => {
+  test('places the square above-left of the finger by default', () => {
+    expect(squareOriginFor(200, 200, SQUARE, SQUARE, 400, 400)).toEqual({ left: 134, top: 134 })
+  })
+
+  test('flips below the finger at the top edge only', () => {
+    expect(squareOriginFor(200, 20, SQUARE, SQUARE, 400, 400)).toEqual({ left: 134, top: 32 })
+  })
+
+  test('flips right of the finger at the left edge only', () => {
+    expect(squareOriginFor(20, 200, SQUARE, SQUARE, 400, 400)).toEqual({ left: 32, top: 134 })
+  })
+
+  test('flips both edges independently in the top-left corner', () => {
+    expect(squareOriginFor(10, 10, SQUARE, SQUARE, 400, 400)).toEqual({ left: 22, top: 22 })
+  })
+
+  test('keeps the above-left square inside the image', () => {
+    expect(squareOriginFor(290, 290, SQUARE, SQUARE, 300, 300)).toEqual({ left: 224, top: 224 })
+  })
+})
+
+describe('pointInRect', () => {
+  const rect = { height: 40, left: 300, top: 20, width: 40 }
+
+  test('detects a finger over the button', () => {
+    expect(pointInRect(320, 40, rect)).toBe(true)
+    expect(pointInRect(299, 40, rect)).toBe(false)
+    expect(pointInRect(320, 61, rect)).toBe(false)
+  })
+})
+
+describe('dodgeDistanceFor', () => {
+  test('moves the button to the opposite margin', () => {
+    expect(dodgeDistanceFor(400, 16, 56)).toBe(312)
+  })
+
+  test('never travels backwards on a tiny screen', () => {
+    expect(dodgeDistanceFor(80, 16, 56)).toBe(0)
+  })
+})

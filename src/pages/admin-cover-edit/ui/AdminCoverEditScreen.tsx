@@ -8,10 +8,12 @@ import { useTheme } from 'shared/ui/theme'
 import { useCoverChangeImage } from '../lib/useCoverChangeImage'
 import { type CoverDrafts, useCoverEdit } from '../lib/useCoverEdit'
 import { type BlurhashComponents, useCoverRecalculate } from '../lib/useCoverRecalculate'
+import { useCoverSampling } from '../lib/useCoverSampling'
 import { useEyedropper } from '../lib/useEyedropper'
 import { CoverEditBody } from './CoverEditBody'
 import { CoverEditFallback } from './CoverEditFallback'
 import { CoverPreview } from './CoverPreview'
+import { CoverSamplingOverlay } from './CoverSamplingOverlay'
 import { CoverZoomViewer } from './CoverZoomViewer'
 import { PalettePickerModal } from './PalettePickerModal'
 import { styles } from './styles'
@@ -19,6 +21,7 @@ import { styles } from './styles'
 const FALLBACK_ROUTE: Href = '/admin/covers'
 const TITLE = 'Обложка'
 const DEFAULT_COMPONENTS: BlurhashComponents = { linear: true, x: 3, y: 2 }
+const FALLBACK_COLOR = '#ffffff'
 
 export const AdminCoverEditScreen = () => {
   const router = useRouter()
@@ -27,13 +30,14 @@ export const AdminCoverEditScreen = () => {
   const id = params.id ?? ''
   const edit = useCoverEdit(id)
   const eyedropper = useEyedropper(edit.cover?.fileUrl ?? null)
-  const [samplingField, setSamplingField] = useState<keyof CoverDrafts | null>(null)
+  const sampling = useCoverSampling({ prepare: eyedropper.prepare, setColor: edit.setColor })
   const [paletteField, setPaletteField] = useState<keyof CoverDrafts | null>(null)
   const [components, setComponents] = useState(DEFAULT_COMPONENTS)
   const [isViewerOpen, setIsViewerOpen] = useState(false)
+  const [imageSize, setImageSize] = useState<{ height: number; width: number } | null>(null)
   const { isRecalculating, recalculate } = useCoverRecalculate(id, edit.applyRecalculated)
   const { changeImage, isChanging } = useCoverChangeImage(id, next => {
-    setSamplingField(null)
+    sampling.close()
     edit.applyChangedImage(next)
   })
 
@@ -48,21 +52,6 @@ export const AdminCoverEditScreen = () => {
     title: TITLE,
   })
 
-  const toggleEyedropper = async (field: keyof CoverDrafts) => {
-    if (samplingField === field) {
-      setSamplingField(null)
-
-      return
-    }
-    if (await eyedropper.prepare()) setSamplingField(field)
-  }
-
-  const handleSampled = (color: string) => {
-    if (!samplingField) return
-    edit.setColor(samplingField, color)
-    setSamplingField(null)
-  }
-
   if (!edit.cover) return <CoverEditFallback isNotFound={edit.isNotFound} />
 
   return (
@@ -76,10 +65,7 @@ export const AdminCoverEditScreen = () => {
           <CoverPreview
             isChanging={isChanging}
             uri={edit.cover.fileUrl}
-            onSampled={handleSampled}
-            buffer={eyedropper.buffer}
-            sample={eyedropper.sample}
-            isSampling={samplingField !== null}
+            onImageSize={setImageSize}
             onChangeImage={() => void changeImage()}
             onOpenViewer={() => setIsViewerOpen(true)}
           />
@@ -89,16 +75,17 @@ export const AdminCoverEditScreen = () => {
           <CoverEditBody
             drafts={edit.drafts}
             components={components}
-            samplingField={samplingField}
             onChangeColor={edit.setColor}
             onOpenPalette={setPaletteField}
             isRecalculating={isRecalculating}
             onChangeComponents={setComponents}
             pendingBlurhash={edit.pendingBlurhash}
             isEyedropperBusy={eyedropper.isLoading}
+            samplingField={sampling.session?.field ?? null}
             onRecalculate={() => void recalculate(components)}
-            onToggleEyedropper={field => void toggleEyedropper(field)}
+            onToggleEyedropper={field => void sampling.toggle(field)}
             previewBlurhash={edit.pendingBlurhash ?? edit.cover.blurhash}
+            aspectRatio={imageSize ? imageSize.width / imageSize.height : null}
           />
         </ScrollView>
         <CoverZoomViewer
@@ -106,6 +93,16 @@ export const AdminCoverEditScreen = () => {
           uri={edit.cover.fileUrl}
           onClose={() => setIsViewerOpen(false)}
         />
+        {sampling.session ? (
+          <CoverSamplingOverlay
+            uri={edit.cover.fileUrl}
+            onClose={sampling.close}
+            sample={eyedropper.sample}
+            onConfirm={sampling.confirm}
+            buffer={sampling.session.buffer}
+            initialColor={edit.drafts[sampling.session.field] ?? FALLBACK_COLOR}
+          />
+        ) : null}
         <PalettePickerModal
           visible={paletteField !== null}
           onClose={() => setPaletteField(null)}

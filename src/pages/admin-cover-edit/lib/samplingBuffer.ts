@@ -1,3 +1,5 @@
+import { containRect } from './samplingGeometry'
+
 const RGBA_CHANNELS = 4
 
 export interface PixelPoint {
@@ -40,28 +42,28 @@ export const pointToImagePixel = (
   geometry: DisplayGeometry,
   point: PixelPoint,
 ): null | PixelPoint => {
-  const scale = Math.min(
-    geometry.containerWidth / geometry.imageWidth,
-    geometry.containerHeight / geometry.imageHeight,
+  const rect = containRect(
+    geometry.containerWidth,
+    geometry.containerHeight,
+    geometry.imageWidth,
+    geometry.imageHeight,
   )
-  const drawnWidth = geometry.imageWidth * scale
-  const drawnHeight = geometry.imageHeight * scale
-  const left = (geometry.containerWidth - drawnWidth) / 2
-  const top = (geometry.containerHeight - drawnHeight) / 2
-  const relativeX = point.x - left
-  const relativeY = point.y - top
+  if (rect.width <= 0 || rect.height <= 0) return null
 
-  if (relativeX < 0 || relativeY < 0 || relativeX >= drawnWidth || relativeY >= drawnHeight)
+  const relativeX = point.x - rect.left
+  const relativeY = point.y - rect.top
+
+  if (relativeX < 0 || relativeY < 0 || relativeX >= rect.width || relativeY >= rect.height)
     return null
 
   return {
     x: Math.min(
       geometry.imageWidth - 1,
-      Math.floor((relativeX / drawnWidth) * geometry.imageWidth),
+      Math.floor((relativeX / rect.width) * geometry.imageWidth),
     ),
     y: Math.min(
       geometry.imageHeight - 1,
-      Math.floor((relativeY / drawnHeight) * geometry.imageHeight),
+      Math.floor((relativeY / rect.height) * geometry.imageHeight),
     ),
   }
 }

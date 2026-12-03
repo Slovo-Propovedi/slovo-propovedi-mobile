@@ -52,25 +52,47 @@ jest.mock('../lib/useEyedropper', () => ({
 }))
 
 jest.mock('./CoverPreview', () => {
-  const { Pressable, Text } = jest.requireActual('react-native')
+  const { Pressable } = jest.requireActual('react-native')
 
   return {
     CoverPreview: ({
-      isSampling,
       onChangeImage,
+      onImageSize,
       onOpenViewer,
-      onSampled,
     }: {
-      isSampling: boolean
       onChangeImage: () => void
+      onImageSize: (size: { height: number; width: number }) => void
       onOpenViewer: () => void
-      onSampled: (color: string) => void
     }) => (
       <>
-        <Text>{`SAMPLING:${isSampling}`}</Text>
         <Pressable onPress={onChangeImage} accessibilityLabel='preview-change' />
         <Pressable onPress={onOpenViewer} accessibilityLabel='preview-open' />
-        <Pressable accessibilityLabel='preview-sample' onPress={() => onSampled('#abcdef')} />
+        <Pressable
+          accessibilityLabel='preview-size'
+          onPress={() => onImageSize({ height: 100, width: 200 })}
+        />
+      </>
+    ),
+  }
+})
+
+jest.mock('./CoverSamplingOverlay', () => {
+  const { Pressable, Text } = jest.requireActual('react-native')
+
+  return {
+    CoverSamplingOverlay: ({
+      initialColor,
+      onClose,
+      onConfirm,
+    }: {
+      initialColor: string
+      onClose: () => void
+      onConfirm: (color: string) => void
+    }) => (
+      <>
+        <Text>{`SAMPLING_INITIAL:${initialColor}`}</Text>
+        <Pressable onPress={onClose} accessibilityLabel='sampling-close' />
+        <Pressable onPress={() => onConfirm('#abcdef')} accessibilityLabel='sampling-confirm' />
       </>
     ),
   }
@@ -205,26 +227,25 @@ describe('<AdminCoverEditScreen>', () => {
 
     await renderScreen()
     await fireEvent.press(screen.getByLabelText('Пипетка: Основной цвет'))
-    await waitFor(() => expect(mockPrepare).toHaveBeenCalled())
-    expect(screen.getByText('SAMPLING:true')).toBeTruthy()
+    await screen.findByLabelText('sampling-confirm')
 
     await fireEvent.press(screen.getByLabelText('preview-change'))
     await waitFor(() =>
       expect(mockUpdate).toHaveBeenCalledWith('cover-1', { fileName: NEW_FILE_NAME }),
     )
 
-    expect(screen.getByText('SAMPLING:false')).toBeTruthy()
+    expect(screen.queryByLabelText('sampling-confirm')).toBeNull()
   })
 
-  test('an eyedropper release writes the active row color', async () => {
+  test('a sampling confirm writes the active row color', async () => {
     const cover = buildCover()
     mockFindOne.mockResolvedValue(cover)
     mockUpdate.mockResolvedValue(cover)
 
     await renderScreen()
     await fireEvent.press(screen.getByLabelText('Пипетка: Основной цвет'))
-    await waitFor(() => expect(mockPrepare).toHaveBeenCalled())
-    await fireEvent.press(screen.getByLabelText('preview-sample'))
+    await screen.findByLabelText('sampling-confirm')
+    await fireEvent.press(screen.getByLabelText('sampling-confirm'))
     await fireEvent.press(screen.getByLabelText('Сохранить'))
 
     await waitFor(() =>
@@ -233,5 +254,14 @@ describe('<AdminCoverEditScreen>', () => {
         primaryColor: '#abcdef',
       }),
     )
+  })
+
+  test('groups colors and blurhash into separate headed islands', async () => {
+    mockFindOne.mockResolvedValue(buildCover())
+
+    await renderScreen()
+
+    expect(screen.getByText('Цвета')).toBeTruthy()
+    expect(screen.getByText('Блюрхеш')).toBeTruthy()
   })
 })

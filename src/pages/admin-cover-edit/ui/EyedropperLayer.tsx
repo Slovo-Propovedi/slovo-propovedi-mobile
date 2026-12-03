@@ -1,115 +1,107 @@
-import { useCallback, useRef } from 'react'
-import { View } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
-import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated'
+import Animated, {
+  type SharedValue,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { COLORS } from 'shared/ui/theme'
-import {
-  type PixelPoint,
-  pointToImagePixel,
-  readBufferColor,
-  type SamplingBuffer,
-} from '../lib/samplingBuffer'
-import { styles } from './styles'
+import { type PixelPoint, type SamplingBuffer } from '../lib/samplingBuffer'
+import { pointInRect, type Rect, SQUARE_SIZE, squareOriginFor } from '../lib/samplingGeometry'
+import { useLiveSampling } from '../lib/useLiveSampling'
+import { samplingStyles } from './samplingStyles'
 
-const RECT_OFFSET = 27
 const FALLBACK_COLOR = '#ffffff'
+const DODGE_DURATION = 160
 
+// Fullscreen sampling surface: the floating color square dodges the finger's
+// top-left corner, while the pan worklet also tells the confirm button when the
+// finger is on its home rect so it can slide out of the way.
 export const EyedropperLayer = ({
   buffer,
+  checkmarkHome,
   containerHeight,
   containerWidth,
-  onSampled,
+  dodge,
+  imageOffsetX,
+  imageOffsetY,
+  initialColor,
+  onColorChange,
   sample,
 }: {
   buffer: SamplingBuffer
+  checkmarkHome: Rect
   containerHeight: number
   containerWidth: number
-  onSampled: (color: string) => void
+  dodge: SharedValue<number>
+  imageOffsetX: number
+  imageOffsetY: number
+  initialColor: string
+  onColorChange: (color: string) => void
   sample: (pixel: PixelPoint) => Promise<null | string>
 }) => {
-  const rectX = useSharedValue(0)
-  const rectY = useSharedValue(0)
-  const color = useSharedValue(FALLBACK_COLOR)
-  const lastPoint = useRef<null | PixelPoint>(null)
+  const squareLeft = useSharedValue(0)
+  const squareTop = useSharedValue(0)
+  const color = useSharedValue(initialColor || FALLBACK_COLOR)
+  const hasFinger = useSharedValue(0)
+  const { finish, move } = useLiveSampling({
+    buffer,
+    color,
+    containerHeight,
+    containerWidth,
+    onColorChange,
+    sample,
+  })
 
-  const handleMove = useCallback(
-    (x: number, y: number) => {
-      const livePixel = pointToImagePixel(
-        {
-          containerHeight,
-          containerWidth,
-          imageHeight: buffer.height,
-          imageWidth: buffer.width,
-        },
-        { x, y },
-      )
-      lastPoint.current = pointToImagePixel(
-        {
-          containerHeight,
-          containerWidth,
-          imageHeight: buffer.sourceHeight,
-          imageWidth: buffer.sourceWidth,
-        },
-        { x, y },
-      )
-      if (!livePixel) return
+  /* eslint-disable react-hooks/immutability -- intentional: gesture worklets mutate shared values; never during render */
+  const track = (x: number, y: number) => {
+    'worklet'
+    const origin = squareOriginFor(x, y, SQUARE_SIZE, SQUARE_SIZE, containerWidth, containerHeight)
 
-      const hex = readBufferColor(buffer, livePixel)
-      // eslint-disable-next-line react-hooks/immutability -- Reanimated shared value: intentional .value mutation outside render
-      if (hex) color.value = hex
-    },
-    [buffer, color, containerHeight, containerWidth],
-  )
+    squareLeft.value = origin.left
+    squareTop.value = origin.top
+    hasFinger.value = 1
 
-  const handleRelease = useCallback(async () => {
-    const pixel = lastPoint.current
-    if (!pixel) return
+    const overCheckmark = pointInRect(x + imageOffsetX, y + imageOffsetY, checkmarkHome)
+    const nextDodge = overCheckmark ? 1 : 0
+    if (dodge.value !== nextDodge) dodge.value = withTiming(nextDodge, { duration: DODGE_DURATION })
 
-    const hex = await sample(pixel)
-    if (hex) onSampled(hex)
-  }, [onSampled, sample])
+    scheduleOnRN(move, x, y)
+  }
 
-  const finishSampling = useCallback(() => {
-    void handleRelease()
-  }, [handleRelease])
-
-  /* eslint-disable react-hooks/refs -- intentional: gesture callbacks read the last-touch ref and mutate shared values; never during render */
   const pan = Gesture.Pan()
     .minDistance(0)
     .shouldCancelWhenOutside(false)
     .onBegin(event => {
       'worklet'
-      rectX.value = event.x
-      rectY.value = event.y
-      scheduleOnRN(handleMove, event.x, event.y)
+      track(event.x, event.y)
     })
     .onUpdate(event => {
       'worklet'
-      rectX.value = event.x
-      rectY.value = event.y
-      scheduleOnRN(handleMove, event.x, event.y)
+      track(event.x, event.y)
     })
     .onEnd(() => {
       'worklet'
-      scheduleOnRN(finishSampling)
+      scheduleOnRN(finish)
     })
-  /* eslint-enable react-hooks/refs -- end of the intentional gesture callback block */
+  /* eslint-enable react-hooks/immutability -- end of the intentional gesture callback block */
 
   const swatchStyle = useAnimatedStyle(() => ({
     backgroundColor: color.value,
-    left: rectX.value - RECT_OFFSET,
-    top: rectY.value - RECT_OFFSET,
+    left: squareLeft.value,
+    opacity: hasFinger.value,
+    top: squareTop.value,
   }))
 
   return (
     <GestureDetector gesture={pan}>
-      <View style={styles.eyedropperLayer}>
+      <Animated.View style={samplingStyles.layer}>
         <Animated.View
           pointerEvents='none'
-          style={[styles.floatingSwatch, { borderColor: COLORS.white }, swatchStyle]}
+          style={[samplingStyles.square, { borderColor: COLORS.white }, swatchStyle]}
         />
-      </View>
+      </Animated.View>
     </GestureDetector>
   )
 }
