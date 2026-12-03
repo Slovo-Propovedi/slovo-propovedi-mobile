@@ -8,33 +8,45 @@ import { useTheme } from 'shared/ui/theme'
 import { TouchableItem } from 'shared/ui/touchable-item'
 import { getFileKindLibraryIcon } from '../lib/fileKinds'
 import { useAdminFiles } from '../lib/useAdminFiles'
+import { type CoverChange, useCoverAttach } from '../lib/useCoverAttach'
 import { useFileUpload } from '../lib/useFileUpload'
 import { FileLibraryModal } from './FileLibraryModal'
 import { styles } from './styles'
 
 const PICK_LABEL = 'Выбрать из библиотеки'
 const UPLOAD_LABEL = 'Загрузить изображение'
+const REMOVE_LABEL = 'Удалить обложку'
 const LIBRARY_TITLE = 'Библиотека изображений'
 const KIND = 'image'
 
 // Выбор обложки: ручной ввод URL, галерея изображений из библиотеки файлов и
-// загрузка нового изображения (multipart с прогрессом).
+// загрузка нового изображения (multipart с прогрессом). Для файла из библиотеки
+// или загрузки обложка создаётся на сервере автоматически (`POST /covers`,
+// идемпотентно по fileName) — ручной URL остаётся только строкой artwork.
 export const CoverPicker = ({
+  coverId,
   onChange,
   value,
 }: {
-  onChange: (value: string) => void
+  coverId: null | string
+  onChange: (change: CoverChange) => void
   value: string
 }) => {
   const { currentTheme } = useTheme()
   const [isOpen, setIsOpen] = useState(false)
   const { files, isError, isLoading } = useAdminFiles(KIND)
-  const { error, isUploading, pickAndUpload, progress } = useFileUpload(KIND, onChange)
+  const { attachCover, error: coverError, isResolving } = useCoverAttach(onChange)
 
-  const selectFile = (url: string) => {
-    onChange(url)
-    setIsOpen(false)
-  }
+  const selectCover = (fileName: string, fileUrl: string) =>
+    void attachCover(fileName, fileUrl).then(isAttached => isAttached && setIsOpen(false))
+  const {
+    error: uploadError,
+    isUploading,
+    pickAndUpload,
+    progress,
+  } = useFileUpload(KIND, uploaded => void attachCover(uploaded.fileName, uploaded.fileUrl))
+  const isBusy = isUploading || isResolving
+  const error = coverError ?? uploadError
 
   return (
     <View>
@@ -50,12 +62,21 @@ export const CoverPicker = ({
         value={value}
         label='Обложка (URL)'
         placeholder='https://…'
-        onChangeText={onChange}
+        onChangeText={artwork => onChange({ artwork, coverId: null })}
         actions={
           <View style={styles.fieldActions}>
+            {coverId !== null ? (
+              <IconButton
+                accessibilityLabel={REMOVE_LABEL}
+                onPress={() => onChange({ artwork: value, coverId: null })}
+                Icon={<Ionicons size={20} name='trash-outline' color={currentTheme.primary} />}
+              />
+            ) : null}
             <IconButton
+              disabled={isBusy}
               accessibilityLabel={PICK_LABEL}
               onPress={() => setIsOpen(true)}
+              accessibilityState={{ disabled: isBusy }}
               Icon={
                 <Ionicons
                   size={20}
@@ -65,12 +86,12 @@ export const CoverPicker = ({
               }
             />
             <IconButton
-              disabled={isUploading}
+              disabled={isBusy}
               accessibilityLabel={UPLOAD_LABEL}
               onPress={() => void pickAndUpload()}
-              accessibilityState={{ disabled: isUploading }}
+              accessibilityState={{ disabled: isBusy }}
               Icon={
-                isUploading ? (
+                isBusy ? (
                   <ActivityIndicator color={currentTheme.primary} />
                 ) : (
                   <Ionicons size={20} name='cloud-upload-outline' color={currentTheme.primary} />
@@ -95,7 +116,11 @@ export const CoverPicker = ({
         title={LIBRARY_TITLE}
         onClose={() => setIsOpen(false)}
         renderFile={file => (
-          <TouchableItem style={styles.gridCell} onPress={() => selectFile(file.fileUrl)}>
+          <TouchableItem
+            style={styles.gridCell}
+            accessibilityLabel={file.fileName}
+            onPress={() => void selectCover(file.fileName, file.fileUrl)}
+          >
             <CoverImage uri={file.fileUrl} style={styles.gridImage} imageStyle={styles.gridImage} />
           </TouchableItem>
         )}

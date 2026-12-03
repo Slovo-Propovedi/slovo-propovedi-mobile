@@ -22,6 +22,7 @@ const VALUES: SermonFormValues = {
   book: '',
   chapterEnd: '',
   chapterStart: '',
+  coverId: null,
   description: '',
   selectedPlaylistIds: [],
   textFileUrl: '',
@@ -62,6 +63,7 @@ describe('<SermonMediaFields>', () => {
     await renderFields(values)
 
     expect(mockedCoverPicker.mock.calls[0][0].value).toBe(values.artwork)
+    expect(mockedCoverPicker.mock.calls[0][0].coverId).toBeNull()
     expect(fileFieldProps('audio')?.value).toBe(values.audioUrl)
     expect(fileFieldProps('text')?.value).toBe(values.textFileUrl)
     expect(mockedEditableUrlField.mock.calls[0][0].value).toBe(values.youtubeUrl)
@@ -71,12 +73,13 @@ describe('<SermonMediaFields>', () => {
     const onChange = jest.fn()
     await renderFields(VALUES, onChange)
 
-    mockedCoverPicker.mock.calls[0][0].onChange(COVER_URL)
+    mockedCoverPicker.mock.calls[0][0].onChange({ artwork: COVER_URL, coverId: 'cover-1' })
     fileFieldProps('audio')?.onChange(AUDIO_URL)
     fileFieldProps('text')?.onChange(TEXT_URL)
     mockedEditableUrlField.mock.calls[0][0].onChangeText(YOUTUBE_URL)
 
     expect(onChange).toHaveBeenCalledWith('artwork', COVER_URL)
+    expect(onChange).toHaveBeenCalledWith('coverId', 'cover-1')
     expect(onChange).toHaveBeenCalledWith('audioUrl', AUDIO_URL)
     expect(onChange).toHaveBeenCalledWith('textFileUrl', TEXT_URL)
     expect(onChange).toHaveBeenCalledWith('youtubeUrl', YOUTUBE_URL)

@@ -50,7 +50,9 @@ export const FileUploadField = ({
   const { currentTheme } = useTheme()
   const [isOpen, setIsOpen] = useState(false)
   const { files, isError, isLoading } = useAdminFiles(kind)
-  const { error, isUploading, pickAndUpload, progress } = useFileUpload(kind, onChange)
+  const { error, isUploading, pickAndUpload, progress } = useFileUpload(kind, uploaded =>
+    onChange(uploaded.fileUrl),
+  )
   const { supportsLibrary } = getFileKindConfig(kind)
 
   const selectFile = (url: string) => {

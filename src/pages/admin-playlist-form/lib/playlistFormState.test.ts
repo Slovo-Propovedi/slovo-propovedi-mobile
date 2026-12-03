@@ -1,4 +1,4 @@
-import { playlistsMocks } from 'shared/api/generated'
+import { coversMocks, playlistsMocks } from 'shared/api/generated'
 import {
   buildCreatePlaylistDto,
   buildUpdatePlaylistDto,
@@ -9,6 +9,7 @@ import {
 
 const BASE_VALUES: PlaylistFormValues = {
   artwork: '  https://cdn.example/cover.jpg  ',
+  coverId: null,
   description: '',
   selectedSectionIds: [],
   selectedSermonIds: [],
@@ -35,11 +36,13 @@ describe('playlistFormState', () => {
         },
       ]
       initial.sermons = [initial.sermons[0]]
+      initial.cover = coversMocks.getCoversControllerCreateResponseMock({ id: 'cover-1' })
 
       const values = initialFormValues(initial)
 
       expect(values.title).toEqual('Плейлист')
       expect(values.description).toEqual('Описание')
+      expect(values.coverId).toEqual('cover-1')
       expect(values.selectedSectionIds).toEqual(['s1'])
       expect(values.selectedSermonIds).toEqual([initial.sermons[0].id])
     })
@@ -49,6 +52,7 @@ describe('playlistFormState', () => {
 
       expect(values).toEqual({
         artwork: '',
+        coverId: null,
         description: '',
         selectedSectionIds: [],
         selectedSermonIds: [],
@@ -64,6 +68,12 @@ describe('playlistFormState', () => {
       expect(dto.title).toEqual('Воскресные проповеди')
       expect(dto.artwork).toEqual('https://cdn.example/cover.jpg')
       expect(dto.description).toBeNull()
+    })
+
+    test('sends the attached coverId', () => {
+      const dto = buildCreatePlaylistDto({ ...BASE_VALUES, coverId: 'cover-1' })
+
+      expect(dto.coverId).toEqual('cover-1')
     })
   })
 
@@ -84,6 +94,12 @@ describe('playlistFormState', () => {
 
       expect(dto.sermonsIds).toEqual(['m2', 'm1'])
       expect(dto.sectionsIds).toEqual(['s2', 's1'])
+    })
+
+    test('sends the attached coverId', () => {
+      expect(buildUpdatePlaylistDto({ ...BASE_VALUES, coverId: 'cover-2' }).coverId).toEqual(
+        'cover-2',
+      )
     })
   })
 

@@ -1,4 +1,5 @@
 import { type APITypes } from 'shared/api'
+import { coversMocks } from 'shared/api/generated'
 import { initialFormValues, type SermonFormValues } from './sermonFormInitialValues'
 import {
   applyChapterEndChange,
@@ -50,6 +51,13 @@ describe('initialFormValues', () => {
     expect(values.verseStart).toBe('16')
     expect(values.verseEnd).toBe('18')
     expect(values.verseText).toBe('')
+  })
+
+  test('prefills coverId from the nested cover', () => {
+    const cover = coversMocks.getCoversControllerCreateResponseMock({ id: 'cover-1' })
+
+    expect(initialFormValues(entity({ cover })).coverId).toBe('cover-1')
+    expect(initialFormValues(entity()).coverId).toBeNull()
   })
 })
 
@@ -135,6 +143,7 @@ describe('buildCreateSermonDto', () => {
       audioUrl: null,
       book: null,
       chapter: null,
+      coverId: null,
       description: null,
       playlistsIds: [],
       textFileUrl: null,
@@ -142,6 +151,12 @@ describe('buildCreateSermonDto', () => {
       verse: 16,
       youtubeUrl: null,
     })
+  })
+
+  test('sends the attached coverId', () => {
+    const dto = buildCreateSermonDto(baseValues({ coverId: 'cover-1' }))
+
+    expect(dto.coverId).toBe('cover-1')
   })
 
   test('keeps chapter and verse when filled', () => {
@@ -160,5 +175,9 @@ describe('buildUpdateSermonDto', () => {
 
     expect(dto.playlistsIds).toEqual([])
     expect(dto.book).toBeNull()
+  })
+
+  test('sends the attached coverId', () => {
+    expect(buildUpdateSermonDto(baseValues({ coverId: 'cover-2' })).coverId).toBe('cover-2')
   })
 })

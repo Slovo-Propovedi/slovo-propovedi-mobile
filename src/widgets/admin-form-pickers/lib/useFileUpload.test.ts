@@ -80,4 +80,23 @@ describe('useFileUpload', () => {
     expect(result.current.error).toBe(UPLOAD_ERROR_MESSAGE)
     expect(mockShowToast).toHaveBeenCalledWith(expect.anything(), UPLOAD_ERROR_MESSAGE)
   })
+
+  test('surfaces both the uploaded fileName and fileUrl', async () => {
+    mockGetDocumentAsync.mockResolvedValue({ assets: [pickedAsset(IMAGE_NAME)], canceled: false })
+    mockUploadSermonFile.mockResolvedValue({
+      fileName: IMAGE_NAME,
+      fileUrl: `https://cdn.test/${IMAGE_NAME}`,
+    })
+
+    const onUploaded = jest.fn()
+    const { result } = await renderUpload('image', onUploaded)
+    await act(async () => {
+      await result.current.pickAndUpload()
+    })
+
+    expect(onUploaded).toHaveBeenCalledWith({
+      fileName: IMAGE_NAME,
+      fileUrl: `https://cdn.test/${IMAGE_NAME}`,
+    })
+  })
 })

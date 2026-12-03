@@ -25,6 +25,7 @@ export const AdminPlaylistCreateScreen = () => {
   const parsedSermons = parsePublishSermonsParam(params.sermons)
   const presetValues: PlaylistFormValues = {
     artwork: '',
+    coverId: null,
     description: '',
     selectedSectionIds: [],
     selectedSermonIds:

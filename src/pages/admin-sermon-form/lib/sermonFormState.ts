@@ -112,6 +112,7 @@ const buildCommonFields = (values: SermonFormValues) => ({
   audioUrl: values.audioUrl.trim() || null,
   book: values.book.trim() || null,
   chapter: parseChapter(values.chapterStart, values.chapterEnd) ?? null,
+  coverId: values.coverId,
   description: values.description.trim() || null,
   playlistsIds: values.selectedPlaylistIds,
   textFileUrl: values.textFileUrl.trim() || null,

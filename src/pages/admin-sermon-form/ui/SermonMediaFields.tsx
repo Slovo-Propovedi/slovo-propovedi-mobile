@@ -32,7 +32,14 @@ export const SermonMediaFields = ({
   return (
     <View style={styles.block}>
       <Text style={[styles.blockTitle, { color: currentTheme.text }]}>Медиа</Text>
-      <CoverPicker value={values.artwork} onChange={value => onChange('artwork', value)} />
+      <CoverPicker
+        value={values.artwork}
+        coverId={values.coverId}
+        onChange={({ artwork, coverId }) => {
+          onChange('artwork', artwork)
+          onChange('coverId', coverId)
+        }}
+      />
       <EditableUrlField
         label='YouTube (URL)'
         hint='Необязательно.'

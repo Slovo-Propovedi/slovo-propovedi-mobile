@@ -5,7 +5,7 @@ import {
   getFileKindSuccessMessage,
   isAllowedExtension,
 } from 'widgets/admin-form-pickers'
-import { uploadSermonFile } from 'shared/api'
+import { coversApi, uploadSermonFile } from 'shared/api'
 import { getErrorMessage } from 'shared/lib/error-utils'
 import { type AdminFileKind, detectFileKind } from 'shared/lib/file-drop'
 import { showToast } from 'shared/model'
@@ -55,7 +55,9 @@ const collectClassifiedFiles = (files: File[]): ClassifiedFile[] => {
 /**
  * Загружает файлы, брошенные на форму проповеди: раскладывает их по видам
  * (обложка/аудио/текст) и грузит тем же `uploadSermonFile`, что и кнопки
- * «Загрузить». Неизвестные типы молча игнорируются.
+ * «Загрузить». Изображение дополнительно создаёт обложку (`POST /covers`),
+ * чтобы действовал тот же автоматический путь, что и у `CoverPicker`.
+ * Неизвестные типы молча игнорируются.
  * @param onChange - Сеттер поля формы, принимающий URL загруженного файла.
  */
 export const useDroppedMediaUpload = (onChange: UpdateField) => {
@@ -91,7 +93,14 @@ export const useDroppedMediaUpload = (onChange: UpdateField) => {
               { mimeType: file.type, name: file.name, size: file.size, uri: objectUrl },
               { onProgress: progress => setStatus(previous => ({ ...previous, progress })) },
             )
+            const cover =
+              kind === 'image'
+                ? await coversApi
+                    .getCovers()
+                    .coversControllerCreate({ fileName: uploaded.fileName })
+                : null
             onChange(FIELD_BY_KIND[kind], uploaded.fileUrl)
+            if (cover) onChange('coverId', cover.id)
             showToastAction(getFileKindSuccessMessage(kind))
           } finally {
             URL.revokeObjectURL(objectUrl)
