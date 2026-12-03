@@ -117,6 +117,26 @@ describe('useCovers', () => {
     await waitFor(() => expect(mockFetchPage).toHaveBeenLastCalledWith('Пасха', 0, 'uploadedAt'))
   })
 
+  test('resets the filtered catalog when the search is cleared', async () => {
+    mockFetchPage.mockResolvedValue(page([]))
+
+    const { result } = await renderHookWithProviders(() => useCovers())
+    await waitFor(() => expect(result.current.isLoading).toBe(false))
+
+    await act(async () => {
+      result.current.setSearch('Пасха')
+      jest.advanceTimersByTime(400)
+    })
+    await waitFor(() => expect(mockFetchPage).toHaveBeenLastCalledWith('Пасха', 0, 'uploadedAt'))
+
+    await act(async () => {
+      result.current.setSearch('')
+      jest.advanceTimersByTime(400)
+    })
+
+    await waitFor(() => expect(mockFetchPage).toHaveBeenLastCalledWith('', 0, 'uploadedAt'))
+  })
+
   test('drops an in-flight loadMore page after a debounced search bumps the generation', async () => {
     const stalePage = deferred<ReturnType<typeof page>>()
     mockFetchPage

@@ -46,7 +46,7 @@ export const useCoversFilters = () => {
     [sortBy, startNewGeneration],
   )
 
-  const debouncedSetQuery = useDebounce(changeQuery, SEARCH_DEBOUNCE_MS, [])
+  const debouncedSetQuery = useDebounce(changeQuery, SEARCH_DEBOUNCE_MS, [query])
 
   useEffect(() => {
     debouncedSetQuery(search)
