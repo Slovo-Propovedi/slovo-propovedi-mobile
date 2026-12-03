@@ -1,17 +1,15 @@
-import Ionicons from '@expo/vector-icons/Ionicons'
 import { Image } from 'expo-image'
 import { useEffect } from 'react'
-import { Modal, Pressable, View } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useTheme } from 'shared/ui/theme'
-import { styles } from './styles'
+import { scheduleOnRN } from 'react-native-worklets'
+import { FullscreenOverlay } from './FullscreenOverlay'
+import { overlayStyles } from './overlayStyles'
 
 const MIN_SCALE = 1
 const MAX_SCALE = 4
 const DOUBLE_TAP_SCALE = 2
-const CLOSE_LABEL = 'Закрыть просмотр'
+const IMAGE_LABEL = 'Обложка'
 
 export const CoverZoomViewer = ({
   onClose,
@@ -22,8 +20,6 @@ export const CoverZoomViewer = ({
   uri: string
   visible: boolean
 }) => {
-  const { currentTheme } = useTheme()
-  const { top } = useSafeAreaInsets()
   const scale = useSharedValue(1)
   const translateX = useSharedValue(0)
   const translateY = useSharedValue(0)
@@ -60,6 +56,11 @@ export const CoverZoomViewer = ({
         translateY.value = withTiming(0)
       }
     })
+
+  const singleTap = Gesture.Tap().onEnd(() => {
+    'worklet'
+    scheduleOnRN(onClose)
+  })
   /* eslint-enable react-hooks/immutability -- end of the intentional shared-value mutation block */
 
   const imageStyle = useAnimatedStyle(() => ({
@@ -71,35 +72,19 @@ export const CoverZoomViewer = ({
   }))
 
   return (
-    <Modal transparent visible={visible} animationType='fade' onRequestClose={onClose}>
-      <View style={styles.zoomRoot}>
-        <Pressable
-          onPress={onClose}
-          style={styles.backdrop}
-          accessibilityRole='button'
-          accessibilityLabel={CLOSE_LABEL}
-        />
-        <View pointerEvents='box-none' style={styles.zoomBackdrop}>
-          <GestureDetector gesture={Gesture.Simultaneous(pinch, pan, doubleTap)}>
-            <Animated.View style={[styles.backdrop, imageStyle]}>
-              <Image
-                source={{ uri }}
-                contentFit='contain'
-                style={styles.zoomImage}
-                accessibilityLabel='Обложка'
-              />
-            </Animated.View>
-          </GestureDetector>
-        </View>
-        <Pressable
-          onPress={onClose}
-          accessibilityRole='button'
-          accessibilityLabel={CLOSE_LABEL}
-          style={[styles.zoomClose, { top: top + 12 }]}
-        >
-          <Ionicons size={24} name='close' color={currentTheme.onPrimary} />
-        </Pressable>
-      </View>
-    </Modal>
+    <FullscreenOverlay visible={visible} onClose={onClose}>
+      <GestureDetector
+        gesture={Gesture.Simultaneous(pinch, pan, Gesture.Exclusive(doubleTap, singleTap))}
+      >
+        <Animated.View testID='cover-zoom-canvas' style={[overlayStyles.canvas, imageStyle]}>
+          <Image
+            source={{ uri }}
+            contentFit='contain'
+            style={overlayStyles.image}
+            accessibilityLabel={IMAGE_LABEL}
+          />
+        </Animated.View>
+      </GestureDetector>
+    </FullscreenOverlay>
   )
 }

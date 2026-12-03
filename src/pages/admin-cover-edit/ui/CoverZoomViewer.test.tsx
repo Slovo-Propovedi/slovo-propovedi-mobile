@@ -1,4 +1,5 @@
 import { fireEvent, screen } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
 import { renderWithProviders } from 'shared/mocks'
 import { CoverZoomViewer } from './CoverZoomViewer'
 
@@ -11,7 +12,21 @@ describe('<CoverZoomViewer>', () => {
     const onClose = jest.fn()
     await renderWithProviders(<CoverZoomViewer visible uri={URI} onClose={onClose} />)
 
-    expect(screen.getByLabelText(IMAGE_LABEL).props.source).toEqual({ uri: URI })
+    const image = screen.getByLabelText(IMAGE_LABEL)
+    expect(image.props.source).toEqual({ uri: URI })
+
+    // Regression: the image canvas must fill the screen absolutely and start at
+    // scale 1. The old flex canvas inside a centered container collapsed its
+    // width to zero, leaving only the black backdrop visible.
+    const canvas = StyleSheet.flatten(screen.getByTestId('cover-zoom-canvas').props.style)
+    expect(canvas).toMatchObject({
+      bottom: 0,
+      left: 0,
+      position: 'absolute',
+      right: 0,
+      top: 0,
+    })
+    expect(canvas.transform).toEqual([{ translateX: 0 }, { translateY: 0 }, { scale: 1 }])
 
     await fireEvent.press(screen.getAllByLabelText(CLOSE_LABEL)[0])
 
