@@ -1,6 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import { renderWithProviders } from 'shared/mocks'
+import { GLASS } from 'shared/ui'
 import { CoverZoomViewer } from './CoverZoomViewer'
 
 const URI = 'https://cdn.test/cover.jpg'
@@ -39,6 +40,10 @@ describe('<CoverZoomViewer>', () => {
 
     const closeButton = screen.getAllByLabelText(CLOSE_LABEL).at(-1)
     if (!closeButton) throw new Error('close button is missing')
+
+    const glassLayers =
+      screen.root?.queryAll(instance => instance.props.intensity === GLASS.blur.intensity) ?? []
+    expect(glassLayers.length).toBeGreaterThan(0)
 
     await fireEvent.press(closeButton)
 

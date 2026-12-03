@@ -83,7 +83,7 @@ export const AdminCoverEditScreen = () => {
             isRecalculating={isRecalculating}
             onChangeComponents={setComponents}
             pendingBlurhash={edit.pendingBlurhash}
-            isEyedropperBusy={eyedropper.isLoading}
+            preparingField={sampling.preparingField}
             samplingField={sampling.session?.field ?? null}
             onRecalculate={() => void recalculate(components)}
             onToggleEyedropper={field => void sampling.toggle(field)}
@@ -102,6 +102,7 @@ export const AdminCoverEditScreen = () => {
             onClose={sampling.close}
             sample={eyedropper.sample}
             onConfirm={sampling.confirm}
+            mode={sampling.session.mode}
             buffer={sampling.session.buffer}
             initialColor={edit.drafts[sampling.session.field] ?? FALLBACK_COLOR}
           />

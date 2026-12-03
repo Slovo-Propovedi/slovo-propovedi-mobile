@@ -6,10 +6,11 @@ import {
   readBufferColor,
   type SamplingBuffer,
 } from './samplingBuffer'
+import { unzoomPoint } from './samplingZoom'
 
 interface LiveSampling {
   finish: () => Promise<void>
-  move: (x: number, y: number) => void
+  move: (x: number, y: number, scale?: number) => void
 }
 
 /**
@@ -43,7 +44,11 @@ export const useLiveSampling = ({
 
   /* eslint-disable react-hooks/immutability -- Reanimated shared value: intentional .value mutation from JS callbacks scheduled by the gesture */
   const move = useCallback(
-    (x: number, y: number) => {
+    (x: number, y: number, scale = 1) => {
+      // The displayed image is scaled from its centre: undo that transform
+      // before mapping the touch onto a source pixel.
+      const point = unzoomPoint({ x, y }, { x: containerWidth / 2, y: containerHeight / 2 }, scale)
+
       lastPoint.current = pointToImagePixel(
         {
           containerHeight,
@@ -51,7 +56,7 @@ export const useLiveSampling = ({
           imageHeight: buffer.sourceHeight,
           imageWidth: buffer.sourceWidth,
         },
-        { x, y },
+        point,
       )
 
       const livePixel = pointToImagePixel(
@@ -61,7 +66,7 @@ export const useLiveSampling = ({
           imageHeight: buffer.height,
           imageWidth: buffer.width,
         },
-        { x, y },
+        point,
       )
       if (!livePixel) return
 
@@ -78,12 +83,17 @@ export const useLiveSampling = ({
     const pixel = lastPoint.current
     if (!pixel) return
 
-    const hex = await sample(pixel)
+    // The buffer may describe a sub-region (the bottom strip): offset the
+    // region pixel back into original-image coordinates before the 1×1 crop.
+    const hex = await sample({
+      x: pixel.x + buffer.sourceLeft,
+      y: pixel.y + buffer.sourceTop,
+    })
     if (!hex) return
 
     color.value = hex
     onColorChange(hex)
-  }, [color, onColorChange, sample])
+  }, [buffer.sourceLeft, buffer.sourceTop, color, onColorChange, sample])
   /* eslint-enable react-hooks/immutability -- end of the intentional shared-value mutation block */
 
   return { finish, move }

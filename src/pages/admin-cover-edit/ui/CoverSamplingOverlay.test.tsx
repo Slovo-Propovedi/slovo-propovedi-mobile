@@ -1,10 +1,14 @@
 import { act, fireEvent, screen } from '@testing-library/react-native'
+import * as Reanimated from 'react-native-reanimated'
 import { renderWithProviders } from 'shared/mocks'
+import { usePersistentSharedValue } from 'shared/mocks/usePersistentSharedValue'
+import { type SamplingBuffer, type SamplingMode } from '../lib/samplingBuffer'
 import { CoverSamplingOverlay } from './CoverSamplingOverlay'
 import { FULLSCREEN_CLOSE_LABEL } from './FullscreenOverlay'
 
 const CONFIRM_LABEL = 'Подтвердить цвет'
 const CANCEL_LABEL = 'Отмена'
+const ZOOM_IN_LABEL = 'Увеличить'
 const SURFACE_LABEL = 'sampling-surface'
 const URI = 'https://cdn.test/cover.jpg'
 const SURFACE_LAYOUT = { height: 100, width: 200, x: 0, y: 0 }
@@ -13,6 +17,22 @@ const RIGHT_HALF = { x: 150, y: 50 }
 const EXPECTED_PIXEL = { x: 1, y: 0 }
 const LIVE_COLOR = '#0000ff'
 
+// 4×1 buffer: red, green, blue, yellow. At 2× a touch at x=175 reads the third
+// pixel (blue) instead of the fourth (yellow) it hits at 1×.
+const WIDE_BUFFER: SamplingBuffer = {
+  data: Uint8Array.from([255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 0, 255]),
+  height: 1,
+  sourceHeight: 1,
+  sourceLeft: 0,
+  sourceTop: 0,
+  sourceWidth: 4,
+  width: 4,
+}
+
+const ZOOMED_POINT = { x: 175, y: 25 }
+const ZOOMED_COLOR = '#0000ff'
+const ZOOMED_PIXEL = { x: 2, y: 0 }
+
 const { __gestureMock } = jest.requireMock('react-native-gesture-handler') as {
   __gestureMock: {
     pan: () => Record<string, ((...args: unknown[]) => unknown) | undefined>
@@ -20,15 +40,27 @@ const { __gestureMock } = jest.requireMock('react-native-gesture-handler') as {
   }
 }
 
-const buffer = {
+const buffer: SamplingBuffer = {
   data: Uint8Array.from([255, 0, 0, 255, 0, 0, 255, 255]),
   height: 1,
   sourceHeight: 1,
+  sourceLeft: 0,
+  sourceTop: 0,
   sourceWidth: 2,
   width: 2,
 }
 
-const renderOverlay = async (initialColor = '#123456') => {
+const STRIP_BUFFER: SamplingBuffer = { ...buffer, sourceTop: 9 }
+
+const renderOverlay = async ({
+  initialColor = '#123456',
+  mode = 'full',
+  samplingBuffer = buffer,
+}: {
+  initialColor?: string
+  mode?: SamplingMode
+  samplingBuffer?: SamplingBuffer
+} = {}) => {
   const onClose = jest.fn()
   const onConfirm = jest.fn()
   const sample = jest.fn().mockResolvedValue(null)
@@ -36,10 +68,11 @@ const renderOverlay = async (initialColor = '#123456') => {
   await renderWithProviders(
     <CoverSamplingOverlay
       uri={URI}
-      buffer={buffer}
+      mode={mode}
       sample={sample}
       onClose={onClose}
       onConfirm={onConfirm}
+      buffer={samplingBuffer}
       initialColor={initialColor}
     />,
   )
@@ -60,7 +93,14 @@ const runPan = async (handler: 'onBegin' | 'onEnd', point = RIGHT_HALF) => {
 }
 
 describe('<CoverSamplingOverlay>', () => {
-  beforeEach(() => __gestureMock.reset())
+  beforeEach(() => {
+    __gestureMock.reset()
+    jest
+      .spyOn(Reanimated, 'useSharedValue')
+      .mockImplementation(usePersistentSharedValue as unknown as typeof Reanimated.useSharedValue)
+  })
+
+  afterEach(() => jest.restoreAllMocks())
 
   test('samples the live color under the finger and enables confirm', async () => {
     const { onConfirm } = await renderOverlay()
@@ -72,7 +112,7 @@ describe('<CoverSamplingOverlay>', () => {
 
     expect(screen.getByRole('button', { name: CONFIRM_LABEL })).not.toBeDisabled()
 
-    fireEvent.press(screen.getByLabelText(CONFIRM_LABEL))
+    await fireEvent.press(screen.getByLabelText(CONFIRM_LABEL))
 
     expect(onConfirm).toHaveBeenCalledWith(LIVE_COLOR)
   })
@@ -93,7 +133,7 @@ describe('<CoverSamplingOverlay>', () => {
     const cancel = screen.getByRole('button', { name: CANCEL_LABEL })
     expect(cancel).not.toBeDisabled()
 
-    fireEvent.press(cancel)
+    await fireEvent.press(cancel)
 
     expect(onClose).toHaveBeenCalledTimes(1)
     expect(onConfirm).not.toHaveBeenCalled()
@@ -102,9 +142,44 @@ describe('<CoverSamplingOverlay>', () => {
   test('closes without committing from the backdrop', async () => {
     const { onClose, onConfirm } = await renderOverlay()
 
-    fireEvent.press(screen.getAllByLabelText(FULLSCREEN_CLOSE_LABEL)[0])
+    await fireEvent.press(screen.getAllByLabelText(FULLSCREEN_CLOSE_LABEL)[0])
 
     expect(onClose).toHaveBeenCalledTimes(1)
     expect(onConfirm).not.toHaveBeenCalled()
+  })
+
+  test('samples from the strip region and offsets the precise crop', async () => {
+    const { onConfirm, sample } = await renderOverlay({
+      mode: 'strip',
+      samplingBuffer: STRIP_BUFFER,
+    })
+    await layOutSurface()
+
+    expect(screen.getByLabelText('Нижняя полоса обложки')).toBeTruthy()
+
+    await runPan('onBegin')
+    await runPan('onEnd')
+
+    expect(sample).toHaveBeenCalledWith({ x: 1, y: 9 })
+
+    await fireEvent.press(screen.getByLabelText(CONFIRM_LABEL))
+    expect(onConfirm).toHaveBeenCalledWith(LIVE_COLOR)
+  })
+
+  test('samples the correct pixel through a 2× zoom', async () => {
+    const { onConfirm, sample } = await renderOverlay({ samplingBuffer: WIDE_BUFFER })
+    await layOutSurface()
+
+    await fireEvent.press(screen.getByLabelText(ZOOM_IN_LABEL))
+    await fireEvent.press(screen.getByLabelText(ZOOM_IN_LABEL))
+    expect(screen.getByText('2x')).toBeTruthy()
+
+    await runPan('onBegin', ZOOMED_POINT)
+    await runPan('onEnd', ZOOMED_POINT)
+
+    expect(sample).toHaveBeenCalledWith(ZOOMED_PIXEL)
+
+    await fireEvent.press(screen.getByLabelText(CONFIRM_LABEL))
+    expect(onConfirm).toHaveBeenCalledWith(ZOOMED_COLOR)
   })
 })

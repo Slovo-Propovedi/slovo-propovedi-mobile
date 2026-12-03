@@ -42,6 +42,15 @@ describe('squareOriginFor', () => {
   test('keeps the above-left square inside the image', () => {
     expect(squareOriginFor(290, 290, SQUARE, SQUARE, 300, 300)).toEqual({ left: 224, top: 224 })
   })
+
+  test('uses the worklet-safe literal default gap of 12 px', () => {
+    // Regression: `gap = SQUARE_GAP` referenced a module binding only from the
+    // default parameter, which the Reanimated babel plugin does not capture, so
+    // the UI thread crashed with `Property 'SQUARE_GAP' doesn't exist`.
+    expect(squareOriginFor(200, 200, SQUARE, SQUARE, 400, 400)).toEqual(
+      squareOriginFor(200, 200, SQUARE, SQUARE, 400, 400, 12),
+    )
+  })
 })
 
 describe('pointInRect', () => {

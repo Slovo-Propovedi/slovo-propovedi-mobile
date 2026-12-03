@@ -1,9 +1,11 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { coversMocks } from 'shared/api/generated'
 import { renderWithProviders } from 'shared/mocks'
 import { AdminCoverEditScreen } from './AdminCoverEditScreen'
 
 const SAMPLING_CONFIRM_LABEL = 'sampling-confirm'
+const PRIMARY_PIPETTE = 'Пипетка: Основной цвет'
+const BOTTOM_PIPETTE = 'Пипетка: Цвет нижней полосы'
 
 jest.mock('shared/ui/inset-sync', () => {
   const actual = jest.requireActual('shared/ui/inset-sync')
@@ -232,7 +234,7 @@ describe('<AdminCoverEditScreen>', () => {
     mockUpdate.mockResolvedValue(updated)
 
     await renderScreen()
-    await fireEvent.press(screen.getByLabelText('Пипетка: Основной цвет'))
+    await fireEvent.press(screen.getByLabelText(PRIMARY_PIPETTE))
     await screen.findByLabelText(SAMPLING_CONFIRM_LABEL)
 
     await fireEvent.press(screen.getByLabelText('preview-change'))
@@ -249,7 +251,7 @@ describe('<AdminCoverEditScreen>', () => {
     mockUpdate.mockResolvedValue(cover)
 
     await renderScreen()
-    await fireEvent.press(screen.getByLabelText('Пипетка: Основной цвет'))
+    await fireEvent.press(screen.getByLabelText(PRIMARY_PIPETTE))
     await screen.findByLabelText(SAMPLING_CONFIRM_LABEL)
     await fireEvent.press(screen.getByLabelText(SAMPLING_CONFIRM_LABEL))
     await fireEvent.press(screen.getByLabelText('Сохранить'))
@@ -260,6 +262,48 @@ describe('<AdminCoverEditScreen>', () => {
         primaryColor: '#abcdef',
       }),
     )
+  })
+
+  test('spins only the primary pipette while the primary color prepares', async () => {
+    mockFindOne.mockResolvedValue(buildCover())
+    let resolvePrepare: (value: unknown) => void = () => {}
+    mockPrepare.mockImplementation(
+      () =>
+        new Promise(resolve => {
+          resolvePrepare = resolve
+        }),
+    )
+
+    await renderScreen()
+    await fireEvent.press(screen.getByLabelText(PRIMARY_PIPETTE))
+
+    expect(screen.getByLabelText(PRIMARY_PIPETTE)).toBeDisabled()
+    expect(screen.getByLabelText(BOTTOM_PIPETTE)).not.toBeDisabled()
+
+    await act(async () => {
+      resolvePrepare({})
+    })
+  })
+
+  test('spins only the bottom pipette while the bottom color prepares', async () => {
+    mockFindOne.mockResolvedValue(buildCover())
+    let resolvePrepare: (value: unknown) => void = () => {}
+    mockPrepare.mockImplementation(
+      () =>
+        new Promise(resolve => {
+          resolvePrepare = resolve
+        }),
+    )
+
+    await renderScreen()
+    await fireEvent.press(screen.getByLabelText(BOTTOM_PIPETTE))
+
+    expect(screen.getByLabelText(BOTTOM_PIPETTE)).toBeDisabled()
+    expect(screen.getByLabelText(PRIMARY_PIPETTE)).not.toBeDisabled()
+
+    await act(async () => {
+      resolvePrepare({})
+    })
   })
 
   test('trims an edited label and sends it in the PATCH body', async () => {

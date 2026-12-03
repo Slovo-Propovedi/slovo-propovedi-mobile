@@ -20,8 +20,11 @@ export const SAMPLING_MARGIN = 16
 export const SAMPLING_ISLAND_WIDTH = SAMPLING_BUTTON_SIZE * 2 + SAMPLING_BUTTON_GAP
 
 // Distance between the finger and the floating square's nearest corner: the
-// square must never sit directly under the finger that is sampling.
-const SQUARE_GAP = 12
+// square must never sit directly under the finger that is sampling. The value
+// is repeated inside the worklet's default parameter below because the
+// Reanimated babel plugin does not capture a module binding referenced only by a
+// default-parameter expression: `gap = SQUARE_GAP` crashed the UI thread with
+// `Property 'SQUARE_GAP' doesn't exist`.
 
 /**
  * Fits an image into a container the way `contentFit='contain'` does, keeping
@@ -68,7 +71,7 @@ export const squareOriginFor = (
   squareHeight: number,
   imageWidth: number,
   imageHeight: number,
-  gap = SQUARE_GAP,
+  gap = 12,
 ): SquareOrigin => {
   'worklet'
 

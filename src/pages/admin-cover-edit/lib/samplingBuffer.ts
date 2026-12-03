@@ -10,10 +10,17 @@ export interface PixelPoint {
 export interface SamplingBuffer {
   data: Uint8Array
   height: number
+  /** Height of the sampled source region (the whole image or the bottom strip). */
   sourceHeight: number
+  /** Source x of the region's top-left corner (always 0 today). */
+  sourceLeft: number
+  /** Source y of the region's top-left corner: 0 for the full image, strip top for a strip. */
+  sourceTop: number
   sourceWidth: number
   width: number
 }
+
+export type SamplingMode = 'full' | 'strip'
 
 interface DisplayGeometry {
   containerHeight: number

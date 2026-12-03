@@ -1,7 +1,12 @@
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
 import { decode } from 'jpeg-js'
 import { base64ToBytes } from 'shared/lib/base64'
-import { type PixelPoint, rgbaToHex, type SamplingBuffer } from './samplingBuffer'
+import {
+  type PixelPoint,
+  rgbaToHex,
+  type SamplingBuffer,
+  type SamplingMode,
+} from './samplingBuffer'
 
 // Client-side pixel work for the eyedropper is limited to reading colors: one
 // low-resolution JPEG pass gives a fast in-memory buffer for live sampling, and a
@@ -11,6 +16,15 @@ import { type PixelPoint, rgbaToHex, type SamplingBuffer } from './samplingBuffe
 const SAMPLING_WIDTH = 160
 const JPEG_QUALITY = 0.8
 
+// The bottomColor row samples from the bottom tenth of the image's pixel
+// height (rounded, minimum 1 px), cropped before downscaling. The server
+// computes bottomColor from the bottom 10 source rows; this strip is only a
+// manual-picking aid, and the chosen colour is PATCHed as-is.
+const BOTTOM_STRIP_RATIO = 0.1
+
+const bottomStripHeight = (sourceHeight: number): number =>
+  Math.max(1, Math.round(sourceHeight * BOTTOM_STRIP_RATIO))
+
 const decodeBase64Jpeg = (base64: string | undefined) => {
   if (!base64) throw new Error('Image manipulator returned no base64 payload')
 
@@ -19,16 +33,27 @@ const decodeBase64Jpeg = (base64: string | undefined) => {
 
 /**
  * Loads the cover once at ~160 px wide and decodes it to an RGBA buffer so the
- * live eyedropper reads colors without a native round-trip per frame.
+ * live eyedropper reads colors without a native round-trip per frame. In strip
+ * mode only the image's bottom tenth is prepared and reported as the region.
  * @param uri - Cover image URI.
+ * @param mode - Full image or the bottom strip used by the bottomColor row.
  */
-export const loadSamplingBuffer = async (uri: string): Promise<SamplingBuffer> => {
+export const loadSamplingBuffer = async (
+  uri: string,
+  mode: SamplingMode = 'full',
+): Promise<SamplingBuffer> => {
   const context = ImageManipulator.manipulate(uri)
 
   try {
     const source = await context.renderAsync()
+    const stripHeight = mode === 'strip' ? bottomStripHeight(source.height) : source.height
+    const sourceTop = source.height - stripHeight
+    const prepared =
+      mode === 'strip'
+        ? context.crop({ height: stripHeight, originX: 0, originY: sourceTop, width: source.width })
+        : context
     const target =
-      source.width > SAMPLING_WIDTH ? context.resize({ width: SAMPLING_WIDTH }) : context
+      source.width > SAMPLING_WIDTH ? prepared.resize({ width: SAMPLING_WIDTH }) : prepared
     const rendered = await target.renderAsync()
 
     try {
@@ -42,7 +67,9 @@ export const loadSamplingBuffer = async (uri: string): Promise<SamplingBuffer> =
       return {
         data: decoded.data,
         height: decoded.height,
-        sourceHeight: source.height,
+        sourceHeight: stripHeight,
+        sourceLeft: 0,
+        sourceTop,
         sourceWidth: source.width,
         width: decoded.width,
       }

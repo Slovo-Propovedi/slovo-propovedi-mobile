@@ -15,9 +15,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Wide layout (tablet/desktop): the mini-player's «Sermon text» button is no longer inert — tapping it opens the «Coming soon» dialog (the same one the locked Read tab shows), while the button stays dimmed until the reading section ships
 - Sermon and playlist forms now attach covers automatically: picking an image from the media library or uploading one creates the cover on the server (idempotent by file name), and its id is saved with the entity — manual URL entry stays artwork-only, and the cover can be detached without clearing the artwork
 - The fullscreen cover eyedropper's glass island now holds confirm and cancel buttons side by side: the checkmark commits the sampled colour and stays disabled until one exists, while the cross closes the overlay and leaves the row colour unchanged
+- The bottom-colour eyedropper now shows only the cover's bottom strip, and both sampling modes gain a bottom-centre zoom island (1×–4×) whose scale is honoured by the pixel mapping
 
 ### Changed
 
+- The fullscreen cover preview and BlurHash preview close from a round glass island in the top-right, matching the sampling controls instead of a plain dark circle
+- The admin covers catalog opens from its cached first page instantly and without a spinner, then revalidates in the background: the cache is keyed by the current search and sort (up to 50 combinations), a failed revalidation keeps the cached grid and the first open on the default search shows it too
 - Playlists open instantly and return from the «Слушать» tab without refetching: the caller hands the already-loaded cover, colour and sermon list to the detail screen so content paints on the first frame, per-playlist snapshots are cached for later opens and revalidated quietly in the background, and returning from another tab no longer re-reads storage, re-resolves the playlist or re-scans the audio cache
 - Focusing the playlist search field with text already in it now selects the whole query (the same mechanism as the search page field), and the first caret move releases the selection so later taps place the caret normally
 - Searching inside a playlist keeps the tab-bar island and the mini-player under the keyboard while the pill is focused, on native and web, matching the search page instead of letting the islands rise over the filtered list
@@ -40,6 +43,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Preparing the colour for one row no longer spins both pipettes: the busy state is keyed to the row that is actually preparing
+- The fullscreen eyedropper no longer crashes on touch: the floating colour square's default finger gap is a literal inside the worklet, so the UI thread no longer throws `Property 'SQUARE_GAP' doesn't exist`
 - The admin covers catalog no longer sits on its spinner forever: the debounced search echo on mount no longer invalidates the in-flight first page when the request takes longer than 400 ms, so covers appear as soon as the server answers
 - Android https App Links now belong to the production build alone: the verified-domain filter is declared only by the prod flavor, so an installed dev build no longer competes for app.slovo-propovedi.ru links
 - The fullscreen cover eyedropper now responds to touch: its gesture surface and the palette's hue/brightness controls are wrapped in a gesture root inside their native modals, so the floating colour square appears while dragging and panning reaches the wheel again — previously a modal opened its own view hierarchy and silently dropped every gesture

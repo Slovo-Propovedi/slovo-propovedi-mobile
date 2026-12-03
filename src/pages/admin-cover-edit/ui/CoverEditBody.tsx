@@ -19,7 +19,6 @@ export const CoverEditBody = ({
   aspectRatio,
   components,
   drafts,
-  isEyedropperBusy,
   isRecalculating,
   onChangeColor,
   onChangeComponents,
@@ -27,13 +26,13 @@ export const CoverEditBody = ({
   onRecalculate,
   onToggleEyedropper,
   pendingBlurhash,
+  preparingField,
   previewBlurhash,
   samplingField,
 }: {
   aspectRatio: null | number
   components: BlurhashComponents
   drafts: CoverDrafts
-  isEyedropperBusy: boolean
   isRecalculating: boolean
   onChangeColor: (field: keyof CoverDrafts, color: null | string) => void
   onChangeComponents: (components: BlurhashComponents) => void
@@ -41,6 +40,7 @@ export const CoverEditBody = ({
   onRecalculate: () => void
   onToggleEyedropper: (field: keyof CoverDrafts) => void
   pendingBlurhash: null | string
+  preparingField: keyof CoverDrafts | null
   previewBlurhash: null | string
   samplingField: keyof CoverDrafts | null
 }) => {
@@ -56,8 +56,8 @@ export const CoverEditBody = ({
           color={drafts.primaryColor}
           isSampling={samplingField === 'primaryColor'}
           onOpenPalette={() => onOpenPalette('primaryColor')}
+          isEyedropperBusy={preparingField === 'primaryColor'}
           onChange={color => onChangeColor('primaryColor', color)}
-          isEyedropperBusy={isEyedropperBusy && samplingField === null}
           onToggleEyedropper={() => onToggleEyedropper('primaryColor')}
         />
         <ColorRow
@@ -65,9 +65,9 @@ export const CoverEditBody = ({
           color={drafts.bottomColor}
           isSampling={samplingField === 'bottomColor'}
           onOpenPalette={() => onOpenPalette('bottomColor')}
+          isEyedropperBusy={preparingField === 'bottomColor'}
           onChange={color => onChangeColor('bottomColor', color)}
           onToggleEyedropper={() => onToggleEyedropper('bottomColor')}
-          isEyedropperBusy={isEyedropperBusy && samplingField === null}
         />
       </View>
       <View style={[styles.sectionCard, { backgroundColor: currentTheme.surface }]}>

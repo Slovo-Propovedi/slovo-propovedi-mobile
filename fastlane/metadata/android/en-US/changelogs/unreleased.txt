@@ -7,4 +7,4 @@ Web: keys; deep links prod
 Admin: cover labels + search/sort, catalog/editor, tools
 
 Playlist: instant open, faster tab return
-Covers: eyedropper touch, confirm/cancel island, palette drags; no endless spinner
+Covers: eyedropper strip+zoom, confirm/cancel, palette, glass X; no endless spinner

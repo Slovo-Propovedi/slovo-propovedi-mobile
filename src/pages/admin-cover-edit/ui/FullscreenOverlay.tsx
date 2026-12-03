@@ -3,6 +3,7 @@ import { type ReactNode } from 'react'
 import { Modal, Pressable, StyleSheet } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { GlassIsland } from 'shared/ui'
 import { useTheme } from 'shared/ui/theme'
 import { overlayStyles } from './overlayStyles'
 
@@ -24,7 +25,7 @@ export const FullscreenOverlay = ({
   showCloseButton?: boolean
   visible: boolean
 }) => {
-  const { currentTheme } = useTheme()
+  const { currentTheme, isLight } = useTheme()
   const { top } = useSafeAreaInsets()
 
   return (
@@ -41,14 +42,14 @@ export const FullscreenOverlay = ({
         />
         {children}
         {showCloseButton ? (
-          <Pressable
+          <GlassIsland
+            isLight={isLight}
             onPress={onClose}
-            accessibilityRole='button'
             accessibilityLabel={FULLSCREEN_CLOSE_LABEL}
-            style={[overlayStyles.close, { top: top + 12 }]}
+            hostStyle={[overlayStyles.close, { top: top + 12 }]}
           >
             <Ionicons size={24} name='close' color={currentTheme.onPrimary} />
-          </Pressable>
+          </GlassIsland>
         ) : null}
       </GestureHandlerRootView>
     </Modal>

@@ -1,15 +1,20 @@
 import { useCallback, useRef, useState } from 'react'
 import { reportError } from 'shared/model/error-dialog'
 import { loadSamplingBuffer, samplePreciseColor } from './eyedropper'
-import { type PixelPoint, type SamplingBuffer } from './samplingBuffer'
+import { type PixelPoint, type SamplingBuffer, type SamplingMode } from './samplingBuffer'
 
 const LOAD_ERROR_MESSAGE = 'Не удалось подготовить пипетку'
 const SAMPLE_ERROR_MESSAGE = 'Не удалось взять цвет'
 
+interface BufferCache {
+  buffers: Partial<Record<SamplingMode, SamplingBuffer>>
+  uri: string
+}
+
 interface EyedropperState {
   buffer: null | SamplingBuffer
   isLoading: boolean
-  prepare: () => Promise<null | SamplingBuffer>
+  prepare: (mode?: SamplingMode) => Promise<null | SamplingBuffer>
   sample: (pixel: PixelPoint) => Promise<null | string>
 }
 
@@ -19,35 +24,50 @@ interface LoadedBuffer {
 }
 
 /**
- * Owns the eyedropper's one-time sampling buffer and the precise 1×1 sample.
- * The buffer is dropped whenever the cover image changes; a new sampling session
- * therefore never reads pixels of the previous image.
+ * Owns the eyedropper's sampling buffers (the whole image and the bottom strip)
+ * and the precise 1×1 sample. Buffers are dropped whenever the cover image
+ * changes; a new sampling session therefore never reads pixels of the previous
+ * image.
  * @param uri - Current cover image URI.
  */
 export const useEyedropper = (uri: null | string): EyedropperState => {
   const [loaded, setLoaded] = useState<LoadedBuffer | null>(null)
   const [isLoading, setIsLoading] = useState(false)
-  const cached = useRef<LoadedBuffer | null>(null)
+  const cached = useRef<BufferCache | null>(null)
 
-  const prepare = useCallback(async () => {
-    if (!uri) return null
-    if (cached.current?.uri === uri) return cached.current.buffer
+  const prepare = useCallback(
+    async (mode: SamplingMode = 'full') => {
+      if (!uri) return null
+      if (cached.current?.uri === uri) {
+        const buffer = cached.current.buffers[mode]
+        if (buffer) {
+          setLoaded({ buffer, uri })
 
-    setIsLoading(true)
-    try {
-      const next = await loadSamplingBuffer(uri)
-      cached.current = { buffer: next, uri }
-      setLoaded(cached.current)
+          return buffer
+        }
+      }
 
-      return next
-    } catch (error) {
-      reportError(error, LOAD_ERROR_MESSAGE)
+      setIsLoading(true)
+      try {
+        const next = await loadSamplingBuffer(uri, mode)
+        const buffers =
+          cached.current?.uri === uri
+            ? { ...cached.current.buffers, [mode]: next }
+            : { [mode]: next }
+        cached.current = { buffers, uri }
+        setLoaded({ buffer: next, uri })
 
-      return null
-    } finally {
-      setIsLoading(false)
-    }
-  }, [uri])
+        return next
+      } catch (error) {
+        reportError(error, LOAD_ERROR_MESSAGE)
+
+        return null
+      } finally {
+        setIsLoading(false)
+      }
+    },
+    [uri],
+  )
 
   const sample = useCallback(
     async (pixel: PixelPoint) => {

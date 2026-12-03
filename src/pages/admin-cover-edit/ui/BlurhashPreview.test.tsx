@@ -1,6 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react-native'
 import { BRAND_PLACEHOLDER_BLURHASH } from 'shared/brand'
 import { renderWithProviders } from 'shared/mocks'
+import { GLASS } from 'shared/ui'
 import { BlurhashPreview } from './BlurhashPreview'
 import { FULLSCREEN_CLOSE_LABEL } from './FullscreenOverlay'
 
@@ -18,6 +19,10 @@ describe('<BlurhashPreview>', () => {
     await fireEvent.press(screen.getByLabelText(OPEN_LABEL))
 
     expect(await screen.findByLabelText(FULLSCREEN_LABEL)).toBeTruthy()
+
+    const glassLayers =
+      screen.root?.queryAll(instance => instance.props.intensity === GLASS.blur.intensity) ?? []
+    expect(glassLayers.length).toBeGreaterThan(0)
 
     const backdrop = screen.getAllByLabelText(FULLSCREEN_CLOSE_LABEL)[0]
     await fireEvent.press(backdrop)
