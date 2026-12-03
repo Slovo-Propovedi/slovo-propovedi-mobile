@@ -8,6 +8,7 @@ export const styles = StyleSheet.create({
   empty: { alignItems: 'center', paddingVertical: INDENTS.high },
   footer: { alignItems: 'center', paddingVertical: INDENTS.medium },
   gridRow: { gap: INDENTS.low },
+  gridRowSeparator: { height: INDENTS.low },
   header: { paddingBottom: INDENTS.medium },
   listContent: { padding: INDENTS.medium },
   progressFill: { backgroundColor: COLORS.primary, height: '100%' },

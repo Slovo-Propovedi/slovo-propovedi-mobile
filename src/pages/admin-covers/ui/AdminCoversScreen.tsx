@@ -12,6 +12,7 @@ import { measureCoverGrid } from '../lib/measureCoverGrid'
 import { useCovers } from '../lib/useCovers'
 import { useCreateCover } from '../lib/useCreateCover'
 import { CoversEmpty } from './CoversEmpty'
+import { CoversGridRowSeparator } from './CoversGridRowSeparator'
 import { CoversSearchField } from './CoversSearchField'
 import { CoversSortField } from './CoversSortField'
 import { CoverTile } from './CoverTile'
@@ -73,6 +74,7 @@ export const AdminCoversScreen = () => {
             key={`covers-grid-${numColumns}`}
             columnWrapperStyle={styles.gridRow}
             onEndReached={() => void loadMore()}
+            ItemSeparatorComponent={CoversGridRowSeparator}
             refreshControl={createRefreshControl(isRefreshing, refresh, currentTheme.primary)}
             contentContainerStyle={[styles.listContent, { paddingBottom: bottom + INDENTS.low }]}
             ListEmptyComponent={

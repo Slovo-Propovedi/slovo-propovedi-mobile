@@ -1,6 +1,8 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native'
+import { Dimensions } from 'react-native'
 import { coversMocks } from 'shared/api/generated'
 import { renderWithProviders } from 'shared/mocks'
+import { measureCoverGrid } from '../lib/measureCoverGrid'
 import { AdminCoversScreen } from './AdminCoversScreen'
 
 jest.mock('shared/ui/inset-sync', () => {
@@ -62,6 +64,8 @@ jest.mock('expo-router', () => {
   }
 })
 
+const GRID_SEPARATOR_TEST_ID = 'covers-grid-row-separator'
+
 const buildCover = (overrides: Record<string, unknown> = {}) =>
   coversMocks.getCoversControllerCreateResponseMock({
     fileName: 'cover.jpg',
@@ -97,6 +101,22 @@ describe('<AdminCoversScreen>', () => {
       params: { id: cover.id },
       pathname: '/admin/covers/[id]/edit',
     })
+  })
+
+  test('puts a vertical separator between grid rows only', async () => {
+    const items = Array.from({ length: 10 }, (_, index) =>
+      buildCover({ fileName: `cover-${index}.jpg`, id: `cover-${index}` }),
+    )
+    mockFindAll.mockResolvedValue(coversPage(items))
+
+    const { getAllByTestId } = await renderWithProviders(<AdminCoversScreen />)
+    await screen.findByText(items[0].fileName)
+
+    const { numColumns } = measureCoverGrid(Dimensions.get('window').width)
+    const rows = Math.ceil(items.length / numColumns)
+
+    expect(rows).toBeGreaterThan(1)
+    expect(getAllByTestId(GRID_SEPARATOR_TEST_ID)).toHaveLength(rows - 1)
   })
 
   test('prefers the label caption and falls back to the file name', async () => {
