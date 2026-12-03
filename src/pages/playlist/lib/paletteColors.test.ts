@@ -68,6 +68,11 @@ describe('isBrandColor', () => {
   test('rejects any other dominant color', () => {
     expect(isBrandColor('#123456')).toBe(false)
   })
+
+  test('tolerates a small quantization shift around the brand orange', () => {
+    expect(isBrandColor('#e85b2d')).toBe(true)
+    expect(isBrandColor('#c04a20')).toBe(false)
+  })
 })
 
 describe('derivePaletteColors', () => {

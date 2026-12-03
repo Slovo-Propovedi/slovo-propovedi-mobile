@@ -3,6 +3,7 @@ import { type ImageColorsResult } from 'react-native-image-colors'
 import { COLORS, withAlpha } from 'shared/ui/theme'
 
 const DARK_TEXT = '#1a1a1a'
+const BRAND_CHANNEL_TOLERANCE = 24
 // White is the default on artwork; dark text is the exception for clearly light
 // or pastel dominants. At 0.7 #d9d9d9 (L≈0.694) still gets white while #dcdcdc
 // (L≈0.716) flips to dark, so pink, orange, teal and brown dominants all keep
@@ -86,10 +87,24 @@ export const derivePaletteColors = (dominant: string): ArtworkPaletteColors => {
  * Whether the resolved background is the brand orange. Playlists without
  * artwork, and artwork extraction that fell back to the brand color, share this
  * background; the play pill flips its contrast against it.
+ *
+ * Exact hex first, then a small per-channel tolerance so a segment average of
+ * a mostly brand-covered area still counts as our orange (Palette and the
+ * average both quantize to 8-bit channels).
  * @param dominant - Resolved background color.
  */
-export const isBrandColor = (dominant: string): boolean =>
-  dominant.toLowerCase() === COLORS.primary.toLowerCase()
+export const isBrandColor = (dominant: string): boolean => {
+  if (dominant.toLowerCase() === COLORS.primary.toLowerCase()) return true
+
+  const channels = parseHexChannels(dominant)
+  const brandChannels = parseHexChannels(COLORS.primary)
+
+  if (!channels || !brandChannels) return false
+
+  return channels.every(
+    (channel, index) => Math.abs(channel - brandChannels[index]) <= BRAND_CHANNEL_TOLERANCE,
+  )
+}
 
 /**
  * Picks the artwork color the palette is built from.

@@ -9,12 +9,13 @@ import { setCachedJson } from '../lib/cache/setCachedJson'
 // revisits, keeps the stored JSON small, and is recomputable at any time.
 export const ARTWORK_PALETTE_CACHE_LIMIT = 50
 
-// Bumped whenever the extraction meaning changes. Version 2 stores the
-// bottom-strip dominant instead of the whole-image dominant; legacy entries
-// fail hydration and are re-extracted on the next visit exactly once. A bump is
-// required rather than waiting for LRU write-through: cache hits skip
-// extraction entirely, so old whole-image colors would otherwise never refresh.
-const ARTWORK_PALETTE_CACHE_VERSION = 2
+// Bumped whenever the extraction meaning changes. Version 3 stores the
+// brand-mark-decided bottom-strip dominant (version 2 stored the raw strip
+// dominant, where a small brand logo could win); legacy entries fail hydration
+// and are re-extracted on the next visit exactly once. A bump is required
+// rather than waiting for LRU write-through: cache hits skip extraction
+// entirely, so old colors would otherwise never refresh.
+const ARTWORK_PALETTE_CACHE_VERSION = 3
 
 const artworkPaletteEntrySchema = z.object({
   dominant: z.string(),

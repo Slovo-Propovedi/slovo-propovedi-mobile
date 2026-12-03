@@ -30,39 +30,69 @@ const loadImageManipulatorOrWarn = async () => {
 export const BOTTOM_STRIP_HEIGHT_PX = 10
 
 /**
- * Full-width crop anchored to the image's bottom edge.
+ * A vertical slice of the bottom strip. Equal `count` segments span the image
+ * width; `index` selects the 0-based slice from the left.
+ */
+export interface StripSegment {
+  count: number
+  index: number
+}
+
+const WHOLE_STRIP: StripSegment = { count: 1, index: 0 }
+
+/**
+ * Full-width (or one segment of the width) crop anchored to the image's bottom
+ * edge. Segment bounds are floored, so an indivisible width remainder lands in
+ * the last segment and the slices never overlap.
  * @param imageSize - Decoded image dimensions in pixels.
  * @param imageSize.height - Image height in pixels.
  * @param imageSize.width - Image width in pixels.
- * @returns Crop rectangle covering the bottom strip, clamped to the image height.
+ * @param segment - Which vertical slice of the strip to crop; the whole width by default.
+ * @returns Crop rectangle covering the strip segment, clamped to the image height.
  */
-export const getBottomStripCrop = (imageSize: {
-  height: number
-  width: number
-}): { height: number; originX: number; originY: number; width: number } => {
+export const getBottomStripCrop = (
+  imageSize: {
+    height: number
+    width: number
+  },
+  segment: StripSegment = WHOLE_STRIP,
+): { height: number; originX: number; originY: number; width: number } => {
   if (imageSize.width <= 0 || imageSize.height <= 0)
     throw new Error(`Invalid image size: ${imageSize.width}x${imageSize.height}`)
 
-  const height = Math.min(BOTTOM_STRIP_HEIGHT_PX, imageSize.height)
+  if (segment.count <= 0 || segment.index < 0 || segment.index >= segment.count)
+    throw new Error(`Invalid strip segment: ${segment.index}/${segment.count}`)
 
-  return { height, originX: 0, originY: imageSize.height - height, width: imageSize.width }
+  const height = Math.min(BOTTOM_STRIP_HEIGHT_PX, imageSize.height)
+  const originX = Math.floor((imageSize.width * segment.index) / segment.count)
+  const endX = Math.floor((imageSize.width * (segment.index + 1)) / segment.count)
+  const width = endX - originX
+
+  if (width <= 0)
+    throw new Error(`Strip segment too narrow: ${imageSize.width}px / ${segment.count}`)
+
+  return { height, originX, originY: imageSize.height - height, width }
 }
 
 /**
- * Crops an artwork to its bottom strip and saves the strip to the cache
- * directory. The image is loaded once: the crop transforms the already decoded
- * image instead of re-downloading it. Throws when the image cannot be loaded or
- * saved, so callers can fall back to whole-image extraction.
+ * Crops an artwork's bottom strip (or one vertical segment of it) and saves it
+ * to the cache directory. The image is loaded once per call: the crop transforms
+ * the already decoded image instead of re-downloading it. Throws when the image
+ * cannot be loaded or saved, so callers can fall back to whole-image extraction.
  * @param uri - Artwork or thumbnail URI.
- * @returns Local URI of the saved bottom strip.
+ * @param segment - Which vertical slice of the strip to crop; the whole width by default.
+ * @returns Local URI of the saved strip segment.
  */
-export const cropArtworkBottomStrip = async (uri: string): Promise<string> => {
+export const cropArtworkBottomStrip = async (
+  uri: string,
+  segment: StripSegment = WHOLE_STRIP,
+): Promise<string> => {
   const { ImageManipulator, SaveFormat } = await loadImageManipulatorOrWarn()
   const context = ImageManipulator.manipulate(uri)
 
   try {
     const image = await context.renderAsync()
-    const strip = await context.crop(getBottomStripCrop(image)).renderAsync()
+    const strip = await context.crop(getBottomStripCrop(image, segment)).renderAsync()
     image.release()
 
     try {

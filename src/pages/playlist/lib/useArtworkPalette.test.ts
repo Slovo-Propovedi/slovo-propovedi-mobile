@@ -30,8 +30,19 @@ const STORED_ARTWORK_URL = `https://minio.example.com/files/${ARTWORK_UUID}.jpg`
 const THUMBNAIL_URL = `https://minio.example.com/files/thumbs/${ARTWORK_UUID}.webp`
 const BOTTOM_STRIP_URI = 'file://mock/artwork-bottom-strip.png'
 const BOTTOM_STRIP_KEY_SUFFIX = '#bottom-strip'
-// Bump of the persisted palette-payload version that rules out pre-strip slots.
-const CACHE_VERSION = 2
+// Bump of the persisted palette-payload version that rules out pre-brand entries.
+const CACHE_VERSION = 3
+const androidPalette = (dominant: string, average = dominant) => ({
+  average,
+  darkMuted: dominant,
+  darkVibrant: dominant,
+  dominant,
+  lightMuted: dominant,
+  lightVibrant: dominant,
+  muted: dominant,
+  platform: 'android' as const,
+  vibrant: dominant,
+})
 const BRAND_PALETTE = {
   colors: derivePaletteColors(COLORS.primary),
   dominant: COLORS.primary,
@@ -142,6 +153,29 @@ describe('useArtworkPalette', () => {
     await waitFor(async () => {
       expect(JSON.parse((await AsyncStorage.getItem(ARTWORK_PALETTE_CACHE)) ?? 'null')).toEqual({
         [ARTWORK_URL]: { dominant: '#f16031', version: CACHE_VERSION },
+      })
+    })
+  })
+
+  test('keeps the dark bottom edge when Android Palette falls back to brand', async () => {
+    manipulatorMock.__setImageSize({ height: 800, width: 1000 })
+    // Palette has no swatches for the near-black strip, so it reports the brand
+    // fallback everywhere; the average carries the real dark color.
+    mockGetColors
+      .mockResolvedValueOnce(androidPalette(COLORS.primary, '#020300'))
+      .mockResolvedValueOnce(androidPalette(COLORS.primary, '#000100'))
+      .mockResolvedValueOnce(androidPalette(COLORS.primary, '#000100'))
+      .mockResolvedValueOnce(androidPalette(COLORS.primary, '#000000'))
+
+    const { result } = await renderHookWithProviders(() => useArtworkPalette(ARTWORK_URL))
+
+    await waitFor(() => {
+      expect(result.current.dominant).toBe('#000100')
+    })
+    expect(result.current.colors.isDark).toBe(true)
+    await waitFor(async () => {
+      expect(JSON.parse((await AsyncStorage.getItem(ARTWORK_PALETTE_CACHE)) ?? 'null')).toEqual({
+        [ARTWORK_URL]: { dominant: '#000100', version: CACHE_VERSION },
       })
     })
   })

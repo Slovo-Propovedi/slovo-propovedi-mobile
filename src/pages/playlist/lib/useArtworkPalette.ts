@@ -2,7 +2,7 @@ import { useAction, useAtom } from '@reatom/npm-react'
 import { useEffect, useState } from 'react'
 import { artworkPaletteCacheAtom, rememberArtworkPalette } from 'shared/model'
 import { COLORS } from 'shared/ui/theme'
-import { type ArtworkPaletteColors, derivePaletteColors, pickDominantColor } from './paletteColors'
+import { type ArtworkPaletteColors, derivePaletteColors } from './paletteColors'
 import { readArtworkPalette } from './readArtworkPalette'
 
 /**
@@ -76,10 +76,9 @@ export const useArtworkPalette = (artwork: null | string | undefined): ArtworkPa
 
     void (async () => {
       try {
-        const result = await readArtworkPalette(artwork)
+        const dominant = await readArtworkPalette(artwork)
         if (cancelled) return
 
-        const dominant = pickDominantColor(result, COLORS.primary)
         setState({ artwork, dominant })
         void rememberPalette(artwork, dominant)
       } catch (error) {

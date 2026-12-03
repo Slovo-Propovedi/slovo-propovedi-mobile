@@ -37,7 +37,7 @@ describe('readArtworkPalette without the native manipulator', () => {
 
     const result = await readArtworkPalette(STORED_ARTWORK_URL)
 
-    expect(result).toMatchObject({ dominant: '#123456' })
+    expect(result).toBe('#123456')
     expect(mockGetColors).toHaveBeenCalledWith(THUMBNAIL_URL, {
       cache: true,
       fallback: COLORS.primary,

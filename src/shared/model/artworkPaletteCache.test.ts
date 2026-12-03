@@ -9,8 +9,8 @@ import {
 } from './artworkPaletteCache'
 
 const DOMINANT = '#123456'
-// Bump of the persisted palette-payload version that rules out pre-strip slots.
-const CACHE_VERSION = 2 as const
+// Bump of the persisted palette-payload version that rules out pre-brand entries.
+const CACHE_VERSION = 3 as const
 const entry = (dominant: string) => ({ dominant, version: CACHE_VERSION })
 const uri = (index: number) => `https://example.com/artwork-${index}.jpg`
 
@@ -70,6 +70,18 @@ describe('artworkPaletteCache', () => {
     await AsyncStorage.setItem(
       ARTWORK_PALETTE_CACHE,
       JSON.stringify({ [uri(1)]: { dominant: DOMINANT } }),
+    )
+    const ctx = createCtx()
+
+    await hydrateArtworkPaletteCache(ctx)
+
+    expect(ctx.get(artworkPaletteCacheAtom)).toEqual({})
+  })
+
+  test('drops bottom-strip entries written before the brand-mark decision', async () => {
+    await AsyncStorage.setItem(
+      ARTWORK_PALETTE_CACHE,
+      JSON.stringify({ [uri(1)]: { dominant: '#f16031', version: 2 } }),
     )
     const ctx = createCtx()
 
