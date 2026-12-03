@@ -87,7 +87,7 @@ export const useSearchBarModel = (
 
   // Escape never mutates the query or the route; it only blurs the field
   // (stopping the mic if it is live). The route closes only by leaving it.
-  const handleClear = () => {
+  const handleEscapeBlur = () => {
     voiceInput.stopListening()
     inputRef.current?.blur()
   }
@@ -106,8 +106,8 @@ export const useSearchBarModel = (
 
   return {
     handleChangeText,
-    handleClear,
     handleClearQuery,
+    handleEscapeBlur,
     handleFocusChange,
     handleSelectSuggestion,
     hasSelectedSuggestion,

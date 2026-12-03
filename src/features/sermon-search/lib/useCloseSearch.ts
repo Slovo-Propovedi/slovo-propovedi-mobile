@@ -18,7 +18,7 @@ const isSearchDetailPath = (pathname: string): boolean => pathname.startsWith('/
  * paths). Under a nested detail `back()` would only pop the detail, so the
  * listen tab is navigated to directly; otherwise `back()` pops the route, or
  * `navigate('/listen')` covers a deep link with no history.
- * @returns Stable close callback shared by the external ✕ and the Escape path.
+ * @returns Stable close callback used by the external ✕.
  */
 export const useCloseSearch = () => {
   const pathname = usePathname()

@@ -40,8 +40,8 @@ export const SearchBar = ({
   const [isVisibleAtom] = useAtom(isSearchFieldVisibleAtom)
   const {
     handleChangeText,
-    handleClear,
     handleClearQuery,
+    handleEscapeBlur,
     handleFocusChange,
     handleSelectSuggestion,
     hasSelectedSuggestion,
@@ -62,7 +62,7 @@ export const SearchBar = ({
   // sees the event before the focused input, so one path covers focus and blur.
   useEscapeKey({
     enabled: Platform.OS === 'web' && isSearchOpen,
-    onEscape: handleClear,
+    onEscape: handleEscapeBlur,
   })
 
   const isQueryEmpty = inputValue.length === 0
