@@ -3,8 +3,7 @@ import { type ReactNode } from 'react'
 import { StyleSheet } from 'react-native'
 import { type PlaylistData } from 'entities/playlist'
 import { SLIDER_REST_INSET } from 'shared/ui'
-import { TAB_BAR_ISLAND_HEIGHT_EXPANDED } from 'shared/ui/layout'
-import { DarkTheme, LightTheme } from 'shared/ui/theme'
+import { DarkTheme, LightTheme, PLAYER_SIZES } from 'shared/ui/theme'
 import { PlaylistActionsIsland } from './PlaylistActionsIsland'
 
 const mockUseTheme = jest.fn()
@@ -106,7 +105,7 @@ describe('<PlaylistActionsIsland>', () => {
     jest.restoreAllMocks()
   })
 
-  test('keeps the capsule shape, the expanded height and the static gutter', async () => {
+  test('keeps the capsule shape at the collapsed pill height and the static gutter', async () => {
     const { getByTestId } = await render(
       <PlaylistActionsIsland
         isLight
@@ -121,7 +120,7 @@ describe('<PlaylistActionsIsland>', () => {
 
     expect(StyleSheet.flatten(host.props.style)).toMatchObject({
       flexDirection: 'row',
-      height: TAB_BAR_ISLAND_HEIGHT_EXPANDED,
+      height: PLAYER_SIZES.miniPlayerHeight,
       marginRight: EXPECTED_MARGIN,
     })
     expect(mockGlassPill).toHaveBeenCalledWith(

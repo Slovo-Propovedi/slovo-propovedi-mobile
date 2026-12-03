@@ -1,7 +1,7 @@
 import { type Href, usePathname } from 'expo-router'
 import { StyleSheet, View } from 'react-native'
 import { HeaderBackButton } from 'widgets/sub-screen-header-back'
-import { TAB_BAR_ISLAND_HEIGHT_EXPANDED } from 'shared/ui/layout'
+import { TAB_BAR_ISLAND_HEIGHT } from 'shared/ui/layout'
 import { useTheme } from 'shared/ui/theme'
 import { PlaylistIslandGlass } from './PlaylistIslandGlass'
 
@@ -11,10 +11,11 @@ const BACK_ICON_SIZE = 28
 
 /**
  * Left top-bar island: the shared back button inside a strict glass circle.
- * The diameter is the expanded mini-player height (`TAB_BAR_ISLAND_HEIGHT_EXPANDED`),
- * the same source the expanded bottom-bar island uses. The screen mounts from
- * both stacks, so the no-history fallback follows the current pathname. The
- * chevron follows the glass lightness (theme text), not the artwork palette.
+ * The diameter is the collapsed bar-line size (`TAB_BAR_ISLAND_HEIGHT`), the
+ * same source the tab-bar island and the mini-player pill use when they fold
+ * into one row. The screen mounts from both stacks, so the no-history fallback
+ * follows the current pathname. The chevron follows the glass lightness (theme
+ * text), not the artwork palette.
  * @param props - Island theme.
  * @param props.isLight - Active theme, selecting the shared glass recipe.
  */
@@ -52,7 +53,7 @@ const styles = StyleSheet.create({
     marginLeft: 8,
   },
   island: {
-    height: TAB_BAR_ISLAND_HEIGHT_EXPANDED,
-    width: TAB_BAR_ISLAND_HEIGHT_EXPANDED,
+    height: TAB_BAR_ISLAND_HEIGHT,
+    width: TAB_BAR_ISLAND_HEIGHT,
   },
 })

@@ -2,7 +2,7 @@ import { render } from '@testing-library/react-native'
 import { type ReactNode } from 'react'
 import { StyleSheet } from 'react-native'
 import { SLIDER_REST_INSET } from 'shared/ui'
-import { TAB_BAR_ISLAND_HEIGHT_EXPANDED } from 'shared/ui/layout'
+import { TAB_BAR_ISLAND_HEIGHT } from 'shared/ui/layout'
 import { DarkTheme, LightTheme } from 'shared/ui/theme'
 import { PlaylistBackIsland } from './PlaylistBackIsland'
 
@@ -67,15 +67,15 @@ describe('<PlaylistBackIsland>', () => {
     jest.restoreAllMocks()
   })
 
-  test('is a strict circle shifted by the static gutter on the first frame', async () => {
+  test('is a strict circle at the collapsed bar-line size, shifted by the static gutter', async () => {
     const { getByTestId } = await render(<PlaylistBackIsland isLight />)
 
     const host = getByTestId('playlist-back-island')
 
     expect(StyleSheet.flatten(host.props.style)).toMatchObject({
-      height: TAB_BAR_ISLAND_HEIGHT_EXPANDED,
+      height: TAB_BAR_ISLAND_HEIGHT,
       marginLeft: EXPECTED_MARGIN,
-      width: TAB_BAR_ISLAND_HEIGHT_EXPANDED,
+      width: TAB_BAR_ISLAND_HEIGHT,
     })
     expect(mockGlassPill).toHaveBeenCalledWith(
       expect.objectContaining({ isLight: true, shape: 'circle' }),
