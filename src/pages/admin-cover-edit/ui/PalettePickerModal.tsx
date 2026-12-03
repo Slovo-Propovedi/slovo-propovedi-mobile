@@ -1,13 +1,22 @@
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native'
+import { useState } from 'react'
+import { Modal, Pressable, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { BRAND_COLOR } from 'shared/brand'
 import { INDENTS, useTheme } from 'shared/ui/theme'
-import { PALETTE_COLORS } from '../lib/paletteColors'
+import { hexToHsv, hsvToHex } from '../lib/paletteColor'
+import { BrightnessSlider } from './BrightnessSlider'
+import { HueWheel } from './HueWheel'
+import { paletteStyles } from './paletteStyles'
 import { styles } from './styles'
 
 const TITLE = 'Выберите цвет'
-const SELECTED_BORDER = 3
+const DONE_LABEL = 'Готово'
+const CLOSE_LABEL = 'Закрыть'
 
+const initialHsv = (color: null | string) => hexToHsv(color ?? BRAND_COLOR)
+
+// Standard HSV palette: a hue wheel plus a brightness slider. There is no alpha
+// control by design — colors stay six-digit `#rrggbb`.
 export const PalettePickerModal = ({
   onClose,
   onSelect,
@@ -21,10 +30,24 @@ export const PalettePickerModal = ({
 }) => {
   const { currentTheme } = useTheme()
   const { bottom } = useSafeAreaInsets()
+  const [hsv, setHsv] = useState(() => initialHsv(selectedColor))
+  const [lastColor, setLastColor] = useState(selectedColor)
+
+  if (lastColor !== selectedColor) {
+    setLastColor(selectedColor)
+    setHsv(initialHsv(selectedColor))
+  }
+
+  const hex = hsvToHex(hsv)
+
+  const handleDone = () => {
+    onSelect(hex)
+    onClose()
+  }
 
   return (
     <Modal transparent visible={visible} animationType='slide' onRequestClose={onClose}>
-      <Pressable onPress={onClose} style={styles.modalBackdrop} accessibilityLabel='Закрыть'>
+      <Pressable onPress={onClose} style={styles.modalBackdrop} accessibilityLabel={CLOSE_LABEL}>
         <Pressable
           style={[
             styles.modalCard,
@@ -32,35 +55,40 @@ export const PalettePickerModal = ({
           ]}
         >
           <Text style={[styles.modalTitle, { color: currentTheme.text }]}>{TITLE}</Text>
-          <ScrollView>
-            <View style={styles.swatchGrid}>
-              {PALETTE_COLORS.map(color => (
-                <Pressable
-                  key={color}
-                  accessibilityRole='button'
-                  accessibilityLabel={`Цвет ${color}`}
-                  accessibilityState={{ selected: color === selectedColor }}
-                  onPress={() => {
-                    onSelect(color)
-                    onClose()
-                  }}
-                  style={[
-                    styles.swatch,
-                    {
-                      backgroundColor: color,
-                      borderColor:
-                        color === selectedColor
-                          ? currentTheme.primary
-                          : color === BRAND_COLOR
-                            ? currentTheme.textMuted
-                            : 'transparent',
-                      borderWidth: color === selectedColor ? SELECTED_BORDER : 2,
-                    },
-                  ]}
-                />
-              ))}
+          <View style={paletteStyles.body}>
+            <HueWheel
+              hue={hsv.hue}
+              value={hsv.value}
+              saturation={hsv.saturation}
+              onChange={({ hue, saturation }) =>
+                setHsv(current => ({ ...current, hue, saturation }))
+              }
+            />
+            <BrightnessSlider
+              value={hsv.value}
+              color={hsvToHex({ ...hsv, value: 1 })}
+              onChange={value => setHsv(current => ({ ...current, value }))}
+            />
+            <View style={paletteStyles.previewRow}>
+              <View
+                style={[
+                  paletteStyles.preview,
+                  { backgroundColor: hex, borderColor: currentTheme.textMuted },
+                ]}
+              />
+              <Text style={[paletteStyles.hexText, { color: currentTheme.text }]}>{hex}</Text>
             </View>
-          </ScrollView>
+            <Pressable
+              onPress={handleDone}
+              accessibilityRole='button'
+              accessibilityLabel={DONE_LABEL}
+              style={[paletteStyles.doneButton, { backgroundColor: currentTheme.primary }]}
+            >
+              <Text style={[paletteStyles.doneLabel, { color: currentTheme.onPrimary }]}>
+                {DONE_LABEL}
+              </Text>
+            </Pressable>
+          </View>
         </Pressable>
       </Pressable>
     </Modal>

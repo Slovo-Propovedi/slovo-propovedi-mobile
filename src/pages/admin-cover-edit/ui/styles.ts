@@ -1,12 +1,10 @@
 import { StyleSheet } from 'react-native'
-import { COLORS, FONT_SIZES, INDENTS, MIN_TOUCH_TARGET, RADIUSES } from 'shared/ui/theme'
+import { FONT_SIZES, INDENTS, MIN_TOUCH_TARGET, RADIUSES } from 'shared/ui/theme'
 
 const SWATCH_SIZE = 36
-const FLOATING_SIZE = 54
 const HEX_INPUT_WIDTH = 104
 
 export const styles = StyleSheet.create({
-  backdrop: { flex: 1 },
   buttonRow: { flexDirection: 'row', gap: INDENTS.low, marginTop: INDENTS.medium },
   centered: { alignItems: 'center', flex: 1, justifyContent: 'center' },
   changeButton: {
@@ -44,15 +42,7 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
     width: MIN_TOUCH_TARGET,
   },
-  eyedropperLayer: { bottom: 0, left: 0, position: 'absolute', right: 0, top: 0 },
   fileCaption: { fontSize: FONT_SIZES.sm, marginTop: INDENTS.low, textAlign: 'center' },
-  floatingSwatch: {
-    borderRadius: RADIUSES.low,
-    borderWidth: 2,
-    height: FLOATING_SIZE,
-    position: 'absolute',
-    width: FLOATING_SIZE,
-  },
   hexInput: {
     borderRadius: RADIUSES.low,
     borderWidth: 1,
@@ -92,27 +82,11 @@ export const styles = StyleSheet.create({
     marginTop: INDENTS.medium,
     padding: INDENTS.medium,
   },
-  sectionTitle: { fontSize: FONT_SIZES.lg, fontWeight: '700' },
+  sectionTitle: { fontSize: FONT_SIZES.lg, fontWeight: '700', marginBottom: INDENTS.low },
   swatch: {
     borderRadius: RADIUSES.low,
     borderWidth: 2,
     height: SWATCH_SIZE,
     width: SWATCH_SIZE,
   },
-  swatchGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: INDENTS.low },
-  zoomBackdrop: { alignItems: 'center', flex: 1, justifyContent: 'center' },
-  zoomClose: {
-    alignItems: 'center',
-    backgroundColor: 'rgba(0,0,0,0.55)',
-    borderRadius: RADIUSES.round,
-    height: MIN_TOUCH_TARGET,
-    justifyContent: 'center',
-    position: 'absolute',
-    right: INDENTS.medium,
-    top: INDENTS.high,
-    width: MIN_TOUCH_TARGET,
-    zIndex: 2,
-  },
-  zoomImage: { height: '100%', width: '100%' },
-  zoomRoot: { backgroundColor: COLORS.black, flex: 1 },
 })
