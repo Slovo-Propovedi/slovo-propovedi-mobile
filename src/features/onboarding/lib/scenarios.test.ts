@@ -69,7 +69,7 @@ describe('onboarding scenario data', () => {
 
     // A notable release replaces the cards with its own novelties; old steps are
     // dropped instead of accumulated.
-    expect(whatsNew.steps).toHaveLength(6)
+    expect(whatsNew.steps).toHaveLength(7)
     expect(whatsNew.steps.map(step => step.title)).toEqual([
       'Поиск отдельной страницей',
       'Поле и подсказки',
@@ -77,6 +77,7 @@ describe('onboarding scenario data', () => {
       'Плейлист в цветах обложки',
       'Строки плейлиста',
       'Поиск в плейлисте',
+      'Плейлисты открываются мгновенно',
     ])
 
     // Pure announcement cards: no route/target, so the tour starts on the first
@@ -94,6 +95,8 @@ describe('onboarding scenario data', () => {
     expect(whatsNew.steps[1].text).toContain('под полем')
     expect(whatsNew.steps[2].text).toContain('Проповеди')
     expect(whatsNew.steps[2].text).toContain('Проповедники')
+    expect(whatsNew.steps[6].text).toContain('открывается сразу')
+    expect(whatsNew.steps[6].text).toContain('возврат на «Слушать»')
   })
 
   test('share scenario falls back globally and leads from «Ещё» into the QR code, copy button and link contents', () => {
@@ -140,8 +143,8 @@ describe('onboarding scenario data', () => {
     const whatsNew = scenariosById.whatsNew
     const whatsNewDeck = buildTourDeck(whatsNew.steps)
 
-    expect(whatsNewDeck).toHaveLength(6)
-    expect(whatsNewDeck.map(entry => entry.cardIndex)).toEqual([0, 1, 2, 3, 4, 5])
+    expect(whatsNewDeck).toHaveLength(7)
+    expect(whatsNewDeck.map(entry => entry.cardIndex)).toEqual([0, 1, 2, 3, 4, 5, 6])
     expect(whatsNewDeck.every(entry => entry.entryStepIndexes.length === 0)).toBe(true)
     expect(whatsNewDeck.every(entry => entry.exitStepIndexes.length === 0)).toBe(true)
   })
