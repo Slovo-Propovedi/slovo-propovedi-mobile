@@ -1,77 +1,116 @@
+import { useFocusEffect } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { type APITypes, coversApi } from 'shared/api'
+import { type APITypes, fetchCoversPage } from 'shared/api'
+import { useDebounce } from 'shared/lib/hooks/useDebounce'
 import { reportError } from 'shared/model/error-dialog'
 
-interface CoversState {
+export interface CoversState {
   covers: APITypes.CoverDto[]
+  hasMore: boolean
   isError: boolean
   isLoading: boolean
+  isLoadingMore: boolean
   isRefreshing: boolean
-  refresh: () => void
-  reload: () => Promise<void>
+  loadMore: () => Promise<void>
+  refresh: () => Promise<void>
+  search: string
+  setSearch: (search: string) => void
 }
 
+const SEARCH_DEBOUNCE_MS = 400
 const LOAD_ERROR_MESSAGE = 'Не удалось загрузить обложки'
 
-const fetchCovers = async () => (await coversApi.getCovers().coversControllerFindAll()).items
-
 /**
- * Covers catalog (`GET /covers`): initial load, pull-to-refresh and a quiet
- * reload after creating a cover. Keyed by cover UUID — a replaced image keeps
- * the same id, so the list identity is stable.
+ * Covers catalog (`GET /covers`) with server-side search and offset
+ * pagination: the first page is fetched on focus and after a debounced search
+ * change, `loadMore` appends the next page, and `total` decides the end of the
+ * list. Search and pull-to-refresh both reset the offset to zero.
  */
 export const useCovers = (): CoversState => {
+  const [search, setSearch] = useState('')
+  const [query, setQuery] = useState('')
   const [covers, setCovers] = useState<APITypes.CoverDto[]>([])
+  const [total, setTotal] = useState(0)
   const [isLoading, setIsLoading] = useState(true)
   const [isError, setIsError] = useState(false)
   const [isRefreshing, setIsRefreshing] = useState(false)
-  const [reloadToken, setReloadToken] = useState(0)
-  const hasLoaded = useRef(false)
+  const [isLoadingMore, setIsLoadingMore] = useState(false)
+  const generationRef = useRef(0)
+  const hasLoadedRef = useRef(false)
+  const isLoadingMoreRef = useRef(false)
+
+  const debouncedSetQuery = useDebounce(setQuery, SEARCH_DEBOUNCE_MS, [])
 
   useEffect(() => {
-    let isActive = true
+    debouncedSetQuery(search)
+  }, [search, debouncedSetQuery])
 
-    const load = async () => {
-      // A refresh keeps the grid visible; only the very first load owns the
-      // loading branch. Pull-to-refresh has its own spinner.
-      if (!hasLoaded.current) setIsLoading(true)
-      setIsError(false)
-      try {
-        const next = await fetchCovers()
-        if (isActive) setCovers(next)
-      } catch (error) {
-        if (isActive) {
-          setIsError(true)
-          reportError(error, LOAD_ERROR_MESSAGE)
-        }
-      } finally {
-        hasLoaded.current = true
-        if (isActive) {
-          setIsLoading(false)
-          setIsRefreshing(false)
-        }
+  const loadFirstPage = useCallback(async () => {
+    const generation = ++generationRef.current
+    setIsLoading(true)
+    setIsError(false)
+
+    try {
+      const page = await fetchCoversPage(query, 0)
+      if (generationRef.current !== generation) return
+      setCovers(page.items)
+      setTotal(page.total)
+      hasLoadedRef.current = true
+    } catch (error) {
+      if (generationRef.current !== generation) return
+      // A failed refresh or search keeps the previous page visible; only a
+      // failed first load becomes the empty-state error.
+      if (!hasLoadedRef.current) setIsError(true)
+      reportError(error, LOAD_ERROR_MESSAGE)
+    } finally {
+      if (generationRef.current === generation) {
+        setIsLoading(false)
+        setIsRefreshing(false)
       }
     }
+  }, [query])
 
-    void load()
-
-    return () => {
-      isActive = false
-    }
-  }, [reloadToken])
-
-  const reload = useCallback(async () => {
-    try {
-      setCovers(await fetchCovers())
-    } catch (error) {
-      reportError(error, LOAD_ERROR_MESSAGE)
-    }
-  }, [])
+  useFocusEffect(
+    useCallback(() => {
+      void loadFirstPage()
+    }, [loadFirstPage]),
+  )
 
   const refresh = useCallback(() => {
     setIsRefreshing(true)
-    setReloadToken(token => token + 1)
-  }, [])
+    return loadFirstPage()
+  }, [loadFirstPage])
 
-  return { covers, isError, isLoading, isRefreshing, refresh, reload }
+  const loadMore = useCallback(async () => {
+    if (isLoading || isLoadingMoreRef.current || covers.length >= total) return
+
+    isLoadingMoreRef.current = true
+    const generation = generationRef.current
+    setIsLoadingMore(true)
+
+    try {
+      const page = await fetchCoversPage(query, covers.length)
+      if (generationRef.current !== generation) return
+      setCovers(current => [...current, ...page.items])
+      setTotal(page.total)
+    } catch (error) {
+      if (generationRef.current === generation) reportError(error, LOAD_ERROR_MESSAGE)
+    } finally {
+      isLoadingMoreRef.current = false
+      setIsLoadingMore(false)
+    }
+  }, [covers.length, isLoading, query, total])
+
+  return {
+    covers,
+    hasMore: covers.length < total,
+    isError,
+    isLoading,
+    isLoadingMore,
+    isRefreshing,
+    loadMore,
+    refresh,
+    search,
+    setSearch,
+  }
 }

@@ -2,11 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { type APITypes, coversApi } from 'shared/api'
 import { getHttpStatus } from 'shared/lib/error-utils'
 import { reportError } from 'shared/model/error-dialog'
-
-export interface CoverDrafts {
-  bottomColor: null | string
-  primaryColor: null | string
-}
+import { buildCoverUpdateBody, type CoverDrafts, draftsFromCover, isCoverDirty } from './coverDraft'
 
 interface CoverEditState {
   applyChangedImage: (next: APITypes.CoverDto) => void
@@ -17,19 +13,16 @@ interface CoverEditState {
   isLoading: boolean
   isNotFound: boolean
   isSaving: boolean
+  label: string
   pendingBlurhash: null | string
   save: () => Promise<boolean>
   setColor: (field: keyof CoverDrafts, color: null | string) => void
+  setLabel: (label: string) => void
 }
 
 const LOAD_ERROR_MESSAGE = 'Не удалось загрузить обложку'
 const SAVE_ERROR_MESSAGE = 'Не удалось сохранить обложку'
 const HTTP_NOT_FOUND = 404
-
-const draftsFromCover = (cover: APITypes.CoverDto): CoverDrafts => ({
-  bottomColor: cover.bottomColor,
-  primaryColor: cover.primaryColor,
-})
 
 /**
  * Cover edit state: server entity, editable color drafts, the session-only
@@ -40,6 +33,7 @@ const draftsFromCover = (cover: APITypes.CoverDto): CoverDrafts => ({
 export const useCoverEdit = (id: string): CoverEditState => {
   const [cover, setCover] = useState<APITypes.CoverDto | null>(null)
   const [drafts, setDrafts] = useState<CoverDrafts>({ bottomColor: null, primaryColor: null })
+  const [label, setLabel] = useState('')
   const [pendingBlurhash, setPendingBlurhash] = useState<null | string>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [isNotFound, setIsNotFound] = useState(false)
@@ -48,6 +42,7 @@ export const useCoverEdit = (id: string): CoverEditState => {
   const applyServerCover = useCallback((next: APITypes.CoverDto) => {
     setCover(next)
     setDrafts(draftsFromCover(next))
+    setLabel(next.label ?? '')
     setPendingBlurhash(null)
   }, [])
 
@@ -85,22 +80,14 @@ export const useCoverEdit = (id: string): CoverEditState => {
     setPendingBlurhash(next.blurhash)
   }, [])
 
-  const isDirty =
-    pendingBlurhash !== null ||
-    (cover !== null &&
-      (drafts.primaryColor !== cover.primaryColor || drafts.bottomColor !== cover.bottomColor))
+  const isDirty = isCoverDirty({ cover, drafts, label, pendingBlurhash })
 
   const save = useCallback(async () => {
     if (!cover || !isDirty) return false
 
     setIsSaving(true)
     try {
-      const body: APITypes.UpdateCoverDto = {
-        bottomColor: drafts.bottomColor,
-        primaryColor: drafts.primaryColor,
-      }
-      if (pendingBlurhash !== null) body.blurhash = pendingBlurhash
-
+      const body = buildCoverUpdateBody({ cover, drafts, label, pendingBlurhash })
       const next = await coversApi.getCovers().coversControllerUpdate(cover.id, body)
       applyServerCover(next)
 
@@ -112,7 +99,7 @@ export const useCoverEdit = (id: string): CoverEditState => {
     } finally {
       setIsSaving(false)
     }
-  }, [applyServerCover, cover, drafts, isDirty, pendingBlurhash])
+  }, [applyServerCover, cover, drafts, isDirty, label, pendingBlurhash])
 
   return {
     applyChangedImage: applyServerCover,
@@ -123,8 +110,10 @@ export const useCoverEdit = (id: string): CoverEditState => {
     isLoading,
     isNotFound,
     isSaving,
+    label,
     pendingBlurhash,
     save,
     setColor,
+    setLabel,
   }
 }

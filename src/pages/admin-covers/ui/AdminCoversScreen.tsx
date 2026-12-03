@@ -1,6 +1,6 @@
 import { Stack, useRouter } from 'expo-router'
 import { useCallback } from 'react'
-import { FlatList, Text, useWindowDimensions, View } from 'react-native'
+import { ActivityIndicator, FlatList, Text, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useAdminListHeaderActions } from 'widgets/admin-list-header'
 import { type APITypes } from 'shared/api'
@@ -12,6 +12,7 @@ import { measureCoverGrid } from '../lib/measureCoverGrid'
 import { useCovers } from '../lib/useCovers'
 import { useCreateCover } from '../lib/useCreateCover'
 import { CoversEmpty } from './CoversEmpty'
+import { CoversSearchField } from './CoversSearchField'
 import { CoverTile } from './CoverTile'
 import { styles } from './styles'
 
@@ -25,13 +26,23 @@ export const AdminCoversScreen = () => {
   const { bottom } = useSafeAreaInsets()
   const { width: windowWidth } = useWindowDimensions()
   const { currentTheme } = useTheme()
-  const { covers, isError, isLoading, isRefreshing, refresh, reload } = useCovers()
+  const {
+    covers,
+    isError,
+    isLoading,
+    isLoadingMore,
+    isRefreshing,
+    loadMore,
+    refresh,
+    search,
+    setSearch,
+  } = useCovers()
   const handleCreated = useCallback(
     (cover: APITypes.CoverDto) => {
-      void reload()
+      void refresh()
       router.push({ params: { id: cover.id }, pathname: '/admin/covers/[id]/edit' })
     },
-    [reload, router],
+    [refresh, router],
   )
   const { createCover, isUploading, progress } = useCreateCover(handleCreated)
 
@@ -53,12 +64,28 @@ export const AdminCoversScreen = () => {
           <FlatList
             data={covers}
             numColumns={numColumns}
+            testID='admin-covers-list'
+            onEndReachedThreshold={0.5}
             keyExtractor={item => item.id}
             key={`covers-grid-${numColumns}`}
             columnWrapperStyle={styles.gridRow}
-            ListEmptyComponent={<CoversEmpty isError={isError} isLoading={isLoading} />}
+            onEndReached={() => void loadMore()}
             refreshControl={createRefreshControl(isRefreshing, refresh, currentTheme.primary)}
             contentContainerStyle={[styles.listContent, { paddingBottom: bottom + INDENTS.low }]}
+            ListEmptyComponent={
+              <CoversEmpty
+                isError={isError}
+                isLoading={isLoading}
+                isSearchActive={search.trim() !== ''}
+              />
+            }
+            ListFooterComponent={
+              isLoadingMore ? (
+                <View style={styles.footer}>
+                  <ActivityIndicator color={currentTheme.primary} />
+                </View>
+              ) : undefined
+            }
             renderItem={({ item }) => (
               <CoverTile
                 cover={item}
@@ -72,6 +99,7 @@ export const AdminCoversScreen = () => {
               <View style={styles.header}>
                 <Text style={[styles.title, { color: currentTheme.text }]}>{TITLE}</Text>
                 <Text style={[styles.subtitle, { color: currentTheme.textMuted }]}>{SUBTITLE}</Text>
+                <CoversSearchField value={search} isLoading={isLoading} onChangeText={setSearch} />
                 {isUploading ? (
                   <View style={[styles.progressTrack, { backgroundColor: currentTheme.surface }]}>
                     <View style={[styles.progressFill, { width: `${progress}%` }]} />

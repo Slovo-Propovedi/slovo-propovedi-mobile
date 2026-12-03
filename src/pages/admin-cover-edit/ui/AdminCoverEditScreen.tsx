@@ -5,13 +5,15 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { useAdminFormHeader } from 'widgets/admin-form-header'
 import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { useTheme } from 'shared/ui/theme'
+import { type CoverDrafts } from '../lib/coverDraft'
 import { useCoverChangeImage } from '../lib/useCoverChangeImage'
-import { type CoverDrafts, useCoverEdit } from '../lib/useCoverEdit'
+import { useCoverEdit } from '../lib/useCoverEdit'
 import { type BlurhashComponents, useCoverRecalculate } from '../lib/useCoverRecalculate'
 import { useCoverSampling } from '../lib/useCoverSampling'
 import { useEyedropper } from '../lib/useEyedropper'
 import { CoverEditBody } from './CoverEditBody'
 import { CoverEditFallback } from './CoverEditFallback'
+import { CoverLabelField } from './CoverLabelField'
 import { CoverPreview } from './CoverPreview'
 import { CoverSamplingOverlay } from './CoverSamplingOverlay'
 import { CoverZoomViewer } from './CoverZoomViewer'
@@ -49,7 +51,7 @@ export const AdminCoverEditScreen = () => {
     isDirty: edit.isDirty,
     isSubmitting: edit.isSaving,
     onSave: () => void handleSave(),
-    title: TITLE,
+    title: edit.cover?.label || TITLE,
   })
 
   if (!edit.cover) return <CoverEditFallback isNotFound={edit.isNotFound} />
@@ -72,6 +74,7 @@ export const AdminCoverEditScreen = () => {
           <Text style={[styles.fileCaption, { color: currentTheme.textMuted }]}>
             {edit.cover.fileName}
           </Text>
+          <CoverLabelField label={edit.label} onChangeLabel={edit.setLabel} />
           <CoverEditBody
             drafts={edit.drafts}
             components={components}

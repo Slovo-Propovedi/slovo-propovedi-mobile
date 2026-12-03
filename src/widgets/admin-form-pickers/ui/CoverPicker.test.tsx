@@ -6,6 +6,7 @@ import { useFileUpload } from '../lib/useFileUpload'
 import { CoverPicker } from './CoverPicker'
 
 const mockCreateCover = jest.fn()
+const mockFetchCoversPage = jest.fn()
 
 jest.mock('shared/api', () => ({
   coversApi: {
@@ -13,6 +14,7 @@ jest.mock('shared/api', () => ({
       coversControllerCreate: (...args: unknown[]) => mockCreateCover(...args),
     }),
   },
+  fetchCoversPage: (...args: unknown[]) => mockFetchCoversPage(...args),
 }))
 
 jest.mock('shared/ui', () => ({ CoverImage: () => null }))
@@ -24,6 +26,7 @@ const mockedUseAdminFiles = useAdminFiles as jest.MockedFunction<typeof useAdmin
 const mockedUseFileUpload = useFileUpload as jest.MockedFunction<typeof useFileUpload>
 
 const LIBRARY_LABEL = 'Выбрать из библиотеки'
+const SEARCH_LABEL = 'Найти обложку'
 const UPLOAD_LABEL = 'Загрузить изображение'
 const REMOVE_LABEL = 'Удалить обложку'
 const COVER_URL = 'https://cdn.test/cover.png'
@@ -114,6 +117,33 @@ describe('<CoverPicker>', () => {
       artwork: 'https://manual.test/a.jpg',
       coverId: null,
     })
+    expect(mockCreateCover).not.toHaveBeenCalled()
+  })
+
+  test('picks an existing cover from search without creating a duplicate', async () => {
+    const label = 'Пасха 2026'
+    const existing = coversMocks.getCoversControllerCreateResponseMock({
+      fileUrl: 'https://cdn.test/existing.png',
+      id: 'existing-1',
+      label,
+    })
+    mockFetchCoversPage.mockResolvedValue({
+      items: [existing],
+      limit: 30,
+      offset: 0,
+      total: 1,
+    })
+    const onChange = jest.fn()
+    const { findByLabelText, getByLabelText } = await renderPicker({ onChange })
+
+    await act(async () => {
+      fireEvent.press(getByLabelText(SEARCH_LABEL))
+    })
+    await act(async () => {
+      fireEvent.press(await findByLabelText(label))
+    })
+
+    expect(onChange).toHaveBeenCalledWith({ artwork: existing.fileUrl, coverId: existing.id })
     expect(mockCreateCover).not.toHaveBeenCalled()
   })
 

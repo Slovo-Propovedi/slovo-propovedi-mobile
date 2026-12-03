@@ -131,6 +131,7 @@ const buildCover = (overrides: Record<string, unknown> = {}) =>
     fileName: 'cover.jpg',
     fileUrl: 'https://cdn.test/cover.jpg',
     id: 'cover-1',
+    label: null,
     primaryColor: '#112233',
     ...overrides,
   })
@@ -252,6 +253,43 @@ describe('<AdminCoverEditScreen>', () => {
       expect(mockUpdate).toHaveBeenCalledWith('cover-1', {
         bottomColor: '#445566',
         primaryColor: '#abcdef',
+      }),
+    )
+  })
+
+  test('trims an edited label and sends it in the PATCH body', async () => {
+    const cover = buildCover()
+    const updated = buildCover({ label: 'Пасха' })
+    mockFindOne.mockResolvedValue(cover)
+    mockUpdate.mockResolvedValue(updated)
+
+    await renderScreen()
+    await fireEvent.changeText(screen.getByLabelText('Название обложки'), '  Пасха  ')
+    await fireEvent.press(screen.getByLabelText('Сохранить'))
+
+    await waitFor(() =>
+      expect(mockUpdate).toHaveBeenCalledWith('cover-1', {
+        bottomColor: '#445566',
+        label: 'Пасха',
+        primaryColor: '#112233',
+      }),
+    )
+  })
+
+  test('clears an emptied label to null on save', async () => {
+    const cover = buildCover({ label: 'Старое название' })
+    mockFindOne.mockResolvedValue(cover)
+    mockUpdate.mockResolvedValue(buildCover({ label: null }))
+
+    await renderScreen()
+    await fireEvent.changeText(screen.getByLabelText('Название обложки'), '   ')
+    await fireEvent.press(screen.getByLabelText('Сохранить'))
+
+    await waitFor(() =>
+      expect(mockUpdate).toHaveBeenCalledWith('cover-1', {
+        bottomColor: '#445566',
+        label: null,
+        primaryColor: '#112233',
       }),
     )
   })

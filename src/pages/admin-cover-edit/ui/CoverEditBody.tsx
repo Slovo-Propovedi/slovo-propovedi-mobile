@@ -1,7 +1,7 @@
 import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import { FormGroupTitle } from 'shared/ui/form'
 import { useTheme } from 'shared/ui/theme'
-import { type CoverDrafts } from '../lib/useCoverEdit'
+import { type CoverDrafts } from '../lib/coverDraft'
 import { type BlurhashComponents } from '../lib/useCoverRecalculate'
 import { BlurhashComponentsRow } from './BlurhashComponentsRow'
 import { BlurhashPreview } from './BlurhashPreview'

@@ -1,35 +1,39 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { type ReactElement, useEffect } from 'react'
+import { type ReactElement, type ReactNode, useEffect } from 'react'
 import { ActivityIndicator, BackHandler, FlatList, Text, View } from 'react-native'
-import { type APITypes } from 'shared/api'
 import { IconButton } from 'shared/ui/icon-button'
 import { Modal } from 'shared/ui/modal'
 import { COLORS, useTheme } from 'shared/ui/theme'
 import { styles } from './styles'
 
-const LOAD_ERROR = 'Не удалось загрузить файлы'
-const EMPTY = 'Файлов нет'
+const LOAD_ERROR = 'Не удалось загрузить элементы'
 const CLOSE_LABEL = 'Закрыть'
 
-// Модалка выбора файла из библиотеки: заголовок с кнопкой закрытия, состояние
-// загрузки/ошибки/пустоты и список файлов. Закрывается по тапу на фон, по кнопке
-// X и по системному «назад» на Android.
-export const FileLibraryModal = ({
-  files,
+// Общая модалка выбора из библиотеки: заголовок с кнопкой закрытия, опциональная
+// шапка (поиск), состояния загрузки/ошибки/пустоты и сетка элементов. Закрывается
+// по тапу на фон, по кнопке X и по системному «назад» на Android.
+export const LibraryModal = <T,>({
+  emptyMessage = 'Файлов нет',
+  header,
   isError,
   isLoading,
+  items,
+  keyExtractor,
   numColumns = 1,
   onClose,
-  renderFile,
+  renderItem,
   title,
   visible,
 }: {
-  files: APITypes.FileMetadataDto[]
+  emptyMessage?: string
+  header?: ReactNode
   isError: boolean
   isLoading: boolean
+  items: T[]
+  keyExtractor: (item: T) => string
   numColumns?: number
   onClose: () => void
-  renderFile: (file: APITypes.FileMetadataDto) => ReactElement
+  renderItem: (item: T) => ReactElement
   title: string
   visible: boolean
 }) => {
@@ -59,21 +63,22 @@ export const FileLibraryModal = ({
           Icon={<Ionicons size={24} name='close' color={currentTheme.text} />}
         />
       </View>
+      {header}
       {isLoading ? (
         <View style={styles.state}>
           <ActivityIndicator color={COLORS.primary} />
         </View>
       ) : isError ? (
         <Text style={[styles.hint, { color: currentTheme.textMuted }]}>{LOAD_ERROR}</Text>
-      ) : files.length === 0 ? (
-        <Text style={[styles.hint, { color: currentTheme.textMuted }]}>{EMPTY}</Text>
+      ) : items.length === 0 ? (
+        <Text style={[styles.hint, { color: currentTheme.textMuted }]}>{emptyMessage}</Text>
       ) : (
         <FlatList
-          data={files}
+          data={items}
           numColumns={numColumns}
-          keyExtractor={file => file.fileName}
+          keyExtractor={keyExtractor}
           contentContainerStyle={styles.libraryList}
-          renderItem={({ item }) => renderFile(item)}
+          renderItem={({ item }) => renderItem(item)}
           columnWrapperStyle={numColumns > 1 ? styles.libraryRow : undefined}
         />
       )}

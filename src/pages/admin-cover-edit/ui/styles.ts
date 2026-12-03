@@ -59,6 +59,13 @@ export const styles = StyleSheet.create({
   },
   image: { borderRadius: RADIUSES.middle, height: 260, width: '100%' },
   imageWrapper: { borderRadius: RADIUSES.middle, overflow: 'hidden' },
+  labelInput: {
+    borderRadius: RADIUSES.low,
+    borderWidth: 1,
+    fontSize: FONT_SIZES.base,
+    paddingHorizontal: INDENTS.medium,
+    paddingVertical: INDENTS.middle,
+  },
   listContent: { padding: INDENTS.medium },
   modalBackdrop: { backgroundColor: 'rgba(0,0,0,0.6)', flex: 1, justifyContent: 'flex-end' },
   modalCard: {

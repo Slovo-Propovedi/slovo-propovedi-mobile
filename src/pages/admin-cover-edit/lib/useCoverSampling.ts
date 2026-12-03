@@ -1,6 +1,6 @@
 import { useState } from 'react'
+import { type CoverDrafts } from './coverDraft'
 import { type SamplingBuffer } from './samplingBuffer'
-import { type CoverDrafts } from './useCoverEdit'
 
 interface CoverSampling {
   close: () => void

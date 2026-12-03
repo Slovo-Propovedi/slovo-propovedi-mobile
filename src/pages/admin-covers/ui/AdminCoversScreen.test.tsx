@@ -28,9 +28,9 @@ jest.mock('shared/api', () => ({
   coversApi: {
     getCovers: () => ({
       coversControllerCreate: (...args: unknown[]) => mockCreate(...args),
-      coversControllerFindAll: (...args: unknown[]) => mockFindAll(...args),
     }),
   },
+  fetchCoversPage: (...args: unknown[]) => mockFindAll(...args),
   uploadSermonFile: (...args: unknown[]) => mockUpload(...args),
 }))
 
@@ -51,22 +51,31 @@ jest.mock('expo-router', () => {
           ? React.createElement(React.Fragment, null, options.headerRight())
           : null,
     },
+    useFocusEffect: (callback: () => (() => void) | void) => {
+      const { useEffect } = jest.requireActual('react') as {
+        useEffect: (effect: () => (() => void) | void, deps: unknown[]) => void
+      }
+
+      useEffect(callback, [callback])
+    },
     useRouter: () => ({ push: mockPush }),
   }
 })
 
-const buildCover = () =>
+const buildCover = (overrides: Record<string, unknown> = {}) =>
   coversMocks.getCoversControllerCreateResponseMock({
     fileName: 'cover.jpg',
     fileUrl: 'https://cdn.test/cover.jpg',
     id: 'cover-1',
+    label: null,
+    ...overrides,
   })
 
-const coversPage = (covers: ReturnType<typeof buildCover>[]) => ({
-  items: covers,
+const coversPage = (items: ReturnType<typeof buildCover>[], total = items.length) => ({
+  items,
   limit: 30,
   offset: 0,
-  total: covers.length,
+  total,
 })
 
 describe('<AdminCoversScreen>', () => {
@@ -88,6 +97,38 @@ describe('<AdminCoversScreen>', () => {
       params: { id: cover.id },
       pathname: '/admin/covers/[id]/edit',
     })
+  })
+
+  test('prefers the label caption and falls back to the file name', async () => {
+    const label = 'Пасха 2026'
+    const labeled = buildCover({ id: 'labeled', label })
+    const unlabeled = buildCover({ fileName: 'plain.jpg', id: 'plain' })
+    mockFindAll.mockResolvedValue(coversPage([labeled, unlabeled]))
+
+    await renderWithProviders(<AdminCoversScreen />)
+
+    expect(await screen.findByText(label)).toBeTruthy()
+    expect(screen.getByText(unlabeled.fileName)).toBeTruthy()
+  })
+
+  test('appends the next page on end reach and stops at total', async () => {
+    const label = 'Вторая'
+    const first = buildCover({ id: 'first' })
+    const second = buildCover({ fileName: 'second.jpg', id: 'second', label })
+    mockFindAll
+      .mockResolvedValueOnce(coversPage([first], 2))
+      .mockResolvedValueOnce(coversPage([second], 2))
+
+    const { getByTestId } = await renderWithProviders(<AdminCoversScreen />)
+    await screen.findByText(first.fileName)
+
+    await fireEvent(getByTestId('admin-covers-list'), 'onEndReached')
+
+    expect(await screen.findByText(label)).toBeTruthy()
+    expect(mockFindAll).toHaveBeenLastCalledWith('', 1)
+
+    await fireEvent(getByTestId('admin-covers-list'), 'onEndReached')
+    expect(mockFindAll).toHaveBeenCalledTimes(2)
   })
 
   test('uploads an image, creates the cover and navigates to it', async () => {
