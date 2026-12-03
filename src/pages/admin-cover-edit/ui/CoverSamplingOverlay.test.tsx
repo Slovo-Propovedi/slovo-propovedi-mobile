@@ -9,6 +9,7 @@ import { FULLSCREEN_CLOSE_LABEL } from './FullscreenOverlay'
 const CONFIRM_LABEL = 'Подтвердить цвет'
 const CANCEL_LABEL = 'Отмена'
 const ZOOM_IN_LABEL = 'Увеличить'
+const ZOOM_OUT_LABEL = 'Уменьшить'
 const SURFACE_LABEL = 'sampling-surface'
 const URI = 'https://cdn.test/cover.jpg'
 const SURFACE_LAYOUT = { height: 100, width: 200, x: 0, y: 0 }
@@ -32,6 +33,8 @@ const WIDE_BUFFER: SamplingBuffer = {
 const ZOOMED_POINT = { x: 175, y: 25 }
 const ZOOMED_COLOR = '#0000ff'
 const ZOOMED_PIXEL = { x: 2, y: 0 }
+// At 4× the point maps to pixel 1 of the strip (blue) and stays inside the strip.
+const STRIP_ZOOMED_POINT = { x: 110, y: 30 }
 
 const { __gestureMock } = jest.requireMock('react-native-gesture-handler') as {
   __gestureMock: {
@@ -178,6 +181,48 @@ describe('<CoverSamplingOverlay>', () => {
     await runPan('onEnd', ZOOMED_POINT)
 
     expect(sample).toHaveBeenCalledWith(ZOOMED_PIXEL)
+
+    await fireEvent.press(screen.getByLabelText(CONFIRM_LABEL))
+    expect(onConfirm).toHaveBeenCalledWith(ZOOMED_COLOR)
+  })
+
+  test('steps to 4x, disables zooming in and samples at max zoom', async () => {
+    const { onConfirm, sample } = await renderOverlay({ samplingBuffer: WIDE_BUFFER })
+    await layOutSurface()
+
+    for (let step = 0; step < 5; step += 1)
+      await fireEvent.press(screen.getByLabelText(ZOOM_IN_LABEL))
+
+    expect(screen.getByText('4x')).toBeTruthy()
+    expect(screen.getByRole('button', { name: ZOOM_IN_LABEL })).toBeDisabled()
+    expect(screen.getByRole('button', { name: ZOOM_OUT_LABEL })).not.toBeDisabled()
+
+    await runPan('onBegin', ZOOMED_POINT)
+    await runPan('onEnd', ZOOMED_POINT)
+
+    expect(sample).toHaveBeenCalledWith(ZOOMED_PIXEL)
+
+    await fireEvent.press(screen.getByLabelText(CONFIRM_LABEL))
+    expect(onConfirm).toHaveBeenCalledWith(ZOOMED_COLOR)
+  })
+
+  test('samples inside the strip region at 4x zoom', async () => {
+    const { onConfirm, sample } = await renderOverlay({
+      mode: 'strip',
+      samplingBuffer: STRIP_BUFFER,
+    })
+    await layOutSurface()
+
+    for (let step = 0; step < 5; step += 1)
+      await fireEvent.press(screen.getByLabelText(ZOOM_IN_LABEL))
+
+    expect(screen.getByText('4x')).toBeTruthy()
+
+    await runPan('onBegin', STRIP_ZOOMED_POINT)
+    await runPan('onEnd', STRIP_ZOOMED_POINT)
+
+    // The strip region pixel is offset back by `sourceTop` for the precise crop.
+    expect(sample).toHaveBeenCalledWith({ x: 1, y: 9 })
 
     await fireEvent.press(screen.getByLabelText(CONFIRM_LABEL))
     expect(onConfirm).toHaveBeenCalledWith(ZOOMED_COLOR)
