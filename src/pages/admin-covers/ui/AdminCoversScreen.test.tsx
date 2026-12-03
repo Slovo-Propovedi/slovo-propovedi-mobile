@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { coversMocks } from 'shared/api/generated'
 import { renderWithProviders } from 'shared/mocks'
 import { AdminCoversScreen } from './AdminCoversScreen'
@@ -125,10 +125,38 @@ describe('<AdminCoversScreen>', () => {
     await fireEvent(getByTestId('admin-covers-list'), 'onEndReached')
 
     expect(await screen.findByText(label)).toBeTruthy()
-    expect(mockFindAll).toHaveBeenLastCalledWith('', 1)
+    expect(mockFindAll).toHaveBeenLastCalledWith('', 1, 'uploadedAt')
 
     await fireEvent(getByTestId('admin-covers-list'), 'onEndReached')
     expect(mockFindAll).toHaveBeenCalledTimes(2)
+  })
+
+  test('shows the upload-date sort by default', async () => {
+    const cover = buildCover()
+    mockFindAll.mockResolvedValue(coversPage([cover]))
+
+    await renderWithProviders(<AdminCoversScreen />)
+    await screen.findByText(cover.fileName)
+
+    expect(screen.getByText('По дате загрузки')).toBeTruthy()
+    expect(mockFindAll).toHaveBeenLastCalledWith('', 0, 'uploadedAt')
+  })
+
+  test('refetches page one sorted by name when picked', async () => {
+    const cover = buildCover()
+    mockFindAll.mockResolvedValue(coversPage([cover]))
+
+    const { findAllByText, findByText } = await renderWithProviders(<AdminCoversScreen />)
+    await screen.findByText(cover.fileName)
+
+    await act(async () => {
+      await fireEvent.press(await findByText('По дате загрузки'))
+    })
+    await act(async () => {
+      await fireEvent.press((await findAllByText('По имени'))[0])
+    })
+
+    await waitFor(() => expect(mockFindAll).toHaveBeenLastCalledWith('', 0, 'name'))
   })
 
   test('uploads an image, creates the cover and navigates to it', async () => {

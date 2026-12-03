@@ -15,20 +15,25 @@ interface CoversState {
   refresh: () => Promise<void>
   search: string
   setSearch: (search: string) => void
+  setSortBy: (sortBy: APITypes.CoversControllerFindAllSortBy) => void
+  sortBy: APITypes.CoversControllerFindAllSortBy
 }
 
 const SEARCH_DEBOUNCE_MS = 400
 const LOAD_ERROR_MESSAGE = 'Не удалось загрузить обложки'
+const DEFAULT_SORT: APITypes.CoversControllerFindAllSortBy = 'uploadedAt'
 
 /**
- * Covers catalog (`GET /covers`) with server-side search and offset
- * pagination: the first page is fetched on focus and after a debounced search
- * change, `loadMore` appends the next page, and `total` decides the end of the
- * list. Search and pull-to-refresh both reset the offset to zero.
+ * Covers catalog (`GET /covers`) with server-side search, sorting and offset
+ * pagination: the first page is fetched on focus, after a debounced search
+ * change and after a sort change; `loadMore` appends the next page, and
+ * `total` decides the end of the list. Search, sort and pull-to-refresh all
+ * reset the offset to zero.
  */
 export const useCovers = (): CoversState => {
   const [search, setSearch] = useState('')
   const [query, setQuery] = useState('')
+  const [sortBy, setSortBy] = useState<APITypes.CoversControllerFindAllSortBy>(DEFAULT_SORT)
   const [covers, setCovers] = useState<APITypes.CoverDto[]>([])
   const [total, setTotal] = useState(0)
   const [isLoading, setIsLoading] = useState(true)
@@ -51,7 +56,7 @@ export const useCovers = (): CoversState => {
     setIsError(false)
 
     try {
-      const page = await fetchCoversPage(query, 0)
+      const page = await fetchCoversPage(query, 0, sortBy)
       if (generationRef.current !== generation) return
       setCovers(page.items)
       setTotal(page.total)
@@ -68,7 +73,7 @@ export const useCovers = (): CoversState => {
         setIsRefreshing(false)
       }
     }
-  }, [query])
+  }, [query, sortBy])
 
   useFocusEffect(
     useCallback(() => {
@@ -84,14 +89,15 @@ export const useCovers = (): CoversState => {
   const loadMore = useCallback(async () => {
     if (isLoading || isLoadingMoreRef.current || covers.length >= total) return
 
-    // Captured at invocation: a debounced search bumps the generation while the
-    // page is in flight, and its rows must never append to the new result set.
+    // Captured at invocation: a search or sort change bumps the generation
+    // while the page is in flight, and its rows must never append to the new
+    // result set.
     const generation = generationRef.current
     isLoadingMoreRef.current = true
     setIsLoadingMore(true)
 
     try {
-      const page = await fetchCoversPage(query, covers.length)
+      const page = await fetchCoversPage(query, covers.length, sortBy)
       if (generationRef.current !== generation) return
       setCovers(current => [...current, ...page.items])
       setTotal(page.total)
@@ -101,7 +107,7 @@ export const useCovers = (): CoversState => {
       isLoadingMoreRef.current = false
       setIsLoadingMore(false)
     }
-  }, [covers.length, isLoading, query, total])
+  }, [covers.length, isLoading, query, sortBy, total])
 
   return {
     covers,
@@ -114,5 +120,7 @@ export const useCovers = (): CoversState => {
     refresh,
     search,
     setSearch,
+    setSortBy,
+    sortBy,
   }
 }

@@ -13,6 +13,7 @@ import { useCovers } from '../lib/useCovers'
 import { useCreateCover } from '../lib/useCreateCover'
 import { CoversEmpty } from './CoversEmpty'
 import { CoversSearchField } from './CoversSearchField'
+import { CoversSortField } from './CoversSortField'
 import { CoverTile } from './CoverTile'
 import { styles } from './styles'
 
@@ -36,6 +37,8 @@ export const AdminCoversScreen = () => {
     refresh,
     search,
     setSearch,
+    setSortBy,
+    sortBy,
   } = useCovers()
   const handleCreated = useCallback(
     (cover: APITypes.CoverDto) => {
@@ -100,6 +103,9 @@ export const AdminCoversScreen = () => {
                 <Text style={[styles.title, { color: currentTheme.text }]}>{TITLE}</Text>
                 <Text style={[styles.subtitle, { color: currentTheme.textMuted }]}>{SUBTITLE}</Text>
                 <CoversSearchField value={search} isLoading={isLoading} onChangeText={setSearch} />
+                <View style={styles.controls}>
+                  <CoversSortField value={sortBy} onChange={setSortBy} />
+                </View>
                 {isUploading ? (
                   <View style={[styles.progressTrack, { backgroundColor: currentTheme.surface }]}>
                     <View style={[styles.progressFill, { width: `${progress}%` }]} />

@@ -15,6 +15,8 @@ jest.mock('shared/model/error-dialog', () => ({
 }))
 
 const LOAD_ERROR_MESSAGE = 'Не удалось загрузить обложки'
+const SORTED_FIRST_ID = 'sorted-first'
+const SORTED_SECOND_ID = 'sorted-second'
 
 // The 400ms search debounce runs on a timer; `waitFor` advances it inside act.
 jest.useFakeTimers()
@@ -69,7 +71,7 @@ describe('useCovers', () => {
     })
 
     expect(result.current.covers.map(cover => cover.id)).toEqual(['first', 'second'])
-    expect(mockFetchPage).toHaveBeenLastCalledWith('', 1)
+    expect(mockFetchPage).toHaveBeenLastCalledWith('', 1, 'uploadedAt')
     expect(result.current.hasMore).toBe(false)
 
     await act(async () => {
@@ -85,14 +87,14 @@ describe('useCovers', () => {
     const { result } = await renderHookWithProviders(() => useCovers())
 
     await waitFor(() => expect(result.current.isLoading).toBe(false))
-    expect(mockFetchPage).toHaveBeenCalledWith('', 0)
+    expect(mockFetchPage).toHaveBeenCalledWith('', 0, 'uploadedAt')
 
     await act(async () => {
       result.current.setSearch('Пасха')
       jest.advanceTimersByTime(400)
     })
 
-    await waitFor(() => expect(mockFetchPage).toHaveBeenLastCalledWith('Пасха', 0))
+    await waitFor(() => expect(mockFetchPage).toHaveBeenLastCalledWith('Пасха', 0, 'uploadedAt'))
   })
 
   test('drops an in-flight loadMore page after a debounced search bumps the generation', async () => {
@@ -109,13 +111,13 @@ describe('useCovers', () => {
     await act(async () => {
       loadMoreDone = result.current.loadMore()
     })
-    expect(mockFetchPage).toHaveBeenLastCalledWith('', 1)
+    expect(mockFetchPage).toHaveBeenLastCalledWith('', 1, 'uploadedAt')
 
     await act(async () => {
       result.current.setSearch('Пасха')
       jest.advanceTimersByTime(400)
     })
-    await waitFor(() => expect(mockFetchPage).toHaveBeenLastCalledWith('Пасха', 0))
+    await waitFor(() => expect(mockFetchPage).toHaveBeenLastCalledWith('Пасха', 0, 'uploadedAt'))
 
     await act(async () => {
       stalePage.resolve(page([buildCover('stale-second')], 2, 1))
@@ -163,12 +165,102 @@ describe('useCovers', () => {
     await act(async () => {
       await result.current.loadMore()
     })
-    expect(mockFetchPage).toHaveBeenLastCalledWith('', 1)
+    expect(mockFetchPage).toHaveBeenLastCalledWith('', 1, 'uploadedAt')
 
     await act(async () => {
       await result.current.refresh()
     })
 
-    expect(mockFetchPage).toHaveBeenLastCalledWith('', 0)
+    expect(mockFetchPage).toHaveBeenLastCalledWith('', 0, 'uploadedAt')
+  })
+
+  test('sorts by upload date by default', async () => {
+    mockFetchPage.mockResolvedValue(page([]))
+
+    const { result } = await renderHookWithProviders(() => useCovers())
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false))
+
+    expect(result.current.sortBy).toBe('uploadedAt')
+    expect(mockFetchPage).toHaveBeenCalledWith('', 0, 'uploadedAt')
+  })
+
+  test('refetches page one from offset zero with the chosen sort', async () => {
+    mockFetchPage
+      .mockResolvedValueOnce(page([buildCover('first')], 3))
+      .mockResolvedValueOnce(page([buildCover('second')], 3, 1))
+      .mockResolvedValueOnce(page([buildCover('sorted')], 1))
+
+    const { result } = await renderHookWithProviders(() => useCovers())
+    await waitFor(() => expect(result.current.covers).toHaveLength(1))
+
+    await act(async () => {
+      await result.current.loadMore()
+    })
+    expect(mockFetchPage).toHaveBeenLastCalledWith('', 1, 'uploadedAt')
+
+    await act(async () => {
+      result.current.setSortBy('name')
+    })
+
+    await waitFor(() => expect(mockFetchPage).toHaveBeenLastCalledWith('', 0, 'name'))
+    expect(result.current.covers.map(cover => cover.id)).toEqual(['sorted'])
+    expect(result.current.sortBy).toBe('name')
+  })
+
+  test('composes the search term and the chosen sort in both directions', async () => {
+    mockFetchPage.mockResolvedValue(page([]))
+
+    const { result } = await renderHookWithProviders(() => useCovers())
+    await waitFor(() => expect(result.current.isLoading).toBe(false))
+
+    await act(async () => {
+      result.current.setSearch('Пасха')
+      jest.advanceTimersByTime(400)
+    })
+    await waitFor(() => expect(mockFetchPage).toHaveBeenLastCalledWith('Пасха', 0, 'uploadedAt'))
+
+    await act(async () => {
+      result.current.setSortBy('id')
+    })
+    await waitFor(() => expect(mockFetchPage).toHaveBeenLastCalledWith('Пасха', 0, 'id'))
+
+    await act(async () => {
+      result.current.setSearch('Рождество')
+      jest.advanceTimersByTime(400)
+    })
+    await waitFor(() => expect(mockFetchPage).toHaveBeenLastCalledWith('Рождество', 0, 'id'))
+  })
+
+  test('keeps paging with the new sort until total ends the list', async () => {
+    mockFetchPage
+      .mockResolvedValueOnce(page([buildCover('first')], 1))
+      .mockResolvedValueOnce(page([buildCover(SORTED_FIRST_ID)], 2))
+      .mockResolvedValueOnce(page([buildCover(SORTED_SECOND_ID)], 2, 1))
+
+    const { result } = await renderHookWithProviders(() => useCovers())
+    await waitFor(() => expect(result.current.covers).toHaveLength(1))
+
+    await act(async () => {
+      result.current.setSortBy('name')
+    })
+    await waitFor(() =>
+      expect(result.current.covers.map(cover => cover.id)).toEqual([SORTED_FIRST_ID]),
+    )
+
+    await act(async () => {
+      await result.current.loadMore()
+    })
+    expect(mockFetchPage).toHaveBeenLastCalledWith('', 1, 'name')
+    expect(result.current.covers.map(cover => cover.id)).toEqual([
+      SORTED_FIRST_ID,
+      SORTED_SECOND_ID,
+    ])
+    expect(result.current.hasMore).toBe(false)
+
+    await act(async () => {
+      await result.current.loadMore()
+    })
+    expect(mockFetchPage).toHaveBeenCalledTimes(3)
   })
 })

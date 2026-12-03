@@ -4,6 +4,7 @@ import { COLORS, FONT_SIZES, INDENTS, RADIUSES } from 'shared/ui/theme'
 export const styles = StyleSheet.create({
   centered: { alignItems: 'center', flex: 1, justifyContent: 'center' },
   container: { flex: 1 },
+  controls: { flexDirection: 'row', marginTop: INDENTS.low },
   empty: { alignItems: 'center', paddingVertical: INDENTS.high },
   footer: { alignItems: 'center', paddingVertical: INDENTS.medium },
   gridRow: { gap: INDENTS.low },
