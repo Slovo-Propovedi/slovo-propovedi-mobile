@@ -56,13 +56,18 @@ jest.mock('expo-router', () => {
 })
 
 const buildCover = () =>
-  coversMocks.getCoversControllerFindAllResponseMock([
-    coversMocks.getCoversControllerCreateResponseMock({
-      fileName: 'cover.jpg',
-      fileUrl: 'https://cdn.test/cover.jpg',
-      id: 'cover-1',
-    }),
-  ])[0]
+  coversMocks.getCoversControllerCreateResponseMock({
+    fileName: 'cover.jpg',
+    fileUrl: 'https://cdn.test/cover.jpg',
+    id: 'cover-1',
+  })
+
+const coversPage = (covers: ReturnType<typeof buildCover>[]) => ({
+  items: covers,
+  limit: 30,
+  offset: 0,
+  total: covers.length,
+})
 
 describe('<AdminCoversScreen>', () => {
   beforeEach(() => {
@@ -71,7 +76,7 @@ describe('<AdminCoversScreen>', () => {
 
   test('renders a tile per cover and opens its edit page by UUID', async () => {
     const cover = buildCover()
-    mockFindAll.mockResolvedValue([cover])
+    mockFindAll.mockResolvedValue(coversPage([cover]))
 
     await renderWithProviders(<AdminCoversScreen />)
 
@@ -91,7 +96,7 @@ describe('<AdminCoversScreen>', () => {
       fileName: 'new.jpg',
       id: 'cover-new',
     })
-    mockFindAll.mockResolvedValue([cover])
+    mockFindAll.mockResolvedValue(coversPage([cover]))
     mockPickDocument.mockResolvedValue({
       assets: [{ mimeType: 'image/jpeg', name: 'new.jpg', size: 10, uri: 'file://new.jpg' }],
       canceled: false,

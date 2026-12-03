@@ -13,7 +13,7 @@ interface CoversState {
 
 const LOAD_ERROR_MESSAGE = 'Не удалось загрузить обложки'
 
-const fetchCovers = () => coversApi.getCovers().coversControllerFindAll()
+const fetchCovers = async () => (await coversApi.getCovers().coversControllerFindAll()).items
 
 /**
  * Covers catalog (`GET /covers`): initial load, pull-to-refresh and a quiet

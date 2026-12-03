@@ -5,7 +5,7 @@
  * REST API сервиса «Слово.Проповеди».
  * Позволяет управлять проповедями, плейлистами, разделами, загружать файлы и работать с пользователями.
  *
- * OpenAPI spec version: 0.24.2
+ * OpenAPI spec version: 0.24.3
  */
 export interface HealthResponse {
   status: string
@@ -36,11 +36,29 @@ export interface CoverDto {
   fileUrl: string
   id: string
   /**
+   * Название обложки для поиска в админке; fileName не меняется. null, если название не задано.
+   * @nullable
+   */
+  label: string | null
+  /**
    * Основной цвет изображения в целом (hex `#RRGGBB`); null, пока цвет не посчитан.
    * @nullable
    * @pattern ^#[0-9a-fA-F]{6}$
    */
   primaryColor: string | null
+}
+
+/**
+ * Страница списка обложек для бесконечной прокрутки; total позволяет вычислить конец списка.
+ */
+export interface CoversListDto {
+  items: CoverDto[]
+  /** Применённый размер страницы. */
+  limit: number
+  /** Применённое смещение. */
+  offset: number
+  /** Общее число обложек, удовлетворяющих запросу (с учётом query). */
+  total: number
 }
 
 /**
@@ -67,6 +85,11 @@ export interface CreateCoverDto {
   blurhashComponents?: BlurhashComponentsDto
   /** Имя объекта в bucket `files`, ранее загруженного через `POST /files`. */
   fileName: string
+  /**
+   * Название обложки при создании; можно не передавать.
+   * @maxLength 100
+   */
+  label?: string
 }
 
 export interface RecalculateCoverDto {
@@ -88,6 +111,12 @@ export interface UpdateCoverDto {
   bottomColor?: string | null
   /** Смена изображения обложки: имя объекта в bucket `files`, ранее загруженного через POST /files. При передаче сервер заново вычисляет primaryColor, bottomColor и blurhash из нового файла и СОХРАНЯЕТ их; явно переданные цвета применяются после пересчёта. */
   fileName?: string
+  /**
+   * Название обложки; null сбрасывает значение.
+   * @maxLength 100
+   * @nullable
+   */
+  label?: string | null
   /**
    * Основной цвет изображения (hex `#RRGGBB`); null сбрасывает значение.
    * @nullable
@@ -912,4 +941,23 @@ export type UsersControllerFindAllParams = {
    * @maximum 100
    */
   limit?: number
+}
+
+export type CoversControllerFindAllParams = {
+  /**
+   * Поиск по обложкам: регистронезависимое частичное совпадение по названию (label) или имени файла (fileName). Без параметра возвращаются все обложки.
+   * @maxLength 100
+   */
+  query?: string
+  /**
+   * Сколько обложек вернуть за раз (страница бесконечной прокрутки)
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number
+  /**
+   * Смещение от начала списка
+   * @minimum 0
+   */
+  offset?: number
 }

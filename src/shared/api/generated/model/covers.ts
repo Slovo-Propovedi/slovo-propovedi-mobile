@@ -5,7 +5,7 @@
  * REST API сервиса «Слово.Проповеди».
  * Позволяет управлять проповедями, плейлистами, разделами, загружать файлы и работать с пользователями.
  *
- * OpenAPI spec version: 0.24.2
+ * OpenAPI spec version: 0.24.3
  */
 import * as zod from 'zod'
 
@@ -13,39 +13,95 @@ import * as zod from 'zod'
  * Список всех обложек.
  * @summary Список обложек
  */
-export const coversControllerFindAll200ResponsePrimaryColorRegExp = new RegExp('^#[0-9a-fA-F]{6}$')
-export const coversControllerFindAll200ResponseBottomColorRegExp = new RegExp('^#[0-9a-fA-F]{6}$')
+export const coversControllerFindAllQueryQueryMax = 100
 
-export const CoversControllerFindAll200ResponseItem = zod.object({
-  id: zod.uuid(),
-  fileName: zod.string().describe('Имя объекта в bucket `files` (MinIO).'),
-  fileUrl: zod.string().describe('Публичный URL файла: `${MINIO_PUBLIC_URI}/files/<fileName>`.'),
-  primaryColor: zod
+export const coversControllerFindAllQueryLimitDefault = 30
+export const coversControllerFindAllQueryLimitMin = 1
+export const coversControllerFindAllQueryLimitMax = 100
+
+export const coversControllerFindAllQueryOffsetDefault = 0
+export const coversControllerFindAllQueryOffsetMin = 0
+
+export const CoversControllerFindAllQueryParams = zod.object({
+  query: zod
     .string()
-    .regex(coversControllerFindAll200ResponsePrimaryColorRegExp)
-    .nullable()
-    .describe('Основной цвет изображения в целом (hex `#RRGGBB`); null, пока цвет не посчитан.'),
-  bottomColor: zod
-    .string()
-    .regex(coversControllerFindAll200ResponseBottomColorRegExp)
-    .nullable()
+    .max(coversControllerFindAllQueryQueryMax)
+    .optional()
     .describe(
-      'Основной цвет нижней полосы обложки (hex `#RRGGBB`); используется клиентами для фона и градиента. null, пока цвет не посчитан.',
+      'Поиск по обложкам: регистронезависимое частичное совпадение по названию (label) или имени файла (fileName). Без параметра возвращаются все обложки.',
     ),
-  blurhash: zod
-    .string()
-    .nullable()
-    .describe(
-      'BlurHash обложки — вычисляется бэкендом из миниатюры или сохраняется из клиентского пересчёта через PATCH; null, пока не сгенерирован. Хэш кодируется из пикселей изображения; количество компонентов и режим интерполяции задаются при создании/пересчёте (`blurhashComponents`, по умолчанию 3×2 и линейная интерполяция), визуальный результат клиент получает через собственный декодер.',
-    ),
-  createdAt: zod.iso.datetime({ offset: true }).describe('Дата создания записи обложки'),
+  limit: zod
+    .int()
+    .min(coversControllerFindAllQueryLimitMin)
+    .max(coversControllerFindAllQueryLimitMax)
+    .default(coversControllerFindAllQueryLimitDefault)
+    .describe('Сколько обложек вернуть за раз (страница бесконечной прокрутки)'),
+  offset: zod
+    .int()
+    .min(coversControllerFindAllQueryOffsetMin)
+    .default(coversControllerFindAllQueryOffsetDefault)
+    .describe('Смещение от начала списка'),
 })
-export const CoversControllerFindAll200Response = zod.array(CoversControllerFindAll200ResponseItem)
+
+export const coversControllerFindAll200ResponseItemsItemPrimaryColorRegExp = new RegExp(
+  '^#[0-9a-fA-F]{6}$',
+)
+export const coversControllerFindAll200ResponseItemsItemBottomColorRegExp = new RegExp(
+  '^#[0-9a-fA-F]{6}$',
+)
+
+export const CoversControllerFindAll200Response = zod
+  .object({
+    items: zod.array(
+      zod.object({
+        id: zod.uuid(),
+        fileName: zod.string().describe('Имя объекта в bucket `files` (MinIO).'),
+        fileUrl: zod
+          .string()
+          .describe('Публичный URL файла: `${MINIO_PUBLIC_URI}/files/<fileName>`.'),
+        label: zod
+          .string()
+          .nullable()
+          .describe(
+            'Название обложки для поиска в админке; fileName не меняется. null, если название не задано.',
+          ),
+        primaryColor: zod
+          .string()
+          .regex(coversControllerFindAll200ResponseItemsItemPrimaryColorRegExp)
+          .nullable()
+          .describe(
+            'Основной цвет изображения в целом (hex `#RRGGBB`); null, пока цвет не посчитан.',
+          ),
+        bottomColor: zod
+          .string()
+          .regex(coversControllerFindAll200ResponseItemsItemBottomColorRegExp)
+          .nullable()
+          .describe(
+            'Основной цвет нижней полосы обложки (hex `#RRGGBB`); используется клиентами для фона и градиента. null, пока цвет не посчитан.',
+          ),
+        blurhash: zod
+          .string()
+          .nullable()
+          .describe(
+            'BlurHash обложки — вычисляется бэкендом из миниатюры или сохраняется из клиентского пересчёта через PATCH; null, пока не сгенерирован. Хэш кодируется из пикселей изображения; количество компонентов и режим интерполяции задаются при создании/пересчёте (`blurhashComponents`, по умолчанию 3×2 и линейная интерполяция), визуальный результат клиент получает через собственный декодер.',
+          ),
+        createdAt: zod.iso.datetime({ offset: true }).describe('Дата создания записи обложки'),
+      }),
+    ),
+    total: zod.int().describe('Общее число обложек, удовлетворяющих запросу (с учётом query).'),
+    limit: zod.int().describe('Применённый размер страницы.'),
+    offset: zod.int().describe('Применённое смещение.'),
+  })
+  .describe(
+    'Страница списка обложек для бесконечной прокрутки; total позволяет вычислить конец списка.',
+  )
 
 /**
  * Запись создаётся автоматически при выборе файла: сервер сразу вычисляет оба цвета — цвет нижней полосы миниатюры и основной цвет целого изображения (с учётом брендовой метки). Если обложка с таким fileName уже существует, возвращается существующая запись (200) — повторное использование картинки не создаёт дубликат. Параметры генерации BlurHash (`blurhashComponents`) клиент передаёт сам и запоминает последние использованные настройки.
  * @summary Создать обложку
  */
+export const coversControllerCreateBodyLabelMax = 100
+
 export const coversControllerCreateBodyBlurhashComponentsXDefault = 3
 export const coversControllerCreateBodyBlurhashComponentsXMin = 1
 export const coversControllerCreateBodyBlurhashComponentsXMax = 9
@@ -60,6 +116,11 @@ export const CoversControllerCreateBody = zod.object({
   fileName: zod
     .string()
     .describe('Имя объекта в bucket `files`, ранее загруженного через `POST /files`.'),
+  label: zod
+    .string()
+    .max(coversControllerCreateBodyLabelMax)
+    .optional()
+    .describe('Название обложки при создании; можно не передавать.'),
   blurhashComponents: zod
     .object({
       x: zod
@@ -94,6 +155,12 @@ export const CoversControllerCreate200Response = zod.object({
   id: zod.uuid(),
   fileName: zod.string().describe('Имя объекта в bucket `files` (MinIO).'),
   fileUrl: zod.string().describe('Публичный URL файла: `${MINIO_PUBLIC_URI}/files/<fileName>`.'),
+  label: zod
+    .string()
+    .nullable()
+    .describe(
+      'Название обложки для поиска в админке; fileName не меняется. null, если название не задано.',
+    ),
   primaryColor: zod
     .string()
     .regex(coversControllerCreate200ResponsePrimaryColorRegExp)
@@ -122,6 +189,12 @@ export const CoversControllerCreate201Response = zod.object({
   id: zod.uuid(),
   fileName: zod.string().describe('Имя объекта в bucket `files` (MinIO).'),
   fileUrl: zod.string().describe('Публичный URL файла: `${MINIO_PUBLIC_URI}/files/<fileName>`.'),
+  label: zod
+    .string()
+    .nullable()
+    .describe(
+      'Название обложки для поиска в админке; fileName не меняется. null, если название не задано.',
+    ),
   primaryColor: zod
     .string()
     .regex(coversControllerCreate201ResponsePrimaryColorRegExp)
@@ -162,6 +235,12 @@ export const CoversControllerFindByFileName200Response = zod.object({
   id: zod.uuid(),
   fileName: zod.string().describe('Имя объекта в bucket `files` (MinIO).'),
   fileUrl: zod.string().describe('Публичный URL файла: `${MINIO_PUBLIC_URI}/files/<fileName>`.'),
+  label: zod
+    .string()
+    .nullable()
+    .describe(
+      'Название обложки для поиска в админке; fileName не меняется. null, если название не задано.',
+    ),
   primaryColor: zod
     .string()
     .regex(coversControllerFindByFileName200ResponsePrimaryColorRegExp)
@@ -199,6 +278,12 @@ export const CoversControllerFindOne200Response = zod.object({
   id: zod.uuid(),
   fileName: zod.string().describe('Имя объекта в bucket `files` (MinIO).'),
   fileUrl: zod.string().describe('Публичный URL файла: `${MINIO_PUBLIC_URI}/files/<fileName>`.'),
+  label: zod
+    .string()
+    .nullable()
+    .describe(
+      'Название обложки для поиска в админке; fileName не меняется. null, если название не задано.',
+    ),
   primaryColor: zod
     .string()
     .regex(coversControllerFindOne200ResponsePrimaryColorRegExp)
@@ -230,6 +315,8 @@ export const CoversControllerUpdateParams = zod.object({
   id: zod.uuid(),
 })
 
+export const coversControllerUpdateBodyLabelMax = 100
+
 export const coversControllerUpdateBodyPrimaryColorRegExp = new RegExp('^#[0-9a-fA-F]{6}$')
 export const coversControllerUpdateBodyBottomColorRegExp = new RegExp('^#[0-9a-fA-F]{6}$')
 export const coversControllerUpdateBodyBlurhashMin = 6
@@ -242,6 +329,11 @@ export const CoversControllerUpdateBody = zod.object({
     .describe(
       'Смена изображения обложки: имя объекта в bucket `files`, ранее загруженного через POST /files. При передаче сервер заново вычисляет primaryColor, bottomColor и blurhash из нового файла и СОХРАНЯЕТ их; явно переданные цвета применяются после пересчёта.',
     ),
+  label: zod
+    .string()
+    .max(coversControllerUpdateBodyLabelMax)
+    .nullish()
+    .describe('Название обложки; null сбрасывает значение.'),
   primaryColor: zod
     .string()
     .regex(coversControllerUpdateBodyPrimaryColorRegExp)
@@ -269,6 +361,12 @@ export const CoversControllerUpdate200Response = zod.object({
   id: zod.uuid(),
   fileName: zod.string().describe('Имя объекта в bucket `files` (MinIO).'),
   fileUrl: zod.string().describe('Публичный URL файла: `${MINIO_PUBLIC_URI}/files/<fileName>`.'),
+  label: zod
+    .string()
+    .nullable()
+    .describe(
+      'Название обложки для поиска в админке; fileName не меняется. null, если название не задано.',
+    ),
   primaryColor: zod
     .string()
     .regex(coversControllerUpdate200ResponsePrimaryColorRegExp)
@@ -347,6 +445,12 @@ export const CoversControllerRecalculate200Response = zod.object({
   id: zod.uuid(),
   fileName: zod.string().describe('Имя объекта в bucket `files` (MinIO).'),
   fileUrl: zod.string().describe('Публичный URL файла: `${MINIO_PUBLIC_URI}/files/<fileName>`.'),
+  label: zod
+    .string()
+    .nullable()
+    .describe(
+      'Название обложки для поиска в админке; fileName не меняется. null, если название не задано.',
+    ),
   primaryColor: zod
     .string()
     .regex(coversControllerRecalculate200ResponsePrimaryColorRegExp)

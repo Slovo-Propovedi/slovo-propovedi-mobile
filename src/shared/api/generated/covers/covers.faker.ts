@@ -5,15 +5,16 @@
  * REST API сервиса «Слово.Проповеди».
  * Позволяет управлять проповедями, плейлистами, разделами, загружать файлы и работать с пользователями.
  *
- * OpenAPI spec version: 0.24.2
+ * OpenAPI spec version: 0.24.3
  */
 import { faker } from '@faker-js/faker'
 
-import type { CoverDto } from '../api.schemas'
+import type { CoverDto, CoversListDto } from '../api.schemas'
 
-export const getCoversControllerFindAllResponseMock = (overrideResponse?: CoverDto[]): CoverDto[] =>
-  overrideResponse ??
-  Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+export const getCoversControllerFindAllResponseMock = (
+  overrideResponse: Partial<Extract<CoversListDto, object>> = {},
+): CoversListDto => ({
+  items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     blurhash: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
@@ -23,14 +24,19 @@ export const getCoversControllerFindAllResponseMock = (overrideResponse?: CoverD
     fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
     fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
     id: faker.string.uuid(),
+    label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
     primaryColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
-  }))
+  })),
+  limit: faker.number.int(),
+  offset: faker.number.int(),
+  total: faker.number.int(),
+  ...overrideResponse,
+})
 
 export const getCoversControllerFindAllResponseMock200 = (
-  overrideResponse?: CoverDto[],
-): CoverDto[] =>
-  overrideResponse ??
-  Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+  overrideResponse: Partial<Extract<CoversListDto, object>> = {},
+): CoversListDto => ({
+  items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     blurhash: faker.helpers.arrayElement([
       faker.string.alpha({ length: { min: 10, max: 20 } }),
       null,
@@ -40,8 +46,14 @@ export const getCoversControllerFindAllResponseMock200 = (
     fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
     fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
     id: faker.string.uuid(),
+    label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
     primaryColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
-  }))
+  })),
+  limit: faker.number.int(),
+  offset: faker.number.int(),
+  total: faker.number.int(),
+  ...overrideResponse,
+})
 
 export const getCoversControllerCreateResponseMock = (
   overrideResponse: Partial<Extract<CoverDto, object>> = {},
@@ -60,6 +72,10 @@ export const getCoversControllerCreateResponseMock = (
       fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
       fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
       id: faker.string.uuid(),
+      label: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
       primaryColor: faker.helpers.arrayElement([
         faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'),
         null,
@@ -79,6 +95,10 @@ export const getCoversControllerCreateResponseMock = (
       fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
       fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
       id: faker.string.uuid(),
+      label: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
       primaryColor: faker.helpers.arrayElement([
         faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'),
         null,
@@ -99,6 +119,7 @@ export const getCoversControllerCreateResponseMock200 = (
   fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
   fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
   id: faker.string.uuid(),
+  label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   primaryColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
   ...overrideResponse,
 })
@@ -115,6 +136,7 @@ export const getCoversControllerCreateResponseMock201 = (
   fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
   fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
   id: faker.string.uuid(),
+  label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   primaryColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
   ...overrideResponse,
 })
@@ -131,6 +153,7 @@ export const getCoversControllerFindByFileNameResponseMock = (
   fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
   fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
   id: faker.string.uuid(),
+  label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   primaryColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
   ...overrideResponse,
 })
@@ -147,6 +170,7 @@ export const getCoversControllerFindByFileNameResponseMock200 = (
   fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
   fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
   id: faker.string.uuid(),
+  label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   primaryColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
   ...overrideResponse,
 })
@@ -163,6 +187,7 @@ export const getCoversControllerFindOneResponseMock = (
   fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
   fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
   id: faker.string.uuid(),
+  label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   primaryColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
   ...overrideResponse,
 })
@@ -179,6 +204,7 @@ export const getCoversControllerFindOneResponseMock200 = (
   fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
   fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
   id: faker.string.uuid(),
+  label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   primaryColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
   ...overrideResponse,
 })
@@ -195,6 +221,7 @@ export const getCoversControllerUpdateResponseMock = (
   fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
   fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
   id: faker.string.uuid(),
+  label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   primaryColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
   ...overrideResponse,
 })
@@ -211,6 +238,7 @@ export const getCoversControllerUpdateResponseMock200 = (
   fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
   fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
   id: faker.string.uuid(),
+  label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   primaryColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
   ...overrideResponse,
 })
@@ -227,6 +255,7 @@ export const getCoversControllerRecalculateResponseMock = (
   fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
   fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
   id: faker.string.uuid(),
+  label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   primaryColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
   ...overrideResponse,
 })
@@ -243,6 +272,7 @@ export const getCoversControllerRecalculateResponseMock200 = (
   fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
   fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
   id: faker.string.uuid(),
+  label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   primaryColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
   ...overrideResponse,
 })

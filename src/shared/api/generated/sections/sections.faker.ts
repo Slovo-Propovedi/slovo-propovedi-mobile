@@ -5,7 +5,7 @@
  * REST API сервиса «Слово.Проповеди».
  * Позволяет управлять проповедями, плейлистами, разделами, загружать файлы и работать с пользователями.
  *
- * OpenAPI spec version: 0.24.2
+ * OpenAPI spec version: 0.24.3
  */
 import { faker } from '@faker-js/faker'
 
@@ -29,6 +29,7 @@ export const getSectionControllerCreateResponseCoverDtoMock = (
     fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
     fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
     id: faker.string.uuid(),
+    label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
     primaryColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
   },
   ...overrideResponse,
@@ -257,6 +258,7 @@ export const getSectionControllerFindAllResponseCoverDtoMock = (
     fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
     fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
     id: faker.string.uuid(),
+    label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
     primaryColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
   },
   ...overrideResponse,
@@ -525,6 +527,7 @@ export const getSectionControllerFindOneResponseCoverDtoMock = (
     fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
     fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
     id: faker.string.uuid(),
+    label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
     primaryColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
   },
   ...overrideResponse,
@@ -753,6 +756,7 @@ export const getSectionControllerUpdateResponseCoverDtoMock = (
     fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
     fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
     id: faker.string.uuid(),
+    label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
     primaryColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
   },
   ...overrideResponse,

@@ -5,10 +5,12 @@
  * REST API сервиса «Слово.Проповеди».
  * Позволяет управлять проповедями, плейлистами, разделами, загружать файлы и работать с пользователями.
  *
- * OpenAPI spec version: 0.24.2
+ * OpenAPI spec version: 0.24.3
  */
 import type {
   CoverDto,
+  CoversControllerFindAllParams,
+  CoversListDto,
   CreateCoverDto,
   RecalculateCoverDto,
   UpdateCoverDto,
@@ -24,9 +26,10 @@ export const getCovers = () => {
    * @summary Список обложек
    */
   const coversControllerFindAll = (
-    options?: SecondParameter<typeof customInstance<CoverDto[]>>,
+    params?: CoversControllerFindAllParams,
+    options?: SecondParameter<typeof customInstance<CoversListDto>>,
   ) => {
-    return customInstance<CoverDto[]>({ url: `/covers`, method: 'GET' }, options)
+    return customInstance<CoversListDto>({ url: `/covers`, method: 'GET', params }, options)
   }
   /**
    * Запись создаётся автоматически при выборе файла: сервер сразу вычисляет оба цвета — цвет нижней полосы миниатюры и основной цвет целого изображения (с учётом брендовой метки). Если обложка с таким fileName уже существует, возвращается существующая запись (200) — повторное использование картинки не создаёт дубликат. Параметры генерации BlurHash (`blurhashComponents`) клиент передаёт сам и запоминает последние использованные настройки.
