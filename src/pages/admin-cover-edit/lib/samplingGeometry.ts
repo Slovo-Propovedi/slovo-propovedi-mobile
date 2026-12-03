@@ -11,8 +11,13 @@ export interface SquareOrigin {
 }
 
 export const SQUARE_SIZE = 54
-export const CHECKMARK_SIZE = 56
-export const CHECKMARK_MARGIN = 16
+export const SAMPLING_BUTTON_SIZE = 56
+export const SAMPLING_BUTTON_GAP = 8
+export const SAMPLING_MARGIN = 16
+
+// The sampling island holds the checkmark and cancel buttons side by side, so
+// its bounds (not a single button's) are what the dodge logic must clear.
+export const SAMPLING_ISLAND_WIDTH = SAMPLING_BUTTON_SIZE * 2 + SAMPLING_BUTTON_GAP
 
 // Distance between the finger and the floating square's nearest corner: the
 // square must never sit directly under the finger that is sampling.
@@ -94,11 +99,21 @@ export const pointInRect = (x: number, y: number, rect: Rect): boolean => {
 }
 
 /**
- * Horizontal travel that moves the confirm button from its top-right home to
- * the left margin.
+ * Home bounds of the two-button sampling island in screen coordinates.
  * @param screenWidth - Overlay width.
- * @param margin - Screen margin on both sides.
- * @param buttonSize - Confirm button side length.
+ * @param top - Island top edge (safe area plus margin).
  */
-export const dodgeDistanceFor = (screenWidth: number, margin: number, buttonSize: number): number =>
-  Math.max(0, screenWidth - 2 * margin - buttonSize)
+export const samplingIslandRect = (screenWidth: number, top: number): Rect => ({
+  height: SAMPLING_BUTTON_SIZE,
+  left: screenWidth - SAMPLING_MARGIN - SAMPLING_ISLAND_WIDTH,
+  top,
+  width: SAMPLING_ISLAND_WIDTH,
+})
+
+/**
+ * Horizontal travel that moves the whole sampling island from its top-right
+ * home to the left margin.
+ * @param screenWidth - Overlay width.
+ */
+export const samplingDodgeDistanceFor = (screenWidth: number): number =>
+  Math.max(0, screenWidth - 2 * SAMPLING_MARGIN - SAMPLING_ISLAND_WIDTH)

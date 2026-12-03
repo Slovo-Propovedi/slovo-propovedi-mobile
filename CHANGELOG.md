@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Playlist screen: pulling the list down from the top reveals a glass search pill under the top-bar islands that filters the tracks by title or artist as you type, keeps the filter while the list scrolls, and clears back to the full list with one tap
 - Wide layout (tablet/desktop): the mini-player's «Sermon text» button is no longer inert — tapping it opens the «Coming soon» dialog (the same one the locked Read tab shows), while the button stays dimmed until the reading section ships
 - Sermon and playlist forms now attach covers automatically: picking an image from the media library or uploading one creates the cover on the server (idempotent by file name), and its id is saved with the entity — manual URL entry stays artwork-only, and the cover can be detached without clearing the artwork
+- The fullscreen cover eyedropper's glass island now holds confirm and cancel buttons side by side: the checkmark commits the sampled colour and stays disabled until one exists, while the cross closes the overlay and leaves the row colour unchanged
 
 ### Changed
 
@@ -40,6 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Android https App Links now belong to the production build alone: the verified-domain filter is declared only by the prod flavor, so an installed dev build no longer competes for app.slovo-propovedi.ru links
+- The fullscreen cover eyedropper now responds to touch: its gesture surface and the palette's hue/brightness controls are wrapped in a gesture root inside their native modals, so the floating colour square appears while dragging and panning reaches the wheel again — previously a modal opened its own view hierarchy and silently dropped every gesture
 - A small brand logo at the bottom of a playlist cover no longer paints the whole hero brand-orange: the hero colour is the cover's server-computed bottom colour, so a small mark only tints the strip it actually occupies, and a cover without a computed colour falls back to the branded orange
 - The playlist hero gradient no longer stays black after its colour changes: the crossfade reset and the fade are now one animation, so the incoming colour can never settle invisible until the screen is reopened
 - With the playlist search open, the last filtered track can now scroll fully above the mini-player and tab bar instead of staying hidden under the bottom chrome: the frozen pull pose reserves matching scroll room at the list end

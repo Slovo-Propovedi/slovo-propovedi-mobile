@@ -1,29 +1,19 @@
-import Ionicons from '@expo/vector-icons/Ionicons'
 import { Image } from 'expo-image'
 import { useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
-import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated'
+import { useSharedValue } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { GlassIsland } from 'shared/ui'
-import { useTheme } from 'shared/ui/theme'
 import { type PixelPoint, type SamplingBuffer } from '../lib/samplingBuffer'
-import {
-  CHECKMARK_MARGIN,
-  CHECKMARK_SIZE,
-  containRect,
-  dodgeDistanceFor,
-  type Rect,
-} from '../lib/samplingGeometry'
+import { containRect, SAMPLING_MARGIN, samplingIslandRect } from '../lib/samplingGeometry'
 import { EyedropperLayer } from './EyedropperLayer'
 import { FullscreenOverlay } from './FullscreenOverlay'
-import { samplingStyles } from './samplingStyles'
+import { SamplingIsland } from './SamplingIsland'
 
-const CONFIRM_LABEL = 'Подтвердить цвет'
 const IMAGE_LABEL = 'Обложка'
 
 // Fullscreen eyedropper: the cover fills the screen, sampling happens on the
-// enlarged image, and a glass checkmark commits the shown color only when the
-// user taps it (finger release never commits or closes).
+// enlarged image, and a glass island commits the shown color only once the user
+// has sampled one (finger release never commits or closes).
 export const CoverSamplingOverlay = ({
   buffer,
   initialColor,
@@ -39,27 +29,22 @@ export const CoverSamplingOverlay = ({
   sample: (pixel: PixelPoint) => Promise<null | string>
   uri: string
 }) => {
-  const { currentTheme, isLight } = useTheme()
   const { top } = useSafeAreaInsets()
   const [screen, setScreen] = useState({ height: 0, width: 0 })
+  const [hasColor, setHasColor] = useState(false)
   const dodge = useSharedValue(0)
   const colorRef = useRef(initialColor)
 
   const rect = containRect(screen.width, screen.height, buffer.sourceWidth, buffer.sourceHeight)
-  const homeTop = top + CHECKMARK_MARGIN
-  const homeRect: Rect = {
-    height: CHECKMARK_SIZE,
-    left: screen.width - CHECKMARK_MARGIN - CHECKMARK_SIZE,
-    top: homeTop,
-    width: CHECKMARK_SIZE,
+  const islandRect = samplingIslandRect(screen.width, top + SAMPLING_MARGIN)
+
+  const showColor = (color: string) => {
+    colorRef.current = color
+    setHasColor(true)
   }
-  const dodgeDistance = dodgeDistanceFor(screen.width, CHECKMARK_MARGIN, CHECKMARK_SIZE)
-  const confirmStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: -dodge.value * dodgeDistance }],
-  }))
 
   const handleConfirm = () => {
-    onConfirm(colorRef.current)
+    if (hasColor) onConfirm(colorRef.current)
   }
 
   return (
@@ -90,30 +75,24 @@ export const CoverSamplingOverlay = ({
               dodge={dodge}
               buffer={buffer}
               sample={sample}
+              islandHome={islandRect}
               imageOffsetY={rect.top}
-              checkmarkHome={homeRect}
               imageOffsetX={rect.left}
+              onColorChange={showColor}
               containerWidth={rect.width}
               initialColor={initialColor}
               containerHeight={rect.height}
-              onColorChange={color => {
-                colorRef.current = color
-              }}
             />
           </View>
         ) : null}
-        <Animated.View
-          style={[samplingStyles.confirmHost, { left: homeRect.left, top: homeTop }, confirmStyle]}
-        >
-          <GlassIsland
-            isLight={isLight}
-            onPress={handleConfirm}
-            accessibilityLabel={CONFIRM_LABEL}
-            hostStyle={samplingStyles.confirmButton}
-          >
-            <Ionicons size={28} name='checkmark' color={currentTheme.onPrimary} />
-          </GlassIsland>
-        </Animated.View>
+        <SamplingIsland
+          dodge={dodge}
+          onCancel={onClose}
+          disabled={!hasColor}
+          islandRect={islandRect}
+          onConfirm={handleConfirm}
+          screenWidth={screen.width}
+        />
       </View>
     </FullscreenOverlay>
   )

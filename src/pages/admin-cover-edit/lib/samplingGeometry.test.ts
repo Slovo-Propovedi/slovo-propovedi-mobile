@@ -1,4 +1,14 @@
-import { containRect, dodgeDistanceFor, pointInRect, squareOriginFor } from './samplingGeometry'
+import {
+  containRect,
+  pointInRect,
+  SAMPLING_BUTTON_GAP,
+  SAMPLING_BUTTON_SIZE,
+  SAMPLING_ISLAND_WIDTH,
+  SAMPLING_MARGIN,
+  samplingDodgeDistanceFor,
+  samplingIslandRect,
+  squareOriginFor,
+} from './samplingGeometry'
 
 const SQUARE = 54
 
@@ -44,12 +54,23 @@ describe('pointInRect', () => {
   })
 })
 
-describe('dodgeDistanceFor', () => {
-  test('moves the button to the opposite margin', () => {
-    expect(dodgeDistanceFor(400, 16, 56)).toBe(312)
+describe('samplingIslandRect', () => {
+  test('spans both buttons and sits against the right margin', () => {
+    expect(samplingIslandRect(400, 20)).toEqual({
+      height: SAMPLING_BUTTON_SIZE,
+      left: 400 - SAMPLING_MARGIN - SAMPLING_ISLAND_WIDTH,
+      top: 20,
+      width: SAMPLING_BUTTON_SIZE * 2 + SAMPLING_BUTTON_GAP,
+    })
+  })
+})
+
+describe('samplingDodgeDistanceFor', () => {
+  test('moves the whole two-button island past the left margin', () => {
+    expect(samplingDodgeDistanceFor(400)).toBe(400 - 2 * SAMPLING_MARGIN - SAMPLING_ISLAND_WIDTH)
   })
 
   test('never travels backwards on a tiny screen', () => {
-    expect(dodgeDistanceFor(80, 16, 56)).toBe(0)
+    expect(samplingDodgeDistanceFor(80)).toBe(0)
   })
 })

@@ -1,17 +1,22 @@
 import { StyleSheet } from 'react-native'
 import { RADIUSES } from 'shared/ui/theme'
-import { CHECKMARK_SIZE, SQUARE_SIZE } from '../lib/samplingGeometry'
+import { SAMPLING_BUTTON_SIZE, SAMPLING_ISLAND_WIDTH, SQUARE_SIZE } from '../lib/samplingGeometry'
 
 export const samplingStyles = StyleSheet.create({
-  confirmButton: {
+  island: {
     alignItems: 'center',
-    borderRadius: RADIUSES.round,
-    height: CHECKMARK_SIZE,
-    justifyContent: 'center',
-    overflow: 'hidden',
-    width: CHECKMARK_SIZE,
+    flexDirection: 'row',
+    height: SAMPLING_BUTTON_SIZE,
+    justifyContent: 'space-between',
+    width: SAMPLING_ISLAND_WIDTH,
   },
-  confirmHost: { position: 'absolute' },
+  islandButton: {
+    alignItems: 'center',
+    height: SAMPLING_BUTTON_SIZE,
+    justifyContent: 'center',
+    width: SAMPLING_BUTTON_SIZE,
+  },
+  islandHost: { position: 'absolute' },
   layer: { bottom: 0, left: 0, position: 'absolute', right: 0, top: 0 },
   square: {
     borderRadius: RADIUSES.low,

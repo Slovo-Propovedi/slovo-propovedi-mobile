@@ -7,3 +7,4 @@ Web: keys; deep links prod
 Admin: cover labels + search/sort, catalog/editor, tools
 
 Playlist: instant open, faster tab return
+Covers: eyedropper touch, confirm/cancel island, palette drags

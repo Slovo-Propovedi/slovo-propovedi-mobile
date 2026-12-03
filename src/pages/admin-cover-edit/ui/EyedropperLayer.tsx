@@ -16,28 +16,28 @@ const FALLBACK_COLOR = '#ffffff'
 const DODGE_DURATION = 160
 
 // Fullscreen sampling surface: the floating color square dodges the finger's
-// top-left corner, while the pan worklet also tells the confirm button when the
-// finger is on its home rect so it can slide out of the way.
+// top-left corner, while the pan worklet also tells the sampling island when the
+// finger is on its home rect so the whole capsule can slide out of the way.
 export const EyedropperLayer = ({
   buffer,
-  checkmarkHome,
   containerHeight,
   containerWidth,
   dodge,
   imageOffsetX,
   imageOffsetY,
   initialColor,
+  islandHome,
   onColorChange,
   sample,
 }: {
   buffer: SamplingBuffer
-  checkmarkHome: Rect
   containerHeight: number
   containerWidth: number
   dodge: SharedValue<number>
   imageOffsetX: number
   imageOffsetY: number
   initialColor: string
+  islandHome: Rect
   onColorChange: (color: string) => void
   sample: (pixel: PixelPoint) => Promise<null | string>
 }) => {
@@ -63,8 +63,8 @@ export const EyedropperLayer = ({
     squareTop.value = origin.top
     hasFinger.value = 1
 
-    const overCheckmark = pointInRect(x + imageOffsetX, y + imageOffsetY, checkmarkHome)
-    const nextDodge = overCheckmark ? 1 : 0
+    const overIsland = pointInRect(x + imageOffsetX, y + imageOffsetY, islandHome)
+    const nextDodge = overIsland ? 1 : 0
     if (dodge.value !== nextDodge) dodge.value = withTiming(nextDodge, { duration: DODGE_DURATION })
 
     scheduleOnRN(move, x, y)
