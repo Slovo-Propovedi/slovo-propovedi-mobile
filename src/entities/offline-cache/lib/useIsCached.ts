@@ -7,27 +7,37 @@ export const useIsCached = (audioUrl: null | string, cacheTrigger?: number): boo
   const ctx = useCtx()
   const [fsResult, setFsResult] = useState(false)
   const [overlayHit, setOverlayHit] = useState(false)
-  const lastCheckedUrlRef = useRef<null | string>(null)
+  const lastCheckRef = useRef<{ trigger?: number; url: string } | null>(null)
+  const activeUrlRef = useRef<null | string>(null)
 
   useEffect(() => {
     if (!audioUrl) {
-      lastCheckedUrlRef.current = null
+      activeUrlRef.current = null
+      lastCheckRef.current = null
       return
     }
 
-    let isCancelled = false
+    activeUrlRef.current = audioUrl
+    const previous = lastCheckRef.current
+    // Same url and trigger: a tab-return effect wave must not re-stat the file.
+    if (previous?.url === audioUrl && previous.trigger === cacheTrigger) return
 
-    lastCheckedUrlRef.current = audioUrl
+    let isCancelled = false
+    let isCompleted = false
 
     const checkCache = async () => {
       const cached = await audioCacheService.isCached(audioUrl)
-      if (!isCancelled) setFsResult(cached)
+      if (isCancelled) return
+      lastCheckRef.current = { trigger: cacheTrigger, url: audioUrl }
+      isCompleted = true
+      setFsResult(cached)
     }
 
     void checkCache()
 
     return () => {
       isCancelled = true
+      if (!isCompleted) lastCheckRef.current = null
     }
   }, [audioUrl, cacheTrigger])
 
@@ -46,6 +56,6 @@ export const useIsCached = (audioUrl: null | string, cacheTrigger?: number): boo
 
   if (!audioUrl) return false
   // eslint-disable-next-line react-hooks/refs -- intentional: check if ref-tracked URL matches current to gate stale cache state
-  if (lastCheckedUrlRef.current !== audioUrl) return false
+  if (activeUrlRef.current !== audioUrl) return false
   return fsResult || overlayHit
 }

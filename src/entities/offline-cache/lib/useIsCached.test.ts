@@ -1,4 +1,5 @@
 import { act } from '@testing-library/react-native'
+import { StrictMode } from 'react'
 import { renderHookWithProviders } from 'shared/mocks/renderWithProviders'
 import { markUrlCached, markUrlEvicted } from '../model'
 import { audioCacheService } from './AudioCacheService'
@@ -86,6 +87,19 @@ describe('useIsCached', () => {
 
     expect(result.current).toBe(false)
     expect(isCachedSpy).toHaveBeenCalledTimes(2)
+  })
+
+  test('does not re-stat when the effect re-runs for the same url and trigger', async () => {
+    ;(isCachedSpy as jest.MockedFunction<typeof audioCacheService.isCached>).mockResolvedValue(true)
+
+    await renderHookWithProviders(() => useIsCached(AUDIO_URL, 0), {
+      AdditionalWrapper: StrictMode,
+    })
+    await act(async () => {
+      await Promise.resolve()
+    })
+
+    expect(isCachedSpy).toHaveBeenCalledTimes(1)
   })
 
   test('cancels pending state update on unmount', async () => {
