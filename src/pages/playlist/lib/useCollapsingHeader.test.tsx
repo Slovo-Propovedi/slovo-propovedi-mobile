@@ -268,18 +268,22 @@ describe('useCollapsingHeader search pill', () => {
     expect(result.current.isSearchVisible).toBe(true)
   })
 
-  test('closing on an empty-query scroll-down returns the hero to rest', async () => {
+  test('closing on an empty-query scroll-down hides the pill instantly', async () => {
     const { result } = await renderHeader()
 
     await revealByDrag()
     expect(result.current.isSearchVisible).toBe(true)
     expect(result.current.contentPull.value).toBeGreaterThan(0)
 
+    mockWithTiming.mockClear()
     await scrollTo(result.current.scrollHandler, 40)
 
     expect(result.current.isSearchVisible).toBe(false)
     expect(result.current.revealHeight.value).toBe(0)
     expect(result.current.contentPull.value).toBe(0)
+    // Only the content pull settles with a timing; the pill itself snaps to
+    // zero height, so the field is gone on the very next frame.
+    expect(mockWithTiming).toHaveBeenCalledTimes(1)
     expect(mockWithTiming).toHaveBeenCalledWith(0, SEARCH_PILL_SETTLE_CONFIG)
   })
 

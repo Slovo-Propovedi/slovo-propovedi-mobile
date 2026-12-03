@@ -1,13 +1,13 @@
 Sub-screens: cutout/nav
 Covers: no rotate flash
 Wide pill: «Text» soon
-Playlist: hero, glass, search, no flash/shift, pull search, tall hero, 48dp isles, bigger glyphs left, rows, blur-only
+Playlist: hero, glass, rows, pull; search hides instantly; 48dp isles
 Player sheet opaque
-Search: tablet, keyboard
-Lists: 24dp, flat rows
+Search: tablet/keys
+Lists: 24dp, flat
 Search history: cap
 Bar on scroll
 Mini-player text
-Web: keyboard overlays
-Dividers, row dots
-Back island: no jump, centered chevron
+Web: keyboard over
+Rows: dividers, dots
+Back island: centered chevron

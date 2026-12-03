@@ -1,8 +1,8 @@
-import { type ScrollHandlers, type SharedValue, withTiming } from 'react-native-reanimated'
+import { type ScrollHandlers, type SharedValue } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { nextBarCollapsedState } from 'shared/ui/layout'
+import { collapseSearchPill } from './collapseSearchPill'
 import { resolveScrollPillAction } from './searchPillInput'
-import { SEARCH_PILL_SETTLE_CONFIG } from './searchPillStretch'
 
 interface PlaylistScrollHandlerParams {
   applyBarCollapsed: (isCollapsed: boolean) => void
@@ -13,7 +13,7 @@ interface PlaylistScrollHandlerParams {
   isRevealed: SharedValue<boolean>
   isSuspended: SharedValue<boolean>
   previousOffset: SharedValue<number>
-  /** Rendered pill height mirror, retracted on a genuine collapse. */
+  /** Rendered pill height mirror, snapped shut on a genuine collapse. */
   revealHeight: SharedValue<number>
   scrollY: SharedValue<number>
   setVisible: (isVisible: boolean) => void
@@ -23,10 +23,10 @@ interface PlaylistScrollHandlerParams {
 /**
  * Builds the playlist's single scroll worklet: it drives the search pill's
  * scroll branch (collapse only; the active pull gesture owns the reveal) and
- * the floating bottom bar's collapse state. A genuine scroll-down shrinks an
- * already revealed pill back to zero height and returns the frozen hero and
- * rows to rest, so the field cannot stay up mid-scroll. It is a plain factory
- * because the worklet mutates its shared-value inputs; the hook that owns those
+ * the floating bottom bar's collapse state. A genuine scroll-down hides an
+ * already revealed pill at once (no shrink animation) and returns the frozen
+ * hero and rows to rest, so the field cannot stay up mid-scroll. It is a plain
+ * factory because the worklet mutates its shared-value inputs; the hook that owns those
  * values only wires it into `useAnimatedScrollHandler`.
  * @param params - Pill shared state, the bar mirrors and the JS setters.
  * @param params.applyBarCollapsed - Reatom action that sets the bar state.
@@ -77,9 +77,7 @@ export const createPlaylistScrollHandler = ({
     })
 
     if (action.type === 'collapse') {
-      isRevealed.value = false
-      revealHeight.value = withTiming(0, SEARCH_PILL_SETTLE_CONFIG)
-      contentPull.value = withTiming(0, SEARCH_PILL_SETTLE_CONFIG)
+      collapseSearchPill({ contentPull, isRevealed, revealHeight })
       scheduleOnRN(setVisible, false)
     }
 
