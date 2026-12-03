@@ -6,11 +6,11 @@ import { COLORS, useTheme } from 'shared/ui/theme'
 import { formatFileSize, getMediaFileKind, getMediaKindLabel } from '../lib/fileKind'
 import { styles } from './styles'
 
-const MANUAL_NOTE = 'удаляется вручную из каталога'
+const MANUAL_NOTE = 'удаляется вручную'
 
-// Строка осиротевшего файла: бейдж типа (аудио/текст/изображение), имя, размер
-// и действие. Изображения очистка не трогает — у них пометка «вручную», а
-// аудио/текст удаляются поштучно через `DELETE /files/:fileName`.
+// Orphan row: kind badge (audio/text/image), name, size and action. Images are
+// not cleanup targets — they carry a manual note; audio/text are deleted one by
+// one via `DELETE /files/:fileName`.
 export const OrphanRow = ({
   file,
   onDelete,

@@ -3,7 +3,7 @@ import { useTheme } from 'shared/ui/theme'
 import { type CleanupResult } from '../lib/useOrphanedFiles'
 import { styles } from './styles'
 
-// Баннер результата очистки: сколько удалено и список неудачных файлов.
+// Cleanup result banner: how many were removed and which files failed.
 export const CleanupResultBanner = ({ result }: { result: CleanupResult }) => {
   const { currentTheme } = useTheme()
 

@@ -144,14 +144,14 @@ app/
 Отдельная зона вне публичных табов: `app/admin/` — собственный `Stack` (`app/admin/_layout.tsx`), который при входе однократно вызывает `restoreSession` (`entities/auth`), показывает индикатор загрузки и редиректит неаутентифицированных на `/admin/login` (аутентифицированного на `/admin/login` не уводит — после входа возврат на «Ещё», см. [`features/navigation.md`](./features/navigation.md)).
 
 - `app/admin/login.tsx` → `pages/admin-login` (вход, `signIn`).
-- `app/admin/(tabs)/` → `Tabs` с тем же `CustomTabBar` (`widgets/tab-bar`), что и основные табы: вкладки `index` (Главная), `sections`, `playlists`, `sermons`. Списочные экраны «Медиа», «Флаги» и «Пользователи» — стековые (`app/admin/{media,flags,users}.tsx`), как «Источники импорта»: нативная шапка с кнопкой «Назад» (фолбэк `/admin`), вход — строками «Дополнительно» на главной.
+- `app/admin/(tabs)/` → `Tabs` с тем же `CustomTabBar` (`widgets/tab-bar`), что и основные табы: вкладки `index` (Главная), `sections`, `playlists`, `sermons`. Списочные экраны «Обложки», «Инструменты», «Флаги» и «Пользователи» — стековые (`app/admin/{covers,tools,flags,users}.tsx`), как «Источники импорта»: нативная шапка с кнопкой «Назад» (фолбэк `/admin`), вход — строками «Дополнительно» на главной.
 - `pages/admin-home` — главная админки (счётчики сущностей через generated API, быстрые действия); `pages/admin-invidious` — источники импорта аудио (список Invidious-инстансов, маршрут `app/admin/invidious.tsx`).
 - Слайсы разделов CRUD — у каждого раздела отдельный список, форма (create/edit) и деталь:
   - `pages/admin-sections` / `admin-section-form` / `admin-section-detail`;
   - `pages/admin-playlists` / `admin-playlist-form` / `admin-playlist-detail`;
   - `pages/admin-sermons` / `admin-sermon-form` / `admin-sermon-detail`;
   - `pages/admin-users` / `admin-user-form` / `admin-user-detail`;
-  - `pages/admin-media` — медиатека (без формы/детали).
+  - `pages/admin-covers` — каталог обложек; `pages/admin-cover-edit` — цвета/BlurHash/замена; `pages/admin-tools` — поиск файлов и осиротевшие файлы.
   Формы и детали вложены в маршруты разделов (`app/admin/<раздел>/create.tsx`, `app/admin/<раздел>/[id].tsx`, `app/admin/<раздел>/[id]/edit.tsx`) и регистрируются в стеке зоны через `useXxxScreens`-хуки (`useSectionScreens`, `usePlaylistScreens`, `useSermonScreens`, `useUserScreens`, `useInvidiousScreens`). `AdminUsersScreen` дополнительно вызывает `useRequireAdminRole` (`entities/auth`).
 
 `CustomTabBar` обобщён: подписи берутся из `getTabLabel` (`widgets/tab-bar/ui/tabLabels.ts`), иконки — из `TabIcon`, поэтому один и тот же виджет обслуживает и публичные табы, и админские (поведение публичных табов не изменилось).
@@ -233,7 +233,7 @@ Web-специфика целиком (PWA, Service Worker, офлайн-кеш 
 │           admin-playlists  admin-playlist-form               │
 │           admin-playlist-detail  admin-sermons              │
 │           admin-sermon-form  admin-sermon-detail           │
-│           admin-media  admin-users  admin-user-form         │
+│           admin-covers admin-cover-edit admin-tools          │
 │           admin-user-detail  admin-invidious               │
 ├────────────────────────────────────────────────────────────┤
 │ widgets/  expandable-player  tab-bar  network-status        │

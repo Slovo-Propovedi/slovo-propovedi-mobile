@@ -10,7 +10,7 @@ import { styles } from './styles'
 const EMPTY_MESSAGE = 'Осиротевших файлов нет'
 const SCAN_ERROR = 'Не удалось получить список осиротевших файлов'
 
-// Тело блока осиротевших файлов: состояния скана, список и результат очистки.
+// Body of the orphans block: scan states, list and cleanup result.
 export const OrphansBody = ({
   cleanupResult,
   hasScanned,

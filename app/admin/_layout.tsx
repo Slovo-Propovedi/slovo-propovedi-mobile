@@ -2,13 +2,14 @@ import { useAction, useAtom } from '@reatom/npm-react'
 import { type Href, Redirect, Stack, usePathname } from 'expo-router'
 import { useEffect, useMemo } from 'react'
 import { type ColorValue } from 'react-native'
+import { useCoversScreens } from 'pages/admin-covers'
 import { useFlagScreens } from 'pages/admin-flag-form'
 import { useFlagListScreens } from 'pages/admin-flags'
 import { useInvidiousScreens } from 'pages/admin-invidious'
-import { useMediaScreens } from 'pages/admin-media'
 import { usePlaylistScreens } from 'pages/admin-playlist-form'
 import { useSectionScreens } from 'pages/admin-section-form'
 import { useSermonScreens } from 'pages/admin-sermon-form'
+import { useToolsScreens } from 'pages/admin-tools'
 import { useUserScreens } from 'pages/admin-user-form'
 import { useUserListScreens } from 'pages/admin-users'
 import { HeaderBackButton } from 'widgets/sub-screen-header-back'
@@ -38,7 +39,8 @@ const AdminLayout = () => {
   const userScreens = useUserScreens()
   const invidiousScreens = useInvidiousScreens()
   const flagScreens = useFlagScreens()
-  const mediaScreens = useMediaScreens()
+  const coversScreens = useCoversScreens()
+  const toolsScreens = useToolsScreens()
   const flagListScreens = useFlagListScreens()
   const userListScreens = useUserListScreens()
 
@@ -92,7 +94,8 @@ const AdminLayout = () => {
       {userScreens}
       {invidiousScreens}
       {flagScreens}
-      {mediaScreens}
+      {coversScreens}
+      {toolsScreens}
       {flagListScreens}
       {userListScreens}
     </Stack>

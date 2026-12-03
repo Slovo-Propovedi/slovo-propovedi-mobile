@@ -220,7 +220,8 @@ describe('<AdminHomeScreen>', () => {
   test('hands the admin every extra action', async () => {
     const { getByText } = await renderAdminHome('admin')
 
-    expect(getByText('Медиа')).toBeTruthy()
+    expect(getByText('Обложки')).toBeTruthy()
+    expect(getByText('Инструменты')).toBeTruthy()
     expect(getByText('Флаги')).toBeTruthy()
     expect(getByText('Источники импорта')).toBeTruthy()
     expect(getByText('Пользователи')).toBeTruthy()
@@ -234,10 +235,11 @@ describe('<AdminHomeScreen>', () => {
     expect(mockPush).toHaveBeenCalledWith('/admin/flags')
   })
 
-  test('leaves the moderator with the media action only', async () => {
+  test('leaves the moderator with the common actions only', async () => {
     const { getByText, queryByText } = await renderAdminHome('moderator')
 
-    expect(getByText('Медиа')).toBeTruthy()
+    expect(getByText('Обложки')).toBeTruthy()
+    expect(getByText('Инструменты')).toBeTruthy()
     expect(queryByText('Флаги')).toBeNull()
     expect(queryByText('Источники импорта')).toBeNull()
     expect(queryByText('Пользователи')).toBeNull()

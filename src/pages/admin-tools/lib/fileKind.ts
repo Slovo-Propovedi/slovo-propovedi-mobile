@@ -1,6 +1,6 @@
 import { type APITypes } from 'shared/api'
 
-export type MediaFileKind = 'audio' | 'image' | 'text'
+type MediaFileKind = 'audio' | 'image' | 'text'
 
 const KIND_LABELS: Record<MediaFileKind, string> = {
   audio: 'аудио',
@@ -11,9 +11,9 @@ const KIND_LABELS: Record<MediaFileKind, string> = {
 const AUDIO_EXTENSIONS = ['.mp3', '.m4a']
 const TEXT_EXTENSIONS = ['.pdf', '.fb2']
 
-// Осиротевший скан возвращает только медиа-расширения, поэтому всё, что не
-// аудио/текст, — изображение. Тот же allow-list, что и в каталоге, держит
-// бейдж типа и разделение «удаляется» честными.
+// The orphan scan returns only media extensions, so anything that is not audio or
+// text is an image. The same allow-list drives the badge and the "deletable"
+// split, keeping both honest.
 export const getMediaFileKind = (fileName: string): MediaFileKind => {
   const lower = fileName.toLowerCase()
   if (AUDIO_EXTENSIONS.some(extension => lower.endsWith(extension))) return 'audio'
@@ -24,12 +24,12 @@ export const getMediaFileKind = (fileName: string): MediaFileKind => {
 
 export const getMediaKindLabel = (kind: MediaFileKind): string => KIND_LABELS[kind]
 
-// Изображения очисткой не удаляются никогда — обложками управляют вручную из
-// каталога, поэтому в счётчик удаляемых они не входят.
+// Images are never removed by cleanup — covers are managed from the covers page —
+// so they do not count towards the deletable total.
 export const isDeletableOrphan = (file: APITypes.FileMetadataDto): boolean =>
   getMediaFileKind(file.fileName) !== 'image'
 
-// Размер в бинарных единицах; отсутствующий размер — прочерк, а не лживый «0 Б».
+// Binary units; a missing size is a dash, not a lying "0 B".
 export const formatFileSize = (size: null | number): string => {
   if (size === null) return '—'
   if (size < 1024) return `${size} Б`

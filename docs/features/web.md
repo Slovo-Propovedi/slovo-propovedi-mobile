@@ -227,7 +227,7 @@ pointerUpCallback (node_modules/react-native-gesture-handler/lib/module/web/tool
 
 На телефонах (ширина < 600 px) числовая колонка шире экрана, поэтому все три инсета сводятся к `INDENTS.low` — рендер не меняется.
 
-Модалки тоже ограничены колонкой `APP_MAX_CONTENT_WIDTH`: общий примитив `shared/ui/modal.tsx` (`contentContainer`, инлайн `maxWidth` + `alignSelf: 'center'`) покрывает все диалоги на нём, а диалоги со своим `RNModal` (`ConfirmDialog`, `ErrorDialog`, `WebUpdateModal`, `UpdateDialog`) получают `maxWidth` + `alignSelf: 'center'` в своих стилях. На нативе `APP_MAX_CONTENT_WIDTH = undefined` — ширина модалок не меняется (`CONTENT_COLUMN_WIDTH` применяется только к таб-бару и мини-плееру). Полноэкранный просмотр изображения (`MediaViewerModal`) остаётся на всю ширину осознанно.
+Модалки тоже ограничены колонкой `APP_MAX_CONTENT_WIDTH`: общий примитив `shared/ui/modal.tsx` (`contentContainer`, инлайн `maxWidth` + `alignSelf: 'center'`) покрывает все диалоги на нём, а диалоги со своим `RNModal` (`ConfirmDialog`, `ErrorDialog`, `WebUpdateModal`, `UpdateDialog`) получают `maxWidth` + `alignSelf: 'center'` в своих стилях. На нативе `APP_MAX_CONTENT_WIDTH = undefined` — ширина модалок не меняется (`CONTENT_COLUMN_WIDTH` применяется только к таб-бару и мини-плееру). Полноэкранный просмотр изображения (`CoverZoomViewer`, `CoverPreview`) остаётся на всю ширину осознанно.
 
 ## Позиционирование меню (дропдауны) на web
 

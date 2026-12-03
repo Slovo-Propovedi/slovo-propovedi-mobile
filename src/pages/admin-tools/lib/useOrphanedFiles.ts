@@ -11,7 +11,7 @@ export interface CleanupResult {
   failed: APITypes.CleanupOrphansResponseFailedItem[]
 }
 
-export interface OrphanedFilesState {
+interface OrphanedFilesState {
   cleanup: () => Promise<void>
   cleanupResult: CleanupResult | null
   hasScanned: boolean
@@ -28,17 +28,14 @@ export interface OrphanedFilesState {
 const SCAN_ERROR_MESSAGE = 'Не удалось получить список осиротевших файлов'
 const CLEANUP_ERROR_MESSAGE = 'Не удалось выполнить очистку'
 const DELETE_SUCCESS_MESSAGE = 'Файл удалён'
-// Сервер отвечает 409, если аудио/текст ещё используется в проповеди.
 const DELETE_IN_USE_MESSAGE = 'Файл используется в проповедях'
 const HTTP_CONFLICT = 409
 
 /**
- * Осиротевшие файлы (`GET /files/orphans`): скан, best-effort очистка
- * (`POST /files/orphans/cleanup`) и поштучное удаление аудио/текста
- * (`DELETE /files/{fileName}`). Скан опционален: он обходит весь bucket, поэтому
- * запускается только по запросу пользователя. Очистка/удаление касаются лишь
- * аудио/текста, изображения — вручную из каталога, поэтому счётчик считает
- * только удаляемые.
+ * Orphaned files (`GET /files/orphans`): scan, best-effort cleanup
+ * (`POST /files/orphans/cleanup`) and per-file audio/text deletion. Scanning is
+ * explicit because it walks the whole bucket. Cleanup only touches audio/text;
+ * images are managed from the covers section.
  */
 export const useOrphanedFiles = (): OrphanedFilesState => {
   const showToastAction = useAction(showToast)
@@ -72,7 +69,6 @@ export const useOrphanedFiles = (): OrphanedFilesState => {
       const response = await filesApi.getFiles().appControllerCleanupOrphanedFiles()
       setCleanupResult({ deleted: response.deleted.length, failed: response.failed })
       showToastAction(`Удалено файлов: ${response.deleted.length}`)
-      // Пересканируем, чтобы список отразил фактическое состояние bucket.
       const refreshed = await filesApi.getFiles().appControllerGetOrphanedFiles()
       setOrphaned(refreshed.orphaned)
     } catch (error) {
@@ -90,8 +86,6 @@ export const useOrphanedFiles = (): OrphanedFilesState => {
       try {
         await filesApi.getFiles().appControllerRemoveFile(file.fileName)
         showToastAction(DELETE_SUCCESS_MESSAGE)
-        // Локально убираем удалённый файл: полный рескан bucket из-за одной
-        // строки не нужен.
         setOrphaned(current => current.filter(orphan => orphan.fileName !== file.fileName))
       } catch (error) {
         showToastAction(

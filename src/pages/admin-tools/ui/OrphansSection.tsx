@@ -17,12 +17,12 @@ const FILE_CONFIRM_TEXT = 'Удалить файл'
 const BUSY_TEXT = 'Удаление…'
 const FILE_CONFIRM_TITLE = 'Удалить файл?'
 const SECTION_HINT =
-  'Файлы в хранилище, не привязанные ни к одной проповеди или обложке. Кнопка поиска запускает скан осиротевших файлов — тех, что не используются ни проповедями, ни плейлистами. Очистка удаляет только аудио и тексты — изображения убирайте вручную из каталога выше.'
+  'Файлы в хранилище, не привязанные ни к одной проповеди или обложке. Кнопка поиска запускает скан. Очистка удаляет только аудио и тексты — изображения убирайте из каталога обложек.'
 
 const cleanupLabel = (count: number) => `Удалить (${count})`
 
-// Блок «Осиротевшие файлы»: опциональный скан bucket, список найденного,
-// best-effort очистка аудио/текста и поштучное удаление аудио/текста.
+// Orphaned-files block moved from the media catalog: optional bucket scan, the
+// found list, best-effort audio/text cleanup and per-file deletion.
 export const OrphansSection = () => {
   const { currentTheme } = useTheme()
   const state = useOrphanedFiles()
