@@ -191,5 +191,15 @@ describe('useCovers cache', () => {
     expect(mockFetchPage).toHaveBeenLastCalledWith('', 1, 'uploadedAt')
     expect(coverNames(result.current.covers)).toEqual([CACHED_FIRST, SECOND])
     expect(result.current.hasMore).toBe(false)
+
+    // The background revalidation lands after the append: the fresh first page
+    // replaces the painted list (the appended page is not shadowed permanently —
+    // it can be re-fetched), and the total decides `hasMore` again.
+    await act(async () => {
+      revalidate.resolve(makePage([buildCover('fresh')], 2))
+    })
+
+    await waitFor(() => expect(coverNames(result.current.covers)).toEqual(['fresh']))
+    expect(result.current.hasMore).toBe(true)
   })
 })
