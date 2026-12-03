@@ -1,0 +1,81 @@
+import { Stack, useRouter } from 'expo-router'
+import { FlatList, Text, useWindowDimensions, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useAdminListHeaderActions } from 'widgets/admin-list-header'
+import { createRefreshControl, PullToRefresh } from 'shared/ui'
+import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
+import { useOrientationInsets } from 'shared/ui/layout'
+import { INDENTS, useTheme } from 'shared/ui/theme'
+import { measureCoverGrid } from '../lib/measureCoverGrid'
+import { useCovers } from '../lib/useCovers'
+import { useCreateCover } from '../lib/useCreateCover'
+import { CoversEmpty } from './CoversEmpty'
+import { CoverTile } from './CoverTile'
+import { styles } from './styles'
+
+const TITLE = 'Обложки'
+const SUBTITLE = 'Обложки используются в проповедях и плейлистах; замена картинки сохраняет ID.'
+const UPLOAD_LABEL = 'Загрузить обложку'
+
+export const AdminCoversScreen = () => {
+  const router = useRouter()
+  const { left, right } = useOrientationInsets()
+  const { bottom } = useSafeAreaInsets()
+  const { width: windowWidth } = useWindowDimensions()
+  const { currentTheme } = useTheme()
+  const { covers, isError, isLoading, isRefreshing, refresh, reload } = useCovers()
+  const { createCover, isUploading, progress } = useCreateCover(cover => {
+    void reload()
+    router.push({ params: { id: cover.id }, pathname: '/admin/covers/[id]/edit' })
+  })
+
+  const { numColumns, tileSize } = measureCoverGrid(windowWidth - left - right)
+  const headerOptions = useAdminListHeaderActions({
+    icon: 'cloud-upload-outline',
+    isActionDisabled: isUploading,
+    isRefreshing,
+    label: UPLOAD_LABEL,
+    onAction: () => void createCover(),
+    onRefresh: refresh,
+  })
+
+  return (
+    <InsetSyncView edges={INSET_SYNC_LATERAL_EDGES}>
+      <View style={[styles.container, { backgroundColor: currentTheme.background }]}>
+        <Stack.Screen options={headerOptions} />
+        <PullToRefresh onRefresh={refresh} refreshing={isRefreshing}>
+          <FlatList
+            data={covers}
+            numColumns={numColumns}
+            keyExtractor={item => item.id}
+            key={`covers-grid-${numColumns}`}
+            columnWrapperStyle={styles.gridRow}
+            ListEmptyComponent={<CoversEmpty isError={isError} isLoading={isLoading} />}
+            refreshControl={createRefreshControl(isRefreshing, refresh, currentTheme.primary)}
+            contentContainerStyle={[styles.listContent, { paddingBottom: bottom + INDENTS.low }]}
+            renderItem={({ item }) => (
+              <CoverTile
+                cover={item}
+                size={tileSize}
+                onPress={() =>
+                  router.push({ params: { id: item.id }, pathname: '/admin/covers/[id]/edit' })
+                }
+              />
+            )}
+            ListHeaderComponent={
+              <View style={styles.header}>
+                <Text style={[styles.title, { color: currentTheme.text }]}>{TITLE}</Text>
+                <Text style={[styles.subtitle, { color: currentTheme.textMuted }]}>{SUBTITLE}</Text>
+                {isUploading ? (
+                  <View style={[styles.progressTrack, { backgroundColor: currentTheme.surface }]}>
+                    <View style={[styles.progressFill, { width: `${progress}%` }]} />
+                  </View>
+                ) : null}
+              </View>
+            }
+          />
+        </PullToRefresh>
+      </View>
+    </InsetSyncView>
+  )
+}

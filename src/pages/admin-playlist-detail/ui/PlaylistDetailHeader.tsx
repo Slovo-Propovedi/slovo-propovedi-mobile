@@ -1,7 +1,9 @@
-import { Text, View } from 'react-native'
+import Ionicons from '@expo/vector-icons/Ionicons'
+import { useRouter } from 'expo-router'
+import { Pressable, Text, View } from 'react-native'
 import { type APITypes } from 'shared/api'
 import { CoverImage } from 'shared/ui'
-import { useTheme } from 'shared/ui/theme'
+import { COLORS, useTheme } from 'shared/ui/theme'
 import { styles } from './styles'
 
 const pluralize = (count: number, forms: [string, string, string]) => {
@@ -22,11 +24,32 @@ export const PlaylistDetailHeader = ({
   playlist: APITypes.PlaylistEntity
   sermonsCount: number
 }) => {
+  const router = useRouter()
   const { currentTheme } = useTheme()
+  const coverId = playlist.cover?.id
 
   return (
     <View style={styles.header}>
-      <CoverImage eager uri={playlist.artwork} style={styles.artwork} imageStyle={styles.artwork} />
+      <View style={styles.artworkWrapper}>
+        <CoverImage
+          eager
+          uri={playlist.artwork}
+          style={styles.artwork}
+          imageStyle={styles.artwork}
+        />
+        {coverId ? (
+          <Pressable
+            style={styles.coverEdit}
+            accessibilityRole='button'
+            accessibilityLabel='Изменить обложку'
+            onPress={() =>
+              router.push({ params: { id: coverId }, pathname: '/admin/covers/[id]/edit' })
+            }
+          >
+            <Ionicons size={18} color={COLORS.white} name='create-outline' />
+          </Pressable>
+        ) : null}
+      </View>
       <Text style={[styles.title, { color: currentTheme.text }]}>{playlist.title}</Text>
       {playlist.description ? (
         <Text style={[styles.description, { color: currentTheme.textMuted }]}>

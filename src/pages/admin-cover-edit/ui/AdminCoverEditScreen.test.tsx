@@ -1,0 +1,209 @@
+import { fireEvent, screen, waitFor } from '@testing-library/react-native'
+import { coversMocks } from 'shared/api/generated'
+import { renderWithProviders } from 'shared/mocks'
+import { AdminCoverEditScreen } from './AdminCoverEditScreen'
+
+jest.mock('shared/ui/inset-sync', () => {
+  const actual = jest.requireActual('shared/ui/inset-sync')
+  const { Text } = jest.requireActual('react-native')
+
+  return {
+    ...actual,
+    InsetSyncView: ({ children, edges }: { children: React.ReactNode; edges?: string[] }) => (
+      <>
+        <Text>{`INSET_EDGES:${(edges ?? []).join('|')}`}</Text>
+        {children}
+      </>
+    ),
+  }
+})
+
+const mockFindOne = jest.fn()
+const mockUpdate = jest.fn()
+const mockRecalculate = jest.fn()
+const mockUpload = jest.fn()
+const mockPickDocument = jest.fn()
+const mockBack = jest.fn()
+const mockPush = jest.fn()
+const mockPrepare = jest.fn()
+
+jest.mock('shared/api', () => ({
+  coversApi: {
+    getCovers: () => ({
+      coversControllerFindOne: (...args: unknown[]) => mockFindOne(...args),
+      coversControllerRecalculate: (...args: unknown[]) => mockRecalculate(...args),
+      coversControllerUpdate: (...args: unknown[]) => mockUpdate(...args),
+    }),
+  },
+  uploadSermonFile: (...args: unknown[]) => mockUpload(...args),
+}))
+
+jest.mock('expo-document-picker', () => ({
+  getDocumentAsync: (...args: unknown[]) => mockPickDocument(...args),
+}))
+
+jest.mock('../lib/useEyedropper', () => ({
+  useEyedropper: () => ({
+    buffer: {},
+    isLoading: false,
+    prepare: (...args: unknown[]) => mockPrepare(...args),
+    sample: async () => '#abcdef',
+  }),
+}))
+
+jest.mock('./CoverPreview', () => {
+  const { Pressable } = jest.requireActual('react-native')
+
+  return {
+    CoverPreview: ({
+      onChangeImage,
+      onOpenViewer,
+      onSampled,
+    }: {
+      onChangeImage: () => void
+      onOpenViewer: () => void
+      onSampled: (color: string) => void
+    }) => (
+      <>
+        <Pressable onPress={onChangeImage} accessibilityLabel='preview-change' />
+        <Pressable onPress={onOpenViewer} accessibilityLabel='preview-open' />
+        <Pressable accessibilityLabel='preview-sample' onPress={() => onSampled('#abcdef')} />
+      </>
+    ),
+  }
+})
+
+jest.mock('expo-router', () => {
+  const React = jest.requireActual('react') as {
+    createElement: (type: unknown, props: unknown, ...children: unknown[]) => unknown
+    Fragment: unknown
+  }
+
+  return {
+    Stack: {
+      Screen: ({ options }: { options?: { headerRight?: () => unknown } }) =>
+        options?.headerRight
+          ? React.createElement(React.Fragment, null, options.headerRight())
+          : null,
+    },
+    useLocalSearchParams: () => ({ id: 'cover-1' }),
+    useRouter: () => ({ back: mockBack, push: mockPush }),
+  }
+})
+
+const BLURHASH = 'LEHV6nWB2yk8pyo0adR*.7kCMdnj'
+
+const buildCover = (overrides: Record<string, unknown> = {}) =>
+  coversMocks.getCoversControllerCreateResponseMock({
+    blurhash: BLURHASH,
+    bottomColor: '#445566',
+    fileName: 'cover.jpg',
+    fileUrl: 'https://cdn.test/cover.jpg',
+    id: 'cover-1',
+    primaryColor: '#112233',
+    ...overrides,
+  })
+
+const renderScreen = async () => {
+  await renderWithProviders(<AdminCoverEditScreen />)
+  await screen.findByText('cover.jpg')
+}
+
+describe('<AdminCoverEditScreen>', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockPrepare.mockResolvedValue({})
+  })
+
+  test('loads the cover by id and renders server colors', async () => {
+    mockFindOne.mockResolvedValue(buildCover())
+
+    await renderScreen()
+
+    expect(mockFindOne).toHaveBeenCalledWith('cover-1')
+    expect(screen.getByText('#112233')).toBeTruthy()
+    expect(screen.getByText('#445566')).toBeTruthy()
+  })
+
+  test('recalculate updates pending values without patching, then save persists colors and hash', async () => {
+    const recalculated = buildCover({
+      blurhash: 'LKO2?U%2Tw=w]~RBVZRi};RPxuwH',
+      bottomColor: '#bbbbbb',
+      primaryColor: '#aaaaaa',
+    })
+    mockFindOne.mockResolvedValue(buildCover())
+    mockRecalculate.mockResolvedValue(recalculated)
+    mockUpdate.mockResolvedValue(recalculated)
+
+    await renderScreen()
+    await fireEvent.press(screen.getByLabelText('Пересчитать цвета и BlurHash'))
+
+    expect(await screen.findByText('#aaaaaa')).toBeTruthy()
+    expect(mockUpdate).not.toHaveBeenCalled()
+
+    await fireEvent.press(screen.getByLabelText('Сохранить'))
+
+    await waitFor(() =>
+      expect(mockUpdate).toHaveBeenCalledWith('cover-1', {
+        blurhash: recalculated.blurhash,
+        bottomColor: '#bbbbbb',
+        primaryColor: '#aaaaaa',
+      }),
+    )
+    await waitFor(() => expect(mockBack).toHaveBeenCalled())
+  })
+
+  test('saving a manually edited color omits the blurhash', async () => {
+    const cover = buildCover()
+    mockFindOne.mockResolvedValue(cover)
+    mockUpdate.mockResolvedValue(cover)
+
+    await renderScreen()
+    await fireEvent.press(screen.getByLabelText('Изменить HEX: Основной цвет'))
+    const input = await screen.findByLabelText('HEX: Основной цвет')
+    await fireEvent.changeText(input, '#000000')
+    await fireEvent(input, 'blur')
+    await fireEvent.press(screen.getByLabelText('Сохранить'))
+
+    await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(1))
+    const body = mockUpdate.mock.calls[0][1] as Record<string, unknown>
+    expect(body).toEqual({ bottomColor: '#445566', primaryColor: '#000000' })
+    expect(body).not.toHaveProperty('blurhash')
+  })
+
+  test('changing the image patches the file name and re-seeds from the response', async () => {
+    const updated = buildCover({ fileName: 'new.jpg', fileUrl: 'https://cdn.test/new.jpg' })
+    mockFindOne.mockResolvedValue(buildCover())
+    mockPickDocument.mockResolvedValue({
+      assets: [{ mimeType: 'image/jpeg', name: 'new.jpg', size: 10, uri: 'file://new.jpg' }],
+      canceled: false,
+    })
+    mockUpload.mockResolvedValue({ fileName: 'new.jpg', fileUrl: 'https://cdn.test/new.jpg' })
+    mockUpdate.mockResolvedValue(updated)
+
+    await renderScreen()
+    await fireEvent.press(screen.getByLabelText('preview-change'))
+
+    await waitFor(() => expect(mockUpdate).toHaveBeenCalledWith('cover-1', { fileName: 'new.jpg' }))
+    expect(await screen.findByText('new.jpg')).toBeTruthy()
+  })
+
+  test('an eyedropper release writes the active row color', async () => {
+    const cover = buildCover()
+    mockFindOne.mockResolvedValue(cover)
+    mockUpdate.mockResolvedValue(cover)
+
+    await renderScreen()
+    await fireEvent.press(screen.getByLabelText('Пипетка: Основной цвет'))
+    await waitFor(() => expect(mockPrepare).toHaveBeenCalled())
+    await fireEvent.press(screen.getByLabelText('preview-sample'))
+    await fireEvent.press(screen.getByLabelText('Сохранить'))
+
+    await waitFor(() =>
+      expect(mockUpdate).toHaveBeenCalledWith('cover-1', {
+        bottomColor: '#445566',
+        primaryColor: '#abcdef',
+      }),
+    )
+  })
+})

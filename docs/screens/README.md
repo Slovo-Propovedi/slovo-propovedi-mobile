@@ -36,7 +36,9 @@
 | Админ: разделы           | [admin-sections.md](./admin-sections.md)   | готов        |
 | Админ: плейлисты         | [admin-playlists.md](./admin-playlists.md) | готов        |
 | Админ: проповеди         | [admin-sermons.md](./admin-sermons.md)     | готов        |
-| Админ: медиа             | [admin-media.md](./admin-media.md)         | готов        |
+| Админ: обложки           | [admin-covers.md](./admin-covers.md)       | готов        |
+| Админ: обложка (редакт.) | [admin-cover-edit.md](./admin-cover-edit.md) | готов      |
+| Админ: инструменты       | [admin-tools.md](./admin-tools.md)         | готов        |
 | Админ: пользователи      | [admin-users.md](./admin-users.md)         | готов        |
 | Админ: флаги             | [admin-flags.md](./admin-flags.md)         | готов        |
 | Админ: источники импорта | [admin-invidious.md](./admin-invidious.md) | готов        |

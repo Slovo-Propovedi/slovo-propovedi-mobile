@@ -1,15 +1,7 @@
-Subs: cutout/nav
-Covers: no rotate flash
-Wide pill: «Text» soon
-Playlist: hero, glass, rows, 48dp; search: scroll/voice hide keys, tap selects all, end pad; empty off; colors ready
+Playlist: hero, glass, 48dp, search; voice hide keys, tap selects all
 Player: opaque sheet
 Search: tablet keys
-Lists: 24dp, flat
-History: cap
-Bar on scroll
-Mini-player text
-Web: keys over
-Rows: dividers, dots
-Back island: chevron centered
-Deep links: prod
-Admin: auto covers
+Lists/history: flat, 24dp, cap
+Bar/mini-player: scroll, text
+Web: keys; deep links prod
+Admin: covers catalog + editor, tools

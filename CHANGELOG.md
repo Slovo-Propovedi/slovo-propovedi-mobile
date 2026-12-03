@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Adds an admin covers catalog keyed by cover UUID with an upload flow and a cover editor: server-computed colors, editable HEX/palette/eyedropper colours, BlurHash component settings with a local preview and recalculation, and image replacement that keeps the cover id; the old media catalog is split into covers and a tools screen (file search plus orphan cleanup)
 - Playlist screen: pulling the list down from the top reveals a glass search pill under the top-bar islands that filters the tracks by title or artist as you type, keeps the filter while the list scrolls, and clears back to the full list with one tap
 - Wide layout (tablet/desktop): the mini-player's «Sermon text» button is no longer inert — tapping it opens the «Coming soon» dialog (the same one the locked Read tab shows), while the button stays dimmed until the reading section ships
 - Playlist artwork colours are preloaded in the background at app start (two covers at a time, after the cold-start work settles), so opening a known playlist paints its final colour on the first frame instead of a dark placeholder
