@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { type APITypes, fetchCoversPage } from 'shared/api'
 import { useDebounce } from 'shared/lib/hooks/useDebounce'
 
-export interface CoverSearchState {
+interface CoverSearchState {
   covers: APITypes.CoverDto[]
   isError: boolean
   isLoading: boolean

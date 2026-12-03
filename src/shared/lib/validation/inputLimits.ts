@@ -2,8 +2,8 @@
 // сгенерированные zod-константы (`shared/api/generated/model/*`). Формы админки
 // зеркалят их клиентски, чтобы не получать `400` на заведомо неверном вводе.
 import {
-  coversControllerCreateBodyLabelMax,
   coversControllerFindAllQueryQueryMax,
+  coversControllerUpdateBodyLabelMax,
 } from '../../api/generated/model/covers'
 import {
   featureFlagsControllerCreateBodyKeyMax,
@@ -51,7 +51,7 @@ import {
 
 export const INPUT_LIMITS = {
   cover: {
-    label: coversControllerCreateBodyLabelMax,
+    label: coversControllerUpdateBodyLabelMax,
     search: coversControllerFindAllQueryQueryMax,
   },
   featureFlag: {

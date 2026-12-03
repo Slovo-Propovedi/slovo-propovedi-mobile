@@ -4,7 +4,7 @@ import { type APITypes, fetchCoversPage } from 'shared/api'
 import { useDebounce } from 'shared/lib/hooks/useDebounce'
 import { reportError } from 'shared/model/error-dialog'
 
-export interface CoversState {
+interface CoversState {
   covers: APITypes.CoverDto[]
   hasMore: boolean
   isError: boolean
@@ -84,8 +84,10 @@ export const useCovers = (): CoversState => {
   const loadMore = useCallback(async () => {
     if (isLoading || isLoadingMoreRef.current || covers.length >= total) return
 
-    isLoadingMoreRef.current = true
+    // Captured at invocation: a debounced search bumps the generation while the
+    // page is in flight, and its rows must never append to the new result set.
     const generation = generationRef.current
+    isLoadingMoreRef.current = true
     setIsLoadingMore(true)
 
     try {

@@ -4,12 +4,17 @@ import { renderHookWithProviders } from 'shared/mocks'
 import { useCovers } from './useCovers'
 
 const mockFetchPage = jest.fn()
+const mockReportError = jest.fn()
 
 jest.mock('shared/api', () => ({
   fetchCoversPage: (...args: unknown[]) => mockFetchPage(...args),
 }))
 
-jest.mock('shared/model/error-dialog', () => ({ reportError: jest.fn() }))
+jest.mock('shared/model/error-dialog', () => ({
+  reportError: (...args: unknown[]) => mockReportError(...args),
+}))
+
+const LOAD_ERROR_MESSAGE = 'Не удалось загрузить обложки'
 
 // The 400ms search debounce runs on a timer; `waitFor` advances it inside act.
 jest.useFakeTimers()
@@ -33,6 +38,17 @@ const page = (items: ReturnType<typeof buildCover>[], total = items.length, offs
   offset,
   total,
 })
+
+const deferred = <T,>() => {
+  let resolve!: (value: T) => void
+  let reject!: (reason?: unknown) => void
+  const promise = new Promise<T>((resolvePromise, rejectPromise) => {
+    resolve = resolvePromise
+    reject = rejectPromise
+  })
+
+  return { promise, reject, resolve }
+}
 
 describe('useCovers', () => {
   beforeEach(() => {
@@ -77,6 +93,61 @@ describe('useCovers', () => {
     })
 
     await waitFor(() => expect(mockFetchPage).toHaveBeenLastCalledWith('Пасха', 0))
+  })
+
+  test('drops an in-flight loadMore page after a debounced search bumps the generation', async () => {
+    const stalePage = deferred<ReturnType<typeof page>>()
+    mockFetchPage
+      .mockResolvedValueOnce(page([buildCover('first')], 2))
+      .mockReturnValueOnce(stalePage.promise)
+      .mockResolvedValueOnce(page([buildCover('searched')]))
+
+    const { result } = await renderHookWithProviders(() => useCovers())
+    await waitFor(() => expect(result.current.covers).toHaveLength(1))
+
+    let loadMoreDone!: Promise<void>
+    await act(async () => {
+      loadMoreDone = result.current.loadMore()
+    })
+    expect(mockFetchPage).toHaveBeenLastCalledWith('', 1)
+
+    await act(async () => {
+      result.current.setSearch('Пасха')
+      jest.advanceTimersByTime(400)
+    })
+    await waitFor(() => expect(mockFetchPage).toHaveBeenLastCalledWith('Пасха', 0))
+
+    await act(async () => {
+      stalePage.resolve(page([buildCover('stale-second')], 2, 1))
+      await loadMoreDone
+    })
+
+    expect(result.current.covers.map(cover => cover.id)).toEqual(['searched'])
+  })
+
+  test('surfaces a loadMore error without appending and recovers on retry', async () => {
+    mockFetchPage
+      .mockResolvedValueOnce(page([buildCover('first')], 2))
+      .mockRejectedValueOnce(new Error('network down'))
+      .mockResolvedValueOnce(page([buildCover('second')], 2, 1))
+
+    const { result } = await renderHookWithProviders(() => useCovers())
+    await waitFor(() => expect(result.current.covers).toHaveLength(1))
+
+    await act(async () => {
+      await result.current.loadMore()
+    })
+
+    expect(mockReportError).toHaveBeenCalledWith(expect.any(Error), LOAD_ERROR_MESSAGE)
+    expect(result.current.covers.map(cover => cover.id)).toEqual(['first'])
+    expect(result.current.hasMore).toBe(true)
+    expect(result.current.isLoadingMore).toBe(false)
+
+    await act(async () => {
+      await result.current.loadMore()
+    })
+
+    expect(result.current.covers.map(cover => cover.id)).toEqual(['first', 'second'])
   })
 
   test('resets the offset to zero on pull-to-refresh', async () => {
