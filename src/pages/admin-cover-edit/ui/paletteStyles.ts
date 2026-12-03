@@ -2,7 +2,7 @@ import { StyleSheet } from 'react-native'
 import { FONT_SIZES, INDENTS, MIN_TOUCH_TARGET, RADIUSES } from 'shared/ui/theme'
 
 export const PALETTE_WHEEL_SIZE = 220
-export const BRIGHTNESS_TRACK_HEIGHT = 28
+const BRIGHTNESS_TRACK_HEIGHT = 28
 export const SLIDER_THUMB_SIZE = 24
 export const WHEEL_THUMB_SIZE = 22
 

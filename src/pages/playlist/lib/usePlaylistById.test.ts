@@ -17,6 +17,7 @@ const CUSTOM_PLAYLIST_ID = 'custom-abcdef012345'
 const mockResolvePlaylistFromCache = jest.fn()
 const mockResolvePlaylistFromApi = jest.fn()
 
+// eslint-disable-next-line sonarjs/no-duplicate-string -- module id is unavoidable here
 jest.mock('entities/playlist', () => {
   const actual = jest.requireActual('entities/playlist')
   return {
