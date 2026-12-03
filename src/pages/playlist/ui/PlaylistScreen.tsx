@@ -11,6 +11,7 @@ import {
 } from '../lib/playlistHeaderPresentation'
 import { useArtworkPalette } from '../lib/useArtworkPalette'
 import { usePlaylistAddToPlaylist } from '../lib/usePlaylistAddToPlaylist'
+import { usePlaylistCacheStatus } from '../lib/usePlaylistCacheStatus'
 import { usePlaylistPlaybackTarget } from '../lib/usePlaylistPlaybackTarget'
 import { usePlaylistPlayerState } from '../lib/usePlaylistPlayerState'
 import { usePlaylistScreenSource } from '../lib/usePlaylistScreenSource'
@@ -63,6 +64,8 @@ export const PlaylistScreen = () => {
   const { cacheTrigger, currentAudio, isPlaying } = usePlaylistPlayerState()
   const { target: playAllTarget } = usePlaylistPlaybackTarget(playlist)
   const search = usePlaylistSearchScreen(list, artwork, playlist.id)
+  // One cache-status sweep per screen: the hero and the header menu share it.
+  const cacheStatus = usePlaylistCacheStatus(search.allTracksData, cacheTrigger)
   const { handleHeaderLayout, handleScrollToList, listRef } =
     usePlaylistScrollToList<TracksListData[number]>()
 
@@ -79,6 +82,7 @@ export const PlaylistScreen = () => {
   })
 
   usePlaylistNavigationOptions({
+    cacheStatus,
     isLight,
     onAddAllToPlaylist: openAddAllToPlaylist,
     playlist,
@@ -109,6 +113,7 @@ export const PlaylistScreen = () => {
           theme={currentTheme}
           dialog={renderDialog()}
           renderItem={renderItem}
+          cacheStatus={cacheStatus}
           description={description}
           statusBarStyle={statusBarStyle}
           onHeaderLayout={handleHeaderLayout}

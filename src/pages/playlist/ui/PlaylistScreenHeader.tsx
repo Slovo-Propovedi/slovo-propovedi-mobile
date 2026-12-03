@@ -3,6 +3,7 @@ import { type SharedValue } from 'react-native-reanimated'
 import { type ThemeColors } from 'shared/ui/theme'
 import { type TrackToCache } from '../lib/PlaylistOfflineService'
 import { type ArtworkPaletteResult } from '../lib/useArtworkPalette'
+import { type PlaylistCacheStatus } from '../lib/usePlaylistCacheStatus'
 import { PlaylistHeader } from './PlaylistHeader'
 import { PlaylistHeroControls } from './PlaylistHeroControls'
 import { PlaylistPullBlock } from './PlaylistPullBlock'
@@ -17,6 +18,7 @@ import { PlaylistPullBlock } from './PlaylistPullBlock'
  * anchor stay put.
  * @param props - Playlist metadata, palette, cache source and screen handlers.
  * @param props.artwork - Playlist artwork URI.
+ * @param props.cacheStatus - Shared cache-status snapshot for the hero tracks.
  * @param props.contentPull - Downward translation driven by the active pull.
  * @param props.description - Playlist description, if any.
  * @param props.headerImageHeight - Capped visible hero cover height.
@@ -33,6 +35,7 @@ import { PlaylistPullBlock } from './PlaylistPullBlock'
  */
 export const PlaylistScreenHeader = ({
   artwork,
+  cacheStatus,
   contentPull,
   description,
   headerImageHeight,
@@ -48,6 +51,7 @@ export const PlaylistScreenHeader = ({
   tracksData,
 }: {
   artwork: null | string | undefined
+  cacheStatus: PlaylistCacheStatus
   contentPull: SharedValue<number>
   description?: string
   headerImageHeight: number
@@ -78,6 +82,7 @@ export const PlaylistScreenHeader = ({
           theme={theme}
           palette={palette}
           tracksData={tracksData}
+          cacheStatus={cacheStatus}
           playlistTitle={playlistTitle}
           onPressPlayAll={onPressPlayAll}
           onScrollToList={onScrollToList}

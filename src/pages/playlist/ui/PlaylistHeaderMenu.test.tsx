@@ -1,5 +1,6 @@
 import { createCtx } from '@reatom/framework'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
+import { type ComponentProps } from 'react'
 import { useTourActionRegistrar } from 'features/onboarding'
 import { currentPlaylistAtom } from 'entities/player'
 import { FAVORITES_PLAYLIST, myPlaylistsAtom } from 'entities/playlist'
@@ -128,10 +129,17 @@ const CLEAR_CONFIRM_TEXT = 'Очистить'
 const CLEAR_MESSAGE = 'Все проповеди будут удалены из плейлиста'
 const CLEAR_WARNING_MESSAGE = `${CLEAR_MESSAGE} Плеер будет закрыт.`
 
+const CACHE_STATUS = { allCached: false, cachedCount: 0, totalCount: 2 }
+
+// The screen owns the single cache-status sweep; the menu just consumes it.
+const Menu = (props: Omit<ComponentProps<typeof PlaylistHeaderMenu>, 'cacheStatus'>) => (
+  <PlaylistHeaderMenu cacheStatus={CACHE_STATUS} {...props} />
+)
+
 const renderMenu = async () => {
   const ctx = createCtx()
   const utils = await renderWithProviders(
-    <PlaylistHeaderMenu tracksData={TRACKS} playlist={PLAYLIST} playlistTitle={PLAYLIST_TITLE} />,
+    <Menu tracksData={TRACKS} playlist={PLAYLIST} playlistTitle={PLAYLIST_TITLE} />,
     { ctx },
   )
   return { ...utils, ctx }
@@ -151,7 +159,7 @@ const openMenu = async () => {
   return utils
 }
 
-describe('<PlaylistHeaderMenu>', () => {
+describe('<Menu>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockUseHistoryProgressMap.mockReturnValue(new Map<string, number>())
@@ -170,7 +178,7 @@ describe('<PlaylistHeaderMenu>', () => {
     isCachingPlaylistAtom(ctx, true)
 
     const { getByRole } = await renderWithProviders(
-      <PlaylistHeaderMenu tracksData={TRACKS} playlist={PLAYLIST} playlistTitle={PLAYLIST_TITLE} />,
+      <Menu tracksData={TRACKS} playlist={PLAYLIST} playlistTitle={PLAYLIST_TITLE} />,
       { ctx },
     )
 
@@ -238,11 +246,7 @@ describe('<PlaylistHeaderMenu>', () => {
     const mixedPlaylist = { ...PLAYLIST, sermons: [SERMON_1, { ...SERMON_2, audioUrl: null }] }
     const ctx = createCtx()
     await renderWithProviders(
-      <PlaylistHeaderMenu
-        tracksData={TRACKS}
-        playlist={mixedPlaylist}
-        playlistTitle={PLAYLIST_TITLE}
-      />,
+      <Menu tracksData={TRACKS} playlist={mixedPlaylist} playlistTitle={PLAYLIST_TITLE} />,
       { ctx },
     )
     await act(async () => {
@@ -295,11 +299,7 @@ describe('<PlaylistHeaderMenu>', () => {
     const noAudioPlaylist = { ...PLAYLIST, sermons: [{ ...SERMON_1, audioUrl: null }] }
     const ctx = createCtx()
     await renderWithProviders(
-      <PlaylistHeaderMenu
-        tracksData={TRACKS}
-        playlist={noAudioPlaylist}
-        playlistTitle={PLAYLIST_TITLE}
-      />,
+      <Menu tracksData={TRACKS} playlist={noAudioPlaylist} playlistTitle={PLAYLIST_TITLE} />,
       { ctx },
     )
     await act(async () => {
@@ -313,12 +313,7 @@ describe('<PlaylistHeaderMenu>', () => {
   test('hides the edit button for a non-local playlist', async () => {
     const ctx = createCtx()
     const { queryByLabelText } = await renderWithProviders(
-      <PlaylistHeaderMenu
-        isEditEnabled
-        tracksData={TRACKS}
-        playlist={PLAYLIST}
-        playlistTitle={PLAYLIST_TITLE}
-      />,
+      <Menu isEditEnabled tracksData={TRACKS} playlist={PLAYLIST} playlistTitle={PLAYLIST_TITLE} />,
       { ctx },
     )
 
@@ -332,7 +327,7 @@ describe('<PlaylistHeaderMenu>', () => {
       { id: 'pl-1', sermonIds: [], sermons: [], title: PLAYLIST_TITLE },
     ])
     const { queryByLabelText } = await renderWithProviders(
-      <PlaylistHeaderMenu tracksData={TRACKS} playlist={PLAYLIST} playlistTitle={PLAYLIST_TITLE} />,
+      <Menu tracksData={TRACKS} playlist={PLAYLIST} playlistTitle={PLAYLIST_TITLE} />,
       { ctx },
     )
 
@@ -346,12 +341,7 @@ describe('<PlaylistHeaderMenu>', () => {
       { id: 'pl-1', sermonIds: [], sermons: [], title: PLAYLIST_TITLE },
     ])
     const { getByLabelText } = await renderWithProviders(
-      <PlaylistHeaderMenu
-        isEditEnabled
-        tracksData={TRACKS}
-        playlist={PLAYLIST}
-        playlistTitle={PLAYLIST_TITLE}
-      />,
+      <Menu isEditEnabled tracksData={TRACKS} playlist={PLAYLIST} playlistTitle={PLAYLIST_TITLE} />,
       { ctx },
     )
 
@@ -372,12 +362,7 @@ describe('<PlaylistHeaderMenu>', () => {
       { id: 'pl-1', sermonIds: [], sermons: [], title: PLAYLIST_TITLE },
     ])
     await renderWithProviders(
-      <PlaylistHeaderMenu
-        isEditEnabled
-        tracksData={TRACKS}
-        playlist={PLAYLIST}
-        playlistTitle={PLAYLIST_TITLE}
-      />,
+      <Menu isEditEnabled tracksData={TRACKS} playlist={PLAYLIST} playlistTitle={PLAYLIST_TITLE} />,
       { ctx },
     )
     await act(async () => {
@@ -403,7 +388,7 @@ describe('<PlaylistHeaderMenu>', () => {
     const ctx = createCtx()
     myPlaylistsAtom(ctx, [FAVORITES_PLAYLIST])
     await renderWithProviders(
-      <PlaylistHeaderMenu
+      <Menu
         isEditEnabled
         tracksData={TRACKS}
         playlistTitle={FAVORITES_PLAYLIST.title}
@@ -425,7 +410,7 @@ describe('<PlaylistHeaderMenu>', () => {
       { id: 'pl-1', sermonIds: [], sermons: [], title: PLAYLIST_TITLE },
     ])
     await renderWithProviders(
-      <PlaylistHeaderMenu tracksData={TRACKS} playlist={PLAYLIST} playlistTitle={PLAYLIST_TITLE} />,
+      <Menu tracksData={TRACKS} playlist={PLAYLIST} playlistTitle={PLAYLIST_TITLE} />,
       { ctx },
     )
     await act(async () => {
@@ -444,7 +429,7 @@ describe('<PlaylistHeaderMenu>', () => {
   test('hides the add-all-to-playlist item when the playlist is empty', async () => {
     const ctx = createCtx()
     await renderWithProviders(
-      <PlaylistHeaderMenu
+      <Menu
         tracksData={[]}
         onAddAllToPlaylist={jest.fn()}
         playlistTitle={PLAYLIST_TITLE}
@@ -463,7 +448,7 @@ describe('<PlaylistHeaderMenu>', () => {
     const onAddAllToPlaylist = jest.fn()
     const ctx = createCtx()
     await renderWithProviders(
-      <PlaylistHeaderMenu
+      <Menu
         playlist={PLAYLIST}
         tracksData={TRACKS}
         playlistTitle={PLAYLIST_TITLE}
@@ -493,12 +478,7 @@ describe('<PlaylistHeaderMenu>', () => {
       },
     ])
     await renderWithProviders(
-      <PlaylistHeaderMenu
-        isEditEnabled
-        tracksData={TRACKS}
-        playlist={PLAYLIST}
-        playlistTitle={PLAYLIST_TITLE}
-      />,
+      <Menu isEditEnabled tracksData={TRACKS} playlist={PLAYLIST} playlistTitle={PLAYLIST_TITLE} />,
       { ctx },
     )
     await act(async () => {
@@ -534,12 +514,7 @@ describe('<PlaylistHeaderMenu>', () => {
       },
     ])
     await renderWithProviders(
-      <PlaylistHeaderMenu
-        isEditEnabled
-        tracksData={TRACKS}
-        playlist={PLAYLIST}
-        playlistTitle={PLAYLIST_TITLE}
-      />,
+      <Menu isEditEnabled tracksData={TRACKS} playlist={PLAYLIST} playlistTitle={PLAYLIST_TITLE} />,
       { ctx },
     )
     await act(async () => {
@@ -576,12 +551,7 @@ describe('<PlaylistHeaderMenu>', () => {
       },
     ])
     await renderWithProviders(
-      <PlaylistHeaderMenu
-        isEditEnabled
-        tracksData={TRACKS}
-        playlist={PLAYLIST}
-        playlistTitle={PLAYLIST_TITLE}
-      />,
+      <Menu isEditEnabled tracksData={TRACKS} playlist={PLAYLIST} playlistTitle={PLAYLIST_TITLE} />,
       { ctx },
     )
     await act(async () => {
@@ -608,7 +578,7 @@ describe('<PlaylistHeaderMenu>', () => {
     const ctx = createCtx()
     myPlaylistsAtom(ctx, [FAVORITES_PLAYLIST])
     await renderWithProviders(
-      <PlaylistHeaderMenu
+      <Menu
         isEditEnabled
         tracksData={TRACKS}
         playlistTitle={FAVORITES_PLAYLIST.title}
@@ -630,7 +600,7 @@ describe('<PlaylistHeaderMenu>', () => {
       { id: 'pl-1', sermonIds: [], sermons: [], title: PLAYLIST_TITLE },
     ])
     await renderWithProviders(
-      <PlaylistHeaderMenu tracksData={TRACKS} playlist={PLAYLIST} playlistTitle={PLAYLIST_TITLE} />,
+      <Menu tracksData={TRACKS} playlist={PLAYLIST} playlistTitle={PLAYLIST_TITLE} />,
       { ctx },
     )
     await act(async () => {

@@ -1,4 +1,5 @@
 import { act } from '@testing-library/react-native'
+import { StrictMode } from 'react'
 import { audioCacheService, markUrlCached } from 'entities/offline-cache'
 import { renderHookWithProviders } from 'shared/mocks/renderWithProviders'
 import { usePlaylistCacheStatus } from './usePlaylistCacheStatus'
@@ -38,6 +39,16 @@ describe('usePlaylistCacheStatus', () => {
 
     expect(mockedIsCached).toHaveBeenCalledTimes(2)
     expect(result.current).toEqual({ allCached: false, cachedCount: 0, totalCount: 2 })
+  })
+
+  test('does not reschedule the sweep when the effect re-runs for the same tracks', async () => {
+    await renderHookWithProviders(() => usePlaylistCacheStatus(TRACKS), {
+      AdditionalWrapper: StrictMode,
+    })
+    await waitForDebounce()
+
+    // One completed sweep: the StrictMode re-mount must not schedule another.
+    expect(mockedIsCached).toHaveBeenCalledTimes(2)
   })
 
   test('debounces trigger-driven re-checks', async () => {

@@ -14,6 +14,7 @@ import { PlaylistHeaderMenuDropdown } from './PlaylistHeaderMenuDropdown'
 export const PlaylistHeaderMenu = ({
   accessibilityLabel = 'Меню плейлиста',
   beforeMenu,
+  cacheStatus,
   iconColor,
   isEditEnabled = false,
   onAddAllToPlaylist,
@@ -22,7 +23,7 @@ export const PlaylistHeaderMenu = ({
   playlistTitle,
   tracksData,
 }: PlaylistHeaderMenuProps) => {
-  const offlineMenu = usePlaylistOfflineMenu(tracksData, playlistTitle)
+  const offlineMenu = usePlaylistOfflineMenu(tracksData, playlistTitle, cacheStatus)
   const {
     allCached,
     buttonRef,

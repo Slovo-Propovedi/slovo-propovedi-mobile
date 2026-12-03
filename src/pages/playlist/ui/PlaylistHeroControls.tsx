@@ -6,6 +6,7 @@ import { TouchableButton } from 'shared/ui/touchable-button'
 import { isBrandColor } from '../lib/paletteColors'
 import { type TrackToCache } from '../lib/PlaylistOfflineService'
 import { type ArtworkPaletteResult } from '../lib/useArtworkPalette'
+import { type PlaylistCacheStatus } from '../lib/usePlaylistCacheStatus'
 import { usePlaylistOfflineMenu } from '../lib/usePlaylistOfflineMenu'
 import { HeroGlassButton } from './HeroGlassButton'
 import { heroControlsStyles as styles } from './PlaylistHeroControls.styles'
@@ -29,6 +30,7 @@ const SCROLL_LABEL = 'Показать список проповедей'
  * offline state and handlers are the same ones the header menu uses
  * (`usePlaylistOfflineMenu`), so both stay in sync.
  * @param props - Palette, theme, playlist cache source and screen handlers.
+ * @param props.cacheStatus - Shared cache-status snapshot for the hero tracks.
  * @param props.isPlayAllDisabled - Whether the playlist has no playable target.
  * @param props.onPressPlayAll - Starts the smart play-all target.
  * @param props.onScrollToList - Scrolls the list past the hero header.
@@ -38,6 +40,7 @@ const SCROLL_LABEL = 'Показать список проповедей'
  * @param props.tracksData - Tracks the offline button caches.
  */
 export const PlaylistHeroControls = ({
+  cacheStatus,
   isPlayAllDisabled,
   onPressPlayAll,
   onScrollToList,
@@ -46,6 +49,7 @@ export const PlaylistHeroControls = ({
   theme,
   tracksData,
 }: {
+  cacheStatus: PlaylistCacheStatus
   isPlayAllDisabled: boolean
   onPressPlayAll: () => void
   onScrollToList: () => void
@@ -56,7 +60,7 @@ export const PlaylistHeroControls = ({
 }) => {
   const { width } = useWindowDimensions()
   const { isLight } = useTheme()
-  const offline = usePlaylistOfflineMenu(tracksData, playlistTitle)
+  const offline = usePlaylistOfflineMenu(tracksData, playlistTitle, cacheStatus)
   // Glass icons follow the glass lightness (theme text); the play pill is not
   // glass and keeps the palette contrast below.
   const glassIconColor = theme.text

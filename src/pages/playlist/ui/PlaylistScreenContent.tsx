@@ -12,6 +12,7 @@ import { SLIDER_REST_INSET } from 'shared/ui'
 import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { type ThemeColors } from 'shared/ui/theme'
 import { type ArtworkPaletteResult } from '../lib/useArtworkPalette'
+import { type PlaylistCacheStatus } from '../lib/usePlaylistCacheStatus'
 import { PlaylistBackground } from './PlaylistBackground'
 import { PlaylistScreenHeader } from './PlaylistScreenHeader'
 import { PlaylistTrackList } from './PlaylistTrackList'
@@ -24,6 +25,7 @@ import { type PlaylistSearchScreenState } from './usePlaylistSearchScreen'
  * header, the track list, the in-page search pill and the screen dialogs.
  * @param props - Hero metadata, list wiring and palette-derived page colors.
  * @param props.artwork - Playlist artwork URI.
+ * @param props.cacheStatus - Shared cache-status snapshot for the hero tracks.
  * @param props.description - Playlist description, if any.
  * @param props.dialog - Screen confirmation dialog element.
  * @param props.isPlayAllDisabled - Whether there is no playable target.
@@ -42,6 +44,7 @@ import { type PlaylistSearchScreenState } from './usePlaylistSearchScreen'
  */
 export const PlaylistScreenContent = ({
   artwork,
+  cacheStatus,
   description,
   dialog,
   isPlayAllDisabled,
@@ -59,6 +62,7 @@ export const PlaylistScreenContent = ({
   title,
 }: {
   artwork: null | string | undefined
+  cacheStatus: PlaylistCacheStatus
   description?: string
   dialog: ReactNode
   isPlayAllDisabled: boolean
@@ -101,6 +105,7 @@ export const PlaylistScreenContent = ({
               artwork={artwork}
               palette={palette}
               playlistTitle={title}
+              cacheStatus={cacheStatus}
               description={description}
               onLayout={onHeaderLayout}
               onPressPlayAll={onPressPlayAll}

@@ -78,9 +78,12 @@ export const usePlaylistSearchScreen = (
   }, [resetSearchFieldFocus])
 
   const allTracksData = useMemo(() => buildTracksListData(sermons, artwork), [sermons, artwork])
+  // An empty query returns the very same array, so reuse the full row set
+  // instead of mapping every sermon a second time on each open.
   const tracksListData = useMemo(
-    () => buildTracksListData(filteredSermons, artwork),
-    [filteredSermons, artwork],
+    () =>
+      filteredSermons === sermons ? allTracksData : buildTracksListData(filteredSermons, artwork),
+    [allTracksData, artwork, filteredSermons, sermons],
   )
   const emptyMessage = isFilterActive
     ? NOTHING_FOUND_MESSAGE

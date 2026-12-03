@@ -95,6 +95,8 @@ const PLAYLIST: PlaylistData = {
   title: 'Плейлист',
 }
 
+const CACHE_STATUS = { allCached: false, cachedCount: 0, totalCount: 0 }
+
 describe('<PlaylistActionsIsland>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
@@ -111,6 +113,7 @@ describe('<PlaylistActionsIsland>', () => {
         isLight
         tracksData={[]}
         playlist={PLAYLIST}
+        cacheStatus={CACHE_STATUS}
         onAddAllToPlaylist={jest.fn()}
         playlistTitle={PLAYLIST.title}
       />,
@@ -136,6 +139,7 @@ describe('<PlaylistActionsIsland>', () => {
         isLight
         tracksData={[]}
         playlist={PLAYLIST}
+        cacheStatus={CACHE_STATUS}
         onAddAllToPlaylist={jest.fn()}
         playlistTitle={PLAYLIST.title}
       />,
@@ -155,6 +159,7 @@ describe('<PlaylistActionsIsland>', () => {
         isLight={false}
         tracksData={[]}
         playlist={PLAYLIST}
+        cacheStatus={CACHE_STATUS}
         onAddAllToPlaylist={jest.fn()}
         playlistTitle={PLAYLIST.title}
       />,

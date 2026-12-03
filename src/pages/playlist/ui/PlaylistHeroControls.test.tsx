@@ -13,6 +13,7 @@ const CLOUD_DOWNLOAD_ICON = 'cloud-download'
 const ADD_ALL_OFFLINE_LABEL = 'Добавить все в офлайн'
 const LISTEN_PLAYLIST_LABEL = 'Слушать плейлист'
 
+const CACHE_STATUS = { allCached: false, cachedCount: 0, totalCount: 0 }
 const mockAddAllToOffline = jest.fn()
 const mockStopCaching = jest.fn()
 const mockIconSpy = jest.fn()
@@ -100,6 +101,7 @@ const renderControls = async (
     <PlaylistHeroControls
       tracksData={[]}
       playlistTitle='Плейлист'
+      cacheStatus={CACHE_STATUS}
       onPressPlayAll={onPressPlayAll}
       onScrollToList={onScrollToList}
       theme={overrides.theme ?? DarkTheme}

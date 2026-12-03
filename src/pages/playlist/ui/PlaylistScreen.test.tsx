@@ -63,6 +63,15 @@ const mockPathname = jest.fn(() => '/listen')
 const mockRouterBack = jest.fn()
 const mockRouterReplace = jest.fn()
 const mockOpenShareModal = jest.fn()
+const mockUsePlaylistCacheStatus = jest.fn(() => ({
+  allCached: false,
+  cachedCount: 0,
+  totalCount: 2,
+}))
+
+jest.mock('../lib/usePlaylistCacheStatus', () => ({
+  usePlaylistCacheStatus: () => mockUsePlaylistCacheStatus(),
+}))
 const mockUsePlaylistShare = jest.fn((..._args: unknown[]) => ({
   canShare: true,
   closeShareModal: jest.fn(),
@@ -536,6 +545,15 @@ describe('<PlaylistScreen>', () => {
     expect(getByText(SERMON_1.title)).toBeTruthy()
     expect(getByText(SERMON_2.title)).toBeTruthy()
     expect(mockUseScreenTransitionTracking).toHaveBeenCalledTimes(1)
+  })
+
+  test('sweeps the playlist cache status once for the whole screen', async () => {
+    const ctx = createCtx()
+    dynamicSectionsAtom(ctx, [makeSection()])
+
+    await renderScreen(ctx)
+
+    expect(mockUsePlaylistCacheStatus).toHaveBeenCalledTimes(1)
   })
 
   test('renders the track rows in the playlist variant with the palette text color', async () => {

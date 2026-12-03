@@ -2,6 +2,7 @@ import { type ReactNode } from 'react'
 import { type ColorValue } from 'react-native'
 import { type PlaylistData } from 'entities/playlist'
 import { type TrackToCache } from '../lib/PlaylistOfflineService'
+import { type PlaylistCacheStatus } from '../lib/usePlaylistCacheStatus'
 
 export interface PlaylistHeaderMenuProps {
   /**
@@ -14,6 +15,8 @@ export interface PlaylistHeaderMenuProps {
    * playlist screen uses it for the direct share button.
    */
   beforeMenu?: ReactNode
+  /** Shared cache-status snapshot for the menu tracks (one sweep per screen). */
+  cacheStatus: PlaylistCacheStatus
   iconColor?: ColorValue
   /** Render the edit affordance for local playlists (playlist screen header only). */
   isEditEnabled?: boolean

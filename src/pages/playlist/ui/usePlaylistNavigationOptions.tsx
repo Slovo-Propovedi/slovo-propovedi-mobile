@@ -2,6 +2,7 @@ import { useNavigation } from 'expo-router'
 import { useEffect } from 'react'
 import { type PlaylistData } from 'entities/playlist'
 import { formatSermonReference, type SermonData } from 'entities/sermon'
+import { type PlaylistCacheStatus } from '../lib/usePlaylistCacheStatus'
 import { PlaylistActionsIsland } from './PlaylistActionsIsland'
 import { PlaylistBackIsland } from './PlaylistBackIsland'
 
@@ -22,12 +23,14 @@ export const buildTracksListData = (list: SermonData[], playlistArtwork: null | 
   }))
 
 export const usePlaylistNavigationOptions = ({
+  cacheStatus,
   isLight,
   onAddAllToPlaylist,
   playlist,
   title,
   tracksListData,
 }: {
+  cacheStatus: PlaylistCacheStatus
   isLight: boolean
   onAddAllToPlaylist: (playlist: PlaylistData) => void
   playlist: PlaylistData
@@ -44,6 +47,7 @@ export const usePlaylistNavigationOptions = ({
           isLight={isLight}
           playlist={playlist}
           playlistTitle={title}
+          cacheStatus={cacheStatus}
           tracksData={tracksListData}
           onAddAllToPlaylist={onAddAllToPlaylist}
         />
@@ -53,5 +57,5 @@ export const usePlaylistNavigationOptions = ({
     return () => {
       navigation.setOptions({ headerLeft: undefined, headerRight: undefined })
     }
-  }, [navigation, title, tracksListData, isLight, playlist, onAddAllToPlaylist])
+  }, [navigation, title, tracksListData, isLight, playlist, cacheStatus, onAddAllToPlaylist])
 }

@@ -19,7 +19,7 @@ export const usePlaylistCacheStatus = (
   const ctx = useCtx()
   const [fsResults, setFsResults] = useState<Record<string, boolean>>({})
   const [overlay, setOverlay] = useState<Record<string, boolean>>({})
-  const checkedTracksRef = useRef<null | TrackToCache[]>(null)
+  const lastSweepRef = useRef<{ tracks: TrackToCache[]; trigger?: number } | null>(null)
 
   // Parse: keep only tracks with audio URLs
   const tracksWithUrls = useMemo(
@@ -33,7 +33,14 @@ export const usePlaylistCacheStatus = (
   useEffect(() => {
     if (tracksWithUrls.length === 0) return
 
+    const previous = lastSweepRef.current
+    const isSameTracks = previous?.tracks === tracksWithUrls
+    // Already checked for this exact track set and trigger: a tab-return effect
+    // wave must not reschedule the whole N-track FileSystem sweep.
+    if (isSameTracks && previous?.trigger === cacheTrigger) return
+
     let isCancelled = false
+    let isCompleted = false
     let timer: null | ReturnType<typeof setTimeout> = null
 
     const checkCacheStatus = async () => {
@@ -45,6 +52,8 @@ export const usePlaylistCacheStatus = (
       )
       if (isCancelled) return
 
+      lastSweepRef.current = { tracks: tracksWithUrls, trigger: cacheTrigger }
+      isCompleted = true
       setFsResults(prev => {
         const next = { ...prev }
         for (const { cached, url } of results) next[url] = cached
@@ -55,15 +64,13 @@ export const usePlaylistCacheStatus = (
     // The first check for a given track set runs immediately (the playlist menu
     // depends on it); later trigger-driven re-checks are debounced so a burst of
     // cache triggers collapses into one status refresh.
-    const isFirstForTracks = checkedTracksRef.current !== tracksWithUrls
-    checkedTracksRef.current = tracksWithUrls
-
-    if (isFirstForTracks) void checkCacheStatus()
-    else timer = setTimeout(() => void checkCacheStatus(), STATUS_REFRESH_DEBOUNCE_MS)
+    if (isSameTracks) timer = setTimeout(() => void checkCacheStatus(), STATUS_REFRESH_DEBOUNCE_MS)
+    else void checkCacheStatus()
 
     return () => {
       isCancelled = true
       if (timer !== null) clearTimeout(timer)
+      if (!isCompleted) lastSweepRef.current = null
     }
   }, [tracksWithUrls, cacheTrigger])
 

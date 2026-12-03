@@ -2,6 +2,7 @@ import { StyleSheet } from 'react-native'
 import { OnboardingHelpRow } from 'features/onboarding'
 import { type PlaylistData } from 'entities/playlist'
 import { INDENTS, PLAYER_SIZES, useTheme } from 'shared/ui/theme'
+import { type PlaylistCacheStatus } from '../lib/usePlaylistCacheStatus'
 import { PlaylistHeaderMenu } from './PlaylistHeaderMenu'
 import { PlaylistIslandGlass } from './PlaylistIslandGlass'
 import { PlaylistShareButton } from './PlaylistShareButton'
@@ -15,6 +16,7 @@ import { type TracksListData } from './usePlaylistNavigationOptions'
  * (`PLAYER_SIZES.miniPlayerHeight`). Its icons follow the glass lightness
  * (theme text), not the artwork palette.
  * @param props - Playlist menu inputs and theme.
+ * @param props.cacheStatus - Shared cache-status snapshot for the menu tracks.
  * @param props.isLight - Active theme, selecting the shared glass recipe.
  * @param props.onAddAllToPlaylist - Opens the batch add-to-playlist modal.
  * @param props.playlist - Playlist shown on the screen.
@@ -22,12 +24,14 @@ import { type TracksListData } from './usePlaylistNavigationOptions'
  * @param props.tracksData - Tracks the menu caches.
  */
 export const PlaylistActionsIsland = ({
+  cacheStatus,
   isLight,
   onAddAllToPlaylist,
   playlist,
   playlistTitle,
   tracksData,
 }: {
+  cacheStatus: PlaylistCacheStatus
   isLight: boolean
   onAddAllToPlaylist: (playlist: PlaylistData) => void
   playlist: PlaylistData
@@ -51,6 +55,7 @@ export const PlaylistActionsIsland = ({
           playlist={playlist}
           iconColor={iconColor}
           tracksData={tracksData}
+          cacheStatus={cacheStatus}
           playlistTitle={playlistTitle}
           onboardingTargetId='playlist.menu'
           onAddAllToPlaylist={onAddAllToPlaylist}

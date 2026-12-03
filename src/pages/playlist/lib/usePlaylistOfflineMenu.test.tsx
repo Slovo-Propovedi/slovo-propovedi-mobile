@@ -14,6 +14,7 @@ import { renderHookWithProviders } from 'shared/mocks/renderWithProviders'
 import { isOnlineAtom } from 'shared/model'
 import { isCachingPlaylistAtom } from '../model'
 import { playlistOfflineService } from './PlaylistOfflineService'
+import { usePlaylistCacheStatus } from './usePlaylistCacheStatus'
 import { usePlaylistOfflineMenu } from './usePlaylistOfflineMenu'
 
 const FIRST_AUDIO_URL = 'http://example.com/1.mp3'
@@ -47,7 +48,7 @@ const renderMenu = async () => {
   cacheQueueAtom(ctx, {})
 
   const { result } = await renderHookWithProviders(
-    () => usePlaylistOfflineMenu(TRACKS, 'Плейлист'),
+    () => usePlaylistOfflineMenu(TRACKS, 'Плейлист', usePlaylistCacheStatus(TRACKS)),
     {
       ctx,
     },
@@ -63,7 +64,7 @@ const renderMenuWithQueue = async (queue: Record<string, CacheQueueEntry>) => {
   cacheQueueAtom(ctx, queue)
 
   const { result } = await renderHookWithProviders(
-    () => usePlaylistOfflineMenu(TRACKS, 'Плейлист'),
+    () => usePlaylistOfflineMenu(TRACKS, 'Плейлист', usePlaylistCacheStatus(TRACKS)),
     {
       ctx,
     },
@@ -163,7 +164,7 @@ describe('usePlaylistOfflineMenu', () => {
       cacheQueueAtom(ctx, {})
 
       const { result } = await renderHookWithProviders(
-        () => usePlaylistOfflineMenu(TRACKS, 'Плейлист'),
+        () => usePlaylistOfflineMenu(TRACKS, 'Плейлист', usePlaylistCacheStatus(TRACKS)),
         { ctx },
       )
       await settleCacheStatus()
@@ -187,7 +188,7 @@ describe('usePlaylistOfflineMenu', () => {
       cacheQueueAtom(ctx, {})
 
       const { result } = await renderHookWithProviders(
-        () => usePlaylistOfflineMenu([], 'Пустой плейлист'),
+        () => usePlaylistOfflineMenu([], 'Пустой плейлист', usePlaylistCacheStatus([])),
         { ctx },
       )
       await settleCacheStatus()
