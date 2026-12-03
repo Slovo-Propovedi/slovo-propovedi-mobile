@@ -1,15 +1,14 @@
 import { type ColorValue } from 'react-native'
-import { type ImageColorsResult } from 'react-native-image-colors'
 import { COLORS, withAlpha } from 'shared/ui/theme'
 
 const DARK_TEXT = '#1a1a1a'
 const BRAND_CHANNEL_TOLERANCE = 24
-// White is the default on artwork; dark text is the exception for clearly light
-// or pastel dominants. At 0.7 #d9d9d9 (L≈0.694) still gets white while #dcdcdc
-// (L≈0.716) flips to dark, so pink, orange, teal and brown dominants all keep
-// white text instead of turning muddy. Derivation stays on the raw dominant: the
-// blurred cover and the background keep the artwork's true colors, so no overlay
-// darkens the plane under the text and the boundary needs no adjustment.
+// White is the default on an artwork color; dark text is the exception for
+// clearly light or pastel backgrounds. At 0.7 #d9d9d9 (L≈0.694) still gets white
+// while #dcdcdc (L≈0.716) flips to dark, so pink, orange, teal and brown
+// backgrounds all keep white text instead of turning muddy. Derivation stays on
+// the raw server bottom color: the blurred cover and the background keep the
+// artwork's true colors, so no overlay darkens the plane under the text.
 const LIGHT_THRESHOLD = 0.7
 const LIGHT_TEXT = '#ffffff'
 const MUTED_ALPHA = 0.75
@@ -62,12 +61,12 @@ const relativeLuminance = (hex: string): number => {
 }
 
 /**
- * Derives readable on-artwork colors from the artwork's dominant color.
- * @param dominant - Dominant artwork color as a hex string.
+ * Derives readable on-background colors from the server bottom color.
+ * @param background - Page background color as a hex string.
  * @returns Text and separator colors plus the dark/light flag for the StatusBar.
  */
-export const derivePaletteColors = (dominant: string): ArtworkPaletteColors => {
-  const isDark = relativeLuminance(dominant) < LIGHT_THRESHOLD
+export const derivePaletteColors = (background: string): ArtworkPaletteColors => {
+  const isDark = relativeLuminance(background) < LIGHT_THRESHOLD
   const text = isDark ? LIGHT_TEXT : DARK_TEXT
   const withTextAlpha = (alpha: number): ColorValue => {
     const color = withAlpha(text, alpha)
@@ -84,19 +83,18 @@ export const derivePaletteColors = (dominant: string): ArtworkPaletteColors => {
 }
 
 /**
- * Whether the resolved background is the brand orange. Playlists without
- * artwork, and artwork extraction that fell back to the brand color, share this
+ * Whether the resolved background is the brand orange. Playlists without a cover,
+ * and covers whose color has not been computed by the server yet, share this
  * background; the play pill flips its contrast against it.
  *
- * Exact hex first, then a small per-channel tolerance so a segment average of
- * a mostly brand-covered area still counts as our orange (Palette and the
- * average both quantize to 8-bit channels).
- * @param dominant - Resolved background color.
+ * Exact hex first, then a small per-channel tolerance so a server color close to
+ * the brand orange still counts as our orange (both are quantized 8-bit hex).
+ * @param color - Resolved background color.
  */
-export const isBrandColor = (dominant: string): boolean => {
-  if (dominant.toLowerCase() === COLORS.primary.toLowerCase()) return true
+export const isBrandColor = (color: string): boolean => {
+  if (color.toLowerCase() === COLORS.primary.toLowerCase()) return true
 
-  const channels = parseHexChannels(dominant)
+  const channels = parseHexChannels(color)
   const brandChannels = parseHexChannels(COLORS.primary)
 
   if (!channels || !brandChannels) return false
@@ -104,25 +102,4 @@ export const isBrandColor = (dominant: string): boolean => {
   return channels.every(
     (channel, index) => Math.abs(channel - brandChannels[index]) <= BRAND_CHANNEL_TOLERANCE,
   )
-}
-
-/**
- * Picks the artwork color the palette is built from.
- *
- * Android and web expose `dominant`; iOS exposes `primary`. Android `average`
- * is deliberately ignored: upstream issue #116 pulls it toward black on images
- * narrower than 500px.
- * @param result - Raw per-platform result of `getColors`.
- * @param fallback - Brand color used when the platform returned an empty value.
- */
-export const pickDominantColor = (result: ImageColorsResult, fallback: string): string => {
-  switch (result.platform) {
-    case 'android':
-    case 'web':
-      return result.dominant || fallback
-    case 'ios':
-      return result.primary || fallback
-  }
-
-  return fallback
 }

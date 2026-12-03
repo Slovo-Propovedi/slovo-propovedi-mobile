@@ -1,10 +1,4 @@
 // Структурные формы на границе shared-слоя (см. domain/common)
-export {
-  ARTWORK_PALETTE_CACHE_LIMIT,
-  artworkPaletteCacheAtom,
-  hydrateArtworkPaletteCache,
-  rememberArtworkPalette,
-} from './artworkPaletteCache'
 export { type PlaylistShape, type SectionShape, type SermonShape } from './domain/common'
 export { getParseJsonWithSchema } from './getParseJsonWithSchema'
 export {

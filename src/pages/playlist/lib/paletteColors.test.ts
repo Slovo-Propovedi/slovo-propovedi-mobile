@@ -1,63 +1,4 @@
-import { type ImageColorsResult } from 'react-native-image-colors'
-import { derivePaletteColors, isBrandColor, pickDominantColor } from './paletteColors'
-
-const FALLBACK = '#f16031'
-
-type AndroidResult = Extract<ImageColorsResult, { platform: 'android' }>
-type IosResult = Extract<ImageColorsResult, { platform: 'ios' }>
-type WebResult = Extract<ImageColorsResult, { platform: 'web' }>
-
-const buildAndroidResult = (dominant: string): AndroidResult => ({
-  average: '#000000',
-  darkMuted: '#000000',
-  darkVibrant: '#000000',
-  dominant,
-  lightMuted: '#000000',
-  lightVibrant: '#000000',
-  muted: '#000000',
-  platform: 'android',
-  vibrant: '#000000',
-})
-
-const buildIosResult = (primary: string): IosResult => ({
-  background: '#000000',
-  detail: '#000000',
-  platform: 'ios',
-  primary,
-  quality: 'low',
-  secondary: '#000000',
-})
-
-const buildWebResult = (dominant: string): WebResult => ({
-  darkMuted: '#000000',
-  darkVibrant: '#000000',
-  dominant,
-  lightMuted: '#000000',
-  lightVibrant: '#000000',
-  muted: '#000000',
-  platform: 'web',
-  vibrant: '#000000',
-})
-
-describe('pickDominantColor', () => {
-  test('uses dominant on android', () => {
-    expect(pickDominantColor(buildAndroidResult('#112233'), FALLBACK)).toBe('#112233')
-  })
-
-  test('uses dominant on web', () => {
-    expect(pickDominantColor(buildWebResult('#445566'), FALLBACK)).toBe('#445566')
-  })
-
-  test('uses primary on ios', () => {
-    expect(pickDominantColor(buildIosResult('#778899'), FALLBACK)).toBe('#778899')
-  })
-
-  test('falls back when the platform color is empty', () => {
-    expect(pickDominantColor(buildAndroidResult(''), FALLBACK)).toBe(FALLBACK)
-    expect(pickDominantColor(buildIosResult(''), FALLBACK)).toBe(FALLBACK)
-    expect(pickDominantColor(buildWebResult(''), FALLBACK)).toBe(FALLBACK)
-  })
-})
+import { derivePaletteColors, isBrandColor } from './paletteColors'
 
 describe('isBrandColor', () => {
   test('matches the brand orange case-insensitively', () => {
@@ -65,7 +6,7 @@ describe('isBrandColor', () => {
     expect(isBrandColor('#F16031')).toBe(true)
   })
 
-  test('rejects any other dominant color', () => {
+  test('rejects any other background color', () => {
     expect(isBrandColor('#123456')).toBe(false)
   })
 
@@ -76,7 +17,7 @@ describe('isBrandColor', () => {
 })
 
 describe('derivePaletteColors', () => {
-  test('picks near-white text for a dark dominant color', () => {
+  test('picks near-white text for a dark background', () => {
     expect(derivePaletteColors('#000000')).toEqual({
       isDark: true,
       separator: 'rgba(255, 255, 255, 0.2)',
@@ -85,7 +26,7 @@ describe('derivePaletteColors', () => {
     })
   })
 
-  test('picks near-black text for a light dominant color', () => {
+  test('picks near-black text for a light background', () => {
     expect(derivePaletteColors('#ffffff')).toEqual({
       isDark: false,
       separator: 'rgba(26, 26, 26, 0.2)',
@@ -101,14 +42,14 @@ describe('derivePaletteColors', () => {
     expect(colors.text).toBe('#ffffff')
   })
 
-  test('keeps white text on typical artwork dominants', () => {
-    for (const dominant of ['#ff9ecd', '#f7a8c4', '#f16031', '#487788', '#281000', '#b0b0b0'])
-      expect(derivePaletteColors(dominant).text).toBe('#ffffff')
+  test('keeps white text on typical artwork colors', () => {
+    for (const color of ['#ff9ecd', '#f7a8c4', '#f16031', '#487788', '#281000', '#b0b0b0'])
+      expect(derivePaletteColors(color).text).toBe('#ffffff')
   })
 
-  test('reserves dark text for clearly light or pastel dominants', () => {
-    for (const dominant of ['#ffffff', '#f5f5f5', '#eeeeee'])
-      expect(derivePaletteColors(dominant).text).toBe('#1a1a1a')
+  test('reserves dark text for clearly light or pastel backgrounds', () => {
+    for (const color of ['#ffffff', '#f5f5f5', '#eeeeee'])
+      expect(derivePaletteColors(color).text).toBe('#1a1a1a')
   })
 
   test('draws the dark-text boundary at the light end of the palette', () => {

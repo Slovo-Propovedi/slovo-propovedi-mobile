@@ -4,7 +4,6 @@ import { useEffect } from 'react'
 import { ActivityIndicator, View } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
-import { warmArtworkPaletteCache } from 'pages/playlist'
 import { watchSessionExpiry } from 'entities/auth'
 import { fetchMyFeatureFlags, hydrateCachedFeatureFlags } from 'entities/feature-flags'
 import { loadHistoryAction } from 'entities/listening-history'
@@ -21,7 +20,6 @@ import { hydrateCachedSections } from 'entities/section'
 import { ensureIosWebShellClass } from 'shared/lib/hooks/ensureIosWebShellClass'
 import { ctx } from 'shared/lib/reatom-ctx'
 import { initServerUrlAction, loadHapticsEnabled, loadToursDisabled } from 'shared/model'
-import { hydrateArtworkPaletteCache } from 'shared/model/artworkPaletteCache'
 import { reportError } from 'shared/model/error-dialog'
 import { ErrorBoundary, GlobalErrorHandler } from 'shared/ui/error-dialog'
 import { useKeyboardBottomInsetSync } from 'shared/ui/layout'
@@ -112,9 +110,7 @@ watchSessionExpiry(ctx)
 void initServerUrlAction(ctx)
 void loadHapticsEnabled(ctx)
 void loadToursDisabled(ctx)
-void Promise.all([hydrateArtworkPaletteCache(ctx), hydrateCachedSections(ctx)])
-  .then(() => warmArtworkPaletteCache(ctx))
-  .catch(error => console.error('[artwork-palette] startup warm-up failed:', error))
+void hydrateCachedSections(ctx)
 void loadHistoryAction(ctx)
 void loadSearchHistoryAction(ctx)
 void hydrateCachedFeatureFlags(ctx).then(() => fetchMyFeatureFlags(ctx))
