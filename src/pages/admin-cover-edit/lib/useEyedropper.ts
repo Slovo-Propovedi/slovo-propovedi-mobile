@@ -13,6 +13,11 @@ interface EyedropperState {
   sample: (pixel: PixelPoint) => Promise<null | string>
 }
 
+interface LoadedBuffer {
+  buffer: SamplingBuffer
+  uri: string
+}
+
 /**
  * Owns the eyedropper's one-time sampling buffer and the precise 1×1 sample.
  * The buffer is dropped whenever the cover image changes; a new sampling session
@@ -20,9 +25,9 @@ interface EyedropperState {
  * @param uri - Current cover image URI.
  */
 export const useEyedropper = (uri: null | string): EyedropperState => {
-  const [buffer, setBuffer] = useState<null | SamplingBuffer>(null)
+  const [loaded, setLoaded] = useState<LoadedBuffer | null>(null)
   const [isLoading, setIsLoading] = useState(false)
-  const cached = useRef<{ buffer: SamplingBuffer; uri: string } | null>(null)
+  const cached = useRef<LoadedBuffer | null>(null)
 
   const prepare = useCallback(async () => {
     if (!uri) return null
@@ -32,7 +37,7 @@ export const useEyedropper = (uri: null | string): EyedropperState => {
     try {
       const next = await loadSamplingBuffer(uri)
       cached.current = { buffer: next, uri }
-      setBuffer(next)
+      setLoaded(cached.current)
 
       return next
     } catch (error) {
@@ -58,6 +63,8 @@ export const useEyedropper = (uri: null | string): EyedropperState => {
     },
     [uri],
   )
+
+  const buffer = loaded && loaded.uri === uri ? loaded.buffer : null
 
   return { buffer, isLoading, prepare, sample }
 }

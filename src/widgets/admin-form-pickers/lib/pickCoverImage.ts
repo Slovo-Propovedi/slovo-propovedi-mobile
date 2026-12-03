@@ -1,6 +1,6 @@
 import { getDocumentAsync } from 'expo-document-picker'
-import { getFileKindConfig, isAllowedExtension } from 'widgets/admin-form-pickers'
 import { type PickedUploadAsset } from 'shared/api'
+import { getFileKindConfig, isAllowedExtension } from './fileKinds'
 
 const IMAGE_KIND = getFileKindConfig('image')
 

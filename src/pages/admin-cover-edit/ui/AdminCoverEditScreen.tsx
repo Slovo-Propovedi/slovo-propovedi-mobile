@@ -32,7 +32,10 @@ export const AdminCoverEditScreen = () => {
   const [components, setComponents] = useState(DEFAULT_COMPONENTS)
   const [isViewerOpen, setIsViewerOpen] = useState(false)
   const { isRecalculating, recalculate } = useCoverRecalculate(id, edit.applyRecalculated)
-  const { changeImage, isChanging } = useCoverChangeImage(id, edit.applyChangedImage)
+  const { changeImage, isChanging } = useCoverChangeImage(id, next => {
+    setSamplingField(null)
+    edit.applyChangedImage(next)
+  })
 
   const handleSave = async () => {
     if (await edit.save()) router.back()

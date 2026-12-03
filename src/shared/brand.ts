@@ -10,7 +10,8 @@ export const BRAND_COLOR = '#f16031'
  * 1024×1024) used when an item has no cover.
  *
  * Computed once at development time, not at runtime: `sharp` decoded the PNG to
- * raw RGBA pixels and the `blurhash` npm encoder produced this string with 3×2
- * components. The result is hard-coded so the app never ships `sharp`/`blurhash`.
+ * raw RGBA pixels and the `blurhash` encoder produced this string with 3×2
+ * components. The result is hard-coded so the app never ships `sharp` or the
+ * encoder; the runtime `blurhash` dependency is used to decode previews only.
  */
 export const BRAND_PLACEHOLDER_BLURHASH = 'B3QqjgJT|@w^smJT'

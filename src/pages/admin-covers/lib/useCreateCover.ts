@@ -1,9 +1,9 @@
 import { useAction } from '@reatom/npm-react'
 import { useCallback, useState } from 'react'
+import { pickCoverImage } from 'widgets/admin-form-pickers'
 import { type APITypes, coversApi, uploadSermonFile } from 'shared/api'
 import { getErrorMessage } from 'shared/lib/error-utils'
 import { showToast } from 'shared/model'
-import { pickCoverImage } from './pickCoverImage'
 
 interface CreateCoverState {
   createCover: () => Promise<APITypes.CoverDto | null>

@@ -52,19 +52,22 @@ jest.mock('../lib/useEyedropper', () => ({
 }))
 
 jest.mock('./CoverPreview', () => {
-  const { Pressable } = jest.requireActual('react-native')
+  const { Pressable, Text } = jest.requireActual('react-native')
 
   return {
     CoverPreview: ({
+      isSampling,
       onChangeImage,
       onOpenViewer,
       onSampled,
     }: {
+      isSampling: boolean
       onChangeImage: () => void
       onOpenViewer: () => void
       onSampled: (color: string) => void
     }) => (
       <>
+        <Text>{`SAMPLING:${isSampling}`}</Text>
         <Pressable onPress={onChangeImage} accessibilityLabel='preview-change' />
         <Pressable onPress={onOpenViewer} accessibilityLabel='preview-open' />
         <Pressable accessibilityLabel='preview-sample' onPress={() => onSampled('#abcdef')} />
@@ -92,6 +95,12 @@ jest.mock('expo-router', () => {
 })
 
 const BLURHASH = 'LEHV6nWB2yk8pyo0adR*.7kCMdnj'
+const NEW_FILE_NAME = 'new.jpg'
+const NEW_FILE_URL = 'https://cdn.test/new.jpg'
+const NEW_PICK = {
+  assets: [{ mimeType: 'image/jpeg', name: NEW_FILE_NAME, size: 10, uri: 'file://new.jpg' }],
+  canceled: false,
+}
 
 const buildCover = (overrides: Record<string, unknown> = {}) =>
   coversMocks.getCoversControllerCreateResponseMock({
@@ -172,20 +181,39 @@ describe('<AdminCoverEditScreen>', () => {
   })
 
   test('changing the image patches the file name and re-seeds from the response', async () => {
-    const updated = buildCover({ fileName: 'new.jpg', fileUrl: 'https://cdn.test/new.jpg' })
+    const updated = buildCover({ fileName: NEW_FILE_NAME, fileUrl: NEW_FILE_URL })
     mockFindOne.mockResolvedValue(buildCover())
-    mockPickDocument.mockResolvedValue({
-      assets: [{ mimeType: 'image/jpeg', name: 'new.jpg', size: 10, uri: 'file://new.jpg' }],
-      canceled: false,
-    })
-    mockUpload.mockResolvedValue({ fileName: 'new.jpg', fileUrl: 'https://cdn.test/new.jpg' })
+    mockPickDocument.mockResolvedValue(NEW_PICK)
+    mockUpload.mockResolvedValue({ fileName: NEW_FILE_NAME, fileUrl: NEW_FILE_URL })
     mockUpdate.mockResolvedValue(updated)
 
     await renderScreen()
     await fireEvent.press(screen.getByLabelText('preview-change'))
 
-    await waitFor(() => expect(mockUpdate).toHaveBeenCalledWith('cover-1', { fileName: 'new.jpg' }))
-    expect(await screen.findByText('new.jpg')).toBeTruthy()
+    await waitFor(() =>
+      expect(mockUpdate).toHaveBeenCalledWith('cover-1', { fileName: NEW_FILE_NAME }),
+    )
+    expect(await screen.findByText(NEW_FILE_NAME)).toBeTruthy()
+  })
+
+  test('changing the image exits eyedropper sampling', async () => {
+    const updated = buildCover({ fileName: NEW_FILE_NAME, fileUrl: NEW_FILE_URL })
+    mockFindOne.mockResolvedValue(buildCover())
+    mockPickDocument.mockResolvedValue(NEW_PICK)
+    mockUpload.mockResolvedValue({ fileName: NEW_FILE_NAME, fileUrl: NEW_FILE_URL })
+    mockUpdate.mockResolvedValue(updated)
+
+    await renderScreen()
+    await fireEvent.press(screen.getByLabelText('Пипетка: Основной цвет'))
+    await waitFor(() => expect(mockPrepare).toHaveBeenCalled())
+    expect(screen.getByText('SAMPLING:true')).toBeTruthy()
+
+    await fireEvent.press(screen.getByLabelText('preview-change'))
+    await waitFor(() =>
+      expect(mockUpdate).toHaveBeenCalledWith('cover-1', { fileName: NEW_FILE_NAME }),
+    )
+
+    expect(screen.getByText('SAMPLING:false')).toBeTruthy()
   })
 
   test('an eyedropper release writes the active row color', async () => {

@@ -28,14 +28,6 @@ export const CoverZoomViewer = ({
   const translateX = useSharedValue(0)
   const translateY = useSharedValue(0)
 
-  useEffect(() => {
-    if (!visible) return
-
-    scale.value = 1
-    translateX.value = 0
-    translateY.value = 0
-  }, [scale, translateX, translateY, visible])
-
   /* eslint-disable react-hooks/immutability -- Reanimated shared values are intentionally mutated in the reset effect and gesture worklets */
   useEffect(() => {
     if (!visible) return
