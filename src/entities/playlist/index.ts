@@ -41,7 +41,11 @@ export {
   myPlaylistsLoadedAtom,
   reorderMyPlaylists,
 } from './model'
-export { playlistHandoffAtom, rememberPlaylistHandoff } from './playlistHandoff'
+export {
+  forgetPlaylistHandoff,
+  playlistHandoffAtom,
+  rememberPlaylistHandoff,
+} from './playlistHandoff'
 export { renameLocalPlaylist } from './renameLocalPlaylist'
 export { reorderLocalPlaylistSermons } from './reorderLocalPlaylistSermons'
 export {

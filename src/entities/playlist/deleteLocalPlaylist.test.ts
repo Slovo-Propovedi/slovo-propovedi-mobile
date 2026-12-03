@@ -4,6 +4,7 @@ import { mockConsole } from 'shared/mocks'
 import { deleteLocalPlaylist } from './deleteLocalPlaylist'
 import { FAVORITES_PLAYLIST, type LocalPlaylistData } from './localPlaylists'
 import { myPlaylistsAtom } from './model'
+import { playlistHandoffAtom, rememberPlaylistHandoff } from './playlistHandoff'
 
 const MY_PLAYLISTS_KEY = 'myPlaylists'
 
@@ -47,6 +48,31 @@ describe('deleteLocalPlaylist', () => {
 
     const stored = JSON.parse((await AsyncStorage.getItem(MY_PLAYLISTS_KEY)) ?? '[]')
     expect(stored.map((playlist: { id: string }) => playlist.id)).toEqual([FAVORITES_PLAYLIST.id])
+  })
+
+  test('forgets the navigation handoff of the deleted playlist', async () => {
+    const ctx = createCtx()
+    myPlaylistsAtom(ctx, [FAVORITES_PLAYLIST, LOCAL_PLAYLIST, OTHER_PLAYLIST])
+    rememberPlaylistHandoff(ctx, {
+      artwork: null,
+      description: '',
+      id: LOCAL_PLAYLIST.id,
+      sermons: [{ artist: 'Пастор', artwork: null, id: 's1', title: 'Проповедь' }],
+      title: LOCAL_PLAYLIST.title,
+    })
+    rememberPlaylistHandoff(ctx, {
+      artwork: null,
+      description: '',
+      id: OTHER_PLAYLIST.id,
+      sermons: [{ artist: 'Пастор', artwork: null, id: 's2', title: 'Другая' }],
+      title: OTHER_PLAYLIST.title,
+    })
+
+    await deleteLocalPlaylist(ctx, LOCAL_PLAYLIST.id)
+
+    const handoff = ctx.get(playlistHandoffAtom)
+    expect(handoff[LOCAL_PLAYLIST.id]).toBeUndefined()
+    expect(handoff[OTHER_PLAYLIST.id]).toBeDefined()
   })
 
   test('never deletes favorites', async () => {

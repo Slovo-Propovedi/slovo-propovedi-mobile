@@ -5,22 +5,18 @@ import {
   buildSermonIndex,
   myPlaylistsAtom,
   myPlaylistsLoadedAtom,
-  type PlaylistData,
   playlistHandoffAtom,
-  readCachedPlaylist,
-  writeCachedPlaylist,
 } from 'entities/playlist'
 import { dynamicSectionsAtom } from 'entities/section'
-import { resolvePlaylistFromApi } from './resolvePlaylistFromApi'
-import { resolvePlaylistFromCache } from './resolvePlaylistFromCache'
+import {
+  type ResolvedPlaylist,
+  type ResolvedTier,
+  resolvePlaylistChain,
+} from './resolvePlaylistChain'
 
-interface PlaylistResolution {
-  playlist: PlaylistData | undefined
+interface PlaylistResolution extends ResolvedPlaylist {
   playlistId: string
-  tier: ResolvedTier
 }
-
-type ResolvedTier = 'api' | 'cache-id' | 'cache' | 'sections' | null
 
 /**
  * Resolves a playlist id to a renderable playlist.
@@ -71,37 +67,17 @@ export const usePlaylistById = (playlistId: string) => {
 
     let cancelled = false
     let settled = false
-    const settle = (playlist: PlaylistData | undefined, tier: ResolvedTier) => {
-      if (cancelled) return
-      settled = true
-      inFlightIdRef.current = null
-      resolvedIdRef.current = playlistId
-      setResolution({ playlist, playlistId, tier })
-    }
-
-    void (async () => {
-      const cached = await readCachedPlaylist(ctx, playlistId)
-      if (cached) {
-        settle(cached, 'cache-id')
-        const fresh = await resolvePlaylistFromApi(playlistId)
-        if (!fresh || cancelled) return
-        void writeCachedPlaylist(ctx, fresh)
-        setResolution({ playlist: fresh, playlistId, tier: 'api' })
-        return
-      }
-
-      const legacyCached = await resolvePlaylistFromCache(playlistId)
-      if (cancelled) return
-      if (legacyCached) {
-        settle(legacyCached, 'cache')
-        return
-      }
-
-      const apiPlaylist = await resolvePlaylistFromApi(playlistId)
-      if (cancelled) return
-      if (apiPlaylist) void writeCachedPlaylist(ctx, apiPlaylist)
-      settle(apiPlaylist, 'api')
-    })()
+    void resolvePlaylistChain(
+      ctx,
+      playlistId,
+      ({ playlist, tier }) => {
+        settled = true
+        inFlightIdRef.current = null
+        resolvedIdRef.current = playlistId
+        setResolution({ playlist, playlistId, tier })
+      },
+      () => cancelled,
+    )
 
     return () => {
       cancelled = true

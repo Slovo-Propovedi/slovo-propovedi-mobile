@@ -2,6 +2,7 @@ import { action } from '@reatom/framework'
 import { FAVORITES_PLAYLIST, withFavoritesFirst } from './localPlaylists'
 import { persistMyPlaylists } from './localPlaylistStorage'
 import { myPlaylistsAtom } from './model'
+import { forgetPlaylistHandoff } from './playlistHandoff'
 
 /**
  * Удаляет локальный (пользовательский) плейлист.
@@ -21,6 +22,8 @@ export const deleteLocalPlaylist = action(async (ctx, playlistId: string) => {
   if (!target || target.id === FAVORITES_PLAYLIST.id) return playlists
 
   const nextPlaylists = withFavoritesFirst(playlists.filter(playlist => playlist.id !== playlistId))
+
+  forgetPlaylistHandoff(ctx, playlistId)
 
   await ctx.schedule(() => {
     myPlaylistsAtom(ctx, nextPlaylists)

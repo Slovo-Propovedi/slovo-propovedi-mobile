@@ -4,6 +4,7 @@ import { act } from '@testing-library/react-native'
 import { type ReactNode } from 'react'
 import {
   buildSermonIndex,
+  forgetPlaylistHandoff,
   type PlaylistData,
   playlistHandoffAtom,
   writeCachedPlaylist,
@@ -23,11 +24,13 @@ jest.mock('entities/playlist', () => {
   return {
     ...actual,
     buildSermonIndex: jest.fn(actual.buildSermonIndex),
+    forgetPlaylistHandoff: jest.fn(actual.forgetPlaylistHandoff),
     writeCachedPlaylist: jest.fn(actual.writeCachedPlaylist),
   }
 })
 
 const mockedBuildSermonIndex = jest.mocked(buildSermonIndex)
+const mockedForgetPlaylistHandoff = jest.mocked(forgetPlaylistHandoff)
 const mockedWriteCachedPlaylist = jest.mocked(writeCachedPlaylist)
 
 jest.mock('shared/ui/theme/ThemeContext/ThemeProvider', () => ({
@@ -402,6 +405,35 @@ describe('usePlaylistById', () => {
     const { result } = await renderHookWithProviders(() => usePlaylistById(PLAYLIST_1.id), { ctx })
 
     expect(result.current.playlist).toBe(handoff)
+  })
+
+  test('forgets the handoff entry when the resolution confirms notFound', async () => {
+    const ctx = createLoadedCtx()
+    mockResolvePlaylistFromCache.mockResolvedValue(undefined)
+    mockResolvePlaylistFromApi.mockResolvedValue(undefined)
+
+    const { result, unmount } = await renderHookWithProviders(
+      () => usePlaylistById(PLAYLIST_1.id),
+      {
+        ctx,
+      },
+    )
+    await act(async () => {})
+
+    expect(result.current.notFound).toBe(true)
+    expect(mockedForgetPlaylistHandoff).toHaveBeenCalledWith(ctx, PLAYLIST_1.id)
+
+    await act(async () => {
+      unmount()
+    })
+
+    // The subsequent open has no handoff short-circuit and takes the normal chain.
+    mockResolvePlaylistFromApi.mockResolvedValue(PLAYLIST_1)
+    const reopened = await renderHookWithProviders(() => usePlaylistById(PLAYLIST_1.id), { ctx })
+    await act(async () => {})
+
+    expect(reopened.result.current.playlist).toBe(PLAYLIST_1)
+    expect(mockResolvePlaylistFromCache).toHaveBeenCalledTimes(2)
   })
 
   test('does not re-resolve after the playlist is already resolved', async () => {
