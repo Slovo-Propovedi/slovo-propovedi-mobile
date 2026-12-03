@@ -1,8 +1,8 @@
 import { useFocusEffect } from 'expo-router'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { type APITypes, fetchCoversPage } from 'shared/api'
-import { useDebounce } from 'shared/lib/hooks/useDebounce'
 import { reportError } from 'shared/model/error-dialog'
+import { useCoversFilters } from './useCoversFilters'
 
 interface CoversState {
   covers: APITypes.CoverDto[]
@@ -19,9 +19,7 @@ interface CoversState {
   sortBy: APITypes.CoversControllerFindAllSortBy
 }
 
-const SEARCH_DEBOUNCE_MS = 400
 const LOAD_ERROR_MESSAGE = 'Не удалось загрузить обложки'
-const DEFAULT_SORT: APITypes.CoversControllerFindAllSortBy = 'uploadedAt'
 
 /**
  * Covers catalog (`GET /covers`) with server-side search, sorting and offset
@@ -31,49 +29,41 @@ const DEFAULT_SORT: APITypes.CoversControllerFindAllSortBy = 'uploadedAt'
  * reset the offset to zero.
  */
 export const useCovers = (): CoversState => {
-  const [search, setSearch] = useState('')
-  const [query, setQuery] = useState('')
-  const [sortBy, setSortBy] = useState<APITypes.CoversControllerFindAllSortBy>(DEFAULT_SORT)
+  const { query, readGeneration, search, setSearch, setSortBy, sortBy, startNewGeneration } =
+    useCoversFilters()
   const [covers, setCovers] = useState<APITypes.CoverDto[]>([])
   const [total, setTotal] = useState(0)
   const [isLoading, setIsLoading] = useState(true)
   const [isError, setIsError] = useState(false)
   const [isRefreshing, setIsRefreshing] = useState(false)
   const [isLoadingMore, setIsLoadingMore] = useState(false)
-  const generationRef = useRef(0)
   const hasLoadedRef = useRef(false)
   const isLoadingMoreRef = useRef(false)
 
-  const debouncedSetQuery = useDebounce(setQuery, SEARCH_DEBOUNCE_MS, [])
-
-  useEffect(() => {
-    debouncedSetQuery(search)
-  }, [search, debouncedSetQuery])
-
   const loadFirstPage = useCallback(async () => {
-    const generation = ++generationRef.current
+    const generation = startNewGeneration()
     setIsLoading(true)
     setIsError(false)
 
     try {
       const page = await fetchCoversPage(query, 0, sortBy)
-      if (generationRef.current !== generation) return
+      if (readGeneration() !== generation) return
       setCovers(page.items)
       setTotal(page.total)
       hasLoadedRef.current = true
     } catch (error) {
-      if (generationRef.current !== generation) return
+      if (readGeneration() !== generation) return
       // A failed refresh or search keeps the previous page visible; only a
       // failed first load becomes the empty-state error.
       if (!hasLoadedRef.current) setIsError(true)
       reportError(error, LOAD_ERROR_MESSAGE)
     } finally {
-      if (generationRef.current === generation) {
+      if (readGeneration() === generation) {
         setIsLoading(false)
         setIsRefreshing(false)
       }
     }
-  }, [query, sortBy])
+  }, [query, readGeneration, sortBy, startNewGeneration])
 
   useFocusEffect(
     useCallback(() => {
@@ -92,22 +82,22 @@ export const useCovers = (): CoversState => {
     // Captured at invocation: a search or sort change bumps the generation
     // while the page is in flight, and its rows must never append to the new
     // result set.
-    const generation = generationRef.current
+    const generation = readGeneration()
     isLoadingMoreRef.current = true
     setIsLoadingMore(true)
 
     try {
       const page = await fetchCoversPage(query, covers.length, sortBy)
-      if (generationRef.current !== generation) return
+      if (readGeneration() !== generation) return
       setCovers(current => [...current, ...page.items])
       setTotal(page.total)
     } catch (error) {
-      if (generationRef.current === generation) reportError(error, LOAD_ERROR_MESSAGE)
+      if (readGeneration() === generation) reportError(error, LOAD_ERROR_MESSAGE)
     } finally {
       isLoadingMoreRef.current = false
       setIsLoadingMore(false)
     }
-  }, [covers.length, isLoading, query, sortBy, total])
+  }, [covers.length, isLoading, query, readGeneration, sortBy, total])
 
   return {
     covers,

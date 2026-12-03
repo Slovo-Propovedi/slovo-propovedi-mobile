@@ -127,6 +127,39 @@ describe('useCovers', () => {
     expect(result.current.covers.map(cover => cover.id)).toEqual(['searched'])
   })
 
+  test('drops an in-flight loadMore page when the sort changes before the reload commits', async () => {
+    const stalePage = deferred<ReturnType<typeof page>>()
+    const sortedPage = deferred<ReturnType<typeof page>>()
+    mockFetchPage
+      .mockResolvedValueOnce(page([buildCover('first')], 2))
+      .mockReturnValueOnce(stalePage.promise)
+      .mockReturnValueOnce(sortedPage.promise)
+
+    const { result } = await renderHookWithProviders(() => useCovers())
+    await waitFor(() => expect(result.current.covers).toHaveLength(1))
+
+    let loadMoreDone!: Promise<void>
+    await act(async () => {
+      loadMoreDone = result.current.loadMore()
+    })
+    expect(mockFetchPage).toHaveBeenLastCalledWith('', 1, 'uploadedAt')
+
+    // The sort change and the stale page resolution happen in the same commit:
+    // the setter must invalidate the in-flight page before the reload effect.
+    await act(async () => {
+      result.current.setSortBy('name')
+      stalePage.resolve(page([buildCover('stale-second')], 2, 1))
+      await loadMoreDone
+    })
+
+    expect(result.current.covers.map(cover => cover.id)).toEqual(['first'])
+
+    await act(async () => {
+      sortedPage.resolve(page([buildCover('sorted')]))
+    })
+    await waitFor(() => expect(result.current.covers.map(cover => cover.id)).toEqual(['sorted']))
+  })
+
   test('surfaces a loadMore error without appending and recovers on retry', async () => {
     mockFetchPage
       .mockResolvedValueOnce(page([buildCover('first')], 2))
