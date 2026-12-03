@@ -35,6 +35,7 @@ export { resetLatchedBottomInset, useBarBottomPadding } from './lib/useBarBottom
 export { useBarCollapseOnScroll } from './lib/useBarCollapseOnScroll'
 export { useChromeLayoutShift } from './lib/useChromeLayoutShift'
 export { useIsWideLayout } from './lib/useIsWideLayout'
+export { useKeyboardLiftSuppression } from './lib/useKeyboardLiftSuppression'
 export { useLayoutBaseWidth } from './lib/useLayoutBaseWidth'
 export { useOrientationInsets } from './lib/useOrientationInsets'
 export { useScreenChromePadding } from './lib/useScreenChromePadding'

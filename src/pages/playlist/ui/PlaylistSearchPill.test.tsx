@@ -1,8 +1,9 @@
 import { createCtx } from '@reatom/framework'
-import { fireEvent, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, waitFor } from '@testing-library/react-native'
 import { type ReactNode } from 'react'
 import { StyleSheet } from 'react-native'
 import { renderWithProviders } from 'shared/mocks'
+import { getEffectiveKeyboardLift } from 'shared/ui/layout'
 import { DarkTheme, LightTheme } from 'shared/ui/theme'
 import { SEARCH_PILL_HEIGHT } from '../lib/searchPillStretch'
 import { playlistSearchQueryAtom } from '../model'
@@ -115,6 +116,40 @@ describe('<PlaylistSearchPill>', () => {
 
     expect(ctx.get(playlistSearchQueryAtom)).toBe('')
     await waitFor(() => expect(getByLabelText(MIC_LABEL)).toBeTruthy())
+  })
+
+  test('keeps the bottom chrome under the keyboard while the field is focused', async () => {
+    const { getByPlaceholderText } = await renderWithProviders(<PlaylistSearchPill isVisible />)
+    const field = getByPlaceholderText(PLACEHOLDER)
+
+    await act(async () => {
+      fireEvent(field, 'focus')
+    })
+
+    // The user is typing in the pill: the islands must stay parked under the
+    // keyboard instead of riding above it.
+    expect(getEffectiveKeyboardLift(240)).toBe(0)
+
+    await act(async () => {
+      fireEvent(field, 'blur')
+    })
+
+    expect(getEffectiveKeyboardLift(240)).toBe(-240)
+  })
+
+  test('releases the keyboard-lift suppression when the pill unmounts while focused', async () => {
+    const { getByPlaceholderText, unmount } = await renderWithProviders(
+      <PlaylistSearchPill isVisible />,
+    )
+
+    await act(async () => {
+      fireEvent(getByPlaceholderText(PLACEHOLDER), 'focus')
+    })
+    expect(getEffectiveKeyboardLift(240)).toBe(0)
+
+    await unmount()
+
+    expect(getEffectiveKeyboardLift(240)).toBe(-240)
   })
 
   test('field text and icons follow the glass lightness', async () => {

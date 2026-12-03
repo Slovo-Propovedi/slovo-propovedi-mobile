@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useAtom } from '@reatom/npm-react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Platform, StyleSheet, TextInput, type TextInputInstance, View } from 'react-native'
 import { SearchBarClearButton, SearchBarMicButton, useVoiceInput } from 'features/sermon-search'
 import { INPUT_LIMITS } from 'shared/lib/validation/inputLimits'
 import { GlassPill } from 'shared/ui'
+import { useKeyboardLiftSuppression } from 'shared/ui/layout'
 import { FONT_SIZES, INDENTS, RADIUSES, useTheme } from 'shared/ui/theme'
 import { SEARCH_PILL_HEIGHT } from '../lib/searchPillStretch'
 import { playlistSearchQueryAtom } from '../model'
@@ -24,7 +25,12 @@ const MAGNIFIER_SIZE = 24
 export const PlaylistSearchPill = ({ isVisible }: { isVisible: boolean }) => {
   const { currentTheme, isLight } = useTheme()
   const [query, setQuery] = useAtom(playlistSearchQueryAtom)
+  const [isFocused, setIsFocused] = useState(false)
   const inputRef = useRef<TextInputInstance>(null)
+  // Same rule as the search page: while the user types here, the tab-bar and
+  // mini-player islands stay UNDER the keyboard instead of rising above it.
+  // A hidden pill has no keyboard, so visibility gates the claim as well.
+  useKeyboardLiftSuppression('playlist-search', isFocused && isVisible)
   const voiceInput = useVoiceInput({
     onTranscript: text => {
       setQuery(text)
@@ -71,6 +77,8 @@ export const PlaylistSearchPill = ({ isVisible }: { isVisible: boolean }) => {
           placeholder={PLACEHOLDER}
           maxLength={INPUT_LIMITS.search}
           accessibilityLabel={SEARCH_LABEL}
+          onFocus={() => setIsFocused(true)}
+          onBlur={() => setIsFocused(false)}
           placeholderTextColor={currentTheme.textMuted}
           style={[
             styles.input,

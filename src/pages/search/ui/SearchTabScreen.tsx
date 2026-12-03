@@ -1,6 +1,6 @@
 import { useAtom } from '@reatom/npm-react'
 import { usePathname } from 'expo-router'
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useRef } from 'react'
 import { Platform, View } from 'react-native'
 import { useAddToPlaylistModal } from 'features/add-to-playlist'
 import { useTourActionRegistrar } from 'features/onboarding'
@@ -13,7 +13,7 @@ import { type SermonData } from 'entities/sermon'
 import { BLUR_TARGET_ROUTES, BlurBackdrop } from 'shared/ui'
 import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import {
-  setKeyboardLiftSuppressed,
+  useKeyboardLiftSuppression,
   useOrientationInsets,
   useScreenChromePadding,
 } from 'shared/ui/layout'
@@ -52,13 +52,9 @@ export const SearchTabScreen = () => {
   // web only while the field is focused (keyboard guaranteed up), so a blurred
   // field keeps the visual-viewport lift that compensates the Safari toolbar
   // band.
-  useEffect(() => {
-    const isSearchRoute = pathname === '/search'
-    const isSuppressionActive = Platform.OS !== 'web' || isSearchFieldFocused
-    setKeyboardLiftSuppressed(isSearchRoute && isSuppressionActive)
-
-    return () => setKeyboardLiftSuppressed(false)
-  }, [isSearchFieldFocused, pathname])
+  const isSearchRoute = pathname === '/search'
+  const isSuppressionActive = Platform.OS !== 'web' || isSearchFieldFocused
+  useKeyboardLiftSuppression('search-route', isSearchRoute && isSuppressionActive)
   useSearchUrlSync()
   const [sessionNonce] = useAtom(searchSessionNonceAtom)
   const { navigateToPlaylist, navigateToPreacher } = useSearchNavigation()

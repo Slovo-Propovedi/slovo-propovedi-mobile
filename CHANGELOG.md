@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Searching inside a playlist keeps the tab-bar island and the mini-player under the keyboard while the pill is focused, on native and web, matching the search page instead of letting the islands rise over the filtered list
 - The playlist cover is now a natively blurred artwork (`blurRadius`) with no `BlurView`, tint or darkening scrim: the page background and the hero gradient use the raw artwork dominant, so the blurred cover and the list below match by construction
 - The playlist background palette now comes from the artwork's bottom edge (the last 10 px) instead of the whole cover, so the hero gradient blends into the color the artwork actually ends with instead of jumping to an averaged dominant; playlists cached before this change repaint once from their cover on the next visit
 - Playlist screen gets an artwork-led hero: the blurred cover fades into the artwork's dominant color, the title sits on that seam, and a controls row adds an icon-only play pill, an offline button with live add/stop/cached states and a button that scrolls straight to the track list; the description expands from two lines with «ЕЩЁ», and the header/list rule became an inset divider aligned with the sliders' rest line

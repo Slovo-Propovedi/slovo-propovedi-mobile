@@ -1,20 +1,32 @@
 import { makeMutable } from 'react-native-reanimated'
 
 /**
- * Route-level override of the keyboard lift. While the search route owns the
- * keyboard, the bottom chrome (tab bar, mini player) must stay UNDER it instead
- * of sliding above: the user is typing in the page field, so a lifted island
- * would hop in front of the suggestions. Written on the JS thread by the search
- * page, read inside the lift worklets.
+ * Owners that currently keep the bottom chrome UNDER the keyboard instead of
+ * sliding it above: the search route and the playlist search pill can both
+ * hold a claim at the same time. The effective flag is derived from the set of
+ * owners, so one surface releasing its claim never clears another's.
  */
+const suppressedOwners = new Set<string>()
 const keyboardLiftSuppressedSv = makeMutable(false)
 
+/** Claim owner for callers without a mounted surface (tests, one-off gates). */
+const DEFAULT_OWNER = 'default'
+
+const syncSuppressed = () => {
+  keyboardLiftSuppressedSv.value = suppressedOwners.size > 0
+}
+
 /**
- * Turns the keyboard lift off (or back on) for every bottom-chrome consumer.
- * @param value - True keeps the chrome under the keyboard.
+ * Claims or releases the keyboard lift for ONE owner. Written on the JS thread
+ * by the surface that owns a typing field, read inside the lift worklets.
+ * @param value - True keeps the chrome under the keyboard for this owner.
+ * @param owner - Surface id; several owners can hold a claim at once.
  */
-export const setKeyboardLiftSuppressed = (value: boolean) => {
-  keyboardLiftSuppressedSv.value = value
+export const setKeyboardLiftSuppressed = (value: boolean, owner = DEFAULT_OWNER) => {
+  if (value) suppressedOwners.add(owner)
+  else suppressedOwners.delete(owner)
+
+  syncSuppressed()
 }
 
 /**
