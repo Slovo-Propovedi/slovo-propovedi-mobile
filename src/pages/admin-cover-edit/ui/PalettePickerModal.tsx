@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Modal, Pressable, Text, View } from 'react-native'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { BRAND_COLOR } from 'shared/brand'
 import { INDENTS, useTheme } from 'shared/ui/theme'
@@ -12,6 +13,7 @@ import { styles } from './styles'
 const TITLE = 'Выберите цвет'
 const DONE_LABEL = 'Готово'
 const CLOSE_LABEL = 'Закрыть'
+export const PALETTE_GESTURE_ROOT_TEST_ID = 'palette-gesture-root'
 
 const initialHsv = (color: null | string) => hexToHsv(color ?? BRAND_COLOR)
 
@@ -47,50 +49,54 @@ export const PalettePickerModal = ({
 
   return (
     <Modal transparent visible={visible} animationType='slide' onRequestClose={onClose}>
-      <Pressable onPress={onClose} style={styles.modalBackdrop} accessibilityLabel={CLOSE_LABEL}>
-        <Pressable
-          style={[
-            styles.modalCard,
-            { backgroundColor: currentTheme.surface, paddingBottom: bottom + INDENTS.medium },
-          ]}
-        >
-          <Text style={[styles.modalTitle, { color: currentTheme.text }]}>{TITLE}</Text>
-          <View style={paletteStyles.body}>
-            <HueWheel
-              hue={hsv.hue}
-              value={hsv.value}
-              saturation={hsv.saturation}
-              onChange={({ hue, saturation }) =>
-                setHsv(current => ({ ...current, hue, saturation }))
-              }
-            />
-            <BrightnessSlider
-              value={hsv.value}
-              color={hsvToHex({ ...hsv, value: 1 })}
-              onChange={value => setHsv(current => ({ ...current, value }))}
-            />
-            <View style={paletteStyles.previewRow}>
-              <View
-                style={[
-                  paletteStyles.preview,
-                  { backgroundColor: hex, borderColor: currentTheme.textMuted },
-                ]}
+      {/* The hue wheel and brightness slider are pan gestures; a native Modal
+          needs its own gesture root or the modal content never receives them. */}
+      <GestureHandlerRootView style={styles.modalRoot} testID={PALETTE_GESTURE_ROOT_TEST_ID}>
+        <Pressable onPress={onClose} style={styles.modalBackdrop} accessibilityLabel={CLOSE_LABEL}>
+          <Pressable
+            style={[
+              styles.modalCard,
+              { backgroundColor: currentTheme.surface, paddingBottom: bottom + INDENTS.medium },
+            ]}
+          >
+            <Text style={[styles.modalTitle, { color: currentTheme.text }]}>{TITLE}</Text>
+            <View style={paletteStyles.body}>
+              <HueWheel
+                hue={hsv.hue}
+                value={hsv.value}
+                saturation={hsv.saturation}
+                onChange={({ hue, saturation }) =>
+                  setHsv(current => ({ ...current, hue, saturation }))
+                }
               />
-              <Text style={[paletteStyles.hexText, { color: currentTheme.text }]}>{hex}</Text>
+              <BrightnessSlider
+                value={hsv.value}
+                color={hsvToHex({ ...hsv, value: 1 })}
+                onChange={value => setHsv(current => ({ ...current, value }))}
+              />
+              <View style={paletteStyles.previewRow}>
+                <View
+                  style={[
+                    paletteStyles.preview,
+                    { backgroundColor: hex, borderColor: currentTheme.textMuted },
+                  ]}
+                />
+                <Text style={[paletteStyles.hexText, { color: currentTheme.text }]}>{hex}</Text>
+              </View>
+              <Pressable
+                onPress={handleDone}
+                accessibilityRole='button'
+                accessibilityLabel={DONE_LABEL}
+                style={[paletteStyles.doneButton, { backgroundColor: currentTheme.primary }]}
+              >
+                <Text style={[paletteStyles.doneLabel, { color: currentTheme.onPrimary }]}>
+                  {DONE_LABEL}
+                </Text>
+              </Pressable>
             </View>
-            <Pressable
-              onPress={handleDone}
-              accessibilityRole='button'
-              accessibilityLabel={DONE_LABEL}
-              style={[paletteStyles.doneButton, { backgroundColor: currentTheme.primary }]}
-            >
-              <Text style={[paletteStyles.doneLabel, { color: currentTheme.onPrimary }]}>
-                {DONE_LABEL}
-              </Text>
-            </Pressable>
-          </View>
+          </Pressable>
         </Pressable>
-      </Pressable>
+      </GestureHandlerRootView>
     </Modal>
   )
 }

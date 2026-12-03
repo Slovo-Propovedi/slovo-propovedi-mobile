@@ -74,6 +74,7 @@ export const styles = StyleSheet.create({
     maxHeight: '70%',
     padding: INDENTS.medium,
   },
+  modalRoot: { flex: 1 },
   modalTitle: { fontSize: FONT_SIZES.lg, fontWeight: '700', marginBottom: INDENTS.medium },
   primaryButton: {
     alignItems: 'center',

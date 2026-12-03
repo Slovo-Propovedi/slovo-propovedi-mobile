@@ -1,11 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { type ReactNode } from 'react'
-import { Modal, Pressable, StyleSheet, View } from 'react-native'
+import { Modal, Pressable, StyleSheet } from 'react-native'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTheme } from 'shared/ui/theme'
 import { overlayStyles } from './overlayStyles'
 
 export const FULLSCREEN_CLOSE_LABEL = 'Закрыть просмотр'
+export const FULLSCREEN_GESTURE_ROOT_TEST_ID = 'fullscreen-gesture-root'
 
 // One fullscreen modal base for every cover-editor surface: the zoom viewer,
 // the eyedropper sampling screen and the blurhash fullscreen preview. Children
@@ -27,7 +29,10 @@ export const FullscreenOverlay = ({
 
   return (
     <Modal transparent visible={visible} animationType='fade' onRequestClose={onClose}>
-      <View style={overlayStyles.root}>
+      {/* A native Modal opens its own view hierarchy, so gesture handlers need
+          their own root here: without it the pan/pinch detectors inside never
+          receive touches and the content looks dead. */}
+      <GestureHandlerRootView style={overlayStyles.root} testID={FULLSCREEN_GESTURE_ROOT_TEST_ID}>
         <Pressable
           onPress={onClose}
           accessibilityRole='button'
@@ -45,7 +50,7 @@ export const FullscreenOverlay = ({
             <Ionicons size={24} name='close' color={currentTheme.onPrimary} />
           </Pressable>
         ) : null}
-      </View>
+      </GestureHandlerRootView>
     </Modal>
   )
 }
