@@ -7,9 +7,6 @@ import {
   SEARCH_PILL_HEIGHT,
   SEARCH_PILL_REVEAL_THRESHOLD,
   SEARCH_PILL_SETTLE_CONFIG,
-  SEARCH_PILL_UNROLL_DRAG_CAP,
-  SEARCH_PILL_UNROLL_START,
-  SEARCH_PILL_UNROLL_STRIP,
 } from './searchPillStretch'
 import { useCollapsingHeader } from './useCollapsingHeader'
 
@@ -102,7 +99,7 @@ const releasePull = async () => {
 }
 
 // The active drag is the only reveal input: crossing the completion threshold
-// unrolls the field to full and settles the content immediately.
+// grows the pill shape from zero height and freezes the content pose.
 const revealByDrag = async () => {
   await pullTo(SEARCH_PILL_REVEAL_THRESHOLD)
   await releasePull()
@@ -167,55 +164,49 @@ describe('useCollapsingHeader search pill', () => {
     mockWithTiming.mockClear()
   })
 
-  test('a drag below the start threshold unrolls nothing', async () => {
+  test('a drag below the completion threshold shows nothing', async () => {
     const { result } = await renderHeader()
 
-    await pullTo(SEARCH_PILL_UNROLL_START - 1)
+    for (const pull of [0, SEARCH_PILL_REVEAL_THRESHOLD / 2, SEARCH_PILL_REVEAL_THRESHOLD - 1]) {
+      await pullTo(pull)
+      expect(result.current.revealHeight.value).toBe(0)
+      expect(result.current.isSearchVisible).toBe(false)
+    }
 
-    expect(result.current.unrollHeight.value).toBe(0)
-    expect(result.current.isSearchVisible).toBe(false)
+    expect(mockWithTiming).not.toHaveBeenCalledWith(SEARCH_PILL_HEIGHT, SEARCH_PILL_SETTLE_CONFIG)
   })
 
-  test('a deliberate drag first opens a narrow strip, still visual-only', async () => {
+  test('crossing the completion threshold grows the pill from zero to full', async () => {
     const { result } = await renderHeader()
 
-    await pullTo(SEARCH_PILL_UNROLL_START)
-
-    expect(result.current.unrollHeight.value).toBe(SEARCH_PILL_UNROLL_STRIP)
-    expect(result.current.isSearchVisible).toBe(false)
-
-    await pullTo((SEARCH_PILL_UNROLL_START + SEARCH_PILL_REVEAL_THRESHOLD) / 2)
-
-    expect(result.current.unrollHeight.value).toBeGreaterThan(SEARCH_PILL_UNROLL_STRIP)
-    expect(result.current.unrollHeight.value).toBeLessThan(SEARCH_PILL_UNROLL_DRAG_CAP)
-    expect(result.current.isSearchVisible).toBe(false)
-  })
-
-  test('crossing the completion threshold unrolls to full and freezes the content pose', async () => {
-    const { result } = await renderHeader()
+    await pullTo(SEARCH_PILL_REVEAL_THRESHOLD - 1)
+    expect(result.current.revealHeight.value).toBe(0)
+    expect(mockWithTiming).not.toHaveBeenCalledWith(SEARCH_PILL_HEIGHT, SEARCH_PILL_SETTLE_CONFIG)
 
     await pullTo(SEARCH_PILL_REVEAL_THRESHOLD)
 
     const frozenPose = getContentPullTranslation(SEARCH_PILL_REVEAL_THRESHOLD, RESERVE)
     expect(frozenPose).toBeGreaterThan(0)
     expect(result.current.isSearchVisible).toBe(true)
-    expect(result.current.unrollHeight.value).toBe(SEARCH_PILL_HEIGHT)
+    expect(result.current.revealHeight.value).toBe(SEARCH_PILL_HEIGHT)
     expect(result.current.contentPull.value).toBe(frozenPose)
     expect(mockWithTiming).toHaveBeenCalledWith(SEARCH_PILL_HEIGHT, SEARCH_PILL_SETTLE_CONFIG)
-    expect(mockWithTiming).not.toHaveBeenCalledWith(0, SEARCH_PILL_SETTLE_CONFIG)
+    expect(mockWithTiming).toHaveBeenCalledTimes(1)
   })
 
-  test('an incomplete release retracts the started strip and reveals nothing', async () => {
+  test('an incomplete release reveals nothing and settles the content to rest', async () => {
     const { result } = await renderHeader()
 
-    await pullTo(SEARCH_PILL_UNROLL_START + 8)
-    expect(result.current.unrollHeight.value).toBeGreaterThan(0)
+    await pullTo(SEARCH_PILL_REVEAL_THRESHOLD - 1)
+    expect(result.current.contentPull.value).toBeGreaterThan(0)
 
     await releasePull()
 
-    expect(result.current.unrollHeight.value).toBe(0)
+    expect(result.current.revealHeight.value).toBe(0)
     expect(result.current.contentPull.value).toBe(0)
     expect(result.current.isSearchVisible).toBe(false)
+    expect(mockWithTiming).not.toHaveBeenCalledWith(SEARCH_PILL_HEIGHT, SEARCH_PILL_SETTLE_CONFIG)
+    expect(mockWithTiming).toHaveBeenCalledWith(0, SEARCH_PILL_SETTLE_CONFIG)
   })
 
   test('stays revealed after the overscroll settles back to the top', async () => {
@@ -237,7 +228,7 @@ describe('useCollapsingHeader search pill', () => {
     await scrollTo(result.current.scrollHandler, 40)
 
     expect(result.current.isSearchVisible).toBe(false)
-    expect(result.current.unrollHeight.value).toBe(0)
+    expect(result.current.revealHeight.value).toBe(0)
     expect(result.current.contentPull.value).toBe(0)
     expect(mockWithTiming).toHaveBeenCalledWith(0, SEARCH_PILL_SETTLE_CONFIG)
   })
@@ -325,7 +316,7 @@ describe('useCollapsingHeader search pill', () => {
     ])
       await scrollTo(result.current.scrollHandler, y, velocity)
 
-    expect(result.current.unrollHeight.value).toBe(0)
+    expect(result.current.revealHeight.value).toBe(0)
     expect(result.current.isSearchVisible).toBe(false)
   })
 
@@ -388,7 +379,7 @@ describe('useCollapsingHeader search pill', () => {
     ])
       await scrollTo(result.current.scrollHandler, y, velocity)
 
-    expect(result.current.unrollHeight.value).toBe(0)
+    expect(result.current.revealHeight.value).toBe(0)
     expect(result.current.isSearchVisible).toBe(false)
   })
 
@@ -399,6 +390,6 @@ describe('useCollapsingHeader search pill', () => {
     await scrollTo(result.current.scrollHandler, -40, -800)
 
     expect(result.current.isSearchVisible).toBe(false)
-    expect(result.current.unrollHeight.value).toBe(SEARCH_PILL_UNROLL_STRIP)
+    expect(result.current.revealHeight.value).toBe(0)
   })
 })

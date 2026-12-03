@@ -3,7 +3,7 @@ import { type SharedValue } from 'react-native-reanimated'
 import { renderWithProviders } from 'shared/mocks'
 import { SLIDER_REST_INSET } from 'shared/ui'
 import { INDENTS } from 'shared/ui/theme'
-import { SEARCH_PILL_HEIGHT, SEARCH_PILL_UNROLL_STRIP } from '../lib/searchPillStretch'
+import { SEARCH_PILL_HEIGHT } from '../lib/searchPillStretch'
 import { PlaylistSearchItem } from './PlaylistSearchItem'
 
 jest.mock('expo-audio', () => ({
@@ -21,8 +21,8 @@ const renderItem = (
   overrides: {
     isPinned?: boolean
     isVisible?: boolean
+    revealHeight?: number
     scrollY?: number
-    unrollHeight?: number
   } = {},
 ) =>
   renderWithProviders(
@@ -31,7 +31,7 @@ const renderItem = (
       isPinned={overrides.isPinned ?? false}
       isVisible={overrides.isVisible ?? false}
       scrollY={shared(overrides.scrollY ?? 0)}
-      unrollHeight={shared(overrides.unrollHeight ?? 0)}
+      revealHeight={shared(overrides.revealHeight ?? 0)}
     />,
   )
 
@@ -73,16 +73,25 @@ describe('<PlaylistSearchItem>', () => {
     expect(style.height + style.marginBottom).toBe(0)
   })
 
-  test('a partial drag opens only a narrow strip, still visual-only', async () => {
-    const host = await getHostStyle({ unrollHeight: SEARCH_PILL_UNROLL_STRIP })
-    const clip = await getClipStyle({ unrollHeight: SEARCH_PILL_UNROLL_STRIP })
+  test('renders the growing pill at the animated reveal height, still visual-only', async () => {
+    const host = await getHostStyle({ revealHeight: SEARCH_PILL_HEIGHT / 2 })
+    const clip = await getClipStyle({ revealHeight: SEARCH_PILL_HEIGHT / 2 })
 
-    expect(clip.height).toBe(SEARCH_PILL_UNROLL_STRIP)
+    expect(clip.height).toBe(SEARCH_PILL_HEIGHT / 2)
     expect(host.height + host.marginBottom).toBe(0)
   })
 
+  test('the pill shape fills the animated height instead of staying full-size', async () => {
+    const { container } = await renderItem({ revealHeight: SEARCH_PILL_HEIGHT / 2 })
+
+    const shapes = container.queryAll(
+      node => StyleSheet.flatten(node.props.style)?.height === '100%',
+    )
+    expect(shapes).toHaveLength(1)
+  })
+
   test('revealed host lets taps through its empty band, the field stays tappable', async () => {
-    const { container } = await renderItem({ isVisible: true, unrollHeight: SEARCH_PILL_HEIGHT })
+    const { container } = await renderItem({ isVisible: true, revealHeight: SEARCH_PILL_HEIGHT })
 
     const hosts = container.queryAll(node => node.props['aria-hidden'] === false)
 
@@ -91,17 +100,17 @@ describe('<PlaylistSearchItem>', () => {
   })
 
   test('revealed host always reserves the full header-gap-pill height', async () => {
-    const style = await getHostStyle({ isVisible: true, unrollHeight: SEARCH_PILL_HEIGHT })
+    const style = await getHostStyle({ isVisible: true, revealHeight: SEARCH_PILL_HEIGHT })
 
     expect(style.height).toBe(FULL_HEIGHT)
   })
 
   test('the pill contributes no flow height: the cover never shifts', async () => {
     // The host keeps its full height but compensates it with an equal negative
-    // bottom margin, so the hero starts on the same line in every unroll state.
-    for (const unrollHeight of [0, SEARCH_PILL_UNROLL_STRIP, SEARCH_PILL_HEIGHT]) {
-      const hidden = await getHostStyle({ unrollHeight })
-      const revealed = await getHostStyle({ isVisible: true, unrollHeight })
+    // bottom margin, so the hero starts on the same line in every reveal state.
+    for (const revealHeight of [0, SEARCH_PILL_HEIGHT / 2, SEARCH_PILL_HEIGHT]) {
+      const hidden = await getHostStyle({ revealHeight })
+      const revealed = await getHostStyle({ isVisible: true, revealHeight })
 
       expect(hidden.height + (hidden.marginBottom ?? 0)).toBe(0)
       expect(revealed.height + revealed.marginBottom).toBe(0)
@@ -109,22 +118,22 @@ describe('<PlaylistSearchItem>', () => {
   })
 
   test('the revealed pill paints above the cover', async () => {
-    const style = await getHostStyle({ isVisible: true, unrollHeight: SEARCH_PILL_HEIGHT })
+    const style = await getHostStyle({ isVisible: true, revealHeight: SEARCH_PILL_HEIGHT })
 
     expect(style.zIndex).toBe(2)
   })
 
-  test('the field unrolls down from its final anchor below the islands', async () => {
-    const strip = await getClipStyle({ unrollHeight: SEARCH_PILL_UNROLL_STRIP })
-    const full = await getClipStyle({ isVisible: true, unrollHeight: SEARCH_PILL_HEIGHT })
+  test('the pill grows down from its final anchor below the islands', async () => {
+    const partial = await getClipStyle({ revealHeight: SEARCH_PILL_HEIGHT / 2 })
+    const full = await getClipStyle({ isVisible: true, revealHeight: SEARCH_PILL_HEIGHT })
 
-    expect(strip.top).toBe(HEADER_HEIGHT + TOP_GAP)
+    expect(partial.top).toBe(HEADER_HEIGHT + TOP_GAP)
     expect(full.top).toBe(HEADER_HEIGHT + TOP_GAP)
     expect(full.height).toBe(SEARCH_PILL_HEIGHT)
   })
 
   test('spans the content gutters', async () => {
-    const style = await getHostStyle({ isVisible: true, unrollHeight: SEARCH_PILL_HEIGHT })
+    const style = await getHostStyle({ isVisible: true, revealHeight: SEARCH_PILL_HEIGHT })
 
     expect(style.marginHorizontal).toBe(SLIDER_REST_INSET)
   })

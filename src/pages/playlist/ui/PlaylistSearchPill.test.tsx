@@ -88,6 +88,16 @@ describe('<PlaylistSearchPill>', () => {
     )
   })
 
+  test('stretches the glass over the animated host and clips its content', async () => {
+    await renderWithProviders(<PlaylistSearchPill isVisible />)
+
+    const [glassProps] = mockGlassPill.mock.calls.at(-1) ?? []
+    expect(StyleSheet.flatten(glassProps?.style)).toMatchObject({
+      height: '100%',
+      overflow: 'hidden',
+    })
+  })
+
   test('typing writes the page-local query and the clear chip empties it', async () => {
     const ctx = createCtx()
     const { getByLabelText, getByPlaceholderText, queryByLabelText } = await renderWithProviders(

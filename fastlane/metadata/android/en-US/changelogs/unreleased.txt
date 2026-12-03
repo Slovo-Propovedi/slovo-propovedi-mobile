@@ -10,6 +10,6 @@ Bar on scroll
 Mini-player text
 Web: keyboard overlays
 Dividers, row dots
-Playlist: no flash, pull-down unroll, taller hero, 60dp islands, rows follow
+Playlist: no flash, search grows on pull, taller hero, 60dp islands, rows follow
 Back island: no jump
 Playlist: one scrim

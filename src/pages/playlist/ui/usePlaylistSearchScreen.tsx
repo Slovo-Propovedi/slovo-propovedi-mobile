@@ -58,9 +58,9 @@ export const usePlaylistSearchScreen = (
     headerImageHeight,
     isSearchVisible,
     pullGesture,
+    revealHeight,
     scrollHandler,
     scrollY,
-    unrollHeight,
   } = useCollapsingHeader(reserveHeight)
 
   const allTracksData = useMemo(() => buildTracksListData(sermons, artwork), [sermons, artwork])
@@ -79,7 +79,7 @@ export const usePlaylistSearchScreen = (
       isPinned={!isQueryEmpty}
       headerHeight={headerHeight}
       isVisible={isSearchVisible}
-      unrollHeight={unrollHeight}
+      revealHeight={revealHeight}
     />
   )
 

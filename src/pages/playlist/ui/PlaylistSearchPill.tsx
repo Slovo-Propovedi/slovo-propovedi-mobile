@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useAtom } from '@reatom/npm-react'
 import { useEffect, useRef } from 'react'
-import { Platform, StyleSheet, TextInput, type TextInputInstance } from 'react-native'
+import { Platform, StyleSheet, TextInput, type TextInputInstance, View } from 'react-native'
 import { SearchBarClearButton, SearchBarMicButton, useVoiceInput } from 'features/sermon-search'
 import { INPUT_LIMITS } from 'shared/lib/validation/inputLimits'
 import { GlassPill } from 'shared/ui'
@@ -56,45 +56,53 @@ export const PlaylistSearchPill = ({ isVisible }: { isVisible: boolean }) => {
           (`GlassPill`, theme-tinted capsule). `blurTarget={null}` only opts
           out of the page's own Android blur target: a native blur of the page
           that contains this field would recurse (same reason the search page
-          field and the playlist hero buttons do it). */}
-      <Ionicons name='search' size={MAGNIFIER_SIZE} color={currentTheme.text} />
-      <TextInput
-        value={query}
-        ref={inputRef}
-        autoCorrect={false}
-        autoCapitalize='none'
-        returnKeyType='search'
-        onChangeText={setQuery}
-        placeholder={PLACEHOLDER}
-        maxLength={INPUT_LIMITS.search}
-        accessibilityLabel={SEARCH_LABEL}
-        placeholderTextColor={currentTheme.textMuted}
-        style={[
-          styles.input,
-          Platform.OS === 'web' && styles.webInputOutline,
-          { color: currentTheme.text },
-        ]}
-      />
-      {isQueryEmpty ? (
-        <SearchBarMicButton
-          onPress={voiceInput.startListening}
-          isListening={voiceInput.isListening}
-          isUnavailable={voiceInput.isUnavailable}
+          field and the playlist hero buttons do it). The glass stretches over
+          the animated host height, so the capsule itself grows from zero; the
+          fixed-height row stays top-anchored and is clipped while it grows. */}
+      <View style={styles.content}>
+        <Ionicons name='search' size={MAGNIFIER_SIZE} color={currentTheme.text} />
+        <TextInput
+          value={query}
+          ref={inputRef}
+          autoCorrect={false}
+          autoCapitalize='none'
+          returnKeyType='search'
+          onChangeText={setQuery}
+          placeholder={PLACEHOLDER}
+          maxLength={INPUT_LIMITS.search}
+          accessibilityLabel={SEARCH_LABEL}
+          placeholderTextColor={currentTheme.textMuted}
+          style={[
+            styles.input,
+            Platform.OS === 'web' && styles.webInputOutline,
+            { color: currentTheme.text },
+          ]}
         />
-      ) : (
-        <SearchBarClearButton onPress={handleClear} />
-      )}
+        {isQueryEmpty ? (
+          <SearchBarMicButton
+            onPress={voiceInput.startListening}
+            isListening={voiceInput.isListening}
+            isUnavailable={voiceInput.isUnavailable}
+          />
+        ) : (
+          <SearchBarClearButton onPress={handleClear} />
+        )}
+      </View>
     </GlassPill>
   )
 }
 
 const styles = StyleSheet.create({
-  field: {
+  content: {
     alignItems: 'center',
     flexDirection: 'row',
     gap: INDENTS.lowest,
     height: SEARCH_PILL_HEIGHT,
     paddingLeft: INDENTS.middle,
+  },
+  field: {
+    height: '100%',
+    overflow: 'hidden',
   },
   input: {
     borderRadius: RADIUSES.middle,

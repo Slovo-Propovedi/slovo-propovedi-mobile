@@ -23,10 +23,10 @@ interface UseCollapsingHeaderResult {
   isSearchVisible: boolean
   /** Pan over the list that measures the pull-to-reveal at the top. */
   pullGesture: ReturnType<typeof createPullRevealGesture>
+  /** Rendered height of the pill: 0 hidden, animated to full on completion. */
+  revealHeight: SharedValue<number>
   scrollHandler: ReturnType<typeof useAnimatedScrollHandler>
   scrollY: SharedValue<number>
-  /** Visible clip height of the pill while it unrolls. */
-  unrollHeight: SharedValue<number>
 }
 
 /**
@@ -38,7 +38,7 @@ interface UseCollapsingHeaderResult {
 export const useCollapsingHeader = (reserve: number): UseCollapsingHeaderResult => {
   const scrollY = useSharedValue(0)
   const contentPull = useSharedValue(0)
-  const unrollHeight = useSharedValue(0)
+  const revealHeight = useSharedValue(0)
   const { height: windowHeight } = useWindowDimensions()
   // The window includes the system bars; the cover is 65% of what the user
   // actually sees. The cached inset delivery paints the real value on the first
@@ -72,10 +72,10 @@ export const useCollapsingHeader = (reserve: number): UseCollapsingHeaderResult 
         isRevealed: isRevealedSv,
         previousOffset: previousOffsetSv,
         reserve,
+        revealHeight,
         scrollY,
         setVisible: setIsSearchVisible,
         touchStartY: touchStartYSv,
-        unrollHeight,
       }),
     [
       contentPull,
@@ -83,9 +83,9 @@ export const useCollapsingHeader = (reserve: number): UseCollapsingHeaderResult 
       isRevealedSv,
       previousOffsetSv,
       reserve,
+      revealHeight,
       scrollY,
       touchStartYSv,
-      unrollHeight,
     ],
   )
 
@@ -98,9 +98,9 @@ export const useCollapsingHeader = (reserve: number): UseCollapsingHeaderResult 
       isRevealed: isRevealedSv,
       isSuspended: isSuspendedSv,
       previousOffset: previousOffsetSv,
+      revealHeight,
       scrollY,
       setVisible: setIsSearchVisible,
-      unrollHeight,
       wasBarCollapsed: wasBarCollapsedSv,
     }),
   )
@@ -118,8 +118,8 @@ export const useCollapsingHeader = (reserve: number): UseCollapsingHeaderResult 
     headerImageHeight,
     isSearchVisible,
     pullGesture,
+    revealHeight,
     scrollHandler,
     scrollY,
-    unrollHeight,
   }
 }
