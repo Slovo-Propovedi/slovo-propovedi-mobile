@@ -207,6 +207,28 @@ describe('<InsetSyncView>', () => {
     )
   })
 
+  test('keeps the hook bottom edge in the cache record instead of zeroing it', async () => {
+    mockInsets = withInsets({ bottom: 48, top: 24 })
+    const InsetSyncView = loadInsetSyncView()
+
+    await render(
+      <InsetSyncView>
+        <Text>content</Text>
+      </InsetSyncView>,
+    )
+    // The event carries only the top/lateral bridge edges; the bottom belongs
+    // to the safe-area delivery. Recording a synthesized zero would poison the
+    // per-orientation slot and shift every consumer that reads it.
+    await emitInsets({ left: 0, right: 0, top: 63 })
+
+    expect(mockRecordInsets).toHaveBeenCalledWith(
+      { bottom: 48, left: 0, right: 0, top: 63 / PIXEL_RATIO },
+      1080 / PIXEL_RATIO,
+      2400 / PIXEL_RATIO,
+      'native-event',
+    )
+  })
+
   test('applies the event insets to the wrapper once they arrive', async () => {
     const InsetSyncView = loadInsetSyncView()
 

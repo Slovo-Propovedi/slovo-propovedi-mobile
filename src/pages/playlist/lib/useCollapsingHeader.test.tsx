@@ -131,6 +131,56 @@ describe('useCollapsingHeader', () => {
     expect(result.current.headerImageHeight).toBe(400 * BASE_IMAGE_RATIO)
   })
 
+  test('a late bottom-inset delivery never shifts the cover of a mounted screen', async () => {
+    mockWindowHeight = 800
+    mockInsets = { bottom: 0, left: 0, right: 0, top: 24 }
+
+    const { rerender, result } = await renderHookWithProviders(
+      (_props: { revision: number }) => useCollapsingHeader(RESERVE),
+      { initialProps: { revision: 0 } },
+    )
+    const openedHeight = result.current.headerImageHeight
+    expect(openedHeight).toBe((800 - 24) * BASE_IMAGE_RATIO)
+
+    // The system bar height lands ~0.5 s after the first paint; the opening
+    // frame is the design authority and must not move.
+    mockInsets = { bottom: 48, left: 0, right: 0, top: 24 }
+    await act(async () => {
+      rerender({ revision: 1 })
+    })
+
+    expect(result.current.headerImageHeight).toBe(openedHeight)
+  })
+
+  test('reuses the frozen cover height when a rotation returns to a visited size', async () => {
+    mockWindowHeight = 800
+    mockInsets = { bottom: 0, left: 0, right: 0, top: 24 }
+
+    const { rerender, result } = await renderHookWithProviders(
+      (_props: { revision: number }) => useCollapsingHeader(RESERVE),
+      { initialProps: { revision: 0 } },
+    )
+    const portraitHeight = result.current.headerImageHeight
+
+    // A rotation changes the window size and recomputes from the live insets.
+    mockWindowHeight = 400
+    mockInsets = { bottom: 48, left: 0, right: 0, top: 0 }
+    await act(async () => {
+      rerender({ revision: 1 })
+    })
+    expect(result.current.headerImageHeight).toBe((400 - 48) * BASE_IMAGE_RATIO)
+
+    // Back to portrait: the size was visited, so its opening value holds even
+    // though the live insets now report a different bottom edge.
+    mockWindowHeight = 800
+    mockInsets = { bottom: 48, left: 0, right: 0, top: 24 }
+    await act(async () => {
+      rerender({ revision: 2 })
+    })
+
+    expect(result.current.headerImageHeight).toBe(portraitHeight)
+  })
+
   test('caps the cover height at the 600 dp ceiling', async () => {
     mockWindowHeight = 1200
 

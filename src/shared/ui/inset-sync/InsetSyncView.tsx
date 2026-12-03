@@ -74,8 +74,7 @@ export const InsetSyncView = ({
   ]
 
   // The native event reads WindowInsets in raw pixels; the cache stores dp, so
-  // the whole payload — edges and frame — is divided by the pixel ratio. The
-  // same dp values feed the wrapper padding, bypassing the late JS dimensions.
+  // the payload — edges and frame — is divided by the pixel ratio.
   const handleNativeInsets = useCallback(
     (payload: NativeInsetsPayload) => {
       const scale = PixelRatio.get()
@@ -85,8 +84,10 @@ export const InsetSyncView = ({
         top: payload.top / scale,
       }
 
+      // The event has no bottom edge; keep the safe-area delivery's value. A
+      // synthesized zero would shift every consumer reading the shared cache.
       recordInsets(
-        withZeroBottom(dpInsets),
+        { ...dpInsets, bottom: hookInsets.bottom },
         payload.frameWidth / scale,
         payload.frameHeight / scale,
         'native-event',
@@ -99,7 +100,7 @@ export const InsetSyncView = ({
         return next
       })
     },
-    [edges],
+    [edges, hookInsets.bottom],
   )
 
   useEffect(() => {

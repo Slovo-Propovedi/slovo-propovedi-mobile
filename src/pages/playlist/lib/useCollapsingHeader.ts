@@ -7,13 +7,7 @@ import { setBarCollapsed, useOrientationInsets } from 'shared/ui/layout'
 import { playlistSearchQueryAtom } from '../model'
 import { createPlaylistScrollHandler } from './createPlaylistScrollHandler'
 import { createPullRevealGesture } from './createPullRevealGesture'
-
-// Cover height tracks the visible content area but never outgrows the ceiling:
-// on large screens the cap keeps the hero proportional, on small ones the cover
-// shrinks with the viewport.
-const MAX_IMAGE_HEIGHT = 600
-// Cover height is 65% of the visible content area.
-const BASE_IMAGE_HEIGHT_RATIO = 0.65
+import { useFrozenCoverHeight } from './useFrozenCoverHeight'
 
 interface UseCollapsingHeaderResult {
   /** Downward content translation while the user pulls at the top. */
@@ -39,10 +33,10 @@ export const useCollapsingHeader = (reserve: number): UseCollapsingHeaderResult 
   const scrollY = useSharedValue(0)
   const contentPull = useSharedValue(0)
   const revealHeight = useSharedValue(0)
-  const { height: windowHeight } = useWindowDimensions()
+  const { height: windowHeight, width: windowWidth } = useWindowDimensions()
   // The window includes the system bars; the cover is 65% of what the user
-  // actually sees. The cached inset delivery paints the real value on the first
-  // commit (no measure-then-correct jump).
+  // actually sees. The opening frame is frozen per window size: a late inset
+  // delivery must not shift the mounted hero.
   const { bottom, top } = useOrientationInsets()
   const applyBarCollapsed = useAction(setBarCollapsed)
   const isSuspended = useIsBarCollapseSuspended()
@@ -61,8 +55,7 @@ export const useCollapsingHeader = (reserve: number): UseCollapsingHeaderResult 
   const previousOffsetSv = useSharedValue(0)
   const touchStartYSv = useSharedValue(0)
 
-  const visibleHeight = Math.max(windowHeight - top - bottom, 0)
-  const headerImageHeight = Math.min(visibleHeight * BASE_IMAGE_HEIGHT_RATIO, MAX_IMAGE_HEIGHT)
+  const headerImageHeight = useFrozenCoverHeight(windowWidth, windowHeight, top, bottom)
 
   const pullGesture = useMemo(
     () =>
