@@ -8,6 +8,29 @@ export const SEARCH_PILL_COLLAPSE_OFFSET = 16
 type ScrollPillAction = { type: 'collapse' } | { type: 'none' }
 
 /**
+ * Whether a scroll event is the genuine downward move past the collapse band:
+ * not owned by the pull gesture, far enough from the top and moving down. It
+ * also dismisses the focused field, so it stays query-independent.
+ * @param params - Scroll event inputs read by the worklet.
+ * @param params.isPullGestureActive - Whether the pull gesture owns the pull.
+ * @param params.offsetY - List content offset; negative above the top.
+ * @param params.velocity - Direction velocity, positive downward.
+ */
+export const isScrollDownPastPillBand = ({
+  isPullGestureActive,
+  offsetY,
+  velocity,
+}: {
+  isPullGestureActive: boolean
+  offsetY: number
+  velocity: number
+}): boolean => {
+  'worklet'
+
+  return !isPullGestureActive && offsetY > SEARCH_PILL_COLLAPSE_OFFSET && velocity > 0
+}
+
+/**
  * The scroll-driven branch of the single pill state machine. Scroll events may
  * only retract an already revealed pill: the reveal decision belongs to the
  * active pull gesture alone, so momentum and rubber-band overscroll after a
@@ -38,7 +61,7 @@ export const resolveScrollPillAction = ({
   if (isPullGestureActive) return { type: 'none' }
   if (!isRevealed) return { type: 'none' }
 
-  if (offsetY > SEARCH_PILL_COLLAPSE_OFFSET && velocity > 0 && isQueryEmpty)
+  if (isScrollDownPastPillBand({ isPullGestureActive, offsetY, velocity }) && isQueryEmpty)
     return { type: 'collapse' }
 
   return { type: 'none' }

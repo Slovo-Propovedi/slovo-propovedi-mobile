@@ -1,14 +1,15 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useAtom } from '@reatom/npm-react'
-import { useEffect, useRef, useState } from 'react'
-import { Platform, StyleSheet, TextInput, type TextInputInstance, View } from 'react-native'
+import { useEffect, useRef } from 'react'
+import { Platform, TextInput, type TextInputInstance, View } from 'react-native'
 import { SearchBarClearButton, SearchBarMicButton, useVoiceInput } from 'features/sermon-search'
 import { INPUT_LIMITS } from 'shared/lib/validation/inputLimits'
 import { GlassPill } from 'shared/ui'
 import { useKeyboardLiftSuppression } from 'shared/ui/layout'
-import { FONT_SIZES, INDENTS, RADIUSES, useTheme } from 'shared/ui/theme'
-import { SEARCH_PILL_HEIGHT } from '../lib/searchPillStretch'
-import { playlistSearchQueryAtom } from '../model'
+import { useTheme } from 'shared/ui/theme'
+import { dismissSearchField } from '../lib/dismissSearchField'
+import { playlistSearchFieldFocusedAtom, playlistSearchQueryAtom } from '../model'
+import { styles } from './PlaylistSearchPill.styles'
 
 const PLACEHOLDER = 'Поиск'
 const SEARCH_LABEL = 'Поиск в плейлисте'
@@ -18,14 +19,16 @@ const MAGNIFIER_SIZE = 24
  * The playlist's in-place search field: the search tab's glass slot with a
  * leading magnifier, the same field tokens, a mic while idle and a clear chip
  * once typed. It writes the page-local query atom only — the global search
- * session (`searchQueryAtom`, `isSearchOpenAtom`) is never touched.
+ * session (`searchQueryAtom`, `isSearchOpenAtom`) is never touched. The focus
+ * flag is page-level so the scroll worklet can dismiss the field on a
+ * scroll-down; a blurred field drops native focus and the keyboard.
  * @param root0 - Component props.
  * @param root0.isVisible - Whether the pill is on screen; a hidden pill blurs.
  */
 export const PlaylistSearchPill = ({ isVisible }: { isVisible: boolean }) => {
   const { currentTheme, isLight } = useTheme()
   const [query, setQuery] = useAtom(playlistSearchQueryAtom)
-  const [isFocused, setIsFocused] = useState(false)
+  const [isFocused, setFocused] = useAtom(playlistSearchFieldFocusedAtom)
   const inputRef = useRef<TextInputInstance>(null)
   // Same rule as the search page: while the user types here, the tab-bar and
   // mini-player islands stay UNDER the keyboard instead of rising above it.
@@ -38,11 +41,21 @@ export const PlaylistSearchPill = ({ isVisible }: { isVisible: boolean }) => {
     },
   })
 
+  // A page-driven blur (the scroll worklet flips the flag) must drop native
+  // focus and the keyboard too. A native blur already left the field unfocused,
+  // so the helper's guard keeps another field's keyboard intact.
+  useEffect(() => {
+    if (isFocused) return
+
+    dismissSearchField(inputRef.current)
+  }, [isFocused])
+
   useEffect(() => {
     if (isVisible) return
 
     voiceInput.stopListening()
-    inputRef.current?.blur()
+    dismissSearchField(inputRef.current)
+    setFocused(false)
     // `stopListening` is rebuilt by the feature hook on every render; only the
     // visibility transition should run this side effect.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- stopListening identity is not stable, the effect is keyed to visibility
@@ -76,9 +89,9 @@ export const PlaylistSearchPill = ({ isVisible }: { isVisible: boolean }) => {
           onChangeText={setQuery}
           placeholder={PLACEHOLDER}
           maxLength={INPUT_LIMITS.search}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           accessibilityLabel={SEARCH_LABEL}
-          onFocus={() => setIsFocused(true)}
-          onBlur={() => setIsFocused(false)}
           placeholderTextColor={currentTheme.textMuted}
           style={[
             styles.input,
@@ -99,32 +112,3 @@ export const PlaylistSearchPill = ({ isVisible }: { isVisible: boolean }) => {
     </GlassPill>
   )
 }
-
-const styles = StyleSheet.create({
-  content: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: INDENTS.lowest,
-    height: SEARCH_PILL_HEIGHT,
-    paddingLeft: INDENTS.middle,
-  },
-  field: {
-    height: '100%',
-    overflow: 'hidden',
-  },
-  input: {
-    borderRadius: RADIUSES.middle,
-    flex: 1,
-    fontSize: FONT_SIZES.lg,
-    fontWeight: '600',
-    lineHeight: FONT_SIZES.lg + INDENTS.lowest,
-    minWidth: 0,
-    paddingHorizontal: INDENTS.lowest,
-    paddingVertical: 0,
-    textAlignVertical: 'center',
-  },
-  webInputOutline: {
-    outlineColor: 'transparent',
-    outlineWidth: 0,
-  },
-})

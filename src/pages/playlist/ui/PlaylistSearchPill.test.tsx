@@ -5,9 +5,14 @@ import { StyleSheet } from 'react-native'
 import { renderWithProviders } from 'shared/mocks'
 import { getEffectiveKeyboardLift } from 'shared/ui/layout'
 import { DarkTheme, LightTheme } from 'shared/ui/theme'
+import { dismissSearchField } from '../lib/dismissSearchField'
 import { SEARCH_PILL_HEIGHT } from '../lib/searchPillStretch'
-import { playlistSearchQueryAtom } from '../model'
+import { playlistSearchFieldFocusedAtom, playlistSearchQueryAtom } from '../model'
 import { PlaylistSearchPill } from './PlaylistSearchPill'
+
+jest.mock('../lib/dismissSearchField', () => ({ dismissSearchField: jest.fn() }))
+
+const mockDismissSearchField = dismissSearchField as jest.MockedFunction<typeof dismissSearchField>
 
 const mockUseTheme = jest.fn()
 
@@ -62,6 +67,7 @@ jest.mock('@expo/vector-icons', () => {
 describe('<PlaylistSearchPill>', () => {
   beforeEach(() => {
     mockIconProps.mockClear()
+    mockDismissSearchField.mockClear()
     mockUseTheme.mockReturnValue({ currentTheme: DarkTheme, isLight: false })
   })
 
@@ -150,6 +156,28 @@ describe('<PlaylistSearchPill>', () => {
     await unmount()
 
     expect(getEffectiveKeyboardLift(240)).toBe(-240)
+  })
+
+  test('dismisses the field when the scroll path clears the focus flag', async () => {
+    const ctx = createCtx()
+    const { getByPlaceholderText } = await renderWithProviders(<PlaylistSearchPill isVisible />, {
+      ctx,
+    })
+    const field = getByPlaceholderText(PLACEHOLDER)
+
+    await act(async () => {
+      fireEvent(field, 'focus')
+    })
+    expect(ctx.get(playlistSearchFieldFocusedAtom)).toBe(true)
+    mockDismissSearchField.mockClear()
+
+    // The scroll worklet flips the shared flag off; the page atom follows and
+    // the field drops focus and the keyboard with it.
+    await act(async () => {
+      playlistSearchFieldFocusedAtom(ctx, false)
+    })
+
+    expect(mockDismissSearchField).toHaveBeenCalled()
   })
 
   test('field text and icons follow the glass lightness', async () => {

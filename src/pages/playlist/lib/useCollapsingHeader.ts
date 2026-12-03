@@ -1,12 +1,17 @@
 import { useAction, useAtom } from '@reatom/npm-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useWindowDimensions } from 'react-native'
 import { type SharedValue, useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated'
 import { useIsBarCollapseSuspended } from 'features/sermon-search/@x/suspension'
 import { setBarCollapsed, useOrientationInsets } from 'shared/ui/layout'
-import { playlistSearchQueryAtom } from '../model'
+import {
+  playlistSearchFieldFocusedAtom,
+  playlistSearchQueryAtom,
+  setPlaylistSearchFieldFocused,
+} from '../model'
 import { createPlaylistScrollHandler } from './createPlaylistScrollHandler'
 import { createPullRevealGesture } from './createPullRevealGesture'
+import { useBooleanMirror } from './useBooleanMirror'
 import { useCollapsePillOnEmpty } from './useCollapsePillOnEmpty'
 import { useFrozenCoverHeight } from './useFrozenCoverHeight'
 
@@ -14,6 +19,8 @@ interface UseCollapsingHeaderResult {
   /** Downward content translation while the user pulls at the top. */
   contentPull: SharedValue<number>
   headerImageHeight: number
+  /** Focus mirror the pill field writes and the scroll handler clears. */
+  isSearchFieldFocused: SharedValue<boolean>
   /** Fully revealed: the only state where the pill accepts touches. */
   isSearchVisible: boolean
   /** Pan over the list that measures the pull-to-reveal at the top. */
@@ -26,10 +33,8 @@ interface UseCollapsingHeaderResult {
 
 /**
  * Header height and the pull-to-reveal shared state of the playlist screen.
- * @param reserve - Full pill occupied height: the cover top reserve and the
- *   content translation ceiling.
- * @param isListEmpty - Whether the playlist has no sermons; the pull gesture
- *   and the search pill are disabled then.
+ * @param reserve - Full pill occupied height: the cover reserve and pull ceiling.
+ * @param isListEmpty - Whether the playlist has no sermons; search is off then.
  * @returns Cover height, the pull/scrolled shared values and the visible flag.
  */
 export const useCollapsingHeader = (
@@ -42,13 +47,15 @@ export const useCollapsingHeader = (
   const { height: windowHeight, width: windowWidth } = useWindowDimensions()
   const { bottom, top } = useOrientationInsets()
   const applyBarCollapsed = useAction(setBarCollapsed)
+  const setSearchFieldFocused = useAction(setPlaylistSearchFieldFocused)
   const isSuspended = useIsBarCollapseSuspended()
-  const isSuspendedSv = useSharedValue(isSuspended)
+  const isSuspendedSv = useBooleanMirror(isSuspended)
   const wasBarCollapsedSv = useSharedValue(false)
 
   const [searchQuery] = useAtom(playlistSearchQueryAtom)
-  const isSearchQueryEmpty = searchQuery.trim().length === 0
-  const isSearchQueryEmptySv = useSharedValue(isSearchQueryEmpty)
+  const [isFieldFocused] = useAtom(playlistSearchFieldFocusedAtom)
+  const isSearchQueryEmptySv = useBooleanMirror(searchQuery.trim().length === 0)
+  const isSearchFieldFocused = useBooleanMirror(isFieldFocused)
   const [isSearchVisible, setIsSearchVisible] = useState(false)
   const isRevealedSv = useSharedValue(false)
   const isPullGestureActiveSv = useSharedValue(false)
@@ -99,26 +106,21 @@ export const useCollapsingHeader = (
       isPullActive: isPullGestureActiveSv,
       isQueryEmpty: isSearchQueryEmptySv,
       isRevealed: isRevealedSv,
+      isSearchFieldFocused,
       isSuspended: isSuspendedSv,
       previousOffset: previousOffsetSv,
       revealHeight,
       scrollY,
+      setSearchFieldFocused,
       setVisible: setIsSearchVisible,
       wasBarCollapsed: wasBarCollapsedSv,
     }),
   )
 
-  useEffect(() => {
-    isSuspendedSv.value = isSuspended
-  }, [isSuspended, isSuspendedSv])
-
-  useEffect(() => {
-    isSearchQueryEmptySv.value = isSearchQueryEmpty
-  }, [isSearchQueryEmpty, isSearchQueryEmptySv])
-
   return {
     contentPull,
     headerImageHeight,
+    isSearchFieldFocused,
     isSearchVisible,
     pullGesture,
     revealHeight,

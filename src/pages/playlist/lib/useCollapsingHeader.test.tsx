@@ -1,7 +1,7 @@
 import { createCtx } from '@reatom/framework'
 import { act } from '@testing-library/react-native'
 import { renderHookWithProviders } from 'shared/mocks'
-import { playlistSearchQueryAtom } from '../model'
+import { playlistSearchFieldFocusedAtom, playlistSearchQueryAtom } from '../model'
 import {
   getContentPullTranslation,
   SEARCH_PILL_HEIGHT,
@@ -286,6 +286,61 @@ describe('useCollapsingHeader search pill', () => {
     // zero height, so the field is gone on the very next frame.
     expect(mockWithTiming).toHaveBeenCalledTimes(1)
     expect(mockWithTiming).toHaveBeenCalledWith(0, SEARCH_PILL_SETTLE_CONFIG)
+  })
+
+  test('scrolling down dismisses the focused field even when the query pins the pill', async () => {
+    const ctx = createCtx()
+    const { result } = await renderHookWithProviders(() => useCollapsingHeader(RESERVE, false), {
+      ctx,
+    })
+
+    await act(async () => {
+      playlistSearchQueryAtom(ctx, 'вера')
+      playlistSearchFieldFocusedAtom(ctx, true)
+    })
+    await revealByDrag()
+    result.current.isSearchFieldFocused.value = true
+
+    await scrollTo(result.current.scrollHandler, 400, 400)
+
+    expect(result.current.isSearchFieldFocused.value).toBe(false)
+    expect(ctx.get(playlistSearchFieldFocusedAtom)).toBe(false)
+  })
+
+  test('scrolling down dismisses the focused field on the empty-query collapse too', async () => {
+    const ctx = createCtx()
+    const { result } = await renderHookWithProviders(() => useCollapsingHeader(RESERVE, false), {
+      ctx,
+    })
+
+    await revealByDrag()
+    await act(async () => {
+      playlistSearchFieldFocusedAtom(ctx, true)
+    })
+    result.current.isSearchFieldFocused.value = true
+
+    await scrollTo(result.current.scrollHandler, 40, 400)
+
+    expect(result.current.isSearchVisible).toBe(false)
+    expect(result.current.isSearchFieldFocused.value).toBe(false)
+    expect(ctx.get(playlistSearchFieldFocusedAtom)).toBe(false)
+  })
+
+  test('scrolling up keeps the focused field', async () => {
+    const ctx = createCtx()
+    const { result } = await renderHookWithProviders(() => useCollapsingHeader(RESERVE, false), {
+      ctx,
+    })
+
+    await act(async () => {
+      playlistSearchFieldFocusedAtom(ctx, true)
+    })
+    result.current.isSearchFieldFocused.value = true
+
+    await scrollTo(result.current.scrollHandler, 400, -400)
+
+    expect(result.current.isSearchFieldFocused.value).toBe(true)
+    expect(ctx.get(playlistSearchFieldFocusedAtom)).toBe(true)
   })
 
   test('a pinned scroll keeps the revealed pill and the frozen hero pose', async () => {

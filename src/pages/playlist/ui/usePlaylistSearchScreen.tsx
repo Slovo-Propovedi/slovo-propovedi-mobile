@@ -1,5 +1,6 @@
+import { useAction } from '@reatom/npm-react'
 import { useHeaderHeight } from 'expo-router/react-navigation'
-import { type ReactElement, useMemo } from 'react'
+import { type ReactElement, useEffect, useMemo } from 'react'
 import { type GestureType } from 'react-native-gesture-handler'
 import { type SharedValue, type useAnimatedScrollHandler } from 'react-native-reanimated'
 import { FAVORITES_PLAYLIST } from 'entities/playlist'
@@ -7,6 +8,7 @@ import { type SermonData } from 'entities/sermon'
 import { getSearchPillOccupiedHeight } from '../lib/searchPillStretch'
 import { useCollapsingHeader } from '../lib/useCollapsingHeader'
 import { usePlaylistSearchFilter } from '../lib/usePlaylistSearchFilter'
+import { setPlaylistSearchFieldFocused } from '../model'
 import { PlaylistSearchItem } from './PlaylistSearchItem'
 import { buildTracksListData, type TracksListData } from './usePlaylistNavigationOptions'
 
@@ -62,6 +64,18 @@ export const usePlaylistSearchScreen = (
     scrollHandler,
     scrollY,
   } = useCollapsingHeader(reserveHeight, sermons.length === 0)
+  const resetSearchFieldFocus = useAction(setPlaylistSearchFieldFocused)
+
+  // React Navigation can keep a playlist screen mounted and frozen; a stale
+  // focus flag would keep the keyboard-lift suppression claimed on the next
+  // screen, so both mount and unmount start from no focus.
+  useEffect(() => {
+    resetSearchFieldFocus(false)
+
+    return () => {
+      resetSearchFieldFocus(false)
+    }
+  }, [resetSearchFieldFocus])
 
   const allTracksData = useMemo(() => buildTracksListData(sermons, artwork), [sermons, artwork])
   const tracksListData = useMemo(

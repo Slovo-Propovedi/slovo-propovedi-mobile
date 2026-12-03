@@ -1,4 +1,5 @@
 import {
+  isScrollDownPastPillBand,
   resolvePullGesturePhase,
   resolveScrollPillAction,
   SEARCH_PILL_COLLAPSE_OFFSET,
@@ -76,6 +77,38 @@ describe('resolveScrollPillAction', () => {
         velocity: 800,
       }),
     ).toEqual({ type: 'none' })
+  })
+})
+
+describe('isScrollDownPastPillBand', () => {
+  const base = { isPullGestureActive: false }
+
+  test('is true only for a genuine downward move past the collapse band', () => {
+    expect(
+      isScrollDownPastPillBand({
+        ...base,
+        offsetY: SEARCH_PILL_COLLAPSE_OFFSET + 1,
+        velocity: 800,
+      }),
+    ).toBe(true)
+  })
+
+  test('ignores the band edge, downward-to-upward moves and the pull gesture', () => {
+    expect(
+      isScrollDownPastPillBand({
+        ...base,
+        offsetY: SEARCH_PILL_COLLAPSE_OFFSET,
+        velocity: 800,
+      }),
+    ).toBe(false)
+    expect(isScrollDownPastPillBand({ ...base, offsetY: 40, velocity: -800 })).toBe(false)
+    expect(
+      isScrollDownPastPillBand({
+        isPullGestureActive: true,
+        offsetY: 40,
+        velocity: 800,
+      }),
+    ).toBe(false)
   })
 })
 
