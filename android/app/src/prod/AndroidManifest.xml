@@ -13,6 +13,13 @@
         <category android:name="android.intent.category.BROWSABLE"/>
         <data android:scheme="slovo-propovedi-dev" tools:node="remove"/>
       </intent-filter>
+      <intent-filter android:autoVerify="true">
+        <action android:name="android.intent.action.VIEW"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+        <category android:name="android.intent.category.BROWSABLE"/>
+        <data android:scheme="https" android:host="app.slovo-propovedi.ru" android:path="/listen"/>
+        <data android:scheme="https" android:host="app.slovo-propovedi.ru" android:path="/listen/playlist"/>
+      </intent-filter>
     </activity>
   </application>
 </manifest>
