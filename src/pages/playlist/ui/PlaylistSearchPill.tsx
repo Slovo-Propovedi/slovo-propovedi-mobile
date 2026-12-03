@@ -2,7 +2,12 @@ import { Ionicons } from '@expo/vector-icons'
 import { useAtom } from '@reatom/npm-react'
 import { useEffect, useRef } from 'react'
 import { Platform, TextInput, type TextInputInstance, View } from 'react-native'
-import { SearchBarClearButton, SearchBarMicButton, useVoiceInput } from 'features/sermon-search'
+import {
+  SearchBarClearButton,
+  SearchBarMicButton,
+  useSearchBarSelection,
+  useVoiceInput,
+} from 'features/sermon-search'
 import { INPUT_LIMITS } from 'shared/lib/validation/inputLimits'
 import { GlassPill } from 'shared/ui'
 import { useKeyboardLiftSuppression } from 'shared/ui/layout'
@@ -20,7 +25,7 @@ const MAGNIFIER_SIZE = 24
  * leading magnifier, the same field tokens, a mic while idle and a clear chip
  * once typed. It writes the page-local query atom only — the global search
  * session (`searchQueryAtom`, `isSearchOpenAtom`) is never touched. The focus
- * flag is page-level so the scroll worklet can dismiss the field on a
+ * flag is page-level so the scroll worklet can dismiss the field on
  * scroll-down; a blurred field drops native focus and the keyboard.
  * @param root0 - Component props.
  * @param root0.isVisible - Whether the pill is on screen; a hidden pill blurs.
@@ -29,6 +34,9 @@ export const PlaylistSearchPill = ({ isVisible }: { isVisible: boolean }) => {
   const { currentTheme, isLight } = useTheme()
   const [query, setQuery] = useAtom(playlistSearchQueryAtom)
   const [isFocused, setFocused] = useAtom(playlistSearchFieldFocusedAtom)
+  // Same forced-select-all as the search page field: focusing a populated
+  // field selects it once; the first selection change frees the caret.
+  const selectionControl = useSearchBarSelection()
   const inputRef = useRef<TextInputInstance>(null)
   // Same rule as the search page: while the user types here, the tab-bar and
   // mini-player islands stay UNDER the keyboard instead of rising above it.
@@ -36,9 +44,9 @@ export const PlaylistSearchPill = ({ isVisible }: { isVisible: boolean }) => {
   useKeyboardLiftSuppression('playlist-search', isFocused && isVisible)
   const voiceInput = useVoiceInput({
     onTranscript: text => {
+      selectionControl.clearSelection()
       setQuery(text)
-      // The transcript is the finished query: drop the keyboard and focus so
-      // the user reads the filtered list instead of the field.
+      // The transcript is the finished query: drop keyboard and focus.
       dismissSearchField(inputRef.current)
       setFocused(false)
     },
@@ -66,6 +74,7 @@ export const PlaylistSearchPill = ({ isVisible }: { isVisible: boolean }) => {
 
   const handleClear = () => {
     voiceInput.stopListening()
+    selectionControl.clearSelection()
     setQuery('')
     inputRef.current?.focus()
   }
@@ -74,13 +83,9 @@ export const PlaylistSearchPill = ({ isVisible }: { isVisible: boolean }) => {
 
   return (
     <GlassPill shape='capsule' isLight={isLight} blurTarget={null} style={styles.field}>
-      {/* Same glass recipe as the tab-bar islands and the mini player
-          (`GlassPill`, theme-tinted capsule). `blurTarget={null}` only opts
-          out of the page's own Android blur target: a native blur of the page
-          that contains this field would recurse (same reason the search page
-          field and the playlist hero buttons do it). The glass stretches over
-          the animated host height, so the capsule itself grows from zero; the
-          fixed-height row stays top-anchored and is clipped while it grows. */}
+      {/* Same glass recipe as the tab-bar islands; `blurTarget={null}` avoids
+          blurring the Android page target this field lives in (recursive). The
+          glass fills the animated host height, growing down from zero. */}
       <View style={styles.content}>
         <Ionicons name='search' size={MAGNIFIER_SIZE} color={currentTheme.text} />
         <TextInput
@@ -89,13 +94,21 @@ export const PlaylistSearchPill = ({ isVisible }: { isVisible: boolean }) => {
           autoCorrect={false}
           autoCapitalize='none'
           returnKeyType='search'
-          onChangeText={setQuery}
           placeholder={PLACEHOLDER}
           maxLength={INPUT_LIMITS.search}
-          onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           accessibilityLabel={SEARCH_LABEL}
+          selection={selectionControl.selection}
           placeholderTextColor={currentTheme.textMuted}
+          onSelectionChange={selectionControl.clearSelection}
+          onChangeText={text => {
+            selectionControl.clearSelection()
+            setQuery(text)
+          }}
+          onFocus={() => {
+            setFocused(true)
+            if (!isQueryEmpty) selectionControl.selectAll(query.length)
+          }}
           style={[
             styles.input,
             Platform.OS === 'web' && styles.webInputOutline,

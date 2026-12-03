@@ -221,6 +221,33 @@ describe('<PlaylistSearchPill>', () => {
     expect(mockDismissSearchField).toHaveBeenCalled()
   })
 
+  test('focusing a populated field selects all text and a selection change frees the caret', async () => {
+    const ctx = createCtx()
+
+    await act(async () => {
+      playlistSearchQueryAtom(ctx, 'Пётр')
+    })
+    const { getByPlaceholderText } = await renderWithProviders(<PlaylistSearchPill isVisible />, {
+      ctx,
+    })
+
+    await act(async () => {
+      fireEvent(getByPlaceholderText(PLACEHOLDER), 'focus')
+    })
+
+    expect(getByPlaceholderText(PLACEHOLDER).props.selection).toEqual({ end: 4, start: 0 })
+
+    // The input reports a caret move (the programmatic echo or a user tap): the
+    // forced range is released so the platform caret owns the field again.
+    await act(async () => {
+      fireEvent(getByPlaceholderText(PLACEHOLDER), 'selectionChange', {
+        nativeEvent: { selection: { end: 2, start: 2 } },
+      })
+    })
+
+    expect(getByPlaceholderText(PLACEHOLDER).props.selection).toBeUndefined()
+  })
+
   test('field text and icons follow the glass lightness', async () => {
     mockUseTheme.mockReturnValue({ currentTheme: LightTheme, isLight: true })
     const light = await renderWithProviders(<PlaylistSearchPill isVisible />)

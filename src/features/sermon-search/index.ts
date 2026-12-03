@@ -3,6 +3,7 @@ export { fetchPlaylistSearchPage, fetchSermonSearchPage } from './lib/searchSour
 export { useCloseSearch } from './lib/useCloseSearch'
 export { useIsSearchFieldVisible } from './lib/useIsSearchFieldVisible'
 export { useOpenSearch } from './lib/useOpenSearch'
+export { useSearchBarSelection } from './lib/useSearchBarSelection'
 export { useSearchSuggestions } from './lib/useSearchSuggestions'
 export { useSearchUrlSync } from './lib/useSearchUrlSync'
 export { useSermonPlayback } from './lib/useSermonPlayback'
