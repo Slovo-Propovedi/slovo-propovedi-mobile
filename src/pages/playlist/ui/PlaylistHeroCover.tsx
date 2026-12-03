@@ -1,25 +1,24 @@
-import { BlurTargetView, BlurView } from 'expo-blur'
-import { useRef } from 'react'
-import { StyleSheet, View, type ViewInstance } from 'react-native'
-import { CoverImage, DarkScrim } from 'shared/ui'
+import { StyleSheet, View } from 'react-native'
+import { CoverImage } from 'shared/ui'
 
-const BLUR_INTENSITY = 70
+// Render-time native blur on the cover artwork. expo-image takes the radius in
+// points; 24 approximates the visual weight of the old `BlurView` intensity 70
+// (heavy). It blurs the artwork pixels themselves, with no tint, overlay or wash,
+// so the cover keeps the image's true colors and matches the raw page dominant.
+const COVER_BLUR_RADIUS = 24
 
 /**
- * Blurred artwork cover. The upper part stays clear; the info block's gradient
- * ramps over the lower part and across the seam, so the cover itself carries no
- * bottom fade. The frame is taller than the visible cover by `reserveHeight` and
- * pulled above its layout slot by the same amount, so the extra top band is
- * cropped beyond the screen at rest and slides into view as the pull translates
- * the header down — the visible top edge stays flush and no gap opens above the
- * cover. The blur keeps the neutral `tint='default'`: expo-blur has no
- * tint-free mode, and on iOS `default` and `regular` are the same `.regular`
- * material, while on Android/web `default` adds the lightest neutral haze
- * (`regular` would add a much stronger gray wash). The cover's darkening moved
- * to the shared `DarkScrim` above the blur, the same layer the page background
- * uses. The blur stack keeps the platform rule from the theme docs: the
- * `BlurView` must be a SIBLING of the `BlurTargetView`, never its child,
- * otherwise the Android 12+ dimezis blur captures itself.
+ * Blurred artwork cover. The artwork is rendered once through `CoverImage` with
+ * a native `blurRadius`, so the blur is part of the image paint: there is no
+ * `BlurView`, no tint and no darkening scrim above it. The blurred image keeps
+ * the artwork's real colors, and the page background / hero gradient use the raw
+ * dominant from the same image, so the two match by construction.
+ *
+ * The frame is taller than the visible cover by `reserveHeight` and pulled above
+ * its layout slot by the same amount, so the extra top band is cropped beyond the
+ * screen at rest and slides into view as the pull translates the header down —
+ * the visible top edge stays flush and no gap opens above the cover. The fallback
+ * artwork (`IMAGE_PLACEHOLDER`) goes through the same blur.
  * @param props - Artwork URI, visible cover height and the top pull reserve.
  * @param props.artwork - Artwork URI, or null/undefined without artwork.
  * @param props.height - Visible cover height in dp.
@@ -33,25 +32,11 @@ export const PlaylistHeroCover = ({
   artwork: null | string | undefined
   height: number
   reserveHeight: number
-}) => {
-  const blurTargetRef = useRef<ViewInstance>(null)
-
-  return (
-    <View style={[styles.cover, { height: height + reserveHeight, marginTop: -reserveHeight }]}>
-      <BlurTargetView ref={blurTargetRef} style={styles.layer}>
-        <CoverImage eager uri={artwork} style={styles.image} />
-      </BlurTargetView>
-      <BlurView
-        tint='default'
-        style={styles.layer}
-        intensity={BLUR_INTENSITY}
-        blurTarget={blurTargetRef}
-        blurMethod='dimezisBlurViewSdk31Plus'
-      />
-      <DarkScrim />
-    </View>
-  )
-}
+}) => (
+  <View style={[styles.cover, { height: height + reserveHeight, marginTop: -reserveHeight }]}>
+    <CoverImage eager uri={artwork} style={styles.image} blurRadius={COVER_BLUR_RADIUS} />
+  </View>
+)
 
 const styles = StyleSheet.create({
   cover: {
@@ -60,12 +45,5 @@ const styles = StyleSheet.create({
   image: {
     height: '100%',
     width: '100%',
-  },
-  layer: {
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
-    right: 0,
-    top: 0,
   },
 })

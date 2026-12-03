@@ -12,4 +12,4 @@ Web: keyboard overlays
 Dividers, row dots
 Playlist: no flash, search grows on pull, taller hero, 48dp islands, rows follow
 Back island: no jump
-Playlist: one scrim
+Playlist: blur-only

@@ -74,24 +74,3 @@ export const withAlpha = (color: ColorValue, alpha: number): ColorValue => {
 
   return `rgba(${rgba.red}, ${rgba.green}, ${rgba.blue}, ${alpha})`
 }
-
-/**
- * Composites an OPAQUE color under a black layer of the given alpha. This is
- * the color a flat black scrim leaves behind (channel × (1 − alpha)), used when
- * an opaque layer above the scrim must paint the same result the scrimmed plane
- * shows below it. Values that cannot be parsed are returned unchanged, matching
- * `withAlpha`'s safe fallback.
- * @param color - Opaque theme color value.
- * @param alpha - Opacity of the black layer in the 0..1 range.
- */
-export const compositeOverBlack = (color: ColorValue, alpha: number): ColorValue => {
-  const rgba = parseColor(color)
-
-  if (!rgba) return color
-
-  const scale = 1 - alpha
-
-  return `rgba(${Math.round(rgba.red * scale)}, ${Math.round(rgba.green * scale)}, ${Math.round(
-    rgba.blue * scale,
-  )}, 1)`
-}

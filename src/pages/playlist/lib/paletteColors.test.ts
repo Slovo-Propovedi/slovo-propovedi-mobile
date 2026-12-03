@@ -111,12 +111,4 @@ describe('derivePaletteColors', () => {
     expect(derivePaletteColors('#d9d9d9').text).toBe('#ffffff')
     expect(derivePaletteColors('#dcdcdc').text).toBe('#1a1a1a')
   })
-
-  test('keeps deriving contrast from the raw dominant under the uniform page scrim', () => {
-    // The shared DarkScrim darkens every background plane by the same alpha and
-    // sits under the text; it never enters the derivation, so the 0.7 boundary
-    // above still keys off the raw artwork color.
-    expect(derivePaletteColors('#d9d9d9').text).toBe('#ffffff')
-    expect(derivePaletteColors('#dcdcdc').text).toBe('#1a1a1a')
-  })
 })

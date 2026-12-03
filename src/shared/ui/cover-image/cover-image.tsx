@@ -37,6 +37,7 @@ const getTransition = (duration: number): ImageTransition | number =>
 // forwards them to the native image view on Android. Overlays are therefore rendered
 // as siblings above an absolutely-positioned image inside a clipping container.
 export const CoverImage = ({
+  blurRadius,
   children,
   eager = false,
   imageStyle,
@@ -45,6 +46,7 @@ export const CoverImage = ({
   transition = 200,
   uri,
 }: {
+  blurRadius?: number
   children?: ReactNode
   eager?: boolean
   imageStyle?: StyleProp<ImageStyle>
@@ -65,6 +67,7 @@ export const CoverImage = ({
           testID={testID}
           contentFit='cover'
           onLoad={slot.loaded}
+          blurRadius={blurRadius}
           cachePolicy='memory-disk'
           source={{ uri: cover.source }}
           recyclingKey={uri || undefined}

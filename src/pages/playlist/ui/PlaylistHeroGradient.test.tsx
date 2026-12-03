@@ -1,7 +1,6 @@
 import { act, render } from '@testing-library/react-native'
 import { type ReactNode } from 'react'
 import { type StyleProp, StyleSheet, type ViewStyle } from 'react-native'
-import { getScrimmedColor } from 'shared/ui/dark-scrim'
 import { withAlpha } from 'shared/ui/theme'
 import { HERO_GRADIENT_OVERLAP } from '../lib/heroGradient'
 import { PlaylistHeroGradient } from './PlaylistHeroGradient'
@@ -70,11 +69,7 @@ jest.mock('react-native-reanimated', () => {
 const RESOLVED_COLOR = '#123456'
 const NEXT_COLOR = '#abcdef'
 
-const resolvedStops = (color: string) => {
-  const scrimmed = getScrimmedColor(color)
-
-  return [withAlpha(scrimmed, 0), withAlpha(scrimmed, 0.8), scrimmed]
-}
+const resolvedStops = (color: string) => [withAlpha(color, 0), withAlpha(color, 0.8), color]
 const GRADIENT_LOCATIONS = [0, 0.4, 1]
 
 describe('<PlaylistHeroGradient>', () => {

@@ -30,6 +30,12 @@ describe('<CoverImage>', () => {
     })
   })
 
+  test('forwards blurRadius to the native image', async () => {
+    await renderWithProviders(<CoverImage uri={URI_STUB} testID='cover' blurRadius={24} />)
+
+    expect(screen.getByTestId('cover').props.blurRadius).toBe(24)
+  })
+
   test('forwards an explicit transition override', async () => {
     await renderWithProviders(<CoverImage transition={0} uri={URI_STUB} testID='cover' />)
 

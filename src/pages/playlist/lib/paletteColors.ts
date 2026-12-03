@@ -6,9 +6,9 @@ const DARK_TEXT = '#1a1a1a'
 // White is the default on artwork; dark text is the exception for clearly light
 // or pastel dominants. At 0.7 #d9d9d9 (L≈0.694) still gets white while #dcdcdc
 // (L≈0.716) flips to dark, so pink, orange, teal and brown dominants all keep
-// white text instead of turning muddy. The shared page scrim is a uniform black
-// layer under the text, never an input here: derivation stays on the raw
-// dominant, so its 0.7 boundary does not move with the scrim.
+// white text instead of turning muddy. Derivation stays on the raw dominant: the
+// blurred cover and the background keep the artwork's true colors, so no overlay
+// darkens the plane under the text and the boundary needs no adjustment.
 const LIGHT_THRESHOLD = 0.7
 const LIGHT_TEXT = '#ffffff'
 const MUTED_ALPHA = 0.75

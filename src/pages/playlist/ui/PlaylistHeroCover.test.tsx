@@ -1,44 +1,54 @@
 import { render } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
 import { PlaylistHeroCover } from './PlaylistHeroCover'
 
-const mockBlurProps: { intensity?: number; tint?: string }[] = []
-
-jest.mock('expo-blur', () => {
-  const { View: MockView } = jest.requireActual('react-native')
-
-  return {
-    BlurTargetView: MockView,
-    BlurView: (props: { intensity?: number; tint?: string }) => {
-      mockBlurProps.push(props)
-
-      return <MockView testID='blur-view' />
-    },
-  }
-})
+const mockCoverProps: { blurRadius?: number; uri?: null | string }[] = []
 
 jest.mock('shared/ui', () => {
   const { View: MockView } = jest.requireActual('react-native')
 
   return {
-    CoverImage: () => <MockView />,
-    DarkScrim: () => <MockView testID='dark-scrim' />,
+    CoverImage: (props: { blurRadius?: number; uri?: null | string }) => {
+      mockCoverProps.push(props)
+
+      return <MockView testID='cover' />
+    },
   }
 })
 
-const renderCover = () =>
-  render(<PlaylistHeroCover height={300} artwork='art' reserveHeight={40} />)
+const renderCover = (artwork: null | string | undefined = 'art') =>
+  render(<PlaylistHeroCover height={300} artwork={artwork} reserveHeight={40} />)
 
 describe('<PlaylistHeroCover>', () => {
   beforeEach(() => {
-    mockBlurProps.length = 0
+    mockCoverProps.length = 0
   })
 
-  test('keeps the blur but moves the darkening to the shared scrim', async () => {
+  test('renders the artwork through one natively blurred cover image', async () => {
     const { getAllByTestId } = await renderCover()
 
-    expect(mockBlurProps).toHaveLength(1)
-    expect(mockBlurProps[0].tint).toBe('default')
-    expect(mockBlurProps[0].intensity).toBe(70)
-    expect(getAllByTestId('dark-scrim')).toHaveLength(1)
+    expect(mockCoverProps).toHaveLength(1)
+    expect(mockCoverProps[0]).toMatchObject({ blurRadius: 24, uri: 'art' })
+    expect(getAllByTestId('cover')).toHaveLength(1)
+  })
+
+  test('blurs the fallback artwork through the same pipeline', async () => {
+    await renderCover(null)
+
+    expect(mockCoverProps).toHaveLength(1)
+    expect(mockCoverProps[0]).toMatchObject({ blurRadius: 24, uri: null })
+  })
+
+  test('keeps the pull reserve crop geometry', async () => {
+    const { toJSON } = await renderCover()
+    const root = toJSON()
+
+    if (!root || Array.isArray(root)) throw new Error('expected a single cover root')
+
+    expect(StyleSheet.flatten(root.props.style)).toMatchObject({
+      height: 340,
+      marginTop: -40,
+      overflow: 'hidden',
+    })
   })
 })
