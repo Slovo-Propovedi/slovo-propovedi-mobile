@@ -2,7 +2,6 @@ import { act, fireEvent } from '@testing-library/react-native'
 import { type ReactNode } from 'react'
 import { coversMocks } from 'shared/api/generated'
 import { renderWithProviders } from 'shared/mocks'
-import { useAdminFiles } from '../lib/useAdminFiles'
 import { useFileUpload } from '../lib/useFileUpload'
 import { CoverPicker } from './CoverPicker'
 
@@ -22,14 +21,11 @@ jest.mock('shared/ui', () => ({
   CoverImage: ({ children }: { children?: ReactNode }) => children,
 }))
 
-jest.mock('../lib/useAdminFiles', () => ({ useAdminFiles: jest.fn() }))
 jest.mock('../lib/useFileUpload', () => ({ useFileUpload: jest.fn() }))
 
-const mockedUseAdminFiles = useAdminFiles as jest.MockedFunction<typeof useAdminFiles>
 const mockedUseFileUpload = useFileUpload as jest.MockedFunction<typeof useFileUpload>
 
 const PICK_LABEL = 'Выбрать обложку'
-const LIBRARY_TAB = 'Библиотека'
 const SEARCH_LABEL = 'Поиск обложек по названию'
 const UPLOAD_LABEL = 'Загрузить изображение'
 const REMOVE_LABEL = 'Убрать обложку'
@@ -37,14 +33,6 @@ const REMOVED_SEARCH_LABEL = 'Найти обложку'
 const COVER_LABEL = 'Пасха 2026'
 const COVER_URL = 'https://cdn.test/cover.png'
 const UPLOADED_URL = 'https://cdn.test/uploaded.png'
-
-const libraryFile = {
-  fileName: 'cover.png',
-  fileUrl: COVER_URL,
-  lastModified: null,
-  size: null,
-  used: false,
-}
 
 const idleUpload = {
   error: null,
@@ -76,47 +64,24 @@ const openSearch = async (screen: Awaited<ReturnType<typeof renderPicker>>) => {
   return screen.findByLabelText(SEARCH_LABEL)
 }
 
-const openLibrary = async (screen: Awaited<ReturnType<typeof renderPicker>>) => {
-  await openSearch(screen)
-  await act(async () => {
-    fireEvent.press(screen.getByRole('tab', { name: LIBRARY_TAB }))
-  })
-}
-
 describe('<CoverPicker>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
-    mockedUseAdminFiles.mockReturnValue({ files: [libraryFile], isError: false, isLoading: false })
     mockedUseFileUpload.mockReturnValue(idleUpload)
     mockFetchCoversPage.mockResolvedValue({ items: [], limit: 30, offset: 0, total: 0 })
   })
 
-  test('opens the modal in cover-search mode with the search field focused', async () => {
+  test('opens a pure cover-search modal with the search field focused', async () => {
     const screen = await renderPicker()
 
     const searchInput = await openSearch(screen)
 
     expect(searchInput.props.autoFocus).toBe(true)
-    expect(screen.queryByLabelText(libraryFile.fileName)).toBeNull()
+    expect(screen.queryByRole('tab')).toBeNull()
     expect(screen.queryByLabelText(REMOVED_SEARCH_LABEL)).toBeNull()
   })
 
-  test('switches to the file library inside the modal and creates a cover from the picked file', async () => {
-    const cover = coversMocks.getCoversControllerCreateResponseMock({ id: 'cover-1' })
-    mockCreateCover.mockResolvedValue(cover)
-    const onChange = jest.fn()
-    const screen = await renderPicker({ onChange })
-
-    await openLibrary(screen)
-    await act(async () => {
-      fireEvent.press(screen.getByLabelText(libraryFile.fileName))
-    })
-
-    expect(onChange).toHaveBeenCalledWith({ artwork: COVER_URL, coverId: 'cover-1' })
-    expect(mockCreateCover).toHaveBeenCalledWith({ fileName: libraryFile.fileName })
-  })
-
-  test('uploads a new image from the library mode', async () => {
+  test('keeps the upload button in the field and creates a cover from an uploaded image', async () => {
     const cover = coversMocks.getCoversControllerCreateResponseMock({ id: 'cover-2' })
     mockCreateCover.mockResolvedValue(cover)
     mockedUseFileUpload.mockImplementation((_kind, onUploaded) => ({
@@ -126,13 +91,13 @@ describe('<CoverPicker>', () => {
     const onChange = jest.fn()
     const screen = await renderPicker({ onChange })
 
-    await openLibrary(screen)
     await act(async () => {
       fireEvent.press(screen.getByLabelText(UPLOAD_LABEL))
     })
 
     expect(onChange).toHaveBeenCalledWith({ artwork: UPLOADED_URL, coverId: 'cover-2' })
     expect(mockCreateCover).toHaveBeenCalledWith({ fileName: 'uploaded.png' })
+    expect(screen.queryByLabelText(SEARCH_LABEL)).toBeNull()
   })
 
   test('keeps manual URL entry artwork-only without creating a cover', async () => {
@@ -154,11 +119,10 @@ describe('<CoverPicker>', () => {
   })
 
   test('picks an existing cover from search without creating a duplicate', async () => {
-    const label = COVER_LABEL
     const existing = coversMocks.getCoversControllerCreateResponseMock({
       fileUrl: 'https://cdn.test/existing.png',
       id: 'existing-1',
-      label,
+      label: COVER_LABEL,
     })
     mockFetchCoversPage.mockResolvedValue({ items: [existing], limit: 30, offset: 0, total: 1 })
     const onChange = jest.fn()
@@ -166,7 +130,7 @@ describe('<CoverPicker>', () => {
 
     await openSearch(screen)
     await act(async () => {
-      fireEvent.press(await screen.findByLabelText(label))
+      fireEvent.press(await screen.findByLabelText(COVER_LABEL))
     })
 
     expect(onChange).toHaveBeenCalledWith({ artwork: existing.fileUrl, coverId: existing.id })

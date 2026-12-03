@@ -1,25 +1,24 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useState } from 'react'
-import { View } from 'react-native'
+import { ActivityIndicator, Text, View } from 'react-native'
 import { CoverImage } from 'shared/ui'
 import { EditableUrlField } from 'shared/ui/form'
 import { IconButton } from 'shared/ui/icon-button'
 import { COLORS, useTheme } from 'shared/ui/theme'
-import { useAdminFiles } from '../lib/useAdminFiles'
 import { type CoverChange, useCoverAttach } from '../lib/useCoverAttach'
 import { useFileUpload } from '../lib/useFileUpload'
 import { CoverPickerModal } from './CoverPickerModal'
 import { styles } from './styles'
 
 const PICK_LABEL = 'Выбрать обложку'
+const UPLOAD_LABEL = 'Загрузить изображение'
 const REMOVE_LABEL = 'Убрать обложку'
 const KIND = 'image'
 
-// Выбор обложки: одна кнопка открывает модалку сразу в поиске существующих
-// обложек (label/fileName), а библиотека изображений с загрузкой нового файла —
-// вторая вкладка той же модалки. Для файла из библиотеки или загрузки обложка
-// создаётся на сервере автоматически (`POST /covers`, идемпотентно по fileName);
-// ручной URL остаётся только строкой artwork, корзина на превью снимает coverId.
+// Выбор обложки: ручной URL, поиск существующих обложек (label/fileName),
+// загрузка нового изображения и удаление привязанной обложки. Выбор из поиска
+// только подставляет `coverId` и `artwork` без запросов; загрузка создаёт/находит
+// обложку автоматически (`POST /covers`, идемпотентно по fileName).
 export const CoverPicker = ({
   coverId,
   onChange,
@@ -31,17 +30,14 @@ export const CoverPicker = ({
 }) => {
   const { currentTheme } = useTheme()
   const [isOpen, setIsOpen] = useState(false)
-  const { files, isError: isFilesError, isLoading: isFilesLoading } = useAdminFiles(KIND)
   const { attachCover, error: coverError, isResolving } = useCoverAttach(onChange)
-
-  const attachAndClose = (fileName: string, fileUrl: string) =>
-    void attachCover(fileName, fileUrl).then(isAttached => isAttached && setIsOpen(false))
   const {
     error: uploadError,
     isUploading,
     pickAndUpload,
     progress,
-  } = useFileUpload(KIND, uploaded => attachAndClose(uploaded.fileName, uploaded.fileUrl))
+  } = useFileUpload(KIND, uploaded => void attachCover(uploaded.fileName, uploaded.fileUrl))
+  const error = coverError ?? uploadError
 
   return (
     <View>
@@ -63,27 +59,40 @@ export const CoverPicker = ({
         placeholder='https://…'
         onChangeText={artwork => onChange({ artwork, coverId: null })}
         actions={
-          <IconButton
-            disabled={isResolving}
-            onPress={() => setIsOpen(true)}
-            accessibilityLabel={PICK_LABEL}
-            accessibilityState={{ disabled: isResolving }}
-            Icon={<Ionicons size={20} name='image-outline' color={currentTheme.primary} />}
-          />
+          <View style={styles.fieldActions}>
+            <IconButton
+              disabled={isResolving}
+              onPress={() => setIsOpen(true)}
+              accessibilityLabel={PICK_LABEL}
+              accessibilityState={{ disabled: isResolving }}
+              Icon={<Ionicons size={20} name='image-outline' color={currentTheme.primary} />}
+            />
+            <IconButton
+              disabled={isUploading}
+              accessibilityLabel={UPLOAD_LABEL}
+              onPress={() => void pickAndUpload()}
+              accessibilityState={{ disabled: isUploading }}
+              Icon={
+                isUploading ? (
+                  <ActivityIndicator color={currentTheme.primary} />
+                ) : (
+                  <Ionicons size={20} name='cloud-upload-outline' color={currentTheme.primary} />
+                )
+              }
+            />
+          </View>
         }
       />
+      {isUploading ? (
+        <View style={[styles.progressTrack, { backgroundColor: currentTheme.surface }]}>
+          <View style={[styles.progressFill, { width: `${progress}%` }]} />
+        </View>
+      ) : null}
+      {error ? <Text style={[styles.hint, { color: currentTheme.primary }]}>{error}</Text> : null}
       {isOpen ? (
         <CoverPickerModal
-          files={files}
-          progress={progress}
-          isUploading={isUploading}
-          isFilesError={isFilesError}
-          onSelectFile={attachAndClose}
-          isFilesLoading={isFilesLoading}
           onClose={() => setIsOpen(false)}
-          error={coverError ?? uploadError}
-          onUpload={() => void pickAndUpload()}
-          onSelectCover={cover => {
+          onSelect={cover => {
             onChange({ artwork: cover.fileUrl, coverId: cover.id })
             setIsOpen(false)
           }}

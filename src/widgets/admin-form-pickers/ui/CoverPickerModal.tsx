@@ -1,122 +1,83 @@
-import { useState } from 'react'
-import { Text } from 'react-native'
+import { Text, TextInput, View } from 'react-native'
 import { type APITypes } from 'shared/api'
+import { INPUT_LIMITS } from 'shared/lib/validation/inputLimits'
 import { CoverImage } from 'shared/ui'
 import { useTheme } from 'shared/ui/theme'
 import { TouchableItem } from 'shared/ui/touchable-item'
 import { useCoverSearch } from '../lib/useCoverSearch'
 import { CoverGridRowSeparator } from './CoverGridRowSeparator'
-import { type CoverModalMode, CoverPickerModalHeader } from './CoverPickerModalHeader'
 import { LibraryModal } from './LibraryModal'
 import { styles } from './styles'
 
-const SEARCH_TITLE = 'Существующие обложки'
-const LIBRARY_TITLE = 'Библиотека изображений'
-const SEARCH_EMPTY = 'Обложек не найдено'
-const LIBRARY_EMPTY = 'Файлов нет'
-
-type CoverModalItem =
-  | { caption: string; cover: APITypes.CoverDto; kind: 'cover' }
-  | { caption: string; file: APITypes.FileMetadataDto; kind: 'file' }
-
-const toItems = (
-  mode: CoverModalMode,
-  covers: APITypes.CoverDto[],
-  files: APITypes.FileMetadataDto[],
-): CoverModalItem[] =>
-  mode === 'search'
-    ? covers.map(cover => ({ caption: cover.label ?? cover.fileName, cover, kind: 'cover' }))
-    : files.map(file => ({ caption: file.fileName, file, kind: 'file' }))
+const TITLE = 'Существующие обложки'
+const EMPTY = 'Обложек не найдено'
+const SEARCH_LABEL = 'Поиск обложек по названию'
+const SEARCH_PLACEHOLDER = 'Название или имя файла'
 
 /**
- * Модалка обложки: открывается в режиме поиска существующих обложек (label/fileName)
- * и переключается на библиотеку изображений с загрузкой нового файла.
- * @param props - Данные каталога, состояние загрузки и обработчики выбора.
- * @param props.error - Ошибка привязки/загрузки, показывается в шапке.
- * @param props.files - Изображения библиотеки файлов.
- * @param props.isFilesError - Ошибка загрузки библиотеки.
- * @param props.isFilesLoading - Идёт загрузка библиотеки.
- * @param props.isUploading - Идёт загрузка нового изображения.
+ * Поиск и выбор уже существующей обложки: сервер ищет по label и fileName.
+ * Выбор отдаёт саму обложку, вызывающий код подставляет её `fileUrl` и `id`
+ * без создания новой записи.
+ * @param props - Закрытие и обработчик выбора.
  * @param props.onClose - Закрывает модалку.
- * @param props.onSelectCover - Получает выбранную существующую обложку.
- * @param props.onSelectFile - Получает имя и URL файла из библиотеки.
- * @param props.onUpload - Запускает системный пикер и загрузку изображения.
- * @param props.progress - Прогресс загрузки нового изображения.
+ * @param props.onSelect - Получает выбранную обложку.
  */
 export const CoverPickerModal = ({
-  error,
-  files,
-  isFilesError,
-  isFilesLoading,
-  isUploading,
   onClose,
-  onSelectCover,
-  onSelectFile,
-  onUpload,
-  progress,
+  onSelect,
 }: {
-  error: null | string
-  files: APITypes.FileMetadataDto[]
-  isFilesError: boolean
-  isFilesLoading: boolean
-  isUploading: boolean
   onClose: () => void
-  onSelectCover: (cover: APITypes.CoverDto) => void
-  onSelectFile: (fileName: string, fileUrl: string) => void
-  onUpload: () => void
-  progress: number
+  onSelect: (cover: APITypes.CoverDto) => void
 }) => {
   const { currentTheme } = useTheme()
-  const [mode, setMode] = useState<CoverModalMode>('search')
   const search = useCoverSearch()
-  const isSearch = mode === 'search'
 
-  const renderItem = (item: CoverModalItem) => (
-    <TouchableItem
-      style={styles.coverCell}
-      accessibilityLabel={item.caption}
-      onPress={() =>
-        item.kind === 'cover'
-          ? onSelectCover(item.cover)
-          : onSelectFile(item.file.fileName, item.file.fileUrl)
-      }
-    >
-      <CoverImage
-        style={styles.gridImage}
-        imageStyle={styles.gridImage}
-        uri={item.kind === 'cover' ? item.cover.fileUrl : item.file.fileUrl}
-      />
-      <Text numberOfLines={2} style={[styles.coverCaption, { color: currentTheme.text }]}>
-        {item.caption}
-      </Text>
-    </TouchableItem>
-  )
+  const renderItem = (cover: APITypes.CoverDto) => {
+    const caption = cover.label ?? cover.fileName
+
+    return (
+      <TouchableItem
+        style={styles.coverCell}
+        accessibilityLabel={caption}
+        onPress={() => onSelect(cover)}
+      >
+        <CoverImage uri={cover.fileUrl} style={styles.gridImage} imageStyle={styles.gridImage} />
+        <Text numberOfLines={2} style={[styles.coverCaption, { color: currentTheme.text }]}>
+          {caption}
+        </Text>
+      </TouchableItem>
+    )
+  }
 
   return (
     <LibraryModal
       visible
+      title={TITLE}
       numColumns={3}
       onClose={onClose}
+      emptyMessage={EMPTY}
+      items={search.covers}
       renderItem={renderItem}
+      isError={search.isError}
+      isLoading={search.isLoading}
+      keyExtractor={cover => cover.id}
       itemSeparator={CoverGridRowSeparator}
-      items={toItems(mode, search.covers, files)}
-      title={isSearch ? SEARCH_TITLE : LIBRARY_TITLE}
-      isError={isSearch ? search.isError : isFilesError}
-      emptyMessage={isSearch ? SEARCH_EMPTY : LIBRARY_EMPTY}
-      isLoading={isSearch ? search.isLoading : isFilesLoading}
-      keyExtractor={item => (item.kind === 'cover' ? item.cover.id : item.file.fileName)}
       header={
-        <CoverPickerModalHeader
-          mode={mode}
-          error={error}
-          isSearch={isSearch}
-          progress={progress}
-          onUpload={onUpload}
-          query={search.query}
-          onModeChange={setMode}
-          isUploading={isUploading}
-          setQuery={search.setQuery}
-        />
+        <View style={styles.searchHeader}>
+          <TextInput
+            autoFocus
+            value={search.query}
+            onChangeText={search.setQuery}
+            placeholder={SEARCH_PLACEHOLDER}
+            accessibilityLabel={SEARCH_LABEL}
+            maxLength={INPUT_LIMITS.cover.search}
+            placeholderTextColor={currentTheme.placeholder}
+            style={[
+              styles.searchInput,
+              { borderColor: currentTheme.textMuted, color: currentTheme.text },
+            ]}
+          />
+        </View>
       }
     />
   )

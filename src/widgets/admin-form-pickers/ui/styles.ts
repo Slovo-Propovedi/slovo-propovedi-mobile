@@ -10,11 +10,6 @@ export const styles = StyleSheet.create({
   coverCell: {
     width: '31%',
   },
-  coverModalHeader: {
-    gap: INDENTS.low,
-    paddingBottom: INDENTS.low,
-    paddingHorizontal: INDENTS.medium,
-  },
   coverPreview: {
     borderRadius: RADIUSES.low,
     height: 140,
@@ -38,11 +33,6 @@ export const styles = StyleSheet.create({
   hint: {
     fontSize: FONT_SIZES.sm,
     marginTop: INDENTS.low,
-  },
-  libraryActions: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
   },
   libraryHeader: {
     alignItems: 'center',
@@ -70,19 +60,6 @@ export const styles = StyleSheet.create({
     fontWeight: '700',
     paddingVertical: INDENTS.medium,
   },
-  modeTab: {
-    borderBottomWidth: 2,
-    paddingBottom: INDENTS.lowest,
-    paddingTop: INDENTS.low,
-  },
-  modeTabLabel: {
-    fontSize: FONT_SIZES.base,
-    fontWeight: '600',
-  },
-  modeTabs: {
-    flexDirection: 'row',
-    gap: INDENTS.medium,
-  },
   progressFill: {
     backgroundColor: COLORS.primary,
     borderRadius: RADIUSES.low,
@@ -101,6 +78,10 @@ export const styles = StyleSheet.create({
     position: 'absolute',
     right: INDENTS.low,
     top: INDENTS.low,
+  },
+  searchHeader: {
+    paddingBottom: INDENTS.low,
+    paddingHorizontal: INDENTS.medium,
   },
   searchInput: {
     borderRadius: RADIUSES.low,
