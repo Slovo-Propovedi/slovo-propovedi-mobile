@@ -122,14 +122,26 @@ describe('<PlaylistTrackItem>', () => {
     expect(screen.queryByTestId(PROGRESS_BAR_TEST_ID)).toBeNull()
   })
 
-  test('forwards menuActions to TracksListItem', async () => {
+  test('builds menuActions once per stable builder', async () => {
     const menuActions = [
       { icon: 'checkmark-done' as const, onPress: jest.fn(), text: MARK_ACTION_TEXT },
     ]
+    const buildMenuActions = jest.fn(() => menuActions)
+    const element = (builder: typeof buildMenuActions) => (
+      <PlaylistTrackItem {...defaultProps} buildMenuActions={builder} />
+    )
 
-    await renderItem({ menuActions })
+    const { rerender } = await renderWithProviders(element(buildMenuActions))
 
     expect(screen.getByText(MARK_ACTION_TEXT)).toBeTruthy()
+    expect(buildMenuActions).toHaveBeenCalledTimes(1)
+
+    await rerender(element(buildMenuActions))
+    expect(buildMenuActions).toHaveBeenCalledTimes(1)
+
+    const nextBuilder = jest.fn(() => menuActions)
+    await rerender(element(nextBuilder))
+    expect(nextBuilder).toHaveBeenCalledTimes(1)
   })
 
   test('leads the row menu with «Добавить в избранное» for a non-favorite sermon', async () => {

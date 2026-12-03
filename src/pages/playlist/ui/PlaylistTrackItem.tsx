@@ -1,4 +1,4 @@
-import { memo, type ReactElement, useCallback } from 'react'
+import { memo, type ReactElement, useCallback, useMemo } from 'react'
 import { useTrackItemCache } from 'entities/offline-cache'
 import {
   type MenuActionItem,
@@ -14,6 +14,7 @@ export const PlaylistTrackItem = memo(
     audioUrl,
     backgroundColor,
     bindMenuOpener,
+    buildMenuActions,
     cacheActionOnboardingTargetIds,
     cacheTrigger,
     currentAudioId,
@@ -21,7 +22,6 @@ export const PlaylistTrackItem = memo(
     id,
     index,
     isPlaying,
-    menuActions,
     onPress,
     renderMenuItem,
     sermon,
@@ -35,6 +35,11 @@ export const PlaylistTrackItem = memo(
     /** Palette background color for the playlist variant's inverted badge. */
     backgroundColor?: string
     bindMenuOpener?: (controls: TrackListMenuControls) => void
+    /**
+     * Builds the row's context menu. Kept as a stable callback so the memoized
+     * row does not re-render for a freshly allocated actions array.
+     */
+    buildMenuActions?: (index: number) => MenuActionItem[] | undefined
     cacheActionOnboardingTargetIds?: { add: string; remove: string }
     cacheTrigger?: number
     currentAudioId?: string
@@ -42,7 +47,6 @@ export const PlaylistTrackItem = memo(
     id: string | undefined
     index: number
     isPlaying: boolean
-    menuActions?: MenuActionItem[]
     onPress: (index: number) => void
     renderMenuItem?: (row: ReactElement, item: MenuActionItem) => ReactElement
     sermon?: SermonShape
@@ -54,6 +58,7 @@ export const PlaylistTrackItem = memo(
     const handlePress = useCallback(() => onPress(index), [index, onPress])
     const cacheState = useTrackItemCache(audioUrl ?? undefined, cacheTrigger)
     const favoriteMenuAction = useFavoriteMenuAction(sermon, favoriteMenuOnboardingTargetId)
+    const menuActions = useMemo(() => buildMenuActions?.(index), [buildMenuActions, index])
 
     return (
       <TracksListItem

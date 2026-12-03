@@ -80,7 +80,7 @@ export const usePlaylistItemRenderer = ({
           cacheTrigger={cacheTrigger}
           currentAudioId={currentAudioId}
           backgroundColor={backgroundColor}
-          menuActions={buildMenuActions(index)}
+          buildMenuActions={buildMenuActions}
           storedProgress={progressMap.get(item.id ?? '')}
           bindMenuOpener={index === 0 ? bindRowMenu : undefined}
           renderMenuItem={index === 0 ? renderMenuRow : undefined}

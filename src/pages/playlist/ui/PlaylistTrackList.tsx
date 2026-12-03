@@ -14,6 +14,7 @@ import { GestureDetector, type GestureType } from 'react-native-gesture-handler'
 import Animated, { type SharedValue, type useAnimatedScrollHandler } from 'react-native-reanimated'
 import { useScreenChromePadding } from 'shared/ui/layout'
 import { INDENTS } from 'shared/ui/theme'
+import { PLAYLIST_LIST_TUNING } from './playlistListTuning'
 import { PlaylistPullBlock } from './PlaylistPullBlock'
 import { PlaylistPullFooterReserve } from './PlaylistPullFooterReserve'
 import { PlaylistTrackSeparator } from './PlaylistTrackSeparator'
@@ -93,10 +94,12 @@ export const PlaylistTrackList = forwardRef<
             style={style}
             onScroll={onScroll}
             scrollEventThrottle={16}
+            {...PLAYLIST_LIST_TUNING}
+            testID='playlist-track-list'
             renderItem={renderPulledItem}
             ItemSeparatorComponent={Separator}
             ListHeaderComponent={headerElement}
-            keyExtractor={item => item.id ?? ''}
+            keyExtractor={(item, index) => item.id || `playlist-track-${index}`}
             ListFooterComponent={
               <PlaylistPullFooterReserve contentPull={contentPull} reserveHeight={reserveHeight} />
             }

@@ -69,6 +69,23 @@ const footerHeights = (container: RenderResult['container']): number[] =>
     .map(node => Number(StyleSheet.flatten(node.props.style).height))
 
 describe('<PlaylistTrackList>', () => {
+  test('tunes the virtualization window like the offline list', async () => {
+    const { getByTestId } = await renderWithProviders(listElement())
+    const list = getByTestId('playlist-track-list')
+
+    expect(list.props.initialNumToRender).toBe(8)
+    expect(list.props.maxToRenderPerBatch).toBe(8)
+    expect(list.props.windowSize).toBe(7)
+  })
+
+  test('falls back to a unique key for a row without an id', async () => {
+    const { getByTestId } = await renderWithProviders(listElement())
+
+    expect(getByTestId('playlist-track-list').props.keyExtractor({ id: undefined }, 3)).toBe(
+      'playlist-track-3',
+    )
+  })
+
   test('moves every sermon row and its separator with the pull', async () => {
     const { container } = await renderWithProviders(listElement({ contentPull: 42 }))
 
