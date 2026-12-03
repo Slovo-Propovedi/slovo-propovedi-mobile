@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { type ReactElement, type ReactNode, useEffect } from 'react'
+import { type ComponentType, type ReactElement, type ReactNode, useEffect } from 'react'
 import { ActivityIndicator, BackHandler, FlatList, Text, View } from 'react-native'
 import { IconButton } from 'shared/ui/icon-button'
 import { Modal } from 'shared/ui/modal'
@@ -18,6 +18,7 @@ export const LibraryModal = <T,>({
   isError,
   isLoading,
   items,
+  itemSeparator,
   keyExtractor,
   numColumns = 1,
   onClose,
@@ -30,6 +31,7 @@ export const LibraryModal = <T,>({
   isError: boolean
   isLoading: boolean
   items: T[]
+  itemSeparator?: ComponentType
   keyExtractor: (item: T) => string
   numColumns?: number
   onClose: () => void
@@ -77,6 +79,7 @@ export const LibraryModal = <T,>({
           data={items}
           numColumns={numColumns}
           keyExtractor={keyExtractor}
+          ItemSeparatorComponent={itemSeparator}
           contentContainerStyle={styles.libraryList}
           renderItem={({ item }) => renderItem(item)}
           columnWrapperStyle={numColumns > 1 ? styles.libraryRow : undefined}

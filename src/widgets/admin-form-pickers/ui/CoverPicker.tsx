@@ -1,26 +1,25 @@
+import Ionicons from '@expo/vector-icons/Ionicons'
 import { useState } from 'react'
-import { Text, View } from 'react-native'
-import { type APITypes } from 'shared/api'
+import { View } from 'react-native'
 import { CoverImage } from 'shared/ui'
 import { EditableUrlField } from 'shared/ui/form'
-import { useTheme } from 'shared/ui/theme'
-import { TouchableItem } from 'shared/ui/touchable-item'
+import { IconButton } from 'shared/ui/icon-button'
+import { COLORS, useTheme } from 'shared/ui/theme'
 import { useAdminFiles } from '../lib/useAdminFiles'
 import { type CoverChange, useCoverAttach } from '../lib/useCoverAttach'
 import { useFileUpload } from '../lib/useFileUpload'
-import { CoverFieldActions } from './CoverFieldActions'
-import { CoverSearchModal } from './CoverSearchModal'
-import { LibraryModal } from './LibraryModal'
+import { CoverPickerModal } from './CoverPickerModal'
 import { styles } from './styles'
 
-const LIBRARY_TITLE = 'Библиотека изображений'
-const LIBRARY_EMPTY = 'Файлов нет'
+const PICK_LABEL = 'Выбрать обложку'
+const REMOVE_LABEL = 'Убрать обложку'
 const KIND = 'image'
 
-// Выбор обложки: ручной ввод URL, галерея изображений из библиотеки файлов и
-// загрузка нового изображения (multipart с прогрессом). Для файла из библиотеки
-// или загрузки обложка создаётся на сервере автоматически (`POST /covers`,
-// идемпотентно по fileName) — ручной URL остаётся только строкой artwork.
+// Выбор обложки: одна кнопка открывает модалку сразу в поиске существующих
+// обложек (label/fileName), а библиотека изображений с загрузкой нового файла —
+// вторая вкладка той же модалки. Для файла из библиотеки или загрузки обложка
+// создаётся на сервере автоматически (`POST /covers`, идемпотентно по fileName);
+// ручной URL остаётся только строкой artwork, корзина на превью снимает coverId.
 export const CoverPicker = ({
   coverId,
   onChange,
@@ -32,34 +31,31 @@ export const CoverPicker = ({
 }) => {
   const { currentTheme } = useTheme()
   const [isOpen, setIsOpen] = useState(false)
-  const [isSearchOpen, setIsSearchOpen] = useState(false)
-  const { files, isError, isLoading } = useAdminFiles(KIND)
+  const { files, isError: isFilesError, isLoading: isFilesLoading } = useAdminFiles(KIND)
   const { attachCover, error: coverError, isResolving } = useCoverAttach(onChange)
 
-  const selectCover = (fileName: string, fileUrl: string) =>
+  const attachAndClose = (fileName: string, fileUrl: string) =>
     void attachCover(fileName, fileUrl).then(isAttached => isAttached && setIsOpen(false))
-  const selectExistingCover = (cover: APITypes.CoverDto) => {
-    onChange({ artwork: cover.fileUrl, coverId: cover.id })
-    setIsSearchOpen(false)
-  }
   const {
     error: uploadError,
     isUploading,
     pickAndUpload,
     progress,
-  } = useFileUpload(KIND, uploaded => void attachCover(uploaded.fileName, uploaded.fileUrl))
-  const isBusy = isUploading || isResolving
-  const error = coverError ?? uploadError
+  } = useFileUpload(KIND, uploaded => attachAndClose(uploaded.fileName, uploaded.fileUrl))
 
   return (
     <View>
       {value ? (
-        <CoverImage
-          eager
-          uri={value}
-          style={styles.coverPreview}
-          imageStyle={styles.coverPreview}
-        />
+        <CoverImage eager uri={value} style={styles.coverPreview} imageStyle={styles.coverPreview}>
+          {coverId !== null ? (
+            <IconButton
+              style={styles.removeOverlay}
+              accessibilityLabel={REMOVE_LABEL}
+              onPress={() => onChange({ artwork: value, coverId: null })}
+              Icon={<Ionicons size={20} name='trash-outline' color={COLORS.white} />}
+            />
+          ) : null}
+        </CoverImage>
       ) : null}
       <EditableUrlField
         value={value}
@@ -67,48 +63,30 @@ export const CoverPicker = ({
         placeholder='https://…'
         onChangeText={artwork => onChange({ artwork, coverId: null })}
         actions={
-          <CoverFieldActions
-            isBusy={isBusy}
-            coverId={coverId}
-            isUploading={isUploading}
-            onOpenLibrary={() => setIsOpen(true)}
-            onUpload={() => void pickAndUpload()}
-            onOpenSearch={() => setIsSearchOpen(true)}
-            onRemove={() => onChange({ artwork: value, coverId: null })}
+          <IconButton
+            disabled={isResolving}
+            onPress={() => setIsOpen(true)}
+            accessibilityLabel={PICK_LABEL}
+            accessibilityState={{ disabled: isResolving }}
+            Icon={<Ionicons size={20} name='image-outline' color={currentTheme.primary} />}
           />
         }
       />
-      {isUploading ? (
-        <View style={[styles.progressTrack, { backgroundColor: currentTheme.surface }]}>
-          <View style={[styles.progressFill, { width: `${progress}%` }]} />
-        </View>
-      ) : null}
-      {error ? <Text style={[styles.hint, { color: currentTheme.primary }]}>{error}</Text> : null}
-      <LibraryModal
-        items={files}
-        numColumns={3}
-        visible={isOpen}
-        isError={isError}
-        isLoading={isLoading}
-        title={LIBRARY_TITLE}
-        emptyMessage={LIBRARY_EMPTY}
-        onClose={() => setIsOpen(false)}
-        keyExtractor={file => file.fileName}
-        renderItem={file => (
-          <TouchableItem
-            style={styles.gridCell}
-            accessibilityLabel={file.fileName}
-            onPress={() => void selectCover(file.fileName, file.fileUrl)}
-          >
-            <CoverImage uri={file.fileUrl} style={styles.gridImage} imageStyle={styles.gridImage} />
-          </TouchableItem>
-        )}
-      />
-      {isSearchOpen ? (
-        <CoverSearchModal
-          visible
-          onSelect={selectExistingCover}
-          onClose={() => setIsSearchOpen(false)}
+      {isOpen ? (
+        <CoverPickerModal
+          files={files}
+          progress={progress}
+          isUploading={isUploading}
+          isFilesError={isFilesError}
+          onSelectFile={attachAndClose}
+          isFilesLoading={isFilesLoading}
+          onClose={() => setIsOpen(false)}
+          error={coverError ?? uploadError}
+          onUpload={() => void pickAndUpload()}
+          onSelectCover={cover => {
+            onChange({ artwork: cover.fileUrl, coverId: cover.id })
+            setIsOpen(false)
+          }}
         />
       ) : null}
     </View>

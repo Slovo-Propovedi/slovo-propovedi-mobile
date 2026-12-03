@@ -2,6 +2,19 @@ import { StyleSheet } from 'react-native'
 import { COLORS, FONT_SIZES, INDENTS, RADIUSES } from 'shared/ui/theme'
 
 export const styles = StyleSheet.create({
+  coverCaption: {
+    fontSize: FONT_SIZES.sm,
+    lineHeight: 16,
+    marginTop: INDENTS.lowest,
+  },
+  coverCell: {
+    width: '31%',
+  },
+  coverModalHeader: {
+    gap: INDENTS.low,
+    paddingBottom: INDENTS.low,
+    paddingHorizontal: INDENTS.medium,
+  },
   coverPreview: {
     borderRadius: RADIUSES.low,
     height: 140,
@@ -13,19 +26,23 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: INDENTS.lowest,
   },
-  gridCell: {
+  gridImage: {
     aspectRatio: 1,
     borderRadius: RADIUSES.low,
     overflow: 'hidden',
-    width: '31%',
-  },
-  gridImage: {
-    height: '100%',
     width: '100%',
+  },
+  gridRowSeparator: {
+    height: INDENTS.low,
   },
   hint: {
     fontSize: FONT_SIZES.sm,
     marginTop: INDENTS.low,
+  },
+  libraryActions: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
   },
   libraryHeader: {
     alignItems: 'center',
@@ -53,6 +70,19 @@ export const styles = StyleSheet.create({
     fontWeight: '700',
     paddingVertical: INDENTS.medium,
   },
+  modeTab: {
+    borderBottomWidth: 2,
+    paddingBottom: INDENTS.lowest,
+    paddingTop: INDENTS.low,
+  },
+  modeTabLabel: {
+    fontSize: FONT_SIZES.base,
+    fontWeight: '600',
+  },
+  modeTabs: {
+    flexDirection: 'row',
+    gap: INDENTS.medium,
+  },
   progressFill: {
     backgroundColor: COLORS.primary,
     borderRadius: RADIUSES.low,
@@ -64,6 +94,13 @@ export const styles = StyleSheet.create({
     marginTop: INDENTS.low,
     overflow: 'hidden',
     width: '100%',
+  },
+  removeOverlay: {
+    backgroundColor: 'rgba(0, 0, 0, 0.55)',
+    borderRadius: RADIUSES.round,
+    position: 'absolute',
+    right: INDENTS.low,
+    top: INDENTS.low,
   },
   searchInput: {
     borderRadius: RADIUSES.low,
