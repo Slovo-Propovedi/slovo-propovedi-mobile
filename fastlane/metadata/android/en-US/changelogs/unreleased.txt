@@ -5,3 +5,5 @@ Lists/history: flat, 24dp, cap
 Bar/mini-player: scroll, text
 Web: keys; deep links prod
 Admin: cover labels + search, catalog/editor, tools
+
+Playlist: instant open, faster tab return

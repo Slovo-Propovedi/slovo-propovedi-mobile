@@ -80,9 +80,9 @@
 
 ## Передача параметров
 
-Параметры передаются **строками** через `router.push({ pathname, params })` (не JSON — полный объект экран резолвит сам):
+Параметры передаются **строками** через `router.push({ pathname, params })` (не JSON — полный объект экран либо получает из session-handoff, либо резолвит сам):
 
-- `/listen/playlist?playlist=<UUID>` — `navigateToPlaylist` передаёт только `playlist.id`, полный `PlaylistData` экран достаёт через `usePlaylistById` (секции → кэш → API, см. [../screens/playlist.md](../screens/playlist.md));
+- `/listen/playlist?playlist=<UUID>` — параметр остаётся **только id** (deep links и восстановление стека не меняются), но вызывающий уже держит полный `PlaylistData`: `navigateToPlaylist` кладёт его в session-scoped `playlistHandoffAtom` (`entities/playlist/playlistHandoff.ts`), и экран рисует контент с первого кадра (см. [../screens/playlist.md](../screens/playlist.md) → «Откуда данные»). Handoff — ограниченная карта (8 последних плейлистов), заполняется из слайдеров «Слушать», выдачи поиска, списка секции и «Моих плейлистов»; для строк без полного объекта (`playlist-list`) плейлист берётся из уже загруженной секции. Пустой handoff (стаб без проповедей) не сохраняется — id резолвится прежней цепочкой;
 - `/listen/playlist-edit?playlist=<UUID>` — карандаш в шапке экрана плейлиста (`PlaylistHeaderActions`) передаёт `playlist.id`; экран редактирования берёт плейлист из `myPlaylistsAtom` (см. [../screens/playlist-edit.md](../screens/playlist-edit.md));
 - `/listen/playlist-list?sectionId=<строка>` — `navigateToPlaylistList` (параметр `title` в URL не передаётся, заголовок берётся из резолвнутого раздела);
 - `/listen/preacher?artist=<имя>` — `useSearchNavigation` (`src/pages/search/lib/useSearchNavigation.ts`) передаёт только имя проповедника; экран парсит его (trim, непустое, ≤ 200 символов) и сам грузит проповеди (см. [../screens/preacher.md](../screens/preacher.md));
@@ -90,7 +90,7 @@
 
 Хелперы навигации:
 
-- `useListenNavigation.ts` (`src/pages/listen/lib/`) — `navigateToPlaylist`, `navigateToPlaylistList`, `navigateToMyPlaylists`;
+- `useListenNavigation.ts` (`src/pages/listen/lib/`) — `navigateToPlaylist` (кладёт handoff), `navigateToPlaylistList`, `navigateToMyPlaylists`;
 - `useSearchNavigation.ts` (`src/pages/search/lib/`) — `navigateToPlaylist`, `navigateToPreacher` (пушат `/search/playlist`, `/search/preacher` внутри маршрута `search`, поверх живой сессии выдачи);
 - `useReadNavigation.ts` (`src/pages/read/lib/`) — `navigateToBookReader` (`/read/book-reader`), `navigateToBooksList` (`/read/books-list`);
 - `src/shared/routing/` — `useColdStartLinkRecovery.ts` (Android-only safety net холодного старта, см. «Android App Links» ниже), `launchPath.ts` (pure-хелперы разбора launch URL: `extractLaunchPath`, `shouldAttemptRecovery`), `rootStackScreens.ts` (`SUB_SCREENS` корневого стека), `useHeaderTitle.ts`.
