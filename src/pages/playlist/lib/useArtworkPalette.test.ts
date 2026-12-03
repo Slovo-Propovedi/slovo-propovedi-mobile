@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { act, waitFor } from '@testing-library/react-native'
 import { ImageManipulator } from 'expo-image-manipulator'
 import { getColors } from 'react-native-image-colors'
+import { buildLocalPlaylist, FAVORITES_PLAYLIST } from 'entities/playlist'
 import { ARTWORK_PALETTE_CACHE } from 'shared/config'
 import { getSharedTestCtx, mockConsole, renderHookWithProviders } from 'shared/mocks'
 import { artworkPaletteCacheAtom, hydrateArtworkPaletteCache } from 'shared/model'
@@ -72,6 +73,35 @@ describe('useArtworkPalette', () => {
     expect(nullResult.current).toEqual(BRAND_PALETTE)
     expect(undefinedResult.current).toEqual(BRAND_PALETTE)
     expect(mockGetColors).not.toHaveBeenCalled()
+  })
+
+  test('treats an empty-string artwork as no artwork', async () => {
+    const { result } = await renderHookWithProviders(() => useArtworkPalette(''))
+
+    expect(result.current).toEqual(BRAND_PALETTE)
+    expect(mockGetColors).not.toHaveBeenCalled()
+  })
+
+  test('paints the brand palette for a custom local playlist without artwork', async () => {
+    const local = {
+      id: 'custom-abcdef0123456789',
+      sermonIds: [],
+      sermons: [],
+      title: 'Импортированный плейлист',
+    }
+    const { artwork } = buildLocalPlaylist(local, new Map())
+    const { result } = await renderHookWithProviders(() => useArtworkPalette(artwork))
+
+    expect(artwork).toBeNull()
+    expect(result.current).toEqual(BRAND_PALETTE)
+  })
+
+  test('paints the brand palette for the favorites playlist', async () => {
+    const { artwork } = buildLocalPlaylist(FAVORITES_PLAYLIST, new Map())
+    const { result } = await renderHookWithProviders(() => useArtworkPalette(artwork))
+
+    expect(artwork).toBeNull()
+    expect(result.current).toEqual(BRAND_PALETTE)
   })
 
   test('paints the dark neutral base while a first-ever extraction is pending', async () => {

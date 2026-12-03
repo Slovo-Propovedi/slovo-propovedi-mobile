@@ -1,5 +1,5 @@
 import { type SermonShape } from 'shared/model'
-import { type LocalPlaylistData } from '../localPlaylists'
+import { FAVORITES_PLAYLIST, type LocalPlaylistData } from '../localPlaylists'
 import { buildLocalPlaylist } from './buildLocalPlaylist'
 
 const SERMON_A: SermonShape = { artist: 'Автор A', artwork: null, id: 's1', title: 'Проповедь A' }
@@ -38,6 +38,13 @@ describe('buildLocalPlaylist', () => {
     ])
 
     expect(buildLocalPlaylist(local, sermonIndex).sermons).toEqual([SERMON_B, SERMON_A])
+  })
+
+  test('projects custom and favorites playlists without artwork', () => {
+    const customPlaylist = localPlaylist({ id: 'custom-abcdef0123456789' })
+
+    for (const local of [customPlaylist, FAVORITES_PLAYLIST])
+      expect(buildLocalPlaylist(local, new Map()).artwork).toBeNull()
   })
 
   test('skips unknown ids without reordering the resolved ones', () => {
