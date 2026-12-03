@@ -94,14 +94,16 @@ export const usePlaylistCacheStatus = (
     return ctx.subscribe(cachedUrlsAtom, readOverlay)
   }, [ctx, tracksWithUrls])
 
-  const { allCached, cachedCount } = useMemo(() => {
-    let count = 0
+  // One memo owns the whole snapshot so consumers keep a stable identity across
+  // renders (the header `setOptions` effect depends on this object).
+  return useMemo(() => {
+    const totalCount = tracksWithUrls.length
+    if (totalCount === 0) return { allCached: false, cachedCount: 0, totalCount }
+
+    let cachedCount = 0
     for (const track of tracksWithUrls)
-      if (fsResults[track.audioUrl] || overlay[track.audioUrl]) count++
-    return { allCached: count === tracksWithUrls.length, cachedCount: count }
+      if (fsResults[track.audioUrl] || overlay[track.audioUrl]) cachedCount++
+
+    return { allCached: cachedCount === totalCount, cachedCount, totalCount }
   }, [fsResults, overlay, tracksWithUrls])
-
-  if (tracksWithUrls.length === 0) return { allCached: false, cachedCount: 0, totalCount: 0 }
-
-  return { allCached, cachedCount, totalCount: tracksWithUrls.length }
 }
