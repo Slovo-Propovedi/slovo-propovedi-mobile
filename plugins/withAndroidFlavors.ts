@@ -1,6 +1,8 @@
 import fs from 'fs'
 import path from 'path'
 import { type ConfigPlugin, withAppBuildGradle, withDangerousMod } from '@expo/config-plugins'
+import { ENV } from '../src/shared/config/env.ts'
+import { buildProdFlavorManifest, DEV_FLAVOR_MANIFEST } from './flavorManifests.ts'
 import {
   ANDROID_RESOURCES_BLOCK,
   APP_FLAVORS_BLOCK,
@@ -8,13 +10,13 @@ import {
   DEBUGGABLE_VARIANTS_ACTIVE,
   DEBUGGABLE_VARIANTS_COMMENTED,
   DEV_APP_NAME_STRINGS,
-  DEV_FLAVOR_MANIFEST,
   LEGACY_PACKAGING_ANCHOR,
   PACKAGING_OPTIONS_ANCHOR,
   PROD_APP_NAME_STRINGS,
-  PROD_FLAVOR_MANIFEST,
   WORKLETS_PICK_FIRSTS_BLOCK,
 } from './gradleSnippets.ts'
+
+const PROD_FLAVOR_MANIFEST = buildProdFlavorManifest(ENV.webHostname)
 
 const UNCOMMENTED_DEBUGGABLE_VARIANTS = /^\s*debuggableVariants\s*=\s*\[/m
 
@@ -106,9 +108,7 @@ const withFlavorAppNames: ConfigPlugin = config =>
     },
   ])
 
-// Dev and prod used to share the one scheme Expo generated from app.config
-// `scheme`. Main now carries `slovo-propovedi-dev` (via withDevClientScheme);
-// per-flavor VIEW schemes stay separate so parallel installs stay unambiguous.
+// Separate per-flavor VIEW schemes (see flavorManifests.ts) keep parallel installs unambiguous.
 const withFlavorSchemes: ConfigPlugin = config =>
   withDangerousMod(config, [
     'android',

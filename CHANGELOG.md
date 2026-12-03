@@ -35,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Android https App Links now belong to the production build alone: the verified-domain filter is declared only by the prod flavor, so an installed dev build no longer competes for app.slovo-propovedi.ru links
 - A small brand logo at the bottom of a playlist cover no longer paints the whole hero brand-orange: a brand-colored bottom strip is split into thirds, and the orange survives only when the mark fills the majority of the strip, otherwise the surrounding artwork color wins
 - The playlist hero gradient no longer stays black after its colour changes: the crossfade reset and the fade are now one animation, so the incoming colour can never settle invisible until the screen is reopened
 - With the playlist search open, the last filtered track can now scroll fully above the mini-player and tab bar instead of staying hidden under the bottom chrome: the frozen pull pose reserves matching scroll room at the list end

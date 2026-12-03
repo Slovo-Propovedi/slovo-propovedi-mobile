@@ -10,7 +10,6 @@ import { withDebugKeystore } from './plugins/withDebugKeystore.ts'
 import { withDevClientScheme } from './plugins/withDevClientScheme.ts'
 import { withMavenCentralMirror } from './plugins/withMavenCentralMirror.ts'
 import { withReleaseSigning } from './plugins/withReleaseSigning.ts'
-import { ENV } from './src/shared/config/env.ts'
 
 type AppConfig = { plugins?: AppPlugin[] } & Omit<ExpoConfig, 'plugins'>
 // Expo types allow only string/array plugin entries; local config plugins are function refs.
@@ -23,11 +22,6 @@ const [major, minor, patch] = pkg.version.split('.').map(Number)
 const versionCode = major * 10000 + minor * 100 + patch
 
 const appId = 'ru.slovopropovedi'
-// Android App Links host, validated with the rest of the EXPO_PUBLIC_* config in
-// src/shared/config/env.ts (zod, no defaults — a missing var must fail prebuild rather than
-// emit an unverifiable App Links host). The explicit .ts is required: the Expo config
-// evaluator resolves neither tsconfig aliases nor extensionless specifiers (see ./plugins/*.ts).
-const webHostname = ENV.webHostname
 const splashImageProps = {
   image: './assets/splash.png',
   imageWidth: 152,
@@ -49,17 +43,6 @@ export default ({ config }: ConfigContext): AppConfig => ({
     blockedPermissions: [
       'android.permission.RECORD_AUDIO',
       'android.permission.SYSTEM_ALERT_WINDOW',
-    ],
-    intentFilters: [
-      {
-        action: 'VIEW',
-        autoVerify: true,
-        category: ['BROWSABLE', 'DEFAULT'],
-        data: [
-          { host: webHostname, path: '/listen', scheme: 'https' },
-          { host: webHostname, path: '/listen/playlist', scheme: 'https' },
-        ],
-      },
     ],
     package: appId,
     permissions: [
