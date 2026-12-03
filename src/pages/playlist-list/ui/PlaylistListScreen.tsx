@@ -1,10 +1,10 @@
-import { useAtom } from '@reatom/npm-react'
+import { useAction, useAtom } from '@reatom/npm-react'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { StatusBar, type StatusBarStyle } from 'expo-status-bar'
 import { useCallback, useEffect, useState } from 'react'
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 import { PlaylistList, type PlaylistListItemData } from 'widgets/playlist-list'
-import { type PlaylistData } from 'entities/playlist'
+import { type PlaylistData, rememberPlaylistHandoff } from 'entities/playlist'
 import { dynamicSectionsAtom, type SectionData } from 'entities/section'
 import { useNavigationGuard } from 'shared/routing'
 import { BLUR_TARGET_ROUTES, BlurBackdrop } from 'shared/ui'
@@ -29,6 +29,7 @@ export const PlaylistListScreen = () => {
   const [cachedSection, setCachedSection] = useState<SectionData | undefined>(undefined)
   const [cacheResolved, setCacheResolved] = useState(false)
   const runGuarded = useNavigationGuard()
+  const rememberHandoff = useAction(rememberPlaylistHandoff)
 
   const section = sections.find(s => s.id === sectionId) ?? cachedSection
 
@@ -48,11 +49,15 @@ export const PlaylistListScreen = () => {
 
   const handlePlaylistPress = useCallback(
     (item: PlaylistListItemData) => {
+      // The row projection drops the sermon list, but this page still holds the
+      // full playlist: hand it over instead of making the detail screen refetch.
+      const fullPlaylist = section?.playlists?.find(playlist => playlist.id === item.id)
       runGuarded(() => {
+        if (fullPlaylist) void rememberHandoff(fullPlaylist)
         router.push({ params: { playlist: item.id }, pathname: '/listen/playlist' })
       })
     },
-    [router, runGuarded],
+    [rememberHandoff, router, runGuarded, section],
   )
 
   const statusBarStyle: StatusBarStyle = isLight ? 'dark' : 'light'

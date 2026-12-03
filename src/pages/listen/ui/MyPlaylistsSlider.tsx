@@ -83,7 +83,7 @@ export const MyPlaylistsSlider = ({
     navigateToPlaylist({
       artwork: null,
       id: item.playlist.id,
-      sermons: [],
+      sermons: item.playlist.sermons,
       title: item.playlist.title,
     })
   }
