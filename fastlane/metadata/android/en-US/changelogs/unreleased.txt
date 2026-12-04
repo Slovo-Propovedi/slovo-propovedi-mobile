@@ -1,5 +1,5 @@
 Cover: BlurHash placeholder at real aspect, forms too, glass controls (thumb, X/Esc, zoom, sampling), theme, dimensions/HEX; covers no longer flash grey before the BlurHash
-Listen: the skeleton mirrors the section layout
+Listen: brand-tinted section skeleton
 Admin: labels/search/sort, passwords, faster lists
 Playlist: hero/search, instant open
 Player: opaque sheet; Web: keys, prod links
