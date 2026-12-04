@@ -9,6 +9,8 @@ jest.mock('react-native-gesture-handler', () => {
   // `pan(index)` keeps the historical default (the first gesture) so
   // single-gesture tests stay unchanged; `pans()` exposes all of them.
   const panInstances = []
+  const pinchInstances = []
+  const tapInstances = []
 
   const chainableStub = new Proxy(
     {},
@@ -20,36 +22,38 @@ jest.mock('react-native-gesture-handler', () => {
     },
   )
 
-  const createPan = () => {
+  const createTrackedGesture = instances => {
     const callbacks = {}
 
-    const pan = new Proxy(
+    const gesture = new Proxy(
       {},
       {
         get: (_target, prop) => {
           if (prop === 'then') return undefined
           return callback => {
             callbacks[String(prop)] = callback
-            return pan
+            return gesture
           }
         },
       },
     )
 
-    panInstances.push(callbacks)
+    instances.push(callbacks)
 
-    return pan
+    return gesture
   }
+
+  const createPan = () => createTrackedGesture(panInstances)
 
   return {
     Gesture: {
       Exclusive: (...gestures) => gestures[0] ?? chainableStub,
       Native: () => chainableStub,
       Pan: createPan,
-      Pinch: () => chainableStub,
+      Pinch: () => createTrackedGesture(pinchInstances),
       Race: (...gestures) => gestures[0] ?? chainableStub,
       Simultaneous: (...gestures) => gestures[0] ?? chainableStub,
-      Tap: () => chainableStub,
+      Tap: () => createTrackedGesture(tapInstances),
     },
     GestureDetector: ({ children }) => children,
     GestureHandlerRootView: View,
@@ -63,9 +67,15 @@ jest.mock('react-native-gesture-handler', () => {
     __gestureMock: {
       pan: (index = 0) => panInstances[index] ?? {},
       pans: () => panInstances,
+      pinch: (index = 0) => pinchInstances[index] ?? {},
+      pinches: () => pinchInstances,
       reset: () => {
         panInstances.length = 0
+        pinchInstances.length = 0
+        tapInstances.length = 0
       },
+      tap: (index = 0) => tapInstances[index] ?? {},
+      taps: () => tapInstances,
     },
   }
 })

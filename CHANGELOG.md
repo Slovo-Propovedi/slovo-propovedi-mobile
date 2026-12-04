@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The fullscreen cover and BlurHash previews now show themed scrollbars once the zoomed image overflows the screen (a right bar for height and a bottom bar above the navigation inset), so the user can see their position; both bars hide at 1×
 - The admin cover editor opens instantly: the covers catalog hands the full cover over and a bounded per-id snapshot serves repeat opens and deep links, so the image, file name, dimensions, label, colours and BlurHash paint before the network; a successful fetch refreshes the snapshot for next time
 - Cover BlurHash placeholders now decode at the original image aspect from the server's `imageWidth`/`imageHeight` (EXIF-aware, with explicit/measured fallbacks), so the blurred preview crops exactly like the real cover instead of following the container shape; the admin cover editor also shows the original dimensions read-only under the file name
 - Covers show their server BlurHash while the image loads instead of a grey skeleton: sliders, playlist lists and detail rows/hero, sermon rows in every list (search, preacher, history, offline, player sheet, mini/fullscreen player) and admin cover surfaces decode the hash once per shape and swap to the real image without a shift; the placeholder now stays until the real image actually paints (eager and lazy covers alike), and lazy covers decode one frame after mount so the cold-start listen screen keeps its first paint; items without a hash keep the theme skeleton
@@ -55,6 +56,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Pinching the fullscreen cover or BlurHash preview now continues from the current scale and pan instead of restarting from the initial framing: every new pinch saves the current shared values as its base, and double-tap still toggles against the current scale
 - The covers catalog keeps the chosen sort direction when the sort key changes: per-key server defaults apply until the first toggle, and afterwards the explicit direction follows the user everywhere instead of snapping back (for example, picking «По имени» no longer flips the arrow back up)
 - Focusing any cover editor field (the label, a HEX field or a BlurHash component) now scrolls it above the keyboard instead of leaving it covered: the form also gets the shared keyboard-avoidance scroll body with the bottom safe-area inset
 - The cover editor's loading placeholder now mirrors the real page instead of showing generic cards: a full-width cover preview, the file caption and dimensions, the «Название» island, the «Цвета» island with two swatch/HEX/eyedropper/regenerate rows, and the «Блюрхеш» island with its component row, regenerate button and preview rectangle

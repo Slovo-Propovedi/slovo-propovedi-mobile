@@ -1,3 +1,4 @@
+import { previewScrollbarTrackRect } from './previewScrollbarTrack'
 import { pointToImagePixel } from './samplingBuffer'
 import {
   clampPan,
@@ -239,6 +240,35 @@ describe('scrollbarTrackRect', () => {
   test('pins the bar thickness and inset inside the screen', () => {
     expect(SCROLLBAR_SCREEN_INSET + SCROLLBAR_THICKNESS).toBeLessThanOrEqual(16)
     expect(SCROLLBAR_ISLAND_GAP).toBeGreaterThan(0)
+  })
+})
+
+describe('previewScrollbarTrackRect', () => {
+  const place = (axis: 'horizontal' | 'vertical') =>
+    previewScrollbarTrackRect({
+      axis,
+      bottomInset: 24,
+      topInset: 40,
+      viewportHeight: 800,
+      viewportWidth: 400,
+    })
+
+  test('spans the width just above the bottom nav inset', () => {
+    expect(place('horizontal')).toEqual({ height: 12, left: 0, top: 760, width: 400 })
+  })
+
+  test('fills the available height inside the right edge', () => {
+    expect(place('vertical')).toEqual({ height: 716, left: 384, top: 44, width: 12 })
+  })
+
+  test('keeps both bars inside the safe area and above the horizontal bar', () => {
+    const vertical = place('vertical')
+    const horizontal = place('horizontal')
+
+    expect(vertical.top).toBeGreaterThanOrEqual(40)
+    expect(vertical.left + vertical.width).toBeLessThanOrEqual(400)
+    expect(vertical.top + vertical.height).toBeLessThanOrEqual(horizontal.top)
+    expect(horizontal.top + horizontal.height).toBeLessThanOrEqual(800 - 24)
   })
 })
 

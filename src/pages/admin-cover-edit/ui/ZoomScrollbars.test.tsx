@@ -102,6 +102,35 @@ describe('<ZoomScrollbars>', () => {
     expect(__gestureMock.pans()).toHaveLength(0)
   })
 
+  test('renders both bars in the island-free viewer layout', async () => {
+    const panX = makeMutable(0)
+    const panY = makeMutable(0)
+    const zoom = makeMutable(2)
+
+    await renderWithProviders(
+      <ZoomScrollbars
+        panX={panX}
+        panY={panY}
+        zoom={zoom}
+        zoomScale={2}
+        topInset={40}
+        bottomInset={24}
+        contentWidth={CONTENT.width}
+        contentHeight={CONTENT.height}
+        viewportWidth={VIEWPORT.width}
+        viewportHeight={VIEWPORT.height}
+      />,
+    )
+
+    expect(screen.getByTestId('zoom-scrollbars')).toBeTruthy()
+    expect(
+      screen.getByTestId('zoom-scrollbar-vertical', { includeHiddenElements: true }),
+    ).toBeTruthy()
+    expect(
+      screen.getByTestId('zoom-scrollbar-horizontal', { includeHiddenElements: true }),
+    ).toBeTruthy()
+  })
+
   // RNGH's touch slop is part of translationX/Y at activation, so the thumb
   // would teleport by it; activation on touch-down keeps the drag from zero.
   // The slop must also stay off the sampling surface: RNGH records the topmost

@@ -98,6 +98,7 @@ export const ZoomScrollbar = ({
     <GestureDetector gesture={drag}>
       <Animated.View
         accessibilityElementsHidden
+        testID={`zoom-scrollbar-${axis}`}
         importantForAccessibility='no-hide-descendants'
         style={[styles.track, track, { backgroundColor: trackColor }]}
       >
