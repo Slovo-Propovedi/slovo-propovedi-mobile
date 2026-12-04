@@ -1,3 +1,4 @@
+import { putBoundedEntry } from 'shared/lib/cache/boundedRecord'
 import { type PlaylistData } from '../playlistDataSchema'
 import { type CachedPlaylists } from './cachedPlaylistsSchema'
 
@@ -14,14 +15,4 @@ export const putBoundedPlaylist = (
   playlists: CachedPlaylists,
   playlist: PlaylistData,
   maxEntries: number,
-): CachedPlaylists => {
-  const next = { ...playlists }
-  delete next[playlist.id]
-  next[playlist.id] = playlist
-
-  const keys = Object.keys(next)
-  const overflow = keys.length - maxEntries
-  if (overflow > 0) for (const key of keys.slice(0, overflow)) delete next[key]
-
-  return next
-}
+): CachedPlaylists => putBoundedEntry(playlists, playlist.id, playlist, maxEntries)

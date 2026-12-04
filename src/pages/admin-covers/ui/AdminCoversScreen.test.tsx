@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native'
 import { Dimensions } from 'react-native'
+import { coverHandoffAtom } from 'entities/cover'
 import { coversMocks } from 'shared/api/generated'
 import { renderWithProviders } from 'shared/mocks'
 import { measureCoverGrid } from '../lib/measureCoverGrid'
@@ -91,12 +92,13 @@ describe('<AdminCoversScreen>', () => {
     const cover = buildCover()
     mockFindAll.mockResolvedValue(coversPage([cover]))
 
-    await renderWithProviders(<AdminCoversScreen />)
+    const { ctx } = await renderWithProviders(<AdminCoversScreen />)
 
     expect(await screen.findByText(cover.fileName)).toBeTruthy()
 
     await fireEvent.press(screen.getByLabelText(`Открыть обложку ${cover.fileName}`))
 
+    expect(ctx.get(coverHandoffAtom)[cover.id]).toEqual(cover)
     expect(mockPush).toHaveBeenCalledWith({
       params: { id: cover.id },
       pathname: '/admin/covers/[id]/edit',

@@ -1,8 +1,9 @@
 import { View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { AdminContentSkeleton, EmptyState } from 'shared/ui'
+import { EmptyState } from 'shared/ui'
 import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { useTheme } from 'shared/ui/theme'
+import { CoverEditSkeleton } from './CoverEditSkeleton'
 import { styles } from './styles'
 
 const NOT_FOUND_MESSAGE = 'Обложка не найдена'
@@ -23,9 +24,7 @@ export const CoverEditFallback = ({ isNotFound }: { isNotFound: boolean }) => {
             <EmptyState message={NOT_FOUND_MESSAGE} />
           </View>
         ) : (
-          <View style={styles.listContent}>
-            <AdminContentSkeleton />
-          </View>
+          <CoverEditSkeleton />
         )}
       </SafeAreaView>
     </InsetSyncView>

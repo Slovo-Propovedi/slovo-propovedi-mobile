@@ -1,11 +1,20 @@
+import AsyncStorage from '@react-native-async-storage/async-storage'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
+import {
+  cachedCoversAtom,
+  coverHandoffAtom,
+  rememberCoverHandoff,
+  writeCachedCover,
+} from 'entities/cover'
 import { coversMocks } from 'shared/api/generated'
-import { renderWithProviders } from 'shared/mocks'
+import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
 import { AdminCoverEditScreen } from './AdminCoverEditScreen'
 
 const SAMPLING_CONFIRM_LABEL = 'sampling-confirm'
 const PRIMARY_PIPETTE = 'Пипетка: Основной цвет'
 const BOTTOM_PIPETTE = 'Пипетка: Цвет нижней полосы'
+const PRIMARY_HEX_LABEL = 'HEX: Основной цвет'
+const BOTTOM_HEX_LABEL = 'HEX: Цвет нижней полосы'
 const REGENERATE_PRIMARY_LABEL = 'Перегенерировать основной цвет'
 const REGENERATE_BOTTOM_LABEL = 'Перегенерировать нижний цвет'
 const REGENERATE_BLURHASH_LABEL = 'Перегенерировать блюрхеш'
@@ -147,15 +156,38 @@ const buildCover = (overrides: Record<string, unknown> = {}) =>
     ...overrides,
   })
 
+const DEFAULT_FILE_NAME = 'cover.jpg'
+
 const renderScreen = async () => {
   await renderWithProviders(<AdminCoverEditScreen />)
-  await screen.findByText('cover.jpg')
+  await screen.findByText(DEFAULT_FILE_NAME)
+}
+
+const LABEL_INPUT = 'Название обложки'
+const SAVE_LABEL = 'Сохранить'
+const SKELETON_PREVIEW_TEST_ID = 'cover-edit-skeleton-preview'
+
+const makeDeferred = () => {
+  let resolve!: (value: ReturnType<typeof buildCover>) => void
+  const promise = new Promise<ReturnType<typeof buildCover>>(next => {
+    resolve = next
+  })
+
+  return { promise, resolve }
 }
 
 describe('<AdminCoverEditScreen>', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     jest.clearAllMocks()
     mockPrepare.mockResolvedValue({})
+    // Pending write-backs from the previous test must settle before the cache is
+    // cleared again, or they would seed the next render behind its back.
+    await AsyncStorage.clear()
+    await new Promise(resolve => setTimeout(resolve, 0))
+    await AsyncStorage.clear()
+    const ctx = getSharedTestCtx()
+    cachedCoversAtom(ctx, {})
+    coverHandoffAtom(ctx, {})
   })
 
   test('loads the cover by id and renders server colors', async () => {
@@ -164,8 +196,8 @@ describe('<AdminCoverEditScreen>', () => {
     await renderScreen()
 
     expect(mockFindOne).toHaveBeenCalledWith('cover-1')
-    expect(screen.getByText('#112233')).toBeTruthy()
-    expect(screen.getByText('#445566')).toBeTruthy()
+    expect(screen.getByLabelText(PRIMARY_HEX_LABEL).props.value).toBe('112233')
+    expect(screen.getByLabelText(BOTTOM_HEX_LABEL).props.value).toBe('445566')
   })
 
   test('shows the original image dimensions under the file name', async () => {
@@ -189,12 +221,12 @@ describe('<AdminCoverEditScreen>', () => {
     await renderScreen()
     await fireEvent.press(screen.getByLabelText(REGENERATE_PRIMARY_LABEL))
 
-    expect(await screen.findByText('#aaaaaa')).toBeTruthy()
-    expect(screen.getByText('#445566')).toBeTruthy()
+    await waitFor(() => expect(screen.getByLabelText(PRIMARY_HEX_LABEL).props.value).toBe('aaaaaa'))
+    expect(screen.getByLabelText(BOTTOM_HEX_LABEL).props.value).toBe('445566')
     expect(mockUpdate).not.toHaveBeenCalled()
 
     await fireEvent.press(screen.getByLabelText(REGENERATE_BOTTOM_LABEL))
-    expect(await screen.findByText('#bbbbbb')).toBeTruthy()
+    await waitFor(() => expect(screen.getByLabelText(BOTTOM_HEX_LABEL).props.value).toBe('bbbbbb'))
 
     await fireEvent.press(screen.getByLabelText(REGENERATE_BLURHASH_LABEL))
     expect(await screen.findByText(/Новый BlurHash не сохранён/)).toBeTruthy()
@@ -202,7 +234,7 @@ describe('<AdminCoverEditScreen>', () => {
       blurhashComponents: COMPONENTS,
     })
 
-    await fireEvent.press(screen.getByLabelText('Сохранить'))
+    await fireEvent.press(screen.getByLabelText(SAVE_LABEL))
 
     await waitFor(() =>
       expect(mockUpdate).toHaveBeenCalledWith('cover-1', {
@@ -222,9 +254,9 @@ describe('<AdminCoverEditScreen>', () => {
 
     await renderScreen()
     await fireEvent.press(screen.getByLabelText(REGENERATE_PRIMARY_LABEL))
-    expect(await screen.findByText('#aaaaaa')).toBeTruthy()
+    await waitFor(() => expect(screen.getByLabelText(PRIMARY_HEX_LABEL).props.value).toBe('aaaaaa'))
 
-    await fireEvent.press(screen.getByLabelText('Сохранить'))
+    await fireEvent.press(screen.getByLabelText(SAVE_LABEL))
 
     await waitFor(() =>
       expect(mockUpdate).toHaveBeenCalledWith('cover-1', {
@@ -266,11 +298,10 @@ describe('<AdminCoverEditScreen>', () => {
     mockUpdate.mockResolvedValue(cover)
 
     await renderScreen()
-    await fireEvent.press(screen.getByLabelText('Изменить HEX: Основной цвет'))
     const input = await screen.findByLabelText('HEX: Основной цвет')
-    await fireEvent.changeText(input, '#000000')
+    await fireEvent.changeText(input, '000000')
     await fireEvent(input, 'blur')
-    await fireEvent.press(screen.getByLabelText('Сохранить'))
+    await fireEvent.press(screen.getByLabelText(SAVE_LABEL))
 
     await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(1))
     const body = mockUpdate.mock.calls[0][1] as Record<string, unknown>
@@ -322,7 +353,7 @@ describe('<AdminCoverEditScreen>', () => {
     await fireEvent.press(screen.getByLabelText(PRIMARY_PIPETTE))
     await screen.findByLabelText(SAMPLING_CONFIRM_LABEL)
     await fireEvent.press(screen.getByLabelText(SAMPLING_CONFIRM_LABEL))
-    await fireEvent.press(screen.getByLabelText('Сохранить'))
+    await fireEvent.press(screen.getByLabelText(SAVE_LABEL))
 
     await waitFor(() =>
       expect(mockUpdate).toHaveBeenCalledWith('cover-1', {
@@ -381,8 +412,8 @@ describe('<AdminCoverEditScreen>', () => {
     mockUpdate.mockResolvedValue(updated)
 
     await renderScreen()
-    await fireEvent.changeText(screen.getByLabelText('Название обложки'), '  Пасха  ')
-    await fireEvent.press(screen.getByLabelText('Сохранить'))
+    await fireEvent.changeText(screen.getByLabelText(LABEL_INPUT), '  Пасха  ')
+    await fireEvent.press(screen.getByLabelText(SAVE_LABEL))
 
     await waitFor(() =>
       expect(mockUpdate).toHaveBeenCalledWith('cover-1', {
@@ -399,8 +430,8 @@ describe('<AdminCoverEditScreen>', () => {
     mockUpdate.mockResolvedValue(buildCover({ label: null }))
 
     await renderScreen()
-    await fireEvent.changeText(screen.getByLabelText('Название обложки'), '   ')
-    await fireEvent.press(screen.getByLabelText('Сохранить'))
+    await fireEvent.changeText(screen.getByLabelText(LABEL_INPUT), '   ')
+    await fireEvent.press(screen.getByLabelText(SAVE_LABEL))
 
     await waitFor(() =>
       expect(mockUpdate).toHaveBeenCalledWith('cover-1', {
@@ -418,5 +449,91 @@ describe('<AdminCoverEditScreen>', () => {
 
     expect(screen.getByText('Цвета')).toBeTruthy()
     expect(screen.getByText('Блюрхеш')).toBeTruthy()
+  })
+
+  test('renders the handoff instantly with fields locked until the fresh fetch lands', async () => {
+    const handoff = buildCover({ fileName: 'handoff.jpg' })
+    rememberCoverHandoff(getSharedTestCtx(), handoff)
+    mockFindOne.mockReturnValue(new Promise(() => {}))
+
+    await renderWithProviders(<AdminCoverEditScreen />)
+
+    expect(await screen.findByText('handoff.jpg')).toBeTruthy()
+    expect(screen.queryByTestId(SKELETON_PREVIEW_TEST_ID)).toBeNull()
+    expect(screen.getByLabelText(LABEL_INPUT).props.editable).toBe(false)
+    expect(screen.getByLabelText(PRIMARY_HEX_LABEL).props.editable).toBe(false)
+    expect(screen.getByLabelText(SAVE_LABEL)).toBeDisabled()
+  })
+
+  test('enables the fields and save after the fresh fetch', async () => {
+    const cover = buildCover({ fileName: 'fresh.jpg' })
+    const deferred = makeDeferred()
+    rememberCoverHandoff(getSharedTestCtx(), cover)
+    mockFindOne.mockReturnValue(deferred.promise)
+
+    await renderWithProviders(<AdminCoverEditScreen />)
+    await screen.findByText('fresh.jpg')
+    expect(screen.getByLabelText(LABEL_INPUT).props.editable).toBe(false)
+
+    await act(async () => deferred.resolve(cover))
+
+    await waitFor(() => expect(screen.getByLabelText(LABEL_INPUT).props.editable).toBe(true))
+    await fireEvent.changeText(screen.getByLabelText(LABEL_INPUT), 'Новое название')
+
+    expect(screen.getByLabelText(SAVE_LABEL)).not.toBeDisabled()
+  })
+
+  test('renders a cold cached snapshot immediately and locks it until fresh', async () => {
+    const cached = buildCover({ fileName: 'cached.jpg' })
+    const ctx = getSharedTestCtx()
+    await writeCachedCover(ctx, cached)
+    // Cold deep link: the storage snapshot exists, the warm atom does not.
+    cachedCoversAtom(ctx, {})
+    mockFindOne.mockReturnValue(new Promise(() => {}))
+
+    await renderWithProviders(<AdminCoverEditScreen />)
+
+    expect(await screen.findByText('cached.jpg')).toBeTruthy()
+    expect(screen.queryByTestId(SKELETON_PREVIEW_TEST_ID)).toBeNull()
+    expect(screen.getByLabelText(LABEL_INPUT).props.editable).toBe(false)
+  })
+
+  test('keeps cached content visible but locked when the fresh fetch fails', async () => {
+    const cached = buildCover({ fileName: 'stale.jpg' })
+    await writeCachedCover(getSharedTestCtx(), cached)
+    mockFindOne.mockRejectedValue(new Error('network down'))
+
+    await renderWithProviders(<AdminCoverEditScreen />)
+
+    expect(await screen.findByText('stale.jpg')).toBeTruthy()
+    await waitFor(() => expect(mockFindOne).toHaveBeenCalled())
+    expect(screen.getByLabelText(LABEL_INPUT).props.editable).toBe(false)
+    expect(screen.getByLabelText(PRIMARY_HEX_LABEL).props.editable).toBe(false)
+    expect(screen.getByLabelText(SAVE_LABEL)).toBeDisabled()
+    expect(screen.queryByTestId(SKELETON_PREVIEW_TEST_ID)).toBeNull()
+  })
+
+  test('shows the structured skeleton on a deep link until the fresh fetch lands', async () => {
+    const deferred = makeDeferred()
+    mockFindOne.mockReturnValue(deferred.promise)
+
+    await renderWithProviders(<AdminCoverEditScreen />)
+
+    expect(screen.getByTestId(SKELETON_PREVIEW_TEST_ID)).toBeTruthy()
+    expect(screen.queryByText(DEFAULT_FILE_NAME)).toBeNull()
+
+    await act(async () => deferred.resolve(buildCover()))
+
+    await waitFor(() => expect(screen.queryByTestId(SKELETON_PREVIEW_TEST_ID)).toBeNull())
+    expect(screen.getByLabelText(LABEL_INPUT).props.editable).toBe(true)
+  })
+
+  test('writes a successful fresh fetch to the per-id cache', async () => {
+    const cover = buildCover()
+    mockFindOne.mockResolvedValue(cover)
+
+    await renderScreen()
+
+    await waitFor(() => expect(getSharedTestCtx().get(cachedCoversAtom)[cover.id]).toEqual(cover))
   })
 })

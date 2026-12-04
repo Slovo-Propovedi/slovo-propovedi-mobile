@@ -1,7 +1,4 @@
-Covers: BlurHash placeholder while loading (sliders, lists, search, admin), glass buttons, X/Esc, BlurHash zoom
-Admin: cover catalog/search/sort, raw passwords
-Playlist: hero/glass/search, instant open
-Player: sheet; Web: keys, deep links
-
-Covers: BlurHash matches the original image aspect; admin cover editor shows dimensions
-Playlist: hero colour fades without a hard edge
+Cover: BlurHash placeholder (sliders/lists/search/admin) at real aspect, glass thumb/buttons, X/Esc, pinch zoom, image-only sampling + island dodge, themed backdrop/scrollbars/switch, admin dimensions/hex/alignment
+Admin: cover labels/search/sort, raw passwords, faster lists
+Playlist: hero/glass/search, instant open, seamless colour edge
+Player: opaque sheet; Web: keys, prod links

@@ -1,8 +1,10 @@
+import { useAction } from '@reatom/npm-react'
 import { Stack, useRouter } from 'expo-router'
 import { useCallback } from 'react'
 import { ActivityIndicator, FlatList, Text, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useAdminListHeaderActions } from 'widgets/admin-list-header'
+import { rememberCoverHandoff } from 'entities/cover'
 import { type APITypes } from 'shared/api'
 import { createRefreshControl, PullToRefresh } from 'shared/ui'
 import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
@@ -25,6 +27,7 @@ const UPLOAD_LABEL = 'Загрузить обложку'
 
 export const AdminCoversScreen = () => {
   const router = useRouter()
+  const rememberHandoff = useAction(rememberCoverHandoff)
   const { left, right } = useOrientationInsets()
   const { bottom } = useSafeAreaInsets()
   const { width: windowWidth } = useWindowDimensions()
@@ -44,15 +47,21 @@ export const AdminCoversScreen = () => {
     sortBy,
     toggleOrder,
   } = useCovers()
+  const openCover = useCallback(
+    (cover: APITypes.CoverDto) => {
+      void rememberHandoff(cover)
+      router.push({ params: { id: cover.id }, pathname: '/admin/covers/[id]/edit' })
+    },
+    [rememberHandoff, router],
+  )
   const handleCreated = useCallback(
     (cover: APITypes.CoverDto) => {
       void refresh()
-      router.push({ params: { id: cover.id }, pathname: '/admin/covers/[id]/edit' })
+      openCover(cover)
     },
-    [refresh, router],
+    [openCover, refresh],
   )
   const { createCover, isUploading, progress } = useCreateCover(handleCreated)
-
   const { numColumns, tileSize } = measureCoverGrid(windowWidth - left - right)
   const headerOptions = useAdminListHeaderActions({
     icon: 'cloud-upload-outline',
@@ -80,6 +89,9 @@ export const AdminCoversScreen = () => {
             ItemSeparatorComponent={CoversGridRowSeparator}
             refreshControl={createRefreshControl(isRefreshing, refresh, currentTheme.primary)}
             contentContainerStyle={[styles.listContent, { paddingBottom: bottom + INDENTS.low }]}
+            renderItem={({ item }) => (
+              <CoverTile cover={item} size={tileSize} onPress={() => openCover(item)} />
+            )}
             ListEmptyComponent={
               <CoversEmpty
                 isError={isError}
@@ -94,15 +106,6 @@ export const AdminCoversScreen = () => {
                 </View>
               ) : undefined
             }
-            renderItem={({ item }) => (
-              <CoverTile
-                cover={item}
-                size={tileSize}
-                onPress={() =>
-                  router.push({ params: { id: item.id }, pathname: '/admin/covers/[id]/edit' })
-                }
-              />
-            )}
             ListHeaderComponent={
               <View style={styles.header}>
                 <Text style={[styles.title, { color: currentTheme.text }]}>{TITLE}</Text>

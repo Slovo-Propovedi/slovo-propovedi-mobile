@@ -1,9 +1,8 @@
 import { type Href, Stack, useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
-import { ScrollView, Text } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { Text, View } from 'react-native'
 import { useAdminFormHeader } from 'widgets/admin-form-header'
-import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
+import { FormScrollView } from 'shared/ui/form'
 import { useTheme } from 'shared/ui/theme'
 import { type CoverDrafts, type CoverField } from '../lib/coverDraft'
 import { useCoverChangeImage } from '../lib/useCoverChangeImage'
@@ -39,6 +38,7 @@ export const AdminCoverEditScreen = () => {
   const [isViewerOpen, setIsViewerOpen] = useState(false)
   const [imageSize, setImageSize] = useState<{ height: number; width: number } | null>(null)
   const { isRecalculating, recalculate } = useCoverRecalculate(id)
+  const isEditable = edit.isFresh
   const { changeImage, isChanging } = useCoverChangeImage(id, next => {
     sampling.close()
     edit.applyChangedImage(next)
@@ -54,7 +54,7 @@ export const AdminCoverEditScreen = () => {
   }
   const headerOptions = useAdminFormHeader({
     fallbackRoute: FALLBACK_ROUTE,
-    isDirty: edit.isDirty,
+    isDirty: edit.isDirty && isEditable,
     isSubmitting: edit.isSaving,
     onSave: () => void handleSave(),
     title: edit.cover?.label || TITLE,
@@ -63,66 +63,67 @@ export const AdminCoverEditScreen = () => {
   if (!edit.cover) return <CoverEditFallback isNotFound={edit.isNotFound} />
 
   return (
-    <InsetSyncView edges={INSET_SYNC_LATERAL_EDGES}>
-      <SafeAreaView
-        edges={['bottom']}
-        style={[styles.container, { backgroundColor: currentTheme.background }]}
-      >
-        <Stack.Screen options={headerOptions} />
-        <ScrollView contentContainerStyle={styles.listContent}>
-          <CoverPreview
-            isChanging={isChanging}
-            uri={edit.cover.fileUrl}
-            onImageSize={setImageSize}
-            onChangeImage={() => void changeImage()}
-            onOpenViewer={() => setIsViewerOpen(true)}
-          />
-          <Text style={[styles.fileCaption, { color: currentTheme.textMuted }]}>
-            {edit.cover.fileName}
-          </Text>
-          <CoverDimensions cover={edit.cover} />
-          <CoverLabelField label={edit.label} onChangeLabel={edit.setLabel} />
-          <CoverEditBody
-            drafts={edit.drafts}
-            components={components}
-            onChangeColor={edit.setColor}
-            onOpenPalette={setPaletteField}
-            isRecalculating={isRecalculating}
-            onChangeComponents={setComponents}
-            pendingBlurhash={edit.pendingBlurhash}
-            preparingField={sampling.preparingField}
-            samplingField={sampling.session?.field ?? null}
-            onRecalculate={field => void handleRecalculate(field)}
-            onToggleEyedropper={field => void sampling.toggle(field)}
-            previewBlurhash={edit.pendingBlurhash ?? edit.cover.blurhash}
-            aspectRatio={imageSize ? imageSize.width / imageSize.height : null}
-          />
-        </ScrollView>
-        <CoverZoomViewer
-          visible={isViewerOpen}
+    <View style={[styles.container, { backgroundColor: currentTheme.background }]}>
+      <Stack.Screen options={headerOptions} />
+      <FormScrollView contentContainerStyle={styles.listContent}>
+        <CoverPreview
+          isLocked={!isEditable}
+          isChanging={isChanging}
           uri={edit.cover.fileUrl}
-          onClose={() => setIsViewerOpen(false)}
+          onImageSize={setImageSize}
+          onChangeImage={() => void changeImage()}
+          onOpenViewer={() => setIsViewerOpen(true)}
         />
-        {sampling.session ? (
-          <CoverSamplingOverlay
-            uri={edit.cover.fileUrl}
-            onClose={sampling.close}
-            sample={eyedropper.sample}
-            onConfirm={sampling.confirm}
-            mode={sampling.session.mode}
-            buffer={sampling.session.buffer}
-            initialColor={edit.drafts[sampling.session.field] ?? FALLBACK_COLOR}
-          />
-        ) : null}
-        <PalettePickerModal
-          visible={paletteField !== null}
-          onClose={() => setPaletteField(null)}
-          selectedColor={paletteField ? edit.drafts[paletteField] : null}
-          onSelect={color => {
-            if (paletteField) edit.setColor(paletteField, color)
-          }}
+        <Text style={[styles.fileCaption, { color: currentTheme.textMuted }]}>
+          {edit.cover.fileName}
+        </Text>
+        <CoverDimensions cover={edit.cover} />
+        <CoverLabelField
+          label={edit.label}
+          isDisabled={!isEditable}
+          onChangeLabel={edit.setLabel}
         />
-      </SafeAreaView>
-    </InsetSyncView>
+        <CoverEditBody
+          drafts={edit.drafts}
+          components={components}
+          isEditable={isEditable}
+          onChangeColor={edit.setColor}
+          onOpenPalette={setPaletteField}
+          isRecalculating={isRecalculating}
+          onChangeComponents={setComponents}
+          pendingBlurhash={edit.pendingBlurhash}
+          preparingField={sampling.preparingField}
+          samplingField={sampling.session?.field ?? null}
+          onRecalculate={field => void handleRecalculate(field)}
+          onToggleEyedropper={field => void sampling.toggle(field)}
+          previewBlurhash={edit.pendingBlurhash ?? edit.cover.blurhash}
+          aspectRatio={imageSize ? imageSize.width / imageSize.height : null}
+        />
+      </FormScrollView>
+      <CoverZoomViewer
+        visible={isViewerOpen}
+        uri={edit.cover.fileUrl}
+        onClose={() => setIsViewerOpen(false)}
+      />
+      {sampling.session ? (
+        <CoverSamplingOverlay
+          uri={edit.cover.fileUrl}
+          onClose={sampling.close}
+          sample={eyedropper.sample}
+          onConfirm={sampling.confirm}
+          mode={sampling.session.mode}
+          buffer={sampling.session.buffer}
+          initialColor={edit.drafts[sampling.session.field] ?? FALLBACK_COLOR}
+        />
+      ) : null}
+      <PalettePickerModal
+        visible={paletteField !== null}
+        onClose={() => setPaletteField(null)}
+        selectedColor={paletteField ? edit.drafts[paletteField] : null}
+        onSelect={color => {
+          if (paletteField) edit.setColor(paletteField, color)
+        }}
+      />
+    </View>
   )
 }

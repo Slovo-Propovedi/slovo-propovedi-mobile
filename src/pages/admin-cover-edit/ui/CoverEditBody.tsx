@@ -22,6 +22,7 @@ export const CoverEditBody = ({
   aspectRatio,
   components,
   drafts,
+  isEditable,
   isRecalculating,
   onChangeColor,
   onChangeComponents,
@@ -36,6 +37,7 @@ export const CoverEditBody = ({
   aspectRatio: null | number
   components: BlurhashComponents
   drafts: CoverDrafts
+  isEditable: boolean
   isRecalculating: (field: CoverField) => boolean
   onChangeColor: (field: keyof CoverDrafts, color: null | string) => void
   onChangeComponents: (components: BlurhashComponents) => void
@@ -57,6 +59,7 @@ export const CoverEditBody = ({
         <FormGroupTitle style={titleStyle}>{COLORS_TITLE}</FormGroupTitle>
         <ColorRow
           label={PRIMARY_LABEL}
+          isDisabled={!isEditable}
           color={drafts.primaryColor}
           regenerateLabel={REGENERATE_PRIMARY_LABEL}
           isSampling={samplingField === 'primaryColor'}
@@ -69,6 +72,7 @@ export const CoverEditBody = ({
         />
         <ColorRow
           label={BOTTOM_LABEL}
+          isDisabled={!isEditable}
           color={drafts.bottomColor}
           regenerateLabel={REGENERATE_BOTTOM_LABEL}
           isSampling={samplingField === 'bottomColor'}
@@ -84,12 +88,17 @@ export const CoverEditBody = ({
         <View style={styles.sectionTitleRow}>
           <FormGroupTitle style={blurhashTitleStyle}>{BLURHASH_TITLE}</FormGroupTitle>
           <RegenerateButton
+            isDisabled={!isEditable}
             isBusy={isRecalculating('blurhash')}
             onPress={() => onRecalculate('blurhash')}
             accessibilityLabel={REGENERATE_BLURHASH_LABEL}
           />
         </View>
-        <BlurhashComponentsRow components={components} onChange={onChangeComponents} />
+        <BlurhashComponentsRow
+          components={components}
+          isDisabled={!isEditable}
+          onChange={onChangeComponents}
+        />
         {pendingBlurhash ? (
           <Text style={[styles.fileCaption, { color: currentTheme.textMuted }]}>
             {PENDING_NOTE}

@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { type APITypes, coversApi } from 'shared/api'
-import { getHttpStatus } from 'shared/lib/error-utils'
 import { reportError } from 'shared/model/error-dialog'
 import {
   buildCoverUpdateBody,
@@ -9,6 +8,7 @@ import {
   draftsFromCover,
   isCoverDirty,
 } from './coverDraft'
+import { useCoverEditSource } from './useCoverEditSource'
 
 interface CoverEditState {
   applyChangedImage: (next: APITypes.CoverDto) => void
@@ -16,7 +16,7 @@ interface CoverEditState {
   cover: APITypes.CoverDto | null
   drafts: CoverDrafts
   isDirty: boolean
-  isLoading: boolean
+  isFresh: boolean
   isNotFound: boolean
   isSaving: boolean
   label: string
@@ -26,56 +26,34 @@ interface CoverEditState {
   setLabel: (label: string) => void
 }
 
-const LOAD_ERROR_MESSAGE = 'Не удалось загрузить обложку'
 const SAVE_ERROR_MESSAGE = 'Не удалось сохранить обложку'
-const HTTP_NOT_FOUND = 404
+const EMPTY_DRAFTS: CoverDrafts = { bottomColor: null, primaryColor: null }
 
 /**
- * Cover edit state: server entity, editable color drafts, the session-only
- * pending blurhash and save. The baseline doubles as the dirty reference, so a
- * recalculated (unsaved) blurhash alone marks the page dirty.
+ * Cover edit state: the SWR source (handoff → cache → network), editable drafts,
+ * the session-only pending blurhash and save. Drafts follow every source cover
+ * change, so a fresh response or a saved/image-changed response re-baselines
+ * them. Save is locked until the source is fresh and never PATCHes preview data.
  * @param id - Cover UUID.
  */
 export const useCoverEdit = (id: string): CoverEditState => {
-  const [cover, setCover] = useState<APITypes.CoverDto | null>(null)
-  const [drafts, setDrafts] = useState<CoverDrafts>({ bottomColor: null, primaryColor: null })
-  const [label, setLabel] = useState('')
+  const source = useCoverEditSource(id)
+  const [drafts, setDrafts] = useState<CoverDrafts>(
+    source.cover ? draftsFromCover(source.cover) : EMPTY_DRAFTS,
+  )
+  const [label, setLabel] = useState(source.cover?.label ?? '')
   const [pendingBlurhash, setPendingBlurhash] = useState<null | string>(null)
-  const [isLoading, setIsLoading] = useState(true)
-  const [isNotFound, setIsNotFound] = useState(false)
+  const [syncedCover, setSyncedCover] = useState(source.cover)
   const [isSaving, setIsSaving] = useState(false)
 
-  const applyServerCover = useCallback((next: APITypes.CoverDto) => {
-    setCover(next)
-    setDrafts(draftsFromCover(next))
-    setLabel(next.label ?? '')
+  // Adjust derived drafts during render when the source cover is replaced
+  // (preview → fresh, save response, image change), before children render.
+  if (source.cover !== syncedCover) {
+    setSyncedCover(source.cover)
+    setDrafts(source.cover ? draftsFromCover(source.cover) : EMPTY_DRAFTS)
+    setLabel(source.cover?.label ?? '')
     setPendingBlurhash(null)
-  }, [])
-
-  useEffect(() => {
-    let isActive = true
-
-    const load = async () => {
-      setIsLoading(true)
-      setIsNotFound(false)
-      try {
-        const next = await coversApi.getCovers().coversControllerFindOne(id)
-        if (isActive) applyServerCover(next)
-      } catch (error) {
-        if (!isActive) return
-        if (getHttpStatus(error) === HTTP_NOT_FOUND) setIsNotFound(true)
-        else reportError(error, LOAD_ERROR_MESSAGE)
-      } finally {
-        if (isActive) setIsLoading(false)
-      }
-    }
-
-    void load()
-
-    return () => {
-      isActive = false
-    }
-  }, [applyServerCover, id])
+  }
 
   const setColor = useCallback((field: keyof CoverDrafts, color: null | string) => {
     setDrafts(current => ({ ...current, [field]: color }))
@@ -91,16 +69,16 @@ export const useCoverEdit = (id: string): CoverEditState => {
     )
   }, [])
 
-  const isDirty = isCoverDirty({ cover, drafts, label, pendingBlurhash })
+  const isDirty = isCoverDirty({ cover: source.cover, drafts, label, pendingBlurhash })
 
   const save = useCallback(async () => {
-    if (!cover || !isDirty) return false
+    if (!source.cover || !isDirty || !source.isFresh) return false
 
     setIsSaving(true)
     try {
-      const body = buildCoverUpdateBody({ cover, drafts, label, pendingBlurhash })
-      const next = await coversApi.getCovers().coversControllerUpdate(cover.id, body)
-      applyServerCover(next)
+      const body = buildCoverUpdateBody({ cover: source.cover, drafts, label, pendingBlurhash })
+      const next = await coversApi.getCovers().coversControllerUpdate(source.cover.id, body)
+      source.setCover(next)
 
       return true
     } catch (error) {
@@ -110,16 +88,16 @@ export const useCoverEdit = (id: string): CoverEditState => {
     } finally {
       setIsSaving(false)
     }
-  }, [applyServerCover, cover, drafts, isDirty, label, pendingBlurhash])
+  }, [drafts, isDirty, label, pendingBlurhash, source])
 
   return {
-    applyChangedImage: applyServerCover,
+    applyChangedImage: source.setCover,
     applyRecalculatedField,
-    cover,
+    cover: source.cover,
     drafts,
     isDirty,
-    isLoading,
-    isNotFound,
+    isFresh: source.isFresh,
+    isNotFound: source.isNotFound,
     isSaving,
     label,
     pendingBlurhash,
