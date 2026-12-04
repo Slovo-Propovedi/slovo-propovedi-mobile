@@ -12,6 +12,7 @@ jest.mock('shared/ui/layout', () => ({
 }))
 
 const RESERVE = 158
+const LIST_TEST_ID = 'playlist-track-list'
 const shared = (value: number) => ({ value }) as unknown as SharedValue<number>
 
 const buildTrack = (id: string, title: string): TracksListData[number] => ({
@@ -74,17 +75,29 @@ const footerHeights = (container: RenderResult['container']): number[] =>
 describe('<PlaylistTrackList>', () => {
   test('tunes the virtualization window like the offline list', async () => {
     const { getByTestId } = await renderWithProviders(listElement())
-    const list = getByTestId('playlist-track-list')
+    const list = getByTestId(LIST_TEST_ID)
 
     expect(list.props.initialNumToRender).toBe(8)
     expect(list.props.maxToRenderPerBatch).toBe(8)
     expect(list.props.windowSize).toBe(7)
   })
 
+  test('anchors the first visible row while the in-flow header reflows', async () => {
+    const { getByTestId } = await renderWithProviders(listElement())
+
+    // A rotation changes the hero header height and would otherwise shift every
+    // scrolled row by that delta under a fixed content offset. VirtualizedList
+    // shifts the requested index by one for the ListHeaderComponent, so the
+    // first data row (not the header itself) is the anchor.
+    expect(getByTestId(LIST_TEST_ID).props.maintainVisibleContentPosition).toEqual({
+      minIndexForVisible: 1,
+    })
+  })
+
   test('falls back to a unique key for a row without an id', async () => {
     const { getByTestId } = await renderWithProviders(listElement())
 
-    expect(getByTestId('playlist-track-list').props.keyExtractor({ id: undefined }, 3)).toBe(
+    expect(getByTestId(LIST_TEST_ID).props.keyExtractor({ id: undefined }, 3)).toBe(
       'playlist-track-3',
     )
   })

@@ -26,9 +26,18 @@ jest.mock('shared/ui/inset-sync', () => {
 
   return {
     ...actual,
-    InsetSyncView: ({ children, edges }: { children: React.ReactNode; edges?: string[] }) => (
+    InsetSyncView: ({
+      backgroundColor,
+      children,
+      edges,
+    }: {
+      backgroundColor?: string
+      children: React.ReactNode
+      edges?: string[]
+    }) => (
       <>
         <Text>{`INSET_EDGES:${(edges ?? []).join('|')}`}</Text>
+        <Text>{`INSET_BACKGROUND:${String(backgroundColor)}`}</Text>
         {children}
       </>
     ),
@@ -488,6 +497,9 @@ describe('<PlaylistScreen>', () => {
     const { container, getByText } = await renderScreen(ctx)
 
     expect(getByText('INSET_EDGES:left|right')).toBeTruthy()
+    // The lateral strip is painted with the artwork palette, not the theme
+    // background, so a rotation's inset strip never shows as a white gutter.
+    expect(getByText('INSET_BACKGROUND:#123456')).toBeTruthy()
 
     const lists = container.queryAll(
       node => node.props?.contentContainerStyle?.paddingTop !== undefined,

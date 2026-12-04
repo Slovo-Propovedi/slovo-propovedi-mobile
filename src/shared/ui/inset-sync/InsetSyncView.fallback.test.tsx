@@ -97,6 +97,19 @@ describe('<InsetSyncView> fallback', () => {
     expect(wrapperStyle?.backgroundColor).toBe(WRAPPER_BACKGROUND)
   })
 
+  test('paints an explicit background color on the fallback wrapper', async () => {
+    const InsetSyncView = loadInsetSyncView()
+
+    const { getByText } = await render(
+      <InsetSyncView backgroundColor='#123456'>
+        <Text>content</Text>
+      </InsetSyncView>,
+    )
+
+    const wrapperStyle = StyleSheet.flatten(getByText('content').parent?.props.style)
+    expect(wrapperStyle?.backgroundColor).toBe('#123456')
+  })
+
   test('never records insets without the native view', async () => {
     const InsetSyncView = loadInsetSyncView()
 

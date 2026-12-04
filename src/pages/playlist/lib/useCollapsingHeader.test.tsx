@@ -20,13 +20,15 @@ const { __gestureMock } = jest.requireMock('react-native-gesture-handler') as {
 const MAX_IMAGE_HEIGHT = 600
 const BASE_IMAGE_RATIO = 0.65
 const RESERVE = 158
+let mockWindowWidth = 400
 let mockWindowHeight = 800
 let mockInsets = { bottom: 0, left: 0, right: 0, top: 0 }
 let mockNativeFrame: { height: number; width: number } | null = null
+let mockFrameInsets: { bottom: number; left: number; right: number; top: number } | null = null
 
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
-  default: () => ({ fontScale: 1, height: mockWindowHeight, width: 400 }),
+  default: () => ({ fontScale: 1, height: mockWindowHeight, width: mockWindowWidth }),
 }))
 
 jest.mock('shared/ui/layout', () => {
@@ -34,6 +36,7 @@ jest.mock('shared/ui/layout', () => {
 
   return {
     ...actual,
+    useNativeFrameInsets: () => mockFrameInsets,
     useNativeWindowFrame: () => mockNativeFrame,
     useOrientationInsets: () => mockInsets,
   }
@@ -115,9 +118,11 @@ const renderHeader = (isListEmpty = false) =>
 
 describe('useCollapsingHeader', () => {
   beforeEach(() => {
+    mockWindowWidth = 400
     mockWindowHeight = 800
     mockInsets = { bottom: 0, left: 0, right: 0, top: 0 }
     mockNativeFrame = null
+    mockFrameInsets = null
   })
 
   test('a native rotation frame resizes the hero before the window dimensions flip', async () => {
@@ -137,6 +142,51 @@ describe('useCollapsingHeader', () => {
     })
 
     expect(result.current.headerImageHeight).toBe(400 * BASE_IMAGE_RATIO)
+  })
+
+  test('pairs the rotation viewport with the native frame orientation insets in one commit', async () => {
+    mockWindowHeight = 800
+    mockInsets = { bottom: 48, left: 0, right: 0, top: 24 }
+
+    const { rerender, result } = await renderHookWithProviders(
+      (_props: { revision: number }) => useCollapsingHeader(RESERVE, false),
+      { initialProps: { revision: 0 } },
+    )
+    expect(result.current.headerImageHeight).toBe((800 - 24 - 48) * BASE_IMAGE_RATIO)
+
+    // The trusted native event flips the frame AND the landscape slot in one
+    // notification; useWindowDimensions and useOrientationInsets still carry the
+    // portrait viewport and bars. Pairing them would shorten the new cover.
+    mockNativeFrame = { height: 400, width: 800 }
+    mockFrameInsets = { bottom: 0, left: 0, right: 0, top: 0 }
+    await act(async () => {
+      rerender({ revision: 1 })
+    })
+    const landscapeHeight = result.current.headerImageHeight
+    expect(landscapeHeight).toBe(400 * BASE_IMAGE_RATIO)
+
+    // Dimensions catch up: the viewport key is unchanged, so the opening value
+    // is reused and the hero never re-settles on the catch-up commit.
+    mockWindowWidth = 800
+    mockWindowHeight = 400
+    mockInsets = { bottom: 0, left: 0, right: 0, top: 0 }
+    await act(async () => {
+      rerender({ revision: 2 })
+    })
+
+    expect(result.current.headerImageHeight).toBe(landscapeHeight)
+  })
+
+  test('falls back to the window-dimension insets for an unvisited frame orientation', async () => {
+    mockWindowHeight = 800
+    mockInsets = { bottom: 48, left: 0, right: 0, top: 24 }
+    mockNativeFrame = { height: 400, width: 800 }
+    // The landscape slot has never been seen, so there is no paired source yet.
+    mockFrameInsets = null
+
+    const { result } = await renderHeader()
+
+    expect(result.current.headerImageHeight).toBe((400 - 24 - 48) * BASE_IMAGE_RATIO)
   })
 
   test('a same-orientation native frame never overrides the window dimensions', async () => {
@@ -256,6 +306,7 @@ describe('useCollapsingHeader search pill', () => {
     __gestureMock.reset()
     mockWithTiming.mockClear()
     mockNativeFrame = null
+    mockFrameInsets = null
   })
 
   test('a drag below the completion threshold shows nothing', async () => {

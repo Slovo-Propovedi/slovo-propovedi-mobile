@@ -189,6 +189,20 @@ describe('<InsetSyncView>', () => {
     })
   })
 
+  test('paints an explicit background color when the page uses a palette', async () => {
+    const InsetSyncView = loadInsetSyncView()
+
+    const { getByLabelText } = await render(
+      <InsetSyncView backgroundColor='#123456'>
+        <Text>content</Text>
+      </InsetSyncView>,
+    )
+
+    expect(StyleSheet.flatten(getByLabelText(DEFAULT_NATIVE_LABEL).props.style)).toMatchObject({
+      backgroundColor: '#123456',
+    })
+  })
+
   test('converts the pixel event to dp before recording it in the cache', async () => {
     const InsetSyncView = loadInsetSyncView()
 
