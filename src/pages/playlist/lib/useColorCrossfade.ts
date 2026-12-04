@@ -2,9 +2,9 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated'
 
 /**
- * Background color crossfade length. One mechanism family for the whole screen:
- * the page fill blends the previous color into the resolved one, while the hero
- * gradient blends its previous stops into the new ones on the same clock.
+ * Background color crossfade length. The page fill (`PlaylistBackground`) blends
+ * the previous color into the resolved one on this clock; it is the only
+ * consumer — the hero uses a static fade band pinned to the cover seam instead.
  */
 export const BACKGROUND_FADE_MS = 200
 
