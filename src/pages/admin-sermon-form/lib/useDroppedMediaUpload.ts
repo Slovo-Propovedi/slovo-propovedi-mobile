@@ -100,7 +100,10 @@ export const useDroppedMediaUpload = (onChange: UpdateField) => {
                     .coversControllerCreate({ fileName: uploaded.fileName })
                 : null
             onChange(FIELD_BY_KIND[kind], uploaded.fileUrl)
-            if (cover) onChange('coverId', cover.id)
+            if (cover) {
+              onChange('cover', cover)
+              onChange('coverId', cover.id)
+            }
             showToastAction(getFileKindSuccessMessage(kind))
           } finally {
             URL.revokeObjectURL(objectUrl)

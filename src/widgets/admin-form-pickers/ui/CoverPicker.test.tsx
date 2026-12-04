@@ -1,6 +1,7 @@
 import { act, fireEvent } from '@testing-library/react-native'
 import { type ReactNode } from 'react'
 import { Platform } from 'react-native'
+import { type APITypes } from 'shared/api'
 import { coversMocks } from 'shared/api/generated'
 import { createKeyDownEvent } from 'shared/lib/testing/createKeyEvent'
 import { installFakeDom } from 'shared/lib/testing/installFakeDom'
@@ -10,6 +11,11 @@ import { CoverPicker } from './CoverPicker'
 
 const mockCreateCover = jest.fn()
 const mockFetchCoversPage = jest.fn()
+const mockCoverImageProps: {
+  blurhash?: null | string
+  imageHeight?: null | number
+  imageWidth?: null | number
+}[] = []
 
 jest.mock('shared/api', () => ({
   coversApi: {
@@ -21,7 +27,16 @@ jest.mock('shared/api', () => ({
 }))
 
 jest.mock('shared/ui', () => ({
-  CoverImage: ({ children }: { children?: ReactNode }) => children,
+  CoverImage: (props: {
+    blurhash?: null | string
+    children?: ReactNode
+    imageHeight?: null | number
+    imageWidth?: null | number
+  }) => {
+    mockCoverImageProps.push(props)
+
+    return props.children
+  },
 }))
 
 jest.mock('../lib/useFileUpload', () => ({ useFileUpload: jest.fn() }))
@@ -46,14 +61,20 @@ const idleUpload = {
 
 const renderPicker = (
   props: {
+    cover?: APITypes.CoverDto | null
     coverId?: null | string
-    onChange?: (change: { artwork: string; coverId: null | string }) => void
+    onChange?: (change: {
+      artwork: string
+      cover: APITypes.CoverDto | null
+      coverId: null | string
+    }) => void
     value?: string
   } = {},
 ) =>
   renderWithProviders(
     <CoverPicker
       value={props.value ?? ''}
+      cover={props.cover ?? null}
       coverId={props.coverId ?? null}
       onChange={props.onChange ?? jest.fn()}
     />,
@@ -70,6 +91,7 @@ const openSearch = async (screen: Awaited<ReturnType<typeof renderPicker>>) => {
 describe('<CoverPicker>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockCoverImageProps.length = 0
     mockedUseFileUpload.mockReturnValue(idleUpload)
     mockFetchCoversPage.mockResolvedValue({ items: [], limit: 30, offset: 0, total: 0 })
   })
@@ -98,7 +120,7 @@ describe('<CoverPicker>', () => {
       fireEvent.press(screen.getByLabelText(UPLOAD_LABEL))
     })
 
-    expect(onChange).toHaveBeenCalledWith({ artwork: UPLOADED_URL, coverId: 'cover-2' })
+    expect(onChange).toHaveBeenCalledWith({ artwork: UPLOADED_URL, cover, coverId: 'cover-2' })
     expect(mockCreateCover).toHaveBeenCalledWith({ fileName: 'uploaded.png' })
     expect(screen.queryByLabelText(SEARCH_LABEL)).toBeNull()
   })
@@ -116,6 +138,7 @@ describe('<CoverPicker>', () => {
 
     expect(onChange).toHaveBeenCalledWith({
       artwork: 'https://manual.test/a.jpg',
+      cover: null,
       coverId: null,
     })
     expect(mockCreateCover).not.toHaveBeenCalled()
@@ -140,7 +163,11 @@ describe('<CoverPicker>', () => {
       fireEvent.press(coverOption)
     })
 
-    expect(onChange).toHaveBeenCalledWith({ artwork: existing.fileUrl, coverId: existing.id })
+    expect(onChange).toHaveBeenCalledWith({
+      artwork: existing.fileUrl,
+      cover: existing,
+      coverId: existing.id,
+    })
     expect(mockCreateCover).not.toHaveBeenCalled()
   })
 
@@ -179,6 +206,31 @@ describe('<CoverPicker>', () => {
     expect(await screen.findAllByTestId('cover-picker-row-separator')).toHaveLength(1)
   })
 
+  test('paints the attached cover BlurHash in the preview', async () => {
+    const cover = coversMocks.getCoversControllerCreateResponseMock({
+      blurhash: 'LEHV6nWB2yk8pyo0adR*.7kCMdnj',
+      imageHeight: 800,
+      imageWidth: 600,
+    })
+
+    await renderPicker({ cover, coverId: cover.id, value: cover.fileUrl })
+
+    expect(mockCoverImageProps[0]).toEqual(
+      expect.objectContaining({
+        blurhash: cover.blurhash,
+        imageHeight: 800,
+        imageWidth: 600,
+      }),
+    )
+  })
+
+  test('keeps the skeleton for a manual artwork URL without a cover', async () => {
+    await renderPicker({ value: COVER_URL })
+
+    expect(mockCoverImageProps[0].blurhash).toBeUndefined()
+    expect(mockCoverImageProps[0].imageWidth).toBeUndefined()
+  })
+
   test('detaches the cover from the preview overlay while leaving the artwork untouched', async () => {
     const onChange = jest.fn()
     const screen = await renderPicker({
@@ -193,7 +245,7 @@ describe('<CoverPicker>', () => {
 
     fireEvent.press(removeButton)
 
-    expect(onChange).toHaveBeenCalledWith({ artwork: COVER_URL, coverId: null })
+    expect(onChange).toHaveBeenCalledWith({ artwork: COVER_URL, cover: null, coverId: null })
   })
 
   test('hides the remove overlay when no cover is attached', async () => {

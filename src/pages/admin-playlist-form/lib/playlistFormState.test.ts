@@ -9,6 +9,7 @@ import {
 
 const BASE_VALUES: PlaylistFormValues = {
   artwork: '  https://cdn.example/cover.jpg  ',
+  cover: null,
   coverId: null,
   description: '',
   selectedSectionIds: [],
@@ -43,6 +44,7 @@ describe('playlistFormState', () => {
       expect(values.title).toEqual('Плейлист')
       expect(values.description).toEqual('Описание')
       expect(values.coverId).toEqual('cover-1')
+      expect(values.cover).toEqual(initial.cover)
       expect(values.selectedSectionIds).toEqual(['s1'])
       expect(values.selectedSermonIds).toEqual([initial.sermons[0].id])
     })
@@ -52,6 +54,7 @@ describe('playlistFormState', () => {
 
       expect(values).toEqual({
         artwork: '',
+        cover: null,
         coverId: null,
         description: '',
         selectedSectionIds: [],

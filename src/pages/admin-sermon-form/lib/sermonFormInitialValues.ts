@@ -8,6 +8,7 @@ export interface SermonFormValues {
   book: string
   chapterEnd: string
   chapterStart: string
+  cover: APITypes.CoverDto | null
   coverId: null | string
   description: string
   selectedPlaylistIds: string[]
@@ -36,6 +37,7 @@ export const initialFormValues = (initial?: APITypes.SermonEntity | null): Sermo
       chapter === null || chapter === undefined
         ? ''
         : String(Array.isArray(chapter) ? chapter[0] : chapter),
+    cover: initial?.cover ?? null,
     coverId: initial?.cover?.id ?? null,
     description: initial?.description ?? '',
     selectedPlaylistIds: initial?.playlists.map(playlist => playlist.id) ?? [],

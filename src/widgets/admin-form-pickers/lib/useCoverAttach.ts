@@ -1,9 +1,10 @@
 import { useCallback, useState } from 'react'
-import { coversApi } from 'shared/api'
+import { type APITypes, coversApi } from 'shared/api'
 import { getErrorMessage } from 'shared/lib/error-utils'
 
 export interface CoverChange {
   artwork: string
+  cover: APITypes.CoverDto | null
   coverId: null | string
 }
 
@@ -28,7 +29,7 @@ export const useCoverAttach = (onAttached: (change: CoverChange) => void): Cover
       setError(null)
       try {
         const cover = await coversApi.getCovers().coversControllerCreate({ fileName })
-        onAttached({ artwork: fileUrl, coverId: cover.id })
+        onAttached({ artwork: fileUrl, cover, coverId: cover.id })
         return true
       } catch (attachError) {
         setError(getErrorMessage(attachError))

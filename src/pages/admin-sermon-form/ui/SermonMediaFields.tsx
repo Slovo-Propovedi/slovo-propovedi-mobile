@@ -33,10 +33,12 @@ export const SermonMediaFields = ({
     <View style={styles.block}>
       <Text style={[styles.blockTitle, { color: currentTheme.text }]}>Медиа</Text>
       <CoverPicker
+        cover={values.cover}
         value={values.artwork}
         coverId={values.coverId}
-        onChange={({ artwork, coverId }) => {
+        onChange={({ artwork, cover, coverId }) => {
           onChange('artwork', artwork)
+          onChange('cover', cover)
           onChange('coverId', coverId)
         }}
       />

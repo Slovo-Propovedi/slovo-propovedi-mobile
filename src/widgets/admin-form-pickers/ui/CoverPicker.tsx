@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useState } from 'react'
 import { ActivityIndicator, Text, View } from 'react-native'
+import { type APITypes } from 'shared/api'
 import { CoverImage } from 'shared/ui'
 import { EditableUrlField } from 'shared/ui/form'
 import { IconButton } from 'shared/ui/icon-button'
@@ -20,10 +21,12 @@ const KIND = 'image'
 // только подставляет `coverId` и `artwork` без запросов; загрузка создаёт/находит
 // обложку автоматически (`POST /covers`, идемпотентно по fileName).
 export const CoverPicker = ({
+  cover,
   coverId,
   onChange,
   value,
 }: {
+  cover: APITypes.CoverDto | null
   coverId: null | string
   onChange: (change: CoverChange) => void
   value: string
@@ -42,13 +45,21 @@ export const CoverPicker = ({
   return (
     <View>
       {value ? (
-        <CoverImage eager uri={value} style={styles.coverPreview} imageStyle={styles.coverPreview}>
+        <CoverImage
+          eager
+          uri={value}
+          blurhash={cover?.blurhash}
+          style={styles.coverPreview}
+          imageWidth={cover?.imageWidth}
+          imageHeight={cover?.imageHeight}
+          imageStyle={styles.coverPreview}
+        >
           {coverId !== null ? (
             <IconButton
               style={styles.removeOverlay}
               accessibilityLabel={REMOVE_LABEL}
-              onPress={() => onChange({ artwork: value, coverId: null })}
               Icon={<Ionicons size={20} name='trash-outline' color={COLORS.white} />}
+              onPress={() => onChange({ artwork: value, cover: null, coverId: null })}
             />
           ) : null}
         </CoverImage>
@@ -57,7 +68,7 @@ export const CoverPicker = ({
         value={value}
         label='Обложка (URL)'
         placeholder='https://…'
-        onChangeText={artwork => onChange({ artwork, coverId: null })}
+        onChangeText={artwork => onChange({ artwork, cover: null, coverId: null })}
         actions={
           <View style={styles.fieldActions}>
             <IconButton
@@ -92,8 +103,12 @@ export const CoverPicker = ({
       {isOpen ? (
         <CoverPickerModal
           onClose={() => setIsOpen(false)}
-          onSelect={cover => {
-            onChange({ artwork: cover.fileUrl, coverId: cover.id })
+          onSelect={selectedCover => {
+            onChange({
+              artwork: selectedCover.fileUrl,
+              cover: selectedCover,
+              coverId: selectedCover.id,
+            })
             setIsOpen(false)
           }}
         />

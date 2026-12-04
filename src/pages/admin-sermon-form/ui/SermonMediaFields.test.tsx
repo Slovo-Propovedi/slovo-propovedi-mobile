@@ -1,4 +1,5 @@
 import { CoverPicker, FileUploadField } from 'widgets/admin-form-pickers'
+import { coversMocks } from 'shared/api/generated'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { EditableUrlField } from 'shared/ui/form'
 import { type SermonFormValues } from '../lib/sermonFormInitialValues'
@@ -22,6 +23,7 @@ const VALUES: SermonFormValues = {
   book: '',
   chapterEnd: '',
   chapterStart: '',
+  cover: null,
   coverId: null,
   description: '',
   selectedPlaylistIds: [],
@@ -63,6 +65,7 @@ describe('<SermonMediaFields>', () => {
     await renderFields(values)
 
     expect(mockedCoverPicker.mock.calls[0][0].value).toBe(values.artwork)
+    expect(mockedCoverPicker.mock.calls[0][0].cover).toBe(values.cover)
     expect(mockedCoverPicker.mock.calls[0][0].coverId).toBeNull()
     expect(fileFieldProps('audio')?.value).toBe(values.audioUrl)
     expect(fileFieldProps('text')?.value).toBe(values.textFileUrl)
@@ -71,14 +74,16 @@ describe('<SermonMediaFields>', () => {
 
   test('routes cover, audio, text and youtube changes into their form fields', async () => {
     const onChange = jest.fn()
+    const cover = coversMocks.getCoversControllerCreateResponseMock({ id: 'cover-1' })
     await renderFields(VALUES, onChange)
 
-    mockedCoverPicker.mock.calls[0][0].onChange({ artwork: COVER_URL, coverId: 'cover-1' })
+    mockedCoverPicker.mock.calls[0][0].onChange({ artwork: COVER_URL, cover, coverId: 'cover-1' })
     fileFieldProps('audio')?.onChange(AUDIO_URL)
     fileFieldProps('text')?.onChange(TEXT_URL)
     mockedEditableUrlField.mock.calls[0][0].onChangeText(YOUTUBE_URL)
 
     expect(onChange).toHaveBeenCalledWith('artwork', COVER_URL)
+    expect(onChange).toHaveBeenCalledWith('cover', cover)
     expect(onChange).toHaveBeenCalledWith('coverId', 'cover-1')
     expect(onChange).toHaveBeenCalledWith('audioUrl', AUDIO_URL)
     expect(onChange).toHaveBeenCalledWith('textFileUrl', TEXT_URL)

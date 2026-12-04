@@ -3,6 +3,7 @@ import { playlistValidationError } from './playlistFormValidation'
 
 const baseValues = (overrides: Partial<PlaylistFormValues> = {}): PlaylistFormValues => ({
   artwork: 'https://cdn.example/files/cover.jpg',
+  cover: null,
   coverId: null,
   description: '',
   selectedSectionIds: [],

@@ -63,10 +63,12 @@ export const PlaylistForm = ({
         markTouched={markTouched}
       />
       <CoverPicker
+        cover={values.cover}
         value={values.artwork}
         coverId={values.coverId}
-        onChange={({ artwork, coverId }) => {
+        onChange={({ artwork, cover, coverId }) => {
           onChange('artwork', artwork)
+          onChange('cover', cover)
           onChange('coverId', coverId)
         }}
       />
