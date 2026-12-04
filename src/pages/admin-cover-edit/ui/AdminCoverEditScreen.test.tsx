@@ -246,6 +246,10 @@ describe('<AdminCoverEditScreen>', () => {
     await act(async () => {
       resolveRecalculate(buildCover({ primaryColor: '#aaaaaa' }))
     })
+
+    expect(screen.getByLabelText(REGENERATE_PRIMARY_LABEL)).not.toBeDisabled()
+    expect(screen.getByLabelText(REGENERATE_BOTTOM_LABEL)).not.toBeDisabled()
+    expect(screen.getByLabelText(REGENERATE_BLURHASH_LABEL)).not.toBeDisabled()
   })
 
   test('saving a manually edited color omits the blurhash', async () => {
