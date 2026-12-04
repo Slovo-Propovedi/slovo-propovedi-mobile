@@ -1,9 +1,9 @@
 import { Image } from 'expo-image'
 import { useMemo, useState } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
 import { blurhashToDataUri } from 'shared/lib/blurhash/blurhashPreview'
 import { useTheme } from 'shared/ui/theme'
-import { FullscreenOverlay } from './FullscreenOverlay'
+import { CoverZoomViewer } from './CoverZoomViewer'
 import { styles } from './styles'
 
 const LABEL = 'Предпросмотр BlurHash'
@@ -11,7 +11,9 @@ const OPEN_LABEL = 'Открыть предпросмотр BlurHash'
 const FULLSCREEN_LABEL = 'Полноэкранный предпросмотр BlurHash'
 
 // BlurHash preview shaped like the cover: the decoded PNG uses the cover's
-// aspect ratio, and a tap opens the same rendering fullscreen.
+// aspect ratio, and a tap opens the same rendering fullscreen. The fullscreen
+// view reuses the cover zoom viewer, so the decoded render gets the exact same
+// pinch/pan/double-tap mechanics instead of a parallel implementation.
 export const BlurhashPreview = ({
   aspectRatio,
   hash,
@@ -40,15 +42,12 @@ export const BlurhashPreview = ({
           style={[styles.image, { height: 120, marginTop: 8 }]}
         />
       </Pressable>
-      <FullscreenOverlay visible={isFullscreen} onClose={() => setIsFullscreen(false)}>
-        <Image
-          pointerEvents='none'
-          contentFit='contain'
-          source={{ uri: dataUri }}
-          style={StyleSheet.absoluteFill}
-          accessibilityLabel={FULLSCREEN_LABEL}
-        />
-      </FullscreenOverlay>
+      <CoverZoomViewer
+        uri={dataUri}
+        visible={isFullscreen}
+        imageLabel={FULLSCREEN_LABEL}
+        onClose={() => setIsFullscreen(false)}
+      />
     </View>
   )
 }

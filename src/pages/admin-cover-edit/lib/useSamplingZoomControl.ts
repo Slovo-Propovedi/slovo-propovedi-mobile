@@ -1,9 +1,29 @@
 import { useState } from 'react'
 import { type SharedValue, useSharedValue, withTiming } from 'react-native-reanimated'
 import { type Rect } from './samplingGeometry'
-import { clampPan, stepZoomIndex, ZOOM_STEPS } from './samplingZoom'
+import { clampPan, type Point, stepZoomIndex, ZOOM_STEPS } from './samplingZoom'
 
 const ZOOM_DURATION = 160
+
+/**
+ * Clamps a pan offset to the screen viewport at one zoom scale. A worklet
+ * because the zoom animation completion re-clamps on the UI thread, where a
+ * plain JS helper throws "Tried to synchronously call a Remote Function".
+ * @param pan - Requested pan offset.
+ * @param content - Unscaled contain frame.
+ * @param viewport - Screen size.
+ * @param scale - Current zoom scale.
+ */
+export const clampPanToViewport = (
+  pan: Point,
+  content: Rect,
+  viewport: ScreenSize,
+  scale: number,
+): Point => {
+  'worklet'
+
+  return clampPan(pan, content.width, content.height, viewport.width, viewport.height, scale)
+}
 
 interface SamplingZoomControl {
   panX: SharedValue<number>
@@ -46,15 +66,20 @@ export const useSamplingZoomControl = ({
     if (next === zoomIndex) return
 
     const nextScale = ZOOM_STEPS[next]
-    const clampToScreen = (pan: { x: number; y: number }) =>
-      clampPan(pan, content.width, content.height, screen.width, screen.height, nextScale)
-    const clamped = clampToScreen({ x: panX.value, y: panY.value })
+    const clamped = clampPanToViewport({ x: panX.value, y: panY.value }, content, screen, nextScale)
 
     setZoomIndex(next)
     zoom.value = withTiming(nextScale, { duration: ZOOM_DURATION }, finished => {
+      'worklet'
       if (!finished) return
 
-      const settled = clampToScreen({ x: panX.value, y: panY.value })
+      // Runs on the UI thread, so only worklets may be called here.
+      const settled = clampPanToViewport(
+        { x: panX.value, y: panY.value },
+        content,
+        screen,
+        nextScale,
+      )
 
       panX.value = settled.x
       panY.value = settled.y

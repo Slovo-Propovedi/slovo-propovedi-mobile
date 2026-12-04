@@ -1,6 +1,9 @@
 import { act, fireEvent } from '@testing-library/react-native'
 import { type ReactNode } from 'react'
+import { Platform } from 'react-native'
 import { coversMocks } from 'shared/api/generated'
+import { createKeyDownEvent } from 'shared/lib/testing/createKeyEvent'
+import { installFakeDom } from 'shared/lib/testing/installFakeDom'
 import { renderWithProviders } from 'shared/mocks'
 import { useFileUpload } from '../lib/useFileUpload'
 import { CoverPicker } from './CoverPicker'
@@ -197,5 +200,40 @@ describe('<CoverPicker>', () => {
     const screen = await renderPicker({ value: COVER_URL })
 
     expect(screen.queryByLabelText(REMOVE_LABEL)).toBeNull()
+  })
+
+  test('does not close the search modal from a backdrop tap, the header X closes it', async () => {
+    const screen = await renderPicker()
+
+    await openSearch(screen)
+
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('modal-backdrop'))
+    })
+    expect(screen.getByLabelText(SEARCH_LABEL)).toBeTruthy()
+
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('Закрыть'))
+    })
+    expect(screen.queryByLabelText(SEARCH_LABEL)).toBeNull()
+  })
+
+  test('Escape on web closes the search modal', async () => {
+    const { dispatchKeyDown, restore } = installFakeDom()
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      const screen = await renderPicker()
+
+      await openSearch(screen)
+
+      await act(async () => {
+        dispatchKeyDown(createKeyDownEvent('Escape'))
+      })
+
+      expect(screen.queryByLabelText(SEARCH_LABEL)).toBeNull()
+    } finally {
+      restorePlatform.restore()
+      restore()
+    }
   })
 })

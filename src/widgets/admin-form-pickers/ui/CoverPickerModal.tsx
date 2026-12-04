@@ -59,6 +59,7 @@ export const CoverPickerModal = ({
       items={search.covers}
       renderItem={renderItem}
       isError={search.isError}
+      dismissOnBackdrop={false}
       isLoading={search.isLoading}
       keyExtractor={cover => cover.id}
       itemSeparator={CoverGridRowSeparator}

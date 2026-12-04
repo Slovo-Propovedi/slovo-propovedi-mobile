@@ -81,6 +81,7 @@ export const SamplingCanvas = ({
       zoom={zoom}
       panX={panX}
       panY={panY}
+      rect={rect}
       dodge={dodge}
       buffer={buffer}
       sample={sample}

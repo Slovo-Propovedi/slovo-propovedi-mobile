@@ -9,6 +9,7 @@ import { scheduleOnRN } from 'react-native-worklets'
 import { COLORS } from 'shared/ui/theme'
 import { type PixelPoint, type SamplingBuffer } from '../lib/samplingBuffer'
 import { pointInRect, type Rect, SQUARE_SIZE, squareOriginFor } from '../lib/samplingGeometry'
+import { unzoomPoint } from '../lib/samplingZoom'
 import { useLiveSampling } from '../lib/useLiveSampling'
 import { samplingStyles } from './samplingStyles'
 
@@ -21,7 +22,8 @@ const DODGE_DURATION = 160
 // current zoom scale and scrollbar pan travel with every touch so the pixel is
 // read through the displayed transform; both the square and the gesture work in
 // screen coordinates, so the square flips at the screen edges rather than the
-// contain frame.
+// contain frame. The square only appears while the touch maps inside the DRAWN
+// image: a letterbox or off-band point is backdrop, never a color source.
 export const EyedropperLayer = ({
   buffer,
   dodge,
@@ -30,6 +32,7 @@ export const EyedropperLayer = ({
   onColorChange,
   panX,
   panY,
+  rect,
   sample,
   screenHeight,
   screenWidth,
@@ -42,6 +45,7 @@ export const EyedropperLayer = ({
   onColorChange: (color: string) => void
   panX: SharedValue<number>
   panY: SharedValue<number>
+  rect: Rect
   sample: (pixel: PixelPoint) => Promise<null | string>
   screenHeight: number
   screenWidth: number
@@ -64,15 +68,27 @@ export const EyedropperLayer = ({
   const track = (x: number, y: number) => {
     'worklet'
     const origin = squareOriginFor(x, y, SQUARE_SIZE, SQUARE_SIZE, screenWidth, screenHeight)
+    // Under the overflow model the image can cover the whole screen, but below
+    // full coverage the letterbox is plain backdrop. Only a point that maps back
+    // inside the DRAWN contain frame may read a pixel: hide the floating square
+    // over the backdrop and never sample it.
+    const point = unzoomPoint({ x, y }, { x: screenWidth / 2, y: screenHeight / 2 }, zoom.value, {
+      x: panX.value,
+      y: panY.value,
+    })
+    const overImage = pointInRect(point.x, point.y, rect)
 
     squareLeft.value = origin.left
     squareTop.value = origin.top
-    hasFinger.value = 1
+    hasFinger.value = overImage ? 1 : 0
 
     const overIsland = pointInRect(x, y, islandHome)
     const nextDodge = overIsland ? 1 : 0
     if (dodge.value !== nextDodge) dodge.value = withTiming(nextDodge, { duration: DODGE_DURATION })
 
+    // Always forward the touch: the JS side clears its last point for an
+    // off-image position, so a release on the backdrop cannot commit a stale
+    // sample.
     scheduleOnRN(move, x, y, zoom.value, panX.value, panY.value)
   }
 

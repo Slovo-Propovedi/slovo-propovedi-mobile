@@ -1,8 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { Image } from 'expo-image'
 import { ActivityIndicator, Pressable, View } from 'react-native'
-import { IconButton } from 'shared/ui'
-import { COLORS, useTheme } from 'shared/ui/theme'
+import { GlassIsland, IconButton } from 'shared/ui'
+import { useTheme } from 'shared/ui/theme'
 import { styles } from './styles'
 
 const OPEN_LABEL = 'Открыть обложку'
@@ -10,9 +10,11 @@ const CHANGE_LABEL = 'Сменить изображение'
 
 /**
  * Inline cover preview of the editor: tap the image to open the fullscreen
- * viewer, or use the round icon-only button overlaid on the preview's top-right
- * corner to replace the image. The button mirrors the cover picker's detach
- * overlay so both thumbnails use the same affordance.
+ * viewer, or use the round glass button overlaid on the preview's top-right
+ * corner to replace the image. The button is the shared `GlassIsland` recipe —
+ * the same glass as the sampling islands and the fullscreen close — instead of
+ * a plain translucent circle, so every floating control on the editor reads as
+ * one material.
  * @param props - Image source and preview actions.
  * @param props.isChanging - Upload in flight; locks both actions and spins.
  * @param props.onChangeImage - Starts the pick → upload → PATCH flow.
@@ -33,7 +35,7 @@ export const CoverPreview = ({
   onOpenViewer: () => void
   uri: string
 }) => {
-  const { currentTheme } = useTheme()
+  const { currentTheme, isLight } = useTheme()
 
   return (
     <View style={[styles.imageWrapper, { backgroundColor: currentTheme.surface }]}>
@@ -54,20 +56,21 @@ export const CoverPreview = ({
           }}
         />
       </Pressable>
-      <IconButton
-        disabled={isChanging}
-        onPress={onChangeImage}
-        style={styles.changeOverlay}
-        accessibilityLabel={CHANGE_LABEL}
-        accessibilityState={{ disabled: isChanging }}
-        Icon={
-          isChanging ? (
-            <ActivityIndicator color={COLORS.white} />
-          ) : (
-            <Ionicons size={20} color={COLORS.white} name='swap-horizontal' />
-          )
-        }
-      />
+      <GlassIsland isLight={isLight} hostStyle={styles.changeOverlay}>
+        <IconButton
+          disabled={isChanging}
+          onPress={onChangeImage}
+          accessibilityLabel={CHANGE_LABEL}
+          accessibilityState={{ disabled: isChanging }}
+          Icon={
+            isChanging ? (
+              <ActivityIndicator color={currentTheme.icon} />
+            ) : (
+              <Ionicons size={20} name='swap-horizontal' color={currentTheme.icon} />
+            )
+          }
+        />
+      </GlassIsland>
     </View>
   )
 }

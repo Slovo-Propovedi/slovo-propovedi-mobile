@@ -5,7 +5,8 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
 } from 'react-native-reanimated'
-import { useTheme, withAlpha } from 'shared/ui/theme'
+import { GlassSurface } from 'shared/ui'
+import { RADIUSES, useTheme, withAlpha } from 'shared/ui/theme'
 import { type Rect } from '../lib/samplingGeometry'
 import { panForThumbDrag, SCROLLBAR_THICKNESS, scrollThumbGeometry } from '../lib/scrollbarGeometry'
 
@@ -16,8 +17,11 @@ import { panForThumbDrag, SCROLLBAR_THICKNESS, scrollThumbGeometry } from '../li
 const SLOP_ALONG_BAR = 16
 const VERTICAL_HIT_SLOP = { bottom: SLOP_ALONG_BAR, left: 0, right: 0, top: SLOP_ALONG_BAR }
 const HORIZONTAL_HIT_SLOP = { bottom: 0, left: SLOP_ALONG_BAR, right: SLOP_ALONG_BAR, top: 0 }
-const TRACK_ALPHA = 0.25
-const THUMB_ALPHA = 0.75
+// The bars float over arbitrary artwork, so the pairing flips with the image
+// backdrop: the track is the theme ink (black on white, white on black) and the
+// thumb is the islands' glass surface, whose tint is light in the light theme
+// and dark in the dark one. The thumb thus always contrasts with the track.
+const TRACK_ALPHA = 0.45
 
 /**
  * One custom scrollbar of the sampling overlay: a chunky track whose draggable
@@ -46,10 +50,11 @@ export const ZoomScrollbar = ({
   viewportLength: number
   zoom: SharedValue<number>
 }) => {
-  const { currentTheme } = useTheme()
+  const { currentTheme, isLight } = useTheme()
   const start = useSharedValue(0)
   const isVertical = axis === 'vertical'
   const trackLength = isVertical ? track.height : track.width
+  const trackColor = withAlpha(currentTheme.text, TRACK_ALPHA)
 
   /* eslint-disable react-hooks/immutability -- intentional: gesture worklets mutate shared values; never during render */
   const drag = Gesture.Pan()
@@ -89,9 +94,6 @@ export const ZoomScrollbar = ({
       : { transform: [{ translateX: offset }], width: size }
   })
 
-  const trackColor = withAlpha(currentTheme.text, TRACK_ALPHA)
-  const thumbColor = withAlpha(currentTheme.icon, THUMB_ALPHA)
-
   return (
     <GestureDetector gesture={drag}>
       <Animated.View
@@ -103,10 +105,11 @@ export const ZoomScrollbar = ({
           style={[
             styles.thumb,
             isVertical ? styles.thumbVertical : styles.thumbHorizontal,
-            { backgroundColor: thumbColor },
             thumbStyle,
           ]}
-        />
+        >
+          <GlassSurface isLight={isLight} blurTarget={null} radius={RADIUSES.round} />
+        </Animated.View>
       </Animated.View>
     </GestureDetector>
   )
@@ -121,9 +124,5 @@ const styles = StyleSheet.create({
   },
   thumbHorizontal: { height: SCROLLBAR_THICKNESS },
   thumbVertical: { width: SCROLLBAR_THICKNESS },
-  track: {
-    borderRadius: SCROLLBAR_THICKNESS / 2,
-    overflow: 'hidden',
-    position: 'absolute',
-  },
+  track: { borderRadius: SCROLLBAR_THICKNESS / 2, overflow: 'hidden', position: 'absolute' },
 })

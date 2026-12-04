@@ -20,6 +20,7 @@ import {
   scrollbarTrackRect,
   scrollThumbGeometry,
 } from './scrollbarGeometry'
+import { clampPanToViewport } from './useSamplingZoomControl'
 
 describe('stepZoomIndex', () => {
   test('steps through the scale sequence and clamps at both ends', () => {
@@ -80,6 +81,29 @@ describe('pan bounds', () => {
   test('clamps both axes against their own screen length', () => {
     expect(clampPan({ x: 300, y: -10 }, 200, 100, 200, 100, 2)).toEqual({ x: 100, y: -10 })
     expect(clampPan({ x: 300, y: 300 }, 200, 100, 400, 400, 2)).toEqual({ x: 0, y: 0 })
+  })
+})
+
+describe('clampPanToViewport', () => {
+  const content = { height: 100, left: 0, top: 0, width: 200 }
+  const viewport = { height: 100, width: 200 }
+
+  // Pins the pure math of the worklet the zoom animation completion calls on
+  // the UI thread: a pan stranded past the limit is pulled back in, and 1×
+  // (no overflow) collapses it to zero so sampling reads without a phantom
+  // offset once the scrollbars unmount.
+  test('collapses a stranded pan to zero once the zoom returns to 1×', () => {
+    const clamped = clampPanToViewport({ x: 82, y: -40 }, content, viewport, 1)
+
+    expect(clamped.x).toBeCloseTo(0)
+    expect(clamped.y).toBeCloseTo(0)
+  })
+
+  test('clamps each axis to half the scaled overflow', () => {
+    expect(clampPanToViewport({ x: 300, y: -300 }, content, viewport, 2)).toEqual({
+      x: 100,
+      y: -50,
+    })
   })
 })
 

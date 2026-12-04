@@ -1,6 +1,6 @@
 import { type Rect, SAMPLING_BUTTON_SIZE } from './samplingGeometry'
 
-interface Point {
+export interface Point {
   x: number
   y: number
 }

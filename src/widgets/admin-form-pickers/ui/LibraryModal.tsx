@@ -10,9 +10,11 @@ const LOAD_ERROR = 'Не удалось загрузить элементы'
 const CLOSE_LABEL = 'Закрыть'
 
 // Общая модалка выбора из библиотеки: заголовок с кнопкой закрытия, опциональная
-// шапка (поиск), состояния загрузки/ошибки/пустоты и сетка элементов. Закрывается
-// по тапу на фон, по кнопке X и по системному «назад» на Android.
+// шапка (поиск), состояния загрузки/ошибки/пустоты и сетка элементов. По
+// умолчанию закрывается по тапу на фон; вызывающий код может оставить только
+// явное закрытие (X / системный «назад» / Escape на web).
 export const LibraryModal = <T,>({
+  dismissOnBackdrop = true,
   emptyMessage = 'Файлов нет',
   header,
   isError,
@@ -26,6 +28,7 @@ export const LibraryModal = <T,>({
   title,
   visible,
 }: {
+  dismissOnBackdrop?: boolean
   emptyMessage?: string
   header?: ReactNode
   isError: boolean
@@ -54,7 +57,11 @@ export const LibraryModal = <T,>({
   }, [onClose, visible])
 
   return (
-    <Modal visible={visible} onBackdropPress={onClose}>
+    <Modal
+      visible={visible}
+      onEscape={onClose}
+      onBackdropPress={dismissOnBackdrop ? onClose : undefined}
+    >
       <View style={styles.libraryHeader}>
         <Text numberOfLines={1} style={[styles.modalTitle, { color: currentTheme.text }]}>
           {title}

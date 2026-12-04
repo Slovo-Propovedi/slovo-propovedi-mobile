@@ -7,8 +7,6 @@ const HEX_INPUT_WIDTH = 104
 export const styles = StyleSheet.create({
   centered: { alignItems: 'center', flex: 1, justifyContent: 'center' },
   changeOverlay: {
-    backgroundColor: 'rgba(0, 0, 0, 0.55)',
-    borderRadius: RADIUSES.round,
     position: 'absolute',
     right: INDENTS.low,
     top: INDENTS.low,

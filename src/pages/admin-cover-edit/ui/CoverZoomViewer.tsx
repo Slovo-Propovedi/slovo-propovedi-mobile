@@ -2,20 +2,32 @@ import { Image } from 'expo-image'
 import { useEffect } from 'react'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
-import { scheduleOnRN } from 'react-native-worklets'
 import { FullscreenOverlay } from './FullscreenOverlay'
 import { overlayStyles } from './overlayStyles'
 
 const MIN_SCALE = 1
 const MAX_SCALE = 4
 const DOUBLE_TAP_SCALE = 2
-const IMAGE_LABEL = 'Обложка'
+const COVER_LABEL = 'Обложка'
 
+/**
+ * Fullscreen zoomable image: pinch to scale, drag to pan once zoomed, double tap
+ * toggles 1×/2×. Close is explicit only — the glass X or Escape on web — so a
+ * tap on the image never dismisses the view. Shared by the cover viewer and the
+ * BlurHash fullscreen preview, which only differ in their source and label.
+ * @param props - Image source, accessibility label and close handler.
+ * @param props.imageLabel - Accessible name of the shown image.
+ * @param props.onClose - Closes the viewer; also wired to the Escape key on web.
+ * @param props.uri - Image URL or data URI.
+ * @param props.visible - Whether the fullscreen modal is shown.
+ */
 export const CoverZoomViewer = ({
+  imageLabel = COVER_LABEL,
   onClose,
   uri,
   visible,
 }: {
+  imageLabel?: string
   onClose: () => void
   uri: string
   visible: boolean
@@ -56,11 +68,6 @@ export const CoverZoomViewer = ({
         translateY.value = withTiming(0)
       }
     })
-
-  const singleTap = Gesture.Tap().onEnd(() => {
-    'worklet'
-    scheduleOnRN(onClose)
-  })
   /* eslint-enable react-hooks/immutability -- end of the intentional shared-value mutation block */
 
   const imageStyle = useAnimatedStyle(() => ({
@@ -73,15 +80,13 @@ export const CoverZoomViewer = ({
 
   return (
     <FullscreenOverlay visible={visible} onClose={onClose}>
-      <GestureDetector
-        gesture={Gesture.Simultaneous(pinch, pan, Gesture.Exclusive(doubleTap, singleTap))}
-      >
+      <GestureDetector gesture={Gesture.Simultaneous(pinch, pan, doubleTap)}>
         <Animated.View testID='cover-zoom-canvas' style={[overlayStyles.canvas, imageStyle]}>
           <Image
             source={{ uri }}
             contentFit='contain'
             style={overlayStyles.image}
-            accessibilityLabel={IMAGE_LABEL}
+            accessibilityLabel={imageLabel}
           />
         </Animated.View>
       </GestureDetector>

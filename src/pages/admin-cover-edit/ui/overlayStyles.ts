@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native'
-import { COLORS, MIN_TOUCH_TARGET } from 'shared/ui/theme'
+import { MIN_TOUCH_TARGET } from 'shared/ui/theme'
 
 // Fullscreen modal chrome shared by the zoom viewer, sampling overlay and the
 // blurhash preview. The image canvases inside it fill the screen absolutely —
@@ -17,5 +17,7 @@ export const overlayStyles = StyleSheet.create({
     zIndex: 2,
   },
   image: { height: '100%', width: '100%' },
-  root: { backgroundColor: COLORS.black, flex: 1 },
+  // The image backdrop is theme-aware at the call site (white in light, black
+  // in dark) — it is the matte behind the picture, not app chrome.
+  root: { flex: 1 },
 })

@@ -4,7 +4,7 @@ import { renderWithProviders } from 'shared/mocks'
 import { usePersistentSharedValue } from 'shared/mocks/usePersistentSharedValue'
 import { type SamplingBuffer, type SamplingMode } from '../lib/samplingBuffer'
 import { CoverSamplingOverlay } from './CoverSamplingOverlay'
-import { FULLSCREEN_CLOSE_LABEL } from './FullscreenOverlay'
+import { FULLSCREEN_GESTURE_ROOT_TEST_ID } from './FullscreenOverlay'
 
 const CONFIRM_LABEL = 'Подтвердить цвет'
 const CANCEL_LABEL = 'Отмена'
@@ -110,7 +110,7 @@ const layOutSurface = async () => {
   })
 }
 
-const runPan = async (handler: 'onBegin' | 'onEnd', point = RIGHT_HALF) => {
+const runPan = async (handler: 'onBegin' | 'onEnd' | 'onUpdate', point = RIGHT_HALF) => {
   await act(async () => {
     await __gestureMock.pan()[handler]?.(point)
   })
@@ -129,8 +129,10 @@ const dragHorizontalScrollbar = async (deltaX: number) => {
 
 describe('<CoverSamplingOverlay>', () => {
   // The overlay allocates its shared values in a stable order: dodge, panX,
-  // panY, zoom. The tests below reach the raw holders to simulate UI-thread
-  // writes that the synchronous reanimated mock cannot interleave.
+  // panY, zoom. The eyedropper adds square-left, square-top, color and finally
+  // `hasFinger`, so the last allocated value is the square's visibility flag.
+  // The tests below reach the raw holders to simulate UI-thread writes that the
+  // synchronous reanimated mock cannot interleave.
   const sharedValues: Array<{ value: number }> = []
 
   beforeEach(() => {
@@ -184,13 +186,58 @@ describe('<CoverSamplingOverlay>', () => {
     expect(onConfirm).not.toHaveBeenCalled()
   })
 
-  test('closes without committing from the backdrop', async () => {
+  test('does not close from a backdrop tap, leaving the cancel cross in charge', async () => {
     const { onClose, onConfirm } = await renderOverlay()
 
-    await fireEvent.press(screen.getAllByLabelText(FULLSCREEN_CLOSE_LABEL)[0])
+    await fireEvent.press(screen.getByTestId(FULLSCREEN_GESTURE_ROOT_TEST_ID))
 
-    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(onClose).not.toHaveBeenCalled()
     expect(onConfirm).not.toHaveBeenCalled()
+  })
+
+  // The backdrop is not part of the picture: a letterbox touch must neither
+  // show the floating square nor read a color, and re-entering the image
+  // resumes sampling.
+  test('maps only touches inside the drawn image: letterbox is off-image', async () => {
+    await renderOverlay({ samplingBuffer: SQUARE_BUFFER })
+    await layOutSurface()
+
+    const hasFinger = sharedValues[sharedValues.length - 1]
+    const confirm = screen.getByRole('button', { name: CONFIRM_LABEL })
+
+    await runPan('onBegin', LETTERBOX_POINT)
+    expect(hasFinger.value).toBe(0)
+    expect(confirm).toBeDisabled()
+
+    await runPan('onBegin', { x: 100, y: 50 })
+    expect(hasFinger.value).toBe(1)
+    expect(confirm).not.toBeDisabled()
+  })
+
+  test('hides the square off-image below full zoom coverage', async () => {
+    await renderOverlay({ samplingBuffer: SQUARE_BUFFER })
+    await layOutSurface()
+
+    await fireEvent.press(screen.getByLabelText(ZOOM_IN_LABEL))
+    expect(screen.getByText('1.5x')).toBeTruthy()
+
+    const hasFinger = sharedValues[sharedValues.length - 1]
+
+    // The 1.5× image is 150 pt wide in a 200 pt screen: x=10 is still backdrop.
+    await runPan('onBegin', { x: 10, y: 50 })
+    expect(hasFinger.value).toBe(0)
+  })
+
+  test('a release on the backdrop does not commit a stale sample', async () => {
+    const { sample } = await renderOverlay({ samplingBuffer: SQUARE_BUFFER })
+    await layOutSurface()
+
+    await runPan('onBegin', { x: 100, y: 50 })
+    await runPan('onUpdate', LETTERBOX_POINT)
+    await runPan('onEnd', LETTERBOX_POINT)
+
+    expect(sharedValues[sharedValues.length - 1].value).toBe(0)
+    expect(sample).not.toHaveBeenCalled()
   })
 
   test('samples from the strip region and offsets the precise crop', async () => {

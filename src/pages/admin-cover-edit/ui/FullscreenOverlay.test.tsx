@@ -1,9 +1,11 @@
-import { fireEvent, screen } from '@testing-library/react-native'
+import { act, fireEvent, screen } from '@testing-library/react-native'
 import { type ReactNode } from 'react'
-import { StyleSheet, Text } from 'react-native'
+import { Platform, StyleSheet, Text } from 'react-native'
+import { createKeyDownEvent } from 'shared/lib/testing/createKeyEvent'
+import { installFakeDom } from 'shared/lib/testing/installFakeDom'
 import { renderWithProviders } from 'shared/mocks'
 import { GLASS } from 'shared/ui'
-import { DarkTheme, LightTheme, type ThemeColors } from 'shared/ui/theme'
+import { COLORS, DarkTheme, LightTheme, type ThemeColors } from 'shared/ui/theme'
 import { ThemeContext } from 'shared/ui/theme/ThemeContext/themeContext'
 import {
   FULLSCREEN_CLOSE_LABEL,
@@ -55,14 +57,64 @@ describe('<FullscreenOverlay>', () => {
       </FullscreenOverlay>,
     )
 
-    // Two labelled close targets: the backdrop and the visible glass button.
-    const close = screen.getAllByLabelText(FULLSCREEN_CLOSE_LABEL).at(-1)
-    if (!close) throw new Error('close button is missing')
+    // The X is the only close target: the old backdrop pressable is gone.
+    const close = screen.getByLabelText(FULLSCREEN_CLOSE_LABEL)
 
     expect(findGlassLayers()).toHaveLength(1)
 
     await fireEvent.press(close)
     expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  test('a tap on the backdrop does not close the viewer', async () => {
+    const onClose = jest.fn()
+    await renderWithProviders(
+      <FullscreenOverlay visible onClose={onClose}>
+        <Text>fullscreen content</Text>
+      </FullscreenOverlay>,
+    )
+
+    await fireEvent.press(screen.getByTestId(FULLSCREEN_GESTURE_ROOT_TEST_ID))
+
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  test('Escape on web closes the viewer', async () => {
+    const { dispatchKeyDown, restore } = installFakeDom()
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      const onClose = jest.fn()
+      await renderWithProviders(
+        <FullscreenOverlay visible onClose={onClose}>
+          <Text>fullscreen content</Text>
+        </FullscreenOverlay>,
+      )
+
+      await act(async () => {
+        dispatchKeyDown(createKeyDownEvent('Escape'))
+      })
+
+      expect(onClose).toHaveBeenCalledTimes(1)
+    } finally {
+      restorePlatform.restore()
+      restore()
+    }
+  })
+
+  test('paints the image backdrop white in light theme and black in dark', async () => {
+    for (const [theme, isLight, expected] of [
+      [LightTheme, true, COLORS.white],
+      [DarkTheme, false, COLORS.black],
+    ] as const) {
+      const { unmount } = await renderThemedOverlay(theme, isLight)
+      const backdrop = StyleSheet.flatten(
+        screen.getByTestId(FULLSCREEN_GESTURE_ROOT_TEST_ID).props.style,
+      )
+
+      expect(backdrop.backgroundColor).toBe(expected)
+
+      await unmount()
+    }
   })
 
   test('paints the close glyph with the theme ink so glass icons stay visible', async () => {

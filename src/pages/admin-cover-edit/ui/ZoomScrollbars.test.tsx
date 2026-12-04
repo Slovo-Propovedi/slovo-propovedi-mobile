@@ -1,6 +1,11 @@
-import { act } from '@testing-library/react-native'
+import { act, screen } from '@testing-library/react-native'
+import { type ReactNode } from 'react'
+import { StyleSheet } from 'react-native'
 import { makeMutable } from 'react-native-reanimated'
 import { renderWithProviders } from 'shared/mocks'
+import { GLASS } from 'shared/ui'
+import { DarkTheme, LightTheme, type ThemeColors, withAlpha } from 'shared/ui/theme'
+import { ThemeContext } from 'shared/ui/theme/ThemeContext/themeContext'
 import { ZoomScrollbars } from './ZoomScrollbars'
 
 const { __gestureMock } = jest.requireMock('react-native-gesture-handler') as {
@@ -19,12 +24,12 @@ const ZOOM_ISLAND_RECT = { height: 56, left: 120, top: 328, width: 160 }
 const CONTENT = { height: 300, width: 300 }
 const VIEWPORT = { height: 400, width: 400 }
 
-const renderBars = async (zoomScale = 2) => {
+const renderBars = async (zoomScale = 2, themed?: { isLight: boolean; theme: ThemeColors }) => {
   const panX = makeMutable(0)
   const panY = makeMutable(0)
   const zoom = makeMutable(zoomScale)
 
-  await renderWithProviders(
+  const result = await renderWithProviders(
     <ZoomScrollbars
       panX={panX}
       panY={panY}
@@ -37,9 +42,24 @@ const renderBars = async (zoomScale = 2) => {
       viewportHeight={VIEWPORT.height}
       zoomIslandRect={ZOOM_ISLAND_RECT}
     />,
+    themed === undefined
+      ? undefined
+      : {
+          AdditionalWrapper: ({ children }: { children?: ReactNode }) => (
+            <ThemeContext.Provider
+              value={{
+                currentTheme: themed.theme,
+                isLight: themed.isLight,
+                themeMode: themed.isLight ? 'light' : 'dark',
+              }}
+            >
+              {children}
+            </ThemeContext.Provider>
+          ),
+        },
   )
 
-  return { panX, panY }
+  return { panX, panY, unmount: result.unmount }
 }
 
 const gestureCallback = (index: number, name: string) => {
@@ -104,5 +124,32 @@ describe('<ZoomScrollbars>', () => {
       right: SLOP_ALONG_BAR,
       top: 0,
     })
+  })
+
+  // The bars float over the image backdrop: light theme = white backdrop with
+  // a dark ink track; dark theme = black backdrop with a light ink track. The
+  // glass thumb takes the opposite tint from the shared recipe, so it always
+  // reads against the track.
+  test('flips the track with the theme while the thumb stays a glass surface', async () => {
+    for (const [theme, isLight] of [
+      [LightTheme, true],
+      [DarkTheme, false],
+    ] as const) {
+      const { unmount } = await renderBars(2, { isLight, theme })
+
+      const backgrounds =
+        screen.root
+          ?.queryAll(
+            node => typeof StyleSheet.flatten(node.props.style)?.backgroundColor === 'string',
+          )
+          .map(node => StyleSheet.flatten(node.props.style).backgroundColor) ?? []
+      expect(backgrounds).toContain(withAlpha(theme.text, 0.45))
+
+      const glassLayers =
+        screen.root?.queryAll(instance => instance.props.intensity === GLASS.blur.intensity) ?? []
+      expect(glassLayers).toHaveLength(2)
+
+      await unmount()
+    }
   })
 })
