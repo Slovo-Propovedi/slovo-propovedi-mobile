@@ -11,21 +11,29 @@ export type TracksListData = ReturnType<typeof buildTracksListData>
 export const buildTracksListData = (
   list: SermonData[],
   playlistArtwork: null | string,
-  playlistBlurhash: null | string | undefined,
+  playlistCover: null | PlaylistData['cover'] | undefined,
 ) =>
-  list.map(sermon => ({
-    artwork: sermon.artwork ?? playlistArtwork,
-    audioUrl: sermon.audioUrl,
-    blurhash: sermon.artwork ? (sermon.cover?.blurhash ?? null) : (playlistBlurhash ?? null),
-    id: sermon.id,
-    sermon,
-    subtitle: formatSermonReference({
-      book: sermon.book,
-      chapter: sermon.chapter,
-      verse: sermon.verse,
-    }),
-    title: sermon.title,
-  }))
+  list.map(sermon => {
+    // The placeholder follows the artwork shown: the sermon cover when the
+    // sermon has its own artwork, otherwise the playlist cover fallback.
+    const cover = sermon.artwork ? sermon.cover : playlistCover
+
+    return {
+      artwork: sermon.artwork ?? playlistArtwork,
+      audioUrl: sermon.audioUrl,
+      blurhash: cover?.blurhash ?? null,
+      id: sermon.id,
+      imageHeight: cover?.imageHeight,
+      imageWidth: cover?.imageWidth,
+      sermon,
+      subtitle: formatSermonReference({
+        book: sermon.book,
+        chapter: sermon.chapter,
+        verse: sermon.verse,
+      }),
+      title: sermon.title,
+    }
+  })
 
 export const usePlaylistNavigationOptions = ({
   cacheStatus,

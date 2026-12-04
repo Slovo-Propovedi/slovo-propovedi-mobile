@@ -33,13 +33,6 @@ export const renderSection = ({
       transform={mapTransform(section.transform)}
       isDescriptionTitleOnSlideLarge={section.isDescriptionTitleOnSlideLarge}
       whereIsSlideTitleLocated={mapWhereIsTitleLocated(section.whereIsSlideTitleLocated)}
-      items={playlists.map(item => ({
-        artwork: item.artwork,
-        blurhash: item.cover?.blurhash,
-        data: item,
-        description: item.description,
-        title: item.title,
-      }))}
       onPressTitle={() => {
         if (!section.id) {
           console.error('renderSection: section.id is required for navigateToPlaylistList')
@@ -47,6 +40,15 @@ export const renderSection = ({
         }
         navigateToPlaylistList(section.id)
       }}
+      items={playlists.map(item => ({
+        artwork: item.artwork,
+        blurhash: item.cover?.blurhash,
+        data: item,
+        description: item.description,
+        imageHeight: item.cover?.imageHeight,
+        imageWidth: item.cover?.imageWidth,
+        title: item.title,
+      }))}
     />
   )
 }

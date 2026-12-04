@@ -168,6 +168,14 @@ describe('<AdminCoverEditScreen>', () => {
     expect(screen.getByText('#445566')).toBeTruthy()
   })
 
+  test('shows the original image dimensions under the file name', async () => {
+    mockFindOne.mockResolvedValue(buildCover({ imageHeight: 768, imageWidth: 1024 }))
+
+    await renderScreen()
+
+    expect(screen.getByText('1024 × 768')).toBeTruthy()
+  })
+
   test('regenerating each field keeps only that pending value, then saves all of them', async () => {
     const recalculated = buildCover({
       blurhash: 'LKO2?U%2Tw=w]~RBVZRi};RPxuwH',

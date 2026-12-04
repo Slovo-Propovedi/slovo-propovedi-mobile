@@ -101,11 +101,13 @@ export const usePlaylistSheetList = ({
         subtitle={item.subtitle}
         cacheTrigger={cacheTrigger}
         isPlaying={currentAudioId === item.id}
+        imageWidth={playlist.cover?.imageWidth}
         menuActions={buildMenuActions(item.id)}
+        imageHeight={playlist.cover?.imageHeight}
         isAudioPlaying={currentAudioId === item.id && isAudioPlaying}
       />
     ),
-    [buildMenuActions, cacheTrigger, currentAudioId, isAudioPlaying, onPress],
+    [buildMenuActions, cacheTrigger, currentAudioId, isAudioPlaying, onPress, playlist.cover],
   )
   const ItemSeparator = useCallback(() => <View style={styles.divider} />, [styles])
 

@@ -1,5 +1,5 @@
 import { type ReactNode } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { View } from 'react-native'
 import { CoverImage } from '../../cover-image/cover-image'
 import { PlaylistLetterAvatar } from '../../PlaylistLetterAvatar'
 import { useTheme } from '../../theme/ThemeContext/useTheme'
@@ -8,6 +8,7 @@ import {
   type SliderItemTextBackgroundStyle,
 } from '../slider-item-text/slider-item-text.types'
 import { CardOverlay } from './card-overlay'
+import { styles } from './slider-item-artwork.styles'
 import { type SliderItemSize, type SliderItemTransform } from './slider-item.types'
 import { TitleOnIconCard } from './title-on-icon-card'
 
@@ -17,12 +18,14 @@ import { TitleOnIconCard } from './title-on-icon-card'
 // the letter is dropped under an on-card title so the two never overlap.
 export const SliderItemArtwork = ({
   artwork,
+  artworkHeight,
   artworkIcon,
   blurhash,
   cardDescription,
   conditionSize,
   descriptionBackgroundStyle,
   imageHeight,
+  imageWidth,
   isTitleOnCard,
   isTitleOnCardBottom,
   radius,
@@ -32,13 +35,17 @@ export const SliderItemArtwork = ({
   transform,
 }: {
   artwork: null | string | undefined
+  artworkHeight: number
   artworkIcon?: ReactNode
   /** BlurHash обложки: заглушка, пока картинка грузится. */
   blurhash?: null | string
   cardDescription?: string
   conditionSize: number
   descriptionBackgroundStyle?: SliderItemTextBackgroundStyle
-  imageHeight: number
+  /** Высота оригинала: аспект декодирования заглушки. */
+  imageHeight?: null | number
+  /** Ширина оригинала: аспект декодирования заглушки. */
+  imageWidth?: null | number
   isTitleOnCard: boolean
   isTitleOnCardBottom: boolean
   radius: number
@@ -67,7 +74,7 @@ export const SliderItemArtwork = ({
       <View
         style={[
           styles.iconBackground,
-          { backgroundColor: currentTheme.surface, borderRadius: radius, height: imageHeight },
+          { backgroundColor: currentTheme.surface, borderRadius: radius, height: artworkHeight },
         ]}
       >
         {artworkIcon}
@@ -88,7 +95,9 @@ export const SliderItemArtwork = ({
       <CoverImage
         uri={artwork}
         blurhash={blurhash}
-        style={[styles.imageBackground, { borderRadius: radius, height: imageHeight }]}
+        imageWidth={imageWidth}
+        imageHeight={imageHeight}
+        style={[styles.imageBackground, { borderRadius: radius, height: artworkHeight }]}
       >
         {overlay}
       </CoverImage>
@@ -99,7 +108,7 @@ export const SliderItemArtwork = ({
       style={[
         styles.imageBackground,
         styles.letterBackground,
-        { borderRadius: radius, height: imageHeight },
+        { borderRadius: radius, height: artworkHeight },
       ]}
     >
       <PlaylistLetterAvatar
@@ -113,15 +122,3 @@ export const SliderItemArtwork = ({
     </View>
   )
 }
-
-const styles = StyleSheet.create({
-  iconBackground: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    // Clips a full-bleed artwork icon to the card's rounded corners.
-    overflow: 'hidden',
-    width: '100%',
-  },
-  imageBackground: { justifyContent: 'flex-end', width: '100%' },
-  letterBackground: { overflow: 'hidden' },
-})

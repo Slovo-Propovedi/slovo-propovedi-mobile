@@ -97,6 +97,8 @@ export const ContainerView = ({
             uri={audio.artwork}
             style={styles.backgroundImage}
             blurhash={audio.cover?.blurhash}
+            imageWidth={audio.cover?.imageWidth}
+            imageHeight={audio.cover?.imageHeight}
           />
         </Animated.View>
         {expanded && <StatusBar style='light' />}

@@ -17,6 +17,8 @@ export const SliderItem = ({
   cardWidth,
   description,
   descriptionBackgroundStyle,
+  imageHeight,
+  imageWidth,
   isDescriptionTitleOnSlideLarge,
   onLongPress,
   onPress,
@@ -38,7 +40,7 @@ export const SliderItem = ({
   const isTitleUnderCard = whereIsSlideTitleLocated === WhereIsSlideTitleLocated.Under && !!title
   const cardDescription =
     isDescriptionTitleOnSlideLarge && !artworkIcon ? description?.trim() : undefined
-  const imageHeight = getSliderItemImageHeight(conditionSize, transform)
+  const artworkHeight = getSliderItemImageHeight(conditionSize, transform)
 
   return (
     <TouchableButton
@@ -55,8 +57,10 @@ export const SliderItem = ({
           artwork={artwork}
           blurhash={blurhash}
           transform={transform}
-          artworkIcon={artworkIcon}
+          imageWidth={imageWidth}
           imageHeight={imageHeight}
+          artworkIcon={artworkIcon}
+          artworkHeight={artworkHeight}
           conditionSize={conditionSize}
           isTitleOnCard={isTitleOnCard}
           titleTextAlign={titleTextAlign}

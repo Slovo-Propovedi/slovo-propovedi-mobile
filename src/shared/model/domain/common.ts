@@ -66,10 +66,13 @@ export interface SermonShape {
 
 /**
  * Structural form of the server-computed cover data on the shared-layer
- * boundary. Kept minimal: the two colors and the BlurHash the client consumes.
+ * boundary. Kept minimal: the two colors, the BlurHash the client consumes and
+ * the original image dimensions used to decode the placeholder at its aspect.
  */
 interface CoverShape {
   blurhash?: null | string | undefined
   bottomColor: null | string
+  imageHeight?: null | number | undefined
+  imageWidth?: null | number | undefined
   primaryColor: null | string
 }

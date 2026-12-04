@@ -51,6 +51,8 @@ export const PlaybackChoiceRow = ({
         uri={playlist.artwork}
         style={styles.artwork}
         blurhash={playlist.cover?.blurhash}
+        imageWidth={playlist.cover?.imageWidth}
+        imageHeight={playlist.cover?.imageHeight}
       />
       <View style={styles.texts}>
         <Text numberOfLines={1} style={[styles.rowTitle, { color: currentTheme.text }]}>

@@ -1,34 +1,20 @@
-import { Image, type ImageTransition } from 'expo-image'
+import { Image } from 'expo-image'
 import { type ReactNode, useState } from 'react'
 import {
   type ImageStyle,
   type LayoutChangeEvent,
-  Platform,
   type StyleProp,
   StyleSheet,
   View,
   type ViewStyle,
 } from 'react-native'
 import { useTheme } from '../theme/ThemeContext/useTheme'
+import { getCoverAspectRatio, resolvePlaceholderAspectRatio } from './coverAspectRatio'
+import { getLoadingMode, getTransition } from './coverImageMode'
 import { useBlurhashPlaceholder } from './useBlurhashPlaceholder'
 import { useCoverLoadSlot } from './useCoverLoadSlot'
 import { useCoverSource } from './useCoverSource'
 import { useNearViewport } from './useNearViewport'
-
-// On web the startup splash hides #root while cached sections mount, so a lazy <img>
-// defers indefinitely until an unrelated re-render. Viewport gating is done by
-// `useNearViewport` instead, and the <img> itself always loads eagerly there.
-// `loading='lazy'` is therefore only ever passed on native.
-const getLoadingMode = (eager: boolean): 'eager' | 'lazy' =>
-  Platform.OS === 'web' || eager ? 'eager' : 'lazy'
-
-// A cover view is resized (and its drawable re-requested) whenever the slider
-// relayouts it, e.g. on a rotation. expo-image treats that re-request as a new
-// source and replays the crossfade; when the drawable came from the cache the
-// image is already there, so the replay only reads as a flash. Skip the
-// transition for cache hits and keep it for genuinely fresh (network) images.
-const getTransition = (duration: number): ImageTransition | number =>
-  duration === 0 ? 0 : { duration, skipOnCacheHit: 'all' }
 
 // Non-eager covers show the backend's card-size preview (falling back to the
 // original on error, see `useCoverSource`) and wait for a slot in the shared cover queue (at most 5 load at a
@@ -45,20 +31,26 @@ export const CoverImage = ({
   blurRadius,
   children,
   eager = false,
+  imageHeight,
   imageStyle,
+  imageWidth,
   style,
   testID,
   transition = 200,
   uri,
 }: {
-  /** Known target width/height; otherwise measured from the container layout. */
+  /** Explicit target width/height; otherwise measured from the container layout. */
   aspectRatio?: null | number
   /** Server-computed cover BlurHash, painted under the image while it loads. */
   blurhash?: null | string
   blurRadius?: number
   children?: ReactNode
   eager?: boolean
+  /** Original cover image height; decodes the placeholder at the source aspect. */
+  imageHeight?: null | number
   imageStyle?: StyleProp<ImageStyle>
+  /** Original cover image width; decodes the placeholder at the source aspect. */
+  imageWidth?: null | number
   style?: StyleProp<ViewStyle>
   testID?: string
   transition?: number
@@ -70,13 +62,17 @@ export const CoverImage = ({
   const slot = useCoverLoadSlot(!eager && isNear, cover.source)
   const [measuredAspectRatio, setMeasuredAspectRatio] = useState<null | number>(null)
   const isWaiting = !slot.isGranted && (eager || isNear)
-  // The preview must be shaped like the cover it will be swapped out of, so the
-  // same `cover` fit centres both layers and the swap does not jump. Interim
-  // source (0.24.5): the explicit prop or the measured container. Once the
-  // 0.24.6 CoverDto.imageWidth/imageHeight regen lands, call sites pass the
-  // ORIGINAL image aspect here; the decode cache already keys by hash+dims, so
-  // only this source changes.
-  const placeholderAspectRatio = aspectRatio ?? measuredAspectRatio
+  // The preview must be shaped like the ORIGINAL cover it will be swapped out
+  // of: decoding at the source aspect and painting it with the same `cover` fit
+  // crops exactly like the real image, so the swap does not shift. Server
+  // dimensions win (EXIF orientation already applied), then an explicit prop,
+  // then the measured container until either source is known.
+  const coverAspectRatio = getCoverAspectRatio(imageWidth, imageHeight)
+  const placeholderAspectRatio = resolvePlaceholderAspectRatio(
+    coverAspectRatio,
+    aspectRatio,
+    measuredAspectRatio,
+  )
   const placeholder = useBlurhashPlaceholder(blurhash, isWaiting, placeholderAspectRatio)
   const handleLayout = (event: LayoutChangeEvent) => {
     const { height, width } = event.nativeEvent.layout

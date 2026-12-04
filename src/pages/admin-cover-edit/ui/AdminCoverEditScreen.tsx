@@ -11,6 +11,7 @@ import { useCoverEdit } from '../lib/useCoverEdit'
 import { type BlurhashComponents, useCoverRecalculate } from '../lib/useCoverRecalculate'
 import { useCoverSampling } from '../lib/useCoverSampling'
 import { useEyedropper } from '../lib/useEyedropper'
+import { CoverDimensions } from './CoverDimensions'
 import { CoverEditBody } from './CoverEditBody'
 import { CoverEditFallback } from './CoverEditFallback'
 import { CoverLabelField } from './CoverLabelField'
@@ -79,6 +80,7 @@ export const AdminCoverEditScreen = () => {
           <Text style={[styles.fileCaption, { color: currentTheme.textMuted }]}>
             {edit.cover.fileName}
           </Text>
+          <CoverDimensions cover={edit.cover} />
           <CoverLabelField label={edit.label} onChangeLabel={edit.setLabel} />
           <CoverEditBody
             drafts={edit.drafts}

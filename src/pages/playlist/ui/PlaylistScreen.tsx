@@ -5,6 +5,7 @@ import { createTracksListStyles } from 'entities/track-list'
 import { useScreenTransitionTracking } from 'shared/routing'
 import { BlurBackdrop } from 'shared/ui'
 import { useTheme } from 'shared/ui/theme'
+import { EMPTY_PLAYLIST } from '../lib/emptyPlaylist'
 import {
   getPlaylistHeaderPresentation,
   getThemeHeaderPresentation,
@@ -23,15 +24,6 @@ import { createStyles, screenStyles } from './styles'
 import { usePlaylistItemRenderer } from './usePlaylistItemRenderer'
 import { type TracksListData, usePlaylistNavigationOptions } from './usePlaylistNavigationOptions'
 import { usePlaylistSearchScreen } from './usePlaylistSearchScreen'
-
-const EMPTY_PLAYLIST = {
-  artwork: null,
-  cover: null,
-  description: '',
-  id: 'default',
-  sermons: [],
-  title: '',
-}
 
 export const PlaylistScreen = () => {
   useScreenTransitionTracking()
@@ -63,7 +55,7 @@ export const PlaylistScreen = () => {
 
   const { cacheTrigger, currentAudio, isPlaying } = usePlaylistPlayerState()
   const { target: playAllTarget } = usePlaylistPlaybackTarget(playlist)
-  const search = usePlaylistSearchScreen(list, artwork, playlist.cover?.blurhash, playlist.id)
+  const search = usePlaylistSearchScreen(list, artwork, playlist.cover, playlist.id)
   // One cache-status sweep per screen: the hero and the header menu share it.
   const cacheStatus = usePlaylistCacheStatus(search.allTracksData, cacheTrigger)
   const { handleHeaderLayout, handleScrollToList, listRef } =
@@ -119,6 +111,8 @@ export const PlaylistScreen = () => {
           blurhash={playlist.cover?.blurhash}
           onHeaderLayout={handleHeaderLayout}
           onScrollToList={handleScrollToList}
+          imageWidth={playlist.cover?.imageWidth}
+          imageHeight={playlist.cover?.imageHeight}
           isPlayAllDisabled={playAllTarget === null}
           listStyle={[tracksListStyles.container, screenStyles.transparentList]}
           onPressPlayAll={() => void handlePressPlayAll(playAllTarget ?? undefined)}

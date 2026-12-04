@@ -23,18 +23,26 @@ const COVER_BLUR_RADIUS = 24
  * @param props.artwork - Artwork URI, or null/undefined without artwork.
  * @param props.blurhash - Playlist cover BlurHash shown while the artwork loads.
  * @param props.height - Visible cover height in dp.
+ * @param props.imageHeight - Original cover height; decodes the placeholder at the source aspect.
+ * @param props.imageWidth - Original cover width; decodes the placeholder at the source aspect.
  * @param props.reserveHeight - Cropped top band that fills the pull gap, in dp.
  */
 export const PlaylistHeroCover = ({
   artwork,
   blurhash,
   height,
+  imageHeight,
+  imageWidth,
   reserveHeight,
 }: {
   artwork: null | string | undefined
   /** Playlist cover BlurHash for the hero while the artwork loads. */
   blurhash?: null | string
   height: number
+  /** Original cover height; decodes the placeholder at the source aspect. */
+  imageHeight?: null | number
+  /** Original cover width; decodes the placeholder at the source aspect. */
+  imageWidth?: null | number
   reserveHeight: number
 }) => (
   <View style={[styles.cover, { height: height + reserveHeight, marginTop: -reserveHeight }]}>
@@ -43,6 +51,8 @@ export const PlaylistHeroCover = ({
       uri={artwork}
       blurhash={blurhash}
       style={styles.image}
+      imageWidth={imageWidth}
+      imageHeight={imageHeight}
       blurRadius={COVER_BLUR_RADIUS}
     />
   </View>

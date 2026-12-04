@@ -18,18 +18,27 @@ describe('toPlaylistListItem', () => {
       'blurhash',
       'createdAt',
       'id',
+      'imageHeight',
+      'imageWidth',
       'sectionsCount',
       'sermonsCount',
       'title',
     ])
   })
 
-  test('carries the nested cover blurhash', () => {
+  test('carries the nested cover blurhash and original dimensions', () => {
     const blurhash = 'LEHV6nWB2yk8pyo0adR*.7kCMdnj'
     const playlist = createPlaylist()
-    playlist.cover = coversMocks.getCoversControllerFindOneResponseMock({ blurhash })
+    playlist.cover = coversMocks.getCoversControllerFindOneResponseMock({
+      blurhash,
+      imageHeight: 768,
+      imageWidth: 1024,
+    })
 
-    expect(toPlaylistListItem(playlist).blurhash).toBe(blurhash)
+    const item = toPlaylistListItem(playlist)
+    expect(item.blurhash).toBe(blurhash)
+    expect(item.imageHeight).toBe(768)
+    expect(item.imageWidth).toBe(1024)
   })
 
   test('produces values accepted by the cache schema', () => {

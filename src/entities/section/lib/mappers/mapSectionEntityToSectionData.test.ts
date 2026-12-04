@@ -37,12 +37,16 @@ describe('mapSectionPlaylistToPlaylistData', () => {
       ...coversMocks.getCoversControllerCreateResponseMock(),
       blurhash,
       bottomColor: '#112233',
+      imageHeight: 768,
+      imageWidth: 1024,
       primaryColor: '#445566',
     }
 
     expect(mapSectionPlaylistToPlaylistData(playlist).cover).toEqual({
       blurhash,
       bottomColor: '#112233',
+      imageHeight: 768,
+      imageWidth: 1024,
       primaryColor: '#445566',
     })
   })

@@ -25,6 +25,8 @@ const ListItemBaseComponent = ({
   blurhash,
   drag,
   dragLabel = DEFAULT_DRAG_LABEL,
+  imageHeight,
+  imageWidth,
   isActive = false,
   movingTitle = false,
   onLongPress,
@@ -42,6 +44,10 @@ const ListItemBaseComponent = ({
   blurhash?: null | string
   drag?: () => void
   dragLabel?: string
+  /** Original cover image height; decodes the placeholder at the source aspect. */
+  imageHeight?: null | number
+  /** Original cover image width; decodes the placeholder at the source aspect. */
+  imageWidth?: null | number
   isActive?: boolean
   movingTitle?: boolean
   onLongPress?: () => void
@@ -64,7 +70,13 @@ const ListItemBaseComponent = ({
       <View style={styles.header}>
         {artworkNode ??
           (artwork == null ? null : (
-            <ListItemArtwork uri={artwork} variant={variant} blurhash={blurhash} />
+            <ListItemArtwork
+              uri={artwork}
+              variant={variant}
+              blurhash={blurhash}
+              imageWidth={imageWidth}
+              imageHeight={imageHeight}
+            />
           ))}
         <View style={styles.texts}>
           {movingTitle ? (

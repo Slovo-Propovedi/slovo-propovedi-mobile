@@ -34,6 +34,8 @@ export const CoverTile = ({
       <CoverImage
         uri={cover.fileUrl}
         blurhash={cover.blurhash}
+        imageWidth={cover.imageWidth}
+        imageHeight={cover.imageHeight}
         style={[styles.tileImage, { height: size }]}
       />
       <Text numberOfLines={2} style={[styles.tileName, { color: currentTheme.text }]}>

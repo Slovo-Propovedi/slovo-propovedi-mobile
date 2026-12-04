@@ -37,6 +37,8 @@ export const MiniPlayerTrackInfo = ({
         uri={audio.artwork}
         style={miniStyles.miniCover}
         blurhash={audio.cover?.blurhash}
+        imageWidth={audio.cover?.imageWidth}
+        imageHeight={audio.cover?.imageHeight}
       />
       <View style={miniStyles.miniTextContainer}>
         <MovingText

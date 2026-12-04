@@ -16,6 +16,8 @@ const toPlaylistListItem = (playlist: PlaylistData): PlaylistListItemData => ({
   artwork: playlist.artwork,
   blurhash: playlist.cover?.blurhash ?? null,
   id: playlist.id,
+  imageHeight: playlist.cover?.imageHeight,
+  imageWidth: playlist.cover?.imageWidth,
   subtitle: playlist.description,
   title: playlist.title,
 })

@@ -19,6 +19,8 @@ const buildTrack = (id: string, title: string): TracksListData[number] => ({
   audioUrl: undefined,
   blurhash: null,
   id,
+  imageHeight: null,
+  imageWidth: null,
   sermon: { artist: 'Автор', artwork: null, id, title },
   subtitle: '',
   title,

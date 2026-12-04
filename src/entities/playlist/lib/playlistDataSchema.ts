@@ -29,12 +29,14 @@ const isSermonShape = (value: unknown): value is SermonShape =>
  *
  * Бэкенд считает оба цвета (нижняя полоса и всё изображение) и BlurHash и
  * отдаёт их в вложенном `cover`; здесь остаётся минимальная форма — null, пока
- * значение не посчитано. `blurhash` необязателен: старые сохранённые плейлисты
- * (кэш плеера, история, офлайн-реестр) валидны и без него.
+ * значение не посчитано. `blurhash` и размеры оригинала необязательны: старые
+ * сохранённые плейлисты (кэш плеера, история, офлайн-реестр) валидны и без них.
  */
 export const coverDataSchema = z.object({
   blurhash: z.string().nullable().optional(),
   bottomColor: z.string().nullable(),
+  imageHeight: z.number().nullable().optional(),
+  imageWidth: z.number().nullable().optional(),
   primaryColor: z.string().nullable(),
 })
 

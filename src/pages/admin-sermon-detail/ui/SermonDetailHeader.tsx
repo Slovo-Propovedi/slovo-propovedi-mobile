@@ -27,6 +27,8 @@ export const SermonDetailHeader = ({ sermon }: { sermon: APITypes.SermonEntity }
           style={styles.artwork}
           imageStyle={styles.artwork}
           blurhash={sermon.cover?.blurhash}
+          imageWidth={sermon.cover?.imageWidth}
+          imageHeight={sermon.cover?.imageHeight}
         />
         {coverId ? (
           <Pressable

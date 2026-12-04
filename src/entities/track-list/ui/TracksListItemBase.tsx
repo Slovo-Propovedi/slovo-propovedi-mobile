@@ -20,6 +20,8 @@ export const TracksListItemBase = ({
   blurhash,
   cacheActionOnboardingTargetIds,
   cacheState,
+  imageHeight,
+  imageWidth,
   isAudioPlaying = false,
   isPlaying,
   leadingMenuActions,
@@ -99,6 +101,8 @@ export const TracksListItemBase = ({
           renderMenuButton={renderMenuButton}
           blurhash={blurhash ?? sermon?.cover?.blurhash}
           isSermonCachingEnabled={isSermonCachingEnabled}
+          imageWidth={imageWidth ?? sermon?.cover?.imageWidth}
+          imageHeight={imageHeight ?? sermon?.cover?.imageHeight}
         />
       </PressableButton>
 

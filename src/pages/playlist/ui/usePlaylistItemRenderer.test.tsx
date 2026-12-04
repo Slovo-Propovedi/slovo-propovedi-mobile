@@ -7,6 +7,8 @@ const ITEM: TracksListData[number] = {
   audioUrl: 'https://example.com/1.mp3',
   blurhash: null,
   id: 'sermon-1',
+  imageHeight: null,
+  imageWidth: null,
   sermon: { artist: 'Автор', artwork: null, id: 'sermon-1', title: 'Проповедь' },
   subtitle: '',
   title: 'Проповедь',

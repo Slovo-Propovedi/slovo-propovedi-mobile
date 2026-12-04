@@ -46,6 +46,8 @@ export const SermonPlaylistPicker = ({
             uri={playlist.artwork}
             style={styles.artwork}
             blurhash={playlist.cover?.blurhash}
+            imageWidth={playlist.cover?.imageWidth}
+            imageHeight={playlist.cover?.imageHeight}
           />
           <Text numberOfLines={1} style={[styles.rowTitle, { color: currentTheme.text }]}>
             {playlist.title}

@@ -1,0 +1,34 @@
+import { type ReactElement } from 'react'
+import { type ThemeColors } from 'shared/ui/theme'
+import { type TracksListItemVariant } from './types'
+
+export interface TracksListItemContentProps {
+  artwork?: null | string
+  /** Palette background for the playlist variant's inverted badge. */
+  backgroundColor?: string
+  /** BlurHash placeholder shown while the row artwork loads. */
+  blurhash?: null | string
+  dotsOnPress: () => void
+  favoriteButton?: ReactElement
+  /** Original cover image height; decodes the placeholder at the source aspect. */
+  imageHeight?: null | number
+  /** Original cover image width; decodes the placeholder at the source aspect. */
+  imageWidth?: null | number
+  isAudioPlaying: boolean
+  isCached: boolean
+  isDownloading: boolean
+  isMenuOpen?: boolean
+  isPlaying: boolean
+  isQueued?: boolean
+  isSermonCachingEnabled: boolean
+  progress?: number
+  progressValue: number
+  /** Wraps the ⋯ trigger (e.g. In an onboarding target); falls back to the bare trigger. */
+  renderMenuButton?: (button: ReactElement) => ReactElement
+  subtitle?: string
+  /** Palette text color for the playlist variant; defaults to the theme text. */
+  textColor?: string
+  theme: ThemeColors
+  title: string
+  variant?: TracksListItemVariant
+}

@@ -36,6 +36,10 @@ export interface SliderItemProps {
   /** Описание плейлиста на карточке; пустая строка не рендерится. */
   description?: string
   descriptionBackgroundStyle?: SliderItemTextBackgroundStyle
+  /** Высота оригинала: аспект декодирования заглушки. */
+  imageHeight?: null | number
+  /** Ширина оригинала: аспект декодирования заглушки. */
+  imageWidth?: null | number
   isDescriptionTitleOnSlideLarge?: boolean
   onLongPress?: (event: GestureResponderEvent) => void
   onPress?: (event: GestureResponderEvent) => void
@@ -58,6 +62,10 @@ export interface SliderItemsElement<D extends object> {
   data: D
   /** Описание плейлиста: рендерится на карточке при включённом `isDescriptionTitleOnSlideLarge`. */
   description?: string
+  /** Высота оригинала: аспект декодирования заглушки. */
+  imageHeight?: null | number
+  /** Ширина оригинала: аспект декодирования заглушки. */
+  imageWidth?: null | number
   /** Заголовок карточки. */
   title?: string
 }

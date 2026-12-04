@@ -31,6 +31,8 @@ export const PlaylistListItem = ({
       artwork={item.artwork}
       blurhash={item.blurhash}
       subtitle={item.subtitle}
+      imageWidth={item.imageWidth}
+      imageHeight={item.imageHeight}
       artworkNode={
         item.artworkNode ??
         (item.artwork == null ? (

@@ -1,24 +1,12 @@
-import { StatusBar, type StatusBarStyle } from 'expo-status-bar'
-import { type ReactNode, type RefObject } from 'react'
-import {
-  type FlatList,
-  type LayoutChangeEvent,
-  type ListRenderItem,
-  type StyleProp,
-  View,
-  type ViewStyle,
-} from 'react-native'
+import { StatusBar } from 'expo-status-bar'
+import { View } from 'react-native'
 import { SLIDER_REST_INSET } from 'shared/ui'
 import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
-import { type ThemeColors } from 'shared/ui/theme'
-import { type ArtworkPaletteResult } from '../lib/useArtworkPalette'
-import { type PlaylistCacheStatus } from '../lib/usePlaylistCacheStatus'
 import { PlaylistBackground } from './PlaylistBackground'
+import { type PlaylistScreenContentProps } from './PlaylistScreenContent.types'
 import { PlaylistScreenHeader } from './PlaylistScreenHeader'
 import { PlaylistTrackList } from './PlaylistTrackList'
 import { screenStyles } from './styles'
-import { type TracksListData } from './usePlaylistNavigationOptions'
-import { type PlaylistSearchScreenState } from './usePlaylistSearchScreen'
 
 /**
  * Loaded playlist content: the palette-painted page with the measured hero
@@ -29,6 +17,8 @@ import { type PlaylistSearchScreenState } from './usePlaylistSearchScreen'
  * @param props.cacheStatus - Shared cache-status snapshot for the hero tracks.
  * @param props.description - Playlist description, if any.
  * @param props.dialog - Screen confirmation dialog element.
+ * @param props.imageHeight - Original cover height; decodes the placeholder at the source aspect.
+ * @param props.imageWidth - Original cover width; decodes the placeholder at the source aspect.
  * @param props.isPlayAllDisabled - Whether there is no playable target.
  * @param props.listRef - Ref to the track list for scroll-to-list.
  * @param props.listStyle - Track list container style.
@@ -49,6 +39,8 @@ export const PlaylistScreenContent = ({
   cacheStatus,
   description,
   dialog,
+  imageHeight,
+  imageWidth,
   isPlayAllDisabled,
   listRef,
   listStyle,
@@ -62,26 +54,7 @@ export const PlaylistScreenContent = ({
   statusBarStyle,
   theme,
   title,
-}: {
-  artwork: null | string | undefined
-  blurhash?: null | string
-  cacheStatus: PlaylistCacheStatus
-  description?: string
-  dialog: ReactNode
-  isPlayAllDisabled: boolean
-  listRef: RefObject<FlatList<TracksListData[number]> | null>
-  listStyle: StyleProp<ViewStyle>
-  modal: ReactNode
-  onHeaderLayout: (event: LayoutChangeEvent) => void
-  onPressPlayAll: () => void
-  onScrollToList: () => void
-  palette: ArtworkPaletteResult
-  renderItem: ListRenderItem<TracksListData[number]>
-  search: PlaylistSearchScreenState
-  statusBarStyle: StatusBarStyle
-  theme: ThemeColors
-  title: string
-}) => (
+}: PlaylistScreenContentProps) => (
   <InsetSyncView edges={INSET_SYNC_LATERAL_EDGES}>
     <View style={screenStyles.page}>
       <PlaylistBackground backgroundColor={palette.bottomColor} />
@@ -109,6 +82,8 @@ export const PlaylistScreenContent = ({
               palette={palette}
               blurhash={blurhash}
               playlistTitle={title}
+              imageWidth={imageWidth}
+              imageHeight={imageHeight}
               cacheStatus={cacheStatus}
               description={description}
               onLayout={onHeaderLayout}

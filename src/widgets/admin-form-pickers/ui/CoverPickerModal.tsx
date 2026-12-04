@@ -46,6 +46,8 @@ export const CoverPickerModal = ({
           style={styles.gridImage}
           blurhash={cover.blurhash}
           imageStyle={styles.gridImage}
+          imageWidth={cover.imageWidth}
+          imageHeight={cover.imageHeight}
         />
         <Text numberOfLines={2} style={[styles.coverCaption, { color: currentTheme.text }]}>
           {caption}

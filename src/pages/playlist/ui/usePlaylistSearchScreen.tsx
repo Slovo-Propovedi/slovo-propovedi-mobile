@@ -3,7 +3,7 @@ import { useHeaderHeight } from 'expo-router/react-navigation'
 import { type ReactElement, useEffect, useMemo } from 'react'
 import { type GestureType } from 'react-native-gesture-handler'
 import { type SharedValue, type useAnimatedScrollHandler } from 'react-native-reanimated'
-import { FAVORITES_PLAYLIST } from 'entities/playlist'
+import { FAVORITES_PLAYLIST, type PlaylistData } from 'entities/playlist'
 import { type SermonData } from 'entities/sermon'
 import { getSearchPillOccupiedHeight } from '../lib/searchPillStretch'
 import { useCollapsingHeader } from '../lib/useCollapsingHeader'
@@ -39,14 +39,14 @@ export interface PlaylistSearchScreenState {
  * a filter never changes what «add all to offline» would download.
  * @param sermons - Full sermon list of the opened playlist.
  * @param artwork - Playlist artwork URI, used as the row artwork fallback.
- * @param playlistBlurhash - Playlist cover BlurHash, the fallback row placeholder.
+ * @param playlistCover - Playlist cover, the fallback row placeholder source.
  * @param playlistId - Playlist id, selecting the empty-state message.
  * @returns Track rows, header measurements, the empty message and the pill item.
  */
 export const usePlaylistSearchScreen = (
   sermons: SermonData[],
   artwork: null | string,
-  playlistBlurhash: null | string | undefined,
+  playlistCover: null | PlaylistData['cover'] | undefined,
   playlistId: string,
 ): PlaylistSearchScreenState => {
   const { filteredSermons, isFilterActive, isQueryEmpty } = usePlaylistSearchFilter(sermons)
@@ -80,8 +80,8 @@ export const usePlaylistSearchScreen = (
   }, [resetSearchFieldFocus])
 
   const allTracksData = useMemo(
-    () => buildTracksListData(sermons, artwork, playlistBlurhash),
-    [sermons, artwork, playlistBlurhash],
+    () => buildTracksListData(sermons, artwork, playlistCover),
+    [sermons, artwork, playlistCover],
   )
   // An empty query returns the very same array, so reuse the full row set
   // instead of mapping every sermon a second time on each open.
@@ -89,8 +89,8 @@ export const usePlaylistSearchScreen = (
     () =>
       filteredSermons === sermons
         ? allTracksData
-        : buildTracksListData(filteredSermons, artwork, playlistBlurhash),
-    [allTracksData, artwork, filteredSermons, playlistBlurhash, sermons],
+        : buildTracksListData(filteredSermons, artwork, playlistCover),
+    [allTracksData, artwork, filteredSermons, playlistCover, sermons],
   )
   const emptyMessage = isFilterActive
     ? NOTHING_FOUND_MESSAGE

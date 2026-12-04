@@ -21,6 +21,8 @@ export const PlaylistTrackItem = memo(
     currentAudioId,
     favoriteMenuOnboardingTargetId,
     id,
+    imageHeight,
+    imageWidth,
     index,
     isPlaying,
     onPress,
@@ -48,6 +50,10 @@ export const PlaylistTrackItem = memo(
     currentAudioId?: string
     favoriteMenuOnboardingTargetId?: string
     id: string | undefined
+    /** Original cover height; decodes the placeholder at the source aspect. */
+    imageHeight?: null | number
+    /** Original cover width; decodes the placeholder at the source aspect. */
+    imageWidth?: null | number
     index: number
     isPlaying: boolean
     onPress: (index: number) => void
@@ -73,7 +79,9 @@ export const PlaylistTrackItem = memo(
         subtitle={subtitle}
         onPress={handlePress}
         textColor={textColor}
+        imageWidth={imageWidth}
         cacheState={cacheState}
+        imageHeight={imageHeight}
         progress={storedProgress}
         menuActions={menuActions}
         bindMenuOpener={bindMenuOpener}

@@ -18,11 +18,18 @@ describe('mapSermonEntityToSermonData', () => {
   test('maps the nested cover blurhash', () => {
     const blurhash = 'LEHV6nWB2yk8pyo0adR*.7kCMdnj'
     const entity = sermonsMocks.getSermonControllerFindOneResponseMock()
-    entity.cover = { ...coversMocks.getCoversControllerFindOneResponseMock(), blurhash }
+    entity.cover = {
+      ...coversMocks.getCoversControllerFindOneResponseMock(),
+      blurhash,
+      imageHeight: null,
+      imageWidth: null,
+    }
 
     expect(mapSermonEntityToSermonData(entity).cover).toEqual({
       blurhash,
       bottomColor: entity.cover.bottomColor,
+      imageHeight: null,
+      imageWidth: null,
       primaryColor: entity.cover.primaryColor,
     })
   })

@@ -35,6 +35,10 @@ export interface TracksListItemProps {
   cacheActionOnboardingTargetIds?: { add: string; remove: string }
   /** Кэш-состояние строки, посчитанное вызывающим слоем через entities/offline-cache. */
   cacheState: TrackCacheState
+  /** Original cover height; defaults to the sermon's nested cover when omitted. */
+  imageHeight?: null | number
+  /** Original cover width; defaults to the sermon's nested cover when omitted. */
+  imageWidth?: null | number
   isAudioPlaying?: boolean
   isPlaying: boolean
   /** Menu actions rendered above the built-in cache item (playlist favorite toggle). */

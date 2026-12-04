@@ -22,12 +22,16 @@ describe('mapPlaylistEntityToPlaylistData', () => {
       ...coversMocks.getCoversControllerCreateResponseMock(),
       blurhash,
       bottomColor: '#112233',
+      imageHeight: 768,
+      imageWidth: 1024,
       primaryColor: '#445566',
     }
 
     expect(mapPlaylistEntityToPlaylistData(entity).cover).toEqual({
       blurhash,
       bottomColor: '#112233',
+      imageHeight: 768,
+      imageWidth: 1024,
       primaryColor: '#445566',
     })
   })

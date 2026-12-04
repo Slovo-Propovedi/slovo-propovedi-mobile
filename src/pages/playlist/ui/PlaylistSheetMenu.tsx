@@ -15,7 +15,7 @@ import { buildTracksListData } from './usePlaylistNavigationOptions'
  */
 export const PlaylistSheetMenu = ({ playlist }: { playlist: PlaylistData }) => {
   const tracksData = useMemo(
-    () => buildTracksListData(playlist.sermons, playlist.artwork, playlist.cover?.blurhash ?? null),
+    () => buildTracksListData(playlist.sermons, playlist.artwork, playlist.cover),
     [playlist],
   )
   const [cacheTrigger] = useAtom(cacheUpdateTriggerAtom)

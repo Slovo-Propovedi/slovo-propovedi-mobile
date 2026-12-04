@@ -23,6 +23,8 @@ import { PlaylistPullBlock } from './PlaylistPullBlock'
  * @param props.contentPull - Downward translation driven by the active pull.
  * @param props.description - Playlist description, if any.
  * @param props.headerImageHeight - Capped visible hero cover height.
+ * @param props.imageHeight - Original cover height; decodes the placeholder at the source aspect.
+ * @param props.imageWidth - Original cover width; decodes the placeholder at the source aspect.
  * @param props.isPlayAllDisabled - Whether there is no playable target.
  * @param props.onLayout - Measures the whole header for scroll-to-list.
  * @param props.onPressPlayAll - Starts the smart play-all target.
@@ -41,6 +43,8 @@ export const PlaylistScreenHeader = ({
   contentPull,
   description,
   headerImageHeight,
+  imageHeight,
+  imageWidth,
   isPlayAllDisabled,
   onLayout,
   onPressPlayAll,
@@ -59,6 +63,10 @@ export const PlaylistScreenHeader = ({
   contentPull: SharedValue<number>
   description?: string
   headerImageHeight: number
+  /** Original cover height; decodes the placeholder at the source aspect. */
+  imageHeight?: null | number
+  /** Original cover width; decodes the placeholder at the source aspect. */
+  imageWidth?: null | number
   isPlayAllDisabled: boolean
   onLayout: (event: LayoutChangeEvent) => void
   onPressPlayAll: () => void
@@ -79,6 +87,8 @@ export const PlaylistScreenHeader = ({
       artwork={artwork}
       palette={palette}
       blurhash={blurhash}
+      imageWidth={imageWidth}
+      imageHeight={imageHeight}
       description={description}
       reserveHeight={reserveHeight}
       headerImageHeight={headerImageHeight}

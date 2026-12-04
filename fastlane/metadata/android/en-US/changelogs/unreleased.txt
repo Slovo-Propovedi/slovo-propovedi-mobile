@@ -2,3 +2,5 @@ Covers: BlurHash placeholder while loading (sliders, lists, search, admin), glas
 Admin: cover catalog/search/sort, raw passwords
 Playlist: hero/glass/search, instant open
 Player: sheet; Web: keys, deep links
+
+Covers: BlurHash matches the original image aspect; admin cover editor shows dimensions

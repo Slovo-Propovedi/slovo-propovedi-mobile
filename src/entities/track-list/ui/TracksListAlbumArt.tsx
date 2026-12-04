@@ -15,6 +15,8 @@ import { type TracksListItemVariant } from './types'
  * @param props.artwork - Cover URI, or null/undefined without artwork.
  * @param props.backgroundColor - Palette background for the inverted badge.
  * @param props.blurhash - BlurHash placeholder shown while the artwork loads.
+ * @param props.imageHeight - Original cover height; decodes the placeholder at the source aspect.
+ * @param props.imageWidth - Original cover width; decodes the placeholder at the source aspect.
  * @param props.isAudioPlaying - Whether audio is really playing (sound bars).
  * @param props.isCached - Whether the sermon is cached offline.
  * @param props.isCompleted - Whether listening progress reached 1.
@@ -31,6 +33,8 @@ export const TracksListAlbumArt = ({
   artwork,
   backgroundColor,
   blurhash,
+  imageHeight,
+  imageWidth,
   isAudioPlaying,
   isCached,
   isCompleted,
@@ -46,6 +50,10 @@ export const TracksListAlbumArt = ({
   artwork?: null | string
   backgroundColor?: string
   blurhash?: null | string
+  /** Original cover image height; decodes the placeholder at the source aspect. */
+  imageHeight?: null | number
+  /** Original cover image width; decodes the placeholder at the source aspect. */
+  imageWidth?: null | number
   isAudioPlaying: boolean
   isCached: boolean
   isCompleted: boolean
@@ -71,6 +79,8 @@ export const TracksListAlbumArt = ({
       <CoverImage
         uri={artwork}
         blurhash={blurhash}
+        imageWidth={imageWidth}
+        imageHeight={imageHeight}
         testID='tracks-list-item-artwork'
         style={[
           tracksListStyles.albumArt,

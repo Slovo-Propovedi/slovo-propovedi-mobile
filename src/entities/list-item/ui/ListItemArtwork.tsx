@@ -6,10 +6,14 @@ import { type ListItemVariant } from './types'
 
 export const ListItemArtwork = ({
   blurhash,
+  imageHeight,
+  imageWidth,
   uri,
   variant,
 }: {
   blurhash?: null | string
+  imageHeight?: null | number
+  imageWidth?: null | number
   uri: null | string
   variant: ListItemVariant
 }) => {
@@ -21,6 +25,8 @@ export const ListItemArtwork = ({
     <CoverImage
       uri={uri}
       blurhash={blurhash}
+      imageWidth={imageWidth}
+      imageHeight={imageHeight}
       style={variant === 'card' ? styles.cardArtwork : styles.surfaceArtwork}
     />
   )

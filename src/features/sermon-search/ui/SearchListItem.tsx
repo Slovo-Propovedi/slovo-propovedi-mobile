@@ -14,6 +14,8 @@ import { FONT_SIZES, INDENTS, RADIUSES, useTheme } from 'shared/ui/theme'
  * @param root0.artwork - Cover URI; omitted rows (preachers) keep the track row height via a min-height text column.
  * @param root0.artworkNode - Custom artwork node (e.g. A letter tile) rendered in the artwork slot.
  * @param root0.blurhash - BlurHash placeholder shown while the artwork loads.
+ * @param root0.imageHeight - Original cover height; decodes the placeholder at the source aspect.
+ * @param root0.imageWidth - Original cover width; decodes the placeholder at the source aspect.
  * @param root0.onPress - Row press handler.
  * @param root0.rowGutter - Optional horizontal gutter overriding the default 12dp margin.
  * @param root0.subtitle - Optional playlist-style secondary line.
@@ -23,6 +25,8 @@ export const SearchListItem = ({
   artwork,
   artworkNode,
   blurhash,
+  imageHeight,
+  imageWidth,
   onPress,
   rowGutter,
   subtitle,
@@ -32,6 +36,10 @@ export const SearchListItem = ({
   artworkNode?: ReactNode
   /** BlurHash placeholder shown while the row artwork loads. */
   blurhash?: null | string
+  /** Original cover height; decodes the placeholder at the source aspect. */
+  imageHeight?: null | number
+  /** Original cover width; decodes the placeholder at the source aspect. */
+  imageWidth?: null | number
   onPress: () => void
   rowGutter?: number
   subtitle?: string
@@ -47,7 +55,13 @@ export const SearchListItem = ({
       {artworkNode ? (
         <View style={styles.artworkSpacer}>{artworkNode}</View>
       ) : artwork == null ? null : (
-        <CoverImage uri={artwork} blurhash={blurhash} style={styles.artwork} />
+        <CoverImage
+          uri={artwork}
+          blurhash={blurhash}
+          style={styles.artwork}
+          imageWidth={imageWidth}
+          imageHeight={imageHeight}
+        />
       )}
       <View style={styles.texts}>
         <Text numberOfLines={1} style={[styles.title, { color: currentTheme.text }]}>

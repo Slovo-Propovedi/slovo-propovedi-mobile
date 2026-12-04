@@ -1,0 +1,37 @@
+import { type StatusBarStyle } from 'expo-status-bar'
+import { type ReactNode, type RefObject } from 'react'
+import {
+  type FlatList,
+  type LayoutChangeEvent,
+  type ListRenderItem,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native'
+import { type ThemeColors } from 'shared/ui/theme'
+import { type ArtworkPaletteResult } from '../lib/useArtworkPalette'
+import { type PlaylistCacheStatus } from '../lib/usePlaylistCacheStatus'
+import { type TracksListData } from './usePlaylistNavigationOptions'
+import { type PlaylistSearchScreenState } from './usePlaylistSearchScreen'
+
+export interface PlaylistScreenContentProps {
+  artwork: null | string | undefined
+  blurhash?: null | string
+  cacheStatus: PlaylistCacheStatus
+  description?: string
+  dialog: ReactNode
+  imageHeight?: null | number
+  imageWidth?: null | number
+  isPlayAllDisabled: boolean
+  listRef: RefObject<FlatList<TracksListData[number]> | null>
+  listStyle: StyleProp<ViewStyle>
+  modal: ReactNode
+  onHeaderLayout: (event: LayoutChangeEvent) => void
+  onPressPlayAll: () => void
+  onScrollToList: () => void
+  palette: ArtworkPaletteResult
+  renderItem: ListRenderItem<TracksListData[number]>
+  search: PlaylistSearchScreenState
+  statusBarStyle: StatusBarStyle
+  theme: ThemeColors
+  title: string
+}

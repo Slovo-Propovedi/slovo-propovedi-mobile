@@ -1,43 +1,14 @@
-import { forwardRef, type ReactElement } from 'react'
+import { forwardRef } from 'react'
 import { Text, View, type ViewInstance } from 'react-native'
 import { MovingText } from 'shared/ui/MovingText'
 import { ProgressBar } from 'shared/ui/progress-bar/ProgressBar'
-import { type ThemeColors } from 'shared/ui/theme'
 import { createPlaylistVariantStyles } from './playlistVariantStyles'
 import { createTracksListStyles } from './styles'
 import { TracksListAlbumArt } from './TracksListAlbumArt'
+import { type TracksListItemContentProps } from './TracksListItemContent.types'
 import { TracksListMenuTrigger } from './TracksListMenuTrigger'
-import { type TracksListItemVariant } from './types'
 
-export const TracksListItemContent = forwardRef<
-  ViewInstance,
-  {
-    artwork?: null | string
-    /** Palette background for the playlist variant's inverted badge. */
-    backgroundColor?: string
-    /** BlurHash placeholder shown while the row artwork loads. */
-    blurhash?: null | string
-    dotsOnPress: () => void
-    favoriteButton?: ReactElement
-    isAudioPlaying: boolean
-    isCached: boolean
-    isDownloading: boolean
-    isMenuOpen?: boolean
-    isPlaying: boolean
-    isQueued?: boolean
-    isSermonCachingEnabled: boolean
-    progress?: number
-    progressValue: number
-    /** Wraps the ⋯ trigger (e.g. In an onboarding target); falls back to the bare trigger. */
-    renderMenuButton?: (button: ReactElement) => ReactElement
-    subtitle?: string
-    /** Palette text color for the playlist variant; defaults to the theme text. */
-    textColor?: string
-    theme: ThemeColors
-    title: string
-    variant?: TracksListItemVariant
-  }
->(
+export const TracksListItemContent = forwardRef<ViewInstance, TracksListItemContentProps>(
   (
     {
       artwork,
@@ -45,6 +16,8 @@ export const TracksListItemContent = forwardRef<
       blurhash,
       dotsOnPress,
       favoriteButton,
+      imageHeight,
+      imageWidth,
       isAudioPlaying,
       isCached,
       isDownloading,
@@ -95,6 +68,8 @@ export const TracksListItemContent = forwardRef<
           isQueued={isQueued}
           isPlaying={isPlaying}
           textColor={textColor}
+          imageWidth={imageWidth}
+          imageHeight={imageHeight}
           isCompleted={isCompleted}
           isDownloading={isDownloading}
           progressValue={progressValue}
