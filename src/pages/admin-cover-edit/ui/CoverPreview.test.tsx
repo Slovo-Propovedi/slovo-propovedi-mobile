@@ -74,6 +74,12 @@ describe('<CoverPreview>', () => {
     })
     // The shared glass recipe, not a plain translucent circle.
     expect(findGlassLayers()).toHaveLength(1)
+    // The glyph grows inside the unchanged 48 dp touch target.
+    const glyphSizes =
+      screen.root
+        ?.queryAll(node => StyleSheet.flatten(node.props.style)?.fontFamily === GLYPH_FONT)
+        .map(node => StyleSheet.flatten(node.props.style)?.fontSize) ?? []
+    expect(glyphSizes).toContain(26)
 
     await fireEvent.press(button)
     expect(onChangeImage).toHaveBeenCalledTimes(1)

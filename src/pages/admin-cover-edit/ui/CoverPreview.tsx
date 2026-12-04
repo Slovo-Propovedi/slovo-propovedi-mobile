@@ -7,6 +7,7 @@ import { styles } from './styles'
 
 const OPEN_LABEL = 'Открыть обложку'
 const CHANGE_LABEL = 'Сменить изображение'
+const CHANGE_ICON_SIZE = 26
 
 /**
  * Inline cover preview of the editor: tap the image to open the fullscreen
@@ -66,7 +67,7 @@ export const CoverPreview = ({
             isChanging ? (
               <ActivityIndicator color={currentTheme.icon} />
             ) : (
-              <Ionicons size={20} name='swap-horizontal' color={currentTheme.icon} />
+              <Ionicons name='swap-horizontal' size={CHANGE_ICON_SIZE} color={currentTheme.icon} />
             )
           }
         />
