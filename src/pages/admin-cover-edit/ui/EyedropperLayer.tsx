@@ -18,8 +18,9 @@ const DODGE_DURATION = 160
 // Fullscreen sampling surface: the floating color square dodges the finger's
 // top-left corner, while the pan worklet also tells the sampling island when the
 // finger is on its home rect so the whole capsule can slide out of the way. The
-// current zoom scale travels with every touch so the pixel is read through the
-// displayed transform.
+// current zoom scale and scrollbar pan travel with every touch so the pixel is
+// read through the displayed transform; the square itself stays in screen
+// space.
 export const EyedropperLayer = ({
   buffer,
   containerHeight,
@@ -30,6 +31,8 @@ export const EyedropperLayer = ({
   initialColor,
   islandHome,
   onColorChange,
+  panX,
+  panY,
   sample,
   zoom,
 }: {
@@ -42,6 +45,8 @@ export const EyedropperLayer = ({
   initialColor: string
   islandHome: Rect
   onColorChange: (color: string) => void
+  panX: SharedValue<number>
+  panY: SharedValue<number>
   sample: (pixel: PixelPoint) => Promise<null | string>
   zoom: SharedValue<number>
 }) => {
@@ -71,7 +76,7 @@ export const EyedropperLayer = ({
     const nextDodge = overIsland ? 1 : 0
     if (dodge.value !== nextDodge) dodge.value = withTiming(nextDodge, { duration: DODGE_DURATION })
 
-    scheduleOnRN(move, x, y, zoom.value)
+    scheduleOnRN(move, x, y, zoom.value, panX.value, panY.value)
   }
 
   const pan = Gesture.Pan()

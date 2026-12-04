@@ -4,10 +4,9 @@ import { useSharedValue, withTiming } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { type PixelPoint, type SamplingBuffer, type SamplingMode } from '../lib/samplingBuffer'
 import { containRect, SAMPLING_MARGIN, samplingIslandRect } from '../lib/samplingGeometry'
-import { stepZoomIndex, ZOOM_STEPS } from '../lib/samplingZoom'
-import { EyedropperLayer } from './EyedropperLayer'
+import { clampPan, stepZoomIndex, ZOOM_STEPS } from '../lib/samplingZoom'
 import { FullscreenOverlay } from './FullscreenOverlay'
-import { SamplingImage } from './SamplingImage'
+import { SamplingCanvas } from './SamplingCanvas'
 import { SamplingIsland } from './SamplingIsland'
 import { SamplingZoomIsland } from './SamplingZoomIsland'
 
@@ -40,6 +39,8 @@ export const CoverSamplingOverlay = ({
   const [hasColor, setHasColor] = useState(false)
   const [zoomIndex, setZoomIndex] = useState(0)
   const dodge = useSharedValue(0)
+  const panX = useSharedValue(0)
+  const panY = useSharedValue(0)
   const zoom = useSharedValue(1)
   const colorRef = useRef(initialColor)
 
@@ -59,8 +60,13 @@ export const CoverSamplingOverlay = ({
     const next = stepZoomIndex(zoomIndex, direction)
     if (next === zoomIndex) return
 
+    const nextScale = ZOOM_STEPS[next]
+    const clamped = clampPan({ x: panX.value, y: panY.value }, rect.width, rect.height, nextScale)
+
     setZoomIndex(next)
-    zoom.value = withTiming(ZOOM_STEPS[next], { duration: ZOOM_DURATION })
+    zoom.value = withTiming(nextScale, { duration: ZOOM_DURATION })
+    panX.value = withTiming(clamped.x, { duration: ZOOM_DURATION })
+    panY.value = withTiming(clamped.y, { duration: ZOOM_DURATION })
   }
 
   return (
@@ -72,27 +78,21 @@ export const CoverSamplingOverlay = ({
         onLayout={event => setScreen(event.nativeEvent.layout)}
       >
         {rect.width > 0 ? (
-          <View
-            style={[
-              styles.frame,
-              { height: rect.height, left: rect.left, top: rect.top, width: rect.width },
-            ]}
-          >
-            <SamplingImage uri={uri} mode={mode} zoom={zoom} buffer={buffer} width={rect.width} />
-            <EyedropperLayer
-              zoom={zoom}
-              dodge={dodge}
-              buffer={buffer}
-              sample={sample}
-              islandHome={islandRect}
-              imageOffsetY={rect.top}
-              imageOffsetX={rect.left}
-              onColorChange={showColor}
-              containerWidth={rect.width}
-              initialColor={initialColor}
-              containerHeight={rect.height}
-            />
-          </View>
+          <SamplingCanvas
+            uri={uri}
+            rect={rect}
+            mode={mode}
+            zoom={zoom}
+            panX={panX}
+            panY={panY}
+            dodge={dodge}
+            buffer={buffer}
+            sample={sample}
+            islandHome={islandRect}
+            onColorChange={showColor}
+            scrollbars={zoomIndex > 0}
+            initialColor={initialColor}
+          />
         ) : null}
         <SamplingIsland
           dodge={dodge}
@@ -112,7 +112,3 @@ export const CoverSamplingOverlay = ({
     </FullscreenOverlay>
   )
 }
-
-const styles = StyleSheet.create({
-  frame: { overflow: 'hidden', position: 'absolute' },
-})

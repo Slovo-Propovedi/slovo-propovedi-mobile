@@ -10,10 +10,12 @@ const STRIP_LABEL = 'Нижняя полоса обложки'
  * The displayed cover inside the sampling overlay. In strip mode the original
  * image is bottom-aligned and clipped to the frame, so only the cover's bottom
  * tenth is visible; the zoom transform scales the frame's content from its
- * centre.
- * @param props - Image source, displayed region and zoom.
+ * centre and the scrollbars translate it.
+ * @param props - Image source, displayed region, zoom and pan.
  * @param props.buffer - Buffer describing the displayed region.
  * @param props.mode - Whole image or the bottom strip.
+ * @param props.panX - Horizontal pan offset from the scrollbars.
+ * @param props.panY - Vertical pan offset from the scrollbars.
  * @param props.uri - Original cover URI (kept at full resolution for display).
  * @param props.width - Displayed region width.
  * @param props.zoom - Current scale, shared with the sampling worklet.
@@ -21,12 +23,16 @@ const STRIP_LABEL = 'Нижняя полоса обложки'
 export const SamplingImage = ({
   buffer,
   mode,
+  panX,
+  panY,
   uri,
   width,
   zoom,
 }: {
   buffer: SamplingBuffer
   mode: SamplingMode
+  panX: SharedValue<number>
+  panY: SharedValue<number>
   uri: string
   width: number
   zoom: SharedValue<number>
@@ -37,7 +43,9 @@ export const SamplingImage = ({
     buffer.sourceWidth > 0
       ? ((buffer.sourceTop + buffer.sourceHeight) / buffer.sourceWidth) * width
       : 0
-  const zoomStyle = useAnimatedStyle(() => ({ transform: [{ scale: zoom.value }] }))
+  const zoomStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: panX.value }, { translateY: panY.value }, { scale: zoom.value }],
+  }))
 
   return (
     <Animated.View style={[StyleSheet.absoluteFill, zoomStyle]}>

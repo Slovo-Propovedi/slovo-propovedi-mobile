@@ -33,12 +33,17 @@ const WIDE_BUFFER: SamplingBuffer = {
 const ZOOMED_POINT = { x: 175, y: 25 }
 const ZOOMED_COLOR = '#0000ff'
 const ZOOMED_PIXEL = { x: 2, y: 0 }
+// Panning the viewport left by the full range maps the same touch to the
+// second pixel of the 4-px buffer.
+const SCROLLED_COLOR = '#00ff00'
+const SCROLLED_PIXEL = { x: 1, y: 0 }
 // At 4× the point maps to pixel 1 of the strip (blue) and stays inside the strip.
 const STRIP_ZOOMED_POINT = { x: 110, y: 30 }
 
 const { __gestureMock } = jest.requireMock('react-native-gesture-handler') as {
   __gestureMock: {
-    pan: () => Record<string, ((...args: unknown[]) => unknown) | undefined>
+    pan: (index?: number) => Record<string, ((...args: unknown[]) => unknown) | undefined>
+    pans: () => Record<string, ((...args: unknown[]) => unknown) | undefined>[]
     reset: () => void
   }
 }
@@ -92,6 +97,17 @@ const layOutSurface = async () => {
 const runPan = async (handler: 'onBegin' | 'onEnd', point = RIGHT_HALF) => {
   await act(async () => {
     await __gestureMock.pan()[handler]?.(point)
+  })
+}
+
+// The last gesture created by the re-render is the horizontal scrollbar thumb.
+const dragHorizontalScrollbar = async (deltaX: number) => {
+  const pans = __gestureMock.pans()
+  const horizontal = pans[pans.length - 1]
+
+  await act(async () => {
+    horizontal.onStart?.({})
+    horizontal.onUpdate?.({ translationX: deltaX })
   })
 }
 
@@ -184,6 +200,23 @@ describe('<CoverSamplingOverlay>', () => {
 
     await fireEvent.press(screen.getByLabelText(CONFIRM_LABEL))
     expect(onConfirm).toHaveBeenCalledWith(ZOOMED_COLOR)
+  })
+
+  test('samples through a scrollbar pan offset', async () => {
+    const { onConfirm, sample } = await renderOverlay({ samplingBuffer: WIDE_BUFFER })
+    await layOutSurface()
+
+    await fireEvent.press(screen.getByLabelText(ZOOM_IN_LABEL))
+    await fireEvent.press(screen.getByLabelText(ZOOM_IN_LABEL))
+    await dragHorizontalScrollbar(-45)
+
+    await runPan('onBegin', ZOOMED_POINT)
+    await runPan('onEnd', ZOOMED_POINT)
+
+    expect(sample).toHaveBeenCalledWith(SCROLLED_PIXEL)
+
+    await fireEvent.press(screen.getByLabelText(CONFIRM_LABEL))
+    expect(onConfirm).toHaveBeenCalledWith(SCROLLED_COLOR)
   })
 
   test('steps to 4x, disables zooming in and samples at max zoom', async () => {

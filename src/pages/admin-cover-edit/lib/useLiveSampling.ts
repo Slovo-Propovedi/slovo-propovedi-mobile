@@ -10,7 +10,7 @@ import { unzoomPoint } from './samplingZoom'
 
 interface LiveSampling {
   finish: () => Promise<void>
-  move: (x: number, y: number, scale?: number) => void
+  move: (x: number, y: number, scale?: number, panX?: number, panY?: number) => void
 }
 
 /**
@@ -44,10 +44,16 @@ export const useLiveSampling = ({
 
   /* eslint-disable react-hooks/immutability -- Reanimated shared value: intentional .value mutation from JS callbacks scheduled by the gesture */
   const move = useCallback(
-    (x: number, y: number, scale = 1) => {
-      // The displayed image is scaled from its centre: undo that transform
-      // before mapping the touch onto a source pixel.
-      const point = unzoomPoint({ x, y }, { x: containerWidth / 2, y: containerHeight / 2 }, scale)
+    (x: number, y: number, scale = 1, panX = 0, panY = 0) => {
+      // The displayed image is scaled from its centre and scrolled by the
+      // custom scrollbars: undo both transforms before mapping the touch onto
+      // a source pixel.
+      const point = unzoomPoint(
+        { x, y },
+        { x: containerWidth / 2, y: containerHeight / 2 },
+        scale,
+        { x: panX, y: panY },
+      )
 
       lastPoint.current = pointToImagePixel(
         {

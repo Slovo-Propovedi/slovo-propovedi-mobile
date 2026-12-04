@@ -3,7 +3,12 @@ jest.mock('react-native-gesture-handler', () => {
   const TouchableOpacity = require('react-native').TouchableOpacity
   const { ScrollView } = require('react-native')
 
-  const gestureCallbacks = {}
+  // Each `Gesture.Pan()` gets its own callback bag: a screen can host several
+  // simultaneous pan surfaces (the sampling pan plus two scrollbar thumbs), and
+  // a single shared bag let the last render overwrite the earlier handlers.
+  // `pan(index)` keeps the historical default (the first gesture) so
+  // single-gesture tests stay unchanged; `pans()` exposes all of them.
+  const panInstances = []
 
   const chainableStub = new Proxy(
     {},
@@ -15,28 +20,36 @@ jest.mock('react-native-gesture-handler', () => {
     },
   )
 
-  const pan = new Proxy(
-    {},
-    {
-      get: (_target, prop) => {
-        if (prop === 'then') return undefined
-        return callback => {
-          gestureCallbacks[String(prop)] = callback
-          return pan
-        }
+  const createPan = () => {
+    const callbacks = {}
+
+    const pan = new Proxy(
+      {},
+      {
+        get: (_target, prop) => {
+          if (prop === 'then') return undefined
+          return callback => {
+            callbacks[String(prop)] = callback
+            return pan
+          }
+        },
       },
-    },
-  )
+    )
+
+    panInstances.push(callbacks)
+
+    return pan
+  }
 
   return {
     Gesture: {
-      Exclusive: () => pan,
+      Exclusive: (...gestures) => gestures[0] ?? chainableStub,
       Native: () => chainableStub,
-      Pan: () => pan,
-      Pinch: () => pan,
-      Race: () => pan,
-      Simultaneous: () => pan,
-      Tap: () => pan,
+      Pan: createPan,
+      Pinch: () => chainableStub,
+      Race: (...gestures) => gestures[0] ?? chainableStub,
+      Simultaneous: (...gestures) => gestures[0] ?? chainableStub,
+      Tap: () => chainableStub,
     },
     GestureDetector: ({ children }) => children,
     GestureHandlerRootView: View,
@@ -48,9 +61,10 @@ jest.mock('react-native-gesture-handler', () => {
     TouchableOpacity: TouchableOpacity,
     gestureHandlerRootHOC: component => component,
     __gestureMock: {
-      pan: () => gestureCallbacks,
+      pan: (index = 0) => panInstances[index] ?? {},
+      pans: () => panInstances,
       reset: () => {
-        Object.keys(gestureCallbacks).forEach(key => delete gestureCallbacks[key])
+        panInstances.length = 0
       },
     },
   }
