@@ -3,10 +3,11 @@ import { SLIDER_REST_INSET } from 'shared/ui'
 import { FONT_SIZES, INDENTS } from 'shared/ui/theme'
 import { type ArtworkPaletteResult } from '../lib/useArtworkPalette'
 
-// How far the hero ramp reaches into the blurred cover: enough to cross the
-// seam and run through the title, so the solid dominant starts below the play
-// row instead of at the cover edge.
-const HERO_GRADIENT_BLEED = 64
+// How far the title and controls row overlap the blurred cover: the info block
+// reads over the cover's tinted bottom band, so the hero stays compact. The
+// fade itself is a band inside the cover frame (PlaylistHeroGradient), not this
+// zone.
+const HERO_INFO_BLEED = 64
 
 export const createHeaderStyles = (palette: ArtworkPaletteResult) =>
   StyleSheet.create({
@@ -15,10 +16,6 @@ export const createHeaderStyles = (palette: ArtworkPaletteResult) =>
       borderTopWidth: StyleSheet.hairlineWidth,
       marginHorizontal: SLIDER_REST_INSET,
       marginTop: INDENTS.medium,
-    },
-    gradientZone: {
-      marginTop: -HERO_GRADIENT_BLEED,
-      position: 'relative',
     },
     solidZone: {
       paddingBottom: INDENTS.medium,
@@ -30,5 +27,9 @@ export const createHeaderStyles = (palette: ArtworkPaletteResult) =>
       paddingHorizontal: INDENTS.medium,
       paddingTop: INDENTS.low,
       textAlign: 'center',
+    },
+    titleZone: {
+      marginTop: -HERO_INFO_BLEED,
+      position: 'relative',
     },
   })

@@ -1,8 +1,11 @@
 import { render } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
+import { withAlpha } from 'shared/ui/theme'
+import { HERO_GRADIENT_FADE_HEIGHT } from '../lib/heroGradient'
 import { PlaylistHeroCover } from './PlaylistHeroCover'
 
 const mockCoverProps: { blurRadius?: number; uri?: null | string }[] = []
+const mockFadeProps: { colors?: string[]; style?: object }[] = []
 
 jest.mock('shared/ui', () => {
   const { View: MockView } = jest.requireActual('react-native')
@@ -16,12 +19,34 @@ jest.mock('shared/ui', () => {
   }
 })
 
+jest.mock('expo-linear-gradient', () => {
+  const { View: MockView } = jest.requireActual('react-native')
+
+  return {
+    LinearGradient: (props: { colors?: string[]; style?: object }) => {
+      mockFadeProps.push(props)
+
+      return <MockView testID='hero-fade' />
+    },
+  }
+})
+
+const BOTTOM_COLOR = '#abcdef'
+
 const renderCover = (artwork: null | string | undefined = 'art') =>
-  render(<PlaylistHeroCover height={300} artwork={artwork} reserveHeight={40} />)
+  render(
+    <PlaylistHeroCover
+      height={300}
+      artwork={artwork}
+      reserveHeight={40}
+      bottomColor={BOTTOM_COLOR}
+    />,
+  )
 
 describe('<PlaylistHeroCover>', () => {
   beforeEach(() => {
     mockCoverProps.length = 0
+    mockFadeProps.length = 0
   })
 
   test('renders the artwork through one natively blurred cover image', async () => {
@@ -50,5 +75,25 @@ describe('<PlaylistHeroCover>', () => {
       marginTop: -40,
       overflow: 'hidden',
     })
+  })
+
+  test('paints the fade band inside the frame, above the artwork, ending at the seam', async () => {
+    const { getAllByTestId, toJSON } = await renderCover()
+    const root = toJSON()
+
+    if (!root || Array.isArray(root)) throw new Error('expected a single cover root')
+
+    expect(mockFadeProps).toHaveLength(1)
+    expect(mockFadeProps[0].colors).toEqual([withAlpha(BOTTOM_COLOR, 0), BOTTOM_COLOR])
+    expect(StyleSheet.flatten(mockFadeProps[0].style)).toMatchObject({
+      bottom: 0,
+      height: HERO_GRADIENT_FADE_HEIGHT,
+      position: 'absolute',
+    })
+    // The band is the last child of the clipping frame, so it paints above the
+    // image and its bottom edge coincides with the cover seam.
+    expect(root.children).toHaveLength(2)
+    expect(getAllByTestId('cover')).toHaveLength(1)
+    expect(getAllByTestId('hero-fade')).toHaveLength(1)
   })
 })

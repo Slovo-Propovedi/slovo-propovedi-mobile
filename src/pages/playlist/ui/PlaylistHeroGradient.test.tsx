@@ -3,8 +3,8 @@ import { type StyleProp, StyleSheet, type ViewStyle } from 'react-native'
 import { withAlpha } from 'shared/ui/theme'
 import {
   HERO_GRADIENT_END,
+  HERO_GRADIENT_FADE_HEIGHT,
   HERO_GRADIENT_LOCATIONS,
-  HERO_GRADIENT_OVERLAP,
   HERO_GRADIENT_START,
 } from '../lib/heroGradient'
 import { PlaylistHeroGradient } from './PlaylistHeroGradient'
@@ -53,14 +53,10 @@ describe('<PlaylistHeroGradient>', () => {
     expect(mockGradientProps).toHaveLength(1)
   })
 
-  test('fades the page color from transparency at the top to solid at the bottom', async () => {
+  test('fades the page color from transparency at the band top to solid at the seam', async () => {
     await render(<PlaylistHeroGradient bottomColor={BOTTOM_COLOR} />)
 
-    expect(mockGradientProps[0].colors).toEqual([
-      withAlpha(BOTTOM_COLOR, 0),
-      BOTTOM_COLOR,
-      BOTTOM_COLOR,
-    ])
+    expect(mockGradientProps[0].colors).toEqual([withAlpha(BOTTOM_COLOR, 0), BOTTOM_COLOR])
     expect(mockGradientProps[0].locations).toEqual(HERO_GRADIENT_LOCATIONS)
   })
 
@@ -71,12 +67,18 @@ describe('<PlaylistHeroGradient>', () => {
     expect(mockGradientProps[0].end).toEqual(HERO_GRADIENT_END)
   })
 
-  test('extends the solid bottom stop below the controls row to hide the joint', async () => {
+  test('anchors the band to the cover frame bottom, so the ramp ends at the seam', async () => {
     await render(<PlaylistHeroGradient bottomColor={BOTTOM_COLOR} />)
 
     const gradientStyle = StyleSheet.flatten(mockGradientProps[0].style)
 
-    expect(gradientStyle?.bottom).toBe(-HERO_GRADIENT_OVERLAP)
+    expect(gradientStyle).toMatchObject({
+      bottom: 0,
+      height: HERO_GRADIENT_FADE_HEIGHT,
+      left: 0,
+      position: 'absolute',
+      right: 0,
+    })
   })
 
   test('never lets the gradient intercept touches', async () => {

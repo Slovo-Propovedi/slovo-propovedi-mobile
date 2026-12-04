@@ -4,14 +4,13 @@ import { type ArtworkPaletteResult } from '../lib/useArtworkPalette'
 import { createHeaderStyles } from './headerStyles'
 import { PlaylistDescription } from './PlaylistDescription'
 import { PlaylistHeroCover } from './PlaylistHeroCover'
-import { PlaylistHeroGradient } from './PlaylistHeroGradient'
 
 /**
- * Playlist hero + info block. The cover keeps clear artwork at the top; the info
- * gradient then ramps across the seam, the title and the controls row, with the
- * solid dominant starting below the play row. The title sits directly over the
- * hero gradient, then the expandable description and the inset hairline divider.
- * The block itself stays transparent: the page background owns the palette color.
+ * Playlist hero + info block. The cover keeps clear artwork at the top, with the
+ * page-color fade band inside its frame crossfading the artwork into the page
+ * fill at the seam; the title and the controls row then sit over the tinted band
+ * region, with the solid dominant below the play row. The block itself stays
+ * transparent: the page background owns the palette color.
  * @param props - Playlist metadata, palette and the composed controls row.
  * @param props.artwork - Playlist artwork URI, or null/undefined without artwork.
  * @param props.blurhash - Playlist cover BlurHash shown while the artwork loads.
@@ -61,9 +60,9 @@ export const PlaylistHeader = ({
         imageHeight={imageHeight}
         height={headerImageHeight}
         reserveHeight={reserveHeight}
+        bottomColor={palette.bottomColor}
       />
-      <View style={headerStyles.gradientZone}>
-        <PlaylistHeroGradient bottomColor={palette.bottomColor} />
+      <View style={headerStyles.titleZone}>
         <Text style={headerStyles.title}>{title}</Text>
         {controls}
       </View>
