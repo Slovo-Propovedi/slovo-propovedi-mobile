@@ -5,25 +5,34 @@ import {
   HERO_GRADIENT_OVERLAP,
 } from './heroGradient'
 
-const PRIMARY = '#abcdef'
+const PAGE_COLOR = '#abcdef'
 
 describe('getHeroGradientColors', () => {
-  test('starts on the solid primary for a few pixels', () => {
-    const stops = getHeroGradientColors(PRIMARY)
+  test('starts on the solid page color for a few pixels', () => {
+    const stops = getHeroGradientColors(PAGE_COLOR)
 
-    expect(stops[0]).toBe(PRIMARY)
-    expect(stops[1]).toBe(PRIMARY)
+    expect(stops[0]).toBe(PAGE_COLOR)
+    expect(stops[1]).toBe(PAGE_COLOR)
   })
 
-  test('fades the same primary uniformly to full transparency', () => {
-    expect(getHeroGradientColors(PRIMARY)).toEqual([PRIMARY, PRIMARY, withAlpha(PRIMARY, 0)])
+  test('fades the same page color uniformly to full transparency', () => {
+    expect(getHeroGradientColors(PAGE_COLOR)).toEqual([
+      PAGE_COLOR,
+      PAGE_COLOR,
+      withAlpha(PAGE_COLOR, 0),
+    ])
   })
 
-  test('never introduces another hue between the primary and the tail', () => {
-    expect(getHeroGradientColors(PRIMARY)).toHaveLength(3)
+  test('builds every stop from the page color, with no cover primary', () => {
+    const serverPrimary = '#0000ff'
+    const stops = getHeroGradientColors(PAGE_COLOR)
+
+    expect(stops).not.toContain(serverPrimary)
+    expect(stops[0]).toBe(stops[1])
+    expect(stops[2]).toBe(withAlpha(PAGE_COLOR, 0))
   })
 
-  test('holds the solid primary for a few pixels before the fade', () => {
+  test('holds the solid page color for a few pixels before the fade', () => {
     expect(HERO_GRADIENT_LOCATIONS).toEqual([0, 0.06, 1])
   })
 

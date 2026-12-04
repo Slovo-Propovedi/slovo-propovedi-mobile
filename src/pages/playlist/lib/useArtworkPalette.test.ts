@@ -6,11 +6,10 @@ import { useArtworkPalette } from './useArtworkPalette'
 const BRAND_PALETTE = {
   bottomColor: COLORS.primary,
   colors: derivePaletteColors(COLORS.primary),
-  primaryColor: COLORS.primary,
 }
 
 describe('useArtworkPalette', () => {
-  test('uses the server-computed cover colors', async () => {
+  test('uses the server-computed bottom color for the page', async () => {
     const { result } = await renderHookWithProviders(() =>
       useArtworkPalette({ bottomColor: '#123456', primaryColor: '#abcdef' }),
     )
@@ -18,11 +17,10 @@ describe('useArtworkPalette', () => {
     expect(result.current).toEqual({
       bottomColor: '#123456',
       colors: derivePaletteColors('#123456'),
-      primaryColor: '#abcdef',
     })
   })
 
-  test('paints both colors with the brand orange when there is no cover', async () => {
+  test('paints the page with the brand orange when there is no cover', async () => {
     const { result: nullCover } = await renderHookWithProviders(() => useArtworkPalette(null))
     const { result: missingCover } = await renderHookWithProviders(() =>
       useArtworkPalette(undefined),
@@ -40,7 +38,6 @@ describe('useArtworkPalette', () => {
     expect(result.current).toEqual({
       bottomColor: COLORS.primary,
       colors: derivePaletteColors(COLORS.primary),
-      primaryColor: '#abcdef',
     })
   })
 })

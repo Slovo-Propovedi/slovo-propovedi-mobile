@@ -13,7 +13,6 @@ const DARK_PALETTE = {
     text: '#ffffff',
     textMuted: 'rgba(255, 255, 255, 0.75)',
   },
-  primaryColor: '#123456',
 }
 const LIGHT_PALETTE = {
   bottomColor: '#f0f0f0',
@@ -23,12 +22,10 @@ const LIGHT_PALETTE = {
     text: '#1a1a1a',
     textMuted: 'rgba(26, 26, 26, 0.75)',
   },
-  primaryColor: '#f0f0f0',
 }
 const BRAND_PALETTE = {
   bottomColor: COLORS.primary,
   colors: derivePaletteColors(COLORS.primary),
-  primaryColor: COLORS.primary,
 }
 
 describe('getPlaylistHeaderPresentation', () => {

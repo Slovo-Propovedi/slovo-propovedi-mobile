@@ -255,7 +255,6 @@ const MOCK_PALETTE = {
     text: '#ffffff',
     textMuted: 'rgba(255, 255, 255, 0.75)',
   },
-  primaryColor: '#123456',
 }
 
 jest.mock('../lib/useArtworkPalette', () => ({

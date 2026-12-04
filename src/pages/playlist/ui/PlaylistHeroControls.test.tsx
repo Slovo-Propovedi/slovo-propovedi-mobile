@@ -79,12 +79,10 @@ const PALETTE = {
     text: '#ffffff',
     textMuted: 'rgba(255, 255, 255, 0.75)',
   },
-  primaryColor: '#123456',
 }
 const BRAND_PALETTE = {
   bottomColor: COLORS.primary,
   colors: derivePaletteColors(COLORS.primary),
-  primaryColor: COLORS.primary,
 }
 
 const renderControls = async (
@@ -179,7 +177,6 @@ describe('<PlaylistHeroControls>', () => {
       palette: {
         bottomColor: pinkDominant,
         colors: derivePaletteColors(pinkDominant),
-        primaryColor: pinkDominant,
       },
     })
 

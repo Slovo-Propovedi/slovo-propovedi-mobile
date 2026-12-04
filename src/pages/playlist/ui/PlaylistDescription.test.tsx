@@ -20,7 +20,6 @@ const PALETTE = {
     text: '#ffffff',
     textMuted: 'rgba(255, 255, 255, 0.75)',
   },
-  primaryColor: '#123456',
 }
 const LONG_TEXT = 'Очень длинное описание плейлиста. '.repeat(12)
 const SHORT_TEXT = 'Короткое описание'
