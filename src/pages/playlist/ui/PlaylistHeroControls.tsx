@@ -1,6 +1,7 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { useWindowDimensions, View } from 'react-native'
 import { OnboardingTarget } from 'features/onboarding'
+import { resolveViewportSize, useNativeWindowFrame } from 'shared/ui/layout'
 import { COLORS, type ThemeColors, useTheme } from 'shared/ui/theme'
 import { TouchableButton } from 'shared/ui/touchable-button'
 import { isBrandColor } from '../lib/paletteColors'
@@ -58,7 +59,12 @@ export const PlaylistHeroControls = ({
   theme: ThemeColors
   tracksData: TrackToCache[]
 }) => {
-  const { width } = useWindowDimensions()
+  const { height: windowHeight, width: windowWidth } = useWindowDimensions()
+  const nativeFrame = useNativeWindowFrame()
+  // The pill width follows the same trusted viewport as the hero cover: on a
+  // rotation the native frame describes the new orientation ~1 s before the
+  // Dimensions event, so the pill must switch on it instead of the lagging width.
+  const { width: viewportWidth } = resolveViewportSize(nativeFrame, windowWidth, windowHeight)
   const { isLight } = useTheme()
   const offline = usePlaylistOfflineMenu(tracksData, playlistTitle, cacheStatus)
   // Glass icons follow the glass lightness (theme text); the play pill is not
@@ -105,7 +111,7 @@ export const PlaylistHeroControls = ({
           accessibilityLabel={PLAY_LABEL}
           style={[
             styles.playPill,
-            { backgroundColor: pillBackground, width: width * PLAY_PILL_WIDTH_RATIO },
+            { backgroundColor: pillBackground, width: viewportWidth * PLAY_PILL_WIDTH_RATIO },
             isPlayAllDisabled && styles.playPillDisabled,
           ]}
         >

@@ -12,6 +12,25 @@ import { HEADER_ICON_SIZE } from './styles'
 const CLOUD_DOWNLOAD_ICON = 'cloud-download'
 const ADD_ALL_OFFLINE_LABEL = 'Добавить все в офлайн'
 const LISTEN_PLAYLIST_LABEL = 'Слушать плейлист'
+const PLAY_PILL_WIDTH_RATIO = 0.4
+
+let mockWindowHeight = 800
+let mockWindowWidth = 400
+let mockNativeFrame: { height: number; width: number } | null = null
+
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ fontScale: 1, height: mockWindowHeight, width: mockWindowWidth }),
+}))
+
+jest.mock('shared/ui/layout', () => {
+  const actual = jest.requireActual('shared/ui/layout')
+
+  return {
+    ...actual,
+    useNativeWindowFrame: () => mockNativeFrame,
+  }
+})
 
 const CACHE_STATUS = { allCached: false, cachedCount: 0, totalCount: 0 }
 const mockAddAllToOffline = jest.fn()
@@ -114,6 +133,9 @@ const renderControls = async (
 describe('<PlaylistHeroControls>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockWindowHeight = 800
+    mockWindowWidth = 400
+    mockNativeFrame = null
     mockOfflineMenu.allCached = false
     mockOfflineMenu.isAddAllToOfflineDisabled = false
     mockOfflineMenu.isCaching = false
@@ -229,6 +251,30 @@ describe('<PlaylistHeroControls>', () => {
     })
     expect(getByLabelText(LISTEN_PLAYLIST_LABEL)).toHaveStyle({ height: PLAY_PILL_HEIGHT })
     expect(PLAY_PILL_HEIGHT).toBe(60)
+  })
+
+  test('play pill takes the native frame when it reports the other orientation', async () => {
+    mockWindowWidth = 400
+    mockWindowHeight = 800
+    mockNativeFrame = { height: 400, width: 800 }
+
+    const { getByLabelText } = await renderControls()
+
+    expect(getByLabelText(LISTEN_PLAYLIST_LABEL)).toHaveStyle({
+      width: 800 * PLAY_PILL_WIDTH_RATIO,
+    })
+  })
+
+  test('play pill keeps the live window width for a same-orientation resize', async () => {
+    mockWindowWidth = 500
+    mockWindowHeight = 800
+    mockNativeFrame = { height: 800, width: 400 }
+
+    const { getByLabelText } = await renderControls()
+
+    expect(getByLabelText(LISTEN_PLAYLIST_LABEL)).toHaveStyle({
+      width: 500 * PLAY_PILL_WIDTH_RATIO,
+    })
   })
 
   test('play glyph grows with the pill', async () => {

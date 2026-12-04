@@ -31,6 +31,7 @@ export {
   useKeyboardLiftStyle,
 } from './lib/keyboardInset'
 export { getEffectiveKeyboardLift, setKeyboardLiftSuppressed } from './lib/keyboardLiftSuppression'
+export { resolveViewportSize } from './lib/resolveViewportSize'
 export { resetLatchedBottomInset, useBarBottomPadding } from './lib/useBarBottomPadding'
 export { useBarCollapseOnScroll } from './lib/useBarCollapseOnScroll'
 export { useChromeLayoutShift } from './lib/useChromeLayoutShift'
