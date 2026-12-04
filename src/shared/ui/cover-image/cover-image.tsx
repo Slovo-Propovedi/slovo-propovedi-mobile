@@ -10,6 +10,7 @@ import {
 } from 'react-native'
 import { useTheme } from '../theme/ThemeContext/useTheme'
 import { getCoverAspectRatio, resolvePlaceholderAspectRatio } from './coverAspectRatio'
+import { CoverBlurhashPlaceholder } from './CoverBlurhashPlaceholder'
 import { getLoadingMode, getTransition } from './coverImageMode'
 import { useBlurhashPlaceholder } from './useBlurhashPlaceholder'
 import { useCoverLoadSlot } from './useCoverLoadSlot'
@@ -62,7 +63,7 @@ export const CoverImage = ({
   const { isNear, ref } = useNearViewport(!eager)
   const slot = useCoverLoadSlot(!eager && isNear, cover.source)
   const [measuredAspectRatio, setMeasuredAspectRatio] = useState<null | number>(null)
-  const { handleLoad, isPlaceholderVisible } = useCoverPaintLifecycle({
+  const { decodePlaceholder, handleDisplay, handleLoad } = useCoverPaintLifecycle({
     deferFirstFrame: !eager && Boolean(blurhash),
     eager,
     isNear,
@@ -77,7 +78,7 @@ export const CoverImage = ({
     aspectRatio,
     measuredAspectRatio,
   )
-  const placeholder = useBlurhashPlaceholder(blurhash, isPlaceholderVisible, placeholderAspectRatio)
+  const placeholder = useBlurhashPlaceholder(blurhash, decodePlaceholder, placeholderAspectRatio)
   const handleLayout = (event: LayoutChangeEvent) => {
     const { height, width } = event.nativeEvent.layout
     if (height <= 0 || width <= 0) return
@@ -92,13 +93,9 @@ export const CoverImage = ({
       style={[styles.container, { backgroundColor: currentTheme.skeleton }, style]}
     >
       {placeholder ? (
-        <Image
-          transition={0}
-          contentFit='cover'
-          cachePolicy='memory'
-          pointerEvents='none'
-          source={{ uri: placeholder }}
-          style={[StyleSheet.absoluteFill, imageStyle]}
+        <CoverBlurhashPlaceholder
+          uri={placeholder}
+          imageStyle={imageStyle}
           testID={testID === undefined ? undefined : `${testID}-blurhash`}
         />
       ) : null}
@@ -109,6 +106,7 @@ export const CoverImage = ({
           onLoad={handleLoad}
           blurRadius={blurRadius}
           cachePolicy='memory-disk'
+          onDisplay={handleDisplay}
           source={{ uri: cover.source }}
           recyclingKey={uri || undefined}
           loading={getLoadingMode(eager)}

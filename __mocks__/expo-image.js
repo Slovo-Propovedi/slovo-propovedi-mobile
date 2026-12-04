@@ -5,10 +5,12 @@ jest.mock('expo-image', () => {
   const Image = forwardRef((props, ref) => {
     const { testID, style, source, children, ...rest } = props
     // Like a real image, report the load after mount: CoverImage frees its slot
-    // in the cover loading queue on `onLoad`.
+    // in the cover loading queue on `onLoad`. Paint is `onDisplay` (a cached image
+    // reports both on its first commit), which is what hides the BlurHash.
     const uri = source?.uri
     useEffect(() => {
       props.onLoad?.({ source: { uri } })
+      props.onDisplay?.()
     }, [uri])
     return (
       <View ref={ref} testID={testID} style={style} source={source} {...rest}>
