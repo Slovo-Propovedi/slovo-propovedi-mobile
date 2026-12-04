@@ -127,7 +127,9 @@ describe('<AdminUsersScreen>', () => {
     await waitFor(() => expect(queryByText('Пользователь 1')).toBeTruthy())
     await waitFor(() => expect(queryByText(FIRST_USER_NAME)).toBeNull())
 
-    unmount()
+    // RNTL's unmount is async and wrapped in act: awaiting it keeps the act
+    // scope from staying open past the test.
+    await unmount()
   })
 
   test('navigates to the create screen from the header button', async () => {

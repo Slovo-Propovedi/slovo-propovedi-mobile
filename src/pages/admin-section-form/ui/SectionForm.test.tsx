@@ -133,8 +133,12 @@ describe('<SectionForm>', () => {
     await fireEvent.changeText(getByLabelText('Название'), 'Раздел обновлён')
     await waitFor(() => expect(getByLabelText('Название').props.value).toBe('Раздел обновлён'))
 
+    // Async queries are awaited OUTSIDE act: RNTL's `waitFor` disables
+    // IS_REACT_ACT_ENVIRONMENT for its whole run, so awaiting it inside an act
+    // scope leaves React's act queue open while the flag is off.
+    const saveButton = await waitFor(() => getByRole('button', { name: SAVE_LABEL }))
     await act(async () => {
-      await fireEvent.press(await waitFor(() => getByRole('button', { name: SAVE_LABEL })))
+      await fireEvent.press(saveButton)
     })
 
     await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(1))

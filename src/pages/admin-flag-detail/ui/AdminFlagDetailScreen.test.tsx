@@ -159,8 +159,12 @@ describe('<AdminFlagDetailScreen>', () => {
 
     expect(await findByText('Включён')).toBeTruthy()
 
+    // Async queries are awaited OUTSIDE act: RNTL's `findBy*` disables
+    // IS_REACT_ACT_ENVIRONMENT for its whole run, so awaiting it inside an act
+    // scope leaves React's act queue open while the flag is off.
+    const exceptionRow = await findByText('Включено · исключение')
     await act(async () => {
-      await fireEvent.press(await findByText('Включено · исключение'))
+      await fireEvent.press(exceptionRow)
     })
 
     expect(await findByText('Не удалось загрузить исключения')).toBeTruthy()
@@ -172,8 +176,9 @@ describe('<AdminFlagDetailScreen>', () => {
 
     const { findByText } = await renderWithProviders(<AdminFlagDetailScreen />)
 
+    const disabledRow = await findByText('Выключено')
     await act(async () => {
-      await fireEvent.press(await findByText('Выключено'))
+      await fireEvent.press(disabledRow)
     })
 
     await waitFor(() =>
@@ -184,8 +189,9 @@ describe('<AdminFlagDetailScreen>', () => {
   test('toggles a user off by denying when the flag is globally enabled', async () => {
     const { findByText } = await renderWithProviders(<AdminFlagDetailScreen />)
 
+    const enabledRow = await findByText('Включено')
     await act(async () => {
-      await fireEvent.press(await findByText('Включено'))
+      await fireEvent.press(enabledRow)
     })
 
     await waitFor(() =>
@@ -198,8 +204,9 @@ describe('<AdminFlagDetailScreen>', () => {
 
     const { findByText } = await renderWithProviders(<AdminFlagDetailScreen />)
 
+    const denyRow = await findByText('Выключено · исключение')
     await act(async () => {
-      await fireEvent.press(await findByText('Выключено · исключение'))
+      await fireEvent.press(denyRow)
     })
 
     await waitFor(() => expect(mockDeleteOverride).toHaveBeenCalledWith('read', 'u1'))
@@ -209,8 +216,9 @@ describe('<AdminFlagDetailScreen>', () => {
     const { findByLabelText, findByText, getAllByText } = await renderWithProviders(
       <AdminFlagDetailScreen />,
     )
+    const deleteAction = await findByLabelText('Удалить')
     await act(async () => {
-      await fireEvent.press(await findByLabelText('Удалить'))
+      await fireEvent.press(deleteAction)
     })
 
     expect(await findByText('Удалить флаг?')).toBeTruthy()

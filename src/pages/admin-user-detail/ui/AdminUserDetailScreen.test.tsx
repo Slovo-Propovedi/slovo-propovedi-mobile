@@ -144,8 +144,12 @@ describe('<AdminUserDetailScreen>', () => {
     mockFindOne.mockResolvedValue(createUser())
 
     const { findByText, getByLabelText } = await renderWithProviders(<AdminUserDetailScreen />)
+    // Async queries are awaited OUTSIDE act: RNTL's `findBy*` disables
+    // IS_REACT_ACT_ENVIRONMENT for its whole run, so awaiting it inside an act
+    // scope leaves React's act queue open while the flag is off.
+    const openPasswordDialog = await findByText(CHANGE_PASSWORD_LABEL)
     await act(async () => {
-      await fireEvent.press(await findByText(CHANGE_PASSWORD_LABEL))
+      await fireEvent.press(openPasswordDialog)
     })
 
     expect(await findByText(PASSWORD_DIALOG_TITLE)).toBeTruthy()
@@ -153,8 +157,9 @@ describe('<AdminUserDetailScreen>', () => {
       await getByLabelText(NEW_PASSWORD_LABEL, { includeHiddenElements: true }),
       'secret123',
     )
+    const savePassword = await findByText(SAVE_LABEL)
     await act(async () => {
-      await fireEvent.press(await findByText(SAVE_LABEL))
+      await fireEvent.press(savePassword)
     })
 
     await waitFor(() =>
@@ -173,8 +178,9 @@ describe('<AdminUserDetailScreen>', () => {
     const { findByText, getByLabelText } = await renderWithProviders(<AdminUserDetailScreen />, {
       ctx,
     })
+    const openPasswordDialog = await findByText(CHANGE_PASSWORD_LABEL)
     await act(async () => {
-      await fireEvent.press(await findByText(CHANGE_PASSWORD_LABEL))
+      await fireEvent.press(openPasswordDialog)
     })
     await waitFor(() =>
       expect(getByLabelText(NEW_PASSWORD_LABEL, { includeHiddenElements: true })).toBeTruthy(),
@@ -183,8 +189,9 @@ describe('<AdminUserDetailScreen>', () => {
       getByLabelText(NEW_PASSWORD_LABEL, { includeHiddenElements: true }),
       'secret123',
     )
+    const savePassword = await findByText(SAVE_LABEL)
     await act(async () => {
-      await fireEvent.press(await findByText(SAVE_LABEL))
+      await fireEvent.press(savePassword)
     })
 
     await waitFor(() => expect(mockSignOut).toHaveBeenCalledTimes(1))
@@ -239,8 +246,9 @@ describe('<AdminUserDetailScreen>', () => {
     const { findByLabelText, findByText, getAllByText } = await renderWithProviders(
       <AdminUserDetailScreen />,
     )
+    const deleteAction = await findByLabelText('Удалить')
     await act(async () => {
-      await fireEvent.press(await findByLabelText('Удалить'))
+      await fireEvent.press(deleteAction)
     })
 
     expect(await findByText('Удалить пользователя?')).toBeTruthy()

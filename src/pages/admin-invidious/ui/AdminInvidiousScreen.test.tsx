@@ -172,8 +172,12 @@ describe('<AdminInvidiousScreen>', () => {
       await renderWithProviders(<AdminInvidiousScreen />)
     await findByText(INSTANCE_A)
 
+    // Async queries are awaited OUTSIDE act: RNTL's `findAllBy*` disables
+    // IS_REACT_ACT_ENVIRONMENT for its whole run, so awaiting it inside an act
+    // scope leaves React's act queue open while the flag is off.
+    const removeButton = (await findAllByLabelText(REMOVE_LABEL))[0]
     await act(async () => {
-      await fireEvent.press((await findAllByLabelText(REMOVE_LABEL))[0])
+      await fireEvent.press(removeButton)
     })
     expect(await findByText('Удалить инстанс?')).toBeTruthy()
 

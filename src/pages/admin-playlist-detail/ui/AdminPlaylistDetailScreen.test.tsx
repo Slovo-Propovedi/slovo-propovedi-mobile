@@ -221,8 +221,12 @@ describe('<AdminPlaylistDetailScreen>', () => {
     const { findByLabelText, findByText, getAllByText } = await renderWithProviders(
       <AdminPlaylistDetailScreen />,
     )
+    // Async queries are awaited OUTSIDE act: RNTL's `findBy*` disables
+    // IS_REACT_ACT_ENVIRONMENT for its whole run, so awaiting it inside an act
+    // scope leaves React's act queue open while the flag is off.
+    const deleteAction = await findByLabelText('Удалить')
     await act(async () => {
-      await fireEvent.press(await findByLabelText('Удалить'))
+      await fireEvent.press(deleteAction)
     })
 
     // The dialog mounts inside RN Modal; its confirm button shares the «Удалить»

@@ -279,7 +279,9 @@ describe('<MyPlaylistsScreen>', () => {
     await act(async () => {
       mockCapturedOnDragEnd?.({ data: [PLAYLIST_B, PLAYLIST_A] })
     })
-    unmount()
+    // RNTL's unmount is async and wrapped in act: awaiting it keeps the act
+    // scope from staying open past the test.
+    await unmount()
 
     expect(orderedIds(ctx)).toEqual(['favorites', 'a', 'b'])
   })
@@ -466,7 +468,7 @@ describe('<MyPlaylistsScreen>', () => {
     })
 
     await waitFor(() => expect(orderedIds(ctx)).toEqual(['favorites', 'b']))
-    unmount()
+    await unmount()
   })
 
   test('cancels a deletion without removing the playlist', async () => {
@@ -489,6 +491,6 @@ describe('<MyPlaylistsScreen>', () => {
     })
 
     expect(orderedIds(ctx)).toEqual(['favorites', 'a', 'b'])
-    unmount()
+    await unmount()
   })
 })

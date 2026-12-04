@@ -169,11 +169,16 @@ describe('<AdminCoversScreen>', () => {
     const { findAllByText, findByText } = await renderWithProviders(<AdminCoversScreen />)
     await screen.findByText(cover.fileName)
 
+    // Async queries are awaited OUTSIDE act: RNTL's `findBy*` disables
+    // IS_REACT_ACT_ENVIRONMENT for its whole run, and the screen's 400 ms
+    // debounced search echo can land in that window as an act race.
+    const currentSort = await findByText('По дате загрузки')
     await act(async () => {
-      await fireEvent.press(await findByText('По дате загрузки'))
+      await fireEvent.press(currentSort)
     })
+    const nameOption = (await findAllByText('По имени'))[0]
     await act(async () => {
-      await fireEvent.press((await findAllByText('По имени'))[0])
+      await fireEvent.press(nameOption)
     })
 
     await waitFor(() => expect(mockFindAll).toHaveBeenLastCalledWith('', 0, 'name'))

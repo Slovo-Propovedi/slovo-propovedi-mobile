@@ -129,8 +129,12 @@ describe('<CoverPicker>', () => {
     const screen = await renderPicker({ onChange })
 
     await openSearch(screen)
+    // Async queries are awaited OUTSIDE act: RNTL's `findBy*` disables
+    // IS_REACT_ACT_ENVIRONMENT for its whole run, so awaiting it inside an act
+    // scope leaves React's act queue open while the flag is off.
+    const coverOption = await screen.findByLabelText(COVER_LABEL)
     await act(async () => {
-      fireEvent.press(await screen.findByLabelText(COVER_LABEL))
+      fireEvent.press(coverOption)
     })
 
     expect(onChange).toHaveBeenCalledWith({ artwork: existing.fileUrl, coverId: existing.id })
