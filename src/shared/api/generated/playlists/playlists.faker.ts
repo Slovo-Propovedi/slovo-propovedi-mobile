@@ -5,7 +5,7 @@
  * REST API сервиса «Слово.Проповеди».
  * Позволяет управлять проповедями, плейлистами, разделами, загружать файлы и работать с пользователями.
  *
- * OpenAPI spec version: 0.24.5
+ * OpenAPI spec version: 0.24.6
  */
 import { faker } from '@faker-js/faker'
 
@@ -33,6 +33,8 @@ export const getPlaylistControllerCreateResponseCoverDtoMock = (
     ]),
     fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
     id: faker.string.uuid(),
+    imageHeight: faker.helpers.arrayElement([faker.number.int(), null]),
+    imageWidth: faker.helpers.arrayElement([faker.number.int(), null]),
     label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
     primaryColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
   },
@@ -440,6 +442,8 @@ export const getPlaylistControllerFindAllResponseCoverDtoMock = (
     ]),
     fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
     id: faker.string.uuid(),
+    imageHeight: faker.helpers.arrayElement([faker.number.int(), null]),
+    imageWidth: faker.helpers.arrayElement([faker.number.int(), null]),
     label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
     primaryColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
   },
@@ -861,6 +865,8 @@ export const getPlaylistControllerFindOneResponseCoverDtoMock = (
     ]),
     fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
     id: faker.string.uuid(),
+    imageHeight: faker.helpers.arrayElement([faker.number.int(), null]),
+    imageWidth: faker.helpers.arrayElement([faker.number.int(), null]),
     label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
     primaryColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
   },
@@ -1268,6 +1274,8 @@ export const getPlaylistControllerUpdateResponseCoverDtoMock = (
     ]),
     fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
     id: faker.string.uuid(),
+    imageHeight: faker.helpers.arrayElement([faker.number.int(), null]),
+    imageWidth: faker.helpers.arrayElement([faker.number.int(), null]),
     label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
     primaryColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
   },

@@ -5,7 +5,7 @@
  * REST API сервиса «Слово.Проповеди».
  * Позволяет управлять проповедями, плейлистами, разделами, загружать файлы и работать с пользователями.
  *
- * OpenAPI spec version: 0.24.5
+ * OpenAPI spec version: 0.24.6
  */
 export interface HealthResponse {
   status: string
@@ -40,6 +40,16 @@ export interface CoverDto {
   /** Публичный URL файла: `${MINIO_PUBLIC_URI}/files/<fileName>`. */
   fileUrl: string
   id: string
+  /**
+   * Высота оригинального изображения в пикселях; null, если не определены (старые записи до миграции). Placeholder, декодированный из blurhash, выводится в этом соотношении сторон через contentFit cover с центрированием — пиксель-в-пиксель совпадает с реальной обложкой.
+   * @nullable
+   */
+  imageHeight: number | null
+  /**
+   * Ширина оригинального изображения в пикселях; null, если не определены (старые записи до миграции). Placeholder, декодированный из blurhash, выводится в этом соотношении сторон через contentFit cover с центрированием — пиксель-в-пиксель совпадает с реальной обложкой.
+   * @nullable
+   */
+  imageWidth: number | null
   /**
    * Название обложки для поиска в админке; fileName не меняется. null, если название не задано.
    * @nullable
