@@ -49,13 +49,30 @@ describe('playlistDataSchema', () => {
     expect(() => playlistDataSchema.parse(rest)).toThrow()
   })
 
-  test('parses the nested cover colors', () => {
+  test('parses the nested cover colors and blurhash', () => {
+    const result = playlistDataSchema.parse({
+      ...validPlaylist,
+      cover: {
+        blurhash: 'LEHV6nWB2yk8pyo0adR*.7kCMdnj',
+        bottomColor: '#112233',
+        primaryColor: '#445566',
+      },
+    })
+
+    expect(result.cover).toEqual({
+      blurhash: 'LEHV6nWB2yk8pyo0adR*.7kCMdnj',
+      bottomColor: '#112233',
+      primaryColor: '#445566',
+    })
+  })
+
+  test('keeps a legacy cover without a blurhash valid', () => {
     const result = playlistDataSchema.parse({
       ...validPlaylist,
       cover: { bottomColor: '#112233', primaryColor: '#445566' },
     })
 
-    expect(result.cover).toEqual({ bottomColor: '#112233', primaryColor: '#445566' })
+    expect(result.cover?.blurhash).toBeUndefined()
   })
 
   test('keeps legacy playlists without a cover valid', () => {

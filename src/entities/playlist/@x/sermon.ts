@@ -1,2 +1,3 @@
+export { mapCoverToCoverData } from '../lib/mappers/mapCoverToCoverData'
 export { mapPlaylistEntityToPlaylistData } from '../lib/mappers/mapPlaylistEntityToPlaylistData'
-export { playlistDataSchema } from '../lib/playlistDataSchema'
+export { coverDataSchema, playlistDataSchema } from '../lib/playlistDataSchema'

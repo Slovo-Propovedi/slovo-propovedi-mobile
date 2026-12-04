@@ -1,4 +1,4 @@
-import { sermonsMocks } from 'shared/api/generated'
+import { coversMocks, sermonsMocks } from 'shared/api/generated'
 import { mapSermonEntityToSermonData } from './mapSermonEntityToSermonData'
 
 describe('mapSermonEntityToSermonData', () => {
@@ -13,5 +13,24 @@ describe('mapSermonEntityToSermonData', () => {
     const entity = sermonsMocks.getSermonControllerFindOneResponseMock({ artwork })
 
     expect(mapSermonEntityToSermonData(entity).artwork).toBe(artwork)
+  })
+
+  test('maps the nested cover blurhash', () => {
+    const blurhash = 'LEHV6nWB2yk8pyo0adR*.7kCMdnj'
+    const entity = sermonsMocks.getSermonControllerFindOneResponseMock()
+    entity.cover = { ...coversMocks.getCoversControllerFindOneResponseMock(), blurhash }
+
+    expect(mapSermonEntityToSermonData(entity).cover).toEqual({
+      blurhash,
+      bottomColor: entity.cover.bottomColor,
+      primaryColor: entity.cover.primaryColor,
+    })
+  })
+
+  test('maps a missing cover to null', () => {
+    const entity = sermonsMocks.getSermonControllerFindOneResponseMock()
+    entity.cover = null
+
+    expect(mapSermonEntityToSermonData(entity).cover).toBeNull()
   })
 })

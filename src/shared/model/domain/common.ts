@@ -54,6 +54,7 @@ export interface SermonShape {
   audioUrl?: null | string | undefined
   book?: null | string | undefined
   chapter?: null | number | number[] | undefined
+  cover?: CoverShape | null | undefined
   description?: string | undefined
   id: string
   playlists?: PlaylistShape[] | undefined
@@ -64,10 +65,11 @@ export interface SermonShape {
 }
 
 /**
- * Structural form of the server-computed cover colors on the shared-layer
- * boundary. Kept minimal: only the two colors the client consumes.
+ * Structural form of the server-computed cover data on the shared-layer
+ * boundary. Kept minimal: the two colors and the BlurHash the client consumes.
  */
 interface CoverShape {
+  blurhash?: null | string | undefined
   bottomColor: null | string
   primaryColor: null | string
 }

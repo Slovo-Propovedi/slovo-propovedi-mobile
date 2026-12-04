@@ -1,5 +1,5 @@
 import z from 'zod'
-import { playlistDataSchema } from 'entities/playlist/@x/sermon'
+import { coverDataSchema, playlistDataSchema } from 'entities/playlist/@x/sermon'
 
 /**
  * Схема проповеди (SermonData). Книга — тоже проповедь: bookSchema = sermonSchema.
@@ -13,6 +13,7 @@ export const sermonSchema = z.object({
   audioUrl: z.string().nullable().optional(),
   book: z.string().nullish(),
   chapter: z.union([z.number(), z.array(z.number())]).nullish(),
+  cover: coverDataSchema.nullable().optional(),
   description: z.string().optional(),
   id: z.string(),
   playlists: z.lazy(() => z.array(playlistDataSchema)).optional(),

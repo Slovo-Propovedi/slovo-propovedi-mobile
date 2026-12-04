@@ -30,15 +30,18 @@ describe('mapSectionEntityToSectionData', () => {
 })
 
 describe('mapSectionPlaylistToPlaylistData', () => {
-  test('maps the nested cover colors into the playlist', () => {
+  test('maps the nested cover colors and blurhash into the playlist', () => {
+    const blurhash = 'LEHV6nWB2yk8pyo0adR*.7kCMdnj'
     const playlist = sectionsMocks.getSectionControllerFindOneResponseMock().playlists[0]
     playlist.cover = {
       ...coversMocks.getCoversControllerCreateResponseMock(),
+      blurhash,
       bottomColor: '#112233',
       primaryColor: '#445566',
     }
 
     expect(mapSectionPlaylistToPlaylistData(playlist).cover).toEqual({
+      blurhash,
       bottomColor: '#112233',
       primaryColor: '#445566',
     })

@@ -25,14 +25,15 @@ const isSermonShape = (value: unknown): value is SermonShape =>
   (value.artwork === null || typeof value.artwork === 'string')
 
 /**
- * Цвета серверной обложки, которые потребляет клиент.
+ * Данные серверной обложки, которые потребляет клиент.
  *
- * Бэкенд считает оба цвета (нижняя полоса и всё изображение) и отдаёт их в
- * вложенном `cover`; здесь остаётся минимальная форма — null, пока цвет не
- * посчитан. Поле необязательное: старые сохранённые плейлисты (кэш плеера,
- * история, офлайн-реестр) валидны и без него.
+ * Бэкенд считает оба цвета (нижняя полоса и всё изображение) и BlurHash и
+ * отдаёт их в вложенном `cover`; здесь остаётся минимальная форма — null, пока
+ * значение не посчитано. `blurhash` необязателен: старые сохранённые плейлисты
+ * (кэш плеера, история, офлайн-реестр) валидны и без него.
  */
-const coverSchema = z.object({
+export const coverDataSchema = z.object({
+  blurhash: z.string().nullable().optional(),
   bottomColor: z.string().nullable(),
   primaryColor: z.string().nullable(),
 })
@@ -48,7 +49,7 @@ const coverSchema = z.object({
  */
 export const playlistDataSchema = z.object({
   artwork: z.string().nullable(),
-  cover: coverSchema.nullable().optional(),
+  cover: coverDataSchema.nullable().optional(),
   description: z.string().optional(),
   id: z.string(),
   sections: z.lazy((): z.ZodType<SectionShape[]> => z.array(sectionSchema)).optional(),

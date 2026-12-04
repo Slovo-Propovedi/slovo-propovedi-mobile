@@ -1,4 +1,4 @@
-import { mapPlaylistEntityToPlaylistData } from 'entities/playlist/@x/sermon'
+import { mapCoverToCoverData, mapPlaylistEntityToPlaylistData } from 'entities/playlist/@x/sermon'
 import { type APITypes } from 'shared/api'
 import { nullIfEmpty } from 'shared/lib/utils/nullIfEmpty'
 import { type SermonData } from '../../model/sermon'
@@ -13,6 +13,7 @@ export const mapSermonEntityToSermonData = (apiSermon: APITypes.SermonEntity): S
   audioUrl: apiSermon.audioUrl ?? null,
   book: apiSermon.book,
   chapter: apiSermon.chapter,
+  cover: mapCoverToCoverData(apiSermon.cover),
   description: apiSermon.description ?? undefined,
   id: apiSermon.id,
   playlists: apiSermon.playlists?.map(mapPlaylistEntityToPlaylistData),
