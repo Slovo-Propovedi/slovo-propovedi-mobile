@@ -103,7 +103,7 @@
 
 ## Состояния
 
-- Загрузка: `SectionsSkeleton` (`src/pages/listen/ui/skeleton.tsx`) — пока идёт загрузка и секций ещё нет. Скелетон показывается **только** на честном холодном старте (кэша нет и `isLoadingSectionsAtom === true`); при непустом кэше контент появляется мгновенно, а фоновый рефетч скелетон не включает. `SectionsSkeleton` рендерит все секции из `SKELETON_SECTIONS` одним непрерывным списком: первая — Middle с `transform: High` и заголовком на карточке (как в продакшн-секции), далее Middle и XLarge, включая `transform: Short`.
+- Загрузка: `SectionsSkeleton` (`src/pages/listen/ui/skeleton.tsx`) — пока идёт загрузка и секций ещё нет. Скелетон показывается **только** на честном холодном старте (кэша нет и `isLoadingSectionsAtom === true`); при непустом кэше контент появляется мгновенно, а фоновый рефетч скелетон не включает. `SectionsSkeleton` рендерит все секции из `SKELETON_SECTIONS` одним непрерывным списком и повторяет реальную раскладку (сверено с продовым `GET /section`): первый блок — XLarge с `transform: High` и заголовком на карточке (высокая широкая hero-секция), второй — Large с `transform: middle` (крупный квадратный блок), далее XLarge и Middle с `transform: Short` для остальных.
 - Пусто: `EmptyState` (`shared/ui`), когда загрузка завершена, а секций нет.
 - Офлайн/тёплый старт: показывается кэш (`sectionDataSourceAtom === 'cache'`) — мгновенно из `hydrateCachedSections`/`fetchAllSections`, фоновые повторы через `useOfflineRetry` держат `dataSource !== 'network'`; при отсутствии кэша — `EmptyState`.
 - Ошибка: сетевые ошибки логируются (`console.error`), при наличии кэша он показывается; пустой сетевой ответ не затирает непустой кэш.

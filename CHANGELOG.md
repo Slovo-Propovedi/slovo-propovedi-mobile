@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The Listen page skeleton now mirrors the real section layout: its first block is the wide, tall hero slider and the second a large square one, instead of uniform placeholder rows
 - While the fresh cover response is in flight, the cover editor shows handed-over or cached data read-only — label, HEX fields, colour actions and BlurHash controls stay visible but disabled, and «Сохранить» stays locked — then swaps to the fetched data and unlocks; a failed refresh keeps the stale content visible but not savable
 - The cover editor's HEX fields now keep the fixed width of their six digits with a static «#» prefix outside the input (only the six hex characters are editable, so tapping no longer stretches the field); the eyedropper and regenerate buttons sit tighter, and the regenerate buttons are flush with the right edge of the «Название» field, including the one beside the «Блюрхеш» heading
 - The cover editor's change-image action is now an icon-only button overlaid on the preview's top-right corner instead of a labelled row under the image
