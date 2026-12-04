@@ -64,7 +64,17 @@ export const CoverSamplingOverlay = ({
     const clamped = clampPan({ x: panX.value, y: panY.value }, rect.width, rect.height, nextScale)
 
     setZoomIndex(next)
-    zoom.value = withTiming(nextScale, { duration: ZOOM_DURATION })
+    // Clamp again once the scale settles: a scrollbar drag writing pan directly
+    // cancels the animated reset, and at 1× the bars unmount — a stranded
+    // offset would leave a blank strip with no way back until re-zoom.
+    zoom.value = withTiming(nextScale, { duration: ZOOM_DURATION }, finished => {
+      if (!finished) return
+
+      const settled = clampPan({ x: panX.value, y: panY.value }, rect.width, rect.height, nextScale)
+
+      panX.value = settled.x
+      panY.value = settled.y
+    })
     panX.value = withTiming(clamped.x, { duration: ZOOM_DURATION })
     panY.value = withTiming(clamped.y, { duration: ZOOM_DURATION })
   }

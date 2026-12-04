@@ -10,7 +10,12 @@ import { panForThumbDrag, scrollThumbGeometry } from '../lib/scrollbarGeometry'
 
 const BAR_EDGE = 10
 const BAR_THICKNESS = 6
-const HIT_SLOP = { bottom: 16, left: 16, right: 16, top: 16 }
+// The slop extends along the track only: RNGH records the topmost detector
+// under the touch and stops there, so a halo reaching across the bar would
+// swallow sampling touches next to the frame edge.
+const SLOP_ALONG_BAR = 16
+const VERTICAL_HIT_SLOP = { bottom: SLOP_ALONG_BAR, left: 0, right: 0, top: SLOP_ALONG_BAR }
+const HORIZONTAL_HIT_SLOP = { bottom: 0, left: SLOP_ALONG_BAR, right: SLOP_ALONG_BAR, top: 0 }
 const TRACK_ALPHA = 0.25
 const THUMB_ALPHA = 0.75
 
@@ -44,7 +49,10 @@ export const ZoomScrollbar = ({
 
   /* eslint-disable react-hooks/immutability -- intentional: gesture worklets mutate shared values; never during render */
   const drag = Gesture.Pan()
-    .hitSlop(HIT_SLOP)
+    // Activate on touch-down: the default recognition distance is already part
+    // of translationX/Y at activation, so the thumb would jump by it.
+    .minDistance(0)
+    .hitSlop(isVertical ? VERTICAL_HIT_SLOP : HORIZONTAL_HIT_SLOP)
     .onStart(() => {
       'worklet'
       start.value = pan.value

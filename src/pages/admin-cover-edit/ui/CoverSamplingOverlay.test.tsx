@@ -112,11 +112,21 @@ const dragHorizontalScrollbar = async (deltaX: number) => {
 }
 
 describe('<CoverSamplingOverlay>', () => {
+  // The overlay allocates its shared values in a stable order: dodge, panX,
+  // panY, zoom. The tests below reach the raw holders to simulate UI-thread
+  // writes that the synchronous reanimated mock cannot interleave.
+  const sharedValues: Array<{ value: number }> = []
+
   beforeEach(() => {
     __gestureMock.reset()
-    jest
-      .spyOn(Reanimated, 'useSharedValue')
-      .mockImplementation(usePersistentSharedValue as unknown as typeof Reanimated.useSharedValue)
+    sharedValues.length = 0
+    jest.spyOn(Reanimated, 'useSharedValue').mockImplementation(((initial: number) => {
+      const holder = usePersistentSharedValue(initial)
+
+      sharedValues.push(holder)
+
+      return holder
+    }) as unknown as typeof Reanimated.useSharedValue)
   })
 
   afterEach(() => jest.restoreAllMocks())
@@ -217,6 +227,43 @@ describe('<CoverSamplingOverlay>', () => {
 
     await fireEvent.press(screen.getByLabelText(CONFIRM_LABEL))
     expect(onConfirm).toHaveBeenCalledWith(SCROLLED_COLOR)
+  })
+
+  test('re-clamps a pan written mid-animation when the zoom-out settles', async () => {
+    await renderOverlay({ samplingBuffer: WIDE_BUFFER })
+    await layOutSurface()
+
+    // Real animations settle asynchronously; capture their completions so a
+    // scrollbar frame landing mid-animation can be replayed before the zoom
+    // animation settles.
+    const completions: Array<(finished: boolean) => void> = []
+    jest.spyOn(Reanimated, 'withTiming').mockImplementation((toValue, _config, callback) => {
+      if (typeof callback === 'function') completions.push(callback)
+
+      return toValue
+    })
+
+    for (const _ of [0, 1]) await fireEvent.press(screen.getByLabelText(ZOOM_IN_LABEL))
+
+    const panX = sharedValues[1]
+    const zoom = sharedValues[3]
+    expect(zoom.value).toBe(2)
+
+    for (const _ of [0, 1]) await fireEvent.press(screen.getByLabelText(ZOOM_OUT_LABEL))
+    expect(screen.getByText('1x')).toBeTruthy()
+
+    // A drag frame writing pan directly cancels the reset animation, leaving
+    // the offset stranded once the bar unmounts at 1x; the zoom completion must
+    // re-clamp it or 1x sampling reads through a phantom offset.
+    panX.value = 82
+    const settleZoom = completions[completions.length - 1]
+    expect(settleZoom).toBeDefined()
+
+    await act(async () => {
+      settleZoom?.(true)
+    })
+
+    expect(panX.value).toBe(0)
   })
 
   test('steps to 4x, disables zooming in and samples at max zoom', async () => {

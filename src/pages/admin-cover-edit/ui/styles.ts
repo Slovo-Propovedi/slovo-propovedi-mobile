@@ -76,15 +76,6 @@ export const styles = StyleSheet.create({
   },
   modalRoot: { flex: 1 },
   modalTitle: { fontSize: FONT_SIZES.lg, fontWeight: '700', marginBottom: INDENTS.medium },
-  primaryButton: {
-    alignItems: 'center',
-    borderRadius: RADIUSES.low,
-    justifyContent: 'center',
-    marginTop: INDENTS.medium,
-    minHeight: MIN_TOUCH_TARGET,
-    paddingHorizontal: INDENTS.medium,
-  },
-  primaryButtonText: { fontSize: FONT_SIZES.base, fontWeight: '700' },
   sectionCard: {
     borderRadius: RADIUSES.middle,
     marginTop: INDENTS.medium,
