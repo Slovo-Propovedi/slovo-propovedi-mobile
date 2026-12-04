@@ -5,18 +5,14 @@ const SWATCH_SIZE = 36
 const HEX_INPUT_WIDTH = 104
 
 export const styles = StyleSheet.create({
-  buttonRow: { flexDirection: 'row', gap: INDENTS.low, marginTop: INDENTS.medium },
   centered: { alignItems: 'center', flex: 1, justifyContent: 'center' },
-  changeButton: {
-    alignItems: 'center',
-    borderRadius: RADIUSES.low,
-    borderWidth: 1,
-    flexDirection: 'row',
-    gap: INDENTS.low,
-    minHeight: MIN_TOUCH_TARGET,
-    paddingHorizontal: INDENTS.medium,
+  changeOverlay: {
+    backgroundColor: 'rgba(0, 0, 0, 0.55)',
+    borderRadius: RADIUSES.round,
+    position: 'absolute',
+    right: INDENTS.low,
+    top: INDENTS.low,
   },
-  changeLabel: { fontSize: FONT_SIZES.base, fontWeight: '600' },
   colorRow: {
     alignItems: 'center',
     flexDirection: 'row',
