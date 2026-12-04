@@ -16,6 +16,7 @@ import { getItemsByRows } from './slider-skeleton.lib'
 import { createSliderStyles } from './slider.styles'
 
 export const SliderSkeleton = ({
+  blockColor,
   borderRadius = true,
   itemsCount = 4,
   itemsRows = 1,
@@ -25,6 +26,7 @@ export const SliderSkeleton = ({
   transform,
   whereIsSlideTitleLocated = WhereIsSlideTitleLocated.Under,
 }: {
+  blockColor?: string
   borderRadius?: boolean
   itemsCount?: number
   itemsRows?: number
@@ -45,11 +47,15 @@ export const SliderSkeleton = ({
         <Animated.View
           style={[
             styles.titleBar,
-            { backgroundColor: currentTheme.skeleton, height: titleFontSize },
+            { backgroundColor: blockColor ?? currentTheme.skeleton, height: titleFontSize },
             pulseStyle,
           ]}
         />
-        <Entypo name='chevron-right' size={titleFontSize} color={currentTheme.skeleton} />
+        <Entypo
+          name='chevron-right'
+          size={titleFontSize}
+          color={blockColor ?? currentTheme.skeleton}
+        />
       </View>
       <ScrollView
         horizontal
@@ -63,6 +69,7 @@ export const SliderSkeleton = ({
                 key={itemIndex}
                 size={itemsSize}
                 transform={transform}
+                blockColor={blockColor}
                 borderRadius={borderRadius}
                 whereIsSlideTitleLocated={whereIsSlideTitleLocated}
               />

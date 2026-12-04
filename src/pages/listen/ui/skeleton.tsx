@@ -26,10 +26,15 @@ const SKELETON_SECTIONS: SkeletonSectionProps[] = [
   { itemsCount: 6, itemsSize: SliderItemSize.Middle, transform: SliderItemTransform.Short },
 ]
 
+// Soft brand tint shared by every cold-start block: the brand orange at low
+// alpha so light mode reads as a pale peach and dark mode as a dim ember —
+// the same value in both themes keeps the cold start recognizably branded.
+export const LISTEN_SKELETON_TINT = 'rgba(241, 96, 49, 0.2)'
+
 export const SectionsSkeleton = () => (
   <>
     {SKELETON_SECTIONS.map((section, index) => (
-      <Slider.Skeleton key={index} {...section} />
+      <Slider.Skeleton key={index} blockColor={LISTEN_SKELETON_TINT} {...section} />
     ))}
   </>
 )

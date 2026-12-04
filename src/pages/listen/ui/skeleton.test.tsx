@@ -1,7 +1,8 @@
 import { render } from '@testing-library/react-native'
-import { SectionsSkeleton } from './skeleton'
+import { LISTEN_SKELETON_TINT, SectionsSkeleton } from './skeleton'
 
 interface SkeletonSectionStub {
+  blockColor?: string
   itemsCount?: number
   itemsSize?: string
   transform?: string
@@ -63,5 +64,12 @@ describe('<SectionsSkeleton>', () => {
 
     expect(third.itemsSize).toBe('xLarge')
     expect(fourth).toEqual(expect.objectContaining({ itemsSize: 'middle', transform: 'short' }))
+  })
+
+  test('every block is painted in the brand tint instead of grey', async () => {
+    const view = await render(<SectionsSkeleton />)
+
+    for (const section of readSkeletonSections(view))
+      expect(section.blockColor).toBe(LISTEN_SKELETON_TINT)
   })
 })

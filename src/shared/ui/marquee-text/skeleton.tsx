@@ -5,10 +5,12 @@ import { useTheme } from '../theme/ThemeContext/useTheme'
 import { FONT_SIZES, RADIUSES } from '../theme/themed'
 
 export const MarqueeTextSkeleton = ({
+  blockColor,
   fontSize = FONT_SIZES.base,
   style,
   testID,
 }: {
+  blockColor?: string
   fontSize?: number
   style?: StyleProp<ViewStyle>
   testID?: string
@@ -21,7 +23,7 @@ export const MarqueeTextSkeleton = ({
       testID={testID}
       style={[
         styles.skeleton,
-        { backgroundColor: currentTheme.skeleton, height: fontSize },
+        { backgroundColor: blockColor ?? currentTheme.skeleton, height: fontSize },
         pulseStyle,
         style,
       ]}

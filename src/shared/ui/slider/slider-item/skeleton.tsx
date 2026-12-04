@@ -14,12 +14,14 @@ import {
 } from './slider-item.types'
 
 export const SliderItemSkeleton = ({
+  blockColor,
   borderRadius,
   size = SliderItemSize.Small,
   testID = 'slider-item',
   transform,
   whereIsSlideTitleLocated = WhereIsSlideTitleLocated.Under,
 }: {
+  blockColor?: string
   borderRadius?: boolean
   size?: SliderItemSize
   testID?: string
@@ -46,14 +48,24 @@ export const SliderItemSkeleton = ({
         <Animated.View
           style={[
             styles.image,
-            { backgroundColor: currentTheme.skeleton, borderRadius: radius, height: imageHeight },
+            {
+              backgroundColor: blockColor ?? currentTheme.skeleton,
+              borderRadius: radius,
+              height: imageHeight,
+            },
             pulseStyle,
           ]}
         >
-          {isTitleOnCard && <SliderItemText.Skeleton style={styles.titleOnCard} />}
+          {isTitleOnCard && (
+            <SliderItemText.Skeleton blockColor={blockColor} style={styles.titleOnCard} />
+          )}
         </Animated.View>
         {isTitleUnderCard && (
-          <SliderItemText.Skeleton fontSize={FONT_SIZES.md} style={styles.titleUnderCard} />
+          <SliderItemText.Skeleton
+            blockColor={blockColor}
+            fontSize={FONT_SIZES.md}
+            style={styles.titleUnderCard}
+          />
         )}
       </View>
     </TouchableOpacity>
