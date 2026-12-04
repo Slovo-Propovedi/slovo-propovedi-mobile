@@ -13,13 +13,15 @@ import { getCoverAspectRatio, resolvePlaceholderAspectRatio } from './coverAspec
 import { getLoadingMode, getTransition } from './coverImageMode'
 import { useBlurhashPlaceholder } from './useBlurhashPlaceholder'
 import { useCoverLoadSlot } from './useCoverLoadSlot'
+import { useCoverPaintLifecycle } from './useCoverPaintLifecycle'
 import { useCoverSource } from './useCoverSource'
 import { useNearViewport } from './useNearViewport'
 
 // Non-eager covers show the backend's card-size preview (falling back to the
 // original on error, see `useCoverSource`) and wait for a slot in the shared cover queue (at most 5 load at a
 // time) and, on web, until they come near the viewport; the theme skeleton (or a
-// decoded BlurHash, when the server sent one) shows meanwhile. Eager covers
+// decoded BlurHash, when the server sent one) shows meanwhile, and the placeholder
+// stays until the real image paints for eager and lazy covers alike. Eager covers
 // (player) skip both and load at high priority.
 //
 // expo-image `Image` does not support children: it warns, drops them on web and
@@ -61,19 +63,21 @@ export const CoverImage = ({
   const { isNear, ref } = useNearViewport(!eager)
   const slot = useCoverLoadSlot(!eager && isNear, cover.source)
   const [measuredAspectRatio, setMeasuredAspectRatio] = useState<null | number>(null)
-  const isWaiting = !slot.isGranted && (eager || isNear)
-  // The preview must be shaped like the ORIGINAL cover it will be swapped out
-  // of: decoding at the source aspect and painting it with the same `cover` fit
-  // crops exactly like the real image, so the swap does not shift. Server
-  // dimensions win (EXIF orientation already applied), then an explicit prop,
-  // then the measured container until either source is known.
+  const { handleLoad, isPlaceholderVisible } = useCoverPaintLifecycle({
+    eager,
+    isNear,
+    onLoaded: slot.loaded,
+    source: cover.source,
+  })
+  // Shape the preview like the ORIGINAL cover so the swap does not shift: server
+  // dimensions win (EXIF already applied), then the explicit prop, then the container.
   const coverAspectRatio = getCoverAspectRatio(imageWidth, imageHeight)
   const placeholderAspectRatio = resolvePlaceholderAspectRatio(
     coverAspectRatio,
     aspectRatio,
     measuredAspectRatio,
   )
-  const placeholder = useBlurhashPlaceholder(blurhash, isWaiting, placeholderAspectRatio)
+  const placeholder = useBlurhashPlaceholder(blurhash, isPlaceholderVisible, placeholderAspectRatio)
   const handleLayout = (event: LayoutChangeEvent) => {
     const { height, width } = event.nativeEvent.layout
     if (height <= 0 || width <= 0) return
@@ -102,7 +106,7 @@ export const CoverImage = ({
         <Image
           testID={testID}
           contentFit='cover'
-          onLoad={slot.loaded}
+          onLoad={handleLoad}
           blurRadius={blurRadius}
           cachePolicy='memory-disk'
           source={{ uri: cover.source }}
