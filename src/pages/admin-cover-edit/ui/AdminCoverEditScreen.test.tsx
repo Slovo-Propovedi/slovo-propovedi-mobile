@@ -536,4 +536,18 @@ describe('<AdminCoverEditScreen>', () => {
 
     await waitFor(() => expect(getSharedTestCtx().get(cachedCoversAtom)[cover.id]).toEqual(cover))
   })
+
+  test('shows the not-found empty state and forgets the handoff on a 404', async () => {
+    const handoff = buildCover({ fileName: 'deleted.jpg' })
+    rememberCoverHandoff(getSharedTestCtx(), handoff)
+    mockFindOne.mockRejectedValue({ response: { status: 404 } })
+
+    await renderWithProviders(<AdminCoverEditScreen />)
+
+    expect(await screen.findByText('Обложка не найдена')).toBeTruthy()
+    expect(screen.queryByText('deleted.jpg')).toBeNull()
+    await waitFor(() =>
+      expect(getSharedTestCtx().get(coverHandoffAtom)).not.toHaveProperty(handoff.id),
+    )
+  })
 })
