@@ -22,8 +22,9 @@ import { useNearViewport } from './useNearViewport'
 // original on error, see `useCoverSource`) and wait for a slot in the shared cover queue (at most 5 load at a
 // time) and, on web, until they come near the viewport; the theme skeleton (or a
 // decoded BlurHash, when the server sent one) shows meanwhile, and the placeholder
-// stays until the real image paints for eager and lazy covers alike. Eager covers
-// (player) skip both and load at high priority.
+// stays until the real image paints for eager and lazy covers alike. The BlurHash
+// decodes in the first commit, so the grey skeleton never flashes ahead of it.
+// Eager covers (player) skip the queue and load at high priority.
 //
 // expo-image `Image` does not support children: it warns, drops them on web and forwards
 // them to the native view on Android, so overlays render as siblings in a clipping box.
@@ -63,8 +64,7 @@ export const CoverImage = ({
   const { isNear, ref } = useNearViewport(!eager)
   const slot = useCoverLoadSlot(!eager && isNear, cover.source)
   const [measuredAspectRatio, setMeasuredAspectRatio] = useState<null | number>(null)
-  const { decodePlaceholder, handleDisplay, handleLoad } = useCoverPaintLifecycle({
-    deferFirstFrame: !eager && Boolean(blurhash),
+  const { handleDisplay, handleLoad, isPlaceholderVisible } = useCoverPaintLifecycle({
     eager,
     isNear,
     onLoaded: slot.loaded,
@@ -78,7 +78,7 @@ export const CoverImage = ({
     aspectRatio,
     measuredAspectRatio,
   )
-  const placeholder = useBlurhashPlaceholder(blurhash, decodePlaceholder, placeholderAspectRatio)
+  const placeholder = useBlurhashPlaceholder(blurhash, isPlaceholderVisible, placeholderAspectRatio)
   const handleLayout = (event: LayoutChangeEvent) => {
     const { height, width } = event.nativeEvent.layout
     if (height <= 0 || width <= 0) return

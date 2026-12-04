@@ -1,4 +1,4 @@
-Cover: BlurHash placeholder at real aspect, glass controls (thumb, X/Esc, zoom, sampling), theme, dimensions/HEX; cached covers no longer show grey rectangles
+Cover: BlurHash placeholder at real aspect, glass controls (thumb, X/Esc, zoom, sampling), theme, dimensions/HEX; covers no longer flash grey before the BlurHash
 Admin: labels/search/sort, passwords, faster lists
 Playlist: hero/search, instant open
 Player: opaque sheet; Web: keys, prod links

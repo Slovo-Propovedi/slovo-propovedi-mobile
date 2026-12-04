@@ -28,17 +28,6 @@ const URI_STUB = 'https://example.com/image.jpg'
 const PLACEHOLDER_TEST_ID = 'cover-blurhash'
 const SQUARE = 1
 
-// The deferred decode frame is a deliberate test step: hold the callbacks instead
-// of letting the async render flush them, so the pre-frame state is observable.
-let deferredFrames: FrameRequestCallback[] = []
-
-const drawFirstFrame = async () =>
-  act(async () => {
-    const frames = deferredFrames
-    deferredFrames = []
-    frames.forEach(frame => frame(0))
-  })
-
 const coverElement = (props: Partial<React.ComponentProps<typeof CoverImage>> = {}) => (
   <CoverImage uri={URI_STUB} testID='cover' aspectRatio={SQUARE} {...props} />
 )
@@ -50,21 +39,10 @@ describe('<CoverImage> blurhash placeholder', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockSlot.isGranted = false
-    deferredFrames = []
-    jest.spyOn(globalThis, 'requestAnimationFrame').mockImplementation(frame => {
-      deferredFrames.push(frame)
-      return deferredFrames.length
-    })
-    jest.spyOn(globalThis, 'cancelAnimationFrame').mockImplementation(() => {})
-  })
-
-  afterEach(() => {
-    jest.restoreAllMocks()
   })
 
   test('renders the decoded blurhash under a cover that is still loading', async () => {
     await renderCover({ blurhash: BRAND_PLACEHOLDER_BLURHASH })
-    await drawFirstFrame()
 
     const placeholder = screen.getByTestId(PLACEHOLDER_TEST_ID)
     expect(placeholder.props.source.uri).toEqual(expect.stringContaining('data:image/png;base64,'))
@@ -76,9 +54,14 @@ describe('<CoverImage> blurhash placeholder', () => {
     expect(screen.queryByTestId('cover')).toBeNull()
   })
 
+  test('renders the decoded placeholder on the first commit, without a grey skeleton frame', async () => {
+    await renderCover({ blurhash: BRAND_PLACEHOLDER_BLURHASH })
+
+    expect(screen.getByTestId(PLACEHOLDER_TEST_ID)).toBeTruthy()
+  })
+
   test('keeps the placeholder through the slot grant and drops it only after display', async () => {
     const view = await renderCover({ blurhash: BRAND_PLACEHOLDER_BLURHASH })
-    await drawFirstFrame()
     expect(screen.getByTestId(PLACEHOLDER_TEST_ID)).toBeTruthy()
 
     mockSlot.isGranted = true
@@ -98,32 +81,20 @@ describe('<CoverImage> blurhash placeholder', () => {
     expect(mockSlot.loaded).toHaveBeenCalledTimes(1)
   })
 
-  test('keeps the placeholder when a cached cover reports load before the first frame', async () => {
+  test('keeps the placeholder when a cached cover reports load on the first commit', async () => {
     // A remembered cover renders its image on the very first commit; its `onLoad`
-    // (resource-ready from the cache) can beat the placeholder's deferred frame.
+    // (resource-ready from the cache) must not drop the BlurHash before a paint.
     mockSlot.isGranted = true
 
     await renderCover({ blurhash: BRAND_PLACEHOLDER_BLURHASH })
     await act(async () => fireEvent(screen.getByTestId('cover'), 'load'))
-    await drawFirstFrame()
 
     expect(screen.getByTestId(PLACEHOLDER_TEST_ID)).toBeTruthy()
     expect(mockSlot.loaded).toHaveBeenCalledTimes(1)
   })
 
-  test('defers only the decode: skeleton on the first frame, placeholder on the next', async () => {
-    await renderCover({ blurhash: BRAND_PLACEHOLDER_BLURHASH })
-
-    expect(screen.queryByTestId(PLACEHOLDER_TEST_ID)).toBeNull()
-
-    await drawFirstFrame()
-
-    expect(screen.getByTestId(PLACEHOLDER_TEST_ID)).toBeTruthy()
-  })
-
   test('falls back to the skeleton when the placeholder image fails', async () => {
     await renderCover({ blurhash: BRAND_PLACEHOLDER_BLURHASH })
-    await drawFirstFrame()
 
     await act(async () => fireEvent(screen.getByTestId(PLACEHOLDER_TEST_ID), 'error'))
 
@@ -139,7 +110,6 @@ describe('<CoverImage> blurhash placeholder', () => {
       imageHeight: null,
       imageWidth: null,
     })
-    await drawFirstFrame()
 
     // Without server dimensions or an explicit aspect there is nothing to decode.
     expect(screen.queryByTestId(PLACEHOLDER_TEST_ID)).toBeNull()
@@ -169,14 +139,12 @@ describe('<CoverImage> blurhash placeholder', () => {
 
   test('keeps the plain skeleton without a blurhash', async () => {
     await renderCover()
-    await drawFirstFrame()
 
     expect(screen.queryByTestId(PLACEHOLDER_TEST_ID)).toBeNull()
   })
 
   test('falls back to the skeleton for a corrupt blurhash', async () => {
     await renderCover({ blurhash: 'not-a-blurhash' })
-    await drawFirstFrame()
 
     expect(screen.queryByTestId(PLACEHOLDER_TEST_ID)).toBeNull()
   })
