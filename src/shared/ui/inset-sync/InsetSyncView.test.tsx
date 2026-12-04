@@ -12,10 +12,15 @@ import {
 } from './types'
 
 let mockInsets: EdgeInsets = { bottom: 0, left: 0, right: 0, top: 0 }
+let mockFrameInsets: EdgeInsets | null = null
 let mockRenderCount = 0
 
 jest.mock('../layout/lib/useOrientationInsets', () => ({
   useOrientationInsets: () => mockInsets,
+}))
+
+jest.mock('../layout/lib/useFrameInsets', () => ({
+  useFrameInsets: () => mockFrameInsets,
 }))
 
 const WRAPPER_BACKGROUND = '#0f0f0f'
@@ -94,6 +99,7 @@ const contentContainerStyle = (content: TestInstance) =>
 describe('<InsetSyncView>', () => {
   beforeEach(() => {
     mockInsets = withInsets({})
+    mockFrameInsets = null
     mockRenderCount = 0
     mockRecordInsets.mockClear()
     jest.spyOn(PixelRatio, 'get').mockReturnValue(PIXEL_RATIO)
@@ -243,7 +249,11 @@ describe('<InsetSyncView>', () => {
     )
   })
 
-  test('applies the event insets to the wrapper once they arrive', async () => {
+  test('takes the padding from the trusted frame pair when present', async () => {
+    // The frame event writes the frame and the slot of its own orientation in
+    // one notification; the wrapper reads that pair, so its padding cannot land
+    // in a commit separate from the frame consumers' geometry.
+    mockFrameInsets = withInsets({ left: 8, right: 4, top: 24 })
     const InsetSyncView = loadInsetSyncView()
 
     const { getByLabelText } = await render(
@@ -251,20 +261,19 @@ describe('<InsetSyncView>', () => {
         <Text>content</Text>
       </InsetSyncView>,
     )
-    await emitInsets({ left: 21, right: 10.5, top: 63 })
 
-    // The event is frame-fresh and does not depend on the late JS dimensions,
-    // so the wrapper pads with it as soon as it lands — top and laterals alike.
+    // top 24 dp → 63 px, laterals 8/4 dp → 21/11 px.
     const style = StyleSheet.flatten(
       getByLabelText('inset-sync-native:false:top|left|right:padding:63,21,11').props.style,
     )
     expect(style).toMatchObject({ paddingLeft: 8, paddingRight: 4, paddingTop: 24 })
   })
 
-  test('keeps the event insets while the hook still reads stale dims', async () => {
-    // A slow device emits the native event ~1 s before useWindowDimensions
-    // flips, so the hook still returns the previous orientation's insets.
+  test('prefers the trusted frame insets over the stale window-dimension hook', async () => {
+    // A slow device flips useWindowDimensions long after the native event, so
+    // the hook still carries the previous orientation's values.
     mockInsets = withInsets({ left: 35.8, right: 49.5, top: 35.8 })
+    mockFrameInsets = withInsets({ left: 0, right: 0, top: 41.142857142857146 })
     const InsetSyncView = loadInsetSyncView()
 
     const { getByLabelText } = await render(
@@ -272,7 +281,6 @@ describe('<InsetSyncView>', () => {
         <Text>content</Text>
       </InsetSyncView>,
     )
-    await emitInsets({ left: 0, right: 0, top: 107.625 })
 
     expect(
       StyleSheet.flatten(
@@ -281,12 +289,26 @@ describe('<InsetSyncView>', () => {
     ).toMatchObject({
       paddingLeft: 0,
       paddingRight: 0,
-      paddingTop: 41,
+      paddingTop: 41.142857142857146,
     })
   })
 
-  test('clears the event insets once the hook catches up', async () => {
-    mockInsets = withInsets({ left: 8, top: 24 })
+  test('falls back to the orientation hook without a trusted frame', async () => {
+    mockInsets = withInsets({ left: 12, right: 4, top: 20 })
+    const InsetSyncView = loadInsetSyncView()
+
+    const { getByText } = await render(
+      <InsetSyncView>
+        <Text>content</Text>
+      </InsetSyncView>,
+    )
+
+    const wrapperStyle = StyleSheet.flatten(getByText('content').parent?.parent?.props.style)
+    expect(wrapperStyle).toMatchObject({ paddingLeft: 12, paddingRight: 4, paddingTop: 20 })
+  })
+
+  test('follows the frame pair when the event lands', async () => {
+    mockInsets = withInsets({})
     const InsetSyncView = loadInsetSyncView()
 
     const { getByLabelText, rerender } = await render(
@@ -294,32 +316,23 @@ describe('<InsetSyncView>', () => {
         <Text>content</Text>
       </InsetSyncView>,
     )
-    await emitInsets({ left: 21, right: 10.5, top: 63 })
 
-    // The delayed hook now carries the same insets (its bottom edge differs but
-    // the wrapper never pads it), so the event overlay is released.
-    mockInsets = withInsets({ bottom: 48, left: 8, right: 4, top: 24 })
+    // The store update from the native delivery flips the wrapper padding and
+    // every frame consumer in the same commit.
+    mockFrameInsets = withInsets({ left: 8, right: 4, top: 24 })
     await rerender(
       <InsetSyncView>
         <Text>content</Text>
       </InsetSyncView>,
     )
 
-    // A later hook-only change applies normally: the event no longer masks it.
-    mockInsets = withInsets({ bottom: 48, left: 8, right: 4, top: 30 })
-    await rerender(
-      <InsetSyncView>
-        <Text>content</Text>
-      </InsetSyncView>,
-    )
-
-    // top 30 dp → 79 px, laterals 8/4 dp → 21/11 px.
+    // top 24 dp → 63 px, laterals 8/4 dp → 21/11 px.
     expect(
       StyleSheet.flatten(
-        getByLabelText('inset-sync-native:false:top|left|right:padding:79,21,11').props.style,
+        getByLabelText('inset-sync-native:false:top|left|right:padding:63,21,11').props.style,
       ),
     ).toMatchObject({
-      paddingTop: 30,
+      paddingTop: 24,
     })
   })
 

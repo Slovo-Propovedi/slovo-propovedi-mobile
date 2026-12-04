@@ -11,6 +11,10 @@ jest.mock('../layout/lib/useOrientationInsets', () => ({
   useOrientationInsets: () => mockInsets,
 }))
 
+jest.mock('../layout/lib/useFrameInsets', () => ({
+  useFrameInsets: () => null,
+}))
+
 const WRAPPER_BACKGROUND = '#0f0f0f'
 
 jest.mock('../theme/ThemeContext/useTheme', () => ({

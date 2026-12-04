@@ -1,18 +1,13 @@
-import { type ReactNode, useCallback, useEffect, useState } from 'react'
+import { type ReactNode, useCallback, useEffect } from 'react'
 import { type ColorValue, DeviceEventEmitter, PixelRatio, StyleSheet, View } from 'react-native'
 import { recordInsets } from '../layout/lib/insetsCache'
-import { areSameInsets } from '../layout/lib/insetsCacheDedupe'
+import { useFrameInsets } from '../layout/lib/useFrameInsets'
 import { useOrientationInsets } from '../layout/lib/useOrientationInsets'
 import { useTheme } from '../theme/ThemeContext/useTheme'
 import { acquireInsetSyncNativeView } from './acquireInsetSyncNativeView'
 import { INSET_SYNC_TOP_LEFT_RIGHT_EDGES, type InsetSyncEdge } from './edges'
 import { INSET_SYNC_EVENT_NAME } from './events'
-import {
-  filterByEdges,
-  isSamePaddingInsets,
-  toNativePixels,
-  withZeroBottom,
-} from './paddingDomains'
+import { filterByEdges, toNativePixels } from './paddingDomains'
 import { type NativeInsetsPayload, type PaddingInsets } from './types'
 
 const NativeInsetSyncView = acquireInsetSyncNativeView()
@@ -25,10 +20,13 @@ export interface InsetSyncViewProps {
 }
 
 /**
- * Safe-area wrapper for the full-screen roots. The padding is EVENT-FIRST: the
- * native device event is read synchronously at its own frame, so it wins the
- * first commit after a rotation; `useOrientationInsets()` seeds and backs it up,
- * dropping the event overlay once the hook matches.
+ * Safe-area wrapper for the full-screen roots. The padding comes from the
+ * TRUSTED NATIVE FRAME: `useFrameInsets()` reads the frame and the cache slot of
+ * the frame's own orientation from one store snapshot, so the padding and every
+ * `useNativeWindowFrame` consumer flip in the same commit. The native device
+ * event writes that pair in one notification; `useOrientationInsets()` only
+ * seeds and backs it up when the bridge is absent (iOS/web) or the orientation
+ * was never visited. `recordInsets` still feeds the shared cache from the event.
  * The native view emits the insets as a `ReactContext.emitDeviceEvent`
  * (`RCTDeviceEventEmitter`, see `events.ts`) device event: a Fabric view event
  * rides the UI-frame event beat and lags ~1 s after a rotation, this one ~10 ms.
@@ -50,16 +48,13 @@ export const InsetSyncView = ({
 }: InsetSyncViewProps) => {
   const { currentTheme } = useTheme()
   const hookInsets = useOrientationInsets()
-  const [eventInsets, setEventInsets] = useState<null | PaddingInsets>(null)
-  const insets = eventInsets ?? hookInsets
-
-  // The hook caught up: drop the event overlay so later hook-only changes apply.
-  // A render-phase adjustment drops the derived state before the commit.
-  if (
-    eventInsets !== null &&
-    areSameInsets(withZeroBottom(eventInsets), withZeroBottom(filterByEdges(hookInsets, edges)))
-  )
-    setEventInsets(null)
+  // The trusted native frame and the insets of ITS OWN orientation are one store
+  // snapshot: the wrapper's padding and every `useNativeWindowFrame` consumer
+  // (the playlist hero, its play pill) therefore flip in the SAME commit. A
+  // local event overlay would commit the padding on a separate update from the
+  // frame and re-introduce the two-step re-layout on rotation.
+  const frameInsets = useFrameInsets()
+  const insets = frameInsets ?? hookInsets
 
   // The wrapper paints the padded region and the lateral strips with the page
   // color: the theme by default, the artwork palette on the playlist page.
@@ -93,15 +88,8 @@ export const InsetSyncView = ({
         payload.frameHeight / scale,
         'native-event',
       )
-
-      const next = filterByEdges(dpInsets, edges)
-      setEventInsets(previous => {
-        if (previous !== null && isSamePaddingInsets(previous, next)) return previous
-
-        return next
-      })
     },
-    [edges, hookInsets.bottom],
+    [hookInsets.bottom],
   )
 
   useEffect(() => {
