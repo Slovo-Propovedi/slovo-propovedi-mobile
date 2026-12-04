@@ -1,5 +1,6 @@
-Cover: BlurHash placeholder at real aspect, forms too, glass controls (thumb, X/Esc, zoom, sampling), theme, dimensions/HEX; covers no longer flash grey before the BlurHash
+Cover: BlurHash at real aspect in forms and viewers, glass controls (thumb, X/Esc, zoom, sampling), theme, HEX; no grey flash
 Listen: brand-tinted section skeleton
-Admin: labels/search/sort, passwords, faster lists
+Admin: labels/search/sort, passwords, fast lists
 Playlist: hero/search, instant open
 Player: opaque sheet; Web: keys, prod links
+Playlist hero: one smooth page-colour fade, no gradient steps
