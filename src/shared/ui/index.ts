@@ -50,6 +50,7 @@ export {
 } from './slider/slider-layout.lib'
 export { TimecodedText } from './TimecodedText'
 export { Toast } from './toast/Toast'
+export { buildToggleColors } from './toggle/buildToggleColors'
 export {
   OnPressTouchableListItem,
   TouchableListItem,

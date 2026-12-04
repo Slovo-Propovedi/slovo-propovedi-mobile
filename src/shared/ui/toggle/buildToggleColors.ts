@@ -1,5 +1,7 @@
 import { type ColorValue } from 'react-native'
-import { COLORS, type ThemeColors, withAlpha } from 'shared/ui/theme'
+import { COLORS } from '../theme/colors'
+import { type ThemeColors } from '../theme/types'
+import { withAlpha } from '../theme/withAlpha'
 
 // RNW derives the ON-track/thumb from `activeTrackColor`/`activeThumbColor`; the
 // iOS family mirrors them as `onTintColor`/`thumbTintColor`. The thumb carries the

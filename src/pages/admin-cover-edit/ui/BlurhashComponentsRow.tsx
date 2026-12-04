@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useState } from 'react'
 import { Pressable, Switch, Text, View } from 'react-native'
-import { useTheme } from 'shared/ui/theme'
+import { buildToggleColors } from 'shared/ui'
+import { COLORS, useTheme } from 'shared/ui/theme'
 import { type BlurhashComponents } from '../lib/useCoverRecalculate'
 import { BlurhashComponentInput } from './BlurhashComponentInput'
 import { styles } from './styles'
@@ -18,6 +19,9 @@ export const BlurhashComponentsRow = ({
 }) => {
   const { currentTheme } = useTheme()
   const [isExpanded, setIsExpanded] = useState(false)
+  // Same theme-aware switch recipe as the Offline header toggle: the thumb is
+  // the full primary and the track is the same hue dimmed, on both platforms.
+  const toggleColors = buildToggleColors(currentTheme)
 
   return (
     <View>
@@ -54,8 +58,9 @@ export const BlurhashComponentsRow = ({
           <Switch
             value={components.linear}
             accessibilityLabel={LINEAR_LABEL}
+            ios_backgroundColor={COLORS.disabled}
             onValueChange={linear => onChange({ ...components, linear })}
-            trackColor={{ false: currentTheme.surface, true: currentTheme.primary }}
+            {...toggleColors}
           />
         </View>
       ) : null}

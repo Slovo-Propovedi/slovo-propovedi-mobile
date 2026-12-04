@@ -1,4 +1,6 @@
-import { COLORS, LightTheme, withAlpha } from 'shared/ui/theme'
+import { COLORS } from '../theme/colors'
+import { LightTheme } from '../theme/constants'
+import { withAlpha } from '../theme/withAlpha'
 import { buildToggleColors, ON_TRACK_OPACITY } from './buildToggleColors'
 
 const THEMED_PRIMARY = LightTheme.primary

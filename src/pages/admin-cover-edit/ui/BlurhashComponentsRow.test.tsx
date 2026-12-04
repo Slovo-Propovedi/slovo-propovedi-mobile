@@ -1,12 +1,27 @@
 import { fireEvent, screen } from '@testing-library/react-native'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { Text } from 'react-native'
 import { renderWithProviders } from 'shared/mocks'
+import { buildToggleColors } from 'shared/ui'
+import { DarkTheme, LightTheme, type ThemeColors } from 'shared/ui/theme'
+import { ThemeContext } from 'shared/ui/theme/ThemeContext/themeContext'
 import { type BlurhashComponents } from '../lib/useCoverRecalculate'
 import { BlurhashComponentsRow } from './BlurhashComponentsRow'
 
 const HORIZONTAL_LABEL = 'Компонентов по горизонтали'
 const VERTICAL_LABEL = 'Компонентов по вертикали'
+const LINEAR_LABEL = 'Линейная интерполяция'
+const MORE_LABEL = 'Дополнительные настройки BlurHash'
+
+const themedWrapperFor =
+  (theme: ThemeColors, isLight: boolean) =>
+  ({ children }: { children?: ReactNode }) => (
+    <ThemeContext.Provider
+      value={{ currentTheme: theme, isLight, themeMode: isLight ? 'light' : 'dark' }}
+    >
+      {children}
+    </ThemeContext.Provider>
+  )
 
 const Harness = () => {
   const [components, setComponents] = useState<BlurhashComponents>({
@@ -51,5 +66,29 @@ describe('<BlurhashComponentsRow>', () => {
 
     expect(screen.getByLabelText(HORIZONTAL_LABEL).props.value).toBe('3')
     expect(screen.getByText('3x2')).toBeTruthy()
+  })
+
+  test('paints the linear toggle with the shared theme switch colours', async () => {
+    for (const [theme, isLight] of [
+      [LightTheme, true],
+      [DarkTheme, false],
+    ] as const) {
+      const { unmount } = await renderWithProviders(<Harness />, {
+        AdditionalWrapper: themedWrapperFor(theme, isLight),
+      })
+
+      await fireEvent.press(screen.getByLabelText(MORE_LABEL))
+      const toggle = screen.getByLabelText(LINEAR_LABEL)
+      const expected = buildToggleColors(theme)
+
+      // iOS keeps the tint family; the Android/web track/thumb props ride along
+      // through the same helper and are covered by its own unit test.
+      expect(toggle.props.onTintColor).toBe(expected.onTintColor)
+      expect(toggle.props.thumbTintColor).toBe(expected.thumbTintColor)
+      expect(toggle.props.activeThumbColor).toBe(expected.activeThumbColor)
+      expect(toggle.props.tintColor).toBe(expected.tintColor)
+
+      await unmount()
+    }
   })
 })
