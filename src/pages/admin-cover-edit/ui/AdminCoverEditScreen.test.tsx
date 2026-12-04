@@ -6,6 +6,10 @@ import { AdminCoverEditScreen } from './AdminCoverEditScreen'
 const SAMPLING_CONFIRM_LABEL = 'sampling-confirm'
 const PRIMARY_PIPETTE = 'Пипетка: Основной цвет'
 const BOTTOM_PIPETTE = 'Пипетка: Цвет нижней полосы'
+const REGENERATE_PRIMARY_LABEL = 'Перегенерировать основной цвет'
+const REGENERATE_BOTTOM_LABEL = 'Перегенерировать нижний цвет'
+const REGENERATE_BLURHASH_LABEL = 'Перегенерировать блюрхеш'
+const COMPONENTS = { linear: true, x: 3, y: 2 }
 
 jest.mock('shared/ui/inset-sync', () => {
   const actual = jest.requireActual('shared/ui/inset-sync')
@@ -164,7 +168,7 @@ describe('<AdminCoverEditScreen>', () => {
     expect(screen.getByText('#445566')).toBeTruthy()
   })
 
-  test('recalculate updates pending values without patching, then save persists colors and hash', async () => {
+  test('regenerating each field keeps only that pending value, then saves all of them', async () => {
     const recalculated = buildCover({
       blurhash: 'LKO2?U%2Tw=w]~RBVZRi};RPxuwH',
       bottomColor: '#bbbbbb',
@@ -175,10 +179,20 @@ describe('<AdminCoverEditScreen>', () => {
     mockUpdate.mockResolvedValue(recalculated)
 
     await renderScreen()
-    await fireEvent.press(screen.getByLabelText('Пересчитать цвета и BlurHash'))
+    await fireEvent.press(screen.getByLabelText(REGENERATE_PRIMARY_LABEL))
 
     expect(await screen.findByText('#aaaaaa')).toBeTruthy()
+    expect(screen.getByText('#445566')).toBeTruthy()
     expect(mockUpdate).not.toHaveBeenCalled()
+
+    await fireEvent.press(screen.getByLabelText(REGENERATE_BOTTOM_LABEL))
+    expect(await screen.findByText('#bbbbbb')).toBeTruthy()
+
+    await fireEvent.press(screen.getByLabelText(REGENERATE_BLURHASH_LABEL))
+    expect(await screen.findByText(/Новый BlurHash не сохранён/)).toBeTruthy()
+    expect(mockRecalculate).toHaveBeenCalledWith('cover-1', {
+      blurhashComponents: COMPONENTS,
+    })
 
     await fireEvent.press(screen.getByLabelText('Сохранить'))
 
@@ -190,6 +204,48 @@ describe('<AdminCoverEditScreen>', () => {
       }),
     )
     await waitFor(() => expect(mockBack).toHaveBeenCalled())
+  })
+
+  test('a regenerated color alone leaves the blurhash out of the patch', async () => {
+    const recalculated = buildCover({ primaryColor: '#aaaaaa' })
+    mockFindOne.mockResolvedValue(buildCover())
+    mockRecalculate.mockResolvedValue(recalculated)
+    mockUpdate.mockResolvedValue(recalculated)
+
+    await renderScreen()
+    await fireEvent.press(screen.getByLabelText(REGENERATE_PRIMARY_LABEL))
+    expect(await screen.findByText('#aaaaaa')).toBeTruthy()
+
+    await fireEvent.press(screen.getByLabelText('Сохранить'))
+
+    await waitFor(() =>
+      expect(mockUpdate).toHaveBeenCalledWith('cover-1', {
+        bottomColor: '#445566',
+        primaryColor: '#aaaaaa',
+      }),
+    )
+  })
+
+  test('spins only the field whose regeneration is pending', async () => {
+    mockFindOne.mockResolvedValue(buildCover())
+    let resolveRecalculate: (value: unknown) => void = () => {}
+    mockRecalculate.mockImplementation(
+      () =>
+        new Promise(resolve => {
+          resolveRecalculate = resolve
+        }),
+    )
+
+    await renderScreen()
+    await fireEvent.press(screen.getByLabelText(REGENERATE_PRIMARY_LABEL))
+
+    expect(screen.getByLabelText(REGENERATE_PRIMARY_LABEL)).toBeDisabled()
+    expect(screen.getByLabelText(REGENERATE_BOTTOM_LABEL)).not.toBeDisabled()
+    expect(screen.getByLabelText(REGENERATE_BLURHASH_LABEL)).not.toBeDisabled()
+
+    await act(async () => {
+      resolveRecalculate(buildCover({ primaryColor: '#aaaaaa' }))
+    })
   })
 
   test('saving a manually edited color omits the blurhash', async () => {

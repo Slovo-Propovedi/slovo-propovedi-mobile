@@ -3,24 +3,31 @@ import { useState } from 'react'
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native'
 import { COLORS, useTheme } from 'shared/ui/theme'
 import { isValidHexColor, normalizeHexColor } from '../lib/colorValidation'
+import { RegenerateButton } from './RegenerateButton'
 import { styles } from './styles'
 
 export const ColorRow = ({
   color,
   isEyedropperBusy,
+  isRecalculating,
   isSampling,
   label,
   onChange,
   onOpenPalette,
+  onRecalculate,
   onToggleEyedropper,
+  regenerateLabel,
 }: {
   color: null | string
   isEyedropperBusy: boolean
+  isRecalculating: boolean
   isSampling: boolean
   label: string
   onChange: (color: null | string) => void
   onOpenPalette: () => void
+  onRecalculate: () => void
   onToggleEyedropper: () => void
+  regenerateLabel: string
 }) => {
   const { currentTheme } = useTheme()
   const [draft, setDraft] = useState<null | string>(null)
@@ -93,6 +100,11 @@ export const ColorRow = ({
           />
         )}
       </Pressable>
+      <RegenerateButton
+        onPress={onRecalculate}
+        isBusy={isRecalculating}
+        accessibilityLabel={regenerateLabel}
+      />
     </View>
   )
 }

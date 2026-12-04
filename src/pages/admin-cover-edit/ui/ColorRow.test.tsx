@@ -4,15 +4,18 @@ import { ColorRow } from './ColorRow'
 
 const LABEL = 'Основной цвет'
 const HEX = '#112233'
+const REGENERATE_LABEL = 'Перегенерировать основной цвет'
 
 const renderRow = (overrides: Partial<Parameters<typeof ColorRow>[0]> = {}) => {
   const onChange = jest.fn()
   const onOpenPalette = jest.fn()
+  const onRecalculate = jest.fn()
   const onToggleEyedropper = jest.fn()
 
   return {
     onChange,
     onOpenPalette,
+    onRecalculate,
     onToggleEyedropper,
     render: renderWithProviders(
       <ColorRow
@@ -20,8 +23,11 @@ const renderRow = (overrides: Partial<Parameters<typeof ColorRow>[0]> = {}) => {
         label={LABEL}
         isSampling={false}
         onChange={onChange}
+        isRecalculating={false}
         isEyedropperBusy={false}
         onOpenPalette={onOpenPalette}
+        onRecalculate={onRecalculate}
+        regenerateLabel={REGENERATE_LABEL}
         onToggleEyedropper={onToggleEyedropper}
         {...overrides}
       />,
@@ -72,5 +78,21 @@ describe('<ColorRow>', () => {
     await fireEvent.press(screen.getByLabelText(`Пипетка: ${LABEL}`))
 
     expect(onToggleEyedropper).toHaveBeenCalledTimes(1)
+  })
+
+  test('regenerates only this row from its own button', async () => {
+    const { onRecalculate, render } = renderRow()
+    await render
+
+    await fireEvent.press(screen.getByLabelText(REGENERATE_LABEL))
+
+    expect(onRecalculate).toHaveBeenCalledTimes(1)
+  })
+
+  test('disables the regenerate button while this row is busy', async () => {
+    const { render } = renderRow({ isRecalculating: true })
+    await render
+
+    expect(screen.getByLabelText(REGENERATE_LABEL)).toBeDisabled()
   })
 })

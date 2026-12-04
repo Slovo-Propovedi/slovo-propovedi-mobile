@@ -1,18 +1,21 @@
-import { ActivityIndicator, Pressable, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { FormGroupTitle } from 'shared/ui/form'
 import { useTheme } from 'shared/ui/theme'
-import { type CoverDrafts } from '../lib/coverDraft'
+import { type CoverDrafts, type CoverField } from '../lib/coverDraft'
 import { type BlurhashComponents } from '../lib/useCoverRecalculate'
 import { BlurhashComponentsRow } from './BlurhashComponentsRow'
 import { BlurhashPreview } from './BlurhashPreview'
 import { ColorRow } from './ColorRow'
+import { RegenerateButton } from './RegenerateButton'
 import { styles } from './styles'
 
 const COLORS_TITLE = 'Цвета'
 const BLURHASH_TITLE = 'Блюрхеш'
-const RECALCULATE_LABEL = 'Пересчитать цвета и BlurHash'
 const PRIMARY_LABEL = 'Основной цвет'
 const BOTTOM_LABEL = 'Цвет нижней полосы'
+const REGENERATE_PRIMARY_LABEL = 'Перегенерировать основной цвет'
+const REGENERATE_BOTTOM_LABEL = 'Перегенерировать нижний цвет'
+const REGENERATE_BLURHASH_LABEL = 'Перегенерировать блюрхеш'
 const PENDING_NOTE = 'Новый BlurHash не сохранён — он уйдёт вместе с сохранением цветов.'
 
 export const CoverEditBody = ({
@@ -33,11 +36,11 @@ export const CoverEditBody = ({
   aspectRatio: null | number
   components: BlurhashComponents
   drafts: CoverDrafts
-  isRecalculating: boolean
+  isRecalculating: (field: CoverField) => boolean
   onChangeColor: (field: keyof CoverDrafts, color: null | string) => void
   onChangeComponents: (components: BlurhashComponents) => void
   onOpenPalette: (field: keyof CoverDrafts) => void
-  onRecalculate: () => void
+  onRecalculate: (field: CoverField) => void
   onToggleEyedropper: (field: keyof CoverDrafts) => void
   pendingBlurhash: null | string
   preparingField: keyof CoverDrafts | null
@@ -46,6 +49,7 @@ export const CoverEditBody = ({
 }) => {
   const { currentTheme } = useTheme()
   const titleStyle = [styles.sectionTitle, { color: currentTheme.text }]
+  const blurhashTitleStyle = [titleStyle, styles.sectionTitleInline]
 
   return (
     <>
@@ -54,7 +58,10 @@ export const CoverEditBody = ({
         <ColorRow
           label={PRIMARY_LABEL}
           color={drafts.primaryColor}
+          regenerateLabel={REGENERATE_PRIMARY_LABEL}
           isSampling={samplingField === 'primaryColor'}
+          isRecalculating={isRecalculating('primaryColor')}
+          onRecalculate={() => onRecalculate('primaryColor')}
           onOpenPalette={() => onOpenPalette('primaryColor')}
           isEyedropperBusy={preparingField === 'primaryColor'}
           onChange={color => onChangeColor('primaryColor', color)}
@@ -63,7 +70,10 @@ export const CoverEditBody = ({
         <ColorRow
           label={BOTTOM_LABEL}
           color={drafts.bottomColor}
+          regenerateLabel={REGENERATE_BOTTOM_LABEL}
           isSampling={samplingField === 'bottomColor'}
+          isRecalculating={isRecalculating('bottomColor')}
+          onRecalculate={() => onRecalculate('bottomColor')}
           onOpenPalette={() => onOpenPalette('bottomColor')}
           isEyedropperBusy={preparingField === 'bottomColor'}
           onChange={color => onChangeColor('bottomColor', color)}
@@ -71,23 +81,15 @@ export const CoverEditBody = ({
         />
       </View>
       <View style={[styles.sectionCard, { backgroundColor: currentTheme.surface }]}>
-        <FormGroupTitle style={titleStyle}>{BLURHASH_TITLE}</FormGroupTitle>
+        <View style={styles.sectionTitleRow}>
+          <FormGroupTitle style={blurhashTitleStyle}>{BLURHASH_TITLE}</FormGroupTitle>
+          <RegenerateButton
+            isBusy={isRecalculating('blurhash')}
+            onPress={() => onRecalculate('blurhash')}
+            accessibilityLabel={REGENERATE_BLURHASH_LABEL}
+          />
+        </View>
         <BlurhashComponentsRow components={components} onChange={onChangeComponents} />
-        <Pressable
-          onPress={onRecalculate}
-          disabled={isRecalculating}
-          accessibilityRole='button'
-          accessibilityLabel={RECALCULATE_LABEL}
-          style={[styles.primaryButton, { backgroundColor: currentTheme.primary }]}
-        >
-          {isRecalculating ? (
-            <ActivityIndicator color={currentTheme.onPrimary} />
-          ) : (
-            <Text style={[styles.primaryButtonText, { color: currentTheme.onPrimary }]}>
-              {RECALCULATE_LABEL}
-            </Text>
-          )}
-        </Pressable>
         {pendingBlurhash ? (
           <Text style={[styles.fileCaption, { color: currentTheme.textMuted }]}>
             {PENDING_NOTE}

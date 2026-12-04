@@ -91,6 +91,13 @@ export const styles = StyleSheet.create({
     padding: INDENTS.medium,
   },
   sectionTitle: { fontSize: FONT_SIZES.lg, fontWeight: '700', marginBottom: INDENTS.low },
+  sectionTitleInline: { marginBottom: 0 },
+  sectionTitleRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: INDENTS.low,
+  },
   swatch: {
     borderRadius: RADIUSES.low,
     borderWidth: 2,

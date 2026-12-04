@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { useAdminFormHeader } from 'widgets/admin-form-header'
 import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { useTheme } from 'shared/ui/theme'
-import { type CoverDrafts } from '../lib/coverDraft'
+import { type CoverDrafts, type CoverField } from '../lib/coverDraft'
 import { useCoverChangeImage } from '../lib/useCoverChangeImage'
 import { useCoverEdit } from '../lib/useCoverEdit'
 import { type BlurhashComponents, useCoverRecalculate } from '../lib/useCoverRecalculate'
@@ -37,11 +37,16 @@ export const AdminCoverEditScreen = () => {
   const [components, setComponents] = useState(DEFAULT_COMPONENTS)
   const [isViewerOpen, setIsViewerOpen] = useState(false)
   const [imageSize, setImageSize] = useState<{ height: number; width: number } | null>(null)
-  const { isRecalculating, recalculate } = useCoverRecalculate(id, edit.applyRecalculated)
+  const { isRecalculating, recalculate } = useCoverRecalculate(id)
   const { changeImage, isChanging } = useCoverChangeImage(id, next => {
     sampling.close()
     edit.applyChangedImage(next)
   })
+
+  const handleRecalculate = async (field: CoverField) => {
+    const next = await recalculate(field, components)
+    if (next) edit.applyRecalculatedField(field, next)
+  }
 
   const handleSave = async () => {
     if (await edit.save()) router.back()
@@ -85,7 +90,7 @@ export const AdminCoverEditScreen = () => {
             pendingBlurhash={edit.pendingBlurhash}
             preparingField={sampling.preparingField}
             samplingField={sampling.session?.field ?? null}
-            onRecalculate={() => void recalculate(components)}
+            onRecalculate={field => void handleRecalculate(field)}
             onToggleEyedropper={field => void sampling.toggle(field)}
             previewBlurhash={edit.pendingBlurhash ?? edit.cover.blurhash}
             aspectRatio={imageSize ? imageSize.width / imageSize.height : null}

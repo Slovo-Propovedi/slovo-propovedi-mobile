@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Sermon and playlist forms now attach covers automatically: picking an image from the media library or uploading one creates the cover on the server (idempotent by file name), and its id is saved with the entity — manual URL entry stays artwork-only, and the cover can be detached without clearing the artwork
 - The fullscreen cover eyedropper's glass island now holds confirm and cancel buttons side by side: the checkmark commits the sampled colour and stays disabled until one exists, while the cross closes the overlay and leaves the row colour unchanged
 - The bottom-colour eyedropper now shows only the cover's bottom strip, and both sampling modes gain a bottom-centre zoom island (1×–4×) whose scale is honoured by the pixel mapping
+- The zoomed cover eyedropper can now be scrolled: draggable custom scrollbars on the right and bottom edges move the enlarged image (the sampling pan stays reserved for colour picking), the thumb length and position mirror the visible viewport, and the pixel mapping accounts for the pan offset so the sampled colour stays under the finger
+- The cover editor regenerates each value on its own: separate circular-arrow buttons on both colour rows and beside the «Блюрхеш» heading recompute only that field, each with its own spinner, while the result stays pending until «Сохранить»
 
 ### Changed
 
@@ -43,6 +45,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The glass island icons in the cover eyedropper and fullscreen viewers now follow the theme — black in the light theme, white in the dark — instead of disappearing into their own glass
 - Preparing the colour for one row no longer spins both pipettes: the busy state is keyed to the row that is actually preparing
 - The fullscreen eyedropper no longer crashes on touch: the floating colour square's default finger gap is a literal inside the worklet, so the UI thread no longer throws `Property 'SQUARE_GAP' doesn't exist`
 - The admin covers catalog no longer sits on its spinner forever: the debounced search echo on mount no longer invalidates the in-flight first page when the request takes longer than 400 ms, so covers appear as soon as the server answers

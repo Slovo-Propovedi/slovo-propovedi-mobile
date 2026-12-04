@@ -1,8 +1,7 @@
-import { useAction } from '@reatom/npm-react'
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { type APITypes, coversApi } from 'shared/api'
-import { getErrorMessage } from 'shared/lib/error-utils'
-import { showToast } from 'shared/model'
+import { reportError } from 'shared/model/error-dialog'
+import { type CoverField } from './coverDraft'
 
 export interface BlurhashComponents {
   linear: boolean
@@ -10,45 +9,59 @@ export interface BlurhashComponents {
   y: number
 }
 
+type BusyFields = Record<CoverField, boolean>
+
 interface CoverRecalculateState {
-  isRecalculating: boolean
-  recalculate: (components: BlurhashComponents) => Promise<void>
+  isRecalculating: (field: CoverField) => boolean
+  recalculate: (
+    field: CoverField,
+    components: BlurhashComponents,
+  ) => Promise<APITypes.CoverDto | null>
 }
 
-const RECALCULATE_ERROR_MESSAGE = 'Не удалось пересчитать обложку'
+const INITIAL_BUSY: BusyFields = { blurhash: false, bottomColor: false, primaryColor: false }
+const REGENERATE_ERRORS: Record<CoverField, string> = {
+  blurhash: 'Не удалось перегенерировать блюрхеш',
+  bottomColor: 'Не удалось перегенерировать нижний цвет',
+  primaryColor: 'Не удалось перегенерировать основной цвет',
+}
 
 /**
- * Recomputes colors and blurhash on the server WITHOUT persisting them (contract
- * semantics): the response seeds pending page values, and only a later PATCH
- * stores them. Component settings stay page-local.
+ * Recomputes a single server-computed value WITHOUT persisting it (contract
+ * semantics): the caller takes only the requested field from the response and
+ * keeps it as a pending page value, while a later PATCH stores it. Each field
+ * carries its own busy flag, so the three regenerate buttons spin and disable
+ * independently. Component settings stay page-local.
  * @param id - Cover UUID.
- * @param onRecalculated - Applies the unsaved server result to the page state.
  */
-export const useCoverRecalculate = (
-  id: string,
-  onRecalculated: (next: APITypes.CoverDto) => void,
-): CoverRecalculateState => {
-  const showToastAction = useAction(showToast)
-  const [isRecalculating, setIsRecalculating] = useState(false)
+export const useCoverRecalculate = (id: string): CoverRecalculateState => {
+  const [busy, setBusy] = useState<BusyFields>(INITIAL_BUSY)
+  const busyRef = useRef<BusyFields>(INITIAL_BUSY)
+
+  const setFieldBusy = useCallback((field: CoverField, value: boolean) => {
+    busyRef.current = { ...busyRef.current, [field]: value }
+    setBusy(busyRef.current)
+  }, [])
 
   const recalculate = useCallback(
-    async (components: BlurhashComponents) => {
-      if (isRecalculating) return
+    async (field: CoverField, components: BlurhashComponents) => {
+      if (busyRef.current[field]) return null
 
-      setIsRecalculating(true)
+      setFieldBusy(field, true)
       try {
-        const next = await coversApi
+        return await coversApi
           .getCovers()
           .coversControllerRecalculate(id, { blurhashComponents: components })
-        onRecalculated(next)
       } catch (error) {
-        showToastAction(getErrorMessage(error) || RECALCULATE_ERROR_MESSAGE)
+        reportError(error, REGENERATE_ERRORS[field])
+
+        return null
       } finally {
-        setIsRecalculating(false)
+        setFieldBusy(field, false)
       }
     },
-    [id, isRecalculating, onRecalculated, showToastAction],
+    [id, setFieldBusy],
   )
 
-  return { isRecalculating, recalculate }
+  return { isRecalculating: field => busy[field], recalculate }
 }

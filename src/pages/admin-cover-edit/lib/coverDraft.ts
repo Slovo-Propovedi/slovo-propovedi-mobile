@@ -5,6 +5,9 @@ export interface CoverDrafts {
   primaryColor: null | string
 }
 
+/** A server-computed value that can be regenerated on its own. */
+export type CoverField = 'blurhash' | keyof CoverDrafts
+
 export const draftsFromCover = (cover: APITypes.CoverDto): CoverDrafts => ({
   bottomColor: cover.bottomColor,
   primaryColor: cover.primaryColor,

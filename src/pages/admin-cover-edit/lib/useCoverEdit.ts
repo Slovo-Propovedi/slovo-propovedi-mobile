@@ -2,11 +2,17 @@ import { useCallback, useEffect, useState } from 'react'
 import { type APITypes, coversApi } from 'shared/api'
 import { getHttpStatus } from 'shared/lib/error-utils'
 import { reportError } from 'shared/model/error-dialog'
-import { buildCoverUpdateBody, type CoverDrafts, draftsFromCover, isCoverDirty } from './coverDraft'
+import {
+  buildCoverUpdateBody,
+  type CoverDrafts,
+  type CoverField,
+  draftsFromCover,
+  isCoverDirty,
+} from './coverDraft'
 
 interface CoverEditState {
   applyChangedImage: (next: APITypes.CoverDto) => void
-  applyRecalculated: (next: APITypes.CoverDto) => void
+  applyRecalculatedField: (field: CoverField, next: APITypes.CoverDto) => void
   cover: APITypes.CoverDto | null
   drafts: CoverDrafts
   isDirty: boolean
@@ -75,9 +81,14 @@ export const useCoverEdit = (id: string): CoverEditState => {
     setDrafts(current => ({ ...current, [field]: color }))
   }, [])
 
-  const applyRecalculated = useCallback((next: APITypes.CoverDto) => {
-    setDrafts(draftsFromCover(next))
-    setPendingBlurhash(next.blurhash)
+  const applyRecalculatedField = useCallback((field: CoverField, next: APITypes.CoverDto) => {
+    if (field === 'blurhash') return setPendingBlurhash(next.blurhash)
+
+    setDrafts(current =>
+      field === 'primaryColor'
+        ? { ...current, primaryColor: next.primaryColor }
+        : { ...current, bottomColor: next.bottomColor },
+    )
   }, [])
 
   const isDirty = isCoverDirty({ cover, drafts, label, pendingBlurhash })
@@ -103,7 +114,7 @@ export const useCoverEdit = (id: string): CoverEditState => {
 
   return {
     applyChangedImage: applyServerCover,
-    applyRecalculated,
+    applyRecalculatedField,
     cover,
     drafts,
     isDirty,
