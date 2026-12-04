@@ -423,9 +423,7 @@ describe('usePlaylistById', () => {
     expect(result.current.notFound).toBe(true)
     expect(mockedForgetPlaylistHandoff).toHaveBeenCalledWith(ctx, PLAYLIST_1.id)
 
-    await act(async () => {
-      unmount()
-    })
+    await unmount()
 
     // The subsequent open has no handoff short-circuit and takes the normal chain.
     mockResolvePlaylistFromApi.mockResolvedValue(PLAYLIST_1)

@@ -74,10 +74,10 @@ export const Modal = ({
             As a sibling it only sees presses that land on the backdrop itself. */}
         <Pressable
           tabIndex={-1}
-          onPressIn={hapticLight}
           onPress={onBackdropPress}
           testID={BACKDROP_TEST_ID}
           style={styles.backdropPressable}
+          onPressIn={onBackdropPress ? hapticLight : undefined}
         />
         <View style={[styles.contentContainer, { backgroundColor: currentTheme.surface }]}>
           {children}

@@ -129,8 +129,9 @@ const dragHorizontalScrollbar = async (deltaX: number) => {
 
 describe('<CoverSamplingOverlay>', () => {
   // The overlay allocates its shared values in a stable order: dodge, panX,
-  // panY, zoom. The eyedropper adds square-left, square-top, color and finally
-  // `hasFinger`, so the last allocated value is the square's visibility flag.
+  // panY, zoom, zoomDodge. The eyedropper adds square-left, square-top, color
+  // and finally `hasFinger`, so the last allocated value is the square's
+  // visibility flag.
   // The tests below reach the raw holders to simulate UI-thread writes that the
   // synchronous reanimated mock cannot interleave.
   const sharedValues: Array<{ value: number }> = []
