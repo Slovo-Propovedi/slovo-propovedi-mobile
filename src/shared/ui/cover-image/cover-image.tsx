@@ -24,9 +24,8 @@ import { useNearViewport } from './useNearViewport'
 // stays until the real image paints for eager and lazy covers alike. Eager covers
 // (player) skip both and load at high priority.
 //
-// expo-image `Image` does not support children: it warns, drops them on web and
-// forwards them to the native image view on Android. Overlays are therefore rendered
-// as siblings above an absolutely-positioned image inside a clipping container.
+// expo-image `Image` does not support children: it warns, drops them on web and forwards
+// them to the native view on Android, so overlays render as siblings in a clipping box.
 export const CoverImage = ({
   aspectRatio,
   blurhash,
@@ -64,6 +63,7 @@ export const CoverImage = ({
   const slot = useCoverLoadSlot(!eager && isNear, cover.source)
   const [measuredAspectRatio, setMeasuredAspectRatio] = useState<null | number>(null)
   const { handleLoad, isPlaceholderVisible } = useCoverPaintLifecycle({
+    deferFirstFrame: !eager && Boolean(blurhash),
     eager,
     isNear,
     onLoaded: slot.loaded,
