@@ -56,8 +56,9 @@ export const useColorCrossfade = (backgroundColor: string) => {
  * Gradient crossfade: the previous color pair stays committed as the base layer
  * while the incoming pair fades in on the same clock as the page fill. Both
  * colors travel together because they come from one palette; a change in either
- * restarts the fade. The base pair is returned in `[primary, bottom]` order, the
- * same order `getHeroGradientColors` expects.
+ * restarts the fade. The base pair is returned in `[primary, bottom]` order;
+ * only `primary` feeds the hero stops, while `bottom` keeps the pair keyed to
+ * the page fill on the same crossfade clock.
  * @param primaryColor - Resolved solid primary color.
  * @param bottomColor - Resolved page bottom color.
  */

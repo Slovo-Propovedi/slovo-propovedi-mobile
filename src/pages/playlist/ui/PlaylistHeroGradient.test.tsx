@@ -80,13 +80,8 @@ const BOTTOM_COLOR = '#123456'
 const NEXT_PRIMARY_COLOR = '#654321'
 const NEXT_BOTTOM_COLOR = '#fedcba'
 
-const resolvedStops = (primary: string, bottom: string) => [
-  withAlpha(primary, 0),
-  primary,
-  primary,
-  bottom,
-]
-const GRADIENT_LOCATIONS = [0, 0.12, 0.62, 1]
+const resolvedStops = (primary: string) => [primary, primary, withAlpha(primary, 0)]
+const GRADIENT_LOCATIONS = [0, 0.06, 1]
 
 describe('<PlaylistHeroGradient>', () => {
   beforeEach(() => {
@@ -102,8 +97,8 @@ describe('<PlaylistHeroGradient>', () => {
 
     const [base, incoming] = mockGradientProps.map(({ colors }) => colors)
 
-    expect(base).toEqual(resolvedStops(PRIMARY_COLOR, BOTTOM_COLOR))
-    expect(incoming).toEqual(resolvedStops(PRIMARY_COLOR, BOTTOM_COLOR))
+    expect(base).toEqual(resolvedStops(PRIMARY_COLOR))
+    expect(incoming).toEqual(resolvedStops(PRIMARY_COLOR))
     expect(mockGradientProps[0].locations).toEqual(GRADIENT_LOCATIONS)
     expect(mockGradientProps[1].locations).toEqual(GRADIENT_LOCATIONS)
   })
@@ -129,8 +124,8 @@ describe('<PlaylistHeroGradient>', () => {
 
     const [base, incoming] = mockGradientProps.map(({ colors }) => colors)
 
-    expect(base).toEqual(resolvedStops(PRIMARY_COLOR, BOTTOM_COLOR))
-    expect(incoming).toEqual(resolvedStops(NEXT_PRIMARY_COLOR, NEXT_BOTTOM_COLOR))
+    expect(base).toEqual(resolvedStops(PRIMARY_COLOR))
+    expect(incoming).toEqual(resolvedStops(NEXT_PRIMARY_COLOR))
     expect(mockSequences).toEqual([
       [
         { duration: 0, toValue: 0 },
