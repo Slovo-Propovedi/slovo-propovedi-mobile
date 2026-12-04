@@ -205,18 +205,25 @@ describe('<AdminPlaylistsScreen>', () => {
       <AdminPlaylistsScreen />,
     )
 
+    // Async queries are awaited OUTSIDE act: RNTL's `findBy*` disables
+    // IS_REACT_ACT_ENVIRONMENT for its whole run while an enclosing act still
+    // holds React's act queue open, so an update landing in that window is
+    // reported as an act race.
+    const currentSort = await findByText('По дате')
     await act(async () => {
-      await fireEvent.press(await findByText('По дате'))
+      await fireEvent.press(currentSort)
     })
+
+    const titleOption = (await findAllByText('По названию'))[0]
     await act(async () => {
-      await fireEvent.press((await findAllByText('По названию'))[0])
+      await fireEvent.press(titleOption)
     })
 
     await waitFor(() =>
       expect(mockFindAll).toHaveBeenLastCalledWith(expect.objectContaining({ sort: 'title' })),
     )
 
-    unmount()
+    await unmount()
   })
 
   test('reloads the first page when pulled to refresh', async () => {
