@@ -24,6 +24,10 @@ const COVER_BLUR_RADIUS = 24
  * screen at rest and slides into view as the pull translates the header down —
  * the visible top edge stays flush and no gap opens above the cover. The fallback
  * artwork (`IMAGE_PLACEHOLDER`) goes through the same blur.
+ *
+ * Downscaling is off: the hero is shown large, and a rotation/relayout must only
+ * resize the frame. Letting expo-image re-decode at the new size would blank the
+ * already-painted bitmap (a white/grey flash) until the new drawable lands.
  * @param props - Artwork URI, visible cover height, top pull reserve and page color.
  * @param props.artwork - Artwork URI, or null/undefined without artwork.
  * @param props.blurhash - Playlist cover BlurHash shown while the artwork loads.
@@ -61,6 +65,7 @@ export const PlaylistHeroCover = ({
       blurhash={blurhash}
       style={styles.image}
       imageWidth={imageWidth}
+      allowDownscaling={false}
       imageHeight={imageHeight}
       blurRadius={COVER_BLUR_RADIUS}
     />

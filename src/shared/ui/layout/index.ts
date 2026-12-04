@@ -37,6 +37,7 @@ export { useChromeLayoutShift } from './lib/useChromeLayoutShift'
 export { useIsWideLayout } from './lib/useIsWideLayout'
 export { useKeyboardLiftSuppression } from './lib/useKeyboardLiftSuppression'
 export { useLayoutBaseWidth } from './lib/useLayoutBaseWidth'
+export { useNativeWindowFrame } from './lib/useNativeWindowFrame'
 export { useOrientationInsets } from './lib/useOrientationInsets'
 export { useScreenChromePadding } from './lib/useScreenChromePadding'
 export {

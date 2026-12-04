@@ -1,18 +1,12 @@
 import { Image } from 'expo-image'
-import { type ReactNode, useState } from 'react'
-import {
-  type ImageStyle,
-  type LayoutChangeEvent,
-  type StyleProp,
-  StyleSheet,
-  View,
-  type ViewStyle,
-} from 'react-native'
+import { type ReactNode, useMemo } from 'react'
+import { type ImageStyle, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native'
 import { useTheme } from '../theme/ThemeContext/useTheme'
 import { getCoverAspectRatio, resolvePlaceholderAspectRatio } from './coverAspectRatio'
 import { CoverBlurhashPlaceholder } from './CoverBlurhashPlaceholder'
 import { getLoadingMode, getTransition } from './coverImageMode'
 import { useBlurhashPlaceholder } from './useBlurhashPlaceholder'
+import { useCoverLayout } from './useCoverLayout'
 import { useCoverLoadSlot } from './useCoverLoadSlot'
 import { useCoverPaintLifecycle } from './useCoverPaintLifecycle'
 import { useCoverSource } from './useCoverSource'
@@ -29,6 +23,7 @@ import { useNearViewport } from './useNearViewport'
 // expo-image `Image` does not support children: it warns, drops them on web and forwards
 // them to the native view on Android, so overlays render as siblings in a clipping box.
 export const CoverImage = ({
+  allowDownscaling = true,
   aspectRatio,
   blurhash,
   blurRadius,
@@ -42,6 +37,13 @@ export const CoverImage = ({
   transition = 200,
   uri,
 }: {
+  /**
+   * Whether expo-image may re-decode at the view size when the frame resizes.
+   * A resize with downscaling ON re-requests the drawable (a blank/skeleton
+   * frame until the new decode lands); a hero shown large should keep its
+   * already-decoded bitmap and let the view scale it instead.
+   */
+  allowDownscaling?: boolean
   /** Explicit target width/height; otherwise measured from the container layout. */
   aspectRatio?: null | number
   /** Server-computed cover BlurHash, painted under the image while it loads. */
@@ -61,9 +63,13 @@ export const CoverImage = ({
 }) => {
   const { currentTheme } = useTheme()
   const cover = useCoverSource(uri, eager)
+  // One stable source object per uri: expo-image treats a recreated object as a
+  // possible new source, and a rotation must only resize the existing view, not
+  // restart the load.
+  const source = useMemo(() => ({ uri: cover.source }), [cover.source])
   const { isNear, ref } = useNearViewport(!eager)
   const slot = useCoverLoadSlot(!eager && isNear, cover.source)
-  const [measuredAspectRatio, setMeasuredAspectRatio] = useState<null | number>(null)
+  const { handleLayout, measuredAspectRatio } = useCoverLayout()
   const { handleDisplay, handleLoad, isPlaceholderVisible } = useCoverPaintLifecycle({
     eager,
     isNear,
@@ -79,12 +85,6 @@ export const CoverImage = ({
     measuredAspectRatio,
   )
   const placeholder = useBlurhashPlaceholder(blurhash, isPlaceholderVisible, placeholderAspectRatio)
-  const handleLayout = (event: LayoutChangeEvent) => {
-    const { height, width } = event.nativeEvent.layout
-    if (height <= 0 || width <= 0) return
-
-    setMeasuredAspectRatio(width / height)
-  }
 
   return (
     <View
@@ -102,15 +102,16 @@ export const CoverImage = ({
       {(eager || slot.isGranted) && (
         <Image
           testID={testID}
+          source={source}
           contentFit='cover'
           onLoad={handleLoad}
           blurRadius={blurRadius}
           cachePolicy='memory-disk'
           onDisplay={handleDisplay}
-          source={{ uri: cover.source }}
           recyclingKey={uri || undefined}
           loading={getLoadingMode(eager)}
           priority={eager ? 'high' : 'low'}
+          allowDownscaling={allowDownscaling}
           transition={getTransition(transition)}
           style={[StyleSheet.absoluteFill, imageStyle]}
           onError={cover.isThumbnail ? cover.fallBackToOriginal : slot.release}

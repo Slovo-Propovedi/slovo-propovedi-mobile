@@ -22,6 +22,7 @@ const BASE_IMAGE_RATIO = 0.65
 const RESERVE = 158
 let mockWindowHeight = 800
 let mockInsets = { bottom: 0, left: 0, right: 0, top: 0 }
+let mockNativeFrame: { height: number; width: number } | null = null
 
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
@@ -31,7 +32,11 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
 jest.mock('shared/ui/layout', () => {
   const actual = jest.requireActual('shared/ui/layout')
 
-  return { ...actual, useOrientationInsets: () => mockInsets }
+  return {
+    ...actual,
+    useNativeWindowFrame: () => mockNativeFrame,
+    useOrientationInsets: () => mockInsets,
+  }
 })
 
 jest.mock('features/sermon-search/@x/suspension', () => ({
@@ -112,6 +117,43 @@ describe('useCollapsingHeader', () => {
   beforeEach(() => {
     mockWindowHeight = 800
     mockInsets = { bottom: 0, left: 0, right: 0, top: 0 }
+    mockNativeFrame = null
+  })
+
+  test('a native rotation frame resizes the hero before the window dimensions flip', async () => {
+    const { rerender, result } = await renderHookWithProviders(
+      (_props: { revision: number }) => useCollapsingHeader(RESERVE, false),
+      { initialProps: { revision: 0 } },
+    )
+    expect(result.current.headerImageHeight).toBe(800 * BASE_IMAGE_RATIO)
+
+    // The trusted native event already carries the landscape frame while
+    // useWindowDimensions still reports the portrait 400x800 window. Using the
+    // stale height here would make the cover taller than the 400 dp landscape
+    // viewport and hide the title and the list.
+    mockNativeFrame = { height: 400, width: 800 }
+    await act(async () => {
+      rerender({ revision: 1 })
+    })
+
+    expect(result.current.headerImageHeight).toBe(400 * BASE_IMAGE_RATIO)
+  })
+
+  test('a same-orientation native frame never overrides the window dimensions', async () => {
+    const { rerender, result } = await renderHookWithProviders(
+      (_props: { revision: number }) => useCollapsingHeader(RESERVE, false),
+      { initialProps: { revision: 0 } },
+    )
+    expect(result.current.headerImageHeight).toBe(800 * BASE_IMAGE_RATIO)
+
+    // An ordinary resize inside the same orientation: the live window size is
+    // authoritative, so a divergent frame must not freeze a wrong height.
+    mockNativeFrame = { height: 700, width: 300 }
+    await act(async () => {
+      rerender({ revision: 1 })
+    })
+
+    expect(result.current.headerImageHeight).toBe(800 * BASE_IMAGE_RATIO)
   })
 
   test('re-derives the header image height from the live window, not the launch one', async () => {
@@ -213,6 +255,7 @@ describe('useCollapsingHeader search pill', () => {
   beforeEach(() => {
     __gestureMock.reset()
     mockWithTiming.mockClear()
+    mockNativeFrame = null
   })
 
   test('a drag below the completion threshold shows nothing', async () => {

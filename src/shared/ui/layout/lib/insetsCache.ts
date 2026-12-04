@@ -1,4 +1,6 @@
 import { areSameInsets } from './insetsCacheDedupe'
+import { recordWindowFrame, resetWindowFrameForTests } from './insetsCacheFrame'
+import { notifyInsetsCache } from './insetsCacheListeners'
 import {
   type EdgeInsets,
   type InsetsCache,
@@ -21,19 +23,12 @@ import {
  */
 export type InsetsSource = 'native-event' | 'safe-area'
 
+const NATIVE_EVENT_SOURCE: InsetsSource = 'native-event'
+
 // The native window snapshot seeds the boot orientation synchronously, so the
 // first commit after a reload or a cold start already carries real insets; the
 // other orientation starts unknown and is hydrated from storage in the background.
 let cache = seedFromWindowMetrics()
-const listeners = new Set<() => void>()
-
-const notifyInsetsCache = (): void => listeners.forEach(listener => listener())
-
-export const subscribeToInsetsCache = (listener: () => void): (() => void) => {
-  listeners.add(listener)
-
-  return () => void listeners.delete(listener)
-}
 
 /**
  * Settled insets of the window's orientation, or `null` when it was never seen.
@@ -77,16 +72,29 @@ export const recordInsets = (
 ): void => {
   if (width <= 0 || height <= 0) return
 
+  // The trusted native event is the earliest truthful rotation frame. Record it
+  // before any dedupe/edge filtering; the notification is deferred, so an insets
+  // change below still emits a single update.
+  const frameChanged = source === NATIVE_EVENT_SOURCE && recordWindowFrame(width, height)
+
   const orientation = getOrientation(width, height)
   noteDeliveryOrientation(orientation)
 
-  if (!hasVisibleEdge(insets)) return
+  if (!hasVisibleEdge(insets)) {
+    if (frameChanged) notifyInsetsCache()
 
-  if (source === 'native-event') discardHeldDelivery(orientation)
+    return
+  }
+
+  if (source === NATIVE_EVENT_SOURCE) discardHeldDelivery(orientation)
 
   const current = cache[orientation]
-  if (current !== null && areSameInsets(current, insets)) return
-  if (current !== null && isRotationStorm() && source !== 'native-event')
+  if (current !== null && areSameInsets(current, insets)) {
+    if (frameChanged) notifyInsetsCache()
+
+    return
+  }
+  if (current !== null && isRotationStorm() && source !== NATIVE_EVENT_SOURCE)
     return holdDelivery(insets, orientation, applyInsets)
 
   applyInsets(insets, orientation)
@@ -115,6 +123,7 @@ export const hydrateInsetsCache = async (): Promise<void> => {
 /** Test isolation only: restores the module-init seed and clears the storm state. */
 export const resetInsetsCacheForTests = (): void => {
   cache = seedFromWindowMetrics()
+  resetWindowFrameForTests()
   resetInsetsStormForTests()
 }
 

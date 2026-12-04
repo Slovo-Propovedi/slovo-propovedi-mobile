@@ -5,8 +5,9 @@ import {
   hydrateInsetsCache,
   recordInsets,
   resetInsetsCacheForTests,
-  subscribeToInsetsCache,
 } from './insetsCache'
+import { getLatestWindowFrame } from './insetsCacheFrame'
+import { subscribeToInsetsCache } from './insetsCacheListeners'
 import { INSETS_CACHE_KEY } from './insetsCachePersistence'
 import { INSETS_SETTLE_MS } from './insetsCacheStorm'
 
@@ -52,6 +53,30 @@ describe('insetsCache', () => {
     expect(getInsetsForOrientation(PORTRAIT_SIZE.width, PORTRAIT_SIZE.height)).toEqual(BOOT_INSETS)
     // The other orientation is unknown until it is visited or hydrated.
     expect(getInsetsForOrientation(LANDSCAPE_SIZE.width, LANDSCAPE_SIZE.height)).toBeNull()
+  })
+
+  test('exposes only the trusted native frame, not the untrusted safe-area one', () => {
+    expect(getLatestWindowFrame()).toBeNull()
+
+    recordInsets(BOOT_INSETS, PORTRAIT_SIZE.width, PORTRAIT_SIZE.height)
+    expect(getLatestWindowFrame()).toBeNull()
+
+    recordInsets(LANDSCAPE, LANDSCAPE_SIZE.width, LANDSCAPE_SIZE.height, NATIVE_EVENT)
+    expect(getLatestWindowFrame()).toEqual(LANDSCAPE_SIZE)
+  })
+
+  test('a native frame change notifies even when its insets are deduped', () => {
+    recordInsets(LANDSCAPE, LANDSCAPE_SIZE.width, LANDSCAPE_SIZE.height, NATIVE_EVENT)
+    const listener = jest.fn()
+    const unsubscribe = subscribeToInsetsCache(listener)
+    const NEXT_FRAME = { height: 400, width: 900 }
+
+    // Same orientation and the same insets: only the frame changed.
+    recordInsets(LANDSCAPE, NEXT_FRAME.width, NEXT_FRAME.height, NATIVE_EVENT)
+
+    expect(getLatestWindowFrame()).toEqual(NEXT_FRAME)
+    expect(listener).toHaveBeenCalledTimes(1)
+    unsubscribe()
   })
 
   test('a reload seeds from the native snapshot again', () => {

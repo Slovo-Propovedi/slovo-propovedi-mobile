@@ -81,6 +81,28 @@ describe('<CoverImage> blurhash placeholder', () => {
     expect(mockSlot.loaded).toHaveBeenCalledTimes(1)
   })
 
+  test('rotation keeps the painted cover: a new aspect does not re-show the placeholder', async () => {
+    const view = await renderCover({ blurhash: BRAND_PLACEHOLDER_BLURHASH, eager: true })
+
+    await act(async () => fireEvent(screen.getByTestId('cover'), 'display'))
+    expect(screen.queryByTestId(PLACEHOLDER_TEST_ID)).toBeNull()
+
+    // Rotation: same uri, container reports the landscape aspect.
+    const container = screen.getByTestId('cover').parent
+    if (!container) throw new Error('cover container not found')
+    await act(async () =>
+      fireEvent(container, 'layout', {
+        nativeEvent: { layout: { height: 400, width: 800, x: 0, y: 0 } },
+      }),
+    )
+    await view.rerender(
+      coverElement({ aspectRatio: 2, blurhash: BRAND_PLACEHOLDER_BLURHASH, eager: true }),
+    )
+
+    expect(screen.getByTestId('cover')).toBeTruthy()
+    expect(screen.queryByTestId(PLACEHOLDER_TEST_ID)).toBeNull()
+  })
+
   test('keeps the placeholder when a cached cover reports load on the first commit', async () => {
     // A remembered cover renders its image on the very first commit; its `onLoad`
     // (resource-ready from the cache) must not drop the BlurHash before a paint.
