@@ -5,7 +5,7 @@
  * REST API сервиса «Слово.Проповеди».
  * Позволяет управлять проповедями, плейлистами, разделами, загружать файлы и работать с пользователями.
  *
- * OpenAPI spec version: 0.24.4
+ * OpenAPI spec version: 0.24.5
  */
 export interface HealthResponse {
   status: string
@@ -965,8 +965,10 @@ export type CoversControllerFindAllParams = {
    * @minimum 0
    */
   offset?: number
-  /** Сортировка результатов: `name` — по названию обложки (label, иначе fileName), A→Z; `uploadedAt` — по дате загрузки файла, новые сверху (по умолчанию); `id` — по uuid обложки (убывание, новые uuidv7 первыми). */
+  /** Сортировка результатов: `name` — по названию обложки (label, иначе fileName), A→Z по умолчанию; `uploadedAt` — по дате загрузки файла, новые сверху по умолчанию (значение по умолчанию для всего списка); `id` — по uuid обложки, убывание по умолчанию (новые uuidv7 первыми). Направление по умолчанию переопределяется параметром `order`. */
   sortBy?: CoversControllerFindAllSortBy
+  /** Направление сортировки. Если не задано, используется направление по умолчанию для выбранного `sortBy`: `name` — asc, `uploadedAt` — desc, `id` — desc. */
+  order?: CoversControllerFindAllOrder
 }
 
 export type CoversControllerFindAllSortBy =
@@ -976,4 +978,12 @@ export const CoversControllerFindAllSortBy = {
   name: 'name',
   uploadedAt: 'uploadedAt',
   id: 'id',
+} as const
+
+export type CoversControllerFindAllOrder =
+  (typeof CoversControllerFindAllOrder)[keyof typeof CoversControllerFindAllOrder]
+
+export const CoversControllerFindAllOrder = {
+  asc: 'asc',
+  desc: 'desc',
 } as const
