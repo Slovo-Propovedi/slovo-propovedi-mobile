@@ -228,6 +228,21 @@ describe('<CoverSamplingOverlay>', () => {
     expect(hasFinger.value).toBe(0)
   })
 
+  test('dodges the zoom island away from the finger and returns it home', async () => {
+    await renderOverlay()
+    await layOutSurface()
+
+    const zoomDodge = sharedValues[4]
+    expect(zoomDodge.value).toBe(0)
+
+    // The bottom island sits at 20..180 × 28..84 on the 200×100 test surface.
+    await runPan('onBegin', { x: 100, y: 50 })
+    expect(zoomDodge.value).not.toBe(0)
+
+    await runPan('onBegin', { x: 100, y: 10 })
+    expect(zoomDodge.value).toBe(0)
+  })
+
   test('a release on the backdrop does not commit a stale sample', async () => {
     const { sample } = await renderOverlay({ samplingBuffer: SQUARE_BUFFER })
     await layOutSurface()

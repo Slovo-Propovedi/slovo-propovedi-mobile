@@ -1,29 +1,27 @@
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
-import Animated, {
-  type SharedValue,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated'
+import Animated, { type SharedValue, useSharedValue, withTiming } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
-import { COLORS } from 'shared/ui/theme'
 import { type PixelPoint, type SamplingBuffer } from '../lib/samplingBuffer'
-import { pointInRect, type Rect, SQUARE_SIZE, squareOriginFor } from '../lib/samplingGeometry'
+import { zoomIslandDodgeX } from '../lib/samplingDodge'
+import {
+  pointInRect,
+  type Rect,
+  SAMPLING_MARGIN,
+  SQUARE_SIZE,
+  squareOriginFor,
+} from '../lib/samplingGeometry'
 import { unzoomPoint } from '../lib/samplingZoom'
 import { useLiveSampling } from '../lib/useLiveSampling'
+import { SamplingSquare } from './SamplingSquare'
 import { samplingStyles } from './samplingStyles'
 
 const FALLBACK_COLOR = '#ffffff'
 const DODGE_DURATION = 160
 
-// Fullscreen sampling surface: the floating color square dodges the finger's
-// top-left corner, while the pan worklet also tells the sampling island when the
-// finger is on its home rect so the whole capsule can slide out of the way. The
-// current zoom scale and scrollbar pan travel with every touch so the pixel is
-// read through the displayed transform; both the square and the gesture work in
-// screen coordinates, so the square flips at the screen edges rather than the
-// contain frame. The square only appears while the touch maps inside the DRAWN
-// image: a letterbox or off-band point is backdrop, never a color source.
+// Fullscreen sampling surface: the floating square and the two glass islands
+// dodge the finger, while scale and pan travel with every touch so the pixel is
+// read through the displayed transform. Only touches inside the DRAWN image are
+// sampled; letterbox and off-band points are backdrop, never a colour source.
 export const EyedropperLayer = ({
   buffer,
   dodge,
@@ -37,6 +35,8 @@ export const EyedropperLayer = ({
   screenHeight,
   screenWidth,
   zoom,
+  zoomIslandDodge,
+  zoomIslandRect,
 }: {
   buffer: SamplingBuffer
   dodge: SharedValue<number>
@@ -50,6 +50,8 @@ export const EyedropperLayer = ({
   screenHeight: number
   screenWidth: number
   zoom: SharedValue<number>
+  zoomIslandDodge: SharedValue<number>
+  zoomIslandRect: Rect
 }) => {
   const squareLeft = useSharedValue(0)
   const squareTop = useSharedValue(0)
@@ -68,10 +70,8 @@ export const EyedropperLayer = ({
   const track = (x: number, y: number) => {
     'worklet'
     const origin = squareOriginFor(x, y, SQUARE_SIZE, SQUARE_SIZE, screenWidth, screenHeight)
-    // Under the overflow model the image can cover the whole screen, but below
-    // full coverage the letterbox is plain backdrop. Only a point that maps back
-    // inside the DRAWN contain frame may read a pixel: hide the floating square
-    // over the backdrop and never sample it.
+    // Below full coverage the letterbox is plain backdrop: hide the square
+    // there and never sample it.
     const point = unzoomPoint({ x, y }, { x: screenWidth / 2, y: screenHeight / 2 }, zoom.value, {
       x: panX.value,
       y: panY.value,
@@ -86,9 +86,16 @@ export const EyedropperLayer = ({
     const nextDodge = overIsland ? 1 : 0
     if (dodge.value !== nextDodge) dodge.value = withTiming(nextDodge, { duration: DODGE_DURATION })
 
-    // Always forward the touch: the JS side clears its last point for an
-    // off-image position, so a release on the backdrop cannot commit a stale
-    // sample.
+    // The bottom zoom island dodges horizontally toward the freer screen side.
+    const overZoomIsland = pointInRect(x, y, zoomIslandRect)
+    const nextZoomDodge = overZoomIsland
+      ? zoomIslandDodgeX(x, zoomIslandRect, screenWidth, SAMPLING_MARGIN)
+      : 0
+    if (zoomIslandDodge.value !== nextZoomDodge)
+      zoomIslandDodge.value = withTiming(nextZoomDodge, { duration: DODGE_DURATION })
+
+    // Always forward the touch: an off-image position clears the JS last point,
+    // so a release on the backdrop cannot commit a stale sample.
     scheduleOnRN(move, x, y, zoom.value, panX.value, panY.value)
   }
 
@@ -109,20 +116,10 @@ export const EyedropperLayer = ({
     })
   /* eslint-enable react-hooks/immutability -- end of the intentional gesture callback block */
 
-  const swatchStyle = useAnimatedStyle(() => ({
-    backgroundColor: color.value,
-    left: squareLeft.value,
-    opacity: hasFinger.value,
-    top: squareTop.value,
-  }))
-
   return (
     <GestureDetector gesture={pan}>
       <Animated.View style={samplingStyles.layer}>
-        <Animated.View
-          pointerEvents='none'
-          style={[samplingStyles.square, { borderColor: COLORS.white }, swatchStyle]}
-        />
+        <SamplingSquare color={color} top={squareTop} left={squareLeft} opacity={hasFinger} />
       </Animated.View>
     </GestureDetector>
   )

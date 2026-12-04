@@ -47,6 +47,7 @@ export const CoverSamplingOverlay = ({
     content: rect,
     screen,
   })
+  const zoomDodge = useSharedValue(0)
 
   const showColor = (color: string) => {
     colorRef.current = color
@@ -82,6 +83,7 @@ export const CoverSamplingOverlay = ({
             onColorChange={showColor}
             screenWidth={screen.width}
             scrollbars={zoomIndex > 0}
+            zoomIslandDodge={zoomDodge}
             initialColor={initialColor}
             screenHeight={screen.height}
           />
@@ -94,7 +96,12 @@ export const CoverSamplingOverlay = ({
           onConfirm={handleConfirm}
           screenWidth={screen.width}
         />
-        <SamplingZoomIsland onStep={step} stepIndex={zoomIndex} islandRect={zoomRect} />
+        <SamplingZoomIsland
+          onStep={step}
+          dodge={zoomDodge}
+          stepIndex={zoomIndex}
+          islandRect={zoomRect}
+        />
       </View>
     </FullscreenOverlay>
   )

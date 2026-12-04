@@ -28,6 +28,7 @@ import { ZoomScrollbars } from './ZoomScrollbars'
  * @param props.screenWidth - Screen width.
  * @param props.uri - Original cover URI.
  * @param props.zoom - Current zoom scale shared with the image.
+ * @param props.zoomIslandDodge - Horizontal dodge offset of the bottom island.
  * @param props.zoomIslandRect - Screen bounds of the bottom zoom island.
  */
 export const SamplingCanvas = ({
@@ -46,6 +47,7 @@ export const SamplingCanvas = ({
   scrollbars,
   uri,
   zoom,
+  zoomIslandDodge,
   zoomIslandRect,
   zoomScale,
 }: {
@@ -64,6 +66,7 @@ export const SamplingCanvas = ({
   scrollbars: boolean
   uri: string
   zoom: SharedValue<number>
+  zoomIslandDodge: SharedValue<number>
   zoomIslandRect: Rect
   zoomScale: number
 }) => (
@@ -90,6 +93,8 @@ export const SamplingCanvas = ({
       screenHeight={screenHeight}
       initialColor={initialColor}
       onColorChange={onColorChange}
+      zoomIslandRect={zoomIslandRect}
+      zoomIslandDodge={zoomIslandDodge}
     />
     {scrollbars ? (
       <ZoomScrollbars

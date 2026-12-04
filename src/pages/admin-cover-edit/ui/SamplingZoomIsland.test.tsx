@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
+import { makeMutable } from 'react-native-reanimated'
 import { renderWithProviders } from 'shared/mocks'
 import { DarkTheme, LightTheme, type ThemeColors } from 'shared/ui/theme'
 import { ThemeContext } from 'shared/ui/theme/ThemeContext/themeContext'
@@ -15,14 +16,24 @@ const renderThemedIsland = (theme: ThemeColors, isLight: boolean) =>
     <ThemeContext.Provider
       value={{ currentTheme: theme, isLight, themeMode: isLight ? 'light' : 'dark' }}
     >
-      <SamplingZoomIsland stepIndex={0} onStep={jest.fn()} islandRect={ZOOM_ISLAND} />
+      <SamplingZoomIsland
+        stepIndex={0}
+        onStep={jest.fn()}
+        dodge={makeMutable(0)}
+        islandRect={ZOOM_ISLAND}
+      />
     </ThemeContext.Provider>,
   )
 
 const renderIsland = async (stepIndex: number) => {
   const onStep = jest.fn()
   await renderWithProviders(
-    <SamplingZoomIsland onStep={onStep} stepIndex={stepIndex} islandRect={ZOOM_ISLAND} />,
+    <SamplingZoomIsland
+      onStep={onStep}
+      stepIndex={stepIndex}
+      dodge={makeMutable(0)}
+      islandRect={ZOOM_ISLAND}
+    />,
   )
 
   return { onStep }
@@ -79,5 +90,23 @@ describe('<SamplingZoomIsland>', () => {
 
       await unmount()
     }
+  })
+
+  test('follows the shared finger-dodge offset', async () => {
+    await renderWithProviders(
+      <SamplingZoomIsland
+        stepIndex={0}
+        onStep={jest.fn()}
+        dodge={makeMutable(-42)}
+        islandRect={ZOOM_ISLAND}
+      />,
+    )
+
+    const transforms =
+      screen.root
+        ?.queryAll(node => Array.isArray(StyleSheet.flatten(node.props.style)?.transform))
+        .map(node => StyleSheet.flatten(node.props.style).transform) ?? []
+
+    expect(transforms).toContainEqual([{ translateX: -42 }])
   })
 })
