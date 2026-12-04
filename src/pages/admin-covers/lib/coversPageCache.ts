@@ -14,10 +14,14 @@ export const coversPageCache = createSessionCache<APITypes.CoversListDto>({
 })
 
 /**
- * Cache key of one query/sort combination; the query is trimmed so padding
- * does not split the same search into two entries.
+ * Cache key of one query/sort/direction combination; the query is trimmed so
+ * padding does not split the same search into two entries.
  * @param query - Search term of the page.
  * @param sortBy - Server sort key of the page.
+ * @param order - Effective sort direction of the page.
  */
-export const coversPageCacheKey = (query: string, sortBy: APITypes.CoversControllerFindAllSortBy) =>
-  `${query.trim()}|${sortBy}`
+export const coversPageCacheKey = (
+  query: string,
+  sortBy: APITypes.CoversControllerFindAllSortBy,
+  order: APITypes.CoversControllerFindAllOrder,
+) => `${query.trim()}|${sortBy}|${order}`

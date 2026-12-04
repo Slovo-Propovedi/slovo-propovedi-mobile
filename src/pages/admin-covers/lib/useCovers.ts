@@ -12,27 +12,39 @@ interface CoversState {
   isLoadingMore: boolean
   isRefreshing: boolean
   loadMore: () => Promise<void>
+  order: APITypes.CoversControllerFindAllOrder
   refresh: () => Promise<void>
   search: string
   setSearch: (search: string) => void
   setSortBy: (sortBy: APITypes.CoversControllerFindAllSortBy) => void
   sortBy: APITypes.CoversControllerFindAllSortBy
+  toggleOrder: () => void
 }
 
 const LOAD_ERROR_MESSAGE = 'Не удалось загрузить обложки'
 
 /**
  * Covers catalog (`GET /covers`) with server-side search, sorting and offset
- * pagination: the cached first page of the current query/sort combination
- * paints instantly and revalidates in the background, `loadMore` appends the
- * next page, and `total` decides the end of the list. Search, sort and
- * pull-to-refresh all reset the offset to zero.
+ * pagination: the cached first page of the current query/sort/direction
+ * combination paints instantly and revalidates in the background, `loadMore`
+ * appends the next page, and `total` decides the end of the list. Search, sort,
+ * direction and pull-to-refresh all reset the offset to zero.
  */
 export const useCovers = (): CoversState => {
-  const { query, readGeneration, search, setSearch, setSortBy, sortBy, startNewGeneration } =
-    useCoversFilters()
+  const {
+    order,
+    query,
+    readGeneration,
+    search,
+    setSearch,
+    setSortBy,
+    sortBy,
+    startNewGeneration,
+    toggleOrder,
+  } = useCoversFilters()
   const { appendPage, covers, isError, isLoading, isRefreshing, refresh, total } =
     useCoversFirstPage({
+      order,
       query,
       readGeneration,
       sortBy,
@@ -52,7 +64,7 @@ export const useCovers = (): CoversState => {
     setIsLoadingMore(true)
 
     try {
-      const page = await fetchCoversPage(query, covers.length, sortBy)
+      const page = await fetchCoversPage(query, covers.length, sortBy, order)
       if (readGeneration() !== generation) return
       appendPage(page)
     } catch (error) {
@@ -61,7 +73,7 @@ export const useCovers = (): CoversState => {
       isLoadingMoreRef.current = false
       setIsLoadingMore(false)
     }
-  }, [appendPage, covers.length, isLoading, query, readGeneration, sortBy, total])
+  }, [appendPage, covers.length, isLoading, order, query, readGeneration, sortBy, total])
 
   return {
     covers,
@@ -71,10 +83,12 @@ export const useCovers = (): CoversState => {
     isLoadingMore,
     isRefreshing,
     loadMore,
+    order,
     refresh,
     search,
     setSearch,
     setSortBy,
     sortBy,
+    toggleOrder,
   }
 }

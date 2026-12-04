@@ -15,25 +15,27 @@ const LOAD_ERROR_MESSAGE = 'Не удалось загрузить обложк�
  * Reloaded on focus, after the debounced search and after a sort change; the
  * page is written through to the bounded session cache.
  * @param filters - Current filter inputs and the request-generation guard.
+ * @param filters.order - Effective sort direction of the first page.
  * @param filters.query - Search term of the first page.
  * @param filters.readGeneration - Reads the current request generation.
  * @param filters.sortBy - Server sort key of the first page.
  * @param filters.startNewGeneration - Bumps and returns the request generation.
  */
 export const useCoversFirstPage = (filters: {
+  order: APITypes.CoversControllerFindAllOrder
   query: string
   readGeneration: () => number
   sortBy: APITypes.CoversControllerFindAllSortBy
   startNewGeneration: () => number
 }) => {
-  const { query, readGeneration, sortBy, startNewGeneration } = filters
+  const { order, query, readGeneration, sortBy, startNewGeneration } = filters
   const [covers, setCovers] = useState<APITypes.CoverDto[]>([])
   const [total, setTotal] = useState(0)
   const [isLoading, setIsLoading] = useState(true)
   const [isError, setIsError] = useState(false)
   const [isRefreshing, setIsRefreshing] = useState(false)
   const hasLoadedRef = useRef(false)
-  const cacheKey = useMemo(() => coversPageCacheKey(query, sortBy), [query, sortBy])
+  const cacheKey = useMemo(() => coversPageCacheKey(query, sortBy, order), [order, query, sortBy])
 
   const applyFirstPage = useCallback((page: APITypes.CoversListDto) => {
     setCovers(page.items)
@@ -54,7 +56,7 @@ export const useCoversFirstPage = (filters: {
       setIsError(false)
     }
     const fetchPage = () =>
-      coversPageCache.fetchThrough(cacheKey, () => fetchCoversPage(query, 0, sortBy))
+      coversPageCache.fetchThrough(cacheKey, () => fetchCoversPage(query, 0, sortBy, order))
 
     try {
       const page = await loadCacheFirst({
@@ -81,7 +83,7 @@ export const useCoversFirstPage = (filters: {
         setIsRefreshing(false)
       }
     }
-  }, [applyFirstPage, cacheKey, query, readGeneration, sortBy, startNewGeneration])
+  }, [applyFirstPage, cacheKey, order, query, readGeneration, sortBy, startNewGeneration])
 
   useFocusEffect(
     useCallback(() => {

@@ -145,7 +145,7 @@ describe('<AdminCoversScreen>', () => {
     await fireEvent(getByTestId('admin-covers-list'), 'onEndReached')
 
     expect(await screen.findByText(label)).toBeTruthy()
-    expect(mockFindAll).toHaveBeenLastCalledWith('', 1, 'uploadedAt')
+    expect(mockFindAll).toHaveBeenLastCalledWith('', 1, 'uploadedAt', 'desc')
 
     await fireEvent(getByTestId('admin-covers-list'), 'onEndReached')
     expect(mockFindAll).toHaveBeenCalledTimes(2)
@@ -159,7 +159,7 @@ describe('<AdminCoversScreen>', () => {
     await screen.findByText(cover.fileName)
 
     expect(screen.getByText('По дате загрузки')).toBeTruthy()
-    expect(mockFindAll).toHaveBeenLastCalledWith('', 0, 'uploadedAt')
+    expect(mockFindAll).toHaveBeenLastCalledWith('', 0, 'uploadedAt', 'desc')
   })
 
   test('refetches page one sorted by name when picked', async () => {
@@ -181,8 +181,24 @@ describe('<AdminCoversScreen>', () => {
       await fireEvent.press(nameOption)
     })
 
-    await waitFor(() => expect(mockFindAll).toHaveBeenLastCalledWith('', 0, 'name'))
+    await waitFor(() => expect(mockFindAll).toHaveBeenLastCalledWith('', 0, 'name', 'asc'))
     expect(within(screen.getByLabelText('Сортировка обложек')).getByText('По имени')).toBeTruthy()
+  })
+
+  test('toggles the direction and refetches page one', async () => {
+    const cover = buildCover()
+    mockFindAll.mockResolvedValue(coversPage([cover]))
+
+    await renderWithProviders(<AdminCoversScreen />)
+    await screen.findByText(cover.fileName)
+    expect(mockFindAll).toHaveBeenLastCalledWith('', 0, 'uploadedAt', 'desc')
+
+    await act(async () => {
+      await fireEvent.press(screen.getByLabelText('По убыванию'))
+    })
+
+    await waitFor(() => expect(mockFindAll).toHaveBeenLastCalledWith('', 0, 'uploadedAt', 'asc'))
+    expect(screen.getByLabelText('По возрастанию')).toBeTruthy()
   })
 
   test('uploads an image, creates the cover and navigates to it', async () => {

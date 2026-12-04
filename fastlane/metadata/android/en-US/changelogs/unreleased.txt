@@ -4,6 +4,6 @@ Search: tablet keys
 Lists/history: flat, 24dp, cap
 Bar/mini-player: scroll, text
 Web: keys; prod deep links
-Admin: covers (labels/search/sort/editor), tools
+Admin: covers (labels/search/sort/direction/editor), tools
 Playlist: instant open/return
 Covers: strip+zoom-to-fullscreen, wider scrollbars, per-field regen, themed icons, cache

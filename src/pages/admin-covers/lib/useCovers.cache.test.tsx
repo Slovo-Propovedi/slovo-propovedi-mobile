@@ -27,7 +27,7 @@ const CACHE_RECORD_KEY = 'sessionCache:adminCoversPage'
 const CACHED_FIRST = 'cached-first'
 const SECOND = 'second'
 const VALID_COLOR = '#123456'
-const DEFAULT_KEY = coversPageCacheKey('', 'uploadedAt')
+const DEFAULT_KEY = coversPageCacheKey('', 'uploadedAt', 'desc')
 
 // Zod-valid ids and colours: the session cache re-parses every page at the
 // read boundary, so faker's literal `^#RRGGBB$` colours and free-form ids
@@ -124,7 +124,10 @@ describe('useCovers cache', () => {
   })
 
   test('keys the cache by query and sort combination', async () => {
-    await seedCache(coversPageCacheKey('Пасха', 'name'), makePage([buildCover('searched')], 1))
+    await seedCache(
+      coversPageCacheKey('Пасха', 'name', 'asc'),
+      makePage([buildCover('searched')], 1),
+    )
     const sortedPage = deferred<ReturnType<typeof makePage>>()
     mockFetchPage
       .mockResolvedValueOnce(makePage([buildCover('default')], 1))
@@ -137,9 +140,10 @@ describe('useCovers cache', () => {
     await act(async () => {
       result.current.setSearch('Пасха')
     })
-    await waitFor(() => expect(mockFetchPage).toHaveBeenCalledWith('Пасха', 0, 'uploadedAt'), {
-      timeout: 2000,
-    })
+    await waitFor(
+      () => expect(mockFetchPage).toHaveBeenCalledWith('Пасха', 0, 'uploadedAt', 'desc'),
+      { timeout: 2000 },
+    )
 
     await act(async () => {
       result.current.setSortBy('name')
@@ -164,12 +168,14 @@ describe('useCovers cache', () => {
         label: null,
         primaryColor: null,
       })
-      await coversPageCache.fetchThrough(`q${index}|uploadedAt`, async () => makePage([cover], 1))
+      await coversPageCache.fetchThrough(`q${index}|uploadedAt|desc`, async () =>
+        makePage([cover], 1),
+      )
     }
     await flushWrites()
 
-    await expect(coversPageCache.read('q0|uploadedAt')).resolves.toBeUndefined()
-    await expect(coversPageCache.read('q50|uploadedAt')).resolves.toBeDefined()
+    await expect(coversPageCache.read('q0|uploadedAt|desc')).resolves.toBeUndefined()
+    await expect(coversPageCache.read('q50|uploadedAt|desc')).resolves.toBeDefined()
   })
 
   test('appends the next page on top of the cached first page', async () => {
@@ -188,7 +194,7 @@ describe('useCovers cache', () => {
       await result.current.loadMore()
     })
 
-    expect(mockFetchPage).toHaveBeenLastCalledWith('', 1, 'uploadedAt')
+    expect(mockFetchPage).toHaveBeenLastCalledWith('', 1, 'uploadedAt', 'desc')
     expect(coverNames(result.current.covers)).toEqual([CACHED_FIRST, SECOND])
     expect(result.current.hasMore).toBe(false)
 
