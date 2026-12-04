@@ -70,6 +70,10 @@ describe('playlistFormState', () => {
       expect(dto.description).toBeNull()
     })
 
+    test('sends a whitespace-only description as null', () => {
+      expect(buildCreatePlaylistDto({ ...BASE_VALUES, description: '   ' }).description).toBeNull()
+    })
+
     test('sends the attached coverId', () => {
       const dto = buildCreatePlaylistDto({ ...BASE_VALUES, coverId: 'cover-1' })
 

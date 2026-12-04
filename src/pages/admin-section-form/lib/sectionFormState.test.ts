@@ -89,6 +89,10 @@ describe('sectionFormState', () => {
       expect(dto.description).toBeNull()
     })
 
+    test('sends a whitespace-only description as null', () => {
+      expect(buildCreateSectionDto({ ...BASE_VALUES, description: '   ' }).description).toBeNull()
+    })
+
     test('parses a numeric itemsRows and leaves an empty one as null', () => {
       expect(buildCreateSectionDto({ ...BASE_VALUES, itemsRows: '3' }).itemsRows).toEqual(3)
       expect(buildCreateSectionDto({ ...BASE_VALUES, itemsRows: '' }).itemsRows).toBeNull()

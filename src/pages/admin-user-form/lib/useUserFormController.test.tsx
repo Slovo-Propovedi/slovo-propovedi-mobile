@@ -65,6 +65,30 @@ describe('useUserFormController', () => {
     expect(mockBack).toHaveBeenCalled()
   })
 
+  test('create trims surrounding whitespace in free-text fields', async () => {
+    const { result } = await renderHookWithProviders(() =>
+      useUserFormController({ mode: 'create' }),
+    )
+
+    await act(async () => {
+      result.current.onChange('name', `  ${NAME}  `)
+      result.current.onChange('email', EMAIL)
+      result.current.onChange('username', '  newlogin  ')
+      result.current.onChange('password', 'secret123')
+    })
+    await act(async () => {
+      await result.current.save()
+    })
+
+    expect(mockCreate).toHaveBeenCalledWith({
+      email: EMAIL,
+      name: NAME,
+      password: 'secret123',
+      role: 'user',
+      username: 'newlogin',
+    })
+  })
+
   test('create blocks a password shorter than 8 characters', async () => {
     const { result } = await renderHookWithProviders(() =>
       useUserFormController({ mode: 'create' }),

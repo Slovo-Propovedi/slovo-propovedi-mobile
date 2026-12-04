@@ -153,6 +153,19 @@ describe('buildCreateSermonDto', () => {
     })
   })
 
+  test('trims surrounding whitespace but keeps inner spaces of free text', () => {
+    const dto = buildCreateSermonDto(
+      baseValues({ description: '  Сила  веры  ', title: '  Сила веры  ' }),
+    )
+
+    expect(dto.title).toBe('Сила веры')
+    expect(dto.description).toBe('Сила  веры')
+  })
+
+  test('sends a whitespace-only description as null', () => {
+    expect(buildCreateSermonDto(baseValues({ description: '   ' })).description).toBeNull()
+  })
+
   test('sends the attached coverId', () => {
     const dto = buildCreateSermonDto(baseValues({ coverId: 'cover-1' }))
 

@@ -53,6 +53,22 @@ describe('useFlagFormController', () => {
     expect(mockBack).toHaveBeenCalled()
   })
 
+  test('create trims surrounding whitespace in key and title', async () => {
+    const { result } = await renderHookWithProviders(() =>
+      useFlagFormController({ mode: 'create' }),
+    )
+
+    await act(async () => {
+      result.current.onChange('key', '  study  ')
+      result.current.onChange('title', '  Учиться  ')
+    })
+    await act(async () => {
+      await result.current.save()
+    })
+
+    expect(mockCreate).toHaveBeenCalledWith({ key: 'study', title: 'Учиться' })
+  })
+
   test('create enables the flag with a follow-up update when toggled on', async () => {
     const { result } = await renderHookWithProviders(() =>
       useFlagFormController({ mode: 'create' }),
