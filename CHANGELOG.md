@@ -23,6 +23,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The cover editor's change-image action is now an icon-only button overlaid on the preview's top-right corner instead of a labelled row under the image
 - The fullscreen cover preview and BlurHash preview close from a round glass island in the top-right, matching the sampling controls instead of a plain dark circle
+- Fullscreen cover previews (cover zoom, BlurHash and the eyedropper) now close only via the glass X or `Esc` on web — a tap on the backdrop or the image no longer dismisses them, Android hardware back keeps working; the BlurHash fullscreen preview also gains pinch-zoom, pan and double-tap through the same zoomable base as the cover viewer
+- The cover editor's change-image overlay now uses the shared glass island of the sampling controls and the fullscreen X, with a theme-aware icon/spinner instead of a plain dark translucent circle; its glyph grows inside the unchanged touch target
+- The eyedropper's bottom zoom island now dodges the finger like the confirm/cancel island: it slides horizontally toward the screen side with more free space and returns to bottom-centre when the finger leaves
+- The cover editor's «Линейная интерполяция» toggle now uses the same theme-aware switch recipe as the Offline header caching toggle instead of an orange track with a platform-default thumb
 - The admin covers catalog opens from its cached first page instantly and without a spinner, then revalidates in the background: the cache is keyed by the current search and sort (up to 50 combinations), a failed revalidation keeps the cached grid and the first open on the default search shows it too
 - Playlists open instantly and return from the «Слушать» tab without refetching: the caller hands the already-loaded cover, colour and sermon list to the detail screen so content paints on the first frame, per-playlist snapshots are cached for later opens and revalidated quietly in the background, and returning from another tab no longer re-reads storage, re-resolves the playlist or re-scans the audio cache
 - Focusing the playlist search field with text already in it now selects the whole query (the same mechanism as the search page field), and the first caret move releases the selection so later taps place the caret normally
@@ -46,6 +50,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The cover eyedropper reads colours only from the drawn image: a letterbox or off-band touch hides the floating colour square, reads no backdrop colour and cannot commit a stale sample on release
+- The zoom scrollbars stay legible over any artwork: the track flips with the theme's image backdrop (dark on white, light on black) and the thumb uses the shared glass surface, so the two layers never melt into each other
+- The cover editor's zoom settling no longer crashes the UI thread (`Tried to synchronously call a Remote Function`): the pan re-clamp now runs through the worklet `clampPanToViewport` instead of a plain JS helper
+- User passwords are no longer trimmed: creation and the password-change dialog send the value exactly as typed and validate its raw length, so surrounding spaces are part of the credential
 - The glass island icons in the cover eyedropper and fullscreen viewers now follow the theme — black in the light theme, white in the dark — instead of disappearing into their own glass
 - Preparing the colour for one row no longer spins both pipettes: the busy state is keyed to the row that is actually preparing
 - The fullscreen eyedropper no longer crashes on touch: the floating colour square's default finger gap is a literal inside the worklet, so the UI thread no longer throws `Property 'SQUARE_GAP' doesn't exist`

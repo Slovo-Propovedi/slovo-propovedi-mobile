@@ -1,9 +1,4 @@
-Playlist: hero, glass, search; keys; faster lists
-Player: opaque sheet
-Search: tablet keys
-Lists/history: flat, 24dp, cap
-Bar/mini-player: scroll, text
-Web: keys; prod deep links
-Admin: covers (labels/search/sort/direction/editor), tools
-Playlist: instant open/return
-Covers: strip+zoom-to-fullscreen, wider scrollbars, per-field regen, themed icons, cache
+Covers: glass buttons/thumb, X/Esc close, BlurHash pinch, off-image sampling, themed backdrop/scrollbars, zoom-island dodge, themed linear switch
+Admin: cover labels/search/sort, raw passwords, faster lists
+Playlist: hero/glass/search, instant open
+Player: opaque sheet; Web: keys, prod links
