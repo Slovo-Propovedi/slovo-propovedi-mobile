@@ -22,7 +22,13 @@ export const useNearViewport = (enabled: boolean) => {
     if (!enabled || !canObserve || isNear) return
 
     const node: unknown = ref.current
-    if (!(node instanceof Element)) return
+    if (!(node instanceof Element)) {
+      // Practically unreachable with react-native-web, but a ref target that is
+      // not a DOM Element keeps the eager load, mirroring the no-IO branch.
+      // eslint-disable-next-line react-hooks-extra/no-direct-set-state-in-use-effect -- eager fallback for an unobservable node
+      setIsNear(true)
+      return
+    }
 
     const observer = new IntersectionObserver(
       entries => {

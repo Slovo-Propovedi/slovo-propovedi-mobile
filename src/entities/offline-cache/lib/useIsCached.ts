@@ -50,9 +50,6 @@ export const useIsCached = (audioUrl: null | string, cacheTrigger?: number): boo
   }))
   useEffect(() => {
     if (!url) return
-    // Reatom attaches the listener to the cache read in this effect; without the
-    // read the subscription misses later action-driven updates of the registry.
-    ctx.get(cachedUrlsAtom)
     const readOverlay = () => {
       const hit = Object.hasOwn(ctx.get(cachedUrlsAtom), url)
       setOverlaySnapshot(prev => (prev.url === url && prev.hit === hit ? prev : { hit, url }))
