@@ -2,7 +2,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import Animated, { type SharedValue, useSharedValue, withTiming } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { type PixelPoint, type SamplingBuffer } from '../lib/samplingBuffer'
-import { zoomIslandDodgeX } from '../lib/samplingDodge'
+import { DODGE_DURATION, islandDodgeTargets, resetIslandDodges } from '../lib/samplingDodge'
 import {
   pointInRect,
   type Rect,
@@ -16,12 +16,12 @@ import { SamplingSquare } from './SamplingSquare'
 import { samplingStyles } from './samplingStyles'
 
 const FALLBACK_COLOR = '#ffffff'
-const DODGE_DURATION = 160
 
 // Fullscreen sampling surface: the floating square and the two glass islands
 // dodge the finger, while scale and pan travel with every touch so the pixel is
 // read through the displayed transform. Only touches inside the DRAWN image are
-// sampled; letterbox and off-band points are backdrop, never a colour source.
+// sampled, so only those dodge the islands; letterbox and off-band points are
+// backdrop, never a colour source.
 export const EyedropperLayer = ({
   buffer,
   dodge,
@@ -82,15 +82,18 @@ export const EyedropperLayer = ({
     squareTop.value = origin.top
     hasFinger.value = overImage ? 1 : 0
 
-    const overIsland = pointInRect(x, y, islandHome)
-    const nextDodge = overIsland ? 1 : 0
-    if (dodge.value !== nextDodge) dodge.value = withTiming(nextDodge, { duration: DODGE_DURATION })
-
-    // The bottom zoom island dodges horizontally toward the freer screen side.
-    const overZoomIsland = pointInRect(x, y, zoomIslandRect)
-    const nextZoomDodge = overZoomIsland
-      ? zoomIslandDodgeX(x, zoomIslandRect, screenWidth, SAMPLING_MARGIN)
-      : 0
+    // Both islands dodge only over the drawn image: a backdrop touch has
+    // nothing to sample, so there they target home; recomputed every move.
+    const { top, zoom: nextZoomDodge } = islandDodgeTargets(
+      x,
+      y,
+      overImage,
+      islandHome,
+      zoomIslandRect,
+      screenWidth,
+      SAMPLING_MARGIN,
+    )
+    if (dodge.value !== top) dodge.value = withTiming(top, { duration: DODGE_DURATION })
     if (zoomIslandDodge.value !== nextZoomDodge)
       zoomIslandDodge.value = withTiming(nextZoomDodge, { duration: DODGE_DURATION })
 
@@ -112,6 +115,7 @@ export const EyedropperLayer = ({
     })
     .onEnd(() => {
       'worklet'
+      resetIslandDodges(dodge, zoomIslandDodge)
       scheduleOnRN(finish)
     })
   /* eslint-enable react-hooks/immutability -- end of the intentional gesture callback block */

@@ -30,6 +30,13 @@ const WIDE_BUFFER: SamplingBuffer = {
   width: 4,
 }
 
+// On the 200×100 surface the full-screen buffer leaves both island homes over
+// the image: these points land off the islands, on the zoom island and on the
+// top island respectively.
+const OFF_ISLANDS_IMAGE_POINT = { x: 10, y: 20 }
+const ZOOM_ISLAND_IMAGE_POINT = { x: 30, y: 50 }
+const TOP_ISLAND_IMAGE_POINT = { x: 150, y: 20 }
+
 const ZOOMED_POINT = { x: 175, y: 25 }
 const ZOOMED_COLOR = '#0000ff'
 const ZOOMED_PIXEL = { x: 2, y: 0 }
@@ -229,18 +236,91 @@ describe('<CoverSamplingOverlay>', () => {
     expect(hasFinger.value).toBe(0)
   })
 
-  test('dodges the zoom island away from the finger and returns it home', async () => {
+  // Both islands at home on the 200×100 surface: the top one at 64..184 ×
+  // 16..72, the zoom one at 20..180 × 28..84. The 2×1 buffer fills the screen.
+  test('dodges both islands per move while the finger is over the image', async () => {
     await renderOverlay()
     await layOutSurface()
 
+    const topDodge = sharedValues[0]
     const zoomDodge = sharedValues[4]
+
+    await runPan('onBegin', OFF_ISLANDS_IMAGE_POINT)
+    expect(topDodge.value).toBe(0)
     expect(zoomDodge.value).toBe(0)
 
-    // The bottom island sits at 20..180 × 28..84 on the 200×100 test surface.
+    // Mid-drag (no release): the zoom island dodges as soon as the finger
+    // reaches its home zone over the image.
+    await runPan('onUpdate', ZOOM_ISLAND_IMAGE_POINT)
+    expect(zoomDodge.value).not.toBe(0)
+    expect(topDodge.value).toBe(0)
+
+    // Still one drag: moving onto the top island dodges it and returns the
+    // zoom island home without a release.
+    await runPan('onUpdate', TOP_ISLAND_IMAGE_POINT)
+    expect(topDodge.value).toBe(1)
+    expect(zoomDodge.value).toBe(0)
+
+    await runPan('onUpdate', OFF_ISLANDS_IMAGE_POINT)
+    expect(topDodge.value).toBe(0)
+    expect(zoomDodge.value).toBe(0)
+  })
+
+  // The square buffer leaves a letterbox outside x 50..150 at 1×, so a point
+  // over an island can still sit on the backdrop.
+  test('keeps both islands home while the finger is over the backdrop', async () => {
+    await renderOverlay({ samplingBuffer: SQUARE_BUFFER })
+    await layOutSurface()
+
+    const topDodge = sharedValues[0]
+    const zoomDodge = sharedValues[4]
+
+    // x=170 is letterbox and lies over both island homes.
+    await runPan('onBegin', { x: 170, y: 30 })
+    expect(topDodge.value).toBe(0)
+    expect(zoomDodge.value).toBe(0)
+
+    // Moving onto the image dodges the islands again.
+    await runPan('onUpdate', { x: 100, y: 50 })
+    expect(zoomDodge.value).not.toBe(0)
+    expect(topDodge.value).toBe(1)
+
+    // Leaving the image behind the zoom island returns it home, not the finger.
+    await runPan('onUpdate', { x: 30, y: 50 })
+    expect(zoomDodge.value).toBe(0)
+  })
+
+  test('does not dodge over the letterbox still present at zoom', async () => {
+    await renderOverlay({ samplingBuffer: SQUARE_BUFFER })
+    await layOutSurface()
+
+    await fireEvent.press(screen.getByLabelText(ZOOM_IN_LABEL))
+    expect(screen.getByText('1.5x')).toBeTruthy()
+
+    const zoomDodge = sharedValues[4]
+
+    // At 1.5× the image starts at x=25: x=22 is backdrop over the zoom island.
+    await runPan('onBegin', { x: 22, y: 50 })
+    expect(zoomDodge.value).toBe(0)
+
+    // x=30 maps inside the enlarged image, so the island dodges.
+    await runPan('onUpdate', { x: 30, y: 50 })
+    expect(zoomDodge.value).not.toBe(0)
+  })
+
+  test('returns both islands home when the gesture ends', async () => {
+    await renderOverlay()
+    await layOutSurface()
+
+    const topDodge = sharedValues[0]
+    const zoomDodge = sharedValues[4]
+
     await runPan('onBegin', { x: 100, y: 50 })
+    expect(topDodge.value).toBe(1)
     expect(zoomDodge.value).not.toBe(0)
 
-    await runPan('onBegin', { x: 100, y: 10 })
+    await runPan('onEnd', { x: 100, y: 50 })
+    expect(topDodge.value).toBe(0)
     expect(zoomDodge.value).toBe(0)
   })
 

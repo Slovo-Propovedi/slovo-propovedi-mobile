@@ -50,6 +50,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The cover eyedropper's glass islands no longer run away while the finger is on the backdrop: both the confirm/cancel island and the zoom island dodge on every move only while the touch maps onto the drawn image, and return home when the finger leaves the image or the drag ends
 - The cover eyedropper reads colours only from the drawn image: a letterbox or off-band touch hides the floating colour square, reads no backdrop colour and cannot commit a stale sample on release
 - The zoom scrollbars stay legible over any artwork: the track flips with the theme's image backdrop (dark on white, light on black) and the thumb uses the shared glass surface, so the two layers never melt into each other
 - The cover editor's zoom settling no longer crashes the UI thread (`Tried to synchronously call a Remote Function`): the pan re-clamp now runs through the worklet `clampPanToViewport` instead of a plain JS helper
