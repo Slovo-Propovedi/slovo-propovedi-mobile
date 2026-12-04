@@ -46,9 +46,7 @@ describe('useScreenTransitionTracking', () => {
       ctx,
     })
 
-    await act(async () => {
-      unmount()
-    })
+    await unmount()
 
     expect(mockUnsubscribe).toHaveBeenCalledTimes(1)
     expect(ctx.get(isScreenTransitioningAtom)).toBe(false)

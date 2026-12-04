@@ -186,9 +186,7 @@ describe('useVoiceInput (web)', () => {
       })
       const recognition = latestRecognition()
 
-      await act(async () => {
-        unmount()
-      })
+      await unmount()
 
       expect(recognition.abort).toHaveBeenCalledTimes(1)
     } finally {
@@ -200,9 +198,7 @@ describe('useVoiceInput (web)', () => {
     const { restoreWindow, unmount } = await renderWebVoiceInput()
 
     try {
-      await act(async () => {
-        unmount()
-      })
+      await unmount()
 
       expect(fakeRecognitionInstances).toHaveLength(0)
     } finally {

@@ -640,9 +640,7 @@ describe('<PlaylistBottomSheet>', () => {
     await act(async () => {
       mockOnChange?.(0)
     })
-    await act(async () => {
-      unmount()
-    })
+    await unmount()
     await fireNudge()
 
     expect(mockScrollToIndex).not.toHaveBeenCalled()

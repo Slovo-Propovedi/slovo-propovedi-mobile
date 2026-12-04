@@ -259,9 +259,7 @@ describe('<Modal> web Escape handling', () => {
 
       expect(getListenerCount()).toBe(1)
 
-      await act(async () => {
-        unmount()
-      })
+      await unmount()
 
       expect(getListenerCount()).toBe(0)
     } finally {

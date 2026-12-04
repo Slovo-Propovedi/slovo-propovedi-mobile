@@ -311,9 +311,7 @@ describe('usePullToRefreshGesture', () => {
     if (!gesture) throw new Error('gesture not captured')
 
     await attachNodes(gesture, wrapper, createStyleNode(), createStyleNode())
-    await act(async () => {
-      unmount()
-    })
+    await unmount()
 
     expect(wrapper.removeEventListener).toHaveBeenCalledWith('touchstart', expect.any(Function))
     expect(wrapper.removeEventListener).toHaveBeenCalledWith('touchend', expect.any(Function))
