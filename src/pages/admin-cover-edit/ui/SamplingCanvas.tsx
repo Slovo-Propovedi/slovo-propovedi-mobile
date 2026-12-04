@@ -7,10 +7,11 @@ import { SamplingImage } from './SamplingImage'
 import { ZoomScrollbars } from './ZoomScrollbars'
 
 /**
- * The contain-fitted cover frame of the fullscreen sampling overlay: the zoomed
- * image, the sampling gesture layer above it and the scrollbars once zoomed.
- * Clips both the strip mode's bottom-aligned image and the scaled content.
- * @param props - Displayed region, scroll state and sampling handlers.
+ * The fullscreen sampling canvas: the contain frame can be scaled beyond its 1×
+ * bounds and panned across the whole screen, while the sampling gesture, the
+ * floating square and the scrollbars work in screen coordinates. Only the
+ * screen clips the drawn image — not the contain frame.
+ * @param props - Displayed region, screen size, scroll state and sampling handlers.
  * @param props.buffer - Buffer describing the displayed region.
  * @param props.dodge - 0 when the finger is away from the sampling island.
  * @param props.initialColor - Color shown before the first sample.
@@ -21,9 +22,13 @@ import { ZoomScrollbars } from './ZoomScrollbars'
  * @param props.panY - Vertical pan offset shared with the image.
  * @param props.rect - Contain-fitted frame in screen coordinates.
  * @param props.sample - Precise 1×1 sampler used on release.
+ * @param props.zoomScale - Target scale of the current step, for bar visibility.
  * @param props.scrollbars - Whether the zoom scrollbars are visible.
+ * @param props.screenHeight - Screen height.
+ * @param props.screenWidth - Screen width.
  * @param props.uri - Original cover URI.
  * @param props.zoom - Current zoom scale shared with the image.
+ * @param props.zoomIslandRect - Screen bounds of the bottom zoom island.
  */
 export const SamplingCanvas = ({
   buffer,
@@ -36,9 +41,13 @@ export const SamplingCanvas = ({
   panY,
   rect,
   sample,
+  screenHeight,
+  screenWidth,
   scrollbars,
   uri,
   zoom,
+  zoomIslandRect,
+  zoomScale,
 }: {
   buffer: SamplingBuffer
   dodge: SharedValue<number>
@@ -50,24 +59,23 @@ export const SamplingCanvas = ({
   panY: SharedValue<number>
   rect: Rect
   sample: (pixel: PixelPoint) => Promise<null | string>
+  screenHeight: number
+  screenWidth: number
   scrollbars: boolean
   uri: string
   zoom: SharedValue<number>
+  zoomIslandRect: Rect
+  zoomScale: number
 }) => (
-  <View
-    style={[
-      styles.frame,
-      { height: rect.height, left: rect.left, top: rect.top, width: rect.width },
-    ]}
-  >
+  <View style={StyleSheet.absoluteFill}>
     <SamplingImage
       uri={uri}
       mode={mode}
       zoom={zoom}
       panX={panX}
       panY={panY}
+      rect={rect}
       buffer={buffer}
-      width={rect.width}
     />
     <EyedropperLayer
       zoom={zoom}
@@ -77,25 +85,24 @@ export const SamplingCanvas = ({
       buffer={buffer}
       sample={sample}
       islandHome={islandHome}
-      imageOffsetY={rect.top}
-      imageOffsetX={rect.left}
-      containerWidth={rect.width}
+      screenWidth={screenWidth}
+      screenHeight={screenHeight}
       initialColor={initialColor}
       onColorChange={onColorChange}
-      containerHeight={rect.height}
     />
     {scrollbars ? (
       <ZoomScrollbars
         zoom={zoom}
         panX={panX}
         panY={panY}
-        containerWidth={rect.width}
-        containerHeight={rect.height}
+        zoomScale={zoomScale}
+        islandRect={islandHome}
+        contentWidth={rect.width}
+        contentHeight={rect.height}
+        viewportWidth={screenWidth}
+        viewportHeight={screenHeight}
+        zoomIslandRect={zoomIslandRect}
       />
     ) : null}
   </View>
 )
-
-const styles = StyleSheet.create({
-  frame: { overflow: 'hidden', position: 'absolute' },
-})

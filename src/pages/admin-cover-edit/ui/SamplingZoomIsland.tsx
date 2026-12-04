@@ -2,7 +2,8 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { Text, View } from 'react-native'
 import { GlassIsland, IconButton } from 'shared/ui'
 import { useTheme } from 'shared/ui/theme'
-import { formatZoom, ZOOM_STEPS, zoomIslandLeft } from '../lib/samplingZoom'
+import { type Rect } from '../lib/samplingGeometry'
+import { formatZoom, ZOOM_STEPS } from '../lib/samplingZoom'
 import { samplingStyles } from './samplingStyles'
 
 const ZOOM_OUT_LABEL = 'Уменьшить'
@@ -13,22 +14,20 @@ const ICON_SIZE = 22
  * Bottom-centre zoom island of the sampling overlay: [−] scale [+]. The top-right
  * sampling island never shares this position, so the two can stay static and
  * apart. Stays fixed (no finger dodge) as requested; the floating colour square
- * keeps its own edge flips if the finger drags near it.
+ * keeps its own edge flips if the finger drags near it. Its screen rect is also
+ * the scrollbars' lower limit.
  * @param props - Current step and step handler.
+ * @param props.islandRect - Screen bounds of the capsule.
  * @param props.onStep - Moves one step through {@link ZOOM_STEPS}.
- * @param props.screenWidth - Overlay width, used to centre the capsule.
  * @param props.stepIndex - Current index in {@link ZOOM_STEPS}.
- * @param props.bottom - Distance from the overlay's bottom edge.
  */
 export const SamplingZoomIsland = ({
-  bottom,
+  islandRect,
   onStep,
-  screenWidth,
   stepIndex,
 }: {
-  bottom: number
+  islandRect: Rect
   onStep: (direction: -1 | 1) => void
-  screenWidth: number
   stepIndex: number
 }) => {
   const { currentTheme, isLight } = useTheme()
@@ -36,7 +35,7 @@ export const SamplingZoomIsland = ({
   const isMax = stepIndex === ZOOM_STEPS.length - 1
 
   return (
-    <View style={[samplingStyles.islandHost, { bottom, left: zoomIslandLeft(screenWidth) }]}>
+    <View style={[samplingStyles.islandHost, { left: islandRect.left, top: islandRect.top }]}>
       <GlassIsland isLight={isLight} hostStyle={samplingStyles.zoomIsland}>
         <IconButton
           disabled={isMin}

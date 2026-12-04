@@ -6,4 +6,4 @@ Bar/mini-player: scroll, text
 Web: keys; prod deep links
 Admin: covers (labels/search/sort/editor), tools
 Playlist: instant open/return
-Covers: strip+zoom, scrollbars, per-field regen, themed icons, cache
+Covers: strip+zoom-to-fullscreen, wider scrollbars, per-field regen, themed icons, cache

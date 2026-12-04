@@ -79,6 +79,31 @@ describe('useLiveSampling', () => {
     expect(onColorChange).toHaveBeenLastCalledWith('#0000ff')
   })
 
+  test('samples the old letterbox once zoom makes the image cover the screen', async () => {
+    const square = {
+      data: Uint8Array.from([255, 0, 0, 255]),
+      height: 1,
+      sourceHeight: 1,
+      sourceLeft: 0,
+      sourceTop: 0,
+      sourceWidth: 1,
+      width: 1,
+    }
+    // 1×1 source on a 200×100 screen rests in a 100×100 contain rect centred at
+    // x 50..150, so x=10 sits on the letterbox at 1× but over the image at 2×.
+    const { onColorChange, result } = await renderLiveSampling({
+      containerHeight: 100,
+      containerWidth: 200,
+      samplingBuffer: square,
+    })
+
+    result.current.move(10, 50)
+    expect(onColorChange).not.toHaveBeenCalled()
+
+    result.current.move(10, 50, 2)
+    expect(onColorChange).toHaveBeenLastCalledWith('#ff0000')
+  })
+
   test('offsets a strip pixel into source coordinates before the precise crop', async () => {
     const strip = { ...buffer, sourceHeight: 1, sourceTop: 9 }
     const { result, sample } = await renderLiveSampling({

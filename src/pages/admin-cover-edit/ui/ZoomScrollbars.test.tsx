@@ -6,6 +6,7 @@ import { ZoomScrollbars } from './ZoomScrollbars'
 const { __gestureMock } = jest.requireMock('react-native-gesture-handler') as {
   __gestureMock: {
     pan: (index?: number) => Record<string, unknown>
+    pans: () => Record<string, unknown>[]
     reset: () => void
   }
 }
@@ -13,19 +14,28 @@ const { __gestureMock } = jest.requireMock('react-native-gesture-handler') as {
 const VERTICAL = 0
 const HORIZONTAL = 1
 const SLOP_ALONG_BAR = 16
+const ISLAND_RECT = { height: 56, left: 224, top: 16, width: 160 }
+const ZOOM_ISLAND_RECT = { height: 56, left: 120, top: 328, width: 160 }
+const CONTENT = { height: 300, width: 300 }
+const VIEWPORT = { height: 400, width: 400 }
 
-const renderBars = async () => {
+const renderBars = async (zoomScale = 2) => {
   const panX = makeMutable(0)
   const panY = makeMutable(0)
-  const zoom = makeMutable(2)
+  const zoom = makeMutable(zoomScale)
 
   await renderWithProviders(
     <ZoomScrollbars
       panX={panX}
       panY={panY}
       zoom={zoom}
-      containerWidth={200}
-      containerHeight={100}
+      zoomScale={zoomScale}
+      islandRect={ISLAND_RECT}
+      contentWidth={CONTENT.width}
+      contentHeight={CONTENT.height}
+      viewportWidth={VIEWPORT.width}
+      viewportHeight={VIEWPORT.height}
+      zoomIslandRect={ZOOM_ISLAND_RECT}
     />,
   )
 
@@ -53,7 +63,9 @@ describe('<ZoomScrollbars>', () => {
 
     await drag(VERTICAL, { translationY: 15 })
 
-    expect(panY.value).toBe(-37.5)
+    // 2× of the 200 pt content spans 400 pt; 15 pt of thumb travel is ~38 pt of pan.
+    expect(panY.value).toBeCloseTo(-38.14, 1)
+    expect(panY.value).toBeGreaterThanOrEqual(-200)
   })
 
   test('drags the horizontal thumb and clamps at the edge', async () => {
@@ -62,6 +74,12 @@ describe('<ZoomScrollbars>', () => {
     await drag(HORIZONTAL, { translationX: 90 })
 
     expect(panX.value).toBe(-100)
+  })
+
+  test('omits an axis with nothing to scroll', async () => {
+    await renderBars(1)
+
+    expect(__gestureMock.pans()).toHaveLength(0)
   })
 
   // RNGH's touch slop is part of translationX/Y at activation, so the thumb

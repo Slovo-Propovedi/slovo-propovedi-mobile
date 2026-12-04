@@ -60,6 +60,22 @@ const buffer: SamplingBuffer = {
 
 const STRIP_BUFFER: SamplingBuffer = { ...buffer, sourceTop: 9 }
 
+// 2×2 buffer: red, green / blue, white. In a 200×100 screen its contain rect is
+// 100×100 centred at x 50..150, so x=10 is letterbox at 1× and image at 2×.
+const SQUARE_BUFFER: SamplingBuffer = {
+  data: Uint8Array.from([255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 255, 255]),
+  height: 2,
+  sourceHeight: 2,
+  sourceLeft: 0,
+  sourceTop: 0,
+  sourceWidth: 2,
+  width: 2,
+}
+const LETTERBOX_POINT = { x: 10, y: 50 }
+const SQUARE_GREEN = '#00ff00'
+const SQUARE_WHITE = '#ffffff'
+const BOTTOM_LEFT_PIXEL = { x: 0, y: 1 }
+
 const renderOverlay = async ({
   initialColor = '#123456',
   mode = 'full',
@@ -306,5 +322,47 @@ describe('<CoverSamplingOverlay>', () => {
 
     await fireEvent.press(screen.getByLabelText(CONFIRM_LABEL))
     expect(onConfirm).toHaveBeenCalledWith(ZOOMED_COLOR)
+  })
+
+  test('samples a letterboxed point once zoom makes the image cover the screen', async () => {
+    const { onConfirm, sample } = await renderOverlay({ samplingBuffer: SQUARE_BUFFER })
+    await layOutSurface()
+
+    await runPan('onBegin', LETTERBOX_POINT)
+    await runPan('onEnd', LETTERBOX_POINT)
+    expect(sample).not.toHaveBeenCalled()
+
+    await fireEvent.press(screen.getByLabelText(ZOOM_IN_LABEL))
+    await fireEvent.press(screen.getByLabelText(ZOOM_IN_LABEL))
+    expect(screen.getByText('2x')).toBeTruthy()
+
+    await runPan('onBegin', LETTERBOX_POINT)
+    await runPan('onEnd', LETTERBOX_POINT)
+
+    // The 2× image extends over the 1× letterbox: the point now reads bottom-left.
+    expect(sample).toHaveBeenCalledWith(BOTTOM_LEFT_PIXEL)
+
+    await fireEvent.press(screen.getByLabelText(CONFIRM_LABEL))
+    expect(onConfirm).toHaveBeenCalledWith(LIVE_COLOR)
+  })
+
+  test('pans across the full screen and samples the scrolled pixel', async () => {
+    const { onConfirm } = await renderOverlay({ samplingBuffer: SQUARE_BUFFER })
+    await layOutSurface()
+
+    await runPan('onBegin', { x: 100, y: 99 })
+    expect(onConfirm).not.toHaveBeenCalled()
+
+    await fireEvent.press(screen.getByLabelText(ZOOM_IN_LABEL))
+    await fireEvent.press(screen.getByLabelText(ZOOM_IN_LABEL))
+
+    // The 2× content is 200 pt tall in a 100 pt screen, so the pan limit is 50.
+    sharedValues[2].value = 50
+    await runPan('onBegin', { x: 100, y: 99 })
+    await runPan('onEnd', { x: 100, y: 99 })
+
+    await fireEvent.press(screen.getByLabelText(CONFIRM_LABEL))
+    expect(onConfirm).toHaveBeenCalledWith(SQUARE_GREEN)
+    expect(onConfirm).not.toHaveBeenCalledWith(SQUARE_WHITE)
   })
 })

@@ -8,19 +8,21 @@ import { SamplingZoomIsland } from './SamplingZoomIsland'
 const ZOOM_OUT_LABEL = 'Уменьшить'
 const ZOOM_IN_LABEL = 'Увеличить'
 
+const ZOOM_ISLAND = { height: 56, left: 120, top: 728, width: 160 }
+
 const renderThemedIsland = (theme: ThemeColors, isLight: boolean) =>
   render(
     <ThemeContext.Provider
       value={{ currentTheme: theme, isLight, themeMode: isLight ? 'light' : 'dark' }}
     >
-      <SamplingZoomIsland bottom={16} stepIndex={0} screenWidth={400} onStep={jest.fn()} />
+      <SamplingZoomIsland stepIndex={0} onStep={jest.fn()} islandRect={ZOOM_ISLAND} />
     </ThemeContext.Provider>,
   )
 
 const renderIsland = async (stepIndex: number) => {
   const onStep = jest.fn()
   await renderWithProviders(
-    <SamplingZoomIsland bottom={16} onStep={onStep} screenWidth={400} stepIndex={stepIndex} />,
+    <SamplingZoomIsland onStep={onStep} stepIndex={stepIndex} islandRect={ZOOM_ISLAND} />,
   )
 
   return { onStep }

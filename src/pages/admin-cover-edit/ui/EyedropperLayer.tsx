@@ -19,35 +19,32 @@ const DODGE_DURATION = 160
 // top-left corner, while the pan worklet also tells the sampling island when the
 // finger is on its home rect so the whole capsule can slide out of the way. The
 // current zoom scale and scrollbar pan travel with every touch so the pixel is
-// read through the displayed transform; the square itself stays in screen
-// space.
+// read through the displayed transform; both the square and the gesture work in
+// screen coordinates, so the square flips at the screen edges rather than the
+// contain frame.
 export const EyedropperLayer = ({
   buffer,
-  containerHeight,
-  containerWidth,
   dodge,
-  imageOffsetX,
-  imageOffsetY,
   initialColor,
   islandHome,
   onColorChange,
   panX,
   panY,
   sample,
+  screenHeight,
+  screenWidth,
   zoom,
 }: {
   buffer: SamplingBuffer
-  containerHeight: number
-  containerWidth: number
   dodge: SharedValue<number>
-  imageOffsetX: number
-  imageOffsetY: number
   initialColor: string
   islandHome: Rect
   onColorChange: (color: string) => void
   panX: SharedValue<number>
   panY: SharedValue<number>
   sample: (pixel: PixelPoint) => Promise<null | string>
+  screenHeight: number
+  screenWidth: number
   zoom: SharedValue<number>
 }) => {
   const squareLeft = useSharedValue(0)
@@ -57,8 +54,8 @@ export const EyedropperLayer = ({
   const { finish, move } = useLiveSampling({
     buffer,
     color,
-    containerHeight,
-    containerWidth,
+    containerHeight: screenHeight,
+    containerWidth: screenWidth,
     onColorChange,
     sample,
   })
@@ -66,13 +63,13 @@ export const EyedropperLayer = ({
   /* eslint-disable react-hooks/immutability -- intentional: gesture worklets mutate shared values; never during render */
   const track = (x: number, y: number) => {
     'worklet'
-    const origin = squareOriginFor(x, y, SQUARE_SIZE, SQUARE_SIZE, containerWidth, containerHeight)
+    const origin = squareOriginFor(x, y, SQUARE_SIZE, SQUARE_SIZE, screenWidth, screenHeight)
 
     squareLeft.value = origin.left
     squareTop.value = origin.top
     hasFinger.value = 1
 
-    const overIsland = pointInRect(x + imageOffsetX, y + imageOffsetY, islandHome)
+    const overIsland = pointInRect(x, y, islandHome)
     const nextDodge = overIsland ? 1 : 0
     if (dodge.value !== nextDodge) dodge.value = withTiming(nextDodge, { duration: DODGE_DURATION })
 

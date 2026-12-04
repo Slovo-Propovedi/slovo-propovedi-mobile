@@ -55,13 +55,14 @@ export const containRect = (
  * right-handed default: the square's bottom-right corner anchors near it).
  * Each edge is handled independently: at the top edge the square flips below
  * the finger, at the left edge it flips to the right. The result is clamped so
- * the square never leaves the image.
- * @param fingerX - Finger x within the image.
- * @param fingerY - Finger y within the image.
+ * the square never leaves the visible viewport (the whole screen, not the
+ * contain frame — a zoomed image can fill the screen far beyond it).
+ * @param fingerX - Finger x on screen.
+ * @param fingerY - Finger y on screen.
  * @param squareWidth - Floating square width.
  * @param squareHeight - Floating square height.
- * @param imageWidth - Displayed image width.
- * @param imageHeight - Displayed image height.
+ * @param viewportWidth - Screen width.
+ * @param viewportHeight - Screen height.
  * @param gap - Distance kept between the finger and the square.
  */
 export const squareOriginFor = (
@@ -69,8 +70,8 @@ export const squareOriginFor = (
   fingerY: number,
   squareWidth: number,
   squareHeight: number,
-  imageWidth: number,
-  imageHeight: number,
+  viewportWidth: number,
+  viewportHeight: number,
   gap = 12,
 ): SquareOrigin => {
   'worklet'
@@ -81,8 +82,8 @@ export const squareOriginFor = (
   const top = defaultTop < 0 ? fingerY + gap : defaultTop
 
   return {
-    left: Math.min(Math.max(left, 0), Math.max(0, imageWidth - squareWidth)),
-    top: Math.min(Math.max(top, 0), Math.max(0, imageHeight - squareHeight)),
+    left: Math.min(Math.max(left, 0), Math.max(0, viewportWidth - squareWidth)),
+    top: Math.min(Math.max(top, 0), Math.max(0, viewportHeight - squareHeight)),
   }
 }
 
