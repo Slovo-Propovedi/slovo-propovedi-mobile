@@ -25,7 +25,11 @@ export interface TracksListItemProps {
   backgroundColor?: string
   /** Hands the row's dropdown open/close controls to the owner (stable callback). */
   bindMenuOpener?: (controls: TrackListMenuControls) => void
-  /** BlurHash обложки; defaults to the sermon's nested cover when omitted. */
+  /**
+   * BlurHash обложки. Когда не передан или `null`, берётся из вложенной обложки
+   * проповеди — но только если строка показывает `sermon.artwork`, а не чужое
+   * изображение (обложку плейлиста в шторке плеера).
+   */
   blurhash?: null | string
   /**
    * Onboarding target ids for the built-in cache action row, keyed by toggle
@@ -35,9 +39,15 @@ export interface TracksListItemProps {
   cacheActionOnboardingTargetIds?: { add: string; remove: string }
   /** Кэш-состояние строки, посчитанное вызывающим слоем через entities/offline-cache. */
   cacheState: TrackCacheState
-  /** Original cover height; defaults to the sermon's nested cover when omitted. */
+  /**
+   * Original cover height. Когда не передан или `null`, берётся из вложенной
+   * обложки проповеди — только когда строка показывает `sermon.artwork`.
+   */
   imageHeight?: null | number
-  /** Original cover width; defaults to the sermon's nested cover when omitted. */
+  /**
+   * Original cover width. Когда не передан или `null`, берётся из вложенной
+   * обложки проповеди — только когда строка показывает `sermon.artwork`.
+   */
   imageWidth?: null | number
   isAudioPlaying?: boolean
   isPlaying: boolean

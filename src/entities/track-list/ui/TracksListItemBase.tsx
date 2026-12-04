@@ -65,6 +65,11 @@ export const TracksListItemBase = ({
     sermon === undefined || variant === 'playlist' ? undefined : (
       <FavoriteSermonButton sermon={sermon} style={tracksListStyles.dotsButton} />
     )
+  // The sermon cover fallback belongs only to a row that shows the sermon's own
+  // artwork: a row showing another image (the playlist cover in the player
+  // sheet) must not borrow the sermon's BlurHash or dimensions.
+  const showsSermonArtwork = Boolean(artwork) && artwork === sermon?.artwork
+  const sermonCover = showsSermonArtwork ? sermon?.cover : undefined
 
   return (
     <>
@@ -99,10 +104,10 @@ export const TracksListItemBase = ({
           favoriteButton={favoriteButton}
           backgroundColor={backgroundColor}
           renderMenuButton={renderMenuButton}
-          blurhash={blurhash ?? sermon?.cover?.blurhash}
+          blurhash={blurhash ?? sermonCover?.blurhash}
           isSermonCachingEnabled={isSermonCachingEnabled}
-          imageWidth={imageWidth ?? sermon?.cover?.imageWidth}
-          imageHeight={imageHeight ?? sermon?.cover?.imageHeight}
+          imageWidth={imageWidth ?? sermonCover?.imageWidth}
+          imageHeight={imageHeight ?? sermonCover?.imageHeight}
         />
       </PressableButton>
 

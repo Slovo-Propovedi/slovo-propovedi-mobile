@@ -39,6 +39,25 @@ let mockLastMenuAnchor: { height: number; width: number; x: number; y: number } 
 let mockLastCacheDisabled: boolean | undefined = undefined
 let mockLastSermonCachingEnabled: boolean | undefined = undefined
 
+interface MockCoverProps {
+  blurhash?: null | string
+  imageHeight?: null | number
+  imageWidth?: null | number
+  uri?: null | string
+}
+const mockCoverProps: MockCoverProps[] = []
+
+jest.mock('shared/ui/cover-image', () => {
+  const React = jest.requireActual('react')
+  const { View } = jest.requireActual('react-native')
+  const CoverImage = (props: MockCoverProps) => {
+    mockCoverProps.push(props)
+    return React.createElement(View, { testID: 'cover-image' })
+  }
+
+  return { CoverImage }
+})
+
 jest.mock('./TracksListItemContextMenu', () => ({
   TracksListItemContextMenu: (props: {
     anchor: { height: number; width: number; x: number; y: number } | null
@@ -82,6 +101,18 @@ const SERMON: SermonData = {
   title: TEST_TITLE,
 }
 
+const COVERED_SERMON: SermonData = {
+  ...SERMON,
+  artwork: 'https://example.com/sermon.jpg',
+  cover: {
+    blurhash: 'sermon-blurhash',
+    bottomColor: null,
+    imageHeight: 1200,
+    imageWidth: 800,
+    primaryColor: null,
+  },
+}
+
 // Fixed geometry returned by the mocked View.prototype.measureInWindow
 const MOCK_MEASURE_WINDOW_X = 200
 const MOCK_MEASURE_WINDOW_Y = 300
@@ -102,6 +133,7 @@ const renderItem = async (props?: Partial<React.ComponentProps<typeof TracksList
 describe('<TracksListItem>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockCoverProps.length = 0
     mockLastMenuAnchor = null
     mockLastCacheDisabled = undefined
     mockLastSermonCachingEnabled = undefined
@@ -288,6 +320,32 @@ describe('<TracksListItem>', () => {
     await renderItem({ sermon: SERMON })
 
     expect(screen.getByLabelText(FAVORITE_BUTTON_LABEL)).toBeTruthy()
+  })
+
+  test('falls back to the sermon cover when the row shows the sermon artwork', async () => {
+    await renderItem({ artwork: COVERED_SERMON.artwork, sermon: COVERED_SERMON })
+
+    expect(mockCoverProps.at(-1)).toMatchObject({
+      blurhash: 'sermon-blurhash',
+      imageHeight: 1200,
+      imageWidth: 800,
+      uri: COVERED_SERMON.artwork,
+    })
+  })
+
+  test('does not pair another artwork with the sermon cover placeholder', async () => {
+    await renderItem({
+      artwork: 'https://example.com/playlist.jpg',
+      blurhash: null,
+      sermon: COVERED_SERMON,
+    })
+
+    expect(mockCoverProps.at(-1)).toMatchObject({
+      uri: 'https://example.com/playlist.jpg',
+    })
+    expect(mockCoverProps.at(-1)?.blurhash).toBeUndefined()
+    expect(mockCoverProps.at(-1)?.imageWidth).toBeUndefined()
+    expect(mockCoverProps.at(-1)?.imageHeight).toBeUndefined()
   })
 
   test('does not render the favorites heart without a sermon', async () => {
