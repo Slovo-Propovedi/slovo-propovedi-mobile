@@ -5,6 +5,7 @@ import { type TracksListData } from './usePlaylistNavigationOptions'
 const ITEM: TracksListData[number] = {
   artwork: null,
   audioUrl: 'https://example.com/1.mp3',
+  blurhash: null,
   id: 'sermon-1',
   sermon: { artist: 'Автор', artwork: null, id: 'sermon-1', title: 'Проповедь' },
   subtitle: '',

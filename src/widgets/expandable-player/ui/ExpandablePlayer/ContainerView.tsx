@@ -91,7 +91,13 @@ export const ContainerView = ({
         ]}
       >
         <Animated.View style={[styles.backgroundContainer, backgroundImageStyle]}>
-          <CoverImage eager transition={0} uri={audio.artwork} style={styles.backgroundImage} />
+          <CoverImage
+            eager
+            transition={0}
+            uri={audio.artwork}
+            style={styles.backgroundImage}
+            blurhash={audio.cover?.blurhash}
+          />
         </Animated.View>
         {expanded && <StatusBar style='light' />}
         {isFullscreenContentMounted && (

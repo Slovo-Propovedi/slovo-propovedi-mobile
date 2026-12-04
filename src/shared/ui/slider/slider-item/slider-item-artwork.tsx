@@ -18,6 +18,7 @@ import { TitleOnIconCard } from './title-on-icon-card'
 export const SliderItemArtwork = ({
   artwork,
   artworkIcon,
+  blurhash,
   cardDescription,
   conditionSize,
   descriptionBackgroundStyle,
@@ -32,6 +33,8 @@ export const SliderItemArtwork = ({
 }: {
   artwork: null | string | undefined
   artworkIcon?: ReactNode
+  /** BlurHash обложки: заглушка, пока картинка грузится. */
+  blurhash?: null | string
   cardDescription?: string
   conditionSize: number
   descriptionBackgroundStyle?: SliderItemTextBackgroundStyle
@@ -84,6 +87,7 @@ export const SliderItemArtwork = ({
     return (
       <CoverImage
         uri={artwork}
+        blurhash={blurhash}
         style={[styles.imageBackground, { borderRadius: radius, height: imageHeight }]}
       >
         {overlay}

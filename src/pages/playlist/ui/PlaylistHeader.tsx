@@ -14,6 +14,7 @@ import { PlaylistHeroGradient } from './PlaylistHeroGradient'
  * The block itself stays transparent: the page background owns the palette color.
  * @param props - Playlist metadata, palette and the composed controls row.
  * @param props.artwork - Playlist artwork URI, or null/undefined without artwork.
+ * @param props.blurhash - Playlist cover BlurHash shown while the artwork loads.
  * @param props.controls - Composed hero controls row.
  * @param props.description - Playlist description, if any.
  * @param props.headerImageHeight - Capped visible hero cover height.
@@ -23,6 +24,7 @@ import { PlaylistHeroGradient } from './PlaylistHeroGradient'
  */
 export const PlaylistHeader = ({
   artwork,
+  blurhash,
   controls,
   description,
   headerImageHeight,
@@ -31,6 +33,8 @@ export const PlaylistHeader = ({
   title,
 }: {
   artwork: null | string | undefined
+  /** Playlist cover BlurHash for the hero while the artwork loads. */
+  blurhash?: null | string
   controls: ReactElement
   description?: string
   headerImageHeight: number
@@ -44,6 +48,7 @@ export const PlaylistHeader = ({
     <View>
       <PlaylistHeroCover
         artwork={artwork}
+        blurhash={blurhash}
         height={headerImageHeight}
         reserveHeight={reserveHeight}
       />

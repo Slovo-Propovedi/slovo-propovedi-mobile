@@ -39,12 +39,14 @@ export interface PlaylistSearchScreenState {
  * a filter never changes what «add all to offline» would download.
  * @param sermons - Full sermon list of the opened playlist.
  * @param artwork - Playlist artwork URI, used as the row artwork fallback.
+ * @param playlistBlurhash - Playlist cover BlurHash, the fallback row placeholder.
  * @param playlistId - Playlist id, selecting the empty-state message.
  * @returns Track rows, header measurements, the empty message and the pill item.
  */
 export const usePlaylistSearchScreen = (
   sermons: SermonData[],
   artwork: null | string,
+  playlistBlurhash: null | string | undefined,
   playlistId: string,
 ): PlaylistSearchScreenState => {
   const { filteredSermons, isFilterActive, isQueryEmpty } = usePlaylistSearchFilter(sermons)
@@ -77,13 +79,18 @@ export const usePlaylistSearchScreen = (
     }
   }, [resetSearchFieldFocus])
 
-  const allTracksData = useMemo(() => buildTracksListData(sermons, artwork), [sermons, artwork])
+  const allTracksData = useMemo(
+    () => buildTracksListData(sermons, artwork, playlistBlurhash),
+    [sermons, artwork, playlistBlurhash],
+  )
   // An empty query returns the very same array, so reuse the full row set
   // instead of mapping every sermon a second time on each open.
   const tracksListData = useMemo(
     () =>
-      filteredSermons === sermons ? allTracksData : buildTracksListData(filteredSermons, artwork),
-    [allTracksData, artwork, filteredSermons, sermons],
+      filteredSermons === sermons
+        ? allTracksData
+        : buildTracksListData(filteredSermons, artwork, playlistBlurhash),
+    [allTracksData, artwork, filteredSermons, playlistBlurhash, sermons],
   )
   const emptyMessage = isFilterActive
     ? NOTHING_FOUND_MESSAGE

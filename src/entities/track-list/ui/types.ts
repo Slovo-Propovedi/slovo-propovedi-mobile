@@ -25,6 +25,8 @@ export interface TracksListItemProps {
   backgroundColor?: string
   /** Hands the row's dropdown open/close controls to the owner (stable callback). */
   bindMenuOpener?: (controls: TrackListMenuControls) => void
+  /** BlurHash обложки; defaults to the sermon's nested cover when omitted. */
+  blurhash?: null | string
   /**
    * Onboarding target ids for the built-in cache action row, keyed by toggle
    * direction: `add` while the row is not cached, `remove` while it is. Plain data,

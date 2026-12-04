@@ -14,6 +14,7 @@ import { type TracksListItemVariant } from './types'
  * @param props - Cover, cache/playback flags and the palette colors.
  * @param props.artwork - Cover URI, or null/undefined without artwork.
  * @param props.backgroundColor - Palette background for the inverted badge.
+ * @param props.blurhash - BlurHash placeholder shown while the artwork loads.
  * @param props.isAudioPlaying - Whether audio is really playing (sound bars).
  * @param props.isCached - Whether the sermon is cached offline.
  * @param props.isCompleted - Whether listening progress reached 1.
@@ -29,6 +30,7 @@ import { type TracksListItemVariant } from './types'
 export const TracksListAlbumArt = ({
   artwork,
   backgroundColor,
+  blurhash,
   isAudioPlaying,
   isCached,
   isCompleted,
@@ -43,6 +45,7 @@ export const TracksListAlbumArt = ({
 }: {
   artwork?: null | string
   backgroundColor?: string
+  blurhash?: null | string
   isAudioPlaying: boolean
   isCached: boolean
   isCompleted: boolean
@@ -67,6 +70,7 @@ export const TracksListAlbumArt = ({
     <View style={tracksListStyles.albumArtContainer}>
       <CoverImage
         uri={artwork}
+        blurhash={blurhash}
         testID='tracks-list-item-artwork'
         style={[
           tracksListStyles.albumArt,

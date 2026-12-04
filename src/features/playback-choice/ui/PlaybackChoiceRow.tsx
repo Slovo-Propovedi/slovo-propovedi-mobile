@@ -47,7 +47,11 @@ export const PlaybackChoiceRow = ({
         },
       ]}
     >
-      <CoverImage uri={playlist.artwork} style={styles.artwork} />
+      <CoverImage
+        uri={playlist.artwork}
+        style={styles.artwork}
+        blurhash={playlist.cover?.blurhash}
+      />
       <View style={styles.texts}>
         <Text numberOfLines={1} style={[styles.rowTitle, { color: currentTheme.text }]}>
           {playlist.title}

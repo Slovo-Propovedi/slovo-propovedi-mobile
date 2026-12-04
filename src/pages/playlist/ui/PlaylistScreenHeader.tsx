@@ -18,6 +18,7 @@ import { PlaylistPullBlock } from './PlaylistPullBlock'
  * anchor stay put.
  * @param props - Playlist metadata, palette, cache source and screen handlers.
  * @param props.artwork - Playlist artwork URI.
+ * @param props.blurhash - Playlist cover BlurHash shown while the artwork loads.
  * @param props.cacheStatus - Shared cache-status snapshot for the hero tracks.
  * @param props.contentPull - Downward translation driven by the active pull.
  * @param props.description - Playlist description, if any.
@@ -35,6 +36,7 @@ import { PlaylistPullBlock } from './PlaylistPullBlock'
  */
 export const PlaylistScreenHeader = ({
   artwork,
+  blurhash,
   cacheStatus,
   contentPull,
   description,
@@ -51,6 +53,8 @@ export const PlaylistScreenHeader = ({
   tracksData,
 }: {
   artwork: null | string | undefined
+  /** Playlist cover BlurHash for the hero while the artwork loads. */
+  blurhash?: null | string
   cacheStatus: PlaylistCacheStatus
   contentPull: SharedValue<number>
   description?: string
@@ -74,6 +78,7 @@ export const PlaylistScreenHeader = ({
       title={title}
       artwork={artwork}
       palette={palette}
+      blurhash={blurhash}
       description={description}
       reserveHeight={reserveHeight}
       headerImageHeight={headerImageHeight}

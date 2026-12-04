@@ -15,6 +15,8 @@ export const TracksListItemContent = forwardRef<
     artwork?: null | string
     /** Palette background for the playlist variant's inverted badge. */
     backgroundColor?: string
+    /** BlurHash placeholder shown while the row artwork loads. */
+    blurhash?: null | string
     dotsOnPress: () => void
     favoriteButton?: ReactElement
     isAudioPlaying: boolean
@@ -40,6 +42,7 @@ export const TracksListItemContent = forwardRef<
     {
       artwork,
       backgroundColor,
+      blurhash,
       dotsOnPress,
       favoriteButton,
       isAudioPlaying,
@@ -87,6 +90,7 @@ export const TracksListItemContent = forwardRef<
           theme={theme}
           artwork={artwork}
           variant={variant}
+          blurhash={blurhash}
           isCached={isCached}
           isQueued={isQueued}
           isPlaying={isPlaying}

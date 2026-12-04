@@ -43,12 +43,13 @@ export const SliderColumn = <D extends object>({
 }: SliderColumnProps<D>) => (
   <View style={{ width: cellWidth }}>
     <View style={styles.column}>
-      {column.map(({ artwork, artworkIcon, data, description, title }, itemIndex) => (
+      {column.map(({ artwork, artworkIcon, blurhash, data, description, title }, itemIndex) => (
         <SliderItem
           title={title}
           key={itemIndex}
           size={itemsSize}
           artwork={artwork}
+          blurhash={blurhash}
           transform={transform}
           cardWidth={cardWidth}
           testID={SLIDER_ITEM_ID}

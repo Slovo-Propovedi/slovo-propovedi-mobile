@@ -9,6 +9,7 @@ import { type ReactNode } from 'react'
 export interface PlaylistListItemData {
   artwork?: null | string
   artworkNode?: ReactNode
+  blurhash?: null | string
   id: string
   subtitle?: string
   title: string

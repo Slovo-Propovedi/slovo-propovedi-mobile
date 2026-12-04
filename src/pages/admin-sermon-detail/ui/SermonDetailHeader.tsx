@@ -21,7 +21,13 @@ export const SermonDetailHeader = ({ sermon }: { sermon: APITypes.SermonEntity }
   return (
     <View style={styles.header}>
       <View style={styles.artworkWrapper}>
-        <CoverImage eager uri={sermon.artwork} style={styles.artwork} imageStyle={styles.artwork} />
+        <CoverImage
+          eager
+          uri={sermon.artwork}
+          style={styles.artwork}
+          imageStyle={styles.artwork}
+          blurhash={sermon.cover?.blurhash}
+        />
         {coverId ? (
           <Pressable
             style={styles.coverEdit}

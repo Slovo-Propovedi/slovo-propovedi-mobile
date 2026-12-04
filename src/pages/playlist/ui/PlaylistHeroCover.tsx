@@ -21,20 +21,30 @@ const COVER_BLUR_RADIUS = 24
  * artwork (`IMAGE_PLACEHOLDER`) goes through the same blur.
  * @param props - Artwork URI, visible cover height and the top pull reserve.
  * @param props.artwork - Artwork URI, or null/undefined without artwork.
+ * @param props.blurhash - Playlist cover BlurHash shown while the artwork loads.
  * @param props.height - Visible cover height in dp.
  * @param props.reserveHeight - Cropped top band that fills the pull gap, in dp.
  */
 export const PlaylistHeroCover = ({
   artwork,
+  blurhash,
   height,
   reserveHeight,
 }: {
   artwork: null | string | undefined
+  /** Playlist cover BlurHash for the hero while the artwork loads. */
+  blurhash?: null | string
   height: number
   reserveHeight: number
 }) => (
   <View style={[styles.cover, { height: height + reserveHeight, marginTop: -reserveHeight }]}>
-    <CoverImage eager uri={artwork} style={styles.image} blurRadius={COVER_BLUR_RADIUS} />
+    <CoverImage
+      eager
+      uri={artwork}
+      blurhash={blurhash}
+      style={styles.image}
+      blurRadius={COVER_BLUR_RADIUS}
+    />
   </View>
 )
 

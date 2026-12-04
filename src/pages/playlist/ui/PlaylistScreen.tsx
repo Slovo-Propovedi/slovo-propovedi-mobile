@@ -63,7 +63,7 @@ export const PlaylistScreen = () => {
 
   const { cacheTrigger, currentAudio, isPlaying } = usePlaylistPlayerState()
   const { target: playAllTarget } = usePlaylistPlaybackTarget(playlist)
-  const search = usePlaylistSearchScreen(list, artwork, playlist.id)
+  const search = usePlaylistSearchScreen(list, artwork, playlist.cover?.blurhash, playlist.id)
   // One cache-status sweep per screen: the hero and the header menu share it.
   const cacheStatus = usePlaylistCacheStatus(search.allTracksData, cacheTrigger)
   const { handleHeaderLayout, handleScrollToList, listRef } =
@@ -116,6 +116,7 @@ export const PlaylistScreen = () => {
           cacheStatus={cacheStatus}
           description={description}
           statusBarStyle={statusBarStyle}
+          blurhash={playlist.cover?.blurhash}
           onHeaderLayout={handleHeaderLayout}
           onScrollToList={handleScrollToList}
           isPlayAllDisabled={playAllTarget === null}

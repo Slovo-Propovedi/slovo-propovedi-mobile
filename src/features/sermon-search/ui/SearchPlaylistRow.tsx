@@ -20,6 +20,7 @@ export const SearchPlaylistRow = memo(
       artwork={playlist.artwork}
       subtitle={playlist.description}
       onPress={() => onPress(playlist)}
+      blurhash={playlist.cover?.blurhash}
       artworkNode={
         playlist.artwork == null ? (
           <PlaylistLetterAvatar title={playlist.title} size={TRACK_LIST_ITEM_SIZES.albumArtSize} />

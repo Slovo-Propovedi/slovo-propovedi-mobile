@@ -12,6 +12,7 @@ import { type SliderItemProps, SliderItemSize, WhereIsSlideTitleLocated } from '
 export const SliderItem = ({
   artwork,
   artworkIcon,
+  blurhash,
   borderRadius,
   cardWidth,
   description,
@@ -52,6 +53,7 @@ export const SliderItem = ({
           title={title}
           radius={radius}
           artwork={artwork}
+          blurhash={blurhash}
           transform={transform}
           artworkIcon={artworkIcon}
           imageHeight={imageHeight}

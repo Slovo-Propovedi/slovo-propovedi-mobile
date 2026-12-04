@@ -22,6 +22,7 @@ const ListItemBaseComponent = ({
   artwork,
   artworkNode,
   badges,
+  blurhash,
   drag,
   dragLabel = DEFAULT_DRAG_LABEL,
   isActive = false,
@@ -37,6 +38,8 @@ const ListItemBaseComponent = ({
   artwork?: null | string
   artworkNode?: ReactNode
   badges?: ReactNode
+  /** BlurHash placeholder shown while the artwork loads. */
+  blurhash?: null | string
   drag?: () => void
   dragLabel?: string
   isActive?: boolean
@@ -60,7 +63,9 @@ const ListItemBaseComponent = ({
     <View style={isSurface ? styles.body : styles.cardBody}>
       <View style={styles.header}>
         {artworkNode ??
-          (artwork == null ? null : <ListItemArtwork uri={artwork} variant={variant} />)}
+          (artwork == null ? null : (
+            <ListItemArtwork uri={artwork} variant={variant} blurhash={blurhash} />
+          ))}
         <View style={styles.texts}>
           {movingTitle ? (
             <MovingText text={title} style={titleStyle} />

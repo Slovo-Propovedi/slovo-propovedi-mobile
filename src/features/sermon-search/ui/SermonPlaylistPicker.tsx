@@ -42,7 +42,11 @@ export const SermonPlaylistPicker = ({
       <Text style={[styles.title, { color: currentTheme.text }]}>{TITLE}</Text>
       {playlists.map(playlist => (
         <PressableButton key={playlist.id} style={styles.row} onPress={() => onSelect(playlist)}>
-          <CoverImage uri={playlist.artwork} style={styles.artwork} />
+          <CoverImage
+            uri={playlist.artwork}
+            style={styles.artwork}
+            blurhash={playlist.cover?.blurhash}
+          />
           <Text numberOfLines={1} style={[styles.rowTitle, { color: currentTheme.text }]}>
             {playlist.title}
           </Text>

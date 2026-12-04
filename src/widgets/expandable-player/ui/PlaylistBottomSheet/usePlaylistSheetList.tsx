@@ -10,6 +10,7 @@ import { useSheetMenuActions } from './useSheetMenuActions'
 
 export interface TrackListItemData {
   artwork?: null | string
+  blurhash?: null | string
   id: string
   sermon: SermonShape
   subtitle?: string
@@ -50,6 +51,7 @@ export const usePlaylistSheetList = ({
     () =>
       playlist.sermons.map(sermon => ({
         artwork: playlist.artwork,
+        blurhash: playlist.cover?.blurhash ?? null,
         id: sermon.id,
         sermon,
         subtitle: formatSermonReference({
@@ -95,6 +97,7 @@ export const usePlaylistSheetList = ({
         audioUrl={item.url}
         sermon={item.sermon}
         artwork={item.artwork}
+        blurhash={item.blurhash}
         subtitle={item.subtitle}
         cacheTrigger={cacheTrigger}
         isPlaying={currentAudioId === item.id}

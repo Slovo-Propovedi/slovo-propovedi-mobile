@@ -41,7 +41,12 @@ export const CoverPickerModal = ({
         accessibilityLabel={caption}
         onPress={() => onSelect(cover)}
       >
-        <CoverImage uri={cover.fileUrl} style={styles.gridImage} imageStyle={styles.gridImage} />
+        <CoverImage
+          uri={cover.fileUrl}
+          style={styles.gridImage}
+          blurhash={cover.blurhash}
+          imageStyle={styles.gridImage}
+        />
         <Text numberOfLines={2} style={[styles.coverCaption, { color: currentTheme.text }]}>
           {caption}
         </Text>

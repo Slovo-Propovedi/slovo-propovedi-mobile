@@ -32,7 +32,12 @@ export const MiniPlayerTrackInfo = ({
 
   return (
     <View style={[miniStyles.miniTrackInfo, style]}>
-      <CoverImage eager uri={audio.artwork} style={miniStyles.miniCover} />
+      <CoverImage
+        eager
+        uri={audio.artwork}
+        style={miniStyles.miniCover}
+        blurhash={audio.cover?.blurhash}
+      />
       <View style={miniStyles.miniTextContainer}>
         <MovingText
           fadeEdge

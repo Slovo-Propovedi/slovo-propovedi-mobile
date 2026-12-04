@@ -13,6 +13,7 @@ import { FONT_SIZES, INDENTS, RADIUSES, useTheme } from 'shared/ui/theme'
  * @param root0 - Row props.
  * @param root0.artwork - Cover URI; omitted rows (preachers) keep the track row height via a min-height text column.
  * @param root0.artworkNode - Custom artwork node (e.g. A letter tile) rendered in the artwork slot.
+ * @param root0.blurhash - BlurHash placeholder shown while the artwork loads.
  * @param root0.onPress - Row press handler.
  * @param root0.rowGutter - Optional horizontal gutter overriding the default 12dp margin.
  * @param root0.subtitle - Optional playlist-style secondary line.
@@ -21,6 +22,7 @@ import { FONT_SIZES, INDENTS, RADIUSES, useTheme } from 'shared/ui/theme'
 export const SearchListItem = ({
   artwork,
   artworkNode,
+  blurhash,
   onPress,
   rowGutter,
   subtitle,
@@ -28,6 +30,8 @@ export const SearchListItem = ({
 }: {
   artwork?: null | string
   artworkNode?: ReactNode
+  /** BlurHash placeholder shown while the row artwork loads. */
+  blurhash?: null | string
   onPress: () => void
   rowGutter?: number
   subtitle?: string
@@ -43,7 +47,7 @@ export const SearchListItem = ({
       {artworkNode ? (
         <View style={styles.artworkSpacer}>{artworkNode}</View>
       ) : artwork == null ? null : (
-        <CoverImage uri={artwork} style={styles.artwork} />
+        <CoverImage uri={artwork} blurhash={blurhash} style={styles.artwork} />
       )}
       <View style={styles.texts}>
         <Text numberOfLines={1} style={[styles.title, { color: currentTheme.text }]}>

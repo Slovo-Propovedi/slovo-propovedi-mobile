@@ -5,9 +5,11 @@ import { createListItemBaseStyles } from './styles'
 import { type ListItemVariant } from './types'
 
 export const ListItemArtwork = ({
+  blurhash,
   uri,
   variant,
 }: {
+  blurhash?: null | string
   uri: null | string
   variant: ListItemVariant
 }) => {
@@ -16,6 +18,10 @@ export const ListItemArtwork = ({
   const styles = createListItemBaseStyles(currentTheme, baseWidth)
 
   return (
-    <CoverImage uri={uri} style={variant === 'card' ? styles.cardArtwork : styles.surfaceArtwork} />
+    <CoverImage
+      uri={uri}
+      blurhash={blurhash}
+      style={variant === 'card' ? styles.cardArtwork : styles.surfaceArtwork}
+    />
   )
 }

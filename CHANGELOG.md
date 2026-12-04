@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Covers show their server BlurHash while the image loads instead of a grey skeleton: sliders, playlist lists and detail rows/hero, sermon rows in every list (search, preacher, history, offline, player sheet, mini/fullscreen player) and admin cover surfaces decode the hash once per shape and swap to the real image without a shift; items without a hash keep the theme skeleton
 - Adds an admin covers catalog keyed by cover UUID with an upload flow and a cover editor: server-computed colors, editable HEX/palette/eyedropper colours, BlurHash component settings with a local preview and recalculation, and image replacement that keeps the cover id; the old media catalog is split into covers and a tools screen (file search plus orphan cleanup)
 - Admin covers gain a human-readable label with search across label and file name: the catalog paginates with infinite scroll, a debounced search and sorting by upload date, name or UUID with an asc/desc direction toggle, tiles show the label with a file-name fallback, the editor can set or clear the label, and sermon/playlist cover pickers can attach an existing cover straight from search
 - Playlist screen: pulling the list down from the top reveals a glass search pill under the top-bar islands that filters the tracks by title or artist as you type, keeps the filter while the list scrolls, and clears back to the full list with one tap

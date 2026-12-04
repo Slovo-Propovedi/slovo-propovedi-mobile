@@ -25,6 +25,7 @@ import { type PlaylistSearchScreenState } from './usePlaylistSearchScreen'
  * header, the track list, the in-page search pill and the screen dialogs.
  * @param props - Hero metadata, list wiring and palette-derived page colors.
  * @param props.artwork - Playlist artwork URI.
+ * @param props.blurhash - Playlist cover BlurHash shown while the artwork loads.
  * @param props.cacheStatus - Shared cache-status snapshot for the hero tracks.
  * @param props.description - Playlist description, if any.
  * @param props.dialog - Screen confirmation dialog element.
@@ -44,6 +45,7 @@ import { type PlaylistSearchScreenState } from './usePlaylistSearchScreen'
  */
 export const PlaylistScreenContent = ({
   artwork,
+  blurhash,
   cacheStatus,
   description,
   dialog,
@@ -62,6 +64,7 @@ export const PlaylistScreenContent = ({
   title,
 }: {
   artwork: null | string | undefined
+  blurhash?: null | string
   cacheStatus: PlaylistCacheStatus
   description?: string
   dialog: ReactNode
@@ -104,6 +107,7 @@ export const PlaylistScreenContent = ({
               title={title}
               artwork={artwork}
               palette={palette}
+              blurhash={blurhash}
               playlistTitle={title}
               cacheStatus={cacheStatus}
               description={description}

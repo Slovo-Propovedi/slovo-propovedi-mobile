@@ -1,7 +1,8 @@
 import { Image, type ImageTransition } from 'expo-image'
-import { type ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
 import {
   type ImageStyle,
+  type LayoutChangeEvent,
   Platform,
   type StyleProp,
   StyleSheet,
@@ -9,6 +10,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { useTheme } from '../theme/ThemeContext/useTheme'
+import { useBlurhashPlaceholder } from './useBlurhashPlaceholder'
 import { useCoverLoadSlot } from './useCoverLoadSlot'
 import { useCoverSource } from './useCoverSource'
 import { useNearViewport } from './useNearViewport'
@@ -30,13 +32,16 @@ const getTransition = (duration: number): ImageTransition | number =>
 
 // Non-eager covers show the backend's card-size preview (falling back to the
 // original on error, see `useCoverSource`) and wait for a slot in the shared cover queue (at most 5 load at a
-// time) and, on web, until they come near the viewport; the skeleton background
-// shows meanwhile. Eager covers (player) skip both and load at high priority.
+// time) and, on web, until they come near the viewport; the theme skeleton (or a
+// decoded BlurHash, when the server sent one) shows meanwhile. Eager covers
+// (player) skip both and load at high priority.
 //
 // expo-image `Image` does not support children: it warns, drops them on web and
 // forwards them to the native image view on Android. Overlays are therefore rendered
 // as siblings above an absolutely-positioned image inside a clipping container.
 export const CoverImage = ({
+  aspectRatio,
+  blurhash,
   blurRadius,
   children,
   eager = false,
@@ -46,6 +51,10 @@ export const CoverImage = ({
   transition = 200,
   uri,
 }: {
+  /** Known target width/height; otherwise measured from the container layout. */
+  aspectRatio?: null | number
+  /** Server-computed cover BlurHash, painted under the image while it loads. */
+  blurhash?: null | string
   blurRadius?: number
   children?: ReactNode
   eager?: boolean
@@ -59,9 +68,40 @@ export const CoverImage = ({
   const cover = useCoverSource(uri, eager)
   const { isNear, ref } = useNearViewport(!eager)
   const slot = useCoverLoadSlot(!eager && isNear, cover.source)
+  const [measuredAspectRatio, setMeasuredAspectRatio] = useState<null | number>(null)
+  const isWaiting = !slot.isGranted && (eager || isNear)
+  // The preview must be shaped like the cover it will be swapped out of, so the
+  // same `cover` fit centres both layers and the swap does not jump. Interim
+  // source (0.24.5): the explicit prop or the measured container. Once the
+  // 0.24.6 CoverDto.imageWidth/imageHeight regen lands, call sites pass the
+  // ORIGINAL image aspect here; the decode cache already keys by hash+dims, so
+  // only this source changes.
+  const placeholderAspectRatio = aspectRatio ?? measuredAspectRatio
+  const placeholder = useBlurhashPlaceholder(blurhash, isWaiting, placeholderAspectRatio)
+  const handleLayout = (event: LayoutChangeEvent) => {
+    const { height, width } = event.nativeEvent.layout
+    if (height <= 0 || width <= 0) return
+
+    setMeasuredAspectRatio(width / height)
+  }
 
   return (
-    <View ref={ref} style={[styles.container, { backgroundColor: currentTheme.skeleton }, style]}>
+    <View
+      ref={ref}
+      onLayout={handleLayout}
+      style={[styles.container, { backgroundColor: currentTheme.skeleton }, style]}
+    >
+      {placeholder ? (
+        <Image
+          transition={0}
+          contentFit='cover'
+          cachePolicy='memory'
+          pointerEvents='none'
+          source={{ uri: placeholder }}
+          style={[StyleSheet.absoluteFill, imageStyle]}
+          testID={testID === undefined ? undefined : `${testID}-blurhash`}
+        />
+      ) : null}
       {(eager || slot.isGranted) && (
         <Image
           testID={testID}

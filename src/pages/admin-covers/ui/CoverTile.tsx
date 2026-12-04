@@ -31,7 +31,11 @@ export const CoverTile = ({
       accessibilityLabel={`Открыть обложку ${caption}`}
       style={[styles.tile, { backgroundColor: currentTheme.surface, width: size }]}
     >
-      <CoverImage uri={cover.fileUrl} style={[styles.tileImage, { height: size }]} />
+      <CoverImage
+        uri={cover.fileUrl}
+        blurhash={cover.blurhash}
+        style={[styles.tileImage, { height: size }]}
+      />
       <Text numberOfLines={2} style={[styles.tileName, { color: currentTheme.text }]}>
         {caption}
       </Text>

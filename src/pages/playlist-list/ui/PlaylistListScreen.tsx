@@ -14,6 +14,7 @@ import { resolveSectionFromCache } from '../lib/resolveSectionFromCache'
 
 const toPlaylistListItem = (playlist: PlaylistData): PlaylistListItemData => ({
   artwork: playlist.artwork,
+  blurhash: playlist.cover?.blurhash ?? null,
   id: playlist.id,
   subtitle: playlist.description,
   title: playlist.title,

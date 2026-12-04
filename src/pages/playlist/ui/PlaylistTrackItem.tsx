@@ -14,6 +14,7 @@ export const PlaylistTrackItem = memo(
     audioUrl,
     backgroundColor,
     bindMenuOpener,
+    blurhash,
     buildMenuActions,
     cacheActionOnboardingTargetIds,
     cacheTrigger,
@@ -35,6 +36,8 @@ export const PlaylistTrackItem = memo(
     /** Palette background color for the playlist variant's inverted badge. */
     backgroundColor?: string
     bindMenuOpener?: (controls: TrackListMenuControls) => void
+    /** BlurHash of the row artwork (sermon cover or playlist fallback). */
+    blurhash?: null | string
     /**
      * Builds the row's context menu. Kept as a stable callback so the memoized
      * row does not re-render for a freshly allocated actions array.
@@ -66,6 +69,7 @@ export const PlaylistTrackItem = memo(
         sermon={sermon}
         artwork={artwork}
         variant='playlist'
+        blurhash={blurhash}
         subtitle={subtitle}
         onPress={handlePress}
         textColor={textColor}

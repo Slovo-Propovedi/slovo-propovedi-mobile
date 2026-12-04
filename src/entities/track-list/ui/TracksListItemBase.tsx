@@ -17,6 +17,7 @@ export const TracksListItemBase = ({
   audioUrl,
   backgroundColor,
   bindMenuOpener,
+  blurhash,
   cacheActionOnboardingTargetIds,
   cacheState,
   isAudioPlaying = false,
@@ -96,6 +97,7 @@ export const TracksListItemBase = ({
           favoriteButton={favoriteButton}
           backgroundColor={backgroundColor}
           renderMenuButton={renderMenuButton}
+          blurhash={blurhash ?? sermon?.cover?.blurhash}
           isSermonCachingEnabled={isSermonCachingEnabled}
         />
       </PressableButton>

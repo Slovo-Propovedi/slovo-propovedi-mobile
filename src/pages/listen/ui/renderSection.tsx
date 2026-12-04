@@ -35,6 +35,7 @@ export const renderSection = ({
       whereIsSlideTitleLocated={mapWhereIsTitleLocated(section.whereIsSlideTitleLocated)}
       items={playlists.map(item => ({
         artwork: item.artwork,
+        blurhash: item.cover?.blurhash,
         data: item,
         description: item.description,
         title: item.title,

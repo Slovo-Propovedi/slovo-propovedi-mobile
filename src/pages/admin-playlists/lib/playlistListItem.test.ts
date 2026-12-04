@@ -1,4 +1,4 @@
-import { playlistsMocks } from 'shared/api/generated'
+import { coversMocks, playlistsMocks } from 'shared/api/generated'
 import { playlistListItemSchema, toPlaylistListItem } from './playlistListItem'
 
 const createPlaylist = () => playlistsMocks.getPlaylistControllerFindOneResponseMock()
@@ -15,12 +15,21 @@ describe('toPlaylistListItem', () => {
     expect(projected[0]).not.toHaveProperty('sermons')
     expect(Object.keys(projected[0]).sort()).toEqual([
       'artwork',
+      'blurhash',
       'createdAt',
       'id',
       'sectionsCount',
       'sermonsCount',
       'title',
     ])
+  })
+
+  test('carries the nested cover blurhash', () => {
+    const blurhash = 'LEHV6nWB2yk8pyo0adR*.7kCMdnj'
+    const playlist = createPlaylist()
+    playlist.cover = coversMocks.getCoversControllerFindOneResponseMock({ blurhash })
+
+    expect(toPlaylistListItem(playlist).blurhash).toBe(blurhash)
   })
 
   test('produces values accepted by the cache schema', () => {

@@ -17,6 +17,7 @@ const shared = (value: number) => ({ value }) as unknown as SharedValue<number>
 const buildTrack = (id: string, title: string): TracksListData[number] => ({
   artwork: null,
   audioUrl: undefined,
+  blurhash: null,
   id,
   sermon: { artist: 'Автор', artwork: null, id, title },
   subtitle: '',

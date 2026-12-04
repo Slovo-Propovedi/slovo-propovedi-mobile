@@ -29,6 +29,7 @@ export const PlaylistListItem = ({
       style={ROW_STYLE}
       title={item.title}
       artwork={item.artwork}
+      blurhash={item.blurhash}
       subtitle={item.subtitle}
       artworkNode={
         item.artworkNode ??

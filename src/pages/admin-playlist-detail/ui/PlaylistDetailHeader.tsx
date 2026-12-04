@@ -36,6 +36,7 @@ export const PlaylistDetailHeader = ({
           uri={playlist.artwork}
           style={styles.artwork}
           imageStyle={styles.artwork}
+          blurhash={playlist.cover?.blurhash}
         />
         {coverId ? (
           <Pressable

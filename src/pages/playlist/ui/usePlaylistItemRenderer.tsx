@@ -74,6 +74,7 @@ export const usePlaylistItemRenderer = ({
           isPlaying={isPlaying}
           textColor={textColor}
           artwork={item.artwork}
+          blurhash={item.blurhash}
           audioUrl={item.audioUrl}
           subtitle={item.subtitle}
           onPress={handlePressItem}
