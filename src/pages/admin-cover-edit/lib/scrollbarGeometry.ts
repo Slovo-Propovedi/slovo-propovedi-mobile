@@ -10,8 +10,8 @@ interface ThumbGeometry {
 // without a cross-axis halo (RNGH hands a touch to the topmost detector, so a
 // halo across the bar would swallow sampling; the halo runs along the track).
 export const SCROLLBAR_THICKNESS = 12
-// A hairline inset keeps the bar strictly inside the screen instead of hugging
-// the bezel; its inner edge lines up with the sampling island's right edge.
+// A hairline inset keeps the VERTICAL bar inside the screen; the horizontal bar
+// spans the full width by construction. Its inner edge lines up with the island.
 export const SCROLLBAR_SCREEN_INSET = 4
 // Mirrors INDENTS.lowest: the gap that keeps bars clear of both glass islands.
 export const SCROLLBAR_ISLAND_GAP = 4
@@ -23,7 +23,7 @@ export const SCROLLBAR_MIN_THUMB = 24
  * Screen bounds of one scrollbar track under the overflow model: the
  * horizontal bar spans the full screen width a few points above the zoom
  * island, the vertical bar fills the band between the top-right sampling island
- * and the horizontal bar. Both stay strictly inside the screen.
+ * and the horizontal bar and is inset from the right screen edge.
  * @param params - Bar axis and the screen/island rects it must avoid.
  * @param params.axis - Vertical bar on the right or horizontal bar at the bottom.
  * @param params.islandRect - Screen bounds of the top-right sampling island.
