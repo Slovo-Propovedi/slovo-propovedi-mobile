@@ -123,6 +123,11 @@ const buildSermons = (count: number, prefix: string) => {
 }
 
 describe('<AdminSermonsScreen>', () => {
+  // Async queries are awaited OUTSIDE act: RNTL's `findBy*` runs `waitFor`,
+  // which disables IS_REACT_ACT_ENVIRONMENT for its whole run while an
+  // enclosing act still holds React's act queue open. A state update landing
+  // in that window (e.g. the search debounce timer) is reported as an act
+  // race. Resolve the element first, then act on the interaction.
   beforeEach(() => {
     jest.clearAllMocks()
     mockTopInset = 24
@@ -198,8 +203,9 @@ describe('<AdminSermonsScreen>', () => {
 
     const { findByText } = await renderWithProviders(<AdminSermonsScreen />)
 
+    const row = await findByText('Сила веры')
     await act(async () => {
-      await fireEvent.press(await findByText('Сила веры'))
+      await fireEvent.press(row)
     })
 
     await waitFor(() =>
@@ -215,8 +221,9 @@ describe('<AdminSermonsScreen>', () => {
 
     const { findByLabelText } = await renderWithProviders(<AdminSermonsScreen />)
 
+    const createButton = await findByLabelText(CREATE_BUTTON_LABEL)
     await act(async () => {
-      await fireEvent.press(await findByLabelText(CREATE_BUTTON_LABEL))
+      await fireEvent.press(createButton)
     })
 
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/admin/sermons/create'))
@@ -245,11 +252,14 @@ describe('<AdminSermonsScreen>', () => {
 
     const { findAllByText, findByText, unmount } = await renderWithProviders(<AdminSermonsScreen />)
 
+    const currentSort = await findByText('По дате')
     await act(async () => {
-      await fireEvent.press(await findByText('По дате'))
+      await fireEvent.press(currentSort)
     })
+
+    const titleOption = (await findAllByText('По названию'))[0]
     await act(async () => {
-      await fireEvent.press((await findAllByText('По названию'))[0])
+      await fireEvent.press(titleOption)
     })
 
     await waitFor(() =>
@@ -258,7 +268,7 @@ describe('<AdminSermonsScreen>', () => {
       ),
     )
 
-    unmount()
+    await unmount()
   })
 
   test('reloads the first page when pulled to refresh', async () => {
@@ -294,10 +304,9 @@ describe('<AdminSermonsScreen>', () => {
       await fireEvent(getByTestId(LIST_TEST_ID), 'onEndReached')
     })
 
-    expect(await findByText(RETRY_LABEL)).toBeTruthy()
-
+    const retryRow = await findByText(RETRY_LABEL)
     await act(async () => {
-      await fireEvent.press(await findByText(RETRY_LABEL))
+      await fireEvent.press(retryRow)
     })
 
     await waitFor(() => expect(queryByText(RETRY_LABEL)).toBeNull())
@@ -305,7 +314,7 @@ describe('<AdminSermonsScreen>', () => {
     // (sermons.length) instead of the off-screen title.
     expect(await findByText('Всего: 21')).toBeTruthy()
 
-    unmount()
+    await unmount()
   })
 
   test('shows the upload icon button in the header', async () => {
