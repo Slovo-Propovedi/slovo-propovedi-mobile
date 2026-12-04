@@ -2,9 +2,9 @@ import { withTiming } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { clampPan } from './samplingZoom'
 
-export const MIN_ZOOM_SCALE = 1
+const MIN_ZOOM_SCALE = 1
 export const MAX_ZOOM_SCALE = 4
-export const DOUBLE_TAP_SCALE = 2
+const DOUBLE_TAP_SCALE = 2
 
 const clampScale = (scale: number): number =>
   Math.min(MAX_ZOOM_SCALE, Math.max(MIN_ZOOM_SCALE, scale))
