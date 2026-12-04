@@ -39,8 +39,10 @@ export const PasswordDialog = ({
   }
 
   const submit = async () => {
-    const value = password.trim()
-    if (value === '') {
+    // The password is an opaque credential: do not trim it before submission or
+    // validation. Only an all-whitespace value is treated as empty.
+    const value = password
+    if (value.trim() === '') {
       setError(EMPTY_ERROR)
       return
     }

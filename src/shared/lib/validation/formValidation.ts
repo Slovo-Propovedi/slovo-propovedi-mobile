@@ -32,11 +32,13 @@ export const maxItemsError = (count: number, max: number, label: string): string
 
 /**
  * Проверка пароля по границам спецификации (8–200 символов).
- * Пустая строка тоже нарушает минимум — вызывающий может проверить её отдельно.
+ * Длина считается по исходной строке: пароль — непрозрачное значение, его
+ * пробелы по краям не обрезаются. Пустая строка тоже нарушает минимум —
+ * вызывающий может проверить её отдельно.
  * @param value - Введённый пароль.
  */
 export const passwordError = (value: string): string => {
-  const length = value.trim().length
+  const length = value.length
   if (length < INPUT_LIMITS.user.passwordMin)
     return `Пароль должен содержать минимум ${INPUT_LIMITS.user.passwordMin} символов.`
   if (length > INPUT_LIMITS.user.passwordMax)

@@ -127,6 +127,75 @@ describe('useUserFormController', () => {
     expect(result.current.error).toBe('Пароль должен содержать не более 200 символов.')
   })
 
+  // Passwords are opaque: surrounding spaces are part of the credential and must
+  // reach the server untouched. The length check counts the raw value, so a
+  // 10-char padded password clears the 8-char minimum.
+  test('create submits a padded password as-is and counts its raw length', async () => {
+    const padded = '  secret  '
+    const { result } = await renderHookWithProviders(() =>
+      useUserFormController({ mode: 'create' }),
+    )
+
+    await act(async () => {
+      result.current.onChange('name', NAME)
+      result.current.onChange('email', EMAIL)
+      result.current.onChange('username', 'newlogin')
+      result.current.onChange('password', padded)
+    })
+    await act(async () => {
+      await result.current.save()
+    })
+
+    expect(mockCreate).toHaveBeenCalledWith({
+      email: EMAIL,
+      name: NAME,
+      password: padded,
+      role: 'user',
+      username: 'newlogin',
+    })
+  })
+
+  test('create counts the raw password length against the maximum', async () => {
+    // 200 real characters plus two padding spaces: 202 raw, 200 trimmed.
+    const padded = ` ${'a'.repeat(200)} `
+    const { result } = await renderHookWithProviders(() =>
+      useUserFormController({ mode: 'create' }),
+    )
+
+    await act(async () => {
+      result.current.onChange('name', NAME)
+      result.current.onChange('email', EMAIL)
+      result.current.onChange('username', 'newlogin')
+      result.current.onChange('password', padded)
+    })
+    await act(async () => {
+      await result.current.save()
+    })
+
+    expect(mockCreate).not.toHaveBeenCalled()
+    expect(result.current.error).toBe('Пароль должен содержать не более 200 символов.')
+  })
+
+  test('create blocks a short padded password', async () => {
+    const padded = ' short '
+    const { result } = await renderHookWithProviders(() =>
+      useUserFormController({ mode: 'create' }),
+    )
+
+    await act(async () => {
+      result.current.onChange('name', NAME)
+      result.current.onChange('email', EMAIL)
+      result.current.onChange('username', 'newlogin')
+      result.current.onChange('password', padded)
+    })
+    await act(async () => {
+      await result.current.save()
+    })
+
+    expect(mockCreate).not.toHaveBeenCalled()
+    expect(result.current.error).toBe('Пароль должен содержать минимум 8 символов.')
+  })
+
   test('create blocks submission while required fields are empty', async () => {
     const { result } = await renderHookWithProviders(() =>
       useUserFormController({ mode: 'create' }),
