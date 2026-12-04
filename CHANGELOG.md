@@ -55,6 +55,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The covers catalog keeps the chosen sort direction when the sort key changes: per-key server defaults apply until the first toggle, and afterwards the explicit direction follows the user everywhere instead of snapping back (for example, picking «По имени» no longer flips the arrow back up)
 - Focusing any cover editor field (the label, a HEX field or a BlurHash component) now scrolls it above the keyboard instead of leaving it covered: the form also gets the shared keyboard-avoidance scroll body with the bottom safe-area inset
 - The cover editor's loading placeholder now mirrors the real page instead of showing generic cards: a full-width cover preview, the file caption and dimensions, the «Название» island, the «Цвета» island with two swatch/HEX/eyedropper/regenerate rows, and the «Блюрхеш» island with its component row, regenerate button and preview rectangle
 - The player sheet's sermon rows no longer paint another sermon's BlurHash under the playlist cover: the sermon cover fallback applies only when the row actually shows the sermon's artwork, so a playlist with a manual URL and no server cover is never paired with a sermon's placeholder or original dimensions

@@ -22,9 +22,10 @@ const DEFAULT_ORDER_BY_SORT: Record<
 /**
  * Search, sort and direction inputs of the covers catalog. The direction is
  * stored as an optional override: absent keeps the per-key server default, and
- * choosing a new sort key clears the override. The generation guard lives with
- * them: bumping it at the setter invalidates an in-flight page synchronously,
- * before the reload effect commits, so a stale response can never append.
+ * once the user toggles it the explicit choice survives sort-key changes. The
+ * generation guard lives with them: bumping it at the setter invalidates an
+ * in-flight page synchronously, before the reload effect commits, so a stale
+ * response can never append.
  */
 export const useCoversFilters = () => {
   const [search, setSearch] = useState('')
@@ -55,12 +56,12 @@ export const useCoversFilters = () => {
     [query, startNewGeneration],
   )
 
-  // A new sort key starts from its own server default direction.
+  // The direction is an independent user choice: a new sort key keeps the
+  // explicit override (or the per-key server default until the first toggle).
   const changeSortBy = useCallback(
     (nextSortBy: APITypes.CoversControllerFindAllSortBy) => {
       if (nextSortBy === sortBy) return
       startNewGeneration()
-      setOrderOverride(undefined)
       setSortBy(nextSortBy)
     },
     [sortBy, startNewGeneration],

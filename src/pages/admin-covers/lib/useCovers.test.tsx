@@ -363,7 +363,7 @@ describe('useCovers', () => {
     expect(result.current.order).toBe('asc')
   })
 
-  test('resets the direction to the new sort default when the sort key changes', async () => {
+  test('keeps the user direction when the sort key changes', async () => {
     mockFetchPage.mockResolvedValue(page([]))
 
     const { result } = await renderHookWithProviders(() => useCovers())
@@ -374,16 +374,35 @@ describe('useCovers', () => {
     })
     await waitFor(() => expect(mockFetchPage).toHaveBeenLastCalledWith('', 0, 'uploadedAt', 'asc'))
 
-    // `id` sorts descending by default, so the override must not carry over.
+    // `id` defaults to descending, but the explicit user choice is authoritative.
     await act(async () => {
       result.current.setSortBy('id')
     })
 
+    await waitFor(() => expect(mockFetchPage).toHaveBeenLastCalledWith('', 0, 'id', 'asc'))
+    expect(result.current.order).toBe('asc')
+  })
+
+  test('keeps per-key defaults before the first manual direction toggle', async () => {
+    mockFetchPage.mockResolvedValue(page([]))
+
+    const { result } = await renderHookWithProviders(() => useCovers())
+    await waitFor(() => expect(result.current.isLoading).toBe(false))
+
+    await act(async () => {
+      result.current.setSortBy('name')
+    })
+    await waitFor(() => expect(mockFetchPage).toHaveBeenLastCalledWith('', 0, 'name', 'asc'))
+    expect(result.current.order).toBe('asc')
+
+    await act(async () => {
+      result.current.setSortBy('id')
+    })
     await waitFor(() => expect(mockFetchPage).toHaveBeenLastCalledWith('', 0, 'id', 'desc'))
     expect(result.current.order).toBe('desc')
   })
 
-  test('composes the direction with search and sort, resetting on each sort change', async () => {
+  test('composes the direction with search and sort, keeping it across sort changes', async () => {
     mockFetchPage.mockResolvedValue(page([]))
 
     const { result } = await renderHookWithProviders(() => useCovers())
@@ -397,22 +416,30 @@ describe('useCovers', () => {
       expect(mockFetchPage).toHaveBeenLastCalledWith('Пасха', 0, 'uploadedAt', 'desc'),
     )
 
+    // Two toggles leave the explicit direction on `desc`, which differs from the
+    // `name` default — a sort change must not silently switch it to `asc`.
     await act(async () => {
       result.current.toggleOrder()
     })
     await waitFor(() =>
       expect(mockFetchPage).toHaveBeenLastCalledWith('Пасха', 0, 'uploadedAt', 'asc'),
     )
+    await act(async () => {
+      result.current.toggleOrder()
+    })
+    await waitFor(() =>
+      expect(mockFetchPage).toHaveBeenLastCalledWith('Пасха', 0, 'uploadedAt', 'desc'),
+    )
 
     await act(async () => {
       result.current.setSortBy('name')
     })
-    await waitFor(() => expect(mockFetchPage).toHaveBeenLastCalledWith('Пасха', 0, 'name', 'asc'))
+    await waitFor(() => expect(mockFetchPage).toHaveBeenLastCalledWith('Пасха', 0, 'name', 'desc'))
 
     await act(async () => {
       result.current.toggleOrder()
     })
-    await waitFor(() => expect(mockFetchPage).toHaveBeenLastCalledWith('Пасха', 0, 'name', 'desc'))
+    await waitFor(() => expect(mockFetchPage).toHaveBeenLastCalledWith('Пасха', 0, 'name', 'asc'))
   })
 
   test('keeps paging with the toggled direction until total ends the list', async () => {
