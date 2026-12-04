@@ -6,6 +6,17 @@ import { type TrackToCache } from './PlaylistOfflineService'
 
 const STATUS_REFRESH_DEBOUNCE_MS = 250
 
+type TrackWithUrl = { audioUrl: string } & TrackToCache
+
+const buildOverlay = (
+  tracks: TrackWithUrl[],
+  urls: Record<string, true>,
+): Record<string, boolean> => {
+  const next: Record<string, boolean> = {}
+  for (const track of tracks) if (urls[track.audioUrl]) next[track.audioUrl] = true
+  return next
+}
+
 export interface PlaylistCacheStatus {
   allCached: boolean
   cachedCount: number
@@ -18,17 +29,20 @@ export const usePlaylistCacheStatus = (
 ): PlaylistCacheStatus => {
   const ctx = useCtx()
   const [fsResults, setFsResults] = useState<Record<string, boolean>>({})
-  const [overlay, setOverlay] = useState<Record<string, boolean>>({})
   const lastSweepRef = useRef<{ tracks: TrackToCache[]; trigger?: number } | null>(null)
 
   // Parse: keep only tracks with audio URLs
   const tracksWithUrls = useMemo(
-    () =>
-      tracks.filter((track): track is { audioUrl: string } & TrackToCache =>
-        isNonNullable(track.audioUrl),
-      ),
+    () => tracks.filter((track): track is TrackWithUrl => isNonNullable(track.audioUrl)),
     [tracks],
   )
+
+  // The overlay snapshot is keyed by the track set: a render for a new set
+  // derives the registry state directly instead of writing state in an effect.
+  const [overlaySnapshot, setOverlaySnapshot] = useState(() => ({
+    overlay: buildOverlay(tracksWithUrls, ctx.get(cachedUrlsAtom)),
+    tracks: tracksWithUrls,
+  }))
 
   useEffect(() => {
     if (tracksWithUrls.length === 0) return
@@ -79,20 +93,24 @@ export const usePlaylistCacheStatus = (
   useEffect(() => {
     const readOverlay = () => {
       const urls = ctx.get(cachedUrlsAtom)
-      setOverlay(prev => {
-        const changed = tracksWithUrls.some(
-          track => Boolean(urls[track.audioUrl]) !== Boolean(prev[track.audioUrl]),
-        )
-        if (!changed) return prev
-        const next: Record<string, boolean> = {}
-        for (const track of tracksWithUrls) if (urls[track.audioUrl]) next[track.audioUrl] = true
+      setOverlaySnapshot(previous => {
+        if (previous.tracks === tracksWithUrls) {
+          const changed = tracksWithUrls.some(
+            track => Boolean(urls[track.audioUrl]) !== Boolean(previous.overlay[track.audioUrl]),
+          )
+          if (!changed) return previous
+        }
 
-        return next
+        return { overlay: buildOverlay(tracksWithUrls, urls), tracks: tracksWithUrls }
       })
     }
-    readOverlay()
     return ctx.subscribe(cachedUrlsAtom, readOverlay)
   }, [ctx, tracksWithUrls])
+
+  const overlay =
+    overlaySnapshot.tracks === tracksWithUrls
+      ? overlaySnapshot.overlay
+      : buildOverlay(tracksWithUrls, ctx.get(cachedUrlsAtom))
 
   // One memo owns the whole snapshot so consumers keep a stable identity across
   // renders (the header `setOptions` effect depends on this object).

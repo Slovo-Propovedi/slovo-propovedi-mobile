@@ -13,16 +13,16 @@ const MARGIN = '300px'
  */
 export const useNearViewport = (enabled: boolean) => {
   const ref = useRef<ComponentRef<typeof View>>(null)
-  const [isNear, setIsNear] = useState(!enabled)
+  // The browser without IntersectionObserver is an eager fallback: report near
+  // from the first render instead of setting it from an effect.
+  const canObserve = typeof IntersectionObserver !== 'undefined'
+  const [isNear, setIsNear] = useState(!enabled || !canObserve)
 
   useEffect(() => {
-    if (!enabled || isNear) return
+    if (!enabled || !canObserve || isNear) return
 
     const node: unknown = ref.current
-    if (typeof IntersectionObserver === 'undefined' || !(node instanceof Element)) {
-      setIsNear(true)
-      return
-    }
+    if (!(node instanceof Element)) return
 
     const observer = new IntersectionObserver(
       entries => {
@@ -37,7 +37,7 @@ export const useNearViewport = (enabled: boolean) => {
     observer.observe(node)
 
     return () => observer.disconnect()
-  }, [enabled, isNear])
+  }, [canObserve, enabled, isNear])
 
   return { isNear, ref }
 }

@@ -70,5 +70,5 @@ export const useMarqueeClockLifecycle = ({
     cycleElapsed.value = 0
     clockPaused.value = !autoStart
     resetMarqueeCycle(publishCycle)
-  }, [text, autoStart, publishCycle])
+  }, [autoStart, clockPaused, cycleElapsed, marqueeArmed, publishCycle, startX, text, translateX])
 }

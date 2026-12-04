@@ -84,7 +84,9 @@ export const useScrollGuarantee = ({
   // Recompute footer when the snap changes (sheetTop is reactive).
   useEffect(() => {
     sheetTopRef.current = sheetTop
-    recompute()
+    // Defer one microtask: a snap change recomputes the footer after the commit
+    // instead of setting state synchronously inside the effect.
+    queueMicrotask(recompute)
   }, [sheetTop, recompute])
 
   // maxHeight = remaining screen height below the chrome. null when chromeOffset

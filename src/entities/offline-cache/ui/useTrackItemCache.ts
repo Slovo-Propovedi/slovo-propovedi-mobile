@@ -1,5 +1,5 @@
 import { useAtom, useCtx } from '@reatom/npm-react'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useSyncExternalStore } from 'react'
 import { isOnlineAtom } from 'shared/model'
 import { cacheQueueAtom } from '../lib/cacheQueueState'
 import {
@@ -28,18 +28,18 @@ export const useTrackItemCache = (
   const internalCacheTriggerRef = useRef(0)
   const prevIsDownloadingRef = useRef(false)
 
-  // Narrow per-URL progress subscription (Object.is bailout keeps unrelated rows from re-rendering).
-  const [progressValue, setProgressValue] = useState(-1)
-  useEffect(() => {
-    if (!audioUrl) return
-    const readProgress = () => {
-      const next = ctx.get(playlistDownloadProgressAtom)[audioUrl] ?? -1
-      setProgressValue(prev => (prev === next ? prev : next))
-    }
-    readProgress()
-    return ctx.subscribe(playlistDownloadProgressAtom, readProgress)
-  }, [ctx, audioUrl])
-  const effectiveProgress = audioUrl ? progressValue : -1
+  // Narrow per-URL progress subscription (primitive snapshot keeps unrelated rows from re-rendering).
+  const subscribeProgress = useCallback(
+    (onStoreChange: () => void) =>
+      audioUrl ? ctx.subscribe(playlistDownloadProgressAtom, onStoreChange) : () => undefined,
+    [ctx, audioUrl],
+  )
+  const getProgress = useCallback(
+    () => (audioUrl ? (ctx.get(playlistDownloadProgressAtom)[audioUrl] ?? -1) : -1),
+    [ctx, audioUrl],
+  )
+  const progressValue = useSyncExternalStore(subscribeProgress, getProgress)
+  const effectiveProgress = progressValue
   const isDownloadingByProgress = effectiveProgress >= 0 && effectiveProgress < 1
 
   // eslint-disable-next-line react-hooks/refs -- intentional: read ref during render to detect download completion transition
@@ -54,17 +54,17 @@ export const useTrackItemCache = (
   const isCached = useIsCached(audioUrl ?? null, internalCacheTrigger + (externalCacheTrigger ?? 0))
 
   // Queue subscription: the clock disappears when the runner starts the download.
-  const [isQueued, setIsQueued] = useState(false)
-  useEffect(() => {
-    const url = audioUrl ?? null
-    const readQueued = () => {
-      const queued = url ? Object.hasOwn(ctx.get(cacheQueueAtom), url) : false
-      setIsQueued(prev => (prev === queued ? prev : queued))
-    }
-    readQueued()
-    if (!url) return
-    return ctx.subscribe(cacheQueueAtom, readQueued)
-  }, [ctx, audioUrl])
+  const url = audioUrl ?? null
+  const subscribeQueued = useCallback(
+    (onStoreChange: () => void) =>
+      url ? ctx.subscribe(cacheQueueAtom, onStoreChange) : () => undefined,
+    [ctx, url],
+  )
+  const getIsQueued = useCallback(
+    () => (url ? Object.hasOwn(ctx.get(cacheQueueAtom), url) : false),
+    [ctx, url],
+  )
+  const isQueued = useSyncExternalStore(subscribeQueued, getIsQueued)
 
   const handleCacheChanged = () => {
     internalCacheTriggerRef.current += 1

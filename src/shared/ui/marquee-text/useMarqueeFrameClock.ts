@@ -71,7 +71,17 @@ export const useMarqueeFrameClock = ({
         translateX,
       })
     },
-    [followCycle, publishCycle],
+    [
+      clockPaused,
+      containerWidth,
+      cycleElapsed,
+      followCycle,
+      marqueeArmed,
+      needsMarquee,
+      publishCycle,
+      textWidth,
+      translateX,
+    ],
   )
 
   const frameCallback = useFrameCallback(handleFrame, false)
@@ -104,7 +114,7 @@ export const useMarqueeFrameClock = ({
     cycleElapsed.value = 0
     translateX.value = 0
     clockPaused.value = false
-  }, [publishCycle])
+  }, [clockPaused, cycleElapsed, marqueeArmed, needsMarquee, publishCycle, translateX])
 
   return { clockPaused, frameCallback, startIdleMarquee }
 }

@@ -43,6 +43,14 @@ export const useCoversFirstPage = (filters: {
     hasLoadedRef.current = true
   }, [])
 
+  const applyCachedPage = useCallback(
+    (page: APITypes.CoversListDto) => {
+      applyFirstPage(page)
+      setIsLoading(false)
+    },
+    [applyFirstPage],
+  )
+
   const appendPage = useCallback((page: APITypes.CoversListDto) => {
     setCovers(current => [...current, ...page.items])
     setTotal(page.total)
@@ -65,8 +73,7 @@ export const useCoversFirstPage = (filters: {
         fetcher: fetchPage,
         onCached: cached => {
           if (readGeneration() !== generation) return
-          applyFirstPage(cached)
-          setIsLoading(false)
+          applyCachedPage(cached)
         },
       })
       if (readGeneration() !== generation) return
@@ -83,7 +90,16 @@ export const useCoversFirstPage = (filters: {
         setIsRefreshing(false)
       }
     }
-  }, [applyFirstPage, cacheKey, order, query, readGeneration, sortBy, startNewGeneration])
+  }, [
+    applyCachedPage,
+    applyFirstPage,
+    cacheKey,
+    order,
+    query,
+    readGeneration,
+    sortBy,
+    startNewGeneration,
+  ])
 
   useFocusEffect(
     useCallback(() => {
