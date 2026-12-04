@@ -52,7 +52,7 @@ export const SamplingIsland = ({
           onPress={onCancel}
           accessibilityLabel={CANCEL_LABEL}
           style={samplingStyles.islandButton}
-          Icon={<Ionicons name='close' size={ICON_SIZE} color={currentTheme.onPrimary} />}
+          Icon={<Ionicons name='close' size={ICON_SIZE} color={currentTheme.icon} />}
         />
         <IconButton
           disabled={disabled}
@@ -63,7 +63,7 @@ export const SamplingIsland = ({
             <Ionicons
               name='checkmark'
               size={ICON_SIZE}
-              color={disabled ? currentTheme.textMuted : currentTheme.onPrimary}
+              color={disabled ? currentTheme.textMuted : currentTheme.icon}
             />
           }
         />

@@ -1,9 +1,21 @@
-import { fireEvent, screen } from '@testing-library/react-native'
+import { fireEvent, render, screen } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
 import { renderWithProviders } from 'shared/mocks'
+import { DarkTheme, LightTheme, type ThemeColors } from 'shared/ui/theme'
+import { ThemeContext } from 'shared/ui/theme/ThemeContext/themeContext'
 import { SamplingZoomIsland } from './SamplingZoomIsland'
 
 const ZOOM_OUT_LABEL = 'Уменьшить'
 const ZOOM_IN_LABEL = 'Увеличить'
+
+const renderThemedIsland = (theme: ThemeColors, isLight: boolean) =>
+  render(
+    <ThemeContext.Provider
+      value={{ currentTheme: theme, isLight, themeMode: isLight ? 'light' : 'dark' }}
+    >
+      <SamplingZoomIsland bottom={16} stepIndex={0} screenWidth={400} onStep={jest.fn()} />
+    </ThemeContext.Provider>,
+  )
 
 const renderIsland = async (stepIndex: number) => {
   const onStep = jest.fn()
@@ -47,5 +59,23 @@ describe('<SamplingZoomIsland>', () => {
 
     await fireEvent.press(screen.getByLabelText(ZOOM_OUT_LABEL))
     expect(onStep).toHaveBeenCalledWith(-1)
+  })
+
+  test('takes the glyph ink from the theme so glass icons stay visible', async () => {
+    for (const [theme, isLight] of [
+      [LightTheme, true],
+      [DarkTheme, false],
+    ] as const) {
+      const { unmount } = await renderThemedIsland(theme, isLight)
+      const glyphColors =
+        screen.root
+          ?.queryAll(node => StyleSheet.flatten(node.props.style)?.fontFamily === 'ionicons')
+          .map(node => StyleSheet.flatten(node.props.style)?.color) ?? []
+
+      expect(glyphColors).toContain(theme.icon)
+      expect(glyphColors).not.toContain(theme.onPrimary)
+
+      await unmount()
+    }
   })
 })

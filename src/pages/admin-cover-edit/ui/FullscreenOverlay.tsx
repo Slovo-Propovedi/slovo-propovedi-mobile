@@ -48,7 +48,7 @@ export const FullscreenOverlay = ({
             accessibilityLabel={FULLSCREEN_CLOSE_LABEL}
             hostStyle={[overlayStyles.close, { top: top + 12 }]}
           >
-            <Ionicons size={24} name='close' color={currentTheme.onPrimary} />
+            <Ionicons size={24} name='close' color={currentTheme.icon} />
           </GlassIsland>
         ) : null}
       </GestureHandlerRootView>

@@ -1,7 +1,10 @@
 import { fireEvent, screen } from '@testing-library/react-native'
-import { Text } from 'react-native'
+import { type ReactNode } from 'react'
+import { StyleSheet, Text } from 'react-native'
 import { renderWithProviders } from 'shared/mocks'
 import { GLASS } from 'shared/ui'
+import { DarkTheme, LightTheme, type ThemeColors } from 'shared/ui/theme'
+import { ThemeContext } from 'shared/ui/theme/ThemeContext/themeContext'
 import {
   FULLSCREEN_CLOSE_LABEL,
   FULLSCREEN_GESTURE_ROOT_TEST_ID,
@@ -10,6 +13,24 @@ import {
 
 const findGlassLayers = () =>
   screen.root?.queryAll(instance => instance.props.intensity === GLASS.blur.intensity) ?? []
+
+const themedWrapperFor =
+  (theme: ThemeColors, isLight: boolean) =>
+  ({ children }: { children?: ReactNode }) => (
+    <ThemeContext.Provider
+      value={{ currentTheme: theme, isLight, themeMode: isLight ? 'light' : 'dark' }}
+    >
+      {children}
+    </ThemeContext.Provider>
+  )
+
+const renderThemedOverlay = (theme: ThemeColors, isLight: boolean) =>
+  renderWithProviders(
+    <FullscreenOverlay visible onClose={jest.fn()}>
+      <Text>fullscreen content</Text>
+    </FullscreenOverlay>,
+    { AdditionalWrapper: themedWrapperFor(theme, isLight) },
+  )
 
 describe('<FullscreenOverlay>', () => {
   test('mounts a gesture-handler root inside the native modal', async () => {
@@ -42,5 +63,23 @@ describe('<FullscreenOverlay>', () => {
 
     await fireEvent.press(close)
     expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  test('paints the close glyph with the theme ink so glass icons stay visible', async () => {
+    for (const [theme, isLight] of [
+      [LightTheme, true],
+      [DarkTheme, false],
+    ] as const) {
+      const { unmount } = await renderThemedOverlay(theme, isLight)
+      const glyphColors =
+        screen.root
+          ?.queryAll(node => StyleSheet.flatten(node.props.style)?.fontFamily === 'ionicons')
+          .map(node => StyleSheet.flatten(node.props.style)?.color) ?? []
+
+      expect(glyphColors).toContain(theme.icon)
+      expect(glyphColors).not.toContain(theme.onPrimary)
+
+      await unmount()
+    }
   })
 })

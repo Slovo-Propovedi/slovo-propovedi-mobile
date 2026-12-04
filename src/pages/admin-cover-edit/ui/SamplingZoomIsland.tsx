@@ -47,12 +47,12 @@ export const SamplingZoomIsland = ({
             <Ionicons
               name='remove'
               size={ICON_SIZE}
-              color={isMin ? currentTheme.textMuted : currentTheme.onPrimary}
+              color={isMin ? currentTheme.textMuted : currentTheme.icon}
             />
           }
         />
         <View style={samplingStyles.zoomLabelSlot}>
-          <Text style={[samplingStyles.zoomLabel, { color: currentTheme.onPrimary }]}>
+          <Text style={[samplingStyles.zoomLabel, { color: currentTheme.text }]}>
             {formatZoom(ZOOM_STEPS[stepIndex])}
           </Text>
         </View>
@@ -65,7 +65,7 @@ export const SamplingZoomIsland = ({
             <Ionicons
               name='add'
               size={ICON_SIZE}
-              color={isMax ? currentTheme.textMuted : currentTheme.onPrimary}
+              color={isMax ? currentTheme.textMuted : currentTheme.icon}
             />
           }
         />
