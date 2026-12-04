@@ -29,6 +29,9 @@ const SKELETON_SECTIONS: SkeletonSectionProps[] = [
 // Soft brand tint shared by every cold-start block: the brand orange at low
 // alpha so light mode reads as a pale peach and dark mode as a dim ember —
 // the same value in both themes keeps the cold start recognizably branded.
+// The literal is deliberate: `withAlpha(COLORS.primary, 0.2)` returns the
+// value unchanged under Material You (a PlatformColor cannot be dimmed in JS),
+// which would paint a solid block instead of the pale tint.
 export const LISTEN_SKELETON_TINT = 'rgba(241, 96, 49, 0.2)'
 
 export const SectionsSkeleton = () => (

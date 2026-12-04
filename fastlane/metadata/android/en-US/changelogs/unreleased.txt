@@ -1,5 +1,5 @@
 Cover: BlurHash at real aspect in forms and viewers, glass controls (thumb, X/Esc, zoom, sampling), theme, HEX; no grey flash
-Listen: brand-tinted section skeleton
+Listen: skeleton mirrors the hero/square layout, brand-tinted
 Admin: labels/search/sort, passwords, fast lists
 Playlist: hero/search, instant open
 Player: opaque sheet; Web: keys, prod links
