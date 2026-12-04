@@ -1,6 +1,6 @@
 import { act } from '@testing-library/react-native'
 import { StrictMode } from 'react'
-import { renderHookWithProviders } from 'shared/mocks/renderWithProviders'
+import { getSharedTestCtx, renderHookWithProviders } from 'shared/mocks/renderWithProviders'
 import { markUrlCached, markUrlEvicted } from '../model'
 import { audioCacheService } from './AudioCacheService'
 import { useIsCached } from './useIsCached'
@@ -162,6 +162,19 @@ describe('useIsCached', () => {
     await act(async () => {
       await Promise.resolve()
     })
+
+    expect(result.current).toBe(true)
+  })
+
+  test('reports cached on the very first render from a pre-populated registry', async () => {
+    const PREPOPULATED_URL = 'http://example.com/prepopulated.mp3'
+    ;(isCachedSpy as jest.MockedFunction<typeof audioCacheService.isCached>).mockResolvedValue(
+      false,
+    )
+    const ctx = getSharedTestCtx()
+    markUrlCached(ctx, PREPOPULATED_URL)
+
+    const { result } = await renderHookWithProviders(() => useIsCached(PREPOPULATED_URL), { ctx })
 
     expect(result.current).toBe(true)
   })
