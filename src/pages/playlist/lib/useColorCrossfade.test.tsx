@@ -1,6 +1,6 @@
 import { act, render, renderHook } from '@testing-library/react-native'
 import { useLayoutEffect } from 'react'
-import { BACKGROUND_FADE_MS, useColorCrossfade } from './useColorCrossfade'
+import { BACKGROUND_FADE_MS, useColorCrossfade, useGradientCrossfade } from './useColorCrossfade'
 
 interface Timing {
   duration: number
@@ -184,5 +184,77 @@ describe('useColorCrossfade', () => {
 
   test('paints the transition frame at zero opacity, not the stale full layer', async () => {
     await expectTransitionFrame()
+  })
+})
+
+interface GradientProps {
+  bottomColor: string
+  primaryColor: string
+}
+
+const renderGradientCrossfade = (initialProps: GradientProps) =>
+  renderHook(
+    ({ bottomColor, primaryColor }: GradientProps) =>
+      useGradientCrossfade(primaryColor, bottomColor),
+    { initialProps },
+  )
+
+describe('useGradientCrossfade', () => {
+  beforeEach(() => {
+    mockInitialValues.length = 0
+    mockObserved.length = 0
+    mockTimings.length = 0
+    mockSequences.length = 0
+    mockLastMutable = null
+  })
+
+  test('paints the resolved pair immediately on mount, with no fade-in', async () => {
+    const { result } = await renderGradientCrossfade({
+      bottomColor: '#222222',
+      primaryColor: '#111111',
+    })
+
+    expect(result.current.baseColors).toEqual(['#111111', '#222222'])
+    expect(mockTimings).toEqual([])
+    expect(mockSequences).toEqual([])
+  })
+
+  test('keeps the previous pair as the base of the incoming layer', async () => {
+    const { rerender, result } = await renderGradientCrossfade({
+      bottomColor: '#222222',
+      primaryColor: '#111111',
+    })
+
+    await act(async () => {
+      await rerender({ bottomColor: '#444444', primaryColor: '#333333' })
+    })
+
+    expect(result.current.baseColors).toEqual(['#111111', '#222222'])
+  })
+
+  test('restarts the fade when only the primary changes', async () => {
+    const { rerender } = await renderGradientCrossfade({
+      bottomColor: '#222222',
+      primaryColor: '#111111',
+    })
+
+    await act(async () => {
+      await rerender({ bottomColor: '#222222', primaryColor: '#333333' })
+    })
+
+    expect(mockSequences).toEqual([[timing(0, 0), timing(1, BACKGROUND_FADE_MS)]])
+  })
+
+  test('restarts the fade when only the bottom color changes', async () => {
+    const { rerender } = await renderGradientCrossfade({
+      bottomColor: '#222222',
+      primaryColor: '#111111',
+    })
+
+    await act(async () => {
+      await rerender({ bottomColor: '#444444', primaryColor: '#111111' })
+    })
+
+    expect(mockSequences).toEqual([[timing(0, 0), timing(1, BACKGROUND_FADE_MS)]])
   })
 })

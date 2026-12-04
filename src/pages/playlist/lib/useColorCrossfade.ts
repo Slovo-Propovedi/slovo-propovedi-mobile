@@ -49,8 +49,42 @@ export const useColorCrossfade = (backgroundColor: string) => {
     )
   }, [backgroundColor, opacity])
 
+  return { baseColor: colors.base, style: useAnimatedStyle(() => ({ opacity: opacity.value })) }
+}
+
+/**
+ * Gradient crossfade: the previous color pair stays committed as the base layer
+ * while the incoming pair fades in on the same clock as the page fill. Both
+ * colors travel together because they come from one palette; a change in either
+ * restarts the fade. The base pair is returned in `[primary, bottom]` order, the
+ * same order `getHeroGradientColors` expects.
+ * @param primaryColor - Resolved solid primary color.
+ * @param bottomColor - Resolved page bottom color.
+ */
+export const useGradientCrossfade = (primaryColor: string, bottomColor: string) => {
+  const opacity = useSharedValue(1)
+  const previous = useRef({ bottomColor, primaryColor })
+  const [colors, setColors] = useState(() => ({
+    base: { bottomColor, primaryColor },
+    shown: { bottomColor, primaryColor },
+  }))
+
+  if (colors.shown.primaryColor !== primaryColor || colors.shown.bottomColor !== bottomColor)
+    setColors({ base: colors.shown, shown: { bottomColor, primaryColor } })
+
+  useLayoutEffect(() => {
+    const last = previous.current
+    if (last.primaryColor === primaryColor && last.bottomColor === bottomColor) return
+
+    previous.current = { bottomColor, primaryColor }
+    opacity.value = withSequence(
+      withTiming(0, { duration: 0 }),
+      withTiming(1, { duration: BACKGROUND_FADE_MS }),
+    )
+  }, [bottomColor, primaryColor, opacity])
+
   return {
-    baseColor: colors.base,
+    baseColors: [colors.base.primaryColor, colors.base.bottomColor] as const,
     style: useAnimatedStyle(() => ({ opacity: opacity.value })),
   }
 }

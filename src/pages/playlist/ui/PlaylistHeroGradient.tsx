@@ -6,33 +6,41 @@ import {
   HERO_GRADIENT_LOCATIONS,
   HERO_GRADIENT_OVERLAP,
 } from '../lib/heroGradient'
-import { useColorCrossfade } from '../lib/useColorCrossfade'
+import { useGradientCrossfade } from '../lib/useColorCrossfade'
 const OVERLAP_STYLE = { bottom: -HERO_GRADIENT_OVERLAP } as const
 
 /**
- * Hero info gradient. The resolved gradient ramps from clear (the blurred
- * artwork shows through the seam) to the resolved background below the controls
- * row: its solid stop overlaps the solid zone by one medium inset, so the
- * palette color grows out of the ramp without a seam instead of meeting it at
- * an edge. Its stops are the RAW page dominant, matching both the background and
- * the true colors of the blurred cover by construction, so no scrim compositing
- * is involved; its translucent mid stops blend the artwork into the palette
- * color. The previous gradient stays beneath the incoming one and the new stops
- * fade in over 200 ms, so a color change is a color-to-color blend; only the
- * pending palette fades up from the dark neutral.
- * @param props - Resolved page background color.
- * @param props.backgroundColor - Artwork dominant / brand / pending base.
+ * Hero info gradient. It leads in from the blurred artwork into the solid page
+ * primary over a short lead-in, holds the primary as one solid block through the
+ * title and the top of the controls row and past the cover seam, then ramps into
+ * the page bottom color — so the solid color block and the gradient meet without
+ * a seam, and the gradient's trailing stop matches the list background. The
+ * solid stop overlaps the solid zone by one medium inset, so the palette color
+ * grows out of the ramp instead of meeting the fill at an edge; the geometry of
+ * the content does not move. The previous gradient stays beneath the incoming one
+ * and the new stops fade in over 200 ms, so a color change is a color-to-color
+ * blend; only the pending palette fades up from the dark neutral.
+ * @param props - Resolved solid primary and page bottom colors.
+ * @param props.bottomColor - Cover bottom-strip color that paints the page.
+ * @param props.primaryColor - Cover primary color that the solid block uses.
  */
-export const PlaylistHeroGradient = ({ backgroundColor }: { backgroundColor: string }) => {
-  const { baseColor, style: fadeStyle } = useColorCrossfade(backgroundColor)
+export const PlaylistHeroGradient = ({
+  bottomColor,
+  primaryColor,
+}: {
+  bottomColor: string
+  primaryColor: string
+}) => {
+  const { baseColors, style: fadeStyle } = useGradientCrossfade(primaryColor, bottomColor)
+  const [basePrimaryColor, baseBottomColor] = baseColors
 
   return (
     <>
       <LinearGradient
         pointerEvents='none'
         locations={HERO_GRADIENT_LOCATIONS}
-        colors={getHeroGradientColors(baseColor)}
         style={[StyleSheet.absoluteFill, OVERLAP_STYLE]}
+        colors={getHeroGradientColors(basePrimaryColor, baseBottomColor)}
       />
       <Animated.View
         pointerEvents='none'
@@ -41,7 +49,7 @@ export const PlaylistHeroGradient = ({ backgroundColor }: { backgroundColor: str
         <LinearGradient
           style={StyleSheet.absoluteFill}
           locations={HERO_GRADIENT_LOCATIONS}
-          colors={getHeroGradientColors(backgroundColor)}
+          colors={getHeroGradientColors(primaryColor, bottomColor)}
         />
       </Animated.View>
     </>

@@ -1,25 +1,36 @@
-import { INDENTS } from 'shared/ui/theme'
+import { INDENTS, withAlpha } from 'shared/ui/theme'
 import {
   getHeroGradientColors,
   HERO_GRADIENT_LOCATIONS,
   HERO_GRADIENT_OVERLAP,
 } from './heroGradient'
 
+const PRIMARY = '#abcdef'
+const BOTTOM = '#123456'
+
 describe('getHeroGradientColors', () => {
-  test('fades from clear artwork to the raw dominant, solid at the bottom', () => {
-    expect(getHeroGradientColors('#123456')).toEqual([
-      'rgba(18, 52, 86, 0)',
-      'rgba(18, 52, 86, 0.8)',
-      '#123456',
+  test('fades artwork into the solid primary, holds it, then ramps to the bottom color', () => {
+    expect(getHeroGradientColors(PRIMARY, BOTTOM)).toEqual([
+      withAlpha(PRIMARY, 0),
+      PRIMARY,
+      PRIMARY,
+      BOTTOM,
     ])
   })
 
-  test('paints the raw dominant so the solid stop matches the page background', () => {
-    expect(getHeroGradientColors('#123456')[2]).toBe('#123456')
+  test('starts as the solid primary so it meets the primary block without an edge', () => {
+    const stops = getHeroGradientColors(PRIMARY, BOTTOM)
+
+    expect(stops[1]).toBe(PRIMARY)
+    expect(stops[2]).toBe(PRIMARY)
   })
 
-  test('reaches the palette-dominant stop by the title band, not past it', () => {
-    expect(HERO_GRADIENT_LOCATIONS).toEqual([0, 0.4, 1])
+  test('ends on the page bottom color so the ramp matches the list background', () => {
+    expect(getHeroGradientColors(PRIMARY, BOTTOM).at(-1)).toBe(BOTTOM)
+  })
+
+  test('holds the solid primary past the seam before ramping to the bottom color', () => {
+    expect(HERO_GRADIENT_LOCATIONS).toEqual([0, 0.12, 0.62, 1])
   })
 
   test('extends the solid stop past the controls row by one medium inset', () => {

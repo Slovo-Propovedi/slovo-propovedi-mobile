@@ -52,6 +52,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The playlist hero gradient now extends the cover's solid primary colour down past the seam and fades it smoothly into the page bottom colour, so the solid block and the gradient meet without a hard edge
 - The cover eyedropper's glass islands no longer run away while the finger is on the backdrop: both the confirm/cancel island and the zoom island dodge on every move only while the touch maps onto the drawn image, and return home when the finger leaves the image or the drag ends
 - The cover eyedropper reads colours only from the drawn image: a letterbox or off-band touch hides the floating colour square, reads no backdrop colour and cannot commit a stale sample on release
 - The zoom scrollbars stay legible over any artwork: the track flips with the theme's image backdrop (dark on white, light on black) and the thumb uses the shared glass surface, so the two layers never melt into each other

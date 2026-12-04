@@ -75,11 +75,18 @@ jest.mock('react-native-reanimated', () => {
   }
 })
 
-const RESOLVED_COLOR = '#123456'
-const NEXT_COLOR = '#abcdef'
+const PRIMARY_COLOR = '#abcdef'
+const BOTTOM_COLOR = '#123456'
+const NEXT_PRIMARY_COLOR = '#654321'
+const NEXT_BOTTOM_COLOR = '#fedcba'
 
-const resolvedStops = (color: string) => [withAlpha(color, 0), withAlpha(color, 0.8), color]
-const GRADIENT_LOCATIONS = [0, 0.4, 1]
+const resolvedStops = (primary: string, bottom: string) => [
+  withAlpha(primary, 0),
+  primary,
+  primary,
+  bottom,
+]
+const GRADIENT_LOCATIONS = [0, 0.12, 0.62, 1]
 
 describe('<PlaylistHeroGradient>', () => {
   beforeEach(() => {
@@ -91,35 +98,39 @@ describe('<PlaylistHeroGradient>', () => {
   })
 
   test('paints the resolved gradient on both layers on mount', async () => {
-    await render(<PlaylistHeroGradient backgroundColor={RESOLVED_COLOR} />)
+    await render(<PlaylistHeroGradient bottomColor={BOTTOM_COLOR} primaryColor={PRIMARY_COLOR} />)
 
     const [base, incoming] = mockGradientProps.map(({ colors }) => colors)
 
-    expect(base).toEqual(resolvedStops(RESOLVED_COLOR))
-    expect(incoming).toEqual(resolvedStops(RESOLVED_COLOR))
+    expect(base).toEqual(resolvedStops(PRIMARY_COLOR, BOTTOM_COLOR))
+    expect(incoming).toEqual(resolvedStops(PRIMARY_COLOR, BOTTOM_COLOR))
     expect(mockGradientProps[0].locations).toEqual(GRADIENT_LOCATIONS)
     expect(mockGradientProps[1].locations).toEqual(GRADIENT_LOCATIONS)
   })
 
   test('starts the incoming layer settled, with no fade-in on mount', async () => {
-    await render(<PlaylistHeroGradient backgroundColor={RESOLVED_COLOR} />)
+    await render(<PlaylistHeroGradient bottomColor={BOTTOM_COLOR} primaryColor={PRIMARY_COLOR} />)
 
     expect(mockInitialOpacities).toEqual([1])
     expect(mockTimings).toEqual([])
   })
 
   test('keeps the previous gradient under the incoming one on a color change', async () => {
-    const { rerender } = await render(<PlaylistHeroGradient backgroundColor={RESOLVED_COLOR} />)
+    const { rerender } = await render(
+      <PlaylistHeroGradient bottomColor={BOTTOM_COLOR} primaryColor={PRIMARY_COLOR} />,
+    )
     mockGradientProps.length = 0
 
     await act(async () => {
-      await rerender(<PlaylistHeroGradient backgroundColor={NEXT_COLOR} />)
+      await rerender(
+        <PlaylistHeroGradient bottomColor={NEXT_BOTTOM_COLOR} primaryColor={NEXT_PRIMARY_COLOR} />,
+      )
     })
 
     const [base, incoming] = mockGradientProps.map(({ colors }) => colors)
 
-    expect(base).toEqual(resolvedStops(RESOLVED_COLOR))
-    expect(incoming).toEqual(resolvedStops(NEXT_COLOR))
+    expect(base).toEqual(resolvedStops(PRIMARY_COLOR, BOTTOM_COLOR))
+    expect(incoming).toEqual(resolvedStops(NEXT_PRIMARY_COLOR, NEXT_BOTTOM_COLOR))
     expect(mockSequences).toEqual([
       [
         { duration: 0, toValue: 0 },
@@ -133,17 +144,21 @@ describe('<PlaylistHeroGradient>', () => {
   })
 
   test('settles the incoming layer visible after the fade', async () => {
-    const { rerender } = await render(<PlaylistHeroGradient backgroundColor={RESOLVED_COLOR} />)
+    const { rerender } = await render(
+      <PlaylistHeroGradient bottomColor={BOTTOM_COLOR} primaryColor={PRIMARY_COLOR} />,
+    )
 
     await act(async () => {
-      await rerender(<PlaylistHeroGradient backgroundColor={NEXT_COLOR} />)
+      await rerender(
+        <PlaylistHeroGradient bottomColor={NEXT_BOTTOM_COLOR} primaryColor={NEXT_PRIMARY_COLOR} />,
+      )
     })
 
     expect(mockSequences.at(-1)?.at(-1)?.toValue).toBe(1)
   })
 
   test('extends both gradient layers below the controls row to hide the joint', async () => {
-    await render(<PlaylistHeroGradient backgroundColor={RESOLVED_COLOR} />)
+    await render(<PlaylistHeroGradient bottomColor={BOTTOM_COLOR} primaryColor={PRIMARY_COLOR} />)
 
     const gradientStyle = StyleSheet.flatten(mockGradientProps[0].style)
     const incomingStyle = StyleSheet.flatten(mockVeilProps[0].style)
@@ -153,7 +168,7 @@ describe('<PlaylistHeroGradient>', () => {
   })
 
   test('never lets the gradient intercept touches', async () => {
-    await render(<PlaylistHeroGradient backgroundColor={RESOLVED_COLOR} />)
+    await render(<PlaylistHeroGradient bottomColor={BOTTOM_COLOR} primaryColor={PRIMARY_COLOR} />)
 
     expect(mockGradientProps[0].pointerEvents).toBe('none')
     expect(mockVeilProps[0].pointerEvents).toBe('none')

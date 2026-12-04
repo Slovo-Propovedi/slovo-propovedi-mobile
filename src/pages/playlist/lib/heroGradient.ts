@@ -1,11 +1,15 @@
 import { INDENTS, withAlpha } from 'shared/ui/theme'
 
-// Above this stop the artwork still peeks through the seam; from here the
-// gradient is dense enough that the title band reads as the palette color.
-const DOMINANT_ALPHA = 0.8
-// Alpha reaches the dominant stop before the title starts, so the band over the
-// artwork is ≥ ~70% palette even at its top edge.
-export const HERO_GRADIENT_LOCATIONS = [0, 0.4, 1] as const
+// The artwork still peeks through at the very top of the ramp; over this short
+// lead-in the gradient fades the blurred cover into the solid primary, so the
+// top edge of the layer stays invisible instead of cutting the artwork.
+const LEAD_IN_END = 0.12
+// The solid primary holds through the title and the top of the controls row and
+// runs one medium inset past the cover seam. With the controls row the gradient
+// is ~130 dp tall, so this lands ~17 dp below the seam: the primary block reads
+// a touch lower than the seam before the ramp to the page bottom color starts.
+const SOLID_PRIMARY_END = 0.62
+export const HERO_GRADIENT_LOCATIONS = [0, LEAD_IN_END, SOLID_PRIMARY_END, 1] as const
 // The gradient runs past the controls row into the solid zone: the palette color
 // grows out of the ramp instead of meeting the solid fill at a visible edge.
 export const HERO_GRADIENT_OVERLAP = INDENTS.medium
@@ -17,15 +21,22 @@ const alpha = (color: string, value: number): string => {
 }
 
 /**
- * Stops of the hero info gradient: clear at the very top (artwork peeks through
- * the seam), palette-dominant through the title band, solid by the controls row.
- * The colors are the RAW page background: the blurred cover and the background
- * both keep the artwork's true colors, so the solid stop matches the list below
- * without any scrim compositing. No overlay is added over the gradient.
- * @param background - Raw resolved page background (palette dominant / brand).
+ * Stops of the hero info gradient: the blurred artwork fades into the solid
+ * `primaryColor` over a short lead-in, the primary holds as one solid block down
+ * past the cover seam, then ramps smoothly into the page `bottomColor`. Starting
+ * with the primary and holding it lower than the seam removes the hard edge
+ * between the solid color block and the gradient; the trailing ramp meets the
+ * list background exactly. Both colors are the raw palette values, so no scrim
+ * compositing is involved.
+ * @param primaryColor - Cover primary color (the solid block / brand fallback).
+ * @param bottomColor - Cover bottom-strip color (the page background).
  */
-export const getHeroGradientColors = (background: string): [string, string, string] => [
-  alpha(background, 0),
-  alpha(background, DOMINANT_ALPHA),
-  background,
+export const getHeroGradientColors = (
+  primaryColor: string,
+  bottomColor: string,
+): [string, string, string, string] => [
+  alpha(primaryColor, 0),
+  primaryColor,
+  primaryColor,
+  bottomColor,
 ]

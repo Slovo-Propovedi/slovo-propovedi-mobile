@@ -4,3 +4,4 @@ Playlist: hero/glass/search, instant open
 Player: sheet; Web: keys, deep links
 
 Covers: BlurHash matches the original image aspect; admin cover editor shows dimensions
+Playlist: hero colour fades without a hard edge
