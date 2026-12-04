@@ -55,4 +55,26 @@ describe('getBlurhashPlaceholder', () => {
     expect(getBlurhashPlaceholder('hash:corrupt', 1)).toBeNull()
     expect(mockedBlurhashToDataUri).toHaveBeenCalledTimes(1)
   })
+
+  test('evicts the least recently used decode past the cache ceiling', () => {
+    const oldestHash = 'hash:lru-oldest'
+    const newestHash = 'hash:lru-newest'
+
+    // One oldest entry followed by a full cache worth of newer ones: the oldest
+    // is pushed out no matter what earlier tests left in the shared cache.
+    getBlurhashPlaceholder(oldestHash, 1)
+    for (let index = 0; index < 128; index += 1) getBlurhashPlaceholder(`hash:lru-${index}`, 1)
+
+    getBlurhashPlaceholder(newestHash, 1)
+
+    mockedBlurhashToDataUri.mockClear()
+
+    getBlurhashPlaceholder(oldestHash, 1)
+    expect(mockedBlurhashToDataUri).toHaveBeenCalledTimes(1)
+
+    mockedBlurhashToDataUri.mockClear()
+
+    getBlurhashPlaceholder(newestHash, 1)
+    expect(mockedBlurhashToDataUri).not.toHaveBeenCalled()
+  })
 })
