@@ -5,16 +5,18 @@ import { buildToggleColors } from 'shared/ui'
 import { COLORS, useTheme } from 'shared/ui/theme'
 import { type BlurhashComponents } from '../lib/useCoverRecalculate'
 import { BlurhashComponentInput } from './BlurhashComponentInput'
-import { styles } from './styles'
+import { COLOR_ACTION_HIT_SLOP, styles } from './styles'
 
 const LABEL = 'Компоненты BlurHash'
 const LINEAR_LABEL = 'Линейная интерполяция'
 
 export const BlurhashComponentsRow = ({
   components,
+  isDisabled = false,
   onChange,
 }: {
   components: BlurhashComponents
+  isDisabled?: boolean
   onChange: (components: BlurhashComponents) => void
 }) => {
   const { currentTheme } = useTheme()
@@ -29,18 +31,21 @@ export const BlurhashComponentsRow = ({
         <Text style={[styles.colorRowLabel, { color: currentTheme.text }]}>{LABEL}</Text>
         <BlurhashComponentInput
           value={components.x}
+          isDisabled={isDisabled}
           onCommit={x => onChange({ ...components, x })}
           accessibilityLabel='Компонентов по горизонтали'
         />
         <Text style={{ color: currentTheme.textMuted }}>×</Text>
         <BlurhashComponentInput
           value={components.y}
+          isDisabled={isDisabled}
           accessibilityLabel='Компонентов по вертикали'
           onCommit={y => onChange({ ...components, y })}
         />
         <Pressable
           accessibilityRole='button'
-          style={styles.eyedropperButton}
+          hitSlop={COLOR_ACTION_HIT_SLOP}
+          style={styles.colorActionButton}
           accessibilityState={{ expanded: isExpanded }}
           onPress={() => setIsExpanded(value => !value)}
           accessibilityLabel='Дополнительные настройки BlurHash'
@@ -56,6 +61,7 @@ export const BlurhashComponentsRow = ({
         <View style={[styles.colorRow, { justifyContent: 'flex-end' }]}>
           <Text style={{ color: currentTheme.text }}>{LINEAR_LABEL}</Text>
           <Switch
+            disabled={isDisabled}
             value={components.linear}
             accessibilityLabel={LINEAR_LABEL}
             ios_backgroundColor={COLORS.disabled}

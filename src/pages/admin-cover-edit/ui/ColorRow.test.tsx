@@ -40,19 +40,32 @@ describe('<ColorRow>', () => {
     const { onOpenPalette, render } = renderRow()
     await render
 
-    expect(screen.getByText(HEX)).toBeTruthy()
+    expect(screen.getByText('#')).toBeTruthy()
+    expect(screen.getByLabelText(`HEX: ${LABEL}`).props.value).toBe('112233')
 
     await fireEvent.press(screen.getByLabelText(`Палитра: ${LABEL}`))
     expect(onOpenPalette).toHaveBeenCalledTimes(1)
+  })
+
+  test('edits only six digits behind a static hash prefix', async () => {
+    const { render } = renderRow()
+    await render
+
+    const input = screen.getByLabelText(`HEX: ${LABEL}`)
+    expect(input.props.maxLength).toBe(6)
+    expect(input.props.value).not.toContain('#')
+
+    await fireEvent.changeText(input, '#00FF00')
+
+    expect(screen.getByLabelText(`HEX: ${LABEL}`).props.value).toBe('00FF00')
   })
 
   test('commits a valid edited hex value', async () => {
     const { onChange, render } = renderRow()
     await render
 
-    await fireEvent.press(screen.getByLabelText(`Изменить HEX: ${LABEL}`))
-    const input = await screen.findByLabelText(`HEX: ${LABEL}`)
-    await fireEvent.changeText(input, '#00FF00')
+    const input = screen.getByLabelText(`HEX: ${LABEL}`)
+    await fireEvent.changeText(input, '00FF00')
     await fireEvent(input, 'blur')
 
     expect(onChange).toHaveBeenCalledWith('#00ff00')
@@ -62,13 +75,12 @@ describe('<ColorRow>', () => {
     const { onChange, render } = renderRow()
     await render
 
-    await fireEvent.press(screen.getByLabelText(`Изменить HEX: ${LABEL}`))
-    const input = await screen.findByLabelText(`HEX: ${LABEL}`)
-    await fireEvent.changeText(input, '#zzz')
+    const input = screen.getByLabelText(`HEX: ${LABEL}`)
+    await fireEvent.changeText(input, 'zzzzzz')
     await fireEvent(input, 'blur')
 
     expect(onChange).not.toHaveBeenCalled()
-    expect(screen.getByText(HEX)).toBeTruthy()
+    expect(screen.getByLabelText(`HEX: ${LABEL}`).props.value).toBe('112233')
   })
 
   test('toggles the row eyedropper', async () => {

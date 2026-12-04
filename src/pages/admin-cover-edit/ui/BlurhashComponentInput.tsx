@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { TextInput } from 'react-native'
+import { useFormFieldScroll } from 'shared/ui/form'
 import { useTheme } from 'shared/ui/theme'
 import { styles } from './styles'
 
@@ -18,14 +19,17 @@ const parseComponent = (value: string): null | number => {
 // falls back to the last committed value.
 export const BlurhashComponentInput = ({
   accessibilityLabel,
+  isDisabled = false,
   onCommit,
   value,
 }: {
   accessibilityLabel: string
+  isDisabled?: boolean
   onCommit: (value: number) => void
   value: number
 }) => {
   const { currentTheme } = useTheme()
+  const scrollFieldIntoView = useFormFieldScroll()
   const [draft, setDraft] = useState(String(value))
   const [lastValue, setLastValue] = useState(value)
 
@@ -46,10 +50,12 @@ export const BlurhashComponentInput = ({
   return (
     <TextInput
       value={draft}
+      editable={!isDisabled}
       keyboardType='number-pad'
       onChangeText={handleChange}
       onBlur={() => setDraft(String(value))}
       accessibilityLabel={accessibilityLabel}
+      onFocus={scrollFieldIntoView ?? undefined}
       style={[
         styles.componentInput,
         { backgroundColor: currentTheme.background, borderColor: currentTheme.textMuted },

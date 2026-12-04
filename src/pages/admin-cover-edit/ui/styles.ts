@@ -1,8 +1,15 @@
 import { StyleSheet } from 'react-native'
 import { FONT_SIZES, INDENTS, MIN_TOUCH_TARGET, RADIUSES } from 'shared/ui/theme'
 
-const SWATCH_SIZE = 36
-const HEX_INPUT_WIDTH = 104
+export const SWATCH_SIZE = 36
+const HEX_DIGITS = 6
+// Six monospace digits at FONT_SIZES.base (≈0.62em per glyph) plus a pixel of
+// headroom: the field never grows when it takes focus or holds the longest value.
+export const HEX_INPUT_WIDTH = Math.ceil(HEX_DIGITS * FONT_SIZES.base * 0.62) + 1
+// The visual action button shrinks below the 48dp touch target so the colour
+// rows stay tight; hitSlop restores the full target around it.
+export const COLOR_ACTION_SIZE = 40
+export const COLOR_ACTION_HIT_SLOP = (MIN_TOUCH_TARGET - COLOR_ACTION_SIZE) / 2
 
 export const styles = StyleSheet.create({
   centered: { alignItems: 'center', flex: 1, justifyContent: 'center' },
@@ -10,6 +17,15 @@ export const styles = StyleSheet.create({
     position: 'absolute',
     right: INDENTS.low,
     top: INDENTS.low,
+  },
+  colorActionButton: {
+    alignItems: 'center',
+    borderRadius: RADIUSES.low,
+    height: COLOR_ACTION_SIZE,
+    justifyContent: 'center',
+    minHeight: COLOR_ACTION_SIZE,
+    minWidth: COLOR_ACTION_SIZE,
+    width: COLOR_ACTION_SIZE,
   },
   colorRow: {
     alignItems: 'center',
@@ -29,27 +45,24 @@ export const styles = StyleSheet.create({
   },
   container: { flex: 1 },
   eyedropperActive: { borderWidth: 2 },
-  eyedropperButton: {
+  fileCaption: { fontSize: FONT_SIZES.sm, marginTop: INDENTS.low, textAlign: 'center' },
+  hexField: {
     alignItems: 'center',
     borderRadius: RADIUSES.low,
-    height: MIN_TOUCH_TARGET,
-    justifyContent: 'center',
-    width: MIN_TOUCH_TARGET,
-  },
-  fileCaption: { fontSize: FONT_SIZES.sm, marginTop: INDENTS.low, textAlign: 'center' },
-  hexInput: {
-    borderRadius: RADIUSES.low,
     borderWidth: 1,
-    fontFamily: 'monospace',
-    fontSize: FONT_SIZES.base,
+    flexDirection: 'row',
     paddingHorizontal: INDENTS.low,
     paddingVertical: INDENTS.lowest,
-    width: HEX_INPUT_WIDTH,
   },
-  hexText: {
+  hexInput: {
     fontFamily: 'monospace',
     fontSize: FONT_SIZES.base,
-    paddingVertical: INDENTS.lowest,
+    padding: 0,
+    width: HEX_INPUT_WIDTH,
+  },
+  hexPrefix: {
+    fontFamily: 'monospace',
+    fontSize: FONT_SIZES.base,
   },
   image: { borderRadius: RADIUSES.middle, height: 260, width: '100%' },
   imageWrapper: { borderRadius: RADIUSES.middle, overflow: 'hidden' },

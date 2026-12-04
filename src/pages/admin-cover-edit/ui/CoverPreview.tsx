@@ -18,6 +18,7 @@ const CHANGE_ICON_SIZE = 26
  * one material.
  * @param props - Image source and preview actions.
  * @param props.isChanging - Upload in flight; locks both actions and spins.
+ * @param props.isLocked - Fresh cover not loaded; blocks the image change.
  * @param props.onChangeImage - Starts the pick → upload → PATCH flow.
  * @param props.onImageSize - Reports the source size for the BlurHash preview.
  * @param props.onOpenViewer - Opens the fullscreen zoom viewer.
@@ -25,12 +26,14 @@ const CHANGE_ICON_SIZE = 26
  */
 export const CoverPreview = ({
   isChanging,
+  isLocked = false,
   onChangeImage,
   onImageSize,
   onOpenViewer,
   uri,
 }: {
   isChanging: boolean
+  isLocked?: boolean
   onChangeImage: () => void
   onImageSize: (size: { height: number; width: number }) => void
   onOpenViewer: () => void
@@ -59,10 +62,10 @@ export const CoverPreview = ({
       </Pressable>
       <GlassIsland isLight={isLight} hostStyle={styles.changeOverlay}>
         <IconButton
-          disabled={isChanging}
           onPress={onChangeImage}
+          disabled={isChanging || isLocked}
           accessibilityLabel={CHANGE_LABEL}
-          accessibilityState={{ disabled: isChanging }}
+          accessibilityState={{ disabled: isChanging || isLocked }}
           Icon={
             isChanging ? (
               <ActivityIndicator color={currentTheme.icon} />

@@ -1,6 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react-native'
 import { Pressable, StyleSheet, Text } from 'react-native'
 import { renderWithProviders } from '../../mocks'
+import { useFormFieldScroll } from './formFieldScrollContext'
 import { FormScrollView } from './FormScrollView'
 import { useFormSubmit } from './formSubmitContext'
 
@@ -45,6 +46,12 @@ const SubmitConsumer = () => {
   )
 }
 
+const FocusConsumer = () => {
+  const scrollFieldIntoView = useFormFieldScroll()
+
+  return <Text>{scrollFieldIntoView ? 'wired' : 'inert'}</Text>
+}
+
 describe('<FormScrollView>', () => {
   test('publishes onSubmit to child fields', async () => {
     const onSubmit = jest.fn()
@@ -68,6 +75,16 @@ describe('<FormScrollView>', () => {
     )
 
     expect(getByText('inert')).toBeTruthy()
+  })
+
+  test('publishes the keyboard scroll handler to child fields', async () => {
+    const { getByText } = await renderWithProviders(
+      <FormScrollView>
+        <FocusConsumer />
+      </FormScrollView>,
+    )
+
+    expect(getByText('wired')).toBeTruthy()
   })
 
   test('adds the bottom safe-area inset to the consumer bottom padding', async () => {
