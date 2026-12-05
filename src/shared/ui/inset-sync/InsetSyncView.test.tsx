@@ -3,9 +3,10 @@ import { type ComponentType } from 'react'
 import { DeviceEventEmitter, PixelRatio, StyleSheet, Text, View } from 'react-native'
 import { type TestInstance } from 'test-renderer'
 import { type EdgeInsets } from '../layout/lib/insetsCachePersistence'
-import { INSET_SYNC_EVENT_NAME } from './events'
+import { INSET_SYNC_EVENT_NAME, INSET_SYNC_FRAME_EVENT_NAME } from './events'
 import { type InsetSyncViewProps } from './InsetSyncView'
 import {
+  type NativeFramePayload,
   type NativeInsetsPayload,
   type NativeInsetSyncViewProps,
   type PaddingInsets,
@@ -63,6 +64,14 @@ jest.mock('../layout/lib/insetsCache', () => ({
   recordInsets: (...args: unknown[]) => mockRecordInsets(...args),
 }))
 
+// The early frame-only handler writes through the frame store, not the insets
+// store: the payload carries no insets.
+const mockRecordFrameOnly = jest.fn()
+
+jest.mock('../layout/lib/insetsCacheFrame', () => ({
+  recordFrameOnly: (...args: unknown[]) => mockRecordFrameOnly(...args),
+}))
+
 // The native view is resolved once at module load, so the module is required
 // inside the tests, after the mock above is in place.
 const loadInsetSyncView = () =>
@@ -93,6 +102,12 @@ const emitInsets = async (
   })
 }
 
+const emitEarlyFrame = async (payload: NativeFramePayload) => {
+  await act(async () => {
+    DeviceEventEmitter.emit(INSET_SYNC_FRAME_EVENT_NAME, payload)
+  })
+}
+
 const contentContainerStyle = (content: TestInstance) =>
   StyleSheet.flatten(content.parent?.props.style)
 
@@ -102,6 +117,7 @@ describe('<InsetSyncView>', () => {
     mockFrameInsets = null
     mockRenderCount = 0
     mockRecordInsets.mockClear()
+    mockRecordFrameOnly.mockClear()
     jest.spyOn(PixelRatio, 'get').mockReturnValue(PIXEL_RATIO)
   })
 
@@ -351,5 +367,36 @@ describe('<InsetSyncView>', () => {
     await emitInsets({ left: 0, right: 0, top: 24 })
 
     expect(mockRenderCount).toBe(rendersAfterFirstEvent)
+  })
+
+  test('records the early frame-only event in dp without touching the insets', async () => {
+    const InsetSyncView = loadInsetSyncView()
+
+    await render(
+      <InsetSyncView>
+        <Text>content</Text>
+      </InsetSyncView>,
+    )
+    await emitEarlyFrame({ frameHeight: 2400, frameWidth: 1080, orientation: 'portrait' })
+
+    // The frame is recorded alone (px → dp); the payload carries no insets, so
+    // the insets store is never written by the early event.
+    expect(mockRecordFrameOnly).toHaveBeenCalledWith(1080 / PIXEL_RATIO, 2400 / PIXEL_RATIO)
+    expect(mockRecordInsets).not.toHaveBeenCalled()
+  })
+
+  test('drops an early frame whose orientation contradicts its dimensions', async () => {
+    const InsetSyncView = loadInsetSyncView()
+
+    await render(
+      <InsetSyncView>
+        <Text>content</Text>
+      </InsetSyncView>,
+    )
+    // The dimensions describe landscape while the payload claims portrait: such
+    // a frame would read the wrong cache slot, so it never reaches the store.
+    await emitEarlyFrame({ frameHeight: 1080, frameWidth: 2400, orientation: 'portrait' })
+
+    expect(mockRecordFrameOnly).not.toHaveBeenCalled()
   })
 })

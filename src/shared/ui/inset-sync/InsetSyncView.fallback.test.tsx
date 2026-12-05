@@ -2,7 +2,7 @@ import { act, render } from '@testing-library/react-native'
 import { type ComponentType } from 'react'
 import { DeviceEventEmitter, StyleSheet, Text } from 'react-native'
 import { type EdgeInsets } from '../layout/lib/insetsCachePersistence'
-import { INSET_SYNC_EVENT_NAME } from './events'
+import { INSET_SYNC_EVENT_NAME, INSET_SYNC_FRAME_EVENT_NAME } from './events'
 import { type InsetSyncViewProps } from './InsetSyncView'
 
 let mockInsets: EdgeInsets = { bottom: 0, left: 0, right: 0, top: 0 }
@@ -31,6 +31,12 @@ jest.mock('../layout/lib/insetsCache', () => ({
   recordInsets: (...args: unknown[]) => mockRecordInsets(...args),
 }))
 
+const mockRecordFrameOnly = jest.fn()
+
+jest.mock('../layout/lib/insetsCacheFrame', () => ({
+  recordFrameOnly: (...args: unknown[]) => mockRecordFrameOnly(...args),
+}))
+
 // The native view is resolved once at module load, so the module is required
 // inside the tests, after the mock above is in place.
 const loadInsetSyncView = () =>
@@ -41,6 +47,7 @@ describe('<InsetSyncView> fallback', () => {
   beforeEach(() => {
     mockInsets = { bottom: 0, left: 0, right: 0, top: 0 }
     mockRecordInsets.mockClear()
+    mockRecordFrameOnly.mockClear()
   })
 
   test('renders a plain View when the native module is missing', async () => {
@@ -133,5 +140,24 @@ describe('<InsetSyncView> fallback', () => {
     })
 
     expect(mockRecordInsets).not.toHaveBeenCalled()
+  })
+
+  test('never records an early frame without the native view', async () => {
+    const InsetSyncView = loadInsetSyncView()
+
+    await render(
+      <InsetSyncView>
+        <Text>content</Text>
+      </InsetSyncView>,
+    )
+    await act(async () => {
+      DeviceEventEmitter.emit(INSET_SYNC_FRAME_EVENT_NAME, {
+        frameHeight: 2400,
+        frameWidth: 1080,
+        orientation: 'portrait',
+      })
+    })
+
+    expect(mockRecordFrameOnly).not.toHaveBeenCalled()
   })
 })

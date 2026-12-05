@@ -13,3 +13,17 @@
  * then commits in the first frames of the new orientation.
  */
 export const INSET_SYNC_EVENT_NAME = 'onInsetsChanged'
+
+/**
+ * Name of the EARLY frame-only rotation event, shared with `InsetSyncView.kt`.
+ *
+ * The native view emits it from `onConfigurationChanged` at +0 ms — before the
+ * `WindowInsets` dispatch (+43…153 ms on device) — with `{ frameWidth,
+ * frameHeight, orientation }` in raw pixels and NO insets (they are not
+ * dispatched yet; `NativeFramePayload` has no inset fields, which is what tells
+ * the handler to record a frame only). The frame flips the store to the target
+ * orientation, so `useFrameInsets` reads that orientation's already-cached
+ * insets slot and the wrapper's padding commits before the first drawn frame.
+ * The `onInsetsChanged` dispatch stays authoritative and reconciles the pair.
+ */
+export const INSET_SYNC_FRAME_EVENT_NAME = 'onFrameChanged'

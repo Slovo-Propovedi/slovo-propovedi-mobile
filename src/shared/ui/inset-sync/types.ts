@@ -2,6 +2,19 @@ import { type ReactNode } from 'react'
 import { type StyleProp, type ViewStyle } from 'react-native'
 
 /**
+ * Payload of the EARLY frame-only event (`onFrameChanged`): the new window
+ * frame and its orientation in raw pixels, and NO insets — at the
+ * configuration change they are not dispatched yet. The absence of the inset
+ * fields in this type is what tells the handler to record a frame only; the
+ * authoritative insets arrive later over `NativeInsetsPayload`.
+ */
+export interface NativeFramePayload {
+  frameHeight: number
+  frameWidth: number
+  orientation: 'landscape' | 'portrait'
+}
+
+/**
  * Payload of the native insets device event: the applied insets and the
  * emitting view's frame, all in raw pixels. The event name lives in
  * `events.ts` and the emission in `InsetSyncView.kt`.

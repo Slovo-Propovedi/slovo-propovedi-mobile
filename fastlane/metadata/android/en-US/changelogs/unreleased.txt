@@ -1,6 +1,6 @@
 Cover: BlurHash real aspect, glass controls, theme, HEX; no grey flash
 Listen: skeleton mirrors the hero/square layout, brand-tinted
 Admin: labels/search/sort, passwords, fast lists
-Playlist: hero/search, instant; rotation: art+pill fit, pad flips with frame; no gutters, row anchored
+Playlist: hero/search, instant; rotation: art+pill+pad fit frame pre-draw; no gutters, row anchored
 Player: opaque sheet; Web: keys, prod links
 Playlist hero: one smooth page-colour fade, no gradient steps

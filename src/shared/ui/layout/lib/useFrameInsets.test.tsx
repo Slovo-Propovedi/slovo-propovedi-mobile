@@ -1,6 +1,7 @@
 import { act } from '@testing-library/react-native'
 import { renderHookWithProviders } from '../../../mocks/renderWithProviders'
 import { recordInsets, resetInsetsCacheForTests } from './insetsCache'
+import { recordFrameOnly } from './insetsCacheFrame'
 import { useFrameInsets } from './useFrameInsets'
 
 // The Android hook is a store subscriber; jest-expo runs as iOS, where the real
@@ -77,5 +78,34 @@ describe('useFrameInsets', () => {
     })
 
     expect(result.current).toEqual(LANDSCAPE)
+  })
+
+  test('reads the cached slot of an early frame-only record', async () => {
+    // Both orientations were visited this session, so their slots are cached.
+    await act(async () => {
+      recordInsets(PORTRAIT, PORTRAIT_FRAME.width, PORTRAIT_FRAME.height, NATIVE_EVENT)
+      recordInsets(LANDSCAPE, LANDSCAPE_FRAME.width, LANDSCAPE_FRAME.height, NATIVE_EVENT)
+      // The early rotation event writes ONLY the frame (no insets in payload):
+      // the hook must flip to the portrait slot without a dispatch.
+      recordFrameOnly(PORTRAIT_FRAME.width, PORTRAIT_FRAME.height)
+    })
+
+    const { result } = await renderHookWithProviders(() => useFrameInsets())
+
+    expect(result.current).toEqual(PORTRAIT)
+  })
+
+  test('an early frame-only record leaves an unvisited orientation to the fallback', async () => {
+    await act(async () => {
+      recordInsets(PORTRAIT, PORTRAIT_FRAME.width, PORTRAIT_FRAME.height, NATIVE_EVENT)
+      recordFrameOnly(LANDSCAPE_FRAME.width, LANDSCAPE_FRAME.height)
+    })
+
+    const { result } = await renderHookWithProviders(() => useFrameInsets())
+
+    // No slot for the new orientation: the wrapper falls back to
+    // `useOrientationInsets()` — exactly today's behavior until the dispatch
+    // lands and writes the slot.
+    expect(result.current).toBeNull()
   })
 })

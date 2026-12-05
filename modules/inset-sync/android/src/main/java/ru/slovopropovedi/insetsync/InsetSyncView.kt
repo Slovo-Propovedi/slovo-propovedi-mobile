@@ -177,9 +177,83 @@ class InsetSyncView(context: Context, appContext: AppContext) : ExpoView(context
 
   override fun onConfigurationChanged(newConfig: Configuration?) {
     super.onConfigurationChanged(newConfig)
+    if (newConfig != null) {
+      // +0 ms: the frame-only event lets the JS wrapper commit the TARGET
+      // orientation's cached padding before the first drawn frame (the insets
+      // dispatch lands +43…153 ms later and stays authoritative).
+      emitEarlyFrame(newConfig)
+      // Pull the authoritative WindowInsets dispatch closer to the config
+      // change: it reconciles the early frame (±1 dp) and writes the slot.
+      requestApplyInsets()
+    }
     if (debugLogging) {
       Log.i(LOG_TAG, formatConfigurationChange(newConfig?.orientation, FrameSize(width, height)))
     }
+  }
+
+  /**
+   * Emits the EARLY frame-only rotation event at the configuration change
+   * (+0 ms): the NEW frame and orientation WITHOUT insets — they are not
+   * dispatched yet, and the payload's lack of inset fields is what tells the JS
+   * wrapper to record a frame only. The wrapper then reads the target
+   * orientation's already-cached insets slot, so its padding commits before the
+   * first drawn frame; the real dispatch lands afterwards and stays
+   * authoritative (it reconciles this frame's ±1 dp and writes the slot).
+   *
+   * The frame prefers the view's display metrics (whole pixels) when they
+   * already describe the new orientation; a stale snapshot would pair outgoing
+   * dimensions with the new orientation, so it falls back to the NEW
+   * configuration's dp dimensions (guaranteed to belong to [config]). A frame
+   * neither source aligns with the new orientation is not emitted — the
+   * dispatch still follows and today's path takes over.
+   */
+  private fun emitEarlyFrame(config: Configuration) {
+    val frame = resolveEarlyFrame(config) ?: return
+    val reactContext = context as? ReactContext ?: return
+    val orientation =
+      if (config.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+        ORIENTATION_LANDSCAPE
+      } else {
+        ORIENTATION_PORTRAIT
+      }
+    val payload = Arguments.createMap().apply {
+      putInt("frameWidth", frame.width)
+      putInt("frameHeight", frame.height)
+      putString("orientation", orientation)
+    }
+
+    if (debugLogging) {
+      Log.i(LOG_TAG, formatEarlyFrame(orientation, frame))
+    }
+    try {
+      reactContext.emitDeviceEvent(INSET_SYNC_FRAME_EVENT_NAME, payload)
+    } catch (error: Exception) {
+      Log.w(LOG_TAG, "frame device event was dropped", error)
+    }
+  }
+
+  /**
+   * The frame of [config]: display metrics when they already describe the new
+   * orientation (whole pixels, matching the view's eventual size), otherwise
+   * the new configuration's dp dimensions converted back to px. Returns `null`
+   * when neither source agrees with the new orientation — a stale or
+   * degenerate frame must not reach the store, because the wrapper keys its
+   * insets slot by the frame's own orientation.
+   */
+  private fun resolveEarlyFrame(config: Configuration): FrameSize? {
+    val metrics = resources.displayMetrics
+    val landscape = config.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val fromMetrics = FrameSize(metrics.widthPixels, metrics.heightPixels)
+    if (
+      fromMetrics.width > 0 && fromMetrics.height > 0 &&
+      (fromMetrics.width > fromMetrics.height) == landscape
+    ) return fromMetrics
+
+    val width = Math.round(config.screenWidthDp * metrics.density)
+    val height = Math.round(config.screenHeightDp * metrics.density)
+    if (width <= 0 || height <= 0 || (width > height) != landscape) return null
+
+    return FrameSize(width, height)
   }
 
   private fun applyPadding() {

@@ -6,8 +6,9 @@ import { useOrientationInsets } from '../layout/lib/useOrientationInsets'
 import { useTheme } from '../theme/ThemeContext/useTheme'
 import { acquireInsetSyncNativeView } from './acquireInsetSyncNativeView'
 import { INSET_SYNC_TOP_LEFT_RIGHT_EDGES, type InsetSyncEdge } from './edges'
-import { INSET_SYNC_EVENT_NAME } from './events'
+import { INSET_SYNC_EVENT_NAME, INSET_SYNC_FRAME_EVENT_NAME } from './events'
 import { filterByEdges, toNativePixels } from './paddingDomains'
+import { recordEarlyFrame } from './recordEarlyFrame'
 import { type NativeInsetsPayload, type PaddingInsets } from './types'
 
 const NativeInsetSyncView = acquireInsetSyncNativeView()
@@ -23,10 +24,14 @@ export interface InsetSyncViewProps {
  * Safe-area wrapper for the full-screen roots. The padding comes from the
  * TRUSTED NATIVE FRAME: `useFrameInsets()` reads the frame and the cache slot of
  * the frame's own orientation from one store snapshot, so the padding and every
- * `useNativeWindowFrame` consumer flip in the same commit. The native device
- * event writes that pair in one notification; `useOrientationInsets()` only
- * seeds and backs it up when the bridge is absent (iOS/web) or the orientation
- * was never visited. `recordInsets` still feeds the shared cache from the event.
+ * `useNativeWindowFrame` consumer flip in the same commit. Two native device
+ * events feed that store: the EARLY frame-only `onFrameChanged`
+ * (config-change, +0 ms, no insets in the payload) flips the frame alone, so
+ * the padding commits from the cached slot of the target orientation before the
+ * first drawn frame; the `onInsetsChanged` dispatch writes the frame and its
+ * slot in one notification and stays authoritative. `useOrientationInsets()`
+ * only seeds and backs it up when the bridge is absent (iOS/web) or the
+ * orientation was never visited.
  * The native view emits the insets as a `ReactContext.emitDeviceEvent`
  * (`RCTDeviceEventEmitter`, see `events.ts`) device event: a Fabric view event
  * rides the UI-frame event beat and lags ~1 s after a rotation, this one ~10 ms.
@@ -95,9 +100,16 @@ export const InsetSyncView = ({
   useEffect(() => {
     if (!NativeInsetSyncView) return
 
-    const subscription = DeviceEventEmitter.addListener(INSET_SYNC_EVENT_NAME, handleNativeInsets)
+    const insetsSub = DeviceEventEmitter.addListener(INSET_SYNC_EVENT_NAME, handleNativeInsets)
+    // The early frame-only event flips the store alone (no insets in the
+    // payload), so the padding commits from the cached slot of the target
+    // orientation before the first drawn frame.
+    const frameSub = DeviceEventEmitter.addListener(INSET_SYNC_FRAME_EVENT_NAME, recordEarlyFrame)
 
-    return () => subscription.remove()
+    return () => {
+      insetsSub.remove()
+      frameSub.remove()
+    }
   }, [handleNativeInsets])
 
   if (!NativeInsetSyncView) return <View style={frameStyle}>{children}</View>

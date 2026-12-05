@@ -15,6 +15,19 @@ internal const val LOG_TAG = "INSETSYNC"
  */
 internal const val INSET_SYNC_EVENT_NAME = "onInsetsChanged"
 
+/**
+ * Name of the EARLY frame-only rotation event, emitted from
+ * [android.view.View.onConfigurationChanged] at +0 ms. Its payload
+ * `{ frameWidth, frameHeight, orientation }` carries NO insets — they are not
+ * dispatched yet at the configuration change, and the missing fields are what
+ * tells JS to record a frame only. The authoritative insets keep arriving over
+ * [INSET_SYNC_EVENT_NAME].
+ */
+internal const val INSET_SYNC_FRAME_EVENT_NAME = "onFrameChanged"
+
+internal const val ORIENTATION_LANDSCAPE = "landscape"
+internal const val ORIENTATION_PORTRAIT = "portrait"
+
 internal const val EDGE_TOP = "top"
 internal const val EDGE_LEFT = "left"
 internal const val EDGE_RIGHT = "right"
@@ -97,6 +110,9 @@ internal fun formatDispatch(
 
 internal fun formatConfigurationChange(orientation: Int?, frame: FrameSize): String =
   "[INSETSYNC] config-change orientation=$orientation frame=$frame"
+
+internal fun formatEarlyFrame(orientation: String, frame: FrameSize): String =
+  "[INSETSYNC] early-frame orientation=$orientation frame=$frame"
 
 private val EMPTY_EDGES = InsetEdges(0, 0, 0, 0)
 

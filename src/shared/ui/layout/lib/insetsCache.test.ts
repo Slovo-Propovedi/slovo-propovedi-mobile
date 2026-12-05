@@ -6,7 +6,7 @@ import {
   recordInsets,
   resetInsetsCacheForTests,
 } from './insetsCache'
-import { getLatestWindowFrame } from './insetsCacheFrame'
+import { getLatestWindowFrame, recordFrameOnly } from './insetsCacheFrame'
 import { subscribeToInsetsCache } from './insetsCacheListeners'
 import { INSETS_CACHE_KEY } from './insetsCachePersistence'
 import { INSETS_SETTLE_MS } from './insetsCacheStorm'
@@ -75,6 +75,59 @@ describe('insetsCache', () => {
     recordInsets(LANDSCAPE, NEXT_FRAME.width, NEXT_FRAME.height, NATIVE_EVENT)
 
     expect(getLatestWindowFrame()).toEqual(NEXT_FRAME)
+    expect(listener).toHaveBeenCalledTimes(1)
+    unsubscribe()
+  })
+
+  test('an early frame-only record flips the frame without writing a slot', () => {
+    const listener = jest.fn()
+    const unsubscribe = subscribeToInsetsCache(listener)
+
+    recordFrameOnly(LANDSCAPE_SIZE.width, LANDSCAPE_SIZE.height)
+
+    // The frame flips to the target orientation; its slot is untouched (the
+    // early payload carries no insets), so an unvisited orientation still
+    // falls back exactly as before.
+    expect(getLatestWindowFrame()).toEqual(LANDSCAPE_SIZE)
+    expect(getInsetsForOrientation(LANDSCAPE_SIZE.width, LANDSCAPE_SIZE.height)).toBeNull()
+    expect(listener).toHaveBeenCalledTimes(1)
+    unsubscribe()
+  })
+
+  test('a repeated early frame record notifies nothing', () => {
+    recordFrameOnly(LANDSCAPE_SIZE.width, LANDSCAPE_SIZE.height)
+    const listener = jest.fn()
+    const unsubscribe = subscribeToInsetsCache(listener)
+
+    recordFrameOnly(LANDSCAPE_SIZE.width, LANDSCAPE_SIZE.height)
+
+    expect(listener).not.toHaveBeenCalled()
+    unsubscribe()
+  })
+
+  test('an early frame record with a non-positive size is ignored', () => {
+    const listener = jest.fn()
+    const unsubscribe = subscribeToInsetsCache(listener)
+
+    recordFrameOnly(0, LANDSCAPE_SIZE.height)
+
+    expect(getLatestWindowFrame()).toBeNull()
+    expect(listener).not.toHaveBeenCalled()
+    unsubscribe()
+  })
+
+  test('the authoritative dispatch supersedes an early frame record', () => {
+    recordFrameOnly(LANDSCAPE_SIZE.width, LANDSCAPE_SIZE.height)
+    const listener = jest.fn()
+    const unsubscribe = subscribeToInsetsCache(listener)
+
+    // The dispatch carries its own frame (±1 dp from the configuration-derived
+    // early one) together with the insets: one notification covers both writes.
+    const dispatchWidth = LANDSCAPE_SIZE.width - 1
+    recordInsets(LANDSCAPE, dispatchWidth, LANDSCAPE_SIZE.height, NATIVE_EVENT)
+
+    expect(getLatestWindowFrame()).toEqual({ height: LANDSCAPE_SIZE.height, width: dispatchWidth })
+    expect(getInsetsForOrientation(dispatchWidth, LANDSCAPE_SIZE.height)).toEqual(LANDSCAPE)
     expect(listener).toHaveBeenCalledTimes(1)
     unsubscribe()
   })
