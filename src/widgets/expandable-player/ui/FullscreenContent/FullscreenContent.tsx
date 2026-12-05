@@ -1,11 +1,8 @@
-import { type ViewStyle } from 'react-native'
-import Animated, { type AnimatedStyle } from 'react-native-reanimated'
-import { type AudioPlayerData } from 'entities/sermon'
+import Animated from 'react-native-reanimated'
 import { useOrientationInsets } from 'shared/ui/layout'
 import { getNextSermonInfo } from '../../lib/getNextSermonInfo'
 import { resolveArtworkBlurhash } from '../../lib/resolveArtworkBlurhash'
-import { type createStyles } from '../ExpandablePlayer/styles'
-import { type PlaylistMenuSlot } from '../PlaylistBottomSheet/PlaylistBottomSheet'
+import { type FullscreenContentProps } from './FullscreenContentProps'
 import { FullscreenSheets } from './FullscreenSheets'
 import { HeaderOverlay } from './HeaderOverlay'
 import { PlayerControlsSection } from './PlayerControlsSection'
@@ -21,13 +18,7 @@ export const FullscreenContent = ({
   onClose,
   playlistMenuComponent,
   styles,
-}: {
-  fullStyle: AnimatedStyle<ViewStyle>
-  onAddToPlaylist?: (sermon: AudioPlayerData) => void
-  onClose: () => void
-  playlistMenuComponent?: PlaylistMenuSlot
-  styles: ReturnType<typeof createStyles>
-}) => {
+}: FullscreenContentProps) => {
   const insets = useOrientationInsets()
   const {
     audio,
@@ -57,6 +48,7 @@ export const FullscreenContent = ({
 
   const { handleClosePlaylist, handleCloseSoundSettings, handleCollapsePress } =
     useFullscreenContentHandlers(handleCollapse, onClose, setShowPlaylist, setShowSoundSettings)
+
   usePlayerKeyboardSeek({
     collapsePlayer: handleCollapsePress,
     startSeek,
@@ -66,6 +58,7 @@ export const FullscreenContent = ({
   })
 
   if (!audio || !playlist) return null
+
   const nextSermon = getNextSermonInfo(playlist, audio.id)
 
   return (

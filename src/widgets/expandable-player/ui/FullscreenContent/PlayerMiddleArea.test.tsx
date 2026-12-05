@@ -1,8 +1,12 @@
+import { fireEvent } from '@testing-library/react-native'
 import { type AudioPlayerData } from 'entities/sermon'
+import { hapticLight } from 'shared/lib/haptics'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { LightTheme } from 'shared/ui/theme'
 import { createStyles } from '../ExpandablePlayer/styles'
 import { PlayerMiddleArea } from './PlayerMiddleArea'
+
+jest.mock('shared/lib/haptics', () => ({ hapticLight: jest.fn() }))
 
 jest.mock('shared/ui', () => ({
   CoverImage: jest.fn(() => null),
@@ -40,6 +44,44 @@ const baseProps = {
   styles: createStyles(LightTheme),
   tapSeek: jest.fn(),
 }
+
+const PLAYER_MIDDLE_AREA_TAP = 'player-middle-area-tap'
+const START = { pageX: 100, pageY: 300 }
+const mockedHapticLight = jest.mocked(hapticLight)
+
+describe('<PlayerMiddleArea> tap-to-toggle', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+  })
+
+  test('swallows a press whose pointer drifted with a swipe', async () => {
+    const onTogglePlay = jest.fn()
+    const { getByTestId } = await renderWithProviders(
+      <PlayerMiddleArea {...baseProps} onTogglePlay={onTogglePlay} />,
+    )
+    const surface = getByTestId(PLAYER_MIDDLE_AREA_TAP)
+
+    await fireEvent(surface, 'pressIn', { nativeEvent: START })
+    await fireEvent(surface, 'press', { nativeEvent: { pageX: 100, pageY: 400 } })
+
+    expect(onTogglePlay).not.toHaveBeenCalled()
+    expect(mockedHapticLight).not.toHaveBeenCalled()
+  })
+
+  test('toggles playback and haptics on a completed tap', async () => {
+    const onTogglePlay = jest.fn()
+    const { getByTestId } = await renderWithProviders(
+      <PlayerMiddleArea {...baseProps} onTogglePlay={onTogglePlay} />,
+    )
+    const surface = getByTestId(PLAYER_MIDDLE_AREA_TAP)
+
+    await fireEvent(surface, 'pressIn', { nativeEvent: START })
+    await fireEvent(surface, 'press', { nativeEvent: START })
+
+    expect(onTogglePlay).toHaveBeenCalledTimes(1)
+    expect(mockedHapticLight).toHaveBeenCalledTimes(1)
+  })
+})
 
 describe('<PlayerMiddleArea> square cover', () => {
   beforeEach(() => {
