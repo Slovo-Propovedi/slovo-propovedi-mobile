@@ -3,7 +3,10 @@ import { APP_MAX_CONTENT_WIDTH } from 'shared/ui/layout'
 import { INDENTS, RADIUSES } from 'shared/ui/theme'
 
 // Desktop-web cap for the fullscreen artwork square.
-const FULLSCREEN_ARTWORK_MAX_WIDTH = 480
+export const FULLSCREEN_ARTWORK_MAX_WIDTH = 480
+
+// Side ratio of the artwork square within the fullscreen content width.
+export const FULLSCREEN_ARTWORK_WIDTH_RATIO = 0.8
 
 export const expandedLayoutStyles = StyleSheet.create({
   backgroundContainer: {
@@ -46,6 +49,12 @@ export const expandedLayoutStyles = StyleSheet.create({
     alignItems: 'center',
     flex: 1,
     justifyContent: 'center',
+  },
+
+  // Absolute wrapper of the header group, so its staged collapse opacity
+  // applies to every top-corner control and the next-sermon plate at once.
+  headerGroup: {
+    ...StyleSheet.absoluteFill,
   },
 
   spacer: {

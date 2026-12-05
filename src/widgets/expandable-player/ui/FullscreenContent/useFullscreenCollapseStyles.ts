@@ -1,0 +1,59 @@
+import { useWindowDimensions } from 'react-native'
+import { type SharedValue } from 'react-native-reanimated'
+import { useBarBottomPadding, useIsWideLayout } from 'shared/ui/layout'
+import { FONT_SIZES, INDENTS, MIN_TOUCH_TARGET, PLAYER_SIZES } from 'shared/ui/theme'
+import { getCollapseHideThresholds } from '../../lib/getCollapseHideThresholds'
+import { useCollapseHideStyles } from '../../model/useOpacityStyles'
+import { headerControlTop } from './expandedControlsStyles'
+import {
+  FULLSCREEN_ARTWORK_MAX_WIDTH,
+  FULLSCREEN_ARTWORK_WIDTH_RATIO,
+} from './expandedLayoutStyles'
+
+// RN's default text line height, ~1.2× the font size.
+const TEXT_LINE_HEIGHT_RATIO = 1.2
+const TRACK_INFO_CONTENT_HEIGHT =
+  FONT_SIZES.xxl * TEXT_LINE_HEIGHT_RATIO + INDENTS.low + FONT_SIZES.lg * TEXT_LINE_HEIGHT_RATIO
+// Progress track height from PlayerProgressBar (hideTime: no time row).
+const PROGRESS_ROW_CONTENT_HEIGHT = 20
+// Fullscreen transport: play button + its bottom gap + the actions row.
+const CONTROLS_AREA_CONTENT_HEIGHT = MIN_TOUCH_TARGET + INDENTS.low + MIN_TOUCH_TARGET
+
+// Height of the bottom content block above the chrome's bottom padding:
+// track info row and its 24dp gap, progress row and its 24dp gap, controls area.
+// Mirrors PlayerControlsSection + expandedControlsStyles/expandedLayoutStyles.
+const BOTTOM_CONTROLS_CONTENT_HEIGHT =
+  TRACK_INFO_CONTENT_HEIGHT +
+  INDENTS.high +
+  PROGRESS_ROW_CONTENT_HEIGHT +
+  INDENTS.high +
+  CONTROLS_AREA_CONTENT_HEIGHT
+
+/**
+ * Animated opacity styles of the fullscreen cover and header groups, computed
+ * from the live window and chrome geometry.
+ *
+ * Stays a pure-geometry call: the threshold helper owns the formulas, this hook
+ * only feeds it dimensions that are dynamic at runtime (window size, safe-area
+ * top inset, chrome bottom padding, wide/compact pill).
+ * @param progress - Expand/collapse progress (0 = mini pill, 1 = fullscreen).
+ * @param insetsTop - Applied top safe-area inset of the header chrome.
+ */
+export const useFullscreenCollapseStyles = (progress: SharedValue<number>, insetsTop: number) => {
+  const { height, width } = useWindowDimensions()
+  const bottomPadding = useBarBottomPadding()
+  const isWideLayout = useIsWideLayout()
+  const miniPlayerHeight = isWideLayout
+    ? PLAYER_SIZES.wideMiniPlayerHeight
+    : PLAYER_SIZES.miniPlayerHeight
+
+  const { coverHideQ, headerHideQ } = getCollapseHideThresholds({
+    artworkSize: Math.min(width * FULLSCREEN_ARTWORK_WIDTH_RATIO, FULLSCREEN_ARTWORK_MAX_WIDTH),
+    controlsHeight: BOTTOM_CONTROLS_CONTENT_HEIGHT + bottomPadding,
+    headerHeight: headerControlTop(insetsTop) + MIN_TOUCH_TARGET,
+    pillHeight: height - miniPlayerHeight,
+    screenHeight: height,
+  })
+
+  return useCollapseHideStyles(progress, { coverHideQ, headerHideQ })
+}

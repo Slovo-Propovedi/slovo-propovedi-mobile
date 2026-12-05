@@ -8,6 +8,7 @@ import { HeaderOverlay } from './HeaderOverlay'
 import { PlayerControlsSection } from './PlayerControlsSection'
 import { PlayerEdgeFades } from './PlayerEdgeFades'
 import { PlayerMiddleArea } from './PlayerMiddleArea'
+import { useFullscreenCollapseStyles } from './useFullscreenCollapseStyles'
 import { useFullscreenContentHandlers } from './useFullscreenContentHandlers'
 import { useFullscreenHandlers } from './useFullscreenHandlers'
 import { usePlayerKeyboardSeek } from './usePlayerKeyboardSeek'
@@ -17,9 +18,11 @@ export const FullscreenContent = ({
   onAddToPlaylist,
   onClose,
   playlistMenuComponent,
+  progress,
   styles,
 }: FullscreenContentProps) => {
   const insets = useOrientationInsets()
+  const { coverStyle, headerStyle } = useFullscreenCollapseStyles(progress, insets.top)
   const {
     audio,
     duration,
@@ -67,6 +70,7 @@ export const FullscreenContent = ({
         <HeaderOverlay
           styles={styles}
           insets={insets}
+          style={headerStyle}
           currentAudioId={audio.id}
           hasNextSermon={nextSermon.hasNext}
           nextSermonTitle={nextSermon.title}
@@ -82,6 +86,7 @@ export const FullscreenContent = ({
           tapSeek={tapSeek}
           stopSeek={stopSeek}
           startSeek={startSeek}
+          artworkStyle={coverStyle}
           showDetails={showDetails}
           onTogglePlay={handleTogglePlay}
           onCloseDetails={() => setShowDetails(false)}

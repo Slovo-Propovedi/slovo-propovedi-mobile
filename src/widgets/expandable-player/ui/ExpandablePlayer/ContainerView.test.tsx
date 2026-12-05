@@ -1,6 +1,7 @@
 import { act, screen } from '@testing-library/react-native'
 import { AppState, type AppStateStatus, StyleSheet } from 'react-native'
 import { type GestureType } from 'react-native-gesture-handler'
+import { type SharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
@@ -64,6 +65,7 @@ const baseProps = {
   onLayout: jest.fn(),
   panGesture: {} as GestureType,
   playlist: PLAYLIST,
+  progress: { value: 0 } as unknown as SharedValue<number>,
   restingContainerStyle: {},
   styles: createStyles(LightTheme),
 }

@@ -1,26 +1,20 @@
 import { useAtom } from '@reatom/npm-react'
-import { type StyleProp, View } from 'react-native'
+import { View } from 'react-native'
 import { useAddToPlaylistModal } from 'features/add-to-playlist'
 import { useExpandPlayerTourAction } from '../../lib/useExpandPlayerTourAction'
 import { showMenuAtom } from '../../model/showMenuAtom'
 import { useBackgroundRecovery } from '../../model/useBackgroundRecovery'
 import { useContainerGeometryGuard } from '../../model/useContainerGeometryGuard'
 import { useExpandAnimation } from '../../model/useExpandAnimation'
-import { type PlaylistMenuSlot } from '../PlaylistBottomSheet/PlaylistBottomSheet'
 import { CollapsedMiniPlayer } from './CollapsedMiniPlayer'
-import { ContainerView, type NonGeometricStyle } from './ContainerView'
+import { ContainerView } from './ContainerView'
+import { type ExpandablePlayerProps } from './ExpandablePlayerProps'
 import { PlayerBackdrop } from './PlayerBackdrop'
 import { createStyles } from './styles'
 import { useExpandablePlayerGesture } from './useExpandablePlayerGesture'
 import { useExpandablePlayerState } from './useExpandablePlayerState'
 
-export const ExpandablePlayer = ({
-  playlistMenuComponent,
-  style,
-}: {
-  playlistMenuComponent?: PlaylistMenuSlot
-  style?: StyleProp<NonGeometricStyle>
-}) => {
+export const ExpandablePlayer = ({ playlistMenuComponent, style }: ExpandablePlayerProps) => {
   const {
     audio,
     currentTheme,
@@ -115,6 +109,7 @@ export const ExpandablePlayer = ({
         styles={styles}
         expanded={expanded}
         playlist={playlist}
+        progress={progress}
         fullStyle={fullStyle}
         currentTheme={currentTheme}
         containerStyle={containerStyle}

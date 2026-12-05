@@ -1,4 +1,4 @@
-interface CollapseHideThresholds {
+export interface CollapseHideThresholds {
   /** Collapse depth at which the header reaches the cover and the cover is gone. */
   coverHideQ: number
   /** Collapse depth at which the header reaches the bottom content and is gone. */

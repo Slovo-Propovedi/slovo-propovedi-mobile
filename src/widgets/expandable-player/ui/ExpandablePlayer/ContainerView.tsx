@@ -1,20 +1,13 @@
 import { StatusBar } from 'expo-status-bar'
-import { type LayoutChangeEvent, type StyleProp, View, type ViewStyle } from 'react-native'
-import { GestureDetector, type GestureType } from 'react-native-gesture-handler'
-import Animated, { type AnimatedStyle, useAnimatedStyle } from 'react-native-reanimated'
-import { type PlaylistData } from 'entities/playlist'
-import { type AudioPlayerData } from 'entities/sermon'
+import { View } from 'react-native'
+import { GestureDetector } from 'react-native-gesture-handler'
+import Animated, { useAnimatedStyle } from 'react-native-reanimated'
 import { getEffectiveKeyboardLift, keyboardBottomInsetSv } from 'shared/ui/layout'
-import { type ThemeColors } from 'shared/ui/theme'
 import { resolveArtworkBlurhash } from '../../lib/resolveArtworkBlurhash'
 import { useFullscreenContentMount } from '../../model/useFullscreenContentMount'
 import { FullscreenContent } from '../FullscreenContent/FullscreenContent'
-import { type PlaylistMenuSlot } from '../PlaylistBottomSheet/PlaylistBottomSheet'
 import { BlurhashBackground } from './BlurhashBackground'
-import { type createStyles } from './styles'
-
-/** Consumer style must not carry geometry keys — enforced by compiler (Issue #63 invariant). */
-export type NonGeometricStyle = Omit<ViewStyle, 'bottom' | 'height' | 'left' | 'top' | 'width'>
+import { type ContainerViewProps } from './ContainerViewProps'
 
 export const ContainerView = ({
   audio,
@@ -31,30 +24,11 @@ export const ContainerView = ({
   playlist,
   playlistMenuComponent,
   preMounted,
+  progress,
   restingContainerStyle,
   style,
   styles,
-}: {
-  audio: AudioPlayerData
-  backgroundImageStyle: AnimatedStyle<ViewStyle>
-  closeFullscreen: () => void
-  containerStyle: AnimatedStyle<ViewStyle>
-  currentTheme: ThemeColors
-  expanded: boolean
-  fullStyle: AnimatedStyle<ViewStyle>
-  onAddToPlaylist?: (sermon: AudioPlayerData) => void
-  onLayout: (event: LayoutChangeEvent) => void
-  /** Clears the drag pre-mount once expanded or AppState absorbs the mount. */
-  onPreMountConsumed?: () => void
-  panGesture: GestureType
-  playlist: null | PlaylistData
-  playlistMenuComponent?: PlaylistMenuSlot
-  /** A mini drag revealed the content ahead of the `expanded` atom flip. */
-  preMounted?: boolean
-  restingContainerStyle: ViewStyle
-  style?: StyleProp<NonGeometricStyle>
-  styles: ReturnType<typeof createStyles>
-}) => {
+}: ContainerViewProps) => {
   // FullscreenContent stays mounted through the collapse animation so the exit
   // fade is visible, then unmounts to stop its per-tick re-render storm (Issue #100).
   const isFullscreenContentMounted = useFullscreenContentMount(
@@ -118,6 +92,7 @@ export const ContainerView = ({
         {isFullscreenContentMounted && (
           <FullscreenContent
             styles={styles}
+            progress={progress}
             fullStyle={fullStyle}
             onClose={closeFullscreen}
             onAddToPlaylist={onAddToPlaylist}

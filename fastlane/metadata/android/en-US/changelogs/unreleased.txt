@@ -1,3 +1,5 @@
 Player: resuming after the current sermon finished downloading keeps playing that same sermon instead of jumping to the next one
 
 Player: expanding reveals the fullscreen content right away, and the background and cover paint the artwork BlurHash from the first frame instead of grey
+
+Player: collapse hides the cover first, then the header, before the rest of the content fades

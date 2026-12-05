@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Collapsing the fullscreen player now hides the cover first, then the header, before the rest of the content fades
+
 ### Fixed
 
 - The player no longer jumps to the next sermon when playback resumes after the current sermon finished downloading in the background
