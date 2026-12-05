@@ -28,17 +28,3 @@ export const filterByEdges = (insets: PaddingInsets, edges: InsetSyncEdge[]): Pa
   right: edges.includes('right') ? insets.right : 0,
   top: edges.includes('top') ? insets.top : 0,
 })
-
-/**
- * The event has no bottom edge and the wrapper never pads it; zero it always.
- * @param insets - Insets to extend.
- */
-export const withZeroBottom = (insets: PaddingInsets) => ({ bottom: 0, ...insets })
-
-/**
- * Compares the edges the wrapper actually pads; the bottom is always zero.
- * @param current - Previously applied insets.
- * @param next - Candidate insets.
- */
-export const isSamePaddingInsets = (current: PaddingInsets, next: PaddingInsets): boolean =>
-  current.top === next.top && current.left === next.left && current.right === next.right
