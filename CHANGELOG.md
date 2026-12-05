@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The player no longer jumps to the next sermon when playback resumes after the current sermon finished downloading in the background
 - Expanding the mini player now reveals the fullscreen content with the drag instead of after the sheet finishes growing, and the player background and square cover paint the artwork BlurHash from the first frame instead of grey
+- The fullscreen player background now paints the cover BlurHash for records whose flat artwork hash is not backfilled
 
 ## [0.37.0] - 2026-12-05
 
