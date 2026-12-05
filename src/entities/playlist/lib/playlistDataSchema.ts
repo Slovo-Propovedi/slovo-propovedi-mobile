@@ -51,6 +51,7 @@ export const coverDataSchema = z.object({
  */
 export const playlistDataSchema = z.object({
   artwork: z.string().nullable(),
+  artworkBlurhash: z.string().nullish(),
   cover: coverDataSchema.nullable().optional(),
   description: z.string().optional(),
   id: z.string(),

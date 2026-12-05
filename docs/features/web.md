@@ -223,7 +223,7 @@ pointerUpCallback (node_modules/react-native-gesture-handler/lib/module/web/tool
 - таб-бар (`widgets/tab-bar/ui/styles.ts` → `floatingIsland`, `maxWidth: CONTENT_COLUMN_WIDTH`);
 - мини-плеер в обеих resting-формах (`ExpandablePlayer/getMiniPlayerGeometry.ts` — `getColumnSideInset(..., CONTENT_COLUMN_WIDTH)`; развёрнутая пилюля — по инсету колонки, свёрнутая — плюс морфящий боковой инсет `getBarSideInset(barProgress)` (24⇄36, ось «одной линии» — `oneLineBarMorphDriver` от `isOneLineBarAtom`) и круг таба внутри колонки; высота пилюли постоянна (48) в обеих формах — складка в строку меняет только позицию и ширину);
 - resting- и переходная геометрия `ContainerView` (`getRestingContainerStyle.ts`, `getContainerGeometryStyle.ts`) — начало разворота берётся из текущей формы пилюли; полноэкранный вид `progress→1` не тронут;
-- в полноэкранном плеере — ряд с тремя точками (`expandedLayoutStyles.trackInfoRow`) и блок кнопок (`expandedControlsStyles.controlsArea`) — это web-only часть (`APP_MAX_CONTENT_WIDTH`). Прогресс-бар и `HeaderOverlay` остаются на всю ширину.
+- в полноэкранном плеере — шапка трека (`expandedLayoutStyles.trackInfoRow`, только кластер [♥][＋]) и оба ряда контролов (`expandedControlsStyles.controlsArea`, включая ⋮) — это web-only часть (`APP_MAX_CONTENT_WIDTH`). Прогресс-бар и `HeaderOverlay` остаются на всю ширину.
 
 На телефонах (ширина < 600 px) числовая колонка шире экрана, поэтому все три инсета сводятся к `INDENTS.low` — рендер не меняется.
 

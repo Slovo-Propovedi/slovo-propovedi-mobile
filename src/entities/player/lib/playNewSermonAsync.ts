@@ -13,6 +13,7 @@ import {
   isPlayingAtom,
   positionAtom,
 } from '../model'
+import { applyLockScreenMetadata } from './applyLockScreenMetadata'
 import { type PlayNewSermonDeps, type PlayNewSermonProps } from './playNewSermonTypes'
 import { guardOfflinePlayback } from './playOfflineGuard'
 import { startSermonPlayback } from './startSermonPlayback'
@@ -49,11 +50,12 @@ export const playNewSermonAsync = async (
     const history = ctx.get(historyAtom)
     const progressRecords = ctx.get(sermonProgressAtom)
 
-    // Artwork rule: the sermon's own artwork wins, the playlist's is the fallback.
+    // Artwork (and its blurhash) rule: the sermon's own value wins, the playlist's is the fallback.
     const newAudio: AudioPlayerData = {
       ...other,
       artist,
       artwork: artwork ?? playlist.artwork,
+      artworkBlurhash: other.artworkBlurhash ?? playlist.artworkBlurhash,
       audioUrl,
       id: sermonId,
       title,
@@ -64,7 +66,12 @@ export const playNewSermonAsync = async (
     // History snapshots keep the sermon's OWN artwork, never the resolved
     // playlist fallback: a later playlist-context play must re-resolve the
     // cover instead of inheriting this playlist's artwork as the sermon's own.
-    const historyAudio: AudioPlayerData = { ...newAudio, artwork: nullIfEmpty(artwork) }
+    // The blurhash keeps the sermon's own value for the same reason.
+    const historyAudio: AudioPlayerData = {
+      ...newAudio,
+      artwork: nullIfEmpty(artwork),
+      artworkBlurhash: nullIfEmpty(other.artworkBlurhash),
+    }
 
     await deps.setCurrentAudio(newAudio)
     await deps.setCurrentPlaylist(playlist)
@@ -108,18 +115,7 @@ export const playNewSermonAsync = async (
       console.warn('[playNewSermon] failed to reset startup guard:', error)
     })
 
-    const lockScreenMetadata = {
-      albumTitle: playlist.title,
-      artist: newAudio.artist,
-      artworkUrl: newAudio.artwork,
-      title: newAudio.title,
-    }
-
-    // A context-only switch keeps the same player instance, so an in-place
-    // metadata update can be dropped (notably the artwork). Re-assert through
-    // the full activation path so the notification/lock screen show the new art.
-    if (isContextOnlySwitch) deps.reassertLockScreenMetadata(lockScreenMetadata)
-    else deps.setLockScreenMetadata(lockScreenMetadata)
+    applyLockScreenMetadata(deps, newAudio, playlist, isContextOnlySwitch)
   } catch (error) {
     deps.clearSuppressionOnError(sermonId)
     throw error

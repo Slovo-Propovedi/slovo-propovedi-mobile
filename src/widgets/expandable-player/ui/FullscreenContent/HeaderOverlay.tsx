@@ -1,7 +1,7 @@
 import { Entypo } from '@expo/vector-icons'
-import { View } from 'react-native'
+import { View, type ViewStyle } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
-import { useSharedValue } from 'react-native-reanimated'
+import Animated, { type AnimatedStyle, useSharedValue } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { HelpHeaderButton } from 'features/onboarding'
 import { IconButton } from 'shared/ui/icon-button'
@@ -23,6 +23,7 @@ export const HeaderOverlay = ({
   hasNextSermon,
   insets,
   nextSermonTitle,
+  style,
   styles,
 }: {
   closePlaylistOnSwipe: () => void
@@ -32,6 +33,8 @@ export const HeaderOverlay = ({
   hasNextSermon: boolean
   insets: { left: number; right: number; top: number }
   nextSermonTitle: string | undefined
+  /** Staged collapse opacity of the whole header group. */
+  style?: AnimatedStyle<ViewStyle>
   styles: ReturnType<typeof createStyles>
 }) => {
   const isPanActive = useSharedValue(false)
@@ -64,7 +67,7 @@ export const HeaderOverlay = ({
     })
 
   return (
-    <>
+    <Animated.View pointerEvents='box-none' style={[styles.headerGroup, style]}>
       <GestureDetector gesture={closePanGesture}>
         <IconButton
           accessibilityLabel='Свернуть плеер'
@@ -98,6 +101,6 @@ export const HeaderOverlay = ({
         <HelpHeaderButton scope='player' tintColor={COLORS.white} />
       </View>
       <StopAllCachingButton styles={styles} insets={insets} />
-    </>
+    </Animated.View>
   )
 }

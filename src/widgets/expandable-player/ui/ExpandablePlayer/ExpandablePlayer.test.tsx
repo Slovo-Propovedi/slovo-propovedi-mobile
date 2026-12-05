@@ -96,10 +96,14 @@ const mockedUseExpandAnimation = useExpandAnimation as jest.MockedFunction<
 
 jest.mock('./useExpandablePlayerGesture', () => ({
   useExpandablePlayerGesture: () => ({
-    handleCloseFullscreen: jest.fn(),
+    containerProps: {
+      closeFullscreen: jest.fn(),
+      onPreMountConsumed: jest.fn(),
+      panGesture: {},
+      preMounted: false,
+    },
     handleMiniTap: jest.fn(),
     miniPan: {},
-    panGesture: {},
   }),
 }))
 

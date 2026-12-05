@@ -1,15 +1,14 @@
-import { type ViewStyle } from 'react-native'
-import Animated, { type AnimatedStyle } from 'react-native-reanimated'
-import { type AudioPlayerData } from 'entities/sermon'
+import Animated from 'react-native-reanimated'
 import { useOrientationInsets } from 'shared/ui/layout'
 import { getNextSermonInfo } from '../../lib/getNextSermonInfo'
-import { type createStyles } from '../ExpandablePlayer/styles'
-import { type PlaylistMenuSlot } from '../PlaylistBottomSheet/PlaylistBottomSheet'
+import { resolveArtworkBlurhash } from '../../lib/resolveArtworkBlurhash'
+import { type FullscreenContentProps } from './FullscreenContentProps'
 import { FullscreenSheets } from './FullscreenSheets'
 import { HeaderOverlay } from './HeaderOverlay'
 import { PlayerControlsSection } from './PlayerControlsSection'
 import { PlayerEdgeFades } from './PlayerEdgeFades'
 import { PlayerMiddleArea } from './PlayerMiddleArea'
+import { useFullscreenCollapseStyles } from './useFullscreenCollapseStyles'
 import { useFullscreenContentHandlers } from './useFullscreenContentHandlers'
 import { useFullscreenHandlers } from './useFullscreenHandlers'
 import { usePlayerKeyboardSeek } from './usePlayerKeyboardSeek'
@@ -19,15 +18,11 @@ export const FullscreenContent = ({
   onAddToPlaylist,
   onClose,
   playlistMenuComponent,
+  progress,
   styles,
-}: {
-  fullStyle: AnimatedStyle<ViewStyle>
-  onAddToPlaylist?: (sermon: AudioPlayerData) => void
-  onClose: () => void
-  playlistMenuComponent?: PlaylistMenuSlot
-  styles: ReturnType<typeof createStyles>
-}) => {
+}: FullscreenContentProps) => {
   const insets = useOrientationInsets()
+  const { coverStyle, headerStyle } = useFullscreenCollapseStyles(progress, insets.top)
   const {
     audio,
     duration,
@@ -75,6 +70,7 @@ export const FullscreenContent = ({
         <HeaderOverlay
           styles={styles}
           insets={insets}
+          style={headerStyle}
           currentAudioId={audio.id}
           hasNextSermon={nextSermon.hasNext}
           nextSermonTitle={nextSermon.title}
@@ -90,9 +86,11 @@ export const FullscreenContent = ({
           tapSeek={tapSeek}
           stopSeek={stopSeek}
           startSeek={startSeek}
+          artworkStyle={coverStyle}
           showDetails={showDetails}
           onTogglePlay={handleTogglePlay}
           onCloseDetails={() => setShowDetails(false)}
+          blurhash={resolveArtworkBlurhash(audio, playlist)}
         />
         <PlayerControlsSection
           audio={audio}

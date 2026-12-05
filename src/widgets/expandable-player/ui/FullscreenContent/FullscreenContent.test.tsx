@@ -1,4 +1,5 @@
 import { render } from '@testing-library/react-native'
+import { type SharedValue } from 'react-native-reanimated'
 import { LightTheme } from 'shared/ui/theme'
 import { createStyles } from '../ExpandablePlayer/styles'
 import { FullscreenContent } from './FullscreenContent'
@@ -7,6 +8,8 @@ import { PlayerControlsSection } from './PlayerControlsSection'
 import { PlayerMiddleArea } from './PlayerMiddleArea'
 
 jest.mock('shared/ui/layout', () => ({
+  useBarBottomPadding: () => 20,
+  useIsWideLayout: () => false,
   useOrientationInsets: () => ({ left: 24, right: 36, top: 4 }),
 }))
 
@@ -65,9 +68,17 @@ jest.mock('../../lib/getNextSermonInfo', () => ({
 }))
 
 const INSETS = { left: 24, right: 36, top: 4 }
+const PROGRESS = { value: 1 } as unknown as SharedValue<number>
 
 const renderContent = () =>
-  render(<FullscreenContent fullStyle={{}} onClose={jest.fn()} styles={createStyles(LightTheme)} />)
+  render(
+    <FullscreenContent
+      fullStyle={{}}
+      progress={PROGRESS}
+      onClose={jest.fn()}
+      styles={createStyles(LightTheme)}
+    />,
+  )
 
 describe('<FullscreenContent> lateral safe-area insets', () => {
   beforeEach(() => {
@@ -98,5 +109,15 @@ describe('<FullscreenContent> lateral safe-area insets', () => {
 
     expect(middleProps).toEqual(expect.objectContaining({ insets: INSETS }))
     expect(controlsProps).toEqual(expect.objectContaining({ insets: INSETS }))
+  })
+
+  test('threads the staged collapse styles into the header and cover groups', async () => {
+    await renderContent()
+
+    const headerProps = jest.mocked(HeaderOverlay).mock.calls[0]?.[0]
+    const middleProps = jest.mocked(PlayerMiddleArea).mock.calls[0]?.[0]
+
+    expect(headerProps?.style).toEqual(expect.any(Object))
+    expect(middleProps?.artworkStyle).toEqual(expect.any(Object))
   })
 })

@@ -1,51 +1,58 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AppState, type AppStateStatus } from 'react-native'
 import { COLLAPSE_DURATION_MS } from './expandDurations'
 
 /**
  * Tracks whether the fullscreen content should stay mounted.
- * Mounts immediately on expand; on collapse stays mounted through the
- * collapse animation, then unmounts after COLLAPSE_DURATION_MS. Re-expanding
- * during the window cancels the pending unmount. On foreground resume the
- * flag snaps to the expanded state to mirror useAppStateSnap (Issue #100).
+ *
+ * The flag is derived DURING RENDER (`expanded || preMounted || graceMounted`),
+ * so the commit that flips `expanded` already carries the content — a
+ * useState(false) + useEffect pair mounted it one commit late. `preMounted`
+ * covers an active mini drag before the atom flips, and is cleared by its owner
+ * (gesture cancel, atom take-over, AppState snap) — a sticky flag would mount
+ * the content at collapsed rest (Issue #100). Only the expand→collapse edge
+ * keeps the content mounted through the animation, then unmounts it after
+ * COLLAPSE_DURATION_MS; re-expanding inside that window cancels the unmount.
  * @param expanded Whether the player is currently expanded.
+ * @param preMounted Whether a drag pre-mounted the content ahead of the flip.
+ * @param onPreMountConsumed Clears the owner's preMounted flag once expanded
+ * absorbs the mount or AppState resumes.
  */
-export const useFullscreenContentMount = (expanded: boolean): boolean => {
-  const [isMounted, setIsMounted] = useState(expanded)
-  const unmountTimerRef = useRef<null | ReturnType<typeof setTimeout>>(null)
+export const useFullscreenContentMount = (
+  expanded: boolean,
+  preMounted = false,
+  onPreMountConsumed?: () => void,
+): boolean => {
+  const [isGraceMounted, setIsGraceMounted] = useState(false)
+  // Render-time edge detection: the collapse keep-mounted flag must land in the
+  // SAME commit as the flip, otherwise the collapsing content would vanish for
+  // one commit and flash back. React's derived-state pattern re-renders before
+  // paint, so no inconsistent frame is committed.
+  const [wasExpanded, setWasExpanded] = useState(expanded)
+  if (wasExpanded !== expanded) {
+    setWasExpanded(expanded)
+    if (!expanded) setIsGraceMounted(true)
+  }
 
   useEffect(() => {
-    if (expanded) {
-      if (unmountTimerRef.current) {
-        clearTimeout(unmountTimerRef.current)
-        unmountTimerRef.current = null
-      }
-      // eslint-disable-next-line react-hooks/set-state-in-effect, react-hooks-extra/no-direct-set-state-in-use-effect -- re-mount after the collapse timer fired
-      setIsMounted(true)
-      return
-    }
-    // Early exit: already unmounted — no collapse timer needed (e.g. cold mount with expanded=false)
-    if (!isMounted) return
-    unmountTimerRef.current = setTimeout(() => {
-      unmountTimerRef.current = null
-      setIsMounted(false)
-    }, COLLAPSE_DURATION_MS)
-    return () => {
-      if (unmountTimerRef.current) {
-        clearTimeout(unmountTimerRef.current)
-        unmountTimerRef.current = null
-      }
-    }
-  }, [expanded, isMounted])
+    if (expanded || !isGraceMounted) return
+    const unmountTimer = setTimeout(() => setIsGraceMounted(false), COLLAPSE_DURATION_MS)
+
+    return () => clearTimeout(unmountTimer)
+  }, [expanded, isGraceMounted])
+
+  // `expanded` absorbs a live drag pre-mount: clear the owner's flag so a later
+  // collapse cannot find it still set (Issue #100: unmounted at collapsed rest).
+  useEffect(() => {
+    if (!expanded || !preMounted) return
+    onPreMountConsumed?.()
+  }, [expanded, onPreMountConsumed, preMounted])
 
   useEffect(() => {
     const handleAppStateChange = (nextAppState: AppStateStatus) => {
       if (nextAppState !== 'active') return
-      if (unmountTimerRef.current) {
-        clearTimeout(unmountTimerRef.current)
-        unmountTimerRef.current = null
-      }
-      setIsMounted(expanded)
+      setIsGraceMounted(false)
+      if (preMounted) onPreMountConsumed?.()
     }
 
     const subscription = AppState.addEventListener('change', handleAppStateChange)
@@ -53,7 +60,7 @@ export const useFullscreenContentMount = (expanded: boolean): boolean => {
     return () => {
       subscription.remove()
     }
-  }, [expanded])
+  }, [onPreMountConsumed, preMounted])
 
-  return isMounted
+  return expanded || preMounted || isGraceMounted
 }

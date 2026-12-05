@@ -3,8 +3,10 @@ import { type OnboardingScenario } from '../scenarios'
 // The steps themselves are the content version of «Что нового»: the auto-show gate
 // compares their fingerprint, and a release without user-visible novelties ships none.
 // A notable release swaps these cards for its own novelties — old steps are dropped,
-// not accumulated; several features of one release simply add another card.
-// Pure announcement cards, so they carry no route or target and start on any screen.
+// not accumulated; several features of one release simply add another card. This
+// release ships the redesigned search/playlists plus the fullscreen player refresh:
+// announcement cards carry no route or transition, so the deck starts on any screen
+// and never navigates — the player-help card only spotlights its target.
 export const whatsNewScenario: OnboardingScenario = {
   description: 'Новинки этого релиза',
   icon: 'gift-outline',
@@ -37,6 +39,21 @@ export const whatsNewScenario: OnboardingScenario = {
     {
       text: 'Плейлист открывается сразу — с обложкой, цветом и полным списком проповедей, без экрана загрузки. Повторное открытие тоже мгновенное, а возврат на «Слушать» больше не перезагружает экран и не перечитывает данные.',
       title: 'Плейлисты открываются мгновенно',
+    },
+    // Player novelties: the split control rows, the square artwork with the
+    // artwork-derived background and the help scenario covering the player.
+    {
+      text: 'Плеер стал компактнее: ряд навигации (назад/плей/вперёд) и второй ряд — повтор трека, плейлист и меню.',
+      title: 'Новые ряды плеера',
+    },
+    {
+      text: 'Обложка проповеди в развёрнутом плеере — квадрат со скруглёнными углами, а фон страницы — BlurHash обложки: размытая заглушка появляется до загрузки картинки.',
+      title: 'Квадратная обложка и blurhash-фон',
+    },
+    {
+      targetId: 'app.help-button',
+      text: 'Подробный обзор возможностей плеера — в сценарии «Экран плеера».',
+      title: 'Сценарии плеера',
     },
   ],
   title: 'Что нового',

@@ -1,18 +1,13 @@
 import { StatusBar } from 'expo-status-bar'
-import { type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native'
-import { GestureDetector, type GestureType } from 'react-native-gesture-handler'
-import Animated, { type AnimatedStyle, useAnimatedStyle } from 'react-native-reanimated'
-import { type AudioPlayerData } from 'entities/sermon'
-import { CoverImage } from 'shared/ui'
+import { View } from 'react-native'
+import { GestureDetector } from 'react-native-gesture-handler'
+import Animated, { useAnimatedStyle } from 'react-native-reanimated'
 import { getEffectiveKeyboardLift, keyboardBottomInsetSv } from 'shared/ui/layout'
-import { type ThemeColors } from 'shared/ui/theme'
+import { resolveArtworkBlurhash } from '../../lib/resolveArtworkBlurhash'
 import { useFullscreenContentMount } from '../../model/useFullscreenContentMount'
 import { FullscreenContent } from '../FullscreenContent/FullscreenContent'
-import { type PlaylistMenuSlot } from '../PlaylistBottomSheet/PlaylistBottomSheet'
-import { type createStyles } from './styles'
-
-/** Consumer style must not carry geometry keys — enforced by compiler (Issue #63 invariant). */
-export type NonGeometricStyle = Omit<ViewStyle, 'bottom' | 'height' | 'left' | 'top' | 'width'>
+import { BlurhashBackground } from './BlurhashBackground'
+import { type ContainerViewProps } from './ContainerViewProps'
 
 export const ContainerView = ({
   audio,
@@ -24,30 +19,23 @@ export const ContainerView = ({
   fullStyle,
   onAddToPlaylist,
   onLayout,
+  onPreMountConsumed,
   panGesture,
+  playlist,
   playlistMenuComponent,
+  preMounted,
+  progress,
   restingContainerStyle,
   style,
   styles,
-}: {
-  audio: AudioPlayerData
-  backgroundImageStyle: AnimatedStyle<ViewStyle>
-  closeFullscreen: () => void
-  containerStyle: AnimatedStyle<ViewStyle>
-  currentTheme: ThemeColors
-  expanded: boolean
-  fullStyle: AnimatedStyle<ViewStyle>
-  onAddToPlaylist?: (sermon: AudioPlayerData) => void
-  onLayout: (event: LayoutChangeEvent) => void
-  panGesture: GestureType
-  playlistMenuComponent?: PlaylistMenuSlot
-  restingContainerStyle: ViewStyle
-  style?: StyleProp<NonGeometricStyle>
-  styles: ReturnType<typeof createStyles>
-}) => {
+}: ContainerViewProps) => {
   // FullscreenContent stays mounted through the collapse animation so the exit
   // fade is visible, then unmounts to stop its per-tick re-render storm (Issue #100).
-  const isFullscreenContentMounted = useFullscreenContentMount(expanded)
+  const isFullscreenContentMounted = useFullscreenContentMount(
+    expanded,
+    preMounted,
+    onPreMountConsumed,
+  )
   // The collapsed container doubles as the mini overlay under the pill, so it
   // follows the keyboard with the rest of the bottom chrome. At fullscreen the
   // shift is zero: the keyboard is irrelevant for the full-window sheet.
@@ -91,20 +79,20 @@ export const ContainerView = ({
         ]}
       >
         <Animated.View style={[styles.backgroundContainer, backgroundImageStyle]}>
-          <CoverImage
-            eager
-            transition={0}
-            uri={audio.artwork}
-            style={styles.backgroundImage}
-            blurhash={audio.cover?.blurhash}
-            imageWidth={audio.cover?.imageWidth}
-            imageHeight={audio.cover?.imageHeight}
+          {/* Blurhash artwork layer (theme surface when no hash); fades in over the
+              surface. The playlist hash covers sermons whose own hash is absent,
+              so the first frame paints artwork instead of grey. */}
+          <BlurhashBackground
+            fallbackColor={currentTheme.surface}
+            blurhash={resolveArtworkBlurhash(audio, playlist)}
           />
+          <View pointerEvents='none' style={styles.backgroundScrim} />
         </Animated.View>
         {expanded && <StatusBar style='light' />}
         {isFullscreenContentMounted && (
           <FullscreenContent
             styles={styles}
+            progress={progress}
             fullStyle={fullStyle}
             onClose={closeFullscreen}
             onAddToPlaylist={onAddToPlaylist}

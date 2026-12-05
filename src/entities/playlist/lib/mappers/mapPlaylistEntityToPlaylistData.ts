@@ -15,6 +15,7 @@ export const mapPlaylistEntityToPlaylistData = (
   apiPlaylist: APITypes.PlaylistEntity,
 ): PlaylistData => ({
   artwork: nullIfEmpty(apiPlaylist.artwork),
+  artworkBlurhash: nullIfEmpty(apiPlaylist.artworkBlurhash),
   cover: mapCoverToCoverData(apiPlaylist.cover),
   description: apiPlaylist.description ?? undefined,
   id: apiPlaylist.id,

@@ -18,6 +18,7 @@
  */
 export interface PlaylistShape {
   artwork: null | string
+  artworkBlurhash?: null | string | undefined
   cover?: CoverShape | null | undefined
   description?: string | undefined
   id: string
@@ -51,6 +52,7 @@ export interface SectionShape {
 export interface SermonShape {
   artist: string
   artwork: null | string
+  artworkBlurhash?: null | string | undefined
   audioUrl?: null | string | undefined
   book?: null | string | undefined
   chapter?: null | number | number[] | undefined

@@ -1,19 +1,22 @@
+import { Entypo } from '@expo/vector-icons'
 import { View } from 'react-native'
+import { OnboardingTarget } from 'features/onboarding'
 import { type TrackCacheVisualState } from 'entities/offline-cache'
-import { useFavoriteSermon } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
+import { IconButton } from 'shared/ui/icon-button'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { PlayerMenu } from '../PlayerMenu/PlayerMenu'
-import { PlayerMenuButtons } from './PlayerMenuButtons'
 import { usePlaylistRemoval } from './usePlaylistRemoval'
 
-// The ⋮ anchor with the popover menu mounted right under it.
+const MENU_LABEL = 'Меню плеера'
+
+// The ⋮ anchor of the player menu in the second controls row, with the popover
+// menu mounted right under the trigger. Dialogs live here too, so they outlive
+// the menu unmount.
 export const PlayerMenuAnchor = ({
   audio,
   isCached,
-  onAddToPlaylist,
   onboardingTargetId,
-  onOpenMenu,
   onOpenSoundSettings,
   onShowDetails,
   onToggleCache,
@@ -24,9 +27,7 @@ export const PlayerMenuAnchor = ({
 }: {
   audio: AudioPlayerData
   isCached?: boolean
-  onAddToPlaylist?: (sermon: AudioPlayerData) => void
   onboardingTargetId?: string
-  onOpenMenu: () => void
   onOpenSoundSettings: () => void
   onShowDetails: () => void
   onToggleCache: () => void
@@ -35,26 +36,24 @@ export const PlayerMenuAnchor = ({
   styles: ReturnType<typeof createStyles>
   visualState: TrackCacheVisualState
 }) => {
-  const { isFavorite, toggleFavorite } = useFavoriteSermon(audio)
   const { canRemoveFromPlaylist, confirmDialog, dialog, requestRemove, snapshotMembership } =
     usePlaylistRemoval(audio)
 
   const handleOpenMenu = () => {
     snapshotMembership()
-    onOpenMenu()
+    setShowMenu(true)
   }
 
   return (
     <View style={styles.menuContainer}>
-      <PlayerMenuButtons
-        audio={audio}
-        styles={styles}
-        isFavorite={isFavorite}
-        onOpenMenu={handleOpenMenu}
-        onToggleFavorite={toggleFavorite}
-        onAddToPlaylist={onAddToPlaylist}
-        onboardingTargetId={onboardingTargetId}
-      />
+      <OnboardingTarget id={onboardingTargetId}>
+        <IconButton
+          onPress={handleOpenMenu}
+          style={styles.menuButton}
+          accessibilityLabel={MENU_LABEL}
+          Icon={<Entypo style={styles.menuIcon} name='dots-three-vertical' />}
+        />
+      </OnboardingTarget>
       {showMenu && (
         <PlayerMenu
           isCached={isCached}

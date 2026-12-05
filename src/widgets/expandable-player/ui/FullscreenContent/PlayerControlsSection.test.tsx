@@ -7,7 +7,14 @@ import { INDENTS, LightTheme } from 'shared/ui/theme'
 import { createStyles } from '../ExpandablePlayer/styles'
 import { PlayerControlsSection } from './PlayerControlsSection'
 
+jest.mock('expo-router', () => ({
+  useNavigation: () => ({ addListener: jest.fn() }),
+}))
+
 jest.mock('shared/ui', () => ({ MovingText: () => null }))
+// PlayerActionsRow pulls the player entity graph (expo-audio) through the repeat
+// toggle; this suite only asserts the controls-section layout contract.
+jest.mock('entities/player', () => ({ PlayerRepeatToggle: () => null }))
 jest.mock('./BoundaryHint', () => ({ BoundaryHint: () => null }))
 jest.mock('./FullscreenDownloadProgressBar', () => ({
   FullscreenDownloadProgressBar: () => null,
