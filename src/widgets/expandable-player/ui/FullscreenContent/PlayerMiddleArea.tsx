@@ -14,6 +14,7 @@ const MAX_TAP_DRIFT_PX = 10
 
 export const PlayerMiddleArea = ({
   audio,
+  blurhash,
   insets,
   onCloseDetails,
   onTogglePlay,
@@ -24,6 +25,8 @@ export const PlayerMiddleArea = ({
   tapSeek,
 }: {
   audio: AudioPlayerData
+  /** Cover BlurHash shown while the artwork decodes (sermon or playlist fallback). */
+  blurhash?: null | string
   insets: { left: number; right: number; top: number }
   onCloseDetails: () => void
   onTogglePlay: () => void
@@ -67,7 +70,16 @@ export const PlayerMiddleArea = ({
         }}
       />
       <View pointerEvents='none' style={styles.fullscreenArtworkWrapper}>
-        <CoverImage eager transition={0} uri={audio.artwork} style={styles.fullscreenArtwork} />
+        {/* Downscaling is off: the size morph must only resize the frame, not
+            re-decode and blank the already-painted cover every frame. */}
+        <CoverImage
+          eager
+          transition={0}
+          uri={audio.artwork}
+          blurhash={blurhash}
+          allowDownscaling={false}
+          style={styles.fullscreenArtwork}
+        />
       </View>
       <PlayerEdgeSeekZones tapSeek={tapSeek} stopSeek={stopSeek} startSeek={startSeek} />
     </View>

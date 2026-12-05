@@ -3,6 +3,7 @@ import Animated, { type AnimatedStyle } from 'react-native-reanimated'
 import { type AudioPlayerData } from 'entities/sermon'
 import { useOrientationInsets } from 'shared/ui/layout'
 import { getNextSermonInfo } from '../../lib/getNextSermonInfo'
+import { resolveArtworkBlurhash } from '../../lib/resolveArtworkBlurhash'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { type PlaylistMenuSlot } from '../PlaylistBottomSheet/PlaylistBottomSheet'
 import { FullscreenSheets } from './FullscreenSheets'
@@ -56,7 +57,6 @@ export const FullscreenContent = ({
 
   const { handleClosePlaylist, handleCloseSoundSettings, handleCollapsePress } =
     useFullscreenContentHandlers(handleCollapse, onClose, setShowPlaylist, setShowSoundSettings)
-
   usePlayerKeyboardSeek({
     collapsePlayer: handleCollapsePress,
     startSeek,
@@ -66,7 +66,6 @@ export const FullscreenContent = ({
   })
 
   if (!audio || !playlist) return null
-
   const nextSermon = getNextSermonInfo(playlist, audio.id)
 
   return (
@@ -93,6 +92,7 @@ export const FullscreenContent = ({
           showDetails={showDetails}
           onTogglePlay={handleTogglePlay}
           onCloseDetails={() => setShowDetails(false)}
+          blurhash={resolveArtworkBlurhash(audio, playlist)}
         />
         <PlayerControlsSection
           audio={audio}

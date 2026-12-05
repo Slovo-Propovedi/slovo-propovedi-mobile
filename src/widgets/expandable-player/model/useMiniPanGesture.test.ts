@@ -34,17 +34,21 @@ const dragDistance = () =>
 const renderGesture = async () => {
   const progress = makeMutable(0)
   const onOpen = jest.fn()
+  const onPreMount = jest.fn()
+  const onPreMountEnd = jest.fn()
   await renderHook(() =>
     useMiniPanGesture({
       isWideLayout: false,
       onOpen,
+      onPreMount,
+      onPreMountEnd,
       progress,
       tabBarHeight: TAB_BAR_HEIGHT,
       wideBottomInset: WIDE_BOTTOM_INSET,
     }),
   )
 
-  return { callbacks: __gestureMock.pan(), onOpen, progress }
+  return { callbacks: __gestureMock.pan(), onOpen, onPreMount, onPreMountEnd, progress }
 }
 
 describe('useMiniPanGesture', () => {
@@ -69,6 +73,57 @@ describe('useMiniPanGesture', () => {
     callbacks.onUpdate?.({ translationY: halfDrag })
 
     expect(progress.value).toBeCloseTo(0.5, 5)
+  })
+
+  test('pre-mounts the fullscreen content on the first upward drag frame only', async () => {
+    const { callbacks, onPreMount } = await renderGesture()
+
+    callbacks.onStart?.({})
+    callbacks.onUpdate?.({ translationY: -dragDistance() * 0.1 })
+    callbacks.onUpdate?.({ translationY: -dragDistance() * 0.2 })
+
+    expect(onPreMount).toHaveBeenCalledTimes(1)
+  })
+
+  test('does not pre-mount while the drag has not moved the sheet yet', async () => {
+    const { callbacks, onPreMount } = await renderGesture()
+
+    callbacks.onUpdate?.({ translationY: 30 })
+
+    expect(onPreMount).not.toHaveBeenCalled()
+  })
+
+  test('ends the pre-mount when the drag settles back to the pill', async () => {
+    const { callbacks, onPreMountEnd } = await renderGesture()
+
+    callbacks.onStart?.({})
+    callbacks.onUpdate?.({ translationY: -dragDistance() * 0.2 })
+    callbacks.onFinalize?.({}, false)
+
+    expect(onPreMountEnd).toHaveBeenCalledTimes(1)
+  })
+
+  test('keeps the pre-mount when the drag opens (the atom absorbs it)', async () => {
+    const { callbacks, onPreMountEnd } = await renderGesture()
+
+    callbacks.onStart?.({})
+    callbacks.onUpdate?.({ translationY: -dragDistance() * 0.6 })
+    callbacks.onEnd?.({ velocityY: 0 }, true)
+    callbacks.onFinalize?.({}, true)
+
+    expect(onPreMountEnd).not.toHaveBeenCalled()
+  })
+
+  test('pre-mounts again on the next drag after a cancelled one', async () => {
+    const { callbacks, onPreMount } = await renderGesture()
+
+    callbacks.onStart?.({})
+    callbacks.onUpdate?.({ translationY: -dragDistance() * 0.1 })
+    callbacks.onFinalize?.({}, false)
+    callbacks.onStart?.({})
+    callbacks.onUpdate?.({ translationY: -dragDistance() * 0.1 })
+
+    expect(onPreMount).toHaveBeenCalledTimes(2)
   })
 
   test('settles a cancelled drag back to the pill when below the snap threshold', async () => {

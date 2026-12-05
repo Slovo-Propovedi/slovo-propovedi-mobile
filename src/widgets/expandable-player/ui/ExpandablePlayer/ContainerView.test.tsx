@@ -1,6 +1,7 @@
 import { act, screen } from '@testing-library/react-native'
 import { AppState, type AppStateStatus, StyleSheet } from 'react-native'
 import { type GestureType } from 'react-native-gesture-handler'
+import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { keyboardBottomInsetSv, setKeyboardLiftSuppressed } from 'shared/ui/layout'
@@ -42,6 +43,16 @@ const AUDIO: AudioPlayerData = {
   title: 'Тестовая проповедь',
 }
 
+const PLAYLIST_BLURHASH = 'PLAYLIST?wKcjK'
+
+const PLAYLIST: PlaylistData = {
+  artwork: null,
+  artworkBlurhash: PLAYLIST_BLURHASH,
+  id: 'playlist-1',
+  sermons: [],
+  title: 'Тестовый плейлист',
+}
+
 const baseProps = {
   audio: AUDIO,
   backgroundImageStyle: {},
@@ -52,6 +63,7 @@ const baseProps = {
   fullStyle: {},
   onLayout: jest.fn(),
   panGesture: {} as GestureType,
+  playlist: PLAYLIST,
   restingContainerStyle: {},
   styles: createStyles(LightTheme),
 }
@@ -134,6 +146,53 @@ describe('<ContainerView> background artwork layers', () => {
 })
 
 describe('<ContainerView> fullscreen gating', () => {
+  test('mounts FullscreenContent as soon as the expanded prop flips', async () => {
+    const { getByTestId, queryByTestId, rerender } = await renderWithProviders(
+      <ContainerView {...baseProps} expanded={false} />,
+    )
+    expect(queryByTestId(FULLSCREEN_TEST_ID)).toBeNull()
+
+    await rerender(<ContainerView {...baseProps} expanded />)
+
+    expect(getByTestId(FULLSCREEN_TEST_ID)).toBeTruthy()
+  })
+
+  test('mounts FullscreenContent for a drag pre-mount before the expand flip', async () => {
+    const { getByTestId, rerender } = await renderWithProviders(
+      <ContainerView {...baseProps} expanded={false} />,
+    )
+
+    await rerender(<ContainerView {...baseProps} preMounted expanded={false} />)
+
+    expect(getByTestId(FULLSCREEN_TEST_ID)).toBeTruthy()
+  })
+
+  test('unmounts FullscreenContent at rest when a cancelled drag clears the pre-mount', async () => {
+    const { queryByTestId, rerender } = await renderWithProviders(
+      <ContainerView {...baseProps} preMounted expanded={false} />,
+    )
+    expect(queryByTestId(FULLSCREEN_TEST_ID)).toBeTruthy()
+
+    await rerender(<ContainerView {...baseProps} expanded={false} preMounted={false} />)
+
+    expect(queryByTestId(FULLSCREEN_TEST_ID)).toBeNull()
+  })
+
+  test('stays unmounted at rest after pre-mount → open → collapse', async () => {
+    jest.useFakeTimers({ doNotFake: ['setImmediate'] })
+    const { queryByTestId, rerender } = await renderWithProviders(
+      <ContainerView {...baseProps} preMounted expanded={false} />,
+    )
+
+    await rerender(<ContainerView {...baseProps} expanded preMounted />)
+    await rerender(<ContainerView {...baseProps} expanded={false} />)
+
+    await act(async () => {
+      jest.advanceTimersByTime(COLLAPSE_DURATION_MS * 2)
+    })
+    expect(queryByTestId(FULLSCREEN_TEST_ID)).toBeNull()
+  })
+
   test('keeps FullscreenContent mounted during the collapse window, then unmounts', async () => {
     jest.useFakeTimers({ doNotFake: ['setImmediate'] })
     const { getByTestId, queryByTestId, rerender } = await renderWithProviders(
@@ -210,6 +269,26 @@ describe('<ContainerView> fullscreen gating', () => {
 
   test('feeds the audio blurhash into the background layer', async () => {
     await renderWithProviders(<ContainerView {...baseProps} expanded />)
+
+    expect(jest.mocked(BlurhashBackground).mock.calls[0]?.[0]).toEqual(
+      expect.objectContaining({ blurhash: AUDIO.artworkBlurhash }),
+    )
+  })
+
+  test('falls back to the playlist blurhash when the sermon has none', async () => {
+    const audioWithoutHash: AudioPlayerData = { ...AUDIO, artworkBlurhash: null }
+
+    await renderWithProviders(
+      <ContainerView {...baseProps} expanded playlist={PLAYLIST} audio={audioWithoutHash} />,
+    )
+
+    expect(jest.mocked(BlurhashBackground).mock.calls[0]?.[0]).toEqual(
+      expect.objectContaining({ blurhash: PLAYLIST_BLURHASH }),
+    )
+  })
+
+  test('prefers the sermon blurhash over the playlist one', async () => {
+    await renderWithProviders(<ContainerView {...baseProps} expanded playlist={PLAYLIST} />)
 
     expect(jest.mocked(BlurhashBackground).mock.calls[0]?.[0]).toEqual(
       expect.objectContaining({ blurhash: AUDIO.artworkBlurhash }),

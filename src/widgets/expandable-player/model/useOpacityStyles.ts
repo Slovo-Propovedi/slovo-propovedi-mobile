@@ -1,5 +1,6 @@
 import { interpolate, type SharedValue, useAnimatedStyle } from 'react-native-reanimated'
 import { getMiniPlayerOpacity } from '../lib/getContainerOpacity'
+import { getFullscreenContentOpacity } from '../lib/getFullscreenContentOpacity'
 
 // Opacity animated styles for the expandable player layers.
 // Extracted from useExpandAnimation to keep the main hook within the 130-line limit.
@@ -16,10 +17,11 @@ export const useOpacityStyles = (progress: SharedValue<number>) => {
   const miniStyle = useAnimatedStyle(() => ({
     opacity: getMiniPlayerOpacity(progress.value),
   }))
-  // Content fades out as the collapse passes 0.8 → 0.5 and is fully back once
-  // the sheet shows it again on expand; the sheet itself stays opaque throughout.
+  // Content fades in over the first third of the expand, so the growing sheet
+  // reveals it almost immediately; collapse mirrors the ramp while the shrinking
+  // clip hides it. The sheet itself stays opaque throughout.
   const fullStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(progress.value, [0.5, 0.8], [0, 1]),
+    opacity: getFullscreenContentOpacity(progress.value),
   }))
 
   return {

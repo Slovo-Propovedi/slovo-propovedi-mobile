@@ -2,9 +2,11 @@ import { StatusBar } from 'expo-status-bar'
 import { type LayoutChangeEvent, type StyleProp, View, type ViewStyle } from 'react-native'
 import { GestureDetector, type GestureType } from 'react-native-gesture-handler'
 import Animated, { type AnimatedStyle, useAnimatedStyle } from 'react-native-reanimated'
+import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { getEffectiveKeyboardLift, keyboardBottomInsetSv } from 'shared/ui/layout'
 import { type ThemeColors } from 'shared/ui/theme'
+import { resolveArtworkBlurhash } from '../../lib/resolveArtworkBlurhash'
 import { useFullscreenContentMount } from '../../model/useFullscreenContentMount'
 import { FullscreenContent } from '../FullscreenContent/FullscreenContent'
 import { type PlaylistMenuSlot } from '../PlaylistBottomSheet/PlaylistBottomSheet'
@@ -24,8 +26,11 @@ export const ContainerView = ({
   fullStyle,
   onAddToPlaylist,
   onLayout,
+  onPreMountConsumed,
   panGesture,
+  playlist,
   playlistMenuComponent,
+  preMounted,
   restingContainerStyle,
   style,
   styles,
@@ -39,15 +44,24 @@ export const ContainerView = ({
   fullStyle: AnimatedStyle<ViewStyle>
   onAddToPlaylist?: (sermon: AudioPlayerData) => void
   onLayout: (event: LayoutChangeEvent) => void
+  /** Clears the drag pre-mount once expanded or AppState absorbs the mount. */
+  onPreMountConsumed?: () => void
   panGesture: GestureType
+  playlist: null | PlaylistData
   playlistMenuComponent?: PlaylistMenuSlot
+  /** A mini drag revealed the content ahead of the `expanded` atom flip. */
+  preMounted?: boolean
   restingContainerStyle: ViewStyle
   style?: StyleProp<NonGeometricStyle>
   styles: ReturnType<typeof createStyles>
 }) => {
   // FullscreenContent stays mounted through the collapse animation so the exit
   // fade is visible, then unmounts to stop its per-tick re-render storm (Issue #100).
-  const isFullscreenContentMounted = useFullscreenContentMount(expanded)
+  const isFullscreenContentMounted = useFullscreenContentMount(
+    expanded,
+    preMounted,
+    onPreMountConsumed,
+  )
   // The collapsed container doubles as the mini overlay under the pill, so it
   // follows the keyboard with the rest of the bottom chrome. At fullscreen the
   // shift is zero: the keyboard is irrelevant for the full-window sheet.
@@ -91,10 +105,12 @@ export const ContainerView = ({
         ]}
       >
         <Animated.View style={[styles.backgroundContainer, backgroundImageStyle]}>
-          {/* Blurhash artwork layer (theme surface when no hash); fades in over the surface. */}
+          {/* Blurhash artwork layer (theme surface when no hash); fades in over the
+              surface. The playlist hash covers sermons whose own hash is absent,
+              so the first frame paints artwork instead of grey. */}
           <BlurhashBackground
-            blurhash={audio.artworkBlurhash}
             fallbackColor={currentTheme.surface}
+            blurhash={resolveArtworkBlurhash(audio, playlist)}
           />
           <View pointerEvents='none' style={styles.backgroundScrim} />
         </Animated.View>

@@ -109,20 +109,20 @@ export const ExpandablePlayer = ({
         />
       )}
       <ContainerView
+        {...gesture.containerProps}
         audio={audio}
         style={style}
         styles={styles}
         expanded={expanded}
+        playlist={playlist}
         fullStyle={fullStyle}
         currentTheme={currentTheme}
         containerStyle={containerStyle}
-        panGesture={gesture.panGesture}
         onLayout={guardedContainerLayout}
         onAddToPlaylist={openAddToPlaylist}
         backgroundImageStyle={backgroundImageStyle}
         restingContainerStyle={restingContainerStyle}
         playlistMenuComponent={playlistMenuComponent}
-        closeFullscreen={gesture.handleCloseFullscreen}
       />
       {modal}
     </View>
