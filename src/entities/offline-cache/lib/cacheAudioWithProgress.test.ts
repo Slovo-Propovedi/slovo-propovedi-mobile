@@ -7,6 +7,8 @@ import { CacheCancelledError } from './CacheCancelledError'
 import { deletePartialFile } from './partialFile'
 import { resolveCacheState } from './resolveCacheState'
 
+const DOWNLOAD_ERROR_MESSAGE = 'download failed'
+
 jest.mock('./partialFile', () => ({
   deletePartialFile: jest.fn(),
 }))
@@ -80,7 +82,7 @@ describe('cacheAudioWithProgress', () => {
   })
 
   test('rejects and removes the progress entry on failure', async () => {
-    const error = new Error('download failed')
+    const error = new Error(DOWNLOAD_ERROR_MESSAGE)
     cacheAudioSpy.mockRejectedValue(error)
 
     await expect(cacheAudioWithProgress(ctx, AUDIO_URL)).rejects.toBe(error)
@@ -108,9 +110,9 @@ describe('cacheAudioWithProgress', () => {
   })
 
   test('does not mark the URL in the cached overlay on failure', async () => {
-    cacheAudioSpy.mockRejectedValue(new Error('download failed'))
+    cacheAudioSpy.mockRejectedValue(new Error(DOWNLOAD_ERROR_MESSAGE))
 
-    await expect(cacheAudioWithProgress(ctx, AUDIO_URL)).rejects.toThrow('download failed')
+    await expect(cacheAudioWithProgress(ctx, AUDIO_URL)).rejects.toThrow(DOWNLOAD_ERROR_MESSAGE)
 
     expect(ctx.get(playlistDownloadProgressAtom)).toEqual({})
     expect(ctx.get(cachedUrlsAtom)).toEqual({})
@@ -204,9 +206,9 @@ describe('cacheAudioWithProgress', () => {
   })
 
   test('does not delete the partial file on failure', async () => {
-    cacheAudioSpy.mockRejectedValue(new Error('download failed'))
+    cacheAudioSpy.mockRejectedValue(new Error(DOWNLOAD_ERROR_MESSAGE))
 
-    await expect(cacheAudioWithProgress(ctx, AUDIO_URL)).rejects.toThrow('download failed')
+    await expect(cacheAudioWithProgress(ctx, AUDIO_URL)).rejects.toThrow(DOWNLOAD_ERROR_MESSAGE)
 
     expect(mockedDeletePartialFile).not.toHaveBeenCalled()
   })

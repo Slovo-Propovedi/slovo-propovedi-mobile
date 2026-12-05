@@ -409,9 +409,7 @@ describe('useMouseDragScroll', () => {
       wrapper.dispatch('pointerdown', { button: 0, clientX: 100, pointerType: 'mouse' })
     })
 
-    await act(async () => {
-      unmount()
-    })
+    await unmount()
 
     expect(wrapper.removeEventListener).toHaveBeenCalledWith(
       'pointerdown',

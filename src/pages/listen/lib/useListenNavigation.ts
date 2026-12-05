@@ -1,13 +1,18 @@
+import { useAction } from '@reatom/npm-react'
 import { useRouter } from 'expo-router'
-import { type PlaylistData } from 'entities/playlist'
+import { type PlaylistData, rememberPlaylistHandoff } from 'entities/playlist'
 import { useNavigationGuard } from 'shared/routing'
 
 export const useListenNavigation = () => {
   const router = useRouter()
   const runGuarded = useNavigationGuard()
+  const rememberHandoff = useAction(rememberPlaylistHandoff)
 
   const navigateToPlaylist = (playlist: PlaylistData) => {
     runGuarded(() => {
+      // The caller already holds the playlist; hand it to the detail screen so
+      // content renders on the first frame instead of resolving the id again.
+      void rememberHandoff(playlist)
       router.push({
         params: { playlist: playlist.id },
         pathname: '/listen/playlist',

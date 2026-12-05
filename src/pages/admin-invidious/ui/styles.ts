@@ -23,9 +23,6 @@ export const styles = StyleSheet.create({
   buttonDisabled: {
     opacity: 0.5,
   },
-  container: {
-    flex: 1,
-  },
   content: {
     padding: INDENTS.medium,
   },

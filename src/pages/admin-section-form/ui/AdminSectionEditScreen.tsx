@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from 'expo-router'
 import { View } from 'react-native'
 import { AdminContentSkeleton, EmptyState } from 'shared/ui'
+import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { useTheme } from 'shared/ui/theme'
 import { useAdminSectionEntity } from '../lib/useAdminSectionEntity'
 import { SectionForm } from './SectionForm'
@@ -22,16 +23,18 @@ export const AdminSectionEditScreen = () => {
     )
 
   return (
-    <View style={[styles.container, { backgroundColor: currentTheme.background }]}>
-      {isLoading && !isNotFound ? (
-        <View style={styles.formContent}>
-          <AdminContentSkeleton />
-        </View>
-      ) : (
-        <View style={styles.centered}>
-          <EmptyState message='Раздел не найден' />
-        </View>
-      )}
-    </View>
+    <InsetSyncView edges={INSET_SYNC_LATERAL_EDGES}>
+      <View style={[styles.container, { backgroundColor: currentTheme.background }]}>
+        {isLoading && !isNotFound ? (
+          <View style={styles.formContent}>
+            <AdminContentSkeleton />
+          </View>
+        ) : (
+          <View style={styles.centered}>
+            <EmptyState message='Раздел не найден' />
+          </View>
+        )}
+      </View>
+    </InsetSyncView>
   )
 }

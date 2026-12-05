@@ -5,6 +5,11 @@ export interface Suggestion {
 
 type SuggestionCategory = 'artist' | 'book'
 
+export const SUGGESTION_CATEGORY_LABELS: Record<SuggestionCategory, string> = {
+  artist: 'проповедник',
+  book: 'книга',
+}
+
 const CATEGORY_ORDER: Record<SuggestionCategory, number> = { artist: 0, book: 1 }
 
 const rankMatch = (value: string, query: string): number => {

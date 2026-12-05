@@ -1,7 +1,8 @@
 import { mapSectionEntityToSectionData } from 'entities/section/@x/playlist'
 import { type APITypes } from 'shared/api'
 import { nullIfEmpty } from 'shared/lib/utils/nullIfEmpty'
-import { type PlaylistData } from '../../model'
+import { type PlaylistData } from '../playlistDataSchema'
+import { mapCoverToCoverData } from './mapCoverToCoverData'
 import { mapPlaylistSermonToSermonShape } from './mapPlaylistSermonToSermonShape'
 
 /**
@@ -15,6 +16,7 @@ export const mapPlaylistEntityToPlaylistData = (
 ): PlaylistData => ({
   artwork: nullIfEmpty(apiPlaylist.artwork),
   artworkBlurhash: nullIfEmpty(apiPlaylist.artworkBlurhash),
+  cover: mapCoverToCoverData(apiPlaylist.cover),
   description: apiPlaylist.description ?? undefined,
   id: apiPlaylist.id,
   sections: apiPlaylist.sections.map(mapSectionEntityToSectionData),

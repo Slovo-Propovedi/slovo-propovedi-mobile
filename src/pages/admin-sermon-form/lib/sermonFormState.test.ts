@@ -1,4 +1,5 @@
 import { type APITypes } from 'shared/api'
+import { coversMocks } from 'shared/api/generated'
 import { initialFormValues, type SermonFormValues } from './sermonFormInitialValues'
 import {
   applyChapterEndChange,
@@ -20,6 +21,7 @@ const entity = (overrides: Partial<APITypes.SermonEntity> = {}): APITypes.Sermon
   audioUrl: null,
   book: 'Иоанна',
   chapter: 3,
+  cover: null,
   createdAt: '2024-01-01T00:00:00Z',
   description: 'Описание',
   id: 's1',
@@ -49,6 +51,13 @@ describe('initialFormValues', () => {
     expect(values.verseStart).toBe('16')
     expect(values.verseEnd).toBe('18')
     expect(values.verseText).toBe('')
+  })
+
+  test('prefills coverId from the nested cover', () => {
+    const cover = coversMocks.getCoversControllerCreateResponseMock({ id: 'cover-1' })
+
+    expect(initialFormValues(entity({ cover })).coverId).toBe('cover-1')
+    expect(initialFormValues(entity()).coverId).toBeNull()
   })
 })
 
@@ -134,6 +143,7 @@ describe('buildCreateSermonDto', () => {
       audioUrl: null,
       book: null,
       chapter: null,
+      coverId: null,
       description: null,
       playlistsIds: [],
       textFileUrl: null,
@@ -141,6 +151,25 @@ describe('buildCreateSermonDto', () => {
       verse: 16,
       youtubeUrl: null,
     })
+  })
+
+  test('trims surrounding whitespace but keeps inner spaces of free text', () => {
+    const dto = buildCreateSermonDto(
+      baseValues({ description: '  Сила  веры  ', title: '  Сила веры  ' }),
+    )
+
+    expect(dto.title).toBe('Сила веры')
+    expect(dto.description).toBe('Сила  веры')
+  })
+
+  test('sends a whitespace-only description as null', () => {
+    expect(buildCreateSermonDto(baseValues({ description: '   ' })).description).toBeNull()
+  })
+
+  test('sends the attached coverId', () => {
+    const dto = buildCreateSermonDto(baseValues({ coverId: 'cover-1' }))
+
+    expect(dto.coverId).toBe('cover-1')
   })
 
   test('keeps chapter and verse when filled', () => {
@@ -159,5 +188,9 @@ describe('buildUpdateSermonDto', () => {
 
     expect(dto.playlistsIds).toEqual([])
     expect(dto.book).toBeNull()
+  })
+
+  test('sends the attached coverId', () => {
+    expect(buildUpdateSermonDto(baseValues({ coverId: 'cover-2' })).coverId).toBe('cover-2')
   })
 })

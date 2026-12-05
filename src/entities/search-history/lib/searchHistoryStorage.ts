@@ -1,6 +1,5 @@
 import { SEARCH_HISTORY } from 'shared/config'
 import { getCachedJson, setCachedJson } from 'shared/lib/cache'
-import { reportError } from 'shared/model/error-dialog'
 import { type SearchHistory, searchHistorySchema } from '../model/types'
 
 let searchHistoryWriteQueue: Promise<void> = Promise.resolve()
@@ -9,8 +8,10 @@ const enqueueSearchHistoryWrite = (entries: SearchHistory): Promise<void> => {
   searchHistoryWriteQueue = searchHistoryWriteQueue
     .then(() => setCachedJson(SEARCH_HISTORY, entries))
     .catch(error => {
-      console.error('Search history write failed:', error)
-      reportError(error, 'Не удалось сохранить историю поиска')
+      // History is a non-critical convenience: a full device (SQLITE_FULL) or a
+      // transient storage error must not block search or raise a red box. The
+      // in-memory atom stays ahead and self-heals on the next successful write.
+      console.warn('Search history write failed', error)
     })
 
   return searchHistoryWriteQueue

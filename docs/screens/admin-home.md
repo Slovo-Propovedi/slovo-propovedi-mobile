@@ -19,9 +19,10 @@
   - `RefreshButton` (на native рендерит `null`).
 - Три карточки `AdminStatCard`: «Разделы», «Плейлисты», «Проповеди» со счётчиками; каждая ведёт в свой таб (`/admin/sections`, `/admin/playlists`, `/admin/sermons`).
 - Блок «Быстрые действия» (`AdminQuickActions`, заголовок внутри компонента): «Загрузить проповедь» → `/admin/sermons/create`.
-- Блок «Дополнительно» (`AdminMoreActions`, заголовок внутри компонента): «Медиа» → `/admin/media` (виден всем, кто вошёл в админку), «Флаги» → `/admin/flags`, «Источники импорта» → `/admin/invidious`, «Пользователи» → `/admin/users` (последние три — только роль admin по `isAdminUser`). Это стековые экраны с нативной шапкой и кнопкой «Назад» (фолбэк `/admin`), они открываются только строками главной.
+- Блок «Дополнительно» (`AdminMoreActions`, заголовок внутри компонента): «Обложки» → `/admin/covers` и «Инструменты» → `/admin/tools` (видны всем, кто вошёл в админку), «Флаги» → `/admin/flags`, «Источники импорта» → `/admin/invidious`, «Пользователи» → `/admin/users` (последние три — только роль admin по `isAdminUser`). Это стековые экраны с нативной шапкой и кнопкой «Назад» (фолбэк `/admin`), они открываются только строками главной.
 - Скролл (`ScrollView`) резервирует место под плавающим таб-баром: `paddingBottom: tabBarHeight + INDENTS.low` (`tabBarHeightAtom`) — иначе последняя строка уходит под бар и недоступна (на web `body { overflow: hidden }`, документ не скроллится).
 - **Pull-to-refresh:** потягивание вниз перезагружает счётчики (`useAdminStats.reload`, спиннер `isRefreshing`); сбойные поля не затирают прежние значения (`mergeStats`). На web — собственный тач-жест `PullToRefresh` (см. [features/web.md](../features/web.md)).
+- **Инсеты корня:** корень обёрнут в `InsetSyncView` (`edges` top+left+right) — Yoga-паддинг обёртки (верх и бока) из кэша по ориентации (`useOrientationInsets`) позиционирует покой: контент меряется ровно по линии инсета; нативный слой держит тот же padded-бокс на dispatch, на каждом traversal'е и после каждого коммита (в покое — идемпотентный no-op; см. [../features/inset-sync.md](../features/inset-sync.md)).
 
 ## Откуда данные
 
@@ -33,7 +34,7 @@
 
 - `/admin/sections`, `/admin/playlists`, `/admin/sermons` — табы админки.
 - `/admin/sermons/create` — быстрое действие «Загрузить проповедь».
-- `/admin/media`, `/admin/flags`, `/admin/invidious`, `/admin/users` — строки блока «Дополнительно» (последние три — только роль admin).
+- `/admin/covers`, `/admin/tools`, `/admin/flags`, `/admin/invidious`, `/admin/users` — строки блока «Дополнительно» (последние три — только роль admin).
 - `/listen` — кнопка «Вернуться в приложение» и выход из аккаунта.
 
 ## Состояния

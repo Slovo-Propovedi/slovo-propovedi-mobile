@@ -1,43 +1,58 @@
-import { useEffect } from 'react'
-import { useSharedValue } from 'react-native-reanimated'
+import { useLayoutEffect, useRef } from 'react'
+import { type SharedValue } from 'react-native-reanimated'
+import { useLayoutEffectSharedValue } from 'shared/lib/hooks/useLayoutEffectSharedValue'
 
-interface GeometrySharedValuesInput {
+interface UseGeometrySharedValuesInput {
+  /** Chrome content width the compact pill is sized from (the layout base). */
+  contentWidth: number
   fullScreenHeight: number
+  /** Alternating ±0.01dp heal tick (Issue #63), written by `forceGeometryReapply`. */
+  geometryReapplyTick: SharedValue<number>
   screenWidth: number
-  tabBarHeight: number
 }
 
 /**
- * Mirrors of layout geometry as shared values that may change after mount (e.g.
- * Late tabBarHeight measurement, safe-area insets on Android). Writing to
- * `.value` is the reliable cross-thread channel; worklet closure updates alone
- * can be dropped during busy startup windows (Issue #63).
- * @param input - Current layout geometry.
- * @param input.fullScreenHeight - Full device screen height.
+ * Pre-paint mirrors of the window geometry the player's animated worklets read.
+ *
+ * A worklet closure re-registered from a passive phase would animate one frame
+ * with the previous window (crooked chrome after a rotation), so the animated
+ * layer reads these channels instead. `screenWidth` is the LIVE window (the
+ * fullscreen sheet and every centring offset); `contentWidth` is the frozen
+ * layout base the compact mini pill is sized from, so a rotation only moves the
+ * pill and never resizes it. A real dimension change also bumps the heal tick
+ * in the same layout effect, forcing worklets whose props match the cached ones
+ * to re-derive and re-apply.
+ * @param input - Current window geometry and the heal tick shared value.
+ * @param input.contentWidth - Chrome content width the compact pill is sized from.
+ * @param input.fullScreenHeight - Full device screen height (web-clamped).
+ * @param input.geometryReapplyTick - Alternating heal tick shared value.
  * @param input.screenWidth - Current window width.
- * @param input.tabBarHeight - Measured height of the floating tab row.
  */
 export const useGeometrySharedValues = ({
+  contentWidth,
   fullScreenHeight,
+  geometryReapplyTick,
   screenWidth,
-  tabBarHeight,
-}: GeometrySharedValuesInput) => {
-  const tabBarHeightShared = useSharedValue(tabBarHeight)
-  const screenWidthShared = useSharedValue(screenWidth)
-  const fullScreenHeightShared = useSharedValue(fullScreenHeight)
+}: UseGeometrySharedValuesInput) => {
+  const contentWidthShared = useLayoutEffectSharedValue(contentWidth)
+  const fullScreenHeightShared = useLayoutEffectSharedValue(fullScreenHeight)
+  const screenWidthShared = useLayoutEffectSharedValue(screenWidth)
+  const previousDimensionsRef = useRef({ contentWidth, fullScreenHeight, screenWidth })
 
-  useEffect(() => {
-    tabBarHeightShared.value = tabBarHeight
-    screenWidthShared.value = screenWidth
-    fullScreenHeightShared.value = fullScreenHeight
-  }, [
-    fullScreenHeight,
-    fullScreenHeightShared,
-    screenWidth,
-    screenWidthShared,
-    tabBarHeight,
-    tabBarHeightShared,
-  ])
+  // eslint-disable-next-line react-hooks/immutability -- Reanimated shared value: pre-paint heal tick so cached worklets re-derive on resize
+  useLayoutEffect(() => {
+    const previous = previousDimensionsRef.current
+    const dimensionsChanged =
+      previous.contentWidth !== contentWidth ||
+      previous.fullScreenHeight !== fullScreenHeight ||
+      previous.screenWidth !== screenWidth
 
-  return { fullScreenHeightShared, screenWidthShared, tabBarHeightShared }
+    if (!dimensionsChanged) return
+
+    previousDimensionsRef.current = { contentWidth, fullScreenHeight, screenWidth }
+    // eslint-disable-next-line react-hooks/immutability -- Reanimated shared value: pre-paint heal tick so cached worklets re-derive on resize
+    geometryReapplyTick.value += 1
+  }, [contentWidth, fullScreenHeight, geometryReapplyTick, screenWidth])
+
+  return { contentWidthShared, fullScreenHeightShared, screenWidthShared }
 }

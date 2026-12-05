@@ -8,7 +8,8 @@ import { TouchableItem } from 'shared/ui/touchable-item'
 import { styles } from './styles'
 
 const MORE_ACTIONS = [
-  { adminOnly: false, icon: 'images-outline', label: 'Медиа', route: '/admin/media' },
+  { adminOnly: false, icon: 'images-outline', label: 'Обложки', route: '/admin/covers' },
+  { adminOnly: false, icon: 'construct-outline', label: 'Инструменты', route: '/admin/tools' },
   { adminOnly: true, icon: 'flag-outline', label: 'Флаги', route: '/admin/flags' },
   {
     adminOnly: true,

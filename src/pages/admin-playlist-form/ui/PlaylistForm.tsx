@@ -62,7 +62,16 @@ export const PlaylistForm = ({
         onChange={onChange}
         markTouched={markTouched}
       />
-      <CoverPicker value={values.artwork} onChange={value => onChange('artwork', value)} />
+      <CoverPicker
+        cover={values.cover}
+        value={values.artwork}
+        coverId={values.coverId}
+        onChange={({ artwork, cover, coverId }) => {
+          onChange('artwork', artwork)
+          onChange('cover', cover)
+          onChange('coverId', coverId)
+        }}
+      />
 
       <View style={styles.block}>
         <Text style={[styles.blockTitle, { color: currentTheme.text }]}>Разделы</Text>

@@ -44,17 +44,31 @@ const vibrateWeb = (durationMs: number): void => {
   navigator.vibrate(durationMs)
 }
 
-// Fire-and-forget press feedback: light impact on iOS (system Taptic Engine),
-// system haptic on Android, Vibration API pulse on web (a silent no-op where the
-// API is unavailable). Gated by the global «Виброотклик» toggle
-// (hapticsEnabledAtom) — when the user disables haptics, both button presses and
-// the seek tick go silent. Cosmetic by design — a haptic must never crash the
-// app, so the rejected promise is swallowed intentionally.
-// Android uses the system haptic engine (performAndroidHapticsAsync →
-// View.performHapticFeedback, VIRTUAL_KEY), so the response follows the device's
-// system settings (short/strong as configured by the user); known trade-off —
-// when the system vibration feedback is disabled (typical on MIUI), no vibration
-// happens inside the app.
+const fireImpact = (androidHaptic: AndroidHaptics, iosStyle: ImpactFeedbackStyle): void => {
+  if (Platform.OS === 'android') {
+    void performAndroidHapticsAsync(androidHaptic).catch(() => {})
+    return
+  }
+
+  void impactAsync(iosStyle).catch(() => {})
+}
+
+// Softest native tick: iOS selection / Android Context_Click (silent on web).
+const fireSelectionTick = (): void => {
+  if (Platform.OS === 'android') {
+    void performAndroidHapticsAsync(AndroidHaptics.Context_Click).catch(() => {})
+    return
+  }
+
+  void selectionAsync().catch(() => {})
+}
+
+// Fire-and-forget press feedback: light impact on iOS, system haptic on Android,
+// Vibration API pulse on web (silent no-op where unsupported). Gated by the global
+// «Виброотклик» toggle (hapticsEnabledAtom) — disabling it silences presses and
+// seek ticks. Cosmetic by design: a rejected promise is swallowed, never thrown.
+// Android follows the device's system settings (VIRTUAL_KEY); when system vibration
+// feedback is disabled (typical on MIUI), nothing vibrates inside the app.
 export const hapticLight = (): void => {
   if (!ctx.get(hapticsEnabledAtom)) return
 
@@ -67,23 +81,41 @@ export const hapticLight = (): void => {
 
   if (isThrottled()) return
 
-  if (Platform.OS === 'android') {
-    void performAndroidHapticsAsync(AndroidHaptics.Virtual_Key).catch(() => {})
-    return
-  }
+  fireImpact(AndroidHaptics.Virtual_Key, ImpactFeedbackStyle.Light)
+}
 
-  void impactAsync(ImpactFeedbackStyle.Light).catch(() => {})
+// TEMPORARY capsule diagnostics (remove with the travel-haptics fix).
+const logCapsuleHaptic = (kind: string): void => {
+  if (globalThis.__CAPSULE_DEBUG__ === true) console.log(`[CAPSULE] haptic ${kind}`)
+}
+
+// Light landing pulse when the capsule reaches its tab; silent on web.
+export const hapticLanding = (): void => {
+  logCapsuleHaptic('landing')
+
+  if (!ctx.get(hapticsEnabledAtom)) return
+
+  if (Platform.OS === 'web') return
+
+  fireImpact(AndroidHaptics.Virtual_Key, ImpactFeedbackStyle.Light)
+}
+
+// Softest cue for a travel pass: one selection tick per passed tab.
+export const hapticHighlightPass = (): void => {
+  logCapsuleHaptic('pass')
+
+  if (!ctx.get(hapticsEnabledAtom)) return
+
+  if (Platform.OS === 'web') return
+
+  fireSelectionTick()
 }
 
 // Perceptible tick for continuous value scrubbing (seek slider): iOS uses
-// UISelectionFeedbackGenerator (selectionAsync) — a light selection tick;
-// Android uses Context_Click via performAndroidHapticsAsync, because the
-// selectionAsync default (CLOCK_TICK) is imperceptible on MIUI; web uses a short
-// Vibration API pulse. No throttle: scrub ticks are >=1s apart by design. Gated
-// by the same global «Виброотклик» toggle (hapticsEnabledAtom) as press
-// feedback — disabling it silences both.
-// Cosmetic like hapticLight — rejected promise is swallowed so it can never
-// crash the app; silent no-op where the Vibration API is unavailable.
+// UISelectionFeedbackGenerator (selectionAsync); Android uses Context_Click via
+// performAndroidHapticsAsync (the selectionAsync default is imperceptible on
+// MIUI); web pulses the Vibration API. No throttle: ticks are >=1s apart. Gated
+// by «Виброотклик»; cosmetic like hapticLight — the rejection is swallowed.
 export const hapticTick = (): void => {
   if (!ctx.get(hapticsEnabledAtom)) return
 
@@ -92,10 +124,5 @@ export const hapticTick = (): void => {
     return
   }
 
-  if (Platform.OS === 'android') {
-    void performAndroidHapticsAsync(AndroidHaptics.Context_Click).catch(() => {})
-    return
-  }
-
-  void selectionAsync().catch(() => {})
+  fireSelectionTick()
 }

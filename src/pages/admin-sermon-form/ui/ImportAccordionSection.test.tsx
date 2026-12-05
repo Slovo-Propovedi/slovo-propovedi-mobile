@@ -18,6 +18,8 @@ const VALUES: SermonFormValues = {
   book: '',
   chapterEnd: '',
   chapterStart: '',
+  cover: null,
+  coverId: null,
   description: '',
   selectedPlaylistIds: [],
   textFileUrl: '',

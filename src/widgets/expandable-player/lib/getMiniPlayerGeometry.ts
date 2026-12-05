@@ -1,88 +1,113 @@
 import {
-  BAR_CIRCLE_SIZE,
-  BAR_EXPANDED_ISLAND_TOP_MARGIN,
   BAR_OUTER_GAP,
-  BAR_ROW_MIN_HEIGHT,
-  BAR_SIDE_INSET,
   CONTENT_COLUMN_WIDTH,
   getColumnSideInset,
-  TAB_BAR_ISLAND_HEIGHT,
+  WIDE_MINI_PLAYER_MAX_WIDTH,
 } from 'shared/ui/layout'
 import { PLAYER_SIZES } from 'shared/ui/theme'
+import { getCompactMiniPlayerGeometry } from './getCompactMiniPlayerGeometry'
+import { type MiniPlayerGeometry } from './getMiniPlayerGeometry.types'
+import { getWideMiniPlayerGeometry } from './getWideMiniPlayerGeometry'
 
 /**
  * Slide-down distance that tucks the pill behind the focused search row: its
- * own height plus the two outer gaps lands its top on the row's top edge. The
- * shade's pill cutout mirrors the same distance.
+ * own height plus the two outer gaps hides it fully behind the row.
  */
 export const MINI_PILL_TUCK_DISTANCE = PLAYER_SIZES.miniPlayerHeight + BAR_OUTER_GAP * 2
 
-interface MiniPlayerGeometry {
-  bottom: number
-  left: number
-  radius: number
-  top: number
-  width: number
+/**
+ * Width of the native centring column the mini pill is placed in.
+ *
+ * The pill host is a full-width Yoga layer whose column is capped by the layout
+ * base and the wide pill's own cap. The column is centred by native flex, so a
+ * rotation re-centres the pill in the same frame as the island row; only the
+ * offset INSIDE the column is animated.
+ * @param screenWidth - Current window width.
+ * @param contentWidth - Chrome content width the column is capped by; defaults to `screenWidth`.
+ */
+const getMiniPillColumnWidth = (screenWidth: number, contentWidth?: number): number => {
+  'worklet'
+  return Math.min(contentWidth ?? screenWidth, WIDE_MINI_PLAYER_MAX_WIDTH)
+}
+
+/**
+ * Left inset of the native centring column inside the live window.
+ * Worklet-safe, mirrors the maxWidth the UI puts on the column.
+ * @param screenWidth - Current window width.
+ * @param contentWidth - Chrome content width the column is capped by; defaults to `screenWidth`.
+ */
+export const getMiniPillColumnInset = (screenWidth: number, contentWidth?: number): number => {
+  'worklet'
+  return getColumnSideInset(screenWidth, 0, getMiniPillColumnWidth(screenWidth, contentWidth))
 }
 
 interface MiniPlayerGeometryInput {
   /** 0 = detached pill above the tab row, 1 = pill in the collapsed bottom line. */
   barProgress: number
+  /**
+   * Chrome content width the pill is SIZED from (the window's short side on
+   * phones, the layout base). Position still centres inside the live window, so
+   * a rotation moves the pill without resizing it. Defaults to `screenWidth`.
+   */
+  contentWidth?: number
   fullScreenHeight: number
+  /**
+   * Wide layout (>= 768 wide and >= 600 shortest side). The tab island lives at
+   * the top, so the pill is the only bottom chrome: it rests on the chrome's
+   * bottom padding below the content column and is always in the expanded pose.
+   */
+  isWideLayout?: boolean
   screenWidth: number
   tabBarHeight: number
+  /** The chrome's bottom padding (`useBarBottomPadding`) — the wide pill's rest line. */
+  wideBottomInset: number
 }
 
 /**
  * Resting geometry of the mini-player pill at a given bar-morph progress.
  *
- * Expanded (0): a detached pill above the tab row, spanning the row's inner
- * content edges (column width minus the side insets), so its left/right edges
- * line up with the tab island and the search circle.
- * Collapsed (1): a narrower pill inside the row, right of the active-tab circle
- * and left of the search circle, bottom-aligned with the islands.
+ * Both layouts size the pill on the layout base (`contentWidth`) — the
+ * orientation-independent short side — capped by their own column, while its
+ * position follows the live window, so a phone rotation changes no size at all.
  *
- * Worklet-safe: called both from React (resting shadow-tree styles) and from
- * Reanimated animated styles.
+ * Worklet-safe: called from React resting styles and Reanimated animated styles.
  * @param input - Geometry inputs and morph progress.
  * @param input.barProgress - 0 = detached pill, 1 = pill in the collapsed row.
+ * @param input.contentWidth - Width the pill is sized from (both layouts); defaults to `screenWidth`.
  * @param input.fullScreenHeight - Full device screen height.
+ * @param input.isWideLayout - Whether the wide layout applies.
  * @param input.screenWidth - Current window width.
- * @param input.tabBarHeight - Measured height of the floating tab row.
+ * @param input.tabBarHeight - Height of the floating tab row, derived from its content box plus the chrome's bottom padding.
+ * @param input.wideBottomInset - The chrome's bottom padding, the wide pill's rest line.
  */
 export const getMiniPlayerGeometry = ({
   barProgress,
+  contentWidth,
   fullScreenHeight,
+  isWideLayout = false,
   screenWidth,
   tabBarHeight,
+  wideBottomInset,
 }: MiniPlayerGeometryInput): MiniPlayerGeometry => {
   'worklet'
-  const progress = Math.min(Math.max(barProgress, 0), 1)
-  // The islands row is capped to the content column and padded by BAR_SIDE_INSET;
-  // the collapsed pill must line up with the row's inner edges on every width.
-  const rowLeft = getColumnSideInset(screenWidth, 0, CONTENT_COLUMN_WIDTH)
-  const rowContentWidth = Math.min(screenWidth, CONTENT_COLUMN_WIDTH) - BAR_SIDE_INSET * 2
-  // The measured row height includes the bottom safe-area padding and its fixed
-  // BAR_ROW_MIN_HEIGHT content box, with the islands centered in that box. The
-  // expanded pill therefore rests one outer gap above the expanded island's top
-  // edge — the same visible gap as between the island and the search circle.
-  const expandedBottom = tabBarHeight - BAR_EXPANDED_ISLAND_TOP_MARGIN + BAR_OUTER_GAP
-  // Islands are centered in the content box, so the collapsed island's bottom
-  // sits (row content - island) / 2 above the content box's bottom edge.
-  const collapsedBottom = tabBarHeight - (BAR_ROW_MIN_HEIGHT + TAB_BAR_ISLAND_HEIGHT) / 2
-  const expandedLeft = rowLeft + BAR_SIDE_INSET
-  const collapsedLeft = rowLeft + BAR_SIDE_INSET + BAR_CIRCLE_SIZE + BAR_OUTER_GAP
-  const expandedWidth = rowContentWidth
-  const collapsedWidth = screenWidth - collapsedLeft * 2
-  const bottom = expandedBottom + (collapsedBottom - expandedBottom) * progress
-  const left = expandedLeft + (collapsedLeft - expandedLeft) * progress
-  const width = expandedWidth + (collapsedWidth - expandedWidth) * progress
+  if (isWideLayout)
+    return getWideMiniPlayerGeometry({
+      contentWidth,
+      fullScreenHeight,
+      screenWidth,
+      wideBottomInset,
+    })
 
-  return {
-    bottom,
-    left,
-    radius: PLAYER_SIZES.miniPlayerHeight / 2,
-    top: fullScreenHeight - bottom - PLAYER_SIZES.miniPlayerHeight,
-    width,
-  }
+  // The compact pill lays out in the chrome column but is centred in the LIVE
+  // window, so a rotation only moves it.
+  const columnWidth = Math.min(contentWidth ?? screenWidth, CONTENT_COLUMN_WIDTH)
+  const rowLeft = getColumnSideInset(screenWidth, 0, columnWidth)
+
+  return getCompactMiniPlayerGeometry({
+    barProgress,
+    columnWidth,
+    fullScreenHeight,
+    rowLeft,
+    tabBarHeight,
+  })
 }

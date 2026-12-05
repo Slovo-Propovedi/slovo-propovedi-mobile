@@ -2,6 +2,10 @@ import { type ImportErrorCode } from './importTypes'
 import { resolveInvidiousAudio } from './invidiousSource'
 import { getImportErrorMessage, ImportSourceError } from './sourceErrors'
 
+const M4A_CONTENT_TYPE = 'audio/mp4; codecs="mp4a.40.2"'
+const INVIDIOUS_HOST = 'inv.phobos.observer'
+const ANTIBOT_ERROR_TEXT = 'закрыт антиботом'
+
 const mockGetInvidiousAuth = jest.fn()
 
 jest.mock('shared/api', () => ({
@@ -31,13 +35,13 @@ const VIDEO_FIXTURE = {
     {
       bitrate: '133549',
       itag: '140',
-      type: 'audio/mp4; codecs="mp4a.40.2"',
+      type: M4A_CONTENT_TYPE,
       url: DUBBED_MP4_URL,
     },
     {
       bitrate: '133546',
       itag: '140',
-      type: 'audio/mp4; codecs="mp4a.40.2"',
+      type: M4A_CONTENT_TYPE,
       url: ORIGINAL_MP4_URL,
     },
     { bitrate: '139480', itag: '251', type: 'audio/webm; codecs="opus"', url: OPUS_URL },
@@ -123,7 +127,7 @@ describe('resolveInvidiousAudio', () => {
           {
             bitrate: '133549',
             itag: '140',
-            type: 'audio/mp4; codecs="mp4a.40.2"',
+            type: M4A_CONTENT_TYPE,
             url: DUBBED_MP4_URL,
           },
           { bitrate: '139480', itag: '251', type: 'audio/webm; codecs="opus"', url: OPUS_URL },
@@ -224,7 +228,7 @@ describe('resolveInvidiousAudio', () => {
 
     const message = await captureFailureMessage(resolveInvidiousAudio(BASE_URL, VIDEO_ID))
 
-    expect(message).toContain('inv.phobos.observer')
+    expect(message).toContain(INVIDIOUS_HOST)
     expect(message).toContain('требует авторизацию')
   })
 
@@ -235,7 +239,7 @@ describe('resolveInvidiousAudio', () => {
       resolveInvidiousAudio(CREDENTIALS_BASE_URL, VIDEO_ID),
     )
 
-    expect(message).toContain('inv.phobos.observer')
+    expect(message).toContain(INVIDIOUS_HOST)
     expect(message).not.toContain('admin')
     expect(message).not.toContain('secret')
   })
@@ -245,8 +249,8 @@ describe('resolveInvidiousAudio', () => {
 
     const message = await captureFailureMessage(resolveInvidiousAudio(BASE_URL, VIDEO_ID))
 
-    expect(message).toContain('inv.phobos.observer')
-    expect(message).toContain('закрыт антиботом')
+    expect(message).toContain(INVIDIOUS_HOST)
+    expect(message).toContain(ANTIBOT_ERROR_TEXT)
   })
 
   test('detects an anti-bot HTML body served with 200', async () => {
@@ -254,8 +258,8 @@ describe('resolveInvidiousAudio', () => {
 
     const message = await captureFailureMessage(resolveInvidiousAudio(BASE_URL, VIDEO_ID))
 
-    expect(message).toContain('inv.phobos.observer')
-    expect(message).toContain('закрыт антиботом')
+    expect(message).toContain(INVIDIOUS_HOST)
+    expect(message).toContain(ANTIBOT_ERROR_TEXT)
   })
 
   test('detects an anti-bot HTML body served with 503', async () => {
@@ -263,7 +267,7 @@ describe('resolveInvidiousAudio', () => {
 
     const message = await captureFailureMessage(resolveInvidiousAudio(BASE_URL, VIDEO_ID))
 
-    expect(message).toContain('закрыт антиботом')
+    expect(message).toContain(ANTIBOT_ERROR_TEXT)
   })
 
   test('keeps the plain service message for a JSON 500', async () => {

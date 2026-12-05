@@ -31,6 +31,7 @@ describe('sectionFormState', () => {
         playlists: [
           {
             artwork: '',
+            cover: null,
             description: '',
             id: 'p1',
             position: 0,
@@ -40,6 +41,7 @@ describe('sectionFormState', () => {
           },
           {
             artwork: '',
+            cover: null,
             description: '',
             id: 'p2',
             position: 1,
@@ -85,6 +87,10 @@ describe('sectionFormState', () => {
 
       expect(dto.title).toEqual('Последние проповеди')
       expect(dto.description).toBeNull()
+    })
+
+    test('sends a whitespace-only description as null', () => {
+      expect(buildCreateSectionDto({ ...BASE_VALUES, description: '   ' }).description).toBeNull()
     })
 
     test('parses a numeric itemsRows and leaves an empty one as null', () => {

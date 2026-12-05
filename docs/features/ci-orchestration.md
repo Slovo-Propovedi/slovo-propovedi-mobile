@@ -161,6 +161,54 @@ GitHub не получает keystore. Его сборка идёт с `signing:
 
 Детали keystore-секретов и локальной сборки — в [`BUILD-LOCAL.md`](../BUILD-LOCAL.md); контракт подписи и релиза — в [`updates.md`](./updates.md) → «Подпись и контроль целостности релиза (CI)».
 
+## Ручной bump версии (`.forgejo/workflows/bump-version.yml`)
+
+Релиз начинается с bump-коммита, и workflow делает его на раннере тем же скриптом, что и локальный `yarn bump-version`: `scripts/bump-version.mjs` переписывает файлы версий (`package.json`, gradle `versionName`/`versionCode`, pbxproj, fdroid-метаданные, в native-режиме ещё `RUNTIME_VERSION` и его prebuild-зеркала), продвигает `CHANGELOG.md` `[Unreleased]` и fastlane `unreleased.txt`, коммитит с `-s` (DCO) и ставит аннотированный тег. Отличие одно: результат сразу публикуется, поэтому запускающему не нужны ни клон, ни права на push. Скрипту хватает node builtins и bash — `node_modules` на раннере не нужны.
+
+Запуск: Forgejo → Actions → «Bump version (manual)» → Run workflow; input `bump` — `major`, `minor`, `patch` или конкретная версия `vX.Y.Z` / `X.Y.Z` (префикс `v` скрипт срезает). Необязательный input `email` — реальный адрес для коммита, DCO-трейлера и объекта тега (см. «Идентичность» ниже). Поля ввода рисует только достаточно свежий Forgejo (inputs под `workflow_dispatch`); на старом сервере поля пустые и guard падает — это повод обновить Forgejo, а не обходить guard.
+
+Предусловие — контракт релизных заметок из AGENTS.md: в `CHANGELOG.md` `[Unreleased]` есть заметки и оба файла `fastlane/metadata/android/{en-US,ru}/changelogs/unreleased.txt` заполнены. Скрипт падает на пустой секции, поэтому забытые заметки дают красный прогон до любых коммитов.
+
+Guard прогона: только ветка `main`, непустые `bump`/`RELEASE_BUMP_TOKEN` и actor, совпадающий с `^[A-Za-z0-9][A-Za-z0-9._-]*$`. Ветка обязательна потому, что `ci.yml` ставит `CI / checks` только на push в `main`: bump-коммит на другой ветке не получил бы статуса и просто выжег бы 15-минутный бюджет ожидания в `create-release`.
+
+Идентичность: коммит, трейлер `Signed-off-by` и объект аннотированного тега подписываются пользователем, запустившим прогон (`github.actor`), — не ботом; конфиг git настраивают обе job'ы из идентичности, разрешённой в `bump` (у свежего раннера `tag` конфиг пустой, а `git tag -a` требует tagger'а). Email: сначала необязательный input `email`, иначе `GET /api/v1/users/{actor}` встроенным токеном Actions, если пользователь его публикует, иначе `<actor>@noreply.<домен>`, который Forgejo резолвит обратно в аккаунт (404 и отказ токена деградируют в тот же fallback). Скрытый профилем email API не видит — он всегда отвечает noreply-заглушкой, поэтому реальный адрес при скрытом email передаётся через input; невалидный input роняет прогон, а не подменяется fallback'ом. Guard проверяет actor по `^[A-Za-z0-9][A-Za-z0-9._-]*$`: значение попадает в shell и в local-part email.
+
+Две job'ы, а не одна: ожидание CI не должно держать слот раннера. `ci.yml` не стартует, пока занят единственный слот, поэтому в одной job'е получается дедлок (подтверждено живым прогоном). `bump` заканчивается сразу после пуша в `main` — слот освобождается, — а `tag` держит один слот, пока CI занимает другой. Отсюда требование к раннеру: **ёмкость не меньше двух слотов**; на одном ожидание снова заморит CI (поднимите ёмкость или идите ручным путём). `create-release` в `release.yml` работает так же.
+
+Порядок шагов:
+
+1. job `bump`, шаг `bump` — коммит и тег создаются **локально**, на сервер пока ничего не уходит; аннотированный тег живёт только на раннере и исчезает вместе с ним.
+2. job `bump`, шаг `push-main` — пуш bump-коммита с PAT; только после него `ci.yml` вообще увидит коммит (у непушенного коммита статуса не бывает). Job на этом завершается и отдаёт SHA коммита через `needs.bump.outputs.sha`.
+3. job `tag`, шаг `wait-ci` — поллинг commit-status API по этому SHA (не `github.sha` — там коммит на момент запуска): механика и бюджет `60 × 15 с` те же, что у `create-release`; берётся статус с контекстом `CI / checks` (Forgejo дописывает событие — `CI / checks (push)` — поэтому сравнение по префиксу); `failure`/`error`/`warning` (superseded) и таймаут — провал. Красный коммит не тегируется никогда.
+4. job `tag`, шаг `push-tag` — тег **пересоздаётся** на bump-коммите (объект из job `bump` эфемерен) и пушится `vX.Y.Z`; если тег уже на сервере, шаг пропускает пуш, иначе после пуша `git ls-remote --exit-code origin refs/tags/vX.Y.Z` доказывает, что он доехал. Тег запускает `release.yml`; режим (`native`/`js-only`) там определяет `scripts/ci/detect-native-changes.sh` — тот же скрипт, которым bump выбирал режим, поэтому решения всегда совпадают.
+
+Почему тег идёт после CI: бюджет ожидания статуса в `create-release` — 15 минут, и он стартует, когда тег приземлился. Он рассчитан на очередь GitHub-сборки, а не на весь прогон проверок; поскольку тег пушится уже на зелёном коммите, это ожидание проходит мгновенно.
+
+Бюджет `tag` — `60 × 15 с` (≈15 минут) с момента пуша в `main`: в него должны уложиться синхронизация зеркала, очередь GitHub и весь hosted-прогон проверок. Если первый живой прогон упадёт по таймауту при фактически зелёном CI — поднимите бюджет до `120 × 15 с`, а `timeout-minutes` с 30 до 40 (на 30 поллинг срезался бы ровно на границе).
+
+Секрет `RELEASE_BUMP_TOKEN` (org-level PAT с правом записи в репозиторий) обязателен: в Forgejo события от внутреннего пользователя Actions, которым подписан пуш с `secrets.GITHUB_TOKEN`, отбрасываются notifier'ом, поэтому такой пуш **никогда** не запускает другой workflow — ни `ci.yml`, ни `release.yml`. Прогон без PAT был бы зелёным, но не выпустил бы ничего. Префикс `FORGEJO_` в имени секрета зарезервирован сервером, отсюда собственное имя.
+
+Восстановление после сбоя:
+
+- упала job `bump` (guard, identity или сам скрипт) — ничего не запушено, чиним причину и перезапускаем;
+- пуш в `main` отклонён (non-fast-forward: кто-то запушил параллельно, checkout устарел) — скорее всего на сервере ничего не изменилось, но для транспортного сбоя это недоказуемо: сверьте `git ls-remote origin main` с `git rev-parse HEAD` раннера и только после этого перезапускайте;
+- `main` запушен, CI красный/superseded/таймаут — тег не пушился: чиним поломку в `main`, затем создаём и пушим тег из мейнтейнерского клона (`git tag -a vX.Y.Z -m vX.Y.Z <bump-sha> && git push origin vX.Y.Z`);
+- `main` запушен, пуш тега не удался — **не** перезапускать тот же релиз (bump-коммит уже в `main`, получится второй bump-коммит, а тег отклонится как существующий): восстановление — ручной `git push origin vX.Y.Z` из клона, где тег есть.
+
+### Подпись тега и бейдж на странице релиза
+
+Тег из `bump-version.yml` создаётся `git tag -a` без `-s` — он не подписан и бейджа не даёт. Тег из мейнтейнерского клона подписывается SSH-ключом (`tag.gpgsign=true`, `gpg.format=ssh`, `user.signingkey=~/.ssh/id_ed25519.pub` в `.git/config`).
+
+Forgejo проверяет подпись **тега** при рендере страницы релиза. Без подтверждённого ключа там красный бейдж «Не найден ключ, соответствующий данной подписи». Для зелёного «Подписано»:
+
+- добавьте SSH-ключ подписи в Settings → SSH / GPG Keys аккаунта;
+- нажмите «Проверить», подпишите одноразовый токен через `ssh-keygen -Y sign` и вставьте блок `SSH SIGNATURE` в форму — проверка использует только подтверждённые ключи;
+- убедитесь, что email теггера (`egor.east@yandex.ru`) активирован на аккаунте Forgejo.
+
+Проверка stateless: после подтверждения ключа бейдж зеленеет **ретроактивно** у всех уже подписанных тегов — перепушивать тег или звать администратора не нужно.
+
+После успешного пуша тега дальше работает `release.yml` — см. «Релизный поток» выше.
+
 ## Секреты и переменные
 
 Композитные actions читают конфигурацию из обычного окружения: `secrets` им недоступны, а `vars` не попадают в env сами по себе — значения передаёт вызывающий workflow через `env:` шага. Поэтому на каждой стороне свой набор.
@@ -177,6 +225,7 @@ GitHub не получает keystore. Его сборка идёт с `signing:
 | Имя | Тип | Назначение |
 | --- | --- | --- |
 | `CI_GITHUB_TOKEN` | secret | PAT для dispatch и чтения run/артефактов (статусы не пишутся); classic-скоупов `repo` + `workflow` достаточно. Возможная замена на `MIRROR_GITHUB_TOKEN` — решается на живой проверке. |
+| `RELEASE_BUMP_TOKEN` | secret | org-level Forgejo PAT мейнтейнера с правом записи в репозиторий: им `bump-version.yml` пушит bump-коммит и тег. Пуш с `secrets.GITHUB_TOKEN` других workflow не запускает — отсюда PAT (см. «Ручной bump версии»). Имя не начинается с `FORGEJO_`: префикс зарезервирован сервером (см. ниже). |
 | `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | secrets | release-keystore; используются только в `android-package` на Forgejo |
 | `APK_SIGNER_SHA256` | variable | пиннинг сертификата, жёсткий гейт `sign-android` |
 | хост/mirror-переменные и `PACKAGE_REGISTRY_TOKEN`, `VPS_*`, `XPREM_EOO_TOKEN` | как раньше | деплой web/OTA/публикация (см. [`updates.md`](./updates.md), [`web.md`](./web.md)) |
@@ -214,6 +263,7 @@ scripts/ci/setup-github-mirror.sh
 
 - job `ota` в `release.yml` — `expo export` + публикация в xprem с `XPREM_EOO_TOKEN`; перенос потребовал бы OTA-секрета на GitHub ради одного шага;
 - `.forgejo/workflows/ota-publish.yml` — ручной хотфикс без тега (secret-bound + web-деплой);
+- `.forgejo/workflows/web-publish.yml` — ручная web-only публикация без OTA и без js-only-гейта (secret-bound + VPS-деплой);
 - `.forgejo/workflows/xprem-cleanup.yml` — обслуживание OTA-сервера по расписанию.
 
 Отдельно на GitHub-hosted выполняется **Renovate** (`.github/workflows/renovate.yml`): платформа остаётся `forgejo` (endpoint `https://git.lightnode.ru/api/v1`), но тяжёлое обновление `yarn.lock` больше не грузит 4-ГБ хост. Нужны org secrets `RENOVATE_TOKEN` (Forgejo bot PAT) и `RENOVATE_GITHUB_COM_TOKEN` плюс org var `RENOVATE_GIT_AUTHOR` — значения дублируются с Forgejo. `.forgejo/workflows/renovate.yml` оставлен только для ручных аварийных запусков (расписание оттуда убрано).
@@ -227,6 +277,7 @@ scripts/ci/setup-github-mirror.sh
 5. **Релиз:** prerelease-тег `v*` → `changes` → `build-remote` → `android-package` → (`web-package` после успешной подписи) → `publish-release`; проверить артефакты `release-assets` (zip + `SHA256SUMS.txt`); `publish-release` — на реальном теге (он создаёт релиз).
 6. **Fallback:** временно выставить `QUEUE_TIMEOUT_MIN=0` в dispatch-шаге (или использовать заведомо невалидный `GH_TOKEN`) — должен отработать `local`/локальная сборка, а gate — success.
 7. **Без сети:** `GH_DISPATCH_DRY_RUN=1 bash scripts/ci/github-dispatch.sh` и `bash scripts/ci/github-dispatch-selftest.sh`.
+8. **Ручной bump:** сначала заполнить релизные заметки (`CHANGELOG.md` `[Unreleased]` + оба `unreleased.txt`), затем запустить «Bump version (manual)» на `main` с input `patch` — и, если профиль скрывает email, с необязательным `email` (иначе подпись уйдёт noreply-адресом; альтернатива — снять «hide email» в профиле Forgejo, тогда адрес вернёт API); убедиться, что поля `bump`/`email` отрисовались (inputs `workflow_dispatch` требуют свежего Forgejo); дождаться двух job'ов: `bump` (`bump` → `push-main`, затем слот освобождается) и `tag` (`wait-ci` → `push-tag`; раннеру нужно ≥ 2 слотов, иначе ожидание CI занимает единственный); проверить тег на сервере (`git ls-remote origin 'refs/tags/v*'`) и появление run'а `Release` для этого тега; после bump убедиться, что авторство коммита — запускавший пользователь (`git log -1 --format='%an <%ae> %(trailers:key=Signed-off-by,valueonly)' vX.Y.Z`). Откат при неудачном релизе: удалить тег (`git push origin :refs/tags/vX.Y.Z`) и откатить bump-коммит в `main`.
 
 ## Ограничения и известные компромиссы
 

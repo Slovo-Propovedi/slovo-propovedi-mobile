@@ -4,15 +4,20 @@ import { type PlaylistData } from 'entities/playlist/@x/listening-history'
 import { type AudioPlayerData } from 'entities/sermon/@x/listening-history'
 import { LISTENING_HISTORY } from 'shared/config'
 import { historyAtom } from '../model/historyAtom'
+import { sermonProgressAtom } from '../model/progressAtom'
 import { type ListeningHistory, type ListeningHistoryEntry } from '../model/types'
 import { MAX_HISTORY_ENTRIES } from './constants'
 import { flushHistoryProgressAction } from './flushHistoryProgress'
 import { getEntrySermon } from './getEntrySermon'
 import * as liveProgressStorage from './liveProgressStorage'
+import { readProgressRecords } from './progressStorage'
+
+const ARTWORK_FILE = 'sermon.jpg'
+const OTHER_PLAYLIST_TITLE = 'Other Playlist'
 
 const mockAudio: AudioPlayerData = {
   artist: 'Author',
-  artwork: 'sermon.jpg',
+  artwork: ARTWORK_FILE,
   audioUrl: 'https://example.com/audio.mp3',
   id: 'sermon-1',
   title: 'Test Sermon',
@@ -38,7 +43,7 @@ const makeEntry = (
     sermons: [
       {
         artist: 'Author',
-        artwork: 'sermon.jpg',
+        artwork: ARTWORK_FILE,
         audioUrl: 'https://example.com/audio.mp3',
         id: sermonId,
         title: `Sermon ${sermonId}`,
@@ -93,7 +98,7 @@ describe('flushHistoryProgressAction', () => {
     const created = ctx.get(historyAtom)[0]
     expect(created.playlist.id).toBe('sermon-1')
     expect(created.playlist.title).toBe('Test Sermon')
-    expect(created.playlist.artwork).toBe('sermon.jpg')
+    expect(created.playlist.artwork).toBe(ARTWORK_FILE)
     expect(created.playlist.description).toBe('')
     expect(created.playlist.sermons).toHaveLength(1)
     expect(created.playlist.sermons[0].id).toBe('sermon-1')
@@ -142,7 +147,7 @@ describe('flushHistoryProgressAction', () => {
     const entry = makeEntry('sermon-1', { durationMs: 1000, positionMs: 500 })
     const ctx = createCtx()
     historyAtom(ctx, [entry])
-    const otherPlaylist: PlaylistData = { ...mockPlaylist, id: 'pl-2', title: 'Other Playlist' }
+    const otherPlaylist: PlaylistData = { ...mockPlaylist, id: 'pl-2', title: OTHER_PLAYLIST_TITLE }
 
     await flushHistoryProgressAction(ctx, {
       durationMs: 2000,
@@ -153,7 +158,7 @@ describe('flushHistoryProgressAction', () => {
 
     const updated = ctx.get(historyAtom)[0]
     expect(updated.playlist.id).toBe('pl-2')
-    expect(updated.playlist.title).toBe('Other Playlist')
+    expect(updated.playlist.title).toBe(OTHER_PLAYLIST_TITLE)
     expect(updated.playlist.artwork).toBe('playlist.jpg')
     // Context snapshot keeps only the flushed sermon (no full-list bloat).
     expect(updated.playlist.sermons).toHaveLength(1)
@@ -184,7 +189,7 @@ describe('flushHistoryProgressAction', () => {
     const entry = makeEntry('sermon-1', { durationMs: 1000, positionMs: 500 })
     const ctx = createCtx()
     historyAtom(ctx, [entry])
-    const otherPlaylist: PlaylistData = { ...mockPlaylist, id: 'pl-2', title: 'Other Playlist' }
+    const otherPlaylist: PlaylistData = { ...mockPlaylist, id: 'pl-2', title: OTHER_PLAYLIST_TITLE }
 
     await flushHistoryProgressAction(ctx, {
       durationMs: 1000,
@@ -346,5 +351,22 @@ describe('flushHistoryProgressAction', () => {
 
     expect(ctx.get(historyAtom)[0].positionMs).toBe(2000000)
     expect(clearSpy).toHaveBeenCalledTimes(1)
+  })
+
+  test('commits a progress record alongside the catalog entry', async () => {
+    await AsyncStorage.clear()
+    const ctx = createCtx()
+
+    await flushHistoryProgressAction(ctx, {
+      durationMs: 2000,
+      positionMs: 1000,
+      sermon: mockAudio,
+    })
+
+    const progress = ctx.get(sermonProgressAtom)
+    expect(progress['sermon-1']?.positionMs).toBe(1000)
+    expect(progress['sermon-1']?.durationMs).toBe(2000)
+    expect(progress['sermon-1']?.updatedAt).toBeGreaterThan(0)
+    expect(await readProgressRecords()).toEqual(progress)
   })
 })

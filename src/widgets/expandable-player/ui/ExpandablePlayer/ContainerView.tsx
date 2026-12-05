@@ -3,7 +3,7 @@ import { type LayoutChangeEvent, type StyleProp, View, type ViewStyle } from 're
 import { GestureDetector, type GestureType } from 'react-native-gesture-handler'
 import Animated, { type AnimatedStyle, useAnimatedStyle } from 'react-native-reanimated'
 import { type AudioPlayerData } from 'entities/sermon'
-import { keyboardBottomInsetSv } from 'shared/ui/layout'
+import { getEffectiveKeyboardLift, keyboardBottomInsetSv } from 'shared/ui/layout'
 import { type ThemeColors } from 'shared/ui/theme'
 import { useFullscreenContentMount } from '../../model/useFullscreenContentMount'
 import { FullscreenContent } from '../FullscreenContent/FullscreenContent'
@@ -52,7 +52,9 @@ export const ContainerView = ({
   // follows the keyboard with the rest of the bottom chrome. At fullscreen the
   // shift is zero: the keyboard is irrelevant for the full-window sheet.
   const keyboardLiftStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: expanded ? 0 : -keyboardBottomInsetSv.value }],
+    transform: [
+      { translateY: expanded ? 0 : getEffectiveKeyboardLift(keyboardBottomInsetSv.value) },
+    ],
   }))
 
   return (

@@ -3,14 +3,16 @@ import { StyleSheet, type ViewStyle } from 'react-native'
 import { withTiming } from 'react-native-reanimated'
 import { type TestInstance } from 'test-renderer'
 import { searchFocusMorphDriver } from 'widgets/search-island/@x/morphDrivers'
+import { oneLineBarMorphDriver } from 'widgets/tab-bar/@x/morph'
 import { isSearchFieldFocusedAtom } from 'features/sermon-search/@x/barMorph'
 import { isSearchOpenAtom, searchQueryAtom } from 'features/sermon-search/model'
 import { currentAudioAtom, isPlayerExpandedAtom } from 'entities/player'
 import { ctx } from 'shared/lib/reatom-ctx'
+import { advanceMorphFrames } from 'shared/mocks/morphFrames'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { isBarCollapsedAtom, isTabBarMeasuredAtom, tabBarHeightAtom } from 'shared/ui/layout'
-import { isMiniPillCollapsedAtom } from '../../model/barMorph'
 import { miniPillOpacitySv } from '../../model/miniPillFade'
+import { showPlaylistAtom } from '../../model/showPlaylistAtom'
 import { useExpandAnimation } from '../../model/useExpandAnimation'
 import { ExpandablePlayer } from './ExpandablePlayer'
 
@@ -19,6 +21,7 @@ jest.mock('expo-router', () => ({
 }))
 
 const mockTogglePlay = jest.fn().mockResolvedValue(undefined)
+let mockShiftTranslateY = 0
 
 jest.mock('entities/player', () => {
   const { action, atom } = jest.requireActual('@reatom/framework')
@@ -39,11 +42,18 @@ jest.mock('shared/ui/layout', () => {
   return {
     BAR_MORPH_DURATION_MS: 300,
     BAR_OUTER_GAP: 6,
+    BAR_PILL_ROW_GAP: 10,
     CONTENT_COLUMN_WIDTH: 600,
     isBarCollapsedAtom: atom(false, 'mockIsBarCollapsedAtom'),
     isTabBarMeasuredAtom: atom(true, 'mockIsTabBarMeasuredAtom'),
     keyboardBottomInsetSv: { value: 0 },
     tabBarHeightAtom: atom(0, 'mockTabBarHeightAtom'),
+    useBarBottomPadding: () => 0,
+    useChromeLayoutShift: () => ({
+      shiftStyle: {},
+      translateY: { value: mockShiftTranslateY },
+    }),
+    useIsWideLayout: () => false,
     useKeyboardLiftStyle: () => ({}),
   }
 })
@@ -97,6 +107,22 @@ jest.mock('./ContainerView', () => ({
   ContainerView: () => null,
 }))
 
+// Captures the props the real CollapsedMiniPlayer threads into the collapsed
+// queue-sheet host, so the widget-level wiring is asserted without gorhom.
+const mockSheetHostProps: Array<{ playlistMenuComponent?: unknown }> = []
+
+jest.mock('./MiniPlayerSheetHost', () => {
+  const { Text } = jest.requireActual('react-native')
+
+  return {
+    MiniPlayerSheetHost: (props: { playlistMenuComponent?: unknown }) => {
+      mockSheetHostProps.push(props)
+
+      return <Text testID='mini-sheet-host'>sheet-host</Text>
+    },
+  }
+})
+
 jest.mock('./styles', () => ({
   createStyles: () => ({
     backdrop: {},
@@ -122,14 +148,15 @@ jest.mock('./MiniPlayer', () => {
 })
 
 const PLAY_PAUSE_LABEL = 'play-pause'
-// The focused pill is 64 tall; sliding it down by its height plus the two outer
+const SHEET_HOST_TEST_ID = 'mini-sheet-host'
+// The focused pill is 48 tall; sliding it down by its height plus the two outer
 // gaps lands its top on the focused search pill's top (see CollapsedMiniPlayer).
-const MINI_TUCK_DISTANCE = 76
+const MINI_TUCK_DISTANCE = 60
 const PLAYER_UNDER_BAR_Z = 9
 const PLAYER_OVER_BAR_Z = 20
-// Slide (300 ms) plus the delayed fade (180 ms): the hidden pill leaves the tree
-// only after the whole tuck has landed.
-const TUCK_TEARDOWN_MS = 480
+// Slide (300 ms, mocked above) plus the delayed fade (120 ms): the hidden pill
+// leaves the tree only after the whole tuck has landed.
+const TUCK_TEARDOWN_MS = 420
 
 const mockedWithTiming = withTiming as jest.Mock
 const defaultWithTimingImpl = mockedWithTiming.getMockImplementation()
@@ -186,7 +213,9 @@ describe('<ExpandablePlayer>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockTogglePlay.mockResolvedValue(undefined)
+    mockShiftTranslateY = 0
     mockMiniPlayerProps.length = 0
+    mockSheetHostProps.length = 0
     searchFocusMorphDriver.reset()
     miniPillOpacitySv.value = 1
     currentAudioAtom(ctx, mockAudio)
@@ -210,7 +239,39 @@ describe('<ExpandablePlayer>', () => {
     expect(mockTogglePlay).toHaveBeenCalledTimes(1)
   })
 
-  test('moves the mini player into the collapsed line while search is open with an empty query', async () => {
+  test('renders the mini pill on the first frame before the tab bar is measured', async () => {
+    // The tab row re-measures on its first layout pass; gating the pill on that
+    // pass left the bottom of the screen empty until the whole startup chain
+    // hydrated the track. The pill's 80dp guess is good enough for those frames.
+    isTabBarMeasuredAtom(ctx, false)
+
+    const { queryByLabelText } = await renderWithProviders(<ExpandablePlayer />, { ctx })
+
+    expect(queryByLabelText(PLAY_PAUSE_LABEL, { includeHiddenElements: true })).toBeTruthy()
+  })
+
+  test('threads the playlist menu into the collapsed queue host', async () => {
+    const MenuStub = () => null
+
+    const { getByTestId } = await renderWithProviders(
+      <ExpandablePlayer playlistMenuComponent={MenuStub} />,
+      { ctx },
+    )
+
+    expect(getByTestId(SHEET_HOST_TEST_ID)).toBeTruthy()
+    expect(mockSheetHostProps.at(-1)?.playlistMenuComponent).toBe(MenuStub)
+  })
+
+  test('keeps the collapsed queue host unmounted while the player is expanded', async () => {
+    isPlayerExpandedAtom(ctx, true)
+    showPlaylistAtom(ctx, true)
+
+    const { queryByTestId } = await renderWithProviders(<ExpandablePlayer />, { ctx })
+
+    expect(queryByTestId(SHEET_HOST_TEST_ID)).toBeNull()
+  })
+
+  test('moves the mini player into the collapsed line while the search route shows an empty field', async () => {
     isBarCollapsedAtom(ctx, true)
     isSearchOpenAtom(ctx, true)
     tabBarHeightAtom(ctx, 98)
@@ -219,10 +280,10 @@ describe('<ExpandablePlayer>', () => {
     // The empty-query search field collapses with the bar, so the row returns
     // to the compact [active circle][player][search circle] arrangement.
     expect(mockedUseExpandAnimation).toHaveBeenLastCalledWith(false, 98)
-    expect(ctx.get(isMiniPillCollapsedAtom)).toBe(true)
+    expect(ctx.get(oneLineBarMorphDriver.atom)).toBe(true)
   })
 
-  test('rests the mini player above the row while an active query pins the field', async () => {
+  test('rests the mini player above the row while an active query pins the field on the search route', async () => {
     isBarCollapsedAtom(ctx, true)
     isSearchOpenAtom(ctx, true)
     searchQueryAtom(ctx, 'ве')
@@ -231,7 +292,7 @@ describe('<ExpandablePlayer>', () => {
 
     // The pill's collapse target keeps it detached: the field pins the row.
     expect(mockedUseExpandAnimation).toHaveBeenLastCalledWith(false, 98)
-    expect(ctx.get(isMiniPillCollapsedAtom)).toBe(false)
+    expect(ctx.get(oneLineBarMorphDriver.atom)).toBe(false)
   })
 
   test('keeps the tucked pill through the slide, then drops it from the tree', async () => {
@@ -244,6 +305,9 @@ describe('<ExpandablePlayer>', () => {
 
     await act(async () => {
       isSearchFieldFocusedAtom(ctx, true)
+    })
+    await act(async () => {
+      advanceMorphFrames()
     })
 
     const button = queryByLabelText(PLAY_PAUSE_LABEL, { includeHiddenElements: true })
@@ -303,6 +367,7 @@ describe('<ExpandablePlayer>', () => {
 
     await act(async () => {
       completions.forEach(complete => complete(true))
+      advanceMorphFrames()
     })
 
     const landed = queryByLabelText(PLAY_PAUSE_LABEL, { includeHiddenElements: true })
@@ -312,6 +377,15 @@ describe('<ExpandablePlayer>', () => {
     expect(miniPillOpacitySv.value).toBe(1)
     expect(mockMiniPlayerProps.at(-1)?.isTucked).toBe(false)
     expect(tuckTransform()).toEqual([{ translateY: 0 }])
+  })
+
+  test('composes the chrome layout shift into the pill transform', async () => {
+    mockShiftTranslateY = -40
+    await renderWithProviders(<ExpandablePlayer />, { ctx })
+
+    // The slide shares the pill's single transform owner (the tuck style):
+    // a separate style entry would replace it instead of adding to it.
+    expect(tuckTransform()).toEqual([{ translateY: -40 }])
   })
 
   test('keeps the mini player in place while the field is blurred', async () => {

@@ -1,6 +1,7 @@
 import { createCtx } from '@reatom/framework'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { type ComponentType } from 'react'
+import { FlatList as RNFlatList, StyleSheet } from 'react-native'
 import { useTourActionRegistrar } from 'features/onboarding'
 import {
   FAVORITES_PLAYLIST,
@@ -13,9 +14,44 @@ import { type AudioPlayerData, toAudioPlayerData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks'
 import { mockMeasureInWindow } from 'shared/mocks/measure'
 import { isOnlineAtom } from 'shared/model'
+import { SLIDER_REST_INSET } from 'shared/ui'
+import { BAR_OUTER_GAP, BAR_TOP_ISLAND_MARGIN, WIDE_BAR_ROW_HEIGHT } from 'shared/ui/layout'
+import { PLAYLIST_CONTENT_GAP } from '../lib/searchPillStretch'
+import { playlistSearchQueryAtom } from '../model'
 import { PlaylistScreen } from './PlaylistScreen'
 
+jest.mock('shared/ui/inset-sync', () => {
+  const actual = jest.requireActual('shared/ui/inset-sync')
+  const { Text } = jest.requireActual('react-native')
+
+  return {
+    ...actual,
+    InsetSyncView: ({
+      backgroundColor,
+      children,
+      edges,
+    }: {
+      backgroundColor?: string
+      children: React.ReactNode
+      edges?: string[]
+    }) => (
+      <>
+        <Text>{`INSET_EDGES:${(edges ?? []).join('|')}`}</Text>
+        <Text>{`INSET_BACKGROUND:${String(backgroundColor)}`}</Text>
+        {children}
+      </>
+    ),
+  }
+})
+
 /* ── Mocks ─────────────────────────────────────────────────────────── */
+
+let mockWindowWidth = 390
+
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ fontScale: 1, height: 844, width: mockWindowWidth }),
+}))
 
 const mockParams: {
   custom?: string
@@ -31,6 +67,29 @@ const mockUseIsLocalPlaylist = jest.fn()
 const mockOpenAddAllToPlaylist = jest.fn()
 const mockOpenAddToPlaylist = jest.fn()
 const mockUseScreenTransitionTracking = jest.fn()
+const mockCanGoBack = jest.fn(() => false)
+const mockPathname = jest.fn(() => '/listen')
+const mockRouterBack = jest.fn()
+const mockRouterReplace = jest.fn()
+const mockOpenShareModal = jest.fn()
+const mockUsePlaylistCacheStatus = jest.fn(() => ({
+  allCached: false,
+  cachedCount: 0,
+  totalCount: 2,
+}))
+
+jest.mock('../lib/usePlaylistCacheStatus', () => ({
+  usePlaylistCacheStatus: () => mockUsePlaylistCacheStatus(),
+}))
+const mockUsePlaylistShare = jest.fn((..._args: unknown[]) => ({
+  canShare: true,
+  closeShareModal: jest.fn(),
+  copyShareLink: jest.fn(),
+  isShareModalVisible: false,
+  openShareModal: mockOpenShareModal,
+  sendShareLink: jest.fn(),
+  shareUrl: null,
+}))
 
 // The tour drives the row menu through the screen's registrations; the modal
 // itself is irrelevant here, so keep it unmounted and spy on the open handler.
@@ -42,18 +101,37 @@ jest.mock('features/add-to-playlist', () => ({
   }),
 }))
 
-// Keep the real onboarding UI (the first row's target wrapper) but spy on the
+// Keep the real onboarding UI but surface target ids as text and spy on the
 // action registrar so tests can invoke what the tour would perform.
 jest.mock('features/onboarding', () => {
   const actual = jest.requireActual('features/onboarding')
-  return { ...actual, useTourActionRegistrar: jest.fn() }
+  const { Text } = jest.requireActual('react-native')
+  return {
+    ...actual,
+    OnboardingTarget: ({ children, id }: { children: React.ReactNode; id?: string }) => (
+      <>
+        {id === undefined ? null : <Text>{`ONBOARDING_TARGET:${id}`}</Text>}
+        {children}
+      </>
+    ),
+    useTourActionRegistrar: jest.fn(),
+  }
 })
 
 jest.mock('expo-router', () => ({
+  router: {
+    back: () => mockRouterBack(),
+    canGoBack: () => mockCanGoBack(),
+    replace: (href: unknown) => mockRouterReplace(href),
+  },
   useLocalSearchParams: () => mockParams,
   useNavigation: () => ({ setOptions: mockSetOptions }),
-  usePathname: () => '/listen',
+  usePathname: () => mockPathname(),
   useRouter: () => ({ replace: mockReplace, setParams: jest.fn() }),
+}))
+
+jest.mock('../lib/usePlaylistShare', () => ({
+  usePlaylistShare: (...args: unknown[]) => mockUsePlaylistShare(...args),
 }))
 
 jest.mock('expo-router/react-navigation', () => ({
@@ -173,26 +251,59 @@ jest.mock('expo-blur', () => {
   return { BlurTargetView: View, BlurView: View }
 })
 
+jest.mock('expo-linear-gradient', () => {
+  const { View } = jest.requireActual('react-native')
+  return { LinearGradient: (props: Record<string, unknown>) => <View {...props} /> }
+})
+
+const MOCK_PALETTE = {
+  bottomColor: '#123456',
+  colors: {
+    isDark: true,
+    separator: 'rgba(255, 255, 255, 0.2)',
+    text: '#ffffff',
+    textMuted: 'rgba(255, 255, 255, 0.75)',
+  },
+}
+
+jest.mock('../lib/useArtworkPalette', () => ({
+  useArtworkPalette: () => MOCK_PALETTE,
+}))
+
 jest.mock('entities/track-list', () => {
   const { Fragment, useEffect, useState } = jest.requireActual('react')
   const { Pressable, Text, View } = jest.requireActual('react-native')
   return {
-    createTracksListStyles: () => ({ container: {}, divider: {} }),
+    createTracksListStyles: () => ({
+      container: {},
+      divider: { height: 1, marginLeft: 86, marginRight: 0 },
+    }),
+    TRACK_LIST_ITEM_SIZES: { albumArtSize: 48 },
     TracksListItem: ({
+      artwork,
+      backgroundColor,
       bindMenuOpener,
       isAudioPlaying,
+      leadingMenuActions,
       menuActions,
       onPress,
       renderMenuItem,
+      textColor,
       title,
+      variant,
     }: {
+      artwork?: null | string
       audioUrl?: null | string
+      backgroundColor?: string
       bindMenuOpener?: (controls: { close: () => void; open: () => void }) => void
       isAudioPlaying?: boolean
+      leadingMenuActions?: Array<{ text: string }>
       menuActions?: Array<{ onboardingTargetId?: string; onPress: () => void; text: string }>
       onPress?: () => void
       renderMenuItem?: (row: React.ReactNode, item: object) => React.ReactNode
+      textColor?: string
       title: string
+      variant?: string
     }) => {
       const [isMenuOpen, setIsMenuOpen] = useState(false)
 
@@ -207,6 +318,13 @@ jest.mock('entities/track-list', () => {
         <Pressable onPress={onPress} testID='tracks-list-item'>
           <View>
             <Text>{title}</Text>
+            <Text>{`variant:${variant}`}</Text>
+            <Text>{`textColor:${textColor}`}</Text>
+            <Text>{`backgroundColor:${backgroundColor ?? 'none'}`}</Text>
+            <Text>{`artwork:${artwork ?? 'none'}`}</Text>
+            {leadingMenuActions?.map(action => (
+              <Text key={action.text}>{action.text}</Text>
+            ))}
             {menuActions?.map(action => {
               const row = (
                 <Pressable onPress={action.onPress}>
@@ -267,6 +385,7 @@ jest.mock('react-native-reanimated', () => {
     withDelay: (_delay: number, value: unknown) => value,
     withRepeat: (value: unknown) => value,
     withSequence: (...values: unknown[]) => values[values.length - 1],
+    withSpring: (toValue: unknown) => toValue,
     withTiming: jest.fn((toValue: unknown) => toValue),
   }
 })
@@ -279,7 +398,11 @@ const SECTION_ID = 'section-1'
 const SECTION_TITLE = 'Раздел'
 const NOT_FOUND_TEXT = 'Плейлист не найден'
 const EMPTY_TEXT = 'Этот плейлист пустой'
-const PLAY_ALL_TEXT = 'Начать прослушивание плейлиста'
+const PLAY_PILL_LABEL = 'Слушать плейлист'
+const SCROLL_TO_LIST_LABEL = 'Показать список проповедей'
+const SHOW_DESCRIPTION_LABEL = 'Показать описание полностью'
+const PALETTE_BACKGROUND = '#123456'
+const PALETTE_SEPARATOR = 'rgba(255, 255, 255, 0.2)'
 const ADD_ALL_TO_OFFLINE_TEXT = 'Добавить все в офлайн'
 const ADD_ALL_TO_OFFLINE_CONFIRM_TEXT = 'Добавить весь плейлист в офлайн'
 const CACHE_DIALOG_TITLE = 'Добавление плейлиста в офлайн'
@@ -330,28 +453,97 @@ const renderScreen = async (ctx?: ReturnType<typeof createCtx>) => {
   return renderWithProviders(<PlaylistScreen />, { ctx: c })
 }
 
-const renderHeaderMenu = async (ctx: ReturnType<typeof createCtx>) => {
-  const headerRightCall = mockSetOptions.mock.calls.find(
-    ([opts]: [{ headerRight?: unknown }]) => typeof opts.headerRight === 'function',
+const getHeaderSlot = (slot: 'headerLeft' | 'headerRight') => {
+  const call = mockSetOptions.mock.calls.find(
+    ([opts]: [{ headerLeft?: unknown; headerRight?: unknown }]) => typeof opts[slot] === 'function',
   )
-  if (!headerRightCall) throw new Error('headerRight was not set via navigation options')
-  const HeaderRight = headerRightCall[0].headerRight as ComponentType
+  if (!call) throw new Error(`${slot} was not set via navigation options`)
+  return call[0][slot] as ComponentType
+}
+
+const renderHeaderMenu = async (ctx: ReturnType<typeof createCtx>) => {
+  const HeaderRight = getHeaderSlot('headerRight')
   return renderWithProviders(<HeaderRight />, { ctx })
+}
+
+const renderBackIsland = async (ctx: ReturnType<typeof createCtx>) => {
+  const HeaderLeft = getHeaderSlot('headerLeft')
+  return renderWithProviders(<HeaderLeft />, { ctx })
 }
 
 /* ── Tests ─────────────────────────────────────────────────────────── */
 
 beforeEach(() => {
   mockUseIsLocalPlaylist.mockReturnValue(false)
+  mockPathname.mockReturnValue('/listen')
+  mockCanGoBack.mockReturnValue(false)
 })
 
 describe('<PlaylistScreen>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockWindowWidth = 390
     mockParams.playlist = PLAYLIST_ID
     delete mockParams.custom
     delete mockParams.sermons
     delete mockParams.title
+  })
+
+  test('wide layout: reserves the floating top island above the track list', async () => {
+    mockWindowWidth = 1024
+    const ctx = createCtx()
+    dynamicSectionsAtom(ctx, [makeSection()])
+
+    const { container, getByText } = await renderScreen(ctx)
+
+    expect(getByText('INSET_EDGES:left|right')).toBeTruthy()
+    // The lateral strip is painted with the artwork palette, not the theme
+    // background, so a rotation's inset strip never shows as a white gutter.
+    expect(getByText('INSET_BACKGROUND:#123456')).toBeTruthy()
+
+    const lists = container.queryAll(
+      node => node.props?.contentContainerStyle?.paddingTop !== undefined,
+    )
+    expect(lists).toHaveLength(1)
+    // Test insets are zero, so the top chrome is the island row plus its gaps.
+    const contentStyle = StyleSheet.flatten(lists[0].props.contentContainerStyle)
+    expect(contentStyle.paddingTop).toBe(
+      BAR_TOP_ISLAND_MARGIN + WIDE_BAR_ROW_HEIGHT + BAR_OUTER_GAP,
+    )
+    // The hairline belongs under the header, not on top of the list content.
+    expect(contentStyle.borderTopWidth).toBeUndefined()
+  })
+
+  test('rules one inset hairline divider inside the header, not above the list', async () => {
+    const ctx = createCtx()
+    dynamicSectionsAtom(ctx, [makeSection()])
+
+    const { container } = await renderScreen(ctx)
+
+    const dividers = container.queryAll(
+      node =>
+        node.type === 'View' &&
+        StyleSheet.flatten(node.props.style)?.borderTopWidth === StyleSheet.hairlineWidth,
+    )
+
+    expect(dividers).toHaveLength(1)
+    expect(StyleSheet.flatten(dividers[0].props.style)).toMatchObject({
+      borderTopColor: PALETTE_SEPARATOR,
+      marginHorizontal: SLIDER_REST_INSET,
+    })
+  })
+
+  test('paints the whole playlist content with the artwork palette background', async () => {
+    const ctx = createCtx()
+    dynamicSectionsAtom(ctx, [makeSection()])
+
+    const { container } = await renderScreen(ctx)
+
+    const tinted = container.queryAll(
+      node => StyleSheet.flatten(node.props.style)?.backgroundColor === PALETTE_BACKGROUND,
+    )
+
+    expect(tinted.length).toBeGreaterThan(0)
   })
 
   test('renders the playlist title and its tracks', async () => {
@@ -364,6 +556,78 @@ describe('<PlaylistScreen>', () => {
     expect(getByText(SERMON_1.title)).toBeTruthy()
     expect(getByText(SERMON_2.title)).toBeTruthy()
     expect(mockUseScreenTransitionTracking).toHaveBeenCalledTimes(1)
+  })
+
+  test('sweeps the playlist cache status once for the whole screen', async () => {
+    const ctx = createCtx()
+    dynamicSectionsAtom(ctx, [makeSection()])
+
+    await renderScreen(ctx)
+
+    expect(mockUsePlaylistCacheStatus).toHaveBeenCalledTimes(1)
+  })
+
+  test('renders the track rows in the playlist variant with the palette text color', async () => {
+    const ctx = createCtx()
+    dynamicSectionsAtom(ctx, [makeSection()])
+
+    const { getAllByText } = await renderScreen(ctx)
+
+    expect(getAllByText('variant:playlist').length).toBe(2)
+    expect(getAllByText(`textColor:${MOCK_PALETTE.colors.text}`).length).toBe(2)
+    expect(getAllByText(`backgroundColor:${MOCK_PALETTE.bottomColor}`).length).toBe(2)
+  })
+
+  test('uses each sermon artwork with the playlist artwork as fallback', async () => {
+    const ctx = createCtx()
+    dynamicSectionsAtom(ctx, [
+      makeSection({
+        playlists: [
+          {
+            ...PLAYLIST,
+            artwork: 'playlist-art',
+            sermons: [
+              { ...SERMON_1, artwork: null },
+              { ...SERMON_2, artwork: 'sermon-art' },
+            ],
+          },
+        ],
+      }),
+    ])
+
+    const { getByText } = await renderScreen(ctx)
+
+    expect(getByText('artwork:playlist-art')).toBeTruthy()
+    expect(getByText('artwork:sermon-art')).toBeTruthy()
+  })
+
+  test('paints the track separators with the palette separator', async () => {
+    const ctx = createCtx()
+    dynamicSectionsAtom(ctx, [makeSection()])
+
+    const { container } = await renderScreen(ctx)
+
+    const separators = container.queryAll(
+      node => StyleSheet.flatten(node.props.style)?.backgroundColor === PALETTE_SEPARATOR,
+    )
+
+    expect(separators.length).toBeGreaterThan(0)
+  })
+
+  test('stops the track separators at the slider gutter', async () => {
+    const ctx = createCtx()
+    dynamicSectionsAtom(ctx, [makeSection()])
+
+    const { container } = await renderScreen(ctx)
+
+    const separators = container.queryAll(
+      node =>
+        StyleSheet.flatten(node.props.style)?.backgroundColor === PALETTE_SEPARATOR &&
+        StyleSheet.flatten(node.props.style)?.height === 1,
+    )
+
+    expect(separators.length).toBeGreaterThan(0)
+    expect(StyleSheet.flatten(separators[0].props.style).marginRight).toBe(SLIDER_REST_INSET)
   })
 
   test('shows the not-found state when the playlist param is missing', async () => {
@@ -438,7 +702,7 @@ describe('<PlaylistScreen>', () => {
     expect(playNewSermon).toHaveBeenCalledWith({ playlist: PLAYLIST, sermon: SERMON_1 })
   })
 
-  test('play-all plays the first playable sermon', async () => {
+  test('play pill plays the first playable sermon', async () => {
     const ctx = createCtx()
     dynamicSectionsAtom(ctx, [makeSection()])
     const playNewSermon = jest.fn()
@@ -446,13 +710,13 @@ describe('<PlaylistScreen>', () => {
       .mocked(jest.requireMock('entities/player').usePlayNewSermon as () => jest.Mock)
       .mockReturnValue(playNewSermon)
 
-    const { getByText } = await renderScreen(ctx)
-    await fireEvent.press(getByText(PLAY_ALL_TEXT))
+    const { getByRole } = await renderScreen(ctx)
+    await fireEvent.press(getByRole('button', { name: PLAY_PILL_LABEL }))
 
     expect(playNewSermon).toHaveBeenCalledWith({ playlist: PLAYLIST, sermon: SERMON_1 })
   })
 
-  test('disables play-all when the playlist has nothing playable', async () => {
+  test('disables the play pill when the playlist has nothing playable', async () => {
     const ctx = createCtx()
     dynamicSectionsAtom(ctx, [makeSection({ playlists: [{ ...PLAYLIST, sermons: [] }] })])
     const playNewSermon = jest.fn()
@@ -460,27 +724,88 @@ describe('<PlaylistScreen>', () => {
       .mocked(jest.requireMock('entities/player').usePlayNewSermon as () => jest.Mock)
       .mockReturnValue(playNewSermon)
 
-    const { getByRole, getByText } = await renderScreen(ctx)
-    expect(getByText(PLAY_ALL_TEXT)).toBeTruthy()
+    const { getByRole } = await renderScreen(ctx)
 
-    const playAllButton = getByRole('button')
+    const playPill = getByRole('button', { name: PLAY_PILL_LABEL })
 
-    await fireEvent.press(playAllButton)
+    await fireEvent.press(playPill)
 
-    expect(playAllButton).toBeDisabled()
-    expect(playAllButton).toHaveStyle({ opacity: 0.5 })
+    expect(playPill).toBeDisabled()
+    expect(playPill).toHaveStyle({ opacity: 0.4 })
     expect(playNewSermon).not.toHaveBeenCalled()
   })
 
-  test('sets the header right menu via navigation options', async () => {
+  test('scroll-down button scrolls past the measured header', async () => {
+    const ctx = createCtx()
+    dynamicSectionsAtom(ctx, [makeSection()])
+    const scrollToOffset = jest
+      .spyOn(RNFlatList.prototype, 'scrollToOffset')
+      .mockImplementation(() => {})
+
+    try {
+      const { getByLabelText, getByText } = await renderScreen(ctx)
+
+      // Layout does not bubble, so fire it on the header wrapper itself: walk up
+      // from the title to the first ancestor that measures its height.
+      const title = getByText(PLAYLIST_TITLE)
+      let header = title.parent
+      while (header && typeof header.props.onLayout !== 'function') header = header.parent
+      if (!header) throw new Error('the measured header wrapper was not found')
+
+      await fireEvent(header, 'layout', { nativeEvent: { layout: { height: 640 } } })
+      await fireEvent.press(getByLabelText(SCROLL_TO_LIST_LABEL))
+
+      expect(scrollToOffset).toHaveBeenCalledWith({
+        animated: true,
+        offset: 640 - (100 + PLAYLIST_CONTENT_GAP),
+      })
+    } finally {
+      scrollToOffset.mockRestore()
+    }
+  })
+
+  test('description expander reveals «ЕЩЁ» only when the text is clamped', async () => {
+    const LONG_DESCRIPTION = 'Очень длинное описание плейлиста. '.repeat(12)
+    const ctx = createCtx()
+    dynamicSectionsAtom(ctx, [
+      makeSection({ playlists: [{ ...PLAYLIST, description: LONG_DESCRIPTION }] }),
+    ])
+
+    const { getAllByText, getByLabelText, queryByLabelText } = await renderScreen(ctx)
+
+    const textNodes = getAllByText(LONG_DESCRIPTION, { includeHiddenElements: true })
+    const visible = textNodes.find(node => node.props.numberOfLines === 2)
+    const measure = textNodes.find(node => node.props.numberOfLines === undefined)
+    if (!visible || !measure)
+      throw new Error(
+        `description text nodes were not rendered: ${JSON.stringify(
+          textNodes.map(node => ({ lines: node.props.numberOfLines })),
+        )}`,
+      )
+
+    await fireEvent(visible, 'layout', { nativeEvent: { layout: { height: 42 } } })
+    await fireEvent(measure, 'layout', { nativeEvent: { layout: { height: 210 } } })
+
+    expect(getByLabelText(SHOW_DESCRIPTION_LABEL)).toBeTruthy()
+
+    await fireEvent.press(getByLabelText(SHOW_DESCRIPTION_LABEL))
+
+    expect(queryByLabelText(SHOW_DESCRIPTION_LABEL)).toBeNull()
+  })
+
+  test('sets both glass islands via navigation options', async () => {
     const ctx = createCtx()
     dynamicSectionsAtom(ctx, [makeSection()])
 
     await renderScreen(ctx)
 
+    const hasHeaderLeft = mockSetOptions.mock.calls.some(
+      ([opts]: [{ headerLeft?: unknown }]) => typeof opts.headerLeft === 'function',
+    )
     const hasHeaderRight = mockSetOptions.mock.calls.some(
       ([opts]: [{ headerRight?: unknown }]) => typeof opts.headerRight === 'function',
     )
+    expect(hasHeaderLeft).toBe(true)
     expect(hasHeaderRight).toBe(true)
   })
 
@@ -515,6 +840,91 @@ describe('<PlaylistScreen>', () => {
 
     expect(getByTestId(`${PLAYING_INDICATOR_PREFIX}${SERMON_1.title}`)).toBeTruthy()
     expect(queryByTestId(`${PLAYING_INDICATOR_PREFIX}${SERMON_2.title}`)).toBeNull()
+  })
+})
+
+describe('<PlaylistScreen> glass top-bar islands', () => {
+  const BACK_LABEL = 'Назад'
+  const HELP_LABEL = 'Онбординг и помощь'
+  const SHARE_LABEL = 'Поделиться плейлистом'
+  const EDIT_LABEL = 'Редактировать плейлист'
+  const MENU_TARGET_TEXT = 'ONBOARDING_TARGET:playlist.menu'
+
+  const renderLoaded = async (ctx: ReturnType<typeof createCtx>) => {
+    dynamicSectionsAtom(ctx, [makeSection()])
+    return renderScreen(ctx)
+  }
+
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockParams.playlist = PLAYLIST_ID
+  })
+
+  test('back island falls back to the listen route on the listen stack', async () => {
+    mockPathname.mockReturnValue('/listen/playlist')
+    mockCanGoBack.mockReturnValue(false)
+    const ctx = createCtx()
+    await renderLoaded(ctx)
+
+    const back = await renderBackIsland(ctx)
+    await fireEvent.press(back.getByLabelText(BACK_LABEL))
+
+    expect(mockRouterReplace).toHaveBeenCalledWith('/listen')
+  })
+
+  test('back island falls back to the search route on the search stack', async () => {
+    mockPathname.mockReturnValue('/search/playlist')
+    mockCanGoBack.mockReturnValue(false)
+    const ctx = createCtx()
+    await renderLoaded(ctx)
+
+    const back = await renderBackIsland(ctx)
+    await fireEvent.press(back.getByLabelText(BACK_LABEL))
+
+    expect(mockRouterReplace).toHaveBeenCalledWith('/search')
+  })
+
+  test('actions island exposes help, share and the playlist.menu target', async () => {
+    const ctx = createCtx()
+    await renderLoaded(ctx)
+
+    const actions = await renderHeaderMenu(ctx)
+
+    expect(actions.getByLabelText(HELP_LABEL)).toBeTruthy()
+    expect(actions.getByRole('button', { name: SHARE_LABEL })).toBeTruthy()
+    expect(actions.getByText(MENU_TARGET_TEXT)).toBeTruthy()
+  })
+
+  test('share island button opens the share modal', async () => {
+    const ctx = createCtx()
+    await renderLoaded(ctx)
+
+    const actions = await renderHeaderMenu(ctx)
+    await fireEvent.press(actions.getByRole('button', { name: SHARE_LABEL }))
+
+    expect(mockOpenShareModal).toHaveBeenCalledTimes(1)
+  })
+
+  test('shows the edit pencil for a local non-favorites playlist', async () => {
+    const ctx = createCtx()
+    myPlaylistsAtom(ctx, [
+      FAVORITES_PLAYLIST,
+      { id: PLAYLIST_ID, sermonIds: [SERMON_1.id], sermons: [SERMON_1], title: PLAYLIST_TITLE },
+    ])
+    await renderLoaded(ctx)
+
+    const actions = await renderHeaderMenu(ctx)
+
+    expect(actions.getByLabelText(EDIT_LABEL)).toBeTruthy()
+  })
+
+  test('hides the edit pencil for a server playlist', async () => {
+    const ctx = createCtx()
+    await renderLoaded(ctx)
+
+    const actions = await renderHeaderMenu(ctx)
+
+    expect(actions.queryByLabelText(EDIT_LABEL)).toBeNull()
   })
 })
 
@@ -848,6 +1258,84 @@ describe('<PlaylistScreen> remove-from-playlist flow', () => {
 
     expect(mockTogglePlaylistSermon).not.toHaveBeenCalled()
     await waitFor(() => expect(queryByText(REMOVE_DIALOG_TITLE)).toBeNull())
+  })
+})
+
+describe('<PlaylistScreen> in-playlist search', () => {
+  const NOTHING_FOUND_TEXT = 'Ничего не найдено'
+  const SEARCH_LABEL = 'Поиск в плейлисте'
+  const SERMON_1_ARTIST = 'Иоанн Златоуст'
+  const SERMON_2_ARTIST = 'Апостол Пётр'
+
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockUseIsLocalPlaylist.mockReturnValue(false)
+    mockParams.playlist = PLAYLIST_ID
+  })
+
+  const renderSearchable = async () => {
+    const ctx = createCtx()
+    dynamicSectionsAtom(ctx, [
+      makeSection({
+        playlists: [
+          {
+            ...PLAYLIST,
+            sermons: [
+              { ...SERMON_1, artist: SERMON_1_ARTIST },
+              { ...SERMON_2, artist: SERMON_2_ARTIST },
+            ],
+          },
+        ],
+      }),
+    ])
+    const utils = await renderScreen(ctx)
+    return { ...utils, ctx }
+  }
+
+  // The debounce timer and the atom subscription settle outside the fireEvent
+  // act boundary, so each interaction flushes a full quiet period inside act.
+  const DEBOUNCE_SETTLE_MS = 500
+  const settle = async (interaction: () => void) => {
+    await act(async () => {
+      interaction()
+      await new Promise(resolve => setTimeout(resolve, DEBOUNCE_SETTLE_MS))
+    })
+  }
+
+  test('filters the list by artist without leaving the screen', async () => {
+    const { getByLabelText, getByText, queryByText } = await renderSearchable()
+
+    // The pill is scroll-driven and hidden in this environment; drive its field
+    // directly (a11y hides the hidden layer by design).
+    const field = getByLabelText(SEARCH_LABEL, { includeHiddenElements: true })
+    await settle(() => fireEvent.changeText(field, 'пётр'))
+
+    expect(queryByText(SERMON_1.title)).toBeNull()
+    expect(getByText(SERMON_2.title)).toBeTruthy()
+  })
+
+  test('reports «Ничего не найдено» when the filter matches nothing', async () => {
+    const { getByLabelText, getByText } = await renderSearchable()
+    const field = getByLabelText(SEARCH_LABEL, { includeHiddenElements: true })
+
+    await settle(() => fireEvent.changeText(field, 'покаяние'))
+
+    expect(getByText(NOTHING_FOUND_TEXT)).toBeTruthy()
+  })
+
+  test('clearing the query restores the full list', async () => {
+    const { ctx, getByLabelText, getByText, queryByText } = await renderSearchable()
+    const field = getByLabelText(SEARCH_LABEL, { includeHiddenElements: true })
+
+    await settle(() => fireEvent.changeText(field, 'пётр'))
+    expect(queryByText(SERMON_1.title)).toBeNull()
+
+    // The ✕ lives inside the hidden (pointerEvents="none") layer here; the pill
+    // test covers the button itself, so drive its output atom directly.
+    await settle(() => playlistSearchQueryAtom(ctx, ''))
+
+    expect(getByText(SERMON_1.title)).toBeTruthy()
+    expect(getByText(SERMON_2.title)).toBeTruthy()
   })
 })
 

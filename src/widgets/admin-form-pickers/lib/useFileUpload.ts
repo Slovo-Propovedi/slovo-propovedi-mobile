@@ -16,14 +16,14 @@ export interface FileUploadState {
 
 /**
  * Загрузка файла в форме админки: системный пикер документов, проверка
- * расширения и multipart-загрузка с прогрессом. После успеха отдаёт URL наверх
- * через `onUploaded`.
+ * расширения и multipart-загрузка с прогрессом. После успеха отдаёт наверх
+ * имя и URL загруженного файла через `onUploaded`.
  * @param kind - Вид файла (ограничивает расширения и пикер).
- * @param onUploaded - Потребитель URL загруженного файла.
+ * @param onUploaded - Потребитель загруженного файла (`fileName` нужен для создания обложки).
  */
 export const useFileUpload = (
   kind: AdminFileKind,
-  onUploaded: (url: string) => void,
+  onUploaded: (uploaded: { fileName: string; fileUrl: string }) => void,
 ): FileUploadState => {
   const showToastAction = useAction(showToast)
   const [isUploading, setIsUploading] = useState(false)
@@ -54,7 +54,7 @@ export const useFileUpload = (
     setProgress(0)
     try {
       const uploaded = await uploadSermonFile(asset, { onProgress: setProgress })
-      onUploaded(uploaded.fileUrl)
+      onUploaded(uploaded)
       showToastAction(getFileKindSuccessMessage(kind))
     } catch (uploadError) {
       const message = getErrorMessage(uploadError)

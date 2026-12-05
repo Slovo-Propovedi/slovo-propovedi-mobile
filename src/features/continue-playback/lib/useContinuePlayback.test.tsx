@@ -8,6 +8,9 @@ import { mockConsole } from 'shared/mocks'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { useContinuePlayback } from './useContinuePlayback'
 
+const LOCAL_PLAYLIST_TITLE = 'Локальный B'
+const API_PLAYLIST_TITLE = 'API плейлист'
+
 const mockPlayNewSermon = jest.fn()
 const mockFlush = jest.fn()
 const mockGetCachedSections = jest.fn()
@@ -130,7 +133,7 @@ describe('useContinuePlayback', () => {
     myPlaylistsAtom(ctx, [
       localPlaylist(FROM_PLAYLIST_ID, 'Источник', [SERMON_ID]),
       localPlaylist('srv-a', 'Дубль сервера', [SERMON_ID]),
-      localPlaylist('loc-b', 'Локальный B', [SERMON_ID]),
+      localPlaylist('loc-b', LOCAL_PLAYLIST_TITLE, [SERMON_ID]),
       localPlaylist('loc-c', 'Локальный C', []),
     ])
 
@@ -139,7 +142,7 @@ describe('useContinuePlayback', () => {
     })
 
     expect(getByText('Сервер A')).toBeTruthy()
-    expect(getByText('Локальный B')).toBeTruthy()
+    expect(getByText(LOCAL_PLAYLIST_TITLE)).toBeTruthy()
     expect(queryByText('Источник')).toBeNull()
     expect(queryByText('Дубль сервера')).toBeNull()
     expect(queryByText('Локальный C')).toBeNull()
@@ -159,7 +162,7 @@ describe('useContinuePlayback', () => {
 
   test('picking a playlist continues playback and rewrites the history entry', async () => {
     const { ctx, getByText, queryByText, result } = await renderProbe()
-    myPlaylistsAtom(ctx, [localPlaylist('loc-b', 'Локальный B', [SERMON_ID])])
+    myPlaylistsAtom(ctx, [localPlaylist('loc-b', LOCAL_PLAYLIST_TITLE, [SERMON_ID])])
     positionAtom(ctx, 5000)
     durationAtom(ctx, 10000)
 
@@ -167,7 +170,7 @@ describe('useContinuePlayback', () => {
       result.current?.offer(SERMON, FROM_PLAYLIST_ID, jest.fn())
     })
     await act(async () => {
-      fireEvent.press(getByText('Локальный B'))
+      fireEvent.press(getByText(LOCAL_PLAYLIST_TITLE))
     })
 
     await waitFor(() =>
@@ -184,12 +187,12 @@ describe('useContinuePlayback', () => {
         sermon: expect.objectContaining({ id: SERMON_ID }),
       }),
     )
-    await waitFor(() => expect(queryByText('Локальный B')).toBeNull())
+    await waitFor(() => expect(queryByText(LOCAL_PLAYLIST_TITLE)).toBeNull())
   })
 
   test('closing the chooser calls the provided onSkip', async () => {
     const { ctx, getByText, result } = await renderProbe()
-    myPlaylistsAtom(ctx, [localPlaylist('loc-b', 'Локальный B', [SERMON_ID])])
+    myPlaylistsAtom(ctx, [localPlaylist('loc-b', LOCAL_PLAYLIST_TITLE, [SERMON_ID])])
     const onSkip = jest.fn()
 
     await act(async () => {
@@ -236,19 +239,19 @@ describe('useContinuePlayback', () => {
 
   test('pick resolves a light candidate via the API for a UUID', async () => {
     const { getByText, result } = await renderProbe()
-    const full = serverPlaylist(UUID, 'API плейлист')
+    const full = serverPlaylist(UUID, API_PLAYLIST_TITLE)
     mockFindOne.mockResolvedValue({ id: UUID })
     mockMapPlaylistEntity.mockReturnValue(full)
     const lightSermon: AudioPlayerData = {
       ...SERMON,
-      playlists: [lightPlaylist(UUID, 'API плейлист')],
+      playlists: [lightPlaylist(UUID, API_PLAYLIST_TITLE)],
     }
 
     await act(async () => {
       result.current?.offer(lightSermon, FROM_PLAYLIST_ID, jest.fn())
     })
     await act(async () => {
-      fireEvent.press(getByText('API плейлист'))
+      fireEvent.press(getByText(API_PLAYLIST_TITLE))
     })
 
     await waitFor(() => expect(mockFindOne).toHaveBeenCalledWith(UUID))

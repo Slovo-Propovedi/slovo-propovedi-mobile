@@ -6,7 +6,7 @@ import { createKeyDownEvent, installFakeDom } from 'shared/lib/testing'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
 import { showInfo } from 'shared/model/info-dialog'
 import { setBarCollapsed } from 'shared/ui/layout'
-import { INDENTS } from 'shared/ui/theme'
+import { FONT_SIZES, INDENTS } from 'shared/ui/theme'
 import {
   isSearchOpenAtom,
   searchInputRequestAtom,
@@ -14,13 +14,24 @@ import {
   typeSearchInput,
 } from '../model'
 import { distinctValuesAtom } from '../model-distinctValues'
-import { closeSearch } from '../model-session'
+import { resetSearchSession } from '../model-session'
 import { SearchBar } from './SearchBar'
 
 // Jest hoists mock factories above imports, so the factory may only reference
 // `mock`-prefixed bindings. This alias keeps the namespace import intact.
 const mockCreateDistinctValuesResponse =
   sermonsMocks.getSermonControllerGetDistinctValuesResponseMock
+const mockRouterBack = jest.fn()
+const mockRouterNavigate = jest.fn()
+
+jest.mock('expo-router', () => ({
+  usePathname: () => '/',
+  useRouter: () => ({
+    back: (...args: unknown[]) => mockRouterBack(...args),
+    canGoBack: () => true,
+    navigate: (...args: unknown[]) => mockRouterNavigate(...args),
+  }),
+}))
 
 jest.mock('shared/api', () => ({
   mapAllSermonsResponse: jest.fn(),
@@ -68,6 +79,8 @@ let addListenerSpy: jest.SpyInstance
 beforeEach(() => {
   const ctx = getSharedTestCtx()
 
+  mockRouterBack.mockClear()
+  mockRouterNavigate.mockClear()
   searchQueryAtom(ctx, '')
   searchInputRequestAtom(ctx, null)
   isSearchOpenAtom(ctx, false)
@@ -184,17 +197,6 @@ describe('<SearchBar>', () => {
     expect(focusMock).not.toHaveBeenCalled()
   })
 
-  test('does not steal focus while search is closed', async () => {
-    const ctx = getSharedTestCtx()
-    const focusMock = (TextInput as unknown as { prototype: { focus: jest.Mock } }).prototype.focus
-    focusMock.mockClear()
-
-    await renderWithProviders(<SearchBar />, { ctx })
-    await flushAnimationFrame()
-
-    expect(focusMock).not.toHaveBeenCalled()
-  })
-
   test('clearing the query keeps the input focused for continued typing', async () => {
     const ctx = getSharedTestCtx()
     const focusMock = (TextInput as unknown as { prototype: { focus: jest.Mock } }).prototype.focus
@@ -270,7 +272,7 @@ describe('<SearchBar>', () => {
     }
   })
 
-  test('clears the query via the clear button and keeps the search open', async () => {
+  test('clears the query via the clear button', async () => {
     const ctx = getSharedTestCtx()
     isSearchOpenAtom(ctx, true)
     searchQueryAtom(ctx, 'вера')
@@ -279,7 +281,6 @@ describe('<SearchBar>', () => {
     await fireEvent.press(getByLabelText(CLEAR_LABEL))
 
     expect(ctx.get(searchQueryAtom)).toBe('')
-    expect(ctx.get(isSearchOpenAtom)).toBe(true)
   })
 
   test('hides the inline clear chip while the query is empty', async () => {
@@ -329,41 +330,55 @@ describe('<SearchBar>', () => {
     expect(onFocusChange).toHaveBeenLastCalledWith(false)
   })
 
-  test('Escape on web clears the query and keeps the search open when the query is non-empty', async () => {
+  test('Escape on web with a non-empty query keeps the query and only blurs the field', async () => {
     const { dispatchKeyDown, restore } = installFakeDom()
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
     try {
       const ctx = getSharedTestCtx()
       isSearchOpenAtom(ctx, true)
       searchQueryAtom(ctx, 'вера')
+      const blurMock = (TextInput as unknown as { prototype: { blur: jest.Mock } }).prototype.blur
       await renderWithProviders(<SearchBar />, { ctx })
+      blurMock.mockClear()
+      const inputRequestBefore = ctx.get(searchInputRequestAtom)
 
       await act(async () => {
         dispatchKeyDown(createKeyDownEvent('Escape'))
       })
 
-      expect(ctx.get(searchQueryAtom)).toBe('')
+      expect(ctx.get(searchQueryAtom)).toBe('вера')
+      expect(blurMock).toHaveBeenCalled()
       expect(ctx.get(isSearchOpenAtom)).toBe(true)
+      expect(ctx.get(searchInputRequestAtom)).toEqual(inputRequestBefore)
+      expect(mockRouterBack).not.toHaveBeenCalled()
+      expect(mockRouterNavigate).not.toHaveBeenCalled()
     } finally {
       restorePlatform.restore()
       restore()
     }
   })
 
-  test('Escape on web closes the search when the query is empty', async () => {
+  test('Escape on web with an empty query keeps the search route open', async () => {
     const { dispatchKeyDown, restore } = installFakeDom()
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
     try {
       const ctx = getSharedTestCtx()
       isSearchOpenAtom(ctx, true)
+      const blurMock = (TextInput as unknown as { prototype: { blur: jest.Mock } }).prototype.blur
       await renderWithProviders(<SearchBar />, { ctx })
+      blurMock.mockClear()
+      const inputRequestBefore = ctx.get(searchInputRequestAtom)
 
       await act(async () => {
         dispatchKeyDown(createKeyDownEvent('Escape'))
       })
 
-      await waitFor(() => expect(ctx.get(isSearchOpenAtom)).toBe(false))
       expect(ctx.get(searchQueryAtom)).toBe('')
+      expect(blurMock).toHaveBeenCalled()
+      expect(ctx.get(isSearchOpenAtom)).toBe(true)
+      expect(ctx.get(searchInputRequestAtom)).toEqual(inputRequestBefore)
+      expect(mockRouterBack).not.toHaveBeenCalled()
+      expect(mockRouterNavigate).not.toHaveBeenCalled()
     } finally {
       restorePlatform.restore()
       restore()
@@ -450,7 +465,7 @@ describe('<SearchBar>', () => {
     expect(blurMock).toHaveBeenCalledTimes(1)
   })
 
-  test('blurs the field when the collapsed bar hides it while search stays open', async () => {
+  test('blurs the field when the pill hides it', async () => {
     const ctx = getSharedTestCtx()
     isSearchOpenAtom(ctx, true)
     const blurMock = (TextInput as unknown as { prototype: { blur: jest.Mock } }).prototype.blur
@@ -469,6 +484,216 @@ describe('<SearchBar>', () => {
     // A hidden field must release focus: otherwise the keyboard stays up over
     // the collapsed row and its first tap is consumed by the focus handoff.
     expect(blurMock).toHaveBeenCalledTimes(1)
+  })
+
+  test('shows the submitted query and its context in place of the input when unfocused', async () => {
+    const ctx = getSharedTestCtx()
+    searchQueryAtom(ctx, 'вера')
+    const { getByText } = await renderWithProviders(
+      <SearchBar isSubmitted contextLabel='Слушать' />,
+      { ctx },
+    )
+
+    expect(getByText(/вера/, { includeHiddenElements: true })).toBeTruthy()
+
+    const suffix = getByText(/в Слушать/, { includeHiddenElements: true })
+
+    // The row is a flex container on web, so a regular leading space would be
+    // collapsed at the start of the suffix's block box («верав Слушать»).
+    // Pin the non-breaking separator that survives on every platform.
+    expect(suffix.props.children).toBe('\u00A0в Слушать')
+    // The label replaces the text of the fixed island-height field: cap its growth so a
+    // large system font never spills over the field edge.
+    expect(getByText(/вера/, { includeHiddenElements: true }).props.maxFontSizeMultiplier).toBe(1.2)
+    expect(suffix.props.maxFontSizeMultiplier).toBe(1.2)
+  })
+
+  test('does not show the submitted overlay while the input is focused', async () => {
+    const ctx = getSharedTestCtx()
+    searchQueryAtom(ctx, 'вера')
+    const { getByPlaceholderText, queryByText } = await renderWithProviders(
+      <SearchBar isSubmitted contextLabel='Слушать' />,
+      { ctx },
+    )
+
+    await act(async () => {
+      fireEvent(getByPlaceholderText(SEARCH_PLACEHOLDER), 'focus')
+    })
+
+    expect(queryByText(/вера/, { includeHiddenElements: true })).toBeNull()
+  })
+
+  test('hides the submitted label from screen readers so the field is announced once', async () => {
+    const ctx = getSharedTestCtx()
+    searchQueryAtom(ctx, 'вера')
+    const { getByTestId } = await renderWithProviders(
+      <SearchBar isSubmitted contextLabel='Слушать' />,
+      { ctx },
+    )
+
+    // The opacity-0 input underneath stays mounted and is the real a11y target;
+    // the visual overlay must be invisible to assistive tech to avoid announcing
+    // the same query twice.
+    const overlay = getByTestId('submitted-label-fade', { includeHiddenElements: true }).parent
+
+    expect(overlay?.props.accessible).toBe(false)
+    expect(overlay?.props.importantForAccessibility).toBe('no-hide-descendants')
+  })
+
+  test('renders the field text and submitted label in large semibold type', async () => {
+    const ctx = getSharedTestCtx()
+    searchQueryAtom(ctx, 'вера')
+    const { getByPlaceholderText, getByText } = await renderWithProviders(
+      <SearchBar isSubmitted contextLabel='Слушать' />,
+      { ctx },
+    )
+
+    const inputStyle = StyleSheet.flatten(getByPlaceholderText(SEARCH_PLACEHOLDER).props.style)
+    const queryStyle = StyleSheet.flatten(
+      getByText(/вера/, { includeHiddenElements: true }).props.style,
+    )
+
+    expect(inputStyle).toMatchObject({ fontSize: FONT_SIZES.lg, fontWeight: '600' })
+    expect(queryStyle).toMatchObject({ fontSize: FONT_SIZES.lg, fontWeight: '600' })
+  })
+
+  test('clips the submitted label instead of ellipsizing it', async () => {
+    const ctx = getSharedTestCtx()
+    searchQueryAtom(ctx, 'вера')
+    const { getByText } = await renderWithProviders(
+      <SearchBar isSubmitted contextLabel='Слушать' />,
+      { ctx },
+    )
+
+    const query = getByText(/вера/, { includeHiddenElements: true })
+    const suffix = getByText(/Слушать/, { includeHiddenElements: true })
+
+    // No ellipsis character anywhere: the row clips and the trailing edge is
+    // masked by the same fade the mini player uses.
+    expect(query.props.ellipsizeMode).toBe('clip')
+    expect(suffix.props.ellipsizeMode).toBe('clip')
+    expect(query.props.numberOfLines).toBe(1)
+    expect(suffix.props.numberOfLines).toBe(1)
+  })
+
+  test('calls onSubmit when the submit event fires', async () => {
+    const ctx = getSharedTestCtx()
+    const onSubmit = jest.fn()
+    const { getByPlaceholderText } = await renderWithProviders(<SearchBar onSubmit={onSubmit} />, {
+      ctx,
+    })
+
+    await act(async () => {
+      fireEvent(getByPlaceholderText(SEARCH_PLACEHOLDER), 'submitEditing')
+    })
+
+    expect(onSubmit).toHaveBeenCalledTimes(1)
+  })
+
+  test('selects the whole query when a submitted non-empty field gains focus', async () => {
+    const ctx = getSharedTestCtx()
+    searchQueryAtom(ctx, 'вера')
+    const { getByPlaceholderText } = await renderWithProviders(<SearchBar isSubmitted />, { ctx })
+    const input = getByPlaceholderText(SEARCH_PLACEHOLDER)
+
+    await act(async () => {
+      fireEvent(input, 'focus')
+    })
+
+    expect(input.props.selection).toEqual({ end: 4, start: 0 })
+  })
+
+  test('keeps the caret on refocus of an unsubmitted query', async () => {
+    const ctx = getSharedTestCtx()
+    searchQueryAtom(ctx, 'вера')
+    const { getByPlaceholderText } = await renderWithProviders(<SearchBar />, { ctx })
+    const input = getByPlaceholderText(SEARCH_PLACEHOLDER)
+
+    await act(async () => {
+      fireEvent(input, 'focus')
+    })
+
+    // The query is still being composed: selecting it all on refocus would
+    // replace the user's text on the next keystroke.
+    expect(input.props.selection).toBeUndefined()
+  })
+
+  test('clears the select-all selection on blur so the caret behaves normally afterwards', async () => {
+    const ctx = getSharedTestCtx()
+    searchQueryAtom(ctx, 'вера')
+    const { getByPlaceholderText } = await renderWithProviders(<SearchBar isSubmitted />, { ctx })
+    const input = getByPlaceholderText(SEARCH_PLACEHOLDER)
+
+    await act(async () => {
+      fireEvent(input, 'focus')
+    })
+    expect(input.props.selection).toEqual({ end: 4, start: 0 })
+
+    await act(async () => {
+      fireEvent(input, 'blur')
+    })
+
+    expect(input.props.selection).toBeUndefined()
+  })
+
+  test('clears the select-all selection when the text changes', async () => {
+    const ctx = getSharedTestCtx()
+    searchQueryAtom(ctx, 'вера')
+    const { getByPlaceholderText } = await renderWithProviders(<SearchBar isSubmitted />, { ctx })
+    const input = getByPlaceholderText(SEARCH_PLACEHOLDER)
+
+    await act(async () => {
+      fireEvent(input, 'focus')
+    })
+    expect(input.props.selection).toEqual({ end: 4, start: 0 })
+
+    await fireEvent.changeText(input, 'вера в')
+
+    expect(input.props.selection).toBeUndefined()
+  })
+
+  test('releases the select-all range when the input reports a caret move', async () => {
+    const ctx = getSharedTestCtx()
+    searchQueryAtom(ctx, 'вера')
+    const { getByPlaceholderText } = await renderWithProviders(<SearchBar isSubmitted />, { ctx })
+    const input = getByPlaceholderText(SEARCH_PLACEHOLDER)
+
+    await act(async () => {
+      fireEvent(input, 'focus')
+    })
+    expect(input.props.selection).toEqual({ end: 4, start: 0 })
+
+    await act(async () => {
+      fireEvent(input, 'selectionChange', { nativeEvent: { selection: { end: 2, start: 2 } } })
+    })
+
+    // Released: the platform caret keeps the tapped spot instead of the next
+    // tap re-selecting the whole query.
+    expect(input.props.selection).toBeUndefined()
+  })
+
+  test('re-applies the select-all range once on a later refocus', async () => {
+    const ctx = getSharedTestCtx()
+    searchQueryAtom(ctx, 'вера')
+    const { getByPlaceholderText } = await renderWithProviders(<SearchBar isSubmitted />, { ctx })
+    const input = getByPlaceholderText(SEARCH_PLACEHOLDER)
+
+    await act(async () => {
+      fireEvent(input, 'focus')
+    })
+    await act(async () => {
+      fireEvent(input, 'selectionChange', { nativeEvent: { selection: { end: 2, start: 2 } } })
+    })
+    expect(input.props.selection).toBeUndefined()
+
+    await act(async () => {
+      fireEvent(input, 'blur')
+    })
+    await act(async () => {
+      fireEvent(input, 'focus')
+    })
+
+    expect(input.props.selection).toEqual({ end: 4, start: 0 })
   })
 })
 
@@ -579,7 +804,7 @@ describe('<SearchBar> voice input availability', () => {
     }
   })
 
-  test('aborts the live recognizer when the search closes', async () => {
+  test('aborts the live recognizer when the search session resets', async () => {
     const dom = installFakeDom()
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
     try {
@@ -590,7 +815,7 @@ describe('<SearchBar> voice input availability', () => {
 
       await fireEvent.press(getByLabelText(MIC_LABEL))
       await act(async () => {
-        await closeSearch(ctx)
+        await resetSearchSession(ctx)
       })
 
       expect(speechInstances[0]?.abort).toHaveBeenCalledTimes(1)
@@ -618,70 +843,6 @@ describe('<SearchBar> voice input availability', () => {
     } finally {
       restorePlatform.restore()
       dom.restore()
-    }
-  })
-})
-
-describe('<SearchBar> web Escape without input focus', () => {
-  test('Escape on document clears the query and keeps the search open when the query is non-empty', async () => {
-    const { dispatchKeyDown, restore } = installFakeDom()
-    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
-    try {
-      const ctx = getSharedTestCtx()
-      isSearchOpenAtom(ctx, true)
-      searchQueryAtom(ctx, 'вера')
-      await renderWithProviders(<SearchBar />, { ctx })
-
-      await act(async () => {
-        dispatchKeyDown(createKeyDownEvent('Escape'))
-      })
-
-      expect(ctx.get(searchQueryAtom)).toBe('')
-      expect(ctx.get(isSearchOpenAtom)).toBe(true)
-    } finally {
-      restorePlatform.restore()
-      restore()
-    }
-  })
-
-  test('Escape on document closes the search when the query is empty', async () => {
-    const { dispatchKeyDown, restore } = installFakeDom()
-    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
-    try {
-      const ctx = getSharedTestCtx()
-      isSearchOpenAtom(ctx, true)
-      await renderWithProviders(<SearchBar />, { ctx })
-
-      await act(async () => {
-        dispatchKeyDown(createKeyDownEvent('Escape'))
-      })
-
-      await waitFor(() => expect(ctx.get(isSearchOpenAtom)).toBe(false))
-      expect(ctx.get(searchQueryAtom)).toBe('')
-    } finally {
-      restorePlatform.restore()
-      restore()
-    }
-  })
-
-  test('Escape with a modifier held on document does not clear or close the search', async () => {
-    const { dispatchKeyDown, restore } = installFakeDom()
-    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
-    try {
-      const ctx = getSharedTestCtx()
-      isSearchOpenAtom(ctx, true)
-      searchQueryAtom(ctx, 'вера')
-      await renderWithProviders(<SearchBar />, { ctx })
-
-      await act(async () => {
-        dispatchKeyDown(createKeyDownEvent('Escape', { ctrlKey: true }))
-      })
-
-      expect(ctx.get(searchQueryAtom)).toBe('вера')
-      expect(ctx.get(isSearchOpenAtom)).toBe(true)
-    } finally {
-      restorePlatform.restore()
-      restore()
     }
   })
 })

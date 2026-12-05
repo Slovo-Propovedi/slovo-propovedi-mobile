@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native'
 import { RADIUSES } from '../../theme/themed'
 import { TouchableButton } from '../../touchable-button/TouchableButton'
+import { useSliderLayoutBase } from '../lib/useSliderLayoutBase'
 import { SliderItemText } from '../slider-item-text/slider-item-text'
 import { getSliderCardLayout, getSliderLayoutViewport } from '../slider-layout.lib'
 import { SliderItemSkeleton } from './skeleton'
@@ -11,10 +12,13 @@ import { type SliderItemProps, SliderItemSize, WhereIsSlideTitleLocated } from '
 export const SliderItem = ({
   artwork,
   artworkIcon,
+  blurhash,
   borderRadius,
   cardWidth,
   description,
   descriptionBackgroundStyle,
+  imageHeight,
+  imageWidth,
   isDescriptionTitleOnSlideLarge,
   onLongPress,
   onPress,
@@ -26,7 +30,9 @@ export const SliderItem = ({
   transform,
   whereIsSlideTitleLocated = WhereIsSlideTitleLocated.Under,
 }: SliderItemProps) => {
-  const conditionSize = cardWidth ?? getSliderCardLayout(size, getSliderLayoutViewport()).cardWidth
+  const baseWidth = useSliderLayoutBase()
+  const conditionSize =
+    cardWidth ?? getSliderCardLayout(size, getSliderLayoutViewport(baseWidth)).cardWidth
   const radius = (borderRadius ?? true) ? RADIUSES.slider : 0
 
   const isTitleOnCard = whereIsSlideTitleLocated === WhereIsSlideTitleLocated.On && !!title
@@ -34,7 +40,7 @@ export const SliderItem = ({
   const isTitleUnderCard = whereIsSlideTitleLocated === WhereIsSlideTitleLocated.Under && !!title
   const cardDescription =
     isDescriptionTitleOnSlideLarge && !artworkIcon ? description?.trim() : undefined
-  const imageHeight = getSliderItemImageHeight(conditionSize, transform)
+  const artworkHeight = getSliderItemImageHeight(conditionSize, transform)
 
   return (
     <TouchableButton
@@ -49,9 +55,12 @@ export const SliderItem = ({
           title={title}
           radius={radius}
           artwork={artwork}
+          blurhash={blurhash}
           transform={transform}
-          artworkIcon={artworkIcon}
+          imageWidth={imageWidth}
           imageHeight={imageHeight}
+          artworkIcon={artworkIcon}
+          artworkHeight={artworkHeight}
           conditionSize={conditionSize}
           isTitleOnCard={isTitleOnCard}
           titleTextAlign={titleTextAlign}

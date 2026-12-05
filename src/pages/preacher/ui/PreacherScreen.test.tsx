@@ -1,17 +1,36 @@
 import { act, fireEvent, screen } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
 import { mapSermonEntityToSermonData } from 'entities/sermon'
 import { sermonsMocks } from 'shared/api/generated'
 import { renderWithProviders } from 'shared/mocks'
+import { useBarCollapseOnScroll } from 'shared/ui/layout'
 import { usePreacherSermons } from '../lib/usePreacherSermons'
 import { PreacherScreen } from './PreacherScreen'
+
+jest.mock('shared/ui/inset-sync', () => {
+  const actual = jest.requireActual('shared/ui/inset-sync')
+  const { Text } = jest.requireActual('react-native')
+
+  return {
+    ...actual,
+    InsetSyncView: ({ children, edges }: { children: React.ReactNode; edges?: string[] }) => (
+      <>
+        <Text>{`INSET_EDGES:${(edges ?? []).join('|')}`}</Text>
+        {children}
+      </>
+    ),
+  }
+})
 
 const mockUsePreacherSermons = usePreacherSermons as jest.MockedFunction<typeof usePreacherSermons>
 const mockSetHeaderTitle = jest.fn()
 const mockUseScreenTransitionTracking = jest.fn()
+const mockPathname = '/listen/preacher'
 const mockParams: { artist?: string } = {}
 
 jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockParams,
+  usePathname: () => mockPathname,
 }))
 
 jest.mock('shared/routing/useHeaderTitle', () => ({
@@ -46,21 +65,38 @@ jest.mock('entities/offline-cache', () => ({
 
 jest.mock('entities/track-list', () => {
   const { Text, View } = jest.requireActual('react-native')
+  const actual = jest.requireActual('entities/track-list')
 
   const TracksListItem = (props: { onPress: () => void; title: string }) => (
     <Text onPress={props.onPress}>{props.title}</Text>
   )
   TracksListItem.Skeleton = () => <View testID='tracks-list-item-skeleton' />
+  const TracksListSkeleton = () => <View testID='tracks-list-skeleton' />
 
   return {
-    TRACK_LIST_ITEM_SIZES: jest.requireActual('entities/track-list').TRACK_LIST_ITEM_SIZES,
+    getTextColumnLeftOffset: actual.getTextColumnLeftOffset,
+    ROW_HORIZONTAL_MARGIN: actual.ROW_HORIZONTAL_MARGIN,
+    TRACK_LIST_ITEM_SIZES: actual.TRACK_LIST_ITEM_SIZES,
     TracksListItem,
+    TracksListSkeleton,
   }
 })
 
 jest.mock('entities/listening-history', () => ({
   buildHistoryMenuActions: jest.fn(() => []),
 }))
+
+jest.mock('shared/ui/layout/lib/useBarCollapseOnScroll', () => ({
+  useBarCollapseOnScroll: jest.fn(),
+}))
+
+jest.mock('features/sermon-search/@x/suspension', () => ({
+  useIsBarCollapseSuspended: jest.fn(() => false),
+}))
+
+const mockUseBarCollapseOnScroll = useBarCollapseOnScroll as jest.MockedFunction<
+  typeof useBarCollapseOnScroll
+>
 
 const ARTIST = 'Иван Иванов'
 const EMPTY_MESSAGE = 'Проповедей пока нет'
@@ -94,9 +130,39 @@ const getList = () =>
   )[0]
 
 describe('<PreacherScreen>', () => {
+  let mockOnScroll: jest.Mock
+  let mockOnContentSizeChange: jest.Mock
+
   beforeEach(() => {
     jest.clearAllMocks()
     mockParams.artist = ARTIST
+    mockOnScroll = jest.fn()
+    mockOnContentSizeChange = jest.fn()
+    mockUseBarCollapseOnScroll.mockReturnValue({
+      onContentSizeChange: mockOnContentSizeChange,
+      onScroll: mockOnScroll,
+    })
+  })
+
+  test('drives the bar collapse from the sermons list scroll', async () => {
+    mockUsePreacherSermons.mockReturnValue(createState({ items: [buildSermon('s1')] }))
+
+    await renderScreen()
+
+    const scrollView = screen.root?.queryAll(i => i.type === 'RCTScrollView', {
+      includeSelf: true,
+    })[0]
+
+    await fireEvent.scroll(scrollView as never, {
+      nativeEvent: { contentOffset: { x: 0, y: 120 }, contentSize: { height: 900, width: 300 } },
+    })
+    await fireEvent(scrollView as never, 'contentSizeChange', {
+      nativeEvent: { contentSize: { height: 900, width: 300 } },
+    })
+
+    expect(mockUseBarCollapseOnScroll).toHaveBeenCalledWith({ isSuspended: false })
+    expect(mockOnScroll).toHaveBeenCalledTimes(1)
+    expect(mockOnContentSizeChange).toHaveBeenCalledTimes(1)
   })
 
   test('renders the preacher sermons and sets the header title', async () => {
@@ -105,11 +171,22 @@ describe('<PreacherScreen>', () => {
 
     await renderScreen()
 
+    expect(screen.getByText('INSET_EDGES:left|right')).toBeTruthy()
     expect(screen.getByText(items[0].title)).toBeTruthy()
     expect(screen.getByText(items[1].title)).toBeTruthy()
     expect(mockUsePreacherSermons).toHaveBeenCalledWith(ARTIST)
     expect(mockSetHeaderTitle).toHaveBeenCalledWith(ARTIST)
     expect(mockUseScreenTransitionTracking).toHaveBeenCalledTimes(1)
+  })
+
+  test('rules a full-bleed hairline above the first sermon row', async () => {
+    mockUsePreacherSermons.mockReturnValue(createState({ items: [buildSermon('s1')] }))
+
+    await renderScreen()
+
+    const contentStyle = StyleSheet.flatten(getList()?.props.contentContainerStyle)
+    expect(contentStyle?.borderTopWidth).toBe(StyleSheet.hairlineWidth)
+    expect(contentStyle?.borderTopColor).toBeDefined()
   })
 
   test('loads the next page when the list end is reached', async () => {

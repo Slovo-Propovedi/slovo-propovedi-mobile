@@ -15,21 +15,28 @@ const ROW_ACCESSIBILITY_ROLE = Platform.OS === 'web' ? 'link' : 'button'
 export const TracksListItemBase = ({
   artwork,
   audioUrl,
+  backgroundColor,
   bindMenuOpener,
+  blurhash,
   cacheActionOnboardingTargetIds,
   cacheState,
+  imageHeight,
+  imageWidth,
   isAudioPlaying = false,
   isPlaying,
+  leadingMenuActions,
   menuActions,
   onPress,
   progress,
-  renderFavoriteButton,
   renderMenuButton,
   renderMenuItem,
+  rowGutter,
   sermon,
   style,
   subtitle,
+  textColor,
   title,
+  variant = 'default',
 }: TracksListItemProps) => {
   const { currentTheme } = useTheme()
   const tracksListStyles = createTracksListStyles(currentTheme)
@@ -52,14 +59,17 @@ export const TracksListItemBase = ({
     menuAnchor,
   } = useTrackListItemMenu({ audioUrl, bindMenuOpener, onPress, toggleCache })
 
-  const bareFavoriteButton =
-    sermon === undefined ? undefined : (
+  // The playlist row moves the favorite toggle into its menu, so the heart stays
+  // only in the default variant.
+  const favoriteButton =
+    sermon === undefined || variant === 'playlist' ? undefined : (
       <FavoriteSermonButton sermon={sermon} style={tracksListStyles.dotsButton} />
     )
-  const favoriteButton =
-    bareFavoriteButton === undefined || renderFavoriteButton === undefined
-      ? bareFavoriteButton
-      : renderFavoriteButton(bareFavoriteButton)
+  // The sermon cover fallback belongs only to a row that shows the sermon's own
+  // artwork: a row showing another image (the playlist cover in the player
+  // sheet) must not borrow the sermon's BlurHash or dimensions.
+  const showsSermonArtwork = Boolean(artwork) && artwork === sermon?.artwork
+  const sermonCover = showsSermonArtwork ? sermon?.cover : undefined
 
   return (
     <>
@@ -70,12 +80,14 @@ export const TracksListItemBase = ({
         style={[
           style,
           tracksListStyles.itemContainer,
-          isMenuOpen && tracksListStyles.itemContainerActive,
+          rowGutter === undefined ? undefined : { marginHorizontal: rowGutter },
+          isMenuOpen && variant === 'default' && tracksListStyles.itemContainerActive,
         ]}
       >
         <TracksListItemContent
           title={title}
           artwork={artwork}
+          variant={variant}
           isCached={isCached}
           progress={progress}
           ref={dotsButtonRef}
@@ -83,13 +95,19 @@ export const TracksListItemBase = ({
           isQueued={isQueued}
           theme={currentTheme}
           isPlaying={isPlaying}
+          textColor={textColor}
+          isMenuOpen={isMenuOpen}
           isDownloading={isDownloading}
           progressValue={progressValue}
           dotsOnPress={handleToggleMenu}
           isAudioPlaying={isAudioPlaying}
           favoriteButton={favoriteButton}
+          backgroundColor={backgroundColor}
           renderMenuButton={renderMenuButton}
+          blurhash={blurhash ?? sermonCover?.blurhash}
           isSermonCachingEnabled={isSermonCachingEnabled}
+          imageWidth={imageWidth ?? sermonCover?.imageWidth}
+          imageHeight={imageHeight ?? sermonCover?.imageHeight}
         />
       </PressableButton>
 
@@ -103,6 +121,7 @@ export const TracksListItemBase = ({
         renderMenuItem={renderMenuItem}
         isCacheDisabled={isCacheDisabled}
         onToggleCache={handleToggleCache}
+        leadingMenuActions={leadingMenuActions}
         isSermonCachingEnabled={isSermonCachingEnabled}
         cacheActionOnboardingTargetIds={cacheActionOnboardingTargetIds}
       />

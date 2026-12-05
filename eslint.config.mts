@@ -270,6 +270,22 @@ export default defineConfig(
     ],
     rules: {
       'max-lines': 'off',
+      // Module specifiers cannot be hoisted into constants: `jest.mock`/`jest.requireActual`
+      // factories run during import evaluation, before module-level constants are initialized.
+      'sonarjs/no-duplicate-string': [
+        'warn',
+        {
+          ignoreStrings: [
+            'react-native',
+            '@reatom/framework',
+            'entities/offline-cache',
+            'entities/player',
+            'entities/section/@x/listening-history',
+            'shared/lib/notifications',
+          ].join(','),
+          threshold: 3,
+        },
+      ],
     },
   },
 )

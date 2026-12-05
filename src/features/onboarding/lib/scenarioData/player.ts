@@ -1,5 +1,7 @@
 import { type OnboardingScenario } from '../scenarios'
 
+const MINI_PLAYER_TARGET_ID = 'player.mini'
+
 export const playerScenario: OnboardingScenario = {
   description: 'Выбор проповеди и управление',
   icon: 'play-circle-outline',
@@ -15,7 +17,7 @@ export const playerScenario: OnboardingScenario = {
       waitFor: 'sermonSelected',
     },
     {
-      targetId: 'player.mini',
+      targetId: MINI_PLAYER_TARGET_ID,
       text: 'После выбора проповеди внизу появился мини-плеер. Он доступен с любого экрана.',
       title: 'Мини-плеер',
     },
@@ -27,8 +29,8 @@ export const playerScenario: OnboardingScenario = {
     },
     {
       tapActionId: 'expand-player',
-      tapTargetId: 'player.mini',
-      targetId: 'player.mini',
+      tapTargetId: MINI_PLAYER_TARGET_ID,
+      targetId: MINI_PLAYER_TARGET_ID,
       text: 'Тап или свайп вверх по мини-плееру разворачивает его на весь экран. Показываем…',
       title: 'Полноэкранный плеер',
     },

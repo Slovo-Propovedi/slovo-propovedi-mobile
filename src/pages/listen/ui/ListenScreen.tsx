@@ -1,28 +1,35 @@
 import { useAction, useAtom } from '@reatom/npm-react'
 import { useEffect } from 'react'
+import { View } from 'react-native'
 import Animated from 'react-native-reanimated'
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTourScrollable } from 'features/onboarding'
-import { useSearchUrlSync } from 'features/sermon-search'
 import { useIsBarCollapseSuspended } from 'features/sermon-search/@x/suspension'
 import { authStatusAtom, authUserAtom, canAccessAdmin, restoreSession } from 'entities/auth'
-import { BLUR_TARGET_ROUTES, BlurBackdrop, createRefreshControl, PullToRefresh } from 'shared/ui'
-import { tabBarHeightAtom, useBarCollapseOnScroll } from 'shared/ui/layout'
-import { PLAYER_SIZES, useTheme } from 'shared/ui/theme'
+import {
+  BLUR_TARGET_ROUTES,
+  BlurBackdrop,
+  createRefreshControl,
+  PullToRefresh,
+  WideTopActions,
+} from 'shared/ui'
+import { INSET_SYNC_TOP_LEFT_RIGHT_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
+import { useBarCollapseOnScroll, useIsWideLayout, useScreenChromePadding } from 'shared/ui/layout'
+import { SplashInsetsGate } from 'shared/ui/splash-screen'
+import { useTheme } from 'shared/ui/theme'
 import { usePullToRefresh } from '../lib/usePullToRefresh'
 import { DynamicSectionsSlider } from './DynamicSectionsSlider'
 import { styles } from './ListenScreen.styles'
+import { ListenTopActions } from './ListenTopActions'
 import { ListenTopRow } from './ListenTopRow'
 import { MyPlaylistsSlider } from './MyPlaylistsSlider'
 
+const BOTTOM_CHROME_SPACE_TEST_ID = 'bottom-chrome-space'
+
 export const ListenScreen = () => {
-  const insets = useSafeAreaInsets()
   const { currentTheme } = useTheme()
   const isBarCollapseSuspended = useIsBarCollapseSuspended()
-  // Web-only deep link (`/listen?search=`) and URL mirror: the search overlay
-  // itself is global (SearchGate); only the listen route owns the URL param.
-  useSearchUrlSync()
-  const [tabBarHeight] = useAtom(tabBarHeightAtom)
+  const isWide = useIsWideLayout()
+  const { bottomChromeSpaceStyle, topChromeScrollInset } = useScreenChromePadding()
   const { onContentSizeChange, onScroll } = useBarCollapseOnScroll({
     isSuspended: isBarCollapseSuspended,
   })
@@ -41,37 +48,41 @@ export const ListenScreen = () => {
   const canOpenAdminPanel = authStatus === 'authenticated' && canAccessAdmin(authUser)
 
   return (
-    <BlurBackdrop routeKey={BLUR_TARGET_ROUTES.listen}>
-      <SafeAreaView
-        edges={['left', 'right']}
-        style={[
-          styles.safeArea,
-          { backgroundColor: currentTheme.background, paddingTop: insets.top },
-        ]}
-      >
-        <PullToRefresh onRefresh={refresh} refreshing={isRefreshing}>
-          <Animated.ScrollView
-            onScroll={onScroll}
-            ref={tourScrollableRef}
-            scrollEventThrottle={16}
-            keyboardDismissMode='on-drag'
-            keyboardShouldPersistTaps='handled'
-            onContentSizeChange={onContentSizeChange}
-            style={[styles.scroll, { backgroundColor: currentTheme.background }]}
-            refreshControl={createRefreshControl(isRefreshing, refresh, currentTheme.primary)}
-            contentContainerStyle={[
-              { paddingBottom: tabBarHeight + PLAYER_SIZES.miniPlayerHeight },
-            ]}
-          >
-            <ListenTopRow showAdminButton={canOpenAdminPanel} />
-            <DynamicSectionsSlider onboardingTargetId='listen.sections' />
-            <MyPlaylistsSlider
-              onboardingTargetId='listen.my-playlists'
-              titleOnboardingTargetId='listen.my-playlists-title'
-            />
-          </Animated.ScrollView>
-        </PullToRefresh>
-      </SafeAreaView>
-    </BlurBackdrop>
+    <InsetSyncView edges={INSET_SYNC_TOP_LEFT_RIGHT_EDGES}>
+      <SplashInsetsGate />
+      <BlurBackdrop routeKey={BLUR_TARGET_ROUTES.listen}>
+        <View style={[styles.container, { backgroundColor: currentTheme.background }]}>
+          <PullToRefresh onRefresh={refresh} refreshing={isRefreshing}>
+            <Animated.ScrollView
+              onScroll={onScroll}
+              ref={tourScrollableRef}
+              scrollEventThrottle={16}
+              keyboardDismissMode='on-drag'
+              keyboardShouldPersistTaps='handled'
+              onContentSizeChange={onContentSizeChange}
+              contentContainerStyle={[{ paddingTop: topChromeScrollInset }]}
+              style={[styles.scroll, { backgroundColor: currentTheme.background }]}
+              refreshControl={createRefreshControl(
+                isRefreshing,
+                refresh,
+                currentTheme.primary,
+                topChromeScrollInset,
+              )}
+            >
+              {!isWide && <ListenTopRow showAdminButton={canOpenAdminPanel} />}
+              <DynamicSectionsSlider onboardingTargetId='listen.sections' />
+              <MyPlaylistsSlider
+                onboardingTargetId='listen.my-playlists'
+                titleOnboardingTargetId='listen.my-playlists-title'
+              />
+              <Animated.View style={bottomChromeSpaceStyle} testID={BOTTOM_CHROME_SPACE_TEST_ID} />
+            </Animated.ScrollView>
+            <WideTopActions>
+              <ListenTopActions showAdminButton={canOpenAdminPanel} />
+            </WideTopActions>
+          </PullToRefresh>
+        </View>
+      </BlurBackdrop>
+    </InsetSyncView>
   )
 }

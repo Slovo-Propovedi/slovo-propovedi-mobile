@@ -10,6 +10,7 @@ import { TouchableButton } from './touchable-button/TouchableButton'
 
 export interface TouchableItemProps {
   accessibilityHint?: string
+  accessibilityLabel?: string
   accessibilityState?: AccessibilityState
   children: React.ReactNode
   disabled?: boolean
@@ -21,6 +22,7 @@ export interface TouchableItemProps {
 
 export const TouchableItem = ({
   accessibilityHint,
+  accessibilityLabel,
   accessibilityState,
   children,
   disabled = false,
@@ -42,6 +44,7 @@ export const TouchableItem = ({
       disabled={disabled}
       style={buttonStyles}
       accessibilityHint={accessibilityHint}
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={accessibilityState}
     >
       {children}

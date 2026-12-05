@@ -1,14 +1,17 @@
 import { Ionicons } from '@expo/vector-icons'
 import { OnboardingTarget } from 'features/onboarding'
-import { LIST_ITEM_CARD_ARTWORK_SIZE, ListItemBase } from 'entities/list-item'
+import { getListItemCardArtworkSize, ListItemBase } from 'entities/list-item'
+import { useLayoutBaseWidth } from 'shared/ui/layout'
 import { INDENTS, useTheme } from 'shared/ui/theme'
 import { MyPlaylistsMarkerAvatar } from './MyPlaylistsMarkerAvatar'
 
 const CREATE_ICON = 'add'
 const CREATE_TITLE = 'Создать плейлист'
 // Card rows carry no own bottom margin (the server list spaces them with a
-// separator); this list has none, so the row keeps the previous rhythm.
-const ROW_STYLE = { marginBottom: INDENTS.medium }
+// separator); this list has none, so the row keeps the previous rhythm. The
+// normal-view list content has no horizontal padding, so the row self-margins
+// to the 24dp gutter like the playlist rows above it.
+const ROW_STYLE = { marginBottom: INDENTS.medium, marginHorizontal: INDENTS.middle }
 
 // Строка «Создать плейлист»: завершает список (футер), не перетаскивается.
 // Плюс лежит в слоте обложки `card`-строки серверного списка плейлистов
@@ -22,6 +25,7 @@ export const MyPlaylistsCreateRow = ({
   onPress: () => void
 }) => {
   const { currentTheme } = useTheme()
+  const baseWidth = useLayoutBaseWidth()
 
   return (
     <OnboardingTarget id={onboardingTargetId}>
@@ -31,7 +35,7 @@ export const MyPlaylistsCreateRow = ({
         title={CREATE_TITLE}
         artworkNode={
           <MyPlaylistsMarkerAvatar
-            size={LIST_ITEM_CARD_ARTWORK_SIZE}
+            size={getListItemCardArtworkSize(baseWidth)}
             renderIcon={iconSize => (
               <Ionicons size={iconSize} name={CREATE_ICON} color={currentTheme.primary} />
             )}

@@ -1,5 +1,6 @@
 import { createCtx } from '@reatom/framework'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
+import { type ReactNode } from 'react'
 import { StyleSheet } from 'react-native'
 import { type TestInstance } from 'test-renderer'
 import { authUserAtom } from 'entities/auth'
@@ -12,7 +13,58 @@ import {
 } from 'shared/api/generated'
 import { renderWithProviders } from 'shared/mocks'
 import { mockMeasureInWindow } from 'shared/mocks/measure'
+import { resetInsetsCacheForTests } from 'shared/ui/layout'
 import { AdminHomeScreen } from './AdminHomeScreen'
+
+const COMPACT_DIMENSIONS = { fontScale: 1, height: 390, width: 844 }
+
+const mockUseWindowDimensions = jest.fn(() => COMPACT_DIMENSIONS)
+
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => mockUseWindowDimensions(),
+}))
+
+let mockTopInset = 24
+let mockLeftInset = 0
+
+jest.mock('react-native-safe-area-context', () => {
+  const actual = jest.requireActual('react-native-safe-area-context')
+
+  return {
+    ...actual,
+    useSafeAreaInsets: () => ({
+      bottom: 0,
+      left: mockLeftInset,
+      right: 0,
+      top: mockTopInset,
+    }),
+  }
+})
+
+jest.mock('shared/ui', () => {
+  const actual = jest.requireActual('shared/ui')
+
+  return {
+    ...actual,
+    PullToRefresh: ({ children }: { children: ReactNode }) => <>{children}</>,
+  }
+})
+
+jest.mock('shared/ui/inset-sync', () => {
+  const actual = jest.requireActual('shared/ui/inset-sync')
+  const { Text } = jest.requireActual('react-native')
+
+  return {
+    ...actual,
+    InsetSyncView: ({ children, edges }: { children: ReactNode; edges?: string[] }) => (
+      <>
+        <Text>{`INSET_EDGES:${(edges ?? []).join('|')}`}</Text>
+        {children}
+      </>
+    ),
+  }
+})
 
 const mockSectionControllerFindAll = jest.fn()
 const mockPlaylistControllerFindAll = jest.fn()
@@ -59,6 +111,22 @@ const SERMONS_COUNT = 21
 
 const SCROLL_HOST_TYPES = new Set(['RCTScrollView', 'ScrollView'])
 
+// The screen root is the only padded ancestor of the scroll host; the wrapper
+// stays as the native first-frame bridge beside the cache-driven JS padding.
+const rootPadding = (edge: 'paddingLeft' | 'paddingTop'): number => {
+  const [scrollHost] =
+    screen.root?.queryAll(instance => SCROLL_HOST_TYPES.has(String(instance.type))) ?? []
+  let padding = 0
+  let current: null | TestInstance = scrollHost ?? null
+
+  while (current !== null) {
+    padding += StyleSheet.flatten(current.props.style)?.[edge] ?? 0
+    current = current.parent
+  }
+
+  return padding
+}
+
 const findRefreshControl = (element: TestInstance) => {
   let current: null | TestInstance = element
 
@@ -101,6 +169,10 @@ const openUserMenu = async () => {
 describe('<AdminHomeScreen>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockTopInset = 24
+    mockLeftInset = 0
+    resetInsetsCacheForTests()
+    mockUseWindowDimensions.mockReturnValue(COMPACT_DIMENSIONS)
     mockMeasureInWindow({ height: 44, width: 44, x: 300, y: 60 })
     mockSectionControllerFindAll.mockResolvedValue(
       sectionsMocks.getSectionControllerFindAllResponseMock({ count: SECTIONS_COUNT }),
@@ -115,6 +187,15 @@ describe('<AdminHomeScreen>', () => {
 
   afterEach(() => {
     jest.restoreAllMocks()
+  })
+
+  test('leaves the safe-area padding to the inset-sync wrapper', async () => {
+    mockLeftInset = 8
+    const { getByText } = await renderAdminHome('admin')
+
+    expect(getByText('INSET_EDGES:top|left|right')).toBeTruthy()
+    expect(rootPadding('paddingTop')).toBe(0)
+    expect(rootPadding('paddingLeft')).toBe(0)
   })
 
   test('renders the back button, the title and the user caption', async () => {
@@ -139,7 +220,8 @@ describe('<AdminHomeScreen>', () => {
   test('hands the admin every extra action', async () => {
     const { getByText } = await renderAdminHome('admin')
 
-    expect(getByText('Медиа')).toBeTruthy()
+    expect(getByText('Обложки')).toBeTruthy()
+    expect(getByText('Инструменты')).toBeTruthy()
     expect(getByText('Флаги')).toBeTruthy()
     expect(getByText('Источники импорта')).toBeTruthy()
     expect(getByText('Пользователи')).toBeTruthy()
@@ -153,10 +235,11 @@ describe('<AdminHomeScreen>', () => {
     expect(mockPush).toHaveBeenCalledWith('/admin/flags')
   })
 
-  test('leaves the moderator with the media action only', async () => {
+  test('leaves the moderator with the common actions only', async () => {
     const { getByText, queryByText } = await renderAdminHome('moderator')
 
-    expect(getByText('Медиа')).toBeTruthy()
+    expect(getByText('Обложки')).toBeTruthy()
+    expect(getByText('Инструменты')).toBeTruthy()
     expect(queryByText('Флаги')).toBeNull()
     expect(queryByText('Источники импорта')).toBeNull()
     expect(queryByText('Пользователи')).toBeNull()

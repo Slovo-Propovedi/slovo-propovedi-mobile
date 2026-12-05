@@ -1,33 +1,39 @@
 import { StyleSheet } from 'react-native'
-import { SIZE_OF_MINIMUM_SIDE_OF_SCREEN } from 'shared/config'
 import { COLORS, FONT_SIZES, INDENTS, RADIUSES, type ThemeColors } from 'shared/ui/theme'
 
+const CARD_ARTWORK_SIZE_RATIO = 0.25
+
 // Card rows carry a large cover (as on the user playlist screen); the separator
-// offset on that screen is derived from this constant, so it must stay public.
-export const LIST_ITEM_CARD_ARTWORK_SIZE = SIZE_OF_MINIMUM_SIDE_OF_SCREEN * 0.25
+// offset on that screen is derived from this size, so it must stay public. The
+// caller supplies the layout base (`useLayoutBaseWidth`) so the size follows a
+// real resize; reading the window at call time was not reactive.
+export const getListItemCardArtworkSize = (baseWidth: number): number =>
+  baseWidth * CARD_ARTWORK_SIZE_RATIO
 
 // Cover size of the `surface` rows used across the admin section screens. Only
 // `surfaceArtwork` below consumes it now: user-facing rows match the larger
-// `LIST_ITEM_CARD_ARTWORK_SIZE` instead.
+// `getListItemCardArtworkSize()` instead.
 const SURFACE_ARTWORK_SIZE = 56
 
-export const createListItemBaseStyles = (theme: ThemeColors) =>
-  StyleSheet.create({
+export const createListItemBaseStyles = (theme: ThemeColors, baseWidth: number) => {
+  const cardArtworkSize = getListItemCardArtworkSize(baseWidth)
+
+  return StyleSheet.create({
     body: {
       flex: 1,
     },
     card: {
       alignItems: 'center',
-      backgroundColor: theme.card,
-      borderRadius: RADIUSES.middle,
+      // Transparent row: like the track rows, the card carries no fill or
+      // radius, and the caller (or a consumer style) adds the gutter margin.
       flexDirection: 'row',
-      paddingHorizontal: INDENTS.medium,
+      paddingHorizontal: INDENTS.middle,
       paddingVertical: INDENTS.medium,
     },
     cardArtwork: {
       borderRadius: RADIUSES.low,
-      height: LIST_ITEM_CARD_ARTWORK_SIZE,
-      width: LIST_ITEM_CARD_ARTWORK_SIZE,
+      height: cardArtworkSize,
+      width: cardArtworkSize,
     },
     cardBody: {
       flex: 1,
@@ -79,3 +85,4 @@ export const createListItemBaseStyles = (theme: ThemeColors) =>
       flex: 1,
     },
   })
+}

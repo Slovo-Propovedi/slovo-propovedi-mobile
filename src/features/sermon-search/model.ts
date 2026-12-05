@@ -3,6 +3,11 @@ import { action, atom } from '@reatom/framework'
 export const MIN_QUERY_LENGTH = 2
 
 export const searchQueryAtom = atom('', 'searchQueryAtom')
+
+// Legacy bottom-pill session flag. It used to mirror "the `/search` route is the
+// active route of the tabs navigator"; the search input now lives on the page,
+// so the route no longer writes it. The bottom-island morph suite and its
+// drivers still read it to exercise the retired pill mode (pending cleanup).
 export const isSearchOpenAtom = atom(false, 'isSearchOpenAtom')
 
 // External request to type text into the visible search input (the onboarding

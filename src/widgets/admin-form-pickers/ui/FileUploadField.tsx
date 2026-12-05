@@ -1,16 +1,16 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useState } from 'react'
 import { ActivityIndicator, Text, View } from 'react-native'
-import { type APITypes } from 'shared/api'
 import { type AdminFileKind } from 'shared/lib/file-drop'
 import { EditableUrlField } from 'shared/ui/form'
 import { IconButton } from 'shared/ui/icon-button'
 import { useTheme } from 'shared/ui/theme'
 import { TouchableItem } from 'shared/ui/touchable-item'
 import { getFileKindConfig, getFileKindLibraryIcon } from '../lib/fileKinds'
+import { getFileLabel } from '../lib/getFileLabel'
 import { useAdminFiles } from '../lib/useAdminFiles'
 import { useFileUpload } from '../lib/useFileUpload'
-import { FileLibraryModal } from './FileLibraryModal'
+import { LibraryModal } from './LibraryModal'
 import { styles } from './styles'
 
 const PICK_LABEL = 'Выбрать из библиотеки'
@@ -28,8 +28,6 @@ const libraryTitle = (kind: AdminFileKind) => {
 
   return 'Библиотека файлов'
 }
-
-const fileLabel = (file: APITypes.FileMetadataDto) => file.fileUrl.split('/').pop() ?? file.fileUrl
 
 // Выбор файла (аудио/текст): ручной URL и системный пикер с загрузкой и
 // прогрессом. Галерея библиотеки доступна только для изображений — `GET /files`
@@ -50,7 +48,9 @@ export const FileUploadField = ({
   const { currentTheme } = useTheme()
   const [isOpen, setIsOpen] = useState(false)
   const { files, isError, isLoading } = useAdminFiles(kind)
-  const { error, isUploading, pickAndUpload, progress } = useFileUpload(kind, onChange)
+  const { error, isUploading, pickAndUpload, progress } = useFileUpload(kind, uploaded =>
+    onChange(uploaded.fileUrl),
+  )
   const { supportsLibrary } = getFileKindConfig(kind)
 
   const selectFile = (url: string) => {
@@ -104,20 +104,21 @@ export const FileUploadField = ({
       ) : null}
       {error ? <Text style={[styles.hint, { color: currentTheme.primary }]}>{error}</Text> : null}
       {supportsLibrary ? (
-        <FileLibraryModal
-          files={files}
+        <LibraryModal
+          items={files}
           visible={isOpen}
           isError={isError}
           isLoading={isLoading}
           title={libraryTitle(kind)}
           onClose={() => setIsOpen(false)}
-          renderFile={file => (
+          keyExtractor={file => file.fileName}
+          renderItem={file => (
             <TouchableItem
               onPress={() => selectFile(file.fileUrl)}
               style={[styles.libraryItem, { borderColor: currentTheme.textMuted }]}
             >
               <Text numberOfLines={1} style={[styles.hint, { color: currentTheme.text }]}>
-                {fileLabel(file)}
+                {getFileLabel(file.fileUrl)}
               </Text>
             </TouchableItem>
           )}

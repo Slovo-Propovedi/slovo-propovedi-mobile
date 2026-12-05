@@ -1,4 +1,3 @@
-import { SCREEN_WIDTH } from '../../config/screen-dimensions'
 import { FONT_SIZES, INDENTS } from '../theme/themed'
 import { SliderItemSize } from './slider-item/slider-item.types'
 
@@ -30,9 +29,10 @@ export const SLIDER_PEEK = 12
 // starts. It is the peek plus the inter-card gap.
 export const SLIDER_REST_INSET = SLIDER_PEEK + SLIDER_GAP
 
-// Largest common phone min side. Cards scale with the screen up to this
-// reference; on larger screens (tablets/desktop) they keep the exact
-// proportions of the biggest phone instead of growing indefinitely.
+// Largest common phone min side. Cards scale with the short side of the window
+// up to this reference on every platform; on larger screens (tablets/desktop)
+// they keep the exact proportions of the biggest phone instead of growing
+// indefinitely.
 const MAX_MOBILE_MIN_SIDE = 430
 
 export const MAX_SLIDER_LAYOUT_BASIS = MAX_MOBILE_MIN_SIDE
@@ -69,8 +69,19 @@ export const getSliderCardLayout = (
   return { cardWidth, stride: cardWidth + SLIDER_GAP }
 }
 
-export const getSliderLayoutViewport = (measuredWidth?: number): number =>
-  Math.min(measuredWidth ?? SCREEN_WIDTH, MAX_SLIDER_LAYOUT_BASIS)
+/**
+ * Layout basis the slider cards are sized from.
+ *
+ * Pass the short-side base (`useSliderLayoutBase`) so a rotation cannot resize
+ * the cards; the measured width only clamps an embedded narrower list. There is
+ * deliberately no no-arg fallback: reading the live window here would diverge
+ * from the base every consumer (and the skeleton) uses, so the caller must
+ * supply it.
+ * @param baseWidth - Short-side layout base of the screen.
+ * @param measuredWidth - Live width of the list, used as an upper clamp.
+ */
+export const getSliderLayoutViewport = (baseWidth: number, measuredWidth?: number): number =>
+  Math.min(baseWidth, measuredWidth ?? Number.POSITIVE_INFINITY, MAX_SLIDER_LAYOUT_BASIS)
 
 export const getSliderContentWidth = ({
   cardWidth,

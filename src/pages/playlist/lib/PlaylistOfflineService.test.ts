@@ -16,6 +16,9 @@ import { isNetworkError } from './isNetworkError'
 import { playlistOfflineNotifications } from './PlaylistOfflineNotifications'
 import { playlistOfflineService } from './PlaylistOfflineService'
 
+const NOTIFICATION_ID = 'notification-id'
+const FIRST_AUDIO_URL = 'http://example.com/1.mp3'
+
 jest.mock('shared/lib/network', () => ({
   waitForOnline: jest.fn(),
 }))
@@ -56,15 +59,15 @@ jest.mock('entities/offline-cache', () => {
 jest.mock('./PlaylistOfflineNotifications', () => ({
   playlistOfflineNotifications: {
     hideCachingNotification: jest.fn().mockResolvedValue(undefined),
-    showCachingNotification: jest.fn().mockResolvedValue('notification-id'),
-    showCompletionNotification: jest.fn().mockResolvedValue('notification-id'),
-    showErrorNotification: jest.fn().mockResolvedValue('notification-id'),
-    updateCachingNotification: jest.fn().mockResolvedValue('notification-id'),
+    showCachingNotification: jest.fn().mockResolvedValue(NOTIFICATION_ID),
+    showCompletionNotification: jest.fn().mockResolvedValue(NOTIFICATION_ID),
+    showErrorNotification: jest.fn().mockResolvedValue(NOTIFICATION_ID),
+    updateCachingNotification: jest.fn().mockResolvedValue(NOTIFICATION_ID),
   },
 }))
 
 const TRACKS = [
-  { audioUrl: 'http://example.com/1.mp3', id: '1', title: 'Первая' },
+  { audioUrl: FIRST_AUDIO_URL, id: '1', title: 'Первая' },
   { audioUrl: 'http://example.com/2.mp3', id: '2', title: 'Вторая' },
   { audioUrl: 'http://example.com/3.mp3', id: '3', title: 'Третья' },
 ]
@@ -93,7 +96,7 @@ describe('playlistOfflineService.addPlaylistToOffline', () => {
 
     expect(mockedEnqueueCacheMany).toHaveBeenCalledTimes(1)
     expect(mockedEnqueueCacheMany.mock.calls[0][1]).toEqual([
-      'http://example.com/1.mp3',
+      FIRST_AUDIO_URL,
       'http://example.com/2.mp3',
       'http://example.com/3.mp3',
     ])
@@ -132,7 +135,7 @@ describe('playlistOfflineService.addPlaylistToOffline', () => {
     controlled.get(TRACKS[0].audioUrl)?.resolve(TRACKS[0].audioUrl)
     await flushPromises()
     expect(mockedNotifications.updateCachingNotification).toHaveBeenCalledWith(
-      'notification-id',
+      NOTIFICATION_ID,
       1,
       3,
       'Плейлист',
@@ -223,8 +226,7 @@ describe('playlistOfflineService.addPlaylistToOffline', () => {
     playlistOfflineService.cancelPlaylistOfflineAdd(ctx)
 
     // Simulate removeFromQueueBySource rejecting the pending promises.
-    for (const { reject } of controlled.values())
-      reject(new CacheCancelledError('http://example.com/1.mp3'))
+    for (const { reject } of controlled.values()) reject(new CacheCancelledError(FIRST_AUDIO_URL))
 
     await run
 
@@ -334,8 +336,7 @@ describe('playlistOfflineService.addPlaylistToOffline', () => {
     // Cancel run 1: its finally starts and stalls at hideCachingNotification.
     playlistOfflineService.cancelPlaylistOfflineAdd(ctx)
     // Simulate removeFromQueueBySource rejecting the pending promises.
-    for (const { reject } of controlled.values())
-      reject(new CacheCancelledError('http://example.com/1.mp3'))
+    for (const { reject } of controlled.values()) reject(new CacheCancelledError(FIRST_AUDIO_URL))
     await flushPromises()
 
     // Simulate the successor starting while run 1's finally is still pending.
@@ -426,8 +427,7 @@ describe('global stop (cancelAllCacheDownloads)', () => {
     // controller) and rejects every queued promise; simulate both effects.
     mockedCancelAllCacheDownloads.mockImplementation(() => {
       for (const stopper of __stoppers) stopper()
-      for (const { reject } of controlled.values())
-        reject(new CacheCancelledError('http://example.com/1.mp3'))
+      for (const { reject } of controlled.values()) reject(new CacheCancelledError(FIRST_AUDIO_URL))
     })
 
     const run = playlistOfflineService.addPlaylistToOffline(ctx, TRACKS, 'Плейлист')
@@ -460,7 +460,7 @@ describe('global stop (cancelAllCacheDownloads)', () => {
     expect(mockedEnqueueCacheMany).not.toHaveBeenCalled()
 
     cancelAllCacheDownloads(ctx)
-    resolveNotification('notification-id')
+    resolveNotification(NOTIFICATION_ID)
     await run
 
     expect(mockedEnqueueCacheMany).not.toHaveBeenCalled()

@@ -1,6 +1,7 @@
 import { createCtx } from '@reatom/framework'
 import { act, fireEvent, userEvent, waitFor } from '@testing-library/react-native'
-import { LIST_ITEM_CARD_ARTWORK_SIZE } from 'entities/list-item'
+import { StyleSheet } from 'react-native'
+import { getListItemCardArtworkSize } from 'entities/list-item'
 import {
   FAVORITES_PLAYLIST,
   type LocalPlaylistData,
@@ -8,8 +9,24 @@ import {
   sectionSettingsAtom,
 } from 'entities/playlist'
 import { renderWithProviders } from 'shared/mocks'
+import { BAR_OUTER_GAP, BAR_TOP_ISLAND_MARGIN, WIDE_BAR_ROW_HEIGHT } from 'shared/ui/layout'
 import { INDENTS } from 'shared/ui/theme'
 import { MyPlaylistsScreen } from './MyPlaylistsScreen'
+
+jest.mock('shared/ui/inset-sync', () => {
+  const actual = jest.requireActual('shared/ui/inset-sync')
+  const { Text } = jest.requireActual('react-native')
+
+  return {
+    ...actual,
+    InsetSyncView: ({ children, edges }: { children: React.ReactNode; edges?: string[] }) => (
+      <>
+        <Text>{`INSET_EDGES:${(edges ?? []).join('|')}`}</Text>
+        {children}
+      </>
+    ),
+  }
+})
 
 const mockPush = jest.fn()
 
@@ -83,6 +100,13 @@ jest.mock('shared/ui/collapsing-navbar-driver', () => ({
   useCollapsingNavbarDriver: jest.fn(() => ({ headerBgOpacity: 0 })),
 }))
 
+let mockWindowWidth = 390
+
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ fontScale: 1, height: 844, width: mockWindowWidth }),
+}))
+
 jest.mock('widgets/playlist-list/lib/useCollapsingHeader', () => ({
   TITLE_TOP_GAP: 80,
   useCollapsingHeader: () => ({
@@ -133,6 +157,7 @@ describe('<MyPlaylistsScreen>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockCapturedOnDragEnd = null
+    mockWindowWidth = 390
   })
 
   test('renders favorites first and the local playlists', async () => {
@@ -140,6 +165,8 @@ describe('<MyPlaylistsScreen>', () => {
     seedPlaylists(ctx)
 
     const { getAllByText, getByText } = await renderWithProviders(<MyPlaylistsScreen />, { ctx })
+
+    expect(getByText('INSET_EDGES:left|right')).toBeTruthy()
 
     // Favorites is the list header (scrolls with the list), rendered exactly once.
     expect(getByText('heart')).toBeTruthy()
@@ -154,7 +181,10 @@ describe('<MyPlaylistsScreen>', () => {
 
     const { getByText } = await renderWithProviders(<MyPlaylistsScreen />, { ctx })
 
-    const avatarSize = { height: LIST_ITEM_CARD_ARTWORK_SIZE, width: LIST_ITEM_CARD_ARTWORK_SIZE }
+    const avatarSize = {
+      height: getListItemCardArtworkSize(390),
+      width: getListItemCardArtworkSize(390),
+    }
 
     expect(getByText('heart').parent).toHaveStyle(avatarSize)
     expect(getByText('add').parent).toHaveStyle(avatarSize)
@@ -249,7 +279,9 @@ describe('<MyPlaylistsScreen>', () => {
     await act(async () => {
       mockCapturedOnDragEnd?.({ data: [PLAYLIST_B, PLAYLIST_A] })
     })
-    unmount()
+    // RNTL's unmount is async and wrapped in act: awaiting it keeps the act
+    // scope from staying open past the test.
+    await unmount()
 
     expect(orderedIds(ctx)).toEqual(['favorites', 'a', 'b'])
   })
@@ -320,6 +352,26 @@ describe('<MyPlaylistsScreen>', () => {
     expect(doubleIndented).toHaveLength(0)
   })
 
+  test('reserves the floating top island above the drag list in the wide layout', async () => {
+    mockWindowWidth = 1024
+    const ctx = createCtx()
+    seedPlaylists(ctx)
+
+    const { container, getByLabelText } = await renderWithProviders(<MyPlaylistsScreen />, { ctx })
+    const user = userEvent.setup()
+
+    await user.press(getByLabelText(EDIT_LABEL))
+
+    const lists = container.queryAll(
+      node => node.props?.contentContainerStyle?.paddingHorizontal === INDENTS.medium,
+    )
+    expect(lists).toHaveLength(1)
+    // Test insets are zero, so the top chrome is the island row plus its gaps.
+    expect(lists[0].props.contentContainerStyle).toMatchObject({
+      paddingTop: BAR_TOP_ISLAND_MARGIN + WIDE_BAR_ROW_HEIGHT + BAR_OUTER_GAP,
+    })
+  })
+
   test('renders a create row and opens the create form on tap', async () => {
     const ctx = createCtx()
     seedPlaylists(ctx)
@@ -359,6 +411,34 @@ describe('<MyPlaylistsScreen>', () => {
     expect(getByText(CREATE_ROW_TEXT)).toBeTruthy()
   })
 
+  test('leaves the normal-view gutter to the flat rows and rules a hairline', async () => {
+    const ctx = createCtx()
+    seedPlaylists(ctx)
+
+    const { container } = await renderWithProviders(<MyPlaylistsScreen />, { ctx })
+
+    const list = container.queryAll(
+      node => node.props?.contentContainerStyle != null && node.props?.data != null,
+    )[0]
+    // The normal view shares the flat playlist list: rows self-margin.
+    expect(StyleSheet.flatten(list.props.contentContainerStyle).paddingHorizontal).toBeUndefined()
+
+    const rows = container.queryAll(
+      node =>
+        node.type === 'View' &&
+        StyleSheet.flatten(node.props.style)?.marginHorizontal === INDENTS.middle,
+    )
+    // Favorites + two local playlists + the create row.
+    expect(rows).toHaveLength(4)
+
+    const hairlines = container.queryAll(
+      node =>
+        node.type === 'View' &&
+        StyleSheet.flatten(node.props.style)?.borderTopWidth === StyleSheet.hairlineWidth,
+    )
+    expect(hairlines).toHaveLength(1)
+  })
+
   test('does not render a divider when the playlists list is empty', async () => {
     const ctx = createCtx()
     myPlaylistsAtom(ctx, [])
@@ -388,7 +468,7 @@ describe('<MyPlaylistsScreen>', () => {
     })
 
     await waitFor(() => expect(orderedIds(ctx)).toEqual(['favorites', 'b']))
-    unmount()
+    await unmount()
   })
 
   test('cancels a deletion without removing the playlist', async () => {
@@ -411,6 +491,6 @@ describe('<MyPlaylistsScreen>', () => {
     })
 
     expect(orderedIds(ctx)).toEqual(['favorites', 'a', 'b'])
-    unmount()
+    await unmount()
   })
 })

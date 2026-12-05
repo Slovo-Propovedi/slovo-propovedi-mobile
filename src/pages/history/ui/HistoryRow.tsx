@@ -1,5 +1,4 @@
 import { memo, useCallback, useMemo } from 'react'
-import { StyleSheet } from 'react-native'
 import {
   buildHistoryMenuActions,
   getEntrySermon,
@@ -10,11 +9,6 @@ import { useTrackItemCache } from 'entities/offline-cache'
 import { type SermonData } from 'entities/sermon'
 import { TracksListItem } from 'entities/track-list'
 import { formatRelativeDate } from 'shared/lib/format'
-import { INDENTS } from 'shared/ui/theme'
-
-const styles = StyleSheet.create({
-  row: { marginHorizontal: INDENTS.medium },
-})
 
 export const HistoryRow = memo(
   ({
@@ -62,7 +56,6 @@ export const HistoryRow = memo(
     return (
       <TracksListItem
         sermon={sermon}
-        style={styles.row}
         title={sermon.title}
         isPlaying={isPlaying}
         onPress={handlePress}

@@ -1,22 +1,10 @@
-import { HelpHeaderButton, OnboardingTarget } from 'features/onboarding'
-import { useHasFinePointer } from 'shared/lib/hooks/useHasFinePointer'
-import { RefreshButton, ScreenTitleRow } from 'shared/ui'
-import { AdminShieldButton } from './AdminShieldButton'
+import { ScreenTitleRow } from 'shared/ui'
+import { ListenTopActions } from './ListenTopActions'
 
-export const ListenTopRow = ({ showAdminButton }: { showAdminButton: boolean }) => {
-  // The tour target wraps the button only when it is shown (mouse), so on touch
-  // devices the «Что нового» step finds no target and is skipped.
-  const hasFinePointer = useHasFinePointer()
-
-  return (
-    <ScreenTitleRow title='Слушать'>
-      {hasFinePointer && (
-        <OnboardingTarget id='listen.refresh-button'>
-          <RefreshButton />
-        </OnboardingTarget>
-      )}
-      {showAdminButton && <AdminShieldButton />}
-      <HelpHeaderButton />
-    </ScreenTitleRow>
-  )
-}
+// Compact-only title row: wide renders no row at all (the island inset is the
+// gap) and floats the actions in the fixed WideTopActions overlay.
+export const ListenTopRow = ({ showAdminButton }: { showAdminButton: boolean }) => (
+  <ScreenTitleRow title='Слушать'>
+    <ListenTopActions showAdminButton={showAdminButton} />
+  </ScreenTitleRow>
+)

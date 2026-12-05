@@ -1,4 +1,5 @@
 import { action, atom } from '@reatom/framework'
+import { Platform } from 'react-native'
 import { isBarCollapsedAtom } from 'shared/ui/layout'
 import { isSearchOpenAtom, MIN_QUERY_LENGTH, searchQueryAtom } from './model'
 
@@ -6,37 +7,13 @@ import { isSearchOpenAtom, MIN_QUERY_LENGTH, searchQueryAtom } from './model'
 // whitespace-only input keeps the sections mode and never pins the field.
 export const isSearchQueryActive = (query: string) => query.trim().length >= MIN_QUERY_LENGTH
 
-// Whether a route pushed from the search results covers the overlay. SearchGate
-// syncs this from the pathname; the session stays mounted underneath, so back
-// restores the exact query, group and loaded pages.
-const isSearchOverlayHiddenAtom = atom(false, 'isSearchOverlayHiddenAtom')
-
-/**
- * Mirrors the covered-overlay state from SearchGate. Writing only on a real
- * change keeps the effect idempotent and prevents render loops.
- * @param ctx - Reatom context.
- * @param isHidden - Whether a detail route currently covers the overlay.
- */
-export const setSearchOverlayHidden = action((ctx, isHidden: boolean) => {
-  if (ctx.get(isSearchOverlayHiddenAtom) === isHidden) return
-
-  isSearchOverlayHiddenAtom(ctx, isHidden)
-}, 'setSearchOverlayHidden')
-
-// The overlay is the visible layer only while the session is open and no
-// covered detail route sits on top of it.
-export const isSearchOverlayVisibleAtom = atom(ctx => {
-  const isSearchOpen = ctx.spy(isSearchOpenAtom)
-  if (!isSearchOpen) return false
-
-  return !ctx.spy(isSearchOverlayHiddenAtom)
-}, 'isSearchOverlayVisibleAtom')
-
-// The search field pill is on screen while the overlay is visible and either the
-// bar is expanded or the query is active. A collapsed bar with an empty query
-// hands the whole line back to the compact player + search circle.
+// The bottom field pill lives in the bottom chrome only while the search route
+// is open, and only while the bar is expanded or the query is active. The route
+// no longer writes its session flag: the input moved to the page, so in the app
+// this is always false. The bottom-island morph suite still exercises the pill
+// through it until that dead mode is removed.
 export const isSearchFieldVisibleAtom = atom(ctx => {
-  if (!ctx.spy(isSearchOverlayVisibleAtom)) return false
+  if (!ctx.spy(isSearchOpenAtom)) return false
 
   const isBarCollapsed = ctx.spy(isBarCollapsedAtom)
 
@@ -44,13 +21,23 @@ export const isSearchFieldVisibleAtom = atom(ctx => {
 }, 'isSearchFieldVisibleAtom')
 
 // The bar is a full-width search surface only while the keyboard owns the
-// field; the morph reads this flag to retract the active-tab circle.
+// field; the morph reads this flag to retract the tab island.
 export const isSearchFieldFocusedAtom = atom(false, 'isSearchFieldFocusedAtom')
 
-// While the search page owns the screen the bottom chrome must never collapse
-// under its lists. A covered overlay no longer owns the screen, so the detail
-// route underneath scrolls normally.
-export const isSearchBarCollapseSuspendedAtom = atom(
-  ctx => ctx.spy(isSearchOverlayVisibleAtom),
-  'isSearchBarCollapseSuspendedAtom',
-)
+// External writer for the focus flag: the page field reports focus on mobile
+// web, where the search route reads it as the keyboard-lift suppression gate —
+// the island and mini player stay parked UNDER the keyboard (nothing lifts or
+// hides). With the field blurred the web lift keeps compensating the Safari
+// toolbar band. Native never writes it; its suppression is route-mounted.
+export const setSearchFieldFocused = action((ctx, focused: boolean) => {
+  isSearchFieldFocusedAtom(ctx, focused)
+}, 'setSearchFieldFocused')
+
+// Visual retraction of the compact bottom chrome (the retired bottom-pill
+// mode). Web must NOT retract: there the same focus flag only gates the lift
+// suppression, so the island and mini player remain visible under the keyboard.
+export const isSearchChromeRetractAtom = atom(ctx => {
+  if (Platform.OS === 'web') return false
+
+  return ctx.spy(isSearchFieldFocusedAtom)
+}, 'isSearchChromeRetractAtom')

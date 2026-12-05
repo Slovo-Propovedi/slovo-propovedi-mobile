@@ -1,6 +1,11 @@
 import { fireEvent } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
 import { renderWithProviders } from 'shared/mocks'
+import { COLORS } from 'shared/ui/theme'
 import { PlayerControls } from './PlayerControls'
+import { PlayerControlsSize } from './PlayerControls.types'
+
+const BUFFERING_INDICATOR_LABEL = 'buffering-indicator'
 
 const PREVIEW_URL = 'https://test.com/preview1.mp3'
 const TEST_ARTIST = 'Test Artist'
@@ -8,6 +13,9 @@ const PLAY_LABEL = 'Воспроизвести'
 const PAUSE_LABEL = 'Пауза'
 const NEXT_LABEL = 'Следующая проповедь'
 const PREV_LABEL = 'Предыдущая проповедь'
+const PREV_GLYPH = 'controller-fast-backward'
+const NEXT_GLYPH = 'controller-fast-forward'
+const PLAY_GLYPH = 'controller-play'
 
 jest.mock('../../lib/PlayerService', () => ({
   playerService: {
@@ -114,7 +122,7 @@ describe('<PlayerControls>', () => {
       <PlayerControls {...mockPlayerControlsProps} />,
     )
     expect(getByRole('button', { name: PLAY_LABEL })).toBeTruthy()
-    expect(queryByTestId('buffering-indicator')).toBeNull()
+    expect(queryByTestId(BUFFERING_INDICATOR_LABEL)).toBeNull()
   })
 
   test('keeps play/pause button visible while playing', async () => {
@@ -131,7 +139,7 @@ describe('<PlayerControls>', () => {
       <PlayerControls {...mockPlayerControlsProps} />,
     )
     expect(getByRole('button', { name: PAUSE_LABEL })).toBeTruthy()
-    expect(queryByTestId('buffering-indicator')).toBeNull()
+    expect(queryByTestId(BUFFERING_INDICATOR_LABEL)).toBeNull()
     const iconNames = mockEntypoSpy.mock.calls.map(
       (call: [Record<string, unknown>]) => call[0].name,
     )
@@ -152,7 +160,7 @@ describe('<PlayerControls>', () => {
       <PlayerControls {...mockPlayerControlsProps} />,
     )
     expect(queryByRole('button', { name: new RegExp(`${PLAY_LABEL}|${PAUSE_LABEL}`) })).toBeNull()
-    expect(queryByTestId('buffering-indicator')).toBeTruthy()
+    expect(queryByTestId(BUFFERING_INDICATOR_LABEL)).toBeTruthy()
   })
 
   test('fullscreen renders next button on last track (Issue #67)', async () => {
@@ -182,5 +190,85 @@ describe('<PlayerControls>', () => {
     const { getByRole } = await renderWithProviders(<PlayerControls {...mockPlayerControlsProps} />)
     fireEvent.press(getByRole('button', { name: NEXT_LABEL }))
     expect(mockPlayerControlsProps.setCurrentAudio).not.toHaveBeenCalled()
+  })
+
+  test('colors the default transport icons with the provided color', async () => {
+    mockEntypoSpy.mockClear()
+
+    await renderWithProviders(<PlayerControls {...mockPlayerControlsProps} color='#fff' />)
+
+    const colors = mockEntypoSpy.mock.calls.map(([props]) => StyleSheet.flatten(props.style).color)
+    expect(colors.length).toBeGreaterThan(0)
+    expect(colors.every(color => color === '#fff')).toBe(true)
+  })
+
+  test('keeps the black icon default when no color is provided', async () => {
+    mockEntypoSpy.mockClear()
+
+    await renderWithProviders(<PlayerControls {...mockPlayerControlsProps} />)
+
+    const colors = mockEntypoSpy.mock.calls.map(([props]) => StyleSheet.flatten(props.style).color)
+    expect(colors.every(color => color === COLORS.black)).toBe(true)
+  })
+
+  test('fullscreen transport stays white regardless of the color prop', async () => {
+    mockEntypoSpy.mockClear()
+
+    await renderWithProviders(
+      <PlayerControls {...mockPlayerControlsProps} color='#f00' variant='fullscreen' />,
+    )
+
+    const colors = mockEntypoSpy.mock.calls.map(([props]) => StyleSheet.flatten(props.style).color)
+    expect(colors.length).toBeGreaterThan(0)
+    expect(colors.every(color => color === COLORS.white)).toBe(true)
+  })
+
+  const glyphSizes = (name: string) =>
+    mockEntypoSpy.mock.calls
+      .map(([props]) => props as { name?: string; size?: number })
+      .filter(props => props.name === name)
+      .map(props => props.size)
+
+  test('default transport keeps prev/next at the base size and play at double', async () => {
+    mockEntypoSpy.mockClear()
+
+    await renderWithProviders(
+      <PlayerControls {...mockPlayerControlsProps} size={PlayerControlsSize.Small} />,
+    )
+
+    expect(glyphSizes(PREV_GLYPH)).toEqual([PlayerControlsSize.Small])
+    expect(glyphSizes(PLAY_GLYPH)).toEqual([PlayerControlsSize.Small * 2])
+    expect(glyphSizes(NEXT_GLYPH)).toEqual([PlayerControlsSize.Small])
+  })
+
+  test('an intermediate prevNextSize places prev/next between base and play', async () => {
+    const INTERMEDIATE = 28
+
+    mockEntypoSpy.mockClear()
+
+    await renderWithProviders(
+      <PlayerControls
+        {...mockPlayerControlsProps}
+        prevNextSize={INTERMEDIATE}
+        size={PlayerControlsSize.Small}
+      />,
+    )
+
+    expect(glyphSizes(PREV_GLYPH)).toEqual([INTERMEDIATE])
+    expect(glyphSizes(PLAY_GLYPH)).toEqual([PlayerControlsSize.Small * 2])
+    expect(glyphSizes(NEXT_GLYPH)).toEqual([INTERMEDIATE])
+  })
+
+  test('fullscreen ignores prevNextSize and keeps its own sizes', async () => {
+    mockEntypoSpy.mockClear()
+
+    await renderWithProviders(
+      <PlayerControls {...mockPlayerControlsProps} prevNextSize={40} variant='fullscreen' />,
+    )
+
+    // Fullscreen uses buttonSize 24 and playButtonSize 48 regardless of the prop.
+    expect(glyphSizes(PREV_GLYPH)).toEqual([24])
+    expect(glyphSizes(PLAY_GLYPH)).toEqual([48])
+    expect(glyphSizes(NEXT_GLYPH)).toEqual([24])
   })
 })

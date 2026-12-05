@@ -3,6 +3,7 @@ import {
   getResumePosition,
   historyAtom,
   recordSermonSwitchAction,
+  sermonProgressAtom,
 } from 'entities/listening-history/@x/player'
 import { type PlaylistData } from 'entities/playlist/@x/player'
 import { type AudioPlayerData, toAudioPlayerData } from 'entities/sermon/@x/player'
@@ -14,6 +15,8 @@ import { playSafely } from './playSafely'
 interface ExecuteTrackSwitchParams {
   ctx: Ctx
   newIndex: number
+  /** Auto-advance marks the finished track completed; manual next/prev keeps it at its position. */
+  options?: { markOldCompleted?: boolean }
   play: () => Promise<void>
   playlist: PlaylistData
   replaceAudio: (url: string, positionMs?: number) => Promise<unknown>
@@ -29,6 +32,7 @@ interface ExecuteTrackSwitchParams {
 export const executeTrackSwitch = async ({
   ctx,
   newIndex,
+  options,
   play,
   playlist,
   replaceAudio,
@@ -61,7 +65,7 @@ export const executeTrackSwitch = async ({
 
   // Persist new track's start position for crash-consistency (matches auto-advance path)
   const history = ctx.get(historyAtom)
-  const resumeMs = getResumePosition(history, baseAudio.id)
+  const resumeMs = getResumePosition(history, baseAudio.id, ctx.get(sermonProgressAtom))
   void savePlaybackProgress(ctx, { positionMs: resumeMs, sermonId: baseAudio.id }).catch(error => {
     console.error('[executeTrackSwitch] savePlaybackProgress failed:', error)
     reportError(error, 'Ошибка при сохранении позиции трека')
@@ -70,7 +74,7 @@ export const executeTrackSwitch = async ({
   // Flush old track's position to history before switching
   if (oldAudio?.id && oldAudio.id !== baseAudio.id)
     void recordSermonSwitchAction(ctx, {
-      markOldCompleted: false,
+      markOldCompleted: options?.markOldCompleted ?? false,
       newAudio: historyAudio,
       newPlaylist: playlist,
       oldDurationMs: ctx.get(durationAtom),

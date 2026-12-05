@@ -1,6 +1,8 @@
-import { act, fireEvent } from '@testing-library/react-native'
+import { act, fireEvent, screen } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { type createStyles } from '../ExpandablePlayer/styles'
+import { NEXT_SERMON_HORIZONTAL_SAFE_AREA } from './expandedTrackStyles'
 import { AUTO_COLLAPSE_DELAY_MS, NextSermonPlate } from './NextSermonPlate'
 
 const LABEL = 'следующая проповедь'
@@ -18,11 +20,11 @@ const styles = {
   nextSermonTitleWrapper: {},
 } as unknown as ReturnType<typeof createStyles>
 
-const renderPlate = (currentAudioId = 'audio-1') =>
+const renderPlate = (currentAudioId = 'audio-1', insets = { left: 0, right: 0, top: 8 }) =>
   renderWithProviders(
     <NextSermonPlate
-      insetsTop={8}
       styles={styles}
+      insets={insets}
       nextSermonTitle={TITLE}
       currentAudioId={currentAudioId}
     />,
@@ -38,6 +40,19 @@ describe('<NextSermonPlate>', () => {
 
     expect(getByText(LABEL)).toBeTruthy()
     expect(queryByText(TITLE)).toBeNull()
+  })
+
+  test('offsets the plate by the lateral safe-area insets', async () => {
+    const insets = { left: 12, right: 20, top: 8 }
+
+    await renderPlate('audio-1', insets)
+
+    const expectedLeft = NEXT_SERMON_HORIZONTAL_SAFE_AREA + insets.left
+    const anchoredNode = screen.root?.queryAll(
+      node => StyleSheet.flatten(node.props.style)?.paddingLeft === expectedLeft,
+    )[0]
+
+    expect(anchoredNode).toBeTruthy()
   })
 
   test('expands on press and reveals the title', async () => {
@@ -69,10 +84,10 @@ describe('<NextSermonPlate>', () => {
 
     await rerender(
       <NextSermonPlate
-        insetsTop={8}
         styles={styles}
         nextSermonTitle={TITLE}
         currentAudioId='audio-2'
+        insets={{ left: 0, right: 0, top: 8 }}
       />,
     )
 

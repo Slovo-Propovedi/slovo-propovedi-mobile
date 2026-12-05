@@ -4,6 +4,21 @@ import { dynamicSectionsAtom, type SectionData } from 'entities/section'
 import { renderWithProviders } from 'shared/mocks'
 import { PlaylistListScreen } from './PlaylistListScreen'
 
+jest.mock('shared/ui/inset-sync', () => {
+  const actual = jest.requireActual('shared/ui/inset-sync')
+  const { Text } = jest.requireActual('react-native')
+
+  return {
+    ...actual,
+    InsetSyncView: ({ children, edges }: { children: React.ReactNode; edges?: string[] }) => (
+      <>
+        <Text>{`INSET_EDGES:${(edges ?? []).join('|')}`}</Text>
+        {children}
+      </>
+    ),
+  }
+})
+
 const mockPush = jest.fn()
 const mockParams: { sectionId?: string } = {}
 const mockResolveSectionFromCache = jest.fn()
@@ -63,6 +78,7 @@ describe('<PlaylistListScreen>', () => {
 
     const { findByText } = await renderWithProviders(<PlaylistListScreen />)
 
+    expect(await findByText('INSET_EDGES:left|right')).toBeTruthy()
     expect(await findByText(SECTION_NOT_FOUND_TEXT)).toBeTruthy()
   })
 

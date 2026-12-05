@@ -5,11 +5,41 @@
  * REST API сервиса «Слово.Проповеди».
  * Позволяет управлять проповедями, плейлистами, разделами, загружать файлы и работать с пользователями.
  *
- * OpenAPI spec version: 0.23.5
+ * OpenAPI spec version: 0.24.6
  */
 import { faker } from '@faker-js/faker'
 
-import type { AllSectionsResponse, SectionEntity, StatusSectionsResponse } from '../api.schemas'
+import type {
+  AllSectionsResponse,
+  CoverDto,
+  SectionEntity,
+  StatusSectionsResponse,
+} from '../api.schemas'
+
+export const getSectionControllerCreateResponseCoverDtoMock = (
+  overrideResponse: Partial<CoverDto> = {},
+): CoverDto => ({
+  ...{
+    blurhash: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    bottomColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
+    createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
+    fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    fileUploadedAt: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + 'Z',
+      null,
+    ]),
+    fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    id: faker.string.uuid(),
+    imageHeight: faker.helpers.arrayElement([faker.number.int(), null]),
+    imageWidth: faker.helpers.arrayElement([faker.number.int(), null]),
+    label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    primaryColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
+  },
+  ...overrideResponse,
+})
 
 export const getSectionControllerCreateResponseMock = (
   overrideResponse: Partial<Extract<SectionEntity, object>> = {},
@@ -28,6 +58,10 @@ export const getSectionControllerCreateResponseMock = (
       artwork: faker.string.alpha({ length: { min: 10, max: 20 } }),
       artworkBlurhash: faker.helpers.arrayElement([
         faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      cover: faker.helpers.arrayElement([
+        { ...getSectionControllerCreateResponseCoverDtoMock() },
         null,
       ]),
       description: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -60,6 +94,10 @@ export const getSectionControllerCreateResponseMock = (
             Array.from({ length: faker.number.int({ min: 2, max: 2 }) }, (_, i) => i + 1).map(() =>
               faker.number.int(),
             ),
+            null,
+          ]),
+          cover: faker.helpers.arrayElement([
+            { ...getSectionControllerCreateResponseCoverDtoMock() },
             null,
           ]),
           description: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -127,6 +165,10 @@ export const getSectionControllerCreateResponseMock200 = (
         faker.string.alpha({ length: { min: 10, max: 20 } }),
         null,
       ]),
+      cover: faker.helpers.arrayElement([
+        { ...getSectionControllerCreateResponseCoverDtoMock() },
+        null,
+      ]),
       description: faker.string.alpha({ length: { min: 10, max: 20 } }),
       id: faker.string.alpha({ length: { min: 10, max: 20 } }),
       position: faker.number.int(),
@@ -157,6 +199,10 @@ export const getSectionControllerCreateResponseMock200 = (
             Array.from({ length: faker.number.int({ min: 2, max: 2 }) }, (_, i) => i + 1).map(() =>
               faker.number.int(),
             ),
+            null,
+          ]),
+          cover: faker.helpers.arrayElement([
+            { ...getSectionControllerCreateResponseCoverDtoMock() },
             null,
           ]),
           description: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -205,6 +251,31 @@ export const getSectionControllerCreateResponseMock200 = (
   ...overrideResponse,
 })
 
+export const getSectionControllerFindAllResponseCoverDtoMock = (
+  overrideResponse: Partial<CoverDto> = {},
+): CoverDto => ({
+  ...{
+    blurhash: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    bottomColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
+    createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
+    fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    fileUploadedAt: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + 'Z',
+      null,
+    ]),
+    fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    id: faker.string.uuid(),
+    imageHeight: faker.helpers.arrayElement([faker.number.int(), null]),
+    imageWidth: faker.helpers.arrayElement([faker.number.int(), null]),
+    label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    primaryColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
+  },
+  ...overrideResponse,
+})
+
 export const getSectionControllerFindAllResponseMock = (
   overrideResponse: Partial<Extract<AllSectionsResponse, object>> = {},
 ): AllSectionsResponse => ({
@@ -225,6 +296,10 @@ export const getSectionControllerFindAllResponseMock = (
           artwork: faker.string.alpha({ length: { min: 10, max: 20 } }),
           artworkBlurhash: faker.helpers.arrayElement([
             faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
+          cover: faker.helpers.arrayElement([
+            { ...getSectionControllerFindAllResponseCoverDtoMock() },
             null,
           ]),
           description: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -260,6 +335,10 @@ export const getSectionControllerFindAllResponseMock = (
               Array.from({ length: faker.number.int({ min: 2, max: 2 }) }, (_, i) => i + 1).map(
                 () => faker.number.int(),
               ),
+              null,
+            ]),
+            cover: faker.helpers.arrayElement([
+              { ...getSectionControllerFindAllResponseCoverDtoMock() },
               null,
             ]),
             description: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -337,6 +416,10 @@ export const getSectionControllerFindAllResponseMock200 = (
             faker.string.alpha({ length: { min: 10, max: 20 } }),
             null,
           ]),
+          cover: faker.helpers.arrayElement([
+            { ...getSectionControllerFindAllResponseCoverDtoMock() },
+            null,
+          ]),
           description: faker.string.alpha({ length: { min: 10, max: 20 } }),
           id: faker.string.alpha({ length: { min: 10, max: 20 } }),
           position: faker.number.int(),
@@ -370,6 +453,10 @@ export const getSectionControllerFindAllResponseMock200 = (
               Array.from({ length: faker.number.int({ min: 2, max: 2 }) }, (_, i) => i + 1).map(
                 () => faker.number.int(),
               ),
+              null,
+            ]),
+            cover: faker.helpers.arrayElement([
+              { ...getSectionControllerFindAllResponseCoverDtoMock() },
               null,
             ]),
             description: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -439,6 +526,31 @@ export const getReorderSectionsResponseMock200 = (
   ...overrideResponse,
 })
 
+export const getSectionControllerFindOneResponseCoverDtoMock = (
+  overrideResponse: Partial<CoverDto> = {},
+): CoverDto => ({
+  ...{
+    blurhash: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    bottomColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
+    createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
+    fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    fileUploadedAt: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + 'Z',
+      null,
+    ]),
+    fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    id: faker.string.uuid(),
+    imageHeight: faker.helpers.arrayElement([faker.number.int(), null]),
+    imageWidth: faker.helpers.arrayElement([faker.number.int(), null]),
+    label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    primaryColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
+  },
+  ...overrideResponse,
+})
+
 export const getSectionControllerFindOneResponseMock = (
   overrideResponse: Partial<Extract<SectionEntity, object>> = {},
 ): SectionEntity => ({
@@ -456,6 +568,10 @@ export const getSectionControllerFindOneResponseMock = (
       artwork: faker.string.alpha({ length: { min: 10, max: 20 } }),
       artworkBlurhash: faker.helpers.arrayElement([
         faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      cover: faker.helpers.arrayElement([
+        { ...getSectionControllerFindOneResponseCoverDtoMock() },
         null,
       ]),
       description: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -488,6 +604,10 @@ export const getSectionControllerFindOneResponseMock = (
             Array.from({ length: faker.number.int({ min: 2, max: 2 }) }, (_, i) => i + 1).map(() =>
               faker.number.int(),
             ),
+            null,
+          ]),
+          cover: faker.helpers.arrayElement([
+            { ...getSectionControllerFindOneResponseCoverDtoMock() },
             null,
           ]),
           description: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -555,6 +675,10 @@ export const getSectionControllerFindOneResponseMock200 = (
         faker.string.alpha({ length: { min: 10, max: 20 } }),
         null,
       ]),
+      cover: faker.helpers.arrayElement([
+        { ...getSectionControllerFindOneResponseCoverDtoMock() },
+        null,
+      ]),
       description: faker.string.alpha({ length: { min: 10, max: 20 } }),
       id: faker.string.alpha({ length: { min: 10, max: 20 } }),
       position: faker.number.int(),
@@ -585,6 +709,10 @@ export const getSectionControllerFindOneResponseMock200 = (
             Array.from({ length: faker.number.int({ min: 2, max: 2 }) }, (_, i) => i + 1).map(() =>
               faker.number.int(),
             ),
+            null,
+          ]),
+          cover: faker.helpers.arrayElement([
+            { ...getSectionControllerFindOneResponseCoverDtoMock() },
             null,
           ]),
           description: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -633,6 +761,31 @@ export const getSectionControllerFindOneResponseMock200 = (
   ...overrideResponse,
 })
 
+export const getSectionControllerUpdateResponseCoverDtoMock = (
+  overrideResponse: Partial<CoverDto> = {},
+): CoverDto => ({
+  ...{
+    blurhash: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    bottomColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
+    createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
+    fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    fileUploadedAt: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + 'Z',
+      null,
+    ]),
+    fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    id: faker.string.uuid(),
+    imageHeight: faker.helpers.arrayElement([faker.number.int(), null]),
+    imageWidth: faker.helpers.arrayElement([faker.number.int(), null]),
+    label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    primaryColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
+  },
+  ...overrideResponse,
+})
+
 export const getSectionControllerUpdateResponseMock = (
   overrideResponse: Partial<Extract<SectionEntity, object>> = {},
 ): SectionEntity => ({
@@ -650,6 +803,10 @@ export const getSectionControllerUpdateResponseMock = (
       artwork: faker.string.alpha({ length: { min: 10, max: 20 } }),
       artworkBlurhash: faker.helpers.arrayElement([
         faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      cover: faker.helpers.arrayElement([
+        { ...getSectionControllerUpdateResponseCoverDtoMock() },
         null,
       ]),
       description: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -682,6 +839,10 @@ export const getSectionControllerUpdateResponseMock = (
             Array.from({ length: faker.number.int({ min: 2, max: 2 }) }, (_, i) => i + 1).map(() =>
               faker.number.int(),
             ),
+            null,
+          ]),
+          cover: faker.helpers.arrayElement([
+            { ...getSectionControllerUpdateResponseCoverDtoMock() },
             null,
           ]),
           description: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -749,6 +910,10 @@ export const getSectionControllerUpdateResponseMock200 = (
         faker.string.alpha({ length: { min: 10, max: 20 } }),
         null,
       ]),
+      cover: faker.helpers.arrayElement([
+        { ...getSectionControllerUpdateResponseCoverDtoMock() },
+        null,
+      ]),
       description: faker.string.alpha({ length: { min: 10, max: 20 } }),
       id: faker.string.alpha({ length: { min: 10, max: 20 } }),
       position: faker.number.int(),
@@ -779,6 +944,10 @@ export const getSectionControllerUpdateResponseMock200 = (
             Array.from({ length: faker.number.int({ min: 2, max: 2 }) }, (_, i) => i + 1).map(() =>
               faker.number.int(),
             ),
+            null,
+          ]),
+          cover: faker.helpers.arrayElement([
+            { ...getSectionControllerUpdateResponseCoverDtoMock() },
             null,
           ]),
           description: faker.string.alpha({ length: { min: 10, max: 20 } }),

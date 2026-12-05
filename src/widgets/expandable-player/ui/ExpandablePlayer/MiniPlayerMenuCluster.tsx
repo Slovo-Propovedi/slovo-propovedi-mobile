@@ -1,0 +1,54 @@
+import { Entypo, Ionicons } from '@expo/vector-icons'
+import { useAtom } from '@reatom/npm-react'
+import { View } from 'react-native'
+import { UNAVAILABLE_TAB_MESSAGE, UNAVAILABLE_TAB_TITLE } from 'widgets/tab-bar/ui/useTabPress'
+import { type AudioPlayerData } from 'entities/sermon'
+import { showInfo } from 'shared/model/info-dialog'
+import { IconButton } from 'shared/ui/icon-button'
+import { PressableButton } from 'shared/ui/pressable-button'
+import { showPlaylistAtom } from '../../model/showPlaylistAtom'
+import { MiniPlayerMenuAnchor } from './MiniPlayerMenuAnchor'
+import { MINI_PLAY_HIT_SLOP } from './miniStyles'
+import { type createWideMiniStyles, MINI_WIDE_ICON_SIZE } from './miniWideStyles'
+
+const TEXT_SERMON_LABEL = 'Текст проповеди'
+const OPEN_PLAYLIST_LABEL = 'Открыть плейлист'
+
+/**
+ * Right cluster of the wide pill: the ⋯ menu, the dimmed text-sermon
+ * placeholder whose tap opens the «Coming soon» info dialog, and the queue
+ * burger, always in that order. The burger opens the shared queue sheet while
+ * the pill stays collapsed — the collapsed sheet host draws above the pill layer.
+ * @param root0 - Cluster props.
+ * @param root0.audio - Current sermon (menu source).
+ * @param root0.styles - Wide-pill styles built for the active theme.
+ */
+export const MiniPlayerMenuCluster = ({
+  audio,
+  styles,
+}: {
+  audio: AudioPlayerData
+  styles: ReturnType<typeof createWideMiniStyles>
+}) => {
+  const [, setShowPlaylist] = useAtom(showPlaylistAtom)
+
+  return (
+    <View style={styles.rightCluster}>
+      <MiniPlayerMenuAnchor audio={audio} styles={styles} />
+      <PressableButton
+        style={styles.textButton}
+        accessibilityLabel={TEXT_SERMON_LABEL}
+        onPress={() => showInfo(UNAVAILABLE_TAB_MESSAGE, UNAVAILABLE_TAB_TITLE)}
+      >
+        <Ionicons style={styles.icon} size={MINI_WIDE_ICON_SIZE} name='document-text-outline' />
+      </PressableButton>
+      <IconButton
+        style={styles.iconButton}
+        hitSlop={MINI_PLAY_HIT_SLOP}
+        onPress={() => setShowPlaylist(true)}
+        accessibilityLabel={OPEN_PLAYLIST_LABEL}
+        Icon={<Entypo name='list' style={styles.icon} size={MINI_WIDE_ICON_SIZE} />}
+      />
+    </View>
+  )
+}

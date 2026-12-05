@@ -51,12 +51,13 @@ export const createCommonStyles = (theme: ThemeColors) =>
 // value `pointer-events: box-none`, leaving the overlay pointer-events:auto and
 // swallowing every touch on the page (Issue: web UI unresponsive).
 //
-// `elevation` is intentionally absent: the tab-bar backdrop is flat (the
-// elevation moved to the islands row), so the draw order is the document one —
-// screens -> tab bar (shade + islands) -> player (pill). An elevation here only
-// raced the tab-bar container's old projection and is no longer needed.
+// `elevation` is intentionally absent: the islands row carries the elevation, so
+// the draw order is the document one — screens -> tab bar (islands) -> player
+// (pill). An elevation here only raced the tab-bar container's old projection
+// and is no longer needed.
 export const miniLayerStyle = StyleSheet.create({
   layer: {
+    alignItems: 'center',
     bottom: 0,
     left: 0,
     position: 'absolute',
@@ -64,3 +65,15 @@ export const miniLayerStyle = StyleSheet.create({
     top: 0,
   },
 }).layer
+
+// Full-width column of the mini pill's absolute host. The pill itself is
+// positioned INSIDE this column (its style carries column-relative `right`), so
+// native flex re-centres the pill in the same Yoga pass as the island row on a
+// rotation — no JS-computed live-window left can lag behind the relayout.
+export const miniPillColumnStyle = StyleSheet.create({
+  column: {
+    height: '100%',
+    position: 'relative',
+    width: '100%',
+  },
+}).column

@@ -22,9 +22,9 @@ const config: Config = {
   // this prevents RSS accumulation across heavy jest-expo/RN suites.
   workerIdleMemoryLimit: '1GB',
   // CI runner (2 workers on a shared arm64 host) can exceed the 5s jest
-  // default on heavy jest-expo suites: AdminSermonsScreen flaked on three
-  // different tests. 15s keeps real hangs failing fast while removing the
-  // flake; full CI run (~190s) has headroom for it.
+  // default on heavy jest-expo suites. The earlier AdminSermonsScreen failures
+  // were act races, not slowness; the 15s headroom stays because it keeps real
+  // hangs failing fast while leaving the full CI run unbothered by timeouts.
   testTimeout: 15000,
   // Runs inside the test framework (needs `afterEach`). Same-level afterEach
   // hooks run in declaration order, so session-cache is first: its wipe runs
@@ -44,8 +44,10 @@ const config: Config = {
     './__mocks__/expo-constants.js',
     './__mocks__/expo-haptics.js',
     './__mocks__/expo-image.js',
+    './__mocks__/expo-image-manipulator.js',
     './__mocks__/expo-navigation-bar.js',
     './__mocks__/expo-secure-store.js',
+    './__mocks__/inset-sync.js',
     './__mocks__/react-native-gesture-handler.js',
     './__mocks__/react-native-reanimated.js',
     './__mocks__/react-native-worklets.js',

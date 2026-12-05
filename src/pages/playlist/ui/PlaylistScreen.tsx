@@ -1,41 +1,51 @@
-import { StatusBar } from 'expo-status-bar'
+import { usePathname } from 'expo-router'
 import { useMemo } from 'react'
-import { View } from 'react-native'
 import { useHistoryProgressMap, useHistorySermonIds } from 'entities/listening-history'
-import { FAVORITES_PLAYLIST } from 'entities/playlist'
 import { createTracksListStyles } from 'entities/track-list'
 import { useScreenTransitionTracking } from 'shared/routing'
-import { BLUR_TARGET_ROUTES, BlurBackdrop } from 'shared/ui'
+import { BlurBackdrop } from 'shared/ui'
 import { useTheme } from 'shared/ui/theme'
-import { useCollapsingHeader } from '../lib/useCollapsingHeader'
+import { EMPTY_PLAYLIST } from '../lib/emptyPlaylist'
+import {
+  getPlaylistHeaderPresentation,
+  getThemeHeaderPresentation,
+} from '../lib/playlistHeaderPresentation'
+import { useArtworkPalette } from '../lib/useArtworkPalette'
 import { usePlaylistAddToPlaylist } from '../lib/usePlaylistAddToPlaylist'
-import { usePlaylistHeader } from '../lib/usePlaylistHeader'
+import { usePlaylistCacheStatus } from '../lib/usePlaylistCacheStatus'
 import { usePlaylistPlaybackTarget } from '../lib/usePlaylistPlaybackTarget'
 import { usePlaylistPlayerState } from '../lib/usePlaylistPlayerState'
 import { usePlaylistScreenSource } from '../lib/usePlaylistScreenSource'
+import { usePlaylistScrollToList } from '../lib/usePlaylistScrollToList'
 import { usePlaylistTrackActions } from '../lib/usePlaylistTrackActions'
-import { PlaylistHeader } from './PlaylistHeader'
+import { PlaylistScreenContent } from './PlaylistScreenContent'
 import { PlaylistStatusView } from './PlaylistStatusView'
-import { PlaylistTrackList } from './PlaylistTrackList'
-import { PlaylistTrackSeparator } from './PlaylistTrackSeparator'
-import { createStyles } from './styles'
+import { createStyles, screenStyles } from './styles'
 import { usePlaylistItemRenderer } from './usePlaylistItemRenderer'
-import { buildTracksListData, usePlaylistNavigationOptions } from './usePlaylistNavigationOptions'
-
-const EMPTY_PLAYLIST = { artwork: null, description: '', id: 'default', sermons: [], title: '' }
+import { type TracksListData, usePlaylistNavigationOptions } from './usePlaylistNavigationOptions'
+import { usePlaylistSearchScreen } from './usePlaylistSearchScreen'
 
 export const PlaylistScreen = () => {
   useScreenTransitionTracking()
-  const { currentTheme } = useTheme()
+  // The blur target is keyed by the CURRENT path: the screen is mounted from
+  // both the listen stack and the search route, and the chrome resolves the
+  // target by `usePathname()`.
+  const pathname = usePathname()
+  const { currentTheme, isLight } = useTheme()
   const {
     isImportingCustomPlaylist,
     isLoading,
     notFound,
     playlist: resolvedPlaylist,
   } = usePlaylistScreenSource()
+  const isStatusOnly = isImportingCustomPlaylist || isLoading || notFound
   const playlist = resolvedPlaylist ?? EMPTY_PLAYLIST
-
   const { artwork, description, sermons: list = [], title } = playlist
+
+  const palette = useArtworkPalette(playlist.cover)
+  const { statusBarStyle } = isStatusOnly
+    ? getThemeHeaderPresentation(isLight)
+    : getPlaylistHeaderPresentation(palette)
 
   const progressMap = useHistoryProgressMap()
   const historySermonIds = useHistorySermonIds()
@@ -44,21 +54,15 @@ export const PlaylistScreen = () => {
     usePlaylistTrackActions(list, playlist, historySermonIds, progressMap, openAddToPlaylist)
 
   const { cacheTrigger, currentAudio, isPlaying } = usePlaylistPlayerState()
-
-  const { label: playAllLabel, target: playAllTarget } = usePlaylistPlaybackTarget(playlist)
-
-  const { headerImageHeight, imageOpacityStyle, scrollHandler, scrollY, titleAppearThreshold } =
-    useCollapsingHeader()
-
-  const { headerIconColor, statusBarStyle } = usePlaylistHeader({
-    scrollY,
-    title,
-    titleAppearThreshold,
-  })
-
-  const tracksListData = useMemo(() => buildTracksListData(list, artwork), [list, artwork])
+  const { target: playAllTarget } = usePlaylistPlaybackTarget(playlist)
+  const search = usePlaylistSearchScreen(list, artwork, playlist.cover, playlist.id)
+  // One cache-status sweep per screen: the hero and the header menu share it.
+  const cacheStatus = usePlaylistCacheStatus(search.allTracksData, cacheTrigger)
+  const { handleHeaderLayout, handleScrollToList, listRef } =
+    usePlaylistScrollToList<TracksListData[number]>()
 
   const renderItem = usePlaylistItemRenderer({
+    backgroundColor: palette.bottomColor,
     bindRowMenu,
     buildMenuActions,
     cacheTrigger,
@@ -66,61 +70,54 @@ export const PlaylistScreen = () => {
     handlePressItem,
     isPlaying,
     progressMap,
+    textColor: palette.colors.text,
   })
 
   usePlaylistNavigationOptions({
-    headerIconColor,
+    cacheStatus,
+    isLight,
     onAddAllToPlaylist: openAddAllToPlaylist,
     playlist,
     title,
-    tracksListData,
+    tracksListData: search.allTracksData,
   })
 
   const tracksListStyles = useMemo(() => createTracksListStyles(currentTheme), [currentTheme])
   const styles = useMemo(() => createStyles(currentTheme), [currentTheme])
 
-  if (isImportingCustomPlaylist || isLoading || notFound)
-    return (
-      <BlurBackdrop routeKey={BLUR_TARGET_ROUTES.playlist}>
+  return (
+    <BlurBackdrop routeKey={pathname}>
+      {isStatusOnly ? (
         <PlaylistStatusView
           styles={styles}
           theme={currentTheme}
           statusBarStyle={statusBarStyle}
           notFound={!isImportingCustomPlaylist && notFound}
         />
-      </BlurBackdrop>
-    )
-
-  return (
-    <BlurBackdrop routeKey={BLUR_TARGET_ROUTES.playlist}>
-      <View style={styles.container}>
-        <StatusBar style={statusBarStyle} />
-        <PlaylistTrackList
-          data={tracksListData}
+      ) : (
+        <PlaylistScreenContent
+          modal={modal}
+          title={title}
+          search={search}
+          artwork={artwork}
+          listRef={listRef}
+          palette={palette}
+          theme={currentTheme}
+          dialog={renderDialog()}
           renderItem={renderItem}
-          onScroll={scrollHandler}
-          style={tracksListStyles.container}
-          ItemSeparatorComponent={PlaylistTrackSeparator}
-          emptyMessage={
-            playlist.id === FAVORITES_PLAYLIST.id ? 'В избранном пока пусто' : undefined
-          }
-          headerElement={
-            <PlaylistHeader
-              title={title}
-              artwork={artwork}
-              theme={currentTheme}
-              description={description}
-              playAllLabel={playAllLabel}
-              headerImageHeight={headerImageHeight}
-              imageOpacityStyle={imageOpacityStyle}
-              isPlayAllDisabled={playAllTarget === null}
-              onPressPlayAll={() => void handlePressPlayAll(playAllTarget ?? undefined)}
-            />
-          }
+          cacheStatus={cacheStatus}
+          description={description}
+          statusBarStyle={statusBarStyle}
+          blurhash={playlist.cover?.blurhash}
+          onHeaderLayout={handleHeaderLayout}
+          onScrollToList={handleScrollToList}
+          imageWidth={playlist.cover?.imageWidth}
+          imageHeight={playlist.cover?.imageHeight}
+          isPlayAllDisabled={playAllTarget === null}
+          listStyle={[tracksListStyles.container, screenStyles.transparentList]}
+          onPressPlayAll={() => void handlePressPlayAll(playAllTarget ?? undefined)}
         />
-        {modal}
-        {renderDialog()}
-      </View>
+      )}
     </BlurBackdrop>
   )
 }

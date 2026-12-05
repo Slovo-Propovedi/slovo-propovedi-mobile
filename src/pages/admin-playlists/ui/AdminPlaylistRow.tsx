@@ -44,6 +44,9 @@ export const AdminPlaylistRow = ({
     variant='surface'
     title={item.title}
     artwork={item.artwork}
+    blurhash={item.blurhash}
+    imageWidth={item.imageWidth}
+    imageHeight={item.imageHeight}
     subtitle={withCreatedDate(metaLabel(item.sermonsCount, item.sectionsCount), item.createdAt)}
   />
 )

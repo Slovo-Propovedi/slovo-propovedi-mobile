@@ -13,13 +13,19 @@ const MARGIN = '300px'
  */
 export const useNearViewport = (enabled: boolean) => {
   const ref = useRef<ComponentRef<typeof View>>(null)
-  const [isNear, setIsNear] = useState(!enabled)
+  // The browser without IntersectionObserver is an eager fallback: report near
+  // from the first render instead of setting it from an effect.
+  const canObserve = typeof IntersectionObserver !== 'undefined'
+  const [isNear, setIsNear] = useState(!enabled || !canObserve)
 
   useEffect(() => {
-    if (!enabled || isNear) return
+    if (!enabled || !canObserve || isNear) return
 
     const node: unknown = ref.current
-    if (typeof IntersectionObserver === 'undefined' || !(node instanceof Element)) {
+    if (!(node instanceof Element)) {
+      // Practically unreachable with react-native-web, but a ref target that is
+      // not a DOM Element keeps the eager load, mirroring the no-IO branch.
+      // eslint-disable-next-line react-hooks-extra/no-direct-set-state-in-use-effect -- eager fallback for an unobservable node
       setIsNear(true)
       return
     }
@@ -37,7 +43,7 @@ export const useNearViewport = (enabled: boolean) => {
     observer.observe(node)
 
     return () => observer.disconnect()
-  }, [enabled, isNear])
+  }, [canObserve, enabled, isNear])
 
   return { isNear, ref }
 }

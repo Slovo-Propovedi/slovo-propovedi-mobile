@@ -4,7 +4,8 @@ import { PlaylistOfflineMenuItem } from './PlaylistOfflineMenuItem'
 
 /**
  * Offline-cache menu rows for the playlist header menu: add/stop caching and
- * clear-cache, preceded by the divider that separates them from the batch rows.
+ * clear-cache, optionally preceded by the divider that separates them from the
+ * batch rows above.
  * @param props - Offline menu state and handlers.
  * @param props.allCached - Whether every playable sermon is already cached.
  * @param props.isAddAllToOfflineDisabled - Disables the add-all action (e.g. Empty playlist).
@@ -13,6 +14,7 @@ import { PlaylistOfflineMenuItem } from './PlaylistOfflineMenuItem'
  * @param props.onAddAllToOffline - Starts caching every sermon.
  * @param props.onClearCache - Clears every cached sermon of the playlist.
  * @param props.onStopCaching - Stops the running caching run.
+ * @param props.withDivider - Renders the leading divider (a group sits above).
  */
 export const PlaylistOfflineMenuItems = ({
   allCached,
@@ -22,6 +24,7 @@ export const PlaylistOfflineMenuItems = ({
   onAddAllToOffline,
   onClearCache,
   onStopCaching,
+  withDivider,
 }: {
   allCached: boolean
   isAddAllToOfflineDisabled: boolean
@@ -30,12 +33,13 @@ export const PlaylistOfflineMenuItems = ({
   onAddAllToOffline: () => void
   onClearCache: () => void
   onStopCaching: () => void
+  withDivider: boolean
 }) => {
   const { currentTheme } = useTheme()
 
   return (
     <>
-      <PlaylistMenuDivider />
+      {withDivider && <PlaylistMenuDivider />}
 
       {isCaching ? (
         <PlaylistOfflineMenuItem

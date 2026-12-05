@@ -61,6 +61,14 @@ export const usePaginatedList = <T>({
     pageSize,
   })
 
+  const applyCachedPage = useCallback(
+    (cachedPage: T[]) => {
+      applyFirstPage(cachedPage)
+      setIsLoading(false)
+    },
+    [applyFirstPage],
+  )
+
   const loadFirstPage = useCallback(async () => {
     const showSkeleton = !hasLoadedRef.current
     const generation = ++generationRef.current
@@ -83,8 +91,7 @@ export const usePaginatedList = <T>({
         isInitial: showSkeleton,
         onCached: cachedPage => {
           if (generationRef.current !== generation) return
-          applyFirstPage(cachedPage)
-          setIsLoading(false)
+          applyCachedPage(cachedPage)
         },
       })
       if (generationRef.current !== generation) return
@@ -100,7 +107,7 @@ export const usePaginatedList = <T>({
         if (showSkeleton) setIsLoading(false)
       }
     }
-  }, [applyFirstPage, cache, errorMessage, fetchPage, setLoadMoreFailed])
+  }, [applyCachedPage, applyFirstPage, cache, errorMessage, fetchPage, setLoadMoreFailed])
 
   useFocusEffect(
     useCallback(() => {

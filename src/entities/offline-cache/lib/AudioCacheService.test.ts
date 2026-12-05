@@ -5,6 +5,9 @@ import { getAudioCacheDirectory } from './getAudioCacheDirectory'
 import { inflightCache } from './inflightCache'
 import { PROGRESS_TICK_MIN_INTERVAL_MS } from './progressThrottler'
 
+const CACHE_PREFIX = 'file://cache/'
+const DOWNLOADED_FILE_URL = 'file://dl.mp3'
+
 jest.mock('expo-file-system', () => ({
   File: class MockFile {
     public constructor(_dir: unknown, fileName: string) {
@@ -91,7 +94,7 @@ describe('AudioCacheService', () => {
     test('returns file uri when file exists', async () => {
       mockFileState.exists = true
       const result = await audioCacheService.getCachedUri(EXAMPLE_URL)
-      expect(result).toContain('file://cache/')
+      expect(result).toContain(CACHE_PREFIX)
     })
   })
 
@@ -122,7 +125,7 @@ describe('AudioCacheService', () => {
     test('returns existing uri when already cached', async () => {
       mockFileState.exists = true
       const result = await audioCacheService.cacheAudio(EXAMPLE_URL)
-      expect(result).toContain('file://cache/')
+      expect(result).toContain(CACHE_PREFIX)
       expect(File.downloadFileAsync).not.toHaveBeenCalled()
     })
 
@@ -133,7 +136,7 @@ describe('AudioCacheService', () => {
       expect(File.downloadFileAsync).toHaveBeenCalled()
       expect(onProgress).toHaveBeenCalledWith(0)
       expect(onProgress).toHaveBeenCalledWith(1)
-      expect(result).toContain('file://cache/')
+      expect(result).toContain(CACHE_PREFIX)
     })
 
     describe('single-flight dedup', () => {
@@ -151,8 +154,8 @@ describe('AudioCacheService', () => {
 
         expect(p1).toBe(p2)
 
-        resolveDownload({ uri: 'file://dl.mp3' })
-        await expect(p1).resolves.toContain('file://cache/')
+        resolveDownload({ uri: DOWNLOADED_FILE_URL })
+        await expect(p1).resolves.toContain(CACHE_PREFIX)
       })
 
       test('does not re-invoke download for duplicate URL', async () => {
@@ -171,13 +174,13 @@ describe('AudioCacheService', () => {
 
         // Settle the shared download: a never-resolving promise would leave the
         // stall-guard interval from runDownloadAttempt alive past the suite.
-        resolveDownload({ uri: 'file://dl.mp3' })
-        await expect(first).resolves.toContain('file://cache/')
+        resolveDownload({ uri: DOWNLOADED_FILE_URL })
+        await expect(first).resolves.toContain(CACHE_PREFIX)
       })
 
       test('allows new download after previous completes', async () => {
         mockFileState.exists = false
-        ;(File.downloadFileAsync as jest.Mock).mockResolvedValue({ uri: 'file://dl.mp3' })
+        ;(File.downloadFileAsync as jest.Mock).mockResolvedValue({ uri: DOWNLOADED_FILE_URL })
 
         await audioCacheService.cacheAudio(EXAMPLE_URL)
         ;(File.downloadFileAsync as jest.Mock).mockClear()
@@ -193,7 +196,7 @@ describe('AudioCacheService', () => {
 
         await expect(audioCacheService.cacheAudio(EXAMPLE_URL)).rejects.toThrow('fail')
         ;(File.downloadFileAsync as jest.Mock).mockClear()
-        ;(File.downloadFileAsync as jest.Mock).mockResolvedValue({ uri: 'file://dl.mp3' })
+        ;(File.downloadFileAsync as jest.Mock).mockResolvedValue({ uri: DOWNLOADED_FILE_URL })
 
         await audioCacheService.cacheAudio(EXAMPLE_URL)
         expect(File.downloadFileAsync).toHaveBeenCalledTimes(1)
@@ -236,9 +239,9 @@ describe('AudioCacheService', () => {
         expect(cb1).toHaveBeenCalledWith(0.8)
         expect(cb2).toHaveBeenCalledWith(0.8)
 
-        resolveDownload({ uri: 'file://dl.mp3' })
+        resolveDownload({ uri: DOWNLOADED_FILE_URL })
         await expect(audioCacheService.cacheAudio(EXAMPLE_URL, cb2)).resolves.toContain(
-          'file://cache/',
+          CACHE_PREFIX,
         )
       })
     })
@@ -275,8 +278,8 @@ describe('AudioCacheService', () => {
       await expect(dying).rejects.toBeInstanceOf(CacheCancelledError)
       expect(inflightCache.get(EXAMPLE_URL)).toBeDefined()
 
-      resolveFresh({ uri: 'file://dl.mp3' })
-      await expect(fresh).resolves.toContain('file://cache/')
+      resolveFresh({ uri: DOWNLOADED_FILE_URL })
+      await expect(fresh).resolves.toContain(CACHE_PREFIX)
     })
   })
 

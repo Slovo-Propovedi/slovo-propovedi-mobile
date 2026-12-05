@@ -5,7 +5,7 @@
  * REST API сервиса «Слово.Проповеди».
  * Позволяет управлять проповедями, плейлистами, разделами, загружать файлы и работать с пользователями.
  *
- * OpenAPI spec version: 0.23.5
+ * OpenAPI spec version: 0.24.6
  */
 import * as zod from 'zod'
 
@@ -48,12 +48,13 @@ export const GetFiles200Response = zod.object({
  * @summary Получить список осиротевших файлов
  */
 export const appControllerGetOrphanedFilesQueryLimitDefault = 500
+export const appControllerGetOrphanedFilesQueryLimitMin = 1
 export const appControllerGetOrphanedFilesQueryLimitMax = 5000
 
 export const AppControllerGetOrphanedFilesQueryParams = zod.object({
   limit: zod
     .int()
-    .min(1)
+    .min(appControllerGetOrphanedFilesQueryLimitMin)
     .max(appControllerGetOrphanedFilesQueryLimitMax)
     .default(appControllerGetOrphanedFilesQueryLimitDefault)
     .describe(

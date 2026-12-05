@@ -275,9 +275,7 @@ describe('usePlaybackProgressSaver', () => {
       seedAtoms({ duration: 120000, isPlaying: true, position: 30000 })
     })
 
-    await act(async () => {
-      unmount()
-    })
+    await unmount()
 
     mockFlushHistoryProgress.mockClear()
 

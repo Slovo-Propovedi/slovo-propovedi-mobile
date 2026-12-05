@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react-native'
 import { Text as MockText } from 'react-native'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
+import { COLORS } from 'shared/ui/theme'
 import { PlayingStatusOrChacheIcon } from './PlayingStatusOrChacheIcon'
 
 const mockIconSpy = jest.fn()
@@ -154,5 +155,52 @@ describe('<PlayingStatusOrChacheIcon>', () => {
 
     expectIconRendered(PLAY_ICON)
     expectIconNotRendered(CLOUD_DOWNLOAD_ICON)
+  })
+
+  test('keeps the white glyph when no palette colors are handed in', async () => {
+    await renderWithProviders(
+      <PlayingStatusOrChacheIcon
+        isPlaying={false}
+        theme={mockTheme}
+        isAudioPlaying={false}
+        isSermonCachingEnabled={true}
+      />,
+    )
+
+    expect(mockIconSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ color: COLORS.white, name: CLOUD_DOWNLOAD_ICON }),
+    )
+  })
+
+  test('paints the cache glyph with the palette background color', async () => {
+    await renderWithProviders(
+      <PlayingStatusOrChacheIcon
+        isPlaying={false}
+        theme={mockTheme}
+        isAudioPlaying={false}
+        isSermonCachingEnabled={true}
+        badgeColors={{ background: '#ffffff', icon: '#123456' }}
+      />,
+    )
+
+    expect(mockIconSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ color: '#123456', name: CLOUD_DOWNLOAD_ICON }),
+    )
+  })
+
+  test('paints the play glyph with the palette background color', async () => {
+    await renderWithProviders(
+      <PlayingStatusOrChacheIcon
+        isPlaying={true}
+        theme={mockTheme}
+        isAudioPlaying={false}
+        isSermonCachingEnabled={true}
+        badgeColors={{ background: '#1a1a1a', icon: '#ffffff' }}
+      />,
+    )
+
+    expect(mockIconSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ color: '#ffffff', name: PLAY_ICON }),
+    )
   })
 })

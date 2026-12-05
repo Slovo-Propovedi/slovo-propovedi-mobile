@@ -31,6 +31,9 @@ export const AdminSermonRow = ({
     variant='surface'
     title={item.title}
     artwork={item.artwork}
+    blurhash={item.cover?.blurhash}
+    imageWidth={item.cover?.imageWidth}
+    imageHeight={item.cover?.imageHeight}
     subtitle={withCreatedDate(sermonSubtitle(item), item.createdAt)}
     badges={
       <SermonBadges

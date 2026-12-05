@@ -33,7 +33,11 @@ export const PlaylistDetailSermonRow = ({
       title={item.title}
       isActive={isActive}
       subtitle={subtitle}
+      artwork={item.artwork}
       dragLabel={DRAG_LABEL}
+      blurhash={item.cover?.blurhash}
+      imageWidth={item.cover?.imageWidth}
+      imageHeight={item.cover?.imageHeight}
     />
   )
 }

@@ -10,6 +10,7 @@ export { AdminContentSkeleton } from './admin-skeleton'
 export { AdminShellSkeleton } from './admin-skeleton'
 export { CollapsibleSection } from './collapsible-section/CollapsibleSection'
 export { CoverImage } from './cover-image/cover-image'
+export { getThumbnailUri } from './cover-image/getThumbnailUri'
 export { DropOverlay } from './drop-overlay/DropOverlay'
 export { EmptyState } from './empty-state'
 export { BlurBackdrop } from './glass/BlurBackdrop'
@@ -17,10 +18,13 @@ export { BlurTargetProvider } from './glass/BlurTargetProvider'
 export { BLUR_TARGET_ROUTES } from './glass/blurTargets'
 export { createGlassStyles, getGlassBorder, getGlassFill, GLASS } from './glass/glass'
 export { GlassIsland } from './glass/GlassIsland'
+export { GlassPill, type GlassPillShape } from './glass/GlassPill'
 export { GlassSurface } from './glass/GlassSurface'
 export { usePageBlurTarget } from './glass/usePageBlurTarget'
+export { IconButton } from './icon-button/IconButton'
 export { ListItemSize } from './list-item/list-item.types'
 export { useMarqueeCycle } from './marquee-text/marquee-cycle'
+export { EdgeFadeContainer } from './marquee-text/text-edge-fade'
 export { MovingText } from './MovingText'
 export { AVATAR_CONTENT_SIZE_RATIO, PlaylistLetterAvatar } from './PlaylistLetterAvatar'
 export { REFRESH_MIN_INTERVAL_MS } from './refresh-control/pull-to-refresh.lib'
@@ -29,6 +33,8 @@ export { createRefreshControl } from './refresh-control/refresh-control'
 export { RefreshButton } from './refresh-control/RefreshButton'
 export { RefreshContext } from './refresh-control/refreshContext'
 export { ScreenTitleRow } from './screen-title/ScreenTitleRow'
+export { WideTopActions } from './screen-title/WideTopActions'
+export { useSliderLayoutBase } from './slider/lib/useSliderLayoutBase'
 export { Slider } from './slider/slider'
 export { SliderItemTextBackgroundStyle } from './slider/slider-item-text/slider-item-text.types'
 export {
@@ -37,9 +43,14 @@ export {
   SliderItemTransform,
   WhereIsSlideTitleLocated,
 } from './slider/slider-item/slider-item.types'
-export { getSliderCardLayout, getSliderLayoutViewport } from './slider/slider-layout.lib'
+export {
+  getSliderCardLayout,
+  getSliderLayoutViewport,
+  SLIDER_REST_INSET,
+} from './slider/slider-layout.lib'
 export { TimecodedText } from './TimecodedText'
 export { Toast } from './toast/Toast'
+export { buildToggleColors } from './toggle/buildToggleColors'
 export {
   OnPressTouchableListItem,
   TouchableListItem,

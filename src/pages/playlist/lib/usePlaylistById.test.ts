@@ -1,13 +1,37 @@
+import AsyncStorage from '@react-native-async-storage/async-storage'
 import { createCtx } from '@reatom/framework'
 import { act } from '@testing-library/react-native'
 import { type ReactNode } from 'react'
-import { type PlaylistData } from 'entities/playlist'
+import {
+  buildSermonIndex,
+  forgetPlaylistHandoff,
+  type PlaylistData,
+  playlistHandoffAtom,
+  writeCachedPlaylist,
+} from 'entities/playlist'
 import { dynamicSectionsAtom, type SectionData } from 'entities/section'
 import { renderHookWithProviders } from 'shared/mocks/renderWithProviders'
 import { usePlaylistById } from './usePlaylistById'
 
+const CUSTOM_PLAYLIST_ID = 'custom-abcdef012345'
+
 const mockResolvePlaylistFromCache = jest.fn()
 const mockResolvePlaylistFromApi = jest.fn()
+
+// eslint-disable-next-line sonarjs/no-duplicate-string -- module id is unavoidable here
+jest.mock('entities/playlist', () => {
+  const actual = jest.requireActual('entities/playlist')
+  return {
+    ...actual,
+    buildSermonIndex: jest.fn(actual.buildSermonIndex),
+    forgetPlaylistHandoff: jest.fn(actual.forgetPlaylistHandoff),
+    writeCachedPlaylist: jest.fn(actual.writeCachedPlaylist),
+  }
+})
+
+const mockedBuildSermonIndex = jest.mocked(buildSermonIndex)
+const mockedForgetPlaylistHandoff = jest.mocked(forgetPlaylistHandoff)
+const mockedWriteCachedPlaylist = jest.mocked(writeCachedPlaylist)
 
 jest.mock('shared/ui/theme/ThemeContext/ThemeProvider', () => ({
   ThemeProvider: ({ children }: { children: ReactNode }) => children,
@@ -73,8 +97,9 @@ const makeSection = (playlists: PlaylistData[]): SectionData => ({
 })
 
 describe('usePlaylistById', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     jest.clearAllMocks()
+    await AsyncStorage.clear()
   })
 
   test('calls cache first and network only after a cache miss', async () => {
@@ -315,7 +340,7 @@ describe('usePlaylistById', () => {
     mockResolvePlaylistFromCache.mockResolvedValue(undefined)
     mockResolvePlaylistFromApi.mockResolvedValue(undefined)
 
-    const { result } = await renderHookWithProviders(() => usePlaylistById('custom-abcdef012345'))
+    const { result } = await renderHookWithProviders(() => usePlaylistById(CUSTOM_PLAYLIST_ID))
     await act(async () => {})
 
     expect(result.current.playlist).toBeUndefined()
@@ -327,14 +352,14 @@ describe('usePlaylistById', () => {
     const ctx = createLoadedCtx()
     myPlaylistsAtom(ctx, [
       { id: FAVORITES_PLAYLIST.id, sermonIds: [], sermons: [], title: FAVORITES_PLAYLIST.title },
-      { id: 'custom-abcdef012345', sermonIds: ['s1'], sermons: [], title: 'Импортированный' },
+      { id: CUSTOM_PLAYLIST_ID, sermonIds: ['s1'], sermons: [], title: 'Импортированный' },
     ])
 
-    const { result } = await renderHookWithProviders(() => usePlaylistById('custom-abcdef012345'), {
+    const { result } = await renderHookWithProviders(() => usePlaylistById(CUSTOM_PLAYLIST_ID), {
       ctx,
     })
 
-    expect(result.current.playlist?.id).toBe('custom-abcdef012345')
+    expect(result.current.playlist?.id).toBe(CUSTOM_PLAYLIST_ID)
     expect(result.current.isLoading).toBe(false)
     expect(result.current.notFound).toBe(false)
     expect(mockResolvePlaylistFromCache).not.toHaveBeenCalled()
@@ -353,5 +378,143 @@ describe('usePlaylistById', () => {
     expect(result.current.isLoading).toBe(false)
     expect(result.current.notFound).toBe(true)
     expect(result.current.playlist).toBeUndefined()
+  })
+
+  test('renders the navigation handoff on the first frame without resolving again', async () => {
+    const ctx = createLoadedCtx()
+    const handoff = { ...PLAYLIST_1, title: 'From handoff' }
+    playlistHandoffAtom(ctx, { [PLAYLIST_1.id]: handoff })
+
+    const { result } = await renderHookWithProviders(() => usePlaylistById(PLAYLIST_1.id), { ctx })
+
+    expect(result.current.playlist).toBe(handoff)
+    expect(result.current.isLoading).toBe(false)
+    expect(result.current.notFound).toBe(false)
+
+    await act(async () => {})
+    expect(mockResolvePlaylistFromCache).not.toHaveBeenCalled()
+    expect(mockResolvePlaylistFromApi).not.toHaveBeenCalled()
+  })
+
+  test('prefers the handoff over the sections tier', async () => {
+    const ctx = createLoadedCtx()
+    const handoff = { ...PLAYLIST_1, title: 'From handoff' }
+    playlistHandoffAtom(ctx, { [PLAYLIST_1.id]: handoff })
+    dynamicSectionsAtom(ctx, [makeSection([PLAYLIST_1_SECTIONS])])
+
+    const { result } = await renderHookWithProviders(() => usePlaylistById(PLAYLIST_1.id), { ctx })
+
+    expect(result.current.playlist).toBe(handoff)
+  })
+
+  test('forgets the handoff entry when the resolution confirms notFound', async () => {
+    const ctx = createLoadedCtx()
+    mockResolvePlaylistFromCache.mockResolvedValue(undefined)
+    mockResolvePlaylistFromApi.mockResolvedValue(undefined)
+
+    const { result, unmount } = await renderHookWithProviders(
+      () => usePlaylistById(PLAYLIST_1.id),
+      {
+        ctx,
+      },
+    )
+    await act(async () => {})
+
+    expect(result.current.notFound).toBe(true)
+    expect(mockedForgetPlaylistHandoff).toHaveBeenCalledWith(ctx, PLAYLIST_1.id)
+
+    await unmount()
+
+    // The subsequent open has no handoff short-circuit and takes the normal chain.
+    mockResolvePlaylistFromApi.mockResolvedValue(PLAYLIST_1)
+    const reopened = await renderHookWithProviders(() => usePlaylistById(PLAYLIST_1.id), { ctx })
+    await act(async () => {})
+
+    expect(reopened.result.current.playlist).toBe(PLAYLIST_1)
+    expect(mockResolvePlaylistFromCache).toHaveBeenCalledTimes(2)
+  })
+
+  test('does not re-resolve after the playlist is already resolved', async () => {
+    const ctx = createLoadedCtx()
+    mockResolvePlaylistFromCache.mockResolvedValue(PLAYLIST_1)
+
+    const { result } = await renderHookWithProviders(() => usePlaylistById(PLAYLIST_1.id), { ctx })
+    await act(async () => {})
+    expect(result.current.playlist).toBe(PLAYLIST_1)
+    expect(mockResolvePlaylistFromCache).toHaveBeenCalledTimes(1)
+
+    // Simulate a tab-return effect wave: the sections dependency flips twice.
+    await act(async () => {
+      dynamicSectionsAtom(ctx, [makeSection([PLAYLIST_1_SECTIONS])])
+    })
+    await act(async () => {
+      dynamicSectionsAtom(ctx, [])
+    })
+
+    expect(mockResolvePlaylistFromCache).toHaveBeenCalledTimes(1)
+    expect(mockResolvePlaylistFromApi).not.toHaveBeenCalled()
+    expect(result.current.playlist).toBe(PLAYLIST_1)
+  })
+
+  test('does not build the sermon index for a server playlist', async () => {
+    mockResolvePlaylistFromCache.mockResolvedValue(undefined)
+    mockResolvePlaylistFromApi.mockResolvedValue(PLAYLIST_1)
+
+    await renderHookWithProviders(() => usePlaylistById(PLAYLIST_1.id), {
+      ctx: createLoadedCtx(),
+    })
+    await act(async () => {})
+
+    expect(mockedBuildSermonIndex).not.toHaveBeenCalled()
+  })
+
+  test('opens from the per-id cache and revalidates in the background', async () => {
+    const ctx = createLoadedCtx()
+    const cached = { ...PLAYLIST_1, title: 'Cached snapshot' }
+    await writeCachedPlaylist(ctx, cached)
+    mockedWriteCachedPlaylist.mockClear()
+    let resolveApi!: (playlist?: PlaylistData) => void
+    mockResolvePlaylistFromApi.mockReturnValue(
+      new Promise<PlaylistData | undefined>(resolve => {
+        resolveApi = resolve
+      }),
+    )
+
+    const { result } = await renderHookWithProviders(() => usePlaylistById(PLAYLIST_1.id), { ctx })
+    await act(async () => {})
+
+    expect(result.current.playlist).toBe(cached)
+    expect(mockResolvePlaylistFromCache).not.toHaveBeenCalled()
+
+    await act(async () => {
+      resolveApi(PLAYLIST_2)
+    })
+
+    expect(result.current.playlist).toBe(PLAYLIST_2)
+    expect(mockedWriteCachedPlaylist).toHaveBeenCalledWith(ctx, PLAYLIST_2)
+  })
+
+  test('keeps the per-id cache when the background revalidation fails', async () => {
+    const ctx = createLoadedCtx()
+    const cached = { ...PLAYLIST_1, title: 'Cached snapshot' }
+    await writeCachedPlaylist(ctx, cached)
+    mockResolvePlaylistFromApi.mockResolvedValue(undefined)
+
+    const { result } = await renderHookWithProviders(() => usePlaylistById(PLAYLIST_1.id), { ctx })
+    await act(async () => {})
+
+    expect(result.current.playlist).toBe(cached)
+    expect(result.current.notFound).toBe(false)
+  })
+
+  test('writes the per-id cache after a successful API resolution', async () => {
+    const ctx = createLoadedCtx()
+    mockResolvePlaylistFromCache.mockResolvedValue(undefined)
+    mockResolvePlaylistFromApi.mockResolvedValue(PLAYLIST_1)
+
+    await renderHookWithProviders(() => usePlaylistById(PLAYLIST_1.id), { ctx })
+    await act(async () => {})
+
+    expect(mockedWriteCachedPlaylist).toHaveBeenCalledWith(ctx, PLAYLIST_1)
   })
 })

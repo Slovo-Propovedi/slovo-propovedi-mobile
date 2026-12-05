@@ -1,21 +1,9 @@
-import { BAR_SIDE_INSET, CONTENT_COLUMN_WIDTH } from 'shared/ui/layout'
+import { CONTENT_COLUMN_WIDTH } from 'shared/ui/layout'
 import { MIN_TOUCH_TARGET, RADIUSES } from 'shared/ui/theme'
-import { CAPSULE_HORIZONTAL_OVERHANG } from '../lib/getIslandStyle'
 
 const TAB_LABEL_BOTTOM = 4
 
 export const styles = {
-  // Background layer of the active tab highlight; its opacity follows the morph
-  // so the collapsed circle never shows the capsule. Overhanging the slot keeps
-  // the active label away from the rounded capsule ends.
-  capsule: {
-    borderRadius: RADIUSES.round,
-    bottom: 0,
-    left: -CAPSULE_HORIZONTAL_OVERHANG,
-    position: 'absolute' as const,
-    right: -CAPSULE_HORIZONTAL_OVERHANG,
-    top: 0,
-  },
   circleButton: {
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
@@ -38,40 +26,74 @@ export const styles = {
     right: 0,
     zIndex: 10,
   },
+  // Wide layout: the chrome floats at the top of the screen. No `bottom` here —
+  // setting both edges would stretch the container.
+  floatingContainerTop: {
+    alignItems: 'center' as const,
+    left: 0,
+    position: 'absolute' as const,
+    right: 0,
+    zIndex: 10,
+  },
   floatingIsland: {
     borderRadius: RADIUSES.round,
     // No static height: the animated morph style (getIslandStyle) owns it. A
     // static height in the same style array shadows the animated property on
-    // device/web, pinning the expanded island to the collapsed 64.
+    // device/web, pinning the expanded island to the collapsed 48.
     // Floating chrome stays a centered 600px column on wide screens (tablets, desktop-web).
     maxWidth: CONTENT_COLUMN_WIDTH,
-    overflow: 'hidden' as const,
+    // No overflow here: the glass surface clips itself, and the tab content is
+    // clipped by islandContent below. A host-level clip is the Safari-fragile
+    // pattern (Issue #152) and is unnecessary.
+  },
+  // Wide: raise only the floating pill, not the full-width row (user feedback 2026-11-27).
+  floatingIslandElevated: {
+    elevation: 12,
   },
   islandContent: {
-    alignItems: 'center' as const,
+    // The clip lives on the content wrapper, not the island host (Issue #152):
+    // on iPad Safari the slot animated styles can freeze at the expanded
+    // geometry mid-morph, and a host-level overflow+border-radius fails to
+    // clip composited children — the frozen tabs then paint outside the pill.
+    borderRadius: RADIUSES.round,
     flex: 1,
-    flexDirection: 'row' as const,
     height: '100%' as const,
+    overflow: 'hidden' as const,
+    position: 'relative' as const,
   },
   // Fixed-height row keeps the measured tab-bar height stable across the morph;
-  // only the island inside it changes width.
-  // Positioned with zIndex 1 so the row paints above the z-auto shade on web:
-  // there the positioned shade would otherwise win the CSS step-8 paint order
-  // over this static row (document order only ranks positioned siblings), and
-  // the shade would composite over the island glass. SearchIslandMorph (zIndex
-  // 20) and the pill's later subtree (zIndex 300) stay above.
+  // only the island inside it changes width. The island anchors to the content
+  // box's bottom edge so its silhouette sits on the bottom padding line
+  // (Issue #153), never floating above it by the leftover centering space.
+  // The horizontal padding is NOT static: useRowInsetStyle animates it between
+  // the expanded and the one-line side insets (longhand paddings only — an
+  // animated paddingHorizontal never reaches the web DOM).
+  // zIndex 1 keeps the row above the z-auto screens on web (document order only
+  // ranks positioned siblings); SearchIslandMorph (zIndex 20) and the pill's
+  // later subtree (zIndex 300) stay above.
   islandsRow: {
-    alignItems: 'center' as const,
-    // Поднятый ряд рисует острова над контентом экранов; сама подложка
-    // (первый ребёнок контейнера) остаётся плоской и не композитится над пилюлей.
-    elevation: 12,
+    alignItems: 'flex-end' as const,
     flexDirection: 'row' as const,
     justifyContent: 'space-between' as const,
     maxWidth: CONTENT_COLUMN_WIDTH,
-    paddingHorizontal: BAR_SIDE_INSET,
     position: 'relative' as const,
     width: '100%' as const,
     zIndex: 1,
+  },
+  // Compact layout: the raised row draws the tab island AND the separate search
+  // circle above the screen content in one layer. Wide uses floatingIslandElevated
+  // instead — see the comment there.
+  islandsRowElevated: {
+    elevation: 12,
+  },
+  // The slot row carries the animated horizontal inset: keeping it out of the
+  // clipping wrapper gives the absolute traveling capsule the same coordinate
+  // origin on native and web (Yoga offsets absolute children by parent padding,
+  // CSS does not).
+  slotsRow: {
+    alignItems: 'center' as const,
+    flex: 1,
+    flexDirection: 'row' as const,
   },
   tabButton: {
     flex: 1,

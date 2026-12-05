@@ -1,6 +1,7 @@
 import { memo, type ReactNode } from 'react'
 import { Platform, type StyleProp, Text, View, type ViewStyle } from 'react-native'
 import { MovingText } from 'shared/ui'
+import { useLayoutBaseWidth } from 'shared/ui/layout'
 import { PressableButton } from 'shared/ui/pressable-button'
 import { useTheme } from 'shared/ui/theme'
 import { ListItemArtwork } from './ListItemArtwork'
@@ -21,8 +22,11 @@ const ListItemBaseComponent = ({
   artwork,
   artworkNode,
   badges,
+  blurhash,
   drag,
   dragLabel = DEFAULT_DRAG_LABEL,
+  imageHeight,
+  imageWidth,
   isActive = false,
   movingTitle = false,
   onLongPress,
@@ -36,8 +40,14 @@ const ListItemBaseComponent = ({
   artwork?: null | string
   artworkNode?: ReactNode
   badges?: ReactNode
+  /** BlurHash placeholder shown while the artwork loads. */
+  blurhash?: null | string
   drag?: () => void
   dragLabel?: string
+  /** Original cover image height; decodes the placeholder at the source aspect. */
+  imageHeight?: null | number
+  /** Original cover image width; decodes the placeholder at the source aspect. */
+  imageWidth?: null | number
   isActive?: boolean
   movingTitle?: boolean
   onLongPress?: () => void
@@ -49,7 +59,8 @@ const ListItemBaseComponent = ({
   variant?: ListItemVariant
 }) => {
   const { currentTheme } = useTheme()
-  const styles = createListItemBaseStyles(currentTheme)
+  const baseWidth = useLayoutBaseWidth()
+  const styles = createListItemBaseStyles(currentTheme, baseWidth)
   const isSurface = variant === 'surface'
   const titleStyle = isSurface ? styles.surfaceTitle : styles.cardTitle
   const subtitleStyle = isSurface ? styles.surfaceSubtitle : styles.cardSubtitle
@@ -58,7 +69,15 @@ const ListItemBaseComponent = ({
     <View style={isSurface ? styles.body : styles.cardBody}>
       <View style={styles.header}>
         {artworkNode ??
-          (artwork == null ? null : <ListItemArtwork uri={artwork} variant={variant} />)}
+          (artwork == null ? null : (
+            <ListItemArtwork
+              uri={artwork}
+              variant={variant}
+              blurhash={blurhash}
+              imageWidth={imageWidth}
+              imageHeight={imageHeight}
+            />
+          ))}
         <View style={styles.texts}>
           {movingTitle ? (
             <MovingText text={title} style={titleStyle} />

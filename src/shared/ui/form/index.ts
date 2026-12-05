@@ -1,6 +1,7 @@
 export { CheckboxField } from './CheckboxField'
 export { EditableUrlField } from './EditableUrlField'
 export { FormField } from './FormField'
+export { useFormFieldScroll } from './formFieldScrollContext'
 export { FormGroupTitle } from './FormGroupTitle'
 export { FormScrollView } from './FormScrollView'
 export { FormSubmitContext } from './formSubmitContext'

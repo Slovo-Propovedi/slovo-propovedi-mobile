@@ -1,4 +1,10 @@
-import { ActivityIndicator, type StyleProp, View, type ViewStyle } from 'react-native'
+import {
+  ActivityIndicator,
+  type OpaqueColorValue,
+  type StyleProp,
+  View,
+  type ViewStyle,
+} from 'react-native'
 import { useTheme } from 'shared/ui/theme'
 import { PlayerControlButton } from '../control-button/control-button'
 import { PlayerControlButtonType } from '../control-button/control-button.types'
@@ -7,21 +13,27 @@ import { playerControlsStyles as styles } from './PlayerControls.styles'
 import { type ControlsNames, type PlayerControlsSize } from './PlayerControls.types'
 
 export const DefaultControls = ({
+  color,
   excludeButtons,
   hasCurrentAudio,
   isBuffering,
   isPlaying,
   isTrackButtonDisabled,
+  prevNextSize,
   size,
   style,
   togglePlay,
   toggleTrack,
 }: {
+  /** Shared tint of the prev/play/next glyphs; omitted keeps the button's default black. */
+  color?: OpaqueColorValue | string
   excludeButtons?: ControlsNames[]
   hasCurrentAudio: boolean
   isBuffering: boolean
   isPlaying: boolean
   isTrackButtonDisabled: boolean
+  /** Optional prev/next glyph size; defaults to the base size (play stays 2×). */
+  prevNextSize?: number
   size: PlayerControlsSize
   style?: StyleProp<ViewStyle>
   togglePlay: () => Promise<void>
@@ -35,7 +47,8 @@ export const DefaultControls = ({
     <View testID='controls-container' style={[styles.controlsContainer, style]}>
       {!excludedButtons[PlayerControlButtonType.Prev] && (
         <PlayerControlButton
-          size={size}
+          color={color}
+          size={prevNextSize ?? size}
           isDisabled={isTrackButtonDisabled}
           type={PlayerControlButtonType.Prev}
           onPress={() => void toggleTrack('prev')}
@@ -51,6 +64,7 @@ export const DefaultControls = ({
           </View>
         ) : (
           <PlayerControlButton
+            color={color}
             size={size * 2}
             onPress={togglePlay}
             isDisabled={!hasCurrentAudio}
@@ -59,7 +73,8 @@ export const DefaultControls = ({
         ))}
       {!excludedButtons[PlayerControlButtonType.Next] && (
         <PlayerControlButton
-          size={size}
+          color={color}
+          size={prevNextSize ?? size}
           isDisabled={isTrackButtonDisabled}
           type={PlayerControlButtonType.Next}
           onPress={() => void toggleTrack('next')}

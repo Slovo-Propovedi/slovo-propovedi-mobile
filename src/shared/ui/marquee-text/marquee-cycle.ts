@@ -8,6 +8,8 @@ import { type SharedValue, useSharedValue } from 'react-native-reanimated'
  * them.
  */
 export interface MarqueeCycle {
+  /** True while the leading row itself overflows. A follower only runs its own clock while this is false (the leader is genuinely static, not merely paused between cycles). */
+  leaderOverflows: SharedValue<boolean>
   /** Leader speed in milliseconds per pixel; 0 while the leader is static. */
   msPerPx: SharedValue<number>
   /** The follower's measured loop distance in px (its textWidth + REPEAT_SPACER); 0 while the follower does not overflow or has not measured yet. Written by the follower, read by the leader's frame step; mirrors follower measurement, so resetMarqueeCycle deliberately leaves it alone. */
@@ -46,6 +48,7 @@ export const publishMarqueePhase = (
 }
 
 export const useMarqueeCycle = (): MarqueeCycle => {
+  const leaderOverflows = useSharedValue(false)
   const msPerPx = useSharedValue(0)
   const partnerLoopDistance = useSharedValue(0)
   const scrollElapsed = useSharedValue(0)
@@ -55,7 +58,7 @@ export const useMarqueeCycle = (): MarqueeCycle => {
   // useSharedValue identities are stable for the component lifetime, so the
   // cycle object is stable too — memoised consumers do not re-render.
   return useMemo(
-    () => ({ msPerPx, partnerLoopDistance, scrollElapsed, scrollMs, startToken }),
-    [msPerPx, partnerLoopDistance, scrollElapsed, scrollMs, startToken],
+    () => ({ leaderOverflows, msPerPx, partnerLoopDistance, scrollElapsed, scrollMs, startToken }),
+    [leaderOverflows, msPerPx, partnerLoopDistance, scrollElapsed, scrollMs, startToken],
   )
 }

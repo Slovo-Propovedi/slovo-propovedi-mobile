@@ -1,12 +1,12 @@
 import { View } from 'react-native'
-import { TracksListItem } from 'entities/track-list'
+import { TracksListSkeleton } from 'entities/track-list'
 
 const SKELETON_ROWS = 6
 
-export const SearchResultsSkeleton = () => (
-  <View>
-    {Array.from({ length: SKELETON_ROWS }, (_, index) => (
-      <TracksListItem.Skeleton key={index} />
-    ))}
+// Skeleton rows carry the same gutter margin as the real rows, so the wrapper
+// adds no horizontal padding of its own.
+export const SearchResultsSkeleton = ({ rowGutter }: { rowGutter?: number }) => (
+  <View testID='search-results-skeleton'>
+    <TracksListSkeleton rowGutter={rowGutter} rowCount={SKELETON_ROWS} />
   </View>
 )

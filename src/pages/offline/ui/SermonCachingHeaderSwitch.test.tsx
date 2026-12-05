@@ -5,6 +5,7 @@ import { Platform } from 'react-native'
 import { sermonCachingEnabledAtom, setSermonCachingEnabled } from 'entities/offline-cache'
 import { renderWithProviders } from 'shared/mocks'
 import { COLORS, LightTheme, withAlpha } from 'shared/ui/theme'
+import { ON_TRACK_OPACITY } from 'shared/ui/toggle/buildToggleColors'
 import type * as OfflineCache from 'entities/offline-cache'
 import { cancelDownloadsAndClearCache } from '../lib/cancelDownloadsAndClearCache'
 import { SermonCachingHeaderSwitch, TOGGLE_SETTLE_MS } from './SermonCachingHeaderSwitch'
@@ -43,7 +44,6 @@ const mockedCancelDownloadsAndClearCache = jest.mocked(cancelDownloadsAndClearCa
 
 const SWITCH_LABEL = 'Кеширование проповедей'
 const SERMON_CACHING_KEY = 'sermon_caching_enabled'
-const ON_TRACK_OPACITY = 0.35
 // Derived from the same theme value `useTheme` hands the component above.
 const THEMED_PRIMARY = LightTheme.primary
 const THEMED_ON_TRACK = withAlpha(THEMED_PRIMARY, ON_TRACK_OPACITY)

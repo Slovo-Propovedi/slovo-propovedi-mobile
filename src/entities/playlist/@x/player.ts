@@ -1,1 +1,1 @@
-export { type PlaylistData, playlistDataSchema } from '../model'
+export { type PlaylistData, playlistDataSchema } from '../lib/playlistDataSchema'

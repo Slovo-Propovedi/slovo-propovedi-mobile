@@ -1,8 +1,24 @@
 import { fireEvent, screen } from '@testing-library/react-native'
 import { Pressable, StyleSheet, Text } from 'react-native'
 import { renderWithProviders } from '../../mocks'
+import { useFormFieldScroll } from './formFieldScrollContext'
 import { FormScrollView } from './FormScrollView'
 import { useFormSubmit } from './formSubmitContext'
+
+jest.mock('../inset-sync/InsetSyncView', () => {
+  const actual = jest.requireActual('../inset-sync/InsetSyncView')
+  const { Text: MockText } = jest.requireActual('react-native')
+
+  return {
+    ...actual,
+    InsetSyncView: ({ children, edges }: { children: React.ReactNode; edges?: string[] }) => (
+      <>
+        <MockText>{`INSET_EDGES:${(edges ?? []).join('|')}`}</MockText>
+        {children}
+      </>
+    ),
+  }
+})
 
 let mockBottomInset = 0
 
@@ -30,6 +46,12 @@ const SubmitConsumer = () => {
   )
 }
 
+const FocusConsumer = () => {
+  const scrollFieldIntoView = useFormFieldScroll()
+
+  return <Text>{scrollFieldIntoView ? 'wired' : 'inert'}</Text>
+}
+
 describe('<FormScrollView>', () => {
   test('publishes onSubmit to child fields', async () => {
     const onSubmit = jest.fn()
@@ -53,6 +75,16 @@ describe('<FormScrollView>', () => {
     )
 
     expect(getByText('inert')).toBeTruthy()
+  })
+
+  test('publishes the keyboard scroll handler to child fields', async () => {
+    const { getByText } = await renderWithProviders(
+      <FormScrollView>
+        <FocusConsumer />
+      </FormScrollView>,
+    )
+
+    expect(getByText('wired')).toBeTruthy()
   })
 
   test('adds the bottom safe-area inset to the consumer bottom padding', async () => {
@@ -85,5 +117,15 @@ describe('<FormScrollView>', () => {
     } finally {
       mockBottomInset = 0
     }
+  })
+
+  test('wraps the body in the lateral-only inset wrapper', async () => {
+    const { getByText } = await renderWithProviders(
+      <FormScrollView>
+        <SubmitConsumer />
+      </FormScrollView>,
+    )
+
+    expect(getByText('INSET_EDGES:left|right')).toBeTruthy()
   })
 })

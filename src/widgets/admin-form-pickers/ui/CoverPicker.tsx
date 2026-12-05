@@ -1,40 +1,46 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useState } from 'react'
 import { ActivityIndicator, Text, View } from 'react-native'
+import { type APITypes } from 'shared/api'
 import { CoverImage } from 'shared/ui'
 import { EditableUrlField } from 'shared/ui/form'
 import { IconButton } from 'shared/ui/icon-button'
-import { useTheme } from 'shared/ui/theme'
-import { TouchableItem } from 'shared/ui/touchable-item'
-import { getFileKindLibraryIcon } from '../lib/fileKinds'
-import { useAdminFiles } from '../lib/useAdminFiles'
+import { COLORS, useTheme } from 'shared/ui/theme'
+import { type CoverChange, useCoverAttach } from '../lib/useCoverAttach'
 import { useFileUpload } from '../lib/useFileUpload'
-import { FileLibraryModal } from './FileLibraryModal'
+import { CoverPickerModal } from './CoverPickerModal'
 import { styles } from './styles'
 
-const PICK_LABEL = 'Выбрать из библиотеки'
+const PICK_LABEL = 'Выбрать обложку'
 const UPLOAD_LABEL = 'Загрузить изображение'
-const LIBRARY_TITLE = 'Библиотека изображений'
+const REMOVE_LABEL = 'Убрать обложку'
 const KIND = 'image'
 
-// Выбор обложки: ручной ввод URL, галерея изображений из библиотеки файлов и
-// загрузка нового изображения (multipart с прогрессом).
+// Выбор обложки: ручной URL, поиск существующих обложек (label/fileName),
+// загрузка нового изображения и удаление привязанной обложки. Выбор из поиска
+// только подставляет `coverId` и `artwork` без запросов; загрузка создаёт/находит
+// обложку автоматически (`POST /covers`, идемпотентно по fileName).
 export const CoverPicker = ({
+  cover,
+  coverId,
   onChange,
   value,
 }: {
-  onChange: (value: string) => void
+  cover: APITypes.CoverDto | null
+  coverId: null | string
+  onChange: (change: CoverChange) => void
   value: string
 }) => {
   const { currentTheme } = useTheme()
   const [isOpen, setIsOpen] = useState(false)
-  const { files, isError, isLoading } = useAdminFiles(KIND)
-  const { error, isUploading, pickAndUpload, progress } = useFileUpload(KIND, onChange)
-
-  const selectFile = (url: string) => {
-    onChange(url)
-    setIsOpen(false)
-  }
+  const { attachCover, error: coverError, isResolving } = useCoverAttach(onChange)
+  const {
+    error: uploadError,
+    isUploading,
+    pickAndUpload,
+    progress,
+  } = useFileUpload(KIND, uploaded => void attachCover(uploaded.fileName, uploaded.fileUrl))
+  const error = coverError ?? uploadError
 
   return (
     <View>
@@ -42,27 +48,35 @@ export const CoverPicker = ({
         <CoverImage
           eager
           uri={value}
+          blurhash={cover?.blurhash}
           style={styles.coverPreview}
+          imageWidth={cover?.imageWidth}
+          imageHeight={cover?.imageHeight}
           imageStyle={styles.coverPreview}
-        />
+        >
+          {coverId !== null ? (
+            <IconButton
+              style={styles.removeOverlay}
+              accessibilityLabel={REMOVE_LABEL}
+              Icon={<Ionicons size={20} name='trash-outline' color={COLORS.white} />}
+              onPress={() => onChange({ artwork: value, cover: null, coverId: null })}
+            />
+          ) : null}
+        </CoverImage>
       ) : null}
       <EditableUrlField
         value={value}
         label='Обложка (URL)'
         placeholder='https://…'
-        onChangeText={onChange}
+        onChangeText={artwork => onChange({ artwork, cover: null, coverId: null })}
         actions={
           <View style={styles.fieldActions}>
             <IconButton
-              accessibilityLabel={PICK_LABEL}
+              disabled={isResolving}
               onPress={() => setIsOpen(true)}
-              Icon={
-                <Ionicons
-                  size={20}
-                  color={currentTheme.primary}
-                  name={getFileKindLibraryIcon(KIND)}
-                />
-              }
+              accessibilityLabel={PICK_LABEL}
+              accessibilityState={{ disabled: isResolving }}
+              Icon={<Ionicons size={20} name='image-outline' color={currentTheme.primary} />}
             />
             <IconButton
               disabled={isUploading}
@@ -86,20 +100,19 @@ export const CoverPicker = ({
         </View>
       ) : null}
       {error ? <Text style={[styles.hint, { color: currentTheme.primary }]}>{error}</Text> : null}
-      <FileLibraryModal
-        files={files}
-        numColumns={3}
-        visible={isOpen}
-        isError={isError}
-        isLoading={isLoading}
-        title={LIBRARY_TITLE}
-        onClose={() => setIsOpen(false)}
-        renderFile={file => (
-          <TouchableItem style={styles.gridCell} onPress={() => selectFile(file.fileUrl)}>
-            <CoverImage uri={file.fileUrl} style={styles.gridImage} imageStyle={styles.gridImage} />
-          </TouchableItem>
-        )}
-      />
+      {isOpen ? (
+        <CoverPickerModal
+          onClose={() => setIsOpen(false)}
+          onSelect={selectedCover => {
+            onChange({
+              artwork: selectedCover.fileUrl,
+              cover: selectedCover,
+              coverId: selectedCover.id,
+            })
+            setIsOpen(false)
+          }}
+        />
+      ) : null}
     </View>
   )
 }

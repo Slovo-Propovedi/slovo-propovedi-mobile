@@ -14,7 +14,10 @@ import { renderHookWithProviders } from 'shared/mocks/renderWithProviders'
 import { isOnlineAtom } from 'shared/model'
 import { isCachingPlaylistAtom } from '../model'
 import { playlistOfflineService } from './PlaylistOfflineService'
+import { usePlaylistCacheStatus } from './usePlaylistCacheStatus'
 import { usePlaylistOfflineMenu } from './usePlaylistOfflineMenu'
+
+const FIRST_AUDIO_URL = 'http://example.com/1.mp3'
 
 jest.mock('entities/offline-cache', () => {
   const actual = jest.requireActual('entities/offline-cache')
@@ -34,7 +37,7 @@ const mockedClearCache = jest.mocked(audioCacheService.clearCache)
 const mockedHasInflightCacheDownloads = jest.mocked(hasInflightCacheDownloads)
 
 const TRACKS = [
-  { audioUrl: 'http://example.com/1.mp3', id: '1', title: 'Первая' },
+  { audioUrl: FIRST_AUDIO_URL, id: '1', title: 'Первая' },
   { audioUrl: 'http://example.com/2.mp3', id: '2', title: 'Вторая' },
 ]
 
@@ -45,7 +48,7 @@ const renderMenu = async () => {
   cacheQueueAtom(ctx, {})
 
   const { result } = await renderHookWithProviders(
-    () => usePlaylistOfflineMenu(TRACKS, 'Плейлист'),
+    () => usePlaylistOfflineMenu(TRACKS, 'Плейлист', usePlaylistCacheStatus(TRACKS)),
     {
       ctx,
     },
@@ -61,7 +64,7 @@ const renderMenuWithQueue = async (queue: Record<string, CacheQueueEntry>) => {
   cacheQueueAtom(ctx, queue)
 
   const { result } = await renderHookWithProviders(
-    () => usePlaylistOfflineMenu(TRACKS, 'Плейлист'),
+    () => usePlaylistOfflineMenu(TRACKS, 'Плейлист', usePlaylistCacheStatus(TRACKS)),
     {
       ctx,
     },
@@ -104,7 +107,7 @@ describe('usePlaylistOfflineMenu', () => {
 
     test('is true when the queue is non-empty', async () => {
       const { result } = await renderMenuWithQueue({
-        'http://example.com/1.mp3': { enqueuedAt: 0, source: 'playlist' },
+        [FIRST_AUDIO_URL]: { enqueuedAt: 0, source: 'playlist' },
       })
       await settleCacheStatus()
 
@@ -116,7 +119,7 @@ describe('usePlaylistOfflineMenu', () => {
       await settleCacheStatus()
 
       await act(() => {
-        activeCacheUrlAtom(ctx, 'http://example.com/1.mp3')
+        activeCacheUrlAtom(ctx, FIRST_AUDIO_URL)
       })
 
       expect(result.current.isClearCacheDisabled).toBe(true)
@@ -130,7 +133,7 @@ describe('usePlaylistOfflineMenu', () => {
       expect(result.current.isClearCacheDisabled).toBe(false)
 
       await act(() => {
-        activeCacheUrlAtom(ctx, 'http://example.com/1.mp3')
+        activeCacheUrlAtom(ctx, FIRST_AUDIO_URL)
       })
 
       expect(result.current.isClearCacheDisabled).toBe(true)
@@ -161,7 +164,7 @@ describe('usePlaylistOfflineMenu', () => {
       cacheQueueAtom(ctx, {})
 
       const { result } = await renderHookWithProviders(
-        () => usePlaylistOfflineMenu(TRACKS, 'Плейлист'),
+        () => usePlaylistOfflineMenu(TRACKS, 'Плейлист', usePlaylistCacheStatus(TRACKS)),
         { ctx },
       )
       await settleCacheStatus()
@@ -185,7 +188,7 @@ describe('usePlaylistOfflineMenu', () => {
       cacheQueueAtom(ctx, {})
 
       const { result } = await renderHookWithProviders(
-        () => usePlaylistOfflineMenu([], 'Пустой плейлист'),
+        () => usePlaylistOfflineMenu([], 'Пустой плейлист', usePlaylistCacheStatus([])),
         { ctx },
       )
       await settleCacheStatus()
@@ -214,7 +217,7 @@ describe('usePlaylistOfflineMenu', () => {
       const { ctx, result } = await renderMenu()
       await settleCacheStatus()
       await act(() => {
-        markUrlCached(ctx, 'http://example.com/1.mp3')
+        markUrlCached(ctx, FIRST_AUDIO_URL)
       })
       const before = ctx.get(cacheUpdateTriggerAtom)
 

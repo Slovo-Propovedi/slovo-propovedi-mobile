@@ -1,7 +1,8 @@
 import { useAtom, useCtx } from '@reatom/npm-react'
-import { Fragment, useCallback, useState } from 'react'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { SearchResultsRow, SearchRowSeparator } from 'features/sermon-search'
+import { useCallback, useMemo, useState } from 'react'
+import { Text, View } from 'react-native'
+import Animated from 'react-native-reanimated'
+import { useIsBarCollapseSuspended } from 'features/sermon-search/@x/suspension'
 import {
   clearSearchHistoryAction,
   removeSearchEntryAction,
@@ -9,9 +10,11 @@ import {
 } from 'entities/search-history'
 import { type AudioPlayerData, type SermonData } from 'entities/sermon'
 import { ConfirmDialog } from 'shared/ui/confirm-dialog'
-import { tabBarHeightAtom } from 'shared/ui/layout'
+import { useBarCollapseOnScroll, useScreenChromePadding } from 'shared/ui/layout'
 import { PressableButton } from 'shared/ui/pressable-button'
-import { FONT_SIZES, INDENTS, PLAYER_SIZES, useTheme } from 'shared/ui/theme'
+import { useTheme } from 'shared/ui/theme'
+import { RecentSearchesRows } from './RecentSearchesRows'
+import { styles } from './RecentSearchesSection.styles'
 
 const SECTION_TITLE = 'Недавние поиски'
 const CLEAR_LABEL = 'Очистить'
@@ -22,14 +25,19 @@ const DIALOG_CONFIRM = 'Очистить'
 export const RecentSearchesSection = ({
   onAddToPlaylist,
   onPress,
+  rowGutter,
 }: {
   onAddToPlaylist?: (sermon: AudioPlayerData) => void
   onPress: (sermon: SermonData) => void
+  rowGutter?: number
 }) => {
   const { currentTheme } = useTheme()
   const ctx = useCtx()
   const [history] = useAtom(searchHistoryAtom)
-  const [tabBarHeight] = useAtom(tabBarHeightAtom)
+  const { bottomChromeSpaceStyle } = useScreenChromePadding()
+  const { onContentSizeChange, onScroll } = useBarCollapseOnScroll({
+    isSuspended: useIsBarCollapseSuspended(),
+  })
   const [isDialogVisible, setDialogVisible] = useState(false)
 
   const handleRemove = useCallback(
@@ -37,6 +45,16 @@ export const RecentSearchesSection = ({
       void removeSearchEntryAction(ctx, sermonId)
     },
     [ctx],
+  )
+
+  // Stable per-sermon removers keep the memoized rows from re-rendering on
+  // every unrelated parent render (e.g. the navigation commit mid-morph).
+  const removeHandlers = useMemo(
+    () =>
+      new Map(
+        history.map(entry => [entry.sermon.id, () => handleRemove(entry.sermon.id)] as const),
+      ),
+    [handleRemove, history],
   )
 
   // The dialog never steals the text focus itself: opening or closing it must
@@ -59,13 +77,13 @@ export const RecentSearchesSection = ({
 
   return (
     <>
-      <ScrollView
+      <Animated.ScrollView
+        onScroll={onScroll}
+        scrollEventThrottle={16}
         keyboardDismissMode='on-drag'
         keyboardShouldPersistTaps='handled'
-        contentContainerStyle={[
-          styles.content,
-          { paddingBottom: tabBarHeight + PLAYER_SIZES.miniPlayerHeight },
-        ]}
+        contentContainerStyle={styles.content}
+        onContentSizeChange={onContentSizeChange}
       >
         <View style={styles.header}>
           <Text style={[styles.title, { color: currentTheme.text }]}>{SECTION_TITLE}</Text>
@@ -73,19 +91,15 @@ export const RecentSearchesSection = ({
             <Text style={[styles.clear, { color: currentTheme.primary }]}>{CLEAR_LABEL}</Text>
           </PressableButton>
         </View>
-        {history.map(entry => (
-          <Fragment key={entry.sermon.id}>
-            <SearchResultsRow
-              inHistory={false}
-              onPress={onPress}
-              sermon={entry.sermon}
-              onAddToPlaylist={onAddToPlaylist}
-              onRemoveFromSearchHistory={() => handleRemove(entry.sermon.id)}
-            />
-            <SearchRowSeparator />
-          </Fragment>
-        ))}
-      </ScrollView>
+        <RecentSearchesRows
+          entries={history}
+          onPress={onPress}
+          rowGutter={rowGutter}
+          removeHandlers={removeHandlers}
+          onAddToPlaylist={onAddToPlaylist}
+        />
+        <Animated.View style={bottomChromeSpaceStyle} />
+      </Animated.ScrollView>
       <ConfirmDialog
         title={DIALOG_TITLE}
         onCancel={closeDialog}
@@ -97,24 +111,3 @@ export const RecentSearchesSection = ({
     </>
   )
 }
-
-const styles = StyleSheet.create({
-  clear: {
-    fontSize: FONT_SIZES.h3,
-    fontWeight: '400',
-  },
-  content: {
-    paddingTop: INDENTS.low,
-  },
-  header: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingHorizontal: INDENTS.medium,
-    paddingVertical: INDENTS.middle,
-  },
-  title: {
-    fontSize: FONT_SIZES.h3,
-    fontWeight: '700',
-  },
-})

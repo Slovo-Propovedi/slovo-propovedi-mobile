@@ -2,10 +2,14 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { type PlaylistData } from 'entities/playlist/@x/player'
 import { type AudioPlayerData } from 'entities/sermon/@x/player'
 import { CURRENT_AUDIO, CURRENT_PLAYLIST } from 'shared/config'
+import { mockConsole } from 'shared/mocks'
+import { setCurrentAudioAction } from '../../../../model'
 import { playlistEngine } from '../PlaylistEngine'
+import { parsePlaylistData } from './parsers'
 import { trackAutoAdvanceService } from './TrackAutoAdvanceService'
 
 const HISTORY_ATOM = '@@TEST_HISTORY_ATOM'
+const SERMON_PROGRESS_ATOM = '@@TEST_SERMON_PROGRESS_ATOM'
 const mockGetResumePosition = jest.fn().mockReturnValue(0)
 const mockMarkHistoryCompleted = jest.fn().mockResolvedValue(undefined)
 const mockRecordSermonSwitch = jest.fn().mockResolvedValue(undefined)
@@ -14,7 +18,10 @@ const mockStartBackgroundCaching = jest.fn()
 const mockSetMetadata = jest.fn()
 
 jest.mock('shared/lib/reatom-ctx', () => ({
-  ctx: { get: (atom: unknown) => (atom === HISTORY_ATOM ? [] : undefined) },
+  ctx: {
+    get: (atom: unknown) =>
+      atom === HISTORY_ATOM ? [] : atom === SERMON_PROGRESS_ATOM ? {} : undefined,
+  },
 }))
 
 jest.mock('entities/listening-history/@x/player', () => ({
@@ -23,6 +30,7 @@ jest.mock('entities/listening-history/@x/player', () => ({
   historyAtom: HISTORY_ATOM,
   markHistoryCompletedAction: (...args: unknown[]) => mockMarkHistoryCompleted(...args),
   recordSermonSwitchAction: (...args: unknown[]) => mockRecordSermonSwitch(...args),
+  sermonProgressAtom: SERMON_PROGRESS_ATOM,
 }))
 
 jest.mock('../../../../model', () => ({
@@ -39,8 +47,8 @@ jest.mock('../LockScreenControls', () => ({
   lockScreenControls: { setMetadata: (...args: unknown[]) => mockSetMetadata(...args) },
 }))
 jest.mock('./parsers', () => ({
-  parseAudioPlayerData: (raw: null | string) => (raw ? JSON.parse(raw) : null),
-  parsePlaylistData: (raw: null | string) => (raw ? JSON.parse(raw) : null),
+  parseAudioPlayerData: jest.fn((raw: null | string) => (raw ? JSON.parse(raw) : null)),
+  parsePlaylistData: jest.fn((raw: null | string) => (raw ? JSON.parse(raw) : null)),
 }))
 
 const mockPlaylist = { title: 'Playlist' } as unknown as PlaylistData
@@ -200,6 +208,25 @@ describe('TrackAutoAdvanceService.handleTrackChanged', () => {
       albumTitle: playlist.title,
       artist: secondAudio.artist,
       artworkUrl: playlist.artwork,
+      title: secondAudio.title,
+    })
+    expect(mockStartBackgroundCaching).toHaveBeenCalledWith(secondAudio.audioUrl)
+  })
+
+  test('updates the current audio from the engine when the playlist payload is invalid', async () => {
+    mockConsole('error')
+    await AsyncStorage.setItem(CURRENT_AUDIO, JSON.stringify(audio))
+    await AsyncStorage.setItem(CURRENT_PLAYLIST, '{"broken":true}')
+    jest.mocked(parsePlaylistData).mockReturnValueOnce(undefined)
+
+    await trackAutoAdvanceService.handleTrackChanged(0, 1)
+
+    expect(setCurrentAudioAction).toHaveBeenCalledWith(expect.anything(), secondAudio)
+    expect(mockRecordSermonSwitch).not.toHaveBeenCalled()
+    expect(mockSetMetadata).toHaveBeenCalledWith(mockPlaylist, {
+      albumTitle: undefined,
+      artist: secondAudio.artist,
+      artworkUrl: secondAudio.artwork,
       title: secondAudio.title,
     })
     expect(mockStartBackgroundCaching).toHaveBeenCalledWith(secondAudio.audioUrl)

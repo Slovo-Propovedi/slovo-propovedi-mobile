@@ -1,43 +1,27 @@
-import { MaterialCommunityIcons } from '@expo/vector-icons'
-import { forwardRef, type ReactElement } from 'react'
+import { forwardRef } from 'react'
 import { Text, View, type ViewInstance } from 'react-native'
-import { CoverImage } from 'shared/ui/cover-image'
-import { IconButton } from 'shared/ui/icon-button'
 import { MovingText } from 'shared/ui/MovingText'
 import { ProgressBar } from 'shared/ui/progress-bar/ProgressBar'
-import { type ThemeColors } from 'shared/ui/theme'
-import { PlayingStatusOrChacheIcon } from './PlayingStatusOrChacheIcon'
+import { createPlaylistVariantStyles } from './playlistVariantStyles'
 import { createTracksListStyles } from './styles'
+import { TracksListAlbumArt } from './TracksListAlbumArt'
+import { type TracksListItemContentProps } from './TracksListItemContent.types'
+import { TracksListMenuTrigger } from './TracksListMenuTrigger'
 
-export const TracksListItemContent = forwardRef<
-  ViewInstance,
-  {
-    artwork?: null | string
-    dotsOnPress: () => void
-    favoriteButton?: ReactElement
-    isAudioPlaying: boolean
-    isCached: boolean
-    isDownloading: boolean
-    isPlaying: boolean
-    isQueued?: boolean
-    isSermonCachingEnabled: boolean
-    progress?: number
-    progressValue: number
-    /** Wraps the ⋯ trigger (e.g. In an onboarding target); falls back to the bare trigger. */
-    renderMenuButton?: (button: ReactElement) => ReactElement
-    subtitle?: string
-    theme: ThemeColors
-    title: string
-  }
->(
+export const TracksListItemContent = forwardRef<ViewInstance, TracksListItemContentProps>(
   (
     {
       artwork,
+      backgroundColor,
+      blurhash,
       dotsOnPress,
       favoriteButton,
+      imageHeight,
+      imageWidth,
       isAudioPlaying,
       isCached,
       isDownloading,
+      isMenuOpen = false,
       isPlaying,
       isQueued = false,
       isSermonCachingEnabled,
@@ -45,66 +29,71 @@ export const TracksListItemContent = forwardRef<
       progressValue,
       renderMenuButton,
       subtitle,
+      textColor,
       theme,
       title,
+      variant = 'default',
     },
     ref,
   ) => {
     const tracksListStyles = createTracksListStyles(theme)
+    const isPlaylist = variant === 'playlist'
+    const variantStyles = isPlaylist ? createPlaylistVariantStyles(textColor ?? theme.text) : null
     const isCompleted = progress != null && progress >= 1
     const menuButton = (
-      <IconButton
+      <TracksListMenuTrigger
         ref={ref}
+        theme={theme}
+        variant={variant}
+        textColor={textColor}
         onPress={dotsOnPress}
-        accessibilityLabel='Меню трека'
-        style={tracksListStyles.dotsButton}
-        Icon={<MaterialCommunityIcons size={20} name='dots-horizontal' color={theme.textMuted} />}
+        isMenuOpen={isMenuOpen}
       />
     )
+    const titleStyle = [
+      tracksListStyles.title,
+      variantStyles?.title,
+      isCompleted && (variantStyles?.titleCompleted ?? tracksListStyles.titleCompleted),
+      isPlaying && (variantStyles?.titlePlaying ?? tracksListStyles.titlePlaying),
+    ]
 
     return (
       <>
-        <View style={tracksListStyles.albumArtContainer}>
-          <CoverImage
-            uri={artwork}
-            testID='tracks-list-item-artwork'
-            style={[
-              tracksListStyles.albumArt,
-              isCompleted && tracksListStyles.albumArtCompleted,
-              isPlaying && tracksListStyles.albumArtPlaying,
-            ]}
-          />
-          {isDownloading && (
-            <View style={tracksListStyles.progressBarBackground}>
-              <View
-                style={[tracksListStyles.progressBarFill, { width: `${progressValue * 100}%` }]}
-              />
-            </View>
-          )}
-          {!isDownloading && (!isCached || isPlaying) && (
-            <PlayingStatusOrChacheIcon
-              theme={theme}
-              isQueued={isQueued}
-              isPlaying={isPlaying}
-              isAudioPlaying={isAudioPlaying}
-              isSermonCachingEnabled={isSermonCachingEnabled}
-            />
-          )}
-        </View>
+        <TracksListAlbumArt
+          theme={theme}
+          artwork={artwork}
+          variant={variant}
+          blurhash={blurhash}
+          isCached={isCached}
+          isQueued={isQueued}
+          isPlaying={isPlaying}
+          textColor={textColor}
+          imageWidth={imageWidth}
+          imageHeight={imageHeight}
+          isCompleted={isCompleted}
+          isDownloading={isDownloading}
+          progressValue={progressValue}
+          isAudioPlaying={isAudioPlaying}
+          backgroundColor={backgroundColor}
+          isSermonCachingEnabled={isSermonCachingEnabled}
+        />
         <View style={tracksListStyles.textContainer}>
-          <MovingText
-            text={title}
-            style={[
-              tracksListStyles.title,
-              isCompleted && tracksListStyles.titleCompleted,
-              isPlaying && tracksListStyles.titlePlaying,
-            ]}
-          />
-          {subtitle ? <Text style={tracksListStyles.subtitle}>{subtitle}</Text> : null}
+          {isPlaylist ? (
+            <Text numberOfLines={1} style={titleStyle} ellipsizeMode='tail'>
+              {title}
+            </Text>
+          ) : (
+            <MovingText text={title} style={titleStyle} />
+          )}
+          {subtitle ? (
+            <Text style={[tracksListStyles.subtitle, variantStyles?.subtitle]}>{subtitle}</Text>
+          ) : null}
         </View>
         {favoriteButton}
         {renderMenuButton === undefined ? menuButton : renderMenuButton(menuButton)}
-        {progress != null && progress > 0 && <ProgressBar progress={progress} />}
+        {progress != null && progress > 0 && (
+          <ProgressBar progress={progress} color={isPlaylist ? textColor : undefined} />
+        )}
       </>
     )
   },

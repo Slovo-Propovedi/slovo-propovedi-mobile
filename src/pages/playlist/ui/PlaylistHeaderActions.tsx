@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router'
-import { type RefObject } from 'react'
+import { type ReactNode, type RefObject } from 'react'
 import { type ColorValue, StyleSheet, View, type ViewInstance } from 'react-native'
 import { useNavigationGuard } from 'shared/routing'
 import { PlaylistEditButton } from './PlaylistEditButton'
@@ -7,10 +7,12 @@ import { PlaylistHeaderMenuButton } from './PlaylistHeaderMenuButton'
 
 /**
  * Header action row for the playlist screen: an optional edit button (local
- * user-owned playlists only) followed by the menu trigger. The edit button
- * navigates to the dedicated edit screen; the menu stays focused on its dropdown.
+ * user-owned playlists only), an optional extra trigger and the menu trigger.
+ * The edit button navigates to the dedicated edit screen; the menu stays
+ * focused on its dropdown.
  * @param props - Action row configuration.
  * @param props.accessibilityLabel - Screen-reader name of the menu trigger.
+ * @param props.beforeMenu - Extra trigger rendered between the edit and menu buttons.
  * @param props.buttonRef - Ref to the menu wrapper view used as the dropdown anchor.
  * @param props.iconColor - Icon tint; defaults to the theme text color.
  * @param props.isEditable - Whether the playlist can be edited (shows the edit button).
@@ -20,6 +22,7 @@ import { PlaylistHeaderMenuButton } from './PlaylistHeaderMenuButton'
  */
 export const PlaylistHeaderActions = ({
   accessibilityLabel,
+  beforeMenu,
   buttonRef,
   iconColor,
   isEditable,
@@ -28,6 +31,7 @@ export const PlaylistHeaderActions = ({
   playlistId,
 }: {
   accessibilityLabel: string
+  beforeMenu?: ReactNode
   buttonRef: RefObject<null | ViewInstance>
   iconColor?: ColorValue
   isEditable: boolean
@@ -46,6 +50,7 @@ export const PlaylistHeaderActions = ({
   return (
     <View style={styles.actions}>
       {isEditable ? <PlaylistEditButton onPress={handleEdit} iconColor={iconColor} /> : null}
+      {beforeMenu}
       <PlaylistHeaderMenuButton
         onPress={onOpenMenu}
         buttonRef={buttonRef}

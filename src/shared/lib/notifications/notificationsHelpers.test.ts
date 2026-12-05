@@ -1,5 +1,7 @@
 import { Platform } from 'react-native'
 
+const TEST_CHANNEL_ID = 'test-channel'
+
 const mockIsExpoGo = { isExpoGo: false }
 
 jest.mock('shared/lib/isExpoEnvironment', () => ({
@@ -78,11 +80,11 @@ describe('notificationsHelpers memoization invariants', () => {
       NOTIFICATION_CONTENT,
       NOTIFICATION_ID,
       NOTIFICATION_GROUP,
-      'test-channel',
+      TEST_CHANNEL_ID,
     )
 
     expect(mockScheduleNotificationAsync).toHaveBeenCalledWith(
-      expect.objectContaining({ trigger: { channelId: 'test-channel', type: 'channel' } }),
+      expect.objectContaining({ trigger: { channelId: TEST_CHANNEL_ID, type: 'channel' } }),
     )
   })
 
@@ -104,7 +106,7 @@ describe('notificationsHelpers memoization invariants', () => {
       NOTIFICATION_CONTENT,
       NOTIFICATION_ID,
       NOTIFICATION_GROUP,
-      'test-channel',
+      TEST_CHANNEL_ID,
     )
 
     expect(mockScheduleNotificationAsync).toHaveBeenCalledWith(

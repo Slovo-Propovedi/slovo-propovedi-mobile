@@ -39,7 +39,10 @@ export const SermonPickerRow = ({
       <CoverImage
         uri={sermon.artwork}
         style={pickerStyles.rowArtwork}
+        blurhash={sermon.cover?.blurhash}
         imageStyle={pickerStyles.rowArtwork}
+        imageWidth={sermon.cover?.imageWidth}
+        imageHeight={sermon.cover?.imageHeight}
       />
       <View style={pickerStyles.rowBody}>
         <Text numberOfLines={1} style={[pickerStyles.rowTitle, { color: currentTheme.text }]}>

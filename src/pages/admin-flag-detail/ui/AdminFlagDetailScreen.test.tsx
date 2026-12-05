@@ -4,6 +4,21 @@ import { formatRelativeDate } from 'shared/lib/format'
 import { renderWithProviders } from 'shared/mocks'
 import { AdminFlagDetailScreen } from './AdminFlagDetailScreen'
 
+jest.mock('shared/ui/inset-sync', () => {
+  const actual = jest.requireActual('shared/ui/inset-sync')
+  const { Text } = jest.requireActual('react-native')
+
+  return {
+    ...actual,
+    InsetSyncView: ({ children, edges }: { children: React.ReactNode; edges?: string[] }) => (
+      <>
+        <Text>{`INSET_EDGES:${(edges ?? []).join('|')}`}</Text>
+        {children}
+      </>
+    ),
+  }
+})
+
 const mockFindFlags = jest.fn()
 const mockRemove = jest.fn()
 const mockSetOverride = jest.fn()
@@ -92,6 +107,7 @@ describe('<AdminFlagDetailScreen>', () => {
   test('renders the flag card and the user list', async () => {
     const { findByText } = await renderWithProviders(<AdminFlagDetailScreen />)
 
+    expect(await findByText('INSET_EDGES:left|right')).toBeTruthy()
     expect(await findByText('Читать')).toBeTruthy()
     expect(await findByText('read')).toBeTruthy()
     expect(await findByText('Иван')).toBeTruthy()
@@ -143,8 +159,12 @@ describe('<AdminFlagDetailScreen>', () => {
 
     expect(await findByText('Включён')).toBeTruthy()
 
+    // Async queries are awaited OUTSIDE act: RNTL's `findBy*` disables
+    // IS_REACT_ACT_ENVIRONMENT for its whole run, so awaiting it inside an act
+    // scope leaves React's act queue open while the flag is off.
+    const exceptionRow = await findByText('Включено · исключение')
     await act(async () => {
-      await fireEvent.press(await findByText('Включено · исключение'))
+      await fireEvent.press(exceptionRow)
     })
 
     expect(await findByText('Не удалось загрузить исключения')).toBeTruthy()
@@ -156,8 +176,9 @@ describe('<AdminFlagDetailScreen>', () => {
 
     const { findByText } = await renderWithProviders(<AdminFlagDetailScreen />)
 
+    const disabledRow = await findByText('Выключено')
     await act(async () => {
-      await fireEvent.press(await findByText('Выключено'))
+      await fireEvent.press(disabledRow)
     })
 
     await waitFor(() =>
@@ -168,8 +189,9 @@ describe('<AdminFlagDetailScreen>', () => {
   test('toggles a user off by denying when the flag is globally enabled', async () => {
     const { findByText } = await renderWithProviders(<AdminFlagDetailScreen />)
 
+    const enabledRow = await findByText('Включено')
     await act(async () => {
-      await fireEvent.press(await findByText('Включено'))
+      await fireEvent.press(enabledRow)
     })
 
     await waitFor(() =>
@@ -182,8 +204,9 @@ describe('<AdminFlagDetailScreen>', () => {
 
     const { findByText } = await renderWithProviders(<AdminFlagDetailScreen />)
 
+    const denyRow = await findByText('Выключено · исключение')
     await act(async () => {
-      await fireEvent.press(await findByText('Выключено · исключение'))
+      await fireEvent.press(denyRow)
     })
 
     await waitFor(() => expect(mockDeleteOverride).toHaveBeenCalledWith('read', 'u1'))
@@ -193,8 +216,9 @@ describe('<AdminFlagDetailScreen>', () => {
     const { findByLabelText, findByText, getAllByText } = await renderWithProviders(
       <AdminFlagDetailScreen />,
     )
+    const deleteAction = await findByLabelText('Удалить')
     await act(async () => {
-      await fireEvent.press(await findByLabelText('Удалить'))
+      await fireEvent.press(deleteAction)
     })
 
     expect(await findByText('Удалить флаг?')).toBeTruthy()

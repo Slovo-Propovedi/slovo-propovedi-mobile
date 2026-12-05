@@ -8,13 +8,16 @@ import { resolveColor } from 'shared/ui/theme'
 // back button never appears. This one always works, falling back to
 // `fallbackRoute` (the parent of the sub-screen) when there is nowhere to go back to.
 const DEFAULT_FALLBACK_ROUTE = '/more'
+const DEFAULT_ICON_SIZE = 24
 
 export const HeaderBackButton = ({
   fallbackRoute = DEFAULT_FALLBACK_ROUTE,
+  iconSize = DEFAULT_ICON_SIZE,
   onPress,
   tintColor,
 }: {
   fallbackRoute?: Href
+  iconSize?: number
   onPress?: () => void
   tintColor?: ColorValue
 }) => {
@@ -40,7 +43,7 @@ export const HeaderBackButton = ({
       onPress={handlePress}
       style={styles.container}
       accessibilityLabel='Назад'
-      Icon={<Ionicons size={24} name='chevron-back' color={resolveColor(tintColor)} />}
+      Icon={<Ionicons size={iconSize} name='chevron-back' color={resolveColor(tintColor)} />}
     />
   )
 }

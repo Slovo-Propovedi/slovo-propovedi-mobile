@@ -19,6 +19,7 @@
 export interface PlaylistShape {
   artwork: null | string
   artworkBlurhash?: null | string | undefined
+  cover?: CoverShape | null | undefined
   description?: string | undefined
   id: string
   sections?: SectionShape[] | undefined
@@ -55,6 +56,7 @@ export interface SermonShape {
   audioUrl?: null | string | undefined
   book?: null | string | undefined
   chapter?: null | number | number[] | undefined
+  cover?: CoverShape | null | undefined
   description?: string | undefined
   id: string
   playlists?: PlaylistShape[] | undefined
@@ -62,4 +64,17 @@ export interface SermonShape {
   title: string
   verse?: (number | number[])[] | null | number | number[] | undefined
   youtubeUrl?: null | string | undefined
+}
+
+/**
+ * Structural form of the server-computed cover data on the shared-layer
+ * boundary. Kept minimal: the two colors, the BlurHash the client consumes and
+ * the original image dimensions used to decode the placeholder at its aspect.
+ */
+interface CoverShape {
+  blurhash?: null | string | undefined
+  bottomColor: null | string
+  imageHeight?: null | number | undefined
+  imageWidth?: null | number | undefined
+  primaryColor: null | string
 }

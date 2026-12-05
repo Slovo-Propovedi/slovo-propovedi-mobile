@@ -3,6 +3,7 @@ import { View } from 'react-native'
 import { useAdminFormHeader } from 'widgets/admin-form-header'
 import { type APITypes } from 'shared/api'
 import { AdminContentSkeleton, EmptyState } from 'shared/ui'
+import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { useTheme } from 'shared/ui/theme'
 import { useAdminPlaylistEntity } from '../lib/useAdminPlaylistEntity'
 import { usePlaylistFormController } from '../lib/usePlaylistFormController'
@@ -27,17 +28,19 @@ export const AdminPlaylistEditScreen = () => {
     )
 
   return (
-    <View style={[styles.container, { backgroundColor: currentTheme.background }]}>
-      {isLoading && !isNotFound ? (
-        <View style={styles.formContent}>
-          <AdminContentSkeleton />
-        </View>
-      ) : (
-        <View style={styles.centered}>
-          <EmptyState message='Плейлист не найден' />
-        </View>
-      )}
-    </View>
+    <InsetSyncView edges={INSET_SYNC_LATERAL_EDGES}>
+      <View style={[styles.container, { backgroundColor: currentTheme.background }]}>
+        {isLoading && !isNotFound ? (
+          <View style={styles.formContent}>
+            <AdminContentSkeleton />
+          </View>
+        ) : (
+          <View style={styles.centered}>
+            <EmptyState message='Плейлист не найден' />
+          </View>
+        )}
+      </View>
+    </InsetSyncView>
   )
 }
 

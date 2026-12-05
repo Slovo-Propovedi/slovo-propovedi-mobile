@@ -6,6 +6,8 @@ import {
 } from './customPlaylistShare'
 import { packSermonIds, unpackSermonIds } from './sermonIdPacking'
 
+const SERMON_IDS_QUERY = 'sermon-1,sermon-2'
+
 const CYRILLIC_TITLE = 'Избранные проповеди пастора'
 const SERMON_IDS = ['sermon-1', 'sermon-2']
 const UUID_A = '0f0e8d6c-1a2b-4c3d-9e8f-001122334455'
@@ -21,7 +23,7 @@ describe('customPlaylistShare', () => {
 
     expect(params.get('custom')).toBe('')
     expect(params.get('title')).toBe(CYRILLIC_TITLE)
-    expect(params.get('sermons')).toBe('sermon-1,sermon-2')
+    expect(params.get('sermons')).toBe(SERMON_IDS_QUERY)
   })
 
   test('round-trips a cyrillic title and sermon ids through URL encoding', () => {
@@ -150,7 +152,7 @@ describe('packed sermon ids', () => {
   })
 
   test('rejects csv, empty and non-whole-UUID payloads on unpack', () => {
-    expect(unpackSermonIds('sermon-1,sermon-2')).toBeNull()
+    expect(unpackSermonIds(SERMON_IDS_QUERY)).toBeNull()
     expect(unpackSermonIds('A')).toBeNull()
     expect(unpackSermonIds('')).toBeNull()
   })
@@ -171,7 +173,7 @@ describe('packed sermon ids', () => {
   test('keeps the readable csv form when an id is not a UUID', () => {
     const params = buildCustomPlaylistSearchParams({ sermonIds: SERMON_IDS, title: 'Список' })
 
-    expect(params.get('sermons')).toBe('sermon-1,sermon-2')
+    expect(params.get('sermons')).toBe(SERMON_IDS_QUERY)
   })
 
   test('rejects a payload longer than the maximum in both forms', () => {

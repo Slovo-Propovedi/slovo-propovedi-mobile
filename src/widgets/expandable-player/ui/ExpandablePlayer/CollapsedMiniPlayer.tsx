@@ -4,17 +4,20 @@ import { type GestureType } from 'react-native-gesture-handler'
 import Animated, { type AnimatedStyle, useAnimatedStyle } from 'react-native-reanimated'
 import { searchFocusMorphDriver } from 'widgets/search-island/@x/morphDrivers'
 import { useOnboardingTargetRef } from 'features/onboarding'
-import { isSearchFieldFocusedAtom } from 'features/sermon-search/@x/barMorph'
+import { isSearchChromeRetractAtom } from 'features/sermon-search/@x/barMorph'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { useAtomMorphDriver } from 'shared/lib/hooks/useAtomMorphDriver'
-import { useKeyboardLiftStyle } from 'shared/ui/layout'
+import { useIsWideLayout, useKeyboardLiftStyle } from 'shared/ui/layout'
 import { type ThemeColors } from 'shared/ui/theme'
 import { MINI_PILL_TUCK_DISTANCE } from '../../lib/getMiniPlayerGeometry'
+import { useMiniPillShiftTranslateY } from '../../lib/useMiniPillShiftTranslateY'
 import { useMiniPillFade } from '../../model/useMiniPillFade'
 import { useMiniPlayerMount } from '../../model/useMiniPlayerMount'
+import { type PlaylistMenuSlot } from '../PlaylistBottomSheet/PlaylistBottomSheet'
 import { miniLayerStyle } from './commonStyles'
 import { MiniPlayer } from './MiniPlayer'
+import { MiniPlayerSheetHost } from './MiniPlayerSheetHost'
 import { createMiniStyles } from './miniStyles'
 
 /**
@@ -34,6 +37,8 @@ import { createMiniStyles } from './miniStyles'
  * @param root0.onPress - Tap handler that expands the player.
  * @param root0.playing - Whether playback is active.
  * @param root0.playlist - Current playlist, if any.
+ * @param root0.playlistMenuComponent - Queue-sheet header menu injected by the app.
+ * @param root0.tabBarHeight - Measured height of the floating tab row.
  */
 export const CollapsedMiniPlayer = ({
   audio,
@@ -49,6 +54,8 @@ export const CollapsedMiniPlayer = ({
   onPress,
   playing,
   playlist,
+  playlistMenuComponent,
+  tabBarHeight,
 }: {
   audio: AudioPlayerData
   barCollapsed: boolean
@@ -63,18 +70,22 @@ export const CollapsedMiniPlayer = ({
   onPress: () => void
   playing: boolean
   playlist: null | PlaylistData
+  playlistMenuComponent?: PlaylistMenuSlot
+  tabBarHeight: number
 }) => {
   const miniTargetRef = useOnboardingTargetRef('player.mini')
-  const miniStyles = createMiniStyles(currentTheme)
+  const isWideLayout = useIsWideLayout()
+  const miniStyles = createMiniStyles(currentTheme, isWideLayout)
   const keyboardLiftStyle = useKeyboardLiftStyle()
-  const [isHidden] = useAtom(isSearchFieldFocusedAtom)
-  // Same shared value the search frame and the shade's pill cutout read.
+  const [isHidden] = useAtom(isSearchChromeRetractAtom)
+  // Same shared value the search frame reads.
   const { progress: focusProgress, settled: focusSettled } =
     useAtomMorphDriver(searchFocusMorphDriver)
   const pillOpacity = useMiniPillFade(isHidden, focusProgress)
   const isMounted = useMiniPlayerMount(isHidden)
+  const pillShift = useMiniPillShiftTranslateY(tabBarHeight)
   const tuckStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: MINI_PILL_TUCK_DISTANCE * focusProgress.value }],
+    transform: [{ translateY: MINI_PILL_TUCK_DISTANCE * focusProgress.value + pillShift.value }],
   }))
   const fadeStyle = useAnimatedStyle(() => ({ opacity: pillOpacity.value }))
 
@@ -113,6 +124,7 @@ export const CollapsedMiniPlayer = ({
         currentTheme={currentTheme}
         miniBarRestingStyle={miniBarRestingStyle}
       />
+      <MiniPlayerSheetHost playlist={playlist} playlistMenuComponent={playlistMenuComponent} />
     </Animated.View>
   )
 }

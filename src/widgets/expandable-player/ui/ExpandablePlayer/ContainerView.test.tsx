@@ -3,7 +3,7 @@ import { AppState, type AppStateStatus, StyleSheet } from 'react-native'
 import { type GestureType } from 'react-native-gesture-handler'
 import { type AudioPlayerData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
-import { keyboardBottomInsetSv } from 'shared/ui/layout'
+import { keyboardBottomInsetSv, setKeyboardLiftSuppressed } from 'shared/ui/layout'
 import { LightTheme, RADIUSES } from 'shared/ui/theme'
 import { COLLAPSE_DURATION_MS } from '../../model/expandDurations'
 import { BlurhashBackground } from './BlurhashBackground'
@@ -83,6 +83,14 @@ const emitState = (state: AppStateStatus) => {
 
 const findContainerNode = () =>
   screen.root?.queryAll(instance => StyleSheet.flatten(instance.props.style)?.zIndex === 200)[0]
+
+// The keyboard lift layer is the only node carrying a translateY transform.
+const findLift = () =>
+  screen.root?.queryAll(instance => {
+    const transform = StyleSheet.flatten(instance.props.style)?.transform
+
+    return Array.isArray(transform) && transform.some(entry => 'translateY' in entry)
+  })[0]
 
 describe('<ContainerView> pointer events', () => {
   test('lets touches through the collapsed container so the mini pill receives them', async () => {
@@ -215,12 +223,6 @@ describe('<ContainerView> fullscreen gating', () => {
       const { rerender } = await renderWithProviders(
         <ContainerView {...baseProps} expanded={false} />,
       )
-      const findLift = () =>
-        screen.root?.queryAll(instance => {
-          const transform = StyleSheet.flatten(instance.props.style)?.transform
-
-          return Array.isArray(transform) && transform.some(entry => 'translateY' in entry)
-        })[0]
 
       expect(StyleSheet.flatten(findLift()?.props.style)?.transform).toEqual([{ translateY: -200 }])
 
@@ -229,6 +231,20 @@ describe('<ContainerView> fullscreen gating', () => {
       expect(StyleSheet.flatten(findLift()?.props.style)?.transform).toEqual([{ translateY: 0 }])
     } finally {
       keyboardBottomInsetSv.value = 0
+    }
+  })
+
+  test('stays under the keyboard when the lift is suppressed', async () => {
+    keyboardBottomInsetSv.value = 200
+    setKeyboardLiftSuppressed(true)
+
+    try {
+      await renderWithProviders(<ContainerView {...baseProps} expanded={false} />)
+
+      expect(StyleSheet.flatten(findLift()?.props.style)?.transform).toEqual([{ translateY: 0 }])
+    } finally {
+      keyboardBottomInsetSv.value = 0
+      setKeyboardLiftSuppressed(false)
     }
   })
 })

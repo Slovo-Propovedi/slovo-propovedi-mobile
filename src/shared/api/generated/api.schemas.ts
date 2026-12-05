@@ -5,7 +5,7 @@
  * REST API сервиса «Слово.Проповеди».
  * Позволяет управлять проповедями, плейлистами, разделами, загружать файлы и работать с пользователями.
  *
- * OpenAPI spec version: 0.23.5
+ * OpenAPI spec version: 0.24.6
  */
 export interface HealthResponse {
   status: string
@@ -14,6 +14,130 @@ export interface HealthResponse {
 export interface IFileResponseDto {
   fileName: string
   fileUrl: string
+}
+
+export interface CoverDto {
+  /**
+   * BlurHash обложки — вычисляется бэкендом из миниатюры или сохраняется из клиентского пересчёта через PATCH; null, пока не сгенерирован. Хэш кодируется из пикселей изображения; количество компонентов и режим интерполяции задаются при создании/пересчёте (`blurhashComponents`, по умолчанию 3×2 и линейная интерполяция), визуальный результат клиент получает через собственный декодер.
+   * @nullable
+   */
+  blurhash: string | null
+  /**
+   * Основной цвет нижней полосы обложки (hex `#RRGGBB`); используется клиентами для фона и градиента. null, пока цвет не посчитан.
+   * @nullable
+   * @pattern ^#[0-9a-fA-F]{6}$
+   */
+  bottomColor: string | null
+  /** Дата создания записи обложки */
+  createdAt: string
+  /** Имя объекта в bucket `files` (MinIO). */
+  fileName: string
+  /**
+   * Дата загрузки файла обложки в MinIO (lastModified объекта); null, пока не известна (старые записи до миграции).
+   * @nullable
+   */
+  fileUploadedAt: string | null
+  /** Публичный URL файла: `${MINIO_PUBLIC_URI}/files/<fileName>`. */
+  fileUrl: string
+  id: string
+  /**
+   * Высота оригинального изображения в пикселях; null, если не определены (старые записи до миграции). Placeholder, декодированный из blurhash, выводится в этом соотношении сторон через contentFit cover с центрированием — пиксель-в-пиксель совпадает с реальной обложкой.
+   * @nullable
+   */
+  imageHeight: number | null
+  /**
+   * Ширина оригинального изображения в пикселях; null, если не определены (старые записи до миграции). Placeholder, декодированный из blurhash, выводится в этом соотношении сторон через contentFit cover с центрированием — пиксель-в-пиксель совпадает с реальной обложкой.
+   * @nullable
+   */
+  imageWidth: number | null
+  /**
+   * Название обложки для поиска в админке; fileName не меняется. null, если название не задано.
+   * @nullable
+   */
+  label: string | null
+  /**
+   * Основной цвет изображения в целом (hex `#RRGGBB`); null, пока цвет не посчитан.
+   * @nullable
+   * @pattern ^#[0-9a-fA-F]{6}$
+   */
+  primaryColor: string | null
+}
+
+/**
+ * Страница списка обложек для бесконечной прокрутки; total позволяет вычислить конец списка.
+ */
+export interface CoversListDto {
+  items: CoverDto[]
+  /** Применённый размер страницы. */
+  limit: number
+  /** Применённое смещение. */
+  offset: number
+  /** Общее число обложек, удовлетворяющих запросу (с учётом query). */
+  total: number
+}
+
+/**
+ * Параметры генерации BlurHash: количество компонентов по горизонтали (x) и вертикали (y) и режим интерполяции (linear). Если объект не передан, используются 3×2 и линейная интерполяция.
+ */
+export interface BlurhashComponentsDto {
+  /** Линейная интерполяция при кодировании BlurHash. По умолчанию true (более плавный, размытый результат). */
+  linear?: boolean
+  /**
+   * Количество компонентов по горизонтали.
+   * @minimum 1
+   * @maximum 9
+   */
+  x: number
+  /**
+   * Количество компонентов по вертикали.
+   * @minimum 1
+   * @maximum 9
+   */
+  y: number
+}
+
+export interface CreateCoverDto {
+  blurhashComponents?: BlurhashComponentsDto
+  /** Имя объекта в bucket `files`, ранее загруженного через `POST /files`. */
+  fileName: string
+  /**
+   * Название обложки при создании; можно не передавать.
+   * @maxLength 100
+   */
+  label?: string
+}
+
+export interface RecalculateCoverDto {
+  blurhashComponents?: BlurhashComponentsDto
+}
+
+export interface UpdateCoverDto {
+  /**
+   * BlurHash обложки (base83), вычисленный клиентом через пересчёт; сохраняется как есть. Отсутствие поля — значение не меняется.
+   * @minLength 6
+   * @maxLength 90
+   */
+  blurhash?: string
+  /**
+   * Цвет нижней полосы обложки (hex `#RRGGBB`); null сбрасывает значение.
+   * @nullable
+   * @pattern ^#[0-9a-fA-F]{6}$
+   */
+  bottomColor?: string | null
+  /** Смена изображения обложки: имя объекта в bucket `files`, ранее загруженного через POST /files. При передаче сервер заново вычисляет primaryColor, bottomColor и blurhash из нового файла и СОХРАНЯЕТ их; явно переданные цвета применяются после пересчёта. */
+  fileName?: string
+  /**
+   * Название обложки; null сбрасывает значение.
+   * @maxLength 100
+   * @nullable
+   */
+  label?: string | null
+  /**
+   * Основной цвет изображения (hex `#RRGGBB`); null сбрасывает значение.
+   * @nullable
+   * @pattern ^#[0-9a-fA-F]{6}$
+   */
+  primaryColor?: string | null
 }
 
 export interface FileMetadataDto {
@@ -159,6 +283,8 @@ export interface PlaylistSermon {
   /** @nullable */
   book: string | null
   chapter: number | number[] | null
+  /** Полные данные обложки: сервер отдаёт здесь цвет нижней полосы (bottomColor) и основной цвет (primaryColor), рассчитанные на сервере — единые для всех платформ. null — обложка не назначена. */
+  cover: CoverDto | null
   description: string
   id: string
   playlists: PlaylistSermonPlaylistsItem[]
@@ -179,6 +305,8 @@ export interface SectionPlaylist {
    * @nullable
    */
   artworkBlurhash?: string | null
+  /** Полные данные обложки: сервер отдаёт здесь цвет нижней полосы (bottomColor) и основной цвет (primaryColor), рассчитанные на сервере — единые для всех платформ. null — обложка не назначена. */
+  cover: CoverDto | null
   description: string
   id: string
   position: number
@@ -211,6 +339,8 @@ export interface PlaylistEntity {
    * @nullable
    */
   artworkBlurhash?: string | null
+  /** Полные данные обложки: сервер отдаёт здесь цвет нижней полосы (bottomColor) и основной цвет (primaryColor), рассчитанные на сервере — единые для всех платформ. null — обложка не назначена. */
+  cover: CoverDto | null
   /** Дата добавления плейлиста */
   createdAt: string
   description: string
@@ -233,6 +363,8 @@ export interface SermonEntity {
   /** @nullable */
   book: string | null
   chapter: number | number[] | null
+  /** Полные данные обложки: сервер отдаёт здесь цвет нижней полосы (bottomColor) и основной цвет (primaryColor), рассчитанные на сервере — единые для всех платформ. null — обложка не назначена. */
+  cover: CoverDto | null
   /** Дата добавления проповеди */
   createdAt: string
   description: string
@@ -319,6 +451,11 @@ export interface CreatePlaylistDto {
    */
   artwork: string
   /**
+   * ID обложки: назначение (`<uuid>`) или снятие (`null`). Если указан, данные обложки приоритетнее строки artwork.
+   * @nullable
+   */
+  coverId?: string | null
+  /**
    * @maxLength 10000
    * @nullable
    */
@@ -343,6 +480,11 @@ export interface UpdatePlaylistDto {
    * @pattern ^(https?://.*)?$
    */
   artwork: string
+  /**
+   * ID обложки: назначение (`<uuid>`) или снятие (`null`). Если указан, данные обложки приоритетнее строки artwork.
+   * @nullable
+   */
+  coverId?: string | null
   /**
    * @maxLength 10000
    * @nullable
@@ -396,6 +538,11 @@ export interface CreateSermonDto {
    */
   book: string | null
   chapter?: number | number[] | null
+  /**
+   * ID обложки: назначение (`<uuid>`) или снятие (`null`). Если указан, данные обложки приоритетнее строки artwork.
+   * @nullable
+   */
+  coverId?: string | null
   /**
    * @maxLength 10000
    * @nullable
@@ -459,6 +606,11 @@ export interface UpdateSermonDto {
    */
   book: string | null
   chapter?: number | number[] | null
+  /**
+   * ID обложки: назначение (`<uuid>`) или снятие (`null`). Если указан, данные обложки приоритетнее строки artwork.
+   * @nullable
+   */
+  coverId?: string | null
   /**
    * @maxLength 10000
    * @nullable
@@ -718,13 +870,9 @@ export type PlaylistControllerFindAllParams = {
    * @maximum 100
    */
   limit?: number
-  /**
-   * Вариант сортировки. `date` — по дате добавления (created_at), при равенстве — по id, `title` — по названию, `section` — по названию раздела (плейлисты без раздела — в конце). Игнорируется при поиске (сортировка по релевантности). Применяется только к страничной выдаче (page/limit) и полной выдаче.
-   */
+  /** Вариант сортировки. `date` — по дате добавления (created_at), при равенстве — по id, `title` — по названию, `section` — по названию раздела (плейлисты без раздела — в конце). Игнорируется при поиске (сортировка по релевантности). Применяется только к страничной выдаче (page/limit) и полной выдаче. */
   sort?: PlaylistControllerFindAllSort
-  /**
-   * Направление сортировки. Для `sort=date` по умолчанию `desc`, для остальных — `asc`.
-   */
+  /** Направление сортировки. Для `sort=date` по умолчанию `desc`, для остальных — `asc`. */
   order?: PlaylistControllerFindAllOrder
 }
 
@@ -751,9 +899,7 @@ export type SermonControllerFindAllParams = {
    * @maximum 100
    */
   take?: number
-  /**
-   * Непрозрачный курсор keyset-пагинации: используйте значение nextCursor из предыдущей страницы (составной курсор: дата добавления + id). Курсоры старого формата (uuid) считаются недействительными и возвращают 400.
-   */
+  /** Непрозрачный курсор keyset-пагинации: используйте значение nextCursor из предыдущей страницы (составной курсор: дата добавления + id). Курсоры старого формата (uuid) считаются недействительными и возвращают 400. */
   cursor?: string
   /**
    * Поисковый запрос по названию, проповеднику, книге и описанию
@@ -773,13 +919,9 @@ export type SermonControllerFindAllParams = {
    * @maximum 100
    */
   limit?: number
-  /**
-   * Вариант сортировки. `date` — по дате добавления (created_at), при равенстве — по id, `title` — по названию, `artist` — по автору, `playlist` — по названию плейлиста (проповеди без плейлиста — в конце). Игнорируется при поиске (сортировка по релевантности). Применяется только к страничной выдаче (page/limit) и полной выдаче; несовместимо с take/cursor.
-   */
+  /** Вариант сортировки. `date` — по дате добавления (created_at), при равенстве — по id, `title` — по названию, `artist` — по автору, `playlist` — по названию плейлиста (проповеди без плейлиста — в конце). Игнорируется при поиске (сортировка по релевантности). Применяется только к страничной выдаче (page/limit) и полной выдаче; несовместимо с take/cursor. */
   sort?: SermonControllerFindAllSort
-  /**
-   * Направление сортировки. Для `sort=date` по умолчанию `desc`, для остальных — `asc`.
-   */
+  /** Направление сортировки. Для `sort=date` по умолчанию `desc`, для остальных — `asc`. */
   order?: SermonControllerFindAllOrder
 }
 
@@ -815,3 +957,43 @@ export type UsersControllerFindAllParams = {
    */
   limit?: number
 }
+
+export type CoversControllerFindAllParams = {
+  /**
+   * Поиск по обложкам: регистронезависимое частичное совпадение по названию (label) или имени файла (fileName). Без параметра возвращаются все обложки.
+   * @maxLength 100
+   */
+  query?: string
+  /**
+   * Сколько обложек вернуть за раз (страница бесконечной прокрутки)
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number
+  /**
+   * Смещение от начала списка
+   * @minimum 0
+   */
+  offset?: number
+  /** Сортировка результатов: `name` — по названию обложки (label, иначе fileName), A→Z по умолчанию; `uploadedAt` — по дате загрузки файла, новые сверху по умолчанию (значение по умолчанию для всего списка); `id` — по uuid обложки, убывание по умолчанию (новые uuidv7 первыми). Направление по умолчанию переопределяется параметром `order`. */
+  sortBy?: CoversControllerFindAllSortBy
+  /** Направление сортировки. Если не задано, используется направление по умолчанию для выбранного `sortBy`: `name` — asc, `uploadedAt` — desc, `id` — desc. */
+  order?: CoversControllerFindAllOrder
+}
+
+export type CoversControllerFindAllSortBy =
+  (typeof CoversControllerFindAllSortBy)[keyof typeof CoversControllerFindAllSortBy]
+
+export const CoversControllerFindAllSortBy = {
+  name: 'name',
+  uploadedAt: 'uploadedAt',
+  id: 'id',
+} as const
+
+export type CoversControllerFindAllOrder =
+  (typeof CoversControllerFindAllOrder)[keyof typeof CoversControllerFindAllOrder]
+
+export const CoversControllerFindAllOrder = {
+  asc: 'asc',
+  desc: 'desc',
+} as const

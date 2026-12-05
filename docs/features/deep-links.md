@@ -1,7 +1,7 @@
 # Android App Links (глубокие ссылки)
 
-**Слой:** `app.config.ts` (`android.intentFilters`), `android/` (prebuild), `public/.well-known/assetlinks.json`, `nginx.conf`, `src/pages/playlist` (сетевой резолв по id)
-**Статус:** заявлены 2 маршрута (`/listen`, `/listen/playlist`), локально проверены (`yarn web:build` + preview); прод-деплой `assetlinks.json` выполнен, прод отдаёт его с `200` + `application/json` (проверено 2026-11-02)
+**Слой:** `plugins/flavorManifests.ts` (prod-only https-фильтр), `android/` (prebuild), `public/.well-known/assetlinks.json`, `nginx.conf`, `src/pages/playlist` (сетевой резолв по id)
+**Статус:** заявлены 2 маршрута (`/listen`, `/listen/playlist`), локально проверены (`yarn web:build` + preview); прод-деплой `assetlinks.json` выполнен, прод отдаёт его с `200` + `application/json` (проверено 2026-11-02); с 2026-12-03 https-фильтр объявлен только prod-флейвором
 
 ## Обзор
 
@@ -9,60 +9,48 @@
 
 Механика (Android):
 
-1. **Манифест** (`<intent-filter android:autoVerify="true">`) заявляет, что приложение умеет открывать https-ссылки указанного хоста и путей;
+1. **Манифест** (`<intent-filter android:autoVerify="true">`) заявляет, что приложение умеет открывать https-ссылки указанного хоста и путей. Фильтр живёт **только в prod-флейворе** (`android/app/src/prod/AndroidManifest.xml`, пишется `plugins/flavorManifests.ts`), поэтому единственный verified-обработчик домена — prod-пакет;
 2. **assetlinks.json** на том же хосте подтверждает связку `<package_name, отпечаток подписи>` — только при совпадении система считает заявку **verified** и открывает ссылки без системного диалога;
-3. Оба артефакта генерируются в репозитории: манифест — prebuild'ом из `app.config.ts`, assetlinks.json — лежит в `public/` и попадает в веб-дистрибутив.
+3. Оба артефакта генерируются в репозитории: манифест — prebuild'ом из config-плагинов (`plugins/flavorManifests.ts`), assetlinks.json — лежит в `public/` и попадает в веб-дистрибутив.
 
-Кастомная схема **per-flavor**: поле `scheme` убрано из `app.config.ts`, а `plugins/withAndroidFlavors.ts` пишет source-set манифесты с аддитивным VIEW-фильтром — prod `slovo-propovedi://`, dev `slovo-propovedi-dev://` — чтобы параллельная установка dev+prod не конфликтовала за одну схему (фильтры без `autoVerify`). При этом main-манифест несёт `slovo-propovedi-dev` в отдельном VIEW + DEFAULT + BROWSABLE-фильтре (плагин `plugins/withDevClientScheme.ts`): Expo CLI читает схему dev-client только из главного манифеста, а per-flavor остаётся разведённым по VIEW-фильтрам. Чтобы dev-схема не «протекла» в prod, prod-флейворный манифест добавляет фильтр-близнец main-фильтра с `tools:node="remove"` на `<data>`: merger схлопывает фильтры с одинаковой сигнатурой action/category/data, remove срабатывает внутри слитого фильтра и убирает `<data>` — остаётся инертный VIEW-фильтр без data (VIEW без data не матчит ни одного URI). VIEW-фильтр prod'а с `slovo-propovedi` не задет.
+Кастомная схема **per-flavor**: поле `scheme` убрано из `app.config.ts`, а `plugins/withAndroidFlavors.ts` пишет source-set манифесты с аддитивным VIEW-фильтром — prod `slovo-propovedi://`, dev `slovo-propovedi-dev://` — чтобы параллельная установка dev+prod не конфликтовала за одну схему (фильтры без `autoVerify`). При этом main-манифест несёт `slovo-propovedi-dev` в отдельном VIEW + DEFAULT + BROWSABLE-фильтре (плагин `plugins/withDevClientScheme.ts`): Expo CLI читает схему dev-client только из главного манифеста, а per-flavor остаётся разведённым по VIEW-фильтрам. Чтобы dev-схема не «протекла» в prod, prod-флейворный манифест добавляет фильтр-близнец main-фильтра с `tools:node="remove"` на `<data>`: merger схлопывает фильтры с одинаковой сигнатурой action/category/data, remove срабатывает внутри слитого фильтра и убирает `<data>` — остаётся инертный VIEW-фильтр без data (VIEW без data не матчит ни одного URI). VIEW-фильтр prod'а с `slovo-propovedi` не задет. В том же prod source-set лежит и https App Links-фильтр: dev-сборка домен не заявляет и в выборе приложения не участвует.
 
-## Конфиг: `app.config.ts`
+## Конфиг: `plugins/flavorManifests.ts`
 
 ```typescript
-import { ENV } from './src/shared/config/env.ts'
+import { buildProdFlavorManifest } from './flavorManifests.ts'
+import { ENV } from '../src/shared/config/env.ts'
 
-// Android App Links host, validated together with the rest of the EXPO_PUBLIC_*
-// config in src/shared/config/env.ts (zod, no defaults — a missing var must fail
-// prebuild rather than emit an unverifiable App Links host). Relative import (the
-// Expo config evaluator resolves neither tsconfig path aliases nor extensionless
-// specifiers, hence the explicit .ts — same as the ./plugins/*.ts imports below).
-// CI prebuild injects the env (see .forgejo/workflows/release.yml).
-const webHostname = ENV.webHostname
-
-intentFilters: [
-  {
-    action: 'VIEW',
-    autoVerify: true,
-    category: ['BROWSABLE', 'DEFAULT'],
-    data: [
-      { host: webHostname, path: '/listen', scheme: 'https' },
-      { host: webHostname, path: '/listen/playlist', scheme: 'https' },
-    ],
-  },
-],
+const PROD_FLAVOR_MANIFEST = buildProdFlavorManifest(ENV.webHostname)
 ```
 
-После `npx expo prebuild --platform android` (что при изменении `app.config.ts` делать обязательно, см. [../BUILD-LOCAL.md](../BUILD-LOCAL.md) → «Prebuild и config-плагины») в `AndroidManifest.xml` основной activity появляется:
+Хост берётся из обязательной `EXPO_PUBLIC_WEB_HOSTNAME` (zod в `src/shared/config/env.ts`, без значения по умолчанию — при незаданной переменной prebuild падает fail-fast). Относительный импорт с явным `.ts` обязателен: evaluator конфига Expo не разрешает ни tsconfig-алиасы, ни расширение-less спецификаторы (см. `plugins/withAndroidFlavors.ts`). CI инжектит env и в prebuild-, и в gradle-шаг `release.yml`.
+
+После `npx expo prebuild --platform android` (что при изменении config-плагинов делать обязательно, см. [../BUILD-LOCAL.md](../BUILD-LOCAL.md) → «Prebuild и config-плагины») фильтр появляется **только** в `android/app/src/prod/AndroidManifest.xml`, а в общем `src/main` его нет:
 
 ```xml
-<intent-filter android:autoVerify="true" data-generated="true">
+<intent-filter android:autoVerify="true">
   <action android:name="android.intent.action.VIEW"/>
-  <data android:host="app.slovo-propovedi.ru" android:path="/listen" android:scheme="https"/>
-  <data android:host="app.slovo-propovedi.ru" android:path="/listen/playlist" android:scheme="https"/>
-  <category android:name="android.intent.category.BROWSABLE"/>
   <category android:name="android.intent.category.DEFAULT"/>
+  <category android:name="android.intent.category.BROWSABLE"/>
+  <data android:scheme="https" android:host="app.slovo-propovedi.ru" android:path="/listen"/>
+  <data android:scheme="https" android:host="app.slovo-propovedi.ru" android:path="/listen/playlist"/>
 </intent-filter>
 ```
+
+Почему не в `app.config.ts`: `android.intentFilters` попадает в общий `src/main` и достаётся **обоим** флейворам, из-за чего dev-сборка (`ru.slovopropovedi.dev`) конкурировала с prod за один домен. Теперь https-фильтр объявлен prod-флейвором, и prod — единственный verified-обработчик.
 
 ## Почему точные `path`, а не `pathPrefix`
 
 Пути объявлены **точно** (`path`), а не префиксом (`pathPrefix`) — заявка покрывает ровно два маршрута:
 
-- `/listen` — таб «Слушать» (`app/(tabs)/listen/index.tsx` → `ListenScreen`); на web дополнительно принимает `?search=<q>` — экран открывает режим поиска и наполняет запрос (синхронизация `useSearchUrlSync`, см. [screens/listen.md](../screens/listen.md) → «Поиск»);
-- `/listen/playlist` — экран плейлиста (`app/(tabs)/listen/playlist.tsx` → `PlaylistScreen`), id приходит в query (`?playlist=<uuid>`).
+- `/listen` — таб «Слушать» (`app/(tabs)/listen/index.tsx` → `ListenScreen`);
+- `/listen/playlist` — экран плейлиста (`app/(tabs)/listen/playlist.tsx` → `PlaylistScreen`), id приходит в query (`?playlist=<uuid>`);
+- **`/search` — web-only, в Android-заявку НЕ входит**: на Android ссылка `/search…` остаётся в браузере. Это отдельный маршрут «Поиск» (`app/(tabs)/search/index.tsx` → `SearchTabScreen`), зарегистрированный в таб-навигаторе без слота в нижней панели (открывается пилюлей с лупой); на web принимает `?search=<q>` — глубокая ссылка наполняет запрос (синхронизация `useSearchUrlSync`, вызов из `SearchTabScreen`; зеркало — `?search=` на текущем маршруте, см. [screens/search.md](../screens/search.md)).
 
 **Query-строка в сравнении путей не участвует** — `/listen/playlist?playlist=<uuid>` матчится по `path`, а сам параметр expo-router передаёт в `useLocalSearchParams`.
 
-Приложение **само делится плейлистами этой же ссылкой**: пункт «Поделиться плейлистом» в меню шапки экрана плейлиста открывает модалку `PlaylistShareModal` с QR-кодом (кодирует только ссылку) и двумя строками — **«Отправить ссылку»** (системный шаринг; на web показывается только при наличии Web Share API) и **«Копировать ссылку»** (показывается всегда; копирует в буфер с тостом «Ссылка скопирована»). Для серверного плейлиста ссылка не изменилась — `https://<webHostname>/listen/playlist?playlist=<id>` (`src/pages/playlist/lib/buildPlaylistShareUrl.ts`); web-семантика системного шаринга по-прежнему в `src/shared/lib/shareLink.web.ts` (при наличии API — `navigator.share`, иначе внутренний фолбэк на копирование, недостижимый из модалки: строка «Отправить ссылку» в этом случае не рендерится). Если ссылка длиннее 1000 символов, QR-карточка скрывается (код в неё не поместился бы). Пункт неактивен, пока плейлист не загружен (id не UUID). Получатель по клику проходит ровно тот же App Links-перехват, что и любой внешний диплинк (при незаданном id — сетевой резолв плейлиста, см. [screens/playlist.md](../screens/playlist.md)).
+Приложение **само делится плейлистами этой же ссылкой**: кнопка «Поделиться плейлистом» в верхней панели экрана плейлиста открывает модалку `PlaylistShareModal` с QR-кодом (кодирует только ссылку) и двумя строками — **«Отправить ссылку»** (системный шаринг; на web показывается только при наличии Web Share API) и **«Копировать ссылку»** (показывается всегда; копирует в буфер с тостом «Ссылка скопирована»). Для серверного плейлиста ссылка не изменилась — `https://<webHostname>/listen/playlist?playlist=<id>` (`src/pages/playlist/lib/buildPlaylistShareUrl.ts`); web-семантика системного шаринга по-прежнему в `src/shared/lib/shareLink.web.ts` (при наличии API — `navigator.share`, иначе внутренний фолбэк на копирование, недостижимый из модалки: строка «Отправить ссылку» в этом случае не рендерится). Если ссылка длиннее 1000 символов, QR-карточка скрывается (код в неё не поместился бы). Кнопка неактивна, пока плейлист не загружен (id не UUID). Получатель по клику проходит ровно тот же App Links-перехват, что и любой внешний диплинк (при незаданном id — сетевой резолв плейлиста, см. [screens/playlist.md](../screens/playlist.md)).
 
 **Локальные (пользовательские) плейлисты** делятся inline-ссылкой без сервера: `https://<webHostname>/listen/playlist?custom&title=<title>&sermons=<payload>` (`buildCustomPlaylistShareUrl` → `buildCustomPlaylistSearchParams`; `custom` — голый маркер, не key/value). Идентификаторы проповедей **упакованы** в один base64url-параметр `sermons` (`packSermonIds`/`unpackSermonIds`, байтовый кодек `shared/lib/base64Url`): каждый UUID → 16 сырых байт (снять дефисы, hex-decode), байты склеены и закодированы unpadded-base64url. Это сжимает ссылку (~22 символа на проповедь) и убирает «простыню» UUID из query. Если хотя бы один id не UUID (для серверных проповедей не случается), сборка оставляет читаемый csv-фолбэк, а парсер принимает **обе** формы: сначала пробует распаковать base64url (URL-safe алфавит, после декода длина кратна 16), иначе читает csv. Лимит — 200 id (`MAX_CUSTOM_PLAYLIST_SERMONS`, ~4.4 КБ на query в пределах ~8 КБ бюджета URL); ссылка с большим числом id недействительна. Получатель импортирует её хуком `useCustomPlaylistImport` (`src/pages/playlist/lib/`): параметр `custom` **имеет приоритет над `playlist`** (пока он есть, `playlist` для резолва игнорируется), перед созданием ожидается гидратация `myPlaylistsAtom` (`loadMyPlaylists`). `deriveCustomPlaylistId` детерминированно хеширует title и **упорядоченный** список `sermonIds` (два прогона FNV-1a → `custom-<16 hex>`, без крипто-зависимостей — Hermes их не несёт) и служит производным id нового плейлиста. Дедуп идёт **по содержимому**: повторно открытая **неизменённая** ссылка (тот же title и тот же порядок `sermonIds`) переиспользует уже импортированный локальный плейлист, а переименованный/изменённый плейлист не перехватывает повторный клик — создаётся новый (при коллизии производного id `id` не передаётся, `createLocalPlaylist` генерирует uuid). **URL не переписывается**: `useCustomPlaylistImport` возвращает id импортированного плейлиста экрану, а `?custom&title=…&sermons=…` остаётся в адресной строке, чтобы пользователь мог скопировать шареную ссылку. Reload/холодный старт по `?playlist=custom-…` резолвит плейлист из `myPlaylistsAtom`, который маршрут плейлиста гидратирует при монтировании (`loadMyPlaylists`); `notFound` подавлен, пока `myPlaylistsLoadedAtom` не поднят. Недействительная ссылка (в т.ч. превышение лимита) — тост «Ссылка на плейлист недействительна» и очистка `custom`.
 
@@ -82,7 +70,7 @@ intentFilters: [
 Чтобы заявить новый маршрут (например `/listen/playlist-list`):
 
 1. **Сначала** дать экрану сетевой резолв по id (по образцу `src/pages/playlist/lib/resolvePlaylistFromApi.ts` + трёхуровневый `usePlaylistById`) — иначе холодный старт по ссылке покажет заглушку «не найдено», пока секции не загрузил экран «Слушать»;
-2. **Потом** добавить точный `path` в `intentFilters` в `app.config.ts`;
+2. **Потом** добавить точный `path` в https-фильтр builder'а `buildProdFlavorManifest` в `plugins/flavorManifests.ts`;
 3. Запустить `npx expo prebuild --platform android` (закоммитить regenerated `android/` в том же PR) и добавить/обновить проверки.
 
 ## Файл верификации: `public/.well-known/assetlinks.json`
@@ -99,23 +87,12 @@ intentFilters: [
         "43:F8:DF:03:9D:37:AD:E8:1A:17:B7:AE:8E:DF:8E:43:1C:7F:D8:7B:A1:60:FD:8C:09:C6:28:1A:54:70:6D:9B"
       ]
     }
-  },
-  {
-    "relation": ["delegate_permission/common.handle_all_urls"],
-    "target": {
-      "namespace": "android_app",
-      "package_name": "ru.slovopropovedi.dev",
-      "sha256_cert_fingerprints": [
-        "FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C",
-        "43:F8:DF:03:9D:37:AD:E8:1A:17:B7:AE:8E:DF:8E:43:1C:7F:D8:7B:A1:60:FD:8C:09:C6:28:1A:54:70:6D:9B"
-      ]
-    }
   }
 ]
 ```
 
-- массив из двух statements: prod-пакет `ru.slovopropovedi` и dev-пакет `ru.slovopropovedi.dev`. Каждый statement содержит **два** отпечатка — debug и release, поэтому автоматическую верификацию App Links проходят и dev-сборки, и релизные;
-- **debug** — `FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C` — SHA256 `android/app/debug.keystore` (alias `androiddebugkey`); им подписывались dev-сборки и ранние release-сборки (см. [../BUILD-LOCAL.md](../BUILD-LOCAL.md) → «Android Release Build»). Сохранён, чтобы уже установленные сборки не потеряли верификацию;
+- один statement — prod-пакет `ru.slovopropovedi` (dev-пакет `ru.slovopropovedi.dev` удалён: dev-сборка больше не заявляет https-домен). Statement содержит **два** отпечатка — debug и release, поэтому верификацию проходят и prodDebug (debug-подпись), и релизные сборки;
+- **debug** — `FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C` — SHA256 `android/app/debug.keystore` (alias `androiddebugkey`); им подписан prodDebug и подписывались ранние release-сборки (см. [../BUILD-LOCAL.md](../BUILD-LOCAL.md) → «Android Release Build»). Сохранён, чтобы уже установленные сборки не потеряли верификацию;
 - **release** — `43:F8:DF:03:9D:37:AD:E8:1A:17:B7:AE:8E:DF:8E:43:1C:7F:D8:7B:A1:60:FD:8C:09:C6:28:1A:54:70:6D:9B` — SHA256 release-ключа (сгенерирован 2026-10-05, alias `slovo-propovedi`; см. [../BUILD-LOCAL.md](../BUILD-LOCAL.md) → «Signing for Production»);
 - лежит в `public/`, поэтому `yarn web:build` (`expo export -p web`) копирует его в `dist/.well-known/assetlinks.json` автоматически.
 
@@ -154,9 +131,9 @@ curl -sI https://app.slovo-propovedi.ru/.well-known/does-not-exist    # 404, Н�
 # Статус верификации prod (минимум ~20с после установки — система проверяет в фоне):
 adb shell pm get-app-links ru.slovopropovedi
 # ожидаем: app.slovo-propovedi.ru: verified
-# dev-флейвор заявляет тот же домен и верифицируется так же (мультипакетный assetlinks.json):
+# dev-флейвор https-домен не заявляет:
 adb shell pm get-app-links ru.slovopropovedi.dev
-# ожидаем: app.slovo-propovedi.ru: verified
+# ожидаем: домен отсутствует (фильтра нет)
 ```
 
 Если статус `legacy_failure` (например, переустановка/очистка данных раньше, чем система успела проверить) — форсировать перепроверку:
@@ -181,7 +158,7 @@ adb shell am start -a android.intent.action.VIEW -c android.intent.category.BROW
 
 - **URL, набранный вручную в адресной строке браузера, НИКОГДА не открывает приложение** — это поведение платформы: App Links работают только по клику на ссылку (из другого приложения/поиска), а не из адресной строки.
 - **Expo Go не поддерживает App Links** — проверять только по локальным сборкам (`yarn build-local-debug:android` и prod-вариант).
-- **dev-флейвор `ru.slovopropovedi.dev`** получает тот же `<intent-filter>` (https-фильтр лежит в общем `src/main`; кастомные схемы — per-flavor, см. выше) и **верифицируется так же, как prod**: его пакет добавлен вторым statement'ом в `assetlinks.json` (см. выше), поэтому `adb shell pm get-app-links ru.slovopropovedi.dev` тоже показывает `verified`. Нюанс: при **параллельной установке dev + prod** обе сборки заявляют один домен — система может показать выбор приложения (chooser) или открыть то, что назначено по умолчанию; назначить дефолт можно в системных настройках App Links (Settings → Open by default / «Открывать по умолчанию»).
+- **dev-флейвор `ru.slovopropovedi.dev`** https-домен **не заявляет** (фильтр объявлен только prod-флейвором, см. выше), поэтому в выборе приложения при параллельной установке dev + prod участвует только prod. Кастомные схемы по-прежнему per-flavor.
 - **Android < 12** — `pm get-app-links` недоступен; верификацию наблюдать по факту открытия ссылки.
 - Верификация происходит при **установке** обновления приложения: после смены подписи/assetlinks.json нужно переустановить (или `pm clear`) и подождать ≥20с; `--re-verify` форсирует.
 

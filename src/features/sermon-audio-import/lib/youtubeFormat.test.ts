@@ -7,6 +7,9 @@ import {
   type YoutubeAudioFormat,
 } from './youtubeFormat'
 
+const VIDEO_UNAVAILABLE_REASON = 'video-unavailable'
+const FRENCH_AUDIO_LABEL = 'French dubbed'
+
 const MP4_AUDIO = 'audio/mp4; codecs="mp4a.40.2"'
 const OPUS_AUDIO = 'audio/webm; codecs="opus"'
 const MP4_VIDEO = 'video/mp4; codecs="avc1.42001E"'
@@ -24,8 +27,8 @@ describe('toImportErrorCode', () => {
   })
 
   test('maps other statuses to an unavailable video', () => {
-    expect(toImportErrorCode('ERROR')).toBe('video-unavailable')
-    expect(toImportErrorCode('UNPLAYABLE')).toBe('video-unavailable')
+    expect(toImportErrorCode('ERROR')).toBe(VIDEO_UNAVAILABLE_REASON)
+    expect(toImportErrorCode('UNPLAYABLE')).toBe(VIDEO_UNAVAILABLE_REASON)
   })
 
   test('allows an OK or missing status', () => {
@@ -43,7 +46,7 @@ describe('assertVideoIsDownloadable', () => {
 
   test('throws an unavailable error for ERROR', () => {
     expect(() => assertVideoIsDownloadable({ isLive: false, status: 'ERROR' })).toThrow(
-      expect.objectContaining({ code: 'video-unavailable' }),
+      expect.objectContaining({ code: VIDEO_UNAVAILABLE_REASON }),
     )
   })
 
@@ -96,21 +99,21 @@ describe('pickAudioFormat', () => {
   })
 
   test('prefers the original track over a dubbed track with the same itag', () => {
-    const dubbed = buildFormat({ audio_track: { display_name: 'French dubbed' } })
+    const dubbed = buildFormat({ audio_track: { display_name: FRENCH_AUDIO_LABEL } })
     const original = buildFormat({ audio_track: { display_name: 'English (US) original' } })
 
     expect(pickAudioFormat([dubbed, original])).toBe(original)
   })
 
   test('treats a format without audio_track as the original single track', () => {
-    const dubbed = buildFormat({ audio_track: { display_name: 'French dubbed' } })
+    const dubbed = buildFormat({ audio_track: { display_name: FRENCH_AUDIO_LABEL } })
     const untagged = buildFormat({ itag: 139 })
 
     expect(pickAudioFormat([dubbed, untagged])).toBe(untagged)
   })
 
   test('keeps the plain itag/bitrate logic when every track is dubbed', () => {
-    const dubbed140 = buildFormat({ audio_track: { display_name: 'French dubbed' } })
+    const dubbed140 = buildFormat({ audio_track: { display_name: FRENCH_AUDIO_LABEL } })
     const dubbedHigh = buildFormat({
       audio_track: { display_name: 'German dubbed' },
       bitrate: 192_000,

@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import { type TestInstance, type TestNode } from 'test-renderer'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
-import { DarkTheme, INDENTS, RADIUSES } from 'shared/ui/theme'
+import { DarkTheme, INDENTS } from 'shared/ui/theme'
 import { TracksListItemSkeleton } from './TracksListItemSkeleton'
 
 jest.mock('shared/ui/theme', () => {
@@ -37,15 +37,15 @@ describe('<TracksListItemSkeleton>', () => {
     expect(screen.getByTestId(SKELETON_TEST_ID)).toBeTruthy()
   })
 
-  test('clones the real row box with the skeleton background and card radius', async () => {
+  test('clones the real flat row box without a card fill or radius', async () => {
     await renderWithProviders(<TracksListItemSkeleton />)
 
     const { skeleton } = getSkeletonParts()
+    const style = StyleSheet.flatten(skeleton.props.style)
 
-    expect(skeleton).toHaveStyle({
-      backgroundColor: DarkTheme.skeleton,
-      borderRadius: RADIUSES.middle,
-    })
+    expect(style?.marginHorizontal).toBe(INDENTS.middle)
+    expect(style?.backgroundColor).toBeUndefined()
+    expect(style?.borderRadius).toBeUndefined()
   })
 
   test('renders art and bars with the card background color', async () => {
@@ -65,12 +65,19 @@ describe('<TracksListItemSkeleton>', () => {
     expect(skeleton).toHaveStyle({ pointerEvents: 'none' })
   })
 
-  test('applies the consumer row style last so screen margins win', async () => {
+  test('applies the consumer row style first so the base row margin wins', async () => {
     const rowStyle = StyleSheet.create({ row: { marginHorizontal: INDENTS.medium } })
 
     await renderWithProviders(<TracksListItemSkeleton style={rowStyle.row} />)
 
     const { skeleton } = getSkeletonParts()
-    expect(skeleton).toHaveStyle({ marginHorizontal: INDENTS.medium })
+    expect(skeleton).toHaveStyle({ marginHorizontal: INDENTS.middle })
+  })
+
+  test('offsets the row by the row gutter after the base margin', async () => {
+    await renderWithProviders(<TracksListItemSkeleton rowGutter={24} />)
+
+    const { skeleton } = getSkeletonParts()
+    expect(skeleton).toHaveStyle({ marginHorizontal: 24 })
   })
 })

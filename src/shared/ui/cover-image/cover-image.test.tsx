@@ -18,7 +18,50 @@ describe('<CoverImage>', () => {
     expect(image.props.source).toEqual({ uri: URI_STUB })
     expect(image.props.cachePolicy).toBe('memory-disk')
     expect(image.props.contentFit).toBe('cover')
-    expect(image.props.transition).toBe(200)
+    expect(image.props.transition).toMatchObject({ duration: 200 })
+  })
+
+  test('skips the crossfade on a cache hit but keeps it for fresh loads', async () => {
+    await renderWithProviders(<CoverImage uri={URI_STUB} testID='cover' />)
+
+    expect(screen.getByTestId('cover').props.transition).toEqual({
+      duration: 200,
+      skipOnCacheHit: 'all',
+    })
+  })
+
+  test('forwards blurRadius to the native image', async () => {
+    await renderWithProviders(<CoverImage uri={URI_STUB} testID='cover' blurRadius={24} />)
+
+    expect(screen.getByTestId('cover').props.blurRadius).toBe(24)
+  })
+
+  test('downscaling is on by default and can be disabled for a resize-stable cover', async () => {
+    await renderWithProviders(<CoverImage uri={URI_STUB} testID='cover' />)
+    expect(screen.getByTestId('cover').props.allowDownscaling).toBe(true)
+
+    await renderWithProviders(<CoverImage uri={URI_STUB} testID='cover' allowDownscaling={false} />)
+    expect(screen.getByTestId('cover').props.allowDownscaling).toBe(false)
+  })
+
+  test('a layout change keeps the same image instance and source object', async () => {
+    const view = await renderWithProviders(<CoverImage uri={URI_STUB} testID='cover' />)
+    const image = screen.getByTestId('cover')
+    const source = image.props.source
+
+    // Rotation simulation: the container reports a new aspect, the uri is the
+    // same. The view must resize in place — no remount, no new source object.
+    await view.rerender(
+      <CoverImage
+        uri={URI_STUB}
+        testID='cover'
+        aspectRatio={2}
+        style={{ height: 200, width: 400 }}
+      />,
+    )
+
+    expect(screen.getByTestId('cover')).toBe(image)
+    expect(screen.getByTestId('cover').props.source).toBe(source)
   })
 
   test('forwards an explicit transition override', async () => {

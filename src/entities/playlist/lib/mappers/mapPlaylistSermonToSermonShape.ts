@@ -1,6 +1,7 @@
 import { type APITypes } from 'shared/api'
 import { nullIfEmpty } from 'shared/lib/utils/nullIfEmpty'
 import { type SermonShape } from 'shared/model'
+import { mapCoverToCoverData } from './mapCoverToCoverData'
 import { mapPlaylistSermonPlaylistsItemToPlaylistData } from './mapPlaylistSermonPlaylistsItemToPlaylistData'
 
 /**
@@ -19,6 +20,7 @@ export const mapPlaylistSermonToSermonShape = (
   audioUrl: apiSermon.audioUrl ?? null,
   book: apiSermon.book,
   chapter: apiSermon.chapter,
+  cover: mapCoverToCoverData(apiSermon.cover),
   description: apiSermon.description ?? undefined,
   id: apiSermon.id,
   playlists: apiSermon.playlists?.map(mapPlaylistSermonPlaylistsItemToPlaylistData),

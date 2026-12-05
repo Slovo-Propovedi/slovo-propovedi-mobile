@@ -1,6 +1,9 @@
-import { act, fireEvent, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
+import { type TestInstance } from 'test-renderer'
 import { sermonsMocks } from 'shared/api/generated'
 import { renderWithProviders } from 'shared/mocks'
+import { resetInsetsCacheForTests } from 'shared/ui/layout'
 import { AdminSermonsScreen } from './AdminSermonsScreen'
 
 // MarqueeText renders the title twice (visible + measurer), so a single-Text
@@ -34,10 +37,79 @@ jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush }),
 }))
 
+jest.mock('shared/ui/inset-sync', () => {
+  const actual = jest.requireActual('shared/ui/inset-sync')
+  const { Text } = jest.requireActual('react-native')
+
+  return {
+    ...actual,
+    InsetSyncView: ({ children, edges }: { children: React.ReactNode; edges?: string[] }) => (
+      <>
+        <Text>{`INSET_EDGES:${(edges ?? []).join('|')}`}</Text>
+        {children}
+      </>
+    ),
+  }
+})
+
 const PAGE_SIZE = 20
 const LIST_TEST_ID = 'admin-sermons-list'
 const RETRY_LABEL = 'Повторить загрузку'
 const CREATE_BUTTON_LABEL = 'Загрузить проповедь'
+const WIDE_TOP_ACTIONS_TEST_ID = 'wide-top-actions'
+const SCROLL_HOST_TYPES = new Set(['RCTScrollView', 'ScrollView'])
+const WIDE_DIMENSIONS = { fontScale: 1, height: 800, width: 1024 }
+const COMPACT_DIMENSIONS = { fontScale: 1, height: 390, width: 844 }
+
+const mockUseWindowDimensions = jest.fn(() => WIDE_DIMENSIONS)
+
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => mockUseWindowDimensions(),
+}))
+
+let mockTopInset = 24
+let mockLeftInset = 0
+
+jest.mock('react-native-safe-area-context', () => {
+  const actual = jest.requireActual('react-native-safe-area-context')
+
+  return {
+    ...actual,
+    useSafeAreaInsets: () => ({
+      bottom: 0,
+      left: mockLeftInset,
+      right: 0,
+      top: mockTopInset,
+    }),
+  }
+})
+
+// The screen root is the only padded ancestor of the scroll host; the wrapper
+// stays as the native first-frame bridge beside the cache-driven JS padding.
+const rootPadding = (edge: 'paddingLeft' | 'paddingTop'): number => {
+  const [scrollHost] =
+    screen.root?.queryAll(instance => SCROLL_HOST_TYPES.has(String(instance.type))) ?? []
+  let padding = 0
+  let current: null | TestInstance = scrollHost ?? null
+
+  while (current !== null) {
+    padding += StyleSheet.flatten(current.props.style)?.[edge] ?? 0
+    current = current.parent
+  }
+
+  return padding
+}
+const hasScrollAncestor = (element: TestInstance): boolean => {
+  let current: null | TestInstance = element.parent
+
+  while (current !== null) {
+    if (SCROLL_HOST_TYPES.has(String(current.type))) return true
+    current = current.parent
+  }
+
+  return false
+}
 
 // One faker sample is enough per page: generating a fresh DTO per row is slow.
 const buildSermons = (count: number, prefix: string) => {
@@ -51,8 +123,28 @@ const buildSermons = (count: number, prefix: string) => {
 }
 
 describe('<AdminSermonsScreen>', () => {
+  // Async queries are awaited OUTSIDE act: RNTL's `findBy*` runs `waitFor`,
+  // which disables IS_REACT_ACT_ENVIRONMENT for its whole run while an
+  // enclosing act still holds React's act queue open. A state update landing
+  // in that window (e.g. the search debounce timer) is reported as an act
+  // race. Resolve the element first, then act on the interaction.
   beforeEach(() => {
     jest.clearAllMocks()
+    mockTopInset = 24
+    mockLeftInset = 0
+    resetInsetsCacheForTests()
+    mockUseWindowDimensions.mockReturnValue(WIDE_DIMENSIONS)
+  })
+
+  test('leaves the safe-area padding to the inset-sync wrapper', async () => {
+    mockFindAll.mockResolvedValue({ count: 0, nextCursor: null, sermons: [] })
+    mockLeftInset = 8
+
+    const { getByText } = await renderWithProviders(<AdminSermonsScreen />)
+
+    expect(getByText('INSET_EDGES:top|left|right')).toBeTruthy()
+    expect(rootPadding('paddingTop')).toBe(0)
+    expect(rootPadding('paddingLeft')).toBe(0)
   })
 
   test('renders sermons with the preacher subtitle and media badges', async () => {
@@ -64,6 +156,7 @@ describe('<AdminSermonsScreen>', () => {
           audioUrl: 'audio.mp3',
           book: 'Иоанна',
           chapter: 3,
+          cover: null,
           createdAt: '2024-01-01T12:00:00',
           description: 'Описание',
           id: 's1',
@@ -94,6 +187,7 @@ describe('<AdminSermonsScreen>', () => {
             audioUrl: null,
             book: null,
             chapter: null,
+            cover: null,
             createdAt: '2024-01-01T00:00:00Z',
             description: 'Описание',
             id: 's1',
@@ -109,8 +203,9 @@ describe('<AdminSermonsScreen>', () => {
 
     const { findByText } = await renderWithProviders(<AdminSermonsScreen />)
 
+    const row = await findByText('Сила веры')
     await act(async () => {
-      await fireEvent.press(await findByText('Сила веры'))
+      await fireEvent.press(row)
     })
 
     await waitFor(() =>
@@ -126,8 +221,9 @@ describe('<AdminSermonsScreen>', () => {
 
     const { findByLabelText } = await renderWithProviders(<AdminSermonsScreen />)
 
+    const createButton = await findByLabelText(CREATE_BUTTON_LABEL)
     await act(async () => {
-      await fireEvent.press(await findByLabelText(CREATE_BUTTON_LABEL))
+      await fireEvent.press(createButton)
     })
 
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/admin/sermons/create'))
@@ -156,11 +252,14 @@ describe('<AdminSermonsScreen>', () => {
 
     const { findAllByText, findByText, unmount } = await renderWithProviders(<AdminSermonsScreen />)
 
+    const currentSort = await findByText('По дате')
     await act(async () => {
-      await fireEvent.press(await findByText('По дате'))
+      await fireEvent.press(currentSort)
     })
+
+    const titleOption = (await findAllByText('По названию'))[0]
     await act(async () => {
-      await fireEvent.press((await findAllByText('По названию'))[0])
+      await fireEvent.press(titleOption)
     })
 
     await waitFor(() =>
@@ -169,7 +268,7 @@ describe('<AdminSermonsScreen>', () => {
       ),
     )
 
-    unmount()
+    await unmount()
   })
 
   test('reloads the first page when pulled to refresh', async () => {
@@ -205,10 +304,9 @@ describe('<AdminSermonsScreen>', () => {
       await fireEvent(getByTestId(LIST_TEST_ID), 'onEndReached')
     })
 
-    expect(await findByText(RETRY_LABEL)).toBeTruthy()
-
+    const retryRow = await findByText(RETRY_LABEL)
     await act(async () => {
-      await fireEvent.press(await findByText(RETRY_LABEL))
+      await fireEvent.press(retryRow)
     })
 
     await waitFor(() => expect(queryByText(RETRY_LABEL)).toBeNull())
@@ -216,7 +314,7 @@ describe('<AdminSermonsScreen>', () => {
     // (sermons.length) instead of the off-screen title.
     expect(await findByText('Всего: 21')).toBeTruthy()
 
-    unmount()
+    await unmount()
   })
 
   test('shows the upload icon button in the header', async () => {
@@ -225,5 +323,26 @@ describe('<AdminSermonsScreen>', () => {
     const { findByRole } = await renderWithProviders(<AdminSermonsScreen />)
 
     expect(await findByRole('button', { name: CREATE_BUTTON_LABEL })).toBeTruthy()
+  })
+
+  test('floats the create action in the fixed top-right slot in the wide layout', async () => {
+    mockFindAll.mockResolvedValue({ count: 0, nextCursor: null, sermons: [] })
+
+    const { getByLabelText, getByTestId } = await renderWithProviders(<AdminSermonsScreen />)
+
+    const overlay = getByTestId(WIDE_TOP_ACTIONS_TEST_ID)
+
+    expect(within(overlay).getByLabelText(CREATE_BUTTON_LABEL)).toBeTruthy()
+    expect(hasScrollAncestor(getByLabelText(CREATE_BUTTON_LABEL))).toBe(false)
+  })
+
+  test('keeps the create action in the list header in the compact layout', async () => {
+    mockUseWindowDimensions.mockReturnValue(COMPACT_DIMENSIONS)
+    mockFindAll.mockResolvedValue({ count: 0, nextCursor: null, sermons: [] })
+
+    const { getByLabelText, queryByTestId } = await renderWithProviders(<AdminSermonsScreen />)
+
+    expect(queryByTestId(WIDE_TOP_ACTIONS_TEST_ID)).toBeNull()
+    expect(hasScrollAncestor(getByLabelText(CREATE_BUTTON_LABEL))).toBe(true)
   })
 })

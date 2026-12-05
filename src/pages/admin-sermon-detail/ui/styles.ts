@@ -7,6 +7,9 @@ export const styles = StyleSheet.create({
     height: 140,
     width: '100%',
   },
+  artworkWrapper: {
+    position: 'relative',
+  },
   audioProgress: {
     flex: 1,
   },
@@ -34,6 +37,17 @@ export const styles = StyleSheet.create({
   },
   container: {
     flex: 1,
+  },
+  coverEdit: {
+    alignItems: 'center',
+    backgroundColor: 'rgba(0,0,0,0.55)',
+    borderRadius: RADIUSES.round,
+    bottom: INDENTS.low,
+    height: 32,
+    justifyContent: 'center',
+    position: 'absolute',
+    right: INDENTS.low,
+    width: 32,
   },
   description: {
     fontSize: FONT_SIZES.base,

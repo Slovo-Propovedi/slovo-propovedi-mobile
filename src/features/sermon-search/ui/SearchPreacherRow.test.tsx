@@ -60,4 +60,12 @@ describe('<SearchPreacherRow>', () => {
 
     expect(onPress).toHaveBeenCalledWith(ARTIST)
   })
+
+  test('forwards the row gutter to the track row', async () => {
+    await renderWithProviders(
+      <SearchPreacherRow rowGutter={24} artist={ARTIST} onPress={jest.fn()} />,
+    )
+
+    expect(mockTrackProps).toMatchObject({ rowGutter: 24 })
+  })
 })

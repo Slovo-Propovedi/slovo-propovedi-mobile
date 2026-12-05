@@ -11,7 +11,7 @@ import { buildPlaylistShareUrl } from './buildPlaylistShareUrl'
 const COPIED_MESSAGE = 'Ссылка скопирована'
 const SHARE_ERROR_MESSAGE = 'Не удалось поделиться. Попробуйте ещё раз'
 
-export const usePlaylistShare = (playlist: PlaylistData, onCloseMenu: () => void) => {
+export const usePlaylistShare = (playlist: PlaylistData) => {
   const [localPlaylists] = useAtom(myPlaylistsAtom)
   const showToastAction = useAction(showToast)
   const [isShareModalVisible, setShareModalVisible] = useState(false)
@@ -31,9 +31,8 @@ export const usePlaylistShare = (playlist: PlaylistData, onCloseMenu: () => void
 
   const openShareModal = useCallback(() => {
     if (!canShare) return
-    onCloseMenu()
     setShareModalVisible(true)
-  }, [canShare, onCloseMenu])
+  }, [canShare])
 
   const closeShareModal = useCallback(() => setShareModalVisible(false), [])
 

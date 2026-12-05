@@ -5,10 +5,11 @@ import { HelpHeaderButton } from './HelpHeaderButton'
 
 export const OnboardingHelpRow = ({
   children,
+  iconSize,
   tintColor,
-}: PropsWithChildren<{ tintColor?: ColorValue }>) => (
+}: PropsWithChildren<{ iconSize?: number; tintColor?: ColorValue }>) => (
   <View style={styles.row}>
-    <HelpHeaderButton tintColor={tintColor} />
+    <HelpHeaderButton iconSize={iconSize} tintColor={tintColor} />
     {children}
   </View>
 )

@@ -5,6 +5,208 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- The player no longer jumps to the next sermon when playback resumes after the current sermon finished downloading in the background
+
+## [0.37.0] - 2026-12-05
+
+### Added
+
+- The fullscreen cover and BlurHash previews now show themed scrollbars once the zoomed image overflows the screen (a right bar for height and a bottom bar above the navigation inset), so the user can see their position; both bars hide at 1×
+- The admin cover editor opens instantly: the covers catalog hands the full cover over and a bounded per-id snapshot serves repeat opens and deep links, so the image, file name, dimensions, label, colours and BlurHash paint before the network; a successful fetch refreshes the snapshot for next time
+- Cover BlurHash placeholders now decode at the original image aspect from the server's `imageWidth`/`imageHeight` (EXIF-aware, with explicit/measured fallbacks), so the blurred preview crops exactly like the real cover instead of following the container shape; the admin cover editor also shows the original dimensions read-only under the file name
+- Covers show their server BlurHash while the image loads instead of a grey skeleton: sliders, playlist lists and detail rows/hero, sermon rows in every list (search, preacher, history, offline, player sheet, mini/fullscreen player) and admin cover surfaces decode the hash once per shape and swap to the real image without a shift; the placeholder now stays until the real image actually paints (eager and lazy covers alike), and the BlurHash decodes in the first render so no grey skeleton frame flashes ahead of it; items without a hash keep the theme skeleton
+- Adds an admin covers catalog keyed by cover UUID with an upload flow and a cover editor: server-computed colors, editable HEX/palette/eyedropper colours, BlurHash component settings with a local preview and recalculation, and image replacement that keeps the cover id; the old media catalog is split into covers and a tools screen (file search plus orphan cleanup)
+- Admin covers gain a human-readable label with search across label and file name: the catalog paginates with infinite scroll, a debounced search and sorting by upload date, name or UUID with an asc/desc direction toggle, tiles show the label with a file-name fallback, the editor can set or clear the label, and sermon/playlist cover pickers can attach an existing cover straight from search
+- Playlist screen: pulling the list down from the top reveals a glass search pill under the top-bar islands that filters the tracks by title or artist as you type, keeps the filter while the list scrolls, and clears back to the full list with one tap
+- Wide layout (tablet/desktop): the mini-player's «Sermon text» button is no longer inert — tapping it opens the «Coming soon» dialog (the same one the locked Read tab shows), while the button stays dimmed until the reading section ships
+- Sermon and playlist forms now attach covers automatically: picking an image from the media library or uploading one creates the cover on the server (idempotent by file name), and its id is saved with the entity — manual URL entry stays artwork-only, and the cover can be detached without clearing the artwork
+- The sermon and playlist forms now show the attached cover's server BlurHash in the preview (chosen from the library, found in search or uploaded), while a manual artwork URL keeps the skeleton
+- The fullscreen cover eyedropper's glass island now holds confirm and cancel buttons side by side: the checkmark commits the sampled colour and stays disabled until one exists, while the cross closes the overlay and leaves the row colour unchanged
+- The bottom-colour eyedropper now shows only the cover's bottom strip, and both sampling modes gain a bottom-centre zoom island (1×–4×) whose scale is honoured by the pixel mapping
+- The zoomed cover eyedropper can now be scrolled: draggable custom scrollbars on the right and bottom edges move the enlarged image (the sampling pan stays reserved for colour picking), the thumb length and position mirror the visible viewport, and the pixel mapping accounts for the pan offset so the sampled colour stays under the finger; at zoom the image now grows past its 1× frame to cover the whole screen, and the wider full-span bars sit between the glass islands — full width just above the zoom island — while every covered screen point maps back to the bitmap
+- The cover editor regenerates each value on its own: separate circular-arrow buttons on both colour rows and beside the «Блюрхеш» heading recompute only that field, each with its own spinner, while the result stays pending until «Сохранить»
+
+### Changed
+
+- The Listen page skeleton now mirrors the real section layout: its first block is the wide, tall hero slider and the second a large square one, instead of uniform placeholder rows, and every block carries a soft brand tint instead of grey
+- While the fresh cover response is in flight, the cover editor shows handed-over or cached data read-only — label, HEX fields, colour actions and BlurHash controls stay visible but disabled, and «Сохранить» stays locked — then swaps to the fetched data and unlocks; a failed refresh keeps the stale content visible but not savable
+- The cover editor's HEX fields now keep the fixed width of their six digits with a static «#» prefix outside the input (only the six hex characters are editable, so tapping no longer stretches the field); the eyedropper and regenerate buttons sit tighter, and the regenerate buttons are flush with the right edge of the «Название» field, including the one beside the «Блюрхеш» heading
+- The cover editor's change-image action is now an icon-only button overlaid on the preview's top-right corner instead of a labelled row under the image
+- The fullscreen cover preview and BlurHash preview close from a round glass island in the top-right, matching the sampling controls instead of a plain dark circle
+- Fullscreen cover previews (cover zoom, BlurHash and the eyedropper) now close only via the glass X or `Esc` on web — a tap on the backdrop or the image no longer dismisses them, Android hardware back keeps working; the BlurHash fullscreen preview also gains pinch-zoom, pan and double-tap through the same zoomable base as the cover viewer
+- The cover editor's change-image overlay now uses the shared glass island of the sampling controls and the fullscreen X, with a theme-aware icon/spinner instead of a plain dark translucent circle; its glyph grows inside the unchanged touch target
+- The eyedropper's bottom zoom island now dodges the finger like the confirm/cancel island: it slides horizontally toward the screen side with more free space and returns to bottom-centre when the finger leaves
+- The cover editor's «Линейная интерполяция» toggle now uses the same theme-aware switch recipe as the Offline header caching toggle instead of an orange track with a platform-default thumb
+- The admin covers catalog opens from its cached first page instantly and without a spinner, then revalidates in the background: the cache is keyed by the current search and sort (up to 50 combinations), a failed revalidation keeps the cached grid and the first open on the default search shows it too
+- Playlists open instantly and return from the «Слушать» tab without refetching: the caller hands the already-loaded cover, colour and sermon list to the detail screen so content paints on the first frame, per-playlist snapshots are cached for later opens and revalidated quietly in the background, and returning from another tab no longer re-reads storage, re-resolves the playlist or re-scans the audio cache
+- Focusing the playlist search field with text already in it now selects the whole query (the same mechanism as the search page field), and the first caret move releases the selection so later taps place the caret normally
+- Searching inside a playlist keeps the tab-bar island and the mini-player under the keyboard while the pill is focused, on native and web, matching the search page instead of letting the islands rise over the filtered list
+- The playlist cover is now a natively blurred artwork (`blurRadius`) with no `BlurView`, tint or darkening scrim: the page background and the hero gradient both use the artwork's bottom colour, so the colour continues upward over the blurred cover and the list below blends without a scrim
+- The playlist background palette now comes from the artwork's bottom edge (the last 10 px) instead of the whole cover, so the page behind the hero shows the colour the artwork actually ends with instead of an averaged dominant
+- Playlist screen gets an artwork-led hero: the blurred cover fades into the artwork's dominant color, the title sits on that seam, and a controls row adds an icon-only play pill, an offline button with live add/stop/cached states and a button that scrolls straight to the track list; the description expands from two lines with «ЕЩЁ», and the header/list rule became an inset divider aligned with the sliders' rest line
+- The playlist screen's top bar is now two floating glass islands over the artwork: back on the left, and help, edit (local playlists), share and the dots menu in one capsule on the right; the share button opens the QR share modal directly (the system share sheet stays one tap away inside it via «Отправить ссылку»), and the dots menu no longer carries a share item
+- The playlist screen's islands now match the collapsed bar line: 48 dp tall like the one-line tab-bar island and the folded mini-player pill, while the back chevron (36 dp, nudged a touch left of the circle centre) and the help/edit/share/menu glyphs (34 dp) grow inside unchanged buttons; the hero offline/scroll glyphs now match that same 34 dp size inside the unchanged 60 dp circles, and the play pill between them is narrower
+- Playlists with hundreds of sermons open faster: the track list mounts a smaller window (8 initial rows, 8 per batch, a 7-viewport window — the offline list's tuning) and each row reuses its context-menu array instead of allocating a fresh one on every parent render
+- Track and playlist rows are flat — the card fill and corner radius are gone — with separators that start at the text column and run flush right, and a full-width rule above each list's first row on the offline and listening-history screens
+- Scrolling the recent searches, a preacher's sermons or the Read tab now collapses the floating bar and mini-player just like Listen
+- The search screen, track rows and playlist cards share one 24 dp edge gutter: the field, the scope and results pills, the covers and the row menus now line up with the page title instead of each holding its own inset
+- The search field and its cancel circle now stand as tall as the expanded tab-bar island, and the field's text is larger and semibold, so the field reads as a sibling of the island instead of a smaller control
+- Opening the search tab no longer raises the keyboard by itself: the page field takes focus only when tapped, while the round ✕ shows whenever the field is focused or holds text
+- Search page follows a field-first layout: the Listen/Read switch sits under the field, the keyboard's search key morphs it into the results group tabs (the field then shows the query with its scope, e.g. «вера в Слушать»), and matching suggestions appear in a list under the field while typing — tapping one only fills the query; opening the page no longer grabs focus or raises the keyboard on its own (it opens on a tap), the suggestion list folds away smoothly when the field blurs instead of making the results jump, and while the search page is open, the tab island and mini-player stay under the keyboard instead of rising above it
+- Tablet (wide) search page: the Listen/Read switch now sits as a pill beside the field instead of under it, the «Поиск» title is gone, and the result covers and separators line up with the field's magnifier
+- Playlist track rows get a lighter redesign: tighter cover corners, a larger regular single-line title, a dimmer subtitle and a bigger row-menu button that tints when the menu opens without dimming the row; the favorite toggle moved from the row into the first slot of its menu, and each row now uses its own sermon artwork with the playlist cover as fallback
+- The playlist screen's glass now uses the app-wide recipe: the two top-bar islands, both hero circles and the search field share the tab bar/mini-player `GlassSurface`; the back island is a 48 dp circle, the islands derive the 24 dp content gutter from the native header's own inset, and the hero controls grow to 60 dp with the menu's cloud/stop/check icons
+- Playlist hero: the solid artwork colour now starts below the play row and the gradient ramps through the title and seam into the lower blurred cover; the title sits directly on the gradient, the description uses the next type size and a 24 dp gap, and the cover takes 65% of the visible area (up to a 600 dp ceiling) and pushes the title, controls and track list down with it; a hidden top reserve lets the pull slide the header without opening a gap above the artwork, and the search pill stays hidden while you drag, then grows from zero height once the pull completes instead of unrolling a strip under the finger — while the field is open the cover stays in that pulled-down pose and only returns to rest when the pill closes; the track dividers stop at the 24 dp gutter and the closed row-menu dots use the palette text colour
+
+### Fixed
+
+- Rotating the phone no longer blanks the playlist or makes its artwork flash white/grey: the hero is sized from the trusted native rotation frame instead of the lagging window dimensions (so it cannot grow past the landscape viewport and hide the title and track list), and the already-painted cover is resized in place with downscaling off and a stable source, so expo-image keeps its decoded bitmap instead of reloading it
+- The playlist play button now resizes on the first frame of an orientation change instead of catching up a moment later: its width comes from the same trusted native rotation frame as the hero cover, so turning the phone no longer leaves the pill briefly mis-sized
+- The playlist page now re-lays out in one step when the phone rotates instead of leaving white side gutters and a content jump: the side inset strip is painted the page colour, and the visible track row stays anchored while the rest rearranges around it
+- Every screen now re-lays out on rotation in a single step: the side padding flips together with the new frame instead of a commit behind it, so content never appears briefly narrow or oversized before settling
+- Rotating the phone no longer races the first drawn frame: an early native rotation event, emitted the moment the configuration changes, flips the trusted frame immediately, so the side padding commits from the target orientation's cached insets within ~40–80 ms — before the first post-rotation frame is drawn and before the rotation reveal — instead of waiting for the insets dispatch (+43–153 ms), in both directions; an orientation visited for the very first time still settles once
+- The playlist hero now meets the artwork with one smooth fade instead of visible steps: a single 120 dp gradient band lives inside the cover frame, bottom-anchored at the cover seam — transparent over the blurred artwork at its top edge and the solid page colour at its lower edge, where the page fill of the same colour continues, so the cover's primary hue no longer shows as a band between the page and the artwork; the stacked 200 ms gradient crossfade that double-composited its alpha and left the previous colour tinting the fade is gone (an in-place palette change now switches the hero colour instantly)
+- Pinching the fullscreen cover or BlurHash preview now continues from the current scale and pan instead of restarting from the initial framing: every new pinch saves the current shared values as its base, and double-tap still toggles against the current scale
+- The covers catalog keeps the chosen sort direction when the sort key changes: per-key server defaults apply until the first toggle, and afterwards the explicit direction follows the user everywhere instead of snapping back (for example, picking «По имени» no longer flips the arrow back up)
+- Focusing any cover editor field (the label, a HEX field or a BlurHash component) now scrolls it above the keyboard instead of leaving it covered: the form also gets the shared keyboard-avoidance scroll body with the bottom safe-area inset
+- The cover editor's loading placeholder now mirrors the real page instead of showing generic cards: a full-width cover preview, the file caption and dimensions, the «Название» island, the «Цвета» island with two swatch/HEX/eyedropper/regenerate rows, and the «Блюрхеш» island with its component row, regenerate button and preview rectangle
+- The player sheet's sermon rows no longer paint another sermon's BlurHash under the playlist cover: the sermon cover fallback applies only when the row actually shows the sermon's artwork, so a playlist with a manual URL and no server cover is never paired with a sermon's placeholder or original dimensions
+- The BlurHash placeholder no longer disappears the moment the cover queue grants a slot and reappears as a grey skeleton while the network load starts: it stays mounted until the real image paints, so lazy covers keep the blurred preview through the whole load instead of swapping BlurHash → skeleton → image
+- Cached covers no longer stay grey when their `onLoad` (a cache-hit resource-ready signal) beats the deferred decode frame: the BlurHash mounts whenever a hash exists and is dropped only by `onDisplay` (the actual paint), so reopening a remembered cover shows its blurred preview instead of a grey rectangle while the bitmap is drawn
+- The cover eyedropper's glass islands no longer run away while the finger is on the backdrop: both the confirm/cancel island and the zoom island dodge on every move only while the touch maps onto the drawn image, and return home when the finger leaves the image or the drag ends
+- The cover eyedropper reads colours only from the drawn image: a letterbox or off-band touch hides the floating colour square, reads no backdrop colour and cannot commit a stale sample on release
+- The zoom scrollbars stay legible over any artwork: the track flips with the theme's image backdrop (dark on white, light on black) and the thumb uses the shared glass surface, so the two layers never melt into each other
+- The cover editor's zoom settling no longer crashes the UI thread (`Tried to synchronously call a Remote Function`): the pan re-clamp now runs through the worklet `clampPanToViewport` instead of a plain JS helper
+- User passwords are no longer trimmed: creation and the password-change dialog send the value exactly as typed and validate its raw length, so surrounding spaces are part of the credential
+- The glass island icons in the cover eyedropper and fullscreen viewers now follow the theme — black in the light theme, white in the dark — instead of disappearing into their own glass
+- Preparing the colour for one row no longer spins both pipettes: the busy state is keyed to the row that is actually preparing
+- The fullscreen eyedropper no longer crashes on touch: the floating colour square's default finger gap is a literal inside the worklet, so the UI thread no longer throws `Property 'SQUARE_GAP' doesn't exist`
+- The admin covers catalog no longer sits on its spinner forever: the debounced search echo on mount no longer invalidates the in-flight first page when the request takes longer than 400 ms, so covers appear as soon as the server answers
+- Android https App Links now belong to the production build alone: the verified-domain filter is declared only by the prod flavor, so an installed dev build no longer competes for app.slovo-propovedi.ru links
+- The fullscreen cover eyedropper now responds to touch: its gesture surface and the palette's hue/brightness controls are wrapped in a gesture root inside their native modals, so the floating colour square appears while dragging and panning reaches the wheel again — previously a modal opened its own view hierarchy and silently dropped every gesture
+- A small brand logo at the bottom of a playlist cover no longer paints the whole hero brand-orange: the hero colour is the cover's server-computed bottom colour, so a small mark only tints the strip it actually occupies, and a cover without a computed colour falls back to the branded orange
+- The playlist hero gradient no longer stays black after its colour changes: the crossfade reset and the fade are now one animation, so the incoming colour can never settle invisible until the screen is reopened
+- With the playlist search open, the last filtered track can now scroll fully above the mini-player and tab bar instead of staying hidden under the bottom chrome: the frozen pull pose reserves matching scroll room at the list end
+- A voice transcript in the playlist search now fills the query, drops the field's focus and hides the keyboard so the filtered results are readable right away
+- Scrolling down inside the playlist search now hides the keyboard and drops the field's focus instead of leaving it typing-ready behind the filtered list; with a query set the pinned pill stays and the scroll simply continues
+- Scrolling the opened in-playlist search away now hides the search pill instantly instead of shrinking the field over 220 ms before it disappears (the cover and rows still settle back smoothly)
+- An empty playlist no longer offers in-playlist search: the pull-down gesture is inert and the search pill stays hidden while there is nothing to search, and an already open pill collapses at once when the last track is removed
+- The playlist back island's chevron now sits a touch left of the circle's optical centre instead of a hair right of it: a 0.8 dp wrapper nudge offsets the glyph's ink at 36 dp
+- Opening a playlist no longer shifts the hero a moment after the first frame: the cover height is frozen to the frame the screen opened with (a rotation still recomputes), and the native inset event no longer overwrites the safe-area bottom in the per-orientation cache with a zero
+- The playlist screen's back island no longer jumps left on open: its gutter is a static per-platform value known before the first frame instead of a measurement that landed after the first paint, so the back button appears in its final place
+- The playlist background no longer resets to black once its artwork palette is resolved: opening another playlist over the current one keeps the previous color while the new cover's palette loads, and a color change now blends old-to-new instead of fading through the dark pre-palette base (the dark frame remains only for the very first palette on a fresh screen)
+- Playlist rows and their empty state now take every color from the artwork palette: the playing/cache badge, the now-playing title, the closed row-menu dots and the listening progress bar follow the palette instead of the theme, and only near-white/pastel covers switch to dark text — pink, orange, teal and brown covers keep white text and a white play pill; an open row menu still tints its dots with the brand primary
+- The playlist hero gradient now crosses the bottom of the controls row by one inset, so the solid artwork color grows out of the ramp instead of meeting it at a visible seam
+- The playlist screen no longer shows the dark pre-palette frame for a cover it has already colored: the extracted dominant color is cached per artwork (up to 50 covers), so returning to a playlist — or opening any playlist with that cover — paints its final color on the first frame, while a cover seen for the first time still fades in and a failed extraction is retried on the next visit
+- The in-playlist search pill stays hidden while you pull and never moves the page: the drag only yields the cover and the list, and crossing the completion threshold grows the glass field from zero height over 220 ms below the top-bar islands, sitting above the cover without shifting it by a pixel; releasing below the threshold leaves it hidden. Only the active pull gesture reveals it — the momentum and rubber-band overscroll left after a release never opens the field — and a small deadband ignores the micro-overscroll Android reports while the edge effect settles
+- Pulling the playlist down to reveal search now slides the sermon rows together with the hero instead of leaving the list in place, so the hero never slides under the rows while the field is open
+- The playlist hero gradient now blends the artwork into the artwork's dominant colour instead of reading black: the resolved gradient sits directly on the blurred artwork, and the dark pre-palette gradient is only a veil that fades out once the palette arrives
+- The playlist screen no longer flashes white before the artwork palette resolves: the pre-palette frame is a dark neutral with light text, the artwork colour (or the brand orange for playlists without artwork) crossfades in over 200 ms, and the play pill flips its contrast against the brand background
+- Search on web: Escape neither jumps back to the Listen tab nor clears the typed query — it only leaves the input, keeping the search route open
+- Mobile web now behaves like native while the search field is focused: the keyboard overlays the tab island and mini-player instead of the page shrinking and carrying them above the input (`interactive-widget=overlays-content` viewport, which keeps both viewports unsized while the keyboard is up, plus the same lift suppression `/search` already uses on native); when the field blurs the web lift keeps compensating the Safari toolbar band as before, and Firefox Android (which may not support the keyword) can still shrink the page
+- The mini-player subtitle scrolls in the pose that actually needs it: after the bar collapses the marquee measures the collapsed pill instead of the previous expanded box (and the reverse on expand), so text that overflows the one-line slot scrolls while the wider expanded pill keeps it static — switching tabs no longer re-applies the stale measurement, collapsed text is restated by at least a full physical pixel so the layout actually re-flows, and a subtitle that overflows while the title fits now runs its own scroll cycle with its right-edge fade instead of freezing, even when it misses the collapsed width by only a hair (the collapsed field is measured from the layout event, never from the previous box)
+- Search history keeps working when local storage fills up: cached searches now share a byte budget, so a few large queries can no longer consume the whole database and block unrelated writes
+- Large system fonts no longer clip the search page's morphing rows: the title, scope and group labels (and the submitted query in the field) cap their font scale like the tab bar, so the fixed morph heights keep the text inside instead of cutting it off
+- The search page no longer crashes on Android when it opens: the page field, its cancel circle and the scope track draw their glass without a native backdrop blur inside the page's own blur target (a BlurView inside its own BlurTargetView captured itself, recursing the Android render thread into a native stack overflow); the field's right edge now matches the scope pill instead of reserving space for an invisible cancel button, and that circle now appears whenever the field is focused or holds text (so it stays reachable in the submitted pose, where the field is blurred but filled) and morphs in and out with the field instead of snapping; the search field also no longer steals focus when the page opens
+- Covers no longer flash gray or replay the crossfade when the phone rotates: a cover that already loaded is remembered across the slider's cell remounts and renders at once from the cache, and a drawable re-requested from the cache skips the fade
+- Sub-screens (playlist, playlist list, editor, preacher, settings, history, offline, about, share, admin lists/details/forms) keep their content clear of the side camera cutout and the system navigation bar in landscape: a lateral-only inset wrapper pads the sides, while the top stays under the native stack header with no double padding; the admin media grid measures from the content width so its last column no longer overflows; the fullscreen player keeps its artwork full-bleed but its close/help/stop-all buttons, controls row and description now stay clear of the bars
+- Expanding the player keeps the growing sheet fully opaque from the first frame of the drag, and collapsing keeps it opaque until the animation ends, so the mini-player is revealed only after the sheet hides — the gesture no longer starts with a see-through rectangle and the sheet no longer fades out under the pill
+
+## [0.36.0] - 2026-11-30
+
+### Added
+
+- Wide layout on tablet-class screens (at least 768 pt on the long side and 600 pt on the short side), so a phone in landscape keeps the usual look: text-only tabs and an icon-only search slot share one compact floating island at the top that hugs its content instead of spanning the column, and the mini-player becomes a taller bottom pill (64 pt, up to 650 pt wide) with the full control set — repeat, previous/play/next, favorites, sermon menu and the current playlist (a «Sermon text» button is reserved and inactive for now); the bottom island keeps the same safe-area gap as the tab-bar row (20 pt on iPad, 21 pt on iOS web) instead of hugging the screen edge, and screen content starts right under the floating top island without an extra bottom-inset-sized gap
+- One traveling tab highlight: the capsule starts gliding on the tab press and moves faster, tinting each icon and label it crosses together and swelling 4% per slot, and it lands with a single soft haptic plus a 10% arrival bounce; per-slot capsules are gone, and the collapsed circle keeps its own highlight
+- The compact↔wide layout switch is animated: the tab bar slides up to the top and the mini-player slides down over 400 ms, and the same motion plays in reverse when the window returns to the compact layout
+- Wide web: the pull-to-refresh spinner fades in during the pull, sits centred under the top island and switches from gray to the accent colour at the trigger threshold
+- Search page: the field moved to the top, under the Listen/Read toggle and above the results, and takes focus when the page opens; the bar stays expanded while searching and collapses again as you scroll, folding the row back to the tab circle and the search circle
+- Search page: switching between the home page and the results is one smooth morph — the «Поиск» title and the Listen/Read switch fold away by height and opacity, the field slides up into their place, and the category pills unfold beneath it
+- Compact tab bar: the search button tears off the island into its own circle as the row collapses and glues back when it expands — one element travelling between the slot and the circle, with its own glass fading in as it separates, instead of a circle popping in from nowhere
+
+### Changed
+
+- Wide layout: page titles that duplicate the tab labels are not rendered at all, and their actions float in a fixed top-right overlay at the island's vertical middle; the mini-player keeps its full toolbar at every width
+
+### Fixed
+
+- Rotation paints the correct top and side insets from the first post-rotation commit and keeps them there: the native WindowInsets dispatch feeds the per-orientation inset cache as a trusted early source, so the content is repositioned by that commit instead of waiting for the late safe-area delivery, and the cached values take over in the same commit — the content never settles under the camera cutout (a short transient on slow devices is documented) and rotating back no longer over-pads
+- The search circle in the collapsed bottom bar responds to taps again (Android): its hit-test host had no height and the touch fell through to the page behind it
+- The mini-player pill keeps its position through a rotation: it is centred natively by its host column instead of by a JS-computed screen offset that lagged behind the island
+- Wide layout: the mini-player pill takes the compact or wide pose on the first frame after a resize or flip instead of lagging a render behind the tab bar
+- Wide layout: the floating top island no longer sits on an opaque full-width band — list content scrolls under the glass instead of being cut at its edge, and the band no longer swallows taps
+- Wide layout: playlist screens and the playlist editor start their content below the floating top island instead of under it
+- Pauses the sermon while you record a voice message in another app; playback resumes when the recording ends (Android)
+- Web (iOS): the page fills the full physical screen height, removing the background band left below the app
+- Web (iOS): the floating bottom chrome keeps a guaranteed 21 px gap above the screen bottom that vertically centers the home indicator, even when the safe-area probe reports zero — in the browser and the installed PWA alike
+- Web (iOS): the bottom chrome rides above the auto-hiding Safari toolbar and the keyboard via live visual-viewport tracking
+- Android split-screen/multi-window: the app resizes to the pane instead of shrinking into a letterboxed portrait window with black side bars
+- The mini-player appears on the first frame after launch instead of waiting for the tab bar measurement and the offline startup chain
+- Collapsing the player crossfades the fullscreen sheet into the mini-player pill, so the pill is fully visible when the sheet is gone instead of popping in at the end
+- Bottom chrome (tab island, search button, mini-player and its highlight) keeps its portrait width through a rotation instead of re-deriving a landscape one a frame behind the native relayout; the chrome is only re-centred
+- Rotation is one reflow: slider cards and the detached search circle keep their size instead of resizing and shifting after the native relayout, and the tab-bar height is derived in the same commit as the bar's bottom padding instead of settling through two Android layout passes
+- The content's top and bottom paddings settle in one commit on rotation: the bottom reserve is derived from the live safe-area insets instead of waiting for the tab-bar height atom, so the content no longer shifts vertically while the chrome settles
+- Launch shows the Listen screen already inset: the splash is held until the first screen has applied its safe-area padding, instead of revealing content under the status bar and camera cutout that then shifted down
+- Safe-area insets are cached per orientation: the top and side paddings come from the stored portrait/landscape values, seeded from the native window snapshot at launch and persisted across restarts, so a rotation (or a reload) applies the correct padding on the first frame instead of drawing content under the camera cutout during the two-wave inset delivery, and the first visit to an orientation still settles once; the floating chrome latches the last non-zero bottom inset (never below 12 px), so it clears the system navigation bar on both 3-button and gesture navigation and still never settles a step late
+- The playlist header image no longer keeps a stale portrait-era height after rotation; it follows the live window height
+
+## [0.35.1] - 2026-11-24
+
+### Fixed
+
+- Notification seekbar shows the correct position after background auto-advance (Android)
+- Background auto-advance no longer goes silent a few seconds into the next track (Android)
+- Stop churning the system speakerphone state on every audio mode re-assert (Android)
+- Web: auto-advance plays the next sermon again with repeat off and stops only at the last one
+- Tab bar is slimmer with tighter icon-label spacing and a smaller mini-player gap; web builds now keep a bottom clearance equal to the side insets, so the bar no longer sticks to the screen edge in mobile browsers (Safari)
+
+## [0.35.0] - 2026-11-21
+
+### Added
+
+- Translucent bottom chrome glass with shade cutouts under the floating tab-bar islands
+- Semibold slider section title
+- Raised mini-player gap above the islands row
+- Search opens as a separate page from the pill; the query clears when you leave
+- Web player auto-advances to the next sermon, honoring the repeat setting (repeat track, queue, off)
+
+### Changed
+
+- Align bottom-bar islands and mini-player edges with the slider card line; the collapsed one-line bar uses a 1.5× wider inset
+- In the collapsed one-line bar the tab and search buttons shrink to the mini player height (48) instead of the mini player growing; the open search field always matches the tab bar's height
+- Bottom-bar islands morph faster (200 ms)
+- Tab-bar islands and chrome pills are offset 1 px from the slider cards' rest line in the expanded state, so their edges never coincide with the cards.
+
+### Fixed
+
+- A natural track end no longer re-arms the interruption auto-resume path (spurious source swaps on auto-advance)
+- Sermon playback automatically resumes after a phone call ends (Android)
+- Web (iOS Safari): the floating bottom chrome (tab bar, player) no longer sticks to the browser's bottom navbar — in browser mode it now has a gap above the safe-area line; installed-PWA behavior is unchanged.
+- Web: the context switcher on the search screen casts a properly blurred shadow instead of a hard-edged shape
+- Web on iOS: removed the white gap at the bottom of the screen in Safari and in the installed PWA
+- Background auto-advance no longer stops playback a couple of seconds into the next track, including with the screen locked (Android)
+- Native playback errors now surface and trigger offline reconnect healing (Android)
+- Auto-advance no longer restarts the playlist from the first sermon in some cases
+- Restore the bottom clearance for the floating bar in mobile browsers
+- Keep the listened/progress indication for sermons evicted from the capped listening history (per-sermon progress store; also restored from backups and legacy installs)
+- Anchor bottom-bar islands flush to the safe-area line
+- Keep the finished marquee line visible and sync the pair to the longer loop
+- Unmount the tucked mini-player pill and gate the un-tuck press window
+- Blur page content in the bottom chrome glass on the search screen (Android)
+- Expand the launch bar pre-paint and snap the launch morph (Android)
+- Keep the last active tab visible and selectable in the bar while search is open (press returns to the tab and closes search); the search pill morphs open and closed reliably
+- Search: playlists and preachers opened from search results show the top bar again — back button, title and the playlist menu.
+- Share playlist: title and actions line up with the QR code.
+- Copy toast now shows above open dialogs.
+- Bottom bar morphing works again on Android — islands, search pill and the mini player respond to taps and scrolls.
+- Search: the active tab icon is centered in its circle while the search field is open.
+- Search: tapping anywhere on the open pill focuses the input.
+- OTA reload screen in light theme always shows the branded orange background (#f16031), matching the cold-start splash even with Android dynamic colors
+
 ## [0.34.0] - 2026-11-12
 
 ### Added
@@ -1804,6 +2006,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add AGENTS.md
 - Remove old packages and notifications for correct app running
 
+[0.37.0]: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-mobile/src/tag/v0.37.0
+[0.36.0]: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-mobile/src/tag/v0.36.0
+[0.35.1]: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-mobile/src/tag/v0.35.1
+[0.35.0]: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-mobile/src/tag/v0.35.0
 [0.34.0]: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-mobile/src/tag/v0.34.0
 [0.33.1]: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-mobile/src/tag/v0.33.1
 [0.33.0]: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-mobile/src/tag/v0.33.0

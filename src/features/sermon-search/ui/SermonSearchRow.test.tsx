@@ -20,6 +20,7 @@ jest.mock('entities/offline-cache', () => ({
 // Mirrors the real row: the favorites heart exists only when a sermon snapshot is
 // forwarded, so the assertion below fails if the prop stops being passed.
 let mockForwardedSermon: { id: string } | undefined
+let mockRowGutter: number | undefined
 
 jest.mock('entities/track-list', () => {
   const { Text, View } = jest.requireActual('react-native')
@@ -27,11 +28,13 @@ jest.mock('entities/track-list', () => {
     TracksListItem: (props: {
       menuActions?: Array<{ text: string }>
       progress?: number
+      rowGutter?: number
       sermon?: { id: string }
       subtitle?: string
       title: string
     }) => {
       mockForwardedSermon = props.sermon
+      mockRowGutter = props.rowGutter
 
       return (
         <View testID='tracks-list-item'>
@@ -143,5 +146,11 @@ describe('<SermonSearchRow>', () => {
 
     expect(screen.getByLabelText(FAVORITE_BUTTON_LABEL)).toBeTruthy()
     expect(mockForwardedSermon).toEqual(sermon)
+  })
+
+  test('forwards the row gutter to the track row', async () => {
+    await renderItem({ rowGutter: 24 })
+
+    expect(mockRowGutter).toBe(24)
   })
 })

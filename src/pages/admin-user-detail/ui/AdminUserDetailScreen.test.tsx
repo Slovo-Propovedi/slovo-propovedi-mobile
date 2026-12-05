@@ -5,6 +5,21 @@ import { usersMocks } from 'shared/api/generated'
 import { renderWithProviders } from 'shared/mocks'
 import { AdminUserDetailScreen } from './AdminUserDetailScreen'
 
+jest.mock('shared/ui/inset-sync', () => {
+  const actual = jest.requireActual('shared/ui/inset-sync')
+  const { Text } = jest.requireActual('react-native')
+
+  return {
+    ...actual,
+    InsetSyncView: ({ children, edges }: { children: React.ReactNode; edges?: string[] }) => (
+      <>
+        <Text>{`INSET_EDGES:${(edges ?? []).join('|')}`}</Text>
+        {children}
+      </>
+    ),
+  }
+})
+
 const mockFindOne = jest.fn()
 const mockRemove = jest.fn()
 const mockChangePassword = jest.fn()
@@ -89,6 +104,7 @@ describe('<AdminUserDetailScreen>', () => {
 
     const { findAllByText, findByText } = await renderWithProviders(<AdminUserDetailScreen />)
 
+    expect(await findByText('INSET_EDGES:left|right')).toBeTruthy()
     expect((await findAllByText('target@test.ru')).length).toBeGreaterThan(0)
     expect(await findByText('target')).toBeTruthy()
     expect(await findByText(ROLE_LABELS.moderator)).toBeTruthy()
@@ -128,8 +144,12 @@ describe('<AdminUserDetailScreen>', () => {
     mockFindOne.mockResolvedValue(createUser())
 
     const { findByText, getByLabelText } = await renderWithProviders(<AdminUserDetailScreen />)
+    // Async queries are awaited OUTSIDE act: RNTL's `findBy*` disables
+    // IS_REACT_ACT_ENVIRONMENT for its whole run, so awaiting it inside an act
+    // scope leaves React's act queue open while the flag is off.
+    const openPasswordDialog = await findByText(CHANGE_PASSWORD_LABEL)
     await act(async () => {
-      await fireEvent.press(await findByText(CHANGE_PASSWORD_LABEL))
+      await fireEvent.press(openPasswordDialog)
     })
 
     expect(await findByText(PASSWORD_DIALOG_TITLE)).toBeTruthy()
@@ -137,8 +157,9 @@ describe('<AdminUserDetailScreen>', () => {
       await getByLabelText(NEW_PASSWORD_LABEL, { includeHiddenElements: true }),
       'secret123',
     )
+    const savePassword = await findByText(SAVE_LABEL)
     await act(async () => {
-      await fireEvent.press(await findByText(SAVE_LABEL))
+      await fireEvent.press(savePassword)
     })
 
     await waitFor(() =>
@@ -157,8 +178,9 @@ describe('<AdminUserDetailScreen>', () => {
     const { findByText, getByLabelText } = await renderWithProviders(<AdminUserDetailScreen />, {
       ctx,
     })
+    const openPasswordDialog = await findByText(CHANGE_PASSWORD_LABEL)
     await act(async () => {
-      await fireEvent.press(await findByText(CHANGE_PASSWORD_LABEL))
+      await fireEvent.press(openPasswordDialog)
     })
     await waitFor(() =>
       expect(getByLabelText(NEW_PASSWORD_LABEL, { includeHiddenElements: true })).toBeTruthy(),
@@ -167,8 +189,9 @@ describe('<AdminUserDetailScreen>', () => {
       getByLabelText(NEW_PASSWORD_LABEL, { includeHiddenElements: true }),
       'secret123',
     )
+    const savePassword = await findByText(SAVE_LABEL)
     await act(async () => {
-      await fireEvent.press(await findByText(SAVE_LABEL))
+      await fireEvent.press(savePassword)
     })
 
     await waitFor(() => expect(mockSignOut).toHaveBeenCalledTimes(1))
@@ -223,8 +246,9 @@ describe('<AdminUserDetailScreen>', () => {
     const { findByLabelText, findByText, getAllByText } = await renderWithProviders(
       <AdminUserDetailScreen />,
     )
+    const deleteAction = await findByLabelText('Удалить')
     await act(async () => {
-      await fireEvent.press(await findByLabelText('Удалить'))
+      await fireEvent.press(deleteAction)
     })
 
     expect(await findByText('Удалить пользователя?')).toBeTruthy()

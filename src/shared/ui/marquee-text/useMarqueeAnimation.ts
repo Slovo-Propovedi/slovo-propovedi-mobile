@@ -29,16 +29,18 @@ export const useMarqueeAnimation = (
   const startX = useSharedValue(0)
   // Gated consumers (sliders, track lists) start disarmed and only arm the
   // loop after a real drag; autoStart consumers (player titles) arm upfront.
-  const marqueeArmed = useSharedValue(autoStart)
+  // A follower is display-only (no drag gate), so it arms itself: its own clock
+  // takes over whenever the leader does not overflow.
+  const effectiveAutoStart = followCycle ? true : autoStart
+  const marqueeArmed = useSharedValue(effectiveAutoStart)
 
   const { clockPaused, frameCallback, startIdleMarquee } = useMarqueeFrameClock({
-    autoStart,
+    autoStart: effectiveAutoStart,
     containerWidth,
+    followCycle,
     marqueeArmed,
     needsMarquee,
-    // A follower derives its offset from the leader's phase — it never runs a
-    // clock of its own.
-    needsRepeat: followCycle ? false : needsRepeat,
+    needsRepeat,
     publishCycle,
     startX,
     text,
@@ -90,17 +92,21 @@ export const useMarqueeAnimation = (
         ? textWidth.value + STATIC_WIDTH_SAFETY_PX
         : undefined
 
-    // Followers ride the leader's published phase at the same px/ms speed: a
-    // finished line lands on its duplicate at the line start and holds there,
-    // and the pair cycle covers the longer of the two loops.
-    const syncedOffset = followCycle
-      ? getSyncedOffset(
-          followCycle.scrollElapsed.value,
-          followCycle.msPerPx.value,
-          overflowConfirmed.value,
-          textWidth.value + REPEAT_SPACER,
-        )
-      : null
+    // Followers ride the leader's published phase at the same px/ms speed while
+    // the leader overflows: a finished line lands on its duplicate at the line
+    // start and holds there, and the pair cycle covers the longer of the two
+    // loops. When the leader fits its box there is no phase to ride, so an
+    // overflowing follower falls back to its own clock's offset instead of
+    // freezing at 0.
+    const syncedOffset =
+      followCycle && followCycle.leaderOverflows.value
+        ? getSyncedOffset(
+            followCycle.scrollElapsed.value,
+            followCycle.msPerPx.value,
+            overflowConfirmed.value,
+            textWidth.value + REPEAT_SPACER,
+          )
+        : null
 
     return {
       justifyContent: !needsMarquee.value && centerWhenStatic ? 'center' : 'flex-start',

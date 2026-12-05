@@ -1,6 +1,6 @@
-# AI Profiles — профили моделей OpenCode
+# AI Profiles — профили моделей OpenCode и Crush
 
-В проекте настроены 4 набора моделей («профили») для локальной оркестрации
+В проекте настроены 5 наборов моделей («профили») для локальной оркестрации
 `opencode`: оркестратор (agent `plan`/`build`/`researcher` и модель текущей
 сессии), исполнители (агенты `coder`, `explore`, `scribe`) и ревьюер (агент
 `reviewer`). Система полностью самодостаточна внутри `.opencode/`: глобальные
@@ -13,12 +13,13 @@
 
 ## Профили
 
-| Профиль               | Orchestrator (primary, `plan`, `build`, `researcher`) | Worker (`coder`, `explore`, `scribe`) | Reviewer (`reviewer`)     |
-| --------------------- | ----------------------------------------------------- | ------------------------------------- | ------------------------- |
-| `zai_and_free`        | `zai-coding-plan/glm-5.3-flash`                       | `opencode/big-pickle`                 | `zai-coding-plan/glm-5.3` |
-| `go_glm_and_free`     | `opencode-go/glm-5.3-flash`                           | `opencode/big-pickle`                 | `opencode-go/glm-5.3`     |
-| `go_glm_and_deepseek` | `opencode-go/glm-5.3-flash`                           | `opencode-go/deepseek-v4.1-flash`     | `opencode-go/glm-5.3`     |
-| `zai_and_go_deepseek` | `zai-coding-plan/glm-5.3-flash`                       | `opencode-go/deepseek-v4.1-flash`     | `zai-coding-plan/glm-5.3` |
+| Профиль               | Orchestrator (primary, `plan`, `build`, `researcher`) | Worker (`coder`, `explore`, `scribe`) | Reviewer (`reviewer`)           |
+| --------------------- | ----------------------------------------------------- | ------------------------------------- | ------------------------------- |
+| `zai_and_free`        | `zai-coding-plan/glm-5.3-flash`                       | `opencode/big-pickle`                 | `zai-coding-plan/glm-5.3-flash` |
+| `go_glm_and_free`     | `opencode-go/glm-5.3-flash`                           | `opencode/big-pickle`                 | `opencode-go/glm-5.3-flash`     |
+| `go_glm_and_deepseek` | `opencode-go/glm-5.3-flash`                           | `opencode-go/deepseek-v4.1-flash`     | `opencode-go/glm-5.3-flash`     |
+| `zai_and_go_deepseek` | `zai-coding-plan/glm-5.3-flash`                       | `opencode-go/deepseek-v4.1-flash`     | `zai-coding-plan/glm-5.3-flash` |
+| `go_glm_and_mimo`     | `opencode-go/glm-5.3-flash`                           | `opencode-go/mimo-v2.6-flash`         | `opencode-go/glm-5.3-flash`     |
 
 ## Быстрый старт
 
@@ -26,14 +27,14 @@
 opencode                        # просто работает; применится последний профиль (или стандартные модели)
 /profile                        # внутри OpenCode: список профилей + активный
 /profile go_glm_and_deepseek    # внутри OpenCode: переключить профиль
-/profile-go_glm_and_deepseek    # то же самое — но со стандартным автодополнением по имени
+/profile_go_glm_and_deepseek    # то же самое — с автодополнением по имени
 ```
 
 Переключение мгновенное: модель текущей сессии меняется сразу, модели
 субагентов применяются при следующем спавне. Выбор сохраняется между
 запусками.
 
-Чтобы не вспоминать точные имена — начни набирать `/profile-` и остановись:
+Чтобы не вспоминать точные имена — начни набирать `/profile_` и остановись:
 opencode покажет список всех `.opencode/profiles/*.json` с описанием
 (`primary`-модель) через штатное автодополнение по имени команды. Это
 единственный вид подсказок, который плагин API реально поддерживает — без
@@ -42,11 +43,11 @@ opencode покажет список всех `.opencode/profiles/*.json` с о�
 ## Как это работает
 
 - Плагин `.opencode/plugins/profile/index.ts` регистрирует команду `/profile`,
-  по одной команде `/profile-<имя>` на каждый файл в `.opencode/profiles/`
-  (снимок при старте плагина — новый файл профиля подхватится под своим
-  именем после рестарта/hot-reload) и преобразование агентов
-  (`ctx.agent.transform`). Источник данных — `.opencode/profiles/<имя>.json`
-  (простые JSON-файлы, без комментариев).
+  по одной команде `/profile_<имя>` на каждый файл в `.opencode/profiles/`
+  (форма совпадает с написанием имени профиля; снимок при старте плагина —
+  новый файл профиля подхватится под своим именем после рестарта/hot-reload)
+  и преобразование агентов (`ctx.agent.transform`). Источник данных —
+  `.opencode/profiles/<имя>.json` (простые JSON-файлы, без комментариев).
 - Диалог выбора (как `/models`) не реализован: TUI-плагин с
   `context.ui.dialog.select` был опробован и отброшен —
   `context.ui.router.current()` не сообщает `{type: "session"}` во время
@@ -117,13 +118,36 @@ overlay. Подробности — в `.opencode/README.md` → «Фейлов�
 - `.opencode/opencode.jsonc` — **тонкая база** в V2-формате: `agents`
   (permissions встроенных агентов), `permissions`, `mcp`, `instructions`;
   без model-wiring, не мутирует никогда.
-- `.opencode/profiles/` — 4 JSON-файла профилей (модели) — **единственный
+- `.opencode/profiles/` — 5 JSON-файлов профилей (модели) — **единственный
   источник данных** для плагина.
 - `.opencode/plugins/profile/index.ts` — плагин `/profile`.
 - `.opencode/agents/` — md-агенты (`build`, `coder`, `researcher`, `reviewer`,
   `scribe`) со своими permissions во frontmatter.
 - `.opencode/skills/`, `tools/` — скиллы, инструменты.
 - `.opencode/lib/` — общие модули плагинов.
+
+## Тот же набор профилей в Crush (.crush/)
+
+В проекте есть зеркальная настройка для [Crush](https://github.com/charmbracelet/crush):
+root-файл `.crushrc` подключает самодостаточную конфигурацию `.crush/`, где
+профили — это bash-файлы `.crush/profiles/*.sh` с теми же именами, задающие
+два модельных слота Crush (`model large` — оркестратор, `model small` —
+исполнители). У Crush нет именованных агентов и plugin API, поэтому:
+
+- переключение — CLI `./.crush/tools/profile.sh <имя>` (persist в
+  `.crush/active-profile`, применяется при следующем старте `crush`) или
+  user-invocable скилл `project:profile` в палитре команд; в запущенной
+  сессии модели меняются пикером (`ctrl+l`);
+- агентские модели профилей сжаты в 2 слота: orchestrator → `large`,
+  worker → `small`; `opencode/big-pickle` заменён на
+  `opencode-go/deepseek-v4.1-flash` (провайдера `opencode` в Crush нет);
+- автофейловер моделей при лимитах не портирован (нет plugin API) — см.
+  `docs/debt.md`.
+
+Ролевая оркестрация (`build`/`coder`/`researcher`/`reviewer`/`scribe`)
+перенесена в ролевые скиллы `.crush/skills/agent-*/SKILL.md`, субагенты
+запускаются нативным `agent_dispatch` с `access: read/write`. Подробности и
+таблица отличий — в [`.crush/README.md`](.crush/README.md).
 
 ## Добавить свой профиль
 
@@ -145,6 +169,17 @@ overlay. Подробности — в `.opencode/README.md` → «Фейлов�
    ```
 
 2. Проверьте: `opencode` → `/profile` → профиль в списке → `/profile <имя>`.
+
+   Для Crush — добавьте парный `.crush/profiles/<имя>.sh`:
+
+   ```bash
+   #!/usr/bin/env bash
+   # Profile: <имя>
+   model large provider/orchestrator-model
+   model small provider/worker-model
+   ```
+
+   и переключите: `./.crush/tools/profile.sh <имя>`.
 
 ## Заметки
 

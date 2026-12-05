@@ -4,6 +4,8 @@ import { type SermonOption } from './sermonOption'
 
 export interface PlaylistFormValues {
   artwork: string
+  cover: APITypes.CoverDto | null
+  coverId: null | string
   description: string
   selectedSectionIds: string[]
   selectedSermonIds: string[]
@@ -14,6 +16,8 @@ export const initialFormValues = (
   initial?: APITypes.PlaylistEntity | null,
 ): PlaylistFormValues => ({
   artwork: initial?.artwork ?? '',
+  cover: initial?.cover ?? null,
+  coverId: initial?.cover?.id ?? null,
   description: initial?.description ?? '',
   selectedSectionIds: initial?.sections.map(section => section.id) ?? [],
   selectedSermonIds: initial?.sermons.map(sermon => sermon.id) ?? [],
@@ -22,6 +26,7 @@ export const initialFormValues = (
 
 const buildCommonFields = (values: PlaylistFormValues) => ({
   artwork: values.artwork.trim(),
+  coverId: values.coverId,
   description: values.description.trim() || null,
   sectionsIds: values.selectedSectionIds,
   sermonsIds: values.selectedSermonIds,

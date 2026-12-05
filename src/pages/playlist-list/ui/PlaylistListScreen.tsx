@@ -1,19 +1,23 @@
-import { useAtom } from '@reatom/npm-react'
+import { useAction, useAtom } from '@reatom/npm-react'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { StatusBar, type StatusBarStyle } from 'expo-status-bar'
 import { useCallback, useEffect, useState } from 'react'
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 import { PlaylistList, type PlaylistListItemData } from 'widgets/playlist-list'
-import { type PlaylistData } from 'entities/playlist'
+import { type PlaylistData, rememberPlaylistHandoff } from 'entities/playlist'
 import { dynamicSectionsAtom, type SectionData } from 'entities/section'
 import { useNavigationGuard } from 'shared/routing'
 import { BLUR_TARGET_ROUTES, BlurBackdrop } from 'shared/ui'
+import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { FONT_SIZES, INDENTS, useTheme } from 'shared/ui/theme'
 import { resolveSectionFromCache } from '../lib/resolveSectionFromCache'
 
 const toPlaylistListItem = (playlist: PlaylistData): PlaylistListItemData => ({
   artwork: playlist.artwork,
+  blurhash: playlist.cover?.blurhash ?? null,
   id: playlist.id,
+  imageHeight: playlist.cover?.imageHeight,
+  imageWidth: playlist.cover?.imageWidth,
   subtitle: playlist.description,
   title: playlist.title,
 })
@@ -28,6 +32,7 @@ export const PlaylistListScreen = () => {
   const [cachedSection, setCachedSection] = useState<SectionData | undefined>(undefined)
   const [cacheResolved, setCacheResolved] = useState(false)
   const runGuarded = useNavigationGuard()
+  const rememberHandoff = useAction(rememberPlaylistHandoff)
 
   const section = sections.find(s => s.id === sectionId) ?? cachedSection
 
@@ -47,11 +52,15 @@ export const PlaylistListScreen = () => {
 
   const handlePlaylistPress = useCallback(
     (item: PlaylistListItemData) => {
+      // The row projection drops the sermon list, but this page still holds the
+      // full playlist: hand it over instead of making the detail screen refetch.
+      const fullPlaylist = section?.playlists?.find(playlist => playlist.id === item.id)
       runGuarded(() => {
+        if (fullPlaylist) void rememberHandoff(fullPlaylist)
         router.push({ params: { playlist: item.id }, pathname: '/listen/playlist' })
       })
     },
-    [router, runGuarded],
+    [rememberHandoff, router, runGuarded, section],
   )
 
   const statusBarStyle: StatusBarStyle = isLight ? 'dark' : 'light'
@@ -59,34 +68,40 @@ export const PlaylistListScreen = () => {
 
   if (!sectionId || (!section && cacheResolved))
     return (
-      <BlurBackdrop routeKey={BLUR_TARGET_ROUTES.playlistList}>
-        <View style={[styles.centered, bgColor]}>
-          <StatusBar style={statusBarStyle} />
-          <Text style={[styles.emptyText, { color: currentTheme.textMuted }]}>
-            Секция не найдена
-          </Text>
-        </View>
-      </BlurBackdrop>
+      <InsetSyncView edges={INSET_SYNC_LATERAL_EDGES}>
+        <BlurBackdrop routeKey={BLUR_TARGET_ROUTES.playlistList}>
+          <View style={[styles.centered, bgColor]}>
+            <StatusBar style={statusBarStyle} />
+            <Text style={[styles.emptyText, { color: currentTheme.textMuted }]}>
+              Секция не найдена
+            </Text>
+          </View>
+        </BlurBackdrop>
+      </InsetSyncView>
     )
 
   if (!section)
     return (
-      <BlurBackdrop routeKey={BLUR_TARGET_ROUTES.playlistList}>
-        <View style={[styles.centered, bgColor]}>
-          <StatusBar style={statusBarStyle} />
-          <ActivityIndicator size='large' color={currentTheme.primary} />
-        </View>
-      </BlurBackdrop>
+      <InsetSyncView edges={INSET_SYNC_LATERAL_EDGES}>
+        <BlurBackdrop routeKey={BLUR_TARGET_ROUTES.playlistList}>
+          <View style={[styles.centered, bgColor]}>
+            <StatusBar style={statusBarStyle} />
+            <ActivityIndicator size='large' color={currentTheme.primary} />
+          </View>
+        </BlurBackdrop>
+      </InsetSyncView>
     )
 
   return (
-    <BlurBackdrop routeKey={BLUR_TARGET_ROUTES.playlistList}>
-      <PlaylistList
-        title={section.title ?? ''}
-        onPressPlaylist={handlePlaylistPress}
-        playlists={(section.playlists ?? []).map(toPlaylistListItem)}
-      />
-    </BlurBackdrop>
+    <InsetSyncView edges={INSET_SYNC_LATERAL_EDGES}>
+      <BlurBackdrop routeKey={BLUR_TARGET_ROUTES.playlistList}>
+        <PlaylistList
+          title={section.title ?? ''}
+          onPressPlaylist={handlePlaylistPress}
+          playlists={(section.playlists ?? []).map(toPlaylistListItem)}
+        />
+      </BlurBackdrop>
+    </InsetSyncView>
   )
 }
 

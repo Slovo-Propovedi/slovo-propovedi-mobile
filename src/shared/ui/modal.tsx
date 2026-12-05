@@ -6,6 +6,7 @@ import { hapticLight } from '../lib/haptics'
 import { APP_MAX_CONTENT_WIDTH } from './layout/appMaxWidth'
 import { useTheme } from './theme/ThemeContext/useTheme'
 import { INDENTS } from './theme/themed'
+import { Toast } from './toast/Toast'
 
 const BACKDROP_TEST_ID = 'modal-backdrop'
 
@@ -15,35 +16,43 @@ const SAFE_AREA_GAP = INDENTS.medium
 export const Modal = ({
   children,
   onBackdropPress,
+  onEscape,
   visible,
 }: React.PropsWithChildren<{
-  onBackdropPress: () => void
+  /** Backdrop tap target; omit to make a backdrop tap a no-op. */
+  onBackdropPress?: () => void
+  /** Web Escape / Android hardware back target; defaults to `onBackdropPress`. */
+  onEscape?: () => void
   visible: boolean
 }>) => {
   const { currentTheme } = useTheme()
   const insets = useSafeAreaInsets()
   const onBackdropPressRef = useRef(onBackdropPress)
+  const onEscapeRef = useRef(onEscape)
 
   useEffect(() => {
     onBackdropPressRef.current = onBackdropPress
+    onEscapeRef.current = onEscape
   })
 
   // The fullscreen player and search register their own Escape layers; a modal
   // on top must win — the shared stack dispatches to the topmost layer only.
+  // A modal can opt out of backdrop dismissal while still closing on Escape.
   useEscapeKey({
     enabled: Platform.OS === 'web' && visible,
-    onEscape: () => onBackdropPressRef.current(),
+    onEscape: () => (onEscapeRef.current ?? onBackdropPressRef.current)?.(),
   })
 
   return (
     // onRequestClose closes the modal on Android hardware back (RN requires it
-    // when visible on Android). On web the same effect comes from onBackdropPress.
+    // when visible on Android). On web the same effect comes from the Escape
+    // layer above.
     <RNModal
       transparent
       visible={visible}
       animationType='fade'
       statusBarTranslucent
-      onRequestClose={onBackdropPress}
+      onRequestClose={onBackdropPress ?? onEscape}
     >
       <View
         style={[
@@ -65,15 +74,19 @@ export const Modal = ({
             As a sibling it only sees presses that land on the backdrop itself. */}
         <Pressable
           tabIndex={-1}
-          onPressIn={hapticLight}
           onPress={onBackdropPress}
           testID={BACKDROP_TEST_ID}
           style={styles.backdropPressable}
+          onPressIn={onBackdropPress ? hapticLight : undefined}
         />
         <View style={[styles.contentContainer, { backgroundColor: currentTheme.surface }]}>
           {children}
         </View>
       </View>
+      {/* A native modal window paints above the app root, so the root-level
+          Toast would be hidden behind the backdrop. Mounting a second Toast
+          inside the modal keeps toasts visible while a dialog is open. */}
+      <Toast />
     </RNModal>
   )
 }

@@ -107,8 +107,11 @@ export const swapCurrentSource = async (
   const targetMs = positionMs ?? Math.floor(playlist.currentTime * 1000)
 
   try {
-    playlist.insert({ uri: source }, index)
-    playlist.remove(index + 1)
+    // AudioPlaylist has no replace API: insert AFTER the current item, then
+    // remove the original current index — the new source lands on it and becomes current.
+    playlist.insert({ uri: source }, index + 1)
+    playlist.remove(index)
+    state.sources[index] = source
     state.currentSourceUri = source
     await playlist.seekTo(targetMs / 1000)
     if (source.endsWith(PART_SUFFIX)) applyPartialDuration()

@@ -25,6 +25,26 @@ jest.mock('expo-router', () => ({
   usePathname: () => '/listen',
 }))
 
+const mockIsWideLayout = { value: false }
+
+jest.mock('shared/ui/layout', () => {
+  const actual = jest.requireActual('shared/ui/layout')
+
+  return {
+    ...actual,
+    useIsWideLayout: () => mockIsWideLayout.value,
+    useLayoutBaseWidth: () => 390,
+  }
+})
+
+const WIDE_ROW_TEXT = 'wide controls row'
+
+jest.mock('./MiniPlayerWideRow', () => {
+  const { Text } = jest.requireActual('react-native')
+
+  return { MiniPlayerWideRow: () => <Text>{WIDE_ROW_TEXT}</Text> }
+})
+
 // The mini player wires the title/subtitle marquee contract through MovingText;
 // capturing its props is the cheapest honest check of that wiring (MarqueeText
 // itself is covered by its own suite).
@@ -146,7 +166,13 @@ describe('<MiniPlayer>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     capturedMovingTextProps.length = 0
+    mockIsWideLayout.value = false
   })
+
+  const findFill = (color: string) =>
+    screen.root?.queryAll(
+      instance => StyleSheet.flatten(instance.props.style)?.backgroundColor === color,
+    ) ?? []
 
   test('renders the pill as frosted glass over the page', async () => {
     await renderMiniPlayer()
@@ -156,9 +182,10 @@ describe('<MiniPlayer>', () => {
     )
 
     expect(blurs).toHaveLength(1)
-    expect(StyleSheet.flatten(blurs?.[0]?.props.style)).toMatchObject({
-      backgroundColor: getGlassFill(true),
-    })
+    // The fill is a layer ABOVE the blur: the native snapshot is opaque, so a
+    // backgroundColor underneath it would never show through.
+    expect(findFill(getGlassFill(true))).toHaveLength(1)
+    expect(StyleSheet.flatten(blurs?.[0]?.props.style)?.backgroundColor).toBeUndefined()
     expect(
       screen.root?.queryAll(instance => {
         const flat = StyleSheet.flatten(instance.props.style)
@@ -166,8 +193,7 @@ describe('<MiniPlayer>', () => {
         return flat?.borderColor === getGlassBorder(true) && flat?.borderWidth === 1
       }),
     ).toHaveLength(1)
-    // The pill itself carries no shadow: the shared `BarBackdropShade` gradient
-    // sits behind the whole bar complex.
+    // The pill itself carries no shadow: the glass reads as floating without one.
     expect(
       screen.root?.queryAll(
         instance => StyleSheet.flatten(instance.props.style)?.boxShadow !== undefined,
@@ -197,6 +223,34 @@ describe('<MiniPlayer>', () => {
     expect(StyleSheet.flatten(pill.props.style)?.backgroundColor).toBeUndefined()
   })
 
+  test('positions the pill in a natively centred column, not from a screen offset', async () => {
+    await renderMiniPlayer({ miniBarRestingStyle: { right: 25, width: 340 } })
+
+    // The host column is full-width (capped by the layout base), so Yoga — not
+    // a JS-computed live-window inset — keeps the pill centred on a rotation.
+    const columns =
+      screen.root?.queryAll(
+        instance => StyleSheet.flatten(instance.props.style)?.maxWidth === 390,
+      ) ?? []
+
+    expect(columns).toHaveLength(1)
+    expect(StyleSheet.flatten(columns[0].props.style)).toMatchObject({
+      height: '100%',
+      width: '100%',
+    })
+
+    // The pill style carries only the insets inside that column: no `left`.
+    const pillStyles =
+      screen.root?.queryAll(instance => {
+        const flat = StyleSheet.flatten(instance.props.style)
+
+        return flat?.right === 25 && flat?.width === 340
+      }) ?? []
+
+    expect(pillStyles.length).toBeGreaterThan(0)
+    expect(StyleSheet.flatten(pillStyles[0].props.style)?.left).toBeUndefined()
+  })
+
   test('uses the dark glass recipe in the dark theme', async () => {
     await renderMiniPlayer({
       currentTheme: DarkTheme,
@@ -209,9 +263,8 @@ describe('<MiniPlayer>', () => {
     )
 
     expect(blurs).toHaveLength(1)
-    expect(StyleSheet.flatten(blurs?.[0]?.props.style)).toMatchObject({
-      backgroundColor: getGlassFill(false),
-    })
+    expect(findFill(getGlassFill(false))).toHaveLength(1)
+    expect(StyleSheet.flatten(blurs?.[0]?.props.style)?.backgroundColor).toBeUndefined()
     expect(
       screen.root?.queryAll(instance => {
         const flat = StyleSheet.flatten(instance.props.style)
@@ -238,7 +291,7 @@ describe('<MiniPlayer>', () => {
         instance => instance.props.intensity === GLASS.blur.intensity,
       )[0]
 
-      // The pill floats over the page, not over the tab-bar shade, so it samples
+      // The pill floats over the page, so it samples
       // the page target the route publishes.
       expect(blur?.props.blurTarget).toBe(pageTarget)
     } finally {
@@ -276,9 +329,9 @@ describe('<MiniPlayer>', () => {
     )
 
     expect(titleStyle?.fontSize).toBe(subtitleStyle?.fontSize)
-    // One step above body text on the theme scale: at arm's length on a phone the
-    // 14dp pill read smaller than Apple Music's mini text (≈17dp).
-    expect(titleStyle?.fontSize).toBe(FONT_SIZES.md)
+    // The lg step on the theme scale: both lines stay readable in the slimmer
+    // 48dp pill, like Apple Music's mini text.
+    expect(titleStyle?.fontSize).toBe(FONT_SIZES.lg)
     // Apple Music reads the two lines as one block: only the weight separates
     // them, so the subtitle must not drop to the muted color.
     expect(subtitleStyle?.color).toBe(titleStyle?.color)
@@ -388,6 +441,21 @@ describe('<MiniPlayer>', () => {
     })
   })
 
+  test('wide bar: the scroll-collapsed state keeps the expanded insets', async () => {
+    mockIsWideLayout.value = true
+
+    const { getByRole } = await renderMiniPlayer({ barCollapsed: true })
+
+    const row = getByRole('button', { name: new RegExp(WIDE_ROW_TEXT) })
+
+    // Wide geometry is pinned to the expanded pose, so the scroll-driven
+    // bar-collapse atom must not fold the pill's right inset back either.
+    expect(StyleSheet.flatten(row.props.style)).toMatchObject({
+      paddingLeft: MINI_CONTENT_SIDE_INSET,
+      paddingRight: MINI_EXPANDED_TRANSPORT_RIGHT_INSET,
+    })
+  })
+
   test('shows the play icon when paused and the pause icon when playing', async () => {
     const paused = await renderMiniPlayer({ playing: false })
     expect(paused.getByRole('button', { name: PLAY_LABEL })).toBeTruthy()
@@ -432,5 +500,21 @@ describe('<MiniPlayer>', () => {
     )
 
     measureSpy.mockRestore()
+  })
+
+  test('wide layout swaps the compact transport for the wide row', async () => {
+    mockIsWideLayout.value = true
+
+    const { getByText, queryByRole } = await renderMiniPlayer()
+
+    expect(getByText(WIDE_ROW_TEXT)).toBeTruthy()
+    expect(queryByRole('button', { name: PLAY_LABEL })).toBeNull()
+  })
+
+  test('compact layout keeps the single play button', async () => {
+    const { getByRole, queryByText } = await renderMiniPlayer()
+
+    expect(queryByText(WIDE_ROW_TEXT)).toBeNull()
+    expect(getByRole('button', { name: PLAY_LABEL })).toBeTruthy()
   })
 })

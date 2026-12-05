@@ -248,9 +248,9 @@ describe('onboarding tour model skip flow', () => {
   test('skip forward past the last visible card ends the tour', () => {
     const ctx = createCtx()
     onboardingTourAtom(ctx, {
-      deckIndex: 7,
+      deckIndex: 6,
       scenarioId: PLAYLIST_MENU,
-      skippedDeckIndexes: [8, 9],
+      skippedDeckIndexes: [7, 8],
     })
     onboardingEntryStepIndexAtom(ctx, 0)
     onboardingExitStepIndexAtom(ctx, 0)
@@ -262,7 +262,7 @@ describe('onboarding tour model skip flow', () => {
     expect(ctx.get(onboardingTourAtom)).toBeNull()
     expect(ctx.get(onboardingEntryStepIndexAtom)).toBeNull()
     expect(ctx.get(onboardingExitStepIndexAtom)).toBeNull()
-    const progress = resolveDeckProgress(PLAYLIST_MENU_DECK, [8, 9], 7)
+    const progress = resolveDeckProgress(PLAYLIST_MENU_DECK, [7, 8], 6)
     expect(progress.isLastVisible).toBe(true)
     expect(progress.displayTotal).toBe(PLAYLIST_MENU_DECK.length - 2)
   })

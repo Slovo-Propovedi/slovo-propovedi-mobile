@@ -18,10 +18,14 @@ export interface AdminSelectOption<T extends string> {
 // вариантами и показывает выбранную метку на триггере. Как SelectField в
 // формах, но без подписи-лейбла и на всю ширину строки контролов.
 export const AdminSelect = <T extends string>({
+  accessibilityHint,
+  accessibilityLabel,
   onChange,
   options,
   value,
 }: {
+  accessibilityHint?: string
+  accessibilityLabel?: string
   onChange: (value: T) => void
   options: AdminSelectOption<T>[]
   value: T
@@ -39,6 +43,8 @@ export const AdminSelect = <T extends string>({
     <View style={styles.wrapper}>
       <TouchableItem
         onPress={() => setIsOpen(true)}
+        accessibilityHint={accessibilityHint}
+        accessibilityLabel={accessibilityLabel}
         style={[
           styles.trigger,
           { backgroundColor: currentTheme.surface, borderColor: currentTheme.textMuted },

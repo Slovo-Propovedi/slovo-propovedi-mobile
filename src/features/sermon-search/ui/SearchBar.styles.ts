@@ -26,12 +26,24 @@ export const styles = StyleSheet.create({
     // The morph frame owns the left icon and its inset; the input follows it.
     paddingRight: INDENTS.low,
   },
+  // Holds the input and the submitted label in one slot, so the label reads in
+  // the exact same place the editable text occupied.
+  fieldSlot: {
+    flex: 1,
+    justifyContent: 'center',
+    minWidth: 0,
+  },
+  // The input stays mounted (and keeps its props/caret) while the submitted
+  // label is shown over it.
+  hiddenInput: {
+    opacity: 0,
+  },
   input: {
     borderRadius: RADIUSES.middle,
     flex: 1,
-    fontSize: FONT_SIZES.md,
-    lineHeight: FONT_SIZES.md + INDENTS.lowest,
-    marginLeft: INDENTS.lowest,
+    fontSize: FONT_SIZES.lg,
+    fontWeight: '600',
+    lineHeight: FONT_SIZES.lg + INDENTS.lowest,
     // react-native-web gives flex items `min-width: auto`, so the field keeps
     // its intrinsic DOM width and pushes the trailing button past the pill.
     // `minWidth: 0` is what allows the row to actually shrink the input.
@@ -49,6 +61,38 @@ export const styles = StyleSheet.create({
     // IconButton's minHeight and the hitSlop passed by the caller.
     minWidth: 0,
     paddingHorizontal: INDENTS.low,
+  },
+  // The row overflows to the right and is clipped; the mask fade (the same
+  // edge fade the mini player uses for its titles) hides the clipped tail
+  // instead of drawing an ellipsis into the glass. The wrapper is a centering
+  // row: its content-height MaskedView is centred vertically, while the masked
+  // content stays full-width so the fade remains pinned to the field edge.
+  submittedFade: {
+    alignItems: 'center',
+    flex: 1,
+    flexDirection: 'row',
+    justifyContent: 'flex-start',
+  },
+  submittedFadeContent: {
+    width: '100%',
+  },
+  submittedOverlay: {
+    ...StyleSheet.absoluteFill,
+    justifyContent: 'center',
+  },
+  submittedRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+  },
+  submittedText: {
+    fontSize: FONT_SIZES.lg,
+    fontWeight: '600',
+    lineHeight: FONT_SIZES.lg + INDENTS.lowest,
+  },
+  // Aligns the query with the editable text it replaces; both texts keep their
+  // intrinsic width and run under the trailing fade.
+  submittedTextQuery: {
+    paddingLeft: INDENTS.lowest,
   },
   // Web only: react-native-web renders the input as a DOM field, whose default
   // focus ring the design does not use (focus is shown by the caret alone).

@@ -8,7 +8,6 @@ import { type PlaylistHeaderMenuDropdownProps } from './PlaylistHeaderMenuDropdo
 import { PlaylistHistoryMenuItem } from './PlaylistHistoryMenuItem'
 import { PlaylistMenuDivider } from './PlaylistMenuDivider'
 import { PlaylistOfflineMenuItems } from './PlaylistOfflineMenuItems'
-import { PlaylistShareMenuItem, SHARE_TEXT } from './PlaylistShareMenuItem'
 
 export const PlaylistHeaderMenuDropdown = ({
   allCached,
@@ -23,7 +22,6 @@ export const PlaylistHeaderMenuDropdown = ({
   isCaching,
   isClearCacheDisabled = false,
   isOfflineItemsVisible = true,
-  isShareDisabled,
   onAddAllToOffline,
   onAddAllToPlaylist,
   onClear,
@@ -33,7 +31,6 @@ export const PlaylistHeaderMenuDropdown = ({
   onMarkAll,
   onPublish,
   onRemoveFromHistory,
-  onShare,
   onStopCaching,
   visible,
 }: PlaylistHeaderMenuDropdownProps) => {
@@ -41,6 +38,11 @@ export const PlaylistHeaderMenuDropdown = ({
   const showHistoryItems = canMarkAll || canRemoveFromHistory
   const showBatchItems = Boolean(onAddAllToPlaylist) || canPublish
   const showDestructiveItems = canClear || canDelete
+  // The share row is gone: the first rendered group leads without a divider, and
+  // every following non-empty group keeps exactly one divider above it.
+  const showOfflineDivider = showBatchItems
+  const showHistoryDivider = showBatchItems || isOfflineItemsVisible
+  const showDestructiveDivider = showBatchItems || isOfflineItemsVisible || showHistoryItems
 
   return (
     <AnchoredDropdown
@@ -50,13 +52,6 @@ export const PlaylistHeaderMenuDropdown = ({
       anchorRef={anchorRef}
       menuStyle={[styles.dropdown, { backgroundColor: currentTheme.surface }]}
     >
-      <PlaylistShareMenuItem
-        onPress={onShare}
-        text={SHARE_TEXT}
-        isDisabled={isShareDisabled}
-        onboardingTargetId='playlist.menu-share'
-      />
-
       {showBatchItems && (
         <PlaylistBatchMenuItems
           onPublish={onPublish}
@@ -71,6 +66,7 @@ export const PlaylistHeaderMenuDropdown = ({
           isCaching={isCaching}
           onClearCache={onClearCache}
           onStopCaching={onStopCaching}
+          withDivider={showOfflineDivider}
           onAddAllToOffline={onAddAllToOffline}
           isClearCacheDisabled={isClearCacheDisabled}
           isAddAllToOfflineDisabled={isAddAllToOfflineDisabled}
@@ -79,7 +75,7 @@ export const PlaylistHeaderMenuDropdown = ({
 
       {showHistoryItems && (
         <>
-          <PlaylistMenuDivider />
+          {showHistoryDivider && <PlaylistMenuDivider />}
           {canMarkAll && (
             <PlaylistHistoryMenuItem
               onPress={onMarkAll}
@@ -101,7 +97,7 @@ export const PlaylistHeaderMenuDropdown = ({
 
       {showDestructiveItems && (
         <>
-          <PlaylistMenuDivider />
+          {showDestructiveDivider && <PlaylistMenuDivider />}
           {canClear && (
             <PlaylistClearMenuItem onPress={onClear} onboardingTargetId='playlist.menu-clear' />
           )}

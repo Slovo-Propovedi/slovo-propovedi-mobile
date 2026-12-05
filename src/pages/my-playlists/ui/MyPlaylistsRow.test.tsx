@@ -1,5 +1,5 @@
 import { fireEvent } from '@testing-library/react-native'
-import { LIST_ITEM_CARD_ARTWORK_SIZE } from 'entities/list-item'
+import { getListItemCardArtworkSize } from 'entities/list-item'
 import { type LocalPlaylistData } from 'entities/playlist'
 import { renderWithProviders } from 'shared/mocks'
 import { AVATAR_CONTENT_SIZE_RATIO } from 'shared/ui'
@@ -8,6 +8,13 @@ import { MyPlaylistsRow } from './MyPlaylistsRow'
 const ITEM: LocalPlaylistData = { id: 'a', sermonIds: [], sermons: [], title: 'Плейлист A' }
 const DRAG_LABEL = 'Переместить плейлист'
 const DELETE_LABEL = 'Удалить плейлист'
+const mockBaseWidth = 390
+
+jest.mock('shared/ui/layout', () => {
+  const actual = jest.requireActual('shared/ui/layout')
+
+  return { ...actual, useLayoutBaseWidth: () => mockBaseWidth }
+})
 
 const renderRow = (props?: {
   isDraggingEnabled?: boolean
@@ -70,7 +77,7 @@ describe('<MyPlaylistsRow>', () => {
     const { getByText } = await utils
 
     expect(getByText('П')).toHaveStyle({
-      fontSize: LIST_ITEM_CARD_ARTWORK_SIZE * AVATAR_CONTENT_SIZE_RATIO,
+      fontSize: getListItemCardArtworkSize(mockBaseWidth) * AVATAR_CONTENT_SIZE_RATIO,
     })
   })
 

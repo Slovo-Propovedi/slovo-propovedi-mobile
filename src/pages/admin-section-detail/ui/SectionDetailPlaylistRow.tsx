@@ -22,7 +22,11 @@ export const SectionDetailPlaylistRow = ({
     variant='surface'
     title={item.title}
     isActive={isActive}
+    artwork={item.artwork}
     dragLabel={DRAG_LABEL}
+    blurhash={item.cover?.blurhash}
+    imageWidth={item.cover?.imageWidth}
+    imageHeight={item.cover?.imageHeight}
     subtitle={`${item.sermons.length} проповедей`}
   />
 )

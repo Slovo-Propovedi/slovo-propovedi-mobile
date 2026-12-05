@@ -15,13 +15,9 @@ const FIRST_ROW_CACHE_ACTION_TARGET_IDS = {
   add: ROW_MENU_OFFLINE_ADD_TARGET_ID,
   remove: ROW_MENU_OFFLINE_REMOVE_TARGET_ID,
 }
+// Only the first row's favorite menu item is highlighted: the item is identical
+// for every row, so one anchoring target covers the tour's card position.
 const ROW_FAVORITE_TARGET_ID = 'playlist.row-favorite'
-
-// Only the first row's heart is highlighted: the trigger is identical for every
-// row, so one anchoring target covers the tour's card position.
-const renderFavoriteRow = (button: ReactElement) => (
-  <OnboardingTarget id={ROW_FAVORITE_TARGET_ID}>{button}</OnboardingTarget>
-)
 
 // Only menu actions carrying an onboarding target id are wrapped; the rest render
 // bare, so the tour spotlights just the first row's dropdown items.
@@ -35,6 +31,7 @@ const renderMenuRow = (row: ReactElement, item: MenuActionItem) =>
 /**
  * Builds the stable FlatList renderer for the playlist's track rows.
  * @param props - Row dependencies from the screen (actions and player state).
+ * @param props.backgroundColor - Palette background for the playlist-variant badges.
  * @param props.bindRowMenu - Hands the first row's dropdown controls to the screen.
  * @param props.buildMenuActions - Builds the per-row context menu, if playable.
  * @param props.cacheTrigger - Offline-cache change counter to re-render rows.
@@ -42,9 +39,11 @@ const renderMenuRow = (row: ReactElement, item: MenuActionItem) =>
  * @param props.handlePressItem - Press handler that plays the row's sermon.
  * @param props.isPlaying - Whether audio is currently playing.
  * @param props.progressMap - Stored listening progress by sermon id (0..1).
+ * @param props.textColor - Palette text color for the playlist-variant rows.
  * @returns A memoized row renderer.
  */
 export const usePlaylistItemRenderer = ({
+  backgroundColor,
   bindRowMenu,
   buildMenuActions,
   cacheTrigger,
@@ -52,7 +51,9 @@ export const usePlaylistItemRenderer = ({
   handlePressItem,
   isPlaying,
   progressMap,
+  textColor,
 }: {
+  backgroundColor?: string
   bindRowMenu: (controls: TrackListMenuControls) => void
   buildMenuActions: (index: number) => MenuActionItem[] | undefined
   cacheTrigger?: number
@@ -60,6 +61,7 @@ export const usePlaylistItemRenderer = ({
   handlePressItem: (index: number) => void
   isPlaying: boolean
   progressMap: Map<string, number>
+  textColor?: string
 }) =>
   useCallback(
     ({ index, item }: { index: number; item: TracksListData[number] }) => {
@@ -70,17 +72,22 @@ export const usePlaylistItemRenderer = ({
           title={item.title}
           sermon={item.sermon}
           isPlaying={isPlaying}
+          textColor={textColor}
           artwork={item.artwork}
+          blurhash={item.blurhash}
           audioUrl={item.audioUrl}
           subtitle={item.subtitle}
           onPress={handlePressItem}
           cacheTrigger={cacheTrigger}
+          imageWidth={item.imageWidth}
+          imageHeight={item.imageHeight}
           currentAudioId={currentAudioId}
-          menuActions={buildMenuActions(index)}
+          backgroundColor={backgroundColor}
+          buildMenuActions={buildMenuActions}
           storedProgress={progressMap.get(item.id ?? '')}
           bindMenuOpener={index === 0 ? bindRowMenu : undefined}
           renderMenuItem={index === 0 ? renderMenuRow : undefined}
-          renderFavoriteButton={index === 0 ? renderFavoriteRow : undefined}
+          favoriteMenuOnboardingTargetId={index === 0 ? ROW_FAVORITE_TARGET_ID : undefined}
           cacheActionOnboardingTargetIds={
             index === 0 ? FIRST_ROW_CACHE_ACTION_TARGET_IDS : undefined
           }
@@ -91,6 +98,7 @@ export const usePlaylistItemRenderer = ({
       return <OnboardingTarget id={FIRST_ROW_TARGET_ID}>{row}</OnboardingTarget>
     },
     [
+      backgroundColor,
       bindRowMenu,
       buildMenuActions,
       cacheTrigger,
@@ -98,5 +106,6 @@ export const usePlaylistItemRenderer = ({
       handlePressItem,
       isPlaying,
       progressMap,
+      textColor,
     ],
   )

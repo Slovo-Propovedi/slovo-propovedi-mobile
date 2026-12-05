@@ -10,6 +10,7 @@ import {
   myPlaylistsLoadedAtom,
 } from 'entities/playlist'
 import { BLUR_TARGET_ROUTES, BlurBackdrop, EmptyState } from 'shared/ui'
+import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { useTheme } from 'shared/ui/theme'
 import { PlaylistEditForm } from './PlaylistEditForm'
 
@@ -40,20 +41,22 @@ export const PlaylistEditScreen = () => {
   )
 
   return (
-    <BlurBackdrop routeKey={BLUR_TARGET_ROUTES.playlistEdit}>
-      <SafeAreaView
-        edges={['bottom']}
-        style={[styles.container, { backgroundColor: currentTheme.background }]}
-      >
-        {playlist ? (
-          <PlaylistEditForm playlist={playlist} />
-        ) : isLoaded ? (
-          <View style={styles.centered}>
-            <EmptyState message={NOT_FOUND_MESSAGE} />
-          </View>
-        ) : null}
-      </SafeAreaView>
-    </BlurBackdrop>
+    <InsetSyncView edges={INSET_SYNC_LATERAL_EDGES}>
+      <BlurBackdrop routeKey={BLUR_TARGET_ROUTES.playlistEdit}>
+        <SafeAreaView
+          edges={['bottom']}
+          style={[styles.container, { backgroundColor: currentTheme.background }]}
+        >
+          {playlist ? (
+            <PlaylistEditForm playlist={playlist} />
+          ) : isLoaded ? (
+            <View style={styles.centered}>
+              <EmptyState message={NOT_FOUND_MESSAGE} />
+            </View>
+          ) : null}
+        </SafeAreaView>
+      </BlurBackdrop>
+    </InsetSyncView>
   )
 }
 

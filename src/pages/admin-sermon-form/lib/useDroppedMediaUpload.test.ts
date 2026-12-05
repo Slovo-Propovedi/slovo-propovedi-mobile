@@ -1,5 +1,6 @@
 import { act } from '@testing-library/react-native'
 import { getFileKindConfig } from 'widgets/admin-form-pickers'
+import { coversMocks } from 'shared/api/generated'
 import { renderHookWithProviders } from 'shared/mocks'
 import { useDroppedMediaUpload } from './useDroppedMediaUpload'
 
@@ -15,10 +16,16 @@ const TEXT_MIME = 'application/pdf'
 const TXT_MIME = 'text/plain'
 
 const mockUploadSermonFile = jest.fn()
+const mockCreateCover = jest.fn()
 const mockCreateObjectURL = jest.fn((file: File) => `blob:mock/${file.name}`)
 const mockRevokeObjectURL = jest.fn()
 
 jest.mock('shared/api', () => ({
+  coversApi: {
+    getCovers: () => ({
+      coversControllerCreate: (...args: unknown[]) => mockCreateCover(...args),
+    }),
+  },
   uploadSermonFile: (...args: unknown[]) => mockUploadSermonFile(...args),
 }))
 
@@ -61,15 +68,18 @@ const renderDrop = (onChange = jest.fn()) =>
 describe('useDroppedMediaUpload', () => {
   beforeEach(() => {
     mockUploadSermonFile.mockReset()
+    mockCreateCover.mockReset()
     mockCreateObjectURL.mockClear()
     mockRevokeObjectURL.mockClear()
   })
 
   test('uploads image, audio and text from a batch and writes each to its field', async () => {
+    const cover = coversMocks.getCoversControllerCreateResponseMock({ id: 'cover-1' })
     mockUploadSermonFile
       .mockResolvedValueOnce({ fileName: COVER_NAME, fileUrl: fileUrl(COVER_NAME) })
       .mockResolvedValueOnce({ fileName: AUDIO_NAME, fileUrl: fileUrl(AUDIO_NAME) })
       .mockResolvedValueOnce({ fileName: TEXT_NAME, fileUrl: fileUrl(TEXT_NAME) })
+    mockCreateCover.mockResolvedValue(cover)
 
     const onChange = jest.fn()
     const { result } = await renderDrop(onChange)
@@ -84,7 +94,9 @@ describe('useDroppedMediaUpload', () => {
 
     expect(mockUploadSermonFile).toHaveBeenCalledTimes(3)
     expect(mockUploadSermonFile.mock.calls[0][0]).toMatchObject({ name: COVER_NAME })
+    expect(mockCreateCover).toHaveBeenCalledWith({ fileName: COVER_NAME })
     expect(onChange).toHaveBeenCalledWith('artwork', fileUrl(COVER_NAME))
+    expect(onChange).toHaveBeenCalledWith('coverId', cover.id)
     expect(onChange).toHaveBeenCalledWith('audioUrl', fileUrl(AUDIO_NAME))
     expect(onChange).toHaveBeenCalledWith('textFileUrl', fileUrl(TEXT_NAME))
     expect(result.current.status.isUploading).toBe(false)

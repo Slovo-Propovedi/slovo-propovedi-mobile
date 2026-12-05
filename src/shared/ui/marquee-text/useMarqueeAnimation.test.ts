@@ -1,5 +1,7 @@
 import { renderHook } from '@testing-library/react-native'
+import * as Reanimated from 'react-native-reanimated'
 import { type SharedValue } from 'react-native-reanimated'
+import { usePersistentSharedValue } from '../../mocks/usePersistentSharedValue'
 import { type MarqueeCycle } from './marquee-cycle'
 import { useMarqueeAnimation } from './useMarqueeAnimation'
 
@@ -37,6 +39,7 @@ const fillPause = () => {
 }
 
 const createCycle = (): MarqueeCycle => ({
+  leaderOverflows: { value: false } as SharedValue<boolean>,
   msPerPx: { value: 0 } as SharedValue<number>,
   partnerLoopDistance: { value: 0 } as SharedValue<number>,
   scrollElapsed: { value: 0 } as SharedValue<number>,
@@ -48,6 +51,10 @@ const readTransform = (animatedStyle: unknown) =>
   (animatedStyle as { transform: Array<{ translateX: number }> }).transform[0].translateX
 
 describe('useMarqueeAnimation', () => {
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
   test('starts the frame-clock loop without a drag when autoStart is set', async () => {
     // Player titles opt into autoStart: eligibility alone pre-arms the gate, so
     // useAnimatedReaction can start the loop as soon as measurement overflows.
@@ -290,7 +297,7 @@ describe('useMarqueeAnimation', () => {
     expect(animatedStyle.width).toBe(252) // 250 + STATIC_WIDTH_SAFETY_PX
   })
 
-  test('publishes its scroll phase and a cycle-start token for followers', async () => {
+  test('publishes its overflow and scroll phase for followers', async () => {
     // The leading row owns the cycle; followers (the mini-player subtitle) read
     // the published phase. `startToken` increments exactly once per scroll
     // phase start, so a consumer can observe "the title restarted".
@@ -311,6 +318,10 @@ describe('useMarqueeAnimation', () => {
         cycle,
       ),
     )
+
+    // The leader advertises its overflow on the UI thread: a follower only runs
+    // an independent cycle while the leader is genuinely static (see below).
+    expect(cycle.leaderOverflows.value).toBe(true)
 
     result.current.startIdleMarquee()
     fillPause()
@@ -393,6 +404,7 @@ describe('useMarqueeAnimation', () => {
 
     expect(cycle.scrollElapsed.value).toBe(0)
     expect(cycle.scrollMs.value).toBe(0)
+    expect(cycle.leaderOverflows.value).toBe(false)
     expect(result.current.translateX.value).toBe(0)
   })
 
@@ -448,6 +460,7 @@ describe('useMarqueeAnimation', () => {
     // The subtitle is shorter than the title: it finishes its own pass at the
     // shared speed, then waits at the loop end while the title keeps scrolling.
     const cycle = createCycle()
+    cycle.leaderOverflows.value = true
     cycle.msPerPx.value = 18
 
     const { rerender, result } = await renderHook((_props: object) =>
@@ -531,6 +544,7 @@ describe('useMarqueeAnimation', () => {
     // A subtitle longer than the title never reaches its own loop end before
     // the title restarts; the reset is a snap, exactly as before.
     const cycle = createCycle()
+    cycle.leaderOverflows.value = true
     cycle.msPerPx.value = 18
 
     const { rerender, result } = await renderHook((_props: object) =>
@@ -557,18 +571,28 @@ describe('useMarqueeAnimation', () => {
     expect(readTransform(result.current.animatedStyle)).toBe(0)
   })
 
-  test('a follower rests when the leader cycle is inactive', async () => {
+  test('runs its own cycle when the leader fits but the follower overflows', async () => {
+    // Owner contract: the subtitle scrolls whenever IT overflows, even when the
+    // title fits the pill (the collapsed pose narrows the box under a subtitle
+    // that fit the expanded one). It may not be frozen at the synced offset 0.
+    // Persistent shared values let the animated style be re-read after frames.
+    jest
+      .spyOn(Reanimated, 'useSharedValue')
+      .mockImplementation(usePersistentSharedValue as unknown as typeof Reanimated.useSharedValue)
+
     const containerWidth = { value: 200 } as SharedValue<number>
     const textWidth = { value: 250 } as SharedValue<number>
     const needsMarquee = { value: true } as SharedValue<boolean>
     const cycle = createCycle()
+    // The leader is static: it fits its box and publishes no phase.
+    cycle.leaderOverflows.value = false
 
-    const { result } = await renderHook(() =>
+    const { rerender, result } = await renderHook(() =>
       useMarqueeAnimation(
         containerWidth,
         textWidth,
         needsMarquee,
-        'text',
+        'subtitle',
         false,
         false,
         false,
@@ -578,7 +602,54 @@ describe('useMarqueeAnimation', () => {
       ),
     )
 
+    // The follower owns a clock for its independent cycle (armed by autoStart
+    // semantics while following) instead of staying clock-less.
+    expect(latestFrameCallback().setActive).toHaveBeenLastCalledWith(true)
+    result.current.startIdleMarquee()
+    expect(result.current.clockPaused.value).toBe(false)
+
+    fillPause()
     expect(readTransform(result.current.animatedStyle)).toBe(0)
+
+    driveFrame(100)
+    expect(result.current.translateX.value).toBeLessThan(0)
+    // The mock evaluates animated styles at render time: re-render to observe
+    // the offset the frame wrote.
+    await rerender({})
+    expect(readTransform(result.current.animatedStyle)).toBeLessThan(0)
+  })
+
+  test('rides the leader phase while the leader overflows', async () => {
+    // Synced-when-both-scroll: the follower's own clock stays parked in favour
+    // of the leader's published phase, at the shared speed.
+    const cycle = createCycle()
+    cycle.leaderOverflows.value = true
+    cycle.msPerPx.value = 18
+    cycle.scrollElapsed.value = 900
+
+    const { result } = await renderHook(() =>
+      useMarqueeAnimation(
+        { value: 200 } as SharedValue<number>,
+        { value: 250 } as SharedValue<number>,
+        { value: true } as SharedValue<boolean>,
+        'subtitle',
+        false,
+        false,
+        false,
+        true,
+        undefined,
+        cycle,
+      ),
+    )
+
+    expect(readTransform(result.current.animatedStyle)).toBe(-50)
+
+    // Driving the follower's own clock while the leader drives changes nothing:
+    // it keeps riding the leader's phase at the same offset.
+    fillPause()
+    driveFrame(100)
+    expect(result.current.translateX.value).toBe(0)
+    expect(readTransform(result.current.animatedStyle)).toBe(-50)
   })
 
   test('a follower without a duplicate copy never travels even when the UI flag claims overflow', async () => {
@@ -588,6 +659,7 @@ describe('useMarqueeAnimation', () => {
     // copy exists. The follower travelled with nothing to land on, scrolled out
     // and stayed blank until the leader's cycle reset.
     const cycle = createCycle()
+    cycle.leaderOverflows.value = true
     cycle.msPerPx.value = 18
     cycle.scrollElapsed.value = 900
 

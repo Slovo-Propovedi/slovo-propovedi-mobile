@@ -3,26 +3,23 @@ import { Stack, useFocusEffect } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { StyleSheet } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import {
-  CreateLocalPlaylistModal,
-  LocalPlaylistDeleteDialog,
-  useLocalPlaylistDelete,
-} from 'features/local-playlist-form'
+import { useLocalPlaylistDelete } from 'features/local-playlist-form'
 import {
   FAVORITES_PLAYLIST,
   loadMyPlaylists,
   loadSectionSettings,
-  type LocalSectionSettings,
   myPlaylistsAtom,
   sectionSettingsAtom,
   updateSectionSettings,
 } from 'entities/playlist'
 import { BLUR_TARGET_ROUTES, BlurBackdrop } from 'shared/ui'
+import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { useTheme } from 'shared/ui/theme'
 import { sortByLocalOrder } from '../lib/sortByLocalOrder'
 import { useMyPlaylistsHeader } from '../lib/useMyPlaylistsHeader'
 import { useMyPlaylistsNavigation } from '../lib/useMyPlaylistsNavigation'
 import { useReorderMyPlaylists } from '../lib/useReorderMyPlaylists'
+import { MyPlaylistsDialogs } from './MyPlaylistsDialogs'
 import { MyPlaylistsEditView } from './MyPlaylistsEditView'
 import { MyPlaylistsNormalView } from './MyPlaylistsNormalView'
 
@@ -73,9 +70,6 @@ export const MyPlaylistsScreen = () => {
 
   const { onPressFavorites, onPressPlaylist } = useMyPlaylistsNavigation(isEditing, favorites)
 
-  const handleAppearanceChange = (patch: Partial<LocalSectionSettings>) =>
-    void updateSettings(patch)
-
   // Удалённый плейлист убирается из локальной копии порядка.
   const handleDeleted = useCallback((playlistId: string) => {
     setLocalOrderIds(current => (current ? current.filter(id => id !== playlistId) : current))
@@ -86,42 +80,42 @@ export const MyPlaylistsScreen = () => {
   const orderedRest = isEditing ? sortByLocalOrder(restPlaylists, localOrderIds) : restPlaylists
 
   return (
-    <BlurBackdrop routeKey={BLUR_TARGET_ROUTES.myPlaylists}>
-      <SafeAreaView
-        edges={['bottom']}
-        style={[styles.container, { backgroundColor: currentTheme.background }]}
-      >
-        <Stack.Screen options={headerOptions} />
-        {isEditing ? (
-          <MyPlaylistsEditView
-            settings={settings}
-            favorites={favorites}
-            orderedRest={orderedRest}
-            onDragEnd={setLocalOrderIds}
-            onDeletePlaylist={requestDelete}
-            onPressPlaylist={onPressPlaylist}
-            onPressFavorites={onPressFavorites}
-            onAppearanceChange={handleAppearanceChange}
+    <InsetSyncView edges={INSET_SYNC_LATERAL_EDGES}>
+      <BlurBackdrop routeKey={BLUR_TARGET_ROUTES.myPlaylists}>
+        <SafeAreaView
+          edges={['bottom']}
+          style={[styles.container, { backgroundColor: currentTheme.background }]}
+        >
+          <Stack.Screen options={headerOptions} />
+          {isEditing ? (
+            <MyPlaylistsEditView
+              settings={settings}
+              favorites={favorites}
+              orderedRest={orderedRest}
+              onDragEnd={setLocalOrderIds}
+              onDeletePlaylist={requestDelete}
+              onPressPlaylist={onPressPlaylist}
+              onPressFavorites={onPressFavorites}
+              onAppearanceChange={patch => void updateSettings(patch)}
+            />
+          ) : (
+            <MyPlaylistsNormalView
+              favorites={favorites}
+              orderedRest={orderedRest}
+              onPressPlaylist={onPressPlaylist}
+              onPressCreate={() => setCreateVisible(true)}
+            />
+          )}
+          <MyPlaylistsDialogs
+            isDeleteOpen={isDeleteOpen}
+            onCancelDelete={cancelDelete}
+            isCreateVisible={isCreateVisible}
+            onConfirmDelete={() => void confirmDelete()}
+            onCloseCreate={() => setCreateVisible(false)}
           />
-        ) : (
-          <MyPlaylistsNormalView
-            favorites={favorites}
-            orderedRest={orderedRest}
-            onPressPlaylist={onPressPlaylist}
-            onPressCreate={() => setCreateVisible(true)}
-          />
-        )}
-        <CreateLocalPlaylistModal
-          visible={isCreateVisible}
-          onClose={() => setCreateVisible(false)}
-        />
-        <LocalPlaylistDeleteDialog
-          visible={isDeleteOpen}
-          onCancel={cancelDelete}
-          onConfirm={() => void confirmDelete()}
-        />
-      </SafeAreaView>
-    </BlurBackdrop>
+        </SafeAreaView>
+      </BlurBackdrop>
+    </InsetSyncView>
   )
 }
 

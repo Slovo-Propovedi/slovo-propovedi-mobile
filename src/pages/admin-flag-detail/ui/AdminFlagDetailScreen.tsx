@@ -5,6 +5,7 @@ import { useAdminDetailHeader } from 'widgets/admin-form-header'
 import { useRequireAdminRole } from 'entities/auth'
 import { AdminContentSkeleton, EmptyState } from 'shared/ui'
 import { ConfirmDialog } from 'shared/ui/confirm-dialog'
+import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { useTheme } from 'shared/ui/theme'
 import { useAdminFlagDetail } from '../lib/useAdminFlagDetail'
 import { useOverrideUsers } from '../lib/useOverrideUsers'
@@ -45,37 +46,41 @@ export const AdminFlagDetailScreen = () => {
 
   if (!flag)
     return (
-      <View style={[styles.container, { backgroundColor: currentTheme.background }]}>
-        {isNotFound ? (
-          <View style={styles.centered}>
-            <EmptyState message={FLAG_NOT_FOUND_MESSAGE} />
-          </View>
-        ) : (
-          <View style={styles.content}>
-            <AdminContentSkeleton />
-          </View>
-        )}
-      </View>
+      <InsetSyncView edges={INSET_SYNC_LATERAL_EDGES}>
+        <View style={[styles.container, { backgroundColor: currentTheme.background }]}>
+          {isNotFound ? (
+            <View style={styles.centered}>
+              <EmptyState message={FLAG_NOT_FOUND_MESSAGE} />
+            </View>
+          ) : (
+            <View style={styles.content}>
+              <AdminContentSkeleton />
+            </View>
+          )}
+        </View>
+      </InsetSyncView>
     )
 
   return (
-    <View style={[styles.container, { backgroundColor: currentTheme.background }]}>
-      <Stack.Screen options={headerOptions} />
-      <FlagOverridesList
-        flag={flag}
-        usersState={usersState}
-        overridesState={overridesState}
-        onApplyOverride={(userId, desiredEnabled) => void applyOverride(userId, desiredEnabled)}
-      />
+    <InsetSyncView edges={INSET_SYNC_LATERAL_EDGES}>
+      <View style={[styles.container, { backgroundColor: currentTheme.background }]}>
+        <Stack.Screen options={headerOptions} />
+        <FlagOverridesList
+          flag={flag}
+          usersState={usersState}
+          overridesState={overridesState}
+          onApplyOverride={(userId, desiredEnabled) => void applyOverride(userId, desiredEnabled)}
+        />
 
-      <ConfirmDialog
-        title={DELETE_TITLE}
-        visible={isDeleteOpen}
-        onConfirm={() => void handleDelete()}
-        onCancel={() => setIsDeleteOpen(false)}
-        confirmText={isDeleting ? 'Удаление…' : DELETE_LABEL}
-        message={`Флаг «${flag.title}» будет удалён без возможности восстановления.`}
-      />
-    </View>
+        <ConfirmDialog
+          title={DELETE_TITLE}
+          visible={isDeleteOpen}
+          onConfirm={() => void handleDelete()}
+          onCancel={() => setIsDeleteOpen(false)}
+          confirmText={isDeleting ? 'Удаление…' : DELETE_LABEL}
+          message={`Флаг «${flag.title}» будет удалён без возможности восстановления.`}
+        />
+      </View>
+    </InsetSyncView>
   )
 }

@@ -27,6 +27,8 @@ export interface SliderItemProps {
   artwork: null | string | undefined
   /** Нода вместо обложки: рендерится поверх тематической подложки (иконка и т.п.). */
   artworkIcon?: ReactNode
+  /** BlurHash обложки: заглушка, пока картинка грузится. */
+  blurhash?: null | string
   /** Радиус карточки; `undefined` трактуется как `true`. */
   borderRadius?: boolean
   /** Точная ширина от слайдера после замера; без неё — оценка по дефолтному вьюпорту. */
@@ -34,6 +36,10 @@ export interface SliderItemProps {
   /** Описание плейлиста на карточке; пустая строка не рендерится. */
   description?: string
   descriptionBackgroundStyle?: SliderItemTextBackgroundStyle
+  /** Высота оригинала: аспект декодирования заглушки. */
+  imageHeight?: null | number
+  /** Ширина оригинала: аспект декодирования заглушки. */
+  imageWidth?: null | number
   isDescriptionTitleOnSlideLarge?: boolean
   onLongPress?: (event: GestureResponderEvent) => void
   onPress?: (event: GestureResponderEvent) => void
@@ -51,9 +57,15 @@ export interface SliderItemsElement<D extends object> {
   artwork: null | string | undefined
   /** Нода вместо обложки (иконка и т.п.); при наличии обложка не рендерится. */
   artworkIcon?: ReactNode
+  /** BlurHash обложки: заглушка, пока картинка грузится. */
+  blurhash?: null | string
   data: D
   /** Описание плейлиста: рендерится на карточке при включённом `isDescriptionTitleOnSlideLarge`. */
   description?: string
+  /** Высота оригинала: аспект декодирования заглушки. */
+  imageHeight?: null | number
+  /** Ширина оригинала: аспект декодирования заглушки. */
+  imageWidth?: null | number
   /** Заголовок карточки. */
   title?: string
 }

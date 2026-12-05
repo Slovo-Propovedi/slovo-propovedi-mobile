@@ -50,23 +50,27 @@ npm run build:all            # Build all platforms
 
 **Centralized verification:** full runs are NEVER part of an implementation task and NEVER run in parallel with each other. Agents working on delegated tasks must NOT run project-wide checks on their own (`yarn lint`, `yarn lint:fix`, `yarn check:types`, `yarn check:unused`, full `yarn test`, `yarn testFinal*`, `yarn test:native`, gradle builds). During implementation an agent runs only targeted, file-scoped checks: a single test file (`yarn test --watch=false <single test path>`) or lint limited to the files it edited.
 
+**Exception — the commit contract:** the husky pre-commit run triggered by a plain `git commit` (`lint:staged` + `check:types` + `check:patches`) is part of the commit contract, is mandatory on every commit, and is **not** one of those forbidden ad-hoc runs. Let it run and pass; see "Pre-commit Hooks".
+
 The full verification pass runs ONCE as a SEPARATE dedicated task, AFTER all implementation tasks are finished: the orchestrator delegates it as a single task and routes any failures back to the responsible agent. Full runs are never executed concurrently — two concurrent full runs hang the machine (laptop freeze). This holds in single-agent and multi-agent sessions alike.
+
+**No agent ever builds the app.** Agents (and the orchestrator) NEVER run `yarn build-local-debug:android`, `yarn build-local-release:android`, any gradle build, or any other native build/install command — all device work runs against the dev server STARTED BY THE USER (`yarn run:android` builds and installs the app itself); agents use only adb/logcat/Metro reload against that already-installed app. `npx expo prebuild` stays allowed for agents (it is cheap native-file regeneration, not a build) and follows the Prebuild policy below: run it only when the listed triggers apply, commit the regenerated `android/` in the same PR, and let the USER run the actual gradle build. If a change otherwise requires a fresh build, the agent reports the exact command (e.g. `yarn run:android`) and stops; the USER runs it. Never bypass, never schedule builds.
 
 ## Mandatory Workflows: SDD, Plan-Implement, TDD
 
 Every non-trivial task runs through a workflow BEFORE implementation. Workflow skills live in `.opencode/skills/<name>/SKILL.md` with a byte-identical mirror in `.claude/skills/` (keep both copies in sync). Spec-driven commands live in `.opencode/commands/speckit.*.md` (mirrored in `.claude/commands/`).
 
-| Situation | Workflow | How |
-|-----------|----------|-----|
-| New feature, API contract change, cross-cutting change, vague requirements | Spec-Driven Development | `/speckit.specify` → `/speckit.clarify` → `/speckit.plan` → `/speckit.tasks` → `/speckit.taskstoissues` (mirror tasks to the Forgejo board; needs `FORGEJO_TOKEN`) → `/speckit.implement` (`/speckit.constitution` once per repo; `/speckit.analyze` / `/speckit.checklist` when useful) |
-| Clear requirements, multi-step change (no spec needed) | Plan → implement | `plan-implement` skill |
-| Any bug, red test, unexpected behavior | Debug first | `systematic-debugging` skill |
-| Any code/behavior change (inside any workflow) | Test-Driven Development | `tdd` skill (verification-first Mode B when no test runner) |
-| Pure refactor (no behavior change) | TDD, suite stays green | `tdd` skill — add a characterization test first if coverage is missing |
-| Docs-only change | Verification-first | `tdd` skill Mode B (lint/build/link check as the failing check) |
-| Generated code (`api:generate`, prebuild, dependency bumps) | Exempt from the Iron Law | Run the generator, review the diff, run the full verification suite |
-| Always, on every task | Minimal diff | `ponytail` skill |
-| Before claiming ANY task done | Done-gate | `verification-before-completion` skill |
+| Situation                                                                  | Workflow                 | How                                                                                                                                                                                                                                                                                      |
+| -------------------------------------------------------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| New feature, API contract change, cross-cutting change, vague requirements | Spec-Driven Development  | `/speckit.specify` → `/speckit.clarify` → `/speckit.plan` → `/speckit.tasks` → `/speckit.taskstoissues` (mirror tasks to the Forgejo board; needs `FORGEJO_TOKEN`) → `/speckit.implement` (`/speckit.constitution` once per repo; `/speckit.analyze` / `/speckit.checklist` when useful) |
+| Clear requirements, multi-step change (no spec needed)                     | Plan → implement         | `plan-implement` skill                                                                                                                                                                                                                                                                   |
+| Any bug, red test, unexpected behavior                                     | Debug first              | `systematic-debugging` skill                                                                                                                                                                                                                                                             |
+| Any code/behavior change (inside any workflow)                             | Test-Driven Development  | `tdd` skill (verification-first Mode B when no test runner)                                                                                                                                                                                                                              |
+| Pure refactor (no behavior change)                                         | TDD, suite stays green   | `tdd` skill — add a characterization test first if coverage is missing                                                                                                                                                                                                                   |
+| Docs-only change                                                           | Verification-first       | `tdd` skill Mode B (lint/build/link check as the failing check)                                                                                                                                                                                                                          |
+| Generated code (`api:generate`, prebuild, dependency bumps)                | Exempt from the Iron Law | Run the generator, review the diff, run the full verification suite                                                                                                                                                                                                                      |
+| Always, on every task                                                      | Minimal diff             | `ponytail` skill                                                                                                                                                                                                                                                                         |
+| Before claiming ANY task done                                              | Done-gate                | `verification-before-completion` skill                                                                                                                                                                                                                                                   |
 
 Rules:
 
@@ -104,17 +108,22 @@ app/
 ├── settings.tsx          # → pages/settings (вне таб-группы)
 ├── about.tsx             # → pages/about (вне таб-группы)
 └── (tabs)/
-    ├── _layout.tsx       # 3 таба + CustomTabBar + ExpandablePlayer
+    ├── _layout.tsx       # 3 таба + маршрут search (без слота) + CustomTabBar + ExpandablePlayer
     ├── listen/           # Стек раздела «Слушать»
     │   ├── _layout.tsx
     │   ├── index.tsx     # → pages/listen (главный экран)
     │   ├── playlist.tsx  # → pages/playlist
     │   └── playlist-list.tsx
+    ├── search/           # Отдельный маршрут «Поиск» (открывается пилюлей, не таб-слот)
+    │   ├── _layout.tsx   # Stack, headerShown: false
+    │   ├── index.tsx     # → pages/search (SearchTabScreen)
+    │   ├── playlist.tsx  # → pages/playlist
+    │   └── preacher.tsx  # → pages/preacher
     ├── read.tsx          # → pages/read (таб, ЗАБЛОКИРОВАН)
     └── more.tsx          # → pages/more
 ```
 
-**Important:** Screen logic lives in `src/pages/`, `app/` only re-exports.
+**Important:** Screen logic lives in `src/pages/`, `app/` only re-exports. The `search` route stays registered in the tabs navigator (it owns the nested `/search/playlist`, `/search/preacher` stack), but `CustomTabBar` filters it out of the slot list: the bar always shows three tabs, and the search pill opens `/search`.
 
 ### FSD Slice Structure
 
@@ -209,6 +218,21 @@ See [`docs/BUILD-LOCAL.md`](docs/BUILD-LOCAL.md) → «Prebuild и config-пла
 
 Любые новые настройки приложения и пользовательские данные (новые ключи AsyncStorage, локальные базы, избранное, история и т.п.) обязаны добавляться в payload функции резервного копирования — `src/features/settings-backup/` (`model/backupPayload.ts` + `lib/readScalars.ts` / `lib/buildPayload.ts` / `lib/applyImport.ts`) — и корректно восстанавливаться при импорте в обоих режимах (`replace` и `merge`). При добавлении новой настройки обнови схему бэкапа и его тесты в том же PR; формат и семантика — в [`docs/features/settings-backup.md`](docs/features/settings-backup.md).
 
+## Changelog Maintenance
+
+The changelog is **agent-maintained**, not generated from commits. The release script only promotes what the agent wrote.
+
+When a change ships something user-facing (a `feat` commit, a user-visible `fix`, anything a user would notice), in the SAME PR/commit the agent adds:
+
+1. One concise, meaningful note to `CHANGELOG.md` under the `## [Unreleased]` section, inside the matching Keep a Changelog group (`### Added`, `### Changed`, `### Deprecated`, `### Removed`, `### Fixed`, `### Security`). No internal noise: chores, refactors, docs, CI, dependency bumps and dev-tooling changes get no note.
+2. The same release notes (en + ru) to the fastlane working files `fastlane/metadata/android/en-US/changelogs/unreleased.txt` and `fastlane/metadata/android/ru/changelogs/unreleased.txt`. Do NOT include the "Full changelog" link there — the bump script appends it. Both files must stay within **500 chars total including the appended link** (ru link is ~117 chars), so keep them short.
+
+The fastlane `unreleased.txt` files **accumulate** across the unreleased cycle: append new notes to them, never delete or rewrite existing entries (reword only to fit the 500-char cap). They are cleared only when `bump-version` renames them to `<versionCode>.txt`.
+
+At release time `bump-version` renames `## [Unreleased]` to `## [X.Y.Z] - date` (and creates a fresh empty `## [Unreleased]`), and renames both `unreleased.txt` files to `<versionCode>.txt`. It FAILS if the `[Unreleased]` section has no notes or a fastlane file is missing/empty/too long — fix the notes and re-run.
+
+Other per-release artifacts follow the same principle: the Forgejo release body is extracted from the promoted `## [X.Y.Z]` section of `CHANGELOG.md` by CI — nothing to maintain by hand there.
+
 ## Agent Division of Labor: Plan vs Implement
 
 When work is delegated to a coding agent, the DELEGATOR owns analysis and planning; the CODING agent owns mechanical implementation only.
@@ -216,6 +240,16 @@ When work is delegated to a coding agent, the DELEGATOR owns analysis and planni
 - The delegator hands over a ready implementation plan: exact files to change, what to change in each, the chosen approach (no alternatives to weigh), verification commands, and a commit plan. Root-cause analysis, library/node_modules research, and design decisions happen BEFORE delegation.
 - The coding agent does NOT do open-ended exploration, architecture research, or option weighing. Allowed: reading the specific files named in the task (plus the minimal call-graph context needed to apply the change), running checks/tests, committing.
 - If the plan turns out to be wrong or a required fact is missing, the coding agent STOPS and reports back with the blocking fact instead of improvising a design.
+
+### Agent Session Hygiene: Fresh Sessions Over Follow-ups
+
+ALWAYS spawn a NEW subagent session for each new task, with a self-contained brief covering everything the agent needs: repo paths, the current uncommitted feature state, constraints, and the expected report format. Do NOT send follow-up prompts to already-running or previously used sessions to "continue the work".
+
+Rationale:
+
+- A reused session carries its full history in the context window — every follow-up pays for all previous turns again, burning tokens and degrading quality as context grows.
+- A fresh session reads only `AGENTS.md`, the brief, and the files it actually needs — cheaper, and reasoning stays sharp.
+- Exception (narrow): continuing an INTERRUPTED run of the same task in the same session is allowed only when the brief fully restates what remains to be done.
 
 ## Barrel Export Rules
 
@@ -596,6 +630,8 @@ export { ListenScreen } from './ui'
 
 - Test file naming: `ComponentName.test.tsx`
 - Place test files next to the component
+- **Temporary debug/diagnostic code is untested.** Flag-gated debug modules (e.g. `capsuleTravelDebug.ts`, `insetsDebug.ts`) live WITHOUT co-located tests even though they sit next to their modules: they are debt-tracked for removal, and tests on soon-deleted code are wasted effort. The `docs/debt.md` entry (rule 3 above) is the removal contract instead; keep the module behaviorally inert when the flag is off — a manual smoke with the flag on is enough.
+- **Temporary debug/diagnostic code is NOT committed.** Debug modules and debug logging live as uncommitted working-tree changes while debugging; commits carry only the fixes, cleaned of debug logs and debug modules. Keep the removal note in the module header; if a `docs/debt.md` entry was opened for the diagnostic, it lands and is closed together with the fix commit (never before).
 - Jest preset: `jest-expo`
 - Setup file: `__mocks__/@react-native-async-storage/async-storage.js`
 
@@ -677,6 +713,10 @@ yarn lint:staged && yarn check:types && yarn check:patches
 
 Runs ESLint fix + Prettier on staged files, then TypeScript check, then the patch guard (`check:patches`).
 
+**.husky/commit-msg** validates the conventional-commit message (commitlint) and appends the DCO `Signed-off-by:` trailer.
+
+**Never bypass.** NEVER pass `--no-verify`/`-n` to `git commit`; never skip, disable or tamper with the `commit-msg` hook. If a hook fails, fix the underlying issue — lint-staged findings in the files you touched, type errors, patch drift — and re-commit. Never weaken the check instead. The `commit-msg` hook is what adds `Signed-off-by:`, so a bypassed commit is an unsigned commit that fails the DCO gate.
+
 ## Commit Convention
 
 Conventional commits with these types:
@@ -696,6 +736,10 @@ Conventional commits with these types:
 Max header length: 100 characters
 
 Commit messages are English only (header and body) — see [`docs/conventions.md`](docs/conventions.md).
+
+- Hooks must pass on every commit — no `--no-verify`/`-n`, never skip `commit-msg`.
+- Every commit message ends with a `Signed-off-by:` trailer, added by the `commit-msg` hook. When amending, use `git commit --amend -s` so the trailer is refreshed.
+- Reason: on 2026-11-20 six commits landed unsigned via `--no-verify` and the history had to be rewritten and force-pushed.
 
 ## Key Dependencies
 

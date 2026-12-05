@@ -1,7 +1,7 @@
 import { useAtom } from '@reatom/npm-react'
 import { useRef } from 'react'
 import { useIsSearchFieldVisible } from 'features/sermon-search'
-import { isSearchFieldFocusedAtom } from 'features/sermon-search/@x/barMorph'
+import { isSearchChromeRetractAtom } from 'features/sermon-search/@x/barMorph'
 import {
   currentAudioAtom,
   currentPlaylistAtom,
@@ -10,7 +10,7 @@ import {
   isPlayingAtom,
   useGuardedTogglePlay,
 } from 'entities/player'
-import { isBarCollapsedAtom, isTabBarMeasuredAtom, tabBarHeightAtom } from 'shared/ui/layout'
+import { isBarCollapsedAtom, tabBarHeightAtom } from 'shared/ui/layout'
 import { PLAYER_SIZES, useTheme } from 'shared/ui/theme'
 
 /**
@@ -19,25 +19,22 @@ import { PLAYER_SIZES, useTheme } from 'shared/ui/theme'
  */
 export const useExpandablePlayerState = () => {
   const { currentTheme, isLight } = useTheme()
-  const [measuredTabBarHeight] = useAtom(tabBarHeightAtom)
-  // A non-focused root-stack screen renders the tabs with `display: none` on web
-  // (and may detach them natively), so the tab row's onLayout reports a 0 height
-  // while hidden. Adopting 0 would park the pill at the very bottom of the screen
-  // and the first visible frame after navigating back would show it there until
-  // the row re-measures (Issue #132). A non-positive height is not a measurement:
-  // keep the last real one.
-  const lastValidTabBarHeightRef = useRef(
-    measuredTabBarHeight > 0 ? measuredTabBarHeight : PLAYER_SIZES.tabBarHeight,
+  const [publishedTabBarHeight] = useAtom(tabBarHeightAtom)
+  // The publisher derives the height (`useTabBarMeasurement`) and ignores
+  // zero/short onLayout reports, so this retention guard is vestigial — kept as
+  // a cheap data-boundary fallback: a non-positive height is still not a
+  // measurement and must not become the pill's geometry (Issue #132).
+  const lastKnownTabBarHeightRef = useRef(
+    publishedTabBarHeight > 0 ? publishedTabBarHeight : PLAYER_SIZES.tabBarHeight,
   )
-  // eslint-disable-next-line react-hooks/refs -- intentional: retain the last real onLayout height across renders
-  if (measuredTabBarHeight > 0) lastValidTabBarHeightRef.current = measuredTabBarHeight
+  // eslint-disable-next-line react-hooks/refs -- intentional: retain the last known height across renders
+  if (publishedTabBarHeight > 0) lastKnownTabBarHeightRef.current = publishedTabBarHeight
   // eslint-disable-next-line react-hooks/refs -- intentional: the retained height is the player's trusted geometry input
-  const tabBarHeight = lastValidTabBarHeightRef.current
+  const tabBarHeight = lastKnownTabBarHeightRef.current
   const [audio] = useAtom(currentAudioAtom)
-  const [isTabBarMeasured] = useAtom(isTabBarMeasuredAtom)
   const [isBarCollapsed] = useAtom(isBarCollapsedAtom)
   const isSearchFieldVisible = useIsSearchFieldVisible()
-  const [isSearchFieldFocused] = useAtom(isSearchFieldFocusedAtom)
+  const [isSearchFieldRetracted] = useAtom(isSearchChromeRetractAtom)
   const [playing] = useAtom(isPlayingAtom)
   const [expanded] = useAtom(isPlayerExpandedAtom)
   const [playlist] = useAtom(currentPlaylistAtom)
@@ -59,8 +56,7 @@ export const useExpandablePlayerState = () => {
     // The mini pill tucks under the bottom islands only while the input field
     // itself has focus; dialogs that hold the search focus leave it in place.
     // Its whole subtree must drop below the tab bar's zIndex 10 while tucked.
-    isPillTucked: isSearchFieldFocused && !expanded,
-    isTabBarMeasured,
+    isPillTucked: isSearchFieldRetracted && !expanded,
     playing,
     playlist,
     tabBarHeight,

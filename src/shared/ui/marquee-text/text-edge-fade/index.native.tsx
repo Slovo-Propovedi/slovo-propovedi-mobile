@@ -30,6 +30,7 @@ const FADE_END = { x: 1, y: 0 }
 // the web DOM guards (click/dragstart), and MaskedView does not forward it.
 export const EdgeFadeContainer = ({
   children,
+  contentStyle,
   enabled,
   fading,
   fallbackOnLayout,
@@ -40,7 +41,7 @@ export const EdgeFadeContainer = ({
   if (!enabled)
     return (
       <Animated.View style={style} testID={testID} onLayout={onLayout}>
-        {children}
+        {contentStyle ? <View style={contentStyle}>{children}</View> : children}
         {/* Plain non-animated pipeline fallback: the Reanimated worklet onLayout
             never dispatches on some OEM builds (Xiaomi/Android 15 confirmed). */}
         <View
@@ -72,7 +73,9 @@ export const EdgeFadeContainer = ({
 
   return (
     <Animated.View style={style} testID={testID} onLayout={onLayout}>
-      <MaskedView maskElement={maskElement}>{children}</MaskedView>
+      <MaskedView style={contentStyle} maskElement={maskElement}>
+        {children}
+      </MaskedView>
       {/* Same plain fallback as the non-fading branch above. */}
       <View
         pointerEvents='none'

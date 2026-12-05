@@ -2,6 +2,14 @@ import { StyleSheet } from 'react-native'
 import { COLORS, FONT_SIZES, INDENTS, RADIUSES } from 'shared/ui/theme'
 
 export const styles = StyleSheet.create({
+  coverCaption: {
+    fontSize: FONT_SIZES.sm,
+    lineHeight: 16,
+    marginTop: INDENTS.lowest,
+  },
+  coverCell: {
+    width: '31%',
+  },
   coverPreview: {
     borderRadius: RADIUSES.low,
     height: 140,
@@ -13,15 +21,14 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: INDENTS.lowest,
   },
-  gridCell: {
+  gridImage: {
     aspectRatio: 1,
     borderRadius: RADIUSES.low,
     overflow: 'hidden',
-    width: '31%',
-  },
-  gridImage: {
-    height: '100%',
     width: '100%',
+  },
+  gridRowSeparator: {
+    height: INDENTS.low,
   },
   hint: {
     fontSize: FONT_SIZES.sm,
@@ -64,6 +71,17 @@ export const styles = StyleSheet.create({
     marginTop: INDENTS.low,
     overflow: 'hidden',
     width: '100%',
+  },
+  removeOverlay: {
+    backgroundColor: 'rgba(0, 0, 0, 0.55)',
+    borderRadius: RADIUSES.round,
+    position: 'absolute',
+    right: INDENTS.low,
+    top: INDENTS.low,
+  },
+  searchHeader: {
+    paddingBottom: INDENTS.low,
+    paddingHorizontal: INDENTS.medium,
   },
   searchInput: {
     borderRadius: RADIUSES.low,

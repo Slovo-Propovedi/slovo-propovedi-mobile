@@ -6,15 +6,24 @@ import { type ScenarioScope } from '../lib/scenarios'
 import { onboardingTourAtom } from '../model/tour'
 import { ScenarioPickerModal } from './ScenarioPickerModal'
 
+const WHATS_NEW_TITLE = 'Что нового'
+const WELCOME_TITLE = 'Добро пожаловать'
+const SEARCH_RESULTS_TITLE = 'Результаты поиска'
+const BACKUP_TITLE = 'Резервное копирование'
+const SHARE_APP_TITLE = 'Поделиться приложением'
+
 const SCREEN_GROUP_TITLE = 'На этом экране'
 const GLOBAL_GROUP_TITLE = 'Глобальные'
 const PLAYER_GROUP_TITLE = 'Плеер'
 
 const mockPathname = jest.fn(() => '/listen')
+const mockIsWideLayout = jest.fn(() => true)
 
 jest.mock('expo-router', () => ({
   usePathname: () => mockPathname(),
 }))
+
+jest.mock('shared/ui/layout', () => ({ useIsWideLayout: () => mockIsWideLayout() }))
 
 jest.mock('entities/feature-flags', () => ({
   useFeatureFlag: () => true,
@@ -37,6 +46,22 @@ describe('<ScenarioPickerModal>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockPathname.mockReturnValue('/listen')
+    mockIsWideLayout.mockReturnValue(true)
+  })
+
+  test('offers the whats-new tour in the wide layout', async () => {
+    await renderPicker()
+
+    expect(screen.getByText(WHATS_NEW_TITLE)).toBeTruthy()
+  })
+
+  test('hides the whats-new tour in the compact layout', async () => {
+    mockIsWideLayout.mockReturnValue(false)
+
+    await renderPicker()
+
+    expect(screen.queryByText(WHATS_NEW_TITLE)).toBeNull()
+    expect(screen.getByText(WELCOME_TITLE)).toBeTruthy()
   })
 
   test('splits scenarios into screen and global groups on /listen', async () => {
@@ -48,11 +73,11 @@ describe('<ScenarioPickerModal>', () => {
       'Как слушать проповеди',
       'Плеер',
       'Плейлисты',
-      'Результаты поиска',
-      'Резервное копирование',
-      'Поделиться приложением',
-      'Добро пожаловать',
-      'Что нового',
+      SEARCH_RESULTS_TITLE,
+      BACKUP_TITLE,
+      SHARE_APP_TITLE,
+      WELCOME_TITLE,
+      WHATS_NEW_TITLE,
     ])
   })
 
@@ -67,11 +92,11 @@ describe('<ScenarioPickerModal>', () => {
       'Избранное',
       'Прослушивание без интернета',
       'Поделиться плейлистом',
-      'Результаты поиска',
-      'Резервное копирование',
-      'Поделиться приложением',
-      'Добро пожаловать',
-      'Что нового',
+      SEARCH_RESULTS_TITLE,
+      BACKUP_TITLE,
+      SHARE_APP_TITLE,
+      WELCOME_TITLE,
+      WHATS_NEW_TITLE,
     ])
   })
 
@@ -82,11 +107,11 @@ describe('<ScenarioPickerModal>', () => {
 
     expectRowTitles([
       'Настройки и резервные копии',
-      'Резервное копирование',
-      'Результаты поиска',
-      'Поделиться приложением',
-      'Добро пожаловать',
-      'Что нового',
+      BACKUP_TITLE,
+      SEARCH_RESULTS_TITLE,
+      SHARE_APP_TITLE,
+      WELCOME_TITLE,
+      WHATS_NEW_TITLE,
     ])
   })
 
@@ -111,11 +136,11 @@ describe('<ScenarioPickerModal>', () => {
     expect(screen.getByText(SCREEN_GROUP_TITLE)).toBeTruthy()
     expect(screen.getByText(GLOBAL_GROUP_TITLE)).toBeTruthy()
     expectRowTitles([
-      'Поделиться приложением',
-      'Результаты поиска',
-      'Резервное копирование',
-      'Добро пожаловать',
-      'Что нового',
+      SHARE_APP_TITLE,
+      SEARCH_RESULTS_TITLE,
+      BACKUP_TITLE,
+      WELCOME_TITLE,
+      WHATS_NEW_TITLE,
     ])
   })
 
@@ -128,11 +153,11 @@ describe('<ScenarioPickerModal>', () => {
       'История прослушивания',
       'Офлайн-режим',
       'Настройки и резервные копии',
-      'Резервное копирование',
-      'Поделиться приложением',
-      'Результаты поиска',
-      'Добро пожаловать',
-      'Что нового',
+      BACKUP_TITLE,
+      SHARE_APP_TITLE,
+      SEARCH_RESULTS_TITLE,
+      WELCOME_TITLE,
+      WHATS_NEW_TITLE,
     ])
   })
 
@@ -167,11 +192,11 @@ describe('<ScenarioPickerModal>', () => {
       'Скорость прослушивания',
       'Настройка звука',
       'Избранное и плейлисты',
-      'Результаты поиска',
-      'Резервное копирование',
-      'Поделиться приложением',
-      'Добро пожаловать',
-      'Что нового',
+      SEARCH_RESULTS_TITLE,
+      BACKUP_TITLE,
+      SHARE_APP_TITLE,
+      WELCOME_TITLE,
+      WHATS_NEW_TITLE,
     ])
   })
 })

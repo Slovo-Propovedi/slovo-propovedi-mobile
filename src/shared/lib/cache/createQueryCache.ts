@@ -1,11 +1,6 @@
-import AsyncStorage from '@react-native-async-storage/async-storage'
-import z from 'zod'
-import { getParseJsonWithSchema } from '../../model/getParseJsonWithSchema'
+import type z from 'zod'
 import { getCachedJson } from './getCachedJson'
-import { pruneStaleKeys } from './pruneStaleKeys'
-import { setCachedJson } from './setCachedJson'
-
-const queryIndexSchema = z.array(z.string())
+import { createQueryCacheWrites } from './queryCacheWrites'
 
 const normalizeQuery = (query: string): string => query.trim().toLowerCase()
 
@@ -22,6 +17,8 @@ export const getQueryCacheKey = (prefix: string, query: string): string =>
  * Creates a per-query cache: bounded recent-query index, serialized writes and
  * self-healing cleanup when the index is corrupt. Generic over the entry type.
  * @param config - Cache configuration.
+ * @param config.byteBudget - Maximum total serialized size of indexed entries
+ * (AsyncStorage's SQLite DB is size-capped, so key count alone is not enough).
  * @param config.indexKey - Storage key holding the recent-query index.
  * @param config.label - Area name used in warning/error logs.
  * @param config.maxEntries - Maximum number of query keys kept in the index.
@@ -29,82 +26,27 @@ export const getQueryCacheKey = (prefix: string, query: string): string =>
  * @param config.schema - Trusted schema validating entries at the read boundary.
  */
 export const createQueryCache = <T>({
+  byteBudget,
   indexKey,
   label,
   maxEntries,
   prefix,
   schema,
 }: {
+  byteBudget?: number
   indexKey: string
   label: string
   maxEntries: number
   prefix: string
   schema: z.ZodType<T[]>
 }) => {
-  const parseIndex = getParseJsonWithSchema(queryIndexSchema)
-
-  let writeQueue: Promise<void> = Promise.resolve()
-
-  // Removes every key under the cache namespace except the index and the freshly
-  // written key. Also clears legacy `<prefix>:<query>` keys from before the `:q:`
-  // scheme, so the migration leaves no stale entries behind.
-  const cleanOrphanedKeys = async (excludeKey?: string): Promise<void> => {
-    const allKeys = await AsyncStorage.getAllKeys()
-    const orphanedKeys = allKeys.filter(
-      key => key.startsWith(`${prefix}:`) && key !== indexKey && key !== excludeKey,
-    )
-    if (orphanedKeys.length === 0) return
-    await AsyncStorage.multiRemove(orphanedKeys)
-  }
-
-  const updateIndex = async (latestKey: string): Promise<void> => {
-    const rawIndex = await AsyncStorage.getItem(indexKey)
-    const parsedIndex = parseIndex(rawIndex)
-
-    if (rawIndex !== null && parsedIndex === undefined) {
-      let cleanupSucceeded = true
-      await cleanOrphanedKeys(latestKey).catch(error => {
-        console.warn(`Failed to clean orphaned ${label} cache keys:`, error)
-        cleanupSucceeded = false
-      })
-      if (cleanupSucceeded) await setCachedJson(indexKey, [latestKey])
-      return
-    }
-
-    const index = parsedIndex ?? []
-    const withoutLatest = index.filter(entry => entry !== latestKey)
-    const nextIndex = [...withoutLatest, latestKey]
-
-    if (nextIndex.length > maxEntries) {
-      const overflowCount = nextIndex.length - maxEntries
-      await AsyncStorage.multiRemove(nextIndex.slice(0, overflowCount))
-    }
-
-    await setCachedJson(indexKey, nextIndex.slice(-maxEntries))
-  }
-
-  const writeEntry = async (key: string, values: T[]): Promise<void> => {
-    await setCachedJson(key, values)
-    await updateIndex(key)
-  }
-
-  const enqueueWrite = (key: string, values: T[]): Promise<void> => {
-    writeQueue = writeQueue
-      .then(() => writeEntry(key, values))
-      .catch(error => {
-        console.error(`${label} cache write failed:`, error)
-      })
-
-    return writeQueue
-  }
-
-  // Arm the prune on the shared queue so every later write chains after it and
-  // can never race the cleanup.
-  writeQueue = writeQueue
-    .then(() => pruneStaleKeys({ indexKey, parseIndex, prefix }))
-    .catch(error => {
-      console.warn(`Failed to prune stale ${label} cache keys:`, error)
-    })
+  const { enqueueWrite } = createQueryCacheWrites({
+    byteBudget,
+    indexKey,
+    label,
+    maxEntries,
+    prefix,
+  })
 
   return {
     get: (query: string): Promise<T[] | undefined> =>

@@ -11,6 +11,8 @@ import {
 import { onboardingTourAtom } from '../model/tour'
 import { useSkipMissingStep } from './useSkipMissingStep'
 
+const STEP_INSTANCE_ID = 'instance-1'
+
 const SIBLING_ID = 'playlist.first-row'
 const RECT: OnboardingTargetRect = { height: 4, width: 3, x: 1, y: 2 }
 // playlist-offline deck index 3 is the `skipIfMissing` «Одна проповедь в офлайн» card.
@@ -47,7 +49,7 @@ describe('useSkipMissingStep', () => {
   test('skips the card instantly while a sibling target is registered', async () => {
     const ctx = createCtx()
     startSkipCardTour(ctx)
-    registerOnboardingTargetRect(ctx, { id: SIBLING_ID, instanceId: 'instance-1', rect: RECT })
+    registerOnboardingTargetRect(ctx, { id: SIBLING_ID, instanceId: STEP_INSTANCE_ID, rect: RECT })
 
     await renderSkip(ctx)
 
@@ -57,10 +59,10 @@ describe('useSkipMissingStep', () => {
   test('holds the missing-target window once the sibling rect is released', async () => {
     const ctx = createCtx()
     startSkipCardTour(ctx)
-    registerOnboardingTargetRect(ctx, { id: SIBLING_ID, instanceId: 'instance-1', rect: RECT })
+    registerOnboardingTargetRect(ctx, { id: SIBLING_ID, instanceId: STEP_INSTANCE_ID, rect: RECT })
     // The sibling unmounts and releases its rect: the registry no longer proves the
     // surface rendered, so the instant-skip must not fire and the hold applies instead.
-    registerOnboardingTargetRect(ctx, { id: SIBLING_ID, instanceId: 'instance-1', rect: null })
+    registerOnboardingTargetRect(ctx, { id: SIBLING_ID, instanceId: STEP_INSTANCE_ID, rect: null })
 
     await renderSkip(ctx)
     await flush(HOLD_WINDOW_MS)

@@ -1,42 +1,40 @@
-import { useAction, useAtom, useCtx } from '@reatom/npm-react'
+import { useAtom, useCtx } from '@reatom/npm-react'
 import { useState } from 'react'
-import { Keyboard } from 'react-native'
-import { isSearchOpenAtom, searchInputRequestAtom, searchQueryAtom } from '../model'
-import { isSearchFieldVisibleAtom } from '../model-searchField'
-import { closeSearch } from '../model-session'
+import { searchInputRequestAtom, searchQueryAtom } from '../model'
 import { useDistinctValuesOnOpen } from './useDistinctValuesOnOpen'
 import { useExternalInputRequest } from './useExternalInputRequest'
 import { useResetInputOnClose } from './useResetInputOnClose'
+import { useSearchBarSelection } from './useSearchBarSelection'
 import { useSearchInputFocus } from './useSearchInputFocus'
 import { useVoiceInput } from './useVoiceInput'
 
 /**
- * Owns the search bar's input state and side effects: the local text that drives
- * the field, the external-typing channel, focus reporting, voice input and the
- * clear/close semantics shared by the inline ⊗ and Escape.
- * @param onFocusChange - Reports focus transitions to the island owner.
- * @returns Input state, focus state and the handlers the bar renders.
+ * Owns the input state and side effects: text, external typing, focus reporting and clear/close.
+ * @param isSearchOpen - Session open flag: the page field derives it from the search route, the retired bottom pill reads the atom.
+ * @param isSearchFieldVisible - Field-on-screen flag: always true for the page field.
+ * @param isSubmitted - Whether the field shows the committed-query pose.
+ * @param onFocusChange - Reports focus transitions to the field owner.
  */
-export const useSearchBarModel = (onFocusChange?: (isFocused: boolean) => void) => {
+export const useSearchBarModel = (
+  isSearchOpen: boolean,
+  isSearchFieldVisible: boolean,
+  isSubmitted: boolean,
+  onFocusChange?: (isFocused: boolean) => void,
+) => {
   const ctx = useCtx()
   const [, setQuery] = useAtom(searchQueryAtom)
-  const [isSearchOpen] = useAtom(isSearchOpenAtom)
-  // The pill is hidden while the collapsed bar keeps an empty query. A hidden
-  // field must release focus: a lingering keyboard covers the collapsed row and
-  // the first tap on the search circle is spent on the focus handoff instead of
-  // reopening the search.
-  const [isSearchFieldVisible] = useAtom(isSearchFieldVisibleAtom)
   // Local state drives the input so async re-renders (spinner flips, results
   // landing) can never push a stale query back. Seeded from the atom at mount.
   const [inputValue, setInputValue] = useState(() => ctx.get(searchQueryAtom))
+  const selectionControl = useSearchBarSelection()
   const [isFocused, setIsFocused] = useState(false)
   const [hasSelectedSuggestion, setHasSelectedSuggestion] = useState(false)
   const [inputRequest] = useAtom(searchInputRequestAtom)
   const inputRef = useSearchInputFocus(isSearchFieldVisible)
-  const closeSearchAction = useAction(closeSearch)
   useDistinctValuesOnOpen(isSearchOpen)
 
   const handleChangeText = (text: string) => {
+    selectionControl.clearSelection()
     setInputValue(text)
     setQuery(text)
     setHasSelectedSuggestion(false)
@@ -49,10 +47,10 @@ export const useSearchBarModel = (onFocusChange?: (isFocused: boolean) => void) 
     },
   })
 
-  // Closing clears the local field too: a reopen must start with an empty input
-  // even though the bar stays mounted for the island's exit animation.
+  // Closing clears the local field too, so a reopen starts empty.
   useResetInputOnClose(isSearchOpen, () => {
     voiceInput.stopListening()
+    selectionControl.clearSelection()
     setInputValue('')
     setHasSelectedSuggestion(false)
   })
@@ -60,12 +58,17 @@ export const useSearchBarModel = (onFocusChange?: (isFocused: boolean) => void) 
   useExternalInputRequest({
     inputRequest,
     onApply: text => {
+      // An empty request is a session reset (leaving the search route): the mic
+      // may still be live behind the cleared field.
+      if (text === '') voiceInput.stopListening()
+      selectionControl.clearSelection()
       setInputValue(text)
       setHasSelectedSuggestion(false)
     },
   })
 
   const handleSelectSuggestion = (value: string) => {
+    selectionControl.clearSelection()
     setInputValue(value)
     setQuery(value)
     setHasSelectedSuggestion(true)
@@ -74,40 +77,37 @@ export const useSearchBarModel = (onFocusChange?: (isFocused: boolean) => void) 
   const handleClearQuery = () => {
     // The mic may still be live behind an empty-then-cleared field.
     voiceInput.stopListening()
+    selectionControl.clearSelection()
     setInputValue('')
     setHasSelectedSuggestion(false)
     setQuery('')
-    // The ⊗ sits inside the pill: pressing it must not hand focus away, or the
-    // external ✕ and the keyboard would disappear along with the query.
+    // The ⊗ sits inside the pill: pressing it must not hand focus away.
     inputRef.current?.focus()
   }
 
-  // The pill has no always-visible close chip anymore: a non-empty query clears
-  // in place, an empty one closes the whole search (Escape path).
-  const handleClear = () => {
-    if (inputValue.length > 0) {
-      handleClearQuery()
-      return
-    }
-
+  // Escape never mutates the query or the route; it only blurs the field
+  // (stopping the mic if it is live). The route closes only by leaving it.
+  const handleEscapeBlur = () => {
     voiceInput.stopListening()
     inputRef.current?.blur()
-    Keyboard.dismiss()
-    void closeSearchAction()
   }
 
   const handleFocusChange = (focused: boolean) => {
-    // Blurring the field (tap outside, tab switch, keyboard dismissal) ends the
-    // voice session instead of leaving the browser microphone open.
-    if (!focused) voiceInput.stopListening()
+    // Blurring ends the voice session; focusing the submitted pose selects the
+    // whole query so typing replaces it in one stroke. An unsubmitted query is
+    // still being composed, so a refocus must keep the user's caret instead.
+    if (!focused) {
+      voiceInput.stopListening()
+      selectionControl.clearSelection()
+    } else if (isSubmitted && inputValue.length > 0) selectionControl.selectAll(inputValue.length)
     setIsFocused(focused)
     onFocusChange?.(focused)
   }
 
   return {
     handleChangeText,
-    handleClear,
     handleClearQuery,
+    handleEscapeBlur,
     handleFocusChange,
     handleSelectSuggestion,
     hasSelectedSuggestion,
@@ -115,6 +115,7 @@ export const useSearchBarModel = (onFocusChange?: (isFocused: boolean) => void) 
     inputValue,
     isFocused,
     isSearchOpen,
+    selectionControl,
     voiceInput,
   }
 }

@@ -11,6 +11,11 @@ export interface SermonOption {
   artwork: null | string
   book?: null | string
   chapter?: null | number | number[]
+  cover?: {
+    blurhash?: null | string
+    imageHeight?: null | number
+    imageWidth?: null | number
+  } | null
   id: string
   title: string
   verse?: (number | number[])[] | null | number | number[]

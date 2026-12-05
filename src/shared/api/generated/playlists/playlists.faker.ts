@@ -5,11 +5,41 @@
  * REST API сервиса «Слово.Проповеди».
  * Позволяет управлять проповедями, плейлистами, разделами, загружать файлы и работать с пользователями.
  *
- * OpenAPI spec version: 0.23.5
+ * OpenAPI spec version: 0.24.6
  */
 import { faker } from '@faker-js/faker'
 
-import type { AllPlaylistsResponse, PlaylistEntity, StatusPlaylistResponse } from '../api.schemas'
+import type {
+  AllPlaylistsResponse,
+  CoverDto,
+  PlaylistEntity,
+  StatusPlaylistResponse,
+} from '../api.schemas'
+
+export const getPlaylistControllerCreateResponseCoverDtoMock = (
+  overrideResponse: Partial<CoverDto> = {},
+): CoverDto => ({
+  ...{
+    blurhash: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    bottomColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
+    createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
+    fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    fileUploadedAt: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + 'Z',
+      null,
+    ]),
+    fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    id: faker.string.uuid(),
+    imageHeight: faker.helpers.arrayElement([faker.number.int(), null]),
+    imageWidth: faker.helpers.arrayElement([faker.number.int(), null]),
+    label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    primaryColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
+  },
+  ...overrideResponse,
+})
 
 export const getPlaylistControllerCreateResponseMock = (
   overrideResponse: Partial<Extract<PlaylistEntity, object>> = {},
@@ -17,6 +47,10 @@ export const getPlaylistControllerCreateResponseMock = (
   artwork: faker.string.alpha({ length: { min: 10, max: 20 } }),
   artworkBlurhash: faker.helpers.arrayElement([
     faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  cover: faker.helpers.arrayElement([
+    { ...getPlaylistControllerCreateResponseCoverDtoMock() },
     null,
   ]),
   createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
@@ -38,6 +72,10 @@ export const getPlaylistControllerCreateResponseMock = (
           artwork: faker.string.alpha({ length: { min: 10, max: 20 } }),
           artworkBlurhash: faker.helpers.arrayElement([
             faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
+          cover: faker.helpers.arrayElement([
+            { ...getPlaylistControllerCreateResponseCoverDtoMock() },
             null,
           ]),
           description: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -73,6 +111,10 @@ export const getPlaylistControllerCreateResponseMock = (
               Array.from({ length: faker.number.int({ min: 2, max: 2 }) }, (_, i) => i + 1).map(
                 () => faker.number.int(),
               ),
+              null,
+            ]),
+            cover: faker.helpers.arrayElement([
+              { ...getPlaylistControllerCreateResponseCoverDtoMock() },
               null,
             ]),
             description: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -146,6 +188,10 @@ export const getPlaylistControllerCreateResponseMock = (
         Array.from({ length: faker.number.int({ min: 2, max: 2 }) }, (_, i) => i + 1).map(() =>
           faker.number.int(),
         ),
+        null,
+      ]),
+      cover: faker.helpers.arrayElement([
+        { ...getPlaylistControllerCreateResponseCoverDtoMock() },
         null,
       ]),
       description: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -195,6 +241,10 @@ export const getPlaylistControllerCreateResponseMock200 = (
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
   ]),
+  cover: faker.helpers.arrayElement([
+    { ...getPlaylistControllerCreateResponseCoverDtoMock() },
+    null,
+  ]),
   createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
   description: faker.string.alpha({ length: { min: 10, max: 20 } }),
   id: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -214,6 +264,10 @@ export const getPlaylistControllerCreateResponseMock200 = (
           artwork: faker.string.alpha({ length: { min: 10, max: 20 } }),
           artworkBlurhash: faker.helpers.arrayElement([
             faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
+          cover: faker.helpers.arrayElement([
+            { ...getPlaylistControllerCreateResponseCoverDtoMock() },
             null,
           ]),
           description: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -249,6 +303,10 @@ export const getPlaylistControllerCreateResponseMock200 = (
               Array.from({ length: faker.number.int({ min: 2, max: 2 }) }, (_, i) => i + 1).map(
                 () => faker.number.int(),
               ),
+              null,
+            ]),
+            cover: faker.helpers.arrayElement([
+              { ...getPlaylistControllerCreateResponseCoverDtoMock() },
               null,
             ]),
             description: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -324,6 +382,10 @@ export const getPlaylistControllerCreateResponseMock200 = (
         ),
         null,
       ]),
+      cover: faker.helpers.arrayElement([
+        { ...getPlaylistControllerCreateResponseCoverDtoMock() },
+        null,
+      ]),
       description: faker.string.alpha({ length: { min: 10, max: 20 } }),
       id: faker.string.alpha({ length: { min: 10, max: 20 } }),
       playlists: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
@@ -363,6 +425,31 @@ export const getPlaylistControllerCreateResponseMock200 = (
   ...overrideResponse,
 })
 
+export const getPlaylistControllerFindAllResponseCoverDtoMock = (
+  overrideResponse: Partial<CoverDto> = {},
+): CoverDto => ({
+  ...{
+    blurhash: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    bottomColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
+    createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
+    fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    fileUploadedAt: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + 'Z',
+      null,
+    ]),
+    fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    id: faker.string.uuid(),
+    imageHeight: faker.helpers.arrayElement([faker.number.int(), null]),
+    imageWidth: faker.helpers.arrayElement([faker.number.int(), null]),
+    label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    primaryColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
+  },
+  ...overrideResponse,
+})
+
 export const getPlaylistControllerFindAllResponseMock = (
   overrideResponse: Partial<Extract<AllPlaylistsResponse, object>> = {},
 ): AllPlaylistsResponse => ({
@@ -372,6 +459,10 @@ export const getPlaylistControllerFindAllResponseMock = (
       artwork: faker.string.alpha({ length: { min: 10, max: 20 } }),
       artworkBlurhash: faker.helpers.arrayElement([
         faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      cover: faker.helpers.arrayElement([
+        { ...getPlaylistControllerFindAllResponseCoverDtoMock() },
         null,
       ]),
       createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
@@ -395,6 +486,10 @@ export const getPlaylistControllerFindAllResponseMock = (
             artwork: faker.string.alpha({ length: { min: 10, max: 20 } }),
             artworkBlurhash: faker.helpers.arrayElement([
               faker.string.alpha({ length: { min: 10, max: 20 } }),
+              null,
+            ]),
+            cover: faker.helpers.arrayElement([
+              { ...getPlaylistControllerFindAllResponseCoverDtoMock() },
               null,
             ]),
             description: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -430,6 +525,10 @@ export const getPlaylistControllerFindAllResponseMock = (
                 Array.from({ length: faker.number.int({ min: 2, max: 2 }) }, (_, i) => i + 1).map(
                   () => faker.number.int(),
                 ),
+                null,
+              ]),
+              cover: faker.helpers.arrayElement([
+                { ...getPlaylistControllerFindAllResponseCoverDtoMock() },
                 null,
               ]),
               description: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -502,6 +601,10 @@ export const getPlaylistControllerFindAllResponseMock = (
             Array.from({ length: faker.number.int({ min: 2, max: 2 }) }, (_, i) => i + 1).map(() =>
               faker.number.int(),
             ),
+            null,
+          ]),
+          cover: faker.helpers.arrayElement([
+            { ...getPlaylistControllerFindAllResponseCoverDtoMock() },
             null,
           ]),
           description: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -557,6 +660,10 @@ export const getPlaylistControllerFindAllResponseMock200 = (
         faker.string.alpha({ length: { min: 10, max: 20 } }),
         null,
       ]),
+      cover: faker.helpers.arrayElement([
+        { ...getPlaylistControllerFindAllResponseCoverDtoMock() },
+        null,
+      ]),
       createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
       description: faker.string.alpha({ length: { min: 10, max: 20 } }),
       id: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -578,6 +685,10 @@ export const getPlaylistControllerFindAllResponseMock200 = (
             artwork: faker.string.alpha({ length: { min: 10, max: 20 } }),
             artworkBlurhash: faker.helpers.arrayElement([
               faker.string.alpha({ length: { min: 10, max: 20 } }),
+              null,
+            ]),
+            cover: faker.helpers.arrayElement([
+              { ...getPlaylistControllerFindAllResponseCoverDtoMock() },
               null,
             ]),
             description: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -613,6 +724,10 @@ export const getPlaylistControllerFindAllResponseMock200 = (
                 Array.from({ length: faker.number.int({ min: 2, max: 2 }) }, (_, i) => i + 1).map(
                   () => faker.number.int(),
                 ),
+                null,
+              ]),
+              cover: faker.helpers.arrayElement([
+                { ...getPlaylistControllerFindAllResponseCoverDtoMock() },
                 null,
               ]),
               description: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -687,6 +802,10 @@ export const getPlaylistControllerFindAllResponseMock200 = (
             ),
             null,
           ]),
+          cover: faker.helpers.arrayElement([
+            { ...getPlaylistControllerFindAllResponseCoverDtoMock() },
+            null,
+          ]),
           description: faker.string.alpha({ length: { min: 10, max: 20 } }),
           id: faker.string.alpha({ length: { min: 10, max: 20 } }),
           playlists: Array.from(
@@ -729,12 +848,41 @@ export const getPlaylistControllerFindAllResponseMock200 = (
   ...overrideResponse,
 })
 
+export const getPlaylistControllerFindOneResponseCoverDtoMock = (
+  overrideResponse: Partial<CoverDto> = {},
+): CoverDto => ({
+  ...{
+    blurhash: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    bottomColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
+    createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
+    fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    fileUploadedAt: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + 'Z',
+      null,
+    ]),
+    fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    id: faker.string.uuid(),
+    imageHeight: faker.helpers.arrayElement([faker.number.int(), null]),
+    imageWidth: faker.helpers.arrayElement([faker.number.int(), null]),
+    label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    primaryColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
+  },
+  ...overrideResponse,
+})
+
 export const getPlaylistControllerFindOneResponseMock = (
   overrideResponse: Partial<Extract<PlaylistEntity, object>> = {},
 ): PlaylistEntity => ({
   artwork: faker.string.alpha({ length: { min: 10, max: 20 } }),
   artworkBlurhash: faker.helpers.arrayElement([
     faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  cover: faker.helpers.arrayElement([
+    { ...getPlaylistControllerFindOneResponseCoverDtoMock() },
     null,
   ]),
   createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
@@ -756,6 +904,10 @@ export const getPlaylistControllerFindOneResponseMock = (
           artwork: faker.string.alpha({ length: { min: 10, max: 20 } }),
           artworkBlurhash: faker.helpers.arrayElement([
             faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
+          cover: faker.helpers.arrayElement([
+            { ...getPlaylistControllerFindOneResponseCoverDtoMock() },
             null,
           ]),
           description: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -791,6 +943,10 @@ export const getPlaylistControllerFindOneResponseMock = (
               Array.from({ length: faker.number.int({ min: 2, max: 2 }) }, (_, i) => i + 1).map(
                 () => faker.number.int(),
               ),
+              null,
+            ]),
+            cover: faker.helpers.arrayElement([
+              { ...getPlaylistControllerFindOneResponseCoverDtoMock() },
               null,
             ]),
             description: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -864,6 +1020,10 @@ export const getPlaylistControllerFindOneResponseMock = (
         Array.from({ length: faker.number.int({ min: 2, max: 2 }) }, (_, i) => i + 1).map(() =>
           faker.number.int(),
         ),
+        null,
+      ]),
+      cover: faker.helpers.arrayElement([
+        { ...getPlaylistControllerFindOneResponseCoverDtoMock() },
         null,
       ]),
       description: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -913,6 +1073,10 @@ export const getPlaylistControllerFindOneResponseMock200 = (
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
   ]),
+  cover: faker.helpers.arrayElement([
+    { ...getPlaylistControllerFindOneResponseCoverDtoMock() },
+    null,
+  ]),
   createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
   description: faker.string.alpha({ length: { min: 10, max: 20 } }),
   id: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -932,6 +1096,10 @@ export const getPlaylistControllerFindOneResponseMock200 = (
           artwork: faker.string.alpha({ length: { min: 10, max: 20 } }),
           artworkBlurhash: faker.helpers.arrayElement([
             faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
+          cover: faker.helpers.arrayElement([
+            { ...getPlaylistControllerFindOneResponseCoverDtoMock() },
             null,
           ]),
           description: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -967,6 +1135,10 @@ export const getPlaylistControllerFindOneResponseMock200 = (
               Array.from({ length: faker.number.int({ min: 2, max: 2 }) }, (_, i) => i + 1).map(
                 () => faker.number.int(),
               ),
+              null,
+            ]),
+            cover: faker.helpers.arrayElement([
+              { ...getPlaylistControllerFindOneResponseCoverDtoMock() },
               null,
             ]),
             description: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -1040,6 +1212,10 @@ export const getPlaylistControllerFindOneResponseMock200 = (
         Array.from({ length: faker.number.int({ min: 2, max: 2 }) }, (_, i) => i + 1).map(() =>
           faker.number.int(),
         ),
+        null,
+      ]),
+      cover: faker.helpers.arrayElement([
+        { ...getPlaylistControllerFindOneResponseCoverDtoMock() },
         null,
       ]),
       description: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -1081,12 +1257,41 @@ export const getPlaylistControllerFindOneResponseMock200 = (
   ...overrideResponse,
 })
 
+export const getPlaylistControllerUpdateResponseCoverDtoMock = (
+  overrideResponse: Partial<CoverDto> = {},
+): CoverDto => ({
+  ...{
+    blurhash: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    bottomColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
+    createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
+    fileName: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    fileUploadedAt: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + 'Z',
+      null,
+    ]),
+    fileUrl: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    id: faker.string.uuid(),
+    imageHeight: faker.helpers.arrayElement([faker.number.int(), null]),
+    imageWidth: faker.helpers.arrayElement([faker.number.int(), null]),
+    label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    primaryColor: faker.helpers.arrayElement([faker.helpers.fromRegExp('^#[0-9a-fA-F]{6}$'), null]),
+  },
+  ...overrideResponse,
+})
+
 export const getPlaylistControllerUpdateResponseMock = (
   overrideResponse: Partial<Extract<PlaylistEntity, object>> = {},
 ): PlaylistEntity => ({
   artwork: faker.string.alpha({ length: { min: 10, max: 20 } }),
   artworkBlurhash: faker.helpers.arrayElement([
     faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  cover: faker.helpers.arrayElement([
+    { ...getPlaylistControllerUpdateResponseCoverDtoMock() },
     null,
   ]),
   createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
@@ -1108,6 +1313,10 @@ export const getPlaylistControllerUpdateResponseMock = (
           artwork: faker.string.alpha({ length: { min: 10, max: 20 } }),
           artworkBlurhash: faker.helpers.arrayElement([
             faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
+          cover: faker.helpers.arrayElement([
+            { ...getPlaylistControllerUpdateResponseCoverDtoMock() },
             null,
           ]),
           description: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -1143,6 +1352,10 @@ export const getPlaylistControllerUpdateResponseMock = (
               Array.from({ length: faker.number.int({ min: 2, max: 2 }) }, (_, i) => i + 1).map(
                 () => faker.number.int(),
               ),
+              null,
+            ]),
+            cover: faker.helpers.arrayElement([
+              { ...getPlaylistControllerUpdateResponseCoverDtoMock() },
               null,
             ]),
             description: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -1216,6 +1429,10 @@ export const getPlaylistControllerUpdateResponseMock = (
         Array.from({ length: faker.number.int({ min: 2, max: 2 }) }, (_, i) => i + 1).map(() =>
           faker.number.int(),
         ),
+        null,
+      ]),
+      cover: faker.helpers.arrayElement([
+        { ...getPlaylistControllerUpdateResponseCoverDtoMock() },
         null,
       ]),
       description: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -1265,6 +1482,10 @@ export const getPlaylistControllerUpdateResponseMock200 = (
     faker.string.alpha({ length: { min: 10, max: 20 } }),
     null,
   ]),
+  cover: faker.helpers.arrayElement([
+    { ...getPlaylistControllerUpdateResponseCoverDtoMock() },
+    null,
+  ]),
   createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
   description: faker.string.alpha({ length: { min: 10, max: 20 } }),
   id: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -1284,6 +1505,10 @@ export const getPlaylistControllerUpdateResponseMock200 = (
           artwork: faker.string.alpha({ length: { min: 10, max: 20 } }),
           artworkBlurhash: faker.helpers.arrayElement([
             faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
+          cover: faker.helpers.arrayElement([
+            { ...getPlaylistControllerUpdateResponseCoverDtoMock() },
             null,
           ]),
           description: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -1319,6 +1544,10 @@ export const getPlaylistControllerUpdateResponseMock200 = (
               Array.from({ length: faker.number.int({ min: 2, max: 2 }) }, (_, i) => i + 1).map(
                 () => faker.number.int(),
               ),
+              null,
+            ]),
+            cover: faker.helpers.arrayElement([
+              { ...getPlaylistControllerUpdateResponseCoverDtoMock() },
               null,
             ]),
             description: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -1392,6 +1621,10 @@ export const getPlaylistControllerUpdateResponseMock200 = (
         Array.from({ length: faker.number.int({ min: 2, max: 2 }) }, (_, i) => i + 1).map(() =>
           faker.number.int(),
         ),
+        null,
+      ]),
+      cover: faker.helpers.arrayElement([
+        { ...getPlaylistControllerUpdateResponseCoverDtoMock() },
         null,
       ]),
       description: faker.string.alpha({ length: { min: 10, max: 20 } }),

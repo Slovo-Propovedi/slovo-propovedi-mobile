@@ -12,6 +12,21 @@ import { renderWithProviders } from 'shared/mocks'
 import { type SermonShape } from 'shared/model'
 import { PlaylistEditScreen } from './PlaylistEditScreen'
 
+jest.mock('shared/ui/inset-sync', () => {
+  const actual = jest.requireActual('shared/ui/inset-sync')
+  const { Text } = jest.requireActual('react-native')
+
+  return {
+    ...actual,
+    InsetSyncView: ({ children, edges }: { children: React.ReactNode; edges?: string[] }) => (
+      <>
+        <Text>{`INSET_EDGES:${(edges ?? []).join('|')}`}</Text>
+        {children}
+      </>
+    ),
+  }
+})
+
 // MarqueeText renders the title twice (visible + measurer), so a single-Text
 // stub keeps text queries unambiguous in list-row tests.
 jest.mock('shared/ui/marquee-text/marquee-text', () => {
@@ -187,6 +202,7 @@ describe('<PlaylistEditScreen>', () => {
   test('renders the title field and the sermon list with drag handles', async () => {
     const { getAllByLabelText, getByLabelText, getByText } = await renderScreen()
 
+    expect(getByText('INSET_EDGES:left|right')).toBeTruthy()
     expect(getByLabelText(NAME_LABEL).props.value).toBe('Мой плейлист')
     expect(getByText(TWO_SERMONS_TITLE)).toBeTruthy()
     expect(getByText(SERMON_A.title)).toBeTruthy()

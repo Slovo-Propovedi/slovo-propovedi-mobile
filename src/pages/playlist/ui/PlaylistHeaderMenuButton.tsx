@@ -4,9 +4,7 @@ import { type ColorValue, View, type ViewInstance } from 'react-native'
 import { OnboardingTarget } from 'features/onboarding'
 import { IconButton } from 'shared/ui/icon-button'
 import { resolveColor, useTheme } from 'shared/ui/theme'
-import { headerMenuButtonStyles } from './styles'
-
-const ICON_SIZE = 24
+import { HEADER_ICON_SIZE, headerMenuButtonStyles } from './styles'
 
 /**
  * The header menu trigger: a dots icon button anchored to its wrapper view.
@@ -42,8 +40,8 @@ export const PlaylistHeaderMenuButton = ({
           accessibilityHint='Нажмите чтобы открыть меню'
           Icon={
             <MaterialCommunityIcons
-              size={ICON_SIZE}
               name='dots-horizontal'
+              size={HEADER_ICON_SIZE}
               color={resolveColor(iconColor, currentTheme.text)}
             />
           }

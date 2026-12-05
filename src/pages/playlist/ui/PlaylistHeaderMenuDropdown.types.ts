@@ -15,7 +15,6 @@ export interface PlaylistHeaderMenuDropdownProps {
   isCaching: boolean
   isClearCacheDisabled?: boolean
   isOfflineItemsVisible?: boolean
-  isShareDisabled: boolean
   onAddAllToOffline: () => void
   /**
    * Opens the batch add-to-playlist modal. Provided only by the playlist screen
@@ -30,7 +29,6 @@ export interface PlaylistHeaderMenuDropdownProps {
   onMarkAll: () => void
   onPublish: () => void
   onRemoveFromHistory: () => void
-  onShare: () => void
   onStopCaching: () => void
   visible: boolean
 }

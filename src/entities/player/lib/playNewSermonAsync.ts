@@ -1,4 +1,8 @@
-import { getResumePosition, historyAtom } from 'entities/listening-history/@x/player'
+import {
+  getResumePosition,
+  historyAtom,
+  sermonProgressAtom,
+} from 'entities/listening-history/@x/player'
 import { type AudioPlayerData } from 'entities/sermon/@x/player'
 import { ctx } from 'shared/lib/reatom-ctx'
 import { nullIfEmpty } from 'shared/lib/utils/nullIfEmpty'
@@ -9,6 +13,7 @@ import {
   isPlayingAtom,
   positionAtom,
 } from '../model'
+import { applyLockScreenMetadata } from './applyLockScreenMetadata'
 import { type PlayNewSermonDeps, type PlayNewSermonProps } from './playNewSermonTypes'
 import { guardOfflinePlayback } from './playOfflineGuard'
 import { startSermonPlayback } from './startSermonPlayback'
@@ -43,6 +48,7 @@ export const playNewSermonAsync = async (
     const currentPosition = ctx.get(positionAtom)
     const currentDuration = ctx.get(durationAtom)
     const history = ctx.get(historyAtom)
+    const progressRecords = ctx.get(sermonProgressAtom)
 
     // Artwork (and its blurhash) rule: the sermon's own value wins, the playlist's is the fallback.
     const newAudio: AudioPlayerData = {
@@ -92,7 +98,7 @@ export const playNewSermonAsync = async (
       play: deps.play,
       replaceAudio: deps.replaceAudio,
       resumeAfterPause: deps.resumeAfterPause,
-      resumeMs: getResumePosition(history, sermonId),
+      resumeMs: getResumePosition(history, sermonId, progressRecords),
       seekTo: deps.seekTo,
       sermonId,
     })
@@ -109,18 +115,7 @@ export const playNewSermonAsync = async (
       console.warn('[playNewSermon] failed to reset startup guard:', error)
     })
 
-    const lockScreenMetadata = {
-      albumTitle: playlist.title,
-      artist: newAudio.artist,
-      artworkUrl: newAudio.artwork,
-      title: newAudio.title,
-    }
-
-    // A context-only switch keeps the same player instance, so an in-place
-    // metadata update can be dropped (notably the artwork). Re-assert through
-    // the full activation path so the notification/lock screen show the new art.
-    if (isContextOnlySwitch) deps.reassertLockScreenMetadata(lockScreenMetadata)
-    else deps.setLockScreenMetadata(lockScreenMetadata)
+    applyLockScreenMetadata(deps, newAudio, playlist, isContextOnlySwitch)
   } catch (error) {
     deps.clearSuppressionOnError(sermonId)
     throw error

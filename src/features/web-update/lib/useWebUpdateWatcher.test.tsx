@@ -112,6 +112,6 @@ describe('useWebUpdateWatcher', () => {
     await flush()
     expect(result.current.status).toBe('ready')
 
-    expect(() => unmount()).not.toThrow()
+    await unmount()
   })
 })

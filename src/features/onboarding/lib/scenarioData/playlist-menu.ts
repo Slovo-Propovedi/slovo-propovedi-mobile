@@ -8,8 +8,8 @@ export const playlistMenuScenario: OnboardingScenario = {
   steps: [
     {
       targetId: 'playlist.playback',
-      text: 'Кнопка запускает плейлист: «Начать прослушивание» — с первой проповеди, «Продолжить» — с места, где вы остановились.',
-      title: 'Начать или продолжить',
+      text: 'Иконка запускает плейлист: с первой проповеди или с места, где вы остановились. Рядом — круглая кнопка офлайн-скачивания и кнопка, которая сразу прокручивает к списку проповедей.',
+      title: 'Запуск и быстрые действия',
     },
     {
       tapActionId: 'open-playlist-menu',
@@ -17,12 +17,6 @@ export const playlistMenuScenario: OnboardingScenario = {
       targetId: 'playlist.menu',
       text: 'Открываем меню и покажем каждый пункт по отдельности.',
       title: 'Меню плейлиста',
-    },
-    {
-      skipIfMissing: true,
-      targetId: 'playlist.menu-share',
-      text: 'Отправьте плейлист ссылкой — например, в мессенджер.',
-      title: 'Поделиться',
     },
     {
       skipIfMissing: true,

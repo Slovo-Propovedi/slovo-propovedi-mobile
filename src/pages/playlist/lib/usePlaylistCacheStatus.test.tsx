@@ -1,6 +1,8 @@
 import { act } from '@testing-library/react-native'
+import { StrictMode } from 'react'
 import { audioCacheService, markUrlCached } from 'entities/offline-cache'
-import { renderHookWithProviders } from 'shared/mocks/renderWithProviders'
+import { getSharedTestCtx, renderHookWithProviders } from 'shared/mocks/renderWithProviders'
+import { type TrackToCache } from './PlaylistOfflineService'
 import { usePlaylistCacheStatus } from './usePlaylistCacheStatus'
 
 jest.mock('entities/offline-cache', () => {
@@ -38,6 +40,16 @@ describe('usePlaylistCacheStatus', () => {
 
     expect(mockedIsCached).toHaveBeenCalledTimes(2)
     expect(result.current).toEqual({ allCached: false, cachedCount: 0, totalCount: 2 })
+  })
+
+  test('does not reschedule the sweep when the effect re-runs for the same tracks', async () => {
+    await renderHookWithProviders(() => usePlaylistCacheStatus(TRACKS), {
+      AdditionalWrapper: StrictMode,
+    })
+    await waitForDebounce()
+
+    // One completed sweep: the StrictMode re-mount must not schedule another.
+    expect(mockedIsCached).toHaveBeenCalledTimes(2)
   })
 
   test('debounces trigger-driven re-checks', async () => {
@@ -114,5 +126,31 @@ describe('usePlaylistCacheStatus', () => {
 
     // The overlay path must not trigger a debounced FS rescan.
     expect(mockedIsCached).toHaveBeenCalledTimes(2)
+  })
+
+  test('derives the overlay for a changed track set from the registry', async () => {
+    const INITIAL_TRACK = {
+      audioUrl: 'http://example.com/initial.mp3',
+      id: 'initial',
+      title: 'Начальная',
+    }
+    const DERIVED_TRACK = {
+      audioUrl: 'http://example.com/derived.mp3',
+      id: 'derived',
+      title: 'Производная',
+    }
+    const ctx = getSharedTestCtx()
+    markUrlCached(ctx, DERIVED_TRACK.audioUrl)
+    const { rerender, result } = await renderHookWithProviders(
+      ({ tracks }: { tracks: TrackToCache[] }) => usePlaylistCacheStatus(tracks),
+      { ctx, initialProps: { tracks: [INITIAL_TRACK] } },
+    )
+    expect(result.current).toEqual({ allCached: false, cachedCount: 0, totalCount: 1 })
+
+    await act(async () => {
+      rerender({ tracks: [INITIAL_TRACK, DERIVED_TRACK] })
+    })
+
+    expect(result.current).toEqual({ allCached: false, cachedCount: 1, totalCount: 2 })
   })
 })

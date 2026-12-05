@@ -46,6 +46,15 @@ const parseRgb = (rgb: string): null | Rgba => {
   return { alpha, blue, green, red }
 }
 
+const parseColor = (color: ColorValue): null | Rgba => {
+  if (typeof color !== 'string') return null
+
+  if (color.startsWith('#')) return parseHex(color)
+  if (color.startsWith('rgb')) return parseRgb(color)
+
+  return null
+}
+
 /**
  * Returns a color with the given alpha, for the theme's `primary` when a
  * less intense variant is needed (for example the ON track of a switch whose
@@ -59,13 +68,7 @@ const parseRgb = (rgb: string): null | Rgba => {
  * @param alpha - Target opacity in the 0..1 range.
  */
 export const withAlpha = (color: ColorValue, alpha: number): ColorValue => {
-  if (typeof color !== 'string') return color
-
-  const rgba = color.startsWith('#')
-    ? parseHex(color)
-    : color.startsWith('rgb')
-      ? parseRgb(color)
-      : null
+  const rgba = parseColor(color)
 
   if (!rgba) return color
 

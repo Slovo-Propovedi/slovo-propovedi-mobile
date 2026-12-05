@@ -1,6 +1,14 @@
+import { useAction } from '@reatom/npm-react'
 import { useRouter } from 'expo-router'
-import { type LocalPlaylistData } from 'entities/playlist'
+import { type LocalPlaylistData, rememberPlaylistHandoff } from 'entities/playlist'
+import { type SermonShape } from 'shared/model'
 import { useNavigationGuard } from 'shared/routing'
+
+interface PlaylistHandoffCandidate {
+  id: string
+  sermons?: SermonShape[]
+  title?: string
+}
 
 /**
  * Row-tap navigation for the «Мои плейлисты» screen.
@@ -15,11 +23,17 @@ import { useNavigationGuard } from 'shared/routing'
 export const useMyPlaylistsNavigation = (isEditing: boolean, favorites?: LocalPlaylistData) => {
   const router = useRouter()
   const runGuarded = useNavigationGuard()
+  const rememberHandoff = useAction(rememberPlaylistHandoff)
 
   // Принимает любую строку с id: и `LocalPlaylistData`, и `PlaylistListItemData`
-  // из общего виджета списка структурно ей удовлетворяют.
-  const onPressPlaylist = ({ id }: { id: string }) =>
-    runGuarded(() => router.push({ params: { playlist: id }, pathname: '/listen/playlist' }))
+  // из общего виджета списка структурно ей удовлетворяют. Строки «Моих
+  // плейлистов» несут снапшоты проповедей — отдаём их экрану до перехода.
+  const onPressPlaylist = ({ id, sermons, title }: PlaylistHandoffCandidate) =>
+    runGuarded(() => {
+      if (sermons && sermons.length > 0 && title !== undefined)
+        void rememberHandoff({ artwork: null, description: '', id, sermons, title })
+      router.push({ params: { playlist: id }, pathname: '/listen/playlist' })
+    })
 
   const onPressFavorites = () => {
     if (isEditing || !favorites) return

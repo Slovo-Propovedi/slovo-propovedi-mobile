@@ -1,7 +1,7 @@
 import { type ColorValue, type StyleProp, Text, type ViewStyle } from 'react-native'
 import { PressableButton } from 'shared/ui/pressable-button'
 import { useTheme, withAlpha } from 'shared/ui/theme'
-import { getScopeTrackFill, styles } from './PillTabs.styles'
+import { styles } from './PillTabs.styles'
 
 // Gray selection overlay on the scope track: subtle on the white track, clearly
 // lighter on the pure-black one where a 10% black overlay disappears.
@@ -10,13 +10,14 @@ const SCOPE_SELECTED_ALPHA = { dark: 0.18, light: 0.1 } as const
 const getScopeSelectedFill = (isLight: boolean, text: ColorValue) =>
   withAlpha(text, isLight ? SCOPE_SELECTED_ALPHA.light : SCOPE_SELECTED_ALPHA.dark)
 
-// Unselected cells paint the surface they sit on — the scope track or the page
-// background. Android routes touches across a view only when it has a real
-// background drawable (transparent and near-invisible alphas behave as none —
-// user-verified on device), so the fill is needed for the hit area even though
-// it is invisible by design: it blends with the surrounding surface.
-const getUnselectedFill = (isResults: boolean, isLight: boolean, background: ColorValue) =>
-  isResults ? background : getScopeTrackFill(isLight)
+// Unselected cells inside the scope pill paint nothing: the glass track behind
+// them is the only fill, so the cell stays fully transparent. Android does not
+// need a background drawable for the touch area — Pressable keeps the cell as
+// collapsable={false}, and the flat-row device smoke proved the whole segment
+// (including its empty half) still receives taps without a drawable.
+// In results the cells sit on the page background directly, so they keep it.
+const getUnselectedFill = (isResults: boolean, background: ColorValue) =>
+  isResults ? { backgroundColor: background } : undefined
 
 // In results the accent fill marks the selection, so the contrast comes from
 // boldness of the unselected labels instead of the selected one.
@@ -31,6 +32,7 @@ export const PillTabSegment = ({
   isResults,
   label,
   onPress,
+  segmentHeight,
   selected,
   stretch = false,
 }: {
@@ -38,6 +40,7 @@ export const PillTabSegment = ({
   isResults: boolean
   label: string
   onPress?: () => void
+  segmentHeight?: number
   selected: boolean
   stretch?: boolean
 }) => {
@@ -46,10 +49,9 @@ export const PillTabSegment = ({
   const segmentStyle: StyleProp<ViewStyle> = [
     isResults ? styles.resultsItem : styles.segment,
     !isResults && stretch && styles.segmentStretch,
+    !isResults && segmentHeight !== undefined && { height: segmentHeight },
     isResults && selected && styles.resultsItemSelected,
-    !selected && {
-      backgroundColor: getUnselectedFill(isResults, isLight, currentTheme.background),
-    },
+    !selected && getUnselectedFill(isResults, currentTheme.background),
     selected && {
       backgroundColor: isResults
         ? currentTheme.primary
@@ -71,6 +73,10 @@ export const PillTabSegment = ({
       accessibilityState={{ selected }}
     >
       <Text
+        // Both variants sit in fixed-height rows (34/36 plus the morph's 44):
+        // cap the system font scale as the tab bar does so large text never
+        // clips against those heights.
+        maxFontSizeMultiplier={1.2}
         style={[
           styles.label,
           isResults && styles.resultsLabel,

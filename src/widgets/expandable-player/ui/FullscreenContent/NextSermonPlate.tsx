@@ -11,6 +11,7 @@ import { scheduleOnRN } from 'react-native-worklets'
 import { PressableButton } from 'shared/ui/pressable-button'
 import { FONT_SIZES, INDENTS } from 'shared/ui/theme'
 import { type createStyles } from '../ExpandablePlayer/styles'
+import { NEXT_SERMON_HORIZONTAL_SAFE_AREA } from './expandedTrackStyles'
 
 const ANIMATION_DURATION = 220
 export const AUTO_COLLAPSE_DELAY_MS = 10_000
@@ -22,12 +23,12 @@ const TITLE_WRAPPER_GAP = INDENTS.lowest
 export const NextSermonPlate = memo(
   ({
     currentAudioId,
-    insetsTop,
+    insets,
     nextSermonTitle,
     styles,
   }: {
     currentAudioId: string
-    insetsTop: number
+    insets: { left: number; right: number; top: number }
     nextSermonTitle: string
     styles: ReturnType<typeof createStyles>
   }) => {
@@ -85,7 +86,16 @@ export const NextSermonPlate = memo(
       : 'Следующая проповедь'
 
     return (
-      <View style={[styles.nextSermonAnchor, { top: insetsTop }]}>
+      <View
+        style={[
+          styles.nextSermonAnchor,
+          {
+            paddingLeft: NEXT_SERMON_HORIZONTAL_SAFE_AREA + insets.left,
+            paddingRight: NEXT_SERMON_HORIZONTAL_SAFE_AREA + insets.right,
+            top: insets.top,
+          },
+        ]}
+      >
         <PressableButton
           onPress={toggleExpanded}
           style={styles.nextSermonContainer}

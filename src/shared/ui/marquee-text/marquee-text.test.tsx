@@ -1,7 +1,11 @@
 import { act, fireEvent, screen } from '@testing-library/react-native'
+import { useState } from 'react'
 import { Platform, StyleSheet } from 'react-native'
-import { withTiming } from 'react-native-reanimated'
+import * as Reanimated from 'react-native-reanimated'
+import { type SharedValue, withTiming } from 'react-native-reanimated'
 import { renderWithProviders } from '../../mocks/renderWithProviders'
+import { usePersistentSharedValue } from '../../mocks/usePersistentSharedValue'
+import { type MarqueeCycle } from './marquee-cycle'
 import { CONTAINER_FALLBACK_TEST_ID, EDGE_FADE_GRADIENT_TEST_ID } from './marquee-styles'
 import { MarqueeText } from './marquee-text'
 import * as marqueeAnimation from './useMarqueeAnimation'
@@ -13,6 +17,52 @@ const propsStub = {
   testID: TEST_ID,
   text: 'Hello World',
 }
+
+// Flushers of the async-write shared values created by the mock below.
+const pendingSharedValueWrites: Array<() => void> = []
+
+// Models Reanimated 4's native guest shared value (`mutables.native.ts`): a JS
+// write is queued (`setAsync`), while a JS read synchronously pulls the current
+// UI-runtime value (`getSync`). Reading straight after a write consequently
+// returns the PREVIOUS value — the real-device behavior the jest mock hides.
+const useAsyncWriteSharedValue = <Value,>(initial: Value) => {
+  const [holder] = useState(() => {
+    let uiValue = initial
+    let nextValue = initial
+    let dirty = false
+
+    pendingSharedValueWrites.push(() => {
+      if (!dirty) return
+      uiValue = nextValue
+      dirty = false
+    })
+
+    return {
+      get value(): Value {
+        return uiValue
+      },
+      set value(value: Value) {
+        nextValue = value
+        dirty = true
+      },
+    }
+  })
+
+  return holder as unknown as SharedValue<Value>
+}
+
+const flushSharedValueWrites = () => {
+  for (const flush of pendingSharedValueWrites) flush()
+}
+
+const createCycle = (): MarqueeCycle => ({
+  leaderOverflows: { value: false } as SharedValue<boolean>,
+  msPerPx: { value: 0 } as SharedValue<number>,
+  partnerLoopDistance: { value: 0 } as SharedValue<number>,
+  scrollElapsed: { value: 0 } as SharedValue<number>,
+  scrollMs: { value: 0 } as SharedValue<number>,
+  startToken: { value: 0 } as SharedValue<number>,
+})
 
 // The native container receives a Reanimated worklet event (nativeEvent fields
 // flattened); the web fallback receives the plain RN event. Both shapes are
@@ -60,6 +110,7 @@ describe('<MarqueeText />', () => {
   afterEach(() => {
     jest.useRealTimers()
     jest.restoreAllMocks()
+    pendingSharedValueWrites.length = 0
   })
   test('returns null when text is empty', async () => {
     const { queryByTestId } = await renderWithProviders(<MarqueeText text='' />)
@@ -196,6 +247,36 @@ describe('<MarqueeText />', () => {
     expect(screen.getAllByText(propsStub.text)).toHaveLength(3)
   })
 
+  test('measures a narrowed fallback box from the layout event, not a stale readback', async () => {
+    // Reanimated's native shared value applies JS writes asynchronously while a
+    // JS read pulls the UI runtime's current value, so `containerWidth.value`
+    // right after assigning the layout width still reports the PREVIOUS box.
+    // Evaluating overflow from that readback missed a collapsed pill that only
+    // barely overflows: no duplicate copy, no scroll, no edge fade.
+    jest
+      .spyOn(Reanimated, 'useSharedValue')
+      .mockImplementation(useAsyncWriteSharedValue as unknown as typeof Reanimated.useSharedValue)
+
+    await renderWithProviders(<MarqueeText fadeEdge testID={TEST_ID} text={propsStub.text} />)
+
+    // Expanded pose: the box and the text are both 300dp, so the text fits.
+    await fireEvent(screen.getByTestId(CONTAINER_FALLBACK_TEST_ID), 'layout', {
+      nativeEvent: { layout: { width: 300 } },
+    })
+    await fireTextLayout(propsStub.text, 300)
+    flushSharedValueWrites()
+    expect(screen.getAllByText(propsStub.text)).toHaveLength(2)
+
+    // Collapsed pose: the box narrows to 100dp. The event's own width must drive
+    // the evaluation; a readback would still see 300 and report a fit.
+    await fireEvent(screen.getByTestId(CONTAINER_FALLBACK_TEST_ID), 'layout', {
+      nativeEvent: { layout: { width: 100 } },
+    })
+
+    expect(screen.getAllByText(propsStub.text)).toHaveLength(3)
+    expect(screen.getByTestId(EDGE_FADE_GRADIENT_TEST_ID)).toBeTruthy()
+  })
+
   test('resets to static when the fallback reports a fitting width', async () => {
     await renderWithProviders(<MarqueeText testID={TEST_ID} text={propsStub.text} />)
 
@@ -281,6 +362,66 @@ describe('<MarqueeText />', () => {
     await fireContainerLayout(400)
     await fireTextLayout(propsStub.text, 300)
     expect(screen.getAllByText(propsStub.text)).toHaveLength(2)
+  })
+
+  test('re-measures after a settle-driven restatement of the container width', async () => {
+    // The mini pill's width is animated on the UI thread, so after a bar morph
+    // the player commits a restated container width for the landed pose. Yoga
+    // then re-lays this box out and the delivered onLayout must update the
+    // measurement WITHOUT a fresh text measurement — the measured text width is
+    // unchanged, only the box it fits into is.
+    jest
+      .spyOn(Reanimated, 'useSharedValue')
+      .mockImplementation(usePersistentSharedValue as unknown as typeof Reanimated.useSharedValue)
+
+    const { rerender } = await renderWithProviders(
+      <MarqueeText testID={TEST_ID} text={propsStub.text} style={{ width: 340 }} />,
+    )
+
+    await fireContainerLayout(340)
+    await fireTextLayout(propsStub.text, 300)
+    expect(screen.getAllByText(propsStub.text)).toHaveLength(2)
+
+    // Collapsed pose restatement: the committed box narrows; the already
+    // measured title now overflows it.
+    await rerender(<MarqueeText testID={TEST_ID} text={propsStub.text} style={{ width: 216 }} />)
+    await fireContainerLayout(216)
+    expect(screen.getAllByText(propsStub.text)).toHaveLength(3)
+
+    // The next restatement (expanded pose) returns the row to static.
+    await rerender(<MarqueeText testID={TEST_ID} text={propsStub.text} style={{ width: 340 }} />)
+    await fireContainerLayout(340)
+    expect(screen.getAllByText(propsStub.text)).toHaveLength(2)
+  })
+
+  test('re-evaluates overflow when the text width lands on the UI thread', async () => {
+    // The container worklet can handle its onLayout before the JS-written text
+    // width is visible to the UI runtime, latching needsRepeat=false with no
+    // further container event to correct it. The measurement hook mirrors the
+    // width on the UI thread and re-runs the JS evaluation once it lands.
+    const reactionSpy = jest.spyOn(Reanimated, 'useAnimatedReaction')
+    await renderWithProviders(<MarqueeText testID={TEST_ID} text={propsStub.text} />)
+
+    await fireContainerLayout(100)
+    expect(screen.getAllByText(propsStub.text)).toHaveLength(2)
+
+    // The textWidth mirror is the reaction whose prepare reads a plain number;
+    // the other marquee reactions derive geometry objects.
+    const mirrorReaction = reactionSpy.mock.calls.find(([prepare]) => {
+      try {
+        return typeof prepare() === 'number'
+      } catch {
+        return false
+      }
+    })
+    const react = mirrorReaction?.[1] as ((width: number, previous: number) => void) | undefined
+    if (!react) throw new Error('textWidth mirror reaction was not registered')
+
+    await act(async () => {
+      react(300, 0)
+    })
+
+    expect(screen.getAllByText(propsStub.text)).toHaveLength(3)
   })
 
   test('hides the stale duplicate copy while the JS state still says it repeats', async () => {
@@ -404,6 +545,20 @@ describe('<MarqueeText />', () => {
 
     await fireContainerLayout(100)
     await fireTextLayout(propsStub.text, 400)
+    expect(screen.getByTestId(EDGE_FADE_GRADIENT_TEST_ID)).toBeTruthy()
+  })
+
+  test('keeps the fade on a follower when the leader fits but it overflows', async () => {
+    // The fade belongs to the row's own overflow: a subtitle that overflows
+    // while the title fits must show its right-edge fade (and scroll), not be
+    // gated by the leader's static cycle.
+    await renderWithProviders(
+      <MarqueeText fadeEdge testID={TEST_ID} text={propsStub.text} followCycle={createCycle()} />,
+    )
+
+    await fireContainerLayout(100)
+    await fireTextLayout(propsStub.text, 400)
+
     expect(screen.getByTestId(EDGE_FADE_GRADIENT_TEST_ID)).toBeTruthy()
   })
 

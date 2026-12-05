@@ -1,5 +1,7 @@
 import { type OnboardingScenario } from '../scenarios'
 
+const HISTORY_TITLE = 'История прослушивания'
+
 export const historyScenario: OnboardingScenario = {
   description: 'Что вы слушали и когда',
   icon: 'time-outline',
@@ -8,14 +10,14 @@ export const historyScenario: OnboardingScenario = {
   steps: [
     {
       text: 'Сейчас перейдём на экран «Ещё» — тапнем по нему — и откроем историю прослушивания. Нажмите «Далее».',
-      title: 'История прослушивания',
+      title: HISTORY_TITLE,
     },
     {
       route: '/more',
       tapTargetId: 'tab.more',
       targetId: 'more.history-item',
       text: 'Открываем историю прослушивания.',
-      title: 'История прослушивания',
+      title: HISTORY_TITLE,
     },
     {
       route: '/history',
@@ -30,5 +32,5 @@ export const historyScenario: OnboardingScenario = {
       title: 'Меню экрана',
     },
   ],
-  title: 'История прослушивания',
+  title: HISTORY_TITLE,
 }

@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useAction, useAtom } from '@reatom/npm-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { CreateLocalPlaylistModal } from 'features/local-playlist-form'
 import { OnboardingTarget } from 'features/onboarding'
 import {
@@ -17,6 +17,7 @@ import {
   getSliderCardLayout,
   getSliderLayoutViewport,
   Slider,
+  useSliderLayoutBase,
 } from 'shared/ui'
 import { useTheme } from 'shared/ui/theme'
 import { useListenNavigation } from '../lib/useListenNavigation'
@@ -55,13 +56,24 @@ export const MyPlaylistsSlider = ({
     if (!settingsLoaded) void loadSettings()
   }, [loadPlaylists, loadSettings, playlistsLoaded, settingsLoaded])
 
+  const baseWidth = useSliderLayoutBase()
   const cardWidth = getSliderCardLayout(
     mapItemsSize(settings.itemsSize),
-    getSliderLayoutViewport(),
+    getSliderLayoutViewport(baseWidth),
   ).cardWidth
   const iconSize = cardWidth * AVATAR_CONTENT_SIZE_RATIO
-  const heartIcon = <Ionicons name='heart' size={iconSize} color={currentTheme.primary} />
-  const addIcon = <Ionicons size={iconSize} name={CREATE_ICON} color={currentTheme.primary} />
+  // The icons follow the card size and theme; keeping the items array stable
+  // across unrelated re-renders keeps the slider's virtualized `data` identity
+  // stable too.
+  const items = useMemo(
+    () =>
+      buildMyPlaylistsItems(
+        playlists,
+        <Ionicons name='heart' size={iconSize} color={currentTheme.primary} />,
+        <Ionicons size={iconSize} name={CREATE_ICON} color={currentTheme.primary} />,
+      ),
+    [currentTheme.primary, iconSize, playlists],
+  )
 
   const onPressItem = (item: MyPlaylistsItem) => {
     if (item.kind === 'create') {
@@ -71,12 +83,10 @@ export const MyPlaylistsSlider = ({
     navigateToPlaylist({
       artwork: null,
       id: item.playlist.id,
-      sermons: [],
+      sermons: item.playlist.sermons,
       title: item.playlist.title,
     })
   }
-
-  const items = buildMyPlaylistsItems(playlists, heartIcon, addIcon)
 
   return (
     <OnboardingTarget id={onboardingTargetId}>

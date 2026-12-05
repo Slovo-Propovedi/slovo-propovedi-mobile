@@ -13,7 +13,10 @@ import {
 // on both sides is what makes the collapsed pill read symmetric. Apple Music
 // keeps generous air before the artwork and after the transport.
 export const MINI_CONTENT_SIDE_INSET = INDENTS.medium
-export const MINI_ARTWORK_SIZE = 40
+export const MINI_ARTWORK_SIZE = 36
+// The wide pill is taller (64), so its artwork grows with it and keeps the same
+// generous air instead of looking sparse inside the roomier glass.
+export const MINI_WIDE_ARTWORK_SIZE = 48
 // The transport occupies the same visual box as the artwork; hitSlop restores the
 // ≥48dp touch target the icon needs.
 const MINI_PLAY_BOX_SIZE = MINI_ARTWORK_SIZE
@@ -21,12 +24,21 @@ export const MINI_PLAY_HIT_SLOP = (MIN_TOUCH_TARGET - MINI_PLAY_BOX_SIZE) / 2
 // The expanded pill spans the row content, so its right edge coincides with the
 // search circle's right edge. Centring the transport glyph on that circle's axis
 // means insetting it by the circle's half-width minus the transport's half-width:
-// 76 / 2 − 40 / 2 = 18dp.
+// 60 / 2 − 36 / 2 = 12dp.
 export const MINI_EXPANDED_TRANSPORT_RIGHT_INSET =
   BAR_CIRCLE_SIZE_EXPANDED / 2 - MINI_PLAY_BOX_SIZE / 2
+// One gap for every seam of the wide row: inside the transport cluster and
+// between its trailing heart and the artwork. Six keeps the toolbar tight while
+// still giving the edge actions air (feedback 2026-11-27).
+export const MINI_WIDE_CONTROL_GAP = 6
 
-export const createMiniStyles = (theme: ThemeColors) =>
-  StyleSheet.create({
+export const createMiniStyles = (theme: ThemeColors, isWideLayout = false) => {
+  const artworkSize = isWideLayout ? MINI_WIDE_ARTWORK_SIZE : MINI_ARTWORK_SIZE
+  const pillHeight = isWideLayout
+    ? PLAYER_SIZES.wideMiniPlayerHeight
+    : PLAYER_SIZES.miniPlayerHeight
+
+  return StyleSheet.create({
     downloadFill: {
       height: '100%',
     },
@@ -40,12 +52,12 @@ export const createMiniStyles = (theme: ThemeColors) =>
     },
     // Geometry (bottom/left/width/radius) is committed by the bar-morph styles in
     // MiniPlayer: animated during the morph, React-resting for the current state.
-    // No own shadow: the shared `BarBackdropShade` gradient sits behind the pill.
+    // No own shadow: the glass reads as floating without one.
     miniContainer: {
       alignItems: 'center',
       borderRadius: RADIUSES.round,
       flexDirection: 'row',
-      height: PLAYER_SIZES.miniPlayerHeight,
+      height: pillHeight,
       overflow: 'hidden',
       paddingLeft: MINI_CONTENT_SIDE_INSET,
       paddingRight: MINI_EXPANDED_TRANSPORT_RIGHT_INSET,
@@ -73,8 +85,8 @@ export const createMiniStyles = (theme: ThemeColors) =>
     },
     miniCover: {
       borderRadius: RADIUSES.low,
-      height: MINI_ARTWORK_SIZE,
-      width: MINI_ARTWORK_SIZE,
+      height: artworkSize,
+      width: artworkSize,
     },
     miniPlayButton: {
       height: MINI_PLAY_BOX_SIZE,
@@ -86,7 +98,7 @@ export const createMiniStyles = (theme: ThemeColors) =>
     // only in weight (regular against semi-bold), so both lines read as one block.
     miniPlaylistName: {
       color: theme.text,
-      fontSize: FONT_SIZES.md,
+      fontSize: FONT_SIZES.lg,
       fontWeight: '400',
       marginTop: 2,
     },
@@ -97,9 +109,17 @@ export const createMiniStyles = (theme: ThemeColors) =>
       marginRight: INDENTS.low,
       overflow: 'hidden',
     },
+    // Artwork + two-line text block. The wide row interleaves the transport
+    // around it, so both layouts share one flexible wrapper.
+    miniTrackInfo: {
+      alignItems: 'center',
+      flex: 1,
+      flexDirection: 'row',
+    },
     miniTrackTitle: {
       color: theme.text,
-      fontSize: FONT_SIZES.md,
+      fontSize: FONT_SIZES.lg,
       fontWeight: '600',
     },
   })
+}

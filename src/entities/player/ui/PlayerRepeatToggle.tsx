@@ -1,23 +1,28 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { useAction, useAtom } from '@reatom/npm-react'
 import { useCallback } from 'react'
-import { type StyleProp, StyleSheet, type ViewStyle } from 'react-native'
+import { type PressableProps, type StyleProp, StyleSheet, type ViewStyle } from 'react-native'
 import { IconButton } from 'shared/ui/icon-button'
 import { FONT_SIZES, useTheme } from 'shared/ui/theme'
 import { applyRepeatMode } from '../lib/applyRepeatMode'
 import { type RepeatMode, repeatModeAtom, setRepeatModeAction } from '../model'
 
 const REPEAT_MODES: RepeatMode[] = ['off', 'track', 'queue']
+const REPEAT_INACTIVE_COLOR = '#9ca3af'
 
 interface IconConfig {
   color: string
   name: keyof typeof MaterialCommunityIcons.glyphMap
 }
 
-const getRepeatIcon = (mode: RepeatMode, primaryColor: string): IconConfig => {
+const getRepeatIcon = (
+  mode: RepeatMode,
+  primaryColor: string,
+  inactiveColor: string,
+): IconConfig => {
   switch (mode) {
     case 'off':
-      return { color: '#9ca3af', name: 'repeat-off' }
+      return { color: inactiveColor, name: 'repeat-off' }
     case 'queue':
       return { color: primaryColor, name: 'repeat' }
     case 'track':
@@ -36,7 +41,20 @@ const getRepeatLabel = (mode: RepeatMode): string => {
   }
 }
 
-export const PlayerRepeatToggle = ({ style }: { style?: StyleProp<ViewStyle> }) => {
+export const PlayerRepeatToggle = ({
+  hitSlop,
+  inactiveColor = REPEAT_INACTIVE_COLOR,
+  size = FONT_SIZES.xxl,
+  style,
+}: {
+  /** Touch padding that keeps the ≥48dp target on a smaller visual box. */
+  hitSlop?: PressableProps['hitSlop']
+  /** Tint of the "off" glyph; active modes keep the theme accent. */
+  inactiveColor?: string
+  /** Glyph size; defaults to the fullscreen size. */
+  size?: number
+  style?: StyleProp<ViewStyle>
+}) => {
   const { currentTheme } = useTheme()
   const [repeatMode] = useAtom(repeatModeAtom)
   const setRepeatMode = useAction(setRepeatModeAction)
@@ -49,20 +67,15 @@ export const PlayerRepeatToggle = ({ style }: { style?: StyleProp<ViewStyle> }) 
     applyRepeatMode(nextMode)
   }, [repeatMode, setRepeatMode])
 
-  const iconConfig = getRepeatIcon(repeatMode, currentTheme.primary)
+  const iconConfig = getRepeatIcon(repeatMode, currentTheme.primary, inactiveColor)
 
   return (
     <IconButton
+      hitSlop={hitSlop}
       onPress={handlePress}
       style={[styles.container, style]}
       accessibilityLabel={getRepeatLabel(repeatMode)}
-      Icon={
-        <MaterialCommunityIcons
-          size={FONT_SIZES.xxl}
-          name={iconConfig.name}
-          color={iconConfig.color}
-        />
-      }
+      Icon={<MaterialCommunityIcons size={size} name={iconConfig.name} color={iconConfig.color} />}
     />
   )
 }

@@ -1,11 +1,11 @@
 import { useAtom } from '@reatom/npm-react'
 import { Gesture } from 'react-native-gesture-handler'
-import { type SharedValue, useSharedValue, withTiming } from 'react-native-reanimated'
+import { type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { showDetailsAtom } from '../model/showDetailsAtom'
 import { showPlaylistAtom } from '../model/showPlaylistAtom'
 import { showSoundSettingsAtom } from '../model/showSoundSettingsAtom'
-import { COLLAPSE_DURATION_MS, EXPAND_DURATION_MS } from './expandDurations'
+import { settleProgress } from './settleProgress'
 
 interface UseFullscreenPanGestureParams {
   close: () => void
@@ -55,10 +55,18 @@ export const useFullscreenPanGesture = ({
           'worklet'
           if (showPlaylist || showDetails || showSoundSettings) return
           if (e.velocityY > 500 || progress.value < 0.5) {
-            // eslint-disable-next-line react-hooks/immutability -- Reanimated shared value: intentional .value mutation in gesture worklet
-            progress.value = withTiming(0, { duration: COLLAPSE_DURATION_MS })
+            settleProgress(progress, 0)
             scheduleOnRN(close)
-          } else progress.value = withTiming(1, { duration: EXPAND_DURATION_MS })
+          } else settleProgress(progress, 1)
+        })
+        .onFinalize((_e, success) => {
+          'worklet'
+          // A cancelled gesture never runs onEnd: settle to the nearest rest so
+          // the binary sheet cannot freeze mid-flight. The atom flip stays on
+          // the success path only.
+          if (success || showPlaylist || showDetails || showSoundSettings) return
+
+          settleProgress(progress, progress.value < 0.5 ? 0 : 1)
         })
     : Gesture.Pan().enabled(false)
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Animated, Easing, View } from 'react-native'
+import { Animated, type ColorValue, Easing, View } from 'react-native'
 import { COLORS } from 'shared/ui/theme/colors'
 import { useTheme } from 'shared/ui/theme/ThemeContext/useTheme'
 
@@ -10,8 +10,15 @@ const BAR_SPACING = 2
 const MIN_SCALE = 0.3
 const MAX_SCALE = 1
 
-export const AnimatedSoundBars = () => {
+export const AnimatedSoundBars = ({
+  colors,
+}: {
+  /** Palette pair for the playlist variant; defaults to the theme primary. */
+  colors?: { background: ColorValue; bar: string }
+}) => {
   const { currentTheme } = useTheme()
+  const background = colors?.background ?? currentTheme.primary
+  const barColor = colors?.bar ?? COLORS.white
   const [animatedValues] = useState(() =>
     Array.from({ length: BAR_COUNT }, () => new Animated.Value(0.5)),
   )
@@ -51,7 +58,7 @@ export const AnimatedSoundBars = () => {
     <View
       style={{
         alignItems: 'center',
-        backgroundColor: currentTheme.primary,
+        backgroundColor: background,
         borderRadius: 12,
         height: 24,
         justifyContent: 'center',
@@ -71,7 +78,7 @@ export const AnimatedSoundBars = () => {
             key={index}
             testID={`sound-bar-${index}`}
             style={{
-              backgroundColor: COLORS.white,
+              backgroundColor: barColor,
               borderRadius: 1,
               height: BAR_HEIGHT,
               marginRight: index < BAR_COUNT - 1 ? BAR_SPACING : 0,

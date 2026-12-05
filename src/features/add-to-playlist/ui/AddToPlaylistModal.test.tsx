@@ -579,9 +579,7 @@ describe('<AddToPlaylistModal> onboarding bindings', () => {
 
     const { unmount } = await renderBoundModal(ctx, { bindControls })
 
-    await act(async () => {
-      unmount()
-    })
+    await unmount()
 
     expect(bindControls).toHaveBeenLastCalledWith(null)
   })

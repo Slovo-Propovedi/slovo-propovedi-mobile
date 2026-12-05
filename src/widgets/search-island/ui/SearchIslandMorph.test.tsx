@@ -1,15 +1,17 @@
 import { createCtx } from '@reatom/framework'
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, screen } from '@testing-library/react-native'
 import { Dimensions, StyleSheet } from 'react-native'
-import { withTiming } from 'react-native-reanimated'
 import { type TestInstance } from 'test-renderer'
-import { tabIslandMorphDriver } from 'widgets/tab-bar/@x/morph'
+import { oneLineBarMorphDriver, tabIslandMorphDriver } from 'widgets/tab-bar/@x/morph'
 import { isSearchOpenAtom, searchQueryAtom } from 'features/sermon-search'
 import { isSearchFieldFocusedAtom } from 'features/sermon-search/@x/barMorph'
 import { sermonsMocks } from 'shared/api/generated'
 import { renderWithProviders } from 'shared/mocks'
+import { advanceMorphFrames } from 'shared/mocks/morphFrames'
 import {
-  TAB_BAR_ISLAND_HEIGHT,
+  isBarCollapsedAtom,
+  keyboardBottomInsetSv,
+  setBarCollapsed,
   TAB_BAR_ISLAND_HEIGHT_EXPANDED,
   tabBarHeightAtom,
 } from 'shared/ui/layout'
@@ -18,23 +20,6 @@ import { searchCloseMorphDriver } from '../model/searchCloseDriver'
 import { searchFocusMorphDriver } from '../model/searchFocusDriver'
 import { searchOpenMorphDriver } from '../model/searchOpenDriver'
 import { SearchIslandMorph } from './SearchIslandMorph'
-
-const mockedWithTiming = withTiming as jest.Mock
-const defaultWithTimingImpl = mockedWithTiming.getMockImplementation() as (
-  toValue: number,
-  config: unknown,
-  callback?: (finished: boolean) => void,
-) => number
-
-const captureCompletions = () => {
-  const completions: Array<(finished: boolean) => void> = []
-  mockedWithTiming.mockImplementation((toValue, _config, callback) => {
-    if (typeof callback === 'function') completions.push(callback)
-    return toValue
-  })
-
-  return completions
-}
 
 // Jest hoists mock factories above imports, so the factory may only reference
 // `mock`-prefixed bindings. This alias keeps the namespace import intact.
@@ -79,8 +64,17 @@ jest.mock('expo-blur', () => {
   return { BlurView: (props: Record<string, unknown>) => <View {...props} /> }
 })
 
+const mockRouter = {
+  back: jest.fn(),
+  canGoBack: jest.fn(() => true),
+  navigate: jest.fn(),
+}
+const mockPathname = '/'
+
 jest.mock('expo-router', () => ({
   useNavigation: () => ({ addListener: jest.fn(() => jest.fn()) }),
+  usePathname: () => mockPathname,
+  useRouter: () => mockRouter,
 }))
 
 const SEARCH_PLACEHOLDER = 'Проповеди, проповедники, название книги'
@@ -159,21 +153,19 @@ const renderMorph = async () => {
 describe('<SearchIslandMorph>', () => {
   beforeEach(() => {
     mockIoniconsSpy.mockClear()
+    mockRouter.back.mockClear()
+    mockRouter.navigate.mockClear()
     tabIslandMorphDriver.reset()
+    oneLineBarMorphDriver.reset()
     searchOpenMorphDriver.reset()
     searchFocusMorphDriver.reset()
     searchCloseMorphDriver.reset()
   })
 
-  afterEach(() => {
-    mockedWithTiming.mockImplementation(defaultWithTimingImpl)
-  })
-
   test('renders no shadow-carrying container in either state', async () => {
     const { ctx } = await renderMorph()
 
-    // The shared `BarBackdropShade` gradient sits behind the bar; the search
-    // frame and its close circle must stay shadowless.
+    // The search frame and its close circle must stay shadowless.
     expect(findShadows()).toHaveLength(0)
 
     await act(async () => {
@@ -208,9 +200,26 @@ describe('<SearchIslandMorph>', () => {
     await act(async () => {
       isSearchOpenAtom(ctx, true)
     })
+    await act(async () => {
+      advanceMorphFrames()
+    })
 
     expect(StyleSheet.flatten(findMorphContainer().props.style).opacity).toBeUndefined()
     expect(StyleSheet.flatten(findContentWrapper(input).props.style).opacity).toBe(1)
+  })
+
+  test('keeps the closed search circle for a page-owned search field', async () => {
+    const { getByPlaceholderText, queryByLabelText } = await renderMorph()
+
+    // Production no longer opens the bottom field on `/search`: the route only
+    // renders the circle and the page hosts the input. The frame must therefore
+    // stay the closed circle and the bottom field must stay pointer-inert.
+    const frame = StyleSheet.flatten(findMorphContainer().props.style)
+    expect(frame.width).toBe(frame.height)
+
+    const input = getByPlaceholderText(SEARCH_PLACEHOLDER, { includeHiddenElements: true })
+    expect(findContentWrapper(input).props.pointerEvents).toBe('none')
+    expect(queryByLabelText(CLOSE_LABEL)).toBeNull()
   })
 
   test('renders the magnifier glyph at its animated size instead of scaling it', async () => {
@@ -226,6 +235,9 @@ describe('<SearchIslandMorph>', () => {
 
     await act(async () => {
       isSearchOpenAtom(ctx, true)
+    })
+    await act(async () => {
+      advanceMorphFrames()
     })
 
     // Open: the glyph keeps the same size and only travels with the left edge.
@@ -250,16 +262,22 @@ describe('<SearchIslandMorph>', () => {
       isSearchOpenAtom(ctx, true)
     })
     await act(async () => {
+      advanceMorphFrames()
+    })
+    await act(async () => {
       isSearchFieldFocusedAtom(ctx, true)
+    })
+    await act(async () => {
+      advanceMorphFrames()
     })
 
     const frame = StyleSheet.flatten(findMorphContainer().props.style)
     const expected = getSearchIslandGeometry({
-      barProgress: 1,
       // Focusing the field also shows its ✕, so the shared close morph starts
       // in the same tick and reserves its slot while the pill stretches.
       closeProgress: 1,
       focusProgress: 1,
+      oneLineProgress: 0,
       openProgress: 1,
       screenWidth: Dimensions.get('window').width,
       tabBarHeight: ctx.get(tabBarHeightAtom),
@@ -275,12 +293,15 @@ describe('<SearchIslandMorph>', () => {
     await act(async () => {
       isSearchOpenAtom(ctx, true)
     })
+    await act(async () => {
+      advanceMorphFrames()
+    })
 
     const frame = StyleSheet.flatten(findMorphContainer().props.style)
     const expected = getSearchIslandGeometry({
-      barProgress: 1,
       closeProgress: 0,
       focusProgress: 0,
+      oneLineProgress: 0,
       openProgress: 1,
       screenWidth: Dimensions.get('window').width,
       tabBarHeight: ctx.get(tabBarHeightAtom),
@@ -294,20 +315,17 @@ describe('<SearchIslandMorph>', () => {
   })
 
   test('keeps the tab-slot frame of a focus flip until the morph settles', async () => {
-    const completions = captureCompletions()
     const { ctx } = await renderMorph()
 
-    completions.length = 0
     await act(async () => {
       isSearchOpenAtom(ctx, true)
     })
     await act(async () => {
-      completions.forEach(complete => complete(true))
+      advanceMorphFrames()
     })
 
     const openFrame = StyleSheet.flatten(findMorphContainer().props.style)
 
-    completions.length = 0
     await act(async () => {
       isSearchFieldFocusedAtom(ctx, true)
     })
@@ -318,14 +336,14 @@ describe('<SearchIslandMorph>', () => {
     })
 
     await act(async () => {
-      completions.forEach(complete => complete(true))
+      advanceMorphFrames()
     })
 
     const settledFrame = StyleSheet.flatten(findMorphContainer().props.style)
     const focused = getSearchIslandGeometry({
-      barProgress: 1,
       closeProgress: 1,
       focusProgress: 1,
+      oneLineProgress: 0,
       openProgress: 1,
       screenWidth: Dimensions.get('window').width,
       tabBarHeight: ctx.get(tabBarHeightAtom),
@@ -346,7 +364,9 @@ describe('<SearchIslandMorph>', () => {
       isSearchOpenAtom(ctx, true)
     })
 
-    expect(findContentWrapper(input).props.pointerEvents).toBe('auto')
+    // The open row is only a positioning shell: its paddings fall through to
+    // the focus surface under the content, while the input and buttons stay hit.
+    expect(findContentWrapper(input).props.pointerEvents).toBe('box-none')
   })
 
   test('lets drags beside the pill content pass through to the list', async () => {
@@ -363,12 +383,32 @@ describe('<SearchIslandMorph>', () => {
     expect(findMorphContainer().props.pointerEvents).toBe('box-none')
   })
 
-  test('opens the search by tapping the closed circle', async () => {
-    const { ctx, getByRole } = await renderMorph()
+  test('opens the search route from the closed circle without opening a pill', async () => {
+    const { ctx, getByPlaceholderText, getByRole } = await renderMorph()
+
+    expect(ctx.get(isSearchOpenAtom)).toBe(false)
+
+    // A collapsed bar expands on the tap, but the bottom island no longer morphs
+    // into a field: the page owns the input now.
+    await act(async () => {
+      setBarCollapsed(ctx, true)
+    })
+    const openWhenBarExpanded: boolean[] = []
+    ctx.subscribe(isBarCollapsedAtom, isCollapsed => {
+      if (!isCollapsed) openWhenBarExpanded.push(ctx.get(isSearchOpenAtom))
+    })
 
     await fireEvent.press(getByRole('button', { name: SEARCH_LABEL }))
+    await act(async () => {
+      advanceMorphFrames()
+    })
 
-    await waitFor(() => expect(ctx.get(isSearchOpenAtom)).toBe(true))
+    expect(openWhenBarExpanded).toEqual([false])
+    expect(mockRouter.navigate).toHaveBeenCalledWith('/search')
+    expect(ctx.get(isSearchOpenAtom)).toBe(false)
+    expect(searchOpenMorphDriver.progress.value).toBe(0)
+    const input = getByPlaceholderText(SEARCH_PLACEHOLDER, { includeHiddenElements: true })
+    expect(findContentWrapper(input).props.pointerEvents).toBe('none')
   })
 
   test('hides the search button from assistive tech while the field is visible', async () => {
@@ -459,7 +499,7 @@ describe('<SearchIslandMorph>', () => {
     expect(findShadows()).toHaveLength(0)
   })
 
-  test('closes the search from the external close circle', async () => {
+  test('closes the search route from the external close circle', async () => {
     const { ctx, getByLabelText, getByPlaceholderText } = await renderMorph()
 
     await act(async () => {
@@ -470,15 +510,40 @@ describe('<SearchIslandMorph>', () => {
     })
     await fireEvent.press(getByLabelText(CLOSE_LABEL))
 
-    await waitFor(() => expect(ctx.get(isSearchOpenAtom)).toBe(false))
+    // The close hook writes the flag before navigating, so the closing morph
+    // starts on the press tick instead of waiting for the pathname effect.
+    expect(ctx.get(searchQueryAtom)).toBe('')
+    expect(ctx.get(isSearchFieldFocusedAtom)).toBe(false)
+    expect(ctx.get(isSearchOpenAtom)).toBe(false)
+    expect(mockRouter.back).toHaveBeenCalledTimes(1)
+  })
+
+  test('does not apply its own keyboard lift (the floating bar container lifts the row)', async () => {
+    keyboardBottomInsetSv.value = 280
+
+    try {
+      const { ctx } = await renderMorph()
+
+      const frame = StyleSheet.flatten(findMorphContainer().props.style)
+      expect(frame.transform).toBeUndefined()
+
+      await act(async () => {
+        isSearchOpenAtom(ctx, true)
+      })
+      await act(async () => {
+        advanceMorphFrames()
+      })
+
+      const openFrame = StyleSheet.flatten(findMorphContainer().props.style)
+      expect(openFrame.transform).toBeUndefined()
+    } finally {
+      keyboardBottomInsetSv.value = 0
+    }
   })
 
   test('keeps the committed resting frame at the START geometry until the search morph settles', async () => {
-    const completions = captureCompletions()
     const { ctx } = await renderMorph()
 
-    // Mount-time animations (close progress seed) are not part of the flip.
-    completions.length = 0
     const closedFrame = StyleSheet.flatten(findMorphContainer().props.style)
 
     await act(async () => {
@@ -494,32 +559,33 @@ describe('<SearchIslandMorph>', () => {
     })
 
     await act(async () => {
-      completions.forEach(complete => complete(true))
+      advanceMorphFrames()
     })
 
     const settledFrame = StyleSheet.flatten(findMorphContainer().props.style)
 
-    expect(settledFrame.height).toBe(TAB_BAR_ISLAND_HEIGHT)
+    // The opened field is always the tab bar's full height: 60, even though
+    // opening search forces the tab circle (48) collapsed in the same frame.
+    expect(closedFrame.height).toBe(TAB_BAR_ISLAND_HEIGHT_EXPANDED)
+    expect(settledFrame.height).toBe(TAB_BAR_ISLAND_HEIGHT_EXPANDED)
     expect(settledFrame.width).toBeGreaterThan(closedFrame.width)
   })
 
   test('keeps the pill frame of a close-into-circle flip until the morph settles', async () => {
-    const completions = captureCompletions()
     const { ctx } = await renderMorph()
 
-    completions.length = 0
     await act(async () => {
       isSearchOpenAtom(ctx, true)
     })
     await act(async () => {
-      completions.forEach(complete => complete(true))
+      advanceMorphFrames()
     })
 
     const openedFrame = StyleSheet.flatten(findMorphContainer().props.style)
 
-    expect(openedFrame.height).toBe(TAB_BAR_ISLAND_HEIGHT)
+    // Open field is always the tab bar's full height, not the collapsed circle's.
+    expect(openedFrame.height).toBe(TAB_BAR_ISLAND_HEIGHT_EXPANDED)
 
-    completions.length = 0
     await act(async () => {
       isSearchOpenAtom(ctx, false)
     })
@@ -531,7 +597,7 @@ describe('<SearchIslandMorph>', () => {
     })
 
     await act(async () => {
-      completions.forEach(complete => complete(true))
+      advanceMorphFrames()
     })
 
     const settledFrame = StyleSheet.flatten(findMorphContainer().props.style)
@@ -541,7 +607,6 @@ describe('<SearchIslandMorph>', () => {
   })
 
   test('keeps the close slot frame of a blur-mid-fade until the fade settles', async () => {
-    const completions = captureCompletions()
     const { ctx, getByLabelText, getByPlaceholderText } = await renderMorph()
     const input = getByPlaceholderText(SEARCH_PLACEHOLDER, { includeHiddenElements: true })
     const closeSlotOpacity = () =>
@@ -550,15 +615,13 @@ describe('<SearchIslandMorph>', () => {
           .style,
       ).opacity
 
-    completions.length = 0
     await act(async () => {
       isSearchOpenAtom(ctx, true)
     })
     await act(async () => {
-      completions.forEach(complete => complete(true))
+      advanceMorphFrames()
     })
 
-    completions.length = 0
     await act(async () => {
       fireEvent(input, 'focus')
     })
@@ -567,11 +630,10 @@ describe('<SearchIslandMorph>', () => {
     expect(closeSlotOpacity()).toBe(0)
 
     await act(async () => {
-      completions.forEach(complete => complete(true))
+      advanceMorphFrames()
     })
     expect(closeSlotOpacity()).toBe(1)
 
-    completions.length = 0
     await act(async () => {
       fireEvent(input, 'blur')
     })
@@ -580,13 +642,12 @@ describe('<SearchIslandMorph>', () => {
     expect(closeSlotOpacity()).toBe(1)
 
     await act(async () => {
-      completions.forEach(complete => complete(true))
+      advanceMorphFrames()
     })
     expect(closeSlotOpacity()).toBe(0)
   })
 
   test('ignores a re-delivered focus event while the close fade is in flight', async () => {
-    const completions = captureCompletions()
     const { ctx, getByLabelText, getByPlaceholderText } = await renderMorph()
     const input = getByPlaceholderText(SEARCH_PLACEHOLDER, { includeHiddenElements: true })
     const closeSlotOpacity = () =>
@@ -599,12 +660,11 @@ describe('<SearchIslandMorph>', () => {
       isSearchOpenAtom(ctx, true)
     })
     // Settle the open morph first; its completion would otherwise pollute the
-    // focus-fade capture below.
+    // focus-fade window below.
     await act(async () => {
-      completions.forEach(complete => complete(true))
+      advanceMorphFrames()
     })
 
-    completions.length = 0
     await act(async () => {
       fireEvent(input, 'focus')
     })
@@ -617,7 +677,7 @@ describe('<SearchIslandMorph>', () => {
     expect(closeSlotOpacity()).toBe(0)
 
     await act(async () => {
-      completions.forEach(complete => complete(true))
+      advanceMorphFrames()
     })
     expect(closeSlotOpacity()).toBe(1)
   })

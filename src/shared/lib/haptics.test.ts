@@ -6,8 +6,16 @@ import {
   selectionAsync,
 } from 'expo-haptics'
 import { Platform } from 'react-native'
-import { hapticLight, hapticTick, isWebVibrationSupported } from './haptics'
+import {
+  hapticHighlightPass,
+  hapticLanding,
+  hapticLight,
+  hapticTick,
+  isWebVibrationSupported,
+} from './haptics'
 import { ctx } from './reatom-ctx/ctx'
+
+const HAPTICS_DISABLED_TEST_TITLE = 'is a no-op when haptics are disabled'
 
 jest.mock('./reatom-ctx/ctx', () => ({
   ctx: { get: jest.fn(() => true) },
@@ -121,7 +129,7 @@ describe('hapticLight', () => {
     }
   })
 
-  test('is a no-op when haptics are disabled', () => {
+  test(HAPTICS_DISABLED_TEST_TITLE, () => {
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
     try {
       mockedCtxGet.mockReturnValue(false)
@@ -192,7 +200,7 @@ describe('hapticTick', () => {
     }
   })
 
-  test('is a no-op when haptics are disabled', () => {
+  test(HAPTICS_DISABLED_TEST_TITLE, () => {
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
     try {
       mockedCtxGet.mockReturnValue(false)
@@ -200,6 +208,155 @@ describe('hapticTick', () => {
 
       expect(mockedPerformAndroidHapticsAsync).not.toHaveBeenCalled()
       expect(mockedSelectionAsync).not.toHaveBeenCalled()
+    } finally {
+      restorePlatform.restore()
+      mockedCtxGet.mockReturnValue(true)
+    }
+  })
+})
+
+describe('hapticLanding', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+  })
+
+  test('triggers a light impact on iOS, like the old tap haptic', () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'ios')
+    try {
+      hapticLanding()
+
+      expect(mockedImpactAsync).toHaveBeenCalledTimes(1)
+      expect(mockedImpactAsync).toHaveBeenCalledWith(ImpactFeedbackStyle.Light)
+      expect(mockedPerformAndroidHapticsAsync).not.toHaveBeenCalled()
+    } finally {
+      restorePlatform.restore()
+    }
+  })
+
+  test('triggers a single Virtual_Key pulse on Android', () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    try {
+      hapticLanding()
+
+      // AndroidHaptics.Confirm is a double-tick preset; one landing must be a
+      // single Virtual_Key-class pulse, the same primitive as a light tap.
+      expect(mockedPerformAndroidHapticsAsync).toHaveBeenCalledTimes(1)
+      expect(mockedPerformAndroidHapticsAsync).toHaveBeenCalledWith(AndroidHaptics.Virtual_Key)
+      expect(mockedImpactAsync).not.toHaveBeenCalled()
+    } finally {
+      restorePlatform.restore()
+    }
+  })
+
+  test('is a silent no-op on web even with the Vibration API', () => {
+    const originalNavigator = globalThis.navigator
+    const vibrate = jest.fn()
+    Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { vibrate } })
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      hapticLanding()
+
+      expect(vibrate).not.toHaveBeenCalled()
+      expect(mockedImpactAsync).not.toHaveBeenCalled()
+      expect(mockedPerformAndroidHapticsAsync).not.toHaveBeenCalled()
+    } finally {
+      restorePlatform.restore()
+      Object.defineProperty(globalThis, 'navigator', {
+        configurable: true,
+        value: originalNavigator,
+      })
+    }
+  })
+
+  test(HAPTICS_DISABLED_TEST_TITLE, () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'ios')
+    try {
+      mockedCtxGet.mockReturnValue(false)
+      hapticLanding()
+
+      expect(mockedImpactAsync).not.toHaveBeenCalled()
+      expect(mockedPerformAndroidHapticsAsync).not.toHaveBeenCalled()
+    } finally {
+      restorePlatform.restore()
+      mockedCtxGet.mockReturnValue(true)
+    }
+  })
+})
+
+describe('hapticHighlightPass', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+  })
+
+  test('triggers a selection tick on iOS, softer than a light impact', () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'ios')
+    try {
+      hapticHighlightPass()
+
+      expect(mockedSelectionAsync).toHaveBeenCalledTimes(1)
+      expect(mockedImpactAsync).not.toHaveBeenCalled()
+      expect(mockedPerformAndroidHapticsAsync).not.toHaveBeenCalled()
+    } finally {
+      restorePlatform.restore()
+    }
+  })
+
+  test('triggers the lightest Context_Click tick on Android', () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    try {
+      hapticHighlightPass()
+
+      expect(mockedPerformAndroidHapticsAsync).toHaveBeenCalledWith(AndroidHaptics.Context_Click)
+      expect(mockedImpactAsync).not.toHaveBeenCalled()
+    } finally {
+      restorePlatform.restore()
+    }
+  })
+
+  test('fires every pass instead of throttling like a press pulse', () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'ios')
+    try {
+      // Two intermediate slots fall well inside the 200ms press-throttle window;
+      // each pass is a distinct beat, so both must be felt.
+      hapticHighlightPass()
+      hapticHighlightPass()
+
+      expect(mockedSelectionAsync).toHaveBeenCalledTimes(2)
+    } finally {
+      restorePlatform.restore()
+    }
+  })
+
+  test('is a silent no-op on web even with the Vibration API', () => {
+    const originalNavigator = globalThis.navigator
+    const vibrate = jest.fn()
+    Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { vibrate } })
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      hapticHighlightPass()
+
+      expect(vibrate).not.toHaveBeenCalled()
+      expect(mockedSelectionAsync).not.toHaveBeenCalled()
+      expect(mockedImpactAsync).not.toHaveBeenCalled()
+      expect(mockedPerformAndroidHapticsAsync).not.toHaveBeenCalled()
+    } finally {
+      restorePlatform.restore()
+      Object.defineProperty(globalThis, 'navigator', {
+        configurable: true,
+        value: originalNavigator,
+      })
+    }
+  })
+
+  test(HAPTICS_DISABLED_TEST_TITLE, () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'ios')
+    try {
+      mockedCtxGet.mockReturnValue(false)
+      hapticHighlightPass()
+
+      expect(mockedSelectionAsync).not.toHaveBeenCalled()
+      expect(mockedImpactAsync).not.toHaveBeenCalled()
+      expect(mockedPerformAndroidHapticsAsync).not.toHaveBeenCalled()
     } finally {
       restorePlatform.restore()
       mockedCtxGet.mockReturnValue(true)

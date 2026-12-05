@@ -1,60 +1,35 @@
 import { StyleSheet } from 'react-native'
-import { COLORS, FONT_SIZES, INDENTS, type ThemeColors } from 'shared/ui/theme'
-import { TITLE_TEXT_SHADOW } from './titleTextShadow'
+import { SLIDER_REST_INSET } from 'shared/ui'
+import { FONT_SIZES, INDENTS } from 'shared/ui/theme'
+import { type ArtworkPaletteResult } from '../lib/useArtworkPalette'
 
-export const createHeaderStyles = (theme: ThemeColors) =>
+// How far the title and controls row overlap the blurred cover: the info block
+// reads over the cover's tinted bottom band, so the hero stays compact. The
+// fade itself is a band inside the cover frame (PlaylistHeroGradient), not this
+// zone.
+const HERO_INFO_BLEED = 64
+
+export const createHeaderStyles = (palette: ArtworkPaletteResult) =>
   StyleSheet.create({
-    blur: {
-      bottom: 0,
-      left: 0,
-      position: 'absolute',
-      right: 0,
-      top: 0,
+    divider: {
+      borderTopColor: palette.colors.separator,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      marginHorizontal: SLIDER_REST_INSET,
+      marginTop: INDENTS.medium,
     },
-    contentSection: {
-      backgroundColor: theme.background,
+    solidZone: {
       paddingBottom: INDENTS.medium,
-      paddingHorizontal: INDENTS.medium,
-      paddingTop: INDENTS.medium,
-    },
-    description: {
-      color: theme.textMuted,
-      fontSize: FONT_SIZES.base,
-      lineHeight: FONT_SIZES.base * 1.5,
-      paddingHorizontal: INDENTS.medium,
-      textAlign: 'center',
-    },
-    headerImage: {
-      height: '100%',
-      width: '100%',
-    },
-    headerImageContainer: {
-      overflow: 'hidden',
-    },
-    overlay: {
-      backgroundColor: COLORS.black,
-      bottom: 0,
-      left: 0,
-      opacity: 0.3,
-      position: 'absolute',
-      right: 0,
-      top: 0,
     },
     title: {
-      color: COLORS.white,
-      fontSize: FONT_SIZES.h1,
+      color: palette.colors.text,
+      fontSize: FONT_SIZES.h1 - 1,
       fontWeight: '700',
       paddingHorizontal: INDENTS.medium,
+      paddingTop: INDENTS.low,
       textAlign: 'center',
-      ...TITLE_TEXT_SHADOW,
     },
-    titleContainer: {
-      alignItems: 'center',
-      bottom: 0,
-      justifyContent: 'center',
-      left: 0,
-      position: 'absolute',
-      right: 0,
-      top: 0,
+    titleZone: {
+      marginTop: -HERO_INFO_BLEED,
+      position: 'relative',
     },
   })

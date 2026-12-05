@@ -1,12 +1,28 @@
 import { createCtx } from '@reatom/framework'
 import { act, fireEvent } from '@testing-library/react-native'
 import { useNavigation } from 'expo-router'
+import { StyleSheet } from 'react-native'
 import { type OfflineSermonItem, useOfflineSermons } from 'features/offline-sermons'
 import { sermonCachingEnabledAtom } from 'entities/offline-cache'
 import { usePlayNewSermon } from 'entities/player'
 import { FAVORITES_PLAYLIST, myPlaylistsAtom } from 'entities/playlist'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { OfflineScreen } from './OfflineScreen'
+
+jest.mock('shared/ui/inset-sync', () => {
+  const actual = jest.requireActual('shared/ui/inset-sync')
+  const { Text } = jest.requireActual('react-native')
+
+  return {
+    ...actual,
+    InsetSyncView: ({ children, edges }: { children: React.ReactNode; edges?: string[] }) => (
+      <>
+        <Text>{`INSET_EDGES:${(edges ?? []).join('|')}`}</Text>
+        {children}
+      </>
+    ),
+  }
+})
 
 jest.mock('entities/offline-cache', () => ({
   ...jest.requireActual('entities/offline-cache'),
@@ -52,7 +68,12 @@ jest.mock('entities/listening-history', () => ({
 }))
 
 jest.mock('entities/track-list', () => {
-  const { Pressable, StyleSheet, Text, View: RNView } = jest.requireActual('react-native')
+  const {
+    Pressable,
+    StyleSheet: RNStyleSheet,
+    Text,
+    View: RNView,
+  } = jest.requireActual('react-native')
   const TracksListItem = (props: {
     menuActions?: Array<{ onPress: () => void; text: string }>
     onPress: () => void
@@ -81,8 +102,8 @@ jest.mock('entities/track-list', () => {
   )
 
   return {
-    createTracksListStyles: () => StyleSheet.create({ container: {}, divider: {} }),
-    TRACK_LIST_ITEM_SIZES: { albumArtSize: 48 },
+    createTracksListStyles: () => RNStyleSheet.create({ container: {}, divider: {} }),
+    TRACK_LIST_ITEM_SIZES: jest.requireActual('entities/track-list').TRACK_LIST_ITEM_SIZES,
     TracksListItem,
     TracksListSkeleton,
   }
@@ -122,7 +143,20 @@ describe('<OfflineScreen>', () => {
   test('renders sermon titles', async () => {
     const { getByText } = await renderWithProviders(<OfflineScreen />)
 
+    expect(getByText('INSET_EDGES:left|right')).toBeTruthy()
     expect(getByText('Офлайн-проповедь')).toBeTruthy()
+  })
+
+  test('keeps the offline list free of the track-list top hairline', async () => {
+    const { container } = await renderWithProviders(<OfflineScreen />)
+
+    const list = container.queryAll(
+      node => node.props.data !== undefined && node.props.contentContainerStyle !== undefined,
+    )[0]
+    if (list === undefined) throw new Error('Offline track list was not rendered')
+    const style = StyleSheet.flatten(list.props.contentContainerStyle)
+
+    expect(style?.borderTopWidth).toBeUndefined()
   })
 
   test('shows empty state when no offline sermons', async () => {

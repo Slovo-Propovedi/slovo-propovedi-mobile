@@ -5,6 +5,21 @@ import { toastAtom } from 'shared/model'
 import { reportError } from 'shared/model/error-dialog'
 import { AdminInvidiousScreen } from './AdminInvidiousScreen'
 
+jest.mock('shared/ui/inset-sync', () => {
+  const actual = jest.requireActual('shared/ui/inset-sync')
+  const { Text } = jest.requireActual('react-native')
+
+  return {
+    ...actual,
+    InsetSyncView: ({ children, edges }: { children: React.ReactNode; edges?: string[] }) => (
+      <>
+        <Text>{`INSET_EDGES:${(edges ?? []).join('|')}`}</Text>
+        {children}
+      </>
+    ),
+  }
+})
+
 // Every flow renders the full screen and awaits the instance probe; under a
 // loaded CI worker the default 15s test budget can starve even though the
 // bodies finish in milliseconds. Keep the config default, widen it for this
@@ -129,6 +144,7 @@ describe('<AdminInvidiousScreen>', () => {
   test('renders the instances returned by the backend', async () => {
     const { findByText } = await renderWithProviders(<AdminInvidiousScreen />)
 
+    expect(await findByText('INSET_EDGES:left|right')).toBeTruthy()
     expect(await findByText(INSTANCE_A)).toBeTruthy()
     expect(await findByText(INSTANCE_B)).toBeTruthy()
   })
@@ -156,8 +172,12 @@ describe('<AdminInvidiousScreen>', () => {
       await renderWithProviders(<AdminInvidiousScreen />)
     await findByText(INSTANCE_A)
 
+    // Async queries are awaited OUTSIDE act: RNTL's `findAllBy*` disables
+    // IS_REACT_ACT_ENVIRONMENT for its whole run, so awaiting it inside an act
+    // scope leaves React's act queue open while the flag is off.
+    const removeButton = (await findAllByLabelText(REMOVE_LABEL))[0]
     await act(async () => {
-      await fireEvent.press((await findAllByLabelText(REMOVE_LABEL))[0])
+      await fireEvent.press(removeButton)
     })
     expect(await findByText('Удалить инстанс?')).toBeTruthy()
 

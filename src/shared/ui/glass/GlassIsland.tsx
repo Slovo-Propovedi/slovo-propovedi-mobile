@@ -23,6 +23,8 @@ export const GlassIsland = forwardRef<
   {
     /** Hides the island's subtree from assistive tech, including the hidden close slot. */
     accessibilityElementsHidden?: boolean
+    /** Accessible name of the pressable host; pair it with `onPress`. */
+    accessibilityLabel?: string
     /** Role of the pressable host (default 'button'); pass 'link' on web when it contains a button. */
     accessibilityRole?: PressableButtonProps['accessibilityRole']
     animatedStyle?: StyleProp<AnimatedStyle<ViewStyle>>
@@ -38,6 +40,7 @@ export const GlassIsland = forwardRef<
 >((props, ref) => {
   const {
     accessibilityElementsHidden,
+    accessibilityLabel,
     accessibilityRole,
     animatedStyle,
     blurTarget,
@@ -67,6 +70,7 @@ export const GlassIsland = forwardRef<
         onPress={onPress}
         style={hostStyles}
         accessibilityRole={accessibilityRole}
+        accessibilityLabel={accessibilityLabel}
         importantForAccessibility={importantForAccessibility}
         accessibilityElementsHidden={accessibilityElementsHidden}
         {...pointerProps}

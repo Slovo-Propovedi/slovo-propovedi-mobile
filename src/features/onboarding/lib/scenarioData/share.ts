@@ -1,5 +1,7 @@
 import { type OnboardingScenario } from '../scenarios'
 
+const SHARE_APP_TITLE = 'Поделиться приложением'
+
 export const shareScenario: OnboardingScenario = {
   description: 'QR-код и ссылка',
   globalFallback: true,
@@ -11,7 +13,7 @@ export const shareScenario: OnboardingScenario = {
       // Foreign-start intro: names the tab tap and the destination. A same-screen
       // start from «Ещё» skips it (the screen-local intro below lands instead).
       text: 'Сейчас перейдём на экран «Ещё» — тапнем по нему — и откроем страницу «Поделиться приложением». Нажмите «Далее».',
-      title: 'Поделиться приложением',
+      title: SHARE_APP_TITLE,
     },
     {
       // The «Ещё» tab is an entry transition (blink + navigation): it navigates from
@@ -26,7 +28,7 @@ export const shareScenario: OnboardingScenario = {
       // the «Поделиться приложением» tap itself. Routeless — inherits «/more» from the
       // tab entry above.
       text: 'Откроем страницу «Поделиться приложением»: тапнем по одноимённому пункту в этом списке. Нажмите «Далее».',
-      title: 'Поделиться приложением',
+      title: SHARE_APP_TITLE,
     },
     {
       route: '/share',
@@ -54,5 +56,5 @@ export const shareScenario: OnboardingScenario = {
       title: 'Что откроется по ссылке',
     },
   ],
-  title: 'Поделиться приложением',
+  title: SHARE_APP_TITLE,
 }

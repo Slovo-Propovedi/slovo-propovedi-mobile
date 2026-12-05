@@ -119,9 +119,7 @@ describe('useTargetMeasure', () => {
       y: 2,
     })
 
-    await act(async () => {
-      unmount()
-    })
+    await unmount()
 
     expect(ctx.get(onboardingTargetRectsAtom)).toEqual({})
   })

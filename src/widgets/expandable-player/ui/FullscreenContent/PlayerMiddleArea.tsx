@@ -14,7 +14,7 @@ const MAX_TAP_DRIFT_PX = 10
 
 export const PlayerMiddleArea = ({
   audio,
-  insetsTop,
+  insets,
   onCloseDetails,
   onTogglePlay,
   showDetails,
@@ -24,7 +24,7 @@ export const PlayerMiddleArea = ({
   tapSeek,
 }: {
   audio: AudioPlayerData
-  insetsTop: number
+  insets: { left: number; right: number; top: number }
   onCloseDetails: () => void
   onTogglePlay: () => void
   showDetails: boolean
@@ -36,14 +36,7 @@ export const PlayerMiddleArea = ({
   const pressStartRef = useRef<{ x: number; y: number } | null>(null)
 
   if (showDetails)
-    return (
-      <DetailsOverlay
-        audio={audio}
-        styles={styles}
-        insetsTop={insetsTop}
-        onClose={onCloseDetails}
-      />
-    )
+    return <DetailsOverlay audio={audio} styles={styles} insets={insets} onClose={onCloseDetails} />
 
   return (
     <View style={styles.spacer}>

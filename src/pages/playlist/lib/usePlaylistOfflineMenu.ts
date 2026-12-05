@@ -5,7 +5,6 @@ import {
   activeCacheUrlAtom,
   audioCacheService,
   cacheQueueAtom,
-  cacheUpdateTriggerAtom,
   clearCachedUrls,
   hasInflightCacheDownloads,
   incrementCacheTrigger,
@@ -15,14 +14,26 @@ import { isOnlineAtom } from 'shared/model'
 import { type AnchorRect } from 'shared/ui/menu'
 import { isCachingPlaylistAtom } from '../model'
 import { playlistOfflineService, type TrackToCache } from './PlaylistOfflineService'
-import { usePlaylistCacheStatus } from './usePlaylistCacheStatus'
+import { type PlaylistCacheStatus } from './usePlaylistCacheStatus'
 
-export const usePlaylistOfflineMenu = (tracksData: TrackToCache[], playlistTitle: string) => {
+/**
+ * Offline-menu state shared by the hero button and the header menu.
+ *
+ * The cache-status sweep is passed in rather than computed here: the screen owns
+ * ONE sweep and both consumers read it, instead of every menu mounting its own.
+ * @param tracksData - Tracks the menu caches.
+ * @param playlistTitle - Title used by offline notifications.
+ * @param cacheStatus - Shared cache-status snapshot for those tracks.
+ */
+export const usePlaylistOfflineMenu = (
+  tracksData: TrackToCache[],
+  playlistTitle: string,
+  cacheStatus: PlaylistCacheStatus,
+) => {
   const ctx = useCtx()
   const [isOnline] = useAtom(isOnlineAtom)
   const [isSermonCachingEnabled] = useAtom(sermonCachingEnabledAtom)
   const [isCaching] = useAtom(isCachingPlaylistAtom)
-  const [cacheTrigger] = useAtom(cacheUpdateTriggerAtom)
   const [queue] = useAtom(cacheQueueAtom)
   const [activeUrl] = useAtom(activeCacheUrlAtom)
   const [cacheDialogVisible, setCacheDialogVisible] = useState(false)
@@ -31,7 +42,7 @@ export const usePlaylistOfflineMenu = (tracksData: TrackToCache[], playlistTitle
   const [menuAnchor, setMenuAnchor] = useState<AnchorRect | null>(null)
   const buttonRef = useRef<ViewInstance>(null)
 
-  const { allCached, cachedCount } = usePlaylistCacheStatus(tracksData, cacheTrigger)
+  const { allCached, cachedCount } = cacheStatus
   // Caching off in settings: the queue is inert and the cache was cleared, so
   // the whole add/stop/clear block is meaningless — it is hidden, not disabled.
   const isOfflineItemsVisible = isSermonCachingEnabled

@@ -1,8 +1,11 @@
 import { fireEvent, screen } from '@testing-library/react-native'
-import { StyleSheet } from 'react-native'
+import { Platform, StyleSheet } from 'react-native'
 import { type SharedValue } from 'react-native-reanimated'
 import { hapticLight } from 'shared/lib/haptics'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
+import { TAB_BAR_ISLAND_HEIGHT } from 'shared/ui/layout'
+import { type SlotCapsuleMotion } from '../lib/capsuleTravel'
+import { WIDE_TAB_LABEL_SIZE } from '../lib/getIslandStyle'
 import { styles } from './styles'
 import { TabButton } from './TabButton'
 
@@ -19,14 +22,29 @@ jest.mock('shared/ui/theme', () => {
 
 const mockedHapticLight = hapticLight as jest.MockedFunction<typeof hapticLight>
 const noop = () => {}
-const CAPSULE_COLOR = 'rgba(241, 96, 49, 0.18)'
 
 const progressValue = (value: number) => ({ value }) as unknown as SharedValue<number>
 
-const findCapsule = () =>
-  screen.root?.queryAll(
-    instance => StyleSheet.flatten(instance.props.style)?.backgroundColor === CAPSULE_COLOR,
-  )[0]
+const travelMotion = ({
+  arrivalPulse = 0,
+  capsuleCenter,
+  isTravelTarget = false,
+  slotCenter,
+  travelActivity = 1,
+}: {
+  arrivalPulse?: number
+  capsuleCenter: number
+  isTravelTarget?: boolean
+  slotCenter: number
+  travelActivity?: number
+}): SlotCapsuleMotion => ({
+  arrivalPulse: progressValue(arrivalPulse),
+  capsuleCenter: progressValue(capsuleCenter),
+  isTravelTarget,
+  slotCenter,
+  slotWidth: 88,
+  travelActivity: progressValue(travelActivity),
+})
 
 const findIconGlyphs = (color: string) =>
   screen.root?.queryAll(instance => {
@@ -40,6 +58,16 @@ const renderTabButton = async (
   isActive = false,
   collapseProgress = progressValue(0),
   isBarVisuallyCollapsed = false,
+  oneLineProgress = progressValue(0),
+  {
+    capsuleMotion,
+    isSearchSlot = false,
+    isWideLayout = false,
+  }: {
+    capsuleMotion?: SlotCapsuleMotion
+    isSearchSlot?: boolean
+    isWideLayout?: boolean
+  } = {},
 ) =>
   await renderWithProviders(
     <TabButton
@@ -47,6 +75,10 @@ const renderTabButton = async (
       isActive={isActive}
       routeKey={routeName}
       routeName={routeName}
+      isSearchSlot={isSearchSlot}
+      isWideLayout={isWideLayout}
+      capsuleMotion={capsuleMotion}
+      oneLineProgress={oneLineProgress}
       collapseProgress={collapseProgress}
       isBarVisuallyCollapsed={isBarVisuallyCollapsed}
     />,
@@ -71,28 +103,38 @@ describe('<TabButton>', () => {
   })
 
   test('takes the label out of layout so the icon centers in the collapsed circle', async () => {
-    await renderTabButton('listen', true, progressValue(1))
+    await renderTabButton('listen', true, progressValue(1), false, progressValue(1))
 
     const label = screen.getByText('Слушать')
 
     expect(label).toHaveStyle({ position: 'absolute' })
     expect(label.parent).toHaveStyle({
       alignItems: 'center',
-      height: 56,
+      // Uniform 48dp one-line row minus the item's two 4dp vertical margins.
+      height: TAB_BAR_ISLAND_HEIGHT - 4 * 2,
       justifyContent: 'center',
     })
+  })
+
+  test('sizes the item from the one-line axis so the icon centers in the search-open circle', async () => {
+    // Search-open: shape collapsed (A = 1) but the visible field keeps the
+    // island at 60. The item must be 60 - 8 margins; sizing it from A leaves a
+    // 40-tall item resting above the circle centre.
+    await renderTabButton('listen', true, progressValue(1), false, progressValue(0))
+
+    expect(screen.getByText('Слушать').parent).toHaveStyle({ height: 52 })
   })
 
   test('expanded item grows taller to leave a gap between icon and label', async () => {
     await renderTabButton('listen', true, progressValue(0))
 
-    expect(screen.getByText('Слушать').parent).toHaveStyle({ height: 64 })
+    expect(screen.getByText('Слушать').parent).toHaveStyle({ height: 52 })
   })
 
   test('leaves the item height to the morph instead of a static fallback', () => {
     // A static height in the item's style array shadows the animated one on
-    // device, so the expanded item stayed 56 tall and the icon+label looked
-    // cramped inside the 76 island.
+    // device, so the expanded item stayed short and the icon+label looked
+    // cramped inside the 60 island.
     expect(styles.tabItem).not.toHaveProperty('height')
   })
 
@@ -112,12 +154,18 @@ describe('<TabButton>', () => {
     expect(screen.getByRole('button', { name: /Слушать/ })).toBeTruthy()
   })
 
-  test('inactive tab triggers haptic on press', async () => {
-    await renderTabButton('listen')
+  test('inactive tab does not fire the immediate press haptic on native', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'ios')
+    try {
+      await renderTabButton('listen')
 
-    await fireEvent(screen.getByRole('button', { name: /Слушать/ }), 'press')
+      await fireEvent(screen.getByRole('button', { name: /Слушать/ }), 'press')
 
-    expect(mockedHapticLight).toHaveBeenCalledTimes(1)
+      // Switching tabs is silent: the capsule's landing cue is the one haptic.
+      expect(mockedHapticLight).not.toHaveBeenCalled()
+    } finally {
+      restorePlatform.restore()
+    }
   })
 
   test('active tab does not trigger haptic on press in the expanded bar', async () => {
@@ -142,6 +190,47 @@ describe('<TabButton>', () => {
     expect(screen.getByText('Слушать')).toHaveStyle({ color: '#f16031' })
   })
 
+  test('lets the traveling capsule own the label tint while it is away', async () => {
+    // The destination is active, but the capsule is still parked on the old
+    // slot: the label must not jump to the primary tint before it arrives.
+    await renderTabButton('listen', true, progressValue(0), false, progressValue(0), {
+      capsuleMotion: travelMotion({ capsuleCenter: 0, slotCenter: 88 }),
+    })
+
+    expect(screen.getByText('Слушать')).toHaveStyle({ color: '#000' })
+    expect(findIconGlyphs('#000')).toHaveLength(1)
+  })
+
+  test('lights the label as the capsule covers the slot', async () => {
+    await renderTabButton('listen', false, progressValue(0), false, progressValue(0), {
+      capsuleMotion: travelMotion({ capsuleCenter: 88, slotCenter: 88 }),
+    })
+
+    expect(screen.getByText('Слушать')).toHaveStyle({ color: '#f16031' })
+    expect(findIconGlyphs('#f16031')).toHaveLength(1)
+  })
+
+  test('pulses the slot content while the capsule crosses it', async () => {
+    await renderTabButton('listen', false, progressValue(0), false, progressValue(0), {
+      capsuleMotion: travelMotion({ capsuleCenter: 88, slotCenter: 88 }),
+    })
+
+    expect(screen.getByText('Слушать').parent).toHaveStyle({ transform: [{ scale: 1.04 }] })
+  })
+
+  test('pulses stronger on arrival than on a pass-through', async () => {
+    await renderTabButton('listen', true, progressValue(0), false, progressValue(0), {
+      capsuleMotion: travelMotion({
+        arrivalPulse: 1,
+        capsuleCenter: 88,
+        isTravelTarget: true,
+        slotCenter: 88,
+      }),
+    })
+
+    expect(screen.getByText('Слушать').parent).toHaveStyle({ transform: [{ scale: 1.12 }] })
+  })
+
   test('inactive tab tints the label with the theme text color', async () => {
     await renderTabButton('listen', false)
 
@@ -151,41 +240,34 @@ describe('<TabButton>', () => {
 
   test('disabled tab tints the label with the muted text color', async () => {
     await renderWithProviders(
-      <TabButton isDisabled onPress={noop} isActive={false} routeKey='listen' routeName='listen' />,
+      <TabButton
+        isDisabled
+        onPress={noop}
+        isActive={false}
+        routeKey='listen'
+        routeName='listen'
+        oneLineProgress={progressValue(0)}
+      />,
     )
 
     expect(screen.getByText('Слушать')).toHaveStyle({ color: '#666' })
     expect(findIconGlyphs('#666')).toHaveLength(1)
   })
 
-  test('active tab renders a primary-tinted capsule behind the item when expanded', async () => {
-    await renderTabButton('listen', true, progressValue(0))
-
-    expect(findCapsule()).toHaveStyle({ backgroundColor: CAPSULE_COLOR, opacity: 1 })
-  })
-
-  test('active capsule overhangs its slot so the label is not flush with the edges', async () => {
-    // The reference capsule is wider than one tab slot, so it bleeds into the
-    // inter-item gap instead of hugging the label.
-    await renderTabButton('listen', true, progressValue(0))
-
-    expect(findCapsule()).toHaveStyle({ left: -10, right: -10 })
-  })
-
-  test('expanded items split the 10dp neighbour gap on both sides', async () => {
+  test('expanded items split the 8dp neighbour gap on both sides', async () => {
     await renderTabButton('listen', true, progressValue(0))
 
     expect(screen.getByText('Слушать').parent).toHaveStyle({
-      marginBottom: 6,
-      marginLeft: 5,
-      marginRight: 5,
-      marginTop: 6,
+      marginBottom: 4,
+      marginLeft: 4,
+      marginRight: 4,
+      marginTop: 4,
     })
   })
 
   test('collapsed active item drops every horizontal margin so the icon centres in the circle', async () => {
     // Island padding is 0 at progress 1; a leftover margin would push the icon
-    // right of the 64dp circle centre.
+    // right of the 48dp circle centre.
     await renderTabButton('listen', true, progressValue(1))
 
     expect(screen.getByText('Слушать').parent).toHaveStyle({
@@ -219,15 +301,33 @@ describe('<TabButton>', () => {
     expect(styles.tabButton).toMatchObject({ minHeight: 48 })
   })
 
-  test('collapsed active tab hides the capsule highlight inside the circle', async () => {
-    await renderTabButton('listen', true, progressValue(1))
+  test('never paints a capsule of its own: the traveling capsule owns it', async () => {
+    await renderTabButton('listen', true, progressValue(0))
 
-    expect(findCapsule()).toHaveStyle({ backgroundColor: CAPSULE_COLOR, opacity: 0 })
+    expect(
+      screen.root?.queryAll(
+        instance =>
+          StyleSheet.flatten(instance.props.style)?.backgroundColor === 'rgba(241, 96, 49, 0.18)',
+      ),
+    ).toHaveLength(0)
   })
 
-  test('inactive tab renders no capsule background', async () => {
-    await renderTabButton('listen', false)
+  test('wide tab renders only its label at the wide font size', async () => {
+    await renderTabButton('listen', false, progressValue(0), false, progressValue(0), {
+      isWideLayout: true,
+    })
 
-    expect(findCapsule()).toBeUndefined()
+    expect(screen.getByText('Слушать')).toHaveStyle({ fontSize: WIDE_TAB_LABEL_SIZE })
+    expect(findIconGlyphs('#000')).toHaveLength(0)
+  })
+
+  test('wide search slot renders only its icon, without a label', async () => {
+    await renderTabButton('search', false, progressValue(0), false, progressValue(0), {
+      isSearchSlot: true,
+      isWideLayout: true,
+    })
+
+    expect(screen.queryByText('Поиск')).toBeNull()
+    expect(findIconGlyphs('#000')).toHaveLength(1)
   })
 })

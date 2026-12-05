@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useAdminListHeaderActions } from 'widgets/admin-list-header'
 import { useRequireAdminRole } from 'entities/auth'
 import { createRefreshControl, EmptyState, PullToRefresh } from 'shared/ui'
+import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { INDENTS, useTheme } from 'shared/ui/theme'
 import { useAdminFlags } from '../lib/useAdminFlags'
 import { AdminFlagRow } from './AdminFlagRow'
@@ -45,34 +46,38 @@ export const AdminFlagsScreen = () => {
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: currentTheme.background }]}>
-      <Stack.Screen options={headerOptions} />
-      <PullToRefresh onRefresh={refresh} refreshing={isRefreshing}>
-        <FlatList
-          data={isLoading ? [] : flags}
-          keyExtractor={item => item.id}
-          refreshControl={createRefreshControl(isRefreshing, refresh, currentTheme.primary)}
-          renderItem={({ item }) => <AdminFlagRow item={item} onPress={() => openFlag(item.id)} />}
-          contentContainerStyle={[
-            styles.listContent,
-            { paddingBottom: insets.bottom + INDENTS.low },
-          ]}
-          ListHeaderComponent={
-            <View style={styles.header}>
-              <AdminFlagsHeader />
-            </View>
-          }
-          ListEmptyComponent={
-            isLoading ? (
-              <FlagSkeletonList />
-            ) : isError ? (
-              <Text style={[styles.error, { color: currentTheme.textMuted }]}>{LOAD_ERROR}</Text>
-            ) : (
-              <EmptyState message={EMPTY_MESSAGE} />
-            )
-          }
-        />
-      </PullToRefresh>
-    </View>
+    <InsetSyncView edges={INSET_SYNC_LATERAL_EDGES}>
+      <View style={[styles.container, { backgroundColor: currentTheme.background }]}>
+        <Stack.Screen options={headerOptions} />
+        <PullToRefresh onRefresh={refresh} refreshing={isRefreshing}>
+          <FlatList
+            data={isLoading ? [] : flags}
+            keyExtractor={item => item.id}
+            refreshControl={createRefreshControl(isRefreshing, refresh, currentTheme.primary)}
+            renderItem={({ item }) => (
+              <AdminFlagRow item={item} onPress={() => openFlag(item.id)} />
+            )}
+            contentContainerStyle={[
+              styles.listContent,
+              { paddingBottom: insets.bottom + INDENTS.low },
+            ]}
+            ListHeaderComponent={
+              <View style={styles.header}>
+                <AdminFlagsHeader />
+              </View>
+            }
+            ListEmptyComponent={
+              isLoading ? (
+                <FlagSkeletonList />
+              ) : isError ? (
+                <Text style={[styles.error, { color: currentTheme.textMuted }]}>{LOAD_ERROR}</Text>
+              ) : (
+                <EmptyState message={EMPTY_MESSAGE} />
+              )
+            }
+          />
+        </PullToRefresh>
+      </View>
+    </InsetSyncView>
   )
 }

@@ -18,10 +18,10 @@ const BROWSABLE_CATEGORY = 'android.intent.category.BROWSABLE'
 // It must NOT go on the MAIN/LAUNCHER filter: a <data> element constrains the filter to URIs, but
 // the launcher intent (action MAIN, no URI) then no longer matches it — the dev app's launcher
 // icon disappears from the device. Hence a dedicated VIEW + DEFAULT + BROWSABLE filter, shaped
-// like the dev flavor manifest filter (see gradleSnippets.ts DEV_FLAVOR_MANIFEST).
+// like the dev flavor manifest filter (see plugins/flavorManifests.ts DEV_FLAVOR_MANIFEST).
 //
 // The prod flavor carries a `tools:node="remove"` marker for the same scheme in its VIEW filter
-// (gradleSnippets.ts PROD_FLAVOR_MANIFEST); whether the merger coalesces the two VIEW filters and
+// (plugins/flavorManifests.ts buildProdFlavorManifest); whether the merger coalesces the two VIEW filters and
 // lets that marker fire is verified against the merged prod manifest.
 //
 // Idempotent: no-op when any VIEW-action filter already declares the dev scheme.

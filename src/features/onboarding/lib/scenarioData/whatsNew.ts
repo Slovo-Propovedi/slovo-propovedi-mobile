@@ -2,20 +2,43 @@ import { type OnboardingScenario } from '../scenarios'
 
 // The steps themselves are the content version of «Что нового»: the auto-show gate
 // compares their fingerprint, and a release without user-visible novelties ships none.
-// This release is the redesigned search plus the fullscreen player refresh: the cards
-// carry no route or transition, so the deck starts on any screen and never navigates.
+// A notable release swaps these cards for its own novelties — old steps are dropped,
+// not accumulated; several features of one release simply add another card. This
+// release ships the redesigned search/playlists plus the fullscreen player refresh:
+// announcement cards carry no route or transition, so the deck starts on any screen
+// and never navigates — the player-help card only spotlights its target.
 export const whatsNewScenario: OnboardingScenario = {
   description: 'Новинки этого релиза',
   icon: 'gift-outline',
   id: 'whatsNew',
   steps: [
     {
-      text: 'Поиск теперь открывается отдельной страницей — экран «Слушать» уступает её место. Недавние запросы хранятся на устройстве и управляются прямо на странице: «⋯» убирает запрос из истории, «Очистить» очищает всё.',
-      title: 'Новый поиск',
+      text: 'Поиск переехал на отдельную страницу: поле ввода вверху, переключатель области «Слушать/Читать» — рядом с ним, ниже — недавние запросы. Поле не открывает клавиатуру само при входе: печатать можно после тапа по полю.',
+      title: 'Поиск отдельной страницей',
     },
     {
-      text: 'Результаты разложены по вкладкам «Проповеди», «Плейлисты» и «Проповедники»: полный список с бесконечной прокруткой, а иконки лупы, микрофона и крестиков стали крупнее.',
-      title: 'Результаты по вкладкам',
+      text: 'Поле оформлено стеклянной пилюлей с лупой, рядом — кнопки микрофона и очистки. Пока вы печатаете, подсказки раскрываются прямо под полем в потоке страницы: тап по подсказке только дополняет запрос, не закрывая клавиатуру и не уводя со страницы.',
+      title: 'Поле и подсказки',
+    },
+    {
+      text: 'После отправки запроса под полем разворачиваются вкладки «Проповеди», «Плейлисты», «Проповедники»: выбранная группа показывает полный список с бесконечной прокруткой, а пилюля области остаётся рядом с полем.',
+      title: 'Вкладки результатов',
+    },
+    {
+      text: 'Экран плейлиста продолжает обложку: фон окрашивается в её доминирующий цвет, обложка растворяется в нём, а под заголовком — пилюля запуска, кнопка офлайн-скачивания и кнопка перехода к списку. Описание раскрывается по «ЕЩЁ».',
+      title: 'Плейлист в цветах обложки',
+    },
+    {
+      text: 'Строки треков на экране плейлиста стали легче: крупный заголовок в одну строку, приглушённая подпись и аккуратные обложки. Избранное переехало в меню строки — первым пунктом, рядом с остальными действиями.',
+      title: 'Строки плейлиста',
+    },
+    {
+      text: 'Потяните список плейлиста вниз от верхнего края — под шапкой появится поиск. Он фильтрует треки по названию и автору прямо на месте, не уводя на другой экран, а кнопка ✕ возвращает полный список. Тап по уже заполненному полю выделяет запрос целиком, а скролл вниз или голосовой ввод сразу убирают клавиатуру.',
+      title: 'Поиск в плейлисте',
+    },
+    {
+      text: 'Плейлист открывается сразу — с обложкой, цветом и полным списком проповедей, без экрана загрузки. Повторное открытие тоже мгновенное, а возврат на «Слушать» больше не перезагружает экран и не перечитывает данные.',
+      title: 'Плейлисты открываются мгновенно',
     },
     // Player novelties: the split control rows, the square artwork with the
     // artwork-derived background and the help scenario covering the player.

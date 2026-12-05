@@ -35,6 +35,11 @@ export const useAdminFlags = (): AdminFlagsState => {
   const [isError, setIsError] = useState(false)
   const hasLoadedRef = useRef(false)
 
+  const applyCachedFlags = useCallback((cached: APITypes.FeatureFlag[]) => {
+    setFlags(cached)
+    setIsLoading(false)
+  }, [])
+
   const load = useCallback(async () => {
     const showSkeleton = !hasLoadedRef.current
 
@@ -44,10 +49,7 @@ export const useAdminFlags = (): AdminFlagsState => {
             cache: flagsCache,
             cacheKey: '',
             fetcher: fetchFlags,
-            onCached: cached => {
-              setFlags(cached)
-              setIsLoading(false)
-            },
+            onCached: applyCachedFlags,
           })
         : await fetchFlags()
       setFlags(next)
@@ -59,7 +61,7 @@ export const useAdminFlags = (): AdminFlagsState => {
     } finally {
       if (showSkeleton) setIsLoading(false)
     }
-  }, [])
+  }, [applyCachedFlags])
 
   useFocusEffect(
     useCallback(() => {

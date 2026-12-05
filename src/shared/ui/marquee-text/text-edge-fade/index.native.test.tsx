@@ -1,10 +1,12 @@
-import { render, screen } from '@testing-library/react-native'
+import { render, screen, within } from '@testing-library/react-native'
 import { processColor, StyleSheet, Text } from 'react-native'
 import { EDGE_FADE_GRADIENT_TEST_ID, EDGE_FADE_WIDTH } from '../marquee-styles'
 import { EdgeFadeContainer } from './index.native'
 
 const TEST_ID = 'edge-fade-container'
 const CHILD_TEXT = 'Очень длинный заголовок'
+const CONTENT_BACKGROUND = 'rgb(10, 20, 30)'
+const CONTENT_STYLE = { backgroundColor: CONTENT_BACKGROUND }
 
 const renderContainer = (fading: boolean) =>
   render(
@@ -12,6 +14,14 @@ const renderContainer = (fading: boolean) =>
       <Text>{CHILD_TEXT}</Text>
     </EdgeFadeContainer>,
   )
+
+// The content node is the only node carrying `contentStyle`; finding it by its
+// marker colour keeps the assert independent of the MaskedView internals.
+const getContentStyleNodes = () =>
+  screen.root?.queryAll(
+    node => StyleSheet.flatten(node.props.style)?.backgroundColor === CONTENT_BACKGROUND,
+    { includeSelf: true },
+  ) ?? []
 
 // The mask element is mounted by MaskedView as a non-interactive absolute overlay
 // (`pointerEvents='none'`); reaching it from the gradient proves the ramp lives in
@@ -91,5 +101,38 @@ describe('<EdgeFadeContainer /> (native)', () => {
     await renderContainer(true)
 
     expect(screen.getByText(CHILD_TEXT)).toBeTruthy()
+  })
+
+  test('applies contentStyle to the masked content node', async () => {
+    await render(
+      <EdgeFadeContainer fading enabled testID={TEST_ID} contentStyle={CONTENT_STYLE}>
+        <Text>{CHILD_TEXT}</Text>
+      </EdgeFadeContainer>,
+    )
+
+    const contentNodes = getContentStyleNodes()
+
+    expect(contentNodes).toHaveLength(1)
+    expect(contentNodes[0]?.parent).toBe(screen.getByTestId(TEST_ID))
+    expect(within(contentNodes[0] as never).getByText(CHILD_TEXT)).toBeTruthy()
+  })
+
+  test('applies contentStyle to the plain wrapper when the consumer does not opt in', async () => {
+    await render(
+      <EdgeFadeContainer
+        fading={false}
+        enabled={false}
+        testID={TEST_ID}
+        contentStyle={CONTENT_STYLE}
+      >
+        <Text>{CHILD_TEXT}</Text>
+      </EdgeFadeContainer>,
+    )
+
+    const contentNodes = getContentStyleNodes()
+
+    expect(contentNodes).toHaveLength(1)
+    expect(contentNodes[0]?.parent).toBe(screen.getByTestId(TEST_ID))
+    expect(within(contentNodes[0] as never).getByText(CHILD_TEXT)).toBeTruthy()
   })
 })

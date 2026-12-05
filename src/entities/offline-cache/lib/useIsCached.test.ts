@@ -1,5 +1,6 @@
 import { act } from '@testing-library/react-native'
-import { renderHookWithProviders } from 'shared/mocks/renderWithProviders'
+import { StrictMode } from 'react'
+import { getSharedTestCtx, renderHookWithProviders } from 'shared/mocks/renderWithProviders'
 import { markUrlCached, markUrlEvicted } from '../model'
 import { audioCacheService } from './AudioCacheService'
 import { useIsCached } from './useIsCached'
@@ -88,6 +89,19 @@ describe('useIsCached', () => {
     expect(isCachedSpy).toHaveBeenCalledTimes(2)
   })
 
+  test('does not re-stat when the effect re-runs for the same url and trigger', async () => {
+    ;(isCachedSpy as jest.MockedFunction<typeof audioCacheService.isCached>).mockResolvedValue(true)
+
+    await renderHookWithProviders(() => useIsCached(AUDIO_URL, 0), {
+      AdditionalWrapper: StrictMode,
+    })
+    await act(async () => {
+      await Promise.resolve()
+    })
+
+    expect(isCachedSpy).toHaveBeenCalledTimes(1)
+  })
+
   test('cancels pending state update on unmount', async () => {
     let resolveCheck!: (value: boolean) => void
     ;(isCachedSpy as jest.MockedFunction<typeof audioCacheService.isCached>).mockImplementation(
@@ -148,6 +162,19 @@ describe('useIsCached', () => {
     await act(async () => {
       await Promise.resolve()
     })
+
+    expect(result.current).toBe(true)
+  })
+
+  test('reports cached on the very first render from a pre-populated registry', async () => {
+    const PREPOPULATED_URL = 'http://example.com/prepopulated.mp3'
+    ;(isCachedSpy as jest.MockedFunction<typeof audioCacheService.isCached>).mockResolvedValue(
+      false,
+    )
+    const ctx = getSharedTestCtx()
+    markUrlCached(ctx, PREPOPULATED_URL)
+
+    const { result } = await renderHookWithProviders(() => useIsCached(PREPOPULATED_URL), { ctx })
 
     expect(result.current).toBe(true)
   })

@@ -18,8 +18,19 @@ export interface TrackListMenuControls {
 export interface TracksListItemProps {
   artwork?: null | string
   audioUrl?: string
+  /**
+   * Palette background color for the playlist variant: the badge plate inverts
+   * to `textColor` and its glyph takes this color. Defaults to the theme.
+   */
+  backgroundColor?: string
   /** Hands the row's dropdown open/close controls to the owner (stable callback). */
   bindMenuOpener?: (controls: TrackListMenuControls) => void
+  /**
+   * BlurHash обложки. Когда не передан или `null`, берётся из вложенной обложки
+   * проповеди — но только если строка показывает `sermon.artwork`, а не чужое
+   * изображение (обложку плейлиста в шторке плеера).
+   */
+  blurhash?: null | string
   /**
    * Onboarding target ids for the built-in cache action row, keyed by toggle
    * direction: `add` while the row is not cached, `remove` while it is. Plain data,
@@ -28,18 +39,25 @@ export interface TracksListItemProps {
   cacheActionOnboardingTargetIds?: { add: string; remove: string }
   /** Кэш-состояние строки, посчитанное вызывающим слоем через entities/offline-cache. */
   cacheState: TrackCacheState
+  /**
+   * Original cover height. Когда не передан или `null`, берётся из вложенной
+   * обложки проповеди — только когда строка показывает `sermon.artwork`.
+   */
+  imageHeight?: null | number
+  /**
+   * Original cover width. Когда не передан или `null`, берётся из вложенной
+   * обложки проповеди — только когда строка показывает `sermon.artwork`.
+   */
+  imageWidth?: null | number
   isAudioPlaying?: boolean
   isPlaying: boolean
+  /** Menu actions rendered above the built-in cache item (playlist favorite toggle). */
+  leadingMenuActions?: MenuActionItem[]
   /** Custom context-menu actions. Added after the default cache toggle. */
   menuActions?: MenuActionItem[]
   onPress: () => void
   /** Listening progress 0..1, renders a thin bar along the row bottom edge. A value of 1 dims the row (listened). */
   progress?: number
-  /**
-   * Wraps the ♥ favorites trigger (e.g. In an onboarding target); falls back to the
-   * bare trigger. Only used when `sermon` is provided.
-   */
-  renderFavoriteButton?: (button: ReactElement) => ReactElement
   /**
    * Wraps the row's ⋯ menu trigger (e.g. In an onboarding target); falls back to the
    * bare trigger. Generic, so the entity never imports features/onboarding.
@@ -47,12 +65,22 @@ export interface TracksListItemProps {
   renderMenuButton?: (button: ReactElement) => ReactElement
   /** Wraps each rendered dropdown row (e.g. In an onboarding target); falls back to the bare row. */
   renderMenuItem?: (row: ReactElement, item: MenuActionItem) => ReactElement
+  /** Horizontal row gutter overriding the default 12dp margin (search aligns covers to the field magnifier). */
+  rowGutter?: number
   /**
-   * Sermon snapshot enabling the favorites heart; toggling saves it into the
-   * favorites playlist.
+   * Sermon snapshot enabling the default variant's favorites heart.
+   * `undefined` keeps the row heart-free (id-only rows).
    */
   sermon?: SermonShape
   style?: StyleProp<ViewStyle>
   subtitle?: string
+  /** Palette text color for the playlist variant (title, subtitle, completed dimming). */
+  textColor?: string
   title: string
+  /** Row look; `playlist` is the opt-in palette-driven playlist-screen variant. */
+  variant?: TracksListItemVariant
 }
+
+// The playlist screen opts into a denser, palette-driven row; every other
+// consumer keeps the default rendering untouched.
+export type TracksListItemVariant = 'default' | 'playlist'

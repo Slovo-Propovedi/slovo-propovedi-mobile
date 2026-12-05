@@ -15,6 +15,7 @@ export const SearchResultsRow: NamedExoticComponent<{
   onPress: (sermon: SermonData) => void
   onRemoveFromSearchHistory?: () => void
   progress?: number
+  rowGutter?: number
   sermon: SermonData
 }> = memo(
   ({
@@ -24,12 +25,14 @@ export const SearchResultsRow: NamedExoticComponent<{
     onPress,
     onRemoveFromSearchHistory,
     progress,
+    rowGutter,
     sermon,
   }) => (
     <SermonSearchRow
       sermon={sermon}
       progress={progress}
       inHistory={inHistory}
+      rowGutter={rowGutter}
       onPress={() => onPress(sermon)}
       onAddToPlaylist={onAddToPlaylist}
       menuButtonWrapper={menuButtonWrapper}

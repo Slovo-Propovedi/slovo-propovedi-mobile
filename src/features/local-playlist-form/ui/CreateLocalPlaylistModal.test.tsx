@@ -29,6 +29,7 @@ jest.mock('entities/playlist/model', () => {
 
 const NAME_LABEL = 'Название'
 const SUBMIT_LABEL = 'Создать'
+const PLAYLIST_TITLE = 'Мой плейлист'
 
 const createDeferred = () => {
   let resolve: (created: { id: string }) => void = () => undefined
@@ -62,11 +63,11 @@ describe('<CreateLocalPlaylistModal>', () => {
     const onClose = jest.fn()
     await renderWithProviders(<CreateLocalPlaylistModal visible onClose={onClose} />)
 
-    await changeTitle('  Мой плейлист  ')
+    await changeTitle(`  ${PLAYLIST_TITLE}  `)
     await pressSubmit()
 
     await waitFor(() => expect(mockCreateLocalPlaylist).toHaveBeenCalledTimes(1))
-    expect(mockCreateLocalPlaylist).toHaveBeenCalledWith({ sermonIds: [], title: 'Мой плейлист' })
+    expect(mockCreateLocalPlaylist).toHaveBeenCalledWith({ sermonIds: [], title: PLAYLIST_TITLE })
     expect(onClose).toHaveBeenCalledTimes(1)
     expect(mockPush).toHaveBeenCalledWith({
       params: { playlist: 'new-id' },
@@ -80,7 +81,7 @@ describe('<CreateLocalPlaylistModal>', () => {
     const onClose = jest.fn()
     await renderWithProviders(<CreateLocalPlaylistModal visible onClose={onClose} />)
 
-    await changeTitle('Мой плейлист')
+    await changeTitle(PLAYLIST_TITLE)
     await pressSubmit()
 
     expect(getSubmitButton()).toBeDisabled()
@@ -105,13 +106,13 @@ describe('<CreateLocalPlaylistModal>', () => {
     const onClose = jest.fn()
     await renderWithProviders(<CreateLocalPlaylistModal visible onClose={onClose} />)
 
-    await changeTitle('Мой плейлист')
+    await changeTitle(PLAYLIST_TITLE)
     await act(async () => {
       fireEvent(screen.getByLabelText(NAME_LABEL), 'submitEditing')
     })
 
     await waitFor(() => expect(mockCreateLocalPlaylist).toHaveBeenCalledTimes(1))
-    expect(mockCreateLocalPlaylist).toHaveBeenCalledWith({ sermonIds: [], title: 'Мой плейлист' })
+    expect(mockCreateLocalPlaylist).toHaveBeenCalledWith({ sermonIds: [], title: PLAYLIST_TITLE })
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 

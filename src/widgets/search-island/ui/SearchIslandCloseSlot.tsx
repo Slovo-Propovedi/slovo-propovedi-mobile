@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { type ViewStyle } from 'react-native'
 import { type SharedValue, useAnimatedStyle } from 'react-native-reanimated'
+import { useLayoutEffectSharedValue } from 'shared/lib/hooks/useLayoutEffectSharedValue'
 import { GlassIsland } from 'shared/ui'
 import { useTheme } from 'shared/ui/theme'
 import { getSearchIslandGeometry } from '../lib/getSearchIslandGeometry'
@@ -15,9 +16,10 @@ const PRESS_RESOLUTION_GRACE_MS = 150
 interface SearchIslandCloseSlotProps {
   closeProgress: SharedValue<number>
   isVisible: boolean
+  /** 0 = expanded bar inset, 1 = one-line bar inset. */
+  oneLineProgress: SharedValue<number>
   onPress: () => void
   openProgress: SharedValue<number>
-  progress: SharedValue<number>
   /** Settled-state restatement applied after the animated style (theme remount). */
   restingStyle: ViewStyle
   screenWidth: number
@@ -28,15 +30,14 @@ interface SearchIslandCloseSlotProps {
  * The circular ✕ that appears beside the pill while the field is focused or an
  * active query keeps the search open. Its opacity and scale follow the shared
  * close progress, so appearance and disappearance use the same morph duration
- * as the pill's width. It is content
- * of the same morph component, never a second shadow carrier: the search frame
- * owns the row's only boxShadow.
+ * as the pill's width. It is content of the same morph component, never a
+ * second shadow carrier: the search frame owns the row's only boxShadow.
  * @param root0 - Component props.
  * @param root0.closeProgress - 0 = hidden, 1 = fully shown.
  * @param root0.isVisible - Gates pointer events and accessibility only.
- * @param root0.onPress - Closes the search session.
+ * @param root0.oneLineProgress - The bar's one-line morph progress (outer inset + height).
+ * @param root0.onPress - Closes the search route.
  * @param root0.openProgress - The island's open/close progress.
- * @param root0.progress - The bar collapse progress.
  * @param root0.restingStyle - Settled-state restatement applied after the animated style.
  * @param root0.screenWidth - Current viewport width.
  * @param root0.tabBarHeight - Measured height of the floating tab row.
@@ -44,14 +45,17 @@ interface SearchIslandCloseSlotProps {
 export const SearchIslandCloseSlot = ({
   closeProgress,
   isVisible,
+  oneLineProgress,
   onPress,
   openProgress,
-  progress,
   restingStyle,
   screenWidth,
   tabBarHeight,
 }: SearchIslandCloseSlotProps) => {
   const { isLight } = useTheme()
+  // Pre-paint window width channel for the geometry worklet (rotation parity
+  // with the rest of the chrome).
+  const screenWidthShared = useLayoutEffectSharedValue(screenWidth)
   const [isPointerGraceActive, setIsPointerGraceActive] = useState(false)
   const hasBeenVisibleRef = useRef(isVisible)
   const graceTimerRef = useRef<null | ReturnType<typeof setTimeout>>(null)
@@ -81,9 +85,9 @@ export const SearchIslandCloseSlot = ({
 
   const style = useAnimatedStyle(() => {
     const { bottom, closeRight, height } = getSearchIslandGeometry({
-      barProgress: progress.value,
+      oneLineProgress: oneLineProgress.value,
       openProgress: openProgress.value,
-      screenWidth,
+      screenWidth: screenWidthShared.value,
       tabBarHeight,
     })
 

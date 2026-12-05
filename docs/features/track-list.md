@@ -18,14 +18,21 @@
 | `audioUrl` | нет | URL аудио; без него меню не открывается. |
 | `isAudioPlaying` | нет | Звуковые бары «реально играет» (поверх подсветки). |
 | `progress` | нет | Прогресс прослушивания 0..1 (тонкая полоса по нижней кромке; `1` затемняет строку). |
-| `sermon` | нет | Полный снапшот проповеди (`SermonShape`). Включает сердечко «в избранном» слева от «⋯» (`FavoriteSermonButton`); без пропа сердечка нет. |
+| `sermon` | нет | Полный снапшот проповеди (`SermonShape`). В дефолтном варианте включает сердечко «в избранном» слева от «⋯» (`FavoriteSermonButton`); без пропа сердечка нет. В варианте `playlist` сердечка нет. |
 | `subtitle` | нет | Подпись под заголовком. |
+| `leadingMenuActions` | нет | Пункты меню **над** встроенным кэш-пунктом (вариант `playlist` ставит сюда избранное — прежнее сердечко было крайней левой кнопкой строки). |
 | `menuActions` | нет | Кастомные пункты контекст-меню (`MenuActionItem[]` = `MenuItem` из `shared/ui/menu` + опциональный `onboardingTargetId`; добавляются после встроенного кэш-пункта). |
 | `bindMenuOpener` | нет | Отдаёт владельцу управление дропдауном строки (`{ open, close }`) — чтобы тур мог открыть/закрыть живое меню, не импортируя онбординг в сущность. |
-| `renderFavoriteButton` | нет | Обёртка сердечка `(button) => ReactElement` — DI-аналог `renderMenuButton` (например, `OnboardingTarget` первой строки); действует, только когда передан `sermon`. |
 | `renderMenuItem` | нет | Обёртка каждой строки дропдауна (`(row, item) => ReactElement`) — например, в `OnboardingTarget` по `item.onboardingTargetId`. |
 | `cacheActionOnboardingTargetIds` | нет | Onboarding target ids встроенного кэш-пункта меню (`{ add, remove }`): пункт оборачивается в `add`-цель, пока строка не в кэше, и в `remove`-цель, когда в кэше. Строковые id как plain data; сущность онбординг не импортирует. |
-| `style` | нет | Стиль строки (обычно `marginHorizontal: INDENTS.medium`). |
+| `style` | нет | Дополнительный стиль строки; базовые отступы и плоский фон строка задаёт сама. |
+| `textColor` | нет | Цвет палитры для варианта `playlist` (заголовок, подпись с alpha 0.65, затемнение завершённых, заголовок играющего трека и закрытая иконка «⋯»); без пропа — `theme.text`. |
+| `backgroundColor` | нет | Фон палитры для варианта `playlist`: плашка бейджа «играет/кэш» красится `textColor`, а глиф и столбики эквалайзера — этим цветом (инверсия как у play-пилюли). Без пропа бейдж остаётся темо-цветным. |
+| `variant` | нет | `'default'` (все потребители, кроме плейлиста) или `'playlist'` (opt-in вид экрана плейлиста). |
+
+### Геометрия строки
+
+Строка плоская: фоновой заливки-карточки и радиуса нет. Горизонтальные метрики: `marginHorizontal: 12`, внутри `paddingHorizontal: 12`, обложка 50 и зазор 12 — текстовая колонка начинается на 86 от края экрана (`TRACK_LIST_ITEM_SIZES.textColumnLeftOffset`). Величину gutter задаёт необязательный проп `rowGutter` (по умолчанию 12 → обложка на 24, текстовая колонка и разделитель на 86 через `getTextColumnLeftOffset`): `TracksListItem` и скелетоны его принимают, а поисковый поток передаёт 24 в широкой раскладке → обложки на 36 (ровно на левый край лупы поля) и разделители на 98; остальные потребители проп не передают и живут на дефолте. Разделитель — отдельный sibling строки (`marginLeft: 86`, `marginRight: 0`), поэтому линия доходит до правого края; его заливку задаёт тема, а экран плейлиста переопределяет её палитрой (`PlaylistTrackSeparator` → `separatorColor`). Только экран плейлиста дополнительно передаёт `separatorRightInset` (`SLIDER_REST_INSET`, 24): его линия останавливается на том же гуттере, что и контент, тогда как поиск/история/офлайн/шторка плеера сохраняют дефолт до края. В дефолтном варианте заливка появляется у строки с открытым меню (`itemContainerActive`, `withAlpha(theme.text, 0.12)`); вариант `playlist` строку **не заливает** — при открытом меню только иконка «⋯» красится в `theme.primary`. На Android у строки нет собственного drawable — это стандартный `Pressable` в `FlatList`; см. риск в [screens/search.md](../screens/search.md).
 
 ### Что строка владеет сама (общее для всех вариантов)
 
@@ -33,8 +40,20 @@
 - **Индикатор кэша/очереди/облака** — `PlayingStatusOrChacheIcon` по `visualState` из `resolveCacheState` (`playing → downloading → cached → queued → cloud`).
 - **Прогресс-бар скачивания** — поверх обложки при `isDownloading`.
 - **Контекст-меню** — `TracksListItemContextMenu`: встроенный пункт «Добавить в офлайн / Удалить из офлайн / Остановить / Убрать из очереди» (`toggleCache` из `cacheState`) + кастомные `menuActions`. У пункта `MenuItem` поле `iconFamily` (`'ionicons'` по умолчанию | `'material-community'`) выбирает семейство иконки: MCI-глифы (например `playlist-remove`) рендерятся тем же размером и цветом. Якорь меню измеряется **viewport-координатами** через `measureInWindow()` (не `measure()`): меню рендерится в viewport-fixed `Modal`-портале, а `measure()` на web отдаёт page-координаты со сдвигом на скролл — на прокрученной странице меню улетало бы. Подробнее — [web.md](./web.md) → «Позиционирование меню (дропдауны) на web».
-- **Подсветка играющего** — заголовок/обложка primary + `AnimatedSoundBars` при `isAudioPlaying`.
-- **Сердечко «в избранном»** — `FavoriteSermonButton` (`src/entities/track-list/ui/FavoriteSermonButton.tsx`) слева от «⋯»: `Ionicons heart` цвета `primary`, когда проповедь в «Избранном», `heart-outline` цвета `textMuted` — когда нет; `accessibilityLabel` — «Убрать из избранного» / «Добавить в избранное». Состояние и переключение даёт `useFavoriteSermon` из `entities/playlist` через `@x`-точку (`entities/playlist/@x/track-list`): клик пишет снапшот проповеди в локальный плейлист «Избранные» тем же `togglePlaylistSermon`, что и модалка добавления, без промежуточной модалки и подтверждений. Рендерится только при переданном пропсе `sermon`.
+- **Подсветка играющего** — заголовок/обложка primary + `AnimatedSoundBars` при `isAudioPlaying` (в варианте `playlist` — цвета палитры, см. ниже).
+- **Сердечко «в избранном» (только дефолтный вариант)** — `FavoriteSermonButton` (`src/entities/track-list/ui/FavoriteSermonButton.tsx`) слева от «⋯»: `Ionicons heart` цвета `primary`, когда проповедь в «Избранном», `heart-outline` цвета `textMuted` — когда нет; `accessibilityLabel` — «Убрать из избранного» / «Добавить в избранное». Состояние и переключение даёт `useFavoriteSermon` из `entities/playlist` через `@x`-точку (`entities/playlist/@x/track-list`): клик пишет снапшот проповеди в локальный плейлист «Избранные» тем же `togglePlaylistSermon`, что и модалка добавления, без промежуточной модалки и подтверждений. Рендерится только при переданном пропсе `sermon`.
+
+### Вариант `playlist`
+
+Экран плейлиста передаёт `variant='playlist'` и `textColor` из палитры обложки; все остальные потребители остаются на `default` без изменений. Отличия варианта:
+
+- обложка — скругление `RADIUSES.low / 2` (4) вместо `RADIUSES.low` (8);
+- заголовок — `FONT_SIZES.lg` (18) обычным начертанием (`'400'`), одна строка с `ellipsizeMode='tail'`, вместо `MovingText` (marquee выключен); заголовок играющего трека остаётся `textColor` палитры (не `theme.primary`) — состояние «играет» показывает бейдж;
+- подпись — тот же `FONT_SIZES.base`, цвет `withAlpha(textColor, 0.65)`; завершённая — `withAlpha(textColor, 0.6)`;
+- «⋯» — иконка 26 вместо 20, тач-таргет по-прежнему ≥ `MIN_TOUCH_TARGET` (его задаёт `IconButton`); в закрытом состоянии иконка красится в `textColor` палитры (проп строки), при открытом меню — в `theme.primary`, строка без заливки; дефолтный вариант держит `theme.textMuted` в закрытом и `theme.primary` в открытом состоянии;
+- бейдж «играет/кэш» — при переданном `backgroundColor` инвертируется от палитры: плашка `textColor`, глиф (`play`/`cloud`/`clock`) и столбики `AnimatedSoundBars` — `backgroundColor` (тот же контраст, что у play-пилюли); без `backgroundColor` остаётся `theme.primary`/белым (и чёрной плашкой кэша), как в дефолтном варианте;
+- полоса прогресса прослушивания (`ProgressBar`) получает `color=textColor`: заливка — чистый цвет палитры, дорожка — `withAlpha(textColor, 0.3)`; дефолтный вариант оставляет `theme.primary`/`theme.textMuted`;
+- сердечка в строке нет: избранное приходит первым пунктом меню (`leadingMenuActions`) и строится на том же `useFavoriteSermon`.
 
 ### Web-специфика: строка-ссылка и кнопка меню (три точки)
 
@@ -56,13 +75,13 @@
 | --- | --- | --- |
 | `HistoryRow` | `src/pages/history/ui/HistoryRow.tsx` | `getEntrySermon` → данные; `cacheState` через `useTrackItemCache`; прогресс из entry (`positionMs/durationMs`); меню `buildHistoryMenuActions`; сабтайтл `formatRelativeDate`; press делегируется на экран (`onPress(entry)` → `usePlaybackChoice`). |
 | `OfflineRow` | `src/pages/offline/ui/OfflineRow.tsx` | `OfflineSermonItem` → данные; `cacheState` через `useTrackItemCache`; `isPlaying` по `currentAudioAtom`; прогресс `useHistoryProgress(sermon.id)`; press делегируется на экран (`onPress(item)` → `usePlaybackChoice`). |
-| `PlaylistTrackItem` | `src/pages/playlist/ui/PlaylistTrackItem.tsx` | Проброс из `PlaylistScreen`; `cacheState` через `useTrackItemCache` (внешний `cacheTrigger` — от батч-скачивания плейлиста); `isPlaying` по `currentAudioId`; прогресс из `progressMap`. |
+| `PlaylistTrackItem` | `src/pages/playlist/ui/PlaylistTrackItem.tsx` | Проброс из `PlaylistScreen`; `cacheState` через `useTrackItemCache` (внешний `cacheTrigger` — от батч-скачивания плейлиста); `isPlaying` по `currentAudioId`; прогресс из `progressMap`; `variant='playlist'` + `textColor` палитры; избранное — первым пунктом меню через `useFavoriteMenuAction`. |
 | `PlaylistSheetRow` | `src/widgets/expandable-player/ui/PlaylistBottomSheet/PlaylistSheetRow.tsx` | Проброс из `usePlaylistSheetList`; `cacheState` через `useTrackItemCache`; прогресс `useHistoryProgress(id)`; меню `useSheetMenuActions`. |
 | `SermonSearchRow` | `src/features/sermon-search/ui/SermonSearchRow.tsx` | `SermonData` → данные; `cacheState` через `useTrackItemCache`; сабтайтл `artist • книга глава:стихи`; меню `buildHistoryMenuActions`. |
 
 Обёртки не дублируют меню-инфраструктуру и скелетоны; кэш-состояние считает общий хук `useTrackItemCache` (`entities/offline-cache`), который каждая обёртка вызывает и передаёт в строку пропсом `cacheState`.
 
-**Снапшот для сердечка.** Пропс `sermon` передают все списки проповедей: `HistoryRow` (`getEntrySermon`), `OfflineRow` (`OfflineSermonItem.sermon`), `PlaylistTrackItem` (`TracksListData.sermon`), `PlaylistSheetRow` (`TrackListItemData.sermon`) и `SearchResultsRow` (страница поиска: выдача и «Недавние поиски»). Где снапшота нет (id-only записи), сердечко не рендерится. Первая строка плейлиста дополнительно оборачивает сердечко в `OnboardingTarget` через `renderFavoriteButton` (цель `playlist.row-favorite`, см. [onboarding.md](./onboarding.md)).
+**Снапшот для сердечка.** Пропс `sermon` передают все списки проповедей: `HistoryRow` (`getEntrySermon`), `OfflineRow` (`OfflineSermonItem.sermon`), `PlaylistTrackItem` (`TracksListData.sermon`), `PlaylistSheetRow` (`TrackListItemData.sermon`) и `SearchResultsRow` (страница поиска: выдача и «Недавние поиски»). Где снапшота нет (id-only записи), сердечко не рендерится. На экране плейлиста сердечка в строке нет: пункт меню «Добавить в избранное» / «Удалить из избранного» первой строки оборачивается в `OnboardingTarget` через `renderMenuItem` (цель `playlist.row-favorite`, см. [onboarding.md](./onboarding.md)); сам пункт собирает `useFavoriteMenuAction` на том же `useFavoriteSermon`.
 
 ## Скелетоны
 
@@ -70,14 +89,14 @@
 
 Все скелетоны (`TracksListItemSkeleton` из `entities/track-list`, `MarqueeTextSkeleton`, `SliderItemSkeleton`, `SliderSkeleton` из `shared/ui`) пульсируют через общий хук `useSkeletonPulse` (`src/shared/ui/skeleton/useSkeletonPulse.ts`): opacity 0.5↔1 за ~700ms (withRepeat + withTiming, cancelAnimation при размонтировании), результат — `pulseStyle`, который прикладывается к `Animated.View` скелетона.
 
-- `TracksListItem.Skeleton` — одна пульсирующая строка-карточка (обложка + две полосы текста), повторяет геометрию реальной строки (`TRACK_LIST_ITEM_SIZES`), пульс opacity 0.5↔1 ~700ms. Роу-скелетон доступен только как свойство строки.
-- `TracksListSkeleton` — стек из N строк с разделителями. Пропсы: `rowCount` (по умолчанию 6), `rowStyle` (например `marginHorizontal: INDENTS.medium`), `showDividers` (по умолчанию true). Список-скелетон прикрепляется к **компоненту списка**, когда такой существует (`PlaylistSheetList.Skeleton`); если отдельного компонента списка нет (экран рендерит инлайн-`FlatList`), импортируется напрямую из барреля.
+- `TracksListItem.Skeleton` — одна пульсирующая плоская строка без заливки-карточки (обложка + две полосы текста), повторяет геометрию реальной строки (`TRACK_LIST_ITEM_SIZES`, включая `marginHorizontal: 12`), пульс opacity 0.5↔1 ~700ms. Роу-скелетон доступен только как свойство строки. Скелетоны принимают тот же необязательный `rowGutter` (по умолчанию 12), поэтому поисковый скелетон в широкой раскладке выровнен со строками с gutter 24. Стиль потребителя прикладывается **первым**, базовый стиль строки — последним: так же, как у `TracksListItemBase`, базовые `marginHorizontal`/`padding` побеждают, а скелетон остаётся выровнен с реальными строками.
+- `TracksListSkeleton` — стек из N строк с разделителями. Пропсы: `rowCount` (по умолчанию 6), `showDividers` (по умолчанию true). Список-скелетон прикрепляется к **компоненту списка**, когда такой существует (`PlaylistSheetList.Skeleton`); если отдельного компонента списка нет (экран рендерит инлайн-`FlatList`), импортируется напрямую из барреля.
 
 ```tsx
 // Экран с инлайн-списком (нет отдельного компонента списка):
 import { TracksListSkeleton } from 'entities/track-list'
 
-<TracksListSkeleton rowStyle={styles.skeletonRow} />
+<TracksListSkeleton />
 
 // Отдельный компонент списка прикрепляет скелетон к себе:
 // src/widgets/expandable-player/ui/PlaylistBottomSheet/PlaylistSheetList.tsx
@@ -91,7 +110,7 @@ export const PlaylistSheetList = PlaylistSheetListWithSkeleton
 // <PlaylistSheetList.Skeleton rowCount={8} />
 ```
 
-Потребители: `OfflineScreen` и `HistoryScreen` (6 строк, `rowStyle` с горизонтальными отступами), `PlaylistSheetList` (8 строк внутри оверлея с `paddingHorizontal: INDENTS.medium`, без `rowStyle` — геометрия совпадает с реальными строками шторки, чтобы при reveal ничего не сдвигалось).
+Потребители: `OfflineScreen` и `HistoryScreen` (6 строк), `SearchResultsSkeleton` и `PreacherSermonsSkeleton` (6 строк с разделителями — скелетон повторяет реальные строки поиска/проповедника), `PlaylistSheetList` (8 строк внутри оверлея без горизонтального паддинга — геометрия совпадает с реальными строками шторки, чтобы при reveal ничего не сдвигалось).
 
 ### Конвенция «элемент + скелетон»
 

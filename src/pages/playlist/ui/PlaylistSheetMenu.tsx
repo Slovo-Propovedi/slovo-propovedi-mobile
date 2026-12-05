@@ -1,5 +1,8 @@
+import { useAtom } from '@reatom/npm-react'
 import { useMemo } from 'react'
+import { cacheUpdateTriggerAtom } from 'entities/offline-cache'
 import { type PlaylistData } from 'entities/playlist'
+import { usePlaylistCacheStatus } from '../lib/usePlaylistCacheStatus'
 import { PlaylistHeaderMenu } from './PlaylistHeaderMenu'
 import { buildTracksListData } from './usePlaylistNavigationOptions'
 
@@ -12,14 +15,18 @@ import { buildTracksListData } from './usePlaylistNavigationOptions'
  */
 export const PlaylistSheetMenu = ({ playlist }: { playlist: PlaylistData }) => {
   const tracksData = useMemo(
-    () => buildTracksListData(playlist.sermons, playlist.artwork),
+    () => buildTracksListData(playlist.sermons, playlist.artwork, playlist.cover),
     [playlist],
   )
+  const [cacheTrigger] = useAtom(cacheUpdateTriggerAtom)
+  // The sheet lives outside the playlist screen, so it owns its own sweep.
+  const cacheStatus = usePlaylistCacheStatus(tracksData, cacheTrigger)
 
   return (
     <PlaylistHeaderMenu
       playlist={playlist}
       tracksData={tracksData}
+      cacheStatus={cacheStatus}
       playlistTitle={playlist.title}
       accessibilityLabel={`Меню плейлиста ${playlist.title}`}
     />

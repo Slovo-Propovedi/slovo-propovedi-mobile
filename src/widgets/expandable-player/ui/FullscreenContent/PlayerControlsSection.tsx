@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { Text, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { type TrackCacheVisualState } from 'entities/offline-cache'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { millisToMinutesAndSeconds } from 'shared/lib/player'
 import { MovingText } from 'shared/ui'
-import { getFullscreenPlayerBottomPadding } from '../../lib/getFullscreenPlayerBottomPadding'
+import { useBarBottomPadding } from 'shared/ui/layout'
+import { INDENTS } from 'shared/ui/theme'
 import { getPlayerSubtitle } from '../../lib/getPlayerSubtitle'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { BoundaryHint } from './BoundaryHint'
@@ -18,6 +18,7 @@ import { PlayerFavoriteButtons } from './PlayerFavoriteButtons'
 export const PlayerControlsSection = ({
   audio,
   duration,
+  insets,
   isCached,
   onAddToPlaylist,
   onOpenPlaylist,
@@ -36,6 +37,7 @@ export const PlayerControlsSection = ({
 }: {
   audio: AudioPlayerData
   duration: number
+  insets: { left: number; right: number }
   isCached: boolean
   onAddToPlaylist?: (sermon: AudioPlayerData) => void
   onOpenPlaylist: () => void
@@ -52,7 +54,7 @@ export const PlayerControlsSection = ({
   styles: ReturnType<typeof createStyles>
   visualState: TrackCacheVisualState
 }) => {
-  const { bottom } = useSafeAreaInsets()
+  const bottomPadding = useBarBottomPadding()
   const subtitle = getPlayerSubtitle(audio, playlist)
   const [previewPosition, setPreviewPosition] = useState<null | number>(null)
 
@@ -60,7 +62,11 @@ export const PlayerControlsSection = ({
     <View
       style={[
         styles.bottomContentContainer,
-        { paddingBottom: getFullscreenPlayerBottomPadding(bottom) },
+        {
+          paddingBottom: bottomPadding,
+          paddingLeft: INDENTS.medium + insets.left,
+          paddingRight: INDENTS.medium + insets.right,
+        },
       ]}
     >
       <View style={styles.trackInfoRow}>

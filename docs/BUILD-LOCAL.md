@@ -3,6 +3,8 @@
 This document describes how to build the app locally without relying on EAS Cloud.
 Local builds are the FLOSS-compliant path — no proprietary services required.
 
+AI-агенты не запускают gradle-сборки и установку приложения — только пользователь (работа через запущенный пользователем дев-сервер). `npx expo prebuild` агентам разрешён. Контракт агентов описан в [AGENTS.md](../AGENTS.md).
+
 ## Prerequisites
 
 | Tool        | Version        | Notes                                                 |
@@ -189,7 +191,7 @@ prod variant locally: `yarn run:android:prod`.
 > манифесты, и CLI, не найдя схемы, запускал базовый prod-пакет. Теперь
 > `slovo-propovedi-dev` объявлена в главном манифесте через
 > `plugins/withDevClientScheme.ts`. Чтобы вычистить её из prod, prod-флейворный
-> манифест (`plugins/gradleSnippets.ts`) добавляет ВТОРОЙ intent-filter,
+> манифест (`plugins/flavorManifests.ts`, `buildProdFlavorManifest`) добавляет ВТОРОЙ intent-filter,
 > попиксельно повторяющий main-фильтр dev-схемы, но с `tools:node="remove"`
 > на его `<data>`: merger схлопывает фильтры с одинаковым набором
 > action/category/data (tools-атрибуты на идентичность не влияют), поэтому в
@@ -247,7 +249,7 @@ Android воспроизводятся локальными config-плагин�
   `.MainActivity` главного манифеста (нужна Expo CLI для запуска dev-client;
   на MAIN/LAUNCHER-фильтр её вешать нельзя — `<data>` сузил бы launcher-интент
   до URI и иконка пропала бы). Prod-флейвор
-  (`plugins/gradleSnippets.ts`) вычищает эту схему фильтром-близнецом main-фильтра
+  (`plugins/flavorManifests.ts`, `buildProdFlavorManifest`) вычищает эту схему фильтром-близнецом main-фильтра
   с `tools:node="remove"` на `<data>`: merger схлопывает фильтры с одинаковым
   набором action/category/data, remove срабатывает внутри слитого фильтра, и от
   него остаётся инертный VIEW-фильтр без `<data>` (VIEW без data не матчит ни

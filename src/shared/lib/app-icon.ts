@@ -1,7 +1,7 @@
 import { Asset } from 'expo-asset'
+import { BRAND_IMAGE_SOURCE } from '../brand'
 
-// eslint-disable-next-line @typescript-eslint/no-require-imports -- Metro bundler requires require() for static assets
-const appIconAsset = Asset.fromModule(require('../../../assets/fallback-artwork.png'))
+const appIconAsset = Asset.fromModule(BRAND_IMAGE_SOURCE)
 
 export const hasUriProtocol = (value: null | string | undefined): value is string =>
   !!value && /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(value)

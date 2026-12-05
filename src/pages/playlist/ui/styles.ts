@@ -1,6 +1,5 @@
 import { StyleSheet } from 'react-native'
-import { COLORS, FONT_SIZES, INDENTS, RADIUSES, type ThemeColors } from 'shared/ui/theme'
-import { TITLE_TEXT_SHADOW } from './titleTextShadow'
+import { FONT_SIZES, type ThemeColors } from 'shared/ui/theme'
 
 export const createStyles = (theme: ThemeColors) =>
   StyleSheet.create({
@@ -10,95 +9,22 @@ export const createStyles = (theme: ThemeColors) =>
       flex: 1,
       justifyContent: 'center',
     },
-    container: {
-      backgroundColor: theme.background,
-      flex: 1,
-    },
-    contentSection: {
-      backgroundColor: theme.background,
-      paddingBottom: INDENTS.medium,
-      paddingHorizontal: INDENTS.medium,
-      paddingTop: INDENTS.medium,
-    },
-    description: {
-      color: theme.textMuted,
-      fontSize: FONT_SIZES.base,
-      lineHeight: FONT_SIZES.base * 1.5,
-      paddingHorizontal: INDENTS.medium,
-      textAlign: 'center',
-    },
     emptyText: {
       color: theme.textMuted,
       fontSize: FONT_SIZES.md,
     },
-    headerImage: {
-      height: '100%',
-      width: '100%',
-    },
-    headerImageContainer: {
-      overflow: 'hidden',
-    },
-    listContentContainer: {
-      backgroundColor: theme.background,
-      paddingBottom: INDENTS.high,
-    },
-    listHeaderContainer: {
-      backgroundColor: theme.background,
-    },
-    overlay: {
-      backgroundColor: COLORS.black,
-      bottom: 0,
-      left: 0,
-      opacity: 0.3,
-      position: 'absolute',
-      right: 0,
-      top: 0,
-    },
-    title: {
-      color: COLORS.white,
-      fontSize: FONT_SIZES.h1,
-      fontWeight: '700',
-      paddingHorizontal: INDENTS.medium,
-      textAlign: 'center',
-      ...TITLE_TEXT_SHADOW,
-    },
-    titleContainer: {
-      alignItems: 'center',
-      bottom: 0,
-      justifyContent: 'center',
-      left: 0,
-      position: 'absolute',
-      right: 0,
-      top: 0,
-    },
   })
 
-export const queueControlsStyles = StyleSheet.create({
-  button: {
-    alignItems: 'center',
-    borderRadius: RADIUSES.round,
-    flexDirection: 'row',
-    justifyContent: 'center',
-    marginRight: INDENTS.middle,
-    paddingHorizontal: INDENTS.high,
-    paddingVertical: INDENTS.middle,
-  },
-  buttonText: {
-    fontSize: FONT_SIZES.base,
-    fontWeight: '600',
-    marginLeft: INDENTS.low,
-  },
-  container: {
-    flexDirection: 'row',
-    justifyContent: 'flex-start',
-    paddingVertical: INDENTS.middle,
-  },
-  disabledButton: {
-    opacity: 0.5,
-  },
-})
-
 const MENU_BUTTON_SIZE = 44
+// The largest glyph that still clears the 48 dp button boxes and the 48 dp
+// capsule (7 dp above and below a 34 dp glyph). The boxes keep their size;
+// only the icon grows, so the pill stays the same width.
+export const HEADER_ICON_SIZE = 34
+
+export const screenStyles = StyleSheet.create({
+  page: { flex: 1 },
+  transparentList: { backgroundColor: 'transparent' },
+})
 
 export const headerMenuButtonStyles = StyleSheet.create({
   button: {

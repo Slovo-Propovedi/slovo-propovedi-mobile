@@ -1,7 +1,7 @@
 import { type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native'
 import { match } from 'ts-pattern'
-import { SIZE_OF_MINIMUM_SIDE_OF_SCREEN } from '../../config/screen-dimensions'
 import { CoverImage } from '../cover-image/cover-image'
+import { useLayoutBaseWidth } from '../layout/lib/useLayoutBaseWidth'
 import { COLORS } from '../theme/colors'
 import { useTheme } from '../theme/ThemeContext/useTheme'
 import { FONT_SIZES, INDENTS, RADIUSES } from '../theme/themed'
@@ -18,6 +18,8 @@ interface ListItemProps<T> {
   testID?: string
 }
 
+const PREVIEW_MIDDLE_SIZE_RATIO = 0.25
+
 export const ListItem: ListItemComponent = ({
   data: { artwork, title },
   size = ListItemSize.Small,
@@ -25,6 +27,10 @@ export const ListItem: ListItemComponent = ({
   testID,
 }) => {
   const { currentTheme } = useTheme()
+  // Live base from the shared layout channel: a real resize re-renders the row
+  // and updates the preview instead of freezing the launch size.
+  const previewMiddleSize = useLayoutBaseWidth() * PREVIEW_MIDDLE_SIZE_RATIO
+
   return (
     <View testID={testID} style={[styles.component, style]}>
       <View
@@ -32,7 +38,10 @@ export const ListItem: ListItemComponent = ({
         style={[
           styles.previewContainer,
           match(size)
-            .with(ListItemSize.Middle, () => styles.previewMiddle)
+            .with(ListItemSize.Middle, () => ({
+              height: previewMiddleSize,
+              width: previewMiddleSize,
+            }))
             .with(ListItemSize.Small, () => styles.previewSmall)
             .exhaustive(),
         ]}
@@ -48,8 +57,6 @@ export const ListItem: ListItemComponent = ({
   )
 }
 
-const previewMiddleSize = SIZE_OF_MINIMUM_SIDE_OF_SCREEN * 0.25
-
 const styles = StyleSheet.create({
   component: {
     alignItems: 'center',
@@ -61,7 +68,6 @@ const styles = StyleSheet.create({
   listItemTitle: { fontSize: FONT_SIZES.h2 },
   preview: { borderRadius: RADIUSES.low, height: '100%' },
   previewContainer: { borderRadius: RADIUSES.low, marginVertical: INDENTS.middle },
-  previewMiddle: { height: previewMiddleSize, width: previewMiddleSize },
   previewSmall: { height: 40, width: 40 },
   textsContainer: {
     borderBottomColor: COLORS.disabled,

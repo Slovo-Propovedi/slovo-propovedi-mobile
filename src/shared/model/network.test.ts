@@ -12,6 +12,12 @@ describe('network model', () => {
 
   beforeEach(() => {
     ctx = createCtx()
+    jest.useFakeTimers()
+  })
+
+  afterEach(() => {
+    jest.clearAllTimers()
+    jest.useRealTimers()
   })
 
   describe('isOnlineAtom', () => {
@@ -69,34 +75,24 @@ describe('network model', () => {
     })
 
     test('auto-dismisses after 4 seconds when online', () => {
-      jest.useFakeTimers()
-
       setOnlineStatus(ctx, true)
       reportServerUnreachable(ctx)
       expect(ctx.get(serverUnreachableAtom)).toBe(true)
 
       jest.advanceTimersByTime(4000)
       expect(ctx.get(serverUnreachableAtom)).toBe(false)
-
-      jest.useRealTimers()
     })
 
     test('does not auto-dismiss when offline', () => {
-      jest.useFakeTimers()
-
       setOnlineStatus(ctx, false)
       reportServerUnreachable(ctx)
       expect(ctx.get(serverUnreachableAtom)).toBe(false)
 
       jest.advanceTimersByTime(4000)
       expect(ctx.get(serverUnreachableAtom)).toBe(false)
-
-      jest.useRealTimers()
     })
 
     test('shows toast only once per outage until server is reachable again', () => {
-      jest.useFakeTimers()
-
       setOnlineStatus(ctx, true)
 
       // First call — toast shows
@@ -117,8 +113,16 @@ describe('network model', () => {
       // Next outage — toast shows again
       reportServerUnreachable(ctx)
       expect(ctx.get(serverUnreachableAtom)).toBe(true)
+    })
 
-      jest.useRealTimers()
+    test('a recovery cancels the pending auto-dismiss timer', () => {
+      setOnlineStatus(ctx, true)
+      reportServerUnreachable(ctx)
+      expect(jest.getTimerCount()).toBe(1)
+
+      reportServerReachable(ctx)
+
+      expect(jest.getTimerCount()).toBe(0)
     })
   })
 })

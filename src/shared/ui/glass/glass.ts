@@ -25,44 +25,55 @@ export const GLASS = {
     // Passed to BlurView whenever the page publishes a target via
     // BlurTargetProvider (Android 12+ only; gated by supportsAndroidBackdropBlur).
     androidMethod: 'dimezisBlurViewSdk31Plus' satisfies BlurMethod,
-    // Apple Music blurs only moderately: the content behind the islands stays
-    // readable instead of melting into a flat frosted slab.
-    intensity: 40,
+    // Barely-there blur: the content behind the islands stays crisp and
+    // reads through the glass instead of melting into a flat frosted slab.
+    intensity: 5,
   },
   border: { alpha: { dark: 0.12, light: 0.25 }, color: '255, 255, 255' },
-  // Clear glass: the blurred backdrop smears read through the fill, which is
-  // the perceived refraction. A milky slab would hide them, so the fill stays
-  // thin enough for page content to show through on every platform.
-  fillAlpha: { dark: 0.26, light: 0.38 },
+  // Translucent glass: the fills still carry the island's body now that the
+  // blur is nearly gone, but they lean transparent so the page reads through.
+  // Mid-gray between the first white/black pass (Issue #153 follow-up) and the
+  // old neutral grays: pure channels melted into the white/black page, so the
+  // light fill is a hair grayer than white (`#e8e8e8`) and the dark one a hair
+  // lighter than black (`#303030`) — the least gray step that still keeps the
+  // silhouette on flat backgrounds.
+  fillAlpha: { dark: 0.6, light: 0.75 },
+  fillColor: { dark: '48, 48, 48', light: '232, 232, 232' },
   web: {
-    // Classic glassmorphism: `backdrop-filter: blur(12px) saturate(140%)`.
-    // GlassSurface bypasses BlurView on web and emits both this property and its
-    // `-webkit-` twin, because Safari still honours only the prefixed form.
-    backdropFilter: 'blur(12px) saturate(140%)',
+    // Classic glassmorphism, nearly blurless like the native recipe:
+    // `backdrop-filter: blur(1px) saturate(140%)`. GlassSurface bypasses
+    // BlurView on web and emits both this property and its `-webkit-` twin,
+    // because Safari still honours only the prefixed form.
+    backdropFilter: 'blur(1px) saturate(140%)',
     // Thin translucent rim: brighter in light theme so the sheet keeps an edge
     // on a bright backdrop, subtler in dark theme where contrast is plentiful.
     borderAlpha: { dark: 0.15, light: 0.45 },
-    // Translucent tint: light glass whitens the backdrop slightly, dark glass
-    // darkens it so white text keeps its contrast. Thinner than the native fill:
-    // the backdrop-filter blur already carries the refraction.
-    tintAlpha: { dark: 0.22, light: 0.14 },
+    // Tint on the same gray channels, but slightly DENSER than the native
+    // fills: light glass softens the backdrop toward white, dark glass dims it
+    // so white text keeps its contrast. Only the alphas differ — the channels
+    // are the same; native paints a fill layer above BlurView, web emits a
+    // `backdrop-filter` sheet.
+    tintAlpha: { dark: 0.65, light: 0.8 },
   },
 } as const
 
 const rgba = (channels: string, alpha: number) => `rgba(${channels}, ${alpha})`
 
-export const getGlassFill = (isLight: boolean, alphaBoost = 0) =>
-  isLight
-    ? rgba('255, 255, 255', GLASS.fillAlpha.light + alphaBoost)
-    : rgba('0, 0, 0', GLASS.fillAlpha.dark + alphaBoost)
+export const getGlassFill = (isLight: boolean, alphaBoost = 0) => {
+  // 0.6 + 0.06 is 0.6599999999999999 in IEEE 754 — round to the recipe's 2dp.
+  const alpha =
+    Math.round(((isLight ? GLASS.fillAlpha.light : GLASS.fillAlpha.dark) + alphaBoost) * 100) / 100
+
+  return rgba(isLight ? GLASS.fillColor.light : GLASS.fillColor.dark, alpha)
+}
 
 export const getGlassBorder = (isLight: boolean) =>
   rgba(GLASS.border.color, isLight ? GLASS.border.alpha.light : GLASS.border.alpha.dark)
 
 export const getWebGlassFill = (isLight: boolean) =>
   isLight
-    ? rgba(GLASS.border.color, GLASS.web.tintAlpha.light)
-    : rgba('0, 0, 0', GLASS.web.tintAlpha.dark)
+    ? rgba(GLASS.fillColor.light, GLASS.web.tintAlpha.light)
+    : rgba(GLASS.fillColor.dark, GLASS.web.tintAlpha.dark)
 
 export const getWebGlassBorder = (isLight: boolean) =>
   rgba(GLASS.border.color, isLight ? GLASS.web.borderAlpha.light : GLASS.web.borderAlpha.dark)

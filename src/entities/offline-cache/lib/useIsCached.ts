@@ -6,46 +6,65 @@ import { audioCacheService } from './AudioCacheService'
 export const useIsCached = (audioUrl: null | string, cacheTrigger?: number): boolean => {
   const ctx = useCtx()
   const [fsResult, setFsResult] = useState(false)
-  const [overlayHit, setOverlayHit] = useState(false)
-  const lastCheckedUrlRef = useRef<null | string>(null)
+  const lastCheckRef = useRef<{ trigger?: number; url: string } | null>(null)
+  const activeUrlRef = useRef<null | string>(audioUrl)
 
   useEffect(() => {
     if (!audioUrl) {
-      lastCheckedUrlRef.current = null
+      activeUrlRef.current = null
+      lastCheckRef.current = null
       return
     }
 
-    let isCancelled = false
+    activeUrlRef.current = audioUrl
+    const previous = lastCheckRef.current
+    // Same url and trigger: a tab-return effect wave must not re-stat the file.
+    if (previous?.url === audioUrl && previous.trigger === cacheTrigger) return
 
-    lastCheckedUrlRef.current = audioUrl
+    let isCancelled = false
+    let isCompleted = false
 
     const checkCache = async () => {
       const cached = await audioCacheService.isCached(audioUrl)
-      if (!isCancelled) setFsResult(cached)
+      if (isCancelled) return
+      lastCheckRef.current = { trigger: cacheTrigger, url: audioUrl }
+      isCompleted = true
+      setFsResult(cached)
     }
 
     void checkCache()
 
     return () => {
       isCancelled = true
+      if (!isCompleted) lastCheckRef.current = null
     }
   }, [audioUrl, cacheTrigger])
 
-  // Narrow overlay subscription: manual ctx.subscribe + useState bailout
-  // (Object.is) so a registry write re-renders ONLY rows whose url changed.
+  // Narrow overlay subscription: the snapshot is keyed by the URL, so a
+  // registry write re-renders ONLY rows whose URL changed. A render for a new
+  // URL derives the current hit instead of writing state in an effect.
   const url = audioUrl ?? null
+  const [overlaySnapshot, setOverlaySnapshot] = useState(() => ({
+    hit: url ? Object.hasOwn(ctx.get(cachedUrlsAtom), url) : false,
+    url,
+  }))
   useEffect(() => {
-    const readOverlay = () => {
-      const hit = url ? Object.hasOwn(ctx.get(cachedUrlsAtom), url) : false
-      setOverlayHit(prev => (prev === hit ? prev : hit))
-    }
-    readOverlay()
     if (!url) return
+    const readOverlay = () => {
+      const hit = Object.hasOwn(ctx.get(cachedUrlsAtom), url)
+      setOverlaySnapshot(prev => (prev.url === url && prev.hit === hit ? prev : { hit, url }))
+    }
     return ctx.subscribe(cachedUrlsAtom, readOverlay)
   }, [ctx, url])
+  const overlayHit =
+    overlaySnapshot.url === url
+      ? overlaySnapshot.hit
+      : url
+        ? Object.hasOwn(ctx.get(cachedUrlsAtom), url)
+        : false
 
   if (!audioUrl) return false
   // eslint-disable-next-line react-hooks/refs -- intentional: check if ref-tracked URL matches current to gate stale cache state
-  if (lastCheckedUrlRef.current !== audioUrl) return false
+  if (activeUrlRef.current !== audioUrl) return false
   return fsResult || overlayHit
 }

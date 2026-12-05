@@ -4,7 +4,13 @@ import { useSkeletonPulse } from 'shared/ui/skeleton/useSkeletonPulse'
 import { FONT_SIZES, INDENTS, RADIUSES, useTheme } from 'shared/ui/theme'
 import { TRACK_LIST_ITEM_SIZES } from './styles'
 
-export const TracksListItemSkeleton = ({ style }: { style?: StyleProp<ViewStyle> }) => {
+export const TracksListItemSkeleton = ({
+  rowGutter,
+  style,
+}: {
+  rowGutter?: number
+  style?: StyleProp<ViewStyle>
+}) => {
   const { currentTheme } = useTheme()
   const { pulseStyle } = useSkeletonPulse()
 
@@ -12,10 +18,10 @@ export const TracksListItemSkeleton = ({ style }: { style?: StyleProp<ViewStyle>
     <Animated.View
       testID='tracks-list-item-skeleton'
       style={[
-        styles.card,
-        { backgroundColor: currentTheme.skeleton },
-        pulseStyle,
         style,
+        styles.card,
+        rowGutter === undefined ? undefined : { marginHorizontal: rowGutter },
+        pulseStyle,
         { pointerEvents: 'none' },
       ]}
     >
@@ -37,8 +43,8 @@ const styles = StyleSheet.create({
   },
   card: {
     alignItems: 'center',
-    borderRadius: RADIUSES.middle,
     flexDirection: 'row',
+    marginHorizontal: INDENTS.middle,
     paddingHorizontal: INDENTS.middle,
     paddingVertical: INDENTS.middle,
   },

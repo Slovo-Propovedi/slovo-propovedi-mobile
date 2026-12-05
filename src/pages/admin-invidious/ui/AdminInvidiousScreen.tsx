@@ -1,12 +1,13 @@
 import { Stack } from 'expo-router'
 import { useState } from 'react'
 import { ActivityIndicator, ScrollView, Text, TextInput, View } from 'react-native'
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useRequireAdminRole } from 'entities/auth'
 import { withBottomInset } from 'shared/lib/utils/withBottomInset'
 import { INPUT_LIMITS } from 'shared/lib/validation/inputLimits'
 import { AdminContentSkeleton, EmptyState } from 'shared/ui'
 import { ConfirmDialog } from 'shared/ui/confirm-dialog'
+import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { PressableButton } from 'shared/ui/pressable-button'
 import { COLORS, useTheme } from 'shared/ui/theme'
 import { INSTANCE_URL_PREFIX } from '../lib/instanceUrl'
@@ -48,10 +49,7 @@ export const AdminInvidiousScreen = () => {
   }
 
   return (
-    <SafeAreaView
-      edges={['top']}
-      style={[styles.container, { backgroundColor: currentTheme.background }]}
-    >
+    <InsetSyncView edges={INSET_SYNC_LATERAL_EDGES}>
       <Stack.Screen options={headerOptions} />
       <ScrollView
         keyboardShouldPersistTaps='handled'
@@ -115,6 +113,6 @@ export const AdminInvidiousScreen = () => {
         onCancel={() => setPendingRemoval(null)}
         message={pendingRemoval ? `Инстанс «${pendingRemoval}» будет удалён после сохранения.` : ''}
       />
-    </SafeAreaView>
+    </InsetSyncView>
   )
 }

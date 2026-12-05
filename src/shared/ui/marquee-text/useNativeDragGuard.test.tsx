@@ -92,9 +92,7 @@ describe('useNativeDragGuard', () => {
         containerRef?.(node)
       })
 
-      await act(async () => {
-        unmount()
-      })
+      await unmount()
 
       expect(node.dataset.marqueeDrag).toBeUndefined()
     } finally {
@@ -117,9 +115,7 @@ describe('useNativeDragGuard', () => {
         containerRef?.(node)
       })
 
-      await act(async () => {
-        unmount()
-      })
+      await unmount()
 
       expect(node.removeEventListener).toHaveBeenCalledWith('dragstart', expect.any(Function), {
         capture: true,

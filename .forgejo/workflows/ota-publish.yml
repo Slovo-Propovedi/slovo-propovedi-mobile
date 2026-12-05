@@ -46,7 +46,7 @@ on:
 
 jobs:
   ota:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
 
     # Same group as release.yml / ci.yml: the export is memory-heavy and the
     # runner host is 4 GB, so manual publishes queue instead of overlapping a

@@ -26,7 +26,7 @@ export const downloadBackupFile = (name: string, json: string): void => {
 /**
  * Открывает системный выбор файла и читает его текстом.
  * @returns Содержимое файла или `null`, если выбор отменён/не удался.
- * @throws Ошибка, если выбранный файл превышает `MAX_BACKUP_FILE_BYTES`.
+ * @throws {Error} Если выбранный файл превышает `MAX_BACKUP_FILE_BYTES`.
  */
 export const pickBackupFileText = (): Promise<null | string> =>
   new Promise((resolve, reject) => {

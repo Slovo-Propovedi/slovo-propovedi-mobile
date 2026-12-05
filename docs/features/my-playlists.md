@@ -140,15 +140,21 @@ reorder, персист принадлежности при toggle и CRUD-му�
 
 ### Точки переключения избранного
 
-Избранное переключается из трёх мест. Сердечки идут общим хуком
+Избранное переключается из четырёх мест. Все они идут общим хуком
 `useFavoriteSermon` (`src/entities/playlist/lib/useFavoriteSermon.ts`), который читает
 `isFavorite` из `myPlaylistsAtom` по `sermon.id` и зовёт
 `togglePlaylistSermon(ctx, FAVORITES_PLAYLIST.id, sermon, !isFavorite, { suppressPlayerReset: true })`:
 
-- **Сердечко строки** (`FavoriteSermonButton`, `entities/track-list`): слева от «⋯» во всех
-  списках проповедей — выдача и «Недавние поиски» страницы поиска, история, офлайн, экран
-  плейлиста и шторка очереди плеера. Строка получает снапшот пропсом `sermon`, поэтому списки
-  без снапшота (id-only участники) сердечка не показывают (см. [track-list.md](./track-list.md)).
+- **Пункт меню строки плейлиста** (`useFavoriteMenuAction`,
+  `src/pages/playlist/lib/useFavoriteMenuAction.ts`): на экране плейлиста сердечка в строке нет —
+  «Добавить в избранное» / «Удалить из избранного» стоит **первым** пунктом меню «⋯» (перед
+  кэш-пунктом, проп `leadingMenuActions`). Пункт строится на том же `useFavoriteSermon` со
+  снапшотом `sermon` строки.
+- **Сердечко строки** (`FavoriteSermonButton`, `entities/track-list`): в дефолтном варианте
+  строки слева от «⋯» — выдача и «Недавние поиски» страницы поиска, история, офлайн и шторка
+  очереди плеера (экран плейлиста перешёл на пункт меню выше). Строка получает снапшот пропсом
+  `sermon`, поэтому списки без снапшота (id-only участники) сердечка не показывают (см.
+  [track-list.md](./track-list.md)).
 - **Сердечко полноэкранного плеера** (`PlayerFavoriteButtons`, цель онбординга
   `player-fullscreen.favorite`): то же `useFavoriteSermon` для текущей проповеди, рядом с
   кнопкой «＋ Добавить в плейлист» в кластере над заголовком трека; «⋮ Меню» переехало во
@@ -265,7 +271,7 @@ read-modify-write по id с тем же путём персиста. **«Изб
 (тап → отдельный экран `/listen/my-playlists`, `navigateToMyPlaylists`). Секция рендерится через
 общий `Slider` (`shared/ui`): карточки — `SliderItemsElement`, «Избранные» — первая карточка с
 `artworkIcon` (сердце `Ionicons 'heart'` цвета `currentTheme.primary`, размер из
-`getSliderCardLayout(itemsSize, getSliderLayoutViewport()).cardWidth * AVATAR_CONTENT_SIZE_RATIO` (`shared/ui`); иконка следует за шириной карточки, а геометрия ограничена cap `430`, поэтому на больших экранах не раздувается). Собственных боковых отступов секция не добавляет — все инсеты живут внутри `Slider` (см. [screens/listen.md](../screens/listen.md) → «Что показывается»): `itemsSize` задаёт ширину карточки по общей модели (XLarge — 77% базы, Large — 50%, Middle/Small — прежний контракт), карточки и заголовок стоят на линии покоя 24. Остальные локальные плейлисты — обычные карточки с
+`getSliderCardLayout(itemsSize, getSliderLayoutViewport(useSliderLayoutBase())).cardWidth * AVATAR_CONTENT_SIZE_RATIO` (`shared/ui`); иконка следует за шириной карточки, а геометрия ограничена cap `430`, поэтому на больших экранах не раздувается). Собственных боковых отступов секция не добавляет — все инсеты живут внутри `Slider` (см. [screens/listen.md](../screens/listen.md) → «Что показывается»): `itemsSize` задаёт ширину карточки по общей модели (XLarge — 77% базы, Large — 50%, Middle/Small — прежний контракт), карточки и заголовок стоят на линии покоя 24. Остальные локальные плейлисты — обычные карточки с
 `title = playlist.title` **без `artworkIcon`**: без обложки общий `SliderItem` сам рисует
 плитку-букву (`PlaylistLetterAvatar`) поверх блюра. Тап по карточке навигирует на
 `/listen/playlist?playlist=<id>`.
@@ -310,8 +316,11 @@ read-modify-write по id с тем же путём персиста. **«Изб
 редактирования; подробнее — [screens/my-playlists.md](../screens/my-playlists.md). **Обычный
 режим** (`MyPlaylistsNormalView`) теперь переиспользует то же тело списка, что серверный список
 секции — общий виджет `PlaylistList` (`src/widgets/playlist-list/`): схлопывающийся контентный
-заголовок, карточные строки (`ListItemBase` card-вариант, плитка обложки
-`LIST_ITEM_CARD_ARTWORK_SIZE`) и разделители. Первым элементом списка идёт «Избранные» — её
+заголовок, плоские строки (`ListItemBase` card-вариант без фона и радиуса, строка сама несёт
+`marginHorizontal: 12`; плитка обложки
+`getListItemCardArtworkSize(useLayoutBaseWidth())` — размер пересчитывается на resize, а не
+берётся из окна в момент вызова) и разделители от текстовой колонки до правого края. Первым
+элементом списка идёт «Избранные» — её
 обложку подменяет маркер-сердце `MyPlaylistsMarkerAvatar` (`Ionicons 'heart'`, размер
 `size * AVATAR_CONTENT_SIZE_RATIO`); ниже — локальные плейлисты; **завершающей строкой футера
 списка** — «Создать плейлист» (`MyPlaylistsCreateRow`, `listFooter`), то есть под плейлистами.

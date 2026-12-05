@@ -1,7 +1,9 @@
-import { act, fireEvent, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
 import { type TestInstance } from 'test-renderer'
 import { sectionsMocks } from 'shared/api/generated'
 import { renderWithProviders } from 'shared/mocks'
+import { resetInsetsCacheForTests } from 'shared/ui/layout'
 import { AdminSectionsScreen } from './AdminSectionsScreen'
 
 // MarqueeText renders the title twice (visible + measurer), so a single-Text
@@ -47,9 +49,56 @@ jest.mock('react-native-draggable-flatlist', () => {
   return { __esModule: true, default: FlatList }
 })
 
+jest.mock('shared/ui/inset-sync', () => {
+  const actual = jest.requireActual('shared/ui/inset-sync')
+  const { Text } = jest.requireActual('react-native')
+
+  return {
+    ...actual,
+    InsetSyncView: ({ children, edges }: { children: React.ReactNode; edges?: string[] }) => (
+      <>
+        <Text>{`INSET_EDGES:${(edges ?? []).join('|')}`}</Text>
+        {children}
+      </>
+    ),
+  }
+})
+
 const SCROLL_HOST_TYPES = new Set(['RCTScrollView', 'ScrollView'])
 const CREATE_BUTTON_LABEL = 'Создать раздел'
 
+let mockTopInset = 24
+let mockLeftInset = 0
+
+jest.mock('react-native-safe-area-context', () => {
+  const actual = jest.requireActual('react-native-safe-area-context')
+
+  return {
+    ...actual,
+    useSafeAreaInsets: () => ({
+      bottom: 0,
+      left: mockLeftInset,
+      right: 0,
+      top: mockTopInset,
+    }),
+  }
+})
+
+// The screen root is the only padded ancestor of the scroll host; the wrapper
+// stays as the native first-frame bridge beside the cache-driven JS padding.
+const rootPadding = (edge: 'paddingLeft' | 'paddingTop'): number => {
+  const [scrollHost] =
+    screen.root?.queryAll(instance => SCROLL_HOST_TYPES.has(String(instance.type))) ?? []
+  let padding = 0
+  let current: null | TestInstance = scrollHost ?? null
+
+  while (current !== null) {
+    padding += StyleSheet.flatten(current.props.style)?.[edge] ?? 0
+    current = current.parent
+  }
+
+  return padding
+}
 const findRefreshControl = (element: TestInstance) => {
   let current: null | TestInstance = element
 
@@ -73,10 +122,22 @@ const createSection = () =>
 describe('<AdminSectionsScreen>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockTopInset = 24
+    mockLeftInset = 0
+    resetInsetsCacheForTests()
     mockFindAll.mockResolvedValue({
       count: 1,
       sections: [createSection()],
     })
+  })
+
+  test('leaves the safe-area padding to the inset-sync wrapper', async () => {
+    mockLeftInset = 8
+    const { getByText } = await renderWithProviders(<AdminSectionsScreen />)
+
+    expect(getByText('INSET_EDGES:top|left|right')).toBeTruthy()
+    expect(rootPadding('paddingTop')).toBe(0)
+    expect(rootPadding('paddingLeft')).toBe(0)
   })
 
   test('renders fetched sections with their badges', async () => {

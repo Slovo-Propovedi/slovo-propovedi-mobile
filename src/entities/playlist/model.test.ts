@@ -1,4 +1,4 @@
-import { playlistDataSchema, playlistsArraySchema } from './model'
+import { playlistDataSchema, playlistsArraySchema } from './lib/playlistDataSchema'
 
 const validSermon = {
   artist: 'Pastor John',
@@ -47,6 +47,44 @@ describe('playlistDataSchema', () => {
   test('throws on missing required field: sermons', () => {
     const { sermons: _, ...rest } = validPlaylist
     expect(() => playlistDataSchema.parse(rest)).toThrow()
+  })
+
+  test('parses the nested cover colors, blurhash and original dimensions', () => {
+    const result = playlistDataSchema.parse({
+      ...validPlaylist,
+      cover: {
+        blurhash: 'LEHV6nWB2yk8pyo0adR*.7kCMdnj',
+        bottomColor: '#112233',
+        imageHeight: 768,
+        imageWidth: 1024,
+        primaryColor: '#445566',
+      },
+    })
+
+    expect(result.cover).toEqual({
+      blurhash: 'LEHV6nWB2yk8pyo0adR*.7kCMdnj',
+      bottomColor: '#112233',
+      imageHeight: 768,
+      imageWidth: 1024,
+      primaryColor: '#445566',
+    })
+  })
+
+  test('keeps a legacy cover without a blurhash or dimensions valid', () => {
+    const result = playlistDataSchema.parse({
+      ...validPlaylist,
+      cover: { bottomColor: '#112233', primaryColor: '#445566' },
+    })
+
+    expect(result.cover?.blurhash).toBeUndefined()
+    expect(result.cover?.imageWidth).toBeUndefined()
+    expect(result.cover?.imageHeight).toBeUndefined()
+  })
+
+  test('keeps legacy playlists without a cover valid', () => {
+    const result = playlistDataSchema.parse(validPlaylist)
+
+    expect(result.cover).toBeUndefined()
   })
 })
 

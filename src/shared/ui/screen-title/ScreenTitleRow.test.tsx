@@ -13,6 +13,12 @@ describe('<ScreenTitleRow>', () => {
     expect(getByRole('header', { name: 'Слушать' })).toBeTruthy()
   })
 
+  test('forwards the host font-scale cap to the title', async () => {
+    const { getByRole } = await render(<ScreenTitleRow title='Поиск' maxFontSizeMultiplier={1.2} />)
+
+    expect(getByRole('header', { name: 'Поиск' }).props.maxFontSizeMultiplier).toBe(1.2)
+  })
+
   test('renders the actions slot next to the title', async () => {
     const { getByText } = await render(
       <ScreenTitleRow title='Ещё'>

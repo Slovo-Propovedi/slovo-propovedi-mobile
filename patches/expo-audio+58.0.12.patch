@@ -1,8 +1,148 @@
 diff --git a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioModule.kt b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioModule.kt
-index 6c81fce..c6fa935 100644
+index 6c81fce..7693bf8 100644
 --- a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioModule.kt
 +++ b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioModule.kt
-@@ -1013,8 +1013,11 @@ class AudioModule : Module() {
+@@ -8,8 +8,12 @@ import android.content.pm.PackageManager
+ import android.media.AudioAttributes
+ import android.media.AudioFocusRequest
+ import android.media.AudioManager
++import android.media.AudioRecordingConfiguration
++import android.media.MediaRecorder
+ import android.net.Uri
+ import android.os.Build
++import android.os.Handler
++import android.os.Looper
+ import android.util.Log
+ import androidx.core.content.ContextCompat
+ import androidx.core.net.toUri
+@@ -97,9 +101,18 @@ class AudioModule : Module() {
+       }
+       when (focusChange) {
+         AudioManager.AUDIOFOCUS_LOSS -> {
+-          releaseAudioFocus()
++          // PATCH(patch-package): permanent loss (phone call) must still auto-resume on
++          // focus regain - keep the request registered (no releaseAudioFocus, the listener
++          // stays alive for the later GAIN delivered when the call ends) and arm the
++          // resume intent the same way LOSS_TRANSIENT does, so the GAIN branch resumes
++          // playback. Upstream abandons focus and clears the intent here, which made
++          // resume-after-call impossible. Playables paused by the user before the call
++          // stay unarmed because only playing/buffering playables are armed.
++          focusAcquired = false
+           allPlayables.forEach { playable ->
+-            playable.isPaused = false
++            if (playable.isPlaying || playable.hasActivePlaybackIntent()) {
++              playable.isPaused = true
++            }
+             playable.pause()
+           }
+         }
+@@ -133,6 +146,13 @@ class AudioModule : Module() {
+         AudioManager.AUDIOFOCUS_GAIN -> {
+           focusAcquired = true
+ 
++          if (externalRecordingActive) {
++            // PATCH(patch-package): issue #157 - an unrelated focus regain while another app is
++            // recording must not resume playback over it; keep the resume intents armed, the
++            // recording-stop path (or a later GAIN) resumes them.
++            return@launch
++          }
++
+           if (shouldRefreshFocusOnGain) {
+             val playablesToResume = allPlayables.filter { it.shouldResumeAfterFocus() }.toList()
+             shouldRefreshFocusOnGain = false
+@@ -184,13 +204,57 @@ class AudioModule : Module() {
+     }
+   }
+ 
++  // PATCH(patch-package): issue #157 - starting a recording in another app never touches the
++  // focus stack, so no LOSS event pauses playback. Detect device-global mic capture and mirror
++  // the LOSS_TRANSIENT pause / GAIN resume semantics. Sources filtered to user content capture;
++  // voice recognition / assistant sources are excluded. Anonymized configs carry clientAudioSource.
++  private var externalRecordingActive = false
++  private val audioRecordingCallback = object : AudioManager.AudioRecordingCallback() {
++    override fun onRecordingConfigChanged(configs: MutableList<AudioRecordingConfiguration>) {
++      appContext.mainQueue.launch { handleExternalRecordingChange(isAnyExternalCaptureActive(configs)) }
++    }
++  }
++
++  private fun isAnyExternalCaptureActive(configs: List<AudioRecordingConfiguration>): Boolean =
++    configs.any {
++      it.clientAudioSource == MediaRecorder.AudioSource.MIC ||
++        it.clientAudioSource == MediaRecorder.AudioSource.VOICE_COMMUNICATION ||
++        it.clientAudioSource == MediaRecorder.AudioSource.CAMCORDER
++    }
++
++  private fun handleExternalRecordingChange(recordingStarted: Boolean) {
++    if (recordingStarted == externalRecordingActive) return
++    externalRecordingActive = recordingStarted
++    if (recordingStarted) {
++      // Mirror the AUDIOFOCUS_LOSS arm rule: a buffering playable (isPlaying == false,
++      // playWhenReady == true) must also arm its resume intent, or it bursts into the
++      // recording the moment buffering completes.
++      allPlayables.forEach { playable ->
++        if (playable.isPlaying || playable.hasActivePlaybackIntent()) {
++          playable.isPaused = true
++        }
++        playable.pause()
++      }
++    } else if (focusAcquired && audioEnabled && shouldPlayInSilentMode()) {
++      // If focus is held elsewhere (e.g. a call started during recording), keep the resume
++      // intent armed - the existing AUDIOFOCUS_GAIN branch resumes it later.
++      allPlayables.forEach { playable ->
++        if (playable.isPaused) {
++          playable.isPaused = false
++          playable.play()
++        }
++      }
++    }
++  }
++
+   private fun releaseAudioFocusIfUnused() {
+     if (!focusRequestRegistered || audioSessionActivityKeepers.isNotEmpty()) {
+       return
+     }
+ 
+     val focusIsStillNeeded = if (focusAcquired) {
+-      allPlayables.any { it.isPlaying || it.hasActivePlaybackIntent() }
++      // PATCH(patch-package): issue #157 - resume intents armed by the external-recording pause must hold the focus request registered, or the recording-stop resume loses its focusAcquired precondition and no GAIN ever arrives (no-focus recorders).
++      allPlayables.any { it.isPlaying || it.hasActivePlaybackIntent() || it.isPaused }
+     } else {
+       allPlayables.any { it.shouldResumeAfterFocus() }
+     }
+@@ -393,6 +457,13 @@ class AudioModule : Module() {
+     OnCreate {
+       audioManager = appContext.reactContext?.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+       context.registerReceiver(ringerModeReceiver, IntentFilter(AudioManager.RINGER_MODE_CHANGED_ACTION))
++      // PATCH(patch-package): issue #157 - register the device-global recording callback
++      // (see audioRecordingCallback above). Handler on the main looper per API contract;
++      // the callback itself re-dispatches through appContext.mainQueue.
++      audioManager.registerAudioRecordingCallback(audioRecordingCallback, Handler(Looper.getMainLooper()))
++      // Initial sync: a recording may already be active before registration (snapshot only,
++      // no pause action - nothing is playing at module init).
++      externalRecordingActive = isAnyExternalCaptureActive(audioManager.activeRecordingConfigurations)
+     }
+ 
+     AsyncFunction("setAudioModeAsync") { mode: AudioMode ->
+@@ -401,6 +472,10 @@ class AudioModule : Module() {
+       interruptionMode = mode.interruptionMode ?: previousInterruptionMode
+       playsInSilentMode = mode.playsInSilentMode
+       updatePlaySoundThroughEarpiece(mode.shouldRouteThroughEarpiece ?: false)
++      // PATCH(patch-package): upstream never assigned this field, so the restore branch in
++      // updatePlaySoundThroughEarpiece could not see the previous routing state. Track it
++      // AFTER the call - the function needs the PREVIOUS value to restore normal routing.
++      shouldRouteThroughEarpiece = mode.shouldRouteThroughEarpiece ?: false
+       allowsBackgroundRecording = mode.allowsBackgroundRecording
+ 
+       recorders.values.forEach { recorder ->
+@@ -522,6 +597,7 @@ class AudioModule : Module() {
+ 
+     OnDestroy {
+       context.unregisterReceiver(ringerModeReceiver)
++      audioManager.unregisterAudioRecordingCallback(audioRecordingCallback)
+       GlobalScope.launch(Dispatchers.Main) {
+         audioSessionActivityKeepers.clear()
+         releaseAudioFocus()
+@@ -1013,8 +1089,11 @@ class AudioModule : Module() {
          }
        }
  
@@ -15,8 +155,49 @@ index 6c81fce..c6fa935 100644
        }.set { playlist, mode: LoopMode ->
          runOnMain {
            playlist.loopMode = mode
+@@ -1035,7 +1114,11 @@ class AudioModule : Module() {
+ 
+       Function("pause") { playlist: AudioPlaylist ->
+         runOnMain {
+-          playlist.isPaused = false
++          // PATCH(patch-package): keep a system-armed focus-resume intent (isPaused=true
++          // set by the LOSS/LOSS_TRANSIENT focus branches). The JS auto-pause that follows
++          // a system interruption must not clear it, or the GAIN branch (call end) can
++          // never resume playback. User pauses never have the intent armed, so no
++          // spurious resume is possible.
+           playlist.ref.pause()
+           releaseAudioFocusIfUnused()
+         }
+@@ -1179,12 +1262,22 @@ class AudioModule : Module() {
+ 
+   @Suppress("DEPRECATION")
+   private fun updatePlaySoundThroughEarpiece(playThroughEarpiece: Boolean) {
+-    audioManager.mode = if (playThroughEarpiece) {
+-      AudioManager.MODE_IN_COMMUNICATION
+-    } else {
+-      AudioManager.MODE_NORMAL
++    // PATCH(patch-package): no-op re-asserts and stop forcing the global speakerphone
++    // on for plain media playback. Upstream ran this on every setAudioModeAsync and
++    // with earpiece routing disabled it still called setSpeakerphoneOn(true),
++    // churning the system communication route on every foreground re-assert
++    // (observed: setCommunicationRouteForClient + speaker/earpiece flapping right
++    // after each requestAudioFocus). Touch the call-audio bus only when earpiece
++    // routing is actually enabled, and restore normal mode when leaving it.
++    if (!playThroughEarpiece) {
++      if (shouldRouteThroughEarpiece) {
++        audioManager.mode = AudioManager.MODE_NORMAL
++        audioManager.setSpeakerphoneOn(false)
++      }
++      return
+     }
+-    audioManager.setSpeakerphoneOn(!playThroughEarpiece)
++    audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
++    audioManager.setSpeakerphoneOn(false)
+   }
+ 
+   private fun retrieveStreamType(uri: Uri): Int = Util.inferContentType(uri)
 diff --git a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioPlaylist.kt b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioPlaylist.kt
-index bf3f9c5..056a132 100644
+index bf3f9c5..3bb7f26 100644
 --- a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioPlaylist.kt
 +++ b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioPlaylist.kt
 @@ -39,6 +39,9 @@ class AudioPlaylist(
@@ -29,7 +210,7 @@ index bf3f9c5..056a132 100644
  
    override var isActiveForLockScreen = false
    override var metadata: Metadata? = null
-@@ -100,10 +103,22 @@ class AudioPlaylist(
+@@ -100,6 +103,11 @@ class AudioPlaylist(
    override fun onMediaItemChanged(mediaItem: MediaItem?, reason: Int) {
      val currentIndex = ref.currentMediaItemIndex
      if (currentIndex != previousMediaItemIndex) {
@@ -41,18 +222,7 @@ index bf3f9c5..056a132 100644
        emitTrackChanged(previousMediaItemIndex, currentIndex)
        previousMediaItemIndex = currentIndex
      }
-     sendStatusUpdate()
-+    // PATCH(patch-package): rebuild the lock-screen session after a seamless AUTO
-+    // transition so PlaybackState (seekbar position) is re-published from the live
-+    // player; without it the notification seekbar continues from the previous
-+    // track's end (issue #149). Manual next/prev go through seekTo and are unaffected.
-+    if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
-+      serviceConnection.playbackServiceBinder?.service?.reassertSessionForPlayable(this)
-+    }
-   }
- 
-   override fun onPlayerError(error: PlaybackException) {
-@@ -232,7 +247,10 @@ class AudioPlaylist(
+@@ -232,7 +240,10 @@ class AudioPlaylist(
        "muted" to isMuted,
        "volume" to ref.volume,
        "loop" to loopMode.value,
@@ -64,7 +234,7 @@ index bf3f9c5..056a132 100644
      )
    }
  
-@@ -241,7 +259,8 @@ class AudioPlaylist(
+@@ -241,7 +252,8 @@ class AudioPlaylist(
        TRACK_CHANGED,
        mapOf(
          "previousIndex" to previousIndex,
@@ -75,7 +245,7 @@ index bf3f9c5..056a132 100644
      )
      sendStatusUpdate()
 diff --git a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
-index 53c36f7..2539c6b 100644
+index 53c36f7..d806fba 100644
 --- a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
 +++ b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
 @@ -490,7 +490,9 @@ class AudioControlsService : MediaSessionService() {
@@ -89,41 +259,108 @@ index 53c36f7..2539c6b 100644
    }
  
    private fun clearSessionInternal() {
-@@ -534,8 +536,12 @@ class AudioControlsService : MediaSessionService() {
-       sessionMetadataPlayer = null
+@@ -530,27 +532,59 @@ class AudioControlsService : MediaSessionService() {
+       currentOptions = options
+       updateArtwork(metadata, postUpdate = false)
+ 
+-      mediaSession?.release()
+-      sessionMetadataPlayer = null
++      // PATCH(patch-package): the whole swap runs inside the main-queue lambda, so
++      // onGetSession never observes a null session. The previous rebuild released the
++      // session on the calling thread before this async rebuild, and MediaSessionService
++      // drops its foreground state once it is left without a registered session - which
++      // is what froze playback a few seconds after every background auto-advance
++      // (issue #149 follow-up) while the notification still reported "playing".
        appContext?.mainQueue?.launch {
          val context = appContext?.reactContext ?: return@launch
 -        val sessionPlayer = MetadataInjectingPlayer(resolveSessionPlayer(playable, options)).apply {
 -          updateMetadata(metadata)
++        val previousServiceSession = mediaSession
++        val previousPlayableSession = playable.mediaSession
 +        // PATCH(patch-package): read the fields at rebuild time, not the captured
 +        // parameters — a JS updateLockScreenMetadata may have landed between the
-+        // release and this rebuild, and currentMetadata is then the fresh track
++        // request and this rebuild, and currentMetadata is then the fresh track
 +        // (issue #149 follow-up).
 +        val sessionPlayer = MetadataInjectingPlayer(resolveSessionPlayer(playable, currentOptions)).apply {
 +          updateMetadata(currentMetadata)
          }
++        // A fresh wrapper has a unique identity hash, so the rebuilt session id differs
++        // from the id still registered by the previous session - MediaSessionService
++        // rejects two registered sessions with the same id.
          val session = MediaSession.Builder(context, sessionPlayer)
-           .setId("ExpoAudioLockScreenSession_${playable.player.hashCode()}")
-@@ -557,6 +563,19 @@ class AudioControlsService : MediaSessionService() {
-     }
-   }
+-          .setId("ExpoAudioLockScreenSession_${playable.player.hashCode()}")
++          .setId("ExpoAudioLockScreenSession_${System.identityHashCode(sessionPlayer)}")
+           .setCallback(AudioMediaSessionCallback(this@AudioControlsService))
+           .build()
  
-+  // PATCH(patch-package): after a seamless AUTO media-item transition the session keeps
-+  // publishing the previous item's end PlaybackState, so SystemUI extrapolates the
-+  // notification seekbar into the new track (issue #149); metadata/timeline still
-+  // refresh, position does not. Rebuilding the session (same path as the foreground
-+  // re-assert through setPlayableOptions) is the proven way to re-publish PlaybackState:
-+  // it is background-safe here because the service is already a foreground service and
-+  // this path posts with startInForeground = false (plain notify, no FGS start).
-+  fun reassertSessionForPlayable(playable: LockScreenPlayable) {
-+    if (playable == currentPlayable) {
-+      setPlayableOptions(playable, currentMetadata, currentOptions)
-+    }
-+  }
+-        playable.mediaSession.release()
+-        playable.mediaSession = session
++        // Register the replacement first: the service keeps a session at every moment,
++        // and a rejected add leaves the working session untouched.
++        try {
++          addSession(session)
++        } catch (e: RuntimeException) {
++          appContext?.jsLogger?.warn(
++            getPlaybackServiceErrorMessage("Failed to add the rebuilt expo-audio lock screen session"),
++            e
++          )
++          session.release()
++          return@launch
++        }
+ 
+-        addSession(session)
+         mediaSession = session
++        playable.mediaSession = session
+         sessionMetadataPlayer = sessionPlayer
+ 
+         updateSessionCustomLayout(playable.player.isPlaying)
+         postOrStartForegroundNotification(startInForeground = false)
 +
-   fun unregisterPlayable() {
-     clearSessionInternal()
-   }
++        // Only now is the superseded session released (release() is idempotent, so the
++        // service and playable holding the same instance is harmless).
++        if (previousServiceSession != null && previousServiceSession !== session) {
++          previousServiceSession.release()
++        }
++        if (previousPlayableSession !== session && previousPlayableSession !== previousServiceSession) {
++          previousPlayableSession.release()
++        }
+       }
+     } else {
+       setActivePlayableInternal(playable, metadata, options)
+diff --git a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/MetadataInjectingPlayer.kt b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/MetadataInjectingPlayer.kt
+index 18203a3..31dfff8 100644
+--- a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/MetadataInjectingPlayer.kt
++++ b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/MetadataInjectingPlayer.kt
+@@ -58,6 +58,29 @@ internal class MetadataInjectingPlayer(
+     injectedMetadata = metadata
+     val newMetadata = mediaMetadata
+ 
++    // PATCH(patch-package): re-publish the platform playback state alongside the
++    // metadata. After a seamless auto-advance Media3 does not re-dispatch
++    // PlaybackStateCompat (its metadata path never touches it), so the notification
++    // seekbar keeps extrapolating from the previous track's end. A synthetic
++    // onPlaybackStateChanged re-anchors it: MediaSessionLegacyStub re-reads the live
++    // player position unconditionally (no dedup). Must run on the application looper
++    // (guarded above), same trade-off as the metadata dispatch: registered listeners
++    // receive a callback with unchanged values.
++    val playbackState = getPlaybackState()
++    val playbackStateEvents = Player.Events(
++      FlagSet.Builder()
++        .add(Player.EVENT_PLAYBACK_STATE_CHANGED)
++        .build()
++    )
++    val playbackStateListeners = synchronized(listeners) { listeners.keys.toList() }
++
++    playbackStateListeners.forEach {
++      it.onPlaybackStateChanged(playbackState)
++    }
++    playbackStateListeners.forEach {
++      it.onEvents(this, playbackStateEvents)
++    }
++
+     if (previousMetadata == newMetadata) {
+       return
+     }
 diff --git a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/SeekInterval.kt b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/SeekInterval.kt
 index 2280c80..d32facf 100644
 --- a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/SeekInterval.kt
@@ -139,10 +376,10 @@ index 2280c80..d32facf 100644
    return (resolved * 1000).toLong().coerceAtLeast(MIN_SEEK_INTERVAL_MS)
  }
 diff --git a/node_modules/expo-audio/build/Audio.types.d.ts b/node_modules/expo-audio/build/Audio.types.d.ts
-index 332b0c2..b657232 100644
+index 332b0c2..b5d21f6 100644
 --- a/node_modules/expo-audio/build/Audio.types.d.ts
 +++ b/node_modules/expo-audio/build/Audio.types.d.ts
-@@ -739,4 +739,9 @@ export type AudioPlaylistStatus = {
+@@ -739,4 +739,21 @@ export type AudioPlaylistStatus = {
      loop: AudioPlaylistLoopMode;
      /** Whether the current track just finished playing. */
      didJustFinish: boolean;
@@ -151,6 +388,18 @@ index 332b0c2..b657232 100644
 +     * PATCH(patch-package): absent on binaries built without the patch.
 +     */
 +    autoAdvanceCount?: number;
++    /**
++     * Playback failure attached to the status that carries the native error edge.
++     * The payload is the nested `{ message, code }` map emitted by the Android
++     * player listener; regular statuses do not carry the key at all.
++     * PATCH(patch-package): absent on binaries built without the patch.
++     */
++    error?: {
++        /** `PlaybackException.message`. */
++        message: null | string;
++        /** `PlaybackException.errorCode`. */
++        code: number;
++    } | null;
  };
 diff --git a/node_modules/expo-audio/build/AudioModule.types.d.ts b/node_modules/expo-audio/build/AudioModule.types.d.ts
 index 0d63c9b..8bcb380 100644
@@ -219,10 +468,10 @@ index 38e158f..d82cf56 100644
        }
      }
 diff --git a/node_modules/expo-audio/src/Audio.types.ts b/node_modules/expo-audio/src/Audio.types.ts
-index fe5f5c3..016d211 100644
+index fe5f5c3..d62af35 100644
 --- a/node_modules/expo-audio/src/Audio.types.ts
 +++ b/node_modules/expo-audio/src/Audio.types.ts
-@@ -791,4 +791,9 @@ export type AudioPlaylistStatus = {
+@@ -791,4 +791,21 @@ export type AudioPlaylistStatus = {
    loop: AudioPlaylistLoopMode;
    /** Whether the current track just finished playing. */
    didJustFinish: boolean;
@@ -231,6 +480,18 @@ index fe5f5c3..016d211 100644
 +   * PATCH(patch-package): absent on binaries built without the patch.
 +   */
 +  autoAdvanceCount?: number;
++  /**
++   * Playback failure attached to the status that carries the native error edge.
++   * The payload is the nested `{ message, code }` map emitted by the Android
++   * player listener; regular statuses do not carry the key at all.
++   * PATCH(patch-package): absent on binaries built without the patch.
++   */
++  error?: {
++    /** `PlaybackException.message`. */
++    message: null | string;
++    /** `PlaybackException.errorCode`. */
++    code: number;
++  } | null;
  };
 diff --git a/node_modules/expo-audio/src/AudioModule.types.ts b/node_modules/expo-audio/src/AudioModule.types.ts
 index 3194a8e..ba467a6 100644

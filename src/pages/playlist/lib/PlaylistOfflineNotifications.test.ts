@@ -15,6 +15,8 @@ import {
 import { ensurePlaylistNotificationChannels } from './playlistChannelIds'
 import { playlistOfflineNotifications } from './PlaylistOfflineNotifications'
 
+const PLAYLIST_CACHE_CHANNEL = 'playlist-cache'
+
 jest.mock('shared/lib/notifications', () => ({
   hideNotification: jest.fn().mockResolvedValue(undefined),
   requestPermissions: jest.fn().mockResolvedValue(true),
@@ -44,7 +46,7 @@ describe('PlaylistOfflineNotifications channel routing', () => {
         title: CACHING_TITLE,
       },
       FIXED_NOTIFICATION_ID,
-      'playlist-cache',
+      PLAYLIST_CACHE_CHANNEL,
       SILENT_CHANNEL_ID,
     )
   })
@@ -59,7 +61,7 @@ describe('PlaylistOfflineNotifications channel routing', () => {
         title: CACHING_TITLE,
       },
       FIXED_NOTIFICATION_ID,
-      'playlist-cache',
+      PLAYLIST_CACHE_CHANNEL,
       SILENT_CHANNEL_ID,
     )
   })
@@ -74,7 +76,7 @@ describe('PlaylistOfflineNotifications channel routing', () => {
         title: COMPLETION_TITLE,
       },
       FIXED_NOTIFICATION_ID,
-      'playlist-cache',
+      PLAYLIST_CACHE_CHANNEL,
       ALERT_CHANNEL_ID,
     )
   })
@@ -93,7 +95,7 @@ describe('PlaylistOfflineNotifications channel routing', () => {
         title: ERROR_TITLE,
       },
       FIXED_NOTIFICATION_ID,
-      'playlist-cache',
+      PLAYLIST_CACHE_CHANNEL,
       ALERT_CHANNEL_ID,
     )
   })

@@ -1,5 +1,8 @@
 import { type OnboardingScenario } from '../scenarios'
 
+const BACKUP_TITLE = 'Резервное копирование'
+const SETTINGS_ITEM_TARGET_ID = 'more.settings-item'
+
 export const backupScenario: OnboardingScenario = {
   description: 'Копии, автосинхронизация, папка',
   globalFallback: true,
@@ -9,7 +12,7 @@ export const backupScenario: OnboardingScenario = {
   steps: [
     {
       text: 'Сейчас покажем, где включается резервное копирование: тапнем по табу «Ещё», затем по пункту «Настройки». Нажмите «Далее».',
-      title: 'Резервное копирование',
+      title: BACKUP_TITLE,
     },
     {
       // Entry transition: blinks the «Ещё» tab and navigates there (auto-skipped when
@@ -28,17 +31,17 @@ export const backupScenario: OnboardingScenario = {
     },
     {
       route: '/more',
-      tapTargetId: 'more.settings-item',
-      targetId: 'more.settings-item',
+      tapTargetId: SETTINGS_ITEM_TARGET_ID,
+      targetId: SETTINGS_ITEM_TARGET_ID,
       text: 'Открываем настройки.',
       title: 'Настройки',
     },
     {
       route: '/settings',
-      tapTargetId: 'more.settings-item',
+      tapTargetId: SETTINGS_ITEM_TARGET_ID,
       targetId: 'settings.backup',
       text: 'Секция резервного копирования: плейлисты, история и настройки сохраняются в файл, который можно переносить между устройствами.',
-      title: 'Резервное копирование',
+      title: BACKUP_TITLE,
     },
     {
       skipIfMissing: true,
@@ -63,5 +66,5 @@ export const backupScenario: OnboardingScenario = {
       title: 'Автосинхронизация',
     },
   ],
-  title: 'Резервное копирование',
+  title: BACKUP_TITLE,
 }

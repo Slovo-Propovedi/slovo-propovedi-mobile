@@ -5,8 +5,9 @@ import {
   type PlaylistListItemData,
   PlaylistListSeparator,
 } from 'widgets/playlist-list'
-import { LIST_ITEM_CARD_ARTWORK_SIZE } from 'entities/list-item'
+import { getListItemCardArtworkSize } from 'entities/list-item'
 import { type LocalPlaylistData } from 'entities/playlist'
+import { useLayoutBaseWidth } from 'shared/ui/layout'
 import { INDENTS, useTheme } from 'shared/ui/theme'
 import { MyPlaylistsCreateRow } from './MyPlaylistsCreateRow'
 import { MyPlaylistsMarkerAvatar } from './MyPlaylistsMarkerAvatar'
@@ -32,13 +33,14 @@ export const MyPlaylistsNormalView = ({
   orderedRest: LocalPlaylistData[]
 }) => {
   const { currentTheme } = useTheme()
+  const baseWidth = useLayoutBaseWidth()
 
   const favoritesItem: PlaylistListItemData | undefined = favorites
     ? {
         ...favorites,
         artworkNode: (
           <MyPlaylistsMarkerAvatar
-            size={LIST_ITEM_CARD_ARTWORK_SIZE}
+            size={getListItemCardArtworkSize(baseWidth)}
             renderIcon={iconSize => (
               <Ionicons size={iconSize} name={HEART_ICON} color={currentTheme.primary} />
             )}

@@ -4,11 +4,12 @@ import { StyleSheet } from 'react-native'
 import { type TestInstance } from 'test-renderer'
 import { sermonsMocks } from 'shared/api/generated'
 import { renderWithProviders } from 'shared/mocks'
-import { TAB_BAR_ISLAND_HEIGHT } from 'shared/ui/layout'
+import { TAB_BAR_ISLAND_HEIGHT_EXPANDED } from 'shared/ui/layout'
 import { INDENTS } from 'shared/ui/theme'
 import { searchQueryAtom } from '../model'
 import { distinctValuesAtom } from '../model-distinctValues'
 import { SearchBar } from './SearchBar'
+import { SearchSuggestions } from './SearchSuggestions'
 
 // Jest hoists mock factories above imports, so the factory may only reference
 // `mock`-prefixed bindings. This alias keeps the namespace import intact.
@@ -29,8 +30,9 @@ jest.mock('shared/api', () => ({
 
 const SEARCH_PLACEHOLDER = 'Проповеди, проповедники, название книги'
 const IVAN_ZLATOUST = 'Иван Златоуст'
+const IOANN_KRONSHTADTSKY = 'Иоанн Кронштадтский'
 const DISTINCT_VALUES = sermonsMocks.getSermonControllerGetDistinctValuesResponseMock({
-  artists: [IVAN_ZLATOUST, 'Иоанн Кронштадтский'],
+  artists: [IVAN_ZLATOUST, IOANN_KRONSHTADTSKY],
   books: ['Матфея', 'Иоанна'],
 })
 
@@ -67,7 +69,7 @@ describe('<SearchBar> suggestions', () => {
 
     expect(getByText(IVAN_ZLATOUST)).toBeTruthy()
     expect(getByText('проповедник')).toBeTruthy()
-    expect(queryByText('Иоанн Кронштадтский')).toBeNull()
+    expect(queryByText(IOANN_KRONSHTADTSKY)).toBeNull()
   })
 
   test('opens the dropdown upward, above the bottom search pill', async () => {
@@ -80,7 +82,7 @@ describe('<SearchBar> suggestions', () => {
     const dropdown = findScrollAncestor(getByText(IVAN_ZLATOUST))
     const dropdownStyle = StyleSheet.flatten(dropdown.props.style)
 
-    expect(dropdownStyle.bottom).toBe(TAB_BAR_ISLAND_HEIGHT + INDENTS.low)
+    expect(dropdownStyle.bottom).toBe(TAB_BAR_ISLAND_HEIGHT_EXPANDED + INDENTS.low)
     expect(dropdownStyle.top).toBeUndefined()
   })
 
@@ -156,5 +158,61 @@ describe('<SearchBar> suggestions', () => {
     await fireEvent.press(getByRole('button', { name: /Иван Златоуст/ }))
 
     expect(queryByRole('button', { name: /Иван Златоуст/ })).toBeNull()
+  })
+})
+
+const SUGGESTION_SEPARATOR_TEST_ID = 'suggestion-separator'
+
+describe('<SearchSuggestions> list variant', () => {
+  const renderList = async (query: string, onSelect = jest.fn()) => {
+    const ctx = createCtx()
+    distinctValuesAtom(ctx, DISTINCT_VALUES)
+    const result = await renderWithProviders(
+      <SearchSuggestions query={query} variant='list' onSelect={onSelect} />,
+      { ctx },
+    )
+
+    return { ...result, onSelect }
+  }
+
+  test('renders the matching values and category captions', async () => {
+    const { getByText, queryByText } = await renderList('иван')
+
+    expect(getByText(IVAN_ZLATOUST)).toBeTruthy()
+    expect(getByText('проповедник')).toBeTruthy()
+    expect(queryByText(IOANN_KRONSHTADTSKY)).toBeNull()
+  })
+
+  test('caps the list height and keeps taps from dismissing the keyboard', async () => {
+    const { getByText } = await renderList('иван')
+    const list = findScrollAncestor(getByText(IVAN_ZLATOUST))
+
+    expect(StyleSheet.flatten(list.props.style).maxHeight).toBe(240)
+    expect(list.props.keyboardShouldPersistTaps).toBe('handled')
+    expect(list.props.keyboardDismissMode).toBe('on-drag')
+  })
+
+  test('lays the rows out in flow without the popup chrome', async () => {
+    const { getByText } = await renderList('иван')
+    const listStyle = StyleSheet.flatten(findScrollAncestor(getByText(IVAN_ZLATOUST)).props.style)
+
+    expect(listStyle.position).toBeUndefined()
+    expect(listStyle.boxShadow).toBeUndefined()
+    expect(listStyle.elevation).toBeUndefined()
+    expect(listStyle.backgroundColor).toBeUndefined()
+  })
+
+  test('separates consecutive rows with hairline dividers', async () => {
+    const { getAllByTestId } = await renderList('и')
+
+    expect(getAllByTestId(SUGGESTION_SEPARATOR_TEST_ID)).toHaveLength(2)
+  })
+
+  test('reports the tapped suggestion to the caller', async () => {
+    const { getByRole, onSelect } = await renderList('иван')
+
+    await fireEvent.press(getByRole('button', { name: /Иван Златоуст/ }))
+
+    expect(onSelect).toHaveBeenCalledWith({ category: 'artist', value: IVAN_ZLATOUST })
   })
 })

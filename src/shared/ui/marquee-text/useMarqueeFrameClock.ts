@@ -1,23 +1,23 @@
-/* eslint-disable react-hooks/immutability -- Reanimated shared values are intentionally mutated in frame worklets and reset effects */
-import { useCallback, useEffect } from 'react'
+/* eslint-disable react-hooks/immutability -- Reanimated shared values are intentionally mutated in frame worklets */
+import { useCallback } from 'react'
 import {
   type FrameInfo,
   type SharedValue,
   useFrameCallback,
   useSharedValue,
 } from 'react-native-reanimated'
-import { type MarqueeCycle, publishMarqueePhase, resetMarqueeCycle } from './marquee-cycle'
-import { getMarqueeFrameStep } from './marquee-frame-step'
-
-// Upper bound on a single frame delta: a resumed/backgrounded app reports a
-// multi-second `timeSincePreviousFrame` that would otherwise teleport the row.
-const MAX_FRAME_DELTA_MS = 100
+import { applyMarqueeFrame } from './apply-marquee-frame'
+import { type MarqueeCycle, resetMarqueeCycle } from './marquee-cycle'
+import { useMarqueeClockLifecycle } from './useMarqueeClockLifecycle'
 
 interface MarqueeFrameClockParams {
   autoStart: boolean
   containerWidth: SharedValue<number>
+  /** The leader this row follows, if any. Its overflow parks this row's own clock. */
+  followCycle?: MarqueeCycle
   marqueeArmed: SharedValue<boolean>
   needsMarquee: SharedValue<boolean>
+  /** JS-confirmed own overflow: only overflowing rows activate the frame callback. */
   needsRepeat: boolean
   /** Publishes this row's scroll phase for synced followers (mini-player subtitle). */
   publishCycle?: MarqueeCycle
@@ -36,6 +36,7 @@ interface MarqueeFrameClockParams {
 export const useMarqueeFrameClock = ({
   autoStart,
   containerWidth,
+  followCycle,
   marqueeArmed,
   needsMarquee,
   needsRepeat,
@@ -57,57 +58,46 @@ export const useMarqueeFrameClock = ({
   const handleFrame = useCallback(
     (frameInfo: FrameInfo) => {
       'worklet'
-      if (!needsMarquee.value || !marqueeArmed.value || clockPaused.value) return
-
-      const step = getMarqueeFrameStep({
-        containerWidth: containerWidth.value,
-        cycleElapsed: cycleElapsed.value,
-        delta: Math.min(frameInfo.timeSincePreviousFrame ?? 0, MAX_FRAME_DELTA_MS),
-        partnerLoopDistance: publishCycle?.partnerLoopDistance.value ?? 0,
-        textWidth: textWidth.value,
-      })
-
-      if (!step) {
-        translateX.value = 0
-        return
-      }
-
-      translateX.value = step.translateX
-      cycleElapsed.value = step.cycleElapsed
-
-      // The pause → scroll transition is the cycle start followers subscribe to.
-      publishMarqueePhase(
+      applyMarqueeFrame({
+        clockPaused,
+        containerWidth,
+        cycleElapsed,
+        delta: frameInfo.timeSincePreviousFrame,
+        followCycle,
+        marqueeArmed,
+        needsMarquee,
         publishCycle,
-        step.scrollElapsed,
-        step.scrollMs,
-        step.msPerPx,
-        step.started,
-      )
+        textWidth,
+        translateX,
+      })
     },
-    [publishCycle],
+    [
+      clockPaused,
+      containerWidth,
+      cycleElapsed,
+      followCycle,
+      marqueeArmed,
+      needsMarquee,
+      publishCycle,
+      textWidth,
+      translateX,
+    ],
   )
 
   const frameCallback = useFrameCallback(handleFrame, false)
 
-  // JS-side lifecycle: only overflowing rows activate the frame callback, so a
-  // fitting title keeps the clock fully stopped. Drag pauses flip `clockPaused`
-  // on the UI thread instead, avoiding a worklet -> JS hop per gesture.
-  useEffect(() => {
-    frameCallback.setActive(needsRepeat)
-    // A row that stops overflowing publishes no phase: followers return to rest
-    // instead of freezing mid-pass at the leader's last offset.
-    if (!needsRepeat) resetMarqueeCycle(publishCycle)
-    return () => frameCallback.setActive(false)
-  }, [frameCallback, needsRepeat, publishCycle])
-
-  useEffect(() => {
-    translateX.value = 0
-    startX.value = 0
-    marqueeArmed.value = autoStart
-    cycleElapsed.value = 0
-    clockPaused.value = !autoStart
-    resetMarqueeCycle(publishCycle)
-  }, [text, autoStart, publishCycle])
+  useMarqueeClockLifecycle({
+    autoStart,
+    clockPaused,
+    cycleElapsed,
+    frameCallback,
+    marqueeArmed,
+    needsRepeat,
+    publishCycle,
+    startX,
+    text,
+    translateX,
+  })
 
   // Stable identity (reads shared values only): lets `marquee-text.tsx`
   // memoize the pan gesture once per instance instead of rebuilding it.
@@ -124,7 +114,7 @@ export const useMarqueeFrameClock = ({
     cycleElapsed.value = 0
     translateX.value = 0
     clockPaused.value = false
-  }, [publishCycle])
+  }, [clockPaused, cycleElapsed, marqueeArmed, needsMarquee, publishCycle, translateX])
 
   return { clockPaused, frameCallback, startIdleMarquee }
 }

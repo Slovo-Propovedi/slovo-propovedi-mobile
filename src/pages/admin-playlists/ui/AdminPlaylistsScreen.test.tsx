@@ -1,7 +1,9 @@
-import { act, fireEvent, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
 import { type TestInstance } from 'test-renderer'
 import { playlistsMocks } from 'shared/api/generated'
 import { renderWithProviders } from 'shared/mocks'
+import { resetInsetsCacheForTests } from 'shared/ui/layout'
 import { AdminPlaylistsScreen } from './AdminPlaylistsScreen'
 
 // MarqueeText renders the title twice (visible + measurer), so a single-Text
@@ -35,8 +37,56 @@ jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush }),
 }))
 
+jest.mock('shared/ui/inset-sync', () => {
+  const actual = jest.requireActual('shared/ui/inset-sync')
+  const { Text } = jest.requireActual('react-native')
+
+  return {
+    ...actual,
+    InsetSyncView: ({ children, edges }: { children: React.ReactNode; edges?: string[] }) => (
+      <>
+        <Text>{`INSET_EDGES:${(edges ?? []).join('|')}`}</Text>
+        {children}
+      </>
+    ),
+  }
+})
+
 const SCROLL_HOST_TYPES = new Set(['RCTScrollView', 'ScrollView'])
 const CREATE_BUTTON_LABEL = 'Создать плейлист'
+
+let mockTopInset = 24
+let mockLeftInset = 0
+
+jest.mock('react-native-safe-area-context', () => {
+  const actual = jest.requireActual('react-native-safe-area-context')
+
+  return {
+    ...actual,
+    useSafeAreaInsets: () => ({
+      bottom: 0,
+      left: mockLeftInset,
+      right: 0,
+      top: mockTopInset,
+    }),
+  }
+})
+
+// The screen root is the only padded ancestor of the scroll host; the wrapper
+// stays as the native first-frame bridge beside the cache-driven JS padding.
+const rootPadding = (edge: 'paddingLeft' | 'paddingTop'): number => {
+  const [scrollHost] =
+    screen.root?.queryAll(instance => SCROLL_HOST_TYPES.has(String(instance.type))) ?? []
+  let padding = 0
+  let current: null | TestInstance = scrollHost ?? null
+
+  while (current !== null) {
+    padding += StyleSheet.flatten(current.props.style)?.[edge] ?? 0
+    current = current.parent
+  }
+
+  return padding
+}
 
 const findRefreshControl = (element: TestInstance) => {
   let current: null | TestInstance = element
@@ -52,6 +102,20 @@ const findRefreshControl = (element: TestInstance) => {
 describe('<AdminPlaylistsScreen>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockTopInset = 24
+    mockLeftInset = 0
+    resetInsetsCacheForTests()
+  })
+
+  test('leaves the safe-area padding to the inset-sync wrapper', async () => {
+    mockFindAll.mockResolvedValue({ count: 0, playlists: [] })
+    mockLeftInset = 8
+
+    const { getByText } = await renderWithProviders(<AdminPlaylistsScreen />)
+
+    expect(getByText('INSET_EDGES:top|left|right')).toBeTruthy()
+    expect(rootPadding('paddingTop')).toBe(0)
+    expect(rootPadding('paddingLeft')).toBe(0)
   })
 
   test('renders playlists with sermon and section counters', async () => {
@@ -59,6 +123,7 @@ describe('<AdminPlaylistsScreen>', () => {
       playlists: [
         {
           artwork: 'cover',
+          cover: null,
           createdAt: '2024-01-01T12:00:00',
           description: 'Описание',
           id: 'p1',
@@ -82,6 +147,7 @@ describe('<AdminPlaylistsScreen>', () => {
         playlists: [
           {
             artwork: 'cover',
+            cover: null,
             createdAt: '2024-01-01T00:00:00Z',
             description: 'Описание',
             id: 'p1',
@@ -139,18 +205,25 @@ describe('<AdminPlaylistsScreen>', () => {
       <AdminPlaylistsScreen />,
     )
 
+    // Async queries are awaited OUTSIDE act: RNTL's `findBy*` disables
+    // IS_REACT_ACT_ENVIRONMENT for its whole run while an enclosing act still
+    // holds React's act queue open, so an update landing in that window is
+    // reported as an act race.
+    const currentSort = await findByText('По дате')
     await act(async () => {
-      await fireEvent.press(await findByText('По дате'))
+      await fireEvent.press(currentSort)
     })
+
+    const titleOption = (await findAllByText('По названию'))[0]
     await act(async () => {
-      await fireEvent.press((await findAllByText('По названию'))[0])
+      await fireEvent.press(titleOption)
     })
 
     await waitFor(() =>
       expect(mockFindAll).toHaveBeenLastCalledWith(expect.objectContaining({ sort: 'title' })),
     )
 
-    unmount()
+    await unmount()
   })
 
   test('reloads the first page when pulled to refresh', async () => {

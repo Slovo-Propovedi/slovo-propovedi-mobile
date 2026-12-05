@@ -54,7 +54,6 @@ const config: KnipConfig = {
   // would always read as unused.
   ignoreDependencies: [
     '@feature-sliced/steiger-plugin', // steiger.config.ts — FSD rule set
-    'expo-splash-screen', // app.config.ts plugins[] — splash screen config
     'ts-node', // jest loads jest.config.ts (TypeScript) through ts-node at runtime — implicit, not imported
     'xml-js', // FB2 parsing for the Read tab
   ],

@@ -4,11 +4,14 @@ import { GestureDetector, type GestureType } from 'react-native-gesture-handler'
 import { type AnimatedStyle } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
-import { CoverImage, GlassIsland, MovingText, useMarqueeCycle, usePageBlurTarget } from 'shared/ui'
+import { GlassIsland, usePageBlurTarget } from 'shared/ui'
+import { useIsWideLayout, useLayoutBaseWidth, WIDE_MINI_PLAYER_MAX_WIDTH } from 'shared/ui/layout'
 import { type ThemeColors } from 'shared/ui/theme'
-import { getPlayerSubtitle } from '../../lib/getPlayerSubtitle'
+import { miniPillColumnStyle } from './commonStyles'
 import { MiniDownloadProgress } from './MiniDownloadProgress'
+import { MiniPlayerTrackInfo } from './MiniPlayerTrackInfo'
 import { MiniPlayerTransport } from './MiniPlayerTransport'
+import { MiniPlayerWideRow } from './MiniPlayerWideRow'
 import { type createMiniStyles } from './miniStyles'
 
 // Web: the row renders as <div role="link" tabindex=0> (RNW maps 'link' to the
@@ -62,62 +65,61 @@ export const MiniPlayer = forwardRef<ViewInstance, MiniPlayerProps>(
     },
     ref,
   ) => {
-    const subtitle = getPlayerSubtitle(audio, playlist)
-    // The pill floats over the page (search overlay included), never over the
-    // tab-bar shade, so it frosts the page target instead of the chrome's.
+    // The pill floats over the page (search overlay included), never under it,
+    // so it frosts the page target instead of the chrome's.
     const pageBlurTarget = usePageBlurTarget()
-    // The title owns the marquee cycle; the subtitle only follows it, so both
-    // lines restart together and neither overruns the other's rhythm.
-    const marqueeCycle = useMarqueeCycle()
+    // Wide windows move the transport cluster left of the artwork (Apple Music
+    // order); phones keep the compact artwork/title/single-play row.
+    const isWideLayout = useIsWideLayout()
+    // The pill is positioned inside this natively centred column, and the wide
+    // pill is SIZED on the same column (`getWideMiniPlayerGeometry`), so it can
+    // never span outside its host: the touch bands beside the column stay alive.
+    const columnMaxWidth = Math.min(useLayoutBaseWidth(), WIDE_MINI_PLAYER_MAX_WIDTH)
 
     return (
-      <GestureDetector gesture={miniPan}>
-        <GlassIsland
-          ref={ref}
-          onPress={onPress}
-          isLight={isLight}
-          blurTarget={pageBlurTarget}
-          accessibilityRole={ROW_ACCESSIBILITY_ROLE}
-          hostStyle={[
-            miniStyles.miniContainer,
-            barCollapsed && miniStyles.miniContainerCollapsed,
-            isTucked && miniStyles.miniContainerTucked,
-          ]}
-          animatedStyle={[
-            miniStyle,
-            // Animated geometry wins at the native level; the React resting style
-            // last keeps the shadow tree on the settled bar state's geometry (#63).
-            miniBarStyle,
-            miniBarRestingStyle,
-            tuckStyle,
-          ]}
-        >
-          <CoverImage eager uri={audio.artwork} style={miniStyles.miniCover} />
-          <View style={miniStyles.miniTextContainer}>
-            <MovingText
-              fadeEdge
-              autoStart
-              text={audio.title || ''}
-              publishCycle={marqueeCycle}
-              style={miniStyles.miniTrackTitle}
-            />
-            <MovingText
-              fadeEdge
-              text={subtitle}
-              followCycle={marqueeCycle}
-              style={miniStyles.miniPlaylistName}
-            />
-          </View>
-          <MiniPlayerTransport
-            playing={playing}
-            miniStyles={miniStyles}
-            onPlayPause={onPlayPause}
-            showSpinner={showSpinner}
-            currentTheme={currentTheme}
-          />
-          <MiniDownloadProgress miniStyles={miniStyles} audioUrl={audio.audioUrl} />
-        </GlassIsland>
-      </GestureDetector>
+      <View pointerEvents='box-none' style={[miniPillColumnStyle, { maxWidth: columnMaxWidth }]}>
+        <GestureDetector gesture={miniPan}>
+          <GlassIsland
+            ref={ref}
+            onPress={onPress}
+            isLight={isLight}
+            blurTarget={pageBlurTarget}
+            accessibilityRole={ROW_ACCESSIBILITY_ROLE}
+            hostStyle={[
+              miniStyles.miniContainer,
+              // Wide geometry is pinned to the expanded pose, so the scroll-driven
+              // collapse must only fold the compact pill's inset.
+              !isWideLayout && barCollapsed && miniStyles.miniContainerCollapsed,
+              isTucked && miniStyles.miniContainerTucked,
+            ]}
+            animatedStyle={[
+              miniStyle,
+              // Animated geometry wins at the NATIVE level. The React resting style
+              // comes after it so the SHADOW TREE always carries the settled bar
+              // geometry (#63); the transform-only tuckStyle follows last.
+              miniBarStyle,
+              miniBarRestingStyle,
+              tuckStyle,
+            ]}
+          >
+            {isWideLayout ? (
+              <MiniPlayerWideRow audio={audio} playlist={playlist} miniStyles={miniStyles} />
+            ) : (
+              <>
+                <MiniPlayerTrackInfo audio={audio} playlist={playlist} miniStyles={miniStyles} />
+                <MiniPlayerTransport
+                  playing={playing}
+                  miniStyles={miniStyles}
+                  onPlayPause={onPlayPause}
+                  showSpinner={showSpinner}
+                  currentTheme={currentTheme}
+                />
+              </>
+            )}
+            <MiniDownloadProgress miniStyles={miniStyles} audioUrl={audio.audioUrl} />
+          </GlassIsland>
+        </GestureDetector>
+      </View>
     )
   },
 )

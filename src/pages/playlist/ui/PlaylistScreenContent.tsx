@@ -1,0 +1,105 @@
+import { StatusBar } from 'expo-status-bar'
+import { View } from 'react-native'
+import { SLIDER_REST_INSET } from 'shared/ui'
+import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
+import { PlaylistBackground } from './PlaylistBackground'
+import { type PlaylistScreenContentProps } from './PlaylistScreenContent.types'
+import { PlaylistScreenHeader } from './PlaylistScreenHeader'
+import { PlaylistTrackList } from './PlaylistTrackList'
+import { screenStyles } from './styles'
+
+/**
+ * Loaded playlist content: the palette-painted page with the measured hero
+ * header, the track list, the in-page search pill and the screen dialogs.
+ * @param props - Hero metadata, list wiring and palette-derived page colors.
+ * @param props.artwork - Playlist artwork URI.
+ * @param props.blurhash - Playlist cover BlurHash shown while the artwork loads.
+ * @param props.cacheStatus - Shared cache-status snapshot for the hero tracks.
+ * @param props.description - Playlist description, if any.
+ * @param props.dialog - Screen confirmation dialog element.
+ * @param props.imageHeight - Original cover height; decodes the placeholder at the source aspect.
+ * @param props.imageWidth - Original cover width; decodes the placeholder at the source aspect.
+ * @param props.isPlayAllDisabled - Whether there is no playable target.
+ * @param props.listRef - Ref to the track list for scroll-to-list.
+ * @param props.listStyle - Track list container style.
+ * @param props.modal - Add-to-playlist modal element.
+ * @param props.onHeaderLayout - Measures the header wrapper height.
+ * @param props.onPressPlayAll - Starts the smart play-all target.
+ * @param props.onScrollToList - Scrolls the list past the header.
+ * @param props.palette - Artwork palette.
+ * @param props.renderItem - Track row renderer.
+ * @param props.search - Filtered rows, header measurements and the in-flow pill.
+ * @param props.statusBarStyle - Status-bar style for the palette background.
+ * @param props.theme - Active theme fallback colors.
+ * @param props.title - Playlist title.
+ */
+export const PlaylistScreenContent = ({
+  artwork,
+  blurhash,
+  cacheStatus,
+  description,
+  dialog,
+  imageHeight,
+  imageWidth,
+  isPlayAllDisabled,
+  listRef,
+  listStyle,
+  modal,
+  onHeaderLayout,
+  onPressPlayAll,
+  onScrollToList,
+  palette,
+  renderItem,
+  search,
+  statusBarStyle,
+  theme,
+  title,
+}: PlaylistScreenContentProps) => (
+  <InsetSyncView edges={INSET_SYNC_LATERAL_EDGES} backgroundColor={palette.bottomColor}>
+    <View style={screenStyles.page}>
+      <PlaylistBackground backgroundColor={palette.bottomColor} />
+      <StatusBar style={statusBarStyle} />
+      <PlaylistTrackList
+        ref={listRef}
+        style={listStyle}
+        renderItem={renderItem}
+        data={search.tracksListData}
+        onScroll={search.scrollHandler}
+        pullGesture={search.pullGesture}
+        contentPull={search.contentPull}
+        emptyMessage={search.emptyMessage}
+        reserveHeight={search.reserveHeight}
+        separatorRightInset={SLIDER_REST_INSET}
+        separatorColor={palette.colors.separator}
+        emptyMessageColor={palette.colors.textMuted}
+        headerElement={
+          <>
+            {search.searchItem}
+            <PlaylistScreenHeader
+              theme={theme}
+              title={title}
+              artwork={artwork}
+              palette={palette}
+              blurhash={blurhash}
+              playlistTitle={title}
+              imageWidth={imageWidth}
+              imageHeight={imageHeight}
+              cacheStatus={cacheStatus}
+              description={description}
+              onLayout={onHeaderLayout}
+              onPressPlayAll={onPressPlayAll}
+              onScrollToList={onScrollToList}
+              contentPull={search.contentPull}
+              tracksData={search.allTracksData}
+              reserveHeight={search.reserveHeight}
+              isPlayAllDisabled={isPlayAllDisabled}
+              headerImageHeight={search.headerImageHeight}
+            />
+          </>
+        }
+      />
+      {modal}
+      {dialog}
+    </View>
+  </InsetSyncView>
+)

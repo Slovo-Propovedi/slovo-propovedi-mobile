@@ -26,12 +26,13 @@ const isFilled = (value: string) => value.trim() !== ''
 
 /**
  * Тело создания пользователя: `role` шлётся всегда, пароль обязателен.
+ * Пароль не обрезается — пробелы по краям являются частью введённого пароля.
  * @param values - Текущие значения формы.
  */
 export const buildCreateUserRequest = (values: UserFormValues): APITypes.CreateUserRequest => ({
   email: values.email.trim(),
   name: values.name.trim(),
-  password: values.password.trim(),
+  password: values.password,
   role: values.role,
   username: values.username.trim(),
 })
