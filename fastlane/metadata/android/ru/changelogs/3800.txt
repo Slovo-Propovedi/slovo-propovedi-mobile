@@ -5,3 +5,5 @@
 Плеер: при сворачивании сначала гаснет обложка, затем шапка, затем остальное
 
 Плеер: фон рисует BlurHash обложки и для записей без дозаполненного плоского хэша
+
+Полный список изменений: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-mobile/src/branch/main/CHANGELOG.md

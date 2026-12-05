@@ -5,3 +5,5 @@ Player: expanding shows fullscreen content at once; background and cover paint t
 Player: collapsing hides the cover, then the header, then the rest fades
 
 Player: fullscreen background now paints the cover BlurHash when a record's flat hash is not backfilled
+
+Full changelog: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-mobile/src/branch/main/CHANGELOG.md
