@@ -1,7 +1,7 @@
 export interface CollapseHideThresholds {
-  /** Collapse depth at which the header reaches the cover and the cover is gone. */
+  /** Collapse depth at which the header reaches the cover and its fade begins. */
   coverHideQ: number
-  /** Collapse depth at which the header reaches the bottom content and is gone. */
+  /** Collapse depth at which the header reaches the bottom content and its fade begins. */
   headerHideQ: number
 }
 
@@ -25,7 +25,8 @@ const clamp01 = (value: number): number => {
 
 /**
  * Collapse depths (`q = 1 - progress`, 0 = fullscreen, 1 = collapsed pill) at
- * which the fullscreen content groups are fully hidden.
+ * which the fullscreen content groups start fading out (fully hidden one fade
+ * window later).
  *
  * Inside the shrinking clip box the top edge moves down by `rest.top * q`, the
  * box height is `S - pillHeight * q`, the header is pinned to the top, the
@@ -51,11 +52,16 @@ export const getCollapseHideThresholds = ({
   'worklet'
   if (pillHeight <= 0) return { coverHideQ: 0, headerHideQ: 0 }
 
-  // Bottom edge of the header after the bottom controls are laid out.
-  const headerRestBottom = screenHeight - controlsHeight - headerHeight
+  // Gap between the header's bottom edge and the top of the bottom controls in
+  // the expanded fullscreen layout.
+  const headerToControlsGapAtFullscreen = screenHeight - controlsHeight - headerHeight
 
   return {
-    coverHideQ: clamp01((headerRestBottom - headerHeight - artworkSize) / pillHeight),
-    headerHideQ: clamp01(headerRestBottom / pillHeight),
+    // Header crosses its own height plus the artwork to reach the cover.
+    coverHideQ: clamp01(
+      (headerToControlsGapAtFullscreen - headerHeight - artworkSize) / pillHeight,
+    ),
+    // Header crosses the whole gap to reach the bottom controls.
+    headerHideQ: clamp01(headerToControlsGapAtFullscreen / pillHeight),
   }
 }

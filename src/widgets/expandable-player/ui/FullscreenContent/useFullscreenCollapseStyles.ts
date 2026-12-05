@@ -47,6 +47,8 @@ export const useFullscreenCollapseStyles = (progress: SharedValue<number>, inset
     ? PLAYER_SIZES.wideMiniPlayerHeight
     : PLAYER_SIZES.miniPlayerHeight
 
+  // Render-time dims on purpose (the geometry worklets use pre-paint shared
+  // values): a one-stale-frame offset is acceptable for an opacity ramp.
   const { coverHideQ, headerHideQ } = getCollapseHideThresholds({
     artworkSize: Math.min(width * FULLSCREEN_ARTWORK_WIDTH_RATIO, FULLSCREEN_ARTWORK_MAX_WIDTH),
     controlsHeight: BOTTOM_CONTROLS_CONTENT_HEIGHT + bottomPadding,

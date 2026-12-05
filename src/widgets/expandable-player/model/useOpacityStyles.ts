@@ -24,9 +24,9 @@ const collapseGroupOpacity = (progress: number, hideQ: number): number => {
  * Opacity animated styles for the fullscreen content groups that hide before the
  * whole content does (cover, then header).
  * @param progress - Expand/collapse progress (0 = mini pill, 1 = fullscreen).
- * @param thresholds - Collapse depths at which the cover and header are gone.
- * @param thresholds.coverHideQ - Collapse depth at which the cover is gone.
- * @param thresholds.headerHideQ - Collapse depth at which the header is gone.
+ * @param thresholds - Collapse depths at which the cover and header start fading out.
+ * @param thresholds.coverHideQ - Collapse depth at which the cover starts fading out.
+ * @param thresholds.headerHideQ - Collapse depth at which the header starts fading out.
  */
 export const useCollapseHideStyles = (
   progress: SharedValue<number>,
