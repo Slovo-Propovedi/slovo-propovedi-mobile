@@ -1,0 +1,1 @@
+Player: resuming after the current sermon finished downloading keeps playing that same sermon instead of jumping to the next one

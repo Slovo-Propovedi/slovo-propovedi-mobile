@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The player no longer jumps to the next sermon when playback resumes after the current sermon finished downloading in the background
+
 ## [0.37.0] - 2026-12-05
 
 ### Added
