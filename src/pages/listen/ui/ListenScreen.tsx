@@ -39,7 +39,7 @@ export const ListenScreen = () => {
   const restore = useAction(restoreSession)
   const { isRefreshing, refresh } = usePullToRefresh()
   const tourScrollableRef = useTourScrollable()
-  const { dialog } = useSermonLink()
+  const { dialog, picker } = useSermonLink()
 
   useEffect(() => {
     if (authStatus !== 'idle') return
@@ -86,6 +86,7 @@ export const ListenScreen = () => {
         </View>
       </BlurBackdrop>
       {dialog}
+      {picker}
     </InsetSyncView>
   )
 }

@@ -2,17 +2,27 @@ import { createCtx } from '@reatom/framework'
 import { act, fireEvent } from '@testing-library/react-native'
 import { currentAudioAtom } from 'entities/player'
 import { type AudioPlayerData } from 'entities/sermon'
-import { sermonsMocks } from 'shared/api/generated'
+import { playlistsMocks, sermonsMocks } from 'shared/api/generated'
 import { renderWithProviders } from 'shared/mocks'
 import { useSermonLink } from './useSermonLink'
 
 const SERMON_ID = '0f0e8d6c-1a2b-4c3d-9e8f-001122334455'
 const OTHER_SERMON_ID = '11111111-2222-4333-8444-555555555555'
+const PLAYLIST_ID = '22222222-3333-4444-8555-666666666666'
 const AUDIO_URL = 'https://cdn.example/sermon.mp3'
-const TITLE = 'Слово'
+const CURRENT_TITLE = 'Текущая проповедь'
+const FETCHED_TITLE = 'Новая проповедь'
+const CURRENT_ARTIST = 'Текущий автор'
+const FETCHED_ARTIST = 'Новый автор'
+const PLAYLIST_TITLE = 'Плейлист'
 const REPLACE_TITLE = 'Заменить текущее воспроизведение?'
+const REPLACE_LABEL = 'заменить:'
+const NEW_LABEL = 'на:'
+const PICKER_TITLE = 'Выберите плейлист'
+const WITHOUT_PLAYLIST_TEXT = 'Слушать без плейлиста'
 const CONFIRM_TEXT = 'Заменить'
 const CANCEL_TEXT = 'Отмена'
+const BACKDROP_TEST_ID = 'modal-backdrop'
 const INVALID_LINK_MESSAGE = 'Ссылка на проповедь недействительна'
 const OPEN_FAILED_MESSAGE = 'Не удалось открыть проповедь'
 
@@ -65,21 +75,38 @@ jest.mock('shared/model', () => {
 })
 
 const sermonData = (id: string): AudioPlayerData => ({
-  artist: 'Автор',
+  artist: CURRENT_ARTIST,
   artwork: null,
   audioUrl: AUDIO_URL,
   id,
-  title: TITLE,
+  title: CURRENT_TITLE,
 })
 
-const createSermonEntity = (id: string) => {
-  const entity = sermonsMocks.getSermonControllerFindOneResponseMock({ id })
-  entity.audioUrl = AUDIO_URL
-  entity.playlists = []
+const createPlaylistEntity = () => {
+  const entity = playlistsMocks.getPlaylistControllerFindOneResponseMock({ id: PLAYLIST_ID })
+  entity.title = PLAYLIST_TITLE
+  entity.sermons = []
   return entity
 }
 
-const LinkProbe = () => useSermonLink().dialog
+const createSermonEntity = (id: string, withPlaylist = false) => {
+  const entity = sermonsMocks.getSermonControllerFindOneResponseMock({ id })
+  entity.audioUrl = AUDIO_URL
+  entity.artist = FETCHED_ARTIST
+  entity.title = FETCHED_TITLE
+  entity.playlists = withPlaylist ? [createPlaylistEntity()] : []
+  return entity
+}
+
+const LinkProbe = () => {
+  const { dialog, picker } = useSermonLink()
+  return (
+    <>
+      {dialog}
+      {picker}
+    </>
+  )
+}
 
 const renderLink = async ({
   currentAudio,
@@ -131,6 +158,35 @@ describe('useSermonLink', () => {
     expect(mockSetParams).toHaveBeenCalledWith({ sermon: undefined })
   })
 
+  test('fetches the linked sermon before showing the replace dialog with both sermons', async () => {
+    let resolveFetch: (value: unknown) => void = () => {}
+    mockFindOne.mockReturnValueOnce(
+      new Promise(resolve => {
+        resolveFetch = resolve
+      }),
+    )
+
+    const { getByText, queryByText } = await renderLink({
+      currentAudio: sermonData(OTHER_SERMON_ID),
+      sermon: SERMON_ID,
+    })
+
+    expect(mockFindOne).toHaveBeenCalledWith(SERMON_ID)
+    expect(queryByText(REPLACE_TITLE)).toBeNull()
+
+    await act(async () => {
+      resolveFetch(createSermonEntity(SERMON_ID))
+    })
+
+    expect(getByText(REPLACE_TITLE)).toBeTruthy()
+    expect(getByText(REPLACE_LABEL)).toBeTruthy()
+    expect(getByText(NEW_LABEL)).toBeTruthy()
+    expect(getByText(CURRENT_TITLE)).toBeTruthy()
+    expect(getByText(CURRENT_ARTIST)).toBeTruthy()
+    expect(getByText(FETCHED_TITLE)).toBeTruthy()
+    expect(getByText(FETCHED_ARTIST)).toBeTruthy()
+  })
+
   test('asks before replacing another sermon and cancelling only clears the param', async () => {
     const { getByText } = await renderLink({
       currentAudio: sermonData(OTHER_SERMON_ID),
@@ -147,7 +203,7 @@ describe('useSermonLink', () => {
     expect(mockOpenPlayerSheet).not.toHaveBeenCalled()
   })
 
-  test('replaces the current playback after confirmation', async () => {
+  test('confirmation opens the playlist picker instead of playing immediately', async () => {
     const { getByText } = await renderLink({
       currentAudio: sermonData(OTHER_SERMON_ID),
       sermon: SERMON_ID,
@@ -157,11 +213,81 @@ describe('useSermonLink', () => {
       fireEvent.press(getByText(CONFIRM_TEXT))
     })
 
+    expect(getByText(PICKER_TITLE)).toBeTruthy()
+    expect(mockPlayNewSermon).not.toHaveBeenCalled()
+  })
+
+  test('plays without a playlist from the picker and opens the player', async () => {
+    const { getByText } = await renderLink({
+      currentAudio: sermonData(OTHER_SERMON_ID),
+      sermon: SERMON_ID,
+    })
+
+    await act(async () => {
+      fireEvent.press(getByText(CONFIRM_TEXT))
+    })
+    await act(async () => {
+      fireEvent.press(getByText(WITHOUT_PLAYLIST_TEXT))
+    })
+
     expect(mockPlayNewSermon).toHaveBeenCalledWith({
       sermon: expect.objectContaining({ id: SERMON_ID }),
     })
     expect(mockOpenPlayerSheet).toHaveBeenCalledTimes(1)
     expect(mockSetParams).toHaveBeenCalledWith({ sermon: undefined })
+  })
+
+  test('plays inside the chosen playlist from the picker', async () => {
+    mockFindOne.mockResolvedValueOnce(createSermonEntity(SERMON_ID, true))
+
+    const { getByText } = await renderLink({
+      currentAudio: sermonData(OTHER_SERMON_ID),
+      sermon: SERMON_ID,
+    })
+
+    await act(async () => {
+      fireEvent.press(getByText(CONFIRM_TEXT))
+    })
+    await act(async () => {
+      fireEvent.press(getByText(PLAYLIST_TITLE))
+    })
+
+    expect(mockPlayNewSermon).toHaveBeenCalledWith({
+      playlist: expect.objectContaining({ id: PLAYLIST_ID, title: PLAYLIST_TITLE }),
+      sermon: expect.objectContaining({ id: SERMON_ID }),
+    })
+    expect(mockOpenPlayerSheet).toHaveBeenCalledTimes(1)
+    expect(mockSetParams).toHaveBeenCalledWith({ sermon: undefined })
+  })
+
+  test('dismissing the picker backdrop only clears the param', async () => {
+    const { getByTestId, getByText } = await renderLink({
+      currentAudio: sermonData(OTHER_SERMON_ID),
+      sermon: SERMON_ID,
+    })
+
+    await act(async () => {
+      fireEvent.press(getByText(CONFIRM_TEXT))
+    })
+    fireEvent.press(getByTestId(BACKDROP_TEST_ID))
+
+    expect(mockSetParams).toHaveBeenCalledWith({ sermon: undefined })
+    expect(mockPlayNewSermon).not.toHaveBeenCalled()
+    expect(mockOpenPlayerSheet).not.toHaveBeenCalled()
+  })
+
+  test('shows an open-failed toast and clears the param when the fetch fails before replacing', async () => {
+    mockFindOne.mockRejectedValueOnce(new Error('offline'))
+
+    const { queryByText } = await renderLink({
+      currentAudio: sermonData(OTHER_SERMON_ID),
+      sermon: SERMON_ID,
+    })
+
+    expect(mockShowToast).toHaveBeenCalledWith(OPEN_FAILED_MESSAGE)
+    expect(mockSetParams).toHaveBeenCalledWith({ sermon: undefined })
+    expect(queryByText(REPLACE_TITLE)).toBeNull()
+    expect(mockPlayNewSermon).not.toHaveBeenCalled()
   })
 
   test('shows an invalid-link toast and clears a malformed link', async () => {
