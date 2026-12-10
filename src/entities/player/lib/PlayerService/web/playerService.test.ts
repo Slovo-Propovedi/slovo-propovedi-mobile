@@ -98,6 +98,9 @@ const AUDIO_EVENT_TYPES = [
 
 const FIRST_AUDIO_URL = 'https://example.com/first.mp3'
 const SECOND_AUDIO_URL = 'https://example.com/second.mp3'
+const STALE_AUDIO_URL = 'https://example.com/stale.mp3'
+
+const errorNamed = (name: string): Error => Object.assign(new Error(name), { name })
 
 const queuePlaylist: PlaylistData = {
   artwork: 'playlist.jpg',
@@ -208,6 +211,56 @@ describe('WebPlayerService volume', () => {
     await playerService.loadAudio(AUDIO_URL)
 
     expect(audioStubs[1].element.volume).toBe(0.4)
+  })
+})
+
+describe('WebPlayerService element preload', () => {
+  test('loadAudio creates the element with metadata-only preload', async () => {
+    await playerService.loadAudio(AUDIO_URL)
+
+    expect(audioStubs[0].element.preload).toBe('metadata')
+  })
+
+  test('replaceAudio creates the element with metadata-only preload', async () => {
+    await playerService.replaceAudio(AUDIO_URL)
+
+    expect(audioStubs[0].element.preload).toBe('metadata')
+  })
+})
+
+describe('WebPlayerService play rejection', () => {
+  test('a rejected play() clears buffering so the spinner returns to idle', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {})
+    await playerService.loadAudio(AUDIO_URL)
+    jest.mocked(setIsBufferingAction).mockClear()
+    audioStubs[0].play.mockRejectedValue(errorNamed('NotAllowedError'))
+
+    await playerService.play()
+    await flushAutoCache()
+
+    expect(setIsBufferingAction).toHaveBeenCalledWith(expect.anything(), false)
+  })
+
+  test('an aborted play() leaves buffering to the superseding load', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {})
+    await playerService.loadAudio(AUDIO_URL)
+    jest.mocked(setIsBufferingAction).mockClear()
+    audioStubs[0].play.mockRejectedValue(errorNamed('AbortError'))
+
+    await playerService.play()
+    await flushAutoCache()
+
+    expect(setIsBufferingAction).not.toHaveBeenCalled()
+  })
+
+  test('a resolved play() leaves buffering to the media events', async () => {
+    await playerService.loadAudio(AUDIO_URL)
+    jest.mocked(setIsBufferingAction).mockClear()
+
+    await playerService.play()
+    await flushAutoCache()
+
+    expect(setIsBufferingAction).not.toHaveBeenCalled()
   })
 })
 
@@ -500,6 +553,7 @@ describe('WebPlayerService resumeAfterPause', () => {
 
   test('rebuilds the element at the saved position on a source mismatch', async () => {
     await playerService.loadAudio(AUDIO_URL)
+    audioStubs[0].element.src = STALE_AUDIO_URL
     audioStubs[0].fireEvent(LOADED_METADATA_EVENT)
     audioStubs[0].element.currentTime = 42
     audioStubs[0].fireEvent('timeupdate')

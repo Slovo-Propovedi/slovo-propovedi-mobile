@@ -220,6 +220,36 @@ async function audioStrategy(request, url) {
     () => serveCachedOrFetch(request, url, cache))
 }
 
+/** Upper bound for the audio cache+manifest lookup before the network takes over. */
+const AUDIO_LOOKUP_TIMEOUT_MS = 3000
+
+/**
+ * Run the audio strategy under a hard timeout. A media request suspended in
+ * `respondWith` (stuck `caches.open`/`match`, manifest parse, a huge range
+ * slice) makes WebKit's media loader buffer forever with the duration stuck at
+ * 00:00, so after the budget we resolve with a plain network passthrough
+ * instead. Cached hits keep their byte-identical responses. The fallback fetch
+ * starts only when the timer fires, so a hit never races a duplicate network
+ * request; a strategy rejection also degrades to the passthrough.
+ * @param {Request} request
+ * @param {URL} url
+ * @returns {Promise<Response>}
+ */
+function audioWithTimeout(request, url) {
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let timer
+  /** @type {Promise<Response>} */
+  const fallback = new Promise((resolve) => {
+    timer = setTimeout(() => {
+      console.warn('[sw] Audio cache lookup timed out — streaming from network')
+      resolve(fetchOrOfflineError(request))
+    }, AUDIO_LOOKUP_TIMEOUT_MS)
+  })
+  return Promise.race([audioStrategy(request, url), fallback])
+    .catch(() => fetchOrOfflineError(request))
+    .finally(() => clearTimeout(timer))
+}
+
 /**
  * Cache-first for navigations: serve the precached SPA shell (`/index.html`),
  * fall back to the network on the very first visit (before the SW finished
@@ -290,13 +320,16 @@ sw.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url)
 
+  // In dev, leave everything to Metro and the browser: the shell so hot
+  // reloads are never served stale, and media requests natively — an SW lookup
+  // per range request is pure latency, and a suspended `respondWith` makes
+  // WebKit buffer forever.
+  if (isDev) return
+
   if (isAudioRequest(request, url)) {
-    event.respondWith(audioStrategy(request, url))
+    event.respondWith(audioWithTimeout(request, url))
     return
   }
-
-  // In dev, leave the shell to Metro so hot reloads are never served stale.
-  if (isDev) return
 
   // Never serve the SW script from cache — the browser fetches /sw.js itself
   // to detect updates, and nginx already sends it with no-cache.

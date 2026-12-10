@@ -38,7 +38,7 @@ export const createTransport = (deps: TransportDeps) => ({
     const audio = deps.getAudio()
 
     if (audio) deps.resume.maybeRestore(audio)
-    audio?.play().catch(reportPlayError)
+    audio?.play().catch(error => reportPlayError(error, () => deps.state.setIsBuffering(false)))
     deps.statusTracker.start()
   },
 

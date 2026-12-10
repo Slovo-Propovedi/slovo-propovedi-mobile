@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- On web, playback from a shared `/listen?sermon=<id>` link now starts reliably: the service worker no longer pays a cache lookup per audio range request in dev and cannot leave a production audio request hanging in `respondWith`, the cold-start restore element only preloads metadata instead of the whole previous sermon, and a rejected `play()` (blocked autoplay) clears the spinner so a tap starts playback
 - The buffering spinner is now tappable: it starts (or pauses) playback through the same guarded toggle, so a web link open whose autoplay was blocked no longer stays stuck on the spinner until the page is reloaded
 - On web, background caching now starts only after a track actually plays instead of when its audio element is created, so the sermon restored on a cold start no longer downloads in full and competes for bandwidth with the sermon actually opened
 - The playlist-less «Open playlist» buttons in the fullscreen player and the wide mini player now read as gray on any background instead of blending in with the normal white icons

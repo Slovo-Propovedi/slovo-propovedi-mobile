@@ -13,6 +13,7 @@ interface AudioElementLike {
   paused: boolean
   play: () => Promise<void>
   playbackRate: number
+  preload: string
   readyState: number
   removeEventListener: (type: string, handler: () => void) => void
   src: string
@@ -39,6 +40,7 @@ const createAudioElementStub = (overrides: Partial<AudioElementLike> = {}): Audi
     paused: false,
     play,
     playbackRate: 1,
+    preload: 'auto',
     readyState: 4,
     removeEventListener,
     src: '',

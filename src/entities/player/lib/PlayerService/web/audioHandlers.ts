@@ -9,13 +9,18 @@ import { markInterruptedWhilePlaying, markUserPause } from './pauseIntent'
 import { type WebPlayerState } from './playerState'
 import { type ResumeSeekReassert } from './resumeSeekReassert'
 
-export const reportPlayError = (error: unknown) => {
+export const reportPlayError = (error: unknown, onPlayRejected?: () => void) => {
   // A play() aborted by a superseding load/seek is benign (mirrors
   // interruptionAutoResume): warn only, never surface a dialog.
   if (getErrorName(error) === 'AbortError') {
     console.warn('[WebPlayerService] play aborted:', error)
     return
   }
+
+  // Autoplay policy rejections (NotAllowedError) and stream failures leave the
+  // element paused without ever firing loadedmetadata/playing, so the
+  // buffering spinner would hang forever. Clear buffering before reporting.
+  onPlayRejected?.()
 
   console.error('[WebPlayerService] play failed:', error)
   reportError(error, 'Ошибка при воспроизведении аудио')
