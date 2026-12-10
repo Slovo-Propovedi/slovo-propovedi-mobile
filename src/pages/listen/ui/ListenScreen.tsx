@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { useTourScrollable } from 'features/onboarding'
+import { useSermonLink } from 'features/sermon-link'
 import { useIsBarCollapseSuspended } from 'features/sermon-search/@x/suspension'
 import { authStatusAtom, authUserAtom, canAccessAdmin, restoreSession } from 'entities/auth'
 import {
@@ -38,6 +39,7 @@ export const ListenScreen = () => {
   const restore = useAction(restoreSession)
   const { isRefreshing, refresh } = usePullToRefresh()
   const tourScrollableRef = useTourScrollable()
+  const { dialog } = useSermonLink()
 
   useEffect(() => {
     if (authStatus !== 'idle') return
@@ -83,6 +85,7 @@ export const ListenScreen = () => {
           </PullToRefresh>
         </View>
       </BlurBackdrop>
+      {dialog}
     </InsetSyncView>
   )
 }
