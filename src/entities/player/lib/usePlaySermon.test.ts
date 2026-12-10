@@ -63,6 +63,8 @@ jest.mock('./usePlayer', () => ({
 jest.mock('entities/listening-history/@x/player', () => {
   const { atom } = jest.requireActual('@reatom/framework')
   return {
+    buildManualPlaylist: jest.requireActual('entities/listening-history/lib/buildManualPlaylist')
+      .buildManualPlaylist,
     getEntrySermon: (entry: { playlist: { sermons: unknown[] }; sermon?: unknown }) =>
       entry.sermon ?? entry.playlist.sermons[0],
     getResumePosition: (...args: unknown[]) => mockGetResumePosition(...args),
@@ -374,6 +376,39 @@ describe('usePlayNewSermon', () => {
     expect(mockSetLockScreenMetadata).not.toHaveBeenCalled()
     // Playback did not restart, so no playback-start history write (which could
     // reset the recorded position to 0).
+    expect(mockRecordPlaybackStart).not.toHaveBeenCalled()
+  })
+
+  test('same sermon playing, opened without a playlist → synthetic playlist swap, no restart', async () => {
+    mockGetResumePosition.mockReturnValue(RESUME_MS)
+    const playlistWithSermon = { ...mockPlaylist, sermons: [mockSermon] }
+
+    const { result } = await renderHookWithProviders(() => usePlayNewSermon(), { ctx })
+    await setAtomState({
+      currentAudio: { id: SERMON_ID },
+      currentPlaylist: playlistWithSermon,
+      history: [PARTIAL_ENTRY],
+      isPlaying: true,
+      position: RESUME_MS + 500,
+    })
+
+    await act(async () => {
+      await result.current({ sermon: mockSermon })
+    })
+
+    // No playlist context → the synthetic single-sermon playlist replaces the
+    // previous one (id = sermon id), while playback keeps its position.
+    expect(ctx.get(currentPlaylistAtom)).toEqual(
+      expect.objectContaining({
+        id: SERMON_ID,
+        sermons: [expect.objectContaining({ id: SERMON_ID })],
+      }),
+    )
+    expect(mockReplaceAudio).not.toHaveBeenCalled()
+    expect(mockResumeAfterPause).not.toHaveBeenCalled()
+    expect(mockPlay).not.toHaveBeenCalled()
+    expect(mockSeekTo).not.toHaveBeenCalled()
+    // Context-only switch: no playback-start history write (would reset position to 0).
     expect(mockRecordPlaybackStart).not.toHaveBeenCalled()
   })
 
