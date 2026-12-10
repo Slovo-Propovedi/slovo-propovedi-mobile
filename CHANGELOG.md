@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Sermons can be played without a playlist (the picker's first row), shared from the player menu and from every list row menu, and opened from a shared `/listen?sermon=<id>` link right in the fullscreen player
 
+### Fixed
+
+- The playlist-less «Open playlist» buttons in the fullscreen player and the wide mini player now read as gray on any background instead of blending in with the normal white icons
+
 ## [0.38.0] - 2026-12-05
 
 ### Changed

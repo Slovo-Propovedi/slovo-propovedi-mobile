@@ -41,9 +41,11 @@ export const expandedControlsStyles = StyleSheet.create({
   },
 
   // Одиночная проповедь без плейлиста: кнопка остаётся нажимаемой (объясняет
-  // себя диалогом), но иконка честно приглушена.
+  // себя диалогом), но иконка честно приглушена. Полупрозрачность обязательна:
+  // COLOR.disabled почти неотличим от белого на тёмном фоне плеера.
   controlIconDisabled: {
     color: COLORS.disabled,
+    opacity: 0.4,
   },
 
   controlsArea: {

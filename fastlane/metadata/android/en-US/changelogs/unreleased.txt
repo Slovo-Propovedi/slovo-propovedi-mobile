@@ -3,3 +3,5 @@ Play a sermon without a playlist: the picker's first row starts it outside any p
 Share a sermon from the player menu or any list row menu
 
 A shared sermon link opens the sermon in the fullscreen player
+
+The playlist-less «Open playlist» buttons now look gray instead of the usual white

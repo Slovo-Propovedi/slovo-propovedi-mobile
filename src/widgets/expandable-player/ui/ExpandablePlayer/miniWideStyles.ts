@@ -49,9 +49,11 @@ export const createWideMiniStyles = (theme: ThemeColors) =>
       width: MINI_WIDE_ARTWORK_SIZE,
     },
     // Одиночная проповедь без плейлиста: бургер остаётся нажимаемым (объясняет
-    // себя диалогом), но иконка приглушена.
+    // себя диалогом), но иконка приглушена. Полупрозрачность держит приглушение
+    // читаемым и на светлом, и на тёмном фоне.
     iconDisabled: {
       color: COLORS.disabled,
+      opacity: 0.4,
     },
     rightCluster: {
       alignItems: 'center',
