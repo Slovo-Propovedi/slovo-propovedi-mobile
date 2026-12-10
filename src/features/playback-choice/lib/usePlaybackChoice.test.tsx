@@ -12,6 +12,7 @@ jest.mock('entities/player', () => ({
 }))
 
 const OFFLINE_OPTION_TEXT = 'Все офлайн-проповеди'
+const WITHOUT_PLAYLIST_TEXT = 'Слушать без плейлиста'
 const DIALOG_TITLE = 'Где воспроизвести проповедь?'
 const ERROR_MESSAGE = 'Не удалось воспроизвести проповедь'
 const ORIGIN_LABEL = 'Плейлист, в котором было прослушано'
@@ -109,7 +110,7 @@ describe('usePlaybackChoice', () => {
     expect(result.current?.dialog).toBeNull()
   })
 
-  test('offline mode: chooser shows the offline option first, then real playlists', async () => {
+  test('offline mode: chooser shows the offline option, then real playlists', async () => {
     const { getAllByRole, result } = await renderProbe(offlinePlaylist)
 
     await act(async () => {
@@ -117,8 +118,8 @@ describe('usePlaybackChoice', () => {
     })
 
     const buttons = getAllByRole('button')
-    expect(buttons[0]).toHaveTextContent(OFFLINE_OPTION_TEXT)
-    expect(buttons[1]).toHaveTextContent(realPlaylist.title)
+    expect(buttons[1]).toHaveTextContent(OFFLINE_OPTION_TEXT)
+    expect(buttons[2]).toHaveTextContent(realPlaylist.title)
     expect(mockPlayNewSermon).not.toHaveBeenCalled()
   })
 
@@ -167,27 +168,32 @@ describe('usePlaybackChoice', () => {
     expect(queryByText('Лёгкий участник')).toBeNull()
   })
 
-  test('single candidate plays directly without the chooser', async () => {
+  test('single candidate opens the chooser instead of auto-playing', async () => {
     const localA = localPlaylist('local-a', 'Локальный A', [sermon])
-    const { ctx, queryByText, result } = await renderProbe()
+    const { ctx, getByText, result } = await renderProbe()
     myPlaylistsAtom(ctx, [localA])
 
     await act(async () => {
       result.current?.openChoice(sermon, syntheticPlaylist)
     })
 
-    await waitFor(() =>
-      expect(mockPlayNewSermon).toHaveBeenCalledWith({
-        playlist: {
-          artwork: null,
-          description: '',
-          id: localA.id,
-          sermons: localA.sermons,
-          title: localA.title,
-        },
-        sermon,
-      }),
-    )
+    expect(getByText(DIALOG_TITLE)).toBeTruthy()
+    expect(getByText(localA.title)).toBeTruthy()
+    expect(mockPlayNewSermon).not.toHaveBeenCalled()
+  })
+
+  test('the without-playlist row plays the bare sermon and closes the chooser', async () => {
+    const { ctx, getByText, queryByText, result } = await renderProbe()
+    myPlaylistsAtom(ctx, [localPlaylist(LOCAL_B_ID, LOCAL_B_TITLE, [sermon])])
+
+    await act(async () => {
+      result.current?.openChoice(sermon, realPlaylist)
+    })
+    await act(async () => {
+      fireEvent.press(getByText(WITHOUT_PLAYLIST_TEXT))
+    })
+
+    await waitFor(() => expect(mockPlayNewSermon).toHaveBeenCalledWith({ sermon }))
     expect(queryByText(DIALOG_TITLE)).toBeNull()
   })
 
@@ -232,7 +238,7 @@ describe('usePlaybackChoice', () => {
 
     expect(getByText(DIALOG_TITLE)).toBeTruthy()
     expect(queryByText(OFFLINE_OPTION_TEXT)).toBeNull()
-    expect(getAllByRole('button')[0]).toHaveTextContent(realPlaylist.title)
+    expect(getAllByRole('button')[1]).toHaveTextContent(realPlaylist.title)
     expect(mockPlayNewSermon).not.toHaveBeenCalled()
   })
 

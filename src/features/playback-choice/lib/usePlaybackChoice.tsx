@@ -1,11 +1,11 @@
 import { useCtx } from '@reatom/npm-react'
 import { useCallback, useState } from 'react'
-import { usePlayNewSermon } from 'entities/player'
 import { myPlaylistsAtom, type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { reportError } from 'shared/model/error-dialog'
 import { PlaybackChoiceDialog } from '../ui/PlaybackChoiceDialog'
 import { collectPlaybackCandidates } from './collectPlaybackCandidates'
+import { usePlaybackLauncher } from './usePlaybackLauncher'
 
 interface PlaybackChoiceOptions {
   errorMessage: string
@@ -27,17 +27,18 @@ interface PlaybackChoiceState {
 
 /**
  * Owns the "where to play" chooser: zero candidates start the fallback playlist,
- * a single candidate with no offline collection starts it, and the dialog opens
- * only for 2+ options. State lives on the screen, so one dialog is mounted.
+ * one or more candidates open the dialog — its first row plays the sermon without
+ * a playlist, the rest play inside the chosen playlist. State lives on the screen,
+ * so one dialog is mounted.
  *
  * `getFallbackPlaylist` is required and may resolve asynchronously (history
- * resolves the full playlist from sections). `getOfflinePlaylist` adds the first
+ * resolves the full playlist from sections). `getOfflinePlaylist` adds the offline
  * dialog row; `offlineLabel`/`originLabel` caption the offline row and origin
  * candidate. Callbacks must be stable (`useCallback` at the call site).
  * @param root0 - Hook options.
  * @param root0.errorMessage - Message reported when playback fails.
  * @param root0.getFallbackPlaylist - Playlist played when no candidates exist.
- * @param root0.getOfflinePlaylist - Optional offline collection for the first row.
+ * @param root0.getOfflinePlaylist - Optional offline collection for the dialog.
  * @param root0.offlineLabel - Caption for the highlighted offline collection row.
  * @param root0.originLabel - Caption for the highlighted origin candidate.
  */
@@ -49,19 +50,8 @@ export const usePlaybackChoice = ({
   originLabel,
 }: PlaybackChoiceOptions) => {
   const ctx = useCtx()
-  const playNewSermon = usePlayNewSermon()
+  const { play, playWithoutPlaylist } = usePlaybackLauncher(errorMessage)
   const [state, setState] = useState<null | PlaybackChoiceState>(null)
-
-  const play = useCallback(
-    async (playlist: PlaylistData, sermon: AudioPlayerData) => {
-      try {
-        await playNewSermon({ playlist, sermon })
-      } catch (error) {
-        reportError(error, errorMessage)
-      }
-    },
-    [errorMessage, playNewSermon],
-  )
 
   const startFallback = useCallback(
     async (sermon: AudioPlayerData, originPlaylist: null | PlaylistData) => {
@@ -86,11 +76,6 @@ export const usePlaybackChoice = ({
       }
 
       const offlinePlaylist = getOfflinePlaylist?.()
-      if (candidates.length === 1 && !offlinePlaylist) {
-        void play(candidates[0], sermon)
-        return
-      }
-
       const originPlaylistId = originLabel && originPlaylist ? originPlaylist.id : null
       setState({
         candidates,
@@ -99,7 +84,7 @@ export const usePlaybackChoice = ({
         sermon,
       })
     },
-    [ctx, getOfflinePlaylist, originLabel, play, startFallback],
+    [ctx, getOfflinePlaylist, originLabel, startFallback],
   )
 
   const select = useCallback(
@@ -110,6 +95,12 @@ export const usePlaybackChoice = ({
     },
     [play, state],
   )
+
+  const selectWithoutPlaylist = useCallback(() => {
+    if (!state) return
+    setState(null)
+    void playWithoutPlaylist(state.sermon)
+  }, [playWithoutPlaylist, state])
 
   const close = useCallback(() => setState(null), [])
 
@@ -123,6 +114,7 @@ export const usePlaybackChoice = ({
       candidates={state.candidates}
       offlinePlaylist={state.offlinePlaylist}
       originPlaylistId={state.originPlaylistId}
+      onPlayWithoutPlaylist={selectWithoutPlaylist}
     />
   ) : null
 

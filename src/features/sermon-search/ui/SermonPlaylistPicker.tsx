@@ -8,18 +8,21 @@ import { PressableButton } from 'shared/ui/pressable-button'
 import { FONT_SIZES, INDENTS, RADIUSES, useTheme } from 'shared/ui/theme'
 
 const TITLE = 'Выберите плейлист'
+const WITHOUT_PLAYLIST_TEXT = 'Слушать без плейлиста'
 
 /**
- * Bottom-sheet picker shown when a searched sermon belongs to several playlists.
- * Mirrors the add-to-playlist modal pattern (`shared/ui/modal`); guarded by the
- * caller's `visible`. Choosing a row starts playback in that playlist, the
- * backdrop closes without starting anything.
+ * Bottom-sheet picker shown when a searched sermon belongs to at least one
+ * playlist. Mirrors the add-to-playlist modal pattern (`shared/ui/modal`);
+ * guarded by the caller's `visible`. The first row plays the sermon without a
+ * playlist context, the following rows start playback in the chosen playlist,
+ * the backdrop closes without starting anything.
  * @param root0 - Picker props.
  * @param root0.containerWrapper - Page-owned wrapper around the dialog (dependency
  * inversion: the tour spotlights the picker window without this feature importing
  * `features/onboarding`).
  * @param root0.onClose - Dismiss without playing.
  * @param root0.onSelect - Play the sermon within the chosen playlist.
+ * @param root0.onSelectWithoutPlaylist - Play the sermon without a playlist context.
  * @param root0.playlists - The sermon's playlists.
  * @param root0.visible - Whether the picker is shown.
  */
@@ -27,12 +30,14 @@ export const SermonPlaylistPicker = ({
   containerWrapper,
   onClose,
   onSelect,
+  onSelectWithoutPlaylist,
   playlists,
   visible,
 }: {
   containerWrapper?: (dialog: ReactElement) => ReactNode
   onClose: () => void
   onSelect: (playlist: PlaylistData) => void
+  onSelectWithoutPlaylist: () => void
   playlists: PlaylistData[]
   visible: boolean
 }) => {
@@ -40,6 +45,11 @@ export const SermonPlaylistPicker = ({
   const dialog = (
     <View style={styles.container}>
       <Text style={[styles.title, { color: currentTheme.text }]}>{TITLE}</Text>
+      <PressableButton style={styles.row} onPress={onSelectWithoutPlaylist}>
+        <Text numberOfLines={1} style={[styles.rowTitle, { color: currentTheme.text }]}>
+          {WITHOUT_PLAYLIST_TEXT}
+        </Text>
+      </PressableButton>
       {playlists.map(playlist => (
         <PressableButton key={playlist.id} style={styles.row} onPress={() => onSelect(playlist)}>
           <CoverImage
