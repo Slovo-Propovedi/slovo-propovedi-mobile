@@ -49,6 +49,7 @@ jest.mock('entities/offline-cache', () => ({
 jest.mock('@expo/vector-icons', () => {
   const { Text } = jest.requireActual('react-native')
   return {
+    Entypo: (props: { name: string }) => <Text>{props.name}</Text>,
     Ionicons: (props: { name: string }) => <Text>{props.name}</Text>,
     MaterialCommunityIcons: (props: { name: string }) => <Text>{props.name}</Text>,
   }
@@ -234,26 +235,23 @@ describe('<HistoryScreen>', () => {
     expect(queryByText('История пуста')).toBeNull()
   })
 
-  test('row press with a single candidate plays directly without the chooser', async () => {
+  test('row press with a single candidate opens the chooser instead of playing', async () => {
     const playNewSermonMock = jest.fn()
     jest.mocked(usePlayNewSermon).mockReturnValue(playNewSermonMock)
 
     const ctx = seedHistory([mockEntry])
 
-    const { getByText, queryByText } = await renderWithProviders(<HistoryScreen />, { ctx })
+    const { getByText } = await renderWithProviders(<HistoryScreen />, { ctx })
 
     await act(async () => {
       fireEvent.press(getByText('Play'))
     })
 
-    expect(playNewSermonMock).toHaveBeenCalledWith({
-      playlist: mockEntry.playlist,
-      sermon: mockSermon,
-    })
-    expect(queryByText(DIALOG_TITLE)).toBeNull()
+    expect(getByText(DIALOG_TITLE)).toBeTruthy()
+    expect(playNewSermonMock).not.toHaveBeenCalled()
   })
 
-  test('row press resolves the full playlist before the single-candidate path', async () => {
+  test('row press resolves the full playlist before the chooser plays it', async () => {
     const playNewSermonMock = jest.fn()
     jest.mocked(usePlayNewSermon).mockReturnValue(playNewSermonMock)
     const fullPlaylist = {
@@ -271,6 +269,9 @@ describe('<HistoryScreen>', () => {
     })
 
     expect(resolveEntryFallbackPlaylist).toHaveBeenCalledWith(mockSermon, mockEntry.playlist)
+
+    fireEvent.press(getByText(mockEntry.playlist.title))
+
     expect(playNewSermonMock).toHaveBeenCalledWith({
       playlist: fullPlaylist,
       sermon: mockSermon,
@@ -289,6 +290,8 @@ describe('<HistoryScreen>', () => {
     await act(async () => {
       fireEvent.press(getByText('Play'))
     })
+
+    fireEvent.press(getByText(mockEntry.playlist.title))
 
     expect(playNewSermonMock).toHaveBeenCalledWith({
       playlist: mockEntry.playlist,
