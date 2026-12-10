@@ -87,7 +87,8 @@
 - `/listen/playlist-edit?playlist=<UUID>` — карандаш в шапке экрана плейлиста (`PlaylistHeaderActions`) передаёт `playlist.id`; экран редактирования берёт плейлист из `myPlaylistsAtom` (см. [../screens/playlist-edit.md](../screens/playlist-edit.md));
 - `/listen/playlist-list?sectionId=<строка>` — `navigateToPlaylistList` (параметр `title` в URL не передаётся, заголовок берётся из резолвнутого раздела);
 - `/listen/preacher?artist=<имя>` — `useSearchNavigation` (`src/pages/search/lib/useSearchNavigation.ts`) передаёт только имя проповедника; экран парсит его (trim, непустое, ≤ 200 символов) и сам грузит проповеди (см. [../screens/preacher.md](../screens/preacher.md));
-- `/listen/my-playlists` — `navigateToMyPlaylists` (без параметров) — экран редактирования порядка локальных плейлистов.
+- `/listen/my-playlists` — `navigateToMyPlaylists` (без параметров) — экран редактирования порядка локальных плейлистов;
+- `/listen?sermon=<UUID>` — ссылка на проповедь: query-параметр на самом `/listen`, без нового маршрута. Читает его страничный хук `useSermonLink` (`features/sermon-link`, вызов из `ListenScreen`), а не корневой layout: параметр приходит как обычный route-param, полноэкранный плеер и так живёт над табами. Обработка дедуплицируется по `processedKeyRef` (один id — один раз), параметр очищается в каждой терминальной ветке (`router.setParams({ sermon: undefined })`), а при свежем маунте с параметром и `router.canGoBack()` после разворота плеера выполняется `router.back()` — пользователь возвращается на свой экран под развёрнутым плеером. Полный поток — [deep-links.md](./deep-links.md) → «Ссылка на проповедь».
 
 Хелперы навигации:
 
