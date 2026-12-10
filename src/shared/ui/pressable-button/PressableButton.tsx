@@ -1,5 +1,5 @@
-import { forwardRef } from 'react'
-import { Pressable, type PressableProps, type ViewInstance } from 'react-native'
+import { forwardRef, type MouseEvent } from 'react'
+import { Platform, Pressable, type PressableProps, type ViewInstance } from 'react-native'
 import { hapticLight } from '../../lib/haptics'
 import { usePressHaptic } from '../../lib/usePressHaptic'
 
@@ -9,6 +9,8 @@ import { usePressHaptic } from '../../lib/usePressHaptic'
 // without spelling the role at every call site.
 export interface PressableButtonProps extends Omit<PressableProps, 'accessibilityRole'> {
   accessibilityRole?: PressableProps['accessibilityRole']
+  /** Desktop web only: react-native-web binds it to the DOM contextmenu event. */
+  onContextMenu?: (event: MouseEvent) => void
 }
 
 export const PressableButton = forwardRef<ViewInstance, PressableButtonProps>(
@@ -16,6 +18,7 @@ export const PressableButton = forwardRef<ViewInstance, PressableButtonProps>(
     {
       accessibilityRole,
       disabled,
+      onContextMenu,
       onLongPress,
       onPress,
       onPressIn,
@@ -63,6 +66,11 @@ export const PressableButton = forwardRef<ViewInstance, PressableButtonProps>(
             onLongPress?.(event)
           },
         })}
+        {...(Platform.OS === 'web' &&
+          onContextMenu && {
+            // Extra DOM-event props are meaningless on native; gate them to web explicitly.
+            onContextMenu,
+          })}
       />
     )
   },

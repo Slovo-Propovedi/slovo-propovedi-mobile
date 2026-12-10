@@ -63,7 +63,7 @@ export const searchScenario: OnboardingScenario = {
       // sermon row's ⋯ menu button.
       actionOnEnterId: 'close-sermon-playlist-picker',
       targetId: 'search-results.first-sermon-menu',
-      text: 'Через меню строки (⋯ или долгое нажатие) добавьте проповедь в плейлист или управляйте историей.',
+      text: 'Через меню строки (⋯, долгое нажатие на тач-устройствах или правый клик мыши на десктоп-вебе) добавьте проповедь в плейлист или управляйте историей.',
       title: 'Меню проповеди',
     },
     {

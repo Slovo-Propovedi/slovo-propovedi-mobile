@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Sermons can be played without a playlist (the picker's first row), shared from the player menu and from every list row menu, and opened from a shared `/listen?sermon=<id>` link right in the fullscreen player
 
+### Changed
+
+- Sermon context menus open with a right-click on desktop web instead of a long mouse press (touch devices keep long-press)
+
 ### Fixed
 
 - The buffering spinner is now tappable: it starts (or pauses) playback through the same guarded toggle, so a web link open whose autoplay was blocked no longer stays stuck on the spinner until the page is reloaded

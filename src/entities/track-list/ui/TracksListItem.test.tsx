@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
-import { Text as MockText, StyleSheet } from 'react-native'
+import { Text as MockText, Platform, StyleSheet } from 'react-native'
 import { type SermonData } from 'entities/sermon'
 import { mockMeasureInWindow } from 'shared/mocks/measure'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
@@ -10,8 +10,14 @@ import { type TrackListMenuControls } from './types'
 
 const mockToggleFavorite = jest.fn()
 
+let mockHasFinePointer = false
+
 jest.mock('entities/playlist/@x/track-list', () => ({
   useFavoriteSermon: () => ({ isFavorite: false, toggleFavorite: mockToggleFavorite }),
+}))
+
+jest.mock('shared/lib/hooks/useHasFinePointer', () => ({
+  useHasFinePointer: () => mockHasFinePointer,
 }))
 
 const createCacheState = (overrides: Partial<TrackCacheState> = {}): TrackCacheState => ({
@@ -92,6 +98,7 @@ const PROGRESS_BAR_TEST_ID = 'progress-bar'
 const AUDIO_URL = 'https://example.com/audio.mp3'
 const TEST_SUBTITLE = 'Test Subtitle'
 const TEST_TITLE = 'Test Title'
+const ORIGINAL_PLATFORM = Platform.OS
 
 const SERMON: SermonData = {
   artist: 'Author',
@@ -133,6 +140,7 @@ const renderItem = async (props?: Partial<React.ComponentProps<typeof TracksList
 describe('<TracksListItem>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockHasFinePointer = false
     mockCoverProps.length = 0
     mockLastMenuAnchor = null
     mockLastCacheDisabled = undefined
@@ -386,5 +394,71 @@ describe('<TracksListItem>', () => {
     await renderItem({ sermon: SERMON, textColor: '#ffffff', variant: 'playlist' })
 
     expect(screen.queryByLabelText(FAVORITE_BUTTON_LABEL)).toBeNull()
+  })
+
+  describe('context menu gesture', () => {
+    test('desktop web: right-click opens the context menu and suppresses the browser menu', async () => {
+      mockHasFinePointer = true
+      Platform.OS = 'web'
+
+      try {
+        await renderItem({ audioUrl: AUDIO_URL })
+
+        expect(screen.queryByTestId(CONTEXT_MENU_TEST_ID)).toBeNull()
+
+        const browserMenuEvent = { preventDefault: jest.fn() }
+        await fireEvent(screen.getAllByText(TEST_TITLE)[0], 'contextMenu', browserMenuEvent)
+
+        await waitFor(() => {
+          expect(screen.getByTestId(CONTEXT_MENU_TEST_ID)).toBeTruthy()
+        })
+        expect(browserMenuEvent.preventDefault).toHaveBeenCalledTimes(1)
+      } finally {
+        Platform.OS = ORIGINAL_PLATFORM
+      }
+    })
+
+    test('desktop web: long-press does not open the context menu', async () => {
+      mockHasFinePointer = true
+      Platform.OS = 'web'
+
+      try {
+        await renderItem({ audioUrl: AUDIO_URL })
+
+        await fireEvent(screen.getAllByText(TEST_TITLE)[0], 'longPress')
+
+        expect(screen.queryByTestId(CONTEXT_MENU_TEST_ID)).toBeNull()
+      } finally {
+        Platform.OS = ORIGINAL_PLATFORM
+      }
+    })
+
+    test('native: the browser context-menu prop is not bound to the row', async () => {
+      // A fine pointer makes the hook bind onContextMenu, but the web-only gate in
+      // PressableButton must drop it from the rendered tree on native. Asserted on
+      // the host tree: RNTL's fireEvent also matches composite props, so it can
+      // reach the PressableButton argument even when the gate has dropped it.
+      mockHasFinePointer = true
+
+      await renderItem({ audioUrl: AUDIO_URL })
+
+      const rowsWithContextMenu = screen.container.queryAll(
+        instance => typeof instance.props.onContextMenu === 'function',
+      )
+
+      expect(rowsWithContextMenu).toHaveLength(0)
+    })
+
+    test('touch: long-press opens the context menu', async () => {
+      await renderItem({ audioUrl: AUDIO_URL })
+
+      expect(screen.queryByTestId(CONTEXT_MENU_TEST_ID)).toBeNull()
+
+      await fireEvent(screen.getAllByText(TEST_TITLE)[0], 'longPress')
+
+      await waitFor(() => {
+        expect(screen.getByTestId(CONTEXT_MENU_TEST_ID)).toBeTruthy()
+      })
+    })
   })
 })

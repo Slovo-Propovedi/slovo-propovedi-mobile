@@ -1,11 +1,13 @@
-Play a sermon without a playlist: the picker's first row starts it outside any playlist
+Play a sermon without a playlist from the picker's first row
 
-Share a sermon from the player menu or any list row menu
+Share a sermon from the player menu or any row menu
 
-A shared sermon link opens the sermon in the fullscreen player
+A shared sermon link opens it in fullscreen player
 
-The playlist-less «Open playlist» buttons now look gray instead of the usual white
+«Open playlist» buttons without a playlist are now gray
 
-Tap the loading spinner to start playback instead of waiting
+Tap the loading spinner to start playback
 
 Cache starts only after playback
+
+Sermon row menus open on right-click on desktop web (touch keeps long-press).

@@ -239,6 +239,8 @@ pointerUpCallback (node_modules/react-native-gesture-handler/lib/module/web/tool
 
 `PlayerMenu` (полноэкранный плеер) — **не** Modal: абсолютное позиционирование относительно `position: relative`-контейнера (`expandedControlsStyles.menuContainer`), без измерения — скролл ему не страшен, изменений не требует. Подсказки поиска больше не плавающий дропдаун: страница рендерит `SearchSuggestions variant='list'` в потоке под полем, а float-вариант остался только у мёртвой нижней пилюли — `SearchBar` отдаёт его через флаг `showSuggestions` (страница передаёт `false`).
 
+**Триггер контекстного меню строки трека мышью:** на десктоп-вебе (`useHasFinePointer` — web + мышь как основной ввод) контекстное меню строки трека (`TracksListItemContextMenu`) открывается правым кликом мыши (`contextmenu`, RNW пробрасывает DOM-событие через `onContextMenu`) вместо долгого зажатия мышью; на тач-устройствах остаётся long-press. Кнопка «три точки» открывает меню на обеих платформах, само меню не меняется.
+
 ## Стекло и backdrop-filter
 
 Общий стеклянный рецепт нижних островов (`src/shared/ui/glass/`, см. [theme.md](./theme.md#стеклянные-нижние-острова-frosted-glass)) на web **не использует `BlurView`**: вместо него `GlassSurface` рендерит один слой классического глассморфизма через `getWebGlassStyle(isLight, radius)` (`glass/webGlass.ts`):

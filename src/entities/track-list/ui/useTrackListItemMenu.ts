@@ -1,6 +1,8 @@
-import { type RefObject, useCallback, useEffect, useRef, useState } from 'react'
+import { type MouseEvent, type RefObject, useCallback, useEffect, useRef, useState } from 'react'
 import { type ViewInstance } from 'react-native'
+import { useHasFinePointer } from 'shared/lib/hooks/useHasFinePointer'
 import { type AnchorRect } from 'shared/ui/menu'
+import { type PressableButtonProps } from 'shared/ui/pressable-button'
 import { type TrackListMenuControls } from './types'
 
 interface TrackListItemMenu {
@@ -10,6 +12,7 @@ interface TrackListItemMenu {
   handleToggleMenu: () => void
   isMenuOpen: boolean
   menuAnchor: AnchorRect | null
+  menuTriggerProps: Pick<PressableButtonProps, 'onContextMenu' | 'onLongPress'>
 }
 
 // The row dropdown's lifecycle: open/close, the trigger's viewport-fixed anchor, and
@@ -29,6 +32,7 @@ export const useTrackListItemMenu = ({
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [menuAnchor, setMenuAnchor] = useState<AnchorRect | null>(null)
   const dotsButtonRef = useRef<ViewInstance>(null)
+  const hasFinePointer = useHasFinePointer()
 
   // The menu renders in a viewport-fixed Modal portal, so the anchor must be
   // measured in viewport coords. measure() returns page coords on web (offset
@@ -57,6 +61,19 @@ export const useTrackListItemMenu = ({
     else openMenu()
   }
 
+  // Desktop web: right-click opens the menu; suppress the native browser menu.
+  const handleContextMenu = (event: MouseEvent) => {
+    // Rows without a sermon keep the native browser menu — nothing to open instead.
+    if (!audioUrl) return
+    event.preventDefault()
+    handleToggleMenu()
+  }
+
+  // A mouse replaces the long-press gesture with right-click; touch keeps long-press.
+  const menuTriggerProps: TrackListItemMenu['menuTriggerProps'] = hasFinePointer
+    ? { onContextMenu: handleContextMenu }
+    : { onLongPress: handleToggleMenu }
+
   const handleToggleCache = async () => {
     setIsMenuOpen(false)
     await toggleCache()
@@ -74,5 +91,6 @@ export const useTrackListItemMenu = ({
     handleToggleMenu,
     isMenuOpen,
     menuAnchor,
+    menuTriggerProps,
   }
 }

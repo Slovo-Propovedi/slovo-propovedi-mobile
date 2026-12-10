@@ -58,6 +58,7 @@ export const TracksListItemBase = ({
     handleToggleMenu,
     isMenuOpen,
     menuAnchor,
+    menuTriggerProps,
   } = useTrackListItemMenu({ audioUrl, bindMenuOpener, onPress, toggleCache })
 
   // The playlist row moves the favorite toggle into its menu, so the heart stays
@@ -72,7 +73,7 @@ export const TracksListItemBase = ({
     <>
       <PressableButton
         onPress={handleItemPress}
-        onLongPress={handleToggleMenu}
+        {...menuTriggerProps}
         accessibilityRole={ROW_ACCESSIBILITY_ROLE}
         style={[
           style,
