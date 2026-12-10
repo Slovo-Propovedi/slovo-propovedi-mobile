@@ -1,7 +1,9 @@
-import { fireEvent } from '@testing-library/react-native'
+import { fireEvent, waitFor } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
-import { renderWithProviders } from 'shared/mocks'
+import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
 import { COLORS } from 'shared/ui/theme'
+import { playerService } from '../../lib/PlayerService'
+import { currentAudioAtom } from '../../model'
 import { PlayerControls } from './PlayerControls'
 import { PlayerControlsSize } from './PlayerControls.types'
 
@@ -147,7 +149,7 @@ describe('<PlayerControls>', () => {
     expect(iconNames).not.toContain('controller-play')
   })
 
-  test('shows spinner when buffering', async () => {
+  test('shows a tappable spinner instead of the transport button when buffering', async () => {
     mockUsePlayerState.mockReturnValue({
       currentAudio: null,
       duration: 0,
@@ -156,11 +158,62 @@ describe('<PlayerControls>', () => {
       position: 0,
       volume: 1,
     })
-    const { queryByRole, queryByTestId } = await renderWithProviders(
+    const { getByRole, getByTestId, queryByRole } = await renderWithProviders(
       <PlayerControls {...mockPlayerControlsProps} />,
     )
-    expect(queryByRole('button', { name: new RegExp(`${PLAY_LABEL}|${PAUSE_LABEL}`) })).toBeNull()
-    expect(queryByTestId(BUFFERING_INDICATOR_LABEL)).toBeTruthy()
+    expect(getByTestId(BUFFERING_INDICATOR_LABEL)).toBeTruthy()
+    expect(getByRole('button', { name: PLAY_LABEL })).toBeTruthy()
+    expect(queryByRole('button', { name: PAUSE_LABEL })).toBeNull()
+  })
+
+  test('pressing the buffering indicator resumes playback', async () => {
+    mockUsePlayerState.mockReturnValue({
+      currentAudio: null,
+      duration: 0,
+      isBuffering: true,
+      isPlaying: false,
+      position: 0,
+      volume: 1,
+    })
+    const ctx = getSharedTestCtx()
+    currentAudioAtom(ctx, currentPlaylist.sermons[0])
+    const { getByTestId } = await renderWithProviders(
+      <PlayerControls {...mockPlayerControlsProps} />,
+      { ctx },
+    )
+
+    fireEvent.press(getByTestId(BUFFERING_INDICATOR_LABEL))
+
+    await waitFor(() =>
+      expect(playerService.resumeAfterPause).toHaveBeenCalledWith(
+        currentPlaylist.sermons[0].audioUrl,
+      ),
+    )
+  })
+
+  test('pressing the fullscreen buffering indicator resumes playback', async () => {
+    mockUsePlayerState.mockReturnValue({
+      currentAudio: null,
+      duration: 0,
+      isBuffering: true,
+      isPlaying: false,
+      position: 0,
+      volume: 1,
+    })
+    const ctx = getSharedTestCtx()
+    currentAudioAtom(ctx, currentPlaylist.sermons[0])
+    const { getByTestId } = await renderWithProviders(
+      <PlayerControls {...mockPlayerControlsProps} variant='fullscreen' />,
+      { ctx },
+    )
+
+    fireEvent.press(getByTestId(BUFFERING_INDICATOR_LABEL))
+
+    await waitFor(() =>
+      expect(playerService.resumeAfterPause).toHaveBeenCalledWith(
+        currentPlaylist.sermons[0].audioUrl,
+      ),
+    )
   })
 
   test('fullscreen renders next button on last track (Issue #67)', async () => {

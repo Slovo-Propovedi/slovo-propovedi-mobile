@@ -1,5 +1,6 @@
-import { ActivityIndicator, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native'
+import { type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native'
 import { COLORS, INDENTS } from 'shared/ui/theme'
+import { BufferingIndicator } from './control-button/BufferingIndicator'
 import { PlayerControlButton } from './control-button/control-button'
 import { PlayerControlButtonType } from './control-button/control-button.types'
 import { getExcludedButtons } from './getExcludedButtons'
@@ -51,10 +52,14 @@ export const FullscreenControls = ({
       {!excludedButtons[PlayerControlButtonType.Play] &&
         (showSpinner ? (
           <View
-            testID='buffering-indicator'
             style={[styles.playButtonWrapper, { height: playButtonSize, width: playButtonSize }]}
           >
-            <ActivityIndicator size='large' color={COLORS.white} />
+            <BufferingIndicator
+              size='large'
+              color={COLORS.white}
+              onPress={togglePlay}
+              isPlaying={isPlaying}
+            />
           </View>
         ) : (
           <View

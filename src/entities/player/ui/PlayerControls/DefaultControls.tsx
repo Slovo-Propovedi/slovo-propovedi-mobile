@@ -1,11 +1,6 @@
-import {
-  ActivityIndicator,
-  type OpaqueColorValue,
-  type StyleProp,
-  View,
-  type ViewStyle,
-} from 'react-native'
+import { type OpaqueColorValue, type StyleProp, View, type ViewStyle } from 'react-native'
 import { useTheme } from 'shared/ui/theme'
+import { BufferingIndicator } from '../control-button/BufferingIndicator'
 import { PlayerControlButton } from '../control-button/control-button'
 import { PlayerControlButtonType } from '../control-button/control-button.types'
 import { getExcludedButtons } from '../getExcludedButtons'
@@ -56,12 +51,12 @@ export const DefaultControls = ({
       )}
       {!excludedButtons[PlayerControlButtonType.Play] &&
         (showSpinner ? (
-          <View testID='buffering-indicator'>
-            <ActivityIndicator
-              color={currentTheme.primary}
-              size={size * 2 - styles.bufferingText.fontSize}
-            />
-          </View>
+          <BufferingIndicator
+            onPress={togglePlay}
+            isPlaying={isPlaying}
+            color={currentTheme.primary}
+            size={size * 2 - styles.bufferingText.fontSize}
+          />
         ) : (
           <PlayerControlButton
             color={color}

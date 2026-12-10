@@ -97,8 +97,12 @@ jest.mock('entities/player', () => {
   const { PlayerControlButtonType } = jest.requireActual(
     'entities/player/ui/control-button/control-button.types',
   )
+  const { BufferingIndicator } = jest.requireActual(
+    'entities/player/ui/control-button/BufferingIndicator',
+  )
   return {
     bufferedProgressStateAtom,
+    BufferingIndicator,
     downloadingAudioUrlAtom,
     downloadProgressAtom,
     isDownloadingAtom,
@@ -467,23 +471,30 @@ describe('<MiniPlayer>', () => {
   test('gates the buffering spinner on showSpinner', async () => {
     const buffering = await renderMiniPlayer({ showSpinner: true })
     expect(buffering.getByTestId(BUFFERING_INDICATOR_TEST_ID)).toBeTruthy()
-    expect(
-      buffering.queryByRole('button', { name: new RegExp(`${PLAY_LABEL}|${PAUSE_LABEL}`) }),
-    ).toBeNull()
+    expect(buffering.getByRole('button', { name: PLAY_LABEL })).toBeTruthy()
 
     const ready = await renderMiniPlayer({ showSpinner: false })
     expect(ready.queryByTestId(BUFFERING_INDICATOR_TEST_ID)).toBeNull()
     expect(ready.getByRole('button', { name: PLAY_LABEL })).toBeTruthy()
   })
 
-  test('keeps the spinner while buffering even when playing', async () => {
-    const { getByTestId, queryByRole } = await renderMiniPlayer({
+  test('keeps the tappable spinner while buffering even when playing', async () => {
+    const { getByRole, getByTestId, queryByRole } = await renderMiniPlayer({
       playing: true,
       showSpinner: true,
     })
 
     expect(getByTestId(BUFFERING_INDICATOR_TEST_ID)).toBeTruthy()
-    expect(queryByRole('button', { name: new RegExp(`${PLAY_LABEL}|${PAUSE_LABEL}`) })).toBeNull()
+    expect(getByRole('button', { name: PAUSE_LABEL })).toBeTruthy()
+    expect(queryByRole('button', { name: PLAY_LABEL })).toBeNull()
+  })
+
+  test('pressing the buffering spinner calls onPlayPause', async () => {
+    const { getByTestId } = await renderMiniPlayer({ showSpinner: true })
+
+    fireEvent.press(getByTestId(BUFFERING_INDICATOR_TEST_ID))
+
+    expect(mockOnPlayPause).toHaveBeenCalledTimes(1)
   })
 
   test('registers the play/pause onboarding target while the pause step is active', async () => {

@@ -11,14 +11,7 @@ import { match } from 'ts-pattern'
 import { IconButton } from 'shared/ui/icon-button'
 import { COLORS } from 'shared/ui/theme/colors'
 import { PlayerControlButtonType } from './control-button.types'
-
-const getControlLabel = (type: PlayerControlButtonType): string =>
-  match(type)
-    .with(PlayerControlButtonType.Next, () => 'Следующая проповедь')
-    .with(PlayerControlButtonType.Pause, () => 'Пауза')
-    .with(PlayerControlButtonType.Play, () => 'Воспроизвести')
-    .with(PlayerControlButtonType.Prev, () => 'Предыдущая проповедь')
-    .exhaustive()
+import { getControlLabel } from './getControlLabel'
 
 export const PlayerControlButton = ({
   color,

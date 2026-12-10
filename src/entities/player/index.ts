@@ -58,6 +58,7 @@ export { closePlayerSheetAction, isPlayerExpandedAtom, openPlayerSheetAction } f
 export { resetPlaybackAction } from './resetPlayback'
 
 export { type TrackToggleNotice, trackToggleNoticeAtom } from './trackToggleNotice'
+export { BufferingIndicator } from './ui/control-button/BufferingIndicator'
 export { PlayerControlButton } from './ui/control-button/control-button'
 export { PlayerControlButtonType } from './ui/control-button/control-button.types'
 export { PlayerControlsSize } from './ui/PlayerControls/PlayerControls.types'

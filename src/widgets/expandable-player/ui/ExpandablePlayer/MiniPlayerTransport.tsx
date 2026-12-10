@@ -1,6 +1,6 @@
-import { ActivityIndicator, View } from 'react-native'
+import { View } from 'react-native'
 import { OnboardingTarget } from 'features/onboarding'
-import { PlayerControlButton, PlayerControlButtonType } from 'entities/player'
+import { BufferingIndicator, PlayerControlButton, PlayerControlButtonType } from 'entities/player'
 import { type ThemeColors } from 'shared/ui/theme'
 import { type createMiniStyles, MINI_PLAY_HIT_SLOP } from './miniStyles'
 
@@ -29,7 +29,12 @@ export const MiniPlayerTransport = ({
 }) => (
   <View style={miniStyles.miniControls}>
     {showSpinner ? (
-      <ActivityIndicator size={30} color={currentTheme.text} testID='buffering-indicator' />
+      <BufferingIndicator
+        size={30}
+        isPlaying={playing}
+        onPress={onPlayPause}
+        color={currentTheme.text}
+      />
     ) : (
       <OnboardingTarget id='player.mini-play-pause'>
         <PlayerControlButton
