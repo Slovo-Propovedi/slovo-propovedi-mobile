@@ -17,6 +17,8 @@ const REMOVE_FROM_QUEUE_TEXT = 'Убрать из очереди'
 const SHARE_TEXT = 'Поделиться проповедью'
 const COPY_TEXT = 'Копировать ссылку'
 const MODAL_BACKDROP_TEST_ID = 'modal-backdrop'
+const SHARE_ACTION_TEXT = 'Share'
+const SHARE_ICON = 'share-outline' as const
 
 const SHARE_SERMON = { id: 'sermon-1', title: 'Проповедь' }
 
@@ -182,7 +184,7 @@ describe('<TracksListItemContextMenu>', () => {
 
   test('pressing menuActions item calls its onPress and onClose', async () => {
     const customOnPress = jest.fn()
-    const customActions = [{ onPress: customOnPress, text: 'Share' }]
+    const customActions = [{ onPress: customOnPress, text: SHARE_ACTION_TEXT }]
 
     const { container } = await renderWithProviders(
       <TracksListItemContextMenu {...baseProps} menuActions={customActions} />,
@@ -190,21 +192,21 @@ describe('<TracksListItemContextMenu>', () => {
 
     await measureMenu(container)
 
-    fireEvent.press(screen.getByText('Share'))
+    fireEvent.press(screen.getByText(SHARE_ACTION_TEXT))
 
     expect(customOnPress).toHaveBeenCalledTimes(1)
     expect(baseProps.onClose).toHaveBeenCalledTimes(1)
   })
 
   test('renders icon in menuActions when icon is provided', async () => {
-    const customActions = [{ icon: 'share-outline' as const, onPress: jest.fn(), text: 'Share' }]
+    const customActions = [{ icon: SHARE_ICON, onPress: jest.fn(), text: SHARE_ACTION_TEXT }]
 
     await renderWithProviders(
       <TracksListItemContextMenu {...baseProps} menuActions={customActions} />,
     )
 
-    expect(screen.getByText('Share')).toBeTruthy()
-    expect(mockIoniconsSpy).toHaveBeenCalledWith(expect.objectContaining({ name: 'share-outline' }))
+    expect(screen.getByText(SHARE_ACTION_TEXT)).toBeTruthy()
+    expect(mockIoniconsSpy).toHaveBeenCalledWith(expect.objectContaining({ name: SHARE_ICON }))
   })
 
   test('renders a MaterialCommunityIcons glyph when the menuAction sets iconFamily', async () => {
@@ -237,7 +239,9 @@ describe('<TracksListItemContextMenu>', () => {
   })
 
   test('wraps every dropdown row through renderMenuItem with its own item', async () => {
-    const menuActions = [{ onboardingTargetId: 'row.target', onPress: jest.fn(), text: 'Share' }]
+    const menuActions = [
+      { onboardingTargetId: 'row.target', onPress: jest.fn(), text: SHARE_ACTION_TEXT },
+    ]
     const renderMenuItem = jest.fn((row: ReactElement) => row)
 
     const { container } = await renderWithProviders(
@@ -255,7 +259,7 @@ describe('<TracksListItemContextMenu>', () => {
     expect(renderMenuItem).toHaveBeenCalledTimes(2)
     expect(renderMenuItem).toHaveBeenCalledWith(
       expect.anything(),
-      expect.objectContaining({ onboardingTargetId: 'row.target', text: 'Share' }),
+      expect.objectContaining({ onboardingTargetId: 'row.target', text: SHARE_ACTION_TEXT }),
     )
   })
 
@@ -327,7 +331,7 @@ describe('<TracksListItemContextMenu>', () => {
   })
 
   test('keeps custom menuActions when sermon caching is disabled', async () => {
-    const customActions = [{ onPress: jest.fn(), text: 'Share' }]
+    const customActions = [{ onPress: jest.fn(), text: SHARE_ACTION_TEXT }]
 
     await renderWithProviders(
       <TracksListItemContextMenu
@@ -337,7 +341,7 @@ describe('<TracksListItemContextMenu>', () => {
       />,
     )
 
-    expect(screen.getByText('Share')).toBeTruthy()
+    expect(screen.getByText(SHARE_ACTION_TEXT)).toBeTruthy()
     expect(screen.queryByText(ADD_TO_OFFLINE_TEXT)).toBeNull()
   })
 
@@ -353,7 +357,7 @@ describe('<TracksListItemContextMenu>', () => {
     )
 
     expect(screen.getByText(SHARE_TEXT)).toBeTruthy()
-    expect(mockIoniconsSpy).toHaveBeenCalledWith(expect.objectContaining({ name: 'share-outline' }))
+    expect(mockIoniconsSpy).toHaveBeenCalledWith(expect.objectContaining({ name: SHARE_ICON }))
   })
 
   test('pressing the share item closes the menu and opens the share modal', async () => {
