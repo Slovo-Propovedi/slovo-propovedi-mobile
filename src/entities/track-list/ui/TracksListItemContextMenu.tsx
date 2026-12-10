@@ -6,7 +6,12 @@ import { type MenuActionItem } from './types'
 
 const SHARE_TEXT = 'Поделиться проповедью'
 
-export interface TracksListItemContextMenuProps {
+interface CacheActionItem {
+  icon?: Extract<MenuItem, { iconFamily?: 'ionicons' }>['icon']
+  text: string
+}
+
+interface TracksListItemContextMenuProps {
   anchor: AnchorRect | null
   /**
    * Onboarding target ids for the cache action row, keyed by toggle direction: the
@@ -28,11 +33,6 @@ export interface TracksListItemContextMenuProps {
   /** Sermon snapshot enabling the share item; absent on rows without a sermon. */
   shareSermon?: { id: string; title: string }
   visualState: TrackCacheVisualState
-}
-
-interface CacheActionItem {
-  icon?: Extract<MenuItem, { iconFamily?: 'ionicons' }>['icon']
-  text: string
 }
 
 const CACHE_ACTION_ITEMS: Record<Exclude<TrackCacheVisualState, 'playing'>, CacheActionItem> = {
