@@ -54,7 +54,13 @@ export const useSermonLink = () => {
   }, [clearSermonParam, ctx, restoreBack])
 
   useEffect(() => {
-    if (!sermonId || processedKeyRef.current === sermonId) return
+    // A cleared param ends the current link lifecycle, so re-opening the same
+    // link later is processed again instead of being swallowed by the dedupe.
+    if (!sermonId) {
+      processedKeyRef.current = null
+      return
+    }
+    if (processedKeyRef.current === sermonId) return
 
     processedKeyRef.current = sermonId
 

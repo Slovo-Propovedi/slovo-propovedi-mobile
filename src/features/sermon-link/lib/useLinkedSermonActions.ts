@@ -4,6 +4,7 @@ import { currentAudioAtom, openPlayerSheetAction, usePlayNewSermon } from 'entit
 import { mapSermonEntityToSermonData, type SermonData } from 'entities/sermon'
 import { sermonsApi } from 'shared/api'
 import { showToast } from 'shared/model'
+import { reportError } from 'shared/model/error-dialog'
 
 const OPEN_FAILED_MESSAGE = 'Не удалось открыть проповедь'
 
@@ -54,6 +55,8 @@ export const useLinkedSermonActions = ({
         }
         await openPlayerSheetAction(ctx)
         restoreBack()
+      } catch (error) {
+        reportError(error, OPEN_FAILED_MESSAGE)
       } finally {
         clearSermonParam()
       }

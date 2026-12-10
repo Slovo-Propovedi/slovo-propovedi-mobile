@@ -4,6 +4,7 @@ import { currentAudioAtom } from 'entities/player'
 import { type AudioPlayerData } from 'entities/sermon'
 import { playlistsMocks, sermonsMocks } from 'shared/api/generated'
 import { renderWithProviders } from 'shared/mocks'
+import { reportError } from 'shared/model/error-dialog'
 import { useSermonLink } from './useSermonLink'
 
 const SERMON_ID = '0f0e8d6c-1a2b-4c3d-9e8f-001122334455'
@@ -74,6 +75,8 @@ jest.mock('shared/model', () => {
   }
 })
 
+jest.mock('shared/model/error-dialog', () => ({ reportError: jest.fn() }))
+
 const sermonData = (id: string): AudioPlayerData => ({
   artist: CURRENT_ARTIST,
   artwork: null,
@@ -111,14 +114,17 @@ const LinkProbe = () => {
 const renderLink = async ({
   currentAudio,
   sermon,
+  shouldPlayFail = false,
 }: {
   currentAudio?: AudioPlayerData
   sermon?: string | string[]
+  shouldPlayFail?: boolean
 }) => {
   mockParams = sermon === undefined ? {} : { sermon }
   const ctx = createCtx()
   if (currentAudio) currentAudioAtom(ctx, currentAudio)
   mockPlayNewSermon.mockImplementation(async ({ sermon: played }: { sermon: AudioPlayerData }) => {
+    if (shouldPlayFail) throw new Error('player boom')
     currentAudioAtom(ctx, played)
   })
 
@@ -348,5 +354,36 @@ describe('useSermonLink', () => {
 
     expect(mockPlayNewSermon).toHaveBeenCalled()
     expect(mockBack).not.toHaveBeenCalled()
+  })
+
+  test('re-opening the same link after the param was cleared runs the flow again', async () => {
+    const { rerender } = await renderLink({
+      currentAudio: sermonData(SERMON_ID),
+      sermon: SERMON_ID,
+    })
+
+    expect(mockOpenPlayerSheet).toHaveBeenCalledTimes(1)
+
+    mockParams = {}
+    await act(async () => {
+      rerender(<LinkProbe />)
+    })
+    await act(async () => {})
+
+    mockParams = { sermon: SERMON_ID }
+    await act(async () => {
+      rerender(<LinkProbe />)
+    })
+    await act(async () => {})
+
+    expect(mockOpenPlayerSheet).toHaveBeenCalledTimes(2)
+    expect(mockSetParams).toHaveBeenCalledTimes(2)
+  })
+
+  test('reports a failed playback and still clears the param', async () => {
+    await renderLink({ sermon: SERMON_ID, shouldPlayFail: true })
+
+    expect(reportError).toHaveBeenCalledWith(expect.any(Error), OPEN_FAILED_MESSAGE)
+    expect(mockSetParams).toHaveBeenCalledWith({ sermon: undefined })
   })
 })
