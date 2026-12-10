@@ -41,9 +41,9 @@ describe('<PlaybackChoiceDialog>', () => {
     const { getAllByRole } = await renderDialog()
 
     const buttons = getAllByRole('button')
-    expect(buttons[0]).toHaveTextContent(WITHOUT_PLAYLIST_TEXT)
-    expect(buttons[1]).toHaveTextContent(OFFLINE_OPTION_TEXT)
-    expect(buttons[2]).toHaveTextContent(CANDIDATE.title)
+    expect(buttons[0]).toHaveTextContent(WITHOUT_PLAYLIST_TEXT, { exact: false })
+    expect(buttons[1]).toHaveTextContent(OFFLINE_OPTION_TEXT, { exact: false })
+    expect(buttons[2]).toHaveTextContent(CANDIDATE.title, { exact: false })
   })
 
   test('pressing the without-playlist row plays without a playlist', async () => {

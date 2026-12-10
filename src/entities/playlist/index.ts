@@ -56,4 +56,5 @@ export {
   sectionSettingsLoadedAtom,
   updateSectionSettings,
 } from './sectionSettingsModel'
+export { PlaylistRowArtwork } from './ui/PlaylistRowArtwork'
 export { SermonPlaylistPicker } from './ui/SermonPlaylistPicker'

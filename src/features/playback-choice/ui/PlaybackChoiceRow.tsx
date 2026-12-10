@@ -1,7 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native'
-import { type PlaylistData } from 'entities/playlist'
+import { type PlaylistData, PlaylistRowArtwork } from 'entities/playlist'
 import { TRACK_LIST_ITEM_SIZES } from 'entities/track-list'
-import { CoverImage } from 'shared/ui/cover-image'
 import { PressableButton } from 'shared/ui/pressable-button'
 import { FONT_SIZES, INDENTS, RADIUSES, useTheme, withAlpha } from 'shared/ui/theme'
 
@@ -47,13 +46,7 @@ export const PlaybackChoiceRow = ({
         },
       ]}
     >
-      <CoverImage
-        uri={playlist.artwork}
-        style={styles.artwork}
-        blurhash={playlist.cover?.blurhash}
-        imageWidth={playlist.cover?.imageWidth}
-        imageHeight={playlist.cover?.imageHeight}
-      />
+      <PlaylistRowArtwork playlist={playlist} size={TRACK_LIST_ITEM_SIZES.albumArtSize} />
       <View style={styles.texts}>
         <Text numberOfLines={1} style={[styles.rowTitle, { color: currentTheme.text }]}>
           {playlist.title}
@@ -69,11 +62,6 @@ export const PlaybackChoiceRow = ({
 }
 
 const styles = StyleSheet.create({
-  artwork: {
-    borderRadius: RADIUSES.low,
-    height: TRACK_LIST_ITEM_SIZES.albumArtSize,
-    width: TRACK_LIST_ITEM_SIZES.albumArtSize,
-  },
   caption: {
     fontSize: FONT_SIZES.sm,
   },

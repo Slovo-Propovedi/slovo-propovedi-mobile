@@ -1,12 +1,11 @@
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { type PlaylistData } from 'entities/playlist'
 import { Modal } from 'shared/ui/modal'
-import { PressableButton } from 'shared/ui/pressable-button'
 import { FONT_SIZES, INDENTS, useTheme } from 'shared/ui/theme'
 import { PlaybackChoiceRow } from './PlaybackChoiceRow'
+import { PlaybackChoiceWithoutPlaylistRow } from './PlaybackChoiceWithoutPlaylistRow'
 
 const TITLE = 'Где воспроизвести проповедь?'
-const WITHOUT_PLAYLIST_TEXT = 'Слушать без плейлиста'
 const OFFLINE_OPTION_TEXT = 'Все офлайн-проповеди'
 const MAX_LIST_HEIGHT = 360
 
@@ -79,14 +78,7 @@ export const PlaybackChoiceDialog = ({
           }}
           ListHeaderComponent={
             <>
-              <PressableButton style={styles.plainRow} onPress={onPlayWithoutPlaylist}>
-                <Text
-                  numberOfLines={1}
-                  style={[styles.plainRowTitle, { color: currentTheme.text }]}
-                >
-                  {WITHOUT_PLAYLIST_TEXT}
-                </Text>
-              </PressableButton>
+              <PlaybackChoiceWithoutPlaylistRow onPress={onPlayWithoutPlaylist} />
               {offlinePlaylist ? (
                 <PlaybackChoiceRow
                   caption={offlineLabel}
@@ -111,13 +103,6 @@ const styles = StyleSheet.create({
   },
   list: {
     maxHeight: MAX_LIST_HEIGHT,
-  },
-  plainRow: {
-    paddingVertical: INDENTS.middle,
-  },
-  plainRowTitle: {
-    fontSize: FONT_SIZES.md,
-    fontWeight: '600',
   },
   title: {
     fontSize: FONT_SIZES.lg,

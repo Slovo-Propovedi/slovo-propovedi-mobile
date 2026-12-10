@@ -1,14 +1,16 @@
 import { type ReactElement, type ReactNode } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { TRACK_LIST_ITEM_SIZES } from 'entities/track-list/@x/playlist'
-import { CoverImage } from 'shared/ui/cover-image'
+import { PlaylistOffAvatar } from 'shared/ui'
 import { Modal } from 'shared/ui/modal'
 import { PressableButton } from 'shared/ui/pressable-button'
-import { FONT_SIZES, INDENTS, RADIUSES, useTheme } from 'shared/ui/theme'
+import { FONT_SIZES, INDENTS, useTheme } from 'shared/ui/theme'
 import { type PlaylistData } from '../lib/playlistDataSchema'
+import { PlaylistRowArtwork } from './PlaylistRowArtwork'
 
 const TITLE = 'Выберите плейлист'
 const WITHOUT_PLAYLIST_TEXT = 'Слушать без плейлиста'
+const ARTWORK_SIZE = TRACK_LIST_ITEM_SIZES.albumArtSize
 
 /**
  * Bottom-sheet picker shown when a searched sermon belongs to at least one
@@ -46,19 +48,14 @@ export const SermonPlaylistPicker = ({
     <View style={styles.container}>
       <Text style={[styles.title, { color: currentTheme.text }]}>{TITLE}</Text>
       <PressableButton style={styles.row} onPress={onSelectWithoutPlaylist}>
+        <PlaylistOffAvatar size={ARTWORK_SIZE} />
         <Text numberOfLines={1} style={[styles.rowTitle, { color: currentTheme.text }]}>
           {WITHOUT_PLAYLIST_TEXT}
         </Text>
       </PressableButton>
       {playlists.map(playlist => (
         <PressableButton key={playlist.id} style={styles.row} onPress={() => onSelect(playlist)}>
-          <CoverImage
-            uri={playlist.artwork}
-            style={styles.artwork}
-            blurhash={playlist.cover?.blurhash}
-            imageWidth={playlist.cover?.imageWidth}
-            imageHeight={playlist.cover?.imageHeight}
-          />
+          <PlaylistRowArtwork playlist={playlist} size={ARTWORK_SIZE} />
           <Text numberOfLines={1} style={[styles.rowTitle, { color: currentTheme.text }]}>
             {playlist.title}
           </Text>
@@ -75,11 +72,6 @@ export const SermonPlaylistPicker = ({
 }
 
 const styles = StyleSheet.create({
-  artwork: {
-    borderRadius: RADIUSES.low,
-    height: TRACK_LIST_ITEM_SIZES.albumArtSize,
-    width: TRACK_LIST_ITEM_SIZES.albumArtSize,
-  },
   container: {
     minWidth: '100%',
     paddingHorizontal: INDENTS.high,
