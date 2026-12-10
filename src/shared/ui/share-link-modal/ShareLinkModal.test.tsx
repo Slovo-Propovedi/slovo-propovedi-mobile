@@ -1,0 +1,145 @@
+import { fireEvent, screen } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
+import { renderWithProviders } from '../../mocks/renderWithProviders'
+import { ShareLinkModal } from './ShareLinkModal'
+
+const mockQrCodeValue = jest.fn()
+let mockIsShareSupported = true
+
+jest.mock('react-native-qrcode-svg', () => {
+  const { View } = jest.requireActual('react-native')
+  return {
+    __esModule: true,
+    default: ({ value }: { value: string }) => {
+      mockQrCodeValue(value)
+      return <View testID='qr-code' />
+    },
+  }
+})
+
+jest.mock('../../lib/isShareSupported', () => ({
+  get isShareSupported() {
+    return mockIsShareSupported
+  },
+}))
+
+const TITLE = 'Поделиться проповедью'
+const URL = 'https://app.slovo-propovedi.ru/listen?sermon=sermon-1'
+const COPY_TEXT = 'Копировать ссылку'
+const SEND_TEXT = 'Отправить ссылку'
+const QR_TEST_ID = 'qr-code'
+const BACKDROP_TEST_ID = 'modal-backdrop'
+const MAX_QR_URL_LENGTH = 1000
+const QR_SIZE = 220
+// INDENTS.medium is the white QR card's padding around the code.
+const QR_CARD_PADDING = 16
+const SHARE_COLUMN_WIDTH = QR_SIZE + 2 * QR_CARD_PADDING
+
+const renderModal = async ({
+  isVisible = true,
+  onClose = jest.fn(),
+  onCopy = jest.fn(),
+  onShare = jest.fn(),
+  url = URL,
+}: {
+  isVisible?: boolean
+  onClose?: () => void
+  onCopy?: () => void
+  onShare?: () => void
+  url?: string
+} = {}): Promise<void> => {
+  await renderWithProviders(
+    <ShareLinkModal
+      url={url}
+      title={TITLE}
+      onCopy={onCopy}
+      onClose={onClose}
+      onShare={onShare}
+      isVisible={isVisible}
+    />,
+  )
+}
+
+describe('<ShareLinkModal>', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockIsShareSupported = true
+  })
+
+  test('renders the title and the QR code for the share URL', async () => {
+    await renderModal()
+
+    expect(screen.getByText(TITLE)).toBeTruthy()
+    expect(mockQrCodeValue).toHaveBeenCalledWith(URL)
+    expect(screen.getByTestId(QR_TEST_ID)).toBeTruthy()
+  })
+
+  test('always shows the copy row and calls onCopy when pressed', async () => {
+    mockIsShareSupported = false
+    const onCopy = jest.fn()
+
+    await renderModal({ onCopy })
+
+    fireEvent.press(screen.getByText(COPY_TEXT))
+
+    expect(onCopy).toHaveBeenCalledTimes(1)
+  })
+
+  test('shows the send row when sharing is supported and calls onShare', async () => {
+    const onShare = jest.fn()
+
+    await renderModal({ onShare })
+
+    expect(screen.getByText(SEND_TEXT)).toBeTruthy()
+
+    fireEvent.press(screen.getByText(SEND_TEXT))
+
+    expect(onShare).toHaveBeenCalledTimes(1)
+  })
+
+  test('hides the send row when sharing is unsupported', async () => {
+    mockIsShareSupported = false
+
+    await renderModal()
+
+    expect(screen.queryByText(SEND_TEXT)).toBeNull()
+    expect(screen.getByText(COPY_TEXT)).toBeTruthy()
+  })
+
+  test('pressing the backdrop calls onClose', async () => {
+    const onClose = jest.fn()
+
+    await renderModal({ onClose })
+
+    fireEvent.press(screen.getByTestId(BACKDROP_TEST_ID))
+
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  test('hides the QR code beyond the scannable maximum while keeping the rows', async () => {
+    await renderModal({ url: 'a'.repeat(MAX_QR_URL_LENGTH + 1) })
+
+    expect(mockQrCodeValue).not.toHaveBeenCalled()
+    expect(screen.queryByTestId(QR_TEST_ID)).toBeNull()
+    expect(screen.getByText(COPY_TEXT)).toBeTruthy()
+    expect(screen.getByText(SEND_TEXT)).toBeTruthy()
+  })
+
+  test('renders the QR code at the maximum URL length boundary', async () => {
+    const boundaryUrl = 'a'.repeat(MAX_QR_URL_LENGTH)
+
+    await renderModal({ url: boundaryUrl })
+
+    expect(mockQrCodeValue).toHaveBeenCalledWith(boundaryUrl)
+    expect(screen.getByTestId(QR_TEST_ID)).toBeTruthy()
+  })
+
+  test('sizes and centers the column to the QR card width', async () => {
+    await renderModal()
+
+    const column = StyleSheet.flatten(screen.getByText(TITLE).parent?.props.style)
+
+    expect(column.width).toBe(SHARE_COLUMN_WIDTH)
+    expect(column.alignSelf).toBe('center')
+  })
+})
