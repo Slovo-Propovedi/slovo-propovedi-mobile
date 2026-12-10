@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons'
 import { StyleSheet, View } from 'react-native'
-import { AVATAR_CONTENT_SIZE_RATIO, CoverImage, PlaylistLetterAvatar } from 'shared/ui'
+import { CoverImage, PLAYLIST_MARKER_ICON_SIZE_RATIO, PlaylistLetterAvatar } from 'shared/ui'
 import { RADIUSES, useTheme } from 'shared/ui/theme'
 import { type PlaylistData } from '../lib/playlistDataSchema'
 import { useIsLocalPlaylist } from '../lib/useIsLocalPlaylist'
@@ -44,7 +44,7 @@ export const PlaylistRowArtwork = ({
         <Ionicons
           name={HEART_ICON}
           color={currentTheme.primary}
-          size={size * AVATAR_CONTENT_SIZE_RATIO}
+          size={size * PLAYLIST_MARKER_ICON_SIZE_RATIO}
         />
       </View>
     )

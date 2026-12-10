@@ -1,19 +1,21 @@
 import { Entypo } from '@expo/vector-icons'
 import { StyleSheet, View } from 'react-native'
-import { AVATAR_CONTENT_SIZE_RATIO } from '../PlaylistLetterAvatar'
+import { PLAYLIST_MARKER_ICON_SIZE_RATIO } from '../PlaylistLetterAvatar'
 import { RADIUSES, useTheme } from '../theme'
 
 const LIST_ICON = 'list'
 const STRIKE_TEST_ID = 'playlist-off-avatar-strike'
 // The strike spans the tile diagonal; the tile clips the overhang.
 const STRIKE_SPAN_RATIO = 1.42
-const STRIKE_THICKNESS_RATIO = 1 / 25
+// Scaled with the icon ratio so the bar keeps the same weight against the glyph.
+const STRIKE_THICKNESS_RATIO = 1 / 16
 
 /**
- * Квадратная плитка-маркер «без плейлиста»: геометрия `PlaylistLetterAvatar`
- * (тот же размер и доля содержимого), но фон тематический `surface`, иконка
- * списка в приглушённом цвете и диагональная перечёркивающая линия — строки
- * пикеров получают одинаковый слот обложки на всех вариантах.
+ * Квадратная плитка-маркер «без плейлиста»: размер как у `PlaylistLetterAvatar`,
+ * фон тематический `surface`, иконка списка крупнее буквы
+ * (`PLAYLIST_MARKER_ICON_SIZE_RATIO`) в приглушённом цвете и диагональная
+ * перечёркивающая линия — строки пикеров получают одинаковый слот обложки на
+ * всех вариантах.
  * @param root0 - Пропсы плитки.
  * @param root0.size - Сторона квадрата в пикселях.
  */
@@ -36,7 +38,7 @@ export const PlaylistOffAvatar = ({ size }: { size: number }) => {
       <Entypo
         name={LIST_ICON}
         color={currentTheme.textMuted}
-        size={size * AVATAR_CONTENT_SIZE_RATIO}
+        size={size * PLAYLIST_MARKER_ICON_SIZE_RATIO}
       />
       <View pointerEvents='none' style={styles.strikeContainer}>
         <View

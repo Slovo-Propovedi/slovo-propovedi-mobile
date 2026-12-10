@@ -27,7 +27,11 @@ export { useMarqueeCycle } from './marquee-text/marquee-cycle'
 export { EdgeFadeContainer } from './marquee-text/text-edge-fade'
 export { MovingText } from './MovingText'
 export { PlaylistOffAvatar } from './playlist-off-avatar/PlaylistOffAvatar'
-export { AVATAR_CONTENT_SIZE_RATIO, PlaylistLetterAvatar } from './PlaylistLetterAvatar'
+export {
+  AVATAR_CONTENT_SIZE_RATIO,
+  PLAYLIST_MARKER_ICON_SIZE_RATIO,
+  PlaylistLetterAvatar,
+} from './PlaylistLetterAvatar'
 export { REFRESH_MIN_INTERVAL_MS } from './refresh-control/pull-to-refresh.lib'
 export { PullToRefresh } from './refresh-control/PullToRefresh'
 export { createRefreshControl } from './refresh-control/refresh-control'

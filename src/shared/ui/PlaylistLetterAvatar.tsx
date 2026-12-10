@@ -12,6 +12,14 @@ import { withAlpha } from './theme/withAlpha'
  * иконки были пропорциональны размеру плитки на обоих экранах.
  */
 export const AVATAR_CONTENT_SIZE_RATIO = 0.4
+
+/**
+ * Доля стороны плитки для иконок-маркеров (сердце «Избранного», перечёркнутый
+ * список «без плейлиста»). Заметно крупнее буквы: глиф иконки визуально легче
+ * текста, поэтому при равной доле он читался бы мельче. Общая константа держит
+ * оба маркера одного визуального веса.
+ */
+export const PLAYLIST_MARKER_ICON_SIZE_RATIO = 0.6
 const BLUR_INTENSITY = 50
 const LIGHT_SCRIM_OPACITY = 0.6
 const DARK_SCRIM_OPACITY = 0.5
