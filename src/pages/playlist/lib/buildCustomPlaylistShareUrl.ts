@@ -16,5 +16,5 @@ export const buildCustomPlaylistShareUrl = (payload: CustomPlaylistPayload) => {
     .toString()
     .replace(/^custom=/, 'custom')
 
-  return `https://${ENV.webHostname}/listen/playlist?${query}`
+  return `${ENV.webUrl}/listen/playlist?${query}`
 }

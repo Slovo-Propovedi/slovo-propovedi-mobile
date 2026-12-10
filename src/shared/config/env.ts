@@ -2,11 +2,25 @@ import { z } from 'zod'
 
 // Required build-time configuration, validated once at module load (no defaults —
 // a missing var must fail fast, not ship a broken URL). Adapted from exarh-web's
-// vite-plugin-validate-env approach. Bare hostnames only (see .env.example);
-// babel-preset-expo inlines the process.env.EXPO_PUBLIC_* reads at bundle time.
+// vite-plugin-validate-env approach. Bare hostnames with an optional :port
+// (see .env.example); babel-preset-expo inlines the process.env.EXPO_PUBLIC_*
+// reads at bundle time.
 const hostnameSchema = z
   .string()
-  .regex(/^[a-z0-9.-]+$/i, 'must be a bare hostname: no protocol, path, or trailing slash')
+  .regex(
+    /^[a-z0-9.-]+(?::[0-9]+)?$/i,
+    'must be a bare hostname, optional :port: no protocol, path, or trailing slash',
+  )
+
+const LOCAL_HOST_PREFIXES = ['localhost', '127.0.0.1']
+
+/**
+ * Local dev servers speak http; every deployed host speaks https.
+ * @param host - Bare hostname with an optional `:port`.
+ * @returns Absolute origin with the derived scheme.
+ */
+export const resolveWebUrl = (host: string): string =>
+  LOCAL_HOST_PREFIXES.some(prefix => host.startsWith(prefix)) ? `http://${host}` : `https://${host}`
 
 // Mobile repository coordinates. In CI, _URL and _OWNER are derived from the
 // runner context (github.server_url / github.repository_owner) and the mirrors
@@ -62,4 +76,7 @@ if (!parsedEnv.success) {
   throw new Error(`Invalid environment configuration (see .env.example):\n${problems.join('\n')}`)
 }
 
-export const ENV = parsedEnv.data
+export const ENV = {
+  ...parsedEnv.data,
+  webUrl: resolveWebUrl(parsedEnv.data.webHostname),
+}

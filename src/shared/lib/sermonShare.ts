@@ -8,7 +8,7 @@ const COPIED_MESSAGE = 'Ссылка скопирована'
 const SHARE_ERROR_MESSAGE = 'Не удалось поделиться. Попробуйте ещё раз'
 
 export const buildSermonShareUrl = (sermonId: string) =>
-  `https://${ENV.webHostname}/listen?sermon=${encodeURIComponent(sermonId)}`
+  `${ENV.webUrl}/listen?sermon=${encodeURIComponent(sermonId)}`
 
 export const useSermonShare = (sermon: { id: string; title: string }) => {
   const showToastAction = useAction(showToast)
