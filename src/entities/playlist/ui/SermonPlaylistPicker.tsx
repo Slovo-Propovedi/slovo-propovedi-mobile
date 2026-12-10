@@ -1,11 +1,11 @@
 import { type ReactElement, type ReactNode } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { type PlaylistData } from 'entities/playlist'
-import { TRACK_LIST_ITEM_SIZES } from 'entities/track-list'
+import { TRACK_LIST_ITEM_SIZES } from 'entities/track-list/@x/playlist'
 import { CoverImage } from 'shared/ui/cover-image'
 import { Modal } from 'shared/ui/modal'
 import { PressableButton } from 'shared/ui/pressable-button'
 import { FONT_SIZES, INDENTS, RADIUSES, useTheme } from 'shared/ui/theme'
+import { type PlaylistData } from '../lib/playlistDataSchema'
 
 const TITLE = 'Выберите плейлист'
 const WITHOUT_PLAYLIST_TEXT = 'Слушать без плейлиста'
@@ -18,7 +18,7 @@ const WITHOUT_PLAYLIST_TEXT = 'Слушать без плейлиста'
  * the backdrop closes without starting anything.
  * @param root0 - Picker props.
  * @param root0.containerWrapper - Page-owned wrapper around the dialog (dependency
- * inversion: the tour spotlights the picker window without this feature importing
+ * inversion: the tour spotlights the picker window without this entity importing
  * `features/onboarding`).
  * @param root0.onClose - Dismiss without playing.
  * @param root0.onSelect - Play the sermon within the chosen playlist.

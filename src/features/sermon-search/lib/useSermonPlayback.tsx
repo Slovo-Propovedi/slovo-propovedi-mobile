@@ -1,33 +1,28 @@
 import { useAtom } from '@reatom/npm-react'
 import { type ReactElement, type ReactNode, useCallback, useState } from 'react'
 import { usePlayNewSermon } from 'entities/player'
-import { type LocalPlaylistData, myPlaylistsAtom, type PlaylistData } from 'entities/playlist'
+import {
+  collectSermonPlaylists,
+  myPlaylistsAtom,
+  type PlaylistData,
+  SermonPlaylistPicker,
+} from 'entities/playlist'
 import { type SermonData } from 'entities/sermon'
-import { SermonPlaylistPicker } from '../ui/SermonPlaylistPicker'
 
 interface PendingChoice {
   candidates: PlaylistData[]
   sermon: SermonData
 }
 
-const toPlaylistData = (local: LocalPlaylistData): PlaylistData => ({
-  artwork: null,
-  id: local.id,
-  sermons: local.sermons,
-  title: local.title,
-})
-
-const containsSermon = (playlist: LocalPlaylistData, sermonId: string): boolean =>
-  playlist.sermons.some(snapshot => snapshot.id === sermonId)
-
 /**
  * Shared sermon-play chain for search results. The picker opens whenever the
  * tapped sermon belongs to at least one playlist — server playlists plus local
- * custom playlists, «Избранные» included. Its first row is «Слушать без
- * плейлиста» (a synthetic single-sermon context); the following rows play the
- * sermon inside the chosen playlist. A sermon in no playlist plays immediately
- * without one. Favorites is no longer the implicit default context, so a
- * favorites-only tap costs one extra tap — a deliberate product decision.
+ * custom playlists, «Избранные» included (`collectSermonPlaylists`). Its first
+ * row is «Слушать без плейлиста» (a synthetic single-sermon context); the
+ * following rows play the sermon inside the chosen playlist. A sermon in no
+ * playlist plays immediately without one. Favorites is no longer the implicit
+ * default context, so a favorites-only tap costs one extra tap — a deliberate
+ * product decision.
  *
  * Returns the modal element to render on the screen, mirroring
  * `useAddToPlaylistModal`, plus the picker's dismiss handler so an owner (the
@@ -55,10 +50,7 @@ export const useSermonPlayback = ({
 
   const onSermonPress = useCallback(
     (sermon: SermonData) => {
-      const localPlaylists = myPlaylists
-        .filter(playlist => containsSermon(playlist, sermon.id))
-        .map(toPlaylistData)
-      const candidates = [...(sermon.playlists ?? []), ...localPlaylists]
+      const candidates = collectSermonPlaylists(myPlaylists, sermon)
 
       if (candidates.length === 0) {
         playWithoutPlaylist(sermon)

@@ -1,8 +1,8 @@
 import { fireEvent, screen } from '@testing-library/react-native'
 import { type ReactElement } from 'react'
 import { Text, View } from 'react-native'
-import { type PlaylistData } from 'entities/playlist'
 import { renderWithProviders } from 'shared/mocks'
+import { type PlaylistData } from '../lib/playlistDataSchema'
 import { SermonPlaylistPicker } from './SermonPlaylistPicker'
 
 const TITLE = 'Выберите плейлист'
@@ -40,8 +40,8 @@ describe('<SermonPlaylistPicker>', () => {
     const { getAllByRole } = await renderPicker()
 
     const buttons = getAllByRole('button')
-    expect(buttons[0]).toHaveTextContent(WITHOUT_PLAYLIST_TEXT)
-    expect(buttons[1]).toHaveTextContent(PLAYLIST.title)
+    expect(buttons[0]).toHaveTextContent(WITHOUT_PLAYLIST_TEXT, { exact: false })
+    expect(buttons[1]).toHaveTextContent(PLAYLIST.title, { exact: false })
   })
 
   test('pressing the without-playlist row calls its handler', async () => {

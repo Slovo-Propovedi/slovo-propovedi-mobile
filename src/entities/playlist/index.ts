@@ -3,6 +3,7 @@ export { createLocalPlaylist } from './createLocalPlaylist'
 export { deleteLocalPlaylist } from './deleteLocalPlaylist'
 export { buildLocalPlaylist } from './lib/buildLocalPlaylist'
 export { buildSermonIndex } from './lib/buildSermonIndex'
+export { collectSermonPlaylists } from './lib/collectSermonPlaylists'
 export {
   buildCustomPlaylistSearchParams,
   type CustomPlaylistPayload,
@@ -55,3 +56,4 @@ export {
   sectionSettingsLoadedAtom,
   updateSectionSettings,
 } from './sectionSettingsModel'
+export { SermonPlaylistPicker } from './ui/SermonPlaylistPicker'
