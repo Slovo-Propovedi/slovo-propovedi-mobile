@@ -69,6 +69,7 @@ ctx.get(cacheUpdateTriggerAtom) // чтение триггера
 - `loadThemeMode` / `loadDynamicColors` (`src/shared/ui/theme/model.ts`) — восстановление темы.
 - `loadHapticsEnabled` (`src/shared/model/settings.ts`) — восстановление глобальной настройки виброотклика (дефолт `true`).
 - `loadToursDisabled` (`src/shared/model/settings.ts`) — восстановление настройки «Обзоры и подсказки» (дефолт `false`).
+- `hydrateMyPlaylistsGuarded(ctx)` (`src/entities/playlist/model.ts`) — гидратация `myPlaylistsAtom` из хранилища при старте (гейт по `myPlaylistsLoadedAtom`), чтобы избранное и пикеры не работали по сиду до монтирования секции «Мои плейлисты».
 - `fetchAllSections` (`src/entities/section/lib/fetchAllSections.ts`) — загрузка секций (кэш → сеть, stale-while-revalidate).
 
 Вызываются модульно или в `app/_layout.tsx` до/после монтирования провайдера.

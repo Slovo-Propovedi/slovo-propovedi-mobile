@@ -15,6 +15,7 @@ import {
   resumeAudioManifestMigration,
 } from 'entities/offline-cache'
 import { initializePlayer, scheduleStartupGuardReset } from 'entities/player'
+import { hydrateMyPlaylistsGuarded } from 'entities/playlist'
 import { loadSearchHistoryAction } from 'entities/search-history'
 import { hydrateCachedSections } from 'entities/section'
 import { ensureIosWebShellClass } from 'shared/lib/hooks/ensureIosWebShellClass'
@@ -113,6 +114,9 @@ void loadToursDisabled(ctx)
 void hydrateCachedSections(ctx)
 void loadHistoryAction(ctx)
 void loadSearchHistoryAction(ctx)
+// Hydrate local playlists before any screen reads or mutates them: cold-start
+// favorites hearts must see storage, not the seed. The slider's guarded call stays.
+void hydrateMyPlaylistsGuarded(ctx)
 void hydrateCachedFeatureFlags(ctx).then(() => fetchMyFeatureFlags(ctx))
 
 export default RootLayoutWithProvider

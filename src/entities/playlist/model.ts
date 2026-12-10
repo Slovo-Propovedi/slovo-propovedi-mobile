@@ -44,6 +44,25 @@ export const loadMyPlaylists = action(
 )
 
 /**
+ * Гидратация `myPlaylistsAtom` при старте приложения, гейтированная
+ * `myPlaylistsLoadedAtom`.
+ *
+ * Bootstrap в `app/_layout.tsx` вызывает этот экшен, чтобы атом не оставался
+ * сидом `[FAVORITES_PLAYLIST]` до монтирования секции «Мои плейлисты»: иначе
+ * после перезагрузки web-страницы не на «Слушать» сердца избранного читают
+ * `false`, а переключение избранного пишет сид поверх хранилища и стирает
+ * пользовательские плейлисты. Повторные вызовы (в т.ч. Гвардированный вызов
+ * слайдера) хранилище не читают — флаг поднимает сам `loadMyPlaylists`.
+ * Pull-to-refresh и импорт по ссылке по-прежнему зовут `loadMyPlaylists`
+ * напрямую и форсируют чтение.
+ * @param ctx - Reatom action context.
+ */
+export const hydrateMyPlaylistsGuarded = action(async ctx => {
+  if (ctx.get(myPlaylistsLoadedAtom)) return ctx.get(myPlaylistsAtom)
+  return loadMyPlaylists(ctx)
+}, 'hydrateMyPlaylistsGuarded')
+
+/**
  * Переупорядочивание локальных плейлистов (drag-and-drop на экране «Мои плейлисты»).
  *
  * Сохраняет новый порядок в `myPlaylists` (локально, без сервера) и коммитит

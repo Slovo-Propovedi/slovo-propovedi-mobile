@@ -37,6 +37,7 @@ export {
   sectionSettingsDraftSchema,
 } from './localSectionSettings'
 export {
+  hydrateMyPlaylistsGuarded,
   loadMyPlaylists,
   myPlaylistsAtom,
   myPlaylistsLoadedAtom,

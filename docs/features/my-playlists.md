@@ -82,8 +82,9 @@
 рендерить по одним id нечем (UI резолвит их из каталога).
 
 `loadMyPlaylists` (Reatom-экшен, вызывается из `MyPlaylistsSlider` и `MyPlaylistsScreen` при монтировании,
-а также экраном плейлиста `PlaylistScreen` при монтировании — чтобы reload/холодный старт по
-`?playlist=custom-…` нашёл локальный плейлист, пока `notFound` гейтится `myPlaylistsLoadedAtom`;
+экраном плейлиста `PlaylistScreen` при монтировании — чтобы reload/холодный старт по
+`?playlist=custom-…` нашёл локальный плейлист, пока `notFound` гейтится `myPlaylistsLoadedAtom`,
+а также при старте приложения через гвардированный `hydrateMyPlaylistsGuarded` в `app/_layout.tsx`;
 чтение вынесено в `src/entities/playlist/lib/readStoredMyPlaylists.ts`):
 
 1. читает и валидирует `myPlaylists`, нормализует каждую запись (`normalizeLocalPlaylist` —
@@ -104,6 +105,15 @@ dedupe): они получают один и тот же снимок храни
 `createLocalPlaylist`, не перезаписывает его коммит после завершения. Запись снимается по
 завершении чтения, поэтому последовательные вызовы (pull-to-refresh) по-прежнему перечитывают
 хранилище.
+
+**Bootstrap-гидратация.** Атом нельзя оставлять сидом `[FAVORITES_PLAYLIST]` до монтирования
+секции: на перезагрузке web-страницы не на «Слушать» (например, `/search`) сердца избранного
+читали бы `false`, а `togglePlaylistSermon` записал бы сид поверх хранилища и стёр
+пользовательские плейлисты. Поэтому `app/_layout.tsx` в общем стартовом потоке вызывает
+`hydrateMyPlaylistsGuarded(ctx)` — экшен-обёртку над `loadMyPlaylists`, которая пропускает
+чтение, если `myPlaylistsLoadedAtom` уже поднят. Гвардированный вызов слайдера
+(`MyPlaylistsSlider`) остаётся: на холодном старте он застаёт флаг поднятым, а pull-to-refresh
+и импорт по ссылке по-прежнему зовут `loadMyPlaylists` напрямую и форсируют чтение.
 
 Отказ самого хранилища (reject `AsyncStorage.getItem`/`setItem`, например сломанный
 нативный модуль) не пробрасывается наружу: экшен вызывается fire-and-forget
