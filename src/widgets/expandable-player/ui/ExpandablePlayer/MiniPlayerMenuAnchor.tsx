@@ -4,6 +4,7 @@ import { useRef, useState } from 'react'
 import { type ViewInstance } from 'react-native'
 import { openPlayerSheetAction } from 'entities/player'
 import { type AudioPlayerData } from 'entities/sermon'
+import { SermonShareModal } from 'shared/ui'
 import { IconButton } from 'shared/ui/icon-button'
 import { AnchoredDropdown, type AnchorRect } from 'shared/ui/menu'
 import { showDetailsAtom } from '../../model/showDetailsAtom'
@@ -33,6 +34,7 @@ export const MiniPlayerMenuAnchor = ({
   styles: ReturnType<typeof createWideMiniStyles>
 }) => {
   const [isMenuOpen, setMenuOpen] = useState(false)
+  const [isShareVisible, setShareVisible] = useState(false)
   const [anchor, setAnchor] = useState<AnchorRect | null>(null)
   const menuButtonRef = useRef<ViewInstance>(null)
   const openPlayerSheet = useAction(openPlayerSheetAction)
@@ -90,11 +92,17 @@ export const MiniPlayerMenuAnchor = ({
           onClose={handleCloseMenu}
           onToggleCache={handleToggleCache}
           onShowDetails={handleShowDetails}
+          onShare={() => setShareVisible(true)}
           onRequestRemoveFromPlaylist={requestRemove}
           onOpenSoundSettings={handleShowSoundSettings}
           canRemoveFromPlaylist={canRemoveFromPlaylist}
         />
       </AnchoredDropdown>
+      <SermonShareModal
+        sermon={audio}
+        isVisible={isShareVisible}
+        onClose={() => setShareVisible(false)}
+      />
       {confirmDialog}
       {dialog}
     </>

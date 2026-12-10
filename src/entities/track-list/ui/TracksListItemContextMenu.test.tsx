@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react-native'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { type ReactElement } from 'react'
 import { type TestInstance } from 'test-renderer'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
@@ -14,6 +14,11 @@ const ADD_TO_OFFLINE_TEXT = 'Добавить в офлайн'
 const REMOVE_CACHE_TEXT = 'Удалить из офлайн'
 const STOP_CACHING_TEXT = 'Остановить добавление в офлайн'
 const REMOVE_FROM_QUEUE_TEXT = 'Убрать из очереди'
+const SHARE_TEXT = 'Поделиться проповедью'
+const COPY_TEXT = 'Копировать ссылку'
+const MODAL_BACKDROP_TEST_ID = 'modal-backdrop'
+
+const SHARE_SERMON = { id: 'sermon-1', title: 'Проповедь' }
 
 const mockIoniconsSpy = jest.fn()
 const mockMaterialCommunityIconsSpy = jest.fn()
@@ -38,6 +43,11 @@ jest.mock('shared/ui/theme', () => {
     ...actual,
     useTheme: jest.fn(() => ({ currentTheme: actual.DarkTheme })),
   }
+})
+
+jest.mock('react-native-qrcode-svg', () => {
+  const { View } = jest.requireActual('react-native')
+  return { __esModule: true, default: () => <View /> }
 })
 
 const baseProps = {
@@ -329,5 +339,37 @@ describe('<TracksListItemContextMenu>', () => {
 
     expect(screen.getByText('Share')).toBeTruthy()
     expect(screen.queryByText(ADD_TO_OFFLINE_TEXT)).toBeNull()
+  })
+
+  test('omits the share item when no sermon snapshot is provided', async () => {
+    await renderWithProviders(<TracksListItemContextMenu {...baseProps} />)
+
+    expect(screen.queryByText(SHARE_TEXT)).toBeNull()
+  })
+
+  test('appends the share item when a sermon snapshot is provided', async () => {
+    await renderWithProviders(
+      <TracksListItemContextMenu {...baseProps} shareSermon={SHARE_SERMON} />,
+    )
+
+    expect(screen.getByText(SHARE_TEXT)).toBeTruthy()
+    expect(mockIoniconsSpy).toHaveBeenCalledWith(expect.objectContaining({ name: 'share-outline' }))
+  })
+
+  test('pressing the share item closes the menu and opens the share modal', async () => {
+    const { container } = await renderWithProviders(
+      <TracksListItemContextMenu {...baseProps} shareSermon={SHARE_SERMON} />,
+    )
+
+    await measureMenu(container)
+
+    fireEvent.press(screen.getByText(SHARE_TEXT))
+
+    expect(baseProps.onClose).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(screen.getByText(COPY_TEXT)).toBeTruthy())
+
+    fireEvent.press(screen.getByTestId(MODAL_BACKDROP_TEST_ID))
+
+    await waitFor(() => expect(screen.queryByText(COPY_TEXT)).toBeNull())
   })
 })

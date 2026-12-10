@@ -29,6 +29,7 @@ const mockOnOpenSoundSettings = jest.fn()
 const mockOnSelect = jest.fn()
 const mockOnBack = jest.fn()
 const mockOnRequestRemoveFromPlaylist = jest.fn()
+const mockOnShare = jest.fn()
 
 const CLOUD_STATE: TrackCacheVisualState = 'cloud'
 
@@ -38,6 +39,7 @@ jest.mock('entities/player', () => ({
 }))
 
 const SPEED_LABEL = 'Скорость воспроизведения'
+const SHARE_LABEL = 'Поделиться проповедью'
 const SOUND_SETTINGS_LABEL = 'Настройки звука'
 const REMOVE_FROM_PLAYLIST_LABEL = 'Удалить из текущего плейлиста и открыть в другом'
 const DETAILS_TARGET_ID = 'player-fullscreen.menu-details'
@@ -51,6 +53,7 @@ const renderMenu = async ({
   renderWithProviders(
     <PlayerMenu
       onClose={mockOnClose}
+      onShare={mockOnShare}
       visualState={CLOUD_STATE}
       onShowDetails={mockOnShowDetails}
       onToggleCache={mockOnToggleCache}
@@ -81,6 +84,7 @@ describe('<PlayerMenu>', () => {
     const { toJSON } = await renderWithProviders(
       <PlayerMenu
         onClose={mockOnClose}
+        onShare={mockOnShare}
         visualState={CLOUD_STATE}
         canRemoveFromPlaylist={false}
         onShowDetails={mockOnShowDetails}
@@ -112,6 +116,7 @@ describe('<PlayerMenu>', () => {
     const { container, getByText } = await renderWithProviders(
       <PlayerMenu
         onClose={mockOnClose}
+        onShare={mockOnShare}
         visualState={CLOUD_STATE}
         canRemoveFromPlaylist={false}
         onShowDetails={mockOnShowDetails}
@@ -145,6 +150,7 @@ describe('<PlayerMenu>', () => {
     const { container, getByText } = await renderWithProviders(
       <PlayerMenu
         onClose={mockOnClose}
+        onShare={mockOnShare}
         visualState={CLOUD_STATE}
         canRemoveFromPlaylist={false}
         onShowDetails={mockOnShowDetails}
@@ -165,6 +171,32 @@ describe('<PlayerMenu>', () => {
     const onCloseOrder = mockOnClose.mock.invocationCallOrder[0]
     expect(openOrder).toBeLessThan(onCloseOrder)
   })
+
+  test('pressing share opens the share flow, then closes the menu', async () => {
+    const { container, getByText } = await renderWithProviders(
+      <PlayerMenu
+        onClose={mockOnClose}
+        onShare={mockOnShare}
+        visualState={CLOUD_STATE}
+        canRemoveFromPlaylist={false}
+        onShowDetails={mockOnShowDetails}
+        onToggleCache={mockOnToggleCache}
+        onOpenSoundSettings={mockOnOpenSoundSettings}
+      />,
+    )
+
+    await triggerOnLayout(container)
+
+    await act(async () => {
+      fireEvent.press(getByText(SHARE_LABEL))
+    })
+
+    expect(mockOnShare).toHaveBeenCalledTimes(1)
+
+    const shareOrder = mockOnShare.mock.invocationCallOrder[0]
+    const onCloseOrder = mockOnClose.mock.invocationCallOrder[0]
+    expect(shareOrder).toBeLessThan(onCloseOrder)
+  })
 })
 
 describe('<PlayerMenu> anchored variant', () => {
@@ -176,6 +208,7 @@ describe('<PlayerMenu> anchored variant', () => {
       <PlayerMenu
         variant='anchored'
         onClose={mockOnClose}
+        onShare={mockOnShare}
         visualState={CLOUD_STATE}
         canRemoveFromPlaylist={false}
         onShowDetails={mockOnShowDetails}
@@ -211,6 +244,12 @@ describe('<PlayerMenu> anchored variant', () => {
 
     expect(wrapperStyle.position).toBe('absolute')
   })
+
+  test('shows the share item, so the mini pill can share too', async () => {
+    const { getByText } = await renderAnchoredMenu()
+
+    expect(getByText(SHARE_LABEL)).toBeTruthy()
+  })
 })
 
 describe('<PlayerMenuItems>', () => {
@@ -226,6 +265,7 @@ describe('<PlayerMenuItems>', () => {
     const { getByText } = await renderWithProviders(
       <PlayerMenuItems
         rate={1}
+        onShare={mockOnShare}
         visualState={CLOUD_STATE}
         onDetails={mockOnShowDetails}
         onShowSpeed={mockOnShowSpeed}
@@ -241,6 +281,7 @@ describe('<PlayerMenuItems>', () => {
     const { getByText } = await renderWithProviders(
       <PlayerMenuItems
         rate={1.5}
+        onShare={mockOnShare}
         visualState={CLOUD_STATE}
         onDetails={mockOnShowDetails}
         onShowSpeed={mockOnShowSpeed}
@@ -255,6 +296,7 @@ describe('<PlayerMenuItems>', () => {
     const { getByRole } = await renderWithProviders(
       <PlayerMenuItems
         rate={1}
+        onShare={mockOnShare}
         visualState={CLOUD_STATE}
         onDetails={mockOnShowDetails}
         onShowSpeed={mockOnShowSpeed}
@@ -270,6 +312,7 @@ describe('<PlayerMenuItems>', () => {
     const { getByRole } = await renderWithProviders(
       <PlayerMenuItems
         rate={1}
+        onShare={mockOnShare}
         visualState={CLOUD_STATE}
         onDetails={mockOnShowDetails}
         onShowSpeed={mockOnShowSpeed}
@@ -281,10 +324,27 @@ describe('<PlayerMenuItems>', () => {
     expect(mockOnOpenSoundSettings).toHaveBeenCalledTimes(1)
   })
 
+  test('share row is active and calls onShare', async () => {
+    const { getByText } = await renderWithProviders(
+      <PlayerMenuItems
+        rate={1}
+        onShare={mockOnShare}
+        visualState={CLOUD_STATE}
+        onDetails={mockOnShowDetails}
+        onShowSpeed={mockOnShowSpeed}
+        onToggleCache={mockOnToggleCache}
+        onOpenSoundSettings={mockOnOpenSoundSettings}
+      />,
+    )
+    fireEvent.press(getByText(SHARE_LABEL))
+    expect(mockOnShare).toHaveBeenCalledTimes(1)
+  })
+
   test('pressing details calls onDetails', async () => {
     const { getByText } = await renderWithProviders(
       <PlayerMenuItems
         rate={1}
+        onShare={mockOnShare}
         visualState={CLOUD_STATE}
         onDetails={mockOnShowDetails}
         onShowSpeed={mockOnShowSpeed}
@@ -300,6 +360,7 @@ describe('<PlayerMenuItems>', () => {
     const { ctx, getByText } = await renderWithProviders(
       <PlayerMenuItems
         rate={1}
+        onShare={mockOnShare}
         visualState={CLOUD_STATE}
         onDetails={mockOnShowDetails}
         onShowSpeed={mockOnShowSpeed}
@@ -320,6 +381,7 @@ describe('<PlayerMenuItems>', () => {
         rate={1}
         isCached
         visualState='cached'
+        onShare={mockOnShare}
         onDetails={mockOnShowDetails}
         onShowSpeed={mockOnShowSpeed}
         onToggleCache={mockOnToggleCache}
@@ -337,6 +399,7 @@ describe('<PlayerMenuItems>', () => {
     const { getByText } = await renderWithProviders(
       <PlayerMenuItems
         rate={1}
+        onShare={mockOnShare}
         visualState='downloading'
         onDetails={mockOnShowDetails}
         onShowSpeed={mockOnShowSpeed}
@@ -352,6 +415,7 @@ describe('<PlayerMenuItems>', () => {
       <PlayerMenuItems
         rate={1}
         visualState='queued'
+        onShare={mockOnShare}
         onDetails={mockOnShowDetails}
         onShowSpeed={mockOnShowSpeed}
         onToggleCache={mockOnToggleCache}
@@ -365,6 +429,7 @@ describe('<PlayerMenuItems>', () => {
     const { ctx, getByText } = await renderWithProviders(
       <PlayerMenuItems
         rate={1}
+        onShare={mockOnShare}
         visualState='downloading'
         onDetails={mockOnShowDetails}
         onShowSpeed={mockOnShowSpeed}
@@ -383,6 +448,7 @@ describe('<PlayerMenuItems>', () => {
     renderWithProviders(
       <PlayerMenuItems
         rate={1}
+        onShare={mockOnShare}
         visualState={CLOUD_STATE}
         onDetails={mockOnShowDetails}
         onShowSpeed={mockOnShowSpeed}

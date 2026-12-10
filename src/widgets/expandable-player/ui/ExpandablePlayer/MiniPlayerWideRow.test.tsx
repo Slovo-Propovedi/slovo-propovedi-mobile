@@ -1,5 +1,5 @@
 import { createCtx, type Ctx } from '@reatom/framework'
-import { act, fireEvent, screen } from '@testing-library/react-native'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { type ReactNode } from 'react'
 import { type TestInstance } from 'test-renderer'
 import { UNAVAILABLE_TAB_MESSAGE, UNAVAILABLE_TAB_TITLE } from 'widgets/tab-bar/ui/useTabPress'
@@ -24,6 +24,9 @@ const MENU_LABEL = 'Меню плеера'
 const OPEN_PLAYLIST_LABEL = 'Открыть плейлист'
 const DETAILS_LABEL = 'Подробнее'
 const SOUND_SETTINGS_LABEL = 'Настройки звука'
+const SHARE_MENU_TEXT = 'Поделиться проповедью'
+const SHARE_COPY_TEXT = 'Копировать ссылку'
+const MODAL_BACKDROP_TEST_ID = 'modal-backdrop'
 const REPEAT_OFF_LABEL = 'Повтор: выключен'
 const PREV_LABEL = 'Предыдущая проповедь'
 const NEXT_LABEL = 'Следующая проповедь'
@@ -212,6 +215,7 @@ jest.mock('../PlayerMenu/PlayerMenu', () => {
     PlayerMenu: (props: {
       onClose: () => void
       onOpenSoundSettings: () => void
+      onShare: () => void
       onShowDetails: () => void
       variant?: string
     }) => {
@@ -235,10 +239,23 @@ jest.mock('../PlayerMenu/PlayerMenu', () => {
           >
             <RNText>{SOUND_SETTINGS_LABEL}</RNText>
           </RNPressable>
+          <RNPressable
+            onPress={() => {
+              props.onShare()
+              props.onClose()
+            }}
+          >
+            <RNText>{SHARE_MENU_TEXT}</RNText>
+          </RNPressable>
         </>
       )
     },
   }
+})
+
+jest.mock('react-native-qrcode-svg', () => {
+  const { View } = jest.requireActual('react-native')
+  return { __esModule: true, default: () => <View /> }
 })
 
 jest.mock('shared/ui/menu', () => {
@@ -401,6 +418,27 @@ describe('<MiniPlayerWideRow>', () => {
       expect.objectContaining({ variant: 'anchored' }),
     )
     expect(getByText(DETAILS_LABEL)).toBeTruthy()
+  })
+
+  test('share item from the mini menu opens the share modal and the backdrop closes it', async () => {
+    mockMeasureInWindow(RECT)
+    const { getByLabelText, getByTestId, getByText, queryByText } = await renderRow()
+
+    await act(async () => {
+      fireEvent.press(getByLabelText(MENU_LABEL))
+    })
+    await act(async () => {
+      fireEvent.press(getByText(SHARE_MENU_TEXT))
+    })
+
+    await waitFor(() => expect(getByText(SHARE_COPY_TEXT)).toBeTruthy())
+    expect(getByText(SHARE_MENU_TEXT)).toBeTruthy()
+
+    await act(async () => {
+      fireEvent.press(getByTestId(MODAL_BACKDROP_TEST_ID))
+    })
+
+    expect(queryByText(SHARE_COPY_TEXT)).toBeNull()
   })
 
   test('hands the ⋯ button ref to the portal so the popover re-measures on resize', async () => {

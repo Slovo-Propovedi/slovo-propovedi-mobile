@@ -1,6 +1,7 @@
 import { Platform } from 'react-native'
 import { PressableButton } from 'shared/ui/pressable-button'
 import { useTheme } from 'shared/ui/theme/ThemeContext/useTheme'
+import { resolveSermonCover } from '../lib/resolveSermonCover'
 import { FavoriteSermonButton } from './FavoriteSermonButton'
 import { createTracksListStyles } from './styles'
 import { TracksListItemContent } from './TracksListItemContent'
@@ -65,11 +66,7 @@ export const TracksListItemBase = ({
     sermon === undefined || variant === 'playlist' ? undefined : (
       <FavoriteSermonButton sermon={sermon} style={tracksListStyles.dotsButton} />
     )
-  // The sermon cover fallback belongs only to a row that shows the sermon's own
-  // artwork: a row showing another image (the playlist cover in the player
-  // sheet) must not borrow the sermon's BlurHash or dimensions.
-  const showsSermonArtwork = Boolean(artwork) && artwork === sermon?.artwork
-  const sermonCover = showsSermonArtwork ? sermon?.cover : undefined
+  const sermonCover = resolveSermonCover(artwork, sermon)
 
   return (
     <>
@@ -114,6 +111,7 @@ export const TracksListItemBase = ({
       <TracksListItemContextMenu
         isCached={isCached}
         anchor={menuAnchor}
+        shareSermon={sermon}
         isMenuOpen={isMenuOpen}
         menuActions={menuActions}
         visualState={visualState}

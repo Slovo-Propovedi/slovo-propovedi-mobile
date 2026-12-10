@@ -1,7 +1,10 @@
-import { type ReactElement } from 'react'
+import { type ReactElement, useState } from 'react'
+import { SermonShareModal } from 'shared/ui'
 import { type AnchorRect, MenuDropdown, type MenuItem } from 'shared/ui/menu'
 import { type TrackCacheVisualState } from './trackCacheState'
 import { type MenuActionItem } from './types'
+
+const SHARE_TEXT = 'Поделиться проповедью'
 
 export interface TracksListItemContextMenuProps {
   anchor: AnchorRect | null
@@ -22,6 +25,8 @@ export interface TracksListItemContextMenuProps {
   onToggleCache: () => void
   /** Wraps each rendered dropdown row (e.g. In an onboarding target). */
   renderMenuItem?: (row: ReactElement, item: MenuActionItem) => ReactElement
+  /** Sermon snapshot enabling the share item; absent on rows without a sermon. */
+  shareSermon?: { id: string; title: string }
   visualState: TrackCacheVisualState
 }
 
@@ -61,15 +66,20 @@ export const TracksListItemContextMenu = ({
   onClose,
   onToggleCache,
   renderMenuItem,
+  shareSermon,
   visualState,
 }: TracksListItemContextMenuProps) => {
   const cacheAction = getCacheActionItem(visualState, isCached)
+  const [isShareVisible, setShareVisible] = useState(false)
   const cacheActionTargetId =
     cacheActionOnboardingTargetIds === undefined
       ? undefined
       : isCached
         ? cacheActionOnboardingTargetIds.remove
         : cacheActionOnboardingTargetIds.add
+  const shareItems: MenuActionItem[] = shareSermon
+    ? [{ icon: 'share-outline', onPress: () => setShareVisible(true), text: SHARE_TEXT }]
+    : []
   // Caching off in settings: the cache action is meaningless, so the row menu
   // keeps only its non-cache items.
   const items: MenuActionItem[] = [
@@ -86,15 +96,25 @@ export const TracksListItemContextMenu = ({
         ]
       : []),
     ...(menuActions ?? []),
+    ...shareItems,
   ]
 
   return (
-    <MenuDropdown
-      items={items}
-      anchor={anchor}
-      onClose={onClose}
-      visible={isMenuOpen}
-      renderItem={renderMenuItem}
-    />
+    <>
+      <MenuDropdown
+        items={items}
+        anchor={anchor}
+        onClose={onClose}
+        visible={isMenuOpen}
+        renderItem={renderMenuItem}
+      />
+      {shareSermon && (
+        <SermonShareModal
+          sermon={shareSermon}
+          isVisible={isShareVisible}
+          onClose={() => setShareVisible(false)}
+        />
+      )}
+    </>
   )
 }

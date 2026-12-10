@@ -22,6 +22,7 @@ export const PlayerMenu = ({
   onClose,
   onOpenSoundSettings,
   onRequestRemoveFromPlaylist,
+  onShare,
   onShowDetails,
   onToggleCache,
   variant = 'sheet',
@@ -32,6 +33,7 @@ export const PlayerMenu = ({
   onClose: () => void
   onOpenSoundSettings: () => void
   onRequestRemoveFromPlaylist?: () => void
+  onShare: () => void
   onShowDetails: () => void
   onToggleCache: () => void
   /** `sheet` — fullscreen popover with its own backdrop; `anchored` — content for an `AnchoredDropdown` portal. */
@@ -52,18 +54,10 @@ export const PlayerMenu = ({
     [setView],
   )
 
-  const handleDetailsPress = () => {
-    onShowDetails()
-    onClose()
-  }
-
-  const handleSoundSettingsPress = () => {
-    onOpenSoundSettings()
-    onClose()
-  }
-
-  const handleToggleCache = () => {
-    onToggleCache()
+  // Every simple menu action closes the popover right after it runs; the share
+  // modal and the sheets live outside the menu, so they must open after the close.
+  const closeAfter = (action: () => void) => () => {
+    action()
     onClose()
   }
 
@@ -101,10 +95,11 @@ export const PlayerMenu = ({
               rate={rate}
               isCached={isCached}
               visualState={visualState}
-              onDetails={handleDetailsPress}
-              onToggleCache={handleToggleCache}
+              onShare={closeAfter(onShare)}
               onShowSpeed={() => setView('speed')}
-              onOpenSoundSettings={handleSoundSettingsPress}
+              onDetails={closeAfter(onShowDetails)}
+              onToggleCache={closeAfter(onToggleCache)}
+              onOpenSoundSettings={closeAfter(onOpenSoundSettings)}
               onRemoveFromPlaylist={
                 canRemoveFromPlaylist ? handleRemoveFromPlaylistPress : undefined
               }

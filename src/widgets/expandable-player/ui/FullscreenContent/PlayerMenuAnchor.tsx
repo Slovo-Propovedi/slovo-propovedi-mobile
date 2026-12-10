@@ -1,8 +1,10 @@
 import { Entypo } from '@expo/vector-icons'
+import { useState } from 'react'
 import { View } from 'react-native'
 import { OnboardingTarget } from 'features/onboarding'
 import { type TrackCacheVisualState } from 'entities/offline-cache'
 import { type AudioPlayerData } from 'entities/sermon'
+import { SermonShareModal } from 'shared/ui'
 import { IconButton } from 'shared/ui/icon-button'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { PlayerMenu } from '../PlayerMenu/PlayerMenu'
@@ -38,11 +40,14 @@ export const PlayerMenuAnchor = ({
 }) => {
   const { canRemoveFromPlaylist, confirmDialog, dialog, requestRemove, snapshotMembership } =
     usePlaylistRemoval(audio)
+  const [isShareVisible, setShareVisible] = useState(false)
 
   const handleOpenMenu = () => {
     snapshotMembership()
     setShowMenu(true)
   }
+
+  const handleShare = () => setShareVisible(true)
 
   return (
     <View style={styles.menuContainer}>
@@ -57,6 +62,7 @@ export const PlayerMenuAnchor = ({
       {showMenu && (
         <PlayerMenu
           isCached={isCached}
+          onShare={handleShare}
           visualState={visualState}
           onToggleCache={onToggleCache}
           onShowDetails={onShowDetails}
@@ -66,6 +72,11 @@ export const PlayerMenuAnchor = ({
           canRemoveFromPlaylist={canRemoveFromPlaylist}
         />
       )}
+      <SermonShareModal
+        sermon={audio}
+        isVisible={isShareVisible}
+        onClose={() => setShareVisible(false)}
+      />
       {confirmDialog}
       {dialog}
     </View>

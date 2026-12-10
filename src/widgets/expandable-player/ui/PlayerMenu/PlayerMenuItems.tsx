@@ -1,5 +1,5 @@
 import { useAtom } from '@reatom/npm-react'
-import { Pressable, Text } from 'react-native'
+import { Text } from 'react-native'
 import { OnboardingTarget } from 'features/onboarding'
 import { sermonCachingEnabledAtom, type TrackCacheVisualState } from 'entities/offline-cache'
 import { type PlaybackRate } from 'entities/player'
@@ -11,12 +11,14 @@ import { getCacheActionLabel } from '../../lib/getCacheActionLabel'
 import { styles } from './PlayerMenu.styles'
 
 const SOUND_SETTINGS_TEXT = 'Настройки звука'
+const SHARE_TEXT = 'Поделиться проповедью'
 
 export const PlayerMenuItems = ({
   isCached,
   onDetails,
   onOpenSoundSettings,
   onRemoveFromPlaylist,
+  onShare,
   onShowSpeed,
   onToggleCache,
   rate,
@@ -26,6 +28,7 @@ export const PlayerMenuItems = ({
   onDetails: () => void
   onOpenSoundSettings: () => void
   onRemoveFromPlaylist?: () => void
+  onShare: () => void
   onShowSpeed: () => void
   onToggleCache: () => void
   rate: PlaybackRate
@@ -95,11 +98,11 @@ export const PlayerMenuItems = ({
           </Text>
         </PressableButton>
       </OnboardingTarget>
-      <Pressable style={[styles.menuItem, styles.menuItemDisabled]}>
-        <Text style={[styles.menuItemTextDisabled, { color: currentTheme.textMuted }]}>
-          Поделиться
-        </Text>
-      </Pressable>
+      <OnboardingTarget id='player-fullscreen.menu-share'>
+        <PressableButton onPress={onShare} style={styles.menuItem}>
+          <Text style={[styles.menuItemText, { color: currentTheme.text }]}>{SHARE_TEXT}</Text>
+        </PressableButton>
+      </OnboardingTarget>
     </>
   )
 }

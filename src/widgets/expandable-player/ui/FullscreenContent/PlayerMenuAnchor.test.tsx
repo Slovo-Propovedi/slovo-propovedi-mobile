@@ -51,25 +51,46 @@ jest.mock('../PlayerMenu/PlayerMenu', () => {
       canRemoveFromPlaylist,
       onClose,
       onRequestRemoveFromPlaylist,
+      onShare,
     }: {
       canRemoveFromPlaylist: boolean
       onClose: () => void
       onRequestRemoveFromPlaylist?: () => void
-    }) =>
-      canRemoveFromPlaylist && onRequestRemoveFromPlaylist ? (
+      onShare: () => void
+    }) => (
+      <>
+        {canRemoveFromPlaylist && onRequestRemoveFromPlaylist ? (
+          <RNPressable
+            onPress={() => {
+              onRequestRemoveFromPlaylist()
+              onClose()
+            }}
+          >
+            <RNText>Удалить из текущего плейлиста</RNText>
+          </RNPressable>
+        ) : null}
         <RNPressable
           onPress={() => {
-            onRequestRemoveFromPlaylist()
+            onShare()
             onClose()
           }}
         >
-          <RNText>Удалить из текущего плейлиста</RNText>
+          <RNText>Поделиться проповедью</RNText>
         </RNPressable>
-      ) : null,
+      </>
+    ),
   }
 })
 
+jest.mock('react-native-qrcode-svg', () => {
+  const { View } = jest.requireActual('react-native')
+  return { __esModule: true, default: () => <View /> }
+})
+
 const MENU_BUTTON_LABEL = 'Меню плеера'
+const SHARE_MENU_TEXT = 'Поделиться проповедью'
+const COPY_TEXT = 'Копировать ссылку'
+const MODAL_BACKDROP_TEST_ID = 'modal-backdrop'
 const REMOVE_MENU_TEXT = 'Удалить из текущего плейлиста'
 const REMOVE_DIALOG_TITLE = 'Удалить из плейлиста?'
 const REMOVE_DIALOG_MESSAGE =
@@ -158,6 +179,24 @@ describe('<PlayerMenuAnchor>', () => {
     const { queryByText } = await renderAnchor({ isLocal: false })
 
     expect(queryByText(REMOVE_MENU_TEXT)).toBeNull()
+  })
+
+  test('share item opens the share modal and the backdrop closes it', async () => {
+    const { getByTestId, getByText, queryByText } = await renderAnchor()
+
+    await act(async () => {
+      fireEvent.press(getByText(SHARE_MENU_TEXT))
+    })
+    await waitFor(() => expect(getByText(COPY_TEXT)).toBeTruthy())
+
+    expect(queryByText(REMOVE_MENU_TEXT)).toBeNull()
+    expect(getByText(SHARE_MENU_TEXT)).toBeTruthy()
+
+    await act(async () => {
+      fireEvent.press(getByTestId(MODAL_BACKDROP_TEST_ID))
+    })
+
+    expect(queryByText(COPY_TEXT)).toBeNull()
   })
 
   test('item press opens the confirmation and closes the menu', async () => {
