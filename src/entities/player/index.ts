@@ -19,6 +19,7 @@ export {
   isDownloadingAtom,
 } from './lib/download-model'
 export { initializePlayer } from './lib/initializePlayer'
+export { isSyntheticPlaylist } from './lib/isSyntheticPlaylist'
 export { scheduleStartupGuardReset } from './lib/startupGuard'
 export { useAudioSettings } from './lib/useAudioSettings'
 export { useForegroundPlaybackReconcile } from './lib/useForegroundPlaybackReconcile'

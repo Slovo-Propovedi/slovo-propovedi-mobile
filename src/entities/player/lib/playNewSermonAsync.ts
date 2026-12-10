@@ -1,11 +1,11 @@
 import {
+  buildManualPlaylist,
   getResumePosition,
   historyAtom,
   sermonProgressAtom,
 } from 'entities/listening-history/@x/player'
 import { type AudioPlayerData } from 'entities/sermon/@x/player'
 import { ctx } from 'shared/lib/reatom-ctx'
-import { nullIfEmpty } from 'shared/lib/utils/nullIfEmpty'
 import {
   currentAudioAtom,
   currentPlaylistAtom,
@@ -14,25 +14,31 @@ import {
   positionAtom,
 } from '../model'
 import { applyLockScreenMetadata } from './applyLockScreenMetadata'
+import { buildPlaybackAudios } from './buildPlaybackAudios'
 import { type PlayNewSermonDeps, type PlayNewSermonProps } from './playNewSermonTypes'
 import { guardOfflinePlayback } from './playOfflineGuard'
 import { startSermonPlayback } from './startSermonPlayback'
 import { resetStartupAttempts } from './startupGuard'
 
 export const playNewSermonAsync = async (
-  { playlist, sermon: { artist, artwork, audioUrl, id, title, ...other } }: PlayNewSermonProps,
+  { playlist, sermon }: PlayNewSermonProps,
   deps: PlayNewSermonDeps,
 ) => {
-  if (!audioUrl) return
+  if (!sermon.audioUrl) return
 
-  const sermonId = id
+  const sermonId = sermon.id
+
+  // A sermon can be played without a playlist context: fall back to the
+  // synthetic single-sermon playlist derived from the sermon itself.
+  const playableSermon: AudioPlayerData = { ...sermon, audioUrl: sermon.audioUrl }
+  const effectivePlaylist = playlist ?? buildManualPlaylist(playableSermon)
 
   const currentAudio = ctx.get(currentAudioAtom)
   const currentPlaylist = ctx.get(currentPlaylistAtom)
   const isSameSermon = currentAudio?.id === sermonId
   // A known, different playlist context is a real switch request; an unknown
   // current playlist keeps the Issue #99 no-op.
-  const playlistChanged = currentPlaylist !== null && currentPlaylist.id !== playlist.id
+  const playlistChanged = currentPlaylist !== null && currentPlaylist.id !== effectivePlaylist.id
   const isSameSermonPlaying = isSameSermon && ctx.get(isPlayingAtom)
   const isContextOnlySwitch = isSameSermonPlaying && playlistChanged
 
@@ -44,43 +50,23 @@ export const playNewSermonAsync = async (
   deps.markPlayStarted(sermonId)
 
   try {
-    if (await guardOfflinePlayback(audioUrl, deps.isOnline)) return
+    if (await guardOfflinePlayback(sermon.audioUrl, deps.isOnline)) return
     const currentPosition = ctx.get(positionAtom)
     const currentDuration = ctx.get(durationAtom)
     const history = ctx.get(historyAtom)
     const progressRecords = ctx.get(sermonProgressAtom)
-
-    // Artwork (and its blurhash) rule: the sermon's own value wins, the playlist's is the fallback.
-    const newAudio: AudioPlayerData = {
-      ...other,
-      artist,
-      artwork: artwork ?? playlist.artwork,
-      artworkBlurhash: other.artworkBlurhash ?? playlist.artworkBlurhash,
-      audioUrl,
-      id: sermonId,
-      title,
-    }
+    const { historyAudio, newAudio } = buildPlaybackAudios(playableSermon, effectivePlaylist)
 
     const oldAudio = currentAudio
 
-    // History snapshots keep the sermon's OWN artwork, never the resolved
-    // playlist fallback: a later playlist-context play must re-resolve the
-    // cover instead of inheriting this playlist's artwork as the sermon's own.
-    // The blurhash keeps the sermon's own value for the same reason.
-    const historyAudio: AudioPlayerData = {
-      ...newAudio,
-      artwork: nullIfEmpty(artwork),
-      artworkBlurhash: nullIfEmpty(other.artworkBlurhash),
-    }
-
     await deps.setCurrentAudio(newAudio)
-    await deps.setCurrentPlaylist(playlist)
+    await deps.setCurrentPlaylist(effectivePlaylist)
 
     if (oldAudio?.id && oldAudio.id !== sermonId)
       await deps.recordSermonSwitch({
         markOldCompleted: false,
         newAudio: historyAudio,
-        newPlaylist: playlist,
+        newPlaylist: effectivePlaylist,
         oldDurationMs: currentDuration,
         oldPositionMs: Math.max(0, currentPosition),
         oldSermonId: oldAudio.id,
@@ -107,7 +93,7 @@ export const playNewSermonAsync = async (
     // playback start (which can rebuild the entry at position 0). Playback did
     // not restart, so the history entry is left as is.
     if ((!oldAudio?.id || oldAudio.id === sermonId) && !isContextOnlySwitch)
-      void deps.recordPlaybackStart(historyAudio, playlist)
+      void deps.recordPlaybackStart(historyAudio, effectivePlaylist)
 
     // A manual playback start proves the player works: clear a stuck startup
     // guard so the next cold start restores state again.
@@ -115,7 +101,7 @@ export const playNewSermonAsync = async (
       console.warn('[playNewSermon] failed to reset startup guard:', error)
     })
 
-    applyLockScreenMetadata(deps, newAudio, playlist, isContextOnlySwitch)
+    applyLockScreenMetadata(deps, newAudio, effectivePlaylist, isContextOnlySwitch)
   } catch (error) {
     deps.clearSuppressionOnError(sermonId)
     throw error

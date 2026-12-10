@@ -4,6 +4,7 @@ import { type ReactNode } from 'react'
 import { type TestInstance } from 'test-renderer'
 import { UNAVAILABLE_TAB_MESSAGE, UNAVAILABLE_TAB_TITLE } from 'widgets/tab-bar/ui/useTabPress'
 import { isPlayerExpandedAtom, PlayerControlsSize } from 'entities/player'
+import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { mockMeasureInWindow } from 'shared/mocks/measure'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
@@ -128,6 +129,8 @@ jest.mock('entities/player', () => {
       'mockClosePlayerSheet',
     ),
     isPlayerExpandedAtom: mockIsPlayerExpandedAtom,
+    isSyntheticPlaylist: jest.requireActual('entities/player/lib/isSyntheticPlaylist')
+      .isSyntheticPlaylist,
     openPlayerSheetAction: action(async (ctx: Ctx) => {
       await Promise.resolve()
       mockIsPlayerExpandedAtom(ctx, true)
@@ -262,9 +265,13 @@ jest.mock('shared/ui', () => {
   }
 })
 
-const renderRow = (ctx = createCtx()) =>
+const renderRow = (ctx = createCtx(), playlist: null | PlaylistData = null) =>
   renderWithProviders(
-    <MiniPlayerWideRow audio={AUDIO} playlist={null} miniStyles={createMiniStyles(LightTheme)} />,
+    <MiniPlayerWideRow
+      audio={AUDIO}
+      playlist={playlist}
+      miniStyles={createMiniStyles(LightTheme)}
+    />,
     { ctx },
   )
 
@@ -486,6 +493,39 @@ describe('<MiniPlayerWideRow>', () => {
 
     expect(ctx.get(showPlaylistAtom)).toBe(true)
     expect(ctx.get(isPlayerExpandedAtom)).toBe(false)
+  })
+
+  describe('queue burger availability', () => {
+    const SYNTHETIC_PLAYLIST: PlaylistData = {
+      artwork: null,
+      id: AUDIO.id,
+      sermons: [AUDIO],
+      title: AUDIO.title,
+    }
+
+    test('disables the burger for the synthetic single-sermon context', async () => {
+      const { getByLabelText } = await renderRow(createCtx(), SYNTHETIC_PLAYLIST)
+
+      expect(getByLabelText(OPEN_PLAYLIST_LABEL)).toBeDisabled()
+    })
+
+    test('keeps the burger enabled for a real playlist', async () => {
+      const realPlaylist: PlaylistData = {
+        ...SYNTHETIC_PLAYLIST,
+        id: 'playlist-1',
+        sermons: [],
+      }
+
+      const { getByLabelText } = await renderRow(createCtx(), realPlaylist)
+
+      expect(getByLabelText(OPEN_PLAYLIST_LABEL)).not.toBeDisabled()
+    })
+
+    test('keeps the burger enabled when no playlist is known', async () => {
+      const { getByLabelText } = await renderRow()
+
+      expect(getByLabelText(OPEN_PLAYLIST_LABEL)).not.toBeDisabled()
+    })
   })
 
   test.each(WIDE_WINDOW_WIDTHS)(

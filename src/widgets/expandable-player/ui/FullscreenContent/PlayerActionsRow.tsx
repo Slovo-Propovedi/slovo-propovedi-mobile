@@ -15,6 +15,7 @@ import { PlayerMenuAnchor } from './PlayerMenuAnchor'
  * не зависят от ряда и переживают перерисовки.
  * @param root0 - Свойства ряда.
  * @param root0.audio - Текущая проповедь для меню и якоря.
+ * @param root0.canOpenPlaylist - Текущий контекст — настоящий плейлист (кнопка активна).
  * @param root0.isCached - Текущая проповедь скачана в офлайн.
  * @param root0.onOpenPlaylist - Открывает шторку очереди.
  * @param root0.onOpenSoundSettings - Открывает шторку настроек звука.
@@ -27,6 +28,7 @@ import { PlayerMenuAnchor } from './PlayerMenuAnchor'
  */
 export const PlayerActionsRow = ({
   audio,
+  canOpenPlaylist,
   isCached,
   onOpenPlaylist,
   onOpenSoundSettings,
@@ -38,6 +40,8 @@ export const PlayerActionsRow = ({
   visualState,
 }: {
   audio: AudioPlayerData
+  /** Whether the current context is a real playlist («Открыть плейлист» active). */
+  canOpenPlaylist: boolean
   isCached?: boolean
   onOpenPlaylist: () => void
   onOpenSoundSettings: () => void
@@ -56,8 +60,10 @@ export const PlayerActionsRow = ({
       <IconButton
         onPress={onOpenPlaylist}
         style={styles.sideControl}
+        disabled={!canOpenPlaylist}
         accessibilityLabel='Открыть плейлист'
         Icon={<Entypo name='list' style={styles.controlIcon} />}
+        accessibilityState={canOpenPlaylist ? undefined : { disabled: true }}
       />
     </OnboardingTarget>
     <PlayerMenuAnchor

@@ -28,6 +28,6 @@ export interface PlayNewSermonDeps {
 }
 
 export interface PlayNewSermonProps {
-  playlist: PlaylistData
+  playlist?: null | PlaylistData
   sermon: SermonData
 }

@@ -1,3 +1,4 @@
+export { buildManualPlaylist } from '../lib/buildManualPlaylist'
 export { COMPLETION_REMAINING_MS } from '../lib/constants'
 export { flushHistoryProgressAction } from '../lib/flushHistoryProgress'
 export { getEntrySermon } from '../lib/getEntrySermon'

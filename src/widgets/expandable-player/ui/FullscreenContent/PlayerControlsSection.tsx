@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Text, View } from 'react-native'
 import { type TrackCacheVisualState } from 'entities/offline-cache'
+import { isSyntheticPlaylist } from 'entities/player'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { millisToMinutesAndSeconds } from 'shared/lib/player'
@@ -56,6 +57,7 @@ export const PlayerControlsSection = ({
 }) => {
   const bottomPadding = useBarBottomPadding()
   const subtitle = getPlayerSubtitle(audio, playlist)
+  const canOpenPlaylist = !isSyntheticPlaylist(playlist, audio.id)
   const [previewPosition, setPreviewPosition] = useState<null | number>(null)
 
   return (
@@ -110,6 +112,7 @@ export const PlayerControlsSection = ({
           onShowDetails={onShowDetails}
           onToggleCache={onToggleCache}
           onOpenPlaylist={onOpenPlaylist}
+          canOpenPlaylist={canOpenPlaylist}
           onOpenSoundSettings={onOpenSoundSettings}
         />
       </View>

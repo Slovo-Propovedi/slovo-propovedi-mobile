@@ -13,8 +13,13 @@ jest.mock('expo-router', () => ({
 
 jest.mock('shared/ui', () => ({ MovingText: () => null }))
 // PlayerActionsRow pulls the player entity graph (expo-audio) through the repeat
-// toggle; this suite only asserts the controls-section layout contract.
-jest.mock('entities/player', () => ({ PlayerRepeatToggle: () => null }))
+// toggle; this suite only asserts the controls-section layout contract, so the
+// repeat toggle is stubbed while the synthetic-playlist predicate stays real.
+jest.mock('entities/player', () => ({
+  isSyntheticPlaylist: jest.requireActual('entities/player/lib/isSyntheticPlaylist')
+    .isSyntheticPlaylist,
+  PlayerRepeatToggle: () => null,
+}))
 jest.mock('./BoundaryHint', () => ({ BoundaryHint: () => null }))
 jest.mock('./FullscreenDownloadProgressBar', () => ({
   FullscreenDownloadProgressBar: () => null,
@@ -37,7 +42,17 @@ const PLAYLIST: PlaylistData = {
   title: 'Плейлист',
 }
 
-const renderSection = (insets: { left: number; right: number }) =>
+const SYNTHETIC_PLAYLIST: PlaylistData = {
+  artwork: null,
+  id: AUDIO.id,
+  sermons: [AUDIO],
+  title: AUDIO.title,
+}
+
+const renderSection = (
+  insets: { left: number; right: number },
+  playlist: PlaylistData = PLAYLIST,
+) =>
   renderWithProviders(
     <PlayerControlsSection
       position={0}
@@ -47,7 +62,7 @@ const renderSection = (insets: { left: number; right: number }) =>
       isCached={false}
       showMenu={false}
       seekTo={jest.fn()}
-      playlist={PLAYLIST}
+      playlist={playlist}
       visualState='cloud'
       stopSeek={jest.fn()}
       startSeek={jest.fn()}
@@ -72,5 +87,21 @@ describe('<PlayerControlsSection> lateral safe-area insets', () => {
     )[0]
 
     expect(anchoredNode).toBeTruthy()
+  })
+})
+
+describe('<PlayerControlsSection> playlist button', () => {
+  const insets = { left: 0, right: 0 }
+
+  test('disables the button for the synthetic single-sermon context', async () => {
+    const { getByRole } = await renderSection(insets, SYNTHETIC_PLAYLIST)
+
+    expect(getByRole('button', { name: 'Открыть плейлист' })).toBeDisabled()
+  })
+
+  test('keeps the button enabled for a real playlist', async () => {
+    const { getByRole } = await renderSection(insets, PLAYLIST)
+
+    expect(getByRole('button', { name: 'Открыть плейлист' })).not.toBeDisabled()
   })
 })

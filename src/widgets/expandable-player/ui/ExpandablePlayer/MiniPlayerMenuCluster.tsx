@@ -2,6 +2,8 @@ import { Entypo, Ionicons } from '@expo/vector-icons'
 import { useAtom } from '@reatom/npm-react'
 import { View } from 'react-native'
 import { UNAVAILABLE_TAB_MESSAGE, UNAVAILABLE_TAB_TITLE } from 'widgets/tab-bar/ui/useTabPress'
+import { isSyntheticPlaylist } from 'entities/player'
+import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { showInfo } from 'shared/model/info-dialog'
 import { IconButton } from 'shared/ui/icon-button'
@@ -21,16 +23,20 @@ const OPEN_PLAYLIST_LABEL = 'Открыть плейлист'
  * the pill stays collapsed — the collapsed sheet host draws above the pill layer.
  * @param root0 - Cluster props.
  * @param root0.audio - Current sermon (menu source).
+ * @param root0.playlist - Current playlist context, if known.
  * @param root0.styles - Wide-pill styles built for the active theme.
  */
 export const MiniPlayerMenuCluster = ({
   audio,
+  playlist,
   styles,
 }: {
   audio: AudioPlayerData
+  playlist?: null | PlaylistData
   styles: ReturnType<typeof createWideMiniStyles>
 }) => {
   const [, setShowPlaylist] = useAtom(showPlaylistAtom)
+  const canOpenPlaylist = !isSyntheticPlaylist(playlist ?? null, audio.id)
 
   return (
     <View style={styles.rightCluster}>
@@ -44,9 +50,11 @@ export const MiniPlayerMenuCluster = ({
       </PressableButton>
       <IconButton
         style={styles.iconButton}
+        disabled={!canOpenPlaylist}
         hitSlop={MINI_PLAY_HIT_SLOP}
         onPress={() => setShowPlaylist(true)}
         accessibilityLabel={OPEN_PLAYLIST_LABEL}
+        accessibilityState={canOpenPlaylist ? undefined : { disabled: true }}
         Icon={<Entypo name='list' style={styles.icon} size={MINI_WIDE_ICON_SIZE} />}
       />
     </View>
