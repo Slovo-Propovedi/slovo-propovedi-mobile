@@ -59,6 +59,7 @@ export const FullscreenControls = ({
               color={COLORS.white}
               onPress={togglePlay}
               isPlaying={isPlaying}
+              style={styles.bufferingTarget}
             />
           </View>
         ) : (
@@ -91,6 +92,10 @@ export const FullscreenControls = ({
 }
 
 const styles = StyleSheet.create({
+  bufferingTarget: {
+    height: '100%',
+    width: '100%',
+  },
   buttonWrapper: {
     alignItems: 'center',
     justifyContent: 'center',

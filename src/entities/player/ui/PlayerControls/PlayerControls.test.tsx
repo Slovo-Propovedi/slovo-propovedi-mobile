@@ -7,8 +7,6 @@ import { currentAudioAtom } from '../../model'
 import { PlayerControls } from './PlayerControls'
 import { PlayerControlsSize } from './PlayerControls.types'
 
-const BUFFERING_INDICATOR_LABEL = 'buffering-indicator'
-
 const PREVIEW_URL = 'https://test.com/preview1.mp3'
 const TEST_ARTIST = 'Test Artist'
 const PLAY_LABEL = 'Воспроизвести'
@@ -120,11 +118,12 @@ describe('<PlayerControls>', () => {
   })
 
   test('shows play button when not buffering and not downloading', async () => {
-    const { getByRole, queryByTestId } = await renderWithProviders(
-      <PlayerControls {...mockPlayerControlsProps} />,
-    )
+    const { getByRole } = await renderWithProviders(<PlayerControls {...mockPlayerControlsProps} />)
     expect(getByRole('button', { name: PLAY_LABEL })).toBeTruthy()
-    expect(queryByTestId(BUFFERING_INDICATOR_LABEL)).toBeNull()
+    const iconNames = mockEntypoSpy.mock.calls.map(
+      (call: [Record<string, unknown>]) => call[0].name,
+    )
+    expect(iconNames).toContain(PLAY_GLYPH)
   })
 
   test('keeps play/pause button visible while playing', async () => {
@@ -137,11 +136,8 @@ describe('<PlayerControls>', () => {
       volume: 1,
     })
     mockEntypoSpy.mockClear()
-    const { getByRole, queryByTestId } = await renderWithProviders(
-      <PlayerControls {...mockPlayerControlsProps} />,
-    )
+    const { getByRole } = await renderWithProviders(<PlayerControls {...mockPlayerControlsProps} />)
     expect(getByRole('button', { name: PAUSE_LABEL })).toBeTruthy()
-    expect(queryByTestId(BUFFERING_INDICATOR_LABEL)).toBeNull()
     const iconNames = mockEntypoSpy.mock.calls.map(
       (call: [Record<string, unknown>]) => call[0].name,
     )
@@ -158,12 +154,15 @@ describe('<PlayerControls>', () => {
       position: 0,
       volume: 1,
     })
-    const { getByRole, getByTestId, queryByRole } = await renderWithProviders(
+    const { getByRole, queryByRole } = await renderWithProviders(
       <PlayerControls {...mockPlayerControlsProps} />,
     )
-    expect(getByTestId(BUFFERING_INDICATOR_LABEL)).toBeTruthy()
     expect(getByRole('button', { name: PLAY_LABEL })).toBeTruthy()
     expect(queryByRole('button', { name: PAUSE_LABEL })).toBeNull()
+    const iconNames = mockEntypoSpy.mock.calls.map(
+      (call: [Record<string, unknown>]) => call[0].name,
+    )
+    expect(iconNames).not.toContain(PLAY_GLYPH)
   })
 
   test('pressing the buffering indicator resumes playback', async () => {
@@ -177,12 +176,12 @@ describe('<PlayerControls>', () => {
     })
     const ctx = getSharedTestCtx()
     currentAudioAtom(ctx, currentPlaylist.sermons[0])
-    const { getByTestId } = await renderWithProviders(
+    const { getByRole } = await renderWithProviders(
       <PlayerControls {...mockPlayerControlsProps} />,
       { ctx },
     )
 
-    fireEvent.press(getByTestId(BUFFERING_INDICATOR_LABEL))
+    fireEvent.press(getByRole('button', { name: PLAY_LABEL }))
 
     await waitFor(() =>
       expect(playerService.resumeAfterPause).toHaveBeenCalledWith(
@@ -202,12 +201,18 @@ describe('<PlayerControls>', () => {
     })
     const ctx = getSharedTestCtx()
     currentAudioAtom(ctx, currentPlaylist.sermons[0])
-    const { getByTestId } = await renderWithProviders(
+    const { getByRole } = await renderWithProviders(
       <PlayerControls {...mockPlayerControlsProps} variant='fullscreen' />,
       { ctx },
     )
 
-    fireEvent.press(getByTestId(BUFFERING_INDICATOR_LABEL))
+    const spinnerButton = getByRole('button', { name: PLAY_LABEL })
+    expect(StyleSheet.flatten(spinnerButton.props.style)).toMatchObject({
+      height: '100%',
+      width: '100%',
+    })
+
+    fireEvent.press(spinnerButton)
 
     await waitFor(() =>
       expect(playerService.resumeAfterPause).toHaveBeenCalledWith(

@@ -28,15 +28,17 @@ export const MiniPlayerTransport = ({
   showSpinner: boolean
 }) => (
   <View style={miniStyles.miniControls}>
-    {showSpinner ? (
-      <BufferingIndicator
-        size={30}
-        isPlaying={playing}
-        onPress={onPlayPause}
-        color={currentTheme.text}
-      />
-    ) : (
-      <OnboardingTarget id='player.mini-play-pause'>
+    <OnboardingTarget id='player.mini-play-pause'>
+      {showSpinner ? (
+        <BufferingIndicator
+          size={30}
+          isPlaying={playing}
+          onPress={onPlayPause}
+          color={currentTheme.text}
+          hitSlop={MINI_PLAY_HIT_SLOP}
+          style={miniStyles.miniPlayButton}
+        />
+      ) : (
         <PlayerControlButton
           size={30}
           onPress={onPlayPause}
@@ -45,7 +47,7 @@ export const MiniPlayerTransport = ({
           style={miniStyles.miniPlayButton}
           type={playing ? PlayerControlButtonType.Pause : PlayerControlButtonType.Play}
         />
-      </OnboardingTarget>
-    )}
+      )}
+    </OnboardingTarget>
   </View>
 )

@@ -7,3 +7,5 @@ A shared sermon link opens the sermon in the fullscreen player
 The playlist-less «Open playlist» buttons now look gray instead of the usual white
 
 Tap the loading spinner to start playback instead of waiting
+
+Cache starts only after playback

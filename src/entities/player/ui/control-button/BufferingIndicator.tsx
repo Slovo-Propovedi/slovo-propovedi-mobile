@@ -1,4 +1,12 @@
-import { ActivityIndicator, type ActivityIndicatorProps, type OpaqueColorValue } from 'react-native'
+import {
+  ActivityIndicator,
+  type ActivityIndicatorProps,
+  type OpaqueColorValue,
+  type PressableProps,
+  type StyleProp,
+  StyleSheet,
+  type ViewStyle,
+} from 'react-native'
 import { PressableButton } from 'shared/ui/pressable-button'
 import { PlayerControlButtonType } from './control-button.types'
 import { getControlLabel } from './getControlLabel'
@@ -11,24 +19,31 @@ import { getControlLabel } from './getControlLabel'
  * the listener then forces playback instead of reloading the page.
  * @param root0 - Indicator props.
  * @param root0.color - Spinner tint.
+ * @param root0.hitSlop - Touch-target padding around the spinner.
  * @param root0.isPlaying - Whether playback is active (picks the pause label).
  * @param root0.onPress - Guarded play/pause action shared with the transport button.
  * @param root0.size - Spinner size.
+ * @param root0.style - Layout for the pressable zone (defaults to its intrinsic size).
  */
 export const BufferingIndicator = ({
   color,
+  hitSlop,
   isPlaying,
   onPress,
   size,
+  style,
 }: {
   color?: OpaqueColorValue | string
+  hitSlop?: PressableProps['hitSlop']
   isPlaying: boolean
   onPress: () => Promise<void>
   size?: ActivityIndicatorProps['size']
+  style?: StyleProp<ViewStyle>
 }) => (
   <PressableButton
     onPress={onPress}
-    testID='buffering-indicator'
+    hitSlop={hitSlop}
+    style={[styles.pressable, style]}
     accessibilityLabel={getControlLabel(
       isPlaying ? PlayerControlButtonType.Pause : PlayerControlButtonType.Play,
     )}
@@ -36,3 +51,10 @@ export const BufferingIndicator = ({
     <ActivityIndicator size={size} color={color} />
   </PressableButton>
 )
+
+const styles = StyleSheet.create({
+  pressable: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+})

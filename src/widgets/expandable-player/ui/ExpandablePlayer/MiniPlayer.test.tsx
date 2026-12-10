@@ -117,9 +117,9 @@ const AUDIO_URL = 'https://example.com/audio.mp3'
 const ARTWORK_URL = 'https://example.com/artwork.jpg'
 const APP_NAME = 'Слово.Проповеди'
 const REFERENCE_TEXT = 'Бытие 1:5'
-const BUFFERING_INDICATOR_TEST_ID = 'buffering-indicator'
 const PLAY_LABEL = 'Воспроизвести'
 const PAUSE_LABEL = 'Пауза'
+const PLAY_GLYPH = 'controller-play'
 const SECTION_TITLE = 'Раздел'
 
 const AUDIO: AudioPlayerData = {
@@ -470,29 +470,34 @@ describe('<MiniPlayer>', () => {
 
   test('gates the buffering spinner on showSpinner', async () => {
     const buffering = await renderMiniPlayer({ showSpinner: true })
-    expect(buffering.getByTestId(BUFFERING_INDICATOR_TEST_ID)).toBeTruthy()
     expect(buffering.getByRole('button', { name: PLAY_LABEL })).toBeTruthy()
+    expect(buffering.queryByText(PLAY_GLYPH)).toBeNull()
 
     const ready = await renderMiniPlayer({ showSpinner: false })
-    expect(ready.queryByTestId(BUFFERING_INDICATOR_TEST_ID)).toBeNull()
+    expect(ready.getByText(PLAY_GLYPH)).toBeTruthy()
     expect(ready.getByRole('button', { name: PLAY_LABEL })).toBeTruthy()
   })
 
   test('keeps the tappable spinner while buffering even when playing', async () => {
-    const { getByRole, getByTestId, queryByRole } = await renderMiniPlayer({
+    const { getByRole, queryByRole } = await renderMiniPlayer({
       playing: true,
       showSpinner: true,
     })
 
-    expect(getByTestId(BUFFERING_INDICATOR_TEST_ID)).toBeTruthy()
-    expect(getByRole('button', { name: PAUSE_LABEL })).toBeTruthy()
+    const spinner = getByRole('button', { name: PAUSE_LABEL })
+
+    expect(spinner.props.hitSlop).toBe(MINI_PLAY_HIT_SLOP)
+    expect(StyleSheet.flatten(spinner.props.style)).toMatchObject({
+      height: MINI_ARTWORK_SIZE,
+      width: MINI_ARTWORK_SIZE,
+    })
     expect(queryByRole('button', { name: PLAY_LABEL })).toBeNull()
   })
 
   test('pressing the buffering spinner calls onPlayPause', async () => {
-    const { getByTestId } = await renderMiniPlayer({ showSpinner: true })
+    const { getByRole } = await renderMiniPlayer({ showSpinner: true })
 
-    fireEvent.press(getByTestId(BUFFERING_INDICATOR_TEST_ID))
+    fireEvent.press(getByRole('button', { name: PLAY_LABEL }))
 
     expect(mockOnPlayPause).toHaveBeenCalledTimes(1)
   })
