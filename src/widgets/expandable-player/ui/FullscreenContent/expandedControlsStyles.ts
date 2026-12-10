@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native'
 import { APP_MAX_CONTENT_WIDTH } from 'shared/ui/layout'
-import { FONT_SIZES, INDENTS } from 'shared/ui/theme'
+import { COLORS, FONT_SIZES, INDENTS } from 'shared/ui/theme'
 
 // Base offsets of the edge controls. The applied safe-area inset is added on
 // top of these at render time, so the controls keep their visual rhythm while
@@ -38,6 +38,12 @@ export const expandedControlsStyles = StyleSheet.create({
   controlIcon: {
     color: '#fff',
     fontSize: FONT_SIZES.xxl,
+  },
+
+  // Одиночная проповедь без плейлиста: кнопка остаётся нажимаемой (объясняет
+  // себя диалогом), но иконка честно приглушена.
+  controlIconDisabled: {
+    color: COLORS.disabled,
   },
 
   controlsArea: {

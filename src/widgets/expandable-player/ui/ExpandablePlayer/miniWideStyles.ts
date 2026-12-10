@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native'
-import { FONT_SIZES, MIN_TOUCH_TARGET, type ThemeColors } from 'shared/ui/theme'
+import { COLORS, FONT_SIZES, MIN_TOUCH_TARGET, type ThemeColors } from 'shared/ui/theme'
 import { MINI_WIDE_ARTWORK_SIZE, MINI_WIDE_CONTROL_GAP } from './miniStyles'
 
 // Shared glyph size of the right cluster (menu, text, burger): one size keeps
@@ -47,6 +47,11 @@ export const createWideMiniStyles = (theme: ThemeColors) =>
       minHeight: MINI_WIDE_ARTWORK_SIZE,
       minWidth: MINI_WIDE_ARTWORK_SIZE,
       width: MINI_WIDE_ARTWORK_SIZE,
+    },
+    // Одиночная проповедь без плейлиста: бургер остаётся нажимаемым (объясняет
+    // себя диалогом), но иконка приглушена.
+    iconDisabled: {
+      color: COLORS.disabled,
     },
     rightCluster: {
       alignItems: 'center',

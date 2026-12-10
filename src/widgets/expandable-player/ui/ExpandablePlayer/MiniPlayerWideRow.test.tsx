@@ -1,6 +1,7 @@
 import { createCtx, type Ctx } from '@reatom/framework'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { type ReactNode } from 'react'
+import { type StyleProp, type TextStyle } from 'react-native'
 import { type TestInstance } from 'test-renderer'
 import { UNAVAILABLE_TAB_MESSAGE, UNAVAILABLE_TAB_TITLE } from 'widgets/tab-bar/ui/useTabPress'
 import { isPlayerExpandedAtom, PlayerControlsSize } from 'entities/player'
@@ -9,7 +10,8 @@ import { type AudioPlayerData } from 'entities/sermon'
 import { mockMeasureInWindow } from 'shared/mocks/measure'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { showInfo } from 'shared/model/info-dialog'
-import { DarkTheme, FONT_SIZES, LightTheme, useTheme } from 'shared/ui/theme'
+import { COLORS, DarkTheme, FONT_SIZES, LightTheme, useTheme } from 'shared/ui/theme'
+import { NO_PLAYLIST_MESSAGE, NO_PLAYLIST_TITLE } from '../../lib/noPlaylistInfo'
 import { showDetailsAtom } from '../../model/showDetailsAtom'
 import { showPlaylistAtom } from '../../model/showPlaylistAtom'
 import { showSoundSettingsAtom } from '../../model/showSoundSettingsAtom'
@@ -62,9 +64,15 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
 jest.mock('@expo/vector-icons', () => {
   const { Text } = jest.requireActual('react-native')
   const createIcon = (family: string) => {
-    const MockIcon = ({ name, size }: { name: string; size?: number }) => (
-      <Text>{`${family}:${name}:${String(size)}`}</Text>
-    )
+    const MockIcon = ({
+      name,
+      size,
+      style,
+    }: {
+      name: string
+      size?: number
+      style?: StyleProp<TextStyle>
+    }) => <Text style={style}>{`${family}:${name}:${String(size)}`}</Text>
     MockIcon.displayName = `Mock${family}`
     return MockIcon
   }
@@ -541,22 +549,36 @@ describe('<MiniPlayerWideRow>', () => {
       title: AUDIO.title,
     }
 
-    test('disables the burger for the synthetic single-sermon context', async () => {
-      const { getByLabelText } = await renderRow(createCtx(), SYNTHETIC_PLAYLIST)
+    test('explains the missing playlist instead of opening the queue', async () => {
+      const ctx = createCtx()
+      const { getByLabelText, getByText } = await renderRow(ctx, SYNTHETIC_PLAYLIST)
+      const burger = getByLabelText(OPEN_PLAYLIST_LABEL)
 
-      expect(getByLabelText(OPEN_PLAYLIST_LABEL)).toBeDisabled()
+      expect(burger).toBeDisabled()
+
+      fireEvent.press(burger)
+
+      expect(mockedShowInfo).toHaveBeenCalledWith(NO_PLAYLIST_MESSAGE, NO_PLAYLIST_TITLE)
+      expect(ctx.get(showPlaylistAtom)).toBe(false)
+      expect(getByText(QUEUE_ICON)).toHaveStyle({ color: COLORS.disabled })
     })
 
-    test('keeps the burger enabled for a real playlist', async () => {
+    test('opens the queue for a real playlist without an info dialog', async () => {
       const realPlaylist: PlaylistData = {
         ...SYNTHETIC_PLAYLIST,
         id: 'playlist-1',
         sermons: [],
       }
-
-      const { getByLabelText } = await renderRow(createCtx(), realPlaylist)
+      const ctx = createCtx()
+      const { getByLabelText, getByText } = await renderRow(ctx, realPlaylist)
 
       expect(getByLabelText(OPEN_PLAYLIST_LABEL)).not.toBeDisabled()
+
+      fireEvent.press(getByLabelText(OPEN_PLAYLIST_LABEL))
+
+      expect(ctx.get(showPlaylistAtom)).toBe(true)
+      expect(mockedShowInfo).not.toHaveBeenCalled()
+      expect(getByText(QUEUE_ICON)).not.toHaveStyle({ color: COLORS.disabled })
     })
 
     test('keeps the burger enabled when no playlist is known', async () => {

@@ -1,11 +1,20 @@
-import { screen } from '@testing-library/react-native'
+import { fireEvent, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks'
-import { INDENTS, LightTheme } from 'shared/ui/theme'
+import { showInfo } from 'shared/model/info-dialog'
+import { COLORS, INDENTS, LightTheme } from 'shared/ui/theme'
 import { createStyles } from '../ExpandablePlayer/styles'
 import { PlayerControlsSection } from './PlayerControlsSection'
+
+const NO_PLAYLIST_TITLE = 'Плейлист не выбран'
+const NO_PLAYLIST_MESSAGE = 'Эта проповедь воспроизводится без плейлиста'
+const OPEN_PLAYLIST_LABEL = 'Открыть плейлист'
+
+jest.mock('shared/model/info-dialog', () => ({ showInfo: jest.fn() }))
+
+const mockedShowInfo = showInfo as jest.MockedFunction<typeof showInfo>
 
 jest.mock('expo-router', () => ({
   useNavigation: () => ({ addListener: jest.fn() }),
@@ -52,6 +61,7 @@ const SYNTHETIC_PLAYLIST: PlaylistData = {
 const renderSection = (
   insets: { left: number; right: number },
   playlist: PlaylistData = PLAYLIST,
+  onOpenPlaylist: () => void = jest.fn(),
 ) =>
   renderWithProviders(
     <PlayerControlsSection
@@ -69,7 +79,7 @@ const renderSection = (
       setShowMenu={jest.fn()}
       onShowDetails={jest.fn()}
       onToggleCache={jest.fn()}
-      onOpenPlaylist={jest.fn()}
+      onOpenPlaylist={onOpenPlaylist}
       onOpenSoundSettings={jest.fn()}
       styles={createStyles(LightTheme)}
     />,
@@ -93,15 +103,40 @@ describe('<PlayerControlsSection> lateral safe-area insets', () => {
 describe('<PlayerControlsSection> playlist button', () => {
   const insets = { left: 0, right: 0 }
 
-  test('disables the button for the synthetic single-sermon context', async () => {
-    const { getByRole } = await renderSection(insets, SYNTHETIC_PLAYLIST)
-
-    expect(getByRole('button', { name: 'Открыть плейлист' })).toBeDisabled()
+  beforeEach(() => {
+    jest.clearAllMocks()
   })
 
-  test('keeps the button enabled for a real playlist', async () => {
-    const { getByRole } = await renderSection(insets, PLAYLIST)
+  test('explains the missing playlist instead of opening it for the synthetic context', async () => {
+    const onOpenPlaylist = jest.fn()
+    const { getByRole } = await renderSection(insets, SYNTHETIC_PLAYLIST, onOpenPlaylist)
+    const button = getByRole('button', { name: OPEN_PLAYLIST_LABEL })
 
-    expect(getByRole('button', { name: 'Открыть плейлист' })).not.toBeDisabled()
+    expect(button).toBeDisabled()
+
+    fireEvent.press(button)
+
+    expect(mockedShowInfo).toHaveBeenCalledWith(NO_PLAYLIST_MESSAGE, NO_PLAYLIST_TITLE)
+    expect(onOpenPlaylist).not.toHaveBeenCalled()
+  })
+
+  test('dims the playlist icon for the synthetic context', async () => {
+    await renderSection(insets, SYNTHETIC_PLAYLIST)
+
+    const dimmedIcons = screen.root?.queryAll(
+      node => StyleSheet.flatten(node.props.style)?.color === COLORS.disabled,
+    )
+
+    expect(dimmedIcons).toHaveLength(1)
+  })
+
+  test('opens the playlist for a real playlist', async () => {
+    const onOpenPlaylist = jest.fn()
+    const { getByRole } = await renderSection(insets, PLAYLIST, onOpenPlaylist)
+
+    fireEvent.press(getByRole('button', { name: OPEN_PLAYLIST_LABEL }))
+
+    expect(onOpenPlaylist).toHaveBeenCalledTimes(1)
+    expect(mockedShowInfo).not.toHaveBeenCalled()
   })
 })

@@ -5,6 +5,8 @@ import { type TrackCacheVisualState } from 'entities/offline-cache'
 import { PlayerRepeatToggle } from 'entities/player'
 import { type AudioPlayerData } from 'entities/sermon'
 import { IconButton } from 'shared/ui/icon-button'
+import { showNoPlaylistInfo } from '../../lib/noPlaylistInfo'
+import { useRestrictedCursor } from '../../lib/useRestrictedCursor'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { PlayerMenuAnchor } from './PlayerMenuAnchor'
 
@@ -51,32 +53,41 @@ export const PlayerActionsRow = ({
   showMenu: boolean
   styles: ReturnType<typeof createStyles>
   visualState: TrackCacheVisualState
-}) => (
-  <View style={styles.actionsRow}>
-    <OnboardingTarget id='player-fullscreen.repeat'>
-      <PlayerRepeatToggle style={styles.sideControl} />
-    </OnboardingTarget>
-    <OnboardingTarget id='player-fullscreen.playlist'>
-      <IconButton
-        onPress={onOpenPlaylist}
-        style={styles.sideControl}
-        disabled={!canOpenPlaylist}
-        accessibilityLabel='Открыть плейлист'
-        Icon={<Entypo name='list' style={styles.controlIcon} />}
-        accessibilityState={canOpenPlaylist ? undefined : { disabled: true }}
+}) => {
+  const restrictedCursorRef = useRestrictedCursor(!canOpenPlaylist)
+
+  return (
+    <View style={styles.actionsRow}>
+      <OnboardingTarget id='player-fullscreen.repeat'>
+        <PlayerRepeatToggle style={styles.sideControl} />
+      </OnboardingTarget>
+      <OnboardingTarget id='player-fullscreen.playlist'>
+        <IconButton
+          ref={restrictedCursorRef}
+          style={styles.sideControl}
+          accessibilityLabel='Открыть плейлист'
+          onPress={canOpenPlaylist ? onOpenPlaylist : showNoPlaylistInfo}
+          accessibilityState={canOpenPlaylist ? undefined : { disabled: true }}
+          Icon={
+            <Entypo
+              name='list'
+              style={[styles.controlIcon, !canOpenPlaylist && styles.controlIconDisabled]}
+            />
+          }
+        />
+      </OnboardingTarget>
+      <PlayerMenuAnchor
+        audio={audio}
+        styles={styles}
+        isCached={isCached}
+        showMenu={showMenu}
+        setShowMenu={setShowMenu}
+        visualState={visualState}
+        onShowDetails={onShowDetails}
+        onToggleCache={onToggleCache}
+        onOpenSoundSettings={onOpenSoundSettings}
+        onboardingTargetId='player-fullscreen.menu'
       />
-    </OnboardingTarget>
-    <PlayerMenuAnchor
-      audio={audio}
-      styles={styles}
-      isCached={isCached}
-      showMenu={showMenu}
-      setShowMenu={setShowMenu}
-      visualState={visualState}
-      onShowDetails={onShowDetails}
-      onToggleCache={onToggleCache}
-      onOpenSoundSettings={onOpenSoundSettings}
-      onboardingTargetId='player-fullscreen.menu'
-    />
-  </View>
-)
+    </View>
+  )
+}

@@ -8,6 +8,8 @@ import { type AudioPlayerData } from 'entities/sermon'
 import { showInfo } from 'shared/model/info-dialog'
 import { IconButton } from 'shared/ui/icon-button'
 import { PressableButton } from 'shared/ui/pressable-button'
+import { showNoPlaylistInfo } from '../../lib/noPlaylistInfo'
+import { useRestrictedCursor } from '../../lib/useRestrictedCursor'
 import { showPlaylistAtom } from '../../model/showPlaylistAtom'
 import { MiniPlayerMenuAnchor } from './MiniPlayerMenuAnchor'
 import { MINI_PLAY_HIT_SLOP } from './miniStyles'
@@ -37,6 +39,7 @@ export const MiniPlayerMenuCluster = ({
 }) => {
   const [, setShowPlaylist] = useAtom(showPlaylistAtom)
   const canOpenPlaylist = !isSyntheticPlaylist(playlist ?? null, audio.id)
+  const restrictedCursorRef = useRestrictedCursor(!canOpenPlaylist)
 
   return (
     <View style={styles.rightCluster}>
@@ -49,13 +52,19 @@ export const MiniPlayerMenuCluster = ({
         <Ionicons style={styles.icon} size={MINI_WIDE_ICON_SIZE} name='document-text-outline' />
       </PressableButton>
       <IconButton
+        ref={restrictedCursorRef}
         style={styles.iconButton}
-        disabled={!canOpenPlaylist}
         hitSlop={MINI_PLAY_HIT_SLOP}
-        onPress={() => setShowPlaylist(true)}
         accessibilityLabel={OPEN_PLAYLIST_LABEL}
         accessibilityState={canOpenPlaylist ? undefined : { disabled: true }}
-        Icon={<Entypo name='list' style={styles.icon} size={MINI_WIDE_ICON_SIZE} />}
+        onPress={canOpenPlaylist ? () => setShowPlaylist(true) : showNoPlaylistInfo}
+        Icon={
+          <Entypo
+            name='list'
+            size={MINI_WIDE_ICON_SIZE}
+            style={[styles.icon, !canOpenPlaylist && styles.iconDisabled]}
+          />
+        }
       />
     </View>
   )
