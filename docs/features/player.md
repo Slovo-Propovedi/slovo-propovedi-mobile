@@ -133,12 +133,12 @@
 
 ### Авто-кэш на web при воспроизведении (Issue #81)
 
-Начиная с Issue #81, `WebPlayerService` автоматически кэширует трек при старте воспроизведения — зеркало нативного поведения `resolveQueueSource`. В `loadAudio` (и через него в `replaceAudio`) вызывается `autoCacheOnPlay(audioUrl)` (`webAutoCache.ts`):
+Начиная с Issue #81, `WebPlayerService` автоматически кэширует трек при старте воспроизведения — зеркало нативного поведения `resolveQueueSource`. Триггер — **первое DOM-событие `playing`** элемента (`createWebAudioElement` → `cacheOnFirstPlayback`, `web/audioElement.ts`), а не создание элемента: холодный restore прошлой проповеди (`initializePlayer` → `loadAudio`) элемент создаёт, но не играет, и больше не скачивает файл целиком, отбирая полосу у открытой по ссылке проповеди. Обработчик снимает себя после первого `playing` (повторные unpause того же элемента кэш не перезапускают — очередь всё равно дедуплицирует по queued/inflight). Сам `autoCacheOnPlay(audioUrl)` (`webAutoCache.ts`):
 
 - проверяет `audioCacheService.isCached(audioUrl)`; если трек уже в кэше — ничего не делает;
 - если не в кэше **и** пользователь онлайн (`isOnlineAtom` из `shared/model/network` через `ctx.get`) — запускает `startBackgroundCaching(audioUrl)`;
 - **не блокирует воспроизведение**: проверка и запуск кэширования fire-and-forget (промис с молчаливым `catch` — сбой проверки кэша некритичен, стриминг продолжается из сети), паритет с Issue #73;
-- покрывает и начальный `loadAudio` (восстановление приложения), и `replaceAudio` (смена трека).
+- срабатывает на первом реальном воспроизведении любого элемента — и после начального `loadAudio`, и после `replaceAudio` (смена трека), и после reconnect-heal'а, который пересоздаёт элемент.
 
 ### Resume со сменой источника на кэш (Issue #107)
 
@@ -274,6 +274,7 @@ Upstream-причины:
 
 - `SermonPlayerControls.tsx` — связывает `PlayerControls` с атомами (используется как `PlayerControlsSection` во fullscreen).
 - `PlayerControls/` — `PlayerControls.tsx` (рендерит `DefaultControls`/`FullscreenControls` в зависимости от варианта), подhookи `usePlayerToggleTrack`, `usePlayerTrackState`, `usePlayerControlSizes`.
+- `control-button/BufferingIndicator.tsx` — спиннер буферизации остаётся транспортной кнопкой (его рисуют и `DefaultControls`/`FullscreenControls`, и спиннер мини-плеера): тап запускает/ставит на паузу через тот же `useGuardedTogglePlay`, поэтому web-старт по ссылке с отклонённым автоплеем больше не висит в спиннере до перезагрузки страницы.
 - `PlayerProgressBar/`, `PlayerRepeatToggle.tsx` (цикл off → track → queue), `FullscreenControls.tsx`. (`PlayerVolumeBar.tsx` — **удалено 2026-09-10**: мёртвый компонент, не рендерился нигде.)
 
 Виджет `widgets/expandable-player` — мини-плеер ↔ полноэкранный:

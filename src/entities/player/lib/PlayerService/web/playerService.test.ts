@@ -83,6 +83,7 @@ const AUDIO_URL = 'https://example.com/audio.mp3'
 const LOADED_METADATA_EVENT = 'loadedmetadata'
 const PAUSE_EVENT = 'pause'
 const PLAY_EVENT = 'play'
+const PLAYING_EVENT = 'playing'
 const AUDIO_EVENT_TYPES = [
   'loadedmetadata',
   'durationchange',
@@ -395,7 +396,7 @@ describe('WebPlayerService duration bridge', () => {
   })
 })
 
-describe('WebPlayerService auto-cache on play', () => {
+describe('WebPlayerService background caching on actual playback', () => {
   beforeEach(() => {
     // `jest.clearAllMocks()` does not reset the `ctx.get` implementation
     // installed by `mockOnlineStatus` — reset it here so stale implementations
@@ -403,44 +404,72 @@ describe('WebPlayerService auto-cache on play', () => {
     ;(ctx.get as jest.Mock).mockReset()
   })
 
-  test('uncached track while online triggers startBackgroundCaching', async () => {
+  test('creating the track element does NOT start background caching', async () => {
     mockOnlineStatus(true)
     jest.mocked(audioCacheService.isCached).mockResolvedValue(false)
 
     await playerService.loadAudio(AUDIO_URL)
+    await flushAutoCache()
+
+    expect(startBackgroundCaching).not.toHaveBeenCalled()
+  })
+
+  test('the first playing event caches an uncached online track', async () => {
+    mockOnlineStatus(true)
+    jest.mocked(audioCacheService.isCached).mockResolvedValue(false)
+
+    await playerService.loadAudio(AUDIO_URL)
+    audioStubs[0].fireEvent(PLAYING_EVENT)
     await flushAutoCache()
 
     expect(startBackgroundCaching).toHaveBeenCalledWith(AUDIO_URL)
   })
 
-  test('cached track does NOT trigger startBackgroundCaching', async () => {
+  test('cached track does NOT trigger startBackgroundCaching on playing', async () => {
     mockOnlineStatus(true)
     jest.mocked(audioCacheService.isCached).mockResolvedValue(true)
 
     await playerService.loadAudio(AUDIO_URL)
+    audioStubs[0].fireEvent(PLAYING_EVENT)
     await flushAutoCache()
 
     expect(startBackgroundCaching).not.toHaveBeenCalled()
   })
 
-  test('uncached track while offline does NOT trigger startBackgroundCaching', async () => {
+  test('uncached track while offline does NOT trigger startBackgroundCaching on playing', async () => {
     mockOnlineStatus(false)
     jest.mocked(audioCacheService.isCached).mockResolvedValue(false)
 
     await playerService.loadAudio(AUDIO_URL)
+    audioStubs[0].fireEvent(PLAYING_EVENT)
     await flushAutoCache()
 
     expect(startBackgroundCaching).not.toHaveBeenCalled()
   })
 
-  test('replaceAudio also triggers startBackgroundCaching for an uncached online track', async () => {
+  test('replaceAudio caches only after its element starts playing', async () => {
     mockOnlineStatus(true)
     jest.mocked(audioCacheService.isCached).mockResolvedValue(false)
 
     await playerService.replaceAudio(AUDIO_URL)
     await flushAutoCache()
+    expect(startBackgroundCaching).not.toHaveBeenCalled()
 
+    audioStubs[0].fireEvent(PLAYING_EVENT)
+    await flushAutoCache()
     expect(startBackgroundCaching).toHaveBeenCalledWith(AUDIO_URL)
+  })
+
+  test('repeated playing events on one element start caching only once', async () => {
+    mockOnlineStatus(true)
+    jest.mocked(audioCacheService.isCached).mockResolvedValue(false)
+
+    await playerService.loadAudio(AUDIO_URL)
+    audioStubs[0].fireEvent(PLAYING_EVENT)
+    audioStubs[0].fireEvent(PLAYING_EVENT)
+    await flushAutoCache()
+
+    expect(startBackgroundCaching).toHaveBeenCalledTimes(1)
   })
 
   test('caching off neither probes the cache nor triggers startBackgroundCaching (Issue #77)', async () => {
@@ -448,6 +477,7 @@ describe('WebPlayerService auto-cache on play', () => {
     jest.mocked(audioCacheService.isCached).mockResolvedValue(false)
 
     await playerService.loadAudio(AUDIO_URL)
+    audioStubs[0].fireEvent(PLAYING_EVENT)
     await flushAutoCache()
 
     expect(audioCacheService.isCached).not.toHaveBeenCalled()

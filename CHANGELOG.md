@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The buffering spinner is now tappable: it starts (or pauses) playback through the same guarded toggle, so a web link open whose autoplay was blocked no longer stays stuck on the spinner until the page is reloaded
+- On web, background caching now starts only after a track actually plays instead of when its audio element is created, so the sermon restored on a cold start no longer downloads in full and competes for bandwidth with the sermon actually opened
 - The playlist-less «Open playlist» buttons in the fullscreen player and the wide mini player now read as gray on any background instead of blending in with the normal white icons
 
 ## [0.38.0] - 2026-12-05
