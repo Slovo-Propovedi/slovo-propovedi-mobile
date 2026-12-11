@@ -24,36 +24,34 @@ export const useFullscreenPanGesture = ({
 }: UseFullscreenPanGestureParams) => {
   const [showPlaylist, setShowPlaylist] = useAtom(showPlaylistAtom)
   const [showDetails] = useAtom(showDetailsAtom)
-  const [showSoundSettings, setShowSoundSettings] = useAtom(showSoundSettingsAtom)
+  const [showSoundSettings] = useAtom(showSoundSettingsAtom)
   const startY = useSharedValue(0)
 
   return expanded && !disabled
     ? Gesture.Pan()
-        .enabled(!showPlaylist && !showDetails && !showSoundSettings)
+        // The list stays interactive (its scroll wins inside its own bounds);
+        // the collapse pan still works over the surrounding player surface.
+        .enabled(!showDetails && !showSoundSettings)
         .activeOffsetY(15)
         .onStart(() => {
           'worklet'
-          if (showPlaylist) {
-            scheduleOnRN(setShowPlaylist, false)
-            return
-          }
-          if (showSoundSettings) {
-            scheduleOnRN(setShowSoundSettings, false)
-            return
-          }
-          if (showDetails) return
+          if (showDetails || showSoundSettings) return
+          // A drag on the surface outside the list closes the queue and then
+          // keeps driving the collapse; the atom flip is async, so the drag
+          // must not re-check it on the following frames.
+          if (showPlaylist) scheduleOnRN(setShowPlaylist, false)
           startY.value = progress.value
         })
         .onUpdate(e => {
           'worklet'
-          if (showPlaylist || showDetails || showSoundSettings) return
+          if (showDetails || showSoundSettings) return
           const dragProgress = e.translationY / (screenHeight - 100)
           // eslint-disable-next-line react-hooks/immutability -- Reanimated shared value: intentional .value mutation in gesture worklet
           progress.value = Math.max(0, 1 - dragProgress)
         })
         .onEnd(e => {
           'worklet'
-          if (showPlaylist || showDetails || showSoundSettings) return
+          if (showDetails || showSoundSettings) return
           if (e.velocityY > 500 || progress.value < 0.5) {
             settleProgress(progress, 0)
             scheduleOnRN(close)
@@ -64,7 +62,7 @@ export const useFullscreenPanGesture = ({
           // A cancelled gesture never runs onEnd: settle to the nearest rest so
           // the binary sheet cannot freeze mid-flight. The atom flip stays on
           // the success path only.
-          if (success || showPlaylist || showDetails || showSoundSettings) return
+          if (success || showDetails || showSoundSettings) return
 
           settleProgress(progress, progress.value < 0.5 ? 0 : 1)
         })

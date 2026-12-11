@@ -1,6 +1,10 @@
+import { createCtx } from '@reatom/framework'
+import { act } from '@testing-library/react-native'
 import { makeMutable, withTiming } from 'react-native-reanimated'
 import { renderHookWithProviders } from 'shared/mocks/renderWithProviders'
 import { COLLAPSE_DURATION_MS, EXPAND_DURATION_MS } from './expandDurations'
+import { showPlaylistAtom } from './showPlaylistAtom'
+import { showSoundSettingsAtom } from './showSoundSettingsAtom'
 import { useFullscreenPanGesture } from './useFullscreenPanGesture'
 
 const SCREEN_HEIGHT = 800
@@ -20,6 +24,19 @@ const renderGesture = async () => {
   const close = jest.fn()
   await renderHookWithProviders(() =>
     useFullscreenPanGesture({ close, expanded: true, progress, screenHeight: SCREEN_HEIGHT }),
+  )
+
+  return { callbacks: __gestureMock.pan(), close, progress }
+}
+
+const renderGestureWithPlaylistOpen = async () => {
+  const ctx = createCtx()
+  showPlaylistAtom(ctx, true)
+  const progress = makeMutable(1)
+  const close = jest.fn()
+  await renderHookWithProviders(
+    () => useFullscreenPanGesture({ close, expanded: true, progress, screenHeight: SCREEN_HEIGHT }),
+    { ctx },
   )
 
   return { callbacks: __gestureMock.pan(), close, progress }
@@ -88,5 +105,61 @@ describe('useFullscreenPanGesture', () => {
 
     expect(progress.value).toBe(0)
     expect(mockedWithTiming).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('useFullscreenPanGesture with the playlist open', () => {
+  beforeEach(() => {
+    mockedWithTiming.mockClear()
+    __gestureMock.reset()
+  })
+
+  test('stays enabled on the surface outside the list', async () => {
+    const { callbacks } = await renderGestureWithPlaylistOpen()
+
+    expect(callbacks.enabled).toBe(true)
+  })
+
+  test('closes the list and keeps collapsing on a drag', async () => {
+    const { callbacks, close, progress } = await renderGestureWithPlaylistOpen()
+
+    await act(async () => {
+      callbacks.onStart?.({})
+    })
+    callbacks.onUpdate?.({ translationY: DRAG_SPAN * 0.6 })
+    callbacks.onEnd?.({ velocityY: 0 }, true)
+
+    expect(progress.value).toBe(0)
+    expect(close).toHaveBeenCalledTimes(1)
+  })
+
+  test('still snaps back to the fullscreen sheet on a short drag', async () => {
+    const { callbacks, close, progress } = await renderGestureWithPlaylistOpen()
+
+    await act(async () => {
+      callbacks.onStart?.({})
+    })
+    callbacks.onUpdate?.({ translationY: DRAG_SPAN * 0.2 })
+    callbacks.onEnd?.({ velocityY: 0 }, true)
+
+    expect(progress.value).toBe(1)
+    expect(close).not.toHaveBeenCalled()
+  })
+
+  test('stays disabled while the sound settings sheet is open', async () => {
+    const ctx = createCtx()
+    showSoundSettingsAtom(ctx, true)
+    await renderHookWithProviders(
+      () =>
+        useFullscreenPanGesture({
+          close: jest.fn(),
+          expanded: true,
+          progress: makeMutable(1),
+          screenHeight: SCREEN_HEIGHT,
+        }),
+      { ctx },
+    )
+
+    expect(__gestureMock.pan().enabled).toBe(false)
   })
 })
