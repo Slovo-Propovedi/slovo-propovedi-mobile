@@ -5,6 +5,7 @@ import { type AudioPlayerData } from 'entities/sermon'
 import { getNextSermonInfo } from '../../lib/getNextSermonInfo'
 import { resolveArtworkBlurhash } from '../../lib/resolveArtworkBlurhash'
 import { type PlaylistMenuSlot } from '../../model/PlaylistMenuSlot'
+import { useMorphTransition } from '../../model/useMorphTransition'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { FullscreenMainArea } from './FullscreenMainArea'
 import { HeaderOverlay } from './HeaderOverlay'
@@ -12,29 +13,9 @@ import { PlayerControlsSection } from './PlayerControlsSection'
 import { PlayerEdgeFades } from './PlayerEdgeFades'
 import { type FullscreenHandlers } from './useFullscreenHandlers'
 
-/**
- * Fullscreen player layout: top chrome, middle area (cover or inline queue) and
- * the pinned bottom transport block. Kept apart from FullscreenContent so the
- * content component stays a thin hook/guard layer within the file cap.
- * @param root0 - Layout props.
- * @param root0.audio - Current sermon.
- * @param root0.coverStyle - Staged collapse opacity of the cover group.
- * @param root0.fullStyle - Whole-content expand/collapse fade.
- * @param root0.handlers - Fullscreen handlers/state bundle.
- * @param root0.headerStyle - Staged collapse opacity of the header group.
- * @param root0.insets - Applied safe-area insets.
- * @param root0.insets.left - Left safe-area inset.
- * @param root0.insets.right - Right safe-area inset.
- * @param root0.insets.top - Top safe-area inset.
- * @param root0.onAddToPlaylist - Opens the add-to-playlist modal.
- * @param root0.onClosePlaylist - Returns from the queue to the cover.
- * @param root0.onCollapse - Collapses the player (swipe/tap on the header).
- * @param root0.onOpenDetails - Opens the «Подробнее» overlay.
- * @param root0.onOpenSoundSettings - Opens the sound-settings sheet.
- * @param root0.playlist - Queue of the current context.
- * @param root0.playlistMenuComponent - Injected playlist header menu.
- * @param root0.styles - Fullscreen player styles.
- */
+// Fullscreen player layout: top chrome, middle area (cover or inline queue) and
+// the pinned bottom transport block. Kept apart from FullscreenContent so the
+// content component stays a thin hook/guard layer within the file cap.
 export const FullscreenBody = ({
   audio,
   coverStyle,
@@ -67,10 +48,14 @@ export const FullscreenBody = ({
   styles: ReturnType<typeof createStyles>
 }) => {
   const nextSermon = getNextSermonInfo(playlist, audio.id)
-  // The queue list makes the next-sermon plate redundant while in list mode.
-  const showNextSermon = !handlers.showPlaylist && nextSermon.hasNext
   // Shared with the inline queue, whose offset hides the compact row in list mode.
   const playlistScrollY = useSharedValue(0)
+  const { isMorphing, progress: morphProgress } = useMorphTransition(handlers.showPlaylist)
+  const morphTravelY = useSharedValue(0)
+  // The cover stays on screen while the morph is in flight (and owns the
+  // next-sermon plate until it leaves at p=1).
+  const showCover = !handlers.showPlaylist || isMorphing
+  const showNextSermon = showCover && nextSermon.hasNext
 
   return (
     <Animated.View style={[styles.fullContainer, fullStyle]}>
@@ -92,8 +77,11 @@ export const FullscreenBody = ({
         insets={insets}
         handlers={handlers}
         playlist={playlist}
+        travelY={morphTravelY}
         coverStyle={coverStyle}
+        isMorphing={isMorphing}
         scrollY={playlistScrollY}
+        morphProgress={morphProgress}
         onAddToPlaylist={onAddToPlaylist}
         playlistMenuComponent={playlistMenuComponent}
         blurhash={resolveArtworkBlurhash(audio, playlist)}
@@ -104,6 +92,7 @@ export const FullscreenBody = ({
         insets={insets}
         playlist={playlist}
         seekTo={handlers.seekTo}
+        showTrackInfo={showCover}
         duration={handlers.duration}
         isCached={handlers.isCached}
         position={handlers.position}
@@ -111,7 +100,9 @@ export const FullscreenBody = ({
         stopSeek={handlers.stopSeek}
         onShowDetails={onOpenDetails}
         startSeek={handlers.startSeek}
+        trackInfoTravelY={morphTravelY}
         listMode={handlers.showPlaylist}
+        trackInfoProgress={morphProgress}
         onAddToPlaylist={onAddToPlaylist}
         setShowMenu={handlers.setShowMenu}
         visualState={handlers.visualState}

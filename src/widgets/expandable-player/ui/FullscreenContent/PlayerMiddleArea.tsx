@@ -4,6 +4,7 @@ import Animated, { type AnimatedStyle } from 'react-native-reanimated'
 import { type AudioPlayerData } from 'entities/sermon'
 import { hapticLight } from 'shared/lib/haptics'
 import { CoverImage } from 'shared/ui'
+import { type MorphSlotProps } from '../../model/useMorphSlots'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { DetailsOverlay } from './DetailsOverlay'
 import { type SeekDirection } from './keyboardTargetGuards'
@@ -17,7 +18,9 @@ export const PlayerMiddleArea = ({
   artworkStyle,
   audio,
   blurhash,
+  coverSlotProps,
   insets,
+  isMorphing = false,
   onCloseDetails,
   onTogglePlay,
   showDetails,
@@ -31,7 +34,11 @@ export const PlayerMiddleArea = ({
   audio: AudioPlayerData
   /** Cover BlurHash shown while the artwork decodes (sermon or playlist fallback). */
   blurhash?: null | string
+  /** Placeholder geometry handed to the shared morph layer during the transition. */
+  coverSlotProps?: MorphSlotProps
   insets: { left: number; right: number; top: number }
+  /** While morphing, the shared layer owns the artwork and this slot stays empty. */
+  isMorphing?: boolean
   onCloseDetails: () => void
   onTogglePlay: () => void
   showDetails: boolean
@@ -74,16 +81,20 @@ export const PlayerMiddleArea = ({
         }}
       />
       <Animated.View pointerEvents='none' style={[styles.fullscreenArtworkWrapper, artworkStyle]}>
-        {/* Downscaling is off: the size morph must only resize the frame, not
-            re-decode and blank the already-painted cover every frame. */}
-        <CoverImage
-          eager
-          transition={0}
-          uri={audio.artwork}
-          blurhash={blurhash}
-          allowDownscaling={false}
-          style={styles.fullscreenArtwork}
-        />
+        {isMorphing ? (
+          <View {...(coverSlotProps ?? {})} style={styles.fullscreenArtwork} />
+        ) : (
+          /* Downscaling is off: the size morph must only resize the frame, not
+             re-decode and blank the already-painted cover every frame. */
+          <CoverImage
+            eager
+            transition={0}
+            uri={audio.artwork}
+            blurhash={blurhash}
+            allowDownscaling={false}
+            style={styles.fullscreenArtwork}
+          />
+        )}
       </Animated.View>
       <PlayerEdgeSeekZones tapSeek={tapSeek} stopSeek={stopSeek} startSeek={startSeek} />
     </View>

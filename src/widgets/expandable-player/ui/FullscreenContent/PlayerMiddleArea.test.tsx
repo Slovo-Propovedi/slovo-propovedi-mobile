@@ -100,4 +100,10 @@ describe('<PlayerMiddleArea> square cover', () => {
       }),
     )
   })
+
+  test('leaves the square empty while the shared morph layer carries the artwork', async () => {
+    await renderWithProviders(<PlayerMiddleArea {...baseProps} isMorphing />)
+
+    expect(CoverImage).not.toHaveBeenCalled()
+  })
 })

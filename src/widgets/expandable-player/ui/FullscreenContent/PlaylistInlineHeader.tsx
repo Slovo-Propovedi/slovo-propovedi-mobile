@@ -1,27 +1,33 @@
 import { memo } from 'react'
-import { Text, View } from 'react-native'
+import { Text, type ViewStyle } from 'react-native'
+import Animated, { type AnimatedStyle } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type PlaylistMenuSlot } from '../../model/PlaylistMenuSlot'
 import { playlistInlineStyles } from './PlaylistInlineView.styles'
 
 /**
  * Header of the inline queue: the playlist title (sheet-style bold) plus the
- * injected playlist menu slot, threaded from the app through the widget.
+ * injected playlist menu slot, threaded from the app through the widget. It
+ * enters the morph with the queue's shared slide, so the title and the list
+ * land together.
  * @param root0 - Header props.
  * @param root0.playlist - Queue supplying the title.
  * @param root0.playlistMenuComponent - Injected header menu (e.g. PlaylistSheetMenu).
+ * @param root0.style - Morph enter pose (opacity plus shared slide).
  */
 export const PlaylistInlineHeader = memo(
   ({
     playlist,
     playlistMenuComponent: PlaylistMenuComponent,
+    style,
   }: {
     playlist: PlaylistData
     playlistMenuComponent?: PlaylistMenuSlot
+    style?: AnimatedStyle<ViewStyle>
   }) => (
-    <View style={playlistInlineStyles.headerRow}>
+    <Animated.View style={[playlistInlineStyles.headerRow, style]}>
       <Text style={playlistInlineStyles.headerTitle}>{playlist.title}</Text>
       {PlaylistMenuComponent ? <PlaylistMenuComponent playlist={playlist} /> : null}
-    </View>
+    </Animated.View>
   ),
 )

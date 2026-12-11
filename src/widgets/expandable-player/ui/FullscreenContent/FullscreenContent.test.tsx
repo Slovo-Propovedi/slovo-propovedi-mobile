@@ -21,10 +21,16 @@ jest.mock('./PlayerControlsSection', () => ({ PlayerControlsSection: jest.fn(() 
 jest.mock('./PlaylistInlineView', () => ({ PlaylistInlineView: jest.fn(() => null) }))
 jest.mock('./PlayerEdgeFades', () => ({ PlayerEdgeFades: () => null }))
 jest.mock('./FullscreenSheets', () => ({ FullscreenSheets: jest.fn(() => null) }))
+jest.mock('./MorphArtworkLayer', () => ({ MorphArtworkLayer: () => null }))
 
 // The queue-sheet ref is gone from the fullscreen layer; the handlers contract
 // only carries the inline-list state now.
 let mockShowPlaylist = false
+let mockIsMorphing = false
+
+jest.mock('../../model/useMorphTransition', () => ({
+  useMorphTransition: () => ({ isMorphing: mockIsMorphing, progress: { value: 0 } }),
+}))
 
 jest.mock('./useFullscreenHandlers', () => ({
   useFullscreenHandlers: () => ({
@@ -132,7 +138,21 @@ describe('<FullscreenContent> lateral safe-area insets', () => {
 
 describe('<FullscreenContent> list mode', () => {
   beforeEach(() => {
+    mockIsMorphing = false
     jest.clearAllMocks()
+  })
+
+  test('renders both the cover and the inline queue while the morph is in flight', async () => {
+    mockShowPlaylist = true
+    mockIsMorphing = true
+
+    await renderContent()
+
+    expect(jest.mocked(PlayerMiddleArea)).toHaveBeenCalledTimes(1)
+    expect(jest.mocked(PlaylistInlineView)).toHaveBeenCalledTimes(1)
+    expect(jest.mocked(PlayerControlsSection).mock.calls[0]?.[0]).toEqual(
+      expect.objectContaining({ showTrackInfo: true }),
+    )
   })
 
   test('renders the inline playlist view instead of the artwork when the queue is open', async () => {

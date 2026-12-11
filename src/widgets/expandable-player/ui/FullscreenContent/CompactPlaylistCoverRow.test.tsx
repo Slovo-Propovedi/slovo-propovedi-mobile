@@ -48,13 +48,14 @@ const PLAYLIST: PlaylistData = {
 
 const STYLES = createStyles(LightTheme)
 
-const renderRow = () =>
+const renderRow = (isMorphing = false) =>
   renderWithProviders(
     <CompactPlaylistCoverRow
       audio={AUDIO}
       blurhash={null}
       styles={STYLES}
       playlist={PLAYLIST}
+      isMorphing={isMorphing}
       onAddToPlaylist={jest.fn()}
     />,
   )
@@ -92,5 +93,12 @@ describe('<CompactPlaylistCoverRow>', () => {
     const { queryByLabelText } = await renderRow()
 
     expect(queryByLabelText('Меню плеера')).toBeNull()
+  })
+
+  test('hands the artwork to the shared morph layer while the transition is in flight', async () => {
+    const { getByText } = await renderRow(true)
+
+    expect(mockCoverProps).toHaveLength(0)
+    expect(getByText(AUDIO.title)).toBeTruthy()
   })
 })

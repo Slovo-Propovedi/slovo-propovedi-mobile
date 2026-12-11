@@ -1,0 +1,93 @@
+import { act, render } from '@testing-library/react-native'
+import { Text } from 'react-native'
+import * as Reanimated from 'react-native-reanimated'
+import { type SharedValue } from 'react-native-reanimated'
+import { EXPAND_DURATION_MS } from './expandDurations'
+import { useMorphTransition } from './useMorphTransition'
+
+const progressRef: { current: null | SharedValue<number> } = { current: null }
+const morphingRef: { current: boolean } = { current: false }
+
+interface MorphState {
+  isMorphing: boolean
+  progress: SharedValue<number>
+}
+
+const exposeState = (state: MorphState) => {
+  progressRef.current = state.progress
+  morphingRef.current = state.isMorphing
+}
+
+const Harness = ({
+  onReady,
+  showPlaylist,
+}: {
+  onReady: (state: MorphState) => void
+  showPlaylist: boolean
+}) => {
+  const { isMorphing, progress } = useMorphTransition(showPlaylist)
+
+  onReady({ isMorphing, progress })
+
+  return <Text>harness</Text>
+}
+
+const renderHarness = async (showPlaylist: boolean) => {
+  progressRef.current = null
+  morphingRef.current = false
+
+  return render(<Harness onReady={exposeState} showPlaylist={showPlaylist} />)
+}
+
+const requireProgress = (): SharedValue<number> => {
+  const progress = progressRef.current
+
+  if (!progress) throw new Error('progress was not exposed')
+
+  return progress
+}
+
+describe('useMorphTransition', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+  })
+
+  test('starts settled on the list side when the queue is already open', async () => {
+    await renderHarness(true)
+
+    expect(requireProgress().value).toBe(1)
+    expect(Reanimated.withTiming).not.toHaveBeenCalled()
+  })
+
+  test('animates to the list side when the queue opens', async () => {
+    const view = await renderHarness(false)
+
+    expect(requireProgress().value).toBe(0)
+
+    await act(async () => {
+      view.rerender(<Harness showPlaylist onReady={exposeState} />)
+    })
+
+    expect(Reanimated.withTiming).toHaveBeenCalledWith(
+      1,
+      { duration: EXPAND_DURATION_MS },
+      expect.any(Function),
+    )
+    expect(requireProgress().value).toBe(1)
+  })
+
+  test('animates back to the cover side when the queue closes', async () => {
+    const view = await renderHarness(true)
+
+    await act(async () => {
+      view.rerender(<Harness showPlaylist={false} onReady={exposeState} />)
+    })
+
+    expect(Reanimated.withTiming).toHaveBeenCalledWith(
+      0,
+      { duration: EXPAND_DURATION_MS },
+      expect.any(Function),
+    )
+    expect(requireProgress().value).toBe(0)
+  })
+})

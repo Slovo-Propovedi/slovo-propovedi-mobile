@@ -1,10 +1,17 @@
 import { memo, useEffect, useState } from 'react'
 import { View, type ViewStyle } from 'react-native'
-import Animated, { type AnimatedStyle, type SharedValue } from 'react-native-reanimated'
+import Animated, {
+  type AnimatedStyle,
+  type SharedValue,
+  useAnimatedStyle,
+  useReducedMotion,
+} from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
+import { getListEnterPose } from '../../lib/getMorphPoses'
 import { resolveArtworkBlurhash } from '../../lib/resolveArtworkBlurhash'
 import { type PlaylistMenuSlot } from '../../model/PlaylistMenuSlot'
+import { type MorphSlotProps } from '../../model/useMorphSlots'
 import { usePlaylistTopBlockHide } from '../../model/usePlaylistTopBlockHide'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { CompactPlaylistCoverRow } from './CompactPlaylistCoverRow'
@@ -23,6 +30,9 @@ import { playlistInlineHeaderBlock, playlistInlineStyles } from './PlaylistInlin
  * @param root0.audio - Current sermon.
  * @param root0.coverStyle - Staged collapse opacity of the cover group.
  * @param root0.insets - Applied safe-area insets.
+ * @param root0.isMorphing - Whether the shared layer currently owns the artwork.
+ * @param root0.listSlotProps - Placeholder geometry handed to the shared morph layer.
+ * @param root0.morphProgress - Shared morph progress (0 = cover, 1 = list).
  * @param root0.onAddToPlaylist - Opens the add-to-playlist modal.
  * @param root0.playlist - Queue rendered inline.
  * @param root0.playlistMenuComponent - Injected playlist header menu.
@@ -34,6 +44,9 @@ export const PlaylistInlineView = memo(
     audio,
     coverStyle,
     insets,
+    isMorphing = false,
+    listSlotProps,
+    morphProgress,
     onAddToPlaylist,
     playlist,
     playlistMenuComponent,
@@ -43,6 +56,9 @@ export const PlaylistInlineView = memo(
     audio: AudioPlayerData
     coverStyle?: AnimatedStyle<ViewStyle>
     insets: { left: number; right: number; top: number }
+    isMorphing?: boolean
+    listSlotProps?: MorphSlotProps
+    morphProgress: SharedValue<number>
     onAddToPlaylist?: (sermon: AudioPlayerData) => void
     playlist: PlaylistData
     playlistMenuComponent?: PlaylistMenuSlot
@@ -52,6 +68,12 @@ export const PlaylistInlineView = memo(
     const [headerBlockHeight, setHeaderBlockHeight] = useState(0)
     const [compactRowHeight, setCompactRowHeight] = useState(0)
     const blockHide = usePlaylistTopBlockHide(scrollY, compactRowHeight)
+    const reducedMotion = useReducedMotion()
+    const enterStyle = useAnimatedStyle(() => {
+      const pose = getListEnterPose(morphProgress.value, reducedMotion)
+
+      return { opacity: pose.opacity, transform: [{ translateY: pose.translateY }] }
+    })
 
     // The shared value lives above the list (the compact row and the overlay move
     // with it); return it to the top when the queue closes so the next open starts
@@ -68,6 +90,7 @@ export const PlaylistInlineView = memo(
         <PlaylistInlineList
           insets={insets}
           scrollY={scrollY}
+          style={enterStyle}
           playlist={playlist}
           currentAudioId={audio.id}
           onAddToPlaylist={onAddToPlaylist}
@@ -88,11 +111,18 @@ export const PlaylistInlineView = memo(
               styles={styles}
               playlist={playlist}
               coverStyle={coverStyle}
+              enterStyle={enterStyle}
+              isMorphing={isMorphing}
+              slotProps={listSlotProps}
               onAddToPlaylist={onAddToPlaylist}
               blurhash={resolveArtworkBlurhash(audio, playlist)}
             />
           </Animated.View>
-          <PlaylistInlineHeader playlist={playlist} playlistMenuComponent={playlistMenuComponent} />
+          <PlaylistInlineHeader
+            style={enterStyle}
+            playlist={playlist}
+            playlistMenuComponent={playlistMenuComponent}
+          />
         </Animated.View>
       </View>
     )

@@ -1,0 +1,67 @@
+import { memo } from 'react'
+import { Text, View } from 'react-native'
+import Animated, {
+  type SharedValue,
+  useAnimatedStyle,
+  useReducedMotion,
+} from 'react-native-reanimated'
+import { type PlaylistData } from 'entities/playlist'
+import { type AudioPlayerData } from 'entities/sermon'
+import { MovingText } from 'shared/ui'
+import { getTrackInfoExitPose } from '../../lib/getMorphPoses'
+import { getPlayerSubtitle } from '../../lib/getPlayerSubtitle'
+import { type createStyles } from '../ExpandablePlayer/styles'
+import { PlayerFavoriteButtons } from './PlayerFavoriteButtons'
+
+/**
+ * Bottom track row of the cover mode. It rides the artwork's upward travel and
+ * fades out while the cover collapses into the queue (the compact row's own
+ * texts take over), so the title and favorites never teleport between trees.
+ * Memoized so the content's per-position-tick re-renders never reach it.
+ * @param root0 - Row props.
+ * @param root0.audio - Current sermon backing the title and favorites.
+ * @param root0.onAddToPlaylist - Opens the add-to-playlist modal.
+ * @param root0.playlist - Queue supplying the playlist-context subtitle.
+ * @param root0.progress - Shared morph progress (0 = cover, 1 = list).
+ * @param root0.styles - Fullscreen player styles.
+ * @param root0.travelY - Vertical artwork travel driving the row's exit slide.
+ */
+export const TrackInfoRow = memo(
+  ({
+    audio,
+    onAddToPlaylist,
+    playlist,
+    progress,
+    styles,
+    travelY,
+  }: {
+    audio: AudioPlayerData
+    onAddToPlaylist?: (sermon: AudioPlayerData) => void
+    playlist: PlaylistData
+    progress: SharedValue<number>
+    styles: ReturnType<typeof createStyles>
+    travelY: SharedValue<number>
+  }) => {
+    const reducedMotion = useReducedMotion()
+    const style = useAnimatedStyle(() => {
+      const pose = getTrackInfoExitPose(progress.value, travelY.value, reducedMotion)
+
+      return { opacity: pose.opacity, transform: [{ translateY: pose.translateY }] }
+    })
+
+    return (
+      <Animated.View style={[styles.trackInfoRow, style]}>
+        <View style={styles.trackInfoTextContainer}>
+          <MovingText
+            autoStart
+            centerWhenStatic
+            text={audio.title || ''}
+            style={styles.trackTitle}
+          />
+          <Text style={styles.artistName}>{getPlayerSubtitle(audio, playlist)}</Text>
+        </View>
+        <PlayerFavoriteButtons audio={audio} styles={styles} onAddToPlaylist={onAddToPlaylist} />
+      </Animated.View>
+    )
+  },
+)

@@ -1,7 +1,11 @@
 import { useAtom } from '@reatom/npm-react'
 import { memo, useCallback, useMemo, useRef } from 'react'
-import { type FlatList, type ListRenderItemInfo } from 'react-native'
-import Animated, { type SharedValue, useAnimatedScrollHandler } from 'react-native-reanimated'
+import { type FlatList, type ListRenderItemInfo, type ViewStyle } from 'react-native'
+import Animated, {
+  type AnimatedStyle,
+  type SharedValue,
+  useAnimatedScrollHandler,
+} from 'react-native-reanimated'
 import { useHistoryProgressMap } from 'entities/listening-history'
 import { cacheUpdateTriggerAtom } from 'entities/offline-cache'
 import { isPlayingAtom, usePlayNewSermon } from 'entities/player'
@@ -44,6 +48,7 @@ export const PlaylistInlineList = memo(
     onAddToPlaylist,
     playlist,
     scrollY,
+    style,
   }: {
     currentAudioId?: string
     headerBlockHeight: number
@@ -51,6 +56,7 @@ export const PlaylistInlineList = memo(
     onAddToPlaylist?: (sermon: AudioPlayerData) => void
     playlist: PlaylistData
     scrollY: SharedValue<number>
+    style?: AnimatedStyle<ViewStyle>
   }) => {
     const [isAudioPlaying] = useAtom(isPlayingAtom)
     const [cacheTrigger] = useAtom(cacheUpdateTriggerAtom)
@@ -104,6 +110,7 @@ export const PlaylistInlineList = memo(
       <Animated.FlatList
         data={rows}
         ref={listRef}
+        style={style}
         renderItem={renderItem}
         onScroll={handleScroll}
         scrollEventThrottle={16}

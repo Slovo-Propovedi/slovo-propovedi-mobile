@@ -1,20 +1,19 @@
 import { useState } from 'react'
 import { Text, View } from 'react-native'
+import { type SharedValue } from 'react-native-reanimated'
 import { type TrackCacheVisualState } from 'entities/offline-cache'
 import { isSyntheticPlaylist } from 'entities/player'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { millisToMinutesAndSeconds } from 'shared/lib/player'
-import { MovingText } from 'shared/ui'
 import { useBarBottomPadding } from 'shared/ui/layout'
 import { INDENTS } from 'shared/ui/theme'
-import { getPlayerSubtitle } from '../../lib/getPlayerSubtitle'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { BoundaryHint } from './BoundaryHint'
 import { FullscreenDownloadProgressBar } from './FullscreenDownloadProgressBar'
 import { PlayerActionsRow } from './PlayerActionsRow'
 import { PlayerControlsRow } from './PlayerControlsRow'
-import { PlayerFavoriteButtons } from './PlayerFavoriteButtons'
+import { TrackInfoRow } from './TrackInfoRow'
 
 export const PlayerControlsSection = ({
   audio,
@@ -32,9 +31,12 @@ export const PlayerControlsSection = ({
   seekTo,
   setShowMenu,
   showMenu,
+  showTrackInfo = !listMode,
   startSeek,
   stopSeek,
   styles,
+  trackInfoProgress,
+  trackInfoTravelY,
   visualState,
 }: {
   audio: AudioPlayerData
@@ -53,13 +55,15 @@ export const PlayerControlsSection = ({
   seekTo: (position: number) => void
   setShowMenu: (show: boolean) => void
   showMenu: boolean
+  showTrackInfo?: boolean
   startSeek: (direction: 'backward' | 'forward') => void
   stopSeek: () => void
   styles: ReturnType<typeof createStyles>
+  trackInfoProgress: SharedValue<number>
+  trackInfoTravelY: SharedValue<number>
   visualState: TrackCacheVisualState
 }) => {
   const bottomPadding = useBarBottomPadding()
-  const subtitle = getPlayerSubtitle(audio, playlist)
   // In list mode the button turns the queue back into the cover, so it stays
   // enabled even for a synthetic context that has no playlist to open.
   const canOpenPlaylist = listMode || !isSyntheticPlaylist(playlist, audio.id)
@@ -76,19 +80,15 @@ export const PlayerControlsSection = ({
         },
       ]}
     >
-      {!listMode && (
-        <View style={styles.trackInfoRow}>
-          <View style={styles.trackInfoTextContainer}>
-            <MovingText
-              autoStart
-              centerWhenStatic
-              text={audio.title || ''}
-              style={styles.trackTitle}
-            />
-            <Text style={styles.artistName}>{subtitle}</Text>
-          </View>
-          <PlayerFavoriteButtons audio={audio} styles={styles} onAddToPlaylist={onAddToPlaylist} />
-        </View>
+      {showTrackInfo && (
+        <TrackInfoRow
+          audio={audio}
+          styles={styles}
+          playlist={playlist}
+          travelY={trackInfoTravelY}
+          progress={trackInfoProgress}
+          onAddToPlaylist={onAddToPlaylist}
+        />
       )}
       <View style={styles.progressRow}>
         <Text style={styles.timeText}>

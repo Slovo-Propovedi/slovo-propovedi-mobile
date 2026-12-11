@@ -1,6 +1,7 @@
 import { act } from '@testing-library/react-native'
 import { StyleSheet, Text } from 'react-native'
-import { useSharedValue } from 'react-native-reanimated'
+import * as Reanimated from 'react-native-reanimated'
+import { type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData, type SermonData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
@@ -70,8 +71,19 @@ const MenuStub = ({ playlist }: { playlist: PlaylistData }) => (
   <Text>{`menu-stub ${playlist.title}`}</Text>
 )
 
-const ViewHarness = () => {
+interface EnterPose {
+  opacity: number
+  transform: Array<{ translateY: number }>
+}
+
+const enterWorklets: Array<() => EnterPose> = []
+const morphProgressRef: { current: null | SharedValue<number> } = { current: null }
+
+const ViewHarness = ({ onProgress }: { onProgress: (progress: SharedValue<number>) => void }) => {
   const scrollY = useSharedValue(0)
+  const morphProgress = useSharedValue(1)
+
+  onProgress(morphProgress)
 
   return (
     <PlaylistInlineView
@@ -81,17 +93,52 @@ const ViewHarness = () => {
       scrollY={scrollY}
       playlist={PLAYLIST}
       onAddToPlaylist={jest.fn()}
+      morphProgress={morphProgress}
       playlistMenuComponent={MenuStub}
     />
   )
 }
 
-const renderView = () => renderWithProviders(<ViewHarness />)
+const renderView = () =>
+  renderWithProviders(
+    <ViewHarness
+      onProgress={progress => {
+        morphProgressRef.current = progress
+      }}
+    />,
+  )
 
 describe('<PlaylistInlineView>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    enterWorklets.length = 0
+    morphProgressRef.current = null
+    jest
+      .spyOn(Reanimated, 'useAnimatedStyle')
+      .mockImplementation(((worklet: () => EnterPose) =>
+        enterWorklets.push(worklet)) as unknown as typeof Reanimated.useAnimatedStyle)
     mockUsePlaylistTopBlockHide.mockReturnValue(BLOCK_HIDE_STUB)
+  })
+
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  test('enters the header and the list from below with the morph progress', async () => {
+    await renderView()
+
+    const morphProgress = morphProgressRef.current
+    const enterWorklet = enterWorklets[0]
+
+    if (!morphProgress || !enterWorklet) throw new Error('enter pose was not registered')
+
+    expect(enterWorklet()).toEqual({ opacity: 1, transform: [{ translateY: 0 }] })
+
+    morphProgress.value = 0.85
+    expect(enterWorklet()).toEqual({ opacity: 0.5, transform: [{ translateY: 12 }] })
+
+    morphProgress.value = 0.7
+    expect(enterWorklet()).toEqual({ opacity: 0, transform: [{ translateY: 24 }] })
   })
 
   test('renders the compact cover row, the playlist header and the inline list', async () => {

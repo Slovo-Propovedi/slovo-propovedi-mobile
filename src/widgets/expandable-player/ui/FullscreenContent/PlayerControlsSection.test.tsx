@@ -1,5 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
+import { type SharedValue } from 'react-native-reanimated'
 import { PlayerRepeatToggle } from 'entities/player'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
@@ -80,6 +81,7 @@ const renderSection = (
   playlist: PlaylistData = PLAYLIST,
   onOpenPlaylist: () => void = jest.fn(),
   listMode = false,
+  showTrackInfo = !listMode,
 ) =>
   renderWithProviders(
     <PlayerControlsSection
@@ -98,9 +100,12 @@ const renderSection = (
       setShowMenu={jest.fn()}
       onShowDetails={jest.fn()}
       onToggleCache={jest.fn()}
+      showTrackInfo={showTrackInfo}
       onOpenPlaylist={onOpenPlaylist}
       onOpenSoundSettings={jest.fn()}
       styles={createStyles(LightTheme)}
+      trackInfoTravelY={{ value: 0 } as unknown as SharedValue<number>}
+      trackInfoProgress={{ value: 0 } as unknown as SharedValue<number>}
     />,
   )
 
@@ -188,6 +193,12 @@ describe('<PlayerControlsSection> list mode', () => {
 
   test('shows the track title row outside list mode', async () => {
     await renderSection(insets, PLAYLIST, jest.fn(), false)
+
+    expect(screen.getByText(AUDIO.title)).toBeTruthy()
+  })
+
+  test('keeps the track title row while the morph into the queue is in flight', async () => {
+    await renderSection(insets, PLAYLIST, jest.fn(), true, true)
 
     expect(screen.getByText(AUDIO.title)).toBeTruthy()
   })

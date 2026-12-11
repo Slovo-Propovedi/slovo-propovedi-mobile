@@ -15,12 +15,25 @@ export const PLAYLIST_INLINE_ROW_STRIDE = TRACK_LIST_ITEM_SIZES.albumArtSize + I
 const PLAYER_TEXT = '#fff'
 const PLAYER_MUTED_TEXT = '#9ca3af'
 
+// Square slot of the compact cover inside the middle area. Shared by the row's
+// layout and the morph's fallback geometry, so the shared artwork lands on the
+// real slot even before the first measurement.
+export const compactCoverSlot = (insets: { left: number; top: number }) => ({
+  left: INDENTS.medium + insets.left,
+  size: COMPACT_COVER_SIZE,
+  top: headerControlTop(insets.top) + MIN_TOUCH_TARGET + INDENTS.low,
+})
+
 export const playlistInlineStyles = StyleSheet.create({
   compactArtwork: {
     borderRadius: RADIUSES.slider,
     height: COMPACT_COVER_SIZE,
     overflow: 'hidden',
     width: COMPACT_COVER_SIZE,
+  },
+  compactFavorites: {
+    alignItems: 'center',
+    flexDirection: 'row',
   },
   compactRow: {
     alignItems: 'center',
@@ -74,7 +87,7 @@ export const playlistInlineHeaderBlock = (insets: {
   paddingRight: INDENTS.medium + insets.right,
   // Clear the top-corner chrome (close/help/stop-all) instead of sliding the
   // compact row under it.
-  paddingTop: headerControlTop(insets.top) + MIN_TOUCH_TARGET + INDENTS.low,
+  paddingTop: compactCoverSlot(insets).top,
   position: 'absolute' as const,
   right: 0,
   top: 0,
