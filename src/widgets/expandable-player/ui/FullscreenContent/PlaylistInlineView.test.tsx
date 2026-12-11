@@ -1,4 +1,3 @@
-import { fireEvent } from '@testing-library/react-native'
 import { Text } from 'react-native'
 import { useSharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
@@ -11,20 +10,6 @@ import { PlaylistInlineView } from './PlaylistInlineView'
 jest.mock('expo-router', () => ({
   useNavigation: () => ({ addListener: jest.fn() }),
 }))
-
-// The real repeat toggle pulls the player entity graph (expo-audio) through the
-// repeat action; the mode-row contract only needs a labeled trigger.
-jest.mock('entities/player', () => {
-  const { Pressable, Text: MockText } = jest.requireActual('react-native')
-
-  return {
-    PlayerRepeatToggle: () => (
-      <Pressable accessibilityLabel='Повтор: выключен'>
-        <MockText>repeat</MockText>
-      </Pressable>
-    ),
-  }
-})
 
 jest.mock('./CompactPlaylistCoverRow', () => {
   const { Text: MockText } = jest.requireActual('react-native')
@@ -66,7 +51,7 @@ const MenuStub = ({ playlist }: { playlist: PlaylistData }) => (
   <Text>{`menu-stub ${playlist.title}`}</Text>
 )
 
-const ViewHarness = ({ onClosePlaylist }: { onClosePlaylist: () => void }) => {
+const ViewHarness = () => {
   const scrollY = useSharedValue(0)
 
   return (
@@ -74,24 +59,15 @@ const ViewHarness = ({ onClosePlaylist }: { onClosePlaylist: () => void }) => {
       audio={AUDIO}
       insets={INSETS}
       styles={STYLES}
-      isCached={false}
-      showMenu={false}
       scrollY={scrollY}
       playlist={PLAYLIST}
-      visualState='cloud'
-      setShowMenu={jest.fn()}
-      onShowDetails={jest.fn()}
-      onToggleCache={jest.fn()}
       onAddToPlaylist={jest.fn()}
-      onOpenSoundSettings={jest.fn()}
       playlistMenuComponent={MenuStub}
-      onClosePlaylist={onClosePlaylist}
     />
   )
 }
 
-const renderView = (onClosePlaylist = jest.fn()) =>
-  renderWithProviders(<ViewHarness onClosePlaylist={onClosePlaylist} />)
+const renderView = () => renderWithProviders(<ViewHarness />)
 
 describe('<PlaylistInlineView>', () => {
   beforeEach(() => {
@@ -107,26 +83,10 @@ describe('<PlaylistInlineView>', () => {
     expect(getByText('inline-list:Плейлист')).toBeTruthy()
   })
 
-  test('renders the mode row with the repeat toggle and the back-to-cover switch', async () => {
-    const { getByLabelText, getByText } = await renderView()
+  test('has no transport controls of its own (the pinned bottom block owns them)', async () => {
+    const { queryByLabelText } = await renderView()
 
-    expect(getByText('compact-cover-row')).toBeTruthy()
-    expect(getByLabelText('Повтор: выключен')).toBeTruthy()
-    expect(getByLabelText('Показать обложку')).toBeTruthy()
-  })
-
-  test('the mode row has no dots menu anchor', async () => {
-    const { queryByText } = await renderView()
-
-    expect(queryByText('menu-anchor:player-fullscreen.menu')).toBeNull()
-  })
-
-  test('the playlist toggle closes the list back to the cover', async () => {
-    const onClosePlaylist = jest.fn()
-    const { getByLabelText } = await renderView(onClosePlaylist)
-
-    fireEvent.press(getByLabelText('Показать обложку'))
-
-    expect(onClosePlaylist).toHaveBeenCalledTimes(1)
+    expect(queryByLabelText('Повтор: выключен')).toBeNull()
+    expect(queryByLabelText('Показать обложку')).toBeNull()
   })
 })

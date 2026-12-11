@@ -59,9 +59,6 @@ export const playlistInlineStyles = StyleSheet.create({
   listContent: {
     paddingBottom: INDENTS.medium,
   },
-  modeRow: {
-    marginBottom: INDENTS.low,
-  },
 })
 
 // Absolute overlay of the compact row, the playlist header and the mode row.

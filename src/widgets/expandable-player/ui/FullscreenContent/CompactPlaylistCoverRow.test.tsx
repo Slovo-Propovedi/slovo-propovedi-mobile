@@ -16,16 +16,6 @@ jest.mock('entities/playlist', () => ({
   useFavoriteSermon: () => mockUseFavoriteSermon(),
 }))
 
-jest.mock('./PlayerMenuAnchor', () => {
-  const { Text } = jest.requireActual('react-native')
-
-  return {
-    PlayerMenuAnchor: ({ onboardingTargetId }: { onboardingTargetId?: string }) => (
-      <Text>{`menu-anchor:${onboardingTargetId}`}</Text>
-    ),
-  }
-})
-
 const mockCoverProps: Array<{ style?: StyleProp<ViewStyle> }> = []
 
 jest.mock('shared/ui', () => {
@@ -64,15 +54,8 @@ const renderRow = () =>
       audio={AUDIO}
       blurhash={null}
       styles={STYLES}
-      isCached={false}
-      showMenu={false}
       playlist={PLAYLIST}
-      visualState='cloud'
-      setShowMenu={jest.fn()}
-      onShowDetails={jest.fn()}
-      onToggleCache={jest.fn()}
       onAddToPlaylist={jest.fn()}
-      onOpenSoundSettings={jest.fn()}
     />,
   )
 
@@ -105,9 +88,9 @@ describe('<CompactPlaylistCoverRow>', () => {
     expect(getByLabelText('Добавить в плейлист')).toBeTruthy()
   })
 
-  test('renders the song-menu anchor under the fullscreen menu target', async () => {
-    const { getByText } = await renderRow()
+  test('keeps the song-menu anchor out of the compact row (it lives in the actions row)', async () => {
+    const { queryByLabelText } = await renderRow()
 
-    expect(getByText('menu-anchor:player-fullscreen.menu')).toBeTruthy()
+    expect(queryByLabelText('Меню плеера')).toBeNull()
   })
 })

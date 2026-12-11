@@ -1,5 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
+import { PlayerRepeatToggle } from 'entities/player'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks'
@@ -12,6 +13,7 @@ import { PlayerMenuAnchor } from './PlayerMenuAnchor'
 const NO_PLAYLIST_TITLE = 'Плейлист не выбран'
 const NO_PLAYLIST_MESSAGE = 'Эта проповедь воспроизводится без плейлиста'
 const OPEN_PLAYLIST_LABEL = 'Открыть плейлист'
+const BACK_TO_COVER_LABEL = 'Показать обложку'
 
 jest.mock('shared/model/info-dialog', () => ({ showInfo: jest.fn() }))
 
@@ -21,14 +23,18 @@ jest.mock('expo-router', () => ({
   useNavigation: () => ({ addListener: jest.fn() }),
 }))
 
-jest.mock('shared/ui', () => ({ MovingText: () => null }))
+jest.mock('shared/ui', () => {
+  const { Text } = jest.requireActual('react-native')
+
+  return { MovingText: ({ text }: { text: string }) => <Text>{text}</Text> }
+})
 // PlayerActionsRow pulls the player entity graph (expo-audio) through the repeat
 // toggle; this suite only asserts the controls-section layout contract, so the
 // repeat toggle is stubbed while the synthetic-playlist predicate stays real.
 jest.mock('entities/player', () => ({
   isSyntheticPlaylist: jest.requireActual('entities/player/lib/isSyntheticPlaylist')
     .isSyntheticPlaylist,
-  PlayerRepeatToggle: () => null,
+  PlayerRepeatToggle: jest.fn(() => null),
 }))
 jest.mock('./BoundaryHint', () => ({ BoundaryHint: () => null }))
 jest.mock('./FullscreenDownloadProgressBar', () => ({
@@ -157,9 +163,31 @@ describe('<PlayerControlsSection> list mode', () => {
     expect(jest.mocked(PlayerMenuAnchor)).toHaveBeenCalledTimes(1)
   })
 
-  test('drops the actions row in list mode', async () => {
+  test('keeps the actions row with repeat and the song-menu anchor in list mode', async () => {
     await renderSection(insets, PLAYLIST, jest.fn(), true)
 
-    expect(jest.mocked(PlayerMenuAnchor)).not.toHaveBeenCalled()
+    expect(jest.mocked(PlayerMenuAnchor)).toHaveBeenCalledTimes(1)
+    expect(jest.mocked(PlayerRepeatToggle)).toHaveBeenCalled()
+  })
+
+  test('hides the track title row in list mode (it lives in the compact header)', async () => {
+    await renderSection(insets, PLAYLIST, jest.fn(), true)
+
+    expect(screen.queryByText(AUDIO.title)).toBeNull()
+  })
+
+  test('shows the track title row outside list mode', async () => {
+    await renderSection(insets, PLAYLIST, jest.fn(), false)
+
+    expect(screen.getByText(AUDIO.title)).toBeTruthy()
+  })
+
+  test('labels the playlist button as back-to-cover in list mode', async () => {
+    const onOpenPlaylist = jest.fn()
+    const { getByRole } = await renderSection(insets, PLAYLIST, onOpenPlaylist, true)
+
+    fireEvent.press(getByRole('button', { name: BACK_TO_COVER_LABEL }))
+
+    expect(onOpenPlaylist).toHaveBeenCalledTimes(1)
   })
 })

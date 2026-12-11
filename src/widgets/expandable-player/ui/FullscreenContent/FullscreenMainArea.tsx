@@ -22,9 +22,6 @@ import { type FullscreenHandlers } from './useFullscreenHandlers'
  * @param root0.insets.right - Right safe-area inset.
  * @param root0.insets.top - Top safe-area inset.
  * @param root0.onAddToPlaylist - Opens the add-to-playlist modal.
- * @param root0.onClosePlaylist - Returns from the queue to the cover.
- * @param root0.onOpenDetails - Opens the «Подробнее» overlay.
- * @param root0.onOpenSoundSettings - Opens the sound-settings sheet.
  * @param root0.playlist - Queue of the current context.
  * @param root0.playlistMenuComponent - Injected playlist header menu.
  * @param root0.scrollY - Shared inline-list offset driving the top-block hide.
@@ -37,9 +34,6 @@ export const FullscreenMainArea = ({
   handlers,
   insets,
   onAddToPlaylist,
-  onClosePlaylist,
-  onOpenDetails,
-  onOpenSoundSettings,
   playlist,
   playlistMenuComponent,
   scrollY,
@@ -51,9 +45,6 @@ export const FullscreenMainArea = ({
   handlers: FullscreenHandlers
   insets: { left: number; right: number; top: number }
   onAddToPlaylist?: (sermon: AudioPlayerData) => void
-  onClosePlaylist: () => void
-  onOpenDetails: () => void
-  onOpenSoundSettings: () => void
   playlist: PlaylistData
   playlistMenuComponent?: PlaylistMenuSlot
   scrollY: SharedValue<number>
@@ -68,15 +59,7 @@ export const FullscreenMainArea = ({
         scrollY={scrollY}
         playlist={playlist}
         coverStyle={coverStyle}
-        isCached={handlers.isCached}
-        showMenu={handlers.showMenu}
-        onShowDetails={onOpenDetails}
         onAddToPlaylist={onAddToPlaylist}
-        onClosePlaylist={onClosePlaylist}
-        setShowMenu={handlers.setShowMenu}
-        visualState={handlers.visualState}
-        onOpenSoundSettings={onOpenSoundSettings}
-        onToggleCache={handlers.handleToggleCache}
         playlistMenuComponent={playlistMenuComponent}
       />
     )

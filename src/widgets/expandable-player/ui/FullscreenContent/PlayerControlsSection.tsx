@@ -41,7 +41,7 @@ export const PlayerControlsSection = ({
   duration: number
   insets: { left: number; right: number }
   isCached: boolean
-  /** Inline queue mode: the track row and actions row move to the queue surface. */
+  /** Inline queue mode: the track row moves to the compact queue header. */
   listMode?: boolean
   onAddToPlaylist?: (sermon: AudioPlayerData) => void
   onOpenPlaylist: () => void
@@ -60,7 +60,9 @@ export const PlayerControlsSection = ({
 }) => {
   const bottomPadding = useBarBottomPadding()
   const subtitle = getPlayerSubtitle(audio, playlist)
-  const canOpenPlaylist = !isSyntheticPlaylist(playlist, audio.id)
+  // In list mode the button turns the queue back into the cover, so it stays
+  // enabled even for a synthetic context that has no playlist to open.
+  const canOpenPlaylist = listMode || !isSyntheticPlaylist(playlist, audio.id)
   const [previewPosition, setPreviewPosition] = useState<null | number>(null)
 
   return (
@@ -107,21 +109,20 @@ export const PlayerControlsSection = ({
       <View style={styles.controlsArea}>
         <BoundaryHint styles={styles} />
         <PlayerControlsRow styles={styles} stopSeek={stopSeek} startSeek={startSeek} />
-        {!listMode && (
-          <PlayerActionsRow
-            audio={audio}
-            styles={styles}
-            isCached={isCached}
-            showMenu={showMenu}
-            visualState={visualState}
-            setShowMenu={setShowMenu}
-            onShowDetails={onShowDetails}
-            onToggleCache={onToggleCache}
-            onOpenPlaylist={onOpenPlaylist}
-            canOpenPlaylist={canOpenPlaylist}
-            onOpenSoundSettings={onOpenSoundSettings}
-          />
-        )}
+        <PlayerActionsRow
+          audio={audio}
+          styles={styles}
+          isCached={isCached}
+          showMenu={showMenu}
+          visualState={visualState}
+          isPlaylistOpen={listMode}
+          setShowMenu={setShowMenu}
+          onShowDetails={onShowDetails}
+          onToggleCache={onToggleCache}
+          onOpenPlaylist={onOpenPlaylist}
+          canOpenPlaylist={canOpenPlaylist}
+          onOpenSoundSettings={onOpenSoundSettings}
+        />
       </View>
     </View>
   )

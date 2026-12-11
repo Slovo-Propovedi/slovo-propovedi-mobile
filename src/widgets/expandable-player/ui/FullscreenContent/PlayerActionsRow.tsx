@@ -10,16 +10,21 @@ import { useRestrictedCursor } from '../../lib/useRestrictedCursor'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { PlayerMenuAnchor } from './PlayerMenuAnchor'
 
+const OPEN_PLAYLIST_LABEL = 'Открыть плейлист'
+const BACK_TO_COVER_LABEL = 'Показать обложку'
+
 /**
  * Второй ряд контролов: повтор / плейлист / ⋮-якорь меню.
  *
  * Якорь держит поповер внутри `PlayerMenuAnchor`, поэтому меню и его диалоги
- * не зависят от ряда и переживают перерисовки.
+ * не зависят от ряда и переживают перерисовки. В режиме списка ряд остаётся на
+ * месте под транспортом, а кнопка плейлиста возвращает к обложке.
  * @param root0 - Свойства ряда.
  * @param root0.audio - Текущая проповедь для меню и якоря.
  * @param root0.canOpenPlaylist - Текущий контекст — настоящий плейлист (кнопка активна).
  * @param root0.isCached - Текущая проповедь скачана в офлайн.
- * @param root0.onOpenPlaylist - Открывает шторку очереди.
+ * @param root0.isPlaylistOpen - Открыт режим списка (кнопка называется «Показать обложку»).
+ * @param root0.onOpenPlaylist - Открывает шторку очереди (или закрывает её в режиме списка).
  * @param root0.onOpenSoundSettings - Открывает шторку настроек звука.
  * @param root0.onShowDetails - Открывает оверлей «Подробнее».
  * @param root0.onToggleCache - Скачивает/удаляет текущую проповедь.
@@ -32,6 +37,7 @@ export const PlayerActionsRow = ({
   audio,
   canOpenPlaylist,
   isCached,
+  isPlaylistOpen = false,
   onOpenPlaylist,
   onOpenSoundSettings,
   onShowDetails,
@@ -42,9 +48,11 @@ export const PlayerActionsRow = ({
   visualState,
 }: {
   audio: AudioPlayerData
-  /** Whether the current context is a real playlist («Открыть плейлист» active). */
+  /** Whether the current context is a real playlist (the playlist button acts on press). */
   canOpenPlaylist: boolean
   isCached?: boolean
+  /** Whether the inline queue is open, turning the playlist button into back-to-cover. */
+  isPlaylistOpen?: boolean
   onOpenPlaylist: () => void
   onOpenSoundSettings: () => void
   onShowDetails: () => void
@@ -55,6 +63,7 @@ export const PlayerActionsRow = ({
   visualState: TrackCacheVisualState
 }) => {
   const restrictedCursorRef = useRestrictedCursor(!canOpenPlaylist)
+  const playlistLabel = isPlaylistOpen ? BACK_TO_COVER_LABEL : OPEN_PLAYLIST_LABEL
 
   return (
     <View style={styles.actionsRow}>
@@ -65,7 +74,7 @@ export const PlayerActionsRow = ({
         <IconButton
           ref={restrictedCursorRef}
           style={styles.sideControl}
-          accessibilityLabel='Открыть плейлист'
+          accessibilityLabel={playlistLabel}
           onPress={canOpenPlaylist ? onOpenPlaylist : showNoPlaylistInfo}
           accessibilityState={canOpenPlaylist ? undefined : { disabled: true }}
           Icon={

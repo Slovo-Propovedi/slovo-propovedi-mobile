@@ -97,10 +97,7 @@ export const FullscreenBody = ({
         playlist={playlist}
         coverStyle={coverStyle}
         scrollY={playlistScrollY}
-        onOpenDetails={onOpenDetails}
         onAddToPlaylist={onAddToPlaylist}
-        onClosePlaylist={onClosePlaylist}
-        onOpenSoundSettings={onOpenSoundSettings}
         playlistMenuComponent={playlistMenuComponent}
         blurhash={resolveArtworkBlurhash(audio, playlist)}
       />
@@ -123,7 +120,7 @@ export const FullscreenBody = ({
         visualState={handlers.visualState}
         onOpenSoundSettings={onOpenSoundSettings}
         onToggleCache={handlers.handleToggleCache}
-        onOpenPlaylist={handlers.handleOpenPlaylist}
+        onOpenPlaylist={handlers.showPlaylist ? onClosePlaylist : handlers.handleOpenPlaylist}
       />
     </Animated.View>
   )
