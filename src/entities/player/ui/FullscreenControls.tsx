@@ -99,7 +99,7 @@ const styles = StyleSheet.create({
   buttonWrapper: {
     alignItems: 'center',
     justifyContent: 'center',
-    marginHorizontal: INDENTS.medium,
+    marginHorizontal: INDENTS.high,
   },
   container: {
     alignItems: 'center',
@@ -109,6 +109,6 @@ const styles = StyleSheet.create({
   playButtonWrapper: {
     alignItems: 'center',
     justifyContent: 'center',
-    marginHorizontal: INDENTS.high,
+    marginHorizontal: INDENTS.highest,
   },
 })

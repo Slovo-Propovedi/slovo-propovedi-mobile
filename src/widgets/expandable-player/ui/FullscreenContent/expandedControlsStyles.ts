@@ -18,7 +18,7 @@ export const expandedControlsStyles = StyleSheet.create({
   actionsRow: {
     alignItems: 'center',
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    justifyContent: 'center',
   },
 
   closeButton: {
@@ -64,6 +64,17 @@ export const expandedControlsStyles = StyleSheet.create({
     marginBottom: INDENTS.low,
   },
 
+  // Symmetric flexible slots keep the transport trio centred regardless of the
+  // repeat/menu glyph widths.
+  controlsSideSlot: {
+    alignItems: 'flex-start',
+    flex: 1,
+  },
+
+  controlsSideSlotRight: {
+    alignItems: 'flex-end',
+  },
+
   helpButton: {
     alignItems: 'center',
     height: 48,
@@ -88,9 +99,8 @@ export const expandedControlsStyles = StyleSheet.create({
   },
 
   menuIcon: {
-    // Same translucent player white as the neighboring fullscreen controls
-    // (close/stop/transport keep their own tint): the trigger must not read as
-    // disabled against the dark player backdrop.
+    // Same translucent player white as the neighboring fullscreen controls;
+    // the trigger must not read as disabled against the dark player backdrop.
     color: withAlpha(COLORS.white, PLAYER_ICON_ALPHA),
     fontSize: FONT_SIZES.lg,
   },
