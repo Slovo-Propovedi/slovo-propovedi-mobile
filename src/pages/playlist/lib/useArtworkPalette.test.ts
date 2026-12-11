@@ -1,5 +1,6 @@
 import { BRAND_COLOR } from 'shared/brand'
 import { renderHookWithProviders } from 'shared/mocks'
+import { COLORS } from 'shared/ui/theme'
 import { derivePaletteColors } from './paletteColors'
 import { useArtworkPalette } from './useArtworkPalette'
 
@@ -39,5 +40,19 @@ describe('useArtworkPalette', () => {
       bottomColor: BRAND_COLOR,
       colors: derivePaletteColors(BRAND_COLOR),
     })
+  })
+
+  test('ignores the themed primary even when Material You diverges it', async () => {
+    const themedPrimary = COLORS.primary
+    // Mutating the shared slot is the point: the fallback must stay static.
+    COLORS.primary = '#deadbe'
+
+    try {
+      const { result } = await renderHookWithProviders(() => useArtworkPalette(null))
+
+      expect(result.current.bottomColor).toBe(BRAND_COLOR)
+    } finally {
+      COLORS.primary = themedPrimary
+    }
   })
 })
