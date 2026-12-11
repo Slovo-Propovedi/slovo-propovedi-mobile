@@ -5,8 +5,8 @@ import { type OnboardingScenario } from '../scenarios'
 // A notable release swaps these cards for its own novelties — old steps are dropped,
 // not accumulated; several features of one release simply add another card. This
 // release ships the inline playlist queue, its scroll-driven header hide, the
-// progress-bar polish, the actions-row repeat/menu placement and the shared
-// synced marquee.
+// progress-bar polish, the actions-row repeat/menu placement, the shared synced
+// marquee, and the compact fullscreen cover with its unclipped subtitle.
 // Announcement cards carry no route or transition, so the deck starts on any screen
 // and never navigates.
 export const whatsNewScenario: OnboardingScenario = {
@@ -37,6 +37,10 @@ export const whatsNewScenario: OnboardingScenario = {
     {
       text: 'Длинные название и подзаголовок в мини-плеере, в шапке очереди и на обложке полноэкранного плеера прокручиваются синхронно и плавно растворяются у правого края.',
       title: 'Синхронная маркиза',
+    },
+    {
+      text: 'Обложка на полноэкранном плеере стала компактнее (62% ширины), а подзаголовок под ней больше не обрезается.',
+      title: 'Компактная обложка',
     },
   ],
   title: 'Что нового',

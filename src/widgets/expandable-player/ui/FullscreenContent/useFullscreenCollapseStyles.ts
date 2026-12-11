@@ -5,10 +5,7 @@ import { FONT_SIZES, INDENTS, MIN_TOUCH_TARGET, PLAYER_SIZES } from 'shared/ui/t
 import { getCollapseHideThresholds } from '../../lib/getCollapseHideThresholds'
 import { useCollapseHideStyles } from '../../model/useOpacityStyles'
 import { headerControlTop } from './expandedControlsStyles'
-import {
-  FULLSCREEN_ARTWORK_MAX_WIDTH,
-  FULLSCREEN_ARTWORK_WIDTH_RATIO,
-} from './expandedLayoutStyles'
+import { getFullscreenArtworkSize } from './expandedLayoutStyles'
 
 // RN's default text line height, ~1.2× the font size.
 const TEXT_LINE_HEIGHT_RATIO = 1.2
@@ -53,7 +50,7 @@ export const useFullscreenCollapseStyles = (progress: SharedValue<number>, inset
   // Render-time dims on purpose (the geometry worklets use pre-paint shared
   // values): a one-stale-frame offset is acceptable for an opacity ramp.
   const { coverHideQ, headerHideQ } = getCollapseHideThresholds({
-    artworkSize: Math.min(width * FULLSCREEN_ARTWORK_WIDTH_RATIO, FULLSCREEN_ARTWORK_MAX_WIDTH),
+    artworkSize: getFullscreenArtworkSize(width),
     controlsHeight: BOTTOM_CONTROLS_CONTENT_HEIGHT + bottomPadding,
     headerHeight: headerControlTop(insetsTop) + MIN_TOUCH_TARGET,
     pillHeight: height - miniPlayerHeight,

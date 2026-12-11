@@ -16,6 +16,16 @@ const FULLSCREEN_ARTWORK_WIDTH_PERCENT: `${number}%` = `${Math.round(
   FULLSCREEN_ARTWORK_WIDTH_RATIO * 100,
 )}%`
 
+/**
+ * Side of the centered fullscreen artwork square for a content width: the
+ * shared ratio capped at the desktop width. The static style keeps the same
+ * pair as a percentage and a max-width; the pixel-sized derivations (morph
+ * fallback slots, collapse threshold) go through this helper.
+ * @param width - Content width available to the square.
+ */
+export const getFullscreenArtworkSize = (width: number) =>
+  Math.min(width * FULLSCREEN_ARTWORK_WIDTH_RATIO, FULLSCREEN_ARTWORK_MAX_WIDTH)
+
 export const expandedLayoutStyles = StyleSheet.create({
   backgroundContainer: {
     ...StyleSheet.absoluteFill,

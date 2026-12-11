@@ -1,8 +1,5 @@
 import { type MorphRect } from '../../lib/getMorphPoses'
-import {
-  FULLSCREEN_ARTWORK_MAX_WIDTH,
-  FULLSCREEN_ARTWORK_WIDTH_RATIO,
-} from './expandedLayoutStyles'
+import { getFullscreenArtworkSize } from './expandedLayoutStyles'
 import { compactCoverSlot } from './PlaylistInlineView.styles'
 
 /** Static per-mode slot geometry, used until the placeholders are measured. */
@@ -27,10 +24,7 @@ export const getMorphFallbackSlots = (
   area: { height: number; width: number },
   insets: { left: number; top: number },
 ): MorphFallbackSlots => {
-  const coverSize = Math.min(
-    area.width * FULLSCREEN_ARTWORK_WIDTH_RATIO,
-    FULLSCREEN_ARTWORK_MAX_WIDTH,
-  )
+  const coverSize = getFullscreenArtworkSize(area.width)
 
   return {
     cover: {

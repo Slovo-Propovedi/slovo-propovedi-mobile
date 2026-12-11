@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native'
-import { expandedLayoutStyles } from './expandedLayoutStyles'
+import { expandedLayoutStyles, getFullscreenArtworkSize } from './expandedLayoutStyles'
 
 describe('fullscreen artwork square', () => {
   test('takes 62% of the width but never more than the desktop cap', () => {
@@ -8,5 +8,10 @@ describe('fullscreen artwork square', () => {
     expect(style?.width).toBe('62%')
     expect(style?.maxWidth).toBe(480)
     expect(style?.aspectRatio).toBe(1)
+  })
+
+  test('derives the min-capped pixel size from the shared ratio', () => {
+    expect(getFullscreenArtworkSize(400)).toBe(248)
+    expect(getFullscreenArtworkSize(1000)).toBe(480)
   })
 })
