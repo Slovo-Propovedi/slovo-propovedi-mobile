@@ -23,6 +23,7 @@ export const HeaderOverlay = ({
   hasNextSermon,
   insets,
   nextSermonTitle,
+  scrollHide,
   style,
   styles,
 }: {
@@ -33,6 +34,8 @@ export const HeaderOverlay = ({
   hasNextSermon: boolean
   insets: { left: number; right: number; top: number }
   nextSermonTitle: string | undefined
+  /** Scroll-driven hide of the whole band in list mode (opacity pose + touch gate). */
+  scrollHide?: { isHidden: boolean; style: AnimatedStyle<ViewStyle> }
   /** Staged collapse opacity of the whole header group. */
   style?: AnimatedStyle<ViewStyle>
   styles: ReturnType<typeof createStyles>
@@ -67,40 +70,45 @@ export const HeaderOverlay = ({
     })
 
   return (
-    <Animated.View pointerEvents='box-none' style={[styles.headerGroup, style]}>
-      <GestureDetector gesture={closePanGesture}>
-        <IconButton
-          accessibilityLabel='Свернуть плеер'
-          Icon={<Entypo name='chevron-down' style={styles.closeIcon} />}
+    <Animated.View
+      style={[styles.headerGroup, scrollHide?.style]}
+      pointerEvents={scrollHide?.isHidden ? 'none' : 'box-none'}
+    >
+      <Animated.View pointerEvents='box-none' style={[styles.headerGroup, style]}>
+        <GestureDetector gesture={closePanGesture}>
+          <IconButton
+            accessibilityLabel='Свернуть плеер'
+            Icon={<Entypo name='chevron-down' style={styles.closeIcon} />}
+            style={[
+              styles.closeButton,
+              { left: insets.left + CLOSE_BUTTON_LEFT_OFFSET, top: insetsTop },
+            ]}
+            onPress={() => {
+              // Pan activation marks the shared value; onPress checks it so a pointer-up after a
+              // drag never collapses the player (web RNGH does not cancel Pressable press)
+              if (isPanActive.value) return
+              collapseOnTap()
+            }}
+          />
+        </GestureDetector>
+        {hasNextSermon && nextSermonTitle && (
+          <NextSermonPlate
+            styles={styles}
+            insets={insets}
+            currentAudioId={currentAudioId}
+            nextSermonTitle={nextSermonTitle}
+          />
+        )}
+        <View
           style={[
-            styles.closeButton,
-            { left: insets.left + CLOSE_BUTTON_LEFT_OFFSET, top: insetsTop },
+            styles.helpButton,
+            { right: insets.right + HELP_BUTTON_RIGHT_OFFSET, top: insetsTop },
           ]}
-          onPress={() => {
-            // Pan activation marks the shared value; onPress checks it so a pointer-up after a
-            // drag never collapses the player (web RNGH does not cancel Pressable press)
-            if (isPanActive.value) return
-            collapseOnTap()
-          }}
-        />
-      </GestureDetector>
-      {hasNextSermon && nextSermonTitle && (
-        <NextSermonPlate
-          styles={styles}
-          insets={insets}
-          currentAudioId={currentAudioId}
-          nextSermonTitle={nextSermonTitle}
-        />
-      )}
-      <View
-        style={[
-          styles.helpButton,
-          { right: insets.right + HELP_BUTTON_RIGHT_OFFSET, top: insetsTop },
-        ]}
-      >
-        <HelpHeaderButton scope='player' tintColor={COLORS.white} />
-      </View>
-      <StopAllCachingButton styles={styles} insets={insets} />
+        >
+          <HelpHeaderButton scope='player' tintColor={COLORS.white} />
+        </View>
+        <StopAllCachingButton styles={styles} insets={insets} />
+      </Animated.View>
     </Animated.View>
   )
 }

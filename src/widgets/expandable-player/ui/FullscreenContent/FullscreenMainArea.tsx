@@ -1,5 +1,5 @@
 import { type ViewStyle } from 'react-native'
-import { type AnimatedStyle } from 'react-native-reanimated'
+import { type AnimatedStyle, type SharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { type createStyles } from '../ExpandablePlayer/styles'
@@ -27,6 +27,7 @@ import { type FullscreenHandlers } from './useFullscreenHandlers'
  * @param root0.onOpenSoundSettings - Opens the sound-settings sheet.
  * @param root0.playlist - Queue of the current context.
  * @param root0.playlistMenuComponent - Injected playlist header menu.
+ * @param root0.scrollY - Shared inline-list offset driving the top-block hide.
  * @param root0.styles - Fullscreen player styles.
  */
 export const FullscreenMainArea = ({
@@ -41,6 +42,7 @@ export const FullscreenMainArea = ({
   onOpenSoundSettings,
   playlist,
   playlistMenuComponent,
+  scrollY,
   styles,
 }: {
   audio: AudioPlayerData
@@ -54,6 +56,7 @@ export const FullscreenMainArea = ({
   onOpenSoundSettings: () => void
   playlist: PlaylistData
   playlistMenuComponent?: PlaylistMenuSlot
+  scrollY: SharedValue<number>
   styles: ReturnType<typeof createStyles>
 }) => {
   if (handlers.showPlaylist)
@@ -62,6 +65,7 @@ export const FullscreenMainArea = ({
         audio={audio}
         insets={insets}
         styles={styles}
+        scrollY={scrollY}
         playlist={playlist}
         coverStyle={coverStyle}
         isCached={handlers.isCached}

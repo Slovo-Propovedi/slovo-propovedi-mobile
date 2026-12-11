@@ -1,9 +1,10 @@
 import { type ViewStyle } from 'react-native'
-import Animated, { type AnimatedStyle } from 'react-native-reanimated'
+import Animated, { type AnimatedStyle, useSharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { getNextSermonInfo } from '../../lib/getNextSermonInfo'
 import { resolveArtworkBlurhash } from '../../lib/resolveArtworkBlurhash'
+import { usePlaylistTopBlockHide } from '../../model/usePlaylistTopBlockHide'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { type PlaylistMenuSlot } from '../PlaylistBottomSheet/PlaylistBottomSheet'
 import { FullscreenMainArea } from './FullscreenMainArea'
@@ -69,6 +70,9 @@ export const FullscreenBody = ({
   const nextSermon = getNextSermonInfo(playlist, audio.id)
   // The queue list makes the next-sermon plate redundant while in list mode.
   const showNextSermon = !handlers.showPlaylist && nextSermon.hasNext
+  // Shared with the inline queue: its offset hides the top block and header band.
+  const playlistScrollY = useSharedValue(0)
+  const headerScrollHide = usePlaylistTopBlockHide(playlistScrollY, handlers.showPlaylist)
 
   return (
     <Animated.View style={[styles.fullContainer, fullStyle]}>
@@ -79,6 +83,7 @@ export const FullscreenBody = ({
         currentAudioId={audio.id}
         collapseOnPan={onCollapse}
         collapseOnTap={onCollapse}
+        scrollHide={headerScrollHide}
         hasNextSermon={showNextSermon}
         nextSermonTitle={nextSermon.title}
         closePlaylistOnSwipe={onClosePlaylist}
@@ -91,6 +96,7 @@ export const FullscreenBody = ({
         handlers={handlers}
         playlist={playlist}
         coverStyle={coverStyle}
+        scrollY={playlistScrollY}
         onOpenDetails={onOpenDetails}
         onAddToPlaylist={onAddToPlaylist}
         onClosePlaylist={onClosePlaylist}

@@ -1,9 +1,14 @@
 import { act, fireEvent, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
+import * as Reanimated from 'react-native-reanimated'
+import { type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type SermonData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { PlaylistInlineList } from './PlaylistInlineList'
+
+const NO_INSETS = { left: 0, right: 0 }
+const NO_HEADER_BLOCK_HEIGHT = 0
 
 const mockPlayNewSermon = jest.fn()
 
@@ -73,14 +78,62 @@ const PLAYLIST: PlaylistData = {
   title: 'Плейлист',
 }
 
-const renderList = () =>
-  renderWithProviders(
-    <PlaylistInlineList currentAudioId='s2' playlist={PLAYLIST} onAddToPlaylist={jest.fn()} />,
+const ListHarness = ({
+  onScrollY,
+  playlist,
+}: {
+  onScrollY?: (scrollY: SharedValue<number>) => void
+  playlist: PlaylistData
+}) => {
+  const scrollY = useSharedValue(0)
+  onScrollY?.(scrollY)
+
+  return (
+    <PlaylistInlineList
+      scrollY={scrollY}
+      insets={NO_INSETS}
+      currentAudioId='s2'
+      playlist={playlist}
+      onAddToPlaylist={jest.fn()}
+      headerBlockHeight={NO_HEADER_BLOCK_HEIGHT}
+    />
   )
+}
+
+const renderListWith = (
+  playlist: PlaylistData,
+  onScrollY?: (scrollY: SharedValue<number>) => void,
+) => renderWithProviders(<ListHarness playlist={playlist} onScrollY={onScrollY} />)
+
+const renderList = () => renderListWith(PLAYLIST)
 
 describe('<PlaylistInlineList>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+  })
+
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  test('reports the live list offset to the shared scroll value', async () => {
+    const handlerSpy = jest.spyOn(Reanimated, 'useAnimatedScrollHandler')
+    const scrollRef: { current: null | SharedValue<number> } = { current: null }
+
+    await renderListWith(PLAYLIST, scrollY => {
+      scrollRef.current = scrollY
+    })
+
+    const handler = handlerSpy.mock.calls[0]?.[0] as {
+      onScroll: (event: { contentOffset: { y: number } }) => void
+    }
+
+    await act(async () => {
+      handler.onScroll({ contentOffset: { y: 120 } })
+    })
+
+    if (!scrollRef.current) throw new Error('scroll value was not exposed')
+    expect(scrollRef.current.value).toBe(120)
   })
 
   test('renders a borderless list without separators or a top hairline', async () => {
@@ -123,9 +176,7 @@ describe('<PlaylistInlineList>', () => {
       sermons: [{ ...makeSermon('s1'), audioUrl: null }],
     }
 
-    const { getByText } = await renderWithProviders(
-      <PlaylistInlineList currentAudioId='s2' playlist={unplayable} />,
-    )
+    const { getByText } = await renderListWith(unplayable)
 
     await act(async () => {
       fireEvent.press(getByText('Sermon s1'))

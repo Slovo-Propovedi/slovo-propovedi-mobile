@@ -1,6 +1,7 @@
 import { StyleSheet } from 'react-native'
 import { TRACK_LIST_ITEM_SIZES } from 'entities/track-list'
-import { FONT_SIZES, INDENTS, RADIUSES } from 'shared/ui/theme'
+import { FONT_SIZES, INDENTS, MIN_TOUCH_TARGET, RADIUSES } from 'shared/ui/theme'
+import { headerControlTop } from './expandedControlsStyles'
 
 const COMPACT_COVER_SIZE = 64
 
@@ -63,3 +64,36 @@ export const playlistInlineStyles = StyleSheet.create({
     marginBottom: INDENTS.low,
   },
 })
+
+// Absolute overlay of the compact row, the playlist header and the mode row.
+// The queue list keeps the full height beneath it and reserves this block's
+// measured height as its content top padding, so rows scroll under the block.
+export const playlistInlineHeaderBlock = (insets: {
+  left: number
+  right: number
+  top: number
+}) => ({
+  left: 0,
+  paddingLeft: INDENTS.medium + insets.left,
+  paddingRight: INDENTS.medium + insets.right,
+  // Clear the top-corner chrome (close/help/stop-all) instead of sliding the
+  // compact row under it.
+  paddingTop: headerControlTop(insets.top) + MIN_TOUCH_TARGET + INDENTS.low,
+  position: 'absolute' as const,
+  right: 0,
+  top: 0,
+})
+
+// Content padding of the queue list: the block's measured height on top plus
+// the same lateral gutters the block uses.
+export const playlistInlineListContent = (
+  insets: { left: number; right: number },
+  headerBlockHeight: number,
+) => [
+  playlistInlineStyles.listContent,
+  {
+    paddingLeft: INDENTS.medium + insets.left,
+    paddingRight: INDENTS.medium + insets.right,
+    paddingTop: headerBlockHeight,
+  },
+]

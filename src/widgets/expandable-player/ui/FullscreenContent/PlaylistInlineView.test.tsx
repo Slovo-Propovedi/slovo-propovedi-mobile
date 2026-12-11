@@ -1,5 +1,6 @@
 import { fireEvent } from '@testing-library/react-native'
 import { Text } from 'react-native'
+import { useSharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData, type SermonData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
@@ -65,14 +66,17 @@ const MenuStub = ({ playlist }: { playlist: PlaylistData }) => (
   <Text>{`menu-stub ${playlist.title}`}</Text>
 )
 
-const renderView = (onClosePlaylist = jest.fn()) =>
-  renderWithProviders(
+const ViewHarness = ({ onClosePlaylist }: { onClosePlaylist: () => void }) => {
+  const scrollY = useSharedValue(0)
+
+  return (
     <PlaylistInlineView
       audio={AUDIO}
       insets={INSETS}
       styles={STYLES}
       isCached={false}
       showMenu={false}
+      scrollY={scrollY}
       playlist={PLAYLIST}
       visualState='cloud'
       setShowMenu={jest.fn()}
@@ -82,8 +86,12 @@ const renderView = (onClosePlaylist = jest.fn()) =>
       onOpenSoundSettings={jest.fn()}
       playlistMenuComponent={MenuStub}
       onClosePlaylist={onClosePlaylist}
-    />,
+    />
   )
+}
+
+const renderView = (onClosePlaylist = jest.fn()) =>
+  renderWithProviders(<ViewHarness onClosePlaylist={onClosePlaylist} />)
 
 describe('<PlaylistInlineView>', () => {
   beforeEach(() => {
