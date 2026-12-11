@@ -1,5 +1,6 @@
 import { INDENTS, MIN_TOUCH_TARGET } from 'shared/ui/theme'
 import { getMorphFallbackSlots } from './morphFallbackSlots'
+import { playerLateralGutterEdge } from './playerLateralGutter'
 
 const INSETS = { left: 10, right: 0, top: 0 }
 
@@ -22,7 +23,7 @@ describe('getMorphFallbackSlots', () => {
 
   test('mirrors the compact square below the top-corner chrome', () => {
     expect(getMorphFallbackSlots({ height: 600, width: 400 }, INSETS).list).toEqual({
-      left: INDENTS.medium + INSETS.left,
+      left: playerLateralGutterEdge(INSETS.left),
       size: 64,
       top: INDENTS.low + MIN_TOUCH_TARGET + INDENTS.low,
     })

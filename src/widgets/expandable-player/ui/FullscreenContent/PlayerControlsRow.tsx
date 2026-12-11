@@ -3,8 +3,9 @@ import { OnboardingTarget } from 'features/onboarding'
 import { type TrackCacheVisualState } from 'entities/offline-cache'
 import { PlayerRepeatToggle, SermonPlayerControls } from 'entities/player'
 import { type AudioPlayerData } from 'entities/sermon'
-import { COLORS, INDENTS, PLAYER_ICON_ALPHA, withAlpha } from 'shared/ui/theme'
+import { COLORS, PLAYER_ICON_ALPHA, withAlpha } from 'shared/ui/theme'
 import { type createStyles } from '../ExpandablePlayer/styles'
+import { playerLateralGutterEdge } from './playerLateralGutter'
 import { PlayerMenuAnchor } from './PlayerMenuAnchor'
 
 /**
@@ -60,8 +61,8 @@ export const PlayerControlsRow = ({
     style={[
       styles.controlsRow,
       {
-        paddingLeft: INDENTS.medium + insets.left,
-        paddingRight: INDENTS.medium + insets.right,
+        paddingLeft: playerLateralGutterEdge(insets.left),
+        paddingRight: playerLateralGutterEdge(insets.right),
       },
     ]}
   >

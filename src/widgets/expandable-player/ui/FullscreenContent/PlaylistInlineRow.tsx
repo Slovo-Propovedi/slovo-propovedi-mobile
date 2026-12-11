@@ -5,7 +5,11 @@ import { type MenuItem } from 'shared/ui/menu'
 import { getListRowFade } from '../../lib/getListRowFade'
 import { type TrackListItemData } from '../PlaylistBottomSheet/buildPlaylistTrackRows'
 import { PlaylistSheetRow } from '../PlaylistBottomSheet/PlaylistSheetRow'
-import { PLAYLIST_INLINE_FADE_ZONE, PLAYLIST_INLINE_ROW_STRIDE } from './PlaylistInlineView.styles'
+import {
+  PLAYLIST_INLINE_FADE_ZONE,
+  PLAYLIST_INLINE_ROW_GUTTER,
+  PLAYLIST_INLINE_ROW_STRIDE,
+} from './PlaylistInlineView.styles'
 
 // The fullscreen player paints on the artwork-derived dark backdrop; the row's
 // palette variant takes its text from this explicit color, never the app theme.
@@ -79,6 +83,7 @@ export const PlaylistInlineRow = memo(
           textColor={PLAYER_TEXT_COLOR}
           imageWidth={cover?.imageWidth}
           imageHeight={cover?.imageHeight}
+          rowGutter={PLAYLIST_INLINE_ROW_GUTTER}
           isPlaying={currentAudioId === item.id}
           isAudioPlaying={currentAudioId === item.id && isAudioPlaying}
         />

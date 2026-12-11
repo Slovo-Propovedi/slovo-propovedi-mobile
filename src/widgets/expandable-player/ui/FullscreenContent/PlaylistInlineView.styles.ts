@@ -9,6 +9,7 @@ import {
   withAlpha,
 } from 'shared/ui/theme'
 import { headerControlTop } from './expandedControlsStyles'
+import { playerLateralGutter, playerLateralGutterEdge } from './playerLateralGutter'
 
 const COMPACT_COVER_SIZE = 64
 
@@ -16,6 +17,11 @@ const COMPACT_COVER_SIZE = 64
 // divider block, so the row stride is the row height alone (album art plus the
 // item container's vertical padding).
 export const PLAYLIST_INLINE_ROW_STRIDE = TRACK_LIST_ITEM_SIZES.albumArtSize + INDENTS.middle * 2
+
+// Queue rows carry a built-in horizontal margin (INDENTS.middle). Cancelling it
+// keeps the row's own inner padding and lands its cover and trailing menu on the
+// shared lateral gutter instead of one step inside it.
+export const PLAYLIST_INLINE_ROW_GUTTER = -INDENTS.middle
 
 // Alpha fade band above the list's bottom edge. Rows dissolve over roughly one
 // row stride instead of ending on a solid scrim, so the non-uniform blurhash
@@ -30,7 +36,7 @@ const PLAYER_TEXT = '#fff'
 // layout and the morph's fallback geometry, so the shared artwork lands on the
 // real slot even before the first measurement.
 export const compactCoverSlot = (insets: { left: number; top: number }) => ({
-  left: INDENTS.medium + insets.left,
+  left: playerLateralGutterEdge(insets.left),
   size: COMPACT_COVER_SIZE,
   top: headerControlTop(insets.top) + MIN_TOUCH_TARGET + INDENTS.low,
 })
@@ -76,7 +82,6 @@ export const playlistInlineStyles = StyleSheet.create({
     alignItems: 'center',
     flexDirection: 'row',
     marginBottom: INDENTS.low,
-    paddingRight: INDENTS.low,
   },
   headerTitle: {
     color: PLAYER_TEXT,
@@ -98,18 +103,22 @@ export const playlistInlineStyles = StyleSheet.create({
 })
 
 // Root of the inline queue: clears the top-corner chrome and applies the same
-// lateral gutters the header and rows use. The compact row sits in flow at the
-// top, so the morph placeholder keeps its resting position.
-export const playlistInlineRoot = (insets: { left: number; right: number; top: number }) => [
-  playlistInlineStyles.container,
-  {
-    // Clear the top-corner chrome (close/help/stop-all) instead of sliding the
-    // compact row under it.
-    paddingLeft: INDENTS.medium + insets.left,
-    paddingRight: INDENTS.medium + insets.right,
-    paddingTop: compactCoverSlot(insets).top,
-  },
-]
+// lateral gutters the header, rows and progress block use. The compact row sits
+// in flow at the top, so the morph placeholder keeps its resting position.
+export const playlistInlineRoot = (insets: { left: number; right: number; top: number }) => {
+  const gutter = playerLateralGutter(insets)
+
+  return [
+    playlistInlineStyles.container,
+    {
+      // Clear the top-corner chrome (close/help/stop-all) instead of sliding the
+      // compact row under it.
+      paddingLeft: gutter.left,
+      paddingRight: gutter.right,
+      paddingTop: compactCoverSlot(insets).top,
+    },
+  ]
+}
 
 // The list frame now starts below the fixed playlist header, so the content has
 // no top reservation: the first row begins exactly at the frame top.

@@ -1,4 +1,4 @@
-import { act } from '@testing-library/react-native'
+import { act, screen } from '@testing-library/react-native'
 import { StyleSheet, Text, type ViewStyle } from 'react-native'
 import * as Reanimated from 'react-native-reanimated'
 import { type AnimatedStyle, type SharedValue, useSharedValue } from 'react-native-reanimated'
@@ -7,6 +7,7 @@ import { type AudioPlayerData, type SermonData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { LightTheme } from 'shared/ui/theme'
 import { createStyles } from '../ExpandablePlayer/styles'
+import { playerLateralGutter } from './playerLateralGutter'
 import { PlaylistInlineList } from './PlaylistInlineList'
 import { PlaylistInlineView } from './PlaylistInlineView'
 
@@ -229,6 +230,27 @@ describe('<PlaylistInlineView>', () => {
     })
 
     expect(onHeightChange).toHaveBeenCalledWith(COMPACT_ROW_HEIGHT)
+  })
+
+  test('pads the queue with the shared lateral gutter', async () => {
+    await renderView()
+    const gutter = playerLateralGutter(INSETS)
+
+    const root = screen.root?.queryAll(node => {
+      const style = StyleSheet.flatten(node.props.style)
+
+      return style?.paddingLeft === gutter.left && style?.paddingRight === gutter.right
+    })[0]
+
+    expect(root).toBeTruthy()
+  })
+
+  test('aligns the playlist header to the gutter instead of its own inset', async () => {
+    await renderView()
+
+    const headerRow = screen.getByText(PLAYLIST.title).parent
+
+    expect(StyleSheet.flatten(headerRow?.props.style)?.paddingRight).toBeUndefined()
   })
 
   test('gates the list auto-scroll on the morph settling', async () => {

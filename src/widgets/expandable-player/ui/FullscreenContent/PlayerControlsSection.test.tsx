@@ -6,17 +6,11 @@ import { type AudioPlayerData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks'
 import { showInfo } from 'shared/model/info-dialog'
 import { getGlassFill } from 'shared/ui/glass/glass'
-import {
-  COLORS,
-  INDENTS,
-  LightTheme,
-  PLAYER_ICON_ALPHA,
-  RADIUSES,
-  withAlpha,
-} from 'shared/ui/theme'
+import { COLORS, LightTheme, PLAYER_ICON_ALPHA, RADIUSES, withAlpha } from 'shared/ui/theme'
 import { createStyles } from '../ExpandablePlayer/styles'
 import { expandedControlsStyles } from './expandedControlsStyles'
 import { PlayerControlsSection } from './PlayerControlsSection'
+import { playerLateralGutter } from './playerLateralGutter'
 
 const NO_PLAYLIST_TITLE = 'Плейлист не выбран'
 const NO_PLAYLIST_MESSAGE = 'Эта проповедь воспроизводится без плейлиста'
@@ -113,15 +107,17 @@ const renderSection = (
   )
 
 describe('<PlayerControlsSection> lateral safe-area insets', () => {
-  test('offsets the controls container by the lateral safe-area insets', async () => {
+  test('offsets the controls container by the shared lateral gutter', async () => {
     const insets = { left: 12, right: 20 }
+    const gutter = playerLateralGutter(insets)
 
     await renderSection(insets)
 
-    const expectedLeft = INDENTS.medium + insets.left
-    const anchoredNode = screen.root?.queryAll(
-      node => StyleSheet.flatten(node.props.style)?.paddingLeft === expectedLeft,
-    )[0]
+    const anchoredNode = screen.root?.queryAll(node => {
+      const style = StyleSheet.flatten(node.props.style)
+
+      return style?.paddingLeft === gutter.left && style?.paddingRight === gutter.right
+    })[0]
 
     expect(anchoredNode).toBeTruthy()
   })

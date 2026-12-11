@@ -5,11 +5,11 @@ import { isSyntheticPlaylist } from 'entities/player'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { useBarBottomPadding } from 'shared/ui/layout'
-import { INDENTS } from 'shared/ui/theme'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { BoundaryHint } from './BoundaryHint'
 import { PlayerActionsRow } from './PlayerActionsRow'
 import { PlayerControlsRow } from './PlayerControlsRow'
+import { playerLateralGutter } from './playerLateralGutter'
 import { PlayerProgressSection } from './PlayerProgressSection'
 import { TrackInfoRow } from './TrackInfoRow'
 
@@ -65,6 +65,7 @@ export const PlayerControlsSection = ({
   // In list mode the button turns the queue back into the cover, so it stays
   // enabled even for a synthetic context that has no playlist to open.
   const canOpenPlaylist = listMode || !isSyntheticPlaylist(playlist, audio.id)
+  const gutter = playerLateralGutter(insets)
 
   return (
     <View
@@ -72,8 +73,8 @@ export const PlayerControlsSection = ({
         styles.bottomContentContainer,
         {
           paddingBottom: bottomPadding,
-          paddingLeft: INDENTS.medium + insets.left,
-          paddingRight: INDENTS.medium + insets.right,
+          paddingLeft: gutter.left,
+          paddingRight: gutter.right,
         },
       ]}
     >

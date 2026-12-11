@@ -71,6 +71,17 @@ describe('<PlayerProgressSection> layout', () => {
     expect(StyleSheet.flatten(parent?.props.style)?.flexDirection ?? 'column').toBe('column')
   })
 
+  test('spans the bar and the time row across the same box', async () => {
+    await renderSection()
+
+    const barSlot = screen.getByTestId('player-progress-bar-slot')
+    const timeRow = screen.getByTestId('player-progress-time-row')
+
+    expect(barSlot.parent).toBe(timeRow.parent)
+    expect(StyleSheet.flatten(barSlot.props.style)?.width).toBe('100%')
+    expect(StyleSheet.flatten(timeRow.props.style)?.marginHorizontal ?? 0).toBe(0)
+  })
+
   test('shows the elapsed time on the left and the duration on the right', async () => {
     await renderSection()
 

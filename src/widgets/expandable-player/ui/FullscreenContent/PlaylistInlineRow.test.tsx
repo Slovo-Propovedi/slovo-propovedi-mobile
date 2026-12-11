@@ -3,14 +3,24 @@ import * as Reanimated from 'react-native-reanimated'
 import { type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { getListRowFade } from '../../lib/getListRowFade'
 import { PlaylistInlineRow } from './PlaylistInlineRow'
-import { PLAYLIST_INLINE_FADE_ZONE, PLAYLIST_INLINE_ROW_STRIDE } from './PlaylistInlineView.styles'
+import {
+  PLAYLIST_INLINE_FADE_ZONE,
+  PLAYLIST_INLINE_ROW_GUTTER,
+  PLAYLIST_INLINE_ROW_STRIDE,
+} from './PlaylistInlineView.styles'
+
+const mockSheetRowProps: Array<{ rowGutter?: number }> = []
 
 jest.mock('../PlaylistBottomSheet/PlaylistSheetRow', () => {
   const { createElement } = jest.requireActual('react')
   const { Text: MockText } = jest.requireActual('react-native')
 
   return {
-    PlaylistSheetRow: ({ title }: { title: string }) => createElement(MockText, null, title),
+    PlaylistSheetRow: (props: { rowGutter?: number; title: string }) => {
+      mockSheetRowProps.push(props)
+
+      return createElement(MockText, null, props.title)
+    },
   }
 })
 
@@ -97,6 +107,7 @@ const renderRow = async (viewport = VIEWPORT) => {
 
 describe('<PlaylistInlineRow> fade', () => {
   beforeEach(() => {
+    mockSheetRowProps.length = 0
     jest
       .spyOn(Reanimated, 'useAnimatedStyle')
       .mockImplementation(((worklet: FadeWorklet) =>
@@ -166,5 +177,25 @@ describe('<PlaylistInlineRow> fade', () => {
     shared.scrollY.value = SCROLL_HALF
 
     expect(fadeWorklet().opacity).toBe(1)
+  })
+})
+
+describe('<PlaylistInlineRow> gutter', () => {
+  beforeEach(() => {
+    mockSheetRowProps.length = 0
+    jest
+      .spyOn(Reanimated, 'useAnimatedStyle')
+      .mockImplementation(((worklet: FadeWorklet) =>
+        worklets.push(worklet)) as unknown as typeof Reanimated.useAnimatedStyle)
+  })
+
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  test('cancels the default row margin so the cover lands on the shared gutter', async () => {
+    await renderRow()
+
+    expect(mockSheetRowProps[0]?.rowGutter).toBe(PLAYLIST_INLINE_ROW_GUTTER)
   })
 })
