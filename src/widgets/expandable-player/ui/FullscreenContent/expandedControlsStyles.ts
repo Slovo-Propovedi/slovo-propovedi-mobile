@@ -82,7 +82,7 @@ export const expandedControlsStyles = StyleSheet.create({
     alignItems: 'center',
     // Якорь оборачивает только ⋮: right-край совпадает с кнопкой, поэтому
     // menuWrapper right: 0 даёт точное выравнивание, а поповер открывается
-    // ВВЕРХ (bottom: '100%') от ряда транспорта.
+    // ВВЕРХ (bottom: '100%') от ряда действий.
     flexDirection: 'row',
     position: 'relative',
   },

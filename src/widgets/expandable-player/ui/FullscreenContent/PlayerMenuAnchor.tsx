@@ -12,9 +12,9 @@ import { usePlaylistRemoval } from './usePlaylistRemoval'
 
 const MENU_LABEL = 'Меню плеера'
 
-// The ⋮ anchor of the player menu in the transport row, with the popover menu
-// mounted right under the trigger. Dialogs live here too, so they outlive the
-// menu unmount.
+// The ⋮ anchor of the player menu in the actions row (next to repeat and the
+// playlist toggle), with the popover menu mounted right under the trigger.
+// Dialogs live here too, so they outlive the menu unmount.
 export const PlayerMenuAnchor = ({
   audio,
   isCached,

@@ -96,6 +96,7 @@ describe('onboarding scenario data', () => {
     expect(whatsNew.steps[3].text).toContain('оставшееся время')
     expect(whatsNew.steps[3].text).toContain('бегунка')
     expect(whatsNew.steps[4].text).toContain('второй ряд')
+    expect(whatsNew.steps[5].text).toContain('на обложке')
     expect(whatsNew.steps[5].text).toContain('синхронно')
   })
 

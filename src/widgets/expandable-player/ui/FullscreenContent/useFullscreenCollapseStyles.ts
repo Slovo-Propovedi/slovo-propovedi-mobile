@@ -12,8 +12,9 @@ import {
 
 // RN's default text line height, ~1.2× the font size.
 const TEXT_LINE_HEIGHT_RATIO = 1.2
-const TRACK_INFO_CONTENT_HEIGHT =
-  FONT_SIZES.xxl * TEXT_LINE_HEIGHT_RATIO + INDENTS.low + FONT_SIZES.lg * TEXT_LINE_HEIGHT_RATIO
+// Track info row: two equal xxl lines (title + subtitle) with PlayerTrackText's
+// default 2dp line gap.
+const TRACK_INFO_CONTENT_HEIGHT = FONT_SIZES.xxl * TEXT_LINE_HEIGHT_RATIO * 2 + 2
 // Progress track height from PlayerProgressBar: bar-only. The time row below the
 // bar (PlayerProgressSection) is deliberately un-modeled, so collapse thresholds
 // engage slightly late — accepted.
