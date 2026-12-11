@@ -56,7 +56,7 @@ export const PlayerMenuAnchor = ({
           onPress={handleOpenMenu}
           style={styles.menuButton}
           accessibilityLabel={MENU_LABEL}
-          Icon={<Entypo style={styles.menuIcon} name='dots-three-vertical' />}
+          Icon={<Entypo style={styles.menuIcon} name='dots-three-horizontal' />}
         />
       </OnboardingTarget>
       {showMenu && (

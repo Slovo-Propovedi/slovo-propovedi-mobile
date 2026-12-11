@@ -18,9 +18,9 @@ const OPEN_PLAYLIST_LABEL = 'Открыть плейлист'
 const BACK_TO_COVER_LABEL = 'Показать обложку'
 
 /**
- * Second controls row (repeat / playlist / ⋮-menu), inset by one lateral gutter
- * on top of the section gutter so its outer controls level with the transport;
- * in list mode the playlist button returns to the cover.
+ * Second controls row (repeat / playlist / ⋮-menu): the three buttons cluster in
+ * the centre with equal gaps. The doubled edge inset stays as row padding, so the
+ * cluster centres inside the safe area; in list mode playlist returns to cover.
  * @param root0 - Row props.
  * @param root0.audio - Current sermon for the menu anchor.
  * @param root0.canOpenPlaylist - Whether the current context is a real playlist.

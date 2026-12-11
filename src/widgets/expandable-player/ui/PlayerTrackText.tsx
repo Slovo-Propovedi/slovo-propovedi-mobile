@@ -41,7 +41,7 @@ export const PlayerTrackText = ({
   const marqueeCycle = useMarqueeCycle()
 
   return (
-    <View style={[styles.container, style]}>
+    <View style={style}>
       <MovingText
         fadeEdge
         autoStart
@@ -62,11 +62,8 @@ export const PlayerTrackText = ({
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
+  // No flex/height/overflow on the block: each host sizes it by content, so the
+  // full two-line height renders instead of being clipped to the elastic box.
   subtitle: {
     fontWeight: '400',
   },

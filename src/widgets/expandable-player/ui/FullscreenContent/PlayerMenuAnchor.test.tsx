@@ -17,6 +17,19 @@ jest.mock('expo-router', () => ({
   useNavigation: () => ({ addListener: jest.fn() }),
 }))
 
+const mockEntypoSpy = jest.fn()
+
+jest.mock('@expo/vector-icons', () => {
+  const Actual = jest.requireActual('@expo/vector-icons')
+  return {
+    ...Actual,
+    Entypo: (props: Record<string, unknown>) => {
+      mockEntypoSpy(props)
+      return <Actual.Entypo {...props} />
+    },
+  }
+})
+
 const mockTogglePlaylistSermon = jest.fn()
 const mockPlayNewSermon = jest.fn()
 const mockResetPlaybackAction = jest.fn()
@@ -328,6 +341,16 @@ describe('<PlayerMenuAnchor>', () => {
 })
 
 describe('<PlayerMenuAnchor> menu icon', () => {
+  test('uses the horizontal three-dot glyph', async () => {
+    mockEntypoSpy.mockClear()
+
+    await renderWithProviders(<Harness />)
+
+    expect(mockEntypoSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'dots-three-horizontal' }),
+    )
+  })
+
   test('tints the trigger like the neighboring fullscreen controls', () => {
     const menuIcon = StyleSheet.flatten(expandedControlsStyles.menuIcon)
     const controlIcon = StyleSheet.flatten(expandedControlsStyles.controlIcon)

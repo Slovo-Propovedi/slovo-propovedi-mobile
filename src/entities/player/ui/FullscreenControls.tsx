@@ -1,10 +1,15 @@
 import { type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native'
-import { COLORS, INDENTS } from 'shared/ui/theme'
+import { COLORS } from 'shared/ui/theme'
 import { BufferingIndicator } from './control-button/BufferingIndicator'
 import { PlayerControlButton } from './control-button/control-button'
 import { PlayerControlButtonType } from './control-button/control-button.types'
 import { getExcludedButtons } from './getExcludedButtons'
 import { type ControlsNames } from './PlayerControls/PlayerControls.types'
+
+// Wrapper margins of the fullscreen trio. Symmetric both sides of play, so the
+// prev/play gap (28 + 40 = 68) matches play/next and the trio stays centred.
+const PREV_NEXT_MARGIN = 28
+const PLAY_MARGIN = 40
 
 export const FullscreenControls = ({
   buttonSize,
@@ -99,7 +104,7 @@ const styles = StyleSheet.create({
   buttonWrapper: {
     alignItems: 'center',
     justifyContent: 'center',
-    marginHorizontal: INDENTS.high,
+    marginHorizontal: PREV_NEXT_MARGIN,
   },
   container: {
     alignItems: 'center',
@@ -109,6 +114,6 @@ const styles = StyleSheet.create({
   playButtonWrapper: {
     alignItems: 'center',
     justifyContent: 'center',
-    marginHorizontal: INDENTS.highest,
+    marginHorizontal: PLAY_MARGIN,
   },
 })

@@ -3,7 +3,7 @@ import { type ReactNode } from 'react'
 import { StyleSheet } from 'react-native'
 import { type AudioPlayerData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks'
-import { COLORS, INDENTS, LightTheme, PLAYER_ICON_ALPHA, withAlpha } from 'shared/ui/theme'
+import { COLORS, LightTheme, PLAYER_ICON_ALPHA, withAlpha } from 'shared/ui/theme'
 import { createStyles } from '../ExpandablePlayer/styles'
 import { PlayerActionsRow } from './PlayerActionsRow'
 
@@ -45,8 +45,10 @@ jest.mock('./PlayerMenuAnchor', () => {
 
 const STYLES = createStyles(LightTheme)
 const INSETS = { left: 12, right: 20 }
-const GUTTER_LEFT = INDENTS.medium + INSETS.left
-const GUTTER_RIGHT = INDENTS.medium + INSETS.right
+const PLAYER_GUTTER = 20
+const GUTTER_LEFT = PLAYER_GUTTER + INSETS.left
+const GUTTER_RIGHT = PLAYER_GUTTER + INSETS.right
+const CLUSTER_GAP = 32
 const PLAYER_ICON_WHITE = withAlpha(COLORS.white, PLAYER_ICON_ALPHA)
 
 const OPEN_PLAYLIST_LABEL = 'Открыть плейлист'
@@ -107,6 +109,18 @@ describe('<PlayerActionsRow>', () => {
     expect(row).toBeTruthy()
     expect(style?.paddingLeft).toBe(GUTTER_LEFT)
     expect(style?.paddingRight).toBe(GUTTER_RIGHT)
+  })
+
+  test('centres the three buttons as one cluster with equal gaps', async () => {
+    await renderRow()
+
+    const row = screen.root?.queryAll(
+      node => StyleSheet.flatten(node.props.style)?.paddingLeft === GUTTER_LEFT,
+    )[0]
+    const style = StyleSheet.flatten(row?.props.style)
+
+    expect(style?.justifyContent).toBe('center')
+    expect(style?.gap).toBe(CLUSTER_GAP)
   })
 
   test('registers the repeat and playlist targets and hands the menu its target id', async () => {

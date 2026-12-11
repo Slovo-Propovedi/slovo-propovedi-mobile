@@ -65,6 +65,19 @@ describe('<PlayerTrackText> sizing', () => {
 
     expect(StyleSheet.flatten(titleProps()?.style)?.fontSize).toBe(FONT_SIZES.lg)
   })
+
+  test('lets the block grow to the natural two-line height instead of capping it', async () => {
+    const { getByText } = await renderBlock(FONT_SIZES.xxl)
+
+    // The host centres the block; the block itself must not shrink to a
+    // flex-basis of 0 or clip its bottom line with a shared overflow cap.
+    const container = getByText(TITLE).parent
+    const style = StyleSheet.flatten(container?.props.style)
+
+    expect(style?.flex).toBeUndefined()
+    expect(style?.height).toBeUndefined()
+    expect(style?.overflow).not.toBe('hidden')
+  })
 })
 
 describe('<PlayerTrackText> marquee', () => {

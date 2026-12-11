@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react-native'
 import { type ReactNode } from 'react'
 import { StyleSheet } from 'react-native'
 import { renderWithProviders } from 'shared/mocks'
-import { INDENTS, LightTheme } from 'shared/ui/theme'
+import { LightTheme } from 'shared/ui/theme'
 import { createStyles } from '../ExpandablePlayer/styles'
 import { PlayerControlsRow } from './PlayerControlsRow'
 
@@ -36,8 +36,9 @@ jest.mock('./PlayerMenuAnchor', () => {
 
 const STYLES = createStyles(LightTheme)
 const INSETS = { left: 12, right: 20 }
-const GUTTER_LEFT = INDENTS.medium + INSETS.left
-const GUTTER_RIGHT = INDENTS.medium + INSETS.right
+const PLAYER_GUTTER = 20
+const GUTTER_LEFT = PLAYER_GUTTER + INSETS.left
+const GUTTER_RIGHT = PLAYER_GUTTER + INSETS.right
 
 const renderRow = () =>
   renderWithProviders(
