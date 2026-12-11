@@ -3,9 +3,11 @@ import { type SharedValue } from 'react-native-reanimated'
 import { LightTheme } from 'shared/ui/theme'
 import { createStyles } from '../ExpandablePlayer/styles'
 import { FullscreenContent } from './FullscreenContent'
+import { FullscreenSheets } from './FullscreenSheets'
 import { HeaderOverlay } from './HeaderOverlay'
 import { PlayerControlsSection } from './PlayerControlsSection'
 import { PlayerMiddleArea } from './PlayerMiddleArea'
+import { PlaylistInlineView } from './PlaylistInlineView'
 
 jest.mock('shared/ui/layout', () => ({
   useBarBottomPadding: () => 20,
@@ -16,8 +18,13 @@ jest.mock('shared/ui/layout', () => ({
 jest.mock('./HeaderOverlay', () => ({ HeaderOverlay: jest.fn(() => null) }))
 jest.mock('./PlayerMiddleArea', () => ({ PlayerMiddleArea: jest.fn(() => null) }))
 jest.mock('./PlayerControlsSection', () => ({ PlayerControlsSection: jest.fn(() => null) }))
+jest.mock('./PlaylistInlineView', () => ({ PlaylistInlineView: jest.fn(() => null) }))
 jest.mock('./PlayerEdgeFades', () => ({ PlayerEdgeFades: () => null }))
-jest.mock('./FullscreenSheets', () => ({ FullscreenSheets: () => null }))
+jest.mock('./FullscreenSheets', () => ({ FullscreenSheets: jest.fn(() => null) }))
+
+// The queue-sheet ref is gone from the fullscreen layer; the handlers contract
+// only carries the inline-list state now.
+let mockShowPlaylist = false
 
 jest.mock('./useFullscreenHandlers', () => ({
   useFullscreenHandlers: () => ({
@@ -35,7 +42,6 @@ jest.mock('./useFullscreenHandlers', () => ({
     handleTogglePlay: jest.fn(),
     isCached: false,
     playlist: { artwork: null, id: 'playlist-1', sermons: [], title: 'Плейлист' },
-    playlistSheetRef: { current: null },
     position: 0,
     seekTo: jest.fn(),
     setShowDetails: jest.fn(),
@@ -44,7 +50,7 @@ jest.mock('./useFullscreenHandlers', () => ({
     setShowSoundSettings: jest.fn(),
     showDetails: false,
     showMenu: false,
-    showPlaylist: false,
+    showPlaylist: mockShowPlaylist,
     showSoundSettings: false,
     startSeek: jest.fn(),
     stopSeek: jest.fn(),
@@ -55,19 +61,20 @@ jest.mock('./useFullscreenHandlers', () => ({
 
 jest.mock('./useFullscreenContentHandlers', () => ({
   useFullscreenContentHandlers: () => ({
-    handleClosePlaylist: jest.fn(),
+    handleBackToCover: jest.fn(),
     handleCloseSoundSettings: jest.fn(),
     handleCollapsePress: jest.fn(),
+    handleOpenDetails: jest.fn(),
+    handleOpenSoundSettings: jest.fn(),
   }),
 }))
 
 jest.mock('./usePlayerKeyboardSeek', () => ({ usePlayerKeyboardSeek: jest.fn() }))
 
 jest.mock('../../lib/getNextSermonInfo', () => ({
-  getNextSermonInfo: () => ({ hasNext: false, title: undefined }),
+  getNextSermonInfo: () => ({ hasNext: true, title: 'Следующая проповедь' }),
 }))
 
-const INSETS = { left: 24, right: 36, top: 4 }
 const PROGRESS = { value: 1 } as unknown as SharedValue<number>
 
 const renderContent = () =>
@@ -82,6 +89,7 @@ const renderContent = () =>
 
 describe('<FullscreenContent> lateral safe-area insets', () => {
   beforeEach(() => {
+    mockShowPlaylist = false
     jest.clearAllMocks()
   })
 
@@ -92,11 +100,7 @@ describe('<FullscreenContent> lateral safe-area insets', () => {
 
     expect(headerProps).toEqual(
       expect.objectContaining({
-        insets: expect.objectContaining({
-          left: INSETS.left,
-          right: INSETS.right,
-          top: INSETS.top,
-        }),
+        insets: expect.objectContaining({ left: 24, right: 36, top: 4 }),
       }),
     )
   })
@@ -107,8 +111,12 @@ describe('<FullscreenContent> lateral safe-area insets', () => {
     const middleProps = jest.mocked(PlayerMiddleArea).mock.calls[0]?.[0]
     const controlsProps = jest.mocked(PlayerControlsSection).mock.calls[0]?.[0]
 
-    expect(middleProps).toEqual(expect.objectContaining({ insets: INSETS }))
-    expect(controlsProps).toEqual(expect.objectContaining({ insets: INSETS }))
+    expect(middleProps).toEqual(
+      expect.objectContaining({ insets: { left: 24, right: 36, top: 4 } }),
+    )
+    expect(controlsProps).toEqual(
+      expect.objectContaining({ insets: { left: 24, right: 36, top: 4 } }),
+    )
   })
 
   test('threads the staged collapse styles into the header and cover groups', async () => {
@@ -119,5 +127,60 @@ describe('<FullscreenContent> lateral safe-area insets', () => {
 
     expect(headerProps?.style).toEqual(expect.any(Object))
     expect(middleProps?.artworkStyle).toEqual(expect.any(Object))
+  })
+})
+
+describe('<FullscreenContent> list mode', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+  })
+
+  test('renders the inline playlist view instead of the artwork when the queue is open', async () => {
+    mockShowPlaylist = true
+
+    await renderContent()
+
+    expect(jest.mocked(PlaylistInlineView)).toHaveBeenCalledTimes(1)
+    expect(jest.mocked(PlayerMiddleArea)).not.toHaveBeenCalled()
+  })
+
+  test('hides the next-sermon plate and flags the controls as list mode', async () => {
+    mockShowPlaylist = true
+
+    await renderContent()
+
+    expect(jest.mocked(HeaderOverlay).mock.calls[0]?.[0]).toEqual(
+      expect.objectContaining({ hasNextSermon: false }),
+    )
+    expect(jest.mocked(PlayerControlsSection).mock.calls[0]?.[0]).toEqual(
+      expect.objectContaining({ listMode: true }),
+    )
+  })
+
+  test('does not render the playlist bottom sheet in the fullscreen layer', async () => {
+    mockShowPlaylist = true
+
+    await renderContent()
+
+    const sheetsProps = jest.mocked(FullscreenSheets).mock.calls[0]?.[0]
+
+    expect(sheetsProps).toBeDefined()
+    expect(sheetsProps).not.toHaveProperty('showPlaylist')
+    expect(sheetsProps).not.toHaveProperty('playlist')
+  })
+
+  test('keeps the artwork and the next-sermon plate outside list mode', async () => {
+    mockShowPlaylist = false
+
+    await renderContent()
+
+    expect(jest.mocked(PlayerMiddleArea)).toHaveBeenCalledTimes(1)
+    expect(jest.mocked(PlaylistInlineView)).not.toHaveBeenCalled()
+    expect(jest.mocked(HeaderOverlay).mock.calls[0]?.[0]).toEqual(
+      expect.objectContaining({ hasNextSermon: true }),
+    )
+    expect(jest.mocked(PlayerControlsSection).mock.calls[0]?.[0]).toEqual(
+      expect.objectContaining({ listMode: false }),
+    )
   })
 })

@@ -7,6 +7,7 @@ import { showInfo } from 'shared/model/info-dialog'
 import { COLORS, INDENTS, LightTheme } from 'shared/ui/theme'
 import { createStyles } from '../ExpandablePlayer/styles'
 import { PlayerControlsSection } from './PlayerControlsSection'
+import { PlayerMenuAnchor } from './PlayerMenuAnchor'
 
 const NO_PLAYLIST_TITLE = 'Плейлист не выбран'
 const NO_PLAYLIST_MESSAGE = 'Эта проповедь воспроизводится без плейлиста'
@@ -34,7 +35,7 @@ jest.mock('./FullscreenDownloadProgressBar', () => ({
   FullscreenDownloadProgressBar: () => null,
 }))
 jest.mock('./PlayerControlsRow', () => ({ PlayerControlsRow: () => null }))
-jest.mock('./PlayerMenuAnchor', () => ({ PlayerMenuAnchor: () => null }))
+jest.mock('./PlayerMenuAnchor', () => ({ PlayerMenuAnchor: jest.fn(() => null) }))
 
 const AUDIO: AudioPlayerData = {
   artist: 'Автор',
@@ -62,6 +63,7 @@ const renderSection = (
   insets: { left: number; right: number },
   playlist: PlaylistData = PLAYLIST,
   onOpenPlaylist: () => void = jest.fn(),
+  listMode = false,
 ) =>
   renderWithProviders(
     <PlayerControlsSection
@@ -72,6 +74,7 @@ const renderSection = (
       isCached={false}
       showMenu={false}
       seekTo={jest.fn()}
+      listMode={listMode}
       playlist={playlist}
       visualState='cloud'
       stopSeek={jest.fn()}
@@ -138,5 +141,25 @@ describe('<PlayerControlsSection> playlist button', () => {
 
     expect(onOpenPlaylist).toHaveBeenCalledTimes(1)
     expect(mockedShowInfo).not.toHaveBeenCalled()
+  })
+})
+
+describe('<PlayerControlsSection> list mode', () => {
+  const insets = { left: 0, right: 0 }
+
+  beforeEach(() => {
+    jest.clearAllMocks()
+  })
+
+  test('keeps the song-menu anchor in the actions row outside list mode', async () => {
+    await renderSection(insets, PLAYLIST, jest.fn(), false)
+
+    expect(jest.mocked(PlayerMenuAnchor)).toHaveBeenCalledTimes(1)
+  })
+
+  test('drops the actions row in list mode', async () => {
+    await renderSection(insets, PLAYLIST, jest.fn(), true)
+
+    expect(jest.mocked(PlayerMenuAnchor)).not.toHaveBeenCalled()
   })
 })

@@ -1,5 +1,4 @@
 import { useAtom } from '@reatom/npm-react'
-import { useRef } from 'react'
 import {
   currentAudioAtom,
   currentPlaylistAtom,
@@ -9,7 +8,6 @@ import {
   usePlayer,
   useSeekControls,
 } from 'entities/player'
-import type BottomSheet from '@gorhom/bottom-sheet'
 import { useAudioCacheState } from './useAudioCacheState'
 import { useCollapseCascade } from './useCollapseCascade'
 import { useFullscreenTourActions } from './useFullscreenTourActions'
@@ -34,7 +32,6 @@ export const useFullscreenHandlers = () => {
     showPlaylist,
     showSoundSettings,
   } = useCollapseCascade()
-  const playlistSheetRef = useRef<BottomSheet>(null)
 
   useFullscreenTourActions({ setMenuView, setShowDetails, setShowMenu, setShowSoundSettings })
 
@@ -52,7 +49,6 @@ export const useFullscreenHandlers = () => {
     isCached,
     isQueued,
     playlist,
-    playlistSheetRef,
     position,
     seekTo,
     setShowDetails,
@@ -69,3 +65,5 @@ export const useFullscreenHandlers = () => {
     visualState,
   }
 }
+
+export type FullscreenHandlers = ReturnType<typeof useFullscreenHandlers>

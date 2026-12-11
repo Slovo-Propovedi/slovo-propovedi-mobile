@@ -1,22 +1,12 @@
 import { useCallback, useMemo } from 'react'
 import { View } from 'react-native'
 import { type PlaylistData } from 'entities/playlist'
-import { type AudioPlayerData, formatSermonReference } from 'entities/sermon'
-import { type SermonShape } from 'shared/model'
+import { type AudioPlayerData } from 'entities/sermon'
+import { buildPlaylistTrackRows, type TrackListItemData } from './buildPlaylistTrackRows'
 import { type createStyles, PLAYLIST_SHEET_ROW_STRIDE } from './PlaylistBottomSheet.styles'
 import { PlaylistSheetRow } from './PlaylistSheetRow'
 import { useScrollGuarantee } from './useScrollGuarantee'
 import { useSheetMenuActions } from './useSheetMenuActions'
-
-export interface TrackListItemData {
-  artwork?: null | string
-  blurhash?: null | string
-  id: string
-  sermon: SermonShape
-  subtitle?: string
-  title: string
-  url?: string
-}
 
 interface UsePlaylistSheetListParams {
   cacheTrigger: number
@@ -48,20 +38,7 @@ export const usePlaylistSheetList = ({
   styles,
 }: UsePlaylistSheetListParams) => {
   const tracksListData = useMemo<TrackListItemData[]>(
-    () =>
-      playlist.sermons.map(sermon => ({
-        artwork: playlist.artwork,
-        blurhash: playlist.cover?.blurhash ?? null,
-        id: sermon.id,
-        sermon,
-        subtitle: formatSermonReference({
-          book: sermon.book,
-          chapter: sermon.chapter,
-          verse: sermon.verse,
-        }),
-        title: sermon.title,
-        url: sermon.audioUrl ?? undefined,
-      })),
+    () => buildPlaylistTrackRows(playlist),
     [playlist],
   )
   const { footerHeight, handleContentSizeChange, handleWrapperLayout, maxListHeight, wrapperRef } =

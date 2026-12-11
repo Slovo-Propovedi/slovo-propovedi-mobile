@@ -21,6 +21,7 @@ export const PlayerControlsSection = ({
   duration,
   insets,
   isCached,
+  listMode = false,
   onAddToPlaylist,
   onOpenPlaylist,
   onOpenSoundSettings,
@@ -40,6 +41,8 @@ export const PlayerControlsSection = ({
   duration: number
   insets: { left: number; right: number }
   isCached: boolean
+  /** Inline queue mode: the track row and actions row move to the queue surface. */
+  listMode?: boolean
   onAddToPlaylist?: (sermon: AudioPlayerData) => void
   onOpenPlaylist: () => void
   onOpenSoundSettings: () => void
@@ -71,18 +74,20 @@ export const PlayerControlsSection = ({
         },
       ]}
     >
-      <View style={styles.trackInfoRow}>
-        <View style={styles.trackInfoTextContainer}>
-          <MovingText
-            autoStart
-            centerWhenStatic
-            text={audio.title || ''}
-            style={styles.trackTitle}
-          />
-          <Text style={styles.artistName}>{subtitle}</Text>
+      {!listMode && (
+        <View style={styles.trackInfoRow}>
+          <View style={styles.trackInfoTextContainer}>
+            <MovingText
+              autoStart
+              centerWhenStatic
+              text={audio.title || ''}
+              style={styles.trackTitle}
+            />
+            <Text style={styles.artistName}>{subtitle}</Text>
+          </View>
+          <PlayerFavoriteButtons audio={audio} styles={styles} onAddToPlaylist={onAddToPlaylist} />
         </View>
-        <PlayerFavoriteButtons audio={audio} styles={styles} onAddToPlaylist={onAddToPlaylist} />
-      </View>
+      )}
       <View style={styles.progressRow}>
         <Text style={styles.timeText}>
           {millisToMinutesAndSeconds(previewPosition ?? position)}
@@ -102,19 +107,21 @@ export const PlayerControlsSection = ({
       <View style={styles.controlsArea}>
         <BoundaryHint styles={styles} />
         <PlayerControlsRow styles={styles} stopSeek={stopSeek} startSeek={startSeek} />
-        <PlayerActionsRow
-          audio={audio}
-          styles={styles}
-          isCached={isCached}
-          showMenu={showMenu}
-          visualState={visualState}
-          setShowMenu={setShowMenu}
-          onShowDetails={onShowDetails}
-          onToggleCache={onToggleCache}
-          onOpenPlaylist={onOpenPlaylist}
-          canOpenPlaylist={canOpenPlaylist}
-          onOpenSoundSettings={onOpenSoundSettings}
-        />
+        {!listMode && (
+          <PlayerActionsRow
+            audio={audio}
+            styles={styles}
+            isCached={isCached}
+            showMenu={showMenu}
+            visualState={visualState}
+            setShowMenu={setShowMenu}
+            onShowDetails={onShowDetails}
+            onToggleCache={onToggleCache}
+            onOpenPlaylist={onOpenPlaylist}
+            canOpenPlaylist={canOpenPlaylist}
+            onOpenSoundSettings={onOpenSoundSettings}
+          />
+        )}
       </View>
     </View>
   )

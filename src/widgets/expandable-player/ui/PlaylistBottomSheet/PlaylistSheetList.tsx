@@ -4,9 +4,10 @@ import { View } from 'react-native'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { TracksListSkeleton } from 'entities/track-list'
+import { type TrackListItemData } from './buildPlaylistTrackRows'
 import { type createStyles } from './PlaylistBottomSheet.styles'
 import { ScrollableSheetList } from './ScrollableSheetList'
-import { type TrackListItemData, usePlaylistSheetList } from './usePlaylistSheetList'
+import { usePlaylistSheetList } from './usePlaylistSheetList'
 
 const SKELETON_ROWS_COUNT = 8
 
