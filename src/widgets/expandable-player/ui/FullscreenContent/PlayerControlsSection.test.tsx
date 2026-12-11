@@ -7,8 +7,16 @@ import { type AudioPlayerData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks'
 import { showInfo } from 'shared/model/info-dialog'
 import { getGlassFill } from 'shared/ui/glass/glass'
-import { COLORS, INDENTS, LightTheme, RADIUSES } from 'shared/ui/theme'
+import {
+  COLORS,
+  INDENTS,
+  LightTheme,
+  PLAYER_ICON_ALPHA,
+  RADIUSES,
+  withAlpha,
+} from 'shared/ui/theme'
 import { createStyles } from '../ExpandablePlayer/styles'
+import { expandedControlsStyles } from './expandedControlsStyles'
 import { PlayerControlsSection } from './PlayerControlsSection'
 import { PlayerMenuAnchor } from './PlayerMenuAnchor'
 
@@ -18,6 +26,7 @@ const OPEN_PLAYLIST_LABEL = 'Открыть плейлист'
 const BACK_TO_COVER_LABEL = 'Показать обложку'
 const COVER_PRIMARY = '#445566'
 const DARKENED_COVER_PRIMARY = '#33404d'
+const PLAYER_ICON_WHITE = withAlpha(COLORS.white, PLAYER_ICON_ALPHA)
 const CIRCLE_SIZE = 50
 
 jest.mock('shared/model/info-dialog', () => ({ showInfo: jest.fn() }))
@@ -42,9 +51,7 @@ jest.mock('entities/player', () => ({
   PlayerRepeatToggle: jest.fn(() => null),
 }))
 jest.mock('./BoundaryHint', () => ({ BoundaryHint: () => null }))
-jest.mock('./FullscreenDownloadProgressBar', () => ({
-  FullscreenDownloadProgressBar: () => null,
-}))
+jest.mock('./PlayerProgressSection', () => ({ PlayerProgressSection: () => null }))
 jest.mock('./PlayerControlsRow', () => ({ PlayerControlsRow: () => null }))
 jest.mock('./PlayerMenuAnchor', () => ({ PlayerMenuAnchor: jest.fn(() => null) }))
 
@@ -163,6 +170,12 @@ describe('<PlayerControlsSection> playlist button', () => {
     expect(onOpenPlaylist).toHaveBeenCalledTimes(1)
     expect(mockedShowInfo).not.toHaveBeenCalled()
   })
+
+  test('paints the playlist glyph with the translucent player white', () => {
+    const controlIcon = StyleSheet.flatten(expandedControlsStyles.controlIcon)
+
+    expect(controlIcon?.color).toBe(PLAYER_ICON_WHITE)
+  })
 })
 
 describe('<PlayerControlsSection> list mode', () => {
@@ -201,6 +214,14 @@ describe('<PlayerControlsSection> list mode', () => {
     await renderSection(insets, PLAYLIST, jest.fn(), true, true)
 
     expect(screen.getByText(AUDIO.title)).toBeTruthy()
+  })
+
+  test('tints the repeat glyph with the translucent player white', async () => {
+    await renderSection(insets, PLAYLIST)
+
+    expect(jest.mocked(PlayerRepeatToggle).mock.calls[0]?.[0]).toMatchObject({
+      inactiveColor: PLAYER_ICON_WHITE,
+    })
   })
 
   test('labels the playlist button as back-to-cover in list mode', async () => {
@@ -244,7 +265,9 @@ describe('<PlayerControlsSection> list mode', () => {
       ),
     ).toHaveLength(0)
     expect(
-      screen.root?.queryAll(node => StyleSheet.flatten(node.props.style)?.color === '#fff'),
+      screen.root?.queryAll(
+        node => StyleSheet.flatten(node.props.style)?.color === PLAYER_ICON_WHITE,
+      ),
     ).toHaveLength(1)
   })
 })

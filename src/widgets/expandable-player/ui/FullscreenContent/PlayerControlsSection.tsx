@@ -1,18 +1,16 @@
-import { useState } from 'react'
-import { Text, View } from 'react-native'
+import { View } from 'react-native'
 import { type SharedValue } from 'react-native-reanimated'
 import { type TrackCacheVisualState } from 'entities/offline-cache'
 import { isSyntheticPlaylist } from 'entities/player'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
-import { millisToMinutesAndSeconds } from 'shared/lib/player'
 import { useBarBottomPadding } from 'shared/ui/layout'
 import { INDENTS } from 'shared/ui/theme'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { BoundaryHint } from './BoundaryHint'
-import { FullscreenDownloadProgressBar } from './FullscreenDownloadProgressBar'
 import { PlayerActionsRow } from './PlayerActionsRow'
 import { PlayerControlsRow } from './PlayerControlsRow'
+import { PlayerProgressSection } from './PlayerProgressSection'
 import { TrackInfoRow } from './TrackInfoRow'
 
 export const PlayerControlsSection = ({
@@ -67,7 +65,6 @@ export const PlayerControlsSection = ({
   // In list mode the button turns the queue back into the cover, so it stays
   // enabled even for a synthetic context that has no playlist to open.
   const canOpenPlaylist = listMode || !isSyntheticPlaylist(playlist, audio.id)
-  const [previewPosition, setPreviewPosition] = useState<null | number>(null)
 
   return (
     <View
@@ -90,22 +87,13 @@ export const PlayerControlsSection = ({
           onAddToPlaylist={onAddToPlaylist}
         />
       )}
-      <View style={styles.progressRow}>
-        <Text style={styles.timeText}>
-          {millisToMinutesAndSeconds(previewPosition ?? position)}
-        </Text>
-        <View style={styles.progressBarContainer}>
-          <FullscreenDownloadProgressBar
-            hideTime
-            duration={duration}
-            position={position}
-            audioUrl={audio.audioUrl}
-            onSeek={p => void seekTo(p)}
-            onPreviewChange={setPreviewPosition}
-          />
-        </View>
-        <Text style={styles.timeText}>{millisToMinutesAndSeconds(duration)}</Text>
-      </View>
+      <PlayerProgressSection
+        audio={audio}
+        seekTo={seekTo}
+        styles={styles}
+        duration={duration}
+        position={position}
+      />
       <View style={styles.controlsArea}>
         <BoundaryHint styles={styles} />
         <PlayerControlsRow styles={styles} stopSeek={stopSeek} startSeek={startSeek} />

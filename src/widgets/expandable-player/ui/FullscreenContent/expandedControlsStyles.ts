@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native'
 import { APP_MAX_CONTENT_WIDTH } from 'shared/ui/layout'
-import { COLORS, FONT_SIZES, INDENTS } from 'shared/ui/theme'
+import { COLORS, FONT_SIZES, INDENTS, PLAYER_ICON_ALPHA, withAlpha } from 'shared/ui/theme'
 import { PLAYLIST_TOGGLE_SIZE } from './playlistToggleStyles'
 
 // Base offsets of the edge controls. The applied safe-area inset is added on
@@ -37,7 +37,7 @@ export const expandedControlsStyles = StyleSheet.create({
   },
 
   controlIcon: {
-    color: '#fff',
+    color: withAlpha(COLORS.white, PLAYER_ICON_ALPHA),
     fontSize: FONT_SIZES.xxl,
   },
 
@@ -88,21 +88,11 @@ export const expandedControlsStyles = StyleSheet.create({
   },
 
   menuIcon: {
-    // Same white as the neighboring fullscreen controls (close/transport/stop):
-    // the trigger must not read as disabled against the dark player backdrop.
-    color: '#fff',
+    // Same translucent player white as the neighboring fullscreen controls
+    // (close/stop/transport keep their own tint): the trigger must not read as
+    // disabled against the dark player backdrop.
+    color: withAlpha(COLORS.white, PLAYER_ICON_ALPHA),
     fontSize: FONT_SIZES.lg,
-  },
-
-  progressBarContainer: {
-    flex: 1,
-    marginHorizontal: INDENTS.low,
-  },
-
-  progressRow: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    marginBottom: INDENTS.high,
   },
 
   sideControl: {

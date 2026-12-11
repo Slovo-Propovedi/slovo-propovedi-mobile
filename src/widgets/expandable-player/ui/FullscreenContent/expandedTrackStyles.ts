@@ -1,5 +1,12 @@
 import { StyleSheet } from 'react-native'
-import { FONT_SIZES, INDENTS, RADIUSES } from 'shared/ui/theme'
+import {
+  COLORS,
+  FONT_SIZES,
+  INDENTS,
+  PLAYER_SUBTITLE_ALPHA,
+  RADIUSES,
+  withAlpha,
+} from 'shared/ui/theme'
 
 // Horizontal inset so the pill never slides under the 48×48 close button
 // (expandedControlsStyles.closeButton) or the always-on 48×48 help button that
@@ -9,7 +16,7 @@ export const NEXT_SERMON_HORIZONTAL_SAFE_AREA = INDENTS.medium + 48 + INDENTS.me
 
 export const expandedTrackStyles = StyleSheet.create({
   artistName: {
-    color: '#9ca3af',
+    color: withAlpha(COLORS.white, PLAYER_SUBTITLE_ALPHA),
     fontSize: FONT_SIZES.lg,
     marginTop: INDENTS.low,
     textAlign: 'center',

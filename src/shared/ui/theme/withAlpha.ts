@@ -67,7 +67,9 @@ const parseColor = (color: ColorValue): null | Rgba => {
  * @param color - Any theme color value.
  * @param alpha - Target opacity in the 0..1 range.
  */
-export const withAlpha = (color: ColorValue, alpha: number): ColorValue => {
+export function withAlpha(color: string, alpha: number): string
+export function withAlpha(color: ColorValue, alpha: number): ColorValue
+export function withAlpha(color: ColorValue, alpha: number): ColorValue {
   const rgba = parseColor(color)
 
   if (!rgba) return color

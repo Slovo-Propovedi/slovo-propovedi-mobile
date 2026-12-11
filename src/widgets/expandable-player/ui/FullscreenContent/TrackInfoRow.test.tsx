@@ -1,9 +1,10 @@
 import { render } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
 import * as Reanimated from 'react-native-reanimated'
 import { type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
-import { LightTheme } from 'shared/ui/theme'
+import { COLORS, LightTheme, PLAYER_SUBTITLE_ALPHA, withAlpha } from 'shared/ui/theme'
 import { createStyles } from '../ExpandablePlayer/styles'
 import { TrackInfoRow } from './TrackInfoRow'
 
@@ -101,6 +102,15 @@ describe('<TrackInfoRow>', () => {
 
     expect(result.getByText(AUDIO.title)).toBeTruthy()
     expect(result.getByText(PLAYLIST.title)).toBeTruthy()
+  })
+
+  test('paints the subtitle translucent white instead of the muted gray', async () => {
+    const { result } = await renderRow()
+    const subtitle = result.getByText(PLAYLIST.title)
+
+    expect(StyleSheet.flatten(subtitle.props.style)?.color).toBe(
+      withAlpha(COLORS.white, PLAYER_SUBTITLE_ALPHA),
+    )
   })
 
   test('stays opaque and in place while the artwork is large', async () => {

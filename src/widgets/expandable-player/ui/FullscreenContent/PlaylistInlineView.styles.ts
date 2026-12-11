@@ -1,6 +1,13 @@
 import { StyleSheet } from 'react-native'
 import { TRACK_LIST_ITEM_SIZES } from 'entities/track-list'
-import { FONT_SIZES, INDENTS, MIN_TOUCH_TARGET, RADIUSES } from 'shared/ui/theme'
+import {
+  FONT_SIZES,
+  INDENTS,
+  MIN_TOUCH_TARGET,
+  PLAYER_SUBTITLE_ALPHA,
+  RADIUSES,
+  withAlpha,
+} from 'shared/ui/theme'
 import { headerControlTop } from './expandedControlsStyles'
 
 const COMPACT_COVER_SIZE = 64
@@ -18,7 +25,6 @@ export const PLAYLIST_INLINE_FADE_ZONE = 80
 // White on the artwork-derived fullscreen backdrop (the player never follows the
 // light theme here).
 const PLAYER_TEXT = '#fff'
-const PLAYER_MUTED_TEXT = '#9ca3af'
 
 // Square slot of the compact cover inside the middle area. Shared by the row's
 // layout and the morph's fallback geometry, so the shared artwork lands on the
@@ -46,7 +52,7 @@ export const playlistInlineStyles = StyleSheet.create({
     marginBottom: INDENTS.medium,
   },
   compactSubtitle: {
-    color: PLAYER_MUTED_TEXT,
+    color: withAlpha(PLAYER_TEXT, PLAYER_SUBTITLE_ALPHA),
     fontSize: FONT_SIZES.sm,
     marginTop: INDENTS.lowest,
   },

@@ -2,7 +2,7 @@ import { type StyleProp, StyleSheet, type ViewStyle } from 'react-native'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
-import { LightTheme, RADIUSES } from 'shared/ui/theme'
+import { COLORS, LightTheme, PLAYER_SUBTITLE_ALPHA, RADIUSES, withAlpha } from 'shared/ui/theme'
 import { createStyles } from '../ExpandablePlayer/styles'
 import { CompactPlaylistCoverRow } from './CompactPlaylistCoverRow'
 
@@ -80,6 +80,14 @@ describe('<CompactPlaylistCoverRow>', () => {
 
     expect(getByText(AUDIO.title)).toBeTruthy()
     expect(getByText(PLAYLIST.title)).toBeTruthy()
+  })
+
+  test('paints the compact subtitle translucent white instead of the muted gray', async () => {
+    const { getByText } = await renderRow()
+
+    expect(StyleSheet.flatten(getByText(PLAYLIST.title).props.style)?.color).toBe(
+      withAlpha(COLORS.white, PLAYER_SUBTITLE_ALPHA),
+    )
   })
 
   test('renders the favorite and add-to-playlist buttons', async () => {

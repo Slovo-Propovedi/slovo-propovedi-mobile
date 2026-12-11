@@ -1,7 +1,7 @@
 import { type StyleProp, Text, View, type ViewStyle } from 'react-native'
 import { millisToMinutesAndSeconds } from 'shared/lib/player'
 import { useTheme } from 'shared/ui/theme'
-import { createProgressBarStyles, THUMB_SIZE } from './PlayerProgressBar.styles'
+import { createProgressBarStyles } from './PlayerProgressBar.styles'
 import { useProgressPanResponder } from './useProgressPanResponder'
 import { useSeekHandling } from './useSeekHandling'
 
@@ -27,15 +27,12 @@ export const PlayerProgressBar = ({
 
   const { isDragging, onSeekCancel, onSeekEnd, onSeekStart, onSeekUpdate, previewPosition } =
     useSeekHandling(position, onSeek, onPreviewChange)
-  const { containerRef, handleLayout, panResponder, trackWidth } = useProgressPanResponder(
-    duration,
-    {
-      onSeekCancel,
-      onSeekEnd,
-      onSeekStart,
-      onSeekUpdate,
-    },
-  )
+  const { containerRef, handleLayout, panResponder } = useProgressPanResponder(duration, {
+    onSeekCancel,
+    onSeekEnd,
+    onSeekStart,
+    onSeekUpdate,
+  })
 
   const displayPosition = isDragging ? previewPosition : position
   const progress = Math.max(0, Math.min(1, duration > 0 ? displayPosition / duration : 0))
@@ -51,7 +48,6 @@ export const PlayerProgressBar = ({
         hitSlop={{ bottom: 20, left: 0, right: 0, top: 20 }}
       >
         <View style={progressBarStyles.track}>
-          <View style={progressBarStyles.trackBackground} />
           <View
             style={[
               progressBarStyles.downloadProgress,
@@ -59,9 +55,6 @@ export const PlayerProgressBar = ({
             ]}
           />
           <View style={[progressBarStyles.progress, { width: `${progress * 100}%` }]} />
-          <View
-            style={[progressBarStyles.thumb, { left: progress * trackWidth - THUMB_SIZE / 2 }]}
-          />
         </View>
       </View>
       {!hideTime && (

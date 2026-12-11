@@ -5,6 +5,7 @@ import { type TrackCacheVisualState } from 'entities/offline-cache'
 import { PlayerRepeatToggle } from 'entities/player'
 import { type AudioPlayerData } from 'entities/sermon'
 import { IconButton } from 'shared/ui/icon-button'
+import { COLORS, PLAYER_ICON_ALPHA, withAlpha } from 'shared/ui/theme'
 import { darkenHex } from '../../lib/darkenHex'
 import { showNoPlaylistInfo } from '../../lib/noPlaylistInfo'
 import { useRestrictedCursor } from '../../lib/useRestrictedCursor'
@@ -76,7 +77,10 @@ export const PlayerActionsRow = ({
   return (
     <View style={styles.actionsRow}>
       <OnboardingTarget id='player-fullscreen.repeat'>
-        <PlayerRepeatToggle style={styles.sideControl} />
+        <PlayerRepeatToggle
+          style={styles.sideControl}
+          inactiveColor={withAlpha(COLORS.white, PLAYER_ICON_ALPHA)}
+        />
       </OnboardingTarget>
       <OnboardingTarget id='player-fullscreen.playlist'>
         <IconButton

@@ -1,0 +1,117 @@
+import { act, fireEvent, screen } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
+import { type AudioPlayerData } from 'entities/sermon'
+import { renderWithProviders } from 'shared/mocks'
+import { LightTheme } from 'shared/ui/theme'
+import { createStyles } from '../ExpandablePlayer/styles'
+import { PlayerProgressSection } from './PlayerProgressSection'
+
+jest.mock('./FullscreenDownloadProgressBar', () => {
+  const { Pressable, Text } = jest.requireActual('react-native')
+
+  return {
+    FullscreenDownloadProgressBar: ({
+      onPreviewChange,
+    }: {
+      onPreviewChange?: (position: null | number) => void
+    }) => (
+      <Pressable accessibilityLabel='Перетащить полосу' onPress={() => onPreviewChange?.(5000)}>
+        <Text>progress-bar</Text>
+      </Pressable>
+    ),
+  }
+})
+
+const AUDIO: AudioPlayerData = {
+  artist: 'Автор',
+  artwork: null,
+  audioUrl: 'https://example.com/audio.mp3',
+  id: 'sermon-1',
+  title: 'Тестовая проповедь',
+}
+
+const DURATION = 192_000
+const POSITION = 1000
+const ELAPSED_TIME = '0:01'
+const REMAINING_TIME = '−3:11'
+const DURATION_TIME = '3:12'
+const SHOW_REMAINING_LABEL = 'Показать оставшееся время'
+const SHOW_ELAPSED_LABEL = 'Показать прошедшее время'
+const PREVIEW_TARGET_LABEL = 'Перетащить полосу'
+
+const renderSection = (position = POSITION) =>
+  renderWithProviders(
+    <PlayerProgressSection
+      audio={AUDIO}
+      seekTo={jest.fn()}
+      position={position}
+      duration={DURATION}
+      styles={createStyles(LightTheme)}
+    />,
+  )
+
+const press = async (element: Parameters<typeof fireEvent.press>[0]) => {
+  await act(async () => {
+    fireEvent.press(element)
+  })
+}
+
+describe('<PlayerProgressSection> layout', () => {
+  test('renders the progress bar above the time row', async () => {
+    await renderSection()
+
+    const barSlot = screen.getByTestId('player-progress-bar-slot')
+    const timeRow = screen.getByTestId('player-progress-time-row')
+    const parent = barSlot.parent
+
+    expect(parent).toBe(timeRow.parent)
+
+    const siblings = parent?.children ?? []
+    expect(siblings.indexOf(barSlot)).toBeLessThan(siblings.indexOf(timeRow))
+    expect(StyleSheet.flatten(parent?.props.style)?.flexDirection ?? 'column').toBe('column')
+  })
+
+  test('shows the elapsed time on the left and the duration on the right', async () => {
+    await renderSection()
+
+    expect(screen.getByText(ELAPSED_TIME)).toBeTruthy()
+    expect(screen.getByText(DURATION_TIME)).toBeTruthy()
+  })
+})
+
+describe('<PlayerProgressSection> remaining toggle', () => {
+  test('flips the left label to the time remaining and back', async () => {
+    await renderSection()
+
+    await press(screen.getByRole('button', { name: SHOW_REMAINING_LABEL }))
+
+    expect(screen.getByText(REMAINING_TIME)).toBeTruthy()
+    expect(screen.queryByText(ELAPSED_TIME)).toBeNull()
+    expect(screen.getByText(DURATION_TIME)).toBeTruthy()
+
+    await press(screen.getByRole('button', { name: SHOW_ELAPSED_LABEL }))
+
+    expect(screen.getByText(ELAPSED_TIME)).toBeTruthy()
+    expect(screen.queryByText(REMAINING_TIME)).toBeNull()
+  })
+})
+
+describe('<PlayerProgressSection> drag preview', () => {
+  test('keeps the previewed position on the elapsed label', async () => {
+    await renderSection()
+
+    await press(screen.getByLabelText(PREVIEW_TARGET_LABEL))
+
+    expect(screen.getByText('0:05')).toBeTruthy()
+    expect(screen.queryByText(ELAPSED_TIME)).toBeNull()
+  })
+
+  test('keeps the previewed position on the remaining label', async () => {
+    await renderSection()
+
+    await press(screen.getByRole('button', { name: SHOW_REMAINING_LABEL }))
+    await press(screen.getByLabelText(PREVIEW_TARGET_LABEL))
+
+    expect(screen.getByText('−3:07')).toBeTruthy()
+  })
+})

@@ -8,6 +8,7 @@ import { myPlaylistsAtom } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { mockMeasureInWindow } from 'shared/mocks/measure'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
+import { COLORS, PLAYER_ICON_ALPHA, withAlpha } from 'shared/ui/theme'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { expandedControlsStyles } from './expandedControlsStyles'
 import { PlayerMenuAnchor } from './PlayerMenuAnchor'
@@ -332,6 +333,6 @@ describe('<PlayerMenuAnchor> menu icon', () => {
     const controlIcon = StyleSheet.flatten(expandedControlsStyles.controlIcon)
 
     expect(menuIcon?.color).toBe(controlIcon?.color)
-    expect(menuIcon?.color).toBe('#fff')
+    expect(menuIcon?.color).toBe(withAlpha(COLORS.white, PLAYER_ICON_ALPHA))
   })
 })
