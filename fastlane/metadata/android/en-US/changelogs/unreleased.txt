@@ -16,4 +16,4 @@ Repeat+menu in 2nd row; edges level
 
 Collapse with queue; synced marquee
 
-Big cover; no art flash
+Big cover; no art flash; text runs
