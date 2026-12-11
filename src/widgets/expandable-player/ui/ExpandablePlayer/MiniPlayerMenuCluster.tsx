@@ -1,8 +1,8 @@
 import { Entypo, Ionicons } from '@expo/vector-icons'
-import { useAtom } from '@reatom/npm-react'
+import { useAction, useAtom } from '@reatom/npm-react'
 import { View } from 'react-native'
 import { UNAVAILABLE_TAB_MESSAGE, UNAVAILABLE_TAB_TITLE } from 'widgets/tab-bar/ui/useTabPress'
-import { isSyntheticPlaylist } from 'entities/player'
+import { isSyntheticPlaylist, openPlayerSheetAction } from 'entities/player'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { showInfo } from 'shared/model/info-dialog'
@@ -21,8 +21,9 @@ const OPEN_PLAYLIST_LABEL = 'Открыть плейлист'
 /**
  * Right cluster of the wide pill: the ⋯ menu, the dimmed text-sermon
  * placeholder whose tap opens the «Coming soon» info dialog, and the queue
- * burger, always in that order. The burger opens the shared queue sheet while
- * the pill stays collapsed — the collapsed sheet host draws above the pill layer.
+ * burger, always in that order. The burger expands the player with the inline
+ * queue already open — the same expansion the pill tap performs, plus the
+ * `showPlaylistAtom` flag the fullscreen content renders as list mode.
  * @param root0 - Cluster props.
  * @param root0.audio - Current sermon (menu source).
  * @param root0.playlist - Current playlist context, if known.
@@ -38,8 +39,14 @@ export const MiniPlayerMenuCluster = ({
   styles: ReturnType<typeof createWideMiniStyles>
 }) => {
   const [, setShowPlaylist] = useAtom(showPlaylistAtom)
+  const openPlayerSheet = useAction(openPlayerSheetAction)
   const canOpenPlaylist = !isSyntheticPlaylist(playlist ?? null, audio.id)
   const restrictedCursorRef = useRestrictedCursor(!canOpenPlaylist)
+
+  const handleOpenPlaylist = () => {
+    void openPlayerSheet()
+    setShowPlaylist(true)
+  }
 
   return (
     <View style={styles.rightCluster}>
@@ -56,8 +63,8 @@ export const MiniPlayerMenuCluster = ({
         style={styles.iconButton}
         hitSlop={MINI_PLAY_HIT_SLOP}
         accessibilityLabel={OPEN_PLAYLIST_LABEL}
+        onPress={canOpenPlaylist ? handleOpenPlaylist : showNoPlaylistInfo}
         accessibilityState={canOpenPlaylist ? undefined : { disabled: true }}
-        onPress={canOpenPlaylist ? () => setShowPlaylist(true) : showNoPlaylistInfo}
         Icon={
           <Entypo
             name='list'

@@ -1,5 +1,5 @@
 import { type StyleProp } from 'react-native'
-import { type PlaylistMenuSlot } from '../PlaylistBottomSheet/PlaylistBottomSheet'
+import { type PlaylistMenuSlot } from '../../model/PlaylistMenuSlot'
 import { type NonGeometricStyle } from './ContainerViewProps'
 
 /**

@@ -1,8 +1,8 @@
 import { type ViewStyle } from 'react-native'
 import { type AnimatedStyle, type SharedValue } from 'react-native-reanimated'
 import { type AudioPlayerData } from 'entities/sermon'
+import { type PlaylistMenuSlot } from '../../model/PlaylistMenuSlot'
 import { type createStyles } from '../ExpandablePlayer/styles'
-import { type PlaylistMenuSlot } from '../PlaylistBottomSheet/PlaylistBottomSheet'
 
 /**
  * Props of the fullscreen player content layer.

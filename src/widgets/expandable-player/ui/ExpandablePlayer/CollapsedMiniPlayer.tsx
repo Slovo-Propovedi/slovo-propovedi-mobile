@@ -14,10 +14,8 @@ import { MINI_PILL_TUCK_DISTANCE } from '../../lib/getMiniPlayerGeometry'
 import { useMiniPillShiftTranslateY } from '../../lib/useMiniPillShiftTranslateY'
 import { useMiniPillFade } from '../../model/useMiniPillFade'
 import { useMiniPlayerMount } from '../../model/useMiniPlayerMount'
-import { type PlaylistMenuSlot } from '../PlaylistBottomSheet/PlaylistBottomSheet'
 import { miniLayerStyle } from './commonStyles'
 import { MiniPlayer } from './MiniPlayer'
-import { MiniPlayerSheetHost } from './MiniPlayerSheetHost'
 import { createMiniStyles } from './miniStyles'
 
 /**
@@ -37,7 +35,6 @@ import { createMiniStyles } from './miniStyles'
  * @param root0.onPress - Tap handler that expands the player.
  * @param root0.playing - Whether playback is active.
  * @param root0.playlist - Current playlist, if any.
- * @param root0.playlistMenuComponent - Queue-sheet header menu injected by the app.
  * @param root0.tabBarHeight - Measured height of the floating tab row.
  */
 export const CollapsedMiniPlayer = ({
@@ -54,7 +51,6 @@ export const CollapsedMiniPlayer = ({
   onPress,
   playing,
   playlist,
-  playlistMenuComponent,
   tabBarHeight,
 }: {
   audio: AudioPlayerData
@@ -70,7 +66,6 @@ export const CollapsedMiniPlayer = ({
   onPress: () => void
   playing: boolean
   playlist: null | PlaylistData
-  playlistMenuComponent?: PlaylistMenuSlot
   tabBarHeight: number
 }) => {
   const miniTargetRef = useOnboardingTargetRef('player.mini')
@@ -124,7 +119,6 @@ export const CollapsedMiniPlayer = ({
         currentTheme={currentTheme}
         miniBarRestingStyle={miniBarRestingStyle}
       />
-      <MiniPlayerSheetHost playlist={playlist} playlistMenuComponent={playlistMenuComponent} />
     </Animated.View>
   )
 }

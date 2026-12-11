@@ -7,8 +7,7 @@ const COMPACT_COVER_SIZE = 64
 
 // Fixed metrics of the inline queue. The list is borderless: there is no
 // divider block, so the row stride is the row height alone (album art plus the
-// item container's vertical padding). PlaylistBottomSheet.styles.ts keeps its
-// own divider-inclusive stride — the sheet still exists for the collapsed player.
+// item container's vertical padding).
 export const PLAYLIST_INLINE_ROW_STRIDE = TRACK_LIST_ITEM_SIZES.albumArtSize + INDENTS.middle * 2
 
 // White on the artwork-derived fullscreen backdrop (the player never follows the

@@ -1,7 +1,7 @@
 import { memo } from 'react'
 import { Text, View } from 'react-native'
 import { type PlaylistData } from 'entities/playlist'
-import { type PlaylistMenuSlot } from '../PlaylistBottomSheet/PlaylistBottomSheet'
+import { type PlaylistMenuSlot } from '../../model/PlaylistMenuSlot'
 import { playlistInlineStyles } from './PlaylistInlineView.styles'
 
 /**

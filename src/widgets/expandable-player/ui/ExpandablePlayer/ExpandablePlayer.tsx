@@ -99,7 +99,6 @@ export const ExpandablePlayer = ({ playlistMenuComponent, style }: ExpandablePla
           barCollapsed={isBarCollapsed}
           onPress={gesture.handleMiniTap}
           miniBarRestingStyle={miniBarRestingStyle}
-          playlistMenuComponent={playlistMenuComponent}
         />
       )}
       <ContainerView

@@ -4,7 +4,7 @@ import { type AnimatedStyle, type SharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { type ThemeColors } from 'shared/ui/theme'
-import { type PlaylistMenuSlot } from '../PlaylistBottomSheet/PlaylistBottomSheet'
+import { type PlaylistMenuSlot } from '../../model/PlaylistMenuSlot'
 import { type createStyles } from './styles'
 
 /**

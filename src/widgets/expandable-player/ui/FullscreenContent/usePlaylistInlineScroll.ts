@@ -3,7 +3,7 @@ import { type FlatList } from 'react-native'
 import { type PlaylistData } from 'entities/playlist'
 import { type TrackListItemData } from '../PlaylistBottomSheet/buildPlaylistTrackRows'
 import { createScrollScheduler } from '../PlaylistBottomSheet/scrollScheduler'
-import { isOffsetNegligible } from '../PlaylistBottomSheet/useListReveal'
+import { isOffsetNegligible } from './isOffsetNegligible'
 
 const MAX_SCROLL_RETRIES = 6
 const RETRY_BASE_DELAY_MS = 100

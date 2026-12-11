@@ -529,7 +529,7 @@ describe('<MiniPlayerWideRow>', () => {
     expect(getByLabelText(OPEN_PLAYLIST_LABEL)).toBeTruthy()
   })
 
-  test('opens the queue sheet from the burger without expanding the player', async () => {
+  test('expands the player with the inline queue open from the burger', async () => {
     const ctx = createCtx()
     const { getByLabelText } = await renderRow(ctx)
 
@@ -537,8 +537,8 @@ describe('<MiniPlayerWideRow>', () => {
       fireEvent.press(getByLabelText(OPEN_PLAYLIST_LABEL))
     })
 
+    expect(ctx.get(isPlayerExpandedAtom)).toBe(true)
     expect(ctx.get(showPlaylistAtom)).toBe(true)
-    expect(ctx.get(isPlayerExpandedAtom)).toBe(false)
   })
 
   describe('queue burger availability', () => {
@@ -574,8 +574,11 @@ describe('<MiniPlayerWideRow>', () => {
 
       expect(getByLabelText(OPEN_PLAYLIST_LABEL)).not.toBeDisabled()
 
-      fireEvent.press(getByLabelText(OPEN_PLAYLIST_LABEL))
+      await act(async () => {
+        fireEvent.press(getByLabelText(OPEN_PLAYLIST_LABEL))
+      })
 
+      expect(ctx.get(isPlayerExpandedAtom)).toBe(true)
       expect(ctx.get(showPlaylistAtom)).toBe(true)
       expect(mockedShowInfo).not.toHaveBeenCalled()
       expect(getByText(QUEUE_ICON)).not.toHaveStyle({ color: COLORS.disabled })
