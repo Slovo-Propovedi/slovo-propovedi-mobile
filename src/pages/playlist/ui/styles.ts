@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native'
-import { FONT_SIZES, type ThemeColors } from 'shared/ui/theme'
+import { FONT_SIZES, MIN_TOUCH_TARGET, type ThemeColors } from 'shared/ui/theme'
 
 export const createStyles = (theme: ThemeColors) =>
   StyleSheet.create({
@@ -32,5 +32,12 @@ export const headerMenuButtonStyles = StyleSheet.create({
     height: MENU_BUTTON_SIZE,
     justifyContent: 'center',
     width: MENU_BUTTON_SIZE,
+  },
+  // The header menu trigger matches the queue rows' menu button box.
+  menuTrigger: {
+    alignItems: 'center',
+    height: MIN_TOUCH_TARGET,
+    justifyContent: 'center',
+    width: MIN_TOUCH_TARGET,
   },
 })

@@ -1,3 +1,4 @@
+export { PLAYLIST_DOTS_ICON_SIZE } from './ui/playlistVariantStyles'
 export {
   createTracksListStyles,
   getTextColumnLeftOffset,

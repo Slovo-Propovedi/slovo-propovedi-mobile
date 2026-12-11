@@ -1,6 +1,7 @@
 import { createRef, type ReactNode } from 'react'
 import { type ViewInstance } from 'react-native'
 import { type PlaylistData } from 'entities/playlist'
+import { PLAYLIST_DOTS_ICON_SIZE } from 'entities/track-list'
 import { renderWithProviders } from 'shared/mocks'
 import { PlaylistHeaderActions } from './PlaylistHeaderActions'
 import { PlaylistShareButton } from './PlaylistShareButton'
@@ -82,7 +83,7 @@ describe('<PlaylistHeaderActions>', () => {
       expect.objectContaining({ name: 'share-outline', size: 34 }),
     )
     expect(mockMaterialCommunityIcons).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'dots-horizontal', size: 34 }),
+      expect.objectContaining({ name: 'dots-horizontal', size: PLAYLIST_DOTS_ICON_SIZE }),
     )
   })
 })
