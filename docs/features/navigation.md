@@ -40,7 +40,7 @@
 1. открыт оверлей «Подробнее» (`showDetailsAtom`) → закрыть;
 2. открыто меню плеера (`showMenuAtom`) → закрыть;
 3. открыты настройки звука (`showSoundSettingsAtom`) → закрыть;
-4. открыта плейлист-шторка (`showPlaylistAtom`) → закрыть;
+4. открыт инлайн-список плейлиста (`showPlaylistAtom`) → закрыть;
 5. развёрнут плеер (`isPlayerExpandedAtom`) → `closePlayerSheetAction`;
 6. есть история (`router.canGoBack()`) → `router.back()`;
 7. иначе — ничего (возврат `false`).

@@ -200,7 +200,7 @@
 Как и в одиночном режиме, чекбоксы меняют только черновик, «Сохранить» доступно
 лишь при изменениях, «Отмена»/фон черновик отбрасывают. Пункт меню рендерится
 **только на экране плейлиста** и только для непустого плейлиста (колбэк
-`onAddAllToPlaylist` приходит пропом; шторка плеера его не передаёт) — см.
+`onAddAllToPlaylist` приходит пропом; инлайн-список очереди в плеере его не передаёт) — см.
 [screens/playlist.md](../screens/playlist.md).
 
 ## Интеграция по поверхностям
@@ -218,15 +218,16 @@
   `ListenScreen` владеет хуком и передаёт `onAddToPlaylist` пропом через
   `SearchScreen` → `SearchResultsList` → `SearchResultsRow` → `SermonSearchRow` →
   `buildHistoryMenuActions`. Кросс-фичевого импорта нет.
-- **Полноэкранный плеер и шторка очереди** (`widgets/expandable-player`):
+- **Полноэкранный плеер и инлайн-список очереди** (`widgets/expandable-player`):
   `ExpandablePlayer` владеет хуком (одна модалка). В полноэкранном плеере модалку
   открывает кнопка **＋** в кластере над заголовком трека (`PlayerFavoriteButtons`;
   колбэк идёт `ContainerView` → `FullscreenContent` → `PlayerControlsSection` →
-  `PlayerFavoriteButtons`); пункта «Добавить в плейлист» в поповер-меню `PlayerMenu`
+  `PlayerFavoriteButtons`; в инлайн-списке тот же кластер живёт в компактном ряду
+  `CompactPlaylistCoverRow`); пункта «Добавить в плейлист» в поповер-меню `PlayerMenu`
   больше нет, а текущая проповедь передаётся кнопке явно (`audio` из
-  `PlayerFavoriteButtons`), т.к. это не строка списка. В шторке очереди колбэк
-  по-прежнему идёт через меню строк (`FullscreenSheets` → `PlaylistBottomSheet` →
-  … → `useSheetMenuActions` → `buildHistoryMenuActions`).
+  `PlayerFavoriteButtons`), т.к. это не строка списка. В инлайн-списке очереди колбэк
+  по-прежнему идёт через меню строк (`PlaylistInlineList` → `useSheetMenuActions` →
+  `buildHistoryMenuActions`).
 - **Офлайн** (`pages/offline`): `OfflineScreen` владеет хуком, `OfflineRow`
   строит `MenuItem`-массив c «Добавить в плейлист» и передаёт в `TracksListItem`.
 - **История** (`pages/history`): `HistoryScreen` владеет хуком, `HistoryRow`
@@ -256,7 +257,7 @@
 путь срабатывает и из меню плеера, и из модалки «Добавить в плейлист» при
 снятии галочки. Список обновляется из `myPlaylistsAtom` — строка исчезает.
 Пункт строится в `usePlaylistActions` (страничная логика), а **не** в
-`buildHistoryMenuActions`, поэтому в других меню (история, поиск, шторка плеера,
+`buildHistoryMenuActions`, поэтому в других меню (история, поиск, инлайн-список плеера,
 офлайн) он не появляется. Полноэкранное меню плеера имеет отдельный пункт
 «Удалить из текущего плейлиста и открыть в другом» (с подтверждением; после
 удаления открывается выбор «Где продолжить прослушивание?», плеер закрывается

@@ -1,6 +1,6 @@
 # Список треков (entities/track-list)
 
-Единый UI-модуль строк списка проповедей и их скелетонов. Живёт в `src/entities/track-list/` и используется всеми списками: плейлист (`pages/playlist`), история (`pages/history`), офлайн (`pages/offline`), очередь шторки (`widgets/expandable-player/PlaylistBottomSheet`), поиск (`features/sermon-search`).
+Единый UI-модуль строк списка проповедей и их скелетонов. Живёт в `src/entities/track-list/` и используется всеми списками: плейлист (`pages/playlist`), история (`pages/history`), офлайн (`pages/offline`), инлайн-список очереди в полноэкранном плеере (`widgets/expandable-player`), поиск (`features/sermon-search`).
 
 ## Базовая строка `TracksListItem`
 
@@ -32,7 +32,7 @@
 
 ### Геометрия строки
 
-Строка плоская: фоновой заливки-карточки и радиуса нет. Горизонтальные метрики: `marginHorizontal: 12`, внутри `paddingHorizontal: 12`, обложка 50 и зазор 12 — текстовая колонка начинается на 86 от края экрана (`TRACK_LIST_ITEM_SIZES.textColumnLeftOffset`). Величину gutter задаёт необязательный проп `rowGutter` (по умолчанию 12 → обложка на 24, текстовая колонка и разделитель на 86 через `getTextColumnLeftOffset`): `TracksListItem` и скелетоны его принимают, а поисковый поток передаёт 24 в широкой раскладке → обложки на 36 (ровно на левый край лупы поля) и разделители на 98; остальные потребители проп не передают и живут на дефолте. Разделитель — отдельный sibling строки (`marginLeft: 86`, `marginRight: 0`), поэтому линия доходит до правого края; его заливку задаёт тема, а экран плейлиста переопределяет её палитрой (`PlaylistTrackSeparator` → `separatorColor`). Только экран плейлиста дополнительно передаёт `separatorRightInset` (`SLIDER_REST_INSET`, 24): его линия останавливается на том же гуттере, что и контент, тогда как поиск/история/офлайн/шторка плеера сохраняют дефолт до края. В дефолтном варианте заливка появляется у строки с открытым меню (`itemContainerActive`, `withAlpha(theme.text, 0.12)`); вариант `playlist` строку **не заливает** — при открытом меню только иконка «⋯» красится в `theme.primary`. На Android у строки нет собственного drawable — это стандартный `Pressable` в `FlatList`; см. риск в [screens/search.md](../screens/search.md).
+Строка плоская: фоновой заливки-карточки и радиуса нет. Горизонтальные метрики: `marginHorizontal: 12`, внутри `paddingHorizontal: 12`, обложка 50 и зазор 12 — текстовая колонка начинается на 86 от края экрана (`TRACK_LIST_ITEM_SIZES.textColumnLeftOffset`). Величину gutter задаёт необязательный проп `rowGutter` (по умолчанию 12 → обложка на 24, текстовая колонка и разделитель на 86 через `getTextColumnLeftOffset`): `TracksListItem` и скелетоны его принимают, а поисковый поток передаёт 24 в широкой раскладке → обложки на 36 (ровно на левый край лупы поля) и разделители на 98; остальные потребители проп не передают и живут на дефолте. Разделитель — отдельный sibling строки (`marginLeft: 86`, `marginRight: 0`), поэтому линия доходит до правого края; его заливку задаёт тема, а экран плейлиста переопределяет её палитрой (`PlaylistTrackSeparator` → `separatorColor`). Только экран плейлиста дополнительно передаёт `separatorRightInset` (`SLIDER_REST_INSET`, 24): его линия останавливается на том же гуттере, что и контент, тогда как поиск/история/офлайн/инлайн-список плеера сохраняют дефолт до края. В дефолтном варианте заливка появляется у строки с открытым меню (`itemContainerActive`, `withAlpha(theme.text, 0.12)`); вариант `playlist` строку **не заливает** — при открытом меню только иконка «⋯» красится в `theme.primary`. На Android у строки нет собственного drawable — это стандартный `Pressable` в `FlatList`; см. риск в [screens/search.md](../screens/search.md).
 
 ### Что строка владеет сама (общее для всех вариантов)
 
@@ -76,7 +76,7 @@
 | `HistoryRow` | `src/pages/history/ui/HistoryRow.tsx` | `getEntrySermon` → данные; `cacheState` через `useTrackItemCache`; прогресс из entry (`positionMs/durationMs`); меню `buildHistoryMenuActions`; сабтайтл `formatRelativeDate`; press делегируется на экран (`onPress(entry)` → `usePlaybackChoice`). |
 | `OfflineRow` | `src/pages/offline/ui/OfflineRow.tsx` | `OfflineSermonItem` → данные; `cacheState` через `useTrackItemCache`; `isPlaying` по `currentAudioAtom`; прогресс `useHistoryProgress(sermon.id)`; press делегируется на экран (`onPress(item)` → `usePlaybackChoice`). |
 | `PlaylistTrackItem` | `src/pages/playlist/ui/PlaylistTrackItem.tsx` | Проброс из `PlaylistScreen`; `cacheState` через `useTrackItemCache` (внешний `cacheTrigger` — от батч-скачивания плейлиста); `isPlaying` по `currentAudioId`; прогресс из `progressMap`; `variant='playlist'` + `textColor` палитры; избранное — первым пунктом меню через `useFavoriteMenuAction`. |
-| `PlaylistSheetRow` | `src/widgets/expandable-player/ui/PlaylistBottomSheet/PlaylistSheetRow.tsx` | Проброс из `usePlaylistSheetList`; `cacheState` через `useTrackItemCache`; прогресс `useHistoryProgress(id)`; меню `useSheetMenuActions`. |
+| `PlaylistSheetRow` | `src/widgets/expandable-player/ui/PlaylistBottomSheet/PlaylistSheetRow.tsx` | Проброс из `PlaylistInlineRow` (инлайн-список очереди); `cacheState` через `useTrackItemCache`; прогресс `useHistoryProgress(id)`; меню `useSheetMenuActions`. |
 | `SermonSearchRow` | `src/features/sermon-search/ui/SermonSearchRow.tsx` | `SermonData` → данные; `cacheState` через `useTrackItemCache`; сабтайтл `artist • книга глава:стихи`; меню `buildHistoryMenuActions`. |
 
 Обёртки не дублируют меню-инфраструктуру и скелетоны; кэш-состояние считает общий хук `useTrackItemCache` (`entities/offline-cache`), который каждая обёртка вызывает и передаёт в строку пропсом `cacheState`.
@@ -90,27 +90,16 @@
 Все скелетоны (`TracksListItemSkeleton` из `entities/track-list`, `MarqueeTextSkeleton`, `SliderItemSkeleton`, `SliderSkeleton` из `shared/ui`) пульсируют через общий хук `useSkeletonPulse` (`src/shared/ui/skeleton/useSkeletonPulse.ts`): opacity 0.5↔1 за ~700ms (withRepeat + withTiming, cancelAnimation при размонтировании), результат — `pulseStyle`, который прикладывается к `Animated.View` скелетона.
 
 - `TracksListItem.Skeleton` — одна пульсирующая плоская строка без заливки-карточки (обложка + две полосы текста), повторяет геометрию реальной строки (`TRACK_LIST_ITEM_SIZES`, включая `marginHorizontal: 12`), пульс opacity 0.5↔1 ~700ms. Роу-скелетон доступен только как свойство строки. Скелетоны принимают тот же необязательный `rowGutter` (по умолчанию 12), поэтому поисковый скелетон в широкой раскладке выровнен со строками с gutter 24. Стиль потребителя прикладывается **первым**, базовый стиль строки — последним: так же, как у `TracksListItemBase`, базовые `marginHorizontal`/`padding` побеждают, а скелетон остаётся выровнен с реальными строками.
-- `TracksListSkeleton` — стек из N строк с разделителями. Пропсы: `rowCount` (по умолчанию 6), `showDividers` (по умолчанию true). Список-скелетон прикрепляется к **компоненту списка**, когда такой существует (`PlaylistSheetList.Skeleton`); если отдельного компонента списка нет (экран рендерит инлайн-`FlatList`), импортируется напрямую из барреля.
+- `TracksListSkeleton` — стек из N строк с разделителями. Пропсы: `rowCount` (по умолчанию 6), `showDividers` (по умолчанию true). Список-скелетон прикрепляется к **компоненту списка**, когда такой существует (канон Composition API — `Slider.Skeleton`); если отдельного компонента списка нет (экран или виджет рендерит инлайн-`FlatList`), он импортируется напрямую из барреля — так делают `HistorySkeleton`, `SearchResultsSkeleton`, `PreacherSermonsSkeleton` и офлайн-экран.
 
 ```tsx
 // Экран с инлайн-списком (нет отдельного компонента списка):
 import { TracksListSkeleton } from 'entities/track-list'
 
 <TracksListSkeleton />
-
-// Отдельный компонент списка прикрепляет скелетон к себе:
-// src/widgets/expandable-player/ui/PlaylistBottomSheet/PlaylistSheetList.tsx
-// (двухконстантная форма: react-refresh/only-export-components не распознаёт
-// Object.assign-экспорт в .tsx, а TS не даёт присвоить свойство memo-результату)
-const PlaylistSheetListWithSkeleton = Object.assign(memo(PlaylistSheetListComponent), {
-  Skeleton: TracksListSkeleton,
-})
-
-export const PlaylistSheetList = PlaylistSheetListWithSkeleton
-// <PlaylistSheetList.Skeleton rowCount={8} />
 ```
 
-Потребители: `OfflineScreen` и `HistoryScreen` (6 строк), `SearchResultsSkeleton` и `PreacherSermonsSkeleton` (6 строк с разделителями — скелетон повторяет реальные строки поиска/проповедника), `PlaylistSheetList` (8 строк внутри оверлея без горизонтального паддинга — геометрия совпадает с реальными строками шторки, чтобы при reveal ничего не сдвигалось).
+Потребители: `OfflineScreen` и `HistoryScreen` (6 строк), `SearchResultsSkeleton` и `PreacherSermonsSkeleton` (6 строк с разделителями — скелетон повторяет реальные строки поиска/проповедника).
 
 ### Конвенция «элемент + скелетон»
 
@@ -119,7 +108,7 @@ export const PlaylistSheetList = PlaylistSheetListWithSkeleton
 Правило размещения скелетонов списка треков:
 
 - **Роу-скелетон** — всегда свойство элемента строки: `TracksListItem.Skeleton`.
-- **Список-скелетон** — свойство **компонента списка**, когда такой есть: `PlaylistSheetList.Skeleton`. Если отдельного компонента списка нет (экран рендерит инлайн-`FlatList`), список-скелетон импортируется напрямую из барреля: `TracksListSkeleton` (`OfflineScreen`, `HistoryScreen`).
+- **Список-скелетон** — свойство **компонента списка**, когда такой есть (канон `Slider.Skeleton`). Если отдельного компонента списка нет (экран рендерит инлайн-`FlatList`), список-скелетон импортируется напрямую из барреля: `TracksListSkeleton` (`OfflineScreen`, `HistoryScreen`, поиск, проповедник).
 
 ## Связанные документы
 

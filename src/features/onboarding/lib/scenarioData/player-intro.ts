@@ -23,7 +23,7 @@ export const playerIntroScenario: OnboardingScenario = {
     },
     {
       targetId: 'player-fullscreen.playlist',
-      text: 'Откройте текущий плейлист в нижней шторке — переключайтесь между проповедями свайпом.',
+      text: 'Откройте список плейлиста прямо в плеере — переключайтесь между проповедями тапом по строке.',
       title: 'Плейлист',
     },
     {

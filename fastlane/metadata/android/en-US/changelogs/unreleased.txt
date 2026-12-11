@@ -1,15 +1,21 @@
-Play a sermon without a playlist from the picker
+Play a sermon without a playlist
 
-Share a sermon from the player or row menu
+Share from the player or row menu
 
-Shared links open in the fullscreen player
+Shared links open in the player
 
-«Open playlist» buttons without a playlist are gray
+Gray «Open playlist» without one
 
-Shared links play reliably; tap the spinner if blocked
+Shared links play; tap the spinner if blocked
 
 Cache starts only after playback
 
-Row menus open on right-click on desktop (long-press on touch)
+Desktop row menus: right-click
 
-Duck focus no longer pauses playback
+Duck focus no longer pauses
+
+Playlist opens inside the player, no sheet
+
+Player header hides on scroll
+
+Queue button expands the player

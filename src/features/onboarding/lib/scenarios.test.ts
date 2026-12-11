@@ -64,34 +64,31 @@ describe('onboarding scenario data', () => {
     expect(Object.keys(whatsNewScenarioData)).toEqual(['whatsNewScenario'])
   })
 
-  test('whats-new ships this release cards for single-sermon playback and sharing', () => {
+  test('whats-new ships this release cards for the inline playlist view', () => {
     const whatsNew = scenariosById.whatsNew
 
     // A notable release replaces the cards with its own novelties; old steps are
-    // dropped instead of accumulated. This release ships the single-sermon flow.
+    // dropped instead of accumulated. This release ships the inline player queue.
     expect(whatsNew.steps).toHaveLength(3)
     expect(whatsNew.steps.map(step => step.title)).toEqual([
-      'Проповедь по ссылке',
-      'Слушать без плейлиста',
-      'Поделиться проповедью',
+      'Плейлист в плеере',
+      'Шапка прячется при прокрутке',
+      'Очередь из мини-плеера',
     ])
 
     // Announcement cards: no route/target, so the tour starts on the first one on
-    // any screen and never navigates — the last card only spotlights the share item.
-    whatsNew.steps.slice(0, -1).forEach(step => {
+    // any screen and never navigates.
+    whatsNew.steps.forEach(step => {
       expect(step.targetId).toBeUndefined()
       expect(step.route).toBeUndefined()
       expect(step.tapTargetId).toBeUndefined()
       expect(step.tapActionId).toBeUndefined()
     })
-    expect(whatsNew.steps[0].text).toContain('?sermon=')
-    expect(whatsNew.steps[0].text).toContain('полноэкранном плеере')
-    expect(whatsNew.steps[1].text).toContain('«Слушать без плейлиста»')
-    expect(whatsNew.steps[1].text).toContain('одном плейлисте')
-    expect(whatsNew.steps[2].text).toContain('Поделиться проповедью')
-    expect(whatsNew.steps[2].text).toContain('каждой строки списка')
-    expect(whatsNew.steps[2].targetId).toBe('player-fullscreen.menu-share')
-    expect(whatsNew.steps[2].route).toBeUndefined()
+    expect(whatsNew.steps[0].text).toContain('без нижней шторки')
+    expect(whatsNew.steps[0].text).toContain('список проповедей')
+    expect(whatsNew.steps[1].text).toContain('скрывается')
+    expect(whatsNew.steps[2].text).toContain('разворачивает плеер')
+    expect(whatsNew.steps[2].text).toContain('мини-пилюле')
   })
 
   test('share scenario falls back globally and leads from «Ещё» into the QR code, copy button and link contents', () => {

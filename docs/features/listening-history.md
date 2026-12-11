@@ -206,7 +206,7 @@ Per-sermon семантика вынесена в чистый хелпер `com
 | `!(inHistory && isCompleted)` | «Пометить прослушанной» | `checkmark-done` | `markSermonListenedAction(ctx, sermon, playlist)` |
 | `inHistory`                   | «Удалить из истории»    | `time-outline`   | `removeHistoryEntryAction(ctx, sermon.id)`        |
 
-Используется всеми строками списков (плейлист, история, шторка очереди, поиск). Строки-потребители подставляют в `buildHistoryMenuActions` `isCompleted` через `useHistoryProgressMap` (`progressMap.get(id) === 1`) и `inHistory` через `useHistorySermonIds`.
+Используется всеми строками списков (плейлист, история, инлайн-список очереди, поиск). Строки-потребители подставляют в `buildHistoryMenuActions` `isCompleted` через `useHistoryProgressMap` (`progressMap.get(id) === 1`) и `inHistory` через `useHistorySermonIds`.
 
 `useHistorySermonIds()` (`src/entities/listening-history/lib/useHistorySermonIds.ts`) возвращает `Set<string>` id проповедей, присутствующих в истории. Это **надёжная** проверка «есть ли в истории»: в отличие от `useHistoryProgressMap` (которая пропускает записи с `position/duration ≤ 0`), каждая запись вносит свой sermon-id. Нужна для пункта «Удалить из истории» — он должен показываться и для записей с нулевым прогрессом.
 
@@ -347,7 +347,7 @@ Per-sermon семантика вынесена в чистый хелпер `com
 | Место                          | Файл                                                                        | Как                                                                                                     |
 | ------------------------------ | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | Список плейлиста               | `src/pages/playlist/ui/PlaylistTrackItem.tsx`                               | `useHistoryProgressMap()` + `getEntrySermon`                                                            |
-| Шторка очереди (мини-плейлист) | `src/widgets/expandable-player/ui/PlaylistBottomSheet/PlaylistSheetRow.tsx` | `useHistoryProgress(id)` (узкая per-row подписка)                                                       |
+| Инлайн-список очереди (полноэкранный плеер) | `src/widgets/expandable-player/ui/PlaylistBottomSheet/PlaylistSheetRow.tsx` | `useHistoryProgress(id)` (узкая per-row подписка)                                                       |
 | Экран «Офлайн»                 | `src/pages/offline/ui/OfflineRow.tsx`                                       | `useHistoryProgress(sermon.id)` (узкая per-row подписка)                                                |
 | Страница поиска                | `src/pages/search/ui/SearchResultsList.tsx`                                 | `useHistoryProgressMap()` + `useHistorySermonIds()` (подписка на уровне списка, прокидывается в строки) |
 | Экран истории                  | `src/pages/history/ui/HistoryRow.tsx`                                       | inline-вывод из записи: `completed ? 1 : min(positionMs/durationMs, 1)`                                 |
