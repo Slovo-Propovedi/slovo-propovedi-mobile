@@ -4,7 +4,9 @@ import { FONT_SIZES, INDENTS, MIN_TOUCH_TARGET, RADIUSES } from 'shared/ui/theme
 import { headerControlTop } from './expandedControlsStyles'
 import { playerLateralGutter, playerLateralGutterEdge } from './playerLateralGutter'
 
-const COMPACT_COVER_SIZE = 64
+// Enlarged (from 64) so the compact cover reads as a real square beside the
+// two-line block; the fallback slot and the row layout share this one value.
+export const PLAYLIST_COMPACT_COVER_SIZE = 80
 
 // Fixed metrics of the inline queue. The list is borderless: there is no
 // divider block, so the row stride is the row height alone (album art plus the
@@ -30,16 +32,16 @@ const PLAYER_TEXT = '#fff'
 // real slot even before the first measurement.
 export const compactCoverSlot = (insets: { left: number; top: number }) => ({
   left: playerLateralGutterEdge(insets.left),
-  size: COMPACT_COVER_SIZE,
+  size: PLAYLIST_COMPACT_COVER_SIZE,
   top: headerControlTop(insets.top) + MIN_TOUCH_TARGET + INDENTS.low,
 })
 
 export const playlistInlineStyles = StyleSheet.create({
   compactArtwork: {
     borderRadius: RADIUSES.slider,
-    height: COMPACT_COVER_SIZE,
+    height: PLAYLIST_COMPACT_COVER_SIZE,
     overflow: 'hidden',
-    width: COMPACT_COVER_SIZE,
+    width: PLAYLIST_COMPACT_COVER_SIZE,
   },
   compactFavorites: {
     alignItems: 'center',

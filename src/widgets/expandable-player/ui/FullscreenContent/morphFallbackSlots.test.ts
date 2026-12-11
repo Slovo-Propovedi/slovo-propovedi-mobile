@@ -1,6 +1,7 @@
 import { INDENTS, MIN_TOUCH_TARGET } from 'shared/ui/theme'
 import { getMorphFallbackSlots } from './morphFallbackSlots'
 import { playerLateralGutterEdge } from './playerLateralGutter'
+import { PLAYLIST_COMPACT_COVER_SIZE } from './PlaylistInlineView.styles'
 
 const INSETS = { left: 10, right: 0, top: 0 }
 
@@ -24,7 +25,7 @@ describe('getMorphFallbackSlots', () => {
   test('mirrors the compact square below the top-corner chrome', () => {
     expect(getMorphFallbackSlots({ height: 600, width: 400 }, INSETS).list).toEqual({
       left: playerLateralGutterEdge(INSETS.left),
-      size: 64,
+      size: PLAYLIST_COMPACT_COVER_SIZE,
       top: INDENTS.low + MIN_TOUCH_TARGET + INDENTS.low,
     })
   })

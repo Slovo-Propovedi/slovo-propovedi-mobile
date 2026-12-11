@@ -1,3 +1,4 @@
+import { screen } from '@testing-library/react-native'
 import { type StyleProp, StyleSheet, type TextStyle, type ViewStyle } from 'react-native'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
@@ -5,6 +6,7 @@ import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { COLORS, FONT_SIZES, LightTheme, PLAYER_SUBTITLE_ALPHA, withAlpha } from 'shared/ui/theme'
 import { createStyles } from '../ExpandablePlayer/styles'
 import { CompactPlaylistCoverRow } from './CompactPlaylistCoverRow'
+import { PLAYLIST_COMPACT_COVER_SIZE } from './PlaylistInlineView.styles'
 
 jest.mock('expo-router', () => ({
   useNavigation: () => ({ addListener: jest.fn() }),
@@ -88,6 +90,21 @@ describe('<CompactPlaylistCoverRow>', () => {
     await renderRow()
 
     expect(mockCoverProps).toHaveLength(0)
+  })
+
+  test('reserves the enlarged compact cover slot for the shared layer', async () => {
+    await renderRow()
+
+    const slot = screen.root?.queryAll(node => {
+      const style = StyleSheet.flatten(node.props.style)
+
+      return (
+        style?.height === PLAYLIST_COMPACT_COVER_SIZE &&
+        style?.width === PLAYLIST_COMPACT_COVER_SIZE
+      )
+    })[0]
+
+    expect(slot).toBeTruthy()
   })
 
   test('renders the sermon title and the playlist-context subtitle', async () => {
