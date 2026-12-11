@@ -1,25 +1,19 @@
-Play without a playlist
+Play without playlist; share
 
-Share from player or row
+Links open and play; gray button; spinner tap
 
-Links open in player
+Cache on play; right-click menus; duck quiet
 
-No-playlist button gray
+Playlist in player; row hides on scroll
 
-Links play; tap the spinner
+Queue btn: playlist; admin fields lift
 
-Caching starts on play
+Cover morphs; rows fade; toggle tint
 
-Row menus: right-click
+Times under bar; tap left; no thumb
 
-Duck focus no longer pauses
+Repeat+menu up; edges/dots aligned
 
-Playlist opens in player
+Collapse with queue; synced marquee
 
-Compact row slides on scroll
-
-Queue button: playlist
-
-Admin: fields above keyboard
-
-Cover morphs; rows fade; toggle tinted
+Big cover; no art flash

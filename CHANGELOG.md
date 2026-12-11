@@ -19,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In list mode the playlist button gets a translucent glass circle with the cover's palette color, and the queue rows fade toward the bottom edge so the artwork backdrop shows through instead of a solid bar
 - The inline queue's compact cover row now slides out smoothly with the list scroll, giving its space to the playlist header, which stays visible; the header band with the collapse and help buttons no longer hides
 - The wide mini-player's queue button now expands the player with the playlist already open instead of opening a collapsed sheet
+- The fullscreen progress bar moved its times under the scale (elapsed left, total right), dropped the drag thumb, and the left label toggles to the remaining time on tap; the played/buffered/track layers use one fixed white-on-dark alpha scale
+- The fullscreen transport row now carries the repeat toggle and the sermon menu beside the prev/play/next trio (a pure-white trio, slightly translucent sides), while the second row keeps only the playlist toggle
+- The progress block, playlist header, compact queue row and queue rows now share one lateral gutter, while the transport row keeps a deliberately doubled inset
+- The mini player and the inline queue row render their title and subtitle through one shared text block: both lines scroll on a single marquee clock and fade at the trailing edge, and the queue's compact cover grew to 80 px
 
 ### Removed
 
@@ -31,6 +35,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On web, background caching now starts only after a track actually plays instead of when its audio element is created, so the sermon restored on a cold start no longer downloads in full and competes for bandwidth with the sermon actually opened
 - Navigation apps requesting duck audio focus (e.g. Yandex Maps) no longer pause the sermon: in persistent focus mode the duck request is ignored and playback continues at full volume
 - The playlist-less «Open playlist» buttons in the fullscreen player and the wide mini player now read as gray on any background instead of blending in with the normal white icons
+- The cover no longer flashes white at either end of the cover ⇄ queue morph: one shared artwork instance stays mounted at both rest states, the views keep only placeholders, the BlurHash decodes on the first commit and the cover's palette colour sits under the image
+- Collapsing the fullscreen player now works with the queue open: the list scroll still wins inside its frame, while a drag on the surrounding player surface closes the queue and keeps driving the collapse
+- The queue header's menu button now matches the row menu buttons in glyph size and touch target, and uses the themed muted tint by default
 - Admin: form and search fields no longer get lost under the keyboard — focusing a field lifts it above the keyboard, a drag over the content dismisses the keyboard, and the content smoothly returns to place
 
 ## [0.38.0] - 2026-12-05

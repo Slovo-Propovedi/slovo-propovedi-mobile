@@ -4,7 +4,8 @@ import { type OnboardingScenario } from '../scenarios'
 // compares their fingerprint, and a release without user-visible novelties ships none.
 // A notable release swaps these cards for its own novelties — old steps are dropped,
 // not accumulated; several features of one release simply add another card. This
-// release ships the inline playlist view and the scroll-driven header hide.
+// release ships the inline playlist queue, its scroll-driven header hide, the
+// progress-bar polish, the transport restructure and the shared synced marquee.
 // Announcement cards carry no route or transition, so the deck starts on any screen
 // and never navigates.
 export const whatsNewScenario: OnboardingScenario = {
@@ -21,8 +22,20 @@ export const whatsNewScenario: OnboardingScenario = {
       title: 'Шапка прячется при прокрутке',
     },
     {
-      text: 'Кнопка-список в широкой мини-пилюле теперь разворачивает плеер сразу с открытым плейлистом: повтор, кнопка плейлиста и меню проповеди остаются внизу.',
+      text: 'Кнопка-список в широкой мини-пилюле разворачивает плеер сразу с открытым плейлистом; повтор и меню проповеди теперь живут в строке транспорта, а внизу остаётся кнопка плейлиста.',
       title: 'Очередь из мини-плеера',
+    },
+    {
+      text: 'Время переехало под шкалу прогресса: слева прошедшее время, справа вся длительность. Тап по левой метке показывает оставшееся время, а бегунка больше нет — тяните прямо по шкале.',
+      title: 'Время под шкалой',
+    },
+    {
+      text: 'Повтор и меню проповеди поднялись на уровень транспорта: повтор слева от кнопок, меню справа, а нижний ряд отдаёт всю ширину кнопке плейлиста.',
+      title: 'Повтор и меню у транспорта',
+    },
+    {
+      text: 'Длинные название и подзаголовок в мини-плеере и в шапке очереди прокручиваются синхронно и плавно растворяются у правого края.',
+      title: 'Синхронная маркиза',
     },
   ],
   title: 'Что нового',
