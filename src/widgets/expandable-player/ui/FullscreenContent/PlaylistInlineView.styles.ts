@@ -59,7 +59,7 @@ export const playlistInlineStyles = StyleSheet.create({
   },
   compactSubtitle: {
     color: withAlpha(PLAYER_TEXT, PLAYER_SUBTITLE_ALPHA),
-    fontSize: FONT_SIZES.sm,
+    fontSize: FONT_SIZES.lg,
     marginTop: INDENTS.lowest,
   },
   compactTextContainer: {

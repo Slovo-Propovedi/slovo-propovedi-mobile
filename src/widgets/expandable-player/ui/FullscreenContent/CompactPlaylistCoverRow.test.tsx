@@ -1,8 +1,8 @@
-import { type StyleProp, StyleSheet, type ViewStyle } from 'react-native'
+import { type StyleProp, StyleSheet, type TextStyle, type ViewStyle } from 'react-native'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
-import { COLORS, LightTheme, PLAYER_SUBTITLE_ALPHA, withAlpha } from 'shared/ui/theme'
+import { COLORS, FONT_SIZES, LightTheme, PLAYER_SUBTITLE_ALPHA, withAlpha } from 'shared/ui/theme'
 import { createStyles } from '../ExpandablePlayer/styles'
 import { CompactPlaylistCoverRow } from './CompactPlaylistCoverRow'
 
@@ -17,17 +17,32 @@ jest.mock('entities/playlist', () => ({
 }))
 
 const mockCoverProps: Array<{ style?: StyleProp<ViewStyle> }> = []
+const mockMovingTextProps: Array<{
+  autoStart?: boolean
+  centerWhenStatic?: boolean
+  fadeEdge?: boolean
+  followCycle?: unknown
+  publishCycle?: unknown
+  style?: StyleProp<TextStyle>
+  text: string
+}> = []
 
 jest.mock('shared/ui', () => {
-  const { Text, View } = jest.requireActual('react-native')
+  const actual = jest.requireActual('shared/ui')
+  const { Text: MockText, View } = jest.requireActual('react-native')
 
   return {
+    ...actual,
     CoverImage: (props: { style?: StyleProp<ViewStyle> }) => {
       mockCoverProps.push(props)
 
       return <View testID='compact-cover' />
     },
-    MovingText: ({ text }: { text: string }) => <Text>{text}</Text>,
+    MovingText: (props: (typeof mockMovingTextProps)[number]) => {
+      mockMovingTextProps.push(props)
+
+      return <MockText style={props.style}>{props.text}</MockText>
+    },
   }
 })
 
@@ -58,10 +73,14 @@ const renderRow = () =>
     />,
   )
 
+const titleProps = () => mockMovingTextProps.find(props => props.text === AUDIO.title)
+const subtitleProps = () => mockMovingTextProps.find(props => props.text === PLAYLIST.title)
+
 describe('<CompactPlaylistCoverRow>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockCoverProps.length = 0
+    mockMovingTextProps.length = 0
     mockUseFavoriteSermon.mockReturnValue({ isFavorite: false, toggleFavorite: jest.fn() })
   })
 
@@ -76,6 +95,36 @@ describe('<CompactPlaylistCoverRow>', () => {
 
     expect(getByText(AUDIO.title)).toBeTruthy()
     expect(getByText(PLAYLIST.title)).toBeTruthy()
+  })
+
+  test('renders both marquee lines at the same size', async () => {
+    await renderRow()
+
+    const titleStyle = StyleSheet.flatten(titleProps()?.style)
+    const subtitleStyle = StyleSheet.flatten(subtitleProps()?.style)
+
+    expect(titleStyle?.fontSize).toBe(subtitleStyle?.fontSize)
+    expect(titleStyle?.fontSize).toBe(FONT_SIZES.lg)
+  })
+
+  test('left-aligns both marquee lines', async () => {
+    await renderRow()
+
+    expect(titleProps()?.centerWhenStatic).toBeUndefined()
+    expect(subtitleProps()?.centerWhenStatic).toBeUndefined()
+  })
+
+  test('scrolls the subtitle on the title marquee cycle', async () => {
+    await renderRow()
+
+    const title = titleProps()
+    const subtitle = subtitleProps()
+
+    expect(title).toMatchObject({ autoStart: true, fadeEdge: true })
+    expect(title?.publishCycle).toBeDefined()
+    expect(subtitle).toMatchObject({ fadeEdge: true })
+    expect(subtitle?.autoStart).toBeUndefined()
+    expect(subtitle?.followCycle).toBe(title?.publishCycle)
   })
 
   test('paints the compact subtitle translucent white instead of the muted gray', async () => {

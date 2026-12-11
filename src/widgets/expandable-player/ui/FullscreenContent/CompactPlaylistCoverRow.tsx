@@ -1,9 +1,9 @@
 import { memo } from 'react'
-import { Text, View, type ViewStyle } from 'react-native'
+import { View, type ViewStyle } from 'react-native'
 import Animated, { type AnimatedStyle } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
-import { MovingText } from 'shared/ui'
+import { MovingText, useMarqueeCycle } from 'shared/ui'
 import { getPlayerSubtitle } from '../../lib/getPlayerSubtitle'
 import { type MorphSlotProps } from '../../model/useMorphSlots'
 import { type createStyles } from '../ExpandablePlayer/styles'
@@ -43,18 +43,34 @@ export const CompactPlaylistCoverRow = memo(
     playlist: PlaylistData
     slotProps?: MorphSlotProps
     styles: ReturnType<typeof createStyles>
-  }) => (
-    <Animated.View style={[playlistInlineStyles.compactRow, coverStyle]}>
-      <View {...(slotProps ?? {})} style={playlistInlineStyles.compactArtwork} />
-      <Animated.View style={[playlistInlineStyles.compactTextContainer, enterStyle]}>
-        <MovingText autoStart text={audio.title || ''} style={playlistInlineStyles.compactTitle} />
-        <Text style={playlistInlineStyles.compactSubtitle}>
-          {getPlayerSubtitle(audio, playlist)}
-        </Text>
+  }) => {
+    const subtitle = getPlayerSubtitle(audio, playlist)
+    // The title owns the marquee cycle; the subtitle follows it, so both lines
+    // restart together and neither overruns the other's rhythm.
+    const marqueeCycle = useMarqueeCycle()
+
+    return (
+      <Animated.View style={[playlistInlineStyles.compactRow, coverStyle]}>
+        <View {...(slotProps ?? {})} style={playlistInlineStyles.compactArtwork} />
+        <Animated.View style={[playlistInlineStyles.compactTextContainer, enterStyle]}>
+          <MovingText
+            fadeEdge
+            autoStart
+            text={audio.title || ''}
+            publishCycle={marqueeCycle}
+            style={playlistInlineStyles.compactTitle}
+          />
+          <MovingText
+            fadeEdge
+            text={subtitle}
+            followCycle={marqueeCycle}
+            style={playlistInlineStyles.compactSubtitle}
+          />
+        </Animated.View>
+        <Animated.View style={[playlistInlineStyles.compactFavorites, enterStyle]}>
+          <PlayerFavoriteButtons audio={audio} styles={styles} onAddToPlaylist={onAddToPlaylist} />
+        </Animated.View>
       </Animated.View>
-      <Animated.View style={[playlistInlineStyles.compactFavorites, enterStyle]}>
-        <PlayerFavoriteButtons audio={audio} styles={styles} onAddToPlaylist={onAddToPlaylist} />
-      </Animated.View>
-    </Animated.View>
-  ),
+    )
+  },
 )
