@@ -1,23 +1,25 @@
-Play a sermon without a playlist
+Play without a playlist
 
-Share from the player or row menu
+Share from player or row
 
-Shared links open in the player
+Links open in player
 
-Gray «Open playlist» without one
+No-playlist button gray
 
-Shared links play; tap the spinner
+Links play; tap the spinner
 
-Caching starts after playback
+Caching starts on play
 
 Row menus: right-click
 
 Duck focus no longer pauses
 
-Playlist opens inside the player
+Playlist opens in player
 
-Compact row slides out on scroll
+Compact row slides on scroll
 
-Queue button expands player
+Queue button: playlist
 
-Admin: fields above the keyboard
+Admin: fields above keyboard
+
+Cover morphs; rows fade; toggle tinted
