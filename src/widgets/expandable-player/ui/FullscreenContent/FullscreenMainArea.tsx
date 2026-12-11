@@ -28,6 +28,7 @@ export const FullscreenMainArea = ({
   playlist,
   playlistMenuComponent,
   scrollY,
+  showCover,
   styles,
   travelY,
 }: {
@@ -42,13 +43,13 @@ export const FullscreenMainArea = ({
   playlist: PlaylistData
   playlistMenuComponent?: PlaylistMenuSlot
   scrollY: SharedValue<number>
+  showCover: boolean
   styles: ReturnType<typeof createStyles>
   travelY: SharedValue<number>
 }) => {
   const [area, setArea] = useState({ height: 0, width: 0 })
   const slots = useMorphSlots(travelY)
   const fallback = useMemo(() => getMorphFallbackSlots(area, insets), [area, insets])
-  const showCover = !handlers.showPlaylist || isMorphing
   const showList = handlers.showPlaylist || isMorphing
 
   return (

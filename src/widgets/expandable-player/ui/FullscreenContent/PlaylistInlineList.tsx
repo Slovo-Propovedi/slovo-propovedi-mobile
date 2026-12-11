@@ -1,5 +1,5 @@
 import { useAtom } from '@reatom/npm-react'
-import { memo, useMemo, useRef } from 'react'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { type FlatList, type ViewStyle } from 'react-native'
 import Animated, {
   type AnimatedStyle,
@@ -37,6 +37,8 @@ const keyExtractor = (item: TrackListItemData) => item.id
  * sermon and keeps the list open.
  * @param root0 - List props.
  * @param root0.currentAudioId - Current sermon id for the now-playing row.
+ * @param root0.isListSettled - Whether the morph has settled on the list side; the
+ * auto-scroll waits for it so the jump never fights the in-flight transition.
  * @param root0.onAddToPlaylist - Opens the add-to-playlist modal from row menus.
  * @param root0.playlist - Queue rendered as rows.
  * @param root0.scrollY - Shared vertical offset driving the compact-row hide.
@@ -44,12 +46,14 @@ const keyExtractor = (item: TrackListItemData) => item.id
 export const PlaylistInlineList = memo(
   ({
     currentAudioId,
+    isListSettled = true,
     onAddToPlaylist,
     playlist,
     scrollY,
     style,
   }: {
     currentAudioId?: string
+    isListSettled?: boolean
     onAddToPlaylist?: (sermon: AudioPlayerData) => void
     playlist: PlaylistData
     scrollY: SharedValue<number>
@@ -57,6 +61,7 @@ export const PlaylistInlineList = memo(
   }) => {
     const [isAudioPlaying] = useAtom(isPlayingAtom)
     const [cacheTrigger] = useAtom(cacheUpdateTriggerAtom)
+    const [isLaidOut, setIsLaidOut] = useState(false)
     const progressMap = useHistoryProgressMap()
     const listRef = useRef<FlatList<TrackListItemData>>(null)
     const viewportHeight = useSharedValue(0)
@@ -70,6 +75,14 @@ export const PlaylistInlineList = memo(
       handleScrollToIndexFailed,
       scrollToCurrent,
     } = usePlaylistInlineScroll({ currentAudioId, listRef, playlist })
+
+    // The auto-scroll fires once both halves are true: the list has a real frame
+    // and the morph flight is over. An already-open queue remounts settled, so
+    // its first layout is enough; an opening one waits for the flight to land.
+    useEffect(() => {
+      if (!isLaidOut || !isListSettled) return
+      scrollToCurrent()
+    }, [isLaidOut, isListSettled, scrollToCurrent])
 
     const handleScroll = useAnimatedScrollHandler(createPlaylistInlineScrollHandler({ scrollY }))
 
@@ -104,7 +117,7 @@ export const PlaylistInlineList = memo(
         contentContainerStyle={playlistInlineListContent}
         onLayout={event => {
           viewportHeight.value = event.nativeEvent.layout.height
-          scrollToCurrent()
+          setIsLaidOut(true)
         }}
       />
     )

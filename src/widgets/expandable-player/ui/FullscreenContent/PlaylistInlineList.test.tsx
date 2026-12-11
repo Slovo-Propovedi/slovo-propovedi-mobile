@@ -9,6 +9,18 @@ import { PlaylistInlineList } from './PlaylistInlineList'
 import { playlistInlineListContent } from './PlaylistInlineView.styles'
 
 const mockPlayNewSermon = jest.fn()
+const mockScrollToCurrent = jest.fn()
+
+jest.mock('./usePlaylistInlineScroll', () => ({
+  usePlaylistInlineScroll: () => ({
+    handleDragEnd: jest.fn(),
+    handleDragStart: jest.fn(),
+    handleMomentumEnd: jest.fn(),
+    handleMomentumStart: jest.fn(),
+    handleScrollToIndexFailed: jest.fn(),
+    scrollToCurrent: mockScrollToCurrent,
+  }),
+}))
 
 jest.mock('entities/player', () => {
   const { atom } = jest.requireActual('@reatom/framework')
@@ -77,9 +89,11 @@ const PLAYLIST: PlaylistData = {
 }
 
 const ListHarness = ({
+  isListSettled,
   onScrollY,
   playlist,
 }: {
+  isListSettled?: boolean
   onScrollY?: (scrollY: SharedValue<number>) => void
   playlist: PlaylistData
 }) => {
@@ -92,6 +106,7 @@ const ListHarness = ({
       currentAudioId='s2'
       playlist={playlist}
       onAddToPlaylist={jest.fn()}
+      isListSettled={isListSettled}
     />
   )
 }
@@ -102,6 +117,17 @@ const renderListWith = (
 ) => renderWithProviders(<ListHarness playlist={playlist} onScrollY={onScrollY} />)
 
 const renderList = () => renderListWith(PLAYLIST)
+
+const fireListLayout = async () => {
+  const list = screen.root?.queryAll(
+    instance => typeof instance.props.onLayout === 'function' && instance.props.onScroll,
+  )[0]
+  if (!list) throw new Error('the list layout handler was not found')
+
+  await act(async () => {
+    list.props.onLayout({ nativeEvent: { layout: { height: 480 } } })
+  })
+}
 
 describe('<PlaylistInlineList>', () => {
   beforeEach(() => {
@@ -188,5 +214,51 @@ describe('<PlaylistInlineList>', () => {
     })
 
     expect(mockPlayNewSermon).not.toHaveBeenCalled()
+  })
+})
+
+describe('<PlaylistInlineList> auto-scroll gating', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+  })
+
+  test('does not jump to the current row while the morph is in flight', async () => {
+    await renderWithProviders(<ListHarness playlist={PLAYLIST} isListSettled={false} />)
+
+    await fireListLayout()
+
+    expect(mockScrollToCurrent).not.toHaveBeenCalled()
+  })
+
+  test('fires the auto-scroll once the morph settles after a mid-flight layout', async () => {
+    const view = await renderWithProviders(
+      <ListHarness playlist={PLAYLIST} isListSettled={false} />,
+    )
+
+    await fireListLayout()
+    expect(mockScrollToCurrent).not.toHaveBeenCalled()
+
+    await act(async () => {
+      view.rerender(<ListHarness isListSettled playlist={PLAYLIST} />)
+    })
+
+    expect(mockScrollToCurrent).toHaveBeenCalledTimes(1)
+  })
+
+  test('fires the auto-scroll on layout when the queue is already open (settled at mount)', async () => {
+    await renderWithProviders(<ListHarness isListSettled playlist={PLAYLIST} />)
+
+    await fireListLayout()
+
+    expect(mockScrollToCurrent).toHaveBeenCalledTimes(1)
+  })
+
+  test('keeps the auto-scroll to a single fire per mount', async () => {
+    await renderWithProviders(<ListHarness isListSettled playlist={PLAYLIST} />)
+
+    await fireListLayout()
+    await fireListLayout()
+
+    expect(mockScrollToCurrent).toHaveBeenCalledTimes(1)
   })
 })

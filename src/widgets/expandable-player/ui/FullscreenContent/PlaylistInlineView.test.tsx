@@ -81,7 +81,13 @@ interface EnterPose {
 const enterWorklets: Array<() => EnterPose> = []
 const morphProgressRef: { current: null | SharedValue<number> } = { current: null }
 
-const ViewHarness = ({ onProgress }: { onProgress: (progress: SharedValue<number>) => void }) => {
+const ViewHarness = ({
+  isMorphing,
+  onProgress,
+}: {
+  isMorphing?: boolean
+  onProgress: (progress: SharedValue<number>) => void
+}) => {
   const scrollY = useSharedValue(0)
   const morphProgress = useSharedValue(1)
 
@@ -94,6 +100,7 @@ const ViewHarness = ({ onProgress }: { onProgress: (progress: SharedValue<number
       styles={STYLES}
       scrollY={scrollY}
       playlist={PLAYLIST}
+      isMorphing={isMorphing}
       onAddToPlaylist={jest.fn()}
       morphProgress={morphProgress}
       playlistMenuComponent={MenuStub}
@@ -225,5 +232,21 @@ describe('<PlaylistInlineView>', () => {
       expect.anything(),
       COMPACT_ROW_HEIGHT,
     )
+  })
+
+  test('gates the list auto-scroll on the morph settling', async () => {
+    await renderWithProviders(<ViewHarness isMorphing onProgress={() => {}} />)
+
+    const listProps = jest.mocked(PlaylistInlineList).mock.calls[0]?.[0]
+
+    expect(listProps).toEqual(expect.objectContaining({ isListSettled: false }))
+  })
+
+  test('marks the list settled once the morph is over', async () => {
+    await renderWithProviders(<ViewHarness isMorphing={false} onProgress={() => {}} />)
+
+    const listProps = jest.mocked(PlaylistInlineList).mock.calls[0]?.[0]
+
+    expect(listProps).toEqual(expect.objectContaining({ isListSettled: true }))
   })
 })

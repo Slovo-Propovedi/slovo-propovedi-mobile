@@ -9,6 +9,8 @@ import { currentAudioAtom } from 'entities/player'
 import { ctx } from 'shared/lib/reatom-ctx'
 import { renderHookWithProviders } from 'shared/mocks/renderWithProviders'
 import { isOnlineAtom } from 'shared/model'
+import { showDetailsAtom } from '../../model/showDetailsAtom'
+import { showPlaylistAtom } from '../../model/showPlaylistAtom'
 import { useFullscreenHandlers } from './useFullscreenHandlers'
 
 const AUDIO_CACHE_MODULE = 'entities/offline-cache'
@@ -79,6 +81,30 @@ jest.mock('entities/player', () => {
 })
 
 const renderHandlers = () => renderHookWithProviders(() => useFullscreenHandlers(), { ctx })
+
+describe('useFullscreenHandlers handleOpenPlaylist', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    showDetailsAtom(ctx, false)
+    showPlaylistAtom(ctx, false)
+  })
+
+  test('closes the details overlay when the playlist opens', async () => {
+    const { result } = await renderHandlers()
+
+    await act(async () => {
+      result.current.setShowDetails(true)
+    })
+    expect(ctx.get(showDetailsAtom)).toBe(true)
+
+    await act(async () => {
+      result.current.handleOpenPlaylist()
+    })
+
+    expect(ctx.get(showDetailsAtom)).toBe(false)
+    expect(ctx.get(showPlaylistAtom)).toBe(true)
+  })
+})
 
 describe('useFullscreenHandlers handleTogglePlay', () => {
   beforeEach(() => {

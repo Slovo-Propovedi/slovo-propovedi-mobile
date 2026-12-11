@@ -38,7 +38,6 @@ import { playlistInlineRoot, playlistInlineStyles } from './PlaylistInlineView.s
  * @param root0.playlist - Queue rendered inline.
  * @param root0.playlistMenuComponent - Injected playlist header menu.
  * @param root0.scrollY - Shared list offset driving the compact-row hide.
- * @param root0.styles - Fullscreen player styles.
  */
 export const PlaylistInlineView = memo(
   ({
@@ -121,6 +120,7 @@ export const PlaylistInlineView = memo(
             style={enterStyle}
             playlist={playlist}
             currentAudioId={audio.id}
+            isListSettled={!isMorphing}
             onAddToPlaylist={onAddToPlaylist}
           />
         </Animated.View>

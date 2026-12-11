@@ -77,6 +77,7 @@ export const FullscreenBody = ({
         insets={insets}
         handlers={handlers}
         playlist={playlist}
+        showCover={showCover}
         travelY={morphTravelY}
         coverStyle={coverStyle}
         isMorphing={isMorphing}

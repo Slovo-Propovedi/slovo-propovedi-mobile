@@ -37,7 +37,12 @@ export const useFullscreenHandlers = () => {
 
   const { handleToggleCache, isCached, isQueued, visualState } = useAudioCacheState(audio?.audioUrl)
 
-  const handleOpenPlaylist = () => setShowPlaylist(true)
+  // Opening the queue over the «Подробнее» overlay would leave a half-covered
+  // list; closing the top layer mirrors the collapse cascade's layer order.
+  const handleOpenPlaylist = () => {
+    setShowDetails(false)
+    setShowPlaylist(true)
+  }
 
   return {
     audio,
