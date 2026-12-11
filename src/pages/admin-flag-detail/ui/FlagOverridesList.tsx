@@ -3,7 +3,7 @@ import { FlatList, Text } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { type APITypes } from 'shared/api'
 import { withBottomInset } from 'shared/lib/utils/withBottomInset'
-import { EmptyState } from 'shared/ui'
+import { EmptyState, KeyboardInsetPadding } from 'shared/ui'
 import { useTheme } from 'shared/ui/theme'
 import { TouchableItem } from 'shared/ui/touchable-item'
 import { resolveEffectiveEnabled } from '../lib/overrideAction'
@@ -65,7 +65,9 @@ export const FlagOverridesList = ({
     <FlatList
       onEndReachedThreshold={0.5}
       data={isLoading ? [] : users}
+      keyboardDismissMode='on-drag'
       keyExtractor={item => item.id}
+      keyboardShouldPersistTaps='handled'
       onEndReached={() => void loadMore()}
       contentContainerStyle={withBottomInset(styles.content, insets.bottom)}
       ListHeaderComponent={
@@ -99,18 +101,21 @@ export const FlagOverridesList = ({
         )
       }}
       ListFooterComponent={
-        isLoadingMore ? (
-          <OverrideUserRow.Skeleton />
-        ) : loadMoreFailed ? (
-          <TouchableItem
-            onPress={() => void loadMore()}
-            style={[styles.retry, { backgroundColor: currentTheme.surface }]}
-          >
-            <Text style={[styles.retryText, { color: currentTheme.primary }]}>
-              {LOAD_MORE_FAILED_LABEL}
-            </Text>
-          </TouchableItem>
-        ) : undefined
+        <>
+          {isLoadingMore ? (
+            <OverrideUserRow.Skeleton />
+          ) : loadMoreFailed ? (
+            <TouchableItem
+              onPress={() => void loadMore()}
+              style={[styles.retry, { backgroundColor: currentTheme.surface }]}
+            >
+              <Text style={[styles.retryText, { color: currentTheme.primary }]}>
+                {LOAD_MORE_FAILED_LABEL}
+              </Text>
+            </TouchableItem>
+          ) : null}
+          <KeyboardInsetPadding />
+        </>
       }
     />
   )

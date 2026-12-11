@@ -1,6 +1,7 @@
 import { ActivityIndicator, FlatList, Text, TextInput, View } from 'react-native'
 import { orderSelectedFirst } from 'shared/lib/utils/orderSelectedFirst'
 import { INPUT_LIMITS } from 'shared/lib/validation/inputLimits'
+import { useFormFieldScroll } from 'shared/ui/form'
 import { COLORS, useTheme } from 'shared/ui/theme'
 import { mergeById } from '../lib/mergeById'
 import { type SermonOption } from '../lib/sermonOption'
@@ -36,6 +37,7 @@ export const SermonPicker = ({
   selectedSermons: SermonOption[]
 }) => {
   const { currentTheme } = useTheme()
+  const scrollFieldIntoView = useFormFieldScroll()
   const { isError, isLoading, isLoadingMore, loadMore, loadMoreFailed, sermons } = searchState
   const options = orderSelectedFirst(
     mergeById<SermonOption>(sermons, selectedSermons),
@@ -52,6 +54,7 @@ export const SermonPicker = ({
         maxLength={INPUT_LIMITS.search}
         placeholder='Поиск по названию'
         accessibilityLabel='Поиск проповедей'
+        onFocus={scrollFieldIntoView ?? undefined}
         placeholderTextColor={currentTheme.placeholder}
         style={[styles.input, { borderColor: currentTheme.textMuted, color: currentTheme.text }]}
       />
@@ -72,6 +75,7 @@ export const SermonPicker = ({
           testID={LIST_TEST_ID}
           scrollEnabled={false}
           keyExtractor={sermon => sermon.id}
+          keyboardShouldPersistTaps='handled'
           ListFooterComponent={
             <SermonPickerFooter
               isLoadingMore={isLoadingMore}

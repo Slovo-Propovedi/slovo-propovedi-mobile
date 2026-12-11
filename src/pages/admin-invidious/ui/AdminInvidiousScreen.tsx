@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useRequireAdminRole } from 'entities/auth'
 import { withBottomInset } from 'shared/lib/utils/withBottomInset'
 import { INPUT_LIMITS } from 'shared/lib/validation/inputLimits'
-import { AdminContentSkeleton, EmptyState } from 'shared/ui'
+import { AdminContentSkeleton, EmptyState, KeyboardInsetPadding } from 'shared/ui'
 import { ConfirmDialog } from 'shared/ui/confirm-dialog'
 import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { PressableButton } from 'shared/ui/pressable-button'
@@ -52,57 +52,60 @@ export const AdminInvidiousScreen = () => {
     <InsetSyncView edges={INSET_SYNC_LATERAL_EDGES}>
       <Stack.Screen options={headerOptions} />
       <ScrollView
+        keyboardDismissMode='on-drag'
         keyboardShouldPersistTaps='handled'
         contentContainerStyle={withBottomInset(styles.content, insets.bottom)}
       >
-        <Text style={[styles.title, { color: currentTheme.text }]}>{TITLE}</Text>
-        <Text style={[styles.hint, { color: currentTheme.textMuted }]}>{HINT}</Text>
-        <View style={styles.addRow}>
-          <TextInput
-            value={draft}
-            keyboardType='url'
-            autoCapitalize='none'
-            onChangeText={setDraft}
-            accessibilityLabel={INPUT_LABEL}
-            placeholder={INSTANCE_URL_PREFIX}
-            maxLength={INPUT_LIMITS.invidious.url}
-            onSubmitEditing={() => void handleAdd()}
-            placeholderTextColor={currentTheme.placeholder}
-            style={[
-              styles.input,
-              { borderColor: currentTheme.textMuted, color: currentTheme.text },
-            ]}
-          />
-          <PressableButton
-            disabled={isValidating}
-            onPress={() => void handleAdd()}
-            style={[
-              styles.addButton,
-              { backgroundColor: currentTheme.primary },
-              isValidating && styles.buttonDisabled,
-            ]}
-          >
-            {isValidating ? (
-              <ActivityIndicator color={COLORS.white} />
-            ) : (
-              <Text style={styles.addButtonText}>{ADD_LABEL}</Text>
-            )}
-          </PressableButton>
-        </View>
+        <KeyboardInsetPadding>
+          <Text style={[styles.title, { color: currentTheme.text }]}>{TITLE}</Text>
+          <Text style={[styles.hint, { color: currentTheme.textMuted }]}>{HINT}</Text>
+          <View style={styles.addRow}>
+            <TextInput
+              value={draft}
+              keyboardType='url'
+              autoCapitalize='none'
+              onChangeText={setDraft}
+              accessibilityLabel={INPUT_LABEL}
+              placeholder={INSTANCE_URL_PREFIX}
+              maxLength={INPUT_LIMITS.invidious.url}
+              onSubmitEditing={() => void handleAdd()}
+              placeholderTextColor={currentTheme.placeholder}
+              style={[
+                styles.input,
+                { borderColor: currentTheme.textMuted, color: currentTheme.text },
+              ]}
+            />
+            <PressableButton
+              disabled={isValidating}
+              onPress={() => void handleAdd()}
+              style={[
+                styles.addButton,
+                { backgroundColor: currentTheme.primary },
+                isValidating && styles.buttonDisabled,
+              ]}
+            >
+              {isValidating ? (
+                <ActivityIndicator color={COLORS.white} />
+              ) : (
+                <Text style={styles.addButtonText}>{ADD_LABEL}</Text>
+              )}
+            </PressableButton>
+          </View>
 
-        {isLoading ? (
-          <AdminContentSkeleton />
-        ) : loadFailed ? (
-          <Text style={[styles.error, { color: currentTheme.textMuted }]}>
-            {LOAD_ERROR_MESSAGE}
-          </Text>
-        ) : instances.length === 0 ? (
-          <EmptyState message={EMPTY_MESSAGE} />
-        ) : (
-          instances.map(url => (
-            <InvidiousInstanceRow key={url} url={url} onRemove={() => setPendingRemoval(url)} />
-          ))
-        )}
+          {isLoading ? (
+            <AdminContentSkeleton />
+          ) : loadFailed ? (
+            <Text style={[styles.error, { color: currentTheme.textMuted }]}>
+              {LOAD_ERROR_MESSAGE}
+            </Text>
+          ) : instances.length === 0 ? (
+            <EmptyState message={EMPTY_MESSAGE} />
+          ) : (
+            instances.map(url => (
+              <InvidiousInstanceRow key={url} url={url} onRemove={() => setPendingRemoval(url)} />
+            ))
+          )}
+        </KeyboardInsetPadding>
       </ScrollView>
 
       <ConfirmDialog

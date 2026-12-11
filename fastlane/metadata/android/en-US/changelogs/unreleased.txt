@@ -6,16 +6,18 @@ Shared links open in the player
 
 Gray «Open playlist» without one
 
-Shared links play; tap the spinner if blocked
+Shared links play; tap the spinner
 
-Cache starts only after playback
+Caching starts after playback
 
-Desktop row menus: right-click
+Row menus: right-click
 
 Duck focus no longer pauses
 
-Playlist opens inside the player, no sheet
+Playlist opens inside the player
 
-Compact track row slides out on scroll
+Compact row slides out on scroll
 
-Queue button expands the player
+Queue button expands player
+
+Admin: fields above the keyboard

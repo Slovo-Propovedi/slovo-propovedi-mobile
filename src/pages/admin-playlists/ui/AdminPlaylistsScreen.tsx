@@ -64,8 +64,10 @@ export const AdminPlaylistsScreen = () => {
           <PullToRefresh onRefresh={refresh} refreshing={isRefreshing}>
             <FlatList
               onEndReachedThreshold={0.5}
+              keyboardDismissMode='on-drag'
               keyExtractor={item => item.id}
               data={isLoading ? [] : playlists}
+              keyboardShouldPersistTaps='handled'
               onEndReached={() => void loadMore()}
               refreshControl={createRefreshControl(isRefreshing, refresh, primary, scrollInset)}
               renderItem={({ item }) => (

@@ -24,6 +24,7 @@
 - **Отступ под плавающим таб-баром:** `paddingBottom: tabBarHeight + INDENTS.low` (без `PLAYER_SIZES.miniPlayerHeight` — в админке нет мини-плеера).
 - **Pull-to-refresh:** потягивание вниз перезагружает первую страницу (`useAdminPlaylists.refresh`, спиннер `isRefreshing`), сохраняя текущий поиск/сортировку. На web — собственный тач-жест `PullToRefresh` (см. [features/web.md](../features/web.md)).
 - **Инсеты корня:** корень обёрнут в `InsetSyncView` (`edges` top+left+right) — Yoga-паддинг обёртки (верх и бока) из кэша по ориентации (`useOrientationInsets`) позиционирует покой: контент меряется ровно по линии инсета; нативный слой держит тот же padded-бокс на dispatch, на каждом traversal'е и после каждого коммита (в покое — идемпотентный no-op; см. [../features/inset-sync.md](../features/inset-sync.md)).
+- **Клавиатура:** жест по списку скрывает клавиатуру (`keyboardDismissMode='on-drag'`), тапы по строкам и кнопкам срабатывают сразу при поднятой клавиатуре (`keyboardShouldPersistTaps='handled'`); в форме поле под фокусом поднимается над клавиатурой (`FormScrollView`, см. [../features/admin.md](../features/admin.md)).
 
 ## Деталь
 

@@ -25,6 +25,7 @@
 - **Состояния:** загрузка списка — скелетон-строки (`AdminUserRow.Skeleton`, шапка остаётся видимой; дозагрузка — скелетон-строка в футере); пусто — `EmptyState` «Пользователей пока нет»; фильтр без совпадений — «Ничего не найдено»; ошибка — `reportError` + текст в пустом состоянии.
 - **Отступ под нижним краем:** `paddingBottom: insets.bottom + INDENTS.low` — экран стековый, таб-бара над ним нет (без `PLAYER_SIZES.miniPlayerHeight` — в админке нет мини-плеера).
 - **Pull-to-refresh:** потягивание вниз перезагружает первую страницу (`useAdminUsers.refresh`, спиннер `isRefreshing`); клиентский фильтр применяется к свежим данным. На web — собственный тач-жест `PullToRefresh` (см. [features/web.md](../features/web.md)).
+- **Клавиатура:** жест по списку скрывает клавиатуру (`keyboardDismissMode='on-drag'`), тапы по строкам срабатывают сразу при поднятой клавиатуре (`keyboardShouldPersistTaps='handled'`); в форме поле под фокусом поднимается над клавиатурой (`FormScrollView`, см. [../features/admin.md](../features/admin.md)).
 
 ## Деталь
 

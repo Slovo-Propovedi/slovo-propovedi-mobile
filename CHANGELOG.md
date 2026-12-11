@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On web, background caching now starts only after a track actually plays instead of when its audio element is created, so the sermon restored on a cold start no longer downloads in full and competes for bandwidth with the sermon actually opened
 - Navigation apps requesting duck audio focus (e.g. Yandex Maps) no longer pause the sermon: in persistent focus mode the duck request is ignored and playback continues at full volume
 - The playlist-less «Open playlist» buttons in the fullscreen player and the wide mini player now read as gray on any background instead of blending in with the normal white icons
+- Admin: form and search fields no longer get lost under the keyboard — focusing a field lifts it above the keyboard, a drag over the content dismisses the keyboard, and the content smoothly returns to place
 
 ## [0.38.0] - 2026-12-05
 

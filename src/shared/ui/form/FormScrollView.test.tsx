@@ -1,9 +1,32 @@
-import { fireEvent, screen } from '@testing-library/react-native'
-import { Pressable, StyleSheet, Text } from 'react-native'
+import { act, fireEvent, screen } from '@testing-library/react-native'
+import {
+  Dimensions,
+  Keyboard,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  UIManager,
+} from 'react-native'
 import { renderWithProviders } from '../../mocks'
 import { useFormFieldScroll } from './formFieldScrollContext'
 import { FormScrollView } from './FormScrollView'
 import { useFormSubmit } from './formSubmitContext'
+
+jest.mock('../keyboard/KeyboardInsetPadding', () => {
+  const { Text: MockText } = jest.requireActual('react-native')
+
+  return {
+    KeyboardInsetPadding: ({ children }: { children?: React.ReactNode }) => (
+      <>
+        <MockText>KEYBOARD_PADDING</MockText>
+        {children}
+      </>
+    ),
+  }
+})
 
 jest.mock('../inset-sync/InsetSyncView', () => {
   const actual = jest.requireActual('../inset-sync/InsetSyncView')
@@ -50,6 +73,35 @@ const FocusConsumer = () => {
   const scrollFieldIntoView = useFormFieldScroll()
 
   return <Text>{scrollFieldIntoView ? 'wired' : 'inert'}</Text>
+}
+
+const FieldConsumer = () => {
+  const scrollFieldIntoView = useFormFieldScroll()
+
+  return <TextInput accessibilityLabel='field' onFocus={scrollFieldIntoView ?? undefined} />
+}
+
+type KeyboardShowListener = (event: { endCoordinates: { height: number } }) => void
+type MeasureCallback = (x: number, y: number, width: number, height: number) => void
+
+// Traces keyboardDidShow subscriptions (the height hook owns one, the pending
+// field wait another) so tests can assert how many are still live.
+const trackKeyboardSubscriptions = () => {
+  const subscriptions: { active: boolean }[] = []
+  jest.spyOn(Keyboard, 'addListener').mockImplementation(((event: string) => {
+    if (event !== 'keyboardDidShow') return { remove: jest.fn() }
+
+    const entry = { active: true }
+    subscriptions.push(entry)
+
+    return {
+      remove: () => {
+        entry.active = false
+      },
+    }
+  }) as unknown as typeof Keyboard.addListener)
+
+  return () => subscriptions.filter(({ active }) => active)
 }
 
 describe('<FormScrollView>', () => {
@@ -127,5 +179,125 @@ describe('<FormScrollView>', () => {
     )
 
     expect(getByText('INSET_EDGES:left|right')).toBeTruthy()
+  })
+
+  test('pads the Android content so the keyboard add scroll range', async () => {
+    const platform = jest.replaceProperty(Platform, 'OS', 'android')
+
+    try {
+      const { getByText } = await renderWithProviders(
+        <FormScrollView>
+          <SubmitConsumer />
+        </FormScrollView>,
+      )
+
+      expect(getByText('KEYBOARD_PADDING')).toBeTruthy()
+    } finally {
+      platform.restore()
+    }
+  })
+
+  test('leaves the iOS content to the keyboard avoiding view', async () => {
+    const platform = jest.replaceProperty(Platform, 'OS', 'ios')
+
+    try {
+      const { queryByText } = await renderWithProviders(
+        <FormScrollView>
+          <SubmitConsumer />
+        </FormScrollView>,
+      )
+
+      expect(queryByText('KEYBOARD_PADDING')).toBeNull()
+    } finally {
+      platform.restore()
+    }
+  })
+
+  test('scrolls the focused field above the open keyboard', async () => {
+    const platform = jest.replaceProperty(Platform, 'OS', 'android')
+    const showListeners: KeyboardShowListener[] = []
+    jest.spyOn(Keyboard, 'addListener').mockImplementation(((
+      event: string,
+      listener: KeyboardShowListener,
+    ) => {
+      if (event === 'keyboardDidShow') showListeners.push(listener)
+
+      return { remove: jest.fn() }
+    }) as unknown as typeof Keyboard.addListener)
+    Object.assign(UIManager, {
+      measureInWindow: jest.fn((_handle: number, callback: MeasureCallback) => {
+        callback(0, 600, 100, 40)
+      }),
+    })
+    jest.spyOn(Dimensions, 'get').mockReturnValue({
+      fontScale: 1,
+      height: 800,
+      scale: 1,
+      width: 400,
+    })
+    const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo').mockImplementation(() => {})
+
+    try {
+      const { getByLabelText } = await renderWithProviders(
+        <FormScrollView>
+          <FieldConsumer />
+        </FormScrollView>,
+      )
+
+      await act(async () => {
+        showListeners.forEach(listener => listener({ endCoordinates: { height: 300 } }))
+      })
+      await fireEvent(getByLabelText('field'), 'focus', { target: 7 })
+
+      expect(scrollTo).toHaveBeenCalledWith({ animated: true, y: 156 })
+    } finally {
+      delete (UIManager as { measureInWindow?: unknown }).measureInWindow
+      jest.restoreAllMocks()
+      platform.restore()
+    }
+  })
+
+  test('keeps one pending keyboard wait across repeated focus', async () => {
+    const platform = jest.replaceProperty(Platform, 'OS', 'android')
+    const activeSubscriptions = trackKeyboardSubscriptions()
+
+    try {
+      const { getByLabelText } = await renderWithProviders(
+        <FormScrollView>
+          <FieldConsumer />
+        </FormScrollView>,
+      )
+      const baseline = activeSubscriptions().length
+
+      await fireEvent(getByLabelText('field'), 'focus', { target: 7 })
+      await fireEvent(getByLabelText('field'), 'focus', { target: 7 })
+
+      // Only one pending field wait may survive the second focus.
+      expect(activeSubscriptions()).toHaveLength(baseline + 1)
+    } finally {
+      jest.restoreAllMocks()
+      platform.restore()
+    }
+  })
+
+  test('cancels the pending keyboard wait on unmount', async () => {
+    const platform = jest.replaceProperty(Platform, 'OS', 'android')
+    const activeSubscriptions = trackKeyboardSubscriptions()
+
+    try {
+      const { getByLabelText, unmount } = await renderWithProviders(
+        <FormScrollView>
+          <FieldConsumer />
+        </FormScrollView>,
+      )
+
+      await fireEvent(getByLabelText('field'), 'focus', { target: 7 })
+      await unmount()
+
+      expect(activeSubscriptions()).toHaveLength(0)
+    } finally {
+      jest.restoreAllMocks()
+      platform.restore()
+    }
   })
 })

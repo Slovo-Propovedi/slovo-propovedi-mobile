@@ -19,6 +19,7 @@
 - Список `InvidiousInstanceRow`: адрес (`MovingText`) и `IconButton` «Удалить» (`trash-outline`).
 - Иконка-кнопка «Сохранить» в шапке (`headerRight`, `save-outline` — дискета; спиннер во время сохранения, disabled пока список не изменён или идёт сохранение). Нижней кнопки сохранения в теле экрана нет.
 - `ConfirmDialog` «Удалить инстанс?» перед удалением (удаление применяется к списку в памяти и уходит на сервер при сохранении).
+- **Клавиатура:** контент получает клавиатурный паддинг (`KeyboardInsetPadding` по общему `keyboardBottomInsetSv` — в edge-to-edge Android окно не сжимается), жест по экрану скрывает клавиатуру (`keyboardDismissMode='on-drag'`), тап по «Добавить» срабатывает сразу при поднятой клавиатуре (`keyboardShouldPersistTaps='handled'`). Авто-скролл к полю на фокус не подключён (см. [../debt.md](../debt.md)).
 
 Экран доступен только роли admin: `useRequireAdminRole()` (не-admin редиректит на `/admin`), а вход на экран — строка «Источники импорта» в блоке «Дополнительно» (`AdminMoreActions`) на главной админки, показанная только при `isAdminUser(user)`. Экран объявлен вне таб-группы в стеке `/admin` (`useInvidiousScreens` в `app/admin/_layout.tsx`), «Назад» — `HeaderBackButton` с фолбэком `/admin`.
 

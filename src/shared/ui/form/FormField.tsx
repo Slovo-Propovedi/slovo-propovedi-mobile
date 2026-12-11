@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Text, TextInput, type TextInputProps, View } from 'react-native'
 import { COLORS } from '../theme/colors'
 import { useTheme } from '../theme/ThemeContext/useTheme'
+import { useFormFieldScroll } from './formFieldScrollContext'
 import { formStyles } from './formStyles'
 import { useFormSubmit } from './formSubmitContext'
 import { RequiredAsterisk } from './RequiredAsterisk'
@@ -45,6 +46,7 @@ export const FormField = ({
   const { currentTheme } = useTheme()
   const [isFocused, setIsFocused] = useState(false)
   const submitHandler = useFormSubmit()
+  const scrollFieldIntoView = useFormFieldScroll()
   // Enter отправляет форму только из однострочных полей: в multiline Enter
   // обязан вставлять перенос строки.
   const canSubmitOnEnter = submitHandler !== null && !multiline
@@ -79,8 +81,9 @@ export const FormField = ({
           setIsFocused(false)
           onBlur?.()
         }}
-        onFocus={() => {
+        onFocus={event => {
           setIsFocused(true)
+          scrollFieldIntoView?.(event)
           onFocus?.()
         }}
         style={[

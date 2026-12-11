@@ -27,6 +27,7 @@ export const AdminToolsScreen = () => {
       >
         <FlatList
           data={filteredFiles}
+          keyboardDismissMode='on-drag'
           keyboardShouldPersistTaps='handled'
           keyExtractor={item => item.fileName}
           contentContainerStyle={styles.listContent}

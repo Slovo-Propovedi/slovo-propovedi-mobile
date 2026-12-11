@@ -65,8 +65,10 @@ export const AdminSermonsScreen = () => {
             <FlatList
               testID={LIST_TEST_ID}
               onEndReachedThreshold={0.5}
+              keyboardDismissMode='on-drag'
               keyExtractor={item => item.id}
               data={isLoading ? [] : sermons}
+              keyboardShouldPersistTaps='handled'
               onEndReached={() => void loadMore()}
               refreshControl={createRefreshControl(isRefreshing, refresh, primary, scrollInset)}
               ListEmptyComponent={<AdminSermonsEmpty isError={isError} isLoading={isLoading} />}

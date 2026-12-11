@@ -2,6 +2,7 @@ import { fireEvent } from '@testing-library/react-native'
 import { renderWithProviders } from '../../mocks'
 import { COLORS } from '../theme/colors'
 import { FormField } from './FormField'
+import { FormFieldScrollProvider } from './formFieldScrollContext'
 import { FormSubmitContext } from './formSubmitContext'
 
 describe('<FormField>', () => {
@@ -42,6 +43,19 @@ describe('<FormField>', () => {
     fireEvent(getByLabelText('Название'), 'blur')
 
     expect(onBlur).toHaveBeenCalledTimes(1)
+  })
+
+  test('forwards the focus event to the form scroll handler', async () => {
+    const scrollFieldIntoView = jest.fn()
+    const { getByLabelText } = await renderWithProviders(
+      <FormFieldScrollProvider value={scrollFieldIntoView}>
+        <FormField value='' label='Название' onChangeText={jest.fn()} />
+      </FormFieldScrollProvider>,
+    )
+
+    await fireEvent(getByLabelText('Название'), 'focus', { target: 12 })
+
+    expect(scrollFieldIntoView).toHaveBeenCalledWith(expect.objectContaining({ target: 12 }))
   })
 
   test('submits on Enter from a single-line field inside a form', async () => {

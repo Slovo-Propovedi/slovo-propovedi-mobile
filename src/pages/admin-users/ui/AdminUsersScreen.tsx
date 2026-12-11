@@ -69,7 +69,9 @@ export const AdminUsersScreen = () => {
           <FlatList
             onEndReachedThreshold={0.5}
             data={isLoading ? [] : users}
+            keyboardDismissMode='on-drag'
             keyExtractor={item => item.id}
+            keyboardShouldPersistTaps='handled'
             onEndReached={() => void loadMore()}
             refreshControl={createRefreshControl(isRefreshing, refresh, currentTheme.primary)}
             renderItem={({ item }) => (

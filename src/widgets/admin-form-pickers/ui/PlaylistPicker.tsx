@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ActivityIndicator, Text, TextInput, View } from 'react-native'
 import { orderSelectedFirst } from 'shared/lib/utils/orderSelectedFirst'
+import { useFormFieldScroll } from 'shared/ui/form'
 import { COLORS, useTheme } from 'shared/ui/theme'
 import { usePlaylistSearch } from '../lib/usePlaylistSearch'
 import { pickerStyles } from './pickerStyles'
@@ -20,6 +21,7 @@ export const PlaylistPicker = ({
   selectedIds: string[]
 }) => {
   const { currentTheme } = useTheme()
+  const scrollFieldIntoView = useFormFieldScroll()
   const [search, setSearch] = useState('')
   const { isError, isLoading, isSearchActive, playlists } = usePlaylistSearch(search)
   const orderedPlaylists = orderSelectedFirst(playlists, selectedIds, playlist => playlist.id)
@@ -31,6 +33,7 @@ export const PlaylistPicker = ({
         onChangeText={setSearch}
         placeholder='Поиск по названию'
         accessibilityLabel='Поиск плейлистов'
+        onFocus={scrollFieldIntoView ?? undefined}
         placeholderTextColor={currentTheme.placeholder}
         style={[
           styles.searchInput,

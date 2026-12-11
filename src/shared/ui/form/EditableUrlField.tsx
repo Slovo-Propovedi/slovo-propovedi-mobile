@@ -4,6 +4,7 @@ import { StyleSheet, Text, TextInput, type TextInputInstance, View } from 'react
 import { IconButton } from '../icon-button'
 import { useTheme } from '../theme/ThemeContext/useTheme'
 import { INDENTS, RADIUSES } from '../theme/themed'
+import { useFormFieldScroll } from './formFieldScrollContext'
 import { formStyles } from './formStyles'
 
 const EDIT_LABEL = 'Изменить'
@@ -32,6 +33,7 @@ export const EditableUrlField = ({
   value: string
 }) => {
   const { currentTheme } = useTheme()
+  const scrollFieldIntoView = useFormFieldScroll()
   const [isEditing, setIsEditing] = useState(false)
   const [isFocused, setIsFocused] = useState(false)
   const inputRef = useRef<TextInputInstance>(null)
@@ -54,13 +56,16 @@ export const EditableUrlField = ({
             placeholder={placeholder}
             accessibilityLabel={label}
             onChangeText={onChangeText}
-            onFocus={() => setIsFocused(true)}
             placeholderTextColor={currentTheme.placeholder}
             onSubmitEditing={() => inputRef.current?.blur()}
             style={[styles.input, { color: currentTheme.text }]}
             onBlur={() => {
               setIsEditing(false)
               setIsFocused(false)
+            }}
+            onFocus={event => {
+              setIsFocused(true)
+              scrollFieldIntoView?.(event)
             }}
           />
         ) : (

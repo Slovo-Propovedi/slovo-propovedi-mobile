@@ -28,7 +28,7 @@
 
 ## Клавиатура
 
-Тело экрана живёт в `FormScrollView`: на iOS он даёт `KeyboardAvoidingView`, а в контейнер контента добавляется нижний safe-area inset. Каждое редактируемое поле (label, оба HEX, компоненты BlurHash X/Y) на `onFocus` передаёт свой native handle в `useFormFieldScroll`; `FormScrollView` вызывает `scrollResponderScrollNativeHandleToKeyboard` с отступом 16 dp, поэтому поле поднимается над клавиатурой, даже если до фокуса было ниже неё. Поля вне `FormScrollView` получают `null` из контекста и сохраняют нативное поведение.
+Тело экрана живёт в `FormScrollView`: на iOS он даёт `KeyboardAvoidingView`, а в контейнер контента добавляется нижний safe-area inset; на Android контент получает анимированный клавиатурный паддинг (`KeyboardInsetPadding` по общему `keyboardBottomInsetSv`) — в edge-to-edge `adjustResize` окно больше не сжимает. Каждое редактируемое поле (label, оба HEX, компоненты BlurHash X/Y) на `onFocus` передаёт свой native handle в `useFormFieldScroll`; `FormScrollView` поднимает поле над клавиатурой кроссплатформенно (`scrollFocusedFieldIntoView`): только на iOS это нативный `scrollResponderScrollNativeHandleToKeyboard` с отступом 16 dp, на Android позиция поля измеряется вручную (`UIManager.measureInWindow`) и скроллится через `scrollTo`. Жест по контенту скрывает клавиатуру (`keyboardDismissMode='on-drag'`), тапы по кнопкам при поднятой клавиатуре проходят сразу (`keyboardShouldPersistTaps='handled'`). Поля вне `FormScrollView` получают `null` из контекста и сохраняют нативное поведение.
 
 ## Пипетка
 

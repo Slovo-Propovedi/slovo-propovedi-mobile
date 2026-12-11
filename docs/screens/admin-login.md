@@ -23,6 +23,8 @@
 
 Enter на hardware-клавиатуре/web: в поле «Имя пользователя» (`returnKeyType='next'`) переводит фокус на «Пароль»; в поле «Пароль» (`returnKeyType='go'`) отправляет форму, если она валидна (та же проверка `canSubmit`, что и у кнопки).
 
+**Клавиатура:** контент получает клавиатурный паддинг (`KeyboardInsetPadding` по общему `keyboardBottomInsetSv` — в edge-to-edge Android окно не сжимается), жест по экрану скрывает клавиатуру (`keyboardDismissMode='on-drag'`), тапы по полям и кнопке «Войти» проходят сразу при поднятой клавиатуре (`keyboardShouldPersistTaps='handled'`). Авто-скролл к полю на фокус здесь не подключён: в портрете оба поля видны, в landscape поле остаётся под клавиатурой (см. [../debt.md](../debt.md)).
+
 ## Откуда данные
 
 - Экшены `signIn` и атомы `authStatusAtom`/`authUserAtom` из `entities/auth`.

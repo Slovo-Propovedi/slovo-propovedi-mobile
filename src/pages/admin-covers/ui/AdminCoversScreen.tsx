@@ -1,7 +1,7 @@
 import { useAction } from '@reatom/npm-react'
 import { Stack, useRouter } from 'expo-router'
 import { useCallback } from 'react'
-import { ActivityIndicator, FlatList, Text, useWindowDimensions, View } from 'react-native'
+import { FlatList, Text, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useAdminListHeaderActions } from 'widgets/admin-list-header'
 import { rememberCoverHandoff } from 'entities/cover'
@@ -15,6 +15,7 @@ import { useCovers } from '../lib/useCovers'
 import { useCreateCover } from '../lib/useCreateCover'
 import { CoversEmpty } from './CoversEmpty'
 import { CoversGridRowSeparator } from './CoversGridRowSeparator'
+import { CoversListFooter } from './CoversListFooter'
 import { CoversOrderToggle } from './CoversOrderToggle'
 import { CoversSearchField } from './CoversSearchField'
 import { CoversSortField } from './CoversSortField'
@@ -82,11 +83,14 @@ export const AdminCoversScreen = () => {
             numColumns={numColumns}
             testID='admin-covers-list'
             onEndReachedThreshold={0.5}
+            keyboardDismissMode='on-drag'
             keyExtractor={item => item.id}
             key={`covers-grid-${numColumns}`}
             columnWrapperStyle={styles.gridRow}
+            keyboardShouldPersistTaps='handled'
             onEndReached={() => void loadMore()}
             ItemSeparatorComponent={CoversGridRowSeparator}
+            ListFooterComponent={<CoversListFooter isLoadingMore={isLoadingMore} />}
             refreshControl={createRefreshControl(isRefreshing, refresh, currentTheme.primary)}
             contentContainerStyle={[styles.listContent, { paddingBottom: bottom + INDENTS.low }]}
             renderItem={({ item }) => (
@@ -98,13 +102,6 @@ export const AdminCoversScreen = () => {
                 isLoading={isLoading}
                 isSearchActive={search.trim() !== ''}
               />
-            }
-            ListFooterComponent={
-              isLoadingMore ? (
-                <View style={styles.footer}>
-                  <ActivityIndicator color={currentTheme.primary} />
-                </View>
-              ) : undefined
             }
             ListHeaderComponent={
               <View style={styles.header}>
