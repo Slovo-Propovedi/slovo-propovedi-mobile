@@ -14,7 +14,9 @@ import {
 const TEXT_LINE_HEIGHT_RATIO = 1.2
 const TRACK_INFO_CONTENT_HEIGHT =
   FONT_SIZES.xxl * TEXT_LINE_HEIGHT_RATIO + INDENTS.low + FONT_SIZES.lg * TEXT_LINE_HEIGHT_RATIO
-// Progress track height from PlayerProgressBar (hideTime: no time row).
+// Progress track height from PlayerProgressBar: bar-only. The time row below the
+// bar (PlayerProgressSection) is deliberately un-modeled, so collapse thresholds
+// engage slightly late — accepted.
 const PROGRESS_ROW_CONTENT_HEIGHT = 20
 // Fullscreen transport: play button + its bottom gap + the actions row.
 const CONTROLS_AREA_CONTENT_HEIGHT = MIN_TOUCH_TARGET + INDENTS.low + MIN_TOUCH_TARGET

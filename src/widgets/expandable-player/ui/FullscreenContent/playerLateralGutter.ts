@@ -3,7 +3,7 @@ import { INDENTS } from 'shared/ui/theme'
 // One lateral gutter shared by the fullscreen player's progress block and the
 // inline queue (header, compact cover row, queue rows), so the bar, the times,
 // the title and the list content all line up on the same left/right edges.
-export const PLAYER_LATERAL_GUTTER = INDENTS.medium
+const PLAYER_LATERAL_GUTTER = INDENTS.medium
 
 /**
  * Shared gutter plus one lateral safe-area inset.
