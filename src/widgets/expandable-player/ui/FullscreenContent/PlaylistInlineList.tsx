@@ -1,14 +1,15 @@
 import { useAtom } from '@reatom/npm-react'
-import { memo, useCallback, useMemo, useRef } from 'react'
-import { type FlatList, type ListRenderItemInfo, type ViewStyle } from 'react-native'
+import { memo, useMemo, useRef } from 'react'
+import { type FlatList, type ViewStyle } from 'react-native'
 import Animated, {
   type AnimatedStyle,
   type SharedValue,
   useAnimatedScrollHandler,
+  useSharedValue,
 } from 'react-native-reanimated'
 import { useHistoryProgressMap } from 'entities/listening-history'
 import { cacheUpdateTriggerAtom } from 'entities/offline-cache'
-import { isPlayingAtom, usePlayNewSermon } from 'entities/player'
+import { isPlayingAtom } from 'entities/player'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import {
@@ -17,9 +18,9 @@ import {
 } from '../PlaylistBottomSheet/buildPlaylistTrackRows'
 import { useSheetMenuActions } from '../PlaylistBottomSheet/useSheetMenuActions'
 import { createPlaylistInlineScrollHandler } from './createPlaylistInlineScrollHandler'
-import { PlaylistInlineRow } from './PlaylistInlineRow'
 import { createPlaylistInlineRowLayout } from './playlistInlineRowLayout'
 import { playlistInlineListContent, playlistInlineStyles } from './PlaylistInlineView.styles'
+import { usePlaylistInlineRowRenderer } from './usePlaylistInlineRowRenderer'
 import { usePlaylistInlineScroll } from './usePlaylistInlineScroll'
 
 const INITIAL_NUM_TO_RENDER = 10
@@ -57,8 +58,8 @@ export const PlaylistInlineList = memo(
     const [isAudioPlaying] = useAtom(isPlayingAtom)
     const [cacheTrigger] = useAtom(cacheUpdateTriggerAtom)
     const progressMap = useHistoryProgressMap()
-    const playNewSermon = usePlayNewSermon()
     const listRef = useRef<FlatList<TrackListItemData>>(null)
+    const viewportHeight = useSharedValue(0)
     const rows = useMemo(() => buildPlaylistTrackRows(playlist), [playlist])
     const buildMenuActions = useSheetMenuActions(playlist, progressMap, onAddToPlaylist)
     const {
@@ -72,30 +73,15 @@ export const PlaylistInlineList = memo(
 
     const handleScroll = useAnimatedScrollHandler(createPlaylistInlineScrollHandler({ scrollY }))
 
-    const handlePress = useCallback(
-      (index: number) => {
-        const sermon = playlist.sermons[index]
-        if (!sermon?.audioUrl) return
-        void playNewSermon({ playlist, sermon })
-      },
-      [playlist, playNewSermon],
-    )
-
-    const renderItem = useCallback(
-      ({ index, item }: ListRenderItemInfo<TrackListItemData>) => (
-        <PlaylistInlineRow
-          item={item}
-          index={index}
-          onPress={handlePress}
-          cover={playlist.cover}
-          cacheTrigger={cacheTrigger}
-          currentAudioId={currentAudioId}
-          isAudioPlaying={isAudioPlaying}
-          menuActions={buildMenuActions(item.id)}
-        />
-      ),
-      [buildMenuActions, cacheTrigger, currentAudioId, handlePress, isAudioPlaying, playlist.cover],
-    )
+    const renderItem = usePlaylistInlineRowRenderer({
+      buildMenuActions,
+      cacheTrigger,
+      currentAudioId,
+      isAudioPlaying,
+      playlist,
+      scrollY,
+      viewportHeight,
+    })
 
     const getItemLayout = useMemo(() => createPlaylistInlineRowLayout(), [])
 
@@ -106,7 +92,6 @@ export const PlaylistInlineList = memo(
         renderItem={renderItem}
         onScroll={handleScroll}
         scrollEventThrottle={16}
-        onLayout={scrollToCurrent}
         keyExtractor={keyExtractor}
         getItemLayout={getItemLayout}
         onScrollEndDrag={handleDragEnd}
@@ -117,6 +102,10 @@ export const PlaylistInlineList = memo(
         onMomentumScrollBegin={handleMomentumStart}
         onScrollToIndexFailed={handleScrollToIndexFailed}
         contentContainerStyle={playlistInlineListContent}
+        onLayout={event => {
+          viewportHeight.value = event.nativeEvent.layout.height
+          scrollToCurrent()
+        }}
       />
     )
   },

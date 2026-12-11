@@ -10,6 +10,11 @@ const COMPACT_COVER_SIZE = 64
 // item container's vertical padding).
 export const PLAYLIST_INLINE_ROW_STRIDE = TRACK_LIST_ITEM_SIZES.albumArtSize + INDENTS.middle * 2
 
+// Alpha fade band above the list's bottom edge. Rows dissolve over roughly one
+// row stride instead of ending on a solid scrim, so the non-uniform blurhash
+// backdrop shows through the queue's tail.
+export const PLAYLIST_INLINE_FADE_ZONE = 80
+
 // White on the artwork-derived fullscreen backdrop (the player never follows the
 // light theme here).
 const PLAYER_TEXT = '#fff'
@@ -77,7 +82,9 @@ export const playlistInlineStyles = StyleSheet.create({
     flex: 1,
   },
   listContent: {
-    paddingBottom: INDENTS.medium,
+    // Two fade zones plus a gutter of air: the last row can scroll clear of the
+    // fade band and sit above the pinned transport block, not under it.
+    paddingBottom: PLAYLIST_INLINE_FADE_ZONE * 2 + INDENTS.medium,
   },
   translatingBlock: {
     flex: 1,
