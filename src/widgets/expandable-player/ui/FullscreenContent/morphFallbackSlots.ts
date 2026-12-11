@@ -12,7 +12,7 @@ export interface MorphFallbackSlots {
 }
 
 /**
- * Mirrors the layout styles of both slots: the centered 80% cover square of the
+ * Mirrors the layout styles of both slots: the centered 62% cover square of the
  * middle area and the compact square below the top-corner chrome. Keeping this
  * derived from the same constants means the first morph frames land exactly on
  * the real slots even before `onLayout` measurements arrive.

@@ -6,11 +6,11 @@ import { PLAYLIST_COMPACT_COVER_SIZE } from './PlaylistInlineView.styles'
 const INSETS = { left: 10, right: 0, top: 0 }
 
 describe('getMorphFallbackSlots', () => {
-  test('mirrors the centered 80% cover square of the middle area', () => {
+  test('mirrors the centered 62% cover square of the middle area', () => {
     expect(getMorphFallbackSlots({ height: 600, width: 400 }, INSETS).cover).toEqual({
-      left: 40,
-      size: 320,
-      top: 140,
+      left: 76,
+      size: 248,
+      top: 176,
     })
   })
 

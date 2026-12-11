@@ -5,8 +5,16 @@ import { INDENTS, RADIUSES } from 'shared/ui/theme'
 // Desktop-web cap for the fullscreen artwork square.
 export const FULLSCREEN_ARTWORK_MAX_WIDTH = 480
 
-// Side ratio of the artwork square within the fullscreen content width.
-export const FULLSCREEN_ARTWORK_WIDTH_RATIO = 0.8
+// Side ratio of the artwork square within the fullscreen content width. Smaller
+// than the old 80% so the cover reads as one element inside the player rather
+// than filling the whole middle area (user smoke feedback: tune on device).
+export const FULLSCREEN_ARTWORK_WIDTH_RATIO = 0.62
+
+// Percentage string for the style; derived from the single ratio so the style,
+// the morph fallback slots and the collapse threshold can never drift apart.
+const FULLSCREEN_ARTWORK_WIDTH_PERCENT: `${number}%` = `${Math.round(
+  FULLSCREEN_ARTWORK_WIDTH_RATIO * 100,
+)}%`
 
 export const expandedLayoutStyles = StyleSheet.create({
   backgroundContainer: {
@@ -41,7 +49,7 @@ export const expandedLayoutStyles = StyleSheet.create({
     borderRadius: RADIUSES.slider,
     maxWidth: FULLSCREEN_ARTWORK_MAX_WIDTH,
     overflow: 'hidden',
-    width: '80%',
+    width: FULLSCREEN_ARTWORK_WIDTH_PERCENT,
   },
 
   // Flex-column space between header and controls; centers the square.
