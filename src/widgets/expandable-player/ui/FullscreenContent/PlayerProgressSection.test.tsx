@@ -38,6 +38,8 @@ const DURATION_TIME = '3:12'
 const SHOW_REMAINING_LABEL = 'Показать оставшееся время'
 const SHOW_ELAPSED_LABEL = 'Показать прошедшее время'
 const PREVIEW_TARGET_LABEL = 'Перетащить полосу'
+const BAR_SLOT_ID = 'player-progress-bar-slot'
+const TIME_ROW_ID = 'player-progress-time-row'
 
 const renderSection = (position = POSITION) =>
   renderWithProviders(
@@ -60,8 +62,8 @@ describe('<PlayerProgressSection> layout', () => {
   test('renders the progress bar above the time row', async () => {
     await renderSection()
 
-    const barSlot = screen.getByTestId('player-progress-bar-slot')
-    const timeRow = screen.getByTestId('player-progress-time-row')
+    const barSlot = screen.getByTestId(BAR_SLOT_ID)
+    const timeRow = screen.getByTestId(TIME_ROW_ID)
     const parent = barSlot.parent
 
     expect(parent).toBe(timeRow.parent)
@@ -74,12 +76,29 @@ describe('<PlayerProgressSection> layout', () => {
   test('spans the bar and the time row across the same box', async () => {
     await renderSection()
 
-    const barSlot = screen.getByTestId('player-progress-bar-slot')
-    const timeRow = screen.getByTestId('player-progress-time-row')
+    const barSlot = screen.getByTestId(BAR_SLOT_ID)
+    const timeRow = screen.getByTestId(TIME_ROW_ID)
 
     expect(barSlot.parent).toBe(timeRow.parent)
     expect(StyleSheet.flatten(barSlot.props.style)?.width).toBe('100%')
     expect(StyleSheet.flatten(timeRow.props.style)?.marginHorizontal ?? 0).toBe(0)
+  })
+
+  test('aligns the bar and the time labels on the same lateral edges', async () => {
+    await renderSection()
+
+    const barStyle = StyleSheet.flatten(screen.getByTestId(BAR_SLOT_ID).props.style)
+    const rowStyle = StyleSheet.flatten(screen.getByTestId(TIME_ROW_ID).props.style)
+    const leftLabelStyle = StyleSheet.flatten(screen.getByText(ELAPSED_TIME).props.style)
+    const durationStyle = StyleSheet.flatten(screen.getByText(DURATION_TIME).props.style)
+
+    // The bar owns the full box: no horizontal inset pushes its visual edges in.
+    expect(barStyle?.paddingHorizontal ?? barStyle?.marginHorizontal ?? 0).toBe(0)
+    expect(rowStyle?.paddingHorizontal ?? rowStyle?.marginHorizontal ?? 0).toBe(0)
+    // The labels must not sit centred inside a fixed-width box (the old 50 dp
+    // time cell drifted their ink ~12 dp inside the bar's edges).
+    expect(leftLabelStyle?.textAlign ?? 'auto').not.toBe('center')
+    expect(durationStyle?.textAlign).toBe('right')
   })
 
   test('shows the elapsed time on the left and the duration on the right', async () => {

@@ -18,7 +18,7 @@ export const expandedControlsStyles = StyleSheet.create({
   actionsRow: {
     alignItems: 'center',
     flexDirection: 'row',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
   },
 
   closeButton: {
@@ -62,17 +62,6 @@ export const expandedControlsStyles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     marginBottom: INDENTS.low,
-  },
-
-  // Symmetric flexible slots keep the transport trio centred regardless of the
-  // repeat/menu glyph widths.
-  controlsSideSlot: {
-    alignItems: 'flex-start',
-    flex: 1,
-  },
-
-  controlsSideSlotRight: {
-    alignItems: 'flex-end',
   },
 
   helpButton: {

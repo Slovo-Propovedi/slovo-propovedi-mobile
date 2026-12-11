@@ -10,9 +10,9 @@ Queue btn: playlist; admin fields lift
 
 Cover morphs; rows fade; toggle tint
 
-Times under bar; tap left; no thumb
+Times under bar; aligned; no thumb
 
-Repeat+menu up; edges/dots aligned
+Repeat+menu in 2nd row; edges level
 
 Collapse with queue; synced marquee
 

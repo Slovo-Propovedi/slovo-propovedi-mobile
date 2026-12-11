@@ -55,7 +55,9 @@ export const PlayerProgressSection = ({
         >
           <Text style={styles.timeText}>{leftLabel}</Text>
         </Pressable>
-        <Text style={styles.timeText}>{millisToMinutesAndSeconds(duration)}</Text>
+        <Text style={[styles.timeText, styles.timeTextEnd]}>
+          {millisToMinutesAndSeconds(duration)}
+        </Text>
       </View>
     </View>
   )

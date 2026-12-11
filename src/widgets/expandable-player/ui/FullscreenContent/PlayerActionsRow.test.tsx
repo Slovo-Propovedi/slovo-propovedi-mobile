@@ -1,51 +1,127 @@
 import { screen } from '@testing-library/react-native'
 import { type ReactNode } from 'react'
 import { StyleSheet } from 'react-native'
+import { type AudioPlayerData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks'
-import { LightTheme } from 'shared/ui/theme'
+import { COLORS, INDENTS, LightTheme, PLAYER_ICON_ALPHA, withAlpha } from 'shared/ui/theme'
 import { createStyles } from '../ExpandablePlayer/styles'
 import { PlayerActionsRow } from './PlayerActionsRow'
 
+const mockRepeatProps: Array<{ inactiveColor?: string }> = []
+const mockMenuProps: Array<{ onboardingTargetId?: string }> = []
+const mockTargets: string[] = []
+
 jest.mock('features/onboarding', () => ({
-  OnboardingTarget: ({ children }: { children: ReactNode }) => children,
+  OnboardingTarget: ({ children, id }: { children: ReactNode; id: string }) => {
+    mockTargets.push(id)
+
+    return children
+  },
 }))
 
+jest.mock('entities/player', () => {
+  const { Text } = jest.requireActual('react-native')
+
+  return {
+    PlayerRepeatToggle: (props: { inactiveColor?: string }) => {
+      mockRepeatProps.push(props)
+
+      return <Text>repeat</Text>
+    },
+  }
+})
+
+jest.mock('./PlayerMenuAnchor', () => {
+  const { Text } = jest.requireActual('react-native')
+
+  return {
+    PlayerMenuAnchor: (props: { onboardingTargetId?: string }) => {
+      mockMenuProps.push(props)
+
+      return <Text>menu</Text>
+    },
+  }
+})
+
 const STYLES = createStyles(LightTheme)
+const INSETS = { left: 12, right: 20 }
+const GUTTER_LEFT = INDENTS.medium + INSETS.left
+const GUTTER_RIGHT = INDENTS.medium + INSETS.right
+const PLAYER_ICON_WHITE = withAlpha(COLORS.white, PLAYER_ICON_ALPHA)
+
 const OPEN_PLAYLIST_LABEL = 'Открыть плейлист'
 const BACK_TO_COVER_LABEL = 'Показать обложку'
-const REPEAT_LABEL = 'Повтор: выключен'
-const MENU_LABEL = 'Меню плеера'
+
+const AUDIO: AudioPlayerData = {
+  artist: 'Автор',
+  artwork: null,
+  audioUrl: 'https://example.com/a.mp3',
+  id: 'sermon-1',
+  title: 'T',
+}
 
 const renderRow = (isPlaylistOpen = false) =>
   renderWithProviders(
     <PlayerActionsRow
+      audio={AUDIO}
+      insets={INSETS}
       styles={STYLES}
       canOpenPlaylist
+      isCached={false}
+      showMenu={false}
+      visualState='cloud'
+      setShowMenu={jest.fn()}
+      onShowDetails={jest.fn()}
+      onToggleCache={jest.fn()}
       onOpenPlaylist={jest.fn()}
       playlistCoverColor='#445566'
+      onOpenSoundSettings={jest.fn()}
       isPlaylistOpen={isPlaylistOpen}
     />,
   )
 
 describe('<PlayerActionsRow>', () => {
-  test('keeps only the playlist toggle after repeat and the menu moved up', async () => {
-    const { getByRole, queryByLabelText } = await renderRow()
-
-    expect(getByRole('button', { name: OPEN_PLAYLIST_LABEL })).toBeTruthy()
-    expect(queryByLabelText(REPEAT_LABEL)).toBeNull()
-    expect(queryByLabelText(MENU_LABEL)).toBeNull()
+  beforeEach(() => {
+    mockRepeatProps.length = 0
+    mockMenuProps.length = 0
+    mockTargets.length = 0
   })
 
-  test('centers the remaining toggle', async () => {
+  test('orders repeat, the playlist toggle and the song-menu anchor', async () => {
     await renderRow()
 
-    const row = screen.root?.queryAll(node => {
-      const style = StyleSheet.flatten(node.props.style)
+    const tree = JSON.stringify(screen.toJSON())
 
-      return style?.flexDirection === 'row' && style?.justifyContent === 'center'
-    })[0]
+    expect(tree.indexOf('repeat')).toBeLessThan(tree.indexOf(OPEN_PLAYLIST_LABEL))
+    expect(tree.indexOf(OPEN_PLAYLIST_LABEL)).toBeLessThan(tree.indexOf('menu'))
+  })
+
+  test('insets the row by one lateral gutter on top of the section gutter', async () => {
+    await renderRow()
+
+    const row = screen.root?.queryAll(
+      node => StyleSheet.flatten(node.props.style)?.paddingLeft === GUTTER_LEFT,
+    )[0]
+    const style = StyleSheet.flatten(row?.props.style)
 
     expect(row).toBeTruthy()
+    expect(style?.paddingLeft).toBe(GUTTER_LEFT)
+    expect(style?.paddingRight).toBe(GUTTER_RIGHT)
+  })
+
+  test('registers the repeat and playlist targets and hands the menu its target id', async () => {
+    await renderRow()
+
+    expect(mockTargets).toEqual(
+      expect.arrayContaining(['player-fullscreen.repeat', 'player-fullscreen.playlist']),
+    )
+    expect(mockMenuProps[0]?.onboardingTargetId).toBe('player-fullscreen.menu')
+  })
+
+  test('tints repeat with the translucent player white', async () => {
+    await renderRow()
+
+    expect(mockRepeatProps[0]?.inactiveColor).toBe(PLAYER_ICON_WHITE)
   })
 
   test('keeps the back-to-cover state in list mode', async () => {

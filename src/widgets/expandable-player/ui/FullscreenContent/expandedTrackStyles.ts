@@ -77,8 +77,13 @@ export const expandedTrackStyles = StyleSheet.create({
   timeText: {
     color: '#9ca3af',
     fontSize: FONT_SIZES.sm,
-    textAlign: 'center',
     width: 50,
+  },
+
+  // The duration label closes the time row, so its ink must end at the row's
+  // right edge to sit on the progress bar's end.
+  timeTextEnd: {
+    textAlign: 'right',
   },
 
   trackTitle: {

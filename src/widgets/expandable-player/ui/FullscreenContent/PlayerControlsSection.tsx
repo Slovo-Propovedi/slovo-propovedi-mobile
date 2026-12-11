@@ -98,24 +98,25 @@ export const PlayerControlsSection = ({
       <View style={styles.controlsArea}>
         <BoundaryHint styles={styles} />
         <PlayerControlsRow
+          insets={insets}
+          styles={styles}
+          stopSeek={stopSeek}
+          startSeek={startSeek}
+        />
+        <PlayerActionsRow
           audio={audio}
           insets={insets}
           styles={styles}
           isCached={isCached}
           showMenu={showMenu}
-          stopSeek={stopSeek}
-          startSeek={startSeek}
           visualState={visualState}
+          isPlaylistOpen={listMode}
           setShowMenu={setShowMenu}
           onShowDetails={onShowDetails}
           onToggleCache={onToggleCache}
-          onOpenSoundSettings={onOpenSoundSettings}
-        />
-        <PlayerActionsRow
-          styles={styles}
-          isPlaylistOpen={listMode}
           onOpenPlaylist={onOpenPlaylist}
           canOpenPlaylist={canOpenPlaylist}
+          onOpenSoundSettings={onOpenSoundSettings}
           playlistCoverColor={playlist.cover?.primaryColor}
         />
       </View>

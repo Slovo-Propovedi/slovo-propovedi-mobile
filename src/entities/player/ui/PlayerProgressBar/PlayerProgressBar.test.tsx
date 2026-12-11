@@ -24,6 +24,10 @@ describe('<PlayerProgressBar> fills', () => {
     )
   })
 
+  test('keeps the listened fill translucent so it does not read as pure white', async () => {
+    expect(PLAYER_PROGRESS_ALPHA.played).toBeLessThanOrEqual(0.7)
+  })
+
   test('paints the buffered layer more transparent than the listened progress', async () => {
     await renderBar()
 

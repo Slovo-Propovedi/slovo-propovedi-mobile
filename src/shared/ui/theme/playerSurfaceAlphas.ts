@@ -2,7 +2,7 @@
 // translucency scale is a fixed white-on-dark set rather than theme-derived.
 export const PLAYER_PROGRESS_ALPHA = {
   buffered: 0.4,
-  played: 0.8,
+  played: 0.7,
   track: 0.2,
 } as const
 

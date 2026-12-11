@@ -1,6 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import { type SharedValue } from 'react-native-reanimated'
+import { PlayerRepeatToggle } from 'entities/player'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks'
@@ -11,6 +12,7 @@ import { createStyles } from '../ExpandablePlayer/styles'
 import { expandedControlsStyles } from './expandedControlsStyles'
 import { PlayerControlsSection } from './PlayerControlsSection'
 import { playerLateralGutter } from './playerLateralGutter'
+import { PlayerMenuAnchor } from './PlayerMenuAnchor'
 
 const NO_PLAYLIST_TITLE = 'Плейлист не выбран'
 const NO_PLAYLIST_MESSAGE = 'Эта проповедь воспроизводится без плейлиста'
@@ -34,16 +36,18 @@ jest.mock('shared/ui', () => {
 
   return { MovingText: ({ text }: { text: string }) => <Text>{text}</Text> }
 })
-// Playlist actions pull the player entity graph (expo-audio); this suite only
-// asserts the controls-section layout contract, so the synthetic-playlist
-// predicate stays real while the heavy transport is stubbed via PlayerControlsRow.
+// PlayerActionsRow pulls the player entity graph (expo-audio) through the repeat
+// toggle; this suite only asserts the controls-section layout contract, so the
+// repeat toggle is stubbed while the synthetic-playlist predicate stays real.
 jest.mock('entities/player', () => ({
   isSyntheticPlaylist: jest.requireActual('entities/player/lib/isSyntheticPlaylist')
     .isSyntheticPlaylist,
+  PlayerRepeatToggle: jest.fn(() => null),
 }))
 jest.mock('./BoundaryHint', () => ({ BoundaryHint: () => null }))
 jest.mock('./PlayerProgressSection', () => ({ PlayerProgressSection: () => null }))
 jest.mock('./PlayerControlsRow', () => ({ PlayerControlsRow: () => null }))
+jest.mock('./PlayerMenuAnchor', () => ({ PlayerMenuAnchor: jest.fn(() => null) }))
 
 const AUDIO: AudioPlayerData = {
   artist: 'Автор',
@@ -175,6 +179,27 @@ describe('<PlayerControlsSection> list mode', () => {
 
   beforeEach(() => {
     jest.clearAllMocks()
+  })
+
+  test('keeps the song-menu anchor in the actions row outside list mode', async () => {
+    await renderSection(insets, PLAYLIST, jest.fn(), false)
+
+    expect(jest.mocked(PlayerMenuAnchor)).toHaveBeenCalledTimes(1)
+  })
+
+  test('keeps repeat and the song-menu anchor in the actions row in list mode', async () => {
+    await renderSection(insets, PLAYLIST, jest.fn(), true)
+
+    expect(jest.mocked(PlayerMenuAnchor)).toHaveBeenCalledTimes(1)
+    expect(jest.mocked(PlayerRepeatToggle)).toHaveBeenCalled()
+  })
+
+  test('tints the repeat glyph with the translucent player white', async () => {
+    await renderSection(insets, PLAYLIST)
+
+    expect(jest.mocked(PlayerRepeatToggle).mock.calls[0]?.[0]).toMatchObject({
+      inactiveColor: PLAYER_ICON_WHITE,
+    })
   })
 
   test('hides the track title row in list mode (it lives in the compact header)', async () => {

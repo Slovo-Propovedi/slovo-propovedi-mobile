@@ -69,14 +69,14 @@ describe('onboarding scenario data', () => {
 
     // A notable release replaces the cards with its own novelties; old steps are
     // dropped instead of accumulated. This release ships the inline player queue
-    // plus the progress bar, transport and shared marquee polish.
+    // plus the progress bar, actions-row and shared marquee polish.
     expect(whatsNew.steps).toHaveLength(6)
     expect(whatsNew.steps.map(step => step.title)).toEqual([
       'Плейлист в плеере',
       'Шапка прячется при прокрутке',
       'Очередь из мини-плеера',
       'Время под шкалой',
-      'Повтор и меню у транспорта',
+      'Повтор и меню',
       'Синхронная маркиза',
     ])
 
@@ -95,7 +95,7 @@ describe('onboarding scenario data', () => {
     expect(whatsNew.steps[2].text).toContain('мини-пилюле')
     expect(whatsNew.steps[3].text).toContain('оставшееся время')
     expect(whatsNew.steps[3].text).toContain('бегунка')
-    expect(whatsNew.steps[4].text).toContain('уровень транспорта')
+    expect(whatsNew.steps[4].text).toContain('второй ряд')
     expect(whatsNew.steps[5].text).toContain('синхронно')
   })
 
