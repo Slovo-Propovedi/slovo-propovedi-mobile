@@ -6,9 +6,7 @@ import { type PlaylistData } from 'entities/playlist'
 import { type SermonData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { PlaylistInlineList } from './PlaylistInlineList'
-
-const NO_INSETS = { left: 0, right: 0 }
-const NO_HEADER_BLOCK_HEIGHT = 0
+import { playlistInlineListContent } from './PlaylistInlineView.styles'
 
 const mockPlayNewSermon = jest.fn()
 
@@ -91,11 +89,9 @@ const ListHarness = ({
   return (
     <PlaylistInlineList
       scrollY={scrollY}
-      insets={NO_INSETS}
       currentAudioId='s2'
       playlist={playlist}
       onAddToPlaylist={jest.fn()}
-      headerBlockHeight={NO_HEADER_BLOCK_HEIGHT}
     />
   )
 }
@@ -151,6 +147,15 @@ describe('<PlaylistInlineList>', () => {
 
     expect(dividerNodes).toHaveLength(0)
     expect(hairlineNodes).toHaveLength(0)
+  })
+
+  test('starts rows at the list frame top without a reserved header block', () => {
+    expect(playlistInlineListContent).toEqual(
+      expect.objectContaining({ paddingBottom: expect.any(Number) }),
+    )
+    expect(playlistInlineListContent).not.toHaveProperty('paddingTop')
+    expect(playlistInlineListContent).not.toHaveProperty('paddingLeft')
+    expect(playlistInlineListContent).not.toHaveProperty('paddingRight')
   })
 
   test('renders every playlist sermon as a row', async () => {

@@ -12,11 +12,12 @@ const getProgress = (scrollY: number, compactRowHeight: number): number => {
 /**
  * Pose of the inline queue's top block as a pure function of the list offset.
  *
- * Only the compact cover row hides: it fades while the overlay that holds it
- * (and the playlist header) slides up by the row's measured height, handing the
- * row's space to the header. The window is the row's own height, so the slide
- * stays in lockstep with the list movement — no threshold, no snap. Pure and
- * symmetric, so scrolling back to the top restores the row through the same ramp.
+ * Only the compact cover row hides: it fades while the header+list block slides
+ * up by the row's measured height, handing the row's space to the header and
+ * growing the list frame upward. The window is the row's own height, so the
+ * slide stays in lockstep with the list movement — no threshold, no snap. Pure
+ * and symmetric, so scrolling back to the top restores the row through the same
+ * ramp.
  *
  * Reduced motion keeps the fade but drops the slide, so nothing moves while the
  * row dissolves in place.
@@ -25,7 +26,7 @@ const getProgress = (scrollY: number, compactRowHeight: number): number => {
  * @param scrollY - Live vertical list offset.
  * @param compactRowHeight - Measured compact row height; also the motion window.
  * @param reducedMotion - Whether the system asks for reduced motion.
- * @returns Compact row opacity and the overlay's upward transform.
+ * @returns Compact row opacity and the translating block's upward transform.
  */
 export const getPlaylistTopBlockMotion = (
   scrollY: number,

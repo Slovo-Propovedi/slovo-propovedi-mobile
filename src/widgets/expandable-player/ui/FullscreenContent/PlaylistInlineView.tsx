@@ -17,15 +17,16 @@ import { type createStyles } from '../ExpandablePlayer/styles'
 import { CompactPlaylistCoverRow } from './CompactPlaylistCoverRow'
 import { PlaylistInlineHeader } from './PlaylistInlineHeader'
 import { PlaylistInlineList } from './PlaylistInlineList'
-import { playlistInlineHeaderBlock, playlistInlineStyles } from './PlaylistInlineView.styles'
+import { playlistInlineRoot, playlistInlineStyles } from './PlaylistInlineView.styles'
 
 /**
  * Full list-mode surface of the fullscreen player: compact cover row, playlist
- * header and the borderless queue. The top block is an absolute overlay above
- * the full-height list; only the compact row fades away as the queue scrolls and
- * the overlay — the playlist header with it — slides up to reclaim its space.
- * The transport block (with repeat, playlist and menu controls) stays pinned in
- * PlayerControlsSection below this flexing area.
+ * header and the borderless queue.
+ * The compact row sits in flow and fades as the queue scrolls; the header and
+ * the list share one translating block that slides up by the faded row height.
+ * The list frame starts at the header's bottom edge, so the scroll view clips
+ * rows there — content never renders above the header. The block's negative
+ * bottom margin keeps the list reaching the pinned transport block below.
  * @param root0 - View props.
  * @param root0.audio - Current sermon.
  * @param root0.coverStyle - Staged collapse opacity of the cover group.
@@ -65,7 +66,6 @@ export const PlaylistInlineView = memo(
     scrollY: SharedValue<number>
     styles: ReturnType<typeof createStyles>
   }) => {
-    const [headerBlockHeight, setHeaderBlockHeight] = useState(0)
     const [compactRowHeight, setCompactRowHeight] = useState(0)
     const blockHide = usePlaylistTopBlockHide(scrollY, compactRowHeight)
     const reducedMotion = useReducedMotion()
@@ -75,9 +75,8 @@ export const PlaylistInlineView = memo(
       return { opacity: pose.opacity, transform: [{ translateY: pose.translateY }] }
     })
 
-    // The shared value lives above the list (the compact row and the overlay move
-    // with it); return it to the top when the queue closes so the next open starts
-    // visible.
+    // The shared value lives above the list; return it to the top when the queue
+    // closes so the next open starts visible.
     useEffect(
       () => () => {
         scrollY.value = 0
@@ -86,42 +85,43 @@ export const PlaylistInlineView = memo(
     )
 
     return (
-      <View style={playlistInlineStyles.container}>
-        <PlaylistInlineList
-          insets={insets}
-          scrollY={scrollY}
-          style={enterStyle}
-          playlist={playlist}
-          currentAudioId={audio.id}
-          onAddToPlaylist={onAddToPlaylist}
-          headerBlockHeight={headerBlockHeight}
-        />
+      <View style={playlistInlineRoot(insets)}>
+        <Animated.View
+          style={blockHide.compactStyle}
+          pointerEvents={blockHide.isHidden ? 'none' : 'box-none'}
+          onLayout={event => setCompactRowHeight(event.nativeEvent.layout.height)}
+        >
+          <CompactPlaylistCoverRow
+            audio={audio}
+            styles={styles}
+            playlist={playlist}
+            coverStyle={coverStyle}
+            enterStyle={enterStyle}
+            isMorphing={isMorphing}
+            slotProps={listSlotProps}
+            onAddToPlaylist={onAddToPlaylist}
+            blurhash={resolveArtworkBlurhash(audio, playlist)}
+          />
+        </Animated.View>
         <Animated.View
           pointerEvents='box-none'
-          style={[playlistInlineHeaderBlock(insets), blockHide.overlayStyle]}
-          onLayout={event => setHeaderBlockHeight(event.nativeEvent.layout.height)}
+          style={[
+            playlistInlineStyles.translatingBlock,
+            { marginBottom: -compactRowHeight },
+            blockHide.overlayStyle,
+          ]}
         >
-          <Animated.View
-            style={blockHide.compactStyle}
-            pointerEvents={blockHide.isHidden ? 'none' : 'box-none'}
-            onLayout={event => setCompactRowHeight(event.nativeEvent.layout.height)}
-          >
-            <CompactPlaylistCoverRow
-              audio={audio}
-              styles={styles}
-              playlist={playlist}
-              coverStyle={coverStyle}
-              enterStyle={enterStyle}
-              isMorphing={isMorphing}
-              slotProps={listSlotProps}
-              onAddToPlaylist={onAddToPlaylist}
-              blurhash={resolveArtworkBlurhash(audio, playlist)}
-            />
-          </Animated.View>
           <PlaylistInlineHeader
             style={enterStyle}
             playlist={playlist}
             playlistMenuComponent={playlistMenuComponent}
+          />
+          <PlaylistInlineList
+            scrollY={scrollY}
+            style={enterStyle}
+            playlist={playlist}
+            currentAudioId={audio.id}
+            onAddToPlaylist={onAddToPlaylist}
           />
         </Animated.View>
       </View>

@@ -19,7 +19,7 @@ import { useSheetMenuActions } from '../PlaylistBottomSheet/useSheetMenuActions'
 import { createPlaylistInlineScrollHandler } from './createPlaylistInlineScrollHandler'
 import { PlaylistInlineRow } from './PlaylistInlineRow'
 import { createPlaylistInlineRowLayout } from './playlistInlineRowLayout'
-import { playlistInlineListContent } from './PlaylistInlineView.styles'
+import { playlistInlineListContent, playlistInlineStyles } from './PlaylistInlineView.styles'
 import { usePlaylistInlineScroll } from './usePlaylistInlineScroll'
 
 const INITIAL_NUM_TO_RENDER = 10
@@ -30,12 +30,12 @@ const keyExtractor = (item: TrackListItemData) => item.id
  * Borderless queue list of the inline fullscreen view. An `Animated.FlatList` —
  * the gorhom `BottomSheetFlatList` requires the sheet context — reusing the
  * sheet's row and data/menu builders. It is the scroll driver of the list mode:
- * every offset lands in `scrollY` on the UI thread, hiding the compact row. Row
- * press plays the sermon and keeps the list open.
+ * every offset lands in `scrollY` on the UI thread, hiding the compact row. Its
+ * frame starts at the fixed playlist header, and the native scroll view clips
+ * rows there, so content can never render above the header. Row press plays the
+ * sermon and keeps the list open.
  * @param root0 - List props.
  * @param root0.currentAudioId - Current sermon id for the now-playing row.
- * @param root0.headerBlockHeight - Measured height of the top block, reserved on top.
- * @param root0.insets - Applied lateral safe-area insets of the content gutters.
  * @param root0.onAddToPlaylist - Opens the add-to-playlist modal from row menus.
  * @param root0.playlist - Queue rendered as rows.
  * @param root0.scrollY - Shared vertical offset driving the compact-row hide.
@@ -43,16 +43,12 @@ const keyExtractor = (item: TrackListItemData) => item.id
 export const PlaylistInlineList = memo(
   ({
     currentAudioId,
-    headerBlockHeight,
-    insets,
     onAddToPlaylist,
     playlist,
     scrollY,
     style,
   }: {
     currentAudioId?: string
-    headerBlockHeight: number
-    insets: { left: number; right: number }
     onAddToPlaylist?: (sermon: AudioPlayerData) => void
     playlist: PlaylistData
     scrollY: SharedValue<number>
@@ -101,16 +97,12 @@ export const PlaylistInlineList = memo(
       [buildMenuActions, cacheTrigger, currentAudioId, handlePress, isAudioPlaying, playlist.cover],
     )
 
-    const getItemLayout = useMemo(
-      () => createPlaylistInlineRowLayout(headerBlockHeight),
-      [headerBlockHeight],
-    )
+    const getItemLayout = useMemo(() => createPlaylistInlineRowLayout(), [])
 
     return (
       <Animated.FlatList
         data={rows}
         ref={listRef}
-        style={style}
         renderItem={renderItem}
         onScroll={handleScroll}
         scrollEventThrottle={16}
@@ -120,10 +112,11 @@ export const PlaylistInlineList = memo(
         onScrollEndDrag={handleDragEnd}
         onScrollBeginDrag={handleDragStart}
         onMomentumScrollEnd={handleMomentumEnd}
+        style={[playlistInlineStyles.list, style]}
         initialNumToRender={INITIAL_NUM_TO_RENDER}
         onMomentumScrollBegin={handleMomentumStart}
         onScrollToIndexFailed={handleScrollToIndexFailed}
-        contentContainerStyle={playlistInlineListContent(insets, headerBlockHeight)}
+        contentContainerStyle={playlistInlineListContent}
       />
     )
   },

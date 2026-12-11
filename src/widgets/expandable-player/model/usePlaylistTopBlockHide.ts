@@ -13,8 +13,8 @@ import {
 
 /**
  * Scroll-driven hide of the inline queue's compact cover row: an opacity pose
- * for the row, an upward slide for the overlay that also carries the playlist
- * header, and the JS mirror of the touch-gating state.
+ * for the row, an upward slide for the translating header+list block, and the
+ * JS mirror of the touch-gating state.
  *
  * Both poses are pure functions of the list offset on the UI thread, so scrolling
  * never re-renders; the only React update is the one-off crossing of the touch

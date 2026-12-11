@@ -56,6 +56,10 @@ export const playlistInlineStyles = StyleSheet.create({
   },
   container: {
     flex: 1,
+    // The header+list block carries a negative bottom margin so its list keeps
+    // reaching the transport block while the block slides up; clip that overflow
+    // instead of painting rows behind the pinned controls.
+    overflow: 'hidden',
   },
   headerRow: {
     alignItems: 'center',
@@ -69,40 +73,31 @@ export const playlistInlineStyles = StyleSheet.create({
     fontSize: FONT_SIZES.h2,
     fontWeight: 'bold',
   },
+  list: {
+    flex: 1,
+  },
   listContent: {
     paddingBottom: INDENTS.medium,
   },
+  translatingBlock: {
+    flex: 1,
+  },
 })
 
-// Absolute overlay of the compact row, the playlist header and the mode row.
-// The queue list keeps the full height beneath it and reserves this block's
-// measured height as its content top padding, so rows scroll under the block.
-export const playlistInlineHeaderBlock = (insets: {
-  left: number
-  right: number
-  top: number
-}) => ({
-  left: 0,
-  paddingLeft: INDENTS.medium + insets.left,
-  paddingRight: INDENTS.medium + insets.right,
-  // Clear the top-corner chrome (close/help/stop-all) instead of sliding the
-  // compact row under it.
-  paddingTop: compactCoverSlot(insets).top,
-  position: 'absolute' as const,
-  right: 0,
-  top: 0,
-})
-
-// Content padding of the queue list: the block's measured height on top plus
-// the same lateral gutters the block uses.
-export const playlistInlineListContent = (
-  insets: { left: number; right: number },
-  headerBlockHeight: number,
-) => [
-  playlistInlineStyles.listContent,
+// Root of the inline queue: clears the top-corner chrome and applies the same
+// lateral gutters the header and rows use. The compact row sits in flow at the
+// top, so the morph placeholder keeps its resting position.
+export const playlistInlineRoot = (insets: { left: number; right: number; top: number }) => [
+  playlistInlineStyles.container,
   {
+    // Clear the top-corner chrome (close/help/stop-all) instead of sliding the
+    // compact row under it.
     paddingLeft: INDENTS.medium + insets.left,
     paddingRight: INDENTS.medium + insets.right,
-    paddingTop: headerBlockHeight,
+    paddingTop: compactCoverSlot(insets).top,
   },
 ]
+
+// The list frame now starts below the fixed playlist header, so the content has
+// no top reservation: the first row begins exactly at the frame top.
+export const playlistInlineListContent = playlistInlineStyles.listContent

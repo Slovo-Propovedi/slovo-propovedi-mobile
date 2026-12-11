@@ -8,6 +8,7 @@ import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { LightTheme } from 'shared/ui/theme'
 import { usePlaylistTopBlockHide } from '../../model/usePlaylistTopBlockHide'
 import { createStyles } from '../ExpandablePlayer/styles'
+import { PlaylistInlineList } from './PlaylistInlineList'
 import { PlaylistInlineView } from './PlaylistInlineView'
 
 jest.mock('expo-router', () => ({
@@ -25,11 +26,12 @@ jest.mock('./CompactPlaylistCoverRow', () => {
 })
 
 jest.mock('./PlaylistInlineList', () => {
+  const { createElement } = jest.requireActual('react')
   const { Text: MockText } = jest.requireActual('react-native')
 
   return {
-    PlaylistInlineList: ({ playlist }: { playlist: PlaylistData }) => (
-      <MockText>{`inline-list:${playlist.title}`}</MockText>
+    PlaylistInlineList: jest.fn(({ playlist }: { playlist: PlaylistData }) =>
+      createElement(MockText, null, `inline-list:${playlist.title}`),
     ),
   }
 })
@@ -157,28 +159,55 @@ describe('<PlaylistInlineView>', () => {
     expect(queryByLabelText('Показать обложку')).toBeNull()
   })
 
-  test('fades only the compact row and slides the header up with the overlay', async () => {
+  test('fades only the compact row and slides the header and list block up in flow', async () => {
     const { getByText } = await renderView()
 
     const compactRow = getByText(COMPACT_ROW_TEXT).parent
-    const overlay = compactRow?.parent
     const headerRow = getByText(PLAYLIST.title).parent
+    const translatingBlock = headerRow?.parent
 
-    expect(StyleSheet.flatten(compactRow?.props.style).opacity).toBe(COMPACT_OPACITY)
-    expect(StyleSheet.flatten(overlay?.props.style).transform).toEqual([
-      { translateY: OVERLAY_TRANSLATE },
-    ])
+    expect(StyleSheet.flatten(compactRow?.props.style)).toEqual(
+      expect.objectContaining({ opacity: COMPACT_OPACITY }),
+    )
+    // Flow, not an absolute overlay: the block stacks under the compact row.
+    expect(StyleSheet.flatten(translatingBlock?.props.style)).toEqual(
+      expect.objectContaining({
+        flex: 1,
+        transform: [{ translateY: OVERLAY_TRANSLATE }],
+      }),
+    )
+    expect(StyleSheet.flatten(translatingBlock?.props.style).position).not.toBe('absolute')
     expect(StyleSheet.flatten(headerRow?.props.style)).not.toHaveProperty('opacity')
+  })
+
+  test('clips the queue at the view bounds so rows cannot render above the list frame', async () => {
+    const { getByText } = await renderView()
+
+    const compactRow = getByText(COMPACT_ROW_TEXT).parent
+    const root = compactRow?.parent
+
+    expect(StyleSheet.flatten(root?.props.style)).toEqual(
+      expect.objectContaining({ overflow: 'hidden' }),
+    )
+  })
+
+  test('drops the reserved top-block padding from the list content', async () => {
+    await renderView()
+
+    const listProps = jest.mocked(PlaylistInlineList).mock.calls[0]?.[0]
+
+    expect(listProps).toBeDefined()
+    expect(listProps).not.toHaveProperty('headerBlockHeight')
   })
 
   test('gates touches on the compact row only, keeping the header interactive', async () => {
     const { getByText } = await renderView()
 
     const compactRow = getByText(COMPACT_ROW_TEXT).parent
-    const overlay = compactRow?.parent
+    const translatingBlock = getByText(PLAYLIST.title).parent?.parent
 
     expect(compactRow?.props.pointerEvents).toBe('none')
-    expect(overlay?.props.pointerEvents).toBe('box-none')
+    expect(translatingBlock?.props.pointerEvents).toBe('box-none')
   })
 
   test('measures the compact row and feeds its height to the motion window', async () => {
