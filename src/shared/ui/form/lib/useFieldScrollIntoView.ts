@@ -4,8 +4,9 @@ import { scrollFocusedFieldIntoView } from './scrollFocusedFieldIntoView'
 
 /**
  * Wires focus scrolling inside a form scroll view: owns the current scroll
- * offset and the pending keyboard wait, so the focus handler stays stable and
- * unmount releases a wait still in flight.
+ * offset, the pending keyboard wait and the queued target offset, so the focus
+ * and content-resize handlers stay stable and unmount releases a wait still in
+ * flight.
  * @param keyboardHeightRef - Current on-screen keyboard height.
  * @param scrollRef - Ref to the form's scroll view.
  */
@@ -15,11 +16,13 @@ export const useFieldScrollIntoView = (
 ) => {
   const offsetRef = useRef(0)
   const pendingCancelRef = useRef<(() => void) | null>(null)
+  const pendingScrollRef = useRef<null | number>(null)
 
   useEffect(
     () => () => {
       pendingCancelRef.current?.()
       pendingCancelRef.current = null
+      pendingScrollRef.current = null
     },
     [],
   )
@@ -30,10 +33,24 @@ export const useFieldScrollIntoView = (
         keyboardHeightRef,
         offsetRef,
         pendingCancelRef,
+        pendingScrollRef,
         scrollRef,
       }),
     [keyboardHeightRef, scrollRef],
   )
 
-  return { offsetRef, scrollFieldIntoView }
+  // The queued target is applied only after the keyboard padding has grown the
+  // scroll content: an earlier scroll would clamp to the old scroll range.
+  const handleContentSizeChange = useCallback(
+    (_contentWidth: number, _contentHeight: number) => {
+      const targetY = pendingScrollRef.current
+      if (targetY === null) return
+
+      pendingScrollRef.current = null
+      scrollRef.current?.scrollTo({ animated: true, y: targetY })
+    },
+    [scrollRef],
+  )
+
+  return { handleContentSizeChange, offsetRef, scrollFieldIntoView }
 }

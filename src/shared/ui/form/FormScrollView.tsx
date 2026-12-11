@@ -64,7 +64,10 @@ export const FormScrollView = ({
   const firedAtHeightRef = useRef<null | number>(null)
   const scrollRef = useRef<null | ScrollViewInstance>(null)
   const keyboardHeightRef = useKeyboardHeightRef()
-  const { offsetRef, scrollFieldIntoView } = useFieldScrollIntoView(keyboardHeightRef, scrollRef)
+  const { handleContentSizeChange, offsetRef, scrollFieldIntoView } = useFieldScrollIntoView(
+    keyboardHeightRef,
+    scrollRef,
+  )
 
   useEffect(() => {
     onNearEndRef.current = onNearEnd
@@ -108,6 +111,7 @@ export const FormScrollView = ({
               scrollEventThrottle={16}
               keyboardDismissMode='on-drag'
               keyboardShouldPersistTaps='handled'
+              onContentSizeChange={handleContentSizeChange}
               style={{ backgroundColor: currentTheme.background }}
               contentContainerStyle={withBottomInset(contentContainerStyle, insets.bottom)}
             >

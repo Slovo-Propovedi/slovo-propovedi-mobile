@@ -300,4 +300,59 @@ describe('<FormScrollView>', () => {
       platform.restore()
     }
   })
+
+  test('applies the queued field scroll once the padded content resizes', async () => {
+    const platform = jest.replaceProperty(Platform, 'OS', 'android')
+    const showListeners: KeyboardShowListener[] = []
+    jest.spyOn(Keyboard, 'addListener').mockImplementation(((
+      event: string,
+      listener: KeyboardShowListener,
+    ) => {
+      if (event === 'keyboardDidShow') showListeners.push(listener)
+
+      return { remove: jest.fn() }
+    }) as unknown as typeof Keyboard.addListener)
+    Object.assign(UIManager, {
+      measureInWindow: jest.fn((_handle: number, callback: MeasureCallback) => {
+        callback(0, 600, 100, 40)
+      }),
+    })
+    jest.spyOn(Dimensions, 'get').mockReturnValue({
+      fontScale: 1,
+      height: 800,
+      scale: 1,
+      width: 400,
+    })
+    const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo').mockImplementation(() => {})
+    // The RN preset's scroll view mock is shared through the prototype.
+    scrollTo.mockClear()
+
+    try {
+      const { getByLabelText, getByTestId } = await renderWithProviders(
+        <FormScrollView>
+          <FieldConsumer />
+        </FormScrollView>,
+      )
+
+      // Focus arrives before the keyboard, so the field scroll is queued for
+      // the next content resize instead of running against the old range.
+      await fireEvent(getByLabelText('field'), 'focus', { target: 7 })
+      await act(async () => {
+        showListeners.forEach(listener => listener({ endCoordinates: { height: 300 } }))
+      })
+
+      expect(scrollTo).not.toHaveBeenCalled()
+
+      await act(async () => {
+        getByTestId(SCROLL_TEST_ID).props.onContentSizeChange?.(400, 1100)
+      })
+
+      // 600 + 40 is 156px below the keyboard top (800 - 300) minus the 16px gap.
+      expect(scrollTo).toHaveBeenCalledWith({ animated: true, y: 156 })
+    } finally {
+      delete (UIManager as { measureInWindow?: unknown }).measureInWindow
+      jest.restoreAllMocks()
+      platform.restore()
+    }
+  })
 })

@@ -19,6 +19,7 @@ const focusEvent = (target: unknown = FIELD_HANDLE) => ({ target }) as unknown a
 
 interface PendingSubscription {
   active: boolean
+  event: string
   listener: ShowListener
 }
 
@@ -44,6 +45,7 @@ const makeDeps = ({
       keyboardHeightRef: { current: keyboardHeight } as MutableRefObject<number>,
       offsetRef: { current: offset } as MutableRefObject<number>,
       pendingCancelRef: { current: null } as MutableRefObject<(() => void) | null>,
+      pendingScrollRef: { current: null } as MutableRefObject<null | number>,
       scrollRef: {
         current: scroll as unknown as ScrollViewInstance,
       } as MutableRefObject<null | ScrollViewInstance>,
@@ -56,7 +58,8 @@ describe('scrollFocusedFieldIntoView', () => {
   let measureInWindow: jest.Mock
   let pendingSubscriptions: PendingSubscription[]
 
-  const activeSubscriptions = () => pendingSubscriptions.filter(({ active }) => active)
+  const activeSubscriptions = (event: string) =>
+    pendingSubscriptions.filter(entry => entry.active && entry.event === event)
 
   beforeEach(() => {
     pendingSubscriptions = []
@@ -74,9 +77,7 @@ describe('scrollFocusedFieldIntoView', () => {
       event: string,
       listener: ShowListener,
     ) => {
-      if (event !== 'keyboardDidShow') return { remove: jest.fn() }
-
-      const entry = { active: true, listener }
+      const entry = { active: true, event, listener }
       pendingSubscriptions.push(entry)
 
       return {
@@ -86,6 +87,12 @@ describe('scrollFocusedFieldIntoView', () => {
       }
     }) as unknown as typeof Keyboard.addListener)
   })
+
+  // The measurement and the queued scroll each resolve on their own microtask.
+  const flushPendingScroll = async () => {
+    await Promise.resolve()
+    await Promise.resolve()
+  }
 
   afterEach(() => {
     delete (UIManager as { measureInWindow?: unknown }).measureInWindow
@@ -97,7 +104,7 @@ describe('scrollFocusedFieldIntoView', () => {
     const { deps, scroll } = makeDeps({ keyboardHeight: 300, offset: 100 })
 
     scrollFocusedFieldIntoView(focusEvent(), deps)
-    await Promise.resolve()
+    await flushPendingScroll()
 
     // 600 + 40 is 156px below the keyboard top (800 - 300) minus the 16px gap.
     expect(scroll.scrollTo).toHaveBeenCalledWith({ animated: true, y: 256 })
@@ -111,22 +118,79 @@ describe('scrollFocusedFieldIntoView', () => {
     const { deps, scroll } = makeDeps({ keyboardHeight: 300 })
 
     scrollFocusedFieldIntoView(focusEvent(), deps)
-    await Promise.resolve()
+    await flushPendingScroll()
 
     expect(scroll.scrollTo).not.toHaveBeenCalled()
   })
 
-  test('waits for the keyboard to open when focus comes first', async () => {
+  test('waits for the keyboard padding before scrolling the focused field', async () => {
     jest.replaceProperty(Platform, 'OS', 'android')
     const { deps, scroll } = makeDeps({ keyboardHeight: 0 })
 
     scrollFocusedFieldIntoView(focusEvent(), deps)
     expect(scroll.scrollTo).not.toHaveBeenCalled()
 
-    activeSubscriptions().forEach(({ listener }) => listener({ endCoordinates: { height: 300 } }))
-    await Promise.resolve()
+    activeSubscriptions('keyboardDidShow').forEach(({ listener }) =>
+      listener({ endCoordinates: { height: 300 } }),
+    )
+    await flushPendingScroll()
 
-    expect(scroll.scrollTo).toHaveBeenCalledWith({ animated: true, y: 156 })
+    // The padding is laid out only after keyboardDidShow, so scrolling now
+    // would clamp to the old content range and move nothing.
+    expect(scroll.scrollTo).not.toHaveBeenCalled()
+    expect(deps.pendingScrollRef.current).toBe(156)
+  })
+
+  test('drops the queued scroll when the wait is cancelled', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android')
+    const { deps, scroll } = makeDeps({ keyboardHeight: 0 })
+
+    scrollFocusedFieldIntoView(focusEvent(), deps)
+    activeSubscriptions('keyboardDidShow').forEach(({ listener }) =>
+      listener({ endCoordinates: { height: 300 } }),
+    )
+    await flushPendingScroll()
+    expect(deps.pendingScrollRef.current).toBe(156)
+
+    deps.pendingCancelRef.current?.()
+
+    expect(deps.pendingScrollRef.current).toBeNull()
+    expect(scroll.scrollTo).not.toHaveBeenCalled()
+  })
+
+  test('drops the queued scroll when a new focus supersedes the wait', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android')
+    const { deps } = makeDeps({ keyboardHeight: 0 })
+
+    scrollFocusedFieldIntoView(focusEvent(), deps)
+    activeSubscriptions('keyboardDidShow').forEach(({ listener }) =>
+      listener({ endCoordinates: { height: 300 } }),
+    )
+    await flushPendingScroll()
+    expect(deps.pendingScrollRef.current).toBe(156)
+
+    scrollFocusedFieldIntoView(focusEvent(), deps)
+
+    expect(deps.pendingScrollRef.current).toBeNull()
+  })
+
+  test('drops the queued scroll when the keyboard hides before the content grows', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android')
+    const { deps, scroll } = makeDeps({ keyboardHeight: 0 })
+
+    scrollFocusedFieldIntoView(focusEvent(), deps)
+    activeSubscriptions('keyboardDidShow').forEach(({ listener }) =>
+      listener({ endCoordinates: { height: 300 } }),
+    )
+    await flushPendingScroll()
+    expect(deps.pendingScrollRef.current).toBe(156)
+
+    activeSubscriptions('keyboardDidHide').forEach(({ listener }) =>
+      listener({ endCoordinates: { height: 0 } }),
+    )
+
+    expect(deps.pendingScrollRef.current).toBeNull()
+    expect(scroll.scrollTo).not.toHaveBeenCalled()
   })
 
   test('keeps one pending wait across repeated focus and drops it on cancel', () => {
@@ -136,11 +200,11 @@ describe('scrollFocusedFieldIntoView', () => {
     scrollFocusedFieldIntoView(focusEvent(), deps)
     scrollFocusedFieldIntoView(focusEvent(), deps)
 
-    expect(activeSubscriptions()).toHaveLength(1)
+    expect(activeSubscriptions('keyboardDidShow')).toHaveLength(1)
 
     deps.pendingCancelRef.current?.()
 
-    expect(activeSubscriptions()).toHaveLength(0)
+    expect(activeSubscriptions('keyboardDidShow')).toHaveLength(0)
   })
 
   test('does not scroll when the keyboard opens with zero height', async () => {
@@ -148,10 +212,13 @@ describe('scrollFocusedFieldIntoView', () => {
     const { deps, scroll } = makeDeps({ keyboardHeight: 0 })
 
     scrollFocusedFieldIntoView(focusEvent(), deps)
-    activeSubscriptions().forEach(({ listener }) => listener({ endCoordinates: { height: 0 } }))
-    await Promise.resolve()
+    activeSubscriptions('keyboardDidShow').forEach(({ listener }) =>
+      listener({ endCoordinates: { height: 0 } }),
+    )
+    await flushPendingScroll()
 
     expect(scroll.scrollTo).not.toHaveBeenCalled()
+    expect(deps.pendingScrollRef.current).toBeNull()
   })
 
   test('does not scroll to NaN when a dead native handle fails to measure', async () => {
@@ -162,7 +229,7 @@ describe('scrollFocusedFieldIntoView', () => {
     const { deps, scroll } = makeDeps({ keyboardHeight: 300 })
 
     scrollFocusedFieldIntoView(focusEvent(), deps)
-    await Promise.resolve()
+    await flushPendingScroll()
 
     expect(scroll.scrollTo).not.toHaveBeenCalled()
   })
