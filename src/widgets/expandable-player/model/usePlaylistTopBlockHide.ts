@@ -1,5 +1,10 @@
 import { useState } from 'react'
-import { type SharedValue, useAnimatedReaction, useAnimatedStyle } from 'react-native-reanimated'
+import {
+  type SharedValue,
+  useAnimatedReaction,
+  useAnimatedStyle,
+  useReducedMotion,
+} from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import {
   getPlaylistTopBlockMotion,
@@ -7,34 +12,49 @@ import {
 } from '../lib/getPlaylistTopBlockMotion'
 
 /**
- * Scroll-driven hide of the inline queue's top chrome: an animated fade/lift
- * pose plus the JS mirror of the fully-hidden state that gates touches.
+ * Scroll-driven hide of the inline queue's compact cover row: an opacity pose
+ * for the row, an upward slide for the overlay that also carries the playlist
+ * header, and the JS mirror of the touch-gating state.
  *
- * The pose is a pure function of the list offset on the UI thread, so scrolling
- * never re-renders; the only React update is the one-off crossing of the hidden
- * threshold.
+ * Both poses are pure functions of the list offset on the UI thread, so scrolling
+ * never re-renders; the only React update is the one-off crossing of the touch
+ * gate. The window is the row's measured height, so the row leaves in lockstep
+ * with the list. Reduced motion keeps the fade and drops the slide.
  * @param scrollY - Live vertical offset of the inline queue list.
- * @param enabled - Whether the hide applies (list mode); otherwise the block stays visible.
+ * @param compactRowHeight - Measured compact row height; also the motion window.
  */
-export const usePlaylistTopBlockHide = (scrollY: SharedValue<number>, enabled: boolean) => {
+export const usePlaylistTopBlockHide = (scrollY: SharedValue<number>, compactRowHeight: number) => {
   const [isHidden, setIsHidden] = useState(false)
+  const reducedMotion = useReducedMotion()
 
-  const style = useAnimatedStyle(() => {
-    if (!enabled) return { opacity: 1, transform: [{ translateY: 0 }] }
+  const compactStyle = useAnimatedStyle(() => {
+    const { compactOpacity } = getPlaylistTopBlockMotion(
+      scrollY.value,
+      compactRowHeight,
+      reducedMotion,
+    )
 
-    const { opacity, translateY } = getPlaylistTopBlockMotion(scrollY.value)
+    return { opacity: compactOpacity }
+  })
 
-    return { opacity, transform: [{ translateY }] }
+  const overlayStyle = useAnimatedStyle(() => {
+    const { overlayTranslateY } = getPlaylistTopBlockMotion(
+      scrollY.value,
+      compactRowHeight,
+      reducedMotion,
+    )
+
+    return { transform: [{ translateY: overlayTranslateY }] }
   })
 
   useAnimatedReaction(
-    () => enabled && isPlaylistTopBlockHidden(scrollY.value),
+    () => isPlaylistTopBlockHidden(scrollY.value, compactRowHeight),
     (hidden, previous) => {
       if (hidden === previous) return
       scheduleOnRN(setIsHidden, hidden)
     },
-    [enabled],
+    [compactRowHeight],
   )
 
-  return { isHidden, style }
+  return { compactStyle, isHidden, overlayStyle }
 }

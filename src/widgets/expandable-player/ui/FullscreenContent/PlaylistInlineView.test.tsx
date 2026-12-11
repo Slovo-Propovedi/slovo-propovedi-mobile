@@ -1,14 +1,20 @@
-import { Text } from 'react-native'
+import { act } from '@testing-library/react-native'
+import { StyleSheet, Text } from 'react-native'
 import { useSharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData, type SermonData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { LightTheme } from 'shared/ui/theme'
+import { usePlaylistTopBlockHide } from '../../model/usePlaylistTopBlockHide'
 import { createStyles } from '../ExpandablePlayer/styles'
 import { PlaylistInlineView } from './PlaylistInlineView'
 
 jest.mock('expo-router', () => ({
   useNavigation: () => ({ addListener: jest.fn() }),
+}))
+
+jest.mock('../../model/usePlaylistTopBlockHide', () => ({
+  usePlaylistTopBlockHide: jest.fn(),
 }))
 
 jest.mock('./CompactPlaylistCoverRow', () => {
@@ -26,6 +32,19 @@ jest.mock('./PlaylistInlineList', () => {
     ),
   }
 })
+
+const mockUsePlaylistTopBlockHide = jest.mocked(usePlaylistTopBlockHide)
+
+const COMPACT_OPACITY = 0.25
+const COMPACT_ROW_HEIGHT = 80
+const COMPACT_ROW_TEXT = 'compact-cover-row'
+const OVERLAY_TRANSLATE = -COMPACT_ROW_HEIGHT
+
+const BLOCK_HIDE_STUB = {
+  compactStyle: { opacity: COMPACT_OPACITY },
+  isHidden: true,
+  overlayStyle: { transform: [{ translateY: OVERLAY_TRANSLATE }] },
+} as unknown as ReturnType<typeof usePlaylistTopBlockHide>
 
 const AUDIO: AudioPlayerData = {
   artist: 'Автор',
@@ -72,12 +91,13 @@ const renderView = () => renderWithProviders(<ViewHarness />)
 describe('<PlaylistInlineView>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockUsePlaylistTopBlockHide.mockReturnValue(BLOCK_HIDE_STUB)
   })
 
   test('renders the compact cover row, the playlist header and the inline list', async () => {
     const { getByText } = await renderView()
 
-    expect(getByText('compact-cover-row')).toBeTruthy()
+    expect(getByText(COMPACT_ROW_TEXT)).toBeTruthy()
     expect(getByText(PLAYLIST.title)).toBeTruthy()
     expect(getByText('menu-stub Плейлист')).toBeTruthy()
     expect(getByText('inline-list:Плейлист')).toBeTruthy()
@@ -88,5 +108,46 @@ describe('<PlaylistInlineView>', () => {
 
     expect(queryByLabelText('Повтор: выключен')).toBeNull()
     expect(queryByLabelText('Показать обложку')).toBeNull()
+  })
+
+  test('fades only the compact row and slides the header up with the overlay', async () => {
+    const { getByText } = await renderView()
+
+    const compactRow = getByText(COMPACT_ROW_TEXT).parent
+    const overlay = compactRow?.parent
+    const headerRow = getByText(PLAYLIST.title).parent
+
+    expect(StyleSheet.flatten(compactRow?.props.style).opacity).toBe(COMPACT_OPACITY)
+    expect(StyleSheet.flatten(overlay?.props.style).transform).toEqual([
+      { translateY: OVERLAY_TRANSLATE },
+    ])
+    expect(StyleSheet.flatten(headerRow?.props.style)).not.toHaveProperty('opacity')
+  })
+
+  test('gates touches on the compact row only, keeping the header interactive', async () => {
+    const { getByText } = await renderView()
+
+    const compactRow = getByText(COMPACT_ROW_TEXT).parent
+    const overlay = compactRow?.parent
+
+    expect(compactRow?.props.pointerEvents).toBe('none')
+    expect(overlay?.props.pointerEvents).toBe('box-none')
+  })
+
+  test('measures the compact row and feeds its height to the motion window', async () => {
+    const { getByText } = await renderView()
+    const compactRow = getByText(COMPACT_ROW_TEXT).parent
+    if (!compactRow) throw new Error('compact row was not rendered')
+
+    await act(async () => {
+      compactRow.props.onLayout({
+        nativeEvent: { layout: { height: COMPACT_ROW_HEIGHT } },
+      })
+    })
+
+    expect(mockUsePlaylistTopBlockHide).toHaveBeenLastCalledWith(
+      expect.anything(),
+      COMPACT_ROW_HEIGHT,
+    )
   })
 })

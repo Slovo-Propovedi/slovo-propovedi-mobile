@@ -24,7 +24,7 @@ import { type FullscreenHandlers } from './useFullscreenHandlers'
  * @param root0.onAddToPlaylist - Opens the add-to-playlist modal.
  * @param root0.playlist - Queue of the current context.
  * @param root0.playlistMenuComponent - Injected playlist header menu.
- * @param root0.scrollY - Shared inline-list offset driving the top-block hide.
+ * @param root0.scrollY - Shared inline-list offset driving the compact-row hide.
  * @param root0.styles - Fullscreen player styles.
  */
 export const FullscreenMainArea = ({

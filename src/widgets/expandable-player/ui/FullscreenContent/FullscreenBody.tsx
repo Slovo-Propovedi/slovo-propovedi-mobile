@@ -5,7 +5,6 @@ import { type AudioPlayerData } from 'entities/sermon'
 import { getNextSermonInfo } from '../../lib/getNextSermonInfo'
 import { resolveArtworkBlurhash } from '../../lib/resolveArtworkBlurhash'
 import { type PlaylistMenuSlot } from '../../model/PlaylistMenuSlot'
-import { usePlaylistTopBlockHide } from '../../model/usePlaylistTopBlockHide'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { FullscreenMainArea } from './FullscreenMainArea'
 import { HeaderOverlay } from './HeaderOverlay'
@@ -70,9 +69,8 @@ export const FullscreenBody = ({
   const nextSermon = getNextSermonInfo(playlist, audio.id)
   // The queue list makes the next-sermon plate redundant while in list mode.
   const showNextSermon = !handlers.showPlaylist && nextSermon.hasNext
-  // Shared with the inline queue: its offset hides the top block and header band.
+  // Shared with the inline queue, whose offset hides the compact row in list mode.
   const playlistScrollY = useSharedValue(0)
-  const headerScrollHide = usePlaylistTopBlockHide(playlistScrollY, handlers.showPlaylist)
 
   return (
     <Animated.View style={[styles.fullContainer, fullStyle]}>
@@ -83,7 +81,6 @@ export const FullscreenBody = ({
         currentAudioId={audio.id}
         collapseOnPan={onCollapse}
         collapseOnTap={onCollapse}
-        scrollHide={headerScrollHide}
         hasNextSermon={showNextSermon}
         nextSermonTitle={nextSermon.title}
         closePlaylistOnSwipe={onClosePlaylist}

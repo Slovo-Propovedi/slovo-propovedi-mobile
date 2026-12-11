@@ -4,37 +4,36 @@ import * as Reanimated from 'react-native-reanimated'
 import { type SharedValue, useSharedValue } from 'react-native-reanimated'
 import {
   getPlaylistTopBlockMotion,
-  PLAYLIST_TOP_HIDE_START,
+  PLAYLIST_TOP_POINTER_HIDE_PROGRESS,
 } from '../lib/getPlaylistTopBlockMotion'
 import { usePlaylistTopBlockHide } from './usePlaylistTopBlockHide'
 
-interface BlockStyle {
-  opacity: number
-  transform: Array<{ translateY: number }>
-}
+type AnimatedPose = { opacity: number } | { transform: Array<{ translateY: number }> }
 
 interface Reaction {
   prepare: () => boolean
   react: (hidden: boolean, previous: boolean | null) => void
 }
 
-const worklets: Array<() => BlockStyle> = []
+const COMPACT_ROW_HEIGHT = 80
+
+const worklets: Array<() => AnimatedPose> = []
 const reactions: Reaction[] = []
 const scrollRef: { current: null | SharedValue<number> } = { current: null }
 const hiddenRef: { current: boolean } = { current: false }
 
 const Harness = ({
-  enabled,
+  compactRowHeight,
   onHidden,
   onScroll,
 }: {
-  enabled: boolean
+  compactRowHeight: number
   onHidden: (isHidden: boolean) => void
   onScroll: (scrollY: SharedValue<number>) => void
 }) => {
   const scrollY = useSharedValue(0)
   onScroll(scrollY)
-  onHidden(usePlaylistTopBlockHide(scrollY, enabled).isHidden)
+  onHidden(usePlaylistTopBlockHide(scrollY, compactRowHeight).isHidden)
 
   return <Text>harness</Text>
 }
@@ -46,7 +45,7 @@ const requireScrollValue = (): SharedValue<number> => {
   return scrollY
 }
 
-const renderHarness = async (enabled = true) => {
+const renderHarness = async (compactRowHeight = COMPACT_ROW_HEIGHT) => {
   worklets.length = 0
   reactions.length = 0
   scrollRef.current = null
@@ -54,7 +53,7 @@ const renderHarness = async (enabled = true) => {
 
   await render(
     <Harness
-      enabled={enabled}
+      compactRowHeight={compactRowHeight}
       onScroll={scrollY => {
         scrollRef.current = scrollY
       }}
@@ -65,15 +64,22 @@ const renderHarness = async (enabled = true) => {
   )
 
   const scrollY = requireScrollValue()
-  if (worklets.length === 0) throw new Error('block style was not registered')
+  if (worklets.length < 2) throw new Error('compact and overlay styles were not registered')
   if (reactions.length === 0) throw new Error('hidden reaction was not registered')
 
-  return { reaction: reactions[0], scrollY, worklet: worklets[0] }
+  return {
+    compactWorklet: worklets[0],
+    overlayWorklet: worklets[1],
+    reaction: reactions[0],
+    scrollY,
+  }
 }
 
 describe('usePlaylistTopBlockHide', () => {
   beforeEach(() => {
-    jest.spyOn(Reanimated, 'useAnimatedStyle').mockImplementation(((worklet: () => BlockStyle) => {
+    jest.spyOn(Reanimated, 'useAnimatedStyle').mockImplementation(((
+      worklet: () => AnimatedPose,
+    ) => {
       worklets.push(worklet)
     }) as unknown as typeof Reanimated.useAnimatedStyle)
     jest.spyOn(Reanimated, 'useAnimatedReaction').mockImplementation(((
@@ -88,30 +94,40 @@ describe('usePlaylistTopBlockHide', () => {
     jest.restoreAllMocks()
   })
 
-  test('tracks the scroll offset with the pure motion function', async () => {
-    const { scrollY, worklet } = await renderHarness()
+  test('tracks the offset with the pure motion for the compact row and the overlay', async () => {
+    const { compactWorklet, overlayWorklet, scrollY } = await renderHarness()
 
-    for (const offset of [0, PLAYLIST_TOP_HIDE_START + 16, 500]) {
+    for (const offset of [0, COMPACT_ROW_HEIGHT / 2, COMPACT_ROW_HEIGHT, 500]) {
       scrollY.value = offset
 
-      const { opacity, translateY } = getPlaylistTopBlockMotion(offset)
+      const { compactOpacity, overlayTranslateY } = getPlaylistTopBlockMotion(
+        offset,
+        COMPACT_ROW_HEIGHT,
+      )
 
-      expect(worklet()).toEqual({ opacity, transform: [{ translateY }] })
+      expect(compactWorklet()).toEqual({ opacity: compactOpacity })
+      expect(overlayWorklet()).toEqual({ transform: [{ translateY: overlayTranslateY }] })
     }
   })
 
-  test('stays fully visible while scrolling is disabled', async () => {
-    const { scrollY, worklet } = await renderHarness(false)
+  test('drops the overlay slide but keeps the fade when reduced motion is on', async () => {
+    jest.spyOn(Reanimated, 'useReducedMotion').mockReturnValue(true)
 
-    scrollY.value = 1000
+    const { compactWorklet, overlayWorklet, scrollY } = await renderHarness()
 
-    expect(worklet()).toEqual({ opacity: 1, transform: [{ translateY: 0 }] })
+    scrollY.value = COMPACT_ROW_HEIGHT / 2
+
+    expect(compactWorklet()).toEqual({ opacity: 0.5 })
+    expect(overlayWorklet()).toEqual({ transform: [{ translateY: 0 }] })
   })
 
-  test('flips the hidden pointer state only after the block is faded out', async () => {
+  test('flips the hidden pointer state only once the row is almost faded out', async () => {
     const { reaction, scrollY } = await renderHarness()
 
-    scrollY.value = PLAYLIST_TOP_HIDE_START + 100
+    scrollY.value = COMPACT_ROW_HEIGHT / 2
+    expect(reaction.prepare()).toBe(false)
+
+    scrollY.value = COMPACT_ROW_HEIGHT * PLAYLIST_TOP_POINTER_HIDE_PROGRESS
     await act(async () => {
       reaction.react(reaction.prepare(), false)
     })
@@ -119,10 +135,10 @@ describe('usePlaylistTopBlockHide', () => {
     expect(hiddenRef.current).toBe(true)
   })
 
-  test('reports the block visible again once it is scrolled back to the top', async () => {
+  test('reports the row touchable again once it is scrolled back to the top', async () => {
     const { reaction, scrollY } = await renderHarness()
 
-    scrollY.value = PLAYLIST_TOP_HIDE_START + 100
+    scrollY.value = COMPACT_ROW_HEIGHT
     await act(async () => {
       reaction.react(reaction.prepare(), false)
     })
@@ -134,13 +150,5 @@ describe('usePlaylistTopBlockHide', () => {
     })
 
     expect(hiddenRef.current).toBe(false)
-  })
-
-  test('never reports hidden while scrolling is disabled', async () => {
-    const { reaction, scrollY } = await renderHarness(false)
-
-    scrollY.value = 1000
-
-    expect(reaction.prepare()).toBe(false)
   })
 })

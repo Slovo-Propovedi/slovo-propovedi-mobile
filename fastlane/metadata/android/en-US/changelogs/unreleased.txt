@@ -16,6 +16,6 @@ Duck focus no longer pauses
 
 Playlist opens inside the player, no sheet
 
-Player header hides on scroll
+Compact track row slides out on scroll
 
 Queue button expands the player

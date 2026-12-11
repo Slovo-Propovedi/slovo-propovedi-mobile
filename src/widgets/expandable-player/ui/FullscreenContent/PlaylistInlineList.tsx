@@ -26,7 +26,7 @@ const keyExtractor = (item: TrackListItemData) => item.id
  * Borderless queue list of the inline fullscreen view. An `Animated.FlatList` —
  * the gorhom `BottomSheetFlatList` requires the sheet context — reusing the
  * sheet's row and data/menu builders. It is the scroll driver of the list mode:
- * every offset lands in `scrollY` on the UI thread, hiding the top block. Row
+ * every offset lands in `scrollY` on the UI thread, hiding the compact row. Row
  * press plays the sermon and keeps the list open.
  * @param root0 - List props.
  * @param root0.currentAudioId - Current sermon id for the now-playing row.
@@ -34,7 +34,7 @@ const keyExtractor = (item: TrackListItemData) => item.id
  * @param root0.insets - Applied lateral safe-area insets of the content gutters.
  * @param root0.onAddToPlaylist - Opens the add-to-playlist modal from row menus.
  * @param root0.playlist - Queue rendered as rows.
- * @param root0.scrollY - Shared vertical offset driving the top-block hide.
+ * @param root0.scrollY - Shared vertical offset driving the compact-row hide.
  */
 export const PlaylistInlineList = memo(
   ({

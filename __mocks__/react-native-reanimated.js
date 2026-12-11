@@ -80,6 +80,7 @@ jest.mock('react-native-reanimated', () => {
       typeof handler === 'function' ? handler : handler.onScroll,
     useAnimatedProps: fn => (typeof fn === 'function' ? fn() : {}),
     useAnimatedStyle: fn => (typeof fn === 'function' ? fn() : {}),
+    useReducedMotion: () => false,
     useDerivedValue: fn => ({ value: typeof fn === 'function' ? fn() : undefined }),
     useEvent: handler => handler,
     useFrameCallback: (callback, autostart = true) => {
