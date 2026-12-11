@@ -5,7 +5,8 @@ import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks'
 import { showInfo } from 'shared/model/info-dialog'
-import { COLORS, INDENTS, LightTheme } from 'shared/ui/theme'
+import { getGlassFill } from 'shared/ui/glass/glass'
+import { COLORS, INDENTS, LightTheme, RADIUSES } from 'shared/ui/theme'
 import { createStyles } from '../ExpandablePlayer/styles'
 import { PlayerControlsSection } from './PlayerControlsSection'
 import { PlayerMenuAnchor } from './PlayerMenuAnchor'
@@ -14,6 +15,9 @@ const NO_PLAYLIST_TITLE = 'Плейлист не выбран'
 const NO_PLAYLIST_MESSAGE = 'Эта проповедь воспроизводится без плейлиста'
 const OPEN_PLAYLIST_LABEL = 'Открыть плейлист'
 const BACK_TO_COVER_LABEL = 'Показать обложку'
+const COVER_PRIMARY = '#445566'
+const DARKENED_COVER_PRIMARY = '#33404d'
+const CIRCLE_SIZE = 50
 
 jest.mock('shared/model/info-dialog', () => ({ showInfo: jest.fn() }))
 
@@ -53,9 +57,15 @@ const AUDIO: AudioPlayerData = {
 
 const PLAYLIST: PlaylistData = {
   artwork: null,
+  cover: { bottomColor: null, primaryColor: COVER_PRIMARY },
   id: 'playlist-1',
   sermons: [],
   title: 'Плейлист',
+}
+
+const NO_COVER_PLAYLIST: PlaylistData = {
+  ...PLAYLIST,
+  cover: null,
 }
 
 const SYNTHETIC_PLAYLIST: PlaylistData = {
@@ -189,5 +199,54 @@ describe('<PlayerControlsSection> list mode', () => {
     fireEvent.press(getByRole('button', { name: BACK_TO_COVER_LABEL }))
 
     expect(onOpenPlaylist).toHaveBeenCalledTimes(1)
+  })
+
+  test('paints the list-mode toggle with the shared translucent glass circle', async () => {
+    const { getByRole } = await renderSection(insets, PLAYLIST, jest.fn(), true)
+
+    const style = StyleSheet.flatten(getByRole('button', { name: BACK_TO_COVER_LABEL }).props.style)
+
+    expect(style).toMatchObject({
+      backgroundColor: getGlassFill(true),
+      borderRadius: RADIUSES.round,
+      height: CIRCLE_SIZE,
+      width: CIRCLE_SIZE,
+    })
+  })
+
+  test('colors the list-mode icon with the darkened cover primary', async () => {
+    await renderSection(insets, PLAYLIST, jest.fn(), true)
+
+    const darkenedNodes = screen.root?.queryAll(
+      node => StyleSheet.flatten(node.props.style)?.color === DARKENED_COVER_PRIMARY,
+    )
+
+    expect(darkenedNodes).toHaveLength(1)
+  })
+
+  test('falls back to the default icon color when the cover palette is missing', async () => {
+    await renderSection(insets, NO_COVER_PLAYLIST, jest.fn(), true)
+
+    expect(
+      screen.root?.queryAll(
+        node => StyleSheet.flatten(node.props.style)?.color === DARKENED_COVER_PRIMARY,
+      ),
+    ).toHaveLength(0)
+    expect(
+      screen.root?.queryAll(node => StyleSheet.flatten(node.props.style)?.color === '#fff'),
+    ).toHaveLength(1)
+  })
+})
+
+describe('<PlayerControlsSection> playlist toggle outside list mode', () => {
+  const insets = { left: 0, right: 0 }
+
+  test('leaves the toggle unhighlighted in cover mode', async () => {
+    const { getByRole } = await renderSection(insets, PLAYLIST, jest.fn(), false)
+
+    const style = StyleSheet.flatten(getByRole('button', { name: OPEN_PLAYLIST_LABEL }).props.style)
+
+    expect(style.backgroundColor).toBeUndefined()
+    expect(style.borderRadius).toBeUndefined()
   })
 })

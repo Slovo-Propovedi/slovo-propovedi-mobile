@@ -1,6 +1,7 @@
 import { StyleSheet } from 'react-native'
 import { APP_MAX_CONTENT_WIDTH } from 'shared/ui/layout'
 import { COLORS, FONT_SIZES, INDENTS } from 'shared/ui/theme'
+import { PLAYLIST_TOGGLE_SIZE } from './playlistToggleStyles'
 
 // Base offsets of the edge controls. The applied safe-area inset is added on
 // top of these at render time, so the controls keep their visual rhythm while
@@ -107,7 +108,7 @@ export const expandedControlsStyles = StyleSheet.create({
   sideControl: {
     alignItems: 'center',
     padding: INDENTS.low,
-    width: 50,
+    width: PLAYLIST_TOGGLE_SIZE,
   },
 
   stopAllButton: {

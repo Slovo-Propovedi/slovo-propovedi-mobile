@@ -5,10 +5,12 @@ import { type TrackCacheVisualState } from 'entities/offline-cache'
 import { PlayerRepeatToggle } from 'entities/player'
 import { type AudioPlayerData } from 'entities/sermon'
 import { IconButton } from 'shared/ui/icon-button'
+import { darkenHex } from '../../lib/darkenHex'
 import { showNoPlaylistInfo } from '../../lib/noPlaylistInfo'
 import { useRestrictedCursor } from '../../lib/useRestrictedCursor'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { PlayerMenuAnchor } from './PlayerMenuAnchor'
+import { playlistToggleStyles } from './playlistToggleStyles'
 
 const OPEN_PLAYLIST_LABEL = 'Открыть плейлист'
 const BACK_TO_COVER_LABEL = 'Показать обложку'
@@ -28,6 +30,7 @@ const BACK_TO_COVER_LABEL = 'Показать обложку'
  * @param root0.onOpenSoundSettings - Открывает шторку настроек звука.
  * @param root0.onShowDetails - Открывает оверлей «Подробнее».
  * @param root0.onToggleCache - Скачивает/удаляет текущую проповедь.
+ * @param root0.playlistCoverColor - Основной цвет обложки для активной иконки.
  * @param root0.setShowMenu - Переключает видимость поповера меню.
  * @param root0.showMenu - Поповер меню открыт.
  * @param root0.styles - Стили полноэкранного плеера.
@@ -42,6 +45,7 @@ export const PlayerActionsRow = ({
   onOpenSoundSettings,
   onShowDetails,
   onToggleCache,
+  playlistCoverColor,
   setShowMenu,
   showMenu,
   styles,
@@ -57,6 +61,8 @@ export const PlayerActionsRow = ({
   onOpenSoundSettings: () => void
   onShowDetails: () => void
   onToggleCache: () => void
+  /** Cover palette primary color; the active icon darkens it for contrast. */
+  playlistCoverColor?: null | string
   setShowMenu: (show: boolean) => void
   showMenu: boolean
   styles: ReturnType<typeof createStyles>
@@ -64,6 +70,8 @@ export const PlayerActionsRow = ({
 }) => {
   const restrictedCursorRef = useRestrictedCursor(!canOpenPlaylist)
   const playlistLabel = isPlaylistOpen ? BACK_TO_COVER_LABEL : OPEN_PLAYLIST_LABEL
+  const activeIconColor =
+    isPlaylistOpen && playlistCoverColor ? darkenHex(playlistCoverColor) : undefined
 
   return (
     <View style={styles.actionsRow}>
@@ -73,14 +81,18 @@ export const PlayerActionsRow = ({
       <OnboardingTarget id='player-fullscreen.playlist'>
         <IconButton
           ref={restrictedCursorRef}
-          style={styles.sideControl}
           accessibilityLabel={playlistLabel}
           onPress={canOpenPlaylist ? onOpenPlaylist : showNoPlaylistInfo}
           accessibilityState={canOpenPlaylist ? undefined : { disabled: true }}
+          style={[styles.sideControl, isPlaylistOpen && playlistToggleStyles.active]}
           Icon={
             <Entypo
               name='list'
-              style={[styles.controlIcon, !canOpenPlaylist && styles.controlIconDisabled]}
+              style={[
+                styles.controlIcon,
+                activeIconColor && { color: activeIconColor },
+                !canOpenPlaylist && styles.controlIconDisabled,
+              ]}
             />
           }
         />

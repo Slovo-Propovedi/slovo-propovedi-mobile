@@ -122,6 +122,7 @@ export const PlayerControlsSection = ({
           onOpenPlaylist={onOpenPlaylist}
           canOpenPlaylist={canOpenPlaylist}
           onOpenSoundSettings={onOpenSoundSettings}
+          playlistCoverColor={playlist.cover?.primaryColor}
         />
       </View>
     </View>
