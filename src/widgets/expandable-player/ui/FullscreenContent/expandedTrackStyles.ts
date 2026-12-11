@@ -1,12 +1,5 @@
 import { StyleSheet } from 'react-native'
-import {
-  COLORS,
-  FONT_SIZES,
-  INDENTS,
-  PLAYER_SUBTITLE_ALPHA,
-  RADIUSES,
-  withAlpha,
-} from 'shared/ui/theme'
+import { FONT_SIZES, INDENTS, RADIUSES } from 'shared/ui/theme'
 
 // Horizontal inset so the pill never slides under the 48×48 close button
 // (expandedControlsStyles.closeButton) or the always-on 48×48 help button that
@@ -15,13 +8,6 @@ import {
 export const NEXT_SERMON_HORIZONTAL_SAFE_AREA = INDENTS.medium + 48 + INDENTS.medium
 
 export const expandedTrackStyles = StyleSheet.create({
-  artistName: {
-    color: withAlpha(COLORS.white, PLAYER_SUBTITLE_ALPHA),
-    fontSize: FONT_SIZES.lg,
-    marginTop: INDENTS.low,
-    textAlign: 'center',
-  },
-
   nextSermonAnchor: {
     alignItems: 'center',
     left: 0,
@@ -84,12 +70,5 @@ export const expandedTrackStyles = StyleSheet.create({
   // right edge to sit on the progress bar's end.
   timeTextEnd: {
     textAlign: 'right',
-  },
-
-  trackTitle: {
-    color: '#fff',
-    fontSize: FONT_SIZES.xxl,
-    fontWeight: 'bold',
-    textAlign: 'center',
   },
 })

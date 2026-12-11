@@ -1,5 +1,5 @@
 import { memo } from 'react'
-import { Text, View } from 'react-native'
+import { View } from 'react-native'
 import Animated, {
   type SharedValue,
   useAnimatedStyle,
@@ -7,17 +7,21 @@ import Animated, {
 } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
-import { MovingText } from 'shared/ui'
+import { COLORS, FONT_SIZES, PLAYER_SUBTITLE_ALPHA, withAlpha } from 'shared/ui/theme'
 import { getTrackInfoExitPose } from '../../lib/getMorphPoses'
 import { getPlayerSubtitle } from '../../lib/getPlayerSubtitle'
 import { type createStyles } from '../ExpandablePlayer/styles'
+import { PlayerTrackText } from '../PlayerTrackText'
 import { PlayerFavoriteButtons } from './PlayerFavoriteButtons'
 
 /**
  * Bottom track row of the cover mode. It rides the artwork's upward travel and
  * fades out while the cover collapses into the queue (the compact row's own
  * texts take over), so the title and favorites never teleport between trees.
- * Memoized so the content's per-position-tick re-renders never reach it.
+ * The texts come from the shared `PlayerTrackText` block (both lines marquee
+ * together with an edge fade); the animated exit styles wrap its host row, not
+ * the inner texts. Memoized so the content's per-position-tick re-renders never
+ * reach it.
  * @param root0 - Row props.
  * @param root0.audio - Current sermon backing the title and favorites.
  * @param root0.onAddToPlaylist - Opens the add-to-playlist modal.
@@ -52,13 +56,14 @@ export const TrackInfoRow = memo(
     return (
       <Animated.View style={[styles.trackInfoRow, style]}>
         <View style={styles.trackInfoTextContainer}>
-          <MovingText
-            autoStart
+          <PlayerTrackText
             centerWhenStatic
-            text={audio.title || ''}
-            style={styles.trackTitle}
+            fontSize={FONT_SIZES.xxl}
+            title={audio.title || ''}
+            titleColor={COLORS.white}
+            subtitle={getPlayerSubtitle(audio, playlist)}
+            subtitleColor={withAlpha(COLORS.white, PLAYER_SUBTITLE_ALPHA)}
           />
-          <Text style={styles.artistName}>{getPlayerSubtitle(audio, playlist)}</Text>
         </View>
         <PlayerFavoriteButtons audio={audio} styles={styles} onAddToPlaylist={onAddToPlaylist} />
       </Animated.View>

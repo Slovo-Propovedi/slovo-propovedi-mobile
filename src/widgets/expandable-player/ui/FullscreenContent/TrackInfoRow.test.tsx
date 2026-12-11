@@ -1,17 +1,36 @@
 import { render } from '@testing-library/react-native'
-import { StyleSheet } from 'react-native'
+import { type StyleProp, StyleSheet, type TextStyle } from 'react-native'
 import * as Reanimated from 'react-native-reanimated'
 import { type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
-import { COLORS, LightTheme, PLAYER_SUBTITLE_ALPHA, withAlpha } from 'shared/ui/theme'
+import { COLORS, FONT_SIZES, LightTheme, PLAYER_SUBTITLE_ALPHA, withAlpha } from 'shared/ui/theme'
 import { createStyles } from '../ExpandablePlayer/styles'
 import { TrackInfoRow } from './TrackInfoRow'
+
+const mockCycle = { leaderOverflows: { value: false } }
+
+const mockMovingTextProps: Array<{
+  autoStart?: boolean
+  centerWhenStatic?: boolean
+  fadeEdge?: boolean
+  followCycle?: unknown
+  publishCycle?: unknown
+  style?: StyleProp<TextStyle>
+  text: string
+}> = []
 
 jest.mock('shared/ui', () => {
   const { Text: MockText } = jest.requireActual('react-native')
 
-  return { MovingText: ({ text }: { text: string }) => <MockText>{text}</MockText> }
+  return {
+    MovingText: (props: (typeof mockMovingTextProps)[number]) => {
+      mockMovingTextProps.push(props)
+
+      return <MockText style={props.style}>{props.text}</MockText>
+    },
+    useMarqueeCycle: () => mockCycle,
+  }
 })
 
 jest.mock('./PlayerFavoriteButtons', () => ({ PlayerFavoriteButtons: () => null }))
@@ -68,6 +87,7 @@ const Harness = ({ onReady }: { onReady: (state: TrackInfoState) => void }) => {
 
 const renderRow = async () => {
   worklets.length = 0
+  mockMovingTextProps.length = 0
   stateRef.current = null
 
   const result = await render(
@@ -84,6 +104,9 @@ const renderRow = async () => {
 
   return { progress: state.progress, result, travelY: state.travelY, worklet }
 }
+
+const titleProps = () => mockMovingTextProps.find(props => props.text === AUDIO.title)
+const subtitleProps = () => mockMovingTextProps.find(props => props.text === PLAYLIST.title)
 
 describe('<TrackInfoRow>', () => {
   beforeEach(() => {
@@ -111,6 +134,28 @@ describe('<TrackInfoRow>', () => {
     expect(StyleSheet.flatten(subtitle.props.style)?.color).toBe(
       withAlpha(COLORS.white, PLAYER_SUBTITLE_ALPHA),
     )
+  })
+
+  test('renders the title at the cover headline size with static centering', async () => {
+    await renderRow()
+
+    const title = titleProps()
+
+    expect(StyleSheet.flatten(title?.style)?.fontSize).toBe(FONT_SIZES.xxl)
+    expect(title).toMatchObject({ autoStart: true, centerWhenStatic: true, fadeEdge: true })
+    expect(title?.publishCycle).toBe(mockCycle)
+  })
+
+  test('slaves the subtitle to the title marquee instead of plain text', async () => {
+    await renderRow()
+
+    const title = titleProps()
+    const subtitle = subtitleProps()
+
+    expect(StyleSheet.flatten(subtitle?.style)?.fontSize).toBe(FONT_SIZES.xxl)
+    expect(subtitle).toMatchObject({ centerWhenStatic: true, fadeEdge: true })
+    expect(subtitle?.followCycle).toBe(title?.publishCycle)
+    expect(subtitle?.autoStart).toBeUndefined()
   })
 
   test('stays opaque and in place while the artwork is large', async () => {

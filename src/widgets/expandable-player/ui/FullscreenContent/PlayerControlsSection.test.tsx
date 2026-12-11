@@ -34,7 +34,10 @@ jest.mock('expo-router', () => ({
 jest.mock('shared/ui', () => {
   const { Text } = jest.requireActual('react-native')
 
-  return { MovingText: ({ text }: { text: string }) => <Text>{text}</Text> }
+  return {
+    MovingText: ({ text }: { text: string }) => <Text>{text}</Text>,
+    useMarqueeCycle: () => ({}),
+  }
 })
 // PlayerActionsRow pulls the player entity graph (expo-audio) through the repeat
 // toggle; this suite only asserts the controls-section layout contract, so the

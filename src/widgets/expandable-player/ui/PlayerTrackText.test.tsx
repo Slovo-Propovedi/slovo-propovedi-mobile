@@ -33,13 +33,14 @@ jest.mock('shared/ui', () => {
 const titleProps = () => mockMovingTextProps.find(props => props.text === TITLE)
 const subtitleProps = () => mockMovingTextProps.find(props => props.text === SUBTITLE)
 
-const renderBlock = (fontSize?: number) =>
+const renderBlock = (fontSize?: number, centerWhenStatic?: boolean) =>
   renderWithProviders(
     <PlayerTrackText
       title={TITLE}
       subtitle={SUBTITLE}
       fontSize={fontSize}
       titleColor={LightTheme.text}
+      centerWhenStatic={centerWhenStatic}
       subtitleColor={LightTheme.textMuted}
     />,
   )
@@ -85,5 +86,12 @@ describe('<PlayerTrackText> marquee', () => {
 
     expect(titleProps()?.centerWhenStatic).toBeUndefined()
     expect(subtitleProps()?.centerWhenStatic).toBeUndefined()
+  })
+
+  test('forwards the optional static centering to both lines', async () => {
+    await renderBlock(undefined, true)
+
+    expect(titleProps()?.centerWhenStatic).toBe(true)
+    expect(subtitleProps()?.centerWhenStatic).toBe(true)
   })
 })
