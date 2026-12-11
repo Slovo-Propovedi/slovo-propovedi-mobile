@@ -1,8 +1,8 @@
 Play without playlist; share
 
-Links play; gray button; spinner tap
+Links play; gray btn; spinner tap
 
-Cache on play; right-click menus; duck quiet
+Cache on play; right-click; duck quiet
 
 Playlist in player; row hides
 
@@ -12,10 +12,12 @@ Cover morphs; rows fade; tint
 
 Times under bar; aligned; no thumb
 
-Repeat+menu row 2; edges level
+Repeat+menu centred; dots
 
-Collapse with queue; synced marquee
+Collapse with queue; marquee
 
-Big cover; no art flash; text runs
+Cover 62; queue 80; no flash; fits
 
 Brand page; art matches
+
+Gutter 20; trio spread

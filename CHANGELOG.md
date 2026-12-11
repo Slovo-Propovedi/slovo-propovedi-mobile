@@ -20,9 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The inline queue's compact cover row now slides out smoothly with the list scroll, giving its space to the playlist header, which stays visible; the header band with the collapse and help buttons no longer hides
 - The wide mini-player's queue button now expands the player with the playlist already open instead of opening a collapsed sheet
 - The fullscreen progress bar moved its times under the scale (elapsed left, total right), dropped the drag thumb, and the left label toggles to the remaining time on tap; the played/buffered/track layers use one fixed white-on-dark alpha scale
-- The fullscreen transport row keeps the pure-white prev/play/next trio with a slightly wider spacing, while the second row carries the repeat toggle, the playlist button and the sermon menu, with its outer edges sitting level with the transport
-- The progress block, playlist header, compact queue row and queue rows now share one lateral gutter, while the transport and actions rows keep a deliberately doubled inset
+- The fullscreen transport row keeps the pure-white prev/play/next trio with a wider spacing, while the second row clusters the repeat toggle, the playlist button and the sermon menu in the centre with equal gaps; the sermon menu now uses the horizontal three-dots glyph
+- The progress block, playlist header, compact queue row and queue rows now share one 20 px lateral gutter, while the transport and actions rows keep a deliberately doubled inset
 - The mini player, the inline queue row and the fullscreen cover render their title and subtitle through one shared text block: both lines share one size per surface (24 px on the cover, 18 px in the mini player and the queue row), scroll on a single marquee clock and fade at the trailing edge, the cover lines stay centered, and the queue's compact cover grew to 80 px
+- The fullscreen cover artwork is smaller — 62% of the content width instead of 80% — leaving more air around the square
 
 ### Removed
 
@@ -41,6 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Admin: form and search fields no longer get lost under the keyboard — focusing a field lifts it above the keyboard, a drag over the content dismisses the keyboard, and the content smoothly returns to place
 - The fullscreen progress bar's ends now line up with the elapsed and duration labels, and the played fill is a touch more translucent so it no longer reads as pure white
 - Coverless playlist pages are painted with the static brand orange (`BRAND_COLOR`) instead of the themed Material You primary, so the backdrop always matches the branded placeholder cover
+- The fullscreen cover's subtitle no longer clips at the bottom: the shared text block is content-sized, so the title and subtitle lines grow to their natural height instead of being cut at the row's edge
 
 ## [0.38.0] - 2026-12-05
 
