@@ -5,6 +5,7 @@ import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { type PlaylistMenuSlot } from '../../model/PlaylistMenuSlot'
 import { useMorphSlots } from '../../model/useMorphSlots'
+import { usePlaylistTopBlockHide } from '../../model/usePlaylistTopBlockHide'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { MorphArtworkLayer } from './MorphArtworkLayer'
 import { getMorphFallbackSlots } from './morphFallbackSlots'
@@ -48,7 +49,9 @@ export const FullscreenMainArea = ({
   travelY: SharedValue<number>
 }) => {
   const [area, setArea] = useState({ height: 0, width: 0 })
+  const [compactRowHeight, setCompactRowHeight] = useState(0)
   const slots = useMorphSlots(travelY)
+  const blockHide = usePlaylistTopBlockHide(scrollY, compactRowHeight)
   const fallback = useMemo(() => getMorphFallbackSlots(area, insets), [area, insets])
   const showList = handlers.showPlaylist || isMorphing
 
@@ -67,8 +70,6 @@ export const FullscreenMainArea = ({
             audio={audio}
             styles={styles}
             insets={insets}
-            blurhash={blurhash}
-            isMorphing={isMorphing}
             artworkStyle={coverStyle}
             tapSeek={handlers.tapSeek}
             stopSeek={handlers.stopSeek}
@@ -92,19 +93,27 @@ export const FullscreenMainArea = ({
             isMorphing={isMorphing}
             morphProgress={morphProgress}
             onAddToPlaylist={onAddToPlaylist}
+            compactRowHeight={compactRowHeight}
             listSlotProps={slots.listSlotProps}
+            compactStyle={blockHide.compactStyle}
+            overlayStyle={blockHide.overlayStyle}
+            isCompactRowHidden={blockHide.isHidden}
             playlistMenuComponent={playlistMenuComponent}
+            onCompactRowHeightChange={setCompactRowHeight}
           />
         </View>
       )}
-      {isMorphing && !handlers.showDetails && (
+      {!handlers.showDetails && (
         <MorphArtworkLayer
           audio={audio}
           blurhash={blurhash}
           fallback={fallback}
+          coverStyle={coverStyle}
           progress={morphProgress}
           listRect={slots.listRect}
           coverRect={slots.coverRect}
+          backgroundColor={playlist.cover?.primaryColor ?? 'transparent'}
+          compactStyle={handlers.showPlaylist ? blockHide.compactStyle : undefined}
         />
       )}
     </View>

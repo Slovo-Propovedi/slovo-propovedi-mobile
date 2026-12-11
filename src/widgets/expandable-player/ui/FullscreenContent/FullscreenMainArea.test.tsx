@@ -5,6 +5,7 @@ import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { LightTheme } from 'shared/ui/theme'
 import { createStyles } from '../ExpandablePlayer/styles'
 import { FullscreenMainArea } from './FullscreenMainArea'
+import { MorphArtworkLayer } from './MorphArtworkLayer'
 import { PlayerMiddleArea } from './PlayerMiddleArea'
 import { PlaylistInlineView } from './PlaylistInlineView'
 import { type FullscreenHandlers } from './useFullscreenHandlers'
@@ -20,8 +21,22 @@ jest.mock('../../model/useMorphSlots', () => ({
 }))
 
 jest.mock('./PlayerMiddleArea', () => ({ PlayerMiddleArea: jest.fn(() => null) }))
-jest.mock('./PlaylistInlineView', () => ({ PlaylistInlineView: jest.fn(() => null) }))
-jest.mock('./MorphArtworkLayer', () => ({ MorphArtworkLayer: () => null }))
+jest.mock('./MorphArtworkLayer', () => ({ MorphArtworkLayer: jest.fn(() => null) }))
+jest.mock('./PlaylistInlineView', () => {
+  const { useEffect } = jest.requireActual('react')
+
+  return {
+    PlaylistInlineView: jest.fn(
+      ({ onCompactRowHeightChange }: { onCompactRowHeightChange?: (height: number) => void }) => {
+        useEffect(() => {
+          onCompactRowHeightChange?.(80)
+        }, [onCompactRowHeightChange])
+
+        return null
+      },
+    ),
+  }
+})
 
 const AUDIO: AudioPlayerData = {
   artist: 'Автор',
@@ -33,6 +48,7 @@ const AUDIO: AudioPlayerData = {
 
 const PLAYLIST: PlaylistData = {
   artwork: null,
+  cover: { bottomColor: null, primaryColor: '#445566' },
   id: 'playlist-1',
   sermons: [AUDIO],
   title: 'Плейлист',
@@ -66,22 +82,36 @@ const HANDLERS: FullscreenHandlers = {
   visualState: 'cloud',
 }
 
-const renderArea = (showCover: boolean) =>
+interface AreaOptions {
+  handlers?: FullscreenHandlers
+  isMorphing?: boolean
+  scrollY?: SharedValue<number>
+  showCover?: boolean
+}
+
+const renderArea = ({
+  handlers = HANDLERS,
+  isMorphing = false,
+  scrollY = SHARED(0),
+  showCover = true,
+}: AreaOptions = {}) =>
   renderWithProviders(
     <FullscreenMainArea
       audio={AUDIO}
       blurhash={null}
-      isMorphing={false}
-      handlers={HANDLERS}
+      scrollY={scrollY}
+      handlers={handlers}
       playlist={PLAYLIST}
-      scrollY={SHARED(0)}
       travelY={SHARED(0)}
       showCover={showCover}
+      isMorphing={isMorphing}
       morphProgress={SHARED(1)}
       styles={createStyles(LightTheme)}
       insets={{ left: 0, right: 0, top: 0 }}
     />,
   )
+
+const lastLayerProps = () => jest.mocked(MorphArtworkLayer).mock.calls.at(-1)?.[0]
 
 describe('<FullscreenMainArea> cover derivation', () => {
   beforeEach(() => {
@@ -89,15 +119,73 @@ describe('<FullscreenMainArea> cover derivation', () => {
   })
 
   test('honours the threaded showCover instead of recomputing it', async () => {
-    await renderArea(false)
+    await renderArea({ showCover: false })
 
     expect(PlayerMiddleArea).not.toHaveBeenCalled()
     expect(PlaylistInlineView).not.toHaveBeenCalled()
   })
 
   test('renders the cover when showCover is set', async () => {
-    await renderArea(true)
+    await renderArea()
 
     expect(PlayerMiddleArea).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('<FullscreenMainArea> persistent artwork layer', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+  })
+
+  test('keeps the layer mounted at the cover rest', async () => {
+    await renderArea()
+
+    expect(MorphArtworkLayer).toHaveBeenCalled()
+  })
+
+  test('keeps the layer mounted at the list rest', async () => {
+    await renderArea({ handlers: { ...HANDLERS, showPlaylist: true }, showCover: false })
+
+    expect(MorphArtworkLayer).toHaveBeenCalled()
+  })
+
+  test('keeps the layer mounted during the morph flight', async () => {
+    await renderArea({
+      handlers: { ...HANDLERS, showPlaylist: true },
+      isMorphing: true,
+      showCover: true,
+    })
+
+    expect(MorphArtworkLayer).toHaveBeenCalled()
+  })
+
+  test('stays hidden under the details overlay', async () => {
+    await renderArea({ handlers: { ...HANDLERS, showDetails: true } })
+
+    expect(MorphArtworkLayer).not.toHaveBeenCalled()
+  })
+
+  test('passes the cover palette as the layer background', async () => {
+    await renderArea()
+
+    expect(lastLayerProps()).toEqual(
+      expect.objectContaining({ backgroundColor: PLAYLIST.cover?.primaryColor }),
+    )
+  })
+
+  test('feeds the compact-row scroll fade into the layer in list mode', async () => {
+    await renderArea({
+      handlers: { ...HANDLERS, showPlaylist: true },
+      scrollY: SHARED(40),
+      showCover: false,
+    })
+
+    expect(lastLayerProps()?.compactStyle).toEqual({ opacity: 0.5 })
+  })
+
+  test('leaves the compact fade out of cover mode', async () => {
+    await renderArea()
+
+    expect(lastLayerProps()?.compactStyle).toBeUndefined()
   })
 })

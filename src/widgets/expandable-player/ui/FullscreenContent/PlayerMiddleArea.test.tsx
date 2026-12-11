@@ -88,21 +88,8 @@ describe('<PlayerMiddleArea> square cover', () => {
     CoverImage.mockClear()
   })
 
-  test('keeps the decoded bitmap across the size morph and paints the blurhash', async () => {
-    await renderWithProviders(<PlayerMiddleArea {...baseProps} blurhash={AUDIO.artworkBlurhash} />)
-
-    expect(CoverImage.mock.calls[0]?.[0]).toEqual(
-      expect.objectContaining({
-        allowDownscaling: false,
-        blurhash: AUDIO.artworkBlurhash,
-        eager: true,
-        uri: AUDIO.artwork,
-      }),
-    )
-  })
-
-  test('leaves the square empty while the shared morph layer carries the artwork', async () => {
-    await renderWithProviders(<PlayerMiddleArea {...baseProps} isMorphing />)
+  test('never renders its own cover; the shared layer owns the artwork at rest', async () => {
+    await renderWithProviders(<PlayerMiddleArea {...baseProps} />)
 
     expect(CoverImage).not.toHaveBeenCalled()
   })

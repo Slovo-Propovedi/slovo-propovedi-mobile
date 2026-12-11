@@ -3,7 +3,6 @@ import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native'
 import Animated, { type AnimatedStyle } from 'react-native-reanimated'
 import { type AudioPlayerData } from 'entities/sermon'
 import { hapticLight } from 'shared/lib/haptics'
-import { CoverImage } from 'shared/ui'
 import { type MorphSlotProps } from '../../model/useMorphSlots'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { DetailsOverlay } from './DetailsOverlay'
@@ -17,10 +16,8 @@ const MAX_TAP_DRIFT_PX = 10
 export const PlayerMiddleArea = ({
   artworkStyle,
   audio,
-  blurhash,
   coverSlotProps,
   insets,
-  isMorphing = false,
   onCloseDetails,
   onTogglePlay,
   showDetails,
@@ -32,13 +29,9 @@ export const PlayerMiddleArea = ({
   /** Staged collapse opacity of the artwork wrapper. */
   artworkStyle?: AnimatedStyle<ViewStyle>
   audio: AudioPlayerData
-  /** Cover BlurHash shown while the artwork decodes (sermon or playlist fallback). */
-  blurhash?: null | string
-  /** Placeholder geometry handed to the shared morph layer during the transition. */
+  /** Placeholder geometry handed to the shared morph layer. */
   coverSlotProps?: MorphSlotProps
   insets: { left: number; right: number; top: number }
-  /** While morphing, the shared layer owns the artwork and this slot stays empty. */
-  isMorphing?: boolean
   onCloseDetails: () => void
   onTogglePlay: () => void
   showDetails: boolean
@@ -80,21 +73,10 @@ export const PlayerMiddleArea = ({
           void onTogglePlay()
         }}
       />
+      {/* The shared morph layer owns the artwork at every rest state, so this
+          block only reserves the measured square slot. */}
       <Animated.View pointerEvents='none' style={[styles.fullscreenArtworkWrapper, artworkStyle]}>
-        {isMorphing ? (
-          <View {...(coverSlotProps ?? {})} style={styles.fullscreenArtwork} />
-        ) : (
-          /* Downscaling is off: the size morph must only resize the frame, not
-             re-decode and blank the already-painted cover every frame. */
-          <CoverImage
-            eager
-            transition={0}
-            uri={audio.artwork}
-            blurhash={blurhash}
-            allowDownscaling={false}
-            style={styles.fullscreenArtwork}
-          />
-        )}
+        <View {...(coverSlotProps ?? {})} style={styles.fullscreenArtwork} />
       </Animated.View>
       <PlayerEdgeSeekZones tapSeek={tapSeek} stopSeek={stopSeek} startSeek={startSeek} />
     </View>

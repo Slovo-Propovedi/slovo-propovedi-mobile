@@ -1,22 +1,17 @@
 import { act } from '@testing-library/react-native'
-import { StyleSheet, Text } from 'react-native'
+import { StyleSheet, Text, type ViewStyle } from 'react-native'
 import * as Reanimated from 'react-native-reanimated'
-import { type SharedValue, useSharedValue } from 'react-native-reanimated'
+import { type AnimatedStyle, type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData, type SermonData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { LightTheme } from 'shared/ui/theme'
-import { usePlaylistTopBlockHide } from '../../model/usePlaylistTopBlockHide'
 import { createStyles } from '../ExpandablePlayer/styles'
 import { PlaylistInlineList } from './PlaylistInlineList'
 import { PlaylistInlineView } from './PlaylistInlineView'
 
 jest.mock('expo-router', () => ({
   useNavigation: () => ({ addListener: jest.fn() }),
-}))
-
-jest.mock('../../model/usePlaylistTopBlockHide', () => ({
-  usePlaylistTopBlockHide: jest.fn(),
 }))
 
 jest.mock('./CompactPlaylistCoverRow', () => {
@@ -36,18 +31,15 @@ jest.mock('./PlaylistInlineList', () => {
   }
 })
 
-const mockUsePlaylistTopBlockHide = jest.mocked(usePlaylistTopBlockHide)
-
 const COMPACT_OPACITY = 0.25
 const COMPACT_ROW_HEIGHT = 80
 const COMPACT_ROW_TEXT = 'compact-cover-row'
 const OVERLAY_TRANSLATE = -COMPACT_ROW_HEIGHT
 
-const BLOCK_HIDE_STUB = {
-  compactStyle: { opacity: COMPACT_OPACITY },
-  isHidden: true,
-  overlayStyle: { transform: [{ translateY: OVERLAY_TRANSLATE }] },
-} as unknown as ReturnType<typeof usePlaylistTopBlockHide>
+const COMPACT_STYLE = { opacity: COMPACT_OPACITY } as unknown as AnimatedStyle<ViewStyle>
+const OVERLAY_STYLE = {
+  transform: [{ translateY: OVERLAY_TRANSLATE }],
+} as unknown as AnimatedStyle<ViewStyle>
 
 const AUDIO: AudioPlayerData = {
   artist: 'Автор',
@@ -83,9 +75,11 @@ const morphProgressRef: { current: null | SharedValue<number> } = { current: nul
 
 const ViewHarness = ({
   isMorphing,
+  onHeightChange = jest.fn(),
   onProgress,
 }: {
   isMorphing?: boolean
+  onHeightChange?: (height: number) => void
   onProgress: (progress: SharedValue<number>) => void
 }) => {
   const scrollY = useSharedValue(0)
@@ -99,18 +93,24 @@ const ViewHarness = ({
       insets={INSETS}
       styles={STYLES}
       scrollY={scrollY}
+      isCompactRowHidden
       playlist={PLAYLIST}
       isMorphing={isMorphing}
       onAddToPlaylist={jest.fn()}
+      compactStyle={COMPACT_STYLE}
+      overlayStyle={OVERLAY_STYLE}
       morphProgress={morphProgress}
       playlistMenuComponent={MenuStub}
+      compactRowHeight={COMPACT_ROW_HEIGHT}
+      onCompactRowHeightChange={onHeightChange}
     />
   )
 }
 
-const renderView = () =>
+const renderView = (onHeightChange?: (height: number) => void) =>
   renderWithProviders(
     <ViewHarness
+      onHeightChange={onHeightChange}
       onProgress={progress => {
         morphProgressRef.current = progress
       }}
@@ -126,7 +126,6 @@ describe('<PlaylistInlineView>', () => {
       .spyOn(Reanimated, 'useAnimatedStyle')
       .mockImplementation(((worklet: () => EnterPose) =>
         enterWorklets.push(worklet)) as unknown as typeof Reanimated.useAnimatedStyle)
-    mockUsePlaylistTopBlockHide.mockReturnValue(BLOCK_HIDE_STUB)
   })
 
   afterEach(() => {
@@ -217,8 +216,9 @@ describe('<PlaylistInlineView>', () => {
     expect(translatingBlock?.props.pointerEvents).toBe('box-none')
   })
 
-  test('measures the compact row and feeds its height to the motion window', async () => {
-    const { getByText } = await renderView()
+  test('measures the compact row and reports its height to the motion owner', async () => {
+    const onHeightChange = jest.fn()
+    const { getByText } = await renderView(onHeightChange)
     const compactRow = getByText(COMPACT_ROW_TEXT).parent
     if (!compactRow) throw new Error('compact row was not rendered')
 
@@ -228,10 +228,7 @@ describe('<PlaylistInlineView>', () => {
       })
     })
 
-    expect(mockUsePlaylistTopBlockHide).toHaveBeenLastCalledWith(
-      expect.anything(),
-      COMPACT_ROW_HEIGHT,
-    )
+    expect(onHeightChange).toHaveBeenCalledWith(COMPACT_ROW_HEIGHT)
   })
 
   test('gates the list auto-scroll on the morph settling', async () => {

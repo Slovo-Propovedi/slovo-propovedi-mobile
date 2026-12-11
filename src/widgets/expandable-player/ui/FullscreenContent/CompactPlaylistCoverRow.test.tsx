@@ -2,7 +2,7 @@ import { type StyleProp, StyleSheet, type ViewStyle } from 'react-native'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
-import { COLORS, LightTheme, PLAYER_SUBTITLE_ALPHA, RADIUSES, withAlpha } from 'shared/ui/theme'
+import { COLORS, LightTheme, PLAYER_SUBTITLE_ALPHA, withAlpha } from 'shared/ui/theme'
 import { createStyles } from '../ExpandablePlayer/styles'
 import { CompactPlaylistCoverRow } from './CompactPlaylistCoverRow'
 
@@ -48,14 +48,12 @@ const PLAYLIST: PlaylistData = {
 
 const STYLES = createStyles(LightTheme)
 
-const renderRow = (isMorphing = false) =>
+const renderRow = () =>
   renderWithProviders(
     <CompactPlaylistCoverRow
       audio={AUDIO}
-      blurhash={null}
       styles={STYLES}
       playlist={PLAYLIST}
-      isMorphing={isMorphing}
       onAddToPlaylist={jest.fn()}
     />,
   )
@@ -67,12 +65,10 @@ describe('<CompactPlaylistCoverRow>', () => {
     mockUseFavoriteSermon.mockReturnValue({ isFavorite: false, toggleFavorite: jest.fn() })
   })
 
-  test('renders a small square cover with the slider corners', async () => {
+  test('never renders its own cover; the shared layer owns the artwork', async () => {
     await renderRow()
 
-    const style = StyleSheet.flatten(mockCoverProps.at(-1)?.style)
-
-    expect(style).toMatchObject({ borderRadius: RADIUSES.slider, height: 64, width: 64 })
+    expect(mockCoverProps).toHaveLength(0)
   })
 
   test('renders the sermon title and the playlist-context subtitle', async () => {
@@ -101,12 +97,5 @@ describe('<CompactPlaylistCoverRow>', () => {
     const { queryByLabelText } = await renderRow()
 
     expect(queryByLabelText('Меню плеера')).toBeNull()
-  })
-
-  test('hands the artwork to the shared morph layer while the transition is in flight', async () => {
-    const { getByText } = await renderRow(true)
-
-    expect(mockCoverProps).toHaveLength(0)
-    expect(getByText(AUDIO.title)).toBeTruthy()
   })
 })

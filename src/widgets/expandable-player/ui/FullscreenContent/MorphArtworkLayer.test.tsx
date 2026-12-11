@@ -1,12 +1,21 @@
-import { render } from '@testing-library/react-native'
+import { render, screen } from '@testing-library/react-native'
+import { StyleSheet, type ViewStyle } from 'react-native'
 import * as Reanimated from 'react-native-reanimated'
-import { type SharedValue, useSharedValue } from 'react-native-reanimated'
+import { type AnimatedStyle, type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { type AudioPlayerData } from 'entities/sermon'
 import { type MorphRect } from '../../lib/getMorphPoses'
 import { MorphArtworkLayer } from './MorphArtworkLayer'
 import { type MorphFallbackSlots } from './morphFallbackSlots'
 
-jest.mock('shared/ui', () => ({ CoverImage: () => null }))
+const mockCoverImageProps: Array<Record<string, unknown>> = []
+
+jest.mock('shared/ui', () => ({
+  CoverImage: (props: Record<string, unknown>) => {
+    mockCoverImageProps.push(props)
+
+    return null
+  },
+}))
 
 interface ArtworkStyle {
   height: number
@@ -21,6 +30,9 @@ const FALLBACK: MorphFallbackSlots = {
   cover: { left: 0, size: 200, top: 100 },
   list: { left: 16, size: 64, top: 64 },
 }
+const COVER_PRIMARY = '#445566'
+const COVER_FADE_OPACITY = 0.7
+const COMPACT_FADE_OPACITY = 0.5
 
 const AUDIO: AudioPlayerData = {
   artist: 'Автор',
@@ -42,7 +54,17 @@ const stateRef: { current: MorphLayerState | null } = { current: null }
 
 const readState = (): MorphLayerState | null => stateRef.current
 
-const Harness = ({ onReady }: { onReady: (state: MorphLayerState) => void }) => {
+const Harness = ({
+  backgroundColor,
+  compactStyle,
+  coverStyle,
+  onReady,
+}: {
+  backgroundColor?: string
+  compactStyle?: AnimatedStyle<ViewStyle>
+  coverStyle?: AnimatedStyle<ViewStyle>
+  onReady: (state: MorphLayerState) => void
+}) => {
   const progress = useSharedValue(0)
   const cover = useSharedValue<MorphRect>(COVER)
   const list = useSharedValue<MorphRect>(LIST)
@@ -57,16 +79,27 @@ const Harness = ({ onReady }: { onReady: (state: MorphLayerState) => void }) => 
       coverRect={cover}
       fallback={FALLBACK}
       progress={progress}
+      coverStyle={coverStyle}
+      compactStyle={compactStyle}
+      backgroundColor={backgroundColor}
     />
   )
 }
 
-const renderLayer = async () => {
+const renderLayer = async (
+  props: {
+    backgroundColor?: string
+    compactStyle?: AnimatedStyle<ViewStyle>
+    coverStyle?: AnimatedStyle<ViewStyle>
+  } = {},
+) => {
   worklets.length = 0
   stateRef.current = null
+  mockCoverImageProps.length = 0
 
   await render(
     <Harness
+      {...props}
       onReady={state => {
         stateRef.current = state
       }}
@@ -81,18 +114,19 @@ const renderLayer = async () => {
   return { cover: state.cover, list: state.list, progress: state.progress, worklet }
 }
 
+beforeEach(() => {
+  jest.spyOn(Reanimated, 'useAnimatedStyle').mockImplementation(((worklet: () => ArtworkStyle) => {
+    worklets.push(worklet)
+
+    return {}
+  }) as unknown as typeof Reanimated.useAnimatedStyle)
+})
+
+afterEach(() => {
+  jest.restoreAllMocks()
+})
+
 describe('<MorphArtworkLayer>', () => {
-  beforeEach(() => {
-    jest
-      .spyOn(Reanimated, 'useAnimatedStyle')
-      .mockImplementation(((worklet: () => ArtworkStyle) =>
-        worklets.push(worklet)) as unknown as typeof Reanimated.useAnimatedStyle)
-  })
-
-  afterEach(() => {
-    jest.restoreAllMocks()
-  })
-
   test('draws the cover square on the cover slot at the start of the morph', async () => {
     const { worklet } = await renderLayer()
 
@@ -122,5 +156,43 @@ describe('<MorphArtworkLayer>', () => {
     list.value = { left: 0, size: 0, top: 0 }
 
     expect(worklet()).toEqual({ height: 200, left: 0, top: 100, width: 200 })
+  })
+})
+
+describe('<MorphArtworkLayer> first-commit paint', () => {
+  test('decodes the blurhash at the square aspect on the first commit', async () => {
+    await renderLayer()
+
+    expect(mockCoverImageProps.at(-1)).toEqual(
+      expect.objectContaining({
+        allowDownscaling: false,
+        aspectRatio: 1,
+        eager: true,
+        transition: 0,
+      }),
+    )
+  })
+
+  test('paints the cover palette instead of the theme skeleton background', async () => {
+    await renderLayer({ backgroundColor: COVER_PRIMARY })
+
+    const style = StyleSheet.flatten(mockCoverImageProps.at(-1)?.style as ViewStyle)
+
+    expect(style?.backgroundColor).toBe(COVER_PRIMARY)
+  })
+})
+
+describe('<MorphArtworkLayer> opacity composition', () => {
+  test('stacks the collapse fade and the compact-row scroll fade as nested layers', async () => {
+    const coverStyle = { opacity: COVER_FADE_OPACITY } as unknown as AnimatedStyle<ViewStyle>
+    const compactStyle = { opacity: COMPACT_FADE_OPACITY } as unknown as AnimatedStyle<ViewStyle>
+
+    await renderLayer({ compactStyle, coverStyle })
+
+    const rootStyle = screen.root?.props.style
+    const fadedDescendants = screen.root?.queryAll(node => Array.isArray(node.props.style)) ?? []
+
+    expect(Array.isArray(rootStyle) && rootStyle.includes(coverStyle)).toBe(true)
+    expect(fadedDescendants.some(node => node.props.style.includes(compactStyle))).toBe(true)
   })
 })
