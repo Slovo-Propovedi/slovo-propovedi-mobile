@@ -14,6 +14,14 @@ const config: Config = {
     '!__mocks__/**',
   ],
   preset: 'jest-expo',
+  moduleNameMapper: {
+    // @react-native/jest-preset 0.89 mocks react-native/Libraries/AppState/useAppState,
+    // an entry point that only exists in React Native 0.89+. Expo SDK 58 ships RN
+    // 0.88.2, so resolve the mock target to the preset's own mock to keep the shared
+    // setup script loadable. Reporter: react-native preset setup.js requires this path.
+    '^react-native/Libraries/AppState/useAppState$':
+      '<rootDir>/node_modules/@react-native/jest-preset/jest/mocks/useAppState',
+  },
   // Cap workers to a quarter of the machine's cores so test runs stay
   // responsive on low-resource machines (slower is fine, freezing is not).
   maxWorkers: '25%',

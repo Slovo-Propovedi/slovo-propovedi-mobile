@@ -61,6 +61,10 @@ const SCROLL_HOST_TYPES = new Set(['RCTScrollView', 'ScrollView'])
 const WIDE_DIMENSIONS = { fontScale: 1, height: 800, width: 1024 }
 const COMPACT_DIMENSIONS = { fontScale: 1, height: 390, width: 844 }
 
+// Rendering the full admin list is heavy (~6s per test in isolation); under the
+// 3-worker full-suite load a single render can outlast the 15s global timeout.
+jest.setTimeout(30_000)
+
 const mockUseWindowDimensions = jest.fn(() => WIDE_DIMENSIONS)
 
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
