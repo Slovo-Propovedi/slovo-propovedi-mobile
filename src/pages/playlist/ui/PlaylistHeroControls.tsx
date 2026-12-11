@@ -1,8 +1,9 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { useWindowDimensions, View } from 'react-native'
 import { OnboardingTarget } from 'features/onboarding'
+import { BRAND_COLOR } from 'shared/brand'
 import { resolveViewportSize, useNativeWindowFrame } from 'shared/ui/layout'
-import { COLORS, type ThemeColors, useTheme } from 'shared/ui/theme'
+import { type ThemeColors, useTheme } from 'shared/ui/theme'
 import { TouchableButton } from 'shared/ui/touchable-button'
 import { isBrandColor } from '../lib/paletteColors'
 import { type TrackToCache } from '../lib/PlaylistOfflineService'
@@ -13,8 +14,7 @@ import { HeroGlassButton } from './HeroGlassButton'
 import { heroControlsStyles as styles } from './PlaylistHeroControls.styles'
 import { HEADER_ICON_SIZE } from './styles'
 
-// The side circles reuse the top-right island glyph size so the hero row and the
-// header read as one icon system.
+// Side circles reuse the header island glyph size so both read as one icon system.
 const ICON_SIZE = HEADER_ICON_SIZE
 const PLAY_ICON_SIZE = 32
 const PLAY_PILL_WIDTH_RATIO = 0.4
@@ -76,7 +76,7 @@ export const PlaylistHeroControls = ({
   const isAddAllDisabled = offline.isAddAllToOfflineDisabled || !offline.isOfflineItemsVisible
   const isBrandBackground = isBrandColor(palette.bottomColor)
   const pillBackground = isBrandBackground ? theme.background : palette.colors.text
-  const pillIconColor = isBrandBackground ? COLORS.primary : palette.bottomColor
+  const pillIconColor = isBrandBackground ? BRAND_COLOR : palette.bottomColor
 
   const offlineButton = offline.isCaching ? (
     <HeroGlassButton

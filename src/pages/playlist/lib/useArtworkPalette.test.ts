@@ -1,11 +1,11 @@
+import { BRAND_COLOR } from 'shared/brand'
 import { renderHookWithProviders } from 'shared/mocks'
-import { COLORS } from 'shared/ui/theme'
 import { derivePaletteColors } from './paletteColors'
 import { useArtworkPalette } from './useArtworkPalette'
 
 const BRAND_PALETTE = {
-  bottomColor: COLORS.primary,
-  colors: derivePaletteColors(COLORS.primary),
+  bottomColor: BRAND_COLOR,
+  colors: derivePaletteColors(BRAND_COLOR),
 }
 
 describe('useArtworkPalette', () => {
@@ -36,8 +36,8 @@ describe('useArtworkPalette', () => {
     )
 
     expect(result.current).toEqual({
-      bottomColor: COLORS.primary,
-      colors: derivePaletteColors(COLORS.primary),
+      bottomColor: BRAND_COLOR,
+      colors: derivePaletteColors(BRAND_COLOR),
     })
   })
 })

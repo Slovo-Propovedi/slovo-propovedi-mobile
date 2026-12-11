@@ -1,19 +1,21 @@
 Play without playlist; share
 
-Links open and play; gray button; spinner tap
+Links play; gray button; spinner tap
 
 Cache on play; right-click menus; duck quiet
 
-Playlist in player; row hides on scroll
+Playlist in player; row hides
 
 Queue btn: playlist; admin fields lift
 
-Cover morphs; rows fade; toggle tint
+Cover morphs; rows fade; tint
 
 Times under bar; aligned; no thumb
 
-Repeat+menu in 2nd row; edges level
+Repeat+menu row 2; edges level
 
 Collapse with queue; synced marquee
 
 Big cover; no art flash; text runs
+
+Brand page; art matches

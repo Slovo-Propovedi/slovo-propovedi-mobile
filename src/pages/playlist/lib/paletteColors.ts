@@ -1,5 +1,6 @@
 import { type ColorValue } from 'react-native'
-import { COLORS, withAlpha } from 'shared/ui/theme'
+import { BRAND_COLOR } from 'shared/brand'
+import { withAlpha } from 'shared/ui/theme'
 
 const DARK_TEXT = '#1a1a1a'
 const BRAND_CHANNEL_TOLERANCE = 24
@@ -92,10 +93,10 @@ export const derivePaletteColors = (background: string): ArtworkPaletteColors =>
  * @param color - Resolved background color.
  */
 export const isBrandColor = (color: string): boolean => {
-  if (color.toLowerCase() === COLORS.primary.toLowerCase()) return true
+  if (color.toLowerCase() === BRAND_COLOR.toLowerCase()) return true
 
   const channels = parseHexChannels(color)
-  const brandChannels = parseHexChannels(COLORS.primary)
+  const brandChannels = parseHexChannels(BRAND_COLOR)
 
   if (!channels || !brandChannels) return false
 

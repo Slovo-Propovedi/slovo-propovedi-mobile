@@ -1,8 +1,9 @@
 import { fireEvent } from '@testing-library/react-native'
 import { type ReactNode } from 'react'
 import { Text as MockText } from 'react-native'
+import { BRAND_COLOR } from 'shared/brand'
 import { renderWithProviders } from 'shared/mocks'
-import { COLORS, DarkTheme, LightTheme, type ThemeColors } from 'shared/ui/theme'
+import { DarkTheme, LightTheme, type ThemeColors } from 'shared/ui/theme'
 import { derivePaletteColors } from '../lib/paletteColors'
 import { type ArtworkPaletteResult } from '../lib/useArtworkPalette'
 import { PlaylistHeroControls } from './PlaylistHeroControls'
@@ -100,8 +101,8 @@ const PALETTE = {
   },
 }
 const BRAND_PALETTE = {
-  bottomColor: COLORS.primary,
-  colors: derivePaletteColors(COLORS.primary),
+  bottomColor: BRAND_COLOR,
+  colors: derivePaletteColors(BRAND_COLOR),
 }
 
 const renderControls = async (
@@ -293,7 +294,7 @@ describe('<PlaylistHeroControls>', () => {
       backgroundColor: DarkTheme.background,
     })
     expect(mockIconSpy).toHaveBeenCalledWith(
-      expect.objectContaining({ color: COLORS.primary, name: 'play' }),
+      expect.objectContaining({ color: BRAND_COLOR, name: 'play' }),
     )
   })
 

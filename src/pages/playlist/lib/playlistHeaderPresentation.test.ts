@@ -1,4 +1,4 @@
-import { COLORS } from 'shared/ui/theme'
+import { BRAND_COLOR } from 'shared/brand'
 import { derivePaletteColors } from './paletteColors'
 import {
   getPlaylistHeaderPresentation,
@@ -24,8 +24,8 @@ const LIGHT_PALETTE = {
   },
 }
 const BRAND_PALETTE = {
-  bottomColor: COLORS.primary,
-  colors: derivePaletteColors(COLORS.primary),
+  bottomColor: BRAND_COLOR,
+  colors: derivePaletteColors(BRAND_COLOR),
 }
 
 describe('getPlaylistHeaderPresentation', () => {

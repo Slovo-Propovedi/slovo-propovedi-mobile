@@ -40,6 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The queue header's menu button now matches the row menu buttons in glyph size and touch target, and uses the themed muted tint by default
 - Admin: form and search fields no longer get lost under the keyboard — focusing a field lifts it above the keyboard, a drag over the content dismisses the keyboard, and the content smoothly returns to place
 - The fullscreen progress bar's ends now line up with the elapsed and duration labels, and the played fill is a touch more translucent so it no longer reads as pure white
+- Coverless playlist pages are painted with the static brand orange (`BRAND_COLOR`) instead of the themed Material You primary, so the backdrop always matches the branded placeholder cover
 
 ## [0.38.0] - 2026-12-05
 
