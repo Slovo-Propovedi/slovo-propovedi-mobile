@@ -87,8 +87,7 @@ export const MiniPlayer = forwardRef<ViewInstance, MiniPlayerProps>(
             accessibilityRole={ROW_ACCESSIBILITY_ROLE}
             hostStyle={[
               miniStyles.miniContainer,
-              // Wide geometry is pinned to the expanded pose, so the scroll-driven
-              // collapse must only fold the compact pill's inset.
+              // Wide geometry is pinned to the expanded pose: only fold the compact inset.
               !isWideLayout && barCollapsed && miniStyles.miniContainerCollapsed,
               isTucked && miniStyles.miniContainerTucked,
             ]}
@@ -106,7 +105,12 @@ export const MiniPlayer = forwardRef<ViewInstance, MiniPlayerProps>(
               <MiniPlayerWideRow audio={audio} playlist={playlist} miniStyles={miniStyles} />
             ) : (
               <>
-                <MiniPlayerTrackInfo audio={audio} playlist={playlist} miniStyles={miniStyles} />
+                <MiniPlayerTrackInfo
+                  audio={audio}
+                  playlist={playlist}
+                  miniStyles={miniStyles}
+                  textColor={currentTheme.text}
+                />
                 <MiniPlayerTransport
                   playing={playing}
                   miniStyles={miniStyles}

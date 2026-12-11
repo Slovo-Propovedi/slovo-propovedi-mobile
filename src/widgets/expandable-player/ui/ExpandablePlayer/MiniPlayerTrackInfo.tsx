@@ -1,8 +1,10 @@
 import { type StyleProp, View, type ViewStyle } from 'react-native'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
-import { CoverImage, MovingText, useMarqueeCycle } from 'shared/ui'
+import { CoverImage } from 'shared/ui'
+import { FONT_SIZES } from 'shared/ui/theme'
 import { getPlayerSubtitle } from '../../lib/getPlayerSubtitle'
+import { PlayerTrackText } from '../PlayerTrackText'
 import { type createMiniStyles } from './miniStyles'
 
 /**
@@ -13,22 +15,22 @@ import { type createMiniStyles } from './miniStyles'
  * @param root0.miniStyles - Pill styles built for the active theme.
  * @param root0.playlist - Playlist context for the subtitle fallback chain.
  * @param root0.style - Layout overrides of the hosting row (wide-layout seam).
+ * @param root0.textColor - Themed text tint the pill styles were built for.
  */
 export const MiniPlayerTrackInfo = ({
   audio,
   miniStyles,
   playlist,
   style,
+  textColor,
 }: {
   audio: AudioPlayerData
   miniStyles: ReturnType<typeof createMiniStyles>
   playlist: null | PlaylistData
   style?: StyleProp<ViewStyle>
+  textColor: string
 }) => {
   const subtitle = getPlayerSubtitle(audio, playlist)
-  // The title owns the marquee cycle; the subtitle only follows it, so both
-  // lines restart together and neither overruns the other's rhythm.
-  const marqueeCycle = useMarqueeCycle()
 
   return (
     <View style={[miniStyles.miniTrackInfo, style]}>
@@ -40,21 +42,14 @@ export const MiniPlayerTrackInfo = ({
         imageWidth={audio.cover?.imageWidth}
         imageHeight={audio.cover?.imageHeight}
       />
-      <View style={miniStyles.miniTextContainer}>
-        <MovingText
-          fadeEdge
-          autoStart
-          text={audio.title || ''}
-          publishCycle={marqueeCycle}
-          style={miniStyles.miniTrackTitle}
-        />
-        <MovingText
-          fadeEdge
-          text={subtitle}
-          followCycle={marqueeCycle}
-          style={miniStyles.miniPlaylistName}
-        />
-      </View>
+      <PlayerTrackText
+        subtitle={subtitle}
+        titleColor={textColor}
+        fontSize={FONT_SIZES.lg}
+        title={audio.title || ''}
+        subtitleColor={textColor}
+        style={miniStyles.miniTextContainer}
+      />
     </View>
   )
 }

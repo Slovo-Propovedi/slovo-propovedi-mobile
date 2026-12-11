@@ -1,13 +1,6 @@
 import { StyleSheet } from 'react-native'
 import { TRACK_LIST_ITEM_SIZES } from 'entities/track-list'
-import {
-  FONT_SIZES,
-  INDENTS,
-  MIN_TOUCH_TARGET,
-  PLAYER_SUBTITLE_ALPHA,
-  RADIUSES,
-  withAlpha,
-} from 'shared/ui/theme'
+import { FONT_SIZES, INDENTS, MIN_TOUCH_TARGET, RADIUSES } from 'shared/ui/theme'
 import { headerControlTop } from './expandedControlsStyles'
 import { playerLateralGutter, playerLateralGutterEdge } from './playerLateralGutter'
 
@@ -57,19 +50,9 @@ export const playlistInlineStyles = StyleSheet.create({
     flexDirection: 'row',
     marginBottom: INDENTS.medium,
   },
-  compactSubtitle: {
-    color: withAlpha(PLAYER_TEXT, PLAYER_SUBTITLE_ALPHA),
-    fontSize: FONT_SIZES.lg,
-    marginTop: INDENTS.lowest,
-  },
   compactTextContainer: {
     flex: 1,
     marginLeft: INDENTS.middle,
-  },
-  compactTitle: {
-    color: PLAYER_TEXT,
-    fontSize: FONT_SIZES.lg,
-    fontWeight: 'bold',
   },
   container: {
     flex: 1,

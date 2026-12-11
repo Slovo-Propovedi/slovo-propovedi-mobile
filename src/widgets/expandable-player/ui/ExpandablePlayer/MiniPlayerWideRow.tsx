@@ -37,6 +37,7 @@ export const MiniPlayerWideRow = ({
         playlist={playlist}
         miniStyles={miniStyles}
         style={styles.trackInfo}
+        textColor={currentTheme.text}
       />
       <MiniPlayerMenuCluster audio={audio} styles={styles} playlist={playlist} />
     </View>

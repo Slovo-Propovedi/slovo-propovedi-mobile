@@ -1,7 +1,6 @@
 import { StyleSheet } from 'react-native'
 import { BAR_CIRCLE_SIZE_EXPANDED } from 'shared/ui/layout'
 import {
-  FONT_SIZES,
   INDENTS,
   MIN_TOUCH_TARGET,
   PLAYER_SIZES,
@@ -32,7 +31,7 @@ export const MINI_EXPANDED_TRANSPORT_RIGHT_INSET =
 // still giving the edge actions air (feedback 2026-11-27).
 export const MINI_WIDE_CONTROL_GAP = 6
 
-export const createMiniStyles = (theme: ThemeColors, isWideLayout = false) => {
+export const createMiniStyles = (_theme: ThemeColors, isWideLayout = false) => {
   const artworkSize = isWideLayout ? MINI_WIDE_ARTWORK_SIZE : MINI_ARTWORK_SIZE
   const pillHeight = isWideLayout
     ? PLAYER_SIZES.wideMiniPlayerHeight
@@ -94,14 +93,6 @@ export const createMiniStyles = (theme: ThemeColors, isWideLayout = false) => {
       minWidth: MINI_PLAY_BOX_SIZE,
       width: MINI_PLAY_BOX_SIZE,
     },
-    // Apple Music pill: the subtitle matches the title's size and color, dropping
-    // only in weight (regular against semi-bold), so both lines read as one block.
-    miniPlaylistName: {
-      color: theme.text,
-      fontSize: FONT_SIZES.lg,
-      fontWeight: '400',
-      marginTop: 2,
-    },
     miniTextContainer: {
       flex: 1,
       justifyContent: 'center',
@@ -115,11 +106,6 @@ export const createMiniStyles = (theme: ThemeColors, isWideLayout = false) => {
       alignItems: 'center',
       flex: 1,
       flexDirection: 'row',
-    },
-    miniTrackTitle: {
-      color: theme.text,
-      fontSize: FONT_SIZES.lg,
-      fontWeight: '600',
     },
   })
 }

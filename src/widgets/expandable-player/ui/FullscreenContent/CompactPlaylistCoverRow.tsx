@@ -3,10 +3,11 @@ import { View, type ViewStyle } from 'react-native'
 import Animated, { type AnimatedStyle } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
-import { MovingText, useMarqueeCycle } from 'shared/ui'
+import { COLORS, FONT_SIZES, INDENTS, PLAYER_SUBTITLE_ALPHA, withAlpha } from 'shared/ui/theme'
 import { getPlayerSubtitle } from '../../lib/getPlayerSubtitle'
 import { type MorphSlotProps } from '../../model/useMorphSlots'
 import { type createStyles } from '../ExpandablePlayer/styles'
+import { PlayerTrackText } from '../PlayerTrackText'
 import { PlayerFavoriteButtons } from './PlayerFavoriteButtons'
 import { playlistInlineStyles } from './PlaylistInlineView.styles'
 
@@ -45,26 +46,18 @@ export const CompactPlaylistCoverRow = memo(
     styles: ReturnType<typeof createStyles>
   }) => {
     const subtitle = getPlayerSubtitle(audio, playlist)
-    // The title owns the marquee cycle; the subtitle follows it, so both lines
-    // restart together and neither overruns the other's rhythm.
-    const marqueeCycle = useMarqueeCycle()
 
     return (
       <Animated.View style={[playlistInlineStyles.compactRow, coverStyle]}>
         <View {...(slotProps ?? {})} style={playlistInlineStyles.compactArtwork} />
         <Animated.View style={[playlistInlineStyles.compactTextContainer, enterStyle]}>
-          <MovingText
-            fadeEdge
-            autoStart
-            text={audio.title || ''}
-            publishCycle={marqueeCycle}
-            style={playlistInlineStyles.compactTitle}
-          />
-          <MovingText
-            fadeEdge
-            text={subtitle}
-            followCycle={marqueeCycle}
-            style={playlistInlineStyles.compactSubtitle}
+          <PlayerTrackText
+            subtitle={subtitle}
+            fontSize={FONT_SIZES.lg}
+            lineGap={INDENTS.lowest}
+            title={audio.title || ''}
+            titleColor={COLORS.white}
+            subtitleColor={withAlpha(COLORS.white, PLAYER_SUBTITLE_ALPHA)}
           />
         </Animated.View>
         <Animated.View style={[playlistInlineStyles.compactFavorites, enterStyle]}>

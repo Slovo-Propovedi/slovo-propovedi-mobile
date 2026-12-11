@@ -1,12 +1,5 @@
 import { BAR_CIRCLE_SIZE, BAR_CIRCLE_SIZE_EXPANDED, TAB_BAR_ISLAND_HEIGHT } from 'shared/ui/layout'
-import {
-  FONT_SIZES,
-  INDENTS,
-  LightTheme,
-  MIN_TOUCH_TARGET,
-  PLAYER_SIZES,
-  RADIUSES,
-} from 'shared/ui/theme'
+import { INDENTS, LightTheme, MIN_TOUCH_TARGET, PLAYER_SIZES, RADIUSES } from 'shared/ui/theme'
 import {
   createMiniStyles,
   MINI_ARTWORK_SIZE,
@@ -95,25 +88,6 @@ describe('mini player vertical alignment', () => {
     // stays a strict half-cylinder at any height without a per-surface radius
     // constant.
     expect(styles.miniContainer.borderRadius).toBe(RADIUSES.round)
-  })
-})
-
-describe('mini player typography', () => {
-  test('both lines use the large theme size so they read in the slimmer pill', () => {
-    // The pill matches Apple Music's mini player, whose two lines are noticeably
-    // larger than body copy at the same device; in the slim 48dp pill (Issue
-    // #153) they take the lg step of the theme scale.
-    expect(styles.miniTrackTitle.fontSize).toBe(FONT_SIZES.lg)
-    expect(styles.miniPlaylistName.fontSize).toBe(FONT_SIZES.lg)
-    expect(FONT_SIZES.lg).toBeGreaterThan(FONT_SIZES.base)
-  })
-
-  test('two lines at the new size still fit the pill height', () => {
-    // Two lines at React Native's default 1.2 line box plus the subtitle gap stay
-    // inside the pill, so the taller type needs no layout compensation.
-    const textBlock = 2 * FONT_SIZES.lg * 1.2 + styles.miniPlaylistName.marginTop
-
-    expect(textBlock).toBeLessThanOrEqual(PLAYER_SIZES.miniPlayerHeight)
   })
 })
 
