@@ -4,4 +4,4 @@ const config = {
   'src/**/*.{json,html}': ['prettier --write --ignore-unknown'],
 }
 
-export default config
+module.exports = config

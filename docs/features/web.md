@@ -121,7 +121,7 @@ Plain ES2018, без бандлера. `// @ts-check` + `/// <reference lib="web
 
 ## Хранилище на web (IndexedDB вместо localStorage)
 
-Штатный web-вариант `@react-native-async-storage/async-storage` пишет в `localStorage`: синхронно в UI-потоке (большие JSON — кэш секций, история, поиск — давали подтормаживания) и с лимитом ~5 МБ на всё приложение. Поэтому на web Metro подменяет пакет адаптером `src/shared/lib/web-storage/webAsyncStorage.ts` (`resolver.resolveRequest` в `metro.config.js`, только `platform === 'web'`; натив и jest получают настоящий пакет). Все импорты `AsyncStorage` в коде остаются как есть.
+Штатный web-вариант `@react-native-async-storage/async-storage` пишет в `localStorage`: синхронно в UI-потоке (большие JSON — кэш секций, история, поиск — давали подтормаживания) и с лимитом ~5 МБ на всё приложение. Поэтому на web Metro подменяет пакет адаптером `src/shared/lib/web-storage/webAsyncStorage.ts` (`resolver.resolveRequest` в `metro.config.cjs`, только `platform === 'web'`; натив и jest получают настоящий пакет). Все импорты `AsyncStorage` в коде остаются как есть.
 
 - **Хранение:** IndexedDB-база `slovo_storage`, стор `kv` (ключ → строка), без шифрования — там нет секретов (токены и персональные данные идут через зашифрованные хранилища, см. [native-modules.md](../contracts/native-modules.md) и «Кэш сессии админки» в [storage.md](../contracts/storage.md)).
 - **Скорость:** `createMirroredStorage` читает всю базу одной транзакцией при первом обращении и держит копию в памяти — дальше чтения мгновенные; запись сразу обновляет копию и резолвится после коммита транзакции. Соединение с базой открыто всё время жизни страницы.

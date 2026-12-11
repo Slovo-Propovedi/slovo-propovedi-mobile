@@ -1,4 +1,3 @@
-// eslint-disable-next-line no-undef
 const { resolvePath: defaultResolvePath } = require('babel-plugin-module-resolver')
 
 // Metro применяет этот babel-конфиг и к node_modules: без guard'а bare-импорты
@@ -10,7 +9,6 @@ const resolvePathSkipNodeModules = (sourcePath, currentFile, opts) => {
   return defaultResolvePath(sourcePath, currentFile, opts)
 }
 
-// eslint-disable-next-line no-undef
 module.exports = function (api) {
   api.cache(true)
   return {

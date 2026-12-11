@@ -14,7 +14,7 @@ const config: KnipConfig = {
     // shared/ui list-item surface (ListItemSize, TouchableListItem,
     // OnPressTouchableListItem) alive instead of reading as unused.
     'src/pages/books-list/**/*.{ts,tsx}',
-    // Web AsyncStorage replacement: wired by metro.config.js (resolveRequest
+    // Web AsyncStorage replacement: wired by metro.config.cjs (resolveRequest
     // alias on web), never imported directly.
     'src/shared/lib/web-storage/webAsyncStorage.ts',
   ],
@@ -54,7 +54,10 @@ const config: KnipConfig = {
   // would always read as unused.
   ignoreDependencies: [
     '@feature-sliced/steiger-plugin', // steiger.config.ts — FSD rule set
-    'ts-node', // jest loads jest.config.ts (TypeScript) through ts-node at runtime — implicit, not imported
+    // jest imports jest.config.ts natively on Node with built-in TS support
+    // (CI pins Node 24); ts-node remains the fallback loader for older Node —
+    // either way implicit, never imported.
+    'ts-node',
     'xml-js', // FB2 parsing for the Read tab
   ],
 

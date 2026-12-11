@@ -161,9 +161,9 @@ jobs:
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ${{ steps.metro-cache-dir.outputs.dir }}
-          key: ${{ runner.os }}-metro-${{ hashFiles('yarn.lock', 'babel.config.js', 'metro.config.js') }}-${{ github.sha }}
+          key: ${{ runner.os }}-metro-${{ hashFiles('yarn.lock', 'babel.config.cjs', 'metro.config.cjs') }}-${{ github.sha }}
           restore-keys: |
-            ${{ runner.os }}-metro-${{ hashFiles('yarn.lock', 'babel.config.js', 'metro.config.js') }}-
+            ${{ runner.os }}-metro-${{ hashFiles('yarn.lock', 'babel.config.cjs', 'metro.config.cjs') }}-
             ${{ runner.os }}-metro-
 
       # Same all-or-nothing gate as the release.yml `ota` job: without the four

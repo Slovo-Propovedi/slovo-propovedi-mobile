@@ -4,7 +4,7 @@ import { openIndexedDbBackend } from './indexedDbBackend'
 import { localStorageBackend } from './localStorageBackend'
 
 // Web replacement for `@react-native-async-storage/async-storage`: Metro
-// resolves the package to this file on web only (see metro.config.js), so
+// resolves the package to this file on web only (see metro.config.cjs), so
 // every `AsyncStorage` import keeps working unchanged. Data lives in IndexedDB
 // (async — never blocks the UI thread, no ~5 MB localStorage cap); the stock
 // localStorage layout is the fallback when IndexedDB cannot be opened.

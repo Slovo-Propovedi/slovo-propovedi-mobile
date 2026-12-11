@@ -94,7 +94,7 @@ import { audioPlayerDataSchema, type UpdateState } from 'shared/model'
 
 ### Babel module-resolver
 
-Абсолютные импорты по слоям разворачивает `babel-plugin-module-resolver` в [`babel.config.js`](../babel.config.js): алиасы `entities`/`features`/`pages`/`shared`/`widgets` → `src/*`. Важно: Metro применяет babel-конфиг проекта **ко всем файлам, включая node_modules**, поэтому в конфиге передан кастомный `resolvePath`, который пропускает переписывание для файлов внутри node_modules. Без этого guard'а bare-импорт npm-пакета с совпадающим именем (например, пакет `entities` из цепочки react-native-svg → css-select → domutils → dom-serializer) переписывался бы в `src/entities` и ломал сборку.
+Абсолютные импорты по слоям разворачивает `babel-plugin-module-resolver` в [`babel.config.cjs`](../babel.config.cjs): алиасы `entities`/`features`/`pages`/`shared`/`widgets` → `src/*`. Важно: Metro применяет babel-конфиг проекта **ко всем файлам, включая node_modules**, поэтому в конфиге передан кастомный `resolvePath`, который пропускает переписывание для файлов внутри node_modules. Без этого guard'а bare-импорт npm-пакета с совпадающим именем (например, пакет `entities` из цепочки react-native-svg → css-select → domutils → dom-serializer) переписывался бы в `src/entities` и ломал сборку.
 
 ## Почему «один компонент / хук / функция — отдельный файл»
 
