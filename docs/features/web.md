@@ -288,8 +288,7 @@ pointerUpCallback (node_modules/react-native-gesture-handler/lib/module/web/tool
 Так зарегрессил экран «Слушать» (нельзя скроллить/тапать таб-бар, живы только мини/полноэкранный плеер): при переезде с пропа `pointerEvents="box-none"` на стиль значение попало в инлайн-массивы. Исправлено переносом `box-none` в `StyleSheet.create`:
 
 - `ExpandablePlayer` → `commonStyles.ts` → `recoveryOverlay` (`{ ...StyleSheet.absoluteFillObject, pointerEvents: 'box-none' }`), полноэкранная обёртка виджета (главный блокатор страницы);
-- `BoundaryHint` → `expandedBoundaryHintStyles.boundaryHintAnchor` (полноширинный абсолютный якорь);
-- `NextSermonPlate` → `expandedTrackStyles.nextSermonAnchor` (полноширинный якорь в шапке полноэкранного плеера).
+- `BoundaryHint` → `expandedBoundaryHintStyles.boundaryHintAnchor` (полноширинный абсолютный якорь).
 
 Повторная регрессия (web UI не реагирует на скролл/тапы/свайпы при загруженном треке): `CollapsedMiniPlayer` обернул мини-плеер в полноэкранную `Animated.View` с `miniLayerStyle` (`StyleSheet.create` + `pointerEvents: 'box-none'`) и анимированным `useKeyboardLiftStyle`. reanimated-web развернул весь style-массив инлайном, `box-none` не скомпилировался → обёртка перехватывала все касания страницы и таб-бара. Исправлено переносом `box-none` в проп `pointerEvents` на `Animated.View` (`miniLayerStyle` теперь без `pointerEvents`).
 

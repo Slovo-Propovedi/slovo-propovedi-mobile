@@ -1,12 +1,12 @@
-Play without playlist; share
+No-playlist; share
 
 Links play; gray btn; spinner tap
 
-Cache on play; right-click; duck quiet
+Cache on play; right-click; duck
 
 Playlist in player; row hides
 
-Queue btn: playlist; admin fields lift
+Queue btn: playlist; admin lift
 
 Cover morphs; rows fade; tint
 
@@ -18,4 +18,4 @@ Cover 62; queue 80; no flash; fits
 
 Brand page; art matches
 
-Gutter 40; bigger trio; columns aligned; gap 20; dots
+Gutter 16; icons 25; trio 27/54; circles; aligned; gap 20; dots; no next pill
