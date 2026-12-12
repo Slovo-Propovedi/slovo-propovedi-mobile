@@ -1,11 +1,11 @@
 import { act, screen } from '@testing-library/react-native'
-import { StyleSheet, Text, type ViewStyle } from 'react-native'
+import { type ColorValue, StyleSheet, Text, type ViewStyle } from 'react-native'
 import * as Reanimated from 'react-native-reanimated'
 import { type AnimatedStyle, type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData, type SermonData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
-import { LightTheme } from 'shared/ui/theme'
+import { COLORS, LightTheme, PLAYER_ICON_ALPHA, withAlpha } from 'shared/ui/theme'
 import { createStyles } from '../ExpandablePlayer/styles'
 import { playerLateralGutter } from './playerLateralGutter'
 import { PlaylistInlineList } from './PlaylistInlineList'
@@ -62,9 +62,13 @@ const PLAYLIST: PlaylistData = {
 const INSETS = { left: 0, right: 0, top: 0 }
 const STYLES = createStyles(LightTheme)
 
-const MenuStub = ({ playlist }: { playlist: PlaylistData }) => (
-  <Text>{`menu-stub ${playlist.title}`}</Text>
-)
+const mockMenuProps: Array<{ iconColor?: ColorValue; playlist: PlaylistData }> = []
+
+const MenuStub = ({ iconColor, playlist }: { iconColor?: ColorValue; playlist: PlaylistData }) => {
+  mockMenuProps.push({ iconColor, playlist })
+
+  return <Text>{`menu-stub ${playlist.title}`}</Text>
+}
 
 interface EnterPose {
   opacity: number
@@ -121,6 +125,7 @@ const renderView = (onHeightChange?: (height: number) => void) =>
 describe('<PlaylistInlineView>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockMenuProps.length = 0
     enterWorklets.length = 0
     morphProgressRef.current = null
     jest
@@ -157,6 +162,12 @@ describe('<PlaylistInlineView>', () => {
     expect(getByText(PLAYLIST.title)).toBeTruthy()
     expect(getByText('menu-stub Плейлист')).toBeTruthy()
     expect(getByText('inline-list:Плейлист')).toBeTruthy()
+  })
+
+  test('hands the injected playlist menu the player-white icon tint', async () => {
+    await renderView()
+
+    expect(mockMenuProps[0]?.iconColor).toBe(withAlpha(COLORS.white, PLAYER_ICON_ALPHA))
   })
 
   test('has no transport controls of its own (the pinned bottom block owns them)', async () => {

@@ -2,8 +2,14 @@ import { memo } from 'react'
 import { Text, type ViewStyle } from 'react-native'
 import Animated, { type AnimatedStyle } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
+import { COLORS, PLAYER_ICON_ALPHA, withAlpha } from 'shared/ui/theme'
 import { type PlaylistMenuSlot } from '../../model/PlaylistMenuSlot'
 import { playlistInlineStyles } from './PlaylistInlineView.styles'
+
+// The trigger sits on the dark player backdrop next to the white playlist
+// title, so it takes the player's translucent white instead of the page menu's
+// muted theme tint (which the shared component still defaults to elsewhere).
+const MENU_ICON_COLOR = withAlpha(COLORS.white, PLAYER_ICON_ALPHA)
 
 /**
  * Header of the inline queue: the playlist title (sheet-style bold) plus the
@@ -27,7 +33,9 @@ export const PlaylistInlineHeader = memo(
   }) => (
     <Animated.View style={[playlistInlineStyles.headerRow, style]}>
       <Text style={playlistInlineStyles.headerTitle}>{playlist.title}</Text>
-      {PlaylistMenuComponent ? <PlaylistMenuComponent playlist={playlist} /> : null}
+      {PlaylistMenuComponent ? (
+        <PlaylistMenuComponent playlist={playlist} iconColor={MENU_ICON_COLOR} />
+      ) : null}
     </Animated.View>
   ),
 )
