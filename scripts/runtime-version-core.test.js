@@ -3,6 +3,13 @@ import { rewriteAndroidRuntimeVersion, rewriteIosRuntimeVersion } from './runtim
 
 const ANDROID_XML = `<resources>
   <string name="app_name">Слово.Проповеди</string>
+  <string name="expo_runtime_version" translatable="false">0.33.1</string>
+  <string name="expo_splash_screen_resize_mode" translatable="false">contain</string>
+</resources>
+`
+
+const ANDROID_XML_NO_ATTR = `<resources>
+  <string name="app_name">Слово.Проповеди</string>
   <string name="expo_runtime_version">0.33.1</string>
   <string name="expo_splash_screen_resize_mode" translatable="false">contain</string>
 </resources>
@@ -27,6 +34,7 @@ const IOS_PLIST = `<?xml version="1.0" encoding="UTF-8"?>
 `
 
 const EXPECTED_ANDROID_XML = ANDROID_XML.replace('>0.33.1<', '>1.2.3<')
+const EXPECTED_ANDROID_XML_NO_ATTR = ANDROID_XML_NO_ATTR.replace('>0.33.1<', '>1.2.3<')
 const EXPECTED_IOS_PLIST = IOS_PLIST.replace('>1.0.0<', '>1.2.3<')
 
 describe('rewriteAndroidRuntimeVersion', () => {
@@ -40,9 +48,15 @@ describe('rewriteAndroidRuntimeVersion', () => {
     expect(rewriteAndroidRuntimeVersion(staleXml, '1.2.3')).toBe(EXPECTED_ANDROID_XML)
   })
 
+  test('replaces the value when the tag has no attributes', () => {
+    expect(rewriteAndroidRuntimeVersion(ANDROID_XML_NO_ATTR, '1.2.3')).toBe(
+      EXPECTED_ANDROID_XML_NO_ATTR,
+    )
+  })
+
   test('returns null when the tag is missing', () => {
     const xmlWithoutRuntime = ANDROID_XML.replace(
-      '  <string name="expo_runtime_version">0.33.1</string>\n',
+      '  <string name="expo_runtime_version" translatable="false">0.33.1</string>\n',
       '',
     )
 

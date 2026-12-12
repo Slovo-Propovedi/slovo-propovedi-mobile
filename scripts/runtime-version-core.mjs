@@ -11,7 +11,7 @@ const rewrite = (content, pattern, version) => {
 }
 
 export const rewriteAndroidRuntimeVersion = (xml, version) =>
-  rewrite(xml, /(<string name="expo_runtime_version">)[^<]*(<\/string>)/, version)
+  rewrite(xml, /(<string name="expo_runtime_version"[^>]*>)[^<]*(<\/string>)/, version)
 
 export const rewriteIosRuntimeVersion = (plist, version) =>
   rewrite(plist, /(<key>EXUpdatesRuntimeVersion<\/key>\s*<string>)[^<]*(<\/string>)/, version)
