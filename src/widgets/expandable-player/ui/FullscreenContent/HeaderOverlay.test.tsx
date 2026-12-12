@@ -66,7 +66,7 @@ describe('<HeaderOverlay> grabber', () => {
     expect(pill).toBeTruthy()
     expect(style.backgroundColor).toBe(GRABBER_FILL)
     expect(style.borderRadius).toBe(RADIUSES.round)
-    expect(anchorStyle.top).toBe(TOP_INSET + INDENTS.lowest)
+    expect(anchorStyle.top).toBe(TOP_INSET + INDENTS.low)
     expect(anchorStyle.alignItems).toBe('center')
     expect(anchorStyle.pointerEvents).toBe('none')
   })
