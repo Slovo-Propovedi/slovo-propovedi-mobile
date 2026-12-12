@@ -173,19 +173,22 @@ describe('<FullscreenMainArea> persistent artwork layer', () => {
     )
   })
 
-  test('feeds the compact-row scroll fade into the layer in list mode', async () => {
+  test('feeds the compact-row scroll offset into the layer in list mode', async () => {
     await renderArea({
       handlers: { ...HANDLERS, showPlaylist: true },
       scrollY: SHARED(40),
       showCover: false,
     })
 
-    expect(lastLayerProps()?.compactStyle).toEqual({ opacity: 0.5 })
+    expect(lastLayerProps()?.compactStyle).toEqual({ transform: [{ translateY: -40 }] })
+    // The layer is clipped at the same panel edge the queue content uses.
+    expect(lastLayerProps()?.clipTop).toBeGreaterThan(0)
   })
 
-  test('leaves the compact fade out of cover mode', async () => {
+  test('leaves the compact offset out of cover mode', async () => {
     await renderArea()
 
     expect(lastLayerProps()?.compactStyle).toBeUndefined()
+    expect(lastLayerProps()?.clipTop).toBeUndefined()
   })
 })

@@ -32,12 +32,14 @@ jest.mock('./PlaylistInlineList', () => {
   }
 })
 
-const COMPACT_OPACITY = 0.25
+const COMPACT_TRANSLATE = -20
 const COMPACT_ROW_HEIGHT = 80
 const COMPACT_ROW_TEXT = 'compact-cover-row'
 const OVERLAY_TRANSLATE = -COMPACT_ROW_HEIGHT
 
-const COMPACT_STYLE = { opacity: COMPACT_OPACITY } as unknown as AnimatedStyle<ViewStyle>
+const COMPACT_STYLE = {
+  transform: [{ translateY: COMPACT_TRANSLATE }],
+} as unknown as AnimatedStyle<ViewStyle>
 const OVERLAY_STYLE = {
   transform: [{ translateY: OVERLAY_TRANSLATE }],
 } as unknown as AnimatedStyle<ViewStyle>
@@ -177,7 +179,7 @@ describe('<PlaylistInlineView>', () => {
     expect(queryByLabelText('Показать обложку')).toBeNull()
   })
 
-  test('fades only the compact row and slides the header and list block up in flow', async () => {
+  test('slides the compact row by the scroll offset while the header block rides up in flow', async () => {
     const { getByText } = await renderView()
 
     const compactRow = getByText(COMPACT_ROW_TEXT).parent
@@ -185,8 +187,9 @@ describe('<PlaylistInlineView>', () => {
     const translatingBlock = headerRow?.parent
 
     expect(StyleSheet.flatten(compactRow?.props.style)).toEqual(
-      expect.objectContaining({ opacity: COMPACT_OPACITY }),
+      expect.objectContaining({ transform: [{ translateY: COMPACT_TRANSLATE }] }),
     )
+    expect(StyleSheet.flatten(compactRow?.props.style)).not.toHaveProperty('opacity')
     // Flow, not an absolute overlay: the block stacks under the compact row.
     expect(StyleSheet.flatten(translatingBlock?.props.style)).toEqual(
       expect.objectContaining({
@@ -198,15 +201,22 @@ describe('<PlaylistInlineView>', () => {
     expect(StyleSheet.flatten(headerRow?.props.style)).not.toHaveProperty('opacity')
   })
 
-  test('clips the queue at the view bounds so rows cannot render above the list frame', async () => {
+  test('wraps the row and the block in one clip at the panel edge', async () => {
     const { getByText } = await renderView()
 
     const compactRow = getByText(COMPACT_ROW_TEXT).parent
-    const root = compactRow?.parent
+    const translatingBlock = getByText(PLAYLIST.title).parent?.parent
+    const clip = compactRow?.parent
+    const root = clip?.parent
 
-    expect(StyleSheet.flatten(root?.props.style)).toEqual(
-      expect.objectContaining({ overflow: 'hidden' }),
+    expect(StyleSheet.flatten(clip?.props.style)).toEqual(
+      expect.objectContaining({ flex: 1, overflow: 'hidden' }),
     )
+    // The padded root stays above the clip; the clip edge is the panel edge.
+    expect(StyleSheet.flatten(clip?.props.style).paddingTop).toBeUndefined()
+    expect(StyleSheet.flatten(root?.props.style).paddingTop).toBeGreaterThan(0)
+    expect(translatingBlock?.parent).toBe(clip)
+    expect(StyleSheet.flatten(compactRow?.props.style)).not.toHaveProperty('opacity')
   })
 
   test('drops the reserved top-block padding from the list content', async () => {

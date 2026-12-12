@@ -5,56 +5,60 @@ import {
 } from './getPlaylistTopBlockMotion'
 
 const COMPACT_HEIGHT = 80
-const VISIBLE = { compactOpacity: 1, overlayTranslateY: 0 }
-const HIDDEN = { compactOpacity: 0, overlayTranslateY: -COMPACT_HEIGHT }
+const VISIBLE = { compactTranslateY: 0, overlayTranslateY: 0 }
+const HIDDEN = { compactTranslateY: -COMPACT_HEIGHT, overlayTranslateY: -COMPACT_HEIGHT }
 
 const expectMotion = (
   offset: number,
-  expected: { compactOpacity: number; overlayTranslateY: number },
+  expected: { compactTranslateY: number; overlayTranslateY: number },
   compactRowHeight = COMPACT_HEIGHT,
 ) => {
   const motion = getPlaylistTopBlockMotion(offset, compactRowHeight)
 
-  expect(motion.compactOpacity).toBeCloseTo(expected.compactOpacity, 5)
+  expect(motion.compactTranslateY).toBeCloseTo(expected.compactTranslateY, 5)
   expect(motion.overlayTranslateY).toBeCloseTo(expected.overlayTranslateY, 5)
 }
 
 describe('getPlaylistTopBlockMotion', () => {
-  test('keeps the compact row fully visible at the list top', () => {
+  test('keeps both blocks at rest at the list top', () => {
     expectMotion(0, VISIBLE)
   })
 
-  test('clamps overscroll above the top to the visible pose', () => {
+  test('clamps overscroll above the top to the rest pose', () => {
     expectMotion(-40, VISIBLE)
   })
 
-  test('hides the row and lifts the overlay by the row height at full scroll', () => {
-    expectMotion(COMPACT_HEIGHT, HIDDEN)
-  })
-
-  test('interpolates linearly with the scroll offset at the window midpoint', () => {
+  test('rides the scroll 1:1 before the row leaves', () => {
+    expectMotion(COMPACT_HEIGHT / 4, {
+      compactTranslateY: -COMPACT_HEIGHT / 4,
+      overlayTranslateY: -COMPACT_HEIGHT / 4,
+    })
     expectMotion(COMPACT_HEIGHT / 2, {
-      compactOpacity: 0.5,
+      compactTranslateY: -COMPACT_HEIGHT / 2,
       overlayTranslateY: -COMPACT_HEIGHT / 2,
     })
+  })
+
+  test('parks both blocks one row height up at full scroll', () => {
+    expectMotion(COMPACT_HEIGHT, HIDDEN)
   })
 
   test('uses the measured row height as the natural window', () => {
     const tallerRow = 120
 
+    expectMotion(tallerRow / 2, { compactTranslateY: -60, overlayTranslateY: -60 }, tallerRow)
     expectMotion(
-      tallerRow / 2,
-      { compactOpacity: 0.5, overlayTranslateY: -tallerRow / 2 },
+      tallerRow,
+      { compactTranslateY: -tallerRow, overlayTranslateY: -tallerRow },
       tallerRow,
     )
-    expectMotion(tallerRow, { compactOpacity: 0, overlayTranslateY: -tallerRow }, tallerRow)
   })
 
   test('clamps deep scrolls to the hidden pose', () => {
     expectMotion(5000, HIDDEN)
   })
 
-  test('stays visible before the row height is measured', () => {
+  test('stays at rest before the row height is measured', () => {
     expectMotion(200, VISIBLE, 0)
   })
 
@@ -74,17 +78,6 @@ describe('getPlaylistTopBlockMotion', () => {
 
     expect(descending).toEqual(ascending)
   })
-
-  test('keeps the overlay in place when reduced motion disables the slide', () => {
-    expect(getPlaylistTopBlockMotion(COMPACT_HEIGHT / 2, COMPACT_HEIGHT, true)).toEqual({
-      compactOpacity: 0.5,
-      overlayTranslateY: 0,
-    })
-    expect(getPlaylistTopBlockMotion(COMPACT_HEIGHT, COMPACT_HEIGHT, true)).toEqual({
-      compactOpacity: 0,
-      overlayTranslateY: 0,
-    })
-  })
 })
 
 describe('isPlaylistTopBlockHidden', () => {
@@ -95,7 +88,7 @@ describe('isPlaylistTopBlockHidden', () => {
     expect(isPlaylistTopBlockHidden(GATE_OFFSET - 1, COMPACT_HEIGHT)).toBe(false)
   })
 
-  test('stops touches once the row is almost fully faded', () => {
+  test('stops touches once the row is almost fully scrolled away', () => {
     expect(isPlaylistTopBlockHidden(GATE_OFFSET, COMPACT_HEIGHT)).toBe(true)
     expect(isPlaylistTopBlockHidden(COMPACT_HEIGHT, COMPACT_HEIGHT)).toBe(true)
   })

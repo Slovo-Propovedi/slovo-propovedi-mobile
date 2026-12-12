@@ -37,6 +37,10 @@ export const compactCoverSlot = (insets: { left: number; top: number }) => ({
 })
 
 export const playlistInlineStyles = StyleSheet.create({
+  clipArea: {
+    flex: 1,
+    overflow: 'hidden',
+  },
   compactArtwork: {
     borderRadius: RADIUSES.slider,
     height: PLAYLIST_COMPACT_COVER_SIZE,

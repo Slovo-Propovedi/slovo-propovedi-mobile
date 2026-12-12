@@ -1,5 +1,5 @@
-// Progress at which the fading compact row stops accepting touches: close
-// enough to gone that it no longer intercepts taps.
+// Progress at which the compact row stops accepting touches: close enough to
+// scrolled away that it no longer intercepts taps.
 export const PLAYLIST_TOP_POINTER_HIDE_PROGRESS = 0.9
 
 const getProgress = (scrollY: number, compactRowHeight: number): number => {
@@ -12,38 +12,32 @@ const getProgress = (scrollY: number, compactRowHeight: number): number => {
 /**
  * Pose of the inline queue's top block as a pure function of the list offset.
  *
- * Only the compact cover row hides: it fades while the header+list block slides
- * up by the row's measured height, handing the row's space to the header and
- * growing the list frame upward. The window is the row's own height, so the
- * slide stays in lockstep with the list movement — no threshold, no snap. Pure
- * and symmetric, so scrolling back to the top restores the row through the same
- * ramp.
- *
- * Reduced motion keeps the fade but drops the slide, so nothing moves while the
- * row dissolves in place.
+ * The compact cover row rides the scroll 1:1: it slides up by exactly the list
+ * offset until its own height, so it physically disappears under the panel clip
+ * instead of fading. The header+list block takes the same offset — its top stays
+ * glued to the row's bottom, then it stays parked one row height up, so the
+ * playlist header pins at the panel edge for deeper scrolls. No opacity is
+ * involved anywhere; scrolling back to the top restores everything through the
+ * same clamp.
  *
  * Worklet-safe: used directly by the animated styles.
  * @param scrollY - Live vertical list offset.
  * @param compactRowHeight - Measured compact row height; also the motion window.
- * @param reducedMotion - Whether the system asks for reduced motion.
- * @returns Compact row opacity and the translating block's upward transform.
+ * @returns The compact row and translating block offsets (both negative).
  */
 export const getPlaylistTopBlockMotion = (
   scrollY: number,
   compactRowHeight: number,
-  reducedMotion = false,
-): { compactOpacity: number; overlayTranslateY: number } => {
+): { compactTranslateY: number; overlayTranslateY: number } => {
   'worklet'
   const progress = getProgress(scrollY, compactRowHeight)
+  const translateY = -compactRowHeight * progress
 
-  return {
-    compactOpacity: 1 - progress,
-    overlayTranslateY: reducedMotion ? 0 : -compactRowHeight * progress,
-  }
+  return { compactTranslateY: translateY, overlayTranslateY: translateY }
 }
 
 /**
- * Whether the compact row is faded enough to stop accepting touches.
+ * Whether the compact row is scrolled far enough to stop accepting touches.
  * Worklet-safe: used by the hidden-state reaction.
  * @param scrollY - Live vertical list offset.
  * @param compactRowHeight - Measured compact row height; also the motion window.

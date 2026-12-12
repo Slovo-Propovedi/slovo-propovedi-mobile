@@ -44,6 +44,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Collapsing the fullscreen player now works with the queue open: the list scroll still wins inside its frame, while a drag on the surrounding player surface closes the queue and keeps driving the collapse
 - The queue header's menu button now matches the row menu buttons in glyph size and touch target, and uses the themed muted tint by default
 - The inline queue's header menu icon is now white on the dark player backdrop; the playlist page keeps its themed tint
+- Scrolling the inline queue now slides the compact cover block under the top panel instead of fading it out, so the playlist title no longer shows through and the cover tracks the list scroll without jitter
 - Tapping the tour («?») button in the fullscreen player opens the scenario picker again: the middle area's transparent tap surface no longer covers the header chrome
 - Admin: form and search fields no longer get lost under the keyboard — focusing a field lifts it above the keyboard, a drag over the content dismisses the keyboard, and the content smoothly returns to place
 - The fullscreen progress bar's ends now line up with the elapsed and duration labels

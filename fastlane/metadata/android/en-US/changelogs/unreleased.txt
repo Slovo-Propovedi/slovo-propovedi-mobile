@@ -18,6 +18,6 @@ Cover 62; queue 80; no flash; fits
 
 Brand page
 
-Gutter 32; play 48; chips; menu 21; grabber
+Gutter 32; 48/30; chips; menu 21; grabber
 
-Left text; tour chip; tour tap; white queue menu
+Text left; tour chip/tap; white menu; cover scrolls

@@ -1,4 +1,4 @@
-import { StyleSheet, type ViewStyle } from 'react-native'
+import { StyleSheet, View, type ViewStyle } from 'react-native'
 import Animated, {
   type AnimatedStyle,
   type SharedValue,
@@ -21,7 +21,9 @@ import { type MorphFallbackSlots } from './morphFallbackSlots'
  * @param root0.audio - Current sermon backing the artwork.
  * @param root0.backgroundColor - Cover palette colour painted under the image.
  * @param root0.blurhash - Cover BlurHash while the image decodes.
- * @param root0.compactStyle - Scroll-driven compact-row fade (list mode only).
+ * @param root0.clipTop - Panel clip edge in middle-area coordinates (list mode);
+ * the square is re-based onto that window and slides under it.
+ * @param root0.compactStyle - Scroll-driven compact-row offset (list mode only).
  * @param root0.coverRect - Measured cover slot, in middle-area coordinates.
  * @param root0.coverStyle - Staged collapse opacity of the cover group.
  * @param root0.fallback - Static slot geometry used before measurement.
@@ -32,6 +34,7 @@ export const MorphArtworkLayer = ({
   audio,
   backgroundColor,
   blurhash,
+  clipTop,
   compactStyle,
   coverRect,
   coverStyle,
@@ -42,6 +45,7 @@ export const MorphArtworkLayer = ({
   audio: AudioPlayerData
   backgroundColor?: string
   blurhash?: null | string
+  clipTop?: number
   compactStyle?: AnimatedStyle<ViewStyle>
   coverRect: SharedValue<MorphRect>
   coverStyle?: AnimatedStyle<ViewStyle>
@@ -57,15 +61,13 @@ export const MorphArtworkLayer = ({
     return {
       height: geometry.size,
       left: geometry.left,
-      top: geometry.top,
+      top: geometry.top - (clipTop ?? 0),
       width: geometry.size,
     }
   })
 
-  return (
+  const layer = (
     <Animated.View pointerEvents='none' style={[styles.layer, geometryStyle, coverStyle]}>
-      {/* Nested fades compose multiplicatively: the outer view carries the
-          collapse opacity, the inner one the compact-row scroll fade. */}
       <Animated.View style={[styles.fill, compactStyle]}>
         {/* Downscaling is off: the morph may only resize the frame, never
             re-decode and blank the already-painted cover mid-flight. */}
@@ -81,9 +83,24 @@ export const MorphArtworkLayer = ({
       </Animated.View>
     </Animated.View>
   )
+
+  if (clipTop === undefined) return layer
+
+  return (
+    <View pointerEvents='none' style={[styles.clip, { top: clipTop }]}>
+      {layer}
+    </View>
+  )
 }
 
 const styles = StyleSheet.create({
+  clip: {
+    bottom: 0,
+    left: 0,
+    overflow: 'hidden',
+    position: 'absolute',
+    right: 0,
+  },
   fill: {
     bottom: 0,
     left: 0,

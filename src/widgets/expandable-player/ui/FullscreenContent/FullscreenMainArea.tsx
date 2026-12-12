@@ -11,6 +11,7 @@ import { MorphArtworkLayer } from './MorphArtworkLayer'
 import { getMorphFallbackSlots } from './morphFallbackSlots'
 import { PlayerMiddleArea } from './PlayerMiddleArea'
 import { PlaylistInlineView } from './PlaylistInlineView'
+import { compactCoverSlot } from './PlaylistInlineView.styles'
 import { type FullscreenHandlers } from './useFullscreenHandlers'
 
 // Middle area of the fullscreen player. It hosts the cover view and the inline
@@ -112,6 +113,7 @@ export const FullscreenMainArea = ({
           progress={morphProgress}
           listRect={slots.listRect}
           coverRect={slots.coverRect}
+          clipTop={showList ? compactCoverSlot(insets).top : undefined}
           backgroundColor={playlist.cover?.primaryColor ?? 'transparent'}
           compactStyle={handlers.showPlaylist ? blockHide.compactStyle : undefined}
         />

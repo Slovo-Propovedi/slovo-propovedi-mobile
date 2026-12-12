@@ -56,11 +56,13 @@ const readState = (): MorphLayerState | null => stateRef.current
 
 const Harness = ({
   backgroundColor,
+  clipTop,
   compactStyle,
   coverStyle,
   onReady,
 }: {
   backgroundColor?: string
+  clipTop?: number
   compactStyle?: AnimatedStyle<ViewStyle>
   coverStyle?: AnimatedStyle<ViewStyle>
   onReady: (state: MorphLayerState) => void
@@ -76,6 +78,7 @@ const Harness = ({
       audio={AUDIO}
       blurhash={null}
       listRect={list}
+      clipTop={clipTop}
       coverRect={cover}
       fallback={FALLBACK}
       progress={progress}
@@ -89,6 +92,7 @@ const Harness = ({
 const renderLayer = async (
   props: {
     backgroundColor?: string
+    clipTop?: number
     compactStyle?: AnimatedStyle<ViewStyle>
     coverStyle?: AnimatedStyle<ViewStyle>
   } = {},
@@ -157,6 +161,20 @@ describe('<MorphArtworkLayer>', () => {
 
     expect(worklet()).toEqual({ height: 200, left: 0, top: 100, width: 200 })
   })
+
+  test('clips the artwork under the panel edge in list mode', async () => {
+    const { worklet } = await renderLayer({ clipTop: 64 })
+
+    // Geometry is re-based onto the clip window so the square keeps its place.
+    expect(worklet()).toEqual({ height: 320, left: 40, top: 76, width: 320 })
+
+    const layer = screen.root?.queryAll(
+      node => StyleSheet.flatten(node.props.style)?.borderRadius !== undefined,
+    )[0]
+    const clipStyle = StyleSheet.flatten(layer?.parent?.props.style)
+
+    expect(clipStyle).toEqual(expect.objectContaining({ overflow: 'hidden', top: 64 }))
+  })
 })
 
 describe('<MorphArtworkLayer> first-commit paint', () => {
@@ -183,7 +201,7 @@ describe('<MorphArtworkLayer> first-commit paint', () => {
 })
 
 describe('<MorphArtworkLayer> opacity composition', () => {
-  test('stacks the collapse fade and the compact-row scroll fade as nested layers', async () => {
+  test('stacks the collapse fade and the compact-row scroll offset as nested layers', async () => {
     const coverStyle = { opacity: COVER_FADE_OPACITY } as unknown as AnimatedStyle<ViewStyle>
     const compactStyle = { opacity: COMPACT_FADE_OPACITY } as unknown as AnimatedStyle<ViewStyle>
 

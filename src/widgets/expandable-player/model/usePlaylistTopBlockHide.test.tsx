@@ -100,28 +100,17 @@ describe('usePlaylistTopBlockHide', () => {
     for (const offset of [0, COMPACT_ROW_HEIGHT / 2, COMPACT_ROW_HEIGHT, 500]) {
       scrollY.value = offset
 
-      const { compactOpacity, overlayTranslateY } = getPlaylistTopBlockMotion(
+      const { compactTranslateY, overlayTranslateY } = getPlaylistTopBlockMotion(
         offset,
         COMPACT_ROW_HEIGHT,
       )
 
-      expect(compactWorklet()).toEqual({ opacity: compactOpacity })
+      expect(compactWorklet()).toEqual({ transform: [{ translateY: compactTranslateY }] })
       expect(overlayWorklet()).toEqual({ transform: [{ translateY: overlayTranslateY }] })
     }
   })
 
-  test('drops the overlay slide but keeps the fade when reduced motion is on', async () => {
-    jest.spyOn(Reanimated, 'useReducedMotion').mockReturnValue(true)
-
-    const { compactWorklet, overlayWorklet, scrollY } = await renderHarness()
-
-    scrollY.value = COMPACT_ROW_HEIGHT / 2
-
-    expect(compactWorklet()).toEqual({ opacity: 0.5 })
-    expect(overlayWorklet()).toEqual({ transform: [{ translateY: 0 }] })
-  })
-
-  test('flips the hidden pointer state only once the row is almost faded out', async () => {
+  test('flips the hidden pointer state only once the row is almost gone', async () => {
     const { reaction, scrollY } = await renderHarness()
 
     scrollY.value = COMPACT_ROW_HEIGHT / 2
