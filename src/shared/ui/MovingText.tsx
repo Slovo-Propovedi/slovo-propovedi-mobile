@@ -6,7 +6,6 @@ import { useTheme } from './theme/ThemeContext/useTheme'
 
 const MovingTextComponent = ({
   autoStart,
-  centerWhenStatic,
   fadeEdge,
   followCycle,
   publishCycle,
@@ -15,7 +14,6 @@ const MovingTextComponent = ({
   text,
 }: {
   autoStart?: boolean
-  centerWhenStatic?: boolean
   fadeEdge?: boolean
   followCycle?: MarqueeCycle
   publishCycle?: MarqueeCycle
@@ -33,7 +31,6 @@ const MovingTextComponent = ({
       autoStart={autoStart}
       followCycle={followCycle}
       publishCycle={publishCycle}
-      centerWhenStatic={centerWhenStatic}
       textStyle={[{ color: currentTheme.text }, style]}
     />
   )

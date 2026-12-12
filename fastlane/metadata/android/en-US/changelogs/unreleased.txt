@@ -1,21 +1,23 @@
 No-playlist; share
 
-Links play; gray btn; spinner tap
+Link plays; gray btn; spinner
 
 Cache on play; right-click; duck
 
 Playlist in player; row hides
 
-Queue btn: playlist; admin lift
+Queue btn; admin lift
 
-Cover morphs; rows fade; tint
+Morph; fade; tint
 
-Times under bar; aligned; no thumb
+Time under bar; aligned; no thumb
 
-Collapse with queue; marquee
+Collapse w/ queue; marquee
 
 Cover 62; queue 80; no flash; fits
 
-Brand page; art matches
+Brand page
 
-Gutter 32; 30/48; stateful chips; menu 21; grabber vs chevron; no next pill
+Gutter 32; play 48; chips; menu 21; grabber
+
+Left text; tour chip; tour tap; white queue menu

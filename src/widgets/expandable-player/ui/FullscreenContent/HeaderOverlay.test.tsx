@@ -1,5 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react-native'
+import { createCtx } from '@reatom/framework'
+import { fireEvent, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
+import { renderWithProviders } from 'shared/mocks/renderWithProviders'
+import { toursDisabledAtom } from 'shared/model'
 import { COLORS, INDENTS, LightTheme, PLAYER_SIZES, RADIUSES, withAlpha } from 'shared/ui/theme'
 import { createStyles } from '../ExpandablePlayer/styles'
 import { HeaderOverlay } from './HeaderOverlay'
@@ -36,13 +39,19 @@ const GRABBER_FILL = withAlpha(COLORS.white, 0.5)
 const FAVORITE_CHIP_SIZE = 31
 const FAVORITE_CHIP_FILL = withAlpha('#ffffff', 0.25)
 
-const renderOverlay = () =>
-  render(
+const renderOverlay = (ctx?: ReturnType<typeof createCtx>) =>
+  renderWithProviders(
     <HeaderOverlay
       styles={createStyles(LightTheme)}
       insets={{ left: LEFT_INSET, right: RIGHT_INSET, top: TOP_INSET }}
     />,
+    ctx ? { ctx } : undefined,
   )
+
+beforeEach(() => {
+  mockHelpProps.length = 0
+  mockOpenTours.mockClear()
+})
 
 describe('<HeaderOverlay> lateral safe-area insets', () => {
   test('pushes the help button in from the right safe area', async () => {
@@ -83,6 +92,20 @@ describe('<HeaderOverlay> help chip', () => {
     fireEvent.press(getByLabelText(mockHelpLabel))
 
     expect(mockOpenTours).toHaveBeenCalledTimes(1)
+  })
+
+  test('paints no chip when tours are disabled', async () => {
+    const ctx = createCtx()
+    toursDisabledAtom(ctx, true)
+
+    await renderOverlay(ctx)
+
+    const paintedChips =
+      screen.root?.queryAll(
+        node => StyleSheet.flatten(node.props.style)?.backgroundColor === FAVORITE_CHIP_FILL,
+      ) ?? []
+
+    expect(paintedChips).toHaveLength(0)
   })
 })
 

@@ -15,7 +15,6 @@ import { useMarqueeMeasurement } from './useMarqueeMeasurement'
 export interface MarqueeTextProps {
   /** Arms the loop immediately on overflow (player titles); others stay drag-gated. */
   autoStart?: boolean
-  centerWhenStatic?: boolean
   /** Fades the trailing clip edge while the text overflows (no solid background needed). */
   fadeEdge?: boolean
   /** When set, this row rides the leader's published phase while it overflows, and scrolls on its own clock while the leader fits. */
@@ -30,7 +29,6 @@ export interface MarqueeTextProps {
 
 export const MarqueeText = memo(function MarqueeTextComponent({
   autoStart = false,
-  centerWhenStatic = false,
   fadeEdge = false,
   followCycle,
   publishCycle,
@@ -60,8 +58,6 @@ export const MarqueeText = memo(function MarqueeTextComponent({
       textWidth,
       needsMarquee,
       text,
-      isWeb,
-      centerWhenStatic,
       autoStart,
       needsRepeat,
       publishCycle,
@@ -80,7 +76,7 @@ export const MarqueeText = memo(function MarqueeTextComponent({
 
   if (!text) return null
 
-  const alignSelf = needsRepeat ? 'flex-start' : centerWhenStatic ? 'center' : 'flex-start'
+  const alignSelf = 'flex-start'
 
   const row = (
     <MarqueeTextRow

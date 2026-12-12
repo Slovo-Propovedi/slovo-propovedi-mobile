@@ -56,7 +56,7 @@ export const PlayerMiddleArea = ({
         }}
         onPress={event => {
           // On web RNGH never cancels the RNW press, so a pointer-up after a
-          // swipe-down still emits click (see HeaderOverlay, docs/architecture.md).
+          // swipe-down still emits click; swallow presses that moved with the pan.
           // A real tap never drifts; swallow presses that moved with the pan.
           const start = pressStartRef.current
           pressStartRef.current = null

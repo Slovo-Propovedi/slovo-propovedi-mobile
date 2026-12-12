@@ -1,6 +1,8 @@
+import { useAtom } from '@reatom/npm-react'
 import { View, type ViewStyle } from 'react-native'
 import Animated, { type AnimatedStyle } from 'react-native-reanimated'
 import { HelpHeaderButton } from 'features/onboarding'
+import { toursDisabledAtom } from 'shared/model'
 import { PlayerControlChip } from 'shared/ui/player-control-chip/PlayerControlChip'
 import { COLORS, PLAYER_SIZES } from 'shared/ui/theme'
 import { type createStyles } from '../ExpandablePlayer/styles'
@@ -22,6 +24,7 @@ export const HeaderOverlay = ({
   styles: ReturnType<typeof createStyles>
 }) => {
   const insetsTop = headerControlTop(insets.top)
+  const [toursDisabled] = useAtom(toursDisabledAtom)
 
   return (
     <Animated.View pointerEvents='box-none' style={[styles.headerGroup, style]}>
@@ -34,7 +37,7 @@ export const HeaderOverlay = ({
           { right: insets.right + HELP_BUTTON_RIGHT_OFFSET, top: insetsTop },
         ]}
       >
-        <PlayerControlChip variant='favorite'>
+        <PlayerControlChip variant='favorite' visible={!toursDisabled}>
           <HelpHeaderButton
             scope='player'
             tintColor={COLORS.white}

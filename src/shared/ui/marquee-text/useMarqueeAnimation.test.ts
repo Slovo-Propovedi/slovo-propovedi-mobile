@@ -62,16 +62,7 @@ describe('useMarqueeAnimation', () => {
     const textWidth = { value: 250 } as SharedValue<number>
     const needsMarquee = { value: true } as SharedValue<boolean>
     const { result } = await renderHook(() =>
-      useMarqueeAnimation(
-        containerWidth,
-        textWidth,
-        needsMarquee,
-        'text',
-        false,
-        false,
-        true,
-        true,
-      ),
+      useMarqueeAnimation(containerWidth, textWidth, needsMarquee, 'text', true, true),
     )
 
     result.current.startIdleMarquee()
@@ -91,16 +82,7 @@ describe('useMarqueeAnimation', () => {
     const textWidth = { value: 250 } as SharedValue<number>
     const needsMarquee = { value: true } as SharedValue<boolean>
     const { result } = await renderHook(() =>
-      useMarqueeAnimation(
-        containerWidth,
-        textWidth,
-        needsMarquee,
-        'text',
-        false,
-        false,
-        false,
-        true,
-      ),
+      useMarqueeAnimation(containerWidth, textWidth, needsMarquee, 'text', false, true),
     )
 
     expect(result.current.marqueeArmed.value).toBe(false)
@@ -130,16 +112,7 @@ describe('useMarqueeAnimation', () => {
     const textWidth = { value: 250 } as SharedValue<number>
     const needsMarquee = { value: true } as SharedValue<boolean>
     const { result } = await renderHook(() =>
-      useMarqueeAnimation(
-        containerWidth,
-        textWidth,
-        needsMarquee,
-        'text',
-        false,
-        false,
-        true,
-        true,
-      ),
+      useMarqueeAnimation(containerWidth, textWidth, needsMarquee, 'text', true, true),
     )
 
     result.current.startIdleMarquee()
@@ -163,16 +136,7 @@ describe('useMarqueeAnimation', () => {
     const needsMarquee = { value: true } as SharedValue<boolean>
     const { rerender } = await renderHook(
       ({ needsRepeat }: { needsRepeat: boolean }) =>
-        useMarqueeAnimation(
-          containerWidth,
-          textWidth,
-          needsMarquee,
-          'text',
-          false,
-          false,
-          true,
-          needsRepeat,
-        ),
+        useMarqueeAnimation(containerWidth, textWidth, needsMarquee, 'text', true, needsRepeat),
       { initialProps: { needsRepeat: false } },
     )
 
@@ -188,16 +152,7 @@ describe('useMarqueeAnimation', () => {
     const needsMarquee = { value: true } as SharedValue<boolean>
     const { rerender, result } = await renderHook(
       ({ text }: { text: string }) =>
-        useMarqueeAnimation(
-          containerWidth,
-          textWidth,
-          needsMarquee,
-          text,
-          false,
-          false,
-          false,
-          true,
-        ),
+        useMarqueeAnimation(containerWidth, textWidth, needsMarquee, text, false, true),
       { initialProps: { text: 'first' } },
     )
 
@@ -225,16 +180,7 @@ describe('useMarqueeAnimation', () => {
     const needsMarquee = { value: true } as SharedValue<boolean>
     const { rerender } = await renderHook(
       ({ text }: { text: string }) =>
-        useMarqueeAnimation(
-          containerWidth,
-          textWidth,
-          needsMarquee,
-          text,
-          false,
-          false,
-          true,
-          true,
-        ),
+        useMarqueeAnimation(containerWidth, textWidth, needsMarquee, text, true, true),
       { initialProps: { text: 'first' } },
     )
 
@@ -255,46 +201,13 @@ describe('useMarqueeAnimation', () => {
     const textWidth = { value: 300 } as SharedValue<number>
     const needsMarquee = { value: false } as SharedValue<boolean>
     const { result } = await renderHook(() =>
-      useMarqueeAnimation(
-        containerWidth,
-        textWidth,
-        needsMarquee,
-        'text',
-        false,
-        false,
-        false,
-        false,
-      ),
+      useMarqueeAnimation(containerWidth, textWidth, needsMarquee, 'text', false, false),
     )
 
     // The reanimated mock returns the computed style object; the real hook
     // returns an AnimatedStyleHandle, so the width is read via a test cast.
     const animatedStyle = result.current.animatedStyle as { width?: '100%' | number }
     expect(animatedStyle.width).toBe(650) // 2 * 300 + REPEAT_SPACER
-  })
-
-  test('sizes the centered static row to text width plus safety margin on native', async () => {
-    // centerWhenStatic splits by platform: '100%' on web, textWidth +
-    // STATIC_WIDTH_SAFETY_PX on native (the margin absorbs Yoga pixel-grid
-    // rounding so the centered row never wraps).
-    const containerWidth = { value: 250 } as SharedValue<number>
-    const textWidth = { value: 250 } as SharedValue<number>
-    const needsMarquee = { value: false } as SharedValue<boolean>
-    const { result } = await renderHook(() =>
-      useMarqueeAnimation(
-        containerWidth,
-        textWidth,
-        needsMarquee,
-        'text',
-        false,
-        true,
-        false,
-        false,
-      ),
-    )
-
-    const animatedStyle = result.current.animatedStyle as { width?: '100%' | number }
-    expect(animatedStyle.width).toBe(252) // 250 + STATIC_WIDTH_SAFETY_PX
   })
 
   test('publishes its overflow and scroll phase for followers', async () => {
@@ -306,17 +219,7 @@ describe('useMarqueeAnimation', () => {
     const needsMarquee = { value: true } as SharedValue<boolean>
     const cycle = createCycle()
     const { result } = await renderHook(() =>
-      useMarqueeAnimation(
-        containerWidth,
-        textWidth,
-        needsMarquee,
-        'text',
-        false,
-        false,
-        true,
-        true,
-        cycle,
-      ),
+      useMarqueeAnimation(containerWidth, textWidth, needsMarquee, 'text', true, true, cycle),
     )
 
     // The leader advertises its overflow on the UI thread: a follower only runs
@@ -348,17 +251,7 @@ describe('useMarqueeAnimation', () => {
     const needsMarquee = { value: true } as SharedValue<boolean>
     const cycle = createCycle()
     const { result } = await renderHook(() =>
-      useMarqueeAnimation(
-        containerWidth,
-        textWidth,
-        needsMarquee,
-        'text',
-        false,
-        false,
-        true,
-        true,
-        cycle,
-      ),
+      useMarqueeAnimation(containerWidth, textWidth, needsMarquee, 'text', true, true, cycle),
     )
 
     result.current.startIdleMarquee()
@@ -386,8 +279,6 @@ describe('useMarqueeAnimation', () => {
           textWidth,
           needsMarquee,
           'text',
-          false,
-          false,
           true,
           needsRepeat,
           cycle,
@@ -421,8 +312,6 @@ describe('useMarqueeAnimation', () => {
         { value: 250 } as SharedValue<number>,
         needsMarquee,
         'title',
-        false,
-        false,
         true,
         true,
         cycle,
@@ -442,8 +331,6 @@ describe('useMarqueeAnimation', () => {
         { value: 400 } as SharedValue<number>,
         needsMarquee,
         'subtitle',
-        false,
-        false,
         false,
         true,
         undefined,
@@ -469,8 +356,6 @@ describe('useMarqueeAnimation', () => {
         { value: 100 } as SharedValue<number>,
         { value: true } as SharedValue<boolean>,
         'subtitle',
-        false,
-        false,
         false,
         true,
         undefined,
@@ -508,8 +393,6 @@ describe('useMarqueeAnimation', () => {
         { value: 250 } as SharedValue<number>,
         needsMarquee,
         'title',
-        false,
-        false,
         true,
         true,
         cycle,
@@ -527,8 +410,6 @@ describe('useMarqueeAnimation', () => {
         { value: 400 } as SharedValue<number>,
         needsMarquee,
         'subtitle',
-        false,
-        false,
         false,
         true,
         undefined,
@@ -553,8 +434,6 @@ describe('useMarqueeAnimation', () => {
         { value: 500 } as SharedValue<number>,
         { value: true } as SharedValue<boolean>,
         'subtitle',
-        false,
-        false,
         false,
         true,
         undefined,
@@ -594,8 +473,6 @@ describe('useMarqueeAnimation', () => {
         needsMarquee,
         'subtitle',
         false,
-        false,
-        false,
         true,
         undefined,
         cycle,
@@ -634,8 +511,6 @@ describe('useMarqueeAnimation', () => {
         { value: true } as SharedValue<boolean>,
         'subtitle',
         false,
-        false,
-        false,
         true,
         undefined,
         cycle,
@@ -671,8 +546,6 @@ describe('useMarqueeAnimation', () => {
         'subtitle',
         false,
         false,
-        false,
-        false,
         undefined,
         cycle,
       ),
@@ -694,8 +567,6 @@ describe('useMarqueeAnimation', () => {
         { value: 250 } as SharedValue<number>,
         { value: true } as SharedValue<boolean>,
         'title',
-        false,
-        false,
         true,
         true,
         cycle,
@@ -722,8 +593,6 @@ describe('useMarqueeAnimation', () => {
         { value: 250 } as SharedValue<number>,
         { value: true } as SharedValue<boolean>,
         'title',
-        false,
-        false,
         true,
         true,
         cycle,
@@ -757,8 +626,6 @@ describe('useMarqueeAnimation', () => {
         { value: 250 } as SharedValue<number>,
         { value: true } as SharedValue<boolean>,
         'title',
-        false,
-        false,
         true,
         true,
         cycle,
@@ -784,8 +651,6 @@ describe('useMarqueeAnimation', () => {
         { value: 250 } as SharedValue<number>,
         { value: true } as SharedValue<boolean>,
         'title',
-        false,
-        false,
         true,
         true,
         cycle,
@@ -814,8 +679,6 @@ describe('useMarqueeAnimation', () => {
         { value: true } as SharedValue<boolean>,
         '',
         false,
-        false,
-        false,
         true,
         undefined,
         cycle,
@@ -834,8 +697,6 @@ describe('useMarqueeAnimation', () => {
         { value: 400 } as SharedValue<number>,
         { value: true } as SharedValue<boolean>,
         'x',
-        false,
-        false,
         false,
         true,
         undefined,

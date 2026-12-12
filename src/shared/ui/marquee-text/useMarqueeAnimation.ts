@@ -10,16 +10,11 @@ import { getSyncedOffset, REPEAT_SPACER } from './marquee-utils'
 import { useMarqueeFrameClock } from './useMarqueeFrameClock'
 import { useMarqueePartnerLoop } from './useMarqueePartnerLoop'
 
-// Absorbs Yoga pixel-grid rounding when sizing a static centered row.
-const STATIC_WIDTH_SAFETY_PX = 2
-
 export const useMarqueeAnimation = (
   containerWidth: SharedValue<number>,
   textWidth: SharedValue<number>,
   needsMarquee: SharedValue<boolean>,
   text: string,
-  isWeb: boolean,
-  centerWhenStatic: boolean,
   autoStart: boolean,
   needsRepeat: boolean,
   publishCycle?: MarqueeCycle,
@@ -84,14 +79,6 @@ export const useMarqueeAnimation = (
     // like the first frame of the loop.
     const marqueeWidth = textWidth.value ? textWidth.value * 2 + REPEAT_SPACER : undefined
 
-    // centerWhenStatic needs the row ≈ text width for meaningful centering;
-    // the safety margin absorbs Yoga pixel-grid rounding so it never wraps.
-    const staticWidth = isWeb
-      ? '100%'
-      : textWidth.value
-        ? textWidth.value + STATIC_WIDTH_SAFETY_PX
-        : undefined
-
     // Followers ride the leader's published phase at the same px/ms speed while
     // the leader overflows: a finished line lands on its duplicate at the line
     // start and holds there, and the pair cycle covers the longer of the two
@@ -109,9 +96,9 @@ export const useMarqueeAnimation = (
         : null
 
     return {
-      justifyContent: !needsMarquee.value && centerWhenStatic ? 'center' : 'flex-start',
+      justifyContent: 'flex-start',
       transform: [{ translateX: syncedOffset ?? translateX.value }],
-      width: needsMarquee.value || !centerWhenStatic ? marqueeWidth : staticWidth,
+      width: marqueeWidth,
     }
   })
 

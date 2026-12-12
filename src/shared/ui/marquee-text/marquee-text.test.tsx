@@ -163,41 +163,6 @@ describe('<MarqueeText />', () => {
     expect(screen.getAllByText(propsStub.text)).toHaveLength(2)
   })
 
-  test('centers the static text when centerWhenStatic is set', async () => {
-    await renderWithProviders(
-      <MarqueeText centerWhenStatic testID={TEST_ID} text={propsStub.text} />,
-    )
-
-    await fireContainerLayout(300)
-    await fireTextLayout(propsStub.text, 100)
-
-    const animatedView = screen.getAllByText(propsStub.text)[0].parent
-    const style = StyleSheet.flatten(animatedView?.props.style)
-    expect(style.alignSelf).toBe('center')
-  })
-
-  test('switches from centered static to scrolling when the text overflows', async () => {
-    const shortText = 'Короткий'
-    const longText = 'Очень длинный текст, который не помещается в контейнер'
-
-    const { rerender } = await renderWithProviders(
-      <MarqueeText centerWhenStatic testID={TEST_ID} text={shortText} />,
-    )
-
-    await fireContainerLayout(300)
-    await fireTextLayout(shortText, 100)
-    expect(
-      StyleSheet.flatten(screen.getAllByText(shortText)[0].parent?.props.style).alignSelf,
-    ).toBe('center')
-
-    await rerender(<MarqueeText text={longText} centerWhenStatic testID={TEST_ID} />)
-    await fireContainerLayout(100)
-    await fireTextLayout(longText, 300)
-    expect(StyleSheet.flatten(screen.getAllByText(longText)[0].parent?.props.style).alignSelf).toBe(
-      FLEX_START,
-    )
-  })
-
   test('keeps the static text left-aligned by default', async () => {
     await renderWithProviders(<MarqueeText testID={TEST_ID} text={propsStub.text} />)
 
@@ -320,7 +285,7 @@ describe('<MarqueeText />', () => {
     await renderWithProviders(<MarqueeText testID={TEST_ID} text={propsStub.text} />)
 
     expect(spy).toHaveBeenCalled()
-    expect(spy.mock.calls.at(-1)?.[6]).toBe(false)
+    expect(spy.mock.calls.at(-1)?.[4]).toBe(false)
   })
 
   test('forwards autoStart to the animation hook when set', async () => {
@@ -328,7 +293,7 @@ describe('<MarqueeText />', () => {
     await renderWithProviders(<MarqueeText autoStart testID={TEST_ID} text={propsStub.text} />)
 
     expect(spy).toHaveBeenCalled()
-    expect(spy.mock.calls.at(-1)?.[6]).toBe(true)
+    expect(spy.mock.calls.at(-1)?.[4]).toBe(true)
   })
 
   test('re-evaluates the need for a duplicate when the text changes', async () => {
@@ -471,32 +436,6 @@ describe('<MarqueeText />', () => {
     expect(style.whiteSpace).toBe('nowrap')
   })
 
-  test('keeps the full container width for centered static text on web', async () => {
-    // The default static path reuses the marquee geometry (2*textWidth +
-    // REPEAT_SPACER) on every platform; only centerWhenStatic keeps the web
-    // static row at '100%' (staticWidth) so the centered text spans the
-    // container.
-    jest.replaceProperty(Platform, 'OS', 'web')
-    await renderWithProviders(
-      <MarqueeText centerWhenStatic testID={TEST_ID} text={propsStub.text} />,
-    )
-
-    const animatedView = screen.getAllByText(propsStub.text)[0].parent
-    const style = StyleSheet.flatten(animatedView?.props.style)
-    expect(style.width).toBe('100%')
-  })
-
-  test('centers static text on web when centerWhenStatic is set', async () => {
-    jest.replaceProperty(Platform, 'OS', 'web')
-    await renderWithProviders(
-      <MarqueeText centerWhenStatic testID={TEST_ID} text={propsStub.text} />,
-    )
-
-    const animatedView = screen.getAllByText(propsStub.text)[0].parent
-    const style = StyleSheet.flatten(animatedView?.props.style)
-    expect(style.justifyContent).toBe('center')
-  })
-
   test('visible copies never ellipsize on web (no line-clamp, nowrap, clip)', async () => {
     // The reported bug: RNW maps numberOfLines={1} to textOverflow: 'ellipsis',
     // so a scrolling copy whose allocated width is a hair smaller than the
@@ -575,10 +514,8 @@ describe('<MarqueeText />', () => {
     // The reported bug: a fitting title scrolled because needsMarquee stayed
     // true while maxOffset dropped to ~0 (transient layout / sub-pixel). When
     // the container grows past the text, the duplicate copy must disappear and
-    // the static branch (centered) must be restored.
-    await renderWithProviders(
-      <MarqueeText centerWhenStatic testID={TEST_ID} text={propsStub.text} />,
-    )
+    // the static left-aligned row must be restored.
+    await renderWithProviders(<MarqueeText testID={TEST_ID} text={propsStub.text} />)
 
     await fireContainerLayout(200)
     await fireTextLayout(propsStub.text, 250)
@@ -591,7 +528,7 @@ describe('<MarqueeText />', () => {
     expect(screen.getAllByText(propsStub.text)).toHaveLength(2)
     expect(
       StyleSheet.flatten(screen.getAllByText(propsStub.text)[0].parent?.props.style).alignSelf,
-    ).toBe('center')
+    ).toBe(FLEX_START)
   })
 
   test('keeps the measurer fully transparent before any retry', async () => {
