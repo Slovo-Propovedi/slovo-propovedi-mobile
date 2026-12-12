@@ -270,7 +270,7 @@ jobs:
             exit 1
           fi
 
-          STRINGS_RT=$(grep 'expo_runtime_version' android/app/src/main/res/values/strings.xml | sed 's/.*<string name="expo_runtime_version">\([^<]*\)<\/string>.*/\1/')
+          STRINGS_RT=$(grep 'expo_runtime_version' android/app/src/main/res/values/strings.xml | sed 's/.*<string name="expo_runtime_version"[^>]*>\([^<]*\)<\/string>.*/\1/')
           if [ "$STRINGS_RT" != "$TAG_VERSION" ]; then
             echo "::error::strings.xml expo_runtime_version ($STRINGS_RT) does not match tag ($TAG_VERSION)"
             echo "::error::Run 'node scripts/bump-version.mjs $TAG_VERSION' before committing"
