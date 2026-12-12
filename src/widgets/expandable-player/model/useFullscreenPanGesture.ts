@@ -5,6 +5,8 @@ import { scheduleOnRN } from 'react-native-worklets'
 import { showDetailsAtom } from '../model/showDetailsAtom'
 import { showPlaylistAtom } from '../model/showPlaylistAtom'
 import { showSoundSettingsAtom } from '../model/showSoundSettingsAtom'
+import { getClosePanDecision } from './closePanDecision'
+import { playlistScrollYSv } from './playlistScrollY'
 import { settleProgress } from './settleProgress'
 
 interface UseFullscreenPanGestureParams {
@@ -26,16 +28,36 @@ export const useFullscreenPanGesture = ({
   const [showDetails] = useAtom(showDetailsAtom)
   const [showSoundSettings] = useAtom(showSoundSettingsAtom)
   const startY = useSharedValue(0)
+  const startTouchY = useSharedValue(0)
+  const hasStarted = useSharedValue(false)
 
   return expanded && !disabled
     ? Gesture.Pan()
-        // The list stays interactive (its scroll wins inside its own bounds);
-        // the collapse pan still works over the surrounding player surface.
+        // The list stays interactive: manual activation lets the queue's native
+        // scroll own a downward drag whenever the list is scrolled.
         .enabled(!showDetails && !showSoundSettings)
-        .activeOffsetY(15)
+        .manualActivation(true)
+        .onBegin(event => {
+          'worklet'
+          startTouchY.value = event.y
+          hasStarted.value = false
+        })
+        .onTouchesMove((event, stateManager) => {
+          'worklet'
+          const touch = event.allTouches[0]
+          if (!touch) return
+          const decision = getClosePanDecision({
+            isPlaylistOpen: showPlaylist,
+            scrollY: playlistScrollYSv.value,
+            translationY: touch.y - startTouchY.value,
+          })
+          if (decision === 'activate') stateManager.activate()
+          else if (decision === 'fail') stateManager.fail()
+        })
         .onStart(() => {
           'worklet'
           if (showDetails || showSoundSettings) return
+          hasStarted.value = true
           // A drag on the surface outside the list closes the queue and then
           // keeps driving the collapse; the atom flip is async, so the drag
           // must not re-check it on the following frames.
@@ -61,8 +83,10 @@ export const useFullscreenPanGesture = ({
           'worklet'
           // A cancelled gesture never runs onEnd: settle to the nearest rest so
           // the binary sheet cannot freeze mid-flight. The atom flip stays on
-          // the success path only.
-          if (success || showDetails || showSoundSettings) return
+          // the success path only. A pan that never activated (it failed to the
+          // list) has no mid-flight pose to settle.
+          if (success || showDetails || showSoundSettings || !hasStarted.value) return
+          hasStarted.value = false
 
           settleProgress(progress, progress.value < 0.5 ? 0 : 1)
         })

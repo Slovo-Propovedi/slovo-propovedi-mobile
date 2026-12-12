@@ -4,6 +4,7 @@ import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { resolveArtworkBlurhash } from '../../lib/resolveArtworkBlurhash'
 import { type PlaylistMenuSlot } from '../../model/PlaylistMenuSlot'
+import { playlistScrollYSv } from '../../model/playlistScrollY'
 import { useMorphTransition } from '../../model/useMorphTransition'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { FullscreenMainArea } from './FullscreenMainArea'
@@ -44,8 +45,8 @@ export const FullscreenBody = ({
   playlistMenuComponent?: PlaylistMenuSlot
   styles: ReturnType<typeof createStyles>
 }) => {
-  // Shared with the inline queue, whose offset hides the compact row in list mode.
-  const playlistScrollY = useSharedValue(0)
+  // Shared with the inline queue and the close pan: the list's offset gates the
+  // downward close gesture and hides the compact row in list mode.
   const { isMorphing, progress: morphProgress } = useMorphTransition(handlers.showPlaylist)
   const morphTravelY = useSharedValue(0)
   // The cover stays on screen while the morph is in flight (and owns the
@@ -66,7 +67,7 @@ export const FullscreenBody = ({
         travelY={morphTravelY}
         coverStyle={coverStyle}
         isMorphing={isMorphing}
-        scrollY={playlistScrollY}
+        scrollY={playlistScrollYSv}
         morphProgress={morphProgress}
         onAddToPlaylist={onAddToPlaylist}
         playlistMenuComponent={playlistMenuComponent}

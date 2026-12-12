@@ -4,7 +4,7 @@ Link plays; gray btn; spinner
 
 Cache on play; right-click; duck
 
-Playlist in player; row hides
+Playlist in player; clear band; row fade; swipe scrolls
 
 Queue btn; admin lift
 
@@ -21,5 +21,3 @@ Brand page
 Gutter 32; 48/30; chips; menu 21; grabber
 
 Text left; tour chip/tap; white menu; cover scrolls
-
-Clear band; edge fade

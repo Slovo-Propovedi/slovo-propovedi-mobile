@@ -3,6 +3,7 @@ import { act } from '@testing-library/react-native'
 import { makeMutable, withTiming } from 'react-native-reanimated'
 import { renderHookWithProviders } from 'shared/mocks/renderWithProviders'
 import { COLLAPSE_DURATION_MS, EXPAND_DURATION_MS } from './expandDurations'
+import { playlistScrollYSv } from './playlistScrollY'
 import { showPlaylistAtom } from './showPlaylistAtom'
 import { showSoundSettingsAtom } from './showSoundSettingsAtom'
 import { useFullscreenPanGesture } from './useFullscreenPanGesture'
@@ -105,6 +106,98 @@ describe('useFullscreenPanGesture', () => {
 
     expect(progress.value).toBe(0)
     expect(mockedWithTiming).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('useFullscreenPanGesture scroll gating', () => {
+  const TOUCH_START_Y = 200
+
+  const makeStateManager = () => ({ activate: jest.fn(), fail: jest.fn() })
+
+  const moveTo = (
+    callbacks: Record<string, ((...args: never[]) => unknown) | undefined>,
+    y: number,
+  ) => {
+    const stateManager = makeStateManager()
+
+    callbacks.onBegin?.({ y: TOUCH_START_Y } as never)
+    callbacks.onTouchesMove?.({ allTouches: [{ y }] } as never, stateManager as never)
+
+    return stateManager
+  }
+
+  beforeEach(() => {
+    mockedWithTiming.mockClear()
+    __gestureMock.reset()
+    playlistScrollYSv.value = 0
+  })
+
+  test('activates manually instead of on its own', async () => {
+    const { callbacks } = await renderGesture()
+
+    expect(callbacks.manualActivation).toBe(true)
+  })
+
+  test('waits below the activation offset', async () => {
+    const { callbacks } = await renderGesture()
+    const stateManager = moveTo(callbacks, TOUCH_START_Y + 5)
+
+    expect(stateManager.activate).not.toHaveBeenCalled()
+    expect(stateManager.fail).not.toHaveBeenCalled()
+  })
+
+  test('activates a downward drag past the offset over the cover view', async () => {
+    const { callbacks } = await renderGesture()
+    const stateManager = moveTo(callbacks, TOUCH_START_Y + 40)
+
+    expect(stateManager.activate).toHaveBeenCalledTimes(1)
+    expect(stateManager.fail).not.toHaveBeenCalled()
+  })
+
+  test('fails an upward drag so the list keeps the scroll', async () => {
+    const { callbacks } = await renderGestureWithPlaylistOpen()
+    const stateManager = moveTo(callbacks, TOUCH_START_Y - 40)
+
+    expect(stateManager.fail).toHaveBeenCalledTimes(1)
+    expect(stateManager.activate).not.toHaveBeenCalled()
+  })
+
+  test('fails a downward drag over a scrolled queue: the list scrolls back', async () => {
+    const { callbacks } = await renderGestureWithPlaylistOpen()
+    playlistScrollYSv.value = 120
+
+    const stateManager = moveTo(callbacks, TOUCH_START_Y + 40)
+
+    expect(stateManager.fail).toHaveBeenCalledTimes(1)
+    expect(stateManager.activate).not.toHaveBeenCalled()
+  })
+
+  test('activates the same drag while the open queue sits at the top', async () => {
+    const { callbacks } = await renderGestureWithPlaylistOpen()
+    const stateManager = moveTo(callbacks, TOUCH_START_Y + 40)
+
+    expect(stateManager.activate).toHaveBeenCalledTimes(1)
+    expect(stateManager.fail).not.toHaveBeenCalled()
+  })
+
+  test('cannot soft-lock: a stale offset still closes once the queue is shut', async () => {
+    const { callbacks } = await renderGesture()
+    playlistScrollYSv.value = 400
+
+    const stateManager = moveTo(callbacks, TOUCH_START_Y + 40)
+
+    expect(stateManager.activate).toHaveBeenCalledTimes(1)
+  })
+
+  test('does not settle a pan that failed before activating', async () => {
+    const { callbacks, progress } = await renderGesture()
+    const stateManager = moveTo(callbacks, TOUCH_START_Y - 40)
+
+    callbacks.onFinalize?.({}, false)
+
+    expect(stateManager.fail).toHaveBeenCalled()
+    expect(mockedWithTiming).not.toHaveBeenCalled()
+    expect(progress.value).toBe(1)
   })
 })
 
