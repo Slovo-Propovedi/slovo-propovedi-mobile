@@ -5,7 +5,7 @@ import { type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData, type SermonData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
-import { LightTheme } from 'shared/ui/theme'
+import { COLORS, LightTheme } from 'shared/ui/theme'
 import { ThemeContext } from 'shared/ui/theme/ThemeContext/themeContext'
 import { BlurhashBackground } from '../ExpandablePlayer/BlurhashBackground'
 import { createStyles } from '../ExpandablePlayer/styles'
@@ -184,10 +184,10 @@ describe('<PlaylistInlineView>', () => {
     expect(getByText('inline-list:Плейлист')).toBeTruthy()
   })
 
-  test('hands the injected playlist menu the themed muted tint', async () => {
+  test('hands the injected playlist menu the fixed white tint', async () => {
     await renderView()
 
-    expect(mockMenuProps[0]?.iconColor).toBe(LightTheme.textMuted)
+    expect(mockMenuProps[0]?.iconColor).toBe(COLORS.white)
   })
 
   test('has no transport controls of its own (the pinned bottom block owns them)', async () => {
