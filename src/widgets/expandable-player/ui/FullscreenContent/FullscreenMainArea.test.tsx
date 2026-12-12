@@ -22,21 +22,7 @@ jest.mock('../../model/useMorphSlots', () => ({
 
 jest.mock('./PlayerMiddleArea', () => ({ PlayerMiddleArea: jest.fn(() => null) }))
 jest.mock('./MorphArtworkLayer', () => ({ MorphArtworkLayer: jest.fn(() => null) }))
-jest.mock('./PlaylistInlineView', () => {
-  const { useEffect } = jest.requireActual('react')
-
-  return {
-    PlaylistInlineView: jest.fn(
-      ({ onCompactRowHeightChange }: { onCompactRowHeightChange?: (height: number) => void }) => {
-        useEffect(() => {
-          onCompactRowHeightChange?.(80)
-        }, [onCompactRowHeightChange])
-
-        return null
-      },
-    ),
-  }
-})
+jest.mock('./PlaylistInlineView', () => ({ PlaylistInlineView: jest.fn(() => null) }))
 
 const AUDIO: AudioPlayerData = {
   artist: 'Автор',
@@ -143,10 +129,10 @@ describe('<FullscreenMainArea> persistent artwork layer', () => {
     expect(MorphArtworkLayer).toHaveBeenCalled()
   })
 
-  test('keeps the layer mounted at the list rest', async () => {
+  test('leaves the list rest artwork to the inline queue content', async () => {
     await renderArea({ handlers: { ...HANDLERS, showPlaylist: true }, showCover: false })
 
-    expect(MorphArtworkLayer).toHaveBeenCalled()
+    expect(MorphArtworkLayer).not.toHaveBeenCalled()
   })
 
   test('keeps the layer mounted during the morph flight', async () => {
@@ -173,22 +159,23 @@ describe('<FullscreenMainArea> persistent artwork layer', () => {
     )
   })
 
-  test('feeds the compact-row scroll offset into the layer in list mode', async () => {
+  test('clips the flight at the panel edge and follows the frozen scroll fade', async () => {
+    const scrollY = SHARED(40)
+
     await renderArea({
       handlers: { ...HANDLERS, showPlaylist: true },
-      scrollY: SHARED(40),
-      showCover: false,
+      isMorphing: true,
+      scrollY,
+      showCover: true,
     })
 
-    expect(lastLayerProps()?.compactStyle).toEqual({ transform: [{ translateY: -40 }] })
-    // The layer is clipped at the same panel edge the queue content uses.
     expect(lastLayerProps()?.clipTop).toBeGreaterThan(0)
+    expect(lastLayerProps()?.scrollY).toBe(scrollY)
   })
 
-  test('leaves the compact offset out of cover mode', async () => {
+  test('leaves the panel clip out of cover mode', async () => {
     await renderArea()
 
-    expect(lastLayerProps()?.compactStyle).toBeUndefined()
     expect(lastLayerProps()?.clipTop).toBeUndefined()
   })
 })

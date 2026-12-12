@@ -32,7 +32,6 @@ const FALLBACK: MorphFallbackSlots = {
 }
 const COVER_PRIMARY = '#445566'
 const COVER_FADE_OPACITY = 0.7
-const COMPACT_FADE_OPACITY = 0.5
 
 const AUDIO: AudioPlayerData = {
   artist: 'Автор',
@@ -48,6 +47,7 @@ interface MorphLayerState {
   cover: SharedValue<MorphRect>
   list: SharedValue<MorphRect>
   progress: SharedValue<number>
+  scrollY: SharedValue<number>
 }
 
 const stateRef: { current: MorphLayerState | null } = { current: null }
@@ -57,33 +57,32 @@ const readState = (): MorphLayerState | null => stateRef.current
 const Harness = ({
   backgroundColor,
   clipTop,
-  compactStyle,
   coverStyle,
   onReady,
 }: {
   backgroundColor?: string
   clipTop?: number
-  compactStyle?: AnimatedStyle<ViewStyle>
   coverStyle?: AnimatedStyle<ViewStyle>
   onReady: (state: MorphLayerState) => void
 }) => {
   const progress = useSharedValue(0)
   const cover = useSharedValue<MorphRect>(COVER)
   const list = useSharedValue<MorphRect>(LIST)
+  const scrollY = useSharedValue(0)
 
-  onReady({ cover, list, progress })
+  onReady({ cover, list, progress, scrollY })
 
   return (
     <MorphArtworkLayer
       audio={AUDIO}
       blurhash={null}
       listRect={list}
+      scrollY={scrollY}
       clipTop={clipTop}
       coverRect={cover}
       fallback={FALLBACK}
       progress={progress}
       coverStyle={coverStyle}
-      compactStyle={compactStyle}
       backgroundColor={backgroundColor}
     />
   )
@@ -93,7 +92,6 @@ const renderLayer = async (
   props: {
     backgroundColor?: string
     clipTop?: number
-    compactStyle?: AnimatedStyle<ViewStyle>
     coverStyle?: AnimatedStyle<ViewStyle>
   } = {},
 ) => {
@@ -115,7 +113,7 @@ const renderLayer = async (
 
   if (!state || !worklet) throw new Error('morph layer state was not exposed')
 
-  return { cover: state.cover, list: state.list, progress: state.progress, worklet }
+  return { ...state, worklet }
 }
 
 beforeEach(() => {
@@ -175,6 +173,19 @@ describe('<MorphArtworkLayer>', () => {
 
     expect(clipStyle).toEqual(expect.objectContaining({ overflow: 'hidden', top: 64 }))
   })
+
+  test('rides the frozen list offset only while the list side is the morph target', async () => {
+    const { progress, scrollY, worklet } = await renderLayer({ clipTop: 64 })
+
+    // Close-from-scrolled: the list stayed at 40px when the morph started, so the
+    // artwork starts on the scrolled compact slot, then converges to the cover.
+    scrollY.value = 40
+    progress.value = 1
+    expect(worklet()).toEqual({ height: 64, left: 16, top: -24, width: 64 })
+
+    progress.value = 0
+    expect(worklet()).toEqual({ height: 320, left: 40, top: 76, width: 320 })
+  })
 })
 
 describe('<MorphArtworkLayer> first-commit paint', () => {
@@ -201,16 +212,13 @@ describe('<MorphArtworkLayer> first-commit paint', () => {
 })
 
 describe('<MorphArtworkLayer> opacity composition', () => {
-  test('stacks the collapse fade and the compact-row scroll offset as nested layers', async () => {
+  test('stacks the collapse fade on the artwork root', async () => {
     const coverStyle = { opacity: COVER_FADE_OPACITY } as unknown as AnimatedStyle<ViewStyle>
-    const compactStyle = { opacity: COMPACT_FADE_OPACITY } as unknown as AnimatedStyle<ViewStyle>
 
-    await renderLayer({ compactStyle, coverStyle })
+    await renderLayer({ coverStyle })
 
     const rootStyle = screen.root?.props.style
-    const fadedDescendants = screen.root?.queryAll(node => Array.isArray(node.props.style)) ?? []
 
     expect(Array.isArray(rootStyle) && rootStyle.includes(coverStyle)).toBe(true)
-    expect(fadedDescendants.some(node => node.props.style.includes(compactStyle))).toBe(true)
   })
 })

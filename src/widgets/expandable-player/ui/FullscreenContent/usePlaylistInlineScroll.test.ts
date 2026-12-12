@@ -3,7 +3,7 @@ import { type FlatList } from 'react-native'
 import { type PlaylistData } from 'entities/playlist'
 import { type SermonData } from 'entities/sermon'
 import { renderHookWithProviders } from 'shared/mocks/renderWithProviders'
-import { type TrackListItemData } from '../PlaylistBottomSheet/buildPlaylistTrackRows'
+import { type QueueItem } from './playlistQueueData'
 import { usePlaylistInlineScroll } from './usePlaylistInlineScroll'
 
 const mockScrollToIndex = jest.fn()
@@ -30,7 +30,7 @@ const makeListRef = () =>
       scrollToIndex: mockScrollToIndex,
       scrollToOffset: mockScrollToOffset,
     },
-  }) as unknown as React.RefObject<FlatList<TrackListItemData> | null>
+  }) as unknown as React.RefObject<FlatList<QueueItem> | null>
 
 const renderScroll = (currentAudioId: string | undefined, playlist: PlaylistData) =>
   renderHookWithProviders(() =>
@@ -68,7 +68,8 @@ describe('usePlaylistInlineScroll', () => {
     await fireNudge()
 
     expect(mockScrollToIndex).toHaveBeenCalledTimes(1)
-    expect(mockScrollToIndex).toHaveBeenCalledWith({ animated: false, index: 10, viewPosition: 0 })
+    // Data index includes the leading sticky header cell.
+    expect(mockScrollToIndex).toHaveBeenCalledWith({ animated: false, index: 11, viewPosition: 0 })
   })
 
   test('skips the correction when the current track is near the top', async () => {
@@ -121,7 +122,7 @@ describe('usePlaylistInlineScroll', () => {
       jest.advanceTimersByTime(100)
     })
 
-    expect(mockScrollToIndex).toHaveBeenCalledWith({ animated: false, index: 10, viewPosition: 0 })
+    expect(mockScrollToIndex).toHaveBeenCalledWith({ animated: false, index: 11, viewPosition: 0 })
   })
 
   test('does not fight the user while they drag the list', async () => {

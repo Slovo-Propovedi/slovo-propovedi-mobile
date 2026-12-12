@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { type FlatList } from 'react-native'
 import { type PlaylistData } from 'entities/playlist'
-import { type TrackListItemData } from '../PlaylistBottomSheet/buildPlaylistTrackRows'
 import { createScrollScheduler } from '../PlaylistBottomSheet/scrollScheduler'
 import { isOffsetNegligible } from './isOffsetNegligible'
+import { QUEUE_HEADER_ITEMS, type QueueItem } from './playlistQueueData'
 
 const MAX_SCROLL_RETRIES = 6
 const RETRY_BASE_DELAY_MS = 100
 
 interface UsePlaylistInlineScrollParams {
   currentAudioId: string | undefined
-  listRef: React.RefObject<FlatList<TrackListItemData> | null>
+  listRef: React.RefObject<FlatList<QueueItem> | null>
   playlist: PlaylistData
 }
 
@@ -73,7 +73,11 @@ export const usePlaylistInlineScroll = ({
       }
       const index = currentIndexRef.current
       if (index < 0) return
-      listRef.current?.scrollToIndex({ animated: false, index, viewPosition: 0 })
+      listRef.current?.scrollToIndex({
+        animated: false,
+        index: index + QUEUE_HEADER_ITEMS,
+        viewPosition: 0,
+      })
     })
   }, [currentIndex, listRef, scheduler])
 
@@ -92,7 +96,11 @@ export const usePlaylistInlineScroll = ({
         if (isDraggingRef.current || isMomentumRef.current) return
         const index = currentIndexRef.current
         if (index < 0) return
-        listRef.current?.scrollToIndex({ animated: false, index, viewPosition: 0 })
+        listRef.current?.scrollToIndex({
+          animated: false,
+          index: index + QUEUE_HEADER_ITEMS,
+          viewPosition: 0,
+        })
       }, RETRY_BASE_DELAY_MS * attempt)
     },
     [listRef, scheduler],

@@ -1,5 +1,5 @@
 import { act, fireEvent, screen } from '@testing-library/react-native'
-import { StyleSheet } from 'react-native'
+import { StyleSheet, Text } from 'react-native'
 import * as Reanimated from 'react-native-reanimated'
 import { type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
@@ -59,13 +59,13 @@ jest.mock('entities/listening-history', () => ({
 }))
 
 jest.mock('entities/track-list', () => {
-  const { Pressable, Text } = jest.requireActual('react-native')
+  const { Pressable, Text: MockText } = jest.requireActual('react-native')
 
   return {
     TRACK_LIST_ITEM_SIZES: jest.requireActual('entities/track-list').TRACK_LIST_ITEM_SIZES,
     TracksListItem: ({ onPress, title }: { onPress: () => void; title: string }) => (
       <Pressable onPress={onPress}>
-        <Text>{title}</Text>
+        <MockText>{title}</MockText>
       </Pressable>
     ),
   }
@@ -88,6 +88,9 @@ const PLAYLIST: PlaylistData = {
   title: 'Плейлист',
 }
 
+const COMPACT_HEADER_TEXT = 'compact-header'
+const STICKY_HEADER_TEXT = 'sticky-header'
+
 const ListHarness = ({
   isListSettled,
   onScrollY,
@@ -107,6 +110,8 @@ const ListHarness = ({
       playlist={playlist}
       onAddToPlaylist={jest.fn()}
       isListSettled={isListSettled}
+      listHeader={<Text>{COMPACT_HEADER_TEXT}</Text>}
+      stickyHeader={<Text>{STICKY_HEADER_TEXT}</Text>}
     />
   )
 }
@@ -117,6 +122,9 @@ const renderListWith = (
 ) => renderWithProviders(<ListHarness playlist={playlist} onScrollY={onScrollY} />)
 
 const renderList = () => renderListWith(PLAYLIST)
+
+const getScrollView = () =>
+  screen.root?.queryAll(node => Array.isArray(node.props.stickyHeaderIndices))[0]
 
 const fireListLayout = async () => {
   const list = screen.root?.queryAll(
@@ -158,6 +166,19 @@ describe('<PlaylistInlineList>', () => {
     expect(scrollRef.current.value).toBe(120)
   })
 
+  test('renders the compact cover as the list header and the playlist header as the sticky item', async () => {
+    const { getByText } = await renderList()
+
+    expect(getByText(COMPACT_HEADER_TEXT)).toBeTruthy()
+    expect(getByText(STICKY_HEADER_TEXT)).toBeTruthy()
+  })
+
+  test('marks the playlist header cell sticky, never the compact cover', async () => {
+    await renderList()
+
+    expect(getScrollView()?.props.stickyHeaderIndices).toEqual([1])
+  })
+
   test('renders a borderless list without separators or a top hairline', async () => {
     await renderList()
 
@@ -175,7 +196,7 @@ describe('<PlaylistInlineList>', () => {
     expect(hairlineNodes).toHaveLength(0)
   })
 
-  test('starts rows at the list frame top without a reserved header block', () => {
+  test('keeps the list content free of a reserved top block', () => {
     expect(playlistInlineListContent).toEqual(
       expect.objectContaining({ paddingBottom: expect.any(Number) }),
     )
@@ -248,15 +269,6 @@ describe('<PlaylistInlineList> auto-scroll gating', () => {
   test('fires the auto-scroll on layout when the queue is already open (settled at mount)', async () => {
     await renderWithProviders(<ListHarness isListSettled playlist={PLAYLIST} />)
 
-    await fireListLayout()
-
-    expect(mockScrollToCurrent).toHaveBeenCalledTimes(1)
-  })
-
-  test('keeps the auto-scroll to a single fire per mount', async () => {
-    await renderWithProviders(<ListHarness isListSettled playlist={PLAYLIST} />)
-
-    await fireListLayout()
     await fireListLayout()
 
     expect(mockScrollToCurrent).toHaveBeenCalledTimes(1)

@@ -8,6 +8,7 @@ import Animated, {
 } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
+import { useTheme } from 'shared/ui/theme'
 import { getListEnterPose } from '../../lib/getMorphPoses'
 import { type PlaylistMenuSlot } from '../../model/PlaylistMenuSlot'
 import { type MorphSlotProps } from '../../model/useMorphSlots'
@@ -18,50 +19,43 @@ import { PlaylistInlineList } from './PlaylistInlineList'
 import { playlistInlineRoot, playlistInlineStyles } from './PlaylistInlineView.styles'
 
 /**
- * Full list-mode surface of the fullscreen player: compact cover row, playlist
- * header and the borderless queue.
- * The scroll-driven motion of the top block is owned by the parent (which also
- * feeds the same compact offset to the shared artwork layer), so this view stays
- * a thin renderer. The row and the header+list block share one clip at the panel
- * edge: the row slides up under that edge with the scroll, while the header
- * parks there, so the queue never fades and never shows through.
+ * Full list-mode surface of the fullscreen player. The compact cover row is the
+ * list's first scroll cell and the playlist header is the native sticky cell
+ * that pins at the panel edge, so one native scroll offset drives everything:
+ * the rows, the compact cover and the artwork never receive a second transform.
+ * The clip area clips the scrolling content at that same panel edge.
  */
 export const PlaylistInlineView = memo(
   ({
     audio,
-    compactRowHeight,
-    compactStyle,
+    backgroundColor,
+    blurhash,
     coverStyle,
     insets,
-    isCompactRowHidden,
     isMorphing = false,
     listSlotProps,
     morphProgress,
     onAddToPlaylist,
-    onCompactRowHeightChange,
-    overlayStyle,
     playlist,
     playlistMenuComponent,
     scrollY,
     styles,
   }: {
     audio: AudioPlayerData
-    compactRowHeight: number
-    compactStyle: AnimatedStyle<ViewStyle>
+    backgroundColor?: string
+    blurhash?: null | string
     coverStyle?: AnimatedStyle<ViewStyle>
     insets: { left: number; right: number; top: number }
-    isCompactRowHidden: boolean
     isMorphing?: boolean
     listSlotProps?: MorphSlotProps
     morphProgress: SharedValue<number>
     onAddToPlaylist?: (sermon: AudioPlayerData) => void
-    onCompactRowHeightChange: (height: number) => void
-    overlayStyle: AnimatedStyle<ViewStyle>
     playlist: PlaylistData
     playlistMenuComponent?: PlaylistMenuSlot
     scrollY: SharedValue<number>
     styles: ReturnType<typeof createStyles>
   }) => {
+    const { currentTheme } = useTheme()
     const reducedMotion = useReducedMotion()
     const enterStyle = useAnimatedStyle(() => {
       const pose = getListEnterPose(morphProgress.value, reducedMotion)
@@ -69,55 +63,45 @@ export const PlaylistInlineView = memo(
       return { opacity: pose.opacity, transform: [{ translateY: pose.translateY }] }
     })
 
-    // The shared value lives above the list; return it to the top when the queue
-    // closes so the next open starts visible.
-    useEffect(
-      () => () => {
-        scrollY.value = 0
-      },
-      [scrollY],
-    )
+    // Each open remounts the list at the top; clear the shared offset so a
+    // close-from-scrolled hand-off to the morph layer starts honestly.
+    useEffect(() => {
+      scrollY.value = 0
+    }, [scrollY])
 
     return (
       <View style={playlistInlineRoot(insets)}>
         <View style={playlistInlineStyles.clipArea}>
-          <Animated.View
-            style={compactStyle}
-            pointerEvents={isCompactRowHidden ? 'none' : 'box-none'}
-            onLayout={event => onCompactRowHeightChange(event.nativeEvent.layout.height)}
-          >
-            <CompactPlaylistCoverRow
-              audio={audio}
-              styles={styles}
-              playlist={playlist}
-              coverStyle={coverStyle}
-              enterStyle={enterStyle}
-              slotProps={listSlotProps}
-              onAddToPlaylist={onAddToPlaylist}
-            />
-          </Animated.View>
-          <Animated.View
-            pointerEvents='box-none'
-            style={[
-              playlistInlineStyles.translatingBlock,
-              { marginBottom: -compactRowHeight },
-              overlayStyle,
-            ]}
-          >
-            <PlaylistInlineHeader
-              style={enterStyle}
-              playlist={playlist}
-              playlistMenuComponent={playlistMenuComponent}
-            />
-            <PlaylistInlineList
-              scrollY={scrollY}
-              style={enterStyle}
-              playlist={playlist}
-              currentAudioId={audio.id}
-              isListSettled={!isMorphing}
-              onAddToPlaylist={onAddToPlaylist}
-            />
-          </Animated.View>
+          <PlaylistInlineList
+            scrollY={scrollY}
+            playlist={playlist}
+            enterStyle={enterStyle}
+            currentAudioId={audio.id}
+            isListSettled={!isMorphing}
+            onAddToPlaylist={onAddToPlaylist}
+            stickyHeader={
+              <Animated.View style={[{ backgroundColor: currentTheme.surface }, enterStyle]}>
+                <PlaylistInlineHeader
+                  playlist={playlist}
+                  playlistMenuComponent={playlistMenuComponent}
+                />
+              </Animated.View>
+            }
+            listHeader={
+              <CompactPlaylistCoverRow
+                audio={audio}
+                styles={styles}
+                blurhash={blurhash}
+                playlist={playlist}
+                coverStyle={coverStyle}
+                enterStyle={enterStyle}
+                showArtwork={!isMorphing}
+                slotProps={listSlotProps}
+                backgroundColor={backgroundColor}
+                onAddToPlaylist={onAddToPlaylist}
+              />
+            }
+          />
         </View>
       </View>
     )

@@ -65,12 +65,13 @@ const PLAYLIST: PlaylistData = {
 
 const STYLES = createStyles(LightTheme)
 
-const renderRow = () =>
+const renderRow = (showArtwork = false) =>
   renderWithProviders(
     <CompactPlaylistCoverRow
       audio={AUDIO}
       styles={STYLES}
       playlist={PLAYLIST}
+      showArtwork={showArtwork}
       onAddToPlaylist={jest.fn()}
     />,
   )
@@ -86,8 +87,14 @@ describe('<CompactPlaylistCoverRow>', () => {
     mockUseFavoriteSermon.mockReturnValue({ isFavorite: false, toggleFavorite: jest.fn() })
   })
 
-  test('never renders its own cover; the shared layer owns the artwork', async () => {
-    await renderRow()
+  test('paints the artwork inside its own slot when the queue rests', async () => {
+    await renderRow(true)
+
+    expect(mockCoverProps).toHaveLength(1)
+  })
+
+  test('leaves the slot empty during the morph, when the shared layer owns the flight', async () => {
+    await renderRow(false)
 
     expect(mockCoverProps).toHaveLength(0)
   })

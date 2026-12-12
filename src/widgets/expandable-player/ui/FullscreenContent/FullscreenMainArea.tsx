@@ -5,7 +5,6 @@ import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { type PlaylistMenuSlot } from '../../model/PlaylistMenuSlot'
 import { useMorphSlots } from '../../model/useMorphSlots'
-import { usePlaylistTopBlockHide } from '../../model/usePlaylistTopBlockHide'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { MorphArtworkLayer } from './MorphArtworkLayer'
 import { getMorphFallbackSlots } from './morphFallbackSlots'
@@ -17,7 +16,8 @@ import { type FullscreenHandlers } from './useFullscreenHandlers'
 // Middle area of the fullscreen player. It hosts the cover view and the inline
 // queue; during the morph both stay mounted and the shared artwork layer bridges
 // the two, interpolating one square between their measured slots. At rest only
-// the target view remains (cover at p=0, queue at p=1).
+// the target view remains (cover at p=0, queue at p=1); the queue rest paints its
+// artwork inside the scrolling content.
 export const FullscreenMainArea = ({
   audio,
   blurhash,
@@ -50,11 +50,10 @@ export const FullscreenMainArea = ({
   travelY: SharedValue<number>
 }) => {
   const [area, setArea] = useState({ height: 0, width: 0 })
-  const [compactRowHeight, setCompactRowHeight] = useState(0)
   const slots = useMorphSlots(travelY)
-  const blockHide = usePlaylistTopBlockHide(scrollY, compactRowHeight)
   const fallback = useMemo(() => getMorphFallbackSlots(area, insets), [area, insets])
   const showList = handlers.showPlaylist || isMorphing
+  const backgroundColor = playlist.cover?.primaryColor ?? undefined
 
   return (
     <View
@@ -89,33 +88,30 @@ export const FullscreenMainArea = ({
             insets={insets}
             styles={styles}
             scrollY={scrollY}
+            blurhash={blurhash}
             playlist={playlist}
             coverStyle={coverStyle}
             isMorphing={isMorphing}
             morphProgress={morphProgress}
+            backgroundColor={backgroundColor}
             onAddToPlaylist={onAddToPlaylist}
-            compactRowHeight={compactRowHeight}
             listSlotProps={slots.listSlotProps}
-            compactStyle={blockHide.compactStyle}
-            overlayStyle={blockHide.overlayStyle}
-            isCompactRowHidden={blockHide.isHidden}
             playlistMenuComponent={playlistMenuComponent}
-            onCompactRowHeightChange={setCompactRowHeight}
           />
         </View>
       )}
-      {!handlers.showDetails && (
+      {showCover && !handlers.showDetails && (
         <MorphArtworkLayer
           audio={audio}
+          scrollY={scrollY}
           blurhash={blurhash}
           fallback={fallback}
           coverStyle={coverStyle}
           progress={morphProgress}
           listRect={slots.listRect}
           coverRect={slots.coverRect}
+          backgroundColor={backgroundColor}
           clipTop={showList ? compactCoverSlot(insets).top : undefined}
-          backgroundColor={playlist.cover?.primaryColor ?? 'transparent'}
-          compactStyle={handlers.showPlaylist ? blockHide.compactStyle : undefined}
         />
       )}
     </View>

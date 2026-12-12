@@ -16,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Sermon context menus open with a right-click on desktop web instead of a long mouse press (touch devices keep long-press)
 - The playlist now opens inside the fullscreen player as an inline view instead of a bottom sheet: a compact cover row with the favorite buttons, the playlist header with its menu, and a borderless queue list
 - The cover now morphs into the inline queue instead of swapping views: the artwork flies to the compact row while the queue slides in, following the system reduce-motion setting
-- In list mode the playlist button lights up its white chip (35 px at half opacity) with the cover's palette color, and the queue rows fade toward the bottom edge so the artwork backdrop shows through instead of a solid bar
+- In list mode the playlist button lights up its white chip (35 px at half opacity) with the cover's palette color
 - The inline queue's compact cover row now slides out smoothly with the list scroll, giving its space to the playlist header, which stays visible; the header band with the grabber, help and stop-all buttons no longer hides
 - The wide mini-player's queue button now expands the player with the playlist already open instead of opening a collapsed sheet
 - The fullscreen progress bar moved its times under the scale (elapsed left, total right), dropped the drag thumb, and the left label toggles to the remaining time on tap; its fills are now three non-overlapping segments — the full-width track, the played part and the buffered part that starts at the played point — on one fixed white-on-dark scale (played 0.55, buffered 0.30, track 0.2), so the alphas no longer stack
