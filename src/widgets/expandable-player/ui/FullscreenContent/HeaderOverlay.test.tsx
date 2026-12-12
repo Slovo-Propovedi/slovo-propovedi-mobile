@@ -1,27 +1,26 @@
-import { render, screen } from '@testing-library/react-native'
+import { fireEvent, render, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
-import {
-  COLORS,
-  INDENTS,
-  LightTheme,
-  PLAYER_ICON_ALPHA,
-  PLAYER_SIZES,
-  RADIUSES,
-  withAlpha,
-} from 'shared/ui/theme'
+import { COLORS, INDENTS, LightTheme, PLAYER_SIZES, RADIUSES, withAlpha } from 'shared/ui/theme'
 import { createStyles } from '../ExpandablePlayer/styles'
 import { HeaderOverlay } from './HeaderOverlay'
 
 const mockHelpProps: Array<{ iconSize?: number; tintColor?: unknown }> = []
+const mockOpenTours = jest.fn()
+const mockHelpLabel = 'Онбординг и помощь'
 
 jest.mock('features/onboarding', () => {
-  const { Text } = jest.requireActual('react-native')
+  const { createElement } = jest.requireActual('react')
+  const { Pressable, Text } = jest.requireActual('react-native')
 
   return {
     HelpHeaderButton: (props: { iconSize?: number; tintColor?: unknown }) => {
       mockHelpProps.push(props)
 
-      return <Text>help</Text>
+      return createElement(
+        Pressable,
+        { accessibilityLabel: mockHelpLabel, onPress: mockOpenTours },
+        createElement(Text, null, 'help'),
+      )
     },
   }
 })
@@ -30,7 +29,6 @@ jest.mock('./StopAllCachingButton', () => ({ StopAllCachingButton: () => null })
 const LEFT_INSET = 24
 const RIGHT_INSET = 36
 const TOP_INSET = 8
-const HELP_TEXT = 'help'
 const RETIRED_PLATE_LABEL = 'следующая проповедь'
 const GRABBER_WIDTH = 48
 const GRABBER_HEIGHT = 4
@@ -48,11 +46,11 @@ const renderOverlay = () =>
 
 describe('<HeaderOverlay> lateral safe-area insets', () => {
   test('pushes the help button in from the right safe area', async () => {
-    const { getByText } = await renderOverlay()
+    const { getByLabelText } = await renderOverlay()
 
-    const helpButton = getByText(HELP_TEXT).parent?.parent
+    const helpSlot = getByLabelText(mockHelpLabel).parent?.parent
 
-    expect(StyleSheet.flatten(helpButton?.props.style).right).toBe(RIGHT_INSET + INDENTS.medium)
+    expect(StyleSheet.flatten(helpSlot?.props.style).right).toBe(RIGHT_INSET + INDENTS.medium)
   })
 
   test('does not render the removed next-sermon plate', async () => {
@@ -76,7 +74,15 @@ describe('<HeaderOverlay> help chip', () => {
     expect(chipStyle.backgroundColor).toBe(FAVORITE_CHIP_FILL)
     expect(chipStyle.borderRadius).toBe(RADIUSES.round)
     expect(mockHelpProps[0]?.iconSize).toBe(PLAYER_SIZES.fullscreenSecondaryIconSize)
-    expect(mockHelpProps[0]?.tintColor).toBe(withAlpha(COLORS.white, PLAYER_ICON_ALPHA))
+    expect(mockHelpProps[0]?.tintColor).toBe(COLORS.white)
+  })
+
+  test('keeps the tour tap wired through the chip wrapper', async () => {
+    const { getByLabelText } = await renderOverlay()
+
+    fireEvent.press(getByLabelText(mockHelpLabel))
+
+    expect(mockOpenTours).toHaveBeenCalledTimes(1)
   })
 })
 

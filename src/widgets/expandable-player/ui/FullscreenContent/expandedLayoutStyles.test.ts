@@ -15,3 +15,11 @@ describe('fullscreen artwork square', () => {
     expect(getFullscreenArtworkSize(1000)).toBe(480)
   })
 })
+
+describe('fullscreen header stacking', () => {
+  test('lifts the header chrome above the middle area so its buttons stay tappable', () => {
+    const style = StyleSheet.flatten(expandedLayoutStyles.headerGroup)
+
+    expect(style?.zIndex).toBeGreaterThan(0)
+  })
+})

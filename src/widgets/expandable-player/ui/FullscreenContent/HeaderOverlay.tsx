@@ -2,7 +2,7 @@ import { View, type ViewStyle } from 'react-native'
 import Animated, { type AnimatedStyle } from 'react-native-reanimated'
 import { HelpHeaderButton } from 'features/onboarding'
 import { PlayerControlChip } from 'shared/ui/player-control-chip/PlayerControlChip'
-import { COLORS, PLAYER_ICON_ALPHA, PLAYER_SIZES, withAlpha } from 'shared/ui/theme'
+import { COLORS, PLAYER_SIZES } from 'shared/ui/theme'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { headerControlTop, HELP_BUTTON_RIGHT_OFFSET } from './expandedControlsStyles'
 import { GRABBER_TOP_OFFSET } from './grabberStyles'
@@ -37,8 +37,8 @@ export const HeaderOverlay = ({
         <PlayerControlChip variant='favorite'>
           <HelpHeaderButton
             scope='player'
+            tintColor={COLORS.white}
             iconSize={PLAYER_SIZES.fullscreenSecondaryIconSize}
-            tintColor={withAlpha(COLORS.white, PLAYER_ICON_ALPHA)}
           />
         </PlayerControlChip>
       </View>

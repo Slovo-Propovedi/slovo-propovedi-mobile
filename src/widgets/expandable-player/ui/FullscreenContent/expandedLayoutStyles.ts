@@ -70,9 +70,14 @@ export const expandedLayoutStyles = StyleSheet.create({
   },
 
   // Absolute wrapper of the header group, so its staged collapse opacity
-  // applies to every top-corner control at once.
+  // applies to every top-corner control at once. It must also out-rank the
+  // later middle-area sibling: without a stacking context here, that sibling's
+  // full-screen tap surface and edge seek zones covered the help button and
+  // swallowed its presses (the zIndex on the controls stays scoped to this
+  // group, so it could not lift them on its own).
   headerGroup: {
     ...StyleSheet.absoluteFill,
+    zIndex: 300,
   },
 
   spacer: {
