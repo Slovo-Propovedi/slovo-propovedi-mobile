@@ -1,46 +1,30 @@
 import { StyleSheet } from 'react-native'
 import { APP_MAX_CONTENT_WIDTH, playerTransportRow } from 'shared/ui/layout'
-import {
-  COLORS,
-  FONT_SIZES,
-  INDENTS,
-  PLAYER_ICON_ALPHA,
-  PLAYER_SIZES,
-  withAlpha,
-} from 'shared/ui/theme'
-import { PLAYLIST_TOGGLE_SIZE } from './playlistToggleStyles'
+import { COLORS, INDENTS, PLAYER_ICON_ALPHA, PLAYER_SIZES, withAlpha } from 'shared/ui/theme'
 
 // Base offsets of the edge controls. The applied safe-area inset is added on
 // top of these at render time, so the controls keep their visual rhythm while
 // moving clear of the landscape cutout/navigation bar.
-export const CLOSE_BUTTON_LEFT_OFFSET = INDENTS.medium
 export const HELP_BUTTON_RIGHT_OFFSET = INDENTS.medium
 export const STOP_ALL_BUTTON_RIGHT_OFFSET = INDENTS.medium + 48 + INDENTS.low
 
-// The three top-corner controls (close, help, stop-all) share one vertical
-// anchor, so the stop-all square never drifts from its neighbours.
+// Box of the playlist side control; the repeat toggle right beside it shares
+// this width so the actions row keeps one rhythm.
+const PLAYLIST_TOGGLE_SIZE = 50
+
+// The two top-corner controls (help, stop-all) share one vertical anchor, so
+// the stop-all square never drifts from its neighbour.
 export const headerControlTop = (topInset: number): number => topInset + INDENTS.low
 
 // Vertical breathing room between the transport trio and the actions row: a
 // noticeably wider gap than the old INDENTS.low (8), so the two rows read apart.
 export const PLAYER_ROWS_GAP = INDENTS.medium + INDENTS.lowest
 
+// The menu's three-dot glyph is optically heavier than the single-glyph icons,
+// so it renders one step below the uniform 25 to look the same size.
+const MENU_ICON_OPTICAL_SIZE = 21
+
 export const expandedControlsStyles = StyleSheet.create({
-  closeButton: {
-    alignItems: 'center',
-    height: 48,
-    justifyContent: 'center',
-    left: CLOSE_BUTTON_LEFT_OFFSET,
-    position: 'absolute',
-    width: 48,
-    zIndex: 300,
-  },
-
-  closeIcon: {
-    color: '#fff',
-    fontSize: FONT_SIZES.xxl * 0.8,
-  },
-
   controlIcon: {
     color: withAlpha(COLORS.white, PLAYER_ICON_ALPHA),
     fontSize: PLAYER_SIZES.fullscreenSecondaryIconSize,
@@ -96,7 +80,9 @@ export const expandedControlsStyles = StyleSheet.create({
     // Same translucent player white as the neighboring fullscreen controls;
     // the trigger must not read as disabled against the dark player backdrop.
     color: withAlpha(COLORS.white, PLAYER_ICON_ALPHA),
-    fontSize: PLAYER_SIZES.fullscreenSecondaryIconSize,
+    // The wide three-dot glyph carries more visual mass than the single-glyph
+    // icons, so it is set one optical step below the uniform 25 size.
+    fontSize: MENU_ICON_OPTICAL_SIZE,
   },
 
   sideControl: {

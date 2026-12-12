@@ -24,7 +24,6 @@ export const FullscreenBody = ({
   insets,
   onAddToPlaylist,
   onClosePlaylist,
-  onCollapse,
   onOpenDetails,
   onOpenSoundSettings,
   playlist,
@@ -39,7 +38,6 @@ export const FullscreenBody = ({
   insets: { left: number; right: number; top: number }
   onAddToPlaylist?: (sermon: AudioPlayerData) => void
   onClosePlaylist: () => void
-  onCollapse: () => void
   onOpenDetails: () => void
   onOpenSoundSettings: () => void
   playlist: PlaylistData
@@ -56,14 +54,7 @@ export const FullscreenBody = ({
 
   return (
     <Animated.View style={[styles.fullContainer, fullStyle]}>
-      <HeaderOverlay
-        styles={styles}
-        insets={insets}
-        style={headerStyle}
-        collapseOnPan={onCollapse}
-        collapseOnTap={onCollapse}
-        closePlaylistOnSwipe={onClosePlaylist}
-      />
+      <HeaderOverlay styles={styles} insets={insets} style={headerStyle} />
       <PlayerEdgeFades />
       <FullscreenMainArea
         audio={audio}

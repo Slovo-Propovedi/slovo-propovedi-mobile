@@ -327,7 +327,7 @@ describe('<PlayerControls>', () => {
     // Fullscreen uses its own enlarged buttonSize and playButtonSize regardless of the prop.
     // Literal tripwire on purpose: a tier change must be a deliberate, reviewed diff here.
     expect(glyphSizes(PREV_GLYPH)).toEqual([30])
-    expect(glyphSizes(PLAY_GLYPH)).toEqual([50])
+    expect(glyphSizes(PLAY_GLYPH)).toEqual([48])
     expect(glyphSizes(NEXT_GLYPH)).toEqual([30])
   })
 })

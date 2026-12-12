@@ -4,6 +4,7 @@ import { OnboardingTarget } from 'features/onboarding'
 import { useFavoriteSermon } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { IconButton } from 'shared/ui/icon-button'
+import { PlayerControlChip } from 'shared/ui/player-control-chip/PlayerControlChip'
 import { useTheme } from 'shared/ui/theme'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { favoriteButtonStyles } from './favoriteButtonStyles'
@@ -45,7 +46,7 @@ export const PlayerFavoriteButtons = ({
           onPress={toggleFavorite}
           accessibilityLabel={isFavorite ? REMOVE_FROM_FAVORITES_LABEL : ADD_TO_FAVORITES_LABEL}
           Icon={
-            <View style={favoriteButtonStyles.chip}>
+            <PlayerControlChip variant='favorite'>
               <Ionicons
                 name={isFavorite ? 'heart' : 'heart-outline'}
                 style={[
@@ -54,7 +55,7 @@ export const PlayerFavoriteButtons = ({
                   isFavorite && { color: currentTheme.primary },
                 ]}
               />
-            </View>
+            </PlayerControlChip>
           }
         />
       </OnboardingTarget>
@@ -63,12 +64,12 @@ export const PlayerFavoriteButtons = ({
           onPress={() => onAddToPlaylist?.(audio)}
           accessibilityLabel={ADD_TO_PLAYLIST_LABEL}
           Icon={
-            <View style={favoriteButtonStyles.chip}>
+            <PlayerControlChip variant='favorite'>
               <Ionicons
                 name='add-circle-outline'
                 style={[styles.menuIcon, favoriteButtonStyles.icon]}
               />
-            </View>
+            </PlayerControlChip>
           }
         />
       </OnboardingTarget>

@@ -1,5 +1,5 @@
 import { createCtx } from '@reatom/framework'
-import { act, fireEvent, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { useState } from 'react'
 import { StyleSheet } from 'react-native'
 import { onboardingTargetRectsAtom, onboardingTourAtom } from 'features/onboarding'
@@ -8,7 +8,7 @@ import { myPlaylistsAtom } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { mockMeasureInWindow } from 'shared/mocks/measure'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
-import { COLORS, PLAYER_ICON_ALPHA, withAlpha } from 'shared/ui/theme'
+import { COLORS, PLAYER_CHIP, PLAYER_ICON_ALPHA, withAlpha } from 'shared/ui/theme'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { expandedControlsStyles } from './expandedControlsStyles'
 import { PlayerMenuAnchor } from './PlayerMenuAnchor'
@@ -118,6 +118,12 @@ const CANDIDATE_ID = 'candidate-playlist'
 const CANDIDATE_TITLE = 'Другой плейлист'
 const TARGET_ID = 'player-fullscreen.menu'
 const RECT = { height: 4, width: 3, x: 1, y: 2 }
+const CONTROL_CHIP_FILL = withAlpha(PLAYER_CHIP.white, PLAYER_CHIP.activeAlpha)
+
+const paintedChips = () =>
+  screen.root?.queryAll(
+    node => StyleSheet.flatten(node.props.style)?.backgroundColor === CONTROL_CHIP_FILL,
+  ) ?? []
 
 const MOCK_AUDIO: AudioPlayerData = {
   artist: 'Author',
@@ -357,5 +363,19 @@ describe('<PlayerMenuAnchor> menu icon', () => {
 
     expect(menuIcon?.color).toBe(controlIcon?.color)
     expect(menuIcon?.color).toBe(withAlpha(COLORS.white, PLAYER_ICON_ALPHA))
+  })
+})
+
+describe('<PlayerMenuAnchor> open-state circle', () => {
+  test('paints the circle only while the menu is open', async () => {
+    await renderWithProviders(<Harness />)
+
+    expect(paintedChips()).toHaveLength(0)
+
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText(MENU_BUTTON_LABEL))
+    })
+
+    expect(paintedChips()).toHaveLength(1)
   })
 })

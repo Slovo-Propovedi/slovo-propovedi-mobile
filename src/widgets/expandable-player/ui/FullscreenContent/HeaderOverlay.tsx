@@ -1,82 +1,32 @@
-import { Entypo } from '@expo/vector-icons'
 import { View, type ViewStyle } from 'react-native'
-import { Gesture, GestureDetector } from 'react-native-gesture-handler'
-import Animated, { type AnimatedStyle, useSharedValue } from 'react-native-reanimated'
-import { scheduleOnRN } from 'react-native-worklets'
+import Animated, { type AnimatedStyle } from 'react-native-reanimated'
 import { HelpHeaderButton } from 'features/onboarding'
-import { IconButton } from 'shared/ui/icon-button'
 import { COLORS } from 'shared/ui/theme'
 import { type createStyles } from '../ExpandablePlayer/styles'
-import {
-  CLOSE_BUTTON_LEFT_OFFSET,
-  headerControlTop,
-  HELP_BUTTON_RIGHT_OFFSET,
-} from './expandedControlsStyles'
+import { headerControlTop, HELP_BUTTON_RIGHT_OFFSET } from './expandedControlsStyles'
+import { GRABBER_TOP_OFFSET } from './grabberStyles'
 import { StopAllCachingButton } from './StopAllCachingButton'
 
+// The close chevron is gone: collapse is driven by the surface-wide pan
+// (ContainerView), the hardware-back cascade and Escape. The header keeps the
+// help/tours button, the stop-all control and a purely visual grabber.
 export const HeaderOverlay = ({
-  closePlaylistOnSwipe,
-  collapseOnPan,
-  collapseOnTap,
   insets,
   style,
   styles,
 }: {
-  closePlaylistOnSwipe: () => void
-  collapseOnPan: () => void
-  collapseOnTap: () => void
   insets: { left: number; right: number; top: number }
   /** Staged collapse opacity of the whole header group. */
   style?: AnimatedStyle<ViewStyle>
   styles: ReturnType<typeof createStyles>
 }) => {
-  const isPanActive = useSharedValue(false)
   const insetsTop = headerControlTop(insets.top)
-
-  const markPanActive = () => {
-    isPanActive.value = true
-  }
-
-  const markPanInactive = () => {
-    isPanActive.value = false
-  }
-
-  const closePanGesture = Gesture.Pan()
-    .activeOffsetY(15)
-    .hitSlop(4)
-    .onStart(() => {
-      'worklet'
-      scheduleOnRN(markPanActive)
-      scheduleOnRN(closePlaylistOnSwipe)
-    })
-    .onEnd(event => {
-      'worklet'
-      if (event.velocityY > 300 || event.translationY > 100) scheduleOnRN(collapseOnPan)
-      scheduleOnRN(markPanInactive)
-    })
-    .onFinalize(() => {
-      'worklet'
-      scheduleOnRN(markPanInactive)
-    })
 
   return (
     <Animated.View pointerEvents='box-none' style={[styles.headerGroup, style]}>
-      <GestureDetector gesture={closePanGesture}>
-        <IconButton
-          accessibilityLabel='Свернуть плеер'
-          Icon={<Entypo name='chevron-down' style={styles.closeIcon} />}
-          style={[
-            styles.closeButton,
-            { left: insets.left + CLOSE_BUTTON_LEFT_OFFSET, top: insetsTop },
-          ]}
-          onPress={() => {
-            // Pan activation marks the shared value; onPress checks it so a pointer-up after a
-            // drag never collapses the player (web RNGH does not cancel Pressable press)
-            if (isPanActive.value) return
-            collapseOnTap()
-          }}
-        />
-      </GestureDetector>
+      <View style={[styles.grabberAnchor, { top: insets.top + GRABBER_TOP_OFFSET }]}>
+        <View style={styles.grabber} />
+      </View>
       <View
         style={[
           styles.helpButton,

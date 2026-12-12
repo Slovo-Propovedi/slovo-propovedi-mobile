@@ -3,6 +3,7 @@ import { useAction, useAtom } from '@reatom/npm-react'
 import { useCallback } from 'react'
 import { type PressableProps, type StyleProp, StyleSheet, type ViewStyle } from 'react-native'
 import { IconButton } from 'shared/ui/icon-button'
+import { PlayerControlChip } from 'shared/ui/player-control-chip/PlayerControlChip'
 import { PLAYER_SIZES, useTheme } from 'shared/ui/theme'
 import { applyRepeatMode } from '../lib/applyRepeatMode'
 import { type RepeatMode, repeatModeAtom, setRepeatModeAction } from '../model'
@@ -44,6 +45,7 @@ const getRepeatLabel = (mode: RepeatMode): string => {
 export const PlayerRepeatToggle = ({
   hitSlop,
   inactiveColor = REPEAT_INACTIVE_COLOR,
+  showActiveCircle = false,
   size = PLAYER_SIZES.fullscreenSecondaryIconSize,
   style,
 }: {
@@ -51,6 +53,8 @@ export const PlayerRepeatToggle = ({
   hitSlop?: PressableProps['hitSlop']
   /** Tint of the "off" glyph; active modes keep the theme accent. */
   inactiveColor?: string
+  /** Fullscreen only: paint the chip circle while a repeat mode is on. */
+  showActiveCircle?: boolean
   /** Glyph size; defaults to the uniform fullscreen secondary icon size. */
   size?: number
   style?: StyleProp<ViewStyle>
@@ -68,6 +72,9 @@ export const PlayerRepeatToggle = ({
   }, [repeatMode, setRepeatMode])
 
   const iconConfig = getRepeatIcon(repeatMode, currentTheme.primary, inactiveColor)
+  const icon = (
+    <MaterialCommunityIcons size={size} name={iconConfig.name} color={iconConfig.color} />
+  )
 
   return (
     <IconButton
@@ -75,7 +82,13 @@ export const PlayerRepeatToggle = ({
       onPress={handlePress}
       style={[styles.container, style]}
       accessibilityLabel={getRepeatLabel(repeatMode)}
-      Icon={<MaterialCommunityIcons size={size} name={iconConfig.name} color={iconConfig.color} />}
+      Icon={
+        showActiveCircle ? (
+          <PlayerControlChip visible={repeatMode !== 'off'}>{icon}</PlayerControlChip>
+        ) : (
+          icon
+        )
+      }
     />
   )
 }

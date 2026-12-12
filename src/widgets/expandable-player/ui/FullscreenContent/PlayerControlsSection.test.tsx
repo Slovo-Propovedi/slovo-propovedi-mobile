@@ -28,8 +28,9 @@ const BACK_TO_COVER_LABEL = 'Показать обложку'
 const COVER_PRIMARY = '#445566'
 const DARKENED_COVER_PRIMARY = '#33404d'
 const PLAYER_ICON_WHITE = withAlpha(COLORS.white, PLAYER_ICON_ALPHA)
-// The active toggle's visible circle wraps the 25 glyph like the favorites chips.
-const ACTIVE_CIRCLE_SIZE = 31
+// The control chips wrap the 25 glyph with a 5dp pad per side (favorites use
+// the smaller 3dp-pad variant).
+const ACTIVE_CIRCLE_SIZE = 35
 const ACTIVE_CIRCLE_FILL = withAlpha('#ffffff', 0.5)
 
 jest.mock('shared/model/info-dialog', () => ({ showInfo: jest.fn() }))

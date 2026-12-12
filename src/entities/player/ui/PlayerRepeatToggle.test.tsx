@@ -1,5 +1,8 @@
+import { act, screen } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
 import { renderWithProviders } from 'shared/mocks'
-import { PLAYER_SIZES } from 'shared/ui/theme'
+import { PLAYER_CHIP, PLAYER_SIZES, withAlpha } from 'shared/ui/theme'
+import { repeatModeAtom } from '../model'
 import { PlayerRepeatToggle } from './PlayerRepeatToggle'
 
 const mockRepeatIconSpy = jest.fn()
@@ -24,6 +27,12 @@ const OFF_LABEL = 'Повтор: выключен'
 const DEFAULT_INACTIVE_COLOR = '#9ca3af'
 const EXPLICIT_INACTIVE_COLOR = '#123456'
 const WIDE_ICON_SIZE = 18
+const CONTROL_CHIP_FILL = withAlpha(PLAYER_CHIP.white, PLAYER_CHIP.activeAlpha)
+
+const paintedChips = () =>
+  screen.root?.queryAll(
+    node => StyleSheet.flatten(node.props.style)?.backgroundColor === CONTROL_CHIP_FILL,
+  ) ?? []
 
 describe('<PlayerRepeatToggle>', () => {
   beforeEach(() => {
@@ -61,5 +70,27 @@ describe('<PlayerRepeatToggle>', () => {
     expect(mockRepeatIconSpy).toHaveBeenLastCalledWith(
       expect.objectContaining({ size: WIDE_ICON_SIZE }),
     )
+  })
+
+  test('paints the active circle only while repeat mode is on', async () => {
+    const { ctx } = await renderWithProviders(<PlayerRepeatToggle showActiveCircle />)
+
+    expect(paintedChips()).toHaveLength(0)
+
+    await act(async () => {
+      repeatModeAtom(ctx, 'queue')
+    })
+
+    expect(paintedChips()).toHaveLength(1)
+  })
+
+  test('keeps the toggle bare outside the fullscreen variant', async () => {
+    const { ctx } = await renderWithProviders(<PlayerRepeatToggle />)
+
+    await act(async () => {
+      repeatModeAtom(ctx, 'queue')
+    })
+
+    expect(paintedChips()).toHaveLength(0)
   })
 })

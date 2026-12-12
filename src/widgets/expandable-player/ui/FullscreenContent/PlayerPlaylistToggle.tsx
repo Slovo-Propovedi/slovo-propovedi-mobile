@@ -1,12 +1,11 @@
 import { Entypo } from '@expo/vector-icons'
-import { View } from 'react-native'
 import { OnboardingTarget } from 'features/onboarding'
 import { IconButton } from 'shared/ui/icon-button'
+import { PlayerControlChip } from 'shared/ui/player-control-chip/PlayerControlChip'
 import { darkenHex } from '../../lib/darkenHex'
 import { showNoPlaylistInfo } from '../../lib/noPlaylistInfo'
 import { useRestrictedCursor } from '../../lib/useRestrictedCursor'
 import { type createStyles } from '../ExpandablePlayer/styles'
-import { playlistToggleStyles } from './playlistToggleStyles'
 
 const OPEN_PLAYLIST_LABEL = 'Открыть плейлист'
 const BACK_TO_COVER_LABEL = 'Показать обложку'
@@ -49,7 +48,7 @@ export const PlayerPlaylistToggle = ({
         onPress={canOpenPlaylist ? onOpenPlaylist : showNoPlaylistInfo}
         accessibilityState={canOpenPlaylist ? undefined : { disabled: true }}
         Icon={
-          <View style={[playlistToggleStyles.chip, isPlaylistOpen && playlistToggleStyles.active]}>
+          <PlayerControlChip visible={isPlaylistOpen}>
             <Entypo
               name='list'
               style={[
@@ -58,7 +57,7 @@ export const PlayerPlaylistToggle = ({
                 !canOpenPlaylist && styles.controlIconDisabled,
               ]}
             />
-          </View>
+          </PlayerControlChip>
         }
       />
     </OnboardingTarget>

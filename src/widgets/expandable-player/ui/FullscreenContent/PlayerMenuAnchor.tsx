@@ -6,6 +6,7 @@ import { type TrackCacheVisualState } from 'entities/offline-cache'
 import { type AudioPlayerData } from 'entities/sermon'
 import { SermonShareModal } from 'shared/ui'
 import { IconButton } from 'shared/ui/icon-button'
+import { PlayerControlChip } from 'shared/ui/player-control-chip/PlayerControlChip'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { PlayerMenu } from '../PlayerMenu/PlayerMenu'
 import { usePlaylistRemoval } from './usePlaylistRemoval'
@@ -56,7 +57,11 @@ export const PlayerMenuAnchor = ({
           onPress={handleOpenMenu}
           style={styles.menuButton}
           accessibilityLabel={MENU_LABEL}
-          Icon={<Entypo style={styles.menuIcon} name='dots-three-horizontal' />}
+          Icon={
+            <PlayerControlChip visible={showMenu}>
+              <Entypo style={styles.menuIcon} name='dots-three-horizontal' />
+            </PlayerControlChip>
+          }
         />
       </OnboardingTarget>
       {showMenu && (

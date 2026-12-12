@@ -5,6 +5,7 @@ import { expandedDescriptionStyles } from './expandedDescriptionStyles'
 import { expandedLayoutStyles } from './expandedLayoutStyles'
 import { expandedProgressStyles } from './expandedProgressStyles'
 import { expandedTrackStyles } from './expandedTrackStyles'
+import { grabberStyles } from './grabberStyles'
 
 export const createExpandedStyles = (_theme: ThemeColors) => ({
   ...expandedBoundaryHintStyles,
@@ -13,4 +14,5 @@ export const createExpandedStyles = (_theme: ThemeColors) => ({
   ...expandedLayoutStyles,
   ...expandedProgressStyles,
   ...expandedTrackStyles,
+  ...grabberStyles,
 })

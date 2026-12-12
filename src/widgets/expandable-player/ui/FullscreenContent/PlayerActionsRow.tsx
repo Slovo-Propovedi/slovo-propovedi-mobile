@@ -66,6 +66,7 @@ export const PlayerActionsRow = ({
     <View style={playerTransportSlot('side')}>
       <OnboardingTarget id='player-fullscreen.repeat'>
         <PlayerRepeatToggle
+          showActiveCircle
           style={styles.sideControl}
           inactiveColor={withAlpha(COLORS.white, PLAYER_ICON_ALPHA)}
         />

@@ -1,6 +1,6 @@
-import { render } from '@testing-library/react-native'
+import { render, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
-import { INDENTS, LightTheme } from 'shared/ui/theme'
+import { COLORS, INDENTS, LightTheme, RADIUSES, withAlpha } from 'shared/ui/theme'
 import { createStyles } from '../ExpandablePlayer/styles'
 import { HeaderOverlay } from './HeaderOverlay'
 
@@ -13,28 +13,27 @@ jest.mock('./StopAllCachingButton', () => ({ StopAllCachingButton: () => null })
 
 const LEFT_INSET = 24
 const RIGHT_INSET = 36
+const TOP_INSET = 8
 const CLOSE_LABEL = 'Свернуть плеер'
 const HELP_TEXT = 'help'
 const RETIRED_PLATE_LABEL = 'следующая проповедь'
+const GRABBER_WIDTH = 48
+const GRABBER_HEIGHT = 4
+const GRABBER_FILL = withAlpha(COLORS.white, 0.5)
 
 const renderOverlay = () =>
   render(
     <HeaderOverlay
-      collapseOnPan={jest.fn()}
-      collapseOnTap={jest.fn()}
-      closePlaylistOnSwipe={jest.fn()}
       styles={createStyles(LightTheme)}
-      insets={{ left: LEFT_INSET, right: RIGHT_INSET, top: 0 }}
+      insets={{ left: LEFT_INSET, right: RIGHT_INSET, top: TOP_INSET }}
     />,
   )
 
 describe('<HeaderOverlay> lateral safe-area insets', () => {
-  test('pushes the close button in from the left safe area', async () => {
-    const { getByLabelText } = await renderOverlay()
+  test('no longer renders the close chevron', async () => {
+    const { queryByLabelText } = await renderOverlay()
 
-    const closeButton = getByLabelText(CLOSE_LABEL)
-
-    expect(StyleSheet.flatten(closeButton.props.style).left).toBe(LEFT_INSET + INDENTS.medium)
+    expect(queryByLabelText(CLOSE_LABEL)).toBeNull()
   })
 
   test('pushes the help button in from the right safe area', async () => {
@@ -49,5 +48,26 @@ describe('<HeaderOverlay> lateral safe-area insets', () => {
     const { queryByText } = await renderOverlay()
 
     expect(queryByText(RETIRED_PLATE_LABEL)).toBeNull()
+  })
+})
+
+describe('<HeaderOverlay> grabber', () => {
+  test('paints a centered visual pill just under the top inset', async () => {
+    await renderOverlay()
+
+    const pill = screen.root?.queryAll(node => {
+      const style = StyleSheet.flatten(node.props.style)
+
+      return style?.width === GRABBER_WIDTH && style?.height === GRABBER_HEIGHT
+    })[0]
+    const style = StyleSheet.flatten(pill?.props.style)
+    const anchorStyle = StyleSheet.flatten(pill?.parent?.props.style)
+
+    expect(pill).toBeTruthy()
+    expect(style.backgroundColor).toBe(GRABBER_FILL)
+    expect(style.borderRadius).toBe(RADIUSES.round)
+    expect(anchorStyle.top).toBe(TOP_INSET + INDENTS.lowest)
+    expect(anchorStyle.alignItems).toBe('center')
+    expect(anchorStyle.pointerEvents).toBe('none')
   })
 })

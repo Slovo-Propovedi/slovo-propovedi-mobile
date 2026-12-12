@@ -68,7 +68,7 @@ describe('<PlayerControlsRow> layout', () => {
     expect(row).toBeTruthy()
     expect(style?.paddingLeft).toBeUndefined()
     expect(style?.paddingRight).toBeUndefined()
-    expect(SECTION_GUTTER).toBe(INDENTS.high)
+    expect(SECTION_GUTTER).toBe(INDENTS.highest)
   })
 
   test('registers only the transport target', async () => {

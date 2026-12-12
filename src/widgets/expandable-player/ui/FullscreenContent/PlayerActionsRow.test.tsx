@@ -8,7 +8,7 @@ import { COLORS, LightTheme, PLAYER_ICON_ALPHA, withAlpha } from 'shared/ui/them
 import { createStyles } from '../ExpandablePlayer/styles'
 import { PlayerActionsRow } from './PlayerActionsRow'
 
-const mockRepeatProps: Array<{ inactiveColor?: string }> = []
+const mockRepeatProps: Array<{ inactiveColor?: string; showActiveCircle?: boolean }> = []
 const mockMenuProps: Array<{ onboardingTargetId?: string }> = []
 const mockTargets: string[] = []
 
@@ -24,7 +24,7 @@ jest.mock('entities/player', () => {
   const { Text } = jest.requireActual('react-native')
 
   return {
-    PlayerRepeatToggle: (props: { inactiveColor?: string }) => {
+    PlayerRepeatToggle: (props: { inactiveColor?: string; showActiveCircle?: boolean }) => {
       mockRepeatProps.push(props)
 
       return <Text>repeat</Text>
@@ -190,6 +190,12 @@ describe('<PlayerActionsRow>', () => {
     await renderRow()
 
     expect(mockRepeatProps[0]?.inactiveColor).toBe(PLAYER_ICON_WHITE)
+  })
+
+  test('asks repeat for its active-state circle', async () => {
+    await renderRow()
+
+    expect(mockRepeatProps[0]?.showActiveCircle).toBe(true)
   })
 
   test('keeps the back-to-cover state in list mode', async () => {
