@@ -3,14 +3,13 @@ import { type FlatList } from 'react-native'
 import { type PlaylistData } from 'entities/playlist'
 import { type SermonData } from 'entities/sermon'
 import { renderHookWithProviders } from 'shared/mocks/renderWithProviders'
-import { INDENTS, MIN_TOUCH_TARGET } from 'shared/ui/theme'
-import { PLAYLIST_INLINE_TOP_FADE } from './PlaylistInlineView.styles'
+import { PLAYLIST_INLINE_STICKY_BAND_HEIGHT } from './PlaylistInlineView.styles'
 import { type QueueItem } from './playlistQueueData'
 import { usePlaylistInlineScroll } from './usePlaylistInlineScroll'
 
-// The current row must clear both the pinned band and the top-edge fade zone:
-// the scroll offset is the band plus the fade, so the row lands fully opaque.
-const CURRENT_ROW_VIEW_OFFSET = MIN_TOUCH_TARGET + INDENTS.low + PLAYLIST_INLINE_TOP_FADE
+// The current row only has to clear the pinned band: the band hard-clips rows
+// with its opaque backdrop copy, so the row lands fully visible below it.
+const CURRENT_ROW_VIEW_OFFSET = PLAYLIST_INLINE_STICKY_BAND_HEIGHT
 
 const mockScrollToIndex = jest.fn()
 const mockScrollToOffset = jest.fn()
@@ -74,8 +73,8 @@ describe('usePlaylistInlineScroll', () => {
     await fireNudge()
 
     expect(mockScrollToIndex).toHaveBeenCalledTimes(1)
-    // Data index includes the leading sticky header cell; the offset keeps the
-    // row clear of the pinned band and its fade zone.
+    // Data index includes the leading sticky header cell; the offset lands the
+    // row at the pinned band's bottom edge, fully visible.
     expect(mockScrollToIndex).toHaveBeenCalledWith({
       animated: false,
       index: 11,

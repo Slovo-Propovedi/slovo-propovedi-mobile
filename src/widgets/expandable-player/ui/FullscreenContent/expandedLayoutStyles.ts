@@ -31,13 +31,6 @@ export const expandedLayoutStyles = StyleSheet.create({
     ...StyleSheet.absoluteFill,
   },
 
-  // Dim layer over the solid artwork-derived background; keeps the header and
-  // controls readable without hiding the artwork hue.
-  backgroundScrim: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0, 0, 0, 0.3)',
-  },
-
   bottomContentContainer: {
     paddingBottom: INDENTS.high * 2,
     paddingHorizontal: INDENTS.medium,

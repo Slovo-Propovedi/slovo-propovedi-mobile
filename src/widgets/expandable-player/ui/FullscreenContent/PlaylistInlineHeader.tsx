@@ -8,10 +8,11 @@ import { playlistInlineStyles } from './PlaylistInlineView.styles'
 /**
  * Header of the inline queue: the playlist title (sheet-style bold) plus the
  * injected playlist menu slot, threaded from the app through the widget. The
- * surrounding view owns the sticky cell's opaque `surface` background and the
- * morph enter pose, so this row lays out the title and the menu in the theme's
- * text tokens: the band is surface-colored in both themes, so a fixed white
- * title would vanish on the light surface.
+ * surrounding sticky cell (`PlaylistInlineStickyBand`) carries the opaque
+ * backdrop copy and the morph enter pose; this row only lays out the title and
+ * the menu in the theme's text tokens. The band shows the player backdrop, so a
+ * fixed white title would depend on the artwork; the theme token keeps it
+ * readable on both themes.
  * @param root0 - Header props.
  * @param root0.playlist - Queue supplying the title.
  * @param root0.playlistMenuComponent - Injected header menu (e.g. PlaylistSheetMenu).

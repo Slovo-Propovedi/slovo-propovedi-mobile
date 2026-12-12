@@ -4,7 +4,7 @@ Link plays; gray btn; spinner
 
 Cache on play; right-click; duck
 
-Playlist in player; clear band; row fade; swipe scrolls
+Playlist in player; clear band; under header; swipe scrolls
 
 Queue btn; admin lift
 

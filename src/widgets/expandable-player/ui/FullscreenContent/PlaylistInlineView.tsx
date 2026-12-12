@@ -1,6 +1,6 @@
-import { memo, useEffect } from 'react'
+import { memo, useLayoutEffect } from 'react'
 import { View, type ViewStyle } from 'react-native'
-import Animated, {
+import {
   type AnimatedStyle,
   type SharedValue,
   useAnimatedStyle,
@@ -13,8 +13,8 @@ import { type PlaylistMenuSlot } from '../../model/PlaylistMenuSlot'
 import { type MorphSlotProps } from '../../model/useMorphSlots'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { CompactPlaylistCoverRow } from './CompactPlaylistCoverRow'
-import { PlaylistInlineHeader } from './PlaylistInlineHeader'
 import { PlaylistInlineList } from './PlaylistInlineList'
+import { PlaylistInlineStickyBand } from './PlaylistInlineStickyBand'
 import { playlistInlineRoot, playlistInlineStyles } from './PlaylistInlineView.styles'
 
 /**
@@ -23,8 +23,8 @@ import { playlistInlineRoot, playlistInlineStyles } from './PlaylistInlineView.s
  * that pins at the panel edge, so one native scroll offset drives everything:
  * the rows, the compact cover and the artwork never receive a second transform.
  * The clip area clips the scrolling content at that same panel edge. The pinned
- * band paints no background; queue rows dissolve under it in a top-edge fade, so
- * nothing ever shows through the transparent header.
+ * band paints no flat fill: it hosts an opaque copy of the player backdrop, so
+ * queue rows hard-clip under the header while the band reads as transparent.
  */
 export const PlaylistInlineView = memo(
   ({
@@ -64,8 +64,9 @@ export const PlaylistInlineView = memo(
     })
 
     // Each open remounts the list at the top; clear the shared offset so a
-    // close-from-scrolled hand-off to the morph layer starts honestly.
-    useEffect(() => {
+    // close-from-scrolled hand-off to the morph layer starts honestly. Pre-paint
+    // so the band copy cannot evaluate one frame against a stale offset.
+    useLayoutEffect(() => {
       scrollY.value = 0
     }, [scrollY])
 
@@ -80,12 +81,14 @@ export const PlaylistInlineView = memo(
             isListSettled={!isMorphing}
             onAddToPlaylist={onAddToPlaylist}
             stickyHeader={
-              <Animated.View style={enterStyle}>
-                <PlaylistInlineHeader
-                  playlist={playlist}
-                  playlistMenuComponent={playlistMenuComponent}
-                />
-              </Animated.View>
+              <PlaylistInlineStickyBand
+                insets={insets}
+                scrollY={scrollY}
+                blurhash={blurhash}
+                playlist={playlist}
+                enterStyle={enterStyle}
+                playlistMenuComponent={playlistMenuComponent}
+              />
             }
             listHeader={
               <CompactPlaylistCoverRow

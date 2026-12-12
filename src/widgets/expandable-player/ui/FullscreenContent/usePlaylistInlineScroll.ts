@@ -3,18 +3,16 @@ import { type FlatList } from 'react-native'
 import { type PlaylistData } from 'entities/playlist'
 import { createScrollScheduler } from '../PlaylistBottomSheet/scrollScheduler'
 import { isOffsetNegligible } from './isOffsetNegligible'
-import {
-  PLAYLIST_INLINE_STICKY_BAND_HEIGHT,
-  PLAYLIST_INLINE_TOP_FADE,
-} from './PlaylistInlineView.styles'
+import { PLAYLIST_INLINE_STICKY_BAND_HEIGHT } from './PlaylistInlineView.styles'
 import { QUEUE_HEADER_ITEMS, type QueueItem } from './playlistQueueData'
 
 const MAX_SCROLL_RETRIES = 6
 const RETRY_BASE_DELAY_MS = 100
 
-// The current row has to clear the pinned band AND its top-edge fade: at this
-// offset the row's top lands exactly where the fade reaches full opacity.
-const CURRENT_ROW_VIEW_OFFSET = PLAYLIST_INLINE_STICKY_BAND_HEIGHT + PLAYLIST_INLINE_TOP_FADE
+// The current row only has to clear the pinned band: the band's opaque backdrop
+// copy hard-clips rows under it, so a row landing at its bottom edge is fully
+// visible.
+const CURRENT_ROW_VIEW_OFFSET = PLAYLIST_INLINE_STICKY_BAND_HEIGHT
 
 interface UsePlaylistInlineScrollParams {
   currentAudioId: string | undefined
@@ -84,8 +82,8 @@ export const usePlaylistInlineScroll = ({
       listRef.current?.scrollToIndex({
         animated: false,
         index: index + QUEUE_HEADER_ITEMS,
-        // Keep the target row fully visible below the pinned transparent band and
-        // its fade zone instead of dissolving right under it.
+        // Keep the target row fully visible below the pinned band instead of
+        // landing it under the band's hard clip.
         viewOffset: CURRENT_ROW_VIEW_OFFSET,
         viewPosition: 0,
       })

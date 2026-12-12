@@ -7,6 +7,7 @@ import { type AudioPlayerData, type SermonData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { LightTheme } from 'shared/ui/theme'
 import { ThemeContext } from 'shared/ui/theme/ThemeContext/themeContext'
+import { BlurhashBackground } from '../ExpandablePlayer/BlurhashBackground'
 import { createStyles } from '../ExpandablePlayer/styles'
 import { playerLateralGutter } from './playerLateralGutter'
 import { PlaylistInlineList } from './PlaylistInlineList'
@@ -14,6 +15,14 @@ import { PlaylistInlineView } from './PlaylistInlineView'
 
 jest.mock('expo-router', () => ({
   useNavigation: () => ({ addListener: jest.fn() }),
+}))
+
+jest.mock('../ExpandablePlayer/BlurhashBackground', () => ({
+  BlurhashBackground: jest.fn(() => null),
+}))
+
+jest.mock('./PlayerTopGradient', () => ({
+  PlayerTopGradient: () => null,
 }))
 
 jest.mock('./CompactPlaylistCoverRow', () => {
@@ -46,6 +55,7 @@ interface PlaylistDataArgs {
 }
 
 const COMPACT_ROW_TEXT = 'compact-cover-row'
+const BLURHASH = 'LEHV6nWB2yk8pyo0adR*.7kCMdnj'
 
 const AUDIO: AudioPlayerData = {
   artist: 'Автор',
@@ -108,10 +118,10 @@ const ViewHarness = ({
     <ThemeContext.Provider value={LIGHT_THEME_VALUE}>
       <PlaylistInlineView
         audio={AUDIO}
-        blurhash={null}
         insets={INSETS}
         styles={STYLES}
         scrollY={scrollY}
+        blurhash={BLURHASH}
         playlist={PLAYLIST}
         isMorphing={isMorphing}
         onAddToPlaylist={jest.fn()}
@@ -214,9 +224,18 @@ describe('<PlaylistInlineView>', () => {
     const stickyShell = headerRow?.parent
     const background = StyleSheet.flatten(stickyShell?.props.style)?.backgroundColor
 
-    // The band is transparent: rows fade out below it (top-edge fade), so the
-    // player backdrop shows through instead of a dark rectangle.
+    // The band paints no flat rectangle: its opaque window is a copy of the
+    // player backdrop, so rows hard-clip under it while it reads as transparent.
     expect(background).toBeUndefined()
+  })
+
+  test('feeds the pinned band the same backdrop props as the player background', async () => {
+    await renderView()
+
+    expect(jest.mocked(BlurhashBackground).mock.calls[0]?.[0]).toEqual({
+      blurhash: BLURHASH,
+      fallbackColor: LightTheme.surface,
+    })
   })
 
   test('tints the pinned band title with the theme text token', async () => {

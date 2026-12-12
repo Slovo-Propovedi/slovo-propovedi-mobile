@@ -1,13 +1,12 @@
 import { StatusBar } from 'expo-status-bar'
-import { View } from 'react-native'
 import { GestureDetector } from 'react-native-gesture-handler'
 import Animated, { useAnimatedStyle } from 'react-native-reanimated'
 import { getEffectiveKeyboardLift, keyboardBottomInsetSv } from 'shared/ui/layout'
 import { resolveArtworkBlurhash } from '../../lib/resolveArtworkBlurhash'
 import { useFullscreenContentMount } from '../../model/useFullscreenContentMount'
 import { FullscreenContent } from '../FullscreenContent/FullscreenContent'
-import { BlurhashBackground } from './BlurhashBackground'
 import { type ContainerViewProps } from './ContainerViewProps'
+import { PlayerBackdropSurface } from './PlayerBackdropSurface'
 
 export const ContainerView = ({
   audio,
@@ -82,11 +81,10 @@ export const ContainerView = ({
           {/* Blurhash artwork layer (theme surface when no hash); fades in over the
               surface. The playlist hash covers sermons whose own hash is absent,
               so the first frame paints artwork instead of grey. */}
-          <BlurhashBackground
+          <PlayerBackdropSurface
             fallbackColor={currentTheme.surface}
             blurhash={resolveArtworkBlurhash(audio, playlist)}
           />
-          <View pointerEvents='none' style={styles.backgroundScrim} />
         </Animated.View>
         {expanded && <StatusBar style='light' />}
         {isFullscreenContentMounted && (
