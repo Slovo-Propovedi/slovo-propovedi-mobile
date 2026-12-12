@@ -21,3 +21,5 @@
 Отступ 32; 48/30; чипы; меню 21; граббер
 
 Текст влево; чип/тап «?»; белое меню; обложка под шапку
+
+Полный список изменений: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-mobile/src/branch/main/CHANGELOG.md
