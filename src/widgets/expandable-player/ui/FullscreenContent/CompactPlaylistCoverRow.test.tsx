@@ -6,7 +6,10 @@ import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { COLORS, FONT_SIZES, LightTheme, PLAYER_SUBTITLE_ALPHA, withAlpha } from 'shared/ui/theme'
 import { createStyles } from '../ExpandablePlayer/styles'
 import { CompactPlaylistCoverRow } from './CompactPlaylistCoverRow'
-import { PLAYLIST_COMPACT_COVER_SIZE } from './PlaylistInlineView.styles'
+import {
+  PLAYLIST_COMPACT_COVER_SIZE,
+  PLAYLIST_INLINE_COVER_BLOCK_HEIGHT,
+} from './PlaylistInlineView.styles'
 
 jest.mock('expo-router', () => ({
   useNavigation: () => ({ addListener: jest.fn() }),
@@ -79,6 +82,22 @@ const renderRow = (showArtwork = false) =>
 const titleProps = () => mockMovingTextProps.find(props => props.text === AUDIO.title)
 const subtitleProps = () => mockMovingTextProps.find(props => props.text === PLAYLIST.title)
 
+const findCompactRow = () =>
+  screen.root?.queryAll(node => {
+    const style = StyleSheet.flatten(node.props.style)
+
+    return style?.flexDirection === 'row' && style?.marginBottom !== undefined
+  })[0]
+
+const findCoverSlot = () =>
+  screen.root?.queryAll(node => {
+    const style = StyleSheet.flatten(node.props.style)
+
+    return (
+      style?.height === PLAYLIST_COMPACT_COVER_SIZE && style?.width === PLAYLIST_COMPACT_COVER_SIZE
+    )
+  })[0]
+
 describe('<CompactPlaylistCoverRow>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
@@ -112,6 +131,23 @@ describe('<CompactPlaylistCoverRow>', () => {
     })[0]
 
     expect(slot).toBeTruthy()
+  })
+
+  test('sizes the cover block to the band pin offset', async () => {
+    await renderRow()
+
+    const rowStyle = StyleSheet.flatten(findCompactRow()?.props.style)
+    const coverStyle = StyleSheet.flatten(findCoverSlot()?.props.style)
+
+    if (typeof rowStyle?.marginBottom !== 'number') throw new Error('row margin is not dp')
+    if (typeof coverStyle?.height !== 'number') throw new Error('cover height is not dp')
+
+    // The 80dp cover dominates both siblings (two 18dp marquee lines ≈ 44dp and
+    // the 48dp favourite cluster), so the block is exactly cover + row margin.
+    // That sum is the sticky pin offset, where the band's alpha ramp ends: if a
+    // style or the constant drifts, this fails instead of the band mis-aligning
+    // at runtime and letting a row peek through it.
+    expect(coverStyle.height + rowStyle.marginBottom).toBe(PLAYLIST_INLINE_COVER_BLOCK_HEIGHT)
   })
 
   test('renders the sermon title and the playlist-context subtitle', async () => {

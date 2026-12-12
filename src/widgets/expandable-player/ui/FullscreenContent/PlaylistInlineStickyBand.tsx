@@ -18,6 +18,11 @@ import {
   playlistInlineViewportOffset,
 } from './PlaylistInlineView.styles'
 
+// Pin the band above the scrolling rows explicitly: the native sticky wrapper
+// alone paints by document order, where a later row could draw over the band.
+// Same zIndex ScrollViewStickyHeader puts on its native sticky wrapper.
+const BAND_CELL_STYLE: ViewStyle = { zIndex: 10 }
+
 /**
  * Pinned playlist header cell of the inline queue.
  *
@@ -72,7 +77,7 @@ export const PlaylistInlineStickyBand = ({
   }))
 
   return (
-    <Animated.View style={enterStyle}>
+    <Animated.View style={[BAND_CELL_STYLE, enterStyle]}>
       <View pointerEvents='none' style={playlistInlineStyles.bandMask}>
         <Animated.View
           style={[

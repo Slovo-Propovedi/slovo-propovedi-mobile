@@ -117,6 +117,18 @@ describe('<PlaylistInlineStickyBand>', () => {
     )
   })
 
+  test('carries an explicit zIndex so the pinned band paints above scrolling rows', async () => {
+    await renderBand()
+
+    // The native sticky wrapper draws in document order; the band's own cell
+    // must declare its place above the rows instead of relying on that order.
+    const bandCells = screen.root?.queryAll(
+      node => StyleSheet.flatten(node.props.style)?.zIndex === 10,
+    )
+
+    expect(bandCells).toHaveLength(1)
+  })
+
   test('keeps the copy invisible in flow and opaque once the header pins', async () => {
     const scrollY = await renderBand(0)
     const opacity = opacityWorklets[0]
