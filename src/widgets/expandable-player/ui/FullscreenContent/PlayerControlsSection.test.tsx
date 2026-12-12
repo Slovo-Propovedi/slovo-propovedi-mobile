@@ -9,7 +9,7 @@ import { showInfo } from 'shared/model/info-dialog'
 import { getGlassFill } from 'shared/ui/glass/glass'
 import { COLORS, LightTheme, PLAYER_ICON_ALPHA, RADIUSES, withAlpha } from 'shared/ui/theme'
 import { createStyles } from '../ExpandablePlayer/styles'
-import { expandedControlsStyles } from './expandedControlsStyles'
+import { expandedControlsStyles, PLAYER_ROWS_GAP } from './expandedControlsStyles'
 import { PlayerControlsSection } from './PlayerControlsSection'
 import { playerLateralGutter } from './playerLateralGutter'
 import { PlayerMenuAnchor } from './PlayerMenuAnchor'
@@ -127,6 +127,15 @@ describe('<PlayerControlsSection> lateral safe-area insets', () => {
     })[0]
 
     expect(anchoredNode).toBeTruthy()
+  })
+})
+
+describe('<PlayerControlsSection> row rhythm', () => {
+  test('keeps a wide vertical gap between the transport and the actions rows', () => {
+    const styles = createStyles(LightTheme)
+
+    expect(PLAYER_ROWS_GAP).toBeGreaterThanOrEqual(16)
+    expect(styles.controlsRow.marginBottom).toBe(PLAYER_ROWS_GAP)
   })
 })
 

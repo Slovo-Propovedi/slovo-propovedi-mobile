@@ -1,4 +1,5 @@
 import { type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native'
+import { playerTransportRow, playerTransportSlot } from 'shared/ui/layout'
 import { COLORS } from 'shared/ui/theme'
 import { BufferingIndicator } from './control-button/BufferingIndicator'
 import { PlayerControlButton } from './control-button/control-button'
@@ -6,11 +7,8 @@ import { PlayerControlButtonType } from './control-button/control-button.types'
 import { getExcludedButtons } from './getExcludedButtons'
 import { type ControlsNames } from './PlayerControls/PlayerControls.types'
 
-// Wrapper margins of the fullscreen trio. Symmetric both sides of play, so the
-// prev/play gap (28 + 40 = 68) matches play/next and the trio stays centred.
-const PREV_NEXT_MARGIN = 28
-const PLAY_MARGIN = 40
-
+// The trio lives in the shared transport slots: symmetric side margins around
+// play fix the three columns, and the actions row mirrors those same slots.
 export const FullscreenControls = ({
   buttonSize,
   excludeButtons,
@@ -40,9 +38,9 @@ export const FullscreenControls = ({
   const showSpinner = isBuffering
 
   return (
-    <View style={[styles.container, style]}>
+    <View style={[playerTransportRow, style]}>
       {!excludedButtons[PlayerControlButtonType.Prev] && (
-        <View style={[styles.buttonWrapper, { height: buttonSize, width: buttonSize }]}>
+        <View style={playerTransportSlot('side')}>
           <PlayerControlButton
             size={buttonSize}
             color={COLORS.white}
@@ -56,9 +54,7 @@ export const FullscreenControls = ({
       )}
       {!excludedButtons[PlayerControlButtonType.Play] &&
         (showSpinner ? (
-          <View
-            style={[styles.playButtonWrapper, { height: playButtonSize, width: playButtonSize }]}
-          >
+          <View style={[playerTransportSlot('center'), { height: playButtonSize }]}>
             <BufferingIndicator
               size='large'
               color={COLORS.white}
@@ -68,9 +64,7 @@ export const FullscreenControls = ({
             />
           </View>
         ) : (
-          <View
-            style={[styles.playButtonWrapper, { height: playButtonSize, width: playButtonSize }]}
-          >
+          <View style={[playerTransportSlot('center'), { height: playButtonSize }]}>
             <PlayerControlButton
               color={COLORS.white}
               onPress={togglePlay}
@@ -80,7 +74,7 @@ export const FullscreenControls = ({
           </View>
         ))}
       {!excludedButtons[PlayerControlButtonType.Next] && (
-        <View style={[styles.buttonWrapper, { height: buttonSize, width: buttonSize }]}>
+        <View style={playerTransportSlot('side')}>
           <PlayerControlButton
             size={buttonSize}
             color={COLORS.white}
@@ -100,20 +94,5 @@ const styles = StyleSheet.create({
   bufferingTarget: {
     height: '100%',
     width: '100%',
-  },
-  buttonWrapper: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginHorizontal: PREV_NEXT_MARGIN,
-  },
-  container: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    justifyContent: 'center',
-  },
-  playButtonWrapper: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginHorizontal: PLAY_MARGIN,
   },
 })

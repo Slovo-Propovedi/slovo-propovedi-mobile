@@ -1,3 +1,4 @@
+import { PLAYER_SIZES } from 'shared/ui/theme'
 import { PlayerControlsSize } from './PlayerControls.types'
 
 type PlayerControlsVariant = 'default' | 'fullscreen'
@@ -26,9 +27,8 @@ export const usePlayerControlSizes = ({
 }: UsePlayerControlSizesParams): UsePlayerControlSizesResult => {
   const isFullscreen = variant === 'fullscreen'
 
-  const buttonSize = isFullscreen ? 24 : size
-
-  const playButtonSize = buttonSize * 2
+  const buttonSize = isFullscreen ? PLAYER_SIZES.fullscreenControlSize : size
+  const playButtonSize = isFullscreen ? PLAYER_SIZES.fullscreenPlaySize : buttonSize * 2
 
   return {
     buttonSize,

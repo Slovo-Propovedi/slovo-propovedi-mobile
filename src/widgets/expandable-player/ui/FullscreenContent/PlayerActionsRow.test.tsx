@@ -3,9 +3,11 @@ import { type ReactNode } from 'react'
 import { StyleSheet } from 'react-native'
 import { type AudioPlayerData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks'
+import { PLAYER_TRANSPORT_SLOTS } from 'shared/ui/layout'
 import { COLORS, LightTheme, PLAYER_ICON_ALPHA, withAlpha } from 'shared/ui/theme'
 import { createStyles } from '../ExpandablePlayer/styles'
 import { PlayerActionsRow } from './PlayerActionsRow'
+import { playerLateralGutterEdge } from './playerLateralGutter'
 
 const mockRepeatProps: Array<{ inactiveColor?: string }> = []
 const mockMenuProps: Array<{ onboardingTargetId?: string }> = []
@@ -45,11 +47,41 @@ jest.mock('./PlayerMenuAnchor', () => {
 
 const STYLES = createStyles(LightTheme)
 const INSETS = { left: 12, right: 20 }
-const PLAYER_GUTTER = 20
-const GUTTER_LEFT = PLAYER_GUTTER + INSETS.left
-const GUTTER_RIGHT = PLAYER_GUTTER + INSETS.right
-const CLUSTER_GAP = 32
+const GUTTER_LEFT = playerLateralGutterEdge(INSETS.left)
+const GUTTER_RIGHT = playerLateralGutterEdge(INSETS.right)
 const PLAYER_ICON_WHITE = withAlpha(COLORS.white, PLAYER_ICON_ALPHA)
+// Transport geometry the actions row mirrors: its slots must reproduce these
+// exact widths and margins so each button lands in a transport column.
+const SIDE_SLOT = PLAYER_TRANSPORT_SLOTS.side
+const CENTER_SLOT = PLAYER_TRANSPORT_SLOTS.center
+const ROW_WIDTH = 402
+
+interface SlotGeometry {
+  margin: number
+  width: number
+}
+
+const TRANSPORT_SLOTS: SlotGeometry[] = [
+  { margin: SIDE_SLOT.margin, width: SIDE_SLOT.size },
+  { margin: CENTER_SLOT.margin, width: CENTER_SLOT.size },
+  { margin: SIDE_SLOT.margin, width: SIDE_SLOT.size },
+]
+
+// Mirrors the flex centring of a row: the group is centred, then every slot
+// centre is derived from its width and margins. Both rows run this same
+// geometry, so equal inputs must produce equal x-centres for any row width.
+const slotCenters = (slots: SlotGeometry[], rowWidth: number) => {
+  const total = slots.reduce((sum, slot) => sum + slot.width + slot.margin * 2, 0)
+  let cursor = (rowWidth - total) / 2
+
+  return slots.map(slot => {
+    cursor += slot.margin
+    const center = cursor + slot.width / 2
+    cursor += slot.width + slot.margin
+
+    return center
+  })
+}
 
 const OPEN_PLAYLIST_LABEL = 'Открыть плейлист'
 const BACK_TO_COVER_LABEL = 'Показать обложку'
@@ -111,7 +143,7 @@ describe('<PlayerActionsRow>', () => {
     expect(style?.paddingRight).toBe(GUTTER_RIGHT)
   })
 
-  test('centres the three buttons as one cluster with equal gaps', async () => {
+  test('lays the buttons out in the transport row instead of a gapped cluster', async () => {
     await renderRow()
 
     const row = screen.root?.queryAll(
@@ -119,8 +151,28 @@ describe('<PlayerActionsRow>', () => {
     )[0]
     const style = StyleSheet.flatten(row?.props.style)
 
+    expect(style?.flexDirection).toBe('row')
     expect(style?.justifyContent).toBe('center')
-    expect(style?.gap).toBe(CLUSTER_GAP)
+    expect(style?.gap).toBeUndefined()
+  })
+
+  test('reproduces the transport slots, so each button sits under its transport twin', async () => {
+    await renderRow()
+
+    const slots =
+      screen.root?.queryAll(node => {
+        const style = StyleSheet.flatten(node.props.style)
+
+        return style?.width === SIDE_SLOT.size || style?.width === CENTER_SLOT.size
+      }) ?? []
+    const geometry = slots.map(node => {
+      const style = StyleSheet.flatten(node.props.style)
+
+      return { margin: style?.marginHorizontal, width: style?.width }
+    })
+
+    expect(geometry).toEqual(TRANSPORT_SLOTS)
+    expect(slotCenters(geometry, ROW_WIDTH)).toEqual(slotCenters(TRANSPORT_SLOTS, ROW_WIDTH))
   })
 
   test('registers the repeat and playlist targets and hands the menu its target id', async () => {

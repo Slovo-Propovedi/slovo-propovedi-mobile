@@ -14,20 +14,11 @@ export const STOP_ALL_BUTTON_RIGHT_OFFSET = INDENTS.medium + 48 + INDENTS.low
 // anchor, so the stop-all square never drifts from its neighbours.
 export const headerControlTop = (topInset: number): number => topInset + INDENTS.low
 
-// Equal gap between repeat, the playlist toggle and the ⋮ anchor in the actions
-// row; the cluster itself is centred, so the gap reads the same on both sides.
-const PLAYER_ACTIONS_GAP = INDENTS.highest
+// Vertical breathing room between the transport trio and the actions row: a
+// noticeably wider gap than the old INDENTS.low (8), so the two rows read apart.
+export const PLAYER_ROWS_GAP = INDENTS.medium + INDENTS.lowest
 
 export const expandedControlsStyles = StyleSheet.create({
-  actionsRow: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    // The three buttons cluster in the middle of the row with equal gaps; the
-    // doubled edge inset stays on the row as padding (safe-area-aware box).
-    gap: PLAYER_ACTIONS_GAP,
-    justifyContent: 'center',
-  },
-
   closeButton: {
     alignItems: 'center',
     height: 48,
@@ -68,7 +59,7 @@ export const expandedControlsStyles = StyleSheet.create({
     alignItems: 'center',
     flexDirection: 'row',
     justifyContent: 'center',
-    marginBottom: INDENTS.low,
+    marginBottom: PLAYER_ROWS_GAP,
   },
 
   helpButton: {

@@ -1,14 +1,17 @@
 import { screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import { renderWithProviders } from 'shared/mocks'
+import { PLAYER_TRANSPORT_SLOTS } from 'shared/ui/layout'
 import { FullscreenControls } from './FullscreenControls'
 
 const BUTTON_SIZE = 24
 const PLAY_BUTTON_SIZE = 48
-// Wrapper margins around the play button and around prev/next; the pair sum is
-// the visual gap (28 + 40 = 68) on both sides, so the trio stays centred.
-const PREV_NEXT_MARGIN = 28
-const PLAY_MARGIN = 40
+// The trio must occupy the shared transport slots: the same margins and fixed
+// widths the actions row mirrors, so the two rows share their column centres.
+const PREV_NEXT_MARGIN = PLAYER_TRANSPORT_SLOTS.side.margin
+const PLAY_MARGIN = PLAYER_TRANSPORT_SLOTS.center.margin
+const SIDE_SLOT_WIDTH = PLAYER_TRANSPORT_SLOTS.side.size
+const PLAY_SLOT_WIDTH = PLAYER_TRANSPORT_SLOTS.center.size
 
 const renderControls = () =>
   renderWithProviders(
@@ -28,11 +31,21 @@ const nodesWithMargin = (margin: number) =>
     node => StyleSheet.flatten(node.props.style)?.marginHorizontal === margin,
   ) ?? []
 
+const nodesWithWidth = (width: number) =>
+  screen.root?.queryAll(node => StyleSheet.flatten(node.props.style)?.width === width) ?? []
+
 describe('<FullscreenControls> transport spacing', () => {
   test('puts prev/next farther from play while keeping symmetric margins', async () => {
     await renderControls()
 
     expect(nodesWithMargin(PREV_NEXT_MARGIN)).toHaveLength(2)
     expect(nodesWithMargin(PLAY_MARGIN)).toHaveLength(1)
+  })
+
+  test('slots the trio at fixed transport widths so the actions row can mirror them', async () => {
+    await renderControls()
+
+    expect(nodesWithWidth(SIDE_SLOT_WIDTH)).toHaveLength(2)
+    expect(nodesWithWidth(PLAY_SLOT_WIDTH)).toHaveLength(1)
   })
 })

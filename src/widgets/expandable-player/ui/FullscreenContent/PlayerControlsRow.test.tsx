@@ -5,6 +5,7 @@ import { renderWithProviders } from 'shared/mocks'
 import { LightTheme } from 'shared/ui/theme'
 import { createStyles } from '../ExpandablePlayer/styles'
 import { PlayerControlsRow } from './PlayerControlsRow'
+import { playerLateralGutterEdge } from './playerLateralGutter'
 
 const mockTargets: string[] = []
 
@@ -36,9 +37,8 @@ jest.mock('./PlayerMenuAnchor', () => {
 
 const STYLES = createStyles(LightTheme)
 const INSETS = { left: 12, right: 20 }
-const PLAYER_GUTTER = 20
-const GUTTER_LEFT = PLAYER_GUTTER + INSETS.left
-const GUTTER_RIGHT = PLAYER_GUTTER + INSETS.right
+const GUTTER_LEFT = playerLateralGutterEdge(INSETS.left)
+const GUTTER_RIGHT = playerLateralGutterEdge(INSETS.right)
 
 const renderRow = () =>
   renderWithProviders(

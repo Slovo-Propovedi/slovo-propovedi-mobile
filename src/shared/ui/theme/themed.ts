@@ -28,6 +28,13 @@ export const PLAYER_SIZES = {
   albumArtLarge: '45%',
   albumArtMini: 40,
   controlButtonSize: FONT_SIZES.xxl,
+  // Fullscreen transport trio, a 12.5% bump over the compact 24/48 pair so the
+  // controls read slightly larger on the fullscreen surface.
+  fullscreenControlSize: 27,
+  fullscreenPlayMargin: 40,
+  fullscreenPlaySize: 54,
+  // Wrapper margins of the trio; equal on both sides of play keeps it centred.
+  fullscreenSideMargin: 28,
   miniPlayerHeight: 48,
   progressThumbSize: 12,
   // Approximation used only until the real height is measured (see shared/ui/layout)

@@ -1,7 +1,7 @@
 import { playerLateralGutter, playerLateralGutterEdge } from './playerLateralGutter'
 
-// Wider than the generic INDENTS.medium (16) so every player surface breathes.
-const PLAYER_GUTTER = 20
+// Twice the generic INDENTS.medium (16) range, so every player surface breathes.
+const PLAYER_GUTTER = 40
 
 describe('playerLateralGutter', () => {
   test('composes the shared gutter with the lateral safe-area insets', () => {

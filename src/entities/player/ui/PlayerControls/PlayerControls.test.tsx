@@ -324,9 +324,9 @@ describe('<PlayerControls>', () => {
       <PlayerControls {...mockPlayerControlsProps} prevNextSize={40} variant='fullscreen' />,
     )
 
-    // Fullscreen uses buttonSize 24 and playButtonSize 48 regardless of the prop.
-    expect(glyphSizes(PREV_GLYPH)).toEqual([24])
-    expect(glyphSizes(PLAY_GLYPH)).toEqual([48])
-    expect(glyphSizes(NEXT_GLYPH)).toEqual([24])
+    // Fullscreen uses its own enlarged buttonSize and playButtonSize regardless of the prop.
+    expect(glyphSizes(PREV_GLYPH)).toEqual([27])
+    expect(glyphSizes(PLAY_GLYPH)).toEqual([54])
+    expect(glyphSizes(NEXT_GLYPH)).toEqual([27])
   })
 })

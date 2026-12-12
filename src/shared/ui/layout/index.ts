@@ -49,3 +49,8 @@ export {
   setTabBarHeight,
   tabBarHeightAtom,
 } from './model'
+export {
+  PLAYER_TRANSPORT_SLOTS,
+  playerTransportRow,
+  playerTransportSlot,
+} from './playerTransportSlots'
