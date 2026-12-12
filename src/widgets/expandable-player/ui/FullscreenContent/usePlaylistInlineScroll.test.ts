@@ -3,8 +3,12 @@ import { type FlatList } from 'react-native'
 import { type PlaylistData } from 'entities/playlist'
 import { type SermonData } from 'entities/sermon'
 import { renderHookWithProviders } from 'shared/mocks/renderWithProviders'
+import { INDENTS, MIN_TOUCH_TARGET } from 'shared/ui/theme'
 import { type QueueItem } from './playlistQueueData'
 import { usePlaylistInlineScroll } from './usePlaylistInlineScroll'
+
+// Pinned band height: the header row's touch target plus its bottom margin.
+const STICKY_BAND_VIEW_OFFSET = MIN_TOUCH_TARGET + INDENTS.low
 
 const mockScrollToIndex = jest.fn()
 const mockScrollToOffset = jest.fn()
@@ -68,8 +72,14 @@ describe('usePlaylistInlineScroll', () => {
     await fireNudge()
 
     expect(mockScrollToIndex).toHaveBeenCalledTimes(1)
-    // Data index includes the leading sticky header cell.
-    expect(mockScrollToIndex).toHaveBeenCalledWith({ animated: false, index: 11, viewPosition: 0 })
+    // Data index includes the leading sticky header cell; the offset keeps the
+    // row clear of the pinned band.
+    expect(mockScrollToIndex).toHaveBeenCalledWith({
+      animated: false,
+      index: 11,
+      viewOffset: STICKY_BAND_VIEW_OFFSET,
+      viewPosition: 0,
+    })
   })
 
   test('skips the correction when the current track is near the top', async () => {
@@ -122,7 +132,12 @@ describe('usePlaylistInlineScroll', () => {
       jest.advanceTimersByTime(100)
     })
 
-    expect(mockScrollToIndex).toHaveBeenCalledWith({ animated: false, index: 11, viewPosition: 0 })
+    expect(mockScrollToIndex).toHaveBeenCalledWith({
+      animated: false,
+      index: 11,
+      viewOffset: STICKY_BAND_VIEW_OFFSET,
+      viewPosition: 0,
+    })
   })
 
   test('does not fight the user while they drag the list', async () => {

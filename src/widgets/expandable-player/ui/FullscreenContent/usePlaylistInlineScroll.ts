@@ -3,6 +3,7 @@ import { type FlatList } from 'react-native'
 import { type PlaylistData } from 'entities/playlist'
 import { createScrollScheduler } from '../PlaylistBottomSheet/scrollScheduler'
 import { isOffsetNegligible } from './isOffsetNegligible'
+import { PLAYLIST_INLINE_STICKY_BAND_HEIGHT } from './PlaylistInlineView.styles'
 import { QUEUE_HEADER_ITEMS, type QueueItem } from './playlistQueueData'
 
 const MAX_SCROLL_RETRIES = 6
@@ -76,6 +77,9 @@ export const usePlaylistInlineScroll = ({
       listRef.current?.scrollToIndex({
         animated: false,
         index: index + QUEUE_HEADER_ITEMS,
+        // Keep the row's top below the pinned header band instead of at the
+        // clip edge where the band sits.
+        viewOffset: PLAYLIST_INLINE_STICKY_BAND_HEIGHT,
         viewPosition: 0,
       })
     })
@@ -99,6 +103,7 @@ export const usePlaylistInlineScroll = ({
         listRef.current?.scrollToIndex({
           animated: false,
           index: index + QUEUE_HEADER_ITEMS,
+          viewOffset: PLAYLIST_INLINE_STICKY_BAND_HEIGHT,
           viewPosition: 0,
         })
       }, RETRY_BASE_DELAY_MS * attempt)

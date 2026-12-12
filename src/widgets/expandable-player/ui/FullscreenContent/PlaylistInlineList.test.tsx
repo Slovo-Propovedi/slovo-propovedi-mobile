@@ -273,4 +273,13 @@ describe('<PlaylistInlineList> auto-scroll gating', () => {
 
     expect(mockScrollToCurrent).toHaveBeenCalledTimes(1)
   })
+
+  test('keeps the auto-scroll to a single fire per mount', async () => {
+    await renderWithProviders(<ListHarness isListSettled playlist={PLAYLIST} />)
+
+    await fireListLayout()
+    await fireListLayout()
+
+    expect(mockScrollToCurrent).toHaveBeenCalledTimes(1)
+  })
 })

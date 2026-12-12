@@ -5,7 +5,8 @@ import { type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData, type SermonData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
-import { COLORS, LightTheme, PLAYER_ICON_ALPHA, useTheme, withAlpha } from 'shared/ui/theme'
+import { LightTheme } from 'shared/ui/theme'
+import { ThemeContext } from 'shared/ui/theme/ThemeContext/themeContext'
 import { createStyles } from '../ExpandablePlayer/styles'
 import { playerLateralGutter } from './playerLateralGutter'
 import { PlaylistInlineList } from './PlaylistInlineList'
@@ -82,38 +83,43 @@ interface EnterPose {
 
 const enterWorklets: Array<() => EnterPose> = []
 const morphProgressRef: { current: null | SharedValue<number> } = { current: null }
-const themeSurfaceRef: { current: null | string } = { current: null }
+
+// Light-theme harness: the pinned band is surface-colored, so its text must stay
+// readable on a light surface (the fixed white title is invisible there).
+const LIGHT_THEME_VALUE = {
+  currentTheme: LightTheme,
+  isLight: true,
+  themeMode: 'light',
+} as const
 
 const ViewHarness = ({
   isMorphing,
   onProgress,
-  onThemeSurface,
 }: {
   isMorphing?: boolean
   onProgress: (progress: SharedValue<number>) => void
-  onThemeSurface?: (surface: string) => void
 }) => {
   const scrollY = useSharedValue(0)
   const morphProgress = useSharedValue(1)
-  const { currentTheme } = useTheme()
 
-  onThemeSurface?.(currentTheme.surface)
   onProgress(morphProgress)
 
   return (
-    <PlaylistInlineView
-      audio={AUDIO}
-      blurhash={null}
-      insets={INSETS}
-      styles={STYLES}
-      scrollY={scrollY}
-      playlist={PLAYLIST}
-      isMorphing={isMorphing}
-      onAddToPlaylist={jest.fn()}
-      morphProgress={morphProgress}
-      playlistMenuComponent={MenuStub}
-      backgroundColor={PLAYLIST.cover?.primaryColor ?? undefined}
-    />
+    <ThemeContext.Provider value={LIGHT_THEME_VALUE}>
+      <PlaylistInlineView
+        audio={AUDIO}
+        blurhash={null}
+        insets={INSETS}
+        styles={STYLES}
+        scrollY={scrollY}
+        playlist={PLAYLIST}
+        isMorphing={isMorphing}
+        onAddToPlaylist={jest.fn()}
+        morphProgress={morphProgress}
+        playlistMenuComponent={MenuStub}
+        backgroundColor={PLAYLIST.cover?.primaryColor ?? undefined}
+      />
+    </ThemeContext.Provider>
   )
 }
 
@@ -122,9 +128,6 @@ const renderView = () =>
     <ViewHarness
       onProgress={progress => {
         morphProgressRef.current = progress
-      }}
-      onThemeSurface={surface => {
-        themeSurfaceRef.current = surface
       }}
     />,
   )
@@ -171,10 +174,10 @@ describe('<PlaylistInlineView>', () => {
     expect(getByText('inline-list:Плейлист')).toBeTruthy()
   })
 
-  test('hands the injected playlist menu the player-white icon tint', async () => {
+  test('hands the injected playlist menu the themed muted tint', async () => {
     await renderView()
 
-    expect(mockMenuProps[0]?.iconColor).toBe(withAlpha(COLORS.white, PLAYER_ICON_ALPHA))
+    expect(mockMenuProps[0]?.iconColor).toBe(LightTheme.textMuted)
   })
 
   test('has no transport controls of its own (the pinned bottom block owns them)', async () => {
@@ -214,8 +217,17 @@ describe('<PlaylistInlineView>', () => {
     // Opaque so rows cannot show through, and the themed player surface so the
     // pinned band matches the surrounding fullscreen backdrop instead of a black
     // rectangle.
-    expect(background).toBe(themeSurfaceRef.current)
+    expect(background).toBe(LightTheme.surface)
     expect(background).not.toBe('#000')
+  })
+
+  test('tints the pinned band title with the theme text token', async () => {
+    const { getByText } = await renderView()
+
+    const titleStyle = StyleSheet.flatten(getByText(PLAYLIST.title).props.style)
+
+    // Black in the light theme; the fixed white title would be invisible here.
+    expect(titleStyle?.color).toBe(LightTheme.text)
   })
 
   test('wraps the list in one panel-edge clip with no padded translating block', async () => {

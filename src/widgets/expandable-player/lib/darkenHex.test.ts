@@ -9,8 +9,9 @@ describe('darkenHex', () => {
     expect(darkenHex('#abc')).toBe('#808c99')
   })
 
-  test('returns non-hex input unchanged', () => {
-    expect(darkenHex('rgba(0, 0, 0, 0.5)')).toBe('rgba(0, 0, 0, 0.5)')
-    expect(darkenHex('not-a-color')).toBe('not-a-color')
+  test('falls back to a readable dark color for non-conforming input', () => {
+    expect(darkenHex('rgba(0, 0, 0, 0.5)')).toBe('#1c1c1c')
+    expect(darkenHex('not-a-color')).toBe('#1c1c1c')
+    expect(darkenHex('#abcd')).toBe('#1c1c1c')
   })
 })

@@ -8,7 +8,7 @@ Playlist in player; row hides
 
 Queue btn; admin lift
 
-Morph; fade; tint
+Morph; tint
 
 Time under bar; aligned; no thumb
 

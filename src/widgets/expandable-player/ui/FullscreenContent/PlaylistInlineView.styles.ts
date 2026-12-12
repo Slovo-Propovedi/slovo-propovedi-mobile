@@ -16,9 +16,11 @@ export const PLAYLIST_INLINE_ROW_GUTTER = -INDENTS.middle
 // instead of resting under it.
 const PLAYLIST_INLINE_BOTTOM_AIR = 80
 
-// White on the artwork-derived fullscreen backdrop (the player never follows the
-// light theme here).
-const PLAYER_TEXT = '#fff'
+// Pinned playlist header band: the row's touch target plus its bottom margin.
+// The sticky cell pins at the clip edge, so queue auto-scrolls offset by this
+// exact height to keep the target row clear of the opaque band.
+const PLAYLIST_INLINE_STICKY_ROW_HEIGHT = MIN_TOUCH_TARGET
+export const PLAYLIST_INLINE_STICKY_BAND_HEIGHT = PLAYLIST_INLINE_STICKY_ROW_HEIGHT + INDENTS.low
 
 // Square slot of the compact cover inside the middle area. Shared by the row's
 // layout and the morph's fallback geometry, so the shared artwork lands on the
@@ -60,10 +62,10 @@ export const playlistInlineStyles = StyleSheet.create({
   headerRow: {
     alignItems: 'center',
     flexDirection: 'row',
+    height: PLAYLIST_INLINE_STICKY_ROW_HEIGHT,
     marginBottom: INDENTS.low,
   },
   headerTitle: {
-    color: PLAYER_TEXT,
     flex: 1,
     fontSize: FONT_SIZES.h2,
     fontWeight: 'bold',
