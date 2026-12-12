@@ -90,9 +90,9 @@ export const expandedLayoutStyles = StyleSheet.create({
     width: '100%',
   },
 
-  // The shared text block centres each line itself (centerWhenStatic), so the
-  // host must let it take the full row width; a shrink-wrapped box would make
-  // overflowing titles measure against a text-wide container.
+  // The shared text block left-aligns each line itself, so the host must let
+  // it take the full row width; a shrink-wrapped box would make overflowing
+  // titles measure against a text-wide container.
   trackInfoTextContainer: {
     flex: 1,
   },

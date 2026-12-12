@@ -136,13 +136,14 @@ describe('<TrackInfoRow>', () => {
     )
   })
 
-  test('renders the title at the cover headline size with static centering', async () => {
+  test('renders the title at the cover headline size, left-aligned', async () => {
     await renderRow()
 
     const title = titleProps()
 
     expect(StyleSheet.flatten(title?.style)?.fontSize).toBe(FONT_SIZES.xxl)
-    expect(title).toMatchObject({ autoStart: true, centerWhenStatic: true, fadeEdge: true })
+    expect(title).toMatchObject({ autoStart: true, fadeEdge: true })
+    expect(title?.centerWhenStatic).toBeUndefined()
     expect(title?.publishCycle).toBe(mockCycle)
   })
 
@@ -153,7 +154,8 @@ describe('<TrackInfoRow>', () => {
     const subtitle = subtitleProps()
 
     expect(StyleSheet.flatten(subtitle?.style)?.fontSize).toBe(FONT_SIZES.xxl)
-    expect(subtitle).toMatchObject({ centerWhenStatic: true, fadeEdge: true })
+    expect(subtitle).toMatchObject({ fadeEdge: true })
+    expect(subtitle?.centerWhenStatic).toBeUndefined()
     expect(subtitle?.followCycle).toBe(title?.publishCycle)
     expect(subtitle?.autoStart).toBeUndefined()
   })

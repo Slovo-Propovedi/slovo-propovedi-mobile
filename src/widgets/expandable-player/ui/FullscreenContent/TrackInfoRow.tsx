@@ -57,7 +57,6 @@ export const TrackInfoRow = memo(
       <Animated.View style={[styles.trackInfoRow, style]}>
         <View style={styles.trackInfoTextContainer}>
           <PlayerTrackText
-            centerWhenStatic
             fontSize={FONT_SIZES.xxl}
             title={audio.title || ''}
             titleColor={COLORS.white}

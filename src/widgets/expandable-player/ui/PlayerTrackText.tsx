@@ -8,9 +8,8 @@ import { FONT_SIZES } from 'shared/ui/theme'
  * player, both lines scrolling together on one marquee clock, and the trailing
  * edge fading to transparency instead of hard-clipping. The title leads the
  * cycle and the subtitle follows it, so a shorter line waits for the longer one
- * and both restart together.
+ * and both restart together. Both lines are left-aligned on every surface.
  * @param root0 - Text block props.
- * @param root0.centerWhenStatic - Centers each line when it fits its box (cover view); lines still marquee on overflow.
  * @param root0.fontSize - Equal base size of both lines in this player.
  * @param root0.lineGap - Vertical gap between the two lines.
  * @param root0.style - Host layout seam (margins/flex) applied to the block.
@@ -20,7 +19,6 @@ import { FONT_SIZES } from 'shared/ui/theme'
  * @param root0.titleColor - First-line colour.
  */
 export const PlayerTrackText = ({
-  centerWhenStatic,
   fontSize = FONT_SIZES.lg,
   lineGap = 2,
   style,
@@ -29,7 +27,6 @@ export const PlayerTrackText = ({
   title,
   titleColor,
 }: {
-  centerWhenStatic?: boolean
   fontSize?: number
   lineGap?: number
   style?: StyleProp<ViewStyle>
@@ -47,14 +44,12 @@ export const PlayerTrackText = ({
         autoStart
         text={title}
         publishCycle={marqueeCycle}
-        centerWhenStatic={centerWhenStatic}
         style={[styles.title, { color: titleColor, fontSize }]}
       />
       <MovingText
         fadeEdge
         text={subtitle}
         followCycle={marqueeCycle}
-        centerWhenStatic={centerWhenStatic}
         style={[styles.subtitle, { color: subtitleColor, fontSize, marginTop: lineGap }]}
       />
     </View>
