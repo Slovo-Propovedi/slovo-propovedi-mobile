@@ -42,9 +42,9 @@ const FAVORITE_CIRCLE_FILL = withAlpha('#ffffff', 0.25)
 // The visible circle barely wraps the 25 glyph (3dp pad per side); the button
 // itself keeps the 48dp touch target around it.
 const FAVORITE_CIRCLE_SIZE = 31
-// A tight step between the two 31dp chips: 6dp still reads as two separate
-// circles at the faint 0.25 fill without pulling the cluster apart.
-const FAVORITE_CLUSTER_GAP = 6
+// A tight step between the two 31dp chips: the repo's lowest 4dp step still
+// reads as two separate circles at the faint 0.25 fill.
+const FAVORITE_CLUSTER_GAP = 4
 
 const MOCK_AUDIO: AudioPlayerData = {
   artist: 'Author',
