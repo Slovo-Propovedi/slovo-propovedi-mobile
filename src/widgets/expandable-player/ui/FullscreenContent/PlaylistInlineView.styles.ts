@@ -1,4 +1,5 @@
 import { StyleSheet } from 'react-native'
+import { TRACK_LIST_ITEM_SIZES } from 'entities/track-list'
 import { FONT_SIZES, INDENTS, MIN_TOUCH_TARGET, RADIUSES } from 'shared/ui/theme'
 import { headerControlTop } from './expandedControlsStyles'
 import { playerLateralGutter, playerLateralGutterEdge } from './playerLateralGutter'
@@ -17,10 +18,29 @@ export const PLAYLIST_INLINE_ROW_GUTTER = -INDENTS.middle
 const PLAYLIST_INLINE_BOTTOM_AIR = 80
 
 // Pinned playlist header band: the row's touch target plus its bottom margin.
-// The sticky cell pins at the clip edge, so queue auto-scrolls offset by this
-// exact height to keep the target row clear of the opaque band.
+// The sticky cell pins at the clip edge, so queue auto-scrolls offset by the band
+// plus the top-edge fade to keep the target row fully visible.
 const PLAYLIST_INLINE_STICKY_ROW_HEIGHT = MIN_TOUCH_TARGET
 export const PLAYLIST_INLINE_STICKY_BAND_HEIGHT = PLAYLIST_INLINE_STICKY_ROW_HEIGHT + INDENTS.low
+
+// Top-edge fade under the pinned header. The band paints no background, so queue
+// rows dissolve over this height before they reach the band's bottom edge: the
+// alpha is 1 at bandBottom + fade and 0 at bandBottom, and nothing ever shows
+// through the transparent band. Alpha only — positions stay native.
+export const PLAYLIST_INLINE_TOP_FADE = 48
+
+// Uniform track-row stride: the sheet row's album art plus its vertical padding.
+// Used to place every row in the top-edge fade band without measuring it.
+export const PLAYLIST_INLINE_ROW_STRIDE = TRACK_LIST_ITEM_SIZES.albumArtSize + INDENTS.middle * 2
+
+// Content height of the compact cover block (the list's header cell): the
+// artwork square plus its bottom margin.
+const PLAYLIST_INLINE_COVER_BLOCK_HEIGHT = PLAYLIST_COMPACT_COVER_SIZE + INDENTS.medium
+
+// Content top of the first track row: the cover block, then the pinned header
+// cell. Track rows are one uniform stride apart from there.
+export const PLAYLIST_INLINE_FIRST_ROW_TOP =
+  PLAYLIST_INLINE_COVER_BLOCK_HEIGHT + PLAYLIST_INLINE_STICKY_BAND_HEIGHT
 
 // Square slot of the compact cover inside the middle area. Shared by the row's
 // layout and the morph's fallback geometry, so the shared artwork lands on the

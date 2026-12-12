@@ -8,7 +8,6 @@ import Animated, {
 } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
-import { useTheme } from 'shared/ui/theme'
 import { getListEnterPose } from '../../lib/getMorphPoses'
 import { type PlaylistMenuSlot } from '../../model/PlaylistMenuSlot'
 import { type MorphSlotProps } from '../../model/useMorphSlots'
@@ -23,7 +22,9 @@ import { playlistInlineRoot, playlistInlineStyles } from './PlaylistInlineView.s
  * list's first scroll cell and the playlist header is the native sticky cell
  * that pins at the panel edge, so one native scroll offset drives everything:
  * the rows, the compact cover and the artwork never receive a second transform.
- * The clip area clips the scrolling content at that same panel edge.
+ * The clip area clips the scrolling content at that same panel edge. The pinned
+ * band paints no background; queue rows dissolve under it in a top-edge fade, so
+ * nothing ever shows through the transparent header.
  */
 export const PlaylistInlineView = memo(
   ({
@@ -55,7 +56,6 @@ export const PlaylistInlineView = memo(
     scrollY: SharedValue<number>
     styles: ReturnType<typeof createStyles>
   }) => {
-    const { currentTheme } = useTheme()
     const reducedMotion = useReducedMotion()
     const enterStyle = useAnimatedStyle(() => {
       const pose = getListEnterPose(morphProgress.value, reducedMotion)
@@ -80,7 +80,7 @@ export const PlaylistInlineView = memo(
             isListSettled={!isMorphing}
             onAddToPlaylist={onAddToPlaylist}
             stickyHeader={
-              <Animated.View style={[{ backgroundColor: currentTheme.surface }, enterStyle]}>
+              <Animated.View style={enterStyle}>
                 <PlaylistInlineHeader
                   playlist={playlist}
                   playlistMenuComponent={playlistMenuComponent}

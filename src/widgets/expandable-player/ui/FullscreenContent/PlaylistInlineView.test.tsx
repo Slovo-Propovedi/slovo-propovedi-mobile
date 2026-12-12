@@ -84,8 +84,8 @@ interface EnterPose {
 const enterWorklets: Array<() => EnterPose> = []
 const morphProgressRef: { current: null | SharedValue<number> } = { current: null }
 
-// Light-theme harness: the pinned band is surface-colored, so its text must stay
-// readable on a light surface (the fixed white title is invisible there).
+// Light-theme harness: the pinned band keeps theme text tokens and paints no
+// surface fill, so its title must stay readable on the player backdrop.
 const LIGHT_THEME_VALUE = {
   currentTheme: LightTheme,
   isLight: true,
@@ -207,18 +207,16 @@ describe('<PlaylistInlineView>', () => {
     expect(listProps).not.toHaveProperty('isCompactRowHidden')
   })
 
-  test('paints the pinned playlist header with the player surface, not black', async () => {
+  test('leaves the pinned playlist header without any background fill', async () => {
     const { getByText } = await renderView()
 
     const headerRow = getByText(PLAYLIST.title).parent
     const stickyShell = headerRow?.parent
     const background = StyleSheet.flatten(stickyShell?.props.style)?.backgroundColor
 
-    // Opaque so rows cannot show through, and the themed player surface so the
-    // pinned band matches the surrounding fullscreen backdrop instead of a black
-    // rectangle.
-    expect(background).toBe(LightTheme.surface)
-    expect(background).not.toBe('#000')
+    // The band is transparent: rows fade out below it (top-edge fade), so the
+    // player backdrop shows through instead of a dark rectangle.
+    expect(background).toBeUndefined()
   })
 
   test('tints the pinned band title with the theme text token', async () => {

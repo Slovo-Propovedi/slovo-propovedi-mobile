@@ -97,6 +97,7 @@ export const PlaylistInlineList = memo(
       enterStyle,
       isAudioPlaying,
       playlist,
+      scrollY,
       stickyHeader,
     })
 
