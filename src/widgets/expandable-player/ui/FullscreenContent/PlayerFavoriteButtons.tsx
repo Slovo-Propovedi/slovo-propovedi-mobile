@@ -44,6 +44,7 @@ export const PlayerFavoriteButtons = ({
       <OnboardingTarget id={FAVORITE_TARGET_ID}>
         <IconButton
           onPress={toggleFavorite}
+          style={favoriteButtonStyles.button}
           accessibilityLabel={isFavorite ? REMOVE_FROM_FAVORITES_LABEL : ADD_TO_FAVORITES_LABEL}
           Icon={
             <PlayerControlChip variant='favorite'>
@@ -61,6 +62,7 @@ export const PlayerFavoriteButtons = ({
       </OnboardingTarget>
       <OnboardingTarget id={ADD_TO_PLAYLIST_TARGET_ID}>
         <IconButton
+          style={favoriteButtonStyles.button}
           onPress={() => onAddToPlaylist?.(audio)}
           accessibilityLabel={ADD_TO_PLAYLIST_LABEL}
           Icon={

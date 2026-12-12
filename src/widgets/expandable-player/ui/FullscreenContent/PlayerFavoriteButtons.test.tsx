@@ -42,9 +42,6 @@ const FAVORITE_CIRCLE_FILL = withAlpha('#ffffff', 0.25)
 // The visible circle barely wraps the 25 glyph (3dp pad per side); the button
 // itself keeps the 48dp touch target around it.
 const FAVORITE_CIRCLE_SIZE = 31
-// A tight step between the two 31dp chips: the repo's lowest 4dp step still
-// reads as two separate circles at the faint 0.25 fill.
-const FAVORITE_CLUSTER_GAP = 4
 
 const MOCK_AUDIO: AudioPlayerData = {
   artist: 'Author',
@@ -93,14 +90,32 @@ describe('<PlayerFavoriteButtons>', () => {
     expect(mockOnAddToPlaylist).toHaveBeenCalledWith(MOCK_AUDIO)
   })
 
-  test('keeps a clear gap between the two circles', async () => {
-    await renderWithProviders(<Harness />)
+  test('pulls the visible circle centres to a 39dp pitch (8dp ink gap)', async () => {
+    const { getByLabelText } = await renderWithProviders(<Harness />)
 
-    const cluster = screen.root?.queryAll(
-      node => StyleSheet.flatten(node.props.style)?.flexDirection === 'row',
-    )[0]
+    const boxStyles = [ADD_TO_FAVORITES_LABEL, ADD_TO_PLAYLIST_BUTTON_LABEL].map(label =>
+      StyleSheet.flatten(getByLabelText(label).props.style),
+    )
 
-    expect(StyleSheet.flatten(cluster?.props.style).columnGap).toBe(FAVORITE_CLUSTER_GAP)
+    for (const style of boxStyles) expect(style.marginHorizontal).toBe(-4.5)
+
+    // Box centres follow 48 + 2*margin; the 31dp chips are centred inside them.
+    const centrePitch = MIN_TOUCH_TARGET + 2 * -4.5
+    expect(centrePitch).toBe(39)
+    expect(centrePitch - FAVORITE_CIRCLE_SIZE).toBe(8)
+  })
+
+  test('keeps both circles independently tappable', async () => {
+    // RNTL presses target the element directly (no hit-testing), so this pins
+    // the handler wiring at each circle's own button; the 4.5dp overlap strip
+    // between the touch boxes is a documented visual trade-off.
+    const { getByLabelText } = await renderWithProviders(<Harness />)
+
+    await fireEvent.press(getByLabelText(ADD_TO_FAVORITES_LABEL))
+    await fireEvent.press(getByLabelText(ADD_TO_PLAYLIST_BUTTON_LABEL))
+
+    expect(mockToggleFavorite).toHaveBeenCalledTimes(1)
+    expect(mockOnAddToPlaylist).toHaveBeenCalledTimes(1)
   })
 
   test('keeps the 48dp touch target around a compact visible circle', async () => {
