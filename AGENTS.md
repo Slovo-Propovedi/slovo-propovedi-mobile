@@ -243,7 +243,11 @@ When work is delegated to a coding agent, the DELEGATOR owns analysis and planni
 
 ### Agent Session Hygiene: Fresh Sessions Over Follow-ups
 
-ALWAYS spawn a NEW subagent session for each new task, with a self-contained brief covering everything the agent needs: repo paths, the current uncommitted feature state, constraints, and the expected report format. Do NOT send follow-up prompts to already-running or previously used sessions to "continue the work".
+Follow up in an EXISTING session ONLY to continue that session's CURRENT task: same goal, same files and scope, its final report not yet delivered. Amendments strictly belonging to the in-flight task may be folded in — but only while it is still in flight.
+
+EVERYTHING else goes to a FRESH subagent session with a self-contained brief (repo paths, current uncommitted state, constraints, report format): a new request, report or bug, a different subtask even within the same feature area, any follow-up arriving after the previous task's final report, and amendments that have started to accumulate.
+
+Long-lived "amendment chains" in one session are the anti-pattern: each fold-in re-pays the whole history, bloating context and degrading reasoning. A session that has already absorbed several fold-ins is bloated — cut it off and spawn fresh rather than appending another. When in doubt, spawn fresh: a self-contained brief is cheap, a bloated context is not.
 
 Rationale:
 
