@@ -37,7 +37,7 @@ const ADD_TO_FAVORITES_LABEL = 'Добавить в избранное'
 const REMOVE_FROM_FAVORITES_LABEL = 'Убрать из избранного'
 const ADD_TO_PLAYLIST_BUTTON_LABEL = 'Добавить в плейлист'
 // Clearly visible translucent white, one step below the active playlist
-// toggle (alpha 0.75) and far above a bare backdrop.
+// toggle's chip (PLAYER_CHIP.activeAlpha = 0.5) and far above a bare backdrop.
 const FAVORITE_CIRCLE_FILL = withAlpha('#ffffff', 0.25)
 // The visible circle barely wraps the 25 glyph (3dp pad per side); the button
 // itself keeps the 48dp touch target around it.

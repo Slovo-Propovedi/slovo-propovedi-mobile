@@ -36,7 +36,7 @@ export const PLAYER_SIZES = {
   fullscreenPlaySize: 48,
   // One uniform glyph size for every non-transport fullscreen control (repeat,
   // playlist toggle, ⋮, ♥/＋ and stop-all): a step above the old 24/18 set but
-  // below the 27 transport tier, so the trio stays the biggest controls.
+  // below the 30 transport tier (play 48), so the trio stays the biggest.
   fullscreenSecondaryIconSize: 25,
   // Wrapper margins of the trio; equal on both sides of play keeps it centred.
   fullscreenSideMargin: 28,
