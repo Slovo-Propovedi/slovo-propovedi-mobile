@@ -8,7 +8,6 @@ import { WEB_TEXT_STYLE } from './marquee-styles'
 import { REPEAT_SPACER } from './marquee-utils'
 
 interface MarqueeTextRowProps {
-  alignSelf: 'center' | 'flex-start'
   animatedStyle: AnimatedStyle<ViewStyle>
   isWeb: boolean
   needsMarquee: SharedValue<boolean>
@@ -20,7 +19,6 @@ interface MarqueeTextRowProps {
 // The scrolling row: one visible copy plus, while overflowing, a spacer and a
 // duplicate that slides in exactly as the first copy leaves the clip box.
 export const MarqueeTextRow = ({
-  alignSelf,
   animatedStyle,
   isWeb,
   needsMarquee,
@@ -40,7 +38,7 @@ export const MarqueeTextRow = ({
   return (
     <Animated.View
       renderToHardwareTextureAndroid
-      style={[animatedStyle, { alignSelf, flexDirection: 'row' }]}
+      style={[animatedStyle, { alignSelf: 'flex-start', flexDirection: 'row' }]}
     >
       <Text ellipsizeMode='clip' style={visibleTextStyle} numberOfLines={isWeb ? undefined : 1}>
         {text}

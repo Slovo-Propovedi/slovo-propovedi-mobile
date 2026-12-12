@@ -76,13 +76,10 @@ export const MarqueeText = memo(function MarqueeTextComponent({
 
   if (!text) return null
 
-  const alignSelf = 'flex-start'
-
   const row = (
     <MarqueeTextRow
       text={text}
       isWeb={isWeb}
-      alignSelf={alignSelf}
       textStyle={textStyle}
       needsRepeat={needsRepeat}
       needsMarquee={needsMarquee}

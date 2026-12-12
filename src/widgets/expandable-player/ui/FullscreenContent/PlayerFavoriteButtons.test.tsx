@@ -60,6 +60,11 @@ const Harness = () => (
   <PlayerFavoriteButtons styles={STYLES} audio={MOCK_AUDIO} onAddToPlaylist={mockOnAddToPlaylist} />
 )
 
+// Every rendered Ionicons gets its own flattened style, so the glyph tests can
+// pin ALL calls instead of letting one matching call stand in for both.
+const flattenedGlyphStyles = () =>
+  mockIoniconsSpy.mock.calls.map(call => StyleSheet.flatten(call[0].style))
+
 describe('<PlayerFavoriteButtons>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
@@ -107,7 +112,7 @@ describe('<PlayerFavoriteButtons>', () => {
 
   test('keeps both circles independently tappable', async () => {
     // RNTL presses target the element directly (no hit-testing), so this pins
-    // the handler wiring at each circle's own button; the 4.5dp overlap strip
+    // the handler wiring at each circle's own button; the 3dp overlap strip
     // between the touch boxes is a documented visual trade-off.
     const { getByLabelText } = await renderWithProviders(<Harness />)
 
@@ -149,22 +154,17 @@ describe('<PlayerFavoriteButtons>', () => {
     await renderWithProviders(<Harness />)
 
     expect(mockIoniconsSpy).toHaveBeenCalledTimes(2)
-    expect(mockIoniconsSpy).toHaveBeenCalledWith(
-      expect.objectContaining({
-        style: expect.arrayContaining([
-          expect.objectContaining({ fontSize: PLAYER_SIZES.fullscreenSecondaryIconSize }),
-        ]),
-      }),
-    )
+    for (const style of flattenedGlyphStyles())
+      expect(style).toEqual(
+        expect.objectContaining({ fontSize: PLAYER_SIZES.fullscreenSecondaryIconSize }),
+      )
   })
 
   test('nudges both glyphs down 1dp for optical centering', async () => {
     await renderWithProviders(<Harness />)
 
-    expect(mockIoniconsSpy).toHaveBeenCalledWith(
-      expect.objectContaining({
-        style: expect.arrayContaining([expect.objectContaining({ marginTop: 1 })]),
-      }),
-    )
+    expect(mockIoniconsSpy).toHaveBeenCalledTimes(2)
+    for (const style of flattenedGlyphStyles())
+      expect(style).toEqual(expect.objectContaining({ marginTop: 1 }))
   })
 })
