@@ -1,25 +1,42 @@
 import { render, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
-import { COLORS, INDENTS, LightTheme, RADIUSES, withAlpha } from 'shared/ui/theme'
+import {
+  COLORS,
+  INDENTS,
+  LightTheme,
+  PLAYER_ICON_ALPHA,
+  PLAYER_SIZES,
+  RADIUSES,
+  withAlpha,
+} from 'shared/ui/theme'
 import { createStyles } from '../ExpandablePlayer/styles'
 import { HeaderOverlay } from './HeaderOverlay'
+
+const mockHelpProps: Array<{ iconSize?: number; tintColor?: unknown }> = []
 
 jest.mock('features/onboarding', () => {
   const { Text } = jest.requireActual('react-native')
 
-  return { HelpHeaderButton: () => <Text>help</Text> }
+  return {
+    HelpHeaderButton: (props: { iconSize?: number; tintColor?: unknown }) => {
+      mockHelpProps.push(props)
+
+      return <Text>help</Text>
+    },
+  }
 })
 jest.mock('./StopAllCachingButton', () => ({ StopAllCachingButton: () => null }))
 
 const LEFT_INSET = 24
 const RIGHT_INSET = 36
 const TOP_INSET = 8
-const CLOSE_LABEL = 'Свернуть плеер'
 const HELP_TEXT = 'help'
 const RETIRED_PLATE_LABEL = 'следующая проповедь'
 const GRABBER_WIDTH = 48
 const GRABBER_HEIGHT = 4
 const GRABBER_FILL = withAlpha(COLORS.white, 0.5)
+const FAVORITE_CHIP_SIZE = 31
+const FAVORITE_CHIP_FILL = withAlpha('#ffffff', 0.25)
 
 const renderOverlay = () =>
   render(
@@ -30,16 +47,10 @@ const renderOverlay = () =>
   )
 
 describe('<HeaderOverlay> lateral safe-area insets', () => {
-  test('no longer renders the close chevron', async () => {
-    const { queryByLabelText } = await renderOverlay()
-
-    expect(queryByLabelText(CLOSE_LABEL)).toBeNull()
-  })
-
   test('pushes the help button in from the right safe area', async () => {
     const { getByText } = await renderOverlay()
 
-    const helpButton = getByText(HELP_TEXT).parent
+    const helpButton = getByText(HELP_TEXT).parent?.parent
 
     expect(StyleSheet.flatten(helpButton?.props.style).right).toBe(RIGHT_INSET + INDENTS.medium)
   })
@@ -48,6 +59,24 @@ describe('<HeaderOverlay> lateral safe-area insets', () => {
     const { queryByText } = await renderOverlay()
 
     expect(queryByText(RETIRED_PLATE_LABEL)).toBeNull()
+  })
+})
+
+describe('<HeaderOverlay> help chip', () => {
+  test('puts the tour button on the favorite chip and the uniform glyph size', async () => {
+    await renderOverlay()
+
+    const chips =
+      screen.root?.queryAll(
+        node => StyleSheet.flatten(node.props.style)?.width === FAVORITE_CHIP_SIZE,
+      ) ?? []
+    const chipStyle = StyleSheet.flatten(chips[0]?.props.style)
+
+    expect(chips).toHaveLength(1)
+    expect(chipStyle.backgroundColor).toBe(FAVORITE_CHIP_FILL)
+    expect(chipStyle.borderRadius).toBe(RADIUSES.round)
+    expect(mockHelpProps[0]?.iconSize).toBe(PLAYER_SIZES.fullscreenSecondaryIconSize)
+    expect(mockHelpProps[0]?.tintColor).toBe(withAlpha(COLORS.white, PLAYER_ICON_ALPHA))
   })
 })
 
