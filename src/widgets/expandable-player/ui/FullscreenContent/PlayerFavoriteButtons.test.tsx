@@ -142,4 +142,14 @@ describe('<PlayerFavoriteButtons>', () => {
       }),
     )
   })
+
+  test('nudges both glyphs down 1dp for optical centering', async () => {
+    await renderWithProviders(<Harness />)
+
+    expect(mockIoniconsSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        style: expect.arrayContaining([expect.objectContaining({ marginTop: 1 })]),
+      }),
+    )
+  })
 })
