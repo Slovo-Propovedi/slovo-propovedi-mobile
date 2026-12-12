@@ -2,10 +2,11 @@ import { screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import { renderWithProviders } from 'shared/mocks'
 import { PLAYER_TRANSPORT_SLOTS } from 'shared/ui/layout'
+import { PLAYER_SIZES } from 'shared/ui/theme'
 import { FullscreenControls } from './FullscreenControls'
 
-const BUTTON_SIZE = 24
-const PLAY_BUTTON_SIZE = 48
+const BUTTON_SIZE = PLAYER_SIZES.fullscreenControlSize
+const PLAY_BUTTON_SIZE = PLAYER_SIZES.fullscreenPlaySize
 // The trio must occupy the shared transport slots: the same margins and fixed
 // widths the actions row mirrors, so the two rows share their column centres.
 const PREV_NEXT_MARGIN = PLAYER_TRANSPORT_SLOTS.side.margin

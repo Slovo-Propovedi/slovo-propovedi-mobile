@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native'
-import { APP_MAX_CONTENT_WIDTH } from 'shared/ui/layout'
+import { APP_MAX_CONTENT_WIDTH, playerTransportRow } from 'shared/ui/layout'
 import {
   COLORS,
   FONT_SIZES,
@@ -63,9 +63,9 @@ export const expandedControlsStyles = StyleSheet.create({
   },
 
   controlsRow: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    justifyContent: 'center',
+    // Built from the shared transport-row helper, not a hand-copied twin: the
+    // actions row uses the same object, so the two rows can never drift apart.
+    ...playerTransportRow,
     marginBottom: PLAYER_ROWS_GAP,
   },
 

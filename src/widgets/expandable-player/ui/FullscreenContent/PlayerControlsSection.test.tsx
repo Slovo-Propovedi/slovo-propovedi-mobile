@@ -7,6 +7,7 @@ import { type AudioPlayerData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks'
 import { showInfo } from 'shared/model/info-dialog'
 import { getGlassFill } from 'shared/ui/glass/glass'
+import { playerTransportRow } from 'shared/ui/layout'
 import { COLORS, LightTheme, PLAYER_ICON_ALPHA, RADIUSES, withAlpha } from 'shared/ui/theme'
 import { createStyles } from '../ExpandablePlayer/styles'
 import { expandedControlsStyles, PLAYER_ROWS_GAP } from './expandedControlsStyles'
@@ -136,6 +137,15 @@ describe('<PlayerControlsSection> row rhythm', () => {
 
     expect(PLAYER_ROWS_GAP).toBeGreaterThanOrEqual(16)
     expect(styles.controlsRow.marginBottom).toBe(PLAYER_ROWS_GAP)
+  })
+
+  test('builds the transport row from the shared playerTransportRow helper', () => {
+    const styles = createStyles(LightTheme)
+
+    expect(StyleSheet.flatten(styles.controlsRow)).toEqual({
+      ...playerTransportRow,
+      marginBottom: PLAYER_ROWS_GAP,
+    })
   })
 })
 
