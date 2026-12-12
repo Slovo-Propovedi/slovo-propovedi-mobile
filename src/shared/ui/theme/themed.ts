@@ -28,11 +28,12 @@ export const PLAYER_SIZES = {
   albumArtLarge: '45%',
   albumArtMini: 40,
   controlButtonSize: FONT_SIZES.xxl,
-  // Fullscreen transport trio, a 12.5% bump over the compact 24/48 pair so the
-  // controls read slightly larger on the fullscreen surface.
-  fullscreenControlSize: 27,
+  // Fullscreen transport trio, rebalanced so the three glyphs read as one set:
+  // play came down (50) and the side glyphs grew (30), so the trio is less
+  // lopsided than the old 24/48 pair.
+  fullscreenControlSize: 30,
   fullscreenPlayMargin: 40,
-  fullscreenPlaySize: 54,
+  fullscreenPlaySize: 50,
   // One uniform glyph size for every non-transport fullscreen control (repeat,
   // playlist toggle, ⋮, ♥/＋ and stop-all): a step above the old 24/18 set but
   // below the 27 transport tier, so the trio stays the biggest controls.

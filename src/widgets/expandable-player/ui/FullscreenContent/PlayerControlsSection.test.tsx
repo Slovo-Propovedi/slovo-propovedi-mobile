@@ -6,9 +6,15 @@ import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks'
 import { showInfo } from 'shared/model/info-dialog'
-import { getGlassFill } from 'shared/ui/glass/glass'
 import { playerTransportRow } from 'shared/ui/layout'
-import { COLORS, LightTheme, PLAYER_ICON_ALPHA, RADIUSES, withAlpha } from 'shared/ui/theme'
+import {
+  COLORS,
+  LightTheme,
+  MIN_TOUCH_TARGET,
+  PLAYER_ICON_ALPHA,
+  RADIUSES,
+  withAlpha,
+} from 'shared/ui/theme'
 import { createStyles } from '../ExpandablePlayer/styles'
 import { expandedControlsStyles, PLAYER_ROWS_GAP } from './expandedControlsStyles'
 import { PlayerControlsSection } from './PlayerControlsSection'
@@ -22,7 +28,9 @@ const BACK_TO_COVER_LABEL = 'Показать обложку'
 const COVER_PRIMARY = '#445566'
 const DARKENED_COVER_PRIMARY = '#33404d'
 const PLAYER_ICON_WHITE = withAlpha(COLORS.white, PLAYER_ICON_ALPHA)
-const CIRCLE_SIZE = 50
+// The active toggle's visible circle wraps the 25 glyph like the favorites chips.
+const ACTIVE_CIRCLE_SIZE = 31
+const ACTIVE_CIRCLE_FILL = withAlpha('#ffffff', 0.5)
 
 jest.mock('shared/model/info-dialog', () => ({ showInfo: jest.fn() }))
 
@@ -251,17 +259,27 @@ describe('<PlayerControlsSection> list mode', () => {
     expect(onOpenPlaylist).toHaveBeenCalledTimes(1)
   })
 
-  test('paints the list-mode toggle with the shared translucent glass circle', async () => {
+  test('paints the list-mode toggle with a compact translucent glass circle', async () => {
     const { getByRole } = await renderSection(insets, PLAYLIST, jest.fn(), true)
 
-    const style = StyleSheet.flatten(getByRole('button', { name: BACK_TO_COVER_LABEL }).props.style)
+    const button = getByRole('button', { name: BACK_TO_COVER_LABEL })
+    const buttonStyle = StyleSheet.flatten(button.props.style)
+    const chips =
+      screen.root?.queryAll(
+        node => StyleSheet.flatten(node.props.style)?.width === ACTIVE_CIRCLE_SIZE,
+      ) ?? []
 
-    expect(style).toMatchObject({
-      backgroundColor: getGlassFill(true),
+    // One visible chip, painted by an inner View; the button keeps the touch box.
+    expect(chips).toHaveLength(1)
+    expect(StyleSheet.flatten(chips[0].props.style)).toMatchObject({
+      backgroundColor: ACTIVE_CIRCLE_FILL,
       borderRadius: RADIUSES.round,
-      height: CIRCLE_SIZE,
-      width: CIRCLE_SIZE,
+      height: ACTIVE_CIRCLE_SIZE,
+      width: ACTIVE_CIRCLE_SIZE,
     })
+    expect(buttonStyle.minWidth).toBe(MIN_TOUCH_TARGET)
+    expect(buttonStyle.minHeight).toBe(MIN_TOUCH_TARGET)
+    expect(buttonStyle.backgroundColor).toBeUndefined()
   })
 
   test('colors the list-mode icon with the darkened cover primary', async () => {
@@ -297,8 +315,13 @@ describe('<PlayerControlsSection> playlist toggle outside list mode', () => {
     const { getByRole } = await renderSection(insets, PLAYLIST, jest.fn(), false)
 
     const style = StyleSheet.flatten(getByRole('button', { name: OPEN_PLAYLIST_LABEL }).props.style)
+    const paintedChips =
+      screen.root?.queryAll(
+        node => StyleSheet.flatten(node.props.style)?.backgroundColor === ACTIVE_CIRCLE_FILL,
+      ) ?? []
 
     expect(style.backgroundColor).toBeUndefined()
     expect(style.borderRadius).toBeUndefined()
+    expect(paintedChips).toHaveLength(0)
   })
 })

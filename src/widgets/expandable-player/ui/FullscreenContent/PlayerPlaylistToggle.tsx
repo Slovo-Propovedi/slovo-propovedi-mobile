@@ -1,4 +1,5 @@
 import { Entypo } from '@expo/vector-icons'
+import { View } from 'react-native'
 import { OnboardingTarget } from 'features/onboarding'
 import { IconButton } from 'shared/ui/icon-button'
 import { darkenHex } from '../../lib/darkenHex'
@@ -43,19 +44,21 @@ export const PlayerPlaylistToggle = ({
     <OnboardingTarget id='player-fullscreen.playlist'>
       <IconButton
         ref={restrictedCursorRef}
+        style={styles.sideControl}
         accessibilityLabel={playlistLabel}
         onPress={canOpenPlaylist ? onOpenPlaylist : showNoPlaylistInfo}
         accessibilityState={canOpenPlaylist ? undefined : { disabled: true }}
-        style={[styles.sideControl, isPlaylistOpen && playlistToggleStyles.active]}
         Icon={
-          <Entypo
-            name='list'
-            style={[
-              styles.controlIcon,
-              activeIconColor && { color: activeIconColor },
-              !canOpenPlaylist && styles.controlIconDisabled,
-            ]}
-          />
+          <View style={[playlistToggleStyles.chip, isPlaylistOpen && playlistToggleStyles.active]}>
+            <Entypo
+              name='list'
+              style={[
+                styles.controlIcon,
+                activeIconColor && { color: activeIconColor },
+                !canOpenPlaylist && styles.controlIconDisabled,
+              ]}
+            />
+          </View>
         }
       />
     </OnboardingTarget>

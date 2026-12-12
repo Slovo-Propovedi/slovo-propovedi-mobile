@@ -1,8 +1,7 @@
-import { fireEvent } from '@testing-library/react-native'
+import { fireEvent, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import { type AudioPlayerData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
-import { getGlassFill } from 'shared/ui/glass/glass'
 import { MIN_TOUCH_TARGET, PLAYER_SIZES, RADIUSES, withAlpha } from 'shared/ui/theme'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { PlayerFavoriteButtons } from './PlayerFavoriteButtons'
@@ -39,7 +38,12 @@ const REMOVE_FROM_FAVORITES_LABEL = 'Убрать из избранного'
 const ADD_TO_PLAYLIST_BUTTON_LABEL = 'Добавить в плейлист'
 // Clearly visible translucent white, one step below the active playlist
 // toggle (alpha 0.75) and far above a bare backdrop.
-const FAVORITE_CIRCLE_FILL = withAlpha(getGlassFill(true), 0.5)
+const FAVORITE_CIRCLE_FILL = withAlpha('#ffffff', 0.25)
+// The visible circle barely wraps the 25 glyph (3dp pad per side); the button
+// itself keeps the 48dp touch target around it.
+const FAVORITE_CIRCLE_SIZE = 31
+// A clear step between the two circles: the repo's standard small gap.
+const FAVORITE_CLUSTER_GAP = 8
 
 const MOCK_AUDIO: AudioPlayerData = {
   artist: 'Author',
@@ -88,16 +92,40 @@ describe('<PlayerFavoriteButtons>', () => {
     expect(mockOnAddToPlaylist).toHaveBeenCalledWith(MOCK_AUDIO)
   })
 
-  test('puts both buttons on the same translucent circle that keeps the 48dp target', async () => {
+  test('keeps a clear gap between the two circles', async () => {
+    await renderWithProviders(<Harness />)
+
+    const cluster = screen.root?.queryAll(
+      node => StyleSheet.flatten(node.props.style)?.flexDirection === 'row',
+    )[0]
+
+    expect(StyleSheet.flatten(cluster?.props.style).columnGap).toBe(FAVORITE_CLUSTER_GAP)
+  })
+
+  test('keeps the 48dp touch target around a compact visible circle', async () => {
     const { getByLabelText } = await renderWithProviders(<Harness />)
+    const chips =
+      screen.root?.queryAll(
+        node => StyleSheet.flatten(node.props.style)?.width === FAVORITE_CIRCLE_SIZE,
+      ) ?? []
+
+    expect(chips).toHaveLength(2)
+    for (const chip of chips) {
+      const style = StyleSheet.flatten(chip.props.style)
+
+      expect(style.backgroundColor).toBe(FAVORITE_CIRCLE_FILL)
+      expect(style.borderRadius).toBe(RADIUSES.round)
+      expect(style.width).toBe(FAVORITE_CIRCLE_SIZE)
+      expect(style.height).toBe(FAVORITE_CIRCLE_SIZE)
+    }
 
     for (const label of [ADD_TO_FAVORITES_LABEL, ADD_TO_PLAYLIST_BUTTON_LABEL]) {
       const style = StyleSheet.flatten(getByLabelText(label).props.style)
 
-      expect(style.backgroundColor).toBe(FAVORITE_CIRCLE_FILL)
-      expect(style.borderRadius).toBe(RADIUSES.round)
-      expect(style.width).toBe(MIN_TOUCH_TARGET)
-      expect(style.height).toBe(MIN_TOUCH_TARGET)
+      // The pressable itself stays a 48dp target with no painted circle.
+      expect(style.minWidth).toBe(MIN_TOUCH_TARGET)
+      expect(style.minHeight).toBe(MIN_TOUCH_TARGET)
+      expect(style.backgroundColor).toBeUndefined()
     }
   })
 

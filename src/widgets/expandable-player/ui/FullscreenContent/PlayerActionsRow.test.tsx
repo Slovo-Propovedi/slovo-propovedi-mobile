@@ -160,7 +160,12 @@ describe('<PlayerActionsRow>', () => {
       screen.root?.queryAll(node => {
         const style = StyleSheet.flatten(node.props.style)
 
-        return style?.width === SIDE_SLOT.size || style?.width === CENTER_SLOT.size
+        // Slot nodes carry a `marginHorizontal`; a control may share the slot
+        // width (the playlist toggle box), so width alone is ambiguous.
+        return (
+          style?.marginHorizontal !== undefined &&
+          (style?.width === SIDE_SLOT.size || style?.width === CENTER_SLOT.size)
+        )
       }) ?? []
     const geometry = slots.map(node => {
       const style = StyleSheet.flatten(node.props.style)

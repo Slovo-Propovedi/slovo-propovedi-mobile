@@ -7,6 +7,7 @@ export { isMaterialYouSupported } from './materialYou'
 export { dynamicColorsEnabledAtom, setDynamicColors, setThemeMode, themeModeAtom } from './model'
 export { NavThemeProvider } from './NavThemeProvider'
 export {
+  PLAYER_CHIP,
   PLAYER_ICON_ALPHA,
   PLAYER_PROGRESS_ALPHA,
   PLAYER_SUBTITLE_ALPHA,

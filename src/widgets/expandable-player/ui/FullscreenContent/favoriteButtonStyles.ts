@@ -1,27 +1,35 @@
 import { StyleSheet } from 'react-native'
-import { getGlassFill } from 'shared/ui/glass/glass'
-import { INDENTS, MIN_TOUCH_TARGET, PLAYER_SIZES, RADIUSES, withAlpha } from 'shared/ui/theme'
+import { INDENTS, PLAYER_CHIP, PLAYER_SIZES, RADIUSES, withAlpha } from 'shared/ui/theme'
 
-// Clearly visible translucent white, one step below the active playlist toggle
-// (the glass fill at alpha 0.75) and far above a bare backdrop: the standard
-// glass-chip look on the dark fullscreen surface, per the reference screenshot.
-const FAVORITE_CIRCLE_ALPHA = 0.5
+// Deliberately faint white (PLAYER_CHIP.favoriteAlpha): far below the active
+// playlist toggle's fill (0.5). Both circles share the pure-white base, so the
+// ordering is purely alpha: toggle 0.5 > favorites 0.25 > bare backdrop.
+const FAVORITE_GLYPH_PADDING = 3
+const FAVORITE_CIRCLE_SIZE = PLAYER_SIZES.fullscreenSecondaryIconSize + FAVORITE_GLYPH_PADDING * 2
+// A clear step between the two circles, keeping them off each other's touch box.
+const FAVORITE_CLUSTER_GAP = INDENTS.low
 
 /**
- * Favorites cluster of the fullscreen player: the ♥ and ＋ buttons share one
- * translucent circle (sized to the 48dp touch target) and the uniform secondary
- * glyph size, so the cover row and the compact queue row render identically.
+ * The visible circle barely wraps the glyph. It is painted by an inner View,
+ * while the IconButton around it keeps the 48dp touch target: the button's
+ * enforced 48×48 minimum never shrinks, only the ink does.
+ *
+ * The ♥ and ＋ buttons share one translucent circle (glyph plus a small pad) and
+ * the uniform secondary glyph size, so the cover row and the compact queue row
+ * render identically.
  */
 export const favoriteButtonStyles = StyleSheet.create({
-  circle: {
-    backgroundColor: withAlpha(getGlassFill(true), FAVORITE_CIRCLE_ALPHA),
+  chip: {
+    alignItems: 'center',
+    backgroundColor: withAlpha(PLAYER_CHIP.white, PLAYER_CHIP.favoriteAlpha),
     borderRadius: RADIUSES.round,
-    height: MIN_TOUCH_TARGET,
-    width: MIN_TOUCH_TARGET,
+    height: FAVORITE_CIRCLE_SIZE,
+    justifyContent: 'center',
+    width: FAVORITE_CIRCLE_SIZE,
   },
   cluster: {
     alignItems: 'center',
-    columnGap: INDENTS.lowest,
+    columnGap: FAVORITE_CLUSTER_GAP,
     flexDirection: 'row',
   },
   icon: {

@@ -43,30 +43,32 @@ export const PlayerFavoriteButtons = ({
       <OnboardingTarget id={FAVORITE_TARGET_ID}>
         <IconButton
           onPress={toggleFavorite}
-          style={favoriteButtonStyles.circle}
           accessibilityLabel={isFavorite ? REMOVE_FROM_FAVORITES_LABEL : ADD_TO_FAVORITES_LABEL}
           Icon={
-            <Ionicons
-              name={isFavorite ? 'heart' : 'heart-outline'}
-              style={[
-                styles.menuIcon,
-                favoriteButtonStyles.icon,
-                isFavorite && { color: currentTheme.primary },
-              ]}
-            />
+            <View style={favoriteButtonStyles.chip}>
+              <Ionicons
+                name={isFavorite ? 'heart' : 'heart-outline'}
+                style={[
+                  styles.menuIcon,
+                  favoriteButtonStyles.icon,
+                  isFavorite && { color: currentTheme.primary },
+                ]}
+              />
+            </View>
           }
         />
       </OnboardingTarget>
       <OnboardingTarget id={ADD_TO_PLAYLIST_TARGET_ID}>
         <IconButton
-          style={favoriteButtonStyles.circle}
           onPress={() => onAddToPlaylist?.(audio)}
           accessibilityLabel={ADD_TO_PLAYLIST_LABEL}
           Icon={
-            <Ionicons
-              name='add-circle-outline'
-              style={[styles.menuIcon, favoriteButtonStyles.icon]}
-            />
+            <View style={favoriteButtonStyles.chip}>
+              <Ionicons
+                name='add-circle-outline'
+                style={[styles.menuIcon, favoriteButtonStyles.icon]}
+              />
+            </View>
           }
         />
       </OnboardingTarget>

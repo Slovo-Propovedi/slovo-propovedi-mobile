@@ -3,7 +3,7 @@ import { playerLateralGutter, playerLateralGutterEdge } from './playerLateralGut
 
 // One small gutter matching the reference app: the player content runs nearly
 // to the screen edge.
-const PLAYER_GUTTER = INDENTS.medium
+const PLAYER_GUTTER = INDENTS.high
 
 describe('playerLateralGutter', () => {
   test('composes the shared gutter with the lateral safe-area insets', () => {

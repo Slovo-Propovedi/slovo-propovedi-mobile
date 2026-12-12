@@ -1,19 +1,22 @@
 import { StyleSheet } from 'react-native'
-import { getGlassFill } from 'shared/ui/glass/glass'
-import { RADIUSES } from 'shared/ui/theme'
+import { PLAYER_CHIP, PLAYER_SIZES, RADIUSES, withAlpha } from 'shared/ui/theme'
 
-// Box of the side controls; the active playlist circle reuses it so it aligns
-// with the repeat toggle beside it.
+// Box of the side controls; the active playlist circle lives inside it so it
+// aligns with the repeat toggle beside it.
 export const PLAYLIST_TOGGLE_SIZE = 50
 
-// Active playlist toggle in list mode: the same translucent light glass fill
-// the control pills use, rendered as a circle. The player backdrop is always
-// dark, so it takes the light glass variant regardless of the app theme.
+// Visible active circle: 3dp of pad per side around the glyph, the same ~31
+// diameter as the favorites chips. Painted by an inner View, while the
+// IconButton keeps its 48dp touch target.
 export const playlistToggleStyles = StyleSheet.create({
   active: {
-    backgroundColor: getGlassFill(true),
+    backgroundColor: withAlpha(PLAYER_CHIP.white, PLAYER_CHIP.activeAlpha),
     borderRadius: RADIUSES.round,
-    height: PLAYLIST_TOGGLE_SIZE,
-    width: PLAYLIST_TOGGLE_SIZE,
+    height: PLAYER_SIZES.fullscreenSecondaryIconSize + 6,
+    width: PLAYER_SIZES.fullscreenSecondaryIconSize + 6,
+  },
+  chip: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 })
