@@ -20,8 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The inline queue's compact cover row now slides out smoothly with the list scroll, giving its space to the playlist header, which stays visible; the header band with the collapse and help buttons no longer hides
 - The wide mini-player's queue button now expands the player with the playlist already open instead of opening a collapsed sheet
 - The fullscreen progress bar moved its times under the scale (elapsed left, total right), dropped the drag thumb, and the left label toggles to the remaining time on tap; the played/buffered/track layers use one fixed white-on-dark alpha scale
-- The fullscreen transport row keeps the pure-white prev/play/next trio with a wider spacing, while the second row clusters the repeat toggle, the playlist button and the sermon menu in the centre with equal gaps; the sermon menu now uses the horizontal three-dots glyph
-- The progress block, playlist header, compact queue row and queue rows now share one 20 px lateral gutter, while the transport and actions rows keep a deliberately doubled inset
+- The fullscreen transport trio grew 12.5% (27 px controls, 54 px play) with a 20 px gap to the actions row, whose repeat toggle, playlist button and sermon menu now align in the same three columns as prev/play/next — repeat under prev, playlist under play, menu under next; the sermon menu uses the horizontal three-dots glyph
+- The progress block, playlist header, compact queue row and queue rows now share one 40 px lateral gutter, while the transport and actions rows keep a deliberately doubled inset
 - The mini player, the inline queue row and the fullscreen cover render their title and subtitle through one shared text block: both lines share one size per surface (24 px on the cover, 18 px in the mini player and the queue row), scroll on a single marquee clock and fade at the trailing edge, the cover lines stay centered, and the queue's compact cover grew to 80 px
 - The fullscreen cover artwork is smaller — 62% of the content width instead of 80% — leaving more air around the square
 

@@ -12,12 +12,10 @@ Cover morphs; rows fade; tint
 
 Times under bar; aligned; no thumb
 
-Repeat+menu centred; dots
-
 Collapse with queue; marquee
 
 Cover 62; queue 80; no flash; fits
 
 Brand page; art matches
 
-Gutter 20; trio spread
+Gutter 40; bigger trio; columns aligned; gap 20; dots
