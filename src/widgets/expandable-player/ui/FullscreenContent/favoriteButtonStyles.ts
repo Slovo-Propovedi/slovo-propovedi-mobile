@@ -9,13 +9,13 @@ import { PLAYER_SIZES } from 'shared/ui/theme'
 const ICON_OPTICAL_TOP_NUDGE = 1
 
 // The visible 31dp chips sit inside 48dp touch boxes (8.5dp padding per side),
-// so a row gap cannot tighten the ink — the boxes must overlap. 9dp of overlap
-// puts the visible circles 8dp apart (31 + 8 = 39dp between centres). Trade-off:
-// the 9dp strip between the boxes belongs to the later-rendered button, but it
-// lies between the two circle edges (each circle's centre is 19.5dp from the
+// so a row gap cannot tighten the ink — the boxes must overlap. 3dp of overlap
+// puts the visible circles 14dp apart (31 + 14 = 45dp between centres). Trade-off:
+// the 3dp strip between the boxes belongs to the later-rendered button, but it
+// lies between the two circle edges (each circle's centre is 22.5dp from the
 // strip), so taps on a circle still hit their own button, and the 48dp minimum
 // touch size is preserved.
-const CHIP_TOUCH_OVERLAP = 9
+const CHIP_TOUCH_OVERLAP = 3
 
 /**
  * The ♥ and ＋ buttons share the uniform secondary glyph size, so the cover row

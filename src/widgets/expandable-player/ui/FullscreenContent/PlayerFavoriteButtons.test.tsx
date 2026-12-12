@@ -90,19 +90,19 @@ describe('<PlayerFavoriteButtons>', () => {
     expect(mockOnAddToPlaylist).toHaveBeenCalledWith(MOCK_AUDIO)
   })
 
-  test('pulls the visible circle centres to a 39dp pitch (8dp ink gap)', async () => {
+  test('pulls the visible circle centres to a 45dp pitch (14dp ink gap)', async () => {
     const { getByLabelText } = await renderWithProviders(<Harness />)
 
     const boxStyles = [ADD_TO_FAVORITES_LABEL, ADD_TO_PLAYLIST_BUTTON_LABEL].map(label =>
       StyleSheet.flatten(getByLabelText(label).props.style),
     )
 
-    for (const style of boxStyles) expect(style.marginHorizontal).toBe(-4.5)
+    for (const style of boxStyles) expect(style.marginHorizontal).toBe(-1.5)
 
     // Box centres follow 48 + 2*margin; the 31dp chips are centred inside them.
-    const centrePitch = MIN_TOUCH_TARGET + 2 * -4.5
-    expect(centrePitch).toBe(39)
-    expect(centrePitch - FAVORITE_CIRCLE_SIZE).toBe(8)
+    const centrePitch = MIN_TOUCH_TARGET + 2 * -1.5
+    expect(centrePitch).toBe(45)
+    expect(centrePitch - FAVORITE_CIRCLE_SIZE).toBe(14)
   })
 
   test('keeps both circles independently tappable', async () => {
