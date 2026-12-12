@@ -18,4 +18,4 @@ Cover 62; queue 80; no flash; fits
 
 Brand page; art matches
 
-Gutter 16; icons 25; trio 27/54; circles; aligned; gap 20; dots; no next pill
+Gutter 32; 30/48; stateful chips; menu 21; grabber vs chevron; no next pill

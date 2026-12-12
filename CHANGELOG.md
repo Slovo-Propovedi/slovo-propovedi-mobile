@@ -16,19 +16,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Sermon context menus open with a right-click on desktop web instead of a long mouse press (touch devices keep long-press)
 - The playlist now opens inside the fullscreen player as an inline view instead of a bottom sheet: a compact cover row with the favorite buttons, the playlist header with its menu, and a borderless queue list
 - The cover now morphs into the inline queue instead of swapping views: the artwork flies to the compact row while the queue slides in, following the system reduce-motion setting
-- In list mode the playlist button gets a translucent glass circle with the cover's palette color, and the queue rows fade toward the bottom edge so the artwork backdrop shows through instead of a solid bar
-- The inline queue's compact cover row now slides out smoothly with the list scroll, giving its space to the playlist header, which stays visible; the header band with the collapse and help buttons no longer hides
+- In list mode the playlist button lights up its white chip (35 px at half opacity) with the cover's palette color, and the queue rows fade toward the bottom edge so the artwork backdrop shows through instead of a solid bar
+- The inline queue's compact cover row now slides out smoothly with the list scroll, giving its space to the playlist header, which stays visible; the header band with the grabber, help and stop-all buttons no longer hides
 - The wide mini-player's queue button now expands the player with the playlist already open instead of opening a collapsed sheet
-- The fullscreen progress bar moved its times under the scale (elapsed left, total right), dropped the drag thumb, and the left label toggles to the remaining time on tap; the played/buffered/track layers use one fixed white-on-dark alpha scale
-- The fullscreen transport trio grew 12.5% (27 px controls, 54 px play) with a 20 px gap to the actions row, whose repeat toggle, playlist button and sermon menu now align in the same three columns as prev/play/next — repeat under prev, playlist under play, menu under next; the sermon menu uses the horizontal three-dots glyph; every other fullscreen glyph (the repeat toggle, the playlist button, the ⋮ menu, ♥/＋ and the stop-all icon) is now a uniform 25 px, a step above the old 24/18 set but below the 27/54 transport tier, while the header's collapse chevron and help button keep their own sizes
-- The fullscreen player's ♥ (favorite) and ＋ (add to playlist) buttons now sit on visible translucent glass circles (48 px, the light glass fill at half strength) — one step below the active playlist toggle's full-strength circle — in both the cover row and the compact queue row
-- The fullscreen player's progress block, controls, playlist header, compact queue row and queue rows now share one standard 16 px lateral gutter (plus the safe-area inset): the transport and actions rows no longer add a second gutter of their own
+- The fullscreen progress bar moved its times under the scale (elapsed left, total right), dropped the drag thumb, and the left label toggles to the remaining time on tap; its fills are now three non-overlapping segments — the full-width track, the played part and the buffered part that starts at the played point — on one fixed white-on-dark scale (played 0.55, buffered 0.30, track 0.2), so the alphas no longer stack
+- The fullscreen transport trio is now play at 48 px with prev/next at 30, spaced by a 20 px gap to the actions row, whose repeat toggle, playlist button and sermon menu align in the same three columns as prev/play/next — repeat under prev, playlist under play, menu under next; the sermon menu uses the horizontal three-dots glyph; every other fullscreen glyph (the repeat toggle, the playlist button, the ⋮ menu, ♥/＋ and the stop-all icon) is a uniform 25 px, except the three-dot menu glyph at an optical 21 since it reads heavier than the single icons
+- The fullscreen player's ♥ (favorite) and ＋ (add to playlist) buttons always sit on a faint white chip (31 px at quarter opacity), while the repeat, playlist and menu chips appear as a brighter 35 px circle only while a repeat mode is on, the queue is open or the menu popover is open; the visible circle wraps just the glyph and the 48 px touch target stays, in both the cover row and the compact queue row
+- The fullscreen player's progress block, both control rows, playlist header, compact queue row and queue rows now share one standard 32 px lateral gutter (plus the safe-area inset), so the transport and actions rows sit on the same gutter as the progress bar
 - The mini player, the inline queue row and the fullscreen cover render their title and subtitle through one shared text block: both lines share one size per surface (24 px on the cover, 18 px in the mini player and the queue row), scroll on a single marquee clock and fade at the trailing edge, the cover lines stay centered, and the queue's compact cover grew to 80 px
 - The fullscreen cover artwork is smaller — 62% of the content width instead of 80% — leaving more air around the square
 
 ### Removed
 
-- The next-sermon pill and its helper from the fullscreen player's header — the header now shows only the collapse chevron, the help and the stop-all buttons
+- The next-sermon pill and its helper from the fullscreen player's header, and the header's collapse chevron — the header now shows a 48×4 translucent grabber, the help and the stop-all buttons, and the player closes with a swipe-down pan, hardware back and Escape
 - The playlist bottom sheet and its queue-sheet machinery (the queue is inline; the sound-settings sheet stays)
 
 ### Fixed
@@ -42,7 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Collapsing the fullscreen player now works with the queue open: the list scroll still wins inside its frame, while a drag on the surrounding player surface closes the queue and keeps driving the collapse
 - The queue header's menu button now matches the row menu buttons in glyph size and touch target, and uses the themed muted tint by default
 - Admin: form and search fields no longer get lost under the keyboard — focusing a field lifts it above the keyboard, a drag over the content dismisses the keyboard, and the content smoothly returns to place
-- The fullscreen progress bar's ends now line up with the elapsed and duration labels, and the played fill is a touch more translucent so it no longer reads as pure white
+- The fullscreen progress bar's ends now line up with the elapsed and duration labels
 - Coverless playlist pages are painted with the static brand orange (`BRAND_COLOR`) instead of the themed Material You primary, so the backdrop always matches the branded placeholder cover
 - The fullscreen cover's subtitle no longer clips at the bottom: the shared text block is content-sized, so the title and subtitle lines grow to their natural height instead of being cut at the row's edge
 
