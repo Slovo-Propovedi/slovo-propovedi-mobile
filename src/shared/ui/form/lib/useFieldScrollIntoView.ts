@@ -7,11 +7,11 @@ import { scrollFocusedFieldIntoView } from './scrollFocusedFieldIntoView'
  * offset, the pending keyboard wait and the queued target offset, so the focus
  * and content-resize handlers stay stable and unmount releases a wait still in
  * flight.
- * @param keyboardHeightRef - Current on-screen keyboard height.
+ * @param keyboardTopRef - Current on-screen keyboard top edge.
  * @param scrollRef - Ref to the form's scroll view.
  */
 export const useFieldScrollIntoView = (
-  keyboardHeightRef: MutableRefObject<number>,
+  keyboardTopRef: MutableRefObject<number>,
   scrollRef: MutableRefObject<null | ScrollViewInstance>,
 ) => {
   const offsetRef = useRef(0)
@@ -30,13 +30,13 @@ export const useFieldScrollIntoView = (
   const scrollFieldIntoView = useCallback(
     (event: FocusEvent) =>
       scrollFocusedFieldIntoView(event, {
-        keyboardHeightRef,
+        keyboardTopRef,
         offsetRef,
         pendingCancelRef,
         pendingScrollRef,
         scrollRef,
       }),
-    [keyboardHeightRef, scrollRef],
+    [keyboardTopRef, scrollRef],
   )
 
   // The queued target is applied only after the keyboard padding has grown the

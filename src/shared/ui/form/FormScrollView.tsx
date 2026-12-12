@@ -18,7 +18,7 @@ import { useTheme } from '../theme/ThemeContext/useTheme'
 import { FormFieldScrollProvider } from './formFieldScrollContext'
 import { FormSubmitContext } from './formSubmitContext'
 import { useFieldScrollIntoView } from './lib/useFieldScrollIntoView'
-import { useKeyboardHeightRef } from './lib/useKeyboardHeightRef'
+import { useKeyboardTopRef } from './lib/useKeyboardTopRef'
 
 // Высота заголовка нативного стека без safe-area: iOS — 44pt (large title
 // выключен в этой навигации), Android — 56dp. Нужна для keyboardVerticalOffset
@@ -63,9 +63,9 @@ export const FormScrollView = ({
   const onNearEndRef = useRef(onNearEnd)
   const firedAtHeightRef = useRef<null | number>(null)
   const scrollRef = useRef<null | ScrollViewInstance>(null)
-  const keyboardHeightRef = useKeyboardHeightRef()
+  const keyboardTopRef = useKeyboardTopRef()
   const { handleContentSizeChange, offsetRef, scrollFieldIntoView } = useFieldScrollIntoView(
-    keyboardHeightRef,
+    keyboardTopRef,
     scrollRef,
   )
 

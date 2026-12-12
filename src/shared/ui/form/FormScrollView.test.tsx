@@ -81,7 +81,7 @@ const FieldConsumer = () => {
   return <TextInput accessibilityLabel='field' onFocus={scrollFieldIntoView ?? undefined} />
 }
 
-type KeyboardShowListener = (event: { endCoordinates: { height: number } }) => void
+type KeyboardShowListener = (event: { endCoordinates: { height: number; screenY: number } }) => void
 type MeasureCallback = (x: number, y: number, width: number, height: number) => void
 
 // Traces keyboardDidShow subscriptions (the height hook owns one, the pending
@@ -245,11 +245,121 @@ describe('<FormScrollView>', () => {
       )
 
       await act(async () => {
-        showListeners.forEach(listener => listener({ endCoordinates: { height: 300 } }))
+        showListeners.forEach(listener =>
+          listener({ endCoordinates: { height: 300, screenY: 500 } }),
+        )
       })
       await fireEvent(getByLabelText('field'), 'focus', { target: 7 })
 
       expect(scrollTo).toHaveBeenCalledWith({ animated: true, y: 156 })
+    } finally {
+      delete (UIManager as { measureInWindow?: unknown }).measureInWindow
+      jest.restoreAllMocks()
+      platform.restore()
+    }
+  })
+
+  test('scrolls the focused field from a Fabric focus event whose target is a host instance', async () => {
+    const platform = jest.replaceProperty(Platform, 'OS', 'android')
+    const showListeners: KeyboardShowListener[] = []
+    jest.spyOn(Keyboard, 'addListener').mockImplementation(((
+      event: string,
+      listener: KeyboardShowListener,
+    ) => {
+      if (event === 'keyboardDidShow') showListeners.push(listener)
+
+      return { remove: jest.fn() }
+    }) as unknown as typeof Keyboard.addListener)
+    Object.assign(UIManager, {
+      measureInWindow: jest.fn((_handle: number, callback: MeasureCallback) => {
+        callback(0, 600, 100, 40)
+      }),
+    })
+    jest.spyOn(Dimensions, 'get').mockReturnValue({
+      fontScale: 1,
+      height: 800,
+      scale: 1,
+      width: 400,
+    })
+    const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo').mockImplementation(() => {})
+    // The RN preset's scroll view mock is shared through the prototype.
+    scrollTo.mockClear()
+
+    try {
+      const { getByLabelText } = await renderWithProviders(
+        <FormScrollView>
+          <FieldConsumer />
+        </FormScrollView>,
+      )
+
+      await act(async () => {
+        showListeners.forEach(listener =>
+          listener({ endCoordinates: { height: 300, screenY: 500 } }),
+        )
+      })
+      // New Architecture: `event.target` is the host instance, the native tag is
+      // in `nativeEvent.target`.
+      await fireEvent(getByLabelText('field'), 'focus', {
+        nativeEvent: { target: 7 },
+        target: {},
+      })
+
+      expect(scrollTo).toHaveBeenCalledWith({ animated: true, y: 156 })
+    } finally {
+      delete (UIManager as { measureInWindow?: unknown }).measureInWindow
+      jest.restoreAllMocks()
+      platform.restore()
+    }
+  })
+
+  test('keeps the field above the keyboard top when the window includes the nav bar', async () => {
+    const platform = jest.replaceProperty(Platform, 'OS', 'android')
+    const showListeners: KeyboardShowListener[] = []
+    jest.spyOn(Keyboard, 'addListener').mockImplementation(((
+      event: string,
+      listener: KeyboardShowListener,
+    ) => {
+      if (event === 'keyboardDidShow') showListeners.push(listener)
+
+      return { remove: jest.fn() }
+    }) as unknown as typeof Keyboard.addListener)
+    Object.assign(UIManager, {
+      measureInWindow: jest.fn((_handle: number, callback: MeasureCallback) => {
+        callback(193, 809.5, 48, 29.5)
+      }),
+    })
+    // Device-shaped facts: the window includes the 47dp 3-button nav bar while
+    // the keyboard height does not, so `windowHeight - keyboardHeight` (617.5)
+    // overshoots the real keyboard top (570).
+    jest.spyOn(Dimensions, 'get').mockReturnValue({
+      fontScale: 2.75,
+      height: 872.5,
+      scale: 2.75,
+      width: 392.7,
+    })
+    const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo').mockImplementation(() => {})
+    scrollTo.mockClear()
+
+    try {
+      const { getByLabelText } = await renderWithProviders(
+        <FormScrollView>
+          <FieldConsumer />
+        </FormScrollView>,
+      )
+
+      await act(async () => {
+        showListeners.forEach(listener =>
+          listener({ endCoordinates: { height: 255, screenY: 570 } }),
+        )
+      })
+      await fireEvent(getByLabelText('field'), 'focus', {
+        nativeEvent: { target: 2438 },
+        target: {},
+      })
+
+      // Field bottom (839dp) pulled to the keyboard top (570dp) minus the 16dp
+      // gap.
+      expect(scrollTo).toHaveBeenCalledWith({ animated: true, y: 285 })
     } finally {
       delete (UIManager as { measureInWindow?: unknown }).measureInWindow
       jest.restoreAllMocks()
@@ -338,7 +448,9 @@ describe('<FormScrollView>', () => {
       // the next content resize instead of running against the old range.
       await fireEvent(getByLabelText('field'), 'focus', { target: 7 })
       await act(async () => {
-        showListeners.forEach(listener => listener({ endCoordinates: { height: 300 } }))
+        showListeners.forEach(listener =>
+          listener({ endCoordinates: { height: 300, screenY: 500 } }),
+        )
       })
 
       expect(scrollTo).not.toHaveBeenCalled()
