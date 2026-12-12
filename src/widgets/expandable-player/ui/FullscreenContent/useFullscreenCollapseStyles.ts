@@ -4,7 +4,7 @@ import { useBarBottomPadding, useIsWideLayout } from 'shared/ui/layout'
 import { FONT_SIZES, INDENTS, MIN_TOUCH_TARGET, PLAYER_SIZES } from 'shared/ui/theme'
 import { getCollapseHideThresholds } from '../../lib/getCollapseHideThresholds'
 import { useCollapseHideStyles } from '../../model/useOpacityStyles'
-import { headerControlTop } from './expandedControlsStyles'
+import { headerControlTop, PLAYER_ROWS_GAP } from './expandedControlsStyles'
 import { getFullscreenArtworkSize } from './expandedLayoutStyles'
 
 // RN's default text line height, ~1.2× the font size.
@@ -16,13 +16,15 @@ const TRACK_INFO_CONTENT_HEIGHT = FONT_SIZES.xxl * TEXT_LINE_HEIGHT_RATIO * 2 + 
 // bar (PlayerProgressSection) is deliberately un-modeled, so collapse thresholds
 // engage slightly late — accepted.
 const PROGRESS_ROW_CONTENT_HEIGHT = 20
-// Fullscreen transport: play button + its bottom gap + the actions row.
-const CONTROLS_AREA_CONTENT_HEIGHT = MIN_TOUCH_TARGET + INDENTS.low + MIN_TOUCH_TARGET
+// Fullscreen transport: play button + its bottom gap (the row's applied
+// marginBottom) + the actions row. The gap comes from PLAYER_ROWS_GAP so this
+// mirror cannot drift from the row style again.
+const CONTROLS_AREA_CONTENT_HEIGHT = MIN_TOUCH_TARGET + PLAYER_ROWS_GAP + MIN_TOUCH_TARGET
 
 // Height of the bottom content block above the chrome's bottom padding:
 // track info row and its 24dp gap, progress row and its 24dp gap, controls area.
 // Mirrors PlayerControlsSection + expandedControlsStyles/expandedLayoutStyles.
-const BOTTOM_CONTROLS_CONTENT_HEIGHT =
+export const BOTTOM_CONTROLS_CONTENT_HEIGHT =
   TRACK_INFO_CONTENT_HEIGHT +
   INDENTS.high +
   PROGRESS_ROW_CONTENT_HEIGHT +
