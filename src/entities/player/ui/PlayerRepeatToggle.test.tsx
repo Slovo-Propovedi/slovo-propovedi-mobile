@@ -1,4 +1,5 @@
 import { renderWithProviders } from 'shared/mocks'
+import { PLAYER_SIZES } from 'shared/ui/theme'
 import { PlayerRepeatToggle } from './PlayerRepeatToggle'
 
 const mockRepeatIconSpy = jest.fn()
@@ -43,6 +44,14 @@ describe('<PlayerRepeatToggle>', () => {
 
     expect(mockRepeatIconSpy).toHaveBeenLastCalledWith(
       expect.objectContaining({ color: EXPLICIT_INACTIVE_COLOR }),
+    )
+  })
+
+  test('defaults to the uniform secondary player glyph size', async () => {
+    await renderWithProviders(<PlayerRepeatToggle />)
+
+    expect(mockRepeatIconSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({ size: PLAYER_SIZES.fullscreenSecondaryIconSize }),
     )
   })
 

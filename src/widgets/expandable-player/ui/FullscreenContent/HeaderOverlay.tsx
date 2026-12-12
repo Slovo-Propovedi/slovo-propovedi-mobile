@@ -12,27 +12,20 @@ import {
   headerControlTop,
   HELP_BUTTON_RIGHT_OFFSET,
 } from './expandedControlsStyles'
-import { NextSermonPlate } from './NextSermonPlate'
 import { StopAllCachingButton } from './StopAllCachingButton'
 
 export const HeaderOverlay = ({
   closePlaylistOnSwipe,
   collapseOnPan,
   collapseOnTap,
-  currentAudioId,
-  hasNextSermon,
   insets,
-  nextSermonTitle,
   style,
   styles,
 }: {
   closePlaylistOnSwipe: () => void
   collapseOnPan: () => void
   collapseOnTap: () => void
-  currentAudioId: string
-  hasNextSermon: boolean
   insets: { left: number; right: number; top: number }
-  nextSermonTitle: string | undefined
   /** Staged collapse opacity of the whole header group. */
   style?: AnimatedStyle<ViewStyle>
   styles: ReturnType<typeof createStyles>
@@ -84,14 +77,6 @@ export const HeaderOverlay = ({
           }}
         />
       </GestureDetector>
-      {hasNextSermon && nextSermonTitle && (
-        <NextSermonPlate
-          styles={styles}
-          insets={insets}
-          currentAudioId={currentAudioId}
-          nextSermonTitle={nextSermonTitle}
-        />
-      )}
       <View
         style={[
           styles.helpButton,

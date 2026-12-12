@@ -1,9 +1,11 @@
-// One lateral gutter shared by the fullscreen player's progress block and the
-// inline queue (header, compact cover row, queue rows), so the bar, the times,
-// the title and the list content all line up on the same left/right edges.
-// Twice the generic INDENTS.medium (16) scale, so every surface gets generous
-// air from the screen edge; the transport and actions rows add a second copy.
-const PLAYER_LATERAL_GUTTER = 40
+import { INDENTS } from 'shared/ui/theme'
+
+// One small lateral gutter shared by the fullscreen player's progress block,
+// transport/actions rows and the inline queue (header, compact cover row, queue
+// rows), so the bar, the times, the title and the list content all line up on
+// the same left/right edges. Matches the reference app: the content runs nearly
+// to the screen edge instead of floating in a wide margin.
+const PLAYER_LATERAL_GUTTER = INDENTS.medium
 
 /**
  * Shared gutter plus one lateral safe-area inset.

@@ -77,10 +77,6 @@ jest.mock('./useFullscreenContentHandlers', () => ({
 
 jest.mock('./usePlayerKeyboardSeek', () => ({ usePlayerKeyboardSeek: jest.fn() }))
 
-jest.mock('../../lib/getNextSermonInfo', () => ({
-  getNextSermonInfo: () => ({ hasNext: true, title: 'Следующая проповедь' }),
-}))
-
 const PROGRESS = { value: 1 } as unknown as SharedValue<number>
 
 const renderContent = () =>
@@ -164,14 +160,11 @@ describe('<FullscreenContent> list mode', () => {
     expect(jest.mocked(PlayerMiddleArea)).not.toHaveBeenCalled()
   })
 
-  test('hides the next-sermon plate and flags the controls as list mode', async () => {
+  test('flags the controls as list mode', async () => {
     mockShowPlaylist = true
 
     await renderContent()
 
-    expect(jest.mocked(HeaderOverlay).mock.calls[0]?.[0]).toEqual(
-      expect.objectContaining({ hasNextSermon: false }),
-    )
     expect(jest.mocked(PlayerControlsSection).mock.calls[0]?.[0]).toEqual(
       expect.objectContaining({ listMode: true }),
     )
@@ -189,18 +182,25 @@ describe('<FullscreenContent> list mode', () => {
     expect(sheetsProps).not.toHaveProperty('playlist')
   })
 
-  test('keeps the artwork and the next-sermon plate outside list mode', async () => {
+  test('keeps the artwork outside list mode', async () => {
     mockShowPlaylist = false
 
     await renderContent()
 
     expect(jest.mocked(PlayerMiddleArea)).toHaveBeenCalledTimes(1)
     expect(jest.mocked(PlaylistInlineView)).not.toHaveBeenCalled()
-    expect(jest.mocked(HeaderOverlay).mock.calls[0]?.[0]).toEqual(
-      expect.objectContaining({ hasNextSermon: true }),
-    )
     expect(jest.mocked(PlayerControlsSection).mock.calls[0]?.[0]).toEqual(
       expect.objectContaining({ listMode: false }),
     )
+  })
+
+  test('does not thread the removed next-sermon props into the header', async () => {
+    await renderContent()
+
+    const headerProps = jest.mocked(HeaderOverlay).mock.calls[0]?.[0]
+
+    expect(headerProps).not.toHaveProperty('hasNextSermon')
+    expect(headerProps).not.toHaveProperty('nextSermonTitle')
+    expect(headerProps).not.toHaveProperty('currentAudioId')
   })
 })

@@ -70,7 +70,7 @@ export const expandedLayoutStyles = StyleSheet.create({
   },
 
   // Absolute wrapper of the header group, so its staged collapse opacity
-  // applies to every top-corner control and the next-sermon plate at once.
+  // applies to every top-corner control at once.
   headerGroup: {
     ...StyleSheet.absoluteFill,
   },

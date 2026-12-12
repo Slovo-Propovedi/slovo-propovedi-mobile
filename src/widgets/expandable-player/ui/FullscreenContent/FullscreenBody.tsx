@@ -2,7 +2,6 @@ import { type ViewStyle } from 'react-native'
 import Animated, { type AnimatedStyle, useSharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
-import { getNextSermonInfo } from '../../lib/getNextSermonInfo'
 import { resolveArtworkBlurhash } from '../../lib/resolveArtworkBlurhash'
 import { type PlaylistMenuSlot } from '../../model/PlaylistMenuSlot'
 import { useMorphTransition } from '../../model/useMorphTransition'
@@ -47,15 +46,13 @@ export const FullscreenBody = ({
   playlistMenuComponent?: PlaylistMenuSlot
   styles: ReturnType<typeof createStyles>
 }) => {
-  const nextSermon = getNextSermonInfo(playlist, audio.id)
   // Shared with the inline queue, whose offset hides the compact row in list mode.
   const playlistScrollY = useSharedValue(0)
   const { isMorphing, progress: morphProgress } = useMorphTransition(handlers.showPlaylist)
   const morphTravelY = useSharedValue(0)
   // The cover stays on screen while the morph is in flight (and owns the
-  // next-sermon plate until it leaves at p=1).
+  // track row until it leaves at p=1).
   const showCover = !handlers.showPlaylist || isMorphing
-  const showNextSermon = showCover && nextSermon.hasNext
 
   return (
     <Animated.View style={[styles.fullContainer, fullStyle]}>
@@ -63,11 +60,8 @@ export const FullscreenBody = ({
         styles={styles}
         insets={insets}
         style={headerStyle}
-        currentAudioId={audio.id}
         collapseOnPan={onCollapse}
         collapseOnTap={onCollapse}
-        hasNextSermon={showNextSermon}
-        nextSermonTitle={nextSermon.title}
         closePlaylistOnSwipe={onClosePlaylist}
       />
       <PlayerEdgeFades />

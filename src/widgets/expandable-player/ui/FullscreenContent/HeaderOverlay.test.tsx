@@ -9,22 +9,19 @@ jest.mock('features/onboarding', () => {
 
   return { HelpHeaderButton: () => <Text>help</Text> }
 })
-jest.mock('./NextSermonPlate', () => ({ NextSermonPlate: () => null }))
 jest.mock('./StopAllCachingButton', () => ({ StopAllCachingButton: () => null }))
 
 const LEFT_INSET = 24
 const RIGHT_INSET = 36
 const CLOSE_LABEL = 'Свернуть плеер'
 const HELP_TEXT = 'help'
+const RETIRED_PLATE_LABEL = 'следующая проповедь'
 
 const renderOverlay = () =>
   render(
     <HeaderOverlay
-      hasNextSermon={false}
-      currentAudioId='audio-1'
       collapseOnPan={jest.fn()}
       collapseOnTap={jest.fn()}
-      nextSermonTitle={undefined}
       closePlaylistOnSwipe={jest.fn()}
       styles={createStyles(LightTheme)}
       insets={{ left: LEFT_INSET, right: RIGHT_INSET, top: 0 }}
@@ -46,5 +43,11 @@ describe('<HeaderOverlay> lateral safe-area insets', () => {
     const helpButton = getByText(HELP_TEXT).parent
 
     expect(StyleSheet.flatten(helpButton?.props.style).right).toBe(RIGHT_INSET + INDENTS.medium)
+  })
+
+  test('does not render the removed next-sermon plate', async () => {
+    const { queryByText } = await renderOverlay()
+
+    expect(queryByText(RETIRED_PLATE_LABEL)).toBeNull()
   })
 })

@@ -1,6 +1,13 @@
 import { StyleSheet } from 'react-native'
 import { APP_MAX_CONTENT_WIDTH } from 'shared/ui/layout'
-import { COLORS, FONT_SIZES, INDENTS, PLAYER_ICON_ALPHA, withAlpha } from 'shared/ui/theme'
+import {
+  COLORS,
+  FONT_SIZES,
+  INDENTS,
+  PLAYER_ICON_ALPHA,
+  PLAYER_SIZES,
+  withAlpha,
+} from 'shared/ui/theme'
 import { PLAYLIST_TOGGLE_SIZE } from './playlistToggleStyles'
 
 // Base offsets of the edge controls. The applied safe-area inset is added on
@@ -36,7 +43,7 @@ export const expandedControlsStyles = StyleSheet.create({
 
   controlIcon: {
     color: withAlpha(COLORS.white, PLAYER_ICON_ALPHA),
-    fontSize: FONT_SIZES.xxl,
+    fontSize: PLAYER_SIZES.fullscreenSecondaryIconSize,
   },
 
   // Одиночная проповедь без плейлиста: кнопка остаётся нажимаемой (объясняет
@@ -89,7 +96,7 @@ export const expandedControlsStyles = StyleSheet.create({
     // Same translucent player white as the neighboring fullscreen controls;
     // the trigger must not read as disabled against the dark player backdrop.
     color: withAlpha(COLORS.white, PLAYER_ICON_ALPHA),
-    fontSize: FONT_SIZES.lg,
+    fontSize: PLAYER_SIZES.fullscreenSecondaryIconSize,
   },
 
   sideControl: {
@@ -112,6 +119,6 @@ export const expandedControlsStyles = StyleSheet.create({
 
   stopAllIcon: {
     color: '#fff',
-    fontSize: FONT_SIZES.xxl,
+    fontSize: PLAYER_SIZES.fullscreenSecondaryIconSize,
   },
 })

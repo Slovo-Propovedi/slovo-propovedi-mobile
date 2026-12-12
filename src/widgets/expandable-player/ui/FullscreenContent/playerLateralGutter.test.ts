@@ -1,7 +1,9 @@
+import { INDENTS } from 'shared/ui/theme'
 import { playerLateralGutter, playerLateralGutterEdge } from './playerLateralGutter'
 
-// Twice the generic INDENTS.medium (16) range, so every player surface breathes.
-const PLAYER_GUTTER = 40
+// One small gutter matching the reference app: the player content runs nearly
+// to the screen edge.
+const PLAYER_GUTTER = INDENTS.medium
 
 describe('playerLateralGutter', () => {
   test('composes the shared gutter with the lateral safe-area insets', () => {

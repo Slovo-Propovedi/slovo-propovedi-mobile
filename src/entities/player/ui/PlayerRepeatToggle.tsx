@@ -3,7 +3,7 @@ import { useAction, useAtom } from '@reatom/npm-react'
 import { useCallback } from 'react'
 import { type PressableProps, type StyleProp, StyleSheet, type ViewStyle } from 'react-native'
 import { IconButton } from 'shared/ui/icon-button'
-import { FONT_SIZES, useTheme } from 'shared/ui/theme'
+import { PLAYER_SIZES, useTheme } from 'shared/ui/theme'
 import { applyRepeatMode } from '../lib/applyRepeatMode'
 import { type RepeatMode, repeatModeAtom, setRepeatModeAction } from '../model'
 
@@ -44,14 +44,14 @@ const getRepeatLabel = (mode: RepeatMode): string => {
 export const PlayerRepeatToggle = ({
   hitSlop,
   inactiveColor = REPEAT_INACTIVE_COLOR,
-  size = FONT_SIZES.xxl,
+  size = PLAYER_SIZES.fullscreenSecondaryIconSize,
   style,
 }: {
   /** Touch padding that keeps the ≥48dp target on a smaller visual box. */
   hitSlop?: PressableProps['hitSlop']
   /** Tint of the "off" glyph; active modes keep the theme accent. */
   inactiveColor?: string
-  /** Glyph size; defaults to the fullscreen size. */
+  /** Glyph size; defaults to the uniform fullscreen secondary icon size. */
   size?: number
   style?: StyleProp<ViewStyle>
 }) => {

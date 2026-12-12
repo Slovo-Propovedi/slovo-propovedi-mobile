@@ -7,7 +7,6 @@ import { PLAYER_TRANSPORT_SLOTS } from 'shared/ui/layout'
 import { COLORS, LightTheme, PLAYER_ICON_ALPHA, withAlpha } from 'shared/ui/theme'
 import { createStyles } from '../ExpandablePlayer/styles'
 import { PlayerActionsRow } from './PlayerActionsRow'
-import { playerLateralGutterEdge } from './playerLateralGutter'
 
 const mockRepeatProps: Array<{ inactiveColor?: string }> = []
 const mockMenuProps: Array<{ onboardingTargetId?: string }> = []
@@ -46,9 +45,6 @@ jest.mock('./PlayerMenuAnchor', () => {
 })
 
 const STYLES = createStyles(LightTheme)
-const INSETS = { left: 12, right: 20 }
-const GUTTER_LEFT = playerLateralGutterEdge(INSETS.left)
-const GUTTER_RIGHT = playerLateralGutterEdge(INSETS.right)
 const PLAYER_ICON_WHITE = withAlpha(COLORS.white, PLAYER_ICON_ALPHA)
 // Transport geometry the actions row mirrors: its slots must reproduce these
 // exact widths and margins so each button lands in a transport column.
@@ -98,7 +94,6 @@ const renderRow = (isPlaylistOpen = false) =>
   renderWithProviders(
     <PlayerActionsRow
       audio={AUDIO}
-      insets={INSETS}
       styles={STYLES}
       canOpenPlaylist
       isCached={false}
@@ -130,25 +125,27 @@ describe('<PlayerActionsRow>', () => {
     expect(tree.indexOf(OPEN_PLAYLIST_LABEL)).toBeLessThan(tree.indexOf('menu'))
   })
 
-  test('insets the row by one lateral gutter on top of the section gutter', async () => {
+  test('lets the section own the lateral gutter instead of doubling it', async () => {
     await renderRow()
 
     const row = screen.root?.queryAll(
-      node => StyleSheet.flatten(node.props.style)?.paddingLeft === GUTTER_LEFT,
+      node => StyleSheet.flatten(node.props.style)?.flexDirection === 'row',
     )[0]
     const style = StyleSheet.flatten(row?.props.style)
 
     expect(row).toBeTruthy()
-    expect(style?.paddingLeft).toBe(GUTTER_LEFT)
-    expect(style?.paddingRight).toBe(GUTTER_RIGHT)
+    expect(style?.paddingLeft).toBeUndefined()
+    expect(style?.paddingRight).toBeUndefined()
   })
 
   test('lays the buttons out in the transport row instead of a gapped cluster', async () => {
     await renderRow()
 
-    const row = screen.root?.queryAll(
-      node => StyleSheet.flatten(node.props.style)?.paddingLeft === GUTTER_LEFT,
-    )[0]
+    const row = screen.root?.queryAll(node => {
+      const style = StyleSheet.flatten(node.props.style)
+
+      return style?.flexDirection === 'row' && style?.justifyContent === 'center'
+    })[0]
     const style = StyleSheet.flatten(row?.props.style)
 
     expect(style?.flexDirection).toBe('row')

@@ -97,15 +97,9 @@ export const PlayerControlsSection = ({
       />
       <View style={styles.controlsArea}>
         <BoundaryHint styles={styles} />
-        <PlayerControlsRow
-          insets={insets}
-          styles={styles}
-          stopSeek={stopSeek}
-          startSeek={startSeek}
-        />
+        <PlayerControlsRow styles={styles} stopSeek={stopSeek} startSeek={startSeek} />
         <PlayerActionsRow
           audio={audio}
-          insets={insets}
           styles={styles}
           isCached={isCached}
           showMenu={showMenu}

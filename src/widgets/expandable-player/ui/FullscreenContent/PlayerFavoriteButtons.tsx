@@ -1,10 +1,12 @@
 import { Ionicons } from '@expo/vector-icons'
+import { View } from 'react-native'
 import { OnboardingTarget } from 'features/onboarding'
 import { useFavoriteSermon } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { IconButton } from 'shared/ui/icon-button'
 import { useTheme } from 'shared/ui/theme'
 import { type createStyles } from '../ExpandablePlayer/styles'
+import { favoriteButtonStyles } from './favoriteButtonStyles'
 
 const ADD_TO_FAVORITES_LABEL = 'Добавить в избранное'
 const REMOVE_FROM_FAVORITES_LABEL = 'Убрать из избранного'
@@ -37,28 +39,37 @@ export const PlayerFavoriteButtons = ({
   const { isFavorite, toggleFavorite } = useFavoriteSermon(audio)
 
   return (
-    <>
+    <View style={favoriteButtonStyles.cluster}>
       <OnboardingTarget id={FAVORITE_TARGET_ID}>
         <IconButton
           onPress={toggleFavorite}
-          style={styles.menuButton}
+          style={favoriteButtonStyles.circle}
           accessibilityLabel={isFavorite ? REMOVE_FROM_FAVORITES_LABEL : ADD_TO_FAVORITES_LABEL}
           Icon={
             <Ionicons
               name={isFavorite ? 'heart' : 'heart-outline'}
-              style={[styles.menuIcon, isFavorite && { color: currentTheme.primary }]}
+              style={[
+                styles.menuIcon,
+                favoriteButtonStyles.icon,
+                isFavorite && { color: currentTheme.primary },
+              ]}
             />
           }
         />
       </OnboardingTarget>
       <OnboardingTarget id={ADD_TO_PLAYLIST_TARGET_ID}>
         <IconButton
-          style={styles.menuButton}
+          style={favoriteButtonStyles.circle}
           onPress={() => onAddToPlaylist?.(audio)}
           accessibilityLabel={ADD_TO_PLAYLIST_LABEL}
-          Icon={<Ionicons style={styles.menuIcon} name='add-circle-outline' />}
+          Icon={
+            <Ionicons
+              name='add-circle-outline'
+              style={[styles.menuIcon, favoriteButtonStyles.icon]}
+            />
+          }
         />
       </OnboardingTarget>
-    </>
+    </View>
   )
 }

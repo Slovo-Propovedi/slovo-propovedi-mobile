@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react-native'
 import { type ReactNode } from 'react'
 import { StyleSheet } from 'react-native'
 import { renderWithProviders } from 'shared/mocks'
-import { LightTheme } from 'shared/ui/theme'
+import { INDENTS, LightTheme } from 'shared/ui/theme'
 import { createStyles } from '../ExpandablePlayer/styles'
 import { PlayerControlsRow } from './PlayerControlsRow'
 import { playerLateralGutterEdge } from './playerLateralGutter'
@@ -36,18 +36,12 @@ jest.mock('./PlayerMenuAnchor', () => {
 })
 
 const STYLES = createStyles(LightTheme)
-const INSETS = { left: 12, right: 20 }
-const GUTTER_LEFT = playerLateralGutterEdge(INSETS.left)
-const GUTTER_RIGHT = playerLateralGutterEdge(INSETS.right)
+// The section now owns the single lateral gutter; the row adds no second copy.
+const SECTION_GUTTER = playerLateralGutterEdge(0)
 
 const renderRow = () =>
   renderWithProviders(
-    <PlayerControlsRow
-      insets={INSETS}
-      styles={STYLES}
-      stopSeek={jest.fn()}
-      startSeek={jest.fn()}
-    />,
+    <PlayerControlsRow styles={STYLES} stopSeek={jest.fn()} startSeek={jest.fn()} />,
   )
 
 describe('<PlayerControlsRow> layout', () => {
@@ -63,17 +57,18 @@ describe('<PlayerControlsRow> layout', () => {
     expect(screen.queryByText('menu')).toBeNull()
   })
 
-  test('insets the row by one lateral gutter on top of the section gutter', async () => {
+  test('leaves the lateral gutter to the section instead of doubling it', async () => {
     await renderRow()
 
     const row = screen.root?.queryAll(
-      node => StyleSheet.flatten(node.props.style)?.paddingLeft === GUTTER_LEFT,
+      node => StyleSheet.flatten(node.props.style)?.flexDirection === 'row',
     )[0]
     const style = StyleSheet.flatten(row?.props.style)
 
     expect(row).toBeTruthy()
-    expect(style?.paddingLeft).toBe(GUTTER_LEFT)
-    expect(style?.paddingRight).toBe(GUTTER_RIGHT)
+    expect(style?.paddingLeft).toBeUndefined()
+    expect(style?.paddingRight).toBeUndefined()
+    expect(SECTION_GUTTER).toBe(INDENTS.medium)
   })
 
   test('registers only the transport target', async () => {
