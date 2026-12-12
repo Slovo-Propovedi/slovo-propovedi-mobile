@@ -37,6 +37,12 @@ export const PlayerProgressBar = ({
   const displayPosition = isDragging ? previewPosition : position
   const progress = Math.max(0, Math.min(1, duration > 0 ? displayPosition / duration : 0))
   const downloadProgressFraction = Math.max(0, Math.min(1, downloadProgress))
+  const playedPercent = progress * 100
+  // The buffered segment starts AT the played point, never beneath it, so the
+  // two translucent fills never composite into an opaque white. Trailing
+  // buffering (buffered < played, e.g. right after a source swap) collapses to
+  // zero width instead of rendering backwards.
+  const bufferedSegmentWidth = Math.max(0, downloadProgressFraction * 100 - playedPercent)
 
   return (
     <View style={[progressBarStyles.container, style]}>
@@ -51,10 +57,10 @@ export const PlayerProgressBar = ({
           <View
             style={[
               progressBarStyles.downloadProgress,
-              { width: `${downloadProgressFraction * 100}%` },
+              { left: `${playedPercent}%`, width: `${bufferedSegmentWidth}%` },
             ]}
           />
-          <View style={[progressBarStyles.progress, { width: `${progress * 100}%` }]} />
+          <View style={[progressBarStyles.progress, { width: `${playedPercent}%` }]} />
         </View>
       </View>
       {!hideTime && (

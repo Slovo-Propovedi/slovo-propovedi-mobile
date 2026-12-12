@@ -15,11 +15,11 @@ export const createProgressBarStyles = (theme: ThemeColors) =>
   StyleSheet.create({
     container: { width: '100%' },
     downloadProgress: {
-      ...StyleSheet.absoluteFill,
       backgroundColor: BUFFERED_FILL,
-      borderBottomLeftRadius: 2.5,
-      borderTopLeftRadius: 2.5,
+      bottom: 0,
       pointerEvents: 'none',
+      position: 'absolute',
+      top: 0,
     },
     progress: {
       ...StyleSheet.absoluteFill,

@@ -7,13 +7,24 @@ import { PlayerProgressBar } from './PlayerProgressBar'
 const DURATION = 600_000
 const POSITION = 150_000
 const THUMB_SIZE = 10
+const PLAYED_PERCENT = '25%'
 
-const renderBar = () =>
-  renderWithProviders(<PlayerProgressBar hideTime duration={DURATION} position={POSITION} />)
+const renderBar = (downloadProgress = 0) =>
+  renderWithProviders(
+    <PlayerProgressBar
+      hideTime
+      duration={DURATION}
+      position={POSITION}
+      downloadProgress={downloadProgress}
+    />,
+  )
 
 const nodesWithBackground = (color: ColorValue) =>
   screen.root?.queryAll(node => StyleSheet.flatten(node.props.style)?.backgroundColor === color) ??
   []
+
+const fillStyle = (color: ColorValue) =>
+  StyleSheet.flatten(nodesWithBackground(color)[0]?.props.style)
 
 describe('<PlayerProgressBar> fills', () => {
   test('paints the listened progress with the translucent player white', async () => {
@@ -24,16 +35,29 @@ describe('<PlayerProgressBar> fills', () => {
     )
   })
 
-  test('keeps the listened fill translucent so it does not read as pure white', async () => {
-    expect(PLAYER_PROGRESS_ALPHA.played).toBeLessThanOrEqual(0.7)
+  test('keeps the listened fill clearly translucent and the buffered one fainter', () => {
+    expect(PLAYER_PROGRESS_ALPHA.played).toBe(0.55)
+    expect(PLAYER_PROGRESS_ALPHA.buffered).toBe(0.3)
+    expect(PLAYER_PROGRESS_ALPHA.buffered).toBeLessThan(PLAYER_PROGRESS_ALPHA.played)
+    expect(PLAYER_PROGRESS_ALPHA.track).toBe(0.2)
   })
 
-  test('paints the buffered layer more transparent than the listened progress', async () => {
-    await renderBar()
+  test('starts the buffered segment at the played point instead of under it', async () => {
+    await renderBar(0.9)
 
-    expect(
-      nodesWithBackground(withAlpha(COLORS.white, PLAYER_PROGRESS_ALPHA.buffered)),
-    ).toHaveLength(1)
+    const style = fillStyle(withAlpha(COLORS.white, PLAYER_PROGRESS_ALPHA.buffered))
+
+    expect(style?.left).toBe(PLAYED_PERCENT)
+    expect(style?.width).toBe('65%')
+  })
+
+  test('clamps the buffered segment when buffering trails playback', async () => {
+    await renderBar(0.1)
+
+    const style = fillStyle(withAlpha(COLORS.white, PLAYER_PROGRESS_ALPHA.buffered))
+
+    expect(style?.left).toBe(PLAYED_PERCENT)
+    expect(style?.width).toBe('0%')
   })
 
   test('paints the unplayed track with the faintest translucent white', async () => {

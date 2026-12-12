@@ -26,9 +26,8 @@ export const MiniDownloadProgress = ({
         style={[
           miniStyles.downloadFill,
           {
-            // Shared `COLORS.progressBuffered` keeps the miniplayer strip and
-            // the fullscreen buffered layer (`PlayerProgressBar.styles.ts`)
-            // identical over their tracks.
+            // The mini strip keeps its own pale white; the fullscreen bar owns
+            // the PLAYER_PROGRESS_ALPHA scale (its buffered segment is 0.3).
             backgroundColor: COLORS.progressBuffered,
             width: `${displayProgress * 100}%`,
           },

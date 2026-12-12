@@ -1,8 +1,10 @@
 // The fullscreen player always sits on the dark artwork backdrop, so its
 // translucency scale is a fixed white-on-dark set rather than theme-derived.
 export const PLAYER_PROGRESS_ALPHA = {
-  buffered: 0.4,
-  played: 0.7,
+  // Non-overlapping segments: played and buffered never stack, so these are
+  // the actual opacities. Buffered stays visible above the 0.2 track.
+  buffered: 0.3,
+  played: 0.55,
   track: 0.2,
 } as const
 
