@@ -8,6 +8,7 @@ export const FullscreenDownloadProgressBar = ({
   audioUrl,
   duration,
   hideTime,
+  onFocusChange,
   onPreviewChange,
   onSeek,
   position,
@@ -16,6 +17,7 @@ export const FullscreenDownloadProgressBar = ({
   audioUrl: string
   duration: number
   hideTime?: boolean
+  onFocusChange?: (isFocused: boolean) => void
   onPreviewChange?: (position: null | number) => void
   onSeek?: (position: number) => void
   position: number
@@ -34,6 +36,7 @@ export const FullscreenDownloadProgressBar = ({
       hideTime={hideTime}
       duration={duration}
       position={position}
+      onFocusChange={onFocusChange}
       onPreviewChange={onPreviewChange}
       downloadProgress={displayProgress}
     />

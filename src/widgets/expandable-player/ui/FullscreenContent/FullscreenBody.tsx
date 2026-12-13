@@ -80,6 +80,7 @@ export const FullscreenBody = ({
         playlist={playlist}
         seekTo={handlers.seekTo}
         showTrackInfo={showCover}
+        tapSeek={handlers.tapSeek}
         duration={handlers.duration}
         isCached={handlers.isCached}
         position={handlers.position}

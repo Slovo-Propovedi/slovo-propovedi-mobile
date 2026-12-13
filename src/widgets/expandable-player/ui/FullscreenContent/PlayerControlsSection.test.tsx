@@ -109,6 +109,7 @@ const renderSection = (
       listMode={listMode}
       playlist={playlist}
       visualState='cloud'
+      tapSeek={jest.fn()}
       stopSeek={jest.fn()}
       startSeek={jest.fn()}
       setShowMenu={jest.fn()}

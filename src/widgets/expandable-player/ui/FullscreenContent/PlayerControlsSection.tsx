@@ -33,6 +33,7 @@ export const PlayerControlsSection = ({
   startSeek,
   stopSeek,
   styles,
+  tapSeek,
   trackInfoProgress,
   trackInfoTravelY,
   visualState,
@@ -57,6 +58,7 @@ export const PlayerControlsSection = ({
   startSeek: (direction: 'backward' | 'forward') => void
   stopSeek: () => void
   styles: ReturnType<typeof createStyles>
+  tapSeek: (direction: 'backward' | 'forward') => void
   trackInfoProgress: SharedValue<number>
   trackInfoTravelY: SharedValue<number>
   visualState: TrackCacheVisualState
@@ -92,8 +94,11 @@ export const PlayerControlsSection = ({
         audio={audio}
         seekTo={seekTo}
         styles={styles}
+        tapSeek={tapSeek}
         duration={duration}
         position={position}
+        stopSeek={stopSeek}
+        startSeek={startSeek}
       />
       <View style={styles.controlsArea}>
         <BoundaryHint styles={styles} />

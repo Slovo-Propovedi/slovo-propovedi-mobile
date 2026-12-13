@@ -1,6 +1,7 @@
-import { screen } from '@testing-library/react-native'
-import { type ColorValue, StyleSheet } from 'react-native'
+import { act, fireEvent, screen } from '@testing-library/react-native'
+import { type ColorValue, Platform, StyleSheet } from 'react-native'
 import { renderWithProviders } from 'shared/mocks'
+import { SLIDER_FOCUS_RING_TEST_ID } from 'shared/ui'
 import { COLORS, PLAYER_PROGRESS_ALPHA, withAlpha } from 'shared/ui/theme'
 import { PlayerProgressBar } from './PlayerProgressBar'
 
@@ -8,6 +9,11 @@ const DURATION = 600_000
 const POSITION = 150_000
 const THUMB_SIZE = 10
 const PLAYED_PERCENT = '25%'
+const ORIGINAL_PLATFORM = Platform.OS
+const SEEK_SLIDER_LABEL = 'Перетащить полосу'
+const FOCUS_RING_ID = SLIDER_FOCUS_RING_TEST_ID
+const DURATION_SECONDS = DURATION / 1000
+const POSITION_SECONDS = POSITION / 1000
 
 const renderBar = (downloadProgress = 0) =>
   renderWithProviders(
@@ -66,6 +72,102 @@ describe('<PlayerProgressBar> fills', () => {
     expect(nodesWithBackground(withAlpha(COLORS.white, PLAYER_PROGRESS_ALPHA.track))).toHaveLength(
       1,
     )
+  })
+})
+
+const renderFocusableBar = (onFocusChange = jest.fn()) =>
+  renderWithProviders(
+    <PlayerProgressBar
+      hideTime
+      duration={DURATION}
+      position={POSITION}
+      onFocusChange={onFocusChange}
+    />,
+  )
+
+const focusBar = async (element: Parameters<typeof fireEvent.press>[0]) => {
+  await act(async () => {
+    fireEvent(element, 'focus')
+  })
+}
+
+const blurBar = async (element: Parameters<typeof fireEvent.press>[0]) => {
+  await act(async () => {
+    fireEvent(element, 'blur')
+  })
+}
+
+describe('<PlayerProgressBar> focus', () => {
+  afterEach(() => {
+    Platform.OS = ORIGINAL_PLATFORM
+  })
+
+  test('stays a plain surface when no focus consumer is wired', async () => {
+    Platform.OS = 'web'
+    await renderBar()
+
+    expect(screen.queryByRole('slider')).toBeNull()
+  })
+
+  test('web: exposes itself as a focusable slider with the playback value', async () => {
+    Platform.OS = 'web'
+    await renderFocusableBar()
+
+    const slider = screen.getByRole('slider', { name: SEEK_SLIDER_LABEL })
+
+    expect(slider.props.tabIndex).toBe(0)
+    expect(slider).toHaveAccessibilityValue({
+      max: DURATION_SECONDS,
+      min: 0,
+      now: POSITION_SECONDS,
+    })
+  })
+
+  test('ios: stays a plain surface even when a focus consumer is wired', async () => {
+    Platform.OS = 'ios'
+    await renderFocusableBar()
+
+    expect(screen.queryByRole('slider')).toBeNull()
+  })
+
+  test('web: reports focus and paints the ring until blur', async () => {
+    Platform.OS = 'web'
+    const onFocusChange = jest.fn()
+    await renderFocusableBar(onFocusChange)
+
+    const slider = screen.getByRole('slider', { name: SEEK_SLIDER_LABEL })
+
+    expect(screen.queryByTestId(FOCUS_RING_ID)).toBeNull()
+
+    await focusBar(slider)
+
+    expect(onFocusChange).toHaveBeenLastCalledWith(true)
+    expect(screen.getByTestId(FOCUS_RING_ID)).toBeTruthy()
+
+    await blurBar(slider)
+
+    expect(onFocusChange).toHaveBeenLastCalledWith(false)
+    expect(screen.queryByTestId(FOCUS_RING_ID)).toBeNull()
+  })
+
+  test('android: is focusable, ringed on focus, and traps the horizontal D-pad', async () => {
+    Platform.OS = 'android'
+    await renderFocusableBar()
+
+    const slider = screen.getByRole('slider', { name: SEEK_SLIDER_LABEL })
+
+    expect(slider.props.focusable).toBe(true)
+
+    const focusGuides =
+      screen.root?.queryAll(
+        node => node.props.trapFocusLeft === true && node.props.trapFocusRight === true,
+      ) ?? []
+
+    expect(focusGuides).toHaveLength(1)
+
+    await focusBar(slider)
+
+    expect(screen.getByTestId(FOCUS_RING_ID)).toBeTruthy()
   })
 })
 

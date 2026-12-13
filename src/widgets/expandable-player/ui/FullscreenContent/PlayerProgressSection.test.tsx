@@ -5,23 +5,36 @@ import { renderWithProviders } from 'shared/mocks'
 import { LightTheme } from 'shared/ui/theme'
 import { createStyles } from '../ExpandablePlayer/styles'
 import { PlayerProgressSection } from './PlayerProgressSection'
+import { useProgressBarArrowSeek } from './useProgressBarArrowSeek'
+
+jest.mock('./useProgressBarArrowSeek', () => ({
+  useProgressBarArrowSeek: jest.fn(),
+}))
 
 jest.mock('./FullscreenDownloadProgressBar', () => {
   const { Pressable, Text } = jest.requireActual('react-native')
 
   return {
     FullscreenDownloadProgressBar: ({
+      onFocusChange,
       onPreviewChange,
     }: {
+      onFocusChange?: (isFocused: boolean) => void
       onPreviewChange?: (position: null | number) => void
     }) => (
-      <Pressable accessibilityLabel='Перетащить полосу' onPress={() => onPreviewChange?.(5000)}>
+      <Pressable
+        onFocus={() => onFocusChange?.(true)}
+        onBlur={() => onFocusChange?.(false)}
+        accessibilityLabel='Перетащить полосу'
+        onPress={() => onPreviewChange?.(5000)}
+      >
         <Text>progress-bar</Text>
       </Pressable>
     ),
   }
 })
 
+const mockUseProgressBarArrowSeek = jest.mocked(useProgressBarArrowSeek)
 const AUDIO: AudioPlayerData = {
   artist: 'Автор',
   artwork: null,
@@ -48,6 +61,9 @@ const renderSection = (position = POSITION) =>
       seekTo={jest.fn()}
       position={position}
       duration={DURATION}
+      tapSeek={jest.fn()}
+      stopSeek={jest.fn()}
+      startSeek={jest.fn()}
       styles={createStyles(LightTheme)}
     />,
   )
@@ -176,5 +192,31 @@ describe('<PlayerProgressSection> drag preview', () => {
     await press(screen.getByLabelText(PREVIEW_TARGET_LABEL))
 
     expect(screen.getByText('−3:07')).toBeTruthy()
+  })
+})
+
+describe('<PlayerProgressSection> D-pad seek wiring', () => {
+  test('enables arrow seek only while the bar holds focus', async () => {
+    await renderSection()
+
+    expect(mockUseProgressBarArrowSeek).toHaveBeenLastCalledWith(
+      expect.objectContaining({ enabled: false }),
+    )
+
+    await act(async () => {
+      fireEvent(screen.getByLabelText(PREVIEW_TARGET_LABEL), 'focus')
+    })
+
+    expect(mockUseProgressBarArrowSeek).toHaveBeenLastCalledWith(
+      expect.objectContaining({ enabled: true }),
+    )
+
+    await act(async () => {
+      fireEvent(screen.getByLabelText(PREVIEW_TARGET_LABEL), 'blur')
+    })
+
+    expect(mockUseProgressBarArrowSeek).toHaveBeenLastCalledWith(
+      expect.objectContaining({ enabled: false }),
+    )
   })
 })

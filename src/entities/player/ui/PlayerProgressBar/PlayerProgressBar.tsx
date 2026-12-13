@@ -1,7 +1,9 @@
-import { type StyleProp, Text, View, type ViewStyle } from 'react-native'
+import { Platform, type StyleProp, Text, View, type ViewStyle } from 'react-native'
 import { millisToMinutesAndSeconds } from 'shared/lib/player'
+import { useSliderFocusRing } from 'shared/ui'
 import { useTheme } from 'shared/ui/theme'
 import { createProgressBarStyles } from './PlayerProgressBar.styles'
+import { ProgressBarFocusHost } from './ProgressBarFocusHost'
 import { useProgressPanResponder } from './useProgressPanResponder'
 import { useSeekHandling } from './useSeekHandling'
 
@@ -9,6 +11,7 @@ export const PlayerProgressBar = ({
   downloadProgress = 0,
   duration,
   hideTime = false,
+  onFocusChange,
   onPreviewChange,
   onSeek,
   position,
@@ -17,6 +20,7 @@ export const PlayerProgressBar = ({
   downloadProgress?: number
   duration: number
   hideTime?: boolean
+  onFocusChange?: (isFocused: boolean) => void
   onPreviewChange?: (position: null | number) => void
   onSeek?: (position: number) => void
   position: number
@@ -24,6 +28,10 @@ export const PlayerProgressBar = ({
 }) => {
   const { currentTheme } = useTheme()
   const progressBarStyles = createProgressBarStyles(currentTheme)
+  const { isFocused, onBlur, onFocus } = useSliderFocusRing()
+  // Only the fullscreen bar wires focus reporting; elsewhere the bar stays the
+  // plain, non-focusable surface it has always been.
+  const isFocusTarget = onFocusChange !== undefined
 
   const { isDragging, onSeekCancel, onSeekEnd, onSeekStart, onSeekUpdate, previewPosition } =
     useSeekHandling(position, onSeek, onPreviewChange)
@@ -44,8 +52,18 @@ export const PlayerProgressBar = ({
   // zero width instead of rendering backwards.
   const bufferedSegmentWidth = Math.max(0, downloadProgressFraction * 100 - playedPercent)
 
-  return (
-    <View style={[progressBarStyles.container, style]}>
+  const handleFocus = () => {
+    onFocus()
+    onFocusChange?.(true)
+  }
+
+  const handleBlur = () => {
+    onBlur()
+    onFocusChange?.(false)
+  }
+
+  const content = (
+    <>
       <View
         ref={containerRef}
         onLayout={handleLayout}
@@ -71,6 +89,23 @@ export const PlayerProgressBar = ({
           <Text style={progressBarStyles.timeText}>{millisToMinutesAndSeconds(duration)}</Text>
         </View>
       )}
-    </View>
+    </>
+  )
+
+  if (!isFocusTarget || Platform.OS === 'ios')
+    return <View style={[progressBarStyles.container, style]}>{content}</View>
+
+  return (
+    <ProgressBarFocusHost
+      style={style}
+      position={position}
+      duration={duration}
+      onBlur={handleBlur}
+      isFocused={isFocused}
+      onFocus={handleFocus}
+      containerStyle={progressBarStyles.container}
+    >
+      {content}
+    </ProgressBarFocusHost>
   )
 }

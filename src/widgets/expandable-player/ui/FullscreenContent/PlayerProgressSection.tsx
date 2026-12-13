@@ -5,6 +5,8 @@ import { millisToMinutesAndSeconds } from 'shared/lib/player'
 import { INDENTS } from 'shared/ui/theme'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { FullscreenDownloadProgressBar } from './FullscreenDownloadProgressBar'
+import { type SeekDirection } from './keyboardTargetGuards'
+import { useProgressBarArrowSeek } from './useProgressBarArrowSeek'
 
 const SHOW_REMAINING_LABEL = 'Показать оставшееся время'
 const SHOW_ELAPSED_LABEL = 'Показать прошедшее время'
@@ -18,16 +20,25 @@ export const PlayerProgressSection = ({
   duration,
   position,
   seekTo,
+  startSeek,
+  stopSeek,
   styles,
+  tapSeek,
 }: {
   audio: AudioPlayerData
   duration: number
   position: number
   seekTo: (position: number) => void
+  startSeek: (direction: SeekDirection) => void
+  stopSeek: () => void
   styles: ReturnType<typeof createStyles>
+  tapSeek: (direction: SeekDirection) => void
 }) => {
   const [previewPosition, setPreviewPosition] = useState<null | number>(null)
   const [showsRemaining, setShowsRemaining] = useState(false)
+  const [isBarFocused, setIsBarFocused] = useState(false)
+
+  useProgressBarArrowSeek({ enabled: isBarFocused, startSeek, stopSeek, tapSeek })
 
   const displayPosition = previewPosition ?? position
   const elapsedLabel = millisToMinutesAndSeconds(displayPosition)
@@ -43,6 +54,7 @@ export const PlayerProgressSection = ({
           duration={duration}
           position={position}
           audioUrl={audio.audioUrl}
+          onFocusChange={setIsBarFocused}
           onPreviewChange={setPreviewPosition}
           onSeek={nextPosition => void seekTo(nextPosition)}
         />
