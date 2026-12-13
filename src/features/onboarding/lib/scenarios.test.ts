@@ -69,13 +69,17 @@ describe('onboarding scenario data', () => {
 
     // A notable release replaces the cards with its own novelties; old steps are
     // dropped instead of accumulated. This release ships keyboard navigation for
-    // sliders and lists plus Android TV remote control.
-    expect(whatsNew.steps).toHaveLength(4)
+    // sliders and lists, Android TV remote control, keyboard/remote playlist search,
+    // progress-bar seek from the remote, and remote Back collapsing the player.
+    expect(whatsNew.steps).toHaveLength(7)
     expect(whatsNew.steps.map(step => step.title)).toEqual([
       'Клавиатура и пульт',
       'Слайдеры с клавиатуры',
       'Списки с клавиатуры',
       'Пульт на Android TV',
+      'Поиск с клавиатуры',
+      'Перемотка с пульта',
+      'Назад сворачивает плеер',
     ])
 
     // The tour opens with a plain intro card: no target and no route, so the deck
@@ -84,9 +88,13 @@ describe('onboarding scenario data', () => {
     expect(whatsNew.steps[0].route).toBeUndefined()
     expect(whatsNew.steps[1].route).toBe('/listen')
     expect(whatsNew.steps[1].targetId).toBe('listen.sections')
-    // Lists and TV expose no stable target id: plain cards inheriting the listen route.
+    // Lists, TV, the playlist search button, the progress bar and the Back action
+    // expose no stable target id: plain cards inheriting the listen route.
     expect(whatsNew.steps[2].targetId).toBeUndefined()
     expect(whatsNew.steps[3].targetId).toBeUndefined()
+    expect(whatsNew.steps[4].targetId).toBeUndefined()
+    expect(whatsNew.steps[5].targetId).toBeUndefined()
+    expect(whatsNew.steps[6].targetId).toBeUndefined()
 
     // No card taps or visualizations: the tour explains and never navigates by itself
     // beyond the step route.
@@ -101,6 +109,11 @@ describe('onboarding scenario data', () => {
     expect(whatsNew.steps[2].text).toContain('Enter')
     expect(whatsNew.steps[3].text).toContain('«Ок — открыть»')
     expect(whatsNew.steps[3].text).toContain('«Назад — выйти из списка»')
+    expect(whatsNew.steps[4].text).toContain('Tab')
+    expect(whatsNew.steps[4].text).toContain('Escape')
+    expect(whatsNew.steps[5].text).toContain('±10')
+    expect(whatsNew.steps[5].text).toContain('ускорением')
+    expect(whatsNew.steps[6].text).toContain('сворачивает полноэкранный плеер')
   })
 
   test('share scenario falls back globally and leads from «Ещё» into the QR code, copy button and link contents', () => {
@@ -147,8 +160,8 @@ describe('onboarding scenario data', () => {
     const whatsNew = scenariosById.whatsNew
     const whatsNewDeck = buildTourDeck(whatsNew.steps)
 
-    expect(whatsNewDeck).toHaveLength(4)
-    expect(whatsNewDeck.map(entry => entry.cardIndex)).toEqual([0, 1, 2, 3])
+    expect(whatsNewDeck).toHaveLength(7)
+    expect(whatsNewDeck.map(entry => entry.cardIndex)).toEqual([0, 1, 2, 3, 4, 5, 6])
     expect(whatsNewDeck.every(entry => entry.entryStepIndexes.length === 0)).toBe(true)
     expect(whatsNewDeck.every(entry => entry.exitStepIndexes.length === 0)).toBe(true)
   })
