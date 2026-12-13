@@ -1,11 +1,12 @@
-import { StyleSheet, View } from 'react-native'
-import { useTheme } from '../../theme/ThemeContext/useTheme'
+import { Platform, StyleSheet, View } from 'react-native'
 import { RADIUSES } from '../../theme/themed'
 import { TouchableButton } from '../../touchable-button/TouchableButton'
+import { useSliderFocusRing } from '../lib/useSliderFocusRing'
 import { useSliderLayoutBase } from '../lib/useSliderLayoutBase'
+import { SliderFocusRing } from '../slider-focus-ring'
 import { SliderItemText } from '../slider-item-text/slider-item-text'
 import { getSliderCardLayout, getSliderLayoutViewport } from '../slider-layout.lib'
-import { getSliderItemPressableStyle } from '../slider.styles'
+import { webSliderItemPressableStyle } from '../slider.styles'
 import { SliderItemSkeleton } from './skeleton'
 import { SliderItemArtwork } from './slider-item-artwork'
 import { getSliderItemImageHeight, getTitleFontSize } from './slider-item.lib'
@@ -34,8 +35,8 @@ export const SliderItem = ({
   transform,
   whereIsSlideTitleLocated = WhereIsSlideTitleLocated.Under,
 }: SliderItemProps) => {
-  const { currentTheme } = useTheme()
   const baseWidth = useSliderLayoutBase()
+  const focusRing = useSliderFocusRing()
   const conditionSize =
     cardWidth ?? getSliderCardLayout(size, getSliderLayoutViewport(baseWidth)).cardWidth
   const radius = (borderRadius ?? true) ? RADIUSES.slider : 0
@@ -54,8 +55,10 @@ export const SliderItem = ({
       onPress={onPress}
       tabIndex={tabIndex}
       activeOpacity={0.8}
+      onBlur={focusRing.onBlur}
       onLongPress={onLongPress}
-      style={getSliderItemPressableStyle(currentTheme)}
+      onFocus={focusRing.onFocus}
+      style={Platform.OS === 'web' ? webSliderItemPressableStyle : undefined}
     >
       <View style={[styles.component, { borderRadius: radius, width: conditionSize }, style]}>
         <SliderItemArtwork
@@ -88,6 +91,8 @@ export const SliderItem = ({
           />
         ) : null}
       </View>
+      {/* Last child + own zIndex: the ring is painted above the artwork. */}
+      {focusRing.isFocused ? <SliderFocusRing radius={radius} /> : null}
     </TouchableButton>
   )
 }

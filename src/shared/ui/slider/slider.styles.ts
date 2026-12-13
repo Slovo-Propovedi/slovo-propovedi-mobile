@@ -1,9 +1,7 @@
-import { Platform, type StyleProp, StyleSheet, type ViewStyle } from 'react-native'
+import { Platform, StyleSheet, type ViewStyle } from 'react-native'
 import { INDENTS } from '../theme/themed'
 import { type ThemeColors } from '../theme/types'
 import { SLIDER_REST_INSET, SLIDER_STACK_GAP } from './slider-layout.lib'
-
-const FOCUS_RING_WIDTH = 2
 
 // Web-only air between the title text and its focus ring, closest spacing
 // tokens to the requested 4-6 px vertical / 8-10 px horizontal. The text keeps
@@ -11,8 +9,6 @@ const FOCUS_RING_WIDTH = 2
 // button, and the extra height is cancelled by negative vertical margins.
 const TITLE_RING_PADDING_VERTICAL = INDENTS.lowest
 const TITLE_RING_PADDING_HORIZONTAL = INDENTS.low
-
-type PressableStyleCallback = (state: { focused: boolean }) => StyleProp<ViewStyle>
 
 const staticStyles = StyleSheet.create({
   itemPressable: { alignSelf: 'flex-start' },
@@ -24,33 +20,13 @@ const staticStyles = StyleSheet.create({
   },
 })
 
-// An inset ring: the negative offset draws it inside the element bounds, where
-// no later sibling (the adjacent cards) can paint over it.
-const createFocusRing = (theme: ThemeColors): ViewStyle =>
-  Platform.OS === 'web'
-    ? {
-        outlineColor: theme.primary,
-        outlineOffset: -FOCUS_RING_WIDTH,
-        outlineStyle: 'solid',
-        outlineWidth: FOCUS_RING_WIDTH,
-      }
-    : {}
-
 // The pressable host hugs the card on web, so the ring outlines the slide, not
-// the wider column stride. Native keeps the untouched TouchableOpacity style.
-export const getSliderItemPressableStyle = (
-  theme: ThemeColors,
-): PressableStyleCallback | undefined =>
-  Platform.OS === 'web'
-    ? ({ focused }) => [staticStyles.itemPressable, focused && createFocusRing(theme)]
-    : undefined
+// the wider column stride. Applied only when `Platform.OS` is web.
+export const webSliderItemPressableStyle: ViewStyle = staticStyles.itemPressable
 
-export const getSliderTitlePressableStyle = (
-  theme: ThemeColors,
-): PressableStyleCallback | undefined =>
-  Platform.OS === 'web'
-    ? ({ focused }) => [staticStyles.titleButton, focused && createFocusRing(theme)]
-    : undefined
+// The title button hugs its text (+chevron) on web; the overlay ring is drawn
+// on these bounds, so the button padding is what keeps the ring off the glyphs.
+export const webSliderTitlePressableStyle: ViewStyle = staticStyles.titleButton
 
 export const createSliderStyles = (theme: ThemeColors) =>
   StyleSheet.create({
@@ -73,8 +49,15 @@ export const createSliderStyles = (theme: ThemeColors) =>
           ? SLIDER_REST_INSET - TITLE_RING_PADDING_HORIZONTAL
           : SLIDER_REST_INSET,
     },
+    // Web: the title is a later-painted sibling of the cards row, so without a
+    // stacking order of its own the row (and its transparent box) clips the
+    // title's ring. One level above the list keeps the whole ring visible.
+    titleArea: Platform.OS === 'web' ? { zIndex: 1 } : {},
   })
 
-// Web-only touch arbitration: horizontal is the slider's JS scroll, vertical
-// stays with the page/pull-to-refresh.
-export const sliderTouchArbitration: ViewStyle = { touchAction: 'pan-y' }
+// Web-only scroll host: horizontal is the slider's JS scroll, vertical stays
+// with the page/pull-to-refresh, and the host never draws a UA focus outline.
+export const sliderScrollHostStyle: ViewStyle = {
+  outlineStyle: 'none',
+  touchAction: 'pan-y',
+}

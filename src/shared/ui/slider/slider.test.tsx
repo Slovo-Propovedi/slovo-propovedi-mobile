@@ -1,6 +1,6 @@
 import { act, fireEvent, screen } from '@testing-library/react-native'
 import { type ReactElement } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { Platform, StyleSheet, View } from 'react-native'
 import { renderWithProviders } from '../../mocks/renderWithProviders'
 import { RADIUSES } from '../theme/themed'
 import { Slider } from './slider'
@@ -64,6 +64,10 @@ describe('<Slider/>', () => {
     mockData.text = null
     mockWindowWidth = BASE_WIDTH
     mockWindowHeight = 800
+  })
+
+  afterEach(() => {
+    jest.restoreAllMocks()
   })
 
   test('return null if items prop is undefined', async () => {
@@ -216,6 +220,40 @@ describe('<Slider/>', () => {
     await fireListLayout(844)
 
     expect(renderedCardWidths()).toEqual(new Set([portraitWidth]))
+  })
+
+  test('raises the title above the cards row on web so its ring is never clipped', async () => {
+    jest.replaceProperty(Platform, 'OS', 'web')
+    await renderWithProviders(<Slider items={sliderStub.items} title={sliderStub.title} />)
+    const titleButton = screen.getByRole('button', { name: sliderStub.title })
+
+    // The cards row is painted after the title; only a stacking order on the
+    // title's own container keeps the later sibling from covering its ring.
+    expect(StyleSheet.flatten(titleButton.parent?.props.style)).toMatchObject({ zIndex: 1 })
+  })
+
+  test('keeps the web scroll host out of the tab order and free of a UA outline', async () => {
+    jest.replaceProperty(Platform, 'OS', 'web')
+    await renderWithProviders(<Slider items={sliderStub.items} />)
+    const scrollHost = screen.root?.queryAll(
+      instance => StyleSheet.flatten(instance.props.style)?.outlineStyle === 'none',
+    )[0]
+
+    // The entry tab stop is the first slide; the scroll host must neither take
+    // focus nor draw the browser's default light-blue focus rectangle.
+    expect(scrollHost?.props.tabIndex).toBe(-1)
+    expect(StyleSheet.flatten(scrollHost?.props.style)).toMatchObject({ touchAction: 'pan-y' })
+  })
+
+  test('leaves the native list focus props untouched', async () => {
+    await renderWithProviders(<Slider items={sliderStub.items} />)
+    const list = screen.root?.queryAll(
+      instance =>
+        instance.props.horizontal === true && typeof instance.props.onLayout === 'function',
+    )[0]
+
+    expect(list?.props.tabIndex).toBeUndefined()
+    expect(StyleSheet.flatten(list?.props.style)?.outlineStyle).toBeUndefined()
   })
 
   test('clamps the card size to a narrower embedded list', async () => {

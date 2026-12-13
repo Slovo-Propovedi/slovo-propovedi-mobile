@@ -4,6 +4,7 @@ import { buildSliderColumns } from './lib/buildSliderColumns'
 import { type SliderFocusHandleRef } from './lib/sliderFocus.types'
 import { useSliderLayoutViewport } from './lib/useSliderLayoutViewport'
 import { useSliderScroll } from './lib/useSliderScroll'
+import { useSliderScrollLayout } from './lib/useSliderScrollLayout'
 import { SliderColumn } from './slider-column'
 import {
   type SliderItemsElement,
@@ -15,15 +16,8 @@ import {
   type SliderItemTextAlign,
   type SliderItemTextBackgroundStyle,
 } from './slider-item-text/slider-item-text.types'
-import {
-  buildSliderSnapOffsets,
-  getSliderCardLayout,
-  getSliderContentWidth,
-  SLIDER_REST_INSET,
-} from './slider-layout.lib'
-import { sliderTouchArbitration } from './slider.styles'
-
-const MAX_FLING_TRAVEL_VIEWPORT_RATIO = 1.2 // потолок инерции — как decelerationRate='fast' на нативе
+import { getSliderCardLayout, SLIDER_REST_INSET } from './slider-layout.lib'
+import { sliderScrollHostStyle } from './slider.styles'
 
 interface SliderFlatListProps<D extends object> {
   borderRadius?: boolean
@@ -67,21 +61,20 @@ export const SliderFlatList = <D extends object>({
     () => getSliderCardLayout(itemsSize, layoutViewport),
     [itemsSize, layoutViewport],
   )
-  // maxOffset must use the real measured width: the card layout stays capped
-  // so proportions survive on wide screens, but the scrollable run does not.
-  const snapOffsets = useMemo(() => {
-    const contentWidth = getSliderContentWidth({ cardWidth, columnCount, stride })
-
-    return buildSliderSnapOffsets({
-      columnCount,
-      contentWidth,
-      stride,
-      viewportWidth: measuredWidth ?? layoutViewport,
-    })
-  }, [cardWidth, columnCount, layoutViewport, measuredWidth, stride])
-  const maxTravelPx = MAX_FLING_TRAVEL_VIEWPORT_RATIO * (measuredWidth ?? layoutViewport)
+  const viewportWidth = measuredWidth ?? layoutViewport
+  const { getColumnScrollTarget, maxTravelPx, snapOffsets } = useSliderScrollLayout({
+    cardWidth,
+    columnCount,
+    stride,
+    viewportWidth,
+  })
   const focus = { columnCount, focusHandleRef, itemCount: items.length, rows }
-  const { getItemRef, onScroll, scrollRef } = useSliderScroll(snapOffsets, maxTravelPx, focus)
+  const { getItemRef, onScroll, scrollRef } = useSliderScroll(
+    snapOffsets,
+    maxTravelPx,
+    focus,
+    getColumnScrollTarget,
+  )
 
   // The last column has no trailing gap, so its width differs from the stride.
   const getColumnWidth = (index: number) => (index === columnCount - 1 ? cardWidth : stride)
@@ -89,7 +82,11 @@ export const SliderFlatList = <D extends object>({
   return (
     <FlatList
       horizontal
-      {...(Platform.OS === 'web' ? { style: sliderTouchArbitration } : {})}
+      // Web: the browser makes the scroll host a focusable scroll container and
+      // paints its own light-blue ring around the whole strip. The slider's entry
+      // tab stop is the first slide, so the host is kept out of the tab order and
+      // never draws a UA outline; keydowns from the slides still bubble here.
+      {...(Platform.OS === 'web' ? { style: sliderScrollHostStyle, tabIndex: -1 } : {})}
       data={columns}
       windowSize={5}
       ref={scrollRef}

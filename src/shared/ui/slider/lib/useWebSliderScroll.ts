@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { Platform } from 'react-native'
 import { useDebounce } from '../../../lib/hooks/useDebounce'
+import { glideToFocusColumn } from './sliderFocusGlide'
 import {
+  type GetColumnScrollTarget,
   type GlideToOffset,
-  type ScrollableSlider,
   type SliderScroll,
   type SliderScrollEvent,
 } from './sliderScroll.types'
+import { useSliderScrollNode } from './useSliderScrollNode'
 import { getGlideDurationMs, type ScrollGlide, startScrollGlide } from './webScrollGlide'
 import { findNearestOffset } from './webSliderFling'
 import { attachSliderTouch } from './webSliderTouch'
@@ -19,22 +21,20 @@ const noop = () => {}
 
 const neverGlides: GlideToOffset = () => false
 
-const isScrollableSlider = (instance: unknown): instance is ScrollableSlider =>
-  typeof instance === 'object' && instance !== null && 'getScrollableNode' in instance
-
-const resolveNode = (instance: null | ScrollableSlider): HTMLElement | null =>
-  instance?.getScrollableNode?.() ?? null
-
 // Web-only: `touch-action: pan-y` убирает лишь нативный горизонтальный пан —
 // владельца жеста решает JS-лок по наклону в webSliderTouch (слоп 8px):
 // горизонталь ведёт драг 1:1 и флинг до снапа, вертикаль — страница.
-export const useWebSliderScroll = (snapOffsets: number[], maxTravelPx: number): SliderScroll => {
+export const useWebSliderScroll = (
+  snapOffsets: number[],
+  maxTravelPx: number,
+  getColumnScrollTarget: GetColumnScrollTarget,
+): SliderScroll => {
   const offsetsRef = useRef(snapOffsets)
   const maxTravelRef = useRef(maxTravelPx)
+  const columnTargetRef = useRef(getColumnScrollTarget)
   const scrollXRef = useRef(0)
-  const nodeRef = useRef<HTMLElement | null>(null)
   const glideRef = useRef<null | ScrollGlide>(null)
-  const [node, setNode] = useState<HTMLElement | null>(null)
+  const { node, nodeRef, scrollRef } = useSliderScrollNode()
 
   useEffect(() => {
     offsetsRef.current = snapOffsets
@@ -44,22 +44,29 @@ export const useWebSliderScroll = (snapOffsets: number[], maxTravelPx: number): 
     maxTravelRef.current = maxTravelPx
   }, [maxTravelPx])
 
+  useEffect(() => {
+    columnTargetRef.current = getColumnScrollTarget
+  }, [getColumnScrollTarget])
+
   const cancelGlide = useCallback(() => {
     glideRef.current?.cancel()
     glideRef.current = null
   }, [])
 
-  const glideTo = useCallback((from: number, to: number) => {
-    const targetNode = nodeRef.current
-    if (!targetNode) return
-    glideRef.current?.cancel()
-    glideRef.current = startScrollGlide({
-      durationMs: getGlideDurationMs(to - from),
-      from,
-      node: targetNode,
-      to,
-    })
-  }, [])
+  const glideTo = useCallback(
+    (from: number, to: number) => {
+      const targetNode = nodeRef.current
+      if (!targetNode) return
+      glideRef.current?.cancel()
+      glideRef.current = startScrollGlide({
+        durationMs: getGlideDurationMs(to - from),
+        from,
+        node: targetNode,
+        to,
+      })
+    },
+    [nodeRef],
+  )
 
   // Reads refs only, so the debounced action keeps a stable identity.
   const snapQuietly = useDebounce(
@@ -74,20 +81,21 @@ export const useWebSliderScroll = (snapOffsets: number[], maxTravelPx: number): 
     [glideTo],
   )
 
-  // A slide gaining focus rides the same glide as a finger fling, so focus
-  // roving and the debounced quiet snap never drive the offset at the same time.
+  // A slide gaining focus glides the row to the column's centre target, so
+  // focus roving and the debounced quiet snap never drive the offset at the
+  // same time. The leading columns share offset 0, so their focus is a no-op.
   const glideToOffset = useCallback(
-    (columnIndex: number): boolean => {
-      const targetNode = nodeRef.current
-      if (!targetNode) return false
-      const target = offsetsRef.current[columnIndex]
-      if (target === undefined) return false
-      snapQuietly.clear()
-      glideTo(targetNode.scrollLeft, target)
-
-      return true
-    },
-    [glideTo, snapQuietly],
+    (columnIndex: number): boolean =>
+      glideToFocusColumn(
+        {
+          cancelPendingSnap: snapQuietly.clear,
+          getColumnScrollTarget: columnTargetRef.current,
+          glideTo,
+          nodeRef,
+        },
+        columnIndex,
+      ),
+    [glideTo, nodeRef, snapQuietly],
   )
 
   useEffect(() => {
@@ -100,12 +108,6 @@ export const useWebSliderScroll = (snapOffsets: number[], maxTravelPx: number): 
       glideTo,
     })
   }, [cancelGlide, glideTo, node, snapQuietly])
-
-  const scrollRef = useCallback((instance: unknown) => {
-    const resolved = resolveNode(isScrollableSlider(instance) ? instance : null)
-    nodeRef.current = resolved
-    setNode(resolved)
-  }, [])
 
   const onScroll = useCallback(
     (event: SliderScrollEvent) => {

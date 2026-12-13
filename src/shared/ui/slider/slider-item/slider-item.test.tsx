@@ -2,7 +2,9 @@ import { fireEvent, screen, within } from '@testing-library/react-native'
 import { Platform, StyleSheet, Text } from 'react-native'
 import { APP_ICON_URI as IMAGE_PLACEHOLDER } from '../../../lib/app-icon'
 import { renderWithProviders } from '../../../mocks/renderWithProviders'
-import { FONT_SIZES } from '../../../ui/theme/themed'
+import { currentThemeAtom } from '../../theme/model'
+import { FONT_SIZES, RADIUSES } from '../../theme/themed'
+import { SLIDER_FOCUS_RING_TEST_ID } from '../slider-focus-ring'
 import { TITLE_ON_CARD_TEST_ID } from './card-overlay'
 import { SliderItem } from './slider-item'
 import { SliderItemSize, SliderItemTransform, WhereIsSlideTitleLocated } from './slider-item.types'
@@ -317,23 +319,53 @@ describe('<SliderItem/>', () => {
     expect(screen.queryByText(propsStub.description)).toBeNull()
   })
 
-  test('draws an inset focus ring around the slide itself on web', async () => {
+  test('paints the focus ring as an overlay above the slide on web', async () => {
     jest.replaceProperty(Platform, 'OS', 'web')
-    await renderWithProviders(
+    const { ctx } = await renderWithProviders(
       <SliderItem title='Hello' testID={sliderItemTestId} artwork={propsStub.artwork} />,
     )
     const button = screen.getByRole('button')
     // The pressable hugs the card, so the ring outlines the slide and not the
     // wider column stride.
     expect(StyleSheet.flatten(button.props.style)?.alignSelf).toBe('flex-start')
-    expect(StyleSheet.flatten(button.props.style)?.outlineStyle).toBeUndefined()
+    expect(screen.queryByTestId(SLIDER_FOCUS_RING_TEST_ID)).toBeNull()
 
     await fireEvent(button, 'focus')
 
-    expect(StyleSheet.flatten(button.props.style)).toMatchObject({
-      outlineOffset: -2,
-      outlineStyle: 'solid',
-      outlineWidth: 2,
+    const ring = screen.getByTestId(SLIDER_FOCUS_RING_TEST_ID)
+    // An outline would be painted under the artwork; the overlay wins because it
+    // is the pressable's LAST child with its own stacking order.
+    expect(button.children.at(-1)).toBe(ring)
+    expect(StyleSheet.flatten(ring.props.style)).toMatchObject({
+      borderColor: ctx.get(currentThemeAtom).primary,
+      borderRadius: RADIUSES.slider,
+      borderWidth: 2,
+      position: 'absolute',
+      zIndex: 1,
     })
+  })
+
+  test('removes the focus ring when the slide loses focus', async () => {
+    jest.replaceProperty(Platform, 'OS', 'web')
+    await renderWithProviders(
+      <SliderItem title='Hello' testID={sliderItemTestId} artwork={propsStub.artwork} />,
+    )
+    const button = screen.getByRole('button')
+
+    await fireEvent(button, 'focus')
+    expect(screen.getByTestId(SLIDER_FOCUS_RING_TEST_ID)).toBeTruthy()
+
+    await fireEvent(button, 'blur')
+    expect(screen.queryByTestId(SLIDER_FOCUS_RING_TEST_ID)).toBeNull()
+  })
+
+  test('never mounts the focus overlay on native', async () => {
+    await renderWithProviders(
+      <SliderItem title='Hello' testID={sliderItemTestId} artwork={propsStub.artwork} />,
+    )
+
+    await fireEvent(screen.getByRole('button'), 'focus')
+
+    expect(screen.queryByTestId(SLIDER_FOCUS_RING_TEST_ID)).toBeNull()
   })
 })

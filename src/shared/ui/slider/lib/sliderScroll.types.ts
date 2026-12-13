@@ -1,5 +1,11 @@
-// Glides to the snap offset of one column; false before the offsets are
-// measured or when the index is out of range.
+/**
+ * ScrollLeft that reveals one column for focus roving, or null when the column
+ * is outside the row. Computed by the layout owner, which knows the geometry.
+ */
+export type GetColumnScrollTarget = (columnIndex: number) => null | number
+
+// Glides to the focus target of one column; false when the node is missing or
+// the column does not exist.
 export type GlideToOffset = (columnIndex: number) => boolean
 
 export interface ScrollableSlider {

@@ -78,7 +78,9 @@ export const Slider = <D extends object>({
 
   return (
     <View style={[sliderStyles.slider, sliderStyles.stackSpacing, style]}>
-      {renderTitleWrapper === undefined ? titleElement : renderTitleWrapper(titleElement)}
+      <View style={sliderStyles.titleArea}>
+        {renderTitleWrapper === undefined ? titleElement : renderTitleWrapper(titleElement)}
+      </View>
       <View {...keyboardNavigation} ref={wrapperRef} style={sliderStyles.flexFill}>
         <SliderFlatList
           items={items}

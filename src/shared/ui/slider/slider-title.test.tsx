@@ -1,7 +1,9 @@
 import { fireEvent, screen } from '@testing-library/react-native'
 import { Platform, StyleSheet } from 'react-native'
 import { renderWithProviders } from '../../mocks/renderWithProviders'
-import { INDENTS } from '../theme/themed'
+import { currentThemeAtom } from '../theme/model'
+import { INDENTS, RADIUSES } from '../theme/themed'
+import { SLIDER_FOCUS_RING_TEST_ID } from './slider-focus-ring'
 import { SLIDER_REST_INSET } from './slider-layout.lib'
 import { SliderTitle } from './slider-title'
 
@@ -35,26 +37,35 @@ describe('<SliderTitle/>', () => {
     })
   })
 
-  test('draws an inset focus ring only while focused on web', async () => {
+  test('paints the focus ring as an overlay above the title on web', async () => {
     jest.replaceProperty(Platform, 'OS', 'web')
+    const { ctx } = await renderWithProviders(<SliderTitle title={TITLE} fontSize={24} />)
+    const button = screen.getByRole('button', { name: TITLE })
 
-    await renderWithProviders(<SliderTitle title={TITLE} fontSize={24} />)
-    expect(readButtonStyle()?.outlineStyle).toBeUndefined()
+    expect(screen.queryByTestId(SLIDER_FOCUS_RING_TEST_ID)).toBeNull()
 
-    await fireEvent(screen.getByRole('button', { name: TITLE }), 'focus')
+    await fireEvent(button, 'focus')
 
-    expect(readButtonStyle()).toMatchObject({
-      outlineColor: expect.any(String),
-      outlineOffset: -2,
-      outlineStyle: 'solid',
-      outlineWidth: 2,
+    const ring = screen.getByTestId(SLIDER_FOCUS_RING_TEST_ID)
+    // The title glyphs (and the chevron) sit under the overlay: last child plus
+    // stacking order keeps the ring on top of them.
+    expect(button.children.at(-1)).toBe(ring)
+    expect(StyleSheet.flatten(ring.props.style)).toMatchObject({
+      borderColor: ctx.get(currentThemeAtom).primary,
+      borderRadius: RADIUSES.low,
+      borderWidth: 2,
+      position: 'absolute',
+      zIndex: 1,
     })
   })
 
-  test('keeps the native title layout untouched', async () => {
+  test('keeps the native title layout untouched and ring-free', async () => {
     await renderWithProviders(<SliderTitle title={TITLE} fontSize={24} />)
 
     expect(screen.getByRole('button', { name: TITLE }).props.style).toBeUndefined()
     expect(readTitleTextStyle()).toMatchObject({ paddingLeft: SLIDER_REST_INSET })
+
+    await fireEvent(screen.getByRole('button', { name: TITLE }), 'focus')
+    expect(screen.queryByTestId(SLIDER_FOCUS_RING_TEST_ID)).toBeNull()
   })
 })

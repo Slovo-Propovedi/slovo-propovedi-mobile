@@ -1,5 +1,8 @@
 import { act, render } from '@testing-library/react-native'
 import { Platform } from 'react-native'
+import { getSliderContentWidth } from '../slider-layout.lib'
+import { getSliderFocusScrollTarget } from './sliderFocusScrollTarget'
+import { type GetColumnScrollTarget } from './sliderScroll.types'
 import { useWebSliderScroll } from './useWebSliderScroll'
 
 type EventHandler = (event: unknown) => void
@@ -31,6 +34,33 @@ type FrameCallback = (timestamp: number) => void
 const originalRaf = global.requestAnimationFrame
 const originalCancelRaf = global.cancelAnimationFrame
 
+// Real slider geometry (small cards on a 400 px viewport): the centre target of
+// the leading columns clamps to 0, the middle ones centre, the last stops at the
+// maximum scroll offset.
+const VIEWPORT_WIDTH = 400
+const CARD_WIDTH = 100
+const STRIDE = 120
+const COLUMN_COUNT = 8
+const CONTENT_WIDTH = getSliderContentWidth({
+  cardWidth: CARD_WIDTH,
+  columnCount: COLUMN_COUNT,
+  stride: STRIDE,
+})
+const MAX_SCROLL_OFFSET = CONTENT_WIDTH - VIEWPORT_WIDTH
+
+const CENTERED_TARGETS = Array.from({ length: COLUMN_COUNT }, (_, columnIndex) =>
+  getSliderFocusScrollTarget({
+    cardWidth: CARD_WIDTH,
+    columnIndex,
+    contentWidth: CONTENT_WIDTH,
+    stride: STRIDE,
+    viewportWidth: VIEWPORT_WIDTH,
+  }),
+)
+
+const centeredColumnTarget: GetColumnScrollTarget = columnIndex =>
+  CENTERED_TARGETS[columnIndex] ?? null
+
 let frames: FrameCallback[] = []
 
 const createFakeNode = (parent?: FakeNode): FakeNode => {
@@ -58,10 +88,14 @@ const createFakeNode = (parent?: FakeNode): FakeNode => {
   }
 }
 
-const renderSliderScroll = async (offsets: number[], maxTravelPx: number) => {
+const renderSliderScroll = async (
+  offsets: number[],
+  maxTravelPx: number,
+  getColumnScrollTarget: GetColumnScrollTarget = columnIndex => offsets[columnIndex] ?? null,
+) => {
   let scroll: null | ReturnType<typeof useWebSliderScroll> = null
   const Harness = () => {
-    scroll = useWebSliderScroll(offsets, maxTravelPx)
+    scroll = useWebSliderScroll(offsets, maxTravelPx, getColumnScrollTarget)
     return null
   }
   await render(<Harness />)
@@ -473,7 +507,7 @@ describe('useWebSliderScroll', () => {
     expect(tapClick.preventDefault).not.toHaveBeenCalled()
   })
 
-  test('glides to the snap offset of the requested column', async () => {
+  test('glides to the focus target of the requested column', async () => {
     const getScroll = await renderSliderScroll([0, 100, 200], 120)
     const node = createFakeNode()
     await attachNode(getScroll, node)
@@ -500,7 +534,7 @@ describe('useWebSliderScroll', () => {
     expect(node.scrollLeft).toBe(100)
   })
 
-  test('glides from a mid-run position to the requested offset', async () => {
+  test('glides from a mid-run position to the requested target', async () => {
     const getScroll = await renderSliderScroll([0, 100, 200], 120)
     const node = createFakeNode()
     node.scrollLeft = 40
@@ -520,7 +554,7 @@ describe('useWebSliderScroll', () => {
     expect(node.scrollLeft).toBe(0)
   })
 
-  test('does not glide to an offset that does not exist', async () => {
+  test('does not glide to a column that has no target', async () => {
     const getScroll = await renderSliderScroll([0, 100, 200], 120)
     const node = createFakeNode()
     await attachNode(getScroll, node)
@@ -532,8 +566,8 @@ describe('useWebSliderScroll', () => {
     expect(frames).toHaveLength(0)
   })
 
-  test('does not glide while the snap offsets are not measured', async () => {
-    const getScroll = await renderSliderScroll([], 120)
+  test('does not glide while the column geometry is unknown', async () => {
+    const getScroll = await renderSliderScroll([0, 100, 200], 120, () => null)
     const node = createFakeNode()
     await attachNode(getScroll, node)
 
@@ -542,6 +576,51 @@ describe('useWebSliderScroll', () => {
     })
 
     expect(frames).toHaveLength(0)
+  })
+
+  test('keeps the leading columns still while their centre is left of the middle', async () => {
+    const getScroll = await renderSliderScroll([0], 120, centeredColumnTarget)
+    const node = createFakeNode()
+    await attachNode(getScroll, node)
+
+    await act(async () => {
+      expect(getScroll().glideToOffset(0)).toBe(true)
+    })
+    await act(async () => {
+      expect(getScroll().glideToOffset(1)).toBe(true)
+    })
+
+    // Both targets clamp to 0: focus roving inside the leading half must not
+    // move the row even a pixel.
+    expect(frames).toHaveLength(0)
+    expect(node.scrollLeft).toBe(0)
+  })
+
+  test('glides to the clamped centre target once focus crosses the middle', async () => {
+    const getScroll = await renderSliderScroll([0], 120, centeredColumnTarget)
+    const node = createFakeNode()
+    await attachNode(getScroll, node)
+
+    await act(async () => {
+      getScroll().glideToOffset(2)
+    })
+    runAllFrames()
+
+    expect(node.scrollLeft).toBeCloseTo(CENTERED_TARGETS[2], 5)
+    expect(CENTERED_TARGETS[2]).toBeGreaterThan(0)
+  })
+
+  test('clamps the focus target to the maximum scroll offset at the far end', async () => {
+    const getScroll = await renderSliderScroll([0], 120, centeredColumnTarget)
+    const node = createFakeNode()
+    await attachNode(getScroll, node)
+
+    await act(async () => {
+      getScroll().glideToOffset(COLUMN_COUNT - 1)
+    })
+    runAllFrames()
+
+    expect(node.scrollLeft).toBeCloseTo(MAX_SCROLL_OFFSET, 5)
   })
 
   test('a focus-driven glide cancels the pending quiet snap', async () => {
@@ -567,5 +646,31 @@ describe('useWebSliderScroll', () => {
 
     // The cleared debounce schedules no second glide on top of the focus glide.
     expect(frames).toHaveLength(scheduledFrames)
+  })
+
+  test('a no-op focus target leaves the pending quiet snap armed', async () => {
+    const getScroll = await renderSliderScroll([0, 100, 200], 120, () => 60)
+    const node = createFakeNode()
+    await attachNode(getScroll, node)
+    node.scrollLeft = 60
+
+    await act(async () => {
+      getScroll().onScroll?.({ nativeEvent: { contentOffset: { x: 60 } } })
+    })
+    await act(async () => {
+      jest.advanceTimersByTime(100)
+    })
+    // The target already sits under the current offset: no glide, no cancel.
+    await act(async () => {
+      expect(getScroll().glideToOffset(0)).toBe(true)
+    })
+    expect(frames).toHaveLength(0)
+
+    await act(async () => {
+      jest.advanceTimersByTime(160)
+    })
+    runAllFrames()
+
+    expect(node.scrollLeft).toBe(100)
   })
 })
