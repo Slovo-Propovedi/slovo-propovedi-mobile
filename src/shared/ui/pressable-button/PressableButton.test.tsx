@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { impactAsync } from 'expo-haptics'
 import * as hapticsModule from '../../lib/haptics'
+import { pressGestureGrant, pressGestureTerminate } from '../../lib/testing'
 import { PRESS_HAPTIC_CANCEL_DRIFT_PX, PRESS_HAPTIC_DELAY_MS } from '../../lib/usePressHaptic'
 import { PressableButton } from './PressableButton'
 
@@ -16,6 +17,22 @@ const mockedImpactAsync = impactAsync as jest.MockedFunction<typeof impactAsync>
 // hapticLight merges pulses within a 200ms window and the suite runs faster
 // than that — wait it out so each long-press starts from a clean slate.
 const waitOutHapticThrottle = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 210))
+
+// Unlike TouchableOpacity (which sets minPressDuration to 0), Pressable holds
+// onPressOut until Pressability's DEFAULT_MIN_PRESS_DURATION elapses. That
+// deferral would land after the early haptic deadline, so the tests move the
+// clock past it (without firing timers) before cancelling the press.
+const PRESSABILITY_MIN_PRESS_DURATION_MS = 130
+
+// Pressability keeps `onPressOut` pending until the minimum press duration is
+// met; jumping the (fake) clock satisfies it without letting the pending haptic
+// deadline run.
+const terminateAfterMinPressDuration = async (
+  button: Parameters<typeof pressGestureTerminate>[0],
+): Promise<void> => {
+  jest.setSystemTime(Date.now() + PRESSABILITY_MIN_PRESS_DURATION_MS)
+  await pressGestureTerminate(button)
+}
 
 // Early-haptic tests advance the press delay instead of sleeping it out. The
 // clock starts far ahead of wall time (the real-timer tests above leave a recent
@@ -99,11 +116,7 @@ describe('<PressableButton>', () => {
     // fireEvent('pressIn') calls the prop directly and skips Pressability, while
     // the phantom second vibration comes from Pressability's long-press timer.
     // Entering through the responder path replays the gesture the device runs.
-    await fireEvent(button, 'responderGrant', {
-      currentTarget: { measure: jest.fn() },
-      nativeEvent: { changedTouches: [], pageX: 0, pageY: 0, timestamp: Date.now(), touches: [] },
-      persist: jest.fn(),
-    })
+    await pressGestureGrant(button)
 
     await new Promise(resolve => setTimeout(resolve, LONG_PRESS_GESTURE_MS))
 
@@ -189,9 +202,9 @@ describe('<PressableButton>', () => {
       await render(<PressableButton onPress={jest.fn()} accessibilityLabel={BUTTON_LABEL} />)
       const button = screen.getByRole('button', { name: BUTTON_LABEL })
 
-      await fireEvent(button, 'pressIn')
+      await pressGestureGrant(button)
       jest.advanceTimersByTime(PRESS_HAPTIC_DELAY_MS - 60)
-      await fireEvent(button, 'pressOut')
+      await terminateAfterMinPressDuration(button)
       jest.advanceTimersByTime(PRESS_HAPTIC_DELAY_MS)
 
       expect(mockedImpactAsync).not.toHaveBeenCalled()
@@ -205,9 +218,9 @@ describe('<PressableButton>', () => {
       await render(<PressableButton accessibilityLabel={BUTTON_LABEL} />)
       const button = screen.getByRole('button', { name: BUTTON_LABEL })
 
-      await fireEvent(button, 'pressIn')
+      await pressGestureGrant(button)
       jest.advanceTimersByTime(PRESS_HAPTIC_DELAY_MS - 60)
-      await fireEvent(button, 'pressOut')
+      await terminateAfterMinPressDuration(button)
       jest.advanceTimersByTime(PRESS_HAPTIC_DELAY_MS)
 
       expect(mockedImpactAsync).not.toHaveBeenCalled()

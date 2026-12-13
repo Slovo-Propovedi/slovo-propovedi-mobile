@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native'
 import { impactAsync } from 'expo-haptics'
 import { Text } from 'react-native'
 import * as hapticsModule from '../../lib/haptics'
+import { pressGestureGrant, pressGestureRelease, pressGestureTerminate } from '../../lib/testing'
 import { PRESS_HAPTIC_DELAY_MS } from '../../lib/usePressHaptic'
 import { TouchableButton } from './TouchableButton'
 
@@ -96,7 +97,7 @@ describe('<TouchableButton>', () => {
       </TouchableButton>,
     )
 
-    await fireEvent(screen.getByRole('button', { name: 'tap' }), 'pressIn')
+    await pressGestureGrant(screen.getByRole('button', { name: 'tap' }))
 
     expect(mockedImpactAsync).not.toHaveBeenCalled()
   })
@@ -109,7 +110,7 @@ describe('<TouchableButton>', () => {
       </TouchableButton>,
     )
 
-    await fireEvent(screen.getByRole('button', { name: 'tap' }), 'pressIn')
+    await pressGestureGrant(screen.getByRole('button', { name: 'tap' }))
 
     expect(onPressIn).toHaveBeenCalledTimes(1)
   })
@@ -166,27 +167,11 @@ describe('<TouchableButton>', () => {
     // fireEvent('pressIn') calls the prop directly and skips Pressability, while
     // the phantom second vibration comes from Pressability's long-press timer.
     // Entering through the responder path replays the gesture the device runs.
-    const nativeEvent = {
-      changedTouches: [],
-      pageX: 0,
-      pageY: 0,
-      timestamp: Date.now(),
-      touches: [],
-    }
-    await fireEvent(button, 'responderGrant', {
-      currentTarget: { measure: jest.fn() },
-      dispatchConfig: { registrationName: 'onResponderGrant' },
-      nativeEvent,
-      persist: jest.fn(),
-    })
+    await pressGestureGrant(button)
 
     await new Promise(resolve => setTimeout(resolve, LONG_PRESS_GESTURE_MS))
 
-    await fireEvent(button, 'responderRelease', {
-      currentTarget: { measure: jest.fn() },
-      nativeEvent,
-      persist: jest.fn(),
-    })
+    await pressGestureRelease(button)
 
     expect(mockedImpactAsync).toHaveBeenCalledTimes(1)
     expect(onPress).toHaveBeenCalledTimes(1)
@@ -208,7 +193,7 @@ describe('<TouchableButton>', () => {
       // Device-proven Android release order: onPress is delivered BEFORE
       // onPressOut, so the early deadline (pressIn+120ms) can land after the
       // press haptic (pressIn+71ms) and pulse a second time 49ms later.
-      await fireEvent(button, 'pressIn')
+      await pressGestureGrant(button)
       await new Promise(resolve => setTimeout(resolve, 70))
       await fireEvent(button, 'press')
       await new Promise(resolve => setTimeout(resolve, 150))
@@ -236,7 +221,7 @@ describe('<TouchableButton>', () => {
       )
       const button = screen.getByRole('button', { name: 'tap' })
 
-      await fireEvent(button, 'pressIn')
+      await pressGestureGrant(button)
       jest.advanceTimersByTime(PRESS_HAPTIC_DELAY_MS)
 
       expect(mockedImpactAsync).toHaveBeenCalledTimes(1)
@@ -254,9 +239,9 @@ describe('<TouchableButton>', () => {
       )
       const button = screen.getByRole('button', { name: 'tap' })
 
-      await fireEvent(button, 'pressIn')
+      await pressGestureGrant(button)
       jest.advanceTimersByTime(PRESS_HAPTIC_DELAY_MS - 60)
-      await fireEvent(button, 'pressOut')
+      await pressGestureTerminate(button)
       jest.advanceTimersByTime(PRESS_HAPTIC_DELAY_MS)
 
       expect(mockedImpactAsync).not.toHaveBeenCalled()
@@ -274,9 +259,9 @@ describe('<TouchableButton>', () => {
       )
       const button = screen.getByRole('button', { name: 'tap' })
 
-      await fireEvent(button, 'pressIn')
+      await pressGestureGrant(button)
       jest.advanceTimersByTime(PRESS_HAPTIC_DELAY_MS - 60)
-      await fireEvent(button, 'pressOut')
+      await pressGestureTerminate(button)
       jest.advanceTimersByTime(PRESS_HAPTIC_DELAY_MS)
 
       expect(mockedImpactAsync).not.toHaveBeenCalled()
@@ -290,7 +275,7 @@ describe('<TouchableButton>', () => {
       )
       const button = screen.getByRole('button', { name: 'tap' })
 
-      await fireEvent(button, 'pressIn')
+      await pressGestureGrant(button)
       jest.advanceTimersByTime(PRESS_HAPTIC_DELAY_MS * 2)
 
       expect(mockedImpactAsync).not.toHaveBeenCalled()
@@ -308,7 +293,7 @@ describe('<TouchableButton>', () => {
       )
       const button = screen.getByRole('button', { name: 'tap' })
 
-      await fireEvent(button, 'pressIn')
+      await pressGestureGrant(button)
       jest.advanceTimersByTime(PRESS_HAPTIC_DELAY_MS)
 
       expect(mockedImpactAsync).not.toHaveBeenCalled()
@@ -322,7 +307,7 @@ describe('<TouchableButton>', () => {
       )
       const button = screen.getByRole('button', { name: 'tap' })
 
-      await fireEvent(button, 'pressIn')
+      await pressGestureGrant(button)
       jest.advanceTimersByTime(PRESS_HAPTIC_DELAY_MS)
 
       expect(mockedImpactAsync).not.toHaveBeenCalled()

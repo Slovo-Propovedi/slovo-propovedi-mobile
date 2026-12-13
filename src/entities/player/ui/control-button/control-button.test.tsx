@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react-native'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { pressGestureGrant, pressGestureTerminate } from 'shared/lib/testing'
 import { PlayerControlButton } from './control-button'
 import { PlayerControlButtonType } from './control-button.types'
 
@@ -52,9 +53,13 @@ describe('<PlayerControlButton>', () => {
 
     await renderButton({ onPressOut: onPressOutMock })
 
-    await fireEvent(screen.getByRole('button'), 'pressOut')
+    const button = screen.getByRole('button')
+    await pressGestureGrant(button)
+    await pressGestureTerminate(button)
 
-    expect(onPressOutMock).toHaveBeenCalledTimes(1)
+    // Pressable holds onPressOut until Pressability's minimum press duration
+    // elapses, so the forwarded callback arrives asynchronously.
+    await waitFor(() => expect(onPressOutMock).toHaveBeenCalledTimes(1))
   })
 
   test('calls onLongPress on long press', async () => {
