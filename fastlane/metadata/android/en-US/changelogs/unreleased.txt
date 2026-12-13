@@ -1,11 +1,12 @@
-Duration label toggles the remaining time
-
-Duck focus no longer pauses; calls resume, music does not
+Duration label toggles remaining time
+Duck focus: calls resume, music not
 D-pad/keyboard slides cards like web
-Focus rings only for keyboard navigation, not clicks
-Header Tab no longer highlights the first list row
+Focus rings: keyboard only
+Header Tab skips first row
 Back closes the fullscreen player
+Playlist search: keyboard/remote opens, Esc/Back closes
+Progress bar: arrows seek ±10s, hold accelerates
 
-- Keyboard/D-pad lists: Tab, arrows, Enter
-- Android TV: launcher, D-pad lists
-- Web: Enter opens focused rows
+- Lists: Tab, arrows, Enter
+- Android TV: launcher, D-pad
+- Web: Enter opens row

@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On Android phones, tablets and TV, navigating the sliders with a hardware keyboard or D-pad now uses the same dead-zone scrolling as the web: the row stays put on the leading cards and follows focus only after the card crosses the middle
 - Lists now navigate by keyboard and D-pad: Tab enters a list (playlist, section playlist list, fullscreen queue), arrows move between rows and their menus, and Enter/OK activates the focused item
 - Android TV support: the same universal APK now appears in the TV launcher, shows an on-screen key hint while a list is focused, and gives phones and tablets with a hardware keyboard the same D-pad list flow
+- The playlist search now opens from the keyboard and the remote: Tab reaches an invisible button in the search pill slot that shows its magnifier only while it holds focus, a D-pad OK opens the field with the caret in it, and Escape or hardware Back collapses it and returns focus to the list
+- In the fullscreen player the progress bar is a focus stop: arrow keys, the TV remote's left/right and the D-pad seek by ±10 seconds, and holding an arrow past half a second keeps seeking with acceleration instead of stepping once
 
 ### Fixed
 
