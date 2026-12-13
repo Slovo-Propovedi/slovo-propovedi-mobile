@@ -1,3 +1,5 @@
+import { LIST_FOCUS_CONTAINER_SELECTOR } from 'shared/lib/list-navigation'
+
 export type SeekDirection = 'backward' | 'forward'
 
 const INTERACTIVE_TAGS = new Set(['A', 'BUTTON', 'INPUT', 'SELECT', 'TEXTAREA'])
@@ -17,6 +19,8 @@ const INTERACTIVE_ROLES = new Set([
   'tab',
   'textbox',
 ])
+
+const LIST_FOCUS_SELECTOR = LIST_FOCUS_CONTAINER_SELECTOR
 
 export const getSeekDirection = (key: string): null | SeekDirection =>
   key === 'ArrowLeft' ? 'backward' : key === 'ArrowRight' ? 'forward' : null
@@ -50,3 +54,14 @@ export const isInteractiveTarget = (target: EventTarget | null): boolean => {
   const role = getRole(target)
   return role !== null && INTERACTIVE_ROLES.has(role)
 }
+
+const isElementWithClosest = (target: unknown): target is Element =>
+  typeof target === 'object' &&
+  target !== null &&
+  'closest' in target &&
+  typeof target.closest === 'function'
+
+// A list-focus container owns its own arrows and Tab: the window-level player
+// shortcuts must stay out of it even if the event somehow bubbles.
+export const isListFocusTarget = (target: EventTarget | null): boolean =>
+  isElementWithClosest(target) && target.closest(LIST_FOCUS_SELECTOR) !== null

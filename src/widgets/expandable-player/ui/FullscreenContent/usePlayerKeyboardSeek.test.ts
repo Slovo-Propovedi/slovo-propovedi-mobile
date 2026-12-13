@@ -148,6 +148,22 @@ describe('usePlayerKeyboardSeek', () => {
     expect(event.preventDefault).not.toHaveBeenCalled()
   })
 
+  test('leaves keys from inside an entered list container to the list', async () => {
+    isPlayerExpandedAtom(ctx, true)
+    await renderKeyboardSeek()
+
+    const target = { closest: () => ({}) }
+    const arrowEvent = createKeyEvent({ target })
+    const spaceEvent = createKeyEvent({ key: SPACE_KEY, target })
+    fakeDom.fireKeyDown(arrowEvent)
+    fakeDom.fireKeyDown(spaceEvent)
+
+    expect(mockTapSeek).not.toHaveBeenCalled()
+    expect(mockTogglePlay).not.toHaveBeenCalled()
+    expect(arrowEvent.preventDefault).not.toHaveBeenCalled()
+    expect(spaceEvent.preventDefault).not.toHaveBeenCalled()
+  })
+
   test('stops the seek when the window loses focus mid-hold', async () => {
     isPlayerExpandedAtom(ctx, true)
     await renderKeyboardSeek()

@@ -7,6 +7,7 @@ import {
   getSeekDirection,
   isEditableTarget,
   isInteractiveTarget,
+  isListFocusTarget,
   type SeekDirection,
 } from './keyboardTargetGuards'
 
@@ -91,6 +92,9 @@ export const usePlayerKeyboardSeek = ({
     const handleKeyDown = (event: KeyboardEvent) => {
       if (hasModifier(event)) return
       if (isEditableTarget(event.target)) return
+      // A list-focus container owns the keyboard while it is entered: its own
+      // keydown already consumed the key, this is the belt-and-suspenders guard.
+      if (isListFocusTarget(event.target)) return
 
       const direction = getSeekDirection(event.key)
       if (direction) {

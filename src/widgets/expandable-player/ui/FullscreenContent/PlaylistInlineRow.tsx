@@ -2,6 +2,7 @@ import { memo } from 'react'
 import { type ViewStyle } from 'react-native'
 import Animated, { type AnimatedStyle } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
+import { type ListFocusGate } from 'shared/lib/list-navigation'
 import { type MenuItem } from 'shared/ui/menu'
 import { type TrackListItemData } from '../PlaylistBottomSheet/buildPlaylistTrackRows'
 import { PlaylistSheetRow } from '../PlaylistBottomSheet/PlaylistSheetRow'
@@ -25,6 +26,7 @@ const PLAYER_TEXT_COLOR = '#fff'
  * @param root0.index - Row index in the playlist; also the press target.
  * @param root0.isAudioPlaying - Whether the player is actually playing.
  * @param root0.item - Row data built from the queue.
+ * @param root0.listFocus - Opt-in keyboard focus gate (web) of the row.
  * @param root0.menuActions - Per-row context-menu actions.
  * @param root0.onPress - Plays the row's sermon (the list stays open).
  */
@@ -37,6 +39,7 @@ export const PlaylistInlineRow = memo(
     index,
     isAudioPlaying,
     item,
+    listFocus,
     menuActions,
     onPress,
   }: {
@@ -47,6 +50,7 @@ export const PlaylistInlineRow = memo(
     index: number
     isAudioPlaying: boolean
     item: TrackListItemData
+    listFocus?: ListFocusGate
     menuActions?: MenuItem[]
     onPress: (index: number) => void
   }) => (
@@ -59,6 +63,7 @@ export const PlaylistInlineRow = memo(
         variant='playlist'
         audioUrl={item.url}
         sermon={item.sermon}
+        listFocus={listFocus}
         artwork={item.artwork}
         blurhash={item.blurhash}
         subtitle={item.subtitle}

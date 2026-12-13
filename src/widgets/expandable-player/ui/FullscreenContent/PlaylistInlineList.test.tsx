@@ -1,9 +1,10 @@
 import { act, fireEvent, screen } from '@testing-library/react-native'
-import { StyleSheet, Text } from 'react-native'
+import { FlatList, Platform, StyleSheet, Text } from 'react-native'
 import * as Reanimated from 'react-native-reanimated'
 import { type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type SermonData } from 'entities/sermon'
+import { createKeyDownEvent } from 'shared/lib/testing'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { PlaylistInlineList } from './PlaylistInlineList'
 import { playlistInlineListContent } from './PlaylistInlineView.styles'
@@ -18,6 +19,7 @@ jest.mock('./usePlaylistInlineScroll', () => ({
     handleMomentumEnd: jest.fn(),
     handleMomentumStart: jest.fn(),
     handleScrollToIndexFailed: jest.fn(),
+    isUserScrolling: () => false,
     scrollToCurrent: mockScrollToCurrent,
   }),
 }))
@@ -59,14 +61,39 @@ jest.mock('entities/listening-history', () => ({
 }))
 
 jest.mock('entities/track-list', () => {
-  const { Pressable, Text: MockText } = jest.requireActual('react-native')
+  const { Pressable, Text: MockText, View: MockView } = jest.requireActual('react-native')
 
   return {
     TRACK_LIST_ITEM_SIZES: jest.requireActual('entities/track-list').TRACK_LIST_ITEM_SIZES,
-    TracksListItem: ({ onPress, title }: { onPress: () => void; title: string }) => (
-      <Pressable onPress={onPress}>
-        <MockText>{title}</MockText>
-      </Pressable>
+    TracksListItem: ({
+      listFocus,
+      onPress,
+      title,
+    }: {
+      listFocus?: {
+        highlighted: boolean
+        menuTabIndex?: -1 | 0
+        onFocus?: () => void
+        tabIndex: -1 | 0
+      }
+      onPress: () => void
+      title: string
+    }) => (
+      <MockView
+        testID={`row-${title}`}
+        accessibilityLabel={title}
+        accessibilityRole='button'
+        onFocus={listFocus?.onFocus}
+        tabIndex={listFocus?.tabIndex}
+        style={listFocus?.highlighted === true ? { borderWidth: 1 } : undefined}
+      >
+        <Pressable onPress={onPress}>
+          <MockText>{title}</MockText>
+        </Pressable>
+        {listFocus?.menuTabIndex === undefined ? null : (
+          <MockView testID={`menu-${title}`} tabIndex={listFocus.menuTabIndex} />
+        )}
+      </MockView>
     ),
   }
 })
@@ -235,6 +262,118 @@ describe('<PlaylistInlineList>', () => {
     })
 
     expect(mockPlayNewSermon).not.toHaveBeenCalled()
+  })
+
+  test('native keeps the queue rows on their default tab semantics', async () => {
+    const { getByTestId } = await renderList()
+    const row = getByTestId(`row-${SERMONS[0].title}`)
+
+    expect(row.props.tabIndex).toBeUndefined()
+  })
+})
+
+describe('<PlaylistInlineList> keyboard focus (web)', () => {
+  let restorePlatform: ReturnType<typeof jest.replaceProperty>
+  let scrollToIndexSpy: jest.SpyInstance
+
+  beforeEach(() => {
+    jest.clearAllMocks()
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    scrollToIndexSpy = jest
+      .spyOn(FlatList.prototype, 'scrollToIndex')
+      .mockImplementation(() => undefined)
+  })
+
+  afterEach(() => {
+    restorePlatform.restore()
+    scrollToIndexSpy.mockRestore()
+  })
+
+  const renderRows = async () => {
+    const result = await renderList()
+    const getRow = (index: number) => result.getByTestId(`row-${SERMONS[index].title}`)
+    const pressKey = (key: string) =>
+      act(async () => {
+        const handler = result.container.queryAll(
+          node => typeof node.props.onKeyDown === 'function',
+        )[0]
+        handler?.props.onKeyDown(createKeyDownEvent(key))
+      })
+    const focusRow = (index: number) =>
+      act(async () => {
+        getRow(index).props.onFocus()
+      })
+
+    return { ...result, focusRow, getRow, pressKey }
+  }
+
+  const isHighlighted = (row: { props: { style?: unknown } }) =>
+    StyleSheet.flatten(row.props.style as never)?.borderWidth === 1
+
+  test('keeps the first queue row as the single entry tab stop', async () => {
+    const { getByTestId, getRow } = await renderRows()
+
+    expect(getRow(0).props.tabIndex).toBe(0)
+    expect(getByTestId(`menu-${SERMONS[0].title}`).props.tabIndex).toBe(-1)
+    expect(getRow(1).props.tabIndex).toBe(-1)
+  })
+
+  test('Tab enters the queue without a scroll jump', async () => {
+    const { getRow, pressKey } = await renderRows()
+
+    await pressKey('Tab')
+
+    expect(getRow(0).props.tabIndex).toBe(0)
+    expect(isHighlighted(getRow(0))).toBe(true)
+    expect(scrollToIndexSpy).not.toHaveBeenCalled()
+  })
+
+  test('arrows rove through rows and menus in the data index space', async () => {
+    const { getByTestId, getRow, pressKey } = await renderRows()
+
+    await pressKey('Tab')
+    await pressKey('ArrowDown')
+
+    // Queue row 0 is data cell 1: the sticky header item is accounted for.
+    expect(getByTestId(`menu-${SERMONS[0].title}`).props.tabIndex).toBe(0)
+    expect(scrollToIndexSpy).toHaveBeenLastCalledWith({
+      animated: true,
+      index: 1,
+      viewPosition: 0.5,
+    })
+
+    await pressKey('ArrowDown')
+
+    expect(getRow(1).props.tabIndex).toBe(0)
+    expect(isHighlighted(getRow(1))).toBe(true)
+    expect(scrollToIndexSpy).toHaveBeenLastCalledWith({
+      animated: true,
+      index: 2,
+      viewPosition: 0.5,
+    })
+  })
+
+  test('focusing a lower row enters the queue there without scrolling', async () => {
+    const { focusRow, getRow } = await renderRows()
+
+    await focusRow(2)
+
+    expect(getRow(2).props.tabIndex).toBe(0)
+    expect(isHighlighted(getRow(2))).toBe(true)
+    expect(getRow(0).props.tabIndex).toBe(-1)
+    expect(scrollToIndexSpy).not.toHaveBeenCalled()
+  })
+
+  test('Tab while entered hands the queue back to the page', async () => {
+    const { getRow, pressKey } = await renderRows()
+
+    await pressKey('Tab')
+    await pressKey('ArrowDown')
+    await pressKey('Tab')
+
+    expect(getRow(0).props.tabIndex).toBe(0)
+    expect(isHighlighted(getRow(0))).toBe(false)
+    expect(getRow(1).props.tabIndex).toBe(-1)
   })
 })
 

@@ -10,8 +10,7 @@ const MAX_SCROLL_RETRIES = 6
 const RETRY_BASE_DELAY_MS = 100
 
 // The current row only has to clear the pinned band: the band's opaque backdrop
-// copy hard-clips rows under it, so a row landing at its bottom edge is fully
-// visible.
+// copy hard-clips rows under it, so a row landing at its bottom edge is visible.
 const CURRENT_ROW_VIEW_OFFSET = PLAYLIST_INLINE_STICKY_BAND_HEIGHT
 
 interface UsePlaylistInlineScrollParams {
@@ -23,8 +22,7 @@ interface UsePlaylistInlineScrollParams {
 /**
  * Auto-scroll of the inline queue: brings the current sermon into view once the
  * list mounts. Mirrors the sheet's nudge/retry discipline (two-frame nudge,
- * estimate jump, linear backoff, finger-in-control guards) without any sheet
- * snap coupling — the trigger is the list's own layout, not a snap settle.
+ * estimate jump, linear backoff, finger-in-control guards) without sheet coupling.
  * @param params - Current track, the plain FlatList handle and the queue.
  * @param params.currentAudioId - Current sermon id, target of the auto-scroll.
  * @param params.listRef - Plain FlatList handle to drive the scroll.
@@ -64,6 +62,10 @@ export const usePlaylistInlineScroll = ({
   const handleMomentumEnd = useCallback(() => {
     isMomentumRef.current = false
   }, [])
+
+  // Another scroll owner (the rove) asks before moving the offset: while the
+  // finger or a fling owns the list, programmatic scrolls must not fight it.
+  const isUserScrolling = useCallback(() => isDraggingRef.current || isMomentumRef.current, [])
 
   const scrollToCurrent = useCallback(() => {
     if (currentIndex < 0) return
@@ -122,6 +124,7 @@ export const usePlaylistInlineScroll = ({
     handleMomentumEnd,
     handleMomentumStart,
     handleScrollToIndexFailed,
+    isUserScrolling,
     scrollToCurrent,
   }
 }

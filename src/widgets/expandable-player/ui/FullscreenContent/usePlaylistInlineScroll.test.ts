@@ -152,6 +152,32 @@ describe('usePlaylistInlineScroll', () => {
     expect(mockScrollToOffset).not.toHaveBeenCalled()
   })
 
+  test('reports the offset as user-owned while a drag or fling is in progress', async () => {
+    const { result } = await renderScroll('s10', makePlaylist(12))
+
+    expect(result.current.isUserScrolling()).toBe(false)
+
+    await act(async () => {
+      result.current.handleDragStart()
+    })
+    expect(result.current.isUserScrolling()).toBe(true)
+
+    await act(async () => {
+      result.current.handleDragEnd()
+    })
+    expect(result.current.isUserScrolling()).toBe(false)
+
+    await act(async () => {
+      result.current.handleMomentumStart()
+    })
+    expect(result.current.isUserScrolling()).toBe(true)
+
+    await act(async () => {
+      result.current.handleMomentumEnd()
+    })
+    expect(result.current.isUserScrolling()).toBe(false)
+  })
+
   test('cancels a pending nudge on unmount', async () => {
     const { result, unmount } = await renderScroll('s10', makePlaylist(12))
 
