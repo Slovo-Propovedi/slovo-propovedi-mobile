@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Hardware Back now collapses the fullscreen player on Android TV and phones even when the player was opened over a screen with history (a playlist or the search tab): the player's Back layers are now reached before the navigator pops the route, matching web Escape
 - In the fullscreen player the remaining-time toggle now sits on the duration label (tap it to show "−m:ss" and tap again for the duration) while the elapsed label stays read-only; the duration label is a proper accessible button with a mode-dependent label and selected state
 - Navigation apps such as Yandex Navigator no longer pause the sermon in any of their settings: duck and transient focus requests are ignored, while calls and alarms still pause playback and resume it automatically afterward; another media app now pauses the sermon without auto-resume, so playback stops until you press Play again (on Android older than 8 a transient loss still pauses and resumes as before)
 - On web, Enter now activates the focused list row instead of doing nothing

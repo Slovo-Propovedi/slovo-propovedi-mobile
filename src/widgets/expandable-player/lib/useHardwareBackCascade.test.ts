@@ -35,15 +35,16 @@ const mockedRouter = router as unknown as {
   canGoBack: jest.Mock
 }
 
-type BackHandlerCallback = Parameters<typeof BackHandler.addEventListener>[1]
+type BackPressHandler = Parameters<typeof BackHandler.addEventListener>[1]
 
-let backHandler: BackHandlerCallback | null = null
+// The only fields a layer handler may read; React Native dispatches this shape.
+const BACK_PRESS_EVENT = { timeStamp: 0, type: 'hardwareBackPress' }
 
-const pressBack = () => {
-  if (backHandler === null) throw new Error('Back handler was not registered')
+const backLayers: Array<{ handler: BackPressHandler }> = []
 
-  return backHandler({ timeStamp: 0, type: 'hardwareBackPress' })
-}
+// Mirrors React Native's Android dispatch: the newest subscription sees Back
+// first, and the first consumer stops the walk.
+const dispatchBack = () => [...backLayers].reverse().some(layer => layer.handler(BACK_PRESS_EVENT))
 
 // Enters a mounted inline queue exactly like the native D-pad gate does: the
 // model owns the entered state and the cascade reads it at event time.
@@ -57,7 +58,7 @@ const enterInlineList = () => {
 
 describe('useHardwareBackCascade', () => {
   beforeEach(() => {
-    backHandler = null
+    backLayers.length = 0
     mockIsDpadPlatform = false
     isPlayerExpandedAtom(ctx, false)
     inlineListFocusAtom(ctx, null)
@@ -68,9 +69,16 @@ describe('useHardwareBackCascade', () => {
     mockedRouter.back.mockClear()
     mockedRouter.canGoBack.mockReturnValue(true)
 
-    jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_eventName, callback) => {
-      backHandler = callback
-      return { remove: jest.fn() }
+    jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_eventName, handler) => {
+      const layer = { handler }
+      backLayers.push(layer)
+
+      return {
+        remove: () => {
+          const index = backLayers.indexOf(layer)
+          if (index !== -1) backLayers.splice(index, 1)
+        },
+      }
     })
   })
 
@@ -81,10 +89,9 @@ describe('useHardwareBackCascade', () => {
   test('closes the expanded player before walking back through router history', async () => {
     isPlayerExpandedAtom(ctx, true)
     await renderHookWithProviders(() => useHardwareBackCascade())
-
     let handled = false
     await act(async () => {
-      handled = pressBack() === true
+      handled = dispatchBack()
     })
 
     expect(handled).toBe(true)
@@ -92,25 +99,50 @@ describe('useHardwareBackCascade', () => {
     expect(mockedRouter.back).not.toHaveBeenCalled()
   })
 
-  test('falls through to router history when no player layer is open', async () => {
+  test('owns no layer while the player is collapsed, leaving Back to the navigator', async () => {
     await renderHookWithProviders(() => useHardwareBackCascade())
 
-    await act(async () => {
-      expect(pressBack()).toBe(true)
+    expect(backLayers).toHaveLength(0)
+  })
+
+  test('registers above the navigator layer that mounted with the app', async () => {
+    await renderHookWithProviders(() => useHardwareBackCascade())
+
+    // expo-router's NavigationContainer registers its own hardware-back layer
+    // from an ancestor effect at app mount, so it joins the stack after this
+    // still-collapsed hook and would otherwise pop a route first.
+    BackHandler.addEventListener('hardwareBackPress', () => {
+      if (!mockedRouter.canGoBack()) return false
+      mockedRouter.back()
+      return true
     })
 
-    expect(mockedRouter.back).toHaveBeenCalledTimes(1)
+    await act(async () => {
+      isPlayerExpandedAtom(ctx, true)
+    })
+
+    expect(backLayers).toHaveLength(2)
+
+    let handled = false
+    await act(async () => {
+      handled = dispatchBack()
+    })
+
+    expect(handled).toBe(true)
+    expect(ctx.get(isPlayerExpandedAtom)).toBe(false)
+    expect(mockedRouter.back).not.toHaveBeenCalled()
   })
 
   test('leaves the inline list focus before closing the playlist on a D-pad platform', async () => {
     mockIsDpadPlatform = true
     const model = enterInlineList()
+    isPlayerExpandedAtom(ctx, true)
     showPlaylistAtom(ctx, true)
     await renderHookWithProviders(() => useHardwareBackCascade())
 
     let handled = false
     await act(async () => {
-      handled = pressBack() === true
+      handled = dispatchBack()
     })
 
     expect(handled).toBe(true)
@@ -119,7 +151,7 @@ describe('useHardwareBackCascade', () => {
 
     // The next Back is the playlist layer: the queue returns to the cover.
     await act(async () => {
-      pressBack()
+      dispatchBack()
     })
 
     expect(ctx.get(showPlaylistAtom)).toBe(false)
@@ -127,11 +159,12 @@ describe('useHardwareBackCascade', () => {
 
   test('keeps the list-focus layer inert off the D-pad platforms', async () => {
     const model = enterInlineList()
+    isPlayerExpandedAtom(ctx, true)
     showPlaylistAtom(ctx, true)
     await renderHookWithProviders(() => useHardwareBackCascade())
 
     await act(async () => {
-      pressBack()
+      dispatchBack()
     })
 
     expect(ctx.get(model.enteredAtom)).toBe(true)
@@ -141,11 +174,12 @@ describe('useHardwareBackCascade', () => {
   test('closes an open player menu before leaving list focus', async () => {
     mockIsDpadPlatform = true
     const model = enterInlineList()
+    isPlayerExpandedAtom(ctx, true)
     showMenuAtom(ctx, true)
     await renderHookWithProviders(() => useHardwareBackCascade())
 
     await act(async () => {
-      pressBack()
+      dispatchBack()
     })
 
     expect(ctx.get(showMenuAtom)).toBe(false)
@@ -160,20 +194,20 @@ describe('useHardwareBackCascade', () => {
 
     // Every Back peels off exactly one overlay layer; the player stays expanded.
     await act(async () => {
-      pressBack()
+      dispatchBack()
     })
     expect(ctx.get(showDetailsAtom)).toBe(false)
     expect(ctx.get(showSoundSettingsAtom)).toBe(true)
     expect(ctx.get(isPlayerExpandedAtom)).toBe(true)
 
     await act(async () => {
-      pressBack()
+      dispatchBack()
     })
     expect(ctx.get(showSoundSettingsAtom)).toBe(false)
     expect(ctx.get(isPlayerExpandedAtom)).toBe(true)
 
     await act(async () => {
-      pressBack()
+      dispatchBack()
     })
     expect(ctx.get(isPlayerExpandedAtom)).toBe(false)
     expect(mockedRouter.back).not.toHaveBeenCalled()
@@ -189,7 +223,7 @@ describe('useHardwareBackCascade', () => {
 
     // Menu is topmost.
     await act(async () => {
-      pressBack()
+      dispatchBack()
     })
     expect(ctx.get(showMenuAtom)).toBe(false)
     expect(ctx.get(model.enteredAtom)).toBe(true)
@@ -197,7 +231,7 @@ describe('useHardwareBackCascade', () => {
 
     // The queue owns D-pad focus: this Back leaves the list, not the screen.
     await act(async () => {
-      pressBack()
+      dispatchBack()
     })
     expect(ctx.get(model.enteredAtom)).toBe(false)
     expect(ctx.get(showPlaylistAtom)).toBe(true)
@@ -205,14 +239,14 @@ describe('useHardwareBackCascade', () => {
 
     // The inline queue view then returns to the cover.
     await act(async () => {
-      pressBack()
+      dispatchBack()
     })
     expect(ctx.get(showPlaylistAtom)).toBe(false)
     expect(ctx.get(isPlayerExpandedAtom)).toBe(true)
 
     // Only the last Back collapses; router history is never touched.
     await act(async () => {
-      pressBack()
+      dispatchBack()
     })
     expect(ctx.get(isPlayerExpandedAtom)).toBe(false)
     expect(mockedRouter.back).not.toHaveBeenCalled()

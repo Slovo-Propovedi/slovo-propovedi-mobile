@@ -1,9 +1,10 @@
 Duration label toggles the remaining time
 
-Navigation/duck focus no longer pauses; calls and alarms resume, music does not
-D-pad/keyboard slides cards like the web
-Focus rings/tints only for keyboard navigation, not clicks
+Duck focus no longer pauses; calls resume, music does not
+D-pad/keyboard slides cards like web
+Focus rings only for keyboard navigation, not clicks
 Header Tab no longer highlights the first list row
+Back closes the fullscreen player
 
 - Keyboard/D-pad lists: Tab, arrows, Enter
 - Android TV: launcher, D-pad lists
