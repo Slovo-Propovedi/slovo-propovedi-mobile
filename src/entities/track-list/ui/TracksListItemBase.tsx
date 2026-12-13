@@ -9,8 +9,7 @@ import { TracksListItemContextMenu } from './TracksListItemContextMenu'
 import { type TracksListItemProps } from './types'
 import { useTrackListItemMenu } from './useTrackListItemMenu'
 
-// Web: the row renders as <div role="link" tabindex=0> so Vimium hints work and
-// Enter activates while Space scrolls — link semantics. Native keeps the button role.
+// Web: link semantics (Vimium hints, Enter activates, Space scrolls). Native: button role.
 const ROW_ACCESSIBILITY_ROLE = Platform.OS === 'web' ? 'link' : 'button'
 
 export const TracksListItemBase = ({
@@ -100,6 +99,7 @@ export const TracksListItemBase = ({
           backgroundColor={backgroundColor}
           nativeMenu={listFocus?.nativeMenu}
           renderMenuButton={renderMenuButton}
+          menuOnFocus={listFocus?.menuOnFocus}
           isDownloading={cacheState.isDownloading}
           progressValue={cacheState.progressValue}
           blurhash={blurhash ?? sermonCover?.blurhash}

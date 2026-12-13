@@ -94,9 +94,9 @@ export const useListFocusRows = ({
       }
 
       if (elementsPerRow === 2) {
-        const menuElementIndex = rowElementIndex + 1
-        gate.menuRef = getElementRef(menuElementIndex)
-        gate.menuTabIndex = getElementBindings(menuElementIndex).tabIndex
+        gate.menuOnFocus = getElementBindings(rowElementIndex + 1).onFocus
+        gate.menuRef = getElementRef(rowElementIndex + 1)
+        gate.menuTabIndex = getElementBindings(rowElementIndex + 1).tabIndex
       }
 
       return gate

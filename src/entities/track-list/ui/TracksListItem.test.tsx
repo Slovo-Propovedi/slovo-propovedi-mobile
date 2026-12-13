@@ -556,5 +556,14 @@ describe('<TracksListItem>', () => {
 
       expect(menuOnFocus).toHaveBeenCalledTimes(1)
     })
+
+    test('re-anchors the rove when the menu trigger gains web focus', async () => {
+      const menuOnFocus = jest.fn()
+      await renderItem({ listFocus: { highlighted: false, menuOnFocus, tabIndex: -1 } })
+
+      await fireEvent(getMenuTrigger(), 'focus')
+
+      expect(menuOnFocus).toHaveBeenCalledTimes(1)
+    })
   })
 })

@@ -22,6 +22,8 @@ export interface TracksListItemContentProps {
   isPlaying: boolean
   isQueued?: boolean
   isSermonCachingEnabled: boolean
+  /** Web: the ⋯ trigger gained focus, so the list can re-anchor the rove on it. */
+  menuOnFocus?: () => void
   /** Roving tab stop of the ⋯ trigger inside a gated list; `undefined` keeps the default. */
   menuTabIndex?: -1 | 0
   /** Native TV: focus state of the ⋯ trigger (its own D-pad stop). */

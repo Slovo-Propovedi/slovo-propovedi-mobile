@@ -169,6 +169,35 @@ describe('useListFocusRows', () => {
       })
     })
 
+    test('a click on the menu while entered re-anchors the rove to its ordinal and scrolls', async () => {
+      const listRef = createListRef()
+      const { ctx, result } = await renderRows({ listRef })
+
+      await act(async () => {
+        result.current.containerProps.onKeyDown(createKeyDownEvent(TAB_KEY))
+      })
+      await act(async () => {
+        result.current.containerProps.onKeyDown(createKeyDownEvent(NEXT_KEY))
+      })
+      await act(async () => {
+        result.current.getRowFocus(1)?.menuOnFocus?.()
+      })
+
+      // The second row's menu is element 3: the rove follows the real focus the
+      // click placed there instead of staying on the previously roved map stop.
+      expect(ctx.get(result.current.listFocusModel.focusedIndexAtom)).toBe(3)
+      expect(result.current.getRowFocus(1)).toMatchObject({
+        highlighted: false,
+        menuTabIndex: 0,
+        tabIndex: -1,
+      })
+      expect(listRef.current.scrollToIndex).toHaveBeenLastCalledWith({
+        animated: true,
+        index: 1,
+        viewPosition: 0.5,
+      })
+    })
+
     test('defers the scroll while the owner reports a scroll in control', async () => {
       const listRef = createListRef()
       let isUserScrolling = false

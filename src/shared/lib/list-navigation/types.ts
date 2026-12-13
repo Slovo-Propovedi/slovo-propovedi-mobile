@@ -15,6 +15,11 @@ export interface ListFocusGate {
   /** The row is the roved element: paint the focus highlight. */
   highlighted: boolean
   /**
+   * Web: the ⋯ trigger gained real focus (a click). While entered the list
+   * re-anchors the rove on the menu's ordinal, like a click on the row.
+   */
+  menuOnFocus?: () => void
+  /**
    * DOM node of the row's ⋯ trigger. The list runs this ref against the roved
    * menu stop so real focus follows the interleaved rove (web).
    */
