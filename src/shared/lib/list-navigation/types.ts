@@ -1,6 +1,14 @@
 import { type Ref } from 'react'
 import { type ViewInstance } from 'react-native'
 
+// Roving bindings one flat list element receives on the web gate: its tab stop
+// and the focus hook that keeps the model in step with real DOM focus.
+export interface ListFocusElementBindings {
+  highlighted: boolean
+  onFocus: () => void
+  tabIndex: -1 | 0
+}
+
 // Opt-in keyboard/D-pad focus gate for a list row. `undefined` on a row means the
 // list is not gated: the row keeps its platform default tab semantics.
 export interface ListFocusGate {

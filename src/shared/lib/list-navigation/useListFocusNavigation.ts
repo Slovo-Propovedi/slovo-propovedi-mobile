@@ -3,35 +3,15 @@ import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { Platform } from 'react-native'
 import { markListFocusContainer } from './containerMarker'
 import { createListFocusModel } from './createListFocusModel'
-
-const ENTER_KEY = 'Tab'
-const NEXT_KEY = 'ArrowDown'
-const PREVIOUS_KEY = 'ArrowUp'
-
-// The hook is the web wiring layer; the model stays platform-neutral: keys only
-// rove the model and wrappers own scrolling, focus follow and native entry.
-interface ListFocusKeyEvent {
-  key: string
-  preventDefault: () => void
-  stopPropagation?: () => void
-}
-
-// react-native-web hands the raw DOM KeyboardEvent to View.onKeyDown; parse it
-// at the boundary instead of trusting untyped props downstream.
-const isListFocusKeyEvent = (event: unknown): event is ListFocusKeyEvent => {
-  if (typeof event !== 'object' || event === null) return false
-  if (!('key' in event) || !('preventDefault' in event)) return false
-
-  return typeof event.key === 'string' && typeof event.preventDefault === 'function'
-}
-// A handled list key stays out of window-level player shortcuts (seek, Space).
-const consumeKeyEvent = (event: ListFocusKeyEvent) => event.stopPropagation?.()
-
-interface ListFocusElementBindings {
-  highlighted: boolean
-  onFocus: () => void
-  tabIndex: -1 | 0
-}
+import {
+  consumeKeyEvent,
+  ENTER_KEY,
+  isListFocusKeyEvent,
+  NEXT_KEY,
+  PREVIOUS_KEY,
+} from './listFocusKeyEvent'
+import { type ListFocusElementBindings } from './types'
+import { useEntryFocusSuppression } from './useEntryFocusSuppression'
 
 export const useListFocusNavigation = ({
   elementCount,
@@ -49,6 +29,8 @@ export const useListFocusNavigation = ({
   const exit = useAction(model.exit)
   const moveNext = useAction(model.moveNext)
   const movePrev = useAction(model.movePrev)
+  const trackFocusedOrdinal = useAction(model.trackFocusedOrdinal)
+  const { consumeEntryFocusSuppression, suppressNextEntryFocus } = useEntryFocusSuppression()
   const wasEnteredRef = useRef(false)
   const onFocusedIndexChangeRef = useRef(onFocusedIndexChange)
   useEffect(() => {
@@ -73,6 +55,14 @@ export const useListFocusNavigation = ({
     if (Platform.OS === 'web') markListFocusContainer(node)
   }, [])
 
+  // Shift+Tab is a backward exit: the browser lands focus behind the list right
+  // after this keydown, and that landing must not reopen the list.
+  const exitBackward = () => {
+    if (!isEntered) return
+    exit()
+    suppressNextEntryFocus()
+  }
+
   // Tab hands the list back to the page: only the roved element stays tabbable,
   // so native Tab order leaves the list on its own once the gate is dropped.
   const handleContainerKeyDown = (event: unknown) => {
@@ -81,7 +71,8 @@ export const useListFocusNavigation = ({
     if (!isListFocusKeyEvent(event)) return
 
     if (event.key === ENTER_KEY) {
-      if (isEntered) exit()
+      if (event.shiftKey) exitBackward()
+      else if (isEntered) exit()
       else enter()
       consumeKeyEvent(event)
 
@@ -115,7 +106,11 @@ export const useListFocusNavigation = ({
       // Entry starts the rove on the element that actually gained focus: a
       // mouse click can land on any row, and Tab on the first one.
       onFocus: () => {
-        if (!isEntered) enter(elementIndex)
+        // While entered, a click can move real focus anywhere in the list:
+        // re-anchor the rove on it so the highlight and scroll follow suit.
+        if (isEntered) trackFocusedOrdinal(elementIndex)
+        // Shift+Tab just exited: the landing it causes stays outside the list.
+        else if (!consumeEntryFocusSuppression()) enter(elementIndex)
       },
       tabIndex: isRoved ? 0 : -1,
     }

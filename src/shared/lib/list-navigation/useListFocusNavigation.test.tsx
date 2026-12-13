@@ -122,6 +122,100 @@ describe('useListFocusNavigation', () => {
     expect(result.current.getElementBindings(1).tabIndex).toBe(-1)
   })
 
+  test('a focus after a forward Tab exit enters the list again', async () => {
+    const { ctx, result } = await renderNavigation()
+
+    await act(async () => {
+      result.current.containerProps.onKeyDown(createKeyDownEvent(ENTER_KEY))
+    })
+    await act(async () => {
+      result.current.containerProps.onKeyDown(createKeyDownEvent(ENTER_KEY))
+    })
+    await act(async () => {
+      result.current.getElementBindings(2).onFocus()
+    })
+
+    expect(ctx.get(result.current.model.enteredAtom)).toBe(true)
+    expect(ctx.get(result.current.model.focusedIndexAtom)).toBe(2)
+  })
+
+  test('Shift+Tab while entered exits without pulling the list back open', async () => {
+    const { ctx, result } = await renderNavigation()
+
+    await act(async () => {
+      result.current.containerProps.onKeyDown(createKeyDownEvent(ENTER_KEY))
+    })
+    await act(async () => {
+      result.current.containerProps.onKeyDown(createKeyDownEvent(NEXT_KEY))
+    })
+
+    // The browser lands focus on the entry stop in the same task as this
+    // keydown; fake timers hold the suppression armed until that landing plays.
+    jest.useFakeTimers()
+    try {
+      await act(async () => {
+        result.current.containerProps.onKeyDown(createKeyDownEvent(ENTER_KEY, { shiftKey: true }))
+      })
+
+      expect(ctx.get(result.current.model.enteredAtom)).toBe(false)
+      expect(ctx.get(result.current.model.focusedIndexAtom)).toBe(-1)
+
+      await act(async () => {
+        result.current.getElementBindings(0).onFocus()
+      })
+
+      expect(ctx.get(result.current.model.enteredAtom)).toBe(false)
+      expect(result.current.getElementBindings(0)).toMatchObject({
+        highlighted: false,
+        tabIndex: 0,
+      })
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
+  test('a focus after the Shift+Tab task enters the list again', async () => {
+    const { ctx, result } = await renderNavigation()
+
+    await act(async () => {
+      result.current.containerProps.onKeyDown(createKeyDownEvent(ENTER_KEY))
+    })
+    await act(async () => {
+      result.current.containerProps.onKeyDown(createKeyDownEvent(ENTER_KEY, { shiftKey: true }))
+    })
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 0))
+    })
+    await act(async () => {
+      result.current.getElementBindings(1).onFocus()
+    })
+
+    expect(ctx.get(result.current.model.enteredAtom)).toBe(true)
+    expect(ctx.get(result.current.model.focusedIndexAtom)).toBe(1)
+  })
+
+  test('a click on another element while entered re-anchors the rove and scrolls', async () => {
+    const onFocusedIndexChange = jest.fn()
+    const { ctx, result } = await renderNavigation({ onFocusedIndexChange })
+
+    await act(async () => {
+      result.current.containerProps.onKeyDown(createKeyDownEvent(ENTER_KEY))
+    })
+    await act(async () => {
+      result.current.containerProps.onKeyDown(createKeyDownEvent(NEXT_KEY))
+    })
+    await act(async () => {
+      result.current.getElementBindings(3).onFocus()
+    })
+
+    expect(ctx.get(result.current.model.focusedIndexAtom)).toBe(3)
+    expect(result.current.getElementBindings(3)).toMatchObject({
+      highlighted: true,
+      tabIndex: 0,
+    })
+    expect(onFocusedIndexChange.mock.calls).toEqual([[1], [3]])
+  })
+
   test('reports the roved element to the scroll integration point', async () => {
     const onFocusedIndexChange = jest.fn()
     const { result } = await renderNavigation({ onFocusedIndexChange })
