@@ -63,7 +63,7 @@
 
 Строка принимает необязательный проп `listFocus?: ListFocusGate` (`shared/lib/list-navigation`) и ничего не решает про фокус сама — это контракт между списком и строкой:
 
-- `highlighted` — строка является roved-элементом: рисуется подсветка `itemContainerFocused` (`theme.primary` со слабой альфой; у `ListItemBase` — `focused`).
+- `highlighted` — строка является roved-элементом и ввод идёт с клавиатуры/D-pad (на web клик мышью тинт не рисует): рисуется подсветка `itemContainerFocused` (`theme.primary` со слабой альфой; у `ListItemBase` — `focused`).
 - `tabIndex` / `menuTabIndex` — roving tab-stop строки и её «⋯»; только roved-элемент имеет `0`, остальные `-1`. Списки передают `menuTabIndex` отдельно, потому что меню — самостоятельный стоп ленты.
 - `rowRef` / `menuRef` — web: DOM-узлы для реального `.focus()` вслед за rove.
 - `native` — Android D-pad: `focusable` (включён только после входа в список), `hasTVPreferredFocus` (одноразовый запрос входа) и `onFocus` (запись фактического ordinal).

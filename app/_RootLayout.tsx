@@ -20,6 +20,7 @@ import { useUpdateNotificationResponse } from 'features/update-notification'
 import { WebUpdateModal } from 'features/web-update'
 import { useFeatureFlagsRefetchOnForeground } from 'entities/feature-flags'
 import { useForegroundPlaybackReconcile, usePlaybackProgressSaver } from 'entities/player'
+import { useKeyboardFocusTracking } from 'shared/lib/focus-visibility'
 import { subscribeToNetwork } from 'shared/lib/network'
 import { checkForUpdateAction } from 'shared/model'
 import { SUB_SCREENS, useColdStartLinkRecovery } from 'shared/routing'
@@ -62,6 +63,7 @@ const RootLayout = () => {
   useFeatureFlagsRefetchOnForeground()
   useOfflineRegistrySync()
   useColdStartLinkRecovery()
+  useKeyboardFocusTracking()
   useHardwareBackCascade()
   useLaunchBarState()
   useAutoTours()

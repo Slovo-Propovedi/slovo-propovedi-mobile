@@ -12,7 +12,7 @@ export interface ListFocusElementBindings {
 // Opt-in keyboard/D-pad focus gate for a list row. `undefined` on a row means the
 // list is not gated: the row keeps its platform default tab semantics.
 export interface ListFocusGate {
-  /** The row is the roved element: paint the focus highlight. */
+  /** The row is the roved element and the input is keyboard/D-pad: paint the highlight. */
   highlighted: boolean
   /**
    * Web: the ⋯ trigger gained real focus (a click). While entered the list

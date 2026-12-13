@@ -30,7 +30,7 @@
 
 **Плоская лента.** У строки два roving-элемента: сама строка и её кнопка «⋯». Модель считает их одной лентой (`getRowElementIndex` = `rowIndex × 2`, `getMenuElementIndex` = `rowIndex × 2 + 1`), поэтому стрелки ведут `row → menu → next row → menu → …`, а `Enter`/`OK` активирует текущий элемент. У списка без меню (список плейлистов) `elementsPerRow = 1`.
 
-**Контракт строки** — `ListFocusGate` (`shared/lib/list-navigation/types.ts`): `highlighted`, `tabIndex`, `onFocus`/`onBlur`, `rowRef`/`menuRef` (web: реальный DOM-узел), `menuTabIndex`, и `native`/`nativeMenu` (`focusable`, `hasTVPreferredFocus`, `onFocus`). `undefined` вместо гейта — «пользуйся платформенным дефолтом». `TracksListItem`/`ListItemBase` принимают его пропом `listFocus` и рисуют подсветку `itemContainerFocused`/`focused` (primary со слабой альфой).
+**Контракт строки** — `ListFocusGate` (`shared/lib/list-navigation/types.ts`): `highlighted`, `tabIndex`, `onFocus`/`onBlur`, `rowRef`/`menuRef` (web: реальный DOM-узел), `menuTabIndex`, и `native`/`nativeMenu` (`focusable`, `hasTVPreferredFocus`, `onFocus`). `undefined` вместо гейта — «пользуйся платформенным дефолтом». `TracksListItem`/`ListItemBase` принимают его пропом `listFocus` и рисуют подсветку `itemContainerFocused`/`focused` (primary со слабой альфой). На web подсветка гейтится модальностью ввода (`isKeyboardFocusAtom` из `shared/lib/focus-visibility`): клик мышью подсветку не рисует, roved-ordinal при этом обновляется; на нативе — всегда.
 
 **Маркер контейнера.** Web-обёртка получает `data-list-focus` (`markListFocusContainer`). По нему оконные шорткаты полноэкранного плеера (`keyboardTargetGuards.isListFocusTarget`) понимают, что клавиатурой владеет список, и не перематывают/не ставят паузу параллельно.
 

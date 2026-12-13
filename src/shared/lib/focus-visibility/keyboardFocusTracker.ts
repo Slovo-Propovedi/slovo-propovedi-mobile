@@ -1,0 +1,46 @@
+import { Platform } from 'react-native'
+import { ctx } from '../reatom-ctx'
+import { setKeyboardFocus } from './isKeyboardFocus'
+
+const KEY_DOWN_EVENT = 'keydown'
+const POINTER_DOWN_EVENT = 'pointerdown'
+
+// One window-level listener set for the whole app: modality is global, so every
+// consumer mounts and unmounts through the same pair of counters. The listeners
+// are passive — they only observe, never prevent the default focus behavior.
+let trackingConsumers = 0
+let attachedWindow: null | Window = null
+
+const handleKeyDown = () => setKeyboardFocus(ctx, true)
+const handlePointerDown = () => setKeyboardFocus(ctx, false)
+
+const attachListeners = () => {
+  // SSR: the hook effect never runs on the server, but the module must stay
+  // inert if it is evaluated before a window exists.
+  if (typeof window === 'undefined' || attachedWindow === window) return
+  detachListeners()
+  attachedWindow = window
+  window.addEventListener(KEY_DOWN_EVENT, handleKeyDown, { passive: true })
+  window.addEventListener(POINTER_DOWN_EVENT, handlePointerDown, { passive: true })
+}
+
+const detachListeners = () => {
+  if (!attachedWindow) return
+  attachedWindow.removeEventListener(KEY_DOWN_EVENT, handleKeyDown)
+  attachedWindow.removeEventListener(POINTER_DOWN_EVENT, handlePointerDown)
+  attachedWindow = null
+}
+
+export const ensureKeyboardFocusTracking = (): void => {
+  if (Platform.OS !== 'web') return
+  trackingConsumers += 1
+  if (trackingConsumers > 1) return
+  attachListeners()
+}
+
+export const releaseKeyboardFocusTracking = (): void => {
+  if (trackingConsumers === 0) return
+  trackingConsumers -= 1
+  if (trackingConsumers > 0) return
+  detachListeners()
+}
