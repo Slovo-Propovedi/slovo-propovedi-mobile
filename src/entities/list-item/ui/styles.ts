@@ -1,7 +1,8 @@
 import { StyleSheet } from 'react-native'
-import { COLORS, FONT_SIZES, INDENTS, RADIUSES, type ThemeColors } from 'shared/ui/theme'
+import { COLORS, FONT_SIZES, INDENTS, RADIUSES, type ThemeColors, withAlpha } from 'shared/ui/theme'
 
 const CARD_ARTWORK_SIZE_RATIO = 0.25
+const ROW_FOCUSED_ALPHA = 0.12
 
 // Card rows carry a large cover (as on the user playlist screen); the separator
 // offset on that screen is derived from this size, so it must stay public. The
@@ -48,6 +49,9 @@ export const createListItemBaseStyles = (theme: ThemeColors, baseWidth: number) 
       color: theme.text,
       fontSize: FONT_SIZES.h3,
       fontWeight: '600',
+    },
+    focused: {
+      backgroundColor: withAlpha(theme.primary, ROW_FOCUSED_ALPHA),
     },
     header: {
       alignItems: 'center',

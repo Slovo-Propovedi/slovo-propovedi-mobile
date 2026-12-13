@@ -25,6 +25,7 @@ export const TracksListItemContent = forwardRef<ViewInstance, TracksListItemCont
       isPlaying,
       isQueued = false,
       isSermonCachingEnabled,
+      menuTabIndex,
       progress,
       progressValue,
       renderMenuButton,
@@ -48,6 +49,7 @@ export const TracksListItemContent = forwardRef<ViewInstance, TracksListItemCont
         textColor={textColor}
         onPress={dotsOnPress}
         isMenuOpen={isMenuOpen}
+        tabIndex={menuTabIndex}
       />
     )
     const titleStyle = [

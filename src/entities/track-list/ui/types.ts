@@ -1,5 +1,6 @@
 import { type ReactElement } from 'react'
 import { type StyleProp, type ViewStyle } from 'react-native'
+import { type ListFocusGate } from 'shared/lib/list-navigation'
 import { type SermonShape } from 'shared/model'
 import { type MenuItem } from 'shared/ui/menu'
 import { type TrackCacheState } from './trackCacheState'
@@ -53,6 +54,11 @@ export interface TracksListItemProps {
   isPlaying: boolean
   /** Menu actions rendered above the built-in cache item (playlist favorite toggle). */
   leadingMenuActions?: MenuActionItem[]
+  /**
+   * Opt-in keyboard/TV focus gate: the list hands each row its roving tab stop
+   * and highlight. `undefined` keeps the platform default tab order.
+   */
+  listFocus?: ListFocusGate
   /** Custom context-menu actions. Added after the default cache toggle. */
   menuActions?: MenuActionItem[]
   onPress: () => void

@@ -1,0 +1,122 @@
+import { createCtx } from '@reatom/framework'
+import {
+  createListFocusModel,
+  getMenuElementIndex,
+  getRowElementIndex,
+} from './createListFocusModel'
+
+// Two rows: row 0, menu 0, row 1, menu 1.
+const ELEMENT_COUNT = 4
+
+const createFixture = (elementCount = ELEMENT_COUNT) => {
+  const ctx = createCtx()
+  const model = createListFocusModel(elementCount)
+
+  const readState = () => ({
+    entered: ctx.get(model.enteredAtom),
+    focusedIndex: ctx.get(model.focusedIndexAtom),
+  })
+
+  return { ctx, model, readState }
+}
+
+describe('createListFocusModel', () => {
+  test('starts outside the list with no roved element', () => {
+    const { readState } = createFixture()
+
+    expect(readState()).toEqual({ entered: false, focusedIndex: -1 })
+  })
+
+  test('enter puts the roving tab stop on the first element', () => {
+    const { ctx, model, readState } = createFixture()
+
+    model.enter(ctx)
+
+    expect(readState()).toEqual({ entered: true, focusedIndex: 0 })
+  })
+
+  test('exit clears entry and the roved element', () => {
+    const { ctx, model, readState } = createFixture()
+
+    model.enter(ctx)
+    model.moveNext(ctx)
+    model.exit(ctx)
+
+    expect(readState()).toEqual({ entered: false, focusedIndex: -1 })
+  })
+
+  test('does not enter an empty list', () => {
+    const { ctx, model, readState } = createFixture(0)
+
+    model.enter(ctx)
+
+    expect(readState()).toEqual({ entered: false, focusedIndex: -1 })
+  })
+
+  test('moveNext is a no-op before entry', () => {
+    const { ctx, model, readState } = createFixture()
+
+    model.moveNext(ctx)
+
+    expect(readState()).toEqual({ entered: false, focusedIndex: -1 })
+  })
+
+  test('movePrev is a no-op before entry', () => {
+    const { ctx, model, readState } = createFixture()
+
+    model.movePrev(ctx)
+
+    expect(readState()).toEqual({ entered: false, focusedIndex: -1 })
+  })
+
+  test('moveNext walks the interleaved row/menu sequence', () => {
+    const { ctx, model, readState } = createFixture()
+
+    model.enter(ctx)
+    model.moveNext(ctx)
+    model.moveNext(ctx)
+
+    expect(readState()).toEqual({ entered: true, focusedIndex: 2 })
+  })
+
+  test('moveNext stops on the last element', () => {
+    const { ctx, model, readState } = createFixture()
+
+    model.enter(ctx)
+    model.moveNext(ctx)
+    model.moveNext(ctx)
+    model.moveNext(ctx)
+    model.moveNext(ctx)
+
+    expect(readState()).toEqual({ entered: true, focusedIndex: ELEMENT_COUNT - 1 })
+  })
+
+  test('movePrev stops on the first element', () => {
+    const { ctx, model, readState } = createFixture()
+
+    model.enter(ctx)
+    model.movePrev(ctx)
+
+    expect(readState()).toEqual({ entered: true, focusedIndex: 0 })
+  })
+
+  test('movePrev walks back across a row boundary', () => {
+    const { ctx, model, readState } = createFixture()
+
+    model.enter(ctx)
+    model.moveNext(ctx)
+    model.moveNext(ctx)
+    model.movePrev(ctx)
+
+    expect(readState()).toEqual({ entered: true, focusedIndex: 1 })
+  })
+})
+
+describe('list element ordinals', () => {
+  test('a row and its menu share one interleaved pair', () => {
+    expect(getRowElementIndex(0)).toBe(0)
+    expect(getMenuElementIndex(0)).toBe(1)
+    expect(getRowElementIndex(2)).toBe(4)
+    expect(getMenuElementIndex(2)).toBe(5)
+  })
+})

@@ -461,4 +461,44 @@ describe('<TracksListItem>', () => {
       })
     })
   })
+
+  describe('list focus gating', () => {
+    const getRow = () => screen.getByRole('button', { name: new RegExp(TEST_TITLE) })
+    const getMenuTrigger = () => screen.getByRole('button', { name: DOTS_BUTTON_LABEL })
+
+    test('without the listFocus prop keeps the default tab semantics and flat fill', async () => {
+      await renderItem()
+
+      expect(getRow().props.tabIndex).toBeUndefined()
+      expect(getMenuTrigger().props.tabIndex).toBeUndefined()
+      expect(StyleSheet.flatten(getRow().props.style).backgroundColor).toBeUndefined()
+    })
+
+    test('applies the roving tab stop and the highlight from listFocus', async () => {
+      await renderItem({ listFocus: { highlighted: true, tabIndex: 0 } })
+
+      expect(getRow().props.tabIndex).toBe(0)
+      expect(StyleSheet.flatten(getRow().props.style).backgroundColor).toBeTruthy()
+    })
+
+    test('keeps a gated row flat while it is not the roved element', async () => {
+      await renderItem({ listFocus: { highlighted: false, tabIndex: -1 } })
+
+      expect(getRow().props.tabIndex).toBe(-1)
+      expect(StyleSheet.flatten(getRow().props.style).backgroundColor).toBeUndefined()
+    })
+
+    test('roves the menu trigger independently of the row tab stop', async () => {
+      await renderItem({ listFocus: { highlighted: true, menuTabIndex: 0, tabIndex: -1 } })
+
+      expect(getRow().props.tabIndex).toBe(-1)
+      expect(getMenuTrigger().props.tabIndex).toBe(0)
+    })
+
+    test('falls back to the row tab stop for the menu when no menuTabIndex is given', async () => {
+      await renderItem({ listFocus: { highlighted: false, tabIndex: 0 } })
+
+      expect(getMenuTrigger().props.tabIndex).toBe(0)
+    })
+  })
 })

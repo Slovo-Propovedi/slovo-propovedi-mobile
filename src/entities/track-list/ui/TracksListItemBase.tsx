@@ -26,6 +26,7 @@ export const TracksListItemBase = ({
   isAudioPlaying = false,
   isPlaying,
   leadingMenuActions,
+  listFocus,
   menuActions,
   onPress,
   progress,
@@ -42,16 +43,6 @@ export const TracksListItemBase = ({
   const { currentTheme } = useTheme()
   const tracksListStyles = createTracksListStyles(currentTheme)
   const {
-    isCached,
-    isCacheDisabled,
-    isDownloading,
-    isQueued,
-    isSermonCachingEnabled,
-    progressValue,
-    toggleCache,
-    visualState,
-  } = cacheState
-  const {
     dotsButtonRef,
     handleItemPress,
     handleToggleCache,
@@ -59,7 +50,12 @@ export const TracksListItemBase = ({
     isMenuOpen,
     menuAnchor,
     menuTriggerProps,
-  } = useTrackListItemMenu({ audioUrl, bindMenuOpener, onPress, toggleCache })
+  } = useTrackListItemMenu({
+    audioUrl,
+    bindMenuOpener,
+    onPress,
+    toggleCache: cacheState.toggleCache,
+  })
 
   // The playlist row moves the favorite toggle into its menu, so the heart stays
   // only in the default variant.
@@ -74,54 +70,59 @@ export const TracksListItemBase = ({
       <PressableButton
         onPress={handleItemPress}
         {...menuTriggerProps}
+        onBlur={listFocus?.onBlur}
+        onFocus={listFocus?.onFocus}
+        tabIndex={listFocus?.tabIndex}
         accessibilityRole={ROW_ACCESSIBILITY_ROLE}
         style={[
           style,
           tracksListStyles.itemContainer,
           rowGutter === undefined ? undefined : { marginHorizontal: rowGutter },
           isMenuOpen && variant === 'default' && tracksListStyles.itemContainerActive,
+          listFocus?.highlighted === true && tracksListStyles.itemContainerFocused,
         ]}
       >
         <TracksListItemContent
           title={title}
           artwork={artwork}
           variant={variant}
-          isCached={isCached}
           progress={progress}
           ref={dotsButtonRef}
           subtitle={subtitle}
-          isQueued={isQueued}
           theme={currentTheme}
           isPlaying={isPlaying}
           textColor={textColor}
           isMenuOpen={isMenuOpen}
-          isDownloading={isDownloading}
-          progressValue={progressValue}
+          isCached={cacheState.isCached}
+          isQueued={cacheState.isQueued}
           dotsOnPress={handleToggleMenu}
           isAudioPlaying={isAudioPlaying}
           favoriteButton={favoriteButton}
           backgroundColor={backgroundColor}
           renderMenuButton={renderMenuButton}
+          isDownloading={cacheState.isDownloading}
+          progressValue={cacheState.progressValue}
           blurhash={blurhash ?? sermonCover?.blurhash}
-          isSermonCachingEnabled={isSermonCachingEnabled}
           imageWidth={imageWidth ?? sermonCover?.imageWidth}
           imageHeight={imageHeight ?? sermonCover?.imageHeight}
+          isSermonCachingEnabled={cacheState.isSermonCachingEnabled}
+          menuTabIndex={listFocus?.menuTabIndex ?? listFocus?.tabIndex}
         />
       </PressableButton>
 
       <TracksListItemContextMenu
-        isCached={isCached}
         anchor={menuAnchor}
         shareSermon={sermon}
         isMenuOpen={isMenuOpen}
         menuActions={menuActions}
-        visualState={visualState}
         onClose={handleToggleMenu}
+        isCached={cacheState.isCached}
         renderMenuItem={renderMenuItem}
-        isCacheDisabled={isCacheDisabled}
         onToggleCache={handleToggleCache}
+        visualState={cacheState.visualState}
         leadingMenuActions={leadingMenuActions}
-        isSermonCachingEnabled={isSermonCachingEnabled}
+        isCacheDisabled={cacheState.isCacheDisabled}
+        isSermonCachingEnabled={cacheState.isSermonCachingEnabled}
         cacheActionOnboardingTargetIds={cacheActionOnboardingTargetIds}
       />
     </>

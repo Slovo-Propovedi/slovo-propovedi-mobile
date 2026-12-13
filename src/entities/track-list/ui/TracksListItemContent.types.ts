@@ -21,6 +21,8 @@ export interface TracksListItemContentProps {
   isPlaying: boolean
   isQueued?: boolean
   isSermonCachingEnabled: boolean
+  /** Roving tab stop of the ⋯ trigger inside a gated list; `undefined` keeps the default. */
+  menuTabIndex?: -1 | 0
   progress?: number
   progressValue: number
   /** Wraps the ⋯ trigger (e.g. In an onboarding target); falls back to the bare trigger. */

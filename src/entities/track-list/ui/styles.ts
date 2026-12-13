@@ -10,6 +10,7 @@ export const ROW_HORIZONTAL_MARGIN = INDENTS.middle
 const ROW_HORIZONTAL_PADDING = INDENTS.middle
 const ALBUM_ART_GAP = INDENTS.middle
 const ROW_ACTIVE_ALPHA = 0.12
+const ROW_FOCUSED_ALPHA = 0.12
 
 /**
  * Text-column offset for a row rendered on the given horizontal gutter.
@@ -78,6 +79,9 @@ export const createTracksListStyles = (theme: ThemeColors) =>
     itemContainerActive: {
       backgroundColor: withAlpha(theme.text, ROW_ACTIVE_ALPHA),
       zIndex: 100,
+    },
+    itemContainerFocused: {
+      backgroundColor: withAlpha(theme.primary, ROW_FOCUSED_ALPHA),
     },
     playOrSoundBarsIconContainer: {
       alignItems: 'center',

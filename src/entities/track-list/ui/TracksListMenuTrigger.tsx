@@ -14,12 +14,14 @@ export const TracksListMenuTrigger = forwardRef<
   {
     isMenuOpen: boolean
     onPress: () => void
+    /** Roving tab stop inside a gated list; `undefined` keeps the default tab order. */
+    tabIndex?: -1 | 0
     /** Palette text color for the playlist variant's closed state. */
     textColor?: string
     theme: ThemeColors
     variant: TracksListItemVariant
   }
->(({ isMenuOpen, onPress, textColor, theme, variant }, ref) => {
+>(({ isMenuOpen, onPress, tabIndex, textColor, theme, variant }, ref) => {
   const styles = createTracksListStyles(theme)
   const isPlaylist = variant === 'playlist'
   const closedColor = isPlaylist && textColor !== undefined ? textColor : theme.textMuted
@@ -32,6 +34,7 @@ export const TracksListMenuTrigger = forwardRef<
     <IconButton
       ref={ref}
       onPress={onPress}
+      tabIndex={tabIndex}
       style={styles.dotsButton}
       accessibilityLabel='Меню трека'
       Icon={<MaterialCommunityIcons size={size} color={color} name='dots-horizontal' />}

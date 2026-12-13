@@ -1,5 +1,6 @@
 import { memo, type ReactNode } from 'react'
 import { Platform, type StyleProp, Text, View, type ViewStyle } from 'react-native'
+import { type ListFocusGate } from 'shared/lib/list-navigation'
 import { MovingText } from 'shared/ui'
 import { useLayoutBaseWidth } from 'shared/ui/layout'
 import { PressableButton } from 'shared/ui/pressable-button'
@@ -28,6 +29,7 @@ const ListItemBaseComponent = ({
   imageHeight,
   imageWidth,
   isActive = false,
+  listFocus,
   movingTitle = false,
   onLongPress,
   onPress,
@@ -49,6 +51,8 @@ const ListItemBaseComponent = ({
   /** Original cover image width; decodes the placeholder at the source aspect. */
   imageWidth?: null | number
   isActive?: boolean
+  /** Opt-in keyboard/TV focus gate: roving tab stop and focus highlight. */
+  listFocus?: ListFocusGate
   movingTitle?: boolean
   onLongPress?: () => void
   onPress: () => void
@@ -99,6 +103,7 @@ const ListItemBaseComponent = ({
   const containerStyle: StyleProp<ViewStyle> = [
     isSurface ? styles.surface : styles.card,
     isSurface && isActive ? { borderColor: currentTheme.primary, opacity: 0.9 } : null,
+    listFocus?.highlighted === true ? styles.focused : null,
     style,
   ]
 
@@ -107,6 +112,9 @@ const ListItemBaseComponent = ({
       onPress={onPress}
       style={containerStyle}
       onLongPress={onLongPress}
+      onBlur={listFocus?.onBlur}
+      onFocus={listFocus?.onFocus}
+      tabIndex={listFocus?.tabIndex}
       accessibilityRole={drag ? DRAGGABLE_ROW_ROLE : undefined}
     >
       {content}
