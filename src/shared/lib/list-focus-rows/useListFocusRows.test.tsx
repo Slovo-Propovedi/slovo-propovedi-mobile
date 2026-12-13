@@ -5,6 +5,12 @@ import { type ListFocusGate } from '../list-navigation/types'
 import { createKeyDownEvent } from '../testing/createKeyEvent'
 import { useListFocusRows } from './useListFocusRows'
 
+let mockIsTV = false
+
+jest.mock('../tv/isTVPlatform', () => ({
+  isTVPlatform: () => mockIsTV,
+}))
+
 const ROWS = 2
 const ELEMENT_COUNT = ROWS * 2
 const TAB_KEY = 'Tab'
@@ -22,24 +28,34 @@ const assignNode = (ref: ListFocusGate['rowRef'], node: { focus: jest.Mock }) =>
 const renderRows = ({
   elementCount = ELEMENT_COUNT,
   elementsPerRow = 2 as 1 | 2,
+  enableTvGate,
   isScrollSuppressed,
   listRef = createListRef(),
   rowIndexOffset,
 }: {
   elementCount?: number
   elementsPerRow?: 1 | 2
+  enableTvGate?: boolean
   isScrollSuppressed?: () => boolean
   listRef?: ReturnType<typeof createListRef>
   rowIndexOffset?: number
 } = {}) =>
   renderHookWithProviders(() =>
-    useListFocusRows({ elementCount, elementsPerRow, isScrollSuppressed, listRef, rowIndexOffset }),
+    useListFocusRows({
+      elementCount,
+      elementsPerRow,
+      enableTvGate,
+      isScrollSuppressed,
+      listRef,
+      rowIndexOffset,
+    }),
   )
 
 describe('useListFocusRows', () => {
   let restorePlatform: ReturnType<typeof jest.replaceProperty> | undefined
 
   afterEach(() => {
+    mockIsTV = false
     restorePlatform?.restore()
   })
 
@@ -253,6 +269,117 @@ describe('useListFocusRows', () => {
       })
 
       expect(listRef.current.scrollToIndex).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('on TV', () => {
+    beforeEach(() => {
+      mockIsTV = true
+    })
+
+    const enterList = async (pressTarget: { onPress?: () => void } | undefined) => {
+      await act(async () => {
+        pressTarget?.onPress?.()
+      })
+    }
+
+    test('is inert without the opt-in gate', async () => {
+      const { result } = await renderRows()
+
+      expect(result.current.isFocusGated).toBe(false)
+      expect(result.current.getRowFocus(0)).toBeUndefined()
+      expect(result.current.containerProps.pressTarget).toBeUndefined()
+    })
+
+    test('keeps rows and menus unfocusable until the container is pressed', async () => {
+      const { result } = await renderRows({ enableTvGate: true })
+
+      expect(result.current.isFocusGated).toBe(true)
+      expect(result.current.getRowFocus(0)).toMatchObject({
+        highlighted: false,
+        native: { focusable: false },
+        nativeMenu: { focusable: false },
+      })
+      expect(result.current.containerProps.pressTarget).toMatchObject({
+        focusable: true,
+        hasTVPreferredFocus: false,
+      })
+    })
+
+    test('entering opens the rows and requests focus on the first row', async () => {
+      const { ctx, result } = await renderRows({ enableTvGate: true })
+
+      await enterList(result.current.containerProps.pressTarget)
+
+      expect(result.current.containerProps.pressTarget?.focusable).toBe(false)
+      expect(result.current.getRowFocus(0)).toMatchObject({
+        highlighted: true,
+        native: { focusable: true, hasTVPreferredFocus: true },
+      })
+      expect(result.current.getRowFocus(0)?.nativeMenu?.focusable).toBe(true)
+      expect(result.current.getRowFocus(1)?.native?.hasTVPreferredFocus).toBe(false)
+      expect(ctx.get(result.current.listFocusModel.focusRequestAtom)).toBe(0)
+    })
+
+    test('a natively focused row becomes the roved element and drops the request', async () => {
+      const { ctx, result } = await renderRows({ enableTvGate: true })
+      await enterList(result.current.containerProps.pressTarget)
+
+      await act(async () => {
+        result.current.getRowFocus(1)?.onFocus?.()
+      })
+
+      expect(ctx.get(result.current.listFocusModel.focusedIndexAtom)).toBe(2)
+      expect(ctx.get(result.current.listFocusModel.focusRequestAtom)).toBeNull()
+      expect(result.current.getRowFocus(1)).toMatchObject({
+        highlighted: true,
+        native: { hasTVPreferredFocus: false },
+      })
+      expect(result.current.getRowFocus(0)?.highlighted).toBe(false)
+    })
+
+    test('a natively focused menu stop becomes the roved element', async () => {
+      const { ctx, result } = await renderRows({ enableTvGate: true })
+      await enterList(result.current.containerProps.pressTarget)
+
+      await act(async () => {
+        result.current.getRowFocus(0)?.nativeMenu?.onFocus?.()
+      })
+
+      expect(ctx.get(result.current.listFocusModel.focusedIndexAtom)).toBe(1)
+      expect(result.current.getRowFocus(0)?.highlighted).toBe(false)
+    })
+
+    test('leaving the list closes the rows and returns focus to the container', async () => {
+      const { ctx, result } = await renderRows({ enableTvGate: true })
+      await enterList(result.current.containerProps.pressTarget)
+
+      await act(async () => {
+        result.current.listFocusModel.exit(ctx)
+      })
+
+      expect(result.current.getRowFocus(0)?.native?.focusable).toBe(false)
+      expect(result.current.containerProps.pressTarget).toMatchObject({
+        focusable: true,
+        hasTVPreferredFocus: true,
+      })
+    })
+
+    test('treats a menu-less row as one stop', async () => {
+      const { ctx, result } = await renderRows({
+        elementCount: ROWS,
+        elementsPerRow: 1,
+        enableTvGate: true,
+      })
+      await enterList(result.current.containerProps.pressTarget)
+
+      expect(result.current.getRowFocus(0)?.nativeMenu).toBeUndefined()
+
+      await act(async () => {
+        result.current.getRowFocus(1)?.onFocus?.()
+      })
+
+      expect(ctx.get(result.current.listFocusModel.focusedIndexAtom)).toBe(1)
     })
   })
 })

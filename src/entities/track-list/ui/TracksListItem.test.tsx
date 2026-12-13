@@ -500,5 +500,61 @@ describe('<TracksListItem>', () => {
 
       expect(getMenuTrigger().props.tabIndex).toBe(0)
     })
+
+    test('keeps the row and its menu unfocusable while the TV list is closed', async () => {
+      await renderItem({
+        listFocus: {
+          highlighted: false,
+          native: { focusable: false },
+          nativeMenu: { focusable: false },
+          tabIndex: -1,
+        },
+      })
+
+      expect(getRow().props.focusable).toBe(false)
+      expect(getMenuTrigger().props.focusable).toBe(false)
+    })
+
+    test('opens the row and its menu once the TV list is entered', async () => {
+      await renderItem({
+        listFocus: {
+          highlighted: false,
+          native: { focusable: true },
+          nativeMenu: { focusable: true },
+          tabIndex: -1,
+        },
+      })
+
+      expect(getRow().props.focusable).toBe(true)
+      expect(getMenuTrigger().props.focusable).toBe(true)
+    })
+
+    test('requests native TV focus for the entry row only', async () => {
+      await renderItem({
+        listFocus: {
+          highlighted: false,
+          native: { focusable: true, hasTVPreferredFocus: true },
+          tabIndex: -1,
+        },
+      })
+
+      expect(getRow().props.hasTVPreferredFocus).toBe(true)
+    })
+
+    test('records the menu ordinal when the trigger gains native focus', async () => {
+      const menuOnFocus = jest.fn()
+      await renderItem({
+        listFocus: {
+          highlighted: false,
+          native: { focusable: true },
+          nativeMenu: { focusable: true, onFocus: menuOnFocus },
+          tabIndex: -1,
+        },
+      })
+
+      await fireEvent(getMenuTrigger(), 'focus')
+
+      expect(menuOnFocus).toHaveBeenCalledTimes(1)
+    })
   })
 })

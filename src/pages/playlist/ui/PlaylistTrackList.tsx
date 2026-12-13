@@ -1,9 +1,11 @@
 import { forwardRef, useRef } from 'react'
-import { type FlatList, Platform, StyleSheet, Text, View } from 'react-native'
+import { type FlatList, StyleSheet, Text } from 'react-native'
 import { GestureDetector } from 'react-native-gesture-handler'
 import Animated from 'react-native-reanimated'
 import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
 import { useListFocusRows } from 'shared/lib/list-focus-rows'
+import { useTvListFocusBack } from 'shared/lib/list-navigation'
+import { ListFocusContainer } from 'shared/ui'
 import { useScreenChromePadding } from 'shared/ui/layout'
 import { INDENTS } from 'shared/ui/theme'
 import { PLAYLIST_LIST_TUNING, PLAYLIST_MAINTAIN_VISIBLE_POSITION } from './playlistListTuning'
@@ -52,18 +54,21 @@ export const PlaylistTrackList = forwardRef<
     // the list to the owner (scroll-to-list).
     const listRef = useRef<FlatList<TracksListData[number]> | null>(null)
     const setListRef = useMergedRef(listRef, ref)
-    const { containerProps, getRowFocus, handleScrollToIndexFailed } = useListFocusRows({
-      elementCount: data.length * ROVING_STOPS_PER_ROW,
-      elementsPerRow: ROVING_STOPS_PER_ROW,
-      listRef,
-    })
-    // Native keeps the rows exactly as before: no gate object, no context churn.
-    const rowFocusGate = Platform.OS === 'web' ? getRowFocus : undefined
+    const { containerProps, getRowFocus, handleScrollToIndexFailed, isFocusGated, listFocusModel } =
+      useListFocusRows({
+        elementCount: data.length * ROVING_STOPS_PER_ROW,
+        elementsPerRow: ROVING_STOPS_PER_ROW,
+        enableTvGate: true,
+        listRef,
+      })
+    useTvListFocusBack(listFocusModel)
+    // Native phones keep the rows exactly as before: no gate object, no context churn.
+    const rowFocusGate = isFocusGated ? getRowFocus : undefined
 
     return (
       <PlaylistRowFocusContext.Provider value={rowFocusGate}>
         <GestureDetector gesture={pullGesture}>
-          <View style={styles.content} onKeyDown={containerProps.onKeyDown}>
+          <ListFocusContainer style={styles.content} bindings={containerProps}>
             <Animated.FlatList
               data={data}
               style={style}
@@ -98,7 +103,7 @@ export const PlaylistTrackList = forwardRef<
                 paddingTop: topChromeHeight,
               }}
             />
-          </View>
+          </ListFocusContainer>
         </GestureDetector>
       </PlaylistRowFocusContext.Provider>
     )

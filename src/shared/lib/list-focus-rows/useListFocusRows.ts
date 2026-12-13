@@ -2,32 +2,33 @@ import { type Ref, type RefObject, useCallback, useEffect, useMemo, useRef } fro
 import { Platform, type ViewInstance } from 'react-native'
 import { type ListFocusGate } from '../list-navigation/types'
 import { useListFocusNavigation } from '../list-navigation/useListFocusNavigation'
+import { isTVPlatform } from '../tv/isTVPlatform'
 import { createRovedRowScroller, type ListFocusScrollHandle } from './createRovedRowScroller'
-
-const isFocusableNode = (node: unknown): node is { focus: () => void } =>
-  typeof node === 'object' && node !== null && 'focus' in node && typeof node.focus === 'function'
+import { useTvListFocusGate } from './tvListFocusGate'
 
 /**
  * Wires the shared list-focus model into one virtualized list: roving tab stops
- * plus the real DOM focus/scroll follow (web only, inert on native).
+ * plus the real DOM focus/scroll follow (web), and the opt-in native TV gate.
  * @param props - Roving geometry, the list scroll handle and the scroll owner.
  * @param props.elementCount - Flat roving element count (rows × stops per row).
  * @param props.elementsPerRow - Stops per row: 2 with a ⋯ menu, 1 without.
- * @param props.isScrollSuppressed - Owner defers programmatic scroll (a drag or
- * fling is in control); the DOM focus follow still runs.
+ * @param props.enableTvGate - Opt in to native TV entry: rows stay unfocusable
+ *   until the container is pressed, then native focus roves them.
+ * @param props.isScrollSuppressed - Owner defers programmatic scroll.
  * @param props.listRef - Handle used to scroll the roved row into view.
  * @param props.rowIndexOffset - Leading non-row list cells before the first row.
- * @returns The container props, per-row gate factory and scroll retry.
  */
 export const useListFocusRows = ({
   elementCount,
   elementsPerRow,
+  enableTvGate = false,
   isScrollSuppressed,
   listRef,
   rowIndexOffset = 0,
 }: {
   elementCount: number
   elementsPerRow: 1 | 2
+  enableTvGate?: boolean
   isScrollSuppressed?: () => boolean
   listRef: RefObject<ListFocusScrollHandle | null>
   rowIndexOffset?: number
@@ -35,6 +36,7 @@ export const useListFocusRows = ({
   const nodesRef = useRef(new Map<number, null | ViewInstance>())
   const refCallbacksRef = useRef(new Map<number, (node: null | ViewInstance) => void>())
   const scroller = useMemo(() => createRovedRowScroller(listRef), [listRef])
+  const isTvGated = enableTvGate && isTVPlatform()
 
   useEffect(() => () => scroller.dispose(), [scroller])
 
@@ -59,7 +61,7 @@ export const useListFocusRows = ({
       if (elementIndex < 0) return
 
       const node = nodesRef.current.get(elementIndex)
-      if (isFocusableNode(node)) node.focus()
+      if (node != null && 'focus' in node && typeof node.focus === 'function') node.focus()
 
       // A drag or fling owns the offset right now: never fight it. The roved
       // row still took focus, and the browser keeps it in view.
@@ -70,15 +72,17 @@ export const useListFocusRows = ({
     [elementsPerRow, isScrollSuppressed, rowIndexOffset, scroller],
   )
 
-  const { containerProps, getElementBindings } = useListFocusNavigation({
+  const { containerProps, getElementBindings, model } = useListFocusNavigation({
     elementCount,
     onFocusedIndexChange: handleFocusedIndexChange,
   })
+  const { getRowFocus: getTvRowFocus, pressTarget: tvPressTarget } = useTvListFocusGate(
+    model,
+    elementsPerRow,
+  )
 
-  const getRowFocus = useCallback(
-    (rowIndex: number): ListFocusGate | undefined => {
-      if (Platform.OS !== 'web') return undefined
-
+  const getWebRowFocus = useCallback(
+    (rowIndex: number): ListFocusGate => {
       const rowElementIndex = rowIndex * elementsPerRow
       const rowBindings = getElementBindings(rowElementIndex)
       const gate: ListFocusGate = {
@@ -99,7 +103,27 @@ export const useListFocusRows = ({
     [elementsPerRow, getElementBindings, getElementRef],
   )
 
-  const { handleScrollToIndexFailed } = scroller
+  const getRowFocus = useCallback(
+    (rowIndex: number): ListFocusGate | undefined => {
+      if (isTvGated) return getTvRowFocus(rowIndex)
+      // Phones keep their platform default: no gate object at all.
+      if (Platform.OS !== 'web') return undefined
 
-  return { containerProps, getRowFocus, handleScrollToIndexFailed }
+      return getWebRowFocus(rowIndex)
+    },
+    [getTvRowFocus, getWebRowFocus, isTvGated],
+  )
+
+  const containerBindings = {
+    ...containerProps,
+    pressTarget: isTvGated ? tvPressTarget : undefined,
+  }
+
+  return {
+    containerProps: containerBindings,
+    getRowFocus,
+    handleScrollToIndexFailed: scroller.handleScrollToIndexFailed,
+    isFocusGated: Platform.OS === 'web' || isTvGated,
+    listFocusModel: model,
+  }
 }

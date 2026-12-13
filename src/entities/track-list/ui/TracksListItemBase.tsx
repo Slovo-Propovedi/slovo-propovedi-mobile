@@ -58,8 +58,7 @@ export const TracksListItemBase = ({
     toggleCache: cacheState.toggleCache,
   })
 
-  // The playlist row moves the favorite toggle into its menu, so the heart stays
-  // only in the default variant.
+  // Playlist rows move the favorite toggle into their menu; only the default variant keeps it.
   const favoriteButton = getRowFavoriteButton(sermon, variant, tracksListStyles.dotsButton)
   const sermonCover = resolveSermonCover(artwork, sermon)
 
@@ -72,6 +71,7 @@ export const TracksListItemBase = ({
         onBlur={listFocus?.onBlur}
         onFocus={listFocus?.onFocus}
         tabIndex={listFocus?.tabIndex}
+        {...listFocus?.native}
         accessibilityRole={ROW_ACCESSIBILITY_ROLE}
         style={[
           style,
@@ -98,6 +98,7 @@ export const TracksListItemBase = ({
           isAudioPlaying={isAudioPlaying}
           favoriteButton={favoriteButton}
           backgroundColor={backgroundColor}
+          nativeMenu={listFocus?.nativeMenu}
           renderMenuButton={renderMenuButton}
           isDownloading={cacheState.isDownloading}
           progressValue={cacheState.progressValue}

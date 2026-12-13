@@ -8,9 +8,8 @@ const ENTER_KEY = 'Tab'
 const NEXT_KEY = 'ArrowDown'
 const PREVIOUS_KEY = 'ArrowUp'
 
-// The hook is the web wiring layer; the model stays platform-neutral. Keys only
-// rove the model: wrappers get every change through `onFocusedIndexChange` and
-// own scrolling (and any DOM focus follow) there.
+// The hook is the web wiring layer; the model stays platform-neutral: keys only
+// rove the model and wrappers own scrolling, focus follow and native entry.
 interface ListFocusKeyEvent {
   key: string
   preventDefault: () => void
@@ -25,8 +24,7 @@ const isListFocusKeyEvent = (event: unknown): event is ListFocusKeyEvent => {
 
   return typeof event.key === 'string' && typeof event.preventDefault === 'function'
 }
-// A handled key belongs to the list: window-level player shortcuts (seek, Space)
-// must not also act on it while the list owns the keyboard.
+// A handled list key stays out of window-level player shortcuts (seek, Space).
 const consumeKeyEvent = (event: ListFocusKeyEvent) => event.stopPropagation?.()
 
 interface ListFocusElementBindings {
@@ -126,5 +124,7 @@ export const useListFocusNavigation = ({
   return {
     containerProps: { onKeyDown: handleContainerKeyDown, ref: containerRef },
     getElementBindings,
+    // Native wiring (TV entry, back exit) reads the same model: one state home.
+    model,
   }
 }

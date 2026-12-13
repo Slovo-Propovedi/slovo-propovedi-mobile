@@ -17,6 +17,22 @@ export interface ListFocusGate {
    * menu's own stop; without one the menu shares the row's stop.
    */
   menuTabIndex?: -1 | 0
+  /**
+   * Native TV: focus state of the row itself. `undefined` fields mean "keep the
+   * platform default", so a phone keeps exactly the pre-gate behavior.
+   */
+  native?: {
+    /** The row may take focus with a non-touch input device. */
+    focusable?: boolean
+    /** Ask the focus engine to move onto this element (one entry render). */
+    hasTVPreferredFocus?: boolean
+  }
+  /** Native TV: focus state of the row's ⋯ trigger, its own D-pad stop. */
+  nativeMenu?: {
+    focusable?: boolean
+    /** The trigger gained native focus: the list records its ordinal. */
+    onFocus?: () => void
+  }
   onBlur?: () => void
   onFocus?: () => void
   /**

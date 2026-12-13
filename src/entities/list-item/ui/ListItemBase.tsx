@@ -116,6 +116,7 @@ const ListItemBaseComponent = ({
       onBlur={listFocus?.onBlur}
       onFocus={listFocus?.onFocus}
       tabIndex={listFocus?.tabIndex}
+      {...listFocus?.native}
       accessibilityRole={drag ? DRAGGABLE_ROW_ROLE : undefined}
     >
       {content}

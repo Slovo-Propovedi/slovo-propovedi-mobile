@@ -23,6 +23,14 @@ export const getMenuElementIndex = (rowIndex: number): number => rowIndex * ELEM
 export const createListFocusModel = (elementCount: number) => {
   const enteredAtom = atom(false, 'listFocus.enteredAtom')
   const focusedIndexAtom = atom(-1, 'listFocus.focusedIndexAtom')
+  // Whether the list ever owned focus: leaving it hands focus back to the
+  // container, while a fresh list must not steal the route's initial focus.
+  const hasBeenEnteredAtom = atom(false, 'listFocus.hasBeenEnteredAtom')
+  // Native TV entry asks the focus engine to land on one element. The request
+  // stays pending until that element reports native focus, then it is dropped:
+  // a lingering request would steal focus back every time the row remounts in
+  // the virtualized list.
+  const focusRequestAtom = atom<null | number>(null, 'listFocus.focusRequestAtom')
 
   // Entry may be asked for any element (a mouse click focuses an arbitrary row):
   // clamp it into the list so the rove never rests outside the element space.
@@ -35,14 +43,29 @@ export const createListFocusModel = (elementCount: number) => {
   const enter = action((ctx, startIndex = 0) => {
     // An empty list has no element to rove onto; keep the resting state valid.
     if (elementCount === 0) return
+    const startElementIndex = toElementIndex(startIndex)
     enteredAtom(ctx, true)
-    focusedIndexAtom(ctx, toElementIndex(startIndex))
+    hasBeenEnteredAtom(ctx, true)
+    focusedIndexAtom(ctx, startElementIndex)
+    focusRequestAtom(ctx, startElementIndex)
   }, 'listFocus.enter')
 
   const exit = action(ctx => {
     enteredAtom(ctx, false)
     focusedIndexAtom(ctx, -1)
+    focusRequestAtom(ctx, null)
   }, 'listFocus.exit')
+
+  // The native focus engine, not the model, moves focus on TV: every element
+  // reports its own gain. Only an entered list tracks it — an unfocusable row
+  // of a closed list can never legitimately become the roved element.
+  const trackFocusedOrdinal = action((ctx, elementIndex: number) => {
+    if (!ctx.get(enteredAtom)) return
+    // Native focus landed: whatever the entry request aimed at, it has served
+    // its purpose and must not pull focus back when a row remounts.
+    focusRequestAtom(ctx, null)
+    focusedIndexAtom(ctx, toElementIndex(elementIndex))
+  }, 'listFocus.trackFocusedOrdinal')
 
   const move = (step: -1 | 1) =>
     action(ctx => {
@@ -59,7 +82,12 @@ export const createListFocusModel = (elementCount: number) => {
     enteredAtom,
     exit,
     focusedIndexAtom,
+    focusRequestAtom,
+    hasBeenEnteredAtom,
     moveNext: move(1),
     movePrev: move(-1),
+    trackFocusedOrdinal,
   }
 }
+
+export type ListFocusModel = ReturnType<typeof createListFocusModel>

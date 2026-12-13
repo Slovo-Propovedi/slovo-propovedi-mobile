@@ -33,9 +33,11 @@ jest.mock('../lib/useCollapsingHeader', () => ({
 
 jest.mock('shared/ui', () => {
   const { View } = jest.requireActual('react-native')
+  const { ListFocusContainer } = jest.requireActual('shared/ui/list-focus-container')
 
   return {
     CoverImage: () => <View />,
+    ListFocusContainer,
     PlaylistLetterAvatar: () => <View />,
   }
 })

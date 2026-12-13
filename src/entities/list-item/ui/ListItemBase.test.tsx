@@ -15,6 +15,7 @@ describe('<ListItemBase>', () => {
     await renderRow()
 
     expect(getRow().props.tabIndex).toBeUndefined()
+    expect(getRow().props.focusable).toBe(true)
     expect(StyleSheet.flatten(getRow().props.style).backgroundColor).toBeUndefined()
   })
 
@@ -30,5 +31,33 @@ describe('<ListItemBase>', () => {
 
     expect(getRow().props.tabIndex).toBe(-1)
     expect(StyleSheet.flatten(getRow().props.style).backgroundColor).toBeUndefined()
+  })
+
+  test('keeps the row unfocusable while the TV list is closed', async () => {
+    await renderRow({
+      listFocus: { highlighted: false, native: { focusable: false }, tabIndex: -1 },
+    })
+
+    expect(getRow().props.focusable).toBe(false)
+  })
+
+  test('opens the row once the TV list is entered', async () => {
+    await renderRow({
+      listFocus: { highlighted: true, native: { focusable: true }, tabIndex: -1 },
+    })
+
+    expect(getRow().props.focusable).toBe(true)
+  })
+
+  test('requests native TV focus for the entry row only', async () => {
+    await renderRow({
+      listFocus: {
+        highlighted: false,
+        native: { focusable: true, hasTVPreferredFocus: true },
+        tabIndex: -1,
+      },
+    })
+
+    expect(getRow().props.hasTVPreferredFocus).toBe(true)
   })
 })

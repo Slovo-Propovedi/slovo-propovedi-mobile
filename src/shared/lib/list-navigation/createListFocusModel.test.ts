@@ -43,6 +43,67 @@ describe('createListFocusModel', () => {
     expect(readState()).toEqual({ entered: true, focusedIndex: 2 })
   })
 
+  test('enter asks the native engine for the entered element', () => {
+    const { ctx, model } = createFixture()
+
+    model.enter(ctx, 2)
+
+    expect(ctx.get(model.focusRequestAtom)).toBe(2)
+  })
+
+  test('exit clears the pending native focus request', () => {
+    const { ctx, model } = createFixture()
+
+    model.enter(ctx)
+    model.exit(ctx)
+
+    expect(ctx.get(model.focusRequestAtom)).toBeNull()
+  })
+
+  test('trackFocusedOrdinal follows the natively focused element', () => {
+    const { ctx, model, readState } = createFixture()
+
+    model.enter(ctx)
+    model.trackFocusedOrdinal(ctx, 3)
+
+    expect(readState()).toEqual({ entered: true, focusedIndex: 3 })
+  })
+
+  test('trackFocusedOrdinal is a no-op outside the list', () => {
+    const { ctx, model, readState } = createFixture()
+
+    model.trackFocusedOrdinal(ctx, 2)
+
+    expect(readState()).toEqual({ entered: false, focusedIndex: -1 })
+  })
+
+  test('trackFocusedOrdinal drops the request once the element reports focus', () => {
+    const { ctx, model } = createFixture()
+
+    model.enter(ctx, 2)
+    model.trackFocusedOrdinal(ctx, 2)
+
+    expect(ctx.get(model.focusRequestAtom)).toBeNull()
+  })
+
+  test('trackFocusedOrdinal drops the pending request on any native focus gain', () => {
+    const { ctx, model } = createFixture()
+
+    model.enter(ctx)
+    model.trackFocusedOrdinal(ctx, 2)
+
+    expect(ctx.get(model.focusRequestAtom)).toBeNull()
+  })
+
+  test('trackFocusedOrdinal clamps an out-of-range ordinal', () => {
+    const { ctx, model, readState } = createFixture()
+
+    model.enter(ctx)
+    model.trackFocusedOrdinal(ctx, 99)
+
+    expect(readState().focusedIndex).toBe(ELEMENT_COUNT - 1)
+  })
+
   test('enter clamps an out-of-range ordinal into the element space', () => {
     const { ctx, model, readState } = createFixture()
 

@@ -4,6 +4,8 @@ import { type FlatList, StyleSheet, Text, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
 import { useListFocusRows } from 'shared/lib/list-focus-rows'
+import { useTvListFocusBack } from 'shared/lib/list-navigation'
+import { ListFocusContainer } from 'shared/ui'
 import { useCollapsingNavbarDriver } from 'shared/ui/collapsing-navbar-driver'
 import { useScreenChromePadding } from 'shared/ui/layout'
 import { FONT_SIZES, INDENTS, useTheme } from 'shared/ui/theme'
@@ -48,17 +50,20 @@ export const PlaylistList = forwardRef<FlatList<PlaylistListItemData>, PlaylistL
     const setListRef = useMergedRef(listRef, forwardedRef)
 
     // Each playlist row is a single roving stop: no per-row menu button.
-    const { containerProps, getRowFocus, handleScrollToIndexFailed } = useListFocusRows({
-      elementCount: playlists.length,
-      elementsPerRow: 1,
-      listRef,
-    })
+    const { containerProps, getRowFocus, handleScrollToIndexFailed, listFocusModel } =
+      useListFocusRows({
+        elementCount: playlists.length,
+        elementsPerRow: 1,
+        enableTvGate: true,
+        listRef,
+      })
+    useTvListFocusBack(listFocusModel)
 
     const statusBarStyle: StatusBarStyle = isLight ? 'dark' : 'light'
 
     return (
-      <View
-        onKeyDown={containerProps.onKeyDown}
+      <ListFocusContainer
+        bindings={containerProps}
         style={[styles.container, { backgroundColor: currentTheme.background }]}
       >
         <StatusBar style={statusBarStyle} />
@@ -96,7 +101,7 @@ export const PlaylistList = forwardRef<FlatList<PlaylistListItemData>, PlaylistL
             </>
           }
         />
-      </View>
+      </ListFocusContainer>
     )
   },
 )

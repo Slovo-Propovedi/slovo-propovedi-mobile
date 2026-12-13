@@ -12,7 +12,11 @@ const DEFAULT_DOTS_ICON_SIZE = 20
 export const TracksListMenuTrigger = forwardRef<
   ViewInstance,
   {
+    /** Native TV: whether the trigger may take D-pad focus; `undefined` keeps the default. */
+    focusable?: boolean
     isMenuOpen: boolean
+    /** Native TV: the trigger gained native focus (the list records its ordinal). */
+    onFocus?: () => void
     onPress: () => void
     /** Roving tab stop inside a gated list; `undefined` keeps the default tab order. */
     tabIndex?: -1 | 0
@@ -21,7 +25,7 @@ export const TracksListMenuTrigger = forwardRef<
     theme: ThemeColors
     variant: TracksListItemVariant
   }
->(({ isMenuOpen, onPress, tabIndex, textColor, theme, variant }, ref) => {
+>(({ focusable, isMenuOpen, onFocus, onPress, tabIndex, textColor, theme, variant }, ref) => {
   const styles = createTracksListStyles(theme)
   const isPlaylist = variant === 'playlist'
   const closedColor = isPlaylist && textColor !== undefined ? textColor : theme.textMuted
@@ -34,7 +38,9 @@ export const TracksListMenuTrigger = forwardRef<
     <IconButton
       ref={ref}
       onPress={onPress}
+      onFocus={onFocus}
       tabIndex={tabIndex}
+      focusable={focusable}
       style={styles.dotsButton}
       accessibilityLabel='Меню трека'
       Icon={<MaterialCommunityIcons size={size} color={color} name='dots-horizontal' />}
