@@ -1,8 +1,10 @@
-import { type ReactElement } from 'react'
+import { type ReactElement, useRef } from 'react'
 import { type GestureResponderEvent, type StyleProp, View, type ViewStyle } from 'react-native'
 import { useTheme } from '../theme/ThemeContext/useTheme'
 import { FONT_SIZES } from '../theme/themed'
+import { type GlideByStep } from './lib/sliderScroll.types'
 import { useMouseDragScroll } from './lib/useMouseDragScroll'
+import { useSliderKeyboardNavigation } from './lib/useSliderKeyboardNavigation'
 import { SliderFlatList } from './slider-flat-list'
 import {
   type SliderItemsElement,
@@ -24,6 +26,8 @@ interface SliderProps<D extends object> {
   borderRadius?: boolean
   descriptionBackgroundStyle?: SliderItemTextBackgroundStyle
   isDescriptionTitleOnSlideLarge?: boolean
+  /** Web: another surface (the expanded player) owns the arrow keys. */
+  isKeyboardNavigationSuspended?: boolean
   items: SliderItemsElement<D>[]
   itemsRows?: number
   itemsSize?: SliderItemSize
@@ -43,6 +47,7 @@ export const Slider = <D extends object>({
   borderRadius,
   descriptionBackgroundStyle,
   isDescriptionTitleOnSlideLarge,
+  isKeyboardNavigationSuspended = false,
   items,
   itemsRows = 1,
   itemsSize = SliderItemSize.Small,
@@ -59,6 +64,13 @@ export const Slider = <D extends object>({
   const { currentTheme } = useTheme()
   const sliderStyles = styles(currentTheme)
   const wrapperRef = useMouseDragScroll()
+  const glideByStepRef = useRef<GlideByStep | null>(null)
+  // The list owns the step engine; the root only routes keys to it, so arrow
+  // keys keep working while any slide (not the list itself) holds focus.
+  const keyboardNavigation = useSliderKeyboardNavigation({
+    glideByStepRef,
+    isSuspended: isKeyboardNavigationSuspended,
+  })
 
   if (!items?.length) return null
 
@@ -67,7 +79,7 @@ export const Slider = <D extends object>({
   return (
     <View style={[sliderStyles.slider, sliderStyles.stackSpacing, style]}>
       {renderTitleWrapper === undefined ? titleElement : renderTitleWrapper(titleElement)}
-      <View ref={wrapperRef} style={sliderStyles.flexFill}>
+      <View {...keyboardNavigation} ref={wrapperRef} style={sliderStyles.flexFill}>
         <SliderFlatList
           items={items}
           itemsRows={itemsRows}
@@ -75,6 +87,7 @@ export const Slider = <D extends object>({
           transform={transform}
           onPressItem={onPressItem}
           borderRadius={borderRadius}
+          glideByStepRef={glideByStepRef}
           titleTextAlign={titleTextAlign}
           whereIsSlideTitleLocated={whereIsSlideTitleLocated}
           descriptionBackgroundStyle={descriptionBackgroundStyle}

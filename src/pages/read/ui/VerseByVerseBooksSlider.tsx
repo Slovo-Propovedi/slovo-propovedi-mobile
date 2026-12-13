@@ -1,6 +1,7 @@
 import { useAction, useAtom } from '@reatom/npm-react'
 import { useEffect } from 'react'
 import { OnboardingTarget } from 'features/onboarding'
+import { isPlayerExpandedAtom } from 'entities/player/@x/sheet'
 import { type BookData } from 'entities/sermon'
 import {
   Slider,
@@ -22,6 +23,7 @@ export const VerseByVerseBooksSlider = ({
   const { navigateToBookReader, navigateToBooksList } = useReadNavigation()
 
   const verseByVerseBooks = useAtom(verseByVerseBooksSliderAtom)[0]
+  const [isPlayerExpanded] = useAtom(isPlayerExpandedAtom)
   const fetchVerseByVerseBooks = useAction(getVerseByVerseBooksSlider)
 
   const onItemPress = async (bookList: BookData) => {
@@ -44,6 +46,7 @@ export const VerseByVerseBooksSlider = ({
         onPressItem={onItemPress}
         itemsSize={SliderItemSize.Large}
         transform={SliderItemTransform.High}
+        isKeyboardNavigationSuspended={isPlayerExpanded}
         whereIsSlideTitleLocated={WhereIsSlideTitleLocated.On}
         descriptionBackgroundStyle={SliderItemTextBackgroundStyle.DarkBlur}
         onPressTitle={() => {

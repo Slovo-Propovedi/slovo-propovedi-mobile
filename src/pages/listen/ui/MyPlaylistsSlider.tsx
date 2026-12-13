@@ -3,6 +3,7 @@ import { useAction, useAtom } from '@reatom/npm-react'
 import { useEffect, useMemo, useState } from 'react'
 import { CreateLocalPlaylistModal } from 'features/local-playlist-form'
 import { OnboardingTarget } from 'features/onboarding'
+import { isPlayerExpandedAtom } from 'entities/player/@x/sheet'
 import {
   loadMyPlaylists,
   loadSectionSettings,
@@ -43,6 +44,7 @@ export const MyPlaylistsSlider = ({
   const [settings] = useAtom(sectionSettingsAtom)
   const [playlistsLoaded] = useAtom(myPlaylistsLoadedAtom)
   const [settingsLoaded] = useAtom(sectionSettingsLoadedAtom)
+  const [isPlayerExpanded] = useAtom(isPlayerExpandedAtom)
   const [isCreateVisible, setCreateVisible] = useState(false)
   const loadPlaylists = useAction(loadMyPlaylists)
   const loadSettings = useAction(loadSectionSettings)
@@ -99,6 +101,7 @@ export const MyPlaylistsSlider = ({
         itemsRows={settings.itemsRows ?? undefined}
         itemsSize={mapItemsSize(settings.itemsSize)}
         transform={mapTransform(settings.transform)}
+        isKeyboardNavigationSuspended={isPlayerExpanded}
         isDescriptionTitleOnSlideLarge={settings.isDescriptionTitleOnSlideLarge}
         whereIsSlideTitleLocated={mapWhereIsTitleLocated(settings.whereIsSlideTitleLocated)}
         renderTitleWrapper={

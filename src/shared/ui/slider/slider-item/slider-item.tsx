@@ -24,6 +24,7 @@ export const SliderItem = ({
   onPress,
   size = SliderItemSize.Small,
   style,
+  tabIndex,
   testID,
   title,
   titleTextAlign,
@@ -46,6 +47,7 @@ export const SliderItem = ({
     <TouchableButton
       testID={testID}
       onPress={onPress}
+      tabIndex={tabIndex}
       activeOpacity={0.8}
       onLongPress={onLongPress}
     >

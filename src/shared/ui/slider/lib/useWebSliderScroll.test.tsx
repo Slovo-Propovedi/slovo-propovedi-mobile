@@ -472,4 +472,100 @@ describe('useWebSliderScroll', () => {
 
     expect(tapClick.preventDefault).not.toHaveBeenCalled()
   })
+
+  test('steps one snap offset forward from rest', async () => {
+    const getScroll = await renderSliderScroll([0, 100, 200], 120)
+    const node = createFakeNode()
+    await attachNode(getScroll, node)
+
+    await act(async () => {
+      expect(getScroll().glideByStep('next')).toBe(true)
+    })
+    runAllFrames()
+
+    expect(node.scrollLeft).toBe(100)
+  })
+
+  test('steps one snap offset back', async () => {
+    const getScroll = await renderSliderScroll([0, 100, 200], 120)
+    const node = createFakeNode()
+    node.scrollLeft = 200
+    await attachNode(getScroll, node)
+
+    await act(async () => {
+      expect(getScroll().glideByStep('previous')).toBe(true)
+    })
+    runAllFrames()
+
+    expect(node.scrollLeft).toBe(100)
+  })
+
+  test('steps from a mid-run position to the neighbouring offsets', async () => {
+    const getScroll = await renderSliderScroll([0, 100, 200], 120)
+    const node = createFakeNode()
+    node.scrollLeft = 40
+    await attachNode(getScroll, node)
+
+    await act(async () => {
+      getScroll().glideByStep('next')
+    })
+    runAllFrames()
+    expect(node.scrollLeft).toBe(100)
+
+    node.scrollLeft = 40
+    await act(async () => {
+      getScroll().glideByStep('previous')
+    })
+    runAllFrames()
+    expect(node.scrollLeft).toBe(0)
+  })
+
+  test('does not step past the first offset', async () => {
+    const getScroll = await renderSliderScroll([0, 100, 200], 120)
+    const node = createFakeNode()
+    await attachNode(getScroll, node)
+
+    await act(async () => {
+      expect(getScroll().glideByStep('previous')).toBe(false)
+    })
+
+    expect(frames).toHaveLength(0)
+  })
+
+  test('does not step while the snap offsets are not measured', async () => {
+    const getScroll = await renderSliderScroll([], 120)
+    const node = createFakeNode()
+    await attachNode(getScroll, node)
+
+    await act(async () => {
+      expect(getScroll().glideByStep('next')).toBe(false)
+    })
+
+    expect(frames).toHaveLength(0)
+  })
+
+  test('a key step cancels the pending quiet snap', async () => {
+    const getScroll = await renderSliderScroll([0, 100, 200], 120)
+    const node = createFakeNode()
+    await attachNode(getScroll, node)
+    node.scrollLeft = 60
+
+    await act(async () => {
+      getScroll().onScroll?.({ nativeEvent: { contentOffset: { x: 60 } } })
+    })
+    await act(async () => {
+      jest.advanceTimersByTime(100)
+    })
+    await act(async () => {
+      getScroll().glideByStep('next')
+    })
+    const scheduledFrames = frames.length
+
+    await act(async () => {
+      jest.advanceTimersByTime(200)
+    })
+
+    // The cleared debounce schedules no second glide on top of the key step.
+    expect(frames).toHaveLength(scheduledFrames)
+  })
 })

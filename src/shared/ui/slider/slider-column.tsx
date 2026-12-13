@@ -1,4 +1,4 @@
-import { type GestureResponderEvent, StyleSheet, View } from 'react-native'
+import { type GestureResponderEvent, Platform, StyleSheet, View } from 'react-native'
 import { INDENTS } from '../theme/themed'
 import { SliderItem } from './slider-item/slider-item'
 import {
@@ -17,6 +17,8 @@ interface SliderColumnProps<D extends object> {
   cardWidth: number
   cellWidth: number
   column: SliderItemsElement<D>[]
+  /** Global index of this column's first item (columnIndex × itemsRows). */
+  columnStartIndex: number
   descriptionBackgroundStyle?: SliderItemTextBackgroundStyle
   isDescriptionTitleOnSlideLarge?: boolean
   itemsSize: SliderItemSize
@@ -28,11 +30,17 @@ interface SliderColumnProps<D extends object> {
 
 const SLIDER_ITEM_ID = 'slider-item'
 
+// Web tab order is header → first slide → next header: only the slider's very
+// first rendered slide stays a tab stop, every other slide needs the arrows.
+const getItemTabIndex = (globalItemIndex: number): -1 | 0 | undefined =>
+  Platform.OS === 'web' ? (globalItemIndex === 0 ? 0 : -1) : undefined
+
 export const SliderColumn = <D extends object>({
   borderRadius,
   cardWidth,
   cellWidth,
   column,
+  columnStartIndex,
   descriptionBackgroundStyle,
   isDescriptionTitleOnSlideLarge,
   itemsSize,
@@ -66,6 +74,7 @@ export const SliderColumn = <D extends object>({
             onPress={event => onPressItem?.(data, event)}
             whereIsSlideTitleLocated={whereIsSlideTitleLocated}
             descriptionBackgroundStyle={descriptionBackgroundStyle}
+            tabIndex={getItemTabIndex(columnStartIndex + itemIndex)}
             isDescriptionTitleOnSlideLarge={isDescriptionTitleOnSlideLarge}
           />
         ),

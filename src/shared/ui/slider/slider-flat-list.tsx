@@ -1,5 +1,8 @@
 import { useMemo } from 'react'
 import { FlatList, type GestureResponderEvent, Platform, StyleSheet } from 'react-native'
+import { buildSliderColumns } from './lib/buildSliderColumns'
+import { type SliderGlideStepRef } from './lib/sliderScroll.types'
+import { usePublishGlideStep } from './lib/usePublishGlideStep'
 import { useSliderLayoutViewport } from './lib/useSliderLayoutViewport'
 import { useWebSliderScroll } from './lib/useWebSliderScroll'
 import { SliderColumn } from './slider-column'
@@ -25,6 +28,8 @@ const MAX_FLING_TRAVEL_VIEWPORT_RATIO = 1.2 // потолок инерции —
 interface SliderFlatListProps<D extends object> {
   borderRadius?: boolean
   descriptionBackgroundStyle?: SliderItemTextBackgroundStyle
+  /** Step handle shared with the slider root's ArrowLeft/ArrowRight handler. */
+  glideByStepRef: SliderGlideStepRef
   isDescriptionTitleOnSlideLarge?: boolean
   items: SliderItemsElement<D>[]
   itemsRows: number
@@ -38,6 +43,7 @@ interface SliderFlatListProps<D extends object> {
 export const SliderFlatList = <D extends object>({
   borderRadius,
   descriptionBackgroundStyle,
+  glideByStepRef,
   isDescriptionTitleOnSlideLarge,
   items,
   itemsRows,
@@ -51,6 +57,10 @@ export const SliderFlatList = <D extends object>({
   // arithmetic (Infinity/negative column counts would crash rendering).
   const rows = Number.isFinite(itemsRows) && itemsRows >= 1 ? itemsRows : 1
   const columnCount = Math.ceil(items.length / rows)
+  const columns = useMemo(
+    () => buildSliderColumns(items, rows, columnCount),
+    [columnCount, items, rows],
+  )
 
   const { layoutViewport, measuredWidth, onMeasuredWidthChange } = useSliderLayoutViewport()
   const { cardWidth, stride } = useMemo(
@@ -70,17 +80,8 @@ export const SliderFlatList = <D extends object>({
     })
   }, [cardWidth, columnCount, layoutViewport, measuredWidth, stride])
   const maxTravelPx = MAX_FLING_TRAVEL_VIEWPORT_RATIO * (measuredWidth ?? layoutViewport)
-  const { onScroll, scrollRef } = useWebSliderScroll(snapOffsets, maxTravelPx)
-
-  // Contiguous slices keep the round-robin row order: column c holds items
-  // c*rows..c*rows+rows-1, stacked bottom-up (column-reverse) like today.
-  const columns = useMemo(
-    () =>
-      Array.from({ length: columnCount }, (_, columnIndex) =>
-        items.slice(columnIndex * rows, columnIndex * rows + rows),
-      ),
-    [columnCount, items, rows],
-  )
+  const { glideByStep, onScroll, scrollRef } = useWebSliderScroll(snapOffsets, maxTravelPx)
+  usePublishGlideStep(glideByStepRef, glideByStep)
 
   // The last column has no trailing gap, so its width differs from the stride.
   const getColumnWidth = (index: number) => (index === columnCount - 1 ? cardWidth : stride)
@@ -113,6 +114,7 @@ export const SliderFlatList = <D extends object>({
           cardWidth={cardWidth}
           onPressItem={onPressItem}
           borderRadius={borderRadius}
+          columnStartIndex={index * rows}
           titleTextAlign={titleTextAlign}
           cellWidth={getColumnWidth(index)}
           whereIsSlideTitleLocated={whereIsSlideTitleLocated}

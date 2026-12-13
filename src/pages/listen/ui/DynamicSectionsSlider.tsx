@@ -1,6 +1,7 @@
 import { useAction, useAtom } from '@reatom/npm-react'
 import { Fragment, useEffect } from 'react'
 import { OnboardingTarget } from 'features/onboarding'
+import { isPlayerExpandedAtom } from 'entities/player/@x/sheet'
 import { type PlaylistData } from 'entities/playlist'
 import {
   dynamicSectionsAtom,
@@ -20,6 +21,7 @@ export const DynamicSectionsSlider = ({ onboardingTargetId }: { onboardingTarget
   const [sections] = useAtom(dynamicSectionsAtom)
   const [isLoading] = useAtom(isLoadingSectionsAtom)
   const [dataSource] = useAtom(sectionDataSourceAtom)
+  const [isPlayerExpanded] = useAtom(isPlayerExpandedAtom)
   const fetchSections = useAction(fetchAllSections)
 
   // Revalidate unless sections already came from the network. Startup hydration
@@ -47,7 +49,13 @@ export const DynamicSectionsSlider = ({ onboardingTargetId }: { onboardingTarget
   }
 
   const renderSectionAt = (section: SectionData, index: number) =>
-    renderSection({ index, navigateToPlaylistList, onItemPress, section })
+    renderSection({
+      index,
+      isKeyboardNavigationSuspended: isPlayerExpanded,
+      navigateToPlaylistList,
+      onItemPress,
+      section,
+    })
 
   const renderSectionsFrom = (fromIndex: number) =>
     sections.slice(fromIndex).map((section, offset) => {

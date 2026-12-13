@@ -1,23 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Platform } from 'react-native'
 import { useDebounce } from '../../../lib/hooks/useDebounce'
+import {
+  type GlideByStep,
+  type ScrollableSlider,
+  type SliderScroll,
+  type SliderScrollEvent,
+} from './sliderScroll.types'
 import { getGlideDurationMs, type ScrollGlide, startScrollGlide } from './webScrollGlide'
-import { findNearestOffset } from './webSliderFling'
+import { findNearestOffset, findStepOffset, type SliderStepDirection } from './webSliderFling'
 import { attachSliderTouch } from './webSliderTouch'
 
 const SNAP_DELAY_MS = 160
 
 const SNAP_EPSILON_PX = 1
 
-interface ScrollableSlider {
-  getScrollableNode?: () => HTMLElement | null
-}
-
-interface SliderScrollEvent {
-  nativeEvent: { contentOffset: { x: number } }
-}
-
 const noop = () => {}
+
+const neverGlides: GlideByStep = () => false
 
 const isScrollableSlider = (instance: unknown): instance is ScrollableSlider =>
   typeof instance === 'object' && instance !== null && 'getScrollableNode' in instance
@@ -28,13 +28,7 @@ const resolveNode = (instance: null | ScrollableSlider): HTMLElement | null =>
 // Web-only: `touch-action: pan-y` убирает лишь нативный горизонтальный пан —
 // владельца жеста решает JS-лок по наклону в webSliderTouch (слоп 8px):
 // горизонталь ведёт драг 1:1 и флинг до снапа, вертикаль — страница.
-export const useWebSliderScroll = (
-  snapOffsets: number[],
-  maxTravelPx: number,
-): {
-  onScroll: ((event: SliderScrollEvent) => void) | undefined
-  scrollRef: (instance: unknown) => void
-} => {
+export const useWebSliderScroll = (snapOffsets: number[], maxTravelPx: number): SliderScroll => {
   const offsetsRef = useRef(snapOffsets)
   const maxTravelRef = useRef(maxTravelPx)
   const scrollXRef = useRef(0)
@@ -80,6 +74,22 @@ export const useWebSliderScroll = (
     [glideTo],
   )
 
+  // One arrow-key step rides the same glide as a finger fling, so a key press
+  // and the debounced quiet snap never drive the offset at the same time.
+  const glideByStep = useCallback(
+    (direction: SliderStepDirection): boolean => {
+      const targetNode = nodeRef.current
+      if (!targetNode) return false
+      const target = findStepOffset(targetNode.scrollLeft, offsetsRef.current, direction)
+      if (target === null) return false
+      snapQuietly.clear()
+      glideTo(targetNode.scrollLeft, target)
+
+      return true
+    },
+    [glideTo, snapQuietly],
+  )
+
   useEffect(() => {
     if (Platform.OS !== 'web' || !node) return
     return attachSliderTouch(node, {
@@ -106,7 +116,8 @@ export const useWebSliderScroll = (
   )
 
   // Native FlatList owns snapping (snapToOffsets); the JS physics is web-only.
-  if (Platform.OS !== 'web') return { onScroll: undefined, scrollRef: noop }
+  if (Platform.OS !== 'web')
+    return { glideByStep: neverGlides, onScroll: undefined, scrollRef: noop }
 
-  return { onScroll, scrollRef }
+  return { glideByStep, onScroll, scrollRef }
 }

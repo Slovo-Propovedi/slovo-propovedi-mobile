@@ -45,6 +45,8 @@ export interface SliderItemProps {
   onPress?: (event: GestureResponderEvent) => void
   size?: SliderItemSize
   style?: StyleProp<ViewStyle>
+  /** Web tab stop: 0 for the slider's first slide, -1 for every other slide. */
+  tabIndex?: -1 | 0
   testID?: string
   /** Заголовок карточки. */
   title?: string

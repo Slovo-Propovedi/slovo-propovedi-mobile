@@ -9,6 +9,8 @@ import { Slider } from 'shared/ui'
 
 export interface RenderSectionProps {
   index: number
+  /** The expanded player owns the arrow keys on web. */
+  isKeyboardNavigationSuspended: boolean
   navigateToPlaylistList: (sectionId: string) => void
   onItemPress: (playlist: PlaylistData) => void
   section: SectionData
@@ -16,6 +18,7 @@ export interface RenderSectionProps {
 
 export const renderSection = ({
   index,
+  isKeyboardNavigationSuspended,
   navigateToPlaylistList,
   onItemPress,
   section,
@@ -31,6 +34,7 @@ export const renderSection = ({
       itemsRows={section.itemsRows ?? undefined}
       itemsSize={mapItemsSize(section.itemsSize)}
       transform={mapTransform(section.transform)}
+      isKeyboardNavigationSuspended={isKeyboardNavigationSuspended}
       isDescriptionTitleOnSlideLarge={section.isDescriptionTitleOnSlideLarge}
       whereIsSlideTitleLocated={mapWhereIsTitleLocated(section.whereIsSlideTitleLocated)}
       onPressTitle={() => {

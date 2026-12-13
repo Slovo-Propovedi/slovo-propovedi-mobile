@@ -11,6 +11,11 @@ interface TouchableButtonProps extends Omit<TouchableOpacityProps, 'accessibilit
   accessibilityRole?: TouchableOpacityProps['accessibilityRole']
   /** Skips the built-in press haptics (for already-selected tabs). */
   hapticDisabled?: boolean
+  /**
+   * Web tab stop forwarded to the DOM; native TouchableOpacity ignores it.
+   * React-native-web's TouchableOpacity keeps it in the props it passes down.
+   */
+  tabIndex?: -1 | 0
 }
 
 export const TouchableButton = forwardRef<
