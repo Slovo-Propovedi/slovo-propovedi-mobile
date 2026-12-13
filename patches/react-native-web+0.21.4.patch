@@ -1,0 +1,49 @@
+diff --git a/node_modules/react-native-web/dist/cjs/modules/usePressEvents/PressResponder.js b/node_modules/react-native-web/dist/cjs/modules/usePressEvents/PressResponder.js
+index 0105ced..30b2eed 100644
+--- a/node_modules/react-native-web/dist/cjs/modules/usePressEvents/PressResponder.js
++++ b/node_modules/react-native-web/dist/cjs/modules/usePressEvents/PressResponder.js
+@@ -214,9 +214,9 @@ class PressResponder {
+       if (this._touchState !== NOT_RESPONDER && isValidKeyPress(event)) {
+         end(event);
+         document.removeEventListener('keyup', keyupHandler);
+-        var role = target.getAttribute('role');
+         var elementType = getElementType(target);
+-        var isNativeInteractiveElement = role === 'link' || elementType === 'a' || elementType === 'button' || elementType === 'input' || elementType === 'select' || elementType === 'textarea';
++        // PATCH(patch-package): role="link" on a <div> never gets a native click, so RNW must synthesize the press (upstream #2926)
++        var isNativeInteractiveElement = elementType === 'a' || elementType === 'button' || elementType === 'input' || elementType === 'select' || elementType === 'textarea';
+         var isActiveElement = this._responderElement === target;
+         if (onPress != null && !isNativeInteractiveElement && isActiveElement) {
+           onPress(event);
+diff --git a/node_modules/react-native-web/dist/modules/usePressEvents/PressResponder.js b/node_modules/react-native-web/dist/modules/usePressEvents/PressResponder.js
+index be76b2b..dbf41d8 100644
+--- a/node_modules/react-native-web/dist/modules/usePressEvents/PressResponder.js
++++ b/node_modules/react-native-web/dist/modules/usePressEvents/PressResponder.js
+@@ -212,9 +212,9 @@ export default class PressResponder {
+       if (this._touchState !== NOT_RESPONDER && isValidKeyPress(event)) {
+         end(event);
+         document.removeEventListener('keyup', keyupHandler);
+-        var role = target.getAttribute('role');
+         var elementType = getElementType(target);
+-        var isNativeInteractiveElement = role === 'link' || elementType === 'a' || elementType === 'button' || elementType === 'input' || elementType === 'select' || elementType === 'textarea';
++        // PATCH(patch-package): role="link" on a <div> never gets a native click, so RNW must synthesize the press (upstream #2926)
++        var isNativeInteractiveElement = elementType === 'a' || elementType === 'button' || elementType === 'input' || elementType === 'select' || elementType === 'textarea';
+         var isActiveElement = this._responderElement === target;
+         if (onPress != null && !isNativeInteractiveElement && isActiveElement) {
+           onPress(event);
+diff --git a/node_modules/react-native-web/src/modules/usePressEvents/PressResponder.js b/node_modules/react-native-web/src/modules/usePressEvents/PressResponder.js
+index fa9d26d..1d5cc1a 100644
+--- a/node_modules/react-native-web/src/modules/usePressEvents/PressResponder.js
++++ b/node_modules/react-native-web/src/modules/usePressEvents/PressResponder.js
+@@ -311,11 +311,10 @@ export default class PressResponder {
+         end(event);
+         document.removeEventListener('keyup', keyupHandler);
+ 
+-        const role = target.getAttribute('role');
+         const elementType = getElementType(target);
+ 
++        // PATCH(patch-package): role="link" on a <div> never gets a native click, so RNW must synthesize the press (upstream #2926)
+         const isNativeInteractiveElement =
+-          role === 'link' ||
+           elementType === 'a' ||
+           elementType === 'button' ||
+           elementType === 'input' ||

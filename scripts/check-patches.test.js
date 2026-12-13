@@ -64,6 +64,8 @@ const EXPO_AUDIO_GENERIC_PROBE_FILES = [
 
 const PROBE_FILE_PATH = 'node_modules/example/build/Module.js'
 const PROBE_FIX_SIGNATURE = 'loadAsync(name, input).catch'
+// eslint-disable-next-line quotes -- the clause itself contains single quotes
+const LINK_ROLE_CLAUSE = `role === 'link'`
 const MARKED_PROBE_SOURCE = `// ${PATCH_MARKER}: swallow async rejections
 return loadAsync(name, input).catch(() => {})`
 const UPSTREAM_FIXED_PROBE_SOURCE = 'return loadAsync(name, input).catch(() => {})'
@@ -142,6 +144,13 @@ describe('verifyPatch', () => {
     expect(verifyPatch(`${packageName}+${version}.patch`)).toEqual([])
   })
 
+  test('accepts the installed react-native-web patch', () => {
+    const packageName = 'react-native-web'
+    const version = readInstalledVersion(packageName)
+
+    expect(verifyPatch(`${packageName}+${version}.patch`)).toEqual([])
+  })
+
   test('reports a version mismatch', () => {
     const errors = verifyPatch(MISMATCHED_PATCH)
 
@@ -180,6 +189,10 @@ describe('PATCH_PROBES', () => {
       'toJSSafeBundle',
       'toJSSafeValue',
     ])
+  })
+
+  test('react-native-web probes forbid the native-link assumption', () => {
+    expect(PATCH_PROBES['react-native-web'].forbiddenSignatures).toEqual([LINK_ROLE_CLAUSE])
   })
 })
 
@@ -248,6 +261,29 @@ describe('collectFileProblems', () => {
     ).toEqual([
       `${PROBE_FILE_PATH}: required signature "toJSSafeValue" missing from the patched file — ` +
         'patch is partial',
+    ])
+  })
+
+  test('accepts a patched file without a forbidden signature', () => {
+    expect(
+      collectFileProblems({
+        filePath: PROBE_FILE_PATH,
+        forbiddenSignatures: [LINK_ROLE_CLAUSE],
+        source: `// ${PATCH_MARKER}: synthesize the press\nconst isNativeInteractiveElement = y`,
+      }),
+    ).toEqual([])
+  })
+
+  test('reports a forbidden signature still present in a patched file', () => {
+    expect(
+      collectFileProblems({
+        filePath: PROBE_FILE_PATH,
+        forbiddenSignatures: [LINK_ROLE_CLAUSE],
+        source: `// ${PATCH_MARKER}: stale patch\nconst isNativeInteractiveElement = role === 'link' || y`,
+      }),
+    ).toEqual([
+      `${PROBE_FILE_PATH}: forbidden signature "${LINK_ROLE_CLAUSE}" still present — ` +
+        'the patch did not remove it',
     ])
   })
 

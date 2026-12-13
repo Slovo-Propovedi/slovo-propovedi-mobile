@@ -28,6 +28,8 @@ const SEEK_INTERVAL_HARDENING_SIGNATURE = 'it > 0.0'
 // package fixed the issue itself and the patch must be deleted.
 // `requiredSignatures` proves a marker-carrying file actually received every
 // patched symbol — a marker alone cannot tell a full apply from a partial one.
+// `forbiddenSignatures` proves the patch actually REMOVED code, which presence
+// checks alone cannot express.
 export const PATCH_PROBES = {
   'expo-audio': {
     files: [
@@ -65,6 +67,15 @@ export const PATCH_PROBES = {
       'node_modules/react-native-gesture-handler/lib/module/web/tools/PointerEventManager.js',
     ],
     fixSignature: 'catch',
+  },
+  'react-native-web': {
+    files: [
+      'node_modules/react-native-web/dist/cjs/modules/usePressEvents/PressResponder.js',
+      'node_modules/react-native-web/dist/modules/usePressEvents/PressResponder.js',
+      'node_modules/react-native-web/src/modules/usePressEvents/PressResponder.js',
+    ],
+    requiredSignatures: ['upstream #2926'],
+    forbiddenSignatures: ["role === 'link'"],
   },
 }
 
@@ -145,7 +156,13 @@ const readJsonOrNull = path => {
   }
 }
 
-export const collectFileProblems = ({ filePath, source, fixSignature, requiredSignatures }) => {
+export const collectFileProblems = ({
+  filePath,
+  source,
+  fixSignature,
+  requiredSignatures,
+  forbiddenSignatures,
+}) => {
   if (!source) {
     return [`${filePath}: target not found — package layout changed, review the patch`]
   }
@@ -160,13 +177,23 @@ export const collectFileProblems = ({ filePath, source, fixSignature, requiredSi
     return [`${filePath}: patch signature missing — patch did not apply (reinstall or re-create)`]
   }
 
-  return (requiredSignatures ?? [])
+  const missingSignatures = (requiredSignatures ?? [])
     .filter(signature => !source.includes(signature))
     .map(
       signature =>
         `${filePath}: required signature "${signature}" missing from the patched file — ` +
         'patch is partial',
     )
+
+  const leftoverSignatures = (forbiddenSignatures ?? [])
+    .filter(signature => source.includes(signature))
+    .map(
+      signature =>
+        `${filePath}: forbidden signature "${signature}" still present — ` +
+        'the patch did not remove it',
+    )
+
+  return [...missingSignatures, ...leftoverSignatures]
 }
 
 const collectSeekIntervalProblems = seekIntervalSource => {
@@ -274,6 +301,7 @@ export const verifyPatch = file => {
           source: readFileOrNull(filePath),
           fixSignature: probe.fixSignature,
           requiredSignatures: probe.requiredSignatures,
+          forbiddenSignatures: probe.forbiddenSignatures,
         }),
       )
     : []

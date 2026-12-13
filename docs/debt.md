@@ -86,6 +86,8 @@
 
 ## Патчи зависимостей
 
+- [ ] **Удалить `patches/react-native-web+0.21.4.patch`, когда react-native-web выпустит 0.22 с апстрим-фиксом #2926.** RNW ≤0.21.4 в `usePressEvents/PressResponder` считает `role === 'link'` нативно-интерактивным элементом и поэтому не синтезирует press по Enter: у `<div role="link">` браузерного Enter→click не бывает, и `onPress` не срабатывает. Патч убирает клаузу `role === 'link'` (и ставшую неиспользуемой переменную `role`) в keyup-обработчике, повторяя апстрим-коммит 3e165cf / PR #2926. Активация пробелом для checkbox/radio/switch/tab — другой апстрим-фикс (#2992), здесь не покрыта. — `patches/react-native-web+0.21.4.patch`, `scripts/check-patches.mjs` (`PATCH_PROBES['react-native-web']`) — вернуться при обновлении react-native-web: если в 0.22+ `PressResponder` больше не содержит `role === 'link'`, удалить патч, запись probes и эту строку.
+
 - [ ] **Удалить `patches/react-native-draggable-flatlist+4.0.3.patch`, когда апстрим выпустит релиз с PR #628.** `InteractionManager` удалён из ядра RN 0.87+ (в release-сборке экспортируется `undefined`, dev-getter бросает); rdf 4.0.3 вызывает его в рендере при изменении пропа `data` → render-phase TypeError → корневой ErrorBoundary → зависший UI на админском «Разделы» (а также в детали раздела, детали плейлиста, форме редактирования плейлиста и «Моих плейлистах»). — `patches/`, `node_modules/react-native-draggable-flatlist` (`src/` + `lib/module` + `lib/commonjs`, `components/DraggableFlatList.*`) — вернуться, когда rdf опубликует версию >4.0.3 с PR #628 (https://github.com/computerjazz/react-native-draggable-flatlist/pull/628).
 
 ## Build flavors
