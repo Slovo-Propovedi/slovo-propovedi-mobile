@@ -1,8 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { impactAsync } from 'expo-haptics'
+import { Platform, StyleSheet } from 'react-native'
 import * as hapticsModule from '../../lib/haptics'
 import { pressGestureGrant, pressGestureTerminate } from '../../lib/testing'
 import { PRESS_HAPTIC_CANCEL_DRIFT_PX, PRESS_HAPTIC_DELAY_MS } from '../../lib/usePressHaptic'
+import { renderWithProviders } from '../../mocks/renderWithProviders'
+import { FOCUS_RING_TEST_ID } from '../focus-ring/FocusRing'
 import { PressableButton } from './PressableButton'
 
 const BUTTON_LABEL = 'test-button'
@@ -312,6 +315,93 @@ describe('<PressableButton>', () => {
       jest.advanceTimersByTime(PRESS_HAPTIC_DELAY_MS)
 
       expect(mockedImpactAsync).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('android keyboard focus ring', () => {
+    afterEach(() => {
+      jest.restoreAllMocks()
+    })
+
+    test('mounts the ring as the last child while focused and drops it on blur', async () => {
+      jest.replaceProperty(Platform, 'OS', 'android')
+      await renderWithProviders(<PressableButton accessibilityLabel={BUTTON_LABEL} />)
+      const button = screen.getByRole('button', { name: BUTTON_LABEL })
+
+      expect(screen.queryByTestId(FOCUS_RING_TEST_ID)).toBeNull()
+
+      await fireEvent(button, 'focus')
+
+      const ring = screen.getByTestId(FOCUS_RING_TEST_ID)
+      // Last child + own stacking order: nothing the button renders covers it.
+      expect(button.children.at(-1)).toBe(ring)
+      expect(StyleSheet.flatten(ring.props.style)).toMatchObject({
+        borderWidth: 2,
+        position: 'absolute',
+        zIndex: 1,
+      })
+
+      await fireEvent(button, 'blur')
+
+      expect(screen.queryByTestId(FOCUS_RING_TEST_ID)).toBeNull()
+    })
+
+    test('follows the border radius declared by a static style', async () => {
+      jest.replaceProperty(Platform, 'OS', 'android')
+      await renderWithProviders(
+        <PressableButton style={{ borderRadius: 24 }} accessibilityLabel={BUTTON_LABEL} />,
+      )
+
+      await fireEvent(screen.getByRole('button', { name: BUTTON_LABEL }), 'focus')
+
+      expect(StyleSheet.flatten(screen.getByTestId(FOCUS_RING_TEST_ID).props.style)).toMatchObject({
+        borderRadius: 24,
+      })
+    })
+
+    test('does not mount on web', async () => {
+      jest.replaceProperty(Platform, 'OS', 'web')
+      await renderWithProviders(<PressableButton accessibilityLabel={BUTTON_LABEL} />)
+
+      await fireEvent(screen.getByRole('button', { name: BUTTON_LABEL }), 'focus')
+
+      expect(screen.queryByTestId(FOCUS_RING_TEST_ID)).toBeNull()
+    })
+
+    test('does not mount on iOS', async () => {
+      jest.replaceProperty(Platform, 'OS', 'ios')
+      await renderWithProviders(<PressableButton accessibilityLabel={BUTTON_LABEL} />)
+
+      await fireEvent(screen.getByRole('button', { name: BUTTON_LABEL }), 'focus')
+
+      expect(screen.queryByTestId(FOCUS_RING_TEST_ID)).toBeNull()
+    })
+
+    test('skips the ring for controls that draw their own', async () => {
+      jest.replaceProperty(Platform, 'OS', 'android')
+      await renderWithProviders(
+        <PressableButton focusRingDisabled accessibilityLabel={BUTTON_LABEL} />,
+      )
+
+      await fireEvent(screen.getByRole('button', { name: BUTTON_LABEL }), 'focus')
+
+      expect(screen.queryByTestId(FOCUS_RING_TEST_ID)).toBeNull()
+    })
+
+    test('forwards the caller focus handlers', async () => {
+      jest.replaceProperty(Platform, 'OS', 'android')
+      const onFocus = jest.fn()
+      const onBlur = jest.fn()
+      await renderWithProviders(
+        <PressableButton accessibilityLabel={BUTTON_LABEL} {...{ onBlur, onFocus }} />,
+      )
+      const button = screen.getByRole('button', { name: BUTTON_LABEL })
+
+      await fireEvent(button, 'focus')
+      await fireEvent(button, 'blur')
+
+      expect(onFocus).toHaveBeenCalledTimes(1)
+      expect(onBlur).toHaveBeenCalledTimes(1)
     })
   })
 })

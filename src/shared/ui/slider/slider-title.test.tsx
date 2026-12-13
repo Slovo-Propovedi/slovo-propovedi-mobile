@@ -59,7 +59,8 @@ describe('<SliderTitle/>', () => {
     })
   })
 
-  test('keeps the native title layout untouched and ring-free', async () => {
+  test('keeps the ios title layout untouched and ring-free', async () => {
+    jest.replaceProperty(Platform, 'OS', 'ios')
     await renderWithProviders(<SliderTitle title={TITLE} fontSize={24} />)
 
     expect(screen.getByRole('button', { name: TITLE }).props.style).toBeUndefined()
@@ -67,5 +68,24 @@ describe('<SliderTitle/>', () => {
 
     await fireEvent(screen.getByRole('button', { name: TITLE }), 'focus')
     expect(screen.queryByTestId(SLIDER_FOCUS_RING_TEST_ID)).toBeNull()
+  })
+
+  test('paints the focus ring once on native android keyboard focus', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android')
+    const { ctx } = await renderWithProviders(<SliderTitle title={TITLE} fontSize={24} />)
+    const button = screen.getByRole('button', { name: TITLE })
+
+    await fireEvent(button, 'focus')
+
+    // The slider owns its ring; the primitive's built-in one stays off, so the
+    // overlay is mounted exactly once.
+    const rings = screen.getAllByTestId(SLIDER_FOCUS_RING_TEST_ID)
+    expect(rings).toHaveLength(1)
+    expect(button.children.at(-1)).toBe(rings[0])
+    expect(StyleSheet.flatten(rings[0].props.style)).toMatchObject({
+      borderColor: ctx.get(currentThemeAtom).primary,
+      borderRadius: RADIUSES.low,
+      borderWidth: 2,
+    })
   })
 })

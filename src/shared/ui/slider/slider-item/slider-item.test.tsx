@@ -359,7 +359,8 @@ describe('<SliderItem/>', () => {
     expect(screen.queryByTestId(SLIDER_FOCUS_RING_TEST_ID)).toBeNull()
   })
 
-  test('never mounts the focus overlay on native', async () => {
+  test('never mounts the focus overlay on ios', async () => {
+    jest.replaceProperty(Platform, 'OS', 'ios')
     await renderWithProviders(
       <SliderItem title='Hello' testID={sliderItemTestId} artwork={propsStub.artwork} />,
     )
@@ -367,5 +368,23 @@ describe('<SliderItem/>', () => {
     await fireEvent(screen.getByRole('button'), 'focus')
 
     expect(screen.queryByTestId(SLIDER_FOCUS_RING_TEST_ID)).toBeNull()
+  })
+
+  test('paints the focus ring on native android keyboard focus', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android')
+    await renderWithProviders(
+      <SliderItem title='Hello' testID={sliderItemTestId} artwork={propsStub.artwork} />,
+    )
+    const button = screen.getByRole('button')
+
+    await fireEvent(button, 'focus')
+
+    // One overlay only: the slide's own ring replaces the primitive's default.
+    const ring = screen.getByTestId(SLIDER_FOCUS_RING_TEST_ID)
+    expect(button.children.at(-1)).toBe(ring)
+    expect(StyleSheet.flatten(ring.props.style)).toMatchObject({
+      borderRadius: RADIUSES.slider,
+      borderWidth: 2,
+    })
   })
 })

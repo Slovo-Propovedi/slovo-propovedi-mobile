@@ -54,6 +54,7 @@ export const SliderItem = ({
       ref={itemRef}
       testID={testID}
       onPress={onPress}
+      focusRingDisabled
       tabIndex={tabIndex}
       activeOpacity={0.8}
       onBlur={focusRing.onBlur}

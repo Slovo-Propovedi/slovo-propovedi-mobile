@@ -1,9 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { impactAsync } from 'expo-haptics'
-import { Text } from 'react-native'
+import { Platform, StyleSheet, Text } from 'react-native'
 import * as hapticsModule from '../../lib/haptics'
 import { pressGestureGrant, pressGestureRelease, pressGestureTerminate } from '../../lib/testing'
 import { PRESS_HAPTIC_DELAY_MS } from '../../lib/usePressHaptic'
+import { renderWithProviders } from '../../mocks/renderWithProviders'
+import { FOCUS_RING_TEST_ID } from '../focus-ring/FocusRing'
 import { TouchableButton } from './TouchableButton'
 
 const mockedImpactAsync = impactAsync as jest.MockedFunction<typeof impactAsync>
@@ -311,6 +313,77 @@ describe('<TouchableButton>', () => {
       jest.advanceTimersByTime(PRESS_HAPTIC_DELAY_MS)
 
       expect(mockedImpactAsync).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('android keyboard focus ring', () => {
+    afterEach(() => {
+      jest.restoreAllMocks()
+    })
+
+    test('mounts the ring as the last child while focused and drops it on blur', async () => {
+      jest.replaceProperty(Platform, 'OS', 'android')
+      await renderWithProviders(
+        <TouchableButton onPress={jest.fn()}>
+          <Text>tap</Text>
+        </TouchableButton>,
+      )
+      const button = screen.getByRole('button', { name: 'tap' })
+
+      expect(screen.queryByTestId(FOCUS_RING_TEST_ID)).toBeNull()
+
+      await fireEvent(button, 'focus')
+
+      const ring = screen.getByTestId(FOCUS_RING_TEST_ID)
+      expect(button.children.at(-1)).toBe(ring)
+      expect(StyleSheet.flatten(ring.props.style)).toMatchObject({
+        borderWidth: 2,
+        position: 'absolute',
+        zIndex: 1,
+      })
+
+      await fireEvent(button, 'blur')
+
+      expect(screen.queryByTestId(FOCUS_RING_TEST_ID)).toBeNull()
+    })
+
+    test('does not mount on web', async () => {
+      jest.replaceProperty(Platform, 'OS', 'web')
+      await renderWithProviders(
+        <TouchableButton onPress={jest.fn()}>
+          <Text>tap</Text>
+        </TouchableButton>,
+      )
+
+      await fireEvent(screen.getByRole('button', { name: 'tap' }), 'focus')
+
+      expect(screen.queryByTestId(FOCUS_RING_TEST_ID)).toBeNull()
+    })
+
+    test('does not mount on iOS', async () => {
+      jest.replaceProperty(Platform, 'OS', 'ios')
+      await renderWithProviders(
+        <TouchableButton onPress={jest.fn()}>
+          <Text>tap</Text>
+        </TouchableButton>,
+      )
+
+      await fireEvent(screen.getByRole('button', { name: 'tap' }), 'focus')
+
+      expect(screen.queryByTestId(FOCUS_RING_TEST_ID)).toBeNull()
+    })
+
+    test('skips the ring for controls that draw their own', async () => {
+      jest.replaceProperty(Platform, 'OS', 'android')
+      await renderWithProviders(
+        <TouchableButton focusRingDisabled onPress={jest.fn()}>
+          <Text>tap</Text>
+        </TouchableButton>,
+      )
+
+      await fireEvent(screen.getByRole('button', { name: 'tap' }), 'focus')
+
+      expect(screen.queryByTestId(FOCUS_RING_TEST_ID)).toBeNull()
     })
   })
 })

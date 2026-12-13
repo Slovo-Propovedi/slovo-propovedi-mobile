@@ -1,7 +1,9 @@
-import { type ComponentRef, forwardRef } from 'react'
-import { TouchableOpacity, type TouchableOpacityProps } from 'react-native'
+import { type ComponentRef, forwardRef, useState } from 'react'
+import { Platform, TouchableOpacity, type TouchableOpacityProps } from 'react-native'
 import { hapticLight } from '../../lib/haptics'
 import { usePressHaptic } from '../../lib/usePressHaptic'
+import { FocusRing } from '../focus-ring/FocusRing'
+import { getFocusRingRadius } from '../focus-ring/focusRing.lib'
 
 // On web react-native-web only renders a real <button> (Vimium hints and
 // browser semantics depend on it) when accessibilityRole='button' is passed
@@ -9,6 +11,11 @@ import { usePressHaptic } from '../../lib/usePressHaptic'
 // hintable without spelling the role at every call site.
 interface TouchableButtonProps extends Omit<TouchableOpacityProps, 'accessibilityRole'> {
   accessibilityRole?: TouchableOpacityProps['accessibilityRole']
+  /**
+   * Android keyboard/D-pad: skips the built-in focus-ring overlay for controls
+   * that draw their own (slider cards).
+   */
+  focusRingDisabled?: boolean
   /** Skips the built-in press haptics (for already-selected tabs). */
   hapticDisabled?: boolean
   /**
@@ -25,12 +32,17 @@ export const TouchableButton = forwardRef<
   (
     {
       accessibilityRole,
+      children,
       disabled,
+      focusRingDisabled,
       hapticDisabled,
+      onBlur,
+      onFocus,
       onLongPress,
       onPress,
       onPressIn,
       onPressOut,
+      style,
       ...props
     },
     ref,
@@ -39,11 +51,16 @@ export const TouchableButton = forwardRef<
       enabled: !disabled && !hapticDisabled,
       hasLongPress: !!onLongPress,
     })
+    // Android keyboard/D-pad focus is the only native focus source (touch never
+    // moves it), so no modality gate is needed — web and iOS keep their visuals.
+    const focusRingEnabled = Platform.OS === 'android' && !focusRingDisabled && !disabled
+    const [isFocused, setIsFocused] = useState(false)
 
     return (
       <TouchableOpacity
         {...props}
         ref={ref}
+        style={style}
         disabled={disabled}
         accessibilityRole={accessibilityRole ?? 'button'}
         onPressIn={event => {
@@ -53,6 +70,14 @@ export const TouchableButton = forwardRef<
         onPressOut={event => {
           pressHaptic.onPressOut()
           onPressOut?.(event)
+        }}
+        onBlur={event => {
+          if (focusRingEnabled) setIsFocused(false)
+          onBlur?.(event)
+        }}
+        onFocus={event => {
+          if (focusRingEnabled) setIsFocused(true)
+          onFocus?.(event)
         }}
         onPress={event => {
           // On Android onPress can arrive BEFORE onPressOut, so a deadline still
@@ -72,7 +97,10 @@ export const TouchableButton = forwardRef<
             onLongPress?.(event)
           },
         })}
-      />
+      >
+        {children}
+        {isFocused ? <FocusRing radius={getFocusRingRadius(style)} /> : null}
+      </TouchableOpacity>
     )
   },
 )

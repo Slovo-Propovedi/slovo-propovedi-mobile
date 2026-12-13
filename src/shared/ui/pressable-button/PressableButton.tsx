@@ -1,7 +1,9 @@
-import { forwardRef, type MouseEvent } from 'react'
+import { forwardRef, type MouseEvent, useState } from 'react'
 import { Platform, Pressable, type PressableProps, type ViewInstance } from 'react-native'
 import { hapticLight } from '../../lib/haptics'
 import { usePressHaptic } from '../../lib/usePressHaptic'
+import { FocusRing } from '../focus-ring/FocusRing'
+import { getFocusRingRadius } from '../focus-ring/focusRing.lib'
 
 // On web react-native-web only renders a real <button> (Vimium hints and
 // browser semantics depend on it) when accessibilityRole='button' is passed
@@ -9,6 +11,11 @@ import { usePressHaptic } from '../../lib/usePressHaptic'
 // without spelling the role at every call site.
 export interface PressableButtonProps extends Omit<PressableProps, 'accessibilityRole'> {
   accessibilityRole?: PressableProps['accessibilityRole']
+  /**
+   * Android keyboard/D-pad: skips the built-in focus-ring overlay for controls
+   * that draw their own (slider cards and titles).
+   */
+  focusRingDisabled?: boolean
   /** Desktop web only: react-native-web binds it to the DOM contextmenu event. */
   onContextMenu?: (event: MouseEvent) => void
 }
@@ -17,23 +24,33 @@ export const PressableButton = forwardRef<ViewInstance, PressableButtonProps>(
   (
     {
       accessibilityRole,
+      children,
       disabled,
+      focusRingDisabled,
+      onBlur,
       onContextMenu,
+      onFocus,
       onLongPress,
       onPress,
       onPressIn,
       onPressOut,
       onTouchMove,
+      style,
       ...props
     },
     ref,
   ) => {
     const pressHaptic = usePressHaptic({ enabled: !disabled, hasLongPress: !!onLongPress })
+    // Android keyboard/D-pad focus is the only native focus source (touch never
+    // moves it), so no modality gate is needed — web and iOS keep their visuals.
+    const focusRingEnabled = Platform.OS === 'android' && !focusRingDisabled && !disabled
+    const [isFocused, setIsFocused] = useState(false)
 
     return (
       <Pressable
         {...props}
         ref={ref}
+        style={style}
         disabled={disabled}
         accessibilityRole={accessibilityRole ?? 'button'}
         onPressOut={event => {
@@ -47,6 +64,14 @@ export const PressableButton = forwardRef<ViewInstance, PressableButtonProps>(
         onTouchMove={event => {
           pressHaptic.onTouchMove(event)
           onTouchMove?.(event)
+        }}
+        onBlur={event => {
+          if (focusRingEnabled) setIsFocused(false)
+          onBlur?.(event)
+        }}
+        onFocus={event => {
+          if (focusRingEnabled) setIsFocused(true)
+          onFocus?.(event)
         }}
         onPress={event => {
           // On Android onPress can arrive BEFORE onPressOut, so a deadline still
@@ -71,7 +96,18 @@ export const PressableButton = forwardRef<ViewInstance, PressableButtonProps>(
             // Extra DOM-event props are meaningless on native; gate them to web explicitly.
             onContextMenu,
           })}
-      />
+      >
+        {/* A render-prop child keeps Pressable's own state contract; the ring then
+            stays out of the way (no such consumer today). */}
+        {typeof children === 'function' ? (
+          children
+        ) : (
+          <>
+            {children}
+            {isFocused ? <FocusRing radius={getFocusRingRadius(style)} /> : null}
+          </>
+        )}
+      </Pressable>
     )
   },
 )

@@ -30,6 +30,7 @@ export const SliderTitle = ({
   return (
     <PressableButton
       onPress={onPress}
+      focusRingDisabled
       onBlur={focusRing.onBlur}
       accessibilityLabel={title}
       onFocus={focusRing.onFocus}

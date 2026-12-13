@@ -1,5 +1,7 @@
-import { render, screen, userEvent } from '@testing-library/react-native'
-import { Text } from 'react-native'
+import { fireEvent, render, screen, userEvent } from '@testing-library/react-native'
+import { Platform, Text } from 'react-native'
+import { renderWithProviders } from '../../mocks/renderWithProviders'
+import { FOCUS_RING_TEST_ID } from '../focus-ring/FocusRing'
 import { IconButton } from './IconButton'
 
 const LABEL = 'Test button'
@@ -54,5 +56,23 @@ describe('<IconButton>', () => {
     await user.press(screen.getByRole('button', { name: LABEL }))
 
     expect(onPressMock).toHaveBeenCalledTimes(1)
+  })
+
+  test('draws the android keyboard focus ring while the button is focused', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android')
+    try {
+      await renderWithProviders(<IconButton Icon={<Text>icon</Text>} accessibilityLabel={LABEL} />)
+      const button = screen.getByRole('button', { name: LABEL })
+
+      expect(screen.queryByTestId(FOCUS_RING_TEST_ID)).toBeNull()
+
+      await fireEvent(button, 'focus')
+      expect(screen.getByTestId(FOCUS_RING_TEST_ID)).toBeTruthy()
+
+      await fireEvent(button, 'blur')
+      expect(screen.queryByTestId(FOCUS_RING_TEST_ID)).toBeNull()
+    } finally {
+      jest.restoreAllMocks()
+    }
   })
 })
