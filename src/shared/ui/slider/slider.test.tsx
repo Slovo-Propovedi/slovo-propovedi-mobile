@@ -236,7 +236,9 @@ describe('<Slider/>', () => {
     jest.replaceProperty(Platform, 'OS', 'web')
     await renderWithProviders(<Slider items={sliderStub.items} />)
     const scrollHost = screen.root?.queryAll(
-      instance => StyleSheet.flatten(instance.props.style)?.outlineStyle === 'none',
+      instance =>
+        StyleSheet.flatten(instance.props.style)?.outlineStyle === 'none' &&
+        StyleSheet.flatten(instance.props.style)?.touchAction === 'pan-y',
     )[0]
 
     // The entry tab stop is the first slide; the scroll host must neither take

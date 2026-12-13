@@ -94,6 +94,8 @@ react-native-web рендерит `TextInput`/`Pressable` как настоящ�
 
 Правила живут только в web-оболочке; нативные сборки её не загружают и не затронуты. JS-стиль `webInputOutline` остаётся вторым рубежом (и покрыт `SearchBar.test.tsx`), CSS — обязательный слой для мобильного Chrome (проверяется `SearchBar.webStyles.test.ts`).
 
+**Фокус-кольцо кнопок.** Универсальные примитивы `PressableButton`, `TouchableButton` и `IconButton` на web сами ставят хосту `outlineStyle: 'none'` (`src/shared/ui/webFocusOutline.ts` → `webNoFocusOutlineStyle`): браузерное `:focus-visible`-кольцо иначе рисуется поверх собственных индикаторов приложения — оверлейного `SliderFocusRing` заголовков и слайдов и primary-тинта строк списка, — давая двойную обводку. Подавление зашито в примитивы, поэтому новые кнопки получают его автоматически; стиль гейтится `Platform.OS === 'web'`, нативная сборка не затронута. Хост скролла слайдера (`sliderScrollHostStyle`) подавляет кольцо отдельно — он не один из примитивов. Элементы без собственного индикатора фокуса после подавления на web остаются без видимой обводки (см. [../debt.md](../debt.md) → «Web / PWA»).
+
 ### Service Worker (`public/sw.js`)
 
 Plain ES2018, без бандлера. `// @ts-check` + `/// <reference lib="webworker" />` — файл исключён из `tsconfig.json`, проверяется только редактором.
