@@ -5,7 +5,7 @@ import Animated from 'react-native-reanimated'
 import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
 import { useListFocusRows } from 'shared/lib/list-focus-rows'
 import { useDpadListFocusBack } from 'shared/lib/list-navigation'
-import { ListFocusContainer } from 'shared/ui'
+import { ListFocusContainer, ListFocusHintChip } from 'shared/ui'
 import { useCollapsingNavbarDriver } from 'shared/ui/collapsing-navbar-driver'
 import { useScreenChromePadding } from 'shared/ui/layout'
 import { FONT_SIZES, INDENTS, useTheme } from 'shared/ui/theme'
@@ -101,6 +101,7 @@ export const PlaylistList = forwardRef<FlatList<PlaylistListItemData>, PlaylistL
             </>
           }
         />
+        <ListFocusHintChip model={listFocusModel} />
       </ListFocusContainer>
     )
   },

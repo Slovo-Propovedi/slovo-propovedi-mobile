@@ -11,7 +11,7 @@ import { cacheUpdateTriggerAtom } from 'entities/offline-cache'
 import { isPlayingAtom } from 'entities/player'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
-import { ListFocusContainer } from 'shared/ui'
+import { ListFocusContainer, ListFocusHintChip } from 'shared/ui'
 import { useSheetMenuActions } from '../PlaylistBottomSheet/useSheetMenuActions'
 import { createPlaylistInlineScrollHandler } from './createPlaylistInlineScrollHandler'
 import { playlistInlineListContent, playlistInlineStyles } from './PlaylistInlineView.styles'
@@ -72,7 +72,7 @@ export const PlaylistInlineList = memo(
       isUserScrolling,
       scrollToCurrent,
     } = usePlaylistInlineScroll({ currentAudioId, listRef, playlist })
-    const { containerProps, getRowFocus, handleScrollToIndexFailed } =
+    const { containerProps, getRowFocus, handleScrollToIndexFailed, listFocusModel } =
       usePlaylistInlineKeyboardFocus({
         autoScrollFailure: handleAutoScrollFailure,
         isUserScrolling,
@@ -120,6 +120,7 @@ export const PlaylistInlineList = memo(
           onScrollToIndexFailed={handleScrollToIndexFailed}
           contentContainerStyle={playlistInlineListContent}
         />
+        <ListFocusHintChip model={listFocusModel} />
       </ListFocusContainer>
     )
   },

@@ -34,6 +34,8 @@ export const ListFocusContainer = ({
   return (
     <Pressable
       style={style}
+      onBlur={pressTarget.onBlur}
+      onFocus={pressTarget.onFocus}
       onPress={pressTarget.onPress}
       // The Pressable default keeps focusability unconditional; the entry state
       // must own it, so the native focus engine can land on the container only

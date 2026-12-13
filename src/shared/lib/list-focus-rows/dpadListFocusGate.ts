@@ -20,6 +20,8 @@ export interface ListFocusContainerBindings {
 interface ListFocusPressTarget {
   focusable: boolean
   hasTVPreferredFocus: boolean
+  onBlur: () => void
+  onFocus: () => void
   onPress: () => void
 }
 
@@ -37,6 +39,7 @@ export const useDpadListFocusGate = (model: ListFocusModel, elementsPerRow: 1 | 
   const [focusRequest] = useAtom(model.focusRequestAtom)
   const [hasBeenEntered] = useAtom(model.hasBeenEnteredAtom)
   const enter = useAction(model.enter)
+  const setContainerFocused = useAction(model.setContainerFocused)
   const trackFocusedOrdinal = useAction(model.trackFocusedOrdinal)
 
   // The native engine moves focus, so every element reports its own gain. The
@@ -71,6 +74,10 @@ export const useDpadListFocusGate = (model: ListFocusModel, elementsPerRow: 1 | 
     // initial focus. Pressable hands its event to onPress, so the entry start
     // index stays the model default, never the event object.
     hasTVPreferredFocus: hasBeenEntered && !isEntered,
+    onBlur: () => setContainerFocused(false),
+    // The wrapper regains native focus when a Back exit returns it here; the
+    // hint chip reads this to show the OK hint only on a focused wrapper.
+    onFocus: () => setContainerFocused(true),
     onPress: () => enter(),
   }
 

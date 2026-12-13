@@ -27,6 +27,41 @@ describe('createListFocusModel', () => {
     expect(readState()).toEqual({ entered: false, focusedIndex: -1 })
   })
 
+  test('starts with the container not owning focus', () => {
+    const { ctx, model } = createFixture()
+
+    expect(ctx.get(model.containerFocusedAtom)).toBe(false)
+  })
+
+  test('setContainerFocused tracks the wrapper focus gain and loss', () => {
+    const { ctx, model } = createFixture()
+
+    model.setContainerFocused(ctx, true)
+    expect(ctx.get(model.containerFocusedAtom)).toBe(true)
+
+    model.setContainerFocused(ctx, false)
+    expect(ctx.get(model.containerFocusedAtom)).toBe(false)
+  })
+
+  test('enter hands the container focus over to the rows', () => {
+    const { ctx, model } = createFixture()
+
+    model.setContainerFocused(ctx, true)
+    model.enter(ctx)
+
+    expect(ctx.get(model.containerFocusedAtom)).toBe(false)
+  })
+
+  test('exit drops the container focus until native focus returns', () => {
+    const { ctx, model } = createFixture()
+
+    model.setContainerFocused(ctx, true)
+    model.enter(ctx)
+    model.exit(ctx)
+
+    expect(ctx.get(model.containerFocusedAtom)).toBe(false)
+  })
+
   test('enter puts the roving tab stop on the first element', () => {
     const { ctx, model, readState } = createFixture()
 

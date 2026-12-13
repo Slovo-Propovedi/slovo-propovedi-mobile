@@ -75,5 +75,5 @@ export const usePlaylistInlineKeyboardFocus = ({
     [autoScrollFailure, retryRovedRow],
   )
 
-  return { containerProps, getRowFocus, handleScrollToIndexFailed }
+  return { containerProps, getRowFocus, handleScrollToIndexFailed, listFocusModel }
 }

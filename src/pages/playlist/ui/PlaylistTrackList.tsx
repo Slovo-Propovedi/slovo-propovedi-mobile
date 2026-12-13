@@ -5,7 +5,7 @@ import Animated from 'react-native-reanimated'
 import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
 import { useListFocusRows } from 'shared/lib/list-focus-rows'
 import { useDpadListFocusBack } from 'shared/lib/list-navigation'
-import { ListFocusContainer } from 'shared/ui'
+import { ListFocusContainer, ListFocusHintChip } from 'shared/ui'
 import { useScreenChromePadding } from 'shared/ui/layout'
 import { INDENTS } from 'shared/ui/theme'
 import { PLAYLIST_LIST_TUNING, PLAYLIST_MAINTAIN_VISIBLE_POSITION } from './playlistListTuning'
@@ -104,6 +104,7 @@ export const PlaylistTrackList = forwardRef<
                 paddingTop: topChromeHeight,
               }}
             />
+            <ListFocusHintChip model={listFocusModel} />
           </ListFocusContainer>
         </GestureDetector>
       </PlaylistRowFocusContext.Provider>

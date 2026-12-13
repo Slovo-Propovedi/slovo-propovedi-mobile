@@ -23,6 +23,10 @@ export const getMenuElementIndex = (rowIndex: number): number => rowIndex * ELEM
 export const createListFocusModel = (elementCount: number) => {
   const enteredAtom = atom(false, 'listFocus.enteredAtom')
   const focusedIndexAtom = atom(-1, 'listFocus.focusedIndexAtom')
+  // Whether the wrapper itself (not a row) owns native focus. The entry target
+  // is focused while the list is closed, and a Back exit lands focus back on it;
+  // the hint chip reads this to tell a focused-but-closed list from an inert one.
+  const containerFocusedAtom = atom(false, 'listFocus.containerFocusedAtom')
   // Whether the list ever owned focus: leaving it hands focus back to the
   // container, while a fresh list must not steal the route's initial focus.
   const hasBeenEnteredAtom = atom(false, 'listFocus.hasBeenEnteredAtom')
@@ -46,15 +50,25 @@ export const createListFocusModel = (elementCount: number) => {
     const startElementIndex = toElementIndex(startIndex)
     enteredAtom(ctx, true)
     hasBeenEnteredAtom(ctx, true)
+    // Entry means the wrapper just handed focus to the rows; a stale `true`
+    // must not outlive the hand-over if a native blur report is late.
+    containerFocusedAtom(ctx, false)
     focusedIndexAtom(ctx, startElementIndex)
     focusRequestAtom(ctx, startElementIndex)
   }, 'listFocus.enter')
 
   const exit = action(ctx => {
     enteredAtom(ctx, false)
+    // Native focus returns to the wrapper asynchronously; its own onFocus
+    // report flips this back once focus actually lands there.
+    containerFocusedAtom(ctx, false)
     focusedIndexAtom(ctx, -1)
     focusRequestAtom(ctx, null)
   }, 'listFocus.exit')
+
+  const setContainerFocused = action((ctx, value: boolean) => {
+    containerFocusedAtom(ctx, value)
+  }, 'listFocus.setContainerFocused')
 
   // The native focus engine, not the model, moves focus on a D-pad platform: every
   // reports its own gain. Only an entered list tracks it — an unfocusable row
@@ -78,6 +92,7 @@ export const createListFocusModel = (elementCount: number) => {
     }, 'listFocus.move')
 
   return {
+    containerFocusedAtom,
     enter,
     enteredAtom,
     exit,
@@ -86,6 +101,7 @@ export const createListFocusModel = (elementCount: number) => {
     hasBeenEnteredAtom,
     moveNext: move(1),
     movePrev: move(-1),
+    setContainerFocused,
     trackFocusedOrdinal,
   }
 }
