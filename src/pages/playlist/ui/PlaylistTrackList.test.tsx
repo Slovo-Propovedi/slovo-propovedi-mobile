@@ -1,5 +1,14 @@
-import { act, type RenderResult, screen } from '@testing-library/react-native'
-import { FlatList, type ListRenderItem, Platform, StyleSheet, Text, View } from 'react-native'
+import { act, type RenderResult, screen, within } from '@testing-library/react-native'
+import { type ReactElement } from 'react'
+import {
+  FlatList,
+  type ListRenderItem,
+  Platform,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native'
 import { Gesture } from 'react-native-gesture-handler'
 import { type SharedValue } from 'react-native-reanimated'
 import { createKeyDownEvent } from 'shared/lib/testing'
@@ -38,6 +47,7 @@ const GatedRow = ({ index }: { index: number }) => {
 
   return (
     <View testID={`row-${index}`} onFocus={gate?.onFocus} tabIndex={gate?.tabIndex}>
+      <Text>{gate?.highlighted === true ? 'highlighted' : 'idle'}</Text>
       <View testID={`menu-${index}`} tabIndex={gate?.menuTabIndex} />
     </View>
   )
@@ -50,12 +60,14 @@ const listElement = ({
   contentPull = 0,
   data = DATA,
   emptyMessageColor,
+  headerElement = <Text>Заголовок</Text>,
   renderItem = renderRow,
   reserveHeight = RESERVE,
 }: {
   contentPull?: number
   data?: TracksListData
   emptyMessageColor?: string
+  headerElement?: ReactElement
   renderItem?: ListRenderItem<TracksListData[number]>
   reserveHeight?: number
 } = {}) => (
@@ -67,9 +79,9 @@ const listElement = ({
     renderItem={renderItem}
     pullGesture={Gesture.Pan()}
     reserveHeight={reserveHeight}
+    headerElement={headerElement}
     contentPull={shared(contentPull)}
     emptyMessageColor={emptyMessageColor}
-    headerElement={<Text>Заголовок</Text>}
   />
 )
 
@@ -219,10 +231,42 @@ describe('<PlaylistTrackList>', () => {
       expect(getByTestId('row-1').props.tabIndex).toBe(-1)
     })
 
-    test('Tab enter and exit rove the row and menu stops', async () => {
-      const { getByTestId, pressKey } = await renderGated()
+    test('a Tab keydown bubbling from a header control leaves every row idle', async () => {
+      // The playlist header renders inside the list container, so its Tab
+      // keydown bubbles to the list gate while focus is still on that control:
+      // the add-all button, the search field or its mic.
+      const { container, getByTestId } = await renderWithProviders(
+        listElement({
+          headerElement: (
+            <View testID='header-controls'>
+              <View tabIndex={0} testID='add-all' onFocus={jest.fn()} />
+              <TextInput testID='search-input' />
+              <View testID='mic' tabIndex={0} onFocus={jest.fn()} />
+            </View>
+          ),
+          renderItem: renderGatedRow,
+        }),
+      )
+      const pressKey = async (key: string) => {
+        await act(async () => {
+          const handler = container.queryAll(node => typeof node.props.onKeyDown === 'function')[0]
+          handler?.props.onKeyDown(createKeyDownEvent(key))
+        })
+      }
 
       await pressKey('Tab')
+
+      expect(getByTestId('row-0').props.tabIndex).toBe(0)
+      expect(getByTestId('row-1').props.tabIndex).toBe(-1)
+      expect(within(getByTestId('row-0')).getByText('idle')).toBeTruthy()
+    })
+
+    test('entry focus and Tab exit rove the row and menu stops', async () => {
+      const { getByTestId, pressKey } = await renderGated()
+
+      await act(async () => {
+        getByTestId('row-0').props.onFocus()
+      })
       await pressKey('ArrowDown')
       expect(getByTestId('row-0').props.tabIndex).toBe(-1)
       expect(getByTestId('menu-0').props.tabIndex).toBe(0)

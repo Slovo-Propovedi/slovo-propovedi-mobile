@@ -1,6 +1,7 @@
 import { useAction, useAtom } from '@reatom/npm-react'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { Platform } from 'react-native'
+import { isKeyboardFocusAtom } from '../focus-visibility/isKeyboardFocus'
 import { markListFocusContainer } from './containerMarker'
 import { createListFocusModel } from './createListFocusModel'
 import {
@@ -25,6 +26,7 @@ export const useListFocusNavigation = ({
   const model = useMemo(() => createListFocusModel(elementCount), [elementCount])
   const [isEntered] = useAtom(model.enteredAtom)
   const [focusedIndex] = useAtom(model.focusedIndexAtom)
+  const [isKeyboardFocus] = useAtom(isKeyboardFocusAtom)
   const enter = useAction(model.enter)
   const exit = useAction(model.exit)
   const moveNext = useAction(model.moveNext)
@@ -58,7 +60,6 @@ export const useListFocusNavigation = ({
   // Shift+Tab is a backward exit: the browser lands focus behind the list right
   // after this keydown, and that landing must not reopen the list.
   const exitBackward = () => {
-    if (!isEntered) return
     exit()
     suppressNextEntryFocus()
   }
@@ -70,16 +71,17 @@ export const useListFocusNavigation = ({
 
     if (!isListFocusKeyEvent(event)) return
 
+    // Keys steer an entered list only: entry is the entry element's own
+    // `onFocus`; the container also hosts header controls whose Tab bubbles here.
+    if (!isEntered) return
+
     if (event.key === ENTER_KEY) {
       if (event.shiftKey) exitBackward()
-      else if (isEntered) exit()
-      else enter()
+      else exit()
       consumeKeyEvent(event)
 
       return
     }
-
-    if (!isEntered) return
 
     if (event.key === NEXT_KEY) {
       event.preventDefault()
@@ -102,7 +104,10 @@ export const useListFocusNavigation = ({
     const isRoved = isEntered ? focusedIndex === elementIndex : elementIndex === 0
 
     return {
-      highlighted: isEntered && focusedIndex === elementIndex,
+      // Pointer focus paints no highlight (web): the rove stays, but the tint
+      // marks keyboard/D-pad navigation only, like `:focus-visible`.
+      highlighted:
+        isEntered && focusedIndex === elementIndex && (isKeyboardFocus || Platform.OS !== 'web'),
       // Entry starts the rove on the element that actually gained focus: a
       // mouse click can land on any row, and Tab on the first one.
       onFocus: () => {

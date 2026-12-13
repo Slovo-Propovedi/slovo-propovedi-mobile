@@ -1,6 +1,7 @@
 import { act } from '@testing-library/react-native'
 import { Platform } from 'react-native'
-import { renderHookWithProviders } from '../../mocks/renderWithProviders'
+import { getSharedTestCtx, renderHookWithProviders } from '../../mocks/renderWithProviders'
+import { isKeyboardFocusAtom } from '../focus-visibility/isKeyboardFocus'
 import { createKeyDownEvent } from '../testing/createKeyEvent'
 import { useListFocusNavigation } from './useListFocusNavigation'
 
@@ -18,6 +19,7 @@ describe('useListFocusNavigation', () => {
 
   beforeEach(() => {
     restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    isKeyboardFocusAtom(getSharedTestCtx(), true)
   })
 
   afterEach(() => {
@@ -34,11 +36,29 @@ describe('useListFocusNavigation', () => {
     expect(result.current.getElementBindings(1).tabIndex).toBe(-1)
   })
 
-  test('Tab enters the list and roves onto the first element', async () => {
+  test('a Tab keydown bubbling from a header control does not enter or highlight', async () => {
+    // The list header (add-all button, search field, mic) renders inside the
+    // same container, so its Tab keydown bubbles here while DOM focus is still
+    // on that header control. Entry belongs to the entry element's own focus.
+    const { result } = await renderNavigation()
+    const event = createKeyDownEvent(ENTER_KEY)
+
+    await act(async () => {
+      result.current.containerProps.onKeyDown(event)
+    })
+
+    expect(result.current.getElementBindings(0)).toMatchObject({
+      highlighted: false,
+      tabIndex: 0,
+    })
+    expect(event.stopPropagation).not.toHaveBeenCalled()
+  })
+
+  test('the entry element focus enters the list and roves onto the first element', async () => {
     const { result } = await renderNavigation()
 
     await act(async () => {
-      result.current.containerProps.onKeyDown(createKeyDownEvent(ENTER_KEY))
+      result.current.getElementBindings(0).onFocus()
     })
 
     expect(result.current.getElementBindings(0)).toMatchObject({
@@ -53,7 +73,7 @@ describe('useListFocusNavigation', () => {
     const event = createKeyDownEvent(NEXT_KEY)
 
     await act(async () => {
-      result.current.containerProps.onKeyDown(createKeyDownEvent(ENTER_KEY))
+      result.current.getElementBindings(0).onFocus()
     })
     await act(async () => {
       result.current.containerProps.onKeyDown(event)
@@ -87,7 +107,7 @@ describe('useListFocusNavigation', () => {
     const event = createKeyDownEvent(PREVIOUS_KEY)
 
     await act(async () => {
-      result.current.containerProps.onKeyDown(createKeyDownEvent(ENTER_KEY))
+      result.current.getElementBindings(0).onFocus()
     })
     await act(async () => {
       result.current.containerProps.onKeyDown(event)
@@ -104,7 +124,7 @@ describe('useListFocusNavigation', () => {
     const { result } = await renderNavigation()
 
     await act(async () => {
-      result.current.containerProps.onKeyDown(createKeyDownEvent(ENTER_KEY))
+      result.current.getElementBindings(0).onFocus()
     })
     await act(async () => {
       result.current.containerProps.onKeyDown(createKeyDownEvent(NEXT_KEY))
@@ -126,7 +146,7 @@ describe('useListFocusNavigation', () => {
     const { ctx, result } = await renderNavigation()
 
     await act(async () => {
-      result.current.containerProps.onKeyDown(createKeyDownEvent(ENTER_KEY))
+      result.current.getElementBindings(0).onFocus()
     })
     await act(async () => {
       result.current.containerProps.onKeyDown(createKeyDownEvent(ENTER_KEY))
@@ -143,7 +163,7 @@ describe('useListFocusNavigation', () => {
     const { ctx, result } = await renderNavigation()
 
     await act(async () => {
-      result.current.containerProps.onKeyDown(createKeyDownEvent(ENTER_KEY))
+      result.current.getElementBindings(0).onFocus()
     })
     await act(async () => {
       result.current.containerProps.onKeyDown(createKeyDownEvent(NEXT_KEY))
@@ -178,7 +198,7 @@ describe('useListFocusNavigation', () => {
     const { ctx, result } = await renderNavigation()
 
     await act(async () => {
-      result.current.containerProps.onKeyDown(createKeyDownEvent(ENTER_KEY))
+      result.current.getElementBindings(0).onFocus()
     })
     await act(async () => {
       result.current.containerProps.onKeyDown(createKeyDownEvent(ENTER_KEY, { shiftKey: true }))
@@ -199,7 +219,7 @@ describe('useListFocusNavigation', () => {
     const { ctx, result } = await renderNavigation({ onFocusedIndexChange })
 
     await act(async () => {
-      result.current.containerProps.onKeyDown(createKeyDownEvent(ENTER_KEY))
+      result.current.getElementBindings(0).onFocus()
     })
     await act(async () => {
       result.current.containerProps.onKeyDown(createKeyDownEvent(NEXT_KEY))
@@ -221,7 +241,7 @@ describe('useListFocusNavigation', () => {
     const { result } = await renderNavigation({ onFocusedIndexChange })
 
     await act(async () => {
-      result.current.containerProps.onKeyDown(createKeyDownEvent(ENTER_KEY))
+      result.current.getElementBindings(0).onFocus()
     })
     await act(async () => {
       result.current.containerProps.onKeyDown(createKeyDownEvent(NEXT_KEY))
@@ -287,18 +307,21 @@ describe('useListFocusNavigation', () => {
 
   test('keeps a handled key from reaching window-level shortcuts', async () => {
     const { result } = await renderNavigation()
-    const enterEvent = createKeyDownEvent(ENTER_KEY)
     const nextEvent = createKeyDownEvent(NEXT_KEY)
+    const exitEvent = createKeyDownEvent(ENTER_KEY)
 
     await act(async () => {
-      result.current.containerProps.onKeyDown(enterEvent)
+      result.current.getElementBindings(0).onFocus()
     })
     await act(async () => {
       result.current.containerProps.onKeyDown(nextEvent)
     })
+    await act(async () => {
+      result.current.containerProps.onKeyDown(exitEvent)
+    })
 
-    expect(enterEvent.stopPropagation).toHaveBeenCalledTimes(1)
     expect(nextEvent.stopPropagation).toHaveBeenCalledTimes(1)
+    expect(exitEvent.stopPropagation).toHaveBeenCalledTimes(1)
   })
 
   test('does not swallow an arrow before entry', async () => {
@@ -331,5 +354,52 @@ describe('useListFocusNavigation', () => {
     })
 
     expect(result.current.getElementBindings(0).highlighted).toBe(false)
+  })
+
+  test('drops the highlight in pointer modality while the rove stays put', async () => {
+    const { ctx, result } = await renderNavigation()
+
+    await act(async () => {
+      result.current.getElementBindings(0).onFocus()
+    })
+    await act(async () => {
+      isKeyboardFocusAtom(ctx, false)
+    })
+
+    expect(result.current.getElementBindings(0)).toMatchObject({
+      highlighted: false,
+      tabIndex: 0,
+    })
+    expect(ctx.get(result.current.model.focusedIndexAtom)).toBe(0)
+  })
+
+  test('paints the highlight again once the keyboard takes over', async () => {
+    const { ctx, result } = await renderNavigation()
+
+    await act(async () => {
+      result.current.getElementBindings(0).onFocus()
+    })
+    await act(async () => {
+      isKeyboardFocusAtom(ctx, false)
+    })
+    await act(async () => {
+      isKeyboardFocusAtom(ctx, true)
+    })
+
+    expect(result.current.getElementBindings(0).highlighted).toBe(true)
+  })
+
+  test('keeps the native highlight regardless of the pointer modality', async () => {
+    restorePlatform?.restore()
+    const { ctx, result } = await renderNavigation()
+
+    await act(async () => {
+      isKeyboardFocusAtom(ctx, false)
+    })
+    await act(async () => {
+      result.current.getElementBindings(0).onFocus()
+    })
+
+    expect(result.current.getElementBindings(0).highlighted).toBe(true)
   })
 })

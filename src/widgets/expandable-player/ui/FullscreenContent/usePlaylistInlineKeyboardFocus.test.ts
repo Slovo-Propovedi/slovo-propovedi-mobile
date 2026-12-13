@@ -62,12 +62,12 @@ describe('usePlaylistInlineKeyboardFocus', () => {
       expect(result.current.getRowFocus(1)?.tabIndex).toBe(-1)
     })
 
-    test('Tab enters the queue without a scroll jump', async () => {
+    test('entry focus enters the queue without a scroll jump', async () => {
       const listRef = createListRef()
       const { result } = await renderFocus({ listRef })
 
       await act(async () => {
-        result.current.containerProps.onKeyDown(createKeyDownEvent(TAB_KEY))
+        result.current.getRowFocus(0)?.onFocus?.()
       })
 
       expect(result.current.getRowFocus(0)).toMatchObject({ highlighted: true, tabIndex: 0 })
@@ -91,7 +91,7 @@ describe('usePlaylistInlineKeyboardFocus', () => {
       const { result } = await renderFocus({ listRef })
 
       await act(async () => {
-        result.current.containerProps.onKeyDown(createKeyDownEvent(TAB_KEY))
+        result.current.getRowFocus(0)?.onFocus?.()
       })
       await act(async () => {
         result.current.containerProps.onKeyDown(createKeyDownEvent(NEXT_KEY))
@@ -121,7 +121,7 @@ describe('usePlaylistInlineKeyboardFocus', () => {
       const { result } = await renderFocus()
 
       await act(async () => {
-        result.current.containerProps.onKeyDown(createKeyDownEvent(TAB_KEY))
+        result.current.getRowFocus(0)?.onFocus?.()
       })
       await act(async () => {
         result.current.containerProps.onKeyDown(createKeyDownEvent(TAB_KEY))
@@ -136,7 +136,7 @@ describe('usePlaylistInlineKeyboardFocus', () => {
       const { result } = await renderFocus({ isUserScrolling: () => true, listRef })
 
       await act(async () => {
-        result.current.containerProps.onKeyDown(createKeyDownEvent(TAB_KEY))
+        result.current.getRowFocus(0)?.onFocus?.()
       })
       await act(async () => {
         result.current.containerProps.onKeyDown(createKeyDownEvent(NEXT_KEY))
@@ -164,7 +164,7 @@ describe('usePlaylistInlineKeyboardFocus', () => {
       const { result } = await renderFocus({ listRef })
 
       await act(async () => {
-        result.current.containerProps.onKeyDown(createKeyDownEvent(TAB_KEY))
+        result.current.getRowFocus(0)?.onFocus?.()
       })
       await act(async () => {
         result.current.containerProps.onKeyDown(createKeyDownEvent(NEXT_KEY))

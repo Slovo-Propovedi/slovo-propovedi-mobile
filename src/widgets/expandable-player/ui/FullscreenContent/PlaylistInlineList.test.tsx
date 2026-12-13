@@ -318,10 +318,10 @@ describe('<PlaylistInlineList> keyboard focus (web)', () => {
     expect(getRow(1).props.tabIndex).toBe(-1)
   })
 
-  test('Tab enters the queue without a scroll jump', async () => {
-    const { getRow, pressKey } = await renderRows()
+  test('entry focus enters the queue without a scroll jump', async () => {
+    const { focusRow, getRow } = await renderRows()
 
-    await pressKey('Tab')
+    await focusRow(0)
 
     expect(getRow(0).props.tabIndex).toBe(0)
     expect(isHighlighted(getRow(0))).toBe(true)
@@ -329,9 +329,9 @@ describe('<PlaylistInlineList> keyboard focus (web)', () => {
   })
 
   test('arrows rove through rows and menus in the data index space', async () => {
-    const { getByTestId, getRow, pressKey } = await renderRows()
+    const { focusRow, getByTestId, getRow, pressKey } = await renderRows()
 
-    await pressKey('Tab')
+    await focusRow(0)
     await pressKey('ArrowDown')
 
     // Queue row 0 is data cell 1: the sticky header item is accounted for.
@@ -365,9 +365,9 @@ describe('<PlaylistInlineList> keyboard focus (web)', () => {
   })
 
   test('Tab while entered hands the queue back to the page', async () => {
-    const { getRow, pressKey } = await renderRows()
+    const { focusRow, getRow, pressKey } = await renderRows()
 
-    await pressKey('Tab')
+    await focusRow(0)
     await pressKey('ArrowDown')
     await pressKey('Tab')
 

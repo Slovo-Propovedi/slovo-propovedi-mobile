@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Navigation apps such as Yandex Navigator no longer pause the sermon in any of their settings: duck and transient focus requests are ignored, while calls and alarms still pause playback and resume it automatically afterward; another media app now pauses the sermon without auto-resume, so playback stops until you press Play again (on Android older than 8 a transient loss still pauses and resumes as before)
 - On web, Enter now activates the focused list row instead of doing nothing
 - On web, focus indicators (the slider ring and the list-row tint) now appear only during keyboard navigation; clicking with the mouse focuses the element without painting them
+- On web, Tab through the playlist header controls no longer highlights the first list row
 
 ## [0.39.0] - 2026-12-12
 

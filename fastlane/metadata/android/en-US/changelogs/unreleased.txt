@@ -1,9 +1,10 @@
 Duration label toggles the remaining time
 
-Navigation/duck focus no longer pauses; calls and alarms resume, music pauses without resume
-D-pad/keyboard slides cards with web-like dead-zone scrolling
-Focus rings/tints show only for keyboard navigation, not clicks
+Navigation/duck focus no longer pauses; calls and alarms resume, music does not
+D-pad/keyboard slides cards like the web
+Focus rings/tints only for keyboard navigation, not clicks
+Header Tab no longer highlights the first list row
 
-- Keyboard/D-pad lists: Tab, arrows, Enter/OK
-- Android TV: leanback launcher, key hints, D-pad lists
+- Keyboard/D-pad lists: Tab, arrows, Enter
+- Android TV: launcher, D-pad lists
 - Web: Enter opens focused rows

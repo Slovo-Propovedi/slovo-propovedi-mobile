@@ -13,7 +13,6 @@ jest.mock('../tv/isDpadNavigationPlatform', () => ({
 
 const ROWS = 2
 const ELEMENT_COUNT = ROWS * 2
-const TAB_KEY = 'Tab'
 const NEXT_KEY = 'ArrowDown'
 const PREVIOUS_KEY = 'ArrowUp'
 
@@ -80,11 +79,11 @@ describe('useListFocusRows', () => {
       expect(result.current.getRowFocus(1)?.tabIndex).toBe(-1)
     })
 
-    test('Tab enters the list onto the first row', async () => {
+    test('entry focus enters the list onto the first row', async () => {
       const { result } = await renderRows()
 
       await act(async () => {
-        result.current.containerProps.onKeyDown(createKeyDownEvent(TAB_KEY))
+        result.current.getRowFocus(0)?.onFocus?.()
       })
 
       expect(result.current.getRowFocus(0)).toMatchObject({ highlighted: true, tabIndex: 0 })
@@ -102,7 +101,7 @@ describe('useListFocusRows', () => {
       assignNode(result.current.getRowFocus(1)?.rowRef, row1)
 
       await act(async () => {
-        result.current.containerProps.onKeyDown(createKeyDownEvent(TAB_KEY))
+        result.current.getRowFocus(0)?.onFocus?.()
       })
 
       // Entry leaves the browser's native focus alone: no follow, no jump.
@@ -174,7 +173,7 @@ describe('useListFocusRows', () => {
       const { ctx, result } = await renderRows({ listRef })
 
       await act(async () => {
-        result.current.containerProps.onKeyDown(createKeyDownEvent(TAB_KEY))
+        result.current.getRowFocus(0)?.onFocus?.()
       })
       await act(async () => {
         result.current.containerProps.onKeyDown(createKeyDownEvent(NEXT_KEY))
@@ -209,7 +208,7 @@ describe('useListFocusRows', () => {
       assignNode(result.current.getRowFocus(0)?.menuRef, menu0)
 
       await act(async () => {
-        result.current.containerProps.onKeyDown(createKeyDownEvent(TAB_KEY))
+        result.current.getRowFocus(0)?.onFocus?.()
       })
       isUserScrolling = true
       await act(async () => {
@@ -226,7 +225,7 @@ describe('useListFocusRows', () => {
       const { result } = await renderRows({ listRef, rowIndexOffset: 1 })
 
       await act(async () => {
-        result.current.containerProps.onKeyDown(createKeyDownEvent(TAB_KEY))
+        result.current.getRowFocus(0)?.onFocus?.()
       })
       await act(async () => {
         result.current.containerProps.onKeyDown(createKeyDownEvent(NEXT_KEY))
@@ -277,7 +276,7 @@ describe('useListFocusRows', () => {
       expect(result.current.getRowFocus(0)?.menuRef).toBeUndefined()
 
       await act(async () => {
-        result.current.containerProps.onKeyDown(createKeyDownEvent(TAB_KEY))
+        result.current.getRowFocus(0)?.onFocus?.()
       })
       await act(async () => {
         result.current.containerProps.onKeyDown(createKeyDownEvent(NEXT_KEY))
