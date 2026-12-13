@@ -1,9 +1,11 @@
 import { StyleSheet, View } from 'react-native'
+import { useTheme } from '../../theme/ThemeContext/useTheme'
 import { RADIUSES } from '../../theme/themed'
 import { TouchableButton } from '../../touchable-button/TouchableButton'
 import { useSliderLayoutBase } from '../lib/useSliderLayoutBase'
 import { SliderItemText } from '../slider-item-text/slider-item-text'
 import { getSliderCardLayout, getSliderLayoutViewport } from '../slider-layout.lib'
+import { getSliderItemPressableStyle } from '../slider.styles'
 import { SliderItemSkeleton } from './skeleton'
 import { SliderItemArtwork } from './slider-item-artwork'
 import { getSliderItemImageHeight, getTitleFontSize } from './slider-item.lib'
@@ -20,6 +22,7 @@ export const SliderItem = ({
   imageHeight,
   imageWidth,
   isDescriptionTitleOnSlideLarge,
+  itemRef,
   onLongPress,
   onPress,
   size = SliderItemSize.Small,
@@ -31,6 +34,7 @@ export const SliderItem = ({
   transform,
   whereIsSlideTitleLocated = WhereIsSlideTitleLocated.Under,
 }: SliderItemProps) => {
+  const { currentTheme } = useTheme()
   const baseWidth = useSliderLayoutBase()
   const conditionSize =
     cardWidth ?? getSliderCardLayout(size, getSliderLayoutViewport(baseWidth)).cardWidth
@@ -45,11 +49,13 @@ export const SliderItem = ({
 
   return (
     <TouchableButton
+      ref={itemRef}
       testID={testID}
       onPress={onPress}
       tabIndex={tabIndex}
       activeOpacity={0.8}
       onLongPress={onLongPress}
+      style={getSliderItemPressableStyle(currentTheme)}
     >
       <View style={[styles.component, { borderRadius: radius, width: conditionSize }, style]}>
         <SliderItemArtwork

@@ -1,18 +1,13 @@
-import { type RefObject } from 'react'
-import { type SliderStepDirection } from './webSliderFling'
-
-// Imperative handle the slider root uses for ArrowLeft/ArrowRight:
-// returns whether the step was taken (false at the end of the run).
-export type GlideByStep = (direction: SliderStepDirection) => boolean
+// Glides to the snap offset of one column; false before the offsets are
+// measured or when the index is out of range.
+export type GlideToOffset = (columnIndex: number) => boolean
 
 export interface ScrollableSlider {
   getScrollableNode?: () => HTMLElement | null
 }
 
-export type SliderGlideStepRef = RefObject<GlideByStep | null>
-
 export interface SliderScroll {
-  glideByStep: GlideByStep
+  glideToOffset: GlideToOffset
   onScroll: ((event: SliderScrollEvent) => void) | undefined
   scrollRef: (instance: unknown) => void
 }

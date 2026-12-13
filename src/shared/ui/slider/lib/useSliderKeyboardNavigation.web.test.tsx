@@ -1,83 +1,158 @@
 import { renderHook } from '@testing-library/react-native'
-import { createKeyDownEvent } from '../../../lib/testing'
-import { type GlideByStep } from './sliderScroll.types'
+import { createKeyEvent } from '../../../lib/testing'
+import { type SliderFocusHandle } from './sliderFocus.types'
 import { useSliderKeyboardNavigation } from './useSliderKeyboardNavigation.web'
 
+const SLIDE_NODE = { name: 'slide' }
+
+const createHandle = (
+  currentIndex: number,
+  overrides: Partial<SliderFocusHandle> = {},
+): SliderFocusHandle => ({
+  columnCount: 3,
+  findItemIndex: target => (target === SLIDE_NODE ? currentIndex : null),
+  focusItem: jest.fn(),
+  itemCount: 3,
+  rows: 1,
+  ...overrides,
+})
+
 const renderNavigation = async ({
-  glideByStep = jest.fn<boolean, [string]>(() => true),
+  currentIndex = 0,
+  handle,
   isSuspended = false,
 }: {
-  glideByStep?: GlideByStep
+  currentIndex?: number
+  handle?: SliderFocusHandle
   isSuspended?: boolean
 } = {}) => {
-  const glideByStepRef = { current: glideByStep }
+  const sliderHandle = handle ?? createHandle(currentIndex)
+  const focusHandleRef = { current: sliderHandle }
   const { result } = await renderHook(() =>
-    useSliderKeyboardNavigation({ glideByStepRef, isSuspended }),
+    useSliderKeyboardNavigation({ focusHandleRef, isSuspended }),
   )
 
-  return { glideByStep, onKeyDown: result.current.onKeyDown }
+  return { handle: sliderHandle, onKeyDown: result.current.onKeyDown }
 }
 
+const arrow = (key: string) => createKeyEvent({ key, target: SLIDE_NODE })
+
 describe('useSliderKeyboardNavigation (web)', () => {
-  test('glides to the next snap offset on ArrowRight', async () => {
-    const { glideByStep, onKeyDown } = await renderNavigation()
-    const event = createKeyDownEvent('ArrowRight')
+  test('moves focus to the next slide on ArrowRight', async () => {
+    const { handle, onKeyDown } = await renderNavigation()
+    const event = arrow('ArrowRight')
 
     onKeyDown?.(event)
 
-    expect(glideByStep).toHaveBeenCalledWith('next')
+    expect(handle.focusItem).toHaveBeenCalledWith(1)
     expect(event.preventDefault).toHaveBeenCalledTimes(1)
     expect(event.stopPropagation).toHaveBeenCalledTimes(1)
   })
 
-  test('glides to the previous snap offset on ArrowLeft', async () => {
-    const { glideByStep, onKeyDown } = await renderNavigation()
-    const event = createKeyDownEvent('ArrowLeft')
+  test('moves focus to the previous slide on ArrowLeft', async () => {
+    const { handle, onKeyDown } = await renderNavigation({ currentIndex: 1 })
+    const event = arrow('ArrowLeft')
 
     onKeyDown?.(event)
 
-    expect(glideByStep).toHaveBeenCalledWith('previous')
+    expect(handle.focusItem).toHaveBeenCalledWith(0)
     expect(event.preventDefault).toHaveBeenCalledTimes(1)
     expect(event.stopPropagation).toHaveBeenCalledTimes(1)
+  })
+
+  test('does not move down from the bottom row of a column', async () => {
+    const handle = createHandle(0, { columnCount: 2, itemCount: 4, rows: 2 })
+    const { onKeyDown } = await renderNavigation({ handle })
+    const event = arrow('ArrowDown')
+
+    onKeyDown?.(event)
+
+    expect(handle.focusItem).not.toHaveBeenCalled()
+    expect(event.preventDefault).not.toHaveBeenCalled()
+  })
+
+  test('moves down within a multi-row column', async () => {
+    // column-reverse: local index 1 sits above local index 0.
+    const handle = createHandle(1, { columnCount: 2, itemCount: 4, rows: 2 })
+    const { onKeyDown } = await renderNavigation({ handle })
+    const event = arrow('ArrowDown')
+
+    onKeyDown?.(event)
+
+    expect(handle.focusItem).toHaveBeenCalledWith(0)
+    expect(event.preventDefault).toHaveBeenCalledTimes(1)
+  })
+
+  test('moves up within a multi-row column', async () => {
+    const handle = createHandle(0, { columnCount: 2, itemCount: 4, rows: 2 })
+    const { onKeyDown } = await renderNavigation({ handle })
+    const event = arrow('ArrowUp')
+
+    onKeyDown?.(event)
+
+    expect(handle.focusItem).toHaveBeenCalledWith(1)
+    expect(event.preventDefault).toHaveBeenCalledTimes(1)
   })
 
   test('leaves a key at the end of the run to the page', async () => {
-    const glideByStep = jest.fn((_direction: string) => false)
-    const { onKeyDown } = await renderNavigation({ glideByStep })
-    const event = createKeyDownEvent('ArrowLeft')
+    const { handle, onKeyDown } = await renderNavigation({ currentIndex: 2 })
+    const event = arrow('ArrowRight')
 
     onKeyDown?.(event)
 
-    expect(glideByStep).toHaveBeenCalledWith('previous')
+    expect(handle.focusItem).not.toHaveBeenCalled()
     expect(event.preventDefault).not.toHaveBeenCalled()
     expect(event.stopPropagation).not.toHaveBeenCalled()
   })
 
-  test('ignores keys it does not own', async () => {
-    const { glideByStep, onKeyDown } = await renderNavigation()
-    const event = createKeyDownEvent('ArrowUp')
+  test('leaves a key pressed outside a slide unhandled', async () => {
+    const handle = createHandle(0)
+    const { onKeyDown } = await renderNavigation({ handle })
+    const event = createKeyEvent({ key: 'ArrowRight', target: { name: 'body' } })
 
     onKeyDown?.(event)
 
-    expect(glideByStep).not.toHaveBeenCalled()
+    expect(handle.focusItem).not.toHaveBeenCalled()
+    expect(event.preventDefault).not.toHaveBeenCalled()
+  })
+
+  test('ignores keys it does not own', async () => {
+    const { handle, onKeyDown } = await renderNavigation()
+    const event = arrow('Enter')
+
+    onKeyDown?.(event)
+
+    expect(handle.focusItem).not.toHaveBeenCalled()
     expect(event.preventDefault).not.toHaveBeenCalled()
   })
 
   test('stays inert while the expanded player owns the keyboard', async () => {
-    const { glideByStep, onKeyDown } = await renderNavigation({ isSuspended: true })
-    const event = createKeyDownEvent('ArrowRight')
+    const { handle, onKeyDown } = await renderNavigation({ isSuspended: true })
+    const event = arrow('ArrowRight')
 
     onKeyDown?.(event)
 
-    expect(glideByStep).not.toHaveBeenCalled()
+    expect(handle.focusItem).not.toHaveBeenCalled()
     expect(event.preventDefault).not.toHaveBeenCalled()
     expect(event.stopPropagation).not.toHaveBeenCalled()
   })
 
+  test('stays inert before the list publishes its handle', async () => {
+    const focusHandleRef = { current: null }
+    const { result } = await renderHook(() =>
+      useSliderKeyboardNavigation({ focusHandleRef, isSuspended: false }),
+    )
+    const event = arrow('ArrowRight')
+
+    result.current.onKeyDown?.(event)
+
+    expect(event.preventDefault).not.toHaveBeenCalled()
+  })
+
   test('ignores a foreign event that has no key', async () => {
-    const { glideByStep, onKeyDown } = await renderNavigation()
+    const { handle, onKeyDown } = await renderNavigation()
 
     expect(() => onKeyDown?.(null)).not.toThrow()
-    expect(glideByStep).not.toHaveBeenCalled()
+    expect(handle.focusItem).not.toHaveBeenCalled()
   })
 })

@@ -2,13 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Platform } from 'react-native'
 import { useDebounce } from '../../../lib/hooks/useDebounce'
 import {
-  type GlideByStep,
+  type GlideToOffset,
   type ScrollableSlider,
   type SliderScroll,
   type SliderScrollEvent,
 } from './sliderScroll.types'
 import { getGlideDurationMs, type ScrollGlide, startScrollGlide } from './webScrollGlide'
-import { findNearestOffset, findStepOffset, type SliderStepDirection } from './webSliderFling'
+import { findNearestOffset } from './webSliderFling'
 import { attachSliderTouch } from './webSliderTouch'
 
 const SNAP_DELAY_MS = 160
@@ -17,7 +17,7 @@ const SNAP_EPSILON_PX = 1
 
 const noop = () => {}
 
-const neverGlides: GlideByStep = () => false
+const neverGlides: GlideToOffset = () => false
 
 const isScrollableSlider = (instance: unknown): instance is ScrollableSlider =>
   typeof instance === 'object' && instance !== null && 'getScrollableNode' in instance
@@ -74,14 +74,14 @@ export const useWebSliderScroll = (snapOffsets: number[], maxTravelPx: number): 
     [glideTo],
   )
 
-  // One arrow-key step rides the same glide as a finger fling, so a key press
-  // and the debounced quiet snap never drive the offset at the same time.
-  const glideByStep = useCallback(
-    (direction: SliderStepDirection): boolean => {
+  // A slide gaining focus rides the same glide as a finger fling, so focus
+  // roving and the debounced quiet snap never drive the offset at the same time.
+  const glideToOffset = useCallback(
+    (columnIndex: number): boolean => {
       const targetNode = nodeRef.current
       if (!targetNode) return false
-      const target = findStepOffset(targetNode.scrollLeft, offsetsRef.current, direction)
-      if (target === null) return false
+      const target = offsetsRef.current[columnIndex]
+      if (target === undefined) return false
       snapQuietly.clear()
       glideTo(targetNode.scrollLeft, target)
 
@@ -117,7 +117,7 @@ export const useWebSliderScroll = (snapOffsets: number[], maxTravelPx: number): 
 
   // Native FlatList owns snapping (snapToOffsets); the JS physics is web-only.
   if (Platform.OS !== 'web')
-    return { glideByStep: neverGlides, onScroll: undefined, scrollRef: noop }
+    return { glideToOffset: neverGlides, onScroll: undefined, scrollRef: noop }
 
-  return { glideByStep, onScroll, scrollRef }
+  return { glideToOffset, onScroll, scrollRef }
 }

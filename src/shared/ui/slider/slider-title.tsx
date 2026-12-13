@@ -2,7 +2,7 @@ import { Entypo } from '@expo/vector-icons'
 import { type GestureResponderEvent, Text } from 'react-native'
 import { PressableButton } from '../pressable-button/PressableButton'
 import { useTheme } from '../theme/ThemeContext/useTheme'
-import { createSliderStyles as styles } from './slider.styles'
+import { getSliderTitlePressableStyle, createSliderStyles as styles } from './slider.styles'
 
 // Неразрывный пробел перед стрелкой: заголовок переносится на несколько строк,
 // но стрелка всегда приклеена к последнему слову и не уезжает на отдельную строку.
@@ -24,7 +24,11 @@ export const SliderTitle = ({
   const sliderStyles = styles(currentTheme)
 
   return (
-    <PressableButton onPress={onPress} accessibilityLabel={title}>
+    <PressableButton
+      onPress={onPress}
+      accessibilityLabel={title}
+      style={getSliderTitlePressableStyle(currentTheme)}
+    >
       <Text testID='title' style={[sliderStyles.title, { fontSize }]}>
         {title}
         {INLINE_ARROW_GAP}

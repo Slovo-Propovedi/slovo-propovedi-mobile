@@ -3,7 +3,7 @@ import { useSliderKeyboardNavigation } from './useSliderKeyboardNavigation.nativ
 describe('useSliderKeyboardNavigation (native)', () => {
   test('claims no keydown props', () => {
     const props = useSliderKeyboardNavigation({
-      glideByStepRef: { current: null },
+      focusHandleRef: { current: null },
       isSuspended: false,
     })
 

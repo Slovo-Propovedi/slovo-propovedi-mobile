@@ -1,5 +1,6 @@
 import { type GestureResponderEvent, Platform, StyleSheet, View } from 'react-native'
 import { INDENTS } from '../theme/themed'
+import { type SliderItemRefGetter } from './lib/sliderFocus.types'
 import { SliderItem } from './slider-item/slider-item'
 import {
   type SliderItemsElement,
@@ -20,6 +21,8 @@ interface SliderColumnProps<D extends object> {
   /** Global index of this column's first item (columnIndex × itemsRows). */
   columnStartIndex: number
   descriptionBackgroundStyle?: SliderItemTextBackgroundStyle
+  /** Web focus roving: per-slide host-element registration. */
+  getItemRef?: SliderItemRefGetter
   isDescriptionTitleOnSlideLarge?: boolean
   itemsSize: SliderItemSize
   onPressItem?: (data: D, event: GestureResponderEvent) => void
@@ -42,6 +45,7 @@ export const SliderColumn = <D extends object>({
   column,
   columnStartIndex,
   descriptionBackgroundStyle,
+  getItemRef,
   isDescriptionTitleOnSlideLarge,
   itemsSize,
   onPressItem,
@@ -73,6 +77,7 @@ export const SliderColumn = <D extends object>({
             titleTextAlign={titleTextAlign}
             onPress={event => onPressItem?.(data, event)}
             whereIsSlideTitleLocated={whereIsSlideTitleLocated}
+            itemRef={getItemRef?.(columnStartIndex + itemIndex)}
             descriptionBackgroundStyle={descriptionBackgroundStyle}
             tabIndex={getItemTabIndex(columnStartIndex + itemIndex)}
             isDescriptionTitleOnSlideLarge={isDescriptionTitleOnSlideLarge}

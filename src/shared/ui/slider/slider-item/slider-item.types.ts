@@ -41,6 +41,8 @@ export interface SliderItemProps {
   /** Ширина оригинала: аспект декодирования заглушки. */
   imageWidth?: null | number
   isDescriptionTitleOnSlideLarge?: boolean
+  /** Web focus roving: the slider list registers this slide's host element. */
+  itemRef?: (instance: unknown) => void
   onLongPress?: (event: GestureResponderEvent) => void
   onPress?: (event: GestureResponderEvent) => void
   size?: SliderItemSize

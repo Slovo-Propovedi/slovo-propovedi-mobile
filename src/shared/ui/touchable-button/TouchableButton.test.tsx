@@ -44,6 +44,35 @@ describe('<TouchableButton>', () => {
     expect(screen.getByRole('button', { name: 'tap' })).toBeTruthy()
   })
 
+  test('style function receives the focus state', async () => {
+    const styleFn = jest.fn(() => ({ backgroundColor: 'red' }))
+    await render(
+      <TouchableButton style={styleFn} onPress={jest.fn()}>
+        <Text>tap</Text>
+      </TouchableButton>,
+    )
+    const button = screen.getByRole('button', { name: 'tap' })
+
+    await fireEvent(button, 'focus')
+    expect(styleFn).toHaveBeenLastCalledWith({ focused: true, pressed: false })
+
+    await fireEvent(button, 'blur')
+    expect(styleFn).toHaveBeenLastCalledWith({ focused: false, pressed: false })
+  })
+
+  test('style function receives the pressed state', async () => {
+    const styleFn = jest.fn(() => ({ backgroundColor: 'red' }))
+    await render(
+      <TouchableButton style={styleFn} onPress={jest.fn()}>
+        <Text>tap</Text>
+      </TouchableButton>,
+    )
+
+    await pressGestureGrant(screen.getByRole('button', { name: 'tap' }))
+
+    expect(styleFn).toHaveBeenLastCalledWith({ focused: false, pressed: true })
+  })
+
   test('accepts an explicit role override', async () => {
     await render(
       <TouchableButton onPress={jest.fn()} accessibilityRole='link'>

@@ -1,5 +1,6 @@
 import { Platform } from 'react-native'
 import { renderWithProviders } from '../../mocks/renderWithProviders'
+import { type SliderItemRefGetter } from './lib/sliderFocus.types'
 import { SliderColumn } from './slider-column'
 import { type SliderItemsElement, SliderItemSize } from './slider-item/slider-item.types'
 
@@ -8,7 +9,7 @@ import { type SliderItemsElement, SliderItemSize } from './slider-item/slider-it
 const mockSliderItem = jest.fn()
 
 jest.mock('./slider-item/slider-item', () => ({
-  SliderItem: (props: { tabIndex?: number }) => {
+  SliderItem: (props: { itemRef?: unknown; tabIndex?: number }) => {
     mockSliderItem(props)
 
     return null
@@ -20,12 +21,13 @@ const column: SliderItemsElement<{ id: number }>[] = [
   { artwork: null, data: { id: 2 } },
 ]
 
-const renderColumn = (columnStartIndex: number) =>
+const renderColumn = (columnStartIndex: number, getItemRef?: SliderItemRefGetter) =>
   renderWithProviders(
     <SliderColumn
       column={column}
       cardWidth={100}
       cellWidth={100}
+      getItemRef={getItemRef}
       itemsSize={SliderItemSize.Small}
       columnStartIndex={columnStartIndex}
     />,
@@ -62,5 +64,17 @@ describe('<SliderColumn/> web tab order', () => {
     await renderColumn(0)
 
     expect(receivedTabIndexes()).toEqual([undefined, undefined])
+  })
+
+  test('threads a per-slide registration callback by global index', async () => {
+    jest.replaceProperty(Platform, 'OS', 'web')
+    const getItemRef = jest.fn<() => void, []>(() => jest.fn())
+
+    await renderColumn(2, getItemRef)
+
+    expect(getItemRef).toHaveBeenCalledWith(2)
+    expect(getItemRef).toHaveBeenCalledWith(3)
+    const receivedRefs = mockSliderItem.mock.calls.map(([props]) => props.itemRef)
+    expect(receivedRefs.every(ref => typeof ref === 'function')).toBe(true)
   })
 })

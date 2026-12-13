@@ -1,9 +1,8 @@
-import { type RefObject } from 'react'
-import { type GlideByStep } from './sliderScroll.types'
+import { type SliderFocusHandleRef } from './sliderFocus.types'
 
 export interface SliderKeyboardNavigationOptions {
-  /** Step handle published by the slider list; null until its snap offsets exist. */
-  glideByStepRef: RefObject<GlideByStep | null>
+  /** Focus-roving handle published by the slider list; null until it mounts. */
+  focusHandleRef: SliderFocusHandleRef
   /** Another surface (the expanded player) owns the arrow keys. */
   isSuspended: boolean
 }

@@ -2,7 +2,7 @@ import { type ReactElement, useRef } from 'react'
 import { type GestureResponderEvent, type StyleProp, View, type ViewStyle } from 'react-native'
 import { useTheme } from '../theme/ThemeContext/useTheme'
 import { FONT_SIZES } from '../theme/themed'
-import { type GlideByStep } from './lib/sliderScroll.types'
+import { type SliderFocusHandle } from './lib/sliderFocus.types'
 import { useMouseDragScroll } from './lib/useMouseDragScroll'
 import { useSliderKeyboardNavigation } from './lib/useSliderKeyboardNavigation'
 import { SliderFlatList } from './slider-flat-list'
@@ -64,11 +64,11 @@ export const Slider = <D extends object>({
   const { currentTheme } = useTheme()
   const sliderStyles = styles(currentTheme)
   const wrapperRef = useMouseDragScroll()
-  const glideByStepRef = useRef<GlideByStep | null>(null)
-  // The list owns the step engine; the root only routes keys to it, so arrow
+  const focusHandleRef = useRef<null | SliderFocusHandle>(null)
+  // The list owns the focus engine; the root only routes keys to it, so arrow
   // keys keep working while any slide (not the list itself) holds focus.
   const keyboardNavigation = useSliderKeyboardNavigation({
-    glideByStepRef,
+    focusHandleRef,
     isSuspended: isKeyboardNavigationSuspended,
   })
 
@@ -87,7 +87,7 @@ export const Slider = <D extends object>({
           transform={transform}
           onPressItem={onPressItem}
           borderRadius={borderRadius}
-          glideByStepRef={glideByStepRef}
+          focusHandleRef={focusHandleRef}
           titleTextAlign={titleTextAlign}
           whereIsSlideTitleLocated={whereIsSlideTitleLocated}
           descriptionBackgroundStyle={descriptionBackgroundStyle}

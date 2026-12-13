@@ -473,78 +473,78 @@ describe('useWebSliderScroll', () => {
     expect(tapClick.preventDefault).not.toHaveBeenCalled()
   })
 
-  test('steps one snap offset forward from rest', async () => {
+  test('glides to the snap offset of the requested column', async () => {
     const getScroll = await renderSliderScroll([0, 100, 200], 120)
     const node = createFakeNode()
     await attachNode(getScroll, node)
 
     await act(async () => {
-      expect(getScroll().glideByStep('next')).toBe(true)
+      expect(getScroll().glideToOffset(1)).toBe(true)
     })
     runAllFrames()
 
     expect(node.scrollLeft).toBe(100)
   })
 
-  test('steps one snap offset back', async () => {
+  test('glides back to an earlier column', async () => {
     const getScroll = await renderSliderScroll([0, 100, 200], 120)
     const node = createFakeNode()
     node.scrollLeft = 200
     await attachNode(getScroll, node)
 
     await act(async () => {
-      expect(getScroll().glideByStep('previous')).toBe(true)
+      expect(getScroll().glideToOffset(1)).toBe(true)
     })
     runAllFrames()
 
     expect(node.scrollLeft).toBe(100)
   })
 
-  test('steps from a mid-run position to the neighbouring offsets', async () => {
+  test('glides from a mid-run position to the requested offset', async () => {
     const getScroll = await renderSliderScroll([0, 100, 200], 120)
     const node = createFakeNode()
     node.scrollLeft = 40
     await attachNode(getScroll, node)
 
     await act(async () => {
-      getScroll().glideByStep('next')
+      getScroll().glideToOffset(2)
     })
     runAllFrames()
-    expect(node.scrollLeft).toBe(100)
+    expect(node.scrollLeft).toBe(200)
 
     node.scrollLeft = 40
     await act(async () => {
-      getScroll().glideByStep('previous')
+      getScroll().glideToOffset(0)
     })
     runAllFrames()
     expect(node.scrollLeft).toBe(0)
   })
 
-  test('does not step past the first offset', async () => {
+  test('does not glide to an offset that does not exist', async () => {
     const getScroll = await renderSliderScroll([0, 100, 200], 120)
     const node = createFakeNode()
     await attachNode(getScroll, node)
 
     await act(async () => {
-      expect(getScroll().glideByStep('previous')).toBe(false)
+      expect(getScroll().glideToOffset(5)).toBe(false)
     })
 
     expect(frames).toHaveLength(0)
   })
 
-  test('does not step while the snap offsets are not measured', async () => {
+  test('does not glide while the snap offsets are not measured', async () => {
     const getScroll = await renderSliderScroll([], 120)
     const node = createFakeNode()
     await attachNode(getScroll, node)
 
     await act(async () => {
-      expect(getScroll().glideByStep('next')).toBe(false)
+      expect(getScroll().glideToOffset(0)).toBe(false)
     })
 
     expect(frames).toHaveLength(0)
   })
 
-  test('a key step cancels the pending quiet snap', async () => {
+  test('a focus-driven glide cancels the pending quiet snap', async () => {
     const getScroll = await renderSliderScroll([0, 100, 200], 120)
     const node = createFakeNode()
     await attachNode(getScroll, node)
@@ -557,7 +557,7 @@ describe('useWebSliderScroll', () => {
       jest.advanceTimersByTime(100)
     })
     await act(async () => {
-      getScroll().glideByStep('next')
+      getScroll().glideToOffset(1)
     })
     const scheduledFrames = frames.length
 
@@ -565,7 +565,7 @@ describe('useWebSliderScroll', () => {
       jest.advanceTimersByTime(200)
     })
 
-    // The cleared debounce schedules no second glide on top of the key step.
+    // The cleared debounce schedules no second glide on top of the focus glide.
     expect(frames).toHaveLength(scheduledFrames)
   })
 })

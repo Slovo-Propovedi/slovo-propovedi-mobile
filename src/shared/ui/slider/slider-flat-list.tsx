@@ -1,10 +1,9 @@
 import { useMemo } from 'react'
-import { FlatList, type GestureResponderEvent, Platform, StyleSheet } from 'react-native'
+import { FlatList, type GestureResponderEvent, Platform } from 'react-native'
 import { buildSliderColumns } from './lib/buildSliderColumns'
-import { type SliderGlideStepRef } from './lib/sliderScroll.types'
-import { usePublishGlideStep } from './lib/usePublishGlideStep'
+import { type SliderFocusHandleRef } from './lib/sliderFocus.types'
 import { useSliderLayoutViewport } from './lib/useSliderLayoutViewport'
-import { useWebSliderScroll } from './lib/useWebSliderScroll'
+import { useSliderScroll } from './lib/useSliderScroll'
 import { SliderColumn } from './slider-column'
 import {
   type SliderItemsElement,
@@ -22,14 +21,15 @@ import {
   getSliderContentWidth,
   SLIDER_REST_INSET,
 } from './slider-layout.lib'
+import { sliderTouchArbitration } from './slider.styles'
 
 const MAX_FLING_TRAVEL_VIEWPORT_RATIO = 1.2 // потолок инерции — как decelerationRate='fast' на нативе
 
 interface SliderFlatListProps<D extends object> {
   borderRadius?: boolean
   descriptionBackgroundStyle?: SliderItemTextBackgroundStyle
-  /** Step handle shared with the slider root's ArrowLeft/ArrowRight handler. */
-  glideByStepRef: SliderGlideStepRef
+  /** Focus-roving handle shared with the slider root's arrow-key handler. */
+  focusHandleRef: SliderFocusHandleRef
   isDescriptionTitleOnSlideLarge?: boolean
   items: SliderItemsElement<D>[]
   itemsRows: number
@@ -43,7 +43,7 @@ interface SliderFlatListProps<D extends object> {
 export const SliderFlatList = <D extends object>({
   borderRadius,
   descriptionBackgroundStyle,
-  glideByStepRef,
+  focusHandleRef,
   isDescriptionTitleOnSlideLarge,
   items,
   itemsRows,
@@ -80,8 +80,8 @@ export const SliderFlatList = <D extends object>({
     })
   }, [cardWidth, columnCount, layoutViewport, measuredWidth, stride])
   const maxTravelPx = MAX_FLING_TRAVEL_VIEWPORT_RATIO * (measuredWidth ?? layoutViewport)
-  const { glideByStep, onScroll, scrollRef } = useWebSliderScroll(snapOffsets, maxTravelPx)
-  usePublishGlideStep(glideByStepRef, glideByStep)
+  const focus = { columnCount, focusHandleRef, itemCount: items.length, rows }
+  const { getItemRef, onScroll, scrollRef } = useSliderScroll(snapOffsets, maxTravelPx, focus)
 
   // The last column has no trailing gap, so its width differs from the stride.
   const getColumnWidth = (index: number) => (index === columnCount - 1 ? cardWidth : stride)
@@ -89,7 +89,7 @@ export const SliderFlatList = <D extends object>({
   return (
     <FlatList
       horizontal
-      {...(Platform.OS === 'web' ? { style: styles.touchArbitration } : {})}
+      {...(Platform.OS === 'web' ? { style: sliderTouchArbitration } : {})}
       data={columns}
       windowSize={5}
       ref={scrollRef}
@@ -119,12 +119,10 @@ export const SliderFlatList = <D extends object>({
           cellWidth={getColumnWidth(index)}
           whereIsSlideTitleLocated={whereIsSlideTitleLocated}
           descriptionBackgroundStyle={descriptionBackgroundStyle}
+          getItemRef={Platform.OS === 'web' ? getItemRef : undefined}
           isDescriptionTitleOnSlideLarge={isDescriptionTitleOnSlideLarge}
         />
       )}
     />
   )
 }
-
-// pan-y: горизонталь — JS-скролл слайдера, вертикаль — нативный скролл/PTR.
-const styles = StyleSheet.create({ touchArbitration: { touchAction: 'pan-y' } })

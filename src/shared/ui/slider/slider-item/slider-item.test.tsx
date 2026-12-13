@@ -1,5 +1,5 @@
-import { screen, within } from '@testing-library/react-native'
-import { StyleSheet, Text } from 'react-native'
+import { fireEvent, screen, within } from '@testing-library/react-native'
+import { Platform, StyleSheet, Text } from 'react-native'
 import { APP_ICON_URI as IMAGE_PLACEHOLDER } from '../../../lib/app-icon'
 import { renderWithProviders } from '../../../mocks/renderWithProviders'
 import { FONT_SIZES } from '../../../ui/theme/themed'
@@ -58,6 +58,10 @@ const readCardTitleTextStyle = (title: string) =>
 const iconStub = <Text>icon</Text>
 
 describe('<SliderItem/>', () => {
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
   test('not return null or array, if artwork is valid', async () => {
     await renderWithProviders(<SliderItem testID={sliderItemTestId} artwork={propsStub.artwork} />)
 
@@ -311,5 +315,25 @@ describe('<SliderItem/>', () => {
     )
 
     expect(screen.queryByText(propsStub.description)).toBeNull()
+  })
+
+  test('draws an inset focus ring around the slide itself on web', async () => {
+    jest.replaceProperty(Platform, 'OS', 'web')
+    await renderWithProviders(
+      <SliderItem title='Hello' testID={sliderItemTestId} artwork={propsStub.artwork} />,
+    )
+    const button = screen.getByRole('button')
+    // The pressable hugs the card, so the ring outlines the slide and not the
+    // wider column stride.
+    expect(StyleSheet.flatten(button.props.style)?.alignSelf).toBe('flex-start')
+    expect(StyleSheet.flatten(button.props.style)?.outlineStyle).toBeUndefined()
+
+    await fireEvent(button, 'focus')
+
+    expect(StyleSheet.flatten(button.props.style)).toMatchObject({
+      outlineOffset: -2,
+      outlineStyle: 'solid',
+      outlineWidth: 2,
+    })
   })
 })

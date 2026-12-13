@@ -1,19 +1,23 @@
 import { useCallback } from 'react'
+import { type SliderFocusDirection } from './sliderFocus.types'
+import { getSliderFocusTarget } from './sliderFocusTarget'
 import {
   type SliderKeyboardNavigationOptions,
   type SliderKeyboardNavigationProps,
 } from './useSliderKeyboardNavigation.types'
-import { type SliderStepDirection } from './webSliderFling'
 
-const KEY_STEPS: Record<string, SliderStepDirection> = {
-  ArrowLeft: 'previous',
-  ArrowRight: 'next',
+const KEY_DIRECTIONS: Record<string, SliderFocusDirection> = {
+  ArrowDown: 'down',
+  ArrowLeft: 'left',
+  ArrowRight: 'right',
+  ArrowUp: 'up',
 }
 
 interface SliderKeyEvent {
   key: string
   preventDefault: () => void
   stopPropagation?: () => void
+  target?: unknown
 }
 
 // react-native-web hands the raw DOM KeyboardEvent to View.onKeyDown; parse it
@@ -25,10 +29,10 @@ const isSliderKeyEvent = (event: unknown): event is SliderKeyEvent => {
   return typeof event.key === 'string' && typeof event.preventDefault === 'function'
 }
 
-// Web-only: the slider root consumes ArrowLeft/ArrowRight as one snap step so a
-// focused slide can be browsed with the keyboard.
+// Web-only: the arrows rove real DOM focus across slides (right/left between
+// columns, up/down inside one), and the list glides the target column in.
 export const useSliderKeyboardNavigation = ({
-  glideByStepRef,
+  focusHandleRef,
   isSuspended,
 }: SliderKeyboardNavigationOptions): SliderKeyboardNavigationProps => {
   const onKeyDown = useCallback(
@@ -36,18 +40,30 @@ export const useSliderKeyboardNavigation = ({
       // The expanded player owns the arrows: stay inert and let the event reach it.
       if (isSuspended) return
       if (!isSliderKeyEvent(event)) return
-      const direction = KEY_STEPS[event.key]
+      const direction = KEY_DIRECTIONS[event.key]
       if (direction === undefined) return
-      // The list reports false at the end of the run or before it measured its
-      // snap offsets; the key then belongs to the page, not to the slider.
-      if (!glideByStepRef.current?.(direction)) return
+      const handle = focusHandleRef.current
+      if (!handle) return
+      // Keys pressed outside a slide (e.g. on the scroller itself) stay unhandled.
+      const currentIndex = handle.findItemIndex(event.target)
+      if (currentIndex === null) return
+      const targetIndex = getSliderFocusTarget({
+        columnCount: handle.columnCount,
+        currentIndex,
+        direction,
+        itemCount: handle.itemCount,
+        rows: handle.rows,
+      })
+      // At the end of the run the key belongs to the page, not to the slider.
+      if (targetIndex === null) return
 
-      // Stop the browser's horizontal page scroll and the window-level player
-      // shortcuts from acting on a key the slider already handled.
+      handle.focusItem(targetIndex)
+      // Stop the browser's page scroll and the window-level player shortcuts
+      // from acting on a key the slider already handled.
       event.preventDefault()
       event.stopPropagation?.()
     },
-    [glideByStepRef, isSuspended],
+    [focusHandleRef, isSuspended],
   )
 
   return { onKeyDown }
