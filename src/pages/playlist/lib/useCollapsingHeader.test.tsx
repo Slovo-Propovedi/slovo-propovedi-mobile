@@ -710,4 +710,44 @@ describe('useCollapsingHeader imperative search entry', () => {
     expect(result.current.revealHeight.value).toBe(0)
     expect(mockWithTiming).not.toHaveBeenCalled()
   })
+
+  // The shared close entry point behind Escape and hardware Back: closing the
+  // pill abandons the search, so the query must not survive the close.
+  test('closing the revealed pill resets the query', async () => {
+    const ctx = createCtx()
+    const { result } = await renderHookWithProviders(() => useCollapsingHeader(RESERVE, false), {
+      ctx,
+    })
+
+    await act(async () => {
+      playlistSearchQueryAtom(ctx, 'вера')
+    })
+    await act(async () => {
+      result.current.openSearch()
+    })
+    expect(ctx.get(playlistSearchQueryAtom)).toBe('вера')
+
+    await act(async () => {
+      result.current.closeSearch()
+    })
+
+    expect(ctx.get(playlistSearchQueryAtom)).toBe('')
+  })
+
+  test('a close while the pill is collapsed keeps the query', async () => {
+    const ctx = createCtx()
+    const { result } = await renderHookWithProviders(() => useCollapsingHeader(RESERVE, false), {
+      ctx,
+    })
+
+    await act(async () => {
+      playlistSearchQueryAtom(ctx, 'вера')
+    })
+
+    await act(async () => {
+      result.current.closeSearch()
+    })
+
+    expect(ctx.get(playlistSearchQueryAtom)).toBe('вера')
+  })
 })

@@ -19,3 +19,12 @@ export const setPlaylistSearchFieldFocused = action((ctx, isFocused: boolean) =>
 
   playlistSearchFieldFocusedAtom(ctx, isFocused)
 }, 'setPlaylistSearchFieldFocused')
+
+// Closing the pill abandons the search: Escape, hardware Back and every other
+// imperative close clears the query together with the collapse, so reopening
+// never resurrects the previous filter.
+export const resetPlaylistSearchQuery = action(ctx => {
+  if (ctx.get(playlistSearchQueryAtom) === '') return
+
+  playlistSearchQueryAtom(ctx, '')
+}, 'resetPlaylistSearchQuery')

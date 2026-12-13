@@ -1,11 +1,12 @@
-Duration label toggles remaining time
+Duration label toggles remaining
 Duck focus: calls resume, music not
-D-pad/keyboard slides cards like web
+D-pad slides cards like web
 Focus rings: keyboard only
-Header Tab skips first row
-Back closes the fullscreen player
-Playlist search: keyboard/remote opens, Esc/Back closes
-Progress bar: arrows seek ±10s, hold accelerates
+Header Tab skips row 1
+Back closes the player
+Playlist search: Tab/remote opens, Esc/Back closes
+Playlist search: closing clears the query
+Progress: arrows seek ±10s, hold accelerates
 
 - Lists: Tab, arrows, Enter
 - Android TV: launcher, D-pad

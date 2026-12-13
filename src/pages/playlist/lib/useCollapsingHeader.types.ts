@@ -2,7 +2,7 @@ import { type SharedValue, type useAnimatedScrollHandler } from 'react-native-re
 import { type createPullRevealGesture } from './createPullRevealGesture'
 
 export interface UseCollapsingHeaderResult {
-  /** Collapses the pill imperatively (Escape, hardware Back). */
+  /** Collapses the pill imperatively (Escape, hardware Back) and resets its query. */
   closeSearch: () => void
   /** Downward content translation while the user pulls at the top. */
   contentPull: SharedValue<number>

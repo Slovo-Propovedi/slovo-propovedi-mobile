@@ -10,7 +10,8 @@ import { isDpadNavigationPlatform } from 'shared/lib/tv'
  * leaves an entered list. A collapsed pill owns no layer and Back falls through
  * to the player cascade and the router.
  * @param isSearchVisible - Whether the pill currently owns the screen.
- * @param closeSearch - Collapses the pill and returns focus to the content.
+ * @param closeSearch - Collapses the pill, resets its query and returns focus
+ *   to the content.
  */
 export const usePlaylistSearchBack = (isSearchVisible: boolean, closeSearch: () => void) => {
   useEffect(() => {

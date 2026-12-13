@@ -1,5 +1,7 @@
+import { useAction } from '@reatom/npm-react'
 import { useCallback } from 'react'
 import { type SharedValue, withTiming } from 'react-native-reanimated'
+import { resetPlaylistSearchQuery } from '../model'
 import { collapseSearchPill } from './collapseSearchPill'
 import { SEARCH_PILL_HEIGHT, SEARCH_PILL_SETTLE_CONFIG } from './searchPillStretch'
 
@@ -22,7 +24,8 @@ interface ImperativeSearchRevealParams {
  * shape grows from zero height and the visible flag turns the field interactive —
  * without pulling the content, so the field appears over the cover where it rests.
  * Close is the same settle path as the scroll and empty-list collapses: the field
- * snaps shut at once while the frozen hero and rows return to rest.
+ * snaps shut at once while the frozen hero and rows return to rest, and the query
+ * is reset with it, so a closed search never keeps a filter behind.
  * @param params - Pill shared state and the JS-side visible flag setter.
  * @param params.contentPull - Frozen content translation, settled on close.
  * @param params.isListEmpty - Whether the playlist has no sermons.
@@ -38,6 +41,8 @@ export const useImperativeSearchReveal = ({
   revealHeight,
   setVisible,
 }: ImperativeSearchRevealParams) => {
+  const resetSearchQuery = useAction(resetPlaylistSearchQuery)
+
   const openSearch = useCallback(() => {
     if (isListEmpty || isRevealed.value) return
 
@@ -51,9 +56,10 @@ export const useImperativeSearchReveal = ({
   const closeSearch = useCallback(() => {
     if (!isRevealed.value) return
 
+    resetSearchQuery()
     collapseSearchPill({ contentPull, isRevealed, revealHeight })
     setVisible(false)
-  }, [contentPull, isRevealed, revealHeight, setVisible])
+  }, [contentPull, isRevealed, resetSearchQuery, revealHeight, setVisible])
 
   return { closeSearch, openSearch }
 }

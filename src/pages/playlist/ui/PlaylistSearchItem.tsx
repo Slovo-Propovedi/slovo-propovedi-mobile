@@ -29,7 +29,8 @@ import { PlaylistSearchPill } from './PlaylistSearchPill'
  * @param root0.isPinned - Whether a non-empty query keeps the pill on screen.
  * @param root0.isSearchAvailable - Whether the playlist has sermons to search.
  * @param root0.isVisible - Whether the pill is fully revealed and interactive.
- * @param root0.onCloseSearch - Collapses the field (Escape, hardware Back).
+ * @param root0.onCloseSearch - Collapses the field and resets its query
+ *   (Escape, hardware Back).
  * @param root0.onOpenSearch - Reveals the field imperatively.
  * @param root0.revealHeight - Rendered pill height; 0 hidden, animated to full.
  * @param root0.scrollY - List scroll offset used to compensate the pinned pill.
