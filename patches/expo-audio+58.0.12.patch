@@ -1,5 +1,5 @@
 diff --git a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioModule.kt b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioModule.kt
-index 6c81fce..7b93bb0 100644
+index 6c81fce..b6c2bec 100644
 --- a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioModule.kt
 +++ b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioModule.kt
 @@ -8,8 +8,12 @@ import android.content.pm.PackageManager
@@ -15,7 +15,38 @@ index 6c81fce..7b93bb0 100644
  import android.util.Log
  import androidx.core.content.ContextCompat
  import androidx.core.net.toUri
-@@ -97,9 +101,18 @@ class AudioModule : Module() {
+@@ -90,6 +94,30 @@ class AudioModule : Module() {
+   private var registeredAudioFocusGain: Int? = null
+   private var shouldRefreshFocusOnGain = false
+   private val audioSessionActivityKeepers = mutableSetOf<String>()
++
++  // PATCH(patch-package): focus losses do not say who took focus, so both loss branches ask this
++  // classifier before arming the auto-resume intent. A permanent loss from another media app
++  // pauses without the intent (the sermon does NOT come back when that app releases focus). A
++  // call (audio mode, e.g. MODE_IN_CALL/MODE_IN_COMMUNICATION/MODE_RINGTONE) or an alarm
++  // (USAGE_ALARM or USAGE_VOICE_COMMUNICATION active playback) keeps pause + auto-resume.
++  // Transient losses with no call/alarm audio in progress (navigation apps such as Yandex
++  // Navigator request transient focus even with voice prompts disabled) are ignored and playback
++  // continues. We do not look for USAGE_MEDIA positively: our own playback carries media usage
++  // and would hide "another media app" anyway. Below API 26 there is no usage introspection -
++  // fall back to the old always-pause-and-arm behavior.
++  private fun shouldResumeAfterInterruption(): Boolean {
++    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
++      return true
++    }
++    if (audioManager.mode != AudioManager.MODE_NORMAL) {
++      return true
++    }
++    return audioManager.activePlaybackConfigurations.any { config ->
++      val usage = config.audioAttributes?.usage
++      usage == AudioAttributes.USAGE_ALARM || usage == AudioAttributes.USAGE_VOICE_COMMUNICATION
++    }
++  }
++
+   private val audioFocusChangeListener = AudioManager.OnAudioFocusChangeListener { focusChange ->
+     appContext.mainQueue.launch {
+       if (!focusRequestRegistered) {
+@@ -97,34 +125,62 @@ class AudioModule : Module() {
        }
        when (focusChange) {
          AudioManager.AUDIOFOCUS_LOSS -> {
@@ -26,17 +57,40 @@ index 6c81fce..7b93bb0 100644
 +          // resume intent the same way LOSS_TRANSIENT does, so the GAIN branch resumes
 +          // playback. Upstream abandons focus and clears the intent here, which made
 +          // resume-after-call impossible. Playables paused by the user before the call
-+          // stay unarmed because only playing/buffering playables are armed.
++          // stay unarmed because only playing/buffering playables are armed. The intent is
++          // armed only for a call or an alarm: another media app pauses playback without
++          // auto-resume, so the sermon does not come back when that app releases focus.
 +          focusAcquired = false
++          val armResume = shouldResumeAfterInterruption()
            allPlayables.forEach { playable ->
 -            playable.isPaused = false
 +            if (playable.isPlaying || playable.hasActivePlaybackIntent()) {
-+              playable.isPaused = true
++              if (armResume) {
++                playable.isPaused = true
++              }
 +            }
              playable.pause()
            }
          }
-@@ -115,16 +128,24 @@ class AudioModule : Module() {
+ 
+         AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
++          // PATCH(patch-package): pause only when the loss is attributable to a call or an alarm;
++          // transient requests from navigation apps without audio (Yandex Navigator) must not
++          // interrupt playback. Focus is genuinely lost, but the resume intent stays unarmed
++          // because playback continues.
+           focusAcquired = false
+-          allPlayables.forEach { playable ->
+-            if (playable.isPlaying) {
+-              playable.isPaused = true
+-              playable.pause()
++          if (shouldResumeAfterInterruption()) {
++            allPlayables.forEach { playable ->
++              if (playable.isPlaying) {
++                playable.isPaused = true
++                playable.pause()
++              }
+             }
+           }
          }
  
          AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
@@ -69,7 +123,7 @@ index 6c81fce..7b93bb0 100644
                }
              }
            }
-@@ -133,6 +154,13 @@ class AudioModule : Module() {
+@@ -133,6 +189,13 @@ class AudioModule : Module() {
          AudioManager.AUDIOFOCUS_GAIN -> {
            focusAcquired = true
  
@@ -83,7 +137,7 @@ index 6c81fce..7b93bb0 100644
            if (shouldRefreshFocusOnGain) {
              val playablesToResume = allPlayables.filter { it.shouldResumeAfterFocus() }.toList()
              shouldRefreshFocusOnGain = false
-@@ -184,13 +212,57 @@ class AudioModule : Module() {
+@@ -184,13 +247,57 @@ class AudioModule : Module() {
      }
    }
  
@@ -142,7 +196,7 @@ index 6c81fce..7b93bb0 100644
      } else {
        allPlayables.any { it.shouldResumeAfterFocus() }
      }
-@@ -393,6 +465,13 @@ class AudioModule : Module() {
+@@ -393,6 +500,13 @@ class AudioModule : Module() {
      OnCreate {
        audioManager = appContext.reactContext?.getSystemService(Context.AUDIO_SERVICE) as AudioManager
        context.registerReceiver(ringerModeReceiver, IntentFilter(AudioManager.RINGER_MODE_CHANGED_ACTION))
@@ -156,7 +210,7 @@ index 6c81fce..7b93bb0 100644
      }
  
      AsyncFunction("setAudioModeAsync") { mode: AudioMode ->
-@@ -401,6 +480,10 @@ class AudioModule : Module() {
+@@ -401,6 +515,10 @@ class AudioModule : Module() {
        interruptionMode = mode.interruptionMode ?: previousInterruptionMode
        playsInSilentMode = mode.playsInSilentMode
        updatePlaySoundThroughEarpiece(mode.shouldRouteThroughEarpiece ?: false)
@@ -167,7 +221,7 @@ index 6c81fce..7b93bb0 100644
        allowsBackgroundRecording = mode.allowsBackgroundRecording
  
        recorders.values.forEach { recorder ->
-@@ -522,6 +605,7 @@ class AudioModule : Module() {
+@@ -522,6 +640,7 @@ class AudioModule : Module() {
  
      OnDestroy {
        context.unregisterReceiver(ringerModeReceiver)
@@ -175,7 +229,7 @@ index 6c81fce..7b93bb0 100644
        GlobalScope.launch(Dispatchers.Main) {
          audioSessionActivityKeepers.clear()
          releaseAudioFocus()
-@@ -1013,8 +1097,11 @@ class AudioModule : Module() {
+@@ -1013,8 +1132,11 @@ class AudioModule : Module() {
          }
        }
  
@@ -188,7 +242,7 @@ index 6c81fce..7b93bb0 100644
        }.set { playlist, mode: LoopMode ->
          runOnMain {
            playlist.loopMode = mode
-@@ -1035,7 +1122,11 @@ class AudioModule : Module() {
+@@ -1035,7 +1157,11 @@ class AudioModule : Module() {
  
        Function("pause") { playlist: AudioPlaylist ->
          runOnMain {
@@ -201,7 +255,7 @@ index 6c81fce..7b93bb0 100644
            playlist.ref.pause()
            releaseAudioFocusIfUnused()
          }
-@@ -1179,12 +1270,22 @@ class AudioModule : Module() {
+@@ -1179,12 +1305,22 @@ class AudioModule : Module() {
  
    @Suppress("DEPRECATION")
    private fun updatePlaySoundThroughEarpiece(playThroughEarpiece: Boolean) {
