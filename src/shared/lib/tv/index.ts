@@ -1,0 +1,1 @@
+export { isTVPlatform } from './isTVPlatform'
