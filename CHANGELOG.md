@@ -10,11 +10,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - On Android phones, tablets and TV, navigating the sliders with a hardware keyboard or D-pad now uses the same dead-zone scrolling as the web: the row stays put on the leading cards and follows focus only after the card crosses the middle
+- Lists now navigate by keyboard and D-pad: Tab enters a list (playlist, section playlist list, fullscreen queue), arrows move between rows and their menus, and Enter/OK activates the focused item
+- Android TV support: the same universal APK now appears in the TV launcher, shows an on-screen key hint while a list is focused, and gives phones and tablets with a hardware keyboard the same D-pad list flow
 
 ### Fixed
 
 - In the fullscreen player the remaining-time toggle now sits on the duration label (tap it to show "−m:ss" and tap again for the duration) while the elapsed label stays read-only; the duration label is a proper accessible button with a mode-dependent label and selected state
 - Navigation apps such as Yandex Navigator no longer pause the sermon in any of their settings: duck and transient focus requests are ignored, while calls and alarms still pause playback and resume it automatically afterward; another media app now pauses the sermon without auto-resume, so playback stops until you press Play again (on Android older than 8 a transient loss still pauses and resumes as before)
+- On web, Enter now activates the focused list row instead of doing nothing
 
 ## [0.39.0] - 2026-12-12
 

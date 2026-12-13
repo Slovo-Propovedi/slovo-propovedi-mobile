@@ -2,3 +2,7 @@ Duration label toggles the remaining time
 
 Navigation/duck focus no longer pauses playback; calls and alarms resume, music pauses without resume
 D-pad/keyboard slides through cards with web-like dead-zone scrolling
+
+- Keyboard/D-pad lists: Tab enters, arrows rove, Enter/OK opens
+- Android TV: leanback launcher, key hint, D-pad lists
+- Web Enter activates focused list rows

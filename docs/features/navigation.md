@@ -35,15 +35,18 @@
 
 Глобальные элементы поверх стека: `NetworkBanner`, `ServerErrorToast`, `UpdateDialogRoot` (все — внутри `_RootLayout`).
 
-**Аппаратная кнопка «Назад» (Android)** — обработчик `BackHandler.addEventListener('hardwareBackPress', ...)` с каскадом:
+**Аппаратная кнопка «Назад» (Android)** — обработчик `BackHandler.addEventListener('hardwareBackPress', ...)` с каскадом (отдельный слой фокуса списка регистрируется самим списком и доставляется раньше корневого):
 
 1. открыт оверлей «Подробнее» (`showDetailsAtom`) → закрыть;
 2. открыто меню плеера (`showMenuAtom`) → закрыть;
 3. открыты настройки звука (`showSoundSettingsAtom`) → закрыть;
-4. открыт инлайн-список плейлиста (`showPlaylistAtom`) → закрыть;
-5. развёрнут плеер (`isPlayerExpandedAtom`) → `closePlayerSheetAction`;
-6. есть история (`router.canGoBack()`) → `router.back()`;
-7. иначе — ничего (возврат `false`).
+4. **список взят D-pad-фокусом** (`enteredAtom` списка) → `exit()` списка;
+5. открыт инлайн-список плейлиста (`showPlaylistAtom`) → закрыть;
+6. развёрнут плеер (`isPlayerExpandedAtom`) → `closePlayerSheetAction`;
+7. есть история (`router.canGoBack()`) → `router.back()`;
+8. иначе — ничего (возврат `false`).
+
+Слой фокуса списка (4) включается только гейтом `isDpadNavigationPlatform()` (Android: TV, телефоны и планшеты с аппаратной клавиатурой). Список регистрирует свой `BackHandler`-слой (`useDpadListFocusBack`) при монтировании, то есть позже корневого каскада, поэтому LIFO-доставка Back сначала даёт шанс списку и только следующим нажатием — корневым слоям. В инлайн-очереди плеера тот же слой публикуется в каскад через `inlineListFocusEnteredAtom` (`useHardwareBackCascade`), а закрытие инлайн-списка принудительно снимает фокус, чтобы устаревшее `entered` не съело следующий Back. Web и iOS слой инертен: там списки выходят по `Tab`, а стек Escape живёт отдельно. Подробнее — [tv-navigation.md](./tv-navigation.md).
 
 Отдельного шага для поиска нет: «Назад» на `/search` уходит по истории на предыдущий таб, а хук `useClearSearchOnLeave` (`src/pages/search/lib/useClearSearchOnLeave.ts`) в момент смены активного маршрута сбрасывает сессию (запрос, фокус, ввод) — см. [`../screens/search.md`](../screens/search.md).
 

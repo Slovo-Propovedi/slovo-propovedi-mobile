@@ -57,7 +57,20 @@
 
 ### Web-специфика: строка-ссылка и кнопка меню (три точки)
 
-На web react-native-web рендерит `accessibilityRole='link'` как `<div role="link" tabindex=0>` (без `<a>`-тега): строка получает Vimium-подсказки, Enter активирует, Space скроллит — семантика ссылки. Кнопка меню (три точки) — настоящий `<button>`: строка и кнопка используют `PressableButton` из `shared/ui/pressable-button` (role по умолчанию `button`), строка передаёт `accessibilityRole={ROW_ACCESSIBILITY_ROLE}` (`link` на web, `button` на нативе). На нативе строка и кнопка остаются `button`. **Не вкладывать кнопки друг в друга на web**: `<button>` внутри `<div role="link">` валиден, но `<button>` внутри `<button>` (или внутри другого элемента с role=button/link) — невалидный HTML и React-ошибка «`<button>` cannot be a descendant of `<button>`». Тот же контейнерный паттерн (`ROW_ACCESSIBILITY_ROLE`) применён к ряду мини-плеера (`widgets/expandable-player/ui/ExpandablePlayer/MiniPlayer.tsx`), который содержит внутреннюю кнопку play/pause.
+На web react-native-web рендерит `accessibilityRole='link'` как `<div role="link" tabindex=0>` (без `<a>`-тега): строка получает Vimium-подсказки, Enter активирует (пресс синтезирует патч react-native-web — см. [tv-navigation.md](./tv-navigation.md) → «Патч Enter»), Space скроллит — семантика ссылки. Кнопка меню (три точки) — настоящий `<button>`: строка и кнопка используют `PressableButton` из `shared/ui/pressable-button` (role по умолчанию `button`), строка передаёт `accessibilityRole={ROW_ACCESSIBILITY_ROLE}` (`link` на web, `button` на нативе). На нативе строка и кнопка остаются `button`. **Не вкладывать кнопки друг в друга на web**: `<button>` внутри `<div role="link">` валиден, но `<button>` внутри `<button>` (или внутри другого элемента с role=button/link) — невалидный HTML и React-ошибка «`<button>` cannot be a descendant of `<button>`». Тот же контейнерный паттерн (`ROW_ACCESSIBILITY_ROLE`) применён к ряду мини-плеера (`widgets/expandable-player/ui/ExpandablePlayer/MiniPlayer.tsx`), который содержит внутреннюю кнопку play/pause.
+
+### Фокус клавиатуры / TV (`ListFocusGate`)
+
+Строка принимает необязательный проп `listFocus?: ListFocusGate` (`shared/lib/list-navigation`) и ничего не решает про фокус сама — это контракт между списком и строкой:
+
+- `highlighted` — строка является roved-элементом: рисуется подсветка `itemContainerFocused` (`theme.primary` со слабой альфой; у `ListItemBase` — `focused`).
+- `tabIndex` / `menuTabIndex` — roving tab-stop строки и её «⋯»; только roved-элемент имеет `0`, остальные `-1`. Списки передают `menuTabIndex` отдельно, потому что меню — самостоятельный стоп ленты.
+- `rowRef` / `menuRef` — web: DOM-узлы для реального `.focus()` вслед за rove.
+- `native` — Android D-pad: `focusable` (включён только после входа в список), `hasTVPreferredFocus` (одноразовый запрос входа) и `onFocus` (запись фактического ordinal).
+- `nativeMenu` — то же для «⋯», со своим `onFocus`.
+- `onFocus`/`onBlur` — модельные колбэки строки.
+
+`undefined` вместо гейта означает «платформенный дефолт»: на iOS гейт не создаётся вовсе, на нативе без D-pad-гейта строка не получает focus-пропов. Строка не импортирует модель списка и не знает про TV/клавиатуру — гейт ей передаёт обёртка (`PlaylistTrackItem` через `PlaylistRowFocusContext`, `PlaylistInlineRow`, `ListItemBase`). Полный контракт и платформенные гейты — [tv-navigation.md](./tv-navigation.md).
 
 ### FSD-правило
 
