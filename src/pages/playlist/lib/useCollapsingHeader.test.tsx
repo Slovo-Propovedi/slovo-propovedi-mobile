@@ -632,3 +632,82 @@ describe('useCollapsingHeader search pill', () => {
     expect(result.current.contentPull.value).toBe(0)
   })
 })
+
+describe('useCollapsingHeader imperative search entry', () => {
+  beforeEach(() => {
+    __gestureMock.reset()
+    mockWithTiming.mockClear()
+    mockNativeFrame = null
+    mockFrameInsets = null
+  })
+
+  test('opens the pill without the pull pose', async () => {
+    const { result } = await renderHeader()
+
+    await act(async () => {
+      result.current.openSearch()
+    })
+
+    expect(result.current.isSearchVisible).toBe(true)
+    expect(result.current.revealHeight.value).toBe(SEARCH_PILL_HEIGHT)
+    // The keyboard entry shows the field where it rests: nothing is pulled.
+    expect(result.current.contentPull.value).toBe(0)
+    expect(mockWithTiming).toHaveBeenCalledWith(SEARCH_PILL_HEIGHT, SEARCH_PILL_SETTLE_CONFIG)
+  })
+
+  test('ignores an open on an empty playlist', async () => {
+    const { result } = await renderHeader(true)
+
+    await act(async () => {
+      result.current.openSearch()
+    })
+
+    expect(result.current.isSearchVisible).toBe(false)
+    expect(result.current.revealHeight.value).toBe(0)
+    expect(mockWithTiming).not.toHaveBeenCalled()
+  })
+
+  test('an already revealed pill does not animate again', async () => {
+    const { result } = await renderHeader()
+    await act(async () => {
+      result.current.openSearch()
+    })
+    mockWithTiming.mockClear()
+
+    await act(async () => {
+      result.current.openSearch()
+    })
+
+    expect(mockWithTiming).not.toHaveBeenCalled()
+  })
+
+  test('closes the revealed pill and settles the frozen content', async () => {
+    const { result } = await renderHeader()
+    await revealByDrag()
+    expect(result.current.isSearchVisible).toBe(true)
+    mockWithTiming.mockClear()
+
+    await act(async () => {
+      result.current.closeSearch()
+    })
+
+    expect(result.current.isSearchVisible).toBe(false)
+    expect(result.current.revealHeight.value).toBe(0)
+    expect(result.current.contentPull.value).toBe(0)
+    // Only the content settles with a timing; the field itself snaps shut.
+    expect(mockWithTiming).toHaveBeenCalledTimes(1)
+    expect(mockWithTiming).toHaveBeenCalledWith(0, SEARCH_PILL_SETTLE_CONFIG)
+  })
+
+  test('a close while the pill is collapsed changes nothing', async () => {
+    const { result } = await renderHeader()
+
+    await act(async () => {
+      result.current.closeSearch()
+    })
+
+    expect(result.current.isSearchVisible).toBe(false)
+    expect(result.current.revealHeight.value).toBe(0)
+    expect(mockWithTiming).not.toHaveBeenCalled()
+  })
+})

@@ -7,6 +7,7 @@ import { FAVORITES_PLAYLIST, type PlaylistData } from 'entities/playlist'
 import { type SermonData } from 'entities/sermon'
 import { getSearchPillOccupiedHeight } from '../lib/searchPillStretch'
 import { useCollapsingHeader } from '../lib/useCollapsingHeader'
+import { usePlaylistSearchBack } from '../lib/usePlaylistSearchBack'
 import { usePlaylistSearchFilter } from '../lib/usePlaylistSearchFilter'
 import { setPlaylistSearchFieldFocused } from '../model'
 import { PlaylistSearchItem } from './PlaylistSearchItem'
@@ -58,14 +59,19 @@ export const usePlaylistSearchScreen = (
   // its edge, so a full pull fits the whole field over cover artwork.
   const reserveHeight = getSearchPillOccupiedHeight(headerHeight)
   const {
+    closeSearch,
     contentPull,
     headerImageHeight,
     isSearchVisible,
+    openSearch,
     pullGesture,
     revealHeight,
     scrollHandler,
     scrollY,
   } = useCollapsingHeader(reserveHeight, sermons.length === 0)
+  // The pill owns the D-pad Back layer only while open: it joins the stack after
+  // the list's layer, so Back closes the search before it can leave the list.
+  usePlaylistSearchBack(isSearchVisible, closeSearch)
   const resetSearchFieldFocus = useAction(setPlaylistSearchFieldFocused)
 
   // React Navigation can keep a playlist screen mounted and frozen; a stale
@@ -101,9 +107,12 @@ export const usePlaylistSearchScreen = (
     <PlaylistSearchItem
       scrollY={scrollY}
       isPinned={!isQueryEmpty}
+      onOpenSearch={openSearch}
       headerHeight={headerHeight}
       isVisible={isSearchVisible}
+      onCloseSearch={closeSearch}
       revealHeight={revealHeight}
+      isSearchAvailable={sermons.length > 0}
     />
   )
 

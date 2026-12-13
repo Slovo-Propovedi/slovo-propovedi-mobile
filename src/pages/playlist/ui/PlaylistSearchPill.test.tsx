@@ -1,7 +1,7 @@
 import { createCtx } from '@reatom/framework'
 import { act, fireEvent, waitFor } from '@testing-library/react-native'
 import { type ReactNode } from 'react'
-import { StyleSheet } from 'react-native'
+import { StyleSheet, TextInput } from 'react-native'
 import { renderWithProviders } from 'shared/mocks'
 import { getEffectiveKeyboardLift } from 'shared/ui/layout'
 import { DarkTheme, LightTheme } from 'shared/ui/theme'
@@ -65,6 +65,11 @@ const MIC_LABEL = 'Голосовой ввод'
 const SEARCH_ICON = 'search'
 
 const mockIconProps = jest.fn()
+
+// The RN jest preset installs focus/blur as shared prototype mocks, so a
+// component-level `inputRef.current.focus()` is observable here.
+const focusField = () =>
+  (TextInput as unknown as { prototype: { focus: jest.Mock } }).prototype.focus
 
 // The feature barrel re-exports playback hooks; the native audio module cannot
 // load outside a device.
@@ -323,5 +328,36 @@ describe('<PlaylistSearchPill>', () => {
     expect(StyleSheet.flatten(dark.getByPlaceholderText(PLACEHOLDER).props.style)).toMatchObject({
       color: DarkTheme.text,
     })
+  })
+})
+
+describe('<PlaylistSearchPill> caret on reveal', () => {
+  test('takes the caret when the reveal requests it', async () => {
+    const focus = focusField()
+    const focusOnRevealRef = { current: true }
+    const { rerender } = await renderWithProviders(
+      <PlaylistSearchPill isVisible={false} focusOnRevealRef={focusOnRevealRef} />,
+    )
+    focus.mockClear()
+
+    await act(async () => {
+      rerender(<PlaylistSearchPill isVisible focusOnRevealRef={focusOnRevealRef} />)
+    })
+
+    expect(focus).toHaveBeenCalledTimes(1)
+    // The request is one-shot: a later scroll reveal must not steal the caret.
+    expect(focusOnRevealRef.current).toBe(false)
+  })
+
+  test('a scroll reveal never takes the caret', async () => {
+    const focus = focusField()
+    const { rerender } = await renderWithProviders(<PlaylistSearchPill isVisible={false} />)
+    focus.mockClear()
+
+    await act(async () => {
+      rerender(<PlaylistSearchPill isVisible />)
+    })
+
+    expect(focus).not.toHaveBeenCalled()
   })
 })

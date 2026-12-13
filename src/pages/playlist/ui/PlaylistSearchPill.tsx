@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useAtom } from '@reatom/npm-react'
-import { useEffect, useRef } from 'react'
+import { type MutableRefObject, useRef } from 'react'
 import { Platform, TextInput, type TextInputInstance, View } from 'react-native'
 import {
   SearchBarClearButton,
@@ -13,6 +13,7 @@ import { GlassPill } from 'shared/ui'
 import { useKeyboardLiftSuppression } from 'shared/ui/layout'
 import { useTheme } from 'shared/ui/theme'
 import { dismissSearchField } from '../lib/dismissSearchField'
+import { useSearchFieldVisibility } from '../lib/useSearchFieldVisibility'
 import { playlistSearchFieldFocusedAtom, playlistSearchQueryAtom } from '../model'
 import { styles } from './PlaylistSearchPill.styles'
 
@@ -28,9 +29,16 @@ const MAGNIFIER_SIZE = 24
  * flag is page-level so the scroll worklet can dismiss the field on
  * scroll-down; a blurred field drops native focus and the keyboard.
  * @param root0 - Component props.
+ * @param root0.focusOnRevealRef - One-shot caret request set before an imperative reveal.
  * @param root0.isVisible - Whether the pill is on screen; a hidden pill blurs and leaves the tab order.
  */
-export const PlaylistSearchPill = ({ isVisible }: { isVisible: boolean }) => {
+export const PlaylistSearchPill = ({
+  focusOnRevealRef,
+  isVisible,
+}: {
+  focusOnRevealRef?: MutableRefObject<boolean>
+  isVisible: boolean
+}) => {
   const { currentTheme, isLight } = useTheme()
   const [query, setQuery] = useAtom(playlistSearchQueryAtom)
   const [isFocused, setFocused] = useAtom(playlistSearchFieldFocusedAtom)
@@ -55,22 +63,14 @@ export const PlaylistSearchPill = ({ isVisible }: { isVisible: boolean }) => {
   // A page-driven blur (the scroll worklet flips the flag) must drop native
   // focus and the keyboard too. A native blur already left the field unfocused,
   // so the helper's guard keeps another field's keyboard intact.
-  useEffect(() => {
-    if (isFocused) return
-
-    dismissSearchField(inputRef.current)
-  }, [isFocused])
-
-  useEffect(() => {
-    if (isVisible) return
-
-    voiceInput.stopListening()
-    dismissSearchField(inputRef.current)
-    setFocused(false)
-    // `stopListening` is rebuilt by the feature hook on every render; only the
-    // visibility transition should run this side effect.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- stopListening identity is not stable, the effect is keyed to visibility
-  }, [isVisible])
+  useSearchFieldVisibility({
+    focusOnRevealRef,
+    inputRef,
+    isFocused,
+    isVisible,
+    setFocused,
+    stopListening: voiceInput.stopListening,
+  })
 
   const handleClear = () => {
     voiceInput.stopListening()

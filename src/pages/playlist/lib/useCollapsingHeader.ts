@@ -1,7 +1,7 @@
 import { useAction, useAtom } from '@reatom/npm-react'
 import { useMemo, useState } from 'react'
 import { useWindowDimensions } from 'react-native'
-import { type SharedValue, useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated'
+import { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated'
 import { useIsBarCollapseSuspended } from 'features/sermon-search/@x/suspension'
 import { setBarCollapsed, useOrientationInsets } from 'shared/ui/layout'
 import {
@@ -13,23 +13,9 @@ import { createPlaylistScrollHandler } from './createPlaylistScrollHandler'
 import { createPullRevealGesture } from './createPullRevealGesture'
 import { useBooleanMirror } from './useBooleanMirror'
 import { useCollapsePillOnEmpty } from './useCollapsePillOnEmpty'
+import { type UseCollapsingHeaderResult } from './useCollapsingHeader.types'
 import { useFrozenCoverHeight } from './useFrozenCoverHeight'
-
-interface UseCollapsingHeaderResult {
-  /** Downward content translation while the user pulls at the top. */
-  contentPull: SharedValue<number>
-  headerImageHeight: number
-  /** Focus mirror the pill field writes and the scroll handler clears. */
-  isSearchFieldFocused: SharedValue<boolean>
-  /** Fully revealed: the only state where the pill accepts touches. */
-  isSearchVisible: boolean
-  /** Pan over the list that measures the pull-to-reveal at the top. */
-  pullGesture: ReturnType<typeof createPullRevealGesture>
-  /** Rendered height of the pill: 0 hidden, animated to full on completion. */
-  revealHeight: SharedValue<number>
-  scrollHandler: ReturnType<typeof useAnimatedScrollHandler>
-  scrollY: SharedValue<number>
-}
+import { useImperativeSearchReveal } from './useImperativeSearchReveal'
 
 /**
  * Header height and the pull-to-reveal shared state of the playlist screen.
@@ -117,11 +103,24 @@ export const useCollapsingHeader = (
     }),
   )
 
+  // Imperative reveal/collapse, the keyboard, D-pad and Back entry points: the
+  // pull gesture keeps its own touch path, and a programmatic open never pulls
+  // the content.
+  const { closeSearch, openSearch } = useImperativeSearchReveal({
+    contentPull,
+    isListEmpty,
+    isRevealed: isRevealedSv,
+    revealHeight,
+    setVisible: setIsSearchVisible,
+  })
+
   return {
+    closeSearch,
     contentPull,
     headerImageHeight,
     isSearchFieldFocused,
     isSearchVisible,
+    openSearch,
     pullGesture,
     revealHeight,
     scrollHandler,

@@ -1,5 +1,7 @@
-import { StyleSheet } from 'react-native'
+import { act } from '@testing-library/react-native'
+import { Platform, StyleSheet, TextInput } from 'react-native'
 import { type SharedValue } from 'react-native-reanimated'
+import { createKeyDownEvent, installFakeDom } from 'shared/lib/testing'
 import { renderWithProviders } from 'shared/mocks'
 import { SLIDER_REST_INSET } from 'shared/ui'
 import { INDENTS } from 'shared/ui/theme'
@@ -11,16 +13,23 @@ jest.mock('expo-audio', () => ({
   setAudioModeAsync: jest.fn(),
 }))
 
+const OPEN_SEARCH_LABEL = 'Открыть поиск'
 const shared = (value: number) => ({ value }) as unknown as SharedValue<number>
 // Fractions the device actually reports for a MIUI status bar + native header.
 const HEADER_HEIGHT = 90.1818
 const TOP_GAP = INDENTS.low
 const FULL_HEIGHT = HEADER_HEIGHT + TOP_GAP + SEARCH_PILL_HEIGHT
 
+const focusField = () =>
+  (TextInput as unknown as { prototype: { focus: jest.Mock } }).prototype.focus
+
 const renderItem = (
   overrides: {
     isPinned?: boolean
+    isSearchAvailable?: boolean
     isVisible?: boolean
+    onCloseSearch?: () => void
+    onOpenSearch?: () => void
     revealHeight?: number
     scrollY?: number
   } = {},
@@ -31,22 +40,24 @@ const renderItem = (
       isPinned={overrides.isPinned ?? false}
       isVisible={overrides.isVisible ?? false}
       scrollY={shared(overrides.scrollY ?? 0)}
+      onOpenSearch={overrides.onOpenSearch ?? jest.fn()}
       revealHeight={shared(overrides.revealHeight ?? 0)}
+      onCloseSearch={overrides.onCloseSearch ?? jest.fn()}
+      isSearchAvailable={overrides.isSearchAvailable ?? true}
     />,
   )
 
-const getHostStyle = async (overrides: Parameters<typeof renderItem>[0]) => {
-  const { container } = await renderItem(overrides)
+const findHost = (container: Awaited<ReturnType<typeof renderItem>>['container']) => {
   const hosts = container.queryAll(
-    node => node.props.pointerEvents !== undefined && node.props['aria-hidden'] !== undefined,
+    node =>
+      StyleSheet.flatten(node.props.style)?.zIndex === 2 && node.props.pointerEvents !== undefined,
   )
   if (hosts.length !== 1) throw new Error(`expected one pill host, got ${hosts.length}`)
 
-  return StyleSheet.flatten(hosts[0].props.style)
+  return hosts[0]
 }
 
-const getClipStyle = async (overrides: Parameters<typeof renderItem>[0]) => {
-  const { container } = await renderItem(overrides)
+const findClip = (container: Awaited<ReturnType<typeof renderItem>>['container']) => {
   const clips = container.queryAll(node => {
     const style = StyleSheet.flatten(node.props.style)
 
@@ -58,26 +69,40 @@ const getClipStyle = async (overrides: Parameters<typeof renderItem>[0]) => {
   })
   if (clips.length !== 1) throw new Error(`expected one pill clip, got ${clips.length}`)
 
-  return StyleSheet.flatten(clips[0].props.style)
+  return clips[0]
+}
+
+const getHostStyle = async (overrides: Parameters<typeof renderItem>[0]) => {
+  const { container } = await renderItem(overrides)
+
+  return StyleSheet.flatten(findHost(container).props.style)
+}
+
+const getClipStyle = async (overrides: Parameters<typeof renderItem>[0]) => {
+  const { container } = await renderItem(overrides)
+
+  return StyleSheet.flatten(findClip(container).props.style)
 }
 
 describe('<PlaylistSearchItem>', () => {
   test('collapsed and retracted at rest: zero net footprint, no touches', async () => {
     const { container } = await renderItem()
 
-    const hosts = container.queryAll(node => node.props['aria-hidden'] === true)
-
-    expect(hosts).toHaveLength(1)
-    expect(hosts[0].props.pointerEvents).toBe('none')
-    const style = StyleSheet.flatten(hosts[0].props.style)
+    const host = findHost(container)
+    expect(host.props.pointerEvents).toBe('none')
+    const style = StyleSheet.flatten(host.props.style)
     expect(style.height + style.marginBottom).toBe(0)
+
+    const clip = findClip(container)
+    expect(clip.props['aria-hidden']).toBe(true)
+    expect(clip.props.pointerEvents).toBe('none')
   })
 
   test('renders the growing pill at the animated reveal height, still visual-only', async () => {
-    const host = await getHostStyle({ revealHeight: SEARCH_PILL_HEIGHT / 2 })
     const clip = await getClipStyle({ revealHeight: SEARCH_PILL_HEIGHT / 2 })
 
     expect(clip.height).toBe(SEARCH_PILL_HEIGHT / 2)
+    const host = await getHostStyle({ revealHeight: SEARCH_PILL_HEIGHT / 2 })
     expect(host.height + host.marginBottom).toBe(0)
   })
 
@@ -93,10 +118,12 @@ describe('<PlaylistSearchItem>', () => {
   test('revealed host lets taps through its empty band, the field stays tappable', async () => {
     const { container } = await renderItem({ isVisible: true, revealHeight: SEARCH_PILL_HEIGHT })
 
-    const hosts = container.queryAll(node => node.props['aria-hidden'] === false)
+    const host = findHost(container)
+    expect(host.props.pointerEvents).toBe('box-none')
 
-    expect(hosts).toHaveLength(1)
-    expect(hosts[0].props.pointerEvents).toBe('box-none')
+    const clip = findClip(container)
+    expect(clip.props['aria-hidden']).toBe(false)
+    expect(clip.props.pointerEvents).toBe('auto')
   })
 
   test('revealed host always reserves the full header-gap-pill height', async () => {
@@ -144,5 +171,100 @@ describe('<PlaylistSearchItem>', () => {
 
     expect(pinned.transform).toEqual([{ translateY: 120 }])
     expect(unpinned.transform).toEqual([{ translateY: 0 }])
+  })
+})
+
+describe('<PlaylistSearchItem> open-search button', () => {
+  test('sits in the pill slot of the collapsed header and stays in the tab order', async () => {
+    const { getByLabelText } = await renderItem()
+
+    const button = getByLabelText(OPEN_SEARCH_LABEL)
+    expect(button.props.tabIndex).toBeUndefined()
+    expect(button.props.focusable).toBe(true)
+    expect(StyleSheet.flatten(button.props.style)).toMatchObject({
+      height: SEARCH_PILL_HEIGHT,
+      left: 0,
+      position: 'absolute',
+      right: 0,
+      top: HEADER_HEIGHT + TOP_GAP,
+    })
+  })
+
+  test('yields the tab stop to the field once the pill is revealed', async () => {
+    const { getByLabelText } = await renderItem({
+      isVisible: true,
+      revealHeight: SEARCH_PILL_HEIGHT,
+    })
+
+    const button = getByLabelText(OPEN_SEARCH_LABEL)
+    expect(button.props.tabIndex).toBe(-1)
+    expect(button.props.focusable).toBe(false)
+  })
+
+  test('is omitted when the playlist has nothing to search', async () => {
+    const { queryByLabelText } = await renderItem({ isSearchAvailable: false })
+
+    expect(queryByLabelText(OPEN_SEARCH_LABEL)).toBeNull()
+  })
+
+  test('a scroll reveal never grabs the caret', async () => {
+    const focus = focusField()
+    const { rerender } = await renderItem()
+    focus.mockClear()
+
+    await act(async () => {
+      rerender(
+        <PlaylistSearchItem
+          isVisible
+          isPinned={false}
+          isSearchAvailable
+          scrollY={shared(0)}
+          onOpenSearch={jest.fn()}
+          onCloseSearch={jest.fn()}
+          headerHeight={HEADER_HEIGHT}
+          revealHeight={shared(SEARCH_PILL_HEIGHT)}
+        />,
+      )
+    })
+
+    expect(focus).not.toHaveBeenCalled()
+  })
+})
+
+describe('<PlaylistSearchItem> escape', () => {
+  test('closes a revealed pill on web', async () => {
+    const dom = installFakeDom()
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      const onCloseSearch = jest.fn()
+      await renderItem({ isVisible: true, onCloseSearch, revealHeight: SEARCH_PILL_HEIGHT })
+
+      await act(async () => {
+        dom.dispatchKeyDown(createKeyDownEvent('Escape'))
+      })
+
+      expect(onCloseSearch).toHaveBeenCalledTimes(1)
+    } finally {
+      restorePlatform.restore()
+      dom.restore()
+    }
+  })
+
+  test('leaves a collapsed pill alone', async () => {
+    const dom = installFakeDom()
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      const onCloseSearch = jest.fn()
+      await renderItem({ onCloseSearch })
+
+      await act(async () => {
+        dom.dispatchKeyDown(createKeyDownEvent('Escape'))
+      })
+
+      expect(onCloseSearch).not.toHaveBeenCalled()
+    } finally {
+      restorePlatform.restore()
+      dom.restore()
+    }
   })
 })
