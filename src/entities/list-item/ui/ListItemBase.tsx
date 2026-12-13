@@ -64,7 +64,7 @@ const ListItemBaseComponent = ({
 }) => {
   const { currentTheme } = useTheme()
   const baseWidth = useLayoutBaseWidth()
-  const styles = createListItemBaseStyles(currentTheme, baseWidth)
+  const styles = createListItemBaseStyles(currentTheme, baseWidth, listFocus != null)
   const isSurface = variant === 'surface'
   const titleStyle = isSurface ? styles.surfaceTitle : styles.cardTitle
   const subtitleStyle = isSurface ? styles.surfaceSubtitle : styles.cardSubtitle

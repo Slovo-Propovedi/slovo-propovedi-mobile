@@ -1,6 +1,7 @@
 import { Platform, StyleSheet, type ViewStyle } from 'react-native'
 import { INDENTS } from '../theme/themed'
 import { type ThemeColors } from '../theme/types'
+import { webNoFocusOutlineStyle } from '../webFocusOutline'
 import { SLIDER_REST_INSET, SLIDER_STACK_GAP } from './slider-layout.lib'
 
 // Web-only air between the title text and its focus ring, closest spacing
@@ -10,9 +11,12 @@ import { SLIDER_REST_INSET, SLIDER_STACK_GAP } from './slider-layout.lib'
 const TITLE_RING_PADDING_VERTICAL = INDENTS.lowest
 const TITLE_RING_PADDING_HORIZONTAL = INDENTS.low
 
+// Both hosts draw our own `SliderFocusRing`, so the browser's `:focus-visible`
+// ring must not stack a second outline on top of it.
 const staticStyles = StyleSheet.create({
-  itemPressable: { alignSelf: 'flex-start' },
+  itemPressable: { ...webNoFocusOutlineStyle, alignSelf: 'flex-start' },
   titleButton: {
+    ...webNoFocusOutlineStyle,
     alignSelf: 'flex-start',
     marginVertical: -TITLE_RING_PADDING_VERTICAL,
     paddingHorizontal: TITLE_RING_PADDING_HORIZONTAL,

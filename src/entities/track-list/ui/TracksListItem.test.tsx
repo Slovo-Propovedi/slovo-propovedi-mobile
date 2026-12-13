@@ -565,5 +565,19 @@ describe('<TracksListItem>', () => {
 
       expect(menuOnFocus).toHaveBeenCalledTimes(1)
     })
+
+    test('suppresses the UA outline on a gated web row', async () => {
+      jest.replaceProperty(Platform, 'OS', 'web')
+      await renderItem({ listFocus: { highlighted: false, tabIndex: -1 } })
+
+      expect(StyleSheet.flatten(getRow().props.style)).toMatchObject({ outlineStyle: 'none' })
+    })
+
+    test('keeps the UA outline on an ungated web row', async () => {
+      jest.replaceProperty(Platform, 'OS', 'web')
+      await renderItem()
+
+      expect(StyleSheet.flatten(getRow().props.style)?.outlineStyle).toBeUndefined()
+    })
   })
 })

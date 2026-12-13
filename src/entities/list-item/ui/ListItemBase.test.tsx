@@ -1,5 +1,5 @@
 import { screen } from '@testing-library/react-native'
-import { StyleSheet } from 'react-native'
+import { Platform, StyleSheet } from 'react-native'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { ListItemBase } from './ListItemBase'
 
@@ -59,5 +59,25 @@ describe('<ListItemBase>', () => {
     })
 
     expect(getRow().props.hasTVPreferredFocus).toBe(true)
+  })
+
+  describe('web focus outline', () => {
+    afterEach(() => {
+      jest.restoreAllMocks()
+    })
+
+    test('suppresses the UA outline on a gated row', async () => {
+      jest.replaceProperty(Platform, 'OS', 'web')
+      await renderRow({ listFocus: { highlighted: false, tabIndex: -1 } })
+
+      expect(StyleSheet.flatten(getRow().props.style)).toMatchObject({ outlineStyle: 'none' })
+    })
+
+    test('keeps the UA outline on an ungated row', async () => {
+      jest.replaceProperty(Platform, 'OS', 'web')
+      await renderRow()
+
+      expect(StyleSheet.flatten(getRow().props.style)?.outlineStyle).toBeUndefined()
+    })
   })
 })

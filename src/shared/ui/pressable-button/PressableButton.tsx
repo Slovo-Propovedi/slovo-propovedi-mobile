@@ -1,14 +1,7 @@
 import { forwardRef, type MouseEvent } from 'react'
-import {
-  Platform,
-  Pressable,
-  type PressableProps,
-  type PressableStateCallbackType,
-  type ViewInstance,
-} from 'react-native'
+import { Platform, Pressable, type PressableProps, type ViewInstance } from 'react-native'
 import { hapticLight } from '../../lib/haptics'
 import { usePressHaptic } from '../../lib/usePressHaptic'
-import { webNoFocusOutlineStyle } from '../webFocusOutline'
 
 // On web react-native-web only renders a real <button> (Vimium hints and
 // browser semantics depend on it) when accessibilityRole='button' is passed
@@ -18,18 +11,6 @@ export interface PressableButtonProps extends Omit<PressableProps, 'accessibilit
   accessibilityRole?: PressableProps['accessibilityRole']
   /** Desktop web only: react-native-web binds it to the DOM contextmenu event. */
   onContextMenu?: (event: MouseEvent) => void
-}
-
-// Web: the host is a real DOM control, so the browser's default focus ring would
-// stack on top of our own focus treatment. `style` may be a state function (the
-// IconButton passes one), hence the two shapes.
-const withWebFocusOutlineSuppressed = (style: PressableProps['style']): PressableProps['style'] => {
-  if (Platform.OS !== 'web') return style
-
-  if (typeof style === 'function')
-    return (state: PressableStateCallbackType) => [style(state), webNoFocusOutlineStyle]
-
-  return [style, webNoFocusOutlineStyle]
 }
 
 export const PressableButton = forwardRef<ViewInstance, PressableButtonProps>(
@@ -43,7 +24,6 @@ export const PressableButton = forwardRef<ViewInstance, PressableButtonProps>(
       onPressIn,
       onPressOut,
       onTouchMove,
-      style,
       ...props
     },
     ref,
@@ -55,7 +35,6 @@ export const PressableButton = forwardRef<ViewInstance, PressableButtonProps>(
         {...props}
         ref={ref}
         disabled={disabled}
-        style={withWebFocusOutlineSuppressed(style)}
         accessibilityRole={accessibilityRole ?? 'button'}
         onPressOut={event => {
           pressHaptic.onPressOut()

@@ -1,8 +1,7 @@
 import { forwardRef, type ReactNode } from 'react'
-import { Platform, StyleSheet, type ViewInstance } from 'react-native'
+import { StyleSheet, type ViewInstance } from 'react-native'
 import { PressableButton, type PressableButtonProps } from '../pressable-button/PressableButton'
 import { MIN_TOUCH_TARGET } from '../theme/themed'
-import { webNoFocusOutlineStyle } from '../webFocusOutline'
 
 // Icon-only buttons must carry a mandatory accessibilityLabel and take their
 // icon via the Icon prop (children are banned). testID is rejected at the type
@@ -24,9 +23,6 @@ export const IconButton = forwardRef<ViewInstance, IconButtonProps>(
         styles.base,
         pressed && styles.pressed,
         typeof style === 'function' ? style({ focused, pressed }) : style,
-        // Web: the host is a real DOM control; its default focus ring must not
-        // stack on top of our own focus treatment.
-        Platform.OS === 'web' && webNoFocusOutlineStyle,
       ]}
     >
       {Icon}

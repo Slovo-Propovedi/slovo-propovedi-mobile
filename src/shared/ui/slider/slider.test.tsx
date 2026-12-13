@@ -247,6 +247,41 @@ describe('<Slider/>', () => {
     expect(StyleSheet.flatten(scrollHost?.props.style)).toMatchObject({ touchAction: 'pan-y' })
   })
 
+  test('suppresses the UA outline on the title button behind the overlay ring', async () => {
+    jest.replaceProperty(Platform, 'OS', 'web')
+    await renderWithProviders(<Slider items={sliderStub.items} title={sliderStub.title} />)
+    const titleButton = screen.getByRole('button', { name: sliderStub.title })
+
+    expect(StyleSheet.flatten(titleButton.props.style)).toMatchObject({ outlineStyle: 'none' })
+  })
+
+  test('suppresses the UA outline on slide hosts behind the overlay ring', async () => {
+    jest.replaceProperty(Platform, 'OS', 'web')
+    await renderWithProviders(<Slider items={createItems(2)} />)
+    // Slide host: the web pressable style (flex-start hug) without the title's
+    // ring padding.
+    const slideHost = screen.root?.queryAll(instance => {
+      const flat = StyleSheet.flatten(instance.props.style)
+
+      return (
+        flat?.outlineStyle === 'none' &&
+        flat?.alignSelf === 'flex-start' &&
+        flat?.paddingHorizontal === undefined
+      )
+    })[0]
+
+    expect(slideHost).toBeDefined()
+  })
+
+  test('leaves slider hosts without an outline override on native', async () => {
+    await renderWithProviders(<Slider items={sliderStub.items} title={sliderStub.title} />)
+    const suppressed = screen.root?.queryAll(
+      instance => StyleSheet.flatten(instance.props.style)?.outlineStyle === 'none',
+    )
+
+    expect(suppressed).toHaveLength(0)
+  })
+
   test('leaves the native list focus props untouched', async () => {
     await renderWithProviders(<Slider items={sliderStub.items} />)
     const list = screen.root?.queryAll(

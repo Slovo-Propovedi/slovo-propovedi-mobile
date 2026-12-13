@@ -1,8 +1,7 @@
 import { type ComponentRef, forwardRef } from 'react'
-import { Platform, TouchableOpacity, type TouchableOpacityProps } from 'react-native'
+import { TouchableOpacity, type TouchableOpacityProps } from 'react-native'
 import { hapticLight } from '../../lib/haptics'
 import { usePressHaptic } from '../../lib/usePressHaptic'
-import { webNoFocusOutlineStyle } from '../webFocusOutline'
 
 // On web react-native-web only renders a real <button> (Vimium hints and
 // browser semantics depend on it) when accessibilityRole='button' is passed
@@ -32,7 +31,6 @@ export const TouchableButton = forwardRef<
       onPress,
       onPressIn,
       onPressOut,
-      style,
       ...props
     },
     ref,
@@ -48,9 +46,6 @@ export const TouchableButton = forwardRef<
         ref={ref}
         disabled={disabled}
         accessibilityRole={accessibilityRole ?? 'button'}
-        // Web: the host is a real DOM control, so the browser's default focus
-        // ring would stack on top of our own focus treatment.
-        style={Platform.OS === 'web' ? [style, webNoFocusOutlineStyle] : style}
         onPressIn={event => {
           pressHaptic.onPressIn()
           onPressIn?.(event)

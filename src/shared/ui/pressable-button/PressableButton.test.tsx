@@ -1,6 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { impactAsync } from 'expo-haptics'
-import { Platform, StyleSheet } from 'react-native'
 import * as hapticsModule from '../../lib/haptics'
 import { pressGestureGrant, pressGestureTerminate } from '../../lib/testing'
 import { PRESS_HAPTIC_CANCEL_DRIFT_PX, PRESS_HAPTIC_DELAY_MS } from '../../lib/usePressHaptic'
@@ -313,27 +312,6 @@ describe('<PressableButton>', () => {
       jest.advanceTimersByTime(PRESS_HAPTIC_DELAY_MS)
 
       expect(mockedImpactAsync).not.toHaveBeenCalled()
-    })
-  })
-
-  describe('web focus outline', () => {
-    afterEach(() => {
-      jest.restoreAllMocks()
-    })
-
-    test('suppresses the browser focus outline on web', async () => {
-      jest.replaceProperty(Platform, 'OS', 'web')
-      await render(<PressableButton accessibilityLabel={BUTTON_LABEL} />)
-      const button = screen.getByRole('button', { name: BUTTON_LABEL })
-
-      expect(StyleSheet.flatten(button.props.style)).toMatchObject({ outlineStyle: 'none' })
-    })
-
-    test('leaves the native host style without an outline override', async () => {
-      await render(<PressableButton accessibilityLabel={BUTTON_LABEL} />)
-      const button = screen.getByRole('button', { name: BUTTON_LABEL })
-
-      expect(StyleSheet.flatten(button.props.style)?.outlineStyle).toBeUndefined()
     })
   })
 })

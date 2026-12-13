@@ -1,5 +1,6 @@
-import { StyleSheet } from 'react-native'
+import { Platform, StyleSheet } from 'react-native'
 import { COLORS, FONT_SIZES, INDENTS, RADIUSES, type ThemeColors, withAlpha } from 'shared/ui/theme'
+import { webNoFocusOutlineStyle } from 'shared/ui/webFocusOutline'
 
 const CARD_ARTWORK_SIZE_RATIO = 0.25
 const ROW_FOCUSED_ALPHA = 0.12
@@ -16,8 +17,17 @@ export const getListItemCardArtworkSize = (baseWidth: number): number =>
 // `getListItemCardArtworkSize()` instead.
 const SURFACE_ARTWORK_SIZE = 56
 
-export const createListItemBaseStyles = (theme: ThemeColors, baseWidth: number) => {
+// `isFocusGated` rows draw the `focused` tint as their focus indicator, so the
+// browser ring must not stack on top of it; ungated rows keep the UA outline —
+// it is their only focus indication.
+export const createListItemBaseStyles = (
+  theme: ThemeColors,
+  baseWidth: number,
+  isFocusGated = false,
+) => {
   const cardArtworkSize = getListItemCardArtworkSize(baseWidth)
+  // Both row variants host the row pressable, so both suppress the UA ring.
+  const webFocusSuppression = isFocusGated && Platform.OS === 'web' ? webNoFocusOutlineStyle : {}
 
   return StyleSheet.create({
     body: {
@@ -30,6 +40,7 @@ export const createListItemBaseStyles = (theme: ThemeColors, baseWidth: number) 
       flexDirection: 'row',
       paddingHorizontal: INDENTS.middle,
       paddingVertical: INDENTS.medium,
+      ...webFocusSuppression,
     },
     cardArtwork: {
       borderRadius: RADIUSES.low,
@@ -68,6 +79,7 @@ export const createListItemBaseStyles = (theme: ThemeColors, baseWidth: number) 
       gap: INDENTS.medium,
       marginBottom: INDENTS.medium,
       padding: INDENTS.medium,
+      ...webFocusSuppression,
     },
     surfaceArtwork: {
       backgroundColor: COLORS.disabled,

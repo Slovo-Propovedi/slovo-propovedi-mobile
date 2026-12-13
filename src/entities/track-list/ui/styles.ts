@@ -1,11 +1,11 @@
-import { StyleSheet } from 'react-native'
+import { Platform, StyleSheet } from 'react-native'
 import { FONT_SIZES, INDENTS, RADIUSES } from 'shared/ui/theme/themed'
 import { type ThemeColors } from 'shared/ui/theme/types'
 import { withAlpha } from 'shared/ui/theme/withAlpha'
+import { webNoFocusOutlineStyle } from 'shared/ui/webFocusOutline'
 
 const ALBUM_ART_SIZE = 50
-// The text column starts after the row margin, the row padding, the cover and
-// the cover gap: 12 + 12 + 50 + 12 = 86.
+// The text column follows the row margin, padding, cover and its gap: 12+12+50+12 = 86.
 export const ROW_HORIZONTAL_MARGIN = INDENTS.middle
 const ROW_HORIZONTAL_PADDING = INDENTS.middle
 const ALBUM_ART_GAP = INDENTS.middle
@@ -13,9 +13,8 @@ const ROW_ACTIVE_ALPHA = 0.12
 const ROW_FOCUSED_ALPHA = 0.12
 
 /**
- * Text-column offset for a row rendered on the given horizontal gutter.
+ * Left offset of a row's text column on the given horizontal gutter.
  * @param rowGutter - Horizontal row margin (gutter) in dp.
- * @returns The left offset of the row's text column.
  */
 export const getTextColumnLeftOffset = (rowGutter: number) =>
   rowGutter + ROW_HORIZONTAL_PADDING + ALBUM_ART_SIZE + ALBUM_ART_GAP
@@ -25,7 +24,8 @@ export const TRACK_LIST_ITEM_SIZES = {
   textColumnLeftOffset: getTextColumnLeftOffset(ROW_HORIZONTAL_MARGIN),
 } as const
 
-export const createTracksListStyles = (theme: ThemeColors) =>
+// Gated rows keep our focus tint on web; ungated rows keep the UA ring.
+export const createTracksListStyles = (theme: ThemeColors, isFocusGated = false) =>
   StyleSheet.create({
     albumArt: {
       borderRadius: RADIUSES.low,
@@ -61,8 +61,7 @@ export const createTracksListStyles = (theme: ThemeColors) =>
       backgroundColor: theme.surface,
       height: 1,
       marginLeft: TRACK_LIST_ITEM_SIZES.textColumnLeftOffset,
-      // Flush right: the list content has no horizontal padding.
-      marginRight: 0,
+      marginRight: 0, // Flush right: the list content has no horizontal padding.
       marginVertical: INDENTS.low,
     },
     dotsButton: {
@@ -75,6 +74,7 @@ export const createTracksListStyles = (theme: ThemeColors) =>
       marginHorizontal: INDENTS.middle,
       paddingHorizontal: INDENTS.middle,
       paddingVertical: INDENTS.middle,
+      ...(isFocusGated && Platform.OS === 'web' ? webNoFocusOutlineStyle : {}),
     },
     itemContainerActive: {
       backgroundColor: withAlpha(theme.text, ROW_ACTIVE_ALPHA),

@@ -1,5 +1,5 @@
 import { render, screen, userEvent } from '@testing-library/react-native'
-import { Platform, StyleSheet, Text } from 'react-native'
+import { Text } from 'react-native'
 import { IconButton } from './IconButton'
 
 const LABEL = 'Test button'
@@ -54,32 +54,5 @@ describe('<IconButton>', () => {
     await user.press(screen.getByRole('button', { name: LABEL }))
 
     expect(onPressMock).toHaveBeenCalledTimes(1)
-  })
-
-  describe('web focus outline', () => {
-    afterEach(() => {
-      jest.restoreAllMocks()
-    })
-
-    test('suppresses the browser focus outline on web', async () => {
-      jest.replaceProperty(Platform, 'OS', 'web')
-      await renderIconButton()
-
-      const buttonStyle = StyleSheet.flatten(
-        screen.getByRole('button', { name: LABEL }).props.style,
-      )
-
-      expect(buttonStyle).toMatchObject({ outlineStyle: 'none' })
-    })
-
-    test('leaves the native host style without an outline override', async () => {
-      await renderIconButton()
-
-      const buttonStyle = StyleSheet.flatten(
-        screen.getByRole('button', { name: LABEL }).props.style,
-      )
-
-      expect(buttonStyle?.outlineStyle).toBeUndefined()
-    })
   })
 })

@@ -40,7 +40,7 @@ export const TracksListItemBase = ({
   variant = 'default',
 }: TracksListItemProps) => {
   const { currentTheme } = useTheme()
-  const tracksListStyles = createTracksListStyles(currentTheme)
+  const tracksListStyles = createTracksListStyles(currentTheme, listFocus != null)
   const {
     handleItemPress,
     handleToggleCache,
