@@ -347,6 +347,31 @@ describe('<TouchableButton>', () => {
       expect(screen.queryByTestId(FOCUS_RING_TEST_ID)).toBeNull()
     })
 
+    test('drops the ring of a focused button that turns disabled', async () => {
+      jest.replaceProperty(Platform, 'OS', 'android')
+      const { rerender } = await renderWithProviders(
+        <TouchableButton onPress={jest.fn()}>
+          <Text>tap</Text>
+        </TouchableButton>,
+      )
+      const button = screen.getByRole('button', { name: 'tap' })
+
+      await fireEvent(button, 'focus')
+      expect(screen.getByTestId(FOCUS_RING_TEST_ID)).toBeTruthy()
+
+      // Disabling flips `focusRingEnabled` off; the ring mount is gated by the
+      // same flag, so it comes down at once instead of waiting for a blur that a
+      // disabled button may never receive (RNTL also refuses to dispatch events
+      // to disabled targets, so blur cannot be simulated here).
+      await rerender(
+        <TouchableButton disabled onPress={jest.fn()}>
+          <Text>tap</Text>
+        </TouchableButton>,
+      )
+
+      expect(screen.queryByTestId(FOCUS_RING_TEST_ID)).toBeNull()
+    })
+
     test('does not mount on web', async () => {
       jest.replaceProperty(Platform, 'OS', 'web')
       await renderWithProviders(

@@ -104,7 +104,12 @@ export const PressableButton = forwardRef<ViewInstance, PressableButtonProps>(
         ) : (
           <>
             {children}
-            {isFocused ? <FocusRing radius={getFocusRingRadius(style)} /> : null}
+            {/* Gated by `focusRingEnabled` too: a button flipped to `disabled`
+                while focused would otherwise keep the ring until a blur that a
+                disabled button may never receive. */}
+            {focusRingEnabled && isFocused ? (
+              <FocusRing radius={getFocusRingRadius(style)} />
+            ) : null}
           </>
         )}
       </Pressable>

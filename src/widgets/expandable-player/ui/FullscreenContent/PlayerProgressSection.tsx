@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Pressable, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { type AudioPlayerData } from 'entities/sermon'
 import { millisToMinutesAndSeconds } from 'shared/lib/player'
+import { PressableButton } from 'shared/ui/pressable-button'
 import { INDENTS } from 'shared/ui/theme'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { FullscreenDownloadProgressBar } from './FullscreenDownloadProgressBar'
@@ -61,15 +62,14 @@ export const PlayerProgressSection = ({
       </View>
       <View style={styles.progressTimeRow} testID='player-progress-time-row'>
         <Text style={styles.timeText}>{elapsedLabel}</Text>
-        <Pressable
+        <PressableButton
           hitSlop={INDENTS.low}
-          accessibilityRole='button'
           accessibilityState={{ selected: showsRemaining }}
           onPress={() => setShowsRemaining(current => !current)}
           accessibilityLabel={showsRemaining ? SHOW_ELAPSED_LABEL : SHOW_REMAINING_LABEL}
         >
           <Text style={[styles.timeText, styles.timeTextEnd]}>{durationLabel}</Text>
-        </Pressable>
+        </PressableButton>
       </View>
     </View>
   )
