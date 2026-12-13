@@ -29,20 +29,21 @@ describe('<IconButton>', () => {
     const user = userEvent.setup()
     await user.press(screen.getByRole('button', { name: LABEL }))
 
-    expect(styleFn).toHaveBeenCalledWith({ pressed: true })
+    // react-native-tvos fork: Pressable state carries `focused` alongside `pressed`.
+    expect(styleFn).toHaveBeenCalledWith({ focused: false, pressed: true })
   })
 
-  test('applies the default pressed opacity on top of a static style', async () => {
-    await renderIconButton({ style: { backgroundColor: 'red' } })
+  test('applies the pressed opacity on top of a static style', async () => {
+    // testOnly_pressed forces the pressed state: react-native-tvos exposes
+    // onPressIn/onPressOut directly on the host view, so userEvent.press no
+    // longer holds a pressed frame long enough to observe between presses.
+    // eslint-disable-next-line camelcase -- React Native's public Pressable prop is snake_case
+    await renderIconButton({ style: { backgroundColor: 'red' }, testOnly_pressed: true })
 
-    const button = screen.getByRole('button', { name: LABEL })
-    const user = userEvent.setup()
-    const pressPromise = user.press(button)
-    await new Promise(resolve => setTimeout(resolve, 50))
-
-    expect(button).toHaveStyle({ backgroundColor: 'red', opacity: 0.6 })
-
-    await pressPromise
+    expect(screen.getByRole('button', { name: LABEL })).toHaveStyle({
+      backgroundColor: 'red',
+      opacity: 0.6,
+    })
   })
 
   test('calls onPress when pressed', async () => {

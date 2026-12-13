@@ -19,10 +19,10 @@ export const IconButton = forwardRef<ViewInstance, IconButtonProps>(
       {...rest}
       ref={ref}
       accessibilityLabel={accessibilityLabel}
-      style={({ pressed }) => [
+      style={({ focused, pressed }) => [
         styles.base,
         pressed && styles.pressed,
-        typeof style === 'function' ? style({ pressed }) : style,
+        typeof style === 'function' ? style({ focused, pressed }) : style,
       ]}
     >
       {Icon}

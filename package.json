@@ -88,7 +88,7 @@
     "jpeg-js": "^0.4.4",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "react-native": "0.88.2",
+    "react-native": "npm:react-native-tvos@0.88.1-0",
     "react-native-draggable-flatlist": "4.0.3",
     "react-native-gesture-handler": "~3.3.0",
     "react-native-qrcode-svg": "^6.3.59",
