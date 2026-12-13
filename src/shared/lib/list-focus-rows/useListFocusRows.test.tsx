@@ -22,13 +22,19 @@ const assignNode = (ref: ListFocusGate['rowRef'], node: { focus: jest.Mock }) =>
 const renderRows = ({
   elementCount = ELEMENT_COUNT,
   elementsPerRow = 2 as 1 | 2,
+  isScrollSuppressed,
   listRef = createListRef(),
+  rowIndexOffset,
 }: {
   elementCount?: number
   elementsPerRow?: 1 | 2
+  isScrollSuppressed?: () => boolean
   listRef?: ReturnType<typeof createListRef>
+  rowIndexOffset?: number
 } = {}) =>
-  renderHookWithProviders(() => useListFocusRows({ elementCount, elementsPerRow, listRef }))
+  renderHookWithProviders(() =>
+    useListFocusRows({ elementCount, elementsPerRow, isScrollSuppressed, listRef, rowIndexOffset }),
+  )
 
 describe('useListFocusRows', () => {
   let restorePlatform: ReturnType<typeof jest.replaceProperty> | undefined
@@ -81,12 +87,9 @@ describe('useListFocusRows', () => {
         result.current.containerProps.onKeyDown(createKeyDownEvent(TAB_KEY))
       })
 
-      expect(row0.focus).toHaveBeenCalledTimes(1)
-      expect(listRef.current.scrollToIndex).toHaveBeenLastCalledWith({
-        animated: true,
-        index: 0,
-        viewPosition: 0.5,
-      })
+      // Entry leaves the browser's native focus alone: no follow, no jump.
+      expect(row0.focus).not.toHaveBeenCalled()
+      expect(listRef.current.scrollToIndex).not.toHaveBeenCalled()
 
       await act(async () => {
         result.current.containerProps.onKeyDown(createKeyDownEvent(NEXT_KEY))
@@ -118,6 +121,76 @@ describe('useListFocusRows', () => {
       })
 
       expect(menu0.focus).toHaveBeenCalledTimes(2)
+    })
+
+    test('enters at the clicked row without scrolling', async () => {
+      const listRef = createListRef()
+      const { result } = await renderRows({ listRef })
+      const row1 = { focus: jest.fn() }
+      assignNode(result.current.getRowFocus(1)?.rowRef, row1)
+
+      await act(async () => {
+        result.current.getRowFocus(1)?.onFocus?.()
+      })
+
+      expect(result.current.getRowFocus(1)).toMatchObject({ highlighted: true, tabIndex: 0 })
+      expect(row1.focus).not.toHaveBeenCalled()
+      expect(listRef.current.scrollToIndex).not.toHaveBeenCalled()
+
+      // Arrows continue the rove from the element that gained focus: up from
+      // the clicked row lands on the previous row's menu stop.
+      await act(async () => {
+        result.current.containerProps.onKeyDown(createKeyDownEvent(PREVIOUS_KEY))
+      })
+
+      expect(result.current.getRowFocus(0)?.menuTabIndex).toBe(0)
+      expect(listRef.current.scrollToIndex).toHaveBeenLastCalledWith({
+        animated: true,
+        index: 0,
+        viewPosition: 0.5,
+      })
+    })
+
+    test('defers the scroll while the owner reports a scroll in control', async () => {
+      const listRef = createListRef()
+      let isUserScrolling = false
+      const { result } = await renderRows({
+        isScrollSuppressed: () => isUserScrolling,
+        listRef,
+      })
+      const menu0 = { focus: jest.fn() }
+      assignNode(result.current.getRowFocus(0)?.menuRef, menu0)
+
+      await act(async () => {
+        result.current.containerProps.onKeyDown(createKeyDownEvent(TAB_KEY))
+      })
+      isUserScrolling = true
+      await act(async () => {
+        result.current.containerProps.onKeyDown(createKeyDownEvent(NEXT_KEY))
+      })
+
+      // The rove still takes real focus; only the programmatic scroll waits.
+      expect(menu0.focus).toHaveBeenCalledTimes(1)
+      expect(listRef.current.scrollToIndex).not.toHaveBeenCalled()
+    })
+
+    test('offsets the roved row into the list data index space', async () => {
+      const listRef = createListRef()
+      const { result } = await renderRows({ listRef, rowIndexOffset: 1 })
+
+      await act(async () => {
+        result.current.containerProps.onKeyDown(createKeyDownEvent(TAB_KEY))
+      })
+      await act(async () => {
+        result.current.containerProps.onKeyDown(createKeyDownEvent(NEXT_KEY))
+      })
+
+      // Row 0 is the second list cell: the offset keeps the header cell in view.
+      expect(listRef.current.scrollToIndex).toHaveBeenLastCalledWith({
+        animated: true,
+        index: 1,
+        viewPosition: 0.5,
+      })
     })
 
     test('retries a failed scroll by the estimate and then by index', async () => {

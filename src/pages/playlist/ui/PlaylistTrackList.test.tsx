@@ -244,6 +244,23 @@ describe('<PlaylistTrackList>', () => {
       expect(getByTestId('row-1').props.tabIndex).toBe(-1)
     })
 
+    test('focusing a lower row enters the list there without scrolling', async () => {
+      const { getByTestId, pressKey } = await renderGated()
+
+      await act(async () => {
+        getByTestId('row-1').props.onFocus()
+      })
+
+      expect(getByTestId('row-1').props.tabIndex).toBe(0)
+      expect(getByTestId('row-0').props.tabIndex).toBe(-1)
+      expect(scrollToIndexSpy).not.toHaveBeenCalled()
+
+      // Arrows continue the rove from the row that gained focus.
+      await pressKey('ArrowUp')
+      expect(getByTestId('menu-0').props.tabIndex).toBe(0)
+      expect(getByTestId('row-1').props.tabIndex).toBe(-1)
+    })
+
     test('forwards a scroll-to-index retry to the list', async () => {
       const { getByTestId } = await renderGated()
 

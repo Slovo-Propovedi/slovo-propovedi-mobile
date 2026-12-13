@@ -122,7 +122,7 @@ describe('useListFocusNavigation', () => {
     expect(result.current.getElementBindings(1).tabIndex).toBe(-1)
   })
 
-  test('reports every roved element to the scroll integration point', async () => {
+  test('reports the roved element to the scroll integration point', async () => {
     const onFocusedIndexChange = jest.fn()
     const { result } = await renderNavigation({ onFocusedIndexChange })
 
@@ -133,7 +133,89 @@ describe('useListFocusNavigation', () => {
       result.current.containerProps.onKeyDown(createKeyDownEvent(NEXT_KEY))
     })
 
-    expect(onFocusedIndexChange.mock.calls).toEqual([[0], [1]])
+    // Entry itself is not followed: real focus already landed on the element.
+    expect(onFocusedIndexChange.mock.calls).toEqual([[1]])
+  })
+
+  test('entering by focus roves onto the focused element, not the first one', async () => {
+    const { result } = await renderNavigation()
+
+    await act(async () => {
+      result.current.getElementBindings(2).onFocus()
+    })
+
+    expect(result.current.getElementBindings(2)).toMatchObject({
+      highlighted: true,
+      tabIndex: 0,
+    })
+    expect(result.current.getElementBindings(0).tabIndex).toBe(-1)
+  })
+
+  test('does not follow the entering focus event with a scroll', async () => {
+    const onFocusedIndexChange = jest.fn()
+    const { result } = await renderNavigation({ onFocusedIndexChange })
+
+    await act(async () => {
+      result.current.getElementBindings(2).onFocus()
+    })
+
+    expect(onFocusedIndexChange).not.toHaveBeenCalled()
+  })
+
+  test('arrow rove after a focus entry continues from the focused element', async () => {
+    const onFocusedIndexChange = jest.fn()
+    const { result } = await renderNavigation({ onFocusedIndexChange })
+
+    await act(async () => {
+      result.current.getElementBindings(2).onFocus()
+    })
+    await act(async () => {
+      result.current.containerProps.onKeyDown(createKeyDownEvent(NEXT_KEY))
+    })
+
+    expect(result.current.getElementBindings(3)).toMatchObject({
+      highlighted: true,
+      tabIndex: 0,
+    })
+    expect(onFocusedIndexChange.mock.calls).toEqual([[3]])
+  })
+
+  test('marks its container as a list-focus container', async () => {
+    const { result } = await renderNavigation()
+    const node = { dataset: {} as Record<string, string> }
+
+    await act(async () => {
+      result.current.containerProps.ref(node)
+    })
+
+    expect(node.dataset.listFocus).toBe('true')
+  })
+
+  test('keeps a handled key from reaching window-level shortcuts', async () => {
+    const { result } = await renderNavigation()
+    const enterEvent = createKeyDownEvent(ENTER_KEY)
+    const nextEvent = createKeyDownEvent(NEXT_KEY)
+
+    await act(async () => {
+      result.current.containerProps.onKeyDown(enterEvent)
+    })
+    await act(async () => {
+      result.current.containerProps.onKeyDown(nextEvent)
+    })
+
+    expect(enterEvent.stopPropagation).toHaveBeenCalledTimes(1)
+    expect(nextEvent.stopPropagation).toHaveBeenCalledTimes(1)
+  })
+
+  test('does not swallow an arrow before entry', async () => {
+    const { result } = await renderNavigation()
+    const event = createKeyDownEvent(NEXT_KEY)
+
+    await act(async () => {
+      result.current.containerProps.onKeyDown(event)
+    })
+
+    expect(event.stopPropagation).not.toHaveBeenCalled()
   })
 
   test('entering through focus keeps the list entered', async () => {

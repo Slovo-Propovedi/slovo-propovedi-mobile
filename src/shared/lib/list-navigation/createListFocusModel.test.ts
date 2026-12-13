@@ -35,6 +35,25 @@ describe('createListFocusModel', () => {
     expect(readState()).toEqual({ entered: true, focusedIndex: 0 })
   })
 
+  test('enter puts the roving tab stop on the requested element', () => {
+    const { ctx, model, readState } = createFixture()
+
+    model.enter(ctx, 2)
+
+    expect(readState()).toEqual({ entered: true, focusedIndex: 2 })
+  })
+
+  test('enter clamps an out-of-range ordinal into the element space', () => {
+    const { ctx, model, readState } = createFixture()
+
+    model.enter(ctx, 99)
+    expect(readState()).toEqual({ entered: true, focusedIndex: ELEMENT_COUNT - 1 })
+
+    model.exit(ctx)
+    model.enter(ctx, -3)
+    expect(readState()).toEqual({ entered: true, focusedIndex: 0 })
+  })
+
   test('exit clears entry and the roved element', () => {
     const { ctx, model, readState } = createFixture()
 

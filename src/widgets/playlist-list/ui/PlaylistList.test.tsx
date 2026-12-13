@@ -208,6 +208,22 @@ describe('<PlaylistList>', () => {
       expect(getRow(PLAYLIST_B_TITLE).props.tabIndex).toBe(-1)
     })
 
+    test('focusing a lower row enters the list there without scrolling', async () => {
+      const { focusRow, getRow, pressKey } = await renderRows()
+
+      await focusRow(PLAYLIST_B_TITLE)
+
+      expect(getRow(PLAYLIST_B_TITLE).props.tabIndex).toBe(0)
+      expect(StyleSheet.flatten(getRow(PLAYLIST_B_TITLE).props.style).backgroundColor).toBeTruthy()
+      expect(getRow(PLAYLIST_A_TITLE).props.tabIndex).toBe(-1)
+      expect(scrollToIndexSpy).not.toHaveBeenCalled()
+
+      // Arrows continue the rove from the row that gained focus.
+      await pressKey('ArrowUp')
+      expect(getRow(PLAYLIST_A_TITLE).props.tabIndex).toBe(0)
+      expect(getRow(PLAYLIST_B_TITLE).props.tabIndex).toBe(-1)
+    })
+
     test('tabbing while entered hands the list back to the page', async () => {
       const { focusRow, getRow, pressKey } = await renderRows()
       await focusRow(PLAYLIST_A_TITLE)

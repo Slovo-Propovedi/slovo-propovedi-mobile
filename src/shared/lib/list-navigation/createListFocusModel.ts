@@ -24,11 +24,19 @@ export const createListFocusModel = (elementCount: number) => {
   const enteredAtom = atom(false, 'listFocus.enteredAtom')
   const focusedIndexAtom = atom(-1, 'listFocus.focusedIndexAtom')
 
-  const enter = action(ctx => {
+  // Entry may be asked for any element (a mouse click focuses an arbitrary row):
+  // clamp it into the list so the rove never rests outside the element space.
+  const toElementIndex = (elementIndex: number): number => {
+    if (!Number.isFinite(elementIndex)) return 0
+
+    return Math.min(Math.max(Math.trunc(elementIndex), 0), elementCount - 1)
+  }
+
+  const enter = action((ctx, startIndex = 0) => {
     // An empty list has no element to rove onto; keep the resting state valid.
     if (elementCount === 0) return
     enteredAtom(ctx, true)
-    focusedIndexAtom(ctx, 0)
+    focusedIndexAtom(ctx, toElementIndex(startIndex))
   }, 'listFocus.enter')
 
   const exit = action(ctx => {

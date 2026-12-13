@@ -1,3 +1,4 @@
+export { LIST_FOCUS_CONTAINER_SELECTOR, markListFocusContainer } from './containerMarker'
 export {
   createListFocusModel,
   getMenuElementIndex,

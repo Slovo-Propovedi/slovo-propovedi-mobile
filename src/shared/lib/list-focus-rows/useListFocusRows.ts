@@ -10,20 +10,27 @@ const isFocusableNode = (node: unknown): node is { focus: () => void } =>
 /**
  * Wires the shared list-focus model into one virtualized list: roving tab stops
  * plus the real DOM focus/scroll follow (web only, inert on native).
- * @param props - Roving geometry and the list scroll handle.
+ * @param props - Roving geometry, the list scroll handle and the scroll owner.
  * @param props.elementCount - Flat roving element count (rows × stops per row).
  * @param props.elementsPerRow - Stops per row: 2 with a ⋯ menu, 1 without.
+ * @param props.isScrollSuppressed - Owner defers programmatic scroll (a drag or
+ * fling is in control); the DOM focus follow still runs.
  * @param props.listRef - Handle used to scroll the roved row into view.
- * @returns The container key handler, per-row gate factory and scroll retry.
+ * @param props.rowIndexOffset - Leading non-row list cells before the first row.
+ * @returns The container props, per-row gate factory and scroll retry.
  */
 export const useListFocusRows = ({
   elementCount,
   elementsPerRow,
+  isScrollSuppressed,
   listRef,
+  rowIndexOffset = 0,
 }: {
   elementCount: number
   elementsPerRow: 1 | 2
+  isScrollSuppressed?: () => boolean
   listRef: RefObject<ListFocusScrollHandle | null>
+  rowIndexOffset?: number
 }) => {
   const nodesRef = useRef(new Map<number, null | ViewInstance>())
   const refCallbacksRef = useRef(new Map<number, (node: null | ViewInstance) => void>())
@@ -54,9 +61,13 @@ export const useListFocusRows = ({
       const node = nodesRef.current.get(elementIndex)
       if (isFocusableNode(node)) node.focus()
 
-      scroller.scrollToRow(Math.floor(elementIndex / elementsPerRow))
+      // A drag or fling owns the offset right now: never fight it. The roved
+      // row still took focus, and the browser keeps it in view.
+      if (isScrollSuppressed?.()) return
+
+      scroller.scrollToRow(Math.floor(elementIndex / elementsPerRow) + rowIndexOffset)
     },
-    [elementsPerRow, scroller],
+    [elementsPerRow, isScrollSuppressed, rowIndexOffset, scroller],
   )
 
   const { containerProps, getElementBindings } = useListFocusNavigation({
