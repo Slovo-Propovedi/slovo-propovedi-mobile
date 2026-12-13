@@ -30,9 +30,10 @@ export const PlayerProgressSection = ({
   const [showsRemaining, setShowsRemaining] = useState(false)
 
   const displayPosition = previewPosition ?? position
-  const leftLabel = showsRemaining
+  const elapsedLabel = millisToMinutesAndSeconds(displayPosition)
+  const durationLabel = showsRemaining
     ? formatRemaining(duration - displayPosition)
-    : millisToMinutesAndSeconds(displayPosition)
+    : millisToMinutesAndSeconds(duration)
 
   return (
     <View style={styles.progressSection}>
@@ -47,17 +48,16 @@ export const PlayerProgressSection = ({
         />
       </View>
       <View style={styles.progressTimeRow} testID='player-progress-time-row'>
+        <Text style={styles.timeText}>{elapsedLabel}</Text>
         <Pressable
           hitSlop={INDENTS.low}
           accessibilityRole='button'
+          accessibilityState={{ selected: showsRemaining }}
           onPress={() => setShowsRemaining(current => !current)}
           accessibilityLabel={showsRemaining ? SHOW_ELAPSED_LABEL : SHOW_REMAINING_LABEL}
         >
-          <Text style={styles.timeText}>{leftLabel}</Text>
+          <Text style={[styles.timeText, styles.timeTextEnd]}>{durationLabel}</Text>
         </Pressable>
-        <Text style={[styles.timeText, styles.timeTextEnd]}>
-          {millisToMinutesAndSeconds(duration)}
-        </Text>
       </View>
     </View>
   )

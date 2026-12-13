@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react-native'
+import { act, fireEvent, screen, within } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import { type AudioPlayerData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks'
@@ -109,20 +109,53 @@ describe('<PlayerProgressSection> layout', () => {
   })
 })
 
+describe('<PlayerProgressSection> elapsed label', () => {
+  test('keeps the elapsed reading when the elapsed time is tapped', async () => {
+    await renderSection()
+
+    await press(screen.getByText(ELAPSED_TIME))
+
+    expect(screen.getByText(ELAPSED_TIME)).toBeTruthy()
+    expect(screen.queryByText(REMAINING_TIME)).toBeNull()
+  })
+
+  test('puts the remaining toggle on the duration label, not the elapsed one', async () => {
+    await renderSection()
+
+    const durationButton = screen.getByRole('button', { name: SHOW_REMAINING_LABEL })
+
+    expect(within(durationButton).getByText(DURATION_TIME)).toBeTruthy()
+  })
+})
+
 describe('<PlayerProgressSection> remaining toggle', () => {
-  test('flips the left label to the time remaining and back', async () => {
+  test('flips the duration label to the time remaining and back', async () => {
     await renderSection()
 
     await press(screen.getByRole('button', { name: SHOW_REMAINING_LABEL }))
 
     expect(screen.getByText(REMAINING_TIME)).toBeTruthy()
-    expect(screen.queryByText(ELAPSED_TIME)).toBeNull()
-    expect(screen.getByText(DURATION_TIME)).toBeTruthy()
+    expect(screen.queryByText(DURATION_TIME)).toBeNull()
+    expect(screen.getByText(ELAPSED_TIME)).toBeTruthy()
 
     await press(screen.getByRole('button', { name: SHOW_ELAPSED_LABEL }))
 
-    expect(screen.getByText(ELAPSED_TIME)).toBeTruthy()
+    expect(screen.getByText(DURATION_TIME)).toBeTruthy()
     expect(screen.queryByText(REMAINING_TIME)).toBeNull()
+  })
+
+  test('exposes the remaining state on the duration label', async () => {
+    await renderSection()
+
+    const idleButton = screen.getByRole('button', { name: SHOW_REMAINING_LABEL })
+
+    expect(idleButton.props.accessibilityState?.selected).toBe(false)
+
+    await press(idleButton)
+
+    const remainingButton = screen.getByRole('button', { name: SHOW_ELAPSED_LABEL })
+
+    expect(remainingButton.props.accessibilityState?.selected).toBe(true)
   })
 })
 
