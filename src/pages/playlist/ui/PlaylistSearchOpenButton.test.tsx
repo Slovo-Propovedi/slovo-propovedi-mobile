@@ -1,6 +1,7 @@
 import { act, fireEvent } from '@testing-library/react-native'
 import { Platform, StyleSheet } from 'react-native'
-import { renderWithProviders } from 'shared/mocks'
+import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
+import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
 import { DarkTheme } from 'shared/ui/theme'
 import { PlaylistSearchOpenButton } from './PlaylistSearchOpenButton'
 
@@ -54,6 +55,7 @@ const getRingStyle = (container: Awaited<ReturnType<typeof renderButton>>['conta
 
 describe('<PlaylistSearchOpenButton>', () => {
   beforeEach(() => {
+    isKeyboardFocusAtom(getSharedTestCtx(), true)
     mockIconProps.mockClear()
     mockUseTheme.mockReturnValue({ currentTheme: DarkTheme, isLight: false })
   })
@@ -87,6 +89,40 @@ describe('<PlaylistSearchOpenButton>', () => {
     expect(mockIconProps).toHaveBeenCalledWith(
       expect.objectContaining({ color: DarkTheme.primary, name: SEARCH_ICON }),
     )
+  })
+
+  test('stays invisible when a mouse click focuses it', async () => {
+    const ctx = getSharedTestCtx()
+    const { container, getByLabelText } = await renderButton()
+
+    // The pointer event precedes the focus it causes on the web.
+    await act(async () => {
+      isKeyboardFocusAtom(ctx, false)
+    })
+    await act(async () => {
+      fireEvent(getByLabelText(OPEN_SEARCH_LABEL), 'focus')
+    })
+
+    expect(getContentStyle(container).opacity).toBe(0)
+  })
+
+  test('appears once the keyboard takes over the already focused button', async () => {
+    const ctx = getSharedTestCtx()
+    const { container, getByLabelText } = await renderButton()
+
+    await act(async () => {
+      isKeyboardFocusAtom(ctx, false)
+    })
+    await act(async () => {
+      fireEvent(getByLabelText(OPEN_SEARCH_LABEL), 'focus')
+    })
+    expect(getContentStyle(container).opacity).toBe(0)
+
+    await act(async () => {
+      isKeyboardFocusAtom(ctx, true)
+    })
+
+    expect(getContentStyle(container).opacity).toBe(1)
   })
 
   test('goes invisible again on blur', async () => {
