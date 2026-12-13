@@ -1,6 +1,7 @@
-import { fireEvent } from '@testing-library/react-native'
-import { StyleSheet, Text } from 'react-native'
+import { act, fireEvent } from '@testing-library/react-native'
+import { FlatList, Platform, StyleSheet, Text } from 'react-native'
 import { getListItemCardArtworkSize } from 'entities/list-item'
+import { createKeyDownEvent } from 'shared/lib/testing'
 import { renderWithProviders } from 'shared/mocks'
 import { INDENTS } from 'shared/ui/theme'
 import { type PlaylistListItemData } from '../model'
@@ -144,5 +145,134 @@ describe('<PlaylistList>', () => {
     )
 
     expect(getByText(FOOTER_TEXT)).toBeTruthy()
+  })
+
+  describe('keyboard focus (web)', () => {
+    let restorePlatform: ReturnType<typeof jest.replaceProperty>
+    let scrollToIndexSpy: jest.SpyInstance
+
+    beforeEach(() => {
+      restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+      scrollToIndexSpy = jest
+        .spyOn(FlatList.prototype, 'scrollToIndex')
+        .mockImplementation(() => undefined)
+    })
+
+    afterEach(() => {
+      restorePlatform.restore()
+      scrollToIndexSpy.mockRestore()
+    })
+
+    const renderRows = async () => {
+      const onPressPlaylist = jest.fn()
+      const result = await renderWithProviders(
+        <PlaylistList
+          title={TITLE}
+          onPressPlaylist={onPressPlaylist}
+          playlists={[makeItem('a', PLAYLIST_A_TITLE), makeItem('b', PLAYLIST_B_TITLE)]}
+        />,
+      )
+      const getRow = (title: string) => result.getByRole('button', { name: new RegExp(title) })
+      const pressKey = (key: string) =>
+        act(async () => {
+          const handler = result.container.queryAll(
+            node => typeof node.props.onKeyDown === 'function',
+          )[0]
+          handler?.props.onKeyDown(createKeyDownEvent(key))
+        })
+      const focusRow = (title: string) =>
+        act(async () => {
+          getRow(title).props.onFocus()
+        })
+
+      return { ...result, focusRow, getRow, onPressPlaylist, pressKey }
+    }
+
+    test('keeps the first row as the single tab stop before entry', async () => {
+      const { getRow } = await renderRows()
+
+      expect(getRow(PLAYLIST_A_TITLE).props.tabIndex).toBe(0)
+      expect(getRow(PLAYLIST_B_TITLE).props.tabIndex).toBe(-1)
+      expect(
+        StyleSheet.flatten(getRow(PLAYLIST_A_TITLE).props.style).backgroundColor,
+      ).toBeUndefined()
+    })
+
+    test('focusing the list enters it and highlights the first row', async () => {
+      const { focusRow, getRow } = await renderRows()
+
+      await focusRow(PLAYLIST_A_TITLE)
+
+      expect(getRow(PLAYLIST_A_TITLE).props.tabIndex).toBe(0)
+      expect(StyleSheet.flatten(getRow(PLAYLIST_A_TITLE).props.style).backgroundColor).toBeTruthy()
+      expect(getRow(PLAYLIST_B_TITLE).props.tabIndex).toBe(-1)
+    })
+
+    test('tabbing while entered hands the list back to the page', async () => {
+      const { focusRow, getRow, pressKey } = await renderRows()
+      await focusRow(PLAYLIST_A_TITLE)
+
+      await pressKey('Tab')
+
+      // The entry stop is restored and no row stays highlighted.
+      expect(getRow(PLAYLIST_A_TITLE).props.tabIndex).toBe(0)
+      expect(
+        StyleSheet.flatten(getRow(PLAYLIST_A_TITLE).props.style).backgroundColor,
+      ).toBeUndefined()
+      expect(getRow(PLAYLIST_B_TITLE).props.tabIndex).toBe(-1)
+    })
+
+    test('arrows rove through the rows and scroll the roved one into view', async () => {
+      const { focusRow, getRow, pressKey } = await renderRows()
+      await focusRow(PLAYLIST_A_TITLE)
+
+      await pressKey('ArrowDown')
+
+      expect(getRow(PLAYLIST_A_TITLE).props.tabIndex).toBe(-1)
+      expect(getRow(PLAYLIST_B_TITLE).props.tabIndex).toBe(0)
+      expect(StyleSheet.flatten(getRow(PLAYLIST_B_TITLE).props.style).backgroundColor).toBeTruthy()
+      expect(scrollToIndexSpy).toHaveBeenLastCalledWith({
+        animated: true,
+        index: 1,
+        viewPosition: 0.5,
+      })
+
+      await pressKey('ArrowUp')
+
+      expect(getRow(PLAYLIST_A_TITLE).props.tabIndex).toBe(0)
+      expect(getRow(PLAYLIST_B_TITLE).props.tabIndex).toBe(-1)
+    })
+
+    test('pressing the roved row opens it', async () => {
+      const { focusRow, getRow, onPressPlaylist, pressKey } = await renderRows()
+      await focusRow(PLAYLIST_A_TITLE)
+      await pressKey('ArrowDown')
+
+      fireEvent.press(getRow(PLAYLIST_B_TITLE))
+
+      expect(onPressPlaylist).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'b', title: PLAYLIST_B_TITLE }),
+      )
+    })
+  })
+
+  test('native keeps the default tab semantics and ignores the list keys', async () => {
+    const { container, getByRole } = await renderWithProviders(
+      <PlaylistList
+        title={TITLE}
+        onPressPlaylist={jest.fn()}
+        playlists={[makeItem('a', PLAYLIST_A_TITLE), makeItem('b', PLAYLIST_B_TITLE)]}
+      />,
+    )
+    const getRow = (title: string) => getByRole('button', { name: new RegExp(title) })
+
+    await act(async () => {
+      const handler = container.queryAll(node => typeof node.props.onKeyDown === 'function')[0]
+      handler?.props.onKeyDown(createKeyDownEvent('Tab'))
+    })
+
+    expect(getRow(PLAYLIST_A_TITLE).props.tabIndex).toBeUndefined()
+    expect(getRow(PLAYLIST_B_TITLE).props.tabIndex).toBeUndefined()
+    expect(StyleSheet.flatten(getRow(PLAYLIST_A_TITLE).props.style).backgroundColor).toBeUndefined()
   })
 })

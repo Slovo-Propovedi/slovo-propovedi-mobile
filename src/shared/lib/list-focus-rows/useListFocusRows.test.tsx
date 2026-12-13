@@ -1,0 +1,185 @@
+import { act } from '@testing-library/react-native'
+import { Platform, type ViewInstance } from 'react-native'
+import { renderHookWithProviders } from '../../mocks/renderWithProviders'
+import { type ListFocusGate } from '../list-navigation/types'
+import { createKeyDownEvent } from '../testing/createKeyEvent'
+import { useListFocusRows } from './useListFocusRows'
+
+const ROWS = 2
+const ELEMENT_COUNT = ROWS * 2
+const TAB_KEY = 'Tab'
+const NEXT_KEY = 'ArrowDown'
+const PREVIOUS_KEY = 'ArrowUp'
+
+const createListRef = () => ({
+  current: { scrollToIndex: jest.fn(), scrollToOffset: jest.fn() },
+})
+
+const assignNode = (ref: ListFocusGate['rowRef'], node: { focus: jest.Mock }) => {
+  if (typeof ref === 'function') ref(node as unknown as ViewInstance)
+}
+
+const renderRows = ({
+  elementCount = ELEMENT_COUNT,
+  elementsPerRow = 2 as 1 | 2,
+  listRef = createListRef(),
+}: {
+  elementCount?: number
+  elementsPerRow?: 1 | 2
+  listRef?: ReturnType<typeof createListRef>
+} = {}) =>
+  renderHookWithProviders(() => useListFocusRows({ elementCount, elementsPerRow, listRef }))
+
+describe('useListFocusRows', () => {
+  let restorePlatform: ReturnType<typeof jest.replaceProperty> | undefined
+
+  afterEach(() => {
+    restorePlatform?.restore()
+  })
+
+  test('stays ungated outside the web platform', async () => {
+    const { result } = await renderRows()
+
+    expect(result.current.getRowFocus(0)).toBeUndefined()
+  })
+
+  describe('on web', () => {
+    beforeEach(() => {
+      restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    })
+
+    test('keeps the first row as the single tab stop before entry', async () => {
+      const { result } = await renderRows()
+
+      expect(result.current.getRowFocus(0)).toMatchObject({ highlighted: false, tabIndex: 0 })
+      expect(result.current.getRowFocus(0)?.menuTabIndex).toBe(-1)
+      expect(result.current.getRowFocus(1)?.tabIndex).toBe(-1)
+    })
+
+    test('Tab enters the list onto the first row', async () => {
+      const { result } = await renderRows()
+
+      await act(async () => {
+        result.current.containerProps.onKeyDown(createKeyDownEvent(TAB_KEY))
+      })
+
+      expect(result.current.getRowFocus(0)).toMatchObject({ highlighted: true, tabIndex: 0 })
+      expect(result.current.getRowFocus(2)?.tabIndex).toBe(-1)
+    })
+
+    test('roves the focus and scroll through rows and their menus', async () => {
+      const listRef = createListRef()
+      const { result } = await renderRows({ listRef })
+      const row0 = { focus: jest.fn() }
+      const menu0 = { focus: jest.fn() }
+      const row1 = { focus: jest.fn() }
+      assignNode(result.current.getRowFocus(0)?.rowRef, row0)
+      assignNode(result.current.getRowFocus(0)?.menuRef, menu0)
+      assignNode(result.current.getRowFocus(1)?.rowRef, row1)
+
+      await act(async () => {
+        result.current.containerProps.onKeyDown(createKeyDownEvent(TAB_KEY))
+      })
+
+      expect(row0.focus).toHaveBeenCalledTimes(1)
+      expect(listRef.current.scrollToIndex).toHaveBeenLastCalledWith({
+        animated: true,
+        index: 0,
+        viewPosition: 0.5,
+      })
+
+      await act(async () => {
+        result.current.containerProps.onKeyDown(createKeyDownEvent(NEXT_KEY))
+      })
+
+      // The menu of the first row is its own stop and keeps the row visible.
+      expect(result.current.getRowFocus(0)?.menuTabIndex).toBe(0)
+      expect(menu0.focus).toHaveBeenCalledTimes(1)
+      expect(listRef.current.scrollToIndex).toHaveBeenLastCalledWith({
+        animated: true,
+        index: 0,
+        viewPosition: 0.5,
+      })
+
+      await act(async () => {
+        result.current.containerProps.onKeyDown(createKeyDownEvent(NEXT_KEY))
+      })
+
+      expect(row1.focus).toHaveBeenCalledTimes(1)
+      expect(result.current.getRowFocus(1)).toMatchObject({ highlighted: true, tabIndex: 0 })
+      expect(listRef.current.scrollToIndex).toHaveBeenLastCalledWith({
+        animated: true,
+        index: 1,
+        viewPosition: 0.5,
+      })
+
+      await act(async () => {
+        result.current.containerProps.onKeyDown(createKeyDownEvent(PREVIOUS_KEY))
+      })
+
+      expect(menu0.focus).toHaveBeenCalledTimes(2)
+    })
+
+    test('retries a failed scroll by the estimate and then by index', async () => {
+      const listRef = createListRef()
+      const { result } = await renderRows({ listRef })
+
+      jest.useFakeTimers()
+      try {
+        await act(async () => {
+          result.current.handleScrollToIndexFailed({ averageItemLength: 50, index: 4 })
+        })
+
+        expect(listRef.current.scrollToOffset).toHaveBeenCalledWith({
+          animated: false,
+          offset: 200,
+        })
+
+        await act(async () => {
+          jest.advanceTimersByTime(100)
+        })
+
+        expect(listRef.current.scrollToIndex).toHaveBeenCalledWith({
+          animated: true,
+          index: 4,
+          viewPosition: 0.5,
+        })
+      } finally {
+        jest.useRealTimers()
+      }
+    })
+
+    test('treats a row as one stop when it has no menu', async () => {
+      const listRef = createListRef()
+      const { result } = await renderRows({ elementCount: ROWS, elementsPerRow: 1, listRef })
+
+      expect(result.current.getRowFocus(0)?.menuTabIndex).toBeUndefined()
+      expect(result.current.getRowFocus(0)?.menuRef).toBeUndefined()
+
+      await act(async () => {
+        result.current.containerProps.onKeyDown(createKeyDownEvent(TAB_KEY))
+      })
+      await act(async () => {
+        result.current.containerProps.onKeyDown(createKeyDownEvent(NEXT_KEY))
+      })
+
+      expect(result.current.getRowFocus(1)).toMatchObject({ highlighted: true, tabIndex: 0 })
+      expect(listRef.current.scrollToIndex).toHaveBeenLastCalledWith({
+        animated: true,
+        index: 1,
+        viewPosition: 0.5,
+      })
+    })
+
+    test('does not scroll on the resting index', async () => {
+      const listRef = createListRef()
+      const { result } = await renderRows({ listRef })
+
+      await act(async () => {
+        result.current.containerProps.onKeyDown(createKeyDownEvent(PREVIOUS_KEY))
+      })
+
+      expect(listRef.current.scrollToIndex).not.toHaveBeenCalled()
+    })
+  })
+})

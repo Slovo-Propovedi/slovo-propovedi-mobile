@@ -1,0 +1,26 @@
+import { type ReactElement } from 'react'
+import { type ColorValue, type ListRenderItem, type StyleProp, type ViewStyle } from 'react-native'
+import { type GestureType } from 'react-native-gesture-handler'
+import { type SharedValue, type useAnimatedScrollHandler } from 'react-native-reanimated'
+import { type TracksListData } from './usePlaylistNavigationOptions'
+
+export interface PlaylistTrackListProps {
+  /** Downward pull translation shared with the hero. */
+  contentPull: SharedValue<number>
+  data: TracksListData
+  emptyMessage?: string
+  /** Palette color for the empty message; defaults to the theme text. */
+  emptyMessageColor?: ColorValue
+  headerElement: ReactElement
+  onScroll: ReturnType<typeof useAnimatedScrollHandler>
+  /** Pull-to-reveal pan that must not be handed to the list while pulling. */
+  pullGesture: GestureType
+  renderItem: ListRenderItem<TracksListData[number]>
+  /** Cover top reserve: the translation ceiling shared with the hero. */
+  reserveHeight: number
+  /** Palette separator color; falls back to the themed divider. */
+  separatorColor?: ColorValue
+  /** Playlist-only right margin so the divider stops on the content gutter. */
+  separatorRightInset?: number
+  style: StyleProp<ViewStyle>
+}

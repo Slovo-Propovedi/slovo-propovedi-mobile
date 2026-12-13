@@ -1,5 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react-native'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
+import { PlaylistRowFocusContext } from './playlistRowFocusContext'
 import { PlaylistTrackItem } from './PlaylistTrackItem'
 
 const mockFavoriteState = {
@@ -30,6 +31,7 @@ jest.mock('entities/track-list', () => {
     TracksListItem: (props: {
       backgroundColor?: string
       leadingMenuActions?: Array<{ onPress: () => void; text: string }>
+      listFocus?: unknown
       menuActions?: Array<{ text: string }>
       progress?: number
       textColor?: string
@@ -39,6 +41,7 @@ jest.mock('entities/track-list', () => {
         <Text>{props.title}</Text>
         <Text>{`textColor:${props.textColor ?? 'none'}`}</Text>
         <Text>{`backgroundColor:${props.backgroundColor ?? 'none'}`}</Text>
+        <Text>{`listFocus:${props.listFocus === undefined ? 'off' : 'on'}`}</Text>
         {props.leadingMenuActions?.map(action => (
           <Pressable key={action.text} onPress={action.onPress}>
             <Text>{action.text}</Text>
@@ -101,6 +104,22 @@ describe('<PlaylistTrackItem>', () => {
     await renderItem({ backgroundColor: '#123456', textColor: '#ffffff' })
 
     expect(screen.getByText('backgroundColor:#123456')).toBeTruthy()
+  })
+
+  test('keeps the row ungated outside a focused list', async () => {
+    await renderItem()
+
+    expect(screen.getByText('listFocus:off')).toBeTruthy()
+  })
+
+  test('forwards the gate of the surrounding focused list', async () => {
+    await renderWithProviders(
+      <PlaylistRowFocusContext.Provider value={() => ({ highlighted: true, tabIndex: 0 })}>
+        <PlaylistTrackItem {...defaultProps} />
+      </PlaylistRowFocusContext.Provider>,
+    )
+
+    expect(screen.getByText('listFocus:on')).toBeTruthy()
   })
 
   test('renders TracksListItem with storedProgress when no live progress', async () => {

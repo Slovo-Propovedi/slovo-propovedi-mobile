@@ -7,6 +7,7 @@ import {
 } from 'entities/track-list'
 import { type SermonShape } from 'shared/model'
 import { useFavoriteMenuAction } from '../lib/useFavoriteMenuAction'
+import { usePlaylistRowFocus } from './playlistRowFocusContext'
 
 export const PlaylistTrackItem = memo(
   ({
@@ -68,6 +69,7 @@ export const PlaylistTrackItem = memo(
     const cacheState = useTrackItemCache(audioUrl ?? undefined, cacheTrigger)
     const favoriteMenuAction = useFavoriteMenuAction(sermon, favoriteMenuOnboardingTargetId)
     const menuActions = useMemo(() => buildMenuActions?.(index), [buildMenuActions, index])
+    const listFocus = usePlaylistRowFocus(index)
 
     return (
       <TracksListItem
@@ -77,6 +79,7 @@ export const PlaylistTrackItem = memo(
         variant='playlist'
         blurhash={blurhash}
         subtitle={subtitle}
+        listFocus={listFocus}
         onPress={handlePress}
         textColor={textColor}
         imageWidth={imageWidth}

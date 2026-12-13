@@ -111,6 +111,7 @@ const ListItemBaseComponent = ({
     <PressableButton
       onPress={onPress}
       style={containerStyle}
+      ref={listFocus?.rowRef}
       onLongPress={onLongPress}
       onBlur={listFocus?.onBlur}
       onFocus={listFocus?.onFocus}

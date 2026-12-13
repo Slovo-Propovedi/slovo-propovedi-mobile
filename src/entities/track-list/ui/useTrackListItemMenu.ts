@@ -1,4 +1,4 @@
-import { type MouseEvent, type RefObject, useCallback, useEffect, useRef, useState } from 'react'
+import { type MouseEvent, type Ref, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { type ViewInstance } from 'react-native'
 import { useHasFinePointer } from 'shared/lib/hooks/useHasFinePointer'
 import { type AnchorRect } from 'shared/ui/menu'
@@ -6,13 +6,19 @@ import { type PressableButtonProps } from 'shared/ui/pressable-button'
 import { type TrackListMenuControls } from './types'
 
 interface TrackListItemMenu {
-  dotsButtonRef: RefObject<null | ViewInstance>
   handleItemPress: () => void
   handleToggleCache: () => Promise<void>
   handleToggleMenu: () => void
   isMenuOpen: boolean
   menuAnchor: AnchorRect | null
   menuTriggerProps: Pick<PressableButtonProps, 'onContextMenu' | 'onLongPress'>
+  /** Trigger ref the row hands to the content: measures the anchor and feeds the list-focus gate. */
+  menuTriggerRef: Ref<ViewInstance>
+}
+
+const assignFocusRef = (ref: Ref<ViewInstance> | undefined, node: null | ViewInstance) => {
+  if (typeof ref === 'function') ref(node)
+  else if (ref !== null && ref !== undefined) ref.current = node
 }
 
 // The row dropdown's lifecycle: open/close, the trigger's viewport-fixed anchor, and
@@ -21,11 +27,14 @@ interface TrackListItemMenu {
 export const useTrackListItemMenu = ({
   audioUrl,
   bindMenuOpener,
+  focusRef,
   onPress,
   toggleCache,
 }: {
   audioUrl?: string
   bindMenuOpener?: (controls: TrackListMenuControls) => void
+  /** Extra ref the list-focus wiring runs against the ⋯ trigger (web rove follow). */
+  focusRef?: Ref<ViewInstance>
   onPress: () => void
   toggleCache: () => Promise<void>
 }): TrackListItemMenu => {
@@ -33,6 +42,16 @@ export const useTrackListItemMenu = ({
   const [menuAnchor, setMenuAnchor] = useState<AnchorRect | null>(null)
   const dotsButtonRef = useRef<ViewInstance>(null)
   const hasFinePointer = useHasFinePointer()
+
+  // One trigger node serves two owners: the menu measures it, the focus gate
+  // focuses it. Merging here keeps the row component free of ref plumbing.
+  const menuTriggerRef = useMemo<Ref<ViewInstance>>(
+    () => (node: null | ViewInstance) => {
+      dotsButtonRef.current = node
+      assignFocusRef(focusRef, node)
+    },
+    [focusRef],
+  )
 
   // The menu renders in a viewport-fixed Modal portal, so the anchor must be
   // measured in viewport coords. measure() returns page coords on web (offset
@@ -85,12 +104,12 @@ export const useTrackListItemMenu = ({
   }
 
   return {
-    dotsButtonRef,
     handleItemPress,
     handleToggleCache,
     handleToggleMenu,
     isMenuOpen,
     menuAnchor,
     menuTriggerProps,
+    menuTriggerRef,
   }
 }

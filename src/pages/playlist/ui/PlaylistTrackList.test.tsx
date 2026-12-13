@@ -1,8 +1,10 @@
-import { type RenderResult, screen } from '@testing-library/react-native'
-import { type ListRenderItem, StyleSheet, Text } from 'react-native'
+import { act, type RenderResult, screen } from '@testing-library/react-native'
+import { FlatList, type ListRenderItem, Platform, StyleSheet, Text, View } from 'react-native'
 import { Gesture } from 'react-native-gesture-handler'
 import { type SharedValue } from 'react-native-reanimated'
+import { createKeyDownEvent } from 'shared/lib/testing'
 import { renderWithProviders } from 'shared/mocks'
+import { usePlaylistRowFocus } from './playlistRowFocusContext'
 import { PlaylistTrackList } from './PlaylistTrackList'
 import { type TracksListData } from './usePlaylistNavigationOptions'
 
@@ -31,15 +33,30 @@ const DATA = [buildTrack('sermon-1', 'Первая'), buildTrack('sermon-2', 'В
 
 const renderRow: ListRenderItem<TracksListData[number]> = ({ item }) => <Text>{item.title}</Text>
 
+const GatedRow = ({ index }: { index: number }) => {
+  const gate = usePlaylistRowFocus(index)
+
+  return (
+    <View testID={`row-${index}`} onFocus={gate?.onFocus} tabIndex={gate?.tabIndex}>
+      <View testID={`menu-${index}`} tabIndex={gate?.menuTabIndex} />
+    </View>
+  )
+}
+const renderGatedRow: ListRenderItem<TracksListData[number]> = ({ index }) => (
+  <GatedRow index={index} />
+)
+
 const listElement = ({
   contentPull = 0,
   data = DATA,
   emptyMessageColor,
+  renderItem = renderRow,
   reserveHeight = RESERVE,
 }: {
   contentPull?: number
   data?: TracksListData
   emptyMessageColor?: string
+  renderItem?: ListRenderItem<TracksListData[number]>
   reserveHeight?: number
 } = {}) => (
   <PlaylistTrackList
@@ -47,7 +64,7 @@ const listElement = ({
     style={{ flex: 1 }}
     emptyMessage='Пусто'
     onScroll={jest.fn()}
-    renderItem={renderRow}
+    renderItem={renderItem}
     pullGesture={Gesture.Pan()}
     reserveHeight={reserveHeight}
     contentPull={shared(contentPull)}
@@ -163,5 +180,82 @@ describe('<PlaylistTrackList>', () => {
     )
 
     expect(screen.getByText('Пусто')).toHaveStyle({ color: 'rgba(255, 255, 255, 0.75)' })
+  })
+
+  describe('keyboard focus (web)', () => {
+    let restorePlatform: ReturnType<typeof jest.replaceProperty>
+    let scrollToIndexSpy: jest.SpyInstance
+
+    beforeEach(() => {
+      restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+      scrollToIndexSpy = jest
+        .spyOn(FlatList.prototype, 'scrollToIndex')
+        .mockImplementation(() => undefined)
+    })
+
+    afterEach(() => {
+      restorePlatform.restore()
+      scrollToIndexSpy.mockRestore()
+    })
+
+    const renderGated = async () => {
+      const result = await renderWithProviders(listElement({ renderItem: renderGatedRow }))
+      const pressKey = (key: string) =>
+        act(async () => {
+          const handler = result.container.queryAll(
+            node => typeof node.props.onKeyDown === 'function',
+          )[0]
+          handler?.props.onKeyDown(createKeyDownEvent(key))
+        })
+
+      return { ...result, pressKey }
+    }
+
+    test('ropes the first row into the single entry tab stop', async () => {
+      const { getByTestId } = await renderGated()
+
+      expect(getByTestId('row-0').props.tabIndex).toBe(0)
+      expect(getByTestId('menu-0').props.tabIndex).toBe(-1)
+      expect(getByTestId('row-1').props.tabIndex).toBe(-1)
+    })
+
+    test('Tab enter and exit rove the row and menu stops', async () => {
+      const { getByTestId, pressKey } = await renderGated()
+
+      await pressKey('Tab')
+      await pressKey('ArrowDown')
+      expect(getByTestId('row-0').props.tabIndex).toBe(-1)
+      expect(getByTestId('menu-0').props.tabIndex).toBe(0)
+
+      await pressKey('ArrowDown')
+      expect(getByTestId('row-1').props.tabIndex).toBe(0)
+      expect(getByTestId('menu-0').props.tabIndex).toBe(-1)
+      expect(scrollToIndexSpy).toHaveBeenLastCalledWith({
+        animated: true,
+        index: 1,
+        viewPosition: 0.5,
+      })
+
+      // Tab while entered hands the list back to the page: the first row is the
+      // entry stop again and every other element is roved past.
+      await pressKey('Tab')
+      expect(getByTestId('row-0').props.tabIndex).toBe(0)
+      expect(getByTestId('menu-0').props.tabIndex).toBe(-1)
+      expect(getByTestId('row-1').props.tabIndex).toBe(-1)
+    })
+
+    test('forwards a scroll-to-index retry to the list', async () => {
+      const { getByTestId } = await renderGated()
+
+      expect(getByTestId(LIST_TEST_ID).props.onScrollToIndexFailed).toEqual(expect.any(Function))
+    })
+  })
+
+  test('native keeps the default tab semantics', async () => {
+    const { getByTestId } = await renderWithProviders(listElement({ renderItem: renderGatedRow }))
+
+    expect(getByTestId('row-0').props.tabIndex).toBeUndefined()
+    expect(getByTestId('menu-0').props.tabIndex).toBeUndefined()
+    expect(getByTestId('row-1').props.tabIndex).toBeUndefined()
   })
 })

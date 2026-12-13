@@ -1,4 +1,5 @@
 import { getListItemCardArtworkSize, ListItemBase } from 'entities/list-item'
+import { type ListFocusGate } from 'shared/lib/list-navigation'
 import { PlaylistLetterAvatar } from 'shared/ui'
 import { useLayoutBaseWidth } from 'shared/ui/layout'
 import { INDENTS } from 'shared/ui/theme'
@@ -16,9 +17,12 @@ const ROW_STYLE = { marginHorizontal: INDENTS.middle }
 // обложкой и фолбэк-плиткой.
 export const PlaylistListItem = ({
   item,
+  listFocus,
   onPress,
 }: {
   item: PlaylistListItemData
+  /** Opt-in keyboard focus gate (web): roving tab stop and highlight. */
+  listFocus?: ListFocusGate
   onPress: () => void
 }) => {
   const baseWidth = useLayoutBaseWidth()
@@ -28,6 +32,7 @@ export const PlaylistListItem = ({
       onPress={onPress}
       style={ROW_STYLE}
       title={item.title}
+      listFocus={listFocus}
       artwork={item.artwork}
       blurhash={item.blurhash}
       subtitle={item.subtitle}

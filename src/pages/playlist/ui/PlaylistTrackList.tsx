@@ -1,49 +1,26 @@
-import { forwardRef, type ReactElement, useCallback, useMemo } from 'react'
-import {
-  type ColorValue,
-  type FlatList,
-  type ListRenderItem,
-  type ListRenderItemInfo,
-  type StyleProp,
-  StyleSheet,
-  Text,
-  View,
-  type ViewStyle,
-} from 'react-native'
-import { GestureDetector, type GestureType } from 'react-native-gesture-handler'
-import Animated, { type SharedValue, type useAnimatedScrollHandler } from 'react-native-reanimated'
+import { forwardRef, useRef } from 'react'
+import { type FlatList, Platform, StyleSheet, Text, View } from 'react-native'
+import { GestureDetector } from 'react-native-gesture-handler'
+import Animated from 'react-native-reanimated'
+import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
+import { useListFocusRows } from 'shared/lib/list-focus-rows'
 import { useScreenChromePadding } from 'shared/ui/layout'
 import { INDENTS } from 'shared/ui/theme'
 import { PLAYLIST_LIST_TUNING, PLAYLIST_MAINTAIN_VISIBLE_POSITION } from './playlistListTuning'
 import { PlaylistPullBlock } from './PlaylistPullBlock'
 import { PlaylistPullFooterReserve } from './PlaylistPullFooterReserve'
-import { PlaylistTrackSeparator } from './PlaylistTrackSeparator'
+import { PlaylistRowFocusContext } from './playlistRowFocusContext'
+import { type PlaylistTrackListProps } from './PlaylistTrackList.types'
 import { type TracksListData } from './usePlaylistNavigationOptions'
+import { usePlaylistTrackListDecoration } from './usePlaylistTrackListDecoration'
 
 const DEFAULT_EMPTY_MESSAGE = 'Этот плейлист пустой'
+// A row owns two roving stops: the row itself and its ⋯ menu button.
+const ROVING_STOPS_PER_ROW = 2
 
 export const PlaylistTrackList = forwardRef<
   FlatList<TracksListData[number]>,
-  {
-    /** Downward pull translation shared with the hero. */
-    contentPull: SharedValue<number>
-    data: TracksListData
-    emptyMessage?: string
-    /** Palette color for the empty message; defaults to the theme text. */
-    emptyMessageColor?: ColorValue
-    headerElement: ReactElement
-    onScroll: ReturnType<typeof useAnimatedScrollHandler>
-    /** Pull-to-reveal pan that must not be handed to the list while pulling. */
-    pullGesture: GestureType
-    renderItem: ListRenderItem<TracksListData[number]>
-    /** Cover top reserve: the translation ceiling shared with the hero. */
-    reserveHeight: number
-    /** Palette separator color; falls back to the themed divider. */
-    separatorColor?: ColorValue
-    /** Playlist-only right margin so the divider stops on the content gutter. */
-    separatorRightInset?: number
-    style: StyleProp<ViewStyle>
-  }
+  PlaylistTrackListProps
 >(
   (
     {
@@ -63,63 +40,67 @@ export const PlaylistTrackList = forwardRef<
     ref,
   ) => {
     const { bottomChromeHeight, topChromeHeight } = useScreenChromePadding()
-    // Each row and its trailing hairline translate with the hero, so the list
-    // never slides under it. The header (hero and pill host) stays outside these
-    // wrappers: the hero translates itself and the pill keeps its own anchor.
-    const renderPulledItem = useCallback(
-      (info: ListRenderItemInfo<TracksListData[number]>) => (
-        <PlaylistPullBlock contentPull={contentPull} reserveHeight={reserveHeight}>
-          {renderItem(info)}
-        </PlaylistPullBlock>
-      ),
-      [contentPull, renderItem, reserveHeight],
-    )
-    // FlatList needs a stable component identity: memoize the separator for the
-    // palette color instead of recreating it on every render.
-    const Separator = useMemo(
-      () => () => (
-        <PlaylistPullBlock contentPull={contentPull} reserveHeight={reserveHeight}>
-          <PlaylistTrackSeparator color={separatorColor} rightInset={separatorRightInset} />
-        </PlaylistPullBlock>
-      ),
-      [contentPull, reserveHeight, separatorColor, separatorRightInset],
-    )
+    const { renderPulledItem, Separator } = usePlaylistTrackListDecoration({
+      contentPull,
+      renderItem,
+      reserveHeight,
+      separatorColor,
+      separatorRightInset,
+    })
+
+    // The list keeps its own handle for the focus scroll while still exposing
+    // the list to the owner (scroll-to-list).
+    const listRef = useRef<FlatList<TracksListData[number]> | null>(null)
+    const setListRef = useMergedRef(listRef, ref)
+    const { containerProps, getRowFocus, handleScrollToIndexFailed } = useListFocusRows({
+      elementCount: data.length * ROVING_STOPS_PER_ROW,
+      elementsPerRow: ROVING_STOPS_PER_ROW,
+      listRef,
+    })
+    // Native keeps the rows exactly as before: no gate object, no context churn.
+    const rowFocusGate = Platform.OS === 'web' ? getRowFocus : undefined
 
     return (
-      <GestureDetector gesture={pullGesture}>
-        <View style={styles.content}>
-          <Animated.FlatList
-            ref={ref}
-            data={data}
-            style={style}
-            onScroll={onScroll}
-            scrollEventThrottle={16}
-            maintainVisibleContentPosition={PLAYLIST_MAINTAIN_VISIBLE_POSITION}
-            {...PLAYLIST_LIST_TUNING}
-            testID='playlist-track-list'
-            renderItem={renderPulledItem}
-            ItemSeparatorComponent={Separator}
-            ListHeaderComponent={headerElement}
-            keyExtractor={(item, index) => item.id || `playlist-track-${index}`}
-            ListFooterComponent={
-              <PlaylistPullFooterReserve contentPull={contentPull} reserveHeight={reserveHeight} />
-            }
-            ListEmptyComponent={
-              <PlaylistPullBlock contentPull={contentPull} reserveHeight={reserveHeight}>
-                <Text style={{ color: emptyMessageColor, marginHorizontal: 'auto' }}>
-                  {emptyMessage}
-                </Text>
-              </PlaylistPullBlock>
-            }
-            contentContainerStyle={{
-              paddingBottom: bottomChromeHeight + INDENTS.low,
-              // The header is transparent, so the wide layout's floating top island
-              // would cover the top of the artwork header; compact reserves nothing.
-              paddingTop: topChromeHeight,
-            }}
-          />
-        </View>
-      </GestureDetector>
+      <PlaylistRowFocusContext.Provider value={rowFocusGate}>
+        <GestureDetector gesture={pullGesture}>
+          <View style={styles.content} onKeyDown={containerProps.onKeyDown}>
+            <Animated.FlatList
+              data={data}
+              style={style}
+              ref={setListRef}
+              onScroll={onScroll}
+              scrollEventThrottle={16}
+              onScrollToIndexFailed={handleScrollToIndexFailed}
+              maintainVisibleContentPosition={PLAYLIST_MAINTAIN_VISIBLE_POSITION}
+              {...PLAYLIST_LIST_TUNING}
+              testID='playlist-track-list'
+              renderItem={renderPulledItem}
+              ItemSeparatorComponent={Separator}
+              ListHeaderComponent={headerElement}
+              keyExtractor={(item, index) => item.id || `playlist-track-${index}`}
+              ListFooterComponent={
+                <PlaylistPullFooterReserve
+                  contentPull={contentPull}
+                  reserveHeight={reserveHeight}
+                />
+              }
+              ListEmptyComponent={
+                <PlaylistPullBlock contentPull={contentPull} reserveHeight={reserveHeight}>
+                  <Text style={{ color: emptyMessageColor, marginHorizontal: 'auto' }}>
+                    {emptyMessage}
+                  </Text>
+                </PlaylistPullBlock>
+              }
+              contentContainerStyle={{
+                paddingBottom: bottomChromeHeight + INDENTS.low,
+                // The header is transparent, so the wide layout's floating top island
+                // would cover the top of the artwork header; compact reserves nothing.
+                paddingTop: topChromeHeight,
+              }}
+            />
+          </View>
+        </GestureDetector>
+      </PlaylistRowFocusContext.Provider>
     )
   },
 )

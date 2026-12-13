@@ -2,7 +2,7 @@ import { Platform } from 'react-native'
 import { PressableButton } from 'shared/ui/pressable-button'
 import { useTheme } from 'shared/ui/theme/ThemeContext/useTheme'
 import { resolveSermonCover } from '../lib/resolveSermonCover'
-import { FavoriteSermonButton } from './FavoriteSermonButton'
+import { getRowFavoriteButton } from './getRowFavoriteButton'
 import { createTracksListStyles } from './styles'
 import { TracksListItemContent } from './TracksListItemContent'
 import { TracksListItemContextMenu } from './TracksListItemContextMenu'
@@ -43,31 +43,30 @@ export const TracksListItemBase = ({
   const { currentTheme } = useTheme()
   const tracksListStyles = createTracksListStyles(currentTheme)
   const {
-    dotsButtonRef,
     handleItemPress,
     handleToggleCache,
     handleToggleMenu,
     isMenuOpen,
     menuAnchor,
     menuTriggerProps,
+    menuTriggerRef,
   } = useTrackListItemMenu({
     audioUrl,
     bindMenuOpener,
+    focusRef: listFocus?.menuRef,
     onPress,
     toggleCache: cacheState.toggleCache,
   })
 
   // The playlist row moves the favorite toggle into its menu, so the heart stays
   // only in the default variant.
-  const favoriteButton =
-    sermon === undefined || variant === 'playlist' ? undefined : (
-      <FavoriteSermonButton sermon={sermon} style={tracksListStyles.dotsButton} />
-    )
+  const favoriteButton = getRowFavoriteButton(sermon, variant, tracksListStyles.dotsButton)
   const sermonCover = resolveSermonCover(artwork, sermon)
 
   return (
     <>
       <PressableButton
+        ref={listFocus?.rowRef}
         onPress={handleItemPress}
         {...menuTriggerProps}
         onBlur={listFocus?.onBlur}
@@ -87,8 +86,8 @@ export const TracksListItemBase = ({
           artwork={artwork}
           variant={variant}
           progress={progress}
-          ref={dotsButtonRef}
           subtitle={subtitle}
+          ref={menuTriggerRef}
           theme={currentTheme}
           isPlaying={isPlaying}
           textColor={textColor}
