@@ -6,14 +6,16 @@ import {
   useListFocusRows,
 } from 'shared/lib/list-focus-rows'
 import { QUEUE_HEADER_ITEMS, type QueueItem } from './playlistQueueData'
+import { usePlaylistInlineListFocusLayer } from './usePlaylistInlineListFocusLayer'
 
 // A queue row owns two roving stops: the row itself and its ⋯ menu trigger.
 const ROVE_STOPS_PER_ROW = 2
 
 /**
- * Keyboard wiring of the inline queue (web; inert on native): roving stops over
- * the queue rows, the header-offset index mapping and the failure arbitration
- * between the mount auto-scroll and the rove.
+ * List-focus wiring of the inline queue: roving keyboard stops on web and the
+ * opt-in native TV gate on a D-pad device — header-offset index mapping, the
+ * entry press target and the failure arbitration between the mount auto-scroll
+ * and the rove. The model is published to the player back cascade.
  * @param params - Queue geometry and the two scroll owners of the list.
  * @param params.autoScrollFailure - The mount auto-scroll's retry.
  * @param params.isUserScrolling - Probe of a drag/fling owning the offset.
@@ -52,13 +54,16 @@ export const usePlaylistInlineKeyboardFocus = ({
     containerProps,
     getRowFocus,
     handleScrollToIndexFailed: retryRovedRow,
+    listFocusModel,
   } = useListFocusRows({
     elementCount: rowCount * ROVE_STOPS_PER_ROW,
     elementsPerRow: ROVE_STOPS_PER_ROW,
+    enableTvGate: true,
     isScrollSuppressed: isUserScrolling,
     listRef: roveListRef,
     rowIndexOffset: QUEUE_HEADER_ITEMS,
   })
+  usePlaylistInlineListFocusLayer(listFocusModel)
 
   const handleScrollToIndexFailed = useCallback(
     (failure: ScrollToIndexFailure) => {

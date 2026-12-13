@@ -1,6 +1,6 @@
 import { useAtom } from '@reatom/npm-react'
 import { memo, useMemo, useRef, useState } from 'react'
-import { type FlatList, View, type ViewStyle } from 'react-native'
+import { type FlatList, type ViewStyle } from 'react-native'
 import Animated, {
   type AnimatedStyle,
   type SharedValue,
@@ -11,6 +11,7 @@ import { cacheUpdateTriggerAtom } from 'entities/offline-cache'
 import { isPlayingAtom } from 'entities/player'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
+import { ListFocusContainer } from 'shared/ui'
 import { useSheetMenuActions } from '../PlaylistBottomSheet/useSheetMenuActions'
 import { createPlaylistInlineScrollHandler } from './createPlaylistInlineScrollHandler'
 import { playlistInlineListContent, playlistInlineStyles } from './PlaylistInlineView.styles'
@@ -22,18 +23,17 @@ import { usePlaylistInlineScroll } from './usePlaylistInlineScroll'
 
 const INITIAL_NUM_TO_RENDER = 10
 
-/* Cell 0 is the ListHeaderComponent (compact cover); the playlist header is data
-   item 0, which VirtualizedList offsets by the header cell into cell 1. */
+/* Cell 0 is the compact-cover ListHeaderComponent; the header data item 0 is offset into cell 1. */
 const STICKY_PLAYLIST_HEADER = [1]
 
 /**
  * Borderless queue list of the inline fullscreen view. An `Animated.FlatList`
  * (the gorhom `BottomSheetFlatList` requires the sheet context) reusing the
- * sheet's row and data/menu builders. The compact cover block is its header
- * component and the playlist header is the native sticky cell, so every piece
- * rides the ONE native scroll offset. Row press plays the sermon and keeps the
- * list open; on web the rows are a roving list-focus surface, on native the gate
- * is absent and every default is preserved.
+ * sheet's row and data/menu builders. The compact cover block is its header and
+ * the playlist header is its native sticky cell, so every piece rides the ONE
+ * native scroll offset. Row press plays the sermon and keeps the list open. Web
+ * rows rove by keyboard; on a D-pad TV the container is the entry target and
+ * Back leaves the list in the player cascade; phones keep every default.
  * @param root0 - List props (see the inline view's call site).
  */
 export const PlaylistInlineList = memo(
@@ -97,11 +97,7 @@ export const PlaylistInlineList = memo(
     })
 
     return (
-      <View
-        ref={containerProps.ref}
-        style={playlistInlineStyles.list}
-        onKeyDown={containerProps.onKeyDown}
-      >
+      <ListFocusContainer bindings={containerProps} style={playlistInlineStyles.list}>
         {/* shortcut: no getItemLayout (mixed sticky header + track cells); a far
             scrollToIndex relies on the onScrollToIndexFailed estimate. Revisit if
             long playlists auto-scroll inaccurately. */}
@@ -124,7 +120,7 @@ export const PlaylistInlineList = memo(
           onScrollToIndexFailed={handleScrollToIndexFailed}
           contentContainerStyle={playlistInlineListContent}
         />
-      </View>
+      </ListFocusContainer>
     )
   },
 )

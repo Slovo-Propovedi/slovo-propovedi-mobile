@@ -2,9 +2,19 @@ import { act } from '@testing-library/react-native'
 import { router } from 'expo-router'
 import { BackHandler } from 'react-native'
 import { isPlayerExpandedAtom } from 'entities/player'
+import { createListFocusModel } from 'shared/lib/list-navigation'
 import { ctx } from 'shared/lib/reatom-ctx'
 import { renderHookWithProviders } from 'shared/mocks'
+import { inlineListFocusAtom } from '../model/inlineListFocusAtom'
+import { showMenuAtom } from '../model/showMenuAtom'
+import { showPlaylistAtom } from '../model/showPlaylistAtom'
 import { useHardwareBackCascade } from './useHardwareBackCascade'
+
+let mockIsTV = false
+
+jest.mock('shared/lib/tv/isTVPlatform', () => ({
+  isTVPlatform: () => mockIsTV,
+}))
 
 jest.mock('expo-audio', () => ({
   createAudioPlayer: jest.fn(),
@@ -33,10 +43,24 @@ const pressBack = () => {
   return backHandler({ timeStamp: 0, type: 'hardwareBackPress' })
 }
 
+// Enters a mounted inline queue exactly like the TV gate does: the model owns
+// the entered state and the cascade reads it at event time.
+const enterInlineList = () => {
+  const model = createListFocusModel(2)
+  inlineListFocusAtom(ctx, model)
+  model.enter(ctx)
+
+  return model
+}
+
 describe('useHardwareBackCascade', () => {
   beforeEach(() => {
     backHandler = null
+    mockIsTV = false
     isPlayerExpandedAtom(ctx, false)
+    inlineListFocusAtom(ctx, null)
+    showMenuAtom(ctx, false)
+    showPlaylistAtom(ctx, false)
     mockedRouter.back.mockClear()
     mockedRouter.canGoBack.mockReturnValue(true)
 
@@ -72,5 +96,55 @@ describe('useHardwareBackCascade', () => {
     })
 
     expect(mockedRouter.back).toHaveBeenCalledTimes(1)
+  })
+
+  test('leaves the inline list focus before closing the playlist on TV', async () => {
+    mockIsTV = true
+    const model = enterInlineList()
+    showPlaylistAtom(ctx, true)
+    await renderHookWithProviders(() => useHardwareBackCascade())
+
+    let handled = false
+    await act(async () => {
+      handled = pressBack() === true
+    })
+
+    expect(handled).toBe(true)
+    expect(ctx.get(model.enteredAtom)).toBe(false)
+    expect(ctx.get(showPlaylistAtom)).toBe(true)
+
+    // The next Back is the playlist layer: the queue returns to the cover.
+    await act(async () => {
+      pressBack()
+    })
+
+    expect(ctx.get(showPlaylistAtom)).toBe(false)
+  })
+
+  test('keeps the list-focus layer inert off TV', async () => {
+    const model = enterInlineList()
+    showPlaylistAtom(ctx, true)
+    await renderHookWithProviders(() => useHardwareBackCascade())
+
+    await act(async () => {
+      pressBack()
+    })
+
+    expect(ctx.get(model.enteredAtom)).toBe(true)
+    expect(ctx.get(showPlaylistAtom)).toBe(false)
+  })
+
+  test('closes an open player menu before leaving list focus', async () => {
+    mockIsTV = true
+    const model = enterInlineList()
+    showMenuAtom(ctx, true)
+    await renderHookWithProviders(() => useHardwareBackCascade())
+
+    await act(async () => {
+      pressBack()
+    })
+
+    expect(ctx.get(showMenuAtom)).toBe(false)
+    expect(ctx.get(model.enteredAtom)).toBe(true)
   })
 })

@@ -1,4 +1,6 @@
-import { useAtom } from '@reatom/npm-react'
+import { useAction, useAtom } from '@reatom/npm-react'
+import { isTVPlatform } from 'shared/lib/tv'
+import { exitInlineListFocus, inlineListFocusEnteredAtom } from '../../model/inlineListFocusAtom'
 import { playerMenuViewAtom } from '../../model/playerMenuViewAtom'
 import { showDetailsAtom } from '../../model/showDetailsAtom'
 import { showMenuAtom } from '../../model/showMenuAtom'
@@ -22,8 +24,10 @@ interface UseCollapseCascadeResult {
 /**
  * Collapse/Escape cascade for the fullscreen player layers, topmost first —
  * mirrors the hardware-back order in widgets/expandable-player/lib/useHardwareBackCascade.ts
- * (details → menu → sound settings → playlist → collapse): one call closes
- * exactly one layer, so web Escape never leaps straight to collapse.
+ * (details → menu → sound settings → inline list focus on TV → playlist →
+ * collapse): one call closes exactly one layer, so web Escape never leaps
+ * straight to collapse. List focus is a D-pad layer; web keeps leaving the
+ * queue through its own Tab contract.
  */
 export const useCollapseCascade = (): UseCollapseCascadeResult => {
   const [menuView, setMenuView] = useAtom(playerMenuViewAtom)
@@ -31,6 +35,8 @@ export const useCollapseCascade = (): UseCollapseCascadeResult => {
   const [showMenu, setShowMenu] = useAtom(showMenuAtom)
   const [showPlaylist, setShowPlaylist] = useAtom(showPlaylistAtom)
   const [showSoundSettings, setShowSoundSettings] = useAtom(showSoundSettingsAtom)
+  const [isInlineListFocusEntered] = useAtom(inlineListFocusEnteredAtom)
+  const exitInlineListFocusAction = useAction(exitInlineListFocus)
 
   const handleCollapse = (onClose: () => void) => {
     if (showDetails) {
@@ -43,6 +49,10 @@ export const useCollapseCascade = (): UseCollapseCascadeResult => {
     }
     if (showSoundSettings) {
       setShowSoundSettings(false)
+      return
+    }
+    if (isTVPlatform() && isInlineListFocusEntered) {
+      exitInlineListFocusAction()
       return
     }
     if (showPlaylist) setShowPlaylist(false)
