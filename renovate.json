@@ -62,7 +62,7 @@
       "groupName": "orval"
     },
     {
-      "description": "Expo SDK + React Native core move as one aligned set — upgrade them with `npx expo install --fix` / the Expo upgrade guide, never piecemeal (this also owns the patches/expo-font pin). Surfaced on the Dependency Dashboard, never auto-PR'd. This rule is last so it wins over the groups above.",
+      "description": "Expo SDK + React Native core move as one aligned set — upgrade them with `npx expo install --fix` / the Expo upgrade guide, never piecemeal (this also owns the patches/expo-font pin). React Native ships from the react-native-tvos fork (Android TV support); RN version bumps must follow the Expo upgrade guide and land together with the Expo SDK set. Surfaced on the Dependency Dashboard, never auto-PR'd. This rule is last so it wins over the groups above.",
       "matchPackageNames": [
         "expo",
         "expo-*",
@@ -70,7 +70,7 @@
         "jest-expo",
         "react",
         "react-dom",
-        "react-native",
+        "react-native-tvos",
         "react-native-web",
         "react-test-renderer",
         "test-renderer",
