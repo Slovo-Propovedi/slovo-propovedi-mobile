@@ -2,24 +2,24 @@ import { BackHandler } from 'react-native'
 import { renderHookWithProviders } from '../../mocks/renderWithProviders'
 import { ctx } from '../reatom-ctx'
 import { createListFocusModel } from './createListFocusModel'
-import { useTvListFocusBack } from './useTvListFocusBack'
+import { useDpadListFocusBack } from './useDpadListFocusBack'
 
-let mockIsTV = true
+let mockIsDpadPlatform = true
 
-jest.mock('../tv/isTVPlatform', () => ({
-  isTVPlatform: () => mockIsTV,
+jest.mock('../tv/isDpadNavigationPlatform', () => ({
+  isDpadNavigationPlatform: () => mockIsDpadPlatform,
 }))
 
 const ELEMENT_COUNT = 2
 
 const readBackListener = (addEventListener: jest.SpyInstance) => addEventListener.mock.calls[0][1]
 
-describe('useTvListFocusBack', () => {
+describe('useDpadListFocusBack', () => {
   let addEventListener: jest.SpyInstance
   let removeListener: jest.Mock
 
   beforeEach(() => {
-    mockIsTV = true
+    mockIsDpadPlatform = true
     removeListener = jest.fn()
     addEventListener = jest
       .spyOn(BackHandler, 'addEventListener')
@@ -32,7 +32,7 @@ describe('useTvListFocusBack', () => {
 
   test('exits an entered list and consumes the event', async () => {
     const model = createListFocusModel(ELEMENT_COUNT)
-    await renderHookWithProviders(() => useTvListFocusBack(model))
+    await renderHookWithProviders(() => useDpadListFocusBack(model))
 
     // The layer reads the model at event time: entry needs no React update.
     model.enter(ctx)
@@ -44,22 +44,24 @@ describe('useTvListFocusBack', () => {
 
   test('passes the event through while the list is closed', async () => {
     const model = createListFocusModel(ELEMENT_COUNT)
-    await renderHookWithProviders(() => useTvListFocusBack(model))
+    await renderHookWithProviders(() => useDpadListFocusBack(model))
 
+    // A touch phone lives here: its list is never entered, so every Back on the
+    // screen falls through to the player cascade and the router.
     expect(readBackListener(addEventListener)()).toBe(false)
   })
 
-  test('does not listen off TV', async () => {
-    mockIsTV = false
+  test('does not listen off the D-pad platforms', async () => {
+    mockIsDpadPlatform = false
     const model = createListFocusModel(ELEMENT_COUNT)
-    await renderHookWithProviders(() => useTvListFocusBack(model))
+    await renderHookWithProviders(() => useDpadListFocusBack(model))
 
     expect(addEventListener).not.toHaveBeenCalled()
   })
 
   test('removes its listener on unmount', async () => {
     const model = createListFocusModel(ELEMENT_COUNT)
-    const { unmount } = await renderHookWithProviders(() => useTvListFocusBack(model))
+    const { unmount } = await renderHookWithProviders(() => useDpadListFocusBack(model))
 
     await unmount()
 

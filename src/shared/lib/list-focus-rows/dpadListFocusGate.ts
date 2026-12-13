@@ -7,15 +7,16 @@ import { type ListFocusGate } from '../list-navigation/types'
 export interface ListFocusContainerBindings {
   onKeyDown: (event: unknown) => void
   /**
-   * Native TV only: present while this surface opts into D-pad entry, absent on
-   * phones and web, where the container stays a plain non-pressable `View`.
+   * Native D-pad platforms only: present while this surface opts into D-pad
+   * entry, absent on web and iOS, where the container stays a plain
+   * non-pressable `View`.
    */
   pressTarget?: ListFocusPressTarget
   ref?: (node: null | ViewInstance) => void
 }
 
-// Native TV container binding: while the list is closed the container itself is
-// the only focusable element, and OK/Enter on it enters the list.
+// Native D-pad container binding: while the list is closed the container itself
+// is the only focusable element, and OK/Enter on it enters the list.
 interface ListFocusPressTarget {
   focusable: boolean
   hasTVPreferredFocus: boolean
@@ -23,13 +24,14 @@ interface ListFocusPressTarget {
 }
 
 /**
- * Native TV wiring of one list: the row gates the focus engine consumes and the
- * container that owns focus until the list is entered.
+ * Native D-pad wiring of one list: the row gates the focus engine consumes and
+ * the container that owns focus until the list is entered. Android delivers
+ * hardware-keyboard arrows to this engine on phones and tablets as well as TVs.
  * @param model - Focus model of this list.
  * @param elementsPerRow - Focus stops per row: 2 with a ⋯ menu, 1 without.
  * @returns The per-row gate factory and the container press target.
  */
-export const useTvListFocusGate = (model: ListFocusModel, elementsPerRow: 1 | 2) => {
+export const useDpadListFocusGate = (model: ListFocusModel, elementsPerRow: 1 | 2) => {
   const [isEntered] = useAtom(model.enteredAtom)
   const [focusedIndex] = useAtom(model.focusedIndexAtom)
   const [focusRequest] = useAtom(model.focusRequestAtom)

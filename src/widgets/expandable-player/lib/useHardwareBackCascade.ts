@@ -3,7 +3,7 @@ import { useEffect } from 'react'
 import { BackHandler } from 'react-native'
 import { closePlayerSheetAction, isPlayerExpandedAtom } from 'entities/player'
 import { ctx } from 'shared/lib/reatom-ctx'
-import { isTVPlatform } from 'shared/lib/tv'
+import { isDpadNavigationPlatform } from 'shared/lib/tv'
 import { exitInlineListFocus, inlineListFocusEnteredAtom } from '../model/inlineListFocusAtom'
 import { showDetailsAtom } from '../model/showDetailsAtom'
 import { showMenuAtom } from '../model/showMenuAtom'
@@ -11,12 +11,12 @@ import { showPlaylistAtom } from '../model/showPlaylistAtom'
 import { showSoundSettingsAtom } from '../model/showSoundSettingsAtom'
 
 // Hardware-back cascade, topmost layer first: details → menu → sound
-// settings → inline list focus (TV) → playlist → expanded player → router
-// history. The list-focus layer leaves the queue's D-pad focus before the
-// playlist view returns to the cover; on phones and web (no D-pad entry) it is
-// inert. The search route owns no layer here: back on `/search` walks the router
-// history (to the previous tab), and the route-leave reset clears the search
-// session.
+// settings → inline list focus (D-pad platforms) → playlist → expanded player →
+// router history. The list-focus layer leaves the queue's D-pad focus before the
+// playlist view returns to the cover; on a touch phone and on web (no keyboard
+// D-pad entry) it is inert. The search route owns no layer here: back on
+// `/search` walks the router history (to the previous tab), and the route-leave
+// reset clears the search session.
 export const useHardwareBackCascade = () => {
   useEffect(() => {
     const listener = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -24,7 +24,8 @@ export const useHardwareBackCascade = () => {
       const currentShowMenu = ctx.get(showMenuAtom)
       const currentShowSoundSettings = ctx.get(showSoundSettingsAtom)
       const currentShowPlaylist = ctx.get(showPlaylistAtom)
-      const currentInlineListEntered = isTVPlatform() && ctx.get(inlineListFocusEnteredAtom)
+      const currentInlineListEntered =
+        isDpadNavigationPlatform() && ctx.get(inlineListFocusEnteredAtom)
       const currentIsPlayerExpanded = ctx.get(isPlayerExpandedAtom)
       const canGoBack = router.canGoBack()
 

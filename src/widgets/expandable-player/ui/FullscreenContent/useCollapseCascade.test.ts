@@ -9,13 +9,13 @@ import { showPlaylistAtom } from '../../model/showPlaylistAtom'
 import { showSoundSettingsAtom } from '../../model/showSoundSettingsAtom'
 import { useCollapseCascade } from './useCollapseCascade'
 
-let mockIsTV = true
+let mockIsDpadPlatform = true
 
-jest.mock('shared/lib/tv/isTVPlatform', () => ({
-  isTVPlatform: () => mockIsTV,
+jest.mock('shared/lib/tv/isDpadNavigationPlatform', () => ({
+  isDpadNavigationPlatform: () => mockIsDpadPlatform,
 }))
 
-// Enters a mounted inline queue exactly like the TV gate does.
+// Enters a mounted inline queue exactly like the native D-pad gate does.
 const enterInlineList = () => {
   const model = createListFocusModel(2)
   inlineListFocusAtom(ctx, model)
@@ -28,7 +28,7 @@ const renderCascade = () => renderHookWithProviders(() => useCollapseCascade(), 
 
 describe('useCollapseCascade', () => {
   beforeEach(() => {
-    mockIsTV = true
+    mockIsDpadPlatform = true
     inlineListFocusAtom(ctx, null)
     showDetailsAtom(ctx, false)
     showMenuAtom(ctx, false)
@@ -36,7 +36,7 @@ describe('useCollapseCascade', () => {
     showSoundSettingsAtom(ctx, false)
   })
 
-  test('leaves TV list focus before closing the playlist', async () => {
+  test('leaves the D-pad list focus before closing the playlist', async () => {
     const model = enterInlineList()
     showPlaylistAtom(ctx, true)
     const onClose = jest.fn()
@@ -58,8 +58,8 @@ describe('useCollapseCascade', () => {
     expect(onClose).not.toHaveBeenCalled()
   })
 
-  test('keeps the list-focus layer inert off TV', async () => {
-    mockIsTV = false
+  test('keeps the list-focus layer inert off the D-pad platforms', async () => {
+    mockIsDpadPlatform = false
     const model = enterInlineList()
     showPlaylistAtom(ctx, true)
     const onClose = jest.fn()

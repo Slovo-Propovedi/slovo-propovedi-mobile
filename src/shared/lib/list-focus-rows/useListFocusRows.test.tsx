@@ -5,10 +5,10 @@ import { type ListFocusGate } from '../list-navigation/types'
 import { createKeyDownEvent } from '../testing/createKeyEvent'
 import { useListFocusRows } from './useListFocusRows'
 
-let mockIsTV = false
+let mockIsDpadPlatform = false
 
-jest.mock('../tv/isTVPlatform', () => ({
-  isTVPlatform: () => mockIsTV,
+jest.mock('../tv/isDpadNavigationPlatform', () => ({
+  isDpadNavigationPlatform: () => mockIsDpadPlatform,
 }))
 
 const ROWS = 2
@@ -28,14 +28,14 @@ const assignNode = (ref: ListFocusGate['rowRef'], node: { focus: jest.Mock }) =>
 const renderRows = ({
   elementCount = ELEMENT_COUNT,
   elementsPerRow = 2 as 1 | 2,
-  enableTvGate,
+  enableDpadGate,
   isScrollSuppressed,
   listRef = createListRef(),
   rowIndexOffset,
 }: {
   elementCount?: number
   elementsPerRow?: 1 | 2
-  enableTvGate?: boolean
+  enableDpadGate?: boolean
   isScrollSuppressed?: () => boolean
   listRef?: ReturnType<typeof createListRef>
   rowIndexOffset?: number
@@ -44,7 +44,7 @@ const renderRows = ({
     useListFocusRows({
       elementCount,
       elementsPerRow,
-      enableTvGate,
+      enableDpadGate,
       isScrollSuppressed,
       listRef,
       rowIndexOffset,
@@ -55,14 +55,16 @@ describe('useListFocusRows', () => {
   let restorePlatform: ReturnType<typeof jest.replaceProperty> | undefined
 
   afterEach(() => {
-    mockIsTV = false
+    mockIsDpadPlatform = false
     restorePlatform?.restore()
   })
 
-  test('stays ungated outside the web platform', async () => {
-    const { result } = await renderRows()
+  test('stays ungated on platforms without a D-pad focus engine', async () => {
+    const { result } = await renderRows({ enableDpadGate: true })
 
+    expect(result.current.isFocusGated).toBe(false)
     expect(result.current.getRowFocus(0)).toBeUndefined()
+    expect(result.current.containerProps.pressTarget).toBeUndefined()
   })
 
   describe('on web', () => {
@@ -272,9 +274,9 @@ describe('useListFocusRows', () => {
     })
   })
 
-  describe('on TV', () => {
+  describe('on an Android D-pad platform', () => {
     beforeEach(() => {
-      mockIsTV = true
+      mockIsDpadPlatform = true
     })
 
     const enterList = async (pressTarget: { onPress?: () => void } | undefined) => {
@@ -292,7 +294,7 @@ describe('useListFocusRows', () => {
     })
 
     test('keeps rows and menus unfocusable until the container is pressed', async () => {
-      const { result } = await renderRows({ enableTvGate: true })
+      const { result } = await renderRows({ enableDpadGate: true })
 
       expect(result.current.isFocusGated).toBe(true)
       expect(result.current.getRowFocus(0)).toMatchObject({
@@ -307,7 +309,7 @@ describe('useListFocusRows', () => {
     })
 
     test('entering opens the rows and requests focus on the first row', async () => {
-      const { ctx, result } = await renderRows({ enableTvGate: true })
+      const { ctx, result } = await renderRows({ enableDpadGate: true })
 
       await enterList(result.current.containerProps.pressTarget)
 
@@ -322,7 +324,7 @@ describe('useListFocusRows', () => {
     })
 
     test('a natively focused row becomes the roved element and drops the request', async () => {
-      const { ctx, result } = await renderRows({ enableTvGate: true })
+      const { ctx, result } = await renderRows({ enableDpadGate: true })
       await enterList(result.current.containerProps.pressTarget)
 
       await act(async () => {
@@ -339,7 +341,7 @@ describe('useListFocusRows', () => {
     })
 
     test('a natively focused menu stop becomes the roved element', async () => {
-      const { ctx, result } = await renderRows({ enableTvGate: true })
+      const { ctx, result } = await renderRows({ enableDpadGate: true })
       await enterList(result.current.containerProps.pressTarget)
 
       await act(async () => {
@@ -351,7 +353,7 @@ describe('useListFocusRows', () => {
     })
 
     test('leaving the list closes the rows and returns focus to the container', async () => {
-      const { ctx, result } = await renderRows({ enableTvGate: true })
+      const { ctx, result } = await renderRows({ enableDpadGate: true })
       await enterList(result.current.containerProps.pressTarget)
 
       await act(async () => {
@@ -369,7 +371,7 @@ describe('useListFocusRows', () => {
       const { ctx, result } = await renderRows({
         elementCount: ROWS,
         elementsPerRow: 1,
-        enableTvGate: true,
+        enableDpadGate: true,
       })
       await enterList(result.current.containerProps.pressTarget)
 

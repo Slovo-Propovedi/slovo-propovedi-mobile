@@ -4,7 +4,7 @@ import { GestureDetector } from 'react-native-gesture-handler'
 import Animated from 'react-native-reanimated'
 import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
 import { useListFocusRows } from 'shared/lib/list-focus-rows'
-import { useTvListFocusBack } from 'shared/lib/list-navigation'
+import { useDpadListFocusBack } from 'shared/lib/list-navigation'
 import { ListFocusContainer } from 'shared/ui'
 import { useScreenChromePadding } from 'shared/ui/layout'
 import { INDENTS } from 'shared/ui/theme'
@@ -58,11 +58,12 @@ export const PlaylistTrackList = forwardRef<
       useListFocusRows({
         elementCount: data.length * ROVING_STOPS_PER_ROW,
         elementsPerRow: ROVING_STOPS_PER_ROW,
-        enableTvGate: true,
+        enableDpadGate: true,
         listRef,
       })
-    useTvListFocusBack(listFocusModel)
-    // Native phones keep the rows exactly as before: no gate object, no context churn.
+    useDpadListFocusBack(listFocusModel)
+    // Native platforms keep their pre-gate defaults where the gate is off: no
+    // gate object, no context churn.
     const rowFocusGate = isFocusGated ? getRowFocus : undefined
 
     return (

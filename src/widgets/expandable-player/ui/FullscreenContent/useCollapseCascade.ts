@@ -1,5 +1,5 @@
 import { useAction, useAtom } from '@reatom/npm-react'
-import { isTVPlatform } from 'shared/lib/tv'
+import { isDpadNavigationPlatform } from 'shared/lib/tv'
 import { exitInlineListFocus, inlineListFocusEnteredAtom } from '../../model/inlineListFocusAtom'
 import { playerMenuViewAtom } from '../../model/playerMenuViewAtom'
 import { showDetailsAtom } from '../../model/showDetailsAtom'
@@ -24,10 +24,11 @@ interface UseCollapseCascadeResult {
 /**
  * Collapse/Escape cascade for the fullscreen player layers, topmost first —
  * mirrors the hardware-back order in widgets/expandable-player/lib/useHardwareBackCascade.ts
- * (details → menu → sound settings → inline list focus on TV → playlist →
- * collapse): one call closes exactly one layer, so web Escape never leaps
- * straight to collapse. List focus is a D-pad layer; web keeps leaving the
- * queue through its own Tab contract.
+ * (details → menu → sound settings → inline list focus on D-pad platforms →
+ * playlist → collapse): one call closes exactly one layer, so web Escape never
+ * leaps straight to collapse. List focus is a D-pad layer; web keeps leaving the
+ * queue through its own Tab contract, and a touch phone enters it only from a
+ * hardware keyboard.
  */
 export const useCollapseCascade = (): UseCollapseCascadeResult => {
   const [menuView, setMenuView] = useAtom(playerMenuViewAtom)
@@ -51,7 +52,7 @@ export const useCollapseCascade = (): UseCollapseCascadeResult => {
       setShowSoundSettings(false)
       return
     }
-    if (isTVPlatform() && isInlineListFocusEntered) {
+    if (isDpadNavigationPlatform() && isInlineListFocusEntered) {
       exitInlineListFocusAction()
       return
     }

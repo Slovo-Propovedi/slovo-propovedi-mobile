@@ -19,14 +19,14 @@ export const getMenuElementIndex = (rowIndex: number): number => rowIndex * ELEM
 
 // Keyboard focus state for one list instance. The model is platform-neutral and
 // side-effect free: it only locates the roved element, so the same state can
-// drive web tab stops, a TV highlight or a scroll-to-row effect.
+// drive web tab stops, a native D-pad highlight or a scroll-to-row effect.
 export const createListFocusModel = (elementCount: number) => {
   const enteredAtom = atom(false, 'listFocus.enteredAtom')
   const focusedIndexAtom = atom(-1, 'listFocus.focusedIndexAtom')
   // Whether the list ever owned focus: leaving it hands focus back to the
   // container, while a fresh list must not steal the route's initial focus.
   const hasBeenEnteredAtom = atom(false, 'listFocus.hasBeenEnteredAtom')
-  // Native TV entry asks the focus engine to land on one element. The request
+  // Native D-pad entry asks the focus engine to land on one element. The request
   // stays pending until that element reports native focus, then it is dropped:
   // a lingering request would steal focus back every time the row remounts in
   // the virtualized list.
@@ -56,7 +56,7 @@ export const createListFocusModel = (elementCount: number) => {
     focusRequestAtom(ctx, null)
   }, 'listFocus.exit')
 
-  // The native focus engine, not the model, moves focus on TV: every element
+  // The native focus engine, not the model, moves focus on a D-pad platform: every
   // reports its own gain. Only an entered list tracks it — an unfocusable row
   // of a closed list can never legitimately become the roved element.
   const trackFocusedOrdinal = action((ctx, elementIndex: number) => {

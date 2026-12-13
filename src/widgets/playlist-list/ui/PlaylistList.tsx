@@ -4,7 +4,7 @@ import { type FlatList, StyleSheet, Text, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
 import { useListFocusRows } from 'shared/lib/list-focus-rows'
-import { useTvListFocusBack } from 'shared/lib/list-navigation'
+import { useDpadListFocusBack } from 'shared/lib/list-navigation'
 import { ListFocusContainer } from 'shared/ui'
 import { useCollapsingNavbarDriver } from 'shared/ui/collapsing-navbar-driver'
 import { useScreenChromePadding } from 'shared/ui/layout'
@@ -54,10 +54,10 @@ export const PlaylistList = forwardRef<FlatList<PlaylistListItemData>, PlaylistL
       useListFocusRows({
         elementCount: playlists.length,
         elementsPerRow: 1,
-        enableTvGate: true,
+        enableDpadGate: true,
         listRef,
       })
-    useTvListFocusBack(listFocusModel)
+    useDpadListFocusBack(listFocusModel)
 
     const statusBarStyle: StatusBarStyle = isLight ? 'dark' : 'light'
 

@@ -10,10 +10,10 @@ import { showMenuAtom } from '../model/showMenuAtom'
 import { showPlaylistAtom } from '../model/showPlaylistAtom'
 import { useHardwareBackCascade } from './useHardwareBackCascade'
 
-let mockIsTV = false
+let mockIsDpadPlatform = false
 
-jest.mock('shared/lib/tv/isTVPlatform', () => ({
-  isTVPlatform: () => mockIsTV,
+jest.mock('shared/lib/tv/isDpadNavigationPlatform', () => ({
+  isDpadNavigationPlatform: () => mockIsDpadPlatform,
 }))
 
 jest.mock('expo-audio', () => ({
@@ -43,8 +43,8 @@ const pressBack = () => {
   return backHandler({ timeStamp: 0, type: 'hardwareBackPress' })
 }
 
-// Enters a mounted inline queue exactly like the TV gate does: the model owns
-// the entered state and the cascade reads it at event time.
+// Enters a mounted inline queue exactly like the native D-pad gate does: the
+// model owns the entered state and the cascade reads it at event time.
 const enterInlineList = () => {
   const model = createListFocusModel(2)
   inlineListFocusAtom(ctx, model)
@@ -56,7 +56,7 @@ const enterInlineList = () => {
 describe('useHardwareBackCascade', () => {
   beforeEach(() => {
     backHandler = null
-    mockIsTV = false
+    mockIsDpadPlatform = false
     isPlayerExpandedAtom(ctx, false)
     inlineListFocusAtom(ctx, null)
     showMenuAtom(ctx, false)
@@ -98,8 +98,8 @@ describe('useHardwareBackCascade', () => {
     expect(mockedRouter.back).toHaveBeenCalledTimes(1)
   })
 
-  test('leaves the inline list focus before closing the playlist on TV', async () => {
-    mockIsTV = true
+  test('leaves the inline list focus before closing the playlist on a D-pad platform', async () => {
+    mockIsDpadPlatform = true
     const model = enterInlineList()
     showPlaylistAtom(ctx, true)
     await renderHookWithProviders(() => useHardwareBackCascade())
@@ -121,7 +121,7 @@ describe('useHardwareBackCascade', () => {
     expect(ctx.get(showPlaylistAtom)).toBe(false)
   })
 
-  test('keeps the list-focus layer inert off TV', async () => {
+  test('keeps the list-focus layer inert off the D-pad platforms', async () => {
     const model = enterInlineList()
     showPlaylistAtom(ctx, true)
     await renderHookWithProviders(() => useHardwareBackCascade())
@@ -135,7 +135,7 @@ describe('useHardwareBackCascade', () => {
   })
 
   test('closes an open player menu before leaving list focus', async () => {
-    mockIsTV = true
+    mockIsDpadPlatform = true
     const model = enterInlineList()
     showMenuAtom(ctx, true)
     await renderHookWithProviders(() => useHardwareBackCascade())

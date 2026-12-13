@@ -1,7 +1,7 @@
 import { type Ref } from 'react'
 import { type ViewInstance } from 'react-native'
 
-// Opt-in keyboard/TV focus gate for a list row. `undefined` on a row means the
+// Opt-in keyboard/D-pad focus gate for a list row. `undefined` on a row means the
 // list is not gated: the row keeps its platform default tab semantics.
 export interface ListFocusGate {
   /** The row is the roved element: paint the focus highlight. */
@@ -18,8 +18,9 @@ export interface ListFocusGate {
    */
   menuTabIndex?: -1 | 0
   /**
-   * Native TV: focus state of the row itself. `undefined` fields mean "keep the
-   * platform default", so a phone keeps exactly the pre-gate behavior.
+   * Native D-pad platforms: focus state of the row itself. `undefined` fields
+   * mean "keep the platform default", so an ungated platform keeps exactly the
+   * pre-gate behavior.
    */
   native?: {
     /** The row may take focus with a non-touch input device. */
@@ -27,7 +28,7 @@ export interface ListFocusGate {
     /** Ask the focus engine to move onto this element (one entry render). */
     hasTVPreferredFocus?: boolean
   }
-  /** Native TV: focus state of the row's ⋯ trigger, its own D-pad stop. */
+  /** Native D-pad platforms: focus state of the row's ⋯ trigger, its own stop. */
   nativeMenu?: {
     focusable?: boolean
     /** The trigger gained native focus: the list records its ordinal. */

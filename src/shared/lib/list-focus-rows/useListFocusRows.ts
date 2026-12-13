@@ -2,18 +2,19 @@ import { type Ref, type RefObject, useCallback, useEffect, useMemo, useRef } fro
 import { Platform, type ViewInstance } from 'react-native'
 import { type ListFocusGate } from '../list-navigation/types'
 import { useListFocusNavigation } from '../list-navigation/useListFocusNavigation'
-import { isTVPlatform } from '../tv/isTVPlatform'
+import { isDpadNavigationPlatform } from '../tv/isDpadNavigationPlatform'
 import { createRovedRowScroller, type ListFocusScrollHandle } from './createRovedRowScroller'
-import { useTvListFocusGate } from './tvListFocusGate'
+import { useDpadListFocusGate } from './dpadListFocusGate'
 
 /**
  * Wires the shared list-focus model into one virtualized list: roving tab stops
- * plus the real DOM focus/scroll follow (web), and the opt-in native TV gate.
+ * plus the real DOM focus/scroll follow (web), and the opt-in Android D-pad
+ * gate that also covers phones and tablets with a hardware keyboard.
  * @param props - Roving geometry, the list scroll handle and the scroll owner.
  * @param props.elementCount - Flat roving element count (rows × stops per row).
  * @param props.elementsPerRow - Stops per row: 2 with a ⋯ menu, 1 without.
- * @param props.enableTvGate - Opt in to native TV entry: rows stay unfocusable
- *   until the container is pressed, then native focus roves them.
+ * @param props.enableDpadGate - Opt in to native D-pad entry: rows stay
+ *   unfocusable until the container is pressed, then native focus roves them.
  * @param props.isScrollSuppressed - Owner defers programmatic scroll.
  * @param props.listRef - Handle used to scroll the roved row into view.
  * @param props.rowIndexOffset - Leading non-row list cells before the first row.
@@ -21,14 +22,14 @@ import { useTvListFocusGate } from './tvListFocusGate'
 export const useListFocusRows = ({
   elementCount,
   elementsPerRow,
-  enableTvGate = false,
+  enableDpadGate = false,
   isScrollSuppressed,
   listRef,
   rowIndexOffset = 0,
 }: {
   elementCount: number
   elementsPerRow: 1 | 2
-  enableTvGate?: boolean
+  enableDpadGate?: boolean
   isScrollSuppressed?: () => boolean
   listRef: RefObject<ListFocusScrollHandle | null>
   rowIndexOffset?: number
@@ -36,7 +37,7 @@ export const useListFocusRows = ({
   const nodesRef = useRef(new Map<number, null | ViewInstance>())
   const refCallbacksRef = useRef(new Map<number, (node: null | ViewInstance) => void>())
   const scroller = useMemo(() => createRovedRowScroller(listRef), [listRef])
-  const isTvGated = enableTvGate && isTVPlatform()
+  const isDpadGated = enableDpadGate && isDpadNavigationPlatform()
 
   useEffect(() => () => scroller.dispose(), [scroller])
 
@@ -76,7 +77,7 @@ export const useListFocusRows = ({
     elementCount,
     onFocusedIndexChange: handleFocusedIndexChange,
   })
-  const { getRowFocus: getTvRowFocus, pressTarget: tvPressTarget } = useTvListFocusGate(
+  const { getRowFocus: getDpadRowFocus, pressTarget: dpadPressTarget } = useDpadListFocusGate(
     model,
     elementsPerRow,
   )
@@ -105,25 +106,25 @@ export const useListFocusRows = ({
 
   const getRowFocus = useCallback(
     (rowIndex: number): ListFocusGate | undefined => {
-      if (isTvGated) return getTvRowFocus(rowIndex)
-      // Phones keep their platform default: no gate object at all.
+      if (isDpadGated) return getDpadRowFocus(rowIndex)
+      // iOS keeps its platform default: no gate object at all.
       if (Platform.OS !== 'web') return undefined
 
       return getWebRowFocus(rowIndex)
     },
-    [getTvRowFocus, getWebRowFocus, isTvGated],
+    [getDpadRowFocus, getWebRowFocus, isDpadGated],
   )
 
   const containerBindings = {
     ...containerProps,
-    pressTarget: isTvGated ? tvPressTarget : undefined,
+    pressTarget: isDpadGated ? dpadPressTarget : undefined,
   }
 
   return {
     containerProps: containerBindings,
     getRowFocus,
     handleScrollToIndexFailed: scroller.handleScrollToIndexFailed,
-    isFocusGated: Platform.OS === 'web' || isTvGated,
+    isFocusGated: Platform.OS === 'web' || isDpadGated,
     listFocusModel: model,
   }
 }
