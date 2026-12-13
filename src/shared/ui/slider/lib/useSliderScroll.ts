@@ -1,5 +1,7 @@
+import { isDpadNavigationPlatform } from '../../../lib/tv/isDpadNavigationPlatform'
 import { type SliderFocusHandleRef } from './sliderFocus.types'
 import { type GetColumnScrollTarget } from './sliderScroll.types'
+import { useSliderDpadFocusScroll } from './useSliderDpadFocusScroll'
 import { useSliderFocusHandle } from './useSliderFocusHandle'
 import { useWebSliderScroll } from './useWebSliderScroll'
 
@@ -18,12 +20,22 @@ export const useSliderScroll = (
   focus: SliderFocusLayout,
   getColumnScrollTarget: GetColumnScrollTarget,
 ) => {
-  const { glideToOffset, onScroll, scrollRef } = useWebSliderScroll(
-    snapOffsets,
-    maxTravelPx,
-    getColumnScrollTarget,
-  )
+  const {
+    glideToOffset,
+    onScroll,
+    scrollRef: webScrollRef,
+  } = useWebSliderScroll(snapOffsets, maxTravelPx, getColumnScrollTarget)
   const { getItemRef } = useSliderFocusHandle({ ...focus, glideToOffset })
+  // Android's native focus engine would scroll the row minimally on every focus
+  // move and fight the dead-zone formula, so the row hands its scroll to the
+  // slide focus path instead (the list prop below turns the native one off).
+  const focusScroll = useSliderDpadFocusScroll(getColumnScrollTarget, webScrollRef)
 
-  return { getItemRef, onScroll, scrollRef }
+  return {
+    getItemRef,
+    isNativeFocusScrollDisabled: isDpadNavigationPlatform(),
+    onFocusColumn: focusScroll.onFocusColumn,
+    onScroll,
+    scrollRef: focusScroll.scrollRef,
+  }
 }

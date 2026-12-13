@@ -1,3 +1,4 @@
 Duration label toggles the remaining time
 
 Navigation/duck focus no longer pauses playback; calls and alarms resume, music pauses without resume
+D-pad/keyboard slides through cards with web-like dead-zone scrolling

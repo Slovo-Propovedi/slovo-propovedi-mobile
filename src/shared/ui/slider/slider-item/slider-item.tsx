@@ -26,6 +26,7 @@ export const SliderItem = ({
   itemRef,
   onLongPress,
   onPress,
+  onSlideFocus,
   size = SliderItemSize.Small,
   style,
   tabIndex,
@@ -36,7 +37,7 @@ export const SliderItem = ({
   whereIsSlideTitleLocated = WhereIsSlideTitleLocated.Under,
 }: SliderItemProps) => {
   const baseWidth = useSliderLayoutBase()
-  const focusRing = useSliderFocusRing()
+  const focusRing = useSliderFocusRing(onSlideFocus)
   const conditionSize =
     cardWidth ?? getSliderCardLayout(size, getSliderLayoutViewport(baseWidth)).cardWidth
   const radius = (borderRadius ?? true) ? RADIUSES.slider : 0

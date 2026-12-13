@@ -45,6 +45,8 @@ export interface SliderItemProps {
   itemRef?: (instance: unknown) => void
   onLongPress?: (event: GestureResponderEvent) => void
   onPress?: (event: GestureResponderEvent) => void
+  /** Android D-pad: scrolls the slide's column into the focus dead zone. */
+  onSlideFocus?: () => void
   size?: SliderItemSize
   style?: StyleProp<ViewStyle>
   /** Web tab stop: 0 for the slider's first slide, -1 for every other slide. */

@@ -9,7 +9,7 @@ import { type SliderItemsElement, SliderItemSize } from './slider-item/slider-it
 const mockSliderItem = jest.fn()
 
 jest.mock('./slider-item/slider-item', () => ({
-  SliderItem: (props: { itemRef?: unknown; tabIndex?: number }) => {
+  SliderItem: (props: { itemRef?: unknown; onSlideFocus?: () => void; tabIndex?: number }) => {
     mockSliderItem(props)
 
     return null
@@ -21,13 +21,20 @@ const column: SliderItemsElement<{ id: number }>[] = [
   { artwork: null, data: { id: 2 } },
 ]
 
-const renderColumn = (columnStartIndex: number, getItemRef?: SliderItemRefGetter) =>
+const renderColumn = (
+  columnStartIndex: number,
+  getItemRef?: SliderItemRefGetter,
+  onFocusColumn?: (columnIndex: number) => void,
+  columnIndex = 0,
+) =>
   renderWithProviders(
     <SliderColumn
       column={column}
       cardWidth={100}
       cellWidth={100}
       getItemRef={getItemRef}
+      columnIndex={columnIndex}
+      onFocusColumn={onFocusColumn}
       itemsSize={SliderItemSize.Small}
       columnStartIndex={columnStartIndex}
     />,
@@ -76,5 +83,35 @@ describe('<SliderColumn/> web tab order', () => {
     expect(getItemRef).toHaveBeenCalledWith(3)
     const receivedRefs = mockSliderItem.mock.calls.map(([props]) => props.itemRef)
     expect(receivedRefs.every(ref => typeof ref === 'function')).toBe(true)
+  })
+})
+
+describe('<SliderColumn/> D-pad focus scroll', () => {
+  beforeEach(() => {
+    mockSliderItem.mockClear()
+  })
+
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  test('binds every slide focus to its column index, not the item start', async () => {
+    const onFocusColumn = jest.fn()
+
+    await renderColumn(4, undefined, onFocusColumn, 2)
+
+    const receivedFocus = mockSliderItem.mock.calls.map(([props]) => props.onSlideFocus)
+    receivedFocus.forEach(onSlideFocus => onSlideFocus?.())
+
+    expect(onFocusColumn).toHaveBeenCalledTimes(2)
+    expect(onFocusColumn).toHaveBeenCalledWith(2)
+  })
+
+  test('leaves the slides without a focus scroll when the hook is off', async () => {
+    await renderColumn(0)
+
+    const receivedFocus = mockSliderItem.mock.calls.map(([props]) => props.onSlideFocus)
+
+    expect(receivedFocus.every(onSlideFocus => onSlideFocus === undefined)).toBe(true)
   })
 })

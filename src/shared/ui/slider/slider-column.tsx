@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { type GestureResponderEvent, Platform, StyleSheet, View } from 'react-native'
 import { INDENTS } from '../theme/themed'
 import { type SliderItemRefGetter } from './lib/sliderFocus.types'
@@ -18,6 +19,8 @@ interface SliderColumnProps<D extends object> {
   cardWidth: number
   cellWidth: number
   column: SliderItemsElement<D>[]
+  /** Zero-based column position in the row. */
+  columnIndex: number
   /** Global index of this column's first item (columnIndex × itemsRows). */
   columnStartIndex: number
   descriptionBackgroundStyle?: SliderItemTextBackgroundStyle
@@ -25,6 +28,8 @@ interface SliderColumnProps<D extends object> {
   getItemRef?: SliderItemRefGetter
   isDescriptionTitleOnSlideLarge?: boolean
   itemsSize: SliderItemSize
+  /** Android D-pad: scroll the column into the dead zone when a slide focuses. */
+  onFocusColumn?: (columnIndex: number) => void
   onPressItem?: (data: D, event: GestureResponderEvent) => void
   titleTextAlign?: SliderItemTextAlign
   transform?: SliderItemTransform
@@ -43,50 +48,61 @@ export const SliderColumn = <D extends object>({
   cardWidth,
   cellWidth,
   column,
+  columnIndex,
   columnStartIndex,
   descriptionBackgroundStyle,
   getItemRef,
   isDescriptionTitleOnSlideLarge,
   itemsSize,
+  onFocusColumn,
   onPressItem,
   titleTextAlign,
   transform,
   whereIsSlideTitleLocated,
-}: SliderColumnProps<D>) => (
-  <View style={{ width: cellWidth }}>
-    <View style={styles.column}>
-      {column.map(
-        (
-          { artwork, artworkIcon, blurhash, data, description, imageHeight, imageWidth, title },
-          itemIndex,
-        ) => (
-          <SliderItem
-            title={title}
-            key={itemIndex}
-            size={itemsSize}
-            artwork={artwork}
-            blurhash={blurhash}
-            transform={transform}
-            cardWidth={cardWidth}
-            imageWidth={imageWidth}
-            testID={SLIDER_ITEM_ID}
-            imageHeight={imageHeight}
-            artworkIcon={artworkIcon}
-            description={description}
-            borderRadius={borderRadius}
-            titleTextAlign={titleTextAlign}
-            onPress={event => onPressItem?.(data, event)}
-            whereIsSlideTitleLocated={whereIsSlideTitleLocated}
-            itemRef={getItemRef?.(columnStartIndex + itemIndex)}
-            descriptionBackgroundStyle={descriptionBackgroundStyle}
-            tabIndex={getItemTabIndex(columnStartIndex + itemIndex)}
-            isDescriptionTitleOnSlideLarge={isDescriptionTitleOnSlideLarge}
-          />
-        ),
-      )}
+}: SliderColumnProps<D>) => {
+  // Every slide of the column reveals the same column scroll target.
+  const onSlideFocus = useMemo(
+    () => (onFocusColumn === undefined ? undefined : () => onFocusColumn(columnIndex)),
+    [columnIndex, onFocusColumn],
+  )
+
+  return (
+    <View style={{ width: cellWidth }}>
+      <View style={styles.column}>
+        {column.map(
+          (
+            { artwork, artworkIcon, blurhash, data, description, imageHeight, imageWidth, title },
+            itemIndex,
+          ) => (
+            <SliderItem
+              title={title}
+              key={itemIndex}
+              size={itemsSize}
+              artwork={artwork}
+              blurhash={blurhash}
+              transform={transform}
+              cardWidth={cardWidth}
+              imageWidth={imageWidth}
+              testID={SLIDER_ITEM_ID}
+              imageHeight={imageHeight}
+              artworkIcon={artworkIcon}
+              description={description}
+              borderRadius={borderRadius}
+              onSlideFocus={onSlideFocus}
+              titleTextAlign={titleTextAlign}
+              onPress={event => onPressItem?.(data, event)}
+              whereIsSlideTitleLocated={whereIsSlideTitleLocated}
+              itemRef={getItemRef?.(columnStartIndex + itemIndex)}
+              descriptionBackgroundStyle={descriptionBackgroundStyle}
+              tabIndex={getItemTabIndex(columnStartIndex + itemIndex)}
+              isDescriptionTitleOnSlideLarge={isDescriptionTitleOnSlideLarge}
+            />
+          ),
+        )}
+      </View>
     </View>
-  </View>
-)
+  )
+}
 
 const styles = StyleSheet.create({
   column: {

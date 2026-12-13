@@ -69,12 +69,8 @@ export const SliderFlatList = <D extends object>({
     viewportWidth,
   })
   const focus = { columnCount, focusHandleRef, itemCount: items.length, rows }
-  const { getItemRef, onScroll, scrollRef } = useSliderScroll(
-    snapOffsets,
-    maxTravelPx,
-    focus,
-    getColumnScrollTarget,
-  )
+  const { getItemRef, isNativeFocusScrollDisabled, onFocusColumn, onScroll, scrollRef } =
+    useSliderScroll(snapOffsets, maxTravelPx, focus, getColumnScrollTarget)
 
   // The last column has no trailing gap, so its width differs from the stride.
   const getColumnWidth = (index: number) => (index === columnCount - 1 ? cardWidth : stride)
@@ -87,6 +83,8 @@ export const SliderFlatList = <D extends object>({
       // tab stop is the first slide, so the host is kept out of the tab order and
       // never draws a UA outline; keydowns from the slides still bubble here.
       {...(Platform.OS === 'web' ? { style: sliderScrollHostStyle, tabIndex: -1 } : {})}
+      // Android: slide focus owns the row scroll (dead-zone formula).
+      {...(isNativeFocusScrollDisabled ? { scrollsChildToFocus: false } : {})}
       data={columns}
       windowSize={5}
       ref={scrollRef}
@@ -106,11 +104,13 @@ export const SliderFlatList = <D extends object>({
       renderItem={({ index, item: column }) => (
         <SliderColumn
           column={column}
+          columnIndex={index}
           itemsSize={itemsSize}
           transform={transform}
           cardWidth={cardWidth}
           onPressItem={onPressItem}
           borderRadius={borderRadius}
+          onFocusColumn={onFocusColumn}
           columnStartIndex={index * rows}
           titleTextAlign={titleTextAlign}
           cellWidth={getColumnWidth(index)}

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- On Android phones, tablets and TV, navigating the sliders with a hardware keyboard or D-pad now uses the same dead-zone scrolling as the web: the row stays put on the leading cards and follows focus only after the card crosses the middle
+
 ### Fixed
 
 - In the fullscreen player the remaining-time toggle now sits on the duration label (tap it to show "−m:ss" and tap again for the duration) while the elapsed label stays read-only; the duration label is a proper accessible button with a mode-dependent label and selected state
