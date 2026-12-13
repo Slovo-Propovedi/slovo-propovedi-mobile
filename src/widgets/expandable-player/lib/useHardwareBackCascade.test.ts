@@ -6,8 +6,10 @@ import { createListFocusModel } from 'shared/lib/list-navigation'
 import { ctx } from 'shared/lib/reatom-ctx'
 import { renderHookWithProviders } from 'shared/mocks'
 import { inlineListFocusAtom } from '../model/inlineListFocusAtom'
+import { showDetailsAtom } from '../model/showDetailsAtom'
 import { showMenuAtom } from '../model/showMenuAtom'
 import { showPlaylistAtom } from '../model/showPlaylistAtom'
+import { showSoundSettingsAtom } from '../model/showSoundSettingsAtom'
 import { useHardwareBackCascade } from './useHardwareBackCascade'
 
 let mockIsDpadPlatform = false
@@ -59,8 +61,10 @@ describe('useHardwareBackCascade', () => {
     mockIsDpadPlatform = false
     isPlayerExpandedAtom(ctx, false)
     inlineListFocusAtom(ctx, null)
+    showDetailsAtom(ctx, false)
     showMenuAtom(ctx, false)
     showPlaylistAtom(ctx, false)
+    showSoundSettingsAtom(ctx, false)
     mockedRouter.back.mockClear()
     mockedRouter.canGoBack.mockReturnValue(true)
 
@@ -146,5 +150,71 @@ describe('useHardwareBackCascade', () => {
 
     expect(ctx.get(showMenuAtom)).toBe(false)
     expect(ctx.get(model.enteredAtom)).toBe(true)
+  })
+
+  test('closes the details overlay and the sound settings before the player', async () => {
+    showDetailsAtom(ctx, true)
+    showSoundSettingsAtom(ctx, true)
+    isPlayerExpandedAtom(ctx, true)
+    await renderHookWithProviders(() => useHardwareBackCascade())
+
+    // Every Back peels off exactly one overlay layer; the player stays expanded.
+    await act(async () => {
+      pressBack()
+    })
+    expect(ctx.get(showDetailsAtom)).toBe(false)
+    expect(ctx.get(showSoundSettingsAtom)).toBe(true)
+    expect(ctx.get(isPlayerExpandedAtom)).toBe(true)
+
+    await act(async () => {
+      pressBack()
+    })
+    expect(ctx.get(showSoundSettingsAtom)).toBe(false)
+    expect(ctx.get(isPlayerExpandedAtom)).toBe(true)
+
+    await act(async () => {
+      pressBack()
+    })
+    expect(ctx.get(isPlayerExpandedAtom)).toBe(false)
+    expect(mockedRouter.back).not.toHaveBeenCalled()
+  })
+
+  test('peels the D-pad fullscreen layers one per Back down to the collapse', async () => {
+    mockIsDpadPlatform = true
+    const model = enterInlineList()
+    isPlayerExpandedAtom(ctx, true)
+    showMenuAtom(ctx, true)
+    showPlaylistAtom(ctx, true)
+    await renderHookWithProviders(() => useHardwareBackCascade())
+
+    // Menu is topmost.
+    await act(async () => {
+      pressBack()
+    })
+    expect(ctx.get(showMenuAtom)).toBe(false)
+    expect(ctx.get(model.enteredAtom)).toBe(true)
+    expect(ctx.get(isPlayerExpandedAtom)).toBe(true)
+
+    // The queue owns D-pad focus: this Back leaves the list, not the screen.
+    await act(async () => {
+      pressBack()
+    })
+    expect(ctx.get(model.enteredAtom)).toBe(false)
+    expect(ctx.get(showPlaylistAtom)).toBe(true)
+    expect(ctx.get(isPlayerExpandedAtom)).toBe(true)
+
+    // The inline queue view then returns to the cover.
+    await act(async () => {
+      pressBack()
+    })
+    expect(ctx.get(showPlaylistAtom)).toBe(false)
+    expect(ctx.get(isPlayerExpandedAtom)).toBe(true)
+
+    // Only the last Back collapses; router history is never touched.
+    await act(async () => {
+      pressBack()
+    })
+    expect(ctx.get(isPlayerExpandedAtom)).toBe(false)
+    expect(mockedRouter.back).not.toHaveBeenCalled()
   })
 })
