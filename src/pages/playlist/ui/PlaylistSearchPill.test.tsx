@@ -116,6 +116,60 @@ describe('<PlaylistSearchPill>', () => {
     )
   })
 
+  test('keeps the hidden field and its mic out of the keyboard tab order', async () => {
+    const { getByLabelText, getByPlaceholderText } = await renderWithProviders(
+      <PlaylistSearchPill isVisible={false} />,
+    )
+
+    expect(getByPlaceholderText(PLACEHOLDER).props.tabIndex).toBe(-1)
+    expect(getByLabelText(MIC_LABEL).props.tabIndex).toBe(-1)
+  })
+
+  test('keeps the hidden clear chip out of the keyboard tab order', async () => {
+    const ctx = createCtx()
+
+    await act(async () => {
+      playlistSearchQueryAtom(ctx, 'пётр')
+    })
+    const { getByLabelText } = await renderWithProviders(<PlaylistSearchPill isVisible={false} />, {
+      ctx,
+    })
+
+    expect(getByLabelText(CLEAR_LABEL).props.tabIndex).toBe(-1)
+  })
+
+  test('leaves the visible field and its mic in the keyboard tab order', async () => {
+    const { getByLabelText, getByPlaceholderText } = await renderWithProviders(
+      <PlaylistSearchPill isVisible />,
+    )
+
+    expect(getByPlaceholderText(PLACEHOLDER).props.tabIndex).toBeUndefined()
+    expect(getByLabelText(MIC_LABEL).props.tabIndex).toBeUndefined()
+  })
+
+  test('releases the field when the pill hides', async () => {
+    const ctx = createCtx()
+    const { getByPlaceholderText, rerender } = await renderWithProviders(
+      <PlaylistSearchPill isVisible />,
+      { ctx },
+    )
+
+    await act(async () => {
+      fireEvent(getByPlaceholderText(PLACEHOLDER), 'focus')
+    })
+    expect(ctx.get(playlistSearchFieldFocusedAtom)).toBe(true)
+    mockDismissSearchField.mockClear()
+
+    await act(async () => {
+      rerender(<PlaylistSearchPill isVisible={false} />)
+    })
+
+    // Focus must never live inside the hidden pill: the hide transition drops
+    // the native focus and the keyboard with it.
+    expect(mockDismissSearchField).toHaveBeenCalled()
+    expect(ctx.get(playlistSearchFieldFocusedAtom)).toBe(false)
+  })
+
   test('stretches the glass over the animated host and clips its content', async () => {
     await renderWithProviders(<PlaylistSearchPill isVisible />)
 

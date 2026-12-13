@@ -28,7 +28,7 @@ const MAGNIFIER_SIZE = 24
  * flag is page-level so the scroll worklet can dismiss the field on
  * scroll-down; a blurred field drops native focus and the keyboard.
  * @param root0 - Component props.
- * @param root0.isVisible - Whether the pill is on screen; a hidden pill blurs.
+ * @param root0.isVisible - Whether the pill is on screen; a hidden pill blurs and leaves the tab order.
  */
 export const PlaylistSearchPill = ({ isVisible }: { isVisible: boolean }) => {
   const { currentTheme, isLight } = useTheme()
@@ -79,8 +79,6 @@ export const PlaylistSearchPill = ({ isVisible }: { isVisible: boolean }) => {
     inputRef.current?.focus()
   }
 
-  const isQueryEmpty = query.length === 0
-
   return (
     <GlassPill shape='capsule' isLight={isLight} blurTarget={null} style={styles.field}>
       {/* Same glass recipe as the tab-bar islands; `blurTarget={null}` avoids
@@ -98,6 +96,7 @@ export const PlaylistSearchPill = ({ isVisible }: { isVisible: boolean }) => {
           maxLength={INPUT_LIMITS.search}
           onBlur={() => setFocused(false)}
           accessibilityLabel={SEARCH_LABEL}
+          tabIndex={isVisible ? undefined : -1}
           selection={selectionControl.selection}
           placeholderTextColor={currentTheme.textMuted}
           onSelectionChange={selectionControl.clearSelection}
@@ -107,7 +106,7 @@ export const PlaylistSearchPill = ({ isVisible }: { isVisible: boolean }) => {
           }}
           onFocus={() => {
             setFocused(true)
-            if (!isQueryEmpty) selectionControl.selectAll(query.length)
+            if (query.length > 0) selectionControl.selectAll(query.length)
           }}
           style={[
             styles.input,
@@ -115,14 +114,15 @@ export const PlaylistSearchPill = ({ isVisible }: { isVisible: boolean }) => {
             { color: currentTheme.text },
           ]}
         />
-        {isQueryEmpty ? (
+        {query.length === 0 ? (
           <SearchBarMicButton
+            focusable={isVisible}
             onPress={voiceInput.startListening}
             isListening={voiceInput.isListening}
             isUnavailable={voiceInput.isUnavailable}
           />
         ) : (
-          <SearchBarClearButton onPress={handleClear} />
+          <SearchBarClearButton focusable={isVisible} onPress={handleClear} />
         )}
       </View>
     </GlassPill>

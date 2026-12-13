@@ -38,6 +38,9 @@ export const SearchBar = ({
   const { currentTheme } = useTheme()
   const [isOpenAtom] = useAtom(isSearchOpenAtom)
   const [isVisibleAtom] = useAtom(isSearchFieldVisibleAtom)
+  // The field-on-screen flag also gates keyboard focusability: a hidden field
+  // stays mounted, and RNW keeps its descendants in the tab order.
+  const isFieldVisible = isVisible ?? isVisibleAtom
   const {
     handleChangeText,
     handleClearQuery,
@@ -51,12 +54,7 @@ export const SearchBar = ({
     isSearchOpen,
     selectionControl,
     voiceInput,
-  } = useSearchBarModel(
-    isOpen ?? isOpenAtom,
-    isVisible ?? isVisibleAtom,
-    isSubmitted,
-    onFocusChange,
-  )
+  } = useSearchBarModel(isOpen ?? isOpenAtom, isFieldVisible, isSubmitted, onFocusChange)
 
   // Esc goes through the shared escape stack: its capture listener on document
   // sees the event before the focused input, so one path covers focus and blur.
@@ -85,6 +83,7 @@ export const SearchBar = ({
           onBlur={() => handleFocusChange(false)}
           onFocus={() => handleFocusChange(true)}
           accessibilityLabel={SEARCH_PLACEHOLDER}
+          tabIndex={isFieldVisible ? undefined : -1}
           placeholderTextColor={currentTheme.textMuted}
           // The forced select-all range is released the moment the input
           // reports any selection change (programmatic echo or user tap), so a
@@ -103,12 +102,15 @@ export const SearchBar = ({
       </View>
       {isQueryEmpty && (
         <SearchBarMicButton
+          focusable={isFieldVisible}
           onPress={voiceInput.startListening}
           isListening={voiceInput.isListening}
           isUnavailable={voiceInput.isUnavailable}
         />
       )}
-      {!isQueryEmpty && <SearchBarClearButton onPress={handleClearQuery} />}
+      {!isQueryEmpty && (
+        <SearchBarClearButton focusable={isFieldVisible} onPress={handleClearQuery} />
+      )}
       {showSuggestions && isFocused && !hasSelectedSuggestion && (
         <SearchSuggestions
           query={inputValue}

@@ -185,6 +185,32 @@ describe('<SearchBar>', () => {
     expect(ctx.get(searchQueryAtom)).toBe('')
   })
 
+  test('keeps the hidden field and its mic out of the keyboard tab order', async () => {
+    const { getByLabelText, getByPlaceholderText } = await renderWithProviders(
+      <SearchBar isVisible={false} />,
+    )
+
+    expect(getByPlaceholderText(SEARCH_PLACEHOLDER).props.tabIndex).toBe(-1)
+    expect(getByLabelText(MIC_LABEL).props.tabIndex).toBe(-1)
+  })
+
+  test('keeps the hidden clear chip out of the keyboard tab order', async () => {
+    const ctx = getSharedTestCtx()
+    searchQueryAtom(ctx, 'вера')
+    const { getByLabelText } = await renderWithProviders(<SearchBar isVisible={false} />, { ctx })
+
+    expect(getByLabelText(CLEAR_LABEL).props.tabIndex).toBe(-1)
+  })
+
+  test('leaves the visible field and its mic in the keyboard tab order', async () => {
+    const { getByLabelText, getByPlaceholderText } = await renderWithProviders(
+      <SearchBar isVisible />,
+    )
+
+    expect(getByPlaceholderText(SEARCH_PLACEHOLDER).props.tabIndex).toBeUndefined()
+    expect(getByLabelText(MIC_LABEL).props.tabIndex).toBeUndefined()
+  })
+
   test('does not focus the input on mount so the keyboard waits for a tap', async () => {
     const ctx = getSharedTestCtx()
     isSearchOpenAtom(ctx, true)

@@ -26,6 +26,12 @@ describe('<SearchBarClearButton>', () => {
     expect(findClearGlyph()).toBeDefined()
   })
 
+  test('keeps a non-focusable clear chip out of the keyboard tab order', async () => {
+    await render(<SearchBarClearButton focusable={false} onPress={jest.fn()} />)
+
+    expect(screen.getByLabelText(CLEAR_LABEL).props.tabIndex).toBe(-1)
+  })
+
   test('calls the query-clearing handler on press', async () => {
     const onPress = jest.fn()
     await render(<SearchBarClearButton onPress={onPress} />)

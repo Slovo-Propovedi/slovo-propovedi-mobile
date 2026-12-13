@@ -117,6 +117,25 @@ describe('<SearchIslandContent>', () => {
     expect(findContentWrapper(input).props.pointerEvents).toBe('box-none')
   })
 
+  test('keeps the hidden field and its mic out of the keyboard tab order', async () => {
+    const { getByLabelText, getByPlaceholderText } = await renderContent(false)
+
+    expect(
+      getByPlaceholderText(SEARCH_PLACEHOLDER, { includeHiddenElements: true }).props.tabIndex,
+    ).toBe(-1)
+    expect(getByLabelText(MIC_LABEL, { includeHiddenElements: true }).props.tabIndex).toBe(-1)
+  })
+
+  test('restores the field to the keyboard tab order when the island opens', async () => {
+    const ctx = getSharedTestCtx()
+    await act(async () => {
+      isSearchOpenAtom(ctx, true)
+    })
+    const { getByPlaceholderText } = await renderContent(true)
+
+    expect(getByPlaceholderText(SEARCH_PLACEHOLDER).props.tabIndex).toBeUndefined()
+  })
+
   test('opens search from the closed circle without focusing the field', async () => {
     const { getByRole, onOpenSearch } = await renderContent(false)
     const focus = focusMock()

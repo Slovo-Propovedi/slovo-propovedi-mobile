@@ -13,15 +13,18 @@ const MIC_ICON_SIZE = 32
  * permission) the mic is tinted as disabled but stays tappable: the press
  * handler shows an info dialog explaining why instead of starting recognition.
  * @param root0 - Component props.
+ * @param root0.focusable - Whether the mic may take keyboard focus; a hidden field's mic must not.
  * @param root0.isListening - Whether voice recognition is currently active.
  * @param root0.isUnavailable - Whether speech recognition cannot run here.
  * @param root0.onPress - Starts voice recognition or explains its unavailability.
  */
 export const SearchBarMicButton = ({
+  focusable,
   isListening,
   isUnavailable = false,
   onPress,
 }: {
+  focusable?: boolean
   isListening: boolean
   isUnavailable?: boolean
   onPress: () => void
@@ -39,6 +42,7 @@ export const SearchBarMicButton = ({
       hitSlop={INDENTS.low}
       style={styles.micButton}
       accessibilityLabel={MIC_LABEL}
+      tabIndex={focusable === false ? -1 : undefined}
       Icon={
         <Ionicons
           color={iconColor}
