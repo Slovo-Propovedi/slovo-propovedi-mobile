@@ -89,11 +89,14 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
   }, [isLight])
 
   useEffect(() => {
-    // Feed the active theme into the CSS scrollbar vars declared in public/index.html.
+    // Feed the active theme into the CSS shell vars declared in public/index.html.
     if (Platform.OS !== 'web' || typeof document === 'undefined') return
     const root = document.documentElement.style
     root.setProperty('--sp-scrollbar-thumb', String(currentTheme.textMuted))
     root.setProperty('--sp-scrollbar-thumb-hover', String(currentTheme.text))
+    // Recolor the browser's default focus outline to the theme accent, so UA
+    // rings match a dynamic (Material You) primary instead of the static fallback.
+    root.setProperty('--sp-focus-color', String(currentTheme.primary))
     // Paint the overscroll/reset area (html/body) with the active theme so a dark
     // theme never flashes the static light fallback from public/index.html.
     const background = String(currentTheme.background)

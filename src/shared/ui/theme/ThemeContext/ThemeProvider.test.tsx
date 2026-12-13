@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { createCtx, type Ctx } from '@reatom/framework'
 import { reatomContext } from '@reatom/npm-react'
 import { act, render, waitFor } from '@testing-library/react-native'
-import { Appearance, Text, useColorScheme } from 'react-native'
+import { Appearance, Platform, Text, useColorScheme } from 'react-native'
 import { updateCOLORS } from '../colors'
 import { DarkTheme, LightTheme } from '../constants'
 import {
@@ -37,6 +37,7 @@ const IS_LIGHT_FALSE = 'isLight:false'
 const IS_LIGHT_TRUE = 'isLight:true'
 const THEME_MODE_DARK = 'themeMode:dark'
 const THEME_MODE_LIGHT = 'themeMode:light'
+const CUSTOM_PRIMARY = '#123456'
 
 jest.mock('../model', () => {
   const actual = jest.requireActual('../model')
@@ -72,6 +73,29 @@ const renderProbe = async (ctx: Ctx) => {
   await act(async () => {})
 
   return view
+}
+
+// The provider's web effects only need `document.documentElement.style`; a
+// minimal stub keeps `window` absent, so Reatom does not mistake the test for a
+// browser and warn about multiple contexts across suites.
+const installFocusDocument = () => {
+  const setProperty = jest.fn()
+  Object.defineProperty(global, 'document', {
+    configurable: true,
+    value: { documentElement: { style: { setProperty } } },
+    writable: true,
+  })
+
+  return {
+    remove: () => {
+      Object.defineProperty(global, 'document', {
+        configurable: true,
+        value: undefined,
+        writable: true,
+      })
+    },
+    setProperty,
+  }
 }
 
 const setupAtoms = (
@@ -184,6 +208,40 @@ describe('<ThemeProvider>', () => {
     await renderProbe(ctx)
 
     expect(updateCOLORS).toHaveBeenCalledWith(ctx)
+  })
+
+  test('syncs the focus-outline CSS var with the active theme on web', async () => {
+    const ctx = setupAtoms('light')
+    const doc = installFocusDocument()
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      await renderProbe(ctx)
+
+      expect(doc.setProperty).toHaveBeenCalledWith('--sp-focus-color', LightTheme.primary)
+
+      await act(async () => {
+        currentThemeAtom(ctx, { ...LightTheme, primary: CUSTOM_PRIMARY })
+      })
+
+      expect(doc.setProperty).toHaveBeenLastCalledWith('--sp-focus-color', CUSTOM_PRIMARY)
+    } finally {
+      restorePlatform.restore()
+      doc.remove()
+    }
+  })
+
+  test('leaves the focus-outline CSS var untouched outside web', async () => {
+    const ctx = setupAtoms('light')
+    const doc = installFocusDocument()
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'ios')
+    try {
+      await renderProbe(ctx)
+
+      expect(doc.setProperty).not.toHaveBeenCalled()
+    } finally {
+      restorePlatform.restore()
+      doc.remove()
+    }
   })
 
   test('loads the persisted mode and dynamic-colors preference on mount', async () => {
