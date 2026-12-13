@@ -11,3 +11,5 @@ Tab в шапке не подсвечивает строку
 - Списки: Tab, стрелки, Enter
 - Android TV: лончер, D-pad
 - Web: Enter открывает
+
+Полный список изменений: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-mobile/src/branch/main/CHANGELOG.md
