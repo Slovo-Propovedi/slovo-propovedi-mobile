@@ -64,43 +64,43 @@ describe('onboarding scenario data', () => {
     expect(Object.keys(whatsNewScenarioData)).toEqual(['whatsNewScenario'])
   })
 
-  test('whats-new ships this release cards for the player polish', () => {
+  test('whats-new ships this release cards for keyboard and TV navigation', () => {
     const whatsNew = scenariosById.whatsNew
 
     // A notable release replaces the cards with its own novelties; old steps are
-    // dropped instead of accumulated. This release ships the inline player queue
-    // plus the progress bar, actions-row, shared marquee and compact-cover polish.
-    expect(whatsNew.steps).toHaveLength(7)
+    // dropped instead of accumulated. This release ships keyboard navigation for
+    // sliders and lists plus Android TV remote control.
+    expect(whatsNew.steps).toHaveLength(4)
     expect(whatsNew.steps.map(step => step.title)).toEqual([
-      'Плейлист в плеере',
-      'Шапка прячется при прокрутке',
-      'Очередь из мини-плеера',
-      'Время под шкалой',
-      'Повтор и меню',
-      'Синхронная маркиза',
-      'Компактная обложка',
+      'Клавиатура и пульт',
+      'Слайдеры с клавиатуры',
+      'Списки с клавиатуры',
+      'Пульт на Android TV',
     ])
 
-    // Announcement cards: no route/target, so the tour starts on the first one on
-    // any screen and never navigates.
+    // The tour opens with a plain intro card: no target and no route, so the deck
+    // starts on any screen. The slider card then spotlights the real sections block.
+    expect(whatsNew.steps[0].targetId).toBeUndefined()
+    expect(whatsNew.steps[0].route).toBeUndefined()
+    expect(whatsNew.steps[1].route).toBe('/listen')
+    expect(whatsNew.steps[1].targetId).toBe('listen.sections')
+    // Lists and TV expose no stable target id: plain cards inheriting the listen route.
+    expect(whatsNew.steps[2].targetId).toBeUndefined()
+    expect(whatsNew.steps[3].targetId).toBeUndefined()
+
+    // No card taps or visualizations: the tour explains and never navigates by itself
+    // beyond the step route.
     whatsNew.steps.forEach(step => {
-      expect(step.targetId).toBeUndefined()
-      expect(step.route).toBeUndefined()
       expect(step.tapTargetId).toBeUndefined()
       expect(step.tapActionId).toBeUndefined()
     })
-    expect(whatsNew.steps[0].text).toContain('без нижней шторки')
-    expect(whatsNew.steps[0].text).toContain('список проповедей')
-    expect(whatsNew.steps[1].text).toContain('скрывается')
-    expect(whatsNew.steps[2].text).toContain('разворачивает плеер')
-    expect(whatsNew.steps[2].text).toContain('мини-пилюле')
-    expect(whatsNew.steps[3].text).toContain('оставшееся время')
-    expect(whatsNew.steps[3].text).toContain('бегунка')
-    expect(whatsNew.steps[4].text).toContain('второй ряд')
-    expect(whatsNew.steps[5].text).toContain('на обложке')
-    expect(whatsNew.steps[5].text).toContain('синхронно')
-    expect(whatsNew.steps[6].text).toContain('62%')
-    expect(whatsNew.steps[6].text).toContain('не обрезается')
+    expect(whatsNew.steps[0].text).toContain('без мыши')
+    expect(whatsNew.steps[1].text).toContain('Tab')
+    expect(whatsNew.steps[1].text).toContain('середину экрана')
+    expect(whatsNew.steps[2].text).toContain('↑↓')
+    expect(whatsNew.steps[2].text).toContain('Enter')
+    expect(whatsNew.steps[3].text).toContain('«Ок — открыть»')
+    expect(whatsNew.steps[3].text).toContain('«Назад — выйти из списка»')
   })
 
   test('share scenario falls back globally and leads from «Ещё» into the QR code, copy button and link contents', () => {
@@ -147,8 +147,8 @@ describe('onboarding scenario data', () => {
     const whatsNew = scenariosById.whatsNew
     const whatsNewDeck = buildTourDeck(whatsNew.steps)
 
-    expect(whatsNewDeck).toHaveLength(7)
-    expect(whatsNewDeck.map(entry => entry.cardIndex)).toEqual([0, 1, 2, 3, 4, 5, 6])
+    expect(whatsNewDeck).toHaveLength(4)
+    expect(whatsNewDeck.map(entry => entry.cardIndex)).toEqual([0, 1, 2, 3])
     expect(whatsNewDeck.every(entry => entry.entryStepIndexes.length === 0)).toBe(true)
     expect(whatsNewDeck.every(entry => entry.exitStepIndexes.length === 0)).toBe(true)
   })
