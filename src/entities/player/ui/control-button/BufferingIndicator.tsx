@@ -7,6 +7,7 @@ import {
   StyleSheet,
   type ViewStyle,
 } from 'react-native'
+import { type DpadFocusTarget } from 'shared/lib/tv'
 import { PressableButton } from 'shared/ui/pressable-button'
 import { PlayerControlButtonType } from './control-button.types'
 import { getControlLabel } from './getControlLabel'
@@ -19,6 +20,7 @@ import { getControlLabel } from './getControlLabel'
  * the listener then forces playback instead of reloading the page.
  * @param root0 - Indicator props.
  * @param root0.color - Spinner tint.
+ * @param root0.dpadFocus - Native D-pad gate props of the control.
  * @param root0.hitSlop - Touch-target padding around the spinner.
  * @param root0.isPlaying - Whether playback is active (picks the pause label).
  * @param root0.onPress - Guarded play/pause action shared with the transport button.
@@ -27,6 +29,7 @@ import { getControlLabel } from './getControlLabel'
  */
 export const BufferingIndicator = ({
   color,
+  dpadFocus,
   hitSlop,
   isPlaying,
   onPress,
@@ -34,23 +37,31 @@ export const BufferingIndicator = ({
   style,
 }: {
   color?: OpaqueColorValue | string
+  /** Native D-pad gate props of the control (focusable/nextFocus/ref). */
+  dpadFocus?: DpadFocusTarget
   hitSlop?: PressableProps['hitSlop']
   isPlaying: boolean
   onPress: () => Promise<void>
   size?: ActivityIndicatorProps['size']
   style?: StyleProp<ViewStyle>
-}) => (
-  <PressableButton
-    onPress={onPress}
-    hitSlop={hitSlop}
-    style={[styles.pressable, style]}
-    accessibilityLabel={getControlLabel(
-      isPlaying ? PlayerControlButtonType.Pause : PlayerControlButtonType.Play,
-    )}
-  >
-    <ActivityIndicator size={size} color={color} />
-  </PressableButton>
-)
+}) => {
+  const { ref, ...focusProps } = dpadFocus ?? {}
+
+  return (
+    <PressableButton
+      ref={ref}
+      {...focusProps}
+      onPress={onPress}
+      hitSlop={hitSlop}
+      style={[styles.pressable, style]}
+      accessibilityLabel={getControlLabel(
+        isPlaying ? PlayerControlButtonType.Pause : PlayerControlButtonType.Play,
+      )}
+    >
+      <ActivityIndicator size={size} color={color} />
+    </PressableButton>
+  )
+}
 
 const styles = StyleSheet.create({
   pressable: {

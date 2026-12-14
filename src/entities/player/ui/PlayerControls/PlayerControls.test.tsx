@@ -94,6 +94,25 @@ const getMockPlayerControlsProps = () => ({
 
 let mockPlayerControlsProps = getMockPlayerControlsProps()
 
+describe('<PlayerControls> D-pad focus slots', () => {
+  test('forwards per-button native focus targets to the default trio', async () => {
+    const focusSlots = {
+      next: { focusable: false, nextFocusRight: 3 },
+      play: { focusable: true, hasTVPreferredFocus: true },
+      prev: { focusable: false },
+    }
+    const { getByRole } = await renderWithProviders(
+      <PlayerControls {...mockPlayerControlsProps} focusSlots={focusSlots} />,
+    )
+
+    expect(getByRole('button', { name: PREV_LABEL }).props.focusable).toBe(false)
+    expect(getByRole('button', { name: PLAY_LABEL }).props.focusable).toBe(true)
+    expect(getByRole('button', { name: PLAY_LABEL }).props.hasTVPreferredFocus).toBe(true)
+    expect(getByRole('button', { name: NEXT_LABEL }).props.focusable).toBe(false)
+    expect(getByRole('button', { name: NEXT_LABEL }).props.nextFocusRight).toBe(3)
+  })
+})
+
 describe('<PlayerControls>', () => {
   beforeEach(() => {
     mockPlayerControlsProps = getMockPlayerControlsProps()

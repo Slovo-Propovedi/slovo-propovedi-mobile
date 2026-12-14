@@ -5,13 +5,17 @@ import { BufferingIndicator } from './control-button/BufferingIndicator'
 import { PlayerControlButton } from './control-button/control-button'
 import { PlayerControlButtonType } from './control-button/control-button.types'
 import { getExcludedButtons } from './getExcludedButtons'
-import { type ControlsNames } from './PlayerControls/PlayerControls.types'
+import {
+  type ControlsNames,
+  type PlayerControlsFocusSlots,
+} from './PlayerControls/PlayerControls.types'
 
 // The trio lives in the shared transport slots: symmetric side margins around
 // play fix the three columns, and the actions row mirrors those same slots.
 export const FullscreenControls = ({
   buttonSize,
   excludeButtons,
+  focusSlots,
   isBuffering,
   isPlaying,
   isTrackButtonDisabled,
@@ -24,6 +28,8 @@ export const FullscreenControls = ({
 }: {
   buttonSize: number
   excludeButtons?: ControlsNames[]
+  /** Native D-pad focus gate props per transport button. */
+  focusSlots?: PlayerControlsFocusSlots
   isBuffering: boolean
   isPlaying: boolean
   isTrackButtonDisabled: boolean
@@ -45,6 +51,7 @@ export const FullscreenControls = ({
             size={buttonSize}
             color={COLORS.white}
             onPressOut={onPressOutSeek}
+            dpadFocus={focusSlots?.prev}
             isDisabled={isTrackButtonDisabled}
             type={PlayerControlButtonType.Prev}
             onPress={() => void toggleTrack('prev')}
@@ -60,6 +67,7 @@ export const FullscreenControls = ({
               color={COLORS.white}
               onPress={togglePlay}
               isPlaying={isPlaying}
+              dpadFocus={focusSlots?.play}
               style={styles.bufferingTarget}
             />
           </View>
@@ -69,6 +77,7 @@ export const FullscreenControls = ({
               color={COLORS.white}
               onPress={togglePlay}
               size={playButtonSize}
+              dpadFocus={focusSlots?.play}
               type={isPlaying ? PlayerControlButtonType.Pause : PlayerControlButtonType.Play}
             />
           </View>
@@ -79,6 +88,7 @@ export const FullscreenControls = ({
             size={buttonSize}
             color={COLORS.white}
             onPressOut={onPressOutSeek}
+            dpadFocus={focusSlots?.next}
             isDisabled={isTrackButtonDisabled}
             type={PlayerControlButtonType.Next}
             onPress={() => void toggleTrack('next')}

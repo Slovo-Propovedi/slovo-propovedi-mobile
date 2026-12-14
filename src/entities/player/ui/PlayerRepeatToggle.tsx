@@ -2,6 +2,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { useAction, useAtom } from '@reatom/npm-react'
 import { useCallback } from 'react'
 import { type PressableProps, type StyleProp, StyleSheet, type ViewStyle } from 'react-native'
+import { type DpadFocusTarget } from 'shared/lib/tv'
 import { IconButton } from 'shared/ui/icon-button'
 import { PlayerControlChip } from 'shared/ui/player-control-chip/PlayerControlChip'
 import { PLAYER_SIZES, useTheme } from 'shared/ui/theme'
@@ -43,12 +44,15 @@ const getRepeatLabel = (mode: RepeatMode): string => {
 }
 
 export const PlayerRepeatToggle = ({
+  dpadFocus,
   hitSlop,
   inactiveColor = REPEAT_INACTIVE_COLOR,
   showActiveCircle = false,
   size = PLAYER_SIZES.fullscreenSecondaryIconSize,
   style,
 }: {
+  /** Native D-pad gate props of the control (focusable/nextFocus/ref). */
+  dpadFocus?: DpadFocusTarget
   /** Touch padding that keeps the ≥48dp target on a smaller visual box. */
   hitSlop?: PressableProps['hitSlop']
   /** Tint of the "off" glyph; active modes keep the theme accent. */
@@ -75,9 +79,12 @@ export const PlayerRepeatToggle = ({
   const icon = (
     <MaterialCommunityIcons size={size} name={iconConfig.name} color={iconConfig.color} />
   )
+  const { ref, ...focusProps } = dpadFocus ?? {}
 
   return (
     <IconButton
+      ref={ref}
+      {...focusProps}
       hitSlop={hitSlop}
       onPress={handlePress}
       style={[styles.container, style]}

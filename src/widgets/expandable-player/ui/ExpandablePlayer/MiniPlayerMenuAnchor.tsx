@@ -4,6 +4,8 @@ import { useRef, useState } from 'react'
 import { type ViewInstance } from 'react-native'
 import { openPlayerSheetAction } from 'entities/player'
 import { type AudioPlayerData } from 'entities/sermon'
+import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
+import { type DpadFocusTarget } from 'shared/lib/tv'
 import { SermonShareModal } from 'shared/ui'
 import { IconButton } from 'shared/ui/icon-button'
 import { AnchoredDropdown, type AnchorRect } from 'shared/ui/menu'
@@ -24,19 +26,25 @@ const MENU_LABEL = 'Меню плеера'
  * before the atom flips).
  * @param root0 - Anchor props.
  * @param root0.audio - Current sermon fed to the menu actions.
+ * @param root0.dpadFocus - Native D-pad gate props of the trigger.
  * @param root0.styles - Wide-pill styles built for the active theme.
  */
 export const MiniPlayerMenuAnchor = ({
   audio,
+  dpadFocus,
   styles,
 }: {
   audio: AudioPlayerData
+  /** Native D-pad gate props of the trigger (focusable/nextFocus/ref). */
+  dpadFocus?: DpadFocusTarget
   styles: ReturnType<typeof createWideMiniStyles>
 }) => {
   const [isMenuOpen, setMenuOpen] = useState(false)
   const [isShareVisible, setShareVisible] = useState(false)
   const [anchor, setAnchor] = useState<AnchorRect | null>(null)
   const menuButtonRef = useRef<ViewInstance>(null)
+  const { ref: focusRef, ...focusProps } = dpadFocus ?? {}
+  const setMenuButtonRef = useMergedRef(menuButtonRef, focusRef ?? menuButtonRef)
   const openPlayerSheet = useAction(openPlayerSheetAction)
   const [, setShowDetails] = useAtom(showDetailsAtom)
   const [, setShowSoundSettings] = useAtom(showSoundSettingsAtom)
@@ -65,7 +73,8 @@ export const MiniPlayerMenuAnchor = ({
   return (
     <>
       <IconButton
-        ref={menuButtonRef}
+        ref={setMenuButtonRef}
+        {...focusProps}
         onPress={handleOpenMenu}
         style={styles.iconButton}
         hitSlop={MINI_PLAY_HIT_SLOP}

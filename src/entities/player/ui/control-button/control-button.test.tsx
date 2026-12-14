@@ -114,6 +114,22 @@ describe('<PlayerControlButton>', () => {
     expect(iconProps.name).toBe('controller-fast-backward')
   })
 
+  test('forwards the native D-pad focus target to its button', async () => {
+    const onFocus = jest.fn()
+    await renderButton({
+      dpadFocus: { focusable: false, nextFocusRight: 12, onFocus },
+    })
+
+    const button = screen.getByRole('button')
+
+    expect(button.props.focusable).toBe(false)
+    expect(button.props.nextFocusRight).toBe(12)
+
+    fireEvent(button, 'focus')
+
+    expect(onFocus).toHaveBeenCalledTimes(1)
+  })
+
   test('applies custom color to icon when color prop is provided', async () => {
     const iconProps = await getLastIconProps({ color: 'red' })
 

@@ -1,3 +1,4 @@
+import { createCtx } from '@reatom/framework'
 import { act, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import { renderWithProviders } from 'shared/mocks'
@@ -92,5 +93,22 @@ describe('<PlayerRepeatToggle>', () => {
     })
 
     expect(paintedChips()).toHaveLength(0)
+  })
+
+  test('forwards the native D-pad focus target to its button', async () => {
+    const ctx = createCtx()
+    repeatModeAtom(ctx, 'off')
+    const { getByRole } = await renderWithProviders(
+      <PlayerRepeatToggle
+        dpadFocus={{ focusable: false, hasTVPreferredFocus: true, nextFocusLeft: 7 }}
+      />,
+      { ctx },
+    )
+
+    const button = getByRole('button', { name: OFF_LABEL })
+
+    expect(button.props.focusable).toBe(false)
+    expect(button.props.hasTVPreferredFocus).toBe(true)
+    expect(button.props.nextFocusLeft).toBe(7)
   })
 })

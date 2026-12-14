@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- On Android TV, the collapsed mini player is now a single focus target: pressing Down enters its controls, Left/Right moves between them, and Up returns focus to the pill
 - On Android TV, the remote MENU key now opens the context menu of the focused sermon row, matching touch long-press
 - On Android TV, the remote MENU key now opens the playlist menu on the playlist page when no sermon row is focused, and open menus focus their first item, keep D-pad arrows inside the item list and return focus to their trigger after closing
 

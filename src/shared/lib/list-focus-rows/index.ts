@@ -1,3 +1,5 @@
 export { type ListFocusScrollHandle, type ScrollToIndexFailure } from './createRovedRowScroller'
+export { useListElementRefs } from './useListElementRefs'
 export { useListFocusRows } from './useListFocusRows'
 export { useListScrollEnabled } from './useListScrollEnabled'
+export { useNativeFocusTags } from './useNativeFocusTags'

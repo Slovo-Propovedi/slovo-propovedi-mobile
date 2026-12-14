@@ -5,12 +5,14 @@ import { UNAVAILABLE_TAB_MESSAGE, UNAVAILABLE_TAB_TITLE } from 'widgets/tab-bar/
 import { isSyntheticPlaylist, openPlayerSheetAction } from 'entities/player'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
+import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
 import { showInfo } from 'shared/model/info-dialog'
 import { IconButton } from 'shared/ui/icon-button'
 import { PressableButton } from 'shared/ui/pressable-button'
 import { showNoPlaylistInfo } from '../../lib/noPlaylistInfo'
 import { useRestrictedCursor } from '../../lib/useRestrictedCursor'
 import { showPlaylistAtom } from '../../model/showPlaylistAtom'
+import { MINI_PILL_FOCUS_SLOTS, useMiniPillFocusTarget } from './miniPillFocusContext'
 import { MiniPlayerMenuAnchor } from './MiniPlayerMenuAnchor'
 import { MINI_PLAY_HIT_SLOP } from './miniStyles'
 import { type createWideMiniStyles, MINI_WIDE_ICON_SIZE } from './miniWideStyles'
@@ -42,6 +44,11 @@ export const MiniPlayerMenuCluster = ({
   const openPlayerSheet = useAction(openPlayerSheetAction)
   const canOpenPlaylist = !isSyntheticPlaylist(playlist ?? null, audio.id)
   const restrictedCursorRef = useRestrictedCursor(!canOpenPlaylist)
+  const menuFocus = useMiniPillFocusTarget(MINI_PILL_FOCUS_SLOTS.menu)
+  const { ref: textRef, ...textFocus } = useMiniPillFocusTarget(MINI_PILL_FOCUS_SLOTS.text) ?? {}
+  const { ref: playlistRef, ...playlistFocusProps } =
+    useMiniPillFocusTarget(MINI_PILL_FOCUS_SLOTS.playlist) ?? {}
+  const mergedPlaylistRef = useMergedRef(restrictedCursorRef, playlistRef ?? restrictedCursorRef)
 
   const handleOpenPlaylist = () => {
     void openPlayerSheet()
@@ -50,8 +57,10 @@ export const MiniPlayerMenuCluster = ({
 
   return (
     <View style={styles.rightCluster}>
-      <MiniPlayerMenuAnchor audio={audio} styles={styles} />
+      <MiniPlayerMenuAnchor audio={audio} styles={styles} dpadFocus={menuFocus} />
       <PressableButton
+        ref={textRef}
+        {...textFocus}
         style={styles.textButton}
         accessibilityLabel={TEXT_SERMON_LABEL}
         onPress={() => showInfo(UNAVAILABLE_TAB_MESSAGE, UNAVAILABLE_TAB_TITLE)}
@@ -59,7 +68,8 @@ export const MiniPlayerMenuCluster = ({
         <Ionicons style={styles.icon} size={MINI_WIDE_ICON_SIZE} name='document-text-outline' />
       </PressableButton>
       <IconButton
-        ref={restrictedCursorRef}
+        ref={mergedPlaylistRef}
+        {...playlistFocusProps}
         style={styles.iconButton}
         hitSlop={MINI_PLAY_HIT_SLOP}
         accessibilityLabel={OPEN_PLAYLIST_LABEL}

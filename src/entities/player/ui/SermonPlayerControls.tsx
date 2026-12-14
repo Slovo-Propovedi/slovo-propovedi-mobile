@@ -2,13 +2,18 @@ import { useAction, useAtom } from '@reatom/npm-react'
 import { type OpaqueColorValue, type StyleProp, type ViewStyle } from 'react-native'
 import { currentAudioAtom, currentPlaylistAtom, setCurrentAudioAction } from '../model'
 import { PlayerControls } from './PlayerControls/PlayerControls'
-import { type ControlsNames, type PlayerControlsSize } from './PlayerControls/PlayerControls.types'
+import {
+  type ControlsNames,
+  type PlayerControlsFocusSlots,
+  type PlayerControlsSize,
+} from './PlayerControls/PlayerControls.types'
 
 type PlayerControlsVariant = 'default' | 'fullscreen'
 
 export const SermonPlayerControls = ({
   color,
   excludeButtons,
+  focusSlots,
   onLongPressSeek,
   onPressOutSeek,
   prevNextSize,
@@ -19,6 +24,8 @@ export const SermonPlayerControls = ({
   /** Icon tint for the default (non-fullscreen) variant; fullscreen keeps its white icons. */
   color?: OpaqueColorValue | string
   excludeButtons?: ControlsNames[]
+  /** Native D-pad focus gate props per transport button. */
+  focusSlots?: PlayerControlsFocusSlots
   onLongPressSeek?: (direction: 'backward' | 'forward') => void
   onPressOutSeek?: () => void
   /** Optional prev/next glyph size for the default variant; fullscreen ignores it. */
@@ -37,6 +44,7 @@ export const SermonPlayerControls = ({
       style={style}
       color={color}
       variant={variant}
+      focusSlots={focusSlots}
       currentAudio={currentAudio}
       prevNextSize={prevNextSize}
       excludeButtons={excludeButtons}

@@ -1,3 +1,4 @@
+import { type DpadFocusTarget } from 'shared/lib/tv'
 import { type PlayerControlButtonType } from '../control-button/control-button.types'
 
 export enum PlayerControlsSize {
@@ -7,3 +8,9 @@ export enum PlayerControlsSize {
 
 export type ControlsNames =
   PlayerControlButtonType.Next | PlayerControlButtonType.Play | PlayerControlButtonType.Prev
+
+export interface PlayerControlsFocusSlots {
+  next?: DpadFocusTarget
+  play?: DpadFocusTarget
+  prev?: DpadFocusTarget
+}

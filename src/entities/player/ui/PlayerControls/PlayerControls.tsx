@@ -6,7 +6,11 @@ import { usePlayer } from '../../lib/usePlayer'
 import { usePlayerState } from '../../lib/usePlayerState'
 import { FullscreenControls } from '../FullscreenControls'
 import { DefaultControls } from './DefaultControls'
-import { type ControlsNames, PlayerControlsSize } from './PlayerControls.types'
+import {
+  type ControlsNames,
+  type PlayerControlsFocusSlots,
+  PlayerControlsSize,
+} from './PlayerControls.types'
 import { usePlayerControlSizes } from './usePlayerControlSizes'
 import { usePlayerToggleTrack } from './usePlayerToggleTrack'
 import { usePlayerTrackState } from './usePlayerTrackState'
@@ -18,6 +22,7 @@ export const PlayerControls = ({
   currentAudio,
   currentPlaylist,
   excludeButtons,
+  focusSlots,
   onLongPressSeek,
   onPressOutSeek,
   prevNextSize,
@@ -31,6 +36,8 @@ export const PlayerControls = ({
   currentAudio: AudioPlayerData | null
   currentPlaylist: null | PlaylistData
   excludeButtons?: ControlsNames[]
+  /** Native D-pad focus gate props per transport button. */
+  focusSlots?: PlayerControlsFocusSlots
   onLongPressSeek?: (direction: 'backward' | 'forward') => void
   onPressOutSeek?: () => void
   /** Optional prev/next glyph size for the default variant; fullscreen ignores it. */
@@ -77,6 +84,7 @@ export const PlayerControls = ({
       isPlaying={isPlaying}
       buttonSize={buttonSize}
       togglePlay={togglePlay}
+      focusSlots={focusSlots}
       isBuffering={isBuffering}
       toggleTrack={toggleTrack}
       excludeButtons={excludeButtons}
@@ -93,6 +101,7 @@ export const PlayerControls = ({
       style={style}
       color={color}
       isPlaying={isPlaying}
+      focusSlots={focusSlots}
       togglePlay={togglePlay}
       isBuffering={isBuffering}
       toggleTrack={toggleTrack}

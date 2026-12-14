@@ -9,3 +9,4 @@ TV: row arrows reach dots; MENU opens
 TV: menus trap focus, restore
 TV: Back restores list escape
 TV: invisible player zones skip focus
+TV: mini pill: Down in, Up out

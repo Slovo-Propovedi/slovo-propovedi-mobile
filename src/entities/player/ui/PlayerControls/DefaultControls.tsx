@@ -5,11 +5,16 @@ import { PlayerControlButton } from '../control-button/control-button'
 import { PlayerControlButtonType } from '../control-button/control-button.types'
 import { getExcludedButtons } from '../getExcludedButtons'
 import { playerControlsStyles as styles } from './PlayerControls.styles'
-import { type ControlsNames, type PlayerControlsSize } from './PlayerControls.types'
+import {
+  type ControlsNames,
+  type PlayerControlsFocusSlots,
+  type PlayerControlsSize,
+} from './PlayerControls.types'
 
 export const DefaultControls = ({
   color,
   excludeButtons,
+  focusSlots,
   hasCurrentAudio,
   isBuffering,
   isPlaying,
@@ -23,6 +28,8 @@ export const DefaultControls = ({
   /** Shared tint of the prev/play/next glyphs; omitted keeps the button's default black. */
   color?: OpaqueColorValue | string
   excludeButtons?: ControlsNames[]
+  /** Native D-pad focus gate props per transport button. */
+  focusSlots?: PlayerControlsFocusSlots
   hasCurrentAudio: boolean
   isBuffering: boolean
   isPlaying: boolean
@@ -44,6 +51,7 @@ export const DefaultControls = ({
         <PlayerControlButton
           color={color}
           size={prevNextSize ?? size}
+          dpadFocus={focusSlots?.prev}
           isDisabled={isTrackButtonDisabled}
           type={PlayerControlButtonType.Prev}
           onPress={() => void toggleTrack('prev')}
@@ -54,6 +62,7 @@ export const DefaultControls = ({
           <BufferingIndicator
             onPress={togglePlay}
             isPlaying={isPlaying}
+            dpadFocus={focusSlots?.play}
             color={currentTheme.primary}
             size={size * 2 - styles.bufferingText.fontSize}
           />
@@ -62,6 +71,7 @@ export const DefaultControls = ({
             color={color}
             size={size * 2}
             onPress={togglePlay}
+            dpadFocus={focusSlots?.play}
             isDisabled={!hasCurrentAudio}
             type={isPlaying ? PlayerControlButtonType.Pause : PlayerControlButtonType.Play}
           />
@@ -70,6 +80,7 @@ export const DefaultControls = ({
         <PlayerControlButton
           color={color}
           size={prevNextSize ?? size}
+          dpadFocus={focusSlots?.next}
           isDisabled={isTrackButtonDisabled}
           type={PlayerControlButtonType.Next}
           onPress={() => void toggleTrack('next')}

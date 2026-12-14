@@ -31,9 +31,17 @@ export const GlassIsland = forwardRef<
     /** Explicit backdrop; `undefined` inherits the provider, `null` opts out of it. */
     blurTarget?: BlurTargetRef | null
     children: ReactNode
+    /** Native D-pad: whether the pressable host may take focus. */
+    focusable?: boolean
+    /** Native D-pad: ask the engine to focus the pressable host once. */
+    hasTVPreferredFocus?: boolean
     hostStyle?: StyleProp<ViewStyle>
     importantForAccessibility?: 'auto' | 'no-hide-descendants' | 'no' | 'yes'
     isLight: boolean
+    /** Native focus report of the pressable host. */
+    onBlur?: PressableButtonProps['onBlur']
+    /** Native focus report of the pressable host. */
+    onFocus?: PressableButtonProps['onFocus']
     onPress?: () => void
     pointerEvents?: 'auto' | 'box-none' | 'box-only' | 'none'
   }
@@ -45,9 +53,13 @@ export const GlassIsland = forwardRef<
     animatedStyle,
     blurTarget,
     children,
+    focusable,
+    hasTVPreferredFocus,
     hostStyle,
     importantForAccessibility,
     isLight,
+    onBlur,
+    onFocus,
     onPress,
     pointerEvents,
   } = props
@@ -67,10 +79,14 @@ export const GlassIsland = forwardRef<
     return (
       <AnimatedPressable
         ref={ref}
+        onBlur={onBlur}
         onPress={onPress}
+        onFocus={onFocus}
         style={hostStyles}
+        focusable={focusable}
         accessibilityRole={accessibilityRole}
         accessibilityLabel={accessibilityLabel}
+        hasTVPreferredFocus={hasTVPreferredFocus}
         importantForAccessibility={importantForAccessibility}
         accessibilityElementsHidden={accessibilityElementsHidden}
         {...pointerProps}
