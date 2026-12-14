@@ -302,6 +302,116 @@ CI: в `actions/release-android` (локальный fallback, вызывает�
 `jvmargs` значениями под 4 ГБ раннер; Android-релиз собирается задачей
 `assembleProdRelease` из `android/app/build/outputs/apk/prod/release/`.
 
+## Установка на Android TV: диагностика несовместимости
+
+Sideload на Android TV/проектор может закончиться сообщением «Приложение не
+установлено, так как оно несовместимо с вашим телефоном». Сам манифест к TV уже
+готов: `plugins/tv-launcher.ts` добавляет `LEANBACK_LAUNCHER` на `.MainActivity`
+и объявляет `android.software.leanback` / `android.hardware.touchscreen` с
+`required="false"`, а релизный CI прогоняет `npx expo prebuild --clean`, поэтому
+эти строки есть в каждом APK, собранном после коммита `9ec5d8c`. Значит причина
+отказа — устаревший APK, несовпадение ABI или старая прошивка.
+
+### Что реально лежит в APK
+
+`aapt2` берётся из Android SDK (`$ANDROID_HOME/build-tools/<версия>/aapt2`):
+
+```bash
+APK=~/Downloads/slovo-propovedi-v<версия>.apk
+AAPT2="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2"
+
+"$AAPT2" dump badging "$APK" |
+  grep -E "package:|sdkVersion|native-code|uses-feature|implied|launchable"
+
+# категории launcher-фильтра (LEANBACK_LAUNCHER) видны только в xmltree:
+"$AAPT2" dump xmltree --file AndroidManifest.xml "$APK" | grep -E "category|uses-feature"
+```
+
+Как читать вывод:
+
+| Строка `badging`                                                      | Значение                                                                                                                        |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `minSdkVersion:'24'`                                                  | Минимальная прошивка — Android 7.0. На устройстве сравнить с `adb shell getprop ro.build.version.sdk` (24 = Android 7.0).        |
+| `uses-feature-not-required: name='android.hardware.touchscreen'`      | ✅ Так и должно быть: тачскрин не требуется, иначе TV-установщик откажет.                                                        |
+| `uses-feature: name='android.hardware.touchscreen'` (без `-not-`)     | ❌ Тачскрин требуется — APK собран до `9ec5d8c` либо манифест испорчен.                                                          |
+| `uses-feature-not-required: name='android.software.leanback'`         | ✅ Leanback объявлен опциональным (обязательным он быть не должен).                                                              |
+| `leanback-launchable-activity: name='…MainActivity'`                  | ✅ Приложение появится в TV-лончере. Строки нет — установится, но иконки на TV не будет.                                         |
+| `launchable-activity: name='…MainActivity'`                           | ✅ Обычный MAIN/LAUNCHER на месте (телефоны).                                                                                    |
+| `uses-feature: name='android.hardware.wifi'` + `uses-implied-feature` | ⚠️ Wifi стал ОБЯЗАТЕЛЬНЫМ неявно (из `ACCESS_WIFI_STATE`, его тянет expo-updates). Бокс без wifi (только Ethernet) отфильтруется. |
+| `native-code: 'arm64-v8a'`                                            | Список ABI внутри APK. ABI устройства обязан там быть — см. ниже.                                                                |
+| `package: name='ru.slovopropovedi' versionCode='…'`                   | Идентификатор и версия; `versionCode` сравнивать с уже установленной (иначе `INSTALL_FAILED_VERSION_DOWNGRADE`).                 |
+
+ABI устройства (не SOC, а именно userspace):
+
+```bash
+adb shell getprop ro.product.cpu.abi        # arm64-v8a | armeabi-v7a | x86_64
+adb shell getprop ro.product.cpu.abilist    # полный список: arm64-v8a,armeabi-v7a,armeabi
+adb shell getprop ro.build.characteristics  # содержит "tv" у TV-прошивок
+```
+
+Дешёвые Amlogic/Allwinner-проекторы на Android 12/13 нередко имеют 32-битный
+userspace: `ro.product.cpu.abi` = `armeabi-v7a`, хотя SOC 64-битный. Для них APK
+с `native-code: 'arm64-v8a'` несовместим.
+
+Подпись (схемы и сертификат):
+
+```bash
+APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner"
+"$APKSIGNER" verify --print-certs "$APK"    # ожидаем v2/v3, один подписант
+```
+
+### Какой ассет релиза брать
+
+На странице релиза лежит `slovo-propovedi-v<версия>.zip` (внутри
+`Slovo.Propovedi v<версия>.apk`) и `SHA256SUMS.txt` — отдельного APK-ассета нет.
+
+> **Важно:** релизный CI собирает APK **только под `arm64-v8a`** — шаг
+> «Configure Gradle for CI» в `actions/release-android/action.yml` переписывает
+> `reactNativeArchitectures=arm64-v8a` (сделано ради памяти 4-ГБ раннера, см.
+> [`docs/decisions.md`](decisions.md)). Поэтому релизный ассет ставится только на
+> устройства с 64-битным userspace. Для 32-битного (`armeabi-v7a`) проектора
+> собирайте локально:
+
+```bash
+yarn build-local-release:android   # assembleProdRelease, без ABI-тримминга → универсальный APK
+```
+
+Локальная сборка берёт `reactNativeArchitectures` из `android/gradle.properties`
+(`armeabi-v7a,arm64-v8a,x86,x86_64`), т.е. содержит все ABI. JS в `prodRelease`
+вшит в APK — Metro и `adb reverse` не нужны (в отличие от `devDebug`). Без
+`RELEASE_*` такой APK подписан debug-ключом: если на устройстве уже стоит
+релизная подпись, сначала `adb uninstall ru.slovopropovedi`, иначе
+`INSTALL_FAILED_UPDATE_INCOMPATIBLE`.
+
+### Типичные причины по убыванию вероятности
+
+1. **ABI mismatch.** Релизный ассет собран под `arm64-v8a`, у проектора
+   `armeabi-v7a` (`native-code` без нужного ABI) → `INSTALL_FAILED_NO_MATCHING_ABIS`.
+2. **Устаревший APK** — собран до `9ec5d8c` (релизы ≤ v0.39.0) и не содержит
+   `touchscreen required="false"`. Видно по строке `uses-feature…touchscreen` в
+   `badging`; лечится пересборкой из актуального тега.
+3. **Прошивка ниже `minSdkVersion` (API 24 = Android 7.0).**
+   `adb shell getprop ro.build.version.sdk` < 24 → `INSTALL_FAILED_OLDER_SDK`.
+4. **Фильтрация на стороне установщика** (Play-подобный UI, проверка
+   `uses-feature`): тачскрин обязателен либо отсутствует обязательный неявный
+   feature (наш случай — `android.hardware.wifi`).
+5. **Понижение версии / чужая подпись.** `versionCode` меньше установленного →
+   `INSTALL_FAILED_VERSION_DOWNGRADE`; APK подписан другим ключом (debug после
+   релизного, другой флейвор) → `INSTALL_FAILED_UPDATE_INCOMPATIBLE`.
+
+### Коды ошибок `adb install`
+
+```bash
+adb install -r ~/Downloads/<apk>     # -r: поверх установленного, -d: разрешить downgrade
+```
+
+| Код ошибки                           | Что значит                                                    | Что делать                                                                   |
+| ------------------------------------ | ------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `INSTALL_FAILED_NO_MATCHING_ABIS`    | В APK нет native-библиотек под ABI устройства.                | Взять APK с нужным ABI (`native-code`) или собрать локально (универсальный). |
+| `INSTALL_FAILED_OLDER_SDK`           | `minSdkVersion` APK выше версии прошивки.                     | Проверить `ro.build.version.sdk`; «понизить» minSdk нельзя — только другое устройство/прошивка. |
+| `INSTALL_FAILED_VERSION_DOWNGRADE`   | Установленный `versionCode` больше, чем в APK.                | `adb install -r -d` или `adb uninstall ru.slovopropovedi` перед установкой.  |
+| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | Подпись APK не совпадает с установленным приложением.         | `adb uninstall ru.slovopropovedi` (и `ru.slovopropovedi.dev`), затем ставить заново. |
+
 ## Troubleshooting
 
 ### Build fails: "SDK not found"
