@@ -54,6 +54,7 @@ export const TracksListItemContent = forwardRef<ViewInstance, TracksListItemCont
         tabIndex={menuTabIndex}
         {...nativeMenu}
         onFocus={menuOnFocus ?? nativeMenu?.onFocus}
+        stopFocusPropagation={nativeMenu !== undefined}
       />
     )
     const titleStyle = [

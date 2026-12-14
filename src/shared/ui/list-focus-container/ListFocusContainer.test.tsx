@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react-native'
 import { Text } from 'react-native'
-import { type ListFocusContainerBindings } from '../../lib/list-focus-rows/dpadListFocusGate'
+import { type ListFocusContainerBindings } from '../../lib/list-focus-rows/dpadFocusBindings'
 import { ListFocusContainer } from './ListFocusContainer'
 import { useListFocusTargetId } from './listFocusTarget'
 

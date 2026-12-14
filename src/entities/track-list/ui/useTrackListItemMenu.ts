@@ -4,24 +4,8 @@ import { useHasFinePointer } from 'shared/lib/hooks/useHasFinePointer'
 import { type ListFocusGate } from 'shared/lib/list-navigation'
 import { useTVMenuKey } from 'shared/lib/tv'
 import { type AnchorRect } from 'shared/ui/menu'
-import { type PressableButtonProps } from 'shared/ui/pressable-button'
 import { type TrackListMenuControls } from './types'
-
-interface TrackListItemMenu {
-  handleItemPress: () => void
-  handleToggleCache: () => Promise<void>
-  handleToggleMenu: () => void
-  isMenuOpen: boolean
-  menuAnchor: AnchorRect | null
-  menuTriggerProps: Pick<PressableButtonProps, 'onContextMenu' | 'onLongPress'>
-  /** Trigger ref the row hands to the content: measures the anchor and feeds the list-focus gate. */
-  menuTriggerRef: Ref<ViewInstance>
-}
-
-const assignFocusRef = (ref: Ref<ViewInstance> | undefined, node: null | ViewInstance) => {
-  if (typeof ref === 'function') ref(node)
-  else if (ref !== null && ref !== undefined) ref.current = node
-}
+import { assignFocusRef, type TrackListItemMenu } from './useTrackListItemMenu.types'
 
 // The row dropdown's lifecycle: open/close, the trigger's viewport-fixed anchor, and
 // the handlers the row binds to its press/long-press and the cache toggle. Kept in its
@@ -118,6 +102,7 @@ export const useTrackListItemMenu = ({
     handleToggleMenu,
     isMenuOpen,
     menuAnchor,
+    menuButtonRef: dotsButtonRef,
     menuTriggerProps,
     menuTriggerRef,
   }

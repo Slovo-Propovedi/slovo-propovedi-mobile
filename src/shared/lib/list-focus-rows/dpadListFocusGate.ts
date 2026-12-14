@@ -1,37 +1,10 @@
 import { useAction, useAtom } from '@reatom/npm-react'
-import { useCallback, useRef } from 'react'
+import { type Ref, useCallback, useRef } from 'react'
 import { type ViewInstance } from 'react-native'
 import { type ListFocusModel } from '../list-navigation/createListFocusModel'
 import { useHeaderFocusEscapeTargets } from '../list-navigation/headerFocusEscape'
 import { type ListFocusGate } from '../list-navigation/types'
-
-export interface ListFocusContainerBindings {
-  /**
-   * Native D-pad platforms only: present while this surface opts into D-pad
-   * entry, absent on web and iOS, where the container stays a plain
-   * non-pressable `View`.
-   */
-  keyTarget?: ListFocusKeyTarget
-  onKeyDown: (event: unknown) => void
-  ref?: (node: null | ViewInstance) => void
-}
-
-// Native D-pad container binding: while the list is closed the container itself
-// is the only focusable element, and OK/Enter on it enters the list. The press
-// here is the fork's remote key press (`topPressIn`/`topPressOut` dispatched on
-// ENTER/DPAD_CENTER of the focused view), never a touch gesture: the container
-// stays inert to fingers so a swipe or tap over the list keeps scrolling it.
-interface ListFocusKeyTarget {
-  focusable: boolean
-  hasTVPreferredFocus: boolean
-  nextFocusLeft?: number
-  nextFocusRight?: number
-  nextFocusUp?: number
-  onBlur: () => void
-  onFocus: () => void
-  onPressIn: () => void
-  onPressOut: () => void
-}
+import { type ListFocusKeyTarget } from './dpadFocusBindings'
 
 /**
  * Native D-pad wiring of one list: the row gates the focus engine consumes and
@@ -42,12 +15,16 @@ interface ListFocusKeyTarget {
  * @param elementsPerRow - Focus stops per row: 2 with a ⋯ menu, 1 without.
  * @param enableHeaderFocusEscape - Wire the unentered container's arrow keys to
  *   the mounted header islands, so D-pad focus leaves the viewport-sized trap.
+ * @param getElementRef - Stable ref callback of one flat roving stop.
+ * @param elementTags - Mounted react tags by flat stop ordinal, for nextFocus.
  * @returns The per-row gate factory and the container key target.
  */
 export const useDpadListFocusGate = (
   model: ListFocusModel,
   elementsPerRow: 1 | 2,
   enableHeaderFocusEscape: boolean,
+  getElementRef: (elementIndex: number) => Ref<ViewInstance>,
+  elementTags: ReadonlyMap<number, number>,
 ) => {
   const [isEntered] = useAtom(model.enteredAtom)
   const [focusedIndex] = useAtom(model.focusedIndexAtom)
@@ -67,25 +44,49 @@ export const useDpadListFocusGate = (
   const getRowFocus = useCallback(
     (rowIndex: number): ListFocusGate => {
       const rowElementIndex = rowIndex * elementsPerRow
+      const menuElementIndex = rowElementIndex + 1
+      const trackRowFocus = () => trackFocusedOrdinal(rowElementIndex)
+      // Spatial search skips focusable children inside the focused row's rect,
+      // so the ⋯ trigger needs explicit nextFocus links to be reachable. The
+      // flat Up/Down chain mirrors the web roving: row → ⋯ → next row.
       const gate: ListFocusGate = {
         highlighted: isEntered && focusedIndex === rowElementIndex,
+        menuRef: elementsPerRow === 2 ? getElementRef(menuElementIndex) : undefined,
         native: {
           focusable: isEntered,
           hasTVPreferredFocus: focusRequest === rowElementIndex,
+          nextFocusDown: elementTags.get(menuElementIndex),
+          nextFocusLeft: elementTags.get(rowElementIndex - 1),
+          nextFocusRight: elementsPerRow === 2 ? elementTags.get(menuElementIndex) : undefined,
+          nextFocusUp: elementTags.get(rowElementIndex - 1),
+          onFocus: trackRowFocus,
         },
-        onFocus: () => trackFocusedOrdinal(rowElementIndex),
+        onFocus: trackRowFocus,
+        rowRef: getElementRef(rowElementIndex),
         tabIndex: -1,
       }
 
       if (elementsPerRow === 2)
         gate.nativeMenu = {
           focusable: isEntered,
-          onFocus: () => trackFocusedOrdinal(rowElementIndex + 1),
+          nextFocusDown: elementTags.get(menuElementIndex + 1),
+          nextFocusLeft: elementTags.get(rowElementIndex),
+          nextFocusRight: undefined,
+          nextFocusUp: elementTags.get(rowElementIndex),
+          onFocus: () => trackFocusedOrdinal(menuElementIndex),
         }
 
       return gate
     },
-    [elementsPerRow, focusRequest, focusedIndex, isEntered, trackFocusedOrdinal],
+    [
+      elementTags,
+      elementsPerRow,
+      focusRequest,
+      focusedIndex,
+      getElementRef,
+      isEntered,
+      trackFocusedOrdinal,
+    ],
   )
 
   const keyTarget: ListFocusKeyTarget = {
@@ -103,7 +104,10 @@ export const useDpadListFocusGate = (
     onBlur: () => setContainerFocused(false),
     // The wrapper regains native focus when a Back exit returns it here; the
     // hint chip reads this to show the OK hint only on a focused wrapper.
-    onFocus: () => setContainerFocused(true),
+    // Focus events bubble: a focused row must not mark the wrapper as focused.
+    onFocus: () => {
+      if (!isEntered) setContainerFocused(true)
+    },
     onPressIn: () => {
       isKeyPressedRef.current = true
     },

@@ -1,4 +1,5 @@
-import { type ReactElement, useState } from 'react'
+import { type ReactElement, type RefObject, useState } from 'react'
+import { type ViewInstance } from 'react-native'
 import { SermonShareModal } from 'shared/ui'
 import { type AnchorRect, MenuDropdown, type MenuItem } from 'shared/ui/menu'
 import { type TrackCacheVisualState } from './trackCacheState'
@@ -30,6 +31,8 @@ interface TracksListItemContextMenuProps {
   onToggleCache: () => void
   /** Wraps each rendered dropdown row (e.g. In an onboarding target). */
   renderMenuItem?: (row: ReactElement, item: MenuActionItem) => ReactElement
+  /** TV: the ⋯ trigger that opened the menu, to refocus it after close. */
+  returnFocusRef?: RefObject<null | ViewInstance>
   /** Sermon snapshot enabling the share item; absent on rows without a sermon. */
   shareSermon?: { id: string; title: string }
   visualState: TrackCacheVisualState
@@ -66,6 +69,7 @@ export const TracksListItemContextMenu = ({
   onClose,
   onToggleCache,
   renderMenuItem,
+  returnFocusRef,
   shareSermon,
   visualState,
 }: TracksListItemContextMenuProps) => {
@@ -107,6 +111,7 @@ export const TracksListItemContextMenu = ({
         onClose={onClose}
         visible={isMenuOpen}
         renderItem={renderMenuItem}
+        returnFocusRef={returnFocusRef}
       />
       {shareSermon && (
         <SermonShareModal

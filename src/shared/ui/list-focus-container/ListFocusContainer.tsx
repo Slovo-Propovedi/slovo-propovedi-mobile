@@ -6,7 +6,7 @@ import {
   type ViewInstance,
   type ViewStyle,
 } from 'react-native'
-import { type ListFocusContainerBindings } from '../../lib/list-focus-rows/dpadListFocusGate'
+import { type ListFocusContainerBindings } from '../../lib/list-focus-rows/dpadFocusBindings'
 import { ListFocusTargetProvider } from './listFocusTarget'
 
 /**

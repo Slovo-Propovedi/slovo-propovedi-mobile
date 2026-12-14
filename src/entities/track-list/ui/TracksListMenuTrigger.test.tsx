@@ -1,3 +1,4 @@
+import { act, screen } from '@testing-library/react-native'
 import { Text as MockText } from 'react-native'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { TracksListMenuTrigger } from './TracksListMenuTrigger'
@@ -39,6 +40,25 @@ const renderTrigger = (isMenuOpen: boolean, variant: 'default' | 'playlist') =>
     />,
   )
 
+const renderFocusedTrigger = async (props: {
+  nextFocusDown?: number
+  onFocus?: jest.Mock
+  stopFocusPropagation?: boolean
+}) => {
+  await renderWithProviders(
+    <TracksListMenuTrigger
+      theme={mockTheme}
+      variant='playlist'
+      isMenuOpen={false}
+      onPress={jest.fn()}
+      textColor={PALETTE_TEXT}
+      {...props}
+    />,
+  )
+
+  return screen.getByRole('button', { name: 'Меню трека' })
+}
+
 describe('<TracksListMenuTrigger>', () => {
   beforeEach(() => {
     mockIconSpy.mockClear()
@@ -74,5 +94,37 @@ describe('<TracksListMenuTrigger>', () => {
     expect(mockIconSpy).toHaveBeenCalledWith(
       expect.objectContaining({ color: mockTheme.textMuted, name: DOTS_ICON, size: 20 }),
     )
+  })
+
+  test('forwards native nextFocus routes to the focusable trigger', async () => {
+    const trigger = await renderFocusedTrigger({ nextFocusDown: 102 })
+
+    expect(trigger.props.nextFocusDown).toBe(102)
+  })
+
+  test('stops the bubbling focus event so the row stops do not overwrite its ordinal', async () => {
+    const onFocus = jest.fn()
+    const stopPropagation = jest.fn()
+    const trigger = await renderFocusedTrigger({ onFocus, stopFocusPropagation: true })
+
+    await act(async () => {
+      trigger.props.onFocus({ stopPropagation })
+    })
+
+    expect(stopPropagation).toHaveBeenCalledTimes(1)
+    expect(onFocus).toHaveBeenCalledTimes(1)
+  })
+
+  test('keeps the focus event bubbling when propagation is not requested', async () => {
+    const onFocus = jest.fn()
+    const stopPropagation = jest.fn()
+    const trigger = await renderFocusedTrigger({ onFocus })
+
+    await act(async () => {
+      trigger.props.onFocus({ stopPropagation })
+    })
+
+    expect(stopPropagation).not.toHaveBeenCalled()
+    expect(onFocus).toHaveBeenCalledTimes(1)
   })
 })

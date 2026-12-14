@@ -51,6 +51,7 @@ jest.mock('@expo/vector-icons', () => ({
 let mockLastMenuAnchor: { height: number; width: number; x: number; y: number } | null = null
 let mockLastCacheDisabled: boolean | undefined = undefined
 let mockLastSermonCachingEnabled: boolean | undefined = undefined
+let mockLastReturnFocusRef: { current: unknown } | undefined = undefined
 
 interface MockCoverProps {
   blurhash?: null | string
@@ -77,10 +78,12 @@ jest.mock('./TracksListItemContextMenu', () => ({
     isCacheDisabled?: boolean
     isMenuOpen: boolean
     isSermonCachingEnabled: boolean
+    returnFocusRef?: { current: unknown }
   }) => {
     mockLastMenuAnchor = props.anchor
     mockLastCacheDisabled = props.isCacheDisabled
     mockLastSermonCachingEnabled = props.isSermonCachingEnabled
+    mockLastReturnFocusRef = props.returnFocusRef
     if (!props.isMenuOpen) return null
     return <MockText testID='context-menu-visible'>Menu is open</MockText>
   },
@@ -173,6 +176,7 @@ describe('<TracksListItem>', () => {
     mockLastMenuAnchor = null
     mockLastCacheDisabled = undefined
     mockLastSermonCachingEnabled = undefined
+    mockLastReturnFocusRef = undefined
     // In Jest, host-component measureInWindow never fires its callback, so the
     // menu would never receive a position. Mock the measurement with fixed geometry.
     mockMeasureInWindow({
@@ -491,6 +495,13 @@ describe('<TracksListItem>', () => {
   })
 
   describe('TV remote MENU key', () => {
+    test('hands the closed menu the trigger ref to restore focus to', async () => {
+      await renderItem({ audioUrl: AUDIO_URL })
+
+      expect(mockLastReturnFocusRef).toBeDefined()
+      expect(mockLastReturnFocusRef?.current).toBeTruthy()
+    })
+
     test('opens the context menu on the D-pad-focused row', async () => {
       jest.replaceProperty(Platform, 'OS', 'android')
       await renderItem({
@@ -620,6 +631,37 @@ describe('<TracksListItem>', () => {
       await fireEvent(getMenuTrigger(), 'focus')
 
       expect(menuOnFocus).toHaveBeenCalledTimes(1)
+    })
+
+    test('fires the native row focus handler the gate records the ordinal with', async () => {
+      const rowOnFocus = jest.fn()
+      await renderItem({
+        listFocus: {
+          highlighted: false,
+          native: { focusable: true, onFocus: rowOnFocus },
+          tabIndex: -1,
+        },
+      })
+
+      await fireEvent(getRow(), 'focus')
+
+      expect(rowOnFocus).toHaveBeenCalledTimes(1)
+    })
+
+    test('forwards native nextFocus routes to the row and its menu stop', async () => {
+      await renderItem({
+        listFocus: {
+          highlighted: false,
+          native: { focusable: true, nextFocusDown: 201, nextFocusRight: 201 },
+          nativeMenu: { focusable: true, nextFocusDown: 202, nextFocusLeft: 200 },
+          tabIndex: -1,
+        },
+      })
+
+      expect(getRow().props.nextFocusDown).toBe(201)
+      expect(getRow().props.nextFocusRight).toBe(201)
+      expect(getMenuTrigger().props.nextFocusDown).toBe(202)
+      expect(getMenuTrigger().props.nextFocusLeft).toBe(200)
     })
 
     test('re-anchors the rove when the menu trigger gains web focus', async () => {

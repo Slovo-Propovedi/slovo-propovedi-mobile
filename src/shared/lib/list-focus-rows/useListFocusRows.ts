@@ -1,10 +1,12 @@
-import { type Ref, type RefObject, useCallback, useEffect, useMemo, useRef } from 'react'
-import { Platform, type ViewInstance } from 'react-native'
+import { type RefObject, useCallback, useEffect, useMemo } from 'react'
+import { Platform } from 'react-native'
 import { type ListFocusGate } from '../list-navigation/types'
 import { useListFocusNavigation } from '../list-navigation/useListFocusNavigation'
 import { isDpadNavigationPlatform } from '../tv/isDpadNavigationPlatform'
 import { createRovedRowScroller, type ListFocusScrollHandle } from './createRovedRowScroller'
 import { useDpadListFocusGate } from './dpadListFocusGate'
+import { useListElementRefs } from './useListElementRefs'
+import { useNativeFocusTags } from './useNativeFocusTags'
 
 /**
  * Wires the shared list-focus model into one virtualized list: roving tab stops
@@ -35,27 +37,12 @@ export const useListFocusRows = ({
   listRef: RefObject<ListFocusScrollHandle | null>
   rowIndexOffset?: number
 }) => {
-  const nodesRef = useRef(new Map<number, null | ViewInstance>())
-  const refCallbacksRef = useRef(new Map<number, (node: null | ViewInstance) => void>())
   const scroller = useMemo(() => createRovedRowScroller(listRef), [listRef])
   const isDpadGated = enableDpadGate && isDpadNavigationPlatform()
+  const { tags: nativeTags, trackNode } = useNativeFocusTags(isDpadGated)
+  const { getElementRef, nodesRef } = useListElementRefs(trackNode)
 
   useEffect(() => () => scroller.dispose(), [scroller])
-
-  // Stable per-element ref: FlatList re-renders cells often, and a fresh
-  // callback ref would detach/attach the DOM node on every render.
-  const getElementRef = useCallback((elementIndex: number): Ref<ViewInstance> => {
-    const cached = refCallbacksRef.current.get(elementIndex)
-    if (cached !== undefined) return cached
-
-    const callback = (node: null | ViewInstance) => {
-      if (node === null) nodesRef.current.delete(elementIndex)
-      else nodesRef.current.set(elementIndex, node)
-    }
-    refCallbacksRef.current.set(elementIndex, callback)
-
-    return callback
-  }, [])
 
   const handleFocusedIndexChange = useCallback(
     (elementIndex: number) => {
@@ -71,7 +58,7 @@ export const useListFocusRows = ({
 
       scroller.scrollToRow(Math.floor(elementIndex / elementsPerRow) + rowIndexOffset)
     },
-    [elementsPerRow, isScrollSuppressed, rowIndexOffset, scroller],
+    [elementsPerRow, isScrollSuppressed, nodesRef, rowIndexOffset, scroller],
   )
 
   const { containerProps, getElementBindings, model } = useListFocusNavigation({
@@ -82,6 +69,8 @@ export const useListFocusRows = ({
     model,
     elementsPerRow,
     enableHeaderFocusEscape,
+    getElementRef,
+    nativeTags,
   )
 
   const getWebRowFocus = useCallback(

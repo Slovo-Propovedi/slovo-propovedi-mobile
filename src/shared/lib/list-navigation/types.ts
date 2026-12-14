@@ -40,10 +40,28 @@ export interface ListFocusGate {
     focusable?: boolean
     /** Ask the focus engine to move onto this element (one entry render). */
     hasTVPreferredFocus?: boolean
+    /** Native D-pad: explicit Down route (the next flat roving stop). */
+    nextFocusDown?: number
+    /** Native D-pad: explicit Left route. */
+    nextFocusLeft?: number
+    /** Native D-pad: explicit Right route (the row's ⋯ stop). */
+    nextFocusRight?: number
+    /** Native D-pad: explicit Up route (the previous flat roving stop). */
+    nextFocusUp?: number
+    /** The row gained native focus: the list records its ordinal. */
+    onFocus?: () => void
   }
   /** Native D-pad platforms: focus state of the row's ⋯ trigger, its own stop. */
   nativeMenu?: {
     focusable?: boolean
+    /** Native D-pad: explicit Down route (the next row). */
+    nextFocusDown?: number
+    /** Native D-pad: explicit Left route (the row stop). */
+    nextFocusLeft?: number
+    /** Native D-pad: explicit Right route. */
+    nextFocusRight?: number
+    /** Native D-pad: explicit Up route (the row stop). */
+    nextFocusUp?: number
     /** The trigger gained native focus: the list records its ordinal. */
     onFocus?: () => void
   }

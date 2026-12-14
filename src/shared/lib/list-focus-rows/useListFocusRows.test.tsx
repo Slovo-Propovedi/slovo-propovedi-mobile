@@ -17,6 +17,13 @@ jest.mock('../list-navigation/headerFocusEscape', () => ({
   useHeaderFocusEscapeTargets: () => mockHeaderEscapeTargets,
 }))
 
+const mockFindNodeHandle = jest.fn<null | number, [unknown]>(() => null)
+
+jest.mock('react-native/Libraries/ReactNative/RendererProxy', () => ({
+  ...jest.requireActual('react-native/Libraries/ReactNative/RendererProxy'),
+  findNodeHandle: (node: unknown) => mockFindNodeHandle(node),
+}))
+
 const ROWS = 2
 const ELEMENT_COUNT = ROWS * 2
 const NEXT_KEY = 'ArrowDown'
@@ -26,7 +33,7 @@ const createListRef = () => ({
   current: { scrollToIndex: jest.fn(), scrollToOffset: jest.fn() },
 })
 
-const assignNode = (ref: ListFocusGate['rowRef'], node: { focus: jest.Mock }) => {
+const assignNode = (ref: ListFocusGate['rowRef'], node: { focus: jest.Mock; id?: number }) => {
   if (typeof ref === 'function') ref(node as unknown as ViewInstance)
 }
 
@@ -65,6 +72,7 @@ describe('useListFocusRows', () => {
   afterEach(() => {
     mockIsDpadPlatform = false
     mockHeaderEscapeTargets = {}
+    mockFindNodeHandle.mockReset()
     restorePlatform?.restore()
   })
 
@@ -465,6 +473,72 @@ describe('useListFocusRows', () => {
       })
 
       expect(ctx.get(result.current.listFocusModel.focusedIndexAtom)).toBe(1)
+    })
+
+    test('exposes the native focus handler on the row gate', async () => {
+      const { ctx, result } = await renderRows({ enableDpadGate: true })
+      await enterList(result.current.containerProps.keyTarget)
+
+      await act(async () => {
+        result.current.getRowFocus(1)?.native?.onFocus?.()
+      })
+
+      expect(ctx.get(result.current.listFocusModel.focusedIndexAtom)).toBe(2)
+    })
+
+    test('ignores focus bubbling to the wrapper once the list is entered', async () => {
+      const { ctx, result } = await renderRows({ enableDpadGate: true })
+      await enterList(result.current.containerProps.keyTarget)
+
+      await act(async () => {
+        result.current.containerProps.keyTarget?.onFocus?.()
+      })
+
+      expect(ctx.get(result.current.listFocusModel.containerFocusedAtom)).toBe(false)
+    })
+
+    test('wires explicit nextFocus routes across the row and menu stops', async () => {
+      mockFindNodeHandle.mockImplementation(node => {
+        const id = (node as { id?: number } | null)?.id
+        return typeof id === 'number' ? id : null
+      })
+      const { result } = await renderRows({ enableDpadGate: true })
+      const row0 = result.current.getRowFocus(0)
+      const row1 = result.current.getRowFocus(1)
+
+      expect(row0?.rowRef).toBeDefined()
+      expect(row0?.menuRef).toBeDefined()
+      expect(row0?.nativeMenu).toBeDefined()
+
+      await act(async () => {
+        assignNode(row0?.rowRef, { focus: jest.fn(), id: 100 })
+        assignNode(row0?.menuRef, { focus: jest.fn(), id: 101 })
+        assignNode(row1?.rowRef, { focus: jest.fn(), id: 102 })
+        assignNode(row1?.menuRef, { focus: jest.fn(), id: 103 })
+      })
+
+      // Spatial FocusFinder cannot reach a focusable child nested inside the
+      // focused row: the explicit chain makes row → ⋯ → next row reachable.
+      expect(result.current.getRowFocus(0)?.native).toMatchObject({
+        nextFocusDown: 101,
+        nextFocusRight: 101,
+      })
+      expect(result.current.getRowFocus(0)?.native?.nextFocusUp).toBeUndefined()
+      expect(result.current.getRowFocus(0)?.nativeMenu).toMatchObject({
+        nextFocusDown: 102,
+        nextFocusLeft: 100,
+        nextFocusUp: 100,
+      })
+      expect(result.current.getRowFocus(1)?.native).toMatchObject({
+        nextFocusDown: 103,
+        nextFocusRight: 103,
+      })
+      expect(result.current.getRowFocus(1)?.native?.nextFocusUp).toBe(101)
+      expect(result.current.getRowFocus(1)?.nativeMenu).toMatchObject({
+        nextFocusLeft: 102,
+        nextFocusUp: 102,
+      })
+      expect(result.current.getRowFocus(1)?.nativeMenu?.nextFocusDown).toBeUndefined()
     })
   })
 })

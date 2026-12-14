@@ -1,16 +1,13 @@
-import { Platform } from 'react-native'
 import { PressableButton } from 'shared/ui/pressable-button'
 import { useTheme } from 'shared/ui/theme/ThemeContext/useTheme'
 import { resolveSermonCover } from '../lib/resolveSermonCover'
 import { getRowFavoriteButton } from './getRowFavoriteButton'
+import { ROW_ACCESSIBILITY_ROLE } from './rowSemantics'
 import { createTracksListStyles } from './styles'
 import { TracksListItemContent } from './TracksListItemContent'
 import { TracksListItemContextMenu } from './TracksListItemContextMenu'
 import { type TracksListItemProps } from './types'
 import { useTrackListItemMenu } from './useTrackListItemMenu'
-
-// Web: link semantics (Vimium hints, Enter activates, Space scrolls). Native: button role.
-const ROW_ACCESSIBILITY_ROLE = Platform.OS === 'web' ? 'link' : 'button'
 
 export const TracksListItemBase = ({
   artwork,
@@ -47,6 +44,7 @@ export const TracksListItemBase = ({
     handleToggleMenu,
     isMenuOpen,
     menuAnchor,
+    menuButtonRef,
     menuTriggerProps,
     menuTriggerRef,
   } = useTrackListItemMenu({
@@ -116,6 +114,7 @@ export const TracksListItemBase = ({
         isMenuOpen={isMenuOpen}
         menuActions={menuActions}
         onClose={handleToggleMenu}
+        returnFocusRef={menuButtonRef}
         isCached={cacheState.isCached}
         renderMenuItem={renderMenuItem}
         onToggleCache={handleToggleCache}
