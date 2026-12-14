@@ -144,9 +144,11 @@ Job `ota` запускается только в `js-only` режиме (`if: ne
 - `getRunningManifestVersion(manifest)` → `string | null` — `extra.expoClient.version` запущенного манифеста; отсутствие `extra`, `expoClient` или нестроковое значение трактуются как «версии нет»;
 - `resolveEffectiveAppVersion({ appVersion, isEmbeddedLaunch, manifestVersion })` → `string` — при встроенном запуске версия из APK, при OTA-запуске версия из манифеста с фолбэком на версию APK;
 - `isReleaseNewerThanRunning(releaseVersion, runningVersion)` → `boolean` — тот же `compareVersions`, но относительно **фактически запущенного** кода;
-- `decideUpdatePrompt({ releaseIsNewer, otaAvailable })` → `boolean` — показывать ли диалог APK.
+- `decideUpdatePrompt({ hasInstallableAsset, releaseIsNewer, otaAvailable })` → `boolean` — показывать ли диалог APK.
 
 **Правило подавления диалога:** APK-диалог показывается, только если для текущего runtimeVersion **нет** OTA-пути. Когда релиз новее, `checkForUpdateAction` дополнительно спрашивает `Updates.checkForUpdateAsync()` (тот же лениво импортированный `expo-updates`, внутри своего `try/catch`): `isAvailable === true` → пропускаются **и диалог, и push-уведомление** — бандл применится молча на следующем холодном старте, после чего запущенная версия совпадёт с релизом и гейт замолчит. Любое исключение из `checkForUpdateAsync` трактуется как `otaAvailable = false` (fail open — диалог остаётся безопасным фолбэком). Запрос выполняется только на редком пути «релиз новее»; собственный запрос манифеста от `checkForUpdateAsync` приемлем — `expo-updates` и так проверяет манифест при загрузке.
+
+**Диалог только при наличии устанавливаемого ассета:** если в релизе нет архива своей платформы (`zipDownloadUrl == null`, например TV-релиз без `slovo-propovedi-tv-v$V.zip`), диалог и push-уведомление не показываются — устанавливать нечего, а подтверждение открывало бы лишь страницу релиза (на TV браузера обычно нет). Правило платформенно-нейтральное: отсутствие телефонного архива глушит диалог так же.
 
 `checkForUpdateAction` (`src/shared/model/update.ts`) сравнивает релиз с эффективной версией, поэтому после тихого OTA диалог и push-уведомление не появляются, если исправление уже приехало бандлом. Чтение состояния `expo-updates` вынесено во внутренний `src/shared/model/updateOtaStatus.ts`; модуль импортируется **динамически внутри нативной ветки** (после ранних выходов для web/офлайна) — web-сборка его не загружает; ошибка импорта (Expo Go, web) откатывает гейт к `APP_VERSION`.
 
@@ -162,7 +164,7 @@ Job `ota` запускается только в `js-only` режиме (`if: ne
 - выходит, если `!ctx.get(isOnlineAtom)`;
 - получает последний релиз через `fetchLatestRelease()`; если нет — выходит;
 - сравнивает `compareVersions(release.version, <эффективная версия>)` через `isReleaseNewerThanRunning` — эффективная версия учитывает запущенный OTA-бандл (см. «OTA-aware гейт диалога APK»);
-- если релиз новее — спрашивает OTA (`checkForUpdateAsync`): при `isAvailable === true` выходит без уведомления и диалога (бандл приедет сам), иначе планирует уведомление и открывает диалог обновления.
+- если релиз новее — спрашивает OTA (`checkForUpdateAsync`): при `isAvailable === true` выходит без уведомления и диалога (бандл приедет сам); при `zipDownloadUrl == null` (нет архива своей платформы) тоже выходит; иначе планирует уведомление и открывает диалог обновления.
 
 `src/shared/lib/version-check/`:
 

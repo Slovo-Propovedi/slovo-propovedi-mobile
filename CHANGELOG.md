@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- On Android TV, self-update now downloads the TV release archive (`slovo-propovedi-tv-v<version>.zip`): the phone archive would have installed a second phone app beside the TV app instead of updating it, so the two archive families are matched strictly, with no fallback between them
+- On Android TV, self-update now downloads the TV release archive (`slovo-propovedi-tv-v<version>.zip`): the phone archive would have installed a second phone app beside the TV app instead of updating it, so the two archive families are matched strictly, with no fallback between them; the update dialog and notification now appear only when the release carries an installable archive for the platform, so a release without one no longer offers a dead-end prompt
 - On Android touch phones, swiping over the playlist cover scrolls the list again and a tap on it no longer enters the list: the list focus container is no longer a press target, so touches stay with the scroll view while OK/Enter on a hardware keyboard or D-pad still enters the list
 - The «Слушать» tab no longer shows a focus ring after navigating to a nested screen (e.g. the playlist list): the Android focus engine's restoration focus lands on the first tab without any key press, and the tab bar now paints rings only for real keyboard or D-pad focus
 

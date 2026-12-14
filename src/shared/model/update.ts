@@ -74,9 +74,13 @@ export const checkForUpdateAction = action(async ctx => {
 
   // A newer release that is also available over OTA needs no prompt: the bundle
   // applies on the next cold start, after which the running version matches the
-  // release. Both the dialog and the push notification are skipped.
+  // release. Both the dialog and the push notification are skipped. The same
+  // holds when the release carries no archive for this platform: there would be
+  // nothing to install, so the prompt would only open a release page in a
+  // browser (a dead end on TV).
   const otaAvailable = releaseIsNewer ? await isOtaUpdateAvailable() : false
-  if (!decideUpdatePrompt({ otaAvailable, releaseIsNewer })) return
+  const hasInstallableAsset = release.zipDownloadUrl !== null
+  if (!decideUpdatePrompt({ hasInstallableAsset, otaAvailable, releaseIsNewer })) return
 
   await ctx.schedule(() => {
     latestVersionAtom(ctx, release.version)

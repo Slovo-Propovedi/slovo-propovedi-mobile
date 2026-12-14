@@ -49,11 +49,15 @@ export const isReleaseNewerThanRunning = (
 // runtimeVersion is already published on the OTA server, the release arrives
 // silently on the next cold start — prompting would only push a pointless APK
 // download. Unknown OTA availability (a failed check) is passed as `false`, so
-// the dialog stays the safe fallback.
+// the dialog stays the safe fallback. A release without this platform's archive
+// has nothing to install either: its confirm button could only open the release
+// page, which on TV usually means no browser at all.
 export const decideUpdatePrompt = ({
+  hasInstallableAsset,
   otaAvailable,
   releaseIsNewer,
 }: {
+  hasInstallableAsset: boolean
   otaAvailable: boolean
   releaseIsNewer: boolean
-}): boolean => releaseIsNewer && !otaAvailable
+}): boolean => releaseIsNewer && !otaAvailable && hasInstallableAsset
