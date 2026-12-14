@@ -7,11 +7,11 @@ import { ListFocusHintChip } from './ListFocusHintChip'
 
 const replaceIsTV = (isTV: boolean) => jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(isTV)
 
-const findBottom = (node: unknown): number | undefined => {
+const findTop = (node: unknown): number | undefined => {
   let current = node as { parent?: unknown; props?: { style?: StyleProp<ViewStyle> } } | null
   while (current) {
-    const bottom = StyleSheet.flatten(current.props?.style)?.bottom
-    if (typeof bottom === 'number') return bottom
+    const top = StyleSheet.flatten(current.props?.style)?.top
+    if (typeof top === 'number') return top
     current = current.parent as typeof current
   }
   return undefined
@@ -24,8 +24,8 @@ const createFixture = () => {
   return {
     ctx,
     model,
-    renderChip: (bottomInset?: number) =>
-      renderWithProviders(<ListFocusHintChip model={model} bottomInset={bottomInset} />, { ctx }),
+    renderChip: (topInset?: number) =>
+      renderWithProviders(<ListFocusHintChip model={model} topInset={topInset} />, { ctx }),
   }
 }
 
@@ -88,16 +88,16 @@ describe('<ListFocusHintChip>', () => {
     expect(screen.queryByText('Ок')).toBeNull()
   })
 
-  test('sits at the caller-provided distance from the list bottom', async () => {
+  test('sits at the caller-provided distance from the list top', async () => {
     replaceIsTV(true)
     const { ctx, model, renderChip } = createFixture()
     model.setContainerFocused(ctx, true)
 
     await renderChip(128)
 
-    // The chip is pinned to the list viewport bottom; consumers pass the bottom
-    // chrome reserve so the floating tab bar/mini player never frost its text.
-    expect(findBottom(screen.getByText('Ок'))).toBe(128)
+    // The chip is pinned to the list viewport top; consumers pass the top chrome
+    // reserve so it floats below the header islands/tab bar, above the list.
+    expect(findTop(screen.getByText('Ок'))).toBe(128)
   })
 
   test('defaults to the token gutter when no offset is provided', async () => {
@@ -107,6 +107,6 @@ describe('<ListFocusHintChip>', () => {
 
     await renderChip()
 
-    expect(findBottom(screen.getByText('Ок'))).toBe(16)
+    expect(findTop(screen.getByText('Ок'))).toBe(16)
   })
 })

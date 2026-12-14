@@ -218,11 +218,11 @@ describe('<PlaylistTrackList>', () => {
     expect(screen.getByText('Пусто')).toHaveStyle({ color: 'rgba(255, 255, 255, 0.75)' })
   })
 
-  test('lifts the TV hint chip above the bottom chrome', async () => {
-    const BOTTOM_CHROME = 96
+  test('sits the TV hint chip below the top chrome', async () => {
+    const TOP_CHROME = 72
     mockUseScreenChromePadding.mockReturnValue({
-      bottomChromeHeight: BOTTOM_CHROME,
-      topChromeHeight: 0,
+      bottomChromeHeight: 0,
+      topChromeHeight: TOP_CHROME,
     })
     const restoreIsTV = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true)
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
@@ -234,14 +234,14 @@ describe('<PlaylistTrackList>', () => {
         findFocusContainer(getByTestId(LIST_TEST_ID)).props.onFocus?.()
       })
 
-      // The floating tab bar/mini player draws over the list viewport, so the
-      // hint must clear the chrome reserve instead of sitting behind it.
+      // The top-anchored hint floats below the header islands/tab bar, above
+      // the list content, so it never covers the first row.
       const layer = container.queryAll(
         node =>
           StyleSheet.flatten(node.props.style)?.position === 'absolute' &&
-          typeof StyleSheet.flatten(node.props.style)?.bottom === 'number',
+          typeof StyleSheet.flatten(node.props.style)?.top === 'number',
       )[0]
-      expect(StyleSheet.flatten(layer.props.style).bottom).toBe(BOTTOM_CHROME + INDENTS.low)
+      expect(StyleSheet.flatten(layer.props.style).top).toBe(TOP_CHROME + INDENTS.low)
     } finally {
       restoreIsTV.mockRestore()
       restorePlatform.restore()

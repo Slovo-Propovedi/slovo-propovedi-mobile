@@ -32,7 +32,7 @@ interface PlaylistListProps {
 export const PlaylistList = forwardRef<FlatList<PlaylistListItemData>, PlaylistListProps>(
   ({ listFooter, onPressPlaylist, playlists, title }, forwardedRef) => {
     const { currentTheme, isLight } = useTheme()
-    const { bottomChromeHeight } = useScreenChromePadding()
+    const { bottomChromeHeight, topChromeHeight } = useScreenChromePadding()
     const {
       darkenStart,
       headerHeight,
@@ -102,7 +102,7 @@ export const PlaylistList = forwardRef<FlatList<PlaylistListItemData>, PlaylistL
             </>
           }
         />
-        <ListFocusHintChip model={listFocusModel} bottomInset={bottomChromeHeight + INDENTS.low} />
+        <ListFocusHintChip model={listFocusModel} topInset={topChromeHeight + INDENTS.low} />
       </ListFocusContainer>
     )
   },
