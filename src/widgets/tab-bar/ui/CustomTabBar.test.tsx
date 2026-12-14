@@ -39,6 +39,7 @@ import {
   WIDE_TAB_LABEL_SIZE,
   WIDE_TAB_SLOT_WIDTH,
 } from '../lib/getIslandStyle'
+import { resetInitialTvTabFocus } from '../model/initialTvTabFocus'
 import { oneLineBarMorphDriver } from '../model/oneLineBarMorphDriver'
 import { CustomTabBar } from './CustomTabBar'
 import { styles } from './styles'
@@ -1442,6 +1443,102 @@ describe('<CustomTabBar>', () => {
       await fireEvent(getByText('Слушать'), 'blur')
 
       expect(screen.queryByTestId(FOCUS_RING_TEST_ID)).toBeNull()
+    })
+  })
+
+  describe('initial tv focus', () => {
+    const isTvSpy = jest.spyOn(Platform, 'isTV', 'get')
+    let restoreOS: (() => void) | null = null
+
+    beforeEach(() => {
+      resetBarFocusActivity()
+      resetInitialTvTabFocus()
+      isTvSpy.mockReturnValue(true)
+      mockPathname = '/listen'
+      restoreOS = jest.replaceProperty(Platform, 'OS', 'android').restore
+    })
+
+    afterEach(() => {
+      restoreOS?.()
+      restoreOS = null
+      isTvSpy.mockReturnValue(false)
+    })
+
+    const renderTvBar = (activeIndex = 0, ctx = createCtx()) =>
+      renderWithProviders(
+        <CustomTabBar state={createMockState(activeIndex)} {...createBarProps()} />,
+        { ctx },
+      )
+
+    const getTabButton = (label: string) => screen.getByRole('button', { name: new RegExp(label) })
+
+    test('requests native focus for the active listen tab on a TV cold start', async () => {
+      await renderTvBar()
+
+      // TV always renders the wide composition (the top tab island).
+      expect(findTopAnchoredFloatingContainer()).toBeTruthy()
+      expect(getTabButton('Слушать').props.hasTVPreferredFocus).toBe(true)
+      expect(getTabButton('Ещё').props.hasTVPreferredFocus).not.toBe(true)
+    })
+
+    test('follows the active tab, not a fixed route', async () => {
+      mockPathname = '/more'
+      await renderTvBar(3)
+
+      expect(getTabButton('Ещё').props.hasTVPreferredFocus).toBe(true)
+      expect(getTabButton('Слушать').props.hasTVPreferredFocus).not.toBe(true)
+    })
+
+    test('spends the one-shot request on the first tab focus arrival', async () => {
+      await renderTvBar()
+
+      await fireEvent(getTabButton('Слушать'), 'focus')
+
+      expect(getTabButton('Слушать').props.hasTVPreferredFocus).toBe(false)
+    })
+
+    test('keeps the focus ring on the programmatic cold-start arrival', async () => {
+      // The user must see where the initial focus is; a cold start is not a
+      // stale navigation restoration, so the ring tracker paints it.
+      await renderTvBar()
+
+      await fireEvent(getTabButton('Слушать'), 'focus')
+
+      expect(screen.getByTestId(FOCUS_RING_TEST_ID)).toBeTruthy()
+    })
+
+    test('a route change spends the request before any focus arrives', async () => {
+      const { rerender } = await renderTvBar()
+
+      mockPathname = '/listen/playlist-list'
+      await act(async () => {
+        rerender(<CustomTabBar state={createMockState(0)} {...createBarProps()} />)
+      })
+
+      expect(getTabButton('Слушать').props.hasTVPreferredFocus).toBe(false)
+    })
+
+    test('does not request focus again when the bar mounts later in the launch', async () => {
+      // Same reatom ctx across the remount, like the app: an unspent claim left
+      // in the atom must not survive the unmount.
+      const ctx = createCtx()
+      const first = await renderTvBar(0, ctx)
+      await act(async () => {
+        first.unmount()
+      })
+
+      await renderTvBar(0, ctx)
+
+      expect(getTabButton('Слушать').props.hasTVPreferredFocus).not.toBe(true)
+    })
+
+    test('never requests native focus off a TV build', async () => {
+      isTvSpy.mockReturnValue(false)
+      await renderTvBar()
+
+      expect(
+        screen.getAllByRole('button').filter(button => button.props.hasTVPreferredFocus === true),
+      ).toHaveLength(0)
     })
   })
 })

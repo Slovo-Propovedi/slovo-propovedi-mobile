@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On Android TV, the list key hint now sits above the floating tab bar and mini player instead of behind them, so its text is readable
 - On Android TV, an empty playlist/list page no longer traps D-pad focus on a list with nothing to open, so the header controls stay reachable
 - On Android TV without a speech recognizer, the search microphone is muted up front and explains itself in an info dialog: voice availability is probed programmatically at startup, so the old «Не удалось запустить голосовой ввод» error no longer appears; installs without the new native probe keep the previous behaviour until a fresh build
+- On Android TV, a cold start now puts D-pad focus on the active tab of the tab bar («Слушать») instead of the page content, and later navigations never pull the focus back to the bar
 
 ## [0.41.0] - 2026-12-14
 

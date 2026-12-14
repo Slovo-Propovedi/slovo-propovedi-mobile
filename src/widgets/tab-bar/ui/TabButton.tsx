@@ -23,6 +23,7 @@ export const TabButton = ({
   accessibilityLabel,
   capsuleMotion,
   collapseProgress,
+  hasTVPreferredFocus = false,
   isActive,
   isBarVisuallyCollapsed = false,
   isDisabled,
@@ -30,6 +31,7 @@ export const TabButton = ({
   isWideLayout = false,
   oneLineProgress,
   onPress,
+  onTabFocus,
   routeKey,
   routeName,
 }: {
@@ -39,6 +41,8 @@ export const TabButton = ({
   capsuleMotion?: SlotCapsuleMotion
   // Shared 0..1 bar-morph progress: labels fade out as the island becomes a circle.
   collapseProgress?: SharedValue<number>
+  /** Cold-start TV focus claim: the native engine should focus this tab. */
+  hasTVPreferredFocus?: boolean
   isActive: boolean
   // Collapsed island: the active-tab circle expands the bar on tap, so that tap
   // keeps its press haptic like the search circle instead of being silent.
@@ -52,6 +56,7 @@ export const TabButton = ({
   // state, including the 60 search-open circle on a collapsed shape.
   oneLineProgress: SharedValue<number>
   onPress: () => void
+  onTabFocus?: () => void
   routeKey: string
   routeName: string
 }) => {
@@ -81,7 +86,7 @@ export const TabButton = ({
   const isWideTab = isWideLayout && !isSearchSlot
   const isWideSearch = isWideLayout && isSearchSlot
   const buttonStyle = [styles.tabButton, isDisabled && styles.disabledTabButton]
-  const focusRing = useTabFocusRing()
+  const focusRing = useTabFocusRing(onTabFocus)
 
   return (
     <TouchableButton
@@ -93,6 +98,7 @@ export const TabButton = ({
       onFocus={focusRing.onFocus}
       accessibilityLabel={accessibilityLabel}
       activeOpacity={isActive ? 1 : undefined}
+      hasTVPreferredFocus={hasTVPreferredFocus}
       // Switching tabs stays silent here: the capsule's landing cue is the one
       // haptic for that gesture. Only the collapsed circle's expand tap keeps
       // its press pulse, since it does not travel anywhere.

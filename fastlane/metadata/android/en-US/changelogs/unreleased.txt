@@ -2,3 +2,4 @@ TV: the list key hint sits above the tab bar and mini player, so its text is rea
 TV: an empty list page no longer traps D-pad focus on nothing
 TV: the app now uses the wide tablet layout instead of the phone layout
 TV: the search mic is muted up front and explains itself instead of failing with an error
+TV: focus starts on the active tab, not the page content

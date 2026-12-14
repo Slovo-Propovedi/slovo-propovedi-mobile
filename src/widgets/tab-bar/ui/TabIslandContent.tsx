@@ -1,6 +1,14 @@
+import { useAction, useAtom } from '@reatom/npm-react'
+import { usePathname } from 'expo-router'
+import { useEffect, useRef } from 'react'
 import { type StyleProp, type ViewStyle } from 'react-native'
 import Animated, { type AnimatedStyle, type SharedValue } from 'react-native-reanimated'
 import { type CapsuleTravelMotion, type SlotCapsuleMotion } from '../lib/capsuleTravel'
+import {
+  claimInitialTvTabFocus,
+  initialTvTabFocusPendingAtom,
+  spendInitialTvTabFocus,
+} from '../model/initialTvTabFocus'
 import { styles } from './styles'
 import { TabBarTab } from './TabBarTab'
 import { TabIslandSearchSlot } from './TabIslandSearchSlot'
@@ -51,49 +59,72 @@ export const TabIslandContent = ({
   settledCollapsed,
   settledOneLine,
   visibleRoutes,
-}: TabIslandContentProps) => (
-  <Animated.View style={styles.islandContent}>
-    <TravelingCapsule motion={capsule} progress={progress} resting={restingCapsule} />
-    <Animated.View style={[styles.slotsRow, contentStyle, restingContentStyle]}>
-      {visibleRoutes.map((route, index) => {
-        // The fallback tab owns the collapsed circle while search is focused,
-        // but search is the active destination: the tab is not highlighted.
-        const isActiveSlot = route.key === activeRouteKey
+}: TabIslandContentProps) => {
+  const [isInitialTvFocusPending] = useAtom(initialTvTabFocusPendingAtom)
+  const claimInitialFocus = useAction(claimInitialTvTabFocus)
+  const spendInitialFocus = useAction(spendInitialTvTabFocus)
+  const pathname = usePathname()
+  const initialPathname = useRef(pathname)
 
-        return (
-          <TabBarTab
-            key={route.key}
+  useEffect(() => {
+    claimInitialFocus()
+  }, [claimInitialFocus])
+
+  // An unmount must not leave the claim for the next mount to re-grab.
+  useEffect(() => () => spendInitialFocus(), [spendInitialFocus])
+
+  // A navigation that beats the focus event spends the shot.
+  useEffect(() => {
+    if (pathname !== initialPathname.current) spendInitialFocus()
+  }, [pathname, spendInitialFocus])
+
+  return (
+    <Animated.View style={styles.islandContent}>
+      <TravelingCapsule motion={capsule} progress={progress} resting={restingCapsule} />
+      <Animated.View style={[styles.slotsRow, contentStyle, restingContentStyle]}>
+        {visibleRoutes.map((route, index) => {
+          // The fallback tab owns the collapsed circle while search is focused,
+          // but search is the active destination: the tab is not highlighted.
+          const isActiveSlot = route.key === activeRouteKey
+
+          return (
+            <TabBarTab
+              key={route.key}
+              progress={progress}
+              routeKey={route.key}
+              isWideLayout={isWide}
+              routeName={route.name}
+              isActiveSlot={isActiveSlot}
+              isBarCollapsed={isCollapsed}
+              onTabFocus={spendInitialFocus}
+              capsuleMotion={motionFor(index)}
+              expandedWidth={expandedTabWidth}
+              isSettledOneLine={settledOneLine}
+              oneLineProgress={oneLineProgress}
+              isSettledCollapsed={settledCollapsed}
+              isDisabled={!isTabAvailable(route.name)}
+              isHighlighted={isActiveSlot && !isSearchFocused}
+              onPress={() => handleTabPress(route, isActiveSlot)}
+              hasTVPreferredFocus={isInitialTvFocusPending && isActiveSlot}
+            />
+          )
+        })}
+        {!hideSearch && (
+          <TabIslandSearchSlot
             progress={progress}
-            routeKey={route.key}
+            isDetached={!isWide}
             isWideLayout={isWide}
-            routeName={route.name}
-            isActiveSlot={isActiveSlot}
-            isBarCollapsed={isCollapsed}
-            capsuleMotion={motionFor(index)}
-            expandedWidth={expandedTabWidth}
+            isCollapsed={isCollapsed}
+            isActive={isSearchFocused}
+            onTabFocus={spendInitialFocus}
             isSettledOneLine={settledOneLine}
             oneLineProgress={oneLineProgress}
+            expandedWidth={expandedSearchWidth}
             isSettledCollapsed={settledCollapsed}
-            isDisabled={!isTabAvailable(route.name)}
-            isHighlighted={isActiveSlot && !isSearchFocused}
-            onPress={() => handleTabPress(route, isActiveSlot)}
+            capsuleMotion={motionFor(visibleRoutes.length)}
           />
-        )
-      })}
-      {!hideSearch && (
-        <TabIslandSearchSlot
-          progress={progress}
-          isDetached={!isWide}
-          isWideLayout={isWide}
-          isCollapsed={isCollapsed}
-          isActive={isSearchFocused}
-          isSettledOneLine={settledOneLine}
-          oneLineProgress={oneLineProgress}
-          expandedWidth={expandedSearchWidth}
-          isSettledCollapsed={settledCollapsed}
-          capsuleMotion={motionFor(visibleRoutes.length)}
-        />
-      )}
+        )}
+      </Animated.View>
     </Animated.View>
-  </Animated.View>
-)
+  )
+}
