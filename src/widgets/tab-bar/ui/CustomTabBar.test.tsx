@@ -12,7 +12,7 @@ import { isSearchFieldFocusedAtom, isSearchOpenAtom } from 'features/sermon-sear
 import { advanceMorphFrames } from 'shared/mocks/morphFrames'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { showInfo } from 'shared/model/info-dialog'
-import { getGlassBorder, getGlassFill, GLASS } from 'shared/ui'
+import { FOCUS_RING_TEST_ID, getGlassBorder, getGlassFill, GLASS } from 'shared/ui'
 import {
   BAR_BOTTOM_INSET_MIN,
   BAR_CIRCLE_SIZE_EXPANDED,
@@ -32,6 +32,7 @@ import {
   WIDE_TAB_ISLAND_HEIGHT,
 } from 'shared/ui/layout'
 import { RADIUSES, themeModeAtom } from 'shared/ui/theme'
+import { resetBarFocusActivity } from '../lib/barFocusActivity'
 import {
   ISLAND_CONTENT_PADDING_HORIZONTAL,
   WIDE_SEARCH_SLOT_WIDTH,
@@ -49,9 +50,11 @@ jest.mock('expo-blur', () => {
 })
 
 const mockRouterNavigate = jest.fn()
+let mockPathname = '/listen'
 
 jest.mock('expo-router', () => ({
   useNavigation: () => ({ addListener: jest.fn(() => jest.fn()) }),
+  usePathname: () => mockPathname,
   useRouter: () => ({ navigate: (...args: unknown[]) => mockRouterNavigate(...args) }),
 }))
 
@@ -1369,5 +1372,76 @@ describe('<CustomTabBar>', () => {
     await fireEvent.press(getByText('Слушать'))
 
     expect(mockNavigate).toHaveBeenCalledWith('listen')
+  })
+
+  describe('focus ring gating', () => {
+    beforeEach(() => {
+      resetBarFocusActivity()
+    })
+
+    const renderAndroidBar = async () => {
+      jest.replaceProperty(Platform, 'OS', 'android')
+      mockPathname = '/listen'
+
+      return renderWithProviders(
+        <CustomTabBar state={createMockState(0)} {...createBarProps()} />,
+        {
+          ctx: createCtx(),
+        },
+      )
+    }
+
+    test('rings the listen tab on a keyboard focus that follows no route change', async () => {
+      const { getByText } = await renderAndroidBar()
+
+      await fireEvent(getByText('Слушать'), 'focus')
+
+      expect(screen.getByTestId(FOCUS_RING_TEST_ID)).toBeTruthy()
+    })
+
+    test('does not ring the listen tab when a route change lands focus on it', async () => {
+      const { getByText, rerender } = await renderAndroidBar()
+
+      // A nested-stack push (e.g. /listen → /listen/playlist-list) removes the
+      // focused screen; the Android focus engine drops the restoration focus on
+      // the first tab. The bar must not paint a ring for it.
+      mockPathname = '/listen/playlist-list'
+      await act(async () => {
+        rerender(<CustomTabBar state={createMockState(0)} {...createBarProps()} />)
+      })
+
+      await fireEvent(getByText('Слушать'), 'focus')
+
+      expect(screen.queryByTestId(FOCUS_RING_TEST_ID)).toBeNull()
+    })
+
+    test('rings again once focus returns after the suppressed route-change landing', async () => {
+      const { getByText, rerender } = await renderAndroidBar()
+
+      mockPathname = '/listen/playlist-list'
+      await act(async () => {
+        rerender(<CustomTabBar state={createMockState(0)} {...createBarProps()} />)
+      })
+      await fireEvent(getByText('Слушать'), 'focus')
+      expect(screen.queryByTestId(FOCUS_RING_TEST_ID)).toBeNull()
+
+      // The engine holds the tab; a real key press moves focus away and back —
+      // the arrival is no longer a transition artifact, so the ring returns.
+      await fireEvent(getByText('Слушать'), 'blur')
+      await fireEvent(getByText('Слушать'), 'focus')
+
+      expect(screen.getByTestId(FOCUS_RING_TEST_ID)).toBeTruthy()
+    })
+
+    test('drops the ring on blur', async () => {
+      const { getByText } = await renderAndroidBar()
+
+      await fireEvent(getByText('Слушать'), 'focus')
+      expect(screen.getByTestId(FOCUS_RING_TEST_ID)).toBeTruthy()
+
+      await fireEvent(getByText('Слушать'), 'blur')
+
+      expect(screen.queryByTestId(FOCUS_RING_TEST_ID)).toBeNull()
+    })
   })
 })

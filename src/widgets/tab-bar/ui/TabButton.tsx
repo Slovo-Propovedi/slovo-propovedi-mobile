@@ -4,11 +4,13 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
 } from 'react-native-reanimated'
+import { FocusRing, getFocusRingRadius } from 'shared/ui'
 import { useTheme } from 'shared/ui/theme'
 import { TouchableButton } from 'shared/ui/touchable-button'
 import { type SlotCapsuleMotion } from '../lib/capsuleTravel'
 import { getTabItemStyle } from '../lib/getBarMorphStyles'
 import { getTabIconOffset } from '../lib/getTabItemStyle'
+import { useTabFocusRing } from '../lib/useTabFocusRing'
 import { highlightStyles } from './highlightStyles'
 import { styles } from './styles'
 import { TabIcon } from './TabIcon'
@@ -78,18 +80,23 @@ export const TabButton = ({
   // search slot is icon-only. Compact keeps the stacked icon + label.
   const isWideTab = isWideLayout && !isSearchSlot
   const isWideSearch = isWideLayout && isSearchSlot
+  const buttonStyle = [styles.tabButton, isDisabled && styles.disabledTabButton]
+  const focusRing = useTabFocusRing()
 
   return (
     <TouchableButton
       key={routeKey}
       onPress={onPress}
+      focusRingDisabled
+      style={buttonStyle}
+      onBlur={focusRing.onBlur}
+      onFocus={focusRing.onFocus}
       accessibilityLabel={accessibilityLabel}
       activeOpacity={isActive ? 1 : undefined}
       // Switching tabs stays silent here: the capsule's landing cue is the one
       // haptic for that gesture. Only the collapsed circle's expand tap keeps
       // its press pulse, since it does not travel anywhere.
       hapticDisabled={!(isActive && isBarVisuallyCollapsed)}
-      style={[styles.tabButton, isDisabled && styles.disabledTabButton]}
     >
       <Animated.View style={[styles.tabItem, itemStyle, pulseStyle]}>
         {!isWideTab && (
@@ -109,6 +116,9 @@ export const TabButton = ({
           </AnimatedText>
         )}
       </Animated.View>
+      {/* The slot's own ring instead of the primitive's: focus that the route
+          tracker attributes to a navigation restoration mounts none. */}
+      {focusRing.isFocused ? <FocusRing radius={getFocusRingRadius(buttonStyle)} /> : null}
     </TouchableButton>
   )
 }

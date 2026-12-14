@@ -1,1 +1,2 @@
 Playlist cover: swipe scrolls, tap no longer enters the list
+Listen tab: no more focus ring after opening a nested screen

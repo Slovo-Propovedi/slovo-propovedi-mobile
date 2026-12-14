@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - On Android touch phones, swiping over the playlist cover scrolls the list again and a tap on it no longer enters the list: the list focus container is no longer a press target, so touches stay with the scroll view while OK/Enter on a hardware keyboard or D-pad still enters the list
+- The «Слушать» tab no longer shows a focus ring after navigating to a nested screen (e.g. the playlist list): the Android focus engine's restoration focus lands on the first tab without any key press, and the tab bar now paints rings only for real keyboard or D-pad focus
 
 ## [0.40.0] - 2026-12-13
 
