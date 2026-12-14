@@ -3,3 +3,5 @@ Listen tab: no more focus ring after opening a nested screen
 Android TV build is a separate app (installs next to the phone app)
 Android TV self-update downloads the TV build, not the phone one; the update dialog appears only when a build for the device exists
 Install the app from Android browsers
+
+Full changelog: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-mobile/src/branch/main/CHANGELOG.md

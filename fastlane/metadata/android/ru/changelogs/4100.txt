@@ -3,3 +3,5 @@
 Сборка для Android TV — отдельное приложение (ставится рядом с телефонным)
 Самообновление на Android TV качает TV-сборку, а не телефонную; диалог обновления — только если сборка для устройства есть
 Установка приложения из Android-браузера
+
+Полный список изменений: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-mobile/src/branch/main/CHANGELOG.md

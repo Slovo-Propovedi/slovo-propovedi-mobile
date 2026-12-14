@@ -92,8 +92,8 @@ android {
         applicationId 'ru.slovopropovedi'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 4000
-        versionName "0.40.0"
+        versionCode 4100
+        versionName "0.41.0"
 
         buildConfigField "String", "REACT_NATIVE_RELEASE_LEVEL", "\"${findProperty('reactNativeReleaseLevel') ?: 'stable'}\""
     }
