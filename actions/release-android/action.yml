@@ -7,12 +7,12 @@
 # inputs:
 #   profile   "constrained" (memory-limited runner: caps Gradle/Metro memory and
 #             applies the jvmargs/workers overrides) or "hosted" (defaults).
-#   signing   "env" — sign with the release keystore (RELEASE_* env), verify the
+#   signing   "env" — sign with the release keystore (RELEASE_* env), verify each
 #             APK certificate against APK_SIGNER_SHA256 and produce
-#             release-assets/ (zip + SHA256SUMS.txt);
-#             "none" — build an APK and copy it into unsigned-apk/ for a later
-#             re-signing job. It may be debug-signed (AGP falls back to the
-#             debug keystore when RELEASE_STORE_FILE is unset); the Forgejo
+#             release-assets/ (phone + TV zip + SHA256SUMS.txt);
+#             "none" — build both APKs and copy them into unsigned-apk/ for a
+#             later re-signing job. They may be debug-signed (AGP falls back to
+#             the debug keystore when RELEASE_STORE_FILE is unset); the Forgejo
 #             sign-android cert gate (APK_SIGNER_SHA256) is the signing
 #             guarantee, and apksigner sign replaces existing signatures.
 #   version   release version without the leading "v" (e.g. 0.33.1).
@@ -25,7 +25,7 @@
 #                     ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD, APK_SIGNER_SHA256
 
 name: Build release APK
-description: Prebuild, build and (optionally) sign the Android release APK.
+description: Prebuild, build (phone + TV) and optionally sign the Android release APKs.
 
 inputs:
   profile:
@@ -251,10 +251,15 @@ runs:
         # belt-and-suspenders. signing=none builds without RELEASE_STORE_FILE:
         # AGP falls back to the debug keystore, so the collected APK is
         # debug-signed and re-signed on the Forgejo side.
+        #
+        # Two variants in ONE invocation: `prod` is the phone app
+        # (ru.slovopropovedi) and `tv` the separate TV app
+        # (ru.slovopropovedi.tv, label «Слово.Проповеди ТВ»). Every variant
+        # bundles the same JS; only the identity/label differ.
         start=$EPOCHSECONDS
-        nice -n 19 ionice -c 3 ./gradlew assembleProdRelease --no-daemon -Dorg.gradle.parallel=false --init-script ../scripts/gradle/disable-lint-vital.gradle
+        nice -n 19 ionice -c 3 ./gradlew assembleProdRelease assembleTvRelease --no-daemon -Dorg.gradle.parallel=false --init-script ../scripts/gradle/disable-lint-vital.gradle
         df -h /
-        printf '%s\n' "- APK build (armeabi-v7a, arm64-v8a): ✅ ($((EPOCHSECONDS-start))s)" | ../scripts/ci/step-summary.sh
+        printf '%s\n' "- APK build, phone + TV (armeabi-v7a, arm64-v8a): ✅ ($((EPOCHSECONDS-start))s)" | ../scripts/ci/step-summary.sh
 
     - name: Verify APK signing certificate
       id: verify-signing
@@ -262,55 +267,71 @@ runs:
       shell: bash
       run: |
         set -euo pipefail
-        APK_PATH=$(find android/app/build/outputs -name "*.apk" -print -quit)
-        if [ -z "$APK_PATH" ]; then
-          echo "::error::No release APK found to verify"
-          exit 1
-        fi
         APKSIGNER=$(find "$ANDROID_SDK_ROOT/build-tools" -mindepth 2 -maxdepth 2 -name apksigner -type f 2>/dev/null | sort -V | tail -1)
         if [ -z "$APKSIGNER" ]; then
           echo "::error::apksigner not found under $ANDROID_SDK_ROOT/build-tools"
           exit 1
         fi
         PINNED=$(printf '%s' "$APK_SIGNER_SHA256" | tr -d '[:space:]' | tr 'A-F' 'a-f')
-        if ! OUTPUT=$("$APKSIGNER" verify --print-certs "$APK_PATH" 2>/dev/null); then
-          echo "::error::apksigner could not verify $APK_PATH"
-          printf '%s\n' "- APK signer: ❌ signature does not verify — release aborted" | scripts/ci/step-summary.sh
-          exit 1
-        fi
-        DIGESTS=$(printf '%s\n' "$OUTPUT" \
-          | sed -n 's/.*[Ss]igner.*certificate SHA-256 digest: *\([0-9A-Fa-f]\{64\}\).*/\1/p' \
-          | tr 'A-F' 'a-f' | sort -u)
-        if printf '%s' "$DIGESTS" | grep -Eqx '[0-9a-f]{64}' && case ",$PINNED," in *",$DIGESTS,"*) true ;; *) false ;; esac; then
-          echo "APK signed with the pinned release certificate: $DIGESTS"
-          printf '%s\n' "- APK signer: ✅ pinned release certificate (\`${DIGESTS:0:16}…\`)" | scripts/ci/step-summary.sh
-        else
-          echo "::error::APK is not signed with the pinned release certificate (got: ${DIGESTS:-none}) — check the ANDROID_KEYSTORE_* secrets"
-          printf '%s\n' "- APK signer: ❌ unexpected certificate (\`${DIGESTS:-none}\`) — release aborted" | scripts/ci/step-summary.sh
-          exit 1
-        fi
+        # Both release variants must exist and carry the pinned certificate: a
+        # debug-signed or missing TV APK is just as unpublishable as the phone one.
+        for APK_PATH in \
+          android/app/build/outputs/apk/prod/release/app-prod-release.apk \
+          android/app/build/outputs/apk/tv/release/app-tv-release.apk; do
+          if [ ! -f "$APK_PATH" ]; then
+            echo "::error::Expected release APK not found: $APK_PATH"
+            exit 1
+          fi
+          if ! OUTPUT=$("$APKSIGNER" verify --print-certs "$APK_PATH" 2>/dev/null); then
+            echo "::error::apksigner could not verify $APK_PATH"
+            printf '%s\n' "- APK signer: ❌ signature does not verify — release aborted" | scripts/ci/step-summary.sh
+            exit 1
+          fi
+          DIGESTS=$(printf '%s\n' "$OUTPUT" \
+            | sed -n 's/.*[Ss]igner.*certificate SHA-256 digest: *\([0-9A-Fa-f]\{64\}\).*/\1/p' \
+            | tr 'A-F' 'a-f' | sort -u)
+          if printf '%s' "$DIGESTS" | grep -Eqx '[0-9a-f]{64}' && case ",$PINNED," in *",$DIGESTS,"*) true ;; *) false ;; esac; then
+            echo "$APK_PATH is signed with the pinned release certificate: $DIGESTS"
+            printf '%s\n' "- APK signer: ✅ pinned release certificate (\`${DIGESTS:0:16}…\`) · \`$(basename "$APK_PATH")\`" | scripts/ci/step-summary.sh
+          else
+            echo "::error::$APK_PATH is not signed with the pinned release certificate (got: ${DIGESTS:-none}) — check the ANDROID_KEYSTORE_* secrets"
+            printf '%s\n' "- APK signer: ❌ unexpected certificate (\`${DIGESTS:-none}\`) — release aborted" | scripts/ci/step-summary.sh
+            exit 1
+          fi
+        done
 
     - name: Rename and zip APK
       id: zip-apk
       if: ${{ inputs.signing == 'env' }}
       shell: bash
       run: |
-        APK_PATH=$(find android/app/build/outputs -name "*.apk" -print -quit)
-        if [ -z "$APK_PATH" ]; then
-          echo "::error::No release APK found to package"
-          exit 1
-        fi
+        set -euo pipefail
         VERSION="${{ inputs.version }}"
-        RENAMED="Slovo.Propovedi v${VERSION}.apk"
+        PHONE_APK=android/app/build/outputs/apk/prod/release/app-prod-release.apk
+        TV_APK=android/app/build/outputs/apk/tv/release/app-tv-release.apk
+        for APK_PATH in "$PHONE_APK" "$TV_APK"; do
+          if [ ! -f "$APK_PATH" ]; then
+            echo "::error::No release APK found to package: $APK_PATH"
+            exit 1
+          fi
+        done
+        PHONE_NAME="Slovo.Propovedi v${VERSION}.apk"
+        TV_NAME="Slovo.Propovedi TV v${VERSION}.apk"
         mkdir -p release-assets
-        cp "$APK_PATH" "release-assets/$RENAMED"
-        (cd release-assets && zip -j "slovo-propovedi-v${VERSION}.zip" "$RENAMED")
-        # Integrity contract: the client verifies this digest before unpacking.
-        (cd release-assets && sha256sum "slovo-propovedi-v${VERSION}.zip" > SHA256SUMS.txt)
+        cp "$PHONE_APK" "release-assets/$PHONE_NAME"
+        cp "$TV_APK" "release-assets/$TV_NAME"
+        # One APK per zip: the landing VPS script accepts exactly one APK inside.
+        (cd release-assets && zip -j "slovo-propovedi-v${VERSION}.zip" "$PHONE_NAME")
+        (cd release-assets && zip -j "slovo-propovedi-tv-v${VERSION}.zip" "$TV_NAME")
+        # Integrity contract: the client verifies these digests before unpacking,
+        # looking the row up by the URL-derived asset name — every zip needs one.
+        (cd release-assets && sha256sum "slovo-propovedi-v${VERSION}.zip" "slovo-propovedi-tv-v${VERSION}.zip" > SHA256SUMS.txt)
         {
-          echo "- APK: \`$RENAMED\`"
+          echo "- Phone APK: \`$PHONE_NAME\`"
           echo "- Artifact: \`slovo-propovedi-v${VERSION}.zip\` ($(du -h "release-assets/slovo-propovedi-v${VERSION}.zip" | cut -f1))"
-          echo "- Checksums: \`SHA256SUMS.txt\` ($(cat "release-assets/SHA256SUMS.txt"))"
+          echo "- TV APK: \`$TV_NAME\`"
+          echo "- Artifact: \`slovo-propovedi-tv-v${VERSION}.zip\` ($(du -h "release-assets/slovo-propovedi-tv-v${VERSION}.zip" | cut -f1))"
+          echo "- Checksums: \`SHA256SUMS.txt\` ($(tr '\n' ' ' < "release-assets/SHA256SUMS.txt"))"
         } | scripts/ci/step-summary.sh
 
     - name: Collect APK for re-signing
@@ -318,14 +339,18 @@ runs:
       if: ${{ inputs.signing == 'none' }}
       shell: bash
       run: |
-        APK_PATH=$(find android/app/build/outputs -name "*.apk" -print -quit)
-        if [ -z "$APK_PATH" ]; then
-          echo "::error::No APK found"
-          exit 1
-        fi
+        set -euo pipefail
         mkdir -p unsigned-apk
-        cp "$APK_PATH" unsigned-apk/
-        printf '%s\n' "- Collected APK: ✅ \`$(basename "$APK_PATH")\` → \`unsigned-apk/\`" | scripts/ci/step-summary.sh
+        for APK_PATH in \
+          android/app/build/outputs/apk/prod/release/app-prod-release.apk \
+          android/app/build/outputs/apk/tv/release/app-tv-release.apk; do
+          if [ ! -f "$APK_PATH" ]; then
+            echo "::error::No APK found: $APK_PATH"
+            exit 1
+          fi
+          cp "$APK_PATH" unsigned-apk/
+          printf '%s\n' "- Collected APK: ✅ \`$(basename "$APK_PATH")\` → \`unsigned-apk/\`" | scripts/ci/step-summary.sh
+        done
 
     # Snapshot key is computed after the build so NDK/CMake installed by Gradle
     # during assembleProdRelease are part of the cache (release.yml semantics).

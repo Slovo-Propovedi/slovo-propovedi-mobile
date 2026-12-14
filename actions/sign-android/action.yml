@@ -1,4 +1,4 @@
-# Composite action: zipalign, sign and package an unsigned release APK.
+# Composite action: zipalign, sign and package the unsigned release APKs.
 #
 # Used by the GitHub-hosted release pipeline after actions/release-android with
 # signing="none" (or after downloading an unsigned APK artifact). The caller
@@ -6,10 +6,12 @@
 # them), artifact upload and workspace cleanup.
 #
 # inputs:
-#   version          release version without the leading "v" (e.g. 0.33.1)
-#   unsignedApkPath  path to the unsigned APK to sign
-#   expectedSha256   64-hex SHA-256 of that APK as produced by the dispatched
-#                    GitHub run (anti-substitution gate; required)
+#   version            release version without the leading "v" (e.g. 0.33.1)
+#   unsignedApkPath    path to the unsigned phone APK to sign
+#   unsignedTvApkPath  path to the unsigned TV APK to sign
+#   expectedSha256     64-hex SHA-256 of the phone APK as produced by the
+#                      dispatched GitHub run (anti-substitution gate; required)
+#   expectedTvSha256   same digest for the TV APK (required)
 #
 # Env supplied by the caller (step-level `env:` on the `uses:` step):
 #   ANDROID_KEYSTORE_BASE64     base64-encoded release keystore (required)
@@ -19,22 +21,32 @@
 #   APK_SIGNER_SHA256           one or more comma-separated 64-hex SHA-256
 #                               certificate digests; verification is a hard gate
 #
-# Output: release-assets/slovo-propovedi-v$VERSION.zip + release-assets/SHA256SUMS.txt
+# Output: release-assets/slovo-propovedi-v$VERSION.zip (phone APK),
+#         release-assets/slovo-propovedi-tv-v$VERSION.zip (TV APK) and
+#         release-assets/SHA256SUMS.txt (one row per zip).
 
 name: Sign Android APK
-description: Align, sign, verify and package an unsigned release APK.
+description: Align, sign, verify and package the unsigned phone and TV release APKs.
 
 inputs:
   version:
     description: Release version without the leading "v" (e.g. 0.33.1).
     required: true
   unsignedApkPath:
-    description: Path to the unsigned APK to sign.
+    description: Path to the unsigned phone APK to sign.
+    required: true
+  unsignedTvApkPath:
+    description: Path to the unsigned TV APK to sign.
     required: true
   expectedSha256:
     description: >-
-      64-hex SHA-256 of the unsigned APK as produced by the dispatched GitHub
-      run (anti-substitution gate).
+      64-hex SHA-256 of the unsigned phone APK as produced by the dispatched
+      GitHub run (anti-substitution gate).
+    required: true
+  expectedTvSha256:
+    description: >-
+      64-hex SHA-256 of the unsigned TV APK as produced by the dispatched
+      GitHub run (anti-substitution gate).
     required: true
 
 runs:
@@ -44,11 +56,13 @@ runs:
       id: validate
       shell: bash
       run: |
-        if [ ! -f "${{ inputs.unsignedApkPath }}" ]; then
-          echo "::error::Unsigned APK not found at '${{ inputs.unsignedApkPath }}'"
-          exit 1
-        fi
         missing=0
+        for apk in "${{ inputs.unsignedApkPath }}" "${{ inputs.unsignedTvApkPath }}"; do
+          if [ ! -f "$apk" ]; then
+            echo "::error::Unsigned APK not found at '$apk'"
+            missing=1
+          fi
+        done
         missing_list=""
         for v in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD APK_SIGNER_SHA256; do
           if [ -z "${!v:-}" ]; then
@@ -58,31 +72,38 @@ runs:
           fi
         done
         if [ "$missing" -eq 1 ]; then
-          printf '%s\n' "- APK signing: ❌ missing$missing_list — release aborted" | scripts/ci/step-summary.sh
+          printf '%s\n' "- APK signing: ❌ invalid inputs / missing$missing_list — release aborted" | scripts/ci/step-summary.sh
           exit 1
         fi
 
-    - name: Verify unsigned APK digest
+    - name: Verify unsigned APK digests
       id: verify-digest
       shell: bash
       run: |
         set -euo pipefail
-        EXPECTED=$(printf '%s' "${{ inputs.expectedSha256 }}" | tr -d '[:space:]' | tr 'A-F' 'a-f')
-        ACTUAL=$(sha256sum "${{ inputs.unsignedApkPath }}" | awk '{print $1}')
 
-        if ! printf '%s' "$EXPECTED" | grep -Eqx '[0-9a-f]{64}'; then
-          echo "::error::expectedSha256 is empty or not a 64-hex digest — refusing to sign an APK not bound to the dispatched GitHub build"
-          printf '%s\n' "- Unsigned APK digest: ❌ missing/bad expectedSha256 — release aborted" | scripts/ci/step-summary.sh
-          exit 1
-        fi
+        verify_digest() { # <path> <expected> <label>
+          local path=$1 expected actual
+          expected=$(printf '%s' "$2" | tr -d '[:space:]' | tr 'A-F' 'a-f')
+          actual=$(sha256sum "$path" | awk '{print $1}')
 
-        if [ "$ACTUAL" != "$EXPECTED" ]; then
-          echo "::error::unsigned APK digest mismatch (expected $EXPECTED, got $ACTUAL) — the artifact does not match the dispatched GitHub build"
-          printf '%s\n' "- Unsigned APK digest: ❌ mismatch — release aborted" | scripts/ci/step-summary.sh
-          exit 1
-        fi
+          if ! printf '%s' "$expected" | grep -Eqx '[0-9a-f]{64}'; then
+            echo "::error::$3: expectedSha256 is empty or not a 64-hex digest — refusing to sign an APK not bound to the dispatched GitHub build"
+            printf '%s\n' "- Unsigned APK digest ($3): ❌ missing/bad expected digest — release aborted" | scripts/ci/step-summary.sh
+            exit 1
+          fi
 
-        printf '%s\n' "- Unsigned APK digest: ✅ matches the dispatched GitHub build (\`${ACTUAL:0:16}…\`)" | scripts/ci/step-summary.sh
+          if [ "$actual" != "$expected" ]; then
+            echo "::error::$3: unsigned APK digest mismatch (expected $expected, got $actual) — the artifact does not match the dispatched GitHub build"
+            printf '%s\n' "- Unsigned APK digest ($3): ❌ mismatch — release aborted" | scripts/ci/step-summary.sh
+            exit 1
+          fi
+
+          printf '%s\n' "- Unsigned APK digest ($3): ✅ matches the dispatched GitHub build (\`${actual:0:16}…\`)" | scripts/ci/step-summary.sh
+        }
+
+        verify_digest "${{ inputs.unsignedApkPath }}" "${{ inputs.expectedSha256 }}" phone
+        verify_digest "${{ inputs.unsignedTvApkPath }}" "${{ inputs.expectedTvSha256 }}" tv
 
     - name: Restore release keystore
       id: restore-keystore
@@ -136,11 +157,12 @@ runs:
           exit 1
         fi
         "$ZIPALIGN" -f 4 "${{ inputs.unsignedApkPath }}" aligned.apk
+        "$ZIPALIGN" -f 4 "${{ inputs.unsignedTvApkPath }}" aligned-tv.apk
 
     - name: Sign APK
       id: sign
       shell: bash
-      # The input APK may already be debug-signed (AGP fallback on the GitHub
+      # The input APKs may already be debug-signed (AGP fallback on the GitHub
       # build); apksigner sign replaces existing signatures.
       run: |
         set -euo pipefail
@@ -149,12 +171,16 @@ runs:
           echo "::error::apksigner not found under $ANDROID_SDK_ROOT/build-tools"
           exit 1
         fi
-        "$APKSIGNER" sign \
-          --ks android/app/release.keystore \
-          --ks-key-alias "$ANDROID_KEY_ALIAS" \
-          --ks-pass "pass:$ANDROID_KEYSTORE_PASSWORD" \
-          --key-pass "pass:$ANDROID_KEY_PASSWORD" \
-          --out signed.apk aligned.apk
+        sign_apk() { # <in> <out>
+          "$APKSIGNER" sign \
+            --ks android/app/release.keystore \
+            --ks-key-alias "$ANDROID_KEY_ALIAS" \
+            --ks-pass "pass:$ANDROID_KEYSTORE_PASSWORD" \
+            --key-pass "pass:$ANDROID_KEY_PASSWORD" \
+            --out "$2" "$1"
+        }
+        sign_apk aligned.apk signed.apk
+        sign_apk aligned-tv.apk signed-tv.apk
 
     - name: Verify APK signing certificate
       id: verify-signing
@@ -167,38 +193,48 @@ runs:
           exit 1
         fi
         PINNED=$(printf '%s' "$APK_SIGNER_SHA256" | tr -d '[:space:]' | tr 'A-F' 'a-f')
-        if ! OUTPUT=$("$APKSIGNER" verify --print-certs signed.apk 2>/dev/null); then
-          echo "::error::apksigner could not verify the signed APK"
-          printf '%s\n' "- APK signer: ❌ signature does not verify — release aborted" | scripts/ci/step-summary.sh
-          exit 1
-        fi
-        DIGESTS=$(printf '%s\n' "$OUTPUT" \
-          | sed -n 's/.*[Ss]igner.*certificate SHA-256 digest: *\([0-9A-Fa-f]\{64\}\).*/\1/p' \
-          | tr 'A-F' 'a-f' | sort -u)
-        if printf '%s' "$DIGESTS" | grep -Eqx '[0-9a-f]{64}' && case ",$PINNED," in *",$DIGESTS,"*) true ;; *) false ;; esac; then
-          echo "APK signed with the pinned release certificate: $DIGESTS"
-          printf '%s\n' "- APK signer: ✅ pinned release certificate (\`${DIGESTS:0:16}…\`)" | scripts/ci/step-summary.sh
-        else
-          echo "::error::APK is not signed with the pinned release certificate (got: ${DIGESTS:-none}) — check the ANDROID_KEYSTORE_* secrets"
-          printf '%s\n' "- APK signer: ❌ unexpected certificate (\`${DIGESTS:-none}\`) — release aborted" | scripts/ci/step-summary.sh
-          exit 1
-        fi
+        for SIGNED in signed.apk signed-tv.apk; do
+          if ! OUTPUT=$("$APKSIGNER" verify --print-certs "$SIGNED" 2>/dev/null); then
+            echo "::error::apksigner could not verify $SIGNED"
+            printf '%s\n' "- APK signer: ❌ signature does not verify — release aborted" | scripts/ci/step-summary.sh
+            exit 1
+          fi
+          DIGESTS=$(printf '%s\n' "$OUTPUT" \
+            | sed -n 's/.*[Ss]igner.*certificate SHA-256 digest: *\([0-9A-Fa-f]\{64\}\).*/\1/p' \
+            | tr 'A-F' 'a-f' | sort -u)
+          if printf '%s' "$DIGESTS" | grep -Eqx '[0-9a-f]{64}' && case ",$PINNED," in *",$DIGESTS,"*) true ;; *) false ;; esac; then
+            echo "$SIGNED is signed with the pinned release certificate: $DIGESTS"
+            printf '%s\n' "- APK signer: ✅ pinned release certificate (\`${DIGESTS:0:16}…\`) · \`$SIGNED\`" | scripts/ci/step-summary.sh
+          else
+            echo "::error::$SIGNED is not signed with the pinned release certificate (got: ${DIGESTS:-none}) — check the ANDROID_KEYSTORE_* secrets"
+            printf '%s\n' "- APK signer: ❌ unexpected certificate (\`${DIGESTS:-none}\`) — release aborted" | scripts/ci/step-summary.sh
+            exit 1
+          fi
+        done
 
     - name: Rename and zip APK
       id: zip-apk
       shell: bash
       run: |
+        set -euo pipefail
         VERSION="${{ inputs.version }}"
-        RENAMED="Slovo.Propovedi v${VERSION}.apk"
+        PHONE_NAME="Slovo.Propovedi v${VERSION}.apk"
+        TV_NAME="Slovo.Propovedi TV v${VERSION}.apk"
         mkdir -p release-assets
-        cp signed.apk "release-assets/$RENAMED"
-        (cd release-assets && zip -j "slovo-propovedi-v${VERSION}.zip" "$RENAMED")
-        # Integrity contract: the client verifies this digest before unpacking.
-        (cd release-assets && sha256sum "slovo-propovedi-v${VERSION}.zip" > SHA256SUMS.txt)
+        cp signed.apk "release-assets/$PHONE_NAME"
+        cp signed-tv.apk "release-assets/$TV_NAME"
+        # One APK per zip: the landing VPS script accepts exactly one APK inside.
+        (cd release-assets && zip -j "slovo-propovedi-v${VERSION}.zip" "$PHONE_NAME")
+        (cd release-assets && zip -j "slovo-propovedi-tv-v${VERSION}.zip" "$TV_NAME")
+        # Integrity contract: the client verifies these digests before unpacking,
+        # looking the row up by the URL-derived asset name — every zip needs one.
+        (cd release-assets && sha256sum "slovo-propovedi-v${VERSION}.zip" "slovo-propovedi-tv-v${VERSION}.zip" > SHA256SUMS.txt)
         {
-          echo "- APK: \`$RENAMED\`"
+          echo "- Phone APK: \`$PHONE_NAME\`"
           echo "- Artifact: \`slovo-propovedi-v${VERSION}.zip\` ($(du -h "release-assets/slovo-propovedi-v${VERSION}.zip" | cut -f1))"
-          echo "- Checksums: \`SHA256SUMS.txt\` ($(cat "release-assets/SHA256SUMS.txt"))"
+          echo "- TV APK: \`$TV_NAME\`"
+          echo "- Artifact: \`slovo-propovedi-tv-v${VERSION}.zip\` ($(du -h "release-assets/slovo-propovedi-tv-v${VERSION}.zip" | cut -f1))"
+          echo "- Checksums: \`SHA256SUMS.txt\` ($(tr '\n' ' ' < "release-assets/SHA256SUMS.txt"))"
         } | scripts/ci/step-summary.sh
 
     # Snapshot key is computed last so packages installed while signing (the SDK

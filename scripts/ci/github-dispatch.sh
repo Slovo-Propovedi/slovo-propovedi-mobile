@@ -63,10 +63,11 @@
 # Stdout contract: once the run is known, a single line `GH_RUN_URL=<url>` is
 # printed (before polling), so callers that capture stdout can report the run
 # URL on the 0/1/42/43 exit paths. All human-readable progress goes to stderr.
-# On the success path (exit 0) only, after artifact extraction, a line
-# `GH_UNSIGNED_APK_SHA256=<hex>` is printed when an artifact directory holds
-# exactly one *.apk. Zero or multiple *.apk files emit no digest line —
-# callers must fail closed on a missing digest.
+# On the success path (exit 0) only, after artifact extraction, a digest line is
+# printed per release APK: `GH_UNSIGNED_APK_SHA256=<hex>` for the phone build
+# (app-prod-release.apk) and `GH_UNSIGNED_TV_APK_SHA256=<hex>` for the TV build
+# (app-tv-release.apk). A single-APK artifact (older runs, selftest mock) emits
+# only the phone line. Callers must fail closed on a missing digest.
 
 set -euo pipefail
 
@@ -365,9 +366,24 @@ download_artifacts() {
       exit 42
     fi
     log "downloaded artifact '$name' -> $outdir ($(wc -c < "$archive") bytes)"
-    mapfile -t apks < <(find "$outdir" -maxdepth 1 -name '*.apk')
-    if [ "${#apks[@]}" -eq 1 ]; then
-      printf 'GH_UNSIGNED_APK_SHA256=%s\n' "$(sha256sum "${apks[0]}" | awk '{print $1}')"
+    # Release builds carry two APKs (phone `app-prod-release.apk` + TV
+    # `app-tv-release.apk`); each gets its own digest line so the Forgejo side
+    # can gate both against the dispatched GitHub build. A single-APK artifact
+    # (older runs, selftest mock) keeps the historical one-line contract.
+    local phone_apk tv_apk
+    phone_apk=$(find "$outdir" -maxdepth 1 -name 'app-prod-release.apk' -print -quit)
+    tv_apk=$(find "$outdir" -maxdepth 1 -name 'app-tv-release.apk' -print -quit)
+    if [ -n "$phone_apk" ]; then
+      printf 'GH_UNSIGNED_APK_SHA256=%s\n' "$(sha256sum "$phone_apk" | awk '{print $1}')"
+    fi
+    if [ -n "$tv_apk" ]; then
+      printf 'GH_UNSIGNED_TV_APK_SHA256=%s\n' "$(sha256sum "$tv_apk" | awk '{print $1}')"
+    fi
+    if [ -z "$phone_apk" ] && [ -z "$tv_apk" ]; then
+      mapfile -t apks < <(find "$outdir" -maxdepth 1 -name '*.apk')
+      if [ "${#apks[@]}" -eq 1 ]; then
+        printf 'GH_UNSIGNED_APK_SHA256=%s\n' "$(sha256sum "${apks[0]}" | awk '{print $1}')"
+      fi
     fi
   done
 }

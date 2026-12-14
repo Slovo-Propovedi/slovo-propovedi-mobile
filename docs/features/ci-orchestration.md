@@ -69,7 +69,7 @@ Forgejo: статус CI / checks, подпись, web-сборка, публи�
 - `VERIFY_REF=1` включает привязку к коммиту; ставит только `.forgejo/workflows/release.yml` (теги). `.forgejo/workflows/ci.yml` диспетчеризует ветку `main`, которая двигается по определению: гонка зеркала при параллельном push не должна краснить хороший коммит (в `ci.yml` только `42` ведёт в fallback, `44`/`1` фатальны), поэтому по умолчанию проверки выключены.
 - `verify_tag_ref` (после ожидания зеркала, до dispatch): `GET /git/ref/tags/<REF>` с fallback на `/git/ref/heads/<REF>`, аннотированный тег разыменовывается через `/git/tags/<sha>`. Если ref не резолвится в `SHA` — `exit 44` сразу (переехавший тег назад не вернётся); недоступность/404 до дедлайна `MIRROR_WAIT_MIN` — тоже `44`.
 - При `VERIFY_REF=1` каждый успешный poll сверяет `head_sha` run с `SHA`; расхождение — `exit 1` **без** `cancel` (run может быть чужим).
-- На успешном пути после распаковки артефакта печатается `GH_UNSIGNED_APK_SHA256=<64-hex>`, если в каталоге ровно один `*.apk`. Ноль или ≥2 файлов — строки нет; вызывающий обязан трактовать отсутствие digest'а как фатальное (fail-closed).
+- На успешном пути после распаковки артефакта печатаются digest'ы релизных APK: `GH_UNSIGNED_APK_SHA256=<64-hex>` для телефонного `app-prod-release.apk` и `GH_UNSIGNED_TV_APK_SHA256=<64-hex>` для TV `app-tv-release.apk`. Артефакт с единственным APK (старые прогоны, мок self-теста) печатает только телефонную строку. Вызывающий обязан трактовать отсутствие digest'а как фатальное (fail-closed).
 
 Самопроверка: `scripts/ci/github-dispatch-selftest.sh` поднимает локальный мок `scripts/ci/mock-github-api.py` на `GH_API_BASE` и проверяет успех с артефактом (включая digest `GH_UNSIGNED_APK_SHA256`), реальный провал, queue-timeout с cancel, передачу `DISPATCH_INPUTS`, сбой скачивания артефакта (42), внешнюю отмену (43), ретрай dispatch после 503, недоступный API во время поллинга (42), расхождение тега (44) и `head_sha` (1) при `VERIFY_REF=1`, а также дефолтный путь без привязки (`VERIFY_REF` не задан → 0) и dry-run. Сеть не нужна.
 
@@ -120,7 +120,7 @@ changes --> create-release (только native)
 ```
 
 - `build-remote` — лёгкий диспетчер, только native: js-only тег вообще не обращается к GitHub. `DISPATCH_INPUTS={"mode":"native"}`, `ARTIFACTS="unsigned-apk=unsigned-apk"`, `VERIFY_REF=1`. GitHub теперь собирает только APK (его job `web` удалён); скачанный `unsigned-apk/` он перекладывает в Forgejo-артефакт (v3 — ограничение Forgejo-раннера). При `fallback=true` ничего не загружает — `android-package` соберёт локально. `if-no-files-found: error`: на успешном пути артефакт обязан быть, иначе падаем до digest-гейта. В группе `memory-heavy-jobs` не состоит.
-- `android-package` (native) — либо скачивает `unsigned-apk` и подписывает его, либо при fallback собирает и подписывает локально; результат — артефакт `release-assets`. Подпись удалённого APK предваряется digest-гейтом `expectedSha256` (см. «Привязка артефакта к коммиту»).
+- `android-package` (native) — либо скачивает `unsigned-apk` (два APK: телефон и TV) и подписывает оба, либо при fallback собирает и подписывает локально; результат — артефакт `release-assets` (два ZIP + `SHA256SUMS.txt`). Подпись удалённых APK предваряется digest-гейтом `expectedSha256`/`expectedTvSha256` (см. «Привязка артефакта к коммиту»).
 - `web-package` — всегда собирает `dist/` локально (`./actions/release-web`, `profile: constrained`), без артефакта из GitHub. `needs: [changes, android-package]` + skip-aware `if`: на native-теге job стартует только после успешной подписи APK, поэтому провал `android-package` не оставляет в реестре образ (включая мутабельный `latest`), не деплоит VPS и не прикрепляет web-zip. На js-only `android-package` пропущен (`skipped`), условие проходит, и web выходит как раньше. Далее — прежние шаги: сборка/пуш образа, деплой на VPS, zip и прикрепление к релизу в native-режиме.
 - `publish-release` — `needs: [create-release, android-package]`; скачивает `release-assets` и публикует в Forgejo, GitHub и Codeberg (без изменений).
 - `ota` — только js-only; остаётся локальным (см. ниже).
@@ -138,15 +138,15 @@ changes --> create-release (только native)
 
 ## Неподписанный APK и подпись
 
-GitHub не получает keystore. Его сборка идёт с `signing: none`: без `RELEASE_STORE_FILE` AGP подписывает release-APK debug-ключом (fallback в `android/app/build.gradle`), поэтому промежуточный APK может быть debug-signed и называться `app-prod-release.apk`. Артефакт всё равно называется `unsigned-apk` (контракт с Forgejo не меняется); гарантия подписи — не промежуточный файл, а гейт `APK_SIGNER_SHA256` после `zipalign + apksigner sign` на Forgejo, который заменяет существующие подписи.
+GitHub не получает keystore. Его сборка идёт с `signing: none`: без `RELEASE_STORE_FILE` AGP подписывает release-APK debug-ключом (fallback в `android/app/build.gradle`), поэтому промежуточные APK (`app-prod-release.apk`, `app-tv-release.apk`) могут быть debug-signed. Артефакт всё равно называется `unsigned-apk` (контракт с Forgejo не меняется); гарантия подписи — не промежуточный файл, а гейт `APK_SIGNER_SHA256` после `zipalign + apksigner sign` на Forgejo, который заменяет существующие подписи.
 
 Подпись выполняет Forgejo в `android-package` → `actions/sign-android`:
 
-1. «Verify unsigned APK digest» — пересчитывает sha256 файла и сверяет с `expectedSha256` (значение `GH_UNSIGNED_APK_SHA256` из dispatch'а); выполняется **до** восстановления keystore, поэтому при подмене артефакта секреты не касаются диска;
-2. `zipalign -f 4`;
-3. `apksigner sign` с `android/app/release.keystore` и `ANDROID_*` env;
-4. `apksigner verify --print-certs` — жёсткий гейт против `APK_SIGNER_SHA256` (один или несколько 64-hex digest'ов через запятую — задел на ротацию ключа);
-5. переименование в `Slovo.Propovedi v<версия>.apk`, zip `slovo-propovedi-v<версия>.zip` и `SHA256SUMS.txt` в `release-assets/`.
+1. «Verify unsigned APK digests» — пересчитывает sha256 каждого файла (телефон `app-prod-release.apk`, TV `app-tv-release.apk`) и сверяет с `expectedSha256`/`expectedTvSha256` (значения `GH_UNSIGNED_APK_SHA256`/`GH_UNSIGNED_TV_APK_SHA256` из dispatch'а); выполняется **до** восстановления keystore, поэтому при подмене артефакта секреты не касаются диска;
+2. `zipalign -f 4` для обоих APK;
+3. `apksigner sign` с `android/app/release.keystore` и `ANDROID_*` env (один ключ на оба приложения);
+4. `apksigner verify --print-certs` для каждого — жёсткий гейт против `APK_SIGNER_SHA256` (один или несколько 64-hex digest'ов через запятую — задел на ротацию ключа);
+5. переименование в `Slovo.Propovedi v<версия>.apk` / `Slovo.Propovedi TV v<версия>.apk`, zip `slovo-propovedi-v<версия>.zip` + `slovo-propovedi-tv-v<версия>.zip` и `SHA256SUMS.txt` (строка на каждый zip) в `release-assets/`.
 
 ### Привязка артефакта к коммиту (hash chain)
 
@@ -154,8 +154,8 @@ GitHub не получает keystore. Его сборка идёт с `signing:
 
 1. `verify_tag_ref` — тег на GitHub-зеркале резолвится ровно в `SHA` (иначе `44`, без fallback);
 2. poll run — `head_sha` запущенного run равен `SHA` (иначе `1`, без cancel);
-3. `GH_UNSIGNED_APK_SHA256` — digest скачанного артефакта (ровно один `*.apk`);
-4. `actions/sign-android` → `expectedSha256` — повторный sha256 перед восстановлением keystore; пустое/не-64-hex значение или расхождение — отказ.
+3. `GH_UNSIGNED_APK_SHA256` / `GH_UNSIGNED_TV_APK_SHA256` — digest'ы скачанных APK (телефон и TV);
+4. `actions/sign-android` → `expectedSha256`/`expectedTvSha256` — повторный sha256 перед восстановлением keystore; пустое/не-64-hex значение или расхождение — отказ.
 
 Цепочка ловит чужой или устаревший run, подмену файла при передаче и порчу архива, а также привязывает артефакт к коммиту. Она **не** защищает от полностью скомпрометированного GitHub-продюсера: атакующий, контролирующий сборку, посчитает честные digest'ы. Для web продюсер убран (сборка только на Forgejo); для APK split оставлен намеренно (разгрузка вычислений), остаточный риск принят и контролируется cert-pin гейтом `APK_SIGNER_SHA256`.
 

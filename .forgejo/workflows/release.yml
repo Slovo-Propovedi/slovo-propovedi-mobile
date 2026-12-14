@@ -405,6 +405,7 @@ jobs:
       fallback: ${{ steps.dispatch.outputs.fallback }}
       run_url: ${{ steps.dispatch.outputs.run_url }}
       apk_sha256: ${{ steps.dispatch.outputs.apk_sha256 }}
+      tv_apk_sha256: ${{ steps.dispatch.outputs.tv_apk_sha256 }}
 
     steps:
       - name: Checkout repository
@@ -443,9 +444,10 @@ jobs:
 
           # Printed by the dispatcher on the 0/1/42 paths (see its header).
           RUN_URL=$(printf '%s\n' "$OUTPUT" | sed -n 's/^GH_RUN_URL=//p' | tail -1)
-          # Emitted only on the dispatcher's success path. On fallback (42) this
-          # stays empty and branch A hard-fails downstream by design.
+          # Emitted only on the dispatcher's success path. On fallback (42) these
+          # stay empty and branch A hard-fails downstream by design.
           APK_SHA=$(printf '%s\n' "$OUTPUT" | sed -n 's/^GH_UNSIGNED_APK_SHA256=//p' | tail -1)
+          TV_APK_SHA=$(printf '%s\n' "$OUTPUT" | sed -n 's/^GH_UNSIGNED_TV_APK_SHA256=//p' | tail -1)
 
           # Exit 44 (mirror tag/ref does not resolve to SHA) intentionally falls
           # into the `*` branch: hard failure, never a local fallback.
@@ -465,6 +467,7 @@ jobs:
 
           echo "run_url=$RUN_URL" >> "$GITHUB_OUTPUT"
           echo "apk_sha256=$APK_SHA" >> "$GITHUB_OUTPUT"
+          echo "tv_apk_sha256=$TV_APK_SHA" >> "$GITHUB_OUTPUT"
 
       # Fallback builds produce their artifacts directly in the local jobs, so
       # nothing is uploaded here when fallback=true.
@@ -536,16 +539,18 @@ jobs:
           name: unsigned-apk
           path: unsigned-apk/
 
-      - name: Resolve unsigned APK path
+      - name: Resolve unsigned APK paths
         id: unsigned-apk
         if: env.REMOTE_OK == 'true'
         run: |
-          APK_PATH=$(find unsigned-apk -name "*.apk" -print -quit)
-          if [ -z "$APK_PATH" ]; then
-            echo "::error::No unsigned APK found in the downloaded artifact"
+          PHONE_APK=$(find unsigned-apk -name "app-prod-release.apk" -print -quit)
+          TV_APK=$(find unsigned-apk -name "app-tv-release.apk" -print -quit)
+          if [ -z "$PHONE_APK" ] || [ -z "$TV_APK" ]; then
+            echo "::error::Expected both app-prod-release.apk and app-tv-release.apk in the downloaded artifact (phone: '${PHONE_APK:-none}', TV: '${TV_APK:-none}')"
             exit 1
           fi
-          echo "path=$APK_PATH" >> "$GITHUB_OUTPUT"
+          echo "path=$PHONE_APK" >> "$GITHUB_OUTPUT"
+          echo "tv_path=$TV_APK" >> "$GITHUB_OUTPUT"
 
       - name: Sign APK
         id: sign-apk
@@ -554,9 +559,11 @@ jobs:
         with:
           version: ${{ steps.version.outputs.version }}
           unsignedApkPath: ${{ steps.unsigned-apk.outputs.path }}
+          unsignedTvApkPath: ${{ steps.unsigned-apk.outputs.tv_path }}
           # Branch A only: branch B builds locally from the trusted Forgejo
           # commit, so no GitHub digest exists or is needed.
           expectedSha256: ${{ needs.build-remote.outputs.apk_sha256 }}
+          expectedTvSha256: ${{ needs.build-remote.outputs.tv_apk_sha256 }}
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -1019,6 +1026,7 @@ jobs:
           }
 
           upload_asset "slovo-propovedi-v${VERSION}.zip" "release-assets/slovo-propovedi-v${VERSION}.zip" "application/zip"
+          upload_asset "slovo-propovedi-tv-v${VERSION}.zip" "release-assets/slovo-propovedi-tv-v${VERSION}.zip" "application/zip"
           upload_asset "SHA256SUMS.txt" "release-assets/SHA256SUMS.txt" "text/plain"
           upload_asset "slovo-propovedi-web-v${VERSION}.zip" "web-assets/slovo-propovedi-web-v${VERSION}.zip" "application/zip"
           summary_row "- Uploaded to the release: ✅ [$TAG](${{ github.server_url }}/${{ github.repository }}/releases/tag/$TAG)"
@@ -1044,6 +1052,8 @@ jobs:
           VERSION="${{ needs.create-release.outputs.version }}"
           ZIP_FILE="slovo-propovedi-v${VERSION}.zip"
           ZIP_PATH="release-assets/$ZIP_FILE"
+          TV_ZIP_FILE="slovo-propovedi-tv-v${VERSION}.zip"
+          TV_ZIP_PATH="release-assets/$TV_ZIP_FILE"
           if [ -z "${MIRROR_GITHUB_URL:-}" ] || [ -z "${MOBILE_REPOSITORY_NAME:-}" ]; then
             echo "::warning::MIRROR_GITHUB_URL / MOBILE_REPOSITORY_NAME org variables are not set - skipping GitHub mirror"
             summary_row "- GitHub mirror: ⚠️ skipped (MIRROR_GITHUB_URL / MOBILE_REPOSITORY_NAME not set)"
@@ -1133,6 +1143,24 @@ jobs:
             summary_row "- GitHub mirror: ⚠️ failed (checksum status $SUMS_UPLOAD_STATUS)"
           fi
 
+          # TV build rides alongside the phone zip (422 = already there).
+          TV_UPLOAD_STATUS=$(curl -s -o /tmp/gh-tv-upload.json -w "%{http_code}" -X POST \
+            -H "$AUTH_HEADER" -H "$ACCEPT_HEADER" -H "$API_VERSION_HEADER" \
+            -H "Content-Type: application/zip" \
+            --data-binary @"$TV_ZIP_PATH" \
+            "$UPLOAD_BASE/releases/$RELEASE_ID/assets?name=$TV_ZIP_FILE" || true)
+
+          if [ "$TV_UPLOAD_STATUS" = "201" ]; then
+            echo "Uploaded $TV_ZIP_FILE to GitHub release $RELEASE_ID"
+            summary_row "- GitHub mirror: ✅ TV asset uploaded"
+          elif [ "$TV_UPLOAD_STATUS" = "422" ]; then
+            echo "Asset $TV_ZIP_FILE already exists on GitHub release $RELEASE_ID - skipping"
+            summary_row "- GitHub mirror: ✅ TV asset already exists"
+          else
+            echo "::warning::GitHub mirror failed: TV asset upload returned status $TV_UPLOAD_STATUS - $(jq -r .message /tmp/gh-tv-upload.json 2>/dev/null || true)"
+            summary_row "- GitHub mirror: ⚠️ failed (TV asset status $TV_UPLOAD_STATUS)"
+          fi
+
           # Web bundle rides in the same mirror release (422 = already there).
           WEB_ZIP_FILE="slovo-propovedi-web-v${VERSION}.zip"
           WEB_UPLOAD_STATUS=$(curl -s -o /tmp/gh-web-upload.json -w "%{http_code}" -X POST \
@@ -1173,6 +1201,8 @@ jobs:
           VERSION="${{ needs.create-release.outputs.version }}"
           ZIP_FILE="slovo-propovedi-v${VERSION}.zip"
           ZIP_PATH="release-assets/$ZIP_FILE"
+          TV_ZIP_FILE="slovo-propovedi-tv-v${VERSION}.zip"
+          TV_ZIP_PATH="release-assets/$TV_ZIP_FILE"
           WEB_ZIP_FILE="slovo-propovedi-web-v${VERSION}.zip"
           WEB_ZIP_PATH="web-assets/$WEB_ZIP_FILE"
           if [ -z "${MIRROR_CODEBERG_URL:-}" ] || [ -z "${MOBILE_REPOSITORY_NAME:-}" ]; then
@@ -1210,6 +1240,7 @@ jobs:
             "$API_BASE/releases/tags/$TAG" || true)
 
           UPLOAD_ZIP=true
+          UPLOAD_TV=true
           UPLOAD_SUMS=true
           UPLOAD_WEB=true
 
@@ -1223,12 +1254,14 @@ jobs:
             # Forgejo does not reject duplicate attachment names, so the existing
             # assets are the dedup mechanism: upload only what is missing.
             ZIP_EXISTS=$(jq -r --arg n "$ZIP_FILE" '[.assets[]? | select(.name == $n)] | length > 0' /tmp/cb-release.json 2>/dev/null || echo false)
+            TV_EXISTS=$(jq -r --arg n "$TV_ZIP_FILE" '[.assets[]? | select(.name == $n)] | length > 0' /tmp/cb-release.json 2>/dev/null || echo false)
             SUMS_EXISTS=$(jq -r --arg n "SHA256SUMS.txt" '[.assets[]? | select(.name == $n)] | length > 0' /tmp/cb-release.json 2>/dev/null || echo false)
             WEB_EXISTS=$(jq -r --arg n "$WEB_ZIP_FILE" '[.assets[]? | select(.name == $n)] | length > 0' /tmp/cb-release.json 2>/dev/null || echo false)
             if [ "$ZIP_EXISTS" = "true" ]; then UPLOAD_ZIP=false; fi
+            if [ "$TV_EXISTS" = "true" ]; then UPLOAD_TV=false; fi
             if [ "$SUMS_EXISTS" = "true" ]; then UPLOAD_SUMS=false; fi
             if [ "$WEB_EXISTS" = "true" ]; then UPLOAD_WEB=false; fi
-            if [ "$UPLOAD_ZIP" = "false" ] && [ "$UPLOAD_SUMS" = "false" ] && [ "$UPLOAD_WEB" = "false" ]; then
+            if [ "$UPLOAD_ZIP" = "false" ] && [ "$UPLOAD_TV" = "false" ] && [ "$UPLOAD_SUMS" = "false" ] && [ "$UPLOAD_WEB" = "false" ]; then
               echo "Assets already attached to Codeberg release $TAG - skipping upload"
               summary_row "- Codeberg mirror: ✅ asset already attached"
               exit 0
@@ -1304,9 +1337,10 @@ jobs:
             CB_ASSETS=$(curl -s -H "$AUTH_HEADER" "$API_BASE/releases/$RELEASE_ID" | jq -r '.assets[]?.name' 2>/dev/null || true)
             has_asset() { printf '%s\n' "$CB_ASSETS" | grep -Fxq -- "$1"; }
             if has_asset "$ZIP_FILE"; then UPLOAD_ZIP=false; fi
+            if has_asset "$TV_ZIP_FILE"; then UPLOAD_TV=false; fi
             if has_asset "SHA256SUMS.txt"; then UPLOAD_SUMS=false; fi
             if has_asset "$WEB_ZIP_FILE"; then UPLOAD_WEB=false; fi
-            if [ "$UPLOAD_ZIP" = "false" ] && [ "$UPLOAD_SUMS" = "false" ] && [ "$UPLOAD_WEB" = "false" ]; then
+            if [ "$UPLOAD_ZIP" = "false" ] && [ "$UPLOAD_TV" = "false" ] && [ "$UPLOAD_SUMS" = "false" ] && [ "$UPLOAD_WEB" = "false" ]; then
               echo "Assets already attached to re-created Codeberg release $RELEASE_ID - skipping upload"
               summary_row "- Codeberg mirror: ✅ asset already attached"
               exit 0
@@ -1330,6 +1364,21 @@ jobs:
             else
               echo "::warning::Codeberg mirror failed: asset upload returned status $UPLOAD_STATUS - $(jq -r .message /tmp/cb-upload.json 2>/dev/null || true)"
               summary_row "- Codeberg mirror: ⚠️ failed (asset upload status $UPLOAD_STATUS)"
+            fi
+          fi
+
+          if [ "$UPLOAD_TV" = "true" ]; then
+            TV_UPLOAD_STATUS=$(curl -s -o /tmp/cb-tv-upload.json -w "%{http_code}" -X POST \
+              -H "$AUTH_HEADER" -H "Content-Type: application/zip" \
+              --data-binary @"$TV_ZIP_PATH" \
+              "$API_BASE/releases/$RELEASE_ID/assets?name=$TV_ZIP_FILE" || true)
+
+            if [ "$TV_UPLOAD_STATUS" = "201" ]; then
+              echo "Uploaded $TV_ZIP_FILE to Codeberg release $RELEASE_ID"
+              summary_row "- Codeberg mirror: ✅ TV asset uploaded"
+            else
+              echo "::warning::Codeberg mirror failed: TV asset upload returned status $TV_UPLOAD_STATUS - $(jq -r .message /tmp/cb-tv-upload.json 2>/dev/null || true)"
+              summary_row "- Codeberg mirror: ⚠️ failed (TV asset upload status $TV_UPLOAD_STATUS)"
             fi
           fi
 
