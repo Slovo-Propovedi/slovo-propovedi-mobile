@@ -1,7 +1,9 @@
-TV: D-pad exits an unopened list to header and tabs
-TV: list key hint sits atop the list under the header
-TV: remote MENU opens the focused row's menu
-TV: playlist shows cover, title, controls and rows; OK enters
-TV: key hint shows only while the unopened list is focused
-TV: Down from playlist hero controls focuses the list entry
-TV: playlist search gets first focus and shows a ring
+TV: closed list arrows exit to header/tabs
+TV: list hint sits under the header
+TV: MENU opens focused row menu
+TV: playlist rows render; OK enters
+TV: hint shows only on focused closed list
+TV: Down on hero controls focuses list
+TV: playlist search gets first focus+ring
+TV: row arrows reach dots; MENU opens playlist menu
+TV: menus focus first item, trap arrows, return focus

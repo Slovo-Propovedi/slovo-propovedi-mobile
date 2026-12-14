@@ -10,9 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - On Android TV, the remote MENU key now opens the context menu of the focused sermon row, matching touch long-press
+- On Android TV, the remote MENU key now opens the playlist menu on the playlist page when no sermon row is focused, and open menus focus their first item, keep D-pad arrows inside the item list and return focus to their trigger after closing
 
 ### Fixed
 
+- On Android TV, the ⋯ menu button of a playlist row is now reachable with D-pad arrows, list highlighting follows the focused stop, and the remote MENU key opens the focused row's menu
 - On Android TV, D-pad arrows now leave an unopened playlist/list container for the header islands and tab bar instead of being trapped in the list viewport, so the back button and top navigation are reachable before pressing OK
 - On Android TV, the list key hint now sits at the top of the list below the header chrome, above the list content, instead of at the bottom
 - On Android TV, the playlist screen now renders its cover, title, controls and sermon rows again, and pressing OK on the list enters it instead of doing nothing
