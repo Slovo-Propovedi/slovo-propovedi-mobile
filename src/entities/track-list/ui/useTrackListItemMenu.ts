@@ -1,6 +1,8 @@
 import { type MouseEvent, type Ref, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { type ViewInstance } from 'react-native'
 import { useHasFinePointer } from 'shared/lib/hooks/useHasFinePointer'
+import { type ListFocusGate } from 'shared/lib/list-navigation'
+import { useTVMenuKey } from 'shared/lib/tv'
 import { type AnchorRect } from 'shared/ui/menu'
 import { type PressableButtonProps } from 'shared/ui/pressable-button'
 import { type TrackListMenuControls } from './types'
@@ -27,14 +29,17 @@ const assignFocusRef = (ref: Ref<ViewInstance> | undefined, node: null | ViewIns
 export const useTrackListItemMenu = ({
   audioUrl,
   bindMenuOpener,
-  focusRef,
+  listFocus,
   onPress,
   toggleCache,
 }: {
   audioUrl?: string
   bindMenuOpener?: (controls: TrackListMenuControls) => void
-  /** Extra ref the list-focus wiring runs against the ⋯ trigger (web rove follow). */
-  focusRef?: Ref<ViewInstance>
+  /**
+   * Opt-in keyboard/D-pad focus gate: its menuRef is the ⋯ trigger ref the list
+   * rove follows, and its highlight marks the row that owns the remote MENU key.
+   */
+  listFocus?: ListFocusGate
   onPress: () => void
   toggleCache: () => Promise<void>
 }): TrackListItemMenu => {
@@ -48,9 +53,9 @@ export const useTrackListItemMenu = ({
   const menuTriggerRef = useMemo<Ref<ViewInstance>>(
     () => (node: null | ViewInstance) => {
       dotsButtonRef.current = node
-      assignFocusRef(focusRef, node)
+      assignFocusRef(listFocus?.menuRef, node)
     },
-    [focusRef],
+    [listFocus?.menuRef],
   )
 
   // The menu renders in a viewport-fixed Modal portal, so the anchor must be
@@ -79,6 +84,10 @@ export const useTrackListItemMenu = ({
     if (isMenuOpen) closeMenu()
     else openMenu()
   }
+
+  // The remote MENU key opens the same dropdown as touch long-press, but only
+  // while this row is the focused D-pad element of an entered list.
+  useTVMenuKey(listFocus?.highlighted === true, handleToggleMenu)
 
   // Desktop web: right-click opens the menu; suppress the native browser menu.
   const handleContextMenu = (event: MouseEvent) => {

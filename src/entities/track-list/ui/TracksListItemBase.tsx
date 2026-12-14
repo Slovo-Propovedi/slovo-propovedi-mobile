@@ -52,7 +52,7 @@ export const TracksListItemBase = ({
   } = useTrackListItemMenu({
     audioUrl,
     bindMenuOpener,
-    focusRef: listFocus?.menuRef,
+    listFocus,
     onPress,
     toggleCache: cacheState.toggleCache,
   })

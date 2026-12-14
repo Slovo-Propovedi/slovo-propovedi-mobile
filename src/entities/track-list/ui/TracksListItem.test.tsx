@@ -20,6 +20,13 @@ jest.mock('shared/lib/hooks/useHasFinePointer', () => ({
   useHasFinePointer: () => mockHasFinePointer,
 }))
 
+// The TV remote key arrives through the native TV event emitter; mock the hook
+// so tests can drive the remote MENU event directly.
+jest.mock('react-native/Libraries/Components/TV/useTVEventHandler', () => ({
+  __esModule: true,
+  default: jest.fn(),
+}))
+
 const createCacheState = (overrides: Partial<TrackCacheState> = {}): TrackCacheState => ({
   isCached: false,
   isCacheDisabled: false,
@@ -136,6 +143,27 @@ const renderItem = async (props?: Partial<React.ComponentProps<typeof TracksList
   renderWithProviders(
     <TracksListItem {...defaultProps} cacheState={createCacheState()} {...props} />,
   )
+
+interface TVRemoteEventLike {
+  eventKeyAction?: number
+  eventType: string
+}
+
+// Android encodes a remote key press as an Android KeyEvent action: ACTION_UP = 1.
+const TV_KEY_ACTION_UP = 1
+const fireTVMenuKey = async () => {
+  const handler = (
+    jest.requireMock('react-native/Libraries/Components/TV/useTVEventHandler') as {
+      default: jest.Mock<void, [(event: TVRemoteEventLike) => void]>
+    }
+  ).default.mock.calls.at(-1)?.[0]
+
+  if (!handler) throw new Error('useTVEventHandler was not called')
+
+  await act(async () => {
+    handler({ eventKeyAction: TV_KEY_ACTION_UP, eventType: 'menu' })
+  })
+}
 
 describe('<TracksListItem>', () => {
   beforeEach(() => {
@@ -459,6 +487,43 @@ describe('<TracksListItem>', () => {
       await waitFor(() => {
         expect(screen.getByTestId(CONTEXT_MENU_TEST_ID)).toBeTruthy()
       })
+    })
+  })
+
+  describe('TV remote MENU key', () => {
+    test('opens the context menu on the D-pad-focused row', async () => {
+      jest.replaceProperty(Platform, 'OS', 'android')
+      await renderItem({
+        audioUrl: AUDIO_URL,
+        listFocus: { highlighted: true, native: { focusable: true }, tabIndex: -1 },
+      })
+
+      expect(screen.queryByTestId(CONTEXT_MENU_TEST_ID)).toBeNull()
+
+      await fireTVMenuKey()
+
+      await waitFor(() => expect(screen.getByTestId(CONTEXT_MENU_TEST_ID)).toBeTruthy())
+    })
+
+    test('ignores MENU when the row is not the focused one', async () => {
+      jest.replaceProperty(Platform, 'OS', 'android')
+      await renderItem({
+        audioUrl: AUDIO_URL,
+        listFocus: { highlighted: false, native: { focusable: true }, tabIndex: -1 },
+      })
+
+      await fireTVMenuKey()
+
+      expect(screen.queryByTestId(CONTEXT_MENU_TEST_ID)).toBeNull()
+    })
+
+    test('ignores MENU on a row without a list focus gate', async () => {
+      jest.replaceProperty(Platform, 'OS', 'android')
+      await renderItem({ audioUrl: AUDIO_URL })
+
+      await fireTVMenuKey()
+
+      expect(screen.queryByTestId(CONTEXT_MENU_TEST_ID)).toBeNull()
     })
   })
 

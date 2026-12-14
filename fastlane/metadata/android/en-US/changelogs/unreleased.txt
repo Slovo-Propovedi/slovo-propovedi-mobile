@@ -1,2 +1,3 @@
 TV: D-pad arrows now leave an unopened list for the header controls and tab bar
 TV: the list key hint now sits at the top of the list, below the header chrome
+TV: the remote MENU key now opens the sermon menu on the focused row

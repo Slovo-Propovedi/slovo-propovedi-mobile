@@ -63,14 +63,14 @@
 
 Строка принимает необязательный проп `listFocus?: ListFocusGate` (`shared/lib/list-navigation`) и ничего не решает про фокус сама — это контракт между списком и строкой:
 
-- `highlighted` — строка является roved-элементом и ввод идёт с клавиатуры/D-pad (на web клик мышью тинт не рисует): рисуется подсветка `itemContainerFocused` (`theme.primary` со слабой альфой; у `ListItemBase` — `focused`).
+- `highlighted` — строка является roved-элементом и ввод идёт с клавиатуры/D-pad (на web клик мышью тинт не рисует): рисуется подсветка `itemContainerFocused` (`theme.primary` со слабой альфой; у `ListItemBase` — `focused`). На Android D-pad это же флаг даёт строке право на клавишу `MENU` пульта: `useTVMenuKey` (`shared/lib/tv`) в `useTrackListItemMenu` открывает её контекст-меню тем же хендлером, что и долгое нажатие (см. [tv-navigation.md](./tv-navigation.md) → «Android D-pad и TV»).
 - `tabIndex` / `menuTabIndex` — roving tab-stop строки и её «⋯»; только roved-элемент имеет `0`, остальные `-1`. Списки передают `menuTabIndex` отдельно, потому что меню — самостоятельный стоп ленты.
 - `rowRef` / `menuRef` — web: DOM-узлы для реального `.focus()` вслед за rove.
 - `native` — Android D-pad: `focusable` (включён только после входа в список), `hasTVPreferredFocus` (одноразовый запрос входа) и `onFocus` (запись фактического ordinal).
 - `nativeMenu` — то же для «⋯», со своим `onFocus`.
 - `onFocus`/`onBlur` — модельные колбэки строки.
 
-`undefined` вместо гейта означает «платформенный дефолт»: на iOS гейт не создаётся вовсе, на нативе без D-pad-гейта строка не получает focus-пропов. Строка не импортирует модель списка и не знает про TV/клавиатуру — гейт ей передаёт обёртка (`PlaylistTrackItem` через `PlaylistRowFocusContext`, `PlaylistInlineRow`, `ListItemBase`). Полный контракт и платформенные гейты — [tv-navigation.md](./tv-navigation.md).
+`undefined` вместо гейта означает «платформенный дефолт»: на iOS гейт не создаётся вовсе, на нативе без D-pad-гейта строка не получает focus-пропов. Строка не импортирует модель списка — гейт ей передаёт обёртка (`PlaylistTrackItem` через `PlaylistRowFocusContext`, `PlaylistInlineRow`, `ListItemBase`); клавишу `MENU` пульта строка слушает сама через `highlighted` и общий TV-хук. Полный контракт и платформенные гейты — [tv-navigation.md](./tv-navigation.md).
 
 ### FSD-правило
 

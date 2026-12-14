@@ -1,7 +1,8 @@
 import { useAtom } from '@reatom/npm-react'
 import { useCallback, useEffect, useRef } from 'react'
-import { Platform, type TVRemoteEvent, useTVEventHandler } from 'react-native'
+import { Platform, type TVRemoteEvent } from 'react-native'
 import { isPlayerExpandedAtom } from 'entities/player'
+import { useTVKeyEvents } from 'shared/lib/tv'
 import { type SeekDirection } from './keyboardTargetGuards'
 
 const KEY_ACTION_DOWN = 0
@@ -16,11 +17,6 @@ const DIRECTIONS_BY_EVENT_TYPE: Record<string, SeekDirection> = {
 }
 
 const LONG_PRESS_EVENT_TYPES = new Set(['longLeft', 'longRight'])
-
-// react-native-web ships no TV event emitter; there the subscription is a no-op.
-// The identity is fixed per bundle, so hook order stays stable.
-const useTVKeyEvents: typeof useTVEventHandler =
-  typeof useTVEventHandler === 'function' ? useTVEventHandler : () => {}
 
 interface ArrowSeekParams {
   enabled: boolean

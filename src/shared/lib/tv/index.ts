@@ -3,3 +3,5 @@
 // D-pad focus engine (phones, tablets and TVs).
 export { isDpadNavigationPlatform } from './isDpadNavigationPlatform'
 export { isTVPlatform } from './isTVPlatform'
+export { useTVKeyEvents } from './useTVKeyEvents'
+export { useTVMenuKey } from './useTVMenuKey'
