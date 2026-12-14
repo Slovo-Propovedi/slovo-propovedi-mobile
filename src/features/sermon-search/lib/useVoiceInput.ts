@@ -4,6 +4,7 @@ import { reportError } from 'shared/model/error-dialog'
 import { showInfo } from 'shared/model/info-dialog'
 import { recognizeAndroidSpeech } from './androidVoiceInput'
 import { useWebVoiceSession } from './useWebVoiceSession'
+import { checkVoiceInputAvailable } from './voiceInputAvailability'
 import { isVoiceInputAvailable } from './webSpeechRecognition'
 import { VOICE_ERROR } from './webVoiceSession'
 
@@ -23,9 +24,11 @@ interface VoiceInput {
  * IOS has no implementation yet: pressing the always-visible mic reports the feature as unavailable.
  * The web recognizer is owned by this hook: starting again replaces the live
  * session, and `stopListening` aborts it on blur, clear, close and unmount.
- * `isUnavailable` starts true where no recognizer exists and flips on only when
- * the recognizer itself refuses at runtime, after a real attempt (browser
- * without a speech backend, or a denied/missing speech service); the mic stays
+ * `isUnavailable` starts true where no recognizer exists synchronously (iOS,
+ * browser without the constructor) and is refined by the session availability
+ * probe: Android asks the native module whether the system recognizer activity
+ * exists, so a TV without one is muted before the tap. On web the recognizer's
+ * runtime refusal still flips the flag after a real attempt; the muted mic stays
  * tappable and explains itself through the info dialog.
  * Every failure is soft: the recognizer reports through `reportError` and never throws into the UI.
  * @param root0 - Hook options.
@@ -38,8 +41,8 @@ export const useVoiceInput = ({
   onTranscript: (text: string) => void
 }): VoiceInput => {
   const [isListening, setIsListening] = useState(false)
-  // Platforms without a recognizer (iOS, browsers without the constructor)
-  // still render the mic, but it starts in the unavailable state.
+  // Web and iOS answer synchronously; Android starts optimistic because the
+  // recognizer is an activity whose presence is only knowable asynchronously.
   const [isUnavailable, setIsUnavailable] = useState(!isVoiceInputAvailable())
   const { start: startWeb, stop: stopWeb } = useWebVoiceSession({
     onListeningChange: setIsListening,
@@ -49,6 +52,20 @@ export const useVoiceInput = ({
       showInfo(VOICE_UNAVAILABLE)
     },
   })
+
+  // The probe resolves within a native round-trip at mount, well before the user
+  // can reach the field: the mic stays enabled until the answer flips it.
+  useEffect(() => {
+    let isActive = true
+
+    void checkVoiceInputAvailable().then(available => {
+      if (isActive) setIsUnavailable(!available)
+    })
+
+    return () => {
+      isActive = false
+    }
+  }, [])
 
   const startAndroid = useCallback(async () => {
     setIsListening(true)

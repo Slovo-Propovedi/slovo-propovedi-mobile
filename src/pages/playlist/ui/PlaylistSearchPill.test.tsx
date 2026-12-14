@@ -1,8 +1,11 @@
 import { createCtx } from '@reatom/framework'
 import { act, fireEvent, waitFor } from '@testing-library/react-native'
+import * as IntentLauncher from 'expo-intent-launcher'
 import { type ReactNode } from 'react'
-import { StyleSheet, TextInput } from 'react-native'
+import { Platform, StyleSheet, TextInput } from 'react-native'
 import { renderWithProviders } from 'shared/mocks'
+import { reportError } from 'shared/model/error-dialog'
+import { showInfo } from 'shared/model/info-dialog'
 import { getEffectiveKeyboardLift } from 'shared/ui/layout'
 import { DarkTheme, LightTheme } from 'shared/ui/theme'
 import { dismissSearchField } from '../lib/dismissSearchField'
@@ -12,18 +15,39 @@ import { PlaylistSearchPill } from './PlaylistSearchPill'
 
 jest.mock('../lib/dismissSearchField', () => ({ dismissSearchField: jest.fn() }))
 
+const mockCheckVoiceInputAvailable = jest.fn()
+let mockVoiceUnavailable = false
+let mockUseRealVoiceInput = false
+const mockVoiceStartListening = jest.fn()
+
+jest.mock('features/sermon-search/lib/voiceInputAvailability', () => {
+  const actual = jest.requireActual('features/sermon-search/lib/voiceInputAvailability')
+
+  return { ...actual, checkVoiceInputAvailable: () => mockCheckVoiceInputAvailable() }
+})
+
+jest.mock('shared/model/info-dialog', () => ({ showInfo: jest.fn() }))
+jest.mock('shared/model/error-dialog', () => ({ reportError: jest.fn() }))
+
+jest.mock('expo-intent-launcher', () => ({
+  ResultCode: { Success: 0 },
+  startActivityAsync: jest.fn(),
+}))
+
 jest.mock('features/sermon-search', () => {
   const actual = jest.requireActual('features/sermon-search')
 
   return {
     ...actual,
     useVoiceInput: (options: { onTranscript: (text: string) => void }) => {
+      if (mockUseRealVoiceInput) return actual.useVoiceInput(options)
+
       mockVoiceOnTranscript = options.onTranscript
 
       return {
         isListening: false,
-        isUnavailable: false,
-        startListening: jest.fn(),
+        isUnavailable: mockVoiceUnavailable,
+        startListening: mockVoiceStartListening,
         stopListening: jest.fn(),
       }
     },
@@ -62,7 +86,14 @@ const PLACEHOLDER = 'Поиск'
 const SEARCH_LABEL = 'Поиск в плейлисте'
 const CLEAR_LABEL = 'Очистить'
 const MIC_LABEL = 'Голосовой ввод'
+const VOICE_UNAVAILABLE_MESSAGE = 'Голосовой ввод недоступен на этом устройстве'
 const SEARCH_ICON = 'search'
+
+const mockedShowInfo = showInfo as jest.MockedFunction<typeof showInfo>
+const mockedReportError = reportError as jest.MockedFunction<typeof reportError>
+const mockedStartActivityAsync = IntentLauncher.startActivityAsync as jest.MockedFunction<
+  typeof IntentLauncher.startActivityAsync
+>
 
 const mockIconProps = jest.fn()
 
@@ -94,6 +125,14 @@ describe('<PlaylistSearchPill>', () => {
     mockIconProps.mockClear()
     mockDismissSearchField.mockClear()
     mockVoiceOnTranscript = undefined
+    mockVoiceUnavailable = false
+    mockUseRealVoiceInput = false
+    mockVoiceStartListening.mockClear()
+    mockCheckVoiceInputAvailable.mockReset()
+    mockCheckVoiceInputAvailable.mockResolvedValue(true)
+    mockedShowInfo.mockClear()
+    mockedReportError.mockClear()
+    mockedStartActivityAsync.mockClear()
     mockUseTheme.mockReturnValue({ currentTheme: DarkTheme, isLight: false })
   })
 
@@ -278,6 +317,43 @@ describe('<PlaylistSearchPill>', () => {
     expect(ctx.get(playlistSearchQueryAtom)).toBe('вера')
     expect(ctx.get(playlistSearchFieldFocusedAtom)).toBe(false)
     expect(mockDismissSearchField).toHaveBeenCalled()
+  })
+
+  test('an unavailable mic stays reachable and explains itself instead of starting voice input', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    try {
+      mockUseRealVoiceInput = true
+      mockCheckVoiceInputAvailable.mockResolvedValue(false)
+      const { getByLabelText } = await renderWithProviders(<PlaylistSearchPill isVisible />)
+      await act(async () => {
+        await Promise.resolve()
+      })
+      const mic = getByLabelText(MIC_LABEL)
+
+      expect(mic).toBeDisabled()
+
+      await act(async () => {
+        fireEvent.press(mic)
+      })
+
+      expect(mockedShowInfo).toHaveBeenCalledWith(VOICE_UNAVAILABLE_MESSAGE)
+      expect(mockedStartActivityAsync).not.toHaveBeenCalled()
+      expect(mockedReportError).not.toHaveBeenCalled()
+    } finally {
+      restorePlatform.restore()
+    }
+  })
+
+  test('keeps an unavailable stub mic tappable so its explanation stays reachable', async () => {
+    mockVoiceUnavailable = true
+    const { getByLabelText } = await renderWithProviders(<PlaylistSearchPill isVisible />)
+    const mic = getByLabelText(MIC_LABEL)
+
+    expect(mic).toBeDisabled()
+
+    await fireEvent.press(mic)
+
+    expect(mockVoiceStartListening).toHaveBeenCalledTimes(1)
   })
 
   test('focusing a populated field selects all text and a selection change frees the caret', async () => {

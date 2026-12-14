@@ -50,7 +50,7 @@ export const PATCH_PROBES = {
   },
   'expo-intent-launcher': {
     files: [EXPO_INTENT_LAUNCHER_MODULE_PATH],
-    requiredSignatures: ['toJSSafeBundle', 'toJSSafeValue'],
+    requiredSignatures: ['toJSSafeBundle', 'toJSSafeValue', 'isActivityAvailable'],
     requiresSourceBuild: true,
   },
   'react-native-draggable-flatlist': {

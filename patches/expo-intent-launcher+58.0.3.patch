@@ -1,8 +1,27 @@
 diff --git a/node_modules/expo-intent-launcher/android/src/main/java/expo/modules/intentlauncher/IntentLauncherModule.kt b/node_modules/expo-intent-launcher/android/src/main/java/expo/modules/intentlauncher/IntentLauncherModule.kt
-index 2a85454..8f714dd 100644
+index 2a85454..43c8189 100644
 --- a/node_modules/expo-intent-launcher/android/src/main/java/expo/modules/intentlauncher/IntentLauncherModule.kt
 +++ b/node_modules/expo-intent-launcher/android/src/main/java/expo/modules/intentlauncher/IntentLauncherModule.kt
-@@ -138,7 +138,7 @@ class IntentLauncherModule : Module() {
+@@ -93,6 +93,18 @@ class IntentLauncherModule : Module() {
+       }
+     }
+ 
++    // PATCH(patch-package): exposes intent availability so JS can degrade the
++    // voice-search mic before launching a recognizer that does not exist on the
++    // device. Android 11+ package visibility requires the caller to declare the
++    // action in <queries> (plugins/speech-queries.ts); a hidden handler resolves
++    // to null, exactly like a missing one.
++    AsyncFunction("isActivityAvailable") { activityAction: String ->
++      context.packageManager.resolveActivity(
++        Intent(activityAction),
++        PackageManager.MATCH_DEFAULT_ONLY
++      ) != null
++    }
++
+     Function("openApplication") { packageName: String ->
+       val launchIntent = context.packageManager.getLaunchIntentForPackage(packageName)
+         ?: throw PackageNotFoundException(packageName)
+@@ -138,7 +150,7 @@ class IntentLauncherModule : Module() {
          putInt("resultCode", payload.resultCode)
          if (payload.data != null) {
            payload.data?.let { putString(ATTR_DATA, it.toString()) }
@@ -11,7 +30,7 @@ index 2a85454..8f714dd 100644
          }
        }
  
-@@ -149,3 +149,47 @@ class IntentLauncherModule : Module() {
+@@ -149,3 +161,47 @@ class IntentLauncherModule : Module() {
  }
  
  private fun Map<String, Any>.toBundle(): Bundle = bundleOf(*this.toList().toTypedArray())

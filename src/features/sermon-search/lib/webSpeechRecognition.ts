@@ -54,11 +54,13 @@ export const getWebSpeechRecognitionCtor = (): null | WebSpeechRecognitionCtor =
 }
 
 /**
- * Whether voice search can run on the current platform.
- * Web uses the Web Speech API; Android uses the system recognizer intent.
- * IOS is not wired this round.
+ * Whether voice search can possibly run on the current platform: the
+ * synchronous baseline for web (Web Speech API constructor) and iOS (no
+ * implementation). Android answers optimistically: the presence of the system
+ * recognizer is probed asynchronously by `checkVoiceInputAvailable`
+ * (`voiceInputAvailability.ts`), because it is only knowable natively.
  * @param platform - Platform to check; defaults to the running one.
- * @returns True when the mic affordance should be shown.
+ * @returns True when the mic affordance may start a recognition session.
  */
 export const isVoiceInputAvailable = (platform = Platform.OS): boolean => {
   if (platform === 'web') return getWebSpeechRecognitionCtor() !== null

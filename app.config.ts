@@ -2,6 +2,7 @@ import { type ConfigContext, type ExpoConfig } from 'expo/config'
 import { type ConfigPlugin } from 'expo/config-plugins'
 import { OTA_CONFIG } from './ota.config.ts'
 import pkg from './package.json'
+import { withSpeechQueries } from './plugins/speech-queries.ts'
 import { withTvLauncher } from './plugins/tv-launcher.ts'
 import { withAndroidBuildMaintenance } from './plugins/withAndroidBuildMaintenance.ts'
 import { withAndroidFlavors } from './plugins/withAndroidFlavors.ts'
@@ -103,6 +104,7 @@ export default ({ config }: ConfigContext): AppConfig => ({
     withMavenCentralMirror,
     withDebugKeystore,
     withReleaseSigning,
+    withSpeechQueries,
     withTvLauncher,
   ],
   ...OTA_CONFIG,

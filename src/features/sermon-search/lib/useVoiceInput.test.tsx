@@ -8,6 +8,16 @@ import { type WebSpeechResult, type WebSpeechResultEvent } from './webSpeechReco
 jest.mock('shared/model/error-dialog', () => ({ reportError: jest.fn() }))
 jest.mock('shared/model/info-dialog', () => ({ showInfo: jest.fn() }))
 
+const mockCheckVoiceInputAvailable = jest.fn()
+const mockRecognizeAndroidSpeech = jest.fn()
+
+jest.mock('./voiceInputAvailability', () => ({
+  checkVoiceInputAvailable: () => mockCheckVoiceInputAvailable(),
+}))
+jest.mock('./androidVoiceInput', () => ({
+  recognizeAndroidSpeech: () => mockRecognizeAndroidSpeech(),
+}))
+
 const VOICE_UNAVAILABLE = 'Голосовой ввод недоступен на этом устройстве'
 const mockedReportError = reportError as jest.MockedFunction<typeof reportError>
 const mockedShowInfo = showInfo as jest.MockedFunction<typeof showInfo>
@@ -83,6 +93,7 @@ describe('useVoiceInput (web)', () => {
     fakeRecognitionInstances.length = 0
     mockedReportError.mockClear()
     mockedShowInfo.mockClear()
+    mockCheckVoiceInputAvailable.mockResolvedValue(true)
     restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
   })
 
@@ -370,6 +381,7 @@ describe('useVoiceInput (web)', () => {
   })
 
   test('shows the info dialog when the browser has no recognizer', async () => {
+    mockCheckVoiceInputAvailable.mockResolvedValue(false)
     const { restoreWindow, result } = await renderWebVoiceInput({ withApi: false })
 
     try {
@@ -416,6 +428,7 @@ describe('useVoiceInput (web)', () => {
 
 describe('useVoiceInput (unsupported platform)', () => {
   test('starts as unavailable on iOS, where no recognizer is wired', async () => {
+    mockCheckVoiceInputAvailable.mockResolvedValue(false)
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'ios')
 
     try {
@@ -425,5 +438,67 @@ describe('useVoiceInput (unsupported platform)', () => {
     } finally {
       restorePlatform.restore()
     }
+  })
+})
+
+describe('useVoiceInput (Android probe)', () => {
+  let restorePlatform: { restore: () => void }
+
+  beforeEach(() => {
+    mockedReportError.mockClear()
+    mockedShowInfo.mockClear()
+    mockRecognizeAndroidSpeech.mockReset()
+    mockCheckVoiceInputAvailable.mockReset()
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+  })
+
+  afterEach(() => {
+    restorePlatform.restore()
+  })
+
+  const renderAndroidVoiceInput = async () => {
+    const onTranscript = jest.fn()
+    const hook = await renderHook(() => useVoiceInput({ onTranscript }))
+
+    return { ...hook, onTranscript }
+  }
+
+  test('keeps the mic enabled while the availability probe is pending', async () => {
+    mockCheckVoiceInputAvailable.mockReturnValue(new Promise(() => {}))
+    const { result } = await renderAndroidVoiceInput()
+
+    expect(result.current.isUnavailable).toBe(false)
+  })
+
+  test('starts the system recognizer when the probe reports one', async () => {
+    mockCheckVoiceInputAvailable.mockResolvedValue(true)
+    mockRecognizeAndroidSpeech.mockResolvedValue('слово')
+    const { onTranscript, result } = await renderAndroidVoiceInput()
+
+    await act(async () => {
+      result.current.startListening()
+    })
+
+    expect(mockRecognizeAndroidSpeech).toHaveBeenCalledTimes(1)
+    expect(onTranscript).toHaveBeenCalledWith('слово')
+    expect(mockedShowInfo).not.toHaveBeenCalled()
+  })
+
+  test('explains unavailability without starting voice input when the probe reports none', async () => {
+    mockCheckVoiceInputAvailable.mockResolvedValue(false)
+    const { result } = await renderAndroidVoiceInput()
+
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(result.current.isUnavailable).toBe(true)
+
+    await act(async () => {
+      result.current.startListening()
+    })
+
+    expect(mockRecognizeAndroidSpeech).not.toHaveBeenCalled()
+    expect(mockedShowInfo).toHaveBeenCalledWith(VOICE_UNAVAILABLE)
+    expect(mockedReportError).not.toHaveBeenCalled()
   })
 })

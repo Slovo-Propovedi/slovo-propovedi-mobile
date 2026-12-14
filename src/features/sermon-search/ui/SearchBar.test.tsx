@@ -4,9 +4,11 @@ import { Keyboard, Platform, StyleSheet, TextInput } from 'react-native'
 import { sermonsMocks } from 'shared/api/generated'
 import { createKeyDownEvent, installFakeDom } from 'shared/lib/testing'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
+import { reportError } from 'shared/model/error-dialog'
 import { showInfo } from 'shared/model/info-dialog'
 import { setBarCollapsed } from 'shared/ui/layout'
 import { FONT_SIZES, INDENTS } from 'shared/ui/theme'
+import { checkVoiceInputAvailable } from '../lib/voiceInputAvailability'
 import {
   isSearchOpenAtom,
   searchInputRequestAtom,
@@ -50,12 +52,30 @@ jest.mock('expo-intent-launcher', () => ({
   startActivityAsync: jest.fn(),
 }))
 
+jest.mock('shared/model/error-dialog', () => ({ reportError: jest.fn() }))
+
+const mockRecognizeAndroidSpeech = jest.fn()
+
+jest.mock('../lib/androidVoiceInput', () => ({
+  recognizeAndroidSpeech: () => mockRecognizeAndroidSpeech(),
+}))
+
 jest.mock('shared/model/info-dialog', () => ({ showInfo: jest.fn() }))
+
+jest.mock('../lib/voiceInputAvailability', () => {
+  const actual = jest.requireActual('../lib/voiceInputAvailability')
+
+  return { ...actual, checkVoiceInputAvailable: jest.fn(() => Promise.resolve(true)) }
+})
 
 const CLEAR_LABEL = 'Очистить'
 const MIC_LABEL = 'Голосовой ввод'
 const VOICE_UNAVAILABLE_MESSAGE = 'Голосовой ввод недоступен на этом устройстве'
 const mockedShowInfo = showInfo as jest.MockedFunction<typeof showInfo>
+const mockedReportError = reportError as jest.MockedFunction<typeof reportError>
+const mockedCheckVoiceInputAvailable = checkVoiceInputAvailable as jest.MockedFunction<
+  typeof checkVoiceInputAvailable
+>
 const mockedStartActivityAsync = IntentLauncher.startActivityAsync as jest.MockedFunction<
   typeof IntentLauncher.startActivityAsync
 >
@@ -752,8 +772,55 @@ class WebSpeechRecognitionStub {
 describe('<SearchBar> voice input availability', () => {
   beforeEach(() => {
     mockedShowInfo.mockClear()
+    mockedReportError.mockClear()
     mockedStartActivityAsync.mockClear()
+    mockedCheckVoiceInputAvailable.mockReset()
+    mockedCheckVoiceInputAvailable.mockResolvedValue(true)
     speechInstances.length = 0
+  })
+
+  test('marks the mic unavailable and explains itself when the Android probe finds no recognizer', async () => {
+    const dom = installFakeDom()
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    try {
+      mockedCheckVoiceInputAvailable.mockResolvedValue(false)
+      const { getByLabelText } = await renderWithProviders(<SearchBar />)
+      await flushAnimationFrame()
+      const mic = getByLabelText(MIC_LABEL)
+
+      expect(mic).toBeDisabled()
+
+      await fireEvent.press(mic)
+
+      expect(mockedShowInfo).toHaveBeenCalledWith(VOICE_UNAVAILABLE_MESSAGE)
+      expect(mockedStartActivityAsync).not.toHaveBeenCalled()
+      expect(mockedReportError).not.toHaveBeenCalled()
+    } finally {
+      restorePlatform.restore()
+      dom.restore()
+    }
+  })
+
+  test('keeps the mic active and starts the Android recognizer when the probe finds one', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    try {
+      mockRecognizeAndroidSpeech.mockResolvedValue(undefined)
+      const { getByLabelText } = await renderWithProviders(<SearchBar />)
+      await flushAnimationFrame()
+      const mic = getByLabelText(MIC_LABEL)
+
+      expect(mic).not.toBeDisabled()
+
+      await act(async () => {
+        fireEvent.press(mic)
+      })
+
+      expect(mockRecognizeAndroidSpeech).toHaveBeenCalledTimes(1)
+      expect(mockedShowInfo).not.toHaveBeenCalled()
+      expect(mockedReportError).not.toHaveBeenCalled()
+    } finally {
+      restorePlatform.restore()
+    }
   })
 
   test('renders the mic while the query is empty on web without the Speech Recognition API', async () => {

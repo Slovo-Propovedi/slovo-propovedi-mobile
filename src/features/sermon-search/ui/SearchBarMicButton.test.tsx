@@ -50,6 +50,18 @@ describe('<SearchBarMicButton>', () => {
     expect(getMicGlyphColor()).toBe('#666')
   })
 
+  test('exposes the unavailable mic as inactive to assistive tech', async () => {
+    await renderMicButton({ isUnavailable: true })
+
+    expect(screen.getByLabelText(MIC_LABEL)).toBeDisabled()
+  })
+
+  test('leaves the available mic active for assistive tech', async () => {
+    await renderMicButton()
+
+    expect(screen.getByLabelText(MIC_LABEL)).not.toBeDisabled()
+  })
+
   test('keeps the primary tint while listening even when unavailable', async () => {
     await renderMicButton({ isListening: true, isUnavailable: true })
 

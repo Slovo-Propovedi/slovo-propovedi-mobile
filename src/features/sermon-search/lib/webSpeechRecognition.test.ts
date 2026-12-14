@@ -93,7 +93,7 @@ describe('isVoiceInputAvailable', () => {
     }
   })
 
-  test('keeps the Android system recognizer available without the Web Speech API', () => {
+  test('reports Android optimistically until the native probe answers', () => {
     expect(isVoiceInputAvailable('android')).toBe(true)
   })
 
