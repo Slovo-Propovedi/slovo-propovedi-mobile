@@ -2,6 +2,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { useWindowDimensions, View } from 'react-native'
 import { OnboardingTarget } from 'features/onboarding'
 import { BRAND_COLOR } from 'shared/brand'
+import { useListFocusTargetId } from 'shared/ui'
 import { resolveViewportSize, useNativeWindowFrame } from 'shared/ui/layout'
 import { type ThemeColors, useTheme } from 'shared/ui/theme'
 import { TouchableButton } from 'shared/ui/touchable-button'
@@ -12,15 +13,13 @@ import { type PlaylistCacheStatus } from '../lib/usePlaylistCacheStatus'
 import { usePlaylistOfflineMenu } from '../lib/usePlaylistOfflineMenu'
 import { HeroGlassButton } from './HeroGlassButton'
 import { heroControlsStyles as styles } from './PlaylistHeroControls.styles'
+import { PlaylistHeroOfflineButton } from './PlaylistHeroOfflineButton'
 import { HEADER_ICON_SIZE } from './styles'
 
 // Side circles reuse the header island glyph size so both read as one icon system.
 const ICON_SIZE = HEADER_ICON_SIZE
 const PLAY_ICON_SIZE = 32
 const PLAY_PILL_WIDTH_RATIO = 0.4
-const ADD_OFFLINE_LABEL = 'Добавить все в офлайн'
-const STOP_OFFLINE_LABEL = 'Остановить добавление в офлайн'
-const CACHED_LABEL = 'Все проповеди в офлайне'
 const PLAY_LABEL = 'Слушать плейлист'
 const SCROLL_LABEL = 'Показать список проповедей'
 
@@ -66,6 +65,7 @@ export const PlaylistHeroControls = ({
   // Dimensions event, so the pill must switch on it instead of the lagging width.
   const { width: viewportWidth } = resolveViewportSize(nativeFrame, windowWidth, windowHeight)
   const { isLight } = useTheme()
+  const listFocusTargetId = useListFocusTargetId()
   const offline = usePlaylistOfflineMenu(tracksData, playlistTitle, cacheStatus)
   // Glass icons follow the glass lightness (theme text); the play pill is not
   // glass and keeps the palette contrast below.
@@ -78,37 +78,24 @@ export const PlaylistHeroControls = ({
   const pillBackground = isBrandBackground ? theme.background : palette.colors.text
   const pillIconColor = isBrandBackground ? BRAND_COLOR : palette.bottomColor
 
-  const offlineButton = offline.isCaching ? (
-    <HeroGlassButton
-      isLight={glassIsLight}
-      onPress={offline.handleStopCaching}
-      accessibilityLabel={STOP_OFFLINE_LABEL}
-    >
-      <MaterialCommunityIcons size={ICON_SIZE} color={glassIconColor} name='stop-circle-outline' />
-    </HeroGlassButton>
-  ) : (
-    <HeroGlassButton
-      isLight={glassIsLight}
-      onPress={offline.handleAddAllToOfflineConfirm}
-      disabled={offline.allCached || isAddAllDisabled}
-      accessibilityLabel={offline.allCached ? CACHED_LABEL : ADD_OFFLINE_LABEL}
-    >
-      <MaterialCommunityIcons
-        size={ICON_SIZE}
-        color={glassIconColor}
-        name={offline.allCached ? 'check-circle-outline' : 'cloud-download'}
-      />
-    </HeroGlassButton>
-  )
-
   return (
     <View style={styles.row}>
-      {offlineButton}
+      <PlaylistHeroOfflineButton
+        isLight={glassIsLight}
+        iconColor={glassIconColor}
+        isCaching={offline.isCaching}
+        allCached={offline.allCached}
+        nextFocusDown={listFocusTargetId}
+        onPressStop={offline.handleStopCaching}
+        onPressAdd={offline.handleAddAllToOfflineConfirm}
+        isDisabled={offline.allCached || isAddAllDisabled}
+      />
       <OnboardingTarget id='playlist.playback'>
         <TouchableButton
           onPress={onPressPlayAll}
           disabled={isPlayAllDisabled}
           accessibilityLabel={PLAY_LABEL}
+          nextFocusDown={listFocusTargetId}
           style={[
             styles.playPill,
             { backgroundColor: pillBackground, width: viewportWidth * PLAY_PILL_WIDTH_RATIO },
@@ -122,6 +109,7 @@ export const PlaylistHeroControls = ({
         isLight={glassIsLight}
         onPress={onScrollToList}
         accessibilityLabel={SCROLL_LABEL}
+        nextFocusDown={listFocusTargetId}
       >
         <MaterialCommunityIcons size={ICON_SIZE} name='arrow-down' color={glassIconColor} />
       </HeroGlassButton>

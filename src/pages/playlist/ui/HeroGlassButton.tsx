@@ -17,6 +17,7 @@ import { PLAY_PILL_HEIGHT } from './PlaylistHeroControls.styles'
  * @param props.children - Icon or spinner drawn above the glass.
  * @param props.disabled - Disables the press.
  * @param props.isLight - Active theme, selecting the shared glass fill and rim.
+ * @param props.nextFocusDown - Native view id Down should focus, when wired to a list target.
  * @param props.onPress - Press handler.
  */
 export const HeroGlassButton = ({
@@ -24,18 +25,21 @@ export const HeroGlassButton = ({
   children,
   disabled,
   isLight,
+  nextFocusDown,
   onPress,
 }: {
   accessibilityLabel: string
   children: ReactNode
   disabled?: boolean
   isLight: boolean
+  nextFocusDown?: number
   onPress?: () => void
 }) => (
   <PressableButton
     onPress={onPress}
     disabled={disabled}
     style={styles.button}
+    nextFocusDown={nextFocusDown}
     accessibilityLabel={accessibilityLabel}
   >
     <GlassPill shape='circle' isLight={isLight} blurTarget={null} style={styles.pill}>

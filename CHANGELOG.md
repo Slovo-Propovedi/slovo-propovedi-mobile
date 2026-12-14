@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On Android TV, the list key hint now sits at the top of the list below the header chrome, above the list content, instead of at the bottom
 - On Android TV, the playlist screen now renders its cover, title, controls and sermon rows again, and pressing OK on the list enters it instead of doing nothing
 - On Android TV, the list key hint now shows only while an unopened list wrapper is focused; after entering the list the chip no longer stays on screen as an exit reminder
+- On Android TV, pressing Down on any playlist hero control (offline, play, scroll-to-list) now moves focus to the list entry target instead of doing nothing
 
 ## [0.41.1] - 2026-12-14
 

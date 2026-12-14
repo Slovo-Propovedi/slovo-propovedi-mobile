@@ -1,6 +1,13 @@
-import { type ReactNode } from 'react'
-import { type StyleProp, View, type ViewStyle } from 'react-native'
+import { type ReactNode, useCallback, useState } from 'react'
+import {
+  findNodeHandle,
+  type StyleProp,
+  View,
+  type ViewInstance,
+  type ViewStyle,
+} from 'react-native'
 import { type ListFocusContainerBindings } from '../../lib/list-focus-rows/dpadListFocusGate'
+import { ListFocusTargetProvider } from './listFocusTarget'
 
 /**
  * Wrapper of a keyboard/TV focus list. It is a plain layout `View` on web and
@@ -24,6 +31,11 @@ export const ListFocusContainer = ({
   style?: StyleProp<ViewStyle>
 }) => {
   const { keyTarget, onKeyDown, ref } = bindings
+  const [focusTargetId, setFocusTargetId] = useState<number | undefined>(undefined)
+  const setNativeRef = useCallback((node: null | ViewInstance) => {
+    const viewId = node === null ? null : findNodeHandle(node)
+    setFocusTargetId(typeof viewId === 'number' ? viewId : undefined)
+  }, [])
 
   // No key target: web and iOS keep the exact pre-extension layout node.
   if (keyTarget === undefined)
@@ -34,27 +46,30 @@ export const ListFocusContainer = ({
     )
 
   return (
-    <View
-      style={style}
-      onBlur={keyTarget.onBlur}
-      onFocus={keyTarget.onFocus}
-      // The entry state owns focusability, so the native focus engine can land
-      // on the container only while the list is closed and leaves it once the
-      // rows open.
-      focusable={keyTarget.focusable}
-      // The fork dispatches these remote press events on OK/Enter of the
-      // focused view. A `Pressable` here would claim touch responsiveness, and
-      // the native JS responder intercepts the child ScrollView and turns any
-      // swipe that starts on the list into a press, so the container stays a
-      // plain `View` that no finger can activate.
-      onPressIn={keyTarget.onPressIn}
-      onPressOut={keyTarget.onPressOut}
-      nextFocusUp={keyTarget.nextFocusUp}
-      nextFocusLeft={keyTarget.nextFocusLeft}
-      nextFocusRight={keyTarget.nextFocusRight}
-      hasTVPreferredFocus={keyTarget.hasTVPreferredFocus}
-    >
-      {children}
-    </View>
+    <ListFocusTargetProvider value={focusTargetId}>
+      <View
+        style={style}
+        ref={setNativeRef}
+        onBlur={keyTarget.onBlur}
+        onFocus={keyTarget.onFocus}
+        // The entry state owns focusability, so the native focus engine can land
+        // on the container only while the list is closed and leaves it once the
+        // rows open.
+        focusable={keyTarget.focusable}
+        // The fork dispatches these remote press events on OK/Enter of the
+        // focused view. A `Pressable` here would claim touch responsiveness, and
+        // the native JS responder intercepts the child ScrollView and turns any
+        // swipe that starts on the list into a press, so the container stays a
+        // plain `View` that no finger can activate.
+        onPressIn={keyTarget.onPressIn}
+        onPressOut={keyTarget.onPressOut}
+        nextFocusUp={keyTarget.nextFocusUp}
+        nextFocusLeft={keyTarget.nextFocusLeft}
+        nextFocusRight={keyTarget.nextFocusRight}
+        hasTVPreferredFocus={keyTarget.hasTVPreferredFocus}
+      >
+        {children}
+      </View>
+    </ListFocusTargetProvider>
   )
 }

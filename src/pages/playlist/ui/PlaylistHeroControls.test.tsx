@@ -13,6 +13,7 @@ import { HEADER_ICON_SIZE } from './styles'
 const CLOUD_DOWNLOAD_ICON = 'cloud-download'
 const ADD_ALL_OFFLINE_LABEL = 'Добавить все в офлайн'
 const LISTEN_PLAYLIST_LABEL = 'Слушать плейлист'
+const SCROLL_TO_LIST_LABEL = 'Показать список проповедей'
 const PLAY_PILL_WIDTH_RATIO = 0.4
 
 let mockWindowHeight = 800
@@ -66,6 +67,7 @@ jest.mock('@expo/vector-icons', () => ({
 }))
 
 const mockGlassPill = jest.fn()
+let mockListFocusTargetId: number | undefined
 
 jest.mock('shared/ui', () => {
   const actual = jest.requireActual('shared/ui')
@@ -78,6 +80,7 @@ jest.mock('shared/ui', () => {
 
       return <MockView style={props.style}>{props.children}</MockView>
     },
+    useListFocusTargetId: () => mockListFocusTargetId,
   }
 })
 
@@ -137,6 +140,7 @@ describe('<PlaylistHeroControls>', () => {
     mockWindowHeight = 800
     mockWindowWidth = 400
     mockNativeFrame = null
+    mockListFocusTargetId = undefined
     mockOfflineMenu.allCached = false
     mockOfflineMenu.isAddAllToOfflineDisabled = false
     mockOfflineMenu.isCaching = false
@@ -238,7 +242,7 @@ describe('<PlaylistHeroControls>', () => {
   test('scroll-down button reveals the sermon list', async () => {
     const { getByLabelText, onScrollToList } = await renderControls()
 
-    await fireEvent.press(getByLabelText('Показать список проповедей'))
+    await fireEvent.press(getByLabelText(SCROLL_TO_LIST_LABEL))
 
     expect(onScrollToList).toHaveBeenCalledTimes(1)
   })
@@ -335,5 +339,22 @@ describe('<PlaylistHeroControls>', () => {
     expect(mockIconSpy).toHaveBeenCalledWith(
       expect.objectContaining({ color: '#123456', name: 'play' }),
     )
+  })
+
+  test('routes Down from every hero control to the list focus target', async () => {
+    mockListFocusTargetId = 77
+    const { getByLabelText } = await renderControls()
+
+    expect(getByLabelText(ADD_ALL_OFFLINE_LABEL).props.nextFocusDown).toBe(77)
+    expect(getByLabelText(LISTEN_PLAYLIST_LABEL).props.nextFocusDown).toBe(77)
+    expect(getByLabelText(SCROLL_TO_LIST_LABEL).props.nextFocusDown).toBe(77)
+  })
+
+  test('leaves hero controls without an explicit Down route outside a list', async () => {
+    const { getByLabelText } = await renderControls()
+
+    expect(getByLabelText(ADD_ALL_OFFLINE_LABEL).props.nextFocusDown).toBeUndefined()
+    expect(getByLabelText(LISTEN_PLAYLIST_LABEL).props.nextFocusDown).toBeUndefined()
+    expect(getByLabelText(SCROLL_TO_LIST_LABEL).props.nextFocusDown).toBeUndefined()
   })
 })
