@@ -28,12 +28,12 @@ const latestReleaseSchema = z.object({
   version: z.string().min(1),
 })
 
-export interface ApkArtifact {
+interface ApkArtifact {
   downloadUrl: string
   filename: string
 }
 
-export interface LatestApkRelease {
+interface LatestApkRelease {
   phone: ApkArtifact
   tv: ApkArtifact | null
 }
@@ -78,7 +78,7 @@ export const fetchLatestApkRelease = async (
   return parseLatestRelease(await response.json())
 }
 
-export interface RunApkInstallOptions {
+interface RunApkInstallOptions {
   fetchRelease?: () => Promise<LatestApkRelease>
   navigate: (url: string) => void
   target: ApkTarget

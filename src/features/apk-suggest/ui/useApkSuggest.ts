@@ -10,7 +10,7 @@ import { runApkInstall } from '../lib/latestApk'
 import { navigateTo } from '../lib/navigate'
 import { canSuggestApk, readUserAgent, resolveApkTarget } from '../lib/platform'
 
-export interface ApkSuggestState {
+interface ApkSuggestState {
   close: () => void
   install: () => void
   remember: boolean
