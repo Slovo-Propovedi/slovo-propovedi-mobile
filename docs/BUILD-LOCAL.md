@@ -338,7 +338,7 @@ AAPT2="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2"
 | `leanback-launchable-activity: name='…MainActivity'`                  | ✅ Приложение появится в TV-лончере. Строки нет — установится, но иконки на TV не будет.                                         |
 | `launchable-activity: name='…MainActivity'`                           | ✅ Обычный MAIN/LAUNCHER на месте (телефоны).                                                                                    |
 | `uses-feature: name='android.hardware.wifi'` + `uses-implied-feature` | ⚠️ Wifi стал ОБЯЗАТЕЛЬНЫМ неявно (из `ACCESS_WIFI_STATE`, его тянет expo-updates). Бокс без wifi (только Ethernet) отфильтруется. |
-| `native-code: 'arm64-v8a'`                                            | Список ABI внутри APK. ABI устройства обязан там быть — см. ниже.                                                                |
+| `native-code: 'arm64-v8a' 'armeabi-v7a'`                              | Список ABI внутри APK. ABI устройства обязан там быть — см. ниже.                                                                |
 | `package: name='ru.slovopropovedi' versionCode='…'`                   | Идентификатор и версия; `versionCode` сравнивать с уже установленной (иначе `INSTALL_FAILED_VERSION_DOWNGRADE`).                 |
 
 ABI устройства (не SOC, а именно userspace):
@@ -351,7 +351,8 @@ adb shell getprop ro.build.characteristics  # содержит "tv" у TV-про
 
 Дешёвые Amlogic/Allwinner-проекторы на Android 12/13 нередко имеют 32-битный
 userspace: `ro.product.cpu.abi` = `armeabi-v7a`, хотя SOC 64-битный. Для них APK
-с `native-code: 'arm64-v8a'` несовместим.
+без `armeabi-v7a` в `native-code` (ассеты релизов до правки ABI от 2026-12-14)
+несовместим.
 
 Подпись (схемы и сертификат):
 
@@ -365,12 +366,14 @@ APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner"
 На странице релиза лежит `slovo-propovedi-v<версия>.zip` (внутри
 `Slovo.Propovedi v<версия>.apk`) и `SHA256SUMS.txt` — отдельного APK-ассета нет.
 
-> **Важно:** релизный CI собирает APK **только под `arm64-v8a`** — шаг
-> «Configure Gradle for CI» в `actions/release-android/action.yml` переписывает
-> `reactNativeArchitectures=arm64-v8a` (сделано ради памяти 4-ГБ раннера, см.
-> [`docs/decisions.md`](decisions.md)). Поэтому релизный ассет ставится только на
-> устройства с 64-битным userspace. Для 32-битного (`armeabi-v7a`) проектора
-> собирайте локально:
+> **ABI в релизном ассете:** начиная с первого релизного тега после правки
+> `actions/release-android/action.yml` (2026-12-14) шаг «Configure Gradle for CI»
+> оставляет `reactNativeArchitectures=armeabi-v7a,arm64-v8a` — отброшены только
+> x86/x86_64 (ради памяти 4-ГБ раннера, см. [`docs/decisions.md`](decisions.md)).
+> Такой ассет ставится и на 64-битные, и на 32-битные (`armeabi-v7a`)
+> TV-боксы/проекторы. **До этого тега** ассеты на странице релиза собраны ещё
+> arm64-only, поэтому на 32-битном (`armeabi-v7a`) проекторе до тех пор работает
+> только локальная сборка:
 
 ```bash
 yarn build-local-release:android   # assembleProdRelease, без ABI-тримминга → универсальный APK
@@ -385,8 +388,10 @@ yarn build-local-release:android   # assembleProdRelease, без ABI-тримм�
 
 ### Типичные причины по убыванию вероятности
 
-1. **ABI mismatch.** Релизный ассет собран под `arm64-v8a`, у проектора
-   `armeabi-v7a` (`native-code` без нужного ABI) → `INSTALL_FAILED_NO_MATCHING_ABIS`.
+1. **ABI mismatch.** Ассет собран без ABI устройства: релизы до правки ABI
+   (2026-12-14) — только `arm64-v8a`, у 32-битного проектора `armeabi-v7a`
+   (`native-code` без нужного ABI) → `INSTALL_FAILED_NO_MATCHING_ABIS`.
+   Проверить `native-code` в `badging`; скачанный старый APK заменить свежим.
 2. **Устаревший APK** — собран до `9ec5d8c` (релизы ≤ v0.39.0) и не содержит
    `touchscreen required="false"`. Видно по строке `uses-feature…touchscreen` в
    `badging`; лечится пересборкой из актуального тега.
