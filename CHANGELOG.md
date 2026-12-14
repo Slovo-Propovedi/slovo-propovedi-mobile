@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- On Android TV and desktop web, opening the fullscreen player now moves initial focus onto the play/pause button (spent once on the expand transition, skipped when an overlay is already open); on Android TV the fullscreen player also traps D-pad focus inside itself, so the focused control is always a visible ringed button instead of a hidden page element
 - On Android TV, the invisible tap and hold zones of the fullscreen player (middle-area tap-to-toggle, details and menu backdrops, edge seek strips) no longer take D-pad or keyboard focus, so focus roving visits only real controls
 - On Android TV, after Back exits the sermon list, D-pad arrows now leave the list container for the header islands and tab bar again instead of being trapped in the list
 - On Android TV, the ⋯ menu button of a playlist row is now reachable with D-pad arrows, list highlighting follows the focused stop, and the remote MENU key opens the focused row's menu

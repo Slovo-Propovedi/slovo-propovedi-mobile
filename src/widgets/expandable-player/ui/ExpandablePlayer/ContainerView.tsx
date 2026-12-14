@@ -91,6 +91,7 @@ export const ContainerView = ({
           <FullscreenContent
             styles={styles}
             progress={progress}
+            isExpanded={expanded}
             fullStyle={fullStyle}
             onClose={closeFullscreen}
             onAddToPlaylist={onAddToPlaylist}

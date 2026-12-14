@@ -1,4 +1,5 @@
 import { render } from '@testing-library/react-native'
+import { Platform } from 'react-native'
 import { type SharedValue } from 'react-native-reanimated'
 import { LightTheme } from 'shared/ui/theme'
 import { createStyles } from '../ExpandablePlayer/styles'
@@ -82,6 +83,7 @@ const PROGRESS = { value: 1 } as unknown as SharedValue<number>
 const renderContent = () =>
   render(
     <FullscreenContent
+      isExpanded
       fullStyle={{}}
       progress={PROGRESS}
       onClose={jest.fn()}
@@ -129,6 +131,45 @@ describe('<FullscreenContent> lateral safe-area insets', () => {
 
     expect(headerProps?.style).toEqual(expect.any(Object))
     expect(middleProps?.artworkStyle).toEqual(expect.any(Object))
+  })
+})
+
+describe('<FullscreenContent> TV focus scope', () => {
+  let isTvSpy: jest.SpyInstance
+
+  beforeEach(() => {
+    mockShowPlaylist = false
+    jest.clearAllMocks()
+    isTvSpy = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true)
+  })
+
+  afterEach(() => {
+    isTvSpy.mockRestore()
+  })
+
+  test('wraps the player in a D-pad focus trap on TV', async () => {
+    const { container } = await renderContent()
+
+    const guides =
+      container.queryAll(
+        node =>
+          node.props.trapFocusUp === true &&
+          node.props.trapFocusDown === true &&
+          node.props.trapFocusLeft === true &&
+          node.props.trapFocusRight === true,
+      ) ?? []
+
+    expect(guides).toHaveLength(1)
+  })
+
+  test('renders the plain fragment off TV', async () => {
+    isTvSpy.mockReturnValue(false)
+    const { container } = await renderContent()
+
+    const guides =
+      container.queryAll(node => node.props.trapFocusUp === true && node.props.trapFocusDown) ?? []
+
+    expect(guides).toHaveLength(0)
   })
 })
 

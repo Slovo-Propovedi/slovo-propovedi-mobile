@@ -1,6 +1,7 @@
 import { useOrientationInsets } from 'shared/ui/layout'
 import { FullscreenBody } from './FullscreenBody'
 import { type FullscreenContentProps } from './FullscreenContentProps'
+import { FullscreenFocusScope } from './FullscreenFocusScope'
 import { FullscreenSheets } from './FullscreenSheets'
 import { useFullscreenCollapseStyles } from './useFullscreenCollapseStyles'
 import { useFullscreenContentHandlers } from './useFullscreenContentHandlers'
@@ -9,6 +10,7 @@ import { usePlayerKeyboardSeek } from './usePlayerKeyboardSeek'
 
 export const FullscreenContent = ({
   fullStyle,
+  isExpanded,
   onAddToPlaylist,
   onClose,
   playlistMenuComponent,
@@ -52,8 +54,11 @@ export const FullscreenContent = ({
 
   if (!audio || !playlist) return null
 
+  const hasOpenOverlay =
+    handlers.showDetails || handlers.showMenu || handlers.showPlaylist || handlers.showSoundSettings
+
   return (
-    <>
+    <FullscreenFocusScope isExpanded={isExpanded} hasOpenOverlay={hasOpenOverlay}>
       <FullscreenBody
         audio={audio}
         styles={styles}
@@ -73,6 +78,6 @@ export const FullscreenContent = ({
         showSoundSettings={showSoundSettings}
         closeSoundSettings={handleCloseSoundSettings}
       />
-    </>
+    </FullscreenFocusScope>
   )
 }

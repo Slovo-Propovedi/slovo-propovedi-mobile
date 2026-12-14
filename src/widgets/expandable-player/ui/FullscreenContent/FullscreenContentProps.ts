@@ -12,6 +12,8 @@ import { type createStyles } from '../ExpandablePlayer/styles'
  */
 export interface FullscreenContentProps {
   fullStyle: AnimatedStyle<ViewStyle>
+  /** Whether the player is expanded (not in the collapse grace window). */
+  isExpanded: boolean
   onAddToPlaylist?: (sermon: AudioPlayerData) => void
   onClose: () => void
   playlistMenuComponent?: PlaylistMenuSlot
