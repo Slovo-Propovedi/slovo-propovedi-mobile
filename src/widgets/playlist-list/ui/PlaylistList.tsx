@@ -55,6 +55,7 @@ export const PlaylistList = forwardRef<FlatList<PlaylistListItemData>, PlaylistL
         elementCount: playlists.length,
         elementsPerRow: 1,
         enableDpadGate: true,
+        enableHeaderFocusEscape: true,
         listRef,
       })
     useDpadListFocusBack(listFocusModel)

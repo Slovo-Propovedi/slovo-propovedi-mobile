@@ -11,6 +11,12 @@ jest.mock('../tv/isDpadNavigationPlatform', () => ({
   isDpadNavigationPlatform: () => mockIsDpadPlatform,
 }))
 
+let mockHeaderEscapeTargets: { left?: number; right?: number; up?: number } = {}
+
+jest.mock('../list-navigation/headerFocusEscape', () => ({
+  useHeaderFocusEscapeTargets: () => mockHeaderEscapeTargets,
+}))
+
 const ROWS = 2
 const ELEMENT_COUNT = ROWS * 2
 const NEXT_KEY = 'ArrowDown'
@@ -28,6 +34,7 @@ const renderRows = ({
   elementCount = ELEMENT_COUNT,
   elementsPerRow = 2 as 1 | 2,
   enableDpadGate,
+  enableHeaderFocusEscape,
   isScrollSuppressed,
   listRef = createListRef(),
   rowIndexOffset,
@@ -35,6 +42,7 @@ const renderRows = ({
   elementCount?: number
   elementsPerRow?: 1 | 2
   enableDpadGate?: boolean
+  enableHeaderFocusEscape?: boolean
   isScrollSuppressed?: () => boolean
   listRef?: ReturnType<typeof createListRef>
   rowIndexOffset?: number
@@ -44,6 +52,7 @@ const renderRows = ({
       elementCount,
       elementsPerRow,
       enableDpadGate,
+      enableHeaderFocusEscape,
       isScrollSuppressed,
       listRef,
       rowIndexOffset,
@@ -55,6 +64,7 @@ describe('useListFocusRows', () => {
 
   afterEach(() => {
     mockIsDpadPlatform = false
+    mockHeaderEscapeTargets = {}
     restorePlatform?.restore()
   })
 
@@ -337,6 +347,29 @@ describe('useListFocusRows', () => {
         focusable: true,
         hasTVPreferredFocus: false,
       })
+    })
+
+    test('wires the pre-entry container to the header islands for arrow escape', async () => {
+      mockHeaderEscapeTargets = { left: 11, right: 22, up: 11 }
+      const { result } = await renderRows({
+        enableDpadGate: true,
+        enableHeaderFocusEscape: true,
+      })
+
+      expect(result.current.containerProps.keyTarget).toMatchObject({
+        nextFocusLeft: 11,
+        nextFocusRight: 22,
+        nextFocusUp: 11,
+      })
+    })
+
+    test('leaves the container without header escape wiring unless opted in', async () => {
+      mockHeaderEscapeTargets = { left: 11, right: 22, up: 11 }
+      const { result } = await renderRows({ enableDpadGate: true })
+
+      expect(result.current.containerProps.keyTarget?.nextFocusUp).toBeUndefined()
+      expect(result.current.containerProps.keyTarget?.nextFocusLeft).toBeUndefined()
+      expect(result.current.containerProps.keyTarget?.nextFocusRight).toBeUndefined()
     })
 
     test('a lone press-out without a press-in does not enter the list', async () => {

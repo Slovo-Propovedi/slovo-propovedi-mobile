@@ -49,6 +49,9 @@ export const ListFocusContainer = ({
       // plain `View` that no finger can activate.
       onPressIn={keyTarget.onPressIn}
       onPressOut={keyTarget.onPressOut}
+      nextFocusUp={keyTarget.nextFocusUp}
+      nextFocusLeft={keyTarget.nextFocusLeft}
+      nextFocusRight={keyTarget.nextFocusRight}
       hasTVPreferredFocus={keyTarget.hasTVPreferredFocus}
     >
       {children}

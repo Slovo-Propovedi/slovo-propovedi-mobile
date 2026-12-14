@@ -2,6 +2,7 @@ import { useAction, useAtom } from '@reatom/npm-react'
 import { useCallback, useRef } from 'react'
 import { type ViewInstance } from 'react-native'
 import { type ListFocusModel } from '../list-navigation/createListFocusModel'
+import { useHeaderFocusEscapeTargets } from '../list-navigation/headerFocusEscape'
 import { type ListFocusGate } from '../list-navigation/types'
 
 export interface ListFocusContainerBindings {
@@ -23,6 +24,9 @@ export interface ListFocusContainerBindings {
 interface ListFocusKeyTarget {
   focusable: boolean
   hasTVPreferredFocus: boolean
+  nextFocusLeft?: number
+  nextFocusRight?: number
+  nextFocusUp?: number
   onBlur: () => void
   onFocus: () => void
   onPressIn: () => void
@@ -36,9 +40,15 @@ interface ListFocusKeyTarget {
  * @param model - Focus model of this list; an empty model offers no entry target
  *   (there is nothing to open, so a focusable container would be a dead end).
  * @param elementsPerRow - Focus stops per row: 2 with a ⋯ menu, 1 without.
+ * @param enableHeaderFocusEscape - Wire the unentered container's arrow keys to
+ *   the mounted header islands, so D-pad focus leaves the viewport-sized trap.
  * @returns The per-row gate factory and the container key target.
  */
-export const useDpadListFocusGate = (model: ListFocusModel, elementsPerRow: 1 | 2) => {
+export const useDpadListFocusGate = (
+  model: ListFocusModel,
+  elementsPerRow: 1 | 2,
+  enableHeaderFocusEscape: boolean,
+) => {
   const [isEntered] = useAtom(model.enteredAtom)
   const [focusedIndex] = useAtom(model.focusedIndexAtom)
   const [focusRequest] = useAtom(model.focusRequestAtom)
@@ -46,6 +56,7 @@ export const useDpadListFocusGate = (model: ListFocusModel, elementsPerRow: 1 | 
   const enter = useAction(model.enter)
   const setContainerFocused = useAction(model.setContainerFocused)
   const trackFocusedOrdinal = useAction(model.trackFocusedOrdinal)
+  const headerEscapeTargets = useHeaderFocusEscapeTargets()
   // A complete key press is a press-in followed by a press-out on the same
   // focused view; a lone press-out (a stale key-up after a focus change) must
   // not enter the list.
@@ -83,6 +94,12 @@ export const useDpadListFocusGate = (model: ListFocusModel, elementsPerRow: 1 | 
     // Leaving the list hands focus back; a fresh list never grabs the route's
     // initial focus. The entry always starts on the model default ordinal.
     hasTVPreferredFocus: hasBeenEntered && !isEntered && model.elementCount > 0,
+    nextFocusLeft: enableHeaderFocusEscape ? headerEscapeTargets.left : undefined,
+    nextFocusRight: enableHeaderFocusEscape ? headerEscapeTargets.right : undefined,
+    // The viewport-sized container traps native directional search: header
+    // islands, tab bar and back button lie inside its rect. An explicit Up
+    // route escapes the trap before the list is entered.
+    nextFocusUp: enableHeaderFocusEscape ? headerEscapeTargets.up : undefined,
     onBlur: () => setContainerFocused(false),
     // The wrapper regains native focus when a Back exit returns it here; the
     // hint chip reads this to show the OK hint only on a focused wrapper.

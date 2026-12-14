@@ -8,13 +8,12 @@ import { useDpadListFocusGate } from './dpadListFocusGate'
 
 /**
  * Wires the shared list-focus model into one virtualized list: roving tab stops
- * plus the real DOM focus/scroll follow (web), and the opt-in Android D-pad
- * gate that also covers phones and tablets with a hardware keyboard.
- * @param props - Roving geometry, the list scroll handle and the scroll owner.
+ * and DOM focus/scroll follow (web), plus the opt-in Android D-pad gate.
+ * @param props - Roving geometry, the list handle and the scroll owner.
  * @param props.elementCount - Flat roving element count (rows × stops per row).
  * @param props.elementsPerRow - Stops per row: 2 with a ⋯ menu, 1 without.
- * @param props.enableDpadGate - Opt in to native D-pad entry: rows stay
- *   unfocusable until the container is pressed, then native focus roves them.
+ * @param props.enableDpadGate - Opt in to D-pad entry (rows unfocusable until pressed).
+ * @param props.enableHeaderFocusEscape - Opt in to arrow escape to header islands.
  * @param props.isScrollSuppressed - Owner defers programmatic scroll.
  * @param props.listRef - Handle used to scroll the roved row into view.
  * @param props.rowIndexOffset - Leading non-row list cells before the first row.
@@ -23,6 +22,7 @@ export const useListFocusRows = ({
   elementCount,
   elementsPerRow,
   enableDpadGate = false,
+  enableHeaderFocusEscape = false,
   isScrollSuppressed,
   listRef,
   rowIndexOffset = 0,
@@ -30,6 +30,7 @@ export const useListFocusRows = ({
   elementCount: number
   elementsPerRow: 1 | 2
   enableDpadGate?: boolean
+  enableHeaderFocusEscape?: boolean
   isScrollSuppressed?: () => boolean
   listRef: RefObject<ListFocusScrollHandle | null>
   rowIndexOffset?: number
@@ -80,6 +81,7 @@ export const useListFocusRows = ({
   const { getRowFocus: getDpadRowFocus, keyTarget: dpadKeyTarget } = useDpadListFocusGate(
     model,
     elementsPerRow,
+    enableHeaderFocusEscape,
   )
 
   const getWebRowFocus = useCallback(
@@ -115,13 +117,11 @@ export const useListFocusRows = ({
     [getDpadRowFocus, getWebRowFocus, isDpadGated],
   )
 
-  const containerBindings = {
-    ...containerProps,
-    keyTarget: isDpadGated ? dpadKeyTarget : undefined,
-  }
-
   return {
-    containerProps: containerBindings,
+    containerProps: {
+      ...containerProps,
+      keyTarget: isDpadGated ? dpadKeyTarget : undefined,
+    },
     getRowFocus,
     handleScrollToIndexFailed: scroller.handleScrollToIndexFailed,
     isFocusGated: Platform.OS === 'web' || isDpadGated,

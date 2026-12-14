@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- On Android TV, D-pad arrows now leave an unopened playlist/list container for the header islands and tab bar instead of being trapped in the list viewport, so the back button and top navigation are reachable before pressing OK
+
 ## [0.41.1] - 2026-12-14
 
 ### Added

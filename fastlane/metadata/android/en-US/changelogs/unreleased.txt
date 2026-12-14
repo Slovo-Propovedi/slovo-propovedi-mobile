@@ -1,0 +1,1 @@
+TV: D-pad arrows now leave an unopened list for the header controls and tab bar

@@ -59,6 +59,7 @@ export const PlaylistTrackList = forwardRef<
         elementCount: data.length * ROVING_STOPS_PER_ROW,
         elementsPerRow: ROVING_STOPS_PER_ROW,
         enableDpadGate: true,
+        enableHeaderFocusEscape: true,
         listRef,
       })
     useDpadListFocusBack(listFocusModel)

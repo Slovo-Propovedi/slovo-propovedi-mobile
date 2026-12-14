@@ -1,5 +1,6 @@
-import { fireEvent, render } from '@testing-library/react-native'
+import { fireEvent } from '@testing-library/react-native'
 import { router } from 'expo-router'
+import { renderWithProviders } from 'shared/mocks'
 import { HeaderBackButton } from './HeaderBackButton'
 
 jest.mock('expo-router', () => ({
@@ -33,20 +34,20 @@ describe('<HeaderBackButton>', () => {
   })
 
   test('renders a button with the accessible name "Назад"', async () => {
-    const { getByRole } = await render(<HeaderBackButton />)
+    const { getByRole } = await renderWithProviders(<HeaderBackButton />)
 
     expect(getByRole('button', { name: 'Назад' })).toBeTruthy()
   })
 
   test('renders the chevron-back icon', async () => {
-    await render(<HeaderBackButton />)
+    await renderWithProviders(<HeaderBackButton />)
 
     expect(mockIoniconsSpy).toHaveBeenCalledWith(expect.objectContaining({ name: 'chevron-back' }))
   })
 
   test('goes back when there is navigation history', async () => {
     mockRouter.canGoBack.mockReturnValue(true)
-    const { getByRole } = await render(<HeaderBackButton />)
+    const { getByRole } = await renderWithProviders(<HeaderBackButton />)
 
     await fireEvent.press(getByRole('button', { name: 'Назад' }))
 
@@ -56,7 +57,7 @@ describe('<HeaderBackButton>', () => {
 
   test('replaces with the default fallback route when there is no history', async () => {
     mockRouter.canGoBack.mockReturnValue(false)
-    const { getByRole } = await render(<HeaderBackButton />)
+    const { getByRole } = await renderWithProviders(<HeaderBackButton />)
 
     await fireEvent.press(getByRole('button', { name: 'Назад' }))
 
@@ -66,7 +67,7 @@ describe('<HeaderBackButton>', () => {
 
   test('replaces with a custom fallback route when there is no history', async () => {
     mockRouter.canGoBack.mockReturnValue(false)
-    const { getByRole } = await render(<HeaderBackButton fallbackRoute='/settings' />)
+    const { getByRole } = await renderWithProviders(<HeaderBackButton fallbackRoute='/settings' />)
 
     await fireEvent.press(getByRole('button', { name: 'Назад' }))
 
@@ -76,7 +77,7 @@ describe('<HeaderBackButton>', () => {
   test('runs the custom onPress instead of the router when provided', async () => {
     const onPress = jest.fn()
     mockRouter.canGoBack.mockReturnValue(true)
-    const { getByRole } = await render(<HeaderBackButton onPress={onPress} />)
+    const { getByRole } = await renderWithProviders(<HeaderBackButton onPress={onPress} />)
 
     await fireEvent.press(getByRole('button', { name: 'Назад' }))
 
@@ -86,7 +87,7 @@ describe('<HeaderBackButton>', () => {
   })
 
   test('passes tintColor through to the icon', async () => {
-    await render(<HeaderBackButton tintColor='#f16031' />)
+    await renderWithProviders(<HeaderBackButton tintColor='#f16031' />)
 
     expect(mockIoniconsSpy).toHaveBeenCalledWith(expect.objectContaining({ color: '#f16031' }))
   })

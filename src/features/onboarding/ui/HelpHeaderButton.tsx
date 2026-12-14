@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { useAtom } from '@reatom/npm-react'
 import { useState } from 'react'
 import { type ColorValue } from 'react-native'
+import { useHeaderFocusEscape } from 'shared/lib/list-navigation'
 import { toursDisabledAtom } from 'shared/model'
 import { IconButton } from 'shared/ui/icon-button'
 import { INDENTS, resolveColor, useTheme } from 'shared/ui/theme'
@@ -26,6 +27,7 @@ export const HelpHeaderButton = ({
   const { currentTheme } = useTheme()
   const [isPickerOpen, setPickerOpen] = useState(false)
   const [toursDisabled] = useAtom(toursDisabledAtom)
+  const escapeRef = useHeaderFocusEscape('end')
 
   if (toursDisabled) return null
 
@@ -33,6 +35,7 @@ export const HelpHeaderButton = ({
     <>
       <OnboardingTarget id={HELP_TARGET_ID}>
         <IconButton
+          ref={escapeRef}
           hitSlop={INDENTS.low}
           onPress={() => setPickerOpen(true)}
           accessibilityLabel='Онбординг и помощь'
