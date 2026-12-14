@@ -24,6 +24,7 @@ export const themeModeBackupSchema = z.enum(['system', 'light', 'dark'])
 
 /** Настройки приложения, участвующие в резервной копии (все поля опциональны). */
 export const settingsBackupSchema = z.object({
+  apkSuggestDismissed: z.boolean().optional(),
   dynamicColors: z.boolean().optional(),
   hapticsEnabled: z.boolean().optional(),
   sermonCachingEnabled: z.boolean().optional(),

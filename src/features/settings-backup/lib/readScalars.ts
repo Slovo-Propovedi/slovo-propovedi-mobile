@@ -14,7 +14,7 @@ import {
   CURRENT_SOUND_BALANCE,
   CURRENT_SOUND_PITCH,
 } from 'shared/config'
-import { readImportSettings } from 'shared/model'
+import { APK_SUGGEST_DISMISSED_KEY, readImportSettings } from 'shared/model'
 import { type BackupImportData } from '../model/backupPayload'
 import { themeModeBackupSchema } from '../model/backupScalars'
 import { readBoolean, readHttpUrl, readJson, readNumber, readString } from './readScalarValues'
@@ -32,6 +32,7 @@ const TOURS_SEEN_VERSION_KEY = 'tours_seen_version'
 
 const readSettingsScalars = async (): Promise<BackupImportData['settings']> => {
   const [
+    apkSuggestDismissed,
     dynamicColors,
     hapticsEnabled,
     sermonCachingEnabled,
@@ -40,6 +41,7 @@ const readSettingsScalars = async (): Promise<BackupImportData['settings']> => {
     toursDisabled,
     toursSeenVersion,
   ] = await Promise.all([
+    readBoolean(APK_SUGGEST_DISMISSED_KEY),
     readBoolean(DYNAMIC_COLORS_KEY),
     readBoolean(HAPTICS_ENABLED_KEY),
     readBoolean(SERMON_CACHING_ENABLED_KEY),
@@ -50,6 +52,7 @@ const readSettingsScalars = async (): Promise<BackupImportData['settings']> => {
   ])
 
   return {
+    apkSuggestDismissed,
     dynamicColors,
     hapticsEnabled,
     sermonCachingEnabled,

@@ -1,6 +1,7 @@
-import { fireEvent } from '@testing-library/react-native'
+import { act, fireEvent } from '@testing-library/react-native'
 import { Platform } from 'react-native'
 import { renderWithProviders } from 'shared/mocks'
+import { webUpdateModalVisibleAtom } from 'shared/model'
 import { useWebUpdateWatcher } from '../lib/useWebUpdateWatcher'
 import { WebUpdateModal } from './WebUpdateModal'
 
@@ -77,5 +78,18 @@ describe('<WebUpdateModal>', () => {
 
     expect(getByRole('button', { disabled: true, name: 'Обновить' })).toBeTruthy()
     expect(getByRole('button', { disabled: true, name: 'Позже' })).toBeTruthy()
+  })
+
+  test('publishes its visibility for other web dialogs', async () => {
+    mockedUseWebUpdateWatcher.mockReturnValue(buildHookReturn({ status: 'ready' }))
+
+    const { ctx, unmount } = await renderWithProviders(<WebUpdateModal />)
+    await act(async () => {})
+
+    expect(ctx.get(webUpdateModalVisibleAtom)).toBe(true)
+
+    await unmount()
+
+    expect(ctx.get(webUpdateModalVisibleAtom)).toBe(false)
   })
 })

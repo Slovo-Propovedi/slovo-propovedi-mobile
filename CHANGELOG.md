@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- On Android browsers, the web app now offers the native app right away: a closable «Установить приложение?» dialog with a «Больше не показывать» checkbox downloads the latest APK from the landing page (the TV build on Android TV) and falls back to the landing page when the download metadata is unavailable
 - The Android TV build is now published as a separate app (`ru.slovopropovedi.tv`, launcher label «Слово.Проповеди ТВ»): it installs next to the phone app, and every release page carries a `slovo-propovedi-tv-v<version>.zip` (one TV APK inside) beside the phone zip, with its own `SHA256SUMS.txt` row
 
 ### Fixed

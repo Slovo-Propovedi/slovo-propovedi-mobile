@@ -295,6 +295,21 @@ API base: `https://codeberg.org/api/v1/repos/Slovo_Propovedi/slovo-propovedi-mob
 
 Составные части: `UpdateDialogConfirm.tsx`, `UpdateDialogProgress.tsx`, `UpdateDialogPermission.tsx`, `UpdateDialogError.tsx`, общие стили — `updateDialogStyles.ts`. Кнопки переиспользуют `shared/ui/confirm-dialog/ConfirmDialogButton`.
 
+### Подсказка установки APK на Android-web
+
+`features/apk-suggest` (`ApkSuggestModal` в `app/_RootLayout.tsx` рядом с `WebUpdateModal`) — на web-версии сразу предлагает нативное приложение посетителям с Android.
+
+- **Гейт:** `Platform.OS === 'web'` и Android-UA (`navigator.userAgent` матчится `/android/i`). TV определяется тем же эвристическим регэкспом, что и на лендинге (`/\b(TV|AFT\w*\d|Bravia|Chromecast|Google\s?TV)\b/i`), но только после проверки Android. На desktop, iOS и нативных платформах хук не делает ни одного асинхронного вызова, и модалка не рендерится. UA передаётся в чистые хелперы `lib/platform.ts` параметром — тесты не трогают глобальный `navigator`.
+- **Момент показа:** сразу при монтировании, без искусственной задержки; единственное чтение перед показом — ключ подавления. Поэтому переход по общей ссылке на плейлист открывает веб-плейлист, поверх которого сразу появляется закрываемая модалка.
+- **Стек:** подсказка не открывается, пока видима SW-модалка обновления: `WebUpdateModal` публикует свою видимость в `webUpdateModalVisibleAtom` (`shared/model`), а подсказка подписана на него.
+- **Модалка:** стандартный `ConfirmDialog` (`shared/ui/confirm-dialog`) — в него добавлен необязательный `children`-слот между сообщением и кнопками; в слоте — общий `CheckboxField`. Тексты: заголовок «Установить приложение?», сообщение «Вы открыли веб-версию на Android. Установите приложение — плейлисты и плеер будут под рукой.», чекбокс «Больше не показывать», кнопки «Установить» / «Закрыть».
+- **Подавление:** чекбокс по умолчанию снят. «Закрыть» без него показывает модалку в следующий визит; с ним — пишет `apk_suggest_dismissed` (`shared/model/apkSuggest.ts`, на web AsyncStorage поверх IndexedDB) и больше не показывает. «Установить» с отмеченным чекбоксом тоже подавляет. Ключ входит в резервную копию (`settings.apkSuggestDismissed`, см. [settings-backup.md](./settings-backup.md)).
+- **«Установить»:** плейн-GET `<landingUrl>/apk/latest.json` (`landingUrl` выводится из `EXPO_PUBLIC_LANDING_HOSTNAME` в `shared/config/env.ts`) без заголовка `cache: no-store` — сервер сам отдаёт `Cache-Control: no-cache`, а лишний заголовок вызвал бы CORS-preflight. Ответ валидируется Zod-схемой, зеркалящей цепочку доверия лендинга (`parseRelease`/`parseTvArtifact`): обязательные `version`, `filename` (`^[\w.-]+\.apk$`), `size`, `sha256`, опциональный `tv` с тем же набором; `downloadUrl` принимается только как `/apk/<file>.apk`, иначе выводится из имени файла. Затем — переход на абсолютный `<landingUrl><downloadUrl>`: nginx отдаёт APK с `Content-Disposition: attachment`, страница остаётся на месте.
+- **Матрица артефактов:** Android TV и `tv` в latest.json → TV-APK; TV без `tv`-поля и все телефоны → телефонный APK — как CTA лендинга, без обратного фолбэка TV↔телефон.
+- **Сбой:** если fetch или разбор упал, «Установить» открывает корень лендинга — его CTA сам выберет артефакт по платформе; кнопка никогда не «мёртвая».
+
+> **CSP:** боевой web-хост мобильного должен разрешать `connect-src` на хост лендинга. Текущий `nginx.conf` мобильного использует `connect-src 'self' https: blob:`, поэтому запрос проходит; если политику сузят до явного списка хостов, fetch упадёт и сработает фолбэк на корень лендинга.
+
 ## Самообновление (in-app)
 
 Полный поток: **диалог подтверждения → скачивание ZIP → распаковка APK → проверка разрешения → установка через `PackageInstaller`**. Работает только на Android; на iOS и при ошибках — фолбэк на открытие страницы релизов в браузере.

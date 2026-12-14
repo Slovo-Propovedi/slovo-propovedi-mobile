@@ -78,5 +78,6 @@ if (!parsedEnv.success) {
 
 export const ENV = {
   ...parsedEnv.data,
+  landingUrl: resolveWebUrl(parsedEnv.data.landingHostname),
   webUrl: resolveWebUrl(parsedEnv.data.webHostname),
 }

@@ -17,6 +17,7 @@ jest.mock('entities/player', () => {
 
 const TOURS_DISABLED_KEY = 'tours_disabled'
 const TOURS_SEEN_VERSION_KEY = 'tours_seen_version'
+const APK_SUGGEST_DISMISSED_KEY = 'apk_suggest_dismissed'
 
 describe('readScalars (tours settings)', () => {
   beforeEach(async () => {
@@ -39,5 +40,26 @@ describe('readScalars (tours settings)', () => {
 
     expect(settings?.toursDisabled).toBeUndefined()
     expect(settings?.toursSeenVersion).toBeUndefined()
+  })
+})
+
+describe('readScalars (apk suggestion setting)', () => {
+  beforeEach(async () => {
+    jest.clearAllMocks()
+    await AsyncStorage.clear()
+  })
+
+  test('includes apk_suggest_dismissed when the key is present', async () => {
+    await AsyncStorage.setItem(APK_SUGGEST_DISMISSED_KEY, 'true')
+
+    const { settings } = await readScalars()
+
+    expect(settings?.apkSuggestDismissed).toBe(true)
+  })
+
+  test('omits apk_suggest_dismissed when the key is absent', async () => {
+    const { settings } = await readScalars()
+
+    expect(settings?.apkSuggestDismissed).toBeUndefined()
   })
 })

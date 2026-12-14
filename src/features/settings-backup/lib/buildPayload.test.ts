@@ -28,4 +28,13 @@ describe('buildPayload (progress records)', () => {
     })
     expect(payload.data.listeningHistory).toEqual([])
   })
+
+  test('includes the apk suggestion dismissal in the settings section', async () => {
+    await AsyncStorage.setItem(LISTENING_HISTORY, '[]')
+    await AsyncStorage.setItem('apk_suggest_dismissed', 'true')
+
+    const payload = await buildPayload()
+
+    expect(payload.data.settings?.apkSuggestDismissed).toBe(true)
+  })
 })

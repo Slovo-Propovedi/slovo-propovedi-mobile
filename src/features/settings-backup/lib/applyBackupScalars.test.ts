@@ -12,6 +12,7 @@ import {
 import {
   persistImportSettings,
   readImportSettings,
+  setApkSuggestDismissed,
   setHapticsEnabled,
   setServerUrlAction,
   setToursDisabled,
@@ -39,6 +40,7 @@ jest.mock('shared/model', () => ({
   ...jest.requireActual('shared/model'),
   persistImportSettings: jest.fn(),
   readImportSettings: jest.fn(),
+  setApkSuggestDismissed: jest.fn(),
   setHapticsEnabled: jest.fn(),
   setServerUrlAction: jest.fn(),
   setToursDisabled: jest.fn(),
@@ -61,6 +63,7 @@ describe('applySettingsScalars', () => {
 
   test('applies every present field through its owner action', async () => {
     await applySettingsScalars(ctx, {
+      apkSuggestDismissed: true,
       dynamicColors: true,
       hapticsEnabled: false,
       sermonCachingEnabled: true,
@@ -77,6 +80,7 @@ describe('applySettingsScalars', () => {
     expect(setSermonCachingEnabled).toHaveBeenCalledWith(ctx, true)
     expect(setToursDisabled).toHaveBeenCalledWith(ctx, true)
     expect(setToursSeenVersion).toHaveBeenCalledWith(ctx, '1.2.0')
+    expect(setApkSuggestDismissed).toHaveBeenCalledWith(ctx, true)
   })
 
   test('skips fields absent from the file', async () => {
@@ -89,6 +93,7 @@ describe('applySettingsScalars', () => {
     expect(setSermonCachingEnabled).not.toHaveBeenCalled()
     expect(setToursDisabled).not.toHaveBeenCalled()
     expect(setToursSeenVersion).not.toHaveBeenCalled()
+    expect(setApkSuggestDismissed).not.toHaveBeenCalled()
   })
 
   test('does nothing without settings', async () => {

@@ -1,5 +1,5 @@
 import { act, fireEvent, screen } from '@testing-library/react-native'
-import { Platform } from 'react-native'
+import { Platform, Text } from 'react-native'
 import { createKeyDownEvent } from '../../lib/testing/createKeyEvent'
 import { installFakeDom } from '../../lib/testing/installFakeDom'
 import { renderWithProviders } from '../../mocks/renderWithProviders'
@@ -97,6 +97,17 @@ describe('<ConfirmDialog>', () => {
     fireEvent.press(screen.getByText('ОК'))
 
     expect(onConfirmMock).toHaveBeenCalledTimes(1)
+  })
+
+  test('renders a children slot above the buttons', async () => {
+    await renderWithProviders(
+      <ConfirmDialog {...defaultProps}>
+        <Text>Extra content</Text>
+      </ConfirmDialog>,
+    )
+
+    expect(screen.getByText('Extra content')).toBeTruthy()
+    expect(screen.getByText('ОК')).toBeTruthy()
   })
 })
 

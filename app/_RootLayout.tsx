@@ -7,6 +7,7 @@ import { useHardwareBackCascade, useLaunchBarState } from 'widgets/expandable-pl
 import { NetworkBanner, ServerErrorToast } from 'widgets/network-status'
 import { HeaderBackButton } from 'widgets/sub-screen-header-back'
 import { UpdateDialogRoot } from 'widgets/update-status'
+import { ApkSuggestModal } from 'features/apk-suggest'
 import { useOtaAutoApply } from 'features/app-update'
 import { useOfflineRegistrySync } from 'features/offline-sermons'
 import {
@@ -111,6 +112,7 @@ const RootLayout = () => {
       <Toast />
       <UpdateDialogRoot />
       <WebUpdateModal />
+      <ApkSuggestModal />
       <GlobalErrorDialog />
       <GlobalConfirmDialog />
       <OnboardingTourOverlay />

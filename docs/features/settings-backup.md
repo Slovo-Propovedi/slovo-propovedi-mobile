@@ -53,7 +53,8 @@
       "serverUrl": "https://api.slovo-propovedi.ru",
       "sermonCachingEnabled": false,
       "toursDisabled": false,
-      "toursSeenVersion": "9f43c2a1"
+      "toursSeenVersion": "9f43c2a1",
+      "apkSuggestDismissed": false
     },
     "player": {
       "playbackRate": 1,
@@ -75,7 +76,7 @@
 - `exportedAt` — ISO-строка момента экспорта.
 - `listeningHistory`, `myPlaylists`, `myPlaylistsSectionSettings`, `searchHistory` — валидируются **владельческими** схемами (`listeningHistorySchema`, `myPlaylistsArraySchema`, `sectionSettingsDraftSchema`, `searchHistorySchema`), а не копиями.
 - `sermonProgress` — НЕОГРАНИЧЕННОЕ per-sermon хранилище прогресса прослушивания (`sermonProgress:<sermonId>` → `{ positionMs, durationMs, updatedAt }`, схема `sermonProgressMapSchema` из `entities/listening-history`). Несёт индикацию «прослушан и насколько» для проповедей, вытесненных из обрезанного каталога истории (100 записей). Опционально: старые файлы без секции читаются — записи деривируются из каталога при импорте.
-- `settings` — подмножество скаляров: `themeMode` (`'system' | 'light' | 'dark'`), `dynamicColors`, `hapticsEnabled`, `serverUrl` (только `https://`), `sermonCachingEnabled`, `toursDisabled`, `toursSeenVersion` (строка). Все поля опциональны. `serverUrl` валидируется `HTTP_URL_PATTERN` (`/^https:\/\/.+/`): значение с `http://` делает файл невалидным (ветка `invalid`, тост «Файл резервной копии не удалось прочитать»).
+- `settings` — подмножество скаляров: `themeMode` (`'system' | 'light' | 'dark'`), `dynamicColors`, `hapticsEnabled`, `serverUrl` (только `https://`), `sermonCachingEnabled`, `toursDisabled`, `toursSeenVersion` (строка), `apkSuggestDismissed` (подавление подсказки установки APK на Android-web, см. [updates.md](./updates.md) → «Подсказка установки APK на Android-web»). Все поля опциональны. `serverUrl` валидируется `HTTP_URL_PATTERN` (`/^https:\/\/.+/`): значение с `http://` делает файл невалидным (ветка `invalid`, тост «Файл резервной копии не удалось прочитать»).
 - `player` — `playbackRate`, `repeatMode`, `balance`, `pitch`, `equalizerEnabled`, `equalizerGains` (те же схемы плеера, что и при восстановлении).
 - `youtubeImport` — `source`, `invidiousBaseUrl`: ослабленная до partial `legacyImportSettingsSchema` из `shared/model` (терпит userinfo ради старых файлов, см. [Общий контракт с импортом аудио](#общий-контракт-с-импортом-аудио)).
 - Basic-auth учётные данные инстанса Invidious **не экспортируются**: секрет живёт в защищённом хранилище (`slovo_invidious_auth`, см. [contracts/storage.md](../contracts/storage.md)) и в файл не попадает — `readImportSettings` отдаёт адрес без userinfo. Старый бэкап с `user:pass@host` читается (legacy-схема) и импортируется усечённым: `applyYouTubeImport` срезает userinfo через `splitBasicAuthUrl` и сохраняет только голый адрес, не персистя креды.

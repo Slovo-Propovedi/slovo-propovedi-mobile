@@ -8,6 +8,7 @@ import { styles } from './styles'
 export const ConfirmDialog = ({
   cancelIcon,
   cancelText = 'Отмена',
+  children,
   confirmColor,
   confirmIcon,
   confirmText = 'ОК',
@@ -22,6 +23,7 @@ export const ConfirmDialog = ({
 }: {
   cancelIcon?: ReactNode
   cancelText?: string
+  children?: ReactNode
   confirmColor?: ColorValue
   confirmIcon?: ReactNode
   confirmText?: string
@@ -63,6 +65,7 @@ export const ConfirmDialog = ({
               </Text>
             ))}
           </ScrollView>
+          {children}
           <View style={styles.buttons}>
             {!hideCancel && (
               <ConfirmDialogButton

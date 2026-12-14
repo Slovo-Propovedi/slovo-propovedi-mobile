@@ -14,6 +14,7 @@ import {
   importSettingsSchema,
   persistImportSettings,
   readImportSettings,
+  setApkSuggestDismissed,
   setHapticsEnabled,
   setServerUrlAction,
   setToursDisabled,
@@ -33,6 +34,8 @@ export const applySettingsScalars = async (
 ): Promise<void> => {
   if (!settings) return
 
+  if (settings.apkSuggestDismissed !== undefined)
+    await setApkSuggestDismissed(ctx, settings.apkSuggestDismissed)
   if (settings.themeMode) await setThemeMode(ctx, settings.themeMode)
   if (settings.dynamicColors !== undefined) await setDynamicColors(ctx, settings.dynamicColors)
   if (settings.hapticsEnabled !== undefined) await setHapticsEnabled(ctx, settings.hapticsEnabled)

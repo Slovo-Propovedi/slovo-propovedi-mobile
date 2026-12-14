@@ -1,4 +1,7 @@
+import { useAtom } from '@reatom/npm-react'
+import { useEffect } from 'react'
 import { Modal, Platform, Text, View } from 'react-native'
+import { webUpdateModalVisibleAtom } from 'shared/model'
 import { PressableButton } from 'shared/ui/pressable-button'
 import { useTheme } from 'shared/ui/theme'
 import { useWebUpdateWatcher } from '../lib/useWebUpdateWatcher'
@@ -16,8 +19,20 @@ const preventClose = () => {}
 export const WebUpdateModal = () => {
   const { apply, applying, dismiss, status } = useWebUpdateWatcher()
   const { currentTheme } = useTheme()
+  const [, setWebUpdateModalVisible] = useAtom(webUpdateModalVisibleAtom)
+  const isModalVisible = Platform.OS === 'web' && status !== 'idle'
 
-  if (Platform.OS !== 'web' || status === 'idle') return null
+  // Share the visibility with other web dialogs (the APK install suggestion)
+  // so they never stack on the first visit.
+  useEffect(() => {
+    setWebUpdateModalVisible(isModalVisible)
+
+    return () => {
+      setWebUpdateModalVisible(false)
+    }
+  }, [isModalVisible, setWebUpdateModalVisible])
+
+  if (!isModalVisible) return null
 
   const isReady = status === 'ready'
   const message = isReady ? READY_MESSAGE : INSTALLING_MESSAGE

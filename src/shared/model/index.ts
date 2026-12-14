@@ -1,4 +1,9 @@
 // Структурные формы на границе shared-слоя (см. domain/common)
+export {
+  APK_SUGGEST_DISMISSED_KEY,
+  readApkSuggestDismissed,
+  setApkSuggestDismissed,
+} from './apkSuggest'
 export { type PlaylistShape, type SectionShape, type SermonShape } from './domain/common'
 export { getParseJsonWithSchema } from './getParseJsonWithSchema'
 export {
@@ -43,3 +48,4 @@ export {
   startUpdateAction,
 } from './updateInstallFlow'
 export { decideOtaAutoApply } from './updateOtaAutoApply'
+export { webUpdateModalVisibleAtom } from './webUpdateVisibility'
