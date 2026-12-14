@@ -96,7 +96,8 @@ TV — **отдельное приложение**, а не тот же APK по
 - APK ставятся рядом (coexistence) — на проекторе TV-приложение, на телефоне обычное.
 - Релиз публикует два ассета: `slovo-propovedi-v<v>.zip` (телефон) и `slovo-propovedi-tv-v<v>.zip` (TV), в `SHA256SUMS.txt` — строка на каждый.
 - Deep-link схема `slovo-propovedi://` объявлена обоими приложениями; на устройстве, где стоят ОБА, Android покажет диалог выбора приложения для такой ссылки (известное ограничение, не исправляется — см. [debt.md](../debt.md)). TV-флейвор намеренно не претендует на https App Links (они остаются за телефонным `prod`) и вычищает dev-client-схему `slovo-propovedi-dev` (см. `plugins/flavorManifests.ts` → `TV_FLAVOR_MANIFEST`).
-- Оба приложения получают один и тот же OTA-канал и self-update ветку (конфиг `expo-updates` не различает флейворы) — это осознанно отложено на отдельную задачу, см. [debt.md](../debt.md).
+- `expo-constants` внутри TV-бандла по-прежнему сообщает **телефонный** `android.package`: `app.config.ts` задаёт общий `android.package` (`ru.slovopropovedi`), а `applicationId` подменяется флейвором только на уровне Gradle. `Constants.expoConfig.android.package` нельзя использовать как проверку флейвора — флейвор знает только сборка/конфиг (Gradle `applicationId`) и рантайм-признак `Platform.isTV`, а не expo-конфиг.
+- Оба приложения получают один и тот же OTA-канал expo-updates — осознанно, не долг: JS-бандл флейвор-агностичен, `ru.slovopropovedi` и `ru.slovopropovedi.tv` исполняют один и тот же код, поэтому отдельный канал не нужен. Ветка self-update при этом архив выбирает строго своей платформы (`slovo-propovedi-tv-v<v>.zip` на TV, см. [updates.md](./updates.md) → «Выбор ассета: телефон и TV»).
 
 ## Подсказка клавиш
 
