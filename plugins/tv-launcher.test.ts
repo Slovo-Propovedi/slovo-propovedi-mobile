@@ -1,3 +1,6 @@
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { type AndroidManifest, type ExportedConfig } from '@expo/config-plugins'
 import { withTvLauncher } from './tv-launcher'
 
@@ -125,5 +128,93 @@ describe('withTvLauncher', () => {
     expect(findFeatures(twice, LEANBACK_FEATURE)).toHaveLength(1)
     expect(findFeatures(twice, TOUCHSCREEN_FEATURE)).toHaveLength(1)
     expect(featuresOf(twice)).toHaveLength(2)
+  })
+})
+
+const BANNER_ATTRIBUTE = 'android:banner'
+const BANNER_DRAWABLE_REF = '@drawable/tv_banner'
+const BANNER_DRAWABLE_PATH = 'app/src/main/res/drawable-xhdpi/tv_banner.png'
+const BANNER_ASSET_PATH = 'assets/tv-banner.png'
+const BANNER_WIDTH = 640
+const BANNER_HEIGHT = 360
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+
+const createProjectRoot = async (): Promise<string> => mkdtemp(join(tmpdir(), 'tv-banner-'))
+
+const runDangerousMod = async (projectRoot: string, platformProjectRoot: string): Promise<void> => {
+  const baseConfig = { name: 'test', slug: 'test' }
+  const dangerousMod = (withTvLauncher(baseConfig) as ExportedConfig).mods?.android?.dangerous
+
+  if (!dangerousMod) throw new Error('withTvLauncher did not register a dangerous mod')
+
+  await dangerousMod({
+    ...baseConfig,
+    modRawConfig: baseConfig,
+    modRequest: {
+      introspect: false,
+      modName: 'dangerous',
+      platform: 'android',
+      platformProjectRoot,
+      projectRoot,
+    },
+    modResults: {},
+  })
+}
+
+const applicationOf = (manifest: AndroidManifest) => manifest.manifest.application?.[0]
+
+describe('withTvLauncher banner', () => {
+  test('points the application banner at the tv_banner drawable', async () => {
+    const result = await applyTvLauncher(createPrebuiltManifest())
+
+    expect(applicationOf(result)?.$[BANNER_ATTRIBUTE]).toBe(BANNER_DRAWABLE_REF)
+  })
+
+  test('keeps a single banner attribute when prebuild runs on its own output', async () => {
+    const once = await applyTvLauncher(createPrebuiltManifest())
+    const twice = await applyTvLauncher(once)
+
+    expect(applicationOf(twice)?.$[BANNER_ATTRIBUTE]).toBe(BANNER_DRAWABLE_REF)
+  })
+
+  test('copies the banner asset into drawable-xhdpi', async () => {
+    const projectRoot = await createProjectRoot()
+    const platformProjectRoot = await createProjectRoot()
+
+    try {
+      await mkdir(join(projectRoot, 'assets'), { recursive: true })
+      await writeFile(join(projectRoot, BANNER_ASSET_PATH), PNG_SIGNATURE)
+
+      await runDangerousMod(projectRoot, platformProjectRoot)
+
+      const copied = await readFile(join(platformProjectRoot, BANNER_DRAWABLE_PATH))
+      expect(copied).toEqual(PNG_SIGNATURE)
+    } finally {
+      await rm(projectRoot, { force: true, recursive: true })
+      await rm(platformProjectRoot, { force: true, recursive: true })
+    }
+  })
+
+  test('fails fast when the banner asset is missing', async () => {
+    const projectRoot = await createProjectRoot()
+    const platformProjectRoot = await createProjectRoot()
+
+    try {
+      await expect(runDangerousMod(projectRoot, platformProjectRoot)).rejects.toThrow(
+        BANNER_ASSET_PATH,
+      )
+    } finally {
+      await rm(projectRoot, { force: true, recursive: true })
+      await rm(platformProjectRoot, { force: true, recursive: true })
+    }
+  })
+
+  test('ships a 640x360 PNG banner asset', async () => {
+    const png = await readFile(join(__dirname, '..', BANNER_ASSET_PATH))
+
+    // IHDR width/height sit at bytes 16..23, right after the signature and length/type fields.
+    expect(png.subarray(0, 8)).toEqual(PNG_SIGNATURE)
+    expect(png.readUInt32BE(16)).toBe(BANNER_WIDTH)
+    expect(png.readUInt32BE(20)).toBe(BANNER_HEIGHT)
   })
 })

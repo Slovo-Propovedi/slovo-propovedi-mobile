@@ -7,6 +7,8 @@ const config: KnipConfig = {
     'scripts/analyze-icon.mjs',
     'scripts/create-fallback-artwork.mjs',
     'scripts/create-notification-icon.mjs',
+    // Renders assets/tv-banner.png (the Android TV launcher tile) from the dark brand mark.
+    'scripts/create-tv-banner.mjs',
     // Generates both assets/*-splash-icon.png contour variants (dark-theme
     // splash + OTA reload screen) and their public/ copies for the web splash.
     'scripts/create-dark-splash-icon.mjs',

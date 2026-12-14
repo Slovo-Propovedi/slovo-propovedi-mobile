@@ -1,102 +1,59 @@
-import { type AndroidManifest, type ConfigPlugin, withAndroidManifest } from '@expo/config-plugins'
+import { copyFile, mkdir, stat } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
+import { type ConfigPlugin, withAndroidManifest, withDangerousMod } from '@expo/config-plugins'
+import { applyTvLauncherManifest, TV_BANNER_DRAWABLE } from './tvLauncherManifest.ts'
 
-// Single universal APK for phones and Android TV: phones keep
-// android.intent.category.LAUNCHER, while TV launchers only list apps that also declare
-// android.intent.category.LEANBACK_LAUNCHER. Both TV features are declared optional so the
-// same APK still installs on touch-only phones. The rewrite is hand-written instead of using
-// @react-native-tvos/config-tv to keep it local, explicit and limited to TV concerns. The mod
-// is a pure manifest transformation: applying it to its own output changes nothing.
-const LAUNCHER_CATEGORY = 'android.intent.category.LAUNCHER'
-const LEANBACK_CATEGORY = 'android.intent.category.LEANBACK_LAUNCHER'
-const MAIN_ACTIVITY_NAME_SUFFIX = '.MainActivity'
-const OPTIONAL_TV_FEATURES = [
-  { name: 'android.software.leanback', required: 'false' },
-  { name: 'android.hardware.touchscreen', required: 'false' },
-] as const
+// Single universal APK for phones and Android TV. The manifest side (LEANBACK_LAUNCHER,
+// optional TV features, the launcher banner attribute) lives in tvLauncherManifest.ts; this
+// plugin also materialises the banner raster, because Expo config has no field for it.
+// Hand-written instead of @react-native-tvos/config-tv to keep it local, explicit and limited
+// to TV concerns.
+const BANNER_ASSET_PATH = 'assets/tv-banner.png'
+// The launcher requests the banner at 320x180dp; the committed asset is its xhdpi raster.
+const BANNER_DRAWABLE_RELATIVE_PATH = `app/src/main/res/drawable-xhdpi/${TV_BANNER_DRAWABLE}.png`
 
-const MISSING_APPLICATION_ERROR = 'withTvLauncher: <application> not found in AndroidManifest.xml'
-const MISSING_ACTIVITY_ERROR = `withTvLauncher: ${MAIN_ACTIVITY_NAME_SUFFIX} activity not found`
-const MISSING_LAUNCHER_ERROR = `withTvLauncher: launcher <intent-filter> not found on ${MAIN_ACTIVITY_NAME_SUFFIX}`
+const MISSING_BANNER_ASSET_ERROR = `withTvLauncher: ${BANNER_ASSET_PATH} not found`
 
-type ManifestTag = AndroidManifest['manifest']
-type UsesFeature = NonNullable<ManifestTag['uses-feature']>
-
-// The written XML follows object key order, so <uses-feature> is rebuilt before <application>
-// where the Android manifest schema expects it. Unknown elements are kept at the end.
-const insertFeaturesBeforeApplication = (
-  manifestTag: ManifestTag,
-  features: UsesFeature,
-): ManifestTag => {
-  const {
-    $,
-    application,
-    permission,
-    queries,
-    'uses-feature': _existingFeatures,
-    'uses-permission': usesPermission,
-    'uses-permission-sdk-23': usesPermissionSdk23,
-    ...otherElements
-  } = manifestTag
-
-  return {
-    $,
-    ...(permission && { permission }),
-    ...(usesPermission && { 'uses-permission': usesPermission }),
-    ...(usesPermissionSdk23 && { 'uses-permission-sdk-23': usesPermissionSdk23 }),
-    queries,
-    'uses-feature': features,
-    ...(application && { application }),
-    ...otherElements,
+const fileExists = async (path: string): Promise<boolean> => {
+  try {
+    await stat(path)
+    return true
+  } catch {
+    return false
   }
 }
 
-const ensureOptionalTvFeatures = (manifestTag: ManifestTag): ManifestTag => {
-  const declaredFeatures = manifestTag['uses-feature'] ?? []
-  const missingFeatures = OPTIONAL_TV_FEATURES.filter(feature =>
-    declaredFeatures.every(entry => entry.$['android:name'] !== feature.name),
-  )
+const copyBannerDrawable = async (
+  projectRoot: string,
+  platformProjectRoot: string,
+): Promise<void> => {
+  const assetPath = join(projectRoot, BANNER_ASSET_PATH)
 
-  if (missingFeatures.length === 0) return manifestTag
+  // Fail fast: prebuild must not emit a banner attribute that points at a missing drawable.
+  if (!(await fileExists(assetPath))) throw new Error(MISSING_BANNER_ASSET_ERROR)
 
-  return insertFeaturesBeforeApplication(manifestTag, [
-    ...declaredFeatures,
-    ...missingFeatures.map(feature => ({
-      $: { 'android:name': feature.name, 'android:required': feature.required },
-    })),
-  ])
+  const drawablePath = join(platformProjectRoot, BANNER_DRAWABLE_RELATIVE_PATH)
+
+  await mkdir(dirname(drawablePath), { recursive: true })
+  await copyFile(assetPath, drawablePath)
 }
 
-export const withTvLauncher: ConfigPlugin = config =>
-  withAndroidManifest(config, manifestConfig => {
-    const application = manifestConfig.modResults.manifest.application?.[0]
-
-    if (!application) throw new Error(MISSING_APPLICATION_ERROR)
-
-    const mainActivity = application.activity?.find(activity =>
-      activity.$['android:name'].endsWith(MAIN_ACTIVITY_NAME_SUFFIX),
-    )
-
-    if (!mainActivity) throw new Error(MISSING_ACTIVITY_ERROR)
-
-    const launcherFilter = mainActivity['intent-filter']?.find(filter =>
-      filter.category?.some(category => category.$['android:name'] === LAUNCHER_CATEGORY),
-    )
-
-    if (!launcherFilter) throw new Error(MISSING_LAUNCHER_ERROR)
-
-    const hasLeanbackCategory =
-      launcherFilter.category?.some(category => category.$['android:name'] === LEANBACK_CATEGORY) ??
-      false
-
-    if (!hasLeanbackCategory)
-      launcherFilter.category = [
-        ...(launcherFilter.category ?? []),
-        { $: { 'android:name': LEANBACK_CATEGORY } },
-      ]
-
-    manifestConfig.modResults.manifest = ensureOptionalTvFeatures(
-      manifestConfig.modResults.manifest,
-    )
+export const withTvLauncher: ConfigPlugin = config => {
+  const withManifest = withAndroidManifest(config, manifestConfig => {
+    manifestConfig.modResults.manifest = applyTvLauncherManifest(manifestConfig.modResults.manifest)
 
     return manifestConfig
   })
+
+  return withDangerousMod(withManifest, [
+    'android',
+    async prebuildConfig => {
+      await copyBannerDrawable(
+        prebuildConfig.modRequest.projectRoot,
+        prebuildConfig.modRequest.platformProjectRoot,
+      )
+
+      return prebuildConfig
+    },
+  ])
+}

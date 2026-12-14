@@ -293,6 +293,13 @@ Android воспроизводятся локальными config-плагин�
   использует release-ключ только если `RELEASE_STORE_FILE` задан, иначе
   откатывается на debug. Идемпотентен (гварды по собственным маркерам),
   debug-конфиг не трогает. См. «Signing for Production» выше.
+- `plugins/tv-launcher.ts` (+ `plugins/tvLauncherManifest.ts`) — leanback-манифест
+  (`LEANBACK_LAUNCHER` на `.MainActivity`, `android.software.leanback` /
+  `android.hardware.touchscreen` с `required="false"`, `android:banner` на
+  `<application>`) и копирование `assets/tv-banner.png` в
+  `android/app/src/main/res/drawable-xhdpi/tv_banner.png`. Баннер — 640×360 px,
+  оранжевый `#f16031` с тёмным знаком; перегенерация — `node scripts/create-tv-banner.mjs`,
+  спецификация — [features/tv-navigation.md](features/tv-navigation.md) → «Баннер TV-лаунчера».
 
 Все инъекции идемпотентны; повторный `prebuild --clean` даёт идентичное
 дерево.
@@ -331,8 +338,9 @@ CI: в `actions/release-android` (локальный fallback, вызывает�
 
 Sideload на Android TV/проектор может закончиться сообщением «Приложение не
 установлено, так как оно несовместимо с вашим телефоном». Сам манифест к TV уже
-готов: `plugins/tv-launcher.ts` добавляет `LEANBACK_LAUNCHER` на `.MainActivity`
-и объявляет `android.software.leanback` / `android.hardware.touchscreen` с
+готов: `plugins/tv-launcher.ts` добавляет `LEANBACK_LAUNCHER` на `.MainActivity`,
+`android:banner="@drawable/tv_banner"` (брендовая плитка в TV-лаунчере) и
+объявляет `android.software.leanback` / `android.hardware.touchscreen` с
 `required="false"`, а релизный CI прогоняет `npx expo prebuild --clean`, поэтому
 эти строки есть в каждом APK, собранном после коммита `9ec5d8c`. Значит причина
 отказа — устаревший APK, несовпадение ABI или старая прошивка.

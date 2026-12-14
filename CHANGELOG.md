@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- On Android TV, the launcher tile now shows the branded orange banner with the app mark instead of a placeholder square icon
+
 ### Fixed
 
 - On Android TV, the app now uses the tablet/desktop wide layout regardless of the panel's reported window size, so TV screens no longer render the phone layout
