@@ -25,6 +25,7 @@ export const SearchBarClearButton = ({
     <IconButton
       onPress={onPress}
       hitSlop={INDENTS.low}
+      focusable={focusable}
       style={styles.clearButton}
       accessibilityLabel={CLEAR_LABEL}
       tabIndex={focusable === false ? -1 : undefined}

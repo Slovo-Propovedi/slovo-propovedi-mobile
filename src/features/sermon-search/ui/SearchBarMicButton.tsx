@@ -43,6 +43,7 @@ export const SearchBarMicButton = ({
     <IconButton
       onPress={onPress}
       hitSlop={INDENTS.low}
+      focusable={focusable}
       style={styles.micButton}
       accessibilityLabel={MIC_LABEL}
       tabIndex={focusable === false ? -1 : undefined}

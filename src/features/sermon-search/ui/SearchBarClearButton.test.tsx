@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
-import { StyleSheet } from 'react-native'
+import { Platform, StyleSheet } from 'react-native'
 import { SearchBarClearButton } from './SearchBarClearButton'
 
 jest.mock('shared/ui/theme', () => {
@@ -30,6 +30,17 @@ describe('<SearchBarClearButton>', () => {
     await render(<SearchBarClearButton focusable={false} onPress={jest.fn()} />)
 
     expect(screen.getByLabelText(CLEAR_LABEL).props.tabIndex).toBe(-1)
+  })
+
+  test('makes a non-focusable clear chip unfocusable natively', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    try {
+      await render(<SearchBarClearButton focusable={false} onPress={jest.fn()} />)
+
+      expect(screen.getByLabelText(CLEAR_LABEL).props.focusable).toBe(false)
+    } finally {
+      restorePlatform.restore()
+    }
   })
 
   test('calls the query-clearing handler on press', async () => {

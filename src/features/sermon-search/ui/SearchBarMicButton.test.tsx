@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
-import { StyleSheet } from 'react-native'
+import { Platform, StyleSheet } from 'react-native'
 import { SearchBarMicButton } from './SearchBarMicButton'
 
 jest.mock('shared/ui/theme', () => {
@@ -72,6 +72,17 @@ describe('<SearchBarMicButton>', () => {
     await render(<SearchBarMicButton focusable={false} isListening={false} onPress={jest.fn()} />)
 
     expect(screen.getByLabelText(MIC_LABEL).props.tabIndex).toBe(-1)
+  })
+
+  test('makes a non-focusable mic unfocusable natively', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    try {
+      await render(<SearchBarMicButton focusable={false} isListening={false} onPress={jest.fn()} />)
+
+      expect(screen.getByLabelText(MIC_LABEL).props.focusable).toBe(false)
+    } finally {
+      restorePlatform.restore()
+    }
   })
 
   test('keeps the unavailable mic tappable so it can explain itself', async () => {

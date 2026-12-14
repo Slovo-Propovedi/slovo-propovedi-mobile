@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Platform, StyleSheet, View } from 'react-native'
 import { useIsKeyboardFocus } from 'shared/lib/focus-visibility'
+import { isTVPlatform } from 'shared/lib/tv'
 import { PressableButton } from 'shared/ui/pressable-button'
 import { RADIUSES, useTheme } from 'shared/ui/theme'
 import { webNoFocusOutlineStyle } from 'shared/ui/webFocusOutline'
@@ -18,9 +19,11 @@ const FOCUS_RING_WIDTH = 2
  * button is transparent (opacity only) until it takes keyboard focus, so a
  * keyboard or TV user sees where the focus is, then shows the magnifier and
  * the primary ring; a mouse click focuses it without painting either, and
- * touch can never reach it (the collapsed host blocks touches). The host
- * scrolls with the list header, so the button is reachable only while the
- * header is in the viewport.
+ * touch can never reach it (the collapsed host blocks touches). On TV it
+ * claims the initial screen focus once while collapsed, so the first D-pad
+ * focus lands on the search slot; the claim is spent on focus or reveal and
+ * never re-requested. The host scrolls with the list header, so the button is
+ * reachable only while the header is in the viewport.
  * @param root0 - Component props.
  * @param root0.headerHeight - Native header height the slot starts below.
  * @param root0.isVisible - Whether the pill is revealed; the button then yields the tab stop.
@@ -37,17 +40,39 @@ export const PlaylistSearchOpenButton = ({
 }) => {
   const { currentTheme } = useTheme()
   const [isFocused, setIsFocused] = useState(false)
+  const [claimsInitialFocus, setClaimsInitialFocus] = useState(false)
+  const hasClaimedInitialFocusRef = useRef(false)
   const isKeyboardFocus = useIsKeyboardFocus()
   const isShown = isFocused && isKeyboardFocus
+
+  // The screen mounts before layouts settle, so the one-shot preferred focus
+  // is armed after mount; this mirrors the tab bar's cold-start claim and
+  // avoids re-arming when the pill closes later.
+  useEffect(() => {
+    if (isVisible) {
+      hasClaimedInitialFocusRef.current = true
+      // eslint-disable-next-line react-hooks/set-state-in-effect, react-hooks-extra/no-direct-set-state-in-use-effect -- the claim is spent once the pill opens
+      setClaimsInitialFocus(false)
+      return
+    }
+    if (hasClaimedInitialFocusRef.current || !isTVPlatform()) return
+    hasClaimedInitialFocusRef.current = true
+    // eslint-disable-next-line react-hooks-extra/no-direct-set-state-in-use-effect -- arm the one-shot claim after mount so requestFocus lands on the attached view
+    setClaimsInitialFocus(true)
+  }, [isVisible])
 
   return (
     <PressableButton
       focusable={!isVisible}
       onPress={onOpenSearch}
       onBlur={() => setIsFocused(false)}
-      onFocus={() => setIsFocused(true)}
       tabIndex={isVisible ? -1 : undefined}
       accessibilityLabel={OPEN_SEARCH_LABEL}
+      hasTVPreferredFocus={claimsInitialFocus}
+      onFocus={() => {
+        setIsFocused(true)
+        setClaimsInitialFocus(false)
+      }}
       style={[
         styles.button,
         { top: getSearchPillTopOffset(headerHeight) },

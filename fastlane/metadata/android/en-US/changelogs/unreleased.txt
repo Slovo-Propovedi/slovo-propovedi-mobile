@@ -1,6 +1,7 @@
-TV: D-pad leaves an unopened list for header and tab bar
-TV: list key hint sits atop the list under the header chrome
+TV: D-pad exits an unopened list to header and tabs
+TV: list key hint sits atop the list under the header
 TV: remote MENU opens the focused row's menu
 TV: playlist shows cover, title, controls and rows; OK enters
 TV: key hint shows only while the unopened list is focused
 TV: Down from playlist hero controls focuses the list entry
+TV: playlist search gets first focus and shows a ring

@@ -169,6 +169,20 @@ describe('<PlaylistSearchPill>', () => {
     expect(getByLabelText(MIC_LABEL).props.tabIndex).toBe(-1)
   })
 
+  test('keeps the hidden field and its mic out of native focus on Android', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    try {
+      const { getByLabelText, getByPlaceholderText } = await renderWithProviders(
+        <PlaylistSearchPill isVisible={false} />,
+      )
+
+      expect(getByPlaceholderText(PLACEHOLDER).props.focusable).toBe(false)
+      expect(getByLabelText(MIC_LABEL).props.focusable).toBe(false)
+    } finally {
+      restorePlatform.restore()
+    }
+  })
+
   test('keeps the hidden clear chip out of the keyboard tab order', async () => {
     const ctx = createCtx()
 

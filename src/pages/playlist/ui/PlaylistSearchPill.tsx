@@ -25,9 +25,7 @@ const MAGNIFIER_SIZE = 24
  * The playlist's in-place search field: the search tab's glass slot with a
  * leading magnifier, the same field tokens, a mic while idle and a clear chip
  * once typed. It writes the page-local query atom only — the global search
- * session (`searchQueryAtom`, `isSearchOpenAtom`) is never touched. The focus
- * flag is page-level so the scroll worklet can dismiss the field on
- * scroll-down; a blurred field drops native focus and the keyboard.
+ * session (`searchQueryAtom`, `isSearchOpenAtom`) is never touched. The focus flag is page-level so the scroll worklet can dismiss the field on scroll-down; a blurred field drops native focus and the keyboard.
  * @param root0 - Component props.
  * @param root0.focusOnRevealRef - One-shot caret request set before an imperative reveal.
  * @param root0.isVisible - Whether the pill is on screen; a hidden pill blurs and leaves the tab order.
@@ -91,6 +89,7 @@ export const PlaylistSearchPill = ({
           ref={inputRef}
           autoCorrect={false}
           autoCapitalize='none'
+          focusable={isVisible}
           returnKeyType='search'
           placeholder={PLACEHOLDER}
           maxLength={INPUT_LIMITS.search}
