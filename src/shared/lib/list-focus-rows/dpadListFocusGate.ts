@@ -33,7 +33,8 @@ interface ListFocusKeyTarget {
  * Native D-pad wiring of one list: the row gates the focus engine consumes and
  * the container that owns focus until the list is entered. Android delivers
  * hardware-keyboard arrows to this engine on phones and tablets as well as TVs.
- * @param model - Focus model of this list.
+ * @param model - Focus model of this list; an empty model offers no entry target
+ *   (there is nothing to open, so a focusable container would be a dead end).
  * @param elementsPerRow - Focus stops per row: 2 with a ⋯ menu, 1 without.
  * @returns The per-row gate factory and the container key target.
  */
@@ -77,10 +78,11 @@ export const useDpadListFocusGate = (model: ListFocusModel, elementsPerRow: 1 | 
   )
 
   const keyTarget: ListFocusKeyTarget = {
-    focusable: !isEntered,
+    // Empty list: nothing to open, so the container must not hold focus.
+    focusable: !isEntered && model.elementCount > 0,
     // Leaving the list hands focus back; a fresh list never grabs the route's
     // initial focus. The entry always starts on the model default ordinal.
-    hasTVPreferredFocus: hasBeenEntered && !isEntered,
+    hasTVPreferredFocus: hasBeenEntered && !isEntered && model.elementCount > 0,
     onBlur: () => setContainerFocused(false),
     // The wrapper regains native focus when a Back exit returns it here; the
     // hint chip reads this to show the OK hint only on a focused wrapper.

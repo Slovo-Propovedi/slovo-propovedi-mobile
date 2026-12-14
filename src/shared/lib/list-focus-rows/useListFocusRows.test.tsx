@@ -409,6 +409,14 @@ describe('useListFocusRows', () => {
       })
     })
 
+    test('keeps the container unfocusable when there are no rows to enter', async () => {
+      const { result } = await renderRows({ elementCount: 0, enableDpadGate: true })
+
+      // Entry is a no-op for an empty list: a focusable container with nothing
+      // to open would swallow D-pad focus and offer a dead OK press.
+      expect(result.current.containerProps.keyTarget?.focusable).toBe(false)
+    })
+
     test('treats a menu-less row as one stop', async () => {
       const { ctx, result } = await renderRows({
         elementCount: ROWS,

@@ -93,6 +93,7 @@ export const createListFocusModel = (elementCount: number) => {
 
   return {
     containerFocusedAtom,
+    elementCount,
     enter,
     enteredAtom,
     exit,
