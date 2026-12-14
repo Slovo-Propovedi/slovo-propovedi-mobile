@@ -41,6 +41,7 @@ export const usePlaylistOfflineMenu = (
   const [menuVisible, setMenuVisible] = useState(false)
   const [menuAnchor, setMenuAnchor] = useState<AnchorRect | null>(null)
   const buttonRef = useRef<ViewInstance>(null)
+  const menuButtonRef = useRef<null | ViewInstance>(null)
 
   const { allCached, cachedCount } = cacheStatus
   // Caching off in settings: the queue is inert and the cache was cleared, so
@@ -113,6 +114,7 @@ export const usePlaylistOfflineMenu = (
     isClearCacheDisabled,
     isOfflineItemsVisible,
     menuAnchor,
+    menuButtonRef,
     menuVisible,
     setCacheDialogVisible,
     setClearDialogVisible,

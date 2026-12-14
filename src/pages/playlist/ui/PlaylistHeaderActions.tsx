@@ -16,6 +16,7 @@ import { PlaylistHeaderMenuButton } from './PlaylistHeaderMenuButton'
  * @param props.buttonRef - Ref to the menu wrapper view used as the dropdown anchor.
  * @param props.iconColor - Icon tint; defaults to the theme text color.
  * @param props.isEditable - Whether the playlist can be edited (shows the edit button).
+ * @param props.menuButtonRef - TV: the menu trigger ref used for focus return.
  * @param props.onboardingTargetId - Optional onboarding target id for the menu trigger.
  * @param props.onOpenMenu - Opens the menu dropdown.
  * @param props.playlistId - Id of the playlist being edited.
@@ -26,6 +27,7 @@ export const PlaylistHeaderActions = ({
   buttonRef,
   iconColor,
   isEditable,
+  menuButtonRef,
   onboardingTargetId,
   onOpenMenu,
   playlistId,
@@ -35,6 +37,7 @@ export const PlaylistHeaderActions = ({
   buttonRef: RefObject<null | ViewInstance>
   iconColor?: ColorValue
   isEditable: boolean
+  menuButtonRef?: RefObject<null | ViewInstance>
   onboardingTargetId?: string
   onOpenMenu: () => void
   playlistId: string
@@ -55,6 +58,7 @@ export const PlaylistHeaderActions = ({
         onPress={onOpenMenu}
         buttonRef={buttonRef}
         iconColor={iconColor}
+        menuButtonRef={menuButtonRef}
         accessibilityLabel={accessibilityLabel}
         onboardingTargetId={onboardingTargetId}
       />

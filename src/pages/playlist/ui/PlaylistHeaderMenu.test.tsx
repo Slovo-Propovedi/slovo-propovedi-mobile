@@ -1,6 +1,7 @@
 import { createCtx } from '@reatom/framework'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { type ComponentProps } from 'react'
+import { Platform } from 'react-native'
 import { useTourActionRegistrar } from 'features/onboarding'
 import { currentPlaylistAtom } from 'entities/player'
 import { FAVORITES_PLAYLIST, myPlaylistsAtom } from 'entities/playlist'
@@ -9,18 +10,47 @@ import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { isCachingPlaylistAtom } from '../model'
 import { PlaylistHeaderMenu } from './PlaylistHeaderMenu'
 
+jest.mock('react-native/Libraries/Components/TV/useTVEventHandler', () => ({
+  __esModule: true,
+  default: jest.fn(),
+}))
+
+interface TVRemoteEventLike {
+  eventKeyAction?: number
+  eventType: string
+}
+
+const fireTVMenuKey = async () => {
+  const handler = (
+    jest.requireMock('react-native/Libraries/Components/TV/useTVEventHandler') as {
+      default: jest.Mock<void, [(event: TVRemoteEventLike) => void]>
+    }
+  ).default.mock.calls.at(-1)?.[0]
+
+  if (!handler) throw new Error('useTVEventHandler was not called')
+
+  await act(async () => {
+    handler({ eventKeyAction: 1, eventType: 'menu' })
+  })
+}
+
+let mockReturnFocusRef: unknown = undefined
+
 jest.mock('shared/ui/menu', () => {
   const { View: RNView } = jest.requireActual('react-native')
   return {
     AnchoredDropdown: ({
       children,
       onClose,
+      returnFocusRef,
       visible,
     }: {
       children: React.ReactNode
       onClose: () => void
+      returnFocusRef?: unknown
       visible: boolean
     }) => {
+      mockReturnFocusRef = returnFocusRef
       if (!visible) return null
       return (
         <RNView testID='anchored-dropdown'>
@@ -162,6 +192,7 @@ const openMenu = async () => {
 describe('<Menu>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockReturnFocusRef = undefined
     mockUseHistoryProgressMap.mockReturnValue(new Map<string, number>())
     mockUseHistorySermonIds.mockReturnValue(new Set<string>())
     // In Jest, host-component measureInWindow never fires its callback, so the
@@ -189,6 +220,14 @@ describe('<Menu>', () => {
     const button = getByRole('button', { name: MENU_BUTTON_LABEL })
     expect(button.props.accessibilityState?.disabled).not.toBe(true)
     expect(button.props.disabled).not.toBe(true)
+  })
+
+  test('hands the dropdown the trigger ref for TV focus return', async () => {
+    await openMenu()
+
+    const returnFocusRef = mockReturnFocusRef as { current: unknown } | undefined
+    expect(returnFocusRef).toBeDefined()
+    expect(returnFocusRef?.current).toBeTruthy()
   })
 
   test('registers the open-menu tour action, which opens the dropdown', async () => {
@@ -608,5 +647,42 @@ describe('<Menu>', () => {
     })
 
     expect(screen.queryByText(CLEAR_MENU_TEXT)).toBeNull()
+  })
+
+  test('opens on the remote MENU key when the playlist route fallback is armed', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    try {
+      await renderWithProviders(
+        <Menu
+          menuKeyFallback
+          tracksData={TRACKS}
+          playlist={PLAYLIST}
+          playlistTitle={PLAYLIST_TITLE}
+        />,
+      )
+
+      expect(screen.queryByText(OFFLINE_ADD_TEXT)).toBeNull()
+
+      await fireTVMenuKey()
+
+      expect(screen.getByText(OFFLINE_ADD_TEXT)).toBeTruthy()
+    } finally {
+      restorePlatform.restore()
+    }
+  })
+
+  test('leaves the remote MENU key unhandled without the route fallback', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    try {
+      await renderWithProviders(
+        <Menu tracksData={TRACKS} playlist={PLAYLIST} playlistTitle={PLAYLIST_TITLE} />,
+      )
+
+      await fireTVMenuKey()
+
+      expect(screen.queryByText(OFFLINE_ADD_TEXT)).toBeNull()
+    } finally {
+      restorePlatform.restore()
+    }
   })
 })

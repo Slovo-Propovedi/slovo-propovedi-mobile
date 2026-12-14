@@ -21,6 +21,11 @@ export interface PlaylistHeaderMenuProps {
   /** Render the edit affordance for local playlists (playlist screen header only). */
   isEditEnabled?: boolean
   /**
+   * Route-scoped TV MENU fallback: while the playlist page is the active route
+   * and no sermon row owns the MENU key, the remote MENU opens this menu.
+   */
+  menuKeyFallback?: boolean
+  /**
    * Opens the batch add-to-playlist modal. Passed only by the playlist screen, so
    * the «Добавить все проповеди в плейлист» row appears there (and only when the
    * playlist has sermons) but never in the player sheet.

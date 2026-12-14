@@ -30,5 +30,7 @@ export interface PlaylistHeaderMenuDropdownProps {
   onPublish: () => void
   onRemoveFromHistory: () => void
   onStopCaching: () => void
+  /** TV: the menu trigger that opened this dropdown, to refocus after close. */
+  returnFocusRef?: RefObject<null | ViewInstance>
   visible: boolean
 }

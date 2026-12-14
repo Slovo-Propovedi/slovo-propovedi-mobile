@@ -13,8 +13,8 @@ const WINDOW_WIDTH = 390
 
 const baseAnchor = { height: 36, width: 44, x: 300, y: 500 }
 
-const renderMenu = async (props?: Partial<React.ComponentProps<typeof AnchoredDropdown>>) => {
-  await render(
+const renderMenu = async (props?: Partial<React.ComponentProps<typeof AnchoredDropdown>>) =>
+  render(
     <AnchoredDropdown
       visible
       anchor={baseAnchor}
@@ -25,7 +25,16 @@ const renderMenu = async (props?: Partial<React.ComponentProps<typeof AnchoredDr
       <Text>Menu item</Text>
     </AnchoredDropdown>,
   )
-}
+
+const findFocusGuide = () =>
+  screen.root?.queryAll(
+    node =>
+      node.props.autoFocus === true &&
+      node.props.trapFocusUp === true &&
+      node.props.trapFocusDown === true &&
+      node.props.trapFocusLeft === true &&
+      node.props.trapFocusRight === true,
+  ) ?? []
 
 const measureMenu = async (height = 100) => {
   await fireEvent(screen.getByTestId(MENU_TEST_ID), 'layout', {
@@ -252,5 +261,81 @@ describe('<AnchoredDropdown> web Escape handling', () => {
     } finally {
       restore()
     }
+  })
+})
+
+describe('<AnchoredDropdown> TV menu focus', () => {
+  let isTvSpy: jest.SpyInstance
+
+  beforeEach(() => {
+    isTvSpy = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true)
+  })
+
+  afterEach(() => {
+    isTvSpy.mockRestore()
+  })
+
+  test('traps D-pad focus inside the open menu', async () => {
+    await renderMenu()
+
+    expect(findFocusGuide()).toHaveLength(1)
+  })
+
+  test('requests preferred focus on the guide only after the menu has laid out', async () => {
+    await renderMenu()
+
+    expect(findFocusGuide()[0]?.props.hasTVPreferredFocus).toBe(false)
+
+    await measureMenu(100)
+
+    expect(findFocusGuide()[0]?.props.hasTVPreferredFocus).toBe(true)
+  })
+
+  test('does not wrap the menu in a TV focus guide off TV', async () => {
+    isTvSpy.mockReturnValue(false)
+    await renderMenu()
+
+    expect(findFocusGuide()).toHaveLength(0)
+  })
+
+  test('returns focus to the invoker ref after the menu closes', async () => {
+    const requestTVFocus = jest.fn()
+    const returnFocusRef = {
+      current: { requestTVFocus } as unknown as ViewInstance,
+    }
+    const { rerender } = await renderMenu({ returnFocusRef })
+
+    await act(async () => {
+      rerender(
+        <AnchoredDropdown
+          visible={false}
+          anchor={baseAnchor}
+          onClose={jest.fn()}
+          testID={MENU_TEST_ID}
+          returnFocusRef={returnFocusRef}
+        >
+          <Text>Menu item</Text>
+        </AnchoredDropdown>,
+      )
+    })
+
+    expect(requestTVFocus).toHaveBeenCalledTimes(1)
+  })
+
+  test('closes on the modal back request', async () => {
+    const onClose = jest.fn()
+    await renderMenu({ onClose })
+
+    const modalNode = screen.root?.queryAll(
+      node => typeof node.props.onRequestClose === 'function',
+      { includeSelf: true },
+    )[0]
+
+    expect(modalNode).toBeDefined()
+    await act(async () => {
+      modalNode?.props.onRequestClose()
+    })
+
+    expect(onClose).toHaveBeenCalledTimes(1)
   })
 })

@@ -1,3 +1,4 @@
+import { useTVMenuKey } from 'shared/lib/tv'
 import { ErrorModal } from 'shared/ui/error-modal'
 import { buildAddAllToPlaylistHandler } from '../lib/buildAddAllToPlaylistHandler'
 import { useLocalPlaylistPublish } from '../lib/useLocalPlaylistPublish'
@@ -11,12 +12,16 @@ import { PlaylistHeaderDialogs } from './PlaylistHeaderDialogs'
 import { type PlaylistHeaderMenuProps } from './PlaylistHeaderMenu.types'
 import { PlaylistHeaderMenuDropdown } from './PlaylistHeaderMenuDropdown'
 
+// Page-level fallback sits below focused sermon rows (their default priority is 0).
+const MENU_KEY_FALLBACK_PRIORITY = -1
+
 export const PlaylistHeaderMenu = ({
   accessibilityLabel = 'Меню плейлиста',
   beforeMenu,
   cacheStatus,
   iconColor,
   isEditEnabled = false,
+  menuKeyFallback = false,
   onAddAllToPlaylist,
   onboardingTargetId,
   playlist,
@@ -36,9 +41,11 @@ export const PlaylistHeaderMenu = ({
     isClearCacheDisabled,
     isOfflineItemsVisible,
     menuAnchor,
+    menuButtonRef,
     menuVisible,
     setMenuVisible,
   } = offlineMenu
+  useTVMenuKey(menuKeyFallback, handleOpenMenu, { priority: MENU_KEY_FALLBACK_PRIORITY })
 
   const closeMenu = usePlaylistMenuTourActions(handleOpenMenu, setMenuVisible)
 
@@ -60,6 +67,7 @@ export const PlaylistHeaderMenu = ({
         beforeMenu={beforeMenu}
         playlistId={playlist.id}
         onOpenMenu={handleOpenMenu}
+        menuButtonRef={menuButtonRef}
         accessibilityLabel={accessibilityLabel}
         onboardingTargetId={onboardingTargetId}
         isEditable={isEditEnabled && isLocalPlaylist}
@@ -76,6 +84,7 @@ export const PlaylistHeaderMenu = ({
         isCaching={isCaching}
         canPublish={canPublish}
         onPublish={handlePublish}
+        returnFocusRef={menuButtonRef}
         onStopCaching={handleStopCaching}
         onAddAllToPlaylist={addAllHandler}
         canMarkAll={historyMenu.canMarkAll}

@@ -15,6 +15,7 @@ import { headerMenuButtonStyles } from './styles'
  * @param props.accessibilityLabel - Screen-reader name of the button.
  * @param props.buttonRef - Ref to the wrapper view used as the dropdown anchor.
  * @param props.iconColor - Icon tint; defaults to the themed row-menu token.
+ * @param props.menuButtonRef - TV: the actual button view for focus return.
  * @param props.onPress - Opens the menu.
  * @param props.onboardingTargetId - Optional onboarding target id for the trigger.
  */
@@ -22,12 +23,14 @@ export const PlaylistHeaderMenuButton = ({
   accessibilityLabel,
   buttonRef,
   iconColor,
+  menuButtonRef,
   onboardingTargetId,
   onPress,
 }: {
   accessibilityLabel: string
   buttonRef: RefObject<null | ViewInstance>
   iconColor?: ColorValue
+  menuButtonRef?: RefObject<null | ViewInstance>
   onboardingTargetId?: string
   onPress: () => void
 }) => {
@@ -38,6 +41,7 @@ export const PlaylistHeaderMenuButton = ({
       <View ref={buttonRef} collapsable={false}>
         <IconButton
           onPress={onPress}
+          ref={menuButtonRef}
           accessibilityLabel={accessibilityLabel}
           style={headerMenuButtonStyles.menuTrigger}
           accessibilityHint='Нажмите чтобы открыть меню'

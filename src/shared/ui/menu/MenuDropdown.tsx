@@ -1,11 +1,11 @@
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons'
+import { type Ionicons, type MaterialCommunityIcons } from '@expo/vector-icons'
 import { type ComponentProps, Fragment, type ReactElement, type RefObject } from 'react'
-import { StyleSheet, Text, type ViewInstance } from 'react-native'
-import { PressableButton } from '../pressable-button/PressableButton'
+import { StyleSheet, type ViewInstance } from 'react-native'
 import { useTheme } from '../theme/ThemeContext/useTheme'
-import { FONT_SIZES, INDENTS, RADIUSES } from '../theme/themed'
+import { RADIUSES } from '../theme/themed'
 import { AnchoredDropdown } from './AnchoredDropdown'
 import { type AnchorRect } from './anchorRect'
+import { MenuDropdownItem } from './MenuDropdownItem'
 
 export type MenuItem = IoniconMenuItem | MaterialMenuItem
 
@@ -27,8 +27,6 @@ interface MenuItemBase {
   text: string
 }
 
-const ICON_SIZE = 18
-const ICON_MARGIN_RIGHT = 8
 const MENU_MIN_WIDTH = 180
 
 export const MenuDropdown = ({
@@ -38,6 +36,7 @@ export const MenuDropdown = ({
   onClose,
   placement = 'above',
   renderItem,
+  returnFocusRef,
   visible,
 }: {
   anchor: AnchorRect | null
@@ -48,6 +47,8 @@ export const MenuDropdown = ({
   placement?: 'above' | 'below'
   /** Wraps each rendered row; falls back to the bare row when omitted. */
   renderItem?: (row: ReactElement, item: MenuItem) => ReactElement
+  /** TV: menu trigger to refocus after the menu closes. */
+  returnFocusRef?: RefObject<null | ViewInstance>
   visible: boolean
 }) => {
   const { currentTheme } = useTheme()
@@ -60,43 +61,11 @@ export const MenuDropdown = ({
       visible={visible}
       anchorRef={anchorRef}
       placement={placement}
+      returnFocusRef={returnFocusRef}
       menuStyle={[styles.menu, { backgroundColor: currentTheme.surface }]}
     >
       {items.map((item, index) => {
-        const row = (
-          <PressableButton
-            disabled={item.disabled}
-            style={[styles.item, item.disabled && styles.itemDisabled]}
-            accessibilityState={item.disabled ? { disabled: true } : undefined}
-            onPress={
-              item.disabled
-                ? undefined
-                : () => {
-                    item.onPress()
-                    onClose()
-                  }
-            }
-          >
-            {item.icon &&
-              (item.iconFamily === 'material-community' ? (
-                <MaterialCommunityIcons
-                  size={ICON_SIZE}
-                  name={item.icon}
-                  style={styles.itemIcon}
-                  color={currentTheme.text}
-                />
-              ) : (
-                <Ionicons
-                  size={ICON_SIZE}
-                  name={item.icon}
-                  style={styles.itemIcon}
-                  color={currentTheme.text}
-                />
-              ))}
-            <Text style={[styles.itemText, { color: currentTheme.text }]}>{item.text}</Text>
-          </PressableButton>
-        )
-
+        const row = <MenuDropdownItem item={item} onClose={onClose} theme={currentTheme} />
         return (
           <Fragment key={`${item.text}-${index}`}>
             {renderItem ? renderItem(row, item) : row}
@@ -108,18 +77,6 @@ export const MenuDropdown = ({
 }
 
 const styles = StyleSheet.create({
-  item: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    padding: INDENTS.medium,
-  },
-  itemDisabled: { opacity: 0.5 },
-  itemIcon: {
-    marginRight: ICON_MARGIN_RIGHT,
-  },
-  itemText: {
-    fontSize: FONT_SIZES.base,
-  },
   menu: {
     borderRadius: RADIUSES.middle,
     boxShadow: '0px 0px 8px rgba(0,0,0,0.25)',

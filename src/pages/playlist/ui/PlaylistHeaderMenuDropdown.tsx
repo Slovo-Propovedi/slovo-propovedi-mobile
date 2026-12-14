@@ -32,6 +32,7 @@ export const PlaylistHeaderMenuDropdown = ({
   onPublish,
   onRemoveFromHistory,
   onStopCaching,
+  returnFocusRef,
   visible,
 }: PlaylistHeaderMenuDropdownProps) => {
   const { currentTheme } = useTheme()
@@ -50,6 +51,7 @@ export const PlaylistHeaderMenuDropdown = ({
       visible={visible}
       onClose={onClose}
       anchorRef={anchorRef}
+      returnFocusRef={returnFocusRef}
       menuStyle={[styles.dropdown, { backgroundColor: currentTheme.surface }]}
     >
       {showBatchItems && (

@@ -31,6 +31,8 @@ const ACTION_DOWN = 0
 const ACTION_UP = 1
 
 const mockOnPress = jest.fn()
+const mockHighPress = jest.fn()
+const mockFallbackPress = jest.fn()
 
 const renderMenuKey = (enabled: boolean) =>
   renderHookWithProviders(
@@ -38,13 +40,22 @@ const renderMenuKey = (enabled: boolean) =>
     { ctx, initialProps: { enabled } },
   )
 
-const fireTVEvent = async (event: TVRemoteEventLike) => {
-  const handler = mockUseTVEventHandler.mock.calls.at(-1)?.[0]
+const renderMenuHierarchy = (props: { fallbackEnabled: boolean; rowEnabled: boolean }) =>
+  renderHookWithProviders(
+    (current: { fallbackEnabled: boolean; rowEnabled: boolean }) => {
+      useTVMenuKey(current.rowEnabled, mockHighPress)
+      useTVMenuKey(current.fallbackEnabled, mockFallbackPress, { priority: -1 })
+    },
+    { ctx, initialProps: props },
+  )
 
-  if (!handler) throw new Error('useTVEventHandler was not called')
+const fireTVEvent = async (event: TVRemoteEventLike) => {
+  const handlers = new Set(mockUseTVEventHandler.mock.calls.map(call => call[0]))
+
+  if (handlers.size === 0) throw new Error('useTVEventHandler was not called')
 
   await act(async () => {
-    handler(event)
+    for (const handler of handlers) handler(event)
   })
 }
 
@@ -111,5 +122,31 @@ describe('useTVMenuKey', () => {
     await fireTVEvent({ eventKeyAction: ACTION_UP, eventType: 'menu' })
 
     expect(mockOnPress).not.toHaveBeenCalled()
+  })
+
+  test('runs only the higher-priority handler when a row and a fallback are both enabled', async () => {
+    await renderMenuHierarchy({ fallbackEnabled: true, rowEnabled: true })
+
+    await fireTVEvent({ eventKeyAction: ACTION_UP, eventType: 'menu' })
+
+    expect(mockHighPress).toHaveBeenCalledTimes(1)
+    expect(mockFallbackPress).not.toHaveBeenCalled()
+  })
+
+  test('falls back to the lower-priority page handler when no row owns the MENU key', async () => {
+    const { rerender } = await renderMenuHierarchy({ fallbackEnabled: true, rowEnabled: false })
+
+    await fireTVEvent({ eventKeyAction: ACTION_UP, eventType: 'menu' })
+
+    expect(mockFallbackPress).toHaveBeenCalledTimes(1)
+    expect(mockHighPress).not.toHaveBeenCalled()
+
+    await act(async () => {
+      rerender({ fallbackEnabled: true, rowEnabled: true })
+    })
+    await fireTVEvent({ eventKeyAction: ACTION_UP, eventType: 'menu' })
+
+    expect(mockHighPress).toHaveBeenCalledTimes(1)
+    expect(mockFallbackPress).toHaveBeenCalledTimes(1)
   })
 })

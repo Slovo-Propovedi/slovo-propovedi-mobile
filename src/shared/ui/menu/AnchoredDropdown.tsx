@@ -1,33 +1,21 @@
-import { type ReactNode, type RefObject, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   type LayoutChangeEvent,
   Modal,
   Platform,
   Pressable,
-  type StyleProp,
   StyleSheet,
   useWindowDimensions,
   View,
-  type ViewInstance,
-  type ViewStyle,
 } from 'react-native'
 import { useEscapeKey } from '../../lib/escape-key/useEscapeKey'
 import { hapticLight } from '../../lib/haptics'
+import { type AnchoredDropdownProps } from './AnchoredDropdown.types'
 import { type AnchorRect } from './anchorRect'
-import { computeMenuPosition, type MenuPlacement } from './computeMenuPosition'
+import { computeMenuPosition } from './computeMenuPosition'
+import { MenuFocusTrap } from './MenuFocusTrap'
+import { useTvMenuFocus } from './useTvMenuFocus'
 import { useViewportSync } from './useViewportSync'
-
-export interface AnchoredDropdownProps {
-  anchor: AnchorRect | null
-  anchorRef?: RefObject<null | ViewInstance>
-  children: ReactNode
-  gap?: number
-  menuStyle?: StyleProp<ViewStyle>
-  onClose: () => void
-  placement?: MenuPlacement
-  testID?: string
-  visible: boolean
-}
 
 const DEFAULT_GAP = 4
 const BACKDROP_TEST_ID = 'anchored-dropdown-backdrop'
@@ -40,12 +28,14 @@ export const AnchoredDropdown = ({
   menuStyle,
   onClose,
   placement = 'above',
+  returnFocusRef,
   testID,
   visible,
 }: AnchoredDropdownProps) => {
   const [menuSize, setMenuSize] = useState({ height: 0, width: 0 })
   const [anchorRect, setAnchorRect] = useState<AnchorRect | null>(anchor)
   const [prevAnchor, setPrevAnchor] = useState<AnchorRect | null>(anchor)
+  const { isFocusReady, isTV, markMenuLaidOut } = useTvMenuFocus({ returnFocusRef, visible })
   const { height: windowHeight, width: windowWidth } = useWindowDimensions()
   const { tick, viewport } = useViewportSync({
     height: windowHeight,
@@ -91,6 +81,7 @@ export const AnchoredDropdown = ({
   const handleLayout = (event: LayoutChangeEvent) => {
     const { height, width } = event.nativeEvent.layout
     if (height !== menuSize.height || width !== menuSize.width) setMenuSize({ height, width })
+    markMenuLaidOut(height)
   }
 
   return (
@@ -116,7 +107,11 @@ export const AnchoredDropdown = ({
             },
           ]}
         >
-          {children}
+          {isTV ? (
+            <MenuFocusTrap hasTVPreferredFocus={isFocusReady}>{children}</MenuFocusTrap>
+          ) : (
+            children
+          )}
         </View>
       </Pressable>
     </Modal>

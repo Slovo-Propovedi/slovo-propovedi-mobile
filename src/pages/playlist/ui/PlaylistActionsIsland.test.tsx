@@ -6,10 +6,18 @@ import { SLIDER_REST_INSET } from 'shared/ui'
 import { DarkTheme, LightTheme, PLAYER_SIZES } from 'shared/ui/theme'
 import { PlaylistActionsIsland } from './PlaylistActionsIsland'
 
+const LISTEN_PLAYLIST_PATH = '/listen/playlist'
+const SEARCH_PLAYLIST_PATH = '/search/playlist'
+
 const mockUseTheme = jest.fn()
 const mockHelpRow = jest.fn()
 const mockHeaderMenu = jest.fn()
 const mockShareButton = jest.fn()
+let mockPathname = LISTEN_PLAYLIST_PATH
+
+jest.mock('expo-router', () => ({
+  usePathname: () => mockPathname,
+}))
 
 jest.mock('shared/ui/theme', () => {
   const actual = jest.requireActual('shared/ui/theme')
@@ -62,8 +70,12 @@ jest.mock('./PlaylistHeaderMenu', () => {
   const { Text: MockText } = jest.requireActual('react-native')
 
   return {
-    PlaylistHeaderMenu: (props: { beforeMenu?: ReactNode; iconColor?: string }) => {
-      mockHeaderMenu({ iconColor: props.iconColor })
+    PlaylistHeaderMenu: (props: {
+      beforeMenu?: ReactNode
+      iconColor?: string
+      menuKeyFallback?: boolean
+    }) => {
+      mockHeaderMenu({ iconColor: props.iconColor, menuKeyFallback: props.menuKeyFallback })
 
       return (
         <>
@@ -100,6 +112,7 @@ const CACHE_STATUS = { allCached: false, cachedCount: 0, totalCount: 0 }
 describe('<PlaylistActionsIsland>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockPathname = LISTEN_PLAYLIST_PATH
     mockUseTheme.mockReturnValue({ currentTheme: DarkTheme, isLight: false })
   })
 
@@ -171,6 +184,38 @@ describe('<PlaylistActionsIsland>', () => {
     )
     expect(mockShareButton).toHaveBeenLastCalledWith(
       expect.objectContaining({ iconColor: DarkTheme.text }),
+    )
+  })
+
+  test('arms the MENU-key fallback only on the playlist routes', async () => {
+    const renderIsland = () =>
+      render(
+        <PlaylistActionsIsland
+          isLight
+          tracksData={[]}
+          playlist={PLAYLIST}
+          cacheStatus={CACHE_STATUS}
+          onAddAllToPlaylist={jest.fn()}
+          playlistTitle={PLAYLIST.title}
+        />,
+      )
+
+    mockPathname = LISTEN_PLAYLIST_PATH
+    await renderIsland()
+    expect(mockHeaderMenu).toHaveBeenLastCalledWith(
+      expect.objectContaining({ menuKeyFallback: true }),
+    )
+
+    mockPathname = SEARCH_PLAYLIST_PATH
+    await renderIsland()
+    expect(mockHeaderMenu).toHaveBeenLastCalledWith(
+      expect.objectContaining({ menuKeyFallback: true }),
+    )
+
+    mockPathname = '/listen'
+    await renderIsland()
+    expect(mockHeaderMenu).toHaveBeenLastCalledWith(
+      expect.objectContaining({ menuKeyFallback: false }),
     )
   })
 })

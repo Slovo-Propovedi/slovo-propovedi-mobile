@@ -1,3 +1,4 @@
+import { usePathname } from 'expo-router'
 import { StyleSheet } from 'react-native'
 import { OnboardingHelpRow } from 'features/onboarding'
 import { type PlaylistData } from 'entities/playlist'
@@ -8,6 +9,9 @@ import { PlaylistIslandGlass } from './PlaylistIslandGlass'
 import { PlaylistShareButton } from './PlaylistShareButton'
 import { HEADER_ICON_SIZE } from './styles'
 import { type TracksListData } from './usePlaylistNavigationOptions'
+
+// Both routes that render the playlist screen, whether opened from listen or search.
+const PLAYLIST_ROUTES = new Set(['/listen/playlist', '/search/playlist'])
 
 /**
  * Right top-bar island: help, the edit pencil (local playlists only), direct
@@ -40,6 +44,8 @@ export const PlaylistActionsIsland = ({
 }) => {
   const { currentTheme } = useTheme()
   const iconColor = currentTheme.text
+  const pathname = usePathname()
+  const isPlaylistRoute = PLAYLIST_ROUTES.has(pathname)
 
   return (
     <PlaylistIslandGlass
@@ -57,6 +63,7 @@ export const PlaylistActionsIsland = ({
           tracksData={tracksData}
           cacheStatus={cacheStatus}
           playlistTitle={playlistTitle}
+          menuKeyFallback={isPlaylistRoute}
           onboardingTargetId='playlist.menu'
           onAddAllToPlaylist={onAddAllToPlaylist}
           beforeMenu={<PlaylistShareButton playlist={playlist} iconColor={iconColor} />}
