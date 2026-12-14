@@ -754,6 +754,18 @@ Commit messages are English only (header and body) — see [`docs/conventions.md
 - **Storage:** @react-native-async-storage/async-storage
 - **Book parsing:** xml-js (FB2 format)
 
+## Multi-Platform Navigation & Interaction
+
+When implementing, adding or removing any element that can affect navigation or interactivity, ALL platforms (phone, tablet, Android TV, desktop web) and ALL interaction modes (touch, keyboard, D-pad remote) must behave correctly on that element — from the first commit, not retroactively. Recurring checks:
+
+- focusability and focus indication for every mode;
+- touch/gesture priority vs focus;
+- invisible-for-touch zones are keyboard/D-pad UNFOCUSABLE by default and become focusable only on explicit product request (precedent: the playlist-page invisible open-search button);
+- menu-key semantics (`MENU` on the remote, `Enter`/`OK` activation);
+- escape routes and Back behavior.
+
+Mirror: [`docs/conventions.md`](docs/conventions.md) → «Мультиплатформенная навигация и интерактивность».
+
 ## Platform-Specific Code
 
 Use `.native.ts` and `.web.ts` extensions for platform-specific implementations:
