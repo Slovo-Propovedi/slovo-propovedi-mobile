@@ -1,28 +1,32 @@
 import { useAction, useAtom } from '@reatom/npm-react'
-import { useCallback } from 'react'
+import { useCallback, useRef } from 'react'
 import { type ViewInstance } from 'react-native'
 import { type ListFocusModel } from '../list-navigation/createListFocusModel'
 import { type ListFocusGate } from '../list-navigation/types'
 
 export interface ListFocusContainerBindings {
-  onKeyDown: (event: unknown) => void
   /**
    * Native D-pad platforms only: present while this surface opts into D-pad
    * entry, absent on web and iOS, where the container stays a plain
    * non-pressable `View`.
    */
-  pressTarget?: ListFocusPressTarget
+  keyTarget?: ListFocusKeyTarget
+  onKeyDown: (event: unknown) => void
   ref?: (node: null | ViewInstance) => void
 }
 
 // Native D-pad container binding: while the list is closed the container itself
-// is the only focusable element, and OK/Enter on it enters the list.
-interface ListFocusPressTarget {
+// is the only focusable element, and OK/Enter on it enters the list. The press
+// here is the fork's remote key press (`topPressIn`/`topPressOut` dispatched on
+// ENTER/DPAD_CENTER of the focused view), never a touch gesture: the container
+// stays inert to fingers so a swipe or tap over the list keeps scrolling it.
+interface ListFocusKeyTarget {
   focusable: boolean
   hasTVPreferredFocus: boolean
   onBlur: () => void
   onFocus: () => void
-  onPress: () => void
+  onPressIn: () => void
+  onPressOut: () => void
 }
 
 /**
@@ -31,7 +35,7 @@ interface ListFocusPressTarget {
  * hardware-keyboard arrows to this engine on phones and tablets as well as TVs.
  * @param model - Focus model of this list.
  * @param elementsPerRow - Focus stops per row: 2 with a ⋯ menu, 1 without.
- * @returns The per-row gate factory and the container press target.
+ * @returns The per-row gate factory and the container key target.
  */
 export const useDpadListFocusGate = (model: ListFocusModel, elementsPerRow: 1 | 2) => {
   const [isEntered] = useAtom(model.enteredAtom)
@@ -41,6 +45,10 @@ export const useDpadListFocusGate = (model: ListFocusModel, elementsPerRow: 1 | 
   const enter = useAction(model.enter)
   const setContainerFocused = useAction(model.setContainerFocused)
   const trackFocusedOrdinal = useAction(model.trackFocusedOrdinal)
+  // A complete key press is a press-in followed by a press-out on the same
+  // focused view; a lone press-out (a stale key-up after a focus change) must
+  // not enter the list.
+  const isKeyPressedRef = useRef(false)
 
   // The native engine moves focus, so every element reports its own gain. The
   // model only records where focus actually is; the highlight follows it.
@@ -68,18 +76,25 @@ export const useDpadListFocusGate = (model: ListFocusModel, elementsPerRow: 1 | 
     [elementsPerRow, focusRequest, focusedIndex, isEntered, trackFocusedOrdinal],
   )
 
-  const pressTarget: ListFocusPressTarget = {
+  const keyTarget: ListFocusKeyTarget = {
     focusable: !isEntered,
     // Leaving the list hands focus back; a fresh list never grabs the route's
-    // initial focus. Pressable hands its event to onPress, so the entry start
-    // index stays the model default, never the event object.
+    // initial focus. The entry always starts on the model default ordinal.
     hasTVPreferredFocus: hasBeenEntered && !isEntered,
     onBlur: () => setContainerFocused(false),
     // The wrapper regains native focus when a Back exit returns it here; the
     // hint chip reads this to show the OK hint only on a focused wrapper.
     onFocus: () => setContainerFocused(true),
-    onPress: () => enter(),
+    onPressIn: () => {
+      isKeyPressedRef.current = true
+    },
+    onPressOut: () => {
+      if (!isKeyPressedRef.current) return
+
+      isKeyPressedRef.current = false
+      enter()
+    },
   }
 
-  return { getRowFocus, pressTarget }
+  return { getRowFocus, keyTarget }
 }

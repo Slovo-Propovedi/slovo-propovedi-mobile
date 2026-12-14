@@ -63,7 +63,7 @@ describe('useListFocusRows', () => {
 
     expect(result.current.isFocusGated).toBe(false)
     expect(result.current.getRowFocus(0)).toBeUndefined()
-    expect(result.current.containerProps.pressTarget).toBeUndefined()
+    expect(result.current.containerProps.keyTarget).toBeUndefined()
   })
 
   describe('on web', () => {
@@ -307,9 +307,12 @@ describe('useListFocusRows', () => {
       mockIsDpadPlatform = true
     })
 
-    const enterList = async (pressTarget: { onPress?: () => void } | undefined) => {
+    const enterList = async (
+      keyTarget: { onPressIn?: () => void; onPressOut?: () => void } | undefined,
+    ) => {
       await act(async () => {
-        pressTarget?.onPress?.()
+        keyTarget?.onPressIn?.()
+        keyTarget?.onPressOut?.()
       })
     }
 
@@ -318,10 +321,10 @@ describe('useListFocusRows', () => {
 
       expect(result.current.isFocusGated).toBe(false)
       expect(result.current.getRowFocus(0)).toBeUndefined()
-      expect(result.current.containerProps.pressTarget).toBeUndefined()
+      expect(result.current.containerProps.keyTarget).toBeUndefined()
     })
 
-    test('keeps rows and menus unfocusable until the container is pressed', async () => {
+    test('keeps rows and menus unfocusable until the container is activated', async () => {
       const { result } = await renderRows({ enableDpadGate: true })
 
       expect(result.current.isFocusGated).toBe(true)
@@ -330,18 +333,29 @@ describe('useListFocusRows', () => {
         native: { focusable: false },
         nativeMenu: { focusable: false },
       })
-      expect(result.current.containerProps.pressTarget).toMatchObject({
+      expect(result.current.containerProps.keyTarget).toMatchObject({
         focusable: true,
         hasTVPreferredFocus: false,
       })
     })
 
+    test('a lone press-out without a press-in does not enter the list', async () => {
+      const { result } = await renderRows({ enableDpadGate: true })
+
+      await act(async () => {
+        result.current.containerProps.keyTarget?.onPressOut?.()
+      })
+
+      expect(result.current.getRowFocus(0)).toMatchObject({ highlighted: false })
+      expect(result.current.containerProps.keyTarget?.focusable).toBe(true)
+    })
+
     test('entering opens the rows and requests focus on the first row', async () => {
       const { ctx, result } = await renderRows({ enableDpadGate: true })
 
-      await enterList(result.current.containerProps.pressTarget)
+      await enterList(result.current.containerProps.keyTarget)
 
-      expect(result.current.containerProps.pressTarget?.focusable).toBe(false)
+      expect(result.current.containerProps.keyTarget?.focusable).toBe(false)
       expect(result.current.getRowFocus(0)).toMatchObject({
         highlighted: true,
         native: { focusable: true, hasTVPreferredFocus: true },
@@ -353,7 +367,7 @@ describe('useListFocusRows', () => {
 
     test('a natively focused row becomes the roved element and drops the request', async () => {
       const { ctx, result } = await renderRows({ enableDpadGate: true })
-      await enterList(result.current.containerProps.pressTarget)
+      await enterList(result.current.containerProps.keyTarget)
 
       await act(async () => {
         result.current.getRowFocus(1)?.onFocus?.()
@@ -370,7 +384,7 @@ describe('useListFocusRows', () => {
 
     test('a natively focused menu stop becomes the roved element', async () => {
       const { ctx, result } = await renderRows({ enableDpadGate: true })
-      await enterList(result.current.containerProps.pressTarget)
+      await enterList(result.current.containerProps.keyTarget)
 
       await act(async () => {
         result.current.getRowFocus(0)?.nativeMenu?.onFocus?.()
@@ -382,14 +396,14 @@ describe('useListFocusRows', () => {
 
     test('leaving the list closes the rows and returns focus to the container', async () => {
       const { ctx, result } = await renderRows({ enableDpadGate: true })
-      await enterList(result.current.containerProps.pressTarget)
+      await enterList(result.current.containerProps.keyTarget)
 
       await act(async () => {
         result.current.listFocusModel.exit(ctx)
       })
 
       expect(result.current.getRowFocus(0)?.native?.focusable).toBe(false)
-      expect(result.current.containerProps.pressTarget).toMatchObject({
+      expect(result.current.containerProps.keyTarget).toMatchObject({
         focusable: true,
         hasTVPreferredFocus: true,
       })
@@ -401,7 +415,7 @@ describe('useListFocusRows', () => {
         elementsPerRow: 1,
         enableDpadGate: true,
       })
-      await enterList(result.current.containerProps.pressTarget)
+      await enterList(result.current.containerProps.keyTarget)
 
       expect(result.current.getRowFocus(0)?.nativeMenu).toBeUndefined()
 

@@ -1,4 +1,4 @@
-import { act, type RenderResult, screen, within } from '@testing-library/react-native'
+import { act, fireEvent, type RenderResult, screen, within } from '@testing-library/react-native'
 import { type ReactElement } from 'react'
 import {
   FlatList,
@@ -11,7 +11,8 @@ import {
 } from 'react-native'
 import { Gesture } from 'react-native-gesture-handler'
 import { type SharedValue } from 'react-native-reanimated'
-import { createKeyDownEvent } from 'shared/lib/testing'
+import { type TestInstance } from 'test-renderer'
+import { createKeyDownEvent, pressGestureGrant, pressGestureRelease } from 'shared/lib/testing'
 import { renderWithProviders } from 'shared/mocks'
 import { usePlaylistRowFocus } from './playlistRowFocusContext'
 import { PlaylistTrackList } from './PlaylistTrackList'
@@ -95,6 +96,19 @@ const translations = (container: RenderResult['container']): number[] =>
 
       return transform[0]?.translateY ?? 0
     })
+
+// Walks up from the list to the native focus container: the only node the
+// D-pad gate makes focusable.
+const findFocusContainer = (list: TestInstance): TestInstance => {
+  let node: null | TestInstance = list.parent
+
+  while (node !== null) {
+    if (node.props.focusable !== undefined) return node
+    node = node.parent
+  }
+
+  throw new Error('Expected the list focus container, none found')
+}
 
 const footerHeights = (container: RenderResult['container']): number[] =>
   container
@@ -309,6 +323,56 @@ describe('<PlaylistTrackList>', () => {
       const { getByTestId } = await renderGated()
 
       expect(getByTestId(LIST_TEST_ID).props.onScrollToIndexFailed).toEqual(expect.any(Function))
+    })
+  })
+
+  describe('android touch (D-pad gate on a touch phone)', () => {
+    let restorePlatform: ReturnType<typeof jest.replaceProperty>
+
+    beforeEach(() => {
+      restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    })
+
+    afterEach(() => {
+      restorePlatform.restore()
+    })
+
+    const renderGatedList = () => renderWithProviders(listElement({ renderItem: renderGatedRow }))
+
+    test('a touch press on the cover never enters the list', async () => {
+      const { getByTestId } = await renderGatedList()
+      const container = findFocusContainer(getByTestId(LIST_TEST_ID))
+
+      // A finger on the cover reaches the container as a touch responder: the
+      // whole viewport stays inside its press rect for the entire swipe, so the
+      // release used to fire the container press and enter the list.
+      await pressGestureGrant(container)
+      await pressGestureRelease(container)
+
+      expect(within(getByTestId('row-0')).getByText('idle')).toBeTruthy()
+    })
+
+    test('the container never claims touch responsiveness, so the scroll keeps it', async () => {
+      const { getByTestId } = await renderGatedList()
+      const container = findFocusContainer(getByTestId(LIST_TEST_ID))
+
+      // A JS touch claim on the container makes the native JSResponderHandler
+      // intercept the child ScrollView and cancel its drag, so a swipe that
+      // starts on the cover cannot scroll. The scroll surface must stay
+      // unclaimed; only keyboard activation may reach the container.
+      expect(container.props.onStartShouldSetResponder).toBeUndefined()
+    })
+
+    test('an OK key press on the focused container still enters the list', async () => {
+      const { getByTestId } = await renderGatedList()
+      const container = findFocusContainer(getByTestId(LIST_TEST_ID))
+
+      // The fork dispatches remote press-in/press-out on ENTER/DPAD_CENTER of
+      // the focused view; the press-out is the key equivalent of onPress.
+      await fireEvent(container, 'pressIn')
+      await fireEvent(container, 'pressOut')
+
+      expect(within(getByTestId('row-0')).getByText('highlighted')).toBeTruthy()
     })
   })
 

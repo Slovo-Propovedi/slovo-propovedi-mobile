@@ -77,7 +77,7 @@ export const useListFocusRows = ({
     elementCount,
     onFocusedIndexChange: handleFocusedIndexChange,
   })
-  const { getRowFocus: getDpadRowFocus, pressTarget: dpadPressTarget } = useDpadListFocusGate(
+  const { getRowFocus: getDpadRowFocus, keyTarget: dpadKeyTarget } = useDpadListFocusGate(
     model,
     elementsPerRow,
   )
@@ -117,7 +117,7 @@ export const useListFocusRows = ({
 
   const containerBindings = {
     ...containerProps,
-    pressTarget: isDpadGated ? dpadPressTarget : undefined,
+    keyTarget: isDpadGated ? dpadKeyTarget : undefined,
   }
 
   return {

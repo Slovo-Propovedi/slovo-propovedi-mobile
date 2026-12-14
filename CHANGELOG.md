@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- On Android touch phones, swiping over the playlist cover scrolls the list again and a tap on it no longer enters the list: the list focus container is no longer a press target, so touches stay with the scroll view while OK/Enter on a hardware keyboard or D-pad still enters the list
+
 ## [0.40.0] - 2026-12-13
 
 ### Added
