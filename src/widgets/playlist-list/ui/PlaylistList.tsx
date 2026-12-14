@@ -101,7 +101,7 @@ export const PlaylistList = forwardRef<FlatList<PlaylistListItemData>, PlaylistL
             </>
           }
         />
-        <ListFocusHintChip model={listFocusModel} />
+        <ListFocusHintChip model={listFocusModel} bottomInset={bottomChromeHeight + INDENTS.low} />
       </ListFocusContainer>
     )
   },

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- On Android TV, the list key hint now sits above the floating tab bar and mini player instead of behind them, so its text is readable
+- On Android TV, an empty playlist/list page no longer traps D-pad focus on a list with nothing to open, so the header controls stay reachable
+
 ## [0.41.0] - 2026-12-14
 
 ### Added

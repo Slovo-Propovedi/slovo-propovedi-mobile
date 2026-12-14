@@ -24,10 +24,19 @@ const CHIP_LINE_ALPHA = 0.6
  * under a hint that never leaves the screen: «Ок — открыть» while the wrapper
  * owns TV focus, «Назад — выйти из списка» once the list is entered, nothing
  * otherwise and nothing off TV.
- * @param props - The surface's one focus model.
+ * @param props - The surface's one focus model and its bottom clearance.
+ * @param props.bottomInset - Distance from the list bottom edge in dp; callers
+ *   pass the bottom chrome reserve so the floating tab bar/mini player never
+ *   draws over the hint and frosts its text.
  * @param props.model - Focus model of the list the hint belongs to.
  */
-export const ListFocusHintChip = ({ model }: { model: ListFocusModel }) => {
+export const ListFocusHintChip = ({
+  bottomInset = INDENTS.medium,
+  model,
+}: {
+  bottomInset?: number
+  model: ListFocusModel
+}) => {
   const { currentTheme } = useTheme()
   const [isContainerFocused] = useAtom(model.containerFocusedAtom)
   const [isEntered] = useAtom(model.enteredAtom)
@@ -40,7 +49,7 @@ export const ListFocusHintChip = ({ model }: { model: ListFocusModel }) => {
   const hint = isEntered ? HINTS.exit : HINTS.enter
 
   return (
-    <View pointerEvents='none' style={styles.layer}>
+    <View pointerEvents='none' style={[styles.layer, { bottom: bottomInset }]}>
       <View
         style={[
           styles.chip,
@@ -88,7 +97,6 @@ const styles = StyleSheet.create({
   },
   layer: {
     alignItems: 'center',
-    bottom: INDENTS.medium,
     left: 0,
     position: 'absolute',
     right: 0,

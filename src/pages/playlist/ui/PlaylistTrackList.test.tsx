@@ -14,14 +14,24 @@ import { type SharedValue } from 'react-native-reanimated'
 import { type TestInstance } from 'test-renderer'
 import { createKeyDownEvent, pressGestureGrant, pressGestureRelease } from 'shared/lib/testing'
 import { renderWithProviders } from 'shared/mocks'
+import { INDENTS } from 'shared/ui/theme'
 import { usePlaylistRowFocus } from './playlistRowFocusContext'
 import { PlaylistTrackList } from './PlaylistTrackList'
 import { type TracksListData } from './usePlaylistNavigationOptions'
 
 jest.mock('shared/ui/layout', () => ({
   ...jest.requireActual('shared/ui/layout'),
-  useScreenChromePadding: () => ({ bottomChromeHeight: 0, topChromeHeight: 0 }),
+  useScreenChromePadding: jest.fn(),
 }))
+
+const mockUseScreenChromePadding = jest.requireMock('shared/ui/layout')
+  .useScreenChromePadding as jest.Mock
+
+const NO_CHROME = { bottomChromeHeight: 0, topChromeHeight: 0 }
+
+beforeEach(() => {
+  mockUseScreenChromePadding.mockReturnValue(NO_CHROME)
+})
 
 const RESERVE = 158
 const LIST_TEST_ID = 'playlist-track-list'
@@ -206,6 +216,36 @@ describe('<PlaylistTrackList>', () => {
     )
 
     expect(screen.getByText('Пусто')).toHaveStyle({ color: 'rgba(255, 255, 255, 0.75)' })
+  })
+
+  test('lifts the TV hint chip above the bottom chrome', async () => {
+    const BOTTOM_CHROME = 96
+    mockUseScreenChromePadding.mockReturnValue({
+      bottomChromeHeight: BOTTOM_CHROME,
+      topChromeHeight: 0,
+    })
+    const restoreIsTV = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true)
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+
+    try {
+      const { container, getByTestId } = await renderWithProviders(listElement())
+
+      await act(async () => {
+        findFocusContainer(getByTestId(LIST_TEST_ID)).props.onFocus?.()
+      })
+
+      // The floating tab bar/mini player draws over the list viewport, so the
+      // hint must clear the chrome reserve instead of sitting behind it.
+      const layer = container.queryAll(
+        node =>
+          StyleSheet.flatten(node.props.style)?.position === 'absolute' &&
+          typeof StyleSheet.flatten(node.props.style)?.bottom === 'number',
+      )[0]
+      expect(StyleSheet.flatten(layer.props.style).bottom).toBe(BOTTOM_CHROME + INDENTS.low)
+    } finally {
+      restoreIsTV.mockRestore()
+      restorePlatform.restore()
+    }
   })
 
   describe('keyboard focus (web)', () => {

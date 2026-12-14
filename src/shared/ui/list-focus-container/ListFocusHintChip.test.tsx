@@ -1,11 +1,21 @@
 import { createCtx } from '@reatom/framework'
 import { screen } from '@testing-library/react-native'
-import { Platform } from 'react-native'
+import { Platform, type StyleProp, StyleSheet, type ViewStyle } from 'react-native'
 import { createListFocusModel } from '../../lib/list-navigation/createListFocusModel'
 import { renderWithProviders } from '../../mocks/renderWithProviders'
 import { ListFocusHintChip } from './ListFocusHintChip'
 
 const replaceIsTV = (isTV: boolean) => jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(isTV)
+
+const findBottom = (node: unknown): number | undefined => {
+  let current = node as { parent?: unknown; props?: { style?: StyleProp<ViewStyle> } } | null
+  while (current) {
+    const bottom = StyleSheet.flatten(current.props?.style)?.bottom
+    if (typeof bottom === 'number') return bottom
+    current = current.parent as typeof current
+  }
+  return undefined
+}
 
 const createFixture = () => {
   const ctx = createCtx()
@@ -14,7 +24,8 @@ const createFixture = () => {
   return {
     ctx,
     model,
-    renderChip: () => renderWithProviders(<ListFocusHintChip model={model} />, { ctx }),
+    renderChip: (bottomInset?: number) =>
+      renderWithProviders(<ListFocusHintChip model={model} bottomInset={bottomInset} />, { ctx }),
   }
 }
 
@@ -75,5 +86,27 @@ describe('<ListFocusHintChip>', () => {
 
     expect(screen.getByText('Назад')).toBeTruthy()
     expect(screen.queryByText('Ок')).toBeNull()
+  })
+
+  test('sits at the caller-provided distance from the list bottom', async () => {
+    replaceIsTV(true)
+    const { ctx, model, renderChip } = createFixture()
+    model.setContainerFocused(ctx, true)
+
+    await renderChip(128)
+
+    // The chip is pinned to the list viewport bottom; consumers pass the bottom
+    // chrome reserve so the floating tab bar/mini player never frost its text.
+    expect(findBottom(screen.getByText('Ок'))).toBe(128)
+  })
+
+  test('defaults to the token gutter when no offset is provided', async () => {
+    replaceIsTV(true)
+    const { ctx, model, renderChip } = createFixture()
+    model.setContainerFocused(ctx, true)
+
+    await renderChip()
+
+    expect(findBottom(screen.getByText('Ок'))).toBe(16)
   })
 })

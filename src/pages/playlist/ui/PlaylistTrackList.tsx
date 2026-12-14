@@ -104,7 +104,10 @@ export const PlaylistTrackList = forwardRef<
                 paddingTop: topChromeHeight,
               }}
             />
-            <ListFocusHintChip model={listFocusModel} />
+            <ListFocusHintChip
+              model={listFocusModel}
+              bottomInset={bottomChromeHeight + INDENTS.low}
+            />
           </ListFocusContainer>
         </GestureDetector>
       </PlaylistRowFocusContext.Provider>
