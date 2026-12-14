@@ -184,10 +184,11 @@ describe('PATCH_PROBES', () => {
       ])
   })
 
-  test('expo-intent-launcher probes require both sanitizer signatures', () => {
+  test('expo-intent-launcher probes require all required signatures', () => {
     expect(PATCH_PROBES['expo-intent-launcher'].requiredSignatures).toEqual([
       'toJSSafeBundle',
       'toJSSafeValue',
+      'isActivityAvailable',
     ])
   })
 
