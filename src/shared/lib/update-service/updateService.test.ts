@@ -68,9 +68,12 @@ let capturedSignal: AbortSignal | undefined
 
 const ZIP_FILE_NAME = 'slovo-propovedi-update.zip'
 const EXAMPLE_URL = `https://github.com/Slovo-Propovedi/slovo-propovedi-mobile/releases/download/v0.3.0/${ZIP_FILE_NAME}`
+const TV_ZIP_FILE_NAME = 'slovo-propovedi-tv-v0.3.0.zip'
+const TV_EXAMPLE_URL = `https://github.com/Slovo-Propovedi/slovo-propovedi-mobile/releases/download/v0.3.0/${TV_ZIP_FILE_NAME}`
 const SUMS_URL =
   'https://github.com/Slovo-Propovedi/slovo-propovedi-mobile/releases/download/v0.3.0/SHA256SUMS.txt'
 const DOWNLOADED_URI = `file:///cache/updates/${ZIP_FILE_NAME}`
+const TV_DOWNLOADED_URI = `file:///cache/updates/${TV_ZIP_FILE_NAME}`
 const ZIP_PATH = '/cache/updates/slovo-propovedi-update.zip'
 const TIMEOUT_MS = 50
 const TIMEOUT_ERROR_MESSAGE = 'Download timed out after 0.05s'
@@ -124,6 +127,20 @@ describe('downloadUpdateZip', () => {
       expect.any(File),
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     )
+  })
+
+  test('verifies a tv archive against its own checksum row', async () => {
+    mockFetch.mockResolvedValue({
+      ok: true,
+      text: async () => `${ZIP_SHA256}  ${TV_ZIP_FILE_NAME}\n`,
+    })
+    const downloadAsync = jest.fn().mockResolvedValue({ uri: TV_DOWNLOADED_URI })
+    mockDownloadTask(downloadAsync)
+
+    const uri = await downloadUpdateZip(TV_EXAMPLE_URL, undefined, undefined, INTEGRITY)
+
+    expect(uri).toBe(TV_DOWNLOADED_URI)
+    expect(mockedComputeSha256).toHaveBeenCalledWith(TV_DOWNLOADED_URI)
   })
 
   test('deletes a stale zip before downloading', async () => {

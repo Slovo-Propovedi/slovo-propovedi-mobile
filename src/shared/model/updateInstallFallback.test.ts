@@ -18,6 +18,9 @@ import { downloadUpdateZipWithFallback, getFallbackDownloadUrl } from './updateI
 const FAILED_URL = 'https://forgejo.example.com/slovo-propovedi-v0.3.0.zip'
 const FALLBACK_URL =
   'https://github.com/Slovo-Propovedi/slovo-propovedi-mobile/releases/download/v0.3.0/slovo-propovedi-v0.3.0.zip'
+const TV_FAILED_URL = 'https://forgejo.example.com/slovo-propovedi-tv-v0.3.0.zip'
+const TV_FALLBACK_URL =
+  'https://github.com/Slovo-Propovedi/slovo-propovedi-mobile/releases/download/v0.3.0/slovo-propovedi-tv-v0.3.0.zip'
 const FALLBACK_SUMS_URL =
   'https://github.com/Slovo-Propovedi/slovo-propovedi-mobile/releases/download/v0.3.0/SHA256SUMS.txt'
 const RELEASE_HTML_URL =
@@ -117,6 +120,40 @@ describe('downloadUpdateZipWithFallback', () => {
     expect(ctx.get(releaseUrlAtom)).toBe(RELEASE_HTML_URL)
     expect(ctx.get(sha256SumsUrlAtom)).toBe(FALLBACK_SUMS_URL)
     expect(ctx.get(zipDownloadUrlAtom)).toBe(FALLBACK_URL)
+  })
+
+  test('retries with the TV archive when the release selector returns it', async () => {
+    mockDownloadUpdateZip
+      .mockRejectedValueOnce(new Error(FORGEJO_ERROR_MESSAGE))
+      .mockResolvedValueOnce(DOWNLOADED_ZIP_PATH)
+    mockFetchLatestRelease.mockResolvedValue(
+      makeRelease(TV_FALLBACK_URL, '0.3.0', FALLBACK_SUMS_URL),
+    )
+    const ctx = createCtx()
+    sha256SumsUrlAtom(ctx, null)
+
+    const zipPath = await downloadUpdateZipWithFallback(ctx, TV_FAILED_URL)
+
+    expect(zipPath).toBe(DOWNLOADED_ZIP_PATH)
+    expect(mockDownloadUpdateZip).toHaveBeenNthCalledWith(
+      2,
+      TV_FALLBACK_URL,
+      expect.any(Function),
+      undefined,
+      { sha256SumsDownloadUrl: FALLBACK_SUMS_URL },
+    )
+    expect(ctx.get(zipDownloadUrlAtom)).toBe(TV_FALLBACK_URL)
+  })
+
+  test('rethrows the original error when the TV re-probe finds no TV archive', async () => {
+    mockDownloadUpdateZip.mockRejectedValueOnce(new Error(FORGEJO_ERROR_MESSAGE))
+    mockFetchLatestRelease.mockResolvedValue(makeRelease(null))
+    const ctx = createCtx()
+
+    await expect(downloadUpdateZipWithFallback(ctx, TV_FAILED_URL)).rejects.toThrow(
+      FORGEJO_ERROR_MESSAGE,
+    )
+    expect(mockDownloadUpdateZip).toHaveBeenCalledTimes(1)
   })
 
   test('rethrows the original error when the release is unavailable', async () => {

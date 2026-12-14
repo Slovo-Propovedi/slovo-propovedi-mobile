@@ -2,7 +2,8 @@
 import axios from 'axios'
 import z from 'zod'
 import { LATEST_RELEASE_API_URLS } from '../../config/repository'
-import { isApkZipAssetName } from './isApkZipAssetName'
+import { isTVPlatform } from '../tv/isTVPlatform'
+import { isApkZipAssetName, isTvZipAssetName } from './isApkZipAssetName'
 import { type LatestReleaseInfo } from './types'
 
 // Built from the repository coordinates (EXPO_PUBLIC_*, validated in env.ts).
@@ -30,7 +31,7 @@ const rawReleaseSchema = z.object({
   tag_name: z.string(),
 })
 
-const parseRelease = (data: unknown): LatestReleaseInfo | null => {
+const parseRelease = (data: unknown, preferTv: boolean): LatestReleaseInfo | null => {
   const parsed = rawReleaseSchema.safeParse(data)
   if (!parsed.success) {
     console.error('[version-check] Invalid release response:', parsed.error)
@@ -43,7 +44,11 @@ const parseRelease = (data: unknown): LatestReleaseInfo | null => {
 
   // Anchored on the APK naming: a JS-only release also carries the web export
   // (`slovo-propovedi-web-v<version>.zip`), which is not an app update.
-  const zipAsset = release.assets.find(asset => isApkZipAssetName(asset.name))
+  // Phone and TV are separate applications (different applicationId), so the
+  // platform's own archive is selected strictly — the other family is never a
+  // fallback, as installing it would side-install a second app, not update.
+  const matchesZipAsset = preferTv ? isTvZipAssetName : isApkZipAssetName
+  const zipAsset = release.assets.find(asset => matchesZipAsset(asset.name))
   const checksumAsset = release.assets.find(
     asset => asset.name.toLowerCase() === CHECKSUM_ASSET_NAME.toLowerCase(),
   )
@@ -60,30 +65,30 @@ const parseRelease = (data: unknown): LatestReleaseInfo | null => {
   }
 }
 
-const fetchFromForgejo = async (): Promise<LatestReleaseInfo | null> => {
+const fetchFromForgejo = async (preferTv: boolean): Promise<LatestReleaseInfo | null> => {
   try {
     const { data } = await axios.get<unknown>(FORGEJO_API_URL, { timeout: REQUEST_TIMEOUT })
-    return parseRelease(data)
+    return parseRelease(data, preferTv)
   } catch (error) {
     console.warn('[version-check] Failed to fetch release from Forgejo:', error)
     return null
   }
 }
 
-const fetchFromCodeberg = async (): Promise<LatestReleaseInfo | null> => {
+const fetchFromCodeberg = async (preferTv: boolean): Promise<LatestReleaseInfo | null> => {
   try {
     const { data } = await axios.get<unknown>(CODEBERG_API_URL, { timeout: REQUEST_TIMEOUT })
-    return parseRelease(data)
+    return parseRelease(data, preferTv)
   } catch (error) {
     console.warn('[version-check] Failed to fetch release from Codeberg:', error)
     return null
   }
 }
 
-const fetchFromGitHub = async (): Promise<LatestReleaseInfo | null> => {
+const fetchFromGitHub = async (preferTv: boolean): Promise<LatestReleaseInfo | null> => {
   try {
     const { data } = await axios.get<unknown>(GITHUB_API_URL, { timeout: REQUEST_TIMEOUT })
-    return parseRelease(data)
+    return parseRelease(data, preferTv)
   } catch (error) {
     console.warn('[version-check] Failed to fetch release from GitHub:', error)
     return null
@@ -91,11 +96,14 @@ const fetchFromGitHub = async (): Promise<LatestReleaseInfo | null> => {
 }
 
 export const fetchLatestRelease = async (): Promise<LatestReleaseInfo | null> => {
-  const forgejoResult = await fetchFromForgejo()
+  // TV is a separate application with its own release archive. Read the flag
+  // once per probe so every source in the chain selects the same flavor.
+  const preferTv = isTVPlatform()
+  const forgejoResult = await fetchFromForgejo(preferTv)
   if (forgejoResult) return forgejoResult
 
-  const codebergResult = await fetchFromCodeberg()
+  const codebergResult = await fetchFromCodeberg(preferTv)
   if (codebergResult) return codebergResult
 
-  return fetchFromGitHub()
+  return fetchFromGitHub(preferTv)
 }

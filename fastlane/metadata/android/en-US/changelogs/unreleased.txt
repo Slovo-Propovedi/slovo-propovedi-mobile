@@ -1,3 +1,4 @@
 Playlist cover: swipe scrolls, tap no longer enters the list
 Listen tab: no more focus ring after opening a nested screen
 Android TV build is a separate app (installs next to the phone app)
+Android TV self-update downloads the TV build, not the phone one
