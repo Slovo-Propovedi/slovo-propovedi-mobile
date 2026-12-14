@@ -56,16 +56,15 @@ describe('<ListFocusHintChip>', () => {
     expect(screen.getByText('открыть')).toBeTruthy()
   })
 
-  test('points at Back once the list is entered', async () => {
+  test('stays hidden once the list is entered', async () => {
     replaceIsTV(true)
     const { ctx, model, renderChip } = createFixture()
     model.setContainerFocused(ctx, true)
     model.enter(ctx)
     await renderChip()
 
-    expect(screen.getByText('Назад')).toBeTruthy()
-    expect(screen.getByText('выйти из списка')).toBeTruthy()
     expect(screen.queryByText('Ок')).toBeNull()
+    expect(screen.queryByText('Назад')).toBeNull()
   })
 
   test('stays hidden while the wrapper is neither focused nor entered', async () => {
@@ -77,15 +76,15 @@ describe('<ListFocusHintChip>', () => {
     expect(screen.queryByText('Назад')).toBeNull()
   })
 
-  test('keeps pointing at Back when a focused wrapper is also entered', async () => {
+  test('never switches to an exit hint when a focused wrapper is also entered', async () => {
     replaceIsTV(true)
     const { ctx, model, renderChip } = createFixture()
     model.enter(ctx)
     model.setContainerFocused(ctx, true)
     await renderChip()
 
-    expect(screen.getByText('Назад')).toBeTruthy()
-    expect(screen.queryByText('Ок')).toBeNull()
+    expect(screen.getByText('Ок')).toBeTruthy()
+    expect(screen.queryByText('Назад')).toBeNull()
   })
 
   test('sits at the caller-provided distance from the list top', async () => {

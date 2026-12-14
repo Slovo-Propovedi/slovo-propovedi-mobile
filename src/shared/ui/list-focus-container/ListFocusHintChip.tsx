@@ -6,12 +6,9 @@ import { useTheme } from '../theme/ThemeContext/useTheme'
 import { FONT_SIZES, INDENTS, RADIUSES } from '../theme/themed'
 import { withAlpha } from '../theme/withAlpha'
 
-// Remote-key hints: the key name is drawn as a key cap, the action after it as
-// plain text. Only a TV has a D-pad remote, so only a TV ever sees these.
-const HINTS = {
-  enter: { action: 'открыть', key: 'Ок' },
-  exit: { action: 'выйти из списка', key: 'Назад' },
-} as const
+// Remote-key hint: the key name is drawn as a key cap, the action after it as
+// plain text. Only a TV has a D-pad remote, so only a TV ever sees it.
+const HINT = { action: 'открыть', key: 'Ок' } as const
 
 // A floating translucent layer over the list: the dimmed theme surface keeps
 // the row underneath readable instead of painting an opaque slab on top of it.
@@ -21,9 +18,10 @@ const CHIP_LINE_ALPHA = 0.6
 /**
  * Remote-key hint pinned to the list viewport top. It is the last child of the
  * viewport-filling wrapper and positions itself absolutely, so the list scrolls
- * under a hint that never leaves the screen: «Ок — открыть» while the wrapper
- * owns TV focus, «Назад — выйти из списка» once the list is entered, nothing
- * otherwise and nothing off TV.
+ * under a hint that never leaves the screen: «Ок — открыть» while the unentered
+ * wrapper owns TV focus, nothing otherwise and nothing off TV. Entered lists
+ * show no chip — the hint is the one-time teaching affordance for entry, not a
+ * persistent reminder that Back exits.
  * @param props - The surface's one focus model and its top clearance.
  * @param props.topInset - Distance from the list top edge in dp; callers pass
  *   the top chrome reserve so the hint floats below the header islands/tab bar
@@ -39,14 +37,11 @@ export const ListFocusHintChip = ({
 }) => {
   const { currentTheme } = useTheme()
   const [isContainerFocused] = useAtom(model.containerFocusedAtom)
-  const [isEntered] = useAtom(model.enteredAtom)
 
   if (!isTVPlatform()) return null
-  // The entered chip is honest on its own state (native focus return can lag);
-  // the OK chip is only shown once the wrapper really owns focus.
-  if (!isEntered && !isContainerFocused) return null
+  if (!isContainerFocused) return null
 
-  const hint = isEntered ? HINTS.exit : HINTS.enter
+  const hint = HINT
 
   return (
     <View pointerEvents='none' style={[styles.layer, { top: topInset }]}>

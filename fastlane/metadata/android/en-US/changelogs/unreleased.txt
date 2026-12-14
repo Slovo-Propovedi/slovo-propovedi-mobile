@@ -1,4 +1,5 @@
-TV: D-pad arrows now leave an unopened list for the header controls and tab bar
-TV: the list key hint now sits at the top of the list, below the header chrome
-TV: the remote MENU key now opens the sermon menu on the focused row
-TV: the playlist page now shows its cover, title, controls and rows; OK enters the list
+TV: D-pad leaves an unopened list for header and tab bar
+TV: list key hint sits atop the list under the header chrome
+TV: remote MENU opens the focused row's menu
+TV: playlist shows cover, title, controls and rows; OK enters
+TV: key hint shows only while the unopened list is focused
