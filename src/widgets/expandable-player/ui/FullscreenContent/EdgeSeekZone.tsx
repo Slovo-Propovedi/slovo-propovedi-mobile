@@ -49,7 +49,7 @@ export const EdgeSeekZone = ({
       style={[styles.zone, direction === 'backward' ? styles.backward : styles.forward]}
     >
       <GestureDetector gesture={gesture}>
-        <View style={StyleSheet.absoluteFill} />
+        <View focusable={false} style={StyleSheet.absoluteFill} />
       </GestureDetector>
     </OnboardingTarget>
   )

@@ -49,6 +49,7 @@ export const PlayerMiddleArea = ({
     <View style={styles.spacer}>
       <Pressable
         tabIndex={-1}
+        focusable={false}
         testID='player-middle-area-tap'
         style={StyleSheet.absoluteFill}
         onPressIn={event => {

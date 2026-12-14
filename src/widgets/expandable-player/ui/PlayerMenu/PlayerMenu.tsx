@@ -79,6 +79,7 @@ export const PlayerMenu = ({
         <Animated.View testID={BACKDROP_TEST_ID} style={[styles.backdrop, backdropStyle]}>
           <Pressable
             tabIndex={-1}
+            focusable={false}
             onPress={onClose}
             onPressIn={hapticLight}
             style={styles.backdropPressable}

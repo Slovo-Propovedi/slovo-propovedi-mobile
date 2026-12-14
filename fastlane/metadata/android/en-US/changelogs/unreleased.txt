@@ -1,10 +1,11 @@
-TV: closed list arrows exit to header/tabs
-TV: list hint sits under header
-TV: MENU opens focused row menu
-TV: playlist rows render; OK enters
-TV: hint only on focused closed list
-TV: Down on hero controls focuses list
+TV: closed list arrows exit
+TV: list hint under header
+TV: MENU opens row menu
+TV: rows render; OK enters
+TV: hint only on focus
+TV: hero Down focuses list
 TV: search gets first focus+ring
-TV: row arrows reach dots; MENU opens playlist
-TV: menus focus, trap arrows, return focus
-TV: Back exit restores list arrow escape
+TV: row arrows reach dots; MENU opens
+TV: menus trap focus, restore
+TV: Back restores list escape
+TV: invisible player zones skip focus

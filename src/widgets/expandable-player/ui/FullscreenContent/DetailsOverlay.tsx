@@ -67,6 +67,7 @@ export const DetailsOverlay = ({
       >
         <Pressable
           tabIndex={-1}
+          focusable={false}
           onPress={onClose}
           onPressIn={hapticLight}
           style={StyleSheet.absoluteFill}

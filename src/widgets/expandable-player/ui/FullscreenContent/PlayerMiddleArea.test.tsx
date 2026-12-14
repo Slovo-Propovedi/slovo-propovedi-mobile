@@ -1,4 +1,4 @@
-import { fireEvent } from '@testing-library/react-native'
+import { fireEvent, screen } from '@testing-library/react-native'
 import { type AudioPlayerData } from 'entities/sermon'
 import { hapticLight } from 'shared/lib/haptics'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
@@ -80,6 +80,13 @@ describe('<PlayerMiddleArea> tap-to-toggle', () => {
 
     expect(onTogglePlay).toHaveBeenCalledTimes(1)
     expect(mockedHapticLight).toHaveBeenCalledTimes(1)
+  })
+
+  test('keeps the invisible tap surface out of D-pad and keyboard focus', async () => {
+    await renderWithProviders(<PlayerMiddleArea {...baseProps} />)
+    const surface = screen.getByTestId(PLAYER_MIDDLE_AREA_TAP)
+
+    expect(surface.props.focusable).toBe(false)
   })
 })
 

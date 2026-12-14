@@ -229,6 +229,15 @@ describe('<PlayerMenu> anchored variant', () => {
     expect(getByTestId(BACKDROP_TEST_ID)).toBeTruthy()
   })
 
+  test('keeps the invisible backdrop press surface out of D-pad focus', async () => {
+    const { getByTestId } = await renderMenu()
+    const backdropSurface = getByTestId(BACKDROP_TEST_ID).queryAll(
+      node => node.props.tabIndex === -1 && node.props.focusable !== undefined,
+    )[0]
+
+    expect(backdropSurface?.props.focusable).toBe(false)
+  })
+
   test('drops the fullscreen absolute wrapper positioning', async () => {
     const { getByTestId } = await renderAnchoredMenu()
     const wrapperStyle = StyleSheet.flatten(getByTestId(WRAPPER_TEST_ID).props.style)
