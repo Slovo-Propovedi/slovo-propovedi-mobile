@@ -4,3 +4,5 @@ TV: the app now uses the wide tablet layout instead of the phone layout
 TV: the search mic is muted up front and explains itself
 TV: focus starts on the active tab, not the page content
 TV: the launcher tile now shows the branded orange banner
+
+Full changelog: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-mobile/src/branch/main/CHANGELOG.md
