@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- On Android TV, after Back exits the sermon list, D-pad arrows now leave the list container for the header islands and tab bar again instead of being trapped in the list
 - On Android TV, the ⋯ menu button of a playlist row is now reachable with D-pad arrows, list highlighting follows the focused stop, and the remote MENU key opens the focused row's menu
 - On Android TV, D-pad arrows now leave an unopened playlist/list container for the header islands and tab bar instead of being trapped in the list viewport, so the back button and top navigation are reachable before pressing OK
 - On Android TV, the list key hint now sits at the top of the list below the header chrome, above the list content, instead of at the bottom

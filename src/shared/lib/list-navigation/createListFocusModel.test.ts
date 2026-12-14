@@ -95,6 +95,42 @@ describe('createListFocusModel', () => {
     expect(ctx.get(model.focusRequestAtom)).toBeNull()
   })
 
+  test('starts without a pending container focus restore', () => {
+    const { ctx, model } = createFixture()
+
+    expect(ctx.get(model.containerFocusRequestAtom)).toBe(false)
+  })
+
+  test('exit requests a container focus restore', () => {
+    const { ctx, model } = createFixture()
+
+    model.enter(ctx)
+    model.exit(ctx)
+
+    expect(ctx.get(model.containerFocusRequestAtom)).toBe(true)
+  })
+
+  test('the container focus report consumes the restore request', () => {
+    const { ctx, model } = createFixture()
+
+    model.enter(ctx)
+    model.exit(ctx)
+    model.setContainerFocused(ctx, true)
+
+    expect(ctx.get(model.containerFocusRequestAtom)).toBe(false)
+    expect(ctx.get(model.containerFocusedAtom)).toBe(true)
+  })
+
+  test('enter clears a stale container focus restore request', () => {
+    const { ctx, model } = createFixture()
+
+    model.enter(ctx)
+    model.exit(ctx)
+    model.enter(ctx)
+
+    expect(ctx.get(model.containerFocusRequestAtom)).toBe(false)
+  })
+
   test('trackFocusedOrdinal follows the natively focused element', () => {
     const { ctx, model, readState } = createFixture()
 

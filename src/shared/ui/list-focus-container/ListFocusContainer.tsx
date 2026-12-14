@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import {
   findNodeHandle,
   type StyleProp,
@@ -7,6 +7,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { type ListFocusContainerBindings } from '../../lib/list-focus-rows/dpadFocusBindings'
+import { requestNativeFocus } from '../../lib/tv/requestNativeFocus'
 import { ListFocusTargetProvider } from './listFocusTarget'
 
 /**
@@ -32,10 +33,22 @@ export const ListFocusContainer = ({
 }) => {
   const { keyTarget, onKeyDown, ref } = bindings
   const [focusTargetId, setFocusTargetId] = useState<number | undefined>(undefined)
+  const nodeRef = useRef<null | ViewInstance>(null)
   const setNativeRef = useCallback((node: null | ViewInstance) => {
+    nodeRef.current = node
     const viewId = node === null ? null : findNodeHandle(node)
     setFocusTargetId(typeof viewId === 'number' ? viewId : undefined)
   }, [])
+  const isFocusRestoreRequested = keyTarget?.focusRestoreRequest === true
+
+  // A Back exit demotes rows in the same commit: the container's preferred
+  // focus prop races the native focus clearing, so the restore is requested
+  // again after the commit lands on the wrapper itself.
+  useEffect(() => {
+    if (!isFocusRestoreRequested) return
+
+    requestNativeFocus(nodeRef.current)
+  }, [isFocusRestoreRequested])
 
   // No key target: web and iOS keep the exact pre-extension layout node.
   if (keyTarget === undefined)

@@ -29,6 +29,7 @@ export const useDpadListFocusGate = (
   const [isEntered] = useAtom(model.enteredAtom)
   const [focusedIndex] = useAtom(model.focusedIndexAtom)
   const [focusRequest] = useAtom(model.focusRequestAtom)
+  const [containerFocusRequest] = useAtom(model.containerFocusRequestAtom)
   const [hasBeenEntered] = useAtom(model.hasBeenEnteredAtom)
   const enter = useAction(model.enter)
   const setContainerFocused = useAction(model.setContainerFocused)
@@ -92,6 +93,7 @@ export const useDpadListFocusGate = (
   const keyTarget: ListFocusKeyTarget = {
     // Empty list: nothing to open, so the container must not hold focus.
     focusable: !isEntered && model.elementCount > 0,
+    focusRestoreRequest: containerFocusRequest,
     // Leaving the list hands focus back; a fresh list never grabs the route's
     // initial focus. The entry always starts on the model default ordinal.
     hasTVPreferredFocus: hasBeenEntered && !isEntered && model.elementCount > 0,

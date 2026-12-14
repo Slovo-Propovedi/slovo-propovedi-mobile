@@ -450,6 +450,37 @@ describe('useListFocusRows', () => {
       })
     })
 
+    test('exit keeps the escape routes and requests a container focus restore', async () => {
+      mockHeaderEscapeTargets = { left: 11, right: 22, up: 11 }
+      const { ctx, result } = await renderRows({
+        enableDpadGate: true,
+        enableHeaderFocusEscape: true,
+      })
+
+      expect(result.current.containerProps.keyTarget?.focusRestoreRequest).toBe(false)
+      await enterList(result.current.containerProps.keyTarget)
+
+      await act(async () => {
+        result.current.listFocusModel.exit(ctx)
+      })
+
+      expect(result.current.containerProps.keyTarget).toMatchObject({
+        focusable: true,
+        focusRestoreRequest: true,
+        nextFocusLeft: 11,
+        nextFocusRight: 22,
+        nextFocusUp: 11,
+      })
+      expect(ctx.get(result.current.listFocusModel.containerFocusedAtom)).toBe(false)
+
+      await act(async () => {
+        result.current.containerProps.keyTarget?.onFocus?.()
+      })
+
+      expect(ctx.get(result.current.listFocusModel.containerFocusedAtom)).toBe(true)
+      expect(result.current.containerProps.keyTarget?.focusRestoreRequest).toBe(false)
+    })
+
     test('keeps the container unfocusable when there are no rows to enter', async () => {
       const { result } = await renderRows({ elementCount: 0, enableDpadGate: true })
 

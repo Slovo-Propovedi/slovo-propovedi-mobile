@@ -35,6 +35,10 @@ export const createListFocusModel = (elementCount: number) => {
   // a lingering request would steal focus back every time the row remounts in
   // the virtualized list.
   const focusRequestAtom = atom<null | number>(null, 'listFocus.focusRequestAtom')
+  // Native D-pad exit asks the wrapper to take focus back after the commit that
+  // demotes the rows. The request stays pending until the wrapper reports the
+  // focus gain, so a later re-render never re-requests focus on its own.
+  const containerFocusRequestAtom = atom(false, 'listFocus.containerFocusRequestAtom')
 
   // Entry may be asked for any element (a mouse click focuses an arbitrary row):
   // clamp it into the list so the rove never rests outside the element space.
@@ -53,6 +57,7 @@ export const createListFocusModel = (elementCount: number) => {
     // Entry means the wrapper just handed focus to the rows; a stale `true`
     // must not outlive the hand-over if a native blur report is late.
     containerFocusedAtom(ctx, false)
+    containerFocusRequestAtom(ctx, false)
     focusedIndexAtom(ctx, startElementIndex)
     focusRequestAtom(ctx, startElementIndex)
   }, 'listFocus.enter')
@@ -62,12 +67,14 @@ export const createListFocusModel = (elementCount: number) => {
     // Native focus returns to the wrapper asynchronously; its own onFocus
     // report flips this back once focus actually lands there.
     containerFocusedAtom(ctx, false)
+    containerFocusRequestAtom(ctx, true)
     focusedIndexAtom(ctx, -1)
     focusRequestAtom(ctx, null)
   }, 'listFocus.exit')
 
   const setContainerFocused = action((ctx, value: boolean) => {
     containerFocusedAtom(ctx, value)
+    if (value) containerFocusRequestAtom(ctx, false)
   }, 'listFocus.setContainerFocused')
 
   // The native focus engine, not the model, moves focus on a D-pad platform: every
@@ -93,6 +100,7 @@ export const createListFocusModel = (elementCount: number) => {
 
   return {
     containerFocusedAtom,
+    containerFocusRequestAtom,
     elementCount,
     enter,
     enteredAtom,

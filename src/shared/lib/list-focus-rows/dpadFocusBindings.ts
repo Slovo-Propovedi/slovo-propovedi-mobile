@@ -18,6 +18,8 @@ export interface ListFocusContainerBindings {
 // stays inert to fingers so a swipe or tap over the list keeps scrolling it.
 export interface ListFocusKeyTarget {
   focusable: boolean
+  /** One-shot restore request after Back exit: move native focus onto the wrapper. */
+  focusRestoreRequest: boolean
   hasTVPreferredFocus: boolean
   nextFocusLeft?: number
   nextFocusRight?: number
