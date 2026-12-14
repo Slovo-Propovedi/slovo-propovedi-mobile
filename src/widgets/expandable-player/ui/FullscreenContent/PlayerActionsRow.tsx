@@ -20,6 +20,7 @@ import { PlayerPlaylistToggle } from './PlayerPlaylistToggle'
  * @param root0.canOpenPlaylist - Whether the current context is a real playlist.
  * @param root0.isCached - Whether the current sermon is available offline.
  * @param root0.isPlaylistOpen - Whether the inline queue is open.
+ * @param root0.onAddToPlaylist - Opens the add-to-playlist modal for the playing sermon.
  * @param root0.onOpenPlaylist - Opens the queue, or closes it in list mode.
  * @param root0.onOpenSoundSettings - Opens the sound settings sheet.
  * @param root0.onShowDetails - Opens the details overlay.
@@ -35,6 +36,7 @@ export const PlayerActionsRow = ({
   canOpenPlaylist,
   isCached,
   isPlaylistOpen = false,
+  onAddToPlaylist,
   onOpenPlaylist,
   onOpenSoundSettings,
   onShowDetails,
@@ -51,6 +53,7 @@ export const PlayerActionsRow = ({
   isCached?: boolean
   /** Whether the inline queue is open, turning the playlist button into back-to-cover. */
   isPlaylistOpen?: boolean
+  onAddToPlaylist?: (sermon: AudioPlayerData) => void
   onOpenPlaylist: () => void
   onOpenSoundSettings: () => void
   onShowDetails: () => void
@@ -91,6 +94,7 @@ export const PlayerActionsRow = ({
         visualState={visualState}
         onShowDetails={onShowDetails}
         onToggleCache={onToggleCache}
+        onAddToPlaylist={onAddToPlaylist}
         onOpenSoundSettings={onOpenSoundSettings}
         onboardingTargetId='player-fullscreen.menu'
       />

@@ -1,17 +1,45 @@
 import { createCtx } from '@reatom/framework'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { useState } from 'react'
-import { StyleSheet } from 'react-native'
+import { Platform, StyleSheet } from 'react-native'
 import { onboardingTargetRectsAtom, onboardingTourAtom } from 'features/onboarding'
-import { currentPlaylistAtom } from 'entities/player'
+import { currentPlaylistAtom, isPlayerExpandedAtom } from 'entities/player'
 import { myPlaylistsAtom } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
+import { createListFocusModel } from 'shared/lib/list-navigation'
 import { mockMeasureInWindow } from 'shared/mocks/measure'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { COLORS, PLAYER_CHIP, PLAYER_ICON_ALPHA, withAlpha } from 'shared/ui/theme'
+import { inlineListFocusAtom } from '../../model/inlineListFocusAtom'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { expandedControlsStyles } from './expandedControlsStyles'
 import { PlayerMenuAnchor } from './PlayerMenuAnchor'
+
+jest.mock('react-native/Libraries/Components/TV/useTVEventHandler', () => ({
+  __esModule: true,
+  default: jest.fn(),
+}))
+
+interface TVRemoteEventLike {
+  eventKeyAction?: number
+  eventType: string
+}
+
+const fireTVMenuKey = async () => {
+  const handlers = new Set(
+    (
+      jest.requireMock('react-native/Libraries/Components/TV/useTVEventHandler') as {
+        default: jest.Mock<void, [(event: TVRemoteEventLike) => void]>
+      }
+    ).default.mock.calls.map(call => call[0]),
+  )
+
+  if (handlers.size === 0) throw new Error('useTVEventHandler was not called')
+
+  await act(async () => {
+    for (const handler of handlers) handler({ eventKeyAction: 1, eventType: 'menu' })
+  })
+}
 
 jest.mock('expo-router', () => ({
   useNavigation: () => ({ addListener: jest.fn() }),
@@ -40,15 +68,45 @@ jest.mock('entities/player', () => {
   return {
     currentPlaylistAtom: atom(null, 'testCurrentPlaylistAtom'),
     durationAtom: atom(0, 'testDurationAtom'),
+    isPlayerExpandedAtom: atom(false, 'testIsPlayerExpandedAtom'),
     positionAtom: atom(0, 'testPositionAtom'),
     resetPlaybackAction: (...args: unknown[]) => mockResetPlaybackAction(...args),
     usePlayNewSermon: () => mockPlayNewSermon,
   }
 })
 
+const SERMON_MENU_ACTION_TEXT = 'Пометить прослушанной'
+const mockBuildHistoryMenuActions = jest.fn((_params: unknown) => [
+  { onPress: jest.fn(), text: SERMON_MENU_ACTION_TEXT },
+])
+
 jest.mock('entities/listening-history', () => ({
+  buildHistoryMenuActions: (params: unknown) => mockBuildHistoryMenuActions(params),
   flushHistoryProgressAction: (...args: unknown[]) => mockFlushHistoryProgress(...args),
+  useHistoryProgressMap: () => new Map<string, number>(),
+  useHistorySermonIds: () => new Set<string>(),
 }))
+
+jest.mock('entities/track-list', () => {
+  const { Text: RNText } = jest.requireActual('react-native')
+
+  return {
+    TracksListItemContextMenu: ({
+      isMenuOpen,
+      menuActions,
+    }: {
+      isMenuOpen: boolean
+      menuActions?: Array<{ text: string }>
+    }) =>
+      isMenuOpen ? (
+        <>
+          {menuActions?.map(action => (
+            <RNText key={action.text}>{action.text}</RNText>
+          ))}
+        </>
+      ) : null,
+  }
+})
 
 jest.mock('entities/playlist', () => {
   const { atom } = jest.requireActual('@reatom/framework')
@@ -377,5 +435,74 @@ describe('<PlayerMenuAnchor> open-state circle', () => {
     })
 
     expect(paintedChips()).toHaveLength(1)
+  })
+})
+
+const renderMenuKeyAnchor = async ({
+  isExpanded,
+  rowIndex,
+}: {
+  isExpanded: boolean
+  rowIndex?: number
+}) => {
+  const ctx = createCtx()
+  currentPlaylistAtom(ctx, PLAYLIST)
+  isPlayerExpandedAtom(ctx, isExpanded)
+  if (rowIndex === undefined) inlineListFocusAtom(ctx, null)
+  else {
+    const model = createListFocusModel(4)
+    model.enter(ctx, rowIndex)
+    inlineListFocusAtom(ctx, model)
+  }
+  await renderWithProviders(<Harness />, { ctx })
+
+  return ctx
+}
+
+describe('<PlayerMenuAnchor> remote MENU key', () => {
+  let restorePlatform: ReturnType<typeof jest.replaceProperty>
+
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockMeasureInWindow(RECT)
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+  })
+
+  afterEach(() => {
+    restorePlatform.restore()
+  })
+
+  test('opens the playing sermon context menu while expanded with no highlighted queue row', async () => {
+    await renderMenuKeyAnchor({ isExpanded: true })
+
+    expect(screen.queryByText(SERMON_MENU_ACTION_TEXT)).toBeNull()
+
+    await fireTVMenuKey()
+
+    expect(screen.getByText(SERMON_MENU_ACTION_TEXT)).toBeTruthy()
+  })
+
+  test('stays inert while the player is collapsed', async () => {
+    await renderMenuKeyAnchor({ isExpanded: false })
+
+    await fireTVMenuKey()
+
+    expect(screen.queryByText(SERMON_MENU_ACTION_TEXT)).toBeNull()
+  })
+
+  test('yields to a highlighted queue row', async () => {
+    await renderMenuKeyAnchor({ isExpanded: true, rowIndex: 0 })
+
+    await fireTVMenuKey()
+
+    expect(screen.queryByText(SERMON_MENU_ACTION_TEXT)).toBeNull()
+  })
+
+  test('opens when the queue is entered on a row menu trigger (no row highlighted)', async () => {
+    await renderMenuKeyAnchor({ isExpanded: true, rowIndex: 1 })
+
+    await fireTVMenuKey()
+
+    expect(screen.getByText(SERMON_MENU_ACTION_TEXT)).toBeTruthy()
   })
 })

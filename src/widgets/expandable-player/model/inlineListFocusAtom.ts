@@ -14,6 +14,20 @@ export const inlineListFocusEnteredAtom = atom(ctx => {
   return model !== null && ctx.spy(model.enteredAtom)
 }, 'inlineListFocusEnteredAtom')
 
+// Whether a queue row stop (not its ⋯ trigger) is highlighted: row stops are
+// the even flat ordinals of the roving model. A closed or unentered queue has
+// no highlighted row, so the expanded-player MENU fallback stays available.
+export const inlineListRowHighlightedAtom = atom(ctx => {
+  const model = ctx.spy(inlineListFocusAtom)
+
+  if (model === null) return false
+  if (!ctx.spy(model.enteredAtom)) return false
+
+  const focusedIndex = ctx.spy(model.focusedIndexAtom)
+
+  return focusedIndex >= 0 && focusedIndex % 2 === 0
+}, 'inlineListRowHighlightedAtom')
+
 /** Leaves the inline queue's list focus; a no-op when no queue is mounted. */
 export const exitInlineListFocus = action(ctx => {
   ctx.get(inlineListFocusAtom)?.exit(ctx)

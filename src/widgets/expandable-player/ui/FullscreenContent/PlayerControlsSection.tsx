@@ -114,6 +114,7 @@ export const PlayerControlsSection = ({
           onShowDetails={onShowDetails}
           onToggleCache={onToggleCache}
           onOpenPlaylist={onOpenPlaylist}
+          onAddToPlaylist={onAddToPlaylist}
           canOpenPlaylist={canOpenPlaylist}
           onOpenSoundSettings={onOpenSoundSettings}
           playlistCoverColor={playlist.cover?.primaryColor}

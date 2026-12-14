@@ -1,13 +1,14 @@
 TV: closed list arrows exit
-TV: list hint under header
+TV: hint under header
 TV: MENU opens row menu
 TV: rows render; OK enters
 TV: hint only on focus
-TV: hero Down focuses list
-TV: search gets first focus ring
-TV: row arrows reach dots+menu
-TV: menus trap, restore focus
-TV: Back restores list escape
-TV: invisible player zones skip focus
-TV: mini pill Down in, Up out
-TV/web: fullscreen focuses play; TV traps
+TV: hero Down to list
+TV: search gets focus ring
+TV: row arrows to dots+menu
+TV: menus trap, refocus
+TV: Back restores escape
+TV: invisible zones skip focus
+TV: pill Down in, Up out
+TV/web: fullscreen focus on play
+TV: MENU opens playing sermon menu

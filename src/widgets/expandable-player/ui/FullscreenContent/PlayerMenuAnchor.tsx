@@ -1,14 +1,17 @@
 import { Entypo } from '@expo/vector-icons'
-import { useState } from 'react'
-import { View } from 'react-native'
+import { useCallback, useRef, useState } from 'react'
+import { View, type ViewInstance } from 'react-native'
 import { OnboardingTarget } from 'features/onboarding'
 import { type TrackCacheVisualState } from 'entities/offline-cache'
 import { type AudioPlayerData } from 'entities/sermon'
+import { TracksListItemContextMenu } from 'entities/track-list'
 import { SermonShareModal } from 'shared/ui'
 import { IconButton } from 'shared/ui/icon-button'
+import { type AnchorRect } from 'shared/ui/menu'
 import { PlayerControlChip } from 'shared/ui/player-control-chip/PlayerControlChip'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { PlayerMenu } from '../PlayerMenu/PlayerMenu'
+import { usePlayingSermonContextMenu } from './usePlayingSermonContextMenu'
 import { usePlaylistRemoval } from './usePlaylistRemoval'
 
 const MENU_LABEL = 'Меню плеера'
@@ -19,6 +22,7 @@ const MENU_LABEL = 'Меню плеера'
 export const PlayerMenuAnchor = ({
   audio,
   isCached,
+  onAddToPlaylist,
   onboardingTargetId,
   onOpenSoundSettings,
   onShowDetails,
@@ -30,6 +34,7 @@ export const PlayerMenuAnchor = ({
 }: {
   audio: AudioPlayerData
   isCached?: boolean
+  onAddToPlaylist?: (sermon: AudioPlayerData) => void
   onboardingTargetId?: string
   onOpenSoundSettings: () => void
   onShowDetails: () => void
@@ -42,6 +47,17 @@ export const PlayerMenuAnchor = ({
   const { canRemoveFromPlaylist, confirmDialog, dialog, requestRemove, snapshotMembership } =
     usePlaylistRemoval(audio)
   const [isShareVisible, setShareVisible] = useState(false)
+  const menuButtonRef = useRef<ViewInstance>(null)
+  const measureMenuButton = useCallback((onMeasured: (rect: AnchorRect) => void) => {
+    menuButtonRef.current?.measureInWindow((x, y, width, height) =>
+      onMeasured({ height, width, x, y }),
+    )
+  }, [])
+  const playingSermonMenu = usePlayingSermonContextMenu({
+    audio,
+    measureAnchor: measureMenuButton,
+    onAddToPlaylist,
+  })
 
   const handleOpenMenu = () => {
     snapshotMembership()
@@ -54,6 +70,7 @@ export const PlayerMenuAnchor = ({
     <View style={styles.menuContainer}>
       <OnboardingTarget id={onboardingTargetId}>
         <IconButton
+          ref={menuButtonRef}
           onPress={handleOpenMenu}
           style={styles.menuButton}
           accessibilityLabel={MENU_LABEL}
@@ -81,6 +98,19 @@ export const PlayerMenuAnchor = ({
         sermon={audio}
         isVisible={isShareVisible}
         onClose={() => setShareVisible(false)}
+      />
+      <TracksListItemContextMenu
+        shareSermon={audio}
+        returnFocusRef={menuButtonRef}
+        anchor={playingSermonMenu.anchor}
+        onClose={playingSermonMenu.closeMenu}
+        isMenuOpen={playingSermonMenu.isMenuOpen}
+        menuActions={playingSermonMenu.menuActions}
+        isCached={playingSermonMenu.cacheState.isCached}
+        onToggleCache={playingSermonMenu.handleToggleCache}
+        visualState={playingSermonMenu.cacheState.visualState}
+        isCacheDisabled={playingSermonMenu.cacheState.isCacheDisabled}
+        isSermonCachingEnabled={playingSermonMenu.cacheState.isSermonCachingEnabled}
       />
       {confirmDialog}
       {dialog}
