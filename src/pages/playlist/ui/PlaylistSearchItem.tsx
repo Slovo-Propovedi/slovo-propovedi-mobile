@@ -3,7 +3,12 @@ import { Platform, StyleSheet } from 'react-native'
 import Animated, { type SharedValue, useAnimatedStyle } from 'react-native-reanimated'
 import { useEscapeKey } from 'shared/lib/escape-key'
 import { SLIDER_REST_INSET } from 'shared/ui'
-import { getSearchPillOccupiedHeight, getSearchPillTopOffset } from '../lib/searchPillStretch'
+import {
+  getPillClipHeight,
+  getPinnedPillTranslation,
+  getSearchPillOccupiedHeight,
+  getSearchPillTopOffset,
+} from '../lib/searchPillStretch'
 import { PlaylistSearchOpenButton } from './PlaylistSearchOpenButton'
 import { PlaylistSearchPill } from './PlaylistSearchPill'
 
@@ -56,9 +61,9 @@ export const PlaylistSearchItem = ({
 }) => {
   const focusOnOpenRef = useRef(false)
   const pinnedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: isPinned ? Math.max(scrollY.value, 0) : 0 }],
+    transform: [{ translateY: isPinned ? getPinnedPillTranslation(scrollY.value) : 0 }],
   }))
-  const clipStyle = useAnimatedStyle(() => ({ height: revealHeight.value }))
+  const clipStyle = useAnimatedStyle(() => ({ height: getPillClipHeight(revealHeight.value) }))
   const fullHeight = getSearchPillOccupiedHeight(headerHeight)
 
   // Escape closes the field on web only; the shared stack gives the topmost

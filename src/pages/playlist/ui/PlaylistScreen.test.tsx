@@ -505,6 +505,13 @@ describe('<PlaylistScreen>', () => {
       node => node.props?.contentContainerStyle?.paddingTop !== undefined,
     )
     expect(lists).toHaveLength(1)
+    // On TV VirtualizedList wraps the ScrollView in an auto-height focus guide;
+    // a flex:1 ScrollView inside it collapses to the guide's 1 dp minHeight and
+    // hides the whole list subtree. The ScrollView's own flexGrow:1 fills the
+    // container, so the list style must carry no flex shorthand.
+    const listStyle = StyleSheet.flatten(lists[0].props.style)
+    expect(listStyle?.flex).toBeUndefined()
+    expect(listStyle?.backgroundColor).toBe('transparent')
     // Test insets are zero, so the top chrome is the island row plus its gaps.
     const contentStyle = StyleSheet.flatten(lists[0].props.contentContainerStyle)
     expect(contentStyle.paddingTop).toBe(

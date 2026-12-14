@@ -116,6 +116,18 @@ describe('insetsCache', () => {
     unsubscribe()
   })
 
+  test('a non-finite frame is rejected at the boundary', () => {
+    const listener = jest.fn()
+    const unsubscribe = subscribeToInsetsCache(listener)
+
+    recordFrameOnly(Number.NaN, Number.NaN)
+    recordInsets(LANDSCAPE, Number.NaN, LANDSCAPE_SIZE.height, NATIVE_EVENT)
+
+    expect(getLatestWindowFrame()).toBeNull()
+    expect(listener).not.toHaveBeenCalled()
+    unsubscribe()
+  })
+
   test('the authoritative dispatch supersedes an early frame record', () => {
     recordFrameOnly(LANDSCAPE_SIZE.width, LANDSCAPE_SIZE.height)
     const listener = jest.fn()

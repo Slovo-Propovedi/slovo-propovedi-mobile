@@ -3,7 +3,7 @@ import { forwardRef, type ReactElement, useRef } from 'react'
 import { type FlatList, StyleSheet, Text, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
-import { useListFocusRows } from 'shared/lib/list-focus-rows'
+import { useListFocusRows, useListScrollEnabled } from 'shared/lib/list-focus-rows'
 import { useDpadListFocusBack } from 'shared/lib/list-navigation'
 import { ListFocusContainer, ListFocusHintChip } from 'shared/ui'
 import { useCollapsingNavbarDriver } from 'shared/ui/collapsing-navbar-driver'
@@ -59,6 +59,7 @@ export const PlaylistList = forwardRef<FlatList<PlaylistListItemData>, PlaylistL
         listRef,
       })
     useDpadListFocusBack(listFocusModel)
+    const listScrollEnabled = useListScrollEnabled(listFocusModel)
 
     const statusBarStyle: StatusBarStyle = isLight ? 'dark' : 'light'
 
@@ -75,6 +76,7 @@ export const PlaylistList = forwardRef<FlatList<PlaylistListItemData>, PlaylistL
           scrollEventThrottle={16}
           keyExtractor={item => item.id}
           ListFooterComponent={listFooter}
+          scrollEnabled={listScrollEnabled}
           initialNumToRender={INITIAL_NUM_TO_RENDER}
           ItemSeparatorComponent={PlaylistListSeparator}
           onScrollToIndexFailed={handleScrollToIndexFailed}

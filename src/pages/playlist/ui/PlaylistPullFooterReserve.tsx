@@ -1,4 +1,5 @@
 import Animated, { type SharedValue, useAnimatedStyle } from 'react-native-reanimated'
+import { clampPullTranslation } from '../lib/searchPillStretch'
 
 /**
  * Scroll-room reserve at the list end while the content stays pulled down. Rows
@@ -17,7 +18,7 @@ export const PlaylistPullFooterReserve = ({
   reserveHeight: number
 }) => {
   const reserveStyle = useAnimatedStyle(() => ({
-    height: Math.min(contentPull.value, reserveHeight),
+    height: clampPullTranslation(contentPull.value, reserveHeight),
   }))
 
   return <Animated.View style={reserveStyle} />

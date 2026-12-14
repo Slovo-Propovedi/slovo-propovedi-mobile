@@ -3,7 +3,7 @@ import { type FlatList, StyleSheet, Text } from 'react-native'
 import { GestureDetector } from 'react-native-gesture-handler'
 import Animated from 'react-native-reanimated'
 import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
-import { useListFocusRows } from 'shared/lib/list-focus-rows'
+import { useListFocusRows, useListScrollEnabled } from 'shared/lib/list-focus-rows'
 import { useDpadListFocusBack } from 'shared/lib/list-navigation'
 import { ListFocusContainer, ListFocusHintChip } from 'shared/ui'
 import { useScreenChromePadding } from 'shared/ui/layout'
@@ -63,6 +63,7 @@ export const PlaylistTrackList = forwardRef<
         listRef,
       })
     useDpadListFocusBack(listFocusModel)
+    const listScrollEnabled = useListScrollEnabled(listFocusModel)
     // Native platforms keep their pre-gate defaults where the gate is off: no
     // gate object, no context churn.
     const rowFocusGate = isFocusGated ? getRowFocus : undefined
@@ -77,6 +78,7 @@ export const PlaylistTrackList = forwardRef<
               ref={setListRef}
               onScroll={onScroll}
               scrollEventThrottle={16}
+              scrollEnabled={listScrollEnabled}
               onScrollToIndexFailed={handleScrollToIndexFailed}
               maintainVisibleContentPosition={PLAYLIST_MAINTAIN_VISIBLE_POSITION}
               {...PLAYLIST_LIST_TUNING}

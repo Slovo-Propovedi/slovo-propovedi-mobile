@@ -1,6 +1,7 @@
 import { type ReactNode } from 'react'
 import { type LayoutChangeEvent } from 'react-native'
 import Animated, { type SharedValue, useAnimatedStyle } from 'react-native-reanimated'
+import { clampPullTranslation } from '../lib/searchPillStretch'
 
 /**
  * One scroll-content block translated by the pull. The hero, the sermon rows
@@ -27,7 +28,7 @@ export const PlaylistPullBlock = ({
   reserveHeight: number
 }) => {
   const pullStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: Math.min(contentPull.value, reserveHeight) }],
+    transform: [{ translateY: clampPullTranslation(contentPull.value, reserveHeight) }],
   }))
 
   return (

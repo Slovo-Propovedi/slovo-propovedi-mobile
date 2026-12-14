@@ -22,4 +22,27 @@ describe('resolveViewportSize', () => {
       width: 420,
     })
   })
+
+  test('keeps the live tv viewport for a same-orientation native frame', () => {
+    expect(resolveViewportSize({ height: 540, width: 960 }, 960, 540)).toEqual({
+      height: 540,
+      width: 960,
+    })
+  })
+
+  test('ignores a native frame with unresolved or non-positive dimensions', () => {
+    expect(resolveViewportSize({ height: Number.NaN, width: Number.NaN }, 960, 540)).toEqual({
+      height: 540,
+      width: 960,
+    })
+    expect(resolveViewportSize({ height: 0, width: 0 }, 960, 540)).toEqual({
+      height: 540,
+      width: 960,
+    })
+  })
+
+  test('sanitizes non-finite window dimensions to a finite viewport', () => {
+    expect(resolveViewportSize(null, Number.NaN, 540)).toEqual({ height: 540, width: 0 })
+    expect(resolveViewportSize(null, 960, Number.NaN)).toEqual({ height: 0, width: 960 })
+  })
 })

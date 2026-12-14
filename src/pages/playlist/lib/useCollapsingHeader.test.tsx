@@ -299,6 +299,44 @@ describe('useCollapsingHeader', () => {
 
     expect(result.current.headerImageHeight).toBe(MAX_IMAGE_HEIGHT)
   })
+
+  test('keeps a sane finite hero height on a tv viewport', async () => {
+    mockWindowWidth = 960
+    mockWindowHeight = 540
+
+    const { result } = await renderHeader()
+
+    expect(result.current.headerImageHeight).toBe(540 * BASE_IMAGE_RATIO)
+  })
+
+  test('ignores an unresolved native frame and keeps the tv viewport height', async () => {
+    mockWindowWidth = 960
+    mockWindowHeight = 540
+    mockNativeFrame = { height: Number.NaN, width: Number.NaN }
+
+    const { result } = await renderHeader()
+
+    expect(result.current.headerImageHeight).toBe(540 * BASE_IMAGE_RATIO)
+  })
+
+  test('treats unresolved insets as zero instead of poisoning the hero height', async () => {
+    mockWindowWidth = 960
+    mockWindowHeight = 540
+    mockInsets = { bottom: 0, left: 0, right: 0, top: Number.NaN }
+
+    const { result } = await renderHeader()
+
+    expect(result.current.headerImageHeight).toBe(540 * BASE_IMAGE_RATIO)
+  })
+
+  test('an unresolved scroll offset never poisons the shared pull state', async () => {
+    const { result } = await renderHeader()
+
+    await scrollTo(result.current.scrollHandler, Number.NaN)
+
+    expect(Number.isFinite(result.current.scrollY.value)).toBe(true)
+    expect(Number.isFinite(result.current.contentPull.value)).toBe(true)
+  })
 })
 
 describe('useCollapsingHeader search pill', () => {

@@ -70,7 +70,7 @@ export const recordInsets = (
   height: number,
   source: InsetsSource = 'safe-area',
 ): void => {
-  if (width <= 0 || height <= 0) return
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return
 
   // The trusted native event is the earliest truthful rotation frame. Record it
   // before any dedupe/edge filtering; the notification is deferred, so an insets

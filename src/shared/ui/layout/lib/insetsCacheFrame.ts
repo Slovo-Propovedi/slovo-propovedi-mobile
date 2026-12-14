@@ -27,6 +27,7 @@ export const getLatestWindowFrame = (): null | WindowFrame => latestFrame
  * @param height - Frame height in dp of the delivery's own event.
  */
 export const recordWindowFrame = (width: number, height: number): boolean => {
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return false
   if (latestFrame !== null && latestFrame.width === width && latestFrame.height === height)
     return false
 
@@ -47,7 +48,7 @@ export const recordWindowFrame = (width: number, height: number): boolean => {
  * @param height - Frame height in dp of the early event.
  */
 export const recordFrameOnly = (width: number, height: number): void => {
-  if (width <= 0 || height <= 0) return
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return
   if (!recordWindowFrame(width, height)) return
 
   notifyInsetsCache()

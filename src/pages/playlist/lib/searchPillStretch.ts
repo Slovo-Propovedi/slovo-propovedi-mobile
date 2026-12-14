@@ -23,13 +23,19 @@ export const SEARCH_PILL_SETTLE_CONFIG = { duration: 220 }
 // the reserve asymptotically, so the cover never outruns its reserve.
 const CONTENT_RESISTANCE_FACTOR = 1.5
 
+// A viewport or header-measurement value that is not a finite non-negative
+// number (NaN/undefined/Infinity) must never reach a style or transform: Yoga
+// and Reanimated turn NaN into invisible or displaced subtrees.
+const finiteNonNegative = (value: number): number =>
+  Number.isFinite(value) && value > 0 ? value : 0
+
 /**
  * Top edge of the revealed pill below the transparent native header: the anchor
  * line of the field and the bottom part of the cover reserve.
  * @param headerHeight - Native header height the field must clear.
  */
 export const getSearchPillTopOffset = (headerHeight: number): number =>
-  headerHeight + PLAYLIST_CONTENT_GAP
+  finiteNonNegative(headerHeight) + PLAYLIST_CONTENT_GAP
 
 /**
  * Full height the revealed pill occupies at its final position: the native
@@ -56,11 +62,54 @@ const dampPull = (pull: number, resistance: number): number => {
  */
 export const getContentPullTranslation = (pull: number, reserve: number): number => {
   'worklet'
+  if (!Number.isFinite(pull) || !Number.isFinite(reserve) || reserve <= 0) return 0
   if (pull < SEARCH_PILL_PULL_DEADBAND) return 0
 
   const resistance = reserve * CONTENT_RESISTANCE_FACTOR
 
   return Math.min(dampPull(pull - SEARCH_PILL_PULL_DEADBAND, resistance), reserve)
+}
+
+/**
+ * Finite non-negative pull translation capped at the cover reserve. Parses the
+ * worklet inputs at the boundary: a non-finite mirror or reserve settles the
+ * block at rest instead of turning its transform into NaN (which hides the
+ * whole list subtree) or pushing it off screen.
+ * @param pull - Downward pull translation in dp.
+ * @param reserveHeight - Cover top reserve: the translation ceiling.
+ * @returns Safe content translation in dp.
+ */
+export const clampPullTranslation = (pull: number, reserveHeight: number): number => {
+  'worklet'
+  if (!Number.isFinite(pull) || !Number.isFinite(reserveHeight)) return 0
+
+  return Math.min(Math.max(pull, 0), Math.max(reserveHeight, 0))
+}
+
+/**
+ * Non-negative pinned-pill scroll compensation. A non-finite scroll offset
+ * leaves the pill at its anchor instead of producing a NaN translateY.
+ * @param scrollY - Live list scroll offset in dp.
+ * @returns Safe downward compensation in dp.
+ */
+export const getPinnedPillTranslation = (scrollY: number): number => {
+  'worklet'
+  if (!Number.isFinite(scrollY)) return 0
+
+  return Math.max(scrollY, 0)
+}
+
+/**
+ * Finite non-negative height of the revealed pill clip. A non-finite reveal
+ * mirror keeps the clip closed instead of feeding NaN into layout.
+ * @param revealHeight - Rendered pill height mirror in dp.
+ * @returns Safe clip height in dp.
+ */
+export const getPillClipHeight = (revealHeight: number): number => {
+  'worklet'
+  if (!Number.isFinite(revealHeight)) return 0
+
+  return Math.max(revealHeight, 0)
 }
 
 /**

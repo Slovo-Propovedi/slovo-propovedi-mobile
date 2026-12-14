@@ -1,12 +1,6 @@
 import { useState } from 'react'
 import { resolveViewportSize, useNativeFrameInsets, useNativeWindowFrame } from 'shared/ui/layout'
-
-// Cover height tracks the visible content area but never outgrows the ceiling:
-// on large screens the cap keeps the hero proportional, on small ones the cover
-// shrinks with the viewport.
-const MAX_IMAGE_HEIGHT = 600
-// Cover height is 65% of the visible content area.
-const BASE_IMAGE_HEIGHT_RATIO = 0.65
+import { getCoverHeight } from './coverHeight'
 
 /**
  * Height of the playlist hero cover, frozen per viewport size.
@@ -48,8 +42,7 @@ export const useFrozenCoverHeight = (
 
   const safeTopForViewport = frameInsets?.top ?? safeTop
   const safeBottomForViewport = frameInsets?.bottom ?? safeBottom
-  const visibleHeight = Math.max(viewportHeight - safeTopForViewport - safeBottomForViewport, 0)
-  const height = Math.min(visibleHeight * BASE_IMAGE_HEIGHT_RATIO, MAX_IMAGE_HEIGHT)
+  const height = getCoverHeight(viewportHeight, safeTopForViewport, safeBottomForViewport)
   frozenHeights.set(dimensionKey, height)
 
   return height

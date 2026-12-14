@@ -17,11 +17,16 @@ export const usePlaylistScrollToList = <ItemT>() => {
   const nativeHeaderHeight = useHeaderHeight()
 
   const handleHeaderLayout = useCallback((event: LayoutChangeEvent) => {
-    setHeaderHeight(event.nativeEvent.layout.height)
+    const height = event.nativeEvent.layout.height
+    if (!Number.isFinite(height)) return
+
+    setHeaderHeight(height)
   }, [])
 
   const handleScrollToList = useCallback(() => {
-    const offset = Math.max(headerHeight - (nativeHeaderHeight + PLAYLIST_CONTENT_GAP), 0)
+    const safeNativeHeaderHeight = Number.isFinite(nativeHeaderHeight) ? nativeHeaderHeight : 0
+    const offset = Math.max(headerHeight - (safeNativeHeaderHeight + PLAYLIST_CONTENT_GAP), 0)
+    if (!Number.isFinite(offset)) return
 
     listRef.current?.scrollToOffset({ animated: true, offset })
   }, [headerHeight, nativeHeaderHeight])

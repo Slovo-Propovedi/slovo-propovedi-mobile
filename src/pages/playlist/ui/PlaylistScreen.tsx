@@ -1,7 +1,6 @@
 import { usePathname } from 'expo-router'
 import { useMemo } from 'react'
 import { useHistoryProgressMap, useHistorySermonIds } from 'entities/listening-history'
-import { createTracksListStyles } from 'entities/track-list'
 import { useScreenTransitionTracking } from 'shared/routing'
 import { BlurBackdrop } from 'shared/ui'
 import { useTheme } from 'shared/ui/theme'
@@ -82,7 +81,6 @@ export const PlaylistScreen = () => {
     tracksListData: search.allTracksData,
   })
 
-  const tracksListStyles = useMemo(() => createTracksListStyles(currentTheme), [currentTheme])
   const styles = useMemo(() => createStyles(currentTheme), [currentTheme])
 
   return (
@@ -112,9 +110,9 @@ export const PlaylistScreen = () => {
           onHeaderLayout={handleHeaderLayout}
           onScrollToList={handleScrollToList}
           imageWidth={playlist.cover?.imageWidth}
+          listStyle={screenStyles.transparentList}
           imageHeight={playlist.cover?.imageHeight}
           isPlayAllDisabled={playAllTarget === null}
-          listStyle={[tracksListStyles.container, screenStyles.transparentList]}
           onPressPlayAll={() => void handlePressPlayAll(playAllTarget ?? undefined)}
         />
       )}

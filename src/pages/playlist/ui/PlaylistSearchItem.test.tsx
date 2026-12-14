@@ -172,6 +172,22 @@ describe('<PlaylistSearchItem>', () => {
     expect(pinned.transform).toEqual([{ translateY: 120 }])
     expect(unpinned.transform).toEqual([{ translateY: 0 }])
   })
+
+  test('stays at rest when the scroll mirror is unresolved', async () => {
+    const style = await getHostStyle({
+      isPinned: true,
+      isVisible: true,
+      scrollY: Number.NaN,
+    })
+
+    expect(style.transform).toEqual([{ translateY: 0 }])
+  })
+
+  test('collapses the clip when the reveal height is unresolved', async () => {
+    const clip = await getClipStyle({ revealHeight: Number.NaN })
+
+    expect(clip.height).toBe(0)
+  })
 })
 
 describe('<PlaylistSearchItem> open-search button', () => {

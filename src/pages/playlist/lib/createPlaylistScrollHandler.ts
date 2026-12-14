@@ -67,13 +67,19 @@ export const createPlaylistScrollHandler = ({
 }: PlaylistScrollHandlerParams): ScrollHandlers<Record<string, unknown>> => ({
   onScroll: event => {
     'worklet'
-    const offsetY = event.contentOffset.y
+    const rawOffsetY = event.contentOffset?.y
+    // A missing/unresolved offset must not leak NaN into the shared mirrors.
+    const offsetY = Number.isFinite(rawOffsetY) ? rawOffsetY : previousOffset.value
     const delta = offsetY - previousOffset.value
     // Native reports event velocity; react-native-web usually omits it (or
     // sends 0), so fall back to the consecutive-offset delta.
     const reportedVelocity = event.velocity?.y
     const directionVelocity =
-      typeof reportedVelocity === 'number' && reportedVelocity !== 0 ? reportedVelocity : delta
+      typeof reportedVelocity === 'number' &&
+      Number.isFinite(reportedVelocity) &&
+      reportedVelocity !== 0
+        ? reportedVelocity
+        : delta
 
     previousOffset.value = offsetY
     scrollY.value = offsetY
