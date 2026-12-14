@@ -11,6 +11,10 @@ import { type ConfigPlugin, withAndroidManifest } from '@expo/config-plugins'
 //    forces size-compatibility mode in split-screen/multi-window: the window is scaled down with
 //    black side bars (letterboxing) instead of resizing to the pane. Stripping the attribute
 //    restores the default, so Android resizes the app to the available window.
+// 3. density and fontScale are added to MainActivity's android:configChanges. Projector/TV
+//    HDMI re-handshake on wake can change density; without both entries Android destroys and
+//    recreates the activity, flashing the splash and resetting navigation. Handling them
+//    in-place keeps the screen and playback state.
 //
 // This mod is registered first in app.config.ts so it runs last (Expo executes manifest mods in
 // reverse registration order), i.e. after every plugin that could add them, including the base
@@ -18,6 +22,8 @@ import { type ConfigPlugin, withAndroidManifest } from '@expo/config-plugins'
 const REMOVED_META_DATA_PREFIXES = ['com.google.firebase.messaging.']
 const MAIN_ACTIVITY_NAME_SUFFIX = '.MainActivity'
 const SCREEN_ORIENTATION_ATTRIBUTE = 'android:screenOrientation'
+const CONFIG_CHANGES_ATTRIBUTE = 'android:configChanges'
+const REQUIRED_CONFIG_CHANGES = ['density', 'fontScale']
 
 const isRemovedMetaData = (entry: { $: { 'android:name': string } }): boolean =>
   REMOVED_META_DATA_PREFIXES.some(prefix => entry.$['android:name'].startsWith(prefix))
@@ -39,6 +45,17 @@ export const withAndroidManifestCleanup: ConfigPlugin = config =>
     if (!mainActivity) return manifestConfig
 
     delete mainActivity.$[SCREEN_ORIENTATION_ATTRIBUTE]
+
+    const existingConfigChanges = mainActivity.$[CONFIG_CHANGES_ATTRIBUTE] ?? ''
+    const configChanges = existingConfigChanges.split('|').filter(Boolean)
+    const missingConfigChanges = REQUIRED_CONFIG_CHANGES.filter(
+      token => !configChanges.includes(token),
+    )
+
+    if (missingConfigChanges.length > 0)
+      mainActivity.$[CONFIG_CHANGES_ATTRIBUTE] = [...configChanges, ...missingConfigChanges].join(
+        '|',
+      )
 
     return manifestConfig
   })

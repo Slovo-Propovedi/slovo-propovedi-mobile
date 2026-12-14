@@ -311,6 +311,11 @@ meta-data: их срезает `plugins/withAndroidManifestCleanup.ts`;
 т.к. manifest-моды применяются в обратном порядке регистрации — так он
 выполняется после `expo-notifications` и срезает его meta-data.
 
+Тот же плагин добавляет `density` и `fontScale` в `android:configChanges`
+`.MainActivity`. На проекторе/TV переподключение HDMI при пробуждении меняет
+плотность экрана; без этих записей Android пересоздаёт Activity — всплывает
+сплэш и сбрасывается навигация. С ними смена плотности обрабатывается на месте.
+
 Закоммиченный baseline `android/` собран БЕЗ OTA: prebuild запускается с
 пустыми `EXPO_PUBLIC_OTA_URL`/`EXPO_PUBLIC_XPREM_*`, потому что локальный
 `.env` не должен протекать в baseline, — `ota.config.ts` видит неполный
