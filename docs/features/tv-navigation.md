@@ -3,7 +3,7 @@
 **Слой:** `shared/lib/list-navigation`, `shared/lib/list-focus-rows`, `shared/lib/tv`, `shared/ui/list-focus-container`, `shared/ui/slider/lib`, `pages/playlist`, `widgets/playlist-list`, `widgets/expandable-player`, `plugins/tv-launcher.ts`, `patches/react-native-web+…patch`
 **Статус:** рабочее; web-клавиатура проверена в браузере, Android D-pad — на телефоне/планшете с аппаратной клавиатурой, TV-сборка и подсказка клавиш требуют проверки на устройстве (см. [debt.md](../debt.md) → «Android TV»). Тач-поведение контейнера (свайп по обложке скроллит, тап не входит в список) на реальном тач-устройстве ещё не перепроверено — см. [debt.md](../debt.md) → «Android TV».
 
-Модель одна, а путей ввода три: **web** — DOM-события `keydown`; **Android** (телефон, планшет, TV) — нативный D-pad focus engine; **iOS** — байт-в-байт прежнее поведение без гейта. TV-сборка — тот же универсальный APK, что и для телефонов, с leanback-категорией в манифесте.
+Модель одна, а путей ввода три: **web** — DOM-события `keydown`; **Android** (телефон, планшет, TV) — нативный D-pad focus engine; **iOS** — байт-в-байт прежнее поведение без гейта. Android-релиз выходит двумя приложениями из одного JS: телефонный APK (`ru.slovopropovedi`, тоже с leanback-категорией) и отдельная TV-сборка (`ru.slovopropovedi.tv`, см. «Идентичность TV-сборки»).
 
 ## Платформенные гейты
 
@@ -74,9 +74,29 @@
 ### TV-сборка
 
 - `react-native` подменён на `react-native-tvos` (совместимость с текущим Expo SDK проверяется `expo install --check`/`expo-doctor`; обновление — см. [decisions.md](../decisions.md) → «Android TV»).
-- `plugins/tv-launcher.ts` добавляет `LEANBACK_LAUNCHER` к launcher-фильтру `MainActivity` и объявляет `android.software.leanback` и `android.hardware.touchscreen` как `required="false"`. Один универсальный APK ставится и на телефон, и на TV; TV-лаунчер показывает только приложения с leanback-категорией.
-- Ориентация на Android разлочена `withAndroidManifestCleanup` (атрибут `screenOrientation` снимается), iOS-ориентация не затронута.
+- `plugins/tv-launcher.ts` добавляет `LEANBACK_LAUNCHER` к launcher-фильтру `MainActivity` и объявляет `android.software.leanback` и `android.hardware.touchscreen` как `required="false"`. Это применяется к главному манифесту, поэтому leanback-категория есть и в телефонном APK, и в TV-сборке.
+- Ориентация на Android разлочена `withAndroidManifestCleanup` (атрибут `screenOrientation` снимается), iOS-ориентация не затронута. Одинаково для обоих Android-приложений.
 - Никаких TV-специфичных экранов нет: интерфейс тот же, отличается только ввод.
+
+#### Идентичность TV-сборки
+
+TV — **отдельное приложение**, а не тот же APK под другим именем: Gradle-флейвор `tv` (уже существующая `env`-размерность `dev`/`prod`/`tv`, инжектится `plugins/withAndroidFlavors.ts` + `plugins/gradleSnippets.ts` на каждом `expo prebuild`).
+
+| Свойство          | Телефон (`prod`)       | TV (`tv`)                |
+| ----------------- | ---------------------- | ------------------------ |
+| `applicationId`   | `ru.slovopropovedi`    | `ru.slovopropovedi.tv`   |
+| Ярлык в лончере   | Слово.Проповеди        | Слово.Проповеди ТВ       |
+| Gradle-задача     | `assembleProdRelease`  | `assembleTvRelease`      |
+| `versionCode`/имя | общие (`major*10000+minor*100+patch`, `0.x.y`) | те же |
+| Подпись           | один релизный keystore (`RELEASE_*`) | тот же keystore  |
+| Кодовая база      | `ru.slovopropovedi` (namespace и `MainActivity` общие) | то же |
+
+Следствия:
+
+- APK ставятся рядом (coexistence) — на проекторе TV-приложение, на телефоне обычное.
+- Релиз публикует два ассета: `slovo-propovedi-v<v>.zip` (телефон) и `slovo-propovedi-tv-v<v>.zip` (TV), в `SHA256SUMS.txt` — строка на каждый.
+- Deep-link схема `slovo-propovedi://` объявлена обоими приложениями; на устройстве, где стоят ОБА, Android покажет диалог выбора приложения для такой ссылки (известное ограничение, не исправляется — см. [debt.md](../debt.md)). TV-флейвор намеренно не претендует на https App Links (они остаются за телефонным `prod`) и вычищает dev-client-схему `slovo-propovedi-dev` (см. `plugins/flavorManifests.ts` → `TV_FLAVOR_MANIFEST`).
+- Оба приложения получают один и тот же OTA-канал и self-update ветку (конфиг `expo-updates` не различает флейворы) — это осознанно отложено на отдельную задачу, см. [debt.md](../debt.md).
 
 ## Подсказка клавиш
 
@@ -118,7 +138,7 @@ Android (телефон/планшет с аппаратной клавиату�
 
 TV:
 
-- [ ] APK устанавливается на leanback-устройство и виден в TV-лаунчере.
+- [ ] TV-сборка (`slovo-propovedi-tv-v<версия>.zip`) ставится на leanback-устройство как отдельное приложение (`ru.slovopropovedi.tv`), видна в TV-лаунчере и не перезаписывает телефонный APK при установке на одно устройство.
 - [ ] `OK` на контейнере входит в список, `Назад` выходит; чип показывает правильное действие и не перекрыт мини-плеером на экранах плейлиста (проверить и при перекрытии записать follow-up).
 
 ## Связанные документы

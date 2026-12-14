@@ -35,6 +35,22 @@ android/app/build/outputs/apk/prod/release/app-prod-release.apk
 The exact file name may carry an `-unsigned` suffix depending on the
 signing configuration.
 
+### TV Build
+
+The TV build is a **separate app** (`ru.slovopropovedi.tv`, label «Слово.Проповеди ТВ»),
+published as its own release asset, so it can be installed next to the phone app on
+one device (a projector/tv box plus a phone):
+
+```bash
+yarn build-local-release:android:tv   # cd android && ./gradlew assembleTvRelease
+```
+
+Output: `android/app/build/outputs/apk/tv/release/app-tv-release.apk`.
+
+Both variants are the same JS app (`react-native-tvos`); only the installed
+identity and the launcher label differ. Build both in one invocation with
+`cd android && ./gradlew assembleProdRelease assembleTvRelease`.
+
 > **Note:** When no release keystore is configured (see below), release
 > builds fall back to the debug keystore (`android/app/debug.keystore`).
 > That is fine for development and testing, but **not accepted by Google
@@ -153,33 +169,39 @@ The dev build uses `applicationId = ru.slovopropovedi.dev` and the app name
 «Dev Слово.Проповеди», so it installs side by side with the production app
 (`ru.slovopropovedi`) and never overwrites it.
 
-## Build Flavors (dev/prod)
+## Build Flavors (dev/prod/tv)
 
-The Android project defines two Gradle product flavors to keep the
-development build separate from the production app on the same device:
+The Android project defines three Gradle product flavors to keep the
+development build, the production phone app and the TV app separate on the
+same device:
 
-| Flavor | Application ID          | App name            | Variants                   |
-| ------ | ----------------------- | ------------------- | -------------------------- |
-| `dev`  | `ru.slovopropovedi.dev` | Dev Слово.Проповеди | `devDebug`, `devRelease`   |
-| `prod` | `ru.slovopropovedi`     | Слово.Проповеди     | `prodDebug`, `prodRelease` |
+| Flavor | Application ID          | App name             | Variants                   |
+| ------ | ----------------------- | -------------------- | -------------------------- |
+| `dev`  | `ru.slovopropovedi.dev` | Dev Слово.Проповеди  | `devDebug`, `devRelease`   |
+| `prod` | `ru.slovopropovedi`     | Слово.Проповеди      | `prodDebug`, `prodRelease` |
+| `tv`   | `ru.slovopropovedi.tv`  | Слово.Проповеди ТВ   | `tvDebug`, `tvRelease`     |
 
-Both flavors are applied on every `expo prebuild` by a local config plugin
+All three flavors are applied on every `expo prebuild` by a local config plugin
 (see [Prebuild и config-плагины](#prebuild-и-config-плагины) below), so the
 committed `android/` folder is plugin-generated output rather than a
 hand-maintained source tree.
 
 - The `dev` flavor adds an `applicationIdSuffix` (`.dev`) and a
   `versionNameSuffix` (`-dev`), plus a per-flavor `app_name` string
-  (`android/app/src/{dev,prod}/res/values/strings.xml`: «Dev
-  Слово.Проповеди» / «Слово.Проповеди»).
-- `debuggableVariants = ["devDebug", "prodDebug"]` — these variants run
-  JS from Metro instead of embedding a bundle. Release variants bundle
+  (`android/app/src/{dev,prod,tv}/res/values/strings.xml`: «Dev
+  Слово.Проповеди» / «Слово.Проповеди» / «Слово.Проповеди ТВ»).
+- The `tv` flavor sets a FULL `applicationId` (`ru.slovopropovedi.tv`, not a
+  suffix) and keeps the shared code namespace `ru.slovopropovedi`, so
+  `MainActivity` is the same class in both apps but Android treats them as two
+  independent installations. The phone and TV apps share one keystore and one
+  `versionCode` (`major*10000+minor*100+patch`).
+- `debuggableVariants = ["devDebug", "prodDebug", "tvDebug"]` — these variants
+  run JS from Metro instead of embedding a bundle. Release variants bundle
   JS normally.
 - `lint { checkReleaseBuilds = false }` disables release-build linting.
 
-Both flavors share the same launcher icon (from `src/main/res`);
-per-flavor overrides can be added later under `android/app/src/dev/res/`
-and `android/app/src/prod/res/`.
+All flavors share the same launcher icon (from `src/main/res`);
+per-flavor overrides can be added later under `android/app/src/<flavor>/res/`.
 
 `yarn run:android` builds the `devDebug` variant by default — it installs
 as a separate app and never overwrites the production build. To run the
@@ -234,12 +256,14 @@ This works only for the dev flavor (package `ru.slovopropovedi.dev`).
 делать НЕ нужно (и бессмысленно: затрутся). Все нативные кастомизации
 Android воспроизводятся локальными config-плагинами:
 
-- `plugins/withAndroidFlavors.ts` — product flavors `dev`/`prod`
-  (`applicationIdSuffix ".dev"`, `versionNameSuffix "-dev"`),
-  `debuggableVariants = ["devDebug", "prodDebug"]`,
+- `plugins/withAndroidFlavors.ts` — product flavors `dev`/`prod`/`tv`
+  (`applicationIdSuffix ".dev"`, `versionNameSuffix "-dev"`, полный
+  `applicationId "ru.slovopropovedi.tv"` у `tv`),
+  `debuggableVariants = ["devDebug", "prodDebug", "tvDebug"]`,
   `lint { checkReleaseBuilds = false }`, `pickFirsts` для `libworklets.so`
   (4 ABI; конфликт из-за CMake IMPORTED target expo-modules-core) и
-  per-flavor `strings.xml` («Dev Слово.Проповеди» / «Слово.Проповеди»).
+  per-flavor `strings.xml` («Dev Слово.Проповеди» / «Слово.Проповеди» /
+  «Слово.Проповеди ТВ»).
 - `plugins/withAndroidBuildMaintenance.ts` — отключение lint/lintVital\*
   для library-проектов в корневом `build.gradle`,
   `org.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=2g`, строка `.kotlin/`
@@ -299,8 +323,9 @@ Gradle не видит node, добавить `NODE_BINARY=/usr/bin/node` (пу�
 
 CI: в `actions/release-android` (локальный fallback, вызывается из `release.yml`)
 шаг «Configure Gradle for CI» выполняется ПОСЛЕ prebuild и перекрывает
-`jvmargs` значениями под 4 ГБ раннер; Android-релиз собирается задачей
-`assembleProdRelease` из `android/app/build/outputs/apk/prod/release/`.
+`jvmargs` значениями под 4 ГБ раннер; Android-релиз собирает ОБА APK одной
+командой — `assembleProdRelease assembleTvRelease` из
+`android/app/build/outputs/apk/{prod,tv}/release/`.
 
 ## Установка на Android TV: диагностика несовместимости
 
@@ -363,8 +388,21 @@ APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner"
 
 ### Какой ассет релиза брать
 
-На странице релиза лежит `slovo-propovedi-v<версия>.zip` (внутри
-`Slovo.Propovedi v<версия>.apk`) и `SHA256SUMS.txt` — отдельного APK-ассета нет.
+На странице релиза лежат два ZIP и `SHA256SUMS.txt` (отдельного APK-ассета нет):
+
+| Ассет                            | Внутри                         | Куда ставить             |
+| -------------------------------- | ------------------------------ | ------------------------ |
+| `slovo-propovedi-v<версия>.zip`   | `Slovo.Propovedi v<версия>.apk` | телефон (прод-приложение, `ru.slovopropovedi`) |
+| `slovo-propovedi-tv-v<версия>.zip`| `Slovo.Propovedi TV v<версия>.apk` | TV-проектор (отдельное приложение, `ru.slovopropovedi.tv`) |
+
+В `SHA256SUMS.txt` по строке на каждый ZIP. Оба APK подписаны одним релизным
+ключом и несут один `versionCode`.
+
+> **Совместимость:** TV-сборка — отдельное приложение (`ru.slovopropovedi.tv`),
+> поэтому ставится РЯДОМ с телефонной (`ru.slovopropovedi`) и не перезаписывает
+> её. Оба приложения объявляют одну deep-link схему `slovo-propovedi://`: на
+> устройстве с обоими установленными Android покажет диалог выбора приложения
+> (известное ограничение, см. [`debt.md`](debt.md)).
 
 > **ABI в релизном ассете:** начиная с первого релизного тега после правки
 > `actions/release-android/action.yml` (2026-12-14) шаг «Configure Gradle for CI»

@@ -8,6 +8,7 @@
     "api:generate": "yarn delete-generated-api-files && NODE_OPTIONS=--no-network-family-autoselection orval",
     "build-local-debug:android": "cd android && ./gradlew assembleDevDebug",
     "build-local-release:android": "cd android && ./gradlew assembleProdRelease",
+    "build-local-release:android:tv": "cd android && ./gradlew assembleTvRelease",
     "check:fsd": "steiger .",
     "check:fsd-watch": "steiger . --watch",
     "check:circular": "depcruise src --config .dependency-cruiser.cjs",

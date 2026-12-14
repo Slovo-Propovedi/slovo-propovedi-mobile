@@ -23,6 +23,11 @@ const [major, minor, patch] = pkg.version.split('.').map(Number)
 const versionCode = major * 10000 + minor * 100 + patch
 
 const appId = 'ru.slovopropovedi'
+// The TV build is a separate Gradle product flavor (`tv`, applicationId
+// `ru.slovopropovedi.tv`, label «Слово.Проповеди ТВ») injected by
+// plugins/gradleSnippets.ts — see docs/features/tv-navigation.md. `appId` here
+// stays the phone identity and the shared code namespace (MainActivity keeps
+// `ru.slovopropovedi` in both builds).
 const splashImageProps = {
   image: './assets/splash.png',
   imageWidth: 152,

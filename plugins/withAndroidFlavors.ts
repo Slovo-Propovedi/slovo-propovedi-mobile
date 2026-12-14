@@ -1,22 +1,16 @@
-import fs from 'fs'
-import path from 'path'
 import { type ConfigPlugin, withAppBuildGradle, withDangerousMod } from '@expo/config-plugins'
 import { ENV } from '../src/shared/config/env.ts'
-import { buildProdFlavorManifest, DEV_FLAVOR_MANIFEST } from './flavorManifests.ts'
+import { writeFlavorSourceSets } from './flavorSourceSets.ts'
 import {
   ANDROID_RESOURCES_BLOCK,
   APP_FLAVORS_BLOCK,
   APP_LINT_BLOCK,
   DEBUGGABLE_VARIANTS_ACTIVE,
   DEBUGGABLE_VARIANTS_COMMENTED,
-  DEV_APP_NAME_STRINGS,
   LEGACY_PACKAGING_ANCHOR,
   PACKAGING_OPTIONS_ANCHOR,
-  PROD_APP_NAME_STRINGS,
   WORKLETS_PICK_FIRSTS_BLOCK,
 } from './gradleSnippets.ts'
-
-const PROD_FLAVOR_MANIFEST = buildProdFlavorManifest(ENV.webHostname)
 
 const UNCOMMENTED_DEBUGGABLE_VARIANTS = /^\s*debuggableVariants\s*=\s*\[/m
 
@@ -26,9 +20,6 @@ const UNCOMMENTED_DEBUGGABLE_VARIANTS = /^\s*debuggableVariants\s*=\s*\[/m
 const APP_FLAVORS_MARKER = 'applicationIdSuffix ".dev"'
 const APP_LINT_MARKER = 'checkReleaseBuilds = false'
 const WORKLETS_PICK_FIRSTS_MARKER = 'lib/arm64-v8a/libworklets.so'
-
-const APP_NAME_PATH = 'res/values/strings.xml'
-const MANIFEST_PATH = 'AndroidManifest.xml'
 
 const insertBefore = (contents: string, anchor: string, block: string): string => {
   if (!contents.includes(anchor))
@@ -80,51 +71,22 @@ const withFlavoredAppBuildGradle: ConfigPlugin = config =>
     return gradleConfig
   })
 
-const writeFlavorSourceSetFile = (
-  projectRoot: string,
-  flavor: string,
-  relativePath: string,
-  content: string,
-): void => {
-  const filePath = path.join(projectRoot, 'app', 'src', flavor, relativePath)
-  const existingContent = fs.existsSync(filePath) ? fs.readFileSync(filePath, 'utf8') : ''
-
-  if (existingContent === content) return
-
-  fs.mkdirSync(path.dirname(filePath), { recursive: true })
-  fs.writeFileSync(filePath, content)
-}
-
-const withFlavorAppNames: ConfigPlugin = config =>
+// Per-flavor source sets: launcher labels and the VIEW-scheme split.
+const withFlavorSourceSets: ConfigPlugin = config =>
   withDangerousMod(config, [
     'android',
     dangerousConfig => {
-      const { platformProjectRoot } = dangerousConfig.modRequest
-
-      writeFlavorSourceSetFile(platformProjectRoot, 'dev', APP_NAME_PATH, DEV_APP_NAME_STRINGS)
-      writeFlavorSourceSetFile(platformProjectRoot, 'prod', APP_NAME_PATH, PROD_APP_NAME_STRINGS)
+      writeFlavorSourceSets(dangerousConfig.modRequest.platformProjectRoot, ENV.webHostname)
 
       return dangerousConfig
     },
   ])
 
-// Separate per-flavor VIEW schemes (see flavorManifests.ts) keep parallel installs unambiguous.
-const withFlavorSchemes: ConfigPlugin = config =>
-  withDangerousMod(config, [
-    'android',
-    dangerousConfig => {
-      const { platformProjectRoot } = dangerousConfig.modRequest
-
-      writeFlavorSourceSetFile(platformProjectRoot, 'dev', MANIFEST_PATH, DEV_FLAVOR_MANIFEST)
-      writeFlavorSourceSetFile(platformProjectRoot, 'prod', MANIFEST_PATH, PROD_FLAVOR_MANIFEST)
-
-      return dangerousConfig
-    },
-  ])
-
-// Adds the dev/prod product flavors, per-flavor application names, per-flavor
+// Adds the dev/prod/tv product flavors, per-flavor application names, per-flavor
 // custom URL schemes and the worklets pickFirsts that local + CI Android builds
 // rely on. Runs during `expo prebuild` so a wiped android/ directory is restored
-// automatically.
+// automatically. `tv` is a separate app (applicationId `ru.slovopropovedi.tv`)
+// with the label «Слово.Проповеди ТВ», so a TV install coexists with the phone
+// build on the same device.
 export const withAndroidFlavors: ConfigPlugin = config =>
-  withFlavorSchemes(withFlavorAppNames(withFlavoredAppBuildGradle(config)))
+  withFlavorSourceSets(withFlavoredAppBuildGradle(config))

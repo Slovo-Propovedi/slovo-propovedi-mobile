@@ -25,6 +25,26 @@ export const DEV_FLAVOR_MANIFEST = `<manifest xmlns:android="http://schemas.andr
 </manifest>
 `
 
+// The TV flavor is a separate app (applicationId ru.slovopropovedi.tv), so it
+// must not compete with prod for the verified https App Links, and the
+// dev-client scheme belongs to dev. It keeps only the shared
+// `slovo-propovedi://` scheme from the main manifest — a device with BOTH apps
+// installed shows a disambiguation dialog for that scheme (documented quirk,
+// see docs/debt.md).
+export const TV_FLAVOR_MANIFEST = `<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+  <application>
+    <activity android:name="ru.slovopropovedi.MainActivity">
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+        <category android:name="android.intent.category.BROWSABLE"/>
+        <data android:scheme="slovo-propovedi-dev" tools:node="remove"/>
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>
+`
+
 // The https App Links filter is prod-flavor only so prod is the sole verified
 // handler (dev build excluded); see docs/features/deep-links.md.
 export const buildProdFlavorManifest = (

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The Android TV build is now published as a separate app (`ru.slovopropovedi.tv`, launcher label «Слово.Проповеди ТВ»): it installs next to the phone app, and every release page carries a `slovo-propovedi-tv-v<version>.zip` (one TV APK inside) beside the phone zip, with its own `SHA256SUMS.txt` row
+
 ### Fixed
 
 - On Android touch phones, swiping over the playlist cover scrolls the list again and a tap on it no longer enters the list: the list focus container is no longer a press target, so touches stay with the scroll view while OK/Enter on a hardware keyboard or D-pad still enters the list

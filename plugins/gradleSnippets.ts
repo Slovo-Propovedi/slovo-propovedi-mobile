@@ -5,7 +5,8 @@
 export const DEBUGGABLE_VARIANTS_COMMENTED =
   '    // debuggableVariants = ["liteDebug", "prodDebug"]'
 
-export const DEBUGGABLE_VARIANTS_ACTIVE = '    debuggableVariants = ["devDebug", "prodDebug"]'
+export const DEBUGGABLE_VARIANTS_ACTIVE =
+  '    debuggableVariants = ["devDebug", "prodDebug", "tvDebug"]'
 
 export const PACKAGING_OPTIONS_ANCHOR = '    packagingOptions {'
 
@@ -18,6 +19,12 @@ export const APP_FLAVORS_BLOCK = `    flavorDimensions += "env"
         }
         prod {
             dimension "env"
+        }
+        tv {
+            dimension "env"
+            // Full applicationId (not a suffix): the TV build is a separate
+            // app so it coexists with the phone build on one device.
+            applicationId "ru.slovopropovedi.tv"
         }
     }
 `
@@ -79,5 +86,10 @@ export const DEV_APP_NAME_STRINGS = `<resources>
 
 export const PROD_APP_NAME_STRINGS = `<resources>
   <string name="app_name">Слово.Проповеди</string>
+</resources>
+`
+
+export const TV_APP_NAME_STRINGS = `<resources>
+  <string name="app_name">Слово.Проповеди ТВ</string>
 </resources>
 `
