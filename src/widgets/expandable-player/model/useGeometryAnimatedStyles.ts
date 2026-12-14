@@ -1,4 +1,5 @@
 import { type SharedValue, useAnimatedStyle } from 'react-native-reanimated'
+import { isTVPlatform } from 'shared/lib/tv'
 import { getIsWideLayoutSync } from 'shared/ui/layout'
 import { getContainerGeometryStyle } from '../lib/getContainerGeometryStyle'
 import { getContainerOpacity } from '../lib/getContainerOpacity'
@@ -61,6 +62,9 @@ export const useGeometryAnimatedStyles = ({
   tabBarHeightShared,
   wideBottomInset,
 }: GeometryAnimatedStylesInput) => {
+  // Captured as a boolean: the predicate is a worklet and cannot call the
+  // JS-side TV check, and the platform never changes at runtime.
+  const forceWide = isTVPlatform()
   const containerStyle = useAnimatedStyle(() => {
     // Register dependency: any write to geometryReapplyTick re-runs this worklet,
     // re-applying all returned props natively — the heal channel for Issue #63.
@@ -69,7 +73,11 @@ export const useGeometryAnimatedStyles = ({
     const reapply = geometryReapplyTick.value % 2 === 1 ? 0.01 : -0.01
     // Self-derived from the pre-paint window channels, not a captured React
     // boolean: the flip is visible on the next frame, without a render hop.
-    const isWideLayout = getIsWideLayoutSync(screenWidthShared.value, fullScreenHeightShared.value)
+    const isWideLayout = getIsWideLayoutSync(
+      screenWidthShared.value,
+      fullScreenHeightShared.value,
+      forceWide,
+    )
     // Interpolates from the CURRENT mini geometry (expanded or collapsed pill),
     // so expanding out of the collapsed bottom line stays continuous.
     const style = getContainerGeometryStyle({
@@ -97,7 +105,11 @@ export const useGeometryAnimatedStyles = ({
     // in the same screen direction as the container's `top + reapply`, and the
     // collapsed container shares the pill's rect, so the guard then heals both.
     const reapply = geometryReapplyTick.value % 2 === 1 ? 0.01 : -0.01
-    const isWideLayout = getIsWideLayoutSync(screenWidthShared.value, fullScreenHeightShared.value)
+    const isWideLayout = getIsWideLayoutSync(
+      screenWidthShared.value,
+      fullScreenHeightShared.value,
+      forceWide,
+    )
     const style = getMiniBarStyle({
       barProgress: isWideLayout ? 0 : barProgress.value,
       contentWidth: contentWidthShared.value,

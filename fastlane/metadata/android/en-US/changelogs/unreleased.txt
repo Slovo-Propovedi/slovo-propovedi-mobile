@@ -1,2 +1,3 @@
 TV: the list key hint sits above the tab bar and mini player, so its text is readable
 TV: an empty list page no longer traps D-pad focus on nothing
+TV: the app now uses the wide tablet layout instead of the phone layout

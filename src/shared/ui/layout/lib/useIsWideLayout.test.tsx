@@ -1,3 +1,4 @@
+import { Platform } from 'react-native'
 import { renderHookWithProviders } from '../../../mocks/renderWithProviders'
 import { useIsWideLayout } from './useIsWideLayout'
 
@@ -9,6 +10,8 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   default: () => ({ fontScale: 1, height: mockWindowHeight, width: mockWindowWidth }),
 }))
 
+const isTvSpy = jest.spyOn(Platform, 'isTV', 'get')
+
 const renderAt = async (width: number, height: number) => {
   mockWindowWidth = width
   mockWindowHeight = height
@@ -19,6 +22,10 @@ const renderAt = async (width: number, height: number) => {
 }
 
 describe('useIsWideLayout', () => {
+  beforeEach(() => {
+    isTvSpy.mockReturnValue(false)
+  })
+
   test('iPad mini portrait (744×1136) is wide', async () => {
     expect(await renderAt(744, 1136)).toBe(true)
   })
@@ -48,4 +55,28 @@ describe('useIsWideLayout', () => {
   test('phone portrait (390×844) is not wide', async () => {
     expect(await renderAt(390, 844)).toBe(false)
   })
+
+  test('a 1080p TV panel dp window (960×540) is not wide without the TV signal', async () => {
+    // Android TV reports 1080p at density 2.0 as 960×540 dp: the shortest side
+    // is phone-class, so the width rule alone keeps the compact layout.
+    expect(await renderAt(960, 540)).toBe(false)
+  })
+})
+
+describe('useIsWideLayout on Android TV', () => {
+  beforeEach(() => {
+    isTvSpy.mockReturnValue(true)
+  })
+
+  test('TV forces wide even at a phone-class 1080p panel window (960×540)', async () => {
+    expect(await renderAt(960, 540)).toBe(true)
+  })
+
+  test('TV forces wide even at a narrow phone portrait window (390×844)', async () => {
+    expect(await renderAt(390, 844)).toBe(true)
+  })
+})
+
+afterAll(() => {
+  isTvSpy.mockRestore()
 })

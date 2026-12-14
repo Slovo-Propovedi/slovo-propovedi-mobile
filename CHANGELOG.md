@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- On Android TV, the app now uses the tablet/desktop wide layout regardless of the panel's reported window size, so TV screens no longer render the phone layout
 - On Android TV, the list key hint now sits above the floating tab bar and mini player instead of behind them, so its text is readable
 - On Android TV, an empty playlist/list page no longer traps D-pad focus on a list with nothing to open, so the header controls stay reachable
 
