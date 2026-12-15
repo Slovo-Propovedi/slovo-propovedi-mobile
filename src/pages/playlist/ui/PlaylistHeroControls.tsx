@@ -2,6 +2,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { useWindowDimensions, View } from 'react-native'
 import { OnboardingTarget } from 'features/onboarding'
 import { BRAND_COLOR } from 'shared/brand'
+import { useFocusTargetRegistration, useHeaderFocusEscapeTargets } from 'shared/lib/list-navigation'
 import { useListFocusTargetId } from 'shared/ui'
 import { resolveViewportSize, useNativeWindowFrame } from 'shared/ui/layout'
 import { type ThemeColors, useTheme } from 'shared/ui/theme'
@@ -66,6 +67,11 @@ export const PlaylistHeroControls = ({
   const { width: viewportWidth } = resolveViewportSize(nativeFrame, windowWidth, windowHeight)
   const { isLight } = useTheme()
   const listFocusTargetId = useListFocusTargetId()
+  const headerTargets = useHeaderFocusEscapeTargets()
+  // The hero action row is the page's focus step between the top chrome and the
+  // list container: Down from the tab bar / header lands here, Down again enters
+  // the list, and Up returns to the header islands.
+  const registerActionTarget = useFocusTargetRegistration('pageAction')
   const offline = usePlaylistOfflineMenu(tracksData, playlistTitle, cacheStatus)
   // Glass icons follow the glass lightness (theme text); the play pill is not
   // glass and keeps the palette contrast below.
@@ -85,6 +91,7 @@ export const PlaylistHeroControls = ({
         iconColor={glassIconColor}
         isCaching={offline.isCaching}
         allCached={offline.allCached}
+        nextFocusUp={headerTargets.up}
         nextFocusDown={listFocusTargetId}
         onPressStop={offline.handleStopCaching}
         onPressAdd={offline.handleAddAllToOfflineConfirm}
@@ -94,6 +101,7 @@ export const PlaylistHeroControls = ({
         <TouchableButton
           onPress={onPressPlayAll}
           disabled={isPlayAllDisabled}
+          nextFocusUp={headerTargets.up}
           accessibilityLabel={PLAY_LABEL}
           nextFocusDown={listFocusTargetId}
           style={[
@@ -108,6 +116,8 @@ export const PlaylistHeroControls = ({
       <HeroGlassButton
         isLight={glassIsLight}
         onPress={onScrollToList}
+        ref={registerActionTarget}
+        nextFocusUp={headerTargets.up}
         accessibilityLabel={SCROLL_LABEL}
         nextFocusDown={listFocusTargetId}
       >

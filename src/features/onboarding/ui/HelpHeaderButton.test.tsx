@@ -16,6 +16,13 @@ jest.mock('expo-router', () => ({
   usePathname: () => '/listen',
 }))
 
+let mockPageDownTarget: number | undefined
+
+jest.mock('shared/lib/list-navigation', () => ({
+  ...jest.requireActual('shared/lib/list-navigation'),
+  usePageDownFocusTarget: () => mockPageDownTarget,
+}))
+
 jest.mock('entities/feature-flags', () => ({
   useFeatureFlag: () => true,
 }))
@@ -58,6 +65,15 @@ jest.mock('./OnboardingTarget', () => {
 describe('<HelpHeaderButton>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockPageDownTarget = undefined
+  })
+
+  test('routes Down to the page list target', async () => {
+    mockPageDownTarget = 92
+
+    await renderWithProviders(<HelpHeaderButton />)
+
+    expect(screen.getByRole('button', { name: HELP_BUTTON_LABEL }).props.nextFocusDown).toBe(92)
   })
 
   test('opens the scenario picker directly when pressed', async () => {

@@ -19,6 +19,7 @@ const CACHED_LABEL = 'Все проповеди в офлайне'
  * @param props.isDisabled - Whether the add-all action is unavailable.
  * @param props.isLight - Active theme, selecting the shared glass fill and rim.
  * @param props.nextFocusDown - Native view id Down should focus.
+ * @param props.nextFocusUp - Native view id Up should focus.
  * @param props.onPressAdd - Starts caching every sermon.
  * @param props.onPressStop - Stops the active cache run.
  */
@@ -29,6 +30,7 @@ export const PlaylistHeroOfflineButton = ({
   isDisabled,
   isLight,
   nextFocusDown,
+  nextFocusUp,
   onPressAdd,
   onPressStop,
 }: {
@@ -38,6 +40,7 @@ export const PlaylistHeroOfflineButton = ({
   isDisabled: boolean
   isLight: boolean
   nextFocusDown?: number
+  nextFocusUp?: number
   onPressAdd: () => void
   onPressStop: () => void
 }) => {
@@ -46,6 +49,7 @@ export const PlaylistHeroOfflineButton = ({
       <HeroGlassButton
         isLight={isLight}
         onPress={onPressStop}
+        nextFocusUp={nextFocusUp}
         nextFocusDown={nextFocusDown}
         accessibilityLabel={STOP_OFFLINE_LABEL}
       >
@@ -58,6 +62,7 @@ export const PlaylistHeroOfflineButton = ({
       isLight={isLight}
       onPress={onPressAdd}
       disabled={isDisabled}
+      nextFocusUp={nextFocusUp}
       nextFocusDown={nextFocusDown}
       accessibilityLabel={allCached ? CACHED_LABEL : ADD_OFFLINE_LABEL}
     >

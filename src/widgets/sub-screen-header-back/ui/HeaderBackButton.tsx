@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { type Href, router } from 'expo-router'
 import { type ColorValue, StyleSheet } from 'react-native'
-import { useHeaderFocusEscape } from 'shared/lib/list-navigation'
+import { useHeaderFocusEscape, usePageDownFocusTarget } from 'shared/lib/list-navigation'
 import { IconButton } from 'shared/ui/icon-button'
 import { resolveColor } from 'shared/ui/theme'
 
@@ -23,6 +23,7 @@ export const HeaderBackButton = ({
   tintColor?: ColorValue
 }) => {
   const escapeRef = useHeaderFocusEscape('start')
+  const pageDownTarget = usePageDownFocusTarget()
   const handlePress = () => {
     // Экраны проповедей передают свой «назад», который гарантированно остаётся
     // в /admin (см. useSermonScreens): headerLeft из Stack.Screen перекрывает
@@ -46,6 +47,7 @@ export const HeaderBackButton = ({
       onPress={handlePress}
       style={styles.container}
       accessibilityLabel='Назад'
+      nextFocusDown={pageDownTarget}
       Icon={<Ionicons size={iconSize} name='chevron-back' color={resolveColor(tintColor)} />}
     />
   )

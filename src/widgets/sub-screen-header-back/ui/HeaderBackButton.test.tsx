@@ -11,6 +11,13 @@ jest.mock('expo-router', () => ({
   },
 }))
 
+let mockPageDownTarget: number | undefined
+
+jest.mock('shared/lib/list-navigation', () => ({
+  ...jest.requireActual('shared/lib/list-navigation'),
+  usePageDownFocusTarget: () => mockPageDownTarget,
+}))
+
 const mockRouter = router as jest.Mocked<typeof router>
 
 const mockIoniconsSpy = jest.fn()
@@ -31,6 +38,15 @@ jest.mock('@expo/vector-icons/Ionicons', () => {
 describe('<HeaderBackButton>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockPageDownTarget = undefined
+  })
+
+  test('routes Down to the page list target', async () => {
+    mockPageDownTarget = 91
+
+    const { getByRole } = await renderWithProviders(<HeaderBackButton />)
+
+    expect(getByRole('button', { name: 'Назад' }).props.nextFocusDown).toBe(91)
   })
 
   test('renders a button with the accessible name "Назад"', async () => {

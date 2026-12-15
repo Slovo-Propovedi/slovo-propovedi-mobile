@@ -1,5 +1,5 @@
-import { type ReactNode } from 'react'
-import { StyleSheet } from 'react-native'
+import { forwardRef, type ReactNode } from 'react'
+import { StyleSheet, type ViewInstance } from 'react-native'
 import { GlassPill } from 'shared/ui'
 import { PressableButton } from 'shared/ui/pressable-button'
 import { PLAY_PILL_HEIGHT } from './PlaylistHeroControls.styles'
@@ -18,35 +18,41 @@ import { PLAY_PILL_HEIGHT } from './PlaylistHeroControls.styles'
  * @param props.disabled - Disables the press.
  * @param props.isLight - Active theme, selecting the shared glass fill and rim.
  * @param props.nextFocusDown - Native view id Down should focus, when wired to a list target.
+ * @param props.nextFocusUp - Native view id Up should focus, when wired to the header.
  * @param props.onPress - Press handler.
  */
-export const HeroGlassButton = ({
-  accessibilityLabel,
-  children,
-  disabled,
-  isLight,
-  nextFocusDown,
-  onPress,
-}: {
-  accessibilityLabel: string
-  children: ReactNode
-  disabled?: boolean
-  isLight: boolean
-  nextFocusDown?: number
-  onPress?: () => void
-}) => (
-  <PressableButton
-    onPress={onPress}
-    disabled={disabled}
-    style={styles.button}
-    nextFocusDown={nextFocusDown}
-    accessibilityLabel={accessibilityLabel}
-  >
-    <GlassPill shape='circle' isLight={isLight} blurTarget={null} style={styles.pill}>
-      {children}
-    </GlassPill>
-  </PressableButton>
+export const HeroGlassButton = forwardRef<
+  ViewInstance,
+  {
+    accessibilityLabel: string
+    children: ReactNode
+    disabled?: boolean
+    isLight: boolean
+    nextFocusDown?: number
+    nextFocusUp?: number
+    onPress?: () => void
+  }
+>(
+  (
+    { accessibilityLabel, children, disabled, isLight, nextFocusDown, nextFocusUp, onPress },
+    ref,
+  ) => (
+    <PressableButton
+      ref={ref}
+      onPress={onPress}
+      disabled={disabled}
+      style={styles.button}
+      nextFocusUp={nextFocusUp}
+      nextFocusDown={nextFocusDown}
+      accessibilityLabel={accessibilityLabel}
+    >
+      <GlassPill shape='circle' isLight={isLight} blurTarget={null} style={styles.pill}>
+        {children}
+      </GlassPill>
+    </PressableButton>
+  ),
 )
+HeroGlassButton.displayName = 'HeroGlassButton'
 
 const styles = StyleSheet.create({
   button: {
