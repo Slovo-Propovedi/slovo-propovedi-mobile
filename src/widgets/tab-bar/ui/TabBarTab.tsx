@@ -10,7 +10,6 @@ import { TabSlot } from './TabSlot'
 export const TabBarTab = ({
   capsuleMotion,
   expandedWidth,
-  hasTVPreferredFocus,
   isActiveSlot,
   isBarCollapsed,
   isDisabled,
@@ -20,7 +19,6 @@ export const TabBarTab = ({
   isWideLayout,
   oneLineProgress,
   onPress,
-  onTabFocus,
   progress,
   routeKey,
   routeName,
@@ -28,8 +26,6 @@ export const TabBarTab = ({
   /** Traveling capsule geometry for this slot's label/icon reaction. */
   capsuleMotion?: SlotCapsuleMotion
   expandedWidth: number
-  /** Cold-start TV focus claim for this slot (the active tab on first mount). */
-  hasTVPreferredFocus: boolean
   isActiveSlot: boolean
   isBarCollapsed: boolean
   isDisabled: boolean
@@ -41,7 +37,6 @@ export const TabBarTab = ({
   isWideLayout: boolean
   oneLineProgress: SharedValue<number>
   onPress: () => void
-  onTabFocus: () => void
   progress: SharedValue<number>
   routeKey: string
   routeName: string
@@ -61,7 +56,6 @@ export const TabBarTab = ({
         onPress={onPress}
         routeKey={routeKey}
         routeName={routeName}
-        onTabFocus={onTabFocus}
         isDisabled={isDisabled}
         isActive={isHighlighted}
         isWideLayout={isWideLayout}
@@ -69,7 +63,6 @@ export const TabBarTab = ({
         capsuleMotion={capsuleMotion}
         oneLineProgress={oneLineProgress}
         isBarVisuallyCollapsed={isBarCollapsed}
-        hasTVPreferredFocus={hasTVPreferredFocus}
       />
     </OnboardingTarget>
   </TabSlot>

@@ -4,6 +4,7 @@ import { hapticLight } from '../../lib/haptics'
 import { usePressHaptic } from '../../lib/usePressHaptic'
 import { FocusRing } from '../focus-ring/FocusRing'
 import { getFocusRingRadius } from '../focus-ring/focusRing.lib'
+import { resolveTouchableActiveOpacity } from './touchableActiveOpacity'
 
 // On web react-native-web only renders a real <button> (Vimium hints and
 // browser semantics depend on it) when accessibilityRole='button' is passed
@@ -32,6 +33,7 @@ export const TouchableButton = forwardRef<
   (
     {
       accessibilityRole,
+      activeOpacity,
       children,
       disabled,
       focusRingDisabled,
@@ -55,6 +57,7 @@ export const TouchableButton = forwardRef<
     // moves it), so no modality gate is needed — web and iOS keep their visuals.
     const focusRingEnabled = Platform.OS === 'android' && !focusRingDisabled && !disabled
     const [isFocused, setIsFocused] = useState(false)
+    const resolvedActiveOpacity = resolveTouchableActiveOpacity(Platform.isTV, activeOpacity)
 
     return (
       <TouchableOpacity
@@ -62,6 +65,7 @@ export const TouchableButton = forwardRef<
         ref={ref}
         style={style}
         disabled={disabled}
+        activeOpacity={resolvedActiveOpacity}
         accessibilityRole={accessibilityRole ?? 'button'}
         onPressIn={event => {
           pressHaptic.onPressIn()

@@ -25,9 +25,8 @@ interface TabFocusRingState {
  * arrival itself re-baselines the tracker, so the next arrival — a real key
  * press — rings again. IOS keeps the system's focus visuals and web keeps the
  * UA outline, so neither mounts this ring.
- * @param onFocusArrival - Opens the bar's one-shot cold-start TV focus claim.
  */
-export const useTabFocusRing = (onFocusArrival?: () => void): TabFocusRingState => {
+export const useTabFocusRing = (): TabFocusRingState => {
   const pathname = usePathname()
   const [isFocused, setIsFocused] = useState(false)
   const [initialPathname] = useState(pathname)
@@ -39,8 +38,7 @@ export const useTabFocusRing = (onFocusArrival?: () => void): TabFocusRingState 
   const onFocus = useCallback(() => {
     if (!isBarFocusActivityStale(pathname)) setIsFocused(true)
     markBarFocusActivity(pathname)
-    onFocusArrival?.()
-  }, [onFocusArrival, pathname])
+  }, [pathname])
   const onBlur = useCallback(() => setIsFocused(false), [])
 
   return { isFocused: Platform.OS === 'android' && isFocused, onBlur, onFocus }

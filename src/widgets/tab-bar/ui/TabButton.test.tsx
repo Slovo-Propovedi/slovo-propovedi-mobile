@@ -3,13 +3,21 @@ import { Platform, StyleSheet } from 'react-native'
 import { type SharedValue } from 'react-native-reanimated'
 import { hapticLight } from 'shared/lib/haptics'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
+import { FOCUS_RING_TEST_ID } from 'shared/ui'
 import { TAB_BAR_ISLAND_HEIGHT } from 'shared/ui/layout'
+import { RADIUSES } from 'shared/ui/theme'
 import { type SlotCapsuleMotion } from '../lib/capsuleTravel'
 import { WIDE_TAB_LABEL_SIZE } from '../lib/getIslandStyle'
 import { styles } from './styles'
 import { TabButton } from './TabButton'
 
 jest.mock('shared/lib/haptics', () => ({ hapticLight: jest.fn() }))
+
+let mockPageDownTarget: number | undefined
+
+jest.mock('shared/lib/list-navigation', () => ({
+  usePageDownFocusTarget: () => mockPageDownTarget,
+}))
 
 jest.mock('shared/ui/theme', () => {
   const actual = jest.requireActual('shared/ui/theme')
@@ -87,6 +95,30 @@ const renderTabButton = async (
 describe('<TabButton>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockPageDownTarget = undefined
+  })
+
+  test('routes Down to the page Down target', async () => {
+    mockPageDownTarget = 88
+
+    await renderTabButton('listen')
+
+    expect(screen.getByRole('button', { name: /Слушать/ }).props.nextFocusDown).toBe(88)
+  })
+
+  test('paints a pill-shaped focus ring around the focused tab', async () => {
+    const restoreOS = jest.replaceProperty(Platform, 'OS', 'android')
+    try {
+      await renderTabButton('listen')
+
+      await fireEvent(screen.getByRole('button', { name: /Слушать/ }), 'focus')
+
+      expect(StyleSheet.flatten(screen.getByTestId(FOCUS_RING_TEST_ID).props.style)).toMatchObject({
+        borderRadius: RADIUSES.round,
+      })
+    } finally {
+      restoreOS.restore()
+    }
   })
 
   test.each([

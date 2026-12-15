@@ -4,8 +4,9 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
 } from 'react-native-reanimated'
-import { FocusRing, getFocusRingRadius } from 'shared/ui'
-import { useTheme } from 'shared/ui/theme'
+import { usePageDownFocusTarget } from 'shared/lib/list-navigation'
+import { FocusRing } from 'shared/ui'
+import { RADIUSES, useTheme } from 'shared/ui/theme'
 import { TouchableButton } from 'shared/ui/touchable-button'
 import { type SlotCapsuleMotion } from '../lib/capsuleTravel'
 import { getTabItemStyle } from '../lib/getBarMorphStyles'
@@ -23,7 +24,6 @@ export const TabButton = ({
   accessibilityLabel,
   capsuleMotion,
   collapseProgress,
-  hasTVPreferredFocus = false,
   isActive,
   isBarVisuallyCollapsed = false,
   isDisabled,
@@ -31,7 +31,6 @@ export const TabButton = ({
   isWideLayout = false,
   oneLineProgress,
   onPress,
-  onTabFocus,
   routeKey,
   routeName,
 }: {
@@ -41,8 +40,6 @@ export const TabButton = ({
   capsuleMotion?: SlotCapsuleMotion
   // Shared 0..1 bar-morph progress: labels fade out as the island becomes a circle.
   collapseProgress?: SharedValue<number>
-  /** Cold-start TV focus claim: the native engine should focus this tab. */
-  hasTVPreferredFocus?: boolean
   isActive: boolean
   // Collapsed island: the active-tab circle expands the bar on tap, so that tap
   // keeps its press haptic like the search circle instead of being silent.
@@ -56,7 +53,6 @@ export const TabButton = ({
   // state, including the 60 search-open circle on a collapsed shape.
   oneLineProgress: SharedValue<number>
   onPress: () => void
-  onTabFocus?: () => void
   routeKey: string
   routeName: string
 }) => {
@@ -86,7 +82,8 @@ export const TabButton = ({
   const isWideTab = isWideLayout && !isSearchSlot
   const isWideSearch = isWideLayout && isSearchSlot
   const buttonStyle = [styles.tabButton, isDisabled && styles.disabledTabButton]
-  const focusRing = useTabFocusRing(onTabFocus)
+  const focusRing = useTabFocusRing()
+  const pageDownTarget = usePageDownFocusTarget()
 
   return (
     <TouchableButton
@@ -96,9 +93,9 @@ export const TabButton = ({
       style={buttonStyle}
       onBlur={focusRing.onBlur}
       onFocus={focusRing.onFocus}
+      nextFocusDown={pageDownTarget}
       accessibilityLabel={accessibilityLabel}
       activeOpacity={isActive ? 1 : undefined}
-      hasTVPreferredFocus={hasTVPreferredFocus}
       // Switching tabs stays silent here: the capsule's landing cue is the one
       // haptic for that gesture. Only the collapsed circle's expand tap keeps
       // its press pulse, since it does not travel anywhere.
@@ -124,7 +121,7 @@ export const TabButton = ({
       </Animated.View>
       {/* The slot's own ring instead of the primitive's: focus that the route
           tracker attributes to a navigation restoration mounts none. */}
-      {focusRing.isFocused ? <FocusRing radius={getFocusRingRadius(buttonStyle)} /> : null}
+      {focusRing.isFocused ? <FocusRing radius={RADIUSES.round} /> : null}
     </TouchableButton>
   )
 }

@@ -28,7 +28,6 @@ export const TabIslandSearchSlot = ({
   isSettledOneLine,
   isWideLayout,
   oneLineProgress,
-  onTabFocus,
   progress,
 }: {
   /** Traveling capsule geometry for the search slot's reaction. */
@@ -47,8 +46,6 @@ export const TabIslandSearchSlot = ({
   /** Wide layout: the search slot matches the slim constant island height. */
   isWideLayout: boolean
   oneLineProgress: SharedValue<number>
-  /** Spends the cold-start TV focus claim on the bar's first focus arrival. */
-  onTabFocus: () => void
   progress: SharedValue<number>
 }) => {
   const openSearch = useOpenSearch()
@@ -83,7 +80,6 @@ export const TabIslandSearchSlot = ({
             isSearchSlot
             isActive={isActive}
             onPress={openSearch}
-            onTabFocus={onTabFocus}
             collapseProgress={progress}
             isWideLayout={isWideLayout}
             routeKey={SEARCH_ROUTE_NAME}
