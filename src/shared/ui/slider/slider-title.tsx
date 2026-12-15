@@ -1,8 +1,10 @@
 import { Entypo } from '@expo/vector-icons'
 import { type GestureResponderEvent, Platform, Text } from 'react-native'
+import { isTVPlatform } from '../../lib/tv/isTVPlatform'
 import { PressableButton } from '../pressable-button/PressableButton'
 import { useTheme } from '../theme/ThemeContext/useTheme'
 import { RADIUSES } from '../theme/themed'
+import { useInitialTvSliderFocus } from './lib/initialSliderFocus'
 import { useSliderFocusRing } from './lib/useSliderFocusRing'
 import { SliderFocusRing } from './slider-focus-ring'
 import { createSliderStyles as styles, webSliderTitlePressableStyle } from './slider.styles'
@@ -14,6 +16,8 @@ const INLINE_ARROW_GAP = '\u00A0'
 // Заголовок секции: текст переносится естественно на несколько строк, стрелка-
 // «показать все» рендерится инлайн внутри того же Text и приклеена к концу текста.
 // Pressable-обёртка даёт настоящую кнопку на web (Text с onPress — просто div).
+// On Android the header is natively focusable only on a TV build: the TV launch
+// takes its initial focus here, while phones/tablets must never auto-focus it.
 export const SliderTitle = ({
   fontSize,
   onPress,
@@ -25,16 +29,26 @@ export const SliderTitle = ({
 }) => {
   const { currentTheme } = useTheme()
   const focusRing = useSliderFocusRing()
+  const { claimsInitialFocus, releaseInitialFocus } = useInitialTvSliderFocus()
   const sliderStyles = styles(currentTheme)
+  const nativeFocusable = Platform.OS === 'android' ? isTVPlatform() : undefined
 
   return (
     <PressableButton
       onPress={onPress}
       focusRingDisabled
-      onBlur={focusRing.onBlur}
       accessibilityLabel={title}
-      onFocus={focusRing.onFocus}
+      focusable={nativeFocusable}
+      hasTVPreferredFocus={claimsInitialFocus}
       style={Platform.OS === 'web' ? webSliderTitlePressableStyle : undefined}
+      onBlur={() => {
+        focusRing.onBlur()
+        releaseInitialFocus()
+      }}
+      onFocus={() => {
+        focusRing.onFocus()
+        releaseInitialFocus()
+      }}
     >
       <Text testID='title' style={[sliderStyles.title, { fontSize }]}>
         {title}

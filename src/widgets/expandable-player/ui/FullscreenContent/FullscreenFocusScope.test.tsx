@@ -10,13 +10,8 @@ import { PlayerControlsRow } from './PlayerControlsRow'
 
 const PLAY_LABEL = 'play'
 
-let mockHasFinePointer = false
 const mockSermonControlsProps = jest.fn()
 const mockPlayNode = { focus: jest.fn() }
-
-jest.mock('shared/lib/hooks/useHasFinePointer', () => ({
-  useHasFinePointer: () => mockHasFinePointer,
-}))
 
 jest.mock('features/onboarding', () => ({
   OnboardingTarget: ({ children }: { children: ReactNode }) => children,
@@ -79,7 +74,6 @@ describe('<FullscreenFocusScope> initial focus', () => {
   let isTvSpy: jest.SpyInstance
 
   beforeEach(() => {
-    mockHasFinePointer = false
     isTvSpy = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(false)
     jest.replaceProperty(Platform, 'OS', 'ios')
     jest.clearAllMocks()
@@ -130,37 +124,17 @@ describe('<FullscreenFocusScope> initial focus', () => {
     expect(getPlay().props.hasTVPreferredFocus).toBe(false)
   })
 
-  test('does not make the TV claim a tab focus prop on desktop web', async () => {
+  test('desktop web with a fine pointer never autofocuses the play button', async () => {
     jest.replaceProperty(Platform, 'OS', 'web')
-    mockHasFinePointer = true
     await renderRow()
 
-    expect(getPlay().props.hasTVPreferredFocus).toBe(false)
+    expect(getPlay().props.hasTVPreferredFocus).not.toBe(true)
+    expect(mockPlayNode.focus).not.toHaveBeenCalled()
+    expect(getLastFocusSlots()).toBeUndefined()
   })
 
-  test('desktop web moves real focus onto the play button once after open', async () => {
-    jest.replaceProperty(Platform, 'OS', 'web')
-    mockHasFinePointer = true
-    const { rerender } = await renderRow()
-
-    expect(mockPlayNode.focus).toHaveBeenCalledTimes(1)
-
-    await rerender(
-      <FullscreenFocusScope isExpanded hasOpenOverlay={false}>
-        <PlayerControlsRow
-          stopSeek={jest.fn()}
-          startSeek={jest.fn()}
-          styles={createStyles(LightTheme)}
-        />
-      </FullscreenFocusScope>,
-    )
-
-    expect(mockPlayNode.focus).toHaveBeenCalledTimes(1)
-  })
-
-  test('web without a fine pointer does not claim the play focus', async () => {
-    jest.replaceProperty(Platform, 'OS', 'web')
-    mockHasFinePointer = false
+  test('touch platforms never claim the play focus', async () => {
+    jest.replaceProperty(Platform, 'OS', 'ios')
     await renderRow()
 
     expect(mockPlayNode.focus).not.toHaveBeenCalled()

@@ -1,17 +1,15 @@
-import { useCallback, useEffect, useRef } from 'react'
-import { View, type ViewInstance } from 'react-native'
+import { View } from 'react-native'
 import { OnboardingTarget } from 'features/onboarding'
 import { SermonPlayerControls } from 'entities/player'
-import { requestWebFocus } from 'shared/lib/focus-visibility'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { useFullscreenTvInitialFocus } from './fullscreenTvFocusContext'
 
 /**
  * Transport row of the fullscreen player: only the prev/play/next trio. The
  * section owns the single lateral gutter, so the row adds no horizontal padding
- * and its slots share the same content box as the actions row below. On TV and
- * desktop web it owns the one-shot play/pause initial focus claim of the opened
- * player: TV via `hasTVPreferredFocus`, web via a programmatic DOM focus.
+ * and its slots share the same content box as the actions row below. On TV it
+ * owns the one-shot play/pause initial focus claim of the opened player;
+ * desktop web and touch platforms never claim autofocus.
  * @param root0 - Row props.
  * @param root0.startSeek - Starts the long-press seek.
  * @param root0.stopSeek - Ends the long-press seek.
@@ -27,25 +25,13 @@ export const PlayerControlsRow = ({
   styles: ReturnType<typeof createStyles>
 }) => {
   const { claimsInitialFocus, mode, releaseInitialFocus } = useFullscreenTvInitialFocus()
-  const playNodeRef = useRef<null | ViewInstance>(null)
-  const setPlayNodeRef = useCallback((node: null | ViewInstance) => {
-    playNodeRef.current = node
-  }, [])
-
-  useEffect(() => {
-    if (!claimsInitialFocus || mode !== 'web') return
-
-    requestWebFocus(playNodeRef.current)
-  }, [claimsInitialFocus, mode])
-
   const focusSlots =
     mode === 'none'
       ? undefined
       : {
           play: {
-            hasTVPreferredFocus: mode === 'tv' && claimsInitialFocus,
+            hasTVPreferredFocus: claimsInitialFocus,
             onFocus: releaseInitialFocus,
-            ref: setPlayNodeRef,
           },
         }
 

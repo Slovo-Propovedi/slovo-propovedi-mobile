@@ -1,8 +1,9 @@
-import { fireEvent, screen } from '@testing-library/react-native'
+import { act, fireEvent, screen } from '@testing-library/react-native'
 import { Platform, StyleSheet } from 'react-native'
 import { renderWithProviders } from '../../mocks/renderWithProviders'
 import { currentThemeAtom } from '../theme/model'
 import { INDENTS, RADIUSES } from '../theme/themed'
+import { resetInitialTvSliderFocus } from './lib/initialSliderFocus'
 import { SLIDER_FOCUS_RING_TEST_ID } from './slider-focus-ring'
 import { SLIDER_REST_INSET } from './slider-layout.lib'
 import { SliderTitle } from './slider-title'
@@ -87,5 +88,60 @@ describe('<SliderTitle/>', () => {
       borderRadius: RADIUSES.low,
       borderWidth: 2,
     })
+  })
+})
+
+describe('<SliderTitle/> initial tv focus', () => {
+  beforeEach(() => {
+    resetInitialTvSliderFocus()
+    jest.replaceProperty(Platform, 'OS', 'android')
+  })
+
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  test('the first header claims native focus on a TV cold start and spends it on focus', async () => {
+    jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true)
+    await renderWithProviders(
+      <>
+        <SliderTitle fontSize={24} title='Первая' />
+        <SliderTitle fontSize={24} title='Вторая' />
+      </>,
+    )
+    const first = screen.getByRole('button', { name: 'Первая' })
+    const second = screen.getByRole('button', { name: 'Вторая' })
+
+    expect(first.props.focusable).toBe(true)
+    expect(first.props.hasTVPreferredFocus).toBe(true)
+    expect(second.props.hasTVPreferredFocus).not.toBe(true)
+
+    await act(async () => {
+      fireEvent(first, 'focus')
+    })
+
+    expect(screen.getByRole('button', { name: 'Первая' }).props.hasTVPreferredFocus).toBe(false)
+  })
+
+  test('never requests native focus off a TV build', async () => {
+    await renderWithProviders(<SliderTitle title={TITLE} fontSize={24} />)
+    const button = screen.getByRole('button', { name: TITLE })
+
+    expect(button.props.focusable).toBe(false)
+    expect(button.props.hasTVPreferredFocus).not.toBe(true)
+  })
+
+  test('never claims autofocus on desktop web (fine pointer) or touch platforms', async () => {
+    jest.replaceProperty(Platform, 'OS', 'web')
+    const { unmount } = await renderWithProviders(<SliderTitle title={TITLE} fontSize={24} />)
+
+    expect(screen.getByRole('button', { name: TITLE }).props.hasTVPreferredFocus).not.toBe(true)
+    await unmount()
+
+    resetInitialTvSliderFocus()
+    jest.replaceProperty(Platform, 'OS', 'ios')
+    await renderWithProviders(<SliderTitle title={TITLE} fontSize={24} />)
+
+    expect(screen.getByRole('button', { name: TITLE }).props.hasTVPreferredFocus).not.toBe(true)
   })
 })

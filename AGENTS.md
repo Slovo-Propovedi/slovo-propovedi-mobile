@@ -762,7 +762,8 @@ When implementing, adding or removing any element that can affect navigation or 
 - touch/gesture priority vs focus;
 - invisible-for-touch zones are keyboard/D-pad UNFOCUSABLE by default and become focusable only on explicit product request (precedent: the playlist-page invisible open-search button);
 - menu-key semantics (`MENU` on the remote, `Enter`/`OK` activation);
-- escape routes and Back behavior.
+- escape routes and Back behavior;
+- Autofocus on mount/launch: only on pointerless D-pad/keyboard-primary platforms (Android TV); mouse or touch presence disables autofocus.
 
 Mirror: [`docs/conventions.md`](docs/conventions.md) → «Мультиплатформенная навигация и интерактивность».
 

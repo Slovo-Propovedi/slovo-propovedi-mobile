@@ -1,11 +1,7 @@
 import { type ReactNode, useCallback, useEffect, useState } from 'react'
-import { Platform, StyleSheet, TVFocusGuideView } from 'react-native'
-import { useHasFinePointer } from 'shared/lib/hooks/useHasFinePointer'
+import { StyleSheet, TVFocusGuideView } from 'react-native'
 import { isTVPlatform } from 'shared/lib/tv'
-import {
-  type FullscreenFocusClaimMode,
-  FullscreenTvFocusProvider,
-} from './fullscreenTvFocusContext'
+import { FullscreenTvFocusProvider } from './fullscreenTvFocusContext'
 
 type ClaimState = 'armed' | 'pending' | 'spent'
 
@@ -13,12 +9,10 @@ const FullscreenTvFocusScope = ({
   children,
   hasOpenOverlay,
   isExpanded,
-  mode,
 }: {
   children: ReactNode
   hasOpenOverlay: boolean
   isExpanded: boolean
-  mode: FullscreenFocusClaimMode
 }) => {
   const [claimState, setClaimState] = useState<ClaimState>('pending')
   const isClaimAllowed = isExpanded && !hasOpenOverlay
@@ -39,8 +33,14 @@ const FullscreenTvFocusScope = ({
     setClaimState(current => (current === 'armed' ? 'spent' : current))
   }, [])
 
-  const content =
-    mode === 'tv' ? (
+  return (
+    <FullscreenTvFocusProvider
+      value={{
+        claimsInitialFocus: claimState === 'armed',
+        mode: 'tv',
+        releaseInitialFocus,
+      }}
+    >
       <TVFocusGuideView
         trapFocusUp
         trapFocusDown
@@ -52,31 +52,18 @@ const FullscreenTvFocusScope = ({
       >
         {children}
       </TVFocusGuideView>
-    ) : (
-      children
-    )
-
-  return (
-    <FullscreenTvFocusProvider
-      value={{
-        claimsInitialFocus: claimState === 'armed',
-        mode,
-        releaseInitialFocus,
-      }}
-    >
-      {content}
     </FullscreenTvFocusProvider>
   )
 }
 
 /**
- * Focus scope of the fullscreen player on TV and desktop web. On TV it wraps
- * the player and sheets in a `TVFocusGuideView` with all four traps so D-pad
- * roving stays inside instead of visiting hidden page controls. On both targets
- * it arms a one-shot initial claim after the expand mount and puts focus on the
- * play/pause button; the claim is spent on the first focus, on collapse, or
- * when an overlay is in front on open. Off TV and desktop web it returns the
- * children untouched, so touch, iOS and mobile web keep their exact tree.
+ * Focus scope of the fullscreen player on TV: a `TVFocusGuideView` with all
+ * four traps keeps D-pad roving inside the player instead of visiting hidden
+ * page controls, and arms a one-shot initial focus claim on play/pause after
+ * the expand mount. The claim is spent on the first focus, on collapse, or when
+ * an overlay is in front on open. Off TV the children are returned untouched:
+ * desktop web keeps keyboard navigation but never claims autofocus on mount
+ * (a fine pointer is present), and touch platforms never autofocus either.
  * @param props - Scope props.
  * @param props.children - Fullscreen player content and its sheets.
  * @param props.hasOpenOverlay - Whether a details/menu/queue/sound layer is open.
@@ -91,18 +78,10 @@ export const FullscreenFocusScope = ({
   hasOpenOverlay: boolean
   isExpanded: boolean
 }) => {
-  const isTV = isTVPlatform()
-  const hasFinePointer = useHasFinePointer()
-  const mode: FullscreenFocusClaimMode = isTV
-    ? 'tv'
-    : Platform.OS === 'web' && hasFinePointer
-      ? 'web'
-      : 'none'
-
-  if (mode === 'none') return <>{children}</>
+  if (!isTVPlatform()) return <>{children}</>
 
   return (
-    <FullscreenTvFocusScope mode={mode} isExpanded={isExpanded} hasOpenOverlay={hasOpenOverlay}>
+    <FullscreenTvFocusScope isExpanded={isExpanded} hasOpenOverlay={hasOpenOverlay}>
       {children}
     </FullscreenTvFocusScope>
   )
