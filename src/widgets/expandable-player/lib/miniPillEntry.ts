@@ -1,24 +1,20 @@
 export const KEY_ACTION_UP = 1
 const ENTER_EVENTS = new Set(['down', 'longDown'])
 export const EXIT_EVENTS = new Set(['longUp', 'up'])
-// The short Down tap that moves focus from the content onto the pill releases
-// its key-up AFTER the host gained focus. Give the landing a beat before that
-// same key-up can be read as the «enter the children» command.
-export const MINI_PILL_LANDING_GUARD_MS = 200
 
 /**
- * Whether one remote key-up may enter the pill children right now.
+ * Whether one remote key-up is the OK/select key, which always enters the pill
+ * children (it never causes the focus landing and needs no release guard).
  * @param eventType - Remote key event type, e.g. `select` or `down`.
- * @param focusedAtMs - Timestamp when native focus landed on the pill host.
- * @param nowMs - Current timestamp of the key-up event.
  */
-export const isMiniPillEnterEvent = (
-  eventType: string,
-  focusedAtMs: number,
-  nowMs: number,
-): boolean => {
-  if (eventType === 'select') return true
-  if (!ENTER_EVENTS.has(eventType)) return false
+export const isMiniPillSelectEvent = (eventType: string): boolean => eventType === 'select'
 
-  return nowMs - focusedAtMs >= MINI_PILL_LANDING_GUARD_MS
-}
+/**
+ * Whether one remote key-up is a Down command that may enter the pill children.
+ * The caller decides whether that release belongs to the landing press itself:
+ * the fork emits directional events only on key-up (no key-down), so the key
+ * that moved focus onto the host is recognised by focus order, not by time.
+ * @param eventType - Remote key event type, e.g. `down`, `longDown` or `select`.
+ */
+export const isMiniPillEnterEvent = (eventType: string): boolean =>
+  isMiniPillSelectEvent(eventType) || ENTER_EVENTS.has(eventType)

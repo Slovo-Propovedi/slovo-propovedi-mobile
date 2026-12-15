@@ -6,14 +6,15 @@ import { useFocusTarget, useFocusTargetRegistration } from 'shared/lib/list-navi
 /**
  * Host focus state and registration of the collapsed mini pill: the pill host
  * is the chain's `miniPill` target, accepts only its own native focus events,
- * remembers whether native focus already returned to it on exit, and stamps
- * the landing moment for the entry-key guard.
+ * remembers whether native focus already returned to it on exit, and marks the
+ * release of the key press that landed focus on the host for one-shot
+ * consumption.
  * @param params - Gate state shared with the roving controls.
  * @param params.gateActive - Whether the D-pad gate is active on this platform.
  * @param params.hasBeenEntered - Whether the pill has ever been entered.
  * @param params.isEntered - Whether the pill children are currently entered.
  * @param params.setContainerFocused - Updates the model's host-focus flag.
- * @returns Host refs, registration callback and the host focus target props.
+ * @returns Host refs, registration callback, landing-release consumer and host target props.
  */
 export const useMiniPillHostTarget = ({
   gateActive,
@@ -30,7 +31,12 @@ export const useMiniPillHostTarget = ({
   const pageActionTarget = useFocusTarget('pageAction')
   const hostNodeRef = useRef<null | ViewInstance>(null)
   const hostFocusedRef = useRef(false)
-  const focusedAtRef = useRef(0)
+  // Native focus landing brings its own Down key-up: focus moves on key-down
+  // while the fork releases directional events only on key-up. That single
+  // release is consumed once so it cannot enter the children; a later Down has
+  // no focus landing in front of it and enters. Focus arriving back from the
+  // children on exit keeps `isEntered` true, so it never arms the marker.
+  const landingReleasePendingRef = useRef(false)
   const [hostTag, setHostTag] = useState<number | undefined>(undefined)
   const registerHostTarget = useFocusTargetRegistration('miniPill', node => {
     hostNodeRef.current = node
@@ -43,20 +49,28 @@ export const useMiniPillHostTarget = ({
     (event?: FocusEvent) => {
       if (!isOwnFocusEvent(event, hostTag ?? null)) return
       hostFocusedRef.current = true
-      focusedAtRef.current = Date.now()
+      if (!isEntered) landingReleasePendingRef.current = true
       setContainerFocused(true)
     },
-    [hostTag, setContainerFocused],
+    [hostTag, isEntered, setContainerFocused],
   )
 
   const handleHostBlur = useCallback(
     (event?: FocusEvent) => {
       if (!isOwnFocusEvent(event, hostTag ?? null)) return
       hostFocusedRef.current = false
+      landingReleasePendingRef.current = false
       setContainerFocused(false)
     },
     [hostTag, setContainerFocused],
   )
+
+  const consumeLandingRelease = useCallback((): boolean => {
+    if (!landingReleasePendingRef.current) return false
+    landingReleasePendingRef.current = false
+
+    return true
+  }, [])
 
   const hostTarget = gateActive
     ? {
@@ -69,7 +83,7 @@ export const useMiniPillHostTarget = ({
     : undefined
 
   return {
-    focusedAtRef,
+    consumeLandingRelease,
     hostFocusedRef,
     hostNodeRef,
     hostTag,

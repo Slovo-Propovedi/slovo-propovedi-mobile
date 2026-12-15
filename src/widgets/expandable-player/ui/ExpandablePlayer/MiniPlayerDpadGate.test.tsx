@@ -4,7 +4,6 @@ import { Platform } from 'react-native'
 import { type DpadFocusTarget } from 'shared/lib/tv'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { LightTheme } from 'shared/ui/theme'
-import { MINI_PILL_LANDING_GUARD_MS } from '../../lib/miniPillEntry'
 import { MiniPlayer } from './MiniPlayer'
 import { createMiniStyles } from './miniStyles'
 
@@ -225,9 +224,9 @@ const getHost = () => screen.getByRole('button', { name: TITLE_NAME_PATTERN })
 const getControl = (label: string) => screen.getByRole('button', { name: label })
 
 let mockNow = 1000
+const LONG_KEY_HOLD_MS = 1000
 
-const pressEnterKey = async () => {
-  mockNow += MINI_PILL_LANDING_GUARD_MS
+const pressDownKey = async () => {
   await fireTVEvent({ eventKeyAction: ACTION_UP, eventType: 'down' })
 }
 
@@ -235,7 +234,9 @@ const enterPill = async () => {
   await act(async () => {
     fireEvent(getHost(), 'focus')
   })
-  await pressEnterKey()
+  // The Down that moved focus onto the host releases its key-up: consumed.
+  await pressDownKey()
+  await pressDownKey()
 }
 
 describe('<MiniPlayer> D-pad gate', () => {
@@ -315,12 +316,45 @@ describe('<MiniPlayer> D-pad gate', () => {
 
     // The same Down tap that moved focus onto the host releases its key-up
     // right after landing: it must leave the host highlighted, not dive in.
+    // The release may be arbitrarily late (a held key), so the decision cannot
+    // depend on the time elapsed since focus arrived.
+    mockNow += LONG_KEY_HOLD_MS
     await fireTVEvent({ eventKeyAction: ACTION_UP, eventType: 'down' })
 
     expect(getControl(REPEAT_LABEL).props.focusable).toBe(false)
     expect(getHost().props.focusable).toBe(true)
 
-    await pressEnterKey()
+    await pressDownKey()
+    expect(getControl(REPEAT_LABEL).props.focusable).toBe(true)
+  })
+
+  test('stays on the host when the landing key is a longDown release', async () => {
+    await renderPill()
+    await act(async () => {
+      fireEvent(getHost(), 'focus')
+    })
+
+    mockNow += LONG_KEY_HOLD_MS
+    await fireTVEvent({ eventKeyAction: ACTION_UP, eventType: 'longDown' })
+
+    expect(getControl(REPEAT_LABEL).props.focusable).toBe(false)
+
+    await pressDownKey()
+    expect(getControl(REPEAT_LABEL).props.focusable).toBe(true)
+  })
+
+  test('a Down after exiting back to the host enters immediately', async () => {
+    await renderPill()
+    await enterPill()
+
+    // Native Up key-down lands focus on the host while still entered.
+    await act(async () => {
+      fireEvent(getHost(), 'focus')
+    })
+    await fireTVEvent({ eventKeyAction: ACTION_UP, eventType: 'up' })
+    expect(getControl(REPEAT_LABEL).props.focusable).toBe(false)
+
+    await pressDownKey()
     expect(getControl(REPEAT_LABEL).props.focusable).toBe(true)
   })
 

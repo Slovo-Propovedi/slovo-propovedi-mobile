@@ -1,7 +1,6 @@
 import { act } from '@testing-library/react-native'
 import { Platform, type ViewInstance } from 'react-native'
 import { renderHookWithProviders } from 'shared/mocks/renderWithProviders'
-import { MINI_PILL_LANDING_GUARD_MS } from './miniPillEntry'
 import { useMiniPillDpadGate } from './useMiniPillDpadGate'
 
 interface TVRemoteEventLike {
@@ -80,12 +79,21 @@ const assignSlot = async (targets: (TargetWithRef | undefined)[], index: number,
 
 let mockNow = 1000
 
-const enterViaHost = async (gate: ReturnType<typeof useMiniPillDpadGate>) => {
+const pressDownKey = async () => {
+  await fireTVEvent({ eventKeyAction: ACTION_UP, eventType: 'down' })
+}
+
+const focusHost = async (gate: ReturnType<typeof useMiniPillDpadGate>) => {
   await act(async () => {
     gate.hostTarget?.onFocus?.()
   })
-  mockNow += MINI_PILL_LANDING_GUARD_MS
-  await fireTVEvent({ eventKeyAction: ACTION_UP, eventType: 'down' })
+}
+
+const enterViaHost = async (gate: ReturnType<typeof useMiniPillDpadGate>) => {
+  await focusHost(gate)
+  // The Down that moved focus onto the host releases its key-up: consumed.
+  await pressDownKey()
+  await pressDownKey()
 }
 
 describe('useMiniPillDpadGate', () => {
@@ -128,16 +136,12 @@ describe('useMiniPillDpadGate', () => {
 
   test('Down on the focused host enters the player and focuses the first control', async () => {
     const { result } = await renderGate()
-    await act(async () => {
-      result.current.hostTarget?.onFocus?.()
-    })
-    // Landing guard: the key-up of the tap that just landed focus must not enter.
-    await fireTVEvent({ eventKeyAction: ACTION_UP, eventType: 'down' })
+    await focusHost(result.current)
+    // The key-up of the press that landed focus is consumed once.
+    await pressDownKey()
     expect(result.current.getElementTarget(0)).toMatchObject({ focusable: false })
 
-    await fireTVEvent({ eventKeyAction: ACTION_UP, eventType: 'down' })
-    mockNow += MINI_PILL_LANDING_GUARD_MS
-    await fireTVEvent({ eventKeyAction: ACTION_UP, eventType: 'down' })
+    await pressDownKey()
 
     expect(result.current.hostTarget).toMatchObject({ focusable: true })
     expect(result.current.getElementTarget(0)).toMatchObject({
@@ -150,11 +154,33 @@ describe('useMiniPillDpadGate', () => {
     })
   })
 
+  test('the landing key release stays consumed even when the key is held', async () => {
+    const { result } = await renderGate()
+    await focusHost(result.current)
+    mockNow += 1000
+    await fireTVEvent({ eventKeyAction: ACTION_UP, eventType: 'down' })
+
+    expect(result.current.getElementTarget(0)).toMatchObject({ focusable: false })
+
+    await pressDownKey()
+    expect(result.current.getElementTarget(0)).toMatchObject({ focusable: true })
+  })
+
+  test('a longDown release of the landing key does not enter', async () => {
+    const { result } = await renderGate()
+    await focusHost(result.current)
+    mockNow += 1000
+    await fireTVEvent({ eventKeyAction: ACTION_UP, eventType: 'longDown' })
+
+    expect(result.current.getElementTarget(0)).toMatchObject({ focusable: false })
+
+    await pressDownKey()
+    expect(result.current.getElementTarget(0)).toMatchObject({ focusable: true })
+  })
+
   test('a lone key-down event does not enter the player', async () => {
     const { result } = await renderGate()
-    await act(async () => {
-      result.current.hostTarget?.onFocus?.()
-    })
+    await focusHost(result.current)
 
     await fireTVEvent({ eventKeyAction: ACTION_DOWN, eventType: 'down' })
 
@@ -180,6 +206,18 @@ describe('useMiniPillDpadGate', () => {
     expect(result.current.getElementTarget(0)).toMatchObject({ focusable: false })
   })
 
+  test('a Down after exiting back to the host enters immediately', async () => {
+    const { result } = await renderGate()
+    await enterViaHost(result.current)
+    // Native Up key-down lands focus on the host while still entered.
+    await focusHost(result.current)
+    await fireTVEvent({ eventKeyAction: ACTION_UP, eventType: 'up' })
+
+    await pressDownKey()
+
+    expect(result.current.getElementTarget(0)).toMatchObject({ focusable: true })
+  })
+
   test('Up before entry is ignored', async () => {
     const { result } = await renderGate()
 
@@ -189,13 +227,8 @@ describe('useMiniPillDpadGate', () => {
   })
 
   test('wires explicit Left/Right routes across mounted controls and clamps the ends', async () => {
-    mockNow = 1000
     const { result } = await renderGate()
-    await act(async () => {
-      result.current.hostTarget?.onFocus?.()
-    })
-    mockNow += MINI_PILL_LANDING_GUARD_MS
-    await fireTVEvent({ eventKeyAction: ACTION_UP, eventType: 'down' })
+    await enterViaHost(result.current)
 
     const targets = [0, 1, 2].map(index => result.current.getElementTarget(index))
     for (const [index, id] of [100, 101, 102].entries()) await assignSlot(targets, index, id)
