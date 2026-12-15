@@ -1,6 +1,7 @@
 import { act } from '@testing-library/react-native'
 import { Platform, type ViewInstance } from 'react-native'
 import { renderHookWithProviders } from 'shared/mocks/renderWithProviders'
+import { MINI_PILL_LANDING_GUARD_MS } from './miniPillEntry'
 import { useMiniPillDpadGate } from './useMiniPillDpadGate'
 
 interface TVRemoteEventLike {
@@ -77,9 +78,21 @@ const assignSlot = async (targets: (TargetWithRef | undefined)[], index: number,
   })
 }
 
+let mockNow = 1000
+
+const enterViaHost = async (gate: ReturnType<typeof useMiniPillDpadGate>) => {
+  await act(async () => {
+    gate.hostTarget?.onFocus?.()
+  })
+  mockNow += MINI_PILL_LANDING_GUARD_MS
+  await fireTVEvent({ eventKeyAction: ACTION_UP, eventType: 'down' })
+}
+
 describe('useMiniPillDpadGate', () => {
   beforeEach(() => {
     mockIsDpadPlatform = true
+    mockNow = 1000
+    jest.spyOn(Date, 'now').mockImplementation(() => mockNow)
     jest.replaceProperty(Platform, 'OS', 'android')
     jest.clearAllMocks()
     mockFindNodeHandle.mockImplementation(node => {
@@ -118,10 +131,15 @@ describe('useMiniPillDpadGate', () => {
     await act(async () => {
       result.current.hostTarget?.onFocus?.()
     })
+    // Landing guard: the key-up of the tap that just landed focus must not enter.
+    await fireTVEvent({ eventKeyAction: ACTION_UP, eventType: 'down' })
+    expect(result.current.getElementTarget(0)).toMatchObject({ focusable: false })
 
     await fireTVEvent({ eventKeyAction: ACTION_UP, eventType: 'down' })
+    mockNow += MINI_PILL_LANDING_GUARD_MS
+    await fireTVEvent({ eventKeyAction: ACTION_UP, eventType: 'down' })
 
-    expect(result.current.hostTarget).toMatchObject({ focusable: false })
+    expect(result.current.hostTarget).toMatchObject({ focusable: true })
     expect(result.current.getElementTarget(0)).toMatchObject({
       focusable: true,
       hasTVPreferredFocus: true,
@@ -154,10 +172,7 @@ describe('useMiniPillDpadGate', () => {
 
   test('Up while entered exits back to the pill host', async () => {
     const { result } = await renderGate()
-    await act(async () => {
-      result.current.hostTarget?.onFocus?.()
-    })
-    await fireTVEvent({ eventKeyAction: ACTION_UP, eventType: 'down' })
+    await enterViaHost(result.current)
 
     await fireTVEvent({ eventKeyAction: ACTION_UP, eventType: 'up' })
 
@@ -174,10 +189,12 @@ describe('useMiniPillDpadGate', () => {
   })
 
   test('wires explicit Left/Right routes across mounted controls and clamps the ends', async () => {
+    mockNow = 1000
     const { result } = await renderGate()
     await act(async () => {
       result.current.hostTarget?.onFocus?.()
     })
+    mockNow += MINI_PILL_LANDING_GUARD_MS
     await fireTVEvent({ eventKeyAction: ACTION_UP, eventType: 'down' })
 
     const targets = [0, 1, 2].map(index => result.current.getElementTarget(index))
@@ -192,10 +209,7 @@ describe('useMiniPillDpadGate', () => {
 
   test('a focused control becomes the roved element and drops the entry request', async () => {
     const { result } = await renderGate()
-    await act(async () => {
-      result.current.hostTarget?.onFocus?.()
-    })
-    await fireTVEvent({ eventKeyAction: ACTION_UP, eventType: 'down' })
+    await enterViaHost(result.current)
 
     const stopPropagation = jest.fn()
     await act(async () => {
@@ -209,14 +223,13 @@ describe('useMiniPillDpadGate', () => {
   test('requests native focus for the entered control and restores it on exit', async () => {
     const { result } = await renderGate()
     const hostNode = { id: 999 } as unknown as ViewInstance
-    result.current.hostRef.current = hostNode
+    await act(async () => {
+      result.current.hostRef(hostNode)
+    })
     const entryTarget = result.current.getElementTarget(0)
     await assignSlot([entryTarget], 0, 100)
 
-    await act(async () => {
-      result.current.hostTarget?.onFocus?.()
-    })
-    await fireTVEvent({ eventKeyAction: ACTION_UP, eventType: 'down' })
+    await enterViaHost(result.current)
 
     expect(mockRequestNativeFocus).toHaveBeenLastCalledWith(expect.objectContaining({ id: 100 }))
 
@@ -227,17 +240,18 @@ describe('useMiniPillDpadGate', () => {
 
   test('ignores focus bubbling to the host once the player is entered', async () => {
     const { result } = await renderGate()
+    const hostNode = { id: 999 } as unknown as ViewInstance
     await act(async () => {
-      result.current.hostTarget?.onFocus?.()
+      result.current.hostRef(hostNode)
     })
-    await fireTVEvent({ eventKeyAction: ACTION_UP, eventType: 'down' })
+    await enterViaHost(result.current)
 
     await act(async () => {
-      result.current.hostTarget?.onFocus?.()
+      result.current.hostTarget?.onFocus?.({ nativeEvent: { target: 123 } } as never)
     })
 
     // A bubbling child focus must not flip the roving state back to the pill.
     expect(result.current.getElementTarget(0)).toMatchObject({ focusable: true })
-    expect(result.current.hostTarget).toMatchObject({ focusable: false })
+    expect(result.current.hostTarget).toMatchObject({ focusable: true })
   })
 })

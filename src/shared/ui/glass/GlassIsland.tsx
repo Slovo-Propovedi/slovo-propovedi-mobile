@@ -38,6 +38,11 @@ export const GlassIsland = forwardRef<
     hostStyle?: StyleProp<ViewStyle>
     importantForAccessibility?: 'auto' | 'no-hide-descendants' | 'no' | 'yes'
     isLight: boolean
+    /** Native D-pad: explicit next-focus routes of the pressable host. */
+    nextFocusDown?: number
+    nextFocusLeft?: number
+    nextFocusRight?: number
+    nextFocusUp?: number
     /** Native focus report of the pressable host. */
     onBlur?: PressableButtonProps['onBlur']
     /** Native focus report of the pressable host. */
@@ -58,6 +63,10 @@ export const GlassIsland = forwardRef<
     hostStyle,
     importantForAccessibility,
     isLight,
+    nextFocusDown,
+    nextFocusLeft,
+    nextFocusRight,
+    nextFocusUp,
     onBlur,
     onFocus,
     onPress,
@@ -84,6 +93,10 @@ export const GlassIsland = forwardRef<
         onFocus={onFocus}
         style={hostStyles}
         focusable={focusable}
+        nextFocusUp={nextFocusUp}
+        nextFocusDown={nextFocusDown}
+        nextFocusLeft={nextFocusLeft}
+        nextFocusRight={nextFocusRight}
         accessibilityRole={accessibilityRole}
         accessibilityLabel={accessibilityLabel}
         hasTVPreferredFocus={hasTVPreferredFocus}

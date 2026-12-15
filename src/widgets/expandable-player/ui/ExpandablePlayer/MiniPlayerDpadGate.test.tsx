@@ -4,6 +4,7 @@ import { Platform } from 'react-native'
 import { type DpadFocusTarget } from 'shared/lib/tv'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { LightTheme } from 'shared/ui/theme'
+import { MINI_PILL_LANDING_GUARD_MS } from '../../lib/miniPillEntry'
 import { MiniPlayer } from './MiniPlayer'
 import { createMiniStyles } from './miniStyles'
 
@@ -19,6 +20,13 @@ const mockIsWideLayout = { value: true }
 jest.mock('expo-router', () => ({
   useNavigation: () => ({ addListener: jest.fn() }),
   usePathname: () => '/listen',
+}))
+
+const mockFindNodeHandle = jest.fn<null | number, [unknown]>(() => 42)
+
+jest.mock('react-native/Libraries/ReactNative/RendererProxy', () => ({
+  ...jest.requireActual('react-native/Libraries/ReactNative/RendererProxy'),
+  findNodeHandle: (node: unknown) => mockFindNodeHandle(node),
 }))
 
 jest.mock('shared/ui/layout', () => {
@@ -216,17 +224,26 @@ const getHost = () => screen.getByRole('button', { name: TITLE_NAME_PATTERN })
 
 const getControl = (label: string) => screen.getByRole('button', { name: label })
 
+let mockNow = 1000
+
+const pressEnterKey = async () => {
+  mockNow += MINI_PILL_LANDING_GUARD_MS
+  await fireTVEvent({ eventKeyAction: ACTION_UP, eventType: 'down' })
+}
+
 const enterPill = async () => {
   await act(async () => {
     fireEvent(getHost(), 'focus')
   })
-  await fireTVEvent({ eventKeyAction: ACTION_UP, eventType: 'down' })
+  await pressEnterKey()
 }
 
 describe('<MiniPlayer> D-pad gate', () => {
   beforeEach(() => {
     jest.replaceProperty(Platform, 'OS', 'android')
     mockIsWideLayout.value = true
+    mockNow = 1000
+    jest.spyOn(Date, 'now').mockImplementation(() => mockNow)
     jest.clearAllMocks()
   })
 
@@ -246,7 +263,7 @@ describe('<MiniPlayer> D-pad gate', () => {
     await renderPill()
     await enterPill()
 
-    expect(getHost().props.focusable).toBe(false)
+    expect(getHost().props.focusable).toBe(true)
     for (const label of WIDE_CONTROLS) expect(getControl(label).props.focusable).toBe(true)
 
     expect(getControl(REPEAT_LABEL).props.hasTVPreferredFocus).toBe(true)
@@ -262,6 +279,13 @@ describe('<MiniPlayer> D-pad gate', () => {
     })
 
     expect(getControl(REPEAT_LABEL).props.hasTVPreferredFocus).toBe(false)
+  })
+
+  test('routes child Up to the pill host so exiting lands in one hop', async () => {
+    await renderPill()
+    await enterPill()
+
+    expect(getControl(REPEAT_LABEL).props.nextFocusUp).toBe(42)
   })
 
   test('Up exits back to the pill host and disables the child controls', async () => {
@@ -283,12 +307,40 @@ describe('<MiniPlayer> D-pad gate', () => {
     expect(getControl(REPEAT_LABEL).props.focusable).toBe(false)
   })
 
+  test('stays on the host when the Down that lands focus on the pill is released', async () => {
+    await renderPill()
+    await act(async () => {
+      fireEvent(getHost(), 'focus')
+    })
+
+    // The same Down tap that moved focus onto the host releases its key-up
+    // right after landing: it must leave the host highlighted, not dive in.
+    await fireTVEvent({ eventKeyAction: ACTION_UP, eventType: 'down' })
+
+    expect(getControl(REPEAT_LABEL).props.focusable).toBe(false)
+    expect(getHost().props.focusable).toBe(true)
+
+    await pressEnterKey()
+    expect(getControl(REPEAT_LABEL).props.focusable).toBe(true)
+  })
+
+  test('OK enters the controls from the focused host immediately', async () => {
+    await renderPill()
+    await act(async () => {
+      fireEvent(getHost(), 'focus')
+    })
+
+    await fireTVEvent({ eventKeyAction: ACTION_UP, eventType: 'select' })
+
+    expect(getControl(REPEAT_LABEL).props.focusable).toBe(true)
+  })
+
   test('the compact pill has a single roving stop on play/pause', async () => {
     mockIsWideLayout.value = false
     await renderPill()
     await enterPill()
 
-    expect(getHost().props.focusable).toBe(false)
+    expect(getHost().props.focusable).toBe(true)
     expect(getControl(PLAY_LABEL).props.focusable).toBe(true)
     expect(getControl(PLAY_LABEL).props.hasTVPreferredFocus).toBe(true)
   })

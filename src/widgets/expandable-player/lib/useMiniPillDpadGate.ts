@@ -1,6 +1,6 @@
 import { useAction, useAtom } from '@reatom/npm-react'
-import { useCallback, useEffect, useMemo, useRef } from 'react'
-import { type FocusEvent, type ViewInstance } from 'react-native'
+import { useCallback, useEffect, useMemo } from 'react'
+import { type FocusEvent } from 'react-native'
 import { useListElementRefs, useNativeFocusTags } from 'shared/lib/list-focus-rows'
 import { createListFocusModel } from 'shared/lib/list-navigation'
 import {
@@ -9,18 +9,15 @@ import {
   requestNativeFocus,
   useTVKeyEvents,
 } from 'shared/lib/tv'
-
-const KEY_ACTION_UP = 1
-const ENTER_EVENTS = new Set(['down', 'longDown'])
-const EXIT_EVENTS = new Set(['longUp', 'up'])
+import { EXIT_EVENTS, isMiniPillEnterEvent, KEY_ACTION_UP } from './miniPillEntry'
+import { useMiniPillHostTarget } from './useMiniPillHostTarget'
 
 /**
- * Native D-pad gate of the collapsed mini pill: the pill host is the single
- * entry target; Down on it enters the horizontal roving over the pill controls,
- * Left/Right walk the explicit nextFocus chain (clamped at both ends), and Up
- * exits back to the pill host. Mirrors the list gate: the same focus model,
- * mounted-tag nextFocus links, native onFocus sync and one-shot requests.
- * Inert off the D-pad platforms so touch, web and iOS keep their behavior.
+ * Native D-pad gate of the collapsed mini pill: the pill host is the entry
+ * target, Down/OK enters the horizontal roving over its controls, Left/Right
+ * walk the clamped nextFocus chain, and Up exits back to the host. The host
+ * stays focusable while children are open so the native Up route lands on it in
+ * one hop. Inert off the D-pad platforms.
  * @param params - Gate configuration.
  * @param params.elementCount - Roving control count of the active pill layout.
  * @param params.enabled - Whether the gate may activate on this platform.
@@ -44,7 +41,8 @@ export const useMiniPillDpadGate = ({
   const exit = useAction(model.exit)
   const setContainerFocused = useAction(model.setContainerFocused)
   const trackFocusedOrdinal = useAction(model.trackFocusedOrdinal)
-  const hostRef = useRef<null | ViewInstance>(null)
+  const { focusedAtRef, hostFocusedRef, hostNodeRef, hostTag, hostTarget, registerHostTarget } =
+    useMiniPillHostTarget({ gateActive, hasBeenEntered, isEntered, setContainerFocused })
   const { tags, trackNode } = useNativeFocusTags(gateActive)
   const { getElementRef, nodesRef } = useListElementRefs(trackNode)
 
@@ -53,13 +51,32 @@ export const useMiniPillDpadGate = ({
       event => {
         if (!gateActive) return
         if (Number(event.eventKeyAction) !== KEY_ACTION_UP) return
-        if (!isEntered && isContainerFocused && ENTER_EVENTS.has(event.eventType)) {
+        if (
+          !isEntered &&
+          isContainerFocused &&
+          isMiniPillEnterEvent(event.eventType, focusedAtRef.current, Date.now())
+        ) {
+          hostFocusedRef.current = false
           enter(0)
           return
         }
-        if (isEntered && EXIT_EVENTS.has(event.eventType)) exit()
+        if (isEntered && EXIT_EVENTS.has(event.eventType)) {
+          exit()
+          // The Up key already moved native focus onto the host before this
+          // key-up handler ran; keep the model in sync with that landing.
+          if (hostFocusedRef.current) setContainerFocused(true)
+        }
       },
-      [enter, exit, gateActive, isContainerFocused, isEntered],
+      [
+        enter,
+        exit,
+        focusedAtRef,
+        gateActive,
+        hostFocusedRef,
+        isContainerFocused,
+        isEntered,
+        setContainerFocused,
+      ],
     ),
   )
 
@@ -70,21 +87,20 @@ export const useMiniPillDpadGate = ({
 
   useEffect(() => {
     if (!containerFocusRequest) return
-    requestNativeFocus(hostRef.current)
-  }, [containerFocusRequest])
+    requestNativeFocus(hostNodeRef.current)
+  }, [containerFocusRequest, hostNodeRef])
 
   const getElementTarget = useCallback(
     (index: number): DpadFocusTarget | undefined => {
       if (!gateActive) return undefined
 
-      const leftIndex = Math.max(0, index - 1)
-      const rightIndex = Math.min(elementCount - 1, index + 1)
-
       return {
         focusable: isEntered,
         hasTVPreferredFocus: focusRequest === index,
-        nextFocusLeft: tags.get(leftIndex),
-        nextFocusRight: tags.get(rightIndex),
+        nextFocusDown: tags.get(index),
+        nextFocusLeft: tags.get(Math.max(0, index - 1)),
+        nextFocusRight: tags.get(Math.min(elementCount - 1, index + 1)),
+        nextFocusUp: hostTag,
         onFocus: (event: FocusEvent) => {
           event?.stopPropagation?.()
           trackFocusedOrdinal(index)
@@ -92,20 +108,17 @@ export const useMiniPillDpadGate = ({
         ref: getElementRef(index),
       }
     },
-    [elementCount, focusRequest, gateActive, getElementRef, isEntered, tags, trackFocusedOrdinal],
+    [
+      elementCount,
+      focusRequest,
+      gateActive,
+      getElementRef,
+      hostTag,
+      isEntered,
+      tags,
+      trackFocusedOrdinal,
+    ],
   )
 
-  const hostTarget = gateActive
-    ? {
-        focusable: !isEntered,
-        hasTVPreferredFocus: hasBeenEntered && !isEntered,
-        onBlur: () => setContainerFocused(false),
-        onFocus: () => {
-          if (isEntered) return
-          setContainerFocused(true)
-        },
-      }
-    : undefined
-
-  return { getElementTarget, hostRef, hostTarget }
+  return { getElementTarget, hostRef: registerHostTarget, hostTarget }
 }
