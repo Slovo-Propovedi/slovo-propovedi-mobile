@@ -121,6 +121,22 @@ describe('useMiniPillDpadGate', () => {
     expect(result.current.getElementTarget(0)).toBeUndefined()
   })
 
+  test('never calls findNodeHandle when the host ref attaches on web', async () => {
+    Object.defineProperty(Platform, 'OS', { configurable: true, value: 'web' })
+    mockIsDpadPlatform = false
+    mockFindNodeHandle.mockImplementation(() => {
+      throw new Error('findNodeHandle is not supported on web.')
+    })
+
+    const { result } = await renderGate()
+
+    await act(async () => {
+      result.current.hostRef({ id: 999 } as unknown as ViewInstance)
+    })
+
+    expect(mockFindNodeHandle).not.toHaveBeenCalled()
+  })
+
   test('keeps the pill host as the only entry target before entering', async () => {
     const { result } = await renderGate()
 

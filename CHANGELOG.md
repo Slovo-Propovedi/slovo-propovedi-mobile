@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- On web, the app no longer crashes on load from the TV focus machinery calling `findNodeHandle` on DOM nodes; web keyboard navigation stays unchanged
 - On Android TV and desktop web, focus rings now match the control's shape (rectangle, pill or circle) and wrap outside it, so a ring on the round header back button is no longer clipped by the glass island
 - On Android TV, focusing a playlist hero action now scrolls it out from under the floating tab bar, and focusing the search button returns the page to the top
 - On Android TV, the list focus ring and the list key hint are now anchored to the list container itself inside the scroll content instead of the whole scroll area, on both the playlist and playlist-list pages

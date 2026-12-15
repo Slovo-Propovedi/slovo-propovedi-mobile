@@ -66,9 +66,12 @@ export const useFocusTargetRegistration = (
 
   const attach = useCallback(
     (node: null | ViewInstance) => {
-      onNodeRef.current?.(node)
       detach()
-      if (node === null || !isDpadNavigationPlatform()) return
+      // No native chain off D-pad platforms; web nodes reject findNodeHandle.
+      if (!isDpadNavigationPlatform()) return
+
+      onNodeRef.current?.(node)
+      if (node === null) return
 
       const viewId = findNodeHandle(node)
       if (typeof viewId !== 'number') return
