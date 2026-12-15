@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useState } from 'react'
+import { createContext, useCallback, useContext, useMemo, useState } from 'react'
 import { type LayoutChangeEvent } from 'react-native'
 
 // On-screen bounds of the inner list container (the scrollable list's own
@@ -21,13 +21,15 @@ export const useListFocusViewport = (): ListFocusViewport | null =>
 // Measures the list's own visible viewport (never the scroll content height).
 // Attach `onLayout` to the list inside the container and pass `viewport` to
 // ListFocusContainer; the chip reads it through the container's provider.
-export const useListFocusViewportMeasurement = () => {
-  const [viewport, setViewport] = useState<ListFocusViewport | null>(null)
+// `topInset` trims content rendered above the list's rows (TV list header) when
+// the list cannot scroll before entry, so the ring encloses the rows only.
+export const useListFocusViewportMeasurement = (topInset = 0) => {
+  const [list, setList] = useState<ListFocusViewport | null>(null)
   const onLayout = useCallback((event: LayoutChangeEvent) => {
     const { height, width, x, y } = event.nativeEvent.layout
     if (![height, width, x, y].every(value => Number.isFinite(value))) return
 
-    setViewport(current =>
+    setList(current =>
       current !== null &&
       current.left === x &&
       current.top === y &&
@@ -37,6 +39,18 @@ export const useListFocusViewportMeasurement = () => {
         : { height, left: x, top: y, width },
     )
   }, [])
+  const viewport = useMemo(() => {
+    if (list === null) return null
+    if (!Number.isFinite(topInset)) return list
+    const inset = Math.min(Math.max(topInset, 0), list.height)
+
+    return {
+      height: list.height - inset,
+      left: list.left,
+      top: list.top + inset,
+      width: list.width,
+    }
+  }, [list, topInset])
 
   return { onLayout, viewport }
 }

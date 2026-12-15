@@ -1,8 +1,8 @@
 TV: list focus ring, trap and exit hint
 TV: menu and tab bar focus fixes
 TV: pill focus lands on host; header start focus
-TV: list focus ring and hint anchor to the list container
+TV: list ring and hint exclude TV header
 TV: focused playlist actions scroll above tab bar
-TV: focus rings match control shape and wrap outside it
-TV: pill focus stays on host after held Down
+TV: focus rings draw inside controls, pill shape
+TV: pill stays on host, no Down focus jump
 Web: fixed startup crash from TV focus machinery

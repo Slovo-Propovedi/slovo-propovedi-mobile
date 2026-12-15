@@ -6,11 +6,12 @@ import Animated from 'react-native-reanimated'
 import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
 import { useListFocusRows, useListScrollEnabled } from 'shared/lib/list-focus-rows'
 import { useDpadListFocusBack, useExitListOnBlur } from 'shared/lib/list-navigation'
-import { ListFocusContainer, ListFocusHintChip, useListFocusViewportMeasurement } from 'shared/ui'
+import { ListFocusContainer, ListFocusHintChip } from 'shared/ui'
 import { useCollapsingNavbarDriver } from 'shared/ui/collapsing-navbar-driver'
 import { useScreenChromePadding } from 'shared/ui/layout'
 import { FONT_SIZES, INDENTS, useTheme } from 'shared/ui/theme'
 import { TITLE_TOP_GAP, useCollapsingHeader } from '../lib/useCollapsingHeader'
+import { usePlaylistListViewport } from '../lib/usePlaylistListViewport'
 import { type PlaylistListItemData } from '../model'
 import { PlaylistListItem } from './PlaylistListItem'
 import { PlaylistListSeparator } from './PlaylistListSeparator'
@@ -63,13 +64,13 @@ export const PlaylistList = forwardRef<FlatList<PlaylistListItemData>, PlaylistL
     useDpadListFocusBack(listFocusModel)
     useExitListOnBlur(listFocusModel, isFocused)
     const listScrollEnabled = useListScrollEnabled(listFocusModel)
-    const { onLayout: handleListLayout, viewport: listViewport } = useListFocusViewportMeasurement()
+    const { handleHeaderLayout, onLayout, viewport } = usePlaylistListViewport(headerHeight)
 
     const statusBarStyle: StatusBarStyle = isLight ? 'dark' : 'light'
 
     return (
       <ListFocusContainer
-        viewport={listViewport}
+        viewport={viewport}
         bindings={containerProps}
         style={[styles.container, { backgroundColor: currentTheme.background }]}
       >
@@ -77,9 +78,9 @@ export const PlaylistList = forwardRef<FlatList<PlaylistListItemData>, PlaylistL
         <Animated.FlatList
           ref={setListRef}
           data={playlists}
+          onLayout={onLayout}
           onScroll={scrollHandler}
           scrollEventThrottle={16}
-          onLayout={handleListLayout}
           keyExtractor={item => item.id}
           ListFooterComponent={listFooter}
           scrollEnabled={listScrollEnabled}
@@ -101,13 +102,13 @@ export const PlaylistList = forwardRef<FlatList<PlaylistListItemData>, PlaylistL
             />
           )}
           ListHeaderComponent={
-            <>
+            <View onLayout={handleHeaderLayout}>
               <View onLayout={onTitleLayout} style={styles.titleContainer}>
                 <Text style={[styles.title, { color: currentTheme.text }]}>{title}</Text>
               </View>
               {/* Full-bleed rule between the content title and the first card. */}
               <View style={[styles.topHairline, { borderTopColor: currentTheme.surface }]} />
-            </>
+            </View>
           }
         />
         <ListFocusHintChip model={listFocusModel} topInset={topChromeHeight + INDENTS.low} />

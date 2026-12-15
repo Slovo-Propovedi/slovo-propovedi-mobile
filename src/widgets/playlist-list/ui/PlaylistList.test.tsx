@@ -225,10 +225,25 @@ describe('<PlaylistList>', () => {
       const list = container.queryAll(
         node => node.props?.contentContainerStyle != null && node.props?.data != null,
       )[0]
+      // The scrolling header (title + hairline) is not part of the list: its
+      // measured height shifts the ring below the header instead of enclosing it.
+      const title = container.queryAll(node => node.props?.children === TITLE)[0]
+      let measuredHeader: typeof title | undefined = title
+      while (measuredHeader) {
+        if (
+          typeof measuredHeader.props?.onLayout === 'function' &&
+          StyleSheet.flatten(measuredHeader.props?.style) == null
+        )
+          break
+
+        measuredHeader = measuredHeader.parent ?? undefined
+      }
+      if (!measuredHeader) throw new Error('expected the measured header wrapper')
 
       await act(async () => {
+        measuredHeader.props.onLayout({ nativeEvent: { layout: { height: 44 } } })
         list.props.onLayout({
-          nativeEvent: { layout: { height: 320, width: 600, x: 8, y: 120 } },
+          nativeEvent: { layout: { height: 620, width: 600, x: 8, y: 120 } },
         })
       })
 
@@ -239,10 +254,13 @@ describe('<PlaylistList>', () => {
         focusContainer.props.onFocus()
       })
 
+      // Header reserve = native header (100) + TITLE_TOP_GAP (80) + header (44).
+      const listTop = 120 + 100 + 80 + 44
+      const listHeight = 620 - (100 + 80 + 44)
       const ring = StyleSheet.flatten(
         container.queryAll(node => node.props.testID === FOCUS_RING_TEST_ID)[0].props.style,
       )
-      expect(ring).toMatchObject({ height: 320, left: 8, top: 120, width: 600 })
+      expect(ring).toMatchObject({ height: listHeight, left: 8, top: listTop, width: 600 })
 
       const findChipLayer = () =>
         StyleSheet.flatten(
@@ -252,7 +270,7 @@ describe('<PlaylistList>', () => {
             return style?.position === 'absolute' && style?.zIndex === 2
           })[0].props.style,
         )
-      const chipTop = 120 + TOP_CHROME + INDENTS.low
+      const chipTop = listTop + TOP_CHROME + INDENTS.low
       expect(findChipLayer()).toMatchObject({ left: 8, top: chipTop, width: 600 })
 
       await fireEvent(focusContainer, 'pressIn')
