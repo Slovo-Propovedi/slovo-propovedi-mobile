@@ -6,6 +6,7 @@ import { pressGestureGrant, pressGestureTerminate } from '../../lib/testing'
 import { PRESS_HAPTIC_CANCEL_DRIFT_PX, PRESS_HAPTIC_DELAY_MS } from '../../lib/usePressHaptic'
 import { renderWithProviders } from '../../mocks/renderWithProviders'
 import { FOCUS_RING_TEST_ID } from '../focus-ring/FocusRing'
+import { RADIUSES } from '../theme/themed'
 import { PressableButton } from './PressableButton'
 
 const BUTTON_LABEL = 'test-button'
@@ -337,7 +338,11 @@ describe('<PressableButton>', () => {
       expect(button.children.at(-1)).toBe(ring)
       expect(StyleSheet.flatten(ring.props.style)).toMatchObject({
         borderWidth: 2,
+        bottom: -2,
+        left: -2,
         position: 'absolute',
+        right: -2,
+        top: -2,
         zIndex: 1,
       })
 
@@ -363,6 +368,22 @@ describe('<PressableButton>', () => {
       await rerender(<PressableButton disabled accessibilityLabel={BUTTON_LABEL} />)
 
       expect(screen.queryByTestId(FOCUS_RING_TEST_ID)).toBeNull()
+    })
+
+    test('uses half the shorter side as the radius of a circular button', async () => {
+      jest.replaceProperty(Platform, 'OS', 'android')
+      await renderWithProviders(
+        <PressableButton
+          accessibilityLabel={BUTTON_LABEL}
+          style={{ borderRadius: RADIUSES.round, height: 48, width: 48 }}
+        />,
+      )
+
+      await fireEvent(screen.getByRole('button', { name: BUTTON_LABEL }), 'focus')
+
+      expect(StyleSheet.flatten(screen.getByTestId(FOCUS_RING_TEST_ID).props.style)).toMatchObject({
+        borderRadius: 24,
+      })
     })
 
     test('follows the border radius declared by a static style', async () => {

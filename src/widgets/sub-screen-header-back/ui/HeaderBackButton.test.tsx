@@ -1,6 +1,8 @@
-import { fireEvent } from '@testing-library/react-native'
+import { fireEvent, screen } from '@testing-library/react-native'
 import { router } from 'expo-router'
+import { Platform, StyleSheet } from 'react-native'
 import { renderWithProviders } from 'shared/mocks'
+import { FOCUS_RING_TEST_ID } from 'shared/ui'
 import { HeaderBackButton } from './HeaderBackButton'
 
 jest.mock('expo-router', () => ({
@@ -106,5 +108,30 @@ describe('<HeaderBackButton>', () => {
     await renderWithProviders(<HeaderBackButton tintColor='#f16031' />)
 
     expect(mockIoniconsSpy).toHaveBeenCalledWith(expect.objectContaining({ color: '#f16031' }))
+  })
+
+  test('draws a full circle ring outside the round button when focused', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android')
+    try {
+      const { getByRole } = await renderWithProviders(<HeaderBackButton />)
+      const button = getByRole('button', { name: 'Назад' })
+
+      await fireEvent(button, 'focus')
+
+      const ring = screen.getByTestId(FOCUS_RING_TEST_ID)
+      // Last child, own stacking layer and negative insets: the ring sits
+      // around the 48dp circle instead of under its glass and chevron.
+      expect(button.children.at(-1)).toBe(ring)
+      expect(StyleSheet.flatten(ring.props.style)).toMatchObject({
+        borderRadius: 24,
+        bottom: -2,
+        left: -2,
+        right: -2,
+        top: -2,
+        zIndex: 1,
+      })
+    } finally {
+      jest.restoreAllMocks()
+    }
   })
 })

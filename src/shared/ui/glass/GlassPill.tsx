@@ -24,8 +24,9 @@ export type GlassPillShape = 'capsule' | 'circle'
  * Both shapes use the full-round token: the platform clamps it to half the
  * shorter side, so a square host reads as a strict circle and a wider one as a
  * capsule. The shapes only own what actually differs by geometry — a circle
- * centres and clips its single control, a capsule leaves layout (a row, its
- * padding, an overflowing dropdown) to the consumer.
+ * centres its single control, a capsule leaves layout (a row, its padding, an
+ * overflowing dropdown) to the consumer. The glass surface clips its own
+ * layers, so the host never clips children: a focus ring can wrap outside it.
  *
  * `blurTarget` keeps the per-surface rule from `docs/features/theme.md`:
  * omit it for surfaces OUTSIDE the page's Android blur target (header islands
@@ -73,7 +74,6 @@ const styles = StyleSheet.create({
   circle: {
     alignItems: 'center',
     justifyContent: 'center',
-    overflow: 'hidden',
   },
   host: {
     borderRadius: RADIUSES.round,

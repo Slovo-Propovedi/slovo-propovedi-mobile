@@ -43,7 +43,7 @@ describe('<GlassPill>', () => {
     )
   })
 
-  test('circle: full-round host that centres and clips its single control', async () => {
+  test('circle: full-round host that centres its control without clipping its ring', async () => {
     const { getByTestId } = await render(
       <GlassPill isLight testID='pill' shape='circle'>
         <Text>content</Text>
@@ -54,8 +54,8 @@ describe('<GlassPill>', () => {
       alignItems: 'center',
       borderRadius: RADIUSES.round,
       justifyContent: 'center',
-      overflow: 'hidden',
     })
+    expect(StyleSheet.flatten(getByTestId('pill').props.style).overflow).toBeUndefined()
     expect(mockGlassSurface).toHaveBeenCalledWith(
       expect.objectContaining({ isLight: true, radius: RADIUSES.round }),
     )

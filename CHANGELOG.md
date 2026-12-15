@@ -14,10 +14,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- On Android TV and desktop web, focus rings now match the control's shape (rectangle, pill or circle) and wrap outside it, so a ring on the round header back button is no longer clipped by the glass island
 - On Android TV, focusing a playlist hero action now scrolls it out from under the floating tab bar, and focusing the search button returns the page to the top
 - On Android TV, the list focus ring and the list key hint are now anchored to the list container itself inside the scroll content instead of the whole scroll area, on both the playlist and playlist-list pages
 - On Android TV, the remote MENU key now opens the playlist menu and the focused sermon menu again: stale claims from hidden screens no longer win over the active page's menu, and equal-priority claims resolve to the latest one
 - On Android TV, focus landing on the collapsed mini player now highlights the host without sinking into its controls, and exiting the pill returns to the host in one hop
+- On Android TV, holding Down while focus lands on the collapsed mini player no longer sinks into its controls: the landing key release is consumed once regardless of how long the key is held, while OK or a later Down still opens the controls
 - On Android TV, the focused tab bar item keeps readable text and a clear pill-shaped focus ring instead of dimming on focus
 - On Android TV, the launch focus now lands on the first slider header; Android phones and tablets no longer auto-focus the slider header
 - On Android TV, after Back exits the sermon list, D-pad arrows navigate the page again instead of playing a key sound without moving focus

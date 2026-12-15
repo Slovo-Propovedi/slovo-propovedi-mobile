@@ -3,7 +3,7 @@ import { type Href, router } from 'expo-router'
 import { type ColorValue, StyleSheet } from 'react-native'
 import { useHeaderFocusEscape, usePageDownFocusTarget } from 'shared/lib/list-navigation'
 import { IconButton } from 'shared/ui/icon-button'
-import { resolveColor } from 'shared/ui/theme'
+import { RADIUSES, resolveColor } from 'shared/ui/theme'
 
 // A reloaded web page has no navigation history, so react-navigation's own
 // back button never appears. This one always works, falling back to
@@ -56,6 +56,7 @@ export const HeaderBackButton = ({
 const styles = StyleSheet.create({
   container: {
     alignItems: 'center',
+    borderRadius: RADIUSES.round,
     flexDirection: 'row',
     height: 48,
     justifyContent: 'center',

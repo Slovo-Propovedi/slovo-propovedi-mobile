@@ -3,3 +3,5 @@ TV: menu and tab bar focus fixes
 TV: pill focus lands on host; header start focus
 TV: list focus ring and hint anchor to the list container
 TV: focused playlist actions scroll above tab bar
+TV: focus rings match control shape and wrap outside it
+TV: pill focus stays on host after held Down
