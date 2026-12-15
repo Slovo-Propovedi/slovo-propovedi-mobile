@@ -1,4 +1,4 @@
-import { type LayoutChangeEvent } from 'react-native'
+import { type FocusEvent, type LayoutChangeEvent } from 'react-native'
 import { type SharedValue } from 'react-native-reanimated'
 import { type ThemeColors } from 'shared/ui/theme'
 import { type TrackToCache } from '../lib/PlaylistOfflineService'
@@ -26,6 +26,7 @@ import { PlaylistPullBlock } from './PlaylistPullBlock'
  * @param props.imageHeight - Original cover height; decodes the placeholder at the source aspect.
  * @param props.imageWidth - Original cover width; decodes the placeholder at the source aspect.
  * @param props.isPlayAllDisabled - Whether there is no playable target.
+ * @param props.onActionFocus - Reports a focused hero action for chrome scroll.
  * @param props.onLayout - Measures the whole header for scroll-to-list.
  * @param props.onPressPlayAll - Starts the smart play-all target.
  * @param props.onScrollToList - Scrolls the list past this header.
@@ -46,6 +47,7 @@ export const PlaylistScreenHeader = ({
   imageHeight,
   imageWidth,
   isPlayAllDisabled,
+  onActionFocus,
   onLayout,
   onPressPlayAll,
   onScrollToList,
@@ -68,6 +70,7 @@ export const PlaylistScreenHeader = ({
   /** Original cover width; decodes the placeholder at the source aspect. */
   imageWidth?: null | number
   isPlayAllDisabled: boolean
+  onActionFocus?: (event: FocusEvent) => void
   onLayout: (event: LayoutChangeEvent) => void
   onPressPlayAll: () => void
   onScrollToList: () => void
@@ -99,6 +102,7 @@ export const PlaylistScreenHeader = ({
           tracksData={tracksData}
           cacheStatus={cacheStatus}
           playlistTitle={playlistTitle}
+          onActionFocus={onActionFocus}
           onPressPlayAll={onPressPlayAll}
           onScrollToList={onScrollToList}
           isPlayAllDisabled={isPlayAllDisabled}

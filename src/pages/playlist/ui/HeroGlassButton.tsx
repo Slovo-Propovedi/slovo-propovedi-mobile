@@ -1,5 +1,5 @@
 import { forwardRef, type ReactNode } from 'react'
-import { StyleSheet, type ViewInstance } from 'react-native'
+import { type FocusEvent, StyleSheet, type ViewInstance } from 'react-native'
 import { GlassPill } from 'shared/ui'
 import { PressableButton } from 'shared/ui/pressable-button'
 import { PLAY_PILL_HEIGHT } from './PlaylistHeroControls.styles'
@@ -19,6 +19,7 @@ import { PLAY_PILL_HEIGHT } from './PlaylistHeroControls.styles'
  * @param props.isLight - Active theme, selecting the shared glass fill and rim.
  * @param props.nextFocusDown - Native view id Down should focus, when wired to a list target.
  * @param props.nextFocusUp - Native view id Up should focus, when wired to the header.
+ * @param props.onFocus - Reports the focused button so the page can scroll it into view.
  * @param props.onPress - Press handler.
  */
 export const HeroGlassButton = forwardRef<
@@ -30,15 +31,26 @@ export const HeroGlassButton = forwardRef<
     isLight: boolean
     nextFocusDown?: number
     nextFocusUp?: number
+    onFocus?: (event: FocusEvent) => void
     onPress?: () => void
   }
 >(
   (
-    { accessibilityLabel, children, disabled, isLight, nextFocusDown, nextFocusUp, onPress },
+    {
+      accessibilityLabel,
+      children,
+      disabled,
+      isLight,
+      nextFocusDown,
+      nextFocusUp,
+      onFocus,
+      onPress,
+    },
     ref,
   ) => (
     <PressableButton
       ref={ref}
+      onFocus={onFocus}
       onPress={onPress}
       disabled={disabled}
       style={styles.button}

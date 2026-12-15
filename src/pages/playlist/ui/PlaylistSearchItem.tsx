@@ -37,6 +37,7 @@ import { PlaylistSearchPill } from './PlaylistSearchPill'
  * @param root0.onCloseSearch - Collapses the field and resets its query
  *   (Escape, hardware Back).
  * @param root0.onOpenSearch - Reveals the field imperatively.
+ * @param root0.onSearchFocus - Reports search button focus for page-top scroll.
  * @param root0.revealHeight - Rendered pill height; 0 hidden, animated to full.
  * @param root0.scrollY - List scroll offset used to compensate the pinned pill.
  */
@@ -47,6 +48,7 @@ export const PlaylistSearchItem = ({
   isVisible,
   onCloseSearch,
   onOpenSearch,
+  onSearchFocus,
   revealHeight,
   scrollY,
 }: {
@@ -56,6 +58,7 @@ export const PlaylistSearchItem = ({
   isVisible: boolean
   onCloseSearch: () => void
   onOpenSearch: () => void
+  onSearchFocus?: () => void
   revealHeight: SharedValue<number>
   scrollY: SharedValue<number>
 }) => {
@@ -88,6 +91,7 @@ export const PlaylistSearchItem = ({
         <PlaylistSearchOpenButton
           isVisible={isVisible}
           headerHeight={headerHeight}
+          onSearchFocus={onSearchFocus}
           onOpenSearch={handleOpenSearch}
         />
       )}

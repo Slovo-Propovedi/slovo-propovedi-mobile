@@ -1,12 +1,10 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons'
-import { useWindowDimensions, View } from 'react-native'
-import { OnboardingTarget } from 'features/onboarding'
+import { type FocusEvent, useWindowDimensions, View } from 'react-native'
 import { BRAND_COLOR } from 'shared/brand'
 import { useFocusTargetRegistration, useHeaderFocusEscapeTargets } from 'shared/lib/list-navigation'
 import { useListFocusTargetId } from 'shared/ui'
 import { resolveViewportSize, useNativeWindowFrame } from 'shared/ui/layout'
 import { type ThemeColors, useTheme } from 'shared/ui/theme'
-import { TouchableButton } from 'shared/ui/touchable-button'
 import { isBrandColor } from '../lib/paletteColors'
 import { type TrackToCache } from '../lib/PlaylistOfflineService'
 import { type ArtworkPaletteResult } from '../lib/useArtworkPalette'
@@ -15,13 +13,12 @@ import { usePlaylistOfflineMenu } from '../lib/usePlaylistOfflineMenu'
 import { HeroGlassButton } from './HeroGlassButton'
 import { heroControlsStyles as styles } from './PlaylistHeroControls.styles'
 import { PlaylistHeroOfflineButton } from './PlaylistHeroOfflineButton'
+import { PlaylistHeroPlayButton } from './PlaylistHeroPlayButton'
 import { HEADER_ICON_SIZE } from './styles'
 
 // Side circles reuse the header island glyph size so both read as one icon system.
 const ICON_SIZE = HEADER_ICON_SIZE
-const PLAY_ICON_SIZE = 32
 const PLAY_PILL_WIDTH_RATIO = 0.4
-const PLAY_LABEL = 'Слушать плейлист'
 const SCROLL_LABEL = 'Показать список проповедей'
 
 /**
@@ -33,6 +30,7 @@ const SCROLL_LABEL = 'Показать список проповедей'
  * @param props - Palette, theme, playlist cache source and screen handlers.
  * @param props.cacheStatus - Shared cache-status snapshot for the hero tracks.
  * @param props.isPlayAllDisabled - Whether the playlist has no playable target.
+ * @param props.onActionFocus - Reports a focused action button for chrome scroll.
  * @param props.onPressPlayAll - Starts the smart play-all target.
  * @param props.onScrollToList - Scrolls the list past the hero header.
  * @param props.palette - Resolved artwork palette for contrast colors.
@@ -43,6 +41,7 @@ const SCROLL_LABEL = 'Показать список проповедей'
 export const PlaylistHeroControls = ({
   cacheStatus,
   isPlayAllDisabled,
+  onActionFocus,
   onPressPlayAll,
   onScrollToList,
   palette,
@@ -52,6 +51,7 @@ export const PlaylistHeroControls = ({
 }: {
   cacheStatus: PlaylistCacheStatus
   isPlayAllDisabled: boolean
+  onActionFocus?: (event: FocusEvent) => void
   onPressPlayAll: () => void
   onScrollToList: () => void
   palette: ArtworkPaletteResult
@@ -88,6 +88,7 @@ export const PlaylistHeroControls = ({
     <View style={styles.row}>
       <PlaylistHeroOfflineButton
         isLight={glassIsLight}
+        onFocus={onActionFocus}
         iconColor={glassIconColor}
         isCaching={offline.isCaching}
         allCached={offline.allCached}
@@ -97,24 +98,19 @@ export const PlaylistHeroControls = ({
         onPressAdd={offline.handleAddAllToOfflineConfirm}
         isDisabled={offline.allCached || isAddAllDisabled}
       />
-      <OnboardingTarget id='playlist.playback'>
-        <TouchableButton
-          onPress={onPressPlayAll}
-          disabled={isPlayAllDisabled}
-          nextFocusUp={headerTargets.up}
-          accessibilityLabel={PLAY_LABEL}
-          nextFocusDown={listFocusTargetId}
-          style={[
-            styles.playPill,
-            { backgroundColor: pillBackground, width: viewportWidth * PLAY_PILL_WIDTH_RATIO },
-            isPlayAllDisabled && styles.playPillDisabled,
-          ]}
-        >
-          <MaterialCommunityIcons name='play' size={PLAY_ICON_SIZE} color={pillIconColor} />
-        </TouchableButton>
-      </OnboardingTarget>
+      <PlaylistHeroPlayButton
+        onFocus={onActionFocus}
+        onPress={onPressPlayAll}
+        iconColor={pillIconColor}
+        isDisabled={isPlayAllDisabled}
+        nextFocusUp={headerTargets.up}
+        backgroundColor={pillBackground}
+        nextFocusDown={listFocusTargetId}
+        width={viewportWidth * PLAY_PILL_WIDTH_RATIO}
+      />
       <HeroGlassButton
         isLight={glassIsLight}
+        onFocus={onActionFocus}
         onPress={onScrollToList}
         ref={registerActionTarget}
         nextFocusUp={headerTargets.up}

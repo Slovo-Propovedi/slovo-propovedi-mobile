@@ -28,15 +28,18 @@ const FOCUS_RING_WIDTH = 2
  * @param root0.headerHeight - Native header height the slot starts below.
  * @param root0.isVisible - Whether the pill is revealed; the button then yields the tab stop.
  * @param root0.onOpenSearch - Reveals the pill and moves the caret into it.
+ * @param root0.onSearchFocus - Reports focus so the page can scroll the search slot to the top.
  */
 export const PlaylistSearchOpenButton = ({
   headerHeight,
   isVisible,
   onOpenSearch,
+  onSearchFocus,
 }: {
   headerHeight: number
   isVisible: boolean
   onOpenSearch: () => void
+  onSearchFocus?: () => void
 }) => {
   const { currentTheme } = useTheme()
   const [isFocused, setIsFocused] = useState(false)
@@ -72,6 +75,7 @@ export const PlaylistSearchOpenButton = ({
       onFocus={() => {
         setIsFocused(true)
         setClaimsInitialFocus(false)
+        onSearchFocus?.()
       }}
       style={[
         styles.button,

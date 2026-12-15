@@ -1,4 +1,5 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons'
+import { type FocusEvent } from 'react-native'
 import { HeroGlassButton } from './HeroGlassButton'
 import { HEADER_ICON_SIZE } from './styles'
 
@@ -20,6 +21,7 @@ const CACHED_LABEL = 'Все проповеди в офлайне'
  * @param props.isLight - Active theme, selecting the shared glass fill and rim.
  * @param props.nextFocusDown - Native view id Down should focus.
  * @param props.nextFocusUp - Native view id Up should focus.
+ * @param props.onFocus - Reports the focused button so the page can scroll it into view.
  * @param props.onPressAdd - Starts caching every sermon.
  * @param props.onPressStop - Stops the active cache run.
  */
@@ -31,6 +33,7 @@ export const PlaylistHeroOfflineButton = ({
   isLight,
   nextFocusDown,
   nextFocusUp,
+  onFocus,
   onPressAdd,
   onPressStop,
 }: {
@@ -41,6 +44,7 @@ export const PlaylistHeroOfflineButton = ({
   isLight: boolean
   nextFocusDown?: number
   nextFocusUp?: number
+  onFocus?: (event: FocusEvent) => void
   onPressAdd: () => void
   onPressStop: () => void
 }) => {
@@ -48,6 +52,7 @@ export const PlaylistHeroOfflineButton = ({
     return (
       <HeroGlassButton
         isLight={isLight}
+        onFocus={onFocus}
         onPress={onPressStop}
         nextFocusUp={nextFocusUp}
         nextFocusDown={nextFocusDown}
@@ -60,6 +65,7 @@ export const PlaylistHeroOfflineButton = ({
   return (
     <HeroGlassButton
       isLight={isLight}
+      onFocus={onFocus}
       onPress={onPressAdd}
       disabled={isDisabled}
       nextFocusUp={nextFocusUp}

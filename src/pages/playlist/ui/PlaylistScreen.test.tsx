@@ -1,7 +1,7 @@
 import { createCtx } from '@reatom/framework'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { type ComponentType } from 'react'
-import { FlatList as RNFlatList, StyleSheet } from 'react-native'
+import { FlatList as RNFlatList, StyleSheet, UIManager } from 'react-native'
 import { useTourActionRegistrar } from 'features/onboarding'
 import {
   FAVORITES_PLAYLIST,
@@ -401,7 +401,14 @@ const NOT_FOUND_TEXT = 'Плейлист не найден'
 const EMPTY_TEXT = 'Этот плейлист пустой'
 const PLAY_PILL_LABEL = 'Слушать плейлист'
 const SCROLL_TO_LIST_LABEL = 'Показать список проповедей'
+const OPEN_SEARCH_LABEL = 'Открыть поиск'
 const SHOW_DESCRIPTION_LABEL = 'Показать описание полностью'
+const INNER_VIEW_TAG = 555
+const NATIVE_HEADER_HEIGHT = 100
+const TAB_BAR_ANCHOR = NATIVE_HEADER_HEIGHT + PLAYLIST_CONTENT_GAP
+const ACTION_BUTTON_CONTENT_Y = 800
+const HIDDEN_BUTTON_WINDOW_Y = 40
+const VISIBLE_BUTTON_WINDOW_Y = TAB_BAR_ANCHOR + 100
 const PALETTE_BACKGROUND = '#123456'
 const PALETTE_SEPARATOR = 'rgba(255, 255, 255, 0.2)'
 const ADD_ALL_TO_OFFLINE_TEXT = 'Добавить все в офлайн'
@@ -470,6 +477,21 @@ const renderHeaderMenu = async (ctx: ReturnType<typeof createCtx>) => {
 const renderBackIsland = async (ctx: ReturnType<typeof createCtx>) => {
   const HeaderLeft = getHeaderSlot('headerLeft')
   return renderWithProviders(<HeaderLeft />, { ctx })
+}
+
+type MeasureCallback = (x: number, y: number, width: number, height: number) => void
+
+const installMeasureMocks = ({ contentY, windowY }: { contentY: number; windowY: number }) => {
+  Object.assign(UIManager, {
+    measureInWindow: jest.fn((_handle: number, callback: MeasureCallback) => {
+      callback(0, windowY, 60, 60)
+    }),
+    measureLayout: jest.fn(
+      (_handle: number, _relative: number, _onFail: () => void, onSuccess: MeasureCallback) => {
+        onSuccess(0, contentY, 60, 60)
+      },
+    ),
+  })
 }
 
 /* ── Tests ─────────────────────────────────────────────────────────── */
@@ -767,6 +789,89 @@ describe('<PlaylistScreen>', () => {
         animated: true,
         offset: 640 - (100 + PLAYLIST_CONTENT_GAP),
       })
+    } finally {
+      scrollToOffset.mockRestore()
+    }
+  })
+
+  test('focus on a hero action scrolls it above the tab bar', async () => {
+    const ctx = createCtx()
+    dynamicSectionsAtom(ctx, [makeSection()])
+    const scrollToOffset = jest
+      .spyOn(RNFlatList.prototype, 'scrollToOffset')
+      .mockImplementation(() => {})
+    const getScrollResponder = jest
+      .spyOn(RNFlatList.prototype, 'getScrollResponder')
+      .mockImplementation((() => ({ getInnerViewNode: () => INNER_VIEW_TAG })) as never)
+    installMeasureMocks({
+      contentY: ACTION_BUTTON_CONTENT_Y,
+      windowY: HIDDEN_BUTTON_WINDOW_Y,
+    })
+
+    try {
+      const { getByLabelText } = await renderScreen(ctx)
+
+      await act(async () => {
+        fireEvent(getByLabelText(SCROLL_TO_LIST_LABEL), 'focus', { target: 42 })
+      })
+
+      expect(scrollToOffset).toHaveBeenCalledWith({
+        animated: true,
+        offset: ACTION_BUTTON_CONTENT_Y - TAB_BAR_ANCHOR,
+      })
+    } finally {
+      delete (UIManager as { measureInWindow?: unknown }).measureInWindow
+      delete (UIManager as { measureLayout?: unknown }).measureLayout
+      getScrollResponder.mockRestore()
+      scrollToOffset.mockRestore()
+    }
+  })
+
+  test('focus on a hero action already clear of the tab bar does not scroll', async () => {
+    const ctx = createCtx()
+    dynamicSectionsAtom(ctx, [makeSection()])
+    const scrollToOffset = jest
+      .spyOn(RNFlatList.prototype, 'scrollToOffset')
+      .mockImplementation(() => {})
+    const getScrollResponder = jest
+      .spyOn(RNFlatList.prototype, 'getScrollResponder')
+      .mockImplementation((() => ({ getInnerViewNode: () => INNER_VIEW_TAG })) as never)
+    installMeasureMocks({
+      contentY: ACTION_BUTTON_CONTENT_Y,
+      windowY: VISIBLE_BUTTON_WINDOW_Y,
+    })
+
+    try {
+      const { getByLabelText } = await renderScreen(ctx)
+
+      await act(async () => {
+        fireEvent(getByLabelText(PLAY_PILL_LABEL), 'focus', { target: 43 })
+      })
+
+      expect(scrollToOffset).not.toHaveBeenCalled()
+    } finally {
+      delete (UIManager as { measureInWindow?: unknown }).measureInWindow
+      delete (UIManager as { measureLayout?: unknown }).measureLayout
+      getScrollResponder.mockRestore()
+      scrollToOffset.mockRestore()
+    }
+  })
+
+  test('focus on the search button scrolls the page to the top', async () => {
+    const ctx = createCtx()
+    dynamicSectionsAtom(ctx, [makeSection()])
+    const scrollToOffset = jest
+      .spyOn(RNFlatList.prototype, 'scrollToOffset')
+      .mockImplementation(() => {})
+
+    try {
+      const { getByLabelText } = await renderScreen(ctx)
+
+      await act(async () => {
+        fireEvent(getByLabelText(OPEN_SEARCH_LABEL), 'focus')
+      })
+
+      expect(scrollToOffset).toHaveBeenCalledWith({ animated: true, offset: 0 })
     } finally {
       scrollToOffset.mockRestore()
     }

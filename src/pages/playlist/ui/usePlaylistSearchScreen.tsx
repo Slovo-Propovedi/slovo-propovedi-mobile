@@ -1,8 +1,6 @@
 import { useAction } from '@reatom/npm-react'
 import { useHeaderHeight } from 'expo-router/react-navigation'
-import { type ReactElement, useEffect, useMemo } from 'react'
-import { type GestureType } from 'react-native-gesture-handler'
-import { type SharedValue, type useAnimatedScrollHandler } from 'react-native-reanimated'
+import { useEffect, useMemo } from 'react'
 import { FAVORITES_PLAYLIST, type PlaylistData } from 'entities/playlist'
 import { type SermonData } from 'entities/sermon'
 import { getSearchPillOccupiedHeight } from '../lib/searchPillStretch'
@@ -11,28 +9,11 @@ import { usePlaylistSearchBack } from '../lib/usePlaylistSearchBack'
 import { usePlaylistSearchFilter } from '../lib/usePlaylistSearchFilter'
 import { setPlaylistSearchFieldFocused } from '../model'
 import { PlaylistSearchItem } from './PlaylistSearchItem'
-import { buildTracksListData, type TracksListData } from './usePlaylistNavigationOptions'
+import { buildTracksListData } from './usePlaylistNavigationOptions'
+import { type PlaylistSearchScreenState } from './usePlaylistSearchScreen.types'
 
 const NOTHING_FOUND_MESSAGE = 'Ничего не найдено'
 const FAVORITES_EMPTY_MESSAGE = 'В избранном пока пусто'
-
-export interface PlaylistSearchScreenState {
-  /** Full playlist rows: what the hero's offline button and menus cache. */
-  allTracksData: TracksListData
-  /** Downward header translation driven by the pull gesture. */
-  contentPull: SharedValue<number>
-  emptyMessage?: string
-  headerImageHeight: number
-  /** Pan over the scrolling list that starts the pull-to-reveal at the top. */
-  pullGesture: GestureType
-  /** Cropped cover top reserve: the full pill occupied height. */
-  reserveHeight: number
-  scrollHandler: ReturnType<typeof useAnimatedScrollHandler>
-  /** In-flow pill, rendered above the hero inside the list header. */
-  searchItem: ReactElement
-  /** Rows the track list shows: filtered by the pill's query. */
-  tracksListData: TracksListData
-}
 
 /**
  * Page-level search composition: owns the debounced filter, the filtered rows
@@ -42,6 +23,7 @@ export interface PlaylistSearchScreenState {
  * @param artwork - Playlist artwork URI, used as the row artwork fallback.
  * @param playlistCover - Playlist cover, the fallback row placeholder source.
  * @param playlistId - Playlist id, selecting the empty-state message.
+ * @param onSearchFocus - Reports search button focus for page-top scroll.
  * @returns Track rows, header measurements, the empty message and the pill item.
  */
 export const usePlaylistSearchScreen = (
@@ -49,6 +31,7 @@ export const usePlaylistSearchScreen = (
   artwork: null | string,
   playlistCover: null | PlaylistData['cover'] | undefined,
   playlistId: string,
+  onSearchFocus?: () => void,
 ): PlaylistSearchScreenState => {
   const { filteredSermons, isFilterActive, isQueryEmpty } = usePlaylistSearchFilter(sermons)
   // The list content starts under the transparent native header (the islands'
@@ -112,6 +95,7 @@ export const usePlaylistSearchScreen = (
       isVisible={isSearchVisible}
       onCloseSearch={closeSearch}
       revealHeight={revealHeight}
+      onSearchFocus={onSearchFocus}
       isSearchAvailable={sermons.length > 0}
     />
   )

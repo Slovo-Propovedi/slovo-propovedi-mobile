@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- On Android TV, focusing a playlist hero action now scrolls it out from under the floating tab bar, and focusing the search button returns the page to the top
 - On Android TV, the list focus ring and the list key hint are now anchored to the list container itself inside the scroll content instead of the whole scroll area, on both the playlist and playlist-list pages
 - On Android TV, the remote MENU key now opens the playlist menu and the focused sermon menu again: stale claims from hidden screens no longer win over the active page's menu, and equal-priority claims resolve to the latest one
 - On Android TV, focus landing on the collapsed mini player now highlights the host without sinking into its controls, and exiting the pill returns to the host in one hop

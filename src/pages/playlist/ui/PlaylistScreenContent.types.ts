@@ -2,6 +2,7 @@ import { type StatusBarStyle } from 'expo-status-bar'
 import { type ReactNode, type RefObject } from 'react'
 import {
   type FlatList,
+  type FocusEvent,
   type LayoutChangeEvent,
   type ListRenderItem,
   type StyleProp,
@@ -11,7 +12,7 @@ import { type ThemeColors } from 'shared/ui/theme'
 import { type ArtworkPaletteResult } from '../lib/useArtworkPalette'
 import { type PlaylistCacheStatus } from '../lib/usePlaylistCacheStatus'
 import { type TracksListData } from './usePlaylistNavigationOptions'
-import { type PlaylistSearchScreenState } from './usePlaylistSearchScreen'
+import { type PlaylistSearchScreenState } from './usePlaylistSearchScreen.types'
 
 export interface PlaylistScreenContentProps {
   artwork: null | string | undefined
@@ -25,6 +26,7 @@ export interface PlaylistScreenContentProps {
   listRef: RefObject<FlatList<TracksListData[number]> | null>
   listStyle: StyleProp<ViewStyle>
   modal: ReactNode
+  onActionFocus?: (event: FocusEvent) => void
   onContainerFocus?: () => void
   onHeaderLayout: (event: LayoutChangeEvent) => void
   onPressPlayAll: () => void

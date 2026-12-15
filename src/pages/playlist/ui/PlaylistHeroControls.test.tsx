@@ -1,6 +1,6 @@
 import { fireEvent } from '@testing-library/react-native'
 import { type ReactNode } from 'react'
-import { Text as MockText } from 'react-native'
+import { type FocusEvent, Text as MockText } from 'react-native'
 import { BRAND_COLOR } from 'shared/brand'
 import { renderWithProviders } from 'shared/mocks'
 import { DarkTheme, LightTheme, type ThemeColors } from 'shared/ui/theme'
@@ -111,6 +111,7 @@ const BRAND_PALETTE = {
 const renderControls = async (
   overrides: {
     isPlayAllDisabled?: boolean
+    onActionFocus?: (event: FocusEvent) => void
     palette?: ArtworkPaletteResult
     theme?: ThemeColors
   } = {},
@@ -127,6 +128,7 @@ const renderControls = async (
       onScrollToList={onScrollToList}
       theme={overrides.theme ?? DarkTheme}
       palette={overrides.palette ?? PALETTE}
+      onActionFocus={overrides.onActionFocus}
       isPlayAllDisabled={overrides.isPlayAllDisabled ?? false}
     />,
   )
@@ -356,5 +358,24 @@ describe('<PlaylistHeroControls>', () => {
     expect(getByLabelText(ADD_ALL_OFFLINE_LABEL).props.nextFocusDown).toBeUndefined()
     expect(getByLabelText(LISTEN_PLAYLIST_LABEL).props.nextFocusDown).toBeUndefined()
     expect(getByLabelText(SCROLL_TO_LIST_LABEL).props.nextFocusDown).toBeUndefined()
+  })
+
+  test('reports focus on every hero action so the page can scroll it into view', async () => {
+    const onActionFocus = jest.fn()
+    const { getByLabelText } = await renderControls({ onActionFocus })
+    const buttons = [
+      getByLabelText(ADD_ALL_OFFLINE_LABEL),
+      getByLabelText(LISTEN_PLAYLIST_LABEL),
+      getByLabelText(SCROLL_TO_LIST_LABEL),
+    ]
+
+    await fireEvent(buttons[0], 'focus', { target: 1 })
+    await fireEvent(buttons[1], 'focus', { target: 2 })
+    await fireEvent(buttons[2], 'focus', { target: 3 })
+
+    expect(onActionFocus).toHaveBeenCalledTimes(3)
+    expect(onActionFocus.mock.calls.map(([event]) => (event as FocusEvent).target)).toEqual([
+      1, 2, 3,
+    ])
   })
 })

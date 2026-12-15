@@ -179,6 +179,24 @@ describe('<PlaylistSearchOpenButton>', () => {
     expect(onOpenSearch).toHaveBeenCalledTimes(1)
   })
 
+  test('reports focus so the page can scroll the search slot to the top', async () => {
+    const onSearchFocus = jest.fn()
+    const { getByLabelText } = await renderWithProviders(
+      <PlaylistSearchOpenButton
+        headerHeight={90}
+        isVisible={false}
+        onOpenSearch={jest.fn()}
+        onSearchFocus={onSearchFocus}
+      />,
+    )
+
+    await act(async () => {
+      fireEvent(getByLabelText(OPEN_SEARCH_LABEL), 'focus')
+    })
+
+    expect(onSearchFocus).toHaveBeenCalledTimes(1)
+  })
+
   describe('initial TV focus', () => {
     let restorePlatform: (() => void) | undefined
     const isTvSpy = jest.spyOn(Platform, 'isTV', 'get')
