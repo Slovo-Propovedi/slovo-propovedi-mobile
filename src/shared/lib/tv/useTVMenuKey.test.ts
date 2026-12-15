@@ -149,4 +149,27 @@ describe('useTVMenuKey', () => {
     expect(mockHighPress).toHaveBeenCalledTimes(1)
     expect(mockFallbackPress).toHaveBeenCalledTimes(1)
   })
+
+  test('an equally ranked claim armed later wins over an older stale one', async () => {
+    const first = jest.fn()
+    const second = jest.fn()
+    const { rerender } = await renderHookWithProviders(
+      (current: { secondEnabled: boolean }) => {
+        useTVMenuKey(true, first, { priority: -1 })
+        useTVMenuKey(current.secondEnabled, second, { priority: -1 })
+      },
+      { ctx, initialProps: { secondEnabled: false } },
+    )
+
+    await fireTVEvent({ eventKeyAction: ACTION_UP, eventType: 'menu' })
+    expect(first).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      rerender({ secondEnabled: true })
+    })
+    await fireTVEvent({ eventKeyAction: ACTION_UP, eventType: 'menu' })
+
+    expect(second).toHaveBeenCalledTimes(1)
+    expect(first).toHaveBeenCalledTimes(1)
+  })
 })

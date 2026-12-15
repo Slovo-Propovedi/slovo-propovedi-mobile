@@ -10,20 +10,28 @@ const KEY_ACTION_UP = 1
 
 // Enabled MENU-key consumers form a priority hierarchy: a focused sermon row
 // (default priority) wins over a page-level fallback (negative priority), so
-// one key press never opens two menus at once.
+// one key press never opens two menus at once. Equal priorities go to the most
+// recently armed claim: a hidden/frozen screen may still hold an older claim,
+// while the screen the user just focused armed its own later.
 interface MenuKeyClaim {
   priority: number
+  sequence: number
 }
 
 const menuKeyClaims = new Map<symbol, MenuKeyClaim>()
+let nextClaimSequence = 0
 
 const selectTopMenuKeyClaim = (): null | symbol => {
   let topId: null | symbol = null
   let topPriority = -Infinity
+  let topSequence = -1
   for (const [id, claim] of menuKeyClaims) {
-    if (claim.priority <= topPriority) continue
+    const isHigherPriority = claim.priority > topPriority
+    const isNewerSamePriority = claim.priority === topPriority && claim.sequence > topSequence
+    if (!isHigherPriority && !isNewerSamePriority) continue
     topId = id
     topPriority = claim.priority
+    topSequence = claim.sequence
   }
   return topId
 }
@@ -55,7 +63,7 @@ export const useTVMenuKey = (enabled: boolean, onPress: () => void, options?: TV
   useEffect(() => {
     if (!isDpadNavigationPlatform() || !enabled) return
     const claimId = claimIdRef.current
-    menuKeyClaims.set(claimId, { priority })
+    menuKeyClaims.set(claimId, { priority, sequence: ++nextClaimSequence })
     return () => {
       menuKeyClaims.delete(claimId)
     }

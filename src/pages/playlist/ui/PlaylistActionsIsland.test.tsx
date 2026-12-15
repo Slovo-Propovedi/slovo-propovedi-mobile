@@ -14,8 +14,10 @@ const mockHelpRow = jest.fn()
 const mockHeaderMenu = jest.fn()
 const mockShareButton = jest.fn()
 let mockPathname = LISTEN_PLAYLIST_PATH
+let mockIsFocused = true
 
 jest.mock('expo-router', () => ({
+  useIsFocused: () => mockIsFocused,
   usePathname: () => mockPathname,
 }))
 
@@ -113,6 +115,7 @@ describe('<PlaylistActionsIsland>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockPathname = LISTEN_PLAYLIST_PATH
+    mockIsFocused = true
     mockUseTheme.mockReturnValue({ currentTheme: DarkTheme, isLight: false })
   })
 
@@ -213,6 +216,15 @@ describe('<PlaylistActionsIsland>', () => {
     )
 
     mockPathname = '/listen'
+    await renderIsland()
+    expect(mockHeaderMenu).toHaveBeenLastCalledWith(
+      expect.objectContaining({ menuKeyFallback: false }),
+    )
+
+    // A hidden screen from the other stack still sees a playlist pathname;
+    // only the focused screen may arm the fallback.
+    mockPathname = LISTEN_PLAYLIST_PATH
+    mockIsFocused = false
     await renderIsland()
     expect(mockHeaderMenu).toHaveBeenLastCalledWith(
       expect.objectContaining({ menuKeyFallback: false }),

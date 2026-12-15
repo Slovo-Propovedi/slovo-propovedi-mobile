@@ -1,4 +1,4 @@
-import { usePathname } from 'expo-router'
+import { useIsFocused, usePathname } from 'expo-router'
 import { StyleSheet } from 'react-native'
 import { OnboardingHelpRow } from 'features/onboarding'
 import { type PlaylistData } from 'entities/playlist'
@@ -45,7 +45,10 @@ export const PlaylistActionsIsland = ({
   const { currentTheme } = useTheme()
   const iconColor = currentTheme.text
   const pathname = usePathname()
-  const isPlaylistRoute = PLAYLIST_ROUTES.has(pathname)
+  const isFocused = useIsFocused()
+  // A hidden screen from the other stack still matches the route set; only the
+  // focused screen may own the page-level MENU fallback.
+  const isPlaylistRoute = isFocused && PLAYLIST_ROUTES.has(pathname)
 
   return (
     <PlaylistIslandGlass
