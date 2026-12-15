@@ -1,9 +1,14 @@
 import { createCtx } from '@reatom/framework'
-import { screen } from '@testing-library/react-native'
-import { Platform, type StyleProp, StyleSheet, type ViewStyle } from 'react-native'
-import { createListFocusModel } from '../../lib/list-navigation/createListFocusModel'
+import { act, screen } from '@testing-library/react-native'
+import { Platform, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native'
+import {
+  createListFocusModel,
+  type ListFocusModel,
+} from '../../lib/list-navigation/createListFocusModel'
 import { renderWithProviders } from '../../mocks/renderWithProviders'
+import { ListFocusContainer } from './ListFocusContainer'
 import { ListFocusHintChip } from './ListFocusHintChip'
+import { useListFocusViewportMeasurement } from './listFocusViewport'
 
 const replaceIsTV = (isTV: boolean) => jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(isTV)
 
@@ -15,6 +20,27 @@ const findTop = (node: unknown): number | undefined => {
     current = current.parent as typeof current
   }
   return undefined
+}
+
+const findLayerStyle = (node: unknown): StyleProp<ViewStyle> | undefined => {
+  let current = node as { parent?: unknown; props?: { style?: StyleProp<ViewStyle> } } | null
+  while (current) {
+    const style = StyleSheet.flatten(current.props?.style)
+    if (style?.position === 'absolute' && style?.zIndex === 2) return style
+    current = current.parent as typeof current
+  }
+  return undefined
+}
+
+const MeasuredChip = ({ model, topInset }: { model: ListFocusModel; topInset?: number }) => {
+  const { onLayout, viewport } = useListFocusViewportMeasurement()
+
+  return (
+    <ListFocusContainer viewport={viewport} bindings={{ onKeyDown: jest.fn() }}>
+      <View onLayout={onLayout} testID='list-viewport' />
+      <ListFocusHintChip model={model} topInset={topInset} />
+    </ListFocusContainer>
+  )
 }
 
 const createFixture = () => {
@@ -108,5 +134,38 @@ describe('<ListFocusHintChip>', () => {
     await renderChip()
 
     expect(findTop(screen.getByText('Ок'))).toBe(16)
+  })
+
+  test('anchors both hint states to the reported list viewport', async () => {
+    replaceIsTV(true)
+    const { ctx, model } = createFixture()
+    model.setContainerFocused(ctx, true)
+    const { getByTestId } = await renderWithProviders(
+      <MeasuredChip model={model} topInset={24} />,
+      { ctx },
+    )
+
+    await act(async () => {
+      getByTestId('list-viewport').props.onLayout({
+        nativeEvent: { layout: { height: 220, width: 300, x: 12, y: 140 } },
+      })
+    })
+
+    expect(findLayerStyle(screen.getByText('Ок'))).toMatchObject({
+      left: 12,
+      top: 164,
+      width: 300,
+    })
+
+    await act(async () => {
+      model.enter(ctx)
+    })
+
+    expect(screen.getByText('Назад')).toBeTruthy()
+    expect(findLayerStyle(screen.getByText('Назад'))).toMatchObject({
+      left: 12,
+      top: 164,
+      width: 300,
+    })
   })
 })

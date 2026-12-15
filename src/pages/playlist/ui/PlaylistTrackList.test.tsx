@@ -14,6 +14,7 @@ import { type SharedValue } from 'react-native-reanimated'
 import { type TestInstance } from 'test-renderer'
 import { createKeyDownEvent, pressGestureGrant, pressGestureRelease } from 'shared/lib/testing'
 import { renderWithProviders } from 'shared/mocks'
+import { FOCUS_RING_TEST_ID } from 'shared/ui/focus-ring/FocusRing'
 import { INDENTS } from 'shared/ui/theme'
 import { usePlaylistRowFocus } from './playlistRowFocusContext'
 import { PlaylistTrackList } from './PlaylistTrackList'
@@ -235,6 +236,57 @@ describe('<PlaylistTrackList>', () => {
     })
 
     expect(onContainerFocus).toHaveBeenCalledTimes(1)
+  })
+
+  test('anchors the focus ring and both hint states to the track list viewport', async () => {
+    const TOP_CHROME = 72
+    mockUseScreenChromePadding.mockReturnValue({
+      bottomChromeHeight: 0,
+      topChromeHeight: TOP_CHROME,
+    })
+    const restoreIsTV = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true)
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+
+    try {
+      const { container, getByTestId, getByText } = await renderWithProviders(listElement())
+      const list = getByTestId(LIST_TEST_ID)
+
+      await act(async () => {
+        list.props.onLayout({
+          nativeEvent: { layout: { height: 340, width: 500, x: 4, y: 90 } },
+        })
+      })
+
+      const containerNode = findFocusContainer(list)
+      await act(async () => {
+        containerNode.props.onFocus?.()
+      })
+
+      const ring = StyleSheet.flatten(
+        container.queryAll(node => node.props.testID === FOCUS_RING_TEST_ID)[0].props.style,
+      )
+      expect(ring).toMatchObject({ height: 340, left: 4, top: 90, width: 500 })
+
+      const findChipLayer = () =>
+        StyleSheet.flatten(
+          container.queryAll(node => {
+            const style = StyleSheet.flatten(node.props.style)
+
+            return style?.position === 'absolute' && style?.zIndex === 2
+          })[0].props.style,
+        )
+      const chipTop = 90 + TOP_CHROME + INDENTS.low
+      expect(findChipLayer()).toMatchObject({ left: 4, top: chipTop, width: 500 })
+
+      await fireEvent(containerNode, 'pressIn')
+      await fireEvent(containerNode, 'pressOut')
+
+      expect(getByText('Назад')).toBeTruthy()
+      expect(findChipLayer()).toMatchObject({ left: 4, top: chipTop, width: 500 })
+    } finally {
+      restoreIsTV.mockRestore()
+      restorePlatform.restore()
+    }
   })
 
   test('sits the TV hint chip below the top chrome', async () => {

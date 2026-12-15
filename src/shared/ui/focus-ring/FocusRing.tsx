@@ -13,33 +13,42 @@ export const FOCUS_RING_TEST_ID = 'focus-ring'
 // higher `zIndex`, so nothing the element renders can paint over the ring.
 // Platform gating stays with the caller: web offsets the ring in CSS, iOS keeps
 // the system's own focus visuals.
-// `radius` matches the radius of the element the ring wraps.
+// `radius` matches the radius of the element the ring wraps. An explicit
+// `frame` draws around measured bounds instead of filling the parent.
 export const FocusRing = ({
+  frame,
   radius,
   testID = FOCUS_RING_TEST_ID,
 }: {
+  frame?: { height: number; left: number; top: number; width: number }
   radius: number
   testID?: string
 }) => {
   const { currentTheme } = useTheme()
+  const frameStyle =
+    frame === undefined
+      ? styles.fill
+      : { height: frame.height, left: frame.left, top: frame.top, width: frame.width }
 
   return (
     <View
       testID={testID}
       pointerEvents='none'
-      style={[styles.ring, { borderColor: currentTheme.primary, borderRadius: radius }]}
+      style={[styles.ring, frameStyle, { borderColor: currentTheme.primary, borderRadius: radius }]}
     />
   )
 }
 
 const styles = StyleSheet.create({
-  ring: {
-    borderWidth: FOCUS_RING_WIDTH,
+  fill: {
     bottom: 0,
     left: 0,
-    position: 'absolute',
     right: 0,
     top: 0,
+  },
+  ring: {
+    borderWidth: FOCUS_RING_WIDTH,
+    position: 'absolute',
     zIndex: 1,
   },
 })

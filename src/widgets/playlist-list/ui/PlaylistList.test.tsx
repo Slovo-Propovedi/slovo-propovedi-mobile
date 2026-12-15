@@ -3,6 +3,7 @@ import { FlatList, Platform, StyleSheet, Text } from 'react-native'
 import { getListItemCardArtworkSize } from 'entities/list-item'
 import { createKeyDownEvent } from 'shared/lib/testing'
 import { renderWithProviders } from 'shared/mocks'
+import { FOCUS_RING_TEST_ID } from 'shared/ui/focus-ring/FocusRing'
 import { INDENTS } from 'shared/ui/theme'
 import { type PlaylistListItemData } from '../model'
 import { PlaylistList } from './PlaylistList'
@@ -44,15 +45,15 @@ jest.mock('../lib/useCollapsingHeader', () => ({
 
 jest.mock('shared/ui', () => {
   const { View } = jest.requireActual('react-native')
-  const { ListFocusContainer, ListFocusHintChip } = jest.requireActual(
-    'shared/ui/list-focus-container',
-  )
+  const { ListFocusContainer, ListFocusHintChip, useListFocusViewportMeasurement } =
+    jest.requireActual('shared/ui/list-focus-container')
 
   return {
     CoverImage: () => <View />,
     ListFocusContainer,
     ListFocusHintChip,
     PlaylistLetterAvatar: () => <View />,
+    useListFocusViewportMeasurement,
   }
 })
 
@@ -198,6 +199,67 @@ describe('<PlaylistList>', () => {
           typeof StyleSheet.flatten(node.props.style)?.top === 'number',
       )[0]
       expect(StyleSheet.flatten(layer.props.style).top).toBe(TOP_CHROME + INDENTS.low)
+    } finally {
+      restoreIsTV.mockRestore()
+      restorePlatform.restore()
+    }
+  })
+
+  test('anchors the focus ring and both hint states to the list viewport', async () => {
+    const TOP_CHROME = 72
+    mockUseScreenChromePadding.mockReturnValue({
+      bottomChromeHeight: 0,
+      topChromeHeight: TOP_CHROME,
+    })
+    const restoreIsTV = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true)
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+
+    try {
+      const { container, getByText } = await renderWithProviders(
+        <PlaylistList
+          title={TITLE}
+          onPressPlaylist={jest.fn()}
+          playlists={[makeItem('a', PLAYLIST_A_TITLE)]}
+        />,
+      )
+      const list = container.queryAll(
+        node => node.props?.contentContainerStyle != null && node.props?.data != null,
+      )[0]
+
+      await act(async () => {
+        list.props.onLayout({
+          nativeEvent: { layout: { height: 320, width: 600, x: 8, y: 120 } },
+        })
+      })
+
+      const focusContainer = container.queryAll(
+        node => node.props.focusable !== undefined && typeof node.props.onFocus === 'function',
+      )[0]
+      await act(async () => {
+        focusContainer.props.onFocus()
+      })
+
+      const ring = StyleSheet.flatten(
+        container.queryAll(node => node.props.testID === FOCUS_RING_TEST_ID)[0].props.style,
+      )
+      expect(ring).toMatchObject({ height: 320, left: 8, top: 120, width: 600 })
+
+      const findChipLayer = () =>
+        StyleSheet.flatten(
+          container.queryAll(node => {
+            const style = StyleSheet.flatten(node.props.style)
+
+            return style?.position === 'absolute' && style?.zIndex === 2
+          })[0].props.style,
+        )
+      const chipTop = 120 + TOP_CHROME + INDENTS.low
+      expect(findChipLayer()).toMatchObject({ left: 8, top: chipTop, width: 600 })
+
+      await fireEvent(focusContainer, 'pressIn')
+      await fireEvent(focusContainer, 'pressOut')
+
+      expect(getByText('Назад')).toBeTruthy()
+      expect(findChipLayer()).toMatchObject({ left: 8, top: chipTop, width: 600 })
     } finally {
       restoreIsTV.mockRestore()
       restorePlatform.restore()

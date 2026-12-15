@@ -5,6 +5,7 @@ import { isTVPlatform } from '../../lib/tv/isTVPlatform'
 import { useTheme } from '../theme/ThemeContext/useTheme'
 import { FONT_SIZES, INDENTS, RADIUSES } from '../theme/themed'
 import { withAlpha } from '../theme/withAlpha'
+import { useListFocusViewport } from './listFocusViewport'
 
 // Remote-key hint: the key name is drawn as a key cap, the action after it as
 // plain text. Only a TV has a D-pad remote, so only a TV ever sees it.
@@ -17,11 +18,12 @@ const CHIP_SURFACE_ALPHA = 0.92
 const CHIP_LINE_ALPHA = 0.6
 
 /**
- * Remote-key hint pinned to the list viewport top. It is the last child of the
- * viewport-filling wrapper and positions itself absolutely, so the list scrolls
- * under a chip that never leaves the screen: «Ок — открыть» while the unentered
- * wrapper owns TV focus, and a sticky «Назад — выйти» for the whole time the
- * list is entered. Nothing otherwise and nothing off TV.
+ * Remote-key hint anchored to the list container viewport. It is the last
+ * child of the wrapper and positions itself absolutely over the inner list's
+ * measured bounds, so the list scrolls under a chip that stays on the list:
+ * «Ок — открыть» while the unentered wrapper owns TV focus, and a sticky
+ * «Назад — выйти» for the whole time the list is entered. Nothing otherwise
+ * and nothing off TV.
  * @param props - The surface's one focus model and its top clearance.
  * @param props.topInset - Distance from the list top edge in dp; callers pass
  *   the top chrome reserve so the chip floats below the header islands/tab bar
@@ -36,6 +38,7 @@ export const ListFocusHintChip = ({
   topInset?: number
 }) => {
   const { currentTheme } = useTheme()
+  const viewport = useListFocusViewport()
   const [isEntered] = useAtom(model.enteredAtom)
   const [isContainerFocused] = useAtom(model.containerFocusedAtom)
 
@@ -43,9 +46,14 @@ export const ListFocusHintChip = ({
   if (!isEntered && !isContainerFocused) return null
 
   const hint = isEntered ? EXIT_HINT : ENTER_HINT
+  // Before the list reports its own layout, fall back to the wrapper box.
+  const anchorStyle =
+    viewport === null
+      ? { left: 0, right: 0, top: topInset }
+      : { left: viewport.left, top: viewport.top + topInset, width: viewport.width }
 
   return (
-    <View pointerEvents='none' style={[styles.layer, { top: topInset }]}>
+    <View pointerEvents='none' style={[styles.layer, anchorStyle]}>
       <View
         style={[
           styles.chip,
@@ -93,9 +101,7 @@ const styles = StyleSheet.create({
   },
   layer: {
     alignItems: 'center',
-    left: 0,
     position: 'absolute',
-    right: 0,
     zIndex: 2,
   },
 })

@@ -1,18 +1,12 @@
-import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
-import {
-  findNodeHandle,
-  type FocusEvent,
-  type StyleProp,
-  View,
-  type ViewInstance,
-  type ViewStyle,
-} from 'react-native'
+import { type ReactNode, useCallback, useEffect } from 'react'
+import { findNodeHandle, type FocusEvent, type StyleProp, View, type ViewStyle } from 'react-native'
 import { isOwnFocusEvent } from '../../lib/focus-visibility/focusEventTarget'
 import { type ListFocusContainerBindings } from '../../lib/list-focus-rows/dpadFocusBindings'
-import { useFocusTargetRegistration } from '../../lib/list-navigation/focusTargets'
 import { requestNativeFocus } from '../../lib/tv/requestNativeFocus'
 import { FocusRing } from '../focus-ring/FocusRing'
 import { ListFocusTargetProvider } from './listFocusTarget'
+import { type ListFocusViewport, ListFocusViewportProvider } from './listFocusViewport'
+import { useListFocusContainerTarget } from './useListFocusContainerTarget'
 
 // The post-commit restore must land after the native view props updated
 // (focusable flipped on the wrapper, rows demoted), otherwise the still-focused
@@ -34,29 +28,21 @@ const CONTAINER_RING_RADIUS = 0
  * @param props.bindings - Container props of `useListFocusRows`.
  * @param props.children - The list the container wraps.
  * @param props.style - Layout style shared by both container shapes.
+ * @param props.viewport - Measured inner list viewport the ring and chip anchor to.
  */
 export const ListFocusContainer = ({
   bindings,
   children,
   style,
+  viewport = null,
 }: {
   bindings: ListFocusContainerBindings
   children: ReactNode
   style?: StyleProp<ViewStyle>
+  viewport?: ListFocusViewport | null
 }) => {
   const { keyTarget, onKeyDown, ref } = bindings
-  const [focusTargetId, setFocusTargetId] = useState<number | undefined>(undefined)
-  const nodeRef = useRef<null | ViewInstance>(null)
-  const registerPageListTarget = useFocusTargetRegistration('pageList')
-  const setNativeRef = useCallback(
-    (node: null | ViewInstance) => {
-      nodeRef.current = node
-      registerPageListTarget(node)
-      const viewId = node === null ? null : findNodeHandle(node)
-      setFocusTargetId(typeof viewId === 'number' ? viewId : undefined)
-    },
-    [registerPageListTarget],
-  )
+  const { focusTargetId, nodeRef, setNativeRef } = useListFocusContainerTarget()
   const isFocusRestoreRequested = keyTarget?.focusRestoreRequest === true
 
   // A Back exit demotes rows in the same commit: the container's preferred
@@ -68,7 +54,7 @@ export const ListFocusContainer = ({
     const timer = setTimeout(() => requestNativeFocus(nodeRef.current), FOCUS_RESTORE_DELAY_MS)
 
     return () => clearTimeout(timer)
-  }, [isFocusRestoreRequested])
+  }, [isFocusRestoreRequested, nodeRef])
 
   const handleFocus = useCallback(
     (event: FocusEvent) => {
@@ -77,7 +63,7 @@ export const ListFocusContainer = ({
 
       keyTarget?.onFocus(event)
     },
-    [keyTarget],
+    [keyTarget, nodeRef],
   )
 
   const handleBlur = useCallback(
@@ -87,44 +73,50 @@ export const ListFocusContainer = ({
 
       keyTarget?.onBlur(event)
     },
-    [keyTarget],
+    [keyTarget, nodeRef],
   )
 
   // No key target: web and iOS keep the exact pre-extension layout node.
   if (keyTarget === undefined)
     return (
-      <View ref={ref} style={style} onKeyDown={onKeyDown}>
-        {children}
-      </View>
+      <ListFocusViewportProvider value={viewport}>
+        <View ref={ref} style={style} onKeyDown={onKeyDown}>
+          {children}
+        </View>
+      </ListFocusViewportProvider>
     )
 
   return (
-    <ListFocusTargetProvider value={focusTargetId}>
-      <View
-        style={style}
-        ref={setNativeRef}
-        onBlur={handleBlur}
-        onFocus={handleFocus}
-        // The entry state owns focusability, so the native focus engine can land
-        // on the container only while the list is closed and leaves it once the
-        // rows open.
-        focusable={keyTarget.focusable}
-        // The fork dispatches these remote press events on OK/Enter of the
-        // focused view. A `Pressable` here would claim touch responsiveness, and
-        // the native JS responder intercepts the child ScrollView and turns any
-        // swipe that starts on the list into a press, so the container stays a
-        // plain `View` that no finger can activate.
-        onPressIn={keyTarget.onPressIn}
-        onPressOut={keyTarget.onPressOut}
-        nextFocusUp={keyTarget.nextFocusUp}
-        nextFocusDown={keyTarget.nextFocusDown}
-        nextFocusLeft={keyTarget.nextFocusLeft}
-        nextFocusRight={keyTarget.nextFocusRight}
-        hasTVPreferredFocus={keyTarget.hasTVPreferredFocus}
-      >
-        {children}
-        {keyTarget.showFocusRing ? <FocusRing radius={CONTAINER_RING_RADIUS} /> : null}
-      </View>
-    </ListFocusTargetProvider>
+    <ListFocusViewportProvider value={viewport}>
+      <ListFocusTargetProvider value={focusTargetId}>
+        <View
+          style={style}
+          ref={setNativeRef}
+          onBlur={handleBlur}
+          onFocus={handleFocus}
+          // The entry state owns focusability, so the native focus engine can land
+          // on the container only while the list is closed and leaves it once the
+          // rows open.
+          focusable={keyTarget.focusable}
+          // The fork dispatches these remote press events on OK/Enter of the
+          // focused view. A `Pressable` here would claim touch responsiveness, and
+          // the native JS responder intercepts the child ScrollView and turns any
+          // swipe that starts on the list into a press, so the container stays a
+          // plain `View` that no finger can activate.
+          onPressIn={keyTarget.onPressIn}
+          onPressOut={keyTarget.onPressOut}
+          nextFocusUp={keyTarget.nextFocusUp}
+          nextFocusDown={keyTarget.nextFocusDown}
+          nextFocusLeft={keyTarget.nextFocusLeft}
+          nextFocusRight={keyTarget.nextFocusRight}
+          hasTVPreferredFocus={keyTarget.hasTVPreferredFocus}
+        >
+          {children}
+          {keyTarget.showFocusRing ? (
+            <FocusRing frame={viewport ?? undefined} radius={CONTAINER_RING_RADIUS} />
+          ) : null}
+        </View>
+      </ListFocusTargetProvider>
+    </ListFocusViewportProvider>
   )
 }

@@ -6,7 +6,7 @@ import Animated from 'react-native-reanimated'
 import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
 import { useListFocusRows, useListScrollEnabled } from 'shared/lib/list-focus-rows'
 import { useDpadListFocusBack, useExitListOnBlur } from 'shared/lib/list-navigation'
-import { ListFocusContainer, ListFocusHintChip } from 'shared/ui'
+import { ListFocusContainer, ListFocusHintChip, useListFocusViewportMeasurement } from 'shared/ui'
 import { useCollapsingNavbarDriver } from 'shared/ui/collapsing-navbar-driver'
 import { useScreenChromePadding } from 'shared/ui/layout'
 import { FONT_SIZES, INDENTS, useTheme } from 'shared/ui/theme'
@@ -63,11 +63,13 @@ export const PlaylistList = forwardRef<FlatList<PlaylistListItemData>, PlaylistL
     useDpadListFocusBack(listFocusModel)
     useExitListOnBlur(listFocusModel, isFocused)
     const listScrollEnabled = useListScrollEnabled(listFocusModel)
+    const { onLayout: handleListLayout, viewport: listViewport } = useListFocusViewportMeasurement()
 
     const statusBarStyle: StatusBarStyle = isLight ? 'dark' : 'light'
 
     return (
       <ListFocusContainer
+        viewport={listViewport}
         bindings={containerProps}
         style={[styles.container, { backgroundColor: currentTheme.background }]}
       >
@@ -77,6 +79,7 @@ export const PlaylistList = forwardRef<FlatList<PlaylistListItemData>, PlaylistL
           data={playlists}
           onScroll={scrollHandler}
           scrollEventThrottle={16}
+          onLayout={handleListLayout}
           keyExtractor={item => item.id}
           ListFooterComponent={listFooter}
           scrollEnabled={listScrollEnabled}

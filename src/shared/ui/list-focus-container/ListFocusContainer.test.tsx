@@ -1,11 +1,12 @@
 import { act } from '@testing-library/react-native'
-import { Text } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { type ListFocusContainerBindings } from '../../lib/list-focus-rows/dpadFocusBindings'
 import { requestNativeFocus } from '../../lib/tv/requestNativeFocus'
 import { renderWithProviders } from '../../mocks/renderWithProviders'
 import { FOCUS_RING_TEST_ID } from '../focus-ring/FocusRing'
 import { ListFocusContainer } from './ListFocusContainer'
 import { useListFocusTargetId } from './listFocusTarget'
+import { useListFocusViewportMeasurement } from './listFocusViewport'
 
 jest.mock('../../lib/tv/requestNativeFocus', () => ({
   requestNativeFocus: jest.fn(),
@@ -22,6 +23,16 @@ const TargetProbe = () => {
   const targetId = useListFocusTargetId()
 
   return <Text testID='target-id'>{targetId === undefined ? 'none' : targetId}</Text>
+}
+
+const MeasuredContainer = ({ bindings }: { bindings: ListFocusContainerBindings }) => {
+  const { onLayout, viewport } = useListFocusViewportMeasurement()
+
+  return (
+    <ListFocusContainer bindings={bindings} viewport={viewport}>
+      <View onLayout={onLayout} testID='list-viewport' />
+    </ListFocusContainer>
+  )
 }
 
 const createBindings = (
@@ -108,6 +119,22 @@ describe('<ListFocusContainer>', () => {
     const { queryByTestId } = await renderContainer(createBindings({}))
 
     expect(queryByTestId(FOCUS_RING_TEST_ID)).toBeNull()
+  })
+
+  test('paints the focus ring around the list viewport bounds, not the wrapper', async () => {
+    const bindings = createBindings({}, { showFocusRing: true })
+    const { getByTestId } = await renderWithProviders(<MeasuredContainer bindings={bindings} />)
+
+    await act(async () => {
+      getByTestId('list-viewport').props.onLayout({
+        nativeEvent: { layout: { height: 320, width: 600, x: 8, y: 120 } },
+      })
+    })
+
+    const ringStyle = StyleSheet.flatten(getByTestId(FOCUS_RING_TEST_ID).props.style)
+    expect(ringStyle).toMatchObject({ height: 320, left: 8, top: 120, width: 600 })
+    expect(ringStyle.right).toBeUndefined()
+    expect(ringStyle.bottom).toBeUndefined()
   })
 
   test('accepts its own native focus event and ignores a bubbled descendant focus', async () => {

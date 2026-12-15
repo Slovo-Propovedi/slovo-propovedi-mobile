@@ -1,3 +1,4 @@
 TV: list focus ring, trap and exit hint
 TV: menu and tab bar focus fixes
 TV: pill focus lands on host; header start focus
+TV: list focus ring and hint anchor to the list container

@@ -1,11 +1,8 @@
-import { useIsFocused } from 'expo-router'
 import { forwardRef, useRef } from 'react'
 import { type FlatList, StyleSheet, Text } from 'react-native'
 import { GestureDetector } from 'react-native-gesture-handler'
 import Animated from 'react-native-reanimated'
 import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
-import { useListFocusRows, useListScrollEnabled } from 'shared/lib/list-focus-rows'
-import { useDpadListFocusBack, useExitListOnBlur } from 'shared/lib/list-navigation'
 import { ListFocusContainer, ListFocusHintChip } from 'shared/ui'
 import { useScreenChromePadding } from 'shared/ui/layout'
 import { INDENTS } from 'shared/ui/theme'
@@ -16,10 +13,9 @@ import { PlaylistRowFocusContext } from './playlistRowFocusContext'
 import { type PlaylistTrackListProps } from './PlaylistTrackList.types'
 import { type TracksListData } from './usePlaylistNavigationOptions'
 import { usePlaylistTrackListDecoration } from './usePlaylistTrackListDecoration'
+import { usePlaylistTrackListFocus } from './usePlaylistTrackListFocus'
 
 const DEFAULT_EMPTY_MESSAGE = 'Этот плейлист пустой'
-// A row owns two roving stops: the row itself and its ⋯ menu button.
-const ROVING_STOPS_PER_ROW = 2
 
 export const PlaylistTrackList = forwardRef<
   FlatList<TracksListData[number]>,
@@ -56,19 +52,20 @@ export const PlaylistTrackList = forwardRef<
     // the list to the owner (scroll-to-list).
     const listRef = useRef<FlatList<TracksListData[number]> | null>(null)
     const setListRef = useMergedRef(listRef, ref)
-    const { containerProps, getRowFocus, handleScrollToIndexFailed, isFocusGated, listFocusModel } =
-      useListFocusRows({
-        elementCount: data.length * ROVING_STOPS_PER_ROW,
-        elementsPerRow: ROVING_STOPS_PER_ROW,
-        enableDpadGate: true,
-        enableHeaderFocusEscape: true,
-        listRef,
-        onContainerFocus,
-      })
-    const isFocused = useIsFocused()
-    useDpadListFocusBack(listFocusModel)
-    useExitListOnBlur(listFocusModel, isFocused)
-    const listScrollEnabled = useListScrollEnabled(listFocusModel)
+    const {
+      containerProps,
+      getRowFocus,
+      handleListLayout,
+      handleScrollToIndexFailed,
+      isFocusGated,
+      listFocusModel,
+      listScrollEnabled,
+      listViewport,
+    } = usePlaylistTrackListFocus({
+      dataLength: data.length,
+      listRef,
+      onContainerFocus,
+    })
     // Native platforms keep their pre-gate defaults where the gate is off: no
     // gate object, no context churn.
     const rowFocusGate = isFocusGated ? getRowFocus : undefined
@@ -76,13 +73,18 @@ export const PlaylistTrackList = forwardRef<
     return (
       <PlaylistRowFocusContext.Provider value={rowFocusGate}>
         <GestureDetector gesture={pullGesture}>
-          <ListFocusContainer style={styles.content} bindings={containerProps}>
+          <ListFocusContainer
+            style={styles.content}
+            viewport={listViewport}
+            bindings={containerProps}
+          >
             <Animated.FlatList
               data={data}
               style={style}
               ref={setListRef}
               onScroll={onScroll}
               scrollEventThrottle={16}
+              onLayout={handleListLayout}
               scrollEnabled={listScrollEnabled}
               onScrollToIndexFailed={handleScrollToIndexFailed}
               maintainVisibleContentPosition={PLAYLIST_MAINTAIN_VISIBLE_POSITION}

@@ -1,5 +1,5 @@
 import { useAtom } from '@reatom/npm-react'
-import { memo, useMemo, useRef, useState } from 'react'
+import { memo, useMemo, useRef } from 'react'
 import { type FlatList, type ViewStyle } from 'react-native'
 import Animated, {
   type AnimatedStyle,
@@ -14,17 +14,14 @@ import { type AudioPlayerData } from 'entities/sermon'
 import { ListFocusContainer, ListFocusHintChip } from 'shared/ui'
 import { useSheetMenuActions } from '../PlaylistBottomSheet/useSheetMenuActions'
 import { createPlaylistInlineScrollHandler } from './createPlaylistInlineScrollHandler'
+import { INITIAL_NUM_TO_RENDER, STICKY_PLAYLIST_HEADER } from './playlistInlineListConfig'
 import { playlistInlineListContent, playlistInlineStyles } from './PlaylistInlineView.styles'
 import { buildQueueItems, type QueueItem, queueItemKey } from './playlistQueueData'
 import { usePlaylistInlineAutoScroll } from './usePlaylistInlineAutoScroll'
 import { usePlaylistInlineKeyboardFocus } from './usePlaylistInlineKeyboardFocus'
+import { usePlaylistInlineListLayout } from './usePlaylistInlineListLayout'
 import { usePlaylistInlineRowRenderer } from './usePlaylistInlineRowRenderer'
 import { usePlaylistInlineScroll } from './usePlaylistInlineScroll'
-
-const INITIAL_NUM_TO_RENDER = 10
-
-/* Cell 0 is the compact-cover ListHeaderComponent; the header data item 0 is offset into cell 1. */
-const STICKY_PLAYLIST_HEADER = [1]
 
 /**
  * Borderless queue list of the inline fullscreen view. An `Animated.FlatList`
@@ -58,7 +55,7 @@ export const PlaylistInlineList = memo(
   }) => {
     const [isAudioPlaying] = useAtom(isPlayingAtom)
     const [cacheTrigger] = useAtom(cacheUpdateTriggerAtom)
-    const [isLaidOut, setIsLaidOut] = useState(false)
+    const { handleListLayout, isLaidOut, viewport: listViewport } = usePlaylistInlineListLayout()
     const progressMap = useHistoryProgressMap()
     const listRef = useRef<FlatList<QueueItem>>(null)
     const rows = useMemo(() => buildQueueItems(playlist), [playlist])
@@ -97,7 +94,11 @@ export const PlaylistInlineList = memo(
     })
 
     return (
-      <ListFocusContainer bindings={containerProps} style={playlistInlineStyles.list}>
+      <ListFocusContainer
+        viewport={listViewport}
+        bindings={containerProps}
+        style={playlistInlineStyles.list}
+      >
         {/* shortcut: no getItemLayout (mixed sticky header + track cells); a far
             scrollToIndex relies on the onScrollToIndexFailed estimate. Revisit if
             long playlists auto-scroll inaccurately. */}
@@ -108,11 +109,11 @@ export const PlaylistInlineList = memo(
           onScroll={handleScroll}
           scrollEventThrottle={16}
           keyExtractor={queueItemKey}
+          onLayout={handleListLayout}
           onScrollEndDrag={handleDragEnd}
           ListHeaderComponent={listHeader}
           style={playlistInlineStyles.list}
           onScrollBeginDrag={handleDragStart}
-          onLayout={() => setIsLaidOut(true)}
           onMomentumScrollEnd={handleMomentumEnd}
           initialNumToRender={INITIAL_NUM_TO_RENDER}
           onMomentumScrollBegin={handleMomentumStart}

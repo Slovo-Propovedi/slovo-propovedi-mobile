@@ -25,7 +25,12 @@ export { GlassSurface } from './glass/GlassSurface'
 export { usePageBlurTarget } from './glass/usePageBlurTarget'
 export { IconButton } from './icon-button/IconButton'
 export { KeyboardInsetPadding } from './keyboard/KeyboardInsetPadding'
-export { ListFocusContainer, ListFocusHintChip, useListFocusTargetId } from './list-focus-container'
+export {
+  ListFocusContainer,
+  ListFocusHintChip,
+  useListFocusTargetId,
+  useListFocusViewportMeasurement,
+} from './list-focus-container'
 export { ListItemSize } from './list-item/list-item.types'
 export { useMarqueeCycle } from './marquee-text/marquee-cycle'
 export { EdgeFadeContainer } from './marquee-text/text-edge-fade'
