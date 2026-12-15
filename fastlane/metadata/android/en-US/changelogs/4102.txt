@@ -12,3 +12,5 @@ TV: invisible zones skip focus
 TV: pill Down in, Up out
 TV/web: fullscreen focus on play
 TV: MENU opens playing sermon menu
+
+Full changelog: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-mobile/src/branch/main/CHANGELOG.md

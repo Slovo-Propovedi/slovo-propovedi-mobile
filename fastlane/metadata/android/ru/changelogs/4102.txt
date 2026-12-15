@@ -12,3 +12,5 @@
 ТВ: пилюля: вниз вход/вверх
 ТВ/веб: фокус на play
 ТВ: MENU открывает меню играющей проповеди
+
+Полный список изменений: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-mobile/src/branch/main/CHANGELOG.md
