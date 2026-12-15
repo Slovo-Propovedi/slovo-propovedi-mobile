@@ -19,6 +19,10 @@ import { usePlaylistRowFocus } from './playlistRowFocusContext'
 import { PlaylistTrackList } from './PlaylistTrackList'
 import { type TracksListData } from './usePlaylistNavigationOptions'
 
+jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
+}))
+
 jest.mock('shared/ui/layout', () => ({
   ...jest.requireActual('shared/ui/layout'),
   useScreenChromePadding: jest.fn(),
@@ -72,6 +76,7 @@ const listElement = ({
   data = DATA,
   emptyMessageColor,
   headerElement = <Text>Заголовок</Text>,
+  onContainerFocus,
   renderItem = renderRow,
   reserveHeight = RESERVE,
 }: {
@@ -79,6 +84,7 @@ const listElement = ({
   data?: TracksListData
   emptyMessageColor?: string
   headerElement?: ReactElement
+  onContainerFocus?: () => void
   renderItem?: ListRenderItem<TracksListData[number]>
   reserveHeight?: number
 } = {}) => (
@@ -92,6 +98,7 @@ const listElement = ({
     reserveHeight={reserveHeight}
     headerElement={headerElement}
     contentPull={shared(contentPull)}
+    onContainerFocus={onContainerFocus}
     emptyMessageColor={emptyMessageColor}
   />
 )
@@ -216,6 +223,18 @@ describe('<PlaylistTrackList>', () => {
     )
 
     expect(screen.getByText('Пусто')).toHaveStyle({ color: 'rgba(255, 255, 255, 0.75)' })
+  })
+
+  test('asks the owner to scroll the list into view when the container gains focus', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android')
+    const onContainerFocus = jest.fn()
+    const { getByTestId } = await renderWithProviders(listElement({ onContainerFocus }))
+
+    await act(async () => {
+      findFocusContainer(getByTestId(LIST_TEST_ID)).props.onFocus?.()
+    })
+
+    expect(onContainerFocus).toHaveBeenCalledTimes(1)
   })
 
   test('sits the TV hint chip below the top chrome', async () => {

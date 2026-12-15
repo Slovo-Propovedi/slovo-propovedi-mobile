@@ -1,10 +1,11 @@
+import { useIsFocused } from 'expo-router'
 import { StatusBar, type StatusBarStyle } from 'expo-status-bar'
 import { forwardRef, type ReactElement, useRef } from 'react'
 import { type FlatList, StyleSheet, Text, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
 import { useListFocusRows, useListScrollEnabled } from 'shared/lib/list-focus-rows'
-import { useDpadListFocusBack } from 'shared/lib/list-navigation'
+import { useDpadListFocusBack, useExitListOnBlur } from 'shared/lib/list-navigation'
 import { ListFocusContainer, ListFocusHintChip } from 'shared/ui'
 import { useCollapsingNavbarDriver } from 'shared/ui/collapsing-navbar-driver'
 import { useScreenChromePadding } from 'shared/ui/layout'
@@ -58,7 +59,9 @@ export const PlaylistList = forwardRef<FlatList<PlaylistListItemData>, PlaylistL
         enableHeaderFocusEscape: true,
         listRef,
       })
+    const isFocused = useIsFocused()
     useDpadListFocusBack(listFocusModel)
+    useExitListOnBlur(listFocusModel, isFocused)
     const listScrollEnabled = useListScrollEnabled(listFocusModel)
 
     const statusBarStyle: StatusBarStyle = isLight ? 'dark' : 'light'

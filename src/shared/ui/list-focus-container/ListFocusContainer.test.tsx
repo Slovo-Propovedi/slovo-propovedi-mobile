@@ -1,7 +1,9 @@
-import { render } from '@testing-library/react-native'
+import { act } from '@testing-library/react-native'
 import { Text } from 'react-native'
 import { type ListFocusContainerBindings } from '../../lib/list-focus-rows/dpadFocusBindings'
 import { requestNativeFocus } from '../../lib/tv/requestNativeFocus'
+import { renderWithProviders } from '../../mocks/renderWithProviders'
+import { FOCUS_RING_TEST_ID } from '../focus-ring/FocusRing'
 import { ListFocusContainer } from './ListFocusContainer'
 import { useListFocusTargetId } from './listFocusTarget'
 
@@ -24,16 +26,21 @@ const TargetProbe = () => {
 
 const createBindings = (
   nextFocus: {
+    down?: number
     left?: number
     right?: number
     up?: number
   },
-  { focusRestoreRequest = false }: { focusRestoreRequest?: boolean } = {},
+  {
+    focusRestoreRequest = false,
+    showFocusRing = false,
+  }: { focusRestoreRequest?: boolean; showFocusRing?: boolean } = {},
 ): ListFocusContainerBindings => ({
   keyTarget: {
     focusable: true,
     focusRestoreRequest,
     hasTVPreferredFocus: false,
+    nextFocusDown: nextFocus.down,
     nextFocusLeft: nextFocus.left,
     nextFocusRight: nextFocus.right,
     nextFocusUp: nextFocus.up,
@@ -41,34 +48,48 @@ const createBindings = (
     onFocus: jest.fn(),
     onPressIn: jest.fn(),
     onPressOut: jest.fn(),
+    showFocusRing,
   },
   onKeyDown: jest.fn(),
 })
 
 const mockedRequestNativeFocus = jest.mocked(requestNativeFocus)
 
+const renderContainer = (bindings: ListFocusContainerBindings) =>
+  renderWithProviders(
+    <ListFocusContainer bindings={bindings}>
+      <Text>row</Text>
+    </ListFocusContainer>,
+  )
+
+const findFocusable = (container: { queryAll: (fn: (node: unknown) => boolean) => unknown[] }) =>
+  container.queryAll(
+    node => (node as { props?: { focusable?: unknown } }).props?.focusable === true,
+  )[0] as { props: Record<string, unknown> } | undefined
+
 describe('<ListFocusContainer>', () => {
-  test('exposes the native header escape routes on the entry target', async () => {
-    const bindings = createBindings({ left: 41, right: 43, up: 42 })
+  beforeEach(() => {
+    mockFindNodeHandle.mockReset()
+    mockedRequestNativeFocus.mockClear()
+  })
 
-    const { container } = await render(
-      <ListFocusContainer bindings={bindings}>
-        <Text>row</Text>
-      </ListFocusContainer>,
-    )
+  test('exposes the native header escape routes and mini pill route on the entry target', async () => {
+    const bindings = createBindings({ down: 44, left: 41, right: 43, up: 42 })
 
-    const target = container.queryAll(node => node.props.focusable === true)[0]
+    const { container } = await renderContainer(bindings)
+
+    const target = findFocusable(container)
     expect(target?.props.nextFocusUp).toBe(42)
+    expect(target?.props.nextFocusDown).toBe(44)
     expect(target?.props.nextFocusLeft).toBe(41)
     expect(target?.props.nextFocusRight).toBe(43)
   })
 
   test('exposes its native view id to descendants for explicit Down routing', async () => {
-    mockFindNodeHandle.mockReset()
     mockFindNodeHandle.mockReturnValue(77)
     const bindings = createBindings({})
 
-    const { getByTestId } = await render(
+    const { getByTestId } = await renderWithProviders(
       <ListFocusContainer bindings={bindings}>
         <TargetProbe />
       </ListFocusContainer>,
@@ -77,43 +98,83 @@ describe('<ListFocusContainer>', () => {
     expect(getByTestId('target-id')).toHaveTextContent('77')
   })
 
-  test('requests native focus on the container when an exit restore is pending', async () => {
-    mockFindNodeHandle.mockReset()
+  test('shows the container focus ring while the wrapper holds focus', async () => {
+    const { queryByTestId } = await renderContainer(createBindings({}, { showFocusRing: true }))
+
+    expect(queryByTestId(FOCUS_RING_TEST_ID)).toBeTruthy()
+  })
+
+  test('hides the container focus ring when the wrapper is not focused', async () => {
+    const { queryByTestId } = await renderContainer(createBindings({}))
+
+    expect(queryByTestId(FOCUS_RING_TEST_ID)).toBeNull()
+  })
+
+  test('accepts its own native focus event and ignores a bubbled descendant focus', async () => {
+    mockFindNodeHandle.mockImplementation(node => (typeof node === 'number' ? node : 77))
+    const bindings = createBindings({})
+    const onFocus = bindings.keyTarget?.onFocus as jest.Mock
+    const { container } = await renderContainer(bindings)
+    const target = findFocusable(container) as { props: { onFocus: (event: unknown) => void } }
+
+    await act(async () => {
+      target.props.onFocus({ nativeEvent: { target: 99 } })
+    })
+    expect(onFocus).not.toHaveBeenCalled()
+
+    await act(async () => {
+      target.props.onFocus({ nativeEvent: { target: 77 } })
+    })
+    expect(onFocus).toHaveBeenCalledTimes(1)
+  })
+
+  test('ignores a bubbled descendant blur', async () => {
+    mockFindNodeHandle.mockImplementation(node => (typeof node === 'number' ? node : 77))
+    const bindings = createBindings({})
+    const onBlur = bindings.keyTarget?.onBlur as jest.Mock
+    const { container } = await renderContainer(bindings)
+    const target = findFocusable(container) as { props: { onBlur: (event: unknown) => void } }
+
+    await act(async () => {
+      target.props.onBlur({ nativeEvent: { target: 99 } })
+    })
+    expect(onBlur).not.toHaveBeenCalled()
+
+    await act(async () => {
+      target.props.onBlur({ nativeEvent: { target: 77 } })
+    })
+    expect(onBlur).toHaveBeenCalledTimes(1)
+  })
+
+  test('requests native focus after the native commit when an exit restore is pending', async () => {
     mockFindNodeHandle.mockReturnValue(77)
-    mockedRequestNativeFocus.mockClear()
     const bindings = createBindings({}, { focusRestoreRequest: true })
 
-    await render(
-      <ListFocusContainer bindings={bindings}>
-        <Text>row</Text>
-      </ListFocusContainer>,
-    )
+    await renderContainer(bindings)
 
+    // The wrapper's own focusable prop must land natively before the restore
+    // request moves focus, otherwise the demoted row keeps native focus.
+    expect(mockedRequestNativeFocus).not.toHaveBeenCalled()
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 30))
+    })
     expect(mockedRequestNativeFocus).toHaveBeenCalledTimes(1)
     expect(mockedRequestNativeFocus).toHaveBeenCalledWith(mockFindNodeHandle.mock.calls[0][0])
   })
 
   test('does not request native focus without a pending restore', async () => {
-    mockFindNodeHandle.mockReset()
-    mockFindNodeHandle.mockReturnValue(77)
-    mockedRequestNativeFocus.mockClear()
-    const bindings = createBindings({})
-
-    await render(
-      <ListFocusContainer bindings={bindings}>
-        <Text>row</Text>
-      </ListFocusContainer>,
-    )
-
+    await renderContainer(createBindings({}))
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 30))
+    })
     expect(mockedRequestNativeFocus).not.toHaveBeenCalled()
   })
 
   test('leaves descendants without a target when the container has no key target', async () => {
-    mockFindNodeHandle.mockReset()
     mockFindNodeHandle.mockReturnValue(77)
     const bindings: ListFocusContainerBindings = { onKeyDown: jest.fn() }
 
-    const { getByTestId } = await render(
+    const { getByTestId } = await renderWithProviders(
       <ListFocusContainer bindings={bindings}>
         <TargetProbe />
       </ListFocusContainer>,

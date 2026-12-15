@@ -1,10 +1,11 @@
+import { useIsFocused } from 'expo-router'
 import { forwardRef, useRef } from 'react'
 import { type FlatList, StyleSheet, Text } from 'react-native'
 import { GestureDetector } from 'react-native-gesture-handler'
 import Animated from 'react-native-reanimated'
 import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
 import { useListFocusRows, useListScrollEnabled } from 'shared/lib/list-focus-rows'
-import { useDpadListFocusBack } from 'shared/lib/list-navigation'
+import { useDpadListFocusBack, useExitListOnBlur } from 'shared/lib/list-navigation'
 import { ListFocusContainer, ListFocusHintChip } from 'shared/ui'
 import { useScreenChromePadding } from 'shared/ui/layout'
 import { INDENTS } from 'shared/ui/theme'
@@ -31,6 +32,7 @@ export const PlaylistTrackList = forwardRef<
       emptyMessage = DEFAULT_EMPTY_MESSAGE,
       emptyMessageColor,
       headerElement,
+      onContainerFocus,
       onScroll,
       pullGesture,
       renderItem,
@@ -61,8 +63,11 @@ export const PlaylistTrackList = forwardRef<
         enableDpadGate: true,
         enableHeaderFocusEscape: true,
         listRef,
+        onContainerFocus,
       })
+    const isFocused = useIsFocused()
     useDpadListFocusBack(listFocusModel)
+    useExitListOnBlur(listFocusModel, isFocused)
     const listScrollEnabled = useListScrollEnabled(listFocusModel)
     // Native platforms keep their pre-gate defaults where the gate is off: no
     // gate object, no context churn.

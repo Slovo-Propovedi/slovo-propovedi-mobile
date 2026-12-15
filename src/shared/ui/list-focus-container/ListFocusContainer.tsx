@@ -1,14 +1,24 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import {
   findNodeHandle,
+  type FocusEvent,
   type StyleProp,
   View,
   type ViewInstance,
   type ViewStyle,
 } from 'react-native'
+import { isOwnFocusEvent } from '../../lib/focus-visibility/focusEventTarget'
 import { type ListFocusContainerBindings } from '../../lib/list-focus-rows/dpadFocusBindings'
+import { useFocusTargetRegistration } from '../../lib/list-navigation/focusTargets'
 import { requestNativeFocus } from '../../lib/tv/requestNativeFocus'
+import { FocusRing } from '../focus-ring/FocusRing'
 import { ListFocusTargetProvider } from './listFocusTarget'
+
+// The post-commit restore must land after the native view props updated
+// (focusable flipped on the wrapper, rows demoted), otherwise the still-focused
+// row keeps control and the arrows stay dead.
+const FOCUS_RESTORE_DELAY_MS = 16
+const CONTAINER_RING_RADIUS = 0
 
 /**
  * Wrapper of a keyboard/TV focus list. It is a plain layout `View` on web and
@@ -17,6 +27,9 @@ import { ListFocusTargetProvider } from './listFocusTarget'
  * focusable and activated by OK/Enter until the list is entered, inert
  * afterwards. It never claims touch: a swipe or tap over the list area stays
  * with the scroll view and its children, and only a key press enters the list.
+ * Native focus events bubble from descendants, so the wrapper only accepts the
+ * events whose target is its own native view (an unrelated header control
+ * inside the list subtree must not make the wrapper look focused).
  * @param props - Layout, children and the bindings built by the list hook.
  * @param props.bindings - Container props of `useListFocusRows`.
  * @param props.children - The list the container wraps.
@@ -34,21 +47,48 @@ export const ListFocusContainer = ({
   const { keyTarget, onKeyDown, ref } = bindings
   const [focusTargetId, setFocusTargetId] = useState<number | undefined>(undefined)
   const nodeRef = useRef<null | ViewInstance>(null)
-  const setNativeRef = useCallback((node: null | ViewInstance) => {
-    nodeRef.current = node
-    const viewId = node === null ? null : findNodeHandle(node)
-    setFocusTargetId(typeof viewId === 'number' ? viewId : undefined)
-  }, [])
+  const registerPageListTarget = useFocusTargetRegistration('pageList')
+  const setNativeRef = useCallback(
+    (node: null | ViewInstance) => {
+      nodeRef.current = node
+      registerPageListTarget(node)
+      const viewId = node === null ? null : findNodeHandle(node)
+      setFocusTargetId(typeof viewId === 'number' ? viewId : undefined)
+    },
+    [registerPageListTarget],
+  )
   const isFocusRestoreRequested = keyTarget?.focusRestoreRequest === true
 
   // A Back exit demotes rows in the same commit: the container's preferred
   // focus prop races the native focus clearing, so the restore is requested
-  // again after the commit lands on the wrapper itself.
+  // again after the native commit lands on the wrapper itself.
   useEffect(() => {
     if (!isFocusRestoreRequested) return
 
-    requestNativeFocus(nodeRef.current)
+    const timer = setTimeout(() => requestNativeFocus(nodeRef.current), FOCUS_RESTORE_DELAY_MS)
+
+    return () => clearTimeout(timer)
   }, [isFocusRestoreRequested])
+
+  const handleFocus = useCallback(
+    (event: FocusEvent) => {
+      const ownViewId = nodeRef.current === null ? null : (findNodeHandle(nodeRef.current) ?? null)
+      if (!isOwnFocusEvent(event, ownViewId)) return
+
+      keyTarget?.onFocus(event)
+    },
+    [keyTarget],
+  )
+
+  const handleBlur = useCallback(
+    (event: FocusEvent) => {
+      const ownViewId = nodeRef.current === null ? null : (findNodeHandle(nodeRef.current) ?? null)
+      if (!isOwnFocusEvent(event, ownViewId)) return
+
+      keyTarget?.onBlur(event)
+    },
+    [keyTarget],
+  )
 
   // No key target: web and iOS keep the exact pre-extension layout node.
   if (keyTarget === undefined)
@@ -63,8 +103,8 @@ export const ListFocusContainer = ({
       <View
         style={style}
         ref={setNativeRef}
-        onBlur={keyTarget.onBlur}
-        onFocus={keyTarget.onFocus}
+        onBlur={handleBlur}
+        onFocus={handleFocus}
         // The entry state owns focusability, so the native focus engine can land
         // on the container only while the list is closed and leaves it once the
         // rows open.
@@ -77,11 +117,13 @@ export const ListFocusContainer = ({
         onPressIn={keyTarget.onPressIn}
         onPressOut={keyTarget.onPressOut}
         nextFocusUp={keyTarget.nextFocusUp}
+        nextFocusDown={keyTarget.nextFocusDown}
         nextFocusLeft={keyTarget.nextFocusLeft}
         nextFocusRight={keyTarget.nextFocusRight}
         hasTVPreferredFocus={keyTarget.hasTVPreferredFocus}
       >
         {children}
+        {keyTarget.showFocusRing ? <FocusRing radius={CONTAINER_RING_RADIUS} /> : null}
       </View>
     </ListFocusTargetProvider>
   )

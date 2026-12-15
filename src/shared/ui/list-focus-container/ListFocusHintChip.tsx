@@ -8,7 +8,8 @@ import { withAlpha } from '../theme/withAlpha'
 
 // Remote-key hint: the key name is drawn as a key cap, the action after it as
 // plain text. Only a TV has a D-pad remote, so only a TV ever sees it.
-const HINT = { action: 'открыть', key: 'Ок' } as const
+const ENTER_HINT = { action: 'открыть', key: 'Ок' } as const
+const EXIT_HINT = { action: 'выйти', key: 'Назад' } as const
 
 // A floating translucent layer over the list: the dimmed theme surface keeps
 // the row underneath readable instead of painting an opaque slab on top of it.
@@ -18,15 +19,14 @@ const CHIP_LINE_ALPHA = 0.6
 /**
  * Remote-key hint pinned to the list viewport top. It is the last child of the
  * viewport-filling wrapper and positions itself absolutely, so the list scrolls
- * under a hint that never leaves the screen: «Ок — открыть» while the unentered
- * wrapper owns TV focus, nothing otherwise and nothing off TV. Entered lists
- * show no chip — the hint is the one-time teaching affordance for entry, not a
- * persistent reminder that Back exits.
+ * under a chip that never leaves the screen: «Ок — открыть» while the unentered
+ * wrapper owns TV focus, and a sticky «Назад — выйти» for the whole time the
+ * list is entered. Nothing otherwise and nothing off TV.
  * @param props - The surface's one focus model and its top clearance.
  * @param props.topInset - Distance from the list top edge in dp; callers pass
- *   the top chrome reserve so the hint floats below the header islands/tab bar
+ *   the top chrome reserve so the chip floats below the header islands/tab bar
  *   and above the list content, never over the first row.
- * @param props.model - Focus model of the list the hint belongs to.
+ * @param props.model - Focus model of the list the chip belongs to.
  */
 export const ListFocusHintChip = ({
   model,
@@ -36,12 +36,13 @@ export const ListFocusHintChip = ({
   topInset?: number
 }) => {
   const { currentTheme } = useTheme()
+  const [isEntered] = useAtom(model.enteredAtom)
   const [isContainerFocused] = useAtom(model.containerFocusedAtom)
 
   if (!isTVPlatform()) return null
-  if (!isContainerFocused) return null
+  if (!isEntered && !isContainerFocused) return null
 
-  const hint = HINT
+  const hint = isEntered ? EXIT_HINT : ENTER_HINT
 
   return (
     <View pointerEvents='none' style={[styles.layer, { top: topInset }]}>
@@ -95,5 +96,6 @@ const styles = StyleSheet.create({
     left: 0,
     position: 'absolute',
     right: 0,
+    zIndex: 2,
   },
 })

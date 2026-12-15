@@ -18,6 +18,7 @@ import { useNativeFocusTags } from './useNativeFocusTags'
  * @param props.enableHeaderFocusEscape - Opt in to arrow escape to header islands.
  * @param props.isScrollSuppressed - Owner defers programmatic scroll.
  * @param props.listRef - Handle used to scroll the roved row into view.
+ * @param props.onContainerFocus - Called when the unentered wrapper gains focus.
  * @param props.rowIndexOffset - Leading non-row list cells before the first row.
  */
 export const useListFocusRows = ({
@@ -27,6 +28,7 @@ export const useListFocusRows = ({
   enableHeaderFocusEscape = false,
   isScrollSuppressed,
   listRef,
+  onContainerFocus,
   rowIndexOffset = 0,
 }: {
   elementCount: number
@@ -35,6 +37,7 @@ export const useListFocusRows = ({
   enableHeaderFocusEscape?: boolean
   isScrollSuppressed?: () => boolean
   listRef: RefObject<ListFocusScrollHandle | null>
+  onContainerFocus?: () => void
   rowIndexOffset?: number
 }) => {
   const scroller = useMemo(() => createRovedRowScroller(listRef), [listRef])
@@ -71,6 +74,7 @@ export const useListFocusRows = ({
     enableHeaderFocusEscape,
     getElementRef,
     nativeTags,
+    onContainerFocus,
   )
 
   const getWebRowFocus = useCallback(

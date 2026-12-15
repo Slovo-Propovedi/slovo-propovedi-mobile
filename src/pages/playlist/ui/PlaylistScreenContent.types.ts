@@ -25,6 +25,7 @@ export interface PlaylistScreenContentProps {
   listRef: RefObject<FlatList<TracksListData[number]> | null>
   listStyle: StyleProp<ViewStyle>
   modal: ReactNode
+  onContainerFocus?: () => void
   onHeaderLayout: (event: LayoutChangeEvent) => void
   onPressPlayAll: () => void
   onScrollToList: () => void

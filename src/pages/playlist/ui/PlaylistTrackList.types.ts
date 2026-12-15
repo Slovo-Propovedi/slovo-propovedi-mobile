@@ -12,6 +12,8 @@ export interface PlaylistTrackListProps {
   /** Palette color for the empty message; defaults to the theme text. */
   emptyMessageColor?: ColorValue
   headerElement: ReactElement
+  /** Called when the unentered list container gains D-pad focus. */
+  onContainerFocus?: () => void
   onScroll: ReturnType<typeof useAnimatedScrollHandler>
   /** Pull-to-reveal pan that must not be handed to the list while pulling. */
   pullGesture: GestureType

@@ -1,4 +1,4 @@
-import { type ViewInstance } from 'react-native'
+import { type FocusEvent, type ViewInstance } from 'react-native'
 
 export interface ListFocusContainerBindings {
   /**
@@ -21,11 +21,14 @@ export interface ListFocusKeyTarget {
   /** One-shot restore request after Back exit: move native focus onto the wrapper. */
   focusRestoreRequest: boolean
   hasTVPreferredFocus: boolean
+  nextFocusDown?: number
   nextFocusLeft?: number
   nextFocusRight?: number
   nextFocusUp?: number
-  onBlur: () => void
-  onFocus: () => void
+  onBlur: (event?: FocusEvent) => void
+  onFocus: (event?: FocusEvent) => void
   onPressIn: () => void
   onPressOut: () => void
+  /** The unentered wrapper holds focus: paint the container focus ring. */
+  showFocusRing: boolean
 }

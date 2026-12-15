@@ -124,6 +124,7 @@ jest.mock('expo-router', () => ({
     canGoBack: () => mockCanGoBack(),
     replace: (href: unknown) => mockRouterReplace(href),
   },
+  useIsFocused: () => true,
   useLocalSearchParams: () => mockParams,
   useNavigation: () => ({ setOptions: mockSetOptions }),
   usePathname: () => mockPathname(),

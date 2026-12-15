@@ -23,6 +23,7 @@ import { screenStyles } from './styles'
  * @param props.listRef - Ref to the track list for scroll-to-list.
  * @param props.listStyle - Track list container style.
  * @param props.modal - Add-to-playlist modal element.
+ * @param props.onContainerFocus - Scrolls the list into view when its container gains focus.
  * @param props.onHeaderLayout - Measures the header wrapper height.
  * @param props.onPressPlayAll - Starts the smart play-all target.
  * @param props.onScrollToList - Scrolls the list past the header.
@@ -45,6 +46,7 @@ export const PlaylistScreenContent = ({
   listRef,
   listStyle,
   modal,
+  onContainerFocus,
   onHeaderLayout,
   onPressPlayAll,
   onScrollToList,
@@ -68,6 +70,7 @@ export const PlaylistScreenContent = ({
         pullGesture={search.pullGesture}
         contentPull={search.contentPull}
         emptyMessage={search.emptyMessage}
+        onContainerFocus={onContainerFocus}
         reserveHeight={search.reserveHeight}
         separatorRightInset={SLIDER_REST_INSET}
         separatorColor={palette.colors.separator}

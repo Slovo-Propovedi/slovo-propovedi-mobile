@@ -9,6 +9,10 @@ import { PlaylistList } from './PlaylistList'
 
 const BASE_WIDTH = 390
 
+jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
+}))
+
 jest.mock('shared/ui/layout', () => {
   const actual = jest.requireActual('shared/ui/layout')
 

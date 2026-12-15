@@ -1,6 +1,7 @@
 import { act } from '@testing-library/react-native'
 import { Platform, type ViewInstance } from 'react-native'
 import { renderHookWithProviders } from '../../mocks/renderWithProviders'
+import { useFocusTargetRegistration } from '../list-navigation/focusTargets'
 import { type ListFocusGate } from '../list-navigation/types'
 import { createKeyDownEvent } from '../testing/createKeyEvent'
 import { useListFocusRows } from './useListFocusRows'
@@ -44,6 +45,7 @@ const renderRows = ({
   enableHeaderFocusEscape,
   isScrollSuppressed,
   listRef = createListRef(),
+  onContainerFocus,
   rowIndexOffset,
 }: {
   elementCount?: number
@@ -52,6 +54,7 @@ const renderRows = ({
   enableHeaderFocusEscape?: boolean
   isScrollSuppressed?: () => boolean
   listRef?: ReturnType<typeof createListRef>
+  onContainerFocus?: () => void
   rowIndexOffset?: number
 } = {}) =>
   renderHookWithProviders(() =>
@@ -62,9 +65,31 @@ const renderRows = ({
       enableHeaderFocusEscape,
       isScrollSuppressed,
       listRef,
+      onContainerFocus,
       rowIndexOffset,
     }),
   )
+
+const renderRowsWithChainTargets = (options: NonNullable<Parameters<typeof renderRows>[0]> = {}) =>
+  renderHookWithProviders(() => {
+    const registerPageAction = useFocusTargetRegistration('pageAction')
+    const registerMiniPill = useFocusTargetRegistration('miniPill')
+
+    return {
+      registerMiniPill,
+      registerPageAction,
+      rows: useListFocusRows({
+        elementCount: options.elementCount ?? ELEMENT_COUNT,
+        elementsPerRow: options.elementsPerRow ?? 2,
+        enableDpadGate: options.enableDpadGate,
+        enableHeaderFocusEscape: options.enableHeaderFocusEscape,
+        isScrollSuppressed: options.isScrollSuppressed,
+        listRef: options.listRef ?? createListRef(),
+        onContainerFocus: options.onContainerFocus,
+        rowIndexOffset: options.rowIndexOffset,
+      }),
+    }
+  })
 
 describe('useListFocusRows', () => {
   let restorePlatform: ReturnType<typeof jest.replaceProperty> | undefined
@@ -380,6 +405,31 @@ describe('useListFocusRows', () => {
       expect(result.current.containerProps.keyTarget?.nextFocusRight).toBeUndefined()
     })
 
+    test('wires the vertical chain to page actions and the mini pill', async () => {
+      mockFindNodeHandle.mockImplementation(node => (node as { id?: number } | null)?.id ?? null)
+      mockHeaderEscapeTargets = { left: 11, right: 22, up: 11 }
+      const { result } = await renderRowsWithChainTargets({
+        enableDpadGate: true,
+        enableHeaderFocusEscape: true,
+      })
+
+      await act(async () => {
+        result.current.registerPageAction({ id: 70 } as unknown as ViewInstance)
+        result.current.registerMiniPill({ id: 80 } as unknown as ViewInstance)
+      })
+
+      expect(result.current.rows.containerProps.keyTarget).toMatchObject({
+        nextFocusDown: 80,
+        nextFocusUp: 70,
+      })
+    })
+
+    test('keeps the container without an Up route when no action row or header is mounted', async () => {
+      const { result } = await renderRowsWithChainTargets({ enableDpadGate: true })
+
+      expect(result.current.rows.containerProps.keyTarget?.nextFocusUp).toBeUndefined()
+    })
+
     test('a lone press-out without a press-in does not enter the list', async () => {
       const { result } = await renderRows({ enableDpadGate: true })
 
@@ -448,6 +498,36 @@ describe('useListFocusRows', () => {
         focusable: true,
         hasTVPreferredFocus: true,
       })
+    })
+
+    test('shows the container focus ring only while the closed wrapper is focused', async () => {
+      const { result } = await renderRows({ enableDpadGate: true })
+
+      expect(result.current.containerProps.keyTarget?.showFocusRing).toBe(false)
+
+      await act(async () => {
+        result.current.containerProps.keyTarget?.onFocus?.()
+      })
+      expect(result.current.containerProps.keyTarget?.showFocusRing).toBe(true)
+
+      await act(async () => {
+        result.current.containerProps.keyTarget?.onBlur?.()
+      })
+      expect(result.current.containerProps.keyTarget?.showFocusRing).toBe(false)
+    })
+
+    test('notifies the owner when the unentered container gains focus', async () => {
+      const onContainerFocus = jest.fn()
+      const { result } = await renderRows({
+        enableDpadGate: true,
+        onContainerFocus,
+      })
+
+      await act(async () => {
+        result.current.containerProps.keyTarget?.onFocus?.()
+      })
+
+      expect(onContainerFocus).toHaveBeenCalledTimes(1)
     })
 
     test('exit keeps the escape routes and requests a container focus restore', async () => {
@@ -554,7 +634,8 @@ describe('useListFocusRows', () => {
         nextFocusDown: 101,
         nextFocusRight: 101,
       })
-      expect(result.current.getRowFocus(0)?.native?.nextFocusUp).toBeUndefined()
+      // Ends clamp onto themselves: an entered list traps focus inside its rows.
+      expect(result.current.getRowFocus(0)?.native?.nextFocusUp).toBe(100)
       expect(result.current.getRowFocus(0)?.nativeMenu).toMatchObject({
         nextFocusDown: 102,
         nextFocusLeft: 100,
@@ -569,7 +650,33 @@ describe('useListFocusRows', () => {
         nextFocusLeft: 102,
         nextFocusUp: 102,
       })
-      expect(result.current.getRowFocus(1)?.nativeMenu?.nextFocusDown).toBeUndefined()
+      expect(result.current.getRowFocus(1)?.nativeMenu?.nextFocusDown).toBe(103)
+    })
+
+    test('clamps a menu-less list at both ends', async () => {
+      mockFindNodeHandle.mockImplementation(node => {
+        const id = (node as { id?: number } | null)?.id
+        return typeof id === 'number' ? id : null
+      })
+      const { result } = await renderRows({
+        elementCount: ROWS,
+        elementsPerRow: 1,
+        enableDpadGate: true,
+      })
+
+      await act(async () => {
+        assignNode(result.current.getRowFocus(0)?.rowRef, { focus: jest.fn(), id: 100 })
+        assignNode(result.current.getRowFocus(1)?.rowRef, { focus: jest.fn(), id: 101 })
+      })
+
+      expect(result.current.getRowFocus(0)?.native).toMatchObject({
+        nextFocusDown: 101,
+        nextFocusUp: 100,
+      })
+      expect(result.current.getRowFocus(1)?.native).toMatchObject({
+        nextFocusDown: 101,
+        nextFocusUp: 100,
+      })
     })
   })
 })

@@ -1,5 +1,11 @@
 export { LIST_FOCUS_CONTAINER_SELECTOR } from './containerMarker'
 export { createListFocusModel, type ListFocusModel } from './createListFocusModel'
-export { useHeaderFocusEscape } from './headerFocusEscape'
+export {
+  type FocusTargetSlot,
+  useFocusTarget,
+  useFocusTargetRegistration,
+  usePageDownFocusTarget,
+} from './focusTargets'
+export { useHeaderFocusEscape, useHeaderFocusEscapeTargets } from './headerFocusEscape'
 export { type ListFocusGate } from './types'
-export { useDpadListFocusBack } from './useDpadListFocusBack'
+export { useDpadListFocusBack, useExitListOnBlur } from './useDpadListFocusBack'

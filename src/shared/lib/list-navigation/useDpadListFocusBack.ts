@@ -1,3 +1,4 @@
+import { useCtx } from '@reatom/npm-react'
 import { useEffect } from 'react'
 import { BackHandler } from 'react-native'
 import { ctx } from '../reatom-ctx'
@@ -32,4 +33,22 @@ export const useDpadListFocusBack = (model: ListFocusModel) => {
 
     return () => listener.remove()
   }, [enteredAtom, exit])
+}
+
+/**
+ * Leaves an entered list when its screen loses focus (a pushed screen, another
+ * playlist route, or a platform focus change). A list left entered on a hidden
+ * screen would keep its row focus claims armed and shadow the visible screen.
+ * @param model - Focus model of the list.
+ * @param isFocused - Whether the owning screen is the active route.
+ */
+export const useExitListOnBlur = (model: ListFocusModel, isFocused: boolean) => {
+  const modelCtx = useCtx()
+
+  useEffect(() => {
+    if (isFocused || !isDpadNavigationPlatform()) return
+    if (!modelCtx.get(model.enteredAtom)) return
+
+    model.exit(modelCtx)
+  }, [isFocused, model, modelCtx])
 }

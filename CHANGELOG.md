@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- On Android TV, the focused unopened list now shows a container focus ring, an entered list traps D-pad arrows inside itself and shows a sticky «Назад — выйти» hint, and the focused playlist-list container can be reached again from the page header and tab bar
+- On Android TV, the playlist page now scrolls the sermon list into view when its container gains focus, and Down/Up follow the full vertical chain between the tab bar, header/hero buttons, list and mini player
+
+### Fixed
+
+- On Android TV, the remote MENU key now opens the playlist menu and the focused sermon menu again: stale claims from hidden screens no longer win over the active page's menu, and equal-priority claims resolve to the latest one
+- On Android TV, focus landing on the collapsed mini player now highlights the host without sinking into its controls, and exiting the pill returns to the host in one hop
+- On Android TV, the focused tab bar item keeps readable text and a clear pill-shaped focus ring instead of dimming on focus
+- On Android TV, the launch focus now lands on the first slider header; Android phones and tablets no longer auto-focus the slider header
+- On Android TV, after Back exits the sermon list, D-pad arrows navigate the page again instead of playing a key sound without moving focus
+
 ## [0.41.2] - 2026-12-15
 
 ### Added

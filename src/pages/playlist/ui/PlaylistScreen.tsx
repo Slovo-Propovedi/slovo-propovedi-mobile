@@ -109,6 +109,7 @@ export const PlaylistScreen = () => {
           blurhash={playlist.cover?.blurhash}
           onHeaderLayout={handleHeaderLayout}
           onScrollToList={handleScrollToList}
+          onContainerFocus={handleScrollToList}
           imageWidth={playlist.cover?.imageWidth}
           listStyle={screenStyles.transparentList}
           imageHeight={playlist.cover?.imageHeight}

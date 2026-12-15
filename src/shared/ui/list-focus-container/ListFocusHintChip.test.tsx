@@ -56,15 +56,27 @@ describe('<ListFocusHintChip>', () => {
     expect(screen.getByText('открыть')).toBeTruthy()
   })
 
-  test('stays hidden once the list is entered', async () => {
+  test('shows the sticky exit hint for the whole entered state', async () => {
     replaceIsTV(true)
     const { ctx, model, renderChip } = createFixture()
     model.setContainerFocused(ctx, true)
     model.enter(ctx)
     await renderChip()
 
+    expect(screen.getByText('Назад')).toBeTruthy()
+    expect(screen.getByText('выйти')).toBeTruthy()
     expect(screen.queryByText('Ок')).toBeNull()
-    expect(screen.queryByText('Назад')).toBeNull()
+  })
+
+  test('keeps the exit hint even when the wrapper focus flag was left set', async () => {
+    replaceIsTV(true)
+    const { ctx, model, renderChip } = createFixture()
+    model.enter(ctx)
+    model.setContainerFocused(ctx, true)
+    await renderChip()
+
+    expect(screen.getByText('Назад')).toBeTruthy()
+    expect(screen.queryByText('Ок')).toBeNull()
   })
 
   test('stays hidden while the wrapper is neither focused nor entered', async () => {
@@ -73,17 +85,6 @@ describe('<ListFocusHintChip>', () => {
     await renderChip()
 
     expect(screen.queryByText('Ок')).toBeNull()
-    expect(screen.queryByText('Назад')).toBeNull()
-  })
-
-  test('never switches to an exit hint when a focused wrapper is also entered', async () => {
-    replaceIsTV(true)
-    const { ctx, model, renderChip } = createFixture()
-    model.enter(ctx)
-    model.setContainerFocused(ctx, true)
-    await renderChip()
-
-    expect(screen.getByText('Ок')).toBeTruthy()
     expect(screen.queryByText('Назад')).toBeNull()
   })
 

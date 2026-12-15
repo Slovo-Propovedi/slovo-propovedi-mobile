@@ -2,7 +2,7 @@ import { BackHandler } from 'react-native'
 import { renderHookWithProviders } from '../../mocks/renderWithProviders'
 import { ctx } from '../reatom-ctx'
 import { createListFocusModel } from './createListFocusModel'
-import { useDpadListFocusBack } from './useDpadListFocusBack'
+import { useDpadListFocusBack, useExitListOnBlur } from './useDpadListFocusBack'
 
 let mockIsDpadPlatform = true
 
@@ -66,5 +66,29 @@ describe('useDpadListFocusBack', () => {
     await unmount()
 
     expect(removeListener).toHaveBeenCalledTimes(1)
+  })
+
+  test('leaves the list when the owning screen loses focus', async () => {
+    const model = createListFocusModel(ELEMENT_COUNT)
+    const { ctx: providerCtx, rerender } = await renderHookWithProviders(
+      ({ isFocused }: { isFocused: boolean }) => useExitListOnBlur(model, isFocused),
+      { initialProps: { isFocused: true } },
+    )
+    model.enter(providerCtx)
+
+    await rerender({ isFocused: false })
+
+    expect(providerCtx.get(model.enteredAtom)).toBe(false)
+  })
+
+  test('keeps a focused screen’s list entered', async () => {
+    const model = createListFocusModel(ELEMENT_COUNT)
+    const { ctx: providerCtx } = await renderHookWithProviders(
+      ({ isFocused }: { isFocused: boolean }) => useExitListOnBlur(model, isFocused),
+      { initialProps: { isFocused: true } },
+    )
+    model.enter(providerCtx)
+
+    expect(providerCtx.get(model.enteredAtom)).toBe(true)
   })
 })
