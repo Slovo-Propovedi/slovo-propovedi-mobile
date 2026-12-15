@@ -119,15 +119,15 @@ describe('<HeaderBackButton>', () => {
       await fireEvent(button, 'focus')
 
       const ring = screen.getByTestId(FOCUS_RING_TEST_ID)
-      // Last child, own stacking layer and negative insets: the ring sits
-      // around the 48dp circle instead of under its glass and chevron.
+      // Last child, own stacking layer: the ring sits on top of the 48dp
+      // circle and stays inside bounds so native ancestors don't clip it.
       expect(button.children.at(-1)).toBe(ring)
       expect(StyleSheet.flatten(ring.props.style)).toMatchObject({
         borderRadius: 24,
-        bottom: -2,
-        left: -2,
-        right: -2,
-        top: -2,
+        bottom: 0,
+        left: 0,
+        right: 0,
+        top: 0,
         zIndex: 1,
       })
     } finally {

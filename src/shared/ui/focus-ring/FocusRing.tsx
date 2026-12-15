@@ -5,18 +5,23 @@ const FOCUS_RING_WIDTH = 2
 
 export const FOCUS_RING_TEST_ID = 'focus-ring'
 
-// Focus ring drawn as an overlay AROUND the focused element.
+// Focus ring drawn as an overlay on top of the focused element, INSIDE its
+// bounds.
 //
 // An outline (or a border on the host) is painted UNDER the element's own
 // descendants, so artwork or glyphs cover every straight edge and only the
 // corner arcs survive. This View is the focused element's LAST child with a
-// higher `zIndex`, and its border sits OUTSIDE the element's bounds (negative
-// insets), so neither its content nor a clipping glass host can hide the ring.
+// higher `zIndex`, so nothing the element renders can paint over the ring.
+//
+// The ring stays inside the element's layout box (0 insets). Drawing it outside
+// with negative insets is clipped by native Android ancestor views (overflow
+// clipping is the platform default on RN Android), which hid the ring entirely
+// on TV. Shape is preserved by the caller-resolved radius (getFocusRingRadius),
+// and z-order (last child, zIndex 1) keeps the border above the element content.
 // Platform gating stays with the caller: web offsets the ring in CSS, iOS keeps
 // the system's own focus visuals.
 // `radius` is the element's effective corner radius (square, pill or circle).
-// An explicit `frame` is the exact ring box: measured bounds are already
-// outside the content and are never padded again.
+// An explicit `frame` draws around measured bounds instead of filling the parent.
 export const FocusRing = ({
   frame,
   radius,
@@ -29,12 +34,7 @@ export const FocusRing = ({
   const { currentTheme } = useTheme()
   const boundsStyle =
     frame === undefined
-      ? {
-          bottom: -FOCUS_RING_WIDTH,
-          left: -FOCUS_RING_WIDTH,
-          right: -FOCUS_RING_WIDTH,
-          top: -FOCUS_RING_WIDTH,
-        }
+      ? styles.fill
       : { height: frame.height, left: frame.left, top: frame.top, width: frame.width }
 
   return (
@@ -51,6 +51,12 @@ export const FocusRing = ({
 }
 
 const styles = StyleSheet.create({
+  fill: {
+    bottom: 0,
+    left: 0,
+    right: 0,
+    top: 0,
+  },
   ring: {
     borderWidth: FOCUS_RING_WIDTH,
     position: 'absolute',

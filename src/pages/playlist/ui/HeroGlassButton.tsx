@@ -2,6 +2,7 @@ import { forwardRef, type ReactNode } from 'react'
 import { type FocusEvent, StyleSheet, type ViewInstance } from 'react-native'
 import { GlassPill } from 'shared/ui'
 import { PressableButton } from 'shared/ui/pressable-button'
+import { RADIUSES } from 'shared/ui/theme'
 import { PLAY_PILL_HEIGHT } from './PlaylistHeroControls.styles'
 
 /**
@@ -68,6 +69,7 @@ HeroGlassButton.displayName = 'HeroGlassButton'
 
 const styles = StyleSheet.create({
   button: {
+    borderRadius: RADIUSES.round,
     height: PLAY_PILL_HEIGHT,
     width: PLAY_PILL_HEIGHT,
   },

@@ -1,8 +1,9 @@
 import { fireEvent } from '@testing-library/react-native'
 import { type ReactNode } from 'react'
-import { type FocusEvent, Text as MockText } from 'react-native'
+import { type FocusEvent, Text as MockText, Platform, StyleSheet } from 'react-native'
 import { BRAND_COLOR } from 'shared/brand'
 import { renderWithProviders } from 'shared/mocks'
+import { FOCUS_RING_TEST_ID } from 'shared/ui'
 import { DarkTheme, LightTheme, type ThemeColors } from 'shared/ui/theme'
 import { derivePaletteColors } from '../lib/paletteColors'
 import { type ArtworkPaletteResult } from '../lib/useArtworkPalette'
@@ -358,6 +359,26 @@ describe('<PlaylistHeroControls>', () => {
     expect(getByLabelText(ADD_ALL_OFFLINE_LABEL).props.nextFocusDown).toBeUndefined()
     expect(getByLabelText(LISTEN_PLAYLIST_LABEL).props.nextFocusDown).toBeUndefined()
     expect(getByLabelText(SCROLL_TO_LIST_LABEL).props.nextFocusDown).toBeUndefined()
+  })
+
+  test('draws the round hero button focus ring inside its bounds at the circle radius', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    try {
+      const { findByTestId, getByLabelText } = await renderControls()
+
+      await fireEvent(getByLabelText(SCROLL_TO_LIST_LABEL), 'focus')
+
+      const ring = await findByTestId(FOCUS_RING_TEST_ID)
+      expect(StyleSheet.flatten(ring.props.style)).toMatchObject({
+        borderRadius: PLAY_PILL_HEIGHT / 2,
+        bottom: 0,
+        left: 0,
+        right: 0,
+        top: 0,
+      })
+    } finally {
+      restorePlatform.restore()
+    }
   })
 
   test('reports focus on every hero action so the page can scroll it into view', async () => {

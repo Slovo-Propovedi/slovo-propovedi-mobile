@@ -17,7 +17,6 @@ import {
  * @param params.exit - Exits the roving controls back to the host.
  * @param params.gateActive - Whether the D-pad gate is active on this platform.
  * @param params.hostFocusedRef - Whether native focus sits on the pill host.
- * @param params.isContainerFocused - Model view of the host focus state.
  * @param params.isEntered - Whether the roving controls are currently entered.
  * @param params.setContainerFocused - Updates the model's host-focus flag.
  */
@@ -27,7 +26,6 @@ export const useMiniPillKeyEvents = ({
   exit,
   gateActive,
   hostFocusedRef,
-  isContainerFocused,
   isEntered,
   setContainerFocused,
 }: {
@@ -36,7 +34,6 @@ export const useMiniPillKeyEvents = ({
   exit: () => void
   gateActive: boolean
   hostFocusedRef: RefObject<boolean>
-  isContainerFocused: boolean
   isEntered: boolean
   setContainerFocused: (value: boolean) => void
 }) => {
@@ -46,7 +43,11 @@ export const useMiniPillKeyEvents = ({
         if (!gateActive) return
         if (Number(event.eventKeyAction) !== KEY_ACTION_UP) return
         if (!isEntered) {
-          if (!isContainerFocused) return
+          // Read the synchronous focus ref, not the model's React state: a
+          // native focus change and the key-up can arrive in the same frame,
+          // before the blur render commits. A stale `true` would enter the
+          // pill and steal native focus back to it from the page.
+          if (!hostFocusedRef.current) return
           if (!isMiniPillEnterEvent(event.eventType)) {
             // Any other key release ends the landing press; drop its marker
             // so a later Down is not swallowed.
@@ -75,7 +76,6 @@ export const useMiniPillKeyEvents = ({
         exit,
         gateActive,
         hostFocusedRef,
-        isContainerFocused,
         isEntered,
         setContainerFocused,
       ],

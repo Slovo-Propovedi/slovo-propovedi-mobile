@@ -3,7 +3,7 @@ import { Platform, StyleSheet } from 'react-native'
 import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
 import { FOCUS_RING_TEST_ID } from 'shared/ui'
-import { DarkTheme } from 'shared/ui/theme'
+import { DarkTheme, RADIUSES } from 'shared/ui/theme'
 import { PlaylistSearchOpenButton } from './PlaylistSearchOpenButton'
 
 const OPEN_SEARCH_LABEL = 'Открыть поиск'
@@ -155,6 +155,17 @@ describe('<PlaylistSearchOpenButton>', () => {
 
       expect(getContentStyle(container).opacity).toBe(1)
       expect(getRingStyle(container).borderColor).toBe(DarkTheme.primary)
+      // The shared FocusRing draws inside the button bounds (outside insets
+      // clip on Android) and carries the full-round pill token (the platform
+      // clamps it to half the height).
+      const ring = screen.getByTestId(FOCUS_RING_TEST_ID)
+      expect(StyleSheet.flatten(ring.props.style)).toMatchObject({
+        borderRadius: RADIUSES.round,
+        bottom: 0,
+        left: 0,
+        right: 0,
+        top: 0,
+      })
     } finally {
       restorePlatform.restore()
     }

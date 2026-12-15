@@ -28,7 +28,6 @@ export const useMiniPillDpadGate = ({
   const gateActive = enabled && isDpadNavigationPlatform()
   const model = useMemo(() => createListFocusModel(elementCount), [elementCount])
   const [isEntered] = useAtom(model.enteredAtom)
-  const [isContainerFocused] = useAtom(model.containerFocusedAtom)
   const [hasBeenEntered] = useAtom(model.hasBeenEnteredAtom)
   const [focusRequest] = useAtom(model.focusRequestAtom)
   const [containerFocusRequest] = useAtom(model.containerFocusRequestAtom)
@@ -53,7 +52,6 @@ export const useMiniPillDpadGate = ({
     exit,
     gateActive,
     hostFocusedRef,
-    isContainerFocused,
     isEntered,
     setContainerFocused,
   })

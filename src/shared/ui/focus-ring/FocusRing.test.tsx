@@ -7,20 +7,22 @@ const getRingStyle = (testID = FOCUS_RING_TEST_ID) =>
   StyleSheet.flatten(screen.getByTestId(testID).props.style)
 
 describe('<FocusRing>', () => {
-  test('draws its stroke outside the wrapped element, above its siblings', async () => {
+  test('draws its stroke inside the wrapped element bounds, above its siblings', async () => {
     await renderWithProviders(
       <View testID='host'>
         <FocusRing radius={8} />
       </View>,
     )
 
+    // Inside bounds: a negative-offset ring is clipped by native Android
+    // ancestor views, so the ring must not extend outside the host.
     expect(getRingStyle()).toMatchObject({
       borderWidth: 2,
-      bottom: -2,
-      left: -2,
+      bottom: 0,
+      left: 0,
       position: 'absolute',
-      right: -2,
-      top: -2,
+      right: 0,
+      top: 0,
       zIndex: 1,
     })
   })

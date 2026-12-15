@@ -1,8 +1,9 @@
 import { createCtx, type Ctx } from '@reatom/framework'
 import { act, fireEvent, screen } from '@testing-library/react-native'
-import { Platform } from 'react-native'
+import { Platform, StyleSheet } from 'react-native'
 import { type DpadFocusTarget } from 'shared/lib/tv'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
+import { FOCUS_RING_TEST_ID } from 'shared/ui/focus-ring/FocusRing'
 import { LightTheme } from 'shared/ui/theme'
 import { MiniPlayer } from './MiniPlayer'
 import { createMiniStyles } from './miniStyles'
@@ -377,5 +378,47 @@ describe('<MiniPlayer> D-pad gate', () => {
     expect(getHost().props.focusable).toBe(true)
     expect(getControl(PLAY_LABEL).props.focusable).toBe(true)
     expect(getControl(PLAY_LABEL).props.hasTVPreferredFocus).toBe(true)
+  })
+
+  test('shows the host focus ring when native focus lands on the mini pill', async () => {
+    await renderPill()
+
+    await act(async () => {
+      fireEvent(getHost(), 'focus')
+    })
+
+    const ring = screen.getByTestId(FOCUS_RING_TEST_ID)
+    expect(ring).toBeTruthy()
+    // Inside the host bounds: the pill host clips its children (miniContainer
+    // overflow hidden), so an outside-inset ring disappears entirely.
+    expect(StyleSheet.flatten(ring.props.style)).toMatchObject({
+      bottom: 0,
+      left: 0,
+      right: 0,
+      top: 0,
+    })
+  })
+
+  test('does not enter the pill when focus leaves the host before the Down key-up', async () => {
+    await renderPill()
+    await act(async () => {
+      fireEvent(getHost(), 'focus')
+    })
+    // The landing release is consumed once; the host still holds focus.
+    await pressDownKey()
+    expect(getControl(REPEAT_LABEL).props.focusable).toBe(false)
+
+    // Native focus moves away (blur) and the key-up arrives before React has
+    // committed the blur render: the handler must read synchronous focus state,
+    // never a stale isContainerFocused closure, or it enters the pill and steals
+    // native focus back from the page.
+    const handler = mockUseTVEventHandler.mock.calls.at(-1)?.[0]
+    if (!handler) throw new Error('useTVEventHandler was not called')
+    await act(async () => {
+      fireEvent(getHost(), 'blur')
+      handler({ eventKeyAction: ACTION_UP, eventType: 'down' })
+    })
+
+    expect(getControl(REPEAT_LABEL).props.focusable).toBe(false)
   })
 })

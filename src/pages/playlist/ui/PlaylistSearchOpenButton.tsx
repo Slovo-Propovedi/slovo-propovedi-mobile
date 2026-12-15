@@ -93,6 +93,7 @@ export const PlaylistSearchOpenButton = ({
 
 const styles = StyleSheet.create({
   button: {
+    borderRadius: RADIUSES.round,
     height: SEARCH_PILL_HEIGHT,
     left: 0,
     position: 'absolute',

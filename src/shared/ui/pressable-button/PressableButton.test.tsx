@@ -338,11 +338,11 @@ describe('<PressableButton>', () => {
       expect(button.children.at(-1)).toBe(ring)
       expect(StyleSheet.flatten(ring.props.style)).toMatchObject({
         borderWidth: 2,
-        bottom: -2,
-        left: -2,
+        bottom: 0,
+        left: 0,
         position: 'absolute',
-        right: -2,
-        top: -2,
+        right: 0,
+        top: 0,
         zIndex: 1,
       })
 
