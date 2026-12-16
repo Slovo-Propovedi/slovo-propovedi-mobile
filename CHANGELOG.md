@@ -26,10 +26,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On Android TV, the launch focus now lands on the first slider header; Android phones and tablets no longer auto-focus the slider header
 - On Android TV, after Back exits the sermon list, D-pad arrows navigate the page again instead of playing a key sound without moving focus
 - On Android TV, the playlist and search page search fields are now part of the page's vertical focus chain, so focus always returns to them; focused search fields and the microphone show their focus rings, and the unavailable microphone stays focusable so its explanation remains reachable
+- On Android TV, search fields now handle the remote arrows explicitly: Up/Down walk the caret to the start or end of the text and leave the field from that edge through the page focus chain, Right leaves only from the end of the text to the trailing action button (mic or clear), on an empty field all three exit immediately, and Left stays native
 - On Android TV, the search results list now works like the playlist lists: the container shows a focus ring and key hint, OK enters the rows, arrows stay trapped inside and Back exits
 - On Android TV, the playlist page focus ring and key hint now enclose the sermon rows below the title and description instead of the whole screen
 - On Android TV, the fullscreen player controls follow a strict focus sequence (favorites → progress bar → duration → transport → actions), so arrows no longer skip the progress bar or the duration label
-- On Android TV, the fullscreen player's playlist queue now renders fully instead of collapsing, opening it moves focus to the queue list, OK enters it and Back or closing restores focus to the playlist button
+- On Android TV, the fullscreen player's playlist queue now renders fully instead of collapsing; its focus ring and key hint wrap only the sermon rows below the cover and playlist header, the current sermon's buttons and the playlist menu join the vertical chain above the list, opening requests focus on the list container, OK enters it, Back first exits to the container and a second Back or closing restores focus to the playlist button
 
 ## [0.41.2] - 2026-12-15
 

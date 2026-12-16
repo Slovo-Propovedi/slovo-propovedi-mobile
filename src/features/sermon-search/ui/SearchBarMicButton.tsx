@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons'
-import { Platform } from 'react-native'
+import { forwardRef } from 'react'
+import { Platform, type ViewInstance } from 'react-native'
 import { IconButton } from 'shared/ui/icon-button'
 import { INDENTS, useTheme } from 'shared/ui/theme'
 import { styles } from './SearchBar.styles'
@@ -24,17 +25,15 @@ const MIC_ICON_SIZE = 32
  * @param root0.isUnavailable - Whether speech recognition cannot run here.
  * @param root0.onPress - Starts voice recognition or explains its unavailability.
  */
-export const SearchBarMicButton = ({
-  focusable,
-  isListening,
-  isUnavailable = false,
-  onPress,
-}: {
-  focusable?: boolean
-  isListening: boolean
-  isUnavailable?: boolean
-  onPress: () => void
-}) => {
+export const SearchBarMicButton = forwardRef<
+  ViewInstance,
+  {
+    focusable?: boolean
+    isListening: boolean
+    isUnavailable?: boolean
+    onPress: () => void
+  }
+>(({ focusable, isListening, isUnavailable = false, onPress }, ref) => {
   const { currentTheme } = useTheme()
   const iconColor = isListening
     ? currentTheme.primary
@@ -44,6 +43,7 @@ export const SearchBarMicButton = ({
 
   return (
     <IconButton
+      ref={ref}
       onPress={onPress}
       hitSlop={INDENTS.low}
       focusable={focusable}
@@ -63,4 +63,5 @@ export const SearchBarMicButton = ({
       }
     />
   )
-}
+})
+SearchBarMicButton.displayName = 'SearchBarMicButton'

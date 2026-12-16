@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons'
 import { type MutableRefObject } from 'react'
 import { Platform, TextInput, View } from 'react-native'
-import { SearchBarClearButton, SearchBarMicButton } from 'features/sermon-search'
+import { SearchBarActions } from 'features/sermon-search'
 import { INPUT_LIMITS } from 'shared/lib/validation/inputLimits'
 import { FocusRing, GlassPill } from 'shared/ui'
 import { RADIUSES, useTheme } from 'shared/ui/theme'
@@ -63,7 +63,7 @@ export const PlaylistSearchPill = ({
           tabIndex={isVisible ? undefined : -1}
           selection={selectionControl.selection}
           placeholderTextColor={currentTheme.textMuted}
-          onSelectionChange={selectionControl.clearSelection}
+          onSelectionChange={selectionControl.handleSelectionChange}
           onChangeText={text => {
             selectionControl.clearSelection()
             setQuery(text)
@@ -78,16 +78,15 @@ export const PlaylistSearchPill = ({
             { color: currentTheme.text },
           ]}
         />
-        {query.length === 0 ? (
-          <SearchBarMicButton
-            focusable={isVisible}
-            onPress={voiceInput.startListening}
-            isListening={voiceInput.isListening}
-            isUnavailable={voiceInput.isUnavailable}
-          />
-        ) : (
-          <SearchBarClearButton focusable={isVisible} onPress={handleClear} />
-        )}
+        <SearchBarActions
+          focusable={isVisible}
+          onClear={handleClear}
+          isQueryEmpty={query.length === 0}
+          isListening={voiceInput.isListening}
+          isUnavailable={voiceInput.isUnavailable}
+          onStartListening={voiceInput.startListening}
+          setActionRef={selectionControl.setRightActionRef}
+        />
       </View>
       {Platform.OS === 'android' && isFocused ? <FocusRing radius={RADIUSES.round} /> : null}
     </GlassPill>

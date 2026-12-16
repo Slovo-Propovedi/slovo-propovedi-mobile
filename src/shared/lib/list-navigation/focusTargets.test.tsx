@@ -2,11 +2,8 @@ import { createCtx } from '@reatom/framework'
 import { act } from '@testing-library/react-native'
 import { Platform, Text } from 'react-native'
 import { renderWithProviders } from '../../mocks/renderWithProviders'
-import {
-  type FocusTargetSlot,
-  useFocusTargetRegistration,
-  usePageDownFocusTarget,
-} from './focusTargets'
+import { usePageDownFocusTarget } from './focusTargetQueries'
+import { type FocusTargetSlot, useFocusTargetRegistration } from './focusTargets'
 
 const PAGE_LIST_TEST_ID = 'target-pageList'
 

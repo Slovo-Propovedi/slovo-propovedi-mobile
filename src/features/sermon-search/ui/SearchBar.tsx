@@ -8,8 +8,7 @@ import { useSearchBarModel } from '../lib/useSearchBarModel'
 import { isSearchOpenAtom } from '../model'
 import { isSearchFieldVisibleAtom } from '../model-searchField'
 import { styles } from './SearchBar.styles'
-import { SearchBarClearButton } from './SearchBarClearButton'
-import { SearchBarMicButton } from './SearchBarMicButton'
+import { SearchBarActions } from './SearchBarActions'
 import { SearchBarSubmittedLabel } from './SearchBarSubmittedLabel'
 import { SearchSuggestions } from './SearchSuggestions'
 
@@ -93,7 +92,7 @@ export const SearchBar = ({
           // The forced select-all range is released the moment the input
           // reports any selection change (programmatic echo or user tap), so a
           // later tap places the caret instead of re-selecting everything.
-          onSelectionChange={selectionControl.clearSelection}
+          onSelectionChange={selectionControl.handleSelectionChange}
           style={[
             styles.input,
             Platform.OS === 'web' && styles.webInputOutline,
@@ -105,17 +104,15 @@ export const SearchBar = ({
           <SearchBarSubmittedLabel query={inputValue} contextLabel={contextLabel} />
         )}
       </View>
-      {isQueryEmpty && (
-        <SearchBarMicButton
-          focusable={isFieldVisible}
-          onPress={voiceInput.startListening}
-          isListening={voiceInput.isListening}
-          isUnavailable={voiceInput.isUnavailable}
-        />
-      )}
-      {!isQueryEmpty && (
-        <SearchBarClearButton focusable={isFieldVisible} onPress={handleClearQuery} />
-      )}
+      <SearchBarActions
+        focusable={isFieldVisible}
+        onClear={handleClearQuery}
+        isQueryEmpty={isQueryEmpty}
+        isListening={voiceInput.isListening}
+        isUnavailable={voiceInput.isUnavailable}
+        onStartListening={voiceInput.startListening}
+        setActionRef={selectionControl.setRightActionRef}
+      />
       {showSuggestions && isFocused && !hasSelectedSuggestion && (
         <SearchSuggestions
           query={inputValue}

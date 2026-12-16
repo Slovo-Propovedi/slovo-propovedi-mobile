@@ -25,7 +25,7 @@ export const usePlaylistSearchPillModel = ({
 }) => {
   const [query, setQuery] = useAtom(playlistSearchQueryAtom)
   const [isFocused, setFocused] = useAtom(playlistSearchFieldFocusedAtom)
-  const selectionControl = useSearchBarSelection()
+  const selectionControl = useSearchBarSelection({ isFocused, textLength: query.length })
   const inputRef = useRef<TextInputInstance>(null)
   const setInputRef = usePageSearchFocusTarget(isVisible, inputRef)
   // While the user types here, the tab-bar and mini-player islands stay under

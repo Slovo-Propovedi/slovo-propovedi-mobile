@@ -26,8 +26,11 @@ export const useSearchBarModel = (
   // Local state drives the input so async re-renders (spinner flips, results
   // landing) can never push a stale query back. Seeded from the atom at mount.
   const [inputValue, setInputValue] = useState(() => ctx.get(searchQueryAtom))
-  const selectionControl = useSearchBarSelection()
   const [isFocused, setIsFocused] = useState(false)
+  const selectionControl = useSearchBarSelection({
+    isFocused,
+    textLength: inputValue.length,
+  })
   const [hasSelectedSuggestion, setHasSelectedSuggestion] = useState(false)
   const [inputRequest] = useAtom(searchInputRequestAtom)
   const inputRef = useSearchInputFocus(isSearchFieldVisible)

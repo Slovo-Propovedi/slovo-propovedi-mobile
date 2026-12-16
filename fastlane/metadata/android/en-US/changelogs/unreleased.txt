@@ -1,11 +1,12 @@
 TV: list ring, trap, exit hint
 TV: menu, tab bar focus
-TV: pill host, header start focus
+TV: pill host, header focus
 TV: list ring/hint skip header
-TV: hero actions scroll into view
+TV: hero scroll into view
 TV: focus rings inside controls
 TV: pill host stays, no Down jump
-Web: TV focus startup crash fixed
+Web: TV focus crash fixed
 TV: search fields/rings, list focus
 TV: playlist ring trims header
-TV: fullscreen strict focus, sheet
+TV: fullscreen focus, sheet
+TV: sheet ring, chrome chain, Back

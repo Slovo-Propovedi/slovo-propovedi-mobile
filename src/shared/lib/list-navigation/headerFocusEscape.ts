@@ -11,6 +11,7 @@ export type HeaderFocusEscapeSlot = 'end' | 'start'
 
 interface HeaderFocusEscapeEntry {
   id: symbol
+  node: ViewInstance
   slot: HeaderFocusEscapeSlot
   viewId: number
 }
@@ -20,11 +21,14 @@ interface HeaderFocusEscapeEntry {
 // unmounts it and exposes the previous screen's island again.
 const entriesAtom = atom<HeaderFocusEscapeEntry[]>([], 'headerFocusEscape.entriesAtom')
 
-const registerHeaderFocusEscape = action((ctx, slot: HeaderFocusEscapeSlot, viewId: number) => {
-  const id = Symbol(slot)
-  entriesAtom(ctx, [...ctx.get(entriesAtom), { id, slot, viewId }])
-  return id
-}, 'headerFocusEscape.register')
+const registerHeaderFocusEscape = action(
+  (ctx, slot: HeaderFocusEscapeSlot, node: ViewInstance, viewId: number) => {
+    const id = Symbol(slot)
+    entriesAtom(ctx, [...ctx.get(entriesAtom), { id, node, slot, viewId }])
+    return id
+  },
+  'headerFocusEscape.register',
+)
 
 const unregisterHeaderFocusEscape = action((ctx, id: symbol) => {
   const entries = ctx.get(entriesAtom)
@@ -32,16 +36,21 @@ const unregisterHeaderFocusEscape = action((ctx, id: symbol) => {
   if (nextEntries.length !== entries.length) entriesAtom(ctx, nextEntries)
 }, 'headerFocusEscape.unregister')
 
-const lastViewId = (
+const lastEntry = (
   entries: HeaderFocusEscapeEntry[],
   slot: HeaderFocusEscapeSlot,
-): number | undefined => {
+): HeaderFocusEscapeEntry | undefined => {
   for (let index = entries.length - 1; index >= 0; index--) {
     const entry = entries[index]
-    if (entry.slot === slot) return entry.viewId
+    if (entry.slot === slot) return entry
   }
   return undefined
 }
+
+const lastViewId = (
+  entries: HeaderFocusEscapeEntry[],
+  slot: HeaderFocusEscapeSlot,
+): number | undefined => lastEntry(entries, slot)?.viewId
 
 /**
  * Native-view ids of the currently mounted header islands, for the unentered
@@ -59,6 +68,22 @@ export const useHeaderFocusEscapeTargets = (): {
   const right = lastViewId(entries, 'end')
 
   return { left, right, up: left ?? right }
+}
+
+/**
+ * Mounted native views of the header islands, for moving D-pad focus
+ * programmatically while a search field handles its own arrow keys.
+ * @param target - Which escape route to resolve; `up` prefers the leading island.
+ * @returns The current header target node, or null when none is mounted.
+ */
+export const useHeaderFocusEscapeNode = (target: 'left' | 'right' | 'up'): null | ViewInstance => {
+  const [entries] = useAtom(entriesAtom)
+  const start = lastEntry(entries, 'start')?.node ?? null
+  const end = lastEntry(entries, 'end')?.node ?? null
+  if (target === 'left') return start
+  if (target === 'right') return end
+
+  return start ?? end
 }
 
 /**
@@ -88,7 +113,7 @@ export const useHeaderFocusEscape = (
       if (node === null || !isDpadNavigationPlatform()) return
       const viewId = findNodeHandle(node)
       if (typeof viewId !== 'number') return
-      registrationRef.current = register(slot, viewId)
+      registrationRef.current = register(slot, node, viewId)
     },
     [detach, register, slot],
   )

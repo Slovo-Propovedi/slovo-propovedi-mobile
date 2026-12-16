@@ -1,5 +1,5 @@
 import { action, atom } from '@reatom/framework'
-import { useAtom, useCtx } from '@reatom/npm-react'
+import { useCtx } from '@reatom/npm-react'
 import { useCallback, useEffect, useRef } from 'react'
 import { findNodeHandle, type ViewInstance } from 'react-native'
 import { isDpadNavigationPlatform } from '../tv/isDpadNavigationPlatform'
@@ -9,7 +9,10 @@ import { isDpadNavigationPlatform } from '../tv/isDpadNavigationPlatform'
 // it exposes the previous screen's control again.
 export type FocusTargetSlot = 'miniPill' | 'pageAction' | 'pageList' | 'pageSearch'
 
-type FocusTargetStacks = Record<FocusTargetSlot, { id: symbol; viewId: number }[]>
+export type FocusTargetStacks = Record<
+  FocusTargetSlot,
+  { id: symbol; node: ViewInstance; viewId: number }[]
+>
 
 const EMPTY_STACKS: FocusTargetStacks = {
   miniPill: [],
@@ -18,15 +21,18 @@ const EMPTY_STACKS: FocusTargetStacks = {
   pageSearch: [],
 }
 
-const focusTargetStacksAtom = atom<FocusTargetStacks>(EMPTY_STACKS, 'focusTargets.stacks')
+export const focusTargetStacksAtom = atom<FocusTargetStacks>(EMPTY_STACKS, 'focusTargets.stacks')
 
-const appendTarget = action((ctx, slot: FocusTargetSlot, id: symbol, viewId: number) => {
-  const stacks = ctx.get(focusTargetStacksAtom)
-  focusTargetStacksAtom(ctx, {
-    ...stacks,
-    [slot]: [...stacks[slot], { id, viewId }],
-  })
-}, 'focusTargets.append')
+const appendTarget = action(
+  (ctx, slot: FocusTargetSlot, id: symbol, viewId: number, node: ViewInstance) => {
+    const stacks = ctx.get(focusTargetStacksAtom)
+    focusTargetStacksAtom(ctx, {
+      ...stacks,
+      [slot]: [...stacks[slot], { id, node, viewId }],
+    })
+  },
+  'focusTargets.append',
+)
 
 const removeTarget = action((ctx, slot: FocusTargetSlot, id: symbol) => {
   const stacks = ctx.get(focusTargetStacksAtom)
@@ -36,12 +42,6 @@ const removeTarget = action((ctx, slot: FocusTargetSlot, id: symbol) => {
 
   focusTargetStacksAtom(ctx, { ...stacks, [slot]: nextStack })
 }, 'focusTargets.remove')
-
-const topTarget = (stacks: FocusTargetStacks, slot: FocusTargetSlot): number | undefined => {
-  const slotStack = stacks[slot]
-
-  return slotStack.length === 0 ? undefined : slotStack[slotStack.length - 1].viewId
-}
 
 /**
  * Registers a mounted native focus target in one chain slot.
@@ -83,7 +83,7 @@ export const useFocusTargetRegistration = (
 
       const id = Symbol(slot)
       registrationRef.current = id
-      appendTarget(modelCtx, slot, id, viewId)
+      appendTarget(modelCtx, slot, id, viewId, node)
     },
     [detach, modelCtx, slot],
   )
@@ -91,30 +91,4 @@ export const useFocusTargetRegistration = (
   useEffect(() => detach, [detach])
 
   return attach
-}
-
-/**
- * Native tag of the newest mounted target in one chain slot.
- * @param slot - Chain slot to read.
- * @returns The current target view id, or undefined when the slot is empty.
- */
-export const useFocusTarget = (slot: FocusTargetSlot): number | undefined => {
-  const [stacks] = useAtom(focusTargetStacksAtom)
-
-  return topTarget(stacks, slot)
-}
-
-/**
- * Native tag the page's header/tab-bar controls and action row hand focus to:
- * the page search field when it participates in the vertical chain, otherwise
- * the action row, otherwise the page list container itself.
- */
-export const usePageDownFocusTarget = (): number | undefined => {
-  const [stacks] = useAtom(focusTargetStacksAtom)
-
-  return (
-    topTarget(stacks, 'pageSearch') ??
-    topTarget(stacks, 'pageAction') ??
-    topTarget(stacks, 'pageList')
-  )
 }

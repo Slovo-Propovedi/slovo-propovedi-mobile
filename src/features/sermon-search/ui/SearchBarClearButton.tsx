@@ -1,4 +1,6 @@
 import { Ionicons } from '@expo/vector-icons'
+import { forwardRef } from 'react'
+import { type ViewInstance } from 'react-native'
 import { IconButton } from 'shared/ui/icon-button'
 import { INDENTS, useTheme } from 'shared/ui/theme'
 import { styles } from './SearchBar.styles'
@@ -12,17 +14,18 @@ const CLEAR_ICON_SIZE = 28
  * @param root0.focusable - Whether the chip may take keyboard focus; a hidden field's chip must not.
  * @param root0.onPress - Query-clearing handler owned by the search bar.
  */
-export const SearchBarClearButton = ({
-  focusable,
-  onPress,
-}: {
-  focusable?: boolean
-  onPress: () => void
-}) => {
+export const SearchBarClearButton = forwardRef<
+  ViewInstance,
+  {
+    focusable?: boolean
+    onPress: () => void
+  }
+>(({ focusable, onPress }, ref) => {
   const { currentTheme } = useTheme()
 
   return (
     <IconButton
+      ref={ref}
       onPress={onPress}
       hitSlop={INDENTS.low}
       focusable={focusable}
@@ -32,4 +35,5 @@ export const SearchBarClearButton = ({
       Icon={<Ionicons name='close-circle' size={CLEAR_ICON_SIZE} color={currentTheme.textMuted} />}
     />
   )
-}
+})
+SearchBarClearButton.displayName = 'SearchBarClearButton'
