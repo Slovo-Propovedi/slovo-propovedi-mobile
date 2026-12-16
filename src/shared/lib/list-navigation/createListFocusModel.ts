@@ -1,26 +1,16 @@
 import { action, atom } from '@reatom/framework'
-
-// A row owns two roving elements: the row itself and its ⋯ menu button. The
-// model tracks a flat ordinal over this interleaved sequence, so ArrowDown
-// walks row → its menu → next row → its menu → …
-const ELEMENTS_PER_ROW = 2
-
-/**
- * @param rowIndex - Zero-based row position in the list.
- * @returns The row element's flat ordinal.
- */
-export const getRowElementIndex = (rowIndex: number): number => rowIndex * ELEMENTS_PER_ROW
-
-/**
- * @param rowIndex - Zero-based row position in the list.
- * @returns The row menu trigger's flat ordinal.
- */
-export const getMenuElementIndex = (rowIndex: number): number => rowIndex * ELEMENTS_PER_ROW + 1
+import {
+  normalizeElementCount as toCount,
+  clampElementIndex as toElementIndex,
+} from './listFocusIndex'
 
 // Keyboard focus state for one list instance. The model is platform-neutral and
 // side-effect free: it only locates the roved element, so the same state can
 // drive web tab stops, a native D-pad highlight or a scroll-to-row effect.
-export const createListFocusModel = (elementCount: number) => {
+// The model lives as long as its mounted list; the element count is a runtime
+// input (`setElementCount`) so paging or a layout flip never resets the rove.
+export const createListFocusModel = (initialElementCount: number) => {
+  const elementCountAtom = atom(toCount(initialElementCount), 'listFocus.elementCountAtom')
   const enteredAtom = atom(false, 'listFocus.enteredAtom')
   const focusedIndexAtom = atom(-1, 'listFocus.focusedIndexAtom')
   // Whether the wrapper itself (not a row) owns native focus. The entry target
@@ -40,18 +30,11 @@ export const createListFocusModel = (elementCount: number) => {
   // focus gain, so a later re-render never re-requests focus on its own.
   const containerFocusRequestAtom = atom(false, 'listFocus.containerFocusRequestAtom')
 
-  // Entry may be asked for any element (a mouse click focuses an arbitrary row):
-  // clamp it into the list so the rove never rests outside the element space.
-  const toElementIndex = (elementIndex: number): number => {
-    if (!Number.isFinite(elementIndex)) return 0
-
-    return Math.min(Math.max(Math.trunc(elementIndex), 0), elementCount - 1)
-  }
-
   const enter = action((ctx, startIndex = 0) => {
+    const elementCount = ctx.get(elementCountAtom)
     // An empty list has no element to rove onto; keep the resting state valid.
     if (elementCount === 0) return
-    const startElementIndex = toElementIndex(startIndex)
+    const startElementIndex = toElementIndex(startIndex, elementCount)
     enteredAtom(ctx, true)
     hasBeenEnteredAtom(ctx, true)
     // Entry means the wrapper just handed focus to the rows; a stale `true`
@@ -72,6 +55,25 @@ export const createListFocusModel = (elementCount: number) => {
     focusRequestAtom(ctx, null)
   }, 'listFocus.exit')
 
+  const setElementCount = action((ctx, elementCount: number) => {
+    const nextCount = toCount(elementCount)
+    if (ctx.get(elementCountAtom) === nextCount) return
+
+    elementCountAtom(ctx, nextCount)
+    if (!ctx.get(enteredAtom)) return
+
+    if (nextCount === 0) {
+      exit(ctx)
+      return
+    }
+
+    const focusedIndex = ctx.get(focusedIndexAtom)
+    if (focusedIndex >= nextCount) focusedIndexAtom(ctx, toElementIndex(focusedIndex, nextCount))
+    const focusRequest = ctx.get(focusRequestAtom)
+    if (focusRequest !== null && focusRequest >= nextCount)
+      focusRequestAtom(ctx, toElementIndex(focusRequest, nextCount))
+  }, 'listFocus.setElementCount')
+
   const setContainerFocused = action((ctx, value: boolean) => {
     containerFocusedAtom(ctx, value)
     if (value) containerFocusRequestAtom(ctx, false)
@@ -82,16 +84,19 @@ export const createListFocusModel = (elementCount: number) => {
   // of a closed list can never legitimately become the roved element.
   const trackFocusedOrdinal = action((ctx, elementIndex: number) => {
     if (!ctx.get(enteredAtom)) return
+    const elementCount = ctx.get(elementCountAtom)
+    if (elementCount === 0) return
     // Native focus landed: whatever the entry request aimed at, it has served
     // its purpose and must not pull focus back when a row remounts.
     focusRequestAtom(ctx, null)
-    focusedIndexAtom(ctx, toElementIndex(elementIndex))
+    focusedIndexAtom(ctx, toElementIndex(elementIndex, elementCount))
   }, 'listFocus.trackFocusedOrdinal')
 
   const move = (step: -1 | 1) =>
     action(ctx => {
       if (!ctx.get(enteredAtom)) return
 
+      const elementCount = ctx.get(elementCountAtom)
       const nextIndex = ctx.get(focusedIndexAtom) + step
       if (nextIndex < 0 || nextIndex >= elementCount) return
 
@@ -101,7 +106,7 @@ export const createListFocusModel = (elementCount: number) => {
   return {
     containerFocusedAtom,
     containerFocusRequestAtom,
-    elementCount,
+    elementCountAtom,
     enter,
     enteredAtom,
     exit,
@@ -111,6 +116,7 @@ export const createListFocusModel = (elementCount: number) => {
     moveNext: move(1),
     movePrev: move(-1),
     setContainerFocused,
+    setElementCount,
     trackFocusedOrdinal,
   }
 }

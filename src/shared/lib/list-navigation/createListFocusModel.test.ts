@@ -1,9 +1,6 @@
 import { createCtx } from '@reatom/framework'
-import {
-  createListFocusModel,
-  getMenuElementIndex,
-  getRowElementIndex,
-} from './createListFocusModel'
+import { createListFocusModel } from './createListFocusModel'
+import { getMenuElementIndex, getRowElementIndex } from './listElementOrdinal'
 
 // Two rows: row 0, menu 0, row 1, menu 1.
 const ELEMENT_COUNT = 4
@@ -260,6 +257,36 @@ describe('createListFocusModel', () => {
     model.movePrev(ctx)
 
     expect(readState()).toEqual({ entered: true, focusedIndex: 1 })
+  })
+
+  test('growing the list keeps the list entered and the roved element', () => {
+    const { ctx, model, readState } = createFixture()
+
+    model.enter(ctx)
+    model.moveNext(ctx)
+    model.setElementCount(ctx, 8)
+
+    expect(readState()).toEqual({ entered: true, focusedIndex: 1 })
+  })
+
+  test('shrinking the list clamps the roved element and stays entered', () => {
+    const { ctx, model, readState } = createFixture()
+
+    model.enter(ctx)
+    model.trackFocusedOrdinal(ctx, 3)
+    model.setElementCount(ctx, 2)
+
+    expect(readState()).toEqual({ entered: true, focusedIndex: 1 })
+  })
+
+  test('dropping the list to zero exits the entered list', () => {
+    const { ctx, model, readState } = createFixture()
+
+    model.enter(ctx)
+    model.setElementCount(ctx, 0)
+
+    expect(readState()).toEqual({ entered: false, focusedIndex: -1 })
+    expect(ctx.get(model.containerFocusRequestAtom)).toBe(true)
   })
 })
 

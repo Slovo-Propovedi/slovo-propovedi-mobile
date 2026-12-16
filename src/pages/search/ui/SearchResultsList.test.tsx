@@ -304,4 +304,33 @@ describe('<SearchResultsList>', () => {
     expect(secondRemovers.get(SERMON.id)).toBe(firstRemovers.get(SERMON.id))
     expect(secondRemovers.get(SECOND_SERMON.id)).toBe(firstRemovers.get(SECOND_SERMON.id))
   })
+
+  test('keeps the entered TV gate when load-more grows the results', async () => {
+    await forEachPlatform('android', true, async () => {
+      const listElement = (paged: PagedSearch) => (
+        <SearchResultsList
+          query='вера'
+          paged={paged}
+          group='sermons'
+          onSermonPress={jest.fn()}
+          onPlaylistPress={jest.fn()}
+          onPreacherPress={jest.fn()}
+          onRemoveFromSearchHistory={jest.fn()}
+        />
+      )
+      const { container, rerender } = await renderWithProviders(
+        listElement(createPaged({ sermons: createGroup([SERMON]) })),
+      )
+      const gate = container.queryAll(
+        node => node.props.focusable === true && typeof node.props.onFocus === 'function',
+      )[0]
+      await fireEvent(gate, 'pressIn')
+      await fireEvent(gate, 'pressOut')
+      expect(mockRowFocus.get(SERMON.id)?.native?.focusable).toBe(true)
+
+      await rerender(listElement(createPaged({ sermons: createGroup([SERMON, SECOND_SERMON]) })))
+
+      expect(mockRowFocus.get(SERMON.id)?.native?.focusable).toBe(true)
+    })
+  })
 })

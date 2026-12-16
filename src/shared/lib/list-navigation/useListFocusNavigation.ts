@@ -1,16 +1,10 @@
 import { useAction, useAtom } from '@reatom/npm-react'
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Platform } from 'react-native'
 import { isKeyboardFocusAtom } from '../focus-visibility/isKeyboardFocus'
 import { markListFocusContainer } from './containerMarker'
 import { createListFocusModel } from './createListFocusModel'
-import {
-  consumeKeyEvent,
-  ENTER_KEY,
-  isListFocusKeyEvent,
-  NEXT_KEY,
-  PREVIOUS_KEY,
-} from './listFocusKeyEvent'
+import { handleListFocusKeyDown } from './listFocusKeyDown'
 import { type ListFocusElementBindings } from './types'
 import { useEntryFocusSuppression } from './useEntryFocusSuppression'
 
@@ -23,7 +17,10 @@ export const useListFocusNavigation = ({
   /** Scroll/focus integration point: receives the roved flat ordinal. */
   onFocusedIndexChange?: (elementIndex: number) => void
 }) => {
-  const model = useMemo(() => createListFocusModel(elementCount), [elementCount])
+  // One model per mounted list: the element count is synced into the model
+  // instead of recreating it, so a paged append never drops the entered state.
+  const [model] = useState(() => createListFocusModel(elementCount))
+  const setElementCount = useAction(model.setElementCount)
   const [isEntered] = useAtom(model.enteredAtom)
   const [focusedIndex] = useAtom(model.focusedIndexAtom)
   const [isKeyboardFocus] = useAtom(isKeyboardFocusAtom)
@@ -38,6 +35,10 @@ export const useListFocusNavigation = ({
   useEffect(() => {
     onFocusedIndexChangeRef.current = onFocusedIndexChange
   })
+
+  useEffect(() => {
+    setElementCount(elementCount)
+  }, [elementCount, setElementCount])
 
   useEffect(() => {
     const wasEntered = wasEnteredRef.current
@@ -57,45 +58,19 @@ export const useListFocusNavigation = ({
     if (Platform.OS === 'web') markListFocusContainer(node)
   }, [])
 
-  // Shift+Tab is a backward exit: the browser lands focus behind the list right
-  // after this keydown, and that landing must not reopen the list.
-  const exitBackward = () => {
-    exit()
-    suppressNextEntryFocus()
-  }
-
   // Tab hands the list back to the page: only the roved element stays tabbable,
   // so native Tab order leaves the list on its own once the gate is dropped.
   const handleContainerKeyDown = (event: unknown) => {
     if (Platform.OS !== 'web') return
 
-    if (!isListFocusKeyEvent(event)) return
-
-    // Keys steer an entered list only: entry is the entry element's own
-    // `onFocus`; the container also hosts header controls whose Tab bubbles here.
-    if (!isEntered) return
-
-    if (event.key === ENTER_KEY) {
-      if (event.shiftKey) exitBackward()
-      else exit()
-      consumeKeyEvent(event)
-
-      return
-    }
-
-    if (event.key === NEXT_KEY) {
-      event.preventDefault()
-      consumeKeyEvent(event)
-      moveNext()
-
-      return
-    }
-
-    if (event.key === PREVIOUS_KEY) {
-      event.preventDefault()
-      consumeKeyEvent(event)
-      movePrev()
-    }
+    handleListFocusKeyDown({
+      event,
+      exit,
+      isEntered,
+      moveNext,
+      movePrev,
+      suppressNextEntryFocus,
+    })
   }
 
   const getElementBindings = (elementIndex: number): ListFocusElementBindings => {

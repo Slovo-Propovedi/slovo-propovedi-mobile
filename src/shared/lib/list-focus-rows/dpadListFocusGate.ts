@@ -29,6 +29,7 @@ export const useDpadListFocusGate = (
 ) => {
   const [isEntered] = useAtom(model.enteredAtom)
   const [focusedIndex] = useAtom(model.focusedIndexAtom)
+  const [elementCount] = useAtom(model.elementCountAtom)
   const [isContainerFocused] = useAtom(model.containerFocusedAtom)
   const [focusRequest] = useAtom(model.focusRequestAtom)
   const [containerFocusRequest] = useAtom(model.containerFocusRequestAtom)
@@ -69,9 +70,9 @@ export const useDpadListFocusGate = (
 
   const keyTarget: ListFocusKeyTarget = {
     // Empty list: nothing to open, so the container must not hold focus.
-    focusable: !isEntered && model.elementCount > 0,
+    focusable: !isEntered && elementCount > 0,
     focusRestoreRequest: containerFocusRequest,
-    hasTVPreferredFocus: hasBeenEntered && !isEntered && model.elementCount > 0,
+    hasTVPreferredFocus: hasBeenEntered && !isEntered && elementCount > 0,
     // Vertical chain: Up returns to page action buttons (header otherwise),
     // Down reaches the mini pill.
     nextFocusDown: miniPillTarget,
@@ -99,7 +100,7 @@ export const useDpadListFocusGate = (
       isKeyPressedRef.current = false
       enter()
     },
-    showFocusRing: !isEntered && isContainerFocused && model.elementCount > 0,
+    showFocusRing: !isEntered && isContainerFocused && elementCount > 0,
   }
 
   return { getRowFocus, keyTarget }

@@ -1,5 +1,5 @@
 import { useAction, useAtom } from '@reatom/npm-react'
-import { useCallback, useEffect, useMemo } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { type FocusEvent } from 'react-native'
 import { useListElementRefs, useNativeFocusTags } from 'shared/lib/list-focus-rows'
 import { createListFocusModel } from 'shared/lib/list-navigation'
@@ -26,7 +26,9 @@ export const useMiniPillDpadGate = ({
   enabled: boolean
 }) => {
   const gateActive = enabled && isDpadNavigationPlatform()
-  const model = useMemo(() => createListFocusModel(elementCount), [elementCount])
+  // One model per mounted pill: a wide/compact flip only changes the count.
+  const [model] = useState(() => createListFocusModel(elementCount))
+  const setElementCount = useAction(model.setElementCount)
   const [isEntered] = useAtom(model.enteredAtom)
   const [hasBeenEntered] = useAtom(model.hasBeenEnteredAtom)
   const [focusRequest] = useAtom(model.focusRequestAtom)
@@ -35,6 +37,10 @@ export const useMiniPillDpadGate = ({
   const exit = useAction(model.exit)
   const setContainerFocused = useAction(model.setContainerFocused)
   const trackFocusedOrdinal = useAction(model.trackFocusedOrdinal)
+  useEffect(() => {
+    setElementCount(elementCount)
+  }, [elementCount, setElementCount])
+
   const {
     consumeLandingRelease,
     hostFocusedRef,

@@ -11,8 +11,18 @@ const ENTER_KEY = 'Tab'
 const NEXT_KEY = 'ArrowDown'
 const PREVIOUS_KEY = 'ArrowUp'
 
-const renderNavigation = (options?: { onFocusedIndexChange?: (index: number) => void }) =>
-  renderHookWithProviders(() => useListFocusNavigation({ elementCount: ELEMENT_COUNT, ...options }))
+const renderNavigation = (options?: {
+  elementCount?: number
+  onFocusedIndexChange?: (index: number) => void
+}) =>
+  renderHookWithProviders(
+    (props: { elementCount: number }) =>
+      useListFocusNavigation({
+        elementCount: props.elementCount,
+        onFocusedIndexChange: options?.onFocusedIndexChange,
+      }),
+    { initialProps: { elementCount: options?.elementCount ?? ELEMENT_COUNT } },
+  )
 
 describe('useListFocusNavigation', () => {
   let restorePlatform: ReturnType<typeof jest.replaceProperty> | undefined
@@ -387,6 +397,34 @@ describe('useListFocusNavigation', () => {
     })
 
     expect(result.current.getElementBindings(0).highlighted).toBe(true)
+  })
+
+  test('keeps the entered list when the element count grows', async () => {
+    const { ctx, rerender, result } = await renderNavigation()
+
+    await act(async () => {
+      result.current.getElementBindings(0).onFocus()
+    })
+    await act(async () => {
+      result.current.containerProps.onKeyDown(createKeyDownEvent(NEXT_KEY))
+    })
+    await rerender({ elementCount: ELEMENT_COUNT + 8 })
+
+    expect(ctx.get(result.current.model.enteredAtom)).toBe(true)
+    expect(ctx.get(result.current.model.focusedIndexAtom)).toBe(1)
+  })
+
+  test('drops focus back to the container when the list empties while entered', async () => {
+    const { ctx, rerender, result } = await renderNavigation()
+
+    await act(async () => {
+      result.current.getElementBindings(0).onFocus()
+    })
+    await rerender({ elementCount: 0 })
+
+    expect(ctx.get(result.current.model.enteredAtom)).toBe(false)
+    expect(ctx.get(result.current.model.focusedIndexAtom)).toBe(-1)
+    expect(ctx.get(result.current.model.containerFocusRequestAtom)).toBe(true)
   })
 
   test('keeps the native highlight regardless of the pointer modality', async () => {
