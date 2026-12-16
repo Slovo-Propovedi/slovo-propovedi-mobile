@@ -21,11 +21,13 @@ jest.mock('entities/offline-cache', () => ({
 // forwarded, so the assertion below fails if the prop stops being passed.
 let mockForwardedSermon: { id: string } | undefined
 let mockRowGutter: number | undefined
+let mockListFocus: unknown
 
 jest.mock('entities/track-list', () => {
   const { Text, View } = jest.requireActual('react-native')
   return {
     TracksListItem: (props: {
+      listFocus?: unknown
       menuActions?: Array<{ text: string }>
       progress?: number
       rowGutter?: number
@@ -35,6 +37,7 @@ jest.mock('entities/track-list', () => {
     }) => {
       mockForwardedSermon = props.sermon
       mockRowGutter = props.rowGutter
+      mockListFocus = props.listFocus
 
       return (
         <View testID='tracks-list-item'>
@@ -93,6 +96,13 @@ describe('<SermonSearchRow>', () => {
 
     expect(screen.getByText('Проповедь о вере')).toBeTruthy()
     expect(screen.getByText('Пастор')).toBeTruthy()
+  })
+
+  test('forwards the list focus gate to TracksListItem', async () => {
+    const listFocus = { highlighted: false, tabIndex: -1 as const }
+    await renderItem({ listFocus })
+
+    expect(mockListFocus).toBe(listFocus)
   })
 
   test('composes subtitle with scripture when present', async () => {

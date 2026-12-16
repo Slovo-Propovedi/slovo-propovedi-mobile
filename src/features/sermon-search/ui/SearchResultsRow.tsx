@@ -1,5 +1,6 @@
 import { memo, type NamedExoticComponent, type ReactElement } from 'react'
 import { type AudioPlayerData, type SermonData } from 'entities/sermon'
+import { type ListFocusGate } from 'shared/lib/list-navigation'
 import { SermonSearchRow } from './SermonSearchRow'
 
 /**
@@ -10,6 +11,7 @@ import { SermonSearchRow } from './SermonSearchRow'
  */
 export const SearchResultsRow: NamedExoticComponent<{
   inHistory: boolean
+  listFocus?: ListFocusGate
   menuButtonWrapper?: (button: ReactElement) => ReactElement
   onAddToPlaylist?: (sermon: AudioPlayerData) => void
   onPress: (sermon: SermonData) => void
@@ -20,6 +22,7 @@ export const SearchResultsRow: NamedExoticComponent<{
 }> = memo(
   ({
     inHistory,
+    listFocus,
     menuButtonWrapper,
     onAddToPlaylist,
     onPress,
@@ -32,6 +35,7 @@ export const SearchResultsRow: NamedExoticComponent<{
       sermon={sermon}
       progress={progress}
       inHistory={inHistory}
+      listFocus={listFocus}
       rowGutter={rowGutter}
       onPress={() => onPress(sermon)}
       onAddToPlaylist={onAddToPlaylist}

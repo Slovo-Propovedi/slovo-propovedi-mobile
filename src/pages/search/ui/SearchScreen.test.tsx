@@ -39,6 +39,11 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   default: () => mockDimensions,
 }))
 
+jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
+  usePathname: () => '/search',
+}))
+
 jest.mock('../lib/usePagedSearch', () => ({
   usePagedSearch: jest.fn(),
 }))

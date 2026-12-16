@@ -1,9 +1,12 @@
 import { type ReactNode } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { TRACK_LIST_ITEM_SIZES } from 'entities/track-list'
+import { type ListFocusGate } from 'shared/lib/list-navigation'
 import { CoverImage } from 'shared/ui/cover-image'
 import { PressableButton } from 'shared/ui/pressable-button'
-import { FONT_SIZES, INDENTS, RADIUSES, useTheme } from 'shared/ui/theme'
+import { FONT_SIZES, INDENTS, RADIUSES, useTheme, withAlpha } from 'shared/ui/theme'
+
+const FOCUSED_ROW_ALPHA = 0.12
 
 /**
  * Playlist/preacher search row. Geometry (padding, margins, 50px artwork, title
@@ -16,6 +19,7 @@ import { FONT_SIZES, INDENTS, RADIUSES, useTheme } from 'shared/ui/theme'
  * @param root0.blurhash - BlurHash placeholder shown while the artwork loads.
  * @param root0.imageHeight - Original cover height; decodes the placeholder at the source aspect.
  * @param root0.imageWidth - Original cover width; decodes the placeholder at the source aspect.
+ * @param root0.listFocus - Opt-in keyboard/D-pad focus gate of the row.
  * @param root0.onPress - Row press handler.
  * @param root0.rowGutter - Optional horizontal gutter overriding the default 12dp margin.
  * @param root0.subtitle - Optional playlist-style secondary line.
@@ -27,6 +31,7 @@ export const SearchListItem = ({
   blurhash,
   imageHeight,
   imageWidth,
+  listFocus,
   onPress,
   rowGutter,
   subtitle,
@@ -40,6 +45,8 @@ export const SearchListItem = ({
   imageHeight?: null | number
   /** Original cover width; decodes the placeholder at the source aspect. */
   imageWidth?: null | number
+  /** Opt-in keyboard/D-pad focus gate: roving stop and highlight. */
+  listFocus?: ListFocusGate
   onPress: () => void
   rowGutter?: number
   subtitle?: string
@@ -50,7 +57,18 @@ export const SearchListItem = ({
   return (
     <PressableButton
       onPress={onPress}
-      style={[styles.row, rowGutter === undefined ? undefined : { marginHorizontal: rowGutter }]}
+      ref={listFocus?.rowRef}
+      onBlur={listFocus?.onBlur}
+      onFocus={listFocus?.onFocus}
+      tabIndex={listFocus?.tabIndex}
+      {...listFocus?.native}
+      style={[
+        styles.row,
+        rowGutter === undefined ? undefined : { marginHorizontal: rowGutter },
+        listFocus?.highlighted === true && {
+          backgroundColor: withAlpha(currentTheme.primary, FOCUSED_ROW_ALPHA),
+        },
+      ]}
     >
       {artworkNode ? (
         <View style={styles.artworkSpacer}>{artworkNode}</View>

@@ -68,4 +68,13 @@ describe('<SearchPreacherRow>', () => {
 
     expect(mockTrackProps).toMatchObject({ rowGutter: 24 })
   })
+
+  test('forwards the list focus gate to the track row', async () => {
+    const listFocus = { highlighted: false, tabIndex: -1 as const }
+    await renderWithProviders(
+      <SearchPreacherRow artist={ARTIST} onPress={jest.fn()} listFocus={listFocus} />,
+    )
+
+    expect(mockTrackProps?.listFocus).toBe(listFocus)
+  })
 })

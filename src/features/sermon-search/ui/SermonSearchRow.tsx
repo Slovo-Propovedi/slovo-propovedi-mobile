@@ -3,11 +3,13 @@ import { buildHistoryMenuActions } from 'entities/listening-history'
 import { useTrackItemCache } from 'entities/offline-cache'
 import { type AudioPlayerData, type SermonData, toAudioPlayerData } from 'entities/sermon'
 import { TracksListItem } from 'entities/track-list'
+import { type ListFocusGate } from 'shared/lib/list-navigation'
 import { formatScripture } from '../lib/formatScripture'
 
 export const SermonSearchRow = memo(
   ({
     inHistory = false,
+    listFocus,
     menuButtonWrapper,
     onAddToPlaylist,
     onPress,
@@ -17,6 +19,7 @@ export const SermonSearchRow = memo(
     sermon,
   }: {
     inHistory?: boolean
+    listFocus?: ListFocusGate
     menuButtonWrapper?: (button: ReactElement) => ReactElement
     onAddToPlaylist?: (sermon: AudioPlayerData) => void
     onPress: () => void
@@ -48,6 +51,7 @@ export const SermonSearchRow = memo(
         subtitle={subtitle}
         progress={progress}
         title={sermon.title}
+        listFocus={listFocus}
         rowGutter={rowGutter}
         cacheState={cacheState}
         artwork={sermon.artwork}

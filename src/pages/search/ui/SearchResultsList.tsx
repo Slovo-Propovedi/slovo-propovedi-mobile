@@ -1,100 +1,30 @@
-import { type ReactElement, useMemo } from 'react'
-import Animated from 'react-native-reanimated'
-import { SearchPlaylistRow, SearchPreacherRow, SearchResultsRow } from 'features/sermon-search'
-import { useHistoryProgressMap, useHistorySermonIds } from 'entities/listening-history'
-import { type PlaylistData } from 'entities/playlist'
-import { type AudioPlayerData, type SermonData } from 'entities/sermon'
-import { type PagedSearch } from '../lib/pagedGroup'
-import { type SearchGroup } from '../lib/searchGroup'
-import { useSearchResultsListProps } from './useSearchResultsListProps'
+import { useSearchResultsListFocus } from '../lib/useSearchResultsListFocus'
+import { SearchGroupList } from './SearchGroupList'
+import { type SearchResultsListProps } from './SearchResultsList.types'
 
-export const SearchResultsList = ({
-  group,
-  onAddToPlaylist,
-  onPlaylistPress,
-  onPreacherPress,
-  onRemoveFromSearchHistory,
-  onSermonPress,
-  paged,
-  query,
-  rowGutter,
-  wrapFirstRow,
-  wrapMenuButton,
-}: {
-  group: SearchGroup
-  onAddToPlaylist?: (sermon: AudioPlayerData) => void
-  onPlaylistPress: (playlist: PlaylistData) => void
-  onPreacherPress: (artist: string) => void
-  onRemoveFromSearchHistory: (sermonId: string) => void
-  onSermonPress: (sermon: SermonData) => void
-  paged: PagedSearch
-  query: string
-  rowGutter?: number
-  wrapFirstRow?: (row: ReactElement) => ReactElement
-  wrapMenuButton?: (button: ReactElement) => ReactElement
-}) => {
-  const progressMap = useHistoryProgressMap()
-  const historySermonIds = useHistorySermonIds()
-  const listProps = useSearchResultsListProps({ group, paged, query, rowGutter })
-  // Stable per-sermon removers keep the memoized rows from re-rendering when
-  // the parent re-renders for an unrelated reason (e.g. a query keystroke).
-  const removeHandlers = useMemo(
-    () =>
-      new Map(
-        paged.sermons.items.map(
-          sermon => [sermon.id, () => onRemoveFromSearchHistory(sermon.id)] as const,
-        ),
-      ),
-    [onRemoveFromSearchHistory, paged.sermons.items],
-  )
+// Sermon rows carry the ⋯ menu stop; playlist/preacher rows are single stops.
+const SERMON_STOPS_PER_ROW = 2
+const SINGLE_STOP_PER_ROW = 1
 
-  if (group === 'playlists')
-    return (
-      <Animated.FlatList
-        {...listProps}
-        data={paged.playlists.items}
-        keyExtractor={item => item.id}
-        renderItem={({ item }) => (
-          <SearchPlaylistRow playlist={item} rowGutter={rowGutter} onPress={onPlaylistPress} />
-        )}
-      />
-    )
+const groupItemCount = ({ group, paged }: Pick<SearchResultsListProps, 'group' | 'paged'>) => {
+  if (group === 'sermons') return paged.sermons.items.length
+  if (group === 'playlists') return paged.playlists.items.length
 
-  if (group === 'preachers')
-    return (
-      <Animated.FlatList
-        {...listProps}
-        data={paged.preachers.items}
-        keyExtractor={artist => artist}
-        renderItem={({ item }) => (
-          <SearchPreacherRow artist={item} rowGutter={rowGutter} onPress={onPreacherPress} />
-        )}
-      />
-    )
+  return paged.preachers.items.length
+}
 
-  const renderSermon = ({ index, item }: { index: number; item: SermonData }) => {
-    const row = (
-      <SearchResultsRow
-        sermon={item}
-        rowGutter={rowGutter}
-        onPress={onSermonPress}
-        onAddToPlaylist={onAddToPlaylist}
-        progress={progressMap.get(item.id)}
-        inHistory={historySermonIds.has(item.id)}
-        onRemoveFromSearchHistory={removeHandlers.get(item.id)}
-        menuButtonWrapper={index === 0 ? wrapMenuButton : undefined}
-      />
-    )
+/**
+ * Search results list for the selected group, wired into the shared list-focus
+ * model: the results container is a D-pad entry target with a focus ring and
+ * hint chip, and rows rove through their gates inside it.
+ * @param props - Group data, actions, gutter and onboarding wrappers.
+ */
+export const SearchResultsList = (props: SearchResultsListProps) => {
+  const elementsPerRow = props.group === 'sermons' ? SERMON_STOPS_PER_ROW : SINGLE_STOP_PER_ROW
+  const focus = useSearchResultsListFocus({
+    elementCount: groupItemCount(props) * elementsPerRow,
+    elementsPerRow,
+  })
 
-    return index === 0 && wrapFirstRow ? wrapFirstRow(row) : row
-  }
-
-  return (
-    <Animated.FlatList
-      {...listProps}
-      renderItem={renderSermon}
-      data={paged.sermons.items}
-      keyExtractor={item => item.id}
-    />
-  )
+  return <SearchGroupList {...props} focus={focus} />
 }

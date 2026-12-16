@@ -1,18 +1,25 @@
 import { fireEvent, screen } from '@testing-library/react-native'
-import { StyleSheet } from 'react-native'
+import { Platform, StyleSheet } from 'react-native'
 import { type SermonData } from 'entities/sermon'
+import { type ListFocusGate } from 'shared/lib/list-navigation'
 import { renderWithProviders } from 'shared/mocks'
 import { useBarCollapseOnScroll } from 'shared/ui/layout'
 import { type PagedSearch } from '../lib/pagedGroup'
 import { SearchResultsList } from './SearchResultsList'
 
 interface MockSermonRowProps {
+  listFocus?: ListFocusGate
   onRemoveFromSearchHistory?: () => void
   rowGutter?: number
   sermon: { id: string; title: string }
 }
 
 const mockRowRemovers: Array<{ handler?: () => void; id: string }> = []
+const mockRowFocus = new Map<string, ListFocusGate | undefined>()
+
+jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
+}))
 
 jest.mock('features/sermon-search', () => {
   const { Text, View } = jest.requireActual('react-native')
@@ -24,8 +31,14 @@ jest.mock('features/sermon-search', () => {
     SearchPreacherRow: ({ rowGutter }: { rowGutter?: number }) => (
       <Text>{`preacher:${rowGutter}`}</Text>
     ),
-    SearchResultsRow: ({ onRemoveFromSearchHistory, rowGutter, sermon }: MockSermonRowProps) => {
+    SearchResultsRow: ({
+      listFocus,
+      onRemoveFromSearchHistory,
+      rowGutter,
+      sermon,
+    }: MockSermonRowProps) => {
       mockRowRemovers.push({ handler: onRemoveFromSearchHistory, id: sermon.id })
+      mockRowFocus.set(sermon.id, listFocus)
 
       return <Text>{`${sermon.title}:${rowGutter}`}</Text>
     },
@@ -130,16 +143,62 @@ const getListContentStyle = () => {
 const getRowRemovers = () =>
   new Map(mockRowRemovers.map(({ handler, id }) => [id, handler] as const))
 
+const forEachPlatform = async (
+  platform: 'android' | 'web',
+  isTV: boolean,
+  run: () => Promise<void>,
+) => {
+  const restorePlatform = jest.replaceProperty(Platform, 'OS', platform)
+  const restoreIsTV = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(isTV)
+  try {
+    await run()
+  } finally {
+    restoreIsTV.mockRestore()
+    restorePlatform.restore()
+  }
+}
+
 describe('<SearchResultsList>', () => {
   let mockOnScroll: jest.Mock
   let mockOnContentSizeChange: jest.Mock
 
   beforeEach(() => {
+    mockRowFocus.clear()
     mockOnScroll = jest.fn()
     mockOnContentSizeChange = jest.fn()
     mockUseBarCollapseOnScroll.mockReturnValue({
       onContentSizeChange: mockOnContentSizeChange,
       onScroll: mockOnScroll,
+    })
+  })
+
+  test('roves sermon rows through the shared focus gate on web', async () => {
+    await forEachPlatform('web', false, async () => {
+      await renderList(createPaged({ sermons: createGroup([SERMON, SECOND_SERMON]) }))
+
+      expect(mockRowFocus.get(SERMON.id)?.tabIndex).toBe(0)
+      expect(mockRowFocus.get(SECOND_SERMON.id)?.tabIndex).toBe(-1)
+      const gate = screen.root?.queryAll(node => typeof node.props.onKeyDown === 'function')[0]
+      expect(gate).toBeTruthy()
+    })
+  })
+
+  test('gates the results list for D-pad entry on TV and releases rows after OK', async () => {
+    await forEachPlatform('android', true, async () => {
+      const { container } = await renderList(
+        createPaged({ sermons: createGroup([SERMON, SECOND_SERMON]) }),
+      )
+      const gate = container.queryAll(
+        node => node.props.focusable === true && typeof node.props.onFocus === 'function',
+      )[0]
+      expect(gate).toBeTruthy()
+      expect(mockRowFocus.get(SERMON.id)?.native?.focusable).toBe(false)
+
+      await fireEvent(gate, 'pressIn')
+      await fireEvent(gate, 'pressOut')
+
+      expect(mockRowFocus.get(SERMON.id)?.native?.focusable).toBe(true)
+      expect(mockRowFocus.get(SECOND_SERMON.id)?.native?.focusable).toBe(true)
     })
   })
 
