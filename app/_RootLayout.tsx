@@ -8,7 +8,7 @@ import { NetworkBanner, ServerErrorToast } from 'widgets/network-status'
 import { HeaderBackButton } from 'widgets/sub-screen-header-back'
 import { UpdateDialogRoot } from 'widgets/update-status'
 import { ApkSuggestModal } from 'features/apk-suggest'
-import { useOtaAutoApply } from 'features/app-update'
+import { useOtaAutoApply, useOtaForegroundCheck } from 'features/app-update'
 import { useOfflineRegistrySync } from 'features/offline-sermons'
 import {
   HelpHeaderButton,
@@ -61,6 +61,7 @@ const RootLayout = () => {
   usePlaybackProgressSaver()
   useForegroundPlaybackReconcile()
   useOtaAutoApply()
+  useOtaForegroundCheck()
   useFeatureFlagsRefetchOnForeground()
   useOfflineRegistrySync()
   useColdStartLinkRecovery()

@@ -122,12 +122,12 @@ const rollback = (): UpdateInfo => ({
   updateId: undefined,
 })
 
-const setUpdates = (downloadedUpdate: UpdateInfo): void => {
+const setUpdates = (downloadedUpdate: UpdateInfo, isUpdatePending = true): void => {
   mockUpdates = {
     downloadedUpdate,
     isDownloading: false,
     isRestarting: false,
-    isUpdatePending: true,
+    isUpdatePending,
   }
 }
 
@@ -137,13 +137,15 @@ const setPlaying = async (ctx: ReturnType<typeof createCtx>, isPlaying: boolean)
   })
 }
 
-const mount = async (options: { playing?: boolean; update?: UpdateInfo } = {}) => {
+const mount = async (
+  options: { pending?: boolean; playing?: boolean; update?: UpdateInfo } = {},
+) => {
   jest.clearAllMocks()
   const ctx = createCtx()
   updateStateAtom(ctx, 'idle')
   updateDialogVisibleAtom(ctx, false)
   if (options.playing) await setPlaying(ctx, true)
-  setUpdates(options.update ?? newUpdate(UPDATE_ID))
+  setUpdates(options.update ?? newUpdate(UPDATE_ID), options.pending ?? true)
 
   return renderHookWithProviders(() => useOtaAutoApply(), { ctx })
 }
@@ -236,6 +238,17 @@ describe('useOtaAutoApply', () => {
     expect(mockReloadAsync).toHaveBeenCalledTimes(1)
     const reloadOptions = mockReloadAsync.mock.calls[0]?.[0]
     expect(reloadOptions?.reloadScreenOptions?.image).toBeUndefined()
+  })
+
+  test('picks up a bundle that becomes pending after launch', async () => {
+    const { rerender } = await mount({ pending: false })
+    await advance(5000)
+    expect(mockReloadAsync).not.toHaveBeenCalled()
+
+    setUpdates(newUpdate(UPDATE_ID))
+    await rerender(undefined)
+    await advance(5000)
+    expect(mockReloadAsync).toHaveBeenCalledTimes(1)
   })
 
   test('applies a pending bundle only once per session', async () => {

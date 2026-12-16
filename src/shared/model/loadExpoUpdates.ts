@@ -6,6 +6,7 @@
 // The return type lists only the members the update gate consumes.
 export const loadExpoUpdates = (): Promise<{
   checkForUpdateAsync: () => Promise<{ isAvailable: boolean }>
+  fetchUpdateAsync: () => Promise<{ isNew: boolean }>
   isEmbeddedLaunch: boolean
   manifest: unknown
 }> => import('expo-updates')

@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On Android TV, the focused unopened list now shows a container focus ring, an entered list traps D-pad arrows inside itself and shows a sticky «Назад — выйти» hint, and the focused playlist-list container can be reached again from the page header and tab bar
 - On Android TV, the playlist page now scrolls the sermon list into view when its container gains focus, and Down/Up follow the full vertical chain between the tab bar, header/hero buttons, list and mini player
 
+### Changed
+
+- OTA updates are now checked when the app returns to the foreground, and periodically during long foreground sessions such as on TV, so a new bundle downloads and applies silently without a restart or device reboot
+
 ### Fixed
 
 - On desktop web and Android TV, the playlist header buttons (back, help, share and menu) now sit on the same top line as the floating tab bar instead of a different vertical offset

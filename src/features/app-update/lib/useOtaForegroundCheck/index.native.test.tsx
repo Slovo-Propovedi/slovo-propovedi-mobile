@@ -1,0 +1,167 @@
+import { createCtx } from '@reatom/framework'
+import { act } from '@testing-library/react-native'
+import { type UseUpdatesReturnType } from 'expo-updates'
+import { AppState, type AppStateStatus } from 'react-native'
+import { isPlayingAtom } from 'entities/player'
+import { renderHookWithProviders } from 'shared/mocks'
+import {
+  checkAndDownloadOtaUpdate,
+  OTA_FOREGROUND_CHECK_THROTTLE_MS,
+  updateDialogVisibleAtom,
+  type UpdateState,
+  updateStateAtom,
+} from 'shared/model'
+import { useOtaForegroundCheck } from './index.native'
+
+// entities/player pulls native expo-audio, which throws at import in Jest.
+jest.mock('expo-audio', () => ({ createAudioPlayer: jest.fn(), setAudioModeAsync: jest.fn() }))
+
+let mockUpdates: Partial<UseUpdatesReturnType> = {}
+
+jest.mock('expo-updates', () => ({
+  UpdateInfoType: { NEW: 'new', ROLLBACK: 'rollback' },
+  useUpdates: () => mockUpdates,
+}))
+
+jest.mock('shared/model', () => {
+  const actual = jest.requireActual('shared/model')
+  return {
+    ...actual,
+    checkAndDownloadOtaUpdate: jest.fn(async () => undefined),
+  }
+})
+
+jest.useFakeTimers()
+
+const PERIOD_MS = 6 * 60 * 60 * 1000
+
+const mockCheckAndDownloadOtaUpdate = jest.mocked(checkAndDownloadOtaUpdate)
+
+let appStateHandler: (state: AppStateStatus) => void = () => {}
+
+interface MountOptions {
+  dialogVisible?: boolean
+  isRestarting?: boolean
+  playing?: boolean
+  updateState?: UpdateState
+}
+
+const mount = async (options: MountOptions = {}) => {
+  jest.clearAllMocks()
+  mockCheckAndDownloadOtaUpdate.mockResolvedValue(undefined)
+  mockUpdates = { isRestarting: options.isRestarting ?? false }
+  const ctx = createCtx()
+  updateStateAtom(ctx, options.updateState ?? 'idle')
+  updateDialogVisibleAtom(ctx, options.dialogVisible ?? false)
+  if (options.playing) isPlayingAtom(ctx, true)
+
+  return renderHookWithProviders(() => useOtaForegroundCheck(), { ctx })
+}
+
+const setAppState = async (state: AppStateStatus): Promise<void> => {
+  await act(async () => {
+    appStateHandler(state)
+  })
+}
+
+const resume = async (): Promise<void> => {
+  await setAppState('background')
+  await setAppState('active')
+}
+
+const advance = async (ms: number): Promise<void> => {
+  await act(async () => {
+    jest.advanceTimersByTime(ms)
+  })
+}
+
+describe('useOtaForegroundCheck', () => {
+  beforeEach(() => {
+    jest.setSystemTime(new Date('2026-01-01T00:00:00Z'))
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((_event, handler) => {
+      appStateHandler = handler as (state: AppStateStatus) => void
+      return { remove: jest.fn() }
+    })
+  })
+
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  test('checks for an update on the first resume', async () => {
+    await mount()
+    await resume()
+
+    expect(mockCheckAndDownloadOtaUpdate).toHaveBeenCalledTimes(1)
+  })
+
+  test('ignores the initial active state of a cold start', async () => {
+    await mount()
+    await setAppState('active')
+
+    expect(mockCheckAndDownloadOtaUpdate).not.toHaveBeenCalled()
+  })
+
+  test('throttles resume checks to one per throttle window', async () => {
+    await mount()
+    await resume()
+    expect(mockCheckAndDownloadOtaUpdate).toHaveBeenCalledTimes(1)
+
+    await resume()
+    expect(mockCheckAndDownloadOtaUpdate).toHaveBeenCalledTimes(1)
+
+    await advance(OTA_FOREGROUND_CHECK_THROTTLE_MS)
+    await resume()
+    expect(mockCheckAndDownloadOtaUpdate).toHaveBeenCalledTimes(2)
+  })
+
+  test.each([
+    { name: 'while the update dialog is visible', options: { dialogVisible: true } },
+    { name: 'while the APK update flow is busy', options: { updateState: 'downloading' as const } },
+    { name: 'while the player is playing', options: { playing: true } },
+    { name: 'while an OTA reload is already in flight', options: { isRestarting: true } },
+  ])('skips the resume check $name', async ({ options }) => {
+    await mount(options)
+    await resume()
+
+    expect(mockCheckAndDownloadOtaUpdate).not.toHaveBeenCalled()
+  })
+
+  test('a skipped resume does not consume the throttle window', async () => {
+    const { ctx } = await mount({ playing: true })
+    await resume()
+    expect(mockCheckAndDownloadOtaUpdate).not.toHaveBeenCalled()
+
+    await act(async () => {
+      isPlayingAtom(ctx, false)
+    })
+    await resume()
+    expect(mockCheckAndDownloadOtaUpdate).toHaveBeenCalledTimes(1)
+  })
+
+  test('swallows a failed check with a warning', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+    const { ctx } = await mount()
+    mockCheckAndDownloadOtaUpdate.mockRejectedValueOnce(new Error('offline'))
+
+    await resume()
+
+    expect(warn).toHaveBeenCalled()
+    expect(ctx.get(updateStateAtom)).toBe('idle')
+  })
+
+  test('runs a periodic check while the app stays foregrounded', async () => {
+    await mount()
+    await advance(PERIOD_MS)
+
+    expect(mockCheckAndDownloadOtaUpdate).toHaveBeenCalledTimes(1)
+  })
+
+  test('clears the periodic timer while backgrounded', async () => {
+    await mount()
+    await setAppState('background')
+    await advance(PERIOD_MS * 2)
+
+    expect(mockCheckAndDownloadOtaUpdate).not.toHaveBeenCalled()
+  })
+})

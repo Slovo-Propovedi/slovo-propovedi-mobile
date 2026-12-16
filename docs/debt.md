@@ -113,6 +113,7 @@
 
 ## OTA-обновления (expo-updates, xprem)
 
+- [ ] **Foreground-проверка OTA проверена только юнит-тестами с замоканным `expo-updates`.** `src/features/app-update/lib/useOtaForegroundCheck/index.native.ts`, `src/shared/model/updateOtaStatus.ts` — на устройстве не смоукнуто; вернуться после первого js-only релиза на TV/проекторе: убедиться, что после возврата из сна или 6 ч foreground новый бандл скачивается и применяется через `useOtaAutoApply` без перезапуска процесса/устройства. При подтверждении — удалить запись.
 - [ ] **OTA не проверен на F-Droid сборках.** `.forgejo/workflows/release.yml` (шаг «Publish OTA update to xprem»), `ota.config.ts` (`updates`, `runtimeVersion`), `src/shared/model/updateOtaGate.ts` — канал F-Droid пока в планах. Механизм отключения уже есть: all-or-nothing контракт даёт `updates: { enabled: false }`, если сборка выполнена без четырёх `EXPO_PUBLIC_*` OTA-переменных. Вернуться, когда появится F-Droid buildbot: убедиться, что он не прокидывает эти переменные, и что собранный APK действительно не ходит за манифестами.
 
 ## Navigation

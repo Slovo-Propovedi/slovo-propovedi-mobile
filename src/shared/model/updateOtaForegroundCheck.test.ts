@@ -1,0 +1,64 @@
+import {
+  decideOtaForegroundCheck,
+  OTA_FOREGROUND_CHECK_THROTTLE_MS,
+  type OtaForegroundCheckDecisionInput,
+} from './updateOtaForegroundCheck'
+
+const NOW = 1_000_000
+
+const CLEAR_INPUT: OtaForegroundCheckDecisionInput = {
+  isPlayerBusy: false,
+  isReloading: false,
+  isUpdateFlowBusy: false,
+  lastCheckAt: null,
+  now: NOW,
+}
+
+const withInput = (
+  patch: Partial<OtaForegroundCheckDecisionInput>,
+): OtaForegroundCheckDecisionInput => ({
+  ...CLEAR_INPUT,
+  ...patch,
+})
+
+describe('decideOtaForegroundCheck', () => {
+  test.each([
+    {
+      expected: false,
+      input: withInput({ isPlayerBusy: true }),
+      name: 'declines while the player is playing',
+    },
+    {
+      expected: false,
+      input: withInput({ isUpdateFlowBusy: true }),
+      name: 'declines while the APK update flow owns the screen',
+    },
+    {
+      expected: false,
+      input: withInput({ isReloading: true }),
+      name: 'declines while an OTA reload is already in flight',
+    },
+    {
+      expected: false,
+      input: withInput({ lastCheckAt: NOW - OTA_FOREGROUND_CHECK_THROTTLE_MS + 1 }),
+      name: 'declines inside the throttle window',
+    },
+    {
+      expected: true,
+      input: CLEAR_INPUT,
+      name: 'checks when no check has run yet',
+    },
+    {
+      expected: true,
+      input: withInput({ lastCheckAt: NOW - OTA_FOREGROUND_CHECK_THROTTLE_MS }),
+      name: 'checks once the throttle window has elapsed',
+    },
+    {
+      expected: true,
+      input: withInput({ lastCheckAt: NOW - OTA_FOREGROUND_CHECK_THROTTLE_MS * 2 }),
+      name: 'checks again after a longer idle period',
+    },
+  ])('$name', ({ expected, input }) => {
+    expect(decideOtaForegroundCheck(input)).toBe(expected)
+  })
+})
