@@ -6,7 +6,7 @@ import { useSliderLayoutBase } from '../lib/useSliderLayoutBase'
 import { SliderFocusRing } from '../slider-focus-ring'
 import { SliderItemText } from '../slider-item-text/slider-item-text'
 import { getSliderCardLayout, getSliderLayoutViewport } from '../slider-layout.lib'
-import { webSliderItemPressableStyle } from '../slider.styles'
+import { androidSliderItemBoundsStyle, webSliderItemPressableStyle } from '../slider.styles'
 import { SliderItemSkeleton } from './skeleton'
 import { SliderItemArtwork } from './slider-item-artwork'
 import { getSliderItemImageHeight, getTitleFontSize } from './slider-item.lib'
@@ -48,6 +48,41 @@ export const SliderItem = ({
   const cardDescription =
     isDescriptionTitleOnSlideLarge && !artworkIcon ? description?.trim() : undefined
   const artworkHeight = getSliderItemImageHeight(conditionSize, transform)
+  // Last child + own zIndex: the ring is painted above the artwork.
+  const focusRingElement = focusRing.isFocused ? <SliderFocusRing radius={radius} /> : null
+  const cardContent = (
+    <View style={[styles.component, { borderRadius: radius, width: conditionSize }, style]}>
+      <SliderItemArtwork
+        size={size}
+        title={title}
+        radius={radius}
+        artwork={artwork}
+        blurhash={blurhash}
+        transform={transform}
+        imageWidth={imageWidth}
+        imageHeight={imageHeight}
+        artworkIcon={artworkIcon}
+        artworkHeight={artworkHeight}
+        conditionSize={conditionSize}
+        isTitleOnCard={isTitleOnCard}
+        titleTextAlign={titleTextAlign}
+        cardDescription={cardDescription}
+        isTitleOnCardBottom={isTitleOnCardBottom}
+        descriptionBackgroundStyle={descriptionBackgroundStyle}
+      />
+      {isTitleUnderCard ? (
+        <SliderItemText
+          maxLines={2}
+          title={title ?? ''}
+          borderRadius={borderRadius}
+          style={styles.underCardTitle}
+          titleTextAlign={titleTextAlign}
+          backgroundStyle={descriptionBackgroundStyle}
+          titleFontSize={getTitleFontSize(size, WhereIsSlideTitleLocated.Under)}
+        />
+      ) : null}
+    </View>
+  )
 
   return (
     <TouchableButton
@@ -62,39 +97,17 @@ export const SliderItem = ({
       onFocus={focusRing.onFocus}
       style={Platform.OS === 'web' ? webSliderItemPressableStyle : undefined}
     >
-      <View style={[styles.component, { borderRadius: radius, width: conditionSize }, style]}>
-        <SliderItemArtwork
-          size={size}
-          title={title}
-          radius={radius}
-          artwork={artwork}
-          blurhash={blurhash}
-          transform={transform}
-          imageWidth={imageWidth}
-          imageHeight={imageHeight}
-          artworkIcon={artworkIcon}
-          artworkHeight={artworkHeight}
-          conditionSize={conditionSize}
-          isTitleOnCard={isTitleOnCard}
-          titleTextAlign={titleTextAlign}
-          cardDescription={cardDescription}
-          isTitleOnCardBottom={isTitleOnCardBottom}
-          descriptionBackgroundStyle={descriptionBackgroundStyle}
-        />
-        {isTitleUnderCard ? (
-          <SliderItemText
-            maxLines={2}
-            title={title ?? ''}
-            borderRadius={borderRadius}
-            style={styles.underCardTitle}
-            titleTextAlign={titleTextAlign}
-            backgroundStyle={descriptionBackgroundStyle}
-            titleFontSize={getTitleFontSize(size, WhereIsSlideTitleLocated.Under)}
-          />
-        ) : null}
-      </View>
-      {/* Last child + own zIndex: the ring is painted above the artwork. */}
-      {focusRing.isFocused ? <SliderFocusRing radius={radius} /> : null}
+      {Platform.OS === 'android' ? (
+        <View style={androidSliderItemBoundsStyle}>
+          {cardContent}
+          {focusRingElement}
+        </View>
+      ) : (
+        <>
+          {cardContent}
+          {focusRingElement}
+        </>
+      )}
     </TouchableButton>
   )
 }

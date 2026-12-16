@@ -1,14 +1,15 @@
-TV: list ring, trap, exit hint
-TV: menu, tab bar focus
-TV: pill host, Down; header focus
-TV: list ring skips header
+TV: list ring, trap, hint
+TV: menu/tab-bar focus
+TV: pill host, Down; header
+TV: list ring skips top
 TV: hero scrolls into view
-TV: rings inside controls
-Web: TV focus crash fixed
-TV: search fields/rings/list
-TV: playlist ring trims header
+TV: rings in controls
+Web: TV focus crash fix
+TV: search fields/rings
+TV: playlist ring trims top
 TV: fullscreen focus/sheet
-TV: queue ring, chrome, Back
+TV: queue ring/chrome/Back
 Web/TV: header bar aligned
 TV: title ring wraps text
-TV: no restart on density
+TV: no density restart
+TV: card ring hugs image

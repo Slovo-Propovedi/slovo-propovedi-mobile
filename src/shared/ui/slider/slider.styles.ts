@@ -16,6 +16,7 @@ const HUG_CONTENT = 'flex-start'
 // Both hosts draw our own `SliderFocusRing`, so the browser's `:focus-visible`
 // ring must not stack a second outline on top of it.
 const staticStyles = StyleSheet.create({
+  itemBounds: { alignSelf: HUG_CONTENT },
   itemPressable: { ...webNoFocusOutlineStyle, alignSelf: HUG_CONTENT },
   titleButton: {
     ...webNoFocusOutlineStyle,
@@ -29,6 +30,11 @@ const staticStyles = StyleSheet.create({
 // The pressable host hugs the card on web, so the ring outlines the slide, not
 // the wider column stride. Applied only when `Platform.OS` is web.
 export const webSliderItemPressableStyle: ViewStyle = staticStyles.itemPressable
+
+// Android: the pressable stretches to the column stride (the touch surface
+// stays unchanged), so the ring fills a content-hugging host around the card
+// itself and stops at the slide edge instead of the next-card gap.
+export const androidSliderItemBoundsStyle: ViewStyle = staticStyles.itemBounds
 
 // The title button hugs its text (+chevron) on web; the overlay ring is drawn
 // on these bounds, so the button padding is what keeps the ring off the glyphs.

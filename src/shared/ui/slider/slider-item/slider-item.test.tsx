@@ -381,10 +381,45 @@ describe('<SliderItem/>', () => {
 
     // One overlay only: the slide's own ring replaces the primitive's default.
     const ring = screen.getByTestId(SLIDER_FOCUS_RING_TEST_ID)
-    expect(button.children.at(-1)).toBe(ring)
+    expect(ring.parent?.children.at(-1)).toBe(ring)
     expect(StyleSheet.flatten(ring.props.style)).toMatchObject({
       borderRadius: RADIUSES.slider,
       borderWidth: 2,
+    })
+  })
+
+  test('hugs the android card ring to the card content, not the column stride', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android')
+    await renderWithProviders(
+      <SliderItem title='Hello' testID={sliderItemTestId} artwork={propsStub.artwork} />,
+    )
+    const button = screen.getByRole('button')
+
+    await fireEvent(button, 'focus')
+
+    const ring = screen.getByTestId(SLIDER_FOCUS_RING_TEST_ID)
+    // The pressable keeps the full-column touch surface (no content hug).
+    expect(StyleSheet.flatten(button.props.style)?.alignSelf).toBeUndefined()
+    expect(StyleSheet.flatten(button.props.style)?.width).toBeUndefined()
+    // The ring fills a content-hugging host around the card view, so its right
+    // edge stops at the card instead of spanning the next-card gap.
+    const bounds = ring.parent
+    expect(bounds).not.toBe(button)
+    expect(bounds?.children.at(-1)).toBe(ring)
+    expect(StyleSheet.flatten(bounds?.props.style)).toMatchObject({
+      alignSelf: 'flex-start',
+    })
+    expect(StyleSheet.flatten(bounds?.props.style).width).toBeUndefined()
+    const card = bounds?.children[0]
+    const cardWidth =
+      card && typeof card !== 'string' ? StyleSheet.flatten(card.props.style).width : undefined
+    expect(typeof cardWidth).toBe('number')
+    expect(StyleSheet.flatten(ring.props.style)).toMatchObject({
+      bottom: 0,
+      left: 0,
+      position: 'absolute',
+      right: 0,
+      top: 0,
     })
   })
 })
