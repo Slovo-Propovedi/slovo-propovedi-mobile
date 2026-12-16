@@ -19,6 +19,12 @@
 
 `setThemeMode` дополнительно вызывает `Appearance.setColorScheme(...)` и персистит режим в AsyncStorage (`THEME_MODE_KEY = 'theme_mode'`). `loadThemeMode`/`loadDynamicColors` восстанавливают сохранённые значения при старте.
 
+### Гидратация темы и стартовый сплэш
+
+`currentThemeAtom` на старте засевается синхронно из `Appearance.getColorScheme()` (до чтения AsyncStorage), а сохранённые `theme_mode` и `dynamic_colors` читаются только в эффекте `ThemeProvider` после mount (`loadThemeMode`/`loadDynamicColors`). На медленном устройстве (Android TV: очередь AsyncStorage за bootstrap-гидрациями, медленный eMMC) чтение завершается уже после первого layout «Слушать»: до этого момента приложение рисует тему по умолчанию, а после гидратации `currentThemeAtom` меняется и перекрашивает весь полноэкранный фон (`Stack`/табы/`ListenScreen`) — на тёмной теме сохранённая светлая тема даёт видимую светлую вспышку `LightTheme.background = #fff`. На быстром телефоне чтение успевает до первого кадра, поэтому гонка не видна.
+
+Поэтому стартовый сплэш удерживается до гидратации темы: `ThemeProvider` после `Promise.allSettled([loadThemeMode, loadDynamicColors])` и коммита темы вызывает `markSplashThemeHydrated()` (`src/shared/ui/splash-screen/splashState.ts`), а `useSplashRelease` не отпускает сплэш раньше (см. [inset-sync.md](./inset-sync.md) → «Сплэш-гейт»). Web-сплэш `#sp-splash` по той же причине гасится только после `isThemeLoaded`. До release корневой `View` (`app/_RootLayout.tsx`) красится в цвет нативного сплэша (`getSplashBackgroundColor`: light `#f16031`, dark `#000000`), а не в тему по умолчанию. Нативный остаток — `android:windowBackground` окна (см. [debt.md](../debt.md)).
+
 ## Material You / Динамические цвета
 
 - **Только Android.** Поддержка проверяется `isMaterialYouSupported()` (`src/shared/ui/theme/materialYou.ts`): `Platform.OS === 'android' && Platform.Version >= 31` (Android 12+).

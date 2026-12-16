@@ -1,31 +1,43 @@
 import { usePathname } from 'expo-router'
-import { useEffect } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import { decideSplashRelease } from './splashRelease'
 import { hideSplashScreen } from './splashScreen'
+import { getSplashState, subscribeToSplashState } from './splashState'
 
-/** Routes whose screen owns a `SplashInsetsGate` and releases the splash itself. */
+/** Routes whose screen reports content readiness through `SplashInsetsGate`. */
 const GATED_PATHS = new Set(['/', '/listen'])
-/** Last resort: a missing or broken gate must never hold the splash forever. */
-export const SPLASH_FALLBACK_MS = 4000
+/** Hard safety ceiling: a broken gate must never hold the splash forever. */
+export const SPLASH_CAP_MS = 10_000
 
 /**
  * Releases a splash held by `preventSplashAutoHide`.
  *
- * The start screen releases it through its own `SplashInsetsGate` once the
- * inset padding is applied. Routes without a gate (deep links that skip the
- * start screen) release right away, and the timeout covers everything else.
+ * The gated start screen releases it through `SplashInsetsGate` only once the
+ * screen is laid out, its local content is hydrated and the persisted theme is
+ * hydrated, so the reveal never exposes the window background or the pre-hydration
+ * theme. Routes without a gate release after the theme hydration; the cap covers
+ * a missing gate or a render failure.
  */
 export const useSplashRelease = (): void => {
   const pathname = usePathname()
+  const splashState = useSyncExternalStore(subscribeToSplashState, getSplashState)
+  const [isCapElapsed, setIsCapElapsed] = useState(false)
 
   useEffect(() => {
-    if (GATED_PATHS.has(pathname)) return
-
-    hideSplashScreen()
-  }, [pathname])
-
-  useEffect(() => {
-    const timer = setTimeout(hideSplashScreen, SPLASH_FALLBACK_MS)
-
+    const timer = setTimeout(() => setIsCapElapsed(true), SPLASH_CAP_MS)
     return () => clearTimeout(timer)
   }, [])
+
+  const releaseReason = decideSplashRelease({
+    isCapElapsed,
+    isContentReady: splashState.contentHydrated && splashState.screenLaidOut,
+    isGatedRoute: GATED_PATHS.has(pathname),
+    isThemeHydrated: splashState.themeHydrated,
+  })
+
+  useEffect(() => {
+    if (releaseReason === null || splashState.released) return
+
+    hideSplashScreen()
+  }, [releaseReason, splashState.released])
 }

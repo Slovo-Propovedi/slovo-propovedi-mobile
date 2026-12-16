@@ -8,14 +8,13 @@ import { updateCOLORS } from '../colors'
 import {
   currentThemeAtom,
   dynamicColorsEnabledAtom,
-  loadDynamicColors,
-  loadThemeMode,
   setSystemTheme,
   themeModeAtom,
   updateThemeBasedOnMode,
 } from '../model'
 import { syncThemeColorMeta } from './syncThemeColorMeta'
 import { ThemeContext } from './themeContext'
+import { useThemeHydration } from './useThemeHydration'
 
 const SPLASH_FADE_MS = 300
 
@@ -47,9 +46,8 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
   const systemTheme = useColorScheme()
   const ctx = useCtx()
   const setSystemThemeAction = useAction(setSystemTheme)
-  const loadThemeModeAction = useAction(loadThemeMode)
-  const loadDynamicColorsAction = useAction(loadDynamicColors)
   const updateThemeBasedOnModeAction = useAction(updateThemeBasedOnMode)
+  const isThemeLoaded = useThemeHydration()
 
   const isLight = dynamicEnabled
     ? systemTheme === 'light'
@@ -60,11 +58,6 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
   useEffect(() => {
     updateCOLORS(ctx)
   }, [currentTheme, ctx])
-
-  useEffect(() => {
-    void loadThemeModeAction()
-    void loadDynamicColorsAction()
-  }, [loadThemeModeAction, loadDynamicColorsAction])
 
   useEffect(() => {
     const subscription = Appearance.addChangeListener(({ colorScheme }) => {
@@ -105,8 +98,10 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
     // Keep the browser chrome (status/nav bars, PWA title bar) on the active
     // theme instead of the static accent from public/index.html.
     syncThemeColorMeta(background)
-    dismissWebSplash()
-  }, [currentTheme])
+    // The web splash stays until the persisted theme is applied: dismissing it
+    // on the pre-hydration theme would flash the wrong background.
+    if (isThemeLoaded) dismissWebSplash()
+  }, [currentTheme, isThemeLoaded])
 
   return (
     <ThemeContext.Provider value={{ currentTheme, isLight, themeMode }}>

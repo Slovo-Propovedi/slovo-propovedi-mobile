@@ -1,7 +1,5 @@
 import { reatomContext } from '@reatom/npm-react'
-import { type SuspenseFallbackProps } from 'expo-router'
 import { useEffect } from 'react'
-import { ActivityIndicator, View } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { watchSessionExpiry } from 'entities/auth'
@@ -24,28 +22,22 @@ import { initServerUrlAction, loadHapticsEnabled, loadToursDisabled } from 'shar
 import { reportError } from 'shared/model/error-dialog'
 import { ErrorBoundary, GlobalErrorHandler } from 'shared/ui/error-dialog'
 import { useKeyboardBottomInsetSync } from 'shared/ui/layout'
-import { preventSplashAutoHide, useSplashRelease } from 'shared/ui/splash-screen'
-import { COLORS, NavThemeProvider, ThemeProvider, useTheme } from 'shared/ui/theme'
+import {
+  markSplashContentHydrated,
+  preventSplashAutoHide,
+  SplashSuspenseFallback,
+  useSplashRelease,
+} from 'shared/ui/splash-screen'
+import { NavThemeProvider, ThemeProvider } from 'shared/ui/theme'
 import RootLayout from './_RootLayout'
 
 // Must run at module scope, before expo-router's own auto-hide: the native
-// splash then covers the first frames until the start screen reports that its
-// safe-area padding is live (see `useSplashRelease`).
+// splash then covers the first frames until the content and persisted theme
+// are hydrated (see `useSplashRelease`).
 preventSplashAutoHide()
 
-/**
- * Fallback component shown while the root layout's route content is loading via Suspense.
- * @param _props - Standard Suspense fallback props (unused).
- */
-export function SuspenseFallback(_props: SuspenseFallbackProps) {
-  const { currentTheme } = useTheme()
-
-  return (
-    <View style={{ ...styles.container, backgroundColor: currentTheme.background }}>
-      <ActivityIndicator size='large' color={COLORS.primary} />
-    </View>
-  )
-}
+/** Fallback shown while the root route content loads via Suspense. */
+export const SuspenseFallback = SplashSuspenseFallback
 
 // One provider above the router content, on every platform. expo-router mounts
 // its own provider outside this tree with `initialMetrics: undefined` on native
@@ -111,20 +103,17 @@ watchSessionExpiry(ctx)
 void initServerUrlAction(ctx)
 void loadHapticsEnabled(ctx)
 void loadToursDisabled(ctx)
-void hydrateCachedSections(ctx)
 void loadHistoryAction(ctx)
 void loadSearchHistoryAction(ctx)
-// Hydrate local playlists before any screen reads or mutates them: cold-start
-// favorites hearts must see storage, not the seed. The slider's guarded call stays.
-void hydrateMyPlaylistsGuarded(ctx)
+// Hydrate local sections and playlists before any screen reads or mutates
+// them: cold-start favorites hearts must see storage, not the seed (the
+// slider's guarded call stays). The splash stays held until these reads settle
+// so its first revealed frame shows cached content instead of the skeleton.
+const contentHydration = Promise.allSettled([
+  hydrateCachedSections(ctx),
+  hydrateMyPlaylistsGuarded(ctx),
+])
+void contentHydration.then(markSplashContentHydrated)
 void hydrateCachedFeatureFlags(ctx).then(() => fetchMyFeatureFlags(ctx))
 
 export default RootLayoutWithProvider
-
-const styles = {
-  container: {
-    alignItems: 'center' as const,
-    flex: 1,
-    justifyContent: 'center' as const,
-  },
-}

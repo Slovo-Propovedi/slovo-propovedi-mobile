@@ -28,6 +28,7 @@ import { SUB_SCREENS, useColdStartLinkRecovery } from 'shared/routing'
 import { Toast } from 'shared/ui'
 import { GlobalConfirmDialog } from 'shared/ui/confirm-dialog'
 import { GlobalErrorDialog } from 'shared/ui/error-dialog'
+import { useSplashBackdropColor } from 'shared/ui/splash-screen'
 import { useTheme } from 'shared/ui/theme'
 // Module-level: subscribes once for the app lifetime
 subscribeToNetwork()
@@ -56,6 +57,7 @@ const renderSettingsHelpRow = (props: { tintColor?: ColorValue }) => (
 
 const RootLayout = () => {
   const { currentTheme } = useTheme()
+  const rootBackgroundColor = useSplashBackdropColor(currentTheme.background)
   const checkForUpdate = useAction(checkForUpdateAction)
   useUpdateNotificationResponse()
   usePlaybackProgressSaver()
@@ -96,7 +98,7 @@ const RootLayout = () => {
   )
 
   return (
-    <View style={{ flex: 1 }} {...focusModalityRootProps}>
+    <View style={{ backgroundColor: rootBackgroundColor, flex: 1 }} {...focusModalityRootProps}>
       <Stack
         screenOptions={{
           contentStyle: { backgroundColor: currentTheme.background },

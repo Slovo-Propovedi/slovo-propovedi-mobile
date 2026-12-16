@@ -3,6 +3,7 @@ import { createCtx, type Ctx } from '@reatom/framework'
 import { reatomContext } from '@reatom/npm-react'
 import { act, render, waitFor } from '@testing-library/react-native'
 import { Appearance, Platform, Text, useColorScheme } from 'react-native'
+import { getSplashState, resetSplashStateForTests } from '../../splash-screen/splashState'
 import { updateCOLORS } from '../colors'
 import { DarkTheme, LightTheme } from '../constants'
 import {
@@ -123,6 +124,7 @@ const setupAtoms = (
 describe('<ThemeProvider>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    resetSplashStateForTests()
     jest.spyOn(AsyncStorage, 'getItem').mockResolvedValue(null)
     jest.spyOn(AsyncStorage, 'setItem').mockResolvedValue(undefined)
     jest.spyOn(Appearance, 'getColorScheme').mockReturnValue('light')
@@ -251,6 +253,25 @@ describe('<ThemeProvider>', () => {
 
     expect(loadThemeMode).toHaveBeenCalled()
     expect(loadDynamicColors).toHaveBeenCalled()
+  })
+
+  test('reports theme hydration only after persisted preferences load', async () => {
+    const ctx = setupAtoms('light')
+    let resolveMode!: (mode: ThemeMode) => void
+    const pendingMode = new Promise<ThemeMode>(resolve => {
+      resolveMode = resolve
+    })
+    jest.mocked(loadThemeMode).mockReturnValueOnce(pendingMode)
+
+    await renderProbe(ctx)
+
+    expect(getSplashState().themeHydrated).toBe(false)
+
+    await act(async () => {
+      resolveMode('dark')
+      await pendingMode
+    })
+    await waitFor(() => expect(getSplashState().themeHydrated).toBe(true))
   })
 
   test('re-runs updateThemeBasedOnMode when the mode changes', async () => {

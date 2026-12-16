@@ -319,6 +319,18 @@ meta-data: их срезает `plugins/withAndroidManifestCleanup.ts`;
 приложение больше не перезапускается; подтверждённая причина — смена плотности
 дисплея при HDMI-переподключении.
 
+**Сплэш и `windowBackground` окна (нативный остаток).** `AppTheme` в
+`android/app/src/main/res/values/styles.xml` наследует
+`Theme.AppCompat.DayNight.NoActionBar` и не задаёт `android:windowBackground`; в
+дневной теме фон окна светлый. JS-часть удерживает сплэш до готовности контента и
+темы и красит корневой View в цвет сплэша (`getSplashBackgroundColor`,
+`app/_RootLayout.tsx`), но кадр между уходом системного сплэша и первым RN-кадром
+всё ещё может показать светлый фон окна. Нативное исправление — config-плагин с
+`<item name="android:windowBackground">@color/splashscreen_background</item>` в
+`AppTheme` (цвет уже генерируется в `values`/`values-night`), затем prebuild и
+полный нативный релиз (`RUNTIME_VERSION` + тег): в js-only OTA не доставляется —
+см. [`debt.md`](debt.md).
+
 Закоммиченный baseline `android/` собран БЕЗ OTA: prebuild запускается с
 пустыми `EXPO_PUBLIC_OTA_URL`/`EXPO_PUBLIC_XPREM_*`, потому что локальный
 `.env` не должен протекать в baseline, — `ota.config.ts` видит неполный

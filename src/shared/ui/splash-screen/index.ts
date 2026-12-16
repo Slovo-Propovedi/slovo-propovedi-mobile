@@ -1,3 +1,6 @@
 export { SplashInsetsGate } from './SplashInsetsGate'
 export { preventSplashAutoHide } from './splashScreen'
+export { markSplashContentHydrated } from './splashState'
+export { SplashSuspenseFallback } from './SplashSuspenseFallback'
+export { useSplashBackdropColor } from './useSplashBackdropColor'
 export { useSplashRelease } from './useSplashRelease'

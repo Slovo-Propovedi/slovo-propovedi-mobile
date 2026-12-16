@@ -1,5 +1,4 @@
-TV: list ring/trap/hint; menu/tab/pill/header
-TV: skip-top/hero; search+mic Left; trims; card/control rings; density
-TV: player/sheet/modal/queue/controls/Back/close/slider; header aligned
-TV: info modal width/scroll/focus; sheet menu Down→list; queue exit→top, enter→last, close clears; lists recall last row; MENU right menu
-Web/TV: focus crash fix; rings on key/D-pad; OTA foreground
+TV: ring/trap/hint; menu/tab/pill/header; top/hero; search+mic Left; trims; card/control rings; density
+TV: player/sheet/modal/queue/controls/Back/close/slider; header aligned; info modal width/scroll/focus; menu Down→list; queue exit→top, enter→last; lists recall last row; MENU menu
+Web/TV: focus crash; rings on key/D-pad; OTA foreground
+TV: splash until content; no white/black flash
