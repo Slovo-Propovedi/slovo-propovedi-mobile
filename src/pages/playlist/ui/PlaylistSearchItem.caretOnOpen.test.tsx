@@ -10,6 +10,10 @@ jest.mock('expo-audio', () => ({
   setAudioModeAsync: jest.fn(),
 }))
 
+jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
+}))
+
 // The collapsed host blocks every touch, so a pointer cannot reach the button:
 // a keyboard/D-pad activation calls the same handler. Capturing that handler
 // exercises the item's open glue without simulating a touch the host rejects.

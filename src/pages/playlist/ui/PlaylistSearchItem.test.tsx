@@ -13,6 +13,10 @@ jest.mock('expo-audio', () => ({
   setAudioModeAsync: jest.fn(),
 }))
 
+jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
+}))
+
 const OPEN_SEARCH_LABEL = 'Открыть поиск'
 const shared = (value: number) => ({ value }) as unknown as SharedValue<number>
 // Fractions the device actually reports for a MIUI status bar + native header.

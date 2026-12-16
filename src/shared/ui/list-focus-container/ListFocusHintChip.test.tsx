@@ -10,6 +10,10 @@ import { ListFocusContainer } from './ListFocusContainer'
 import { ListFocusHintChip } from './ListFocusHintChip'
 import { useListFocusViewportMeasurement } from './listFocusViewport'
 
+jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
+}))
+
 const replaceIsTV = (isTV: boolean) => jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(isTV)
 
 const findTop = (node: unknown): number | undefined => {

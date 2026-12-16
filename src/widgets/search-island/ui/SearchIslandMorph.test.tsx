@@ -72,6 +72,7 @@ const mockRouter = {
 const mockPathname = '/'
 
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   useNavigation: () => ({ addListener: jest.fn(() => jest.fn()) }),
   usePathname: () => mockPathname,
   useRouter: () => mockRouter,

@@ -11,6 +11,10 @@ import { distinctValuesAtom } from '../model-distinctValues'
 import { SearchBar } from './SearchBar'
 import { SearchSuggestions } from './SearchSuggestions'
 
+jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
+}))
+
 // Jest hoists mock factories above imports, so the factory may only reference
 // `mock`-prefixed bindings. This alias keeps the namespace import intact.
 const mockCreateDistinctValuesResponse =

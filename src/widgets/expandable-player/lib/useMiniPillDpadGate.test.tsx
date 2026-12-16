@@ -3,6 +3,10 @@ import { Platform, type ViewInstance } from 'react-native'
 import { renderHookWithProviders } from 'shared/mocks/renderWithProviders'
 import { useMiniPillDpadGate } from './useMiniPillDpadGate'
 
+jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
+}))
+
 interface TVRemoteEventLike {
   eventKeyAction?: number
   eventType: string

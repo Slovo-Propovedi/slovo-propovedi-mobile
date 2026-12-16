@@ -21,6 +21,10 @@ jest.mock('./PlayerTopGradient', () => ({
   PlayerTopGradient: () => null,
 }))
 
+jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
+}))
+
 const INSETS = { left: 12, right: 0, top: 24 }
 const BLURHASH = 'LEHV6nWB2yk8pyo0adR*.7kCMdnj'
 const WINDOW = Dimensions.get('window')

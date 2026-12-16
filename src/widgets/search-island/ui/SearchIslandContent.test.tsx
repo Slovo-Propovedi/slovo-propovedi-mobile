@@ -19,6 +19,7 @@ jest.mock('expo-audio', () => ({
 }))
 
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   useNavigation: () => ({ addListener: jest.fn(() => jest.fn()) }),
   usePathname: () => '/',
   useRouter: () => ({

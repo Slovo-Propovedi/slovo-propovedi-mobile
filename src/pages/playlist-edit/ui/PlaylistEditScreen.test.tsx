@@ -47,6 +47,7 @@ const mockDrag = jest.fn()
 const mockSetOptions = jest.fn()
 
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   useLocalSearchParams: () => ({ playlist: 'local-1' }),
   useNavigation: () => ({ setOptions: mockSetOptions }),
   usePathname: () => '/playlist-edit',

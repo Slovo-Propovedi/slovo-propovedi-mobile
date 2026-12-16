@@ -12,6 +12,14 @@ jest.mock('../../lib/tv/requestNativeFocus', () => ({
   requestNativeFocus: jest.fn(),
 }))
 
+jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
+}))
+
+jest.mock('../../lib/tv/isDpadNavigationPlatform', () => ({
+  isDpadNavigationPlatform: () => true,
+}))
+
 const mockFindNodeHandle = jest.fn<null | number, [unknown]>(() => null)
 
 jest.mock('react-native/Libraries/ReactNative/RendererProxy', () => ({

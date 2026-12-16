@@ -38,6 +38,7 @@ jest.mock('expo-router', () => {
   return {
     router: { back: jest.fn(), canGoBack: jest.fn(() => false), replace: jest.fn() },
     Stack: Object.assign(Stack, { Screen }),
+    useIsFocused: () => true,
   }
 })
 
