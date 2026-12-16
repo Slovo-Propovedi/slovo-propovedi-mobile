@@ -13,6 +13,7 @@ import {
   releaseUrlAtom,
   type UpdateState,
 } from 'shared/model'
+import { TvModalFocusScope } from 'shared/ui'
 import { useTheme } from 'shared/ui/theme'
 import { openReleaseUrl } from '../lib/openReleaseUrl'
 import { UpdateDialogConfirm } from './UpdateDialogConfirm'
@@ -111,12 +112,14 @@ export const UpdateDialog = ({ onClose, visible }: UpdateDialogProps) => {
       onRequestClose={isBusy ? preventClose : handleClose}
     >
       <View style={[styles.backdrop, { backgroundColor: currentTheme.backdrop }]}>
-        <View style={[styles.dialog, { backgroundColor: currentTheme.surface }]}>
-          <Text style={[styles.title, { color: currentTheme.text }]}>
-            {getDialogTitle(shown.updateState)}
-          </Text>
-          {renderContent()}
-        </View>
+        <TvModalFocusScope>
+          <View style={[styles.dialog, { backgroundColor: currentTheme.surface }]}>
+            <Text style={[styles.title, { color: currentTheme.text }]}>
+              {getDialogTitle(shown.updateState)}
+            </Text>
+            {renderContent()}
+          </View>
+        </TvModalFocusScope>
       </View>
     </Modal>
   )

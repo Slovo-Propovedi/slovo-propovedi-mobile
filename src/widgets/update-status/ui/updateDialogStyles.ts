@@ -23,9 +23,12 @@ export const updateDialogStyles = StyleSheet.create({
   link: {
     fontSize: FONT_SIZES.sm,
     fontWeight: '600',
-    marginTop: INDENTS.medium,
     textAlign: 'center',
     textDecorationLine: 'underline',
+  },
+  linkButton: {
+    alignSelf: 'center',
+    marginTop: INDENTS.medium,
   },
   message: {
     fontSize: FONT_SIZES.base,

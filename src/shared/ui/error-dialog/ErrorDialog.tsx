@@ -5,6 +5,7 @@ import { Button } from '../button'
 import { APP_MAX_CONTENT_WIDTH } from '../layout/appMaxWidth'
 import { useTheme } from '../theme/ThemeContext/useTheme'
 import { FONT_SIZES, INDENTS, RADIUSES } from '../theme/themed'
+import { TvModalFocusScope } from '../tv-modal-focus/TvModalFocusScope'
 import { useErrorCopy } from './useErrorCopy'
 
 export const ErrorDialog = ({
@@ -29,35 +30,37 @@ export const ErrorDialog = ({
   return (
     <Modal transparent visible={visible} animationType='fade' onRequestClose={onDismiss}>
       <View style={styles.overlay}>
-        <View style={[styles.dialog, { backgroundColor: currentTheme.surface }]}>
-          <Ionicons size={48} name='warning' style={styles.icon} color={currentTheme.primary} />
-          <Text style={[styles.title, { color: currentTheme.text }]}>Ошибка</Text>
-          <ScrollView alwaysBounceVertical style={styles.scrollContent}>
-            <Text style={[styles.message, { color: currentTheme.text }]}>{message}</Text>
-            <View style={[styles.detailContainer, { backgroundColor: currentTheme.background }]}>
-              <Text style={[styles.detailTitle, { color: currentTheme.textMuted }]}>
-                Детали ошибки:
-              </Text>
-              <Text selectable style={[styles.detailText, { color: currentTheme.text }]}>
-                {detail}
-              </Text>
+        <TvModalFocusScope>
+          <View style={[styles.dialog, { backgroundColor: currentTheme.surface }]}>
+            <Ionicons size={48} name='warning' style={styles.icon} color={currentTheme.primary} />
+            <Text style={[styles.title, { color: currentTheme.text }]}>Ошибка</Text>
+            <ScrollView alwaysBounceVertical style={styles.scrollContent}>
+              <Text style={[styles.message, { color: currentTheme.text }]}>{message}</Text>
+              <View style={[styles.detailContainer, { backgroundColor: currentTheme.background }]}>
+                <Text style={[styles.detailTitle, { color: currentTheme.textMuted }]}>
+                  Детали ошибки:
+                </Text>
+                <Text selectable style={[styles.detailText, { color: currentTheme.text }]}>
+                  {detail}
+                </Text>
+              </View>
+            </ScrollView>
+            <View style={styles.buttonContainer}>
+              <Button
+                onPress={handleCopy}
+                titleStyle={{ color: currentTheme.onPrimary }}
+                title={copied ? '✓ Скопировано' : '📋 Копировать'}
+                style={[styles.button, { backgroundColor: currentTheme.textMuted }]}
+              />
+              <Button
+                title='Закрыть'
+                onPress={onDismiss}
+                titleStyle={{ color: currentTheme.onPrimary }}
+                style={[styles.button, { backgroundColor: currentTheme.primary }]}
+              />
             </View>
-          </ScrollView>
-          <View style={styles.buttonContainer}>
-            <Button
-              onPress={handleCopy}
-              titleStyle={{ color: currentTheme.onPrimary }}
-              title={copied ? '✓ Скопировано' : '📋 Копировать'}
-              style={[styles.button, { backgroundColor: currentTheme.textMuted }]}
-            />
-            <Button
-              title='Закрыть'
-              onPress={onDismiss}
-              titleStyle={{ color: currentTheme.onPrimary }}
-              style={[styles.button, { backgroundColor: currentTheme.primary }]}
-            />
           </View>
-        </View>
+        </TvModalFocusScope>
       </View>
     </Modal>
   )

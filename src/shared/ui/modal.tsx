@@ -7,6 +7,7 @@ import { APP_MAX_CONTENT_WIDTH } from './layout/appMaxWidth'
 import { useTheme } from './theme/ThemeContext/useTheme'
 import { INDENTS } from './theme/themed'
 import { Toast } from './toast/Toast'
+import { TvModalFocusScope } from './tv-modal-focus/TvModalFocusScope'
 
 const BACKDROP_TEST_ID = 'modal-backdrop'
 
@@ -74,13 +75,14 @@ export const Modal = ({
             As a sibling it only sees presses that land on the backdrop itself. */}
         <Pressable
           tabIndex={-1}
+          focusable={false}
           onPress={onBackdropPress}
           testID={BACKDROP_TEST_ID}
           style={styles.backdropPressable}
           onPressIn={onBackdropPress ? hapticLight : undefined}
         />
         <View style={[styles.contentContainer, { backgroundColor: currentTheme.surface }]}>
-          {children}
+          <TvModalFocusScope>{children}</TvModalFocusScope>
         </View>
       </View>
       {/* A native modal window paints above the app root, so the root-level

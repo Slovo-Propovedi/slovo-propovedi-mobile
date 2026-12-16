@@ -73,4 +73,5 @@ export {
   OnPressTouchableListItem,
   TouchableListItem,
 } from './touchable-list-item/touchable-list-item'
+export { TvModalFocusScope } from './tv-modal-focus/TvModalFocusScope'
 export { webNoFocusOutlineStyle } from './webFocusOutline'

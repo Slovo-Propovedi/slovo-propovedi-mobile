@@ -202,3 +202,48 @@ describe('<ConfirmDialog> web Escape handling', () => {
     }
   })
 })
+
+describe('<ConfirmDialog> TV focus scope', () => {
+  let isTvSpy: jest.SpyInstance
+
+  beforeEach(() => {
+    isTvSpy = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(false)
+  })
+
+  afterEach(() => {
+    isTvSpy.mockRestore()
+    jest.restoreAllMocks()
+  })
+
+  test('arms focus on the first dialog button after layout on TV', async () => {
+    isTvSpy.mockReturnValue(true)
+    jest.replaceProperty(Platform, 'OS', 'android')
+    await renderWithProviders(<ConfirmDialog {...defaultProps} />)
+
+    const guide = screen.root?.queryAll(
+      node =>
+        node.props.trapFocusUp === true &&
+        node.props.trapFocusDown === true &&
+        node.props.trapFocusLeft === true &&
+        node.props.trapFocusRight === true,
+    )[0]
+    if (!guide) throw new Error('focus guide was not rendered')
+    expect(guide.props.hasTVPreferredFocus).toBe(false)
+
+    await fireEvent(guide, 'layout', { nativeEvent: { layout: { height: 180, width: 320 } } })
+
+    expect(guide.props.hasTVPreferredFocus).toBe(true)
+    expect(screen.getByRole('button', { name: 'Отмена' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'ОК' })).toBeTruthy()
+  })
+
+  test('renders no focus guide off TV', async () => {
+    await renderWithProviders(<ConfirmDialog {...defaultProps} />)
+
+    expect(
+      screen.root?.queryAll(
+        node => node.props.trapFocusUp === true && node.props.autoFocus === true,
+      ),
+    ).toHaveLength(0)
+  })
+})

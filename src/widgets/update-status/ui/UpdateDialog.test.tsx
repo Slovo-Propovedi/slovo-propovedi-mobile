@@ -1,7 +1,7 @@
 import { createCtx } from '@reatom/framework'
 import { act, fireEvent } from '@testing-library/react-native'
 import * as ApkInstaller from 'apk-installer'
-import { Linking } from 'react-native'
+import { Linking, Platform } from 'react-native'
 import { useUpdateInstall } from 'features/app-update'
 import { renderWithProviders } from 'shared/mocks'
 import { latestVersionAtom, releaseUrlAtom, type UpdateState } from 'shared/model'
@@ -217,5 +217,53 @@ describe('<UpdateDialog>', () => {
     expect(buttons[0]).toHaveTextContent(OPEN_BROWSER_BUTTON_TEXT)
     expect(buttons[1]).toHaveTextContent(RETRY_BUTTON_TEXT)
     expect(buttons[2]).toHaveTextContent(CLOSE_BUTTON_TEXT)
+  })
+})
+
+describe('<UpdateDialog> TV focus scope', () => {
+  let isTvSpy: jest.SpyInstance
+
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockedUseUpdateInstall.mockReturnValue(buildHookReturn())
+    isTvSpy = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(false)
+  })
+
+  afterEach(() => {
+    isTvSpy.mockRestore()
+    jest.restoreAllMocks()
+  })
+
+  const renderTvDialog = async () => {
+    isTvSpy.mockReturnValue(true)
+    jest.replaceProperty(Platform, 'OS', 'android')
+    const ctx = createCtx()
+    latestVersionAtom(ctx, LATEST_VERSION)
+    releaseUrlAtom(ctx, RELEASE_URL)
+
+    return renderWithProviders(<UpdateDialog visible onClose={jest.fn()} />, { ctx })
+  }
+
+  test('arms focus on the first dialog button after layout on TV', async () => {
+    const { getByRole, root } = await renderTvDialog()
+    if (!root) throw new Error('dialog was not rendered')
+
+    const guide = root.queryAll(
+      node =>
+        node.props.trapFocusUp === true &&
+        node.props.trapFocusDown === true &&
+        node.props.trapFocusLeft === true &&
+        node.props.trapFocusRight === true,
+    )[0]
+    if (!guide) throw new Error('focus guide was not rendered')
+    expect(guide.props.hasTVPreferredFocus).toBe(false)
+
+    await act(async () => {
+      fireEvent(guide, 'layout', { nativeEvent: { layout: { height: 220, width: 320 } } })
+    })
+
+    expect(guide.props.hasTVPreferredFocus).toBe(true)
+    expect(getByRole('button', { name: CONFIRM_BUTTON_TEXT })).toBeTruthy()
+    expect(getByRole('link', { name: RELEASES_LINK_TEXT })).toBeTruthy()
   })
 })

@@ -1,5 +1,6 @@
 import { Text, View } from 'react-native'
 import { ConfirmDialogButton } from 'shared/ui/confirm-dialog'
+import { PressableButton } from 'shared/ui/pressable-button'
 import { useTheme } from 'shared/ui/theme'
 import { updateDialogStyles as styles } from './updateDialogStyles'
 
@@ -34,13 +35,9 @@ export const UpdateDialogConfirm = ({
         />
         <ConfirmDialogButton text={CANCEL_TEXT} onPress={onCancel} />
       </View>
-      <Text
-        accessibilityRole='link'
-        onPress={onOpenReleases}
-        style={[styles.link, { color: currentTheme.primary }]}
-      >
-        {RELEASES_LINK_TEXT}
-      </Text>
+      <PressableButton accessibilityRole='link' onPress={onOpenReleases} style={styles.linkButton}>
+        <Text style={[styles.link, { color: currentTheme.primary }]}>{RELEASES_LINK_TEXT}</Text>
+      </PressableButton>
     </>
   )
 }

@@ -1,6 +1,7 @@
-import { fireEvent } from '@testing-library/react-native'
+import { fireEvent, screen } from '@testing-library/react-native'
 import { openAudioOutputSwitcher } from 'audio-effects'
 import { type ReactNode } from 'react'
+import { Platform } from 'react-native'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { SoundSettingsBottomSheet } from './SoundSettingsBottomSheet'
 
@@ -201,5 +202,50 @@ describe('<SoundSettingsBottomSheet>', () => {
 
     expect(mockApplyEqBandGain).toHaveBeenCalledWith(0, 1)
     expect(mockSetEqBandGain).toHaveBeenCalledWith(0, 1)
+  })
+})
+
+describe('<SoundSettingsBottomSheet> TV focus scope', () => {
+  let isTvSpy: jest.SpyInstance
+
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockAudioSettings = createAudioSettings()
+    isTvSpy = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(false)
+  })
+
+  afterEach(() => {
+    isTvSpy.mockRestore()
+    jest.restoreAllMocks()
+  })
+
+  test('traps focus in the sheet and arms the first button on TV', async () => {
+    isTvSpy.mockReturnValue(true)
+    jest.replaceProperty(Platform, 'OS', 'android')
+    await renderSheet()
+
+    const guide = screen.root?.queryAll(
+      node =>
+        node.props.trapFocusUp === true &&
+        node.props.trapFocusDown === true &&
+        node.props.trapFocusLeft === true &&
+        node.props.trapFocusRight === true,
+    )[0]
+    if (!guide) throw new Error('focus guide was not rendered')
+    expect(guide.props.hasTVPreferredFocus).toBe(false)
+
+    await fireEvent(guide, 'layout', { nativeEvent: { layout: { height: 400, width: 360 } } })
+
+    expect(guide.props.hasTVPreferredFocus).toBe(true)
+  })
+
+  test('renders no focus guide off TV', async () => {
+    await renderSheet()
+
+    expect(
+      screen.root?.queryAll(
+        node => node.props.trapFocusUp === true && node.props.autoFocus === true,
+      ),
+    ).toHaveLength(0)
   })
 })

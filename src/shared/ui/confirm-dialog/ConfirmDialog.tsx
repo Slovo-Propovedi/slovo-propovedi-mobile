@@ -2,6 +2,7 @@ import { type ReactNode } from 'react'
 import { type ColorValue, Modal, Platform, ScrollView, Text, View } from 'react-native'
 import { useEscapeKey } from '../../lib/escape-key/useEscapeKey'
 import { useTheme } from '../theme/ThemeContext/useTheme'
+import { TvModalFocusScope } from '../tv-modal-focus/TvModalFocusScope'
 import { ConfirmDialogButton } from './ConfirmDialogButton'
 import { styles } from './styles'
 
@@ -55,35 +56,37 @@ export const ConfirmDialog = ({
       onRequestClose={onCancel}
     >
       <View style={styles.backdrop}>
-        <View style={[styles.dialog, { backgroundColor: currentTheme.surface }]}>
-          {icon && <View style={styles.iconContainer}>{icon}</View>}
-          <Text style={[styles.title, { color: currentTheme.text }]}>{title}</Text>
-          <ScrollView alwaysBounceVertical style={styles.messageScroll}>
-            {messages.map((msg, index) => (
-              <Text key={index} style={[styles.message, { color: currentTheme.text }]}>
-                {msg}
-              </Text>
-            ))}
-          </ScrollView>
-          {children}
-          <View style={styles.buttons}>
-            {!hideCancel && (
+        <TvModalFocusScope>
+          <View style={[styles.dialog, { backgroundColor: currentTheme.surface }]}>
+            {icon && <View style={styles.iconContainer}>{icon}</View>}
+            <Text style={[styles.title, { color: currentTheme.text }]}>{title}</Text>
+            <ScrollView alwaysBounceVertical style={styles.messageScroll}>
+              {messages.map((msg, index) => (
+                <Text key={index} style={[styles.message, { color: currentTheme.text }]}>
+                  {msg}
+                </Text>
+              ))}
+            </ScrollView>
+            {children}
+            <View style={styles.buttons}>
+              {!hideCancel && (
+                <ConfirmDialogButton
+                  icon={cancelIcon}
+                  isConfirm={false}
+                  text={cancelText}
+                  onPress={onCancel}
+                />
+              )}
               <ConfirmDialogButton
-                icon={cancelIcon}
-                isConfirm={false}
-                text={cancelText}
-                onPress={onCancel}
+                isConfirm
+                icon={confirmIcon}
+                text={confirmText}
+                onPress={onConfirm}
+                color={resolvedConfirmColor}
               />
-            )}
-            <ConfirmDialogButton
-              isConfirm
-              icon={confirmIcon}
-              text={confirmText}
-              onPress={onConfirm}
-              color={resolvedConfirmColor}
-            />
+            </View>
           </View>
-        </View>
+        </TvModalFocusScope>
       </View>
     </Modal>
   )

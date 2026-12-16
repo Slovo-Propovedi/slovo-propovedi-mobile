@@ -268,3 +268,50 @@ describe('<Modal> web Escape handling', () => {
     }
   })
 })
+
+describe('<Modal> TV focus scope', () => {
+  let isTvSpy: jest.SpyInstance
+
+  beforeEach(() => {
+    isTvSpy = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(false)
+  })
+
+  afterEach(() => {
+    isTvSpy.mockRestore()
+    jest.restoreAllMocks()
+  })
+
+  test('makes the modal backdrop non-focusable on every platform', async () => {
+    await renderWithProviders(
+      <Modal visible onBackdropPress={onBackdropPressMock}>
+        <Text>{CHILDREN_TEXT}</Text>
+      </Modal>,
+    )
+
+    expect(screen.getByTestId(BACKDROP_TEST_ID).props.focusable).toBe(false)
+  })
+
+  test('traps D-pad focus inside the shared modal and arms the first button on TV', async () => {
+    isTvSpy.mockReturnValue(true)
+    jest.replaceProperty(Platform, 'OS', 'android')
+    await renderWithProviders(
+      <Modal visible onBackdropPress={onBackdropPressMock}>
+        <Text>{CHILDREN_TEXT}</Text>
+      </Modal>,
+    )
+
+    const guide = screen.root?.queryAll(
+      node =>
+        node.props.trapFocusUp === true &&
+        node.props.trapFocusDown === true &&
+        node.props.trapFocusLeft === true &&
+        node.props.trapFocusRight === true,
+    )[0]
+    if (!guide) throw new Error('focus guide was not rendered')
+    expect(guide.props.hasTVPreferredFocus).toBe(false)
+
+    await fireEvent(guide, 'layout', { nativeEvent: { layout: { height: 120, width: 300 } } })
+
+    expect(guide.props.hasTVPreferredFocus).toBe(true)
+  })
+})

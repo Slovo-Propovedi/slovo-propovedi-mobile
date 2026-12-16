@@ -1,0 +1,59 @@
+import { fireEvent, screen } from '@testing-library/react-native'
+import { Platform, Text } from 'react-native'
+import { renderWithProviders } from '../../mocks/renderWithProviders'
+import { TvModalFocusScope } from './TvModalFocusScope'
+
+const CONTENT = 'modal content'
+
+const findFocusGuide = () =>
+  screen.root?.queryAll(
+    node =>
+      node.props.trapFocusUp === true &&
+      node.props.trapFocusDown === true &&
+      node.props.trapFocusLeft === true &&
+      node.props.trapFocusRight === true,
+  ) ?? []
+
+describe('<TvModalFocusScope>', () => {
+  let isTvSpy: jest.SpyInstance
+
+  beforeEach(() => {
+    isTvSpy = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(false)
+  })
+
+  afterEach(() => {
+    isTvSpy.mockRestore()
+    jest.restoreAllMocks()
+  })
+
+  test('leaves the modal content untouched on phones and web', async () => {
+    jest.replaceProperty(Platform, 'OS', 'ios')
+    await renderWithProviders(
+      <TvModalFocusScope>
+        <Text>{CONTENT}</Text>
+      </TvModalFocusScope>,
+    )
+
+    expect(screen.getByText(CONTENT)).toBeTruthy()
+    expect(findFocusGuide()).toHaveLength(0)
+  })
+
+  test('traps D-pad focus inside the modal and arms focus after layout on TV', async () => {
+    isTvSpy.mockReturnValue(true)
+    jest.replaceProperty(Platform, 'OS', 'android')
+    await renderWithProviders(
+      <TvModalFocusScope>
+        <Text>{CONTENT}</Text>
+      </TvModalFocusScope>,
+    )
+
+    const guide = findFocusGuide()[0]
+    expect(guide).toBeTruthy()
+    expect(guide?.props.autoFocus).toBe(true)
+    expect(guide?.props.hasTVPreferredFocus).toBe(false)
+
+    await fireEvent(guide, 'layout', { nativeEvent: { layout: { height: 120, width: 300 } } })
+
+    expect(findFocusGuide()[0]?.props.hasTVPreferredFocus).toBe(true)
+  })
+})
