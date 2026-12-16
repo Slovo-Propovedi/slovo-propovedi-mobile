@@ -5,12 +5,20 @@ import { type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type SermonData } from 'entities/sermon'
 import { createKeyDownEvent } from 'shared/lib/testing'
-import { renderWithProviders } from 'shared/mocks/renderWithProviders'
+import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
+import { inlineListFocusAtom } from '../../model/inlineListFocusAtom'
+import { showPlaylistAtom } from '../../model/showPlaylistAtom'
 import { PlaylistInlineList } from './PlaylistInlineList'
 import { playlistInlineListContent } from './PlaylistInlineView.styles'
+import { PlaylistSheetFocusProvider } from './playlistSheetFocusContext'
 
 const mockPlayNewSermon = jest.fn()
 const mockScrollToCurrent = jest.fn()
+const mockRequestNativeFocus = jest.fn()
+
+jest.mock('shared/lib/tv/requestNativeFocus', () => ({
+  requestNativeFocus: (node: unknown) => mockRequestNativeFocus(node),
+}))
 
 jest.mock('./usePlaylistInlineScroll', () => ({
   usePlaylistInlineScroll: () => ({
@@ -167,10 +175,72 @@ const fireListLayout = async () => {
 describe('<PlaylistInlineList>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    showPlaylistAtom(getSharedTestCtx(), true)
   })
 
   afterEach(() => {
     jest.restoreAllMocks()
+  })
+
+  test('leaves the FlatList without flex:1 so the TV list viewport does not collapse', async () => {
+    await renderList()
+
+    expect(StyleSheet.flatten(getScrollView()?.props.style)?.flex).toBeUndefined()
+  })
+
+  test('requests focus on the list container once the sheet settles on TV', async () => {
+    const restoreIsTV = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true)
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    const waitFocus = async () => {
+      await act(async () => {
+        await new Promise(resolve => setTimeout(resolve, 30))
+      })
+    }
+
+    try {
+      const { rerender } = await renderWithProviders(
+        <ListHarness playlist={PLAYLIST} isListSettled={false} />,
+      )
+      await waitFocus()
+      expect(mockRequestNativeFocus).not.toHaveBeenCalled()
+
+      await rerender(<ListHarness isListSettled playlist={PLAYLIST} />)
+      await waitFocus()
+      expect(mockRequestNativeFocus).toHaveBeenCalled()
+    } finally {
+      restoreIsTV.mockRestore()
+      restorePlatform.restore()
+    }
+  })
+
+  test('hands the exit restore to the playlist toggle via the sheet focus context', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    const restoreIsTV = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true)
+    const ctx = getSharedTestCtx()
+    const requestToggleFocus = jest.fn()
+
+    try {
+      await renderWithProviders(
+        <PlaylistSheetFocusProvider value={{ requestToggleFocus }}>
+          <ListHarness playlist={PLAYLIST} />
+        </PlaylistSheetFocusProvider>,
+        { ctx },
+      )
+      const model = ctx.get(inlineListFocusAtom)
+      if (!model) throw new Error('inline list focus model was not published')
+
+      await act(async () => {
+        model.exit(ctx)
+      })
+      await act(async () => {
+        await new Promise(resolve => setTimeout(resolve, 30))
+      })
+
+      expect(requestToggleFocus).toHaveBeenCalledTimes(1)
+    } finally {
+      restoreIsTV.mockRestore()
+      restorePlatform.restore()
+    }
   })
 
   test('reports the live list offset to the shared scroll value', async () => {

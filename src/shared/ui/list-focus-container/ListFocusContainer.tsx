@@ -1,17 +1,13 @@
-import { type ReactNode, useCallback, useEffect } from 'react'
+import { type ReactNode, useCallback } from 'react'
 import { findNodeHandle, type FocusEvent, type StyleProp, View, type ViewStyle } from 'react-native'
 import { isOwnFocusEvent } from '../../lib/focus-visibility/focusEventTarget'
 import { type ListFocusContainerBindings } from '../../lib/list-focus-rows/dpadFocusBindings'
-import { requestNativeFocus } from '../../lib/tv/requestNativeFocus'
 import { FocusRing } from '../focus-ring/FocusRing'
 import { ListFocusTargetProvider } from './listFocusTarget'
 import { type ListFocusViewport, ListFocusViewportProvider } from './listFocusViewport'
+import { useListFocusContainerFocusEffects } from './useListFocusContainerFocusEffects'
 import { useListFocusContainerTarget } from './useListFocusContainerTarget'
 
-// The post-commit restore must land after the native view props updated
-// (focusable flipped on the wrapper, rows demoted), otherwise the still-focused
-// row keeps control and the arrows stay dead.
-const FOCUS_RESTORE_DELAY_MS = 16
 const CONTAINER_RING_RADIUS = 0
 
 /**
@@ -27,34 +23,35 @@ const CONTAINER_RING_RADIUS = 0
  * @param props - Layout, children and the bindings built by the list hook.
  * @param props.bindings - Container props of `useListFocusRows`.
  * @param props.children - The list the container wraps.
+ * @param props.onRestoreFocus - Override restore target after Back exit.
+ * @param props.requestFocus - Requests native focus on the container once mounted.
  * @param props.style - Layout style shared by both container shapes.
  * @param props.viewport - Measured inner list viewport the ring and chip anchor to.
  */
 export const ListFocusContainer = ({
   bindings,
   children,
+  onRestoreFocus,
+  requestFocus = false,
   style,
   viewport = null,
 }: {
   bindings: ListFocusContainerBindings
   children: ReactNode
+  onRestoreFocus?: () => void
+  requestFocus?: boolean
   style?: StyleProp<ViewStyle>
   viewport?: ListFocusViewport | null
 }) => {
   const { keyTarget, onKeyDown, ref } = bindings
   const { focusTargetId, nodeRef, setNativeRef } = useListFocusContainerTarget()
   const isFocusRestoreRequested = keyTarget?.focusRestoreRequest === true
-
-  // A Back exit demotes rows in the same commit: the container's preferred
-  // focus prop races the native focus clearing, so the restore is requested
-  // again after the native commit lands on the wrapper itself.
-  useEffect(() => {
-    if (!isFocusRestoreRequested) return
-
-    const timer = setTimeout(() => requestNativeFocus(nodeRef.current), FOCUS_RESTORE_DELAY_MS)
-
-    return () => clearTimeout(timer)
-  }, [isFocusRestoreRequested, nodeRef])
+  useListFocusContainerFocusEffects({
+    focusRestoreRequest: isFocusRestoreRequested,
+    nodeRef,
+    onRestoreFocus,
+    requestFocus,
+  })
 
   const handleFocus = useCallback(
     (event: FocusEvent) => {
@@ -109,7 +106,9 @@ export const ListFocusContainer = ({
           nextFocusDown={keyTarget.nextFocusDown}
           nextFocusLeft={keyTarget.nextFocusLeft}
           nextFocusRight={keyTarget.nextFocusRight}
-          hasTVPreferredFocus={keyTarget.hasTVPreferredFocus}
+          // A custom exit restore (e.g. back to the inline queue's toggle)
+          // owns focus; the declarative preferred focus must not fight it.
+          hasTVPreferredFocus={onRestoreFocus === undefined && keyTarget.hasTVPreferredFocus}
         >
           {children}
           {keyTarget.showFocusRing ? (

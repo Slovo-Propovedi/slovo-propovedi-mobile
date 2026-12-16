@@ -189,6 +189,62 @@ describe('<ListFocusContainer>', () => {
     expect(mockedRequestNativeFocus).toHaveBeenCalledWith(mockFindNodeHandle.mock.calls[0][0])
   })
 
+  test('requests native focus on the container when requestFocus is set', async () => {
+    mockFindNodeHandle.mockReturnValue(77)
+    const bindings = createBindings({})
+
+    await renderWithProviders(
+      <ListFocusContainer requestFocus bindings={bindings}>
+        <Text>row</Text>
+      </ListFocusContainer>,
+    )
+    expect(mockedRequestNativeFocus).not.toHaveBeenCalled()
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 30))
+    })
+
+    expect(mockedRequestNativeFocus).toHaveBeenCalledTimes(1)
+  })
+
+  test('hands an exit restore to the custom restore target instead of the wrapper', async () => {
+    mockFindNodeHandle.mockReturnValue(77)
+    const onRestoreFocus = jest.fn()
+    const bindings = createBindings({}, { focusRestoreRequest: true })
+
+    await renderWithProviders(
+      <ListFocusContainer bindings={bindings} onRestoreFocus={onRestoreFocus}>
+        <Text>row</Text>
+      </ListFocusContainer>,
+    )
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 30))
+    })
+
+    expect(onRestoreFocus).toHaveBeenCalledTimes(1)
+    expect(mockedRequestNativeFocus).not.toHaveBeenCalled()
+  })
+
+  test('suppresses the declarative preferred focus when a custom restore owns focus', async () => {
+    mockFindNodeHandle.mockReturnValue(77)
+    const bindings = createBindings({})
+    if (bindings.keyTarget === undefined) throw new Error('expected a key target')
+    bindings.keyTarget.hasTVPreferredFocus = true
+
+    const withOverride = await renderWithProviders(
+      <ListFocusContainer bindings={bindings} onRestoreFocus={jest.fn()}>
+        <Text>row</Text>
+      </ListFocusContainer>,
+    )
+    expect(findFocusable(withOverride.container)?.props.hasTVPreferredFocus).toBe(false)
+
+    const withoutOverride = await renderWithProviders(
+      <ListFocusContainer bindings={bindings}>
+        <Text>row</Text>
+      </ListFocusContainer>,
+    )
+    expect(findFocusable(withoutOverride.container)?.props.hasTVPreferredFocus).toBe(true)
+  })
+
   test('does not request native focus without a pending restore', async () => {
     await renderContainer(createBindings({}))
     await act(async () => {

@@ -99,7 +99,7 @@ export const playlistInlineStyles = StyleSheet.create({
     fontSize: FONT_SIZES.h2,
     fontWeight: 'bold',
   },
-  list: {
+  listContainer: {
     flex: 1,
   },
   listContent: {
