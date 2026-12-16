@@ -18,6 +18,17 @@ interface MenuKeyClaim {
   sequence: number
 }
 
+// Priorities of the MENU-key layers. The expanded player is an overlay above
+// the current route, so its fallback sits above page-level sermon rows (which
+// stay armed while the player covers them) and below queue rows in the player
+// itself. The playlist page fallback sits below its own rows.
+export const MENU_KEY_PRIORITY = {
+  pageFallback: -1,
+  pageRow: -0.75,
+  playerFallback: -0.5,
+  queueRow: 0,
+} as const
+
 const menuKeyClaims = new Map<symbol, MenuKeyClaim>()
 let nextClaimSequence = 0
 
@@ -50,7 +61,7 @@ interface TVMenuKeyOptions {
  * @param options - Optional priority in the MENU-key hierarchy.
  */
 export const useTVMenuKey = (enabled: boolean, onPress: () => void, options?: TVMenuKeyOptions) => {
-  const priority = options?.priority ?? 0
+  const priority = options?.priority ?? MENU_KEY_PRIORITY.queueRow
   const claimIdRef = useRef(Symbol('tvMenuKey'))
   const isActiveRef = useRef(isDpadNavigationPlatform() && enabled)
   const onPressRef = useRef(onPress)

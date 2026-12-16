@@ -44,6 +44,7 @@ export const createDpadRowFocus = ({
   const trackRowFocus = () => trackFocusedOrdinal(rowElementIndex)
   // Ends clamp onto themselves so an entered list traps focus inside its bounds.
   const gate: ListFocusGate = {
+    focused: isEntered && focusedIndex === rowElementIndex,
     highlighted: isKeyboardFocus && isEntered && focusedIndex === rowElementIndex,
     menuRef: elementsPerRow === 2 ? getElementRef(menuElementIndex) : undefined,
     native: {

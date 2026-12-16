@@ -298,3 +298,73 @@ describe('list element ordinals', () => {
     expect(getMenuElementIndex(2)).toBe(5)
   })
 })
+
+describe('createListFocusModel last-focused persistence', () => {
+  test('remembers the last focused ordinal across exit and resumes on enter', () => {
+    const { ctx, model, readState } = createFixture()
+
+    model.enter(ctx)
+    model.trackFocusedOrdinal(ctx, 2)
+    model.exit(ctx)
+    expect(readState()).toEqual({ entered: false, focusedIndex: -1 })
+
+    model.enter(ctx)
+    expect(readState()).toEqual({ entered: true, focusedIndex: 2 })
+    expect(ctx.get(model.focusRequestAtom)).toBe(2)
+  })
+
+  test('an explicit start index wins over the remembered ordinal', () => {
+    const { ctx, model, readState } = createFixture()
+
+    model.enter(ctx, 2)
+    model.exit(ctx)
+    model.enter(ctx, 0)
+
+    expect(readState()).toEqual({ entered: true, focusedIndex: 0 })
+  })
+
+  test('remembers roving moves as the last focused element', () => {
+    const { ctx, model, readState } = createFixture()
+
+    model.enter(ctx)
+    model.moveNext(ctx)
+    model.exit(ctx)
+    model.enter(ctx)
+
+    expect(readState()).toEqual({ entered: true, focusedIndex: 1 })
+  })
+
+  test('dismiss clears the remembered ordinal so a fresh sheet starts at the top', () => {
+    const { ctx, model, readState } = createFixture()
+
+    model.enter(ctx, 2)
+    model.dismiss(ctx)
+    model.enter(ctx)
+
+    expect(readState()).toEqual({ entered: true, focusedIndex: 0 })
+  })
+
+  test('remembers nothing before the first entry', () => {
+    const { ctx, model, readState } = createFixture()
+
+    model.enter(ctx)
+
+    expect(readState()).toEqual({ entered: true, focusedIndex: 0 })
+  })
+
+  test('shrinking the roster clamps the remembered ordinal and an empty roster clears it', () => {
+    const { ctx, model, readState } = createFixture(4)
+
+    model.enter(ctx, 3)
+    model.exit(ctx)
+    model.setElementCount(ctx, 2)
+    model.enter(ctx)
+    expect(readState()).toEqual({ entered: true, focusedIndex: 1 })
+
+    model.exit(ctx)
+    model.setElementCount(ctx, 0)
+    model.setElementCount(ctx, 4)
+    model.enter(ctx)
+    expect(readState()).toEqual({ entered: true, focusedIndex: 0 })
+  })
+})

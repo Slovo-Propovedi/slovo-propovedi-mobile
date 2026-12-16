@@ -14,6 +14,7 @@ export interface DpadFocusTarget {
   nextFocusLeft?: number
   nextFocusRight?: number
   nextFocusUp?: number
+  onBlur?: (event: FocusEvent) => void
   onFocus?: (event: FocusEvent) => void
   ref?: Ref<ViewInstance>
 }

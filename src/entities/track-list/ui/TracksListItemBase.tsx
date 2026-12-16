@@ -24,6 +24,7 @@ export const TracksListItemBase = ({
   leadingMenuActions,
   listFocus,
   menuActions,
+  menuKeyPriority,
   onPress,
   progress,
   renderMenuButton,
@@ -51,10 +52,10 @@ export const TracksListItemBase = ({
     audioUrl,
     bindMenuOpener,
     listFocus,
+    menuKeyPriority,
     onPress,
     toggleCache: cacheState.toggleCache,
   })
-
   // Playlist rows move the favorite toggle into their menu; only the default variant keeps it.
   const favoriteButton = getRowFavoriteButton(sermon, variant, tracksListStyles.dotsButton)
   const sermonCover = resolveSermonCover(artwork, sermon)

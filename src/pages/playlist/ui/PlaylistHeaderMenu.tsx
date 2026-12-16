@@ -1,4 +1,4 @@
-import { useTVMenuKey } from 'shared/lib/tv'
+import { MENU_KEY_PRIORITY, useTVMenuKey } from 'shared/lib/tv'
 import { ErrorModal } from 'shared/ui/error-modal'
 import { buildAddAllToPlaylistHandler } from '../lib/buildAddAllToPlaylistHandler'
 import { useLocalPlaylistPublish } from '../lib/useLocalPlaylistPublish'
@@ -11,9 +11,6 @@ import { PlaylistHeaderActions } from './PlaylistHeaderActions'
 import { PlaylistHeaderDialogs } from './PlaylistHeaderDialogs'
 import { type PlaylistHeaderMenuProps } from './PlaylistHeaderMenu.types'
 import { PlaylistHeaderMenuDropdown } from './PlaylistHeaderMenuDropdown'
-
-// Page-level fallback sits below focused sermon rows (their default priority is 0).
-const MENU_KEY_FALLBACK_PRIORITY = -1
 
 export const PlaylistHeaderMenu = ({
   accessibilityLabel = 'Меню плейлиста',
@@ -46,7 +43,7 @@ export const PlaylistHeaderMenu = ({
     menuVisible,
     setMenuVisible,
   } = offlineMenu
-  useTVMenuKey(menuKeyFallback, handleOpenMenu, { priority: MENU_KEY_FALLBACK_PRIORITY })
+  useTVMenuKey(menuKeyFallback, handleOpenMenu, { priority: MENU_KEY_PRIORITY.pageFallback })
 
   const closeMenu = usePlaylistMenuTourActions(handleOpenMenu, setMenuVisible)
 

@@ -1,5 +1,5 @@
 import { act, fireEvent } from '@testing-library/react-native'
-import { FlatList, Platform, StyleSheet, Text } from 'react-native'
+import { BackHandler, FlatList, Platform, StyleSheet, Text } from 'react-native'
 import { getListItemCardArtworkSize } from 'entities/list-item'
 import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
 import { createKeyDownEvent } from 'shared/lib/testing'
@@ -279,6 +279,53 @@ describe('<PlaylistList>', () => {
 
       expect(getByText('Назад')).toBeTruthy()
       expect(findChipLayer()).toMatchObject({ left: 8, top: chipTop, width: 600 })
+    } finally {
+      restoreIsTV.mockRestore()
+      restorePlatform.restore()
+    }
+  })
+
+  test('re-entering restores native focus to the last focused row after Back', async () => {
+    const restoreIsTV = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true)
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    const addEventListener = jest
+      .spyOn(BackHandler, 'addEventListener')
+      .mockReturnValue({ remove: jest.fn() })
+    const ctx = getSharedTestCtx()
+    isKeyboardFocusAtom(ctx, true)
+
+    try {
+      const { container, getByText } = await renderWithProviders(
+        <PlaylistList
+          title={TITLE}
+          onPressPlaylist={jest.fn()}
+          playlists={[makeItem('a', PLAYLIST_A_TITLE), makeItem('b', PLAYLIST_B_TITLE)]}
+        />,
+      )
+      const focusContainer = container.queryAll(
+        node => node.props.focusable !== undefined && typeof node.props.onFocus === 'function',
+      )[0]
+      const rowFor = (title: string) => {
+        let node = getByText(title).parent
+        while (node && node.props.focusable === undefined) node = node.parent
+        if (!node) throw new Error(`row for ${title} was not found`)
+
+        return node
+      }
+
+      await fireEvent(focusContainer, 'pressIn')
+      await fireEvent(focusContainer, 'pressOut')
+      await fireEvent(rowFor(PLAYLIST_B_TITLE), 'focus')
+      expect(rowFor(PLAYLIST_B_TITLE).props.hasTVPreferredFocus).toBe(false)
+
+      await act(async () => {
+        addEventListener.mock.calls[0]?.[1]?.(null as never)
+      })
+      await fireEvent(focusContainer, 'pressIn')
+      await fireEvent(focusContainer, 'pressOut')
+
+      expect(rowFor(PLAYLIST_B_TITLE).props.hasTVPreferredFocus).toBe(true)
+      expect(rowFor(PLAYLIST_A_TITLE).props.hasTVPreferredFocus).toBe(false)
     } finally {
       restoreIsTV.mockRestore()
       restorePlatform.restore()

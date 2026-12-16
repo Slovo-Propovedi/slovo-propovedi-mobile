@@ -5,15 +5,16 @@ import { type PlaylistData } from 'entities/playlist'
 import { useFocusTargetRegistration } from 'shared/lib/list-navigation'
 import { type DpadFocusTarget } from 'shared/lib/tv'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
+import { ListFocusTargetProvider } from 'shared/ui/list-focus-container/listFocusTarget'
 import { PlaylistInlineHeader } from './PlaylistInlineHeader'
 
 jest.mock('expo-router', () => ({
   useIsFocused: () => true,
 }))
 
-jest.mock('shared/ui', () => ({
-  ...jest.requireActual('shared/ui'),
-  useListFocusTargetId: () => 77,
+jest.mock('react-native/Libraries/Components/TV/useTVEventHandler', () => ({
+  __esModule: true,
+  default: jest.fn(),
 }))
 
 jest.mock('react-native/Libraries/ReactNative/RendererProxy', () => ({
@@ -29,7 +30,9 @@ const PLAYLIST: PlaylistData = {
 }
 
 const ACTION_TAG = 66
+const LIST_CONTAINER_TAG = 77
 const MENU_TAG = 88
+const STALE_CONTEXT_TAG = 99
 
 const capturedMenuFocus: Array<DpadFocusTarget | undefined> = []
 
@@ -57,12 +60,27 @@ const ActionProbe = () => {
   return null
 }
 
+const SheetListProbe = () => {
+  const register = useFocusTargetRegistration('sheetList')
+
+  useEffect(() => {
+    register({ id: LIST_CONTAINER_TAG } as never)
+
+    return () => register(null)
+  }, [register])
+
+  return null
+}
+
 const renderHeader = () =>
   renderWithProviders(
-    <>
+    // A conflicting context value proves the menu uses the sheetList slot,
+    // the same registration source as the progress bar's Up route.
+    <ListFocusTargetProvider value={STALE_CONTEXT_TAG}>
       <ActionProbe />
+      <SheetListProbe />
       <PlaylistInlineHeader playlist={PLAYLIST} playlistMenuComponent={MenuStub} />
-    </>,
+    </ListFocusTargetProvider>,
   )
 
 describe('<PlaylistInlineHeader>', () => {
@@ -87,6 +105,12 @@ describe('<PlaylistInlineHeader>', () => {
       if (typeof ref === 'function') ref({ id: MENU_TAG } as never)
     })
 
-    expect(focus).toMatchObject({ nextFocusDown: 77, nextFocusUp: ACTION_TAG })
+    expect(focus).toMatchObject({
+      nextFocusDown: LIST_CONTAINER_TAG,
+      nextFocusUp: ACTION_TAG,
+    })
+    expect(focus?.onFocus).toEqual(expect.any(Function))
+    expect(focus?.onBlur).toEqual(expect.any(Function))
+    expect(focus?.nextFocusDown).not.toBe(STALE_CONTEXT_TAG)
   })
 })

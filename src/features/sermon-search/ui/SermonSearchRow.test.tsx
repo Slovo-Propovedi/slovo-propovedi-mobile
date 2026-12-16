@@ -22,6 +22,7 @@ jest.mock('entities/offline-cache', () => ({
 let mockForwardedSermon: { id: string } | undefined
 let mockRowGutter: number | undefined
 let mockListFocus: unknown
+let mockMenuKeyPriority: number | undefined
 
 jest.mock('entities/track-list', () => {
   const { Text, View } = jest.requireActual('react-native')
@@ -29,6 +30,7 @@ jest.mock('entities/track-list', () => {
     TracksListItem: (props: {
       listFocus?: unknown
       menuActions?: Array<{ text: string }>
+      menuKeyPriority?: number
       progress?: number
       rowGutter?: number
       sermon?: { id: string }
@@ -38,6 +40,7 @@ jest.mock('entities/track-list', () => {
       mockForwardedSermon = props.sermon
       mockRowGutter = props.rowGutter
       mockListFocus = props.listFocus
+      mockMenuKeyPriority = props.menuKeyPriority
 
       return (
         <View testID='tracks-list-item'>
@@ -89,6 +92,13 @@ const renderItem = (props?: Partial<React.ComponentProps<typeof SermonSearchRow>
 describe('<SermonSearchRow>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockMenuKeyPriority = undefined
+  })
+
+  test('lowers the search result row below the expanded player fallback in the MENU hierarchy', async () => {
+    await renderItem()
+
+    expect(mockMenuKeyPriority).toBe(-0.75)
   })
 
   test('forwards title and artist-only subtitle to TracksListItem', async () => {

@@ -14,6 +14,7 @@ export const useTrackListItemMenu = ({
   audioUrl,
   bindMenuOpener,
   listFocus,
+  menuKeyPriority,
   onPress,
   toggleCache,
 }: {
@@ -21,9 +22,11 @@ export const useTrackListItemMenu = ({
   bindMenuOpener?: (controls: TrackListMenuControls) => void
   /**
    * Opt-in keyboard/D-pad focus gate: its menuRef is the ⋯ trigger ref the list
-   * rove follows, and its highlight marks the row that owns the remote MENU key.
+   * rove follows, and its focused state marks the row that owns the remote MENU key.
    */
   listFocus?: ListFocusGate
+  /** TV: priority of this row's MENU claim within the key hierarchy. */
+  menuKeyPriority?: number
   onPress: () => void
   toggleCache: () => Promise<void>
 }): TrackListItemMenu => {
@@ -70,8 +73,13 @@ export const useTrackListItemMenu = ({
   }
 
   // The remote MENU key opens the same dropdown as touch long-press, but only
-  // while this row is the focused D-pad element of an entered list.
-  useTVMenuKey(listFocus?.highlighted === true, handleToggleMenu)
+  // while this row owns the roved stop of an entered list. The claim follows
+  // the focus model (`focused`), never the display-only modality highlight.
+  useTVMenuKey(
+    listFocus?.focused === true,
+    handleToggleMenu,
+    menuKeyPriority === undefined ? undefined : { priority: menuKeyPriority },
+  )
 
   // Desktop web: right-click opens the menu; suppress the native browser menu.
   const handleContextMenu = (event: MouseEvent) => {

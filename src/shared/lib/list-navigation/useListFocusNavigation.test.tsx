@@ -145,6 +145,7 @@ describe('useListFocusNavigation', () => {
 
     // Outside the list the first row is the entry tab stop again, with no highlight.
     expect(result.current.getElementBindings(0)).toEqual({
+      focused: false,
       highlighted: false,
       onFocus: expect.any(Function),
       tabIndex: 0,

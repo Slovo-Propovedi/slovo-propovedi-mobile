@@ -506,10 +506,22 @@ describe('<TracksListItem>', () => {
       jest.replaceProperty(Platform, 'OS', 'android')
       await renderItem({
         audioUrl: AUDIO_URL,
-        listFocus: { highlighted: true, native: { focusable: true }, tabIndex: -1 },
+        listFocus: { focused: true, highlighted: true, native: { focusable: true }, tabIndex: -1 },
       })
 
       expect(screen.queryByTestId(CONTEXT_MENU_TEST_ID)).toBeNull()
+
+      await fireTVMenuKey()
+
+      await waitFor(() => expect(screen.getByTestId(CONTEXT_MENU_TEST_ID)).toBeTruthy())
+    })
+
+    test('opens the context menu from the focus model even when the modality highlight is off', async () => {
+      jest.replaceProperty(Platform, 'OS', 'android')
+      await renderItem({
+        audioUrl: AUDIO_URL,
+        listFocus: { focused: true, highlighted: false, native: { focusable: true }, tabIndex: -1 },
+      })
 
       await fireTVMenuKey()
 
@@ -520,7 +532,12 @@ describe('<TracksListItem>', () => {
       jest.replaceProperty(Platform, 'OS', 'android')
       await renderItem({
         audioUrl: AUDIO_URL,
-        listFocus: { highlighted: false, native: { focusable: true }, tabIndex: -1 },
+        listFocus: {
+          focused: false,
+          highlighted: false,
+          native: { focusable: true },
+          tabIndex: -1,
+        },
       })
 
       await fireTVMenuKey()

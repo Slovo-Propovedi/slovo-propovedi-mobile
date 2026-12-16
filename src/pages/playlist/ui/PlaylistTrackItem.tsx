@@ -5,6 +5,7 @@ import {
   type TrackListMenuControls,
   TracksListItem,
 } from 'entities/track-list'
+import { MENU_KEY_PRIORITY } from 'shared/lib/tv'
 import { type SermonShape } from 'shared/model'
 import { useFavoriteMenuAction } from '../lib/useFavoriteMenuAction'
 import { usePlaylistRowFocus } from './playlistRowFocusContext'
@@ -92,6 +93,7 @@ export const PlaylistTrackItem = memo(
         audioUrl={audioUrl ?? undefined}
         backgroundColor={backgroundColor}
         isPlaying={currentAudioId === id}
+        menuKeyPriority={MENU_KEY_PRIORITY.pageRow}
         isAudioPlaying={currentAudioId === id && isPlaying}
         cacheActionOnboardingTargetIds={cacheActionOnboardingTargetIds}
         leadingMenuActions={favoriteMenuAction === undefined ? undefined : [favoriteMenuAction]}

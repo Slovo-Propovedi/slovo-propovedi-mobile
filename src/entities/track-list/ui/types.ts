@@ -61,6 +61,11 @@ export interface TracksListItemProps {
   listFocus?: ListFocusGate
   /** Custom context-menu actions. Added after the default cache toggle. */
   menuActions?: MenuActionItem[]
+  /**
+   * TV: priority of this row's remote MENU claim ([`MENU_KEY_PRIORITY`]). Page
+   * rows under the expanded player use `pageRow` so the player's own menu wins.
+   */
+  menuKeyPriority?: number
   onPress: () => void
   /** Listening progress 0..1, renders a thin bar along the row bottom edge. A value of 1 dims the row (listened). */
   progress?: number

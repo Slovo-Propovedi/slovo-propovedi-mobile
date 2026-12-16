@@ -49,9 +49,22 @@ jest.mock('shared/ui', () => {
 
       return <MockText style={props.style}>{props.text}</MockText>
     },
-    useListFocusTargetId: () => 77,
   }
 })
+
+jest.mock('shared/lib/list-navigation', () => {
+  const actual = jest.requireActual('shared/lib/list-navigation')
+
+  return {
+    ...actual,
+    useFocusTarget: (slot: string) => (slot === 'sheetList' ? 77 : undefined),
+  }
+})
+
+jest.mock('react-native/Libraries/Components/TV/useTVEventHandler', () => ({
+  __esModule: true,
+  default: jest.fn(),
+}))
 
 const AUDIO: AudioPlayerData = {
   artist: 'Автор',

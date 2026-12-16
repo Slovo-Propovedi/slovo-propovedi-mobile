@@ -1,12 +1,12 @@
 import { act, fireEvent, screen } from '@testing-library/react-native'
-import { FlatList, Platform, StyleSheet, Text } from 'react-native'
+import { FlatList, Platform, StyleSheet, Text, View } from 'react-native'
 import * as Reanimated from 'react-native-reanimated'
 import { type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { type TestInstance } from 'test-renderer'
 import { type PlaylistData } from 'entities/playlist'
 import { type SermonData } from 'entities/sermon'
 import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
-import { useFocusTargetRegistration } from 'shared/lib/list-navigation'
+import { useFocusTargetRegistration, useSheetChromeDownFocus } from 'shared/lib/list-navigation'
 import { createKeyDownEvent } from 'shared/lib/testing'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
 import { FOCUS_RING_TEST_ID, useListFocusTargetId } from 'shared/ui'
@@ -25,6 +25,25 @@ jest.mock('react-native/Libraries/ReactNative/RendererProxy', () => ({
   findNodeHandle: (node: unknown) =>
     node === null || node === undefined ? null : ((node as { id?: number }).id ?? 77),
 }))
+
+jest.mock('react-native/Libraries/Components/TV/useTVEventHandler', () => ({
+  __esModule: true,
+  default: jest.fn(),
+}))
+
+const mockUseTVEventHandler = (
+  jest.requireMock('react-native/Libraries/Components/TV/useTVEventHandler') as {
+    default: jest.Mock<void, [(event: { eventKeyAction?: number; eventType: string }) => void]>
+  }
+).default
+
+const fireTVEvent = async (event: { eventKeyAction?: number; eventType: string }) => {
+  const handlers = new Set(mockUseTVEventHandler.mock.calls.map(call => call[0]))
+
+  await act(async () => {
+    for (const handler of handlers) handler(event)
+  })
+}
 
 const mockPlayNewSermon = jest.fn()
 const mockScrollToCurrent = jest.fn()
@@ -146,12 +165,14 @@ const ListHarness = ({
   listHeader,
   onScrollY,
   playlist,
+  stickyHeader,
 }: {
   headerBlockHeight?: number
   isListSettled?: boolean
   listHeader?: React.ReactElement
   onScrollY?: (scrollY: SharedValue<number>) => void
   playlist: PlaylistData
+  stickyHeader?: React.ReactElement
 }) => {
   const scrollY = useSharedValue(0)
   onScrollY?.(scrollY)
@@ -164,8 +185,8 @@ const ListHarness = ({
       onAddToPlaylist={jest.fn()}
       isListSettled={isListSettled}
       headerBlockHeight={headerBlockHeight}
-      stickyHeader={<Text>{STICKY_HEADER_TEXT}</Text>}
       listHeader={listHeader ?? <Text>{COMPACT_HEADER_TEXT}</Text>}
+      stickyHeader={stickyHeader ?? <Text>{STICKY_HEADER_TEXT}</Text>}
     />
   )
 }
@@ -672,5 +693,152 @@ describe('<PlaylistInlineList> auto-scroll gating', () => {
     await fireListLayout()
 
     expect(mockScrollToCurrent).toHaveBeenCalledTimes(1)
+  })
+})
+
+const ChromeDownProbe = () => {
+  const { focusHandlersFor } = useSheetChromeDownFocus()
+  const handlers = focusHandlersFor('menu')
+
+  return (
+    <View testID='chrome-menu' onBlur={handlers.onBlur} onFocus={handlers.onFocus}>
+      <Text>menu</Text>
+    </View>
+  )
+}
+
+describe('<PlaylistInlineList> sheet scroll symmetry and chrome Down route', () => {
+  let restoreIsTV: ReturnType<typeof jest.spyOn>
+  let restorePlatform: ReturnType<typeof jest.replaceProperty>
+
+  beforeEach(() => {
+    jest.clearAllMocks()
+    showPlaylistAtom(getSharedTestCtx(), true)
+    isKeyboardFocusAtom(getSharedTestCtx(), false)
+    restoreIsTV = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true)
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+  })
+
+  afterEach(() => {
+    mockUseTVEventHandler.mockClear()
+    restoreIsTV.mockRestore()
+    restorePlatform.restore()
+    jest.restoreAllMocks()
+  })
+
+  test('keeps the TV scroll view unscrollable until the queue is entered', async () => {
+    await renderList()
+
+    expect(getScrollView()?.props.scrollEnabled).toBe(false)
+
+    const ctx = getSharedTestCtx()
+    const model = ctx.get(inlineListFocusAtom)
+    if (!model) throw new Error('inline list focus model was not published')
+    await act(async () => {
+      model.enter(ctx)
+    })
+
+    expect(getScrollView()?.props.scrollEnabled).toBe(true)
+  })
+
+  test('routes chrome Down to the container node and shows its ring', async () => {
+    await renderWithProviders(
+      <ListHarness playlist={PLAYLIST} stickyHeader={<ChromeDownProbe />} />,
+    )
+    const list = await fireListLayout()
+    const containerNode = findFocusContainer(list)
+    // The settled sheet requests focus on the container on mount; capture that
+    // native node so the Down route can be compared against it.
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 20))
+    })
+    const containerFocusNode = mockRequestNativeFocus.mock.calls[0]?.[0]
+    mockRequestNativeFocus.mockClear()
+
+    await act(async () => {
+      fireEvent(screen.getByTestId('chrome-menu'), 'focus')
+    })
+    await fireTVEvent({ eventKeyAction: 1, eventType: 'down' })
+
+    expect(mockRequestNativeFocus).toHaveBeenCalledTimes(1)
+    expect(mockRequestNativeFocus.mock.calls[0]?.[0]).toBeTruthy()
+    if (containerFocusNode !== undefined)
+      expect(mockRequestNativeFocus.mock.calls[0]?.[0]).toBe(containerFocusNode)
+
+    await act(async () => {
+      containerNode.props.onFocus?.()
+    })
+    expect(screen.root?.queryAll(node => node.props.testID === FOCUS_RING_TEST_ID)).toHaveLength(1)
+  })
+
+  test('scrolls back to the top on exit while focus returns to the container', async () => {
+    const scrollSpy = jest.spyOn(FlatList.prototype, 'scrollToOffset')
+    await renderList()
+    const list = await fireListLayout()
+    const containerNode = findFocusContainer(list)
+    const ctx = getSharedTestCtx()
+    const model = ctx.get(inlineListFocusAtom)
+    if (!model) throw new Error('inline list focus model was not published')
+
+    await act(async () => {
+      model.enter(ctx)
+    })
+    await act(async () => {
+      model.trackFocusedOrdinal(ctx, 4)
+    })
+    await act(async () => {
+      model.exit(ctx)
+    })
+
+    expect(scrollSpy).toHaveBeenCalledWith({ animated: false, offset: 0 })
+    expect(ctx.get(model.containerFocusRequestAtom)).toBe(true)
+    await act(async () => {
+      containerNode.props.onFocus?.()
+    })
+    expect(screen.root?.queryAll(node => node.props.testID === FOCUS_RING_TEST_ID)).toHaveLength(1)
+  })
+
+  test('re-entering from the container resumes the last focused sermon', async () => {
+    await renderList()
+    const list = await fireListLayout()
+    const containerNode = findFocusContainer(list)
+    const ctx = getSharedTestCtx()
+    const model = ctx.get(inlineListFocusAtom)
+    if (!model) throw new Error('inline list focus model was not published')
+
+    await act(async () => {
+      model.enter(ctx)
+    })
+    await act(async () => {
+      model.trackFocusedOrdinal(ctx, 4)
+    })
+    await act(async () => {
+      model.exit(ctx)
+    })
+    await act(async () => {
+      containerNode.props.onPressIn?.()
+      containerNode.props.onPressOut?.()
+    })
+
+    expect(ctx.get(model.enteredAtom)).toBe(true)
+    expect(ctx.get(model.focusRequestAtom)).toBe(4)
+  })
+
+  test('forgets the last focused row when the sheet closes', async () => {
+    await renderList()
+    const ctx = getSharedTestCtx()
+    const model = ctx.get(inlineListFocusAtom)
+    if (!model) throw new Error('inline list focus model was not published')
+
+    await act(async () => {
+      model.enter(ctx, 4)
+    })
+    expect(ctx.get(model.lastFocusedAtom)).toBe(4)
+
+    await act(async () => {
+      showPlaylistAtom(ctx, false)
+    })
+
+    expect(ctx.get(model.lastFocusedAtom)).toBeNull()
   })
 })

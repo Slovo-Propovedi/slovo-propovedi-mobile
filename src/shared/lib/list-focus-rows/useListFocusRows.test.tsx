@@ -768,3 +768,57 @@ describe('useListFocusRows', () => {
     })
   })
 })
+
+describe('useListFocusRows last-focused ordinal persistence', () => {
+  beforeEach(() => {
+    mockIsDpadPlatform = true
+    isKeyboardFocusAtom(getSharedTestCtx(), true)
+  })
+
+  afterEach(() => {
+    mockIsDpadPlatform = false
+  })
+
+  test('re-entering the list requests focus on the last focused row', async () => {
+    const { result } = await renderRows({ enableDpadGate: true })
+
+    await act(async () => {
+      result.current.containerProps.keyTarget?.onPressIn?.()
+      result.current.containerProps.keyTarget?.onPressOut?.()
+    })
+    await act(async () => {
+      result.current.getRowFocus(1)?.native?.onFocus?.()
+    })
+    await act(async () => {
+      result.current.listFocusModel.exit(getSharedTestCtx())
+    })
+    await act(async () => {
+      result.current.containerProps.keyTarget?.onPressIn?.()
+      result.current.containerProps.keyTarget?.onPressOut?.()
+    })
+
+    expect(result.current.getRowFocus(1)).toMatchObject({
+      focused: true,
+      native: { hasTVPreferredFocus: true },
+    })
+    expect(result.current.getRowFocus(0)?.focused).toBe(false)
+  })
+
+  test('dismissing the list drops the remembered row', async () => {
+    const { result } = await renderRows({ enableDpadGate: true })
+
+    await act(async () => {
+      result.current.listFocusModel.enter(getSharedTestCtx(), 2)
+      result.current.listFocusModel.dismiss(getSharedTestCtx())
+    })
+    await act(async () => {
+      result.current.containerProps.keyTarget?.onPressIn?.()
+      result.current.containerProps.keyTarget?.onPressOut?.()
+    })
+
+    expect(result.current.getRowFocus(0)).toMatchObject({
+      focused: true,
+      native: { hasTVPreferredFocus: true },
+    })
+  })
+})

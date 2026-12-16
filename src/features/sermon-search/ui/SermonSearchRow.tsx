@@ -4,6 +4,7 @@ import { useTrackItemCache } from 'entities/offline-cache'
 import { type AudioPlayerData, type SermonData, toAudioPlayerData } from 'entities/sermon'
 import { TracksListItem } from 'entities/track-list'
 import { type ListFocusGate } from 'shared/lib/list-navigation'
+import { MENU_KEY_PRIORITY } from 'shared/lib/tv'
 import { formatScripture } from '../lib/formatScripture'
 
 export const SermonSearchRow = memo(
@@ -58,6 +59,7 @@ export const SermonSearchRow = memo(
         menuActions={menuActions}
         audioUrl={audio?.audioUrl}
         renderMenuButton={menuButtonWrapper}
+        menuKeyPriority={MENU_KEY_PRIORITY.pageRow}
       />
     )
   },

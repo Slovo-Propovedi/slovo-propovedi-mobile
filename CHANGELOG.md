@@ -18,6 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- On Android TV, pressing Down from the fullscreen player's playlist menu or current-sermon buttons now focuses the queue container instead of scrolling the list or landing on its scroll view; the queue scroll view is no longer focusable before entry
+- On Android TV, the remote MENU key now opens the right menu in every context: a focused queue row wins, an expanded player without a focused row opens the playing-sermon menu even when a playlist page row is focused behind it, and page/search rows still win over their own page menu
+- On Android TV, leaving the fullscreen queue with Back scrolls it back to the top while focus stays on the list container; re-entering resumes at the last focused sermon, and closing the sheet or player clears that memory
+- On Android TV, re-entering an exited playlist, playlist list or search results list returns focus to the last focused item instead of the first
 - On web and Android phones/tablets, focus rings, list highlights and the list key hint now appear only after keyboard or D-pad navigation and disappear on the next touch, so tapping around no longer leaves focus outlines behind; on Android TV they remain always visible
 - On desktop web and Android TV, the playlist header buttons (back, help, share and menu) now sit on the same top line as the floating tab bar instead of a different vertical offset
 - On web, the app no longer crashes on load from the TV focus machinery calling `findNodeHandle` on DOM nodes; web keyboard navigation stays unchanged

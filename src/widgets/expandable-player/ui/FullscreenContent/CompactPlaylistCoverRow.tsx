@@ -3,9 +3,12 @@ import { View, type ViewStyle } from 'react-native'
 import Animated, { type AnimatedStyle } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
-import { useFocusTargetRegistration } from 'shared/lib/list-navigation'
+import {
+  useFocusTarget,
+  useFocusTargetRegistration,
+  useSheetChromeDownFocus,
+} from 'shared/lib/list-navigation'
 import { isDpadNavigationPlatform } from 'shared/lib/tv'
-import { useListFocusTargetId } from 'shared/ui'
 import { COLORS, FONT_SIZES, INDENTS, PLAYER_SUBTITLE_ALPHA, withAlpha } from 'shared/ui/theme'
 import { getPlayerSubtitle } from '../../lib/getPlayerSubtitle'
 import { type MorphSlotProps } from '../../model/useMorphSlots'
@@ -59,12 +62,17 @@ export const CompactPlaylistCoverRow = memo(
     styles: ReturnType<typeof createStyles>
   }) => {
     const subtitle = getPlayerSubtitle(audio, playlist)
-    const listTargetId = useListFocusTargetId()
+    const listTargetId = useFocusTarget('sheetList')
     const registerSheetAction = useFocusTargetRegistration('sheetAction')
+    const { focusHandlersFor } = useSheetChromeDownFocus()
     const sheetFocus = isDpadNavigationPlatform()
       ? {
-          addToPlaylist: { nextFocusDown: listTargetId, ref: registerSheetAction },
-          favorite: { nextFocusDown: listTargetId },
+          addToPlaylist: {
+            ...focusHandlersFor('addToPlaylist'),
+            nextFocusDown: listTargetId,
+            ref: registerSheetAction,
+          },
+          favorite: { ...focusHandlersFor('favorite'), nextFocusDown: listTargetId },
         }
       : undefined
 

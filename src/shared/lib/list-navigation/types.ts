@@ -4,6 +4,8 @@ import { type ViewInstance } from 'react-native'
 // Roving bindings one flat list element receives on the web gate: its tab stop
 // and the focus hook that keeps the model in step with real DOM focus.
 export interface ListFocusElementBindings {
+  /** The roving stop sits on this element (independent of display modality). */
+  focused: boolean
   highlighted: boolean
   onFocus: () => void
   tabIndex: -1 | 0
@@ -12,6 +14,8 @@ export interface ListFocusElementBindings {
 // Opt-in keyboard/D-pad focus gate for a list row. `undefined` on a row means the
 // list is not gated: the row keeps its platform default tab semantics.
 export interface ListFocusGate {
+  /** Row owns the roved stop of the entered list regardless of modality; the MENU key follows it. */
+  focused?: boolean
   /** The row is the roved element and the input is keyboard/D-pad: paint the highlight. */
   highlighted: boolean
   /**

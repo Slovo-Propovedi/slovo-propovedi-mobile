@@ -11,6 +11,7 @@ import { cacheUpdateTriggerAtom } from 'entities/offline-cache'
 import { isPlayingAtom } from 'entities/player'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
+import { useListScrollEnabled } from 'shared/lib/list-focus-rows'
 import { ListFocusContainer, ListFocusHintChip } from 'shared/ui'
 import { useSheetMenuActions } from '../PlaylistBottomSheet/useSheetMenuActions'
 import { createPlaylistInlineScrollHandler } from './createPlaylistInlineScrollHandler'
@@ -18,18 +19,16 @@ import { INITIAL_NUM_TO_RENDER, STICKY_PLAYLIST_HEADER } from './playlistInlineL
 import { playlistInlineListContent, playlistInlineStyles } from './PlaylistInlineView.styles'
 import { buildQueueItems, type QueueItem, queueItemKey } from './playlistQueueData'
 import { usePlaylistInlineAutoScroll } from './usePlaylistInlineAutoScroll'
+import { usePlaylistInlineExitScroll } from './usePlaylistInlineExitScroll'
 import { usePlaylistInlineKeyboardFocus } from './usePlaylistInlineKeyboardFocus'
 import { usePlaylistInlineListLayout } from './usePlaylistInlineListLayout'
 import { usePlaylistInlineRowRenderer } from './usePlaylistInlineRowRenderer'
 import { usePlaylistInlineScroll } from './usePlaylistInlineScroll'
 
 /**
- * Borderless queue list of the inline fullscreen view. The compact cover and
- * the playlist header are the list's header cells; on TV the shared focus
- * container is the entry target with chips/trap and the measured header trims
- * its viewport; Back leaves the rows to the container itself. Phones and web
- * keep every default.
- * @param root0 - List props (see the inline view's call site).
+ * Borderless queue list of the inline fullscreen view: the compact cover and
+ * playlist header are its header cells; on TV the focus container is the entry
+ * target with the measured viewport, and Back leaves the rows to it.
  */
 export const PlaylistInlineList = memo(
   ({
@@ -79,7 +78,8 @@ export const PlaylistInlineList = memo(
 
     // The auto-scroll waits for a real frame and for the morph to land.
     usePlaylistInlineAutoScroll({ isLaidOut, isListSettled, scrollToCurrent })
-
+    usePlaylistInlineExitScroll(listFocusModel, listRef)
+    const listScrollEnabled = useListScrollEnabled(listFocusModel)
     const handleScroll = useAnimatedScrollHandler(createPlaylistInlineScrollHandler({ scrollY }))
 
     const renderItem = usePlaylistInlineRowRenderer({
@@ -114,6 +114,7 @@ export const PlaylistInlineList = memo(
           onLayout={handleListLayout}
           onScrollEndDrag={handleDragEnd}
           ListHeaderComponent={listHeader}
+          scrollEnabled={listScrollEnabled}
           onScrollBeginDrag={handleDragStart}
           onMomentumScrollEnd={handleMomentumEnd}
           initialNumToRender={INITIAL_NUM_TO_RENDER}

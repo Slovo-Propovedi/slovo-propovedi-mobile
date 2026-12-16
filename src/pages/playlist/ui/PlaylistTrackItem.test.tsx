@@ -33,6 +33,7 @@ jest.mock('entities/track-list', () => {
       leadingMenuActions?: Array<{ onPress: () => void; text: string }>
       listFocus?: unknown
       menuActions?: Array<{ text: string }>
+      menuKeyPriority?: number
       progress?: number
       textColor?: string
       title: string
@@ -42,6 +43,7 @@ jest.mock('entities/track-list', () => {
         <Text>{`textColor:${props.textColor ?? 'none'}`}</Text>
         <Text>{`backgroundColor:${props.backgroundColor ?? 'none'}`}</Text>
         <Text>{`listFocus:${props.listFocus === undefined ? 'off' : 'on'}`}</Text>
+        <Text>{`menuKeyPriority:${props.menuKeyPriority ?? 'default'}`}</Text>
         {props.leadingMenuActions?.map(action => (
           <Pressable key={action.text} onPress={action.onPress}>
             <Text>{action.text}</Text>
@@ -110,6 +112,12 @@ describe('<PlaylistTrackItem>', () => {
     await renderItem()
 
     expect(screen.getByText('listFocus:off')).toBeTruthy()
+  })
+
+  test('drops the page row below the expanded player fallback in the MENU hierarchy', async () => {
+    await renderItem()
+
+    expect(screen.getByText('menuKeyPriority:-0.75')).toBeTruthy()
   })
 
   test('forwards the gate of the surrounding focused list', async () => {

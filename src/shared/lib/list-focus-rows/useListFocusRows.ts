@@ -86,6 +86,7 @@ export const useListFocusRows = ({
       const rowElementIndex = rowIndex * elementsPerRow
       const rowBindings = getElementBindings(rowElementIndex)
       const gate: ListFocusGate = {
+        focused: rowBindings.focused,
         highlighted: rowBindings.highlighted,
         onFocus: rowBindings.onFocus,
         rowRef: getElementRef(rowElementIndex),

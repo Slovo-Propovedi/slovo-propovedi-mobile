@@ -2,7 +2,7 @@ import { act } from '@testing-library/react-native'
 import { Platform } from 'react-native'
 import { renderHookWithProviders } from '../../mocks/renderWithProviders'
 import { ctx } from '../reatom-ctx'
-import { useTVMenuKey } from './useTVMenuKey'
+import { MENU_KEY_PRIORITY, useTVMenuKey } from './useTVMenuKey'
 
 interface TVRemoteEventLike {
   eventKeyAction?: number
@@ -171,5 +171,123 @@ describe('useTVMenuKey', () => {
 
     expect(second).toHaveBeenCalledTimes(1)
     expect(first).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('useTVMenuKey layer hierarchy', () => {
+  const queueRow = jest.fn()
+  const pageRow = jest.fn()
+  const playerFallback = jest.fn()
+  const pageFallback = jest.fn()
+
+  beforeEach(() => {
+    jest.replaceProperty(Platform, 'OS', 'android')
+    jest.clearAllMocks()
+  })
+
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  const renderLayers = (claims: {
+    pageFallback: boolean
+    pageRow: boolean
+    playerFallback: boolean
+    queueRow: boolean
+  }) =>
+    renderHookWithProviders(() => {
+      useTVMenuKey(claims.queueRow, queueRow, { priority: MENU_KEY_PRIORITY.queueRow })
+      useTVMenuKey(claims.playerFallback, playerFallback, {
+        priority: MENU_KEY_PRIORITY.playerFallback,
+      })
+      useTVMenuKey(claims.pageRow, pageRow, { priority: MENU_KEY_PRIORITY.pageRow })
+      useTVMenuKey(claims.pageFallback, pageFallback, {
+        priority: MENU_KEY_PRIORITY.pageFallback,
+      })
+    })
+
+  const fireMenu = async () => {
+    const handlers = new Set(mockUseTVEventHandler.mock.calls.map(call => call[0]))
+
+    await act(async () => {
+      for (const handler of handlers) handler({ eventKeyAction: ACTION_UP, eventType: 'menu' })
+    })
+  }
+
+  test('(a) sheet open with a queue row focused opens that row menu over the page row behind', async () => {
+    await renderLayers({
+      pageFallback: true,
+      pageRow: true,
+      playerFallback: false,
+      queueRow: true,
+    })
+
+    await fireMenu()
+
+    expect(queueRow).toHaveBeenCalledTimes(1)
+    expect(pageRow).not.toHaveBeenCalled()
+    expect(playerFallback).not.toHaveBeenCalled()
+  })
+
+  test('(b) sheet open without a focused row opens the playing-sermon menu over a page row behind', async () => {
+    await renderLayers({
+      pageFallback: true,
+      pageRow: true,
+      playerFallback: true,
+      queueRow: false,
+    })
+
+    await fireMenu()
+
+    expect(playerFallback).toHaveBeenCalledTimes(1)
+    expect(pageRow).not.toHaveBeenCalled()
+    expect(pageFallback).not.toHaveBeenCalled()
+  })
+
+  test('(c) playlist page row focused opens the row menu over the page fallback', async () => {
+    await renderLayers({
+      pageFallback: true,
+      pageRow: true,
+      playerFallback: false,
+      queueRow: false,
+    })
+
+    await fireMenu()
+
+    expect(pageRow).toHaveBeenCalledTimes(1)
+    expect(pageFallback).not.toHaveBeenCalled()
+  })
+
+  test('(d) playlist page without a focused row opens the page menu', async () => {
+    await renderLayers({
+      pageFallback: true,
+      pageRow: false,
+      playerFallback: false,
+      queueRow: false,
+    })
+
+    await fireMenu()
+
+    expect(pageFallback).toHaveBeenCalledTimes(1)
+  })
+
+  test('(e) search results page row focused opens its row menu and without focus nothing runs', async () => {
+    const searchRow = jest.fn()
+    const { rerender } = await renderHookWithProviders(
+      (current: { enabled: boolean }) => {
+        useTVMenuKey(current.enabled, searchRow, { priority: MENU_KEY_PRIORITY.pageRow })
+      },
+      { initialProps: { enabled: false } },
+    )
+
+    await fireMenu()
+    expect(searchRow).not.toHaveBeenCalled()
+
+    await act(async () => {
+      rerender({ enabled: true })
+    })
+    await fireMenu()
+
+    expect(searchRow).toHaveBeenCalledTimes(1)
   })
 })

@@ -1,9 +1,12 @@
 import { memo } from 'react'
 import { Text, View } from 'react-native'
 import { type PlaylistData } from 'entities/playlist'
-import { useFocusTarget, useFocusTargetRegistration } from 'shared/lib/list-navigation'
+import {
+  useFocusTarget,
+  useFocusTargetRegistration,
+  useSheetChromeDownFocus,
+} from 'shared/lib/list-navigation'
 import { type DpadFocusTarget, isDpadNavigationPlatform } from 'shared/lib/tv'
-import { useListFocusTargetId } from 'shared/ui'
 import { COLORS, useTheme } from 'shared/ui/theme'
 import { type PlaylistMenuSlot } from '../../model/PlaylistMenuSlot'
 import { playlistInlineStyles } from './PlaylistInlineView.styles'
@@ -28,11 +31,13 @@ export const PlaylistInlineHeader = memo(
     playlistMenuComponent?: PlaylistMenuSlot
   }) => {
     const { currentTheme } = useTheme()
-    const listTargetId = useListFocusTargetId()
+    const listTargetId = useFocusTarget('sheetList')
     const sheetActionTargetId = useFocusTarget('sheetAction')
     const registerSheetMenu = useFocusTargetRegistration('sheetMenu')
+    const { focusHandlersFor } = useSheetChromeDownFocus()
     const menuDpadFocus: DpadFocusTarget | undefined = isDpadNavigationPlatform()
       ? {
+          ...focusHandlersFor('menu'),
           nextFocusDown: listTargetId,
           nextFocusUp: sheetActionTargetId,
           ref: registerSheetMenu,

@@ -8,14 +8,9 @@ import {
 import { useTrackItemCache } from 'entities/offline-cache'
 import { currentPlaylistAtom, isPlayerExpandedAtom } from 'entities/player'
 import { type AudioPlayerData } from 'entities/sermon'
-import { useTVMenuKey } from 'shared/lib/tv'
+import { MENU_KEY_PRIORITY, useTVMenuKey } from 'shared/lib/tv'
 import { type AnchorRect } from 'shared/ui/menu'
 import { inlineListRowHighlightedAtom } from '../../model/inlineListFocusAtom'
-
-// Above the playlist page fallback (-1), below focused queue rows (default 0):
-// the expanded player is the topmost layer, so its playing-sermon menu wins over
-// the page menu while a highlighted queue row still wins over both.
-const MENU_KEY_FALLBACK_PRIORITY = -0.5
 
 /**
  * Context menu of the currently playing sermon in the expanded player: the same
@@ -72,7 +67,7 @@ export const usePlayingSermonContextMenu = ({
   }
 
   useTVMenuKey(isExpanded && !isQueueRowHighlighted, openMenu, {
-    priority: MENU_KEY_FALLBACK_PRIORITY,
+    priority: MENU_KEY_PRIORITY.playerFallback,
   })
 
   return {

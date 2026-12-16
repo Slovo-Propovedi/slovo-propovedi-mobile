@@ -79,6 +79,7 @@ export const useListFocusNavigation = ({
     const isRoved = isEntered ? focusedIndex === elementIndex : elementIndex === 0
 
     return {
+      focused: isEntered && focusedIndex === elementIndex,
       // Focus indicators follow the input modality: the rove stays, but the
       // tint marks keyboard/D-pad navigation only (always on TV, Tab-armed on
       // web, hardware-key-armed on touch platforms), like `:focus-visible`.
