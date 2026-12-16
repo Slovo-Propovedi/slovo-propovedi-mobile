@@ -1,12 +1,13 @@
 TV: list ring/trap/hint
-TV: menu/tab-bar/pill/header focus
-TV: ring skips top; hero scrolls view
+TV: menu/tab-bar/pill/header
+TV: ring skips top; hero in view
 Web: TV focus crash fix
-TV: search fields/rings; mic Left->field
+TV: search fields/rings; mic Left
 TV: playlist ring trims top
-TV: fullscreen/sheet; modals autofocus
+TV: fullscreen/sheet; modal focus
 TV: queue ring/Back; controls loop
-TV: sheet close toggle; slider 1st
+TV: sheet close; slider 1st
 Web/TV: header aligned
-TV: title/card/control rings; density fix
+TV: title/card/control rings; density
 OTA: foreground fetch
+Web/Android: rings only in key/D-pad

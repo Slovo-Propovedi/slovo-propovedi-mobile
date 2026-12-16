@@ -3,8 +3,9 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import * as IntentLauncher from 'expo-intent-launcher'
 import { type ReactNode } from 'react'
 import { Platform, StyleSheet, Text, TextInput } from 'react-native'
+import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
 import { useFocusTarget } from 'shared/lib/list-navigation'
-import { renderWithProviders } from 'shared/mocks'
+import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
 import { reportError } from 'shared/model/error-dialog'
 import { showInfo } from 'shared/model/info-dialog'
 import { FOCUS_RING_TEST_ID } from 'shared/ui'
@@ -136,6 +137,7 @@ jest.mock('@expo/vector-icons', () => {
 
 describe('<PlaylistSearchPill>', () => {
   beforeEach(() => {
+    playlistSearchFieldFocusedAtom(getSharedTestCtx(), false)
     mockIconProps.mockClear()
     mockDismissSearchField.mockClear()
     mockVoiceOnTranscript = undefined
@@ -150,8 +152,26 @@ describe('<PlaylistSearchPill>', () => {
     mockUseTheme.mockReturnValue({ currentTheme: DarkTheme, isLight: false })
   })
 
+  test('draws no pill focus ring on a touch device before keyboard navigation', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    isKeyboardFocusAtom(getSharedTestCtx(), false)
+    try {
+      const { getByPlaceholderText, queryByTestId } = await renderWithProviders(
+        <PlaylistSearchPill isVisible />,
+      )
+
+      await act(async () => {
+        fireEvent(getByPlaceholderText(PLACEHOLDER), 'focus')
+      })
+      expect(queryByTestId(FOCUS_RING_TEST_ID)).toBeNull()
+    } finally {
+      restorePlatform.restore()
+    }
+  })
+
   test('draws the focus ring around the pill while the input holds focus on Android', async () => {
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    isKeyboardFocusAtom(getSharedTestCtx(), true)
     try {
       const { getByPlaceholderText, queryByTestId } = await renderWithProviders(
         <PlaylistSearchPill isVisible />,

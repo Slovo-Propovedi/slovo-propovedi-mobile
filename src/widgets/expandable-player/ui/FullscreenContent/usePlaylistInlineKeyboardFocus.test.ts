@@ -1,7 +1,8 @@
 import { act } from '@testing-library/react-native'
 import { type FlatList, Platform } from 'react-native'
+import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
 import { createKeyDownEvent } from 'shared/lib/testing'
-import { renderHookWithProviders } from 'shared/mocks/renderWithProviders'
+import { getSharedTestCtx, renderHookWithProviders } from 'shared/mocks/renderWithProviders'
 import { type QueueItem } from './playlistQueueData'
 import { usePlaylistInlineKeyboardFocus } from './usePlaylistInlineKeyboardFocus'
 
@@ -51,6 +52,7 @@ describe('usePlaylistInlineKeyboardFocus', () => {
 
   describe('on web', () => {
     beforeEach(() => {
+      isKeyboardFocusAtom(getSharedTestCtx(), true)
       restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
     })
 

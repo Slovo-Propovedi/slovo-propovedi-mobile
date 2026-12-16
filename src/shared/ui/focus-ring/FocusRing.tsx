@@ -1,4 +1,5 @@
 import { StyleSheet, View } from 'react-native'
+import { useIsKeyboardFocus } from '../../lib/focus-visibility/useIsKeyboardFocus'
 import { useTheme } from '../theme/ThemeContext/useTheme'
 
 const FOCUS_RING_WIDTH = 2
@@ -18,8 +19,10 @@ export const FOCUS_RING_TEST_ID = 'focus-ring'
 // clipping is the platform default on RN Android), which hid the ring entirely
 // on TV. Shape is preserved by the caller-resolved radius (getFocusRingRadius),
 // and z-order (last child, zIndex 1) keeps the border above the element content.
-// Platform gating stays with the caller: web offsets the ring in CSS, iOS keeps
-// the system's own focus visuals.
+// Ring visibility is gated centrally by the input modality: TV (always),
+// web/keyboard after Tab or a navigation key, touch platforms only after a
+// hardware keyboard key and until the next touch press. Every ring consumer
+// inherits the gate here.
 // `radius` is the element's effective corner radius (square, pill or circle).
 // An explicit `frame` draws around measured bounds instead of filling the parent.
 export const FocusRing = ({
@@ -32,6 +35,8 @@ export const FocusRing = ({
   testID?: string
 }) => {
   const { currentTheme } = useTheme()
+  const isKeyboardFocus = useIsKeyboardFocus()
+  if (!isKeyboardFocus) return null
   const boundsStyle =
     frame === undefined
       ? styles.fill

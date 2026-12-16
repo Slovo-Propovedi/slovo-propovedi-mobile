@@ -1,6 +1,7 @@
 import { act, fireEvent, screen } from '@testing-library/react-native'
 import { type ColorValue, Platform, StyleSheet } from 'react-native'
-import { renderWithProviders } from 'shared/mocks'
+import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
+import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
 import { SLIDER_FOCUS_RING_TEST_ID } from 'shared/ui'
 import { COLORS, PLAYER_PROGRESS_ALPHA, withAlpha } from 'shared/ui/theme'
 import { PlayerProgressBar } from './PlayerProgressBar'
@@ -98,8 +99,24 @@ const blurBar = async (element: Parameters<typeof fireEvent.press>[0]) => {
 }
 
 describe('<PlayerProgressBar> focus', () => {
+  beforeEach(() => {
+    isKeyboardFocusAtom(getSharedTestCtx(), true)
+  })
+
   afterEach(() => {
     Platform.OS = ORIGINAL_PLATFORM
+  })
+
+  test('android touch: draws no ring while the input modality is disarmed', async () => {
+    Platform.OS = 'android'
+    isKeyboardFocusAtom(getSharedTestCtx(), false)
+    await renderFocusableBar()
+
+    const slider = screen.getByRole('slider', { name: SEEK_SLIDER_LABEL })
+
+    await focusBar(slider)
+
+    expect(screen.queryByTestId(FOCUS_RING_ID)).toBeNull()
   })
 
   test('android: forwards the strict chain focus links to the slider host', async () => {

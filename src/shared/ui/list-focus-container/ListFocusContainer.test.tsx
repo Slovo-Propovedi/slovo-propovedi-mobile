@@ -1,8 +1,9 @@
 import { act } from '@testing-library/react-native'
 import { StyleSheet, Text, View } from 'react-native'
+import { isKeyboardFocusAtom } from '../../lib/focus-visibility/isKeyboardFocus'
 import { type ListFocusContainerBindings } from '../../lib/list-focus-rows/dpadFocusBindings'
 import { requestNativeFocus } from '../../lib/tv/requestNativeFocus'
-import { renderWithProviders } from '../../mocks/renderWithProviders'
+import { getSharedTestCtx, renderWithProviders } from '../../mocks/renderWithProviders'
 import { FOCUS_RING_TEST_ID } from '../focus-ring/FocusRing'
 import { ListFocusContainer } from './ListFocusContainer'
 import { useListFocusTargetId } from './listFocusTarget'
@@ -90,7 +91,10 @@ describe('<ListFocusContainer>', () => {
   beforeEach(() => {
     mockFindNodeHandle.mockReset()
     mockedRequestNativeFocus.mockClear()
+    isKeyboardFocusAtom(getSharedTestCtx(), false)
   })
+
+  const armRingModality = () => isKeyboardFocusAtom(getSharedTestCtx(), true)
 
   test('exposes the native header escape routes and mini pill route on the entry target', async () => {
     const bindings = createBindings({ down: 44, left: 41, right: 43, up: 42 })
@@ -118,18 +122,27 @@ describe('<ListFocusContainer>', () => {
   })
 
   test('shows the container focus ring while the wrapper holds focus', async () => {
+    armRingModality()
     const { queryByTestId } = await renderContainer(createBindings({}, { showFocusRing: true }))
 
     expect(queryByTestId(FOCUS_RING_TEST_ID)).toBeTruthy()
   })
 
+  test('draws no container ring while focus modality is disarmed (touch platform)', async () => {
+    const { queryByTestId } = await renderContainer(createBindings({}, { showFocusRing: true }))
+
+    expect(queryByTestId(FOCUS_RING_TEST_ID)).toBeNull()
+  })
+
   test('hides the container focus ring when the wrapper is not focused', async () => {
+    armRingModality()
     const { queryByTestId } = await renderContainer(createBindings({}))
 
     expect(queryByTestId(FOCUS_RING_TEST_ID)).toBeNull()
   })
 
   test('paints the focus ring around the list viewport bounds, not the wrapper', async () => {
+    armRingModality()
     const bindings = createBindings({}, { showFocusRing: true })
     const { getByTestId } = await renderWithProviders(<MeasuredContainer bindings={bindings} />)
 

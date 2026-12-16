@@ -1,7 +1,8 @@
 import { fireEvent, screen } from '@testing-library/react-native'
 import { router } from 'expo-router'
 import { Platform, StyleSheet } from 'react-native'
-import { renderWithProviders } from 'shared/mocks'
+import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
+import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
 import { FOCUS_RING_TEST_ID } from 'shared/ui'
 import { HeaderBackButton } from './HeaderBackButton'
 
@@ -42,6 +43,7 @@ describe('<HeaderBackButton>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockPageDownTarget = undefined
+    isKeyboardFocusAtom(getSharedTestCtx(), false)
   })
 
   test('routes Down to the page list target', async () => {
@@ -113,6 +115,7 @@ describe('<HeaderBackButton>', () => {
 
   test('draws a full circle ring outside the round button when focused', async () => {
     jest.replaceProperty(Platform, 'OS', 'android')
+    isKeyboardFocusAtom(getSharedTestCtx(), true)
     try {
       const { getByRole } = await renderWithProviders(<HeaderBackButton />)
       const button = getByRole('button', { name: 'Назад' })

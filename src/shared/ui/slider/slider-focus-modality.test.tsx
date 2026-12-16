@@ -34,7 +34,27 @@ const pressPointer = async (windowTarget: ReturnType<typeof installFakeDom>['win
 
 describe('focus indicators follow the input modality on web', () => {
   beforeEach(() => {
-    isKeyboardFocusAtom(ctx, true)
+    isKeyboardFocusAtom(ctx, false)
+  })
+
+  test('a focused slide draws no ring before Tab arms the keyboard mode', async () => {
+    const dom = installFakeDom()
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      await renderWithTracking(<SliderItem title='Hello' artwork={ARTWORK} />)
+      const button = screen.getByRole('button')
+
+      await fireEvent(button, 'focus')
+      expect(screen.queryByTestId(SLIDER_FOCUS_RING_TEST_ID)).toBeNull()
+
+      await act(async () => {
+        dom.fireKeyDown(createKeyDownEvent('Tab'))
+      })
+      expect(screen.getByTestId(SLIDER_FOCUS_RING_TEST_ID)).toBeTruthy()
+    } finally {
+      restorePlatform.restore()
+      dom.restore()
+    }
   })
 
   test('a clicked slide shows no ring until the keyboard takes over', async () => {

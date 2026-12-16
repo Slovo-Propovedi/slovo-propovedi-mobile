@@ -1,6 +1,7 @@
 import { useAction, useAtom } from '@reatom/npm-react'
 import { type Ref, useCallback, useRef } from 'react'
 import { type FocusEvent, type ViewInstance } from 'react-native'
+import { useIsKeyboardFocus } from '../focus-visibility/useIsKeyboardFocus'
 import { type ListFocusModel } from '../list-navigation/createListFocusModel'
 import { useFocusTarget } from '../list-navigation/focusTargetQueries'
 import { useHeaderFocusEscapeTargets } from '../list-navigation/headerFocusEscape'
@@ -36,6 +37,7 @@ export const useDpadListFocusGate = (
   const [focusRequest] = useAtom(model.focusRequestAtom)
   const [containerFocusRequest] = useAtom(model.containerFocusRequestAtom)
   const [hasBeenEntered] = useAtom(model.hasBeenEnteredAtom)
+  const isKeyboardFocus = useIsKeyboardFocus()
   const enter = useAction(model.enter)
   const setContainerFocused = useAction(model.setContainerFocused)
   const trackFocusedOrdinal = useAction(model.trackFocusedOrdinal)
@@ -57,6 +59,7 @@ export const useDpadListFocusGate = (
         focusRequest,
         getElementRef,
         isEntered,
+        isKeyboardFocus,
         rowIndex,
         trackFocusedOrdinal,
       }),
@@ -67,6 +70,7 @@ export const useDpadListFocusGate = (
       focusedIndex,
       getElementRef,
       isEntered,
+      isKeyboardFocus,
       trackFocusedOrdinal,
     ],
   )

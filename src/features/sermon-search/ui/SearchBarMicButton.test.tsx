@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { Platform, StyleSheet } from 'react-native'
-import { renderWithProviders } from 'shared/mocks'
+import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
+import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
 import { FOCUS_RING_TEST_ID } from 'shared/ui'
 import { SearchBarMicButton } from './SearchBarMicButton'
 
@@ -54,6 +55,7 @@ describe('<SearchBarMicButton>', () => {
 
   test('keeps the unavailable mic focusable and ringed on Android', async () => {
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    isKeyboardFocusAtom(getSharedTestCtx(), true)
     try {
       await renderWithProviders(
         <SearchBarMicButton isUnavailable isListening={false} onPress={jest.fn()} />,

@@ -2,7 +2,8 @@ import { fireEvent } from '@testing-library/react-native'
 import { type ReactNode } from 'react'
 import { type FocusEvent, Text as MockText, Platform, StyleSheet } from 'react-native'
 import { BRAND_COLOR } from 'shared/brand'
-import { renderWithProviders } from 'shared/mocks'
+import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
+import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
 import { FOCUS_RING_TEST_ID } from 'shared/ui'
 import { DarkTheme, LightTheme, type ThemeColors } from 'shared/ui/theme'
 import { derivePaletteColors } from '../lib/paletteColors'
@@ -388,6 +389,7 @@ describe('<PlaylistHeroControls>', () => {
 
   test('draws the round hero button focus ring inside its bounds at the circle radius', async () => {
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    isKeyboardFocusAtom(getSharedTestCtx(), true)
     try {
       const { findByTestId, getByLabelText } = await renderControls()
 

@@ -19,26 +19,43 @@ const firePointerDown = async (windowTarget: ReturnType<typeof installFakeDom>['
 
 describe('keyboard focus tracking', () => {
   beforeEach(() => {
-    isKeyboardFocusAtom(ctx, true)
+    isKeyboardFocusAtom(ctx, false)
   })
 
-  test('assumes keyboard modality until a pointer proves otherwise', () => {
-    expect(ctx.get(isKeyboardFocusAtom)).toBe(true)
+  test('starts disarmed until the keyboard is actually used', () => {
+    expect(ctx.get(isKeyboardFocusAtom)).toBe(false)
   })
 
-  test('flips to pointer modality on pointerdown and back on keydown', async () => {
+  test('arms on a navigation keydown and disarms on pointerdown', async () => {
     const dom = installFakeDom()
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
     try {
       await renderTracking()
 
-      await firePointerDown(dom.window)
-      expect(ctx.get(isKeyboardFocusAtom)).toBe(false)
-
       await act(async () => {
         dom.fireKeyDown(createKeyDownEvent('Tab'))
       })
       expect(ctx.get(isKeyboardFocusAtom)).toBe(true)
+
+      await firePointerDown(dom.window)
+      expect(ctx.get(isKeyboardFocusAtom)).toBe(false)
+    } finally {
+      restorePlatform.restore()
+      dom.restore()
+    }
+  })
+
+  test('typing a non-navigation key does not arm the modality', async () => {
+    const dom = installFakeDom()
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      await renderTracking()
+
+      await act(async () => {
+        dom.fireKeyDown(createKeyDownEvent('a'))
+      })
+
+      expect(ctx.get(isKeyboardFocusAtom)).toBe(false)
     } finally {
       restorePlatform.restore()
       dom.restore()
@@ -70,7 +87,7 @@ describe('keyboard focus tracking', () => {
     }
   })
 
-  test('never attaches listeners outside web', async () => {
+  test('never attaches window listeners outside web', async () => {
     const dom = installFakeDom()
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
     try {

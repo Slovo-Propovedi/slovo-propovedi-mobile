@@ -154,6 +154,22 @@ describe('<PlaylistSearchOpenButton>', () => {
     expect(getContentStyle(container).opacity).toBe(0)
   })
 
+  test('stays invisible on a touch Android device while keyboard mode is disarmed', async () => {
+    isKeyboardFocusAtom(getSharedTestCtx(), false)
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    try {
+      const { container, getByLabelText } = await renderButton()
+
+      await act(async () => {
+        fireEvent(getByLabelText(OPEN_SEARCH_LABEL), 'focus')
+      })
+
+      expect(getContentStyle(container).opacity).toBe(0)
+    } finally {
+      restorePlatform.restore()
+    }
+  })
+
   test('shows the same focused pose on an Android D-pad platform', async () => {
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
     try {

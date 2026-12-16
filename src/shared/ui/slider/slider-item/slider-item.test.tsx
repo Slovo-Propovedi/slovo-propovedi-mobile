@@ -1,7 +1,8 @@
 import { fireEvent, screen, within } from '@testing-library/react-native'
 import { Platform, StyleSheet, Text } from 'react-native'
 import { APP_ICON_URI as IMAGE_PLACEHOLDER } from '../../../lib/app-icon'
-import { renderWithProviders } from '../../../mocks/renderWithProviders'
+import { isKeyboardFocusAtom } from '../../../lib/focus-visibility/isKeyboardFocus'
+import { getSharedTestCtx, renderWithProviders } from '../../../mocks/renderWithProviders'
 import { currentThemeAtom } from '../../theme/model'
 import { FONT_SIZES, RADIUSES } from '../../theme/themed'
 import { SLIDER_FOCUS_RING_TEST_ID } from '../slider-focus-ring'
@@ -60,8 +61,24 @@ const readCardTitleTextStyle = (title: string) =>
 const iconStub = <Text>icon</Text>
 
 describe('<SliderItem/>', () => {
+  beforeEach(() => {
+    isKeyboardFocusAtom(getSharedTestCtx(), true)
+  })
+
   afterEach(() => {
     jest.restoreAllMocks()
+  })
+
+  test('draws no ring on a touch device before keyboard navigation arms it', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android')
+    isKeyboardFocusAtom(getSharedTestCtx(), false)
+    await renderWithProviders(
+      <SliderItem title='Hello' testID={sliderItemTestId} artwork={propsStub.artwork} />,
+    )
+
+    await fireEvent(screen.getByRole('button'), 'focus')
+
+    expect(screen.queryByTestId(SLIDER_FOCUS_RING_TEST_ID)).toBeNull()
   })
 
   test('not return null or array, if artwork is valid', async () => {

@@ -1,6 +1,7 @@
 import { Platform } from 'react-native'
 import { ctx } from '../reatom-ctx'
-import { setKeyboardFocus } from './isKeyboardFocus'
+import { isWebNavigationKey } from './focusModality'
+import { armKeyboardFocus, disarmKeyboardFocus } from './isKeyboardFocus'
 
 const KEY_DOWN_EVENT = 'keydown'
 const POINTER_DOWN_EVENT = 'pointerdown'
@@ -11,8 +12,12 @@ const POINTER_DOWN_EVENT = 'pointerdown'
 let trackingConsumers = 0
 let attachedWindow: null | Window = null
 
-const handleKeyDown = () => setKeyboardFocus(ctx, true)
-const handlePointerDown = () => setKeyboardFocus(ctx, false)
+const handleKeyDown = (event: unknown) => {
+  if (!isWebNavigationKey(event)) return
+  armKeyboardFocus(ctx)
+}
+
+const handlePointerDown = () => disarmKeyboardFocus(ctx)
 
 const attachListeners = () => {
   // SSR: the hook effect never runs on the server, but the module must stay

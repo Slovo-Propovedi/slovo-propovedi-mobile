@@ -1,10 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { impactAsync } from 'expo-haptics'
 import { Platform, StyleSheet, Text } from 'react-native'
+import { isKeyboardFocusAtom } from '../../lib/focus-visibility/isKeyboardFocus'
 import * as hapticsModule from '../../lib/haptics'
 import { pressGestureGrant, pressGestureRelease, pressGestureTerminate } from '../../lib/testing'
 import { PRESS_HAPTIC_DELAY_MS } from '../../lib/usePressHaptic'
-import { renderWithProviders } from '../../mocks/renderWithProviders'
+import { getSharedTestCtx, renderWithProviders } from '../../mocks/renderWithProviders'
 import { FOCUS_RING_TEST_ID } from '../focus-ring/FocusRing'
 import { TouchableButton } from './TouchableButton'
 
@@ -317,8 +318,27 @@ describe('<TouchableButton>', () => {
   })
 
   describe('android keyboard focus ring', () => {
+    beforeEach(() => {
+      isKeyboardFocusAtom(getSharedTestCtx(), true)
+    })
+
     afterEach(() => {
       jest.restoreAllMocks()
+    })
+
+    test('draws no ring while the input modality is disarmed', async () => {
+      jest.replaceProperty(Platform, 'OS', 'android')
+      isKeyboardFocusAtom(getSharedTestCtx(), false)
+      await renderWithProviders(
+        <TouchableButton onPress={jest.fn()}>
+          <Text>tap</Text>
+        </TouchableButton>,
+      )
+      const button = screen.getByRole('button', { name: 'tap' })
+
+      await fireEvent(button, 'focus')
+
+      expect(screen.queryByTestId(FOCUS_RING_TEST_ID)).toBeNull()
     })
 
     test('mounts the ring as the last child while focused and drops it on blur', async () => {

@@ -1,8 +1,9 @@
 import { act, fireEvent } from '@testing-library/react-native'
 import { FlatList, Platform, StyleSheet, Text } from 'react-native'
 import { getListItemCardArtworkSize } from 'entities/list-item'
+import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
 import { createKeyDownEvent } from 'shared/lib/testing'
-import { renderWithProviders } from 'shared/mocks'
+import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
 import { FOCUS_RING_TEST_ID } from 'shared/ui/focus-ring/FocusRing'
 import { INDENTS } from 'shared/ui/theme'
 import { type PlaylistListItemData } from '../model'
@@ -289,6 +290,7 @@ describe('<PlaylistList>', () => {
     let scrollToIndexSpy: jest.SpyInstance
 
     beforeEach(() => {
+      isKeyboardFocusAtom(getSharedTestCtx(), true)
       restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
       scrollToIndexSpy = jest
         .spyOn(FlatList.prototype, 'scrollToIndex')

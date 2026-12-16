@@ -1,7 +1,7 @@
 import { useAction, useAtom } from '@reatom/npm-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Platform } from 'react-native'
-import { isKeyboardFocusAtom } from '../focus-visibility/isKeyboardFocus'
+import { useIsKeyboardFocus } from '../focus-visibility/useIsKeyboardFocus'
 import { markListFocusContainer } from './containerMarker'
 import { createListFocusModel } from './createListFocusModel'
 import { handleListFocusKeyDown } from './listFocusKeyDown'
@@ -23,7 +23,7 @@ export const useListFocusNavigation = ({
   const setElementCount = useAction(model.setElementCount)
   const [isEntered] = useAtom(model.enteredAtom)
   const [focusedIndex] = useAtom(model.focusedIndexAtom)
-  const [isKeyboardFocus] = useAtom(isKeyboardFocusAtom)
+  const isKeyboardFocus = useIsKeyboardFocus()
   const enter = useAction(model.enter)
   const exit = useAction(model.exit)
   const moveNext = useAction(model.moveNext)
@@ -79,10 +79,10 @@ export const useListFocusNavigation = ({
     const isRoved = isEntered ? focusedIndex === elementIndex : elementIndex === 0
 
     return {
-      // Pointer focus paints no highlight (web): the rove stays, but the tint
-      // marks keyboard/D-pad navigation only, like `:focus-visible`.
-      highlighted:
-        isEntered && focusedIndex === elementIndex && (isKeyboardFocus || Platform.OS !== 'web'),
+      // Focus indicators follow the input modality: the rove stays, but the
+      // tint marks keyboard/D-pad navigation only (always on TV, Tab-armed on
+      // web, hardware-key-armed on touch platforms), like `:focus-visible`.
+      highlighted: isEntered && focusedIndex === elementIndex && isKeyboardFocus,
       // Entry starts the rove on the element that actually gained focus: a
       // mouse click can land on any row, and Tab on the first one.
       onFocus: () => {

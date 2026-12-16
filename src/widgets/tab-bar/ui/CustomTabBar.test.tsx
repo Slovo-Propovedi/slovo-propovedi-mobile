@@ -9,6 +9,7 @@ import {
 } from 'widgets/search-island/@x/morphDrivers'
 import { tabIslandMorphDriver } from 'widgets/tab-bar/@x/morph'
 import { isSearchFieldFocusedAtom, isSearchOpenAtom } from 'features/sermon-search/@x/barMorph'
+import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
 import { advanceMorphFrames } from 'shared/mocks/morphFrames'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { showInfo } from 'shared/model/info-dialog'
@@ -1382,12 +1383,12 @@ describe('<CustomTabBar>', () => {
     const renderAndroidBar = async () => {
       jest.replaceProperty(Platform, 'OS', 'android')
       mockPathname = '/listen'
+      const ctx = createCtx()
+      isKeyboardFocusAtom(ctx, true)
 
       return renderWithProviders(
         <CustomTabBar state={createMockState(0)} {...createBarProps()} />,
-        {
-          ctx: createCtx(),
-        },
+        { ctx },
       )
     }
 

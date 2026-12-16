@@ -5,6 +5,7 @@ import { type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { type TestInstance } from 'test-renderer'
 import { type PlaylistData } from 'entities/playlist'
 import { type SermonData } from 'entities/sermon'
+import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
 import { useFocusTargetRegistration } from 'shared/lib/list-navigation'
 import { createKeyDownEvent } from 'shared/lib/testing'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
@@ -220,6 +221,7 @@ describe('<PlaylistInlineList>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     showPlaylistAtom(getSharedTestCtx(), true)
+    isKeyboardFocusAtom(getSharedTestCtx(), false)
   })
 
   afterEach(() => {
@@ -373,6 +375,9 @@ describe('<PlaylistInlineList>', () => {
 
   test('keeps the raw viewport off TV even when the header height is measured', async () => {
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    // Non-TV Android only draws rings after a hardware navigation key armed
+    // the modality; arm it like a connected keyboard would.
+    isKeyboardFocusAtom(getSharedTestCtx(), true)
 
     try {
       await renderWithProviders(<ListHarness playlist={PLAYLIST} headerBlockHeight={160} />)
@@ -387,6 +392,33 @@ describe('<PlaylistInlineList>', () => {
         screen.root?.queryAll(node => node.props.testID === FOCUS_RING_TEST_ID)[0]?.props.style,
       )
       expect(ring).toMatchObject({ height: 480, left: 4, top: 40, width: 400 })
+    } finally {
+      restorePlatform.restore()
+    }
+  })
+
+  test('draws no container ring on a touch device until a keyboard arm event', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    const ctx = getSharedTestCtx()
+
+    try {
+      await renderWithProviders(<ListHarness playlist={PLAYLIST} />)
+      const list = await fireListLayout({ height: 480, width: 400, x: 4, y: 40 })
+      const containerNode = findFocusContainer(list)
+
+      await act(async () => {
+        containerNode.props.onFocus?.()
+      })
+      expect(screen.root?.queryAll(node => node.props.testID === FOCUS_RING_TEST_ID)).toHaveLength(
+        0,
+      )
+
+      await act(async () => {
+        isKeyboardFocusAtom(ctx, true)
+      })
+      expect(screen.root?.queryAll(node => node.props.testID === FOCUS_RING_TEST_ID)).toHaveLength(
+        1,
+      )
     } finally {
       restorePlatform.restore()
     }
@@ -497,6 +529,7 @@ describe('<PlaylistInlineList> keyboard focus (web)', () => {
 
   beforeEach(() => {
     jest.clearAllMocks()
+    isKeyboardFocusAtom(getSharedTestCtx(), true)
     restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
     scrollToIndexSpy = jest
       .spyOn(FlatList.prototype, 'scrollToIndex')

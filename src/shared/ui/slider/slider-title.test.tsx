@@ -1,6 +1,7 @@
 import { act, fireEvent, screen } from '@testing-library/react-native'
 import { Platform, StyleSheet } from 'react-native'
-import { renderWithProviders } from '../../mocks/renderWithProviders'
+import { isKeyboardFocusAtom } from '../../lib/focus-visibility/isKeyboardFocus'
+import { getSharedTestCtx, renderWithProviders } from '../../mocks/renderWithProviders'
 import { currentThemeAtom } from '../theme/model'
 import { INDENTS, RADIUSES } from '../theme/themed'
 import { resetInitialTvSliderFocus } from './lib/initialSliderFocus'
@@ -16,8 +17,22 @@ const readButtonStyle = () =>
 const readTitleTextStyle = () => StyleSheet.flatten(screen.getByTestId('title').props.style)
 
 describe('<SliderTitle/>', () => {
+  beforeEach(() => {
+    isKeyboardFocusAtom(getSharedTestCtx(), true)
+  })
+
   afterEach(() => {
     jest.restoreAllMocks()
+  })
+
+  test('draws no ring on a touch device before keyboard navigation arms it', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android')
+    isKeyboardFocusAtom(getSharedTestCtx(), false)
+    await renderWithProviders(<SliderTitle title={TITLE} fontSize={24} />)
+
+    await fireEvent(screen.getByRole('button', { name: TITLE }), 'focus')
+
+    expect(screen.queryByTestId(SLIDER_FOCUS_RING_TEST_ID)).toBeNull()
   })
 
   test('hugs its content on web and keeps the title text on the rest line', async () => {

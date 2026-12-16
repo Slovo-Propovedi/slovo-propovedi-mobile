@@ -12,8 +12,9 @@ import {
 import { Gesture } from 'react-native-gesture-handler'
 import { type SharedValue } from 'react-native-reanimated'
 import { type TestInstance } from 'test-renderer'
+import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
 import { createKeyDownEvent, pressGestureGrant, pressGestureRelease } from 'shared/lib/testing'
-import { renderWithProviders } from 'shared/mocks'
+import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
 import { FOCUS_RING_TEST_ID } from 'shared/ui/focus-ring/FocusRing'
 import { INDENTS } from 'shared/ui/theme'
 import { usePlaylistRowFocus } from './playlistRowFocusContext'
@@ -324,6 +325,7 @@ describe('<PlaylistTrackList>', () => {
 
   test('keeps the raw viewport off TV even when a header block height is reported', async () => {
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    isKeyboardFocusAtom(getSharedTestCtx(), true)
     const { container, getByTestId } = await renderWithProviders(
       listElement({ headerBlockHeight: 180 }),
     )
@@ -383,6 +385,7 @@ describe('<PlaylistTrackList>', () => {
     let scrollToIndexSpy: jest.SpyInstance
 
     beforeEach(() => {
+      isKeyboardFocusAtom(getSharedTestCtx(), true)
       restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
       scrollToIndexSpy = jest
         .spyOn(FlatList.prototype, 'scrollToIndex')
@@ -501,6 +504,8 @@ describe('<PlaylistTrackList>', () => {
 
     beforeEach(() => {
       restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+      // Hardware OK arms keyboard modality before it enters the list.
+      isKeyboardFocusAtom(getSharedTestCtx(), true)
     })
 
     afterEach(() => {

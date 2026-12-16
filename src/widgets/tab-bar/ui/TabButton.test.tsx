@@ -1,8 +1,9 @@
 import { fireEvent, screen } from '@testing-library/react-native'
 import { Platform, StyleSheet } from 'react-native'
 import { type SharedValue } from 'react-native-reanimated'
+import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
 import { hapticLight } from 'shared/lib/haptics'
-import { renderWithProviders } from 'shared/mocks/renderWithProviders'
+import { getSharedTestCtx, renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { FOCUS_RING_TEST_ID } from 'shared/ui'
 import { TAB_BAR_ISLAND_HEIGHT } from 'shared/ui/layout'
 import { RADIUSES } from 'shared/ui/theme'
@@ -105,8 +106,23 @@ describe('<TabButton>', () => {
     expect(screen.getByRole('button', { name: /Слушать/ }).props.nextFocusDown).toBe(88)
   })
 
+  test('paints no tab focus ring on a touch device before keyboard navigation', async () => {
+    const restoreOS = jest.replaceProperty(Platform, 'OS', 'android')
+    isKeyboardFocusAtom(getSharedTestCtx(), false)
+    try {
+      await renderTabButton('listen')
+
+      await fireEvent(screen.getByRole('button', { name: /Слушать/ }), 'focus')
+
+      expect(screen.queryByTestId(FOCUS_RING_TEST_ID)).toBeNull()
+    } finally {
+      restoreOS.restore()
+    }
+  })
+
   test('paints a pill-shaped focus ring around the focused tab', async () => {
     const restoreOS = jest.replaceProperty(Platform, 'OS', 'android')
+    isKeyboardFocusAtom(getSharedTestCtx(), true)
     try {
       await renderTabButton('listen')
 

@@ -2,6 +2,7 @@ import { act, fireEvent, screen, within } from '@testing-library/react-native'
 import { type ComponentRef, createRef, type ReactElement } from 'react'
 import { Keyboard, Platform, StyleSheet, Text, type View } from 'react-native'
 import { isSearchFieldFocusedAtom, searchQueryAtom } from 'features/sermon-search/@x/barMorph'
+import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
 import { useFocusTarget } from 'shared/lib/list-navigation'
 import { createKeyDownEvent, installFakeDom } from 'shared/lib/testing'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
@@ -108,8 +109,25 @@ describe('<SearchPageField>', () => {
     isSearchFieldFocusedAtom(getSharedTestCtx(), false)
   })
 
+  test('draws no field focus ring on a touch device before keyboard navigation', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    isKeyboardFocusAtom(getSharedTestCtx(), false)
+    try {
+      await renderField()
+      const input = screen.getByPlaceholderText(SEARCH_PLACEHOLDER)
+
+      await act(async () => {
+        fireEvent(input, 'focus')
+      })
+      expect(screen.queryByTestId(FOCUS_RING_TEST_ID)).toBeNull()
+    } finally {
+      restorePlatform.restore()
+    }
+  })
+
   test('draws the focus ring around the fed field while the input holds focus on Android', async () => {
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    isKeyboardFocusAtom(getSharedTestCtx(), true)
     try {
       await renderField()
       const input = screen.getByPlaceholderText(SEARCH_PLACEHOLDER)

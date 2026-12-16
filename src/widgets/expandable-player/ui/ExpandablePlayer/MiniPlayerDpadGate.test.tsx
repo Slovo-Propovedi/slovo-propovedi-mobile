@@ -1,6 +1,7 @@
 import { createCtx, type Ctx } from '@reatom/framework'
 import { act, fireEvent, screen } from '@testing-library/react-native'
 import { Platform, StyleSheet } from 'react-native'
+import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
 import { type DpadFocusTarget } from 'shared/lib/tv'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { FOCUS_RING_TEST_ID } from 'shared/ui/focus-ring/FocusRing'
@@ -200,7 +201,7 @@ const fireTVEvent = async (event: TVRemoteEventLike) => {
   })
 }
 
-const renderPill = () =>
+const renderPill = (ctx: Ctx = createCtx()) =>
   renderWithProviders(
     <MiniPlayer
       isLight
@@ -218,7 +219,7 @@ const renderPill = () =>
       miniStyles={createMiniStyles(LightTheme)}
       onPlayPause={jest.fn().mockResolvedValue(undefined)}
     />,
-    { ctx: createCtx() },
+    { ctx },
   )
 
 const getHost = () => screen.getByRole('button', { name: TITLE_NAME_PATTERN })
@@ -382,7 +383,9 @@ describe('<MiniPlayer> D-pad gate', () => {
   })
 
   test('shows the host focus ring when native focus lands on the mini pill', async () => {
-    await renderPill()
+    const ctx = createCtx()
+    isKeyboardFocusAtom(ctx, true)
+    await renderPill(ctx)
 
     await act(async () => {
       fireEvent(getHost(), 'focus')

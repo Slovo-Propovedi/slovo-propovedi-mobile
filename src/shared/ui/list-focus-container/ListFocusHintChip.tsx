@@ -1,5 +1,6 @@
 import { useAtom } from '@reatom/npm-react'
 import { StyleSheet, Text, View } from 'react-native'
+import { useIsKeyboardFocus } from '../../lib/focus-visibility/useIsKeyboardFocus'
 import { type ListFocusModel } from '../../lib/list-navigation/createListFocusModel'
 import { isTVPlatform } from '../../lib/tv/isTVPlatform'
 import { useTheme } from '../theme/ThemeContext/useTheme'
@@ -38,11 +39,12 @@ export const ListFocusHintChip = ({
   topInset?: number
 }) => {
   const { currentTheme } = useTheme()
+  const isKeyboardFocus = useIsKeyboardFocus()
   const viewport = useListFocusViewport()
   const [isEntered] = useAtom(model.enteredAtom)
   const [isContainerFocused] = useAtom(model.containerFocusedAtom)
 
-  if (!isTVPlatform()) return null
+  if (!isTVPlatform() || !isKeyboardFocus) return null
   if (!isEntered && !isContainerFocused) return null
 
   const hint = isEntered ? EXIT_HINT : ENTER_HINT

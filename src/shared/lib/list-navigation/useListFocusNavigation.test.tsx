@@ -427,7 +427,7 @@ describe('useListFocusNavigation', () => {
     expect(ctx.get(result.current.model.containerFocusRequestAtom)).toBe(true)
   })
 
-  test('keeps the native highlight regardless of the pointer modality', async () => {
+  test('drops the native highlight while pointer modality disarms it', async () => {
     restorePlatform?.restore()
     const { ctx, result } = await renderNavigation()
 
@@ -436,6 +436,12 @@ describe('useListFocusNavigation', () => {
     })
     await act(async () => {
       result.current.getElementBindings(0).onFocus()
+    })
+
+    expect(result.current.getElementBindings(0).highlighted).toBe(false)
+
+    await act(async () => {
+      isKeyboardFocusAtom(ctx, true)
     })
 
     expect(result.current.getElementBindings(0).highlighted).toBe(true)

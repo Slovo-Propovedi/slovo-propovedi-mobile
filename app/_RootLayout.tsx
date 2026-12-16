@@ -21,7 +21,7 @@ import { useUpdateNotificationResponse } from 'features/update-notification'
 import { WebUpdateModal } from 'features/web-update'
 import { useFeatureFlagsRefetchOnForeground } from 'entities/feature-flags'
 import { useForegroundPlaybackReconcile, usePlaybackProgressSaver } from 'entities/player'
-import { useKeyboardFocusTracking } from 'shared/lib/focus-visibility'
+import { useFocusModalityRoot, useKeyboardFocusTracking } from 'shared/lib/focus-visibility'
 import { subscribeToNetwork } from 'shared/lib/network'
 import { checkForUpdateAction } from 'shared/model'
 import { SUB_SCREENS, useColdStartLinkRecovery } from 'shared/routing'
@@ -69,6 +69,7 @@ const RootLayout = () => {
   useHardwareBackCascade()
   useLaunchBarState()
   useAutoTours()
+  const focusModalityRootProps = useFocusModalityRoot()
 
   useEffect(() => {
     const timer = setTimeout(() => void checkForUpdate(), 0)
@@ -95,7 +96,7 @@ const RootLayout = () => {
   )
 
   return (
-    <View style={{ flex: 1 }}>
+    <View style={{ flex: 1 }} {...focusModalityRootProps}>
       <Stack
         screenOptions={{
           contentStyle: { backgroundColor: currentTheme.background },

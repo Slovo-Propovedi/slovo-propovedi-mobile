@@ -11,6 +11,7 @@ import { type ListFocusGate } from '../list-navigation/types'
  * @param params.focusedIndex - Current roved flat ordinal.
  * @param params.getElementRef - Stable ref callback of one flat stop.
  * @param params.isEntered - Whether the list is entered by D-pad focus.
+ * @param params.isKeyboardFocus - Whether the keyboard/D-pad modality is armed.
  * @param params.rowIndex - Zero-based row index in the list.
  * @param params.trackFocusedOrdinal - Records the natively focused ordinal.
  * @returns The row gate consumed by the row component.
@@ -22,6 +23,7 @@ export const createDpadRowFocus = ({
   focusRequest,
   getElementRef,
   isEntered,
+  isKeyboardFocus,
   rowIndex,
   trackFocusedOrdinal,
 }: {
@@ -31,6 +33,7 @@ export const createDpadRowFocus = ({
   focusRequest: null | number
   getElementRef: (elementIndex: number) => Ref<ViewInstance>
   isEntered: boolean
+  isKeyboardFocus: boolean
   rowIndex: number
   trackFocusedOrdinal: (elementIndex: number) => void
 }): ListFocusGate => {
@@ -41,7 +44,7 @@ export const createDpadRowFocus = ({
   const trackRowFocus = () => trackFocusedOrdinal(rowElementIndex)
   // Ends clamp onto themselves so an entered list traps focus inside its bounds.
   const gate: ListFocusGate = {
-    highlighted: isEntered && focusedIndex === rowElementIndex,
+    highlighted: isKeyboardFocus && isEntered && focusedIndex === rowElementIndex,
     menuRef: elementsPerRow === 2 ? getElementRef(menuElementIndex) : undefined,
     native: {
       focusable: isEntered,

@@ -1,6 +1,7 @@
 import { act } from '@testing-library/react-native'
 import { Platform, type ViewInstance } from 'react-native'
-import { renderHookWithProviders } from '../../mocks/renderWithProviders'
+import { getSharedTestCtx, renderHookWithProviders } from '../../mocks/renderWithProviders'
+import { isKeyboardFocusAtom } from '../focus-visibility/isKeyboardFocus'
 import { useFocusTargetRegistration } from '../list-navigation/focusTargets'
 import { type ListFocusGate } from '../list-navigation/types'
 import { createKeyDownEvent } from '../testing/createKeyEvent'
@@ -127,6 +128,7 @@ describe('useListFocusRows', () => {
 
   describe('on web', () => {
     beforeEach(() => {
+      isKeyboardFocusAtom(getSharedTestCtx(), true)
       restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
     })
 
@@ -364,6 +366,7 @@ describe('useListFocusRows', () => {
   describe('on an Android D-pad platform', () => {
     beforeEach(() => {
       mockIsDpadPlatform = true
+      isKeyboardFocusAtom(getSharedTestCtx(), true)
     })
 
     const enterList = async (
@@ -542,6 +545,20 @@ describe('useListFocusRows', () => {
         native: { hasTVPreferredFocus: false },
       })
       expect(result.current.getRowFocus(0)?.highlighted).toBe(false)
+    })
+
+    test('drops the row tint on touch without leaving the entered list', async () => {
+      const { ctx, result } = await renderRows({ enableDpadGate: true })
+      await enterList(result.current.containerProps.keyTarget)
+
+      await act(async () => {
+        isKeyboardFocusAtom(ctx, false)
+      })
+
+      expect(result.current.getRowFocus(0)).toMatchObject({
+        highlighted: false,
+        native: { focusable: true },
+      })
     })
 
     test('a natively focused menu stop becomes the roved element', async () => {
