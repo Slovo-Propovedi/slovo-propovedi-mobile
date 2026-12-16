@@ -788,7 +788,10 @@ describe('<SearchBar> voice input availability', () => {
       await flushAnimationFrame()
       const mic = getByLabelText(MIC_LABEL)
 
-      expect(mic).toBeDisabled()
+      // Android maps accessibilityState.disabled to native setEnabled(false),
+      // which drops the mic out of the D-pad focus chain; the unavailable state
+      // is carried by the muted glyph and the info dialog instead.
+      expect(mic).not.toBeDisabled()
 
       await fireEvent.press(mic)
 
