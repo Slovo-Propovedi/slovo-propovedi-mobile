@@ -76,6 +76,7 @@ const listElement = ({
   contentPull = 0,
   data = DATA,
   emptyMessageColor,
+  headerBlockHeight,
   headerElement = <Text>Заголовок</Text>,
   onContainerFocus,
   renderItem = renderRow,
@@ -84,6 +85,7 @@ const listElement = ({
   contentPull?: number
   data?: TracksListData
   emptyMessageColor?: string
+  headerBlockHeight?: number
   headerElement?: ReactElement
   onContainerFocus?: () => void
   renderItem?: ListRenderItem<TracksListData[number]>
@@ -100,6 +102,7 @@ const listElement = ({
     headerElement={headerElement}
     contentPull={shared(contentPull)}
     onContainerFocus={onContainerFocus}
+    headerBlockHeight={headerBlockHeight}
     emptyMessageColor={emptyMessageColor}
   />
 )
@@ -285,6 +288,62 @@ describe('<PlaylistTrackList>', () => {
       expect(findChipLayer()).toMatchObject({ left: 4, top: chipTop, width: 500 })
     } finally {
       restoreIsTV.mockRestore()
+      restorePlatform.restore()
+    }
+  })
+
+  test('trims the measured title and description block from the tv focus viewport', async () => {
+    const restoreIsTV = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true)
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+
+    try {
+      const { container, getByTestId } = await renderWithProviders(
+        listElement({ headerBlockHeight: 180 }),
+      )
+      const list = getByTestId(LIST_TEST_ID)
+
+      await act(async () => {
+        list.props.onLayout({
+          nativeEvent: { layout: { height: 500, width: 500, x: 8, y: 90 } },
+        })
+      })
+      const containerNode = findFocusContainer(list)
+      await act(async () => {
+        containerNode.props.onFocus?.()
+      })
+
+      const ring = StyleSheet.flatten(
+        container.queryAll(node => node.props.testID === FOCUS_RING_TEST_ID)[0].props.style,
+      )
+      expect(ring).toMatchObject({ height: 320, left: 8, top: 270, width: 500 })
+    } finally {
+      restoreIsTV.mockRestore()
+      restorePlatform.restore()
+    }
+  })
+
+  test('keeps the raw viewport off TV even when a header block height is reported', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    const { container, getByTestId } = await renderWithProviders(
+      listElement({ headerBlockHeight: 180 }),
+    )
+    const list = getByTestId(LIST_TEST_ID)
+
+    try {
+      await act(async () => {
+        list.props.onLayout({
+          nativeEvent: { layout: { height: 500, width: 500, x: 8, y: 90 } },
+        })
+      })
+      await act(async () => {
+        findFocusContainer(list).props.onFocus?.()
+      })
+
+      const ring = StyleSheet.flatten(
+        container.queryAll(node => node.props.testID === FOCUS_RING_TEST_ID)[0].props.style,
+      )
+      expect(ring).toMatchObject({ height: 500, left: 8, top: 90, width: 500 })
+    } finally {
       restorePlatform.restore()
     }
   })

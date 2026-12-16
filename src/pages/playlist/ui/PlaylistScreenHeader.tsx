@@ -27,6 +27,7 @@ import { PlaylistPullBlock } from './PlaylistPullBlock'
  * @param props.imageWidth - Original cover width; decodes the placeholder at the source aspect.
  * @param props.isPlayAllDisabled - Whether there is no playable target.
  * @param props.onActionFocus - Reports a focused hero action for chrome scroll.
+ * @param props.onInfoBlockLayout - Reports the title+description block height for the TV focus viewport trim.
  * @param props.onLayout - Measures the whole header for scroll-to-list.
  * @param props.onPressPlayAll - Starts the smart play-all target.
  * @param props.onScrollToList - Scrolls the list past this header.
@@ -48,6 +49,7 @@ export const PlaylistScreenHeader = ({
   imageWidth,
   isPlayAllDisabled,
   onActionFocus,
+  onInfoBlockLayout,
   onLayout,
   onPressPlayAll,
   onScrollToList,
@@ -71,6 +73,7 @@ export const PlaylistScreenHeader = ({
   imageWidth?: null | number
   isPlayAllDisabled: boolean
   onActionFocus?: (event: FocusEvent) => void
+  onInfoBlockLayout?: (event: LayoutChangeEvent) => void
   onLayout: (event: LayoutChangeEvent) => void
   onPressPlayAll: () => void
   onScrollToList: () => void
@@ -94,6 +97,7 @@ export const PlaylistScreenHeader = ({
       imageHeight={imageHeight}
       description={description}
       reserveHeight={reserveHeight}
+      onInfoBlockLayout={onInfoBlockLayout}
       headerImageHeight={headerImageHeight}
       controls={
         <PlaylistHeroControls

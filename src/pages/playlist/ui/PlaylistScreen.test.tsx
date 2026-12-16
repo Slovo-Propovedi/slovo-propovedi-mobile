@@ -776,10 +776,16 @@ describe('<PlaylistScreen>', () => {
       const { getByLabelText, getByText } = await renderScreen(ctx)
 
       // Layout does not bubble, so fire it on the header wrapper itself: walk up
-      // from the title to the first ancestor that measures its height.
+      // from the title to the first ancestor that measures its height (the
+      // nested info-block measurement is not the scroll-to-list owner).
       const title = getByText(PLAYLIST_TITLE)
       let header = title.parent
-      while (header && typeof header.props.onLayout !== 'function') header = header.parent
+      while (
+        header &&
+        (typeof header.props.onLayout !== 'function' ||
+          header.props.testID === 'playlist-info-block')
+      )
+        header = header.parent
       if (!header) throw new Error('the measured header wrapper was not found')
 
       await fireEvent(header, 'layout', { nativeEvent: { layout: { height: 640 } } })

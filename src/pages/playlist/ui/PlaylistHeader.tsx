@@ -1,5 +1,5 @@
 import { type ReactElement } from 'react'
-import { Text, View } from 'react-native'
+import { type LayoutChangeEvent, Text, View } from 'react-native'
 import { type ArtworkPaletteResult } from '../lib/useArtworkPalette'
 import { createHeaderStyles } from './headerStyles'
 import { PlaylistDescription } from './PlaylistDescription'
@@ -19,6 +19,7 @@ import { PlaylistHeroCover } from './PlaylistHeroCover'
  * @param props.headerImageHeight - Capped visible hero cover height.
  * @param props.imageHeight - Original cover height; decodes the placeholder at the source aspect.
  * @param props.imageWidth - Original cover width; decodes the placeholder at the source aspect.
+ * @param props.onInfoBlockLayout - Reports the title+description block height for the TV focus viewport trim.
  * @param props.palette - Resolved artwork palette.
  * @param props.reserveHeight - Cropped top reserve that fills the pull gap.
  * @param props.title - Playlist title.
@@ -31,6 +32,7 @@ export const PlaylistHeader = ({
   headerImageHeight,
   imageHeight,
   imageWidth,
+  onInfoBlockLayout,
   palette,
   reserveHeight,
   title,
@@ -45,6 +47,8 @@ export const PlaylistHeader = ({
   imageHeight?: null | number
   /** Original cover width; decodes the placeholder at the source aspect. */
   imageWidth?: null | number
+  /** Reports the title+description block height for the TV focus viewport trim. */
+  onInfoBlockLayout?: (event: LayoutChangeEvent) => void
   palette: ArtworkPaletteResult
   reserveHeight: number
   title: string
@@ -62,13 +66,15 @@ export const PlaylistHeader = ({
         reserveHeight={reserveHeight}
         bottomColor={palette.bottomColor}
       />
-      <View style={headerStyles.titleZone}>
-        <Text style={headerStyles.title}>{title}</Text>
-        {controls}
-      </View>
-      <View style={headerStyles.solidZone}>
-        {description ? <PlaylistDescription palette={palette} text={description} /> : null}
-        <View style={headerStyles.divider} />
+      <View onLayout={onInfoBlockLayout} testID='playlist-info-block'>
+        <View style={headerStyles.titleZone}>
+          <Text style={headerStyles.title}>{title}</Text>
+          {controls}
+        </View>
+        <View style={headerStyles.solidZone}>
+          {description ? <PlaylistDescription palette={palette} text={description} /> : null}
+          <View style={headerStyles.divider} />
+        </View>
       </View>
     </View>
   )

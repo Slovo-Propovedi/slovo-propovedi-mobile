@@ -11,6 +11,8 @@ export interface PlaylistTrackListProps {
   emptyMessage?: string
   /** Palette color for the empty message; defaults to the theme text. */
   emptyMessageColor?: ColorValue
+  /** Measured title+description block above the rows; trims the TV focus viewport. */
+  headerBlockHeight?: number
   headerElement: ReactElement
   /** Called when the unentered list container gains D-pad focus. */
   onContainerFocus?: () => void

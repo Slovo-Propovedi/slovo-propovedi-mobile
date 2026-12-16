@@ -27,6 +27,7 @@ export const PlaylistTrackList = forwardRef<
       data,
       emptyMessage = DEFAULT_EMPTY_MESSAGE,
       emptyMessageColor,
+      headerBlockHeight,
       headerElement,
       onContainerFocus,
       onScroll,
@@ -63,6 +64,7 @@ export const PlaylistTrackList = forwardRef<
       listViewport,
     } = usePlaylistTrackListFocus({
       dataLength: data.length,
+      headerBlockHeight,
       listRef,
       onContainerFocus,
     })

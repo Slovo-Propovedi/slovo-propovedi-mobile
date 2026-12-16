@@ -1,5 +1,6 @@
 import { StatusBar } from 'expo-status-bar'
-import { View } from 'react-native'
+import { useState } from 'react'
+import { type LayoutChangeEvent, View } from 'react-native'
 import { SLIDER_REST_INSET } from 'shared/ui'
 import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { PlaylistBackground } from './PlaylistBackground'
@@ -58,54 +59,64 @@ export const PlaylistScreenContent = ({
   statusBarStyle,
   theme,
   title,
-}: PlaylistScreenContentProps) => (
-  <InsetSyncView edges={INSET_SYNC_LATERAL_EDGES} backgroundColor={palette.bottomColor}>
-    <View style={screenStyles.page}>
-      <PlaylistBackground backgroundColor={palette.bottomColor} />
-      <StatusBar style={statusBarStyle} />
-      <PlaylistTrackList
-        ref={listRef}
-        style={listStyle}
-        renderItem={renderItem}
-        data={search.tracksListData}
-        onScroll={search.scrollHandler}
-        pullGesture={search.pullGesture}
-        contentPull={search.contentPull}
-        emptyMessage={search.emptyMessage}
-        onContainerFocus={onContainerFocus}
-        reserveHeight={search.reserveHeight}
-        separatorRightInset={SLIDER_REST_INSET}
-        separatorColor={palette.colors.separator}
-        emptyMessageColor={palette.colors.textMuted}
-        headerElement={
-          <>
-            {search.searchItem}
-            <PlaylistScreenHeader
-              theme={theme}
-              title={title}
-              artwork={artwork}
-              palette={palette}
-              blurhash={blurhash}
-              playlistTitle={title}
-              imageWidth={imageWidth}
-              imageHeight={imageHeight}
-              cacheStatus={cacheStatus}
-              description={description}
-              onLayout={onHeaderLayout}
-              onActionFocus={onActionFocus}
-              onPressPlayAll={onPressPlayAll}
-              onScrollToList={onScrollToList}
-              contentPull={search.contentPull}
-              tracksData={search.allTracksData}
-              reserveHeight={search.reserveHeight}
-              isPlayAllDisabled={isPlayAllDisabled}
-              headerImageHeight={search.headerImageHeight}
-            />
-          </>
-        }
-      />
-      {modal}
-      {dialog}
-    </View>
-  </InsetSyncView>
-)
+}: PlaylistScreenContentProps) => {
+  const [headerBlockHeight, setHeaderBlockHeight] = useState(0)
+  const handleInfoBlockLayout = (event: LayoutChangeEvent) => {
+    const { height } = event.nativeEvent.layout
+    if (Number.isFinite(height)) setHeaderBlockHeight(height)
+  }
+
+  return (
+    <InsetSyncView edges={INSET_SYNC_LATERAL_EDGES} backgroundColor={palette.bottomColor}>
+      <View style={screenStyles.page}>
+        <PlaylistBackground backgroundColor={palette.bottomColor} />
+        <StatusBar style={statusBarStyle} />
+        <PlaylistTrackList
+          ref={listRef}
+          style={listStyle}
+          renderItem={renderItem}
+          data={search.tracksListData}
+          onScroll={search.scrollHandler}
+          pullGesture={search.pullGesture}
+          contentPull={search.contentPull}
+          emptyMessage={search.emptyMessage}
+          onContainerFocus={onContainerFocus}
+          reserveHeight={search.reserveHeight}
+          headerBlockHeight={headerBlockHeight}
+          separatorRightInset={SLIDER_REST_INSET}
+          separatorColor={palette.colors.separator}
+          emptyMessageColor={palette.colors.textMuted}
+          headerElement={
+            <>
+              {search.searchItem}
+              <PlaylistScreenHeader
+                theme={theme}
+                title={title}
+                artwork={artwork}
+                palette={palette}
+                blurhash={blurhash}
+                playlistTitle={title}
+                imageWidth={imageWidth}
+                imageHeight={imageHeight}
+                cacheStatus={cacheStatus}
+                description={description}
+                onLayout={onHeaderLayout}
+                onActionFocus={onActionFocus}
+                onPressPlayAll={onPressPlayAll}
+                onScrollToList={onScrollToList}
+                contentPull={search.contentPull}
+                tracksData={search.allTracksData}
+                reserveHeight={search.reserveHeight}
+                isPlayAllDisabled={isPlayAllDisabled}
+                onInfoBlockLayout={handleInfoBlockLayout}
+                headerImageHeight={search.headerImageHeight}
+              />
+            </>
+          }
+        />
+        {modal}
+        {dialog}
+      </View>
+    </InsetSyncView>
+  )
+}

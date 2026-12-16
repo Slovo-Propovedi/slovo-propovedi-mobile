@@ -3,6 +3,7 @@ import { type RefObject } from 'react'
 import { type FlatList } from 'react-native'
 import { useListFocusRows, useListScrollEnabled } from 'shared/lib/list-focus-rows'
 import { useDpadListFocusBack, useExitListOnBlur } from 'shared/lib/list-navigation'
+import { isTVPlatform } from 'shared/lib/tv'
 import { useListFocusViewportMeasurement } from 'shared/ui'
 import { type TracksListData } from './usePlaylistNavigationOptions'
 
@@ -13,10 +14,12 @@ const ROVING_STOPS_PER_ROW = 2
 // measured list viewport the container ring and hint chip anchor to.
 export const usePlaylistTrackListFocus = ({
   dataLength,
+  headerBlockHeight = 0,
   listRef,
   onContainerFocus,
 }: {
   dataLength: number
+  headerBlockHeight?: number
   listRef: RefObject<FlatList<TracksListData[number]> | null>
   onContainerFocus?: () => void
 }) => {
@@ -33,7 +36,13 @@ export const usePlaylistTrackListFocus = ({
   useDpadListFocusBack(listFocusModel)
   useExitListOnBlur(listFocusModel, isFocused)
   const listScrollEnabled = useListScrollEnabled(listFocusModel)
-  const { onLayout: handleListLayout, viewport: listViewport } = useListFocusViewportMeasurement()
+  // On TV the list scrolls its hero header off on focus, so the residual
+  // title+description block above the rows is measured by the header itself
+  // and trimmed from the viewport; other platforms keep the raw viewport.
+  const topInset =
+    isTVPlatform() && Number.isFinite(headerBlockHeight) ? Math.max(headerBlockHeight, 0) : 0
+  const { onLayout: handleListLayout, viewport: listViewport } =
+    useListFocusViewportMeasurement(topInset)
 
   return {
     containerProps,
