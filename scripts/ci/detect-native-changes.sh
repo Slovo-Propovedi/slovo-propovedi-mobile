@@ -34,7 +34,10 @@
 #   - package.json is dropped entirely: a dependency change always moves
 #     yarn.lock, and a version-only bump is not native;
 #   - build.gradle / *.pbxproj are excluded from the name-only list and
-#     inspected below — only added/removed lines beyond version metadata count.
+#     inspected below — only added/removed lines beyond version metadata count;
+#   - plugins test files (plugins/**/*.test.*) are excluded from the name-only
+#     list: prebuild evaluates plugin SOURCE modules, never their tests, so
+#     editing a plugin test cannot change the native build output.
 # Any other file under android/, ios/, plugins/, modules/, patches/ counts by
 # name alone (new native module, manifest, plugin, ...). patches/ holds native
 # Kotlin/Swift that patch-package applies into node_modules at build time and
@@ -100,7 +103,8 @@ fi
 NAME_CHANGED=$(git diff --name-only "$DIFF_BASE" -- \
   android ios plugins modules patches yarn.lock app.config.ts ota.config.ts \
   ':(exclude)android/app/build.gradle' \
-  ':(exclude,glob)ios/**/*.pbxproj' || true)
+  ':(exclude,glob)ios/**/*.pbxproj' \
+  ':(exclude,glob)plugins/**/*.test.*' || true)
 
 # Drop diff headers/hunks (---/+++/@@/index) and +/- lines that are pure
 # version metadata; whatever is left is real native churn. The trailing
