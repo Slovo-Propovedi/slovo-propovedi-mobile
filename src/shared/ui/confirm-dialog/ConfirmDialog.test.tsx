@@ -7,7 +7,6 @@ import { renderWithProviders } from '../../mocks/renderWithProviders'
 import { DarkTheme, LightTheme } from '../theme/constants'
 import { themeModeAtom } from '../theme/model'
 import { ConfirmDialog } from './ConfirmDialog'
-import { DIALOG_WIDE_MAX_WIDTH } from './styles'
 
 jest.mock('../../lib/tv/requestNativeFocus', () => ({
   requestNativeFocus: jest.fn(),
@@ -328,7 +327,7 @@ describe('<ConfirmDialog> width and body scroll contract', () => {
     return StyleSheet.flatten(dialog?.props.style)
   }
 
-  test('lets the dialog grow with available width on TV instead of the fixed column', async () => {
+  test('keeps the 600 max width column on TV like every other platform', async () => {
     isTvSpy.mockReturnValue(true)
     jest.replaceProperty(Platform, 'OS', 'android')
     await renderWithProviders(<ConfirmDialog {...defaultProps} />)
@@ -336,8 +335,7 @@ describe('<ConfirmDialog> width and body scroll contract', () => {
     const style = flattenDialogStyle()
 
     expect(style.width).toBe('100%')
-    expect(style.maxWidth).toBe(DIALOG_WIDE_MAX_WIDTH)
-    expect(style.maxWidth).not.toBe(DESKTOP_COLUMN_WIDTH)
+    expect(style.maxWidth).toBe(DESKTOP_COLUMN_WIDTH)
   })
 
   test('keeps the fixed dialog column off TV', async () => {
@@ -347,6 +345,48 @@ describe('<ConfirmDialog> width and body scroll contract', () => {
 
     expect(style.width).toBe('100%')
     expect(style.maxWidth).toBe(DESKTOP_COLUMN_WIDTH)
+  })
+
+  test('sizes the dialog to its content height on TV instead of a fixed height box', async () => {
+    isTvSpy.mockReturnValue(true)
+    jest.replaceProperty(Platform, 'OS', 'android')
+    await renderWithProviders(<ConfirmDialog {...defaultProps} />)
+
+    const style = flattenDialogStyle()
+    const guide = requireFocusGuide()
+    const guideStyle = StyleSheet.flatten(guide.props.style)
+
+    expect(style.height).toBeUndefined()
+    expect(style.flex).toBeUndefined()
+    expect(style.flexGrow).toBeUndefined()
+    expect(style.maxHeight).toBe('85%')
+    // The focus scope fills the backdrop so the dialog's percentage cap
+    // resolves against the viewport instead of an auto-height wrapper.
+    expect(guideStyle.flex).toBe(1)
+    expect(guideStyle.width).toBe('100%')
+  })
+
+  test('does not let the message body grow the dialog past its content height', async () => {
+    await renderWithProviders(<ConfirmDialog {...defaultProps} />)
+
+    const scrollView = findScrollView()
+    const style = StyleSheet.flatten(scrollView?.props.style)
+
+    expect(style.flexGrow).toBe(0)
+    expect(style.flexShrink).toBe(1)
+  })
+
+  test('keeps the body non-scrolling when the content fits a tall viewport', async () => {
+    await renderWithProviders(<ConfirmDialog {...defaultProps} />)
+
+    const scrollView = findScrollView()
+    await fireEvent(scrollView as never, 'layout', {
+      nativeEvent: { layout: { height: 640, width: 320 } },
+    })
+    await fireEvent(scrollView as never, 'contentSizeChange', 320, 300)
+
+    expect(scrollView?.props.scrollEnabled).toBe(false)
+    expect(scrollView?.props.showsVerticalScrollIndicator).toBe(false)
   })
 
   test('does not scroll or focus the body when the message fits', async () => {

@@ -9,11 +9,10 @@ import {
   type ViewInstance,
 } from 'react-native'
 import { useEscapeKey } from '../../lib/escape-key/useEscapeKey'
-import { isTVPlatform } from '../../lib/tv/isTVPlatform'
 import { useTheme } from '../theme/ThemeContext/useTheme'
 import { TvModalFocusScope } from '../tv-modal-focus/TvModalFocusScope'
 import { ConfirmDialogButton } from './ConfirmDialogButton'
-import { getDialogWidthStyle, styles } from './styles'
+import { styles } from './styles'
 import { useDialogBodyOverflow } from './useDialogBodyOverflow'
 
 export const ConfirmDialog = ({
@@ -52,7 +51,6 @@ export const ConfirmDialog = ({
   const resolvedConfirmColor = confirmColor ?? currentTheme.primary
   const confirmButtonRef = useRef<null | ViewInstance>(null)
   const body = useDialogBodyOverflow()
-  const isTV = isTVPlatform()
 
   useEscapeKey({
     enabled: Platform.OS === 'web' && visible,
@@ -70,13 +68,7 @@ export const ConfirmDialog = ({
     >
       <View style={styles.backdrop}>
         <TvModalFocusScope style={styles.focusScope} initialFocusRef={confirmButtonRef}>
-          <View
-            style={[
-              styles.dialog,
-              getDialogWidthStyle(isTV),
-              { backgroundColor: currentTheme.surface },
-            ]}
-          >
+          <View style={[styles.dialog, { backgroundColor: currentTheme.surface }]}>
             {icon && <View style={styles.iconContainer}>{icon}</View>}
             <Text style={[styles.title, { color: currentTheme.text }]}>{title}</Text>
             <ScrollView
