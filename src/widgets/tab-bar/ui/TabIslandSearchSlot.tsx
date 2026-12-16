@@ -82,7 +82,6 @@ export const TabIslandSearchSlot = ({
             onPress={openSearch}
             collapseProgress={progress}
             isWideLayout={isWideLayout}
-            routeKey={SEARCH_ROUTE_NAME}
             capsuleMotion={capsuleMotion}
             routeName={SEARCH_ROUTE_NAME}
             accessibilityLabel={SEARCH_LABEL}

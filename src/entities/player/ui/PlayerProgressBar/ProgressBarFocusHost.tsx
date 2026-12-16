@@ -74,7 +74,7 @@ export const ProgressBarFocusHost = ({
 
   if (!isAndroid) return bar
 
-  // Android TV keeps the D-pad on the bar: horizontal focus search inside the
+  // On Android the bar keeps the D-pad: horizontal focus search inside the
   // guide finds only the bar itself, so arrows seek instead of moving focus.
   return (
     <TVFocusGuideView trapFocusLeft trapFocusRight style={containerStyle}>

@@ -31,7 +31,6 @@ export const TabButton = ({
   isWideLayout = false,
   oneLineProgress,
   onPress,
-  routeKey,
   routeName,
 }: {
   /** Explicit control name; otherwise it is derived from the icon + label. */
@@ -53,7 +52,6 @@ export const TabButton = ({
   // state, including the 60 search-open circle on a collapsed shape.
   oneLineProgress: SharedValue<number>
   onPress: () => void
-  routeKey: string
   routeName: string
 }) => {
   const { currentTheme } = useTheme()
@@ -87,7 +85,6 @@ export const TabButton = ({
 
   return (
     <TouchableButton
-      key={routeKey}
       onPress={onPress}
       focusRingDisabled
       style={buttonStyle}

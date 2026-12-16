@@ -20,7 +20,6 @@ export const TabBarTab = ({
   oneLineProgress,
   onPress,
   progress,
-  routeKey,
   routeName,
 }: {
   /** Traveling capsule geometry for this slot's label/icon reaction. */
@@ -38,7 +37,6 @@ export const TabBarTab = ({
   oneLineProgress: SharedValue<number>
   onPress: () => void
   progress: SharedValue<number>
-  routeKey: string
   routeName: string
 }) => (
   <TabSlot
@@ -54,7 +52,6 @@ export const TabBarTab = ({
     <OnboardingTarget id={`tab.${routeName}`} style={styles.tabButton}>
       <TabButton
         onPress={onPress}
-        routeKey={routeKey}
         routeName={routeName}
         isDisabled={isDisabled}
         isActive={isHighlighted}

@@ -1,6 +1,7 @@
 import { type ComponentRef, forwardRef, useState } from 'react'
 import { Platform, TouchableOpacity, type TouchableOpacityProps } from 'react-native'
 import { hapticLight } from '../../lib/haptics'
+import { isTVPlatform } from '../../lib/tv'
 import { usePressHaptic } from '../../lib/usePressHaptic'
 import { FocusRing } from '../focus-ring/FocusRing'
 import { getFocusRingRadius } from '../focus-ring/focusRing.lib'
@@ -57,7 +58,7 @@ export const TouchableButton = forwardRef<
     // moves it), so no modality gate is needed — web and iOS keep their visuals.
     const focusRingEnabled = Platform.OS === 'android' && !focusRingDisabled && !disabled
     const [isFocused, setIsFocused] = useState(false)
-    const resolvedActiveOpacity = resolveTouchableActiveOpacity(Platform.isTV, activeOpacity)
+    const resolvedActiveOpacity = resolveTouchableActiveOpacity(isTVPlatform(), activeOpacity)
 
     return (
       <TouchableOpacity

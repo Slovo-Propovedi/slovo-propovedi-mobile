@@ -64,7 +64,6 @@ export const TabIslandContent = ({
           <TabBarTab
             key={route.key}
             progress={progress}
-            routeKey={route.key}
             isWideLayout={isWide}
             routeName={route.name}
             isActiveSlot={isActiveSlot}

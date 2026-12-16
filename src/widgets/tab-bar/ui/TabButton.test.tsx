@@ -81,7 +81,6 @@ const renderTabButton = async (
     <TabButton
       onPress={noop}
       isActive={isActive}
-      routeKey={routeName}
       routeName={routeName}
       isSearchSlot={isSearchSlot}
       isWideLayout={isWideLayout}
@@ -276,7 +275,6 @@ describe('<TabButton>', () => {
         isDisabled
         onPress={noop}
         isActive={false}
-        routeKey='listen'
         routeName='listen'
         oneLineProgress={progressValue(0)}
       />,
