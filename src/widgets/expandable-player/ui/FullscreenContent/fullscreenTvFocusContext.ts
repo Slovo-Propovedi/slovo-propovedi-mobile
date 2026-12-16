@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react'
 
-export type FullscreenFocusClaimMode = 'none' | 'tv'
+type FullscreenFocusClaimMode = 'none' | 'tv'
 
 interface FullscreenTvFocusState {
   /** One-shot initial focus claim of the fullscreen player on TV. */
