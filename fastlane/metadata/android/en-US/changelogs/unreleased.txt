@@ -1,10 +1,9 @@
 TV: list ring, trap, exit hint
 TV: menu, tab bar focus
-TV: pill host, header focus
+TV: pill host, Down; header focus
 TV: list ring skips header
 TV: hero scrolls into view
 TV: rings inside controls
-TV: pill host stays on Down
 Web: TV focus crash fixed
 TV: search fields/rings/list
 TV: playlist ring trims header
