@@ -21,7 +21,7 @@ const readHostTag = (event: FocusEvent): null | number => {
   if (typeof target !== 'object' || target === null) return null
   if (!('_nativeTag' in target)) return null
 
-  const tag: unknown = (target as { _nativeTag?: unknown })._nativeTag
+  const tag = target._nativeTag
 
   return typeof tag === 'number' ? tag : null
 }
