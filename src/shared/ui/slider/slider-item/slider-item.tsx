@@ -20,6 +20,7 @@ export const SliderItem = ({
   cardWidth,
   description,
   descriptionBackgroundStyle,
+  focusGate,
   imageHeight,
   imageWidth,
   isDescriptionTitleOnSlideLarge,
@@ -92,10 +93,16 @@ export const SliderItem = ({
       focusRingDisabled
       tabIndex={tabIndex}
       activeOpacity={0.8}
-      onBlur={focusRing.onBlur}
       onLongPress={onLongPress}
-      onFocus={focusRing.onFocus}
       style={Platform.OS === 'web' ? webSliderItemPressableStyle : undefined}
+      onBlur={() => {
+        focusRing.onBlur()
+        focusGate?.onBlur()
+      }}
+      onFocus={() => {
+        if (focusGate) focusGate.onFocus(focusRing.onFocus)
+        else focusRing.onFocus()
+      }}
     >
       {Platform.OS === 'android' ? (
         <View style={androidSliderItemBoundsStyle}>

@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { FlatList, type GestureResponderEvent, Platform } from 'react-native'
 import { buildSliderColumns } from './lib/buildSliderColumns'
 import { type SliderFocusHandleRef } from './lib/sliderFocus.types'
+import { useSliderDpadEntryFocus } from './lib/useSliderDpadEntryFocus'
 import { useSliderLayoutViewport } from './lib/useSliderLayoutViewport'
 import { useSliderScroll } from './lib/useSliderScroll'
 import { useSliderScrollLayout } from './lib/useSliderScrollLayout'
@@ -69,8 +70,10 @@ export const SliderFlatList = <D extends object>({
     viewportWidth,
   })
   const focus = { columnCount, focusHandleRef, itemCount: items.length, rows }
+  const entryFocus = useSliderDpadEntryFocus(items.length)
   const { getItemRef, isNativeFocusScrollDisabled, onFocusColumn, onScroll, scrollRef } =
     useSliderScroll(snapOffsets, maxTravelPx, focus, getColumnScrollTarget)
+  const scrollHandler = onScroll ?? entryFocus?.handleScroll
 
   // The last column has no trailing gap, so its width differs from the stride.
   const getColumnWidth = (index: number) => (index === columnCount - 1 ? cardWidth : stride)
@@ -95,7 +98,7 @@ export const SliderFlatList = <D extends object>({
       keyExtractor={(_, index) => String(index)}
       initialNumToRender={Math.ceil(layoutViewport / stride) + 1}
       contentContainerStyle={{ paddingHorizontal: SLIDER_REST_INSET }}
-      {...(onScroll === undefined ? {} : { onScroll, scrollEventThrottle: 16 })}
+      {...(scrollHandler === undefined ? {} : { onScroll: scrollHandler, scrollEventThrottle: 16 })}
       getItemLayout={(_, index) => ({
         index,
         length: getColumnWidth(index),
@@ -108,6 +111,7 @@ export const SliderFlatList = <D extends object>({
           itemsSize={itemsSize}
           transform={transform}
           cardWidth={cardWidth}
+          entryFocus={entryFocus}
           onPressItem={onPressItem}
           borderRadius={borderRadius}
           onFocusColumn={onFocusColumn}

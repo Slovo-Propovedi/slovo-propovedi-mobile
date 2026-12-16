@@ -114,4 +114,36 @@ describe('<SliderColumn/> D-pad focus scroll', () => {
 
     expect(receivedFocus.every(onSlideFocus => onSlideFocus === undefined)).toBe(true)
   })
+
+  test('binds each slide focus gate to its global ordinal', async () => {
+    const handleFocus = jest.fn()
+    const handleBlur = jest.fn()
+    const getEntryRef = jest.fn<() => void, [number]>(() => jest.fn())
+    const entryFocus = { getEntryRef, handleBlur, handleFocus, handleScroll: jest.fn() }
+    const accept = jest.fn()
+
+    await renderWithProviders(
+      <SliderColumn
+        column={column}
+        cardWidth={100}
+        cellWidth={100}
+        columnIndex={2}
+        columnStartIndex={4}
+        entryFocus={entryFocus}
+        itemsSize={SliderItemSize.Small}
+      />,
+    )
+
+    expect(getEntryRef).toHaveBeenCalledWith(4)
+    expect(getEntryRef).toHaveBeenCalledWith(5)
+
+    const gates = mockSliderItem.mock.calls.map(([props]) => props.focusGate)
+    expect(gates.every(gate => gate !== undefined)).toBe(true)
+
+    gates[1]?.onFocus(accept)
+    expect(handleFocus).toHaveBeenCalledWith(5, accept)
+
+    gates[0]?.onBlur()
+    expect(handleBlur).toHaveBeenCalledTimes(1)
+  })
 })

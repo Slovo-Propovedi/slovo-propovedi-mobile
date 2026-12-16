@@ -36,6 +36,11 @@ export interface SliderItemProps {
   /** Описание плейлиста на карточке; пустая строка не рендерится. */
   description?: string
   descriptionBackgroundStyle?: SliderItemTextBackgroundStyle
+  /** Android D-pad entry gate of the row (null on other platforms). */
+  focusGate?: {
+    onBlur: () => void
+    onFocus: (acceptFocus: () => void) => void
+  }
   /** Высота оригинала: аспект декодирования заглушки. */
   imageHeight?: null | number
   /** Ширина оригинала: аспект декодирования заглушки. */

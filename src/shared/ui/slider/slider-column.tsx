@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { type GestureResponderEvent, Platform, StyleSheet, View } from 'react-native'
 import { INDENTS } from '../theme/themed'
 import { type SliderItemRefGetter } from './lib/sliderFocus.types'
+import { type SliderDpadEntryFocus } from './lib/useSliderDpadEntryFocus'
 import { SliderItem } from './slider-item/slider-item'
 import {
   type SliderItemsElement,
@@ -24,6 +25,8 @@ interface SliderColumnProps<D extends object> {
   /** Global index of this column's first item (columnIndex × itemsRows). */
   columnStartIndex: number
   descriptionBackgroundStyle?: SliderItemTextBackgroundStyle
+  /** Android D-pad entry gate of the slider row. */
+  entryFocus?: SliderDpadEntryFocus
   /** Web focus roving: per-slide host-element registration. */
   getItemRef?: SliderItemRefGetter
   isDescriptionTitleOnSlideLarge?: boolean
@@ -51,6 +54,7 @@ export const SliderColumn = <D extends object>({
   columnIndex,
   columnStartIndex,
   descriptionBackgroundStyle,
+  entryFocus,
   getItemRef,
   isDescriptionTitleOnSlideLarge,
   itemsSize,
@@ -92,10 +96,22 @@ export const SliderColumn = <D extends object>({
               titleTextAlign={titleTextAlign}
               onPress={event => onPressItem?.(data, event)}
               whereIsSlideTitleLocated={whereIsSlideTitleLocated}
-              itemRef={getItemRef?.(columnStartIndex + itemIndex)}
               descriptionBackgroundStyle={descriptionBackgroundStyle}
               tabIndex={getItemTabIndex(columnStartIndex + itemIndex)}
               isDescriptionTitleOnSlideLarge={isDescriptionTitleOnSlideLarge}
+              itemRef={
+                getItemRef?.(columnStartIndex + itemIndex) ??
+                entryFocus?.getEntryRef(columnStartIndex + itemIndex)
+              }
+              focusGate={
+                entryFocus === undefined
+                  ? undefined
+                  : {
+                      onBlur: entryFocus.handleBlur,
+                      onFocus: acceptFocus =>
+                        entryFocus.handleFocus(columnStartIndex + itemIndex, acceptFocus),
+                    }
+              }
             />
           ),
         )}
