@@ -79,6 +79,25 @@ describe('usePlaylistSheetFocusHandoff', () => {
     expect(mockRequestNativeFocus).not.toHaveBeenCalled()
   })
 
+  test('lands on the latest toggle node when the ref updates during the close delay', async () => {
+    const NEXT_TOGGLE_NODE = { testId: 44 } as never
+    const { rerender } = await renderHookWithProviders(
+      props => usePlaylistSheetFocusHandoff(props),
+      { initialProps: { isActive: true, isOpen: true, toggleNode: TOGGLE_NODE } },
+    )
+
+    await act(async () => {
+      await rerender({ isActive: true, isOpen: false, toggleNode: TOGGLE_NODE })
+    })
+    await act(async () => {
+      await rerender({ isActive: true, isOpen: false, toggleNode: NEXT_TOGGLE_NODE })
+    })
+    await waitHandoff()
+
+    expect(mockRequestNativeFocus).toHaveBeenCalledWith(NEXT_TOGGLE_NODE)
+    expect(mockRequestNativeFocus.mock.calls.at(-1)).toEqual([NEXT_TOGGLE_NODE])
+  })
+
   test('stays the final focus target over the container restore on close', async () => {
     const { rerender } = await renderHookWithProviders(useSheetWithContainerRestore, {
       initialProps: { isActive: true, isOpen: true, toggleNode: TOGGLE_NODE },

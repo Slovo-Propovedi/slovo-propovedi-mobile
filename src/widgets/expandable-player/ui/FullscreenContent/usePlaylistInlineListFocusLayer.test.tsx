@@ -37,6 +37,9 @@ describe('usePlaylistInlineListFocusLayer', () => {
     })
 
     expect(ctx.get(model.enteredAtom)).toBe(false)
+    // Closing the queue must not ask the unmounting container to take focus
+    // back: its owner hands focus to the playlist toggle instead.
+    expect(ctx.get(model.containerFocusRequestAtom)).toBe(false)
   })
 
   test('keeps the list focus while the playlist view stays open', async () => {

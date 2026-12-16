@@ -4,41 +4,37 @@ import {
   clampElementIndex as toElementIndex,
 } from './listFocusIndex'
 
-// Keyboard focus state for one list instance. The model is platform-neutral and
-// side-effect free: it only locates the roved element, so the same state can
-// drive web tab stops, a native D-pad highlight or a scroll-to-row effect.
-// The model lives as long as its mounted list; the element count is a runtime
-// input (`setElementCount`) so paging or a layout flip never resets the rove.
+// Keyboard focus state for one list instance, platform-neutral and side-effect
+// free: it locates the roved element for web tab stops, a native D-pad highlight
+// or a scroll-to-row effect. Lives as long as its mounted list; the runtime
+// element count (`setElementCount`) keeps paging/layout flips from resetting the rove.
 export const createListFocusModel = (initialElementCount: number) => {
   const elementCountAtom = atom(toCount(initialElementCount), 'listFocus.elementCountAtom')
   const enteredAtom = atom(false, 'listFocus.enteredAtom')
   const focusedIndexAtom = atom(-1, 'listFocus.focusedIndexAtom')
   // Whether the wrapper itself (not a row) owns native focus. The entry target
   // is focused while the list is closed, and a Back exit lands focus back on it;
-  // the hint chip reads this to tell a focused-but-closed list from an inert one.
+  // the hint chip tells a focused-but-closed list from an inert one.
   const containerFocusedAtom = atom(false, 'listFocus.containerFocusedAtom')
   // Whether the list ever owned focus: leaving it hands focus back to the
   // container, while a fresh list must not steal the route's initial focus.
   const hasBeenEnteredAtom = atom(false, 'listFocus.hasBeenEnteredAtom')
-  // Native D-pad entry asks the focus engine to land on one element. The request
-  // stays pending until that element reports native focus, then it is dropped:
-  // a lingering request would steal focus back every time the row remounts in
-  // the virtualized list.
+  // Native D-pad entry asks the focus engine to land on one element. It stays
+  // pending until that element reports native focus, then is dropped: a lingering
+  // request would steal focus back whenever a row remounts in the virtualized list.
   const focusRequestAtom = atom<null | number>(null, 'listFocus.focusRequestAtom')
   // Native D-pad exit asks the wrapper to take focus back after the commit that
-  // demotes the rows. The request stays pending until the wrapper reports the
-  // focus gain, so a later re-render never re-requests focus on its own.
+  // demotes the rows; it stays pending until the wrapper reports the focus gain.
   const containerFocusRequestAtom = atom(false, 'listFocus.containerFocusRequestAtom')
 
   const enter = action((ctx, startIndex = 0) => {
-    const elementCount = ctx.get(elementCountAtom)
     // An empty list has no element to rove onto; keep the resting state valid.
+    const elementCount = ctx.get(elementCountAtom)
     if (elementCount === 0) return
     const startElementIndex = toElementIndex(startIndex, elementCount)
     enteredAtom(ctx, true)
     hasBeenEnteredAtom(ctx, true)
-    // Entry means the wrapper just handed focus to the rows; a stale `true`
-    // must not outlive the hand-over if a native blur report is late.
+    // Entry handed focus to the rows; a stale `true` must not outlive the hand-over.
     containerFocusedAtom(ctx, false)
     containerFocusRequestAtom(ctx, false)
     focusedIndexAtom(ctx, startElementIndex)
@@ -55,6 +51,15 @@ export const createListFocusModel = (initialElementCount: number) => {
     focusRequestAtom(ctx, null)
   }, 'listFocus.exit')
 
+  // Leaves the list without asking the container to take focus back (the host
+  // unmounts the list, e.g. the inline queue closing, and its owner hands focus on).
+  const dismiss = action(ctx => {
+    enteredAtom(ctx, false)
+    containerFocusedAtom(ctx, false)
+    containerFocusRequestAtom(ctx, false)
+    focusedIndexAtom(ctx, -1)
+    focusRequestAtom(ctx, null)
+  }, 'listFocus.dismiss')
   const setElementCount = action((ctx, elementCount: number) => {
     const nextCount = toCount(elementCount)
     if (ctx.get(elementCountAtom) === nextCount) return
@@ -106,6 +111,7 @@ export const createListFocusModel = (initialElementCount: number) => {
   return {
     containerFocusedAtom,
     containerFocusRequestAtom,
+    dismiss,
     elementCountAtom,
     enter,
     enteredAtom,

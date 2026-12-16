@@ -14,7 +14,7 @@ import { showPlaylistAtom } from '../../model/showPlaylistAtom'
 export const usePlaylistInlineListFocusLayer = (model: ListFocusModel) => {
   const [, setInlineListFocus] = useAtom(inlineListFocusAtom)
   const [showPlaylist] = useAtom(showPlaylistAtom)
-  const exit = useAction(model.exit)
+  const dismiss = useAction(model.dismiss)
 
   useEffect(() => {
     setInlineListFocus(model)
@@ -27,6 +27,6 @@ export const usePlaylistInlineListFocusLayer = (model: ListFocusModel) => {
   useEffect(() => {
     if (showPlaylist) return
 
-    exit()
-  }, [exit, showPlaylist])
+    dismiss()
+  }, [dismiss, showPlaylist])
 }
