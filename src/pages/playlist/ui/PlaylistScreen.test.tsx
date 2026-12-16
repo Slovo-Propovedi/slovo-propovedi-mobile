@@ -1,7 +1,7 @@
 import { createCtx } from '@reatom/framework'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { type ComponentType } from 'react'
-import { FlatList as RNFlatList, StyleSheet, UIManager } from 'react-native'
+import { Platform, FlatList as RNFlatList, StyleSheet, UIManager } from 'react-native'
 import { useTourActionRegistrar } from 'features/onboarding'
 import {
   FAVORITES_PLAYLIST,
@@ -15,7 +15,12 @@ import { renderWithProviders } from 'shared/mocks'
 import { mockMeasureInWindow } from 'shared/mocks/measure'
 import { isOnlineAtom } from 'shared/model'
 import { SLIDER_REST_INSET } from 'shared/ui'
-import { BAR_OUTER_GAP, BAR_TOP_ISLAND_MARGIN, WIDE_BAR_ROW_HEIGHT } from 'shared/ui/layout'
+import {
+  BAR_OUTER_GAP,
+  BAR_TOP_ISLAND_MARGIN,
+  WIDE_BAR_ROW_HEIGHT,
+  WIDE_TOP_ROW_OFFSET,
+} from 'shared/ui/layout'
 import { PLAYLIST_CONTENT_GAP } from '../lib/searchPillStretch'
 import { playlistSearchQueryAtom } from '../model'
 import { PlaylistScreen } from './PlaylistScreen'
@@ -926,6 +931,50 @@ describe('<PlaylistScreen>', () => {
     )
     expect(hasHeaderLeft).toBe(true)
     expect(hasHeaderRight).toBe(true)
+  })
+
+  test('desktop web wide: floats the header islands on the tab top line and clears native cells', async () => {
+    mockWindowWidth = 1024
+    const ctx = createCtx()
+    dynamicSectionsAtom(ctx, [makeSection()])
+    const originalOS = Platform.OS
+    Platform.OS = 'web'
+
+    try {
+      const { getByTestId } = await renderScreen(ctx)
+
+      const style = StyleSheet.flatten(getByTestId('playlist-floating-header').props.style)
+      expect(style.top).toBe(WIDE_TOP_ROW_OFFSET)
+
+      const headerLeftCall = [...mockSetOptions.mock.calls]
+        .reverse()
+        .find(([opts]: [{ headerLeft?: unknown }]) => typeof opts.headerLeft === 'function')
+      const headerRightCall = [...mockSetOptions.mock.calls]
+        .reverse()
+        .find(([opts]: [{ headerRight?: unknown }]) => typeof opts.headerRight === 'function')
+      if (!headerLeftCall || !headerRightCall)
+        throw new Error('header slots were not set via navigation options')
+      const HeaderLeft = headerLeftCall[0].headerLeft as () => unknown
+      const HeaderRight = headerRightCall[0].headerRight as () => unknown
+      expect(HeaderLeft()).toBeNull()
+      expect(HeaderRight()).toBeNull()
+    } finally {
+      Platform.OS = originalOS
+    }
+  })
+
+  test('native wide: keeps the native header islands without the floating overlay', async () => {
+    mockWindowWidth = 1024
+    const ctx = createCtx()
+    dynamicSectionsAtom(ctx, [makeSection()])
+
+    const { queryByTestId } = await renderScreen(ctx)
+
+    expect(queryByTestId('playlist-floating-header')).toBeNull()
+    const hasHeaderLeft = mockSetOptions.mock.calls.some(
+      ([opts]: [{ headerLeft?: unknown }]) => typeof opts.headerLeft === 'function',
+    )
+    expect(hasHeaderLeft).toBe(true)
   })
 
   test('shows the empty state when the playlist has no sermons', async () => {

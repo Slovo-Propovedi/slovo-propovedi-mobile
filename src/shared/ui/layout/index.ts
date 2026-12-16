@@ -21,6 +21,7 @@ export {
   WIDE_CONTENT_TOP_GAP,
   WIDE_MINI_PLAYER_MAX_WIDTH,
   WIDE_TAB_ISLAND_HEIGHT,
+  WIDE_TOP_ROW_OFFSET,
 } from './bottomBarLayout'
 export { nextBarCollapsedState } from './lib/barCollapseScroll'
 export { getIsWideLayoutSync } from './lib/getIsWideLayoutSync'
@@ -42,6 +43,7 @@ export { useNativeFrameInsets } from './lib/useNativeFrameInsets'
 export { useNativeWindowFrame } from './lib/useNativeWindowFrame'
 export { useOrientationInsets } from './lib/useOrientationInsets'
 export { useScreenChromePadding } from './lib/useScreenChromePadding'
+export { useWideHeaderTopOffset } from './lib/useWideHeaderTopOffset'
 export {
   isBarCollapsedAtom,
   isTabBarMeasuredAtom,

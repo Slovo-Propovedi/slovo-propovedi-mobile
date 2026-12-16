@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- On desktop web and Android TV, the playlist header buttons (back, help, share and menu) now sit on the same top line as the floating tab bar instead of a different vertical offset
 - On web, the app no longer crashes on load from the TV focus machinery calling `findNodeHandle` on DOM nodes; web keyboard navigation stays unchanged
 - On Android TV and desktop web, focus rings now match the control's shape (rectangle, pill or circle) and draw inside the control bounds, so rings on round buttons, the mini player pill and the invisible playlist search button stay visible while still sitting above the content
 - On Android TV, focusing a playlist hero action now scrolls it out from under the floating tab bar, and focusing the search button returns the page to the top

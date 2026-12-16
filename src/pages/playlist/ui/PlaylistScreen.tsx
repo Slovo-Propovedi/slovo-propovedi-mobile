@@ -21,7 +21,7 @@ import { PlaylistScreenContent } from './PlaylistScreenContent'
 import { PlaylistStatusView } from './PlaylistStatusView'
 import { createStyles, screenStyles } from './styles'
 import { usePlaylistItemRenderer } from './usePlaylistItemRenderer'
-import { type TracksListData, usePlaylistNavigationOptions } from './usePlaylistNavigationOptions'
+import { type TracksListData, usePlaylistHeaderChrome } from './usePlaylistNavigationOptions'
 import { usePlaylistSearchScreen } from './usePlaylistSearchScreen'
 
 export const PlaylistScreen = () => {
@@ -78,7 +78,7 @@ export const PlaylistScreen = () => {
     textColor: palette.colors.text,
   })
 
-  usePlaylistNavigationOptions({
+  const floatingHeader = usePlaylistHeaderChrome({
     cacheStatus,
     isLight,
     onAddAllToPlaylist: openAddAllToPlaylist,
@@ -124,6 +124,7 @@ export const PlaylistScreen = () => {
           onPressPlayAll={() => void handlePressPlayAll(playAllTarget ?? undefined)}
         />
       )}
+      {floatingHeader}
     </BlurBackdrop>
   )
 }

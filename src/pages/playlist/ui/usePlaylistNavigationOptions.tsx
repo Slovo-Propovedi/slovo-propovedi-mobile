@@ -1,12 +1,18 @@
 import { useNavigation } from 'expo-router'
-import { useEffect } from 'react'
+import { type ReactNode, useEffect } from 'react'
 import { type PlaylistData } from 'entities/playlist'
 import { formatSermonReference, type SermonData } from 'entities/sermon'
+import { useWideHeaderTopOffset } from 'shared/ui/layout'
 import { type PlaylistCacheStatus } from '../lib/usePlaylistCacheStatus'
 import { PlaylistActionsIsland } from './PlaylistActionsIsland'
 import { PlaylistBackIsland } from './PlaylistBackIsland'
+import { PlaylistFloatingHeader } from './PlaylistFloatingHeader'
 
 export type TracksListData = ReturnType<typeof buildTracksListData>
+
+// Stable renderer: the floating header row owns both islands on wide top-tab
+// layouts, so the native header cells stay empty and only keep their height.
+const renderNoHeader = () => null
 
 export const buildTracksListData = (
   list: SermonData[],
@@ -35,7 +41,7 @@ export const buildTracksListData = (
     }
   })
 
-export const usePlaylistNavigationOptions = ({
+export const usePlaylistHeaderChrome = ({
   cacheStatus,
   isLight,
   onAddAllToPlaylist,
@@ -49,26 +55,53 @@ export const usePlaylistNavigationOptions = ({
   playlist: PlaylistData
   title: string
   tracksListData: TracksListData
-}) => {
+}): ReactNode => {
   const navigation = useNavigation()
+  const floatingTop = useWideHeaderTopOffset()
 
   useEffect(() => {
-    navigation.setOptions({
-      headerLeft: () => <PlaylistBackIsland isLight={isLight} />,
-      headerRight: () => (
-        <PlaylistActionsIsland
-          isLight={isLight}
-          playlist={playlist}
-          playlistTitle={title}
-          cacheStatus={cacheStatus}
-          tracksData={tracksListData}
-          onAddAllToPlaylist={onAddAllToPlaylist}
-        />
-      ),
-    })
+    navigation.setOptions(
+      floatingTop !== null
+        ? { headerLeft: renderNoHeader, headerRight: renderNoHeader }
+        : {
+            headerLeft: () => <PlaylistBackIsland isLight={isLight} />,
+            headerRight: () => (
+              <PlaylistActionsIsland
+                isLight={isLight}
+                playlist={playlist}
+                playlistTitle={title}
+                cacheStatus={cacheStatus}
+                tracksData={tracksListData}
+                onAddAllToPlaylist={onAddAllToPlaylist}
+              />
+            ),
+          },
+    )
 
     return () => {
       navigation.setOptions({ headerLeft: undefined, headerRight: undefined })
     }
-  }, [navigation, title, tracksListData, isLight, playlist, cacheStatus, onAddAllToPlaylist])
+  }, [
+    navigation,
+    title,
+    tracksListData,
+    isLight,
+    playlist,
+    cacheStatus,
+    onAddAllToPlaylist,
+    floatingTop,
+  ])
+
+  if (floatingTop === null) return null
+
+  return (
+    <PlaylistFloatingHeader
+      isLight={isLight}
+      playlist={playlist}
+      playlistTitle={title}
+      cacheStatus={cacheStatus}
+      tracksData={tracksListData}
+      onAddAllToPlaylist={onAddAllToPlaylist}
+    />
+  )
 }

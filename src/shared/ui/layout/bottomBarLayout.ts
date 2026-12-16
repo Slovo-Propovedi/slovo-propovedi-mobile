@@ -31,9 +31,12 @@ export const WIDE_BAR_ROW_HEIGHT = WIDE_TAB_ISLAND_HEIGHT + BAR_EXPANDED_ISLAND_
 // floats at the top of the screen: a small gap below the safe-area line that
 // matches the islands' outer gap.
 export const BAR_TOP_ISLAND_MARGIN = 8 as const
-// One authority for the wide top-right actions row (the island is bottom-anchored
-// in the chrome row): its top edge, and the centre the web refresh spinner lines up with.
-export const WIDE_ACTIONS_TOP = BAR_TOP_ISLAND_MARGIN + WIDE_BAR_ROW_HEIGHT - WIDE_TAB_ISLAND_HEIGHT
+// Top edge of the wide top row below the safe-area line: row margin plus the
+// slack above the 48dp island; shared by tab island, header islands, actions.
+export const WIDE_TOP_ROW_OFFSET = BAR_TOP_ISLAND_MARGIN + BAR_EXPANDED_ISLAND_TOP_MARGIN
+// One authority for the wide top-right actions row: its top edge, and the centre
+// the web refresh spinner lines up with.
+export const WIDE_ACTIONS_TOP = WIDE_TOP_ROW_OFFSET
 export const WIDE_ACTIONS_CENTER_Y = WIDE_ACTIONS_TOP + WIDE_TAB_ISLAND_HEIGHT / 2
 // Extra clearance between the wide island band and the first content row: the
 // island clearance alone leaves only BAR_OUTER_GAP below the pill, which reads as
