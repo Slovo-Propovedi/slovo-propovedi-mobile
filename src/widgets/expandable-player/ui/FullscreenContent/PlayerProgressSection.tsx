@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Text, View } from 'react-native'
 import { type AudioPlayerData } from 'entities/sermon'
 import { millisToMinutesAndSeconds } from 'shared/lib/player'
+import { type DpadFocusTarget } from 'shared/lib/tv'
 import { PressableButton } from 'shared/ui/pressable-button'
 import { INDENTS } from 'shared/ui/theme'
 import { type createStyles } from '../ExpandablePlayer/styles'
@@ -19,7 +20,9 @@ const formatRemaining = (remainingMillis: number) =>
 export const PlayerProgressSection = ({
   audio,
   duration,
+  durationFocus,
   position,
+  progressFocus,
   seekTo,
   startSeek,
   stopSeek,
@@ -28,7 +31,9 @@ export const PlayerProgressSection = ({
 }: {
   audio: AudioPlayerData
   duration: number
+  durationFocus?: DpadFocusTarget
   position: number
+  progressFocus?: DpadFocusTarget
   seekTo: (position: number) => void
   startSeek: (direction: SeekDirection) => void
   stopSeek: () => void
@@ -46,6 +51,7 @@ export const PlayerProgressSection = ({
   const durationLabel = showsRemaining
     ? formatRemaining(duration - displayPosition)
     : millisToMinutesAndSeconds(duration)
+  const { ref: durationRef, ...durationChainProps } = durationFocus ?? {}
 
   return (
     <View style={styles.progressSection}>
@@ -54,6 +60,7 @@ export const PlayerProgressSection = ({
           hideTime
           duration={duration}
           position={position}
+          dpadFocus={progressFocus}
           audioUrl={audio.audioUrl}
           onFocusChange={setIsBarFocused}
           onPreviewChange={setPreviewPosition}
@@ -63,6 +70,8 @@ export const PlayerProgressSection = ({
       <View style={styles.progressTimeRow} testID='player-progress-time-row'>
         <Text style={styles.timeText}>{elapsedLabel}</Text>
         <PressableButton
+          ref={durationRef}
+          {...durationChainProps}
           hitSlop={INDENTS.low}
           accessibilityState={{ selected: showsRemaining }}
           onPress={() => setShowsRemaining(current => !current)}

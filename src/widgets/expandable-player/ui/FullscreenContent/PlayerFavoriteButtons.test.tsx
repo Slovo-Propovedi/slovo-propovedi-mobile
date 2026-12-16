@@ -95,6 +95,26 @@ describe('<PlayerFavoriteButtons>', () => {
     expect(mockOnAddToPlaylist).toHaveBeenCalledWith(MOCK_AUDIO)
   })
 
+  test('threads native focus targets to the two cluster buttons', async () => {
+    const favoriteRef = jest.fn()
+    const addRef = jest.fn()
+    await renderWithProviders(
+      <PlayerFavoriteButtons
+        styles={STYLES}
+        audio={MOCK_AUDIO}
+        focus={{
+          addToPlaylist: { nextFocusDown: 3, ref: addRef },
+          favorite: { nextFocusDown: 3, ref: favoriteRef },
+        }}
+      />,
+    )
+
+    expect(favoriteRef).toHaveBeenCalled()
+    expect(addRef).toHaveBeenCalled()
+    expect(screen.getByLabelText(ADD_TO_FAVORITES_LABEL).props.nextFocusDown).toBe(3)
+    expect(screen.getByLabelText(ADD_TO_PLAYLIST_BUTTON_LABEL).props.nextFocusDown).toBe(3)
+  })
+
   test('pulls the visible circle centres to a 45dp pitch (14dp ink gap)', async () => {
     const { getByLabelText } = await renderWithProviders(<Harness />)
 

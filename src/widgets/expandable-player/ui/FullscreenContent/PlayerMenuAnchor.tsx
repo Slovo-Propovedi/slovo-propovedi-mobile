@@ -5,6 +5,8 @@ import { OnboardingTarget } from 'features/onboarding'
 import { type TrackCacheVisualState } from 'entities/offline-cache'
 import { type AudioPlayerData } from 'entities/sermon'
 import { TracksListItemContextMenu } from 'entities/track-list'
+import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
+import { type DpadFocusTarget } from 'shared/lib/tv'
 import { SermonShareModal } from 'shared/ui'
 import { IconButton } from 'shared/ui/icon-button'
 import { type AnchorRect } from 'shared/ui/menu'
@@ -21,6 +23,7 @@ const MENU_LABEL = 'Меню плеера'
 // Dialogs live here too, so they outlive the menu unmount.
 export const PlayerMenuAnchor = ({
   audio,
+  dpadFocus,
   isCached,
   onAddToPlaylist,
   onboardingTargetId,
@@ -33,6 +36,8 @@ export const PlayerMenuAnchor = ({
   visualState,
 }: {
   audio: AudioPlayerData
+  /** Native D-pad focus target of the anchor (strict controls chain). */
+  dpadFocus?: DpadFocusTarget
   isCached?: boolean
   onAddToPlaylist?: (sermon: AudioPlayerData) => void
   onboardingTargetId?: string
@@ -48,6 +53,8 @@ export const PlayerMenuAnchor = ({
     usePlaylistRemoval(audio)
   const [isShareVisible, setShareVisible] = useState(false)
   const menuButtonRef = useRef<ViewInstance>(null)
+  const { ref: focusRef, ...focusProps } = dpadFocus ?? {}
+  const setMenuButtonRef = useMergedRef(menuButtonRef, focusRef ?? menuButtonRef)
   const measureMenuButton = useCallback((onMeasured: (rect: AnchorRect) => void) => {
     menuButtonRef.current?.measureInWindow((x, y, width, height) =>
       onMeasured({ height, width, x, y }),
@@ -70,7 +77,8 @@ export const PlayerMenuAnchor = ({
     <View style={styles.menuContainer}>
       <OnboardingTarget id={onboardingTargetId}>
         <IconButton
-          ref={menuButtonRef}
+          ref={setMenuButtonRef}
+          {...focusProps}
           onPress={handleOpenMenu}
           style={styles.menuButton}
           accessibilityLabel={MENU_LABEL}

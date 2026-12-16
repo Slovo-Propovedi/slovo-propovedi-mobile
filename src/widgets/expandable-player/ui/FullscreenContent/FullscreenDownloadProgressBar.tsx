@@ -2,10 +2,12 @@ import { useAtom } from '@reatom/npm-react'
 import { type StyleProp, type ViewStyle } from 'react-native'
 import { sermonCachingEnabledAtom } from 'entities/offline-cache'
 import { PlayerProgressBar } from 'entities/player'
+import { type DpadFocusTarget } from 'shared/lib/tv'
 import { useDisplayedDownloadProgress } from '../../model/useDisplayedDownloadProgress'
 
 export const FullscreenDownloadProgressBar = ({
   audioUrl,
+  dpadFocus,
   duration,
   hideTime,
   onFocusChange,
@@ -15,6 +17,7 @@ export const FullscreenDownloadProgressBar = ({
   style,
 }: {
   audioUrl: string
+  dpadFocus?: DpadFocusTarget
   duration: number
   hideTime?: boolean
   onFocusChange?: (isFocused: boolean) => void
@@ -36,6 +39,7 @@ export const FullscreenDownloadProgressBar = ({
       hideTime={hideTime}
       duration={duration}
       position={position}
+      dpadFocus={dpadFocus}
       onFocusChange={onFocusChange}
       onPreviewChange={onPreviewChange}
       downloadProgress={displayProgress}

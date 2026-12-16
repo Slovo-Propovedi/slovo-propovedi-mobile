@@ -1,5 +1,6 @@
 import { Platform, type StyleProp, Text, View, type ViewStyle } from 'react-native'
 import { millisToMinutesAndSeconds } from 'shared/lib/player'
+import { type DpadFocusTarget } from 'shared/lib/tv'
 import { useSliderFocusRing } from 'shared/ui'
 import { useTheme } from 'shared/ui/theme'
 import { createProgressBarStyles } from './PlayerProgressBar.styles'
@@ -9,6 +10,7 @@ import { useSeekHandling } from './useSeekHandling'
 
 export const PlayerProgressBar = ({
   downloadProgress = 0,
+  dpadFocus,
   duration,
   hideTime = false,
   onFocusChange,
@@ -18,6 +20,7 @@ export const PlayerProgressBar = ({
   style,
 }: {
   downloadProgress?: number
+  dpadFocus?: DpadFocusTarget
   duration: number
   hideTime?: boolean
   onFocusChange?: (isFocused: boolean) => void
@@ -101,6 +104,7 @@ export const PlayerProgressBar = ({
       position={position}
       duration={duration}
       onBlur={handleBlur}
+      dpadFocus={dpadFocus}
       isFocused={isFocused}
       onFocus={handleFocus}
       containerStyle={progressBarStyles.container}

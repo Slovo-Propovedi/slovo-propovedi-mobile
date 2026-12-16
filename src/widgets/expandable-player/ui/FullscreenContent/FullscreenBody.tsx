@@ -8,9 +8,11 @@ import { playlistScrollYSv } from '../../model/playlistScrollY'
 import { useMorphTransition } from '../../model/useMorphTransition'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { FullscreenMainArea } from './FullscreenMainArea'
+import { useFullscreenTvInitialFocus } from './fullscreenTvFocusContext'
 import { HeaderOverlay } from './HeaderOverlay'
 import { PlayerControlsSection } from './PlayerControlsSection'
 import { PlayerEdgeFades } from './PlayerEdgeFades'
+import { useFullscreenControlsFocusChain } from './useFullscreenControlsFocusChain'
 import { type FullscreenHandlers } from './useFullscreenHandlers'
 
 // Fullscreen player layout: top chrome, middle area (cover or inline queue) and
@@ -49,6 +51,8 @@ export const FullscreenBody = ({
   // downward close gesture and hides the compact row in list mode.
   const { isMorphing, progress: morphProgress } = useMorphTransition(handlers.showPlaylist)
   const morphTravelY = useSharedValue(0)
+  const { mode } = useFullscreenTvInitialFocus()
+  const focusChain = useFullscreenControlsFocusChain(mode === 'tv')
   // The cover stays on screen while the morph is in flight (and owns the
   // track row until it leaves at p=1).
   const showCover = !handlers.showPlaylist || isMorphing
@@ -78,6 +82,7 @@ export const FullscreenBody = ({
         styles={styles}
         insets={insets}
         playlist={playlist}
+        focusChain={focusChain}
         seekTo={handlers.seekTo}
         showTrackInfo={showCover}
         tapSeek={handlers.tapSeek}

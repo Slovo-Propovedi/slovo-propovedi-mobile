@@ -3,6 +3,7 @@ import { View } from 'react-native'
 import { OnboardingTarget } from 'features/onboarding'
 import { useFavoriteSermon } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
+import { type DpadFocusTarget } from 'shared/lib/tv'
 import { IconButton } from 'shared/ui/icon-button'
 import { PlayerControlChip } from 'shared/ui/player-control-chip/PlayerControlChip'
 import { useTheme } from 'shared/ui/theme'
@@ -24,25 +25,34 @@ const ADD_TO_PLAYLIST_TARGET_ID = 'player-fullscreen.add-to-playlist'
  * (`PlayerMenuAnchor`), поэтому кластер отвечает только за закладки.
  * @param root0 - Свойства кластера.
  * @param root0.audio - Текущая проповедь (уходит в обработчик добавления).
+ * @param root0.focus - Native focus targets of the two favorite buttons.
+ * @param root0.focus.addToPlaylist - Focus target of the add-to-playlist button.
+ * @param root0.focus.favorite - Focus target of the favorite button.
  * @param root0.onAddToPlaylist - Открывает модалку добавления в плейлист.
  * @param root0.styles - Стили полноэкранного плеера.
  */
 export const PlayerFavoriteButtons = ({
   audio,
+  focus,
   onAddToPlaylist,
   styles,
 }: {
   audio: AudioPlayerData
+  focus?: { addToPlaylist?: DpadFocusTarget; favorite?: DpadFocusTarget }
   onAddToPlaylist?: (sermon: AudioPlayerData) => void
   styles: ReturnType<typeof createStyles>
 }) => {
   const { currentTheme } = useTheme()
   const { isFavorite, toggleFavorite } = useFavoriteSermon(audio)
+  const { ref: favoriteRef, ...favoriteFocus } = focus?.favorite ?? {}
+  const { ref: addToPlaylistRef, ...addToPlaylistFocus } = focus?.addToPlaylist ?? {}
 
   return (
     <View style={favoriteButtonStyles.cluster}>
       <OnboardingTarget id={FAVORITE_TARGET_ID}>
         <IconButton
+          ref={favoriteRef}
+          {...favoriteFocus}
           onPress={toggleFavorite}
           style={favoriteButtonStyles.button}
           accessibilityLabel={isFavorite ? REMOVE_FROM_FAVORITES_LABEL : ADD_TO_FAVORITES_LABEL}
@@ -62,6 +72,8 @@ export const PlayerFavoriteButtons = ({
       </OnboardingTarget>
       <OnboardingTarget id={ADD_TO_PLAYLIST_TARGET_ID}>
         <IconButton
+          ref={addToPlaylistRef}
+          {...addToPlaylistFocus}
           style={favoriteButtonStyles.button}
           onPress={() => onAddToPlaylist?.(audio)}
           accessibilityLabel={ADD_TO_PLAYLIST_LABEL}

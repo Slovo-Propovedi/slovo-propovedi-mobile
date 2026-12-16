@@ -7,6 +7,7 @@ import Animated, {
 } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
+import { type DpadFocusTarget } from 'shared/lib/tv'
 import { COLORS, FONT_SIZES, PLAYER_SUBTITLE_ALPHA, withAlpha } from 'shared/ui/theme'
 import { getTrackInfoExitPose } from '../../lib/getMorphPoses'
 import { getPlayerSubtitle } from '../../lib/getPlayerSubtitle'
@@ -24,6 +25,7 @@ import { PlayerFavoriteButtons } from './PlayerFavoriteButtons'
  * reach it.
  * @param root0 - Row props.
  * @param root0.audio - Current sermon backing the title and favorites.
+ * @param root0.favoriteFocus - Native focus targets of the favorite cluster.
  * @param root0.onAddToPlaylist - Opens the add-to-playlist modal.
  * @param root0.playlist - Queue supplying the playlist-context subtitle.
  * @param root0.progress - Shared morph progress (0 = cover, 1 = list).
@@ -33,6 +35,7 @@ import { PlayerFavoriteButtons } from './PlayerFavoriteButtons'
 export const TrackInfoRow = memo(
   ({
     audio,
+    favoriteFocus,
     onAddToPlaylist,
     playlist,
     progress,
@@ -40,6 +43,7 @@ export const TrackInfoRow = memo(
     travelY,
   }: {
     audio: AudioPlayerData
+    favoriteFocus?: { addToPlaylist?: DpadFocusTarget; favorite?: DpadFocusTarget }
     onAddToPlaylist?: (sermon: AudioPlayerData) => void
     playlist: PlaylistData
     progress: SharedValue<number>
@@ -64,7 +68,12 @@ export const TrackInfoRow = memo(
             subtitleColor={withAlpha(COLORS.white, PLAYER_SUBTITLE_ALPHA)}
           />
         </View>
-        <PlayerFavoriteButtons audio={audio} styles={styles} onAddToPlaylist={onAddToPlaylist} />
+        <PlayerFavoriteButtons
+          audio={audio}
+          styles={styles}
+          focus={favoriteFocus}
+          onAddToPlaylist={onAddToPlaylist}
+        />
       </Animated.View>
     )
   },

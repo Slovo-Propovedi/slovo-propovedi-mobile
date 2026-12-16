@@ -17,6 +17,7 @@ import {
 } from 'shared/ui/theme'
 import { createStyles } from '../ExpandablePlayer/styles'
 import { expandedControlsStyles, PLAYER_ROWS_GAP } from './expandedControlsStyles'
+import { type FullscreenControlsFocus } from './fullscreenControlsFocus.types'
 import { PlayerControlsSection } from './PlayerControlsSection'
 import { playerLateralGutter } from './playerLateralGutter'
 import { PlayerMenuAnchor } from './PlayerMenuAnchor'
@@ -58,8 +59,22 @@ jest.mock('entities/player', () => ({
   PlayerRepeatToggle: jest.fn(() => null),
 }))
 jest.mock('./BoundaryHint', () => ({ BoundaryHint: () => null }))
-jest.mock('./PlayerProgressSection', () => ({ PlayerProgressSection: () => null }))
-jest.mock('./PlayerControlsRow', () => ({ PlayerControlsRow: () => null }))
+const mockProgressSectionProps = jest.fn()
+const mockControlsRowProps = jest.fn()
+jest.mock('./PlayerProgressSection', () => ({
+  PlayerProgressSection: (props: unknown) => {
+    mockProgressSectionProps(props)
+
+    return null
+  },
+}))
+jest.mock('./PlayerControlsRow', () => ({
+  PlayerControlsRow: (props: unknown) => {
+    mockControlsRowProps(props)
+
+    return null
+  },
+}))
 jest.mock('./PlayerMenuAnchor', () => ({ PlayerMenuAnchor: jest.fn(() => null) }))
 
 const AUDIO: AudioPlayerData = {
@@ -96,6 +111,7 @@ const renderSection = (
   onOpenPlaylist: () => void = jest.fn(),
   listMode = false,
   showTrackInfo = !listMode,
+  focusChain?: FullscreenControlsFocus,
 ) =>
   renderWithProviders(
     <PlayerControlsSection
@@ -112,6 +128,7 @@ const renderSection = (
       tapSeek={jest.fn()}
       stopSeek={jest.fn()}
       startSeek={jest.fn()}
+      focusChain={focusChain}
       setShowMenu={jest.fn()}
       onShowDetails={jest.fn()}
       onToggleCache={jest.fn()}
@@ -124,7 +141,41 @@ const renderSection = (
     />,
   )
 
-describe('<PlayerControlsSection> lateral safe-area insets', () => {
+describe('<PlayerControlsSection> strict focus chain', () => {
+  test('threads the chain targets into progress, transport and actions rows', async () => {
+    const focusChain: FullscreenControlsFocus = {
+      addToPlaylist: { nextFocusDown: 2 },
+      duration: { nextFocusDown: 4 },
+      favorite: { nextFocusDown: 3 },
+      getNode: jest.fn(() => null),
+      menu: { nextFocusDown: 10 },
+      next: { nextFocusDown: 7 },
+      play: { nextFocusDown: 6 },
+      playlist: { nextFocusDown: 9 },
+      prev: { nextFocusDown: 5 },
+      progressBar: { nextFocusDown: 4 },
+      repeat: { nextFocusDown: 8 },
+    }
+
+    await renderSection({ left: 0, right: 0 }, PLAYLIST, jest.fn(), false, true, focusChain)
+
+    expect(mockProgressSectionProps.mock.calls.at(-1)?.[0]).toMatchObject({
+      durationFocus: focusChain.duration,
+      progressFocus: focusChain.progressBar,
+    })
+    expect(mockControlsRowProps.mock.calls.at(-1)?.[0]).toMatchObject({
+      controlFocus: { next: focusChain.next, play: focusChain.play, prev: focusChain.prev },
+    })
+    expect(jest.mocked(PlayerRepeatToggle).mock.calls.at(-1)?.[0]).toMatchObject({
+      dpadFocus: focusChain.repeat,
+    })
+    expect(jest.mocked(PlayerMenuAnchor).mock.calls.at(-1)?.[0]).toMatchObject({
+      dpadFocus: focusChain.menu,
+    })
+  })
+})
+
+describe('<PlayerControlsSection> horizontal safe-area insets', () => {
   test('offsets the controls container by the shared lateral gutter', async () => {
     const insets = { left: 12, right: 20 }
     const gutter = playerLateralGutter(insets)

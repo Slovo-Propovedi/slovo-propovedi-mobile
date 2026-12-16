@@ -102,6 +102,25 @@ describe('<PlayerProgressBar> focus', () => {
     Platform.OS = ORIGINAL_PLATFORM
   })
 
+  test('android: forwards the strict chain focus links to the slider host', async () => {
+    Platform.OS = 'android'
+    const ref = jest.fn()
+    await renderWithProviders(
+      <PlayerProgressBar
+        hideTime
+        duration={DURATION}
+        position={POSITION}
+        onFocusChange={jest.fn()}
+        dpadFocus={{ nextFocusDown: 7, nextFocusUp: 3, ref }}
+      />,
+    )
+    const slider = screen.getByRole('slider', { name: SEEK_SLIDER_LABEL })
+
+    expect(slider.props.nextFocusDown).toBe(7)
+    expect(slider.props.nextFocusUp).toBe(3)
+    expect(ref).toHaveBeenCalled()
+  })
+
   test('stays a plain surface when no focus consumer is wired', async () => {
     Platform.OS = 'web'
     await renderBar()

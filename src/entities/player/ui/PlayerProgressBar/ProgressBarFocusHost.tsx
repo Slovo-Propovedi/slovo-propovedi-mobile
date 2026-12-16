@@ -1,5 +1,6 @@
 import { type ReactNode } from 'react'
 import { Platform, Pressable, type StyleProp, TVFocusGuideView, type ViewStyle } from 'react-native'
+import { type DpadFocusTarget } from 'shared/lib/tv'
 import { SliderFocusRing, webNoFocusOutlineStyle } from 'shared/ui'
 import { RADIUSES } from 'shared/ui/theme'
 
@@ -17,6 +18,7 @@ const ignoreBarPress = () => {}
  * @param props.children - The bar's scrub surface and time labels.
  * @param props.containerStyle - Outer container styling from the bar's theme sheet.
  * @param props.duration - Track length in milliseconds.
+ * @param props.dpadFocus - Strict chain focus links of the bar host.
  * @param props.isFocused - Whether the bar currently holds keyboard/D-pad focus.
  * @param props.onBlur - Reports focus loss to the focus owner.
  * @param props.onFocus - Reports focus gain to the focus owner.
@@ -26,6 +28,7 @@ const ignoreBarPress = () => {}
 export const ProgressBarFocusHost = ({
   children,
   containerStyle,
+  dpadFocus,
   duration,
   isFocused,
   onBlur,
@@ -35,6 +38,7 @@ export const ProgressBarFocusHost = ({
 }: {
   children: ReactNode
   containerStyle: StyleProp<ViewStyle>
+  dpadFocus?: DpadFocusTarget
   duration: number
   isFocused: boolean
   onBlur: () => void
@@ -44,10 +48,13 @@ export const ProgressBarFocusHost = ({
 }) => {
   const isAndroid = Platform.OS === 'android'
   const isWeb = Platform.OS === 'web'
+  const { ref, ...focusProps } = dpadFocus ?? {}
 
   const bar = (
     <Pressable
+      ref={ref}
       role='slider'
+      {...focusProps}
       onBlur={onBlur}
       onFocus={onFocus}
       aria-valuemin={0}
