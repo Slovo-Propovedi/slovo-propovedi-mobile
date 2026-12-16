@@ -82,7 +82,7 @@ MaintainerNotes: |
 
   ### 1. FCM Strip Patch
 
-  The expo-notifications module (v57.0.7) unconditionally includes Firebase Cloud
+  The expo-notifications module unconditionally includes Firebase Cloud
   Messaging at node_modules/expo-notifications/android/build.gradle line 43:
 
       implementation 'com.google.firebase:firebase-messaging:25.0.1'
@@ -93,7 +93,7 @@ MaintainerNotes: |
 
   ### 2. installreferrer Strip Patch
 
-  expo-notifications transitively depends on expo-application (v57.0.2), which
+  expo-notifications transitively depends on expo-application, which
   includes the proprietary Google Play Install Referrer library at
   node_modules/expo-application/android/build.gradle line 18:
 
@@ -154,8 +154,8 @@ MaintainerNotes: |
 
   ### 6. Reproducible Builds
 
-  This app uses Hermes JS engine (hermesEnabled=true) with React Native 0.86.0
-  and Expo SDK 57. EAS Cloud builds are NOT bit-reproducible. F-Droid builds
+  This app uses Hermes JS engine (hermesEnabled=true) with React Native and the
+  Expo SDK. EAS Cloud builds are NOT bit-reproducible. F-Droid builds
   must be done locally. To improve reproducibility:
 
   - Pin Node.js version (>= 22.x, currently v22.23.1)
@@ -196,8 +196,6 @@ MaintainerNotes: |
 
   ### 10. Known Issues / TODO
 
-  - The commit placeholder 'v0.0.0' in the build entry must be replaced with a
-    real git tag once the project creates release tags.
   - F-Droid may require a signing key separate from the debug keystore.
     The current build.gradle uses the debug signing config for release builds.
   - The REUSE.toml annotations at the project root already cover fdroid/**/*.yml
