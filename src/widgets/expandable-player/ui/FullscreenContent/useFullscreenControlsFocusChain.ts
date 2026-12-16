@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
 import { findNodeHandle, type ViewInstance } from 'react-native'
-import { type DpadFocusTarget } from 'shared/lib/tv'
+import { type DpadFocusTarget, isTVPlatform } from 'shared/lib/tv'
 import { type ChainLinks, makeSlotCallback } from './fullscreenControlsFocus.lib'
 import {
   type FullscreenControlsFocus,
@@ -22,6 +22,9 @@ export const useFullscreenControlsFocusChain = (enabled: boolean): FullscreenCon
   }>({ nodes: {}, tags: {} })
   const { nodes, tags } = state
   const setNode = useCallback((slot: FullscreenControlSlot, node: null | ViewInstance) => {
+    // Native tags exist only on TV; guarding here keeps a rewired caller from
+    // ever handing a DOM node to findNodeHandle on web.
+    if (!isTVPlatform()) return
     const tag = node === null ? undefined : (findNodeHandle(node) ?? undefined)
     setState(previous => {
       if (previous.tags[slot] === tag && previous.nodes[slot] === (node ?? undefined))

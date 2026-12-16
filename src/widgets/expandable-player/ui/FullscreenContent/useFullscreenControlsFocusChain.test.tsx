@@ -2,9 +2,16 @@ import { act } from '@testing-library/react-native'
 import { renderHookWithProviders } from 'shared/mocks'
 import { useFullscreenControlsFocusChain } from './useFullscreenControlsFocusChain'
 
+let mockIsTVPlatform = true
+const mockFindNodeHandle = jest.fn<null | number, [unknown]>(() => null)
+
+jest.mock('shared/lib/tv', () => ({
+  isTVPlatform: () => mockIsTVPlatform,
+}))
+
 jest.mock('react-native/Libraries/ReactNative/RendererProxy', () => ({
   ...jest.requireActual('react-native/Libraries/ReactNative/RendererProxy'),
-  findNodeHandle: (node: unknown) => (node as { testId?: number } | null)?.testId ?? null,
+  findNodeHandle: (node: unknown) => mockFindNodeHandle(node),
 }))
 
 const SLOT_IDS = {
@@ -49,6 +56,14 @@ const links = (
 }
 
 describe('useFullscreenControlsFocusChain', () => {
+  beforeEach(() => {
+    mockIsTVPlatform = true
+    mockFindNodeHandle.mockReset()
+    mockFindNodeHandle.mockImplementation(
+      (node: unknown) => (node as { testId?: number } | null)?.testId ?? null,
+    )
+  })
+
   test('wires a strict vertical sequence from favorites through duration to actions', async () => {
     const { result } = await renderHookWithProviders(() => useFullscreenControlsFocusChain(true))
     for (const slot of Object.keys(SLOT_IDS) as Slot[]) await attach(result, slot)
@@ -81,5 +96,15 @@ describe('useFullscreenControlsFocusChain', () => {
     await attach(result, 'playlist')
 
     expect(result.current.getNode('playlist')).toMatchObject({ testId: 9 })
+  })
+
+  test('ignores nodes and skips findNodeHandle off TV', async () => {
+    mockIsTVPlatform = false
+    const { result } = await renderHookWithProviders(() => useFullscreenControlsFocusChain(true))
+
+    await attach(result, 'playlist')
+
+    expect(mockFindNodeHandle).not.toHaveBeenCalled()
+    expect(result.current.getNode('playlist')).toBeNull()
   })
 })
