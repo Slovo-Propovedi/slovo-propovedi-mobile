@@ -1,4 +1,7 @@
 import { act } from '@testing-library/react-native'
+import { useEffect, useRef } from 'react'
+import { type ViewInstance } from 'react-native'
+import { requestNativeFocus } from 'shared/lib/tv'
 import { renderHookWithProviders } from 'shared/mocks'
 import { usePlaylistSheetFocusHandoff } from './usePlaylistSheetFocusHandoff'
 
@@ -10,11 +13,35 @@ jest.mock('shared/lib/tv', () => ({
 }))
 
 const TOGGLE_NODE = { testId: 42 } as never
+const CONTAINER_NODE = { testId: 43 } as never
 
 const waitHandoff = async () => {
   await act(async () => {
-    await new Promise(resolve => setTimeout(resolve, 30))
+    await new Promise(resolve => setTimeout(resolve, 60))
   })
+}
+
+// Mirrors the list container's own 16 ms restore triggered by the same close;
+// the handoff must stay the final focus target regardless of effect order.
+const useSheetWithContainerRestore = ({
+  isActive,
+  isOpen,
+  toggleNode,
+}: {
+  isActive: boolean
+  isOpen: boolean
+  toggleNode: null | ViewInstance
+}) => {
+  usePlaylistSheetFocusHandoff({ isActive, isOpen, toggleNode })
+  const wasOpenRef = useRef(isOpen)
+  useEffect(() => {
+    const wasOpen = wasOpenRef.current
+    wasOpenRef.current = isOpen
+    if (!isActive || !wasOpen || isOpen) return
+
+    const timer = setTimeout(() => requestNativeFocus(CONTAINER_NODE), 16)
+    return () => clearTimeout(timer)
+  }, [isActive, isOpen])
 }
 
 describe('usePlaylistSheetFocusHandoff', () => {
@@ -50,5 +77,16 @@ describe('usePlaylistSheetFocusHandoff', () => {
     await rerender({ isActive: true, isOpen: false, toggleNode: TOGGLE_NODE })
     await waitHandoff()
     expect(mockRequestNativeFocus).not.toHaveBeenCalled()
+  })
+
+  test('stays the final focus target over the container restore on close', async () => {
+    const { rerender } = await renderHookWithProviders(useSheetWithContainerRestore, {
+      initialProps: { isActive: true, isOpen: true, toggleNode: TOGGLE_NODE },
+    })
+
+    await rerender({ isActive: true, isOpen: false, toggleNode: TOGGLE_NODE })
+    await waitHandoff()
+
+    expect(mockRequestNativeFocus.mock.calls.at(-1)).toEqual([TOGGLE_NODE])
   })
 })
