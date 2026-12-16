@@ -531,3 +531,80 @@ describe('<SearchPageField>', () => {
     expect(screen.getByText(/в Слушать/, { includeHiddenElements: true })).toBeTruthy()
   })
 })
+
+describe('<SearchPageField> D-pad field entry routes', () => {
+  const MIC_LABEL = 'Голосовой ввод'
+  const CLEAR_LABEL = 'Очистить'
+  const FIELD_TAG = 501
+
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockPathname = '/listen'
+    mockWindowWidth = 400
+    mockWindowHeight = 800
+    searchQueryAtom(getSharedTestCtx(), '')
+    isSearchFieldFocusedAtom(getSharedTestCtx(), false)
+  })
+
+  test('routes Left from the mic and clear chip onto the field node', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    try {
+      await renderField()
+      const input = screen.getByPlaceholderText(SEARCH_PLACEHOLDER)
+
+      expect(screen.getByLabelText(MIC_LABEL).props.nextFocusLeft).toBe(FIELD_TAG)
+
+      await act(async () => {
+        fireEvent.changeText(input, 'вера')
+      })
+
+      expect(screen.getByLabelText(CLEAR_LABEL).props.nextFocusLeft).toBe(FIELD_TAG)
+    } finally {
+      restorePlatform.restore()
+    }
+  })
+
+  test('routes Left from the compact cancel circle onto the field node', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    try {
+      await renderField()
+      const input = screen.getByPlaceholderText(SEARCH_PLACEHOLDER)
+
+      await act(async () => {
+        fireEvent(input, 'focus')
+      })
+      await act(async () => {
+        fireEvent.changeText(input, 'вера')
+      })
+      await act(async () => {
+        advanceMorphFrames()
+      })
+
+      const cancel = screen.getByLabelText(CANCEL_LABEL, { includeHiddenElements: true })
+      expect(cancel.props.nextFocusLeft).toBe(FIELD_TAG)
+    } finally {
+      restorePlatform.restore()
+    }
+  })
+
+  test('routes Left from the inline scope tabs onto the field node', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    try {
+      await renderWithProviders(
+        <SearchPageField scopeControls={{ onChange: jest.fn(), value: 'listen' }} />,
+      )
+
+      expect(screen.getByRole('button', { name: 'Слушать' }).props.nextFocusLeft).toBe(FIELD_TAG)
+      expect(screen.getByRole('button', { name: 'Читать' }).props.nextFocusLeft).toBe(FIELD_TAG)
+    } finally {
+      restorePlatform.restore()
+    }
+  })
+
+  test('leaves the explicit Left routes unset off Android', async () => {
+    jest.replaceProperty(Platform, 'OS', 'ios')
+    await renderField()
+
+    expect(screen.getByLabelText(MIC_LABEL).props.nextFocusLeft).toBeUndefined()
+  })
+})

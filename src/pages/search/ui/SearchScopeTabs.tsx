@@ -6,12 +6,14 @@ import { SEARCH_SCOPE_LABELS, type SearchScope } from './searchScopeLabels'
 
 export const SearchScopeTabs = ({
   horizontalInset,
+  nextFocusLeft,
   onChange,
   trackHeight,
   value,
   verticalInset,
 }: {
   horizontalInset?: number
+  nextFocusLeft?: number
   onChange: (key: string) => void
   trackHeight?: number
   value: SearchScope
@@ -34,6 +36,7 @@ export const SearchScopeTabs = ({
       value={value}
       onChange={onChange}
       trackHeight={trackHeight}
+      nextFocusLeft={nextFocusLeft}
       verticalInset={verticalInset}
       horizontalInset={horizontalInset}
       onDisabledPress={handleDisabledPress}

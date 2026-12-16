@@ -28,21 +28,27 @@ const MAGNIFIER_SIZE = 24
  * @param root0 - Component props.
  * @param root0.contextLabel - Scope name shown in the submitted display swap.
  * @param root0.isInline - Whether a scope pill sits beside the field (wide layout).
+ * @param root0.fieldFocusTarget - Native tag of the input for the cancel Left route.
  * @param root0.isSubmitted - Whether the field shows the committed-query pose.
+ * @param root0.onFieldFocusTargetChange - Reports the field tag upward for siblings.
  * @param root0.onFocusChange - Reports focus transitions to the page owner.
  * @param root0.onSubmit - Keyboard search-key handler owned by the page.
  * @returns The field slot row.
  */
 export const SearchPageFieldSlot = ({
   contextLabel,
+  fieldFocusTarget,
   isInline,
   isSubmitted = false,
+  onFieldFocusTargetChange,
   onFocusChange,
   onSubmit,
 }: {
   contextLabel?: string
+  fieldFocusTarget?: number
   isInline: boolean
   isSubmitted?: boolean
+  onFieldFocusTargetChange?: (tag: number | undefined) => void
   onFocusChange?: (isFocused: boolean) => void
   onSubmit?: () => void
 }) => {
@@ -97,6 +103,7 @@ export const SearchPageFieldSlot = ({
           onFocusChange={handleFocusChange}
           registersPageSearch={isSearchPage}
           isOpen={isSearchRoutePath(pathname)}
+          onFieldFocusTargetChange={onFieldFocusTargetChange}
         />
         {Platform.OS === 'android' && isFocused ? <FocusRing radius={RADIUSES.round} /> : null}
       </Animated.View>
@@ -106,6 +113,7 @@ export const SearchPageFieldSlot = ({
           onPress={handleCancel}
           isActive={isCancelActive}
           progress={cancelProgress}
+          nextFocusLeft={fieldFocusTarget}
         />
       )}
     </View>

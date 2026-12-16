@@ -31,6 +31,7 @@ export const PillTabSegment = ({
   disabled = false,
   isResults,
   label,
+  nextFocusLeft,
   onPress,
   segmentHeight,
   selected,
@@ -39,6 +40,7 @@ export const PillTabSegment = ({
   disabled?: boolean
   isResults: boolean
   label: string
+  nextFocusLeft?: number
   onPress?: () => void
   segmentHeight?: number
   selected: boolean
@@ -67,6 +69,7 @@ export const PillTabSegment = ({
       collapsable={false}
       style={segmentStyle}
       accessibilityLabel={label}
+      nextFocusLeft={nextFocusLeft}
       // No `disabled` here: RN maps it to native setEnabled(false), and Android's
       // TouchTargetHelper then treats the view as BOX_NONE (only the Text child
       // stays reachable). The muted label + info dialog convey the locked state.

@@ -5,6 +5,7 @@ import { usePageSearchFocusTarget } from 'shared/lib/list-navigation'
 import { INPUT_LIMITS } from 'shared/lib/validation/inputLimits'
 import { useTheme } from 'shared/ui/theme'
 import { useSearchBarModel } from '../lib/useSearchBarModel'
+import { useSearchFieldFocusTarget } from '../lib/useSearchFieldFocusTarget'
 import { isSearchOpenAtom } from '../model'
 import { isSearchFieldVisibleAtom } from '../model-searchField'
 import { styles } from './SearchBar.styles'
@@ -15,14 +16,14 @@ import { SearchSuggestions } from './SearchSuggestions'
 const SEARCH_PLACEHOLDER = 'Проповеди, проповедники, название книги'
 
 // The magnifier lives in the morphing search frame as its always-mounted first
-// child; this component is only the field's content row. Suggestions render as
-// the floating dropdown while the field is focused, unless the host page owns
-// an in-flow list under the field (`showSuggestions={false}`).
+// child; this is the field content row. Suggestions float while focused unless
+// the host page owns an in-flow list under the field (`showSuggestions={false}`).
 export const SearchBar = ({
   contextLabel,
   isOpen,
   isSubmitted = false,
   isVisible,
+  onFieldFocusTargetChange,
   onFocusChange,
   onSubmit,
   registersPageSearch = false,
@@ -32,6 +33,8 @@ export const SearchBar = ({
   isOpen?: boolean
   isSubmitted?: boolean
   isVisible?: boolean
+  /** Reports the field's native tag for sibling controls' explicit Left routes. */
+  onFieldFocusTargetChange?: (tag: number | undefined) => void
   onFocusChange?: (isFocused: boolean) => void
   onSubmit?: () => void
   /** Android D-pad: register this visible field as the page's `pageSearch` target. */
@@ -41,8 +44,7 @@ export const SearchBar = ({
   const { currentTheme } = useTheme()
   const [isOpenAtom] = useAtom(isSearchOpenAtom)
   const [isVisibleAtom] = useAtom(isSearchFieldVisibleAtom)
-  // The field-on-screen flag also gates keyboard focusability: a hidden field
-  // stays mounted, and RNW keeps its descendants in the tab order.
+  // Hidden fields stay mounted; RNW would keep their descendants in the tab order.
   const isFieldVisible = isVisible ?? isVisibleAtom
   const {
     handleChangeText,
@@ -59,9 +61,12 @@ export const SearchBar = ({
     voiceInput,
   } = useSearchBarModel(isOpen ?? isOpenAtom, isFieldVisible, isSubmitted, onFocusChange)
   const setInputRef = usePageSearchFocusTarget(registersPageSearch && isFieldVisible, inputRef)
+  const { fieldFocusTarget, setFieldRef } = useSearchFieldFocusTarget(
+    setInputRef,
+    onFieldFocusTargetChange,
+  )
 
-  // Esc goes through the shared escape stack: its capture listener on document
-  // sees the event before the focused input, so one path covers focus and blur.
+  // Esc goes through the shared escape stack (document capture, focus or blur).
   useEscapeKey({
     enabled: Platform.OS === 'web' && isSearchOpen,
     onEscape: handleEscapeBlur,
@@ -74,7 +79,7 @@ export const SearchBar = ({
     <View style={styles.container} pointerEvents='box-none'>
       <View style={styles.fieldSlot}>
         <TextInput
-          ref={setInputRef}
+          ref={setFieldRef}
           value={inputValue}
           autoCorrect={false}
           autoCapitalize='none'
@@ -108,6 +113,7 @@ export const SearchBar = ({
         focusable={isFieldVisible}
         onClear={handleClearQuery}
         isQueryEmpty={isQueryEmpty}
+        leftFocusTarget={fieldFocusTarget}
         isListening={voiceInput.isListening}
         isUnavailable={voiceInput.isUnavailable}
         onStartListening={voiceInput.startListening}

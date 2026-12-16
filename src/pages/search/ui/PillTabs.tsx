@@ -15,6 +15,8 @@ interface PillTabsProps {
   /** Overrides the page-gutter horizontal padding of the row content. */
   horizontalInset?: number
   items: PillTabItem[]
+  /** Explicit D-pad Left target of every segment (e.g. The search field tag). */
+  nextFocusLeft?: number
   onChange: (key: string) => void
   onDisabledPress?: () => void
   /** Scope only: full-width track with equal segments instead of a hugging one. */
@@ -36,6 +38,7 @@ interface PillTabsProps {
 export const PillTabs = ({
   horizontalInset = INDENTS.high,
   items,
+  nextFocusLeft,
   onChange,
   onDisabledPress,
   stretch = false,
@@ -61,6 +64,7 @@ export const PillTabs = ({
         label={item.label}
         isResults={isResults}
         disabled={item.disabled}
+        nextFocusLeft={nextFocusLeft}
         segmentHeight={segmentHeight}
         selected={item.key === value}
         onPress={item.disabled ? onDisabledPress : () => onChange(item.key)}

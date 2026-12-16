@@ -23,6 +23,7 @@ const MIC_ICON_SIZE = 32
  * @param root0.focusable - Whether the mic may take keyboard focus; a hidden field's mic must not.
  * @param root0.isListening - Whether voice recognition is currently active.
  * @param root0.isUnavailable - Whether speech recognition cannot run here.
+ * @param root0.nextFocusLeft - Explicit D-pad Left target (the search field tag).
  * @param root0.onPress - Starts voice recognition or explains its unavailability.
  */
 export const SearchBarMicButton = forwardRef<
@@ -31,9 +32,10 @@ export const SearchBarMicButton = forwardRef<
     focusable?: boolean
     isListening: boolean
     isUnavailable?: boolean
+    nextFocusLeft?: number
     onPress: () => void
   }
->(({ focusable, isListening, isUnavailable = false, onPress }, ref) => {
+>(({ focusable, isListening, isUnavailable = false, nextFocusLeft, onPress }, ref) => {
   const { currentTheme } = useTheme()
   const iconColor = isListening
     ? currentTheme.primary
@@ -48,6 +50,7 @@ export const SearchBarMicButton = forwardRef<
       hitSlop={INDENTS.low}
       focusable={focusable}
       style={styles.micButton}
+      nextFocusLeft={nextFocusLeft}
       accessibilityLabel={MIC_LABEL}
       tabIndex={focusable === false ? -1 : undefined}
       // Android maps accessibilityState.disabled to native setEnabled(false),

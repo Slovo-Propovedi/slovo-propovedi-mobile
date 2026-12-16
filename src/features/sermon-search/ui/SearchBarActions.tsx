@@ -12,6 +12,7 @@ import { SearchBarMicButton } from './SearchBarMicButton'
  * @param props.isListening - Whether voice recognition is active.
  * @param props.isQueryEmpty - Whether the field shows the mic instead of clear.
  * @param props.isUnavailable - Whether voice recognition cannot run here.
+ * @param props.leftFocusTarget - Native tag of the search field for the Left route.
  * @param props.onClear - Clears the query.
  * @param props.onStartListening - Starts voice recognition.
  * @param props.setActionRef - Registers the mounted action button node.
@@ -21,6 +22,7 @@ export const SearchBarActions = ({
   isListening,
   isQueryEmpty,
   isUnavailable,
+  leftFocusTarget,
   onClear,
   onStartListening,
   setActionRef,
@@ -29,6 +31,7 @@ export const SearchBarActions = ({
   isListening: boolean
   isQueryEmpty: boolean
   isUnavailable: boolean
+  leftFocusTarget?: number
   onClear: () => void
   onStartListening: () => void
   setActionRef: RefCallback<ViewInstance>
@@ -40,7 +43,13 @@ export const SearchBarActions = ({
       isListening={isListening}
       onPress={onStartListening}
       isUnavailable={isUnavailable}
+      nextFocusLeft={leftFocusTarget}
     />
   ) : (
-    <SearchBarClearButton onPress={onClear} ref={setActionRef} focusable={focusable} />
+    <SearchBarClearButton
+      onPress={onClear}
+      ref={setActionRef}
+      focusable={focusable}
+      nextFocusLeft={leftFocusTarget}
+    />
   )

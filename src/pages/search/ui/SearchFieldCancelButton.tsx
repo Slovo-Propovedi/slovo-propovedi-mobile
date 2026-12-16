@@ -22,17 +22,20 @@ const getIconSize = (circleSize: number) => Math.round(circleSize * 0.8)
  * control the user can reach, it simply is not there.
  * @param root0 - Component props.
  * @param root0.isActive - Whether the field is focused or holds text and the button is live.
+ * @param root0.nextFocusLeft - Explicit D-pad Left target (the search field tag).
  * @param root0.onPress - Clearing handler owned by the field.
  * @param root0.progress - Shared 0→1 slot progress owned by the field row.
  * @param root0.size - Circle diameter (and its slot height) from the field height.
  */
 export const SearchFieldCancelButton = ({
   isActive,
+  nextFocusLeft,
   onPress,
   progress,
   size = TAB_BAR_ISLAND_HEIGHT_EXPANDED,
 }: {
   isActive: boolean
+  nextFocusLeft?: number
   onPress: () => void
   progress: SharedValue<number>
   size?: number
@@ -50,6 +53,7 @@ export const SearchFieldCancelButton = ({
       <PressableButton
         onPress={onPress}
         disabled={!isActive}
+        nextFocusLeft={nextFocusLeft}
         accessibilityLabel={CANCEL_LABEL}
         style={[styles.button, { height: size, width: size }]}
         // Web: a pointerdown on the circle blurs the input, React re-renders
