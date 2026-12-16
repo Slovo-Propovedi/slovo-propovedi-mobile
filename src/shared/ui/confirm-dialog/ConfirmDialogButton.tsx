@@ -1,23 +1,20 @@
-import { type ReactNode } from 'react'
-import { type ColorValue, StyleSheet, Text, View } from 'react-native'
+import { forwardRef, type ReactNode } from 'react'
+import { type ColorValue, StyleSheet, Text, View, type ViewInstance } from 'react-native'
 import { PressableButton } from '../pressable-button/PressableButton'
 import { COLORS } from '../theme/colors'
 import { useTheme } from '../theme/ThemeContext/useTheme'
 import { FONT_SIZES, INDENTS, RADIUSES } from '../theme/themed'
 
-export const ConfirmDialogButton = ({
-  color,
-  icon,
-  isConfirm,
-  onPress,
-  text,
-}: {
-  color?: ColorValue
-  icon?: ReactNode
-  isConfirm?: boolean
-  onPress: () => void
-  text: string
-}) => {
+export const ConfirmDialogButton = forwardRef<
+  ViewInstance,
+  {
+    color?: ColorValue
+    icon?: ReactNode
+    isConfirm?: boolean
+    onPress: () => void
+    text: string
+  }
+>(({ color, icon, isConfirm, onPress, text }, ref) => {
   const { currentTheme } = useTheme()
 
   if (!onPress || !text) return null
@@ -31,14 +28,16 @@ export const ConfirmDialogButton = ({
     : styles.cancelButtonText
 
   return (
-    <PressableButton onPress={onPress} style={buttonStyle}>
+    <PressableButton ref={ref} onPress={onPress} style={buttonStyle}>
       <View style={styles.buttonContent}>
         {icon}
         <Text style={textStyle}>{text}</Text>
       </View>
     </PressableButton>
   )
-}
+})
+
+ConfirmDialogButton.displayName = 'ConfirmDialogButton'
 
 const styles = StyleSheet.create({
   buttonContent: {

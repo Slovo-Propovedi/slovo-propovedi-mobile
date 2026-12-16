@@ -1,8 +1,14 @@
 import { fireEvent, screen } from '@testing-library/react-native'
-import { Platform, Text } from 'react-native'
+import { Platform, Text, type ViewInstance } from 'react-native'
+import { requestNativeFocus } from '../../lib/tv/requestNativeFocus'
 import { renderWithProviders } from '../../mocks/renderWithProviders'
 import { TvModalFocusScope } from './TvModalFocusScope'
 
+jest.mock('../../lib/tv/requestNativeFocus', () => ({
+  requestNativeFocus: jest.fn(),
+}))
+
+const mockedRequestNativeFocus = requestNativeFocus as jest.Mock
 const CONTENT = 'modal content'
 
 const findFocusGuide = () =>
@@ -19,6 +25,7 @@ describe('<TvModalFocusScope>', () => {
 
   beforeEach(() => {
     isTvSpy = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(false)
+    mockedRequestNativeFocus.mockClear()
   })
 
   afterEach(() => {
@@ -55,5 +62,27 @@ describe('<TvModalFocusScope>', () => {
     await fireEvent(guide, 'layout', { nativeEvent: { layout: { height: 120, width: 300 } } })
 
     expect(findFocusGuide()[0]?.props.hasTVPreferredFocus).toBe(true)
+  })
+
+  test('claims an explicit primary action instead of the first focusable child on TV', async () => {
+    isTvSpy.mockReturnValue(true)
+    jest.replaceProperty(Platform, 'OS', 'android')
+    const primaryAction = { requestTVFocus: jest.fn() } as unknown as ViewInstance
+    const initialFocusRef = { current: primaryAction }
+    await renderWithProviders(
+      <TvModalFocusScope initialFocusRef={initialFocusRef}>
+        <Text>{CONTENT}</Text>
+      </TvModalFocusScope>,
+    )
+
+    const guide = findFocusGuide()[0]
+    if (!guide) throw new Error('focus guide was not rendered')
+    expect(guide.props.hasTVPreferredFocus).toBe(false)
+
+    await fireEvent(guide, 'layout', { nativeEvent: { layout: { height: 120, width: 300 } } })
+
+    expect(guide.props.hasTVPreferredFocus).toBe(false)
+    expect(mockedRequestNativeFocus).toHaveBeenCalledTimes(1)
+    expect(mockedRequestNativeFocus).toHaveBeenCalledWith(primaryAction)
   })
 })

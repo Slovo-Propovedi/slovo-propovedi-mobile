@@ -1,11 +1,39 @@
 import { act, fireEvent, screen } from '@testing-library/react-native'
-import { Platform, Text } from 'react-native'
+import { Platform, StyleSheet, Text } from 'react-native'
 import { createKeyDownEvent } from '../../lib/testing/createKeyEvent'
 import { installFakeDom } from '../../lib/testing/installFakeDom'
+import { requestNativeFocus } from '../../lib/tv/requestNativeFocus'
 import { renderWithProviders } from '../../mocks/renderWithProviders'
 import { DarkTheme, LightTheme } from '../theme/constants'
 import { themeModeAtom } from '../theme/model'
 import { ConfirmDialog } from './ConfirmDialog'
+import { DIALOG_WIDE_MAX_WIDTH } from './styles'
+
+jest.mock('../../lib/tv/requestNativeFocus', () => ({
+  requestNativeFocus: jest.fn(),
+}))
+
+// Platform.OS is read once at module load, so the cap can't be toggled by
+// replaceProperty; pin the constant to a numeric value to assert it is applied.
+const DESKTOP_COLUMN_WIDTH = 600
+jest.mock('../layout/appMaxWidth', () => ({
+  ...jest.requireActual('../layout/appMaxWidth'),
+  APP_MAX_CONTENT_WIDTH: DESKTOP_COLUMN_WIDTH,
+}))
+
+const mockedRequestNativeFocus = requestNativeFocus as jest.Mock
+
+const requireFocusGuide = () => {
+  const guide = screen.root?.queryAll(
+    node =>
+      node.props.trapFocusUp === true &&
+      node.props.trapFocusDown === true &&
+      node.props.trapFocusLeft === true &&
+      node.props.trapFocusRight === true,
+  )[0]
+  if (!guide) throw new Error('focus guide was not rendered')
+  return guide
+}
 
 const TITLE = 'Confirm Action'
 const MESSAGE = 'Are you sure you want to proceed?'
@@ -25,6 +53,7 @@ describe('<ConfirmDialog>', () => {
   beforeEach(() => {
     onCancelMock.mockClear()
     onConfirmMock.mockClear()
+    mockedRequestNativeFocus.mockClear()
   })
 
   test('renders nothing when visible is false', async () => {
@@ -208,6 +237,7 @@ describe('<ConfirmDialog> TV focus scope', () => {
 
   beforeEach(() => {
     isTvSpy = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(false)
+    mockedRequestNativeFocus.mockClear()
   })
 
   afterEach(() => {
@@ -215,24 +245,20 @@ describe('<ConfirmDialog> TV focus scope', () => {
     jest.restoreAllMocks()
   })
 
-  test('arms focus on the first dialog button after layout on TV', async () => {
+  test('claims initial focus on the confirm action after layout on TV', async () => {
     isTvSpy.mockReturnValue(true)
     jest.replaceProperty(Platform, 'OS', 'android')
     await renderWithProviders(<ConfirmDialog {...defaultProps} />)
 
-    const guide = screen.root?.queryAll(
-      node =>
-        node.props.trapFocusUp === true &&
-        node.props.trapFocusDown === true &&
-        node.props.trapFocusLeft === true &&
-        node.props.trapFocusRight === true,
-    )[0]
-    if (!guide) throw new Error('focus guide was not rendered')
+    const guide = requireFocusGuide()
     expect(guide.props.hasTVPreferredFocus).toBe(false)
+    expect(mockedRequestNativeFocus).not.toHaveBeenCalled()
 
     await fireEvent(guide, 'layout', { nativeEvent: { layout: { height: 180, width: 320 } } })
 
-    expect(guide.props.hasTVPreferredFocus).toBe(true)
+    expect(guide.props.hasTVPreferredFocus).toBe(false)
+    expect(mockedRequestNativeFocus).toHaveBeenCalledTimes(1)
+    expect(mockedRequestNativeFocus.mock.calls[0][0]).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Отмена' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'ОК' })).toBeTruthy()
   })
@@ -245,5 +271,112 @@ describe('<ConfirmDialog> TV focus scope', () => {
         node => node.props.trapFocusUp === true && node.props.autoFocus === true,
       ),
     ).toHaveLength(0)
+  })
+
+  test('claims the initial focus on the confirm action instead of the body on TV', async () => {
+    isTvSpy.mockReturnValue(true)
+    jest.replaceProperty(Platform, 'OS', 'android')
+    await renderWithProviders(<ConfirmDialog {...defaultProps} />)
+
+    const guide = requireFocusGuide()
+
+    await fireEvent(guide, 'layout', { nativeEvent: { layout: { height: 180, width: 320 } } })
+
+    expect(guide.props.hasTVPreferredFocus).toBe(false)
+    expect(mockedRequestNativeFocus).toHaveBeenCalledTimes(1)
+    expect(mockedRequestNativeFocus.mock.calls[0][0]).toBeTruthy()
+  })
+
+  test('keeps the confirm action focused when the body has to scroll on TV', async () => {
+    isTvSpy.mockReturnValue(true)
+    jest.replaceProperty(Platform, 'OS', 'android')
+    await renderWithProviders(<ConfirmDialog {...defaultProps} />)
+
+    const guide = requireFocusGuide()
+    const scrollView = screen.root?.queryAll(node => node.type === 'RCTScrollView')[0]
+
+    await fireEvent(scrollView as never, 'layout', {
+      nativeEvent: { layout: { height: 200, width: 320 } },
+    })
+    await fireEvent(scrollView as never, 'contentSizeChange', 320, 900)
+    await fireEvent(guide, 'layout', { nativeEvent: { layout: { height: 180, width: 320 } } })
+
+    expect(scrollView?.props.scrollEnabled).toBe(true)
+    expect(guide.props.hasTVPreferredFocus).toBe(false)
+    expect(mockedRequestNativeFocus).toHaveBeenCalledTimes(1)
+    expect(mockedRequestNativeFocus.mock.calls[0][0]).toBeTruthy()
+  })
+})
+
+describe('<ConfirmDialog> width and body scroll contract', () => {
+  let isTvSpy: jest.SpyInstance
+
+  beforeEach(() => {
+    isTvSpy = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(false)
+    mockedRequestNativeFocus.mockClear()
+  })
+
+  afterEach(() => {
+    isTvSpy.mockRestore()
+    jest.restoreAllMocks()
+  })
+
+  const findScrollView = () => screen.root?.queryAll(node => node.type === 'RCTScrollView')[0]
+
+  const flattenDialogStyle = () => {
+    const dialog = screen.getByText(TITLE).parent
+    return StyleSheet.flatten(dialog?.props.style)
+  }
+
+  test('lets the dialog grow with available width on TV instead of the fixed column', async () => {
+    isTvSpy.mockReturnValue(true)
+    jest.replaceProperty(Platform, 'OS', 'android')
+    await renderWithProviders(<ConfirmDialog {...defaultProps} />)
+
+    const style = flattenDialogStyle()
+
+    expect(style.width).toBe('100%')
+    expect(style.maxWidth).toBe(DIALOG_WIDE_MAX_WIDTH)
+    expect(style.maxWidth).not.toBe(DESKTOP_COLUMN_WIDTH)
+  })
+
+  test('keeps the fixed dialog column off TV', async () => {
+    await renderWithProviders(<ConfirmDialog {...defaultProps} />)
+
+    const style = flattenDialogStyle()
+
+    expect(style.width).toBe('100%')
+    expect(style.maxWidth).toBe(DESKTOP_COLUMN_WIDTH)
+  })
+
+  test('does not scroll or focus the body when the message fits', async () => {
+    await renderWithProviders(<ConfirmDialog {...defaultProps} />)
+
+    const scrollView = findScrollView()
+    await fireEvent(scrollView as never, 'layout', {
+      nativeEvent: { layout: { height: 200, width: 320 } },
+    })
+    await fireEvent(scrollView as never, 'contentSizeChange', 320, 200)
+
+    expect(scrollView?.props.scrollEnabled).toBe(false)
+    expect(scrollView?.props.showsVerticalScrollIndicator).toBe(false)
+  })
+
+  test('scrolls the body only when the content overflows a height-constrained dialog', async () => {
+    await renderWithProviders(<ConfirmDialog {...defaultProps} />)
+
+    const scrollView = findScrollView()
+    await fireEvent(scrollView as never, 'layout', {
+      nativeEvent: { layout: { height: 200, width: 320 } },
+    })
+    await fireEvent(scrollView as never, 'contentSizeChange', 320, 600)
+
+    expect(scrollView?.props.scrollEnabled).toBe(true)
+    expect(scrollView?.props.showsVerticalScrollIndicator).toBe(true)
+
+    await fireEvent(scrollView as never, 'contentSizeChange', 320, 200)
+
+    expect(scrollView?.props.scrollEnabled).toBe(false)
+    expect(scrollView?.props.showsVerticalScrollIndicator).toBe(false)
   })
 })

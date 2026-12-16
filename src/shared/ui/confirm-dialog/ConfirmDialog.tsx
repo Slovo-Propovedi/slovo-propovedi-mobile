@@ -1,10 +1,20 @@
-import { type ReactNode } from 'react'
-import { type ColorValue, Modal, Platform, ScrollView, Text, View } from 'react-native'
+import { type ReactNode, useRef } from 'react'
+import {
+  type ColorValue,
+  Modal,
+  Platform,
+  ScrollView,
+  Text,
+  View,
+  type ViewInstance,
+} from 'react-native'
 import { useEscapeKey } from '../../lib/escape-key/useEscapeKey'
+import { isTVPlatform } from '../../lib/tv/isTVPlatform'
 import { useTheme } from '../theme/ThemeContext/useTheme'
 import { TvModalFocusScope } from '../tv-modal-focus/TvModalFocusScope'
 import { ConfirmDialogButton } from './ConfirmDialogButton'
-import { styles } from './styles'
+import { getDialogWidthStyle, styles } from './styles'
+import { useDialogBodyOverflow } from './useDialogBodyOverflow'
 
 export const ConfirmDialog = ({
   cancelIcon,
@@ -40,6 +50,9 @@ export const ConfirmDialog = ({
   const messages = Array.isArray(message) ? message : [message]
   const { currentTheme } = useTheme()
   const resolvedConfirmColor = confirmColor ?? currentTheme.primary
+  const confirmButtonRef = useRef<null | ViewInstance>(null)
+  const body = useDialogBodyOverflow()
+  const isTV = isTVPlatform()
 
   useEscapeKey({
     enabled: Platform.OS === 'web' && visible,
@@ -56,11 +69,23 @@ export const ConfirmDialog = ({
       onRequestClose={onCancel}
     >
       <View style={styles.backdrop}>
-        <TvModalFocusScope>
-          <View style={[styles.dialog, { backgroundColor: currentTheme.surface }]}>
+        <TvModalFocusScope style={styles.focusScope} initialFocusRef={confirmButtonRef}>
+          <View
+            style={[
+              styles.dialog,
+              getDialogWidthStyle(isTV),
+              { backgroundColor: currentTheme.surface },
+            ]}
+          >
             {icon && <View style={styles.iconContainer}>{icon}</View>}
             <Text style={[styles.title, { color: currentTheme.text }]}>{title}</Text>
-            <ScrollView alwaysBounceVertical style={styles.messageScroll}>
+            <ScrollView
+              onLayout={body.onLayout}
+              style={styles.messageScroll}
+              scrollEnabled={body.isOverflowing}
+              onContentSizeChange={body.onContentSizeChange}
+              showsVerticalScrollIndicator={body.isOverflowing}
+            >
               {messages.map((msg, index) => (
                 <Text key={index} style={[styles.message, { color: currentTheme.text }]}>
                   {msg}
@@ -82,6 +107,7 @@ export const ConfirmDialog = ({
                 icon={confirmIcon}
                 text={confirmText}
                 onPress={onConfirm}
+                ref={confirmButtonRef}
                 color={resolvedConfirmColor}
               />
             </View>
