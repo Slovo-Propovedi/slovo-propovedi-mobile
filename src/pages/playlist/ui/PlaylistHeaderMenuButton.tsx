@@ -3,6 +3,8 @@ import { type RefObject } from 'react'
 import { type ColorValue, View, type ViewInstance } from 'react-native'
 import { OnboardingTarget } from 'features/onboarding'
 import { PLAYLIST_DOTS_ICON_SIZE } from 'entities/track-list'
+import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
+import { type DpadFocusTarget } from 'shared/lib/tv'
 import { IconButton } from 'shared/ui/icon-button'
 import { resolveColor, useTheme } from 'shared/ui/theme'
 import { headerMenuButtonStyles } from './styles'
@@ -14,6 +16,7 @@ import { headerMenuButtonStyles } from './styles'
  * @param props - Trigger configuration.
  * @param props.accessibilityLabel - Screen-reader name of the button.
  * @param props.buttonRef - Ref to the wrapper view used as the dropdown anchor.
+ * @param props.dpadFocus - TV: sheet-chain focus routes and registration ref.
  * @param props.iconColor - Icon tint; defaults to the themed row-menu token.
  * @param props.menuButtonRef - TV: the actual button view for focus return.
  * @param props.onPress - Opens the menu.
@@ -22,6 +25,7 @@ import { headerMenuButtonStyles } from './styles'
 export const PlaylistHeaderMenuButton = ({
   accessibilityLabel,
   buttonRef,
+  dpadFocus,
   iconColor,
   menuButtonRef,
   onboardingTargetId,
@@ -29,19 +33,23 @@ export const PlaylistHeaderMenuButton = ({
 }: {
   accessibilityLabel: string
   buttonRef: RefObject<null | ViewInstance>
+  dpadFocus?: DpadFocusTarget
   iconColor?: ColorValue
   menuButtonRef?: RefObject<null | ViewInstance>
   onboardingTargetId?: string
   onPress: () => void
 }) => {
   const { currentTheme } = useTheme()
+  const { ref: focusRef, ...focusProps } = dpadFocus ?? {}
+  const setMenuButtonRef = useMergedRef<ViewInstance>(menuButtonRef ?? null, focusRef ?? null)
 
   return (
     <OnboardingTarget id={onboardingTargetId}>
       <View ref={buttonRef} collapsable={false}>
         <IconButton
+          {...focusProps}
           onPress={onPress}
-          ref={menuButtonRef}
+          ref={setMenuButtonRef}
           accessibilityLabel={accessibilityLabel}
           style={headerMenuButtonStyles.menuTrigger}
           accessibilityHint='Нажмите чтобы открыть меню'

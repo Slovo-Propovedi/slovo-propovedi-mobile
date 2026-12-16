@@ -222,6 +222,21 @@ describe('<Menu>', () => {
     expect(button.props.disabled).not.toBe(true)
   })
 
+  test('threads the sheet menu focus target to the trigger button', async () => {
+    const { getByRole } = await renderWithProviders(
+      <Menu
+        tracksData={TRACKS}
+        playlist={PLAYLIST}
+        playlistTitle={PLAYLIST_TITLE}
+        menuDpadFocus={{ nextFocusDown: 77, nextFocusUp: 66 }}
+      />,
+    )
+
+    const button = getByRole('button', { name: MENU_BUTTON_LABEL })
+    expect(button.props.nextFocusDown).toBe(77)
+    expect(button.props.nextFocusUp).toBe(66)
+  })
+
   test('hands the dropdown the trigger ref for TV focus return', async () => {
     await openMenu()
 

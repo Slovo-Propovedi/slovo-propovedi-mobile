@@ -16,6 +16,7 @@ import { CompactPlaylistCoverRow } from './CompactPlaylistCoverRow'
 import { PlaylistInlineList } from './PlaylistInlineList'
 import { PlaylistInlineStickyBand } from './PlaylistInlineStickyBand'
 import { playlistInlineRoot, playlistInlineStyles } from './PlaylistInlineView.styles'
+import { usePlaylistInlineHeaderHeight } from './usePlaylistInlineHeaderHeight'
 
 /**
  * Full list-mode surface of the fullscreen player. The compact cover row is the
@@ -56,6 +57,8 @@ export const PlaylistInlineView = memo(
     scrollY: SharedValue<number>
     styles: ReturnType<typeof createStyles>
   }) => {
+    const { handleBandLayout, handleCoverLayout, headerBlockHeight } =
+      usePlaylistInlineHeaderHeight()
     const reducedMotion = useReducedMotion()
     const enterStyle = useAnimatedStyle(() => {
       const pose = getListEnterPose(morphProgress.value, reducedMotion)
@@ -80,6 +83,7 @@ export const PlaylistInlineView = memo(
             currentAudioId={audio.id}
             isListSettled={!isMorphing}
             onAddToPlaylist={onAddToPlaylist}
+            headerBlockHeight={headerBlockHeight}
             stickyHeader={
               <PlaylistInlineStickyBand
                 insets={insets}
@@ -87,22 +91,25 @@ export const PlaylistInlineView = memo(
                 blurhash={blurhash}
                 playlist={playlist}
                 enterStyle={enterStyle}
+                onLayout={handleBandLayout}
                 playlistMenuComponent={playlistMenuComponent}
               />
             }
             listHeader={
-              <CompactPlaylistCoverRow
-                audio={audio}
-                styles={styles}
-                blurhash={blurhash}
-                playlist={playlist}
-                coverStyle={coverStyle}
-                enterStyle={enterStyle}
-                showArtwork={!isMorphing}
-                slotProps={listSlotProps}
-                backgroundColor={backgroundColor}
-                onAddToPlaylist={onAddToPlaylist}
-              />
+              <View onLayout={handleCoverLayout} testID='playlist-inline-cover-block'>
+                <CompactPlaylistCoverRow
+                  audio={audio}
+                  styles={styles}
+                  blurhash={blurhash}
+                  playlist={playlist}
+                  coverStyle={coverStyle}
+                  enterStyle={enterStyle}
+                  showArtwork={!isMorphing}
+                  slotProps={listSlotProps}
+                  backgroundColor={backgroundColor}
+                  onAddToPlaylist={onAddToPlaylist}
+                />
+              </View>
             }
           />
         </View>

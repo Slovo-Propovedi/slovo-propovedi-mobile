@@ -21,6 +21,7 @@ export const PlaylistHeaderMenu = ({
   cacheStatus,
   iconColor,
   isEditEnabled = false,
+  menuDpadFocus,
   menuKeyFallback = false,
   onAddAllToPlaylist,
   onboardingTargetId,
@@ -68,6 +69,7 @@ export const PlaylistHeaderMenu = ({
         playlistId={playlist.id}
         onOpenMenu={handleOpenMenu}
         menuButtonRef={menuButtonRef}
+        menuDpadFocus={menuDpadFocus}
         accessibilityLabel={accessibilityLabel}
         onboardingTargetId={onboardingTargetId}
         isEditable={isEditEnabled && isLocalPlaylist}

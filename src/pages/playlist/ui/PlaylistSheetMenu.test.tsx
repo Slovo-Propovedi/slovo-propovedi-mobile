@@ -3,7 +3,7 @@ import { type PlaylistData } from 'entities/playlist'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { PlaylistSheetMenu } from './PlaylistSheetMenu'
 
-const capturedProps: Array<{ iconColor?: unknown }> = []
+const capturedProps: Array<{ iconColor?: unknown; menuDpadFocus?: unknown }> = []
 
 jest.mock('../lib/usePlaylistCacheStatus', () => ({
   usePlaylistCacheStatus: () => ({ allCached: false, cachedCount: 0, totalCount: 1 }),
@@ -13,7 +13,7 @@ jest.mock('./PlaylistHeaderMenu', () => {
   const { Text } = jest.requireActual('react-native')
 
   return {
-    PlaylistHeaderMenu: (props: { iconColor?: unknown }) => {
+    PlaylistHeaderMenu: (props: { iconColor?: unknown; menuDpadFocus?: unknown }) => {
       capturedProps.push(props)
 
       return <Text>header-menu</Text>
@@ -39,5 +39,15 @@ describe('<PlaylistSheetMenu>', () => {
 
     expect(screen.getByText('header-menu')).toBeTruthy()
     expect(capturedProps[0]?.iconColor).toBe(TINT)
+  })
+
+  test('forwards the sheet menu focus target to the header menu', async () => {
+    const menuDpadFocus = { nextFocusDown: 77, nextFocusUp: 66 }
+
+    await renderWithProviders(
+      <PlaylistSheetMenu iconColor={TINT} playlist={PLAYLIST} dpadFocus={menuDpadFocus} />,
+    )
+
+    expect(capturedProps[0]?.menuDpadFocus).toEqual(menuDpadFocus)
   })
 })

@@ -86,4 +86,21 @@ describe('<PlaylistHeaderActions>', () => {
       expect.objectContaining({ name: 'dots-horizontal', size: PLAYLIST_DOTS_ICON_SIZE }),
     )
   })
+
+  test('threads the sheet menu focus target to the menu trigger', async () => {
+    const { getByLabelText } = await renderWithProviders(
+      <PlaylistHeaderActions
+        isEditable={false}
+        onOpenMenu={jest.fn()}
+        playlistId={PLAYLIST.id}
+        accessibilityLabel='Меню плейлиста'
+        buttonRef={createRef<ViewInstance>()}
+        menuDpadFocus={{ nextFocusDown: 77, nextFocusUp: 66 }}
+      />,
+    )
+
+    const button = getByLabelText('Меню плейлиста')
+    expect(button.props.nextFocusDown).toBe(77)
+    expect(button.props.nextFocusUp).toBe(66)
+  })
 })

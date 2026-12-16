@@ -1,5 +1,5 @@
 import { screen } from '@testing-library/react-native'
-import { type StyleProp, StyleSheet, type TextStyle, type ViewStyle } from 'react-native'
+import { Platform, type StyleProp, StyleSheet, type TextStyle, type ViewStyle } from 'react-native'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
@@ -48,6 +48,7 @@ jest.mock('shared/ui', () => {
 
       return <MockText style={props.style}>{props.text}</MockText>
     },
+    useListFocusTargetId: () => 77,
   }
 })
 
@@ -200,6 +201,19 @@ describe('<CompactPlaylistCoverRow>', () => {
 
     expect(getByLabelText('Добавить в избранное')).toBeTruthy()
     expect(getByLabelText('Добавить в плейлист')).toBeTruthy()
+  })
+
+  test('routes both sermon action buttons Down into the list container', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+
+    try {
+      const { getByLabelText } = await renderRow()
+
+      expect(getByLabelText('Добавить в избранное').props.nextFocusDown).toBe(77)
+      expect(getByLabelText('Добавить в плейлист').props.nextFocusDown).toBe(77)
+    } finally {
+      restorePlatform.restore()
+    }
   })
 
   test('keeps the song-menu anchor out of the compact row (it lives in the actions row)', async () => {

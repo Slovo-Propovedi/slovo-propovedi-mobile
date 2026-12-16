@@ -74,10 +74,14 @@ const renderRowsWithChainTargets = (options: NonNullable<Parameters<typeof rende
   renderHookWithProviders(() => {
     const registerPageAction = useFocusTargetRegistration('pageAction')
     const registerMiniPill = useFocusTargetRegistration('miniPill')
+    const registerSheetAction = useFocusTargetRegistration('sheetAction')
+    const registerSheetMenu = useFocusTargetRegistration('sheetMenu')
 
     return {
       registerMiniPill,
       registerPageAction,
+      registerSheetAction,
+      registerSheetMenu,
       rows: useListFocusRows({
         elementCount: options.elementCount ?? ELEMENT_COUNT,
         elementsPerRow: options.elementsPerRow ?? 2,
@@ -422,6 +426,26 @@ describe('useListFocusRows', () => {
         nextFocusDown: 80,
         nextFocusUp: 70,
       })
+    })
+
+    test('routes the unentered container Up into the sheet chrome targets', async () => {
+      mockFindNodeHandle.mockImplementation(node => (node as { id?: number } | null)?.id ?? null)
+      const { result } = await renderRowsWithChainTargets({ enableDpadGate: true })
+
+      await act(async () => {
+        result.current.registerSheetAction({ id: 91 } as unknown as ViewInstance)
+      })
+      expect(result.current.rows.containerProps.keyTarget?.nextFocusUp).toBe(91)
+
+      await act(async () => {
+        result.current.registerSheetMenu({ id: 92 } as unknown as ViewInstance)
+      })
+      expect(result.current.rows.containerProps.keyTarget?.nextFocusUp).toBe(92)
+
+      await act(async () => {
+        result.current.registerSheetMenu(null)
+      })
+      expect(result.current.rows.containerProps.keyTarget?.nextFocusUp).toBe(91)
     })
 
     test('keeps the container without an Up route when no action row or header is mounted', async () => {

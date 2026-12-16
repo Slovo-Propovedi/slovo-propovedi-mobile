@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react-native'
+import { act, screen } from '@testing-library/react-native'
 import { type ColorValue, StyleSheet, Text } from 'react-native'
 import * as Reanimated from 'react-native-reanimated'
 import { type SharedValue, useSharedValue } from 'react-native-reanimated'
@@ -280,6 +280,27 @@ describe('<PlaylistInlineView>', () => {
     const headerRow = screen.getByText(PLAYLIST.title).parent
 
     expect(StyleSheet.flatten(headerRow?.props.style)?.paddingRight).toBeUndefined()
+  })
+
+  test('hands the measured header blocks to the list for the TV viewport trim', async () => {
+    const { getByTestId } = await renderView()
+    const coverBlock = getByTestId('playlist-inline-cover-block')
+    const band = screen.root?.queryAll(
+      node => StyleSheet.flatten(node.props.style)?.zIndex === 10,
+    )[0]
+
+    expect(band).toBeTruthy()
+
+    await act(async () => {
+      coverBlock.props.onLayout({ nativeEvent: { layout: { height: 96 } } })
+    })
+    await act(async () => {
+      band?.props.onLayout?.({ nativeEvent: { layout: { height: 64 } } })
+    })
+
+    const listProps = jest.mocked(PlaylistInlineList).mock.calls.at(-1)?.[0]
+
+    expect(listProps?.headerBlockHeight).toBe(160)
   })
 
   test('gates the list auto-scroll on the morph settling', async () => {

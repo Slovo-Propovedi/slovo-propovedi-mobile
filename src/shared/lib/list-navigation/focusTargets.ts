@@ -7,7 +7,8 @@ import { isDpadNavigationPlatform } from '../tv/isDpadNavigationPlatform'
 // Native focus targets that form the vertical page chain. Each slot is a
 // mount-order stack: the newest mounted control owns the slot, and unmounting
 // it exposes the previous screen's control again.
-export type FocusTargetSlot = 'miniPill' | 'pageAction' | 'pageList' | 'pageSearch'
+export type FocusTargetSlot =
+  'miniPill' | 'pageAction' | 'pageList' | 'pageSearch' | 'sheetAction' | 'sheetMenu'
 
 export type FocusTargetStacks = Record<
   FocusTargetSlot,
@@ -19,6 +20,8 @@ const EMPTY_STACKS: FocusTargetStacks = {
   pageAction: [],
   pageList: [],
   pageSearch: [],
+  sheetAction: [],
+  sheetMenu: [],
 }
 
 export const focusTargetStacksAtom = atom<FocusTargetStacks>(EMPTY_STACKS, 'focusTargets.stacks')

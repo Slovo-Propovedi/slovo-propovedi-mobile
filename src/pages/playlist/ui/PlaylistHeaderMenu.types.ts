@@ -1,6 +1,7 @@
 import { type ReactNode } from 'react'
 import { type ColorValue } from 'react-native'
 import { type PlaylistData } from 'entities/playlist'
+import { type DpadFocusTarget } from 'shared/lib/tv'
 import { type TrackToCache } from '../lib/PlaylistOfflineService'
 import { type PlaylistCacheStatus } from '../lib/usePlaylistCacheStatus'
 
@@ -20,6 +21,11 @@ export interface PlaylistHeaderMenuProps {
   iconColor?: ColorValue
   /** Render the edit affordance for local playlists (playlist screen header only). */
   isEditEnabled?: boolean
+  /**
+   * TV: D-pad focus target of the menu trigger when the menu sits inside the
+   * fullscreen player's playlist sheet chain.
+   */
+  menuDpadFocus?: DpadFocusTarget
   /**
    * Route-scoped TV MENU fallback: while the playlist page is the active route
    * and no sermon row owns the MENU key, the remote MENU opens this menu.

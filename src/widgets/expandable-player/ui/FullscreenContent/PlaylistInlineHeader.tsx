@@ -1,6 +1,9 @@
 import { memo } from 'react'
 import { Text, View } from 'react-native'
 import { type PlaylistData } from 'entities/playlist'
+import { useFocusTarget, useFocusTargetRegistration } from 'shared/lib/list-navigation'
+import { type DpadFocusTarget, isDpadNavigationPlatform } from 'shared/lib/tv'
+import { useListFocusTargetId } from 'shared/ui'
 import { COLORS, useTheme } from 'shared/ui/theme'
 import { type PlaylistMenuSlot } from '../../model/PlaylistMenuSlot'
 import { playlistInlineStyles } from './PlaylistInlineView.styles'
@@ -25,6 +28,16 @@ export const PlaylistInlineHeader = memo(
     playlistMenuComponent?: PlaylistMenuSlot
   }) => {
     const { currentTheme } = useTheme()
+    const listTargetId = useListFocusTargetId()
+    const sheetActionTargetId = useFocusTarget('sheetAction')
+    const registerSheetMenu = useFocusTargetRegistration('sheetMenu')
+    const menuDpadFocus: DpadFocusTarget | undefined = isDpadNavigationPlatform()
+      ? {
+          nextFocusDown: listTargetId,
+          nextFocusUp: sheetActionTargetId,
+          ref: registerSheetMenu,
+        }
+      : undefined
 
     return (
       <View style={playlistInlineStyles.headerRow}>
@@ -32,7 +45,11 @@ export const PlaylistInlineHeader = memo(
           {playlist.title}
         </Text>
         {PlaylistMenuComponent ? (
-          <PlaylistMenuComponent playlist={playlist} iconColor={COLORS.white} />
+          <PlaylistMenuComponent
+            playlist={playlist}
+            iconColor={COLORS.white}
+            dpadFocus={menuDpadFocus}
+          />
         ) : null}
       </View>
     )

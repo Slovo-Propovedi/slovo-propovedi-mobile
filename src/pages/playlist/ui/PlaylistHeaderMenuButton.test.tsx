@@ -44,6 +44,25 @@ const renderButton = (iconColor?: string) =>
     />,
   )
 
+describe('<PlaylistHeaderMenuButton> D-pad focus', () => {
+  test('applies the sheet menu focus routes to the trigger button', async () => {
+    const ref = jest.fn()
+    const { getByLabelText } = await renderWithProviders(
+      <PlaylistHeaderMenuButton
+        onPress={jest.fn()}
+        accessibilityLabel={LABEL}
+        buttonRef={createRef<ViewInstance>()}
+        dpadFocus={{ nextFocusDown: 77, nextFocusUp: 66, ref }}
+      />,
+    )
+
+    const button = getByLabelText(LABEL)
+    expect(button.props.nextFocusDown).toBe(77)
+    expect(button.props.nextFocusUp).toBe(66)
+    expect(ref).toHaveBeenCalled()
+  })
+})
+
 describe('<PlaylistHeaderMenuButton> size', () => {
   beforeEach(() => {
     mockDotsIcon.mockClear()

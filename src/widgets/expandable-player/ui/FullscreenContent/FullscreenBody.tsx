@@ -2,7 +2,6 @@ import { type ViewStyle } from 'react-native'
 import Animated, { type AnimatedStyle, useSharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
-import { requestNativeFocus } from 'shared/lib/tv'
 import { resolveArtworkBlurhash } from '../../lib/resolveArtworkBlurhash'
 import { type PlaylistMenuSlot } from '../../model/PlaylistMenuSlot'
 import { playlistScrollYSv } from '../../model/playlistScrollY'
@@ -13,7 +12,6 @@ import { useFullscreenTvInitialFocus } from './fullscreenTvFocusContext'
 import { HeaderOverlay } from './HeaderOverlay'
 import { PlayerControlsSection } from './PlayerControlsSection'
 import { PlayerEdgeFades } from './PlayerEdgeFades'
-import { PlaylistSheetFocusProvider } from './playlistSheetFocusContext'
 import { useFullscreenControlsFocusChain } from './useFullscreenControlsFocusChain'
 import { type FullscreenHandlers } from './useFullscreenHandlers'
 import { usePlaylistSheetFocusHandoff } from './usePlaylistSheetFocusHandoff'
@@ -61,59 +59,56 @@ export const FullscreenBody = ({
     isOpen: handlers.showPlaylist,
     toggleNode: focusChain.getNode('playlist'),
   })
-  const requestToggleFocus = () => requestNativeFocus(focusChain.getNode('playlist'))
   // The cover stays on screen while the morph is in flight (and owns the
   // track row until it leaves at p=1).
   const showCover = !handlers.showPlaylist || isMorphing
 
   return (
-    <PlaylistSheetFocusProvider value={{ requestToggleFocus }}>
-      <Animated.View style={[styles.fullContainer, fullStyle]}>
-        <HeaderOverlay styles={styles} insets={insets} style={headerStyle} />
-        <PlayerEdgeFades />
-        <FullscreenMainArea
-          audio={audio}
-          styles={styles}
-          insets={insets}
-          handlers={handlers}
-          playlist={playlist}
-          showCover={showCover}
-          travelY={morphTravelY}
-          coverStyle={coverStyle}
-          isMorphing={isMorphing}
-          scrollY={playlistScrollYSv}
-          morphProgress={morphProgress}
-          onAddToPlaylist={onAddToPlaylist}
-          playlistMenuComponent={playlistMenuComponent}
-          blurhash={resolveArtworkBlurhash(audio, playlist)}
-        />
-        <PlayerControlsSection
-          audio={audio}
-          styles={styles}
-          insets={insets}
-          playlist={playlist}
-          focusChain={focusChain}
-          seekTo={handlers.seekTo}
-          showTrackInfo={showCover}
-          tapSeek={handlers.tapSeek}
-          duration={handlers.duration}
-          isCached={handlers.isCached}
-          position={handlers.position}
-          showMenu={handlers.showMenu}
-          stopSeek={handlers.stopSeek}
-          onShowDetails={onOpenDetails}
-          startSeek={handlers.startSeek}
-          trackInfoTravelY={morphTravelY}
-          listMode={handlers.showPlaylist}
-          trackInfoProgress={morphProgress}
-          onAddToPlaylist={onAddToPlaylist}
-          setShowMenu={handlers.setShowMenu}
-          visualState={handlers.visualState}
-          onOpenSoundSettings={onOpenSoundSettings}
-          onToggleCache={handlers.handleToggleCache}
-          onOpenPlaylist={handlers.showPlaylist ? onClosePlaylist : handlers.handleOpenPlaylist}
-        />
-      </Animated.View>
-    </PlaylistSheetFocusProvider>
+    <Animated.View style={[styles.fullContainer, fullStyle]}>
+      <HeaderOverlay styles={styles} insets={insets} style={headerStyle} />
+      <PlayerEdgeFades />
+      <FullscreenMainArea
+        audio={audio}
+        styles={styles}
+        insets={insets}
+        handlers={handlers}
+        playlist={playlist}
+        showCover={showCover}
+        travelY={morphTravelY}
+        coverStyle={coverStyle}
+        isMorphing={isMorphing}
+        scrollY={playlistScrollYSv}
+        morphProgress={morphProgress}
+        onAddToPlaylist={onAddToPlaylist}
+        playlistMenuComponent={playlistMenuComponent}
+        blurhash={resolveArtworkBlurhash(audio, playlist)}
+      />
+      <PlayerControlsSection
+        audio={audio}
+        styles={styles}
+        insets={insets}
+        playlist={playlist}
+        focusChain={focusChain}
+        seekTo={handlers.seekTo}
+        showTrackInfo={showCover}
+        tapSeek={handlers.tapSeek}
+        duration={handlers.duration}
+        isCached={handlers.isCached}
+        position={handlers.position}
+        showMenu={handlers.showMenu}
+        stopSeek={handlers.stopSeek}
+        onShowDetails={onOpenDetails}
+        startSeek={handlers.startSeek}
+        trackInfoTravelY={morphTravelY}
+        listMode={handlers.showPlaylist}
+        trackInfoProgress={morphProgress}
+        onAddToPlaylist={onAddToPlaylist}
+        setShowMenu={handlers.setShowMenu}
+        visualState={handlers.visualState}
+        onOpenSoundSettings={onOpenSoundSettings}
+        onToggleCache={handlers.handleToggleCache}
+        onOpenPlaylist={handlers.showPlaylist ? onClosePlaylist : handlers.handleOpenPlaylist}
+      />
+    </Animated.View>
   )
 }

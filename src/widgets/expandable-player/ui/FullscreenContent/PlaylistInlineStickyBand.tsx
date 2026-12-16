@@ -1,4 +1,4 @@
-import { useWindowDimensions, View, type ViewStyle } from 'react-native'
+import { type LayoutChangeEvent, useWindowDimensions, View, type ViewStyle } from 'react-native'
 import Animated, {
   type AnimatedStyle,
   type SharedValue,
@@ -46,6 +46,7 @@ const BAND_CELL_STYLE: ViewStyle = { zIndex: 10 }
  * @param root0.insets.left - Left safe-area inset.
  * @param root0.insets.right - Right safe-area inset.
  * @param root0.insets.top - Top safe-area inset.
+ * @param root0.onLayout - Reports the band cell height for the TV viewport trim.
  * @param root0.playlist - Queue supplying the title.
  * @param root0.playlistMenuComponent - Injected header menu.
  * @param root0.scrollY - Live list offset gating the copy's alpha.
@@ -54,6 +55,7 @@ export const PlaylistInlineStickyBand = ({
   blurhash,
   enterStyle,
   insets,
+  onLayout,
   playlist,
   playlistMenuComponent,
   scrollY,
@@ -61,6 +63,7 @@ export const PlaylistInlineStickyBand = ({
   blurhash?: null | string
   enterStyle?: AnimatedStyle<ViewStyle>
   insets: { left: number; right: number; top: number }
+  onLayout?: (event: LayoutChangeEvent) => void
   playlist: PlaylistData
   playlistMenuComponent?: PlaylistMenuSlot
   scrollY: SharedValue<number>
@@ -77,7 +80,7 @@ export const PlaylistInlineStickyBand = ({
   }))
 
   return (
-    <Animated.View style={[BAND_CELL_STYLE, enterStyle]}>
+    <Animated.View onLayout={onLayout} style={[BAND_CELL_STYLE, enterStyle]}>
       <View pointerEvents='none' style={playlistInlineStyles.bandMask}>
         <Animated.View
           style={[

@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router'
 import { type ReactNode, type RefObject } from 'react'
 import { type ColorValue, StyleSheet, View, type ViewInstance } from 'react-native'
+import { type DpadFocusTarget } from 'shared/lib/tv'
 import { useNavigationGuard } from 'shared/routing'
 import { PlaylistEditButton } from './PlaylistEditButton'
 import { PlaylistHeaderMenuButton } from './PlaylistHeaderMenuButton'
@@ -17,6 +18,7 @@ import { PlaylistHeaderMenuButton } from './PlaylistHeaderMenuButton'
  * @param props.iconColor - Icon tint; defaults to the theme text color.
  * @param props.isEditable - Whether the playlist can be edited (shows the edit button).
  * @param props.menuButtonRef - TV: the menu trigger ref used for focus return.
+ * @param props.menuDpadFocus - TV: sheet-chain focus routes of the menu trigger.
  * @param props.onboardingTargetId - Optional onboarding target id for the menu trigger.
  * @param props.onOpenMenu - Opens the menu dropdown.
  * @param props.playlistId - Id of the playlist being edited.
@@ -28,6 +30,7 @@ export const PlaylistHeaderActions = ({
   iconColor,
   isEditable,
   menuButtonRef,
+  menuDpadFocus,
   onboardingTargetId,
   onOpenMenu,
   playlistId,
@@ -38,6 +41,7 @@ export const PlaylistHeaderActions = ({
   iconColor?: ColorValue
   isEditable: boolean
   menuButtonRef?: RefObject<null | ViewInstance>
+  menuDpadFocus?: DpadFocusTarget
   onboardingTargetId?: string
   onOpenMenu: () => void
   playlistId: string
@@ -58,6 +62,7 @@ export const PlaylistHeaderActions = ({
         onPress={onOpenMenu}
         buttonRef={buttonRef}
         iconColor={iconColor}
+        dpadFocus={menuDpadFocus}
         menuButtonRef={menuButtonRef}
         accessibilityLabel={accessibilityLabel}
         onboardingTargetId={onboardingTargetId}

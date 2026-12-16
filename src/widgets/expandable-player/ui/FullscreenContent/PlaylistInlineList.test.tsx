@@ -2,15 +2,17 @@ import { act, fireEvent, screen } from '@testing-library/react-native'
 import { FlatList, Platform, StyleSheet, Text } from 'react-native'
 import * as Reanimated from 'react-native-reanimated'
 import { type SharedValue, useSharedValue } from 'react-native-reanimated'
+import { type TestInstance } from 'test-renderer'
 import { type PlaylistData } from 'entities/playlist'
 import { type SermonData } from 'entities/sermon'
 import { createKeyDownEvent } from 'shared/lib/testing'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
+import { FOCUS_RING_TEST_ID } from 'shared/ui'
+import { INDENTS } from 'shared/ui/theme'
 import { inlineListFocusAtom } from '../../model/inlineListFocusAtom'
 import { showPlaylistAtom } from '../../model/showPlaylistAtom'
 import { PlaylistInlineList } from './PlaylistInlineList'
 import { playlistInlineListContent } from './PlaylistInlineView.styles'
-import { PlaylistSheetFocusProvider } from './playlistSheetFocusContext'
 
 const mockPlayNewSermon = jest.fn()
 const mockScrollToCurrent = jest.fn()
@@ -127,10 +129,12 @@ const COMPACT_HEADER_TEXT = 'compact-header'
 const STICKY_HEADER_TEXT = 'sticky-header'
 
 const ListHarness = ({
+  headerBlockHeight,
   isListSettled,
   onScrollY,
   playlist,
 }: {
+  headerBlockHeight?: number
   isListSettled?: boolean
   onScrollY?: (scrollY: SharedValue<number>) => void
   playlist: PlaylistData
@@ -145,6 +149,7 @@ const ListHarness = ({
       playlist={playlist}
       onAddToPlaylist={jest.fn()}
       isListSettled={isListSettled}
+      headerBlockHeight={headerBlockHeight}
       listHeader={<Text>{COMPACT_HEADER_TEXT}</Text>}
       stickyHeader={<Text>{STICKY_HEADER_TEXT}</Text>}
     />
@@ -161,15 +166,30 @@ const renderList = () => renderListWith(PLAYLIST)
 const getScrollView = () =>
   screen.root?.queryAll(node => Array.isArray(node.props.stickyHeaderIndices))[0]
 
-const fireListLayout = async () => {
+const fireListLayout = async (
+  layout: { height: number; width?: number; x?: number; y?: number } = { height: 480 },
+) => {
   const list = screen.root?.queryAll(
     instance => typeof instance.props.onLayout === 'function' && instance.props.onScroll,
   )[0]
   if (!list) throw new Error('the list layout handler was not found')
 
   await act(async () => {
-    list.props.onLayout({ nativeEvent: { layout: { height: 480 } } })
+    list.props.onLayout({ nativeEvent: { layout } })
   })
+
+  return list
+}
+
+const findFocusContainer = (list: TestInstance): TestInstance => {
+  let node: null | TestInstance = list.parent
+
+  while (node !== null) {
+    if (node.props.focusable !== undefined) return node
+    node = node.parent
+  }
+
+  throw new Error('the list focus container was not found')
 }
 
 describe('<PlaylistInlineList>', () => {
@@ -213,22 +233,23 @@ describe('<PlaylistInlineList>', () => {
     }
   })
 
-  test('hands the exit restore to the playlist toggle via the sheet focus context', async () => {
+  test('exits focus to the list container itself instead of jumping to the toggle', async () => {
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
     const restoreIsTV = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true)
     const ctx = getSharedTestCtx()
-    const requestToggleFocus = jest.fn()
 
     try {
-      await renderWithProviders(
-        <PlaylistSheetFocusProvider value={{ requestToggleFocus }}>
-          <ListHarness playlist={PLAYLIST} />
-        </PlaylistSheetFocusProvider>,
-        { ctx },
-      )
+      await renderWithProviders(<ListHarness playlist={PLAYLIST} />, { ctx })
       const model = ctx.get(inlineListFocusAtom)
       if (!model) throw new Error('inline list focus model was not published')
 
+      await act(async () => {
+        await new Promise(resolve => setTimeout(resolve, 30))
+      })
+      mockRequestNativeFocus.mockClear()
+      await act(async () => {
+        model.enter(ctx)
+      })
       await act(async () => {
         model.exit(ctx)
       })
@@ -236,9 +257,78 @@ describe('<PlaylistInlineList>', () => {
         await new Promise(resolve => setTimeout(resolve, 30))
       })
 
-      expect(requestToggleFocus).toHaveBeenCalledTimes(1)
+      expect(mockRequestNativeFocus).toHaveBeenCalledTimes(1)
+      expect(mockRequestNativeFocus.mock.calls[0]?.[0]).not.toBeUndefined()
+
+      const listNode = screen.root?.queryAll(
+        instance => typeof instance.props.onLayout === 'function' && instance.props.onScroll,
+      )[0]
+      if (!listNode) throw new Error('the list node was not found')
+      const containerNode = findFocusContainer(listNode)
+      await act(async () => {
+        containerNode.props.onFocus?.()
+      })
+
+      expect(screen.root?.queryAll(node => node.props.testID === FOCUS_RING_TEST_ID)).toHaveLength(
+        1,
+      )
     } finally {
       restoreIsTV.mockRestore()
+      restorePlatform.restore()
+    }
+  })
+
+  test('trims the measured header and info block from the tv focus viewport', async () => {
+    const restoreIsTV = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true)
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+
+    try {
+      await renderWithProviders(<ListHarness playlist={PLAYLIST} headerBlockHeight={160} />)
+      const list = await fireListLayout({ height: 480, width: 400, x: 4, y: 40 })
+      const containerNode = findFocusContainer(list)
+
+      await act(async () => {
+        containerNode.props.onFocus?.()
+      })
+
+      const ring = StyleSheet.flatten(
+        screen.root?.queryAll(node => node.props.testID === FOCUS_RING_TEST_ID)[0]?.props.style,
+      )
+      expect(ring).toMatchObject({ height: 320, left: 4, top: 200, width: 400 })
+
+      const chipLayer = screen.root?.queryAll(node => {
+        const style = StyleSheet.flatten(node.props.style)
+
+        return style?.position === 'absolute' && style?.zIndex === 2
+      })[0]
+      expect(StyleSheet.flatten(chipLayer?.props.style)).toMatchObject({
+        left: 4,
+        top: 200 + INDENTS.medium,
+        width: 400,
+      })
+    } finally {
+      restoreIsTV.mockRestore()
+      restorePlatform.restore()
+    }
+  })
+
+  test('keeps the raw viewport off TV even when the header height is measured', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+
+    try {
+      await renderWithProviders(<ListHarness playlist={PLAYLIST} headerBlockHeight={160} />)
+      const list = await fireListLayout({ height: 480, width: 400, x: 4, y: 40 })
+      const containerNode = findFocusContainer(list)
+
+      await act(async () => {
+        containerNode.props.onFocus?.()
+      })
+
+      const ring = StyleSheet.flatten(
+        screen.root?.queryAll(node => node.props.testID === FOCUS_RING_TEST_ID)[0]?.props.style,
+      )
+      expect(ring).toMatchObject({ height: 480, left: 4, top: 40, width: 400 })
+    } finally {
       restorePlatform.restore()
     }
   })
