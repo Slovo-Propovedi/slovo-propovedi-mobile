@@ -18,6 +18,7 @@ import { ReadScreen } from './ReadScreen'
 
 jest.mock('expo-router', () => ({
   ...jest.requireActual('expo-router'),
+  useIsFocused: () => true,
   useNavigation: () => ({ addListener: jest.fn() }),
 }))
 

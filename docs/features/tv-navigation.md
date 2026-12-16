@@ -39,6 +39,8 @@
 
 **Маркер контейнера.** Web-обёртка получает `data-list-focus` (`markListFocusContainer`). По нему оконные шорткаты полноэкранного плеера (`keyboardTargetGuards.isListFocusTarget`) понимают, что клавиатурой владеет список, и не перематывают/не ставят паузу параллельно.
 
+**Регистрации целей привязаны к фокусу экрана.** `useFocusTargetRegistration` (`focusTargets.ts`) и `useHeaderFocusEscape` (`headerFocusEscape.ts`) следят за `useIsFocused()` экрана-владельца: потерявший фокус экран (скрытый таб/стопка) освобождает свои слоты (`pageList`/`pageAction`/`pageSearch`/`miniPill`/`sheet*` и острова шапки), а при возврате фокуса восстанавливает их из сохранённого узла. Поэтому `nextFocus*` из таб-бара/шапки, `Down` из поиска и выход вверх из мини-пилюли всегда ведут в активный экран, а не в скрытый список/остров.
+
 ## Web: Tab и стрелки
 
 `useListFocusNavigation` (`shared/lib/list-navigation/useListFocusNavigation.ts`) — web-обвязка над моделью; клавиши обрабатываются на контейнере, `stopPropagation()` не даёт им дойти до оконных шорткатов плеера.

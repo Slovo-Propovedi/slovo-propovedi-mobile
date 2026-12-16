@@ -13,6 +13,7 @@ const BACKDROP_TEST_ID = 'modal-backdrop'
 const mockIoniconsSpy = jest.fn()
 
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   usePathname: () => '/listen',
 }))
 

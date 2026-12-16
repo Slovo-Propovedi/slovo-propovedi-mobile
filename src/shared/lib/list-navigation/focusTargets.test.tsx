@@ -1,11 +1,20 @@
 import { createCtx } from '@reatom/framework'
 import { act } from '@testing-library/react-native'
 import { Platform, Text } from 'react-native'
+import type * as ReactModule from 'react'
 import { renderWithProviders } from '../../mocks/renderWithProviders'
 import { usePageDownFocusTarget } from './focusTargetQueries'
 import { type FocusTargetSlot, useFocusTargetRegistration } from './focusTargets'
 
 const PAGE_LIST_TEST_ID = 'target-pageList'
+
+const mockFocusContext = jest.requireActual<typeof ReactModule>('react').createContext(true)
+
+jest.mock('expo-router', () => {
+  const React = jest.requireActual<typeof ReactModule>('react')
+
+  return { useIsFocused: () => React.useContext(mockFocusContext) }
+})
 
 jest.mock('react-native/Libraries/ReactNative/RendererProxy', () => ({
   ...jest.requireActual('react-native/Libraries/ReactNative/RendererProxy'),
@@ -104,6 +113,32 @@ describe('focus target chain', () => {
     )
 
     expect(getByTestId(PAGE_LIST_TEST_ID)).toHaveTextContent('66')
+  })
+
+  test('only the focused screen target wins and a blurred screen releases its slot', async () => {
+    const ctx = createCtx()
+    const screenPair = (isFirstFocused: boolean) => (
+      <>
+        <mockFocusContext.Provider value={isFirstFocused}>
+          <Probe id={55} slot='pageList' />
+        </mockFocusContext.Provider>
+        <mockFocusContext.Provider value={!isFirstFocused}>
+          <Probe id={66} slot='pageAction' />
+        </mockFocusContext.Provider>
+      </>
+    )
+    const { getByTestId, rerender } = await renderWithProviders(screenPair(true), { ctx })
+
+    await focusTarget(getByTestId, 'pageList')
+    await focusTarget(getByTestId, 'pageAction')
+
+    expect(getByTestId(PAGE_LIST_TEST_ID)).toHaveTextContent('55')
+    expect(getByTestId('target-pageAction')).toHaveTextContent('55')
+
+    await rerender(screenPair(false))
+
+    expect(getByTestId(PAGE_LIST_TEST_ID)).toHaveTextContent('66')
+    expect(getByTestId('target-pageAction')).toHaveTextContent('66')
   })
 
   test('unmounting a target removes it from the chain', async () => {

@@ -21,6 +21,7 @@ import {
 } from './miniStyles'
 
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   useNavigation: () => ({ addListener: jest.fn() }),
   usePathname: () => '/listen',
 }))

@@ -27,6 +27,7 @@ const mockRouterBack = jest.fn()
 const mockRouterNavigate = jest.fn()
 
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   usePathname: () => '/',
   useRouter: () => ({
     back: (...args: unknown[]) => mockRouterBack(...args),

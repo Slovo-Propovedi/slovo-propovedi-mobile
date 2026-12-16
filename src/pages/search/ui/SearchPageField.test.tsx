@@ -43,6 +43,7 @@ jest.mock('expo-audio', () => ({
 }))
 
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   usePathname: () => mockPathname,
   useRouter: () => ({
     back: mockBack,

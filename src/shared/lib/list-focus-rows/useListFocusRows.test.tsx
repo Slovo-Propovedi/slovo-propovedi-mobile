@@ -8,6 +8,10 @@ import { useListFocusRows } from './useListFocusRows'
 
 let mockIsDpadPlatform = false
 
+jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
+}))
+
 jest.mock('../tv/isDpadNavigationPlatform', () => ({
   isDpadNavigationPlatform: () => mockIsDpadPlatform,
 }))

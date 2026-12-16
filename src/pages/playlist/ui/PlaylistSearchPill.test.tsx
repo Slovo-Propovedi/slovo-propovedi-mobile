@@ -15,6 +15,11 @@ import { SEARCH_PILL_HEIGHT } from '../lib/searchPillStretch'
 import { playlistSearchFieldFocusedAtom, playlistSearchQueryAtom } from '../model'
 import { PlaylistSearchPill } from './PlaylistSearchPill'
 
+jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
+  usePathname: () => '/listen/playlist',
+}))
+
 const mockFindNodeHandle = jest.fn<number, [unknown]>(() => 601)
 
 jest.mock('react-native/Libraries/ReactNative/RendererProxy', () => ({

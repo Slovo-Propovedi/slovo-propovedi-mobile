@@ -18,6 +18,7 @@ type TVRemoteHandler = (event: TVRemoteEventLike) => void
 const mockIsWideLayout = { value: true }
 
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   useNavigation: () => ({ addListener: jest.fn() }),
   usePathname: () => '/listen',
 }))

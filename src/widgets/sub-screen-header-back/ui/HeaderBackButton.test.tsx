@@ -11,6 +11,7 @@ jest.mock('expo-router', () => ({
     canGoBack: jest.fn(),
     replace: jest.fn(),
   },
+  useIsFocused: () => true,
 }))
 
 let mockPageDownTarget: number | undefined

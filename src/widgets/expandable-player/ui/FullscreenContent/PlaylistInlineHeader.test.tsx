@@ -7,6 +7,10 @@ import { type DpadFocusTarget } from 'shared/lib/tv'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { PlaylistInlineHeader } from './PlaylistInlineHeader'
 
+jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
+}))
+
 jest.mock('shared/ui', () => ({
   ...jest.requireActual('shared/ui'),
   useListFocusTargetId: () => 77,

@@ -7,6 +7,10 @@ import { FOCUS_RING_TEST_ID } from 'shared/ui'
 import { DarkTheme, RADIUSES } from 'shared/ui/theme'
 import { PlaylistSearchOpenButton } from './PlaylistSearchOpenButton'
 
+jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
+}))
+
 const mockFindNodeHandle = jest.fn<number, [unknown]>(() => 701)
 
 jest.mock('react-native/Libraries/ReactNative/RendererProxy', () => ({

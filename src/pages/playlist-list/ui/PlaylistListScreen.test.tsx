@@ -24,6 +24,7 @@ const mockParams: { sectionId?: string } = {}
 const mockResolveSectionFromCache = jest.fn()
 
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   useLocalSearchParams: () => mockParams,
   useRouter: () => ({ push: mockPush }),
 }))

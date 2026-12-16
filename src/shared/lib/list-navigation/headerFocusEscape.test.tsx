@@ -1,8 +1,17 @@
 import * as RN from 'react-native'
+import type * as ReactModule from 'react'
 import { renderWithProviders } from '../../mocks/renderWithProviders'
 import { useHeaderFocusEscape, useHeaderFocusEscapeTargets } from './headerFocusEscape'
 
 const { Platform, View } = RN
+
+const mockFocusContext = jest.requireActual<typeof ReactModule>('react').createContext(true)
+
+jest.mock('expo-router', () => {
+  const React = jest.requireActual<typeof ReactModule>('react')
+
+  return { useIsFocused: () => React.useContext(mockFocusContext) }
+})
 
 const mockFindNodeHandle = jest.fn<null | number, [unknown]>(() => null)
 
@@ -74,6 +83,34 @@ describe('header focus escape', () => {
     )
 
     expect(getByTestId('readout')).toHaveTextContent('101|101|none')
+  })
+
+  test('keeps only the focused screen header islands and restores them on refocus', async () => {
+    mockFindNodeHandle
+      .mockReturnValueOnce(101)
+      .mockReturnValueOnce(102)
+      .mockReturnValueOnce(201)
+      .mockReturnValueOnce(202)
+    const twoHeaders = (isFirstFocused: boolean) => (
+      <>
+        <mockFocusContext.Provider value={isFirstFocused}>
+          <Probe showEnd />
+        </mockFocusContext.Provider>
+        <mockFocusContext.Provider value={!isFirstFocused}>
+          <Probe showEnd />
+        </mockFocusContext.Provider>
+        <Readout />
+      </>
+    )
+    const { getByTestId, rerender } = await renderWithProviders(twoHeaders(true))
+
+    // The hidden screen never even resolves its native nodes.
+    expect(mockFindNodeHandle).toHaveBeenCalledTimes(2)
+    expect(getByTestId('readout')).toHaveTextContent('101|101|102')
+
+    await rerender(twoHeaders(false))
+
+    expect(getByTestId('readout')).toHaveTextContent('201|201|202')
   })
 
   test('stays inert off the Android D-pad platforms', async () => {

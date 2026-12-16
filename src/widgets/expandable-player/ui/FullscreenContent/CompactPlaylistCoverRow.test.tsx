@@ -12,6 +12,7 @@ import {
 } from './PlaylistInlineView.styles'
 
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   useNavigation: () => ({ addListener: jest.fn() }),
 }))
 

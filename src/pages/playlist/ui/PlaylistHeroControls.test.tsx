@@ -11,6 +11,10 @@ import { PlaylistHeroControls } from './PlaylistHeroControls'
 import { PLAY_PILL_HEIGHT } from './PlaylistHeroControls.styles'
 import { HEADER_ICON_SIZE } from './styles'
 
+jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
+}))
+
 let mockPageSearchTarget: number | undefined
 
 jest.mock('shared/lib/list-navigation', () => {

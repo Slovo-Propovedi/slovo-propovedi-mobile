@@ -14,6 +14,10 @@ import { showPlaylistAtom } from '../../model/showPlaylistAtom'
 import { PlaylistInlineList } from './PlaylistInlineList'
 import { playlistInlineListContent } from './PlaylistInlineView.styles'
 
+jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
+}))
+
 const mockPlayNewSermon = jest.fn()
 const mockScrollToCurrent = jest.fn()
 const mockRequestNativeFocus = jest.fn()

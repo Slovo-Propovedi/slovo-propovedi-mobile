@@ -116,6 +116,7 @@ jest.mock('shared/ui/inset-sync', () => {
 })
 
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   useNavigation: () => ({ addListener: () => () => {} }),
   usePathname: () => '/more',
   useRouter: () => ({

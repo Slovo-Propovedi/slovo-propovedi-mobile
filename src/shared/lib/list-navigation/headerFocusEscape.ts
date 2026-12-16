@@ -1,51 +1,21 @@
-import { action, atom } from '@reatom/framework'
 import { useAction, useAtom } from '@reatom/npm-react'
+import { useIsFocused } from 'expo-router'
 import { useCallback, useEffect, useRef } from 'react'
 import { findNodeHandle, type ViewInstance } from 'react-native'
 import { isDpadNavigationPlatform } from '../tv/isDpadNavigationPlatform'
-
-// Which top chrome island a header control belongs to: the leading one (back)
-// or the trailing one (help/actions). The focus gate maps them to the arrow
-// escape routes of an unentered list.
-export type HeaderFocusEscapeSlot = 'end' | 'start'
-
-interface HeaderFocusEscapeEntry {
-  id: symbol
-  node: ViewInstance
-  slot: HeaderFocusEscapeSlot
-  viewId: number
-}
-
-// Mount-order stack: every screen's native header stays mounted in the stack,
-// and the newest mounted control is the active screen's target; popping
-// unmounts it and exposes the previous screen's island again.
-const entriesAtom = atom<HeaderFocusEscapeEntry[]>([], 'headerFocusEscape.entriesAtom')
-
-const registerHeaderFocusEscape = action(
-  (ctx, slot: HeaderFocusEscapeSlot, node: ViewInstance, viewId: number) => {
-    const id = Symbol(slot)
-    entriesAtom(ctx, [...ctx.get(entriesAtom), { id, node, slot, viewId }])
-    return id
-  },
-  'headerFocusEscape.register',
-)
-
-const unregisterHeaderFocusEscape = action((ctx, id: symbol) => {
-  const entries = ctx.get(entriesAtom)
-  const nextEntries = entries.filter(entry => entry.id !== id)
-  if (nextEntries.length !== entries.length) entriesAtom(ctx, nextEntries)
-}, 'headerFocusEscape.unregister')
+import {
+  headerFocusEscapeEntriesAtom,
+  type HeaderFocusEscapeEntry,
+  type HeaderFocusEscapeSlot,
+  lastHeaderFocusEscapeEntry,
+  registerHeaderFocusEscape,
+  unregisterHeaderFocusEscape,
+} from './headerFocusEscapeRegistry'
 
 const lastEntry = (
   entries: HeaderFocusEscapeEntry[],
   slot: HeaderFocusEscapeSlot,
-): HeaderFocusEscapeEntry | undefined => {
-  for (let index = entries.length - 1; index >= 0; index--) {
-    const entry = entries[index]
-    if (entry.slot === slot) return entry
-  }
-  return undefined
-}
+): HeaderFocusEscapeEntry | undefined => lastHeaderFocusEscapeEntry(entries, slot)
 
 const lastViewId = (
   entries: HeaderFocusEscapeEntry[],
@@ -63,7 +33,7 @@ export const useHeaderFocusEscapeTargets = (): {
   right?: number
   up?: number
 } => {
-  const [entries] = useAtom(entriesAtom)
+  const [entries] = useAtom(headerFocusEscapeEntriesAtom)
   const left = lastViewId(entries, 'start')
   const right = lastViewId(entries, 'end')
 
@@ -77,7 +47,7 @@ export const useHeaderFocusEscapeTargets = (): {
  * @returns The current header target node, or null when none is mounted.
  */
 export const useHeaderFocusEscapeNode = (target: 'left' | 'right' | 'up'): null | ViewInstance => {
-  const [entries] = useAtom(entriesAtom)
+  const [entries] = useAtom(headerFocusEscapeEntriesAtom)
   const start = lastEntry(entries, 'start')?.node ?? null
   const end = lastEntry(entries, 'end')?.node ?? null
   if (target === 'left') return start
@@ -88,9 +58,11 @@ export const useHeaderFocusEscapeNode = (target: 'left' | 'right' | 'up'): null 
 
 /**
  * Registers a header island control as the arrow escape target for its slot on
- * Android D-pad platforms. The returned callback ref attaches to the control's
- * native view: while mounted, the unentered list container can jump to it with
- * `nextFocus*`, escaping the viewport-sized trap straight to the header chrome.
+ * Android D-pad platforms while its screen is focused. The returned callback
+ * ref attaches to the control's native view: mounted and focused, the
+ * unentered list container can jump to it with `nextFocus*`, escaping the
+ * viewport-sized trap straight to the header chrome. A blurred screen releases
+ * its island so hidden screens never win an escape route.
  * @param slot - Header side this control belongs to.
  * @returns Callback ref for the focusable header control.
  */
@@ -99,7 +71,10 @@ export const useHeaderFocusEscape = (
 ): ((node: null | ViewInstance) => void) => {
   const register = useAction(registerHeaderFocusEscape)
   const unregister = useAction(unregisterHeaderFocusEscape)
+  const isFocused = useIsFocused()
   const registrationRef = useRef<null | symbol>(null)
+  const nodeRef = useRef<null | ViewInstance>(null)
+  const isFocusedRef = useRef(isFocused)
 
   const detach = useCallback(() => {
     if (registrationRef.current === null) return
@@ -107,16 +82,35 @@ export const useHeaderFocusEscape = (
     registrationRef.current = null
   }, [unregister])
 
-  const attach = useCallback(
-    (node: null | ViewInstance) => {
-      detach()
-      if (node === null || !isDpadNavigationPlatform()) return
+  const registerNode = useCallback(
+    (node: ViewInstance) => {
       const viewId = findNodeHandle(node)
       if (typeof viewId !== 'number') return
       registrationRef.current = register(slot, node, viewId)
     },
-    [detach, register, slot],
+    [register, slot],
   )
+
+  const attach = useCallback(
+    (node: null | ViewInstance) => {
+      detach()
+      nodeRef.current = node
+      if (node === null || !isDpadNavigationPlatform() || !isFocusedRef.current) return
+      registerNode(node)
+    },
+    [detach, registerNode],
+  )
+
+  useEffect(() => {
+    isFocusedRef.current = isFocused
+    const node = nodeRef.current
+    if (node === null || !isDpadNavigationPlatform()) return
+    if (!isFocused) {
+      detach()
+      return
+    }
+    if (registrationRef.current === null) registerNode(node)
+  }, [detach, isFocused, registerNode])
 
   useEffect(() => detach, [detach])
 
