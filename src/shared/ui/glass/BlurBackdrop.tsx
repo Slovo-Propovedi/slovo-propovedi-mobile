@@ -1,6 +1,7 @@
 import { BlurTargetView } from 'expo-blur'
 import { type ComponentRef, type PropsWithChildren, useEffect, useRef } from 'react'
 import { StyleSheet, type View } from 'react-native'
+import { BlurTargetContext } from './blurTargetContext'
 import {
   registerBlurTarget,
   supportsAndroidBackdropBlur,
@@ -54,7 +55,12 @@ export const BlurBackdrop = ({
         registerBlurTarget(routeKey, targetRef)
       }}
     >
-      {children}
+      {/* The target is an ancestor of everything rendered here: a glass surface
+          inside it that inherited the provider target would ask expo-blur to
+          capture its own render tree, and RenderThread dies building the
+          recursive Skia display list (SEGV_ACCERR). Page content glass is
+          sibling-only chrome's job, so the subtree never resolves a target. */}
+      <BlurTargetContext.Provider value={null}>{children}</BlurTargetContext.Provider>
     </BlurTargetView>
   )
 }

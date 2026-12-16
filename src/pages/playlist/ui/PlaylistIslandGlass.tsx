@@ -8,10 +8,13 @@ const RIGHT_EDGE_STYLE: ViewStyle = { marginRight: ISLAND_MARGIN }
 
 /**
  * Shared host frame of the playlist top-bar islands. It renders the shared
- * `GlassPill` with no explicit blur target, so it inherits the page target
- * exactly like the tab bar and the mini player. The native header is a sibling
- * of the page's `BlurTargetView`, never its descendant, so the Android dimezis
- * blur is safe here (the page-owned hero buttons do opt out with `null`).
+ * `GlassPill` with no explicit blur target: native-header instances inherit
+ * the page target exactly like the tab bar and the mini player (the native
+ * header is a sibling of the page's `BlurTargetView`). On wide layouts the
+ * floating header renders the same islands inside the page's `BlurBackdrop`,
+ * whose subtree masks the provider target, so they safely keep the tint
+ * fallback instead of blurring their own ancestor; the page-owned hero buttons
+ * and the search pill opt out explicitly with `blurTarget={null}`.
  *
  * The native header already pads its subviews (~16dp per platform), so the
  * island adds the static difference to `SLIDER_REST_INSET` before the first
