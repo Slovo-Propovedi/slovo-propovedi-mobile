@@ -33,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On Android TV, the fullscreen player controls follow a strict focus sequence (favorites → progress bar → duration → transport → actions), so arrows no longer skip the progress bar or the duration label
 - On Android TV, the fullscreen player's playlist queue now renders fully instead of collapsing; its focus ring and key hint wrap only the sermon rows below the cover and playlist header, the current sermon's buttons and the playlist menu join the vertical chain above the list, opening requests focus on the list container, OK enters it, Back first exits to the container and a second Back or closing restores focus to the playlist button
 - On Android TV, the focused slider section title focus ring now wraps only the title text with a small padding instead of the full row width
+- On Android TV, the app no longer restarts after sleep when the screen density changes
 
 ## [0.41.2] - 2026-12-15
 

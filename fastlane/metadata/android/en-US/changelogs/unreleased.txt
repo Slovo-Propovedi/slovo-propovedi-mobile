@@ -11,3 +11,4 @@ TV: fullscreen focus/sheet
 TV: queue ring, chrome, Back
 Web/TV: header bar aligned
 TV: title ring wraps text
+TV: no restart on density
