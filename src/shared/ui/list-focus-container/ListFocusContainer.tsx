@@ -24,6 +24,7 @@ const CONTAINER_RING_RADIUS = 0
  * @param props.bindings - Container props of `useListFocusRows`.
  * @param props.children - The list the container wraps.
  * @param props.onRestoreFocus - Override restore target after Back exit.
+ * @param props.registerSheetListTarget - Publishes the container tag in the sheet chain slot.
  * @param props.requestFocus - Requests native focus on the container once mounted.
  * @param props.style - Layout style shared by both container shapes.
  * @param props.viewport - Measured inner list viewport the ring and chip anchor to.
@@ -32,6 +33,7 @@ export const ListFocusContainer = ({
   bindings,
   children,
   onRestoreFocus,
+  registerSheetListTarget = false,
   requestFocus = false,
   style,
   viewport = null,
@@ -39,12 +41,14 @@ export const ListFocusContainer = ({
   bindings: ListFocusContainerBindings
   children: ReactNode
   onRestoreFocus?: () => void
+  registerSheetListTarget?: boolean
   requestFocus?: boolean
   style?: StyleProp<ViewStyle>
   viewport?: ListFocusViewport | null
 }) => {
   const { keyTarget, onKeyDown, ref } = bindings
-  const { focusTargetId, nodeRef, setNativeRef } = useListFocusContainerTarget()
+  const { focusTargetId, nodeRef, setNativeRef } =
+    useListFocusContainerTarget(registerSheetListTarget)
   const isFocusRestoreRequested = keyTarget?.focusRestoreRequest === true
   useListFocusContainerFocusEffects({
     focusRestoreRequest: isFocusRestoreRequested,

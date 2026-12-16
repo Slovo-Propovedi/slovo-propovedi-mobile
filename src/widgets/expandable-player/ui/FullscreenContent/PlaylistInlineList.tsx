@@ -96,6 +96,7 @@ export const PlaylistInlineList = memo(
     return (
       <ListFocusContainer
         viewport={viewport}
+        registerSheetListTarget
         bindings={containerProps}
         requestFocus={isListSettled}
         style={playlistInlineStyles.listContainer}

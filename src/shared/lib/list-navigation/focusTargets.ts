@@ -5,12 +5,18 @@ import { useCallback, useEffect, useRef } from 'react'
 import { findNodeHandle, type ViewInstance } from 'react-native'
 import { isDpadNavigationPlatform } from '../tv/isDpadNavigationPlatform'
 
-// Native focus targets that form the vertical page chain. Each slot is a
-// mount-order stack of targets from the focused screen (blurred screens
-// release their slots): the newest entry owns the slot, and unmounting it
-// exposes the previous screen's control again.
+// Native focus targets that form the vertical page chain. Each slot is a mount-order
+// stack from the focused screen (blurred screens release their slots): the newest
+// entry owns the slot, and unmounting exposes the previous one.
 export type FocusTargetSlot =
-  'miniPill' | 'pageAction' | 'pageList' | 'pageSearch' | 'sheetAction' | 'sheetMenu'
+  | 'miniPill'
+  | 'pageAction'
+  | 'pageList'
+  | 'pageSearch'
+  | 'sheetAction'
+  | 'sheetControls'
+  | 'sheetList'
+  | 'sheetMenu'
 
 export type FocusTargetStacks = Record<
   FocusTargetSlot,
@@ -23,11 +29,12 @@ const EMPTY_STACKS: FocusTargetStacks = {
   pageList: [],
   pageSearch: [],
   sheetAction: [],
+  sheetControls: [],
+  sheetList: [],
   sheetMenu: [],
 }
 
 export const focusTargetStacksAtom = atom<FocusTargetStacks>(EMPTY_STACKS, 'focusTargets.stacks')
-
 const appendTarget = action(
   (ctx, slot: FocusTargetSlot, id: symbol, viewId: number, node: ViewInstance) => {
     const stacks = ctx.get(focusTargetStacksAtom)

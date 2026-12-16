@@ -5,9 +5,10 @@ import { type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { type TestInstance } from 'test-renderer'
 import { type PlaylistData } from 'entities/playlist'
 import { type SermonData } from 'entities/sermon'
+import { useFocusTargetRegistration } from 'shared/lib/list-navigation'
 import { createKeyDownEvent } from 'shared/lib/testing'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
-import { FOCUS_RING_TEST_ID } from 'shared/ui'
+import { FOCUS_RING_TEST_ID, useListFocusTargetId } from 'shared/ui'
 import { INDENTS } from 'shared/ui/theme'
 import { inlineListFocusAtom } from '../../model/inlineListFocusAtom'
 import { showPlaylistAtom } from '../../model/showPlaylistAtom'
@@ -16,6 +17,12 @@ import { playlistInlineListContent } from './PlaylistInlineView.styles'
 
 jest.mock('expo-router', () => ({
   useIsFocused: () => true,
+}))
+
+jest.mock('react-native/Libraries/ReactNative/RendererProxy', () => ({
+  ...jest.requireActual('react-native/Libraries/ReactNative/RendererProxy'),
+  findNodeHandle: (node: unknown) =>
+    node === null || node === undefined ? null : ((node as { id?: number }).id ?? 77),
 }))
 
 const mockPlayNewSermon = jest.fn()
@@ -135,11 +142,13 @@ const STICKY_HEADER_TEXT = 'sticky-header'
 const ListHarness = ({
   headerBlockHeight,
   isListSettled,
+  listHeader,
   onScrollY,
   playlist,
 }: {
   headerBlockHeight?: number
   isListSettled?: boolean
+  listHeader?: React.ReactElement
   onScrollY?: (scrollY: SharedValue<number>) => void
   playlist: PlaylistData
 }) => {
@@ -154,9 +163,20 @@ const ListHarness = ({
       onAddToPlaylist={jest.fn()}
       isListSettled={isListSettled}
       headerBlockHeight={headerBlockHeight}
-      listHeader={<Text>{COMPACT_HEADER_TEXT}</Text>}
       stickyHeader={<Text>{STICKY_HEADER_TEXT}</Text>}
+      listHeader={listHeader ?? <Text>{COMPACT_HEADER_TEXT}</Text>}
     />
+  )
+}
+
+const SheetChromeProbe = ({ label }: { label: string }) => {
+  const listTargetId = useListFocusTargetId()
+  const register = useFocusTargetRegistration('sheetMenu')
+
+  return (
+    <Text testID={label} ref={register as never}>
+      {listTargetId === undefined ? 'none' : String(listTargetId)}
+    </Text>
   )
 }
 
@@ -276,6 +296,41 @@ describe('<PlaylistInlineList>', () => {
       expect(screen.root?.queryAll(node => node.props.testID === FOCUS_RING_TEST_ID)).toHaveLength(
         1,
       )
+    } finally {
+      restoreIsTV.mockRestore()
+      restorePlatform.restore()
+    }
+  })
+
+  test('exposes the live list container tag to chrome for its Down route after a blur', async () => {
+    const restoreIsTV = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true)
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+
+    try {
+      await renderWithProviders(
+        <ListHarness playlist={PLAYLIST} listHeader={<SheetChromeProbe label='chrome-probe' />} />,
+      )
+
+      expect(screen.getByTestId('chrome-probe')).toHaveTextContent('77')
+
+      const list = screen.root?.queryAll(
+        instance => typeof instance.props.onLayout === 'function' && instance.props.onScroll,
+      )[0]
+      if (!list) throw new Error('the list node was not found')
+      const containerNode = findFocusContainer(list)
+
+      // Focus leaves the container for the chrome, then the header still routes
+      // Down to the same live container tag through the context.
+      await act(async () => {
+        containerNode.props.onFocus?.({ nativeEvent: { target: 77 } })
+      })
+      await act(async () => {
+        containerNode.props.onBlur?.({ nativeEvent: { target: 77 } })
+      })
+
+      expect(screen.getByTestId('chrome-probe')).toHaveTextContent('77')
+      expect(containerNode.props.focusable).toBe(true)
+      expect(containerNode.props.nextFocusUp).toBe(77)
     } finally {
       restoreIsTV.mockRestore()
       restorePlatform.restore()

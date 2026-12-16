@@ -16,6 +16,7 @@ import { useNativeFocusTags } from './useNativeFocusTags'
  * @param props.elementsPerRow - Stops per row: 2 with a ⋯ menu, 1 without.
  * @param props.enableDpadGate - Opt in to D-pad entry (rows unfocusable until pressed).
  * @param props.enableHeaderFocusEscape - Opt in to arrow escape to header islands.
+ * @param props.enableSheetChain - Opt in to the fullscreen sheet chrome/controls chain.
  * @param props.isScrollSuppressed - Owner defers programmatic scroll.
  * @param props.listRef - Handle used to scroll the roved row into view.
  * @param props.onContainerFocus - Called when the unentered wrapper gains focus.
@@ -26,6 +27,7 @@ export const useListFocusRows = ({
   elementsPerRow,
   enableDpadGate = false,
   enableHeaderFocusEscape = false,
+  enableSheetChain = false,
   isScrollSuppressed,
   listRef,
   onContainerFocus,
@@ -35,6 +37,7 @@ export const useListFocusRows = ({
   elementsPerRow: 1 | 2
   enableDpadGate?: boolean
   enableHeaderFocusEscape?: boolean
+  enableSheetChain?: boolean
   isScrollSuppressed?: () => boolean
   listRef: RefObject<ListFocusScrollHandle | null>
   onContainerFocus?: () => void
@@ -75,6 +78,7 @@ export const useListFocusRows = ({
     getElementRef,
     nativeTags,
     onContainerFocus,
+    enableSheetChain,
   )
 
   const getWebRowFocus = useCallback(

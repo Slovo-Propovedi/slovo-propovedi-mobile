@@ -47,6 +47,7 @@ const renderRows = ({
   elementsPerRow = 2 as 1 | 2,
   enableDpadGate,
   enableHeaderFocusEscape,
+  enableSheetChain,
   isScrollSuppressed,
   listRef = createListRef(),
   onContainerFocus,
@@ -56,6 +57,7 @@ const renderRows = ({
   elementsPerRow?: 1 | 2
   enableDpadGate?: boolean
   enableHeaderFocusEscape?: boolean
+  enableSheetChain?: boolean
   isScrollSuppressed?: () => boolean
   listRef?: ReturnType<typeof createListRef>
   onContainerFocus?: () => void
@@ -67,6 +69,7 @@ const renderRows = ({
       elementsPerRow,
       enableDpadGate,
       enableHeaderFocusEscape,
+      enableSheetChain,
       isScrollSuppressed,
       listRef,
       onContainerFocus,
@@ -74,23 +77,28 @@ const renderRows = ({
     }),
   )
 
-const renderRowsWithChainTargets = (options: NonNullable<Parameters<typeof renderRows>[0]> = {}) =>
+const renderRowsWithChainTargets = (
+  options: { enableSheetChain?: boolean } & NonNullable<Parameters<typeof renderRows>[0]> = {},
+) =>
   renderHookWithProviders(() => {
     const registerPageAction = useFocusTargetRegistration('pageAction')
     const registerMiniPill = useFocusTargetRegistration('miniPill')
     const registerSheetAction = useFocusTargetRegistration('sheetAction')
+    const registerSheetControls = useFocusTargetRegistration('sheetControls')
     const registerSheetMenu = useFocusTargetRegistration('sheetMenu')
 
     return {
       registerMiniPill,
       registerPageAction,
       registerSheetAction,
+      registerSheetControls,
       registerSheetMenu,
       rows: useListFocusRows({
         elementCount: options.elementCount ?? ELEMENT_COUNT,
         elementsPerRow: options.elementsPerRow ?? 2,
         enableDpadGate: options.enableDpadGate,
         enableHeaderFocusEscape: options.enableHeaderFocusEscape,
+        enableSheetChain: options.enableSheetChain,
         isScrollSuppressed: options.isScrollSuppressed,
         listRef: options.listRef ?? createListRef(),
         onContainerFocus: options.onContainerFocus,
@@ -450,6 +458,41 @@ describe('useListFocusRows', () => {
         result.current.registerSheetMenu(null)
       })
       expect(result.current.rows.containerProps.keyTarget?.nextFocusUp).toBe(91)
+    })
+
+    test('routes the sheet container Down into the fullscreen controls when opted in', async () => {
+      mockFindNodeHandle.mockImplementation(node => (node as { id?: number } | null)?.id ?? null)
+      const { result } = await renderRowsWithChainTargets({
+        enableDpadGate: true,
+        enableSheetChain: true,
+      })
+
+      await act(async () => {
+        result.current.registerMiniPill({ id: 80 } as unknown as ViewInstance)
+      })
+      expect(result.current.rows.containerProps.keyTarget?.nextFocusDown).toBe(80)
+
+      await act(async () => {
+        result.current.registerSheetControls({ id: 83 } as unknown as ViewInstance)
+      })
+      expect(result.current.rows.containerProps.keyTarget?.nextFocusDown).toBe(83)
+
+      await act(async () => {
+        result.current.registerSheetControls(null)
+      })
+      expect(result.current.rows.containerProps.keyTarget?.nextFocusDown).toBe(80)
+    })
+
+    test('keeps the mini pill Down route for non-sheet lists', async () => {
+      mockFindNodeHandle.mockImplementation(node => (node as { id?: number } | null)?.id ?? null)
+      const { result } = await renderRowsWithChainTargets({ enableDpadGate: true })
+
+      await act(async () => {
+        result.current.registerMiniPill({ id: 80 } as unknown as ViewInstance)
+        result.current.registerSheetControls({ id: 83 } as unknown as ViewInstance)
+      })
+
+      expect(result.current.rows.containerProps.keyTarget?.nextFocusDown).toBe(80)
     })
 
     test('keeps the container without an Up route when no action row or header is mounted', async () => {

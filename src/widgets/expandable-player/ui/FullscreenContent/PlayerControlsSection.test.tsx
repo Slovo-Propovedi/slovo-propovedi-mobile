@@ -1,9 +1,11 @@
 import { fireEvent, screen } from '@testing-library/react-native'
-import { StyleSheet } from 'react-native'
+import { useEffect } from 'react'
+import { Platform, StyleSheet } from 'react-native'
 import { type SharedValue } from 'react-native-reanimated'
 import { PlayerRepeatToggle } from 'entities/player'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
+import { useFocusTargetRegistration } from 'shared/lib/list-navigation'
 import { renderWithProviders } from 'shared/mocks'
 import { showInfo } from 'shared/model/info-dialog'
 import { playerTransportRow } from 'shared/ui/layout'
@@ -39,7 +41,13 @@ jest.mock('shared/model/info-dialog', () => ({ showInfo: jest.fn() }))
 const mockedShowInfo = showInfo as jest.MockedFunction<typeof showInfo>
 
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   useNavigation: () => ({ addListener: jest.fn() }),
+}))
+
+jest.mock('react-native/Libraries/ReactNative/RendererProxy', () => ({
+  ...jest.requireActual('react-native/Libraries/ReactNative/RendererProxy'),
+  findNodeHandle: (node: unknown) => (node as { id?: number } | null)?.id ?? null,
 }))
 
 jest.mock('shared/ui', () => {
@@ -172,6 +180,74 @@ describe('<PlayerControlsSection> strict focus chain', () => {
     expect(jest.mocked(PlayerMenuAnchor).mock.calls.at(-1)?.[0]).toMatchObject({
       dpadFocus: focusChain.menu,
     })
+  })
+})
+
+describe('<PlayerControlsSection> list mode sheet chain', () => {
+  const SheetListProbe = ({ id }: { id: number }) => {
+    const register = useFocusTargetRegistration('sheetList')
+    useEffect(() => {
+      register({ id } as never)
+
+      return () => register(null)
+    }, [register, id])
+
+    return null
+  }
+
+  test('routes the progress bar Up back to the sheet list container in list mode', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    const focusChain: FullscreenControlsFocus = {
+      addToPlaylist: { nextFocusDown: 2 },
+      duration: { nextFocusDown: 4 },
+      favorite: { nextFocusDown: 3 },
+      getNode: jest.fn(() => null),
+      menu: { nextFocusDown: 10 },
+      next: { nextFocusDown: 7 },
+      play: { nextFocusDown: 6 },
+      playlist: { nextFocusDown: 9 },
+      prev: { nextFocusDown: 5 },
+      progressBar: { nextFocusDown: 4, nextFocusUp: 1 },
+      repeat: { nextFocusDown: 8 },
+    }
+
+    try {
+      await renderWithProviders(
+        <>
+          <SheetListProbe id={55} />
+          <PlayerControlsSection
+            listMode
+            position={0}
+            audio={AUDIO}
+            duration={1000}
+            isCached={false}
+            showMenu={false}
+            seekTo={jest.fn()}
+            playlist={PLAYLIST}
+            visualState='cloud'
+            tapSeek={jest.fn()}
+            stopSeek={jest.fn()}
+            startSeek={jest.fn()}
+            focusChain={focusChain}
+            setShowMenu={jest.fn()}
+            onShowDetails={jest.fn()}
+            onToggleCache={jest.fn()}
+            onOpenPlaylist={jest.fn()}
+            insets={{ left: 0, right: 0 }}
+            onOpenSoundSettings={jest.fn()}
+            styles={createStyles(LightTheme)}
+            trackInfoTravelY={{ value: 0 } as unknown as SharedValue<number>}
+            trackInfoProgress={{ value: 0 } as unknown as SharedValue<number>}
+          />
+        </>,
+      )
+
+      expect(mockProgressSectionProps.mock.calls.at(-1)?.[0]).toMatchObject({
+        progressFocus: { nextFocusDown: 4, nextFocusUp: 55 },
+      })
+    } finally {
+      restorePlatform.restore()
+    }
   })
 })
 

@@ -59,6 +59,7 @@ export const usePlaylistInlineKeyboardFocus = ({
     elementCount: rowCount * ROVE_STOPS_PER_ROW,
     elementsPerRow: ROVE_STOPS_PER_ROW,
     enableDpadGate: true,
+    enableSheetChain: true,
     isScrollSuppressed: isUserScrolling,
     listRef: roveListRef,
     rowIndexOffset: QUEUE_HEADER_ITEMS,

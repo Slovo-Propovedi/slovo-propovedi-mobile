@@ -17,6 +17,7 @@ import { type ListFocusKeyTarget } from './dpadFocusBindings'
  * @param getElementRef - Stable ref callback of one flat roving stop.
  * @param elementTags - Mounted react tags by flat stop ordinal, for nextFocus.
  * @param onContainerFocus - Called when the unentered wrapper gains real focus.
+ * @param enableSheetChain - Wire the sheet's chrome/controls chain routes.
  * @returns The per-row gate factory and the container key target.
  */
 export const useDpadListFocusGate = (
@@ -26,6 +27,7 @@ export const useDpadListFocusGate = (
   getElementRef: (elementIndex: number) => Ref<ViewInstance>,
   elementTags: ReadonlyMap<number, number>,
   onContainerFocus?: () => void,
+  enableSheetChain = false,
 ) => {
   const [isEntered] = useAtom(model.enteredAtom)
   const [focusedIndex] = useAtom(model.focusedIndexAtom)
@@ -43,6 +45,7 @@ export const useDpadListFocusGate = (
   const miniPillTarget = useFocusTarget('miniPill')
   const sheetMenuTarget = useFocusTarget('sheetMenu')
   const sheetActionTarget = useFocusTarget('sheetAction')
+  const sheetControlsTarget = useFocusTarget('sheetControls')
   const isKeyPressedRef = useRef(false)
 
   const getRowFocus = useCallback(
@@ -74,8 +77,9 @@ export const useDpadListFocusGate = (
     focusRestoreRequest: containerFocusRequest,
     hasTVPreferredFocus: hasBeenEntered && !isEntered && elementCount > 0,
     // Vertical chain: Up returns to page action buttons (header otherwise),
-    // Down reaches the mini pill.
-    nextFocusDown: miniPillTarget,
+    // Down reaches the mini pill — or the sheet's fullscreen controls while
+    // the inline queue is open (the pill is not mounted then).
+    nextFocusDown: enableSheetChain ? (sheetControlsTarget ?? miniPillTarget) : miniPillTarget,
     nextFocusLeft: enableHeaderFocusEscape ? headerEscapeTargets.left : undefined,
     nextFocusRight: enableHeaderFocusEscape ? headerEscapeTargets.right : undefined,
     nextFocusUp:

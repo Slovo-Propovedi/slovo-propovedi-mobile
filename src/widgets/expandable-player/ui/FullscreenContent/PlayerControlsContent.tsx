@@ -1,5 +1,7 @@
-import { View } from 'react-native'
+import { View, type ViewInstance } from 'react-native'
 import { isSyntheticPlaylist } from 'entities/player'
+import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
+import { useFocusTarget, useFocusTargetRegistration } from 'shared/lib/list-navigation'
 import { BoundaryHint } from './BoundaryHint'
 import { getControlsSectionFocus } from './controlsSectionFocus'
 import { PlayerActionsRow } from './PlayerActionsRow'
@@ -36,6 +38,17 @@ export const PlayerControlsContent = ({
   // In list mode the button turns the queue back into the cover, so it stays
   // enabled even for a synthetic context that has no playlist to open.
   const canOpenPlaylist = listMode || !isSyntheticPlaylist(playlist, audio.id)
+  const sheetListTarget = useFocusTarget('sheetList')
+  const registerSheetControls = useFocusTargetRegistration('sheetControls')
+  const progressChain = focusChain?.progressBar
+  const progressFocusRef = useMergedRef<ViewInstance>(
+    progressChain?.ref ?? registerSheetControls,
+    registerSheetControls,
+  )
+  const progressFocus =
+    listMode && progressChain
+      ? { ...progressChain, nextFocusUp: sheetListTarget, ref: progressFocusRef }
+      : progressChain
   const { actionFocus, controlFocus, favoriteFocus } = getControlsSectionFocus(focusChain)
 
   return (
@@ -60,8 +73,8 @@ export const PlayerControlsContent = ({
         position={position}
         stopSeek={stopSeek}
         startSeek={startSeek}
+        progressFocus={progressFocus}
         durationFocus={focusChain?.duration}
-        progressFocus={focusChain?.progressBar}
       />
       <View style={styles.controlsArea}>
         <BoundaryHint styles={styles} />
