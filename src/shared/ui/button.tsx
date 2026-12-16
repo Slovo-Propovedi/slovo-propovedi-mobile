@@ -6,15 +6,21 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
+import { type FocusRingVariant } from './focus-ring/FocusRing'
 import { COLORS } from './theme/colors'
 import { FONT_SIZES, INDENTS, RADIUSES } from './theme/themed'
 import { TouchableButton } from './touchable-button/TouchableButton'
 
-type CustomButtonProps = { style?: StyleProp<ViewStyle>; titleStyle?: TextStyle } & ButtonProps
+type CustomButtonProps = {
+  focusRingVariant?: FocusRingVariant
+  style?: StyleProp<ViewStyle>
+  titleStyle?: TextStyle
+} & ButtonProps
 
 export const Button = ({
   color,
   disabled,
+  focusRingVariant,
   style,
   title,
   titleStyle,
@@ -27,7 +33,12 @@ export const Button = ({
   buttonStyles.push(style)
 
   return (
-    <TouchableButton disabled={disabled} style={buttonStyles} {...rest}>
+    <TouchableButton
+      disabled={disabled}
+      style={buttonStyles}
+      focusRingVariant={focusRingVariant}
+      {...rest}
+    >
       <Text style={[styles.text, titleStyle, { color }]}>{title}</Text>
     </TouchableButton>
   )

@@ -5,6 +5,7 @@ import {
   StyleSheet,
   type ViewStyle,
 } from 'react-native'
+import { type FocusRingVariant } from './focus-ring/FocusRing'
 import { COLORS } from './theme/colors'
 import { TouchableButton } from './touchable-button/TouchableButton'
 
@@ -14,6 +15,7 @@ export interface TouchableItemProps {
   accessibilityState?: AccessibilityState
   children: React.ReactNode
   disabled?: boolean
+  focusRingVariant?: FocusRingVariant
   noDisabledBackground?: boolean
   onPress: (event: GestureResponderEvent) => void
   style?: StyleProp<ViewStyle>
@@ -26,6 +28,7 @@ export const TouchableItem = ({
   accessibilityState,
   children,
   disabled = false,
+  focusRingVariant,
   noDisabledBackground = false,
   onPress,
   style,
@@ -43,6 +46,7 @@ export const TouchableItem = ({
       onPress={onPress}
       disabled={disabled}
       style={buttonStyles}
+      focusRingVariant={focusRingVariant}
       accessibilityHint={accessibilityHint}
       accessibilityLabel={accessibilityLabel}
       accessibilityState={accessibilityState}

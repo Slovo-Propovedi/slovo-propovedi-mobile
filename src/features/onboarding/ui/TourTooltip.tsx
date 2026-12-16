@@ -58,6 +58,7 @@ export const TourTooltip = ({
         ) : (
           <PressableButton
             onPress={onNext}
+            focusRingVariant='contrast'
             style={[styles.primaryButton, { backgroundColor: currentTheme.primary }]}
           >
             <Text style={[styles.primaryText, { color: currentTheme.onPrimary }]}>

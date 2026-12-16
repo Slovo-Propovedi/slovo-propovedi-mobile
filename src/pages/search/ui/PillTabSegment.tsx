@@ -74,6 +74,7 @@ export const PillTabSegment = ({
       // TouchTargetHelper then treats the view as BOX_NONE (only the Text child
       // stays reachable). The muted label + info dialog convey the locked state.
       accessibilityState={{ selected }}
+      focusRingVariant={selected && isResults ? 'contrast' : undefined}
     >
       <Text
         // Both variants sit in fixed-height rows (34/36 plus the morph's 44):

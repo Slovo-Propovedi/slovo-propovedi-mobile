@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { impactAsync } from 'expo-haptics'
 import { Platform, StyleSheet } from 'react-native'
 import { isKeyboardFocusAtom } from '../../lib/focus-visibility/isKeyboardFocus'
@@ -7,6 +7,8 @@ import { pressGestureGrant, pressGestureTerminate } from '../../lib/testing'
 import { PRESS_HAPTIC_CANCEL_DRIFT_PX, PRESS_HAPTIC_DELAY_MS } from '../../lib/usePressHaptic'
 import { getSharedTestCtx, renderWithProviders } from '../../mocks/renderWithProviders'
 import { FOCUS_RING_TEST_ID } from '../focus-ring/FocusRing'
+import { DarkTheme, LightTheme } from '../theme/constants'
+import { themeModeAtom } from '../theme/model'
 import { RADIUSES } from '../theme/themed'
 import { PressableButton } from './PressableButton'
 
@@ -400,6 +402,46 @@ describe('<PressableButton>', () => {
       expect(StyleSheet.flatten(screen.getByTestId(FOCUS_RING_TEST_ID).props.style)).toMatchObject({
         borderRadius: 24,
       })
+    })
+
+    test('keeps the accent ring on a regular button', async () => {
+      jest.replaceProperty(Platform, 'OS', 'android')
+      await renderWithProviders(<PressableButton accessibilityLabel={BUTTON_LABEL} />)
+
+      await fireEvent(screen.getByRole('button', { name: BUTTON_LABEL }), 'focus')
+
+      expect(
+        StyleSheet.flatten(screen.getByTestId(FOCUS_RING_TEST_ID).props.style).borderColor,
+      ).toBe(DarkTheme.primary)
+    })
+
+    test('draws a white ring on a primary-filled button in the dark theme', async () => {
+      jest.replaceProperty(Platform, 'OS', 'android')
+      await renderWithProviders(
+        <PressableButton focusRingVariant='contrast' accessibilityLabel={BUTTON_LABEL} />,
+      )
+
+      await fireEvent(screen.getByRole('button', { name: BUTTON_LABEL }), 'focus')
+
+      expect(
+        StyleSheet.flatten(screen.getByTestId(FOCUS_RING_TEST_ID).props.style).borderColor,
+      ).toBe(DarkTheme.text)
+    })
+
+    test('draws a black ring on a primary-filled button in the light theme', async () => {
+      jest.replaceProperty(Platform, 'OS', 'android')
+      const { ctx } = await renderWithProviders(
+        <PressableButton focusRingVariant='contrast' accessibilityLabel={BUTTON_LABEL} />,
+      )
+
+      await act(async () => {
+        themeModeAtom(ctx, 'light')
+      })
+      await fireEvent(screen.getByRole('button', { name: BUTTON_LABEL }), 'focus')
+
+      expect(
+        StyleSheet.flatten(screen.getByTestId(FOCUS_RING_TEST_ID).props.style).borderColor,
+      ).toBe(LightTheme.text)
     })
 
     test('follows the border radius declared by a static style', async () => {

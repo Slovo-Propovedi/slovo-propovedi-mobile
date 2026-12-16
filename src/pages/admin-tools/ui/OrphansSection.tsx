@@ -67,6 +67,7 @@ export const OrphansSection = () => {
       <View style={styles.controls}>
         {state.orphanCount > 0 ? (
           <TouchableItem
+            focusRingVariant='contrast'
             onPress={() => setIsConfirmOpen(true)}
             style={[styles.primaryButton, { backgroundColor: currentTheme.primary }]}
           >

@@ -35,6 +35,7 @@ export const NotFoundScreen = () => {
         )}
         <PressableButton
           onPress={handleGoHome}
+          focusRingVariant='contrast'
           accessibilityLabel={HOME_BUTTON_TITLE}
           style={[styles.button, { backgroundColor: currentTheme.primary }]}
         >

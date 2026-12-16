@@ -82,6 +82,7 @@ export const PasswordDialog = ({
           </TouchableItem>
           <TouchableItem
             disabled={isSubmitting}
+            focusRingVariant='contrast'
             onPress={() => void submit()}
             style={[styles.modalConfirm, { backgroundColor: currentTheme.primary }]}
           >

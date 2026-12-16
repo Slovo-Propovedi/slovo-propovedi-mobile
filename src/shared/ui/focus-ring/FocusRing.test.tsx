@@ -1,7 +1,9 @@
-import { screen } from '@testing-library/react-native'
+import { act, screen } from '@testing-library/react-native'
 import { Platform, StyleSheet, View } from 'react-native'
 import { isKeyboardFocusAtom } from '../../lib/focus-visibility/isKeyboardFocus'
 import { getSharedTestCtx, renderWithProviders } from '../../mocks/renderWithProviders'
+import { DarkTheme, LightTheme } from '../theme/constants'
+import { themeModeAtom } from '../theme/model'
 import { FOCUS_RING_TEST_ID, FocusRing } from './FocusRing'
 
 const getRingStyle = (testID = FOCUS_RING_TEST_ID) =>
@@ -50,6 +52,62 @@ describe('<FocusRing>', () => {
     expect(getRingStyle()).toMatchObject({ height: 320, left: 8, top: 120, width: 600 })
     expect(getRingStyle().right).toBeUndefined()
     expect(getRingStyle().bottom).toBeUndefined()
+  })
+
+  test('draws the accent ring on a regular host in the dark theme', async () => {
+    await renderWithProviders(<FocusRing radius={8} />)
+
+    expect(getRingStyle().borderColor).toBe(DarkTheme.primary)
+  })
+
+  test('draws a white ring on a primary-filled host in the dark theme', async () => {
+    await renderWithProviders(<FocusRing radius={8} variant='contrast' />)
+
+    expect(getRingStyle().borderColor).toBe(DarkTheme.text)
+    expect(DarkTheme.text).toBe('#fff')
+  })
+
+  test('draws a black ring on a primary-filled host in the light theme', async () => {
+    const { ctx } = await renderWithProviders(<FocusRing radius={8} variant='contrast' />)
+
+    await act(async () => {
+      themeModeAtom(ctx, 'light')
+    })
+
+    expect(getRingStyle().borderColor).toBe(LightTheme.text)
+    expect(LightTheme.text).toBe('#000')
+  })
+
+  test('keeps the accent ring on a regular host in the light theme', async () => {
+    const { ctx } = await renderWithProviders(<FocusRing radius={8} />)
+
+    await act(async () => {
+      themeModeAtom(ctx, 'light')
+    })
+
+    expect(getRingStyle().borderColor).toBe(LightTheme.primary)
+  })
+
+  test('keeps the ring geometry while using the contrast color', async () => {
+    await renderWithProviders(
+      <FocusRing
+        radius={12}
+        variant='contrast'
+        frame={{ height: 48, left: 4, top: 6, width: 120 }}
+      />,
+    )
+
+    expect(getRingStyle()).toMatchObject({
+      borderColor: DarkTheme.text,
+      borderRadius: 12,
+      borderWidth: 2,
+      height: 48,
+      left: 4,
+      position: 'absolute',
+      top: 6,
+      width: 120,
+      zIndex: 1,
+    })
   })
 
   test('renders nothing while the input modality is disarmed', async () => {

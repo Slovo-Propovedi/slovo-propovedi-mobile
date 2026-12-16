@@ -55,6 +55,7 @@ export const ErrorDialog = ({
               <Button
                 title='Закрыть'
                 onPress={onDismiss}
+                focusRingVariant='contrast'
                 titleStyle={{ color: currentTheme.onPrimary }}
                 style={[styles.button, { backgroundColor: currentTheme.primary }]}
               />

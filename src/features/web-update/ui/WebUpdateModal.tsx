@@ -54,6 +54,7 @@ export const WebUpdateModal = () => {
             <PressableButton
               onPress={apply}
               disabled={updateDisabled}
+              focusRingVariant='contrast'
               style={[
                 styles.primaryButton,
                 { backgroundColor: currentTheme.primary },

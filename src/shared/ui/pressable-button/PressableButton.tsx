@@ -2,7 +2,7 @@ import { forwardRef, type MouseEvent, useState } from 'react'
 import { Platform, Pressable, type PressableProps, type ViewInstance } from 'react-native'
 import { hapticLight } from '../../lib/haptics'
 import { usePressHaptic } from '../../lib/usePressHaptic'
-import { FocusRing } from '../focus-ring/FocusRing'
+import { FocusRing, type FocusRingVariant } from '../focus-ring/FocusRing'
 import { getFocusRingRadius } from '../focus-ring/focusRing.lib'
 
 // On web react-native-web only renders a real <button> (Vimium hints and
@@ -16,6 +16,11 @@ export interface PressableButtonProps extends Omit<PressableProps, 'accessibilit
    * that draw their own (slider cards and titles).
    */
   focusRingDisabled?: boolean
+  /**
+   * See FocusRing: `contrast` for hosts filled with the theme primary color, so
+   * the ring stays visible against the fill (white in dark, black in light).
+   */
+  focusRingVariant?: FocusRingVariant
   /** Desktop web only: react-native-web binds it to the DOM contextmenu event. */
   onContextMenu?: (event: MouseEvent) => void
 }
@@ -27,6 +32,7 @@ export const PressableButton = forwardRef<ViewInstance, PressableButtonProps>(
       children,
       disabled,
       focusRingDisabled,
+      focusRingVariant,
       onBlur,
       onContextMenu,
       onFocus,
@@ -108,7 +114,7 @@ export const PressableButton = forwardRef<ViewInstance, PressableButtonProps>(
                 while focused would otherwise keep the ring until a blur that a
                 disabled button may never receive. */}
             {focusRingEnabled && isFocused ? (
-              <FocusRing radius={getFocusRingRadius(style)} />
+              <FocusRing variant={focusRingVariant} radius={getFocusRingRadius(style)} />
             ) : null}
           </>
         )}

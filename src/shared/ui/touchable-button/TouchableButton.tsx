@@ -3,7 +3,7 @@ import { Platform, TouchableOpacity, type TouchableOpacityProps } from 'react-na
 import { hapticLight } from '../../lib/haptics'
 import { isTVPlatform } from '../../lib/tv'
 import { usePressHaptic } from '../../lib/usePressHaptic'
-import { FocusRing } from '../focus-ring/FocusRing'
+import { FocusRing, type FocusRingVariant } from '../focus-ring/FocusRing'
 import { getFocusRingRadius } from '../focus-ring/focusRing.lib'
 import { resolveTouchableActiveOpacity } from './touchableActiveOpacity'
 
@@ -18,6 +18,11 @@ interface TouchableButtonProps extends Omit<TouchableOpacityProps, 'accessibilit
    * that draw their own (slider cards).
    */
   focusRingDisabled?: boolean
+  /**
+   * See FocusRing: `contrast` for hosts filled with the theme primary color, so
+   * the ring stays visible against the fill (white in dark, black in light).
+   */
+  focusRingVariant?: FocusRingVariant
   /** Skips the built-in press haptics (for already-selected tabs). */
   hapticDisabled?: boolean
   /**
@@ -38,6 +43,7 @@ export const TouchableButton = forwardRef<
       children,
       disabled,
       focusRingDisabled,
+      focusRingVariant,
       hapticDisabled,
       onBlur,
       onFocus,
@@ -107,7 +113,9 @@ export const TouchableButton = forwardRef<
         {/* Gated by `focusRingEnabled` too: a button flipped to `disabled` while
             focused would otherwise keep the ring until a blur that a disabled
             button may never receive. */}
-        {focusRingEnabled && isFocused ? <FocusRing radius={getFocusRingRadius(style)} /> : null}
+        {focusRingEnabled && isFocused ? (
+          <FocusRing variant={focusRingVariant} radius={getFocusRingRadius(style)} />
+        ) : null}
       </TouchableOpacity>
     )
   },

@@ -77,6 +77,7 @@ export const AdminInvidiousScreen = () => {
             />
             <PressableButton
               disabled={isValidating}
+              focusRingVariant='contrast'
               onPress={() => void handleAdd()}
               style={[
                 styles.addButton,

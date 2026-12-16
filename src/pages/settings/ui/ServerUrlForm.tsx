@@ -89,6 +89,7 @@ export const ServerUrlForm = () => {
       <View style={styles.buttons}>
         <TouchableItem
           onPress={handleSave}
+          focusRingVariant='contrast'
           style={[
             styles.button,
             {

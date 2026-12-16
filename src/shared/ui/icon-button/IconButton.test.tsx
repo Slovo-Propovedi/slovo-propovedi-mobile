@@ -3,6 +3,7 @@ import { Platform, Text } from 'react-native'
 import { isKeyboardFocusAtom } from '../../lib/focus-visibility/isKeyboardFocus'
 import { getSharedTestCtx, renderWithProviders } from '../../mocks/renderWithProviders'
 import { FOCUS_RING_TEST_ID } from '../focus-ring/FocusRing'
+import { DarkTheme } from '../theme/constants'
 import { IconButton } from './IconButton'
 
 const LABEL = 'Test button'
@@ -57,6 +58,29 @@ describe('<IconButton>', () => {
     await user.press(screen.getByRole('button', { name: LABEL }))
 
     expect(onPressMock).toHaveBeenCalledTimes(1)
+  })
+
+  test('passes the contrast ring variant through to the focus ring', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android')
+    isKeyboardFocusAtom(getSharedTestCtx(), true)
+    try {
+      await renderWithProviders(
+        <IconButton
+          Icon={<Text>icon</Text>}
+          accessibilityLabel={LABEL}
+          focusRingVariant='contrast'
+        />,
+      )
+      const button = screen.getByRole('button', { name: LABEL })
+
+      await fireEvent(button, 'focus')
+
+      expect(screen.getByTestId(FOCUS_RING_TEST_ID)).toHaveStyle({
+        borderColor: DarkTheme.text,
+      })
+    } finally {
+      jest.restoreAllMocks()
+    }
   })
 
   test('draws the android keyboard focus ring while the button is focused', async () => {

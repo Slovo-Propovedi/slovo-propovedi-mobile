@@ -40,6 +40,7 @@ export const ServerUrlChangeDialog = ({
         </Text>
         <TouchableItem
           onPress={onConfirm}
+          focusRingVariant='contrast'
           style={[styles.choice, { backgroundColor: currentTheme.primary }]}
         >
           <Text style={[styles.primaryText, { color: currentTheme.onPrimary }]}>Применить</Text>

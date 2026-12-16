@@ -47,6 +47,7 @@ export const OrphanRow = ({
       ) : (
         <PressableButton
           onPress={onDelete}
+          focusRingVariant='contrast'
           style={styles.orphanDelete}
           accessibilityLabel={`Удалить ${file.fileName}`}
         >

@@ -27,6 +27,7 @@ export const BackupImportModeDialog = ({
         <Text style={[styles.message, { color: currentTheme.textMuted }]}>{CHOICE_MESSAGE}</Text>
         <TouchableItem
           onPress={onMerge}
+          focusRingVariant='contrast'
           style={[styles.choice, { backgroundColor: currentTheme.primary }]}
         >
           <Text style={[styles.primaryText, { color: currentTheme.onPrimary }]}>Объединить</Text>

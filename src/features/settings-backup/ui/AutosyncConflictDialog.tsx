@@ -35,6 +35,7 @@ export const AutosyncConflictDialog = ({
         {canImport && (
           <TouchableItem
             onPress={onImportMerge}
+            focusRingVariant='contrast'
             style={[styles.choice, { backgroundColor: currentTheme.primary }]}
           >
             <Text style={[styles.primaryText, { color: currentTheme.onPrimary }]}>
@@ -51,6 +52,7 @@ export const AutosyncConflictDialog = ({
         )}
         <TouchableItem
           onPress={onOverwrite}
+          focusRingVariant={canImport ? undefined : 'contrast'}
           style={[styles.choice, canImport ? undefined : { backgroundColor: currentTheme.primary }]}
         >
           <Text

@@ -105,6 +105,7 @@ export const AdminLoginScreen = () => {
 
             <TouchableItem
               disabled={!canSubmit}
+              focusRingVariant='contrast'
               onPress={() => {
                 void handleSubmit()
               }}

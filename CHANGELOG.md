@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- On Android TV, the fullscreen queue rows now fit the scroll viewport instead of overflowing its edges, so the sermon covers are no longer clipped and the list focus ring ends slightly inside the scroll edges (reads as padding without shifting the covers)
+- On Android TV and desktop web, the focus ring on primary-colored buttons is now white in the dark theme and black in the light theme, so it no longer blends into the button
 - On Android TV and other slow Android devices, the startup splash now stays on screen until the Listen screen's content and the saved theme are hydrated, so launch no longer shows white or black gaps between the splash and the content; the background behind the splash matches the splash color (brand orange in light mode, black in dark mode)
 - On Android TV, pressing Down from the fullscreen player's playlist menu or current-sermon buttons now focuses the queue container instead of scrolling the list or landing on its scroll view; the queue scroll view is no longer focusable before entry
 - On Android TV, the remote MENU key now opens the right menu in every context: a focused queue row wins, an expanded player without a focused row opens the playing-sermon menu even when a playlist page row is focused behind it, and page/search rows still win over their own page menu
