@@ -227,7 +227,7 @@
 - **Caveat для AI-агентов:** в агентном окружении (переменные `OPENCODE`/`AGENT`) Jest подменяет репортер на `AgentReporter`, который скрывает ВЕСЬ console-вывод. Проверять шум — только через `env -u OPENCODE -u AGENT yarn jest …` (или `yarn test` / `yarn testFinal` с этим префиксом).
 - **Общий Reatom-контекст:** `renderWithProviders` использует один лениво создаваемый контекст на тест-файл (`getSharedTestCtx()`). Тест, мутирующий атомы, ОБЯЗАН сбрасывать их в `beforeEach` через этот же контекст (паттерны — `src/features/sermon-search/ui/SearchBar.test.tsx`, `src/entities/offline-cache/ui/useTrackItemCache.test.ts`), иначе состояние течёт между тестами. Свой `createCtx()` в тесте создавать нельзя — это возвращает warning «multiple contexts».
 - **Моки хранилищ:** глобальный `afterEach` пересеивает (re-arm) моки AsyncStorage/SecureStore перед очисткой session-cache, поэтому `jest.resetAllMocks()`/`restoreAllMocks()` в тестах безопасны.
-- **Таймеры:** после сьюта не остаётся живых таймеров — fake timers в `beforeEach` файла, `clearAllTimers()`/`useRealTimers()` в `afterEach`; утёкший таймер даёт warning «worker process has failed to exit gracefully».
+- **Таймеры:** таймер-зависимые тесты перепрыгивают время на fake timers (`setupFakeTimers()`/`teardownFakeTimers()` из `shared/mocks`; время двигается `advanceTimersByTimeAsync` внутри `act`). Фейкаются только `setTimeout`/`setInterval` и `Date` (нужен `debounce`), React-планировщик (`setImmediate`, `queueMicrotask`, `performance`, …) остаётся реальным. После сьюта не остаётся живых таймеров — `teardownFakeTimers` их чистит; утёкший таймер даёт warning «worker process has failed to exit gracefully».
 
 ## Порядок исправления ошибок линтинга
 

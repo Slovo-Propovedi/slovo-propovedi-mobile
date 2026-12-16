@@ -1,7 +1,12 @@
 import { act, waitFor } from '@testing-library/react-native'
 import { mapAllSermonsResponse, type SermonData } from 'entities/sermon'
 import { playlistsMocks, sermonsMocks } from 'shared/api/generated'
-import { mockConsole, renderHookWithProviders } from 'shared/mocks'
+import {
+  mockConsole,
+  renderHookWithProviders,
+  setupFakeTimers,
+  teardownFakeTimers,
+} from 'shared/mocks'
 import { usePagedSearch } from './usePagedSearch'
 
 const mockSermonFindAll = jest.fn()
@@ -51,9 +56,11 @@ const buildSermonData = (sermon: SermonEntity): SermonData =>
   mapAllSermonsResponse(buildSermonPage([sermon]))[0]
 
 const QUERY = 'вера'
+const DEBOUNCE_SETTLE_MS = 500
 
 describe('usePagedSearch', () => {
   beforeEach(() => {
+    setupFakeTimers()
     jest.clearAllMocks()
     mockSermonFindAll.mockResolvedValue(buildSermonPage([]))
     mockPlaylistFindAll.mockResolvedValue(buildPlaylistPage([], 0))
@@ -63,12 +70,20 @@ describe('usePagedSearch', () => {
     mockSetCachedPlaylistSearch.mockResolvedValue(undefined)
   })
 
+  afterEach(() => {
+    teardownFakeTimers()
+  })
+
+  const settleDebounce = async () => {
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(DEBOUNCE_SETTLE_MS)
+    })
+  }
+
   test('does not fetch below the minimum query length', async () => {
     const { result } = await renderHookWithProviders(() => usePagedSearch('в'))
 
-    await act(async () => {
-      await new Promise(resolve => setTimeout(resolve, 500))
-    })
+    await settleDebounce()
 
     expect(mockSermonFindAll).not.toHaveBeenCalled()
     expect(mockPlaylistFindAll).not.toHaveBeenCalled()
@@ -84,6 +99,7 @@ describe('usePagedSearch', () => {
 
     const { result } = await renderHookWithProviders(() => usePagedSearch(QUERY))
 
+    await settleDebounce()
     await waitFor(() => expect(result.current.sermons.items).toHaveLength(2))
 
     expect(mockSermonFindAll).toHaveBeenCalledWith({ search: QUERY, take: 20 })
@@ -99,6 +115,7 @@ describe('usePagedSearch', () => {
 
     await renderHookWithProviders(() => usePagedSearch(QUERY))
 
+    await settleDebounce()
     await waitFor(() => expect(mockSetCachedSearchResults).toHaveBeenCalled())
   })
 
@@ -110,6 +127,7 @@ describe('usePagedSearch', () => {
       .mockResolvedValueOnce(buildSermonPage([second]))
 
     const { result } = await renderHookWithProviders(() => usePagedSearch(QUERY))
+    await settleDebounce()
     await waitFor(() => expect(result.current.sermons.items).toHaveLength(1))
     expect(result.current.sermons.hasMore).toBe(true)
 
@@ -136,6 +154,7 @@ describe('usePagedSearch', () => {
       .mockResolvedValueOnce(buildPlaylistPage([third], 3))
 
     const { result } = await renderHookWithProviders(() => usePagedSearch(QUERY))
+    await settleDebounce()
     await waitFor(() => expect(result.current.playlists.items).toHaveLength(2))
     expect(result.current.playlists.hasMore).toBe(true)
 
@@ -156,6 +175,7 @@ describe('usePagedSearch', () => {
 
     const { result } = await renderHookWithProviders(() => usePagedSearch(QUERY))
 
+    await settleDebounce()
     await waitFor(() => expect(result.current.sermons.items).toHaveLength(1))
     expect(result.current.sermons.items[0].id).toBe(cached.id)
     expect(result.current.sermons.hasMore).toBe(false)
@@ -178,9 +198,11 @@ describe('usePagedSearch', () => {
       ({ query }: { query: string }) => usePagedSearch(query),
       { initialProps: { query: 'вера' } },
     )
+    await settleDebounce()
     await waitFor(() => expect(mockSermonFindAll).toHaveBeenCalledTimes(1))
 
     await rerender({ query: 'любовь' })
+    await settleDebounce()
     await waitFor(() => expect(result.current.sermons.items[0]?.id).toBe(fresh.id))
 
     resolveFirst(buildSermonPage([stale]))

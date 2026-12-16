@@ -11,7 +11,7 @@ import {
 } from 'entities/playlist'
 import { dynamicSectionsAtom, type SectionData } from 'entities/section'
 import { type AudioPlayerData, toAudioPlayerData } from 'entities/sermon'
-import { renderWithProviders } from 'shared/mocks'
+import { renderWithProviders, setupFakeTimers, teardownFakeTimers } from 'shared/mocks'
 import { mockMeasureInWindow } from 'shared/mocks/measure'
 import { isOnlineAtom } from 'shared/model'
 import { SLIDER_REST_INSET } from 'shared/ui'
@@ -502,9 +502,14 @@ const installMeasureMocks = ({ contentY, windowY }: { contentY: number; windowY:
 /* ── Tests ─────────────────────────────────────────────────────────── */
 
 beforeEach(() => {
+  setupFakeTimers()
   mockUseIsLocalPlaylist.mockReturnValue(false)
   mockPathname.mockReturnValue('/listen')
   mockCanGoBack.mockReturnValue(false)
+})
+
+afterEach(() => {
+  teardownFakeTimers()
 })
 
 describe('<PlaylistScreen>', () => {
@@ -1168,7 +1173,7 @@ describe('<PlaylistScreen> header menu integration', () => {
     const menu = await renderHeaderMenu(ctx)
     await fireEvent.press(menu.getByRole('button', { name: MENU_BUTTON_LABEL }))
     await act(async () => {
-      await new Promise(resolve => setTimeout(resolve, 0))
+      await jest.advanceTimersByTimeAsync(0)
     })
     return menu
   }
@@ -1285,15 +1290,13 @@ describe('<PlaylistScreen> remove-from-playlist flow', () => {
     getByText: (text: string) => Parameters<typeof fireEvent.press>[0],
   ) => {
     await waitFor(() => expect(getByText(REMOVE_DIALOG_TITLE)).toBeTruthy())
-    await act(async () => {
-      fireEvent.press(getByText(CONFIRM_TEXT))
-    })
+    await fireEvent.press(getByText(CONFIRM_TEXT))
   }
 
   test('removes the sermon after confirmation via togglePlaylistSermon', async () => {
     const { ctx, getAllByText, getByText, queryByText } = await renderLocalPlaylist()
 
-    fireEvent.press(getAllByText(REMOVE_MENU_TEXT)[0])
+    await fireEvent.press(getAllByText(REMOVE_MENU_TEXT)[0])
     await confirmRemoval(getByText)
 
     expect(mockTogglePlaylistSermon).toHaveBeenCalledWith(
@@ -1312,17 +1315,17 @@ describe('<PlaylistScreen> remove-from-playlist flow', () => {
     await act(async () => {
       currentPlaylistAtom(ctx, { ...PLAYLIST, id: CUSTOM_PLAYLIST_ID })
       currentAudioAtom(ctx, toAudioPlayerData(SERMON_1))
+    })
+    await act(async () => {
       // The flat list batches its cell updates on a timer; settle it inside act.
-      await new Promise(resolve => setTimeout(resolve, 100))
+      await jest.advanceTimersByTimeAsync(100)
     })
 
-    fireEvent.press(getAllByText(REMOVE_MENU_TEXT)[0])
+    await fireEvent.press(getAllByText(REMOVE_MENU_TEXT)[0])
     await waitFor(() => expect(getByText(REMOVE_DIALOG_TITLE)).toBeTruthy())
     expect(getByText(REMOVE_WARNING_MESSAGE)).toBeTruthy()
 
-    await act(async () => {
-      fireEvent.press(getByText(CONFIRM_TEXT))
-    })
+    await fireEvent.press(getByText(CONFIRM_TEXT))
 
     expect(mockTogglePlaylistSermon).toHaveBeenCalledWith(
       ctx,
@@ -1345,19 +1348,19 @@ describe('<PlaylistScreen> remove-from-playlist flow', () => {
     await act(async () => {
       currentPlaylistAtom(ctx, { ...PLAYLIST, id: CUSTOM_PLAYLIST_ID })
       currentAudioAtom(ctx, toAudioPlayerData(SERMON_1))
+    })
+    await act(async () => {
       // The flat list batches its cell updates on a timer; settle it inside act.
-      await new Promise(resolve => setTimeout(resolve, 100))
+      await jest.advanceTimersByTimeAsync(100)
     })
 
-    fireEvent.press(getAllByText(REMOVE_MENU_TEXT)[0])
+    await fireEvent.press(getAllByText(REMOVE_MENU_TEXT)[0])
     await confirmRemoval(getByText)
 
     expect(getByText(CHOOSER_TITLE)).toBeTruthy()
     expect(resetPlaybackAction).not.toHaveBeenCalled()
 
-    await act(async () => {
-      fireEvent.press(getByText(CANDIDATE_TITLE))
-    })
+    await fireEvent.press(getByText(CANDIDATE_TITLE))
 
     expect(playNewSermon).toHaveBeenCalledWith({
       playlist: expect.objectContaining({ id: CANDIDATE_ID }),
@@ -1372,16 +1375,16 @@ describe('<PlaylistScreen> remove-from-playlist flow', () => {
     await act(async () => {
       currentPlaylistAtom(ctx, { ...PLAYLIST, id: CUSTOM_PLAYLIST_ID })
       currentAudioAtom(ctx, toAudioPlayerData(SERMON_1))
+    })
+    await act(async () => {
       // The flat list batches its cell updates on a timer; settle it inside act.
-      await new Promise(resolve => setTimeout(resolve, 100))
+      await jest.advanceTimersByTimeAsync(100)
     })
 
-    fireEvent.press(getAllByText(REMOVE_MENU_TEXT)[0])
+    await fireEvent.press(getAllByText(REMOVE_MENU_TEXT)[0])
     await confirmRemoval(getByText)
 
-    await act(async () => {
-      fireEvent.press(getByText(SKIP_TEXT))
-    })
+    await fireEvent.press(getByText(SKIP_TEXT))
 
     expect(resetPlaybackAction).toHaveBeenCalledWith(ctx)
   })
@@ -1394,18 +1397,20 @@ describe('<PlaylistScreen> remove-from-playlist flow', () => {
     await act(async () => {
       currentPlaylistAtom(ctx, { ...PLAYLIST, id: 'another-playlist' })
       currentAudioAtom(ctx, toAudioPlayerData(SERMON_1))
+    })
+    await act(async () => {
       // The flat list batches its cell updates on a timer; settle it inside act.
-      await new Promise(resolve => setTimeout(resolve, 100))
+      await jest.advanceTimersByTimeAsync(100)
     })
 
-    fireEvent.press(getAllByText(REMOVE_MENU_TEXT)[0])
+    await fireEvent.press(getAllByText(REMOVE_MENU_TEXT)[0])
     await waitFor(() => expect(getByText(REMOVE_DIALOG_TITLE)).toBeTruthy())
     expect(queryByText(REMOVE_WARNING_MESSAGE)).toBeNull()
 
+    await fireEvent.press(getByText(CONFIRM_TEXT))
     await act(async () => {
-      fireEvent.press(getByText(CONFIRM_TEXT))
       // The flat list batches its cell updates on a timer; settle it inside act.
-      await new Promise(resolve => setTimeout(resolve, 100))
+      await jest.advanceTimersByTimeAsync(100)
     })
 
     expect(mockTogglePlaylistSermon).toHaveBeenCalledTimes(1)
@@ -1416,13 +1421,11 @@ describe('<PlaylistScreen> remove-from-playlist flow', () => {
   test('does not remove the sermon when the confirmation is cancelled', async () => {
     const { getAllByText, getByText, queryByText } = await renderLocalPlaylist()
 
-    fireEvent.press(getAllByText(REMOVE_MENU_TEXT)[0])
+    await fireEvent.press(getAllByText(REMOVE_MENU_TEXT)[0])
 
     await waitFor(() => expect(getByText(REMOVE_DIALOG_TITLE)).toBeTruthy())
 
-    await act(async () => {
-      fireEvent.press(getByText(CANCEL_TEXT))
-    })
+    await fireEvent.press(getByText(CANCEL_TEXT))
 
     expect(mockTogglePlaylistSermon).not.toHaveBeenCalled()
     await waitFor(() => expect(queryByText(REMOVE_DIALOG_TITLE)).toBeNull())
@@ -1460,13 +1463,12 @@ describe('<PlaylistScreen> in-playlist search', () => {
     return { ...utils, ctx }
   }
 
-  // The debounce timer and the atom subscription settle outside the fireEvent
-  // act boundary, so each interaction flushes a full quiet period inside act.
+  // The 400ms debounce timer and the atom subscription settle outside the
+  // fireEvent act boundary, so each interaction flushes a quiet period in act.
   const DEBOUNCE_SETTLE_MS = 500
-  const settle = async (interaction: () => void) => {
+  const settleDebounce = async () => {
     await act(async () => {
-      interaction()
-      await new Promise(resolve => setTimeout(resolve, DEBOUNCE_SETTLE_MS))
+      await jest.advanceTimersByTimeAsync(DEBOUNCE_SETTLE_MS)
     })
   }
 
@@ -1476,7 +1478,8 @@ describe('<PlaylistScreen> in-playlist search', () => {
     // The pill is scroll-driven and hidden in this environment; drive its field
     // directly (a11y hides the hidden layer by design).
     const field = getByLabelText(SEARCH_LABEL, { includeHiddenElements: true })
-    await settle(() => fireEvent.changeText(field, 'пётр'))
+    await fireEvent.changeText(field, 'пётр')
+    await settleDebounce()
 
     expect(queryByText(SERMON_1.title)).toBeNull()
     expect(getByText(SERMON_2.title)).toBeTruthy()
@@ -1486,7 +1489,8 @@ describe('<PlaylistScreen> in-playlist search', () => {
     const { getByLabelText, getByText } = await renderSearchable()
     const field = getByLabelText(SEARCH_LABEL, { includeHiddenElements: true })
 
-    await settle(() => fireEvent.changeText(field, 'покаяние'))
+    await fireEvent.changeText(field, 'покаяние')
+    await settleDebounce()
 
     expect(getByText(NOTHING_FOUND_TEXT)).toBeTruthy()
   })
@@ -1495,12 +1499,16 @@ describe('<PlaylistScreen> in-playlist search', () => {
     const { ctx, getByLabelText, getByText, queryByText } = await renderSearchable()
     const field = getByLabelText(SEARCH_LABEL, { includeHiddenElements: true })
 
-    await settle(() => fireEvent.changeText(field, 'пётр'))
+    await fireEvent.changeText(field, 'пётр')
+    await settleDebounce()
     expect(queryByText(SERMON_1.title)).toBeNull()
 
     // The ✕ lives inside the hidden (pointerEvents="none") layer here; the pill
     // test covers the button itself, so drive its output atom directly.
-    await settle(() => playlistSearchQueryAtom(ctx, ''))
+    await act(async () => {
+      playlistSearchQueryAtom(ctx, '')
+    })
+    await settleDebounce()
 
     expect(getByText(SERMON_1.title)).toBeTruthy()
     expect(getByText(SERMON_2.title)).toBeTruthy()
