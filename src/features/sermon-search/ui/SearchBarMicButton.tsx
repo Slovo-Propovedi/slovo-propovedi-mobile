@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons'
+import { Platform } from 'react-native'
 import { IconButton } from 'shared/ui/icon-button'
 import { INDENTS, useTheme } from 'shared/ui/theme'
 import { styles } from './SearchBar.styles'
@@ -11,10 +12,12 @@ const MIC_ICON_SIZE = 32
  * recognizer is listening. Always rendered while the query is empty. When
  * speech recognition cannot run (iOS, browser without a backend, TV without a
  * recognizer) the mic is tinted as disabled and exposed as inactive to
- * assistive tech, yet stays focusable and tappable: the press handler shows an
- * info dialog explaining why instead of starting recognition. It deliberately
- * keeps the RN `disabled` prop off — a real disabled Pressable would drop out
- * of the D-pad/tab order and make that explanation unreachable.
+ * assistive tech off Android, yet stays focusable and tappable: the press
+ * handler shows an info dialog explaining why instead of starting recognition.
+ * On Android it deliberately keeps both the RN `disabled` prop and
+ * `accessibilityState.disabled` off — RN maps either to native
+ * `setEnabled(false)`, dropping the button out of the D-pad focus chain — so the
+ * explanation stays reachable with a visible focus ring.
  * @param root0 - Component props.
  * @param root0.focusable - Whether the mic may take keyboard focus; a hidden field's mic must not.
  * @param root0.isListening - Whether voice recognition is currently active.
@@ -47,7 +50,10 @@ export const SearchBarMicButton = ({
       style={styles.micButton}
       accessibilityLabel={MIC_LABEL}
       tabIndex={focusable === false ? -1 : undefined}
-      accessibilityState={{ disabled: isUnavailable }}
+      // Android maps accessibilityState.disabled to native setEnabled(false),
+      // which drops the button out of the D-pad focus chain and hides its ring.
+      // The muted glyph and the info dialog keep the unavailable state visible.
+      accessibilityState={Platform.OS === 'android' ? undefined : { disabled: isUnavailable }}
       Icon={
         <Ionicons
           color={iconColor}

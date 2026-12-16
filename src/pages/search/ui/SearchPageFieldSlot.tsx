@@ -2,12 +2,12 @@ import { Ionicons } from '@expo/vector-icons'
 import { useAction, useAtom } from '@reatom/npm-react'
 import { usePathname } from 'expo-router'
 import { useCallback, useState } from 'react'
-import { Keyboard, StyleSheet, View } from 'react-native'
+import { Keyboard, Platform, View } from 'react-native'
 import Animated, { useAnimatedStyle } from 'react-native-reanimated'
 import { SearchBar, searchQueryAtom, typeSearchInput } from 'features/sermon-search'
 import { isSearchRoutePath } from 'features/sermon-search/@x/barMorph'
 import { useMorphClock } from 'shared/lib/hooks/useMorphClock'
-import { GlassSurface } from 'shared/ui'
+import { FocusRing, GlassSurface } from 'shared/ui'
 import {
   setBarCollapsed,
   TAB_BAR_ISLAND_HEIGHT_EXPANDED,
@@ -17,6 +17,7 @@ import { INDENTS, RADIUSES, useTheme } from 'shared/ui/theme'
 import { RESULTS_TRANSITION_DURATION_MS } from '../lib/resultsTransition'
 import { useWebSearchFocus } from '../lib/useWebSearchFocus'
 import { SearchFieldCancelButton } from './SearchFieldCancelButton'
+import { styles } from './SearchPageFieldSlot.styles'
 
 const MAGNIFIER_SIZE = 24
 
@@ -47,6 +48,7 @@ export const SearchPageFieldSlot = ({
 }) => {
   const { currentTheme, isLight } = useTheme()
   const pathname = usePathname()
+  const isSearchPage = pathname === '/search'
   const applyBarCollapsed = useAction(setBarCollapsed)
   const typeQuery = useAction(typeSearchInput)
   const reportWebFocus = useWebSearchFocus()
@@ -93,8 +95,10 @@ export const SearchPageFieldSlot = ({
           isSubmitted={isSubmitted}
           contextLabel={contextLabel}
           onFocusChange={handleFocusChange}
+          registersPageSearch={isSearchPage}
           isOpen={isSearchRoutePath(pathname)}
         />
+        {Platform.OS === 'android' && isFocused ? <FocusRing radius={RADIUSES.round} /> : null}
       </Animated.View>
       {isInline ? null : (
         <SearchFieldCancelButton
@@ -107,24 +111,3 @@ export const SearchPageFieldSlot = ({
     </View>
   )
 }
-
-const styles = StyleSheet.create({
-  field: {
-    alignItems: 'center',
-    borderRadius: RADIUSES.round,
-    flexDirection: 'row',
-    // Grow/shrink, not `flex`: its flexBasis 0 would override the explicit height.
-    flexGrow: 1,
-    flexShrink: 1,
-    gap: INDENTS.lowest,
-    paddingLeft: INDENTS.middle,
-    // The row pins the circle absolutely; the growing field must paint over the
-    // fading circle instead of leaving it visible in the overlap.
-    zIndex: 1,
-  },
-  wrapper: { flex: 1 },
-  // Wide: the scope pill on the right owns the trailing page gutter.
-  wrapperInline: { marginLeft: INDENTS.high },
-  // Compact: the field row owns both page gutters, exactly as before.
-  wrapperPage: { marginHorizontal: INDENTS.high },
-})

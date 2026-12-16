@@ -1,5 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { Platform, StyleSheet } from 'react-native'
+import { renderWithProviders } from 'shared/mocks'
+import { FOCUS_RING_TEST_ID } from 'shared/ui'
 import { SearchBarMicButton } from './SearchBarMicButton'
 
 jest.mock('shared/ui/theme', () => {
@@ -48,6 +50,29 @@ describe('<SearchBarMicButton>', () => {
     await renderMicButton({ isUnavailable: true })
 
     expect(getMicGlyphColor()).toBe('#666')
+  })
+
+  test('keeps the unavailable mic focusable and ringed on Android', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    try {
+      await renderWithProviders(
+        <SearchBarMicButton isUnavailable isListening={false} onPress={jest.fn()} />,
+      )
+      const mic = screen.getByLabelText(MIC_LABEL)
+
+      // RN maps accessibilityState.disabled to native setEnabled(false), which
+      // drops the mic out of the D-pad focus chain; the unavailable state must
+      // stay focusable so the explanation dialog it opens remains reachable.
+      expect(mic).not.toBeDisabled()
+      expect(mic.props.focusable).not.toBe(false)
+
+      await act(async () => {
+        fireEvent(mic, 'focus')
+      })
+      expect(screen.getByTestId(FOCUS_RING_TEST_ID)).toBeTruthy()
+    } finally {
+      restorePlatform.restore()
+    }
   })
 
   test('exposes the unavailable mic as inactive to assistive tech', async () => {

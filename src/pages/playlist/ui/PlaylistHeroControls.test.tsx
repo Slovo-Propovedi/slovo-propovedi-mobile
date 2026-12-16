@@ -11,6 +11,17 @@ import { PlaylistHeroControls } from './PlaylistHeroControls'
 import { PLAY_PILL_HEIGHT } from './PlaylistHeroControls.styles'
 import { HEADER_ICON_SIZE } from './styles'
 
+let mockPageSearchTarget: number | undefined
+
+jest.mock('shared/lib/list-navigation', () => {
+  const actual = jest.requireActual('shared/lib/list-navigation')
+
+  return {
+    ...actual,
+    useFocusTarget: (slot: string) => (slot === 'pageSearch' ? mockPageSearchTarget : undefined),
+  }
+})
+
 const CLOUD_DOWNLOAD_ICON = 'cloud-download'
 const ADD_ALL_OFFLINE_LABEL = 'Добавить все в офлайн'
 const LISTEN_PLAYLIST_LABEL = 'Слушать плейлист'
@@ -144,6 +155,7 @@ describe('<PlaylistHeroControls>', () => {
     mockWindowWidth = 400
     mockNativeFrame = null
     mockListFocusTargetId = undefined
+    mockPageSearchTarget = undefined
     mockOfflineMenu.allCached = false
     mockOfflineMenu.isAddAllToOfflineDisabled = false
     mockOfflineMenu.isCaching = false
@@ -351,6 +363,15 @@ describe('<PlaylistHeroControls>', () => {
     expect(getByLabelText(ADD_ALL_OFFLINE_LABEL).props.nextFocusDown).toBe(77)
     expect(getByLabelText(LISTEN_PLAYLIST_LABEL).props.nextFocusDown).toBe(77)
     expect(getByLabelText(SCROLL_TO_LIST_LABEL).props.nextFocusDown).toBe(77)
+  })
+
+  test('routes Up from every hero control to the page search field when it owns the slot', async () => {
+    mockPageSearchTarget = 66
+    const { getByLabelText } = await renderControls()
+
+    expect(getByLabelText(ADD_ALL_OFFLINE_LABEL).props.nextFocusUp).toBe(66)
+    expect(getByLabelText(LISTEN_PLAYLIST_LABEL).props.nextFocusUp).toBe(66)
+    expect(getByLabelText(SCROLL_TO_LIST_LABEL).props.nextFocusUp).toBe(66)
   })
 
   test('leaves hero controls without an explicit Down route outside a list', async () => {

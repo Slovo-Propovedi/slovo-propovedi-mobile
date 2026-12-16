@@ -1,11 +1,12 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native'
 import { type ComponentRef, createRef, type ReactElement } from 'react'
-import { Keyboard, Platform, StyleSheet, type View } from 'react-native'
+import { Keyboard, Platform, StyleSheet, Text, type View } from 'react-native'
 import { isSearchFieldFocusedAtom, searchQueryAtom } from 'features/sermon-search/@x/barMorph'
+import { useFocusTarget } from 'shared/lib/list-navigation'
 import { createKeyDownEvent, installFakeDom } from 'shared/lib/testing'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
 import { advanceMorphFrames } from 'shared/mocks/morphFrames'
-import { BlurTargetProvider, GLASS } from 'shared/ui'
+import { BlurTargetProvider, FOCUS_RING_TEST_ID, GLASS } from 'shared/ui'
 import { registerBlurTarget, unregisterBlurTarget } from 'shared/ui/glass/blurTargets'
 import { TAB_BAR_ISLAND_HEIGHT_EXPANDED, WIDE_TAB_ISLAND_HEIGHT } from 'shared/ui/layout'
 import { INDENTS } from 'shared/ui/theme'
@@ -21,9 +22,15 @@ const mockCreateDistinctValuesResponse = {
   artists: [],
   books: [],
 }
+const mockFindNodeHandle = jest.fn<number, [unknown]>(() => 501)
 let mockPathname = '/listen'
 let mockWindowWidth = 400
 let mockWindowHeight = 800
+
+jest.mock('react-native/Libraries/ReactNative/RendererProxy', () => ({
+  ...jest.requireActual('react-native/Libraries/ReactNative/RendererProxy'),
+  findNodeHandle: (node: unknown) => mockFindNodeHandle(node),
+}))
 
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
@@ -98,6 +105,55 @@ describe('<SearchPageField>', () => {
     mockWindowHeight = 800
     searchQueryAtom(getSharedTestCtx(), '')
     isSearchFieldFocusedAtom(getSharedTestCtx(), false)
+  })
+
+  test('draws the focus ring around the fed field while the input holds focus on Android', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    try {
+      await renderField()
+      const input = screen.getByPlaceholderText(SEARCH_PLACEHOLDER)
+
+      expect(screen.queryByTestId(FOCUS_RING_TEST_ID)).toBeNull()
+      await act(async () => {
+        fireEvent(input, 'focus')
+      })
+      expect(screen.getByTestId(FOCUS_RING_TEST_ID)).toBeTruthy()
+
+      await act(async () => {
+        fireEvent(input, 'blur')
+      })
+      expect(screen.queryByTestId(FOCUS_RING_TEST_ID)).toBeNull()
+    } finally {
+      restorePlatform.restore()
+    }
+  })
+
+  test('registers the visible field as the page search target on the search route only', async () => {
+    const Probe = () => {
+      const target = useFocusTarget('pageSearch')
+
+      return (
+        <Text testID='page-search-probe'>{target === undefined ? 'none' : String(target)}</Text>
+      )
+    }
+    const element = (
+      <>
+        <SearchPageField />
+        <Probe />
+      </>
+    )
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    try {
+      mockPathname = '/search'
+      const { rerender } = await renderWithProviders(element, { ctx: getSharedTestCtx() })
+      expect(screen.getByTestId('page-search-probe')).toHaveTextContent('501')
+
+      mockPathname = '/listen'
+      await rerender(element)
+      expect(screen.getByTestId('page-search-probe')).toHaveTextContent('none')
+    } finally {
+      restorePlatform.restore()
+    }
   })
 
   test('does not leave the search route on Escape while another tab is active', async () => {

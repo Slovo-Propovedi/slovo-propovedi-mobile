@@ -1,17 +1,26 @@
 import { createCtx } from '@reatom/framework'
-import { act, fireEvent, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import * as IntentLauncher from 'expo-intent-launcher'
 import { type ReactNode } from 'react'
-import { Platform, StyleSheet, TextInput } from 'react-native'
+import { Platform, StyleSheet, Text, TextInput } from 'react-native'
+import { useFocusTarget } from 'shared/lib/list-navigation'
 import { renderWithProviders } from 'shared/mocks'
 import { reportError } from 'shared/model/error-dialog'
 import { showInfo } from 'shared/model/info-dialog'
+import { FOCUS_RING_TEST_ID } from 'shared/ui'
 import { getEffectiveKeyboardLift } from 'shared/ui/layout'
 import { DarkTheme, LightTheme } from 'shared/ui/theme'
 import { dismissSearchField } from '../lib/dismissSearchField'
 import { SEARCH_PILL_HEIGHT } from '../lib/searchPillStretch'
 import { playlistSearchFieldFocusedAtom, playlistSearchQueryAtom } from '../model'
 import { PlaylistSearchPill } from './PlaylistSearchPill'
+
+const mockFindNodeHandle = jest.fn<number, [unknown]>(() => 601)
+
+jest.mock('react-native/Libraries/ReactNative/RendererProxy', () => ({
+  ...jest.requireActual('react-native/Libraries/ReactNative/RendererProxy'),
+  findNodeHandle: (node: unknown) => mockFindNodeHandle(node),
+}))
 
 jest.mock('../lib/dismissSearchField', () => ({ dismissSearchField: jest.fn() }))
 
@@ -110,12 +119,12 @@ jest.mock('expo-audio', () => ({
 }))
 
 jest.mock('@expo/vector-icons', () => {
-  const { Text } = jest.requireActual('react-native')
+  const { Text: MockText } = jest.requireActual('react-native')
 
   return {
     Ionicons: (props: { color?: string; name: string }) => {
       mockIconProps(props)
-      return <Text>{props.name}</Text>
+      return <MockText>{props.name}</MockText>
     },
   }
 })
@@ -134,6 +143,59 @@ describe('<PlaylistSearchPill>', () => {
     mockedReportError.mockClear()
     mockedStartActivityAsync.mockClear()
     mockUseTheme.mockReturnValue({ currentTheme: DarkTheme, isLight: false })
+  })
+
+  test('draws the focus ring around the pill while the input holds focus on Android', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    try {
+      const { getByPlaceholderText, queryByTestId } = await renderWithProviders(
+        <PlaylistSearchPill isVisible />,
+      )
+
+      expect(queryByTestId(FOCUS_RING_TEST_ID)).toBeNull()
+      await act(async () => {
+        fireEvent(getByPlaceholderText(PLACEHOLDER), 'focus')
+      })
+      expect(queryByTestId(FOCUS_RING_TEST_ID)).toBeTruthy()
+
+      await act(async () => {
+        fireEvent(getByPlaceholderText(PLACEHOLDER), 'blur')
+      })
+      expect(queryByTestId(FOCUS_RING_TEST_ID)).toBeNull()
+    } finally {
+      restorePlatform.restore()
+    }
+  })
+
+  test('registers the visible input as the page search focus target', async () => {
+    const Probe = () => {
+      const target = useFocusTarget('pageSearch')
+
+      return (
+        <Text testID='page-search-probe'>{target === undefined ? 'none' : String(target)}</Text>
+      )
+    }
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    try {
+      const { rerender } = await renderWithProviders(
+        <>
+          <PlaylistSearchPill isVisible />
+          <Probe />
+        </>,
+      )
+
+      expect(screen.getByTestId('page-search-probe')).toHaveTextContent('601')
+
+      await rerender(
+        <>
+          <PlaylistSearchPill isVisible={false} />
+          <Probe />
+        </>,
+      )
+      expect(screen.getByTestId('page-search-probe')).toHaveTextContent('none')
+    } finally {
+      restorePlatform.restore()
+    }
   })
 
   test('renders the glass field with the magnifier and the «Поиск» placeholder', async () => {
@@ -344,7 +406,10 @@ describe('<PlaylistSearchPill>', () => {
       })
       const mic = getByLabelText(MIC_LABEL)
 
-      expect(mic).toBeDisabled()
+      // Android maps accessibilityState.disabled to native setEnabled(false),
+      // which would drop the mic out of the D-pad focus chain; the unavailable
+      // state is conveyed by the muted glyph and the info dialog instead.
+      expect(mic).not.toBeDisabled()
 
       await act(async () => {
         fireEvent.press(mic)

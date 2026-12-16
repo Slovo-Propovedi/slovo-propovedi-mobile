@@ -1,7 +1,11 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { type FocusEvent, useWindowDimensions, View } from 'react-native'
 import { BRAND_COLOR } from 'shared/brand'
-import { useFocusTargetRegistration, useHeaderFocusEscapeTargets } from 'shared/lib/list-navigation'
+import {
+  useFocusTarget,
+  useFocusTargetRegistration,
+  useHeaderFocusEscapeTargets,
+} from 'shared/lib/list-navigation'
 import { useListFocusTargetId } from 'shared/ui'
 import { resolveViewportSize, useNativeWindowFrame } from 'shared/ui/layout'
 import { type ThemeColors, useTheme } from 'shared/ui/theme'
@@ -68,9 +72,10 @@ export const PlaylistHeroControls = ({
   const { isLight } = useTheme()
   const listFocusTargetId = useListFocusTargetId()
   const headerTargets = useHeaderFocusEscapeTargets()
+  const searchTargetId = useFocusTarget('pageSearch')
   // The hero action row is the page's focus step between the top chrome and the
   // list container: Down from the tab bar / header lands here, Down again enters
-  // the list, and Up returns to the header islands.
+  // the list, and Up returns to the search field or the header islands.
   const registerActionTarget = useFocusTargetRegistration('pageAction')
   const offline = usePlaylistOfflineMenu(tracksData, playlistTitle, cacheStatus)
   // Glass icons follow the glass lightness (theme text); the play pill is not
@@ -92,9 +97,9 @@ export const PlaylistHeroControls = ({
         iconColor={glassIconColor}
         isCaching={offline.isCaching}
         allCached={offline.allCached}
-        nextFocusUp={headerTargets.up}
         nextFocusDown={listFocusTargetId}
         onPressStop={offline.handleStopCaching}
+        nextFocusUp={searchTargetId ?? headerTargets.up}
         onPressAdd={offline.handleAddAllToOfflineConfirm}
         isDisabled={offline.allCached || isAddAllDisabled}
       />
@@ -103,19 +108,19 @@ export const PlaylistHeroControls = ({
         onPress={onPressPlayAll}
         iconColor={pillIconColor}
         isDisabled={isPlayAllDisabled}
-        nextFocusUp={headerTargets.up}
         backgroundColor={pillBackground}
         nextFocusDown={listFocusTargetId}
         width={viewportWidth * PLAY_PILL_WIDTH_RATIO}
+        nextFocusUp={searchTargetId ?? headerTargets.up}
       />
       <HeroGlassButton
         isLight={glassIsLight}
         onFocus={onActionFocus}
         onPress={onScrollToList}
         ref={registerActionTarget}
-        nextFocusUp={headerTargets.up}
         accessibilityLabel={SCROLL_LABEL}
         nextFocusDown={listFocusTargetId}
+        nextFocusUp={searchTargetId ?? headerTargets.up}
       >
         <MaterialCommunityIcons size={ICON_SIZE} name='arrow-down' color={glassIconColor} />
       </HeroGlassButton>

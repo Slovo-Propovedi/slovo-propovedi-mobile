@@ -9,3 +9,4 @@ export {
 export { useHeaderFocusEscape, useHeaderFocusEscapeTargets } from './headerFocusEscape'
 export { type ListFocusGate } from './types'
 export { useDpadListFocusBack, useExitListOnBlur } from './useDpadListFocusBack'
+export { usePageSearchFocusTarget } from './usePageSearchFocusTarget'

@@ -1,8 +1,14 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useEffect, useRef, useState } from 'react'
-import { Platform, StyleSheet, View } from 'react-native'
+import { Platform, StyleSheet, View, type ViewInstance } from 'react-native'
 import { useIsKeyboardFocus } from 'shared/lib/focus-visibility'
+import {
+  useFocusTarget,
+  useHeaderFocusEscapeTargets,
+  usePageSearchFocusTarget,
+} from 'shared/lib/list-navigation'
 import { isTVPlatform } from 'shared/lib/tv'
+import { useListFocusTargetId } from 'shared/ui'
 import { PressableButton } from 'shared/ui/pressable-button'
 import { RADIUSES, useTheme } from 'shared/ui/theme'
 import { webNoFocusOutlineStyle } from 'shared/ui/webFocusOutline'
@@ -14,16 +20,9 @@ const FOCUS_RING_WIDTH = 2
 
 /**
  * Keyboard and D-pad entry to the in-flow search pill, sitting invisibly in the
- * pill's slot while the field is collapsed. It is in the tab order only while
- * the field is hidden; once revealed, the pill's own field is the stop. The
- * button is transparent (opacity only) until it takes keyboard focus, so a
- * keyboard or TV user sees where the focus is, then shows the magnifier and
- * the primary ring; a mouse click focuses it without painting either, and
- * touch can never reach it (the collapsed host blocks touches). On TV it
- * claims the initial screen focus once while collapsed, so the first D-pad
- * focus lands on the search slot; the claim is spent on focus or reveal and
- * never re-requested. The host scrolls with the list header, so the button is
- * reachable only while the header is in the viewport.
+ * pill's slot while the field is collapsed. While collapsed it is the page's
+ * `pageSearch` D-pad target (the revealed pill's field takes that slot) and on
+ * TV claims the initial screen focus once; transparent until keyboard focus.
  * @param root0 - Component props.
  * @param root0.headerHeight - Native header height the slot starts below.
  * @param root0.isVisible - Whether the pill is revealed; the button then yields the tab stop.
@@ -45,6 +44,12 @@ export const PlaylistSearchOpenButton = ({
   const [isFocused, setIsFocused] = useState(false)
   const [claimsInitialFocus, setClaimsInitialFocus] = useState(false)
   const hasClaimedInitialFocusRef = useRef(false)
+  const buttonRef = useRef<ViewInstance>(null)
+  const setButtonRef = usePageSearchFocusTarget(!isVisible, buttonRef)
+  const pageActionTarget = useFocusTarget('pageAction')
+  const listFocusTargetId = useListFocusTargetId()
+  const pageDownTarget = pageActionTarget ?? listFocusTargetId
+  const headerTargets = useHeaderFocusEscapeTargets()
   const isKeyboardFocus = useIsKeyboardFocus()
   const isShown = isFocused && isKeyboardFocus
 
@@ -66,9 +71,14 @@ export const PlaylistSearchOpenButton = ({
 
   return (
     <PressableButton
+      ref={setButtonRef}
       focusable={!isVisible}
       onPress={onOpenSearch}
+      nextFocusDown={pageDownTarget}
+      nextFocusUp={headerTargets.up}
       onBlur={() => setIsFocused(false)}
+      nextFocusLeft={headerTargets.left}
+      nextFocusRight={headerTargets.right}
       tabIndex={isVisible ? -1 : undefined}
       accessibilityLabel={OPEN_SEARCH_LABEL}
       hasTVPreferredFocus={claimsInitialFocus}

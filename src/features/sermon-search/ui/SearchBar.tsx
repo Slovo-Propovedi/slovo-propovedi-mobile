@@ -1,6 +1,7 @@
 import { useAtom } from '@reatom/npm-react'
 import { Platform, TextInput, View } from 'react-native'
 import { useEscapeKey } from 'shared/lib/escape-key'
+import { usePageSearchFocusTarget } from 'shared/lib/list-navigation'
 import { INPUT_LIMITS } from 'shared/lib/validation/inputLimits'
 import { useTheme } from 'shared/ui/theme'
 import { useSearchBarModel } from '../lib/useSearchBarModel'
@@ -25,6 +26,7 @@ export const SearchBar = ({
   isVisible,
   onFocusChange,
   onSubmit,
+  registersPageSearch = false,
   showSuggestions = true,
 }: {
   contextLabel?: string
@@ -33,6 +35,8 @@ export const SearchBar = ({
   isVisible?: boolean
   onFocusChange?: (isFocused: boolean) => void
   onSubmit?: () => void
+  /** Android D-pad: register this visible field as the page's `pageSearch` target. */
+  registersPageSearch?: boolean
   showSuggestions?: boolean
 }) => {
   const { currentTheme } = useTheme()
@@ -55,6 +59,7 @@ export const SearchBar = ({
     selectionControl,
     voiceInput,
   } = useSearchBarModel(isOpen ?? isOpenAtom, isFieldVisible, isSubmitted, onFocusChange)
+  const setInputRef = usePageSearchFocusTarget(registersPageSearch && isFieldVisible, inputRef)
 
   // Esc goes through the shared escape stack: its capture listener on document
   // sees the event before the focused input, so one path covers focus and blur.
@@ -70,7 +75,7 @@ export const SearchBar = ({
     <View style={styles.container} pointerEvents='box-none'>
       <View style={styles.fieldSlot}>
         <TextInput
-          ref={inputRef}
+          ref={setInputRef}
           value={inputValue}
           autoCorrect={false}
           autoCapitalize='none'

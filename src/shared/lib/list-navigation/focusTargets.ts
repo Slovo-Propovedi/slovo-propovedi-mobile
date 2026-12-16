@@ -7,11 +7,16 @@ import { isDpadNavigationPlatform } from '../tv/isDpadNavigationPlatform'
 // Native focus targets that form the vertical page chain. Each slot is a
 // mount-order stack: the newest mounted control owns the slot, and unmounting
 // it exposes the previous screen's control again.
-export type FocusTargetSlot = 'miniPill' | 'pageAction' | 'pageList'
+export type FocusTargetSlot = 'miniPill' | 'pageAction' | 'pageList' | 'pageSearch'
 
 type FocusTargetStacks = Record<FocusTargetSlot, { id: symbol; viewId: number }[]>
 
-const EMPTY_STACKS: FocusTargetStacks = { miniPill: [], pageAction: [], pageList: [] }
+const EMPTY_STACKS: FocusTargetStacks = {
+  miniPill: [],
+  pageAction: [],
+  pageList: [],
+  pageSearch: [],
+}
 
 const focusTargetStacksAtom = atom<FocusTargetStacks>(EMPTY_STACKS, 'focusTargets.stacks')
 
@@ -100,11 +105,16 @@ export const useFocusTarget = (slot: FocusTargetSlot): number | undefined => {
 }
 
 /**
- * Native tag the page's action buttons should hand focus to on Down: the action
- * row when the page has one, otherwise the page list container itself.
+ * Native tag the page's header/tab-bar controls and action row hand focus to:
+ * the page search field when it participates in the vertical chain, otherwise
+ * the action row, otherwise the page list container itself.
  */
 export const usePageDownFocusTarget = (): number | undefined => {
   const [stacks] = useAtom(focusTargetStacksAtom)
 
-  return topTarget(stacks, 'pageAction') ?? topTarget(stacks, 'pageList')
+  return (
+    topTarget(stacks, 'pageSearch') ??
+    topTarget(stacks, 'pageAction') ??
+    topTarget(stacks, 'pageList')
+  )
 }

@@ -38,6 +38,7 @@ export const useDpadListFocusGate = (
   const trackFocusedOrdinal = useAction(model.trackFocusedOrdinal)
   const headerEscapeTargets = useHeaderFocusEscapeTargets()
   const pageActionTarget = useFocusTarget('pageAction')
+  const pageSearchTarget = useFocusTarget('pageSearch')
   const miniPillTarget = useFocusTarget('miniPill')
   const isKeyPressedRef = useRef(false)
 
@@ -74,7 +75,9 @@ export const useDpadListFocusGate = (
     nextFocusDown: miniPillTarget,
     nextFocusLeft: enableHeaderFocusEscape ? headerEscapeTargets.left : undefined,
     nextFocusRight: enableHeaderFocusEscape ? headerEscapeTargets.right : undefined,
-    nextFocusUp: enableHeaderFocusEscape ? (pageActionTarget ?? headerEscapeTargets.up) : undefined,
+    nextFocusUp: enableHeaderFocusEscape
+      ? (pageActionTarget ?? pageSearchTarget ?? headerEscapeTargets.up)
+      : undefined,
     onBlur: () => setContainerFocused(false),
     onFocus: (_event?: FocusEvent) => {
       if (isEntered) return

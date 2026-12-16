@@ -1,10 +1,18 @@
 import { act, fireEvent, screen } from '@testing-library/react-native'
-import { Platform, StyleSheet } from 'react-native'
+import { Platform, StyleSheet, Text } from 'react-native'
 import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
+import { useFocusTarget } from 'shared/lib/list-navigation'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
 import { FOCUS_RING_TEST_ID } from 'shared/ui'
 import { DarkTheme, RADIUSES } from 'shared/ui/theme'
 import { PlaylistSearchOpenButton } from './PlaylistSearchOpenButton'
+
+const mockFindNodeHandle = jest.fn<number, [unknown]>(() => 701)
+
+jest.mock('react-native/Libraries/ReactNative/RendererProxy', () => ({
+  ...jest.requireActual('react-native/Libraries/ReactNative/RendererProxy'),
+  findNodeHandle: (node: unknown) => mockFindNodeHandle(node),
+}))
 
 const OPEN_SEARCH_LABEL = 'Открыть поиск'
 const SEARCH_ICON = 'search'
@@ -14,13 +22,13 @@ const mockIconProps = jest.fn()
 const mockUseTheme = jest.fn()
 
 jest.mock('@expo/vector-icons', () => {
-  const { Text } = jest.requireActual('react-native')
+  const { Text: MockText } = jest.requireActual('react-native')
 
   return {
     Ionicons: (props: { color?: string; name: string }) => {
       mockIconProps(props)
 
-      return <Text>{props.name}</Text>
+      return <MockText>{props.name}</MockText>
     },
   }
 })
@@ -206,6 +214,37 @@ describe('<PlaylistSearchOpenButton>', () => {
     })
 
     expect(onSearchFocus).toHaveBeenCalledTimes(1)
+  })
+
+  test('owns the page search focus slot while collapsed and yields it when the pill opens', async () => {
+    const Probe = () => {
+      const target = useFocusTarget('pageSearch')
+
+      return (
+        <Text testID='page-search-probe'>{target === undefined ? 'none' : String(target)}</Text>
+      )
+    }
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    try {
+      const { rerender } = await renderWithProviders(
+        <>
+          <PlaylistSearchOpenButton headerHeight={90} isVisible={false} onOpenSearch={jest.fn()} />
+          <Probe />
+        </>,
+      )
+
+      expect(screen.getByTestId('page-search-probe')).toHaveTextContent('701')
+
+      await rerender(
+        <>
+          <PlaylistSearchOpenButton isVisible headerHeight={90} onOpenSearch={jest.fn()} />
+          <Probe />
+        </>,
+      )
+      expect(screen.getByTestId('page-search-probe')).toHaveTextContent('none')
+    } finally {
+      restorePlatform.restore()
+    }
   })
 
   describe('initial TV focus', () => {

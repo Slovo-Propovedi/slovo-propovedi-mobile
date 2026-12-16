@@ -81,6 +81,34 @@ describe('focus target chain', () => {
     expect(getByTestId(PAGE_LIST_TEST_ID)).toHaveTextContent('55')
   })
 
+  test('the page search field wins the Down target over the action row and list', async () => {
+    const ctx = createCtx()
+    const { getByTestId, rerender } = await renderWithProviders(
+      <>
+        {mountProbe('pageList', 55)}
+        {mountProbe('pageAction', 66)}
+        {mountProbe('pageSearch', 77)}
+      </>,
+      { ctx },
+    )
+
+    await focusTarget(getByTestId, 'pageList')
+    await focusTarget(getByTestId, 'pageAction')
+    await focusTarget(getByTestId, 'pageSearch')
+    expect(getByTestId(PAGE_LIST_TEST_ID)).toHaveTextContent('77')
+    expect(getByTestId('target-pageSearch')).toHaveTextContent('77')
+
+    // Hiding the pill releases its slot and falls back to the action row.
+    await rerender(
+      <>
+        {mountProbe('pageList', 55)}
+        {mountProbe('pageAction', 66)}
+      </>,
+    )
+
+    expect(getByTestId(PAGE_LIST_TEST_ID)).toHaveTextContent('66')
+  })
+
   test('unmounting a target removes it from the chain', async () => {
     const ctx = createCtx()
     const { getByTestId, rerender } = await renderWithProviders(mountProbe('pageList', 55), {
