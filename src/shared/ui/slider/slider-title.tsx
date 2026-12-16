@@ -1,5 +1,5 @@
 import { Entypo } from '@expo/vector-icons'
-import { type GestureResponderEvent, Platform, Text } from 'react-native'
+import { type GestureResponderEvent, Platform, Text, View } from 'react-native'
 import { isTVPlatform } from '../../lib/tv/isTVPlatform'
 import { PressableButton } from '../pressable-button/PressableButton'
 import { useTheme } from '../theme/ThemeContext/useTheme'
@@ -32,6 +32,15 @@ export const SliderTitle = ({
   const { claimsInitialFocus, releaseInitialFocus } = useInitialTvSliderFocus()
   const sliderStyles = styles(currentTheme)
   const nativeFocusable = Platform.OS === 'android' ? isTVPlatform() : undefined
+  const titleText = (
+    <Text testID='title' style={[sliderStyles.title, { fontSize }]}>
+      {title}
+      {INLINE_ARROW_GAP}
+      <Entypo size={fontSize} name='chevron-right' color={currentTheme.text} />
+    </Text>
+  )
+  // Last child + own zIndex: the ring is painted above the title glyphs.
+  const focusRingElement = focusRing.isFocused ? <SliderFocusRing radius={RADIUSES.low} /> : null
 
   return (
     <PressableButton
@@ -50,13 +59,17 @@ export const SliderTitle = ({
         releaseInitialFocus()
       }}
     >
-      <Text testID='title' style={[sliderStyles.title, { fontSize }]}>
-        {title}
-        {INLINE_ARROW_GAP}
-        <Entypo size={fontSize} name='chevron-right' color={currentTheme.text} />
-      </Text>
-      {/* Last child + own zIndex: the ring is painted above the title glyphs. */}
-      {focusRing.isFocused ? <SliderFocusRing radius={RADIUSES.low} /> : null}
+      {Platform.OS === 'android' ? (
+        <View style={sliderStyles.titleBounds}>
+          {titleText}
+          {focusRingElement}
+        </View>
+      ) : (
+        <>
+          {titleText}
+          {focusRingElement}
+        </>
+      )}
     </PressableButton>
   )
 }

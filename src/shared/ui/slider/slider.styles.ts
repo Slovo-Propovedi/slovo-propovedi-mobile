@@ -4,20 +4,22 @@ import { type ThemeColors } from '../theme/types'
 import { webNoFocusOutlineStyle } from '../webFocusOutline'
 import { SLIDER_REST_INSET, SLIDER_STACK_GAP } from './slider-layout.lib'
 
-// Web-only air between the title text and its focus ring, closest spacing
-// tokens to the requested 4-6 px vertical / 8-10 px horizontal. The text keeps
-// its old pixel position: the horizontal inset moves from the Text to the
-// button, and the extra height is cancelled by negative vertical margins.
+// Air between the title text and its focus ring, closest spacing tokens to the
+// requested 4-6 px vertical / 8-10 px horizontal. The text keeps its old pixel
+// position: the horizontal inset moves from the Text to the ring host (the web
+// button, or the Android content-hugging bounds view), and the extra height is
+// cancelled by negative vertical margins.
 const TITLE_RING_PADDING_VERTICAL = INDENTS.lowest
 const TITLE_RING_PADDING_HORIZONTAL = INDENTS.low
+const HUG_CONTENT = 'flex-start'
 
 // Both hosts draw our own `SliderFocusRing`, so the browser's `:focus-visible`
 // ring must not stack a second outline on top of it.
 const staticStyles = StyleSheet.create({
-  itemPressable: { ...webNoFocusOutlineStyle, alignSelf: 'flex-start' },
+  itemPressable: { ...webNoFocusOutlineStyle, alignSelf: HUG_CONTENT },
   titleButton: {
     ...webNoFocusOutlineStyle,
-    alignSelf: 'flex-start',
+    alignSelf: HUG_CONTENT,
     marginVertical: -TITLE_RING_PADDING_VERTICAL,
     paddingHorizontal: TITLE_RING_PADDING_HORIZONTAL,
     paddingVertical: TITLE_RING_PADDING_VERTICAL,
@@ -45,18 +47,32 @@ export const createSliderStyles = (theme: ThemeColors) =>
     title: {
       color: theme.text,
       fontWeight: '600',
-      paddingBottom: INDENTS.middle,
       // The web title button carries the ring padding; the text inset shrinks
       // by the same amount so the title stays on the slider's rest line.
+      // Android moves the inset and spacing to `titleBounds` instead.
+      paddingBottom: Platform.OS === 'android' ? 0 : INDENTS.middle,
       paddingLeft:
         Platform.OS === 'web'
           ? SLIDER_REST_INSET - TITLE_RING_PADDING_HORIZONTAL
-          : SLIDER_REST_INSET,
+          : Platform.OS === 'android'
+            ? 0
+            : SLIDER_REST_INSET,
     },
     // Web: the title is a later-painted sibling of the cards row, so without a
     // stacking order of its own the row (and its transparent box) clips the
     // title's ring. One level above the list keeps the whole ring visible.
     titleArea: Platform.OS === 'web' ? { zIndex: 1 } : {},
+    // Android: content-hugging host of the title text and its focus ring. The
+    // pressable stays the full-row touch target; only the ring is tight.
+    titleBounds:
+      Platform.OS === 'android'
+        ? {
+            alignSelf: HUG_CONTENT,
+            marginBottom: INDENTS.middle,
+            marginLeft: SLIDER_REST_INSET - TITLE_RING_PADDING_HORIZONTAL,
+            paddingHorizontal: TITLE_RING_PADDING_HORIZONTAL,
+          }
+        : {},
   })
 
 // Web-only scroll host: horizontal is the slider's JS scroll, vertical stays

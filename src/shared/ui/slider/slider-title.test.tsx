@@ -75,6 +75,7 @@ describe('<SliderTitle/>', () => {
     jest.replaceProperty(Platform, 'OS', 'android')
     const { ctx } = await renderWithProviders(<SliderTitle title={TITLE} fontSize={24} />)
     const button = screen.getByRole('button', { name: TITLE })
+    const textBounds = screen.getByTestId('title').parent
 
     await fireEvent(button, 'focus')
 
@@ -82,12 +83,45 @@ describe('<SliderTitle/>', () => {
     // overlay is mounted exactly once.
     const rings = screen.getAllByTestId(SLIDER_FOCUS_RING_TEST_ID)
     expect(rings).toHaveLength(1)
-    expect(button.children.at(-1)).toBe(rings[0])
+    expect(textBounds?.children.at(-1)).toBe(rings[0])
     expect(StyleSheet.flatten(rings[0].props.style)).toMatchObject({
       borderColor: ctx.get(currentThemeAtom).primary,
       borderRadius: RADIUSES.low,
       borderWidth: 2,
     })
+  })
+
+  test('wraps the android title ring around the text with padding, not the full row', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android')
+    await renderWithProviders(<SliderTitle title={TITLE} fontSize={24} />)
+    const button = screen.getByRole('button', { name: TITLE })
+    const textBounds = screen.getByTestId('title').parent
+
+    await fireEvent(button, 'focus')
+
+    // The pressable keeps the full-row touch surface; the ring fills a
+    // content-hugging bounds view around the title text plus its small padding.
+    expect(button.props.style).toBeUndefined()
+    expect(StyleSheet.flatten(textBounds?.props.style)).toMatchObject({
+      alignSelf: 'flex-start',
+      marginBottom: INDENTS.middle,
+      marginLeft: SLIDER_REST_INSET - INDENTS.low,
+      paddingHorizontal: INDENTS.low,
+    })
+    expect(StyleSheet.flatten(textBounds?.props.style).width).toBeUndefined()
+    expect(textBounds?.children.at(-1)).toBe(screen.getByTestId(SLIDER_FOCUS_RING_TEST_ID))
+    expect(
+      StyleSheet.flatten(screen.getByTestId(SLIDER_FOCUS_RING_TEST_ID).props.style),
+    ).toMatchObject({
+      bottom: 0,
+      left: 0,
+      position: 'absolute',
+      right: 0,
+      top: 0,
+    })
+    // The rest inset moved from the Text to the bounds view: the text keeps its
+    // pixel position and the spacing below it.
+    expect(readTitleTextStyle()).toMatchObject({ paddingBottom: 0, paddingLeft: 0 })
   })
 })
 
