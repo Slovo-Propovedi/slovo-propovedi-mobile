@@ -3,6 +3,7 @@ import { withAndroidManifestCleanup } from './withAndroidManifestCleanup'
 
 const MAIN_ACTIVITY_NAME = '.MainActivity'
 const CONFIG_CHANGES_ATTRIBUTE = 'android:configChanges'
+const SCREEN_ORIENTATION_ATTRIBUTE = 'android:screenOrientation'
 const TEMPLATE_CONFIG_CHANGES =
   'keyboard|keyboardHidden|orientation|screenSize|screenLayout|uiMode|smallestScreenSize'
 
@@ -18,6 +19,26 @@ const createManifest = (configChanges: string): AndroidManifest => ({
               'android:name': MAIN_ACTIVITY_NAME,
               'android:screenOrientation': 'portrait',
               [CONFIG_CHANGES_ATTRIBUTE]: configChanges,
+            },
+          },
+        ],
+        'meta-data': [
+          {
+            $: {
+              'android:name': 'com.google.firebase.messaging.default_notification_channel_id',
+              'android:value': 'default',
+            },
+          },
+          {
+            $: {
+              'android:name': 'com.google.firebase.messaging.default_notification_icon',
+              'android:resource': '@drawable/notification_icon',
+            },
+          },
+          {
+            $: {
+              'android:name': 'expo.modules.updates.EXPO_UPDATE_URL',
+              'android:value': 'https://updates.example.test',
             },
           },
         ],
@@ -56,7 +77,22 @@ const mainActivity = (manifest: AndroidManifest) => manifest.manifest.applicatio
 const configChangesOf = (manifest: AndroidManifest): string =>
   mainActivity(manifest)?.$[CONFIG_CHANGES_ATTRIBUTE] ?? ''
 
+const metaDataNames = (manifest: AndroidManifest): string[] =>
+  (manifest.manifest.application?.[0]['meta-data'] ?? []).map(entry => entry.$['android:name'])
+
 describe('withAndroidManifestCleanup', () => {
+  test('strips the portrait screenOrientation from MainActivity', async () => {
+    const result = await applyManifestCleanup(createManifest(TEMPLATE_CONFIG_CHANGES))
+
+    expect(mainActivity(result)?.$[SCREEN_ORIENTATION_ATTRIBUTE]).toBeUndefined()
+  })
+
+  test('removes FCM meta-data and keeps expo.modules.* meta-data', async () => {
+    const result = await applyManifestCleanup(createManifest(TEMPLATE_CONFIG_CHANGES))
+
+    expect(metaDataNames(result)).toEqual(['expo.modules.updates.EXPO_UPDATE_URL'])
+  })
+
   test('adds density and fontScale to MainActivity configChanges', async () => {
     const result = await applyManifestCleanup(createManifest(TEMPLATE_CONFIG_CHANGES))
 
