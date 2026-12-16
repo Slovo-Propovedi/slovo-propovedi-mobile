@@ -2,16 +2,16 @@ import { render, screen } from '@testing-library/react-native'
 import { StyleSheet, type ViewStyle } from 'react-native'
 import { type AnimatedStyle } from 'react-native-reanimated'
 import { PlaylistInlineRow } from './PlaylistInlineRow'
-import { PLAYLIST_INLINE_ROW_GUTTER } from './PlaylistInlineView.styles'
+import { playlistInlineRowStyle } from './PlaylistInlineView.styles'
 
-const mockSheetRowProps: Array<{ rowGutter?: number }> = []
+const mockSheetRowProps: Array<{ rowGutter?: number; style?: unknown; title: string }> = []
 
 jest.mock('../PlaylistBottomSheet/PlaylistSheetRow', () => {
   const { createElement } = jest.requireActual('react')
   const { Text: MockText } = jest.requireActual('react-native')
 
   return {
-    PlaylistSheetRow: (props: { rowGutter?: number; title: string }) => {
+    PlaylistSheetRow: (props: { rowGutter?: number; style?: unknown; title: string }) => {
       mockSheetRowProps.push(props)
 
       return createElement(MockText, null, props.title)
@@ -55,10 +55,15 @@ const renderRow = ({
 }
 
 describe('<PlaylistInlineRow>', () => {
-  test('cancels the default row margin so the cover lands on the shared gutter', async () => {
+  test('spans the scroll viewport exactly so the row never overflows its bounds', async () => {
     await renderRow()
 
-    expect(mockSheetRowProps[0]?.rowGutter).toBe(PLAYLIST_INLINE_ROW_GUTTER)
+    // Zero margin and zero inner padding: the cover stays on the shared gutter
+    // while the row box matches the scroll viewport (a negative gutter stretched
+    // the row past the scroll edges and the clip cut its focus ring and tint).
+    expect(mockSheetRowProps[0]?.style).toBe(playlistInlineRowStyle)
+    expect(playlistInlineRowStyle).toEqual({ marginHorizontal: 0, paddingHorizontal: 0 })
+    expect(mockSheetRowProps[0]?.rowGutter).toBeUndefined()
   })
 
   test('carries the queue enter pose on the outer wrapper', async () => {

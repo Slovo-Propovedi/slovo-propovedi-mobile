@@ -356,6 +356,22 @@ describe('<TracksListItem>', () => {
     })
   })
 
+  test('lets a style override zero the row spacing without resizing the cover', async () => {
+    await renderItem({ style: { marginHorizontal: 0, paddingHorizontal: 0 } })
+
+    const row = screen.getByRole('button', { name: new RegExp(TEST_TITLE) })
+    expect(row).toHaveStyle({ marginHorizontal: 0, paddingHorizontal: 0 })
+    expect(screen.getByTestId('cover-image')).toBeTruthy()
+  })
+
+  test('keeps the default inner horizontal padding when no style is set', async () => {
+    await renderItem()
+
+    expect(screen.getByRole('button', { name: new RegExp(TEST_TITLE) })).toHaveStyle({
+      paddingHorizontal: INDENTS.middle,
+    })
+  })
+
   test('renders the favorites heart when a sermon is provided', async () => {
     await renderItem({ sermon: SERMON })
 

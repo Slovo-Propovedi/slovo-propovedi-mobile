@@ -23,7 +23,10 @@ export const useListFocusViewport = (): ListFocusViewport | null =>
 // ListFocusContainer; the chip reads it through the container's provider.
 // `topInset` trims content rendered above the list's rows (TV list header) when
 // the list cannot scroll before entry, so the ring encloses the rows only.
-export const useListFocusViewportMeasurement = (topInset = 0) => {
+// `horizontalInset` pulls both side edges inward: a full-bleed list (the
+// fullscreen queue) draws its ring inside the scroll frame instead of flush with
+// the clip, so the stroke is never cut and the band reads as padding.
+export const useListFocusViewportMeasurement = (topInset = 0, horizontalInset = 0) => {
   const [list, setList] = useState<ListFocusViewport | null>(null)
   const onLayout = useCallback((event: LayoutChangeEvent) => {
     const { height, width, x, y } = event.nativeEvent.layout
@@ -41,16 +44,19 @@ export const useListFocusViewportMeasurement = (topInset = 0) => {
   }, [])
   const viewport = useMemo(() => {
     if (list === null) return null
-    if (!Number.isFinite(topInset)) return list
-    const inset = Math.min(Math.max(topInset, 0), list.height)
+    const top = Number.isFinite(topInset) ? Math.min(Math.max(topInset, 0), list.height) : 0
+    const side = Number.isFinite(horizontalInset)
+      ? Math.min(Math.max(horizontalInset, 0), list.width / 2)
+      : 0
+    if (top === 0 && side === 0) return list
 
     return {
-      height: list.height - inset,
-      left: list.left,
-      top: list.top + inset,
-      width: list.width,
+      height: list.height - top,
+      left: list.left + side,
+      top: list.top + top,
+      width: list.width - side * 2,
     }
-  }, [list, topInset])
+  }, [list, topInset, horizontalInset])
 
   return { onLayout, viewport }
 }

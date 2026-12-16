@@ -44,6 +44,24 @@ const MeasuredContainer = ({ bindings }: { bindings: ListFocusContainerBindings 
   )
 }
 
+const MeasuredInsetContainer = ({
+  bindings,
+  horizontalInset,
+  topInset,
+}: {
+  bindings: ListFocusContainerBindings
+  horizontalInset: number
+  topInset?: number
+}) => {
+  const { onLayout, viewport } = useListFocusViewportMeasurement(topInset, horizontalInset)
+
+  return (
+    <ListFocusContainer bindings={bindings} viewport={viewport}>
+      <View onLayout={onLayout} testID='list-viewport' />
+    </ListFocusContainer>
+  )
+}
+
 const createBindings = (
   nextFocus: {
     down?: number
@@ -156,6 +174,23 @@ describe('<ListFocusContainer>', () => {
     expect(ringStyle).toMatchObject({ height: 320, left: 8, top: 120, width: 600 })
     expect(ringStyle.right).toBeUndefined()
     expect(ringStyle.bottom).toBeUndefined()
+  })
+
+  test('insets the focus ring frame horizontally inside the measured viewport', async () => {
+    armRingModality()
+    const bindings = createBindings({}, { showFocusRing: true })
+    const { getByTestId } = await renderWithProviders(
+      <MeasuredInsetContainer topInset={40} horizontalInset={4} bindings={bindings} />,
+    )
+
+    await act(async () => {
+      getByTestId('list-viewport').props.onLayout({
+        nativeEvent: { layout: { height: 320, width: 600, x: 8, y: 120 } },
+      })
+    })
+
+    const ringStyle = StyleSheet.flatten(getByTestId(FOCUS_RING_TEST_ID).props.style)
+    expect(ringStyle).toMatchObject({ height: 280, left: 12, top: 160, width: 592 })
   })
 
   test('accepts its own native focus event and ignores a bubbled descendant focus', async () => {

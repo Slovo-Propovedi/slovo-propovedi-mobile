@@ -7,10 +7,12 @@ import { playerLateralGutter, playerLateralGutterEdge } from './playerLateralGut
 // two-line block; the fallback slot and the row layout share this one value.
 export const PLAYLIST_COMPACT_COVER_SIZE = 80
 
-// Queue rows carry a built-in horizontal margin (INDENTS.middle). Cancelling it
-// keeps the row's own inner padding and lands its cover and trailing menu on the
-// shared lateral gutter instead of one step inside it.
-export const PLAYLIST_INLINE_ROW_GUTTER = -INDENTS.middle
+// Queue rows span the scroll viewport: zeroing the built-in margin and inner
+// padding keeps the cover on the gutter without a per-side overflow margin.
+export const playlistInlineRowStyle = { marginHorizontal: 0, paddingHorizontal: 0 }
+
+// Horizontal inset of the focus ring frame from the scroll viewport edges.
+export const PLAYLIST_INLINE_FOCUS_RING_INSET = INDENTS.lowest
 
 // Air below the last row so it can scroll clear of the pinned transport block
 // instead of resting under it.
@@ -39,8 +41,7 @@ export const compactCoverSlot = (insets: { left: number; top: number }) => ({
 })
 
 // Window offset of the queue viewport origin: the root padding clears the
-// top-corner chrome and applies the lateral gutter. The band's backdrop copy is
-// shifted by it so, when the cell pins, its frame lands on the real backdrop.
+// top-corner chrome and applies the lateral gutter; the band copy is shifted by it.
 export const playlistInlineViewportOffset = (insets: {
   left: number
   right: number
@@ -55,8 +56,7 @@ export const playlistInlineStyles = StyleSheet.create({
   bandCopy: {
     position: 'absolute',
   },
-  // The oversized backdrop copy of the pinned band: exactly the band window, so
-  // only the copy's 56 dp slice shows (the full-window frame is clipped here).
+  // The oversized backdrop copy of the pinned band, clipped to the band window.
   bandMask: {
     ...StyleSheet.absoluteFill,
     overflow: 'hidden',

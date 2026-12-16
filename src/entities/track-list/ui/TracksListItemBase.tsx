@@ -72,9 +72,9 @@ export const TracksListItemBase = ({
         {...listFocus?.native}
         accessibilityRole={ROW_ACCESSIBILITY_ROLE}
         style={[
-          style,
           tracksListStyles.itemContainer,
           rowGutter === undefined ? undefined : { marginHorizontal: rowGutter },
+          style,
           isMenuOpen && variant === 'default' && tracksListStyles.itemContainerActive,
           listFocus?.highlighted === true && tracksListStyles.itemContainerFocused,
         ]}

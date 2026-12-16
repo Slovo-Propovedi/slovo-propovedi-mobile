@@ -14,7 +14,10 @@ import { INDENTS } from 'shared/ui/theme'
 import { inlineListFocusAtom } from '../../model/inlineListFocusAtom'
 import { showPlaylistAtom } from '../../model/showPlaylistAtom'
 import { PlaylistInlineList } from './PlaylistInlineList'
-import { playlistInlineListContent } from './PlaylistInlineView.styles'
+import {
+  PLAYLIST_INLINE_FOCUS_RING_INSET,
+  playlistInlineListContent,
+} from './PlaylistInlineView.styles'
 
 jest.mock('expo-router', () => ({
   useIsFocused: () => true,
@@ -376,7 +379,7 @@ describe('<PlaylistInlineList>', () => {
       const ring = StyleSheet.flatten(
         screen.root?.queryAll(node => node.props.testID === FOCUS_RING_TEST_ID)[0]?.props.style,
       )
-      expect(ring).toMatchObject({ height: 320, left: 4, top: 200, width: 400 })
+      expect(ring).toMatchObject({ height: 320, left: 8, top: 200, width: 392 })
 
       const chipLayer = screen.root?.queryAll(node => {
         const style = StyleSheet.flatten(node.props.style)
@@ -384,9 +387,9 @@ describe('<PlaylistInlineList>', () => {
         return style?.position === 'absolute' && style?.zIndex === 2
       })[0]
       expect(StyleSheet.flatten(chipLayer?.props.style)).toMatchObject({
-        left: 4,
+        left: 8,
         top: 200 + INDENTS.medium,
-        width: 400,
+        width: 392,
       })
     } finally {
       restoreIsTV.mockRestore()
@@ -394,7 +397,35 @@ describe('<PlaylistInlineList>', () => {
     }
   })
 
-  test('keeps the raw viewport off TV even when the header height is measured', async () => {
+  test('insets the focus ring frame horizontally inside the scroll viewport on TV', async () => {
+    const restoreIsTV = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true)
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+
+    try {
+      await renderWithProviders(<ListHarness playlist={PLAYLIST} />)
+      const list = await fireListLayout({ height: 480, width: 400, x: 0, y: 0 })
+      const containerNode = findFocusContainer(list)
+
+      await act(async () => {
+        containerNode.props.onFocus?.()
+      })
+
+      const ring = StyleSheet.flatten(
+        screen.root?.queryAll(node => node.props.testID === FOCUS_RING_TEST_ID)[0]?.props.style,
+      )
+      expect(ring).toMatchObject({
+        height: 480,
+        left: PLAYLIST_INLINE_FOCUS_RING_INSET,
+        top: 0,
+        width: 400 - PLAYLIST_INLINE_FOCUS_RING_INSET * 2,
+      })
+    } finally {
+      restoreIsTV.mockRestore()
+      restorePlatform.restore()
+    }
+  })
+
+  test('keeps the viewport top untrimmed off TV even when the header height is measured', async () => {
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
     // Non-TV Android only draws rings after a hardware navigation key armed
     // the modality; arm it like a connected keyboard would.
@@ -412,7 +443,7 @@ describe('<PlaylistInlineList>', () => {
       const ring = StyleSheet.flatten(
         screen.root?.queryAll(node => node.props.testID === FOCUS_RING_TEST_ID)[0]?.props.style,
       )
-      expect(ring).toMatchObject({ height: 480, left: 4, top: 40, width: 400 })
+      expect(ring).toMatchObject({ height: 480, left: 8, top: 40, width: 392 })
     } finally {
       restorePlatform.restore()
     }

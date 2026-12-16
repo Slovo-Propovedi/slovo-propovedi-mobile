@@ -6,7 +6,7 @@ import { type ListFocusGate } from 'shared/lib/list-navigation'
 import { type MenuItem } from 'shared/ui/menu'
 import { type TrackListItemData } from '../PlaylistBottomSheet/buildPlaylistTrackRows'
 import { PlaylistSheetRow } from '../PlaylistBottomSheet/PlaylistSheetRow'
-import { PLAYLIST_INLINE_ROW_GUTTER } from './PlaylistInlineView.styles'
+import { playlistInlineRowStyle } from './PlaylistInlineView.styles'
 
 // The fullscreen player paints on the artwork-derived dark backdrop; the row's
 // palette variant takes its text from this explicit color, never the app theme.
@@ -71,8 +71,8 @@ export const PlaylistInlineRow = memo(
         cacheTrigger={cacheTrigger}
         textColor={PLAYER_TEXT_COLOR}
         imageWidth={cover?.imageWidth}
+        style={playlistInlineRowStyle}
         imageHeight={cover?.imageHeight}
-        rowGutter={PLAYLIST_INLINE_ROW_GUTTER}
         isPlaying={currentAudioId === item.id}
         isAudioPlaying={currentAudioId === item.id && isAudioPlaying}
       />
