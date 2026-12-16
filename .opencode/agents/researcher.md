@@ -138,6 +138,15 @@ permissions:
   - action: webfetch
     resource: '*'
     effect: allow
+  - action: ocb_*
+    resource: '*'
+    effect: allow
+  - action: atlassian_jira_get_*
+    resource: '*'
+    effect: allow
+  - action: atlassian_jira_search*
+    resource: '*'
+    effect: allow
 ---
 
 # Researcher Agent

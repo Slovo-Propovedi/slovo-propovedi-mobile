@@ -24,6 +24,15 @@ permissions:
   - action: shell
     resource: '*'
     effect: allow
+  - action: ocb_*
+    resource: '*'
+    effect: allow
+  - action: figma_get_*
+    resource: '*'
+    effect: allow
+  - action: figma2_get_*
+    resource: '*'
+    effect: allow
 ---
 
 # Coder Agent
