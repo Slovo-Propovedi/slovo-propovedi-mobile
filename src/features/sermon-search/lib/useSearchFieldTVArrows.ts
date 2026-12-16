@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { type TVRemoteEvent, type ViewInstance } from 'react-native'
 import { useFocusTargetNode, useHeaderFocusEscapeNode } from 'shared/lib/list-navigation'
-import { isDpadNavigationPlatform, requestNativeFocus, useTVKeyEvents } from 'shared/lib/tv'
+import { isDpadNavigationPlatform, useTVKeyEvents } from 'shared/lib/tv'
 import {
   type CaretEdge,
   type FieldArrowDirection,
   resolveSearchFieldArrowOutcome,
   type SearchSelectionSpan,
 } from './searchFieldArrowOutcome'
+import { tryLeaveSearchField } from './tryLeaveSearchField'
 import { useSearchFieldCursorMarker } from './useSearchFieldCursorMarker'
 
 const KEY_ACTION_UP = 1
@@ -90,10 +91,13 @@ export const useSearchFieldTVArrows = ({
       }
       const exitEdge: CaretEdge = direction === 'up' ? 'start' : 'end'
       if (outcome === 'leave') {
-        if (takeEdgeMarker(exitEdge)) return
-        if (direction === 'up') requestNativeFocus(targetsRef.current.up)
-        else if (direction === 'down') requestNativeFocus(targetsRef.current.down)
-        else requestNativeFocus(rightActionNodeRef.current)
+        tryLeaveSearchField({
+          direction,
+          exitEdge,
+          rightActionNode: rightActionNodeRef.current,
+          takeEdgeMarker,
+          targets: targetsRef.current,
+        })
         return
       }
       const offset = outcome === 'move-to-start' ? 0 : currentLength

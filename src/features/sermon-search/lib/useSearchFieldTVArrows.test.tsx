@@ -150,6 +150,30 @@ describe('useSearchFieldTVArrows', () => {
     expect(pageList.requestTVFocus).toHaveBeenCalledTimes(1)
   })
 
+  test('Down at the end is not consumed when no page focus target is registered', async () => {
+    mockTargetNodes.pageAction = null
+    mockTargetNodes.pageList = null
+    const { onPlaceCaret, rerender, result } = await renderArrows({
+      selection: { end: 2, start: 2 },
+      textLength: 4,
+    })
+    result.current.setRightActionRef(actionButton.node)
+    await act(async () => {
+      result.current.handleSelectionChange(selectionEvent(4, 4))
+    })
+
+    await fireTVEvent({ eventKeyAction: ACTION_UP, eventType: 'down' })
+    expect(onPlaceCaret).not.toHaveBeenCalled()
+
+    mockTargetNodes.pageAction = pageAction.node
+    await rerender({ isFocused: true, selection: { end: 4, start: 4 }, textLength: 4 })
+    await fireTVEvent({ eventKeyAction: ACTION_UP, eventType: 'down' })
+    expect(pageAction.requestTVFocus).not.toHaveBeenCalled()
+
+    await fireTVEvent({ eventKeyAction: ACTION_UP, eventType: 'down' })
+    expect(pageAction.requestTVFocus).toHaveBeenCalledTimes(1)
+  })
+
   test('Down inside the text places the caret at the end without leaving', async () => {
     const { onPlaceCaret } = await renderArrows({
       selection: { end: 2, start: 2 },
