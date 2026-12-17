@@ -1,16 +1,21 @@
 import { Checkbox } from 'expo-checkbox'
 import { Text, View } from 'react-native'
-import { useTheme } from 'shared/ui/theme'
+import { type ListFocusGate } from 'shared/lib/list-navigation'
+import { useTheme, withAlpha } from 'shared/ui/theme'
 import { TouchableItem } from 'shared/ui/touchable-item'
 import { pickerStyles } from './pickerStyles'
+
+const FOCUSED_ROW_ALPHA = 0.12
 
 // Строка раздела в списке выбора: чекбокс и название.
 export const SectionPickerRow = ({
   isSelected,
+  listFocus,
   onToggle,
   title,
 }: {
   isSelected: boolean
+  listFocus?: ListFocusGate
   onToggle: () => void
   title: string
 }) => {
@@ -19,8 +24,17 @@ export const SectionPickerRow = ({
   return (
     <TouchableItem
       onPress={onToggle}
-      style={pickerStyles.row}
+      ref={listFocus?.rowRef}
+      onBlur={listFocus?.onBlur}
+      onFocus={listFocus?.onFocus}
+      tabIndex={listFocus?.tabIndex}
       accessibilityState={{ checked: isSelected }}
+      style={[
+        pickerStyles.row,
+        listFocus?.highlighted === true && {
+          backgroundColor: withAlpha(currentTheme.primary, FOCUSED_ROW_ALPHA),
+        },
+      ]}
     >
       <Checkbox
         value={isSelected}

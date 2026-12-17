@@ -1,16 +1,18 @@
-import { type ReactElement, type ReactNode } from 'react'
+import { type ReactElement, type ReactNode, useRef } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { TRACK_LIST_ITEM_SIZES } from 'entities/track-list/@x/playlist'
+import { type ListFocusScrollHandle, useListFocusRows } from 'shared/lib/list-focus-rows'
 import { PlaylistOffAvatar } from 'shared/ui'
 import { Modal } from 'shared/ui/modal'
 import { PressableButton } from 'shared/ui/pressable-button'
-import { FONT_SIZES, INDENTS, useTheme } from 'shared/ui/theme'
+import { FONT_SIZES, INDENTS, useTheme, withAlpha } from 'shared/ui/theme'
 import { type PlaylistData } from '../lib/playlistDataSchema'
 import { PlaylistRowArtwork } from './PlaylistRowArtwork'
 
 const TITLE = 'Выберите плейлист'
 const WITHOUT_PLAYLIST_TEXT = 'Слушать без плейлиста'
 const ARTWORK_SIZE = TRACK_LIST_ITEM_SIZES.albumArtSize
+const FOCUSED_ROW_ALPHA = 0.12
 
 /**
  * Bottom-sheet picker shown when a searched sermon belongs to at least one
@@ -44,23 +46,52 @@ export const SermonPlaylistPicker = ({
   visible: boolean
 }) => {
   const { currentTheme } = useTheme()
+  const listRef = useRef<ListFocusScrollHandle | null>(null)
+  const { containerProps, getRowFocus } = useListFocusRows({
+    elementCount: playlists.length + 1,
+    elementsPerRow: 1,
+    enableSheetChain: true,
+    listRef,
+  })
+  const withoutPlaylistFocus = getRowFocus(0)
+  const rowFocusStyle = (highlighted: boolean | undefined) =>
+    highlighted === true && { backgroundColor: withAlpha(currentTheme.primary, FOCUSED_ROW_ALPHA) }
   const dialog = (
-    <View style={styles.container}>
+    <View {...containerProps} style={styles.container}>
       <Text style={[styles.title, { color: currentTheme.text }]}>{TITLE}</Text>
-      <PressableButton style={styles.row} onPress={onSelectWithoutPlaylist}>
+      <PressableButton
+        onPress={onSelectWithoutPlaylist}
+        ref={withoutPlaylistFocus?.rowRef}
+        onBlur={withoutPlaylistFocus?.onBlur}
+        onFocus={withoutPlaylistFocus?.onFocus}
+        tabIndex={withoutPlaylistFocus?.tabIndex}
+        style={[styles.row, rowFocusStyle(withoutPlaylistFocus?.highlighted)]}
+      >
         <PlaylistOffAvatar size={ARTWORK_SIZE} />
         <Text numberOfLines={1} style={[styles.rowTitle, { color: currentTheme.text }]}>
           {WITHOUT_PLAYLIST_TEXT}
         </Text>
       </PressableButton>
-      {playlists.map(playlist => (
-        <PressableButton key={playlist.id} style={styles.row} onPress={() => onSelect(playlist)}>
-          <PlaylistRowArtwork playlist={playlist} size={ARTWORK_SIZE} />
-          <Text numberOfLines={1} style={[styles.rowTitle, { color: currentTheme.text }]}>
-            {playlist.title}
-          </Text>
-        </PressableButton>
-      ))}
+      {playlists.map((playlist, index) => {
+        const listFocus = getRowFocus(index + 1)
+
+        return (
+          <PressableButton
+            key={playlist.id}
+            ref={listFocus?.rowRef}
+            onBlur={listFocus?.onBlur}
+            onFocus={listFocus?.onFocus}
+            tabIndex={listFocus?.tabIndex}
+            onPress={() => onSelect(playlist)}
+            style={[styles.row, rowFocusStyle(listFocus?.highlighted)]}
+          >
+            <PlaylistRowArtwork playlist={playlist} size={ARTWORK_SIZE} />
+            <Text numberOfLines={1} style={[styles.rowTitle, { color: currentTheme.text }]}>
+              {playlist.title}
+            </Text>
+          </PressableButton>
+        )
+      })}
     </View>
   )
 

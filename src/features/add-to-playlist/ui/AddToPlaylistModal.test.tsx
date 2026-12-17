@@ -1,14 +1,23 @@
 import { type Atom, createCtx } from '@reatom/framework'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native'
 import { type ReactElement } from 'react'
-import { findNodeHandle, Platform, View } from 'react-native'
+import { findNodeHandle, Platform, StyleSheet, View, type ViewInstance } from 'react-native'
 import { type LocalPlaylistData, type PlaylistData } from 'entities/playlist'
 import { type SermonData } from 'entities/sermon'
+import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
+import {
+  findListFocusContainer,
+  FocusChainProbe,
+  installContainerTabDom,
+  pressListFocusKey,
+} from 'shared/lib/testing'
 import { requestNativeFocus } from 'shared/lib/tv/requestNativeFocus'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { toastAtom } from 'shared/model'
 import { type AddToPlaylistControls } from '../lib/addToPlaylistControls'
 import { AddToPlaylistModal } from './AddToPlaylistModal'
+
+jest.mock('expo-router', () => ({ useIsFocused: () => true }))
 
 const mockTogglePlaylistSermon = jest.fn()
 
@@ -856,5 +865,79 @@ describe('<AddToPlaylistModal> TV create-form focus chain', () => {
     await fireTVEvent({ eventKeyAction: 1, eventType: 'down' })
 
     expect(mockedRequestNativeFocus).not.toHaveBeenCalled()
+  })
+})
+
+describe('<AddToPlaylistModal> web roving list', () => {
+  let restorePlatform: ReturnType<typeof jest.replaceProperty>
+
+  beforeEach(() => {
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+  })
+
+  afterEach(() => {
+    restorePlatform.restore()
+  })
+
+  test('roves playlist rows inside the sheet chain and skips the list on Tab', async () => {
+    const ctx = createCtx()
+    seedPlaylists(ctx, [SERMON])
+    isKeyboardFocusAtom(ctx, true)
+    const sheetMenuNode = { focus: jest.fn() }
+    const miniPillNode = { focus: jest.fn() }
+
+    await renderWithProviders(
+      <>
+        <AddToPlaylistModal
+          visible
+          onClose={mockOnClose}
+          state={{ kind: 'sermon', sermon: SERMON }}
+        />
+        <FocusChainProbe slot='sheetMenu' node={sheetMenuNode as unknown as ViewInstance} />
+        <FocusChainProbe slot='miniPill' node={miniPillNode as unknown as ViewInstance} />
+      </>,
+      { ctx },
+    )
+    const rows = getRows()
+    expect(rows).toHaveLength(2)
+    const baseBackground = StyleSheet.flatten(rows[1]?.props.style)?.backgroundColor
+
+    expect(rows[0]?.props.tabIndex).toBe(0)
+    expect(rows[1]?.props.tabIndex).toBe(-1)
+    expect(findListFocusContainer().props.tabIndex).toBeUndefined()
+
+    await act(async () => {
+      getRows()[0]?.props.onFocus()
+    })
+    expect(StyleSheet.flatten(getRows()[0]?.props.style)?.backgroundColor).not.toBe(baseBackground)
+    expect(StyleSheet.flatten(getRows()[1]?.props.style)?.backgroundColor).toBe(baseBackground)
+
+    await pressListFocusKey('ArrowDown')
+    expect(getRows()[1]?.props.tabIndex).toBe(0)
+    await pressListFocusKey('ArrowUp')
+    await pressListFocusKey('ArrowUp')
+    expect(sheetMenuNode.focus).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      getRows()[0]?.props.onFocus()
+    })
+    await pressListFocusKey('ArrowDown')
+    await pressListFocusKey('ArrowDown')
+    expect(miniPillNode.focus).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      getRows()[0]?.props.onFocus()
+    })
+    const env = installContainerTabDom(findListFocusContainer())
+    try {
+      const event = await pressListFocusKey('Tab')
+      expect(env.dom.getActive()?.id).toBe('after')
+      expect(event.preventDefault).toHaveBeenCalledTimes(1)
+      expect(getRows()[0]?.props.tabIndex).toBe(0)
+      expect(getRows()[1]?.props.tabIndex).toBe(-1)
+      expect(StyleSheet.flatten(getRows()[0]?.props.style)?.backgroundColor).toBe(baseBackground)
+    } finally {
+      env.restore()
+    }
   })
 })

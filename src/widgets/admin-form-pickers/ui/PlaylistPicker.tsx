@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { ActivityIndicator, Text, TextInput, View } from 'react-native'
+import { type ListFocusScrollHandle, useListFocusRows } from 'shared/lib/list-focus-rows'
 import { orderSelectedFirst } from 'shared/lib/utils/orderSelectedFirst'
 import { useFormFieldScroll } from 'shared/ui/form'
 import { COLORS, useTheme } from 'shared/ui/theme'
@@ -25,6 +26,13 @@ export const PlaylistPicker = ({
   const [search, setSearch] = useState('')
   const { isError, isLoading, isSearchActive, playlists } = usePlaylistSearch(search)
   const orderedPlaylists = orderSelectedFirst(playlists, selectedIds, playlist => playlist.id)
+  const listRef = useRef<ListFocusScrollHandle | null>(null)
+  const { containerProps, getRowFocus } = useListFocusRows({
+    elementCount: orderedPlaylists.length,
+    elementsPerRow: 1,
+    enableSheetChain: true,
+    listRef,
+  })
 
   return (
     <View>
@@ -52,11 +60,12 @@ export const PlaylistPicker = ({
       ) : isSearchActive && playlists.length === 0 ? (
         <Text style={[styles.hint, { color: currentTheme.textMuted }]}>{NO_RESULTS}</Text>
       ) : (
-        <View style={pickerStyles.list}>
-          {orderedPlaylists.map(playlist => (
+        <View {...containerProps} style={pickerStyles.list}>
+          {orderedPlaylists.map((playlist, index) => (
             <PlaylistPickerRow
               key={playlist.id}
               playlist={playlist}
+              listFocus={getRowFocus(index)}
               onToggle={() => onToggle(playlist.id)}
               isSelected={selectedIds.includes(playlist.id)}
             />

@@ -1,5 +1,6 @@
-import { type ReactElement } from 'react'
-import { FlatList, StyleSheet } from 'react-native'
+import { type ReactElement, useRef } from 'react'
+import { FlatList, StyleSheet, View } from 'react-native'
+import { useListFocusRows } from 'shared/lib/list-focus-rows'
 import { INDENTS, useTheme } from 'shared/ui/theme'
 import { type PlaylistMembership } from '../lib/useSortedPlaylists'
 import { PlaylistMembershipRow } from './PlaylistMembershipRow'
@@ -22,27 +23,39 @@ export const PlaylistMembershipList = ({
   values: Record<string, boolean>
 }) => {
   const { currentTheme } = useTheme()
+  const listRef = useRef<FlatList<PlaylistMembership>>(null)
+  const { containerProps, getRowFocus, handleScrollToIndexFailed } = useListFocusRows({
+    elementCount: items.length,
+    elementsPerRow: 1,
+    enableSheetChain: true,
+    listRef,
+  })
 
   return (
-    <FlatList
-      data={items}
-      contentContainerStyle={styles.content}
-      keyExtractor={item => item.playlist.id}
-      style={[styles.list, { backgroundColor: currentTheme.surface }]}
-      renderItem={({ item }) => {
-        const row = (
-          <PlaylistMembershipRow
-            title={item.playlist.title}
-            isContained={item.isContained}
-            value={values[item.playlist.id]}
-            onChange={() => onToggle(item.playlist.id)}
-            sermonCount={item.playlist.sermonIds.length}
-          />
-        )
+    <View {...containerProps}>
+      <FlatList
+        data={items}
+        ref={listRef}
+        contentContainerStyle={styles.content}
+        keyExtractor={item => item.playlist.id}
+        onScrollToIndexFailed={handleScrollToIndexFailed}
+        style={[styles.list, { backgroundColor: currentTheme.surface }]}
+        renderItem={({ index, item }) => {
+          const row = (
+            <PlaylistMembershipRow
+              title={item.playlist.title}
+              isContained={item.isContained}
+              listFocus={getRowFocus(index)}
+              value={values[item.playlist.id]}
+              onChange={() => onToggle(item.playlist.id)}
+              sermonCount={item.playlist.sermonIds.length}
+            />
+          )
 
-        return renderRowWrapper === undefined ? row : renderRowWrapper(row, item.playlist.id)
-      }}
-    />
+          return renderRowWrapper === undefined ? row : renderRowWrapper(row, item.playlist.id)
+        }}
+      />
+    </View>
   )
 }
 

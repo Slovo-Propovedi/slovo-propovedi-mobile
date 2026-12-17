@@ -1,4 +1,6 @@
+import { useRef } from 'react'
 import { ActivityIndicator, Text, View } from 'react-native'
+import { type ListFocusScrollHandle, useListFocusRows } from 'shared/lib/list-focus-rows'
 import { orderSelectedFirst } from 'shared/lib/utils/orderSelectedFirst'
 import { COLORS, useTheme } from 'shared/ui/theme'
 import { useSectionOptions } from '../lib/useSectionOptions'
@@ -20,6 +22,13 @@ export const SectionPicker = ({
   const { currentTheme } = useTheme()
   const { isError, isLoading, sections } = useSectionOptions()
   const orderedSections = orderSelectedFirst(sections, selectedIds, section => section.id)
+  const listRef = useRef<ListFocusScrollHandle | null>(null)
+  const { containerProps, getRowFocus } = useListFocusRows({
+    elementCount: orderedSections.length,
+    elementsPerRow: 1,
+    enableSheetChain: true,
+    listRef,
+  })
 
   if (isLoading)
     return (
@@ -36,11 +45,12 @@ export const SectionPicker = ({
       <Text style={[styles.hint, { color: currentTheme.textMuted }]}>
         {`Выбрано: ${selectedIds.length}`}
       </Text>
-      <View style={pickerStyles.list}>
-        {orderedSections.map(section => (
+      <View {...containerProps} style={pickerStyles.list}>
+        {orderedSections.map((section, index) => (
           <SectionPickerRow
             key={section.id}
             title={section.title}
+            listFocus={getRowFocus(index)}
             onToggle={() => onToggle(section.id)}
             isSelected={selectedIds.includes(section.id)}
           />

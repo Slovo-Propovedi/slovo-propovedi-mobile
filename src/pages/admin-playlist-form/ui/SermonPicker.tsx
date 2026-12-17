@@ -1,4 +1,6 @@
+import { useRef } from 'react'
 import { ActivityIndicator, FlatList, Text, TextInput, View } from 'react-native'
+import { useListFocusRows } from 'shared/lib/list-focus-rows'
 import { orderSelectedFirst } from 'shared/lib/utils/orderSelectedFirst'
 import { INPUT_LIMITS } from 'shared/lib/validation/inputLimits'
 import { useFormFieldScroll } from 'shared/ui/form'
@@ -44,6 +46,13 @@ export const SermonPicker = ({
     selectedIds,
     item => item.id,
   )
+  const listRef = useRef<FlatList<SermonOption>>(null)
+  const { containerProps, getRowFocus, handleScrollToIndexFailed } = useListFocusRows({
+    elementCount: options.length,
+    elementsPerRow: 1,
+    enableSheetChain: true,
+    listRef,
+  })
 
   return (
     <View>
@@ -70,27 +79,32 @@ export const SermonPicker = ({
       ) : search !== '' && options.length === 0 ? (
         <Text style={[styles.hint, { color: currentTheme.textMuted }]}>{NO_RESULTS}</Text>
       ) : (
-        <FlatList
-          data={options}
-          testID={LIST_TEST_ID}
-          scrollEnabled={false}
-          keyExtractor={sermon => sermon.id}
-          keyboardShouldPersistTaps='handled'
-          ListFooterComponent={
-            <SermonPickerFooter
-              isLoadingMore={isLoadingMore}
-              loadMoreFailed={loadMoreFailed}
-              onRetry={() => void loadMore()}
-            />
-          }
-          renderItem={({ item }) => (
-            <SermonPickerRow
-              sermon={item}
-              onToggle={() => onToggle(item.id)}
-              isSelected={selectedIds.includes(item.id)}
-            />
-          )}
-        />
+        <View {...containerProps}>
+          <FlatList
+            ref={listRef}
+            data={options}
+            testID={LIST_TEST_ID}
+            scrollEnabled={false}
+            keyExtractor={sermon => sermon.id}
+            keyboardShouldPersistTaps='handled'
+            onScrollToIndexFailed={handleScrollToIndexFailed}
+            ListFooterComponent={
+              <SermonPickerFooter
+                isLoadingMore={isLoadingMore}
+                loadMoreFailed={loadMoreFailed}
+                onRetry={() => void loadMore()}
+              />
+            }
+            renderItem={({ index, item }) => (
+              <SermonPickerRow
+                sermon={item}
+                listFocus={getRowFocus(index)}
+                onToggle={() => onToggle(item.id)}
+                isSelected={selectedIds.includes(item.id)}
+              />
+            )}
+          />
+        </View>
       )}
     </View>
   )

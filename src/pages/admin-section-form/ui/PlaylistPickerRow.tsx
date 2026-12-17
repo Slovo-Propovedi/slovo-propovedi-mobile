@@ -1,17 +1,22 @@
 import { Checkbox } from 'expo-checkbox'
 import { Text, View } from 'react-native'
-import { useTheme } from 'shared/ui/theme'
+import { type ListFocusGate } from 'shared/lib/list-navigation'
+import { useTheme, withAlpha } from 'shared/ui/theme'
 import { TouchableItem } from 'shared/ui/touchable-item'
 import { pickerStyles } from './pickerStyles'
 import { styles } from './styles'
 
+const FOCUSED_ROW_ALPHA = 0.12
+
 // Строка плейлиста в поисковом списке выбора: чекбокс, название, счётчик.
 export const PlaylistPickerRow = ({
   isSelected,
+  listFocus,
   onToggle,
   playlist,
 }: {
   isSelected: boolean
+  listFocus?: ListFocusGate
   onToggle: () => void
   playlist: { id: string; sermons: unknown[]; title: string }
 }) => {
@@ -20,8 +25,17 @@ export const PlaylistPickerRow = ({
   return (
     <TouchableItem
       onPress={onToggle}
-      style={pickerStyles.pickerRow}
+      ref={listFocus?.rowRef}
+      onBlur={listFocus?.onBlur}
+      onFocus={listFocus?.onFocus}
+      tabIndex={listFocus?.tabIndex}
       accessibilityState={{ checked: isSelected }}
+      style={[
+        pickerStyles.pickerRow,
+        listFocus?.highlighted === true && {
+          backgroundColor: withAlpha(currentTheme.primary, FOCUSED_ROW_ALPHA),
+        },
+      ]}
     >
       <Checkbox
         value={isSelected}
