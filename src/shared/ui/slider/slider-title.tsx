@@ -6,6 +6,7 @@ import { useTheme } from '../theme/ThemeContext/useTheme'
 import { RADIUSES } from '../theme/themed'
 import { useInitialTvSliderFocus } from './lib/initialSliderFocus'
 import { useSliderFocusRing } from './lib/useSliderFocusRing'
+import { useSliderDpadGate } from './slider-dpad-gate-context'
 import { SliderFocusRing } from './slider-focus-ring'
 import { createSliderStyles as styles, webSliderTitlePressableStyle } from './slider.styles'
 
@@ -20,10 +21,13 @@ const INLINE_ARROW_GAP = '\u00A0'
 // takes its initial focus here, while phones/tablets must never auto-focus it.
 export const SliderTitle = ({
   fontSize,
+  onKeyDown,
   onPress,
   title,
 }: {
   fontSize: number
+  /** Web: ArrowDown on the section header enters its slider at the first card. */
+  onKeyDown?: (event: unknown) => void
   onPress?: (event: GestureResponderEvent) => void
   title?: string
 }) => {
@@ -31,7 +35,9 @@ export const SliderTitle = ({
   const focusRing = useSliderFocusRing()
   const { claimsInitialFocus, releaseInitialFocus } = useInitialTvSliderFocus()
   const sliderStyles = styles(currentTheme)
-  const nativeFocusable = Platform.OS === 'android' ? isTVPlatform() : undefined
+  const dpadGate = useSliderDpadGate()
+  const nativeFocusable =
+    Platform.OS === 'android' ? isTVPlatform() && (dpadGate?.isEntered ?? true) : undefined
   const titleText = (
     <Text testID='title' style={[sliderStyles.title, { fontSize }]}>
       {title}
@@ -46,9 +52,10 @@ export const SliderTitle = ({
     <PressableButton
       onPress={onPress}
       focusRingDisabled
+      onKeyDown={onKeyDown}
       accessibilityLabel={title}
       focusable={nativeFocusable}
-      hasTVPreferredFocus={claimsInitialFocus}
+      testID='slider-title-button'
       style={Platform.OS === 'web' ? webSliderTitlePressableStyle : undefined}
       onBlur={() => {
         focusRing.onBlur()
@@ -58,6 +65,7 @@ export const SliderTitle = ({
         focusRing.onFocus()
         releaseInitialFocus()
       }}
+      hasTVPreferredFocus={claimsInitialFocus && (dpadGate === null || dpadGate.isEntered)}
     >
       {Platform.OS === 'android' ? (
         <View style={sliderStyles.titleBounds}>

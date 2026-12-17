@@ -10,13 +10,17 @@ import {
   BLUR_TARGET_ROUTES,
   BlurBackdrop,
   createRefreshControl,
+  ListFocusContainer,
+  ListFocusHintChip,
   PullToRefresh,
+  SliderDpadGateContext,
   WideTopActions,
 } from 'shared/ui'
 import { INSET_SYNC_TOP_LEFT_RIGHT_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { useBarCollapseOnScroll, useIsWideLayout, useScreenChromePadding } from 'shared/ui/layout'
 import { SplashInsetsGate } from 'shared/ui/splash-screen'
-import { useTheme } from 'shared/ui/theme'
+import { INDENTS, useTheme } from 'shared/ui/theme'
+import { useListenSectionsDpadGate } from '../lib/useListenSectionsDpadGate'
 import { usePullToRefresh } from '../lib/usePullToRefresh'
 import { DynamicSectionsSlider } from './DynamicSectionsSlider'
 import { styles } from './ListenScreen.styles'
@@ -30,7 +34,7 @@ export const ListenScreen = () => {
   const { currentTheme } = useTheme()
   const isBarCollapseSuspended = useIsBarCollapseSuspended()
   const isWide = useIsWideLayout()
-  const { bottomChromeSpaceStyle, topChromeScrollInset } = useScreenChromePadding()
+  const { bottomChromeSpaceStyle, topChromeHeight, topChromeScrollInset } = useScreenChromePadding()
   const { onContentSizeChange, onScroll } = useBarCollapseOnScroll({
     isSuspended: isBarCollapseSuspended,
   })
@@ -40,6 +44,7 @@ export const ListenScreen = () => {
   const { isRefreshing, refresh } = usePullToRefresh()
   const tourScrollableRef = useTourScrollable()
   const { dialog, picker } = useSermonLink()
+  const sectionsDpad = useListenSectionsDpadGate()
 
   useEffect(() => {
     if (authStatus !== 'idle') return
@@ -53,7 +58,10 @@ export const ListenScreen = () => {
     <InsetSyncView edges={INSET_SYNC_TOP_LEFT_RIGHT_EDGES}>
       <SplashInsetsGate />
       <BlurBackdrop routeKey={BLUR_TARGET_ROUTES.listen}>
-        <View style={[styles.container, { backgroundColor: currentTheme.background }]}>
+        <View
+          testID='listen-screen'
+          style={[styles.container, { backgroundColor: currentTheme.background }]}
+        >
           <PullToRefresh onRefresh={refresh} refreshing={isRefreshing}>
             <Animated.ScrollView
               onScroll={onScroll}
@@ -72,11 +80,24 @@ export const ListenScreen = () => {
               )}
             >
               {!isWide && <ListenTopRow showAdminButton={canOpenAdminPanel} />}
-              <DynamicSectionsSlider onboardingTargetId='listen.sections' />
-              <MyPlaylistsSlider
-                onboardingTargetId='listen.my-playlists'
-                titleOnboardingTargetId='listen.my-playlists-title'
-              />
+              <ListFocusContainer bindings={sectionsDpad.bindings}>
+                <SliderDpadGateContext.Provider
+                  value={{
+                    isEntered: sectionsDpad.isEntered,
+                    registerEntryNode: sectionsDpad.registerEntryNode,
+                  }}
+                >
+                  <DynamicSectionsSlider onboardingTargetId='listen.sections' />
+                  <MyPlaylistsSlider
+                    onboardingTargetId='listen.my-playlists'
+                    titleOnboardingTargetId='listen.my-playlists-title'
+                  />
+                </SliderDpadGateContext.Provider>
+                <ListFocusHintChip
+                  model={sectionsDpad.model}
+                  topInset={topChromeHeight + INDENTS.low}
+                />
+              </ListFocusContainer>
               <Animated.View style={bottomChromeSpaceStyle} testID={BOTTOM_CHROME_SPACE_TEST_ID} />
             </Animated.ScrollView>
             <WideTopActions>

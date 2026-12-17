@@ -53,6 +53,7 @@ export { ShareLinkModal } from './share-link-modal/ShareLinkModal'
 export { useSliderFocusRing } from './slider/lib/useSliderFocusRing'
 export { useSliderLayoutBase } from './slider/lib/useSliderLayoutBase'
 export { Slider } from './slider/slider'
+export { SliderDpadGateContext } from './slider/slider-dpad-gate-context'
 export { SLIDER_FOCUS_RING_TEST_ID, SliderFocusRing } from './slider/slider-focus-ring'
 export { SliderItemTextBackgroundStyle } from './slider/slider-item-text/slider-item-text.types'
 export {

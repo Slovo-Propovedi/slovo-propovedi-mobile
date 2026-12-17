@@ -11,6 +11,10 @@ export interface SliderFocusHandle {
   columnCount: number
   findItemIndex: (target: unknown) => null | number
   focusItem: (globalIndex: number) => void
+  /** Focuses this slider's own section header (web Up from the first card). */
+  focusTitle?: (from: unknown) => boolean
+  /** Resolves the adjacent section header in document order (web Down from last card). */
+  getAdjacentTitle?: (from: unknown, direction: 'next' | 'prev') => null | unknown
   itemCount: number
   rows: number
 }

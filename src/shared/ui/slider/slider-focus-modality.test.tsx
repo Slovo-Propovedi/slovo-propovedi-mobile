@@ -32,6 +32,22 @@ const pressPointer = async (windowTarget: ReturnType<typeof installFakeDom>['win
   })
 }
 
+const originalNavigator = globalThis.navigator
+
+const setTouchUserAgent = () => {
+  Object.defineProperty(globalThis, 'navigator', {
+    configurable: true,
+    value: { maxTouchPoints: 5 },
+  })
+}
+
+const restoreNavigator = () => {
+  Object.defineProperty(globalThis, 'navigator', {
+    configurable: true,
+    value: originalNavigator,
+  })
+}
+
 describe('focus indicators follow the input modality on web', () => {
   beforeEach(() => {
     isKeyboardFocusAtom(ctx, false)
@@ -73,6 +89,49 @@ describe('focus indicators follow the input modality on web', () => {
       })
       expect(screen.getByTestId(SLIDER_FOCUS_RING_TEST_ID)).toBeTruthy()
     } finally {
+      restorePlatform.restore()
+      dom.restore()
+    }
+  })
+
+  test('a programmatic focus that follows an arrow key draws the ring', async () => {
+    const dom = installFakeDom()
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      await renderWithTracking(<SliderItem title='Hello' artwork={ARTWORK} />)
+      const button = screen.getByRole('button')
+
+      await pressPointer(dom.window)
+      await act(async () => {
+        dom.fireKeyDown(createKeyDownEvent('ArrowDown'))
+      })
+      await fireEvent(button, 'focus')
+
+      expect(screen.getByTestId(SLIDER_FOCUS_RING_TEST_ID)).toBeTruthy()
+    } finally {
+      restorePlatform.restore()
+      dom.restore()
+    }
+  })
+
+  test('touch web device with a keyboard: tap is ring-less, Tab draws the ring', async () => {
+    const dom = installFakeDom()
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    setTouchUserAgent()
+    try {
+      await renderWithTracking(<SliderItem title='Hello' artwork={ARTWORK} />)
+      const button = screen.getByRole('button')
+
+      await pressPointer(dom.window)
+      await fireEvent(button, 'focus')
+      expect(screen.queryByTestId(SLIDER_FOCUS_RING_TEST_ID)).toBeNull()
+
+      await act(async () => {
+        dom.fireKeyDown(createKeyDownEvent('Tab'))
+      })
+      expect(screen.getByTestId(SLIDER_FOCUS_RING_TEST_ID)).toBeTruthy()
+    } finally {
+      restoreNavigator()
       restorePlatform.restore()
       dom.restore()
     }

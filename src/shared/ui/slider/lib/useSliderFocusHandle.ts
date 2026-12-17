@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { findSliderTitleNode } from './sliderAdjacentTitle'
 import {
   type SliderFocusHandle,
   type SliderFocusHandleRef,
@@ -59,6 +60,14 @@ export const useSliderFocusHandle = ({
         focusNode(nodesRef.current.get(globalIndex))
         glideToOffset(Math.floor(globalIndex / rows))
       },
+      focusTitle: from => {
+        const title = findSliderTitleNode(from, 'self')
+        if (title === null) return false
+        focusNode(title)
+
+        return true
+      },
+      getAdjacentTitle: (from, direction) => findSliderTitleNode(from, direction),
       itemCount,
       rows,
     }),

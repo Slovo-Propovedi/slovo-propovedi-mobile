@@ -1,5 +1,10 @@
 import { type ReactNode } from 'react'
-import { type GestureResponderEvent, type StyleProp, type ViewStyle } from 'react-native'
+import {
+  type GestureResponderEvent,
+  type StyleProp,
+  type ViewInstance,
+  type ViewStyle,
+} from 'react-native'
 import {
   type SliderItemTextAlign,
   type SliderItemTextBackgroundStyle,
@@ -36,6 +41,8 @@ export interface SliderItemProps {
   /** Описание плейлиста на карточке; пустая строка не рендерится. */
   description?: string
   descriptionBackgroundStyle?: SliderItemTextBackgroundStyle
+  /** Android D-pad container gate: registers the first card host for OK-entry focus. */
+  dpadEntryRef?: (node: null | ViewInstance) => void
   /** Android D-pad entry gate of the row (null on other platforms). */
   focusGate?: {
     onBlur: () => void

@@ -60,7 +60,7 @@ describe('useSliderKeyboardNavigation (web)', () => {
     expect(event.stopPropagation).toHaveBeenCalledTimes(1)
   })
 
-  test('does not move down from the bottom row of a column', async () => {
+  test('clamps ArrowDown on the bottom row of a column and blocks page scroll', async () => {
     const handle = createHandle(0, { columnCount: 2, itemCount: 4, rows: 2 })
     const { onKeyDown } = await renderNavigation({ handle })
     const event = arrow('ArrowDown')
@@ -68,7 +68,7 @@ describe('useSliderKeyboardNavigation (web)', () => {
     onKeyDown?.(event)
 
     expect(handle.focusItem).not.toHaveBeenCalled()
-    expect(event.preventDefault).not.toHaveBeenCalled()
+    expect(event.preventDefault).toHaveBeenCalledTimes(1)
   })
 
   test('moves down within a multi-row column', async () => {
@@ -94,15 +94,48 @@ describe('useSliderKeyboardNavigation (web)', () => {
     expect(event.preventDefault).toHaveBeenCalledTimes(1)
   })
 
-  test('leaves a key at the end of the run to the page', async () => {
+  test('clamps Left/Right at the ends without wrapping and blocks page scroll', async () => {
     const { handle, onKeyDown } = await renderNavigation({ currentIndex: 2 })
     const event = arrow('ArrowRight')
 
     onKeyDown?.(event)
 
     expect(handle.focusItem).not.toHaveBeenCalled()
-    expect(event.preventDefault).not.toHaveBeenCalled()
-    expect(event.stopPropagation).not.toHaveBeenCalled()
+    expect(event.preventDefault).toHaveBeenCalledTimes(1)
+    expect(event.stopPropagation).toHaveBeenCalledTimes(1)
+  })
+
+  test('ArrowUp from the first card focuses its section header', async () => {
+    const handle = createHandle(0, { focusTitle: jest.fn(() => true) })
+    const { onKeyDown } = await renderNavigation({ handle })
+    const event = arrow('ArrowUp')
+
+    onKeyDown?.(event)
+
+    expect(handle.focusTitle).toHaveBeenCalledWith(SLIDE_NODE)
+    expect(event.preventDefault).toHaveBeenCalledTimes(1)
+  })
+
+  test('ArrowDown from the last card focuses the next section header', async () => {
+    const nextTitle = { focus: jest.fn() }
+    const handle = createHandle(2, { getAdjacentTitle: jest.fn(() => nextTitle), itemCount: 3 })
+    const { onKeyDown } = await renderNavigation({ handle })
+    const event = arrow('ArrowDown')
+
+    onKeyDown?.(event)
+
+    expect(nextTitle.focus).toHaveBeenCalledTimes(1)
+    expect(event.preventDefault).toHaveBeenCalledTimes(1)
+  })
+
+  test('clamps ArrowDown on the last card when there is no next section', async () => {
+    const handle = createHandle(2, { getAdjacentTitle: jest.fn(() => null), itemCount: 3 })
+    const { onKeyDown } = await renderNavigation({ handle })
+    const event = arrow('ArrowDown')
+
+    onKeyDown?.(event)
+
+    expect(event.preventDefault).toHaveBeenCalledTimes(1)
   })
 
   test('leaves a key pressed outside a slide unhandled', async () => {

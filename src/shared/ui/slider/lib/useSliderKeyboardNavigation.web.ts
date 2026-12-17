@@ -1,6 +1,7 @@
 import { useCallback } from 'react'
-import { type SliderFocusDirection } from './sliderFocus.types'
+import { type SliderFocusDirection, type SliderFocusHandle } from './sliderFocus.types'
 import { getSliderFocusTarget } from './sliderFocusTarget'
+import { consumeSliderKeyEvent, isSliderKeyEvent } from './sliderKeyEvent'
 import {
   type SliderKeyboardNavigationOptions,
   type SliderKeyboardNavigationProps,
@@ -13,38 +14,46 @@ const KEY_DIRECTIONS: Record<string, SliderFocusDirection> = {
   ArrowUp: 'up',
 }
 
-interface SliderKeyEvent {
-  key: string
-  preventDefault: () => void
-  stopPropagation?: () => void
-  target?: unknown
+const focusNode = (node: null | unknown): boolean => {
+  if (typeof node !== 'object' || node === null) return false
+  const focus = Reflect.get(node, 'focus')
+  if (typeof focus !== 'function') return false
+  focus.call(node)
+
+  return true
 }
 
-// react-native-web hands the raw DOM KeyboardEvent to View.onKeyDown; parse it
-// at the boundary instead of trusting untyped props downstream.
-const isSliderKeyEvent = (event: unknown): event is SliderKeyEvent => {
-  if (typeof event !== 'object' || event === null) return false
-  if (!('key' in event) || !('preventDefault' in event)) return false
-
-  return typeof event.key === 'string' && typeof event.preventDefault === 'function'
+const handleVerticalBoundary = (
+  handle: SliderFocusHandle,
+  event: unknown,
+  currentIndex: number,
+  direction: SliderFocusDirection,
+): void => {
+  if (direction === 'up' && currentIndex === 0) handle.focusTitle?.(event)
+  if (direction !== 'down' || currentIndex !== handle.itemCount - 1) return
+  const nextTitle = handle.getAdjacentTitle?.(event, 'next')
+  if (nextTitle !== null && nextTitle !== undefined) focusNode(nextTitle)
 }
 
-// Web-only: the arrows rove real DOM focus across slides (right/left between
-// columns, up/down inside one), and the list glides the target column in.
+/**
+ * Web-only arrow model: Left/Right rove real DOM focus across the cards of
+ * this slider (clamped at both ends), Up from the first card reaches its
+ * section header, Down from the last card reaches the next section header.
+ * @param options - Focus handle and suspension flag.
+ * @param options.focusHandleRef - Published slider focus handle.
+ * @param options.isSuspended - Expanded player owns the arrow keys.
+ * @returns Slider root keydown props.
+ */
 export const useSliderKeyboardNavigation = ({
   focusHandleRef,
   isSuspended,
 }: SliderKeyboardNavigationOptions): SliderKeyboardNavigationProps => {
   const onKeyDown = useCallback(
     (event: unknown) => {
-      // The expanded player owns the arrows: stay inert and let the event reach it.
-      if (isSuspended) return
-      if (!isSliderKeyEvent(event)) return
+      if (isSuspended || !isSliderKeyEvent(event)) return
       const direction = KEY_DIRECTIONS[event.key]
-      if (direction === undefined) return
       const handle = focusHandleRef.current
-      if (!handle) return
-      // Keys pressed outside a slide (e.g. on the scroller itself) stay unhandled.
+      if (direction === undefined || !handle) return
       const currentIndex = handle.findItemIndex(event.target)
       if (currentIndex === null) return
       const targetIndex = getSliderFocusTarget({
@@ -54,14 +63,11 @@ export const useSliderKeyboardNavigation = ({
         itemCount: handle.itemCount,
         rows: handle.rows,
       })
-      // At the end of the run the key belongs to the page, not to the slider.
-      if (targetIndex === null) return
+      if (targetIndex !== null) handle.focusItem(targetIndex)
+      else handleVerticalBoundary(handle, event.target, currentIndex, direction)
 
-      handle.focusItem(targetIndex)
-      // Stop the browser's page scroll and the window-level player shortcuts
-      // from acting on a key the slider already handled.
-      event.preventDefault()
-      event.stopPropagation?.()
+      // Clamp inside the group at every boundary: the page must not scroll.
+      consumeSliderKeyEvent(event)
     },
     [focusHandleRef, isSuspended],
   )

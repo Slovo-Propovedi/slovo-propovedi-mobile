@@ -3,6 +3,7 @@ import { type GestureResponderEvent, Platform, StyleSheet, View } from 'react-na
 import { INDENTS } from '../theme/themed'
 import { type SliderItemRefGetter } from './lib/sliderFocus.types'
 import { type SliderDpadEntryFocus } from './lib/useSliderDpadEntryFocus'
+import { useSliderDpadGate } from './slider-dpad-gate-context'
 import { SliderItem } from './slider-item/slider-item'
 import {
   type SliderItemsElement,
@@ -25,13 +26,12 @@ interface SliderColumnProps<D extends object> {
   /** Global index of this column's first item (columnIndex × itemsRows). */
   columnStartIndex: number
   descriptionBackgroundStyle?: SliderItemTextBackgroundStyle
-  /** Android D-pad entry gate of the slider row. */
   entryFocus?: SliderDpadEntryFocus
   /** Web focus roving: per-slide host-element registration. */
   getItemRef?: SliderItemRefGetter
   isDescriptionTitleOnSlideLarge?: boolean
   itemsSize: SliderItemSize
-  /** Android D-pad: scroll the column into the dead zone when a slide focuses. */
+  /** Android D-pad: scroll the column into the dead zone on focus. */
   onFocusColumn?: (columnIndex: number) => void
   onPressItem?: (data: D, event: GestureResponderEvent) => void
   titleTextAlign?: SliderItemTextAlign
@@ -41,10 +41,7 @@ interface SliderColumnProps<D extends object> {
 
 const SLIDER_ITEM_ID = 'slider-item'
 
-// Web tab order is header → first slide → next header: only the slider's very
-// first rendered slide stays a tab stop, every other slide needs the arrows.
-const getItemTabIndex = (globalItemIndex: number): -1 | 0 | undefined =>
-  Platform.OS === 'web' ? (globalItemIndex === 0 ? 0 : -1) : undefined
+const getItemTabIndex = (): -1 | undefined => (Platform.OS === 'web' ? -1 : undefined)
 
 export const SliderColumn = <D extends object>({
   borderRadius,
@@ -64,7 +61,7 @@ export const SliderColumn = <D extends object>({
   transform,
   whereIsSlideTitleLocated,
 }: SliderColumnProps<D>) => {
-  // Every slide of the column reveals the same column scroll target.
+  const dpadGate = useSliderDpadGate()
   const onSlideFocus = useMemo(
     () => (onFocusColumn === undefined ? undefined : () => onFocusColumn(columnIndex)),
     [columnIndex, onFocusColumn],
@@ -93,15 +90,20 @@ export const SliderColumn = <D extends object>({
               description={description}
               borderRadius={borderRadius}
               onSlideFocus={onSlideFocus}
+              tabIndex={getItemTabIndex()}
               titleTextAlign={titleTextAlign}
               onPress={event => onPressItem?.(data, event)}
               whereIsSlideTitleLocated={whereIsSlideTitleLocated}
               descriptionBackgroundStyle={descriptionBackgroundStyle}
-              tabIndex={getItemTabIndex(columnStartIndex + itemIndex)}
               isDescriptionTitleOnSlideLarge={isDescriptionTitleOnSlideLarge}
               itemRef={
                 getItemRef?.(columnStartIndex + itemIndex) ??
                 entryFocus?.getEntryRef(columnStartIndex + itemIndex)
+              }
+              dpadEntryRef={
+                dpadGate !== null && columnStartIndex + itemIndex === 0
+                  ? dpadGate.registerEntryNode
+                  : undefined
               }
               focusGate={
                 entryFocus === undefined

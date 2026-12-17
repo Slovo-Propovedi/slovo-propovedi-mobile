@@ -1,8 +1,15 @@
-import { type ReactElement, useRef } from 'react'
-import { type GestureResponderEvent, type StyleProp, View, type ViewStyle } from 'react-native'
+import { type ReactElement, useCallback, useRef } from 'react'
+import {
+  type GestureResponderEvent,
+  Platform,
+  type StyleProp,
+  View,
+  type ViewStyle,
+} from 'react-native'
 import { useTheme } from '../theme/ThemeContext/useTheme'
 import { FONT_SIZES } from '../theme/themed'
 import { type SliderFocusHandle } from './lib/sliderFocus.types'
+import { handleSliderTitleKeyDown } from './lib/sliderKeyEvent'
 import { useMouseDragScroll } from './lib/useMouseDragScroll'
 import { useSliderKeyboardNavigation } from './lib/useSliderKeyboardNavigation'
 import { SliderFlatList } from './slider-flat-list'
@@ -72,12 +79,25 @@ export const Slider = <D extends object>({
     isSuspended: isKeyboardNavigationSuspended,
   })
 
+  const handleTitleKeyDown = useCallback(
+    (event: unknown) =>
+      void handleSliderTitleKeyDown(event, focusHandleRef.current, isKeyboardNavigationSuspended),
+    [isKeyboardNavigationSuspended],
+  )
+
   if (!items?.length) return null
 
-  const titleElement = <SliderTitle title={title} onPress={onPressTitle} fontSize={titleFontSize} />
+  const titleElement = (
+    <SliderTitle
+      title={title}
+      onPress={onPressTitle}
+      fontSize={titleFontSize}
+      onKeyDown={Platform.OS === 'web' ? handleTitleKeyDown : undefined}
+    />
+  )
 
   return (
-    <View style={[sliderStyles.slider, sliderStyles.stackSpacing, style]}>
+    <View testID='slider-root' style={[sliderStyles.slider, sliderStyles.stackSpacing, style]}>
       <View style={sliderStyles.titleArea}>
         {renderTitleWrapper === undefined ? titleElement : renderTitleWrapper(titleElement)}
       </View>

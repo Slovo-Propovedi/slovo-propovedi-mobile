@@ -1,7 +1,6 @@
 import { Platform, StyleSheet, View } from 'react-native'
 import { RADIUSES } from '../../theme/themed'
 import { TouchableButton } from '../../touchable-button/TouchableButton'
-import { useSliderFocusRing } from '../lib/useSliderFocusRing'
 import { useSliderLayoutBase } from '../lib/useSliderLayoutBase'
 import { SliderFocusRing } from '../slider-focus-ring'
 import { SliderItemText } from '../slider-item-text/slider-item-text'
@@ -11,6 +10,7 @@ import { SliderItemSkeleton } from './skeleton'
 import { SliderItemArtwork } from './slider-item-artwork'
 import { getSliderItemImageHeight, getTitleFontSize } from './slider-item.lib'
 import { type SliderItemProps, SliderItemSize, WhereIsSlideTitleLocated } from './slider-item.types'
+import { useSliderItemFocus } from './useSliderItemFocus'
 
 export const SliderItem = ({
   artwork,
@@ -20,6 +20,7 @@ export const SliderItem = ({
   cardWidth,
   description,
   descriptionBackgroundStyle,
+  dpadEntryRef,
   focusGate,
   imageHeight,
   imageWidth,
@@ -38,7 +39,12 @@ export const SliderItem = ({
   whereIsSlideTitleLocated = WhereIsSlideTitleLocated.Under,
 }: SliderItemProps) => {
   const baseWidth = useSliderLayoutBase()
-  const focusRing = useSliderFocusRing(onSlideFocus)
+  const {
+    handlers: itemFocusHandlers,
+    isFocused: isItemFocused,
+    nativeFocusable: itemFocusable,
+    setItemRef,
+  } = useSliderItemFocus({ dpadEntryRef, focusGate, itemRef, onSlideFocus })
   const conditionSize =
     cardWidth ?? getSliderCardLayout(size, getSliderLayoutViewport(baseWidth)).cardWidth
   const radius = (borderRadius ?? true) ? RADIUSES.slider : 0
@@ -50,7 +56,7 @@ export const SliderItem = ({
     isDescriptionTitleOnSlideLarge && !artworkIcon ? description?.trim() : undefined
   const artworkHeight = getSliderItemImageHeight(conditionSize, transform)
   // Last child + own zIndex: the ring is painted above the artwork.
-  const focusRingElement = focusRing.isFocused ? <SliderFocusRing radius={radius} /> : null
+  const focusRingElement = isItemFocused ? <SliderFocusRing radius={radius} /> : null
   const cardContent = (
     <View style={[styles.component, { borderRadius: radius, width: conditionSize }, style]}>
       <SliderItemArtwork
@@ -87,22 +93,16 @@ export const SliderItem = ({
 
   return (
     <TouchableButton
-      ref={itemRef}
       testID={testID}
+      ref={setItemRef}
       onPress={onPress}
       focusRingDisabled
       tabIndex={tabIndex}
       activeOpacity={0.8}
+      focusable={itemFocusable}
       onLongPress={onLongPress}
       style={Platform.OS === 'web' ? webSliderItemPressableStyle : undefined}
-      onBlur={() => {
-        focusRing.onBlur()
-        focusGate?.onBlur()
-      }}
-      onFocus={() => {
-        if (focusGate) focusGate.onFocus(focusRing.onFocus)
-        else focusRing.onFocus()
-      }}
+      {...itemFocusHandlers}
     >
       {Platform.OS === 'android' ? (
         <View style={androidSliderItemBoundsStyle}>
