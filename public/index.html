@@ -166,14 +166,26 @@
 
     <style id="sp-focus-outline">
       /*
-       * The app paints its own FocusRing overlay on every keyboard-focusable
-       * control (same ring as on TV) and keeps caret/selection plus field
-       * borders on inputs, so the UA outline is always suppressed on web —
-       * no double ring and no default browser outline remnants.
+       * App-styled controls (buttons, tabs, menu items) paint the shared
+       * FocusRing (or their own slider/container ring) on keyboard focus, and
+       * the primitives also pass outlineStyle:'none' inline. Suppressing the UA
+       * outline on those roles keeps one indicator only; plain inputs keep the
+       * browser outline (recoloured to the app accent) so unstyled admin fields
+       * never lose visible focus.
        */
-      :focus,
-      :focus-visible {
+      [role='button']:focus,
+      [role='button']:focus-visible,
+      [role='tab']:focus,
+      [role='tab']:focus-visible,
+      [role='menuitem']:focus,
+      [role='menuitem']:focus-visible,
+      button:focus,
+      button:focus-visible {
         outline: none;
+      }
+      input:focus-visible,
+      textarea:focus-visible {
+        outline-color: var(--sp-focus-color, #f16031);
       }
     </style>
 
