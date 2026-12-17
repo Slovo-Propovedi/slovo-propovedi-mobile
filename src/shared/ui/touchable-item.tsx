@@ -1,8 +1,10 @@
+import { forwardRef } from 'react'
 import {
   type AccessibilityState,
   type GestureResponderEvent,
   type StyleProp,
   StyleSheet,
+  type ViewInstance,
   type ViewStyle,
 } from 'react-native'
 import { type FocusRingVariant } from './focus-ring/FocusRing'
@@ -22,39 +24,47 @@ export interface TouchableItemProps {
   testID?: string
 }
 
-export const TouchableItem = ({
-  accessibilityHint,
-  accessibilityLabel,
-  accessibilityState,
-  children,
-  disabled = false,
-  focusRingVariant,
-  noDisabledBackground = false,
-  onPress,
-  style,
-  testID,
-}: TouchableItemProps) => {
-  const buttonStyles: StyleProp<ViewStyle>[] = [styles.item]
+export const TouchableItem = forwardRef<ViewInstance, TouchableItemProps>(
+  (
+    {
+      accessibilityHint,
+      accessibilityLabel,
+      accessibilityState,
+      children,
+      disabled = false,
+      focusRingVariant,
+      noDisabledBackground = false,
+      onPress,
+      style,
+      testID,
+    },
+    ref,
+  ) => {
+    const buttonStyles: StyleProp<ViewStyle>[] = [styles.item]
 
-  if (disabled && !noDisabledBackground) buttonStyles.push({ backgroundColor: COLORS.disabled })
+    if (disabled && !noDisabledBackground) buttonStyles.push({ backgroundColor: COLORS.disabled })
 
-  buttonStyles.push(style)
+    buttonStyles.push(style)
 
-  return (
-    <TouchableButton
-      testID={testID}
-      onPress={onPress}
-      disabled={disabled}
-      style={buttonStyles}
-      focusRingVariant={focusRingVariant}
-      accessibilityHint={accessibilityHint}
-      accessibilityLabel={accessibilityLabel}
-      accessibilityState={accessibilityState}
-    >
-      {children}
-    </TouchableButton>
-  )
-}
+    return (
+      <TouchableButton
+        ref={ref}
+        testID={testID}
+        onPress={onPress}
+        disabled={disabled}
+        style={buttonStyles}
+        focusRingVariant={focusRingVariant}
+        accessibilityHint={accessibilityHint}
+        accessibilityLabel={accessibilityLabel}
+        accessibilityState={accessibilityState}
+      >
+        {children}
+      </TouchableButton>
+    )
+  },
+)
+
+TouchableItem.displayName = 'TouchableItem'
 
 const styles = StyleSheet.create({
   item: {

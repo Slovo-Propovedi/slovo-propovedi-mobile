@@ -1,7 +1,13 @@
-import { fireEvent } from '@testing-library/react-native'
+import { fireEvent, screen } from '@testing-library/react-native'
+import { Platform } from 'react-native'
 import { type AudioPlayerData, type SermonData } from 'entities/sermon'
+import { requestNativeFocus } from 'shared/lib/tv/requestNativeFocus'
 import { renderWithProviders } from 'shared/mocks'
 import { ReplacePlaybackDialog } from './ReplacePlaybackDialog'
+
+jest.mock('shared/lib/tv/requestNativeFocus', () => ({ requestNativeFocus: jest.fn() }))
+
+const mockedRequestNativeFocus = requestNativeFocus as jest.Mock
 
 const TITLE = 'Заменить текущее воспроизведение?'
 const REPLACE_LABEL = 'заменить:'
@@ -92,5 +98,38 @@ describe('<ReplacePlaybackDialog>', () => {
     fireEvent.press(getByText(CANCEL_TEXT))
 
     expect(onCancel).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('<ReplacePlaybackDialog> TV focus scope', () => {
+  let restoreIsTV: ReturnType<typeof jest.spyOn>
+  let restorePlatform: ReturnType<typeof jest.replaceProperty>
+
+  beforeEach(() => {
+    mockedRequestNativeFocus.mockClear()
+    restoreIsTV = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true)
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+  })
+
+  afterEach(() => {
+    restoreIsTV.mockRestore()
+    restorePlatform.restore()
+  })
+
+  test('claims focus on the confirm (primary) action on TV', async () => {
+    await renderDialog()
+    const guide = screen.root?.queryAll(
+      node =>
+        node.props.trapFocusUp === true &&
+        node.props.trapFocusDown === true &&
+        node.props.trapFocusLeft === true &&
+        node.props.trapFocusRight === true,
+    )[0]
+    if (!guide) throw new Error('the focus guide was not rendered')
+
+    await fireEvent(guide, 'layout', { nativeEvent: { layout: { height: 240, width: 320 } } })
+
+    expect(mockedRequestNativeFocus).toHaveBeenCalledTimes(1)
+    expect(mockedRequestNativeFocus.mock.calls[0][0]?.props?.accessibilityRole).toBe('button')
   })
 })

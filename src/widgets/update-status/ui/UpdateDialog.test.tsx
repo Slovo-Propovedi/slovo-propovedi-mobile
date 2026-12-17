@@ -5,6 +5,7 @@ import { Linking, Platform } from 'react-native'
 import { useUpdateInstall } from 'features/app-update'
 import { renderWithProviders } from 'shared/mocks'
 import { latestVersionAtom, releaseUrlAtom, type UpdateState } from 'shared/model'
+import { requestNativeFocus } from '../../../shared/lib/tv/requestNativeFocus'
 import { UpdateDialog } from './UpdateDialog'
 
 const RELEASE_URL = 'https://github.com/Slovo-Propovedi/slovo-propovedi-mobile/releases/tag/v0.4.0'
@@ -18,6 +19,12 @@ const CLOSE_BUTTON_TEXT = 'Закрыть'
 jest.mock('features/app-update', () => ({
   useUpdateInstall: jest.fn(),
 }))
+
+jest.mock('../../../shared/lib/tv/requestNativeFocus', () => ({
+  requestNativeFocus: jest.fn(),
+}))
+
+const mockedRequestNativeFocus = requestNativeFocus as jest.Mock
 
 const mockedUseUpdateInstall = useUpdateInstall as jest.MockedFunction<typeof useUpdateInstall>
 
@@ -244,7 +251,7 @@ describe('<UpdateDialog> TV focus scope', () => {
     return renderWithProviders(<UpdateDialog visible onClose={jest.fn()} />, { ctx })
   }
 
-  test('arms focus on the first dialog button after layout on TV', async () => {
+  test('claims focus on the primary dialog button after layout on TV', async () => {
     const { getByRole, root } = await renderTvDialog()
     if (!root) throw new Error('dialog was not rendered')
 
@@ -262,7 +269,9 @@ describe('<UpdateDialog> TV focus scope', () => {
       fireEvent(guide, 'layout', { nativeEvent: { layout: { height: 220, width: 320 } } })
     })
 
-    expect(guide.props.hasTVPreferredFocus).toBe(true)
+    expect(guide.props.hasTVPreferredFocus).toBe(false)
+    expect(mockedRequestNativeFocus).toHaveBeenCalledTimes(1)
+    expect(mockedRequestNativeFocus.mock.calls[0][0]).toBeTruthy()
     expect(getByRole('button', { name: CONFIRM_BUTTON_TEXT })).toBeTruthy()
     expect(getByRole('link', { name: RELEASES_LINK_TEXT })).toBeTruthy()
   })

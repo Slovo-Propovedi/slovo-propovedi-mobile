@@ -1,9 +1,11 @@
+import { forwardRef } from 'react'
 import {
   type ButtonProps,
   type StyleProp,
   StyleSheet,
   Text,
   type TextStyle,
+  type ViewInstance,
   type ViewStyle,
 } from 'react-native'
 import { type FocusRingVariant } from './focus-ring/FocusRing'
@@ -17,32 +19,29 @@ type CustomButtonProps = {
   titleStyle?: TextStyle
 } & ButtonProps
 
-export const Button = ({
-  color,
-  disabled,
-  focusRingVariant,
-  style,
-  title,
-  titleStyle,
-  ...rest
-}: CustomButtonProps) => {
-  const buttonStyles: StyleProp<ViewStyle>[] = [styles.button]
+export const Button = forwardRef<ViewInstance, CustomButtonProps>(
+  ({ color, disabled, focusRingVariant, style, title, titleStyle, ...rest }, ref) => {
+    const buttonStyles: StyleProp<ViewStyle>[] = [styles.button]
 
-  if (disabled) buttonStyles.push({ backgroundColor: COLORS.disabled })
+    if (disabled) buttonStyles.push({ backgroundColor: COLORS.disabled })
 
-  buttonStyles.push(style)
+    buttonStyles.push(style)
 
-  return (
-    <TouchableButton
-      disabled={disabled}
-      style={buttonStyles}
-      focusRingVariant={focusRingVariant}
-      {...rest}
-    >
-      <Text style={[styles.text, titleStyle, { color }]}>{title}</Text>
-    </TouchableButton>
-  )
-}
+    return (
+      <TouchableButton
+        ref={ref}
+        disabled={disabled}
+        style={buttonStyles}
+        focusRingVariant={focusRingVariant}
+        {...rest}
+      >
+        <Text style={[styles.text, titleStyle, { color }]}>{title}</Text>
+      </TouchableButton>
+    )
+  },
+)
+
+Button.displayName = 'Button'
 
 const styles = StyleSheet.create({
   button: {

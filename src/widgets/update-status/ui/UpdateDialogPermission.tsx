@@ -1,4 +1,5 @@
 import { Text, View } from 'react-native'
+import { useTvModalFocusRole } from 'shared/ui'
 import { ConfirmDialogButton } from 'shared/ui/confirm-dialog'
 import { useTheme } from 'shared/ui/theme'
 import { updateDialogStyles as styles } from './updateDialogStyles'
@@ -16,6 +17,7 @@ export const UpdateDialogPermission = ({
   onOpenSettings: () => void
 }) => {
   const { currentTheme } = useTheme()
+  const setPrimaryRef = useTvModalFocusRole('primary')
 
   return (
     <>
@@ -23,6 +25,7 @@ export const UpdateDialogPermission = ({
       <View style={styles.buttons}>
         <ConfirmDialogButton
           isConfirm
+          ref={setPrimaryRef}
           onPress={onOpenSettings}
           text={OPEN_SETTINGS_TEXT}
           color={currentTheme.primary}

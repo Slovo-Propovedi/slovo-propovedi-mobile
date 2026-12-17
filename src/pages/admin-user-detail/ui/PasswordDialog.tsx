@@ -1,17 +1,15 @@
 import { useState } from 'react'
-import { ActivityIndicator, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { passwordError } from 'shared/lib/validation/formValidation'
 import { INPUT_LIMITS } from 'shared/lib/validation/inputLimits'
 import { FormField } from 'shared/ui/form'
 import { Modal } from 'shared/ui/modal'
-import { COLORS, useTheme } from 'shared/ui/theme'
-import { TouchableItem } from 'shared/ui/touchable-item'
+import { useTheme } from 'shared/ui/theme'
+import { PasswordDialogActions } from './PasswordDialogActions'
 import { styles } from './styles'
 
 const TITLE = 'Смена пароля'
 const LABEL = 'Новый пароль'
-const SUBMIT_LABEL = 'Сохранить'
-const CANCEL_LABEL = 'Отмена'
 const EMPTY_ERROR = 'Введите новый пароль.'
 
 // Модалка смены пароля: поле нового пароля и подтверждение. Пустой пароль и
@@ -73,28 +71,11 @@ export const PasswordDialog = ({
         {error ? (
           <Text style={[styles.statLabel, { color: currentTheme.primary }]}>{error}</Text>
         ) : null}
-        <View style={styles.modalActions}>
-          <TouchableItem
-            onPress={close}
-            style={[styles.modalCancel, { backgroundColor: COLORS.disabled }]}
-          >
-            <Text style={[styles.actionText, { color: COLORS.black }]}>{CANCEL_LABEL}</Text>
-          </TouchableItem>
-          <TouchableItem
-            disabled={isSubmitting}
-            focusRingVariant='contrast'
-            onPress={() => void submit()}
-            style={[styles.modalConfirm, { backgroundColor: currentTheme.primary }]}
-          >
-            {isSubmitting ? (
-              <ActivityIndicator color={currentTheme.onPrimary} />
-            ) : (
-              <Text style={[styles.modalConfirmText, { color: currentTheme.onPrimary }]}>
-                {SUBMIT_LABEL}
-              </Text>
-            )}
-          </TouchableItem>
-        </View>
+        <PasswordDialogActions
+          onCancel={close}
+          isSubmitting={isSubmitting}
+          onSubmit={() => void submit()}
+        />
       </View>
     </Modal>
   )

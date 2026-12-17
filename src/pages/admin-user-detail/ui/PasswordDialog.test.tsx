@@ -1,7 +1,13 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
+import { Platform } from 'react-native'
+import { requestNativeFocus } from 'shared/lib/tv/requestNativeFocus'
 import { renderWithProviders } from 'shared/mocks'
 import { DarkTheme } from 'shared/ui/theme'
 import { PasswordDialog } from './PasswordDialog'
+
+jest.mock('shared/lib/tv/requestNativeFocus', () => ({ requestNativeFocus: jest.fn() }))
+
+const mockedRequestNativeFocus = requestNativeFocus as jest.Mock
 
 const SUBMIT_LABEL = 'Сохранить'
 const NEW_PASSWORD_LABEL = 'Новый пароль'
@@ -38,5 +44,45 @@ describe('<PasswordDialog>', () => {
     await fireEvent.press(screen.getByText(SUBMIT_LABEL))
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(padded))
+  })
+})
+
+const findFocusGuide = () =>
+  screen.root?.queryAll(
+    node =>
+      node.props.trapFocusUp === true &&
+      node.props.trapFocusDown === true &&
+      node.props.trapFocusLeft === true &&
+      node.props.trapFocusRight === true,
+  )[0]
+
+describe('<PasswordDialog> TV focus scope', () => {
+  let restoreIsTV: ReturnType<typeof jest.spyOn>
+  let restorePlatform: ReturnType<typeof jest.replaceProperty>
+
+  beforeEach(() => {
+    mockedRequestNativeFocus.mockClear()
+    restoreIsTV = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true)
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+  })
+
+  afterEach(() => {
+    restoreIsTV.mockRestore()
+    restorePlatform.restore()
+  })
+
+  test('autofocuses the password input on TV', async () => {
+    await renderDialog()
+    const guide = findFocusGuide()
+    if (!guide) throw new Error('the focus guide was not rendered')
+
+    await act(async () => {
+      fireEvent(guide, 'layout', { nativeEvent: { layout: { height: 200, width: 320 } } })
+    })
+
+    expect(mockedRequestNativeFocus).toHaveBeenCalledTimes(1)
+    expect(mockedRequestNativeFocus.mock.calls[0][0]?.props?.accessibilityLabel).toBe(
+      NEW_PASSWORD_LABEL,
+    )
   })
 })

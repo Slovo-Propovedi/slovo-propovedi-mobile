@@ -1,7 +1,8 @@
-import { fireEvent, screen } from '@testing-library/react-native'
-import { StyleSheet } from 'react-native'
+import { act, fireEvent, screen } from '@testing-library/react-native'
+import { Platform, StyleSheet } from 'react-native'
 import { renderWithProviders } from 'shared/mocks'
-import { INDENTS } from 'shared/ui/theme'
+import { FOCUS_RING_TEST_ID } from 'shared/ui'
+import { DarkTheme, INDENTS } from 'shared/ui/theme'
 import { type ScenarioScope } from '../lib/scenarios'
 import { onboardingTourAtom } from '../model/tour'
 import { ScenarioPickerModal } from './ScenarioPickerModal'
@@ -198,5 +199,55 @@ describe('<ScenarioPickerModal>', () => {
       WELCOME_TITLE,
       WHATS_NEW_TITLE,
     ])
+  })
+})
+
+describe('<ScenarioPickerModal> TV focus', () => {
+  let restoreIsTV: ReturnType<typeof jest.spyOn>
+  let restorePlatform: ReturnType<typeof jest.replaceProperty>
+
+  beforeEach(() => {
+    restoreIsTV = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true)
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+  })
+
+  afterEach(() => {
+    restoreIsTV.mockRestore()
+    restorePlatform.restore()
+  })
+
+  test('draws a focus ring on the focused choice row', async () => {
+    await renderPicker()
+
+    const row = screen.getAllByRole('button')[0]
+    expect(row).toHaveProp('focusable', true)
+
+    await act(async () => {
+      fireEvent(row, 'focus')
+    })
+
+    const rings = screen.getAllByTestId(FOCUS_RING_TEST_ID)
+    expect(rings.length).toBeGreaterThan(0)
+    expect(rings[0]).toHaveStyle({ borderColor: DarkTheme.primary })
+  })
+
+  test('traps focus in the picker modal and claims the first row after layout', async () => {
+    await renderPicker()
+
+    const guide = screen.root?.queryAll(
+      node =>
+        node.props.trapFocusUp === true &&
+        node.props.trapFocusDown === true &&
+        node.props.trapFocusLeft === true &&
+        node.props.trapFocusRight === true,
+    )[0]
+    if (!guide) throw new Error('the focus guide was not rendered')
+    expect(guide.props.hasTVPreferredFocus).toBe(false)
+
+    await act(async () => {
+      fireEvent(guide, 'layout', { nativeEvent: { layout: { height: 300, width: 480 } } })
+    })
+
+    expect(guide.props.hasTVPreferredFocus).toBe(true)
   })
 })

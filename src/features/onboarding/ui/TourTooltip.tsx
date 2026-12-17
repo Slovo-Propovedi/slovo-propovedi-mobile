@@ -1,11 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { StyleSheet, Text, View } from 'react-native'
+import { type Ref } from 'react'
+import { Text, View, type ViewInstance } from 'react-native'
 import { IconButton } from 'shared/ui/icon-button'
 import { PressableButton } from 'shared/ui/pressable-button/PressableButton'
-import { FONT_SIZES, INDENTS, RADIUSES, useTheme } from 'shared/ui/theme'
+import { useTheme } from 'shared/ui/theme'
 import { type OnboardingStep } from '../lib/scenarios'
 import { useStepText } from '../lib/useStepText'
 import { resolveWaitHint } from '../lib/waitHint'
+import { styles } from './TourTooltip.styles'
 
 export const TourTooltip = ({
   displayIndex,
@@ -16,6 +18,7 @@ export const TourTooltip = ({
   onClose,
   onNext,
   onPrev,
+  primaryActionRef,
   step,
 }: {
   displayIndex: number
@@ -26,6 +29,7 @@ export const TourTooltip = ({
   onClose: () => void
   onNext: () => void
   onPrev: () => void
+  primaryActionRef?: Ref<ViewInstance>
   step: OnboardingStep
 }) => {
   const { currentTheme } = useTheme()
@@ -58,6 +62,7 @@ export const TourTooltip = ({
         ) : (
           <PressableButton
             onPress={onNext}
+            ref={primaryActionRef}
             focusRingVariant='contrast'
             style={[styles.primaryButton, { backgroundColor: currentTheme.primary }]}
           >
@@ -70,60 +75,3 @@ export const TourTooltip = ({
     </View>
   )
 }
-
-const styles = StyleSheet.create({
-  buttons: {
-    flexDirection: 'row',
-    gap: INDENTS.medium,
-    justifyContent: 'flex-end',
-    marginTop: INDENTS.high,
-  },
-  card: {
-    borderRadius: RADIUSES.high,
-    padding: INDENTS.high,
-  },
-  counter: {
-    fontSize: FONT_SIZES.sm,
-    marginTop: INDENTS.medium,
-  },
-  header: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  hint: {
-    flexShrink: 1,
-    fontSize: FONT_SIZES.sm,
-    textAlign: 'right',
-  },
-  primaryButton: {
-    alignItems: 'center',
-    borderRadius: RADIUSES.low,
-    justifyContent: 'center',
-    paddingHorizontal: INDENTS.high,
-    paddingVertical: INDENTS.middle,
-  },
-  primaryText: {
-    fontSize: FONT_SIZES.base,
-    fontWeight: 'bold',
-  },
-  secondaryButton: {
-    alignItems: 'center',
-    borderRadius: RADIUSES.low,
-    justifyContent: 'center',
-    paddingHorizontal: INDENTS.high,
-    paddingVertical: INDENTS.middle,
-  },
-  secondaryText: {
-    fontSize: FONT_SIZES.base,
-  },
-  text: {
-    fontSize: FONT_SIZES.base,
-    marginTop: INDENTS.low,
-  },
-  title: {
-    flex: 1,
-    fontSize: FONT_SIZES.lg,
-    fontWeight: 'bold',
-  },
-})

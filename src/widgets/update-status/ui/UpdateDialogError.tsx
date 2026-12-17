@@ -1,5 +1,6 @@
 import { Text, View } from 'react-native'
 import { type UpdateErrorKind } from 'shared/lib/update-service'
+import { useTvModalFocusRole } from 'shared/ui'
 import { ConfirmDialogButton } from 'shared/ui/confirm-dialog'
 import { useTheme } from 'shared/ui/theme'
 import { updateDialogStyles as styles } from './updateDialogStyles'
@@ -31,6 +32,7 @@ export const UpdateDialogError = ({
   onRetry: () => void
 }) => {
   const { currentTheme } = useTheme()
+  const setPrimaryRef = useTvModalFocusRole('primary')
   const isRetryPrimary = RETRY_PRIMARY_KINDS.includes(errorKind)
 
   return (
@@ -42,11 +44,13 @@ export const UpdateDialogError = ({
             isConfirm
             onPress={onRetry}
             text={RETRY_TEXT}
+            ref={setPrimaryRef}
             color={currentTheme.primary}
           />
         ) : (
           <ConfirmDialogButton
             isConfirm
+            ref={setPrimaryRef}
             onPress={onOpenReleases}
             text={OPEN_IN_BROWSER_TEXT}
             color={currentTheme.primary}

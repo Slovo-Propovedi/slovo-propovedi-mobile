@@ -1,11 +1,11 @@
 import { Ionicons } from '@expo/vector-icons'
 import { Modal, Platform, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useEscapeKey } from '../../lib/escape-key/useEscapeKey'
-import { Button } from '../button'
 import { APP_MAX_CONTENT_WIDTH } from '../layout/appMaxWidth'
 import { useTheme } from '../theme/ThemeContext/useTheme'
 import { FONT_SIZES, INDENTS, RADIUSES } from '../theme/themed'
 import { TvModalFocusScope } from '../tv-modal-focus/TvModalFocusScope'
+import { ErrorDialogActions } from './ErrorDialogActions'
 import { useErrorCopy } from './useErrorCopy'
 
 export const ErrorDialog = ({
@@ -45,21 +45,7 @@ export const ErrorDialog = ({
                 </Text>
               </View>
             </ScrollView>
-            <View style={styles.buttonContainer}>
-              <Button
-                onPress={handleCopy}
-                titleStyle={{ color: currentTheme.onPrimary }}
-                title={copied ? '✓ Скопировано' : '📋 Копировать'}
-                style={[styles.button, { backgroundColor: currentTheme.textMuted }]}
-              />
-              <Button
-                title='Закрыть'
-                onPress={onDismiss}
-                focusRingVariant='contrast'
-                titleStyle={{ color: currentTheme.onPrimary }}
-                style={[styles.button, { backgroundColor: currentTheme.primary }]}
-              />
-            </View>
+            <ErrorDialogActions copied={copied} onCopy={handleCopy} onDismiss={onDismiss} />
           </View>
         </TvModalFocusScope>
       </View>
@@ -68,14 +54,6 @@ export const ErrorDialog = ({
 }
 
 const styles = StyleSheet.create({
-  button: {
-    borderRadius: RADIUSES.low,
-  },
-  buttonContainer: {
-    flexShrink: 0,
-    gap: INDENTS.low,
-    width: '100%',
-  },
   detailContainer: {
     borderRadius: RADIUSES.low,
     marginBottom: INDENTS.high,

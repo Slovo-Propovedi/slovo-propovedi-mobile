@@ -1,6 +1,7 @@
-import { useState } from 'react'
-import { Modal, StyleSheet, View } from 'react-native'
+import { useRef, useState } from 'react'
+import { Modal, StyleSheet, View, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { TvModalFocusScope } from 'shared/ui'
 import { INDENTS } from 'shared/ui/theme'
 import { type OnboardingStep } from '../lib/scenarios'
 import { computeTooltipLayout } from '../lib/tooltipPosition'
@@ -65,6 +66,7 @@ export const TourSpotlight = ({
 }) => {
   const insets = useSafeAreaInsets()
   const [cardHeight, setCardHeight] = useState<null | number>(null)
+  const primaryActionRef = useRef<null | ViewInstance>(null)
   const { top } = computeTooltipLayout(
     anchorRect,
     cardHeight ?? TOOLTIP_ESTIMATED_HEIGHT,
@@ -93,32 +95,35 @@ export const TourSpotlight = ({
           <TapIndicator rect={tapRect} />
         </View>
       ) : (
-        <View style={styles.container}>
-          <TourDim width={width} holes={holes} height={height} />
-          {highlightAreas
-            ? holes.map(rect => <TourAreaHighlight rect={rect} key={`${rect.x}-${rect.y}`} />)
-            : null}
-          {isWaitingForTarget ? null : (
-            <View style={[styles.tooltipAnchor, anchorOffset]}>
-              <View
-                style={styles.tooltip}
-                onLayout={event => setCardHeight(event.nativeEvent.layout.height)}
-              >
-                <TourTooltip
-                  step={step}
-                  onPrev={onPrev}
-                  onNext={onNext}
-                  onClose={onClose}
-                  displayIndex={displayIndex}
-                  displayTotal={displayTotal}
-                  isLastVisible={isLastVisible}
-                  isFirstVisible={isFirstVisible}
-                  isWaitSatisfied={isWaitSatisfied}
-                />
+        <TvModalFocusScope style={styles.container} initialFocusRef={primaryActionRef}>
+          <View style={styles.container}>
+            <TourDim width={width} holes={holes} height={height} />
+            {highlightAreas
+              ? holes.map(rect => <TourAreaHighlight rect={rect} key={`${rect.x}-${rect.y}`} />)
+              : null}
+            {isWaitingForTarget ? null : (
+              <View style={[styles.tooltipAnchor, anchorOffset]}>
+                <View
+                  style={styles.tooltip}
+                  onLayout={event => setCardHeight(event.nativeEvent.layout.height)}
+                >
+                  <TourTooltip
+                    step={step}
+                    onPrev={onPrev}
+                    onNext={onNext}
+                    onClose={onClose}
+                    displayIndex={displayIndex}
+                    displayTotal={displayTotal}
+                    isLastVisible={isLastVisible}
+                    isFirstVisible={isFirstVisible}
+                    isWaitSatisfied={isWaitSatisfied}
+                    primaryActionRef={primaryActionRef}
+                  />
+                </View>
               </View>
-            </View>
-          )}
-        </View>
+            )}
+          </View>
+        </TvModalFocusScope>
       )}
     </Modal>
   )

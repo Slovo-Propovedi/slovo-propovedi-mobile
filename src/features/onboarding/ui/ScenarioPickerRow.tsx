@@ -1,5 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
+import { PressableButton } from 'shared/ui/pressable-button'
 import { FONT_SIZES, INDENTS, RADIUSES, useTheme } from 'shared/ui/theme'
 import { type OnboardingScenario } from '../lib/scenarios'
 
@@ -15,10 +16,9 @@ export const ScenarioPickerRow = ({
   const { currentTheme } = useTheme()
 
   return (
-    <Pressable
+    <PressableButton
       onPress={onPress}
       style={styles.row}
-      accessibilityRole='button'
       accessibilityLabel={`${scenario.title}. ${scenario.description}`}
     >
       <View style={[styles.iconCircle, { backgroundColor: currentTheme.background }]}>
@@ -30,7 +30,7 @@ export const ScenarioPickerRow = ({
           {scenario.description}
         </Text>
       </View>
-    </Pressable>
+    </PressableButton>
   )
 }
 

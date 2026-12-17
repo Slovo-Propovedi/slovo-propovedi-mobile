@@ -2,12 +2,19 @@ import { act, fireEvent, screen } from '@testing-library/react-native'
 import { Text as MockText, Platform } from 'react-native'
 import { createKeyDownEvent } from '../../lib/testing/createKeyEvent'
 import { installFakeDom } from '../../lib/testing/installFakeDom'
+import { requestNativeFocus } from '../../lib/tv/requestNativeFocus'
 import { renderWithProviders } from '../../mocks/renderWithProviders'
 import { ErrorDialog } from './ErrorDialog'
 
 jest.mock('expo-clipboard', () => ({
   setStringAsync: jest.fn().mockResolvedValue(undefined),
 }))
+
+jest.mock('../../lib/tv/requestNativeFocus', () => ({
+  requestNativeFocus: jest.fn(),
+}))
+
+const mockedRequestNativeFocus = requestNativeFocus as jest.Mock
 
 jest.mock('@expo/vector-icons', () => ({
   Ionicons: (props: { name: string }) => <MockText>{props.name}</MockText>,
@@ -199,7 +206,7 @@ describe('<ErrorDialog> TV focus scope', () => {
     jest.restoreAllMocks()
   })
 
-  test('arms focus on the first dialog button after layout on TV', async () => {
+  test('claims focus on the primary close button after layout on TV', async () => {
     isTvSpy.mockReturnValue(true)
     jest.replaceProperty(Platform, 'OS', 'android')
     await renderWithProviders(<ErrorDialog {...defaultProps} />)
@@ -216,7 +223,9 @@ describe('<ErrorDialog> TV focus scope', () => {
 
     await fireEvent(guide, 'layout', { nativeEvent: { layout: { height: 240, width: 320 } } })
 
-    expect(guide.props.hasTVPreferredFocus).toBe(true)
+    expect(guide.props.hasTVPreferredFocus).toBe(false)
+    expect(mockedRequestNativeFocus).toHaveBeenCalledTimes(1)
+    expect(mockedRequestNativeFocus.mock.calls[0][0]).toBeTruthy()
   })
 
   test('renders no focus guide off TV', async () => {
