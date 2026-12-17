@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- On Android TV, the system screensaver now shows the app splash instead of the stock screensaver (audio keeps playing, any key returns to the app), and the settings screen has a «Заставка экрана» row that opens the system screen saver picker, where the app's screensaver is selected once
 - On Android TV, the focused unopened list now shows a container focus ring, an entered list traps D-pad arrows inside itself and shows a sticky «Назад — выйти» hint, and the focused playlist-list container can be reached again from the page header and tab bar
 - On Android TV, the playlist page now scrolls the sermon list into view when its container gains focus, and Down/Up follow the full vertical chain between the tab bar, header/hero buttons, list and mini player
 

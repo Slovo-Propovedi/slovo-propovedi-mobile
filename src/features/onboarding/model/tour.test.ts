@@ -203,7 +203,7 @@ describe('onboarding tour start resume', () => {
     const deck = buildTourDeck(scenariosById.settings.steps)
     const progress = resolveDeckProgress(deck, [0], 1)
     expect(progress.displayIndex).toBe(0)
-    expect(progress.displayTotal).toBe(6)
+    expect(progress.displayTotal).toBe(7)
   })
 
   test('starts from the beginning on the first screen of the scenario', () => {

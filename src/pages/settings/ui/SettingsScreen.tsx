@@ -12,6 +12,7 @@ import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { INDENTS, isMaterialYouSupported, useTheme } from 'shared/ui/theme'
 import { DynamicColorsItem } from './DynamicColorsItem'
 import { HapticsSettingsItem } from './HapticsSettingsItem'
+import { ScreenSaverSettingsItem } from './ScreenSaverSettingsItem'
 import { ServerUrlSettings } from './ServerUrlSettings'
 import { SettingsItem } from './SettingsItem'
 import { ThemeDialog } from './ThemeDialog'
@@ -70,6 +71,7 @@ export const SettingsScreen = () => {
             </OnboardingTarget>
           )}
           {showHapticsItem && <HapticsSettingsItem onboardingTargetId='settings.haptics' />}
+          <ScreenSaverSettingsItem onboardingTargetId='settings.screensaver' />
           <ToursSettingsItem onboardingTargetId='settings.tours' />
           <OnboardingTarget id='settings.backup'>
             <BackupSection

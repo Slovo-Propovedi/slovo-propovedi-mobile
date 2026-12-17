@@ -1,4 +1,5 @@
-TV:ring/trap/hint;menu/tab/pill/header;hero;search:field→tabs→list→pill,OK=enter,Back=exit,no stray fav;trims;rings
-TV:player/sheet/modal/queue/ctrl/Back/close;slider;rows fit;header;info;menu↓list;↑/enter→last;memory;MENU;Up→menu
-Web/TV:focus crash;kbd/D-pad rings;OTA:bg;prim w/b;check OK;tour:focus/Done/Back;picker
-TV OK:1 click;form:X↓/↑→host→field;handoff 17ms;tour:sync;Далее→Готово
+TV:ring/trap/hint;menu/tab/pill/hdr;hero;srch:field→tabs→list→pill,OK enter,Back exit,no fav;trim;ring
+TV:plr/sheet/mod/queue/ctrl/Back/close;slider;rows fit;hdr;info;menu↓list;↑/ent→last;mem;MENU;Up→menu
+Web/TV:focus crash;kbd/D-pad ring;OTA:bg;prim w/b;check OK;tour:foc/Dn/Back;pick
+TV OK:1click;form:X↓/↑→host→field;handoff 17ms;tour:sync;Далее→Готово
+TV:ssaver=app splash;settings→pick

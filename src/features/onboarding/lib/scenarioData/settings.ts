@@ -34,6 +34,12 @@ export const settingsScenario: OnboardingScenario = {
       title: 'Виброотклик',
     },
     {
+      skipIfMissing: true,
+      targetId: 'settings.screensaver',
+      text: 'На Android TV: во время простоя показывается сплэш приложения, а здесь открывается системный выбор заставки.',
+      title: 'Заставка экрана',
+    },
+    {
       targetId: 'settings.tours',
       text: 'Здесь можно полностью отключить подсказки и автопоказ обзоров.',
       title: 'Обзоры и подсказки',

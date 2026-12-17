@@ -1,4 +1,5 @@
 import { fireEvent } from '@testing-library/react-native'
+import { Platform } from 'react-native'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
 import { SettingsScreen } from './SettingsScreen'
 
@@ -29,6 +30,7 @@ jest.mock('features/settings-backup', () => ({
 const THEME_SETTINGS_TITLE = 'Тема оформления'
 const SERVER_URL_TITLE = 'URL сервера API'
 const ADMIN_ENTRY_TITLE = 'Войти в аккаунт администратора'
+const SCREEN_SAVER_TITLE = 'Заставка экрана'
 
 describe('<SettingsScreen>', () => {
   test('renders the theme settings item', async () => {
@@ -65,5 +67,31 @@ describe('<SettingsScreen>', () => {
     const { queryByText } = await renderWithProviders(<SettingsScreen />, { ctx })
 
     expect(queryByText(ADMIN_ENTRY_TITLE)).toBeNull()
+  })
+
+  test('shows the screen saver row on Android TV', async () => {
+    const isTvSpy = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true)
+
+    try {
+      const ctx = getSharedTestCtx()
+      const { getByText } = await renderWithProviders(<SettingsScreen />, { ctx })
+
+      expect(getByText(SCREEN_SAVER_TITLE)).toBeTruthy()
+    } finally {
+      isTvSpy.mockRestore()
+    }
+  })
+
+  test('hides the screen saver row off TV', async () => {
+    const isTvSpy = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(false)
+
+    try {
+      const ctx = getSharedTestCtx()
+      const { queryByText } = await renderWithProviders(<SettingsScreen />, { ctx })
+
+      expect(queryByText(SCREEN_SAVER_TITLE)).toBeNull()
+    } finally {
+      isTvSpy.mockRestore()
+    }
   })
 })

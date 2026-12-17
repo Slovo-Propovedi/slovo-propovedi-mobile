@@ -64,22 +64,27 @@ describe('onboarding scenario data', () => {
     expect(Object.keys(whatsNewScenarioData)).toEqual(['whatsNewScenario'])
   })
 
-  test('whats-new announces the TV app identity split', () => {
+  test('whats-new announces the TV app identity split and the TV screensaver', () => {
     const whatsNew = scenariosById.whatsNew
 
-    // A notable release replaces the cards with its own novelties; old steps are
-    // dropped instead of accumulated. This release ships the TV app identity split.
-    expect(whatsNew.steps).toHaveLength(1)
-    expect(whatsNew.steps.map(step => step.title)).toEqual(['Отдельное приложение для TV'])
+    // A notable release replaces the cards with its own novelties; several features
+    // of one release add another card. This release ships the TV identity split and
+    // the TV screensaver.
+    expect(whatsNew.steps).toHaveLength(2)
+    expect(whatsNew.steps.map(step => step.title)).toEqual([
+      'Отдельное приложение для TV',
+      'Заставка экрана на TV',
+    ])
 
-    // The tour opens with (and here consists of) a plain card: no target and no
-    // route, so it shows on any screen and never navigates or taps by itself.
-    expect(whatsNew.steps[0].targetId).toBeUndefined()
-    expect(whatsNew.steps[0].route).toBeUndefined()
-    expect(whatsNew.steps[0].tapTargetId).toBeUndefined()
-    expect(whatsNew.steps[0].tapActionId).toBeUndefined()
+    // The tour opens with plain cards: no target and no route, so they show on any
+    // screen and never navigate or tap by themselves.
+    expect(whatsNew.steps.every(step => step.targetId === undefined)).toBe(true)
+    expect(whatsNew.steps.every(step => step.route === undefined)).toBe(true)
+    expect(whatsNew.steps.every(step => step.tapTargetId === undefined)).toBe(true)
+    expect(whatsNew.steps.every(step => step.tapActionId === undefined)).toBe(true)
     expect(whatsNew.steps[0].text).toContain('ru.slovopropovedi.tv')
     expect(whatsNew.steps[0].text).toContain('установится рядом')
+    expect(whatsNew.steps[1].text).toContain('Заставка экрана')
   })
 
   test('share scenario falls back globally and leads from «Ещё» into the QR code, copy button and link contents', () => {
@@ -126,8 +131,8 @@ describe('onboarding scenario data', () => {
     const whatsNew = scenariosById.whatsNew
     const whatsNewDeck = buildTourDeck(whatsNew.steps)
 
-    expect(whatsNewDeck).toHaveLength(1)
-    expect(whatsNewDeck.map(entry => entry.cardIndex)).toEqual([0])
+    expect(whatsNewDeck).toHaveLength(2)
+    expect(whatsNewDeck.map(entry => entry.cardIndex)).toEqual([0, 1])
     expect(whatsNewDeck.every(entry => entry.entryStepIndexes.length === 0)).toBe(true)
     expect(whatsNewDeck.every(entry => entry.exitStepIndexes.length === 0)).toBe(true)
   })
@@ -153,6 +158,7 @@ describe('onboarding scenario data', () => {
       'settings.theme',
       'settings.dynamic-colors',
       'settings.haptics',
+      'settings.screensaver',
       'settings.tours',
       'settings.backup',
       'settings.server',
@@ -162,7 +168,7 @@ describe('onboarding scenario data', () => {
   test('settings merges the intro into the lead-up card and splits the theme step', () => {
     const settings = scenariosById.settings
 
-    expect(settings.steps).toHaveLength(7)
+    expect(settings.steps).toHaveLength(8)
     expect(settings.steps[0]).toEqual({
       route: '/more',
       tapTargetId: SETTINGS_ITEM_TARGET_ID,
@@ -174,6 +180,8 @@ describe('onboarding scenario data', () => {
     expect(settings.steps[1].text).toBe('Светлая и тёмная темы.')
     expect(settings.steps[2].targetId).toBe('settings.dynamic-colors')
     expect(settings.steps[2].skipIfMissing).toBe(true)
+    expect(settings.steps[4].targetId).toBe('settings.screensaver')
+    expect(settings.steps[4].skipIfMissing).toBe(true)
   })
 
   test('backup scenario falls back globally and opens the path into the backup section', () => {
