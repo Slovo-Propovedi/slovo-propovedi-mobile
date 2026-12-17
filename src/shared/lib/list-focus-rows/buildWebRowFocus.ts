@@ -1,12 +1,16 @@
 import { type Ref } from 'react'
 import { type ViewInstance } from 'react-native'
-import { type ListFocusElementBindings, type ListFocusGate } from '../list-navigation/types'
+import {
+  type ListFocusElementBindings,
+  type ListFocusGate,
+  type ListFocusStopBindings,
+} from '../list-navigation/types'
 
 /**
  * Builds the web keyboard gate of one list row: its roving tab stop, focus
- * highlight and — for a two-stop row — the interleaved ⋯ menu stop.
+ * highlight and the extra member stops (⋯ menu, drag handle, action, …).
  * @param params - Row geometry and the list binding/ref factories.
- * @param params.elementsPerRow - Stops per row: 2 with a ⋯ menu, 1 without.
+ * @param params.elementsPerRow - Stops per row: 1, or row plus member stops.
  * @param params.getElementBindings - Roving bindings of one flat ordinal.
  * @param params.getElementRef - Stable callback ref of one flat ordinal.
  * @param params.rowIndex - Zero-based row index in the list.
@@ -18,7 +22,7 @@ export const buildWebRowFocus = ({
   getElementRef,
   rowIndex,
 }: {
-  elementsPerRow: 1 | 2
+  elementsPerRow: number
   getElementBindings: (elementIndex: number) => ListFocusElementBindings
   getElementRef: (elementIndex: number) => Ref<ViewInstance>
   rowIndex: number
@@ -33,10 +37,20 @@ export const buildWebRowFocus = ({
     tabIndex: rowBindings.tabIndex,
   }
 
-  if (elementsPerRow === 2) {
-    gate.menuOnFocus = getElementBindings(rowElementIndex + 1).onFocus
-    gate.menuRef = getElementRef(rowElementIndex + 1)
-    gate.menuTabIndex = getElementBindings(rowElementIndex + 1).tabIndex
+  const memberStops: ListFocusStopBindings[] = []
+  for (let stop = 1; stop < elementsPerRow; stop += 1) {
+    const elementIndex = rowElementIndex + stop
+    const bindings = getElementBindings(elementIndex)
+    memberStops.push({ ...bindings, ref: getElementRef(elementIndex) })
+  }
+  if (memberStops.length > 0) gate.memberStops = memberStops
+
+  // Legacy two-stop rows (history, results, queue) keep the explicit ⋯ fields.
+  const menuStop = elementsPerRow === 2 ? memberStops[0] : undefined
+  if (menuStop !== undefined) {
+    gate.menuOnFocus = menuStop.onFocus
+    gate.menuRef = menuStop.ref
+    gate.menuTabIndex = menuStop.tabIndex
   }
 
   return gate

@@ -18,6 +18,8 @@ export interface ListFocusGate {
   focused?: boolean
   /** The row is the roved element and the input is keyboard/D-pad: paint the highlight. */
   highlighted: boolean
+  /** Web: extra roving stops after the row itself, in flat rove order (drag handle, action, …). */
+  memberStops?: ListFocusStopBindings[]
   /**
    * Web: the ⋯ trigger gained real focus (a click). While entered the list
    * re-anchors the rove on the menu's ordinal, like a click on the row.
@@ -78,4 +80,11 @@ export interface ListFocusGate {
   rowRef?: Ref<ViewInstance>
   /** Roving tab stop of the row itself (0 = tabbable, -1 = roved past). */
   tabIndex: -1 | 0
+}
+
+// One subordinate roving stop of a multi-stop row: its flat bindings plus the
+// DOM ref the list runs against the roved stop.
+export interface ListFocusStopBindings extends ListFocusElementBindings {
+  onBlur?: () => void
+  ref: Ref<ViewInstance>
 }

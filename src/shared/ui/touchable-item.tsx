@@ -20,9 +20,11 @@ export interface TouchableItemProps {
   focusRingVariant?: FocusRingVariant
   nextFocusUp?: number
   noDisabledBackground?: boolean
+  onBlur?: () => void
   onFocus?: () => void
   onPress: (event: GestureResponderEvent) => void
   style?: StyleProp<ViewStyle>
+  tabIndex?: -1 | 0
   testID?: string
 }
 
@@ -37,9 +39,11 @@ export const TouchableItem = forwardRef<ViewInstance, TouchableItemProps>(
       focusRingVariant,
       nextFocusUp,
       noDisabledBackground = false,
+      onBlur,
       onFocus,
       onPress,
       style,
+      tabIndex,
       testID,
     },
     ref,
@@ -54,9 +58,11 @@ export const TouchableItem = forwardRef<ViewInstance, TouchableItemProps>(
       <TouchableButton
         ref={ref}
         testID={testID}
+        onBlur={onBlur}
         onPress={onPress}
         onFocus={onFocus}
         disabled={disabled}
+        tabIndex={tabIndex}
         style={buttonStyles}
         nextFocusUp={nextFocusUp}
         focusRingVariant={focusRingVariant}

@@ -1,13 +1,17 @@
 import { Ionicons } from '@expo/vector-icons'
 import { type StyleProp, Text, View, type ViewStyle } from 'react-native'
 import { OnboardingTarget } from 'features/onboarding'
-import { useTheme } from 'shared/ui/theme'
+import { type ListFocusGate } from 'shared/lib/list-navigation'
+import { useTheme, withAlpha } from 'shared/ui/theme'
 import { TouchableItem } from 'shared/ui/touchable-item'
 import { styles } from './styles'
+
+const FOCUSED_ROW_ALPHA = 0.12
 
 export const MoreMenuSettingsItem = ({
   description,
   icon,
+  listFocus,
   onboardingTargetId,
   onPress,
   style,
@@ -15,6 +19,7 @@ export const MoreMenuSettingsItem = ({
 }: {
   description?: string
   icon?: keyof typeof Ionicons.glyphMap
+  listFocus?: ListFocusGate
   onboardingTargetId?: string
   onPress: () => void
   style?: StyleProp<ViewStyle>
@@ -26,7 +31,18 @@ export const MoreMenuSettingsItem = ({
     <OnboardingTarget id={onboardingTargetId}>
       <TouchableItem
         onPress={onPress}
-        style={[styles.itemContainer, { backgroundColor: currentTheme.surface }, style]}
+        ref={listFocus?.rowRef}
+        onBlur={listFocus?.onBlur}
+        onFocus={listFocus?.onFocus}
+        tabIndex={listFocus?.tabIndex}
+        style={[
+          styles.itemContainer,
+          { backgroundColor: currentTheme.surface },
+          style,
+          listFocus?.highlighted === true && {
+            backgroundColor: withAlpha(currentTheme.primary, FOCUSED_ROW_ALPHA),
+          },
+        ]}
       >
         <View style={styles.itemContent}>
           {icon ? (

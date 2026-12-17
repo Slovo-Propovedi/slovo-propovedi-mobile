@@ -1,15 +1,20 @@
 import { createCtx } from '@reatom/framework'
-import { fireEvent, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { type ReactElement } from 'react'
-import { StyleSheet } from 'react-native'
+import { Platform, StyleSheet, type ViewInstance } from 'react-native'
 import { isSearchFieldFocusedAtom } from 'features/sermon-search'
 import { searchHistoryAtom, type SearchHistoryEntry } from 'entities/search-history'
 import { type AudioPlayerData } from 'entities/sermon'
 import { TRACK_LIST_ITEM_SIZES } from 'entities/track-list'
+import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
+import { type ListFocusGate } from 'shared/lib/list-navigation'
+import { createKeyDownEvent, FocusChainProbe, installContainerTabDom } from 'shared/lib/testing'
 import { renderWithProviders } from 'shared/mocks'
 import { useBarCollapseOnScroll } from 'shared/ui/layout'
 import { FONT_SIZES, INDENTS } from 'shared/ui/theme'
 import { RecentSearchesSection } from './RecentSearchesSection'
+
+jest.mock('expo-router', () => ({ useIsFocused: () => true }))
 
 jest.mock('shared/ui/layout/lib/useBarCollapseOnScroll', () => ({
   useBarCollapseOnScroll: jest.fn(),
@@ -46,16 +51,32 @@ jest.mock('entities/track-list', () => {
   const { Text, View } = jest.requireActual('react-native')
 
   const TracksListItem = (props: {
+    listFocus?: ListFocusGate
     menuActions?: Array<{ onPress: () => void; text: string }>
+    onPress?: () => void
     renderMenuButton?: (button: ReactElement) => ReactElement
     rowGutter?: number
     title: string
   }) => {
     mockRowGutter = props.rowGutter
+    const gate = props.listFocus
 
     return (
-      <View>
+      <View
+        ref={gate?.rowRef}
+        onBlur={gate?.onBlur}
+        onPress={props.onPress}
+        onFocus={gate?.onFocus}
+        tabIndex={gate?.tabIndex}
+        style={gate?.highlighted === true ? { backgroundColor: '#f16031' } : undefined}
+      >
         <Text>{props.title}</Text>
+        <View
+          ref={gate?.menuRef}
+          onFocus={gate?.menuOnFocus}
+          accessibilityLabel={`menu-${props.title}`}
+          tabIndex={gate?.menuTabIndex ?? gate?.tabIndex}
+        />
         {props.menuActions?.map(action => (
           <Text key={action.text} onPress={action.onPress}>
             {action.text}
@@ -297,3 +318,116 @@ const createCtxWithHistory = (entries: SearchHistoryEntry[]) => {
   searchHistoryAtom(ctx, entries)
   return ctx
 }
+
+describe('<RecentSearchesSection> web roving list', () => {
+  let restorePlatform: ReturnType<typeof jest.replaceProperty>
+
+  beforeEach(() => {
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+  })
+
+  afterEach(() => {
+    restorePlatform.restore()
+  })
+
+  const renderRecent = async (entries: SearchHistoryEntry[], extra?: ReactElement) => {
+    const ctx = createCtxWithHistory(entries)
+    isKeyboardFocusAtom(ctx, true)
+
+    return renderWithProviders(
+      <>
+        <RecentSearchesSection onPress={jest.fn()} />
+        {extra}
+      </>,
+      { ctx },
+    )
+  }
+
+  const getRow = (title: string) => {
+    let node = screen.getByText(title).parent
+    while (node !== null && node.props.tabIndex === undefined) node = node.parent
+    if (node === null) throw new Error(`focusable recent row "${title}" was not rendered`)
+
+    return node
+  }
+  const getMenuStop = (title: string) => screen.getByLabelText(`menu-${title}`)
+  const getContainer = () =>
+    screen.root?.queryAll(node => typeof node.props.onKeyDown === 'function')[0]
+  const pressKey = async (key: string) => {
+    await act(async () => {
+      getContainer()?.props.onKeyDown(createKeyDownEvent(key))
+    })
+  }
+
+  test('roves recent search rows through row and menu stops, highlighting rows only', async () => {
+    await renderRecent([buildEntry('1', 'Первая', 2), buildEntry('2', 'Вторая', 1)])
+    const first = getRow('Первая')
+    const second = getRow('Вторая')
+
+    expect(first.props.tabIndex).toBe(0)
+    expect(second.props.tabIndex).toBe(-1)
+    expect(getContainer()?.props.tabIndex).toBeUndefined()
+
+    await act(async () => {
+      first.props.onFocus()
+    })
+
+    expect(getRow('Первая').props.tabIndex).toBe(0)
+    expect(StyleSheet.flatten(getRow('Первая').props.style)?.backgroundColor).toBeTruthy()
+    expect(StyleSheet.flatten(getRow('Вторая').props.style)?.backgroundColor).toBeUndefined()
+
+    await pressKey('ArrowDown')
+    expect(getRow('Первая').props.tabIndex).toBe(-1)
+    expect(getRow('Вторая').props.tabIndex).toBe(-1)
+    expect(getMenuStop('Первая')?.props.tabIndex).toBe(0)
+
+    await pressKey('ArrowDown')
+    expect(getRow('Вторая').props.tabIndex).toBe(0)
+    expect(getRow('Первая').props.tabIndex).toBe(-1)
+  })
+
+  test('Tab leaves the recent list on the tabbable after its container', async () => {
+    await renderRecent([buildEntry('1', 'Первая', 1)])
+    const container = getContainer()
+    if (!container) throw new Error('recent list container was not rendered')
+    const env = installContainerTabDom(container)
+    try {
+      await act(async () => {
+        getRow('Первая').props.onFocus()
+      })
+      await pressKey('Tab')
+
+      expect(env.dom.getActive()?.id).toBe('after')
+      expect(getRow('Первая').props.tabIndex).toBe(0)
+      expect(StyleSheet.flatten(getRow('Первая').props.style)?.backgroundColor).toBeUndefined()
+    } finally {
+      env.restore()
+    }
+  })
+
+  test('arrow boundaries follow the search page slots and the mini pill', async () => {
+    const pageSearchNode = { focus: jest.fn() }
+    const miniPillNode = { focus: jest.fn() }
+    await renderRecent(
+      [buildEntry('1', 'Первая', 1)],
+      <>
+        <FocusChainProbe slot='pageSearch' node={pageSearchNode as unknown as ViewInstance} />
+        <FocusChainProbe slot='miniPill' node={miniPillNode as unknown as ViewInstance} />
+      </>,
+    )
+
+    await act(async () => {
+      getRow('Первая').props.onFocus()
+    })
+    await pressKey('ArrowUp')
+    expect(pageSearchNode.focus).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      getRow('Первая').props.onFocus()
+    })
+    await pressKey('ArrowDown')
+    await pressKey('ArrowDown')
+
+    expect(miniPillNode.focus).toHaveBeenCalledTimes(1)
+  })
+})

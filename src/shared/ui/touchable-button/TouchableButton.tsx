@@ -1,7 +1,6 @@
 import { forwardRef } from 'react'
 import {
   Platform,
-  Pressable,
   type StyleProp,
   TouchableOpacity,
   type TouchableOpacityProps,
@@ -14,6 +13,7 @@ import { getFocusRingRadius } from '../focus-ring/focusRing.lib'
 import { webNoFocusOutlineStyle } from '../webFocusOutline'
 import { useTouchableButtonHandlers } from './lib/useTouchableButtonHandlers'
 import { resolveTouchableActiveOpacity } from './touchableActiveOpacity'
+import { TouchableButtonPressableHost } from './TouchableButtonPressableHost'
 
 // On web react-native-web only renders a real <button> (Vimium hints and
 // browser semantics depend on it) when accessibilityRole='button' is passed
@@ -90,25 +90,21 @@ export const TouchableButton = forwardRef<ViewInstance, TouchableButtonProps>(
       </>
     )
 
-    if (Platform.OS === 'android' && isTV)
-      // On Android TV the focused native view already plays the system click
-      // sound on the OK key-up (View.onKeyUp -> performClick). TouchableOpacity's
-      // Pressability config drops `touchSoundDisabled`, so its TV press-out path
-      // would add a second JS touch sound; Pressable accepts android_disableSound
-      // directly. TV never dims on press (activeOpacity resolves to 1), so the
-      // visual result matches TouchableOpacity.
+    const isPressableHost = (Platform.OS === 'android' && isTV) || Platform.OS === 'web'
+    if (isPressableHost)
       return (
-        <Pressable
+        <TouchableButtonPressableHost
           {...props}
           {...handlers}
           ref={ref}
+          isTV={isTV}
           disabled={disabled}
-          android_disableSound
           style={resolvedStyle}
+          pressOpacity={resolvedActiveOpacity}
           accessibilityRole={accessibilityRole ?? 'button'}
         >
           {content}
-        </Pressable>
+        </TouchableButtonPressableHost>
       )
 
     return (

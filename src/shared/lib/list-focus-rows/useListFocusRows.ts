@@ -14,7 +14,7 @@ import { useNativeFocusTags } from './useNativeFocusTags'
  * and DOM focus/scroll follow (web), plus the opt-in Android D-pad gate.
  * @param props - Roving geometry, the list handle and the scroll owner.
  * @param props.elementCount - Flat roving element count (rows × stops per row).
- * @param props.elementsPerRow - Stops per row: 2 with a ⋯ menu, 1 without.
+ * @param props.elementsPerRow - Stops per row: the row itself plus its members.
  * @param props.enableDpadGate - Opt in to D-pad entry (rows unfocusable until pressed).
  * @param props.enableHeaderFocusEscape - Opt in to arrow escape to header islands.
  * @param props.enableSheetChain - Opt in to the fullscreen sheet chrome/controls chain.
@@ -35,7 +35,7 @@ export const useListFocusRows = ({
   rowIndexOffset = 0,
 }: {
   elementCount: number
-  elementsPerRow: 1 | 2
+  elementsPerRow: number
   enableDpadGate?: boolean
   enableHeaderFocusEscape?: boolean
   enableSheetChain?: boolean

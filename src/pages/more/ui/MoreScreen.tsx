@@ -1,17 +1,21 @@
 import { useAction, useAtom } from '@reatom/npm-react'
 import { useRouter } from 'expo-router'
-import { useEffect } from 'react'
-import { ScrollView, Text, View } from 'react-native'
+import { useCallback, useEffect } from 'react'
+import { Platform, ScrollView, Text, View, type ViewInstance } from 'react-native'
 import { HelpHeaderButton, OnboardingTarget, useTourScrollable } from 'features/onboarding'
 import { authStatusAtom, authUserAtom, canAccessAdmin, restoreSession } from 'entities/auth'
 import { APP_NAME, APP_VERSION } from 'shared/config'
+import { useFocusTargetRegistration } from 'shared/lib/list-navigation'
 import { BLUR_TARGET_ROUTES, BlurBackdrop, ScreenTitleRow, WideTopActions } from 'shared/ui'
 import { INSET_SYNC_TOP_LEFT_RIGHT_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { useIsWideLayout, useScreenChromePadding } from 'shared/ui/layout'
 import { useTheme } from 'shared/ui/theme'
+import { useMoreMenuFocus } from '../lib/useMoreMenuFocus'
 import { AdminPanelButton } from './AdminPanelButton'
 import { MoreMenuSettingsItem } from './MoreMenuSettingsItem'
 import { styles } from './styles'
+
+const MENU_ITEM_COUNT = 5
 
 export const MoreScreen = () => {
   const isWide = useIsWideLayout()
@@ -22,6 +26,12 @@ export const MoreScreen = () => {
   const [status] = useAtom(authStatusAtom)
   const [user] = useAtom(authUserAtom)
   const tourScrollableRef = useTourScrollable()
+  const { containerProps, getRowFocus } = useMoreMenuFocus(MENU_ITEM_COUNT)
+  const registerPageAction = useFocusTargetRegistration('pageAction')
+  const pageActionRef = useCallback(
+    (node: null | ViewInstance) => registerPageAction(Platform.OS === 'web' ? node : null),
+    [registerPageAction],
+  )
 
   useEffect(() => {
     if (status !== 'idle') return
@@ -43,7 +53,7 @@ export const MoreScreen = () => {
               {/* Wide drops the row: the island inset is the gap, actions float above. */}
               {!isWide && (
                 <ScreenTitleRow title='Ещё'>
-                  {canOpenAdminPanel && <AdminPanelButton />}
+                  {canOpenAdminPanel && <AdminPanelButton buttonRef={pageActionRef} />}
                   <HelpHeaderButton />
                 </ScreenTitleRow>
               )}
@@ -55,40 +65,47 @@ export const MoreScreen = () => {
                 Приложение для прослушивания и чтения проповедей
               </Text>
 
-              <OnboardingTarget id='more.menu' style={styles.menu}>
-                <MoreMenuSettingsItem
-                  title='Офлайн'
-                  icon='cloud-offline-outline'
-                  onboardingTargetId='more.offline-item'
-                  onPress={() => router.push('/offline')}
-                />
-                <MoreMenuSettingsItem
-                  icon='time-outline'
-                  title='История прослушивания'
-                  onboardingTargetId='more.history-item'
-                  onPress={() => router.push('/history')}
-                />
-                <MoreMenuSettingsItem
-                  title='Настройки'
-                  icon='settings-outline'
-                  onboardingTargetId='more.settings-item'
-                  onPress={() => router.push('/settings')}
-                />
-                <MoreMenuSettingsItem
-                  title='О приложении'
-                  icon='information-circle-outline'
-                  onPress={() => router.push('/about')}
-                />
-                <MoreMenuSettingsItem
-                  icon='share-social-outline'
-                  title='Поделиться приложением'
-                  onboardingTargetId='more.share-item'
-                  onPress={() => router.push('/share')}
-                />
-              </OnboardingTarget>
+              <View {...containerProps} style={styles.menu}>
+                <OnboardingTarget id='more.menu'>
+                  <MoreMenuSettingsItem
+                    title='Офлайн'
+                    listFocus={getRowFocus(0)}
+                    icon='cloud-offline-outline'
+                    onboardingTargetId='more.offline-item'
+                    onPress={() => router.push('/offline')}
+                  />
+                  <MoreMenuSettingsItem
+                    icon='time-outline'
+                    listFocus={getRowFocus(1)}
+                    title='История прослушивания'
+                    onboardingTargetId='more.history-item'
+                    onPress={() => router.push('/history')}
+                  />
+                  <MoreMenuSettingsItem
+                    title='Настройки'
+                    icon='settings-outline'
+                    listFocus={getRowFocus(2)}
+                    onboardingTargetId='more.settings-item'
+                    onPress={() => router.push('/settings')}
+                  />
+                  <MoreMenuSettingsItem
+                    title='О приложении'
+                    listFocus={getRowFocus(3)}
+                    icon='information-circle-outline'
+                    onPress={() => router.push('/about')}
+                  />
+                  <MoreMenuSettingsItem
+                    listFocus={getRowFocus(4)}
+                    icon='share-social-outline'
+                    title='Поделиться приложением'
+                    onboardingTargetId='more.share-item'
+                    onPress={() => router.push('/share')}
+                  />
+                </OnboardingTarget>
+              </View>
             </ScrollView>
             <WideTopActions>
-              {canOpenAdminPanel && <AdminPanelButton />}
+              {canOpenAdminPanel && <AdminPanelButton buttonRef={pageActionRef} />}
               <HelpHeaderButton />
             </WideTopActions>
           </View>

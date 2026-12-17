@@ -15,7 +15,8 @@ import { useDpadListPillFallback } from './useDpadListPillFallback'
  * Native D-pad wiring of one list: the row gates the focus engine consumes and
  * the container that owns focus until the list is entered.
  * @param model - Focus model of this list; an empty model offers no entry target.
- * @param elementsPerRow - Focus stops per row: 2 with a ⋯ menu, 1 without.
+ * @param elementsPerRow - Focus stops per row; the native gate wires the legacy
+ *   row + ⋯ layout (multi-stop rows stay web-only).
  * @param enableHeaderFocusEscape - Wire header/action/mini-pill chain routes.
  * @param getElementRef - Stable ref callback of one flat roving stop.
  * @param elementTags - Mounted react tags by flat stop ordinal, for nextFocus.
@@ -25,7 +26,7 @@ import { useDpadListPillFallback } from './useDpadListPillFallback'
  */
 export const useDpadListFocusGate = (
   model: ListFocusModel,
-  elementsPerRow: 1 | 2,
+  elementsPerRow: number,
   enableHeaderFocusEscape: boolean,
   getElementRef: (elementIndex: number) => Ref<ViewInstance>,
   elementTags: ReadonlyMap<number, number>,

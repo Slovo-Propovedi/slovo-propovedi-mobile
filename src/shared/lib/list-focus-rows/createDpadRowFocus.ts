@@ -6,7 +6,8 @@ import { type ListFocusGate } from '../list-navigation/types'
  * Builds the focus gate of one row in an entered D-pad list.
  * @param params - Roving state, mounted native tags and focus reporting.
  * @param params.elementTags - Mounted react tags by flat stop ordinal.
- * @param params.elementsPerRow - Focus stops per row: 2 with menu, 1 without.
+ * @param params.elementsPerRow - Focus stops per row (the native gate maps the
+ *   legacy row + optional menu layout).
  * @param params.focusRequest - Pending native focus request ordinal, if any.
  * @param params.focusedIndex - Current roved flat ordinal.
  * @param params.getElementRef - Stable ref callback of one flat stop.
@@ -27,7 +28,7 @@ export const createDpadRowFocus = ({
   rowIndex,
   trackFocusedOrdinal,
 }: {
-  elementsPerRow: 1 | 2
+  elementsPerRow: number
   elementTags: ReadonlyMap<number, number>
   focusedIndex: number
   focusRequest: null | number

@@ -4,6 +4,7 @@ import { SearchResultsRow, SearchRowSeparator } from 'features/sermon-search'
 import { type SearchHistoryEntry } from 'entities/search-history'
 import { type AudioPlayerData, type SermonData } from 'entities/sermon'
 import { useTheme } from 'shared/ui/theme'
+import { useRecentSearchesFocus } from '../lib/useRecentSearchesFocus'
 
 /**
  * The stored-search rows with their separators. Rows carry their own gutter
@@ -31,10 +32,12 @@ export const RecentSearchesRows = ({
   rowGutter?: number
 }) => {
   const { currentTheme } = useTheme()
+  const { containerProps, getRowFocus } = useRecentSearchesFocus(entries.length)
 
   return (
     <View
       testID='recent-searches-rows'
+      {...containerProps}
       style={{
         borderTopColor: currentTheme.surface,
         borderTopWidth: StyleSheet.hairlineWidth,
@@ -47,6 +50,7 @@ export const RecentSearchesRows = ({
             onPress={onPress}
             sermon={entry.sermon}
             rowGutter={rowGutter}
+            listFocus={getRowFocus(index)}
             onAddToPlaylist={onAddToPlaylist}
             onRemoveFromSearchHistory={removeHandlers.get(entry.sermon.id)}
           />

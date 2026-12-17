@@ -1,10 +1,12 @@
 import { createCtx } from '@reatom/framework'
-import { fireEvent, screen } from '@testing-library/react-native'
+import { act, fireEvent, screen } from '@testing-library/react-native'
 import { type ReactNode } from 'react'
-import { StyleSheet } from 'react-native'
+import { Platform, StyleSheet, type ViewInstance } from 'react-native'
 import { type TestInstance } from 'test-renderer'
 import { authStatusAtom, authUserAtom, restoreSession } from 'entities/auth'
 import { authMocks } from 'shared/api/generated'
+import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
+import { createKeyDownEvent, FocusChainProbe, installContainerTabDom } from 'shared/lib/testing'
 import { renderWithProviders } from 'shared/mocks'
 import {
   BAR_OUTER_GAP,
@@ -147,6 +149,7 @@ jest.mock('shared/ui/theme', () => ({
       textMuted: '#999999',
     },
   }),
+  withAlpha: (color: string, alpha: number) => `${color}|${alpha}`,
 }))
 
 jest.mock('shared/config', () => ({
@@ -341,5 +344,119 @@ describe('<MoreScreen>', () => {
     // No opaque plate above the scroller: it would clip the first rows and
     // swallow drags that start over the band.
     expect(scrollView && topBandHeightAboveScroller(scrollView)).toBe(0)
+  })
+})
+
+describe('<MoreScreen> web roving menu', () => {
+  let restorePlatform: ReturnType<typeof jest.replaceProperty>
+
+  beforeEach(() => {
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+  })
+
+  afterEach(() => {
+    restorePlatform.restore()
+  })
+
+  const renderMore = async (extra?: ReactNode) => {
+    const ctx = createCtx()
+    isKeyboardFocusAtom(ctx, true)
+
+    return renderWithProviders(
+      <>
+        <MoreScreen />
+        {extra}
+      </>,
+      { ctx },
+    )
+  }
+
+  const getRow = (label: string) => {
+    let node: null | TestInstance = screen.getByText(label)
+    while (node !== null && node.props.tabIndex === undefined) node = node.parent
+
+    if (node === null) throw new Error(`focusable row "${label}" was not rendered`)
+
+    return node
+  }
+  const getContainer = () =>
+    screen.root?.queryAll(node => typeof node.props.onKeyDown === 'function')[0]
+  const pressKey = async (key: string) => {
+    await act(async () => {
+      getContainer()?.props.onKeyDown(createKeyDownEvent(key))
+    })
+  }
+
+  test('roves the menu items as the single entry tab stop and highlights rows only', async () => {
+    await renderMore()
+    const first = getRow('Офлайн')
+    const second = getRow('История прослушивания')
+
+    expect(first.props.tabIndex).toBe(0)
+    expect(second.props.tabIndex).toBe(-1)
+    expect(getContainer()?.props.tabIndex).toBeUndefined()
+
+    await act(async () => {
+      first.props.onFocus()
+    })
+
+    expect(getRow('Офлайн').props.tabIndex).toBe(0)
+    expect(StyleSheet.flatten(getRow('Офлайн').props.style).backgroundColor).toBe('#f16031|0.12')
+    expect(StyleSheet.flatten(getRow('История прослушивания').props.style).backgroundColor).toBe(
+      '#f5f5f5',
+    )
+    expect(getContainer()?.props.tabIndex).toBeUndefined()
+
+    await pressKey('ArrowDown')
+
+    expect(getRow('Офлайн').props.tabIndex).toBe(-1)
+    expect(getRow('История прослушивания').props.tabIndex).toBe(0)
+  })
+
+  test('Tab leaves the list on the tabbable after the menu container', async () => {
+    await renderMore()
+    const container = getContainer()
+    if (!container) throw new Error('menu container was not rendered')
+    const env = installContainerTabDom(container)
+    try {
+      await act(async () => {
+        getRow('Офлайн').props.onFocus()
+      })
+      const event = createKeyDownEvent('Tab')
+      await act(async () => {
+        container.props.onKeyDown(event)
+      })
+
+      expect(env.dom.getActive()?.id).toBe('after')
+      expect(event.preventDefault).toHaveBeenCalledTimes(1)
+      expect(getRow('Офлайн').props.tabIndex).toBe(0)
+      expect(getRow('История прослушивания').props.tabIndex).toBe(-1)
+    } finally {
+      env.restore()
+    }
+  })
+
+  test('arrow boundaries follow the page chain above and the mini pill below', async () => {
+    const pageActionNode = { focus: jest.fn() }
+    const miniPillNode = { focus: jest.fn() }
+    await renderMore(
+      <>
+        <FocusChainProbe slot='pageAction' node={pageActionNode as unknown as ViewInstance} />
+        <FocusChainProbe slot='miniPill' node={miniPillNode as unknown as ViewInstance} />
+      </>,
+    )
+
+    await act(async () => {
+      getRow('Офлайн').props.onFocus()
+    })
+    await pressKey('ArrowUp')
+    expect(pageActionNode.focus).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      getRow('Офлайн').props.onFocus()
+    })
+    for (let step = 0; step < 5; step += 1) await pressKey('ArrowDown')
+
+    expect(miniPillNode.focus).toHaveBeenCalledTimes(1)
   })
 })
