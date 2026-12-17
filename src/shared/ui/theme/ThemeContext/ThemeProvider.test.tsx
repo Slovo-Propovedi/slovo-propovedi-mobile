@@ -62,6 +62,15 @@ const ThemeProbe = () => {
   )
 }
 
+const mockRenderCount = jest.fn()
+
+const CountingProbe = () => {
+  mockRenderCount()
+  const { themeMode } = useTheme()
+
+  return <Text>{`counted:${themeMode}`}</Text>
+}
+
 const renderProbe = async (ctx: Ctx) => {
   const view = await render(
     <reatomContext.Provider value={ctx}>
@@ -272,6 +281,21 @@ describe('<ThemeProvider>', () => {
       await pendingMode
     })
     await waitFor(() => expect(getSplashState().themeHydrated).toBe(true))
+  })
+
+  test('does not re-render theme consumers when hydration settles', async () => {
+    const ctx = setupAtoms('light')
+
+    await render(
+      <reatomContext.Provider value={ctx}>
+        <ThemeProvider>
+          <CountingProbe />
+        </ThemeProvider>
+      </reatomContext.Provider>,
+    )
+    await act(async () => {})
+
+    expect(mockRenderCount).toHaveBeenCalledTimes(1)
   })
 
   test('re-runs updateThemeBasedOnMode when the mode changes', async () => {

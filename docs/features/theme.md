@@ -33,7 +33,7 @@
 
 ## ThemeProvider / useTheme
 
-- `ThemeProvider` — `src/shared/ui/theme/ThemeContext/ThemeProvider.tsx`, монтируется в `app/_layout.tsx`.
+- `ThemeProvider` — `src/shared/ui/theme/ThemeContext/ThemeProvider.tsx`, монтируется в `app/_layout.tsx`. Значение контекста мемоизировано по `(currentTheme, isLight, themeMode)`: смена внутреннего `isThemeLoaded` (гидратация настроек темы) перерисовывает провайдер, но не обязана перерисовывать всех потребителей `useTheme` — новый объект значения на каждый рендер провайдера давал лишний каскадный ре-рендер всего дерева после mount.
 - `useTheme` — `src/shared/ui/theme/ThemeContext/useTheme.ts`, возвращает `{ currentTheme, isLight }`.
 - `ThemeContext` (React-контекст) — `src/shared/ui/theme/ThemeContext/themeContext.tsx`; тип значения контекста `ThemeContextValue` — `src/shared/ui/theme/ThemeContext/ThemeContextValue.ts` (тип-only файл).
 - **Правило именования:** в `ThemeContext/` нет двух файлов, отличающихся только регистром имени (`ThemeContext.ts` переименован в `ThemeContextValue.ts`): на case-insensitive ФС (macOS по умолчанию) `./themeContext` резолвится в `themeContext.ts` → case-insensitive матчинг с типом-only `ThemeContext.ts`, ломая tsc (TS1149/TS2305), jest (`Cannot read properties of undefined (reading 'Provider')`) и typed-линт. Новые файлы не должны отличаться от соседей только регистром.

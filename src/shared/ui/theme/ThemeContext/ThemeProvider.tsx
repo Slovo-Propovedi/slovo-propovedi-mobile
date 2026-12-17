@@ -1,7 +1,7 @@
 import { useAction, useAtom, useCtx } from '@reatom/npm-react'
 import * as NavigationBar from 'expo-navigation-bar'
 import { StatusBar } from 'expo-status-bar'
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import { Appearance, Platform, useColorScheme } from 'react-native'
 import { reportError } from '../../../model/error-dialog'
 import { updateCOLORS } from '../colors'
@@ -103,8 +103,15 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
     if (isThemeLoaded) dismissWebSplash()
   }, [currentTheme, isThemeLoaded])
 
+  // Memoized: the hydration state flip re-renders this provider, and a fresh
+  // context object would re-render every `useTheme` consumer for nothing.
+  const themeValue = useMemo(
+    () => ({ currentTheme, isLight, themeMode }),
+    [currentTheme, isLight, themeMode],
+  )
+
   return (
-    <ThemeContext.Provider value={{ currentTheme, isLight, themeMode }}>
+    <ThemeContext.Provider value={themeValue}>
       <StatusBar style='auto' />
       {children}
     </ThemeContext.Provider>
