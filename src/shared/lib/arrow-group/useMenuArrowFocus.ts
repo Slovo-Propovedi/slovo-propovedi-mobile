@@ -12,7 +12,7 @@ import {
   stepArrowGroupNodes,
 } from './arrowGroup.lib'
 
-export const DEFAULT_MENU_ITEM_SELECTOR = '[role="menuitem"]'
+const DEFAULT_MENU_ITEM_SELECTOR = '[role="menuitem"]'
 
 const readQuerySelectorAll = (container: unknown): ((selector: string) => unknown[]) | null => {
   if (typeof container !== 'object' || container === null) return null
@@ -33,7 +33,7 @@ const readQuerySelectorAll = (container: unknown): ((selector: string) => unknow
  * @param selector - CSS selector marking menu items.
  * @returns Ordered menu item nodes.
  */
-export const queryMenuItems = (
+const queryMenuItems = (
   container: unknown,
   selector: string = DEFAULT_MENU_ITEM_SELECTOR,
 ): unknown[] => {

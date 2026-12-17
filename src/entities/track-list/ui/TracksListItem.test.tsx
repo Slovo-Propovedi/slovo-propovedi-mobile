@@ -720,11 +720,13 @@ describe('<TracksListItem>', () => {
       expect(StyleSheet.flatten(getRow().props.style)).toMatchObject({ outlineStyle: 'none' })
     })
 
-    test('keeps the UA outline on an ungated web row', async () => {
+    test('suppresses the UA outline on an ungated web row too (shared focus ring owns it)', async () => {
       jest.replaceProperty(Platform, 'OS', 'web')
       await renderItem()
 
-      expect(StyleSheet.flatten(getRow().props.style)?.outlineStyle).toBeUndefined()
+      // PressableButton draws the shared FocusRing and suppresses the browser
+      // outline on every web control, gated or not.
+      expect(StyleSheet.flatten(getRow().props.style)).toMatchObject({ outlineStyle: 'none' })
     })
   })
 })

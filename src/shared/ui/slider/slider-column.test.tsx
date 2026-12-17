@@ -51,12 +51,12 @@ describe('<SliderColumn/> web tab order', () => {
     jest.restoreAllMocks()
   })
 
-  test('keeps only the first slide in the tab order', async () => {
+  test('keeps the slides out of the tab order — section headers are the tab stops', async () => {
     jest.replaceProperty(Platform, 'OS', 'web')
 
     await renderColumn(0)
 
-    expect(receivedTabIndexes()).toEqual([0, -1])
+    expect(receivedTabIndexes()).toEqual([-1, -1])
   })
 
   test('keeps the slides of later columns out of the tab order', async () => {

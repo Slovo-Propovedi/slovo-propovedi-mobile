@@ -73,11 +73,13 @@ describe('<ListItemBase>', () => {
       expect(StyleSheet.flatten(getRow().props.style)).toMatchObject({ outlineStyle: 'none' })
     })
 
-    test('keeps the UA outline on an ungated row', async () => {
+    test('suppresses the UA outline on an ungated row too (shared focus ring owns it)', async () => {
       jest.replaceProperty(Platform, 'OS', 'web')
       await renderRow()
 
-      expect(StyleSheet.flatten(getRow().props.style)?.outlineStyle).toBeUndefined()
+      // All web controls now draw the shared FocusRing through PressableButton,
+      // so the browser ring is suppressed even when no list gate is attached.
+      expect(StyleSheet.flatten(getRow().props.style)).toMatchObject({ outlineStyle: 'none' })
     })
   })
 })

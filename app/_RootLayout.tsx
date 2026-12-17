@@ -4,33 +4,26 @@ import { useEffect, useMemo } from 'react'
 import { type ColorValue, View } from 'react-native'
 import { SettingsHeaderMenu } from 'pages/settings'
 import { useHardwareBackCascade, useLaunchBarState } from 'widgets/expandable-player'
-import { NetworkBanner, ServerErrorToast } from 'widgets/network-status'
 import { HeaderBackButton } from 'widgets/sub-screen-header-back'
-import { UpdateDialogRoot } from 'widgets/update-status'
-import { ApkSuggestModal } from 'features/apk-suggest'
 import { useOtaAutoApply, useOtaForegroundCheck } from 'features/app-update'
 import { useOfflineRegistrySync } from 'features/offline-sermons'
 import {
   HelpHeaderButton,
   OnboardingHelpRow,
   OnboardingTarget,
-  OnboardingTourOverlay,
   useAutoTours,
 } from 'features/onboarding'
 import { useUpdateNotificationResponse } from 'features/update-notification'
-import { WebUpdateModal } from 'features/web-update'
 import { useFeatureFlagsRefetchOnForeground } from 'entities/feature-flags'
 import { useForegroundPlaybackReconcile, usePlaybackProgressSaver } from 'entities/player'
 import { useFocusModalityRoot, useKeyboardFocusTracking } from 'shared/lib/focus-visibility'
-import { useWebTabCycleRoot } from 'shared/lib/tab-cycle'
 import { subscribeToNetwork } from 'shared/lib/network'
+import { useWebTabCycleRoot } from 'shared/lib/tab-cycle'
 import { checkForUpdateAction } from 'shared/model'
 import { SUB_SCREENS, useColdStartLinkRecovery } from 'shared/routing'
-import { Toast } from 'shared/ui'
-import { GlobalConfirmDialog } from 'shared/ui/confirm-dialog'
-import { GlobalErrorDialog } from 'shared/ui/error-dialog'
 import { useSplashBackdropColor } from 'shared/ui/splash-screen'
 import { useTheme } from 'shared/ui/theme'
+import { RootOverlays } from './_RootOverlays'
 // Module-level: subscribes once for the app lifetime
 subscribeToNetwork()
 
@@ -117,15 +110,7 @@ const RootLayout = () => {
         <Stack.Screen name='+not-found' options={{ headerShown: false }} />
         {subScreens}
       </Stack>
-      <NetworkBanner />
-      <ServerErrorToast />
-      <Toast />
-      <UpdateDialogRoot />
-      <WebUpdateModal />
-      <ApkSuggestModal />
-      <GlobalErrorDialog />
-      <GlobalConfirmDialog />
-      <OnboardingTourOverlay />
+      <RootOverlays />
     </View>
   )
 }
