@@ -1,4 +1,5 @@
 import { act, fireEvent, screen } from '@testing-library/react-native'
+import { createRef, forwardRef, useImperativeHandle } from 'react'
 import { Platform, Text, View, type ViewInstance } from 'react-native'
 import { requestNativeFocus } from '../../lib/tv/requestNativeFocus'
 import { renderWithProviders } from '../../mocks/renderWithProviders'
@@ -11,6 +12,7 @@ jest.mock('../../lib/tv/requestNativeFocus', () => ({
 
 const mockedRequestNativeFocus = requestNativeFocus as jest.Mock
 const CONTENT = 'modal content'
+const GUIDE_MISSING = 'focus guide was not rendered'
 
 const findFocusGuide = () =>
   screen.root?.queryAll(
@@ -77,7 +79,7 @@ describe('<TvModalFocusScope>', () => {
     )
 
     const guide = findFocusGuide()[0]
-    if (!guide) throw new Error('focus guide was not rendered')
+    if (!guide) throw new Error(GUIDE_MISSING)
     expect(guide.props.hasTVPreferredFocus).toBe(false)
 
     await fireEvent(guide, 'layout', { nativeEvent: { layout: { height: 120, width: 300 } } })
@@ -97,7 +99,7 @@ describe('<TvModalFocusScope>', () => {
     )
 
     const guide = findFocusGuide()[0]
-    if (!guide) throw new Error('focus guide was not rendered')
+    if (!guide) throw new Error(GUIDE_MISSING)
     await fireEvent(guide, 'layout', { nativeEvent: { layout: { height: 120, width: 300 } } })
     expect(guide.props.hasTVPreferredFocus).toBe(true)
     expect(mockedRequestNativeFocus).not.toHaveBeenCalled()
@@ -114,6 +116,89 @@ describe('<TvModalFocusScope>', () => {
     expect(mockedRequestNativeFocus).toHaveBeenCalledTimes(1)
     expect(findFocusGuide()[0]?.props.hasTVPreferredFocus).toBe(false)
   })
+
+  test('claims a registering primary synchronously once the scope has laid out', async () => {
+    isTvSpy.mockReturnValue(true)
+    jest.replaceProperty(Platform, 'OS', 'android')
+    const probeRef = createRef<{ register: (node: null | ViewInstance) => void }>()
+
+    await renderWithProviders(
+      <TvModalFocusScope>
+        <Text>{CONTENT}</Text>
+        <RegisterProbe ref={probeRef} />
+      </TvModalFocusScope>,
+    )
+    const guide = findFocusGuide()[0]
+    if (!guide) throw new Error(GUIDE_MISSING)
+    await fireEvent(guide, 'layout', { nativeEvent: { layout: { height: 120, width: 300 } } })
+    const registerPrimary = probeRef.current?.register
+    if (!registerPrimary) throw new Error('register probe was not attached')
+    const primary = { accessibilityLabel: 'late-primary' } as unknown as ViewInstance
+
+    let callsAtRegistration = 0
+    await act(async () => {
+      registerPrimary(primary)
+      // The claim happens inside the ref callback itself — no render/effect tick in between.
+      callsAtRegistration = mockedRequestNativeFocus.mock.calls.length
+    })
+
+    expect(callsAtRegistration).toBe(1)
+    expect(mockedRequestNativeFocus).toHaveBeenCalledWith(primary)
+    expect(mockedRequestNativeFocus).toHaveBeenCalledTimes(1)
+  })
+
+  test('re-claims the primary when the claim key changes without a remount', async () => {
+    isTvSpy.mockReturnValue(true)
+    jest.replaceProperty(Platform, 'OS', 'android')
+    const { rerender } = await renderWithProviders(
+      <TvModalFocusScope claimKey='step-a'>
+        <LatePrimary />
+      </TvModalFocusScope>,
+    )
+
+    const guide = findFocusGuide()[0]
+    if (!guide) throw new Error(GUIDE_MISSING)
+    await fireEvent(guide, 'layout', { nativeEvent: { layout: { height: 120, width: 300 } } })
+    expect(mockedRequestNativeFocus).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      rerender(
+        <TvModalFocusScope claimKey='step-b'>
+          <LatePrimary />
+        </TvModalFocusScope>,
+      )
+    })
+
+    expect(mockedRequestNativeFocus).toHaveBeenCalledTimes(2)
+    expect(mockedRequestNativeFocus.mock.calls[1][0]).toBe(
+      mockedRequestNativeFocus.mock.calls[0][0],
+    )
+  })
+
+  test('does not re-claim on a re-render with the same claim key', async () => {
+    isTvSpy.mockReturnValue(true)
+    jest.replaceProperty(Platform, 'OS', 'android')
+    const { rerender } = await renderWithProviders(
+      <TvModalFocusScope claimKey='step-a'>
+        <LatePrimary />
+      </TvModalFocusScope>,
+    )
+
+    const guide = findFocusGuide()[0]
+    if (!guide) throw new Error(GUIDE_MISSING)
+    await fireEvent(guide, 'layout', { nativeEvent: { layout: { height: 120, width: 300 } } })
+    expect(mockedRequestNativeFocus).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      rerender(
+        <TvModalFocusScope claimKey='step-a'>
+          <LatePrimary />
+        </TvModalFocusScope>,
+      )
+    })
+
+    expect(mockedRequestNativeFocus).toHaveBeenCalledTimes(1)
+  })
 })
 
 const LatePrimary = () => {
@@ -121,3 +206,11 @@ const LatePrimary = () => {
 
   return <View ref={setPrimaryRef} accessibilityLabel='late-primary' />
 }
+
+const RegisterProbe = forwardRef<{ register: (node: null | ViewInstance) => void }>(
+  function RegisterProbeBody(_props, ref) {
+    const register = useTvModalFocusRole<ViewInstance>('primary')
+    useImperativeHandle(ref, () => ({ register }), [register])
+    return null
+  },
+)

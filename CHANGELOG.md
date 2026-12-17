@@ -20,7 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - On Android TV, modal form focus corrections (such as Down from the create-playlist close button to the name field) now apply synchronously without a wrong-focus flash or duplicate request, and the fullscreen sheet-close handoff lands one tick after the restore window instead of a copied 32 ms delay
-- On Android TV, the first onboarding tour card now autofocuses its «Далее» button even when its target rect is measured after the card window opens, and the last card keeps «Готово» focused
+- On Android TV, onboarding tour cards now focus their primary button synchronously when it registers («Далее», and «Готово» on the last card) — including when the target rect is measured after the modal window opens — and advancing re-claims the focus when the button label swaps in place
 - On Android TV, checklist rows in the add-to-playlist modal now toggle with OK on the focused row: the decorative checkbox no longer takes focus, so the first attach (favorites only) and newly created playlist rows behave the same
 - On Android TV, create/edit forms in modals now autofocus the input field; in the inline create-playlist form Down from the close button reaches the name field, Down from the field reaches the primary action, and Up returns to the close button
 - On Android TV, modals now autofocus their primary action by default (or the input in form modals), primary-filled modal buttons draw a contrast focus ring (white in dark, black in light), and the tour viewing-choice list rows draw focus rings

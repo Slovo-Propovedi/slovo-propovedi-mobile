@@ -140,4 +140,28 @@ describe('<TourSpotlight> TV focus', () => {
     expect(guide?.props.trapFocusRight).toBe(true)
     expect(screen.getByRole('button', { name: 'Завершить обзор' })).toBeTruthy()
   })
+
+  test('re-claims the Next then Done primary when the card swaps in place', async () => {
+    const { rerender } = await renderWithProviders(spotlight())
+    await layoutGuide(findFocusGuide())
+    expect(mockedRequestNativeFocus).toHaveBeenCalledTimes(1)
+    expect(nodeText(mockedRequestNativeFocus.mock.calls[0][0])).toContain('Далее')
+
+    await act(async () => {
+      rerender(spotlight({ displayIndex: 1, stepKey: 'step-b' }))
+    })
+    expect(mockedRequestNativeFocus).toHaveBeenCalledTimes(2)
+    expect(nodeText(mockedRequestNativeFocus.mock.calls[1][0])).toContain('Далее')
+
+    await act(async () => {
+      rerender(spotlight({ displayIndex: 2, isLastVisible: true, stepKey: 'step-last' }))
+    })
+    expect(mockedRequestNativeFocus).toHaveBeenCalledTimes(3)
+    expect(nodeText(mockedRequestNativeFocus.mock.calls[2][0])).toContain('Готово')
+    expect(
+      mockedRequestNativeFocus.mock.calls.every(
+        call => call[0] === mockedRequestNativeFocus.mock.calls[0][0],
+      ),
+    ).toBe(true)
+  })
 })

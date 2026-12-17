@@ -16,16 +16,12 @@ import { TourTooltip } from './TourTooltip'
 const MODAL_TEST_ID = 'onboarding-tour-modal'
 const TAP_MODAL_TEST_ID = 'onboarding-tap-modal'
 
-// The blocking tour window: a modal dim with one or more holes and the step card next
-// to the first hole (centered when there is none). A RN Modal always blocks the app
-// beneath — the requested behavior for target and area steps alike: the tour, not
-// the app, owns the touch while a step is shown.
-//
-// When `tapRect` is set the same Modal window shows the blinking tap hint instead of
-// the dim and card. Reusing one Modal (rather than swapping to a second one) keeps the
-// native window presented across a card → hint handoff: dismissing one Modal and
-// presenting another in the same commit drops the new presentation on iOS, which made
-// every blink that followed a card invisible.
+// The blocking tour window: a modal dim with holes and the step card next to the
+// first hole (centered when there is none) — a RN Modal owns the app's touch while
+// a step is shown. With `tapRect` the same Modal window shows the blinking tap hint
+// instead of the dim and card: reusing one Modal keeps the native window presented
+// across a card → hint handoff (swapping Modals in one commit drops the new window
+// on iOS, hiding every blink that followed a card).
 export const TourSpotlight = ({
   anchorRect,
   displayIndex,
@@ -95,7 +91,11 @@ export const TourSpotlight = ({
           <TapIndicator rect={tapRect} />
         </View>
       ) : (
-        <TvModalFocusScope style={styles.container} initialFocusRef={primaryActionRef}>
+        <TvModalFocusScope
+          style={styles.container}
+          initialFocusRef={primaryActionRef}
+          claimKey={`${stepKey}:${isLastVisible ? 'done' : 'next'}`}
+        >
           <View style={styles.container}>
             <TourDim width={width} holes={holes} height={height} />
             {highlightAreas
