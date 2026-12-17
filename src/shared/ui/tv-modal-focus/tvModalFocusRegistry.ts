@@ -8,7 +8,12 @@ export interface RoleEntry {
   node: ViewInstance
 }
 
-export const EMPTY_STATE: RegistryState = { dismiss: [], input: [], primary: [] }
+export const EMPTY_STATE: RegistryState = {
+  dismiss: [],
+  input: [],
+  inputHost: [],
+  primary: [],
+}
 
 /**
  * Inserts, replaces or removes one registered control entry.

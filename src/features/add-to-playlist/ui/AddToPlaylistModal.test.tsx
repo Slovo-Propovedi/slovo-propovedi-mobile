@@ -1,7 +1,7 @@
 import { type Atom, createCtx } from '@reatom/framework'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native'
 import { type ReactElement } from 'react'
-import { Platform, View } from 'react-native'
+import { findNodeHandle, Platform, View } from 'react-native'
 import { type LocalPlaylistData, type PlaylistData } from 'entities/playlist'
 import { type SermonData } from 'entities/sermon'
 import { requestNativeFocus } from 'shared/lib/tv/requestNativeFocus'
@@ -16,11 +16,24 @@ jest.mock('shared/lib/tv/requestNativeFocus', () => ({
   requestNativeFocus: jest.fn(),
 }))
 
-jest.mock('react-native/Libraries/ReactNative/RendererProxy', () => ({
-  ...jest.requireActual('react-native/Libraries/ReactNative/RendererProxy'),
-  findNodeHandle: (node: unknown) =>
-    node === null || node === undefined ? null : ((node as { id?: number }).id ?? 77),
-}))
+jest.mock('react-native/Libraries/ReactNative/RendererProxy', () => {
+  const ids = new WeakMap<object, number>()
+  let nextId = 700
+  return {
+    ...jest.requireActual('react-native/Libraries/ReactNative/RendererProxy'),
+    findNodeHandle: (node: unknown) => {
+      if (typeof node === 'number') return node
+      if (typeof node !== 'object' || node === null) return null
+      let id = ids.get(node)
+      if (id === undefined) {
+        id = nextId
+        nextId += 1
+        ids.set(node, id)
+      }
+      return id
+    },
+  }
+})
 
 jest.mock('react-native/Libraries/Components/TV/useTVEventHandler', () => ({
   __esModule: true,
@@ -74,6 +87,7 @@ const RETURN_LABEL = 'Вернуться к списку плейлистов'
 const MODAL_TITLE = 'Добавить в плейлист'
 const CREATE_LABEL = 'Создать'
 const NEW_PLAYLIST_TITLE = 'Проповеди на неделю'
+const INPUT_HOST_MISSING = 'the input host was not rendered'
 
 const SERMON: SermonData = {
   artist: 'Pastor',
@@ -680,6 +694,15 @@ describe('<AddToPlaylistModal> TV checkbox rows', () => {
   })
 })
 
+const findInputHost = () =>
+  screen.root?.queryAll(node => node.props.focusable === true && node.props.accessible === false)[0]
+
+const focusElement = async (node: Parameters<typeof fireEvent>[0]) => {
+  await act(async () => {
+    fireEvent(node, 'focus')
+  })
+}
+
 describe('<AddToPlaylistModal> TV create-form focus chain', () => {
   let restoreIsTV: ReturnType<typeof jest.spyOn>
   let restorePlatform: ReturnType<typeof jest.replaceProperty>
@@ -721,189 +744,71 @@ describe('<AddToPlaylistModal> TV create-form focus chain', () => {
     )
   })
 
-  test('routes Down from the close button onto the name input', async () => {
+  test('focuses the name input when its focusable host receives focus', async () => {
     const ctx = createCtx()
     seedFavoritesOnly(ctx)
 
     await openTvForm(ctx)
-
-    const closeButton = screen.getByRole('button', { name: RETURN_LABEL })
-    expect(closeButton).toHaveProp('nextFocusDown', expect.any(Number))
-  })
-
-  test('does not request focus when native Down already landed on the name input', async () => {
-    const ctx = createCtx()
-    seedFavoritesOnly(ctx)
-
-    await openTvForm(ctx)
-    const closeButton = screen.getByRole('button', { name: RETURN_LABEL })
-    const input = screen.getByLabelText(NAME_LABEL)
-    await act(async () => {
-      fireEvent(closeButton, 'focus')
-    })
-    await act(async () => {
-      fireEvent(closeButton, 'blur')
-    })
-    await act(async () => {
-      fireEvent(input, 'focus')
-    })
+    const host = findInputHost()
+    if (!host) throw new Error(INPUT_HOST_MISSING)
     mockedRequestNativeFocus.mockClear()
 
-    await fireTVEvent({ eventKeyAction: 1, eventType: 'down' })
-
-    expect(mockedRequestNativeFocus).not.toHaveBeenCalled()
-  })
-
-  test('corrects Down synchronously onto the name input when native skips it', async () => {
-    const ctx = createCtx()
-    seedFavoritesOnly(ctx)
-
-    await openTvForm(ctx)
-    const closeButton = screen.getByRole('button', { name: RETURN_LABEL })
-    await act(async () => {
-      fireEvent(closeButton, 'focus')
-    })
-    await act(async () => {
-      fireEvent(closeButton, 'blur')
-    })
-    mockedRequestNativeFocus.mockClear()
-
-    await fireTVEvent({ eventKeyAction: 1, eventType: 'down' })
+    await focusElement(host)
 
     expect(mockedRequestNativeFocus).toHaveBeenCalledTimes(1)
     expect(mockedRequestNativeFocus.mock.calls[0][0]?.props?.accessibilityLabel).toBe(NAME_LABEL)
   })
 
-  test('does not request focus when native Up already landed on the name input', async () => {
+  test('points Down from the close button and Up from the footer at the input host', async () => {
     const ctx = createCtx()
     seedFavoritesOnly(ctx)
 
     await openTvForm(ctx)
-    const cancelButton = screen.getByRole('button', { name: CANCEL_LABEL })
-    const input = screen.getByLabelText(NAME_LABEL)
-    await act(async () => {
-      fireEvent(cancelButton, 'focus')
-    })
-    await act(async () => {
-      fireEvent(cancelButton, 'blur')
-    })
-    await act(async () => {
-      fireEvent(input, 'focus')
-    })
-    mockedRequestNativeFocus.mockClear()
-
-    await fireTVEvent({ eventKeyAction: 1, eventType: 'up' })
-
-    expect(mockedRequestNativeFocus).not.toHaveBeenCalled()
-  })
-
-  test('corrects Up from Cancel synchronously onto the name input when native skips it', async () => {
-    const ctx = createCtx()
-    seedFavoritesOnly(ctx)
-
-    await openTvForm(ctx)
-    const cancelButton = screen.getByRole('button', { name: CANCEL_LABEL })
+    const inputTag = findNodeHandle(mockedRequestNativeFocus.mock.calls.at(-1)?.[0])
     const closeButton = screen.getByRole('button', { name: RETURN_LABEL })
-    await act(async () => {
-      fireEvent(cancelButton, 'focus')
-    })
-    await act(async () => {
-      fireEvent(cancelButton, 'blur')
-    })
-    // Android touch-mode focus search skips ReactEditText and lands on the X.
-    await act(async () => {
-      fireEvent(closeButton, 'focus')
-    })
-    mockedRequestNativeFocus.mockClear()
-
-    await fireTVEvent({ eventKeyAction: 1, eventType: 'up' })
-
-    expect(mockedRequestNativeFocus).toHaveBeenCalledTimes(1)
-    expect(mockedRequestNativeFocus.mock.calls[0][0]?.props?.accessibilityLabel).toBe(NAME_LABEL)
-  })
-
-  test('keeps the name input focused through the release of a held Up correction', async () => {
-    const ctx = createCtx()
-    seedFavoritesOnly(ctx)
-
-    await openTvForm(ctx)
     const cancelButton = screen.getByRole('button', { name: CANCEL_LABEL })
-    const closeButton = screen.getByRole('button', { name: RETURN_LABEL })
-    const input = screen.getByLabelText(NAME_LABEL)
-    await act(async () => {
-      fireEvent(cancelButton, 'focus')
-    })
-    await act(async () => {
-      fireEvent(cancelButton, 'blur')
-    })
-    await act(async () => {
-      fireEvent(closeButton, 'focus')
-    })
-    mockedRequestNativeFocus.mockClear()
-
-    await fireTVEvent({ eventKeyAction: 0, eventType: 'longUp' })
-    expect(mockedRequestNativeFocus).toHaveBeenCalledTimes(1)
-    expect(mockedRequestNativeFocus.mock.calls[0][0]?.props?.accessibilityLabel).toBe(NAME_LABEL)
-
-    await act(async () => {
-      fireEvent(input, 'focus')
-    })
-    mockedRequestNativeFocus.mockClear()
-
-    await fireTVEvent({ eventKeyAction: 1, eventType: 'longUp' })
-    await act(async () => {
-      await new Promise(resolve => setTimeout(resolve, 20))
-    })
-
-    expect(mockedRequestNativeFocus).not.toHaveBeenCalled()
-  })
-
-  test('corrects Up from Create synchronously onto the name input when native skips it', async () => {
-    const ctx = createCtx()
-    seedFavoritesOnly(ctx)
-
-    await openTvForm(ctx)
-    await changeTitle(NEW_PLAYLIST_TITLE)
     const createButton = screen.getByRole('button', { name: CREATE_LABEL })
-    const closeButton = screen.getByRole('button', { name: RETURN_LABEL })
-    await act(async () => {
-      fireEvent(createButton, 'focus')
-    })
-    await act(async () => {
-      fireEvent(createButton, 'blur')
-    })
-    await act(async () => {
-      fireEvent(closeButton, 'focus')
-    })
-    mockedRequestNativeFocus.mockClear()
+    const hostTag = closeButton.props.nextFocusDown
 
-    await fireTVEvent({ eventKeyAction: 1, eventType: 'up' })
-
-    expect(mockedRequestNativeFocus).toHaveBeenCalledTimes(1)
-    expect(mockedRequestNativeFocus.mock.calls[0][0]?.props?.accessibilityLabel).toBe(NAME_LABEL)
+    expect(typeof hostTag).toBe('number')
+    expect(hostTag).not.toBe(inputTag)
+    expect(findInputHost()).toBeTruthy()
+    expect(cancelButton.props.nextFocusUp).toBe(hostTag)
+    expect(createButton.props.nextFocusUp).toBe(hostTag)
   })
 
-  test('does not bounce from the name input to the primary action on a landing key-up', async () => {
+  test('lands Down from the close button on the focused input through its host', async () => {
     const ctx = createCtx()
     seedFavoritesOnly(ctx)
 
     await openTvForm(ctx)
     const closeButton = screen.getByRole('button', { name: RETURN_LABEL })
-    const input = screen.getByLabelText(NAME_LABEL)
-    await act(async () => {
-      fireEvent(closeButton, 'focus')
-    })
-    await act(async () => {
-      fireEvent(closeButton, 'blur')
-    })
-    await act(async () => {
-      fireEvent(input, 'focus')
-    })
+    const host = findInputHost()
+    if (!host) throw new Error(INPUT_HOST_MISSING)
+    expect(typeof closeButton.props.nextFocusDown).toBe('number')
+    mockedRequestNativeFocus.mockClear()
+
+    await focusElement(host)
+
+    expect(mockedRequestNativeFocus).toHaveBeenCalledTimes(1)
+    expect(mockedRequestNativeFocus.mock.calls[0][0]?.props?.accessibilityLabel).toBe(NAME_LABEL)
+  })
+
+  test('points the input host Down at the primary create action', async () => {
+    const ctx = createCtx()
+    seedFavoritesOnly(ctx)
+
+    await openTvForm(ctx)
+    const host = findInputHost()
+    if (!host) throw new Error(INPUT_HOST_MISSING)
+    await focusElement(screen.getByLabelText(NAME_LABEL))
     mockedRequestNativeFocus.mockClear()
 
     await fireTVEvent({ eventKeyAction: 1, eventType: 'down' })
 
-    expect(mockedRequestNativeFocus).not.toHaveBeenCalled()
+    const primaryNode = mockedRequestNativeFocus.mock.calls[0]?.[0]
+    expect(typeof host.props.nextFocusDown).toBe('number')
+    expect(host.props.nextFocusDown).toBe(findNodeHandle(primaryNode))
   })
 
   test('routes Down from the name input onto the primary create action', async () => {
@@ -912,9 +817,7 @@ describe('<AddToPlaylistModal> TV create-form focus chain', () => {
 
     await openTvForm(ctx)
     const input = screen.getByLabelText(NAME_LABEL)
-    await act(async () => {
-      fireEvent(input, 'focus')
-    })
+    await focusElement(input)
     mockedRequestNativeFocus.mockClear()
 
     await fireTVEvent({ eventKeyAction: 1, eventType: 'down' })
@@ -930,14 +833,28 @@ describe('<AddToPlaylistModal> TV create-form focus chain', () => {
     seedFavoritesOnly(ctx)
 
     await openTvForm(ctx)
-    await act(async () => {
-      fireEvent(screen.getByLabelText(NAME_LABEL), 'focus')
-    })
+    await focusElement(screen.getByLabelText(NAME_LABEL))
     mockedRequestNativeFocus.mockClear()
 
     await fireTVEvent({ eventKeyAction: 1, eventType: 'up' })
 
     expect(mockedRequestNativeFocus).toHaveBeenCalledTimes(1)
     expect(mockedRequestNativeFocus.mock.calls[0][0]?.props?.accessibilityLabel).toBe(RETURN_LABEL)
+  })
+
+  test('suppresses the landing key-up bounce off the input after the host focused it', async () => {
+    const ctx = createCtx()
+    seedFavoritesOnly(ctx)
+
+    await openTvForm(ctx)
+    const host = findInputHost()
+    if (!host) throw new Error(INPUT_HOST_MISSING)
+    await focusElement(host)
+    await focusElement(screen.getByLabelText(NAME_LABEL))
+    mockedRequestNativeFocus.mockClear()
+
+    await fireTVEvent({ eventKeyAction: 1, eventType: 'down' })
+
+    expect(mockedRequestNativeFocus).not.toHaveBeenCalled()
   })
 })

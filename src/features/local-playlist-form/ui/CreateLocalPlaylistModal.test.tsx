@@ -1,10 +1,29 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
-import { Platform } from 'react-native'
+import { findNodeHandle, Platform } from 'react-native'
 import { requestNativeFocus } from 'shared/lib/tv/requestNativeFocus'
 import { renderWithProviders } from 'shared/mocks'
 import { CreateLocalPlaylistModal } from './CreateLocalPlaylistModal'
 
 jest.mock('shared/lib/tv/requestNativeFocus', () => ({ requestNativeFocus: jest.fn() }))
+
+jest.mock('react-native/Libraries/ReactNative/RendererProxy', () => {
+  const ids = new WeakMap<object, number>()
+  let nextId = 800
+  return {
+    ...jest.requireActual('react-native/Libraries/ReactNative/RendererProxy'),
+    findNodeHandle: (node: unknown) => {
+      if (typeof node === 'number') return node
+      if (typeof node !== 'object' || node === null) return null
+      let id = ids.get(node)
+      if (id === undefined) {
+        id = nextId
+        nextId += 1
+        ids.set(node, id)
+      }
+      return id
+    },
+  }
+})
 
 jest.mock('react-native/Libraries/Components/TV/useTVEventHandler', () => ({
   __esModule: true,
@@ -147,6 +166,15 @@ describe('<CreateLocalPlaylistModal>', () => {
   })
 })
 
+const findInputHost = () =>
+  screen.root?.queryAll(node => node.props.focusable === true && node.props.accessible === false)[0]
+
+const focusElement = async (node: Parameters<typeof fireEvent>[0]) => {
+  await act(async () => {
+    fireEvent(node, 'focus')
+  })
+}
+
 describe('<CreateLocalPlaylistModal> TV focus scope', () => {
   let restoreIsTV: ReturnType<typeof jest.spyOn>
   let restorePlatform: ReturnType<typeof jest.replaceProperty>
@@ -162,9 +190,8 @@ describe('<CreateLocalPlaylistModal> TV focus scope', () => {
     restorePlatform.restore()
   })
 
-  test('autofocuses the playlist name input on TV', async () => {
+  const openDialog = async () => {
     await renderWithProviders(<CreateLocalPlaylistModal visible onClose={jest.fn()} />)
-
     const guide = screen.root?.queryAll(
       node =>
         node.props.trapFocusUp === true &&
@@ -173,41 +200,51 @@ describe('<CreateLocalPlaylistModal> TV focus scope', () => {
         node.props.trapFocusRight === true,
     )[0]
     if (!guide) throw new Error('the focus guide was not rendered')
-
     await act(async () => {
       fireEvent(guide, 'layout', { nativeEvent: { layout: { height: 200, width: 320 } } })
     })
+  }
+
+  test('autofocuses the playlist name input on TV', async () => {
+    await openDialog()
 
     expect(mockedRequestNativeFocus).toHaveBeenCalledTimes(1)
     expect(mockedRequestNativeFocus.mock.calls[0][0]?.props?.accessibilityLabel).toBe(NAME_LABEL)
   })
 
-  test('corrects Up from Create synchronously onto the name input when native skips it', async () => {
-    await renderWithProviders(<CreateLocalPlaylistModal visible onClose={jest.fn()} />)
-    const guide = screen.root?.queryAll(
-      node =>
-        node.props.trapFocusUp === true &&
-        node.props.trapFocusDown === true &&
-        node.props.trapFocusLeft === true &&
-        node.props.trapFocusRight === true,
-    )[0]
-    if (!guide) throw new Error('the focus guide was not rendered')
-    await act(async () => {
-      fireEvent(guide, 'layout', { nativeEvent: { layout: { height: 200, width: 320 } } })
-    })
-    await changeTitle(PLAYLIST_TITLE)
-    const createButton = getSubmitButton()
-    await act(async () => {
-      fireEvent(createButton, 'focus')
-    })
-    await act(async () => {
-      fireEvent(createButton, 'blur')
-    })
+  test('points Up from Create at the focusable input host', async () => {
+    await openDialog()
+    const inputTag = findNodeHandle(mockedRequestNativeFocus.mock.calls.at(-1)?.[0])
+    const hostTag = getSubmitButton().props.nextFocusUp
+
+    expect(typeof hostTag).toBe('number')
+    expect(hostTag).not.toBe(inputTag)
+    expect(findInputHost()).toBeTruthy()
+  })
+
+  test('focuses the name input when its focusable host receives focus', async () => {
+    await openDialog()
+    const host = findInputHost()
+    if (!host) throw new Error('the input host was not rendered')
     mockedRequestNativeFocus.mockClear()
 
-    await fireTVEvent({ eventKeyAction: 1, eventType: 'up' })
+    await focusElement(host)
 
     expect(mockedRequestNativeFocus).toHaveBeenCalledTimes(1)
     expect(mockedRequestNativeFocus.mock.calls[0][0]?.props?.accessibilityLabel).toBe(NAME_LABEL)
+  })
+
+  test('points the input host Down at the primary create action', async () => {
+    await openDialog()
+    const host = findInputHost()
+    if (!host) throw new Error('the input host was not rendered')
+    await focusElement(screen.getByLabelText(NAME_LABEL))
+    mockedRequestNativeFocus.mockClear()
+
+    await fireTVEvent({ eventKeyAction: 1, eventType: 'down' })
+
+    const primaryNode = mockedRequestNativeFocus.mock.calls[0]?.[0]
+    expect(typeof host.props.nextFocusDown).toBe('number')
+    expect(host.props.nextFocusDown).toBe(findNodeHandle(primaryNode))
   })
 })

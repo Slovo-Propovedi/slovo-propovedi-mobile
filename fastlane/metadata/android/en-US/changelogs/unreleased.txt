@@ -1,4 +1,4 @@
 TV:ring/trap/hint;menu/tab/pill/header;hero/top;search mic←;trims;rings
 TV:player/sheet/modal/queue/ctrl/Back/close/slider;rows fit+ring;header;info scroll/focus;menu↓list;↑/enter→last;memory;MENU;Up→menu
-Web/TV:focus crash;kbd/D-pad rings;OTA:bg;prim w/b;check OK;form:X→field/Create;tour:focus/Done/Back;picker ring
-TV OK:1 click;X→field 0ms/no flash;handoff 17ms;tour:sync;Далее→Готово
+Web/TV:focus crash;kbd/D-pad rings;OTA:bg;prim w/b;check OK;tour:focus/Done/Back;picker ring
+TV OK:1 click;form:X↓/↑→host→field;handoff 17ms;tour:sync;Далее→Готово

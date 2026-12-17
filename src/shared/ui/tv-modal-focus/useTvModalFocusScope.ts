@@ -18,11 +18,10 @@ import { EMPTY_STATE, firstNode, type RegistryState, upsertEntry } from './tvMod
 
 /**
  * Registry and focus-claim state machine of one TV modal focus scope: tracks the
- * registered input/primary/dismiss nodes, claims the resolved target after the
- * first non-empty layout or synchronously inside a late registration, and
- * re-claims when the target identity `claimKey` changes in place (same node,
- * new card/label). The guide fallback claim `scopeClaim` is used only while an
- * explicit target (or input/primary) is still missing.
+ * registered input/input-host/primary/dismiss nodes, claims the resolved target
+ * after the first non-empty layout or inside a late registration, and re-claims
+ * when `claimKey` changes in place; the guide fallback claim `scopeClaim` is
+ * used only while an explicit target (or input/primary) is still missing.
  * @param options - Scope inputs.
  * @param options.claimKey - Identity of the resolved target; changing it re-arms the claim.
  * @param options.initialFocusRef - Explicit target, taking priority over roles.
@@ -87,13 +86,14 @@ export const useTvModalFocusScope = ({
     [claimTarget, resolveTarget],
   )
 
+  const inputHostNode = firstNode(registryState.inputHost)
   const inputNode = firstNode(registryState.input)
   const primaryNode = firstNode(registryState.primary)
   const dismissNode = firstNode(registryState.dismiss)
 
   const nodes = useMemo<TvModalFocusNodes>(
-    () => ({ dismissNode, inputNode, primaryNode }),
-    [dismissNode, inputNode, primaryNode],
+    () => ({ dismissNode, inputHostNode, inputNode, primaryNode }),
+    [dismissNode, inputHostNode, inputNode, primaryNode],
   )
 
   const claimFocus = useCallback(() => {

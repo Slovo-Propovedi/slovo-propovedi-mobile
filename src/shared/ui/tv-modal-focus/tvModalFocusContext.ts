@@ -4,6 +4,7 @@ import { isDpadNavigationPlatform } from '../../lib/tv/isDpadNavigationPlatform'
 
 export interface TvModalFocusNodes {
   dismissNode: null | ViewInstance
+  inputHostNode: null | ViewInstance
   inputNode: null | ViewInstance
   primaryNode: null | ViewInstance
 }
@@ -16,14 +17,18 @@ export type TvModalFocusRegister = (
 
 /**
  * In-modal focus roles used to resolve the initial focus target by priority:
- * the form input first, then the primary action, then (for dialogs without a
- * dismiss header) the dismiss action. The scope resolves them as
+ * the form input first, then the primary action, then the dismiss action.
+ * `inputHost` is the focusable wrapper around the form input that sibling
+ * controls target with `nextFocus*` (native focus search cannot land on the
+ * native text field), while `input` stays the text field itself for autofocus
+ * and arrow exits. The scope resolves targets as
  * explicit ref > first input > first primary > first focusable child.
  */
-export type TvModalFocusRole = 'dismiss' | 'input' | 'primary'
+export type TvModalFocusRole = 'dismiss' | 'input' | 'inputHost' | 'primary'
 
 const EMPTY_NODES: TvModalFocusNodes = {
   dismissNode: null,
+  inputHostNode: null,
   inputNode: null,
   primaryNode: null,
 }
@@ -33,21 +38,14 @@ const EMPTY_NODES: TvModalFocusNodes = {
 // change as controls mount/unmount (consumers that route to them re-render).
 export const TvModalFocusRegisterContext = createContext<null | TvModalFocusRegister>(null)
 export const TvModalFocusNodesContext = createContext<TvModalFocusNodes>(EMPTY_NODES)
-// Synchronous in-modal focus markers so key-up corrections can tell whether
-// native routing already landed on the input and ignore the landing key's
-// release (no duplicate request and no bounce off the input).
+// Synchronous in-modal focus markers so the landing key-up after the input host
+// focused the field is ignored (no bounce from the field onto a sibling).
 export interface TvModalFocusInputState {
-  clearInputRoutes: () => void
-  hasActiveInputRoute: () => boolean
-  isInputFocused: () => boolean
-  isInputRouteActive: (direction: TvModalInputRouteDirection) => boolean
   isKeyUpIgnored: () => boolean
   setInputFocused: (focused: boolean) => void
-  setInputRouteActive: (direction: TvModalInputRouteDirection, active: boolean) => void
   setKeyUpIgnored: (ignored: boolean) => void
 }
 
-export type TvModalInputRouteDirection = 'down' | 'up'
 export const TvModalFocusInputFocusedContext = createContext<null | TvModalFocusInputState>(null)
 
 export const useTvModalFocusInputState = (): null | TvModalFocusInputState =>
@@ -91,6 +89,7 @@ export const useTvModalFocusRole = <T extends ViewInstance>(
 export const useTvModalFocusNode = (role: TvModalFocusRole): null | ViewInstance => {
   const nodes = useContext(TvModalFocusNodesContext)
   if (role === 'input') return nodes.inputNode
+  if (role === 'inputHost') return nodes.inputHostNode
   if (role === 'primary') return nodes.primaryNode
   return nodes.dismissNode
 }

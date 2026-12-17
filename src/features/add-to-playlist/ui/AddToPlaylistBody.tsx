@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons'
 import { type ReactElement, type ReactNode, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { useTvModalFocusRole, useTvModalFocusTag, useTvModalInputRoute } from 'shared/ui'
+import { useTvModalFocusRole, useTvModalFocusTag } from 'shared/ui'
 import { IconButton } from 'shared/ui/icon-button'
 import { FONT_SIZES, INDENTS, useTheme } from 'shared/ui/theme'
 import { CreatePlaylistInlineForm } from './CreatePlaylistInlineForm'
@@ -34,8 +34,7 @@ export const AddToPlaylistBody = ({
   const [isCreating, setIsCreating] = useState(false)
   const setCreateRef = useTvModalFocusRole('primary')
   const setCloseRef = useTvModalFocusRole('dismiss')
-  const inputTag = useTvModalFocusTag('input')
-  const dismissInputRoute = useTvModalInputRoute('down')
+  const inputHostTag = useTvModalFocusTag('inputHost')
 
   const createButton = (
     <IconButton
@@ -48,8 +47,7 @@ export const AddToPlaylistBody = ({
   const closeButton = (
     <IconButton
       ref={setCloseRef}
-      {...dismissInputRoute}
-      nextFocusDown={inputTag}
+      nextFocusDown={inputHostTag}
       accessibilityLabel={RETURN_LABEL}
       onPress={() => setIsCreating(false)}
       Icon={<Ionicons name='close' size={ICON_SIZE} color={currentTheme.text} />}

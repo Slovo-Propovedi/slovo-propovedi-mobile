@@ -1,9 +1,47 @@
-import { fireEvent } from '@testing-library/react-native'
+import { act, fireEvent, screen } from '@testing-library/react-native'
+import { Platform } from 'react-native'
+import { requestNativeFocus } from '../../lib/tv/requestNativeFocus'
 import { renderWithProviders } from '../../mocks'
+import { FOCUS_RING_TEST_ID } from '../focus-ring/FocusRing'
 import { COLORS } from '../theme/colors'
+import { TvModalFocusScope } from '../tv-modal-focus/TvModalFocusScope'
 import { FormField } from './FormField'
 import { FormFieldScrollProvider } from './formFieldScrollContext'
 import { FormSubmitContext } from './formSubmitContext'
+
+jest.mock('../../lib/tv/requestNativeFocus', () => ({ requestNativeFocus: jest.fn() }))
+
+jest.mock('react-native/Libraries/Components/TV/useTVEventHandler', () => ({
+  __esModule: true,
+  default: jest.fn(),
+}))
+
+const mockUseTVEventHandler = (
+  jest.requireMock('react-native/Libraries/Components/TV/useTVEventHandler') as {
+    default: jest.Mock<void, [(event: { eventKeyAction?: number; eventType: string }) => void]>
+  }
+).default
+
+const mockedRequestNativeFocus = requestNativeFocus as jest.Mock
+
+const fireTVEvent = async (event: { eventKeyAction?: number; eventType: string }) => {
+  const handlers = new Set(mockUseTVEventHandler.mock.calls.map(call => call[0]))
+  await act(async () => {
+    for (const handler of handlers) handler(event)
+  })
+}
+
+const findInputHost = () =>
+  screen.root?.queryAll(node => node.props.focusable === true && node.props.accessible === false)[0]
+
+const focusHost = async () => {
+  const host = findInputHost()
+  if (!host) throw new Error('the input host was not rendered')
+  await act(async () => {
+    fireEvent(host, 'focus')
+  })
+  return host
+}
 
 describe('<FormField>', () => {
   test('renders a required marker after the label', async () => {
@@ -95,5 +133,55 @@ describe('<FormField>', () => {
     fireEvent(getByLabelText('Описание'), 'submitEditing')
 
     expect(onSubmit).not.toHaveBeenCalled()
+  })
+})
+
+describe('<FormField> TV modal input host', () => {
+  let restoreIsTV: ReturnType<typeof jest.spyOn>
+  let restorePlatform: ReturnType<typeof jest.replaceProperty>
+
+  beforeEach(() => {
+    jest.clearAllMocks()
+    restoreIsTV = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true)
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+  })
+
+  afterEach(() => {
+    restoreIsTV.mockRestore()
+    restorePlatform.restore()
+  })
+
+  const renderModalField = () =>
+    renderWithProviders(
+      <TvModalFocusScope>
+        <FormField value='' label='Название' onChangeText={jest.fn()} />
+      </TvModalFocusScope>,
+    )
+
+  test('wraps the input in a focusable host and draws the ring while it is focused', async () => {
+    await renderModalField()
+
+    await focusHost()
+
+    expect(mockedRequestNativeFocus).toHaveBeenCalledTimes(1)
+    expect(mockedRequestNativeFocus.mock.calls[0][0]?.props?.accessibilityLabel).toBe('Название')
+    expect(screen.getByTestId(FOCUS_RING_TEST_ID)).toBeTruthy()
+  })
+
+  test('enters the input editing state on OK while the host holds focus', async () => {
+    await renderModalField()
+    await focusHost()
+    mockedRequestNativeFocus.mockClear()
+
+    await fireTVEvent({ eventKeyAction: 1, eventType: 'select' })
+
+    expect(mockedRequestNativeFocus).toHaveBeenCalledTimes(1)
+    expect(mockedRequestNativeFocus.mock.calls[0][0]?.props?.accessibilityLabel).toBe('Название')
+  })
+
+  test('does not wrap the input outside a modal', async () => {
+    await renderWithProviders(<FormField value='' label='Название' onChangeText={jest.fn()} />)
+
+    expect(findInputHost()).toBeUndefined()
   })
 })

@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { Text, TextInput, type TextInputInstance, type TextInputProps, View } from 'react-native'
+import { isDpadNavigationPlatform } from '../../lib/tv/isDpadNavigationPlatform'
 import { COLORS } from '../theme/colors'
 import { useTheme } from '../theme/ThemeContext/useTheme'
 import { useTvModalFocusInputState } from '../tv-modal-focus/tvModalFocusContext'
+import { FormFieldInputHost } from './FormFieldInputHost'
 import { useFormFieldScroll } from './formFieldScrollContext'
 import { formStyles } from './formStyles'
 import { useFormSubmit } from './formSubmitContext'
@@ -70,48 +72,55 @@ export const FormField = ({
       ? { borderColor: currentTheme.primary, borderWidth: 2 }
       : { borderColor: currentTheme.textMuted, borderWidth: 1 }
 
+  const showInputHost = isDpadNavigationPlatform() && inputFocusState !== null
+
+  const fieldInput = (
+    <TextInput
+      value={value}
+      ref={setInputRef}
+      multiline={multiline}
+      maxLength={maxLength}
+      placeholder={placeholder}
+      accessibilityLabel={label}
+      autoComplete={autoComplete}
+      keyboardType={keyboardType}
+      onChangeText={onChangeText}
+      secureTextEntry={secureTextEntry}
+      textContentType={textContentType}
+      placeholderTextColor={currentTheme.placeholder}
+      returnKeyType={canSubmitOnEnter ? 'done' : undefined}
+      onSubmitEditing={canSubmitOnEnter ? submitHandler : undefined}
+      onBlur={() => {
+        if (inputFocusState !== null) inputFocusState.setInputFocused(false)
+        setIsFocused(false)
+        onBlur?.()
+      }}
+      style={[
+        formStyles.input,
+        multiline && formStyles.inputMultiline,
+        { color: currentTheme.text },
+        borderStyle,
+      ]}
+      onFocus={event => {
+        if (inputFocusState !== null) inputFocusState.setInputFocused(true)
+        setIsFocused(true)
+        scrollFieldIntoView?.(event)
+        onFocus?.()
+      }}
+    />
+  )
+
   return (
     <View style={formStyles.field}>
       <Text style={[formStyles.fieldLabel, { color: invalid ? COLORS.error : currentTheme.text }]}>
         {label}
         {required ? <RequiredAsterisk /> : null}
       </Text>
-      <TextInput
-        value={value}
-        ref={setInputRef}
-        multiline={multiline}
-        maxLength={maxLength}
-        placeholder={placeholder}
-        accessibilityLabel={label}
-        autoComplete={autoComplete}
-        keyboardType={keyboardType}
-        onChangeText={onChangeText}
-        secureTextEntry={secureTextEntry}
-        textContentType={textContentType}
-        placeholderTextColor={currentTheme.placeholder}
-        returnKeyType={canSubmitOnEnter ? 'done' : undefined}
-        onSubmitEditing={canSubmitOnEnter ? submitHandler : undefined}
-        onBlur={() => {
-          if (inputFocusState !== null) inputFocusState.setInputFocused(false)
-          setIsFocused(false)
-          onBlur?.()
-        }}
-        style={[
-          formStyles.input,
-          multiline && formStyles.inputMultiline,
-          { color: currentTheme.text },
-          borderStyle,
-        ]}
-        onFocus={event => {
-          if (inputFocusState !== null) {
-            if (inputFocusState.hasActiveInputRoute()) inputFocusState.setKeyUpIgnored(true)
-            inputFocusState.setInputFocused(true)
-          }
-          setIsFocused(true)
-          scrollFieldIntoView?.(event)
-          onFocus?.()
-        }}
-      />
+      {showInputHost ? (
+        <FormFieldInputHost inputRef={inputRef}>{fieldInput}</FormFieldInputHost>
+      ) : (
+        fieldInput
+      )}
       {hint ? (
         <Text style={[formStyles.hint, { color: currentTheme.textMuted }]}>{hint}</Text>
       ) : null}

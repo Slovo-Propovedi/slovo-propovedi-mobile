@@ -1,5 +1,5 @@
 import { Text, View } from 'react-native'
-import { useTvModalFocusRole, useTvModalFocusTag, useTvModalInputRoute } from 'shared/ui'
+import { useTvModalFocusRole, useTvModalFocusTag } from 'shared/ui'
 import { FormField, FormSubmitContext } from 'shared/ui/form'
 import { PressableButton } from 'shared/ui/pressable-button'
 import { useTheme } from 'shared/ui/theme'
@@ -19,8 +19,7 @@ const SUBMIT_LABEL = 'Создать'
 export const CreateLocalPlaylistForm = ({ onClose }: { onClose: () => void }) => {
   const { currentTheme } = useTheme()
   const setPrimaryRef = useTvModalFocusRole('primary')
-  const inputTag = useTvModalFocusTag('input')
-  const createInputRoute = useTvModalInputRoute('up')
+  const inputHostTag = useTvModalFocusTag('inputHost')
   const { canSubmit, setTitle, submit, submitting, title } = useCreateLocalPlaylistForm(onClose)
 
   return (
@@ -36,9 +35,8 @@ export const CreateLocalPlaylistForm = ({ onClose }: { onClose: () => void }) =>
           />
         </View>
         <PressableButton
-          {...createInputRoute}
           ref={setPrimaryRef}
-          nextFocusUp={inputTag}
+          nextFocusUp={inputHostTag}
           onPress={() => void submit()}
           disabled={!canSubmit || submitting}
           style={[

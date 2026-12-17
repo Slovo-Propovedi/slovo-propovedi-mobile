@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native'
 import { useCreateLocalPlaylist } from 'entities/playlist'
-import { useTvModalFocusRole, useTvModalFocusTag, useTvModalInputRoute } from 'shared/ui'
+import { useTvModalFocusRole, useTvModalFocusTag } from 'shared/ui'
 import { FormField, FormSubmitContext } from 'shared/ui/form'
 import { PressableButton } from 'shared/ui/pressable-button'
 import { FONT_SIZES, INDENTS, useTheme } from 'shared/ui/theme'
@@ -29,8 +29,7 @@ const CREATE_LABEL = 'Создать'
 export const CreatePlaylistInlineForm = ({ onFinished }: { onFinished: () => void }) => {
   const { currentTheme } = useTheme()
   const setPrimaryRef = useTvModalFocusRole('primary')
-  const inputTag = useTvModalFocusTag('input')
-  const footerInputRoute = useTvModalInputRoute('up')
+  const inputHostTag = useTvModalFocusTag('inputHost')
   const { canSubmit, setTitle, submit, submitting, title } = useCreateLocalPlaylist(onFinished)
   const isDisabled = !canSubmit || submitting
 
@@ -46,20 +45,14 @@ export const CreatePlaylistInlineForm = ({ onFinished }: { onFinished: () => voi
           />
         </View>
         <View style={[styles.actions, { borderTopColor: currentTheme.skeleton }]}>
-          <PressableButton
-            {...footerInputRoute}
-            onPress={onFinished}
-            style={styles.button}
-            nextFocusUp={inputTag}
-          >
+          <PressableButton onPress={onFinished} style={styles.button} nextFocusUp={inputHostTag}>
             <Text style={[styles.label, { color: currentTheme.text }]}>{CANCEL_LABEL}</Text>
           </PressableButton>
           <PressableButton
-            {...footerInputRoute}
             ref={setPrimaryRef}
             disabled={isDisabled}
             style={styles.button}
-            nextFocusUp={inputTag}
+            nextFocusUp={inputHostTag}
             onPress={() => void submit()}
           >
             <Text
