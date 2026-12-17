@@ -1,6 +1,8 @@
 import { useRouter } from 'expo-router'
+import { useRef } from 'react'
 import { Text, View } from 'react-native'
 import { type APITypes } from 'shared/api'
+import { type ListFocusScrollHandle, useListFocusRows } from 'shared/lib/list-focus-rows'
 import { useTheme } from 'shared/ui/theme'
 import { PlaylistDetailHeader } from './PlaylistDetailHeader'
 import { PlaylistDetailSectionRow } from './PlaylistDetailSectionRow'
@@ -20,6 +22,13 @@ export const PlaylistDetailListHeader = ({
 }) => {
   const router = useRouter()
   const { currentTheme } = useTheme()
+  const listRef = useRef<ListFocusScrollHandle | null>(null)
+  const { containerProps, getRowFocus } = useListFocusRows({
+    elementCount: playlist.sections.length,
+    elementsPerRow: 1,
+    enableHeaderFocusEscape: true,
+    listRef,
+  })
 
   return (
     <View>
@@ -29,15 +38,18 @@ export const PlaylistDetailListHeader = ({
           <Text style={[styles.sermonsTitle, { color: currentTheme.text }]}>
             {`Разделы (${playlist.sections.length})`}
           </Text>
-          {playlist.sections.map(section => (
-            <PlaylistDetailSectionRow
-              key={section.id}
-              section={section}
-              onPress={() =>
-                router.push({ params: { id: section.id }, pathname: '/admin/sections/[id]' })
-              }
-            />
-          ))}
+          <View {...containerProps}>
+            {playlist.sections.map((section, index) => (
+              <PlaylistDetailSectionRow
+                key={section.id}
+                section={section}
+                listFocus={getRowFocus(index)}
+                onPress={() =>
+                  router.push({ params: { id: section.id }, pathname: '/admin/sections/[id]' })
+                }
+              />
+            ))}
+          </View>
         </>
       ) : null}
       <View style={styles.sermonsHeaderRow}>

@@ -4,6 +4,7 @@ import { Platform, StyleSheet, type ViewInstance } from 'react-native'
 import { playlistsMocks } from 'shared/api/generated'
 import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
 import {
+  createKeyDownEvent,
   findListFocusContainer,
   findRowedElement,
   FocusChainProbe,
@@ -350,6 +351,58 @@ describe('<AdminPlaylistDetailScreen> web roving sermons list', () => {
 
   afterEach(() => {
     restorePlatform.restore()
+  })
+
+  test('roves section rows separately from the sermons list', async () => {
+    const playlist = createPlaylist()
+    const sourceSection = playlist.sections[0]
+    if (!sourceSection) throw new Error('playlist mock must carry a section')
+    playlist.sections = [
+      { ...sourceSection, id: 'sec1', title: 'Раздел 1' },
+      { ...sourceSection, id: 'sec2', title: 'Раздел 2' },
+    ]
+    mockFindOne.mockResolvedValue(playlist)
+    const ctx = createCtx()
+    isKeyboardFocusAtom(ctx, true)
+
+    const { findByText } = await renderWithProviders(<AdminPlaylistDetailScreen />, { ctx })
+    await findByText('Раздел 1')
+    await findByText('Раздел 2')
+    const firstSection = findRowedElement('Раздел 1')
+    let sectionContainer = firstSection.parent
+    while (sectionContainer !== null && typeof sectionContainer.props.onKeyDown !== 'function')
+      sectionContainer = sectionContainer.parent
+    if (!sectionContainer) throw new Error('section list container was not rendered')
+    const pressSectionKey = async (key: string) => {
+      const event = createKeyDownEvent(key)
+      await act(async () => {
+        sectionContainer?.props.onKeyDown(event)
+      })
+
+      return event
+    }
+
+    expect(findRowedElement('Раздел 1').props.tabIndex).toBe(0)
+    expect(findRowedElement('Раздел 2').props.tabIndex).toBe(-1)
+
+    await act(async () => {
+      findRowedElement('Раздел 1').props.onFocus()
+    })
+    await pressSectionKey('ArrowDown')
+    expect(findRowedElement('Раздел 2').props.tabIndex).toBe(0)
+    await pressSectionKey('ArrowUp')
+    expect(findRowedElement('Раздел 1').props.tabIndex).toBe(0)
+
+    const env = installContainerTabDom(sectionContainer)
+    try {
+      const event = await pressSectionKey('Tab')
+      expect(env.dom.getActive()?.id).toBe('after')
+      expect(event.preventDefault).toHaveBeenCalledTimes(1)
+      expect(findRowedElement('Раздел 1').props.tabIndex).toBe(0)
+      expect(findRowedElement('Раздел 2').props.tabIndex).toBe(-1)
+    } finally {
+      env.restore()
+    }
   })
 
   test('roves row and drag-handle stops, skips the list on Tab and follows the admin chain', async () => {
