@@ -47,6 +47,7 @@ export const GlassIsland = forwardRef<
     onBlur?: PressableButtonProps['onBlur']
     /** Native focus report of the pressable host. */
     onFocus?: PressableButtonProps['onFocus']
+    onKeyDown?: (event: unknown) => void
     onPress?: () => void
     pointerEvents?: 'auto' | 'box-none' | 'box-only' | 'none'
   }
@@ -69,6 +70,7 @@ export const GlassIsland = forwardRef<
     nextFocusUp,
     onBlur,
     onFocus,
+    onKeyDown,
     onPress,
     pointerEvents,
   } = props
@@ -92,6 +94,7 @@ export const GlassIsland = forwardRef<
         onPress={onPress}
         onFocus={onFocus}
         style={hostStyles}
+        onKeyDown={onKeyDown}
         focusable={focusable}
         nextFocusUp={nextFocusUp}
         nextFocusDown={nextFocusDown}
@@ -113,6 +116,7 @@ export const GlassIsland = forwardRef<
     <Animated.View
       ref={ref}
       style={hostStyles}
+      onKeyDown={onKeyDown}
       importantForAccessibility={importantForAccessibility}
       accessibilityElementsHidden={accessibilityElementsHidden}
       {...pointerProps}

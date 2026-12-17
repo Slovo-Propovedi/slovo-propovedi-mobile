@@ -41,5 +41,5 @@ export const useTabFocusRing = (): TabFocusRingState => {
   }, [pathname])
   const onBlur = useCallback(() => setIsFocused(false), [])
 
-  return { isFocused: Platform.OS === 'android' && isFocused, onBlur, onFocus }
+  return { isFocused: Platform.OS !== 'ios' && isFocused, onBlur, onFocus }
 }

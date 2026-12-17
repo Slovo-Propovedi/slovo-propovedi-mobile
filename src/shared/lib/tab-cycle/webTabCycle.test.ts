@@ -1,0 +1,215 @@
+import { createKeyEvent } from '../testing/createKeyEvent'
+import { createFakeTabCycleDom } from './fakeTabCycleDom.test-helper'
+import { findTabCycleTabbables } from './webTabCycle.dom'
+import { createWebTabCycleController } from './webTabCycle.lib'
+import { findTopRightTabCycleTarget } from './webTabCycle.targets'
+
+const button = (id: string, attrs: Record<string, string> = {}) => ({
+  attrs: { role: 'button', ...attrs },
+  id,
+})
+const tab = (id: string, active: boolean) => ({
+  attrs: { 'aria-selected': String(active), role: 'tab', tabindex: active ? '0' : '-1' },
+  id,
+})
+
+const setupCycle = (specs: Parameters<typeof createFakeTabCycleDom>[0]) => {
+  const dom = createFakeTabCycleDom(specs)
+  const controller = createWebTabCycleController(() => dom.root)
+  const pressTab = (shiftKey = false, target = dom.getActive()) => {
+    const event = createKeyEvent({ key: 'Tab', shiftKey, target: target ?? undefined })
+    const handled = controller(event)
+
+    return { event, handled }
+  }
+  const tabStep = (shiftKey = false) => {
+    const target = dom.getActive()
+    const { handled } = pressTab(shiftKey, target)
+    if (handled) return
+    const tabbables = findTabCycleTabbables(dom.root)
+    const index = tabbables.findIndex(node => node === target)
+    const next = tabbables[index + (shiftKey ? -1 : 1)] as { focus?: () => void } | undefined
+    if (next?.focus) next.focus()
+  }
+  const walk = (startId: string, steps: number, shiftKey = false) => {
+    dom.getNode(startId).focus()
+    const sequence = [startId]
+    for (let step = 0; step < steps; step += 1) {
+      tabStep(shiftKey)
+      sequence.push(dom.getActive()?.id ?? '<none>')
+    }
+
+    return { dom, pressTab, sequence, tabStep }
+  }
+
+  return { ...dom, controller, pressTab, tabStep, walk }
+}
+
+describe('web natural Tab cycle', () => {
+  test('listen: content → tabbar → mini pill → tour button → page top', () => {
+    const env = setupCycle([
+      {
+        attrs: { 'data-testid': 'listen-screen' },
+        children: [
+          button('refresh', { 'aria-label': 'Обновить' }),
+          button('tour', { 'aria-label': 'Онбординг и помощь' }),
+          button('section-title'),
+          button('card'),
+        ],
+        id: 'listen-screen',
+      },
+      { attrs: {}, children: [tab('tab-listen', true), tab('tab-read', false)], id: 'tabbar' },
+      button('mini-play'),
+    ])
+
+    expect(findTopRightTabCycleTarget(env.root)).toBe(env.getNode('tour'))
+    const { sequence } = env.walk('refresh', 7)
+    expect(sequence).toEqual([
+      'refresh',
+      'tour',
+      'section-title',
+      'card',
+      'tab-listen',
+      'mini-play',
+      'tour',
+      'refresh',
+    ])
+  })
+
+  test('playlist: rightmost island button is the wrap target and leads to page top', () => {
+    const env = setupCycle([
+      {
+        attrs: {},
+        children: [
+          button('back'),
+          {
+            attrs: { 'data-testid': 'playlist-actions-island' },
+            children: [button('island-help'), button('island-share'), button('island-menu')],
+            id: 'actions-island',
+          },
+        ],
+        id: 'header',
+      },
+      {
+        attrs: {},
+        children: [button('search-open'), button('hero-play'), button('row')],
+        id: 'content',
+      },
+      { attrs: {}, children: [tab('tab-listen', true), button('search-slot')], id: 'tabbar' },
+      button('mini-play'),
+    ])
+
+    expect(findTopRightTabCycleTarget(env.root)).toBe(env.getNode('island-menu'))
+    const { sequence } = env.walk('back', 11)
+    expect(sequence).toEqual([
+      'back',
+      'island-help',
+      'island-share',
+      'island-menu',
+      'search-open',
+      'hero-play',
+      'row',
+      'tab-listen',
+      'search-slot',
+      'mini-play',
+      'island-menu',
+      'back',
+    ])
+  })
+
+  test('search: the active tab is the wrap target and leads to page top', () => {
+    const env = setupCycle([
+      {
+        attrs: { 'data-testid': 'search-field-row' },
+        children: [button('search-input'), button('cancel')],
+        id: 'field-row',
+      },
+      { attrs: {}, children: [button('category'), button('result-row')], id: 'results' },
+      {
+        attrs: {},
+        children: [tab('tab-listen', true), tab('tab-search-slot', true)],
+        id: 'tabbar',
+      },
+      button('mini-play'),
+    ])
+    // The routed fallback tab keeps its rove stop but is not the selected tab.
+    env.getNode('tab-listen').attrs['aria-selected'] = 'false'
+
+    expect(findTopRightTabCycleTarget(env.root)).toBe(env.getNode('tab-search-slot'))
+    const { sequence } = env.walk('search-input', 7)
+    expect(sequence).toEqual([
+      'search-input',
+      'cancel',
+      'category',
+      'result-row',
+      'tab-listen',
+      'tab-search-slot',
+      'mini-play',
+      'tab-search-slot',
+    ])
+    env.getNode('tab-search-slot').focus()
+    env.tabStep()
+    expect(env.getActive()?.id).toBe('search-input')
+  })
+
+  test('default page: first top-right control wraps and leads to page top', () => {
+    const env = setupCycle([
+      { attrs: {}, children: [button('item-1'), button('item-2')], id: 'content' },
+      {
+        attrs: { 'data-testid': 'wide-top-actions' },
+        children: [button('admin'), button('help')],
+        id: 'wide-top-actions',
+      },
+      { attrs: {}, children: [tab('tab-listen', true)], id: 'tabbar' },
+      button('mini-play'),
+    ])
+
+    expect(findTopRightTabCycleTarget(env.root)).toBe(env.getNode('admin'))
+    const { sequence } = env.walk('item-1', 7)
+    expect(sequence).toEqual([
+      'item-1',
+      'item-2',
+      'admin',
+      'help',
+      'tab-listen',
+      'mini-play',
+      'admin',
+      'item-1',
+    ])
+  })
+
+  test('Shift+Tab wraps the first focusable to the top-right target and back to the end', () => {
+    const env = setupCycle([
+      {
+        attrs: { 'data-testid': 'listen-screen' },
+        children: [
+          button('refresh'),
+          button('tour', { 'aria-label': 'Онбординг и помощь' }),
+          button('section'),
+        ],
+        id: 'listen-screen',
+      },
+      button('mini-play'),
+    ])
+    env.getNode('refresh').focus()
+
+    env.tabStep(true)
+    expect(env.getActive()?.id).toBe('tour')
+    env.tabStep(true)
+    expect(env.getActive()?.id).toBe('mini-play')
+  })
+
+  test('Tab inside an open menu is left to the browser (no cycle interception)', () => {
+    const env = setupCycle([
+      button('page-item'),
+      { attrs: {}, children: [button('menu-item')], id: 'menu' },
+    ])
+    env.getNode('menu').attrs.role = 'menu'
+    env.getNode('menu-item').focus()
+
+    const { event, handled } = env.pressTab(false, env.getNode('menu-item'))
+
+    expect(handled).toBe(false)
+    expect(event.preventDefault).not.toHaveBeenCalled()
+  })
+})

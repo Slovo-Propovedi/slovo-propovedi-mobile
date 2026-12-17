@@ -1,4 +1,5 @@
-import { Text } from 'react-native'
+import { type Ref } from 'react'
+import { Text, type ViewInstance } from 'react-native'
 import Animated, {
   type SharedValue,
   useAnimatedStyle,
@@ -11,6 +12,7 @@ import { TouchableButton } from 'shared/ui/touchable-button'
 import { type SlotCapsuleMotion } from '../lib/capsuleTravel'
 import { getTabItemStyle } from '../lib/getBarMorphStyles'
 import { getTabIconOffset } from '../lib/getTabItemStyle'
+import { getTabA11yProps } from '../lib/tabA11y'
 import { useTabFocusRing } from '../lib/useTabFocusRing'
 import { highlightStyles } from './highlightStyles'
 import { styles } from './styles'
@@ -29,30 +31,31 @@ export const TabButton = ({
   isDisabled,
   isSearchSlot = false,
   isWideLayout = false,
+  itemRef,
   oneLineProgress,
   onPress,
   routeName,
+  tabIndex,
 }: {
   /** Explicit control name; otherwise it is derived from the icon + label. */
   accessibilityLabel?: string
   /** The traveling capsule geometry this slot reacts to (absent outside the bar). */
   capsuleMotion?: SlotCapsuleMotion
-  // Shared 0..1 bar-morph progress: labels fade out as the island becomes a circle.
   collapseProgress?: SharedValue<number>
   isActive: boolean
-  // Collapsed island: the active-tab circle expands the bar on tap, so that tap
-  // keeps its press haptic like the search circle instead of being silent.
   isBarVisuallyCollapsed?: boolean
   isDisabled?: boolean
   /** The search slot: wide renders it icon-only, without the «Поиск» label. */
   isSearchSlot?: boolean
   /** Wide layout: the island is pinned to its slim constant height. */
   isWideLayout?: boolean
-  // One-line (height) axis: owns the item height so it fills the island in every
-  // state, including the 60 search-open circle on a collapsed shape.
+  /** Web roving focus: callback ref of this tab's DOM button. */
+  itemRef?: Ref<ViewInstance>
   oneLineProgress: SharedValue<number>
   onPress: () => void
   routeName: string
+  /** Web roving tab stop: 0 only for the active tab, -1 for the rest. */
+  tabIndex?: -1 | 0
 }) => {
   const { currentTheme } = useTheme()
   const fallbackProgress = useSharedValue(0)
@@ -85,8 +88,11 @@ export const TabButton = ({
 
   return (
     <TouchableButton
+      ref={itemRef}
       onPress={onPress}
       focusRingDisabled
+      tabIndex={tabIndex}
+      {...getTabA11yProps(isActive)}
       style={buttonStyle}
       onBlur={focusRing.onBlur}
       onFocus={focusRing.onFocus}

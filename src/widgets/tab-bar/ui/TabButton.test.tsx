@@ -195,10 +195,24 @@ describe('<TabButton>', () => {
     expect(iconGlyphs).toHaveLength(1)
   })
 
-  test('renders as a button role so web renders a real <button>', async () => {
+  test('renders as a button role on native', async () => {
     await renderTabButton('listen')
 
     expect(screen.getByRole('button', { name: /Слушать/ })).toBeTruthy()
+  })
+
+  test('web: exposes tab ARIA semantics with selected state', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      await renderTabButton('listen', true)
+      expect(screen.getByRole('tab', { name: /Слушать/ })).toBeSelected()
+
+      await renderTabButton('listen', false)
+      const tabs = screen.getAllByRole('tab', { name: /Слушать/ })
+      expect(tabs.every(tab => tab.props.accessibilityState.selected === false)).toBe(true)
+    } finally {
+      restorePlatform.restore()
+    }
   })
 
   test('inactive tab does not fire the immediate press haptic on native', async () => {

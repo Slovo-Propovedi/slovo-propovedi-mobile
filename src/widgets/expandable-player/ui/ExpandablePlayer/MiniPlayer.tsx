@@ -1,6 +1,7 @@
 import { forwardRef } from 'react'
 import { Platform, View, type ViewInstance } from 'react-native'
 import { GestureDetector } from 'react-native-gesture-handler'
+import { useDomArrowGroup } from 'shared/lib/arrow-group'
 import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
 import { GlassIsland, usePageBlurTarget } from 'shared/ui'
 import { useIsWideLayout, useLayoutBaseWidth, WIDE_MINI_PLAYER_MAX_WIDTH } from 'shared/ui/layout'
@@ -56,7 +57,9 @@ export const MiniPlayer = forwardRef<ViewInstance, MiniPlayerProps>(
       elementCount: isWideLayout ? MINI_PILL_ELEMENT_COUNT : MINI_PILL_COMPACT_ELEMENT_COUNT,
       enabled: true,
     })
-    const setHostRef = useMergedRef(ref, focusGate.hostRef)
+    const webArrowGroup = useDomArrowGroup({ orientation: 'horizontal' })
+    const setGateAndWebRef = useMergedRef(focusGate.hostRef, webArrowGroup.containerRef)
+    const setHostRef = useMergedRef(ref, setGateAndWebRef)
 
     return (
       <View pointerEvents='box-none' style={[miniPillColumnStyle, { maxWidth: columnMaxWidth }]}>
@@ -69,6 +72,7 @@ export const MiniPlayer = forwardRef<ViewInstance, MiniPlayerProps>(
               isLight={isLight}
               blurTarget={pageBlurTarget}
               accessibilityRole={ROW_ACCESSIBILITY_ROLE}
+              onKeyDown={webArrowGroup.containerProps.onKeyDown}
               hostStyle={[
                 miniStyles.miniContainer,
                 // Wide geometry is pinned to the expanded pose: only fold the compact inset.

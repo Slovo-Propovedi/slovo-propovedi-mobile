@@ -1,3 +1,5 @@
+import { type Ref } from 'react'
+import { type ViewInstance } from 'react-native'
 import { type SharedValue } from 'react-native-reanimated'
 import { OnboardingTarget } from 'features/onboarding'
 import { type SlotCapsuleMotion } from '../lib/capsuleTravel'
@@ -17,10 +19,12 @@ export const TabBarTab = ({
   isSettledCollapsed,
   isSettledOneLine,
   isWideLayout,
+  itemRef,
   oneLineProgress,
   onPress,
   progress,
   routeName,
+  tabIndex,
 }: {
   /** Traveling capsule geometry for this slot's label/icon reaction. */
   capsuleMotion?: SlotCapsuleMotion
@@ -34,10 +38,12 @@ export const TabBarTab = ({
   isSettledOneLine: boolean
   /** Wide layout: the island and its slots read the slim constant height. */
   isWideLayout: boolean
+  itemRef?: Ref<ViewInstance>
   oneLineProgress: SharedValue<number>
   onPress: () => void
   progress: SharedValue<number>
   routeName: string
+  tabIndex?: -1 | 0
 }) => (
   <TabSlot
     progress={progress}
@@ -52,6 +58,8 @@ export const TabBarTab = ({
     <OnboardingTarget id={`tab.${routeName}`} style={styles.tabButton}>
       <TabButton
         onPress={onPress}
+        itemRef={itemRef}
+        tabIndex={tabIndex}
         routeName={routeName}
         isDisabled={isDisabled}
         isActive={isHighlighted}
