@@ -822,6 +822,42 @@ describe('<AddToPlaylistModal> TV create-form focus chain', () => {
     expect(mockedRequestNativeFocus.mock.calls[0][0]?.props?.accessibilityLabel).toBe(NAME_LABEL)
   })
 
+  test('keeps the name input focused through the release of a held Up correction', async () => {
+    const ctx = createCtx()
+    seedFavoritesOnly(ctx)
+
+    await openTvForm(ctx)
+    const cancelButton = screen.getByRole('button', { name: CANCEL_LABEL })
+    const closeButton = screen.getByRole('button', { name: RETURN_LABEL })
+    const input = screen.getByLabelText(NAME_LABEL)
+    await act(async () => {
+      fireEvent(cancelButton, 'focus')
+    })
+    await act(async () => {
+      fireEvent(cancelButton, 'blur')
+    })
+    await act(async () => {
+      fireEvent(closeButton, 'focus')
+    })
+    mockedRequestNativeFocus.mockClear()
+
+    await fireTVEvent({ eventKeyAction: 0, eventType: 'longUp' })
+    expect(mockedRequestNativeFocus).toHaveBeenCalledTimes(1)
+    expect(mockedRequestNativeFocus.mock.calls[0][0]?.props?.accessibilityLabel).toBe(NAME_LABEL)
+
+    await act(async () => {
+      fireEvent(input, 'focus')
+    })
+    mockedRequestNativeFocus.mockClear()
+
+    await fireTVEvent({ eventKeyAction: 1, eventType: 'longUp' })
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 20))
+    })
+
+    expect(mockedRequestNativeFocus).not.toHaveBeenCalled()
+  })
+
   test('corrects Up from Create synchronously onto the name input when native skips it', async () => {
     const ctx = createCtx()
     seedFavoritesOnly(ctx)

@@ -50,6 +50,16 @@ export const useTvModalInputRoute = (direction: TvModalInputRouteDirection) => {
         if (action === KEY_ACTION_UP) inputFocusState.setInputRouteActive(direction, false)
         return
       }
+      if (action === KEY_ACTION_DOWN) {
+        // The gesture's release key-up is still to come: keep the route armed so
+        // the input's focus marks that release as landing (no bounce off the input).
+        if (inputFocusState.isInputFocused()) {
+          inputFocusState.clearInputRoutes()
+          return
+        }
+        requestNativeFocus(inputNodeRef.current)
+        return
+      }
       inputFocusState.clearInputRoutes()
       if (inputFocusState.isInputFocused()) return
       requestNativeFocus(inputNodeRef.current)
