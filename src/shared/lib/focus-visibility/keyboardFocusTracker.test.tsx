@@ -32,6 +32,12 @@ const firePointerDown = async (windowTarget: ReturnType<typeof installFakeDom>['
   })
 }
 
+const fireClick = async (windowTarget: ReturnType<typeof installFakeDom>['window']) => {
+  await act(async () => {
+    windowTarget.getListeners('click').forEach(listener => listener())
+  })
+}
+
 describe('keyboard focus tracking', () => {
   beforeEach(() => {
     isKeyboardFocusAtom(ctx, false)
@@ -100,7 +106,7 @@ describe('keyboard focus tracking', () => {
     }
   })
 
-  test('touch web: arrows, Enter and Escape do not arm the modality', async () => {
+  test('touch web: a connected keyboard arms on every key, not just Tab', async () => {
     const dom = installFakeDom()
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
     setTouchDevice()
@@ -109,11 +115,16 @@ describe('keyboard focus tracking', () => {
 
       await act(async () => {
         dom.fireKeyDown(createKeyDownEvent('ArrowDown'))
-        dom.fireKeyDown(createKeyDownEvent('Enter'))
-        dom.fireKeyDown(createKeyDownEvent('Escape'))
       })
+      expect(ctx.get(isKeyboardFocusAtom)).toBe(true)
 
+      await firePointerDown(dom.window)
       expect(ctx.get(isKeyboardFocusAtom)).toBe(false)
+
+      await act(async () => {
+        dom.fireKeyDown(createKeyDownEvent('Enter'))
+      })
+      expect(ctx.get(isKeyboardFocusAtom)).toBe(true)
     } finally {
       restoreTouchDevice()
       restorePlatform.restore()
@@ -121,7 +132,7 @@ describe('keyboard focus tracking', () => {
     }
   })
 
-  test('typing a non-navigation key does not arm the modality', async () => {
+  test('typing a non-navigation key arms the modality as keyboard input', async () => {
     const dom = installFakeDom()
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
     try {
@@ -131,6 +142,25 @@ describe('keyboard focus tracking', () => {
         dom.fireKeyDown(createKeyDownEvent('a'))
       })
 
+      expect(ctx.get(isKeyboardFocusAtom)).toBe(true)
+    } finally {
+      restorePlatform.restore()
+      dom.restore()
+    }
+  })
+
+  test('desktop web: a click event disarms pointer focus even without pointerdown', async () => {
+    const dom = installFakeDom()
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      await renderTracking()
+
+      await act(async () => {
+        dom.fireKeyDown(createKeyDownEvent('Tab'))
+      })
+      expect(ctx.get(isKeyboardFocusAtom)).toBe(true)
+
+      await fireClick(dom.window)
       expect(ctx.get(isKeyboardFocusAtom)).toBe(false)
     } finally {
       restorePlatform.restore()
@@ -143,15 +173,15 @@ describe('keyboard focus tracking', () => {
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
     try {
       const first = await renderTracking()
-      expect(dom.window.getListenerCount()).toBe(2)
+      expect(dom.window.getListenerCount()).toBe(3)
 
       const second = await renderTracking()
-      expect(dom.window.getListenerCount()).toBe(2)
+      expect(dom.window.getListenerCount()).toBe(3)
 
       await act(async () => {
         first.unmount()
       })
-      expect(dom.window.getListenerCount()).toBe(2)
+      expect(dom.window.getListenerCount()).toBe(3)
 
       await act(async () => {
         second.unmount()

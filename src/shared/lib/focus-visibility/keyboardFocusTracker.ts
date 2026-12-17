@@ -1,10 +1,10 @@
 import { Platform } from 'react-native'
 import { ctx } from '../reatom-ctx'
-import { isTabKey, isTouchWebDevice, isWebNavigationKey } from './focusModality'
 import { armKeyboardFocus, disarmKeyboardFocus } from './isKeyboardFocus'
 
 const KEY_DOWN_EVENT = 'keydown'
 const POINTER_DOWN_EVENT = 'pointerdown'
+const CLICK_EVENT = 'click'
 
 // One window-level listener set for the whole app: modality is global, so every
 // consumer mounts and unmounts through the same pair of counters. The listeners
@@ -12,17 +12,12 @@ const POINTER_DOWN_EVENT = 'pointerdown'
 let trackingConsumers = 0
 let attachedWindow: null | Window = null
 
-// Touch web devices arm only on Tab (on-screen keyboards can emit other
-// navigation keys by themselves); desktop web arms on any navigation key.
-const isArmingKey = (event: unknown): boolean =>
-  isTouchWebDevice() ? isTabKey(event) : isWebNavigationKey(event)
+// Any keyboard activity arms the modality (Tab, arrows, typing); any pointer
+// press or click disarms it before the browser moves focus, so a click or tap
+// never paints a ring while a keyboard acquisition always does.
+const handleKeyDown = () => armKeyboardFocus(ctx)
 
-const handleKeyDown = (event: unknown) => {
-  if (!isArmingKey(event)) return
-  armKeyboardFocus(ctx)
-}
-
-const handlePointerDown = () => disarmKeyboardFocus(ctx)
+const handlePointerInput = () => disarmKeyboardFocus(ctx)
 
 const attachListeners = () => {
   // SSR: the hook effect never runs on the server, but the module must stay
@@ -31,13 +26,15 @@ const attachListeners = () => {
   detachListeners()
   attachedWindow = window
   window.addEventListener(KEY_DOWN_EVENT, handleKeyDown, { passive: true })
-  window.addEventListener(POINTER_DOWN_EVENT, handlePointerDown, { passive: true })
+  window.addEventListener(POINTER_DOWN_EVENT, handlePointerInput, { passive: true })
+  window.addEventListener(CLICK_EVENT, handlePointerInput, { passive: true })
 }
 
 const detachListeners = () => {
   if (!attachedWindow) return
   attachedWindow.removeEventListener(KEY_DOWN_EVENT, handleKeyDown)
-  attachedWindow.removeEventListener(POINTER_DOWN_EVENT, handlePointerDown)
+  attachedWindow.removeEventListener(POINTER_DOWN_EVENT, handlePointerInput)
+  attachedWindow.removeEventListener(CLICK_EVENT, handlePointerInput)
   attachedWindow = null
 }
 
