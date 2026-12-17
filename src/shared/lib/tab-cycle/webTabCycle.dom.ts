@@ -14,7 +14,7 @@ const OVERLAY_SELECTOR = '[role="menu"], [role="dialog"], [role="alertdialog"], 
 export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null
 
-const readQuery = (root: unknown, selector: string): unknown[] => {
+export const readQuery = (root: unknown, selector: string): unknown[] => {
   if (!isRecord(root) || !('querySelectorAll' in root)) return []
   const query = root.querySelectorAll
   if (typeof query !== 'function') return []

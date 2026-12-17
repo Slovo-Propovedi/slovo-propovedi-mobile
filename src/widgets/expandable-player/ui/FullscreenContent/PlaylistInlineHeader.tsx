@@ -6,7 +6,7 @@ import {
   useFocusTargetRegistration,
   useSheetChromeDownFocus,
 } from 'shared/lib/list-navigation'
-import { type DpadFocusTarget, isDpadNavigationPlatform } from 'shared/lib/tv'
+import { type DpadFocusTarget } from 'shared/lib/tv'
 import { COLORS, useTheme } from 'shared/ui/theme'
 import { type PlaylistMenuSlot } from '../../model/PlaylistMenuSlot'
 import { playlistInlineStyles } from './PlaylistInlineView.styles'
@@ -35,14 +35,13 @@ export const PlaylistInlineHeader = memo(
     const sheetActionTargetId = useFocusTarget('sheetAction')
     const registerSheetMenu = useFocusTargetRegistration('sheetMenu')
     const { focusHandlersFor } = useSheetChromeDownFocus()
-    const menuDpadFocus: DpadFocusTarget | undefined = isDpadNavigationPlatform()
-      ? {
-          ...focusHandlersFor('menu'),
-          nextFocusDown: listTargetId,
-          nextFocusUp: sheetActionTargetId,
-          ref: registerSheetMenu,
-        }
-      : undefined
+    // The ref also feeds the web page chain; native chain props stay inert there.
+    const menuDpadFocus: DpadFocusTarget = {
+      ...focusHandlersFor('menu'),
+      nextFocusDown: listTargetId,
+      nextFocusUp: sheetActionTargetId,
+      ref: registerSheetMenu,
+    }
 
     return (
       <View style={playlistInlineStyles.headerRow}>

@@ -1,4 +1,4 @@
-import { View, type ViewInstance } from 'react-native'
+import { Platform, View, type ViewInstance } from 'react-native'
 import { isSyntheticPlaylist } from 'entities/player'
 import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
 import { useFocusTarget, useFocusTargetRegistration } from 'shared/lib/list-navigation'
@@ -45,10 +45,12 @@ export const PlayerControlsContent = ({
     progressChain?.ref ?? registerSheetControls,
     registerSheetControls,
   )
+  const webListProgressFocus =
+    Platform.OS === 'web' && listMode ? { ref: registerSheetControls } : progressChain
   const progressFocus =
     listMode && progressChain
       ? { ...progressChain, nextFocusUp: sheetListTarget, ref: progressFocusRef }
-      : progressChain
+      : webListProgressFocus
   const { actionFocus, controlFocus, favoriteFocus } = getControlsSectionFocus(focusChain)
 
   return (

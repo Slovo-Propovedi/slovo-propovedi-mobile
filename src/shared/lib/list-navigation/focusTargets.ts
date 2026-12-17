@@ -3,7 +3,7 @@ import { useCtx } from '@reatom/npm-react'
 import { useIsFocused } from 'expo-router'
 import { useCallback, useEffect, useRef } from 'react'
 import { findNodeHandle, type ViewInstance } from 'react-native'
-import { isDpadNavigationPlatform } from '../tv/isDpadNavigationPlatform'
+import { useNodeFocusAttachment } from './useNodeFocusAttachment'
 
 // Native focus targets forming the vertical page chain: a mount-order stack per
 // slot, released by blurred screens; the newest entry owns the slot.
@@ -71,23 +71,21 @@ export const useFocusTargetRegistration = (
   const modelCtx = useCtx()
   const isFocused = useIsFocused()
   const registrationRef = useRef<null | symbol>(null)
-  const nodeRef = useRef<null | ViewInstance>(null)
-  const isFocusedRef = useRef(isFocused)
   const onNodeRef = useRef(onNode)
   useEffect(() => {
     onNodeRef.current = onNode
   }, [onNode])
 
-  const detach = useCallback(() => {
+  const detachNative = useCallback(() => {
     const id = registrationRef.current
-    if (id !== null) {
-      removeTarget(modelCtx, slot, id)
-      registrationRef.current = null
-    }
+    if (id === null) return
+    removeTarget(modelCtx, slot, id)
+    registrationRef.current = null
   }, [modelCtx, slot])
 
-  const registerNode = useCallback(
+  const attachNative = useCallback(
     (node: ViewInstance) => {
+      onNodeRef.current?.(node)
       const viewId = findNodeHandle(node)
       if (typeof viewId !== 'number') return
 
@@ -98,33 +96,10 @@ export const useFocusTargetRegistration = (
     [modelCtx, slot],
   )
 
-  const attach = useCallback(
-    (node: null | ViewInstance) => {
-      detach()
-      nodeRef.current = node
-      // No native chain off D-pad platforms; web nodes reject findNodeHandle.
-      if (!isDpadNavigationPlatform()) return
-
-      onNodeRef.current?.(node)
-      if (node === null || !isFocusedRef.current) return
-
-      registerNode(node)
-    },
-    [detach, registerNode],
-  )
-
-  useEffect(() => {
-    isFocusedRef.current = isFocused
-    const node = nodeRef.current
-    if (node === null || !isDpadNavigationPlatform()) return
-    if (!isFocused) {
-      detach()
-      return
-    }
-    if (registrationRef.current === null) registerNode(node)
-  }, [detach, isFocused, registerNode])
-
-  useEffect(() => detach, [detach])
-
-  return attach
+  return useNodeFocusAttachment({
+    isFocused,
+    nativeAttach: attachNative,
+    nativeDetach: detachNative,
+    webSlot: slot,
+  })
 }

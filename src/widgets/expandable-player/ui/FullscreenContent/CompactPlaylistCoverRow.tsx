@@ -8,7 +8,6 @@ import {
   useFocusTargetRegistration,
   useSheetChromeDownFocus,
 } from 'shared/lib/list-navigation'
-import { isDpadNavigationPlatform } from 'shared/lib/tv'
 import { COLORS, FONT_SIZES, INDENTS, PLAYER_SUBTITLE_ALPHA, withAlpha } from 'shared/ui/theme'
 import { getPlayerSubtitle } from '../../lib/getPlayerSubtitle'
 import { type MorphSlotProps } from '../../model/useMorphSlots'
@@ -66,21 +65,20 @@ export const CompactPlaylistCoverRow = memo(
     const menuTargetId = useFocusTarget('sheetMenu')
     const registerSheetAction = useFocusTargetRegistration('sheetAction')
     const { focusHandlersFor } = useSheetChromeDownFocus()
-    const sheetFocus = isDpadNavigationPlatform()
-      ? {
-          addToPlaylist: {
-            ...focusHandlersFor('addToPlaylist'),
-            nextFocusDown: listTargetId,
-            nextFocusUp: menuTargetId,
-            ref: registerSheetAction,
-          },
-          favorite: {
-            ...focusHandlersFor('favorite'),
-            nextFocusDown: listTargetId,
-            nextFocusUp: menuTargetId,
-          },
-        }
-      : undefined
+    // The ref also feeds the web page chain; native chain props stay inert there.
+    const sheetFocus = {
+      addToPlaylist: {
+        ...focusHandlersFor('addToPlaylist'),
+        nextFocusDown: listTargetId,
+        nextFocusUp: menuTargetId,
+        ref: registerSheetAction,
+      },
+      favorite: {
+        ...focusHandlersFor('favorite'),
+        nextFocusDown: listTargetId,
+        nextFocusUp: menuTargetId,
+      },
+    }
 
     return (
       <Animated.View style={[playlistInlineStyles.compactRow, coverStyle]}>

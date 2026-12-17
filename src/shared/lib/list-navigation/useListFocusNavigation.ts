@@ -1,19 +1,29 @@
 import { useAction, useAtom } from '@reatom/npm-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Platform } from 'react-native'
+import { Platform, type ViewInstance } from 'react-native'
 import { useIsKeyboardFocus } from '../focus-visibility/useIsKeyboardFocus'
 import { markListFocusContainer } from './containerMarker'
 import { createListFocusModel } from './createListFocusModel'
 import { handleListFocusKeyDown } from './listFocusKeyDown'
 import { type ListFocusElementBindings } from './types'
-import { useEntryFocusSuppression } from './useEntryFocusSuppression'
+import { useWebListFocusChain } from './useWebListFocusChain'
+import { useWebListTabExit } from './useWebListTabExit'
 
 export const useListFocusNavigation = ({
   elementCount,
+  enableHeaderFocusEscape = false,
+  enableSheetChain = false,
+  nodesRef,
   onFocusedIndexChange,
 }: {
   /** Flat element count: two roving stops (row + menu) per list row. */
   elementCount: number
+  /** Page lists: join the header/categories/action/mini-pill chain on web. */
+  enableHeaderFocusEscape?: boolean
+  /** Fullscreen sheet lists: join the sheet chrome/controls chain on web. */
+  enableSheetChain?: boolean
+  /** Mounted roving nodes by flat ordinal (web chain entry adapter). */
+  nodesRef?: { current: Map<number, null | ViewInstance> }
   /** Scroll/focus integration point: receives the roved flat ordinal. */
   onFocusedIndexChange?: (elementIndex: number) => void
 }) => {
@@ -29,11 +39,18 @@ export const useListFocusNavigation = ({
   const moveNext = useAction(model.moveNext)
   const movePrev = useAction(model.movePrev)
   const trackFocusedOrdinal = useAction(model.trackFocusedOrdinal)
-  const { consumeEntryFocusSuppression, suppressNextEntryFocus } = useEntryFocusSuppression()
   const wasEnteredRef = useRef(false)
+  const containerNodeRef = useRef<unknown>(null)
   const onFocusedIndexChangeRef = useRef(onFocusedIndexChange)
   useEffect(() => {
     onFocusedIndexChangeRef.current = onFocusedIndexChange
+  })
+
+  const { focusAbove, focusBelow } = useWebListFocusChain({
+    enableHeaderFocusEscape,
+    enableSheetChain,
+    focusedIndex,
+    nodesRef,
   })
 
   useEffect(() => {
@@ -55,27 +72,33 @@ export const useListFocusNavigation = ({
   // Marker of the opt-in contract: the player's window-level shortcuts read it
   // and stay out of a list that owns the keyboard.
   const containerRef = useCallback((node: unknown) => {
+    containerNodeRef.current = node
     if (Platform.OS === 'web') markListFocusContainer(node)
   }, [])
 
-  // Tab hands the list back to the page: only the roved element stays tabbable,
-  // so native Tab order leaves the list on its own once the gate is dropped.
+  const focusAdjacentTab = useWebListTabExit(containerNodeRef)
+
   const handleContainerKeyDown = (event: unknown) => {
     if (Platform.OS !== 'web') return
 
     handleListFocusKeyDown({
+      elementCount,
       event,
       exit,
+      focusedIndex,
       isEntered,
       moveNext,
       movePrev,
-      suppressNextEntryFocus,
+      onEscapeDown: focusBelow,
+      onEscapeUp: focusAbove,
+      onTabExit: focusAdjacentTab,
     })
   }
 
   const getElementBindings = (elementIndex: number): ListFocusElementBindings => {
-    // Outside the list the first element stays the single entry tab stop;
-    // inside it only the roved element does.
+    // Outside the list the first element is the single entry tab stop; inside
+    // it only the roved element is. Tab therefore lands directly on the first
+    // row and passes the whole list over in one press.
     const isRoved = isEntered ? focusedIndex === elementIndex : elementIndex === 0
 
     return {
@@ -90,8 +113,7 @@ export const useListFocusNavigation = ({
         // While entered, a click can move real focus anywhere in the list:
         // re-anchor the rove on it so the highlight and scroll follow suit.
         if (isEntered) trackFocusedOrdinal(elementIndex)
-        // Shift+Tab just exited: the landing it causes stays outside the list.
-        else if (!consumeEntryFocusSuppression()) enter(elementIndex)
+        else enter(elementIndex)
       },
       tabIndex: isRoved ? 0 : -1,
     }

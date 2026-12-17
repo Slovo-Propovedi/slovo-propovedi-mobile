@@ -212,4 +212,21 @@ describe('web natural Tab cycle', () => {
     expect(handled).toBe(false)
     expect(event.preventDefault).not.toHaveBeenCalled()
   })
+
+  test('Tab inside a roving list is left to the list handler (no cycle interception)', () => {
+    const env = setupCycle([
+      button('page-item'),
+      {
+        attrs: { 'data-list-focus': 'true' },
+        children: [button('list-row')],
+        id: 'list',
+      },
+    ])
+    env.getNode('list-row').focus()
+
+    const { event, handled } = env.pressTab(false, env.getNode('list-row'))
+
+    expect(handled).toBe(false)
+    expect(event.preventDefault).not.toHaveBeenCalled()
+  })
 })

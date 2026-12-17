@@ -3,6 +3,7 @@ import { Platform } from 'react-native'
 import { type ListFocusGate } from '../list-navigation/types'
 import { useListFocusNavigation } from '../list-navigation/useListFocusNavigation'
 import { isDpadNavigationPlatform } from '../tv/isDpadNavigationPlatform'
+import { buildWebRowFocus } from './buildWebRowFocus'
 import { createRovedRowScroller, type ListFocusScrollHandle } from './createRovedRowScroller'
 import { useDpadListFocusGate } from './dpadListFocusGate'
 import { useListElementRefs } from './useListElementRefs'
@@ -69,6 +70,9 @@ export const useListFocusRows = ({
 
   const { containerProps, getElementBindings, model } = useListFocusNavigation({
     elementCount,
+    enableHeaderFocusEscape,
+    enableSheetChain,
+    nodesRef,
     onFocusedIndexChange: handleFocusedIndexChange,
   })
   const { getRowFocus: getDpadRowFocus, keyTarget: dpadKeyTarget } = useDpadListFocusGate(
@@ -82,25 +86,8 @@ export const useListFocusRows = ({
   )
 
   const getWebRowFocus = useCallback(
-    (rowIndex: number): ListFocusGate => {
-      const rowElementIndex = rowIndex * elementsPerRow
-      const rowBindings = getElementBindings(rowElementIndex)
-      const gate: ListFocusGate = {
-        focused: rowBindings.focused,
-        highlighted: rowBindings.highlighted,
-        onFocus: rowBindings.onFocus,
-        rowRef: getElementRef(rowElementIndex),
-        tabIndex: rowBindings.tabIndex,
-      }
-
-      if (elementsPerRow === 2) {
-        gate.menuOnFocus = getElementBindings(rowElementIndex + 1).onFocus
-        gate.menuRef = getElementRef(rowElementIndex + 1)
-        gate.menuTabIndex = getElementBindings(rowElementIndex + 1).tabIndex
-      }
-
-      return gate
-    },
+    (rowIndex: number): ListFocusGate =>
+      buildWebRowFocus({ elementsPerRow, getElementBindings, getElementRef, rowIndex }),
     [elementsPerRow, getElementBindings, getElementRef],
   )
 

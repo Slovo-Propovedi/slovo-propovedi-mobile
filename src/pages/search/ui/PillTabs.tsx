@@ -5,6 +5,7 @@ import { styles, TRACK_HEIGHT, TRACK_PADDING } from './PillTabs.styles'
 import { PillTabSegment } from './PillTabSegment'
 import { PillTabsScopeTrack } from './PillTabsScopeTrack'
 import { usePillTabsFocusRegistration } from './usePillTabsFocusRegistration'
+import { usePillTabsResultsKeys } from './usePillTabsResultsKeys'
 
 export interface PillTabItem {
   disabled?: boolean
@@ -31,10 +32,7 @@ interface PillTabsProps {
   /** Scope only: overrides the track height (segments derive from it). */
   trackHeight?: number
   value: string
-  /**
-   * `scope` — glass pill track with a gray selection.
-   * `results` — trackless row of standalone labels; the selected item is an accent pill.
-   */
+  /** `scope` — glass pill track; `results` — trackless row of standalone labels. */
   variant?: 'results' | 'scope'
   /** Overrides the row's vertical breathing padding (inline field pill). */
   verticalInset?: number
@@ -60,6 +58,7 @@ export const PillTabs = ({
 }: PillTabsProps) => {
   const isResults = variant === 'results'
   const registerFirstSegment = usePillTabsFocusRegistration(registerFocusTarget)
+  const handleResultsKeyDown = usePillTabsResultsKeys(isResults)
   const segmentHeight = trackHeight - 2 * TRACK_PADDING
   const scopeInsetStyle = {
     paddingHorizontal: horizontalInset,
@@ -80,6 +79,7 @@ export const PillTabs = ({
         nextFocusLeft={nextFocusLeft}
         segmentHeight={segmentHeight}
         selected={item.key === value}
+        onKeyDown={isResults ? handleResultsKeyDown : undefined}
         onPress={item.disabled ? onDisabledPress : () => onChange(item.key)}
         segmentRef={isResults && index === 0 ? registerFirstSegment : undefined}
       />

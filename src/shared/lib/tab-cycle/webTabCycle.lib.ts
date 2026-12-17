@@ -1,3 +1,4 @@
+import { isInsideListFocus } from './webTabCycle.adjacent'
 import {
   containsOrEquals,
   findNodeIndex,
@@ -107,7 +108,7 @@ export const createWebTabCycleController = (
 
   return (event: unknown): boolean => {
     if (!isCycleKeyEvent(event)) return false
-    if (isInsideOverlay(event.target)) return false
+    if (isInsideOverlay(event.target) || isInsideListFocus(event.target)) return false
     const shift = event.shiftKey === true
     const root = getRoot()
     const tabbables = findTabCycleTabbables(root)

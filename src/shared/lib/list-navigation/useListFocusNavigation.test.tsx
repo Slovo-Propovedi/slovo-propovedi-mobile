@@ -2,6 +2,7 @@ import { act } from '@testing-library/react-native'
 import { Platform } from 'react-native'
 import { getSharedTestCtx, renderHookWithProviders } from '../../mocks/renderWithProviders'
 import { isKeyboardFocusAtom } from '../focus-visibility/isKeyboardFocus'
+import { createFakeTabCycleDom } from '../tab-cycle/fakeTabCycleDom.test-helper'
 import { createKeyDownEvent } from '../testing/createKeyEvent'
 import { useListFocusNavigation } from './useListFocusNavigation'
 
@@ -23,6 +24,40 @@ const renderNavigation = (options?: {
       }),
     { initialProps: { elementCount: options?.elementCount ?? ELEMENT_COUNT } },
   )
+
+const installListDom = () => {
+  const dom = createFakeTabCycleDom([
+    { attrs: { role: 'button' }, id: 'before' },
+    {
+      attrs: {},
+      children: [
+        { attrs: { role: 'button' }, id: 'row-a' },
+        { attrs: { role: 'button' }, id: 'row-b' },
+      ],
+      id: 'list',
+    },
+    { attrs: { role: 'button' }, id: 'after' },
+  ])
+  Object.defineProperty(global, 'document', {
+    configurable: true,
+    value: {
+      documentElement: { style: { setProperty: jest.fn() } },
+      getElementById: (id: string) => (id === 'root' ? dom.root : null),
+    },
+    writable: true,
+  })
+
+  return {
+    dom,
+    restore: () => {
+      Object.defineProperty(global, 'document', {
+        configurable: true,
+        value: undefined,
+        writable: true,
+      })
+    },
+  }
+}
 
 describe('useListFocusNavigation', () => {
   let restorePlatform: ReturnType<typeof jest.replaceProperty> | undefined
@@ -170,59 +205,52 @@ describe('useListFocusNavigation', () => {
     expect(ctx.get(result.current.model.focusedIndexAtom)).toBe(2)
   })
 
-  test('Shift+Tab while entered exits without pulling the list back open', async () => {
-    const { ctx, result } = await renderNavigation()
-
-    await act(async () => {
-      result.current.getElementBindings(0).onFocus()
-    })
-    await act(async () => {
-      result.current.containerProps.onKeyDown(createKeyDownEvent(NEXT_KEY))
-    })
-
-    // The browser lands focus on the entry stop in the same task as this
-    // keydown; fake timers hold the suppression armed until that landing plays.
-    jest.useFakeTimers()
+  test('Tab leaves the list on the next tabbable after its container', async () => {
+    const env = installListDom()
     try {
+      const { ctx, result } = await renderNavigation()
       await act(async () => {
-        result.current.containerProps.onKeyDown(createKeyDownEvent(ENTER_KEY, { shiftKey: true }))
+        result.current.containerProps.ref(env.dom.getNode('list'))
       })
-
-      expect(ctx.get(result.current.model.enteredAtom)).toBe(false)
-      expect(ctx.get(result.current.model.focusedIndexAtom)).toBe(-1)
-
       await act(async () => {
         result.current.getElementBindings(0).onFocus()
       })
-
-      expect(ctx.get(result.current.model.enteredAtom)).toBe(false)
-      expect(result.current.getElementBindings(0)).toMatchObject({
-        highlighted: false,
-        tabIndex: 0,
+      const event = createKeyDownEvent(ENTER_KEY)
+      await act(async () => {
+        result.current.containerProps.onKeyDown(event)
       })
+
+      // The row is not the end of the Tab walk: one Tab jumps over the remaining
+      // rows and lands on the first control outside the list.
+      expect(env.dom.getActive()?.id).toBe('after')
+      expect(event.preventDefault).toHaveBeenCalledTimes(1)
+      expect(ctx.get(result.current.model.enteredAtom)).toBe(false)
     } finally {
-      jest.useRealTimers()
+      env.restore()
     }
   })
 
-  test('a focus after the Shift+Tab task enters the list again', async () => {
-    const { ctx, result } = await renderNavigation()
+  test('Shift+Tab leaves the list on the tabbable before its container', async () => {
+    const env = installListDom()
+    try {
+      const { ctx, result } = await renderNavigation()
+      await act(async () => {
+        result.current.containerProps.ref(env.dom.getNode('list'))
+      })
+      await act(async () => {
+        result.current.getElementBindings(1).onFocus()
+      })
+      const event = createKeyDownEvent(ENTER_KEY, { shiftKey: true })
+      await act(async () => {
+        result.current.containerProps.onKeyDown(event)
+      })
 
-    await act(async () => {
-      result.current.getElementBindings(0).onFocus()
-    })
-    await act(async () => {
-      result.current.containerProps.onKeyDown(createKeyDownEvent(ENTER_KEY, { shiftKey: true }))
-    })
-    await act(async () => {
-      await new Promise(resolve => setTimeout(resolve, 0))
-    })
-    await act(async () => {
-      result.current.getElementBindings(1).onFocus()
-    })
-
-    expect(ctx.get(result.current.model.enteredAtom)).toBe(true)
-    expect(ctx.get(result.current.model.focusedIndexAtom)).toBe(1)
+      expect(env.dom.getActive()?.id).toBe('before')
+      expect(event.preventDefault).toHaveBeenCalledTimes(1)
+      expect(ctx.get(result.current.model.enteredAtom)).toBe(false)
+    } finally {
+      env.restore()
+    }
   })
 
   test('a click on another element while entered re-anchors the rove and scrolls', async () => {

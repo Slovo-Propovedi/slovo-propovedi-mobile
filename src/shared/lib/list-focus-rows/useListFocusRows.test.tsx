@@ -4,6 +4,7 @@ import { getSharedTestCtx, renderHookWithProviders } from '../../mocks/renderWit
 import { isKeyboardFocusAtom } from '../focus-visibility/isKeyboardFocus'
 import { useFocusTargetRegistration } from '../list-navigation/focusTargets'
 import { type ListFocusGate } from '../list-navigation/types'
+import { useWebFocusAction } from '../list-navigation/webFocusHooks'
 import { createKeyDownEvent } from '../testing/createKeyEvent'
 import { useListFocusRows } from './useListFocusRows'
 
@@ -87,8 +88,10 @@ const renderRowsWithChainTargets = (
     const registerSheetAction = useFocusTargetRegistration('sheetAction')
     const registerSheetControls = useFocusTargetRegistration('sheetControls')
     const registerSheetMenu = useFocusTargetRegistration('sheetMenu')
+    const focusPageList = useWebFocusAction('pageList')
 
     return {
+      focusPageList,
       registerMiniPill,
       registerPageAction,
       registerSheetAction,
@@ -360,6 +363,55 @@ describe('useListFocusRows', () => {
       })
 
       expect(listRef.current.scrollToIndex).not.toHaveBeenCalled()
+    })
+
+    test('ArrowUp at the first row escapes to the page chain target above', async () => {
+      const { ctx, result } = await renderRowsWithChainTargets({ enableHeaderFocusEscape: true })
+      const pageActionNode = { focus: jest.fn() }
+
+      await act(async () => {
+        result.current.registerPageAction(pageActionNode as unknown as ViewInstance)
+      })
+      await act(async () => {
+        result.current.rows.getRowFocus(0)?.onFocus?.()
+      })
+      await act(async () => {
+        result.current.rows.containerProps.onKeyDown(createKeyDownEvent(PREVIOUS_KEY))
+      })
+
+      expect(pageActionNode.focus).toHaveBeenCalledTimes(1)
+      expect(ctx.get(result.current.rows.listFocusModel.enteredAtom)).toBe(false)
+    })
+
+    test('ArrowDown at the last row escapes to the mini pill below the list', async () => {
+      const { ctx, result } = await renderRowsWithChainTargets({ enableHeaderFocusEscape: true })
+      const miniPillNode = { focus: jest.fn() }
+
+      await act(async () => {
+        result.current.registerMiniPill(miniPillNode as unknown as ViewInstance)
+      })
+      await act(async () => {
+        result.current.rows.getRowFocus(0)?.onFocus?.()
+      })
+      for (let step = 0; step < 4; step += 1)
+        await act(async () => {
+          result.current.rows.containerProps.onKeyDown(createKeyDownEvent(NEXT_KEY))
+        })
+
+      expect(miniPillNode.focus).toHaveBeenCalledTimes(1)
+      expect(ctx.get(result.current.rows.listFocusModel.enteredAtom)).toBe(false)
+    })
+
+    test('routes controls Down into the list through the web pageList target', async () => {
+      const { result } = await renderRowsWithChainTargets()
+      const row0 = { focus: jest.fn() }
+      assignNode(result.current.rows.getRowFocus(0)?.rowRef, row0)
+
+      await act(async () => {
+        result.current.focusPageList?.()
+      })
+
+      expect(row0.focus).toHaveBeenCalledTimes(1)
     })
   })
 

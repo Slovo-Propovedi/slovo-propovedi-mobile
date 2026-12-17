@@ -1,5 +1,5 @@
 // Keys the list gate owns. Shift+Tab carries the same key with a backward intent.
-export const ENTER_KEY = 'Tab'
+export const TAB_KEY = 'Tab'
 export const NEXT_KEY = 'ArrowDown'
 export const PREVIOUS_KEY = 'ArrowUp'
 

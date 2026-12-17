@@ -41,6 +41,7 @@ export const PillTabSegment = ({
   nextFocusDown,
   nextFocusLeft,
   nextFocusUp,
+  onKeyDown,
   onPress,
   segmentHeight,
   segmentRef,
@@ -53,6 +54,7 @@ export const PillTabSegment = ({
   nextFocusDown?: number
   nextFocusLeft?: number
   nextFocusUp?: number
+  onKeyDown?: (event: unknown) => void
   onPress?: () => void
   segmentHeight?: number
   segmentRef?: Ref<ViewInstance>
@@ -82,6 +84,7 @@ export const PillTabSegment = ({
       // the segment cell is never collapsed away from the native hit test.
       collapsable={false}
       style={segmentStyle}
+      onKeyDown={onKeyDown}
       nextFocusUp={nextFocusUp}
       accessibilityLabel={label}
       nextFocusDown={nextFocusDown}

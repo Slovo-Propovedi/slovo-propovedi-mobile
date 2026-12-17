@@ -1,7 +1,9 @@
 import { act, fireEvent, screen } from '@testing-library/react-native'
-import { type ComponentRef, createRef } from 'react'
-import { Platform, StyleSheet, type View } from 'react-native'
+import { type ComponentRef, createRef, useEffect } from 'react'
+import { Platform, StyleSheet, type View, type ViewInstance } from 'react-native'
 import { type TestInstance } from 'test-renderer'
+import { useFocusTargetRegistration } from 'shared/lib/list-navigation'
+import { createKeyDownEvent } from 'shared/lib/testing'
 import { renderWithProviders } from 'shared/mocks'
 import { BlurTargetProvider, getGlassFill, GLASS } from 'shared/ui'
 import { registerBlurTarget, unregisterBlurTarget } from 'shared/ui/glass/blurTargets'
@@ -442,5 +444,42 @@ describe('<PillTabs>', () => {
 
     expect(onDisabledPress).toHaveBeenCalledTimes(1)
     expect(onChange).not.toHaveBeenCalled()
+  })
+
+  test('results categories move Down into the list and Up to the search field on web', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    const pageListNode = { focus: jest.fn() }
+    const pageSearchNode = { focus: jest.fn() }
+    const ChainProbe = () => {
+      const registerPageList = useFocusTargetRegistration('pageList')
+      const registerPageSearch = useFocusTargetRegistration('pageSearch')
+      useEffect(() => {
+        registerPageList(pageListNode as unknown as ViewInstance)
+        registerPageSearch(pageSearchNode as unknown as ViewInstance)
+      }, [registerPageList, registerPageSearch])
+
+      return null
+    }
+    try {
+      await renderWithProviders(
+        <>
+          <ChainProbe />
+          <PillTabs items={ITEMS} value='sermons' variant='results' onChange={jest.fn()} />
+        </>,
+      )
+      const category = screen.getByRole('button', { name: 'Проповеди' })
+
+      const down = createKeyDownEvent('ArrowDown')
+      await fireEvent(category, 'keyDown', down)
+      expect(pageListNode.focus).toHaveBeenCalledTimes(1)
+      expect(down.preventDefault).toHaveBeenCalledTimes(1)
+
+      const up = createKeyDownEvent('ArrowUp')
+      await fireEvent(category, 'keyDown', up)
+      expect(pageSearchNode.focus).toHaveBeenCalledTimes(1)
+      expect(up.preventDefault).toHaveBeenCalledTimes(1)
+    } finally {
+      restorePlatform.restore()
+    }
   })
 })

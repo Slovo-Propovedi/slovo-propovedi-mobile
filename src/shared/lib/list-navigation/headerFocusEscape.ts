@@ -1,8 +1,7 @@
 import { useAction, useAtom } from '@reatom/npm-react'
 import { useIsFocused } from 'expo-router'
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useRef } from 'react'
 import { findNodeHandle, type ViewInstance } from 'react-native'
-import { isDpadNavigationPlatform } from '../tv/isDpadNavigationPlatform'
 import {
   headerFocusEscapeEntriesAtom,
   type HeaderFocusEscapeEntry,
@@ -11,6 +10,7 @@ import {
   registerHeaderFocusEscape,
   unregisterHeaderFocusEscape,
 } from './headerFocusEscapeRegistry'
+import { useNodeFocusAttachment } from './useNodeFocusAttachment'
 
 const lastEntry = (
   entries: HeaderFocusEscapeEntry[],
@@ -73,16 +73,14 @@ export const useHeaderFocusEscape = (
   const unregister = useAction(unregisterHeaderFocusEscape)
   const isFocused = useIsFocused()
   const registrationRef = useRef<null | symbol>(null)
-  const nodeRef = useRef<null | ViewInstance>(null)
-  const isFocusedRef = useRef(isFocused)
 
-  const detach = useCallback(() => {
+  const detachNative = useCallback(() => {
     if (registrationRef.current === null) return
     unregister(registrationRef.current)
     registrationRef.current = null
   }, [unregister])
 
-  const registerNode = useCallback(
+  const attachNative = useCallback(
     (node: ViewInstance) => {
       const viewId = findNodeHandle(node)
       if (typeof viewId !== 'number') return
@@ -91,28 +89,10 @@ export const useHeaderFocusEscape = (
     [register, slot],
   )
 
-  const attach = useCallback(
-    (node: null | ViewInstance) => {
-      detach()
-      nodeRef.current = node
-      if (node === null || !isDpadNavigationPlatform() || !isFocusedRef.current) return
-      registerNode(node)
-    },
-    [detach, registerNode],
-  )
-
-  useEffect(() => {
-    isFocusedRef.current = isFocused
-    const node = nodeRef.current
-    if (node === null || !isDpadNavigationPlatform()) return
-    if (!isFocused) {
-      detach()
-      return
-    }
-    if (registrationRef.current === null) registerNode(node)
-  }, [detach, isFocused, registerNode])
-
-  useEffect(() => detach, [detach])
-
-  return attach
+  return useNodeFocusAttachment({
+    isFocused,
+    nativeAttach: attachNative,
+    nativeDetach: detachNative,
+    webSlot: slot === 'start' ? 'headerStart' : 'headerEnd',
+  })
 }
