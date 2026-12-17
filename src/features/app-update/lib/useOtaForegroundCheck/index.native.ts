@@ -20,6 +20,12 @@ const OTA_FOREGROUND_CHECK_PERIOD_MS = 6 * 60 * 60 * 1000
 
 const RETURNING_APP_STATE_PATTERN = /inactive|background/
 
+const readInitialAppState = (): AppStateStatus => {
+  const current = AppState.currentState
+  if (current === 'background' || current === 'inactive') return current
+  return 'active'
+}
+
 // The OTA bundle is downloaded while the app is alive so useOtaAutoApply can
 // pick it up once the player is idle or on the next start, instead of waiting
 // for a cold start that TV (where the media service keeps the process alive)
@@ -81,7 +87,7 @@ export const useOtaForegroundCheck = (): void => {
       () => runCheck('foreground'),
       OTA_FOREGROUND_CHECK_PERIOD_MS,
     )
-    let appState: AppStateStatus | null = null
+    let appState: AppStateStatus = readInitialAppState()
 
     const startTimer = () => {
       if (timer) return
@@ -104,7 +110,7 @@ export const useOtaForegroundCheck = (): void => {
       }
 
       startTimer()
-      if (previousAppState?.match(RETURNING_APP_STATE_PATTERN)) runCheck('foreground', true)
+      if (previousAppState.match(RETURNING_APP_STATE_PATTERN)) runCheck('foreground', true)
     })
 
     return () => {

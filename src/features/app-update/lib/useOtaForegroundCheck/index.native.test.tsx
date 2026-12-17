@@ -67,8 +67,10 @@ const setAppState = async (state: AppStateStatus): Promise<void> => {
   })
 }
 
+// Models a pure foreground return without the background transition, so the
+// foreground gate is tested on its own (the background trigger has its own tests).
 const resume = async (): Promise<void> => {
-  await setAppState('background')
+  await setAppState('inactive')
   await setAppState('active')
 }
 
@@ -86,6 +88,7 @@ const advance = async (ms: number): Promise<void> => {
 describe('useOtaForegroundCheck', () => {
   beforeEach(() => {
     jest.setSystemTime(new Date('2026-01-01T00:00:00Z'))
+    AppState.currentState = 'active'
     jest.spyOn(AppState, 'addEventListener').mockImplementation((_event, handler) => {
       appStateHandler = handler as (state: AppStateStatus) => void
       return { remove: jest.fn() }
@@ -117,11 +120,30 @@ describe('useOtaForegroundCheck', () => {
     expect(mockCheckAndDownloadOtaUpdate).toHaveBeenCalledTimes(1)
   })
 
+  test('checks the background on the first background transition after mount', async () => {
+    await mount()
+    await setAppState('background')
+
+    expect(mockCheckAndDownloadOtaUpdate).toHaveBeenCalledTimes(1)
+  })
+
   test('ignores an initial background state without an active transition', async () => {
+    AppState.currentState = 'background'
     await mount()
     await setAppState('background')
 
     expect(mockCheckAndDownloadOtaUpdate).not.toHaveBeenCalled()
+  })
+
+  test('a resume right after a background check is throttled after the background check ran', async () => {
+    await mount()
+    await setAppState('background')
+    expect(mockCheckAndDownloadOtaUpdate).toHaveBeenCalledTimes(1)
+
+    await advance(1000)
+    await setAppState('active')
+
+    expect(mockCheckAndDownloadOtaUpdate).toHaveBeenCalledTimes(1)
   })
 
   test('downloads in the background even while the player is playing', async () => {
@@ -237,9 +259,11 @@ describe('useOtaForegroundCheck', () => {
   test('clears the periodic timer while backgrounded', async () => {
     await mount()
     await setAppState('background')
+    expect(mockCheckAndDownloadOtaUpdate).toHaveBeenCalledTimes(1)
+
     await advance(PERIOD_MS * 2)
 
-    expect(mockCheckAndDownloadOtaUpdate).not.toHaveBeenCalled()
+    expect(mockCheckAndDownloadOtaUpdate).toHaveBeenCalledTimes(1)
   })
 
   test('a failed background check forces the next resume check despite the throttle', async () => {
