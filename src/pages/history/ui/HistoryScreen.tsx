@@ -19,6 +19,7 @@ import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { useBarCollapseOnScroll, useScreenChromePadding } from 'shared/ui/layout'
 import { INDENTS, useTheme } from 'shared/ui/theme'
 import { resolveEntryFallbackPlaylist } from '../lib/resolveEntryFallbackPlaylist'
+import { useHistoryListFocus } from '../lib/useHistoryListFocus'
 import { HistoryEmptyState } from './HistoryEmptyState'
 import { HistoryHeaderMenu } from './HistoryHeaderMenu'
 import { HistoryRow } from './HistoryRow'
@@ -48,6 +49,10 @@ export const HistoryScreen = () => {
     originLabel: PLAYBACK_ORIGIN_LABEL,
   })
   const tourScrollableRef = useTourScrollable()
+  const { containerProps, getRowFocus, setListRef } = useHistoryListFocus(
+    entries.length,
+    tourScrollableRef,
+  )
 
   const handlePress = useCallback(
     async (entry: ListeningHistoryEntry) => {
@@ -83,12 +88,12 @@ export const HistoryScreen = () => {
 
   return (
     <InsetSyncView edges={INSET_SYNC_LATERAL_EDGES}>
-      <View style={tracksListStyles.container}>
+      <View style={tracksListStyles.container} {...containerProps}>
         <OnboardingTarget id='history.rows' style={{ flex: 1 }}>
           <Animated.FlatList
             data={entries}
+            ref={setListRef}
             onScroll={onScroll}
-            ref={tourScrollableRef}
             scrollEventThrottle={16}
             ItemSeparatorComponent={HistorySeparator}
             ListEmptyComponent={<HistoryEmptyState />}
@@ -98,7 +103,7 @@ export const HistoryScreen = () => {
               justifyContent: entries.length === 0 ? 'center' : undefined,
               paddingBottom: bottomChromeHeight + INDENTS.low,
             }}
-            renderItem={({ item }) => {
+            renderItem={({ index, item }) => {
               const sermonId = getEntrySermon(item)?.id
               const isCurrentAudio = sermonId !== undefined && currentAudio?.id === sermonId
               return (
@@ -106,6 +111,7 @@ export const HistoryScreen = () => {
                   entry={item}
                   onPress={handlePress}
                   isPlaying={isCurrentAudio}
+                  listFocus={getRowFocus(index)}
                   onAddToPlaylist={openAddToPlaylist}
                   isAudioPlaying={isCurrentAudio && isPlaying}
                 />

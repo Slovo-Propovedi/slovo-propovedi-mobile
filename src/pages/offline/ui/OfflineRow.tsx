@@ -6,6 +6,7 @@ import { useTrackItemCache } from 'entities/offline-cache'
 import { currentAudioAtom } from 'entities/player'
 import { type SermonData } from 'entities/sermon'
 import { TracksListItem } from 'entities/track-list'
+import { type ListFocusGate } from 'shared/lib/list-navigation'
 import { type MenuItem } from 'shared/ui/menu'
 
 const ADD_TO_PLAYLIST_TEXT = 'Добавить в плейлист'
@@ -14,11 +15,13 @@ export const OfflineRow = memo(
   ({
     isPlaying,
     item,
+    listFocus,
     onAddToPlaylist,
     onPress,
   }: {
     isPlaying: boolean
     item: OfflineSermonItem
+    listFocus?: ListFocusGate
     onAddToPlaylist?: (sermon: SermonData) => void
     onPress: (item: OfflineSermonItem) => void
   }) => {
@@ -43,6 +46,7 @@ export const OfflineRow = memo(
     return (
       <TracksListItem
         sermon={item.sermon}
+        listFocus={listFocus}
         onPress={handlePress}
         cacheState={cacheState}
         title={item.sermon.title}

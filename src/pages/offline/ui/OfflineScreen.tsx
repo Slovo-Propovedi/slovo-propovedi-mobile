@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { useAddToPlaylistModal } from 'features/add-to-playlist'
 import { type OfflineSermonItem, useOfflineSermons } from 'features/offline-sermons'
-import { OnboardingTarget, useTourScrollable } from 'features/onboarding'
+import { OnboardingTarget } from 'features/onboarding'
 import { usePlaybackChoice } from 'features/playback-choice'
 import { useIsBarCollapseSuspended } from 'features/sermon-search/@x/suspension'
 import { sermonCachingEnabledAtom } from 'entities/offline-cache'
@@ -15,6 +15,7 @@ import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { useBarCollapseOnScroll, useScreenChromePadding } from 'shared/ui/layout'
 import { INDENTS, useTheme } from 'shared/ui/theme'
 import { buildOfflinePlaylist } from '../lib/offlinePlaylist'
+import { useOfflineListFocus } from '../lib/useOfflineListFocus'
 import { OFFLINE_PLAYBACK_ERROR_MESSAGE, usePlayAllOffline } from '../lib/usePlayAllOffline'
 import { OfflineEmptyState } from './OfflineEmptyState'
 import { OfflineHeaderActions } from './OfflineHeaderActions'
@@ -58,7 +59,7 @@ export const OfflineScreen = () => {
     offlineLabel: OFFLINE_LIST_LABEL,
     originLabel: OFFLINE_ORIGIN_LABEL,
   })
-  const tourScrollableRef = useTourScrollable()
+  const { containerProps, getRowFocus, setListRef } = useOfflineListFocus(items.length)
 
   const handlePlayPress = useCallback(
     (item: OfflineSermonItem) => openChoice(item.sermon, item.playlist),
@@ -89,12 +90,12 @@ export const OfflineScreen = () => {
 
   return (
     <InsetSyncView edges={INSET_SYNC_LATERAL_EDGES}>
-      <View style={tracksListStyles.container}>
+      <View style={tracksListStyles.container} {...containerProps}>
         <OnboardingTarget id='offline.rows' style={{ flex: 1 }}>
           <Animated.FlatList
             data={items}
+            ref={setListRef}
             onScroll={onScroll}
-            ref={tourScrollableRef}
             scrollEventThrottle={16}
             windowSize={LIST_WINDOW_SIZE}
             maxToRenderPerBatch={ROWS_PER_BATCH}
@@ -107,11 +108,12 @@ export const OfflineScreen = () => {
               justifyContent: items.length === 0 ? 'center' : undefined,
               paddingBottom: bottomChromeHeight + INDENTS.low,
             }}
-            renderItem={({ item }) => (
+            renderItem={({ index, item }) => (
               <OfflineRow
                 item={item}
                 isPlaying={isPlaying}
                 onPress={handlePlayPress}
+                listFocus={getRowFocus(index)}
                 onAddToPlaylist={openAddToPlaylist}
               />
             )}

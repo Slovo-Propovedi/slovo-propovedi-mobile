@@ -1,0 +1,28 @@
+import { useRef } from 'react'
+import { type FlatList } from 'react-native'
+import { type OfflineSermonItem } from 'features/offline-sermons'
+import { useTourScrollable } from 'features/onboarding'
+import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
+import { useListFocusRows } from 'shared/lib/list-focus-rows'
+
+// Every offline row has two roving stops: the row itself and its ⋯ menu.
+const STOPS_PER_ROW = 2
+
+/**
+ * Web roving-list wiring of the offline list, merged with the onboarding tour
+ * scrollable ref so the screen keeps its scroll registration.
+ * @param itemCount - Number of sermons in the offline list.
+ * @returns List-focus props, row gate factory and the merged list ref.
+ */
+export const useOfflineListFocus = (itemCount: number) => {
+  const tourScrollableRef = useTourScrollable()
+  const listRef = useRef<FlatList<OfflineSermonItem>>(null)
+  const setListRef = useMergedRef(listRef, tourScrollableRef)
+  const { containerProps, getRowFocus } = useListFocusRows({
+    elementCount: itemCount * STOPS_PER_ROW,
+    elementsPerRow: STOPS_PER_ROW,
+    listRef,
+  })
+
+  return { containerProps, getRowFocus, setListRef }
+}

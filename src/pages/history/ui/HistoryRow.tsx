@@ -9,18 +9,21 @@ import { useTrackItemCache } from 'entities/offline-cache'
 import { type SermonData } from 'entities/sermon'
 import { TracksListItem } from 'entities/track-list'
 import { formatRelativeDate } from 'shared/lib/format'
+import { type ListFocusGate } from 'shared/lib/list-navigation'
 
 export const HistoryRow = memo(
   ({
     entry,
     isAudioPlaying,
     isPlaying,
+    listFocus,
     onAddToPlaylist,
     onPress,
   }: {
     entry: ListeningHistoryEntry
     isAudioPlaying: boolean
     isPlaying: boolean
+    listFocus?: ListFocusGate
     onAddToPlaylist?: (sermon: SermonData) => void
     onPress: (entry: ListeningHistoryEntry) => void
   }) => {
@@ -58,6 +61,7 @@ export const HistoryRow = memo(
         sermon={sermon}
         title={sermon.title}
         isPlaying={isPlaying}
+        listFocus={listFocus}
         onPress={handlePress}
         cacheState={cacheState}
         artwork={sermon.artwork}

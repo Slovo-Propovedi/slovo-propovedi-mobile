@@ -1,0 +1,27 @@
+import { type Ref, useRef } from 'react'
+import { type FlatList } from 'react-native'
+import { type ListeningHistoryEntry } from 'entities/listening-history'
+import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
+import { useListFocusRows } from 'shared/lib/list-focus-rows'
+
+// Every history row has two roving stops: the row itself and its ⋯ menu.
+const STOPS_PER_ROW = 2
+
+/**
+ * Web roving-list wiring of the history list, merged with the onboarding tour
+ * scrollable ref so the screen keeps its scroll registration.
+ * @param entryCount - Number of history entries in the list.
+ * @param tourScrollableRef - Screen scroll ref registered for onboarding.
+ * @returns List-focus props, row gate factory and the merged list ref.
+ */
+export const useHistoryListFocus = (entryCount: number, tourScrollableRef: Ref<unknown>) => {
+  const listRef = useRef<FlatList<ListeningHistoryEntry>>(null)
+  const setListRef = useMergedRef(listRef, tourScrollableRef)
+  const { containerProps, getRowFocus } = useListFocusRows({
+    elementCount: entryCount * STOPS_PER_ROW,
+    elementsPerRow: STOPS_PER_ROW,
+    listRef,
+  })
+
+  return { containerProps, getRowFocus, setListRef }
+}
