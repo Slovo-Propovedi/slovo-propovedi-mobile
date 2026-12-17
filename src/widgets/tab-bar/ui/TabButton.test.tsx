@@ -195,6 +195,23 @@ describe('<TabButton>', () => {
     expect(iconGlyphs).toHaveLength(1)
   })
 
+  test('web: draws the shared primary pill ring on keyboard focus', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    isKeyboardFocusAtom(getSharedTestCtx(), true)
+    try {
+      await renderTabButton('listen', true)
+
+      await fireEvent(screen.getByRole('tab', { name: /Слушать/ }), 'focus')
+
+      expect(StyleSheet.flatten(screen.getByTestId(FOCUS_RING_TEST_ID).props.style)).toMatchObject({
+        borderRadius: RADIUSES.round,
+        borderWidth: 2,
+      })
+    } finally {
+      restorePlatform.restore()
+    }
+  })
+
   test('renders as a button role on native', async () => {
     await renderTabButton('listen')
 

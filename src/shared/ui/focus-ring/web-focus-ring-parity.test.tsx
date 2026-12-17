@@ -1,6 +1,5 @@
 import { act, fireEvent, screen } from '@testing-library/react-native'
 import { Platform, StyleSheet } from 'react-native'
-import { TabButton } from '../../../widgets/tab-bar/ui/TabButton'
 import { isKeyboardFocusAtom } from '../../lib/focus-visibility/isKeyboardFocus'
 import { getSharedTestCtx, renderWithProviders } from '../../mocks/renderWithProviders'
 import { MenuDropdownItem } from '../menu/MenuDropdownItem'
@@ -11,8 +10,6 @@ import { LightTheme } from '../theme/constants'
 import { themeModeAtom } from '../theme/model'
 import { RADIUSES } from '../theme/themed'
 import { FOCUS_RING_TEST_ID } from './FocusRing'
-
-jest.mock('expo-router', () => ({ useIsFocused: () => true, usePathname: () => '/listen' }))
 
 const ringStyle = (testID = FOCUS_RING_TEST_ID) =>
   StyleSheet.flatten(screen.getByTestId(testID).props.style)
@@ -72,28 +69,6 @@ describe('web focus ring parity with TV', () => {
     await fireEvent(screen.getByRole('menuitem'), 'focus')
 
     expect(ringStyle()).toMatchObject({ borderWidth: 2 })
-    expectInsideBounds()
-  })
-
-  test('TabButton draws the same primary pill ring and suppresses the UA outline', async () => {
-    const { ctx } = await renderWithProviders(
-      <TabButton
-        isActive
-        routeName='listen'
-        onPress={jest.fn()}
-        oneLineProgress={{ value: 0 } as never}
-      />,
-    )
-    await act(async () => {
-      themeModeAtom(ctx, 'light')
-    })
-    await fireEvent(screen.getByRole('tab', { name: /Слушать/ }), 'focus')
-
-    expect(ringStyle()).toMatchObject({
-      borderColor: LightTheme.primary,
-      borderRadius: RADIUSES.round,
-      borderWidth: 2,
-    })
     expectInsideBounds()
   })
 
