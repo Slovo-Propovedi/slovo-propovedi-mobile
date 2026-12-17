@@ -37,13 +37,17 @@ export const TvModalFocusNodesContext = createContext<TvModalFocusNodes>(EMPTY_N
 // native routing already landed on the input and ignore the landing key's
 // release (no duplicate request and no bounce off the input).
 export interface TvModalFocusInputState {
-  isDismissActive: () => boolean
+  clearInputRoutes: () => void
+  hasActiveInputRoute: () => boolean
   isInputFocused: () => boolean
+  isInputRouteActive: (direction: TvModalInputRouteDirection) => boolean
   isKeyUpIgnored: () => boolean
-  setDismissActive: (active: boolean) => void
   setInputFocused: (focused: boolean) => void
+  setInputRouteActive: (direction: TvModalInputRouteDirection, active: boolean) => void
   setKeyUpIgnored: (ignored: boolean) => void
 }
+
+export type TvModalInputRouteDirection = 'down' | 'up'
 export const TvModalFocusInputFocusedContext = createContext<null | TvModalFocusInputState>(null)
 
 export const useTvModalFocusInputState = (): null | TvModalFocusInputState =>

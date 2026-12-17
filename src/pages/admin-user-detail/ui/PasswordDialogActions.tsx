@@ -1,5 +1,5 @@
 import { ActivityIndicator, Text, View } from 'react-native'
-import { useTvModalFocusRole } from 'shared/ui'
+import { useTvModalFocusRole, useTvModalFocusTag, useTvModalInputRoute } from 'shared/ui'
 import { COLORS, useTheme } from 'shared/ui/theme'
 import { TouchableItem } from 'shared/ui/touchable-item'
 import { styles } from './styles'
@@ -27,18 +27,24 @@ export const PasswordDialogActions = ({
 }) => {
   const { currentTheme } = useTheme()
   const setPrimaryRef = useTvModalFocusRole('primary')
+  const inputTag = useTvModalFocusTag('input')
+  const actionInputRoute = useTvModalInputRoute('up')
 
   return (
     <View style={styles.modalActions}>
       <TouchableItem
+        {...actionInputRoute}
         onPress={onCancel}
+        nextFocusUp={inputTag}
         style={[styles.modalCancel, { backgroundColor: COLORS.disabled }]}
       >
         <Text style={[styles.actionText, { color: COLORS.black }]}>{CANCEL_LABEL}</Text>
       </TouchableItem>
       <TouchableItem
+        {...actionInputRoute}
         onPress={onSubmit}
         ref={setPrimaryRef}
+        nextFocusUp={inputTag}
         disabled={isSubmitting}
         focusRingVariant='contrast'
         style={[styles.modalConfirm, { backgroundColor: currentTheme.primary }]}

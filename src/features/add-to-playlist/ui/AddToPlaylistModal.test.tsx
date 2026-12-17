@@ -774,6 +774,102 @@ describe('<AddToPlaylistModal> TV create-form focus chain', () => {
     expect(mockedRequestNativeFocus.mock.calls[0][0]?.props?.accessibilityLabel).toBe(NAME_LABEL)
   })
 
+  test('does not request focus when native Up already landed on the name input', async () => {
+    const ctx = createCtx()
+    seedFavoritesOnly(ctx)
+
+    await openTvForm(ctx)
+    const cancelButton = screen.getByRole('button', { name: CANCEL_LABEL })
+    const input = screen.getByLabelText(NAME_LABEL)
+    await act(async () => {
+      fireEvent(cancelButton, 'focus')
+    })
+    await act(async () => {
+      fireEvent(cancelButton, 'blur')
+    })
+    await act(async () => {
+      fireEvent(input, 'focus')
+    })
+    mockedRequestNativeFocus.mockClear()
+
+    await fireTVEvent({ eventKeyAction: 1, eventType: 'up' })
+
+    expect(mockedRequestNativeFocus).not.toHaveBeenCalled()
+  })
+
+  test('corrects Up from Cancel synchronously onto the name input when native skips it', async () => {
+    const ctx = createCtx()
+    seedFavoritesOnly(ctx)
+
+    await openTvForm(ctx)
+    const cancelButton = screen.getByRole('button', { name: CANCEL_LABEL })
+    const closeButton = screen.getByRole('button', { name: RETURN_LABEL })
+    await act(async () => {
+      fireEvent(cancelButton, 'focus')
+    })
+    await act(async () => {
+      fireEvent(cancelButton, 'blur')
+    })
+    // Android touch-mode focus search skips ReactEditText and lands on the X.
+    await act(async () => {
+      fireEvent(closeButton, 'focus')
+    })
+    mockedRequestNativeFocus.mockClear()
+
+    await fireTVEvent({ eventKeyAction: 1, eventType: 'up' })
+
+    expect(mockedRequestNativeFocus).toHaveBeenCalledTimes(1)
+    expect(mockedRequestNativeFocus.mock.calls[0][0]?.props?.accessibilityLabel).toBe(NAME_LABEL)
+  })
+
+  test('corrects Up from Create synchronously onto the name input when native skips it', async () => {
+    const ctx = createCtx()
+    seedFavoritesOnly(ctx)
+
+    await openTvForm(ctx)
+    await changeTitle(NEW_PLAYLIST_TITLE)
+    const createButton = screen.getByRole('button', { name: CREATE_LABEL })
+    const closeButton = screen.getByRole('button', { name: RETURN_LABEL })
+    await act(async () => {
+      fireEvent(createButton, 'focus')
+    })
+    await act(async () => {
+      fireEvent(createButton, 'blur')
+    })
+    await act(async () => {
+      fireEvent(closeButton, 'focus')
+    })
+    mockedRequestNativeFocus.mockClear()
+
+    await fireTVEvent({ eventKeyAction: 1, eventType: 'up' })
+
+    expect(mockedRequestNativeFocus).toHaveBeenCalledTimes(1)
+    expect(mockedRequestNativeFocus.mock.calls[0][0]?.props?.accessibilityLabel).toBe(NAME_LABEL)
+  })
+
+  test('does not bounce from the name input to the primary action on a landing key-up', async () => {
+    const ctx = createCtx()
+    seedFavoritesOnly(ctx)
+
+    await openTvForm(ctx)
+    const closeButton = screen.getByRole('button', { name: RETURN_LABEL })
+    const input = screen.getByLabelText(NAME_LABEL)
+    await act(async () => {
+      fireEvent(closeButton, 'focus')
+    })
+    await act(async () => {
+      fireEvent(closeButton, 'blur')
+    })
+    await act(async () => {
+      fireEvent(input, 'focus')
+    })
+    mockedRequestNativeFocus.mockClear()
+
+    await fireTVEvent({ eventKeyAction: 1, eventType: 'down' })
+
+    expect(mockedRequestNativeFocus).not.toHaveBeenCalled()
+  })
+
   test('routes Down from the name input onto the primary create action', async () => {
     const ctx = createCtx()
     seedFavoritesOnly(ctx)

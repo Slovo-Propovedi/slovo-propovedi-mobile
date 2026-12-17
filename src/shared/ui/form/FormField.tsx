@@ -104,7 +104,7 @@ export const FormField = ({
         ]}
         onFocus={event => {
           if (inputFocusState !== null) {
-            if (inputFocusState.isDismissActive()) inputFocusState.setKeyUpIgnored(true)
+            if (inputFocusState.hasActiveInputRoute()) inputFocusState.setKeyUpIgnored(true)
             inputFocusState.setInputFocused(true)
           }
           setIsFocused(true)

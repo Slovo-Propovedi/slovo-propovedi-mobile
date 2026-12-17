@@ -6,6 +6,24 @@ import { CreateLocalPlaylistModal } from './CreateLocalPlaylistModal'
 
 jest.mock('shared/lib/tv/requestNativeFocus', () => ({ requestNativeFocus: jest.fn() }))
 
+jest.mock('react-native/Libraries/Components/TV/useTVEventHandler', () => ({
+  __esModule: true,
+  default: jest.fn(),
+}))
+
+const mockUseTVEventHandler = (
+  jest.requireMock('react-native/Libraries/Components/TV/useTVEventHandler') as {
+    default: jest.Mock<void, [(event: { eventKeyAction?: number; eventType: string }) => void]>
+  }
+).default
+
+const fireTVEvent = async (event: { eventKeyAction?: number; eventType: string }) => {
+  const handlers = new Set(mockUseTVEventHandler.mock.calls.map(call => call[0]))
+  await act(async () => {
+    for (const handler of handlers) handler(event)
+  })
+}
+
 const mockedRequestNativeFocus = requestNativeFocus as jest.Mock
 
 const mockPush = jest.fn()
@@ -159,6 +177,35 @@ describe('<CreateLocalPlaylistModal> TV focus scope', () => {
     await act(async () => {
       fireEvent(guide, 'layout', { nativeEvent: { layout: { height: 200, width: 320 } } })
     })
+
+    expect(mockedRequestNativeFocus).toHaveBeenCalledTimes(1)
+    expect(mockedRequestNativeFocus.mock.calls[0][0]?.props?.accessibilityLabel).toBe(NAME_LABEL)
+  })
+
+  test('corrects Up from Create synchronously onto the name input when native skips it', async () => {
+    await renderWithProviders(<CreateLocalPlaylistModal visible onClose={jest.fn()} />)
+    const guide = screen.root?.queryAll(
+      node =>
+        node.props.trapFocusUp === true &&
+        node.props.trapFocusDown === true &&
+        node.props.trapFocusLeft === true &&
+        node.props.trapFocusRight === true,
+    )[0]
+    if (!guide) throw new Error('the focus guide was not rendered')
+    await act(async () => {
+      fireEvent(guide, 'layout', { nativeEvent: { layout: { height: 200, width: 320 } } })
+    })
+    await changeTitle(PLAYLIST_TITLE)
+    const createButton = getSubmitButton()
+    await act(async () => {
+      fireEvent(createButton, 'focus')
+    })
+    await act(async () => {
+      fireEvent(createButton, 'blur')
+    })
+    mockedRequestNativeFocus.mockClear()
+
+    await fireTVEvent({ eventKeyAction: 1, eventType: 'up' })
 
     expect(mockedRequestNativeFocus).toHaveBeenCalledTimes(1)
     expect(mockedRequestNativeFocus.mock.calls[0][0]?.props?.accessibilityLabel).toBe(NAME_LABEL)

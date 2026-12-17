@@ -7,10 +7,30 @@ import { PasswordDialog } from './PasswordDialog'
 
 jest.mock('shared/lib/tv/requestNativeFocus', () => ({ requestNativeFocus: jest.fn() }))
 
+jest.mock('react-native/Libraries/Components/TV/useTVEventHandler', () => ({
+  __esModule: true,
+  default: jest.fn(),
+}))
+
+const mockUseTVEventHandler = (
+  jest.requireMock('react-native/Libraries/Components/TV/useTVEventHandler') as {
+    default: jest.Mock<void, [(event: { eventKeyAction?: number; eventType: string }) => void]>
+  }
+).default
+
+const fireTVEvent = async (event: { eventKeyAction?: number; eventType: string }) => {
+  const handlers = new Set(mockUseTVEventHandler.mock.calls.map(call => call[0]))
+  await act(async () => {
+    for (const handler of handlers) handler(event)
+  })
+}
+
 const mockedRequestNativeFocus = requestNativeFocus as jest.Mock
 
 const SUBMIT_LABEL = 'Сохранить'
 const NEW_PASSWORD_LABEL = 'Новый пароль'
+const GUIDE_LAYOUT = { nativeEvent: { layout: { height: 200, width: 320 } } }
+const GUIDE_MISSING = 'the focus guide was not rendered'
 
 const renderDialog = (isSubmitting = false) =>
   renderWithProviders(
@@ -74,15 +94,64 @@ describe('<PasswordDialog> TV focus scope', () => {
   test('autofocuses the password input on TV', async () => {
     await renderDialog()
     const guide = findFocusGuide()
-    if (!guide) throw new Error('the focus guide was not rendered')
+    if (!guide) throw new Error(GUIDE_MISSING)
 
     await act(async () => {
-      fireEvent(guide, 'layout', { nativeEvent: { layout: { height: 200, width: 320 } } })
+      fireEvent(guide, 'layout', GUIDE_LAYOUT)
     })
 
     expect(mockedRequestNativeFocus).toHaveBeenCalledTimes(1)
     expect(mockedRequestNativeFocus.mock.calls[0][0]?.props?.accessibilityLabel).toBe(
       NEW_PASSWORD_LABEL,
     )
+  })
+
+  test('corrects Up from Save synchronously onto the password input when native skips it', async () => {
+    await renderDialog()
+    const guide = findFocusGuide()
+    if (!guide) throw new Error(GUIDE_MISSING)
+    await act(async () => {
+      fireEvent(guide, 'layout', GUIDE_LAYOUT)
+    })
+    const saveButton = screen.getByRole('button', { name: SUBMIT_LABEL })
+    await act(async () => {
+      fireEvent(saveButton, 'focus')
+    })
+    await act(async () => {
+      fireEvent(saveButton, 'blur')
+    })
+    mockedRequestNativeFocus.mockClear()
+
+    await fireTVEvent({ eventKeyAction: 1, eventType: 'up' })
+
+    expect(mockedRequestNativeFocus).toHaveBeenCalledTimes(1)
+    expect(mockedRequestNativeFocus.mock.calls[0][0]?.props?.accessibilityLabel).toBe(
+      NEW_PASSWORD_LABEL,
+    )
+  })
+
+  test('does not bounce from the password input to an action on a landing key-up', async () => {
+    await renderDialog()
+    const guide = findFocusGuide()
+    if (!guide) throw new Error(GUIDE_MISSING)
+    await act(async () => {
+      fireEvent(guide, 'layout', GUIDE_LAYOUT)
+    })
+    const saveButton = screen.getByRole('button', { name: SUBMIT_LABEL })
+    const input = screen.getByLabelText(NEW_PASSWORD_LABEL)
+    await act(async () => {
+      fireEvent(saveButton, 'focus')
+    })
+    await act(async () => {
+      fireEvent(saveButton, 'blur')
+    })
+    await act(async () => {
+      fireEvent(input, 'focus')
+    })
+    mockedRequestNativeFocus.mockClear()
+
+    await fireTVEvent({ eventKeyAction: 1, eventType: 'up' })
+
+    expect(mockedRequestNativeFocus).not.toHaveBeenCalled()
   })
 })
