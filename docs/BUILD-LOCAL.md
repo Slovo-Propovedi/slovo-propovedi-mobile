@@ -287,6 +287,11 @@ Android воспроизводятся локальными config-плагин�
   ошибкой `withDebugKeystore:` и НЕ даёт Expo молча сгенерировать новый ключ.
   Ротация ключа осознанно = принудительное удаление обеих (dev и prod)
   debug-установок.
+- `plugins/withSplashWindowBackground.ts` — `android:windowBackground`
+  `@color/splashscreen_background` в `AppTheme` (`styles.xml`): промежуточный кадр
+  между системным сплэшем и первым RN-кадром носит цвет сплэша в светлой и тёмной
+  темах (`@color/splashscreen_background` уже имеет `values` и `values-night`
+  варианты от `expo-splash-screen`).
 - `plugins/withReleaseSigning.ts` — добавляет в `signingConfigs` release-конфиг,
   читающий `RELEASE_STORE_FILE`/`RELEASE_STORE_PASSWORD`/`RELEASE_KEY_ALIAS`/
   `RELEASE_KEY_PASSWORD` на этапе конфигурации Gradle; `buildTypes.release`
@@ -319,17 +324,18 @@ meta-data: их срезает `plugins/withAndroidManifestCleanup.ts`;
 приложение больше не перезапускается; подтверждённая причина — смена плотности
 дисплея при HDMI-переподключении.
 
-**Сплэш и `windowBackground` окна (нативный остаток).** `AppTheme` в
-`android/app/src/main/res/values/styles.xml` наследует
-`Theme.AppCompat.DayNight.NoActionBar` и не задаёт `android:windowBackground`; в
-дневной теме фон окна светлый. JS-часть удерживает сплэш до готовности контента и
-темы и красит корневой View в цвет сплэша (`getSplashBackgroundColor`,
-`app/_RootLayout.tsx`), но кадр между уходом системного сплэша и первым RN-кадром
-всё ещё может показать светлый фон окна. Нативное исправление — config-плагин с
-`<item name="android:windowBackground">@color/splashscreen_background</item>` в
-`AppTheme` (цвет уже генерируется в `values`/`values-night`), затем prebuild и
-полный нативный релиз (`RUNTIME_VERSION` + тег): в js-only OTA не доставляется —
-см. [`debt.md`](debt.md).
+**Сплэш и `windowBackground` окна.** `plugins/withSplashWindowBackground.ts`
+проставляет `AppTheme` (в `android/app/src/main/res/values/styles.xml`)
+`android:windowBackground="@color/splashscreen_background"`. Без этого фон окна
+между уходом системного сплэша (`postSplashScreenTheme`) и первым RN-кадром
+падал в светлый фон дневной темы (`Theme.AppCompat.DayNight.NoActionBar`) —
+вспышка на тёмном экране TV. Ссылка на цветовой ресурс резолвится системой по
+квалификатору конфигурации: `values/colors.xml` даёт `#f16031`,
+`values-night/colors.xml` — `#000000` (оба генерирует `expo-splash-screen` из
+`app.config.ts`), так что промежуточный кадр совпадает со сплэшем в обеих темах.
+Плагин идемпотентен и падает с ошибкой, если стиль `AppTheme` отсутствует. JS-часть
+по-прежнему удерживает сплэш до готовности контента и темы и красит корневой View
+в цвет сплэша (`getSplashBackgroundColor`, `app/_RootLayout.tsx`).
 
 Закоммиченный baseline `android/` собран БЕЗ OTA: prebuild запускается с
 пустыми `EXPO_PUBLIC_OTA_URL`/`EXPO_PUBLIC_XPREM_*`, потому что локальный
