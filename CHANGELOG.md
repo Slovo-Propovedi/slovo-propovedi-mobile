@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.42.0] - 2026-12-17
+
 ### Added
 
 - On web, keyboard navigation now follows a hybrid model: Tab and Shift+Tab move between section headers, arrow keys rove within groups (sliders, tab bar, mini player, menus) with clamping at the ends, menus open with focus on the first item, and Tab wraps around the page through the top-right controls; focus rings now match Android TV on every control and appear only after keyboard input, never on a tap or click
@@ -2190,6 +2192,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add AGENTS.md
 - Remove old packages and notifications for correct app running
 
+[0.42.0]: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-mobile/src/tag/v0.42.0
 [0.41.2]: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-mobile/src/tag/v0.41.2
 [0.41.1]: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-mobile/src/tag/v0.41.1
 [0.41.0]: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-mobile/src/tag/v0.41.0

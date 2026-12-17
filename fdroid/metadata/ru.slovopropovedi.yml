@@ -31,9 +31,9 @@ Description: |-
 Repo: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-mobile.git
 RepoType: git
 Builds:
-  - versionName: '0.41.2'
-    versionCode: 4102
-    commit: v0.41.2
+  - versionName: '0.42.0'
+    versionCode: 4200
+    commit: v0.42.0
     output: android/app/build/outputs/apk/prod/release/app-prod-release.apk
     prebuild: |
       # Strip FCM (Firebase Cloud Messaging) from expo-notifications.
@@ -74,8 +74,8 @@ Builds:
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: '0.41.2'
-CurrentVersionCode: 4102
+CurrentVersion: '0.42.0'
+CurrentVersionCode: 4200
 
 MaintainerNotes: |
   ## F-Droid Build Recipe for Slovo Propovedi

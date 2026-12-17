@@ -1,3 +1,5 @@
 TV:ring/trap/hint;menu/tab/pill/hdr;hero;srch:field→tabs→list→pill OKin/Bkout,nofav;trim/ring;plr/sht/mod/q/ctrl:Back/close;slider;rowsfit;hdr;info;menu↓list;↑ent→last;mem;MENU↑menu;form X↓↑→host→field;handoff17ms;tour:sync;Далее→Готово;ssaver=splash;no start flash;sett→pick
 Web/TV:foc crash;kbd/DP ring;OTA:bg;prim w/b;OK1click;tour:foc/Dn/Bk;pick
 Web kbd:Tab/arrow/menu/ring;TV slider OK
+
+Full changelog: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-mobile/src/branch/main/CHANGELOG.md
