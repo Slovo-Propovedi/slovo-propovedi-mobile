@@ -3,6 +3,7 @@ import { type ConfigPlugin } from 'expo/config-plugins'
 import { OTA_CONFIG } from './ota.config.ts'
 import pkg from './package.json'
 import { withSpeechQueries } from './plugins/speech-queries.ts'
+import { withTvDreamService } from './plugins/withTvDreamService.ts'
 import { withTvLauncher } from './plugins/tv-launcher.ts'
 import { withAndroidBuildMaintenance } from './plugins/withAndroidBuildMaintenance.ts'
 import { withAndroidFlavors } from './plugins/withAndroidFlavors.ts'
@@ -12,6 +13,7 @@ import { withDebugKeystore } from './plugins/withDebugKeystore.ts'
 import { withDevClientScheme } from './plugins/withDevClientScheme.ts'
 import { withMavenCentralMirror } from './plugins/withMavenCentralMirror.ts'
 import { withReleaseSigning } from './plugins/withReleaseSigning.ts'
+import { withSplashWindowBackground } from './plugins/withSplashWindowBackground.ts'
 
 type AppConfig = { plugins?: AppPlugin[] } & Omit<ExpoConfig, 'plugins'>
 // Expo types allow only string/array plugin entries; local config plugins are function refs.
@@ -104,7 +106,9 @@ export default ({ config }: ConfigContext): AppConfig => ({
     withMavenCentralMirror,
     withDebugKeystore,
     withReleaseSigning,
+    withSplashWindowBackground,
     withSpeechQueries,
+    withTvDreamService,
     withTvLauncher,
   ],
   ...OTA_CONFIG,
