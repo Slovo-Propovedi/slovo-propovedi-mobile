@@ -1,4 +1,3 @@
-TV: ring/trap/hint; menu/tab/pill/header; top/hero; search/mic←; trims; rings/density
-TV: player/sheet/modal/queue/ctrl/Back/close/slider; queue rows fit viewport+ring inset; header aligned; info modal scroll/focus; menu Down→list; →top/enter→last; lists recall; MENU
-Web/TV: focus crash; key/D-pad rings; OTA bg; primary-btn ring white dark/black light
-TV: splash→content; no flash
+TV: ring/trap/hint; menu/tab/pill/header; top/hero; search/mic←; trims; rings
+TV: player/sheet/modal/queue/ctrl/Back/close/slider; rows fit viewport+ring; header; info scroll/focus; menu↓list; ↑/enter→last; memory; MENU; sheet Up→menu
+Web/TV: focus crash; key/D-pad rings; OTA; primary white/black; checkbox OK; form: input, X→input→Create; tour: focus/Done/Back; picker rings

@@ -18,6 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- On Android TV, checklist rows in the add-to-playlist modal now toggle with OK on the focused row: the decorative checkbox no longer takes focus, so the first attach (favorites only) and newly created playlist rows behave the same
+- On Android TV, create/edit forms in modals now autofocus the input field; in the inline create-playlist form Down from the close button reaches the name field, Down from the field reaches the primary action, and Up returns to the close button
+- On Android TV, modals now autofocus their primary action by default (or the input in form modals), primary-filled modal buttons draw a contrast focus ring (white in dark, black in light), and the tour viewing-choice list rows draw focus rings
+- On Android TV, the onboarding tour card now traps focus and autofocuses the primary button (Done on the last card), and hardware Back finishes the tour at any step without navigating the screen below
+- On Android TV, pressing Up from the fullscreen playlist sheet list now focuses the sheet chrome (playlist menu, then favorite/add-to-playlist) instead of the header help button, and Up from those actions leads to the playlist menu
 - On Android TV, the fullscreen queue rows now fit the scroll viewport instead of overflowing its edges, so the sermon covers are no longer clipped and the list focus ring ends slightly inside the scroll edges (reads as padding without shifting the covers)
 - On Android TV and desktop web, the focus ring on primary-colored buttons is now white in the dark theme and black in the light theme, so it no longer blends into the button
 - On Android TV and other slow Android devices, the startup splash now stays on screen until the Listen screen's content and the saved theme are hydrated, so launch no longer shows white or black gaps between the splash and the content; the background behind the splash matches the splash color (brand orange in light mode, black in dark mode)

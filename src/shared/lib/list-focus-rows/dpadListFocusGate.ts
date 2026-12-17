@@ -86,12 +86,15 @@ export const useDpadListFocusGate = (
     nextFocusDown: enableSheetChain ? (sheetControlsTarget ?? miniPillTarget) : miniPillTarget,
     nextFocusLeft: enableHeaderFocusEscape ? headerEscapeTargets.left : undefined,
     nextFocusRight: enableHeaderFocusEscape ? headerEscapeTargets.right : undefined,
-    nextFocusUp:
-      sheetMenuTarget ??
-      sheetActionTarget ??
-      (enableHeaderFocusEscape
+    // Sheet mode: chrome (menu, then the info-block action) owns Up; when its
+    // slots have not registered yet the route stays unset so native spatial
+    // search handles the key for that frame instead of escaping to a page/header
+    // control (the tour/help button must never be the sheet's direct Up target).
+    nextFocusUp: enableSheetChain
+      ? (sheetMenuTarget ?? sheetActionTarget)
+      : enableHeaderFocusEscape
         ? (pageActionTarget ?? pageSearchTarget ?? headerEscapeTargets.up)
-        : undefined),
+        : undefined,
     onBlur: () => setContainerFocused(false),
     onFocus: (_event?: FocusEvent) => {
       if (isEntered) return

@@ -272,3 +272,5 @@
 - [screens/playlist.md](../screens/playlist.md)
 - [screens/history.md](../screens/history.md)
 - [screens/offline.md](../screens/offline.md)
+
+**TV-фокус модалки.** Строки `PlaylistMembershipRow` (`CheckboxField`) — единственная focusable-цель: декоративный `expo-checkbox` не фокусируется (`focusable={false}`), OK на строке переключает черновик (включая первое открытие с одними «Избранными»). Встроенная форма создания: имя получает автофокус (`input` в `TvModalFocusScope`), `Down` из крестика ведёт в поле, `Down` из поля — на «Создать», `Up` из поля — на крестик, `Up` с кнопок футера — обратно в поле.

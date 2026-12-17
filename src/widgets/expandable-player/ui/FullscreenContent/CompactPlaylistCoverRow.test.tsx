@@ -57,7 +57,8 @@ jest.mock('shared/lib/list-navigation', () => {
 
   return {
     ...actual,
-    useFocusTarget: (slot: string) => (slot === 'sheetList' ? 77 : undefined),
+    useFocusTarget: (slot: string) =>
+      slot === 'sheetList' ? 77 : slot === 'sheetMenu' ? 88 : undefined,
   }
 })
 
@@ -82,6 +83,8 @@ const PLAYLIST: PlaylistData = {
 }
 
 const STYLES = createStyles(LightTheme)
+const FAVORITE_LABEL = 'Добавить в избранное'
+const ADD_TO_PLAYLIST_LABEL = 'Добавить в плейлист'
 
 const renderRow = (showArtwork = false) =>
   renderWithProviders(
@@ -213,8 +216,8 @@ describe('<CompactPlaylistCoverRow>', () => {
   test('renders the favorite and add-to-playlist buttons', async () => {
     const { getByLabelText } = await renderRow()
 
-    expect(getByLabelText('Добавить в избранное')).toBeTruthy()
-    expect(getByLabelText('Добавить в плейлист')).toBeTruthy()
+    expect(getByLabelText(FAVORITE_LABEL)).toBeTruthy()
+    expect(getByLabelText(ADD_TO_PLAYLIST_LABEL)).toBeTruthy()
   })
 
   test('routes both sermon action buttons Down into the list container', async () => {
@@ -223,8 +226,21 @@ describe('<CompactPlaylistCoverRow>', () => {
     try {
       const { getByLabelText } = await renderRow()
 
-      expect(getByLabelText('Добавить в избранное').props.nextFocusDown).toBe(77)
-      expect(getByLabelText('Добавить в плейлист').props.nextFocusDown).toBe(77)
+      expect(getByLabelText(FAVORITE_LABEL).props.nextFocusDown).toBe(77)
+      expect(getByLabelText(ADD_TO_PLAYLIST_LABEL).props.nextFocusDown).toBe(77)
+    } finally {
+      restorePlatform.restore()
+    }
+  })
+
+  test('routes both sermon action buttons Up to the sheet playlist menu', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+
+    try {
+      const { getByLabelText } = await renderRow()
+
+      expect(getByLabelText(FAVORITE_LABEL).props.nextFocusUp).toBe(88)
+      expect(getByLabelText(ADD_TO_PLAYLIST_LABEL).props.nextFocusUp).toBe(88)
     } finally {
       restorePlatform.restore()
     }

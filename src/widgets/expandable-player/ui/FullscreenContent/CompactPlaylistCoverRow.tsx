@@ -63,6 +63,7 @@ export const CompactPlaylistCoverRow = memo(
   }) => {
     const subtitle = getPlayerSubtitle(audio, playlist)
     const listTargetId = useFocusTarget('sheetList')
+    const menuTargetId = useFocusTarget('sheetMenu')
     const registerSheetAction = useFocusTargetRegistration('sheetAction')
     const { focusHandlersFor } = useSheetChromeDownFocus()
     const sheetFocus = isDpadNavigationPlatform()
@@ -70,9 +71,14 @@ export const CompactPlaylistCoverRow = memo(
           addToPlaylist: {
             ...focusHandlersFor('addToPlaylist'),
             nextFocusDown: listTargetId,
+            nextFocusUp: menuTargetId,
             ref: registerSheetAction,
           },
-          favorite: { ...focusHandlersFor('favorite'), nextFocusDown: listTargetId },
+          favorite: {
+            ...focusHandlersFor('favorite'),
+            nextFocusDown: listTargetId,
+            nextFocusUp: menuTargetId,
+          },
         }
       : undefined
 

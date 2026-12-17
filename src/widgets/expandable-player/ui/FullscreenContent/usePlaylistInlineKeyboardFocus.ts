@@ -5,6 +5,7 @@ import {
   type ScrollToIndexFailure,
   useListFocusRows,
 } from 'shared/lib/list-focus-rows'
+import { useSheetContainerUpFocus } from 'shared/lib/list-navigation'
 import { QUEUE_HEADER_ITEMS, type QueueItem } from './playlistQueueData'
 import { usePlaylistInlineListFocusLayer } from './usePlaylistInlineListFocusLayer'
 
@@ -65,6 +66,7 @@ export const usePlaylistInlineKeyboardFocus = ({
     rowIndexOffset: QUEUE_HEADER_ITEMS,
   })
   usePlaylistInlineListFocusLayer(listFocusModel)
+  useSheetContainerUpFocus(listFocusModel)
 
   const handleScrollToIndexFailed = useCallback(
     (failure: ScrollToIndexFailure) => {
