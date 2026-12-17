@@ -5,6 +5,7 @@ const APPLIED_UPDATE_ID = 'update-0'
 
 const CLEAR_INPUT: OtaAutoApplyDecisionInput = {
   appliedUpdateId: null,
+  isAppActive: true,
   isPendingUpdate: true,
   isPlayerBusy: false,
   isReloading: false,
@@ -19,6 +20,11 @@ const withInput = (patch: Partial<OtaAutoApplyDecisionInput>): OtaAutoApplyDecis
 
 describe('decideOtaAutoApply', () => {
   test.each([
+    {
+      expected: false,
+      input: withInput({ isAppActive: false }),
+      name: 'declines while the app is in the background',
+    },
     {
       expected: false,
       input: withInput({ isPendingUpdate: false, pendingUpdateId: null }),

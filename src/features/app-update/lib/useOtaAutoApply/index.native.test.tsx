@@ -7,7 +7,7 @@ import {
   UpdateInfoType,
   type UseUpdatesReturnType,
 } from 'expo-updates'
-import { useColorScheme } from 'react-native'
+import { AppState, type AppStateStatus, useColorScheme } from 'react-native'
 import { isPlayingAtom } from 'entities/player'
 import { renderHookWithProviders } from 'shared/mocks'
 import { updateDialogVisibleAtom, updateStateAtom } from 'shared/model'
@@ -156,7 +156,23 @@ const advance = async (ms: number): Promise<void> => {
   })
 }
 
+let appStateHandler: (state: AppStateStatus) => void = () => {}
+
+const setAppState = async (state: AppStateStatus): Promise<void> => {
+  await act(async () => {
+    appStateHandler(state)
+  })
+}
+
 describe('useOtaAutoApply', () => {
+  beforeEach(() => {
+    AppState.currentState = 'active'
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((_event, handler) => {
+      appStateHandler = handler as (state: AppStateStatus) => void
+      return { remove: jest.fn() }
+    })
+  })
+
   afterEach(() => {
     jest.restoreAllMocks()
     mockedUseColorScheme.mockReturnValue('light')
@@ -248,6 +264,27 @@ describe('useOtaAutoApply', () => {
     setUpdates(newUpdate(UPDATE_ID))
     await rerender(undefined)
     await advance(5000)
+    expect(mockReloadAsync).toHaveBeenCalledTimes(1)
+  })
+
+  test('does not reload while the app is in the background', async () => {
+    await mount()
+    await setAppState('background')
+    await advance(10_000)
+
+    expect(mockReloadAsync).not.toHaveBeenCalled()
+  })
+
+  test('reloads a pending bundle after returning to the foreground', async () => {
+    await mount()
+    await setAppState('background')
+    await advance(10_000)
+    expect(mockReloadAsync).not.toHaveBeenCalled()
+
+    await setAppState('active')
+    await advance(4999)
+    expect(mockReloadAsync).not.toHaveBeenCalled()
+    await advance(1)
     expect(mockReloadAsync).toHaveBeenCalledTimes(1)
   })
 

@@ -1,6 +1,6 @@
 import { createCtx } from '@reatom/framework'
 import { act } from '@testing-library/react-native'
-import { type UseUpdatesReturnType } from 'expo-updates'
+import { reloadAsync, type UseUpdatesReturnType } from 'expo-updates'
 import { AppState, type AppStateStatus } from 'react-native'
 import { isPlayingAtom } from 'entities/player'
 import { renderHookWithProviders } from 'shared/mocks'
@@ -19,6 +19,7 @@ jest.mock('expo-audio', () => ({ createAudioPlayer: jest.fn(), setAudioModeAsync
 let mockUpdates: Partial<UseUpdatesReturnType> = {}
 
 jest.mock('expo-updates', () => ({
+  reloadAsync: jest.fn(async () => undefined),
   UpdateInfoType: { NEW: 'new', ROLLBACK: 'rollback' },
   useUpdates: () => mockUpdates,
 }))
@@ -36,6 +37,7 @@ jest.useFakeTimers()
 const PERIOD_MS = 6 * 60 * 60 * 1000
 
 const mockCheckAndDownloadOtaUpdate = jest.mocked(checkAndDownloadOtaUpdate)
+const mockReloadAsync = jest.mocked(reloadAsync)
 
 let appStateHandler: (state: AppStateStatus) => void = () => {}
 
@@ -69,6 +71,11 @@ const resume = async (): Promise<void> => {
   await setAppState('active')
 }
 
+const background = async (): Promise<void> => {
+  await setAppState('active')
+  await setAppState('background')
+}
+
 const advance = async (ms: number): Promise<void> => {
   await act(async () => {
     jest.advanceTimersByTime(ms)
@@ -100,6 +107,75 @@ describe('useOtaForegroundCheck', () => {
     await setAppState('active')
 
     expect(mockCheckAndDownloadOtaUpdate).not.toHaveBeenCalled()
+  })
+
+  test('checks for an update when the app moves to the background', async () => {
+    await mount()
+    await background()
+
+    expect(mockCheckAndDownloadOtaUpdate).toHaveBeenCalledTimes(1)
+  })
+
+  test('ignores an initial background state without an active transition', async () => {
+    await mount()
+    await setAppState('background')
+
+    expect(mockCheckAndDownloadOtaUpdate).not.toHaveBeenCalled()
+  })
+
+  test('downloads in the background even while the player is playing', async () => {
+    await mount({ playing: true })
+    await background()
+
+    expect(mockCheckAndDownloadOtaUpdate).toHaveBeenCalledTimes(1)
+  })
+
+  test('downloads in the background without applying a reload', async () => {
+    await mount()
+    await background()
+
+    expect(mockCheckAndDownloadOtaUpdate).toHaveBeenCalledTimes(1)
+    await advance(10_000)
+    expect(mockReloadAsync).not.toHaveBeenCalled()
+  })
+
+  test('throttles background checks to one per throttle window', async () => {
+    await mount()
+    await background()
+    expect(mockCheckAndDownloadOtaUpdate).toHaveBeenCalledTimes(1)
+
+    await setAppState('active')
+    await setAppState('background')
+    expect(mockCheckAndDownloadOtaUpdate).toHaveBeenCalledTimes(1)
+  })
+
+  test('checks the background again once the throttle window elapses', async () => {
+    const { ctx } = await mount()
+    await background()
+    expect(mockCheckAndDownloadOtaUpdate).toHaveBeenCalledTimes(1)
+
+    // The player playing skips the resume check without consuming the window,
+    // leaving the elapsed window available to the next background transition.
+    await act(async () => {
+      isPlayingAtom(ctx, true)
+    })
+    await advance(OTA_FOREGROUND_CHECK_THROTTLE_MS)
+    await setAppState('active')
+    await setAppState('background')
+    expect(mockCheckAndDownloadOtaUpdate).toHaveBeenCalledTimes(2)
+  })
+
+  test('a skipped background check does not consume the throttle window', async () => {
+    const { ctx } = await mount({ dialogVisible: true, playing: true })
+    await background()
+    expect(mockCheckAndDownloadOtaUpdate).not.toHaveBeenCalled()
+
+    await act(async () => {
+      updateDialogVisibleAtom(ctx, false)
+    })
+    await setAppState('active')
+    await setAppState('background')
+    expect(mockCheckAndDownloadOtaUpdate).toHaveBeenCalledTimes(1)
   })
 
   test('throttles resume checks to one per throttle window', async () => {

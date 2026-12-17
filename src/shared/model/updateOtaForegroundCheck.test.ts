@@ -12,6 +12,7 @@ const CLEAR_INPUT: OtaForegroundCheckDecisionInput = {
   isUpdateFlowBusy: false,
   lastCheckAt: null,
   now: NOW,
+  trigger: 'foreground',
 }
 
 const withInput = (
@@ -42,6 +43,29 @@ describe('decideOtaForegroundCheck', () => {
       expected: false,
       input: withInput({ lastCheckAt: NOW - OTA_FOREGROUND_CHECK_THROTTLE_MS + 1 }),
       name: 'declines inside the throttle window',
+    },
+    {
+      expected: false,
+      input: withInput({ isUpdateFlowBusy: true, trigger: 'background' }),
+      name: 'declines a background check while the APK update flow owns the screen',
+    },
+    {
+      expected: false,
+      input: withInput({ isReloading: true, trigger: 'background' }),
+      name: 'declines a background check while an OTA reload is already in flight',
+    },
+    {
+      expected: false,
+      input: withInput({
+        lastCheckAt: NOW - OTA_FOREGROUND_CHECK_THROTTLE_MS + 1,
+        trigger: 'background',
+      }),
+      name: 'declines a background check inside the throttle window',
+    },
+    {
+      expected: true,
+      input: withInput({ isPlayerBusy: true, trigger: 'background' }),
+      name: 'checks in the background even while the player is playing',
     },
     {
       expected: true,

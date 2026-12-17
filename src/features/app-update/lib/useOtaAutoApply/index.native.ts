@@ -1,7 +1,8 @@
 import { useAtom } from '@reatom/npm-react'
 import { Asset } from 'expo-asset'
 import { reloadAsync, UpdateInfoType, useUpdates } from 'expo-updates'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { AppState } from 'react-native'
 import { isPlayingAtom } from 'entities/player'
 import {
   decideOtaAutoApply,
@@ -70,6 +71,12 @@ const applyReload = async (backgroundColor: string, isLight: boolean): Promise<v
 export const useOtaAutoApply = (): void => {
   const { downloadedUpdate, isDownloading, isRestarting, isUpdatePending } = useUpdates()
   const [isPlaying] = useAtom(isPlayingAtom)
+  // A bundle downloaded while backgrounded must wait for the user to return:
+  // reloading a backgrounded app would restart it unseen (and could interrupt
+  // background audio). An unset state is the pre-bridge launch, i.e. foreground.
+  const [isAppActive, setIsAppActive] = useState(
+    () => (AppState.currentState ?? 'active') === 'active',
+  )
   const [updateState] = useAtom(updateStateAtom)
   const [updateDialogVisible] = useAtom(updateDialogVisibleAtom)
   const { isLight } = useTheme()
@@ -79,11 +86,20 @@ export const useOtaAutoApply = (): void => {
   const reloadBackgroundColor = isLight ? LightTheme.primary : DarkTheme.background
 
   useEffect(() => {
+    const subscription = AppState.addEventListener('change', nextState => {
+      setIsAppActive(nextState === 'active')
+    })
+
+    return () => subscription.remove()
+  }, [])
+
+  useEffect(() => {
     const pendingUpdateId =
       downloadedUpdate?.type === UpdateInfoType.NEW ? downloadedUpdate.updateId : null
 
     const shouldApply = decideOtaAutoApply({
       appliedUpdateId: appliedUpdateIdRef.current,
+      isAppActive,
       isPendingUpdate: isUpdatePending && !isDownloading,
       isPlayerBusy: isPlaying,
       isReloading: isRestarting,
@@ -101,6 +117,7 @@ export const useOtaAutoApply = (): void => {
     return () => clearTimeout(timer)
   }, [
     downloadedUpdate,
+    isAppActive,
     isDownloading,
     isLight,
     isPlaying,

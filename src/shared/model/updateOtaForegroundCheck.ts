@@ -1,6 +1,9 @@
-// A foreground check can hit the OTA server for every resume, so allow at most
-// one request per window; skipped (busy) resumes do not consume the window.
+// An OTA check can hit the server for every resume or background transition, so
+// allow at most one request per window; skipped (busy) transitions do not
+// consume the window.
 export const OTA_FOREGROUND_CHECK_THROTTLE_MS = 15 * 60 * 1000
+
+export type OtaCheckTrigger = 'background' | 'foreground'
 
 export interface OtaForegroundCheckDecisionInput {
   isPlayerBusy: boolean
@@ -8,11 +11,15 @@ export interface OtaForegroundCheckDecisionInput {
   isUpdateFlowBusy: boolean
   lastCheckAt: null | number
   now: number
+  trigger: OtaCheckTrigger
 }
 
-// Whether the foreground check may hit the OTA server right now.
+// Whether an OTA check may hit the server right now. A foreground check yields
+// to playback (the listener can wait for idle); a background check only
+// downloads and must keep working while audio plays, because swiping the app
+// away is exactly when the next bundle should be fetched.
 export const decideOtaForegroundCheck = (input: OtaForegroundCheckDecisionInput): boolean => {
-  if (input.isPlayerBusy) return false
+  if (input.trigger === 'foreground' && input.isPlayerBusy) return false
   if (input.isUpdateFlowBusy) return false
   if (input.isReloading) return false
   if (

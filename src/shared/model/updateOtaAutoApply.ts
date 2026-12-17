@@ -1,5 +1,6 @@
 export interface OtaAutoApplyDecisionInput {
   appliedUpdateId: null | string
+  isAppActive: boolean
   isPendingUpdate: boolean
   isPlayerBusy: boolean
   isReloading: boolean
@@ -9,6 +10,7 @@ export interface OtaAutoApplyDecisionInput {
 
 // Whether a downloaded OTA bundle may be silently applied right now.
 export const decideOtaAutoApply = (input: OtaAutoApplyDecisionInput): boolean => {
+  if (!input.isAppActive) return false
   if (!input.isPendingUpdate) return false
   if (input.isPlayerBusy) return false
   if (input.isUpdateFlowBusy) return false

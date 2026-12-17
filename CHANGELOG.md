@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - OTA updates are now checked when the app returns to the foreground, and periodically during long foreground sessions such as on TV, so a new bundle downloads and applies silently without a restart or device reboot
+- OTA updates are now also downloaded when the app goes to the background or is swiped away from recents, so the new bundle is ready to apply at the next start without an extra wait
 
 ### Fixed
 

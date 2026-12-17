@@ -7,6 +7,7 @@ import {
   checkAndDownloadOtaUpdate,
   decideOtaForegroundCheck,
   isBusyUpdateState,
+  type OtaCheckTrigger,
   updateDialogVisibleAtom,
   updateStateAtom,
 } from 'shared/model'
@@ -18,9 +19,12 @@ const OTA_FOREGROUND_CHECK_PERIOD_MS = 6 * 60 * 60 * 1000
 
 const RETURNING_APP_STATE_PATTERN = /inactive|background/
 
-// The OTA bundle is downloaded in the foreground so useOtaAutoApply can pick it
-// up once the player is idle, instead of waiting for a cold start that TV (where
-// the media service keeps the process alive) may never perform.
+// The OTA bundle is downloaded while the app is alive so useOtaAutoApply can
+// pick it up once the player is idle or on the next start, instead of waiting
+// for a cold start that TV (where the media service keeps the process alive)
+// may never perform. Leaving to the background also downloads: Android destroys
+// the activity on a swipe-away while the media service may keep JS running long
+// enough to fetch the bundle, so the next start applies it without the wait.
 export const useOtaForegroundCheck = (): void => {
   const { isRestarting } = useUpdates()
   const [isPlaying] = useAtom(isPlayingAtom)
@@ -42,12 +46,13 @@ export const useOtaForegroundCheck = (): void => {
   })
 
   useEffect(() => {
-    const runCheck = () => {
+    const runCheck = (trigger: OtaCheckTrigger) => {
       const now = Date.now()
       const mayCheck = decideOtaForegroundCheck({
         ...gateRef.current,
         lastCheckAt: lastCheckAtRef.current,
         now,
+        trigger,
       })
       if (!mayCheck) return
 
@@ -58,14 +63,14 @@ export const useOtaForegroundCheck = (): void => {
     }
 
     let timer: null | ReturnType<typeof setInterval> = setInterval(
-      runCheck,
+      () => runCheck('foreground'),
       OTA_FOREGROUND_CHECK_PERIOD_MS,
     )
     let appState: AppStateStatus | null = null
 
     const startTimer = () => {
       if (timer) return
-      timer = setInterval(runCheck, OTA_FOREGROUND_CHECK_PERIOD_MS)
+      timer = setInterval(() => runCheck('foreground'), OTA_FOREGROUND_CHECK_PERIOD_MS)
     }
     const stopTimer = () => {
       if (!timer) return
@@ -74,16 +79,17 @@ export const useOtaForegroundCheck = (): void => {
     }
 
     const subscription = AppState.addEventListener('change', nextAppState => {
-      const isResuming = !!appState?.match(RETURNING_APP_STATE_PATTERN) && nextAppState === 'active'
+      const previousAppState = appState
       appState = nextAppState
 
       if (nextAppState !== 'active') {
         stopTimer()
+        if (previousAppState === 'active' && nextAppState === 'background') runCheck('background')
         return
       }
 
       startTimer()
-      if (isResuming) runCheck()
+      if (previousAppState?.match(RETURNING_APP_STATE_PATTERN)) runCheck('foreground')
     })
 
     return () => {
