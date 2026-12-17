@@ -421,6 +421,8 @@ const ADD_ALL_TO_OFFLINE_CONFIRM_TEXT = 'Добавить весь плейли�
 const CACHE_DIALOG_TITLE = 'Добавление плейлиста в офлайн'
 const CLEAR_CACHE_TEXT = 'Удалить из офлайн все'
 const MENU_BUTTON_LABEL = 'Меню плейлиста'
+const HEADER_SLOTS_UNSET_ERROR = 'header slots were not set via navigation options'
+const FLOATING_HEADER_TEST_ID = 'playlist-floating-header'
 const PLAYING_INDICATOR_PREFIX = 'playing-indicator-'
 
 const SERMON_1 = {
@@ -948,7 +950,7 @@ describe('<PlaylistScreen>', () => {
     try {
       const { getByTestId } = await renderScreen(ctx)
 
-      const style = StyleSheet.flatten(getByTestId('playlist-floating-header').props.style)
+      const style = StyleSheet.flatten(getByTestId(FLOATING_HEADER_TEST_ID).props.style)
       expect(style.top).toBe(WIDE_TOP_ROW_OFFSET)
 
       const headerLeftCall = [...mockSetOptions.mock.calls]
@@ -957,15 +959,65 @@ describe('<PlaylistScreen>', () => {
       const headerRightCall = [...mockSetOptions.mock.calls]
         .reverse()
         .find(([opts]: [{ headerRight?: unknown }]) => typeof opts.headerRight === 'function')
-      if (!headerLeftCall || !headerRightCall)
-        throw new Error('header slots were not set via navigation options')
+      if (!headerLeftCall || !headerRightCall) throw new Error(HEADER_SLOTS_UNSET_ERROR)
       const HeaderLeft = headerLeftCall[0].headerLeft as () => unknown
       const HeaderRight = headerRightCall[0].headerRight as () => unknown
       expect(HeaderLeft()).toBeNull()
       expect(HeaderRight()).toBeNull()
+      // Native-stack's Android header draws its own up-arrow unless the
+      // automatic back affordance is explicitly turned off; the floating back
+      // island is the only back button on this path.
+      expect(headerLeftCall[0].headerBackVisible).toBe(false)
     } finally {
       Platform.OS = originalOS
     }
+  })
+
+  test('android tv wide: suppresses the native automatic back button under the floating islands', async () => {
+    mockWindowWidth = 960
+    const ctx = createCtx()
+    dynamicSectionsAtom(ctx, [makeSection()])
+    const originalOS = Platform.OS
+    Platform.OS = 'android'
+    const isTvSpy = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true)
+
+    try {
+      const { getByTestId } = await renderScreen(ctx)
+
+      expect(getByTestId(FLOATING_HEADER_TEST_ID)).toBeTruthy()
+
+      const headerLeftCall = [...mockSetOptions.mock.calls]
+        .reverse()
+        .find(([opts]: [{ headerLeft?: unknown }]) => typeof opts.headerLeft === 'function')
+      const headerRightCall = [...mockSetOptions.mock.calls]
+        .reverse()
+        .find(([opts]: [{ headerRight?: unknown }]) => typeof opts.headerRight === 'function')
+      if (!headerLeftCall || !headerRightCall) throw new Error(HEADER_SLOTS_UNSET_ERROR)
+      const HeaderLeft = headerLeftCall[0].headerLeft as () => unknown
+      const HeaderRight = headerRightCall[0].headerRight as () => unknown
+      expect(HeaderLeft()).toBeNull()
+      expect(HeaderRight()).toBeNull()
+      expect(headerLeftCall[0].headerBackVisible).toBe(false)
+      expect(headerRightCall[0].headerBackVisible).toBe(false)
+    } finally {
+      isTvSpy.mockRestore()
+      Platform.OS = originalOS
+    }
+  })
+
+  test('compact layout: keeps the back island in the native header without hiding native chrome options', async () => {
+    const ctx = createCtx()
+    dynamicSectionsAtom(ctx, [makeSection()])
+
+    await renderScreen(ctx)
+
+    const headerLeftCall = [...mockSetOptions.mock.calls]
+      .reverse()
+      .find(([opts]: [{ headerLeft?: unknown }]) => typeof opts.headerLeft === 'function')
+    if (!headerLeftCall) throw new Error('headerLeft was not set via navigation options')
+    const HeaderLeft = headerLeftCall[0].headerLeft as () => unknown
+    expect(HeaderLeft()).not.toBeNull()
+    expect(headerLeftCall[0].headerBackVisible).toBeUndefined()
   })
 
   test('native wide: keeps the native header islands without the floating overlay', async () => {
@@ -975,7 +1027,7 @@ describe('<PlaylistScreen>', () => {
 
     const { queryByTestId } = await renderScreen(ctx)
 
-    expect(queryByTestId('playlist-floating-header')).toBeNull()
+    expect(queryByTestId(FLOATING_HEADER_TEST_ID)).toBeNull()
     const hasHeaderLeft = mockSetOptions.mock.calls.some(
       ([opts]: [{ headerLeft?: unknown }]) => typeof opts.headerLeft === 'function',
     )

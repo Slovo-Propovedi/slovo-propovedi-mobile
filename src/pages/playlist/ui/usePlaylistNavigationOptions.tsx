@@ -12,6 +12,9 @@ export type TracksListData = ReturnType<typeof buildTracksListData>
 
 // Stable renderer: the floating header row owns both islands on wide top-tab
 // layouts, so the native header cells stay empty and only keep their height.
+// `headerBackVisible: false` is required on the same branch: react-native-screens
+// still draws its automatic back arrow when `headerLeft` renders null, and only
+// `headerBackVisible === false` maps to `hideBackButton` (native stack).
 const renderNoHeader = () => null
 
 export const buildTracksListData = (
@@ -62,8 +65,15 @@ export const usePlaylistHeaderChrome = ({
   useEffect(() => {
     navigation.setOptions(
       floatingTop !== null
-        ? { headerLeft: renderNoHeader, headerRight: renderNoHeader }
+        ? {
+            headerBackVisible: false,
+            headerLeft: renderNoHeader,
+            headerRight: renderNoHeader,
+          }
         : {
+            // Reset the wide-path override: setOptions merges, so returning to
+            // the compact layout after rotation must clear the hidden back flag.
+            headerBackVisible: undefined,
             headerLeft: () => <PlaylistBackIsland isLight={isLight} />,
             headerRight: () => (
               <PlaylistActionsIsland
@@ -79,7 +89,11 @@ export const usePlaylistHeaderChrome = ({
     )
 
     return () => {
-      navigation.setOptions({ headerLeft: undefined, headerRight: undefined })
+      navigation.setOptions({
+        headerBackVisible: undefined,
+        headerLeft: undefined,
+        headerRight: undefined,
+      })
     }
   }, [
     navigation,
