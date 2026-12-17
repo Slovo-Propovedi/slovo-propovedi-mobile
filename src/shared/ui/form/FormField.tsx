@@ -1,10 +1,11 @@
-import { useState } from 'react'
-import { Text, TextInput, type TextInputProps, View } from 'react-native'
+import { useRef, useState } from 'react'
+import { Text, TextInput, type TextInputInstance, type TextInputProps, View } from 'react-native'
 import { COLORS } from '../theme/colors'
 import { useTheme } from '../theme/ThemeContext/useTheme'
 import { useFormFieldScroll } from './formFieldScrollContext'
 import { formStyles } from './formStyles'
 import { useFormSubmit } from './formSubmitContext'
+import { useFormFieldTvFocus } from './lib/useFormFieldTvFocus'
 import { RequiredAsterisk } from './RequiredAsterisk'
 
 // Текстовое поле формы с подписью и необязательной подсказкой. Обязательное
@@ -45,6 +46,8 @@ export const FormField = ({
 }) => {
   const { currentTheme } = useTheme()
   const [isFocused, setIsFocused] = useState(false)
+  const inputRef = useRef<null | TextInputInstance>(null)
+  const setInputRef = useFormFieldTvFocus({ inputRef, isFocused })
   const submitHandler = useFormSubmit()
   const scrollFieldIntoView = useFormFieldScroll()
   // Enter отправляет форму только из однострочных полей: в multiline Enter
@@ -65,6 +68,7 @@ export const FormField = ({
       </Text>
       <TextInput
         value={value}
+        ref={setInputRef}
         multiline={multiline}
         maxLength={maxLength}
         placeholder={placeholder}

@@ -1,15 +1,45 @@
 import { type Atom, createCtx } from '@reatom/framework'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native'
 import { type ReactElement } from 'react'
-import { View } from 'react-native'
+import { Platform, View } from 'react-native'
 import { type LocalPlaylistData, type PlaylistData } from 'entities/playlist'
 import { type SermonData } from 'entities/sermon'
+import { requestNativeFocus } from 'shared/lib/tv/requestNativeFocus'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { toastAtom } from 'shared/model'
 import { type AddToPlaylistControls } from '../lib/addToPlaylistControls'
 import { AddToPlaylistModal } from './AddToPlaylistModal'
 
 const mockTogglePlaylistSermon = jest.fn()
+
+jest.mock('shared/lib/tv/requestNativeFocus', () => ({
+  requestNativeFocus: jest.fn(),
+}))
+
+jest.mock('react-native/Libraries/ReactNative/RendererProxy', () => ({
+  ...jest.requireActual('react-native/Libraries/ReactNative/RendererProxy'),
+  findNodeHandle: (node: unknown) =>
+    node === null || node === undefined ? null : ((node as { id?: number }).id ?? 77),
+}))
+
+jest.mock('react-native/Libraries/Components/TV/useTVEventHandler', () => ({
+  __esModule: true,
+  default: jest.fn(),
+}))
+
+const mockUseTVEventHandler = (
+  jest.requireMock('react-native/Libraries/Components/TV/useTVEventHandler') as {
+    default: jest.Mock<void, [(event: { eventKeyAction?: number; eventType: string }) => void]>
+  }
+).default
+
+const fireTVEvent = async (event: { eventKeyAction?: number; eventType: string }) => {
+  const handlers = new Set(mockUseTVEventHandler.mock.calls.map(call => call[0]))
+  await act(async () => {
+    for (const handler of handlers) handler(event)
+  })
+}
+const mockedRequestNativeFocus = requestNativeFocus as jest.Mock
 
 // Reatom v1001 atoms are callable at runtime (ctx, value) but the public Atom
 // type exposes no call signature, hence the intersection for seeding in tests.
@@ -582,5 +612,157 @@ describe('<AddToPlaylistModal> onboarding bindings', () => {
     await unmount()
 
     expect(bindControls).toHaveBeenLastCalledWith(null)
+  })
+})
+
+const seedFavoritesOnly = (
+  ctx: ReturnType<typeof createCtx>,
+  favoritesSermons: SermonData[] = [],
+) => {
+  myPlaylistsAtom(ctx, [
+    {
+      ...FAVORITES_PLAYLIST,
+      sermonIds: favoritesSermons.map(sermon => sermon.id),
+      sermons: favoritesSermons,
+    },
+  ])
+}
+
+const findFocusGuide = () =>
+  screen.root?.queryAll(
+    node =>
+      node.props.trapFocusUp === true &&
+      node.props.trapFocusDown === true &&
+      node.props.trapFocusLeft === true &&
+      node.props.trapFocusRight === true,
+  )[0]
+
+describe('<AddToPlaylistModal> TV checkbox rows', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockUseTVEventHandler.mockClear()
+    mockedRequestNativeFocus.mockClear()
+  })
+
+  test('toggles the only row on first open with favorites only and no inner focus stop', async () => {
+    const ctx = createCtx()
+    seedFavoritesOnly(ctx)
+
+    await renderModal(ctx)
+
+    const checkbox = screen.getByRole('checkbox')
+    expect(checkbox).toHaveProp('focusable', false)
+    expect(getSaveButton()).toBeDisabled()
+
+    await pressRow(0)
+    expect(getSaveButton()).toBeEnabled()
+  })
+
+  test('keeps the newly created playlist row toggleable and its checkbox inert', async () => {
+    const ctx = createCtx()
+    seedFavoritesOnly(ctx)
+    markPlaylistsLoaded(ctx)
+
+    await renderModal(ctx)
+    await pressCreatePlaylist()
+    await changeTitle(NEW_PLAYLIST_TITLE)
+    await pressCreateSubmit()
+    await waitFor(() => expect(screen.queryByLabelText(NAME_LABEL)).toBeNull())
+
+    const created = findRowByTitle(NEW_PLAYLIST_TITLE)
+    if (!created) throw new Error('the created playlist row was not rendered')
+    const checkboxes = screen.getAllByRole('checkbox')
+    const createdCheckbox = checkboxes[checkboxes.length - 1]
+    expect(createdCheckbox).toHaveProp('focusable', false)
+
+    await pressRowByTitle(NEW_PLAYLIST_TITLE)
+    expect(getSaveButton()).toBeEnabled()
+  })
+})
+
+describe('<AddToPlaylistModal> TV create-form focus chain', () => {
+  let restoreIsTV: ReturnType<typeof jest.spyOn>
+  let restorePlatform: ReturnType<typeof jest.replaceProperty>
+
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockUseTVEventHandler.mockClear()
+    mockedRequestNativeFocus.mockClear()
+    restoreIsTV = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true)
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+  })
+
+  afterEach(() => {
+    restoreIsTV.mockRestore()
+    restorePlatform.restore()
+  })
+
+  const openTvForm = async (ctx: ReturnType<typeof createCtx>) => {
+    markPlaylistsLoaded(ctx)
+    await renderModal(ctx)
+    const guide = findFocusGuide()
+    if (!guide) throw new Error('the modal focus guide was not rendered')
+    await act(async () => {
+      fireEvent(guide, 'layout', { nativeEvent: { layout: { height: 240, width: 320 } } })
+    })
+    mockedRequestNativeFocus.mockClear()
+    await pressCreatePlaylist()
+  }
+
+  test('autofocuses the name input when the create form opens', async () => {
+    const ctx = createCtx()
+    seedFavoritesOnly(ctx)
+
+    await openTvForm(ctx)
+
+    expect(mockedRequestNativeFocus).toHaveBeenCalled()
+    expect(mockedRequestNativeFocus.mock.calls.at(-1)?.[0]?.props?.accessibilityLabel).toBe(
+      NAME_LABEL,
+    )
+  })
+
+  test('routes Down from the close button onto the name input', async () => {
+    const ctx = createCtx()
+    seedFavoritesOnly(ctx)
+
+    await openTvForm(ctx)
+
+    const closeButton = screen.getByRole('button', { name: RETURN_LABEL })
+    expect(closeButton).toHaveProp('nextFocusDown', expect.any(Number))
+  })
+
+  test('routes Down from the name input onto the primary create action', async () => {
+    const ctx = createCtx()
+    seedFavoritesOnly(ctx)
+
+    await openTvForm(ctx)
+    const input = screen.getByLabelText(NAME_LABEL)
+    await act(async () => {
+      fireEvent(input, 'focus')
+    })
+    mockedRequestNativeFocus.mockClear()
+
+    await fireTVEvent({ eventKeyAction: 1, eventType: 'down' })
+
+    expect(mockedRequestNativeFocus).toHaveBeenCalledTimes(1)
+    const target = mockedRequestNativeFocus.mock.calls[0][0]
+    expect(target).not.toBe(input)
+    expect(target?.props?.accessibilityRole).toBe('button')
+  })
+
+  test('routes Up from the name input onto the close button', async () => {
+    const ctx = createCtx()
+    seedFavoritesOnly(ctx)
+
+    await openTvForm(ctx)
+    await act(async () => {
+      fireEvent(screen.getByLabelText(NAME_LABEL), 'focus')
+    })
+    mockedRequestNativeFocus.mockClear()
+
+    await fireTVEvent({ eventKeyAction: 1, eventType: 'up' })
+
+    expect(mockedRequestNativeFocus).toHaveBeenCalledTimes(1)
+    expect(mockedRequestNativeFocus.mock.calls[0][0]?.props?.accessibilityLabel).toBe(RETURN_LABEL)
   })
 })

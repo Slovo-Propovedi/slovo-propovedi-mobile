@@ -1,6 +1,12 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
+import { Platform } from 'react-native'
+import { requestNativeFocus } from 'shared/lib/tv/requestNativeFocus'
 import { renderWithProviders } from 'shared/mocks'
 import { CreateLocalPlaylistModal } from './CreateLocalPlaylistModal'
+
+jest.mock('shared/lib/tv/requestNativeFocus', () => ({ requestNativeFocus: jest.fn() }))
+
+const mockedRequestNativeFocus = requestNativeFocus as jest.Mock
 
 const mockPush = jest.fn()
 const mockCreateLocalPlaylist = jest.fn()
@@ -120,5 +126,41 @@ describe('<CreateLocalPlaylistModal>', () => {
     await renderWithProviders(<CreateLocalPlaylistModal visible={false} onClose={jest.fn()} />)
 
     expect(screen.queryByLabelText(NAME_LABEL)).toBeNull()
+  })
+})
+
+describe('<CreateLocalPlaylistModal> TV focus scope', () => {
+  let restoreIsTV: ReturnType<typeof jest.spyOn>
+  let restorePlatform: ReturnType<typeof jest.replaceProperty>
+
+  beforeEach(() => {
+    mockedRequestNativeFocus.mockClear()
+    restoreIsTV = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true)
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+  })
+
+  afterEach(() => {
+    restoreIsTV.mockRestore()
+    restorePlatform.restore()
+  })
+
+  test('autofocuses the playlist name input on TV', async () => {
+    await renderWithProviders(<CreateLocalPlaylistModal visible onClose={jest.fn()} />)
+
+    const guide = screen.root?.queryAll(
+      node =>
+        node.props.trapFocusUp === true &&
+        node.props.trapFocusDown === true &&
+        node.props.trapFocusLeft === true &&
+        node.props.trapFocusRight === true,
+    )[0]
+    if (!guide) throw new Error('the focus guide was not rendered')
+
+    await act(async () => {
+      fireEvent(guide, 'layout', { nativeEvent: { layout: { height: 200, width: 320 } } })
+    })
+
+    expect(mockedRequestNativeFocus).toHaveBeenCalledTimes(1)
+    expect(mockedRequestNativeFocus.mock.calls[0][0]?.props?.accessibilityLabel).toBe(NAME_LABEL)
   })
 })

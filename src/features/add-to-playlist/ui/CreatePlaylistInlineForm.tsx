@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native'
 import { useCreateLocalPlaylist } from 'entities/playlist'
+import { useTvModalFocusRole, useTvModalFocusTag } from 'shared/ui'
 import { FormField, FormSubmitContext } from 'shared/ui/form'
 import { PressableButton } from 'shared/ui/pressable-button'
 import { FONT_SIZES, INDENTS, useTheme } from 'shared/ui/theme'
@@ -17,11 +18,18 @@ const CREATE_LABEL = 'Создать'
  * (`onFinished`) — навигации здесь нет. Enter в поле названия отправляет форму
  * через `FormSubmitContext`, «Отмена» просто возвращает к списку и не трогает
  * черновик выбора.
+ *
+ * На TV фокус формы: имя получает автофокус (роль `input` в `TvModalFocusScope`),
+ * `Down` из поля ведёт на «Создать» (роль `primary`), `Up` — на крестик возврата
+ * (роль `dismiss` в `AddToPlaylistBody`), а `Up` с обеих кнопок футера возвращает
+ * в поле.
  * @param root0 - Пропсы формы.
  * @param root0.onFinished - Вернуться к списку плейлистов (после создания или отмены).
  */
 export const CreatePlaylistInlineForm = ({ onFinished }: { onFinished: () => void }) => {
   const { currentTheme } = useTheme()
+  const setPrimaryRef = useTvModalFocusRole('primary')
+  const inputTag = useTvModalFocusTag('input')
   const { canSubmit, setTitle, submit, submitting, title } = useCreateLocalPlaylist(onFinished)
   const isDisabled = !canSubmit || submitting
 
@@ -37,12 +45,14 @@ export const CreatePlaylistInlineForm = ({ onFinished }: { onFinished: () => voi
           />
         </View>
         <View style={[styles.actions, { borderTopColor: currentTheme.skeleton }]}>
-          <PressableButton onPress={onFinished} style={styles.button}>
+          <PressableButton onPress={onFinished} style={styles.button} nextFocusUp={inputTag}>
             <Text style={[styles.label, { color: currentTheme.text }]}>{CANCEL_LABEL}</Text>
           </PressableButton>
           <PressableButton
+            ref={setPrimaryRef}
             disabled={isDisabled}
             style={styles.button}
+            nextFocusUp={inputTag}
             onPress={() => void submit()}
           >
             <Text

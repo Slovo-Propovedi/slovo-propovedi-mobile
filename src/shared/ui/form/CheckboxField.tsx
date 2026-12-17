@@ -8,7 +8,9 @@ import { formStyles } from './formStyles'
 // всей строке переключает значение. Сам чекбокс неинтерактивен
 // (`pointerEvents='none'`): иначе нативная/web-галочка перехватывает тап и
 // состояние не меняется — нажатие должно обрабатывать только обёртка строки
-// (один обработчик, без двойного переключения). `disabled` отключает тап
+// (один обработчик, без двойного переключения). На TV глиф тоже должен быть вне
+// D-pad-фокуса (`focusable={false}`): иначе фокус садится на вложенный Pressable
+// без кольца и без обработчика, а OK проглатывается. `disabled` отключает тап
 // (нет переключения) и приглушает подпись; `hint` объясняет причину.
 export const CheckboxField = ({
   disabled = false,
@@ -36,6 +38,7 @@ export const CheckboxField = ({
       >
         <Checkbox
           value={value}
+          focusable={false}
           pointerEvents='none'
           style={formStyles.checkbox}
           color={value ? currentTheme.primary : currentTheme.textMuted}

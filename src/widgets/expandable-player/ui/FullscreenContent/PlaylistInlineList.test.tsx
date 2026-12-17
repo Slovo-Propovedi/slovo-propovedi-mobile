@@ -1,4 +1,5 @@
 import { act, fireEvent, screen } from '@testing-library/react-native'
+import { useEffect } from 'react'
 import { FlatList, Platform, StyleSheet, Text, View } from 'react-native'
 import * as Reanimated from 'react-native-reanimated'
 import { type SharedValue, useSharedValue } from 'react-native-reanimated'
@@ -6,7 +7,11 @@ import { type TestInstance } from 'test-renderer'
 import { type PlaylistData } from 'entities/playlist'
 import { type SermonData } from 'entities/sermon'
 import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
-import { useFocusTargetRegistration, useSheetChromeDownFocus } from 'shared/lib/list-navigation'
+import {
+  useFocusTargetRegistration,
+  useHeaderFocusEscape,
+  useSheetChromeDownFocus,
+} from 'shared/lib/list-navigation'
 import { createKeyDownEvent } from 'shared/lib/testing'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
 import { FOCUS_RING_TEST_ID, useListFocusTargetId } from 'shared/ui'
@@ -161,6 +166,7 @@ const PLAYLIST: PlaylistData = {
 
 const COMPACT_HEADER_TEXT = 'compact-header'
 const STICKY_HEADER_TEXT = 'sticky-header'
+const MODEL_MISSING = 'inline list focus model was not published'
 
 const ListHarness = ({
   headerBlockHeight,
@@ -291,7 +297,7 @@ describe('<PlaylistInlineList>', () => {
     try {
       await renderWithProviders(<ListHarness playlist={PLAYLIST} />, { ctx })
       const model = ctx.get(inlineListFocusAtom)
-      if (!model) throw new Error('inline list focus model was not published')
+      if (!model) throw new Error(MODEL_MISSING)
 
       await act(async () => {
         await new Promise(resolve => setTimeout(resolve, 30))
@@ -764,7 +770,7 @@ describe('<PlaylistInlineList> sheet scroll symmetry and chrome Down route', () 
 
     const ctx = getSharedTestCtx()
     const model = ctx.get(inlineListFocusAtom)
-    if (!model) throw new Error('inline list focus model was not published')
+    if (!model) throw new Error(MODEL_MISSING)
     await act(async () => {
       model.enter(ctx)
     })
@@ -809,7 +815,7 @@ describe('<PlaylistInlineList> sheet scroll symmetry and chrome Down route', () 
     const containerNode = findFocusContainer(list)
     const ctx = getSharedTestCtx()
     const model = ctx.get(inlineListFocusAtom)
-    if (!model) throw new Error('inline list focus model was not published')
+    if (!model) throw new Error(MODEL_MISSING)
 
     await act(async () => {
       model.enter(ctx)
@@ -835,7 +841,7 @@ describe('<PlaylistInlineList> sheet scroll symmetry and chrome Down route', () 
     const containerNode = findFocusContainer(list)
     const ctx = getSharedTestCtx()
     const model = ctx.get(inlineListFocusAtom)
-    if (!model) throw new Error('inline list focus model was not published')
+    if (!model) throw new Error(MODEL_MISSING)
 
     await act(async () => {
       model.enter(ctx)
@@ -859,7 +865,7 @@ describe('<PlaylistInlineList> sheet scroll symmetry and chrome Down route', () 
     await renderList()
     const ctx = getSharedTestCtx()
     const model = ctx.get(inlineListFocusAtom)
-    if (!model) throw new Error('inline list focus model was not published')
+    if (!model) throw new Error(MODEL_MISSING)
 
     await act(async () => {
       model.enter(ctx, 4)
@@ -871,5 +877,119 @@ describe('<PlaylistInlineList> sheet scroll symmetry and chrome Down route', () 
     })
 
     expect(ctx.get(model.lastFocusedAtom)).toBeNull()
+  })
+})
+
+const MENU_TAG = 88
+const HEADER_ESCAPE_TAG = 999
+
+const MenuSlotProbe = ({ active }: { active: boolean }) => {
+  const register = useFocusTargetRegistration('sheetMenu')
+
+  useEffect(() => {
+    if (!active) return
+    register({ id: MENU_TAG } as never)
+
+    return () => register(null)
+  }, [active, register])
+
+  return null
+}
+
+const HeaderEscapeProbe = () => {
+  const register = useHeaderFocusEscape('end')
+
+  useEffect(() => {
+    register({ id: HEADER_ESCAPE_TAG } as never)
+
+    return () => register(null)
+  }, [register])
+
+  return null
+}
+
+describe('<PlaylistInlineList> sheet container Up chain', () => {
+  let restoreIsTV: ReturnType<typeof jest.spyOn>
+  let restorePlatform: ReturnType<typeof jest.replaceProperty>
+
+  beforeEach(() => {
+    jest.clearAllMocks()
+    showPlaylistAtom(getSharedTestCtx(), true)
+    isKeyboardFocusAtom(getSharedTestCtx(), false)
+    restoreIsTV = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true)
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+  })
+
+  afterEach(() => {
+    mockUseTVEventHandler.mockClear()
+    restoreIsTV.mockRestore()
+    restorePlatform.restore()
+  })
+
+  test('routes container Up to the registered sheet menu and never to the header escape', async () => {
+    await renderWithProviders(
+      <ListHarness
+        playlist={PLAYLIST}
+        listHeader={<MenuSlotProbe active />}
+        stickyHeader={
+          <>
+            <HeaderEscapeProbe />
+            <Text>{STICKY_HEADER_TEXT}</Text>
+          </>
+        }
+      />,
+    )
+    const list = await fireListLayout()
+    const containerNode = findFocusContainer(list)
+
+    expect(containerNode.props.nextFocusUp).toBe(MENU_TAG)
+    expect(containerNode.props.nextFocusUp).not.toBe(HEADER_ESCAPE_TAG)
+  })
+
+  test('resolves the sheet menu slot after it registers slightly later than the focus claim', async () => {
+    const { rerender } = await renderWithProviders(
+      <ListHarness
+        playlist={PLAYLIST}
+        stickyHeader={<HeaderEscapeProbe />}
+        listHeader={<MenuSlotProbe active={false} />}
+      />,
+    )
+    const list = await fireListLayout()
+    const containerNode = findFocusContainer(list)
+    expect(containerNode.props.nextFocusUp).toBeUndefined()
+
+    await act(async () => {
+      rerender(
+        <ListHarness
+          playlist={PLAYLIST}
+          stickyHeader={<HeaderEscapeProbe />}
+          listHeader={<MenuSlotProbe active />}
+        />,
+      )
+    })
+
+    const updated = findFocusContainer(list)
+    expect(updated.props.nextFocusUp).toBe(MENU_TAG)
+  })
+
+  test('redirects a hardware Up from the focused container to the sheet menu', async () => {
+    await renderWithProviders(
+      <ListHarness
+        playlist={PLAYLIST}
+        stickyHeader={<HeaderEscapeProbe />}
+        listHeader={<MenuSlotProbe active />}
+      />,
+    )
+    const list = await fireListLayout()
+    const containerNode = findFocusContainer(list)
+    await act(async () => {
+      containerNode.props.onFocus?.({ nativeEvent: { target: 77 } })
+    })
+    mockRequestNativeFocus.mockClear()
+
+    await fireTVEvent({ eventKeyAction: 1, eventType: 'up' })
+
+    expect(mockRequestNativeFocus).toHaveBeenCalledTimes(1)
+    expect(mockRequestNativeFocus.mock.calls[0]?.[0]?.id).toBe(MENU_TAG)
   })
 })

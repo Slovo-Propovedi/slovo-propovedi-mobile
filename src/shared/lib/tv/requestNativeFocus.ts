@@ -8,8 +8,17 @@ import { type ViewInstance } from 'react-native'
  */
 export const requestNativeFocus = (node: null | undefined | ViewInstance): void => {
   if (node == null) return
-  if (!('requestTVFocus' in node)) return
-  const requestFocus = node.requestTVFocus
-  if (typeof requestFocus !== 'function') return
-  requestFocus.call(node)
+  if ('requestTVFocus' in node) {
+    const requestFocus = node.requestTVFocus
+    if (typeof requestFocus === 'function') {
+      requestFocus.call(node)
+      return
+    }
+  }
+  // Text inputs expose `focus()` instead of the View `requestTVFocus` command
+  // (ReactTextInputManager has no TV focus command), so accept it as the
+  // native focus request too.
+  if (!('focus' in node)) return
+  const focus = node.focus
+  if (typeof focus === 'function') focus.call(node)
 }

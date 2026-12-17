@@ -1,4 +1,5 @@
 import { Text, View } from 'react-native'
+import { useTvModalFocusRole } from 'shared/ui'
 import { FormField, FormSubmitContext } from 'shared/ui/form'
 import { PressableButton } from 'shared/ui/pressable-button'
 import { useTheme } from 'shared/ui/theme'
@@ -17,6 +18,7 @@ const SUBMIT_LABEL = 'Создать'
 // ведущие на тот же `submit`, что и кнопка.
 export const CreateLocalPlaylistForm = ({ onClose }: { onClose: () => void }) => {
   const { currentTheme } = useTheme()
+  const setPrimaryRef = useTvModalFocusRole('primary')
   const { canSubmit, setTitle, submit, submitting, title } = useCreateLocalPlaylistForm(onClose)
 
   return (
@@ -32,6 +34,7 @@ export const CreateLocalPlaylistForm = ({ onClose }: { onClose: () => void }) =>
           />
         </View>
         <PressableButton
+          ref={setPrimaryRef}
           onPress={() => void submit()}
           disabled={!canSubmit || submitting}
           style={[
