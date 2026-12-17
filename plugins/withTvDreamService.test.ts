@@ -206,7 +206,21 @@ describe('withTvDreamService files', () => {
       expect(source).toContain(`class ${SERVICE_CLASS_NAME} : DreamService()`)
       expect(source).toContain('setInteractive(false)')
       expect(source).toContain('setFullscreen(true)')
-      expect(source).toContain('setContentView(R.layout.dream_splash)')
+    })
+  })
+
+  test('forces night resources so the dream always renders the dark splash variant', async () => {
+    await withTempProject({ gradle: GRADLE_WITH_NAMESPACE }, async platformProjectRoot => {
+      await runDangerousMod(platformProjectRoot)
+
+      const source = await readFile(join(platformProjectRoot, SERVICE_PATH), 'utf8')
+
+      expect(source).toContain('Configuration.UI_MODE_NIGHT_MASK')
+      expect(source).toContain('Configuration.UI_MODE_NIGHT_YES')
+      expect(source).toContain('createConfigurationContext(')
+      expect(source).toContain('LayoutInflater.from(nightContext)')
+      expect(source).toContain('inflate(R.layout.dream_splash, null)')
+      expect(source).toContain('setContentView(')
     })
   })
 
