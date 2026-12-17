@@ -12,6 +12,17 @@ import { themeModeAtom } from '../theme/model'
 import { RADIUSES } from '../theme/themed'
 import { PressableButton } from './PressableButton'
 
+jest.mock('react-native/Libraries/Components/Sound/SoundManager', () => ({
+  __esModule: true,
+  default: { playTouchSound: jest.fn() },
+}))
+
+const mockPlayTouchSound = (
+  jest.requireMock('react-native/Libraries/Components/Sound/SoundManager') as {
+    default: { playTouchSound: jest.Mock }
+  }
+).default.playTouchSound
+
 const BUTTON_LABEL = 'test-button'
 const LINK_LABEL = 'test-link'
 
@@ -500,6 +511,51 @@ describe('<PressableButton>', () => {
 
       expect(onFocus).toHaveBeenCalledTimes(1)
       expect(onBlur).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  describe('TV OK gesture', () => {
+    let restoreIsTV: ReturnType<typeof jest.spyOn>
+    let restorePlatform: ReturnType<typeof jest.replaceProperty>
+
+    beforeEach(() => {
+      jest.clearAllMocks()
+      restoreIsTV = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true)
+      restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    })
+
+    afterEach(() => {
+      restoreIsTV.mockRestore()
+      restorePlatform.restore()
+    })
+
+    // The device sequence for one OK press: ReactViewGroup dispatches pressIn
+    // on the key-down, pressOut on the key-up (Pressability's TV handlers), and
+    // the focused view's click listener fires a click (topClick) from
+    // View.onKeyUp -> performClick.
+    const pressOk = async (button: Parameters<typeof fireEvent>[0]) => {
+      await fireEvent(button, 'pressIn', { nativeEvent: {} })
+      await fireEvent(button, 'pressOut', { nativeEvent: {} })
+      await fireEvent(button, 'click', { nativeEvent: {} })
+    }
+
+    test('runs the action once for a full OK key gesture', async () => {
+      const onPress = jest.fn()
+      await render(<PressableButton onPress={onPress} accessibilityLabel={BUTTON_LABEL} />)
+
+      await pressOk(screen.getByRole('button', { name: BUTTON_LABEL }))
+
+      expect(onPress).toHaveBeenCalledTimes(1)
+    })
+
+    test('does not play the Pressability touch sound on TV', async () => {
+      await render(<PressableButton onPress={jest.fn()} accessibilityLabel={BUTTON_LABEL} />)
+
+      await pressOk(screen.getByRole('button', { name: BUTTON_LABEL }))
+
+      // The focused native view already plays the system click sound on key-up;
+      // a JS touch sound would make every OK press click twice.
+      expect(mockPlayTouchSound).not.toHaveBeenCalled()
     })
   })
 })

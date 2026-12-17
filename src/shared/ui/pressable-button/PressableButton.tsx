@@ -1,6 +1,7 @@
 import { forwardRef, type MouseEvent, useState } from 'react'
 import { Platform, Pressable, type PressableProps, type ViewInstance } from 'react-native'
 import { hapticLight } from '../../lib/haptics'
+import { isTVPlatform } from '../../lib/tv/isTVPlatform'
 import { usePressHaptic } from '../../lib/usePressHaptic'
 import { FocusRing, type FocusRingVariant } from '../focus-ring/FocusRing'
 import { getFocusRingRadius } from '../focus-ring/focusRing.lib'
@@ -58,6 +59,9 @@ export const PressableButton = forwardRef<ViewInstance, PressableButtonProps>(
         ref={ref}
         style={style}
         disabled={disabled}
+        // On Android TV the focused native view already plays the system click
+        // sound on the OK key-up; Pressability's JS touch sound would double it.
+        android_disableSound={isTVPlatform()}
         accessibilityRole={accessibilityRole ?? 'button'}
         onPressOut={event => {
           pressHaptic.onPressOut()

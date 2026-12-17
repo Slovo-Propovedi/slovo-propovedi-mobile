@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- On Android TV, pressing OK on a focused button now plays a single system click sound instead of two, while each press still runs its action once (checkbox rows toggle once, dialog OK confirms once)
 - On Android TV, modal form focus corrections (such as Down from the create-playlist close button to the name field) now apply synchronously without a wrong-focus flash or duplicate request, and the fullscreen sheet-close handoff lands one tick after the restore window instead of a copied 32 ms delay
 - On Android TV, onboarding tour cards now focus their primary button synchronously when it registers («Далее», and «Готово» on the last card) — including when the target rect is measured after the modal window opens — and advancing re-claims the focus when the button label swaps in place
 - On Android TV, checklist rows in the add-to-playlist modal now toggle with OK on the focused row: the decorative checkbox no longer takes focus, so the first attach (favorites only) and newly created playlist rows behave the same

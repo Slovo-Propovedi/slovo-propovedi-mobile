@@ -272,6 +272,19 @@ describe('<ConfirmDialog> TV focus scope', () => {
     ).toHaveLength(0)
   })
 
+  test('runs the confirm action once for a full OK key gesture', async () => {
+    isTvSpy.mockReturnValue(true)
+    jest.replaceProperty(Platform, 'OS', 'android')
+    await renderWithProviders(<ConfirmDialog {...defaultProps} />)
+    const confirm = screen.getByRole('button', { name: 'ОК' })
+
+    await fireEvent(confirm, 'pressIn', { nativeEvent: {} })
+    await fireEvent(confirm, 'pressOut', { nativeEvent: {} })
+    await fireEvent(confirm, 'click', { nativeEvent: {} })
+
+    expect(onConfirmMock).toHaveBeenCalledTimes(1)
+  })
+
   test('claims the initial focus on the confirm action instead of the body on TV', async () => {
     isTvSpy.mockReturnValue(true)
     jest.replaceProperty(Platform, 'OS', 'android')
