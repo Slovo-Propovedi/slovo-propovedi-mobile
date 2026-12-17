@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { pickOnboardingTargetRect, resolveAreaRects, resolveTourHole } from '../lib/tourHole'
 import { useExpiredStepKey } from '../lib/useExpiredStepKey'
 import { useStepNavigation } from '../lib/useStepNavigation'
+import { useTourBackHandler } from '../lib/useTourBackHandler'
 import { useTourDeckProgress } from '../lib/useTourDeckProgress'
 import { onboardingTargetRectsAtom } from '../model/targets'
 import { endOnboardingTour, goToPrevOnboardingStep, onboardingTourAtom } from '../model/tour'
@@ -17,6 +18,8 @@ export const OnboardingTourOverlay = () => {
   const prev = useAction(goToPrevOnboardingStep)
   const { height, width } = useWindowDimensions()
   const insets = useSafeAreaInsets()
+
+  useTourBackHandler(tour !== null, end)
 
   const { cardStep, deckIndex, entry, progress, scenario, stepKey } = useTourDeckProgress()
   const { displayIndex, displayTotal, isFirstVisible, isLastVisible } = progress

@@ -1,6 +1,6 @@
 import { createCtx } from '@reatom/framework'
 import { act, fireEvent, type screen, waitFor } from '@testing-library/react-native'
-import { StyleSheet } from 'react-native'
+import { BackHandler, StyleSheet } from 'react-native'
 import { currentAudioAtom } from 'entities/player/@x/onboarding'
 import { dynamicSectionsAtom } from 'entities/section'
 import { renderWithProviders } from 'shared/mocks'
@@ -740,5 +740,86 @@ describe('<OnboardingTourOverlay>', () => {
       timeout: EXIT_FLOW_TIMEOUT_MS,
     })
     unregisterTourAction(PLAYER_EXPAND_ACTION)
+  })
+})
+
+type BackPressHandler = Parameters<typeof BackHandler.addEventListener>[1]
+const BACK_PRESS_EVENT = { timeStamp: 0, type: 'hardwareBackPress' }
+
+const installBackRegistry = () => {
+  const layers: Array<{ handler: BackPressHandler }> = []
+  jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, handler) => {
+    const layer = { handler }
+    layers.push(layer)
+    return {
+      remove: () => {
+        const index = layers.indexOf(layer)
+        if (index !== -1) layers.splice(index, 1)
+      },
+    }
+  })
+  const dispatchBack = () => [...layers].reverse().some(layer => layer.handler(BACK_PRESS_EVENT))
+  return { dispatchBack, layers }
+}
+
+describe('<OnboardingTourOverlay> Back finishes the tour', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockPathname.mockReturnValue('/listen')
+  })
+
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  test('hardware Back ends a blocking tour card without navigating the screen below', async () => {
+    const { dispatchBack } = installBackRegistry()
+    const { ctx } = await renderAtDeck('listen', 0, {
+      'listen.sections': instances(SECTIONS_RECT),
+    })
+
+    let handled = false
+    await act(async () => {
+      handled = dispatchBack()
+    })
+
+    expect(handled).toBe(true)
+    expect(ctx.get(onboardingTourAtom)).toBeNull()
+    expect(mockNavigate).not.toHaveBeenCalled()
+  })
+
+  test('hardware Back ends a pass-through wait card and is consumed', async () => {
+    const { dispatchBack } = installBackRegistry()
+    const { ctx, getByText, queryByTestId } = await renderAtDeck('player', 0, {
+      'listen.sections': instances(SECTIONS_RECT),
+    })
+
+    expect(queryByTestId(TOUR_MODAL)).toBeNull()
+    expect(getByText(HINT)).toBeTruthy()
+
+    let handled = false
+    await act(async () => {
+      handled = dispatchBack()
+    })
+
+    expect(handled).toBe(true)
+    expect(ctx.get(onboardingTourAtom)).toBeNull()
+    expect(mockNavigate).not.toHaveBeenCalled()
+  })
+
+  test('hardware Back ends the whatsNew tour the same way without navigating', async () => {
+    const { dispatchBack } = installBackRegistry()
+    const ctx = createCtx()
+    onboardingTourAtom(ctx, { deckIndex: 0, scenarioId: 'whatsNew', skippedDeckIndexes: [] })
+    await renderWithProviders(<OnboardingTourOverlay />, { ctx })
+
+    let handled = false
+    await act(async () => {
+      handled = dispatchBack()
+    })
+
+    expect(handled).toBe(true)
+    expect(ctx.get(onboardingTourAtom)).toBeNull()
+    expect(mockNavigate).not.toHaveBeenCalled()
   })
 })
