@@ -8,6 +8,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native'
+import { useMenuArrowFocus } from '../../lib/arrow-group'
 import { useEscapeKey } from '../../lib/escape-key/useEscapeKey'
 import { hapticLight } from '../../lib/haptics'
 import { type AnchoredDropdownProps } from './AnchoredDropdown.types'
@@ -36,6 +37,7 @@ export const AnchoredDropdown = ({
   const [anchorRect, setAnchorRect] = useState<AnchorRect | null>(anchor)
   const [prevAnchor, setPrevAnchor] = useState<AnchorRect | null>(anchor)
   const { isFocusReady, isTV, markMenuLaidOut } = useTvMenuFocus({ returnFocusRef, visible })
+  const { containerRef, menuProps } = useMenuArrowFocus({ visible })
   const { height: windowHeight, width: windowWidth } = useWindowDimensions()
   const { tick, viewport } = useViewportSync({
     height: windowHeight,
@@ -95,7 +97,10 @@ export const AnchoredDropdown = ({
       >
         <View
           testID={testID}
+          ref={containerRef}
+          {...menuProps}
           onLayout={handleLayout}
+          accessibilityRole={Platform.OS === 'web' ? 'menu' : undefined}
           style={[
             menuStyle,
             {

@@ -125,6 +125,21 @@ describe('<MenuDropdown>', () => {
   })
 })
 
+describe('<MenuDropdown> web menu semantics', () => {
+  test('marks items as menuitems on web', async () => {
+    const { restore } = installFakeDom()
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      await renderMenu({ items: [{ onPress: jest.fn(), text: 'Пункт' }] })
+
+      expect(screen.getByRole('menuitem', { name: 'Пункт' })).toBeTruthy()
+    } finally {
+      restorePlatform.restore()
+      restore()
+    }
+  })
+})
+
 describe('<MenuDropdown> web Escape handling', () => {
   test('Escape on web closes the menu via onClose', async () => {
     const { dispatchKeyDown, restore } = installFakeDom()

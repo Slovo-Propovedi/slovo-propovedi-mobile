@@ -1,5 +1,5 @@
 import { Entypo } from '@expo/vector-icons'
-import { Text, View } from 'react-native'
+import { Platform, Text, View } from 'react-native'
 import { OnboardingTarget } from 'features/onboarding'
 import { PLAYBACK_RATES, type PlaybackRate } from 'entities/player'
 import { formatPlaybackRate } from 'shared/lib/player'
@@ -21,7 +21,12 @@ export const PlayerSpeedMenu = ({
   return (
     <OnboardingTarget id='player-fullscreen.speed-menu'>
       <View>
-        <PressableButton onPress={onBack} accessibilityLabel='Назад' style={styles.speedHeader}>
+        <PressableButton
+          onPress={onBack}
+          accessibilityLabel='Назад'
+          style={styles.speedHeader}
+          accessibilityRole={Platform.OS === 'web' ? 'menuitem' : undefined}
+        >
           <Entypo
             size={18}
             name='chevron-left'
@@ -41,6 +46,7 @@ export const PlayerSpeedMenu = ({
               accessibilityState={{ selected: isActive }}
               style={[styles.menuItem, styles.menuItemRow]}
               accessibilityLabel={`Скорость ${formatPlaybackRate(rate)}`}
+              accessibilityRole={Platform.OS === 'web' ? 'menuitem' : undefined}
             >
               <Text
                 style={[

@@ -1,5 +1,5 @@
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons'
-import { StyleSheet, Text } from 'react-native'
+import { Platform, StyleSheet, Text } from 'react-native'
 import { PressableButton } from '../pressable-button/PressableButton'
 import { FONT_SIZES, INDENTS } from '../theme/themed'
 import { type ThemeColors } from '../theme/types'
@@ -27,6 +27,7 @@ export const MenuDropdownItem = ({
   <PressableButton
     disabled={item.disabled}
     style={[styles.item, item.disabled && styles.itemDisabled]}
+    accessibilityRole={Platform.OS === 'web' ? 'menuitem' : undefined}
     accessibilityState={item.disabled ? { disabled: true } : undefined}
     onPress={
       item.disabled

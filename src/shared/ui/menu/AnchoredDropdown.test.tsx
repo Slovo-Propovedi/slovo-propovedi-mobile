@@ -192,6 +192,23 @@ describe('<AnchoredDropdown>', () => {
   })
 })
 
+describe('<AnchoredDropdown> web menu semantics', () => {
+  test('exposes a menu role and keyboard handler on the container', async () => {
+    const { restore } = installFakeDom()
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      await renderMenu()
+      const menu = screen.getByTestId(MENU_TEST_ID)
+
+      expect(menu.props.accessibilityRole).toBe('menu')
+      expect(typeof menu.props.onKeyDown).toBe('function')
+    } finally {
+      restorePlatform.restore()
+      restore()
+    }
+  })
+})
+
 describe('<AnchoredDropdown> web Escape handling', () => {
   test('Escape on web closes the dropdown via onClose', async () => {
     const { dispatchKeyDown, restore } = installFakeDom()

@@ -1,9 +1,10 @@
 import { useAtom } from '@reatom/npm-react'
 import { useEffect } from 'react'
-import { Pressable, View } from 'react-native'
+import { Platform, Pressable, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { type TrackCacheVisualState } from 'entities/offline-cache'
 import { type PlaybackRate, usePlaybackRate } from 'entities/player'
+import { useMenuArrowFocus } from 'shared/lib/arrow-group'
 import { hapticLight } from 'shared/lib/haptics'
 import { reportError } from 'shared/model/error-dialog'
 import { useTheme } from 'shared/ui/theme'
@@ -44,6 +45,7 @@ export const PlayerMenu = ({
   const { rate, setPlaybackRate } = usePlaybackRate()
   const [view, setView] = useAtom(playerMenuViewAtom)
   const { backdropStyle, handleLayout, wrapperStyle } = useMenuRevealAnimation()
+  const { containerRef, menuProps } = useMenuArrowFocus({ visible: variant === 'sheet' })
 
   // The menu view lives in a shared atom so the tour can open the speed page.
   // Reset it on unmount: the next menu open must start on the main page.
@@ -88,8 +90,11 @@ export const PlayerMenu = ({
       )}
       <Animated.View testID={WRAPPER_TEST_ID} style={[wrapperBaseStyle, wrapperStyle]}>
         <View
+          ref={variant === 'sheet' ? containerRef : undefined}
+          {...(variant === 'sheet' ? menuProps : {})}
           onLayout={handleLayout}
           style={[styles.menuContainer, { backgroundColor: currentTheme.surface }]}
+          accessibilityRole={variant === 'sheet' && Platform.OS === 'web' ? 'menu' : undefined}
         >
           {view === 'main' ? (
             <PlayerMenuItems

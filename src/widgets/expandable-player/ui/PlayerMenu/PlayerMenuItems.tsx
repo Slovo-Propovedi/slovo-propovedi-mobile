@@ -1,5 +1,5 @@
 import { useAtom } from '@reatom/npm-react'
-import { Text } from 'react-native'
+import { Platform, Text } from 'react-native'
 import { OnboardingTarget } from 'features/onboarding'
 import { sermonCachingEnabledAtom, type TrackCacheVisualState } from 'entities/offline-cache'
 import { type PlaybackRate } from 'entities/player'
@@ -44,7 +44,11 @@ export const PlayerMenuItems = ({
   return (
     <>
       <OnboardingTarget id='player-fullscreen.menu-details'>
-        <PressableButton onPress={onDetails} style={styles.menuItem}>
+        <PressableButton
+          onPress={onDetails}
+          style={styles.menuItem}
+          accessibilityRole={Platform.OS === 'web' ? 'menuitem' : undefined}
+        >
           <Text style={[styles.menuItemText, { color: currentTheme.text }]}>Подробнее</Text>
         </PressableButton>
       </OnboardingTarget>
@@ -53,6 +57,7 @@ export const PlayerMenuItems = ({
       {isSermonCachingEnabled && (
         <PressableButton
           onPress={isCacheDisabled ? undefined : onToggleCache}
+          accessibilityRole={Platform.OS === 'web' ? 'menuitem' : undefined}
           accessibilityState={isCacheDisabled ? { disabled: true } : undefined}
           style={[styles.menuItem, isCacheDisabled && styles.menuItemDisabled]}
         >
@@ -71,6 +76,7 @@ export const PlayerMenuItems = ({
           onPress={onShowSpeed}
           style={styles.menuItemRow}
           accessibilityLabel='Скорость воспроизведения'
+          accessibilityRole={Platform.OS === 'web' ? 'menuitem' : undefined}
         >
           <Text style={[styles.menuItemText, { color: currentTheme.text, flexShrink: 1 }]}>
             Скорость воспроизведения
@@ -81,7 +87,11 @@ export const PlayerMenuItems = ({
         </PressableButton>
       </OnboardingTarget>
       {onRemoveFromPlaylist && (
-        <PressableButton style={styles.menuItem} onPress={onRemoveFromPlaylist}>
+        <PressableButton
+          style={styles.menuItem}
+          onPress={onRemoveFromPlaylist}
+          accessibilityRole={Platform.OS === 'web' ? 'menuitem' : undefined}
+        >
           <Text style={[styles.menuItemText, { color: currentTheme.text }]}>
             Удалить из текущего плейлиста и открыть в другом
           </Text>
@@ -92,6 +102,7 @@ export const PlayerMenuItems = ({
           style={styles.menuItemRow}
           onPress={onOpenSoundSettings}
           accessibilityLabel={SOUND_SETTINGS_TEXT}
+          accessibilityRole={Platform.OS === 'web' ? 'menuitem' : undefined}
         >
           <Text style={[styles.menuItemText, { color: currentTheme.text, flexShrink: 1 }]}>
             {SOUND_SETTINGS_TEXT}
@@ -99,7 +110,11 @@ export const PlayerMenuItems = ({
         </PressableButton>
       </OnboardingTarget>
       <OnboardingTarget id='player-fullscreen.menu-share'>
-        <PressableButton onPress={onShare} style={styles.menuItem}>
+        <PressableButton
+          onPress={onShare}
+          style={styles.menuItem}
+          accessibilityRole={Platform.OS === 'web' ? 'menuitem' : undefined}
+        >
           <Text style={[styles.menuItemText, { color: currentTheme.text }]}>{SHARE_TEXT}</Text>
         </PressableButton>
       </OnboardingTarget>

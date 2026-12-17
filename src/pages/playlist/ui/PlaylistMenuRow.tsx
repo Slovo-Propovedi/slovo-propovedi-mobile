@@ -1,5 +1,5 @@
 import { type ReactNode } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { Platform, StyleSheet, Text, View } from 'react-native'
 import { OnboardingTarget } from 'features/onboarding'
 import { PressableButton } from 'shared/ui/pressable-button'
 import { FONT_SIZES, INDENTS, useTheme } from 'shared/ui/theme'
@@ -33,6 +33,7 @@ export const PlaylistMenuRow = ({
     <OnboardingTarget id={onboardingTargetId}>
       <PressableButton
         onPress={handlePress}
+        accessibilityRole={Platform.OS === 'web' ? 'menuitem' : undefined}
         style={[
           styles.dropdownItem,
           isFlush && styles.dropdownItemFlush,
