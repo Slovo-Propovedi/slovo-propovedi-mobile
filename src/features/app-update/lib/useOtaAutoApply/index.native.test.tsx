@@ -9,7 +9,7 @@ import {
 } from 'expo-updates'
 import { AppState, type AppStateStatus, useColorScheme } from 'react-native'
 import { isPlayingAtom } from 'entities/player'
-import { renderHookWithProviders } from 'shared/mocks'
+import { mockConsole, renderHookWithProviders } from 'shared/mocks'
 import {
   checkAndDownloadOtaUpdate,
   otaResumeCheckRequiredAtom,
@@ -200,6 +200,7 @@ describe('useOtaAutoApply', () => {
   beforeEach(() => {
     AppState.currentState = 'active'
     appStateHandlers = []
+    mockConsole('warn')
     jest.spyOn(AppState, 'addEventListener').mockImplementation((_event, handler) => {
       const listener = handler as (state: AppStateStatus) => void
       appStateHandlers.push(listener)

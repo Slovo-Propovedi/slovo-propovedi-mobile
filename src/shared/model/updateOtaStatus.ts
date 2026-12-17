@@ -30,10 +30,11 @@ const requestOtaAvailability = async (): Promise<boolean | null> => {
   try {
     const { checkForUpdateAsync } = await loadExpoUpdates()
     const { isAvailable } = await checkForUpdateAsync()
+    console.warn(`[ota] check ${isAvailable ? 'available' : 'none'}`)
 
     return isAvailable
   } catch (error) {
-    console.warn('[update] OTA check failed:', error)
+    console.warn('[ota] check failed:', error)
     return null
   }
 }
@@ -60,9 +61,10 @@ const requestOtaDownload = async (): Promise<boolean> => {
   try {
     const { fetchUpdateAsync } = await loadExpoUpdates()
     await fetchUpdateAsync()
+    console.warn('[ota] download ok')
     return true
   } catch (error) {
-    console.warn('[update] OTA download failed:', error)
+    console.warn('[ota] download failed:', error)
     return false
   }
 }

@@ -22,20 +22,27 @@ export interface OtaForegroundCheckDecisionInput {
   trigger: OtaCheckTrigger
 }
 
-// Whether an OTA check may hit the server right now. A foreground check yields
+type OtaForegroundCheckOutcome = 'busy' | 'run' | 'throttled'
+
+// Why an OTA check is allowed or skipped right now. A foreground check yields
 // to playback (the listener can wait for idle); a forced resume retry and a
 // background check only download and must keep working while audio plays,
 // because the next bundle is fetched while the listener keeps listening.
-export const decideOtaForegroundCheck = (input: OtaForegroundCheckDecisionInput): boolean => {
-  if (input.isUpdateFlowBusy) return false
-  if (input.isReloading) return false
-  if (input.isForcedResumeCheck && input.trigger === 'foreground') return true
-  if (input.trigger === 'foreground' && input.isPlayerBusy) return false
+export const resolveOtaForegroundCheckOutcome = (
+  input: OtaForegroundCheckDecisionInput,
+): OtaForegroundCheckOutcome => {
+  if (input.isUpdateFlowBusy) return 'busy'
+  if (input.isReloading) return 'busy'
+  if (input.isForcedResumeCheck && input.trigger === 'foreground') return 'run'
+  if (input.trigger === 'foreground' && input.isPlayerBusy) return 'busy'
   if (
     input.lastCheckAt !== null &&
     input.now - input.lastCheckAt < OTA_FOREGROUND_CHECK_THROTTLE_MS
   )
-    return false
+    return 'throttled'
 
-  return true
+  return 'run'
 }
+
+export const decideOtaForegroundCheck = (input: OtaForegroundCheckDecisionInput): boolean =>
+  resolveOtaForegroundCheckOutcome(input) === 'run'

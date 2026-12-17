@@ -2,6 +2,7 @@ import {
   decideOtaForegroundCheck,
   OTA_FOREGROUND_CHECK_THROTTLE_MS,
   type OtaForegroundCheckDecisionInput,
+  resolveOtaForegroundCheckOutcome,
 } from './updateOtaForegroundCheck'
 
 const NOW = 1_000_000
@@ -117,5 +118,42 @@ describe('decideOtaForegroundCheck', () => {
     },
   ])('$name', ({ expected, input }) => {
     expect(decideOtaForegroundCheck(input)).toBe(expected)
+  })
+})
+
+describe('resolveOtaForegroundCheckOutcome', () => {
+  test.each([
+    {
+      expected: 'busy',
+      input: withInput({ isUpdateFlowBusy: true }),
+      name: 'reports the APK update flow lock as busy',
+    },
+    {
+      expected: 'busy',
+      input: withInput({ isReloading: true }),
+      name: 'reports an in-flight OTA reload as busy',
+    },
+    {
+      expected: 'busy',
+      input: withInput({ isPlayerBusy: true }),
+      name: 'defers the foreground check to playback as busy',
+    },
+    {
+      expected: 'throttled',
+      input: withInput({ lastCheckAt: NOW - OTA_FOREGROUND_CHECK_THROTTLE_MS + 1 }),
+      name: 'reports a check inside the throttle window as throttled',
+    },
+    {
+      expected: 'run',
+      input: withInput({ isForcedResumeCheck: true, isPlayerBusy: true }),
+      name: 'runs a forced resume check while the player is playing',
+    },
+    {
+      expected: 'run',
+      input: CLEAR_INPUT,
+      name: 'runs when the gate is clear',
+    },
+  ])('$name', ({ expected, input }) => {
+    expect(resolveOtaForegroundCheckOutcome(input)).toBe(expected)
   })
 })

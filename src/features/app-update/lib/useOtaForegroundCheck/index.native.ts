@@ -5,10 +5,10 @@ import { AppState, type AppStateStatus } from 'react-native'
 import { isPlayingAtom } from 'entities/player'
 import {
   checkAndDownloadOtaUpdate,
-  decideOtaForegroundCheck,
   isBusyUpdateState,
   type OtaCheckTrigger,
   otaResumeCheckRequiredAtom,
+  resolveOtaForegroundCheckOutcome,
   updateDialogVisibleAtom,
   updateStateAtom,
 } from 'shared/model'
@@ -58,14 +58,20 @@ export const useOtaForegroundCheck = (): void => {
       const now = Date.now()
       const isForcedResumeCheck =
         isResumeTransition && trigger === 'foreground' && ctx.get(otaResumeCheckRequiredAtom)
-      const mayCheck = decideOtaForegroundCheck({
+      const outcome = resolveOtaForegroundCheckOutcome({
         ...gateRef.current,
         isForcedResumeCheck,
         lastCheckAt: lastCheckAtRef.current,
         now,
         trigger,
       })
-      if (!mayCheck) return
+      const forcedTag = isForcedResumeCheck ? ' forced' : ''
+      if (outcome !== 'run') {
+        const reason = outcome === 'busy' && isForcedResumeCheck ? 'forced-skipped' : outcome
+        console.warn(`[ota] check trigger=${trigger} outcome=${reason}${forcedTag}`)
+        return
+      }
+      console.warn(`[ota] check trigger=${trigger} outcome=run${forcedTag}`)
 
       if (isForcedResumeCheck) otaResumeCheckRequiredAtom(ctx, false)
       lastCheckAtRef.current = now
@@ -102,6 +108,7 @@ export const useOtaForegroundCheck = (): void => {
     const subscription = AppState.addEventListener('change', nextAppState => {
       const previousAppState = appState
       appState = nextAppState
+      console.warn(`[ota] appstate ${previousAppState} -> ${nextAppState}`)
 
       if (nextAppState !== 'active') {
         stopTimer()
@@ -111,6 +118,7 @@ export const useOtaForegroundCheck = (): void => {
 
       startTimer()
       if (previousAppState.match(RETURNING_APP_STATE_PATTERN)) runCheck('foreground', true)
+      else console.warn('[ota] check trigger=foreground outcome=cold-ignored')
     })
 
     return () => {

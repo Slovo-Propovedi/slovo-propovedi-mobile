@@ -89,6 +89,7 @@ describe('useOtaForegroundCheck', () => {
   beforeEach(() => {
     jest.setSystemTime(new Date('2026-01-01T00:00:00Z'))
     AppState.currentState = 'active'
+    mockConsole('warn')
     jest.spyOn(AppState, 'addEventListener').mockImplementation((_event, handler) => {
       appStateHandler = handler as (state: AppStateStatus) => void
       return { remove: jest.fn() }
@@ -133,6 +134,25 @@ describe('useOtaForegroundCheck', () => {
     await setAppState('background')
 
     expect(mockCheckAndDownloadOtaUpdate).not.toHaveBeenCalled()
+  })
+
+  test('logs the appstate transition and check decision', async () => {
+    await mount()
+    await resume()
+
+    expect(jest.mocked(console.warn)).toHaveBeenCalledWith('[ota] appstate inactive -> active')
+    expect(jest.mocked(console.warn)).toHaveBeenCalledWith(
+      '[ota] check trigger=foreground outcome=run',
+    )
+  })
+
+  test('logs the cold-start active state as ignored', async () => {
+    await mount()
+    await setAppState('active')
+
+    expect(jest.mocked(console.warn)).toHaveBeenCalledWith(
+      '[ota] check trigger=foreground outcome=cold-ignored',
+    )
   })
 
   test('a resume right after a background check is throttled after the background check ran', async () => {
