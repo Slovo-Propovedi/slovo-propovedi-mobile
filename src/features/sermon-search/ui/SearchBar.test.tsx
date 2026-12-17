@@ -3,6 +3,7 @@ import * as IntentLauncher from 'expo-intent-launcher'
 import { Keyboard, Platform, StyleSheet, TextInput } from 'react-native'
 import { sermonsMocks } from 'shared/api/generated'
 import { createKeyDownEvent, installFakeDom } from 'shared/lib/testing'
+import { requestNativeFocus } from 'shared/lib/tv'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
 import { reportError } from 'shared/model/error-dialog'
 import { showInfo } from 'shared/model/info-dialog'
@@ -62,6 +63,11 @@ jest.mock('../lib/androidVoiceInput', () => ({
 }))
 
 jest.mock('shared/model/info-dialog', () => ({ showInfo: jest.fn() }))
+
+jest.mock('shared/lib/tv', () => ({
+  ...jest.requireActual('shared/lib/tv'),
+  requestNativeFocus: jest.fn(),
+}))
 
 jest.mock('../lib/voiceInputAvailability', () => {
   const actual = jest.requireActual('../lib/voiceInputAvailability')
@@ -635,6 +641,55 @@ describe('<SearchBar>', () => {
     })
 
     expect(onSubmit).toHaveBeenCalledTimes(1)
+  })
+
+  test('keeps D-pad focus on the field after the hardware search key', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    const mockedRequestNativeFocus = jest.mocked(requestNativeFocus)
+    try {
+      mockedRequestNativeFocus.mockClear()
+      const ctx = getSharedTestCtx()
+      const onSubmit = jest.fn()
+      const { getByPlaceholderText } = await renderWithProviders(
+        <SearchBar onSubmit={onSubmit} />,
+        { ctx },
+      )
+      const input = getByPlaceholderText(SEARCH_PLACEHOLDER)
+
+      await act(async () => {
+        fireEvent(input, 'submitEditing')
+      })
+
+      expect(onSubmit).toHaveBeenCalledTimes(1)
+      expect(mockedRequestNativeFocus).toHaveBeenCalledTimes(1)
+      const focusTarget = mockedRequestNativeFocus.mock.calls[0][0] as {
+        props?: { placeholder?: string }
+      }
+      expect(focusTarget.props?.placeholder).toBe(SEARCH_PLACEHOLDER)
+    } finally {
+      restorePlatform.restore()
+    }
+  })
+
+  test('does not re-focus the field on submit off the D-pad platforms', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    const mockedRequestNativeFocus = jest.mocked(requestNativeFocus)
+    try {
+      mockedRequestNativeFocus.mockClear()
+      const ctx = getSharedTestCtx()
+      const { getByPlaceholderText } = await renderWithProviders(
+        <SearchBar onSubmit={jest.fn()} />,
+        { ctx },
+      )
+
+      await act(async () => {
+        fireEvent(getByPlaceholderText(SEARCH_PLACEHOLDER), 'submitEditing')
+      })
+
+      expect(mockedRequestNativeFocus).not.toHaveBeenCalled()
+    } finally {
+      restorePlatform.restore()
+    }
   })
 
   test('selects the whole query when a submitted non-empty field gains focus', async () => {

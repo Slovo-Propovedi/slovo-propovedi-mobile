@@ -16,19 +16,26 @@ const mockTargetNodes: {
   header: null | ViewInstance
   pageAction: null | ViewInstance
   pageList: null | ViewInstance
+  pageTabs: null | ViewInstance
 } = {
   header: null,
   pageAction: null,
   pageList: null,
+  pageTabs: null,
 }
 
 jest.mock('shared/lib/list-navigation', () => {
   const actual = jest.requireActual('shared/lib/list-navigation')
+  const pick = (slot: string) => {
+    if (slot === 'pageTabs') return mockTargetNodes.pageTabs
+    if (slot === 'pageAction') return mockTargetNodes.pageAction
+
+    return mockTargetNodes.pageList
+  }
 
   return {
     ...actual,
-    useFocusTargetNode: (slot: string) =>
-      slot === 'pageAction' ? mockTargetNodes.pageAction : mockTargetNodes.pageList,
+    useFocusTargetNode: (slot: string) => pick(slot),
     useHeaderFocusEscapeNode: () => mockTargetNodes.header,
   }
 })
@@ -53,6 +60,7 @@ const createFocusNode = () => {
 const header = createFocusNode()
 const pageAction = createFocusNode()
 const pageList = createFocusNode()
+const pageTabs = createFocusNode()
 const actionButton = createFocusNode()
 
 const fireTVEvent = async (event: TVRemoteEventLike) => {
@@ -105,6 +113,7 @@ describe('useSearchFieldTVArrows', () => {
     mockTargetNodes.header = header.node
     mockTargetNodes.pageAction = pageAction.node
     mockTargetNodes.pageList = pageList.node
+    mockTargetNodes.pageTabs = null
   })
 
   afterEach(() => {
@@ -138,6 +147,19 @@ describe('useSearchFieldTVArrows', () => {
     await fireTVEvent({ eventKeyAction: ACTION_UP, eventType: 'down' })
 
     expect(pageAction.requestTVFocus).toHaveBeenCalledTimes(1)
+  })
+
+  test('Down at the end enters the category tabs before the results list', async () => {
+    mockTargetNodes.pageAction = pageAction.node
+    mockTargetNodes.pageList = pageList.node
+    mockTargetNodes.pageTabs = pageTabs.node
+    await renderArrows({ selection: { end: 4, start: 4 }, textLength: 4 })
+
+    await fireTVEvent({ eventKeyAction: ACTION_UP, eventType: 'down' })
+
+    expect(pageTabs.requestTVFocus).toHaveBeenCalledTimes(1)
+    expect(pageAction.requestTVFocus).not.toHaveBeenCalled()
+    expect(pageList.requestTVFocus).not.toHaveBeenCalled()
   })
 
   test('Down at the end falls back to the list container when no action row is mounted', async () => {

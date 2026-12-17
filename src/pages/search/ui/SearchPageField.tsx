@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
+import { useFocusTarget } from 'shared/lib/list-navigation'
 import { WIDE_TAB_ISLAND_HEIGHT } from 'shared/ui/layout'
 import { INDENTS } from 'shared/ui/theme'
 import { SearchPageFieldSlot } from './SearchPageFieldSlot'
@@ -40,6 +41,7 @@ export const SearchPageField = ({
 }) => {
   const isInline = scopeControls !== undefined
   const [fieldFocusTarget, setFieldFocusTarget] = useState<number | undefined>(undefined)
+  const pageTabsTarget = useFocusTarget('pageTabs')
 
   return (
     <View style={styles.row} testID='search-field-row'>
@@ -49,6 +51,7 @@ export const SearchPageField = ({
         isSubmitted={isSubmitted}
         contextLabel={contextLabel}
         onFocusChange={onFocusChange}
+        nextFocusDown={pageTabsTarget}
         fieldFocusTarget={fieldFocusTarget}
         onFieldFocusTargetChange={setFieldFocusTarget}
       />
@@ -58,6 +61,7 @@ export const SearchPageField = ({
             verticalInset={0}
             horizontalInset={0}
             value={scopeControls.value}
+            nextFocusDown={pageTabsTarget}
             nextFocusLeft={fieldFocusTarget}
             onChange={scopeControls.onChange}
             trackHeight={WIDE_TAB_ISLAND_HEIGHT}

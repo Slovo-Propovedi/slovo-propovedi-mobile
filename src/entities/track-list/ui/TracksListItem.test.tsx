@@ -378,6 +378,13 @@ describe('<TracksListItem>', () => {
     expect(screen.getByLabelText(FAVORITE_BUTTON_LABEL)).toBeTruthy()
   })
 
+  test('keeps the favorites heart out of the D-pad focus chain on Android', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android')
+    await renderItem({ sermon: SERMON })
+
+    expect(screen.getByLabelText(FAVORITE_BUTTON_LABEL).props.focusable).toBe(false)
+  })
+
   test('falls back to the sermon cover when the row shows the sermon artwork', async () => {
     await renderItem({ artwork: COVERED_SERMON.artwork, sermon: COVERED_SERMON })
 

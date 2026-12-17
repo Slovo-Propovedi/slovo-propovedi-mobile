@@ -54,9 +54,10 @@ export const useSearchFieldTVArrows = ({
     rightActionNodeRef.current = node
   }, [])
   const upTarget = useHeaderFocusEscapeNode('up')
+  const pageTabsTarget = useFocusTargetNode('pageTabs')
   const pageActionTarget = useFocusTargetNode('pageAction')
   const pageListTarget = useFocusTargetNode('pageList')
-  const downTarget = pageActionTarget ?? pageListTarget
+  const downTarget = pageTabsTarget ?? pageActionTarget ?? pageListTarget
   const isActive = isDpadNavigationPlatform() && isFocused
   const isActiveRef = useRef(false)
   const placeCaretRef = useRef(onPlaceCaret)

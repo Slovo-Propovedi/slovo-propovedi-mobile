@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- On Android TV, the search results page now follows one deterministic focus chain — field and clear/scope controls → result categories → results list → mini player — the focused list enters on OK instead of triggering a row action, the row favorite is not a D-pad stop, Back returns to the list container, and the hardware search key keeps focus on the field
 - On Android TV, pressing OK on a focused button now plays a single system click sound instead of two, while each press still runs its action once (checkbox rows toggle once, dialog OK confirms once)
 - On Android TV, modal form inputs (create-playlist inline form, new-playlist dialog and password dialog) now sit inside a focusable host that is the Up/Down chain target, so Up from Cancel/Create/Save and Down from the form close button land the field immediately without skipping to another control or flashing, and OK on the host enters typing; the fullscreen sheet-close handoff lands one tick after the restore window instead of a copied 32 ms delay
 - On Android TV, onboarding tour cards now focus their primary button synchronously when it registers («Далее», and «Готово» on the last card) — including when the target rect is measured after the modal window opens — and advancing re-claims the focus when the button label swaps in place

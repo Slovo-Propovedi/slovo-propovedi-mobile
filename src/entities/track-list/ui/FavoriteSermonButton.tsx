@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons'
 import { type StyleProp, type ViewStyle } from 'react-native'
 import { useFavoriteSermon } from 'entities/playlist/@x/track-list'
+import { isDpadNavigationPlatform } from 'shared/lib/tv'
 import { type SermonShape } from 'shared/model'
 import { IconButton } from 'shared/ui/icon-button'
 import { useTheme } from 'shared/ui/theme'
@@ -32,6 +33,10 @@ export const FavoriteSermonButton = ({
     <IconButton
       style={style}
       onPress={toggleFavorite}
+      // The heart sits inside a gated list row, outside the row's roving stops:
+      // on D-pad platforms it must never be a native focus target of its own,
+      // or spatial search lands on it and OK toggles favorites by accident.
+      focusable={isDpadNavigationPlatform() ? false : undefined}
       accessibilityLabel={isFavorite ? REMOVE_FROM_FAVORITES_LABEL : ADD_TO_FAVORITES_LABEL}
       Icon={
         <Ionicons

@@ -5,14 +5,14 @@ import { useCallback, useEffect, useRef } from 'react'
 import { findNodeHandle, type ViewInstance } from 'react-native'
 import { isDpadNavigationPlatform } from '../tv/isDpadNavigationPlatform'
 
-// Native focus targets that form the vertical page chain. Each slot is a mount-order
-// stack from the focused screen (blurred screens release their slots): the newest
-// entry owns the slot, and unmounting exposes the previous one.
+// Native focus targets forming the vertical page chain: a mount-order stack per
+// slot, released by blurred screens; the newest entry owns the slot.
 export type FocusTargetSlot =
   | 'miniPill'
   | 'pageAction'
   | 'pageList'
   | 'pageSearch'
+  | 'pageTabs'
   | 'sheetAction'
   | 'sheetControls'
   | 'sheetList'
@@ -28,6 +28,7 @@ const EMPTY_STACKS: FocusTargetStacks = {
   pageAction: [],
   pageList: [],
   pageSearch: [],
+  pageTabs: [],
   sheetAction: [],
   sheetControls: [],
   sheetList: [],
@@ -61,8 +62,7 @@ const removeTarget = action((ctx, slot: FocusTargetSlot, id: symbol) => {
  * @param slot - Chain slot the target belongs to.
  * @param onNode - Called with the mounted native view when it joins the chain
  *   (or null when it leaves).
- * @returns A callback ref that keeps the slot in sync with the node lifecycle
- *   and with the registering screen's focus state.
+ * @returns Callback ref syncing the slot with the node lifecycle and screen focus.
  */
 export const useFocusTargetRegistration = (
   slot: FocusTargetSlot,
@@ -76,7 +76,7 @@ export const useFocusTargetRegistration = (
   const onNodeRef = useRef(onNode)
   useEffect(() => {
     onNodeRef.current = onNode
-  })
+  }, [onNode])
 
   const detach = useCallback(() => {
     const id = registrationRef.current

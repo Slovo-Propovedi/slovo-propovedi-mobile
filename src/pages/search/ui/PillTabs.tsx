@@ -4,6 +4,7 @@ import { INDENTS } from 'shared/ui/theme'
 import { styles, TRACK_HEIGHT, TRACK_PADDING } from './PillTabs.styles'
 import { PillTabSegment } from './PillTabSegment'
 import { PillTabsScopeTrack } from './PillTabsScopeTrack'
+import { usePillTabsFocusRegistration } from './usePillTabsFocusRegistration'
 
 export interface PillTabItem {
   disabled?: boolean
@@ -15,10 +16,16 @@ interface PillTabsProps {
   /** Overrides the page-gutter horizontal padding of the row content. */
   horizontalInset?: number
   items: PillTabItem[]
+  /** Explicit D-pad Down target of every segment. */
+  nextFocusDown?: number
   /** Explicit D-pad Left target of every segment (e.g. The search field tag). */
   nextFocusLeft?: number
+  /** Explicit D-pad Up target of every segment. */
+  nextFocusUp?: number
   onChange: (key: string) => void
   onDisabledPress?: () => void
+  /** Results variant: publish the first segment in the page `pageTabs` chain slot. */
+  registerFocusTarget?: boolean
   /** Scope only: full-width track with equal segments instead of a hugging one. */
   stretch?: boolean
   /** Scope only: overrides the track height (segments derive from it). */
@@ -38,9 +45,12 @@ interface PillTabsProps {
 export const PillTabs = ({
   horizontalInset = INDENTS.high,
   items,
+  nextFocusDown,
   nextFocusLeft,
+  nextFocusUp,
   onChange,
   onDisabledPress,
+  registerFocusTarget = false,
   stretch = false,
   trackHeight = TRACK_HEIGHT,
   value,
@@ -49,6 +59,7 @@ export const PillTabs = ({
   wrapItem,
 }: PillTabsProps) => {
   const isResults = variant === 'results'
+  const registerFirstSegment = usePillTabsFocusRegistration(registerFocusTarget)
   const segmentHeight = trackHeight - 2 * TRACK_PADDING
   const scopeInsetStyle = {
     paddingHorizontal: horizontalInset,
@@ -57,17 +68,20 @@ export const PillTabs = ({
       : { paddingBottom: verticalInset, paddingTop: verticalInset }),
   }
 
-  const content = items.map(item => {
+  const content = items.map((item, index) => {
     const pill = (
       <PillTabSegment
         stretch={stretch}
         label={item.label}
         isResults={isResults}
         disabled={item.disabled}
+        nextFocusUp={nextFocusUp}
+        nextFocusDown={nextFocusDown}
         nextFocusLeft={nextFocusLeft}
         segmentHeight={segmentHeight}
         selected={item.key === value}
         onPress={item.disabled ? onDisabledPress : () => onChange(item.key)}
+        segmentRef={isResults && index === 0 ? registerFirstSegment : undefined}
       />
     )
 
@@ -79,10 +93,7 @@ export const PillTabs = ({
       <ScrollView
         horizontal
         testID='pill-tabs-scroll'
-        // The page is driven by the bottom search field, so the keyboard is up
-        // while the user picks a category. The default 'never' would make this
-        // ScrollView capture that first tap to dismiss the keyboard and swallow
-        // the press; 'handled' lets the tapped pill fire.
+        // 'handled' keeps the first category tap from being eaten by the keyboard.
         keyboardShouldPersistTaps='handled'
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={[styles.resultsRow, { paddingHorizontal: horizontalInset }]}

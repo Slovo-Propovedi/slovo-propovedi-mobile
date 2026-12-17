@@ -1,4 +1,11 @@
-import { type ColorValue, type StyleProp, Text, type ViewStyle } from 'react-native'
+import { type Ref } from 'react'
+import {
+  type ColorValue,
+  type StyleProp,
+  Text,
+  type ViewInstance,
+  type ViewStyle,
+} from 'react-native'
 import { PressableButton } from 'shared/ui/pressable-button'
 import { useTheme, withAlpha } from 'shared/ui/theme'
 import { styles } from './PillTabs.styles'
@@ -31,18 +38,24 @@ export const PillTabSegment = ({
   disabled = false,
   isResults,
   label,
+  nextFocusDown,
   nextFocusLeft,
+  nextFocusUp,
   onPress,
   segmentHeight,
+  segmentRef,
   selected,
   stretch = false,
 }: {
   disabled?: boolean
   isResults: boolean
   label: string
+  nextFocusDown?: number
   nextFocusLeft?: number
+  nextFocusUp?: number
   onPress?: () => void
   segmentHeight?: number
+  segmentRef?: Ref<ViewInstance>
   selected: boolean
   stretch?: boolean
 }) => {
@@ -63,12 +76,15 @@ export const PillTabSegment = ({
 
   return (
     <PressableButton
+      ref={segmentRef}
       onPress={onPress}
       // RN Pressable already sets this on its inner View; repeated explicitly so
       // the segment cell is never collapsed away from the native hit test.
       collapsable={false}
       style={segmentStyle}
+      nextFocusUp={nextFocusUp}
       accessibilityLabel={label}
+      nextFocusDown={nextFocusDown}
       nextFocusLeft={nextFocusLeft}
       // No `disabled` here: RN maps it to native setEnabled(false), and Android's
       // TouchTargetHelper then treats the view as BOX_NONE (only the Text child

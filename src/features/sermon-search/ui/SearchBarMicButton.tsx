@@ -32,39 +32,46 @@ export const SearchBarMicButton = forwardRef<
     focusable?: boolean
     isListening: boolean
     isUnavailable?: boolean
+    nextFocusDown?: number
     nextFocusLeft?: number
     onPress: () => void
   }
->(({ focusable, isListening, isUnavailable = false, nextFocusLeft, onPress }, ref) => {
-  const { currentTheme } = useTheme()
-  const iconColor = isListening
-    ? currentTheme.primary
-    : isUnavailable
-      ? currentTheme.textMuted
-      : currentTheme.text
+>(
+  (
+    { focusable, isListening, isUnavailable = false, nextFocusDown, nextFocusLeft, onPress },
+    ref,
+  ) => {
+    const { currentTheme } = useTheme()
+    const iconColor = isListening
+      ? currentTheme.primary
+      : isUnavailable
+        ? currentTheme.textMuted
+        : currentTheme.text
 
-  return (
-    <IconButton
-      ref={ref}
-      onPress={onPress}
-      hitSlop={INDENTS.low}
-      focusable={focusable}
-      style={styles.micButton}
-      nextFocusLeft={nextFocusLeft}
-      accessibilityLabel={MIC_LABEL}
-      tabIndex={focusable === false ? -1 : undefined}
-      // Android maps accessibilityState.disabled to native setEnabled(false),
-      // which drops the button out of the D-pad focus chain and hides its ring.
-      // The muted glyph and the info dialog keep the unavailable state visible.
-      accessibilityState={Platform.OS === 'android' ? undefined : { disabled: isUnavailable }}
-      Icon={
-        <Ionicons
-          color={iconColor}
-          size={MIC_ICON_SIZE}
-          name={isListening ? 'mic' : 'mic-outline'}
-        />
-      }
-    />
-  )
-})
+    return (
+      <IconButton
+        ref={ref}
+        onPress={onPress}
+        hitSlop={INDENTS.low}
+        focusable={focusable}
+        style={styles.micButton}
+        nextFocusDown={nextFocusDown}
+        nextFocusLeft={nextFocusLeft}
+        accessibilityLabel={MIC_LABEL}
+        tabIndex={focusable === false ? -1 : undefined}
+        // Android maps accessibilityState.disabled to native setEnabled(false),
+        // which drops the button out of the D-pad focus chain and hides its ring.
+        // The muted glyph and the info dialog keep the unavailable state visible.
+        accessibilityState={Platform.OS === 'android' ? undefined : { disabled: isUnavailable }}
+        Icon={
+          <Ionicons
+            color={iconColor}
+            size={MIC_ICON_SIZE}
+            name={isListening ? 'mic' : 'mic-outline'}
+          />
+        }
+      />
+    )
+  },
+)
 SearchBarMicButton.displayName = 'SearchBarMicButton'

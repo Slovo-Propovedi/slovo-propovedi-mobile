@@ -6,8 +6,10 @@ import { type ListFocusModel } from '../list-navigation/createListFocusModel'
 import { useFocusTarget } from '../list-navigation/focusTargetQueries'
 import { useHeaderFocusEscapeTargets } from '../list-navigation/headerFocusEscape'
 import { type ListFocusGate } from '../list-navigation/types'
+import { isDpadNavigationPlatform } from '../tv/isDpadNavigationPlatform'
 import { createDpadRowFocus } from './createDpadRowFocus'
 import { type ListFocusKeyTarget } from './dpadFocusBindings'
+import { useDpadListPillFallback } from './useDpadListPillFallback'
 
 /**
  * Native D-pad wiring of one list: the row gates the focus engine consumes and
@@ -44,7 +46,13 @@ export const useDpadListFocusGate = (
   const headerEscapeTargets = useHeaderFocusEscapeTargets()
   const pageActionTarget = useFocusTarget('pageAction')
   const pageSearchTarget = useFocusTarget('pageSearch')
+  const pageTabsTarget = useFocusTarget('pageTabs')
   const miniPillTarget = useFocusTarget('miniPill')
+  useDpadListPillFallback({
+    enabled: enableHeaderFocusEscape && !enableSheetChain && isDpadNavigationPlatform(),
+    isContainerFocused,
+    isEntered,
+  })
   const sheetMenuTarget = useFocusTarget('sheetMenu')
   const sheetActionTarget = useFocusTarget('sheetAction')
   const sheetControlsTarget = useFocusTarget('sheetControls')
@@ -93,7 +101,7 @@ export const useDpadListFocusGate = (
     nextFocusUp: enableSheetChain
       ? (sheetMenuTarget ?? sheetActionTarget)
       : enableHeaderFocusEscape
-        ? (pageActionTarget ?? pageSearchTarget ?? headerEscapeTargets.up)
+        ? (pageActionTarget ?? pageTabsTarget ?? pageSearchTarget ?? headerEscapeTargets.up)
         : undefined,
     onBlur: () => setContainerFocused(false),
     onFocus: (_event?: FocusEvent) => {

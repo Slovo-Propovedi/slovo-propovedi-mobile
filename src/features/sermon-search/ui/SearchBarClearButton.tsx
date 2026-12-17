@@ -19,10 +19,11 @@ export const SearchBarClearButton = forwardRef<
   ViewInstance,
   {
     focusable?: boolean
+    nextFocusDown?: number
     nextFocusLeft?: number
     onPress: () => void
   }
->(({ focusable, nextFocusLeft, onPress }, ref) => {
+>(({ focusable, nextFocusDown, nextFocusLeft, onPress }, ref) => {
   const { currentTheme } = useTheme()
 
   return (
@@ -32,6 +33,7 @@ export const SearchBarClearButton = forwardRef<
       hitSlop={INDENTS.low}
       focusable={focusable}
       style={styles.clearButton}
+      nextFocusDown={nextFocusDown}
       nextFocusLeft={nextFocusLeft}
       accessibilityLabel={CLEAR_LABEL}
       tabIndex={focusable === false ? -1 : undefined}

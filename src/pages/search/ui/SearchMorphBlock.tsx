@@ -1,6 +1,7 @@
 import { type ReactElement } from 'react'
 import { StyleSheet, View } from 'react-native'
 import Animated, { type useAnimatedStyle } from 'react-native-reanimated'
+import { useFocusTarget } from 'shared/lib/list-navigation'
 import { type SearchGroup } from '../lib/searchGroup'
 import { type PillTabItem, PillTabs } from './PillTabs'
 import { type SearchScope } from './searchScopeLabels'
@@ -52,35 +53,43 @@ export const SearchMorphBlock = ({
   scope: SearchScope
   scopeStyle: ReturnType<typeof useAnimatedStyle>
   showScopeRow?: boolean
-}) => (
-  <View>
-    {showScopeRow ? (
+}) => {
+  const pageSearchTarget = useFocusTarget('pageSearch')
+  const pageListTarget = useFocusTarget('pageList')
+
+  return (
+    <View>
+      {showScopeRow ? (
+        <Animated.View
+          aria-hidden={isExpanded}
+          testID='search-scope-block'
+          style={[styles.scopeBlock, scopeStyle]}
+          pointerEvents={isExpanded ? 'none' : 'auto'}
+        >
+          <SearchScopeTabs value={scope} onChange={onChangeScope} />
+        </Animated.View>
+      ) : null}
       <Animated.View
-        aria-hidden={isExpanded}
-        testID='search-scope-block'
-        style={[styles.scopeBlock, scopeStyle]}
-        pointerEvents={isExpanded ? 'none' : 'auto'}
+        aria-hidden={!isExpanded}
+        testID='search-group-tabs'
+        style={[styles.groupTabs, categoriesStyle]}
+        pointerEvents={isExpanded ? 'auto' : 'none'}
       >
-        <SearchScopeTabs value={scope} onChange={onChangeScope} />
+        <PillTabs
+          value={group}
+          variant='results'
+          items={GROUP_ITEMS}
+          wrapItem={wrapGroupPill}
+          onChange={onChangeGroup}
+          nextFocusDown={pageListTarget}
+          nextFocusUp={pageSearchTarget}
+          registerFocusTarget={isExpanded}
+          horizontalInset={categoriesInset}
+        />
       </Animated.View>
-    ) : null}
-    <Animated.View
-      aria-hidden={!isExpanded}
-      testID='search-group-tabs'
-      style={[styles.groupTabs, categoriesStyle]}
-      pointerEvents={isExpanded ? 'auto' : 'none'}
-    >
-      <PillTabs
-        value={group}
-        variant='results'
-        items={GROUP_ITEMS}
-        wrapItem={wrapGroupPill}
-        onChange={onChangeGroup}
-        horizontalInset={categoriesInset}
-      />
-    </Animated.View>
-  </View>
-)
+    </View>
+  )
+}
 
 const styles = StyleSheet.create({
   // Clipping keeps the not-yet-revealed group pills under the field during the

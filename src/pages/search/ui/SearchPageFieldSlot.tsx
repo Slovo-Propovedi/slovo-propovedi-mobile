@@ -30,6 +30,7 @@ const MAGNIFIER_SIZE = 24
  * @param root0.isInline - Whether a scope pill sits beside the field (wide layout).
  * @param root0.fieldFocusTarget - Native tag of the input for the cancel Left route.
  * @param root0.isSubmitted - Whether the field shows the committed-query pose.
+ * @param root0.nextFocusDown - Explicit D-pad Down target of the field action.
  * @param root0.onFieldFocusTargetChange - Reports the field tag upward for siblings.
  * @param root0.onFocusChange - Reports focus transitions to the page owner.
  * @param root0.onSubmit - Keyboard search-key handler owned by the page.
@@ -40,6 +41,7 @@ export const SearchPageFieldSlot = ({
   fieldFocusTarget,
   isInline,
   isSubmitted = false,
+  nextFocusDown,
   onFieldFocusTargetChange,
   onFocusChange,
   onSubmit,
@@ -48,6 +50,7 @@ export const SearchPageFieldSlot = ({
   fieldFocusTarget?: number
   isInline: boolean
   isSubmitted?: boolean
+  nextFocusDown?: number
   onFieldFocusTargetChange?: (tag: number | undefined) => void
   onFocusChange?: (isFocused: boolean) => void
   onSubmit?: () => void
@@ -100,6 +103,7 @@ export const SearchPageFieldSlot = ({
           showSuggestions={false}
           isSubmitted={isSubmitted}
           contextLabel={contextLabel}
+          nextFocusDown={nextFocusDown}
           onFocusChange={handleFocusChange}
           registersPageSearch={isSearchPage}
           isOpen={isSearchRoutePath(pathname)}

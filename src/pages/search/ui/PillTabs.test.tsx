@@ -16,7 +16,7 @@ import {
 } from 'shared/ui/theme'
 import { PillTabs } from './PillTabs'
 
-jest.mock('expo-router', () => ({ usePathname: () => '/search' }))
+jest.mock('expo-router', () => ({ useIsFocused: () => true, usePathname: () => '/search' }))
 
 jest.mock('shared/ui/theme', () => {
   const actual = jest.requireActual('shared/ui/theme')
