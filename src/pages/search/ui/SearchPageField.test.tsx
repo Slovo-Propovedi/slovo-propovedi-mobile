@@ -155,7 +155,7 @@ describe('<SearchPageField>', () => {
         <Text testID='page-search-probe'>{target === undefined ? 'none' : String(target)}</Text>
       )
     }
-    const element = (
+    const renderPair = () => (
       <>
         <SearchPageField />
         <Probe />
@@ -164,11 +164,11 @@ describe('<SearchPageField>', () => {
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
     try {
       mockPathname = '/search'
-      const { rerender } = await renderWithProviders(element, { ctx: getSharedTestCtx() })
+      const { rerender } = await renderWithProviders(renderPair(), { ctx: getSharedTestCtx() })
       expect(screen.getByTestId('page-search-probe')).toHaveTextContent('501')
 
       mockPathname = '/listen'
-      await rerender(element)
+      await rerender(renderPair())
       expect(screen.getByTestId('page-search-probe')).toHaveTextContent('none')
     } finally {
       restorePlatform.restore()

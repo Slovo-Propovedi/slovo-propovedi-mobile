@@ -201,8 +201,8 @@ describe('<AdminUserDetailScreen>', () => {
     mockFindOne.mockResolvedValue(createUser())
 
     const { findByText } = await renderWithProviders(<AdminUserDetailScreen />)
-    fireEvent.press(await findByText(CHANGE_PASSWORD_LABEL))
-    fireEvent.press(await findByText(SAVE_LABEL))
+    await fireEvent.press(await findByText(CHANGE_PASSWORD_LABEL))
+    await fireEvent.press(await findByText(SAVE_LABEL))
 
     expect(await findByText('Введите новый пароль.')).toBeTruthy()
     expect(mockChangePassword).not.toHaveBeenCalled()
@@ -212,13 +212,13 @@ describe('<AdminUserDetailScreen>', () => {
     mockFindOne.mockResolvedValue(createUser())
 
     const { findByText, getByLabelText } = await renderWithProviders(<AdminUserDetailScreen />)
-    fireEvent.press(await findByText(CHANGE_PASSWORD_LABEL))
+    await fireEvent.press(await findByText(CHANGE_PASSWORD_LABEL))
     expect(await findByText(PASSWORD_DIALOG_TITLE)).toBeTruthy()
-    fireEvent.changeText(
+    await fireEvent.changeText(
       await getByLabelText(NEW_PASSWORD_LABEL, { includeHiddenElements: true }),
       'short',
     )
-    fireEvent.press(await findByText(SAVE_LABEL))
+    await fireEvent.press(await findByText(SAVE_LABEL))
 
     expect(await findByText('Пароль должен содержать минимум 8 символов.')).toBeTruthy()
     expect(mockChangePassword).not.toHaveBeenCalled()
@@ -228,13 +228,13 @@ describe('<AdminUserDetailScreen>', () => {
     mockFindOne.mockResolvedValue(createUser())
 
     const { findByText, getByLabelText } = await renderWithProviders(<AdminUserDetailScreen />)
-    fireEvent.press(await findByText(CHANGE_PASSWORD_LABEL))
+    await fireEvent.press(await findByText(CHANGE_PASSWORD_LABEL))
     expect(await findByText(PASSWORD_DIALOG_TITLE)).toBeTruthy()
-    fireEvent.changeText(
+    await fireEvent.changeText(
       await getByLabelText(NEW_PASSWORD_LABEL, { includeHiddenElements: true }),
       'a'.repeat(201),
     )
-    fireEvent.press(await findByText(SAVE_LABEL))
+    await fireEvent.press(await findByText(SAVE_LABEL))
 
     expect(await findByText('Пароль должен содержать не более 200 символов.')).toBeTruthy()
     expect(mockChangePassword).not.toHaveBeenCalled()

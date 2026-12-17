@@ -229,7 +229,7 @@ describe('<PlaylistEditScreen>', () => {
     await act(async () => {
       fireEvent.changeText(getByLabelText(NAME_LABEL), '  Новое  ')
     })
-    fireEvent.press(getByText(SAVE_LABEL))
+    await fireEvent.press(getByText(SAVE_LABEL))
 
     await waitFor(() => expect(mockRename).toHaveBeenCalledWith('local-1', 'Новое'))
     expect(mockReorder).not.toHaveBeenCalled()
@@ -242,7 +242,7 @@ describe('<PlaylistEditScreen>', () => {
     await act(async () => {
       mockCapturedOnDragEnd?.({ data: [SERMON_B, SERMON_A] })
     })
-    fireEvent.press(getByText(SAVE_LABEL))
+    await fireEvent.press(getByText(SAVE_LABEL))
 
     await waitFor(() => expect(mockReorder).toHaveBeenCalledWith('local-1', ['s2', 's1']))
     expect(mockRename).not.toHaveBeenCalled()
@@ -276,7 +276,7 @@ describe('<PlaylistEditScreen>', () => {
     await act(async () => {
       mockCapturedOnDragEnd?.({ data: [SERMON_B, SERMON_A] })
     })
-    fireEvent.press(getByText(SAVE_LABEL))
+    await fireEvent.press(getByText(SAVE_LABEL))
 
     await waitFor(() => expect(mockReorder).toHaveBeenCalledWith('local-1', ['s2', 's1']))
     expect(mockRename).not.toHaveBeenCalled()
@@ -301,7 +301,7 @@ describe('<PlaylistEditScreen>', () => {
     const saveButton = getByRole('button', { name: SAVE_LABEL })
     expect(saveButton).toBeDisabled()
 
-    fireEvent.press(saveButton)
+    await fireEvent.press(saveButton)
 
     expect(mockReorder).not.toHaveBeenCalled()
     expect(mockBack).not.toHaveBeenCalled()
@@ -322,7 +322,7 @@ describe('<PlaylistEditScreen>', () => {
     const saveButton = getByRole('button', { name: SAVE_LABEL })
     expect(saveButton).toBeEnabled()
 
-    fireEvent.press(saveButton)
+    await fireEvent.press(saveButton)
 
     await waitFor(() => expect(mockReorder).toHaveBeenCalledWith('local-1', ['s2', 's1']))
     expect(mockRename).not.toHaveBeenCalled()
@@ -332,7 +332,7 @@ describe('<PlaylistEditScreen>', () => {
   test('does not save while nothing changed', async () => {
     const { getByText } = await renderScreen()
 
-    fireEvent.press(getByText(SAVE_LABEL))
+    await fireEvent.press(getByText(SAVE_LABEL))
 
     expect(mockRename).not.toHaveBeenCalled()
     expect(mockReorder).not.toHaveBeenCalled()
@@ -343,7 +343,7 @@ describe('<PlaylistEditScreen>', () => {
     const screen = await renderScreen()
     const header = await renderHeader(screen.ctx)
 
-    fireEvent.press(header.getByLabelText(HEADER_SAVE_LABEL))
+    await fireEvent.press(header.getByLabelText(HEADER_SAVE_LABEL))
 
     expect(mockRename).not.toHaveBeenCalled()
     expect(mockBack).not.toHaveBeenCalled()
@@ -357,7 +357,7 @@ describe('<PlaylistEditScreen>', () => {
     })
     const header = await renderHeader(screen.ctx)
 
-    fireEvent.press(header.getByLabelText(HEADER_SAVE_LABEL))
+    await fireEvent.press(header.getByLabelText(HEADER_SAVE_LABEL))
 
     await waitFor(() => expect(mockRename).toHaveBeenCalledWith('local-1', 'Новое'))
     expect(mockReorder).not.toHaveBeenCalled()
@@ -367,10 +367,10 @@ describe('<PlaylistEditScreen>', () => {
   test('deletes the playlist after confirmation and goes back', async () => {
     const { getByLabelText, getByText } = await renderScreen()
 
-    fireEvent.press(getByLabelText(DELETE_LABEL))
+    await fireEvent.press(getByLabelText(DELETE_LABEL))
     await waitFor(() => expect(getByText(DELETE_DIALOG_TITLE)).toBeTruthy())
 
-    fireEvent.press(getByText(DELETE_CONFIRM_TEXT))
+    await fireEvent.press(getByText(DELETE_CONFIRM_TEXT))
 
     await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(1))
   })

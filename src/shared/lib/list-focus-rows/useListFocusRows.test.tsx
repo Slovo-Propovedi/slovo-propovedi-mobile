@@ -445,7 +445,10 @@ describe('useListFocusRows', () => {
 
     test('routes the unentered container Up into the sheet chrome targets', async () => {
       mockFindNodeHandle.mockImplementation(node => (node as { id?: number } | null)?.id ?? null)
-      const { result } = await renderRowsWithChainTargets({ enableDpadGate: true })
+      const { result } = await renderRowsWithChainTargets({
+        enableDpadGate: true,
+        enableSheetChain: true,
+      })
 
       await act(async () => {
         result.current.registerSheetAction({ id: 91 } as unknown as ViewInstance)
