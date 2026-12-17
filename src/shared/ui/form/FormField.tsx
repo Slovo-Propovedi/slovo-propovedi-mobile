@@ -1,7 +1,8 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Text, TextInput, type TextInputInstance, type TextInputProps, View } from 'react-native'
 import { COLORS } from '../theme/colors'
 import { useTheme } from '../theme/ThemeContext/useTheme'
+import { useTvModalFocusInputState } from '../tv-modal-focus/tvModalFocusContext'
 import { useFormFieldScroll } from './formFieldScrollContext'
 import { formStyles } from './formStyles'
 import { useFormSubmit } from './formSubmitContext'
@@ -48,8 +49,17 @@ export const FormField = ({
   const [isFocused, setIsFocused] = useState(false)
   const inputRef = useRef<null | TextInputInstance>(null)
   const setInputRef = useFormFieldTvFocus({ inputRef, isFocused })
+  const inputFocusState = useTvModalFocusInputState()
   const submitHandler = useFormSubmit()
   const scrollFieldIntoView = useFormFieldScroll()
+  useEffect(() => {
+    if (inputFocusState === null) return
+    const state = inputFocusState
+    return () => {
+      state.setInputFocused(false)
+      state.setKeyUpIgnored(false)
+    }
+  }, [inputFocusState])
   // Enter отправляет форму только из однострочных полей: в multiline Enter
   // обязан вставлять перенос строки.
   const canSubmitOnEnter = submitHandler !== null && !multiline
@@ -82,13 +92,9 @@ export const FormField = ({
         returnKeyType={canSubmitOnEnter ? 'done' : undefined}
         onSubmitEditing={canSubmitOnEnter ? submitHandler : undefined}
         onBlur={() => {
+          if (inputFocusState !== null) inputFocusState.setInputFocused(false)
           setIsFocused(false)
           onBlur?.()
-        }}
-        onFocus={event => {
-          setIsFocused(true)
-          scrollFieldIntoView?.(event)
-          onFocus?.()
         }}
         style={[
           formStyles.input,
@@ -96,6 +102,15 @@ export const FormField = ({
           { color: currentTheme.text },
           borderStyle,
         ]}
+        onFocus={event => {
+          if (inputFocusState !== null) {
+            if (inputFocusState.isDismissActive()) inputFocusState.setKeyUpIgnored(true)
+            inputFocusState.setInputFocused(true)
+          }
+          setIsFocused(true)
+          scrollFieldIntoView?.(event)
+          onFocus?.()
+        }}
       />
       {hint ? (
         <Text style={[formStyles.hint, { color: currentTheme.textMuted }]}>{hint}</Text>

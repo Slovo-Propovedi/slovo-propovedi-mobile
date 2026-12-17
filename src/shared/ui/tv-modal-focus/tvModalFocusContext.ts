@@ -33,6 +33,21 @@ const EMPTY_NODES: TvModalFocusNodes = {
 // change as controls mount/unmount (consumers that route to them re-render).
 export const TvModalFocusRegisterContext = createContext<null | TvModalFocusRegister>(null)
 export const TvModalFocusNodesContext = createContext<TvModalFocusNodes>(EMPTY_NODES)
+// Synchronous in-modal focus markers so key-up corrections can tell whether
+// native routing already landed on the input and ignore the landing key's
+// release (no duplicate request and no bounce off the input).
+export interface TvModalFocusInputState {
+  isDismissActive: () => boolean
+  isInputFocused: () => boolean
+  isKeyUpIgnored: () => boolean
+  setDismissActive: (active: boolean) => void
+  setInputFocused: (focused: boolean) => void
+  setKeyUpIgnored: (ignored: boolean) => void
+}
+export const TvModalFocusInputFocusedContext = createContext<null | TvModalFocusInputState>(null)
+
+export const useTvModalFocusInputState = (): null | TvModalFocusInputState =>
+  useContext(TvModalFocusInputFocusedContext)
 
 const assignRef = <T>(ref: Ref<T> | undefined, node: null | T) => {
   if (typeof ref === 'function') ref(node)

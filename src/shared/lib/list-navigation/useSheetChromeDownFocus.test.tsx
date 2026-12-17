@@ -109,6 +109,20 @@ describe('useSheetChromeDownFocus', () => {
     expect(container.requestTVFocus).toHaveBeenCalledTimes(2)
   })
 
+  test('fires once per key gesture when both key-down and key-up arrive', async () => {
+    const { result } = await renderRoute()
+
+    await act(async () => {
+      result.current.focusHandlersFor('menu').onFocus()
+    })
+    await fireTVEvent({ eventKeyAction: ACTION_DOWN, eventType: 'down' })
+    await fireTVEvent({ eventKeyAction: ACTION_UP, eventType: 'down' })
+    await fireTVEvent({ eventKeyAction: ACTION_DOWN, eventType: 'longDown' })
+    await fireTVEvent({ eventKeyAction: ACTION_UP, eventType: 'longDown' })
+
+    expect(container.requestTVFocus).toHaveBeenCalledTimes(2)
+  })
+
   test('does nothing while no chrome control is focused', async () => {
     await renderRoute()
 

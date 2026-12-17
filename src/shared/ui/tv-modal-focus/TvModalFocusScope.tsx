@@ -11,12 +11,14 @@ import { type StyleProp, TVFocusGuideView, type ViewInstance, type ViewStyle } f
 import { isTVPlatform } from '../../lib/tv/isTVPlatform'
 import { requestNativeFocus } from '../../lib/tv/requestNativeFocus'
 import {
+  TvModalFocusInputFocusedContext,
   type TvModalFocusNodes,
   TvModalFocusNodesContext,
   TvModalFocusRegisterContext,
   type TvModalFocusRole,
 } from './tvModalFocusContext'
 import { EMPTY_STATE, firstNode, type RegistryState, upsertEntry } from './tvModalFocusRegistry'
+import { useTvModalInputFocusState } from './useTvModalInputFocusState'
 
 /**
  * TV focus scope of one open modal: a focus guide that traps D-pad arrows inside
@@ -46,6 +48,7 @@ export const TvModalFocusScope = ({
   const [scopeClaim, setScopeClaim] = useState(false)
   const laidOutRef = useRef(false)
   const claimedTargetRef = useRef<'scope' | null | ViewInstance>(null)
+  const inputFocusState = useTvModalInputFocusState()
 
   const register = useCallback((role: TvModalFocusRole, id: symbol, node: null | ViewInstance) => {
     setRegistryState(previous => {
@@ -69,10 +72,14 @@ export const TvModalFocusScope = ({
     if (target !== null) {
       if (claimedTargetRef.current === target) return
       claimedTargetRef.current = target
+      setScopeClaim(false)
       requestNativeFocus(target)
       return
     }
-    if (claimedTargetRef.current !== null) return
+    // An explicit target that mounts late (e.g. the tour card while its target
+    // rect is still being measured) claims when it registers instead of letting
+    // the guide take the first focusable child.
+    if (initialFocusRef !== undefined || claimedTargetRef.current !== null) return
     claimedTargetRef.current = 'scope'
     setScopeClaim(true)
   }, [initialFocusRef, inputNode, primaryNode])
@@ -82,13 +89,17 @@ export const TvModalFocusScope = ({
     const target = initialFocusRef?.current ?? inputNode ?? primaryNode ?? null
     if (target === null || claimedTargetRef.current === target) return
     claimedTargetRef.current = target
+    // eslint-disable-next-line react-hooks-extra/no-direct-set-state-in-use-effect -- clear the guide fallback claim once the late explicit target is claimed
+    setScopeClaim(false)
     requestNativeFocus(target)
   }, [initialFocusRef, inputNode, primaryNode])
 
   const content = (
     <TvModalFocusRegisterContext.Provider value={register}>
       <TvModalFocusNodesContext.Provider value={nodes}>
-        {children}
+        <TvModalFocusInputFocusedContext.Provider value={inputFocusState}>
+          {children}
+        </TvModalFocusInputFocusedContext.Provider>
       </TvModalFocusNodesContext.Provider>
     </TvModalFocusRegisterContext.Provider>
   )

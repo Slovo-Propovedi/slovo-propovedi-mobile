@@ -108,4 +108,22 @@ describe('usePlaylistSheetFocusHandoff', () => {
 
     expect(mockRequestNativeFocus.mock.calls.at(-1)).toEqual([TOGGLE_NODE])
   })
+
+  test('hands off one tick past the 16 ms restore window, not a copied 32 ms', async () => {
+    const timeoutSpy = jest.spyOn(globalThis, 'setTimeout')
+    const { rerender } = await renderHookWithProviders(useSheetWithContainerRestore, {
+      initialProps: { isActive: true, isOpen: true, toggleNode: TOGGLE_NODE },
+    })
+    timeoutSpy.mockClear()
+
+    await rerender({ isActive: true, isOpen: false, toggleNode: TOGGLE_NODE })
+    await waitHandoff()
+
+    const delays = timeoutSpy.mock.calls.map(call => call[1])
+    expect(delays).toContain(16)
+    expect(delays).toContain(17)
+    expect(delays).not.toContain(32)
+    expect(mockRequestNativeFocus.mock.calls.at(-1)).toEqual([TOGGLE_NODE])
+    timeoutSpy.mockRestore()
+  })
 })

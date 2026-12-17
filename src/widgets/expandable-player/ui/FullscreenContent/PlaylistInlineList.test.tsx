@@ -972,7 +972,40 @@ describe('<PlaylistInlineList> sheet container Up chain', () => {
     expect(updated.props.nextFocusUp).toBe(MENU_TAG)
   })
 
-  test('redirects a hardware Up from the focused container to the sheet menu', async () => {
+  test('redirects a hardware Up when the sheet menu registers after the focus claim', async () => {
+    const { rerender } = await renderWithProviders(
+      <ListHarness
+        playlist={PLAYLIST}
+        stickyHeader={<HeaderEscapeProbe />}
+        listHeader={<MenuSlotProbe active={false} />}
+      />,
+    )
+    const list = await fireListLayout()
+    const containerNode = findFocusContainer(list)
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 20))
+    })
+    await act(async () => {
+      containerNode.props.onFocus?.({ nativeEvent: { target: 77 } })
+    })
+    await act(async () => {
+      rerender(
+        <ListHarness
+          playlist={PLAYLIST}
+          stickyHeader={<HeaderEscapeProbe />}
+          listHeader={<MenuSlotProbe active />}
+        />,
+      )
+    })
+    mockRequestNativeFocus.mockClear()
+
+    await fireTVEvent({ eventKeyAction: 1, eventType: 'up' })
+
+    expect(mockRequestNativeFocus).toHaveBeenCalledTimes(1)
+    expect(mockRequestNativeFocus.mock.calls[0]?.[0]?.id).toBe(MENU_TAG)
+  })
+
+  test('leaves the native Up route alone when the sheet menu is already registered', async () => {
     await renderWithProviders(
       <ListHarness
         playlist={PLAYLIST}
@@ -983,13 +1016,15 @@ describe('<PlaylistInlineList> sheet container Up chain', () => {
     const list = await fireListLayout()
     const containerNode = findFocusContainer(list)
     await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 20))
+    })
+    await act(async () => {
       containerNode.props.onFocus?.({ nativeEvent: { target: 77 } })
     })
     mockRequestNativeFocus.mockClear()
 
     await fireTVEvent({ eventKeyAction: 1, eventType: 'up' })
 
-    expect(mockRequestNativeFocus).toHaveBeenCalledTimes(1)
-    expect(mockRequestNativeFocus.mock.calls[0]?.[0]?.id).toBe(MENU_TAG)
+    expect(mockRequestNativeFocus).not.toHaveBeenCalled()
   })
 })

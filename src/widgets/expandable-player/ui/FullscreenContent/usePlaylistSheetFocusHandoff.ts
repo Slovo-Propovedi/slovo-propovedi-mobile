@@ -2,10 +2,10 @@ import { useEffect, useRef } from 'react'
 import { type ViewInstance } from 'react-native'
 import { requestNativeFocus } from 'shared/lib/tv'
 
-// The close also triggers the list container's own 16 ms focus restore
+// The close also leaves room for a queued 16 ms list-container restore
 // (FOCUS_REQUEST_DELAY_MS in ListFocusContainer); the handoff must be strictly
-// later so it is the final focus target rather than winning by effect order.
-const FOCUS_HANDOFF_DELAY_MS = 32
+// later (one tick past the window) so it remains the final focus target.
+const FOCUS_HANDOFF_DELAY_MS = 17
 
 /**
  * Restores native focus to the fullscreen playlist toggle when the inline
