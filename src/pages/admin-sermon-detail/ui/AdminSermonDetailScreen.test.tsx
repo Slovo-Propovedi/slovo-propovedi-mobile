@@ -1,5 +1,15 @@
+import { createCtx } from '@reatom/framework'
 import { act, fireEvent, waitFor } from '@testing-library/react-native'
+import { Platform, StyleSheet, type ViewInstance } from 'react-native'
 import { sermonsMocks } from 'shared/api/generated'
+import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
+import {
+  findListFocusContainer,
+  findRowedElement,
+  FocusChainProbe,
+  installContainerTabDom,
+  pressListFocusKey,
+} from 'shared/lib/testing'
 import { mockConsole, renderHookWithProviders, renderWithProviders } from 'shared/mocks'
 import { useAdminSermonDetail } from '../lib/useAdminSermonDetail'
 import { AdminSermonDetailScreen } from './AdminSermonDetailScreen'
@@ -78,6 +88,7 @@ jest.mock('expo-router', () => {
       }
       useEffect(callback, [callback])
     },
+    useIsFocused: () => true,
     useLocalSearchParams: () => ({ id: 's1' }),
     useRouter: () => ({ back: mockBack, push: mockPush }),
   }
@@ -209,5 +220,101 @@ describe('<AdminSermonDetailScreen>', () => {
 
     await waitFor(() => expect(result.current.isNotFound).toBe(true))
     expect(result.current.sermon).toBeNull()
+  })
+})
+
+describe('<AdminSermonDetailScreen> web roving playlist list', () => {
+  let restorePlatform: ReturnType<typeof jest.replaceProperty>
+
+  beforeEach(() => {
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+  })
+
+  afterEach(() => {
+    restorePlatform.restore()
+  })
+
+  test('roves playlist rows, skips the list on Tab and follows the admin page chain', async () => {
+    const sermon = buildSermonWithPlaylists()
+    const source = sermon.playlists[0]
+    if (!source) throw new Error('sermon mock must carry a playlist')
+    sermon.playlists = [
+      { ...source, id: 'p1', title: 'Плейлист 1' },
+      { ...source, id: 'p2', title: 'Плейлист 2' },
+    ]
+    mockFindOne.mockResolvedValue(sermon)
+    const ctx = createCtx()
+    isKeyboardFocusAtom(ctx, true)
+    const pageActionNode = { focus: jest.fn() }
+    const miniPillNode = { focus: jest.fn() }
+
+    const renderTree = (probeVersion: number) => (
+      <>
+        <AdminSermonDetailScreen />
+        <FocusChainProbe
+          slot='pageAction'
+          key={`page-action-${probeVersion}`}
+          node={pageActionNode as unknown as ViewInstance}
+        />
+        <FocusChainProbe
+          slot='miniPill'
+          key={`mini-pill-${probeVersion}`}
+          node={miniPillNode as unknown as ViewInstance}
+        />
+      </>
+    )
+    const { findByText, rerender } = await renderWithProviders(renderTree(1), { ctx })
+    await findByText('Плейлист 1')
+    await findByText('Плейлист 2')
+    // The screen header remounts on load; re-register the probes so they stay
+    // the newest chain entries after the header action.
+    await rerender(renderTree(2))
+    const baseBackground = StyleSheet.flatten(
+      findRowedElement('Плейлист 2').props.style,
+    )?.backgroundColor
+
+    expect(findRowedElement('Плейлист 1').props.tabIndex).toBe(0)
+    expect(findRowedElement('Плейлист 2').props.tabIndex).toBe(-1)
+    expect(findListFocusContainer().props.tabIndex).toBeUndefined()
+
+    await act(async () => {
+      findRowedElement('Плейлист 1').props.onFocus()
+    })
+    expect(
+      StyleSheet.flatten(findRowedElement('Плейлист 1').props.style)?.backgroundColor,
+    ).not.toBe(baseBackground)
+    expect(StyleSheet.flatten(findRowedElement('Плейлист 2').props.style)?.backgroundColor).toBe(
+      baseBackground,
+    )
+
+    await pressListFocusKey('ArrowDown')
+    expect(findRowedElement('Плейлист 2').props.tabIndex).toBe(0)
+    await pressListFocusKey('ArrowUp')
+    await pressListFocusKey('ArrowUp')
+    expect(pageActionNode.focus).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      findRowedElement('Плейлист 1').props.onFocus()
+    })
+    await pressListFocusKey('ArrowDown')
+    await pressListFocusKey('ArrowDown')
+    expect(miniPillNode.focus).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      findRowedElement('Плейлист 1').props.onFocus()
+    })
+    const env = installContainerTabDom(findListFocusContainer())
+    try {
+      const event = await pressListFocusKey('Tab')
+      expect(env.dom.getActive()?.id).toBe('after')
+      expect(event.preventDefault).toHaveBeenCalledTimes(1)
+      expect(findRowedElement('Плейлист 1').props.tabIndex).toBe(0)
+      expect(findRowedElement('Плейлист 2').props.tabIndex).toBe(-1)
+      expect(StyleSheet.flatten(findRowedElement('Плейлист 1').props.style)?.backgroundColor).toBe(
+        baseBackground,
+      )
+    } finally {
+      env.restore()
+    }
   })
 })

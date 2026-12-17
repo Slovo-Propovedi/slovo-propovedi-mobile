@@ -1,5 +1,6 @@
 import { ListItemBase } from 'entities/list-item'
 import { formatRelativeDate } from 'shared/lib/format'
+import { type ListFocusGate } from 'shared/lib/list-navigation'
 import { AdminPlaylistRowSkeleton } from 'shared/ui'
 import { type AdminPlaylistsListItem } from '../lib/playlistListItem'
 
@@ -33,9 +34,11 @@ const withCreatedDate = (subtitle: string, createdAt: string): string => {
 // и дата создания.
 export const AdminPlaylistRow = ({
   item,
+  listFocus,
   onPress,
 }: {
   item: AdminPlaylistsListItem
+  listFocus?: ListFocusGate
   onPress: () => void
 }) => (
   <ListItemBase
@@ -43,6 +46,7 @@ export const AdminPlaylistRow = ({
     onPress={onPress}
     variant='surface'
     title={item.title}
+    listFocus={listFocus}
     artwork={item.artwork}
     blurhash={item.blurhash}
     imageWidth={item.imageWidth}

@@ -58,6 +58,7 @@ jest.mock('expo-router', () => {
       }
       useEffect(callback, [callback])
     },
+    useIsFocused: () => true,
     useLocalSearchParams: () => ({ id: 'u1' }),
     useRouter: () => ({ back: mockBack, push: mockPush }),
   }

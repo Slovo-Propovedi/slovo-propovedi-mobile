@@ -12,6 +12,7 @@ import { ConfirmDialog } from 'shared/ui/confirm-dialog'
 import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { useTheme } from 'shared/ui/theme'
 import { useAdminPlaylistDetail } from '../lib/useAdminPlaylistDetail'
+import { usePlaylistDetailSermonsFocus } from '../lib/usePlaylistDetailSermonsFocus'
 import { PlaylistDetailListHeader } from './PlaylistDetailListHeader'
 import { PlaylistDetailSermonRow } from './PlaylistDetailSermonRow'
 import { styles } from './styles'
@@ -26,6 +27,7 @@ export const AdminPlaylistDetailScreen = () => {
   const id = params.id ?? ''
   const { isDeleting, isNotFound, playlist, refresh, remove, reorder, sermons } =
     useAdminPlaylistDetail(id)
+  const { containerProps, getRowFocus } = usePlaylistDetailSermonsFocus(sermons.length)
   const showToastAction = useAction(showToast)
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
 
@@ -53,6 +55,7 @@ export const AdminPlaylistDetailScreen = () => {
       item={item}
       drag={drag}
       isActive={isActive}
+      listFocus={getRowFocus(sermons.findIndex(candidate => candidate.id === item.id))}
       onPress={() => router.push({ params: { id: item.id }, pathname: '/admin/sermons/[id]' })}
     />
   )
@@ -84,18 +87,20 @@ export const AdminPlaylistDetailScreen = () => {
         style={[styles.container, { backgroundColor: currentTheme.background }]}
       >
         <Stack.Screen options={headerOptions} />
-        <DraggableFlatList
-          data={sermons}
-          renderItem={renderItem}
-          keyExtractor={item => item.id}
-          containerStyle={styles.listContainer}
-          contentContainerStyle={styles.listContent}
-          onDragEnd={({ data }) => void reorder(data)}
-          ListEmptyComponent={<EmptyState message='Проповедей пока нет' />}
-          ListHeaderComponent={
-            <PlaylistDetailListHeader refresh={refresh} sermons={sermons} playlist={playlist} />
-          }
-        />
+        <View {...containerProps} style={styles.listWrapper}>
+          <DraggableFlatList
+            data={sermons}
+            renderItem={renderItem}
+            keyExtractor={item => item.id}
+            containerStyle={styles.listContainer}
+            contentContainerStyle={styles.listContent}
+            onDragEnd={({ data }) => void reorder(data)}
+            ListEmptyComponent={<EmptyState message='Проповедей пока нет' />}
+            ListHeaderComponent={
+              <PlaylistDetailListHeader refresh={refresh} sermons={sermons} playlist={playlist} />
+            }
+          />
+        </View>
         <ConfirmDialog
           title={DELETE_TITLE}
           visible={isDeleteOpen}

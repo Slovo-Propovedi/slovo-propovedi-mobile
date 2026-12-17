@@ -1,18 +1,23 @@
 import { Text, View } from 'react-native'
 import { ROLE_LABELS } from 'entities/auth'
 import { type APITypes } from 'shared/api'
+import { type ListFocusGate } from 'shared/lib/list-navigation'
 import { AdminUserRowSkeleton, MovingText } from 'shared/ui'
-import { useTheme } from 'shared/ui/theme'
+import { useTheme, withAlpha } from 'shared/ui/theme'
 import { TouchableItem } from 'shared/ui/touchable-item'
 import { styles } from './styles'
+
+const FOCUSED_ROW_ALPHA = 0.12
 
 // Карточка пользователя в списке админки: аватар-инициал, имя, email и бейджи
 // роли и логина.
 export const AdminUserRow = ({
   item,
+  listFocus,
   onPress,
 }: {
   item: APITypes.UserResponse
+  listFocus?: ListFocusGate
   onPress: () => void
 }) => {
   const { currentTheme } = useTheme()
@@ -21,7 +26,17 @@ export const AdminUserRow = ({
   return (
     <TouchableItem
       onPress={onPress}
-      style={[styles.row, { backgroundColor: currentTheme.surface }]}
+      ref={listFocus?.rowRef}
+      onBlur={listFocus?.onBlur}
+      onFocus={listFocus?.onFocus}
+      tabIndex={listFocus?.tabIndex}
+      style={[
+        styles.row,
+        { backgroundColor: currentTheme.surface },
+        listFocus?.highlighted === true && {
+          backgroundColor: withAlpha(currentTheme.primary, FOCUSED_ROW_ALPHA),
+        },
+      ]}
     >
       <View style={[styles.avatar, { backgroundColor: currentTheme.primary }]}>
         <Text style={styles.avatarText}>{initial}</Text>

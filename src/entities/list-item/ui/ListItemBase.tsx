@@ -1,11 +1,10 @@
 import { memo, type ReactNode } from 'react'
-import { Platform, type StyleProp, Text, View, type ViewStyle } from 'react-native'
+import { Platform, type StyleProp, type ViewStyle } from 'react-native'
 import { type ListFocusGate } from 'shared/lib/list-navigation'
-import { MovingText } from 'shared/ui'
 import { useLayoutBaseWidth } from 'shared/ui/layout'
 import { PressableButton } from 'shared/ui/pressable-button'
 import { useTheme } from 'shared/ui/theme'
-import { ListItemArtwork } from './ListItemArtwork'
+import { ListItemBaseContent } from './ListItemBaseContent'
 import { ListItemDragHandle } from './ListItemDragHandle'
 import { createListItemBaseStyles } from './styles'
 import { type ListItemVariant } from './types'
@@ -66,40 +65,9 @@ const ListItemBaseComponent = ({
   const baseWidth = useLayoutBaseWidth()
   const styles = createListItemBaseStyles(currentTheme, baseWidth, listFocus != null)
   const isSurface = variant === 'surface'
-  const titleStyle = isSurface ? styles.surfaceTitle : styles.cardTitle
-  const subtitleStyle = isSurface ? styles.surfaceSubtitle : styles.cardSubtitle
-
-  const content = (
-    <View style={isSurface ? styles.body : styles.cardBody}>
-      <View style={styles.header}>
-        {artworkNode ??
-          (artwork == null ? null : (
-            <ListItemArtwork
-              uri={artwork}
-              variant={variant}
-              blurhash={blurhash}
-              imageWidth={imageWidth}
-              imageHeight={imageHeight}
-            />
-          ))}
-        <View style={styles.texts}>
-          {movingTitle ? (
-            <MovingText text={title} style={titleStyle} />
-          ) : (
-            <Text style={titleStyle}>{title}</Text>
-          )}
-          {subtitle ? (
-            <Text numberOfLines={1} style={subtitleStyle}>
-              {subtitle}
-            </Text>
-          ) : null}
-        </View>
-      </View>
-      {badges}
-    </View>
-  )
-
-  const dragHandle = drag ? <ListItemDragHandle onDrag={drag} label={dragLabel} /> : null
+  const dragHandle = drag ? (
+    <ListItemDragHandle onDrag={drag} label={dragLabel} focus={listFocus?.memberStops?.[0]} />
+  ) : null
   const containerStyle: StyleProp<ViewStyle> = [
     isSurface ? styles.surface : styles.card,
     isSurface && isActive ? { borderColor: currentTheme.primary, opacity: 0.9 } : null,
@@ -119,7 +87,19 @@ const ListItemBaseComponent = ({
       {...listFocus?.native}
       accessibilityRole={drag ? DRAGGABLE_ROW_ROLE : undefined}
     >
-      {content}
+      <ListItemBaseContent
+        title={title}
+        badges={badges}
+        artwork={artwork}
+        variant={variant}
+        blurhash={blurhash}
+        subtitle={subtitle}
+        imageWidth={imageWidth}
+        artworkNode={artworkNode}
+        imageHeight={imageHeight}
+        movingTitle={movingTitle}
+        isFocusGated={listFocus != null}
+      />
       {right}
       {dragHandle}
     </PressableButton>

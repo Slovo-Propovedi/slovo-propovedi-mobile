@@ -13,22 +13,15 @@ import { useIsWideLayout, useScreenChromePadding } from 'shared/ui/layout'
 import { INDENTS, useTheme } from 'shared/ui/theme'
 import { type AdminPlaylistsListItem } from '../lib/playlistListItem'
 import { useAdminPlaylists } from '../lib/useAdminPlaylists'
+import { useAdminPlaylistsListFocus } from '../lib/useAdminPlaylistsListFocus'
 import { AdminPlaylistRow } from './AdminPlaylistRow'
 import { AdminPlaylistsHeader } from './AdminPlaylistsHeader'
+import { AdminPlaylistSkeletonList } from './AdminPlaylistSkeletonList'
 import { AdminPlaylistsRetryFooter } from './AdminPlaylistsRetryFooter'
 import { AdminPlaylistsTopActions } from './AdminPlaylistsTopActions'
 import { styles } from './styles'
 
 const CREATE_ROUTE = '/admin/playlists/create'
-const SKELETON_ROWS = 6
-
-const PlaylistSkeletonList = () => (
-  <>
-    {Array.from({ length: SKELETON_ROWS }, (_, index) => (
-      <AdminPlaylistRow.Skeleton key={index} />
-    ))}
-  </>
-)
 
 export const AdminPlaylistsScreen = () => {
   const isWide = useIsWideLayout()
@@ -52,6 +45,9 @@ export const AdminPlaylistsScreen = () => {
     search,
     sort,
   } = useAdminPlaylists()
+  const listData = isLoading ? [] : playlists
+  const { containerProps, getRowFocus, handleScrollToIndexFailed, listRef } =
+    useAdminPlaylistsListFocus(listData.length)
 
   const openPlaylist = (playlist: AdminPlaylistsListItem) => {
     router.push({ params: { id: playlist.id }, pathname: '/admin/playlists/[id]' })
@@ -62,53 +58,61 @@ export const AdminPlaylistsScreen = () => {
       <BlurBackdrop routeKey={BLUR_TARGET_ROUTES.adminPlaylists}>
         <View style={[styles.container, { backgroundColor: currentTheme.background }]}>
           <PullToRefresh onRefresh={refresh} refreshing={isRefreshing}>
-            <FlatList
-              onEndReachedThreshold={0.5}
-              keyboardDismissMode='on-drag'
-              keyExtractor={item => item.id}
-              data={isLoading ? [] : playlists}
-              keyboardShouldPersistTaps='handled'
-              onEndReached={() => void loadMore()}
-              refreshControl={createRefreshControl(isRefreshing, refresh, primary, scrollInset)}
-              renderItem={({ item }) => (
-                <AdminPlaylistRow item={item} onPress={() => openPlaylist(item)} />
-              )}
-              contentContainerStyle={[
-                styles.listContent,
-                { paddingBottom: bottomBarHeight + INDENTS.low, paddingTop: scrollInset },
-              ]}
-              ListFooterComponent={
-                <AdminPlaylistsRetryFooter
-                  isLoadingMore={isLoadingMore}
-                  loadMoreFailed={loadMoreFailed}
-                  onRetry={() => void loadMore()}
-                />
-              }
-              ListEmptyComponent={
-                isLoading ? (
-                  <PlaylistSkeletonList />
-                ) : isError ? (
-                  <Text style={[styles.error, { color: currentTheme.textMuted }]}>
-                    Не удалось загрузить плейлисты
-                  </Text>
-                ) : (
-                  <EmptyState message='Плейлистов пока нет' />
-                )
-              }
-              ListHeaderComponent={
-                <AdminPlaylistsHeader
-                  sort={sort}
-                  order={order}
-                  search={search}
-                  showActions={!isWide}
-                  count={playlists.length}
-                  onSortChange={onSortChange}
-                  onOrderChange={onOrderChange}
-                  onSearchChange={onSearchChange}
-                  onCreate={() => router.push(CREATE_ROUTE)}
-                />
-              }
-            />
+            <View {...containerProps} style={styles.listWrapper}>
+              <FlatList
+                ref={listRef}
+                data={listData}
+                onEndReachedThreshold={0.5}
+                keyboardDismissMode='on-drag'
+                keyExtractor={item => item.id}
+                keyboardShouldPersistTaps='handled'
+                onEndReached={() => void loadMore()}
+                onScrollToIndexFailed={handleScrollToIndexFailed}
+                refreshControl={createRefreshControl(isRefreshing, refresh, primary, scrollInset)}
+                contentContainerStyle={[
+                  styles.listContent,
+                  { paddingBottom: bottomBarHeight + INDENTS.low, paddingTop: scrollInset },
+                ]}
+                renderItem={({ index, item }) => (
+                  <AdminPlaylistRow
+                    item={item}
+                    listFocus={getRowFocus(index)}
+                    onPress={() => openPlaylist(item)}
+                  />
+                )}
+                ListFooterComponent={
+                  <AdminPlaylistsRetryFooter
+                    isLoadingMore={isLoadingMore}
+                    loadMoreFailed={loadMoreFailed}
+                    onRetry={() => void loadMore()}
+                  />
+                }
+                ListEmptyComponent={
+                  isLoading ? (
+                    <AdminPlaylistSkeletonList />
+                  ) : isError ? (
+                    <Text style={[styles.error, { color: currentTheme.textMuted }]}>
+                      Не удалось загрузить плейлисты
+                    </Text>
+                  ) : (
+                    <EmptyState message='Плейлистов пока нет' />
+                  )
+                }
+                ListHeaderComponent={
+                  <AdminPlaylistsHeader
+                    sort={sort}
+                    order={order}
+                    search={search}
+                    showActions={!isWide}
+                    count={playlists.length}
+                    onSortChange={onSortChange}
+                    onOrderChange={onOrderChange}
+                    onSearchChange={onSearchChange}
+                    onCreate={() => router.push(CREATE_ROUTE)}
+                  />
+                }
+              />
+            </View>
             <WideTopActions>
               <AdminPlaylistsTopActions onCreate={() => router.push(CREATE_ROUTE)} />
             </WideTopActions>

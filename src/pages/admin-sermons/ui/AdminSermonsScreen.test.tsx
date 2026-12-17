@@ -1,7 +1,16 @@
+import { createCtx } from '@reatom/framework'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native'
-import { StyleSheet } from 'react-native'
+import { Platform, StyleSheet, type ViewInstance } from 'react-native'
 import { type TestInstance } from 'test-renderer'
 import { sermonsMocks } from 'shared/api/generated'
+import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
+import {
+  findListFocusContainer,
+  findRowedElement,
+  FocusChainProbe,
+  installContainerTabDom,
+  pressListFocusKey,
+} from 'shared/lib/testing'
 import { renderWithProviders } from 'shared/mocks'
 import { resetInsetsCacheForTests } from 'shared/ui/layout'
 import { AdminSermonsScreen } from './AdminSermonsScreen'
@@ -34,6 +43,7 @@ jest.mock('expo-router', () => ({
     }
     useEffect(callback, [callback])
   },
+  useIsFocused: () => true,
   useRouter: () => ({ push: mockPush }),
 }))
 
@@ -348,5 +358,91 @@ describe('<AdminSermonsScreen>', () => {
 
     expect(queryByTestId(WIDE_TOP_ACTIONS_TEST_ID)).toBeNull()
     expect(hasScrollAncestor(getByLabelText(CREATE_BUTTON_LABEL))).toBe(true)
+  })
+})
+
+describe('<AdminSermonsScreen> web roving list', () => {
+  let restorePlatform: ReturnType<typeof jest.replaceProperty>
+
+  beforeEach(() => {
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    mockFindAll.mockResolvedValue({
+      count: 2,
+      nextCursor: null,
+      sermons: buildSermons(2, 'row'),
+    })
+  })
+
+  afterEach(() => {
+    restorePlatform.restore()
+  })
+
+  test('roves rows, skips the list on Tab and follows the admin page chain', async () => {
+    const ctx = createCtx()
+    isKeyboardFocusAtom(ctx, true)
+    const pageActionNode = { focus: jest.fn() }
+    const miniPillNode = { focus: jest.fn() }
+
+    const { findByText } = await renderWithProviders(
+      <>
+        <AdminSermonsScreen />
+        <FocusChainProbe slot='pageAction' node={pageActionNode as unknown as ViewInstance} />
+        <FocusChainProbe slot='miniPill' node={miniPillNode as unknown as ViewInstance} />
+      </>,
+      { ctx },
+    )
+    await findByText('row 0')
+    await findByText('row 1')
+    const first = findRowedElement('row 0')
+    const second = findRowedElement('row 1')
+    const baseBackground = StyleSheet.flatten(second.props.style)?.backgroundColor
+
+    expect(first.props.tabIndex).toBe(0)
+    expect(second.props.tabIndex).toBe(-1)
+    expect(findListFocusContainer().props.tabIndex).toBeUndefined()
+
+    await act(async () => {
+      first.props.onFocus()
+    })
+    expect(StyleSheet.flatten(findRowedElement('row 0').props.style)?.backgroundColor).not.toBe(
+      baseBackground,
+    )
+    expect(StyleSheet.flatten(findRowedElement('row 1').props.style)?.backgroundColor).toBe(
+      baseBackground,
+    )
+
+    await pressListFocusKey('ArrowDown')
+    expect(findRowedElement('row 1').props.tabIndex).toBe(0)
+    expect(findRowedElement('row 0').props.tabIndex).toBe(-1)
+
+    await pressListFocusKey('ArrowUp')
+    expect(findRowedElement('row 0').props.tabIndex).toBe(0)
+
+    await pressListFocusKey('ArrowUp')
+    expect(pageActionNode.focus).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      findRowedElement('row 0').props.onFocus()
+    })
+    await pressListFocusKey('ArrowDown')
+    await pressListFocusKey('ArrowDown')
+    expect(miniPillNode.focus).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      findRowedElement('row 0').props.onFocus()
+    })
+    const env = installContainerTabDom(findListFocusContainer())
+    try {
+      const event = await pressListFocusKey('Tab')
+      expect(env.dom.getActive()?.id).toBe('after')
+      expect(event.preventDefault).toHaveBeenCalledTimes(1)
+      expect(findRowedElement('row 0').props.tabIndex).toBe(0)
+      expect(findRowedElement('row 1').props.tabIndex).toBe(-1)
+      expect(StyleSheet.flatten(findRowedElement('row 0').props.style)?.backgroundColor).toBe(
+        baseBackground,
+      )
+    } finally {
+      env.restore()
+    }
   })
 })

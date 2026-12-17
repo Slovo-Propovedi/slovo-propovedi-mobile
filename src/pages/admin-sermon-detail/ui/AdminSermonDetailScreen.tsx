@@ -2,7 +2,7 @@ import { useAction } from '@reatom/npm-react'
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio'
 import { type Href, Stack, useLocalSearchParams, useRouter } from 'expo-router'
 import { useMemo, useState } from 'react'
-import { ScrollView, Text, View } from 'react-native'
+import { ScrollView, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useAdminDetailHeader } from 'widgets/admin-form-header'
 import { showToast } from 'shared/model'
@@ -14,7 +14,7 @@ import { useAdminSermonDetail } from '../lib/useAdminSermonDetail'
 import { SermonDescriptionCard } from './SermonDescriptionCard'
 import { SermonDetailHeader } from './SermonDetailHeader'
 import { SermonMediaCard } from './SermonMediaCard'
-import { SermonPlaylistRow } from './SermonPlaylistRow'
+import { SermonPlaylistsSection } from './SermonPlaylistsSection'
 import { styles } from './styles'
 
 const DELETE_SUCCESS_MESSAGE = 'Проповедь удалена'
@@ -97,24 +97,7 @@ export const AdminSermonDetailScreen = () => {
             textFileUrl={sermon.textFileUrl}
           />
 
-          <Text style={[styles.sectionTitle, { color: currentTheme.text }]}>
-            {`Плейлисты (${sermon.playlists.length})`}
-          </Text>
-          {sermon.playlists.length === 0 ? (
-            <Text style={[styles.subtitle, { color: currentTheme.textMuted }]}>
-              Проповедь не в плейлистах
-            </Text>
-          ) : (
-            sermon.playlists.map(playlist => (
-              <SermonPlaylistRow
-                key={playlist.id}
-                playlist={playlist}
-                onPress={() =>
-                  router.push({ params: { id: playlist.id }, pathname: '/admin/playlists/[id]' })
-                }
-              />
-            ))
-          )}
+          <SermonPlaylistsSection playlists={sermon.playlists} />
         </ScrollView>
         <ConfirmDialog
           title={DELETE_TITLE}

@@ -1,6 +1,15 @@
-import { act, fireEvent, waitFor } from '@testing-library/react-native'
+import { createCtx } from '@reatom/framework'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
+import { Platform, StyleSheet, type ViewInstance } from 'react-native'
 import { featureFlagsMocks, usersMocks } from 'shared/api/generated'
+import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
 import { formatRelativeDate } from 'shared/lib/format'
+import {
+  findListFocusContainer,
+  FocusChainProbe,
+  installContainerTabDom,
+  pressListFocusKey,
+} from 'shared/lib/testing'
 import { renderWithProviders } from 'shared/mocks'
 import { AdminFlagDetailScreen } from './AdminFlagDetailScreen'
 
@@ -63,6 +72,7 @@ jest.mock('expo-router', () => {
       }
       useEffect(callback, [callback])
     },
+    useIsFocused: () => true,
     useLocalSearchParams: () => ({ id: 'read' }),
     useRouter: () => ({ back: mockBack, push: jest.fn() }),
   }
@@ -229,5 +239,96 @@ describe('<AdminFlagDetailScreen>', () => {
 
     await waitFor(() => expect(mockRemove).toHaveBeenCalledWith('read'))
     await waitFor(() => expect(mockBack).toHaveBeenCalled())
+  })
+})
+
+describe('<AdminFlagDetailScreen> web roving user list', () => {
+  let restorePlatform: ReturnType<typeof jest.replaceProperty>
+
+  beforeEach(() => {
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+  })
+
+  afterEach(() => {
+    restorePlatform.restore()
+  })
+
+  test('roves toggle rows, skips the list on Tab and follows the admin page chain', async () => {
+    mockFindUsers.mockResolvedValue(
+      usersMocks.getUsersControllerFindAllResponseMock({
+        count: 2,
+        users: [
+          { email: 'ivan@test.ru', id: 'u1', name: 'Иван', role: 'user', username: 'ivan' },
+          { email: 'petr@test.ru', id: 'u2', name: 'Пётр', role: 'user', username: 'petr' },
+        ],
+      }),
+    )
+    const ctx = createCtx()
+    isKeyboardFocusAtom(ctx, true)
+    const pageActionNode = { focus: jest.fn() }
+    const miniPillNode = { focus: jest.fn() }
+
+    const renderTree = (probeVersion: number) => (
+      <>
+        <AdminFlagDetailScreen />
+        <FocusChainProbe
+          slot='pageAction'
+          key={`page-action-${probeVersion}`}
+          node={pageActionNode as unknown as ViewInstance}
+        />
+        <FocusChainProbe
+          slot='miniPill'
+          key={`mini-pill-${probeVersion}`}
+          node={miniPillNode as unknown as ViewInstance}
+        />
+      </>
+    )
+    const { findByText, rerender } = await renderWithProviders(renderTree(1), { ctx })
+    await findByText('Иван')
+    await findByText('Пётр')
+    await rerender(renderTree(2))
+    const getRows = () =>
+      screen
+        .getAllByRole('button')
+        .filter(button => button.props.accessibilityState?.checked !== undefined)
+    const baseBackground = StyleSheet.flatten(getRows()[1]?.props.style)?.backgroundColor
+
+    expect(getRows()[0]?.props.tabIndex).toBe(0)
+    expect(getRows()[1]?.props.tabIndex).toBe(-1)
+    expect(findListFocusContainer().props.tabIndex).toBeUndefined()
+
+    await act(async () => {
+      getRows()[0]?.props.onFocus()
+    })
+    expect(StyleSheet.flatten(getRows()[0]?.props.style)?.backgroundColor).not.toBe(baseBackground)
+    expect(StyleSheet.flatten(getRows()[1]?.props.style)?.backgroundColor).toBe(baseBackground)
+
+    await pressListFocusKey('ArrowDown')
+    expect(getRows()[1]?.props.tabIndex).toBe(0)
+    await pressListFocusKey('ArrowUp')
+    await pressListFocusKey('ArrowUp')
+    expect(pageActionNode.focus).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      getRows()[0]?.props.onFocus()
+    })
+    await pressListFocusKey('ArrowDown')
+    await pressListFocusKey('ArrowDown')
+    expect(miniPillNode.focus).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      getRows()[0]?.props.onFocus()
+    })
+    const env = installContainerTabDom(findListFocusContainer())
+    try {
+      const event = await pressListFocusKey('Tab')
+      expect(env.dom.getActive()?.id).toBe('after')
+      expect(event.preventDefault).toHaveBeenCalledTimes(1)
+      expect(getRows()[0]?.props.tabIndex).toBe(0)
+      expect(getRows()[1]?.props.tabIndex).toBe(-1)
+      expect(StyleSheet.flatten(getRows()[0]?.props.style)?.backgroundColor).toBe(baseBackground)
+    } finally {
+      env.restore()
+    }
   })
 })

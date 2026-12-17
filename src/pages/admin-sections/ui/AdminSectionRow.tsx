@@ -1,4 +1,5 @@
 import { ListItemBase } from 'entities/list-item'
+import { type ListFocusGate } from 'shared/lib/list-navigation'
 import { AdminSectionRowSkeleton } from 'shared/ui'
 import { type AdminSectionListItem } from '../lib/sectionListItem'
 import { AdminSectionBadges } from './AdminSectionBadges'
@@ -20,11 +21,13 @@ export const AdminSectionRow = ({
   drag,
   isActive,
   item,
+  listFocus,
   onPress,
 }: {
   drag: () => void
   isActive: boolean
   item: AdminSectionListItem
+  listFocus?: ListFocusGate
   onPress: () => void
 }) => (
   <ListItemBase
@@ -34,6 +37,7 @@ export const AdminSectionRow = ({
     variant='surface'
     title={item.title}
     isActive={isActive}
+    listFocus={listFocus}
     dragLabel={DRAG_LABEL}
     subtitle={item.description ?? playlistCountLabel(item.playlistsCount)}
     badges={<AdminSectionBadges itemsSize={item.itemsSize} transform={item.transform} />}

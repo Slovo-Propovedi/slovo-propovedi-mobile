@@ -42,6 +42,9 @@ export const styles = StyleSheet.create({
   listContent: {
     padding: INDENTS.medium,
   },
+  listWrapper: {
+    flex: 1,
+  },
   reordering: {
     paddingVertical: INDENTS.medium,
   },

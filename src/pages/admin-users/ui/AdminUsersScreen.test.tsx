@@ -1,6 +1,16 @@
+import { createCtx } from '@reatom/framework'
 import { act, fireEvent, waitFor } from '@testing-library/react-native'
+import { Platform, StyleSheet, type ViewInstance } from 'react-native'
 import { type TestInstance } from 'test-renderer'
 import { usersMocks } from 'shared/api/generated'
+import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
+import {
+  findListFocusContainer,
+  findRowedElement,
+  FocusChainProbe,
+  installContainerTabDom,
+  pressListFocusKey,
+} from 'shared/lib/testing'
 import { renderWithProviders } from 'shared/mocks'
 import { AdminUsersScreen } from './AdminUsersScreen'
 
@@ -63,6 +73,7 @@ jest.mock('expo-router', () => {
       }
       useEffect(callback, [callback])
     },
+    useIsFocused: () => true,
     useRouter: () => ({ push: mockPush, replace: jest.fn() }),
   }
 })
@@ -180,5 +191,83 @@ describe('<AdminUsersScreen>', () => {
     })
 
     await waitFor(() => expect(mockFindAll).toHaveBeenCalledTimes(2))
+  })
+})
+
+describe('<AdminUsersScreen> web roving list', () => {
+  let restorePlatform: ReturnType<typeof jest.replaceProperty>
+
+  beforeEach(() => {
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+  })
+
+  afterEach(() => {
+    restorePlatform.restore()
+  })
+
+  test('roves rows, skips the list on Tab and follows the admin page chain', async () => {
+    mockFindAll.mockResolvedValue(createUsers(2))
+    const ctx = createCtx()
+    isKeyboardFocusAtom(ctx, true)
+    const pageActionNode = { focus: jest.fn() }
+    const miniPillNode = { focus: jest.fn() }
+
+    const { findByText } = await renderWithProviders(
+      <>
+        <AdminUsersScreen />
+        <FocusChainProbe slot='pageAction' node={pageActionNode as unknown as ViewInstance} />
+        <FocusChainProbe slot='miniPill' node={miniPillNode as unknown as ViewInstance} />
+      </>,
+      { ctx },
+    )
+    await findByText('Пользователь 0')
+    await findByText('Пользователь 1')
+    const baseBackground = StyleSheet.flatten(
+      findRowedElement('Пользователь 1').props.style,
+    )?.backgroundColor
+
+    expect(findRowedElement('Пользователь 0').props.tabIndex).toBe(0)
+    expect(findRowedElement('Пользователь 1').props.tabIndex).toBe(-1)
+    expect(findListFocusContainer().props.tabIndex).toBeUndefined()
+
+    await act(async () => {
+      findRowedElement('Пользователь 0').props.onFocus()
+    })
+    expect(
+      StyleSheet.flatten(findRowedElement('Пользователь 0').props.style)?.backgroundColor,
+    ).not.toBe(baseBackground)
+    expect(
+      StyleSheet.flatten(findRowedElement('Пользователь 1').props.style)?.backgroundColor,
+    ).toBe(baseBackground)
+
+    await pressListFocusKey('ArrowDown')
+    expect(findRowedElement('Пользователь 1').props.tabIndex).toBe(0)
+    await pressListFocusKey('ArrowUp')
+    await pressListFocusKey('ArrowUp')
+    expect(pageActionNode.focus).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      findRowedElement('Пользователь 0').props.onFocus()
+    })
+    await pressListFocusKey('ArrowDown')
+    await pressListFocusKey('ArrowDown')
+    expect(miniPillNode.focus).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      findRowedElement('Пользователь 0').props.onFocus()
+    })
+    const env = installContainerTabDom(findListFocusContainer())
+    try {
+      const event = await pressListFocusKey('Tab')
+      expect(env.dom.getActive()?.id).toBe('after')
+      expect(event.preventDefault).toHaveBeenCalledTimes(1)
+      expect(findRowedElement('Пользователь 0').props.tabIndex).toBe(0)
+      expect(findRowedElement('Пользователь 1').props.tabIndex).toBe(-1)
+      expect(
+        StyleSheet.flatten(findRowedElement('Пользователь 0').props.style)?.backgroundColor,
+      ).toBe(baseBackground)
+    } finally {
+      env.restore()
+    }
   })
 })

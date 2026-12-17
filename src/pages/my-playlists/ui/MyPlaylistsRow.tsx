@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { getListItemCardArtworkSize, ListItemBase } from 'entities/list-item'
 import { type LocalPlaylistData } from 'entities/playlist'
+import { type ListFocusGate } from 'shared/lib/list-navigation'
 import { PlaylistLetterAvatar } from 'shared/ui'
 import { IconButton } from 'shared/ui/icon-button'
 import { useLayoutBaseWidth } from 'shared/ui/layout'
@@ -26,6 +27,7 @@ export const MyPlaylistsRow = ({
   isActive,
   isDraggingEnabled,
   item,
+  listFocus,
   onDelete,
   onPress,
 }: {
@@ -33,16 +35,19 @@ export const MyPlaylistsRow = ({
   isActive: boolean
   isDraggingEnabled: boolean
   item: LocalPlaylistData
+  listFocus?: ListFocusGate
   onDelete?: () => void
   onPress: () => void
 }) => {
   const baseWidth = useLayoutBaseWidth()
+  const deleteStop = listFocus?.memberStops?.[1]
 
   return (
     <ListItemBase
       style={ROW_STYLE}
       title={item.title}
       isActive={isActive}
+      listFocus={listFocus}
       dragLabel={DRAG_LABEL}
       drag={isDraggingEnabled ? drag : undefined}
       onPress={isDraggingEnabled ? () => undefined : onPress}
@@ -53,6 +58,10 @@ export const MyPlaylistsRow = ({
         onDelete ? (
           <IconButton
             onPress={onDelete}
+            ref={deleteStop?.ref}
+            onBlur={deleteStop?.onBlur}
+            onFocus={deleteStop?.onFocus}
+            tabIndex={deleteStop?.tabIndex}
             accessibilityLabel={DELETE_LABEL}
             Icon={<Ionicons name='trash-outline' color={COLORS.error} size={DELETE_ICON_SIZE} />}
           />

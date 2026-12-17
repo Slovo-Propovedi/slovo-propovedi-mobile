@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { type ComponentProps, useCallback, useEffect, useMemo, useRef } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { type ComponentProps, type Ref, useCallback, useEffect, useMemo, useRef } from 'react'
+import { Platform, StyleSheet, View, type ViewInstance } from 'react-native'
+import { useFocusTargetRegistration } from 'shared/lib/list-navigation'
 import { RefreshButton, RefreshContext } from 'shared/ui'
 import { IconButton } from 'shared/ui/icon-button'
 import { INDENTS, useTheme } from 'shared/ui/theme'
@@ -49,6 +50,11 @@ export const useAdminListHeaderActions = ({
   const { currentTheme } = useTheme()
   const onActionRef = useRef(onAction)
   const onRefreshRef = useRef(onRefresh)
+  const registerAction = useFocusTargetRegistration('pageAction')
+  const actionRef: Ref<ViewInstance> = useCallback(
+    (node: null | ViewInstance) => registerAction(Platform.OS === 'web' ? node : null),
+    [registerAction],
+  )
 
   useEffect(() => {
     onActionRef.current = onAction
@@ -69,6 +75,7 @@ export const useAdminListHeaderActions = ({
         <View style={styles.row}>
           <RefreshButton />
           <IconButton
+            ref={actionRef}
             onPress={handleAction}
             accessibilityLabel={label}
             disabled={isActionDisabled}
@@ -84,6 +91,7 @@ export const useAdminListHeaderActions = ({
       </RefreshContext.Provider>
     ),
     [
+      actionRef,
       currentTheme.primary,
       currentTheme.textMuted,
       handleAction,

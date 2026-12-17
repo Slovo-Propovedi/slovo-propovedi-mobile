@@ -14,6 +14,7 @@ import { useIsWideLayout, useScreenChromePadding } from 'shared/ui/layout'
 import { INDENTS, useTheme } from 'shared/ui/theme'
 import { type AdminSectionListItem } from '../lib/sectionListItem'
 import { useAdminSections } from '../lib/useAdminSections'
+import { useAdminSectionsListFocus } from '../lib/useAdminSectionsListFocus'
 import { AdminSectionRow } from './AdminSectionRow'
 import { AdminSectionsHeader } from './AdminSectionsHeader'
 import { AdminSectionsTopActions } from './AdminSectionsTopActions'
@@ -36,6 +37,8 @@ export const AdminSectionsScreen = () => {
   const router = useRouter()
   const { currentTheme } = useTheme()
   const { isLoading, isRefreshing, isReordering, reload, reorder, sections } = useAdminSections()
+  const listData = isLoading ? [] : sections
+  const { containerProps, getRowFocus } = useAdminSectionsListFocus(listData.length)
 
   const openSection = (section: AdminSectionListItem) => {
     router.push({ params: { id: section.id }, pathname: '/admin/sections/[id]' })
@@ -47,6 +50,7 @@ export const AdminSectionsScreen = () => {
       drag={drag}
       isActive={isActive}
       onPress={() => openSection(item)}
+      listFocus={getRowFocus(listData.findIndex(candidate => candidate.id === item.id))}
     />
   )
 
@@ -55,40 +59,45 @@ export const AdminSectionsScreen = () => {
       <BlurBackdrop routeKey={BLUR_TARGET_ROUTES.adminSections}>
         <View style={[styles.container, { backgroundColor: currentTheme.background }]}>
           <PullToRefresh onRefresh={reload} refreshing={isRefreshing}>
-            <DraggableFlatList
-              renderItem={renderItem}
-              keyExtractor={item => item.id}
-              data={isLoading ? [] : sections}
-              containerStyle={styles.listContainer}
-              onDragEnd={({ data }) => void reorder(data)}
-              ListEmptyComponent={
-                isLoading ? <SectionSkeletonList /> : <EmptyState message='Разделов пока нет' />
-              }
-              contentContainerStyle={[
-                styles.listContent,
-                { paddingBottom: bottomBarHeight + INDENTS.low, paddingTop: topChromeScrollInset },
-              ]}
-              refreshControl={createRefreshControl(
-                isRefreshing,
-                reload,
-                currentTheme.primary,
-                topChromeScrollInset,
-              )}
-              ListFooterComponent={
-                isReordering ? (
-                  <View style={styles.reordering}>
-                    <AdminSectionRow.Skeleton />
-                  </View>
-                ) : undefined
-              }
-              ListHeaderComponent={
-                <AdminSectionsHeader
-                  showActions={!isWide}
-                  count={sections.length}
-                  onCreate={() => router.push(CREATE_ROUTE)}
-                />
-              }
-            />
+            <View {...containerProps} style={styles.listWrapper}>
+              <DraggableFlatList
+                data={listData}
+                renderItem={renderItem}
+                keyExtractor={item => item.id}
+                containerStyle={styles.listContainer}
+                onDragEnd={({ data }) => void reorder(data)}
+                ListEmptyComponent={
+                  isLoading ? <SectionSkeletonList /> : <EmptyState message='Разделов пока нет' />
+                }
+                refreshControl={createRefreshControl(
+                  isRefreshing,
+                  reload,
+                  currentTheme.primary,
+                  topChromeScrollInset,
+                )}
+                ListFooterComponent={
+                  isReordering ? (
+                    <View style={styles.reordering}>
+                      <AdminSectionRow.Skeleton />
+                    </View>
+                  ) : undefined
+                }
+                contentContainerStyle={[
+                  styles.listContent,
+                  {
+                    paddingBottom: bottomBarHeight + INDENTS.low,
+                    paddingTop: topChromeScrollInset,
+                  },
+                ]}
+                ListHeaderComponent={
+                  <AdminSectionsHeader
+                    showActions={!isWide}
+                    count={sections.length}
+                    onCreate={() => router.push(CREATE_ROUTE)}
+                  />
+                }
+              />
+            </View>
             <WideTopActions>
               <AdminSectionsTopActions onCreate={() => router.push(CREATE_ROUTE)} />
             </WideTopActions>

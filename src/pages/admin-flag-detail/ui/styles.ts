@@ -47,6 +47,9 @@ export const styles = StyleSheet.create({
     fontSize: FONT_SIZES.sm,
     marginTop: 2,
   },
+  listWrapper: {
+    flex: 1,
+  },
   overrideRow: {
     alignItems: 'center',
     borderRadius: RADIUSES.middle,

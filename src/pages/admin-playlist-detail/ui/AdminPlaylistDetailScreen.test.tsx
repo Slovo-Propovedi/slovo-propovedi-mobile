@@ -1,5 +1,15 @@
-import { act, fireEvent, waitFor } from '@testing-library/react-native'
+import { createCtx } from '@reatom/framework'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
+import { Platform, StyleSheet, type ViewInstance } from 'react-native'
 import { playlistsMocks } from 'shared/api/generated'
+import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
+import {
+  findListFocusContainer,
+  findRowedElement,
+  FocusChainProbe,
+  installContainerTabDom,
+  pressListFocusKey,
+} from 'shared/lib/testing'
 import { renderWithProviders } from 'shared/mocks'
 import { mockMeasureInWindow } from 'shared/mocks/measure'
 import { AdminPlaylistDetailScreen } from './AdminPlaylistDetailScreen'
@@ -102,17 +112,38 @@ jest.mock('expo-router', () => {
       }
       useEffect(callback, [callback])
     },
+    useIsFocused: () => true,
     useLocalSearchParams: () => ({ id: 'p1' }),
     useRouter: () => ({ back: mockBack, push: mockPush }),
   }
 })
 
 // DraggableFlatList is a pure-JS reanimated list; a FlatList passthrough keeps
-// the row rendering under test without dragging internals.
+// the row rendering under test while still handing rows their drag handle.
 jest.mock('react-native-draggable-flatlist', () => {
   const { FlatList } = jest.requireActual('react-native')
 
-  return { __esModule: true, default: FlatList }
+  return {
+    __esModule: true,
+    default: ({
+      renderItem,
+      ...props
+    }: {
+      renderItem: (params: {
+        drag: () => void
+        getIndex: () => number
+        index: number
+        item: unknown
+      }) => React.ReactNode
+    }) => (
+      <FlatList
+        {...props}
+        renderItem={({ index, item }: { index: number; item: unknown }) =>
+          renderItem({ drag: jest.fn(), getIndex: () => index, index, item })
+        }
+      />
+    ),
+  }
 })
 
 const createPlaylist = () => {
@@ -251,11 +282,20 @@ describe('<AdminPlaylistDetailScreen>', () => {
 
     const { findByLabelText, findByText } = await renderWithProviders(<AdminPlaylistDetailScreen />)
 
-    fireEvent.press(await findByLabelText(MENU_BUTTON_LABEL))
-    fireEvent.press(await findByText(MENU_ITEM_TEXT))
+    const menuButton = await findByLabelText(MENU_BUTTON_LABEL)
+    await act(async () => {
+      fireEvent.press(menuButton)
+    })
+    const menuItem = await findByText(MENU_ITEM_TEXT)
+    await act(async () => {
+      fireEvent.press(menuItem)
+    })
 
     expect(await findByText(DIALOG_TITLE, { includeHiddenElements: true })).toBeTruthy()
-    fireEvent.press(await findByText(CONFIRM_TEXT, { includeHiddenElements: true }))
+    const confirmButton = await findByText(CONFIRM_TEXT, { includeHiddenElements: true })
+    await act(async () => {
+      fireEvent.press(confirmButton)
+    })
 
     await waitFor(() => expect(mockSermonUpdate).toHaveBeenCalledTimes(2))
     expect(mockSermonUpdate).toHaveBeenNthCalledWith(
@@ -281,13 +321,120 @@ describe('<AdminPlaylistDetailScreen>', () => {
 
     const { findByLabelText, findByText } = await renderWithProviders(<AdminPlaylistDetailScreen />)
 
-    fireEvent.press(await findByLabelText(MENU_BUTTON_LABEL))
-    fireEvent.press(await findByText(MENU_ITEM_TEXT))
-    fireEvent.press(await findByText(CONFIRM_TEXT, { includeHiddenElements: true }))
+    const menuButton = await findByLabelText(MENU_BUTTON_LABEL)
+    await act(async () => {
+      fireEvent.press(menuButton)
+    })
+    const menuItem = await findByText(MENU_ITEM_TEXT)
+    await act(async () => {
+      fireEvent.press(menuItem)
+    })
+    const confirmButton = await findByText(CONFIRM_TEXT, { includeHiddenElements: true })
+    await act(async () => {
+      fireEvent.press(confirmButton)
+    })
 
     await waitFor(() =>
       expect(mockShowToast).toHaveBeenCalledWith(expect.anything(), NO_ARTWORK_MESSAGE),
     )
     expect(mockSermonUpdate).not.toHaveBeenCalled()
+  })
+})
+
+describe('<AdminPlaylistDetailScreen> web roving sermons list', () => {
+  let restorePlatform: ReturnType<typeof jest.replaceProperty>
+
+  beforeEach(() => {
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+  })
+
+  afterEach(() => {
+    restorePlatform.restore()
+  })
+
+  test('roves row and drag-handle stops, skips the list on Tab and follows the admin chain', async () => {
+    const playlist = createPlaylist()
+    const firstSermon = playlist.sermons[0]
+    if (!firstSermon) throw new Error('playlist mock must carry a sermon')
+    playlist.sermons = [
+      { ...firstSermon, id: 's1', title: 'Проповедь 1' },
+      { ...firstSermon, id: 's2', title: 'Проповедь 2' },
+    ]
+    mockFindOne.mockResolvedValue(playlist)
+    const ctx = createCtx()
+    isKeyboardFocusAtom(ctx, true)
+    const pageActionNode = { focus: jest.fn() }
+    const miniPillNode = { focus: jest.fn() }
+
+    const renderTree = (probeVersion: number) => (
+      <>
+        <AdminPlaylistDetailScreen />
+        <FocusChainProbe
+          slot='pageAction'
+          key={`page-action-${probeVersion}`}
+          node={pageActionNode as unknown as ViewInstance}
+        />
+        <FocusChainProbe
+          slot='miniPill'
+          key={`mini-pill-${probeVersion}`}
+          node={miniPillNode as unknown as ViewInstance}
+        />
+      </>
+    )
+    const { findByText, rerender } = await renderWithProviders(renderTree(1), { ctx })
+    await findByText('Проповедь 1')
+    await findByText('Проповедь 2')
+    await rerender(renderTree(2))
+    const dragHandles = screen.getAllByLabelText('Переместить проповедь')
+    const firstDrag = dragHandles[0]
+    if (!firstDrag) throw new Error('drag handle was not rendered')
+    const baseBackground = StyleSheet.flatten(
+      findRowedElement('Проповедь 2').props.style,
+    )?.backgroundColor
+
+    expect(findRowedElement('Проповедь 1').props.tabIndex).toBe(0)
+    expect(firstDrag.props.tabIndex).toBe(-1)
+    expect(findRowedElement('Проповедь 2').props.tabIndex).toBe(-1)
+
+    await act(async () => {
+      findRowedElement('Проповедь 1').props.onFocus()
+    })
+    await pressListFocusKey('ArrowDown')
+    expect(findRowedElement('Проповедь 1').props.tabIndex).toBe(-1)
+    expect(firstDrag.props.tabIndex).toBe(0)
+    await pressListFocusKey('ArrowDown')
+    expect(findRowedElement('Проповедь 2').props.tabIndex).toBe(0)
+
+    await act(async () => {
+      findRowedElement('Проповедь 1').props.onFocus()
+    })
+    await pressListFocusKey('ArrowUp')
+    expect(pageActionNode.focus).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      findRowedElement('Проповедь 1').props.onFocus()
+    })
+    await pressListFocusKey('ArrowDown')
+    await pressListFocusKey('ArrowDown')
+    await pressListFocusKey('ArrowDown')
+    await pressListFocusKey('ArrowDown')
+    expect(miniPillNode.focus).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      findRowedElement('Проповедь 1').props.onFocus()
+    })
+    const env = installContainerTabDom(findListFocusContainer())
+    try {
+      const event = await pressListFocusKey('Tab')
+      expect(env.dom.getActive()?.id).toBe('after')
+      expect(event.preventDefault).toHaveBeenCalledTimes(1)
+      expect(findRowedElement('Проповедь 1').props.tabIndex).toBe(0)
+      expect(firstDrag.props.tabIndex).toBe(-1)
+      expect(StyleSheet.flatten(findRowedElement('Проповедь 1').props.style)?.backgroundColor).toBe(
+        baseBackground,
+      )
+    } finally {
+      env.restore()
+    }
   })
 })

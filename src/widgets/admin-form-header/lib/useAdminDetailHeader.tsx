@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { type Href, router } from 'expo-router'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { Platform, StyleSheet, View, type ViewInstance } from 'react-native'
+import { useFocusTargetRegistration } from 'shared/lib/list-navigation'
 import { IconButton } from 'shared/ui/icon-button'
 import { useTheme } from 'shared/ui/theme'
 
@@ -36,6 +37,11 @@ export const useAdminDetailHeader = ({
   const { currentTheme } = useTheme()
   const editRouteRef = useRef(editRoute)
   const onDeleteRef = useRef(onDelete)
+  const registerAction = useFocusTargetRegistration('pageAction')
+  const actionRef: (node: null | ViewInstance) => void = useCallback(
+    (node: null | ViewInstance) => registerAction(Platform.OS === 'web' ? node : null),
+    [registerAction],
+  )
 
   useEffect(() => {
     editRouteRef.current = editRoute
@@ -50,6 +56,7 @@ export const useAdminDetailHeader = ({
     () => () => (
       <View style={styles.row}>
         <IconButton
+          ref={actionRef}
           onPress={handleEdit}
           accessibilityLabel={EDIT_LABEL}
           Icon={<Ionicons size={24} name='create-outline' color={currentTheme.primary} />}
@@ -63,7 +70,7 @@ export const useAdminDetailHeader = ({
         ) : null}
       </View>
     ),
-    [currentTheme.primary, handleDelete, handleEdit, hasDelete],
+    [actionRef, currentTheme.primary, handleDelete, handleEdit, hasDelete],
   )
 
   return useMemo(() => ({ headerRight, title }), [headerRight, title])

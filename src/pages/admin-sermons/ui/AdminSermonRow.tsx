@@ -2,6 +2,7 @@ import { ListItemBase } from 'entities/list-item'
 import { sermonSubtitle } from 'entities/sermon'
 import { type APITypes } from 'shared/api'
 import { formatRelativeDate } from 'shared/lib/format'
+import { type ListFocusGate } from 'shared/lib/list-navigation'
 import { AdminSermonRowSkeleton } from 'shared/ui'
 import { SermonBadges } from './SermonBadges'
 
@@ -20,9 +21,11 @@ const withCreatedDate = (subtitle: string, createdAt: string): string => {
 // (проповедник · ссылка на Писание · дата создания) и бейджи наличия медиа.
 export const AdminSermonRow = ({
   item,
+  listFocus,
   onPress,
 }: {
   item: APITypes.SermonEntity
+  listFocus?: ListFocusGate
   onPress: () => void
 }) => (
   <ListItemBase
@@ -30,6 +33,7 @@ export const AdminSermonRow = ({
     onPress={onPress}
     variant='surface'
     title={item.title}
+    listFocus={listFocus}
     artwork={item.artwork}
     blurhash={item.cover?.blurhash}
     imageWidth={item.cover?.imageWidth}

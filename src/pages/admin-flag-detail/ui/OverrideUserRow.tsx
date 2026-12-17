@@ -1,5 +1,6 @@
 import { Text, View } from 'react-native'
 import { type APITypes } from 'shared/api'
+import { type ListFocusGate } from 'shared/lib/list-navigation'
 import { AdminUserRowSkeleton } from 'shared/ui'
 import { CheckboxField } from 'shared/ui/form'
 import { useTheme } from 'shared/ui/theme'
@@ -23,11 +24,13 @@ export const OverrideUserRow = ({
   effectiveEnabled,
   hasOverride,
   item,
+  listFocus,
   onToggle,
 }: {
   effectiveEnabled: boolean
   hasOverride: boolean
   item: APITypes.UserResponse
+  listFocus?: ListFocusGate
   onToggle: (desiredEnabled: boolean) => void
 }) => {
   const { currentTheme } = useTheme()
@@ -44,6 +47,7 @@ export const OverrideUserRow = ({
       </View>
       <CheckboxField
         onChange={onToggle}
+        listFocus={listFocus}
         value={effectiveEnabled}
         label={buildStateLabel(effectiveEnabled, hasOverride)}
       />

@@ -1,7 +1,16 @@
+import { createCtx } from '@reatom/framework'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
-import { StyleSheet } from 'react-native'
+import { Platform, StyleSheet, type ViewInstance } from 'react-native'
 import { type TestInstance } from 'test-renderer'
 import { playlistsMocks } from 'shared/api/generated'
+import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
+import {
+  findListFocusContainer,
+  findRowedElement,
+  FocusChainProbe,
+  installContainerTabDom,
+  pressListFocusKey,
+} from 'shared/lib/testing'
 import { renderWithProviders } from 'shared/mocks'
 import { resetInsetsCacheForTests } from 'shared/ui/layout'
 import { AdminPlaylistsScreen } from './AdminPlaylistsScreen'
@@ -34,6 +43,7 @@ jest.mock('expo-router', () => ({
     }
     useEffect(callback, [callback])
   },
+  useIsFocused: () => true,
   useRouter: () => ({ push: mockPush }),
 }))
 
@@ -245,5 +255,102 @@ describe('<AdminPlaylistsScreen>', () => {
     const { findByRole } = await renderWithProviders(<AdminPlaylistsScreen />)
 
     expect(await findByRole('button', { name: CREATE_BUTTON_LABEL })).toBeTruthy()
+  })
+})
+
+describe('<AdminPlaylistsScreen> web roving list', () => {
+  let restorePlatform: ReturnType<typeof jest.replaceProperty>
+
+  const createPlaylistItem = (id: string, title: string) =>
+    playlistsMocks.getPlaylistControllerFindAllResponseMock({
+      playlists: [
+        {
+          artwork: 'cover',
+          cover: null,
+          createdAt: '2024-01-01T00:00:00Z',
+          description: 'Описание',
+          id,
+          sections: [],
+          sermons: [],
+          title,
+        },
+      ],
+    }).playlists[0]
+
+  beforeEach(() => {
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    mockFindAll.mockResolvedValue({
+      count: 2,
+      playlists: [createPlaylistItem('p1', 'Первый'), createPlaylistItem('p2', 'Второй')],
+    })
+  })
+
+  afterEach(() => {
+    restorePlatform.restore()
+  })
+
+  test('roves rows, skips the list on Tab and follows the admin page chain', async () => {
+    const ctx = createCtx()
+    isKeyboardFocusAtom(ctx, true)
+    const pageActionNode = { focus: jest.fn() }
+    const miniPillNode = { focus: jest.fn() }
+
+    const { findByText } = await renderWithProviders(
+      <>
+        <AdminPlaylistsScreen />
+        <FocusChainProbe slot='pageAction' node={pageActionNode as unknown as ViewInstance} />
+        <FocusChainProbe slot='miniPill' node={miniPillNode as unknown as ViewInstance} />
+      </>,
+      { ctx },
+    )
+    await findByText('Первый')
+    await findByText('Второй')
+    const baseBackground = StyleSheet.flatten(
+      findRowedElement('Второй').props.style,
+    )?.backgroundColor
+
+    expect(findRowedElement('Первый').props.tabIndex).toBe(0)
+    expect(findRowedElement('Второй').props.tabIndex).toBe(-1)
+    expect(findListFocusContainer().props.tabIndex).toBeUndefined()
+
+    await act(async () => {
+      findRowedElement('Первый').props.onFocus()
+    })
+    expect(StyleSheet.flatten(findRowedElement('Первый').props.style)?.backgroundColor).not.toBe(
+      baseBackground,
+    )
+    expect(StyleSheet.flatten(findRowedElement('Второй').props.style)?.backgroundColor).toBe(
+      baseBackground,
+    )
+
+    await pressListFocusKey('ArrowDown')
+    expect(findRowedElement('Второй').props.tabIndex).toBe(0)
+    await pressListFocusKey('ArrowUp')
+    await pressListFocusKey('ArrowUp')
+    expect(pageActionNode.focus).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      findRowedElement('Первый').props.onFocus()
+    })
+    await pressListFocusKey('ArrowDown')
+    await pressListFocusKey('ArrowDown')
+    expect(miniPillNode.focus).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      findRowedElement('Первый').props.onFocus()
+    })
+    const env = installContainerTabDom(findListFocusContainer())
+    try {
+      const event = await pressListFocusKey('Tab')
+      expect(env.dom.getActive()?.id).toBe('after')
+      expect(event.preventDefault).toHaveBeenCalledTimes(1)
+      expect(findRowedElement('Первый').props.tabIndex).toBe(0)
+      expect(findRowedElement('Второй').props.tabIndex).toBe(-1)
+      expect(StyleSheet.flatten(findRowedElement('Первый').props.style)?.backgroundColor).toBe(
+        baseBackground,
+      )
+    } finally {
+      env.restore()
+    }
   })
 })

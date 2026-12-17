@@ -1,20 +1,24 @@
 import { Text, View } from 'react-native'
 import { type APITypes } from 'shared/api'
+import { type ListFocusGate } from 'shared/lib/list-navigation'
 import { AdminFlagRowSkeleton, MovingText } from 'shared/ui'
-import { useTheme } from 'shared/ui/theme'
+import { useTheme, withAlpha } from 'shared/ui/theme'
 import { TouchableItem } from 'shared/ui/touchable-item'
 import { styles } from './styles'
 
 const ENABLED_LABEL = 'Включён'
 const DISABLED_LABEL = 'Выключен'
+const FOCUSED_ROW_ALPHA = 0.12
 
 // Карточка фича-флага в списке админки: название, ключ и бейдж глобального
 // состояния (enabled).
 export const AdminFlagRow = ({
   item,
+  listFocus,
   onPress,
 }: {
   item: APITypes.FeatureFlag
+  listFocus?: ListFocusGate
   onPress: () => void
 }) => {
   const { currentTheme } = useTheme()
@@ -22,7 +26,17 @@ export const AdminFlagRow = ({
   return (
     <TouchableItem
       onPress={onPress}
-      style={[styles.row, { backgroundColor: currentTheme.surface }]}
+      ref={listFocus?.rowRef}
+      onBlur={listFocus?.onBlur}
+      onFocus={listFocus?.onFocus}
+      tabIndex={listFocus?.tabIndex}
+      style={[
+        styles.row,
+        { backgroundColor: currentTheme.surface },
+        listFocus?.highlighted === true && {
+          backgroundColor: withAlpha(currentTheme.primary, FOCUSED_ROW_ALPHA),
+        },
+      ]}
     >
       <View style={styles.rowBody}>
         <MovingText text={item.title} style={styles.rowTitle} />

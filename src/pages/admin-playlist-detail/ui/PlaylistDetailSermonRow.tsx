@@ -1,6 +1,7 @@
 import { ListItemBase } from 'entities/list-item'
 import { formatSermonReference } from 'entities/sermon'
 import { type APITypes } from 'shared/api'
+import { type ListFocusGate } from 'shared/lib/list-navigation'
 
 const DRAG_LABEL = 'Переместить проповедь'
 
@@ -10,11 +11,13 @@ export const PlaylistDetailSermonRow = ({
   drag,
   isActive,
   item,
+  listFocus,
   onPress,
 }: {
   drag: () => void
   isActive: boolean
   item: APITypes.PlaylistSermon
+  listFocus?: ListFocusGate
   onPress: () => void
 }) => {
   const reference = formatSermonReference({
@@ -33,6 +36,7 @@ export const PlaylistDetailSermonRow = ({
       title={item.title}
       isActive={isActive}
       subtitle={subtitle}
+      listFocus={listFocus}
       artwork={item.artwork}
       dragLabel={DRAG_LABEL}
       blurhash={item.cover?.blurhash}

@@ -12,6 +12,7 @@ import { ConfirmDialog } from 'shared/ui/confirm-dialog'
 import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { useTheme } from 'shared/ui/theme'
 import { useAdminSectionDetail } from '../lib/useAdminSectionDetail'
+import { useSectionDetailPlaylistsFocus } from '../lib/useSectionDetailPlaylistsFocus'
 import { SectionDetailHeader } from './SectionDetailHeader'
 import { SectionDetailPlaylistRow } from './SectionDetailPlaylistRow'
 import { SectionDetailStats } from './SectionDetailStats'
@@ -26,6 +27,7 @@ export const AdminSectionDetailScreen = () => {
   const params = useLocalSearchParams<{ id: string }>()
   const id = params.id ?? ''
   const { isDeleting, isNotFound, playlists, remove, reorder, section } = useAdminSectionDetail(id)
+  const { containerProps, getRowFocus } = useSectionDetailPlaylistsFocus(playlists.length)
   const showToastAction = useAction(showToast)
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
 
@@ -53,6 +55,7 @@ export const AdminSectionDetailScreen = () => {
       item={item}
       drag={drag}
       isActive={isActive}
+      listFocus={getRowFocus(playlists.findIndex(candidate => candidate.id === item.id))}
       onPress={() => router.push({ params: { id: item.id }, pathname: '/admin/playlists/[id]' })}
     />
   )
@@ -84,24 +87,26 @@ export const AdminSectionDetailScreen = () => {
         style={[styles.container, { backgroundColor: currentTheme.background }]}
       >
         <Stack.Screen options={headerOptions} />
-        <DraggableFlatList
-          data={playlists}
-          renderItem={renderItem}
-          keyExtractor={item => item.id}
-          containerStyle={styles.listContainer}
-          contentContainerStyle={styles.listContent}
-          onDragEnd={({ data }) => void reorder(data)}
-          ListEmptyComponent={<EmptyState message='Плейлистов пока нет' />}
-          ListHeaderComponent={
-            <View>
-              <SectionDetailHeader title={section.title} description={section.description} />
-              <SectionDetailStats section={section} />
-              <Text style={[styles.playlistsTitle, { color: currentTheme.text }]}>
-                {`Плейлисты раздела (${playlists.length})`}
-              </Text>
-            </View>
-          }
-        />
+        <View {...containerProps} style={styles.listWrapper}>
+          <DraggableFlatList
+            data={playlists}
+            renderItem={renderItem}
+            keyExtractor={item => item.id}
+            containerStyle={styles.listContainer}
+            contentContainerStyle={styles.listContent}
+            onDragEnd={({ data }) => void reorder(data)}
+            ListEmptyComponent={<EmptyState message='Плейлистов пока нет' />}
+            ListHeaderComponent={
+              <View>
+                <SectionDetailHeader title={section.title} description={section.description} />
+                <SectionDetailStats section={section} />
+                <Text style={[styles.playlistsTitle, { color: currentTheme.text }]}>
+                  {`Плейлисты раздела (${playlists.length})`}
+                </Text>
+              </View>
+            }
+          />
+        </View>
         <ConfirmDialog
           title={DELETE_TITLE}
           visible={isDeleteOpen}

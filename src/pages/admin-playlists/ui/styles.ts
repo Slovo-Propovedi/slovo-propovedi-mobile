@@ -43,6 +43,9 @@ export const styles = StyleSheet.create({
   listContent: {
     padding: INDENTS.medium,
   },
+  listWrapper: {
+    flex: 1,
+  },
   orderButton: {
     alignItems: 'center',
     borderRadius: RADIUSES.low,

@@ -26,6 +26,9 @@ export const styles = StyleSheet.create({
   listContent: {
     padding: INDENTS.medium,
   },
+  listWrapper: {
+    flex: 1,
+  },
   playlistsTitle: {
     fontSize: FONT_SIZES.lg,
     fontWeight: '700',

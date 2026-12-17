@@ -7,6 +7,7 @@ import { createRefreshControl, EmptyState, PullToRefresh } from 'shared/ui'
 import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { INDENTS, useTheme } from 'shared/ui/theme'
 import { useAdminFlags } from '../lib/useAdminFlags'
+import { useAdminFlagsListFocus } from '../lib/useAdminFlagsListFocus'
 import { AdminFlagRow } from './AdminFlagRow'
 import { AdminFlagsHeader } from './AdminFlagsHeader'
 import { styles } from './styles'
@@ -32,6 +33,9 @@ export const AdminFlagsScreen = () => {
   const router = useRouter()
   const { currentTheme } = useTheme()
   const { flags, isError, isLoading, isRefreshing, refresh } = useAdminFlags()
+  const listData = isLoading ? [] : flags
+  const { containerProps, getRowFocus, handleScrollToIndexFailed, listRef } =
+    useAdminFlagsListFocus(listData.length)
 
   const headerOptions = useAdminListHeaderActions({
     icon: 'add-outline',
@@ -50,32 +54,42 @@ export const AdminFlagsScreen = () => {
       <View style={[styles.container, { backgroundColor: currentTheme.background }]}>
         <Stack.Screen options={headerOptions} />
         <PullToRefresh onRefresh={refresh} refreshing={isRefreshing}>
-          <FlatList
-            data={isLoading ? [] : flags}
-            keyExtractor={item => item.id}
-            refreshControl={createRefreshControl(isRefreshing, refresh, currentTheme.primary)}
-            renderItem={({ item }) => (
-              <AdminFlagRow item={item} onPress={() => openFlag(item.id)} />
-            )}
-            contentContainerStyle={[
-              styles.listContent,
-              { paddingBottom: insets.bottom + INDENTS.low },
-            ]}
-            ListHeaderComponent={
-              <View style={styles.header}>
-                <AdminFlagsHeader />
-              </View>
-            }
-            ListEmptyComponent={
-              isLoading ? (
-                <FlagSkeletonList />
-              ) : isError ? (
-                <Text style={[styles.error, { color: currentTheme.textMuted }]}>{LOAD_ERROR}</Text>
-              ) : (
-                <EmptyState message={EMPTY_MESSAGE} />
-              )
-            }
-          />
+          <View {...containerProps} style={styles.listWrapper}>
+            <FlatList
+              ref={listRef}
+              data={listData}
+              keyExtractor={item => item.id}
+              onScrollToIndexFailed={handleScrollToIndexFailed}
+              refreshControl={createRefreshControl(isRefreshing, refresh, currentTheme.primary)}
+              contentContainerStyle={[
+                styles.listContent,
+                { paddingBottom: insets.bottom + INDENTS.low },
+              ]}
+              ListHeaderComponent={
+                <View style={styles.header}>
+                  <AdminFlagsHeader />
+                </View>
+              }
+              renderItem={({ index, item }) => (
+                <AdminFlagRow
+                  item={item}
+                  listFocus={getRowFocus(index)}
+                  onPress={() => openFlag(item.id)}
+                />
+              )}
+              ListEmptyComponent={
+                isLoading ? (
+                  <FlagSkeletonList />
+                ) : isError ? (
+                  <Text style={[styles.error, { color: currentTheme.textMuted }]}>
+                    {LOAD_ERROR}
+                  </Text>
+                ) : (
+                  <EmptyState message={EMPTY_MESSAGE} />
+                )
+              }
+            />
+          </View>
         </PullToRefresh>
       </View>
     </InsetSyncView>
