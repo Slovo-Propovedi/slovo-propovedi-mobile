@@ -8,6 +8,21 @@ import { isKeyboardFocusAtom } from './isKeyboardFocus'
 import { useKeyboardFocusTracking } from './useKeyboardFocusTracking'
 
 const POINTER_DOWN_EVENT = 'pointerdown'
+const originalNavigator = globalThis.navigator
+
+const setTouchDevice = () => {
+  Object.defineProperty(globalThis, 'navigator', {
+    configurable: true,
+    value: { maxTouchPoints: 5 },
+  })
+}
+
+const restoreTouchDevice = () => {
+  Object.defineProperty(globalThis, 'navigator', {
+    configurable: true,
+    value: originalNavigator,
+  })
+}
 
 const renderTracking = async () => renderHookWithProviders(() => useKeyboardFocusTracking())
 
@@ -40,6 +55,67 @@ describe('keyboard focus tracking', () => {
       await firePointerDown(dom.window)
       expect(ctx.get(isKeyboardFocusAtom)).toBe(false)
     } finally {
+      restorePlatform.restore()
+      dom.restore()
+    }
+  })
+
+  test('desktop web: pointerdown (mouse click) disarms as landed', async () => {
+    const dom = installFakeDom()
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      await renderTracking()
+
+      await act(async () => {
+        dom.fireKeyDown(createKeyDownEvent('ArrowDown'))
+      })
+      expect(ctx.get(isKeyboardFocusAtom)).toBe(true)
+
+      await firePointerDown(dom.window)
+      expect(ctx.get(isKeyboardFocusAtom)).toBe(false)
+    } finally {
+      restorePlatform.restore()
+      dom.restore()
+    }
+  })
+
+  test('touch web: Tab arms and pointerdown disarms', async () => {
+    const dom = installFakeDom()
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    setTouchDevice()
+    try {
+      await renderTracking()
+
+      await act(async () => {
+        dom.fireKeyDown(createKeyDownEvent('Tab'))
+      })
+      expect(ctx.get(isKeyboardFocusAtom)).toBe(true)
+
+      await firePointerDown(dom.window)
+      expect(ctx.get(isKeyboardFocusAtom)).toBe(false)
+    } finally {
+      restoreTouchDevice()
+      restorePlatform.restore()
+      dom.restore()
+    }
+  })
+
+  test('touch web: arrows, Enter and Escape do not arm the modality', async () => {
+    const dom = installFakeDom()
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    setTouchDevice()
+    try {
+      await renderTracking()
+
+      await act(async () => {
+        dom.fireKeyDown(createKeyDownEvent('ArrowDown'))
+        dom.fireKeyDown(createKeyDownEvent('Enter'))
+        dom.fireKeyDown(createKeyDownEvent('Escape'))
+      })
+
+      expect(ctx.get(isKeyboardFocusAtom)).toBe(false)
+    } finally {
+      restoreTouchDevice()
       restorePlatform.restore()
       dom.restore()
     }

@@ -9,7 +9,8 @@ import { ensureKeyboardFocusTracking, releaseKeyboardFocusTracking } from './key
 /**
  * Installs the app-wide keyboard/pointer modality listeners.
  *
- * Web: window keydown (navigation keys) arms, pointerdown disarms. Android
+ * Web: window keydown arms (any navigation key on desktop; Tab only on a
+ * touch device), pointerdown disarms. Android
  * (phones, tablets, TV): the app-wide hardware key emitter (`onHWKeyEvent`)
  * arms on hardware navigation keys, because the native focus engine does not
  * tell JS what caused a focus. TV stays always armed through

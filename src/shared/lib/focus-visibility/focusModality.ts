@@ -1,3 +1,9 @@
+import { Platform } from 'react-native'
+
+// A coarse primary pointer means phones/tablets: on-screen keyboards can emit
+// navigation-ish keys, so those devices arm the modality only via Tab.
+const COARSE_POINTER_QUERY = '(pointer: coarse)'
+
 const WEB_NAVIGATION_KEYS = new Set([
   ' ',
   'ArrowDown',
@@ -40,6 +46,37 @@ export const isWebNavigationKey = (event: unknown): boolean => {
   const key = event.key
 
   return typeof key === 'string' && WEB_NAVIGATION_KEYS.has(key)
+}
+
+/**
+ * Whether a web keydown event is the Tab key. On touch devices Tab is the
+ * only arming key: on-screen keyboards can emit arrows/Enter on their own.
+ * @param event - Web keydown event (or its partial test double).
+ * @returns True when the event names the Tab key.
+ */
+export const isTabKey = (event: unknown): boolean => {
+  if (!isRecord(event)) return false
+
+  return event.key === 'Tab'
+}
+
+/**
+ * Whether the app runs on a touch-capable web device. Coarse pointer covers
+ * phones/tablets whose primary input is touch; `maxTouchPoints` catches touch
+ * laptops and tablets that report a fine primary pointer. Guarded so native
+ * runtimes (where a `matchMedia` polyfill may exist) and SSR stay inert.
+ * @returns True only on web with a coarse pointer or touch points.
+ */
+export const isTouchWebDevice = (): boolean => {
+  if (Platform.OS !== 'web') return false
+
+  const matchesCoarsePointer =
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia(COARSE_POINTER_QUERY).matches
+  const hasTouchPoints = typeof navigator !== 'undefined' && (navigator.maxTouchPoints ?? 0) > 0
+
+  return matchesCoarsePointer || hasTouchPoints
 }
 
 /**

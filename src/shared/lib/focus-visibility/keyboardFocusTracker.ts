@@ -1,6 +1,6 @@
 import { Platform } from 'react-native'
 import { ctx } from '../reatom-ctx'
-import { isWebNavigationKey } from './focusModality'
+import { isTabKey, isTouchWebDevice, isWebNavigationKey } from './focusModality'
 import { armKeyboardFocus, disarmKeyboardFocus } from './isKeyboardFocus'
 
 const KEY_DOWN_EVENT = 'keydown'
@@ -12,8 +12,13 @@ const POINTER_DOWN_EVENT = 'pointerdown'
 let trackingConsumers = 0
 let attachedWindow: null | Window = null
 
+// Touch web devices arm only on Tab (on-screen keyboards can emit other
+// navigation keys by themselves); desktop web arms on any navigation key.
+const isArmingKey = (event: unknown): boolean =>
+  isTouchWebDevice() ? isTabKey(event) : isWebNavigationKey(event)
+
 const handleKeyDown = (event: unknown) => {
-  if (!isWebNavigationKey(event)) return
+  if (!isArmingKey(event)) return
   armKeyboardFocus(ctx)
 }
 
