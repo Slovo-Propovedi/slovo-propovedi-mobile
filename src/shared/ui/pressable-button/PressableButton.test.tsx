@@ -468,13 +468,22 @@ describe('<PressableButton>', () => {
       })
     })
 
-    test('does not mount on web', async () => {
+    test('mounts the same accent ring on web when keyboard modality is armed', async () => {
       jest.replaceProperty(Platform, 'OS', 'web')
-      await renderWithProviders(<PressableButton accessibilityLabel={BUTTON_LABEL} />)
+      await renderWithProviders(
+        <PressableButton style={{ borderRadius: 24 }} accessibilityLabel={BUTTON_LABEL} />,
+      )
+      const button = screen.getByRole('button', { name: BUTTON_LABEL })
 
-      await fireEvent(screen.getByRole('button', { name: BUTTON_LABEL }), 'focus')
+      await fireEvent(button, 'focus')
 
-      expect(screen.queryByTestId(FOCUS_RING_TEST_ID)).toBeNull()
+      const ringStyle = StyleSheet.flatten(screen.getByTestId(FOCUS_RING_TEST_ID).props.style)
+      expect(ringStyle).toMatchObject({
+        borderRadius: 24,
+        borderWidth: 2,
+      })
+      expect(ringStyle.borderColor).toBeTruthy()
+      expect(StyleSheet.flatten(button.props.style).outlineStyle).toBe('none')
     })
 
     test('does not mount on iOS', async () => {

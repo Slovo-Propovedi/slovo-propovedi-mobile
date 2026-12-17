@@ -166,20 +166,14 @@
 
     <style id="sp-focus-outline">
       /*
-       * Recolor the browser's default focus outline to the app accent. Only the
-       * color is touched: width/style/offset keep the UA geometry, so every
-       * surface without a custom focus indicator (menus, dialogs, admin forms,
-       * player transport, tab bar) stays accessible and on-brand. The var is
-       * kept in sync with the active theme by ThemeProvider ({theme}.primary);
-       * the fallback paints the brand accent before/without JS.
-       *
-       * Deliberately placed BEFORE `sp-native-controls`: the search input there
-       * suppresses its ring with `outline: none !important`, which outranks
-       * this rule regardless of order and keeps the field ringless.
+       * The app paints its own FocusRing overlay on every keyboard-focusable
+       * control (same ring as on TV) and keeps caret/selection plus field
+       * borders on inputs, so the UA outline is always suppressed on web —
+       * no double ring and no default browser outline remnants.
        */
-      :focus-visible,
-      :focus {
-        outline-color: var(--sp-focus-color, #f16031);
+      :focus,
+      :focus-visible {
+        outline: none;
       }
     </style>
 

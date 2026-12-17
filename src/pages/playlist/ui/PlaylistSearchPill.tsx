@@ -88,7 +88,7 @@ export const PlaylistSearchPill = ({
           setActionRef={selectionControl.setRightActionRef}
         />
       </View>
-      {Platform.OS === 'android' && isFocused ? <FocusRing radius={RADIUSES.round} /> : null}
+      {Platform.OS !== 'ios' && isFocused ? <FocusRing radius={RADIUSES.round} /> : null}
     </GlassPill>
   )
 }

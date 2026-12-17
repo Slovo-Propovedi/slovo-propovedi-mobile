@@ -11,6 +11,7 @@ import {
 import { isTVPlatform } from '../../lib/tv'
 import { FocusRing, type FocusRingVariant } from '../focus-ring/FocusRing'
 import { getFocusRingRadius } from '../focus-ring/focusRing.lib'
+import { webNoFocusOutlineStyle } from '../webFocusOutline'
 import { useTouchableButtonHandlers } from './lib/useTouchableButtonHandlers'
 import { resolveTouchableActiveOpacity } from './touchableActiveOpacity'
 
@@ -60,7 +61,7 @@ export const TouchableButton = forwardRef<ViewInstance, TouchableButtonProps>(
   ) => {
     // Android keyboard/D-pad focus is the only native focus source (touch never
     // moves it), so no modality gate is needed — web and iOS keep their visuals.
-    const focusRingEnabled = Platform.OS === 'android' && !focusRingDisabled && !disabled
+    const focusRingEnabled = Platform.OS !== 'ios' && !focusRingDisabled && !disabled
     const isTV = isTVPlatform()
     const resolvedActiveOpacity = resolveTouchableActiveOpacity(isTV, activeOpacity)
     const { handlers, isFocused } = useTouchableButtonHandlers({
@@ -74,6 +75,8 @@ export const TouchableButton = forwardRef<ViewInstance, TouchableButtonProps>(
       onPressIn,
       onPressOut,
     })
+
+    const resolvedStyle = Platform.OS === 'web' ? [style, webNoFocusOutlineStyle] : style
 
     const content = (
       <>
@@ -99,9 +102,9 @@ export const TouchableButton = forwardRef<ViewInstance, TouchableButtonProps>(
           {...props}
           {...handlers}
           ref={ref}
-          style={style}
           disabled={disabled}
           android_disableSound
+          style={resolvedStyle}
           accessibilityRole={accessibilityRole ?? 'button'}
         >
           {content}
@@ -113,8 +116,8 @@ export const TouchableButton = forwardRef<ViewInstance, TouchableButtonProps>(
         {...props}
         {...handlers}
         ref={ref}
-        style={style}
         disabled={disabled}
+        style={resolvedStyle}
         activeOpacity={resolvedActiveOpacity}
         accessibilityRole={accessibilityRole ?? 'button'}
       >

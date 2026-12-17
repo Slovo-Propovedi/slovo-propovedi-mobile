@@ -5,11 +5,10 @@ import { isTVPlatform } from '../../lib/tv/isTVPlatform'
 import { usePressHaptic } from '../../lib/usePressHaptic'
 import { FocusRing, type FocusRingVariant } from '../focus-ring/FocusRing'
 import { getFocusRingRadius } from '../focus-ring/focusRing.lib'
+import { withWebNoFocusOutline } from '../webFocusOutline'
 
-// On web react-native-web only renders a real <button> (Vimium hints and
-// browser semantics depend on it) when accessibilityRole='button' is passed
-// explicitly, so defaulting it here keeps interactive controls hintable
-// without spelling the role at every call site.
+// On web react-native-web only renders a real <button> when
+// accessibilityRole='button' is passed explicitly, so default it here.
 export interface PressableButtonProps extends Omit<PressableProps, 'accessibilityRole'> {
   accessibilityRole?: PressableProps['accessibilityRole']
   /**
@@ -48,17 +47,16 @@ export const PressableButton = forwardRef<ViewInstance, PressableButtonProps>(
     ref,
   ) => {
     const pressHaptic = usePressHaptic({ enabled: !disabled, hasLongPress: !!onLongPress })
-    // Android keyboard/D-pad focus is the only native focus source (touch never
-    // moves it), so no modality gate is needed — web and iOS keep their visuals.
-    const focusRingEnabled = Platform.OS === 'android' && !focusRingDisabled && !disabled
+    // The overlay ring is shared by web and Android; iOS keeps system visuals.
+    const focusRingEnabled = Platform.OS !== 'ios' && !focusRingDisabled && !disabled
     const [isFocused, setIsFocused] = useState(false)
 
     return (
       <Pressable
         {...props}
         ref={ref}
-        style={style}
         disabled={disabled}
+        style={withWebNoFocusOutline(style)}
         // On Android TV the focused native view already plays the system click
         // sound on the OK key-up; Pressability's JS touch sound would double it.
         android_disableSound={isTVPlatform()}
@@ -84,19 +82,15 @@ export const PressableButton = forwardRef<ViewInstance, PressableButtonProps>(
           onFocus?.(event)
         }}
         onPress={event => {
-          // On Android onPress can arrive BEFORE onPressOut, so a deadline still
-          // pending from pressIn would pulse after this release haptic and double
-          // the vibration. Settling kills that deadline first and reports whether
-          // the early pulse already happened — then we must not repeat it.
+          // On Android onPress can arrive before onPressOut: settle the pending
+          // press deadline first so the release haptic is not doubled.
           const pulseAlreadyFired = pressHaptic.settlePress()
           if (!disabled && !pulseAlreadyFired) hapticLight()
           onPress?.(event)
         }}
         {...(onLongPress && {
           onLongPress: event => {
-            // Long-press is a completed gesture: feedback fires together with the
-            // action it confirms (context menu, drag start). Such elements skip the
-            // early press haptic, so the tap stays a single end-of-gesture pulse.
+            // Long-press feedback fires with its action; skip the early press pulse.
             if (!disabled) hapticLight()
             onLongPress?.(event)
           },
@@ -107,8 +101,7 @@ export const PressableButton = forwardRef<ViewInstance, PressableButtonProps>(
             onContextMenu,
           })}
       >
-        {/* A render-prop child keeps Pressable's own state contract; the ring then
-            stays out of the way (no such consumer today). */}
+        {/* A render-prop child keeps Pressable's own state contract. */}
         {typeof children === 'function' ? (
           children
         ) : (

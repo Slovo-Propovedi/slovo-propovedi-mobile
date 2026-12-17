@@ -403,17 +403,22 @@ describe('<TouchableButton>', () => {
       expect(screen.queryByTestId(FOCUS_RING_TEST_ID)).toBeNull()
     })
 
-    test('does not mount on web', async () => {
+    test('mounts the same accent ring on web when keyboard modality is armed', async () => {
       jest.replaceProperty(Platform, 'OS', 'web')
       await renderWithProviders(
-        <TouchableButton onPress={jest.fn()}>
+        <TouchableButton onPress={jest.fn()} style={{ borderRadius: 12 }}>
           <Text>tap</Text>
         </TouchableButton>,
       )
+      const button = screen.getByRole('button', { name: 'tap' })
 
-      await fireEvent(screen.getByRole('button', { name: 'tap' }), 'focus')
+      await fireEvent(button, 'focus')
 
-      expect(screen.queryByTestId(FOCUS_RING_TEST_ID)).toBeNull()
+      expect(StyleSheet.flatten(screen.getByTestId(FOCUS_RING_TEST_ID).props.style)).toMatchObject({
+        borderRadius: 12,
+        borderWidth: 2,
+      })
+      expect(StyleSheet.flatten(button.props.style).outlineStyle).toBe('none')
     })
 
     test('does not mount on iOS', async () => {

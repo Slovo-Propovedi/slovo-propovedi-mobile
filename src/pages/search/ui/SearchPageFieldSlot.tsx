@@ -109,7 +109,7 @@ export const SearchPageFieldSlot = ({
           isOpen={isSearchRoutePath(pathname)}
           onFieldFocusTargetChange={onFieldFocusTargetChange}
         />
-        {Platform.OS === 'android' && isFocused ? <FocusRing radius={RADIUSES.round} /> : null}
+        {Platform.OS !== 'ios' && isFocused ? <FocusRing radius={RADIUSES.round} /> : null}
       </Animated.View>
       {isInline ? null : (
         <SearchFieldCancelButton
