@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- On web, keyboard navigation now follows a hybrid model: Tab and Shift+Tab move between section headers, arrow keys rove within groups (sliders, tab bar, mini player, menus) with clamping at the ends, menus open with focus on the first item, and Tab wraps around the page through the top-right controls; focus rings now match Android TV on every control and appear only after keyboard input, never on a tap or click
+- On web, the «Слушать» page sliders use the same keyboard model: Down enters a section's cards, Up returns to its header, Down from the last card moves to the next section, Left/Right rove cards with clamping, and cards no longer take Tab stops
+- On Android TV, the «Слушать» sliders block is now an enterable focus container: OK enters on the first slider's first card, arrows move across headers and cards, Back exits to the container, and the container joins the vertical chain between the top buttons and the mini player
 - On Android TV, the system screensaver now shows the app splash instead of the stock screensaver (audio keeps playing, any key returns to the app), and the settings screen has a «Заставка экрана» row that opens the system screen saver picker, where the app's screensaver is selected once
 - On Android TV, the focused unopened list now shows a container focus ring, an entered list traps D-pad arrows inside itself and shows a sticky «Назад — выйти» hint, and the focused playlist-list container can be reached again from the page header and tab bar
 - On Android TV, the playlist page now scrolls the sermon list into view when its container gains focus, and Down/Up follow the full vertical chain between the tab bar, header/hero buttons, list and mini player

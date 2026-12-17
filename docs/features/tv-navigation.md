@@ -1,6 +1,6 @@
 # Навигация клавиатурой и D-pad (web и Android TV)
 
-**Слой:** `shared/lib/list-navigation`, `shared/lib/list-focus-rows`, `shared/lib/tv`, `shared/ui/list-focus-container`, `shared/ui/slider/lib`, `pages/playlist`, `widgets/playlist-list`, `widgets/sub-screen-header-back`, `features/onboarding`, `widgets/expandable-player`, `plugins/tv-launcher.ts`, `plugins/withTvDreamService.ts`, `pages/settings/ui/ScreenSaverSettingsItem.tsx`, `patches/react-native-web+…patch`
+**Слой:** `shared/lib/list-navigation`, `shared/lib/list-focus-rows`, `shared/lib/tv`, `shared/lib/focus-visibility`, `shared/lib/arrow-group`, `shared/lib/tab-cycle`, `shared/ui/focus-ring`, `shared/ui/list-focus-container`, `shared/ui/slider`, `pages/listen`, `pages/playlist`, `widgets/playlist-list`, `widgets/tab-bar`, `widgets/sub-screen-header-back`, `features/onboarding`, `widgets/expandable-player`, `plugins/tv-launcher.ts`, `plugins/withTvDreamService.ts`, `pages/settings/ui/ScreenSaverSettingsItem.tsx`, `patches/react-native-web+…patch`
 **Статус:** рабочее; web-клавиатура проверена в браузере, Android D-pad — на телефоне/планшете с аппаратной клавиатурой, TV-сборка и подсказка клавиш требуют проверки на устройстве (см. [debt.md](../debt.md) → «Android TV»). Тач-поведение контейнера (свайп по обложке скроллит, тап не входит в список) на реальном тач-устройстве ещё не перепроверено — см. [debt.md](../debt.md) → «Android TV».
 
 Модель одна, а путей ввода три: **web** — DOM-события `keydown`; **Android** (телефон, планшет, TV) — нативный D-pad focus engine; **iOS** — байт-в-байт прежнее поведение без гейта. Android-релиз выходит двумя приложениями из одного JS: телефонный APK (`ru.slovopropovedi`, тоже с leanback-категорией) и отдельная TV-сборка (`ru.slovopropovedi.tv`, см. «Идентичность TV-сборки»).
@@ -57,11 +57,49 @@
 
 `useSliderKeyboardNavigation` (`shared/ui/slider/lib/useSliderKeyboardNavigation.web.ts`) — отдельная модель, не list-focus:
 
-- **Tab:** заголовок секции → первый слайд → заголовок следующей секции. Только самый первый отрендеренный слайд держит `tabIndex=0`, остальные `-1` (`getItemTabIndex`), поэтому ряды не растягивают tab-порядок страницы.
-- **Стрелки** двигают настоящий DOM-фокус между слайдами по сетке (`getSliderFocusTarget`): `Left`/`Right` — соседняя колонка с сохранением строки (с клампом к последнему элементу короткой колонки), `Up`/`Down` — соседняя строка внутри колонки. Колонки собраны `flexDirection: 'column-reverse'`, поэтому «выше» — это `+1` к локальному индексу; математика учтена в целевом индексе.
+- **Tab:** только заголовки секций — карточки не являются tab-стопами (`tabIndex=-1` у всех слайдов); гибридная модель: `Tab`/`Shift+Tab` переходят между секциями, стрелки работают внутри группы.
+- **Стрелки:** `←`/`→` двигают DOM-фокус между карточками текущего слайдера с клампом на концах (`getSliderFocusTarget`, колонки `column-reverse`); `↓` на заголовке входит в первую карточку, `↑` с первой карточки возвращает на заголовок, `↓` с последней карточки ведёт на заголовок следующей секции (`sliderAdjacentTitle`), на границах кламп гасит `preventDefault` — страница не скроллится.
 - **Скролл — мёртвый коридор.** `getSliderFocusScrollTarget` ставит центр колонки в центр вьюпорта и клипит по краям контента: ведущие колонки имеют цель `0`, поэтому ряд стоит, пока фокус не пересёк середину, а дальние упираются в максимальный офсет вместо выезда за конец. Тот же `glideToOffset` двигает ряд и от касания, и от фокуса.
 - **Фокус-кольцо** — оверлей `SliderFocusRing` (цвет `theme.primary`, радиус элемента) на web и Android — гейт `Platform.OS !== 'ios'` в `useSliderFocusRing`: на web кольцо рисует клавиатурный фокус, на Android — D-pad и аппаратная клавиатура, на iOS кольца нет. Последний ребёнок и `zIndex: 1`: outline/бордер хоста рисовались бы под обложкой, оставляя только дуги углов. Заголовок оборачивается в кнопку, «жмущуюся» по контенту на web (паддинг под кольцо, отрицательные вертикальные поля компенсируют сдвиг текста), а на Android кольцо живёт в отдельной «жмущейся» обёртке вокруг текста с боковым паддингом, при этом кнопка остаётся полноширинной тач-целью; `titleArea` получает `zIndex: 1`, чтобы ряд не клипал кольцо заголовка. Карточка слайда устроена так же: на web пресс-хост «жмётся» по контенту, а на Android пресс-хост остаётся растянутым на ширину колонки (страйд с зазором до следующей карточки) ради тач-цели, тогда как кольцо живёт в отдельной «жмущейся» обёртке вокруг самой карточки, поэтому его правая кромка совпадает с краем карточки, а не уходит в зазор между карточками.
 - **Хост скролла** получает `tabIndex={-1}` и `outlineStyle: 'none'` — браузер не делает всю полосу отдельным tab-stop'ом и не рисует UA-кольцо; `keydown` со слайдов всё равно всплывает на хост.
+
+## Web-клавиатура: гибридная модель и паритет с TV
+
+Web-ввод собрал единую модель поверх тех же колец и примитивов, что и TV: **Tab/Shift+Tab — переходы между секциями**, **стрелки — внутри групп**, **меню — свой roving и autofocus первого пункта**, **естественный Tab-цикл страницы** с обёрткой через top-right кластер.
+
+### Модальность ввода (общий гейт)
+
+`shared/lib/focus-visibility` (`keyboardFocusTracker.ts`, `isKeyboardFocus.ts`): на web **любой `keydown`** взводит `isKeyboardFocusAtom`, **любой `pointerdown` или `click`** — гасит; `useIsKeyboardFocus() = isTVPlatform() || isKeyboardFocus`. Поэтому тач/клик никогда не рисуют кольца/тинты, подключённая к touch-устройству клавиатура работает как клавиатура (Tab/стрелки), а поля ввода всегда сохраняют каретку/выделение — наше кольцо на них только при клавиатурной модальности. Один ref-counted набор слушателей `window` ставит `useKeyboardFocusTracking()` (корневой `_RootLayout`); на Android/TV — аппаратные события и touch-сброс, TV всегда активна.
+
+### Кольца фокуса (паритет web ↔ TV)
+
+`shared/ui/focus-ring/FocusRing` — единственное кольцо: `theme.primary`, толщина 2 dp, радиус элемента (`getFocusRingRadius`: «круг/капсула» = half min side), рисуется внутри границ последним ребёнком с `zIndex: 1`, поэтому не обрезается `overflow: hidden` родителей; на web и Android кольцо монтируют `PressableButton`/`TouchableButton` (все кнопки, строки, вкладки, меню, заголовки), `SliderFocusRing` (слайды/заголовки/прогресс-бар), `FocusRing` полей поиска, `ListFocusContainer` (контейнер списка на TV). Для primary-заливок — `variant='contrast'` (белое в тёмной/чёрное в светлой теме). UA-outline подавлен глобально (`public/index.html` `#sp-focus-outline`, `webNoFocusOutlineStyle` в `webFocusOutline.ts`), поэтому браузерное кольцо не дублирует наше и не остаётся «огрызком»; геометрия и inset-паттерн списка (`ListFocusViewportMeasurement`) сохраняют кольцо внутри клипа.
+
+### Группы стрелок и меню
+
+`shared/lib/arrow-group` — общий примитив: `useArrowGroup` (регистрируемые ref-члены по индексу), `useDomArrowGroup` (DOM-запрос фокусируемых потомков: мини-пилюля, таббар), `useMenuArrowFocus` (меню). Стрелки двигают реальный DOM-фокус между членами с **клампом** на концах (без wrap) и `preventDefault`, `Tab` не перехватывается (браузер выходит из группы). Меню (`AnchoredDropdown`, `MenuDropdown`, `PlaylistHeaderMenuDropdown`, `PlayerMenu`, `TracksListItemContextMenu`) при открытии с клавиатурной модальностью фокусируют **первый `menuitem`**; открытие тапом/кликом — нет (модальность погашена). `Up`/`Down` ходят по пунктам, `Tab` выходит; на TV остаётся `MenuFocusTrap`/`useTvMenuFocus` без изменений. WAI-ARIA: `role="menu"` на контейнере, `role="menuitem"` на пунктах.
+
+### Таб-бар, мини-пилюля и естественный Tab-цикл
+
+- **Таб-бар:** `TabIslandContent` вешает `useArrowGroup` (horizontal) на три routed-вкладки; `←`/`→` двигают фокус с клампом, `Tab` выходит. Roving tab-stop: `tabIndex=0` только у активной вкладки, остальные `-1`; ARIA — `tablist`, `tab`, `aria-selected`/`accessibilityState.selected`. Слот поиска остаётся отдельным tab-стопом.
+- **Мини-пилюля:** `MiniPlayer` вешает `useDomArrowGroup` на host `GlassIsland` (кнопки-потомки в DOM-порядке), `←`/`→` двигают фокус между транспортом/меню с клампом.
+- **Естественный цикл (`shared/lib/tab-cycle`):** `useWebTabCycleRoot` на корневом `View` `_RootLayout` перехватывает `Tab` на границах: `Tab` с последнего таббла → top-right target страницы, следующий `Tab` с target → первый элемент страницы; `Shift+Tab` с первого → top-right target, следующий `Shift+Tab` с target → последний элемент. Внутри открытого меню/диалога (`role=menu|dialog|...`) цикл не вмешивается — `Tab` уходит из меню. Target по странице: плейлист — правый элемент `data-testid="playlist-actions-island"`; «Слушать» — кнопка тура (`aria-label="Онбординг и помощь"` внутри `data-testid="listen-screen"`); поиск — активная вкладка таббара (`role=tab[aria-selected=true]`); остальные — первый контрол `wide-top-actions`, иначе кнопка помощи. Цикл не переставляет DOM (таббар и `ExpandablePlayer` живут в layout табов).
+- **«Слушать» (web):** заголовок секции `↓` → первая карточка; первая карточка `↑` → заголовок; последняя карточка `↓` → заголовок следующей секции; `←`/`→` между карточками текущего слайдера с клампом; `Tab` идёт по заголовкам секций (карточки не tab-стопы). Слайдеры на «Читать»/других страницах используют тот же примитив.
+- **«Слушать» (Android/TV):** блок слайдеров обёрнут в `ListFocusContainer` с `useListenSectionsDpadGate` (`createListFocusModel`): закрытый контейнер — единственная focusable цель, `OK` входит и через `SliderDpadGateContext.registerEntryNode` фокусирует первую карточку первого слайдера, `Back` (`useDpadListFocusBack`) выходит обратно на контейнер; `SliderDpadGateContext.isEntered` держит заголовки/карточки нефокусируемыми до входа. Контейнер в вертикальной цепочке: `Up` → `headerFocusEscape` (кнопка помощи/верхние кнопки), `Down` → `miniPill`. Кольцо/чип — общие `FocusRing`/`ListFocusHintChip`.
+
+### Инвентаризация экранов и поверхностей (чек-лист паритета)
+
+| Экран / поверхность | Roving-группа (стрелки) | Tab / секции | Top-right wrap target |
+| --- | --- | --- | --- |
+| «Слушать» `/listen` | слайдеры секций (headers/cards ↑↓, cards ←→), таббар (3 вкладки), мини-пилюля | заголовки секций → tabbar → mini pill | кнопка тура «Онбординг и помощь» |
+| Плейлист `/listen/playlist`, `/search/playlist` | строки списка (row ↔ ⋯, ↑↓), меню, мини-пилюля, hero-контролы | контент (шапка/острова/строки) → tabbar → mini pill | правый элемент `playlist-actions-island` |
+| Список плейлистов `/listen/playlist-list` | строки списка (↑↓), меню, таббар, мини-пилюля | строки → tabbar → mini pill | первый `wide-top-actions` / help |
+| Поиск `/search` | поле/подсказки, категории, результаты (↑↓), меню строк, таббар, мини-пилюля | поле/категории/результаты → tabbar → mini pill | активная вкладка таббара |
+| «Ещё» `/more`, «Читать» `/read` | списки/слайдеры (↑↓/←→), таббар, мини-пилюля | контент → tabbar → mini pill | первый `wide-top-actions` / help |
+| Настройки `/settings`, «О приложении» `/about`, история/офлайн/поделиться, `admin*` | списки/формы/таблетки/слайдеры (стрелки внутри групп), меню | контент/шапка → (tabbar → mini pill на табах) | первый `wide-top-actions` / help (шапка) |
+| Диалоги/шторки/меню (add-to-playlist, picker, share, player menu, sound settings, context menu) | пункты меню/списки выбора (↑↓), кнопки диалога | Tab внутри диалога/меню, Escape/Back закрывает | — (overlay исключён из page-wrap) |
+| Кастомный таб-бар и мини-пилюля | 3 routed-вкладки ←→ с roving `tabIndex`, кнопки пилюли ←→ | Tab выходит из группы в контент/мини-пилюлю | активная вкладка / последний контрол пилюли |
+
 
 ## Android D-pad и TV
 

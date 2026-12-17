@@ -1,5 +1,3 @@
-TV:ring/trap/hint;menu/tab/pill/hdr;hero;srch:field→tabs→list→pill,OK enter,Back exit,no fav;trim;ring
-TV:plr/sheet/mod/queue/ctrl/Back/close;slider;rows fit;hdr;info;menu↓list;↑/ent→last;mem;MENU;Up→menu
-Web/TV:focus crash;kbd/D-pad ring;OTA:bg;prim w/b;check OK;tour:foc/Dn/Back;pick
-TV OK:1click;form:X↓/↑→host→field;handoff 17ms;tour:sync;Далее→Готово
-TV:ssaver=app splash;settings→pick
+TV:ring/trap/hint;menu/tab/pill/hdr;hero;srch:field→tabs→list→pill OKin/Backout,nofav;trim/ring;plr/sht/mod/q/ctrl:Back/close;slider;rowsfit;hdr;info;menu↓list;↑/ent→last;mem;MENU↑menu;form X↓/↑→host→field;handoff17ms;tour:sync;Далее→Готово;ssaver=app splash;settings→pick
+Web/TV:foc crash;kbd/DP ring;OTA:bg;prim w/b;OK1click;tour:foc/Dn/Bk;pick
+Web kbd:Tab/arrows/menus/rings;TV slider OK
