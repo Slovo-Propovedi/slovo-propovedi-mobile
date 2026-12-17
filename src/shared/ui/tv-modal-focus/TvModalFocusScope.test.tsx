@@ -1,7 +1,8 @@
-import { fireEvent, screen } from '@testing-library/react-native'
-import { Platform, Text, type ViewInstance } from 'react-native'
+import { act, fireEvent, screen } from '@testing-library/react-native'
+import { Platform, Text, View, type ViewInstance } from 'react-native'
 import { requestNativeFocus } from '../../lib/tv/requestNativeFocus'
 import { renderWithProviders } from '../../mocks/renderWithProviders'
+import { useTvModalFocusRole } from './tvModalFocusContext'
 import { TvModalFocusScope } from './TvModalFocusScope'
 
 jest.mock('../../lib/tv/requestNativeFocus', () => ({
@@ -85,4 +86,38 @@ describe('<TvModalFocusScope>', () => {
     expect(mockedRequestNativeFocus).toHaveBeenCalledTimes(1)
     expect(mockedRequestNativeFocus).toHaveBeenCalledWith(primaryAction)
   })
+
+  test('re-arms from the scope fallback when a primary registers after layout', async () => {
+    isTvSpy.mockReturnValue(true)
+    jest.replaceProperty(Platform, 'OS', 'android')
+    const { rerender } = await renderWithProviders(
+      <TvModalFocusScope>
+        <Text>{CONTENT}</Text>
+      </TvModalFocusScope>,
+    )
+
+    const guide = findFocusGuide()[0]
+    if (!guide) throw new Error('focus guide was not rendered')
+    await fireEvent(guide, 'layout', { nativeEvent: { layout: { height: 120, width: 300 } } })
+    expect(guide.props.hasTVPreferredFocus).toBe(true)
+    expect(mockedRequestNativeFocus).not.toHaveBeenCalled()
+
+    await act(async () => {
+      rerender(
+        <TvModalFocusScope>
+          <Text>{CONTENT}</Text>
+          <LatePrimary />
+        </TvModalFocusScope>,
+      )
+    })
+
+    expect(mockedRequestNativeFocus).toHaveBeenCalledTimes(1)
+    expect(findFocusGuide()[0]?.props.hasTVPreferredFocus).toBe(false)
+  })
 })
+
+const LatePrimary = () => {
+  const setPrimaryRef = useTvModalFocusRole<ViewInstance>('primary')
+
+  return <View ref={setPrimaryRef} accessibilityLabel='late-primary' />
+}

@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { type Ref } from 'react'
 import { Text, View, type ViewInstance } from 'react-native'
+import { useTvModalFocusRole } from 'shared/ui'
 import { IconButton } from 'shared/ui/icon-button'
 import { PressableButton } from 'shared/ui/pressable-button/PressableButton'
 import { useTheme } from 'shared/ui/theme'
@@ -36,6 +37,7 @@ export const TourTooltip = ({
   const text = useStepText(step.text)
   const isWaiting = step.waitFor !== undefined && !isWaitSatisfied
   const waitHint = resolveWaitHint(step.waitFor)
+  const setPrimaryRef = useTvModalFocusRole<ViewInstance>('primary', primaryActionRef)
 
   return (
     <View style={[styles.card, { backgroundColor: currentTheme.surface }]}>
@@ -62,7 +64,7 @@ export const TourTooltip = ({
         ) : (
           <PressableButton
             onPress={onNext}
-            ref={primaryActionRef}
+            ref={setPrimaryRef}
             focusRingVariant='contrast'
             style={[styles.primaryButton, { backgroundColor: currentTheme.primary }]}
           >

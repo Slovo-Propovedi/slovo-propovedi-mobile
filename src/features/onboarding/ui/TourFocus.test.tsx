@@ -97,6 +97,22 @@ describe('<TourSpotlight> TV focus', () => {
     expect(nodeText(mockedRequestNativeFocus.mock.calls[0][0])).toContain('Далее')
   })
 
+  test('claims the Next button when the first card mounts after its target registers', async () => {
+    const { rerender } = await renderWithProviders(spotlight({ isWaitingForTarget: true }))
+    const waitingGuide = findFocusGuide()
+    await layoutGuide(waitingGuide)
+    expect(mockedRequestNativeFocus).not.toHaveBeenCalled()
+    expect(waitingGuide?.props.hasTVPreferredFocus).toBe(false)
+
+    await act(async () => {
+      rerender(spotlight({ isWaitingForTarget: false }))
+    })
+
+    expect(mockedRequestNativeFocus).toHaveBeenCalledTimes(1)
+    expect(nodeText(mockedRequestNativeFocus.mock.calls[0][0])).toContain('Далее')
+    expect(findFocusGuide()?.props.hasTVPreferredFocus).toBe(false)
+  })
+
   test('claims the finish button on the last card', async () => {
     await renderWithProviders(
       spotlight({ displayIndex: 1, isLastVisible: true, stepKey: 'step-last' }),
