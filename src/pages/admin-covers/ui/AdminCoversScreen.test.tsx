@@ -61,6 +61,7 @@ jest.mock('expo-router', () => {
 
       useEffect(callback, [callback])
     },
+    useIsFocused: () => true,
     useRouter: () => ({ push: mockPush }),
   }
 })

@@ -7,10 +7,10 @@ import { type SermonData } from 'entities/sermon'
 import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
 import {
   findListFocusContainer,
-  FocusChainProbe,
   installContainerTabDom,
   pressListFocusKey,
 } from 'shared/lib/testing'
+import { FocusChainProbe } from 'shared/lib/testing/FocusChainProbe'
 import { requestNativeFocus } from 'shared/lib/tv/requestNativeFocus'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { toastAtom } from 'shared/model'

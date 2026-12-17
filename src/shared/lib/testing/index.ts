@@ -1,6 +1,5 @@
 export { installContainerTabDom } from './containerTabDom.test-helper'
 export { createKeyDownEvent, createKeyEvent } from './createKeyEvent'
-export { FocusChainProbe } from './FocusChainProbe'
 export { installFakeDom } from './installFakeDom'
 export type { FakeDom } from './installFakeDom'
 export {

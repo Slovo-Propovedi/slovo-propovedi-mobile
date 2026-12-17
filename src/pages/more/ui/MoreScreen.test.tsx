@@ -6,7 +6,8 @@ import { type TestInstance } from 'test-renderer'
 import { authStatusAtom, authUserAtom, restoreSession } from 'entities/auth'
 import { authMocks } from 'shared/api/generated'
 import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
-import { createKeyDownEvent, FocusChainProbe, installContainerTabDom } from 'shared/lib/testing'
+import { createKeyDownEvent, installContainerTabDom } from 'shared/lib/testing'
+import { FocusChainProbe } from 'shared/lib/testing/FocusChainProbe'
 import { renderWithProviders } from 'shared/mocks'
 import {
   BAR_OUTER_GAP,

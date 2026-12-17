@@ -6,10 +6,10 @@ import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus
 import {
   findListFocusContainer,
   findRowedElement,
-  FocusChainProbe,
   installContainerTabDom,
   pressListFocusKey,
 } from 'shared/lib/testing'
+import { FocusChainProbe } from 'shared/lib/testing/FocusChainProbe'
 import { mockConsole, renderHookWithProviders, renderWithProviders } from 'shared/mocks'
 import { useAdminSermonDetail } from '../lib/useAdminSermonDetail'
 import { AdminSermonDetailScreen } from './AdminSermonDetailScreen'

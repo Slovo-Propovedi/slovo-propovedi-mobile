@@ -6,10 +6,10 @@ import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus
 import { formatRelativeDate } from 'shared/lib/format'
 import {
   findListFocusContainer,
-  FocusChainProbe,
   installContainerTabDom,
   pressListFocusKey,
 } from 'shared/lib/testing'
+import { FocusChainProbe } from 'shared/lib/testing/FocusChainProbe'
 import { renderWithProviders } from 'shared/mocks'
 import { AdminFlagDetailScreen } from './AdminFlagDetailScreen'
 

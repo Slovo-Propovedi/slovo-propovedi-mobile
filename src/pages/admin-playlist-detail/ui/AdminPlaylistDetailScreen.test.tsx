@@ -7,10 +7,10 @@ import {
   createKeyDownEvent,
   findListFocusContainer,
   findRowedElement,
-  FocusChainProbe,
   installContainerTabDom,
   pressListFocusKey,
 } from 'shared/lib/testing'
+import { FocusChainProbe } from 'shared/lib/testing/FocusChainProbe'
 import { renderWithProviders } from 'shared/mocks'
 import { mockMeasureInWindow } from 'shared/mocks/measure'
 import { AdminPlaylistDetailScreen } from './AdminPlaylistDetailScreen'
