@@ -1,4 +1,4 @@
-import { useAtom } from '@reatom/npm-react'
+import { useAtom, useCtx } from '@reatom/npm-react'
 import { useUpdates } from 'expo-updates'
 import { useEffect, useRef } from 'react'
 import { AppState, type AppStateStatus } from 'react-native'
@@ -8,6 +8,7 @@ import {
   decideOtaForegroundCheck,
   isBusyUpdateState,
   type OtaCheckTrigger,
+  otaResumeCheckRequiredAtom,
   updateDialogVisibleAtom,
   updateStateAtom,
 } from 'shared/model'
@@ -26,6 +27,7 @@ const RETURNING_APP_STATE_PATTERN = /inactive|background/
 // the activity on a swipe-away while the media service may keep JS running long
 // enough to fetch the bundle, so the next start applies it without the wait.
 export const useOtaForegroundCheck = (): void => {
+  const ctx = useCtx()
   const { isRestarting } = useUpdates()
   const [isPlaying] = useAtom(isPlayingAtom)
   const [updateState] = useAtom(updateStateAtom)
@@ -46,20 +48,33 @@ export const useOtaForegroundCheck = (): void => {
   })
 
   useEffect(() => {
-    const runCheck = (trigger: OtaCheckTrigger) => {
+    const runCheck = (trigger: OtaCheckTrigger, isResumeTransition = false) => {
       const now = Date.now()
+      const isForcedResumeCheck =
+        isResumeTransition && trigger === 'foreground' && ctx.get(otaResumeCheckRequiredAtom)
       const mayCheck = decideOtaForegroundCheck({
         ...gateRef.current,
+        isForcedResumeCheck,
         lastCheckAt: lastCheckAtRef.current,
         now,
         trigger,
       })
       if (!mayCheck) return
 
+      if (isForcedResumeCheck) otaResumeCheckRequiredAtom(ctx, false)
       lastCheckAtRef.current = now
-      void checkAndDownloadOtaUpdate().catch((error: unknown) => {
-        console.warn('[update] foreground OTA check failed:', error)
-      })
+
+      const markFailure = () => {
+        if (trigger === 'background' || isForcedResumeCheck) otaResumeCheckRequiredAtom(ctx, true)
+      }
+      void checkAndDownloadOtaUpdate()
+        .then(succeeded => {
+          if (succeeded === false) markFailure()
+        })
+        .catch((error: unknown) => {
+          console.warn('[update] foreground OTA check failed:', error)
+          markFailure()
+        })
     }
 
     let timer: null | ReturnType<typeof setInterval> = setInterval(
@@ -89,12 +104,12 @@ export const useOtaForegroundCheck = (): void => {
       }
 
       startTimer()
-      if (previousAppState?.match(RETURNING_APP_STATE_PATTERN)) runCheck('foreground')
+      if (previousAppState?.match(RETURNING_APP_STATE_PATTERN)) runCheck('foreground', true)
     })
 
     return () => {
       subscription.remove()
       stopTimer()
     }
-  }, [])
+  }, [ctx])
 }

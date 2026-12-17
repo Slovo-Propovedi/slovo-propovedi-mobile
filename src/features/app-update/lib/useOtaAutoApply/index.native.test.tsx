@@ -10,8 +10,14 @@ import {
 import { AppState, type AppStateStatus, useColorScheme } from 'react-native'
 import { isPlayingAtom } from 'entities/player'
 import { renderHookWithProviders } from 'shared/mocks'
-import { updateDialogVisibleAtom, updateStateAtom } from 'shared/model'
+import {
+  checkAndDownloadOtaUpdate,
+  otaResumeCheckRequiredAtom,
+  updateDialogVisibleAtom,
+  updateStateAtom,
+} from 'shared/model'
 import { DarkTheme, dynamicColorsEnabledAtom, LightTheme, themeModeAtom } from 'shared/ui/theme'
+import { useOtaForegroundCheck } from '../useOtaForegroundCheck/index.native'
 import { useOtaAutoApply } from './index.native'
 
 // entities/player pulls native expo-audio, which throws at import in Jest.
@@ -24,6 +30,14 @@ jest.mock('expo-updates', () => ({
   UpdateInfoType: { NEW: 'new', ROLLBACK: 'rollback' },
   useUpdates: () => mockUpdates,
 }))
+
+jest.mock('shared/model', () => {
+  const actual = jest.requireActual('shared/model')
+  return {
+    ...actual,
+    checkAndDownloadOtaUpdate: jest.fn(async () => true),
+  }
+})
 
 interface ReloadScreenAssetMock {
   downloadAsync: jest.Mock
@@ -92,6 +106,7 @@ const { darkSplashAsset, lightSplashAsset } = jest.requireMock<{
 jest.useFakeTimers()
 
 const mockReloadAsync = jest.mocked(reloadAsync)
+const mockCheckAndDownloadOtaUpdate = jest.mocked(checkAndDownloadOtaUpdate)
 const mockedUseColorScheme = useColorScheme as jest.MockedFunction<typeof useColorScheme>
 const UPDATE_ID = 'update-1'
 
@@ -138,16 +153,33 @@ const setPlaying = async (ctx: ReturnType<typeof createCtx>, isPlaying: boolean)
 }
 
 const mount = async (
-  options: { pending?: boolean; playing?: boolean; update?: UpdateInfo } = {},
+  options: {
+    includeForegroundCheck?: boolean
+    pending?: boolean
+    playing?: boolean
+    update?: UpdateInfo
+  } = {},
 ) => {
   jest.clearAllMocks()
+  mockCheckAndDownloadOtaUpdate.mockReset()
+  mockCheckAndDownloadOtaUpdate.mockResolvedValue(true)
   const ctx = createCtx()
   updateStateAtom(ctx, 'idle')
   updateDialogVisibleAtom(ctx, false)
   if (options.playing) await setPlaying(ctx, true)
   setUpdates(options.update ?? newUpdate(UPDATE_ID), options.pending ?? true)
 
-  return renderHookWithProviders(() => useOtaAutoApply(), { ctx })
+  const RenderAutoApply = () => {
+    useOtaAutoApply()
+  }
+  const RenderBoth = () => {
+    useOtaAutoApply()
+    useOtaForegroundCheck()
+  }
+
+  return renderHookWithProviders(options.includeForegroundCheck ? RenderBoth : RenderAutoApply, {
+    ctx,
+  })
 }
 
 const advance = async (ms: number): Promise<void> => {
@@ -156,20 +188,26 @@ const advance = async (ms: number): Promise<void> => {
   })
 }
 
-let appStateHandler: (state: AppStateStatus) => void = () => {}
+let appStateHandlers: Array<(state: AppStateStatus) => void> = []
 
 const setAppState = async (state: AppStateStatus): Promise<void> => {
   await act(async () => {
-    appStateHandler(state)
+    appStateHandlers.forEach(handler => handler(state))
   })
 }
 
 describe('useOtaAutoApply', () => {
   beforeEach(() => {
     AppState.currentState = 'active'
+    appStateHandlers = []
     jest.spyOn(AppState, 'addEventListener').mockImplementation((_event, handler) => {
-      appStateHandler = handler as (state: AppStateStatus) => void
-      return { remove: jest.fn() }
+      const listener = handler as (state: AppStateStatus) => void
+      appStateHandlers.push(listener)
+      return {
+        remove: () => {
+          appStateHandlers = appStateHandlers.filter(candidate => candidate !== listener)
+        },
+      }
     })
   })
 
@@ -316,6 +354,41 @@ describe('useOtaAutoApply', () => {
     await setPlaying(ctx, !playing)
     await advance(playing ? 0 : 10_000)
     expect(mockReloadAsync).not.toHaveBeenCalled()
+    await setPlaying(ctx, false)
+    await advance(4999)
+    expect(mockReloadAsync).not.toHaveBeenCalled()
+    await advance(1)
+    expect(mockReloadAsync).toHaveBeenCalledTimes(1)
+  })
+
+  test('applies a bundle from a forced resume check only after playback stops', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {})
+    const { ctx, rerender } = await mount({
+      includeForegroundCheck: true,
+      pending: false,
+      playing: true,
+    })
+
+    mockCheckAndDownloadOtaUpdate.mockRejectedValueOnce(new Error('offline'))
+    await setAppState('active')
+    await setAppState('background')
+    expect(mockCheckAndDownloadOtaUpdate).toHaveBeenCalledTimes(1)
+    expect(ctx.get(otaResumeCheckRequiredAtom)).toBe(true)
+
+    // The forced resume check runs while the player is playing and downloads
+    // the bundle; apply must still wait for playback to stop.
+    mockCheckAndDownloadOtaUpdate.mockImplementationOnce(async () => {
+      setUpdates(newUpdate(UPDATE_ID))
+      return true
+    })
+    await setAppState('active')
+    await rerender(undefined)
+    expect(mockCheckAndDownloadOtaUpdate).toHaveBeenCalledTimes(2)
+    expect(ctx.get(otaResumeCheckRequiredAtom)).toBe(false)
+
+    await advance(10_000)
+    expect(mockReloadAsync).not.toHaveBeenCalled()
+
     await setPlaying(ctx, false)
     await advance(4999)
     expect(mockReloadAsync).not.toHaveBeenCalled()

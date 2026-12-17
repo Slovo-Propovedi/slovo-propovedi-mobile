@@ -52,6 +52,7 @@ export {
   decideOtaForegroundCheck,
   OTA_FOREGROUND_CHECK_THROTTLE_MS,
   type OtaCheckTrigger,
+  otaResumeCheckRequiredAtom,
 } from './updateOtaForegroundCheck'
 export { checkAndDownloadOtaUpdate } from './updateOtaStatus'
 export { webUpdateModalVisibleAtom } from './webUpdateVisibility'

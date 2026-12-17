@@ -22,10 +22,11 @@ export const readRunningAppVersion = async (): Promise<string> => {
   }
 }
 
-let inFlightCheck: null | Promise<boolean> = null
-let inFlightDownload: null | Promise<void> = null
+let inFlightCheck: null | Promise<boolean | null> = null
+let inFlightDownload: null | Promise<boolean> = null
 
-const requestOtaAvailability = async (): Promise<boolean> => {
+// null marks a failed manifest request, distinct from "no bundle available".
+const requestOtaAvailability = async (): Promise<boolean | null> => {
   try {
     const { checkForUpdateAsync } = await loadExpoUpdates()
     const { isAvailable } = await checkForUpdateAsync()
@@ -33,13 +34,13 @@ const requestOtaAvailability = async (): Promise<boolean> => {
     return isAvailable
   } catch (error) {
     console.warn('[update] OTA check failed:', error)
-    return false
+    return null
   }
 }
 
 // One manifest check at a time: the APK-dialog gate and the foreground resume
 // check share an in-flight request instead of double-fetching the manifest.
-const checkOtaAvailability = (): Promise<boolean> => {
+const checkOtaAvailability = (): Promise<boolean | null> => {
   if (!inFlightCheck)
     inFlightCheck = requestOtaAvailability().finally(() => {
       inFlightCheck = null
@@ -52,20 +53,23 @@ const checkOtaAvailability = (): Promise<boolean> => {
 // Asked only on the rare newer-release path: checkForUpdateAsync performs its own
 // manifest request (the same one expo-updates already runs on launch). Any
 // failure counts as "no OTA" — the APK dialog is the safe fallback.
-export const isOtaUpdateAvailable = (): Promise<boolean> => checkOtaAvailability()
+export const isOtaUpdateAvailable = async (): Promise<boolean> =>
+  (await checkOtaAvailability()) === true
 
-const requestOtaDownload = async (): Promise<void> => {
+const requestOtaDownload = async (): Promise<boolean> => {
   try {
     const { fetchUpdateAsync } = await loadExpoUpdates()
     await fetchUpdateAsync()
+    return true
   } catch (error) {
     console.warn('[update] OTA download failed:', error)
+    return false
   }
 }
 
 // One download at a time: overlapping resume/periodic triggers await the same
 // fetch instead of asking the native module to download the bundle twice.
-const downloadOtaUpdate = (): Promise<void> => {
+const downloadOtaUpdate = (): Promise<boolean> => {
   if (!inFlightDownload)
     inFlightDownload = requestOtaDownload().finally(() => {
       inFlightDownload = null
@@ -76,9 +80,12 @@ const downloadOtaUpdate = (): Promise<void> => {
 
 // Foreground path: reuse the shared manifest check and, when a bundle exists,
 // download it for useOtaAutoApply to apply once the player is idle. Failures are
-// swallowed (offline, Expo Go) — they must never disrupt the running app.
-export const checkAndDownloadOtaUpdate = async (): Promise<void> => {
-  const isAvailable = await checkOtaAvailability()
-  if (!isAvailable) return
-  await downloadOtaUpdate()
+// swallowed (offline, Expo Go) — they must never disrupt the running app. The
+// boolean result lets the caller retry on the next warm resume after a failed
+// background attempt.
+export const checkAndDownloadOtaUpdate = async (): Promise<boolean> => {
+  const availability = await checkOtaAvailability()
+  if (availability === null) return false
+  if (!availability) return true
+  return downloadOtaUpdate()
 }

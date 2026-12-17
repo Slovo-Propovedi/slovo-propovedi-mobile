@@ -123,22 +123,22 @@ describe('checkAndDownloadOtaUpdate', () => {
     expect(fetchUpdateAsync).not.toHaveBeenCalled()
   })
 
-  test('swallows a failed check with a warning', async () => {
+  test('swallows a failed check with a warning and reports failure', async () => {
     mockLoadExpoUpdates.mockResolvedValue({
       checkForUpdateAsync: jest.fn().mockRejectedValue(new Error('offline')),
     })
 
-    await expect(checkAndDownloadOtaUpdate()).resolves.toBeUndefined()
+    await expect(checkAndDownloadOtaUpdate()).resolves.toBe(false)
     expect(console.warn).toHaveBeenCalled()
   })
 
-  test('swallows a failed download with a warning', async () => {
+  test('swallows a failed download with a warning and reports failure', async () => {
     mockLoadExpoUpdates.mockResolvedValue({
       checkForUpdateAsync: jest.fn().mockResolvedValue({ isAvailable: true }),
       fetchUpdateAsync: jest.fn().mockRejectedValue(new Error('download failed')),
     })
 
-    await expect(checkAndDownloadOtaUpdate()).resolves.toBeUndefined()
+    await expect(checkAndDownloadOtaUpdate()).resolves.toBe(false)
     expect(console.warn).toHaveBeenCalled()
   })
 })

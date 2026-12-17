@@ -7,6 +7,7 @@ import {
 const NOW = 1_000_000
 
 const CLEAR_INPUT: OtaForegroundCheckDecisionInput = {
+  isForcedResumeCheck: false,
   isPlayerBusy: false,
   isReloading: false,
   isUpdateFlowBusy: false,
@@ -43,6 +44,38 @@ describe('decideOtaForegroundCheck', () => {
       expected: false,
       input: withInput({ lastCheckAt: NOW - OTA_FOREGROUND_CHECK_THROTTLE_MS + 1 }),
       name: 'declines inside the throttle window',
+    },
+    {
+      expected: true,
+      input: withInput({ isForcedResumeCheck: true, isPlayerBusy: true }),
+      name: 'allows a forced resume check while the player is playing',
+    },
+    {
+      expected: false,
+      input: withInput({ isForcedResumeCheck: true, isUpdateFlowBusy: true }),
+      name: 'declines a forced resume check while the APK update flow owns the screen',
+    },
+    {
+      expected: false,
+      input: withInput({ isForcedResumeCheck: true, isReloading: true }),
+      name: 'declines a forced resume check while an OTA reload is already in flight',
+    },
+    {
+      expected: true,
+      input: withInput({
+        isForcedResumeCheck: true,
+        lastCheckAt: NOW - OTA_FOREGROUND_CHECK_THROTTLE_MS + 1,
+      }),
+      name: 'allows a forced resume check inside the throttle window',
+    },
+    {
+      expected: false,
+      input: withInput({
+        isForcedResumeCheck: true,
+        lastCheckAt: NOW - OTA_FOREGROUND_CHECK_THROTTLE_MS + 1,
+        trigger: 'background',
+      }),
+      name: 'does not bypass the throttle for a background check',
     },
     {
       expected: false,

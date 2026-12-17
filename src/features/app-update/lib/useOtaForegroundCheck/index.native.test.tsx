@@ -3,10 +3,11 @@ import { act } from '@testing-library/react-native'
 import { reloadAsync, type UseUpdatesReturnType } from 'expo-updates'
 import { AppState, type AppStateStatus } from 'react-native'
 import { isPlayingAtom } from 'entities/player'
-import { renderHookWithProviders } from 'shared/mocks'
+import { mockConsole, renderHookWithProviders } from 'shared/mocks'
 import {
   checkAndDownloadOtaUpdate,
   OTA_FOREGROUND_CHECK_THROTTLE_MS,
+  otaResumeCheckRequiredAtom,
   updateDialogVisibleAtom,
   type UpdateState,
   updateStateAtom,
@@ -28,7 +29,7 @@ jest.mock('shared/model', () => {
   const actual = jest.requireActual('shared/model')
   return {
     ...actual,
-    checkAndDownloadOtaUpdate: jest.fn(async () => undefined),
+    checkAndDownloadOtaUpdate: jest.fn(async () => true),
   }
 })
 
@@ -50,7 +51,7 @@ interface MountOptions {
 
 const mount = async (options: MountOptions = {}) => {
   jest.clearAllMocks()
-  mockCheckAndDownloadOtaUpdate.mockResolvedValue(undefined)
+  mockCheckAndDownloadOtaUpdate.mockResolvedValue(true)
   mockUpdates = { isRestarting: options.isRestarting ?? false }
   const ctx = createCtx()
   updateStateAtom(ctx, options.updateState ?? 'idle')
@@ -239,5 +240,119 @@ describe('useOtaForegroundCheck', () => {
     await advance(PERIOD_MS * 2)
 
     expect(mockCheckAndDownloadOtaUpdate).not.toHaveBeenCalled()
+  })
+
+  test('a failed background check forces the next resume check despite the throttle', async () => {
+    mockConsole('warn')
+    const { ctx } = await mount()
+    mockCheckAndDownloadOtaUpdate.mockRejectedValueOnce(new Error('offline'))
+    await background()
+    expect(mockCheckAndDownloadOtaUpdate).toHaveBeenCalledTimes(1)
+    expect(ctx.get(otaResumeCheckRequiredAtom)).toBe(true)
+
+    await setAppState('active')
+    expect(mockCheckAndDownloadOtaUpdate).toHaveBeenCalledTimes(2)
+    expect(ctx.get(otaResumeCheckRequiredAtom)).toBe(false)
+  })
+
+  test('a failed background download reported as false forces the next resume check', async () => {
+    const { ctx } = await mount()
+    mockCheckAndDownloadOtaUpdate.mockResolvedValueOnce(false)
+    await background()
+    expect(ctx.get(otaResumeCheckRequiredAtom)).toBe(true)
+
+    await setAppState('active')
+    expect(mockCheckAndDownloadOtaUpdate).toHaveBeenCalledTimes(2)
+  })
+
+  test('consumes the forced flag and throttle window after the forced check', async () => {
+    mockConsole('warn')
+    const { ctx } = await mount()
+    mockCheckAndDownloadOtaUpdate.mockRejectedValueOnce(new Error('offline'))
+    await background()
+    await setAppState('active')
+    expect(mockCheckAndDownloadOtaUpdate).toHaveBeenCalledTimes(2)
+    expect(ctx.get(otaResumeCheckRequiredAtom)).toBe(false)
+
+    await setAppState('background')
+    await setAppState('active')
+    expect(mockCheckAndDownloadOtaUpdate).toHaveBeenCalledTimes(2)
+  })
+
+  test('does not run the forced check on the cold-start first active transition', async () => {
+    const { ctx } = await mount()
+    await act(async () => {
+      otaResumeCheckRequiredAtom(ctx, true)
+    })
+
+    await setAppState('active')
+
+    expect(mockCheckAndDownloadOtaUpdate).not.toHaveBeenCalled()
+    expect(ctx.get(otaResumeCheckRequiredAtom)).toBe(true)
+  })
+
+  test('a successful background download does not force the next resume check', async () => {
+    const { ctx } = await mount()
+    await background()
+    expect(ctx.get(otaResumeCheckRequiredAtom)).toBe(false)
+
+    await setAppState('active')
+    expect(mockCheckAndDownloadOtaUpdate).toHaveBeenCalledTimes(1)
+  })
+
+  test('a skipped busy background check does not force the next resume check', async () => {
+    const { ctx } = await mount({ dialogVisible: true, playing: true })
+    await background()
+
+    expect(mockCheckAndDownloadOtaUpdate).not.toHaveBeenCalled()
+    expect(ctx.get(otaResumeCheckRequiredAtom)).toBe(false)
+  })
+
+  test('a failed forced resume check re-arms the flag for the next resume', async () => {
+    mockConsole('warn')
+    const { ctx } = await mount()
+    mockCheckAndDownloadOtaUpdate.mockRejectedValueOnce(new Error('offline'))
+    await background()
+    mockCheckAndDownloadOtaUpdate.mockRejectedValueOnce(new Error('still offline'))
+    await setAppState('active')
+    expect(mockCheckAndDownloadOtaUpdate).toHaveBeenCalledTimes(2)
+    expect(ctx.get(otaResumeCheckRequiredAtom)).toBe(true)
+
+    await setAppState('background')
+    await setAppState('active')
+    expect(mockCheckAndDownloadOtaUpdate).toHaveBeenCalledTimes(3)
+  })
+
+  test('a busy forced resume keeps the flag for the next resume', async () => {
+    mockConsole('warn')
+    const { ctx } = await mount()
+    mockCheckAndDownloadOtaUpdate.mockRejectedValueOnce(new Error('offline'))
+    await background()
+    await act(async () => {
+      updateDialogVisibleAtom(ctx, true)
+    })
+    await setAppState('active')
+    expect(mockCheckAndDownloadOtaUpdate).toHaveBeenCalledTimes(1)
+    expect(ctx.get(otaResumeCheckRequiredAtom)).toBe(true)
+
+    await act(async () => {
+      updateDialogVisibleAtom(ctx, false)
+    })
+    await setAppState('background')
+    await setAppState('active')
+    expect(mockCheckAndDownloadOtaUpdate).toHaveBeenCalledTimes(2)
+  })
+
+  test('a forced resume check runs while the player is playing without reloading', async () => {
+    mockConsole('warn')
+    const { ctx } = await mount({ playing: true })
+    mockCheckAndDownloadOtaUpdate.mockRejectedValueOnce(new Error('offline'))
+    await background()
+    expect(ctx.get(otaResumeCheckRequiredAtom)).toBe(true)
+
+    await setAppState('active')
+    expect(mockCheckAndDownloadOtaUpdate).toHaveBeenCalledTimes(2)
+    await advance(10_000)
+    expect(mockReloadAsync).not.toHaveBeenCalled()
   })
 })
