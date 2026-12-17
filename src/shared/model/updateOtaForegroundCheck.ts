@@ -14,6 +14,7 @@ export const otaResumeCheckRequiredAtom = atom(false, 'otaResumeCheckRequiredAto
 
 export interface OtaForegroundCheckDecisionInput {
   isForcedResumeCheck: boolean
+  isPeriodicCheck: boolean
   isPlayerBusy: boolean
   isReloading: boolean
   isUpdateFlowBusy: boolean
@@ -24,17 +25,18 @@ export interface OtaForegroundCheckDecisionInput {
 
 type OtaForegroundCheckOutcome = 'busy' | 'run' | 'throttled'
 
-// Why an OTA check is allowed or skipped right now. A foreground check yields
-// to playback (the listener can wait for idle); a forced resume retry and a
-// background check only download and must keep working while audio plays,
-// because the next bundle is fetched while the listener keeps listening.
+// Why an OTA check is allowed or skipped right now. A foreground resume yields
+// to playback (the listener can wait for idle); a forced resume retry, the
+// periodic timer check and a background check only download and must keep
+// working while audio plays, because the next bundle is fetched while the
+// listener keeps listening.
 export const resolveOtaForegroundCheckOutcome = (
   input: OtaForegroundCheckDecisionInput,
 ): OtaForegroundCheckOutcome => {
   if (input.isUpdateFlowBusy) return 'busy'
   if (input.isReloading) return 'busy'
   if (input.isForcedResumeCheck && input.trigger === 'foreground') return 'run'
-  if (input.trigger === 'foreground' && input.isPlayerBusy) return 'busy'
+  if (input.trigger === 'foreground' && input.isPlayerBusy && !input.isPeriodicCheck) return 'busy'
   if (
     input.lastCheckAt !== null &&
     input.now - input.lastCheckAt < OTA_FOREGROUND_CHECK_THROTTLE_MS

@@ -9,6 +9,7 @@ const NOW = 1_000_000
 
 const CLEAR_INPUT: OtaForegroundCheckDecisionInput = {
   isForcedResumeCheck: false,
+  isPeriodicCheck: false,
   isPlayerBusy: false,
   isReloading: false,
   isUpdateFlowBusy: false,
@@ -45,6 +46,29 @@ describe('decideOtaForegroundCheck', () => {
       expected: false,
       input: withInput({ lastCheckAt: NOW - OTA_FOREGROUND_CHECK_THROTTLE_MS + 1 }),
       name: 'declines inside the throttle window',
+    },
+    {
+      expected: true,
+      input: withInput({ isPeriodicCheck: true, isPlayerBusy: true }),
+      name: 'allows the periodic check while the player is playing',
+    },
+    {
+      expected: false,
+      input: withInput({ isPeriodicCheck: true, isUpdateFlowBusy: true }),
+      name: 'declines a periodic check while the APK update flow owns the screen',
+    },
+    {
+      expected: false,
+      input: withInput({ isPeriodicCheck: true, isReloading: true }),
+      name: 'declines a periodic check while an OTA reload is already in flight',
+    },
+    {
+      expected: false,
+      input: withInput({
+        isPeriodicCheck: true,
+        lastCheckAt: NOW - OTA_FOREGROUND_CHECK_THROTTLE_MS + 1,
+      }),
+      name: 'declines a periodic check inside the throttle window',
     },
     {
       expected: true,
@@ -142,6 +166,29 @@ describe('resolveOtaForegroundCheckOutcome', () => {
       expected: 'throttled',
       input: withInput({ lastCheckAt: NOW - OTA_FOREGROUND_CHECK_THROTTLE_MS + 1 }),
       name: 'reports a check inside the throttle window as throttled',
+    },
+    {
+      expected: 'run',
+      input: withInput({ isPeriodicCheck: true, isPlayerBusy: true }),
+      name: 'runs a periodic check while the player is playing',
+    },
+    {
+      expected: 'busy',
+      input: withInput({ isPeriodicCheck: true, isUpdateFlowBusy: true }),
+      name: 'reports the APK update flow lock as busy for a periodic check',
+    },
+    {
+      expected: 'busy',
+      input: withInput({ isPeriodicCheck: true, isReloading: true }),
+      name: 'reports an in-flight OTA reload as busy for a periodic check',
+    },
+    {
+      expected: 'throttled',
+      input: withInput({
+        isPeriodicCheck: true,
+        lastCheckAt: NOW - OTA_FOREGROUND_CHECK_THROTTLE_MS + 1,
+      }),
+      name: 'reports a periodic check inside the throttle window as throttled',
     },
     {
       expected: 'run',

@@ -61,6 +61,7 @@ export const useOtaForegroundCheck = (): void => {
       const outcome = resolveOtaForegroundCheckOutcome({
         ...gateRef.current,
         isForcedResumeCheck,
+        isPeriodicCheck: trigger === 'foreground' && !isResumeTransition,
         lastCheckAt: lastCheckAtRef.current,
         now,
         trigger,

@@ -276,6 +276,15 @@ describe('useOtaForegroundCheck', () => {
     expect(mockCheckAndDownloadOtaUpdate).toHaveBeenCalledTimes(1)
   })
 
+  test('runs the periodic check while the player is playing without reloading', async () => {
+    await mount({ playing: true })
+    await advance(PERIOD_MS)
+
+    expect(mockCheckAndDownloadOtaUpdate).toHaveBeenCalledTimes(1)
+    await advance(10_000)
+    expect(mockReloadAsync).not.toHaveBeenCalled()
+  })
+
   test('clears the periodic timer while backgrounded', async () => {
     await mount()
     await setAppState('background')
