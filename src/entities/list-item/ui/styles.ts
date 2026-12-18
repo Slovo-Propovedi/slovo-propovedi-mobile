@@ -1,6 +1,6 @@
 import { Platform, StyleSheet } from 'react-native'
+import { webNoFocusOutlineStyle } from 'shared/ui'
 import { COLORS, FONT_SIZES, INDENTS, RADIUSES, type ThemeColors, withAlpha } from 'shared/ui/theme'
-import { webNoFocusOutlineStyle } from 'shared/ui/webFocusOutline'
 
 const CARD_ARTWORK_SIZE_RATIO = 0.25
 const ROW_FOCUSED_ALPHA = 0.12

@@ -1,8 +1,8 @@
 import { Platform, StyleSheet } from 'react-native'
+import { webNoFocusOutlineStyle } from 'shared/ui'
 import { FONT_SIZES, INDENTS, RADIUSES } from 'shared/ui/theme/themed'
 import { type ThemeColors } from 'shared/ui/theme/types'
 import { withAlpha } from 'shared/ui/theme/withAlpha'
-import { webNoFocusOutlineStyle } from 'shared/ui/webFocusOutline'
 
 const ALBUM_ART_SIZE = 50
 // The text column follows the row margin, padding, cover and its gap: 12+12+50+12 = 86.

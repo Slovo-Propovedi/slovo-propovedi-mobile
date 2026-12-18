@@ -110,6 +110,18 @@ describe('handleSliderTitleKeyDown', () => {
     expect(event.stopPropagation).toHaveBeenCalledTimes(1)
   })
 
+  test('Shift+Tab keeps natural order when the page has no chrome stops', () => {
+    const handle = createHandle()
+    const tabExit = createTabExit({ exitBackward: jest.fn(() => false) })
+    const event = createKeyEvent({ key: 'Tab', shiftKey: true, target: TITLE_NODE })
+
+    expect(handleSliderTitleKeyDown(event, handle, false, tabExit)).toBe(false)
+    expect(tabExit.exitBackward).toHaveBeenCalledTimes(1)
+    expect(tabExit.focusPill).not.toHaveBeenCalled()
+    expect(event.preventDefault).not.toHaveBeenCalled()
+    expect(event.stopPropagation).not.toHaveBeenCalled()
+  })
+
   test('ignores other keys and a suspended slider', () => {
     const handle = createHandle()
     const tabExit = createTabExit()

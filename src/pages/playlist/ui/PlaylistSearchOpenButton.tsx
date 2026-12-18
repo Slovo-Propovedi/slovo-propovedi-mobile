@@ -8,10 +8,9 @@ import {
   usePageSearchFocusTarget,
 } from 'shared/lib/list-navigation'
 import { isTVPlatform } from 'shared/lib/tv'
-import { useListFocusTargetId } from 'shared/ui'
+import { useListFocusTargetId, webNoFocusOutlineStyle } from 'shared/ui'
 import { PressableButton } from 'shared/ui/pressable-button'
 import { RADIUSES, useTheme } from 'shared/ui/theme'
-import { webNoFocusOutlineStyle } from 'shared/ui/webFocusOutline'
 import { getSearchPillTopOffset, SEARCH_PILL_HEIGHT } from '../lib/searchPillStretch'
 
 const OPEN_SEARCH_LABEL = 'Открыть поиск'
