@@ -1,5 +1,6 @@
 import {
   type ArrowGroupKeyEvent,
+  consumeArrowGroupKeyEvent,
   focusArrowGroupNode,
   matchesArrowGroupNode,
   stepArrowGroupNodes,
@@ -50,22 +51,17 @@ export const armDomArrowGroupTabStops = (
   rememberDomArrowGroupEntry(nodes, state, state.rememberedIndex)
 }
 
-const consume = (event: ArrowGroupKeyEvent): true => {
-  event.preventDefault()
-  event.stopPropagation?.()
-
-  return true
-}
-
 /**
  * Tab roving entry of a DOM group: Tab on the focused container enters its
  * remembered (else first) member; Shift+Tab from a member returns to the
  * container; plain Tab from a member is left to the page cycle so it exits
- * past the whole group.
+ * past the whole group. An optional backward exit lets the container's own
+ * Shift+Tab leave the group entirely (the mini pill returns into the region).
  * @param container - Group container host.
  * @param nodes - Focusable member nodes in document order.
  * @param event - Keyboard event to inspect.
  * @param state - Per-group roving memory.
+ * @param onShiftTabFromContainer - Optional backward exit when Shift+Tab hits the container itself.
  * @returns True when the event was consumed.
  */
 export const handleGroupTab = (
@@ -73,6 +69,7 @@ export const handleGroupTab = (
   nodes: unknown[],
   event: ArrowGroupKeyEvent,
   state: DomArrowGroupState,
+  onShiftTabFromContainer?: () => boolean,
 ): boolean => {
   if (event.key !== 'Tab') return false
   const memberIndex = nodes.findIndex(node => matchesArrowGroupNode(node, event.target))
@@ -81,15 +78,20 @@ export const handleGroupTab = (
     rememberDomArrowGroupEntry(nodes, state, memberIndex)
     if (!focusArrowGroupNode(container)) return false
 
-    return consume(event)
+    return consumeArrowGroupKeyEvent(event)
   }
-  if (event.shiftKey === true) return false
   if (!matchesArrowGroupNode(container, event.target)) return false
+  if (event.shiftKey === true) {
+    if (onShiftTabFromContainer === undefined) return false
+    if (!onShiftTabFromContainer()) return false
+
+    return consumeArrowGroupKeyEvent(event)
+  }
   const entryIndex = resolveDomArrowGroupEntryIndex(nodes, state.rememberedIndex)
   if (entryIndex < 0 || !focusArrowGroupNode(nodes[entryIndex])) return false
   rememberDomArrowGroupEntry(nodes, state, entryIndex)
 
-  return consume(event)
+  return consumeArrowGroupKeyEvent(event)
 }
 
 /**
@@ -117,7 +119,7 @@ export const handleGroupArrow = (
     if (!focusArrowGroupNode(nodes[0])) return false
     rememberDomArrowGroupEntry(nodes, state, 0)
 
-    return consume(event)
+    return consumeArrowGroupKeyEvent(event)
   }
   const nextIndex = Math.min(Math.max(currentIndex + step, 0), nodes.length - 1)
   stepArrowGroupNodes(nodes, currentIndex, step, event)

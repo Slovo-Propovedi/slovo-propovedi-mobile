@@ -1,4 +1,5 @@
 import { type SliderFocusHandle } from './sliderFocus.types'
+import { type SliderTabExit } from './sliderTabExit.types'
 
 interface SliderKeyEventLike {
   key: string
@@ -23,32 +24,60 @@ export const consumeSliderKeyEvent = (event: SliderKeyEventLike): void => {
 }
 
 /**
- * Web header keys: ArrowDown enters this slider at its first card, Tab exits to
- * the mini-player pill (the chip's «Tab — к плееру» contract). Shift+Tab and
- * other keys stay with the natural DOM order and the page cycle.
+ * Shared Tab semantics of the sliders region: Tab exits to the mini-player
+ * pill (else out of the region forward), Shift+Tab exits backward to the
+ * page's top-right cluster. The region never roves internally by Tab.
+ * @param event - Keydown candidate from a slider header or card.
+ * @param tabExit - Region exit callables wired at the slider root.
+ * @returns True when the handler consumed the key.
+ */
+export const handleSliderTabKey = (event: unknown, tabExit: SliderTabExit): boolean => {
+  if (!isSliderKeyEvent(event)) return false
+  if (event.shiftKey === true) {
+    tabExit.exitBackward()
+    consumeSliderKeyEvent(event)
+
+    return true
+  }
+  if (tabExit.focusPill !== null && tabExit.focusPill()) {
+    consumeSliderKeyEvent(event)
+
+    return true
+  }
+  if (!tabExit.exitForward(event.target)) return false
+  consumeSliderKeyEvent(event)
+
+  return true
+}
+
+/**
+ * Web header keys: ArrowDown enters this slider at its remembered card,
+ * ArrowUp reaches the previous slider's remembered card (or header); Tab and
+ * Shift+Tab leave the region through the shared exit semantics.
  * @param event - Header keydown candidate.
  * @param handle - Published slider focus handle (null before list mounts).
  * @param isSuspended - Expanded player owns the arrows.
- * @param focusPill - Registered web focus action for the mini pill.
+ * @param tabExit - Region tab-exit callables.
  * @returns True when the header consumed the key.
  */
 export const handleSliderTitleKeyDown = (
   event: unknown,
   handle: null | SliderFocusHandle,
   isSuspended: boolean,
-  focusPill: (() => boolean) | null,
+  tabExit: SliderTabExit,
 ): boolean => {
   if (isSuspended) return false
   if (!isSliderKeyEvent(event)) return false
+  if (event.key === 'Tab') return handleSliderTabKey(event, tabExit)
   if (!handle || handle.itemCount === 0) return false
   if (event.key === 'ArrowDown') {
-    handle.focusItem(0)
+    handle.focusEntry?.()
     consumeSliderKeyEvent(event)
 
     return true
   }
-  if (event.key === 'Tab' && event.shiftKey !== true) {
-    if (focusPill === null || !focusPill()) return false
+  if (event.key === 'ArrowUp') {
+    handle.focusPreviousEntry?.(event.target)
     consumeSliderKeyEvent(event)
 
     return true

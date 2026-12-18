@@ -1,7 +1,10 @@
 import { useCallback } from 'react'
+import { focusDomNode } from '../../../lib/tab-cycle/webTabCycle.dom'
 import { type SliderFocusDirection, type SliderFocusHandle } from './sliderFocus.types'
 import { getSliderFocusTarget } from './sliderFocusTarget'
-import { consumeSliderKeyEvent, isSliderKeyEvent } from './sliderKeyEvent'
+import { consumeSliderKeyEvent, handleSliderTabKey, isSliderKeyEvent } from './sliderKeyEvent'
+import { type SliderTabExit } from './sliderTabExit.types'
+import { exitSliderRegionBackward, exitSliderRegionForward } from './sliderTabExits'
 import {
   type SliderKeyboardNavigationOptions,
   type SliderKeyboardNavigationProps,
@@ -14,55 +17,49 @@ const KEY_DIRECTIONS: Record<string, SliderFocusDirection> = {
   ArrowUp: 'up',
 }
 
-const focusNode = (node: null | unknown): boolean => {
-  if (typeof node !== 'object' || node === null) return false
-  const focus = Reflect.get(node, 'focus')
-  if (typeof focus !== 'function') return false
-  focus.call(node)
-
-  return true
+const DEFAULT_TAB_EXIT: SliderTabExit = {
+  exitBackward: exitSliderRegionBackward,
+  exitForward: exitSliderRegionForward,
+  focusPill: null,
 }
 
 const handleVerticalBoundary = (
   handle: SliderFocusHandle,
-  event: unknown,
-  currentIndex: number,
+  target: unknown,
   direction: SliderFocusDirection,
 ): void => {
-  if (direction === 'up' && currentIndex === 0) handle.focusTitle?.(event)
-  if (direction !== 'down' || currentIndex !== handle.itemCount - 1) return
-  const nextTitle = handle.getAdjacentTitle?.(event, 'next')
-  if (nextTitle !== null && nextTitle !== undefined) focusNode(nextTitle)
+  if (direction === 'up') handle.focusTitle?.(target)
+  if (direction !== 'down') return
+  const nextTitle = handle.getAdjacentTitle?.(target, 'next')
+  if (nextTitle !== null && nextTitle !== undefined) focusDomNode(nextTitle)
 }
 
 /**
  * Web-only arrow model: Left/Right rove real DOM focus across the cards of
- * this slider (clamped at both ends), Up from the first card reaches its
- * section header, Down from the last card reaches the next section header.
- * @param options - Focus handle and suspension flag.
+ * this slider (clamped at both ends); Up from any card at the top row reaches
+ * its own section header, Down from any card at the bottom row reaches the
+ * next section header. Tab leaves the region (pill, else forward outside).
+ * @param options - Focus handle, suspension flag and region tab exits.
  * @param options.focusHandleRef - Published slider focus handle.
  * @param options.isSuspended - Expanded player owns the arrow keys.
+ * @param options.tabExit - Region tab-exit callables.
  * @returns Slider root keydown props.
  */
 export const useSliderKeyboardNavigation = ({
   focusHandleRef,
   isSuspended,
+  tabExit = DEFAULT_TAB_EXIT,
 }: SliderKeyboardNavigationOptions): SliderKeyboardNavigationProps => {
   const onKeyDown = useCallback(
     (event: unknown) => {
       if (isSuspended || !isSliderKeyEvent(event)) return
-      const handle = focusHandleRef.current
-      if (!handle) return
-      if (event.key === 'Tab' && event.shiftKey !== true) {
-        const currentIndex = handle.findItemIndex(event.target)
-        if (currentIndex === null) return
-        const nextTitle = handle.getAdjacentTitle?.(event.target, 'next')
-        if (nextTitle === null || nextTitle === undefined) return
-        if (!focusNode(nextTitle)) return
-        consumeSliderKeyEvent(event)
+      if (event.key === 'Tab') {
+        handleSliderTabKey(event, tabExit)
 
         return
       }
+      const handle = focusHandleRef.current
+      if (!handle) return
       const direction = KEY_DIRECTIONS[event.key]
       if (direction === undefined) return
       const currentIndex = handle.findItemIndex(event.target)
@@ -75,12 +72,12 @@ export const useSliderKeyboardNavigation = ({
         rows: handle.rows,
       })
       if (targetIndex !== null) handle.focusItem(targetIndex)
-      else handleVerticalBoundary(handle, event.target, currentIndex, direction)
+      else handleVerticalBoundary(handle, event.target, direction)
 
       // Clamp inside the group at every boundary: the page must not scroll.
       consumeSliderKeyEvent(event)
     },
-    [focusHandleRef, isSuspended],
+    [focusHandleRef, isSuspended, tabExit],
   )
 
   return { onKeyDown }

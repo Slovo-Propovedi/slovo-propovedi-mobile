@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Platform } from 'react-native'
+import { rememberSliderRegionEntry } from '../../../lib/list-navigation/sliderRegionEntry'
+import { focusDomNode } from '../../../lib/tab-cycle/webTabCycle.dom'
+import { focusPreviousSliderEntry } from './focusSliderPreviousEntry'
 import { findSliderTitleNode } from './sliderAdjacentTitle'
 import {
   type SliderFocusHandle,
@@ -15,11 +18,6 @@ interface SliderFocusHandleOptions {
   glideToOffset: GlideToOffset
   itemCount: number
   rows: number
-}
-
-const focusNode = (node: unknown): void => {
-  if (typeof node !== 'object' || node === null || !('focus' in node)) return
-  if (typeof node.focus === 'function') node.focus.call(node)
 }
 
 // Slides register their host element by global index; the keydown handler looks
@@ -57,6 +55,7 @@ export const useSliderFocusHandle = ({
     (globalIndex: number) => {
       if (Platform.OS !== 'web') return
       if (globalIndex < 0 || globalIndex >= itemCount) return
+      rememberSliderRegionEntry(nodesRef.current.get(globalIndex))
       rovingIndexRef.current = globalIndex
       setRovingIndex(current => (current === globalIndex ? current : globalIndex))
     },
@@ -70,7 +69,7 @@ export const useSliderFocusHandle = ({
     const targetIndex = preferredNode === undefined ? 0 : preferred
     const node = preferredNode ?? nodesRef.current.get(0)
     if (node === undefined) return false
-    focusNode(node)
+    focusDomNode(node)
     rememberItemFocus(targetIndex)
     glideToOffset(Math.floor(targetIndex / rows))
 
@@ -89,16 +88,16 @@ export const useSliderFocusHandle = ({
       focusItem: globalIndex => {
         // Focus first: the browser reveals the element, then the glide corrects
         // the offset to the column's snap point through the shared scroll path.
-        focusNode(nodesRef.current.get(globalIndex))
+        focusDomNode(nodesRef.current.get(globalIndex))
         rememberItemFocus(globalIndex)
         glideToOffset(Math.floor(globalIndex / rows))
       },
+      focusPreviousEntry: focusPreviousSliderEntry,
       focusTitle: from => {
         const title = findSliderTitleNode(from, 'self')
         if (title === null) return false
-        focusNode(title)
 
-        return true
+        return focusDomNode(title)
       },
       getAdjacentTitle: (from, direction) => findSliderTitleNode(from, direction),
       itemCount,

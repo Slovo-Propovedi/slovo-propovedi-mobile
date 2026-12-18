@@ -13,6 +13,8 @@ export interface SliderFocusHandle {
   /** Focuses the slider's remembered entry card (last focused, else first). */
   focusEntry?: () => boolean
   focusItem: (globalIndex: number) => void
+  /** Focuses the previous slider's remembered card, else its header (web Up from a header). */
+  focusPreviousEntry?: (from: unknown) => boolean
   /** Focuses this slider's own section header (web Up from the first card). */
   focusTitle?: (from: unknown) => boolean
   /** Resolves the adjacent section header in document order (web Down from last card). */

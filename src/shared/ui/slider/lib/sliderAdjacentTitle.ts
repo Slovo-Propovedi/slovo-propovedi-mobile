@@ -13,6 +13,13 @@ const findClosestRoot = (target: unknown): null | unknown => {
   return closest.call(target, SLIDER_ROOT_SELECTOR) ?? null
 }
 
+/**
+ * Resolves the slider root element that owns a DOM node.
+ * @param target - Any node inside a slider (title, card, or root itself).
+ * @returns The closest slider root, or null outside web DOM.
+ */
+export const findSliderRootNode = (target: unknown): null | unknown => findClosestRoot(target)
+
 const readTitle = (root: unknown): null | unknown => {
   if (typeof root !== 'object' || root === null || !('querySelector' in root)) return null
   const query = Reflect.get(root, 'querySelector')

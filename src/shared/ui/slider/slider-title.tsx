@@ -1,5 +1,6 @@
 import { Entypo } from '@expo/vector-icons'
 import { type GestureResponderEvent, Platform, Text, View } from 'react-native'
+import { rememberSliderRegionEntryFromEvent } from '../../lib/list-navigation/sliderRegionEntry'
 import { isTVPlatform } from '../../lib/tv/isTVPlatform'
 import { PressableButton } from '../pressable-button/PressableButton'
 import { useTheme } from '../theme/ThemeContext/useTheme'
@@ -77,11 +78,12 @@ export const SliderTitle = ({
         focusRing.onBlur()
         releaseInitialFocus()
       }}
-      onFocus={() => {
+      hasTVPreferredFocus={claimsInitialFocus && (dpadGate === null || dpadGate.isEntered)}
+      onFocus={event => {
         focusRing.onFocus()
         releaseInitialFocus()
+        rememberSliderRegionEntryFromEvent(event)
       }}
-      hasTVPreferredFocus={claimsInitialFocus && (dpadGate === null || dpadGate.isEntered)}
     >
       {Platform.OS === 'android' ? (
         <View style={sliderStyles.titleBounds}>

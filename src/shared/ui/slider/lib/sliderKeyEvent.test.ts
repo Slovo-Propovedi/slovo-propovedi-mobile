@@ -1,6 +1,16 @@
 import { createKeyEvent } from '../../../lib/testing/createKeyEvent'
 import { type SliderFocusHandle } from './sliderFocus.types'
 import { handleSliderTitleKeyDown } from './sliderKeyEvent'
+import { type SliderTabExit } from './sliderTabExit.types'
+
+const TITLE_NODE = { name: 'title' }
+
+const createTabExit = (overrides: Partial<SliderTabExit> = {}): SliderTabExit => ({
+  exitBackward: jest.fn(() => true),
+  exitForward: jest.fn(() => true),
+  focusPill: jest.fn(() => true),
+  ...overrides,
+})
 
 const createHandle = () =>
   ({
@@ -8,52 +18,106 @@ const createHandle = () =>
     findItemIndex: () => null,
     focusEntry: jest.fn(() => true),
     focusItem: jest.fn(),
+    focusPreviousEntry: jest.fn(() => true),
     itemCount: 2,
     rows: 1,
   }) satisfies SliderFocusHandle
 
 describe('handleSliderTitleKeyDown', () => {
-  test('ArrowDown on the section header enters its slider at the first card', () => {
+  test('ArrowDown on the section header enters its remembered card', () => {
     const handle = createHandle()
     const event = createKeyEvent({ key: 'ArrowDown' })
 
-    expect(handleSliderTitleKeyDown(event, handle, false, null)).toBe(true)
-    expect(handle.focusItem).toHaveBeenCalledWith(0)
+    expect(handleSliderTitleKeyDown(event, handle, false, createTabExit())).toBe(true)
+    expect(handle.focusEntry).toHaveBeenCalledTimes(1)
+    expect(handle.focusItem).not.toHaveBeenCalled()
     expect(event.preventDefault).toHaveBeenCalledTimes(1)
     expect(event.stopPropagation).toHaveBeenCalledTimes(1)
+  })
+
+  test('ArrowUp on the section header reaches the previous slider remembered card', () => {
+    const handle = createHandle()
+    const event = createKeyEvent({ key: 'ArrowUp', target: TITLE_NODE })
+
+    expect(handleSliderTitleKeyDown(event, handle, false, createTabExit())).toBe(true)
+    expect(handle.focusPreviousEntry).toHaveBeenCalledWith(TITLE_NODE)
+    expect(event.preventDefault).toHaveBeenCalledTimes(1)
+    expect(event.stopPropagation).toHaveBeenCalledTimes(1)
+  })
+
+  test('ArrowUp on the first slider header clamps and still consumes the key', () => {
+    const handle = createHandle()
+    handle.focusPreviousEntry = jest.fn(() => false)
+    const event = createKeyEvent({ key: 'ArrowUp' })
+
+    expect(handleSliderTitleKeyDown(event, handle, false, createTabExit())).toBe(true)
+    expect(event.preventDefault).toHaveBeenCalledTimes(1)
   })
 
   test('Tab on the section header focuses the mini-player pill, not its remembered card', () => {
     const handle = createHandle()
-    const focusPill = jest.fn(() => true)
-    const event = createKeyEvent({ key: 'Tab' })
+    const tabExit = createTabExit()
+    const event = createKeyEvent({ key: 'Tab', target: TITLE_NODE })
 
-    expect(handleSliderTitleKeyDown(event, handle, false, focusPill)).toBe(true)
-    expect(focusPill).toHaveBeenCalledTimes(1)
+    expect(handleSliderTitleKeyDown(event, handle, false, tabExit)).toBe(true)
+    expect(tabExit.focusPill).toHaveBeenCalledTimes(1)
+    expect(tabExit.exitForward).not.toHaveBeenCalled()
     expect(handle.focusEntry).not.toHaveBeenCalled()
     expect(handle.focusItem).not.toHaveBeenCalled()
     expect(event.preventDefault).toHaveBeenCalledTimes(1)
     expect(event.stopPropagation).toHaveBeenCalledTimes(1)
   })
 
-  test('Shift+Tab on the section header is left to the natural order', () => {
+  test('Tab on the section header exits forward when the pill is absent', () => {
     const handle = createHandle()
-    const focusPill = jest.fn(() => true)
-    const event = createKeyEvent({ key: 'Tab', shiftKey: true })
+    const tabExit = createTabExit({ focusPill: null })
+    const event = createKeyEvent({ key: 'Tab', target: TITLE_NODE })
 
-    expect(handleSliderTitleKeyDown(event, handle, false, focusPill)).toBe(false)
-    expect(focusPill).not.toHaveBeenCalled()
-    expect(handle.focusEntry).not.toHaveBeenCalled()
+    expect(handleSliderTitleKeyDown(event, handle, false, tabExit)).toBe(true)
+    expect(tabExit.exitForward).toHaveBeenCalledWith(TITLE_NODE)
+    expect(event.preventDefault).toHaveBeenCalledTimes(1)
+  })
+
+  test('Tab keeps natural order when the next tabbable is already outside the region', () => {
+    const handle = createHandle()
+    const tabExit = createTabExit({ exitForward: jest.fn(() => false), focusPill: null })
+    const event = createKeyEvent({ key: 'Tab', target: TITLE_NODE })
+
+    expect(handleSliderTitleKeyDown(event, handle, false, tabExit)).toBe(false)
+    expect(tabExit.exitForward).toHaveBeenCalledWith(TITLE_NODE)
     expect(event.preventDefault).not.toHaveBeenCalled()
+  })
+
+  test('Tab on the section header still exits before the list publishes its handle', () => {
+    const tabExit = createTabExit()
+    const event = createKeyEvent({ key: 'Tab', target: TITLE_NODE })
+
+    expect(handleSliderTitleKeyDown(event, null, false, tabExit)).toBe(true)
+    expect(tabExit.focusPill).toHaveBeenCalledTimes(1)
+    expect(event.preventDefault).toHaveBeenCalledTimes(1)
+  })
+
+  test('Shift+Tab on the section header exits to the top-right cluster', () => {
+    const handle = createHandle()
+    const tabExit = createTabExit()
+    const event = createKeyEvent({ key: 'Tab', shiftKey: true, target: TITLE_NODE })
+
+    expect(handleSliderTitleKeyDown(event, handle, false, tabExit)).toBe(true)
+    expect(tabExit.exitBackward).toHaveBeenCalledTimes(1)
+    expect(tabExit.focusPill).not.toHaveBeenCalled()
+    expect(handle.focusEntry).not.toHaveBeenCalled()
+    expect(event.preventDefault).toHaveBeenCalledTimes(1)
+    expect(event.stopPropagation).toHaveBeenCalledTimes(1)
   })
 
   test('ignores other keys and a suspended slider', () => {
     const handle = createHandle()
+    const tabExit = createTabExit()
     const enter = createKeyEvent({ key: 'Enter' })
     const down = createKeyEvent({ key: 'ArrowDown' })
 
-    expect(handleSliderTitleKeyDown(enter, handle, false, null)).toBe(false)
-    expect(handleSliderTitleKeyDown(down, handle, true, null)).toBe(false)
-    expect(handle.focusItem).not.toHaveBeenCalled()
+    expect(handleSliderTitleKeyDown(enter, handle, false, tabExit)).toBe(false)
+    expect(handleSliderTitleKeyDown(down, handle, true, tabExit)).toBe(false)
+    expect(handle.focusEntry).not.toHaveBeenCalled()
   })
 })

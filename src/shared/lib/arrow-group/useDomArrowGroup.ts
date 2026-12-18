@@ -23,17 +23,21 @@ import { DEFAULT_DOM_FOCUSABLE_SELECTOR, queryDomNodes } from './domQuery'
  * the container itself holds focus, an arrow key moves focus into the first
  * member.
  * @param options - Group configuration.
- * @param options.isSuspended - Another surface owns the arrows right now.
+ * @param options.isSuspended - Whether another surface owns the arrow keys.
+ * @param options.onShiftTabFromContainer - Optional backward exit when Shift+Tab lands on the container itself.
  * @param options.orientation - Axis whose arrows navigate the group.
  * @param options.selector - CSS selector of the group's focusable members.
  * @returns Container ref and keydown props to spread on the container host.
  */
 export const useDomArrowGroup = ({
   isSuspended = false,
+  onShiftTabFromContainer,
   orientation,
   selector = DEFAULT_DOM_FOCUSABLE_SELECTOR,
 }: {
   isSuspended?: boolean
+  /** Optional backward exit when Shift+Tab lands on the container itself. */
+  onShiftTabFromContainer?: () => boolean
   orientation: ArrowGroupOrientation
   selector?: string
 }) => {
@@ -71,7 +75,7 @@ export const useDomArrowGroup = ({
       const container = containerRef.current
       const nodes = queryDomNodes(container, selector)
       if (event.key === 'Tab') {
-        handleGroupTab(container, nodes, event, stateRef.current)
+        handleGroupTab(container, nodes, event, stateRef.current, onShiftTabFromContainer)
 
         return
       }
@@ -79,7 +83,7 @@ export const useDomArrowGroup = ({
       if (step === null) return
       handleGroupArrow(container, nodes, event, step, stateRef.current)
     },
-    [isSuspended, orientation, selector],
+    [isSuspended, onShiftTabFromContainer, orientation, selector],
   )
 
   return { containerProps: { onKeyDown: handleKeyDown }, containerRef }

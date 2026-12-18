@@ -2,9 +2,17 @@ import { renderHook } from '@testing-library/react-native'
 import { createKeyEvent } from '../../../lib/testing'
 import { type SliderFocusHandle } from './sliderFocus.types'
 import { handleSliderTitleKeyDown } from './sliderKeyEvent'
+import { type SliderTabExit } from './sliderTabExit.types'
 import { useSliderKeyboardNavigation } from './useSliderKeyboardNavigation.web'
 
 const SLIDE_NODE = { name: 'slide' }
+
+const createTabExit = (overrides: Partial<SliderTabExit> = {}): SliderTabExit => ({
+  exitBackward: jest.fn(() => true),
+  exitForward: jest.fn(() => true),
+  focusPill: jest.fn(() => true),
+  ...overrides,
+})
 
 const createHandle = (
   currentIndex: number,
@@ -22,18 +30,21 @@ const renderNavigation = async ({
   currentIndex = 0,
   handle,
   isSuspended = false,
+  tabExit,
 }: {
   currentIndex?: number
   handle?: SliderFocusHandle
   isSuspended?: boolean
+  tabExit?: SliderTabExit
 } = {}) => {
   const sliderHandle = handle ?? createHandle(currentIndex)
   const focusHandleRef = { current: sliderHandle }
+  const exits = tabExit ?? createTabExit()
   const { result } = await renderHook(() =>
-    useSliderKeyboardNavigation({ focusHandleRef, isSuspended }),
+    useSliderKeyboardNavigation({ focusHandleRef, isSuspended, tabExit: exits }),
   )
 
-  return { handle: sliderHandle, onKeyDown: result.current.onKeyDown }
+  return { handle: sliderHandle, onKeyDown: result.current.onKeyDown, tabExit: exits }
 }
 
 const arrow = (key: string) => createKeyEvent({ key, target: SLIDE_NODE })
@@ -106,31 +117,56 @@ describe('useSliderKeyboardNavigation (web)', () => {
     expect(event.stopPropagation).toHaveBeenCalledTimes(1)
   })
 
-  test('Tab on a card skips to the next section header and consumes the key', async () => {
-    const nextTitle = { focus: jest.fn() }
-    const handle = createHandle(1, { getAdjacentTitle: jest.fn(() => nextTitle) })
-    const { onKeyDown } = await renderNavigation({ handle })
+  test('Tab on a card focuses the mini-player pill and consumes the key', async () => {
+    const tabExit = createTabExit()
+    const { onKeyDown } = await renderNavigation({ tabExit })
     const event = createKeyEvent({ key: 'Tab', target: SLIDE_NODE })
 
     onKeyDown?.(event)
 
-    expect(nextTitle.focus).toHaveBeenCalledTimes(1)
+    expect(tabExit.focusPill).toHaveBeenCalledTimes(1)
+    expect(tabExit.exitForward).not.toHaveBeenCalled()
     expect(event.preventDefault).toHaveBeenCalledTimes(1)
     expect(event.stopPropagation).toHaveBeenCalledTimes(1)
   })
 
-  test('Tab on the last card leaves the wrap to the page cycle', async () => {
-    const handle = createHandle(2, { getAdjacentTitle: jest.fn(() => null), itemCount: 3 })
-    const { onKeyDown } = await renderNavigation({ handle })
+  test('Tab on a card exits the region forward when the pill is absent', async () => {
+    const tabExit = createTabExit({ focusPill: null })
+    const { onKeyDown } = await renderNavigation({ tabExit })
     const event = createKeyEvent({ key: 'Tab', target: SLIDE_NODE })
 
     onKeyDown?.(event)
 
+    expect(tabExit.exitForward).toHaveBeenCalledWith(SLIDE_NODE)
+    expect(event.preventDefault).toHaveBeenCalledTimes(1)
+  })
+
+  test('Tab keeps the natural order when the next tabbable is already outside the region', async () => {
+    const tabExit = createTabExit({ exitForward: jest.fn(() => false), focusPill: null })
+    const { onKeyDown } = await renderNavigation({ tabExit })
+    const event = createKeyEvent({ key: 'Tab', target: SLIDE_NODE })
+
+    onKeyDown?.(event)
+
+    expect(tabExit.exitForward).toHaveBeenCalledWith(SLIDE_NODE)
     expect(event.preventDefault).not.toHaveBeenCalled()
   })
 
-  test('ArrowUp from the first card focuses its section header', async () => {
-    const handle = createHandle(0, { focusTitle: jest.fn(() => true) })
+  test('Shift+Tab on a card exits the region backward and consumes the key', async () => {
+    const tabExit = createTabExit()
+    const { onKeyDown } = await renderNavigation({ tabExit })
+    const event = createKeyEvent({ key: 'Tab', shiftKey: true, target: SLIDE_NODE })
+
+    onKeyDown?.(event)
+
+    expect(tabExit.exitBackward).toHaveBeenCalledTimes(1)
+    expect(tabExit.focusPill).not.toHaveBeenCalled()
+    expect(event.preventDefault).toHaveBeenCalledTimes(1)
+    expect(event.stopPropagation).toHaveBeenCalledTimes(1)
+  })
+
+  test('ArrowUp from any card focuses its own section header', async () => {
+    const handle = createHandle(2, { focusTitle: jest.fn(() => true) })
     const { onKeyDown } = await renderNavigation({ handle })
     const event = arrow('ArrowUp')
 
@@ -140,9 +176,9 @@ describe('useSliderKeyboardNavigation (web)', () => {
     expect(event.preventDefault).toHaveBeenCalledTimes(1)
   })
 
-  test('ArrowDown from the last card focuses the next section header', async () => {
+  test('ArrowDown from any card focuses the next section header', async () => {
     const nextTitle = { focus: jest.fn() }
-    const handle = createHandle(2, { getAdjacentTitle: jest.fn(() => nextTitle), itemCount: 3 })
+    const handle = createHandle(1, { getAdjacentTitle: jest.fn(() => nextTitle) })
     const { onKeyDown } = await renderNavigation({ handle })
     const event = arrow('ArrowDown')
 
@@ -152,7 +188,7 @@ describe('useSliderKeyboardNavigation (web)', () => {
     expect(event.preventDefault).toHaveBeenCalledTimes(1)
   })
 
-  test('clamps ArrowDown on the last card when there is no next section', async () => {
+  test('clamps ArrowDown when there is no next section', async () => {
     const handle = createHandle(2, { getAdjacentTitle: jest.fn(() => null), itemCount: 3 })
     const { onKeyDown } = await renderNavigation({ handle })
     const event = arrow('ArrowDown')
@@ -206,14 +242,16 @@ describe('useSliderKeyboardNavigation (web)', () => {
     expect(event.preventDefault).not.toHaveBeenCalled()
   })
 
-  test('traverses three sliders down: header → card → last card → next header, clamping only at the block end', async () => {
+  test('walks three sliders by arrows: remembered card ↔ own header ↔ next header, clamping at the ends', async () => {
     const SLIDER_COUNT = 3
     const CARD_COUNT = 3
     let focused = ''
     let currentNode: unknown = null
     const focusHandleRef: { current: null | SliderFocusHandle } = { current: null }
     const handles: SliderFocusHandle[] = []
-    const sliders = Array.from({ length: SLIDER_COUNT }, (_unusedSlider, sliderIndex) => {
+    const titles: { focus: () => void }[] = []
+    Array.from({ length: SLIDER_COUNT }).forEach((_unusedSlider, sliderIndex) => {
+      let rememberedIndex = 0
       const title = {
         focus: () => {
           focused = `header:${sliderIndex}`
@@ -221,17 +259,30 @@ describe('useSliderKeyboardNavigation (web)', () => {
           focusHandleRef.current = handles[sliderIndex]
         },
       }
+      titles.push(title)
       const cards = Array.from({ length: CARD_COUNT }, (_unusedCard, cardIndex) => ({
         focus: () => {
           focused = `card:${sliderIndex}:${cardIndex}`
           currentNode = cards[cardIndex]
+          focusHandleRef.current = handles[sliderIndex]
         },
       }))
       const handle: SliderFocusHandle = {
         columnCount: CARD_COUNT,
         findItemIndex: target => cards.findIndex(node => node === target),
+        focusEntry: () => {
+          cards[rememberedIndex]?.focus()
+
+          return true
+        },
         focusItem: globalIndex => {
+          rememberedIndex = globalIndex
           cards[globalIndex]?.focus()
+        },
+        focusPreviousEntry: () => {
+          if (sliderIndex === 0) return false
+
+          return handles[sliderIndex - 1]?.focusEntry?.() === true
         },
         focusTitle: () => {
           title.focus()
@@ -241,14 +292,12 @@ describe('useSliderKeyboardNavigation (web)', () => {
         getAdjacentTitle: (_from, direction) => {
           if (direction !== 'next' || sliderIndex + 1 >= SLIDER_COUNT) return null
 
-          return sliders[sliderIndex + 1].title
+          return titles[sliderIndex + 1]
         },
         itemCount: CARD_COUNT,
         rows: 1,
       }
       handles.push(handle)
-
-      return { cards, handle, title }
     })
     focusHandleRef.current = handles[0]
     const { result } = await renderHook(() =>
@@ -260,11 +309,17 @@ describe('useSliderKeyboardNavigation (web)', () => {
 
       return event
     }
-    const pressTitleDown = (slider: number) =>
-      handleSliderTitleKeyDown(createKeyEvent({ key: 'ArrowDown' }), handles[slider], false, null)
+    const tabExit = createTabExit()
+    const pressTitle = (key: string, slider: number) =>
+      handleSliderTitleKeyDown(
+        createKeyEvent({ key, target: titles[slider] }),
+        handles[slider],
+        false,
+        tabExit,
+      )
 
-    // header 0 → first card → … → last card → header 1
-    expect(pressTitleDown(0)).toBe(true)
+    // header 0 → remembered card → arrow across the row → any card ↓ → header 1
+    expect(pressTitle('ArrowDown', 0)).toBe(true)
     expect(focused).toBe('card:0:0')
     expect(pressOnCard('ArrowRight').preventDefault).toHaveBeenCalledTimes(1)
     expect(focused).toBe('card:0:1')
@@ -273,26 +328,42 @@ describe('useSliderKeyboardNavigation (web)', () => {
     pressOnCard('ArrowDown')
     expect(focused).toBe('header:1')
 
-    // header 1 → card ↑ back to its own header, then down and across again.
-    expect(pressTitleDown(1)).toBe(true)
+    // header ↑ reaches the previous slider remembered card (2), then ↓ returns.
+    expect(pressTitle('ArrowUp', 1)).toBe(true)
+    expect(focused).toBe('card:0:2')
+    pressOnCard('ArrowDown')
+    expect(focused).toBe('header:1')
+
+    // header 1 ↓ enters its own remembered card, ↑ from it returns to its header.
+    expect(pressTitle('ArrowDown', 1)).toBe(true)
     expect(focused).toBe('card:1:0')
     pressOnCard('ArrowUp')
     expect(focused).toBe('header:1')
-    expect(pressTitleDown(1)).toBe(true)
+    expect(pressTitle('ArrowDown', 1)).toBe(true)
     pressOnCard('ArrowRight')
     pressOnCard('ArrowRight')
     expect(focused).toBe('card:1:2')
     pressOnCard('ArrowDown')
     expect(focused).toBe('header:2')
 
-    // The last slider clamps at the block edge instead of leaving the block.
-    expect(pressTitleDown(2)).toBe(true)
+    // The last slider clamps down, while ↑ from any card returns to its header.
+    expect(pressTitle('ArrowDown', 2)).toBe(true)
     pressOnCard('ArrowRight')
     pressOnCard('ArrowRight')
     expect(focused).toBe('card:2:2')
     const clamp = pressOnCard('ArrowDown')
     expect(focused).toBe('card:2:2')
     expect(clamp.preventDefault).toHaveBeenCalledTimes(1)
+    pressOnCard('ArrowUp')
+    expect(focused).toBe('header:2')
+    expect(pressTitle('ArrowUp', 2)).toBe(true)
+    expect(focused).toBe('card:1:2')
+
+    // The first header ↑ clamps instead of leaving the block.
+    const firstClamp = createKeyEvent({ key: 'ArrowUp', target: titles[0] })
+    expect(handleSliderTitleKeyDown(firstClamp, handles[0], false, tabExit)).toBe(true)
+    expect(firstClamp.preventDefault).toHaveBeenCalledTimes(1)
+    expect(focused).toBe('card:1:2')
   })
 
   test('ignores a foreign event that has no key', async () => {

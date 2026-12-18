@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react-native'
 import { Platform } from 'react-native'
-import { type SliderFocusHandleRef } from './sliderFocus.types'
+import { type SliderFocusHandle, type SliderFocusHandleRef } from './sliderFocus.types'
+import { registerSliderHandle } from './sliderHandleRegistry'
 import { useSliderFocusHandle } from './useSliderFocusHandle'
 
 const createGlide = () => jest.fn<boolean, [number]>(() => true)
@@ -161,5 +162,98 @@ describe('useSliderFocusHandle web roving tab stop', () => {
     })
 
     expect(first.focus).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('useSliderFocusHandle web previous-slider entry', () => {
+  let restorePlatform: ReturnType<typeof jest.replaceProperty>
+  const originalDocument = globalThis.document
+
+  const installPreviousSliderDom = () => {
+    const roots: { querySelector: jest.Mock }[] = []
+    const titles = [0, 1].map(index => ({
+      closest: jest.fn((selector: string) =>
+        selector === '[data-testid="slider-root"]' ? roots[index] : null,
+      ),
+      focus: jest.fn(),
+      name: `title-${index}`,
+    }))
+    roots.push(
+      ...[0, 1].map(index => ({
+        querySelector: jest.fn((selector: string) =>
+          selector === '[data-testid="slider-title-button"]' ? titles[index] : null,
+        ),
+      })),
+    )
+    Object.defineProperty(globalThis, 'document', {
+      configurable: true,
+      value: { querySelectorAll: jest.fn(() => roots) },
+      writable: true,
+    })
+
+    return { roots, titles }
+  }
+
+  const createPreviousHandle = (focusEntry: () => boolean): SliderFocusHandle => ({
+    columnCount: 3,
+    findItemIndex: () => null,
+    focusEntry,
+    focusItem: jest.fn(),
+    itemCount: 5,
+    rows: 2,
+  })
+
+  beforeEach(() => {
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+  })
+
+  afterEach(() => {
+    restorePlatform.restore()
+    Object.defineProperty(globalThis, 'document', {
+      configurable: true,
+      value: originalDocument,
+      writable: true,
+    })
+  })
+
+  test('focusPreviousEntry lands the previous slider remembered card', async () => {
+    const dom = installPreviousSliderDom()
+    const previousEntry = jest.fn(() => true)
+    const unregister = registerSliderHandle(dom.roots[0], () => createPreviousHandle(previousEntry))
+    const { focusHandleRef } = await renderFocusHandle()
+    let focused = false
+    await act(async () => {
+      focused = focusHandleRef.current?.focusPreviousEntry?.(dom.titles[1]) ?? false
+    })
+
+    expect(focused).toBe(true)
+    expect(previousEntry).toHaveBeenCalledTimes(1)
+    expect(dom.titles[0].focus).not.toHaveBeenCalled()
+    unregister()
+  })
+
+  test('focusPreviousEntry falls back to the previous header without a focusable card', async () => {
+    const dom = installPreviousSliderDom()
+    const unregister = registerSliderHandle(dom.roots[0], () => createPreviousHandle(() => false))
+    const { focusHandleRef } = await renderFocusHandle()
+    let focused = false
+    await act(async () => {
+      focused = focusHandleRef.current?.focusPreviousEntry?.(dom.titles[1]) ?? false
+    })
+
+    expect(focused).toBe(true)
+    expect(dom.titles[0].focus).toHaveBeenCalledTimes(1)
+    unregister()
+  })
+
+  test('focusPreviousEntry leaves the first slider header clamped', async () => {
+    installPreviousSliderDom()
+    const { focusHandleRef } = await renderFocusHandle()
+    let focused = true
+    await act(async () => {
+      focused = focusHandleRef.current?.focusPreviousEntry?.({}) ?? false
+    })
+
+    expect(focused).toBe(false)
   })
 })

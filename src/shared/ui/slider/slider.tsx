@@ -1,4 +1,4 @@
-import { type ReactElement, useRef } from 'react'
+import { type ReactElement } from 'react'
 import {
   type GestureResponderEvent,
   Platform,
@@ -8,10 +8,8 @@ import {
 } from 'react-native'
 import { useTheme } from '../theme/ThemeContext/useTheme'
 import { FONT_SIZES } from '../theme/themed'
-import { type SliderFocusHandle } from './lib/sliderFocus.types'
 import { useMouseDragScroll } from './lib/useMouseDragScroll'
-import { useSliderKeyboardNavigation } from './lib/useSliderKeyboardNavigation'
-import { useSliderTitleKeyDown } from './lib/useSliderTitleKeyDown'
+import { useSliderKeyboardWiring } from './lib/useSliderKeyboardWiring'
 import { SliderFlatList } from './slider-flat-list'
 import {
   type SliderItemsElement,
@@ -74,15 +72,8 @@ export const Slider = <D extends object>({
   const { currentTheme } = useTheme()
   const sliderStyles = styles(currentTheme)
   const wrapperRef = useMouseDragScroll()
-  const focusHandleRef = useRef<null | SliderFocusHandle>(null)
-  // The list owns the focus engine; the root only routes keys to it, so arrow
-  // keys keep working while any slide (not the list itself) holds focus.
-  const keyboardNavigation = useSliderKeyboardNavigation({
-    focusHandleRef,
-    isSuspended: isKeyboardNavigationSuspended,
-  })
-
-  const handleTitleKeyDown = useSliderTitleKeyDown(focusHandleRef, isKeyboardNavigationSuspended)
+  const { focusHandleRef, handleTitleKeyDown, keyboardNavigation, rootRef } =
+    useSliderKeyboardWiring({ isSuspended: isKeyboardNavigationSuspended })
 
   if (!items?.length) return null
 
@@ -97,7 +88,11 @@ export const Slider = <D extends object>({
   )
 
   return (
-    <View testID='slider-root' style={[sliderStyles.slider, sliderStyles.stackSpacing, style]}>
+    <View
+      ref={rootRef}
+      testID='slider-root'
+      style={[sliderStyles.slider, sliderStyles.stackSpacing, style]}
+    >
       <View style={sliderStyles.titleArea}>
         {renderTitleWrapper === undefined ? titleElement : renderTitleWrapper(titleElement)}
       </View>

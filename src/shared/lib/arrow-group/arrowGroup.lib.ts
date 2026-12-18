@@ -101,6 +101,18 @@ export const stepArrowGroupNodes = (
   if (currentIndex < 0 || currentIndex >= nodes.length) return false
   const nextIndex = Math.min(Math.max(currentIndex + step, 0), nodes.length - 1)
   if (nextIndex !== currentIndex) focusArrowGroupNode(nodes[nextIndex])
+  consumeArrowGroupKeyEvent(event)
+
+  return true
+}
+
+/**
+ * Consumes an arrow-group keyboard event: prevents the default action and
+ * stops propagation so the page neither scrolls nor handles the key twice.
+ * @param event - Arrow-group keyboard event.
+ * @returns Always true (the event was owned).
+ */
+export const consumeArrowGroupKeyEvent = (event: ArrowGroupKeyEvent): true => {
   event.preventDefault()
   event.stopPropagation?.()
 

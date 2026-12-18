@@ -11,6 +11,7 @@ export {
   useHeaderFocusEscapeNode,
   useHeaderFocusEscapeTargets,
 } from './headerFocusEscape'
+export { focusSliderRegionEntry } from './sliderRegionEntry'
 export { type ListFocusGate, type ListFocusStopBindings } from './types'
 export { useDpadListFocusBack, useExitListOnBlur } from './useDpadListFocusBack'
 export { usePageSearchFocusTarget } from './usePageSearchFocusTarget'
