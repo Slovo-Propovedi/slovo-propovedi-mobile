@@ -25,7 +25,10 @@ export const useSliderScroll = (
     onScroll,
     scrollRef: webScrollRef,
   } = useWebSliderScroll(snapOffsets, maxTravelPx, getColumnScrollTarget)
-  const { getItemRef } = useSliderFocusHandle({ ...focus, glideToOffset })
+  const { getItemRef, getItemTabIndex, rememberItemFocus } = useSliderFocusHandle({
+    ...focus,
+    glideToOffset,
+  })
   // Android's native focus engine would scroll the row minimally on every focus
   // move and fight the dead-zone formula, so the row hands its scroll to the
   // slide focus path instead (the list prop below turns the native one off).
@@ -33,8 +36,10 @@ export const useSliderScroll = (
 
   return {
     getItemRef,
+    getItemTabIndex,
     isNativeFocusScrollDisabled: isDpadNavigationPlatform(),
     onFocusColumn: focusScroll.onFocusColumn,
+    onItemFocus: rememberItemFocus,
     onScroll,
     scrollRef: focusScroll.scrollRef,
   }

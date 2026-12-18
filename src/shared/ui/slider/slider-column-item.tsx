@@ -1,0 +1,100 @@
+import { type GestureResponderEvent, Platform, type ViewInstance } from 'react-native'
+import { type SliderItemRefGetter } from './lib/sliderFocus.types'
+import { type SliderDpadEntryFocus } from './lib/useSliderDpadEntryFocus'
+import { SliderItem } from './slider-item/slider-item'
+import {
+  type SliderItemsElement,
+  type SliderItemSize,
+  type SliderItemTransform,
+  type WhereIsSlideTitleLocated,
+} from './slider-item/slider-item.types'
+import {
+  type SliderItemTextAlign,
+  type SliderItemTextBackgroundStyle,
+} from './slider-item-text/slider-item-text.types'
+
+interface SliderColumnItemProps<D extends object> {
+  borderRadius?: boolean
+  cardWidth: number
+  columnStartIndex: number
+  descriptionBackgroundStyle?: SliderItemTextBackgroundStyle
+  dpadEntryRef?: (node: null | ViewInstance) => void
+  entryFocus?: SliderDpadEntryFocus
+  getItemRef?: SliderItemRefGetter
+  getItemTabIndex?: (globalIndex: number) => -1 | 0 | undefined
+  isDescriptionTitleOnSlideLarge?: boolean
+  item: SliderItemsElement<D>
+  itemIndex: number
+  itemsSize: SliderItemSize
+  onItemFocus?: (globalIndex: number) => void
+  onPressItem?: (data: D, event: GestureResponderEvent) => void
+  onSlideFocus?: () => void
+  titleTextAlign?: SliderItemTextAlign
+  transform?: SliderItemTransform
+  whereIsSlideTitleLocated?: WhereIsSlideTitleLocated
+}
+
+const SLIDER_ITEM_ID = 'slider-item'
+
+const getDefaultItemTabIndex = (): -1 | undefined => (Platform.OS === 'web' ? -1 : undefined)
+
+export const SliderColumnItem = <D extends object>({
+  borderRadius,
+  cardWidth,
+  columnStartIndex,
+  descriptionBackgroundStyle,
+  dpadEntryRef,
+  entryFocus,
+  getItemRef,
+  getItemTabIndex,
+  isDescriptionTitleOnSlideLarge,
+  item,
+  itemIndex,
+  itemsSize,
+  onItemFocus,
+  onPressItem,
+  onSlideFocus,
+  titleTextAlign,
+  transform,
+  whereIsSlideTitleLocated,
+}: SliderColumnItemProps<D>) => {
+  const { artwork, artworkIcon, blurhash, data, description, imageHeight, imageWidth, title } = item
+  const globalIndex = columnStartIndex + itemIndex
+
+  return (
+    <SliderItem
+      title={title}
+      size={itemsSize}
+      artwork={artwork}
+      blurhash={blurhash}
+      transform={transform}
+      cardWidth={cardWidth}
+      imageWidth={imageWidth}
+      testID={SLIDER_ITEM_ID}
+      imageHeight={imageHeight}
+      artworkIcon={artworkIcon}
+      description={description}
+      borderRadius={borderRadius}
+      dpadEntryRef={dpadEntryRef}
+      onSlideFocus={onSlideFocus}
+      titleTextAlign={titleTextAlign}
+      onPress={event => onPressItem?.(data, event)}
+      whereIsSlideTitleLocated={whereIsSlideTitleLocated}
+      descriptionBackgroundStyle={descriptionBackgroundStyle}
+      isDescriptionTitleOnSlideLarge={isDescriptionTitleOnSlideLarge}
+      itemRef={getItemRef?.(globalIndex) ?? entryFocus?.getEntryRef(globalIndex)}
+      onItemFocus={onItemFocus === undefined ? undefined : () => onItemFocus(globalIndex)}
+      tabIndex={
+        getItemTabIndex === undefined ? getDefaultItemTabIndex() : getItemTabIndex(globalIndex)
+      }
+      focusGate={
+        entryFocus === undefined
+          ? undefined
+          : {
+              onBlur: entryFocus.handleBlur,
+              onFocus: acceptFocus => entryFocus.handleFocus(globalIndex, acceptFocus),
+            }
+      }
+    />
+  )
+}

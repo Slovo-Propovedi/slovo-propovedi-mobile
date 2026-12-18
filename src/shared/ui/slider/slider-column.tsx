@@ -1,10 +1,10 @@
 import { useMemo } from 'react'
-import { type GestureResponderEvent, Platform, StyleSheet, View } from 'react-native'
+import { type GestureResponderEvent, StyleSheet, View } from 'react-native'
 import { INDENTS } from '../theme/themed'
 import { type SliderItemRefGetter } from './lib/sliderFocus.types'
 import { type SliderDpadEntryFocus } from './lib/useSliderDpadEntryFocus'
+import { SliderColumnItem } from './slider-column-item'
 import { useSliderDpadGate } from './slider-dpad-gate-context'
-import { SliderItem } from './slider-item/slider-item'
 import {
   type SliderItemsElement,
   type SliderItemSize,
@@ -29,19 +29,19 @@ interface SliderColumnProps<D extends object> {
   entryFocus?: SliderDpadEntryFocus
   /** Web focus roving: per-slide host-element registration. */
   getItemRef?: SliderItemRefGetter
+  /** Web focus roving: roving tab stop (0 on the remembered card, -1 elsewhere). */
+  getItemTabIndex?: (globalIndex: number) => -1 | 0 | undefined
   isDescriptionTitleOnSlideLarge?: boolean
   itemsSize: SliderItemSize
   /** Android D-pad: scroll the column into the dead zone on focus. */
   onFocusColumn?: (columnIndex: number) => void
+  /** Web focus roving: records the focused card as the slider's tab stop. */
+  onItemFocus?: (globalIndex: number) => void
   onPressItem?: (data: D, event: GestureResponderEvent) => void
   titleTextAlign?: SliderItemTextAlign
   transform?: SliderItemTransform
   whereIsSlideTitleLocated?: WhereIsSlideTitleLocated
 }
-
-const SLIDER_ITEM_ID = 'slider-item'
-
-const getItemTabIndex = (): -1 | undefined => (Platform.OS === 'web' ? -1 : undefined)
 
 export const SliderColumn = <D extends object>({
   borderRadius,
@@ -53,9 +53,11 @@ export const SliderColumn = <D extends object>({
   descriptionBackgroundStyle,
   entryFocus,
   getItemRef,
+  getItemTabIndex,
   isDescriptionTitleOnSlideLarge,
   itemsSize,
   onFocusColumn,
+  onItemFocus,
   onPressItem,
   titleTextAlign,
   transform,
@@ -70,53 +72,33 @@ export const SliderColumn = <D extends object>({
   return (
     <View style={{ width: cellWidth }}>
       <View style={styles.column}>
-        {column.map(
-          (
-            { artwork, artworkIcon, blurhash, data, description, imageHeight, imageWidth, title },
-            itemIndex,
-          ) => (
-            <SliderItem
-              title={title}
-              key={itemIndex}
-              size={itemsSize}
-              artwork={artwork}
-              blurhash={blurhash}
-              transform={transform}
-              cardWidth={cardWidth}
-              imageWidth={imageWidth}
-              testID={SLIDER_ITEM_ID}
-              imageHeight={imageHeight}
-              artworkIcon={artworkIcon}
-              description={description}
-              borderRadius={borderRadius}
-              onSlideFocus={onSlideFocus}
-              tabIndex={getItemTabIndex()}
-              titleTextAlign={titleTextAlign}
-              onPress={event => onPressItem?.(data, event)}
-              whereIsSlideTitleLocated={whereIsSlideTitleLocated}
-              descriptionBackgroundStyle={descriptionBackgroundStyle}
-              isDescriptionTitleOnSlideLarge={isDescriptionTitleOnSlideLarge}
-              itemRef={
-                getItemRef?.(columnStartIndex + itemIndex) ??
-                entryFocus?.getEntryRef(columnStartIndex + itemIndex)
-              }
-              dpadEntryRef={
-                dpadGate !== null && columnStartIndex + itemIndex === 0
-                  ? dpadGate.registerEntryNode
-                  : undefined
-              }
-              focusGate={
-                entryFocus === undefined
-                  ? undefined
-                  : {
-                      onBlur: entryFocus.handleBlur,
-                      onFocus: acceptFocus =>
-                        entryFocus.handleFocus(columnStartIndex + itemIndex, acceptFocus),
-                    }
-              }
-            />
-          ),
-        )}
+        {column.map((item, itemIndex) => (
+          <SliderColumnItem
+            item={item}
+            key={itemIndex}
+            cardWidth={cardWidth}
+            itemIndex={itemIndex}
+            itemsSize={itemsSize}
+            transform={transform}
+            entryFocus={entryFocus}
+            getItemRef={getItemRef}
+            onItemFocus={onItemFocus}
+            onPressItem={onPressItem}
+            borderRadius={borderRadius}
+            onSlideFocus={onSlideFocus}
+            titleTextAlign={titleTextAlign}
+            getItemTabIndex={getItemTabIndex}
+            columnStartIndex={columnStartIndex}
+            whereIsSlideTitleLocated={whereIsSlideTitleLocated}
+            descriptionBackgroundStyle={descriptionBackgroundStyle}
+            isDescriptionTitleOnSlideLarge={isDescriptionTitleOnSlideLarge}
+            dpadEntryRef={
+              dpadGate !== null && columnStartIndex + itemIndex === 0
+                ? dpadGate.registerEntryNode
+                : undefined
+            }
+          />
+        ))}
       </View>
     </View>
   )

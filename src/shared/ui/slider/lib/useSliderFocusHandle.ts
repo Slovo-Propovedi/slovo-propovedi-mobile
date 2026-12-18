@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Platform } from 'react-native'
 import { findSliderTitleNode } from './sliderAdjacentTitle'
 import {
   type SliderFocusHandle,
@@ -29,9 +30,15 @@ export const useSliderFocusHandle = ({
   glideToOffset,
   itemCount,
   rows,
-}: SliderFocusHandleOptions): { getItemRef: SliderItemRefGetter } => {
+}: SliderFocusHandleOptions): {
+  getItemRef: SliderItemRefGetter
+  getItemTabIndex: (globalIndex: number) => -1 | 0 | undefined
+  rememberItemFocus: (globalIndex: number) => void
+} => {
   const nodesRef = useRef(new Map<number, unknown>())
   const itemRefsRef = useRef(new Map<number, SliderItemRef>())
+  const rovingIndexRef = useRef(0)
+  const [rovingIndex, setRovingIndex] = useState(0)
 
   const getItemRef = useCallback<SliderItemRefGetter>(globalIndex => {
     const existing = itemRefsRef.current.get(globalIndex)
@@ -46,6 +53,30 @@ export const useSliderFocusHandle = ({
     return register
   }, [])
 
+  const rememberItemFocus = useCallback(
+    (globalIndex: number) => {
+      if (Platform.OS !== 'web') return
+      if (globalIndex < 0 || globalIndex >= itemCount) return
+      rovingIndexRef.current = globalIndex
+      setRovingIndex(current => (current === globalIndex ? current : globalIndex))
+    },
+    [itemCount],
+  )
+
+  const focusEntry = useCallback(() => {
+    const remembered = rovingIndexRef.current
+    const preferred = remembered >= 0 && remembered < itemCount ? remembered : 0
+    const preferredNode = nodesRef.current.get(preferred)
+    const targetIndex = preferredNode === undefined ? 0 : preferred
+    const node = preferredNode ?? nodesRef.current.get(0)
+    if (node === undefined) return false
+    focusNode(node)
+    rememberItemFocus(targetIndex)
+    glideToOffset(Math.floor(targetIndex / rows))
+
+    return true
+  }, [glideToOffset, itemCount, rememberItemFocus, rows])
+
   const handle = useMemo<SliderFocusHandle>(
     () => ({
       columnCount,
@@ -54,10 +85,12 @@ export const useSliderFocusHandle = ({
 
         return null
       },
+      focusEntry,
       focusItem: globalIndex => {
         // Focus first: the browser reveals the element, then the glide corrects
         // the offset to the column's snap point through the shared scroll path.
         focusNode(nodesRef.current.get(globalIndex))
+        rememberItemFocus(globalIndex)
         glideToOffset(Math.floor(globalIndex / rows))
       },
       focusTitle: from => {
@@ -71,7 +104,7 @@ export const useSliderFocusHandle = ({
       itemCount,
       rows,
     }),
-    [columnCount, glideToOffset, itemCount, rows],
+    [columnCount, focusEntry, glideToOffset, itemCount, rememberItemFocus, rows],
   )
 
   useEffect(() => {
@@ -82,5 +115,14 @@ export const useSliderFocusHandle = ({
     }
   }, [focusHandleRef, handle])
 
-  return { getItemRef }
+  const getItemTabIndex = useCallback(
+    (globalIndex: number): -1 | 0 | undefined => {
+      if (Platform.OS !== 'web') return undefined
+
+      return globalIndex === rovingIndex ? 0 : -1
+    },
+    [rovingIndex],
+  )
+
+  return { getItemRef, getItemTabIndex, rememberItemFocus }
 }

@@ -67,6 +67,30 @@ describe('<SliderColumn/> web tab order', () => {
     expect(receivedTabIndexes()).toEqual([-1, -1])
   })
 
+  test('threads the roving tab stop getter and the focus recorder when given', async () => {
+    jest.replaceProperty(Platform, 'OS', 'web')
+    const getItemTabIndex = (index: number) => (index === 3 ? (0 as const) : (-1 as const))
+    const onItemFocus = jest.fn()
+
+    await renderWithProviders(
+      <SliderColumn
+        column={column}
+        cardWidth={100}
+        cellWidth={100}
+        columnIndex={2}
+        columnStartIndex={2}
+        onItemFocus={onItemFocus}
+        itemsSize={SliderItemSize.Small}
+        getItemTabIndex={getItemTabIndex}
+      />,
+    )
+
+    expect(receivedTabIndexes()).toEqual([-1, 0])
+    const focusCallbacks = mockSliderItem.mock.calls.map(([props]) => props.onItemFocus)
+    focusCallbacks[1]?.()
+    expect(onItemFocus).toHaveBeenCalledWith(3)
+  })
+
   test('leaves the native tab semantics untouched', async () => {
     await renderColumn(0)
 

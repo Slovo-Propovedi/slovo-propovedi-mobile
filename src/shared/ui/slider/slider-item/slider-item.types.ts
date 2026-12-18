@@ -55,6 +55,7 @@ export interface SliderItemProps {
   isDescriptionTitleOnSlideLarge?: boolean
   /** Web focus roving: the slider list registers this slide's host element. */
   itemRef?: (instance: unknown) => void
+  onItemFocus?: () => void
   onLongPress?: (event: GestureResponderEvent) => void
   onPress?: (event: GestureResponderEvent) => void
   /** Android D-pad: scrolls the slide's column into the focus dead zone. */

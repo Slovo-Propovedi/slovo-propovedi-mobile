@@ -10,6 +10,8 @@ export type SliderFocusDirection = 'down' | 'left' | 'right' | 'up'
 export interface SliderFocusHandle {
   columnCount: number
   findItemIndex: (target: unknown) => null | number
+  /** Focuses the slider's remembered entry card (last focused, else first). */
+  focusEntry?: () => boolean
   focusItem: (globalIndex: number) => void
   /** Focuses this slider's own section header (web Up from the first card). */
   focusTitle?: (from: unknown) => boolean

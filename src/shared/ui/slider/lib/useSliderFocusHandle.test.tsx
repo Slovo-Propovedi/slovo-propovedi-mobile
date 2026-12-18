@@ -1,4 +1,5 @@
-import { renderHook } from '@testing-library/react-native'
+import { act, renderHook } from '@testing-library/react-native'
+import { Platform } from 'react-native'
 import { type SliderFocusHandleRef } from './sliderFocus.types'
 import { useSliderFocusHandle } from './useSliderFocusHandle'
 
@@ -16,7 +17,13 @@ const renderFocusHandle = async (glideToOffset = createGlide()) => {
     }),
   )
 
-  return { focusHandleRef, getItemRef: result.current.getItemRef, glideToOffset }
+  return {
+    focusHandleRef,
+    getItemRef: result.current.getItemRef,
+    getItemTabIndex: (index: number) => result.current.getItemTabIndex(index),
+    glideToOffset,
+    rememberItemFocus: result.current.rememberItemFocus,
+  }
 }
 
 describe('useSliderFocusHandle', () => {
@@ -68,5 +75,91 @@ describe('useSliderFocusHandle', () => {
 
     expect(() => focusHandleRef.current?.focusItem(4)).not.toThrow()
     expect(glideToOffset).toHaveBeenCalledWith(2)
+  })
+})
+
+describe('useSliderFocusHandle web roving tab stop', () => {
+  let restorePlatform: ReturnType<typeof jest.replaceProperty>
+
+  beforeEach(() => {
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+  })
+
+  afterEach(() => {
+    restorePlatform.restore()
+  })
+
+  test('leaves the native tab semantics untouched off web', async () => {
+    restorePlatform.restore()
+    const { getItemTabIndex } = await renderFocusHandle()
+
+    expect(getItemTabIndex(0)).toBeUndefined()
+  })
+
+  test('keeps exactly one roving tab stop: the first card until memory moves it', async () => {
+    const { getItemRef, getItemTabIndex, rememberItemFocus } = await renderFocusHandle()
+    getItemRef(0)({ focus: jest.fn() })
+    getItemRef(2)({ focus: jest.fn() })
+
+    expect(getItemTabIndex(0)).toBe(0)
+    expect(getItemTabIndex(2)).toBe(-1)
+
+    await act(async () => {
+      rememberItemFocus(2)
+    })
+
+    expect(getItemTabIndex(2)).toBe(0)
+    expect(getItemTabIndex(0)).toBe(-1)
+  })
+
+  test('focusItem updates the remembered card', async () => {
+    const { focusHandleRef, getItemRef, getItemTabIndex } = await renderFocusHandle()
+    const node = { focus: jest.fn() }
+    getItemRef(3)(node)
+
+    await act(async () => {
+      focusHandleRef.current?.focusItem(3)
+    })
+
+    expect(node.focus).toHaveBeenCalledTimes(1)
+    expect(getItemTabIndex(3)).toBe(0)
+  })
+
+  test('focusEntry lands the remembered card (Tab-away then Tab-back keeps the ordinal)', async () => {
+    const { focusHandleRef, getItemRef, glideToOffset, rememberItemFocus } =
+      await renderFocusHandle()
+    const first = { focus: jest.fn() }
+    const third = { focus: jest.fn() }
+    getItemRef(0)(first)
+    getItemRef(3)(third)
+    await act(async () => {
+      rememberItemFocus(3)
+    })
+
+    let focused = false
+    await act(async () => {
+      focused = focusHandleRef.current?.focusEntry?.() ?? false
+    })
+
+    expect(focused).toBe(true)
+    expect(third.focus).toHaveBeenCalledTimes(1)
+    expect(first.focus).not.toHaveBeenCalled()
+    // rows = 2: global index 3 lives in column 1.
+    expect(glideToOffset).toHaveBeenLastCalledWith(1)
+  })
+
+  test('focusEntry falls back to the first card when the remembered one is virtualized out', async () => {
+    const { focusHandleRef, getItemRef, rememberItemFocus } = await renderFocusHandle()
+    const first = { focus: jest.fn() }
+    getItemRef(0)(first)
+    await act(async () => {
+      rememberItemFocus(4)
+    })
+
+    await act(async () => {
+      focusHandleRef.current?.focusEntry?.()
+    })
+
+    expect(first.focus).toHaveBeenCalledTimes(1)
   })
 })

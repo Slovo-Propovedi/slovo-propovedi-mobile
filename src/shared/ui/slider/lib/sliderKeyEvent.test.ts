@@ -6,6 +6,7 @@ const createHandle = () =>
   ({
     columnCount: 2,
     findItemIndex: () => null,
+    focusEntry: jest.fn(() => true),
     focusItem: jest.fn(),
     itemCount: 2,
     rows: 1,
@@ -20,6 +21,26 @@ describe('handleSliderTitleKeyDown', () => {
     expect(handle.focusItem).toHaveBeenCalledWith(0)
     expect(event.preventDefault).toHaveBeenCalledTimes(1)
     expect(event.stopPropagation).toHaveBeenCalledTimes(1)
+  })
+
+  test('Tab on the section header enters its remembered card', () => {
+    const handle = createHandle()
+    const event = createKeyEvent({ key: 'Tab' })
+
+    expect(handleSliderTitleKeyDown(event, handle, false)).toBe(true)
+    expect(handle.focusEntry).toHaveBeenCalledTimes(1)
+    expect(handle.focusItem).not.toHaveBeenCalled()
+    expect(event.preventDefault).toHaveBeenCalledTimes(1)
+    expect(event.stopPropagation).toHaveBeenCalledTimes(1)
+  })
+
+  test('Shift+Tab on the section header is left to the natural order', () => {
+    const handle = createHandle()
+    const event = createKeyEvent({ key: 'Tab', shiftKey: true })
+
+    expect(handleSliderTitleKeyDown(event, handle, false)).toBe(false)
+    expect(handle.focusEntry).not.toHaveBeenCalled()
+    expect(event.preventDefault).not.toHaveBeenCalled()
   })
 
   test('ignores other keys and a suspended slider', () => {

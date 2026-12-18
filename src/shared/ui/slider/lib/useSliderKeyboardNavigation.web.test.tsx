@@ -105,6 +105,29 @@ describe('useSliderKeyboardNavigation (web)', () => {
     expect(event.stopPropagation).toHaveBeenCalledTimes(1)
   })
 
+  test('Tab on a card skips to the next section header and consumes the key', async () => {
+    const nextTitle = { focus: jest.fn() }
+    const handle = createHandle(1, { getAdjacentTitle: jest.fn(() => nextTitle) })
+    const { onKeyDown } = await renderNavigation({ handle })
+    const event = createKeyEvent({ key: 'Tab', target: SLIDE_NODE })
+
+    onKeyDown?.(event)
+
+    expect(nextTitle.focus).toHaveBeenCalledTimes(1)
+    expect(event.preventDefault).toHaveBeenCalledTimes(1)
+    expect(event.stopPropagation).toHaveBeenCalledTimes(1)
+  })
+
+  test('Tab on the last card leaves the wrap to the page cycle', async () => {
+    const handle = createHandle(2, { getAdjacentTitle: jest.fn(() => null), itemCount: 3 })
+    const { onKeyDown } = await renderNavigation({ handle })
+    const event = createKeyEvent({ key: 'Tab', target: SLIDE_NODE })
+
+    onKeyDown?.(event)
+
+    expect(event.preventDefault).not.toHaveBeenCalled()
+  })
+
   test('ArrowUp from the first card focuses its section header', async () => {
     const handle = createHandle(0, { focusTitle: jest.fn(() => true) })
     const { onKeyDown } = await renderNavigation({ handle })

@@ -3,6 +3,7 @@ import { type SliderFocusHandle } from './sliderFocus.types'
 interface SliderKeyEventLike {
   key: string
   preventDefault: () => void
+  shiftKey?: boolean
   stopPropagation?: () => void
   target?: unknown
 }
@@ -22,8 +23,9 @@ export const consumeSliderKeyEvent = (event: SliderKeyEventLike): void => {
 }
 
 /**
- * Web header ArrowDown: enters this slider at its first card. Other keys and
- * a suspended slider stay untouched.
+ * Web header keys: ArrowDown enters this slider at its first card, Tab enters
+ * its remembered card (last focused, else first). Shift+Tab and other keys stay
+ * with the natural DOM order and the page cycle.
  * @param event - Header keydown candidate.
  * @param handle - Published slider focus handle (null before list mounts).
  * @param isSuspended - Expanded player owns the arrows.
@@ -35,10 +37,20 @@ export const handleSliderTitleKeyDown = (
   isSuspended: boolean,
 ): boolean => {
   if (isSuspended) return false
-  if (!isSliderKeyEvent(event) || event.key !== 'ArrowDown') return false
+  if (!isSliderKeyEvent(event)) return false
   if (!handle || handle.itemCount === 0) return false
-  handle.focusItem(0)
-  consumeSliderKeyEvent(event)
+  if (event.key === 'ArrowDown') {
+    handle.focusItem(0)
+    consumeSliderKeyEvent(event)
 
-  return true
+    return true
+  }
+  if (event.key === 'Tab' && event.shiftKey !== true) {
+    if (handle.focusEntry?.() !== true) return false
+    consumeSliderKeyEvent(event)
+
+    return true
+  }
+
+  return false
 }

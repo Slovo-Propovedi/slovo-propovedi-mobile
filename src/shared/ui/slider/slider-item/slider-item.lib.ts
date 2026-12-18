@@ -76,3 +76,24 @@ export const getDescriptionOnCardNumberOfLines = (
 export const getTitleAreaStyleName = (
   isTitleBottom: boolean,
 ): 'titleBottomArea' | 'titleOnCardArea' => (isTitleBottom ? 'titleBottomArea' : 'titleOnCardArea')
+
+// Title placement flags of a slide card from its placement variant.
+export const getSliderItemTitleFlags = ({
+  description,
+  hasArtworkIcon,
+  hasTitle,
+  isDescriptionTitleOnSlideLarge,
+  whereIsSlideTitleLocated,
+}: {
+  description?: string
+  hasArtworkIcon: boolean
+  hasTitle: boolean
+  isDescriptionTitleOnSlideLarge?: boolean
+  whereIsSlideTitleLocated: WhereIsSlideTitleLocated
+}) => ({
+  cardDescription:
+    isDescriptionTitleOnSlideLarge && !hasArtworkIcon ? description?.trim() : undefined,
+  isTitleOnCard: whereIsSlideTitleLocated === WhereIsSlideTitleLocated.On && hasTitle,
+  isTitleOnCardBottom: whereIsSlideTitleLocated === WhereIsSlideTitleLocated.Both && hasTitle,
+  isTitleUnderCard: whereIsSlideTitleLocated === WhereIsSlideTitleLocated.Under && hasTitle,
+})

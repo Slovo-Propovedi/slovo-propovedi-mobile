@@ -51,9 +51,20 @@ export const useSliderKeyboardNavigation = ({
   const onKeyDown = useCallback(
     (event: unknown) => {
       if (isSuspended || !isSliderKeyEvent(event)) return
-      const direction = KEY_DIRECTIONS[event.key]
       const handle = focusHandleRef.current
-      if (direction === undefined || !handle) return
+      if (!handle) return
+      if (event.key === 'Tab' && event.shiftKey !== true) {
+        const currentIndex = handle.findItemIndex(event.target)
+        if (currentIndex === null) return
+        const nextTitle = handle.getAdjacentTitle?.(event.target, 'next')
+        if (nextTitle === null || nextTitle === undefined) return
+        if (!focusNode(nextTitle)) return
+        consumeSliderKeyEvent(event)
+
+        return
+      }
+      const direction = KEY_DIRECTIONS[event.key]
+      if (direction === undefined) return
       const currentIndex = handle.findItemIndex(event.target)
       if (currentIndex === null) return
       const targetIndex = getSliderFocusTarget({
