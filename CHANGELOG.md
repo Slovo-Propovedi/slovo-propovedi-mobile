@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- On Android TV, the «Слушать» screen now has an «Обновить» button in the top-right actions that runs the same reload as pull-to-refresh; pressing Down from it lands on the sections list
+
 ### Fixed
 
 - On web, keyboard focus rings now appear on the first Tab after clicking into a text input — previously the input swallowed the modality keydown, so the ring only showed up on the second Tab

@@ -16,7 +16,9 @@ jest.mock('./AdminShieldButton', () => ({ AdminShieldButton: () => null }))
 
 describe('<ListenTopRow>', () => {
   test('renders the large screen title', async () => {
-    await renderWithProviders(<ListenTopRow showAdminButton={false} />)
+    await renderWithProviders(
+      <ListenTopRow refreshing={false} onRefresh={jest.fn()} showAdminButton={false} />,
+    )
 
     expect(screen.getByRole('header', { name: 'Слушать' })).toBeTruthy()
   })

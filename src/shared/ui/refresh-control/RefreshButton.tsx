@@ -6,6 +6,7 @@ import { IconButton } from '../icon-button/IconButton'
 import { useIsWideLayout } from '../layout/lib/useIsWideLayout'
 import { useTheme } from '../theme/ThemeContext/useTheme'
 import { MIN_TOUCH_TARGET } from '../theme/themed'
+import { type RefreshButtonProps } from './refresh-button.types'
 import { RefreshContext } from './refreshContext'
 
 const ICON_SIZE = 24
@@ -14,8 +15,9 @@ const ICON_SIZE = 24
  * Header refresh button for desktop web: a mouse cannot pull to refresh, so the
  * screen's `PullToRefresh` reload is offered as a button. Renders nothing on
  * touch devices (phones, tablets) and outside a `PullToRefresh`.
+ * @param _props - Cross-platform props (unused on web; reload comes from `RefreshContext`).
  */
-export const RefreshButton = () => {
+export const RefreshButton = (_props: RefreshButtonProps) => {
   const context = useContext(RefreshContext)
   const hasFinePointer = useHasFinePointer()
   const isWide = useIsWideLayout()

@@ -62,6 +62,11 @@ export const ListenScreen = () => {
   }, [authStatus, restore])
 
   const canOpenAdminPanel = authStatus === 'authenticated' && canAccessAdmin(authUser)
+  const topActions = {
+    onRefresh: refresh,
+    refreshing: isRefreshing,
+    showAdminButton: canOpenAdminPanel,
+  }
 
   return (
     <InsetSyncView edges={INSET_SYNC_TOP_LEFT_RIGHT_EDGES}>
@@ -75,7 +80,7 @@ export const ListenScreen = () => {
             {/* Top-right actions lead the DOM order: the natural Tab cycle
                 runs cluster → page top → content → tabbar → pill → wrap. */}
             <WideTopActions>
-              <ListenTopActions showAdminButton={canOpenAdminPanel} />
+              <ListenTopActions {...topActions} />
             </WideTopActions>
             <Animated.ScrollView
               onScroll={onScroll}
@@ -94,7 +99,7 @@ export const ListenScreen = () => {
                 topChromeScrollInset,
               )}
             >
-              {!isWide && <ListenTopRow showAdminButton={canOpenAdminPanel} />}
+              {!isWide && <ListenTopRow {...topActions} />}
               <ListFocusContainer bindings={sectionsDpad.bindings}>
                 <SliderDpadGateContext.Provider
                   value={{ chain: sectionsDpad.chain, isEntered: sectionsDpad.isEntered }}
