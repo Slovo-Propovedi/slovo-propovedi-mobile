@@ -1,19 +1,24 @@
-import { useCallback, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { type ViewInstance } from 'react-native'
 import {
   type ArrowGroupOrientation,
   getArrowStep,
   isArrowGroupKeyEvent,
   isModifiedArrowKey,
-  matchesArrowGroupNode,
-  stepArrowGroupNodes,
 } from './arrowGroup.lib'
+import { armDomArrowGroupTabStops, handleGroupArrow, handleGroupTab } from './domArrowGroup.lib'
 import { DEFAULT_DOM_FOCUSABLE_SELECTOR, queryDomNodes } from './domQuery'
 
 /**
  * Container-level arrow roving driven by a DOM query (browser menus, tab
  * bars, the mini-player pill): arrows move real focus between the container's
  * focusable members, clamping at both ends; Tab stays with the browser.
+ *
+ * The container itself is the group's single tab stop: every member is armed
+ * as `tabIndex=-1` immediately on mount (and after any subtree change), so a
+ * native Tab lands the container once and the arrows take over inside. When
+ * the container itself holds focus, an arrow key moves focus into the first
+ * member; Shift+Tab from a member returns to the container.
  * @param options - Group configuration.
  * @param options.isSuspended - Another surface owns the arrows right now.
  * @param options.orientation - Axis whose arrows navigate the group.
@@ -31,18 +36,43 @@ export const useDomArrowGroup = ({
 }) => {
   const containerRef = useRef<null | ViewInstance>(null)
 
+  const armTabStops = useCallback(() => {
+    armDomArrowGroupTabStops(containerRef.current, queryDomNodes(containerRef.current, selector))
+  }, [selector])
+
+  // Runs after every render and re-arms on DOM mutations: a native Tab must land
+  // only the container even before the first arrow key was ever pressed.
+  useEffect(() => {
+    armTabStops()
+    const container = containerRef.current
+    if (typeof MutationObserver !== 'function' || typeof Node === 'undefined') return
+    if (!(container instanceof Node)) return
+    const observer = new MutationObserver(armTabStops)
+    observer.observe(container, {
+      attributeFilter: ['tabindex'],
+      attributes: true,
+      childList: true,
+      subtree: true,
+    })
+
+    return () => observer.disconnect()
+  })
+
   const handleKeyDown = useCallback(
     (event: unknown) => {
       if (isSuspended) return
       if (!isArrowGroupKeyEvent(event)) return
       if (isModifiedArrowKey(event)) return
+      const container = containerRef.current
+      const nodes = queryDomNodes(container, selector)
+      if (event.key === 'Tab') {
+        handleGroupTab(container, nodes, event)
+
+        return
+      }
       const step = getArrowStep(event.key, orientation)
       if (step === null) return
-      const nodes = queryDomNodes(containerRef.current, selector)
-      if (nodes.length === 0) return
-      const currentIndex = nodes.findIndex(node => matchesArrowGroupNode(node, event.target))
-      if (currentIndex < 0) return
-      stepArrowGroupNodes(nodes, currentIndex, step, event)
+      handleGroupArrow(container, nodes, event, step)
     },
     [isSuspended, orientation, selector],
   )

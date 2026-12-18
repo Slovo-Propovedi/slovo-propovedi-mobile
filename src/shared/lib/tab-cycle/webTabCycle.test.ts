@@ -199,6 +199,78 @@ describe('web natural Tab cycle', () => {
     expect(env.getActive()?.id).toBe('mini-play')
   })
 
+  test('listen cold start walks the full forward and reverse cycle through the pill island', () => {
+    const env = setupCycle([
+      {
+        attrs: { 'data-testid': 'listen-screen' },
+        children: [
+          {
+            attrs: { 'data-testid': 'wide-top-actions' },
+            children: [
+              button('refresh', { 'aria-label': 'Обновить' }),
+              button('tour', { 'aria-label': 'Онбординг и помощь' }),
+            ],
+            id: 'top-actions',
+          },
+          button('section-1'),
+          button('card-1'),
+          button('section-2'),
+          button('card-2'),
+        ],
+        id: 'listen-screen',
+      },
+      {
+        attrs: {},
+        children: [
+          tab('tab-listen', true),
+          tab('tab-read', false),
+          { attrs: { role: 'tab', tabindex: '0' }, id: 'tab-search-pill' },
+        ],
+        id: 'tabbar',
+      },
+      {
+        attrs: { role: 'link', tabindex: '0' },
+        children: [
+          { attrs: { role: 'button', tabindex: '-1' }, id: 'pill-button-1' },
+          { attrs: { role: 'button', tabindex: '-1' }, id: 'pill-button-2' },
+        ],
+        id: 'mini-pill',
+      },
+    ])
+
+    const forward = env.walk('refresh', 10)
+    expect(forward.sequence).toEqual([
+      'refresh',
+      'tour',
+      'section-1',
+      'card-1',
+      'section-2',
+      'card-2',
+      'tab-listen',
+      'tab-search-pill',
+      'mini-pill',
+      'tour',
+      'refresh',
+    ])
+
+    const reverse = env.walk('refresh', 12, true)
+    expect(reverse.sequence).toEqual([
+      'refresh',
+      'tour',
+      'mini-pill',
+      'tab-search-pill',
+      'tab-listen',
+      'card-2',
+      'section-2',
+      'card-1',
+      'section-1',
+      'tour',
+      'refresh',
+      'tour',
+      'mini-pill',
+    ])
+  })
+
   test('Tab inside an open menu is left to the browser (no cycle interception)', () => {
     const env = setupCycle([
       button('page-item'),

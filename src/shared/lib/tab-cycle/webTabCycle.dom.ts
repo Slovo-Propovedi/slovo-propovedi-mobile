@@ -1,5 +1,6 @@
 const TABBABLE_SELECTOR = [
   '[role="button"]:not([aria-disabled="true"])',
+  '[role="link"]:not([aria-disabled="true"])',
   '[role="tab"]:not([aria-disabled="true"])',
   '[role="menuitem"]:not([aria-disabled="true"])',
   'button:not([disabled])',

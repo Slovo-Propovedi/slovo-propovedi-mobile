@@ -63,6 +63,11 @@ export const ListenScreen = () => {
           style={[styles.container, { backgroundColor: currentTheme.background }]}
         >
           <PullToRefresh onRefresh={refresh} refreshing={isRefreshing}>
+            {/* Top-right actions lead the DOM order: the natural Tab cycle
+                runs cluster → page top → content → tabbar → pill → wrap. */}
+            <WideTopActions>
+              <ListenTopActions showAdminButton={canOpenAdminPanel} />
+            </WideTopActions>
             <Animated.ScrollView
               onScroll={onScroll}
               ref={tourScrollableRef}
@@ -100,9 +105,6 @@ export const ListenScreen = () => {
               </ListFocusContainer>
               <Animated.View style={bottomChromeSpaceStyle} testID={BOTTOM_CHROME_SPACE_TEST_ID} />
             </Animated.ScrollView>
-            <WideTopActions>
-              <ListenTopActions showAdminButton={canOpenAdminPanel} />
-            </WideTopActions>
           </PullToRefresh>
         </View>
       </BlurBackdrop>

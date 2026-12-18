@@ -9,6 +9,7 @@ import {
   readAppRoot,
 } from './webTabCycle.dom'
 import { findTopRightTabCycleTarget } from './webTabCycle.targets'
+import { type CycleState, wrappedDestination } from './webTabCycle.wrap'
 
 interface CycleKeyEvent {
   altKey?: boolean
@@ -21,11 +22,6 @@ interface CycleKeyEvent {
   target?: unknown
 }
 
-interface CycleState {
-  wrappedDirection: 'backward' | 'forward' | null
-  wrappedTarget: unknown
-}
-
 const isCycleKeyEvent = (event: unknown): event is CycleKeyEvent =>
   isRecord(event) &&
   event.key === 'Tab' &&
@@ -33,11 +29,6 @@ const isCycleKeyEvent = (event: unknown): event is CycleKeyEvent =>
   !event.altKey &&
   !event.ctrlKey &&
   !event.metaKey
-
-const resetWrap = (state: CycleState) => {
-  state.wrappedTarget = null
-  state.wrappedDirection = null
-}
 
 const focusAndConsume = (
   state: CycleState,
@@ -53,36 +44,6 @@ const focusAndConsume = (
   event.stopPropagation?.()
 
   return true
-}
-
-const wrappedDestination = (
-  state: CycleState,
-  target: unknown,
-  tabbables: unknown[],
-  shift: boolean,
-): { destination: unknown; usable: boolean } | undefined => {
-  if (state.wrappedTarget === null || !containsOrEquals(state.wrappedTarget, target)) {
-    resetWrap(state)
-
-    return undefined
-  }
-  const direction = state.wrappedDirection
-  resetWrap(state)
-  if (direction === 'forward' && !shift) {
-    const index = findNodeIndex(tabbables, target)
-    const destination = tabbables[0] === target ? tabbables[index + 1] : tabbables[0]
-
-    return { destination, usable: destination !== undefined }
-  }
-  if (direction === 'backward' && shift) {
-    const index = findNodeIndex(tabbables, target)
-    const last = tabbables[tabbables.length - 1]
-    const destination = last === target ? tabbables[index - 1] : last
-
-    return { destination, usable: destination !== undefined }
-  }
-
-  return { destination: undefined, usable: false }
 }
 
 const getIdleBoundaryTarget = (
@@ -119,6 +80,13 @@ export const createWebTabCycleController = (
 
     const topRight = getIdleBoundaryTarget(event, tabbables, shift, root)
     if (topRight === null) return false
+    // Already standing on the wrap target: wrap directly to the other end.
+    if (containsOrEquals(topRight, event.target)) {
+      const destination = shift ? tabbables[tabbables.length - 1] : tabbables[0]
+      if (destination === undefined || containsOrEquals(destination, event.target)) return false
+
+      return focusAndConsume(state, destination, event, destination, shift ? 'backward' : 'forward')
+    }
 
     return focusAndConsume(state, topRight, event, topRight, shift ? 'backward' : 'forward')
   }

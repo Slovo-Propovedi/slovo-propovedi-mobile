@@ -7,11 +7,23 @@ import { useArrowGroup } from './useArrowGroup'
 import { useDomArrowGroup } from './useDomArrowGroup'
 import { useMenuArrowFocus } from './useMenuArrowFocus'
 
-const createNode = () => ({ focus: jest.fn() })
+const createNode = () => ({ focus: jest.fn(), tabIndex: 0 })
 
-const createContainer = (nodes: unknown[]) => ({
-  querySelectorAll: jest.fn(() => nodes),
-})
+const createContainer = (nodes: unknown[]) => {
+  const container: {
+    contains: (target: unknown) => boolean
+    focus: jest.Mock
+    querySelectorAll: jest.Mock
+    tabIndex: number
+  } = {
+    contains: target => target === container || nodes.includes(target),
+    focus: jest.fn(),
+    querySelectorAll: jest.fn(() => nodes),
+    tabIndex: 0,
+  }
+
+  return container
+}
 
 const renderGroup = (
   options: {
@@ -110,6 +122,66 @@ describe('useArrowGroup', () => {
 })
 
 describe('useDomArrowGroup', () => {
+  const renderAttachedGroup = async (nodes: unknown[]) => {
+    const first = nodes[0]
+    const container = createContainer(nodes)
+    const rendered = await renderHookWithProviders(
+      (_props: { tick?: number }) => useDomArrowGroup({ orientation: 'horizontal' }),
+      { initialProps: {} },
+    )
+    ;(rendered.result.current.containerRef as { current: unknown }).current = container
+    await act(async () => {
+      rendered.rerender({ tick: 1 })
+    })
+
+    return { ...rendered, container, first }
+  }
+
+  test('arms roving on mount: the container is the only tab stop, members are -1', async () => {
+    const first = createNode()
+    const second = createNode()
+    const { container } = await renderAttachedGroup([first, second])
+
+    expect(container.tabIndex).toBe(0)
+    expect(first.tabIndex).toBe(-1)
+    expect(second.tabIndex).toBe(-1)
+  })
+
+  test('Left/Right on the focused container move focus into its first button', async () => {
+    const first = createNode()
+    const second = createNode()
+    const { container, result } = await renderAttachedGroup([first, second])
+
+    const right = createKeyEvent({ key: 'ArrowRight', target: container })
+    await act(async () => {
+      result.current.containerProps.onKeyDown(right)
+    })
+
+    expect(first.focus).toHaveBeenCalledTimes(1)
+    expect(second.focus).not.toHaveBeenCalled()
+    expect(right.preventDefault).toHaveBeenCalledTimes(1)
+    expect(right.stopPropagation).toHaveBeenCalledTimes(1)
+  })
+
+  test('Shift+Tab from a member returns to the container, Tab is left to the cycle', async () => {
+    const first = createNode()
+    const second = createNode()
+    const { container, result } = await renderAttachedGroup([first, second])
+
+    const shiftTab = createKeyEvent({ key: 'Tab', shiftKey: true, target: first })
+    await act(async () => {
+      result.current.containerProps.onKeyDown(shiftTab)
+    })
+    expect(second.focus).not.toHaveBeenCalled()
+    expect(shiftTab.preventDefault).toHaveBeenCalledTimes(1)
+
+    const tab = createKeyEvent({ key: 'Tab', target: container })
+    await act(async () => {
+      result.current.containerProps.onKeyDown(tab)
+    })
+    expect(tab.preventDefault).not.toHaveBeenCalled()
+  })
+
   test('Left/Right move real DOM focus between queried buttons, clamped at ends', async () => {
     const first = createNode()
     const second = createNode()
