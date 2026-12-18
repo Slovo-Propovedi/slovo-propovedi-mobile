@@ -1,4 +1,8 @@
-export { LIST_FOCUS_CONTAINER_SELECTOR } from './containerMarker'
+export {
+  isListFocusExcluded,
+  LIST_FOCUS_CONTAINER_SELECTOR,
+  markListFocusExcluded,
+} from './containerMarker'
 export { createListFocusModel, type ListFocusModel } from './createListFocusModel'
 export { useFocusTarget, useFocusTargetNode, usePageDownFocusTarget } from './focusTargetQueries'
 export { type FocusTargetSlot, useFocusTargetRegistration } from './focusTargets'

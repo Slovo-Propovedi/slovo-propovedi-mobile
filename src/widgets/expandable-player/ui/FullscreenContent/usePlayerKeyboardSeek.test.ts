@@ -152,7 +152,10 @@ describe('usePlayerKeyboardSeek', () => {
     isPlayerExpandedAtom(ctx, true)
     await renderKeyboardSeek()
 
-    const target = { closest: () => ({}) }
+    const target = {
+      closest: (selector: string) =>
+        selector === '[data-list-focus-exclude]' ? null : ({} as unknown),
+    }
     const arrowEvent = createKeyEvent({ target })
     const spaceEvent = createKeyEvent({ key: SPACE_KEY, target })
     fakeDom.fireKeyDown(arrowEvent)

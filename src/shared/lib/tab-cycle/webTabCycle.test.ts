@@ -1,5 +1,6 @@
 import { createKeyEvent } from '../testing/createKeyEvent'
 import { createFakeTabCycleDom } from './fakeTabCycleDom.test-helper'
+import { findAdjacentTabbableOutside } from './webTabCycle.adjacent'
 import { findTabCycleTabbables } from './webTabCycle.dom'
 import { createWebTabCycleController } from './webTabCycle.lib'
 import { findTopRightTabCycleTarget } from './webTabCycle.targets'
@@ -269,6 +270,52 @@ describe('web natural Tab cycle', () => {
       'tour',
       'mini-pill',
     ])
+  })
+
+  test('list Tab exit lands an excluded footer inside the container before the next control', () => {
+    const env = setupCycle([
+      {
+        attrs: { 'data-list-focus': 'true' },
+        children: [
+          button('list-row'),
+          {
+            attrs: { 'data-list-focus-exclude': 'true' },
+            children: [button('create-row')],
+            id: 'create-footer',
+          },
+        ],
+        id: 'list',
+      },
+      button('after'),
+    ])
+
+    expect(findAdjacentTabbableOutside(env.root, env.getNode('list'), 'next')).toBe(
+      env.getNode('create-row'),
+    )
+  })
+
+  test('Tab from an excluded footer is not treated as an owned list key', () => {
+    const env = setupCycle([
+      {
+        attrs: { 'data-list-focus': 'true' },
+        children: [
+          button('list-row'),
+          {
+            attrs: { 'data-list-focus-exclude': 'true' },
+            children: [button('create-row')],
+            id: 'create-footer',
+          },
+        ],
+        id: 'list',
+      },
+      button('after'),
+    ])
+    env.getNode('create-row').focus()
+
+    const { event, handled } = env.pressTab(false, env.getNode('create-row'))
+
+    expect(handled).toBe(false)
+    expect(event.preventDefault).not.toHaveBeenCalled()
   })
 
   test('Tab inside an open menu is left to the browser (no cycle interception)', () => {

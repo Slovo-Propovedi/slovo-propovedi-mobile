@@ -3,7 +3,7 @@ import { Platform } from 'react-native'
 import { getSharedTestCtx, renderHookWithProviders } from '../../mocks/renderWithProviders'
 import { isKeyboardFocusAtom } from '../focus-visibility/isKeyboardFocus'
 import { createFakeTabCycleDom } from '../tab-cycle/fakeTabCycleDom.test-helper'
-import { createKeyDownEvent } from '../testing/createKeyEvent'
+import { createKeyDownEvent, createKeyEvent } from '../testing/createKeyEvent'
 import { useListFocusNavigation } from './useListFocusNavigation'
 
 const ELEMENT_COUNT = 4
@@ -331,6 +331,44 @@ describe('useListFocusNavigation', () => {
       tabIndex: 0,
     })
     expect(onFocusedIndexChange.mock.calls).toEqual([[3]])
+  })
+
+  test('reads live entry state when a key arrives before the commit', async () => {
+    const { result } = await renderNavigation()
+    const down = createKeyDownEvent(NEXT_KEY)
+
+    await act(async () => {
+      result.current.getElementBindings(0).onFocus()
+      result.current.containerProps.onKeyDown(down)
+    })
+
+    expect(down.preventDefault).toHaveBeenCalledTimes(1)
+    expect(result.current.getElementBindings(1)).toMatchObject({
+      highlighted: true,
+      tabIndex: 0,
+    })
+  })
+
+  test('ignores keys bubbling from an excluded footer inside the list region', async () => {
+    const { result } = await renderNavigation()
+    const excludedTarget = {
+      closest: (selector: string) =>
+        selector === '[data-list-focus-exclude]' ? ({} as unknown) : null,
+    }
+
+    await act(async () => {
+      result.current.getElementBindings(0).onFocus()
+    })
+    const down = createKeyEvent({ key: NEXT_KEY, target: excludedTarget })
+    const up = createKeyEvent({ key: PREVIOUS_KEY, target: excludedTarget })
+    await act(async () => {
+      result.current.containerProps.onKeyDown(down)
+      result.current.containerProps.onKeyDown(up)
+    })
+
+    expect(down.preventDefault).not.toHaveBeenCalled()
+    expect(up.preventDefault).not.toHaveBeenCalled()
+    expect(result.current.getElementBindings(0).tabIndex).toBe(0)
   })
 
   test('marks its container as a list-focus container', async () => {

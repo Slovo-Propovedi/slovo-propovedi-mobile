@@ -1,4 +1,7 @@
-import { LIST_FOCUS_CONTAINER_SELECTOR } from '../list-navigation/containerMarker'
+import {
+  isListFocusExcluded,
+  LIST_FOCUS_CONTAINER_SELECTOR,
+} from '../list-navigation/containerMarker'
 import { containsOrEquals, findTabCycleTabbables, isRecord, readQuery } from './webTabCycle.dom'
 
 /**
@@ -8,6 +11,7 @@ import { containsOrEquals, findTabCycleTabbables, isRecord, readQuery } from './
  * @returns True when the target sits inside a marked list container.
  */
 export const isInsideListFocus = (target: unknown): boolean => {
+  if (isListFocusExcluded(target)) return false
   if (!isRecord(target) || typeof target.closest !== 'function') return false
 
   return target.closest(LIST_FOCUS_CONTAINER_SELECTOR) !== null
@@ -31,7 +35,9 @@ export const findAdjacentTabbableOutside = (
   const documentOrder = readQuery(root, '*')
   const containerIndex = documentOrder.findIndex(node => node === container)
   if (containerIndex < 0) return null
-  const tabbables = findTabCycleTabbables(root).filter(node => !containsOrEquals(container, node))
+  const tabbables = findTabCycleTabbables(root).filter(
+    node => !containsOrEquals(container, node) || isListFocusExcluded(node),
+  )
   const before = tabbables.filter(node => {
     const index = documentOrder.indexOf(node)
 

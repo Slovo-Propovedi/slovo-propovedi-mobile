@@ -1,8 +1,8 @@
-import { useAction, useAtom } from '@reatom/npm-react'
+import { useAction, useAtom, useCtx } from '@reatom/npm-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Platform, type ViewInstance } from 'react-native'
 import { useIsKeyboardFocus } from '../focus-visibility/useIsKeyboardFocus'
-import { markListFocusContainer } from './containerMarker'
+import { isListFocusExcludedEvent, markListFocusContainer } from './containerMarker'
 import { createListFocusModel } from './createListFocusModel'
 import { handleListFocusKeyDown } from './listFocusKeyDown'
 import { type ListFocusElementBindings } from './types'
@@ -29,6 +29,7 @@ export const useListFocusNavigation = ({
 }) => {
   // One model per mounted list: the element count is synced into the model
   // instead of recreating it, so a paged append never drops the entered state.
+  const modelCtx = useCtx()
   const [model] = useState(() => createListFocusModel(elementCount))
   const setElementCount = useAction(model.setElementCount)
   const [isEntered] = useAtom(model.enteredAtom)
@@ -79,14 +80,14 @@ export const useListFocusNavigation = ({
   const focusAdjacentTab = useWebListTabExit(containerNodeRef)
 
   const handleContainerKeyDown = (event: unknown) => {
-    if (Platform.OS !== 'web') return
-
+    if (Platform.OS !== 'web' || isListFocusExcludedEvent(event)) return
+    // Live state: a key can arrive in the same frame as the row focus commit.
     handleListFocusKeyDown({
-      elementCount,
+      elementCount: modelCtx.get(model.elementCountAtom),
       event,
       exit,
-      focusedIndex,
-      isEntered,
+      focusedIndex: modelCtx.get(model.focusedIndexAtom),
+      isEntered: modelCtx.get(model.enteredAtom),
       moveNext,
       movePrev,
       onEscapeDown: focusBelow,

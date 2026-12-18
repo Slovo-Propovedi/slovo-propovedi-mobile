@@ -3,6 +3,11 @@
 // list that owns the keyboard.
 export const LIST_FOCUS_CONTAINER_SELECTOR = '[data-list-focus]'
 
+// A subtree inside a list container that is NOT part of the roving list (e.g.
+// the «Создать плейлист» footer row): a normal tab stop outside the rove and
+// its boundary chain, so list keys aimed at it must stay with the browser.
+export const LIST_FOCUS_EXCLUDE_SELECTOR = '[data-list-focus-exclude]'
+
 interface ListFocusContainerNode {
   dataset: Record<string, string>
 }
@@ -18,4 +23,38 @@ export const markListFocusContainer = (node: unknown) => {
   if (!isDomContainerNode(node)) return
 
   node.dataset.listFocus = 'true'
+}
+
+/**
+ * Marks a DOM subtree as excluded from its enclosing list-focus container.
+ * @param node - The excluded wrapper's DOM node; non-DOM nodes are ignored.
+ */
+export const markListFocusExcluded = (node: unknown) => {
+  if (!isDomContainerNode(node)) return
+
+  node.dataset.listFocusExclude = 'true'
+}
+
+/**
+ * Whether a node sits inside an excluded subtree of a list-focus container.
+ * @param target - DOM node (or event target) to test.
+ * @returns True when the node or an ancestor carries the exclusion marker.
+ */
+export const isListFocusExcluded = (target: unknown): boolean => {
+  if (typeof target !== 'object' || target === null || !('closest' in target)) return false
+  const closest = target.closest
+  if (typeof closest !== 'function') return false
+
+  return closest.call(target, LIST_FOCUS_EXCLUDE_SELECTOR) !== null
+}
+
+/**
+ * Whether a keyboard event originated inside an excluded list subtree.
+ * @param event - Raw DOM keyboard event-like payload.
+ * @returns True when the event target sits inside an excluded subtree.
+ */
+export const isListFocusExcludedEvent = (event: unknown): boolean => {
+  if (typeof event !== 'object' || event === null || !('target' in event)) return false
+
+  return isListFocusExcluded(Reflect.get(event, 'target'))
 }

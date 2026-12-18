@@ -1,4 +1,4 @@
-import { LIST_FOCUS_CONTAINER_SELECTOR } from 'shared/lib/list-navigation'
+import { isListFocusExcluded, LIST_FOCUS_CONTAINER_SELECTOR } from 'shared/lib/list-navigation'
 
 export type SeekDirection = 'backward' | 'forward'
 
@@ -64,4 +64,6 @@ const isElementWithClosest = (target: unknown): target is Element =>
 // A list-focus container owns its own arrows and Tab: the window-level player
 // shortcuts must stay out of it even if the event somehow bubbles.
 export const isListFocusTarget = (target: EventTarget | null): boolean =>
-  isElementWithClosest(target) && target.closest(LIST_FOCUS_SELECTOR) !== null
+  isElementWithClosest(target) &&
+  !isListFocusExcluded(target) &&
+  target.closest(LIST_FOCUS_SELECTOR) !== null
