@@ -4,7 +4,7 @@ import { useSliderFocusRing } from '../lib/useSliderFocusRing'
 import { useSliderDpadGate } from '../slider-dpad-gate-context'
 
 interface SliderItemFocusOptions {
-  dpadEntryRef?: (node: null | ViewInstance) => void
+  dpadChainRef?: (node: null | ViewInstance) => void
   focusGate?: { onBlur: () => void; onFocus: (acceptFocus: () => void) => void }
   itemRef?: (instance: unknown) => void
   onItemFocus?: () => void
@@ -12,7 +12,7 @@ interface SliderItemFocusOptions {
 }
 
 export const useSliderItemFocus = ({
-  dpadEntryRef,
+  dpadChainRef,
   focusGate,
   itemRef,
   onItemFocus,
@@ -25,9 +25,9 @@ export const useSliderItemFocus = ({
   const setItemRef = useCallback(
     (instance: null | ViewInstance) => {
       itemRef?.(instance)
-      dpadEntryRef?.(instance)
+      dpadChainRef?.(instance)
     },
-    [dpadEntryRef, itemRef],
+    [dpadChainRef, itemRef],
   )
   const acceptFocus = () => {
     onItemFocus?.()

@@ -17,6 +17,8 @@ import {
 interface SliderFlatListProps<D extends object> {
   borderRadius?: boolean
   descriptionBackgroundStyle?: SliderItemTextBackgroundStyle
+  /** Android D-pad: explicit render-order index in the listen slider chain. */
+  dpadSliderIndex?: number
   /** Focus-roving handle shared with the slider root's arrow-key handler. */
   focusHandleRef: SliderFocusHandleRef
   isDescriptionTitleOnSlideLarge?: boolean
@@ -32,6 +34,7 @@ interface SliderFlatListProps<D extends object> {
 export const SliderFlatList = <D extends object>({
   borderRadius,
   descriptionBackgroundStyle,
+  dpadSliderIndex,
   focusHandleRef,
   isDescriptionTitleOnSlideLarge,
   items,
@@ -43,6 +46,7 @@ export const SliderFlatList = <D extends object>({
   whereIsSlideTitleLocated,
 }: SliderFlatListProps<D>) => {
   const model = useSliderFlatListModel({
+    dpadSliderIndex,
     focusHandleRef,
     items,
     itemsRows,
@@ -55,10 +59,12 @@ export const SliderFlatList = <D extends object>({
       itemsSize={itemsSize}
       transform={transform}
       onPressItem={onPressItem}
+      dpadGrid={model.dpadGrid}
       cardWidth={model.cardWidth}
       borderRadius={borderRadius}
       entryFocus={model.entryFocus}
       titleTextAlign={titleTextAlign}
+      dpadSliderIndex={dpadSliderIndex}
       onFocusColumn={model.onFocusColumn}
       columnStartIndex={index * model.rows}
       cellWidth={model.getColumnWidth(index)}

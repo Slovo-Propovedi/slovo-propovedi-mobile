@@ -8,7 +8,7 @@ jest.mock('expo-router', () => ({ useIsFocused: () => true }))
 
 const renderTitle = (isEntered: boolean) =>
   renderWithProviders(
-    <SliderDpadGateContext.Provider value={{ isEntered, registerEntryNode: jest.fn() }}>
+    <SliderDpadGateContext.Provider value={{ isEntered }}>
       <SliderTitle fontSize={24} title='Секция' />
     </SliderDpadGateContext.Provider>,
     { ctx: getSharedTestCtx() },

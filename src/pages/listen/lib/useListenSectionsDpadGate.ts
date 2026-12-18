@@ -1,8 +1,7 @@
 import { useAction, useAtom } from '@reatom/npm-react'
 import { useIsFocused } from 'expo-router'
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { type ViewInstance } from 'react-native'
-import { type ListFocusKeyTarget } from 'shared/lib/list-focus-rows'
+import { useEffect, useRef, useState } from 'react'
+import { type ListFocusKeyTarget, useDpadListPillFallback } from 'shared/lib/list-focus-rows'
 import {
   createListFocusModel,
   useDpadListFocusBack,
@@ -11,14 +10,15 @@ import {
   useHeaderFocusEscapeTargets,
 } from 'shared/lib/list-navigation'
 import { isDpadNavigationPlatform, requestNativeFocus } from 'shared/lib/tv'
+import { useSliderDpadChain } from 'shared/ui'
 
 const ENTRY_FOCUS_DELAY_MS = 16
 
 /**
  * Native D-pad entry gate of the «Слушать» sliders block: the wrapper is the
- * single entry target (OK enters the first slider's first card, Back exits),
- * sits in the page's vertical chain (Up → top buttons, Down → mini pill) and
- * gates the inner headers/cards while closed.
+ * single entry target (OK enters the first slider's header, Back exits), sits
+ * in the page's vertical chain (Up → top buttons, Down → mini pill) and gates
+ * the inner headers/cards while closed.
  */
 export const useListenSectionsDpadGate = () => {
   const model = useState(() => createListFocusModel(1))[0]
@@ -29,22 +29,27 @@ export const useListenSectionsDpadGate = () => {
   const setContainerFocused = useAction(model.setContainerFocused)
   const headerTargets = useHeaderFocusEscapeTargets()
   const miniPillTarget = useFocusTarget('miniPill')
+  const chain = useSliderDpadChain()
   const isKeyPressedRef = useRef(false)
-  const entryNodeRef = useRef<null | ViewInstance>(null)
-  const registerEntryNode = useCallback((node: null | ViewInstance) => {
-    entryNodeRef.current = node
-  }, [])
 
   const isFocused = useIsFocused()
   useDpadListFocusBack(model)
   useExitListOnBlur(model, isFocused)
+  useDpadListPillFallback({
+    enabled: isDpadNavigationPlatform(),
+    isContainerFocused: containerFocused,
+    isEntered,
+  })
 
   useEffect(() => {
     if (!isEntered) return
-    const timer = setTimeout(() => requestNativeFocus(entryNodeRef.current), ENTRY_FOCUS_DELAY_MS)
+    const timer = setTimeout(
+      () => requestNativeFocus(chain.getFirstHeaderNode()),
+      ENTRY_FOCUS_DELAY_MS,
+    )
 
     return () => clearTimeout(timer)
-  }, [isEntered])
+  }, [chain, isEntered])
 
   const keyTarget: ListFocusKeyTarget | undefined = isDpadNavigationPlatform()
     ? {
@@ -69,8 +74,8 @@ export const useListenSectionsDpadGate = () => {
 
   return {
     bindings: { keyTarget, onKeyDown: () => {} },
+    chain,
     isEntered,
     model,
-    registerEntryNode,
   }
 }

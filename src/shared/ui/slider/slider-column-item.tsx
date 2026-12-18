@@ -1,4 +1,6 @@
-import { type GestureResponderEvent, Platform, type ViewInstance } from 'react-native'
+import { type GestureResponderEvent, Platform } from 'react-native'
+import { type SliderDpadChain } from './lib/sliderDpadChain.types'
+import { getSliderCardDpadRoutes, type SliderDpadGrid } from './lib/sliderDpadRoutes'
 import { type SliderItemRefGetter } from './lib/sliderFocus.types'
 import { type SliderDpadEntryFocus } from './lib/useSliderDpadEntryFocus'
 import { SliderItem } from './slider-item/slider-item'
@@ -18,7 +20,9 @@ interface SliderColumnItemProps<D extends object> {
   cardWidth: number
   columnStartIndex: number
   descriptionBackgroundStyle?: SliderItemTextBackgroundStyle
-  dpadEntryRef?: (node: null | ViewInstance) => void
+  dpadChain?: SliderDpadChain
+  dpadGrid?: SliderDpadGrid
+  dpadSliderIndex?: number
   entryFocus?: SliderDpadEntryFocus
   getItemRef?: SliderItemRefGetter
   getItemTabIndex?: (globalIndex: number) => -1 | 0 | undefined
@@ -43,7 +47,9 @@ export const SliderColumnItem = <D extends object>({
   cardWidth,
   columnStartIndex,
   descriptionBackgroundStyle,
-  dpadEntryRef,
+  dpadChain,
+  dpadGrid,
+  dpadSliderIndex,
   entryFocus,
   getItemRef,
   getItemTabIndex,
@@ -60,6 +66,19 @@ export const SliderColumnItem = <D extends object>({
 }: SliderColumnItemProps<D>) => {
   const { artwork, artworkIcon, blurhash, data, description, imageHeight, imageWidth, title } = item
   const globalIndex = columnStartIndex + itemIndex
+  const dpadRoutes =
+    dpadChain !== undefined && dpadGrid !== undefined && dpadSliderIndex !== undefined
+      ? getSliderCardDpadRoutes({
+          chain: dpadChain,
+          globalIndex,
+          grid: dpadGrid,
+          sliderIndex: dpadSliderIndex,
+        })
+      : undefined
+  const dpadChainRef =
+    dpadChain !== undefined && dpadSliderIndex !== undefined
+      ? dpadChain.getCardRef(dpadSliderIndex, globalIndex)
+      : undefined
 
   return (
     <SliderItem
@@ -75,9 +94,11 @@ export const SliderColumnItem = <D extends object>({
       artworkIcon={artworkIcon}
       description={description}
       borderRadius={borderRadius}
-      dpadEntryRef={dpadEntryRef}
+      dpadChainRef={dpadChainRef}
       onSlideFocus={onSlideFocus}
       titleTextAlign={titleTextAlign}
+      nextFocusUp={dpadRoutes?.nextFocusUp}
+      nextFocusDown={dpadRoutes?.nextFocusDown}
       onPress={event => onPressItem?.(data, event)}
       whereIsSlideTitleLocated={whereIsSlideTitleLocated}
       descriptionBackgroundStyle={descriptionBackgroundStyle}

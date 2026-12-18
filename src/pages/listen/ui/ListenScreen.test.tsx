@@ -1,7 +1,7 @@
 import { createCtx } from '@reatom/framework'
 import { act, fireEvent, screen, within } from '@testing-library/react-native'
 import { type ReactNode } from 'react'
-import { StyleSheet } from 'react-native'
+import { Platform, StyleSheet } from 'react-native'
 import { withTiming } from 'react-native-reanimated'
 import { type TestInstance } from 'test-renderer'
 import { authStatusAtom, authUserAtom, restoreSession } from 'entities/auth'
@@ -511,5 +511,17 @@ describe('<ListenScreen>', () => {
     expect(StyleSheet.flatten(getByTestId(BOTTOM_CHROME_SPACE_TEST_ID).props.style)?.height).toBe(
       latchedReserve,
     )
+  })
+
+  test('disables the page scroller on TV while the sliders container is closed', async () => {
+    const isTVSpy = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true)
+    try {
+      await renderWithProviders(<ListenScreen />, {})
+      const scrollView = requireContentScrollView()
+
+      expect(scrollView.props.scrollEnabled).toBe(false)
+    } finally {
+      isTVSpy.mockRestore()
+    }
   })
 })

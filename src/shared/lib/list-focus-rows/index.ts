@@ -1,5 +1,6 @@
 export { type ListFocusScrollHandle, type ScrollToIndexFailure } from './createRovedRowScroller'
 export { type ListFocusKeyTarget } from './dpadFocusBindings'
+export { useDpadListPillFallback } from './useDpadListPillFallback'
 export { useListElementRefs } from './useListElementRefs'
 export { useListFocusRows } from './useListFocusRows'
 export { useListScrollEnabled } from './useListScrollEnabled'

@@ -5,6 +5,7 @@ import { PressableButton } from '../pressable-button/PressableButton'
 import { useTheme } from '../theme/ThemeContext/useTheme'
 import { RADIUSES } from '../theme/themed'
 import { useInitialTvSliderFocus } from './lib/initialSliderFocus'
+import { getSliderHeaderDpadRoutes } from './lib/sliderDpadRoutes'
 import { useSliderFocusRing } from './lib/useSliderFocusRing'
 import { useSliderDpadGate } from './slider-dpad-gate-context'
 import { SliderFocusRing } from './slider-focus-ring'
@@ -20,11 +21,14 @@ const INLINE_ARROW_GAP = '\u00A0'
 // On Android the header is natively focusable only on a TV build: the TV launch
 // takes its initial focus here, while phones/tablets must never auto-focus it.
 export const SliderTitle = ({
+  dpadSliderIndex,
   fontSize,
   onKeyDown,
   onPress,
   title,
 }: {
+  /** Android D-pad: explicit render-order index in the listen slider chain. */
+  dpadSliderIndex?: number
   fontSize: number
   /** Web: ArrowDown on the section header enters its slider at the first card. */
   onKeyDown?: (event: unknown) => void
@@ -36,6 +40,15 @@ export const SliderTitle = ({
   const { claimsInitialFocus, releaseInitialFocus } = useInitialTvSliderFocus()
   const sliderStyles = styles(currentTheme)
   const dpadGate = useSliderDpadGate()
+  const dpadChain = dpadGate?.chain
+  const headerRef =
+    dpadChain !== undefined && dpadSliderIndex !== undefined
+      ? dpadChain.getHeaderRef(dpadSliderIndex)
+      : undefined
+  const dpadRoutes =
+    dpadChain !== undefined && dpadSliderIndex !== undefined
+      ? getSliderHeaderDpadRoutes({ chain: dpadChain, sliderIndex: dpadSliderIndex })
+      : undefined
   const nativeFocusable =
     Platform.OS === 'android' ? isTVPlatform() && (dpadGate?.isEntered ?? true) : undefined
   const titleText = (
@@ -50,12 +63,15 @@ export const SliderTitle = ({
 
   return (
     <PressableButton
+      ref={headerRef}
       onPress={onPress}
       focusRingDisabled
       onKeyDown={onKeyDown}
       accessibilityLabel={title}
       focusable={nativeFocusable}
       testID='slider-title-button'
+      nextFocusUp={dpadRoutes?.nextFocusUp}
+      nextFocusDown={dpadRoutes?.nextFocusDown}
       style={Platform.OS === 'web' ? webSliderTitlePressableStyle : undefined}
       onBlur={() => {
         focusRing.onBlur()

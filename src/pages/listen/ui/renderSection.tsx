@@ -28,6 +28,7 @@ export const renderSection = ({
   return (
     <Slider
       title={section.title}
+      dpadSliderIndex={index}
       onPressItem={onItemPress}
       borderRadius={section.borderRadius}
       key={section.id ?? section.title ?? index}

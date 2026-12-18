@@ -33,9 +33,12 @@ const CREATE_ICON = 'add'
 // тап по заголовку секции. Внешний вид берётся из настроек оформления
 // (`sectionSettingsAtom`).
 export const MyPlaylistsSlider = ({
+  dpadSliderIndex,
   onboardingTargetId,
   titleOnboardingTargetId,
 }: {
+  /** Android D-pad: explicit render-order index in the listen slider chain. */
+  dpadSliderIndex?: number
   onboardingTargetId?: string
   titleOnboardingTargetId?: string
 }) => {
@@ -96,6 +99,7 @@ export const MyPlaylistsSlider = ({
         items={items}
         title={SECTION_TITLE}
         onPressItem={onPressItem}
+        dpadSliderIndex={dpadSliderIndex}
         onPressTitle={navigateToMyPlaylists}
         borderRadius={settings.borderRadius}
         itemsRows={settings.itemsRows ?? undefined}

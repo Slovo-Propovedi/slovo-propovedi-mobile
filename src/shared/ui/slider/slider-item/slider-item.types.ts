@@ -41,8 +41,8 @@ export interface SliderItemProps {
   /** Описание плейлиста на карточке; пустая строка не рендерится. */
   description?: string
   descriptionBackgroundStyle?: SliderItemTextBackgroundStyle
-  /** Android D-pad container gate: registers the first card host for OK-entry focus. */
-  dpadEntryRef?: (node: null | ViewInstance) => void
+  /** Android D-pad chain: registers this card's host in the ordered slider chain. */
+  dpadChainRef?: (node: null | ViewInstance) => void
   /** Android D-pad entry gate of the row (null on other platforms). */
   focusGate?: {
     onBlur: () => void
@@ -55,6 +55,9 @@ export interface SliderItemProps {
   isDescriptionTitleOnSlideLarge?: boolean
   /** Web focus roving: the slider list registers this slide's host element. */
   itemRef?: (instance: unknown) => void
+  /** Android D-pad explicit next-focus routes. */
+  nextFocusDown?: number
+  nextFocusUp?: number
   onItemFocus?: () => void
   onLongPress?: (event: GestureResponderEvent) => void
   onPress?: (event: GestureResponderEvent) => void

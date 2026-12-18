@@ -6,6 +6,7 @@ import { useTourScrollable } from 'features/onboarding'
 import { useSermonLink } from 'features/sermon-link'
 import { useIsBarCollapseSuspended } from 'features/sermon-search/@x/suspension'
 import { authStatusAtom, authUserAtom, canAccessAdmin, restoreSession } from 'entities/auth'
+import { useListScrollEnabled } from 'shared/lib/list-focus-rows'
 import {
   BLUR_TARGET_ROUTES,
   BlurBackdrop,
@@ -29,6 +30,9 @@ import { ListenTopRow } from './ListenTopRow'
 import { MyPlaylistsSlider } from './MyPlaylistsSlider'
 
 const BOTTOM_CHROME_SPACE_TEST_ID = 'bottom-chrome-space'
+// Explicit D-pad render-order index of the trailing My playlists slider: any
+// real section index is smaller, so adjacency resolves after the last section.
+const MY_PLAYLISTS_SLIDER_INDEX = Number.MAX_SAFE_INTEGER
 
 export const ListenScreen = () => {
   const { currentTheme } = useTheme()
@@ -45,6 +49,7 @@ export const ListenScreen = () => {
   const tourScrollableRef = useTourScrollable()
   const { dialog, picker } = useSermonLink()
   const sectionsDpad = useListenSectionsDpadGate()
+  const sectionsScrollEnabled = useListScrollEnabled(sectionsDpad.model)
 
   useEffect(() => {
     if (authStatus !== 'idle') return
@@ -74,6 +79,7 @@ export const ListenScreen = () => {
               scrollEventThrottle={16}
               keyboardDismissMode='on-drag'
               keyboardShouldPersistTaps='handled'
+              scrollEnabled={sectionsScrollEnabled}
               onContentSizeChange={onContentSizeChange}
               contentContainerStyle={[{ paddingTop: topChromeScrollInset }]}
               style={[styles.scroll, { backgroundColor: currentTheme.background }]}
@@ -87,14 +93,12 @@ export const ListenScreen = () => {
               {!isWide && <ListenTopRow showAdminButton={canOpenAdminPanel} />}
               <ListFocusContainer bindings={sectionsDpad.bindings}>
                 <SliderDpadGateContext.Provider
-                  value={{
-                    isEntered: sectionsDpad.isEntered,
-                    registerEntryNode: sectionsDpad.registerEntryNode,
-                  }}
+                  value={{ chain: sectionsDpad.chain, isEntered: sectionsDpad.isEntered }}
                 >
                   <DynamicSectionsSlider onboardingTargetId='listen.sections' />
                   <MyPlaylistsSlider
                     onboardingTargetId='listen.my-playlists'
+                    dpadSliderIndex={MY_PLAYLISTS_SLIDER_INDEX}
                     titleOnboardingTargetId='listen.my-playlists-title'
                   />
                 </SliderDpadGateContext.Provider>

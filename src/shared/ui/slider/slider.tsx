@@ -32,6 +32,8 @@ type FontSizes = typeof FONT_SIZES
 interface SliderProps<D extends object> {
   borderRadius?: boolean
   descriptionBackgroundStyle?: SliderItemTextBackgroundStyle
+  /** Android D-pad: explicit render-order index in the listen slider chain. */
+  dpadSliderIndex?: number
   isDescriptionTitleOnSlideLarge?: boolean
   /** Web: another surface (the expanded player) owns the arrow keys. */
   isKeyboardNavigationSuspended?: boolean
@@ -53,6 +55,7 @@ interface SliderProps<D extends object> {
 export const Slider = <D extends object>({
   borderRadius,
   descriptionBackgroundStyle,
+  dpadSliderIndex,
   isDescriptionTitleOnSlideLarge,
   isKeyboardNavigationSuspended = false,
   items,
@@ -92,6 +95,7 @@ export const Slider = <D extends object>({
       title={title}
       onPress={onPressTitle}
       fontSize={titleFontSize}
+      dpadSliderIndex={dpadSliderIndex}
       onKeyDown={Platform.OS === 'web' ? handleTitleKeyDown : undefined}
     />
   )
@@ -111,6 +115,7 @@ export const Slider = <D extends object>({
           borderRadius={borderRadius}
           focusHandleRef={focusHandleRef}
           titleTextAlign={titleTextAlign}
+          dpadSliderIndex={dpadSliderIndex}
           whereIsSlideTitleLocated={whereIsSlideTitleLocated}
           descriptionBackgroundStyle={descriptionBackgroundStyle}
           isDescriptionTitleOnSlideLarge={isDescriptionTitleOnSlideLarge}

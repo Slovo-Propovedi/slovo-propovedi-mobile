@@ -18,12 +18,14 @@ export const SliderItem = ({
   cardWidth,
   description,
   descriptionBackgroundStyle,
-  dpadEntryRef,
+  dpadChainRef,
   focusGate,
   imageHeight,
   imageWidth,
   isDescriptionTitleOnSlideLarge,
   itemRef,
+  nextFocusDown,
+  nextFocusUp,
   onItemFocus,
   onLongPress,
   onPress,
@@ -43,7 +45,7 @@ export const SliderItem = ({
     isFocused: isItemFocused,
     nativeFocusable: itemFocusable,
     setItemRef,
-  } = useSliderItemFocus({ dpadEntryRef, focusGate, itemRef, onItemFocus, onSlideFocus })
+  } = useSliderItemFocus({ dpadChainRef, focusGate, itemRef, onItemFocus, onSlideFocus })
   const conditionSize =
     cardWidth ?? getSliderCardLayout(size, getSliderLayoutViewport(baseWidth)).cardWidth
   const radius = (borderRadius ?? true) ? RADIUSES.slider : 0
@@ -79,8 +81,10 @@ export const SliderItem = ({
       focusRingDisabled
       tabIndex={tabIndex}
       activeOpacity={0.8}
+      nextFocusUp={nextFocusUp}
       focusable={itemFocusable}
       onLongPress={onLongPress}
+      nextFocusDown={nextFocusDown}
       style={Platform.OS === 'web' ? webSliderItemPressableStyle : undefined}
       {...itemFocusHandlers}
     >

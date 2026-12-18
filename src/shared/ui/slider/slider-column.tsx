@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { type GestureResponderEvent, StyleSheet, View } from 'react-native'
 import { INDENTS } from '../theme/themed'
+import { type SliderDpadGrid } from './lib/sliderDpadRoutes'
 import { type SliderItemRefGetter } from './lib/sliderFocus.types'
 import { type SliderDpadEntryFocus } from './lib/useSliderDpadEntryFocus'
 import { SliderColumnItem } from './slider-column-item'
@@ -26,6 +27,10 @@ interface SliderColumnProps<D extends object> {
   /** Global index of this column's first item (columnIndex × itemsRows). */
   columnStartIndex: number
   descriptionBackgroundStyle?: SliderItemTextBackgroundStyle
+  /** Android D-pad: grid shape of the slider row. */
+  dpadGrid?: SliderDpadGrid
+  /** Android D-pad: explicit render-order index in the listen slider chain. */
+  dpadSliderIndex?: number
   entryFocus?: SliderDpadEntryFocus
   /** Web focus roving: per-slide host-element registration. */
   getItemRef?: SliderItemRefGetter
@@ -51,6 +56,8 @@ export const SliderColumn = <D extends object>({
   columnIndex,
   columnStartIndex,
   descriptionBackgroundStyle,
+  dpadGrid,
+  dpadSliderIndex,
   entryFocus,
   getItemRef,
   getItemTabIndex,
@@ -63,7 +70,7 @@ export const SliderColumn = <D extends object>({
   transform,
   whereIsSlideTitleLocated,
 }: SliderColumnProps<D>) => {
-  const dpadGate = useSliderDpadGate()
+  const dpadChain = useSliderDpadGate()?.chain
   const onSlideFocus = useMemo(
     () => (onFocusColumn === undefined ? undefined : () => onFocusColumn(columnIndex)),
     [columnIndex, onFocusColumn],
@@ -76,7 +83,9 @@ export const SliderColumn = <D extends object>({
           <SliderColumnItem
             item={item}
             key={itemIndex}
+            dpadGrid={dpadGrid}
             cardWidth={cardWidth}
+            dpadChain={dpadChain}
             itemIndex={itemIndex}
             itemsSize={itemsSize}
             transform={transform}
@@ -87,16 +96,12 @@ export const SliderColumn = <D extends object>({
             borderRadius={borderRadius}
             onSlideFocus={onSlideFocus}
             titleTextAlign={titleTextAlign}
+            dpadSliderIndex={dpadSliderIndex}
             getItemTabIndex={getItemTabIndex}
             columnStartIndex={columnStartIndex}
             whereIsSlideTitleLocated={whereIsSlideTitleLocated}
             descriptionBackgroundStyle={descriptionBackgroundStyle}
             isDescriptionTitleOnSlideLarge={isDescriptionTitleOnSlideLarge}
-            dpadEntryRef={
-              dpadGate !== null && columnStartIndex + itemIndex === 0
-                ? dpadGate.registerEntryNode
-                : undefined
-            }
           />
         ))}
       </View>
