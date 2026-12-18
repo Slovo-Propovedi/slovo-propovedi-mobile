@@ -5,57 +5,56 @@ export interface ScrollScheduler {
   scheduleTimer: (cb: () => void, delay: number) => void
 }
 
-type PendingKind = 'raf' | 'timeout'
+type PendingId = ReturnType<typeof requestAnimationFrame> | ReturnType<typeof setTimeout>
 
 // Plain-closure scheduler (no React): owns the cancellable ids for the
-// two-frame nudge and the timer-based retries of the auto-scroll. Each id is
-// tagged with its kind so clearAll cancels with the matching canceller
-// (cancelAnimationFrame vs clearTimeout). On web the rAF and timer id
-// namespaces are shared, so a blind dual-cancel could hit the wrong handle —
-// today a wrong-namespace cancel is a no-op, but don't rely on it.
+// two-frame nudge and the timer-based retries of the auto-scroll. Each id
+// carries its matching canceller (cancelAnimationFrame vs clearTimeout). On
+// web the rAF and timer id namespaces are shared, so a blind dual-cancel
+// could hit the wrong handle — today a wrong-namespace cancel is a no-op,
+// but don't rely on it.
 export const createScrollScheduler = (): ScrollScheduler => {
-  const pending = new Map<number, PendingKind>()
+  const pending = new Map<PendingId, () => void>()
 
-  const track = (id: number, kind: PendingKind): number => {
-    pending.set(id, kind)
+  const trackRaf = (id: ReturnType<typeof requestAnimationFrame>) => {
+    pending.set(id, () => cancelAnimationFrame(id))
     return id
   }
 
-  const untrack = (id: number) => {
+  const trackTimer = (id: ReturnType<typeof setTimeout>) => {
+    pending.set(id, () => clearTimeout(id))
+    return id
+  }
+
+  const untrack = (id: PendingId) => {
     pending.delete(id)
   }
 
   const scheduleNudge = (cb: () => void) => {
-    const rafId1 = track(
+    const rafId1 = trackRaf(
       requestAnimationFrame(() => {
-        const rafId2 = track(
+        const rafId2 = trackRaf(
           requestAnimationFrame(() => {
             untrack(rafId1)
             untrack(rafId2)
             cb()
           }),
-          'raf',
         )
       }),
-      'raf',
     )
   }
 
   const scheduleTimer = (cb: () => void, delay: number) => {
-    const id = track(
+    const id = trackTimer(
       setTimeout(() => {
         untrack(id)
         cb()
       }, delay),
-      'timeout',
     )
   }
 
   const clearAll = () => {
-    pending.forEach((kind, id) => {
-      if (kind === 'raf') cancelAnimationFrame(id)
-      else clearTimeout(id)
-    })
+    pending.forEach(cancel => cancel())
     pending.clear()
   }
 

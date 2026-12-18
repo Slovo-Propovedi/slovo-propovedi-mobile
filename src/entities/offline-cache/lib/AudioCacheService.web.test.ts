@@ -233,7 +233,7 @@ describe('AudioCacheService.web', () => {
   test('cancelAudioDownload aborts the fetch, deletes the entry and rejects with CacheCancelledError', async () => {
     let fetchSignal: AbortSignal | undefined
     const fetchSpy = jest.spyOn(globalThis, 'fetch').mockImplementation(
-      (_url: RequestInfo, init?: RequestInit) =>
+      (_url, init) =>
         new Promise<Response>((_resolve, reject) => {
           fetchSignal = init?.signal ?? undefined
           init?.signal?.addEventListener('abort', () => reject(new Error('Aborted')))
@@ -256,7 +256,7 @@ describe('AudioCacheService.web', () => {
 
   test('marks the inflight entry aborted so re-enqueue treats it as non-joinable (Bug B)', async () => {
     const fetchSpy = jest.spyOn(globalThis, 'fetch').mockImplementation(
-      (_url: RequestInfo, init?: RequestInit) =>
+      (_url, init) =>
         new Promise<Response>((_resolve, reject) => {
           init?.signal?.addEventListener('abort', () => reject(new Error('Aborted')))
         }),
@@ -277,7 +277,7 @@ describe('AudioCacheService.web', () => {
     // A dying inflight entry created through cacheAudio, then cancelled so it
     // is marked aborted but has not settled yet.
     const fetchSpy = jest.spyOn(globalThis, 'fetch').mockImplementation(
-      (_url: RequestInfo, init?: RequestInit) =>
+      (_url, init) =>
         new Promise<Response>((_resolve, reject) => {
           init?.signal?.addEventListener('abort', () => reject(new Error('Aborted')))
         }),
