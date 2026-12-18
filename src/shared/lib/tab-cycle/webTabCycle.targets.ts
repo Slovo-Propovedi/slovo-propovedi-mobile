@@ -4,18 +4,22 @@ const PLAYLIST_ISLAND_SELECTOR = '[data-testid="playlist-actions-island"]'
 const SEARCH_FIELD_ROW_SELECTOR = '[data-testid="search-field-row"]'
 const LISTEN_SCREEN_SELECTOR = '[data-testid="listen-screen"]'
 const WIDE_TOP_ACTIONS_SELECTOR = '[data-testid="wide-top-actions"]'
+const REFRESH_BUTTON_SELECTOR = '[aria-label="Обновить"]'
 const HELP_BUTTON_SELECTOR = '[aria-label="Онбординг и помощь"]'
 const ACTIVE_TAB_SELECTOR = '[role="tab"][aria-selected="true"]'
+// Listen leads its cluster with refresh, then the tour button: document order
+// inside the listen screen decides, so the wrap visits each action once.
+const LISTEN_ACTIONS_SELECTOR = `${REFRESH_BUTTON_SELECTOR}, ${HELP_BUTTON_SELECTOR}`
 
-const firstTopRightControl = (root: unknown): null | unknown => {
-  const wideActions = firstRendered(root, WIDE_TOP_ACTIONS_SELECTOR)
-  if (wideActions !== null) {
-    const first = focusablesIn(wideActions)[0]
-    if (first !== undefined) return first
-  }
+const firstFocusableIn = (root: unknown, selector: string): null | unknown => {
+  const container = firstRendered(root, selector)
+  if (container === null) return null
 
-  return firstRendered(root, HELP_BUTTON_SELECTOR)
+  return focusablesIn(container)[0] ?? null
 }
+
+const firstTopRightControl = (root: unknown): null | unknown =>
+  firstFocusableIn(root, WIDE_TOP_ACTIONS_SELECTOR) ?? firstRendered(root, HELP_BUTTON_SELECTOR)
 
 export const findTopRightTabCycleTarget = (root: unknown): null | unknown => {
   const playlistIsland = firstRendered(root, PLAYLIST_ISLAND_SELECTOR)
@@ -29,7 +33,11 @@ export const findTopRightTabCycleTarget = (root: unknown): null | unknown => {
 
   const listenScreen = firstRendered(root, LISTEN_SCREEN_SELECTOR)
   if (listenScreen !== null)
-    return firstRendered(listenScreen, HELP_BUTTON_SELECTOR) ?? firstTopRightControl(root)
+    return (
+      firstFocusableIn(listenScreen, WIDE_TOP_ACTIONS_SELECTOR) ??
+      firstRendered(listenScreen, LISTEN_ACTIONS_SELECTOR) ??
+      firstTopRightControl(root)
+    )
 
   return firstTopRightControl(root)
 }

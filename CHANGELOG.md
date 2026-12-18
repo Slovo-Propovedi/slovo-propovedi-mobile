@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- On web, keyboard navigation now cycles cleanly through the page: the mini player island is a single Tab stop (Enter opens the fullscreen player, Left/Right enter its controls, inner buttons never take Tab stops), the top-right actions lead the page order, Shift+Tab from the first page control wraps to the tour button without leaking to browser chrome, and each Listen slider header reaches its remembered card while Tab from a card skips to the next header
+- On web, keyboard navigation now cycles cleanly through the page: the mini player island is a single native Tab stop (Enter opens the fullscreen player, Tab enters its first or last-focused button, Left/Right rove its controls, Tab from a button exits past the pill, Shift+Tab returns to the island, inner buttons never take native Tab stops), the Listen top-right cluster visits refresh then the tour button once, Shift+Tab from the first page control wraps to the remembered pill button without leaking to browser chrome, and each Listen slider header reaches its remembered card while Tab from a card skips to the next header
 - On web, the «Создать плейлист» footer row in «Мои плейлисты» is its own tab stop outside the roving list, so list arrows never scroll the page or jump to the mini player
 - On Android TV, the Listen sliders container's Down now focuses the mini player instead of scrolling, OK enters on the first slider's header in one step, and slider Up/Down boundaries resolve strictly by adjacent slider index so no header is skipped
 

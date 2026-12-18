@@ -9,7 +9,7 @@ import {
   readAppRoot,
 } from './webTabCycle.dom'
 import { findTopRightTabCycleTarget } from './webTabCycle.targets'
-import { type CycleState, wrappedDestination } from './webTabCycle.wrap'
+import { backwardEndTarget, type CycleState, wrappedDestination } from './webTabCycle.wrap'
 
 interface CycleKeyEvent {
   altKey?: boolean
@@ -82,7 +82,7 @@ export const createWebTabCycleController = (
     if (topRight === null) return false
     // Already standing on the wrap target: wrap directly to the other end.
     if (containsOrEquals(topRight, event.target)) {
-      const destination = shift ? tabbables[tabbables.length - 1] : tabbables[0]
+      const destination = shift ? backwardEndTarget(tabbables) : tabbables[0]
       if (destination === undefined || containsOrEquals(destination, event.target)) return false
 
       return focusAndConsume(state, destination, event, destination, shift ? 'backward' : 'forward')

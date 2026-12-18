@@ -1,27 +1,4 @@
-interface FakeNode {
-  attrs: Record<string, string>
-  children: FakeNode[]
-  closest: (selector: string) => FakeNode | null
-  contains: (target: unknown) => boolean
-  focus: () => void
-  getAttribute: (name: string) => null | string
-  getClientRects: () => { length: number }
-  hidden?: boolean
-  id: string
-  parent: FakeNode | null
-  querySelectorAll: (selector: string) => FakeNode[]
-  style: Record<string, string>
-  tabIndex: number
-  tag: string
-}
-
-interface FakeNodeSpec {
-  attrs?: Record<string, string>
-  children?: FakeNodeSpec[]
-  hidden?: boolean
-  id: string
-  tag?: string
-}
+import { type FakeNode, type FakeNodeSpec } from './fakeTabCycleDom.types'
 
 const matchesSimple = (node: FakeNode, selector: string): boolean => {
   const negations = [...selector.matchAll(/:not\(([^)]+)\)/g)].map(match => match[1])
@@ -85,8 +62,21 @@ export const createFakeTabCycleDom = (specs: FakeNodeSpec[]) => {
 
         return out
       },
+      removeAttribute: name => {
+        delete node.attrs[name]
+      },
+      setAttribute: (name, value) => {
+        node.attrs[name] = value
+      },
       style: {},
-      tabIndex: spec.attrs?.tabindex === '-1' ? -1 : 0,
+      // Browser semantics: a plain div's tabIndex property is -1 even without
+      // a tabindex attribute; buttons default to 0.
+      tabIndex:
+        spec.attrs?.tabindex !== undefined
+          ? Number(spec.attrs.tabindex)
+          : (spec.tag ?? 'div') === 'button'
+            ? 0
+            : -1,
       tag: spec.tag ?? 'div',
     }
     node.children = children
@@ -116,6 +106,9 @@ export const createFakeTabCycleDom = (specs: FakeNodeSpec[]) => {
   root.closest = () => null
 
   return {
+    blur: () => {
+      focusedId = null
+    },
     focusOrder,
     getActive: () => (focusedId === null ? null : (byId.get(focusedId) ?? null)),
     getNode: (id: string) => {

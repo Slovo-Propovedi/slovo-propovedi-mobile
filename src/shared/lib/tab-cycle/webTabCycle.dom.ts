@@ -45,22 +45,31 @@ const hasHiddenAttribute = (node: Record<string, unknown>): boolean => {
   const getAttribute = node.getAttribute
   if (typeof getAttribute !== 'function') return false
 
-  return (
-    getAttribute.call(node, 'tabindex') === '-1' ||
-    getAttribute.call(node, 'aria-hidden') === 'true'
-  )
+  return getAttribute.call(node, 'tabindex') === '-1'
 }
 
-const isRenderedNode = (node: unknown): boolean => {
+const isHiddenElement = (node: Record<string, unknown>): boolean =>
+  node.hidden === true ||
+  hasHiddenStyle(node) ||
+  hasHiddenRects(node) ||
+  ('offsetParent' in node && node.offsetParent === null)
+
+// Visibility for roving entry members: they stay tabindex=-1 by design, so
+// only real hiding and aria-hidden reject them.
+export const isRenderedElement = (node: unknown): boolean => {
   if (!isRecord(node)) return false
-  if (node.hidden === true) return false
-  if (hasHiddenStyle(node)) return false
-  if (hasHiddenRects(node)) return false
-  if ('offsetParent' in node && node.offsetParent === null) return false
-  if (hasHiddenAttribute(node)) return false
+  if (isHiddenElement(node)) return false
+  const getAttribute = node.getAttribute
+  if (typeof getAttribute === 'function' && getAttribute.call(node, 'aria-hidden') === 'true')
+    return false
 
-  return !(typeof node.tabIndex === 'number' && node.tabIndex < 0)
+  return true
 }
+
+// Only an explicit tabindex=-1 attribute removes a node from focus; the
+// .tabIndex property is -1 for every plain div in a real browser.
+const isRenderedNode = (node: unknown): boolean =>
+  isRenderedElement(node) && isRecord(node) && !hasHiddenAttribute(node)
 
 export const firstRendered = (root: unknown, selector: string): null | unknown =>
   readQuery(root, selector).find(isRenderedNode) ?? null

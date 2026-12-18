@@ -7,6 +7,7 @@ import {
   isModifiedArrowKey,
 } from './arrowGroup.lib'
 import { armDomArrowGroupTabStops, handleGroupArrow, handleGroupTab } from './domArrowGroup.lib'
+import { createDomArrowGroupState, type DomArrowGroupState } from './domArrowGroupMemory.lib'
 import { DEFAULT_DOM_FOCUSABLE_SELECTOR, queryDomNodes } from './domQuery'
 
 /**
@@ -16,9 +17,11 @@ import { DEFAULT_DOM_FOCUSABLE_SELECTOR, queryDomNodes } from './domQuery'
  *
  * The container itself is the group's single tab stop: every member is armed
  * as `tabIndex=-1` immediately on mount (and after any subtree change), so a
- * native Tab lands the container once and the arrows take over inside. When
+ * native Tab lands the container once. Tab on the focused container enters its
+ * remembered (else first) member; plain Tab from a member leaves the group to
+ * the page cycle, and Shift+Tab from a member returns to the container. When
  * the container itself holds focus, an arrow key moves focus into the first
- * member; Shift+Tab from a member returns to the container.
+ * member.
  * @param options - Group configuration.
  * @param options.isSuspended - Another surface owns the arrows right now.
  * @param options.orientation - Axis whose arrows navigate the group.
@@ -35,9 +38,11 @@ export const useDomArrowGroup = ({
   selector?: string
 }) => {
   const containerRef = useRef<null | ViewInstance>(null)
+  const stateRef = useRef<DomArrowGroupState>(createDomArrowGroupState())
 
   const armTabStops = useCallback(() => {
-    armDomArrowGroupTabStops(containerRef.current, queryDomNodes(containerRef.current, selector))
+    const nodes = queryDomNodes(containerRef.current, selector)
+    armDomArrowGroupTabStops(containerRef.current, nodes, stateRef.current)
   }, [selector])
 
   // Runs after every render and re-arms on DOM mutations: a native Tab must land
@@ -66,13 +71,13 @@ export const useDomArrowGroup = ({
       const container = containerRef.current
       const nodes = queryDomNodes(container, selector)
       if (event.key === 'Tab') {
-        handleGroupTab(container, nodes, event)
+        handleGroupTab(container, nodes, event, stateRef.current)
 
         return
       }
       const step = getArrowStep(event.key, orientation)
       if (step === null) return
-      handleGroupArrow(container, nodes, event, step)
+      handleGroupArrow(container, nodes, event, step, stateRef.current)
     },
     [isSuspended, orientation, selector],
   )

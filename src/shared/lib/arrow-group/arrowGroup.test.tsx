@@ -163,23 +163,71 @@ describe('useDomArrowGroup', () => {
     expect(right.stopPropagation).toHaveBeenCalledTimes(1)
   })
 
-  test('Shift+Tab from a member returns to the container, Tab is left to the cycle', async () => {
+  test('Tab on the focused container enters its first button and consumes the event', async () => {
     const first = createNode()
     const second = createNode()
     const { container, result } = await renderAttachedGroup([first, second])
-
-    const shiftTab = createKeyEvent({ key: 'Tab', shiftKey: true, target: first })
-    await act(async () => {
-      result.current.containerProps.onKeyDown(shiftTab)
-    })
-    expect(second.focus).not.toHaveBeenCalled()
-    expect(shiftTab.preventDefault).toHaveBeenCalledTimes(1)
 
     const tab = createKeyEvent({ key: 'Tab', target: container })
     await act(async () => {
       result.current.containerProps.onKeyDown(tab)
     })
+
+    expect(first.focus).toHaveBeenCalledTimes(1)
+    expect(second.focus).not.toHaveBeenCalled()
+    expect(tab.preventDefault).toHaveBeenCalledTimes(1)
+    expect(tab.stopPropagation).toHaveBeenCalledTimes(1)
+  })
+
+  test('Shift+Tab from a member returns to the container', async () => {
+    const first = createNode()
+    const second = createNode()
+    const { container, result } = await renderAttachedGroup([first, second])
+
+    const shiftTab = createKeyEvent({ key: 'Tab', shiftKey: true, target: second })
+    await act(async () => {
+      result.current.containerProps.onKeyDown(shiftTab)
+    })
+
+    expect(container.focus).toHaveBeenCalledTimes(1)
+    expect(second.focus).not.toHaveBeenCalled()
+    expect(shiftTab.preventDefault).toHaveBeenCalledTimes(1)
+    expect(shiftTab.stopPropagation).toHaveBeenCalledTimes(1)
+  })
+
+  test('plain Tab on a member is left to the page cycle', async () => {
+    const first = createNode()
+    const second = createNode()
+    const { result } = await renderAttachedGroup([first, second])
+
+    const tab = createKeyEvent({ key: 'Tab', target: first })
+    await act(async () => {
+      result.current.containerProps.onKeyDown(tab)
+    })
+
+    expect(second.focus).not.toHaveBeenCalled()
     expect(tab.preventDefault).not.toHaveBeenCalled()
+  })
+
+  test('Tab on the container re-enters the last-focused button', async () => {
+    const first = createNode()
+    const second = createNode()
+    const { container, result } = await renderAttachedGroup([first, second])
+
+    const right = createKeyEvent({ key: 'ArrowRight', target: container })
+    const rightAgain = createKeyEvent({ key: 'ArrowRight', target: first })
+    const shiftTab = createKeyEvent({ key: 'Tab', shiftKey: true, target: second })
+    const tab = createKeyEvent({ key: 'Tab', target: container })
+    await act(async () => {
+      result.current.containerProps.onKeyDown(right)
+      result.current.containerProps.onKeyDown(rightAgain)
+      result.current.containerProps.onKeyDown(shiftTab)
+      result.current.containerProps.onKeyDown(tab)
+    })
+
+    expect(second.focus).toHaveBeenCalledTimes(2)
+    expect(first.focus).toHaveBeenCalledTimes(1)
+    expect(tab.preventDefault).toHaveBeenCalledTimes(1)
   })
 
   test('Left/Right move real DOM focus between queried buttons, clamped at ends', async () => {

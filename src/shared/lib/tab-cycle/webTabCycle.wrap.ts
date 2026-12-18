@@ -1,4 +1,7 @@
-import { containsOrEquals, findNodeIndex } from './webTabCycle.dom'
+import { DOM_ARROW_GROUP_ENTRY_ATTRIBUTE } from '../arrow-group/domArrowGroupMemory.lib'
+import { containsOrEquals, findNodeIndex, isRenderedElement, readQuery } from './webTabCycle.dom'
+
+const ENTRY_MARKER_SELECTOR = `[${DOM_ARROW_GROUP_ENTRY_ATTRIBUTE}="true"]`
 
 export interface CycleState {
   wrappedDirection: 'backward' | 'forward' | null
@@ -8,6 +11,25 @@ export interface CycleState {
 const resetWrap = (state: CycleState) => {
   state.wrappedTarget = null
   state.wrappedDirection = null
+}
+
+/**
+ * Finds the marked entry member of a roving group container (its remembered
+ * button, which stays `tabindex=-1` natively but is the backward wrap target).
+ * @param container - Group container element.
+ * @returns The marked member, or null when the container has none.
+ */
+const findMarkedEntryMember = (container: unknown): null | unknown =>
+  readQuery(container, ENTRY_MARKER_SELECTOR).find(isRenderedElement) ?? null
+
+// The backward end stops at the pill's remembered button when the last tab
+// stop is a roving group container, so reverse Tab enters the group before
+// its island (and Shift+Tab from that button returns to the island).
+export const backwardEndTarget = (tabbables: unknown[]): unknown => {
+  const last = tabbables[tabbables.length - 1]
+  const entry = findMarkedEntryMember(last)
+
+  return entry ?? last
 }
 
 const continuationAfterWrap = (
@@ -22,7 +44,7 @@ const continuationAfterWrap = (
 
     return { destination, usable: destination !== undefined }
   }
-  const last = tabbables[tabbables.length - 1]
+  const last = backwardEndTarget(tabbables)
   const destination = last === target ? tabbables[index - 1] : last
 
   return { destination, usable: destination !== undefined }
