@@ -448,6 +448,26 @@ describe('<PlaylistTrackList>', () => {
       expect(within(getByTestId('row-0')).getByText('idle')).toBeTruthy()
     })
 
+    test('shows the playlist hint chip while a row holds focus and hides it on pointer input', async () => {
+      const { getByTestId, queryByText } = await renderGated()
+
+      await act(async () => {
+        getByTestId('row-0').props.onFocus()
+      })
+
+      expect(screen.getByText('Tab')).toBeTruthy()
+      expect(screen.getByText('к плееру')).toBeTruthy()
+      expect(screen.getByText('↑/↓')).toBeTruthy()
+      expect(screen.getByText('по списку')).toBeTruthy()
+
+      await act(async () => {
+        isKeyboardFocusAtom(getSharedTestCtx(), false)
+      })
+
+      expect(queryByText('к плееру')).toBeNull()
+      expect(queryByText('по списку')).toBeNull()
+    })
+
     test('entry focus and Tab exit rove the row and menu stops', async () => {
       const { getByTestId, pressKey } = await renderGated()
 

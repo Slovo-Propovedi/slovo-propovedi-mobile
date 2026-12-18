@@ -1,16 +1,18 @@
 import { forwardRef, useRef } from 'react'
-import { type FlatList, StyleSheet, Text } from 'react-native'
+import { type FlatList, Text } from 'react-native'
 import { GestureDetector } from 'react-native-gesture-handler'
 import Animated from 'react-native-reanimated'
 import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
-import { ListFocusContainer, ListFocusHintChip } from 'shared/ui'
+import { ListFocusContainer } from 'shared/ui'
 import { useScreenChromePadding } from 'shared/ui/layout'
 import { INDENTS } from 'shared/ui/theme'
 import { PLAYLIST_LIST_TUNING, PLAYLIST_MAINTAIN_VISIBLE_POSITION } from './playlistListTuning'
 import { PlaylistPullBlock } from './PlaylistPullBlock'
 import { PlaylistPullFooterReserve } from './PlaylistPullFooterReserve'
 import { PlaylistRowFocusContext } from './playlistRowFocusContext'
+import { styles } from './PlaylistTrackList.styles'
 import { type PlaylistTrackListProps } from './PlaylistTrackList.types'
+import { TrackListHintChip } from './TrackListHintChip'
 import { type TracksListData } from './usePlaylistNavigationOptions'
 import { usePlaylistTrackListDecoration } from './usePlaylistTrackListDecoration'
 import { usePlaylistTrackListFocus } from './usePlaylistTrackListFocus'
@@ -116,7 +118,7 @@ export const PlaylistTrackList = forwardRef<
                 paddingTop: topChromeHeight,
               }}
             />
-            <ListFocusHintChip model={listFocusModel} topInset={topChromeHeight + INDENTS.low} />
+            <TrackListHintChip model={listFocusModel} />
           </ListFocusContainer>
         </GestureDetector>
       </PlaylistRowFocusContext.Provider>
@@ -124,7 +126,3 @@ export const PlaylistTrackList = forwardRef<
   },
 )
 PlaylistTrackList.displayName = 'PlaylistTrackList'
-
-const styles = StyleSheet.create({
-  content: { flex: 1 },
-})

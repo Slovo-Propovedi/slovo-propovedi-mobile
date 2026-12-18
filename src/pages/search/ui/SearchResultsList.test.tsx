@@ -1,8 +1,9 @@
-import { fireEvent, screen } from '@testing-library/react-native'
+import { act, fireEvent, screen } from '@testing-library/react-native'
 import { Platform, StyleSheet } from 'react-native'
 import { type SermonData } from 'entities/sermon'
+import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
 import { type ListFocusGate } from 'shared/lib/list-navigation'
-import { renderWithProviders } from 'shared/mocks'
+import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
 import { useBarCollapseOnScroll } from 'shared/ui/layout'
 import { type PagedSearch } from '../lib/pagedGroup'
 import { SearchResultsList } from './SearchResultsList'
@@ -180,6 +181,29 @@ describe('<SearchResultsList>', () => {
       expect(mockRowFocus.get(SECOND_SERMON.id)?.tabIndex).toBe(-1)
       const gate = screen.root?.queryAll(node => typeof node.props.onKeyDown === 'function')[0]
       expect(gate).toBeTruthy()
+    })
+  })
+
+  test('shows the search hint chip while the results list is entered and hides on pointer input', async () => {
+    await forEachPlatform('web', false, async () => {
+      isKeyboardFocusAtom(getSharedTestCtx(), true)
+      await renderList(createPaged({ sermons: createGroup([SERMON, SECOND_SERMON]) }))
+
+      await act(async () => {
+        mockRowFocus.get(SERMON.id)?.onFocus?.()
+      })
+
+      expect(screen.getByText('Tab')).toBeTruthy()
+      expect(screen.getByText('к плееру')).toBeTruthy()
+      expect(screen.getByText('↑/↓')).toBeTruthy()
+      expect(screen.getByText('по результатам')).toBeTruthy()
+
+      await act(async () => {
+        isKeyboardFocusAtom(getSharedTestCtx(), false)
+      })
+
+      expect(screen.queryByText('к плееру')).toBeNull()
+      expect(screen.queryByText('по результатам')).toBeNull()
     })
   })
 

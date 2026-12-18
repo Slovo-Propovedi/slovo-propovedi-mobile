@@ -1,6 +1,7 @@
 import { createCtx } from '@reatom/framework'
 import { act, screen } from '@testing-library/react-native'
 import { Platform, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native'
+import { isKeyboardFocusAtom } from '../../lib/focus-visibility/isKeyboardFocus'
 import {
   createListFocusModel,
   type ListFocusModel,
@@ -54,8 +55,28 @@ const createFixture = () => {
   return {
     ctx,
     model,
-    renderChip: (topInset?: number) =>
-      renderWithProviders(<ListFocusHintChip model={model} topInset={topInset} />, { ctx }),
+    renderChip: (
+      options:
+        | {
+            topInset?: number
+            webHints?: readonly { action: string; key: string }[]
+            webVisible?: boolean
+          }
+        | number = {},
+    ) => {
+      const { topInset, webHints, webVisible } =
+        typeof options === 'number' ? { topInset: options } : options
+
+      return renderWithProviders(
+        <ListFocusHintChip
+          model={model}
+          topInset={topInset}
+          webHints={webHints}
+          webVisible={webVisible}
+        />,
+        { ctx },
+      )
+    },
   }
 }
 
@@ -138,6 +159,65 @@ describe('<ListFocusHintChip>', () => {
     await renderChip()
 
     expect(findTop(screen.getByText('Ок'))).toBe(16)
+  })
+
+  describe('web keyboard hints', () => {
+    const WEB_HINTS = [
+      { action: 'к плееру', key: 'Tab' },
+      { action: 'по списку', key: '↑/↓' },
+    ] as const
+
+    const renderWebChip = async ({
+      isKeyboardFocus = true,
+      modelEntered = true,
+      webVisible,
+    }: { isKeyboardFocus?: boolean; modelEntered?: boolean; webVisible?: boolean } = {}) => {
+      const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+      try {
+        const { ctx, model, renderChip } = createFixture()
+        isKeyboardFocusAtom(ctx, isKeyboardFocus)
+        if (modelEntered) model.enter(ctx)
+
+        return await renderChip({ webHints: WEB_HINTS, webVisible })
+      } finally {
+        restorePlatform.restore()
+      }
+    }
+
+    test('renders the region hints only while the list is entered and keyboard-armed', async () => {
+      await renderWebChip()
+
+      expect(screen.getByText('Tab')).toBeTruthy()
+      expect(screen.getByText('к плееру')).toBeTruthy()
+      expect(screen.getByText('↑/↓')).toBeTruthy()
+      expect(screen.getByText('по списку')).toBeTruthy()
+    })
+
+    test('stays hidden when pointer input disarms the keyboard modality', async () => {
+      await renderWebChip({ isKeyboardFocus: false })
+
+      expect(screen.queryByText('Tab')).toBeNull()
+      expect(screen.queryByText('к плееру')).toBeNull()
+    })
+
+    test('stays hidden while focus is outside the region', async () => {
+      await renderWebChip({ modelEntered: false })
+
+      expect(screen.queryByText('Tab')).toBeNull()
+    })
+
+    test('shows when a focus-within override marks the region active without an entered model', async () => {
+      await renderWebChip({ modelEntered: false, webVisible: true })
+
+      expect(screen.getByText('Tab')).toBeTruthy()
+      expect(screen.getByText('↑/↓')).toBeTruthy()
+    })
+
+    test('hides when a focus-within override marks the region inactive', async () => {
+      await renderWebChip({ modelEntered: true, webVisible: false })
+
+      expect(screen.queryByText('Tab')).toBeNull()
+    })
   })
 
   test('anchors both hint states to the reported list viewport', async () => {

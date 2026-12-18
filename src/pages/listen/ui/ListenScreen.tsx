@@ -6,11 +6,13 @@ import { useTourScrollable } from 'features/onboarding'
 import { useSermonLink } from 'features/sermon-link'
 import { useIsBarCollapseSuspended } from 'features/sermon-search/@x/suspension'
 import { authStatusAtom, authUserAtom, canAccessAdmin, restoreSession } from 'entities/auth'
+import { useWebFocusWithin } from 'shared/lib/focus-visibility'
 import { useListScrollEnabled } from 'shared/lib/list-focus-rows'
 import {
   BLUR_TARGET_ROUTES,
   BlurBackdrop,
   createRefreshControl,
+  LISTEN_SLIDER_HINTS,
   ListFocusContainer,
   ListFocusHintChip,
   PullToRefresh,
@@ -33,6 +35,7 @@ const BOTTOM_CHROME_SPACE_TEST_ID = 'bottom-chrome-space'
 // Explicit D-pad render-order index of the trailing My playlists slider: any
 // real section index is smaller, so adjacency resolves after the last section.
 const MY_PLAYLISTS_SLIDER_INDEX = Number.MAX_SAFE_INTEGER
+const SLIDER_REGION_SELECTOR = '[data-testid="slider-root"]'
 
 export const ListenScreen = () => {
   const { currentTheme } = useTheme()
@@ -49,6 +52,7 @@ export const ListenScreen = () => {
   const tourScrollableRef = useTourScrollable()
   const { dialog, picker } = useSermonLink()
   const sectionsDpad = useListenSectionsDpadGate()
+  const isSliderRegionFocused = useWebFocusWithin(SLIDER_REGION_SELECTOR)
   const sectionsScrollEnabled = useListScrollEnabled(sectionsDpad.model)
 
   useEffect(() => {
@@ -104,6 +108,8 @@ export const ListenScreen = () => {
                 </SliderDpadGateContext.Provider>
                 <ListFocusHintChip
                   model={sectionsDpad.model}
+                  webHints={LISTEN_SLIDER_HINTS}
+                  webVisible={isSliderRegionFocused}
                   topInset={topChromeHeight + INDENTS.low}
                 />
               </ListFocusContainer>

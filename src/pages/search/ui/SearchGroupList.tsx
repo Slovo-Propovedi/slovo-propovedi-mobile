@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native'
-import { ListFocusContainer, ListFocusHintChip } from 'shared/ui'
+import { ListFocusContainer, ListFocusHintChip, SEARCH_RESULT_HINTS } from 'shared/ui'
 import { INDENTS } from 'shared/ui/theme'
 import { type useSearchResultsListFocus } from '../lib/useSearchResultsListFocus'
 import { PlaylistResults, PreacherResults } from './SearchGroupLists'
@@ -64,7 +64,11 @@ export const SearchGroupList = ({
           onRemoveFromSearchHistory={props.onRemoveFromSearchHistory}
         />
       )}
-      <ListFocusHintChip topInset={HINT_TOP_INSET} model={focus.listFocusModel} />
+      <ListFocusHintChip
+        topInset={HINT_TOP_INSET}
+        model={focus.listFocusModel}
+        webHints={SEARCH_RESULT_HINTS}
+      />
     </ListFocusContainer>
   )
 }

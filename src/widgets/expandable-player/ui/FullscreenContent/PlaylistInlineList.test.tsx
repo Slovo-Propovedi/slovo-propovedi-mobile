@@ -247,6 +247,44 @@ const findFocusContainer = (list: TestInstance): TestInstance => {
   throw new Error('the list focus container was not found')
 }
 
+describe('<PlaylistInlineList> web keyboard hints', () => {
+  let restorePlatform: ReturnType<typeof jest.replaceProperty>
+
+  beforeEach(() => {
+    jest.clearAllMocks()
+    showPlaylistAtom(getSharedTestCtx(), true)
+    isKeyboardFocusAtom(getSharedTestCtx(), true)
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+  })
+
+  afterEach(() => {
+    restorePlatform.restore()
+  })
+
+  test('shows the sheet queue chip while entered and hides it when the keyboard modality disarms', async () => {
+    await renderList()
+    const ctx = getSharedTestCtx()
+    const model = ctx.get(inlineListFocusAtom)
+    if (!model) throw new Error(MODEL_MISSING)
+
+    await act(async () => {
+      model.enter(ctx)
+    })
+
+    expect(screen.getByText('Tab')).toBeTruthy()
+    expect(screen.getByText('выход из списка')).toBeTruthy()
+    expect(screen.getByText('↑/↓')).toBeTruthy()
+    expect(screen.getByText('по трекам')).toBeTruthy()
+
+    await act(async () => {
+      isKeyboardFocusAtom(ctx, false)
+    })
+
+    expect(screen.queryByText('выход из списка')).toBeNull()
+    expect(screen.queryByText('по трекам')).toBeNull()
+  })
+})
+
 describe('<PlaylistInlineList>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
