@@ -237,4 +237,4 @@
 
 ## Лицензирование
 
-- [ ] Verify MIT-era provenance of .opencode/plugins/background-agents.ts (based on oh-my-opencode by code-yeongyu; upstream relicensed to Sustainable Use License, GPL-incompatible) — .opencode/plugins/background-agents.ts — check git history that the copied content predates the relicensing; rewrite if not
+- [ ] **Проверить MIT-происхождение `background-agents.ts`.** — `.opencode/plugins/background-agents.ts` — файл основан на oh-my-opencode (code-yeongyu), апстрим перелицензирован в Sustainable Use License, несовместимую с GPL; проверить git-историю, что скопированный контент относится к MIT-эре, и переписать, если нет.
