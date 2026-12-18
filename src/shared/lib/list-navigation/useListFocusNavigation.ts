@@ -7,6 +7,7 @@ import { createListFocusModel } from './createListFocusModel'
 import { handleListFocusKeyDown } from './listFocusKeyDown'
 import { type ListFocusElementBindings } from './types'
 import { useListFocusContainerMarker } from './useListFocusContainerMarker'
+import { useListRegionEntryPublisher } from './useListRegionEntryPublisher'
 import { useWebListFocusChain } from './useWebListFocusChain'
 import { useWebListTabExit } from './useWebListTabExit'
 
@@ -43,6 +44,7 @@ export const useListFocusNavigation = ({
   const trackFocusedOrdinal = useAction(model.trackFocusedOrdinal)
   const wasEnteredRef = useRef(false)
   const { containerNodeRef, containerRef } = useListFocusContainerMarker(isEntered)
+  useListRegionEntryPublisher({ containerNodeRef, ctx: modelCtx, model, nodesRef })
   const onFocusedIndexChangeRef = useRef(onFocusedIndexChange)
   useEffect(() => {
     onFocusedIndexChangeRef.current = onFocusedIndexChange

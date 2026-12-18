@@ -28,6 +28,11 @@ export interface CycleKeyEvent {
   target?: unknown
 }
 
+export const consumeCycleKey = (event: CycleKeyEvent): void => {
+  event.preventDefault()
+  event.stopPropagation?.()
+}
+
 export const focusAndConsume = (
   state: CycleState,
   destination: unknown,
@@ -38,8 +43,7 @@ export const focusAndConsume = (
   if (!focusDomNode(destination)) return false
   state.wrappedTarget = nextTarget
   state.wrappedDirection = direction
-  event.preventDefault()
-  event.stopPropagation?.()
+  consumeCycleKey(event)
 
   return true
 }

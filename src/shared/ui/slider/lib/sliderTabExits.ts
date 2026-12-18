@@ -7,7 +7,11 @@ import {
   readAppRoot,
   readQuery,
 } from '../../../lib/tab-cycle/webTabCycle.dom'
-import { findTopRightTabCycleTarget } from '../../../lib/tab-cycle/webTabCycle.targets'
+import { readWebTabCycleWideLayout } from '../../../lib/tab-cycle/webTabCycle.layout'
+import {
+  findPrecedingChromeTarget,
+  findTabCycleChrome,
+} from '../../../lib/tab-cycle/webTabCycle.targets'
 
 const SLIDER_ROOT_SELECTOR = '[data-testid="slider-root"]'
 
@@ -26,7 +30,7 @@ const isInsideSliderRoot = (node: unknown): boolean => {
  * @returns True when the top-right target took focus.
  */
 export const exitSliderRegionBackward = (root: unknown = readAppRoot()): boolean => {
-  const target = findTopRightTabCycleTarget(root)
+  const target = findPrecedingChromeTarget(root)
 
   return focusDomNode(target)
 }
@@ -44,6 +48,9 @@ export const exitSliderRegionForward = (
   target: unknown,
   root: unknown = readAppRoot(),
 ): boolean => {
+  const chrome = findTabCycleChrome(root)
+  if (readWebTabCycleWideLayout() && chrome !== null && chrome.second !== null)
+    return focusDomNode(chrome.first)
   const sliderRoots = readQuery(root, SLIDER_ROOT_SELECTOR)
   const lastSliderRoot = sliderRoots[sliderRoots.length - 1]
   if (lastSliderRoot !== undefined) {

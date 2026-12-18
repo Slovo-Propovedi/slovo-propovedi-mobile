@@ -1,4 +1,4 @@
-const TABBABLE_SELECTOR = [
+export const TABBABLE_SELECTOR = [
   '[role="button"]:not([aria-disabled="true"])',
   '[role="link"]:not([aria-disabled="true"])',
   '[role="tab"]:not([aria-disabled="true"])',
@@ -81,6 +81,9 @@ export const firstRendered = (root: unknown, selector: string): null | unknown =
 
 export const findTabCycleTabbables = (root: unknown): unknown[] =>
   readQuery(root, TABBABLE_SELECTOR).filter(isRenderedNode)
+
+export const findRenderedFocusables = (root: unknown): unknown[] =>
+  readQuery(root, TABBABLE_SELECTOR).filter(isRenderedElement)
 
 export const focusablesIn = (root: unknown): unknown[] =>
   readQuery(root, TABBABLE_SELECTOR).filter(isRenderedNode)

@@ -5,9 +5,10 @@ import { createWebTabCycleController } from './webTabCycle.lib'
 /**
  * Installs the web natural Tab cycle: Tab past the last control wraps through
  * the page's top-right target to the page top, and Shift+Tab before the first
- * control wraps to that same target. The listener runs in the window capture
- * phase so text inputs — react-native-web stops their keydown propagation —
- * still participate in the boundary wrap.
+ * control wraps to that same target. Wide two-chrome pages follow the visual
+ * canonical order instead. The listener runs in the window capture phase so
+ * text inputs — react-native-web stops their keydown propagation — still
+ * participate in the cycle.
  * @returns Props to spread on the app root view (empty; the listener is global).
  */
 export const useWebTabCycleRoot = (): { onKeyDown?: (event: unknown) => void } => {

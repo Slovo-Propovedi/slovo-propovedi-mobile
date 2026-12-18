@@ -1,9 +1,10 @@
 import { act } from '@testing-library/react-native'
-import { Platform } from 'react-native'
+import { Platform, type ViewInstance } from 'react-native'
 import { getSharedTestCtx, renderHookWithProviders } from '../../mocks/renderWithProviders'
 import { isKeyboardFocusAtom } from '../focus-visibility/isKeyboardFocus'
 import { createFakeTabCycleDom } from '../tab-cycle/fakeTabCycleDom.test-helper'
 import { createKeyDownEvent, createKeyEvent } from '../testing/createKeyEvent'
+import { focusPreviousRegionEntry } from './regionEntry'
 import { useListFocusNavigation } from './useListFocusNavigation'
 
 const ELEMENT_COUNT = 4
@@ -14,12 +15,14 @@ const PREVIOUS_KEY = 'ArrowUp'
 
 const renderNavigation = (options?: {
   elementCount?: number
+  nodesRef?: { current: Map<number, null | ViewInstance> }
   onFocusedIndexChange?: (index: number) => void
 }) =>
   renderHookWithProviders(
     (props: { elementCount: number }) =>
       useListFocusNavigation({
         elementCount: props.elementCount,
+        nodesRef: options?.nodesRef,
         onFocusedIndexChange: options?.onFocusedIndexChange,
       }),
     { initialProps: { elementCount: options?.elementCount ?? ELEMENT_COUNT } },
@@ -41,6 +44,9 @@ const installListDom = () => {
   Object.defineProperty(global, 'document', {
     configurable: true,
     value: {
+      get activeElement() {
+        return dom.getActive()
+      },
       documentElement: { style: { setProperty: jest.fn() } },
       getElementById: (id: string) => (id === 'root' ? dom.root : null),
     },
@@ -512,5 +518,65 @@ describe('useListFocusNavigation', () => {
     })
 
     expect(result.current.getElementBindings(0).highlighted).toBe(true)
+  })
+
+  test('publishes a region entry that focuses the remembered row of the list', async () => {
+    const env = installListDom()
+    try {
+      const nodesRef = { current: new Map<number, null | ViewInstance>() }
+      const asNode = (id: string) => env.dom.getNode(id) as unknown as ViewInstance
+      nodesRef.current.set(0, asNode('before'))
+      nodesRef.current.set(1, asNode('row-a'))
+      nodesRef.current.set(2, asNode('row-b'))
+      nodesRef.current.set(3, asNode('after'))
+      const { result } = await renderNavigation({ nodesRef })
+      await act(async () => {
+        result.current.containerProps.ref(env.dom.getNode('list'))
+      })
+      await act(async () => {
+        result.current.getElementBindings(2).onFocus()
+      })
+      await act(async () => {
+        result.current.containerProps.onKeyDown(createKeyDownEvent(ENTER_KEY))
+      })
+      env.dom.getNode('after').focus()
+      let focused = false
+      await act(async () => {
+        focused = focusPreviousRegionEntry(env.dom.getNode('after'), env.dom.root)
+      })
+
+      expect(focused).toBe(true)
+      expect(env.dom.getActive()?.id).toBe('row-b')
+    } finally {
+      env.restore()
+    }
+  })
+
+  test('region entry falls back to the first row when the remembered row is unmounted', async () => {
+    const env = installListDom()
+    try {
+      const nodesRef = { current: new Map<number, null | ViewInstance>() }
+      nodesRef.current.set(0, env.dom.getNode('row-a') as unknown as ViewInstance)
+      const { result } = await renderNavigation({ nodesRef })
+      await act(async () => {
+        result.current.containerProps.ref(env.dom.getNode('list'))
+      })
+      await act(async () => {
+        result.current.getElementBindings(2).onFocus()
+      })
+      await act(async () => {
+        result.current.containerProps.onKeyDown(createKeyDownEvent(ENTER_KEY))
+      })
+      env.dom.getNode('after').focus()
+      let focused = false
+      await act(async () => {
+        focused = focusPreviousRegionEntry(env.dom.getNode('after'), env.dom.root)
+      })
+
+      expect(focused).toBe(true)
+      expect(env.dom.getActive()?.id).toBe('row-a')
+    } finally {
+      env.restore()
+    }
   })
 })

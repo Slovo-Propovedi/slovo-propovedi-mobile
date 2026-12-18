@@ -10,16 +10,19 @@ import {
   handleGroupTab,
 } from '../arrow-group/domArrowGroup.lib'
 import { createDomArrowGroupState } from '../arrow-group/domArrowGroupMemory.lib'
+import { focusPreviousRegionEntry, registerRegionEntry } from '../list-navigation/regionEntry'
 import {
   clearSliderRegionEntry,
-  focusSliderRegionEntry,
   rememberSliderRegionEntry,
 } from '../list-navigation/sliderRegionEntry'
 import { createKeyEvent } from '../testing/createKeyEvent'
+import { installFakeTabCycleDocument } from './fakeTabCycleDocument.test-helper'
 import { createFakeTabCycleDom } from './fakeTabCycleDom.test-helper'
 import { type FakeNodeSpec } from './fakeTabCycleDom.types'
 import { findAdjacentTabbableOutside } from './webTabCycle.adjacent'
 import { containsOrEquals, findTabCycleTabbables } from './webTabCycle.dom'
+import { firstRenderedFocusable, focusDomNodeVerified } from './webTabCycle.focus'
+import { setWebTabCycleWideLayout } from './webTabCycle.layout'
 import { createWebTabCycleController } from './webTabCycle.lib'
 import { findTopRightTabCycleTarget } from './webTabCycle.targets'
 
@@ -43,9 +46,19 @@ const createRegionTabExit = (root: unknown, focusPill: (() => boolean) | null) =
   focusPill,
 })
 
-const setupCycle = (specs: Parameters<typeof createFakeTabCycleDom>[0], pill?: PillSpec) => {
+const cleanups: (() => void)[] = []
+
+const setupCycle = (
+  specs: Parameters<typeof createFakeTabCycleDom>[0],
+  pill?: PillSpec,
+  wide = false,
+) => {
   const dom = createFakeTabCycleDom(specs)
-  const controller = createWebTabCycleController(() => dom.root)
+  cleanups.push(installFakeTabCycleDocument(dom))
+  const controller = createWebTabCycleController(
+    () => dom.root,
+    () => wide,
+  )
   const pillState = createDomArrowGroupState()
   const pillContainer = pill ? dom.getNode(pill.container) : null
   const pillMembers = pill ? pill.members.map(id => dom.getNode(id)) : []
@@ -53,15 +66,12 @@ const setupCycle = (specs: Parameters<typeof createFakeTabCycleDom>[0], pill?: P
   const isPillTarget = (target: unknown): boolean =>
     pillContainer !== null &&
     (target === pillContainer || pillMembers.some(member => member === target))
+  const focusPreviousRegion = () => focusPreviousRegionEntry(pillContainer, dom.root)
 
   const pressTab = (shiftKey = false, target = dom.getActive()) => {
     const event = createKeyEvent({ key: 'Tab', shiftKey, target: target ?? undefined })
     if (pillContainer !== null && isPillTarget(target))
-      if (
-        handleGroupTab(pillContainer, pillMembers, event, pillState, () =>
-          focusSliderRegionEntry(dom.root),
-        )
-      )
+      if (handleGroupTab(pillContainer, pillMembers, event, pillState, focusPreviousRegion))
         return { event, handled: true }
 
     const handled = controller(event)
@@ -107,6 +117,14 @@ const setupCycle = (specs: Parameters<typeof createFakeTabCycleDom>[0], pill?: P
 describe('web natural Tab cycle', () => {
   beforeEach(() => {
     clearSliderRegionEntry()
+    setWebTabCycleWideLayout(false)
+  })
+
+  afterEach(() => {
+    cleanups
+      .splice(0)
+      .reverse()
+      .forEach(cleanup => cleanup())
   })
 
   test('listen: the top-right cluster leads with refresh before tour (DOM order)', () => {
@@ -493,7 +511,7 @@ describe('web natural Tab cycle', () => {
     expect(env.getActive()?.id).toBe('section-1')
   })
 
-  test('Shift+Tab from a slider header exits the region to the top-right cluster', () => {
+  test('Shift+Tab from a slider header exits the region to the second chrome stop', () => {
     const env = setupCycle(listenPillSpecs, listenPillSpec)
     const title = env.getNode('section-1')
     title.focus()
@@ -515,10 +533,10 @@ describe('web natural Tab cycle', () => {
     )
 
     expect(handled).toBe(true)
-    expect(env.getActive()?.id).toBe('refresh')
+    expect(env.getActive()?.id).toBe('tour')
   })
 
-  test('Shift+Tab from a slider card exits the region to the top-right cluster', () => {
+  test('Shift+Tab from a slider card exits the region to the second chrome stop', () => {
     const env = setupCycle(listenPillSpecs, listenPillSpec)
     const card = env.getNode('card-1')
     card.focus()
@@ -527,7 +545,7 @@ describe('web natural Tab cycle', () => {
     const handled = handleSliderTabKey(event, createRegionTabExit(env.root, null))
 
     expect(handled).toBe(true)
-    expect(env.getActive()?.id).toBe('refresh')
+    expect(env.getActive()?.id).toBe('tour')
   })
 
   test('Tab from a slider card exits to the mini-player pill', () => {
@@ -592,6 +610,47 @@ describe('web natural Tab cycle', () => {
 
     expect(handled).toBe(true)
     expect(env.getActive()?.id).toBe('tab-listen')
+  })
+
+  test('wide listen without the pill: Tab from a slider card wraps to the first chrome stop', () => {
+    const env = setupCycle([
+      {
+        attrs: { 'data-testid': 'listen-screen' },
+        children: [
+          {
+            attrs: { 'data-testid': 'wide-top-actions' },
+            children: [
+              button('refresh', { 'aria-label': 'Обновить' }),
+              button('tour', { 'aria-label': 'Онбординг и помощь' }),
+            ],
+            id: 'top-actions',
+          },
+          {
+            attrs: { 'data-testid': 'slider-root' },
+            children: [
+              button('section-1', { 'data-testid': 'slider-title-button' }),
+              button('card-1'),
+            ],
+            id: 'slider-root-1',
+          },
+        ],
+        id: 'listen-screen',
+      },
+      {
+        attrs: { role: 'tablist' },
+        children: [tab('tab-listen', true), tab('tab-read', false)],
+        id: 'tabbar',
+      },
+    ])
+    setWebTabCycleWideLayout(true)
+    const card = env.getNode('card-1')
+    card.focus()
+    const event = createKeyEvent({ key: 'Tab', target: card })
+
+    const handled = handleSliderTabKey(event, createRegionTabExit(env.root, null))
+
+    expect(handled).toBe(true)
+    expect(env.getActive()?.id).toBe('refresh')
   })
 
   test('Shift+Tab from the tabbar enters the remembered pill button', () => {
@@ -785,5 +844,238 @@ describe('web natural Tab cycle', () => {
 
     expect(handled).toBe(false)
     expect(event.preventDefault).not.toHaveBeenCalled()
+  })
+
+  const stackHeaderSpecs = (): FakeNodeSpec[] => [
+    {
+      attrs: {},
+      children: [
+        button('back', { 'aria-label': 'Назад' }),
+        button('tour', { 'aria-label': 'Онбординг и помощь' }),
+      ],
+      id: 'header',
+    },
+    {
+      attrs: { 'data-list-focus': 'true' },
+      children: [button('row-1', { tabindex: '0' }), button('row-2', { tabindex: '-1' })],
+      id: 'list',
+    },
+    {
+      attrs: { role: 'link', tabindex: '0' },
+      children: [
+        button('pill-button-1', { tabindex: '-1' }),
+        button('pill-button-2', { tabindex: '-1' }),
+      ],
+      id: 'mini-pill',
+    },
+    {
+      attrs: { role: 'tablist' },
+      children: [tab('tab-listen', true), tab('tab-read', false)],
+      id: 'tabbar',
+    },
+  ]
+  const stackPill: PillSpec = {
+    container: 'mini-pill',
+    members: ['pill-button-1', 'pill-button-2'],
+  }
+
+  test('wide stack header: canonical cycle back → tabbar → tour → row → pill → member → back', () => {
+    const env = setupCycle(stackHeaderSpecs(), stackPill, true)
+
+    const { sequence } = env.walk('back', 12)
+
+    expect(sequence).toEqual([
+      'back',
+      'tab-listen',
+      'tour',
+      'row-1',
+      'mini-pill',
+      'pill-button-1',
+      'back',
+      'tab-listen',
+      'tour',
+      'row-1',
+      'mini-pill',
+      'pill-button-1',
+      'back',
+    ])
+    expect(sequence).not.toContain('<body>')
+  })
+
+  test('wide stack header: reverse Shift+Tab walks back → member → island → row → tour → tabbar → back', () => {
+    const env = setupCycle(stackHeaderSpecs(), stackPill, true)
+
+    const { sequence } = env.walk('back', 6, true)
+
+    expect(sequence).toEqual([
+      'back',
+      'pill-button-1',
+      'mini-pill',
+      'row-1',
+      'tour',
+      'tab-listen',
+      'back',
+    ])
+  })
+
+  test('wide stack header: the tab bar → tour hop continues to the list, not back', () => {
+    const env = setupCycle(stackHeaderSpecs(), stackPill, true)
+    env.getNode('tab-listen').focus()
+
+    env.tabStep()
+    expect(env.getActive()?.id).toBe('tour')
+    env.tabStep()
+    expect(env.getActive()?.id).toBe('row-1')
+    env.tabStep()
+    expect(env.getActive()?.id).toBe('mini-pill')
+  })
+
+  test('compact stack header: natural order keeps the tab bar last before the wrap', () => {
+    const env = setupCycle(stackHeaderSpecs(), stackPill)
+
+    const forward = env.walk('back', 7)
+    expect(forward.sequence).toEqual([
+      'back',
+      'tour',
+      'row-1',
+      'mini-pill',
+      'pill-button-1',
+      'tab-listen',
+      'back',
+      'tour',
+    ])
+
+    const backward = env.walk('back', 6, true)
+    expect(backward.sequence).toEqual([
+      'back',
+      'tab-listen',
+      'pill-button-1',
+      'mini-pill',
+      'row-1',
+      'tour',
+      'back',
+    ])
+  })
+
+  test('wide listen: canonical order is refresh → tabbar → tour → sliders → pill → member → refresh', () => {
+    const env = setupCycle(listenPillSpecs, listenPillSpec, true)
+
+    const { sequence } = env.walk('refresh', 9)
+
+    expect(sequence).toEqual([
+      'refresh',
+      'tab-listen',
+      'tour',
+      'section-1',
+      'card-1',
+      'section-2',
+      'card-2',
+      'mini-pill',
+      'pill-button-1',
+      'refresh',
+    ])
+    expect(sequence).not.toContain('<body>')
+  })
+
+  test('wide listen: Shift+Tab walks refresh → member → island → region → tour → tabbar → refresh', () => {
+    const env = setupCycle(listenPillSpecs, listenPillSpec, true)
+
+    const { sequence } = env.walk('refresh', 6, true)
+
+    expect(sequence).toEqual([
+      'refresh',
+      'pill-button-1',
+      'mini-pill',
+      'section-1',
+      'tour',
+      'tab-listen',
+      'refresh',
+    ])
+  })
+
+  test('wide default page: the two chrome stops straddle the tab bar', () => {
+    const env = setupCycle(
+      [
+        {
+          attrs: { 'data-testid': 'wide-top-actions' },
+          children: [button('admin'), button('help', { 'aria-label': 'Онбординг и помощь' })],
+          id: 'wide-top-actions',
+        },
+        { attrs: {}, children: [button('item-1'), button('item-2')], id: 'content' },
+        button('mini-play'),
+        { attrs: {}, children: [tab('tab-listen', true)], id: 'tabbar' },
+      ],
+      undefined,
+      true,
+    )
+
+    const { sequence } = env.walk('admin', 8)
+
+    expect(sequence).toEqual([
+      'admin',
+      'tab-listen',
+      'help',
+      'item-1',
+      'item-2',
+      'mini-play',
+      'admin',
+      'tab-listen',
+      'help',
+    ])
+  })
+
+  test('pill Shift+Tab enters the remembered row of the list region', () => {
+    const env = setupCycle(stackHeaderSpecs(), stackPill, true)
+    const list = env.getNode('list')
+    const remembered = env.getNode('row-2')
+    cleanups.push(
+      registerRegionEntry({
+        focusEntry: () => focusDomNodeVerified(remembered),
+        getAnchor: () => list,
+        kind: 'list',
+      }),
+    )
+    env.getNode('mini-pill').focus()
+
+    env.tabStep(true)
+
+    expect(env.getActive()?.id).toBe('row-2')
+  })
+
+  test('stale list memory from another screen falls back to the first row', () => {
+    const env = setupCycle(stackHeaderSpecs(), stackPill, true)
+    const otherDom = createFakeTabCycleDom([button('stale-row', { tabindex: '0' })])
+    const stale = otherDom.getNode('stale-row')
+    const list = env.getNode('list')
+    cleanups.push(
+      registerRegionEntry({
+        focusEntry: () =>
+          focusDomNodeVerified(stale) || focusDomNodeVerified(firstRenderedFocusable(list)),
+        getAnchor: () => list,
+        kind: 'list',
+      }),
+    )
+    env.getNode('mini-pill').focus()
+
+    env.tabStep(true)
+
+    expect(env.getActive()?.id).toBe('row-1')
+  })
+
+  test('stale slider memory from another screen falls back to the first slider header', () => {
+    const env = setupCycle(listenPillSpecs, listenPillSpec)
+    const otherDom = createFakeTabCycleDom([
+      {
+        attrs: { 'data-testid': 'slider-root' },
+        children: [button('stale-title', { 'data-testid': 'slider-title-button' })],
+        id: 'other-root',
+      },
+    ])
+    rememberSliderRegionEntry(otherDom.getNode('stale-title'))
+    env.getNode('mini-pill').focus()
+
+    env.tabStep(true)
+
+    expect(env.getActive()?.id).toBe('section-1')
   })
 })

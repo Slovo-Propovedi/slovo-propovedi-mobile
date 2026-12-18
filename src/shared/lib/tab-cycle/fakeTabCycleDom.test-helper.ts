@@ -44,6 +44,7 @@ export const createFakeTabCycleDom = (specs: FakeNodeSpec[]) => {
       },
       contains: target => target === node || children.some(child => child.contains(target)),
       focus: () => {
+        if (node.hidden === true) return
         focusedId = node.id
         focusOrder.push(node.id)
       },

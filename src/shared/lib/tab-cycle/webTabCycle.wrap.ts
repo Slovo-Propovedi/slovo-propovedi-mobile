@@ -19,7 +19,7 @@ const resetWrap = (state: CycleState) => {
  * @param container - Group container element.
  * @returns The marked member, or null when the container has none.
  */
-const findMarkedEntryMember = (container: unknown): null | unknown =>
+export const findMarkedEntryMember = (container: unknown): null | unknown =>
   readQuery(container, ENTRY_MARKER_SELECTOR).find(isRenderedElement) ?? null
 
 // Reverse Tab enters a roving group through its remembered button instead of

@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { type ViewInstance } from 'react-native'
+import { useRegionEntryPublisher } from '../../../lib/list-navigation/regionEntry'
+import { focusSliderRegionEntry } from '../../../lib/list-navigation/sliderRegionEntry'
 import { useWebFocusAction } from '../../../lib/list-navigation/webFocusHooks'
 import { type SliderFocusHandle } from './sliderFocus.types'
 import { registerSliderHandle } from './sliderHandleRegistry'
@@ -37,6 +39,11 @@ export const useSliderKeyboardWiring = ({ isSuspended }: SliderKeyboardWiringOpt
     if (root === null) return
     return registerSliderHandle(root, () => focusHandleRef.current)
   }, [])
+  useRegionEntryPublisher({
+    focusEntry: root => focusSliderRegionEntry(root),
+    getAnchor: () => rootRef.current,
+    kind: 'sliders',
+  })
   const keyboardNavigation = useSliderKeyboardNavigation({
     focusHandleRef,
     isSuspended,

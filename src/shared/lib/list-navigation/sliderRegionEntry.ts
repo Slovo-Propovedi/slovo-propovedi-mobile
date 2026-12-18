@@ -1,4 +1,11 @@
-import { firstRendered, focusDomNode, isRecord, readAppRoot } from '../tab-cycle/webTabCycle.dom'
+import {
+  firstRendered,
+  isRecord,
+  isRenderedElement,
+  readAppRoot,
+  readQuery,
+} from '../tab-cycle/webTabCycle.dom'
+import { focusDomNodeVerified } from '../tab-cycle/webTabCycle.focus'
 
 const SLIDER_ROOT_SELECTOR = '[data-testid="slider-root"]'
 const SLIDER_TITLE_SELECTOR = '[data-testid="slider-title-button"]'
@@ -51,20 +58,33 @@ export const clearSliderRegionEntry = (): void => {
 }
 
 /**
+ * Rendered slider roots of the current page.
+ * @param root - Page root to query.
+ * @returns Rendered slider root nodes.
+ */
+export const sliderRootsIn = (root: unknown): unknown[] =>
+  readQuery(root, SLIDER_ROOT_SELECTOR).filter(isRenderedElement)
+
+/**
  * Web Shift+Tab entry from the mini pill into the sliders region: focuses the
- * remembered element, falling back to the first slider header when nothing in
- * the region was focused yet.
+ * remembered element and verifies real DOM focus moved there, falling back to
+ * the first slider header when memory is stale or nothing was focused yet.
  * @param root - Page root used to resolve the first slider header.
- * @returns True when an element took focus.
+ * @returns True when an element took real focus.
  */
 export const focusSliderRegionEntry = (root: unknown = readAppRoot()): boolean => {
   const entry = rememberedEntry
-  if (entry !== null && isRegionEntryNode(entry) && isConnectedEntry(entry) && focusDomNode(entry))
+  if (
+    entry !== null &&
+    isRegionEntryNode(entry) &&
+    isConnectedEntry(entry) &&
+    focusDomNodeVerified(entry)
+  )
     return true
   const firstRoot = firstRendered(root, SLIDER_ROOT_SELECTOR)
   if (firstRoot === null) return false
   const title = firstRendered(firstRoot, SLIDER_TITLE_SELECTOR)
-  if (title === null || !focusDomNode(title)) return false
+  if (title === null || !focusDomNodeVerified(title)) return false
   rememberSliderRegionEntry(title)
 
   return true

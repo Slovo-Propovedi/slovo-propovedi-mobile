@@ -1,9 +1,9 @@
-import { forwardRef } from 'react'
+import { forwardRef, useCallback, useRef } from 'react'
 import { Platform, View, type ViewInstance } from 'react-native'
 import { GestureDetector } from 'react-native-gesture-handler'
 import { useDomArrowGroup } from 'shared/lib/arrow-group'
 import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
-import { focusSliderRegionEntry } from 'shared/lib/list-navigation'
+import { focusPreviousRegionEntry } from 'shared/lib/list-navigation'
 import { GlassIsland, usePageBlurTarget } from 'shared/ui'
 import { useIsWideLayout, useLayoutBaseWidth, WIDE_MINI_PLAYER_MAX_WIDTH } from 'shared/ui/layout'
 import { useMiniPillDpadGate } from '../../lib/useMiniPillDpadGate'
@@ -58,12 +58,18 @@ export const MiniPlayer = forwardRef<ViewInstance, MiniPlayerProps>(
       elementCount: isWideLayout ? MINI_PILL_ELEMENT_COUNT : MINI_PILL_COMPACT_ELEMENT_COUNT,
       enabled: true,
     })
+    const pillNodeRef = useRef<null | ViewInstance>(null)
+    const focusPrecedingRegionEntry = useCallback(
+      () => focusPreviousRegionEntry(pillNodeRef.current),
+      [],
+    )
     const webArrowGroup = useDomArrowGroup({
-      onShiftTabFromContainer: focusSliderRegionEntry,
+      onShiftTabFromContainer: focusPrecedingRegionEntry,
       orientation: 'horizontal',
     })
     const setGateAndWebRef = useMergedRef(focusGate.hostRef, webArrowGroup.containerRef)
-    const setHostRef = useMergedRef(ref, setGateAndWebRef)
+    const setPillNodeRef = useMergedRef(pillNodeRef, setGateAndWebRef)
+    const setHostRef = useMergedRef(ref, setPillNodeRef)
 
     return (
       <View pointerEvents='box-none' style={[miniPillColumnStyle, { maxWidth: columnMaxWidth }]}>
