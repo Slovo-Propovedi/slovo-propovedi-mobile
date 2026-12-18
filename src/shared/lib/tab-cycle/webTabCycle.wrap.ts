@@ -22,14 +22,18 @@ const resetWrap = (state: CycleState) => {
 const findMarkedEntryMember = (container: unknown): null | unknown =>
   readQuery(container, ENTRY_MARKER_SELECTOR).find(isRenderedElement) ?? null
 
+// Reverse Tab enters a roving group through its remembered button instead of
+// its container (island), mirroring the forward button → exit step: the next
+// Shift+Tab returns to the island. A plain tab stop passes through untouched.
+export const backwardStepTarget = (node: unknown): unknown => findMarkedEntryMember(node) ?? node
+
 // The backward end stops at the pill's remembered button when the last tab
 // stop is a roving group container, so reverse Tab enters the group before
 // its island (and Shift+Tab from that button returns to the island).
 export const backwardEndTarget = (tabbables: unknown[]): unknown => {
   const last = tabbables[tabbables.length - 1]
-  const entry = findMarkedEntryMember(last)
 
-  return entry ?? last
+  return backwardStepTarget(last)
 }
 
 const continuationAfterWrap = (
@@ -45,7 +49,8 @@ const continuationAfterWrap = (
     return { destination, usable: destination !== undefined }
   }
   const last = backwardEndTarget(tabbables)
-  const destination = last === target ? tabbables[index - 1] : last
+  const previous = last === target ? tabbables[index - 1] : last
+  const destination = previous === undefined ? undefined : backwardStepTarget(previous)
 
   return { destination, usable: destination !== undefined }
 }

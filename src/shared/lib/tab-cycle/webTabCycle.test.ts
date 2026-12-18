@@ -102,20 +102,24 @@ describe('web natural Tab cycle', () => {
         ],
         id: 'listen-screen',
       },
-      { attrs: {}, children: [tab('tab-listen', true), tab('tab-read', false)], id: 'tabbar' },
+      // The pill precedes the tab bar in the DOM on web (the tab layout renders
+      // the player before the bar), so the cycle reaches it before the tabs.
       button('mini-play'),
+      { attrs: {}, children: [tab('tab-listen', true), tab('tab-read', false)], id: 'tabbar' },
     ])
 
     expect(findTopRightTabCycleTarget(env.root)).toBe(env.getNode('refresh'))
-    const { sequence } = env.walk('refresh', 6)
+    const { sequence } = env.walk('section-title', 8)
     expect(sequence).toEqual([
+      'section-title',
+      'card',
+      'mini-play',
+      'tab-listen',
       'refresh',
       'tour',
       'section-title',
       'card',
-      'tab-listen',
       'mini-play',
-      'refresh',
     ])
   })
 
@@ -151,12 +155,18 @@ describe('web natural Tab cycle', () => {
         children: [button('search-open'), button('hero-play'), button('row')],
         id: 'content',
       },
-      { attrs: {}, children: [tab('tab-listen', true), button('search-slot')], id: 'tabbar' },
+      // The pill precedes the tab bar in the web tab layout DOM; the search pill
+      // is part of the tab bar arrow group now and never a tab stop.
       button('mini-play'),
+      {
+        attrs: { role: 'tablist' },
+        children: [tab('tab-listen', true), button('search-slot', { tabindex: '-1' })],
+        id: 'tabbar',
+      },
     ])
 
     expect(findTopRightTabCycleTarget(env.root)).toBe(env.getNode('island-menu'))
-    const { sequence } = env.walk('back', 11)
+    const { sequence } = env.walk('back', 10)
     expect(sequence).toEqual([
       'back',
       'island-help',
@@ -165,9 +175,8 @@ describe('web natural Tab cycle', () => {
       'search-open',
       'hero-play',
       'row',
-      'tab-listen',
-      'search-slot',
       'mini-play',
+      'tab-listen',
       'island-menu',
       'back',
     ])
@@ -181,15 +190,17 @@ describe('web natural Tab cycle', () => {
         id: 'field-row',
       },
       { attrs: {}, children: [button('category'), button('result-row')], id: 'results' },
+      button('mini-play'),
       {
-        attrs: {},
-        children: [tab('tab-listen', true), tab('tab-search-slot', true)],
+        attrs: { role: 'tablist' },
+        children: [
+          // The routed fallback tab is not a stop while search is the active tab.
+          tab('tab-listen', false),
+          tab('tab-search-slot', true),
+        ],
         id: 'tabbar',
       },
-      button('mini-play'),
     ])
-    // The routed fallback tab keeps its rove stop but is not the selected tab.
-    env.getNode('tab-listen').attrs['aria-selected'] = 'false'
 
     expect(findTopRightTabCycleTarget(env.root)).toBe(env.getNode('tab-search-slot'))
     const { sequence } = env.walk('search-input', 7)
@@ -198,10 +209,10 @@ describe('web natural Tab cycle', () => {
       'cancel',
       'category',
       'result-row',
-      'tab-listen',
-      'tab-search-slot',
       'mini-play',
       'tab-search-slot',
+      'search-input',
+      'cancel',
     ])
     env.getNode('tab-search-slot').focus()
     env.tabStep()
@@ -210,26 +221,27 @@ describe('web natural Tab cycle', () => {
 
   test('default page: first top-right control wraps and leads to page top', () => {
     const env = setupCycle([
-      { attrs: {}, children: [button('item-1'), button('item-2')], id: 'content' },
       {
         attrs: { 'data-testid': 'wide-top-actions' },
         children: [button('admin'), button('help')],
         id: 'wide-top-actions',
       },
-      { attrs: {}, children: [tab('tab-listen', true)], id: 'tabbar' },
+      { attrs: {}, children: [button('item-1'), button('item-2')], id: 'content' },
       button('mini-play'),
+      { attrs: {}, children: [tab('tab-listen', true)], id: 'tabbar' },
     ])
 
     expect(findTopRightTabCycleTarget(env.root)).toBe(env.getNode('admin'))
-    const { sequence } = env.walk('item-1', 7)
+    const { sequence } = env.walk('admin', 8)
     expect(sequence).toEqual([
-      'item-1',
-      'item-2',
       'admin',
       'help',
-      'tab-listen',
+      'item-1',
+      'item-2',
       'mini-play',
+      'tab-listen',
       'admin',
+      'help',
       'item-1',
     ])
   })
@@ -255,6 +267,36 @@ describe('web natural Tab cycle', () => {
     expect(env.getActive()?.id).toBe('section')
   })
 
+  test('Shift+Tab from the last content control returns through the cluster to the tabbar', () => {
+    const env = setupCycle([
+      {
+        attrs: { 'data-testid': 'listen-screen' },
+        children: [
+          {
+            attrs: { 'data-testid': 'wide-top-actions' },
+            children: [
+              button('refresh', { 'aria-label': 'Обновить' }),
+              button('tour', { 'aria-label': 'Онбординг и помощь' }),
+            ],
+            id: 'top-actions',
+          },
+          button('section'),
+        ],
+        id: 'listen-screen',
+      },
+      button('mini-play'),
+      { attrs: {}, children: [tab('tab-listen', true)], id: 'tabbar' },
+    ])
+    env.getNode('section').focus()
+
+    env.tabStep(true)
+    expect(env.getActive()?.id).toBe('tour')
+    env.tabStep(true)
+    expect(env.getActive()?.id).toBe('refresh')
+    env.tabStep(true)
+    expect(env.getActive()?.id).toBe('tab-listen')
+  })
+
   const listenPillSpecs: FakeNodeSpec[] = [
     {
       attrs: { 'data-testid': 'listen-screen' },
@@ -275,22 +317,23 @@ describe('web natural Tab cycle', () => {
       id: 'listen-screen',
     },
     {
-      attrs: {},
-      children: [
-        tab('tab-listen', true),
-        tab('tab-read', false),
-        tab('tab-more', false),
-        { attrs: { role: 'tab', tabindex: '0' }, id: 'tab-search-pill' },
-      ],
-      id: 'tabbar',
-    },
-    {
       attrs: { role: 'link', tabindex: '0' },
       children: [
         { attrs: { role: 'button', tabindex: '-1' }, id: 'pill-button-1' },
         { attrs: { role: 'button', tabindex: '-1' }, id: 'pill-button-2' },
       ],
       id: 'mini-pill',
+    },
+    {
+      attrs: { role: 'tablist' },
+      children: [
+        tab('tab-listen', true),
+        tab('tab-read', false),
+        tab('tab-more', false),
+        // The search pill is a member of the tab bar arrow group, never a stop.
+        { attrs: { role: 'tab', tabindex: '-1' }, id: 'tab-search-pill' },
+      ],
+      id: 'tabbar',
     },
   ]
   const listenPillSpec: PillSpec = {
@@ -301,7 +344,7 @@ describe('web natural Tab cycle', () => {
   test('listen cold start walks the full forward cycle through the pill buttons', () => {
     const env = setupCycle(listenPillSpecs, listenPillSpec)
 
-    const forward = env.walk('refresh', 12)
+    const forward = env.walk('refresh', 13)
     expect(forward.sequence).toEqual([
       'refresh',
       'tour',
@@ -309,13 +352,14 @@ describe('web natural Tab cycle', () => {
       'card-1',
       'section-2',
       'card-2',
-      'tab-listen',
-      'tab-search-pill',
       'mini-pill',
       'pill-button-1',
+      'tab-listen',
       'refresh',
       'tour',
       'section-1',
+      'card-1',
+      'section-2',
     ])
     expect(forward.sequence).not.toContain('<body>')
   })
@@ -323,24 +367,79 @@ describe('web natural Tab cycle', () => {
   test('listen reverse cycle mirrors the forward order from the page top', () => {
     const env = setupCycle(listenPillSpecs, listenPillSpec)
 
-    const reverse = env.walk('section-1', 13, true)
+    const reverse = env.walk('section-1', 14, true)
     expect(reverse.sequence).toEqual([
       'section-1',
       'tour',
       'refresh',
+      'tab-listen',
       'pill-button-1',
       'mini-pill',
-      'tab-search-pill',
-      'tab-listen',
       'card-2',
       'section-2',
       'card-1',
       'section-1',
       'tour',
       'refresh',
+      'tab-listen',
       'pill-button-1',
+      'mini-pill',
     ])
     expect(reverse.sequence).not.toContain('<body>')
+  })
+
+  test('Shift+Tab from the tabbar enters the remembered pill button', () => {
+    const env = setupCycle(listenPillSpecs, listenPillSpec)
+    env.getNode('mini-pill').focus()
+    env.tabStep()
+    env.pressArrow('ArrowRight')
+    expect(env.getActive()?.id).toBe('pill-button-2')
+
+    env.getNode('tab-listen').focus()
+    env.tabStep(true)
+    expect(env.getActive()?.id).toBe('pill-button-2')
+  })
+
+  test('Tab from a roved tab member exits the tab bar like the active tab', () => {
+    const env = setupCycle(listenPillSpecs, listenPillSpec)
+
+    env.getNode('tab-read').focus()
+    env.tabStep()
+    expect(env.getActive()?.id).toBe('refresh')
+
+    env.getNode('tab-search-pill').focus()
+    env.tabStep()
+    expect(env.getActive()?.id).toBe('refresh')
+  })
+
+  test('Shift+Tab from a roved tab member enters the remembered pill button', () => {
+    const env = setupCycle(listenPillSpecs, listenPillSpec)
+
+    env.getNode('tab-read').focus()
+    env.tabStep(true)
+    expect(env.getActive()?.id).toBe('pill-button-1')
+  })
+
+  test('search: Tab from a roved routed tab wraps to the page top', () => {
+    const env = setupCycle([
+      {
+        attrs: { 'data-testid': 'search-field-row' },
+        children: [button('search-input'), button('cancel')],
+        id: 'field-row',
+      },
+      { attrs: {}, children: [button('category'), button('result-row')], id: 'results' },
+      button('mini-play'),
+      {
+        attrs: { role: 'tablist' },
+        children: [tab('tab-listen', false), tab('tab-search-slot', true)],
+        id: 'tabbar',
+      },
+    ])
+    env.getNode('tab-listen').focus()
+    env.getNode('tab-listen').attrs.tabindex = '-1'
+
+    env.tabStep()
+    expect(env.getActive()?.id).toBe('search-input')
   })
 
   test('pill entry remembers the last focused button across Tab-away and Tab-back', () => {
@@ -352,7 +451,7 @@ describe('web natural Tab cycle', () => {
     env.pressArrow('ArrowRight')
     expect(env.getActive()?.id).toBe('pill-button-2')
     env.tabStep()
-    expect(env.getActive()?.id).toBe('refresh')
+    expect(env.getActive()?.id).toBe('tab-listen')
     expect(env.getActive()?.id).not.toBe('<body>')
     env.tabStep(true)
     expect(env.getActive()?.id).toBe('pill-button-2')
@@ -423,11 +522,31 @@ describe('web natural Tab cycle', () => {
     expect(event.preventDefault).not.toHaveBeenCalled()
   })
 
+  test('Shift+Tab from an unentered list header control wraps to the top-right target', () => {
+    const env = setupCycle([
+      {
+        attrs: { 'data-list-focus': 'true' },
+        children: [button('list-header')],
+        id: 'list',
+      },
+      {
+        attrs: { 'data-testid': 'playlist-actions-island' },
+        children: [button('island-menu')],
+        id: 'actions-island',
+      },
+      button('mini-play'),
+    ])
+    env.getNode('list-header').focus()
+
+    env.tabStep(true)
+    expect(env.getActive()?.id).toBe('island-menu')
+  })
+
   test('Tab inside a roving list is left to the list handler (no cycle interception)', () => {
     const env = setupCycle([
       button('page-item'),
       {
-        attrs: { 'data-list-focus': 'true' },
+        attrs: { 'data-list-focus': 'true', 'data-list-focus-entered': 'true' },
         children: [button('list-row')],
         id: 'list',
       },

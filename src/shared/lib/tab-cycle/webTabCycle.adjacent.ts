@@ -1,20 +1,22 @@
 import {
   isListFocusExcluded,
-  LIST_FOCUS_CONTAINER_SELECTOR,
+  LIST_FOCUS_ENTERED_SELECTOR,
 } from '../list-navigation/containerMarker'
 import { containsOrEquals, findTabCycleTabbables, isRecord, readQuery } from './webTabCycle.dom'
 
 /**
- * Whether a Tab target belongs to a roving list: the list handler owns that
- * key (it jumps over its rows), so the page cycle must not also process it.
+ * Whether a Tab target belongs to an entered roving list: the list handler
+ * owns that key (it jumps over its rows), so the page cycle must not also
+ * process it. Header controls inside a list container that is not entered stay
+ * with the page cycle and the natural Tab order.
  * @param target - Keyboard event target.
- * @returns True when the target sits inside a marked list container.
+ * @returns True when the target sits inside an entered list container.
  */
 export const isInsideListFocus = (target: unknown): boolean => {
   if (isListFocusExcluded(target)) return false
   if (!isRecord(target) || typeof target.closest !== 'function') return false
 
-  return target.closest(LIST_FOCUS_CONTAINER_SELECTOR) !== null
+  return target.closest(LIST_FOCUS_ENTERED_SELECTOR) !== null
 }
 
 /**

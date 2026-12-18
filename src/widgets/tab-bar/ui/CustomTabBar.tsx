@@ -1,5 +1,3 @@
-import Animated from 'react-native-reanimated'
-import { GlassIsland } from 'shared/ui'
 import { useIsWideLayout, useLayoutBaseWidth } from 'shared/ui/layout'
 import { useTheme } from 'shared/ui/theme'
 import { getInstantTabNavigation } from '../lib/getInstantTabNavigation'
@@ -9,10 +7,11 @@ import { useActiveTabRouteKey } from '../lib/useActiveTabRouteKey'
 import { useCapsuleTravel } from '../lib/useCapsuleTravel'
 import { useFloatingShiftStyles } from '../lib/useFloatingShiftStyles'
 import { useRowInsetStyle } from '../lib/useRowInsetStyle'
+import { useTabBarArrowGroup } from '../lib/useTabBarArrowGroup'
 import { useTabBarMeasurement } from '../lib/useTabBarMeasurement'
 import { useTabIslandMorph } from '../lib/useTabIslandMorph'
 import { getFloatingContainerStyle, getIslandsRowStyle } from './getFloatingContainerStyle'
-import { styles } from './styles'
+import { TabBarChrome } from './TabBarChrome'
 import { TabBarSearchButton } from './TabBarSearchButton'
 import { TabIslandContent } from './TabIslandContent'
 import { useTabPress } from './useTabPress'
@@ -75,54 +74,55 @@ export const CustomTabBar = ({
   })
   const { keyboardLiftStyle, shiftStyle } = useFloatingShiftStyles(insets.top)
   const rowInsets = useRowInsetStyle(isWide)
+  const arrowGroup = useTabBarArrowGroup({
+    hasSearch: !hideSearch,
+    routeCount: visibleRoutes.length,
+  })
 
   return (
-    <Animated.View
-      pointerEvents='box-none'
-      style={getFloatingContainerStyle(isWide, insets.top, keyboardLiftStyle, shiftStyle)}
-    >
-      <Animated.View
-        pointerEvents='box-none'
-        style={getIslandsRowStyle(isWide, bottomPadding, layoutBaseWidth, rowInsets)}
-      >
-        {/* Pass-through host: drags on its padding/gaps reach the list; inert while focused. */}
-        <GlassIsland
-          isLight={isLight}
-          pointerEvents={isFocused ? 'none' : 'box-none'}
-          animatedStyle={[islandStyle, restingIslandStyle]}
-          hostStyle={[styles.floatingIsland, isWide && styles.floatingIslandElevated]}
-        >
-          <TabIslandContent
-            isWide={isWide}
-            capsule={motion}
-            progress={progress}
-            motionFor={motionFor}
-            hideSearch={hideSearch}
-            restingCapsule={resting}
-            isCollapsed={isCollapsed}
-            contentStyle={contentStyle}
-            visibleRoutes={visibleRoutes}
-            activeRouteKey={activeRouteKey}
-            handleTabPress={handleTabPress}
-            isTabAvailable={isTabAvailable}
-            isSearchFocused={isSearchFocused}
-            oneLineProgress={oneLineProgress}
-            expandedTabWidth={expandedTabWidth}
-            settledOneLine={morph.settledOneLine}
-            settledCollapsed={morph.settledCollapsed}
-            expandedSearchWidth={expandedSearchWidth}
-            restingContentStyle={restingContentStyle}
+    <TabBarChrome
+      isWide={isWide}
+      isLight={isLight}
+      isFocused={isFocused}
+      arrowGroup={arrowGroup}
+      islandAnimatedStyle={[islandStyle, restingIslandStyle]}
+      rowStyle={getIslandsRowStyle(isWide, bottomPadding, layoutBaseWidth, rowInsets)}
+      containerStyle={getFloatingContainerStyle(isWide, insets.top, keyboardLiftStyle, shiftStyle)}
+      searchButton={
+        !hideSearch && !isWide ? (
+          <TabBarSearchButton
+            morph={morph}
+            isActive={isSearchFocused}
+            routeCount={visibleRoutes.length}
+            capsuleMotion={motionFor(visibleRoutes.length)}
+            itemRef={arrowGroup.getItemRef(visibleRoutes.length)}
           />
-        </GlassIsland>
-      </Animated.View>
-      {!hideSearch && !isWide && (
-        <TabBarSearchButton
-          morph={morph}
-          isActive={isSearchFocused}
-          routeCount={visibleRoutes.length}
-          capsuleMotion={motionFor(visibleRoutes.length)}
+        ) : null
+      }
+      islandContent={
+        <TabIslandContent
+          isWide={isWide}
+          capsule={motion}
+          progress={progress}
+          motionFor={motionFor}
+          hideSearch={hideSearch}
+          restingCapsule={resting}
+          isCollapsed={isCollapsed}
+          contentStyle={contentStyle}
+          visibleRoutes={visibleRoutes}
+          activeRouteKey={activeRouteKey}
+          handleTabPress={handleTabPress}
+          isTabAvailable={isTabAvailable}
+          isSearchFocused={isSearchFocused}
+          oneLineProgress={oneLineProgress}
+          expandedTabWidth={expandedTabWidth}
+          settledOneLine={morph.settledOneLine}
+          getArrowItemRef={arrowGroup.getItemRef}
+          settledCollapsed={morph.settledCollapsed}
+          expandedSearchWidth={expandedSearchWidth}
+          restingContentStyle={restingContentStyle}
         />
-      )}
-    </Animated.View>
+      }
+    />
   )
 }

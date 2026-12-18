@@ -12,6 +12,11 @@ const TABBABLE_SELECTOR = [
 
 const OVERLAY_SELECTOR = '[role="menu"], [role="dialog"], [role="alertdialog"], [role="listbox"]'
 
+// The tab bar ARIA group: its roving members (inactive tabs, the search pill)
+// share the single native tab stop, so Tab from any of them exits the group at
+// the same cycle position as the stop itself.
+export const TABBAR_CYCLE_GROUP_SELECTOR = '[role="tablist"]'
+
 export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null
 

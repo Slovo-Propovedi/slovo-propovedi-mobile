@@ -1,5 +1,6 @@
 import { useAtom } from '@reatom/npm-react'
-import { useWindowDimensions, View } from 'react-native'
+import { type Ref } from 'react'
+import { useWindowDimensions, View, type ViewInstance } from 'react-native'
 import Animated, { type SharedValue } from 'react-native-reanimated'
 import { OnboardingTarget } from 'features/onboarding'
 import { useOpenSearch } from 'features/sermon-search'
@@ -9,6 +10,7 @@ import { CONTENT_COLUMN_WIDTH, tabBarHeightAtom, useLayoutBaseWidth } from 'shar
 import { RADIUSES, useTheme } from 'shared/ui/theme'
 import { type SlotCapsuleMotion } from '../lib/capsuleTravel'
 import { SEARCH_ROUTE_NAME } from '../lib/getVisibleTabRoutes'
+import { getSearchSlotTabIndex } from '../lib/tabBarTabStops'
 import { useSearchSeparation } from '../lib/useSearchSeparation'
 import { ActiveTabCapsule } from './ActiveTabCapsule'
 import { searchButtonStyles } from './searchButtonStyles'
@@ -39,6 +41,7 @@ interface SearchButtonMorph {
 export const TabBarSearchButton = ({
   capsuleMotion,
   isActive,
+  itemRef,
   morph,
   routeCount,
 }: {
@@ -46,6 +49,8 @@ export const TabBarSearchButton = ({
   capsuleMotion?: SlotCapsuleMotion
   /** Search owns the active route: the collapsed circle paints the highlight. */
   isActive: boolean
+  /** DOM node of the detached circle: the tab bar arrow group member. */
+  itemRef?: Ref<ViewInstance>
   /** Live tab-island morph: its shape axis doubles as the separation. */
   morph: SearchButtonMorph
   /** Visible routed tabs before the search slot. */
@@ -99,6 +104,7 @@ export const TabBarSearchButton = ({
             <OnboardingTarget id={SEARCH_TARGET_ID} style={styles.tabButton}>
               <TabButton
                 isSearchSlot
+                itemRef={itemRef}
                 isActive={isActive}
                 onPress={openSearch}
                 isWideLayout={false}
@@ -108,6 +114,7 @@ export const TabBarSearchButton = ({
                 accessibilityLabel={SEARCH_LABEL}
                 oneLineProgress={oneLineProgress}
                 isBarVisuallyCollapsed={isCollapsed}
+                tabIndex={getSearchSlotTabIndex(isActive)}
               />
             </OnboardingTarget>
           </View>

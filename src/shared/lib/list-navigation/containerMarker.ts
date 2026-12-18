@@ -2,6 +2,7 @@
 // shortcuts read it through `LIST_FOCUS_CONTAINER_SELECTOR` and stay out of a
 // list that owns the keyboard.
 export const LIST_FOCUS_CONTAINER_SELECTOR = '[data-list-focus]'
+export const LIST_FOCUS_ENTERED_SELECTOR = '[data-list-focus][data-list-focus-entered]'
 
 // A subtree inside a list container that is NOT part of the roving list (e.g.
 // the «Создать плейлист» footer row): a normal tab stop outside the rove and
@@ -23,6 +24,19 @@ export const markListFocusContainer = (node: unknown) => {
   if (!isDomContainerNode(node)) return
 
   node.dataset.listFocus = 'true'
+}
+
+/**
+ * Marks a DOM list-focus container as entered or at rest. The page Tab cycle
+ * owns Tab for header controls inside the container until the list is entered;
+ * afterwards the list handler owns the key and exits as one step.
+ * @param node - The container's DOM node; non-DOM nodes are ignored.
+ * @param isEntered - Whether the roving list currently owns focus.
+ */
+export const markListFocusEntered = (node: unknown, isEntered: boolean) => {
+  if (!isDomContainerNode(node)) return
+  if (isEntered) node.dataset.listFocusEntered = 'true'
+  else delete node.dataset.listFocusEntered
 }
 
 /**

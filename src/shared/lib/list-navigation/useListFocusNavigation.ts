@@ -1,11 +1,12 @@
 import { useAction, useAtom, useCtx } from '@reatom/npm-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Platform, type ViewInstance } from 'react-native'
 import { useIsKeyboardFocus } from '../focus-visibility/useIsKeyboardFocus'
-import { isListFocusExcludedEvent, markListFocusContainer } from './containerMarker'
+import { isListFocusExcludedEvent } from './containerMarker'
 import { createListFocusModel } from './createListFocusModel'
 import { handleListFocusKeyDown } from './listFocusKeyDown'
 import { type ListFocusElementBindings } from './types'
+import { useListFocusContainerMarker } from './useListFocusContainerMarker'
 import { useWebListFocusChain } from './useWebListFocusChain'
 import { useWebListTabExit } from './useWebListTabExit'
 
@@ -41,7 +42,7 @@ export const useListFocusNavigation = ({
   const movePrev = useAction(model.movePrev)
   const trackFocusedOrdinal = useAction(model.trackFocusedOrdinal)
   const wasEnteredRef = useRef(false)
-  const containerNodeRef = useRef<unknown>(null)
+  const { containerNodeRef, containerRef } = useListFocusContainerMarker(isEntered)
   const onFocusedIndexChangeRef = useRef(onFocusedIndexChange)
   useEffect(() => {
     onFocusedIndexChangeRef.current = onFocusedIndexChange
@@ -69,13 +70,6 @@ export const useListFocusNavigation = ({
 
     onFocusedIndexChangeRef.current?.(focusedIndex)
   }, [isEntered, focusedIndex])
-
-  // Marker of the opt-in contract: the player's window-level shortcuts read it
-  // and stay out of a list that owns the keyboard.
-  const containerRef = useCallback((node: unknown) => {
-    containerNodeRef.current = node
-    if (Platform.OS === 'web') markListFocusContainer(node)
-  }, [])
 
   const focusAdjacentTab = useWebListTabExit(containerNodeRef)
 

@@ -1,5 +1,5 @@
 import { type SuspenseFallbackProps, Tabs } from 'expo-router'
-import { ActivityIndicator, Text, View } from 'react-native'
+import { ActivityIndicator, Platform, Text, View } from 'react-native'
 import { PlaylistSheetMenu } from 'pages/playlist'
 import { ExpandablePlayer } from 'widgets/expandable-player'
 import { CustomTabBar } from 'widgets/tab-bar'
@@ -34,12 +34,25 @@ const Layout = () => {
             pill slides under the focused search pill on both platforms. */}
         <Tabs
           screenOptions={{ headerShown: false }}
-          tabBar={props => (
-            <>
-              <CustomTabBar {...props} />
-              <ExpandablePlayer playlistMenuComponent={PlaylistSheetMenu} />
-            </>
-          )}
+          tabBar={props => {
+            const tabBar = <CustomTabBar {...props} />
+            const player = <ExpandablePlayer playlistMenuComponent={PlaylistSheetMenu} />
+
+            // Web Tab cycle: the player pill precedes the tab bar
+            // (content → pill → tabbar → top-right cluster). Native keeps the
+            // bar→player order its relaxed z-order relied on.
+            return Platform.OS === 'web' ? (
+              <>
+                {player}
+                {tabBar}
+              </>
+            ) : (
+              <>
+                {tabBar}
+                {player}
+              </>
+            )
+          }}
         >
           <Tabs.Screen name='listen' options={{ title: 'Слушать' }} />
           {/* Registered so `/search` and its nested detail stack exist inside the

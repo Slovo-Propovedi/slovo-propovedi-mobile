@@ -1,4 +1,5 @@
-import { View } from 'react-native'
+import { type Ref } from 'react'
+import { View, type ViewInstance } from 'react-native'
 import { type SharedValue } from 'react-native-reanimated'
 import { OnboardingTarget } from 'features/onboarding'
 import { useOpenSearch } from 'features/sermon-search'
@@ -27,8 +28,10 @@ export const TabIslandSearchSlot = ({
   isSettledCollapsed,
   isSettledOneLine,
   isWideLayout,
+  itemRef,
   oneLineProgress,
   progress,
+  tabIndex,
 }: {
   /** Traveling capsule geometry for the search slot's reaction. */
   capsuleMotion?: SlotCapsuleMotion
@@ -45,8 +48,12 @@ export const TabIslandSearchSlot = ({
   isSettledOneLine: boolean
   /** Wide layout: the search slot matches the slim constant island height. */
   isWideLayout: boolean
+  /** DOM node of the search slot button: the tab bar arrow group member. */
+  itemRef?: Ref<ViewInstance>
   oneLineProgress: SharedValue<number>
   progress: SharedValue<number>
+  /** Web roving tab stop: 0 only while search owns the active destination. */
+  tabIndex: -1 | 0
 }) => {
   const openSearch = useOpenSearch()
 
@@ -78,7 +85,9 @@ export const TabIslandSearchSlot = ({
         >
           <TabButton
             isSearchSlot
+            itemRef={itemRef}
             isActive={isActive}
+            tabIndex={tabIndex}
             onPress={openSearch}
             collapseProgress={progress}
             isWideLayout={isWideLayout}
