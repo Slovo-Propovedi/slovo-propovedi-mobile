@@ -5,7 +5,7 @@ export interface CycleState {
   wrappedTarget: unknown
 }
 
-export const resetWrap = (state: CycleState) => {
+const resetWrap = (state: CycleState) => {
   state.wrappedTarget = null
   state.wrappedDirection = null
 }

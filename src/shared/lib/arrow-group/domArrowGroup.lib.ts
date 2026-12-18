@@ -21,7 +21,7 @@ const readTabIndex = (node: unknown): null | number => {
  * @param node - DOM element or test double.
  * @param value - 0 for a tab stop, -1 to skip in the tab order.
  */
-export const applyTabIndex = (node: unknown, value: -1 | 0): void => {
+const applyTabIndex = (node: unknown, value: -1 | 0): void => {
   if (!isRecord(node)) return
   if (readTabIndex(node) === value) return
   Reflect.set(node, 'tabIndex', value)

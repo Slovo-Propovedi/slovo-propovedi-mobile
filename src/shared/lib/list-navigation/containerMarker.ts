@@ -6,7 +6,7 @@ export const LIST_FOCUS_CONTAINER_SELECTOR = '[data-list-focus]'
 // A subtree inside a list container that is NOT part of the roving list (e.g.
 // the «Создать плейлист» footer row): a normal tab stop outside the rove and
 // its boundary chain, so list keys aimed at it must stay with the browser.
-export const LIST_FOCUS_EXCLUDE_SELECTOR = '[data-list-focus-exclude]'
+const LIST_FOCUS_EXCLUDE_SELECTOR = '[data-list-focus-exclude]'
 
 interface ListFocusContainerNode {
   dataset: Record<string, string>
