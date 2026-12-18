@@ -1,4 +1,4 @@
-import { screen, userEvent } from '@testing-library/react-native'
+import { act, fireEvent, screen, userEvent } from '@testing-library/react-native'
 import { type ComponentType } from 'react'
 import { renderWithProviders } from '../../mocks/renderWithProviders'
 
@@ -68,5 +68,45 @@ describe('<RefreshButton> (native)', () => {
 
     expect(screen.queryByRole('button', { name: LABEL })).toBeNull()
     expect(screen.toJSON()).not.toBeNull()
+  })
+
+  test('re-claims focus when the button returns after the refresh spinner', async () => {
+    mockIsTvPlatform = true
+    const onRefresh = jest.fn()
+    const { rerender } = await renderWithProviders(
+      <RefreshButton refreshing={false} onRefresh={onRefresh} />,
+    )
+    await fireEvent(screen.getByRole('button', { name: LABEL }), 'focus')
+
+    await act(async () => {
+      rerender(<RefreshButton refreshing onRefresh={onRefresh} />)
+    })
+    expect(screen.queryByRole('button', { name: LABEL })).toBeNull()
+
+    await act(async () => {
+      rerender(<RefreshButton refreshing={false} onRefresh={onRefresh} />)
+    })
+    const button = screen.getByRole('button', { name: LABEL })
+    expect(button.props.hasTVPreferredFocus).toBe(true)
+
+    await fireEvent(button, 'focus')
+    expect(screen.getByRole('button', { name: LABEL }).props.hasTVPreferredFocus).toBe(false)
+  })
+
+  test('does not steal focus when the button was not focused before the spinner', async () => {
+    mockIsTvPlatform = true
+    const onRefresh = jest.fn()
+    const { rerender } = await renderWithProviders(
+      <RefreshButton refreshing={false} onRefresh={onRefresh} />,
+    )
+
+    await act(async () => {
+      rerender(<RefreshButton refreshing onRefresh={onRefresh} />)
+    })
+    await act(async () => {
+      rerender(<RefreshButton refreshing={false} onRefresh={onRefresh} />)
+    })
+
+    expect(screen.getByRole('button', { name: LABEL }).props.hasTVPreferredFocus).toBe(false)
   })
 })

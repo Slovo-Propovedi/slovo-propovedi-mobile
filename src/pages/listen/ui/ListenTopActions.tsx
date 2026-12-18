@@ -14,8 +14,9 @@ export const ListenTopActions = ({
   refreshing: boolean
   showAdminButton: boolean
 }) => {
-  // The tour target wraps the button only when it is shown (mouse or TV), so
-  // on touch devices the «Что нового» step finds no target and is skipped.
+  // The tour target wraps the button only while it is shown (mouse or TV) so
+  // onboarding can spotlight it on desktop; the whatsNew cards are plain cards
+  // with no route or target of their own.
   const hasFinePointer = useHasFinePointer()
   const showRefreshButton = hasFinePointer || isTVPlatform()
 

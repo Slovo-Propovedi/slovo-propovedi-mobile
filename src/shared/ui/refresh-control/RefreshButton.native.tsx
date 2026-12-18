@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
+import { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
 import { usePageDownFocusTarget } from '../../lib/list-navigation/focusTargetQueries'
 import { isTVPlatform } from '../../lib/tv/isTVPlatform'
@@ -23,6 +24,18 @@ export const RefreshButton = ({ onRefresh, refreshing = false }: RefreshButtonPr
   const isTV = isTVPlatform()
   const pageDownTarget = usePageDownFocusTarget()
   const { currentTheme } = useTheme()
+  const focusedRef = useRef(false)
+  const [claimsFocus, setClaimsFocus] = useState(false)
+
+  // The spinner replaces the focused button for the duration of the refresh,
+  // dropping the D-pad ring. Claim the focus back when the button remounts only
+  // if it held focus when the swap began — never steal focus from elsewhere.
+  useEffect(() => {
+    if (!refreshing) return
+    // eslint-disable-next-line react-hooks-extra/no-direct-set-state-in-use-effect -- arm the one-shot focus claim for the remounted button
+    if (focusedRef.current) setClaimsFocus(true)
+    focusedRef.current = false
+  }, [refreshing])
 
   if (!isTV || onRefresh === undefined) return null
 
@@ -38,7 +51,15 @@ export const RefreshButton = ({ onRefresh, refreshing = false }: RefreshButtonPr
       accessibilityLabel='Обновить'
       nextFocusDown={pageDownTarget}
       onPress={() => void onRefresh()}
+      hasTVPreferredFocus={claimsFocus}
+      onBlur={() => {
+        focusedRef.current = false
+      }}
       Icon={<Ionicons size={ICON_SIZE} name='refresh-outline' color={currentTheme.primary} />}
+      onFocus={() => {
+        focusedRef.current = true
+        setClaimsFocus(false)
+      }}
     />
   )
 }
