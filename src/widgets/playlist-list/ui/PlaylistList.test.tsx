@@ -48,6 +48,7 @@ jest.mock('shared/ui', () => {
   const { View } = jest.requireActual('react-native')
   const { ListFocusContainer, ListFocusHintChip, useListFocusViewportMeasurement } =
     jest.requireActual('shared/ui/list-focus-container')
+  const { webScrollHostProps } = jest.requireActual('shared/ui/webFocusOutline')
 
   return {
     CoverImage: () => <View />,
@@ -55,6 +56,7 @@ jest.mock('shared/ui', () => {
     ListFocusHintChip,
     PlaylistLetterAvatar: () => <View />,
     useListFocusViewportMeasurement,
+    webScrollHostProps,
   }
 })
 
