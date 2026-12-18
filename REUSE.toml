@@ -64,30 +64,25 @@ precedence = "override"
 SPDX-FileCopyrightText = "GitHub, Inc. and spec-kit contributors"
 SPDX-License-Identifier = "MIT"
 
-# kdco plugins/lib ported into our opencode tooling.
+# kdco plugins/lib vendored from kdcokenny's MIT repos (blob-hash-verified
+# against opencode-workspace / opencode-notify / opencode-worktree /
+# opencode-background-agents; locally adapted since the import).
 [[annotations]]
-path = [".opencode/lib/kdco-primitives/**", ".opencode/plugins/notify.ts", ".opencode/plugins/workspace-plugin.ts"]
+path = [".opencode/lib/kdco-primitives/**", ".opencode/lib/notify/**", ".opencode/lib/worktree/**", ".opencode/plugins/notify.ts", ".opencode/plugins/workspace-plugin.ts", ".opencode/plugins/worktree.ts", ".opencode/plugins/background-agents.ts"]
 precedence = "override"
 SPDX-FileCopyrightText = "kdcokenny"
 SPDX-License-Identifier = "MIT"
 
-# OCX worktree plugin (vendored from the kdcokenny/ocx ecosystem).
+# Local-only helper inside the vendored kdco tree (not from upstream).
 [[annotations]]
-path = ".opencode/plugins/worktree.ts"
+path = ".opencode/lib/kdco-primitives/cmux.ts"
 precedence = "override"
-SPDX-FileCopyrightText = "kdcokenny"
-SPDX-License-Identifier = "MIT"
+SPDX-FileCopyrightText = "2026 Slovo.Propovedi"
+SPDX-License-Identifier = "GPL-3.0-or-later"
 
 # Distilled from DietrichGebert/ponytail (MIT).
 [[annotations]]
 path = [".opencode/skills/ponytail/**", ".claude/skills/ponytail/**"]
 precedence = "override"
 SPDX-FileCopyrightText = "Dietrich Gebert"
-SPDX-License-Identifier = "MIT"
-
-# Rewritten from MIT-era oh-my-opencode (upstream later relicensed; provenance tracked in docs/debt.md).
-[[annotations]]
-path = ".opencode/plugins/background-agents.ts"
-precedence = "override"
-SPDX-FileCopyrightText = "code-yeongyu"
 SPDX-License-Identifier = "MIT"
