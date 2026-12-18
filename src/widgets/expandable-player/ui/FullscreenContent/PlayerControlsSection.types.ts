@@ -1,3 +1,5 @@
+import { type Ref } from 'react'
+import { type ViewInstance } from 'react-native'
 import { type SharedValue } from 'react-native-reanimated'
 import { type TrackCacheVisualState } from 'entities/offline-cache'
 import { type PlaylistData } from 'entities/playlist'
@@ -20,6 +22,8 @@ export interface PlayerControlsSectionProps {
   onShowDetails: () => void
   onToggleCache: () => void
   playlist: PlaylistData
+  /** Ref of the playlist toggle button (web focus handoff). */
+  playlistToggleRef?: Ref<ViewInstance>
   position: number
   seekTo: (position: number) => void
   setShowMenu: (show: boolean) => void

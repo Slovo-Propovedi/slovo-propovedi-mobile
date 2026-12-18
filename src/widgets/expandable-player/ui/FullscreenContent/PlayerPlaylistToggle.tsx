@@ -1,4 +1,6 @@
 import { Entypo } from '@expo/vector-icons'
+import { type Ref } from 'react'
+import { type ViewInstance } from 'react-native'
 import { OnboardingTarget } from 'features/onboarding'
 import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
 import { type DpadFocusTarget } from 'shared/lib/tv'
@@ -11,6 +13,7 @@ import { type createStyles } from '../ExpandablePlayer/styles'
 
 const OPEN_PLAYLIST_LABEL = 'Открыть плейлист'
 const BACK_TO_COVER_LABEL = 'Показать обложку'
+const ignoreRef = () => {}
 
 /**
  * Playlist toggle of the actions row: opens the queue, or returns to the cover
@@ -21,6 +24,7 @@ const BACK_TO_COVER_LABEL = 'Показать обложку'
  * @param root0.isPlaylistOpen - Whether the inline queue is open.
  * @param root0.onOpenPlaylist - Opens the queue, or closes it in list mode.
  * @param root0.playlistCoverColor - Cover palette primary color for the highlight.
+ * @param root0.playlistToggleRef - Web focus ref of the toggle.
  * @param root0.styles - Fullscreen player styles.
  */
 export const PlayerPlaylistToggle = ({
@@ -29,6 +33,7 @@ export const PlayerPlaylistToggle = ({
   isPlaylistOpen,
   onOpenPlaylist,
   playlistCoverColor,
+  playlistToggleRef,
   styles,
 }: {
   canOpenPlaylist: boolean
@@ -38,11 +43,14 @@ export const PlayerPlaylistToggle = ({
   onOpenPlaylist: () => void
   /** Cover palette primary color; the active icon darkens it for contrast. */
   playlistCoverColor?: null | string
+  /** Web focus ref of the toggle, restored when the queue sheet closes. */
+  playlistToggleRef?: Ref<ViewInstance>
   styles: ReturnType<typeof createStyles>
 }) => {
   const restrictedCursorRef = useRestrictedCursor(!canOpenPlaylist)
   const { ref: focusRef, ...focusProps } = dpadFocus ?? {}
-  const setButtonRef = useMergedRef(restrictedCursorRef, focusRef ?? restrictedCursorRef)
+  const baseRef = useMergedRef(restrictedCursorRef, focusRef ?? restrictedCursorRef)
+  const setButtonRef = useMergedRef(baseRef, playlistToggleRef ?? ignoreRef)
   const playlistLabel = isPlaylistOpen ? BACK_TO_COVER_LABEL : OPEN_PLAYLIST_LABEL
   const activeIconColor =
     isPlaylistOpen && playlistCoverColor ? darkenHex(playlistCoverColor) : undefined

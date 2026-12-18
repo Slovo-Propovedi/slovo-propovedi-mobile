@@ -201,6 +201,18 @@ describe('<FullscreenContent> list mode', () => {
     expect(jest.mocked(PlayerMiddleArea)).not.toHaveBeenCalled()
   })
 
+  test('threads the web focus handoff refs to the queue and the playlist toggle', async () => {
+    mockShowPlaylist = true
+
+    await renderContent()
+
+    const listProps = jest.mocked(PlaylistInlineView).mock.calls[0]?.[0]
+    const controlsProps = jest.mocked(PlayerControlsSection).mock.calls[0]?.[0]
+
+    expect(listProps?.sheetContainerRef).toEqual(expect.objectContaining({ current: null }))
+    expect(controlsProps?.playlistToggleRef).toEqual(expect.objectContaining({ current: null }))
+  })
+
   test('flags the controls as list mode', async () => {
     mockShowPlaylist = true
 

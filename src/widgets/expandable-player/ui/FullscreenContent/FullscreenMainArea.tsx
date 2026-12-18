@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { StyleSheet, View, type ViewStyle } from 'react-native'
+import { type RefObject, useMemo, useState } from 'react'
+import { StyleSheet, View, type ViewInstance, type ViewStyle } from 'react-native'
 import { type AnimatedStyle, type SharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
@@ -30,6 +30,7 @@ export const FullscreenMainArea = ({
   playlist,
   playlistMenuComponent,
   scrollY,
+  sheetContainerRef,
   showCover,
   styles,
   travelY,
@@ -45,6 +46,8 @@ export const FullscreenMainArea = ({
   playlist: PlaylistData
   playlistMenuComponent?: PlaylistMenuSlot
   scrollY: SharedValue<number>
+  /** Ref of the inline queue container node (web focus handoff). */
+  sheetContainerRef?: RefObject<null | ViewInstance>
   showCover: boolean
   styles: ReturnType<typeof createStyles>
   travelY: SharedValue<number>
@@ -96,6 +99,7 @@ export const FullscreenMainArea = ({
             backgroundColor={backgroundColor}
             onAddToPlaylist={onAddToPlaylist}
             listSlotProps={slots.listSlotProps}
+            sheetContainerRef={sheetContainerRef}
             playlistMenuComponent={playlistMenuComponent}
           />
         </View>

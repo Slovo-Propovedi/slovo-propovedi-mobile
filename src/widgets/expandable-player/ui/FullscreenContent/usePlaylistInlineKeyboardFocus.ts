@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef } from 'react'
-import { type FlatList } from 'react-native'
+import { type FlatList, type ViewInstance } from 'react-native'
+import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
 import {
   type ListFocusScrollHandle,
   type ScrollToIndexFailure,
@@ -11,6 +12,7 @@ import { usePlaylistInlineListFocusLayer } from './usePlaylistInlineListFocusLay
 
 // A queue row owns two roving stops: the row itself and its ⋯ menu trigger.
 const ROVE_STOPS_PER_ROW = 2
+const ignoreRef = () => {}
 
 /**
  * List-focus wiring of the inline queue: roving keyboard stops on web and the
@@ -22,17 +24,20 @@ const ROVE_STOPS_PER_ROW = 2
  * @param params.isUserScrolling - Probe of a drag/fling owning the offset.
  * @param params.listRef - The queue's one list handle.
  * @param params.rowCount - Track rows in the queue (header cells excluded).
+ * @param params.sheetContainerRef - External ref for the web focus handoff.
  */
 export const usePlaylistInlineKeyboardFocus = ({
   autoScrollFailure,
   isUserScrolling,
   listRef,
   rowCount,
+  sheetContainerRef,
 }: {
   autoScrollFailure: (failure: ScrollToIndexFailure) => void
   isUserScrolling: () => boolean
   listRef: React.RefObject<FlatList<QueueItem> | null>
   rowCount: number
+  sheetContainerRef?: React.RefObject<null | ViewInstance>
 }) => {
   const roveOwnsScrollRef = useRef(false)
 
@@ -67,6 +72,7 @@ export const usePlaylistInlineKeyboardFocus = ({
   })
   usePlaylistInlineListFocusLayer(listFocusModel)
   useSheetContainerUpFocus(listFocusModel)
+  const containerRef = useMergedRef(containerProps.ref ?? ignoreRef, sheetContainerRef ?? ignoreRef)
 
   const handleScrollToIndexFailed = useCallback(
     (failure: ScrollToIndexFailure) => {
@@ -78,5 +84,10 @@ export const usePlaylistInlineKeyboardFocus = ({
     [autoScrollFailure, retryRovedRow],
   )
 
-  return { containerProps, getRowFocus, handleScrollToIndexFailed, listFocusModel }
+  return {
+    containerProps: { ...containerProps, ref: containerRef },
+    getRowFocus,
+    handleScrollToIndexFailed,
+    listFocusModel,
+  }
 }

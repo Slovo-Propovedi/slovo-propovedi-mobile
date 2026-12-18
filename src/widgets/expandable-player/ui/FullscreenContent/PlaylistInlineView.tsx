@@ -1,5 +1,5 @@
-import { memo, useLayoutEffect } from 'react'
-import { View, type ViewStyle } from 'react-native'
+import { memo, type RefObject, useLayoutEffect } from 'react'
+import { View, type ViewInstance, type ViewStyle } from 'react-native'
 import {
   type AnimatedStyle,
   type SharedValue,
@@ -42,6 +42,7 @@ export const PlaylistInlineView = memo(
     playlist,
     playlistMenuComponent,
     scrollY,
+    sheetContainerRef,
     styles,
   }: {
     audio: AudioPlayerData
@@ -56,6 +57,8 @@ export const PlaylistInlineView = memo(
     playlist: PlaylistData
     playlistMenuComponent?: PlaylistMenuSlot
     scrollY: SharedValue<number>
+    /** Ref of the inline queue container node (web focus handoff). */
+    sheetContainerRef?: RefObject<null | ViewInstance>
     styles: ReturnType<typeof createStyles>
   }) => {
     const { handleBandLayout, handleCoverLayout, headerBlockHeight } =
@@ -85,6 +88,7 @@ export const PlaylistInlineView = memo(
             isListSettled={!isMorphing}
             onAddToPlaylist={onAddToPlaylist}
             headerBlockHeight={headerBlockHeight}
+            sheetContainerRef={sheetContainerRef}
             stickyHeader={
               <PlaylistInlineStickyBand
                 insets={insets}

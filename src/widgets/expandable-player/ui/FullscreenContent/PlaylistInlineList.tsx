@@ -1,6 +1,6 @@
 import { useAtom } from '@reatom/npm-react'
-import { memo, useMemo, useRef } from 'react'
-import { type FlatList, type ViewStyle } from 'react-native'
+import { memo, type RefObject, useMemo, useRef } from 'react'
+import { type FlatList, type ViewInstance, type ViewStyle } from 'react-native'
 import {
   type AnimatedStyle,
   type SharedValue,
@@ -40,6 +40,7 @@ export const PlaylistInlineList = memo(
     onAddToPlaylist,
     playlist,
     scrollY,
+    sheetContainerRef,
     stickyHeader,
   }: {
     currentAudioId?: string
@@ -50,6 +51,8 @@ export const PlaylistInlineList = memo(
     onAddToPlaylist?: (sermon: AudioPlayerData) => void
     playlist: PlaylistData
     scrollY: SharedValue<number>
+    /** Ref of the inline queue container node (web focus handoff). */
+    sheetContainerRef?: RefObject<null | ViewInstance>
     stickyHeader: React.ReactElement
   }) => {
     const [isAudioPlaying] = useAtom(isPlayingAtom)
@@ -74,6 +77,7 @@ export const PlaylistInlineList = memo(
         isUserScrolling,
         listRef,
         rowCount: playlist.sermons.length,
+        sheetContainerRef,
       })
 
     // The auto-scroll waits for a real frame and for the morph to land.

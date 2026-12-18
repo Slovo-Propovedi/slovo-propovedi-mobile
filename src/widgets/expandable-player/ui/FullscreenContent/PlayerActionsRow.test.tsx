@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react-native'
-import { type ReactNode } from 'react'
-import { StyleSheet } from 'react-native'
+import { createRef, type ReactNode } from 'react'
+import { StyleSheet, type ViewInstance } from 'react-native'
 import { type AudioPlayerData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks'
 import { PLAYER_TRANSPORT_SLOTS } from 'shared/ui/layout'
@@ -90,7 +90,10 @@ const AUDIO: AudioPlayerData = {
   title: 'T',
 }
 
-const renderRow = (isPlaylistOpen = false) =>
+const renderRow = (
+  isPlaylistOpen = false,
+  playlistToggleRef?: React.RefObject<null | ViewInstance>,
+) =>
   renderWithProviders(
     <PlayerActionsRow
       audio={AUDIO}
@@ -106,6 +109,7 @@ const renderRow = (isPlaylistOpen = false) =>
       playlistCoverColor='#445566'
       onOpenSoundSettings={jest.fn()}
       isPlaylistOpen={isPlaylistOpen}
+      playlistToggleRef={playlistToggleRef}
     />,
   )
 
@@ -202,5 +206,13 @@ describe('<PlayerActionsRow>', () => {
     const { getByRole } = await renderRow(true)
 
     expect(getByRole('button', { name: BACK_TO_COVER_LABEL })).toBeTruthy()
+  })
+
+  test('forwards a focus ref to the playlist toggle', async () => {
+    const playlistToggleRef = createRef<ViewInstance>()
+
+    await renderRow(false, playlistToggleRef)
+
+    expect(playlistToggleRef.current).not.toBeNull()
   })
 })

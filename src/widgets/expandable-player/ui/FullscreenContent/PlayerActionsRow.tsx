@@ -1,4 +1,5 @@
-import { View } from 'react-native'
+import { type Ref } from 'react'
+import { View, type ViewInstance } from 'react-native'
 import { OnboardingTarget } from 'features/onboarding'
 import { type TrackCacheVisualState } from 'entities/offline-cache'
 import { PlayerRepeatToggle } from 'entities/player'
@@ -31,6 +32,7 @@ import { PlayerPlaylistToggle } from './PlayerPlaylistToggle'
  * @param root0.onShowDetails - Opens the details overlay.
  * @param root0.onToggleCache - Downloads/removes the current sermon.
  * @param root0.playlistCoverColor - Cover palette primary color for the highlight.
+ * @param root0.playlistToggleRef - Web focus ref of the playlist toggle.
  * @param root0.setShowMenu - Toggles the song menu popover.
  * @param root0.showMenu - Whether the song menu popover is open.
  * @param root0.styles - Fullscreen player styles.
@@ -48,6 +50,7 @@ export const PlayerActionsRow = ({
   onShowDetails,
   onToggleCache,
   playlistCoverColor,
+  playlistToggleRef,
   setShowMenu,
   showMenu,
   styles,
@@ -67,6 +70,8 @@ export const PlayerActionsRow = ({
   onToggleCache: () => void
   /** Cover palette primary color; the active icon darkens it for contrast. */
   playlistCoverColor?: null | string
+  /** Ref of the playlist toggle button (web focus handoff). */
+  playlistToggleRef?: Ref<ViewInstance>
   setShowMenu: (show: boolean) => void
   showMenu: boolean
   styles: ReturnType<typeof createStyles>
@@ -90,6 +95,7 @@ export const PlayerActionsRow = ({
         onOpenPlaylist={onOpenPlaylist}
         dpadFocus={actionFocus?.playlist}
         canOpenPlaylist={canOpenPlaylist}
+        playlistToggleRef={playlistToggleRef}
         playlistCoverColor={playlistCoverColor}
       />
     </View>

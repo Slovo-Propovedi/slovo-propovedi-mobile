@@ -1,6 +1,6 @@
 import { act, fireEvent, screen } from '@testing-library/react-native'
-import { useEffect } from 'react'
-import { FlatList, Platform, StyleSheet, Text, View } from 'react-native'
+import { createRef, useEffect } from 'react'
+import { FlatList, Platform, StyleSheet, Text, View, type ViewInstance } from 'react-native'
 import * as Reanimated from 'react-native-reanimated'
 import { type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { type TestInstance } from 'test-renderer'
@@ -174,6 +174,7 @@ const ListHarness = ({
   listHeader,
   onScrollY,
   playlist,
+  sheetContainerRef,
   stickyHeader,
 }: {
   headerBlockHeight?: number
@@ -181,6 +182,7 @@ const ListHarness = ({
   listHeader?: React.ReactElement
   onScrollY?: (scrollY: SharedValue<number>) => void
   playlist: PlaylistData
+  sheetContainerRef?: React.RefObject<null | ViewInstance>
   stickyHeader?: React.ReactElement
 }) => {
   const scrollY = useSharedValue(0)
@@ -194,6 +196,7 @@ const ListHarness = ({
       onAddToPlaylist={jest.fn()}
       isListSettled={isListSettled}
       headerBlockHeight={headerBlockHeight}
+      sheetContainerRef={sheetContainerRef}
       listHeader={listHeader ?? <Text>{COMPACT_HEADER_TEXT}</Text>}
       stickyHeader={stickyHeader ?? <Text>{STICKY_HEADER_TEXT}</Text>}
     />
@@ -737,6 +740,16 @@ describe('<PlaylistInlineList> keyboard focus (web)', () => {
 
     expect(list?.props.tabIndex).toBe(-1)
     expect(StyleSheet.flatten(list?.props.style)?.outlineStyle).toBe('none')
+  })
+
+  test('exposes the sheet container node through the handoff ref on web', async () => {
+    const sheetContainerRef = createRef<ViewInstance>()
+
+    await renderWithProviders(
+      <ListHarness playlist={PLAYLIST} sheetContainerRef={sheetContainerRef} />,
+    )
+
+    expect(sheetContainerRef.current).not.toBeNull()
   })
 
   test('leaves Tab on excluded sheet chrome to the browser', async () => {

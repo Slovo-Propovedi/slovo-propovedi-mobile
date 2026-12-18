@@ -108,6 +108,9 @@ export const focusDomNode = (node: unknown): boolean => {
   return true
 }
 
+export const focusFirstTabbableIn = (root: unknown): boolean =>
+  focusDomNode(findTabCycleTabbables(root)[0])
+
 export const readAppRoot = (): unknown => {
   if (typeof document === 'undefined') return null
   if (typeof document.getElementById === 'function') {

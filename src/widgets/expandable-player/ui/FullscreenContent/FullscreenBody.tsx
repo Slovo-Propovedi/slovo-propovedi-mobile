@@ -1,4 +1,5 @@
-import { type ViewStyle } from 'react-native'
+import { useRef } from 'react'
+import { type ViewInstance, type ViewStyle } from 'react-native'
 import Animated, { type AnimatedStyle, useSharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
@@ -15,6 +16,7 @@ import { PlayerEdgeFades } from './PlayerEdgeFades'
 import { useFullscreenControlsFocusChain } from './useFullscreenControlsFocusChain'
 import { type FullscreenHandlers } from './useFullscreenHandlers'
 import { usePlaylistSheetFocusHandoff } from './usePlaylistSheetFocusHandoff'
+import { usePlaylistSheetWebFocusHandoff } from './usePlaylistSheetWebFocusHandoff'
 
 // Fullscreen player layout: top chrome, middle area (cover or inline queue) and
 // the pinned bottom transport block. Kept apart from FullscreenContent so the
@@ -54,10 +56,18 @@ export const FullscreenBody = ({
   const morphTravelY = useSharedValue(0)
   const { mode } = useFullscreenTvInitialFocus()
   const focusChain = useFullscreenControlsFocusChain(mode === 'tv')
+  const sheetContainerRef = useRef<null | ViewInstance>(null)
+  const playlistToggleRef = useRef<null | ViewInstance>(null)
   usePlaylistSheetFocusHandoff({
     isActive: mode === 'tv',
     isOpen: handlers.showPlaylist,
     toggleNode: focusChain.getNode('playlist'),
+  })
+  usePlaylistSheetWebFocusHandoff({
+    isOpen: handlers.showPlaylist,
+    isSettled: !isMorphing,
+    sheetContainerRef,
+    toggleRef: playlistToggleRef,
   })
   // The cover stays on screen while the morph is in flight (and owns the
   // track row until it leaves at p=1).
@@ -80,6 +90,7 @@ export const FullscreenBody = ({
         scrollY={playlistScrollYSv}
         morphProgress={morphProgress}
         onAddToPlaylist={onAddToPlaylist}
+        sheetContainerRef={sheetContainerRef}
         playlistMenuComponent={playlistMenuComponent}
         blurhash={resolveArtworkBlurhash(audio, playlist)}
       />
@@ -105,6 +116,7 @@ export const FullscreenBody = ({
         onAddToPlaylist={onAddToPlaylist}
         setShowMenu={handlers.setShowMenu}
         visualState={handlers.visualState}
+        playlistToggleRef={playlistToggleRef}
         onOpenSoundSettings={onOpenSoundSettings}
         onToggleCache={handlers.handleToggleCache}
         onOpenPlaylist={handlers.showPlaylist ? onClosePlaylist : handlers.handleOpenPlaylist}

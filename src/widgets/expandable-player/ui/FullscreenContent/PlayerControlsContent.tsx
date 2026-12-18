@@ -22,6 +22,7 @@ export const PlayerControlsContent = ({
   onShowDetails,
   onToggleCache,
   playlist,
+  playlistToggleRef,
   position,
   seekTo,
   setShowMenu,
@@ -100,6 +101,7 @@ export const PlayerControlsContent = ({
           onOpenPlaylist={onOpenPlaylist}
           onAddToPlaylist={onAddToPlaylist}
           canOpenPlaylist={canOpenPlaylist}
+          playlistToggleRef={playlistToggleRef}
           onOpenSoundSettings={onOpenSoundSettings}
           playlistCoverColor={playlist.cover?.primaryColor}
         />

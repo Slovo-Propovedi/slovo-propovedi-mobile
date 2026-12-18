@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On web, keyboard-armed focus over content now shows the same hint chip as TV: Listen sliders («Tab — к плееру · ↑/↓ — между слайдерами»), playlist track list («Tab — к плееру · ↑/↓ — по списку»), search results («Tab — к плееру · ↑/↓ — по результатам») and the fullscreen queue («Tab — выход из списка · ↑/↓ — по трекам»); a pointer press or leaving the region hides it
 - On web, the «Создать плейлист» footer row in «Мои плейлисты» is its own tab stop outside the roving list, so list arrows never scroll the page or jump to the mini player
 - On Android TV, the Listen sliders container's Down now focuses the mini player instead of scrolling, OK enters on the first slider's header in one step, and slider Up/Down boundaries resolve strictly by adjacent slider index so no header is skipped
+- On web, focus now moves correctly through the fullscreen playlist sheet: opening and closing hand focus between the sheet and the playlist toggle, and the sheet chrome (favorites, add-to-playlist, menu) no longer has skipped or extra Tab steps
 
 ## [0.42.0] - 2026-12-17
 
