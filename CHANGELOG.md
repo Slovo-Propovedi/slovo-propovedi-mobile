@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- On Android TV, loading skeletons on the Listen screen no longer take D-pad focus stops: skeleton tiles are not focusable and the decorative skeleton rows do not scroll
 - On web, keyboard focus rings now appear on the first Tab after clicking into a text input — previously the input swallowed the modality keydown, so the ring only showed up on the second Tab
 - On web, a closed modal no longer leaves invisible focus-trap brackets (`tabIndex=0` divs with no focus ring) in the keyboard Tab order — previously every closed modal (e.g. the Listen screen's tour picker) put a dead stop on the way between the tab bar, the top-right controls and the page content
 - On web, keyboard navigation now cycles cleanly through the page in the final order: content (sliders/lists) → mini player pill (island → Tab enters the remembered or first button, Left/Right rove its controls, inner buttons never take native Tab stops) → tab bar (one native Tab stop — the active destination; Left/Right rove the three tabs and the search pill, Tab never steps between them) → the page's top-right controls (refresh then tour on Listen, the header menu island on a playlist, wrap on search) → page top; every control is visited once per loop, Shift+Tab from the first control mirrors the order and focus never falls to the body

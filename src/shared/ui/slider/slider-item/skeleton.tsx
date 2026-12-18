@@ -43,7 +43,10 @@ export const SliderItemSkeleton = ({
   const isTitleUnderCard = whereIsSlideTitleLocated === WhereIsSlideTitleLocated.Under
 
   return (
-    <TouchableOpacity testID={testID} activeOpacity={0.8}>
+    // react-native-tvos derives native focusability from `focusable !== false &&
+    // isTVSelectable !== false`; the placeholder tile has no action, so keep it
+    // out of the D-pad focus order (decorative skeleton, web unaffected).
+    <TouchableOpacity testID={testID} focusable={false} activeOpacity={0.8}>
       <View style={[styles.component, { borderRadius: radius, width: itemWidth }]}>
         <Animated.View
           style={[

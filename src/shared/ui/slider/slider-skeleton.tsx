@@ -2,6 +2,7 @@ import { Entypo } from '@expo/vector-icons'
 import { type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native'
 import { ScrollView } from 'react-native-gesture-handler'
 import Animated from 'react-native-reanimated'
+import { isTVPlatform } from '../../lib/tv/isTVPlatform'
 import { useSkeletonPulse } from '../skeleton/useSkeletonPulse'
 import { useTheme } from '../theme/ThemeContext/useTheme'
 import { FONT_SIZES, INDENTS, RADIUSES } from '../theme/themed'
@@ -40,6 +41,10 @@ export const SliderSkeleton = ({
   const { pulseStyle } = useSkeletonPulse()
   const sliderStyles = createSliderStyles(currentTheme)
   const itemsByRows = getItemsByRows(itemsCount, itemsRows)
+  // Decorative rows do not scroll; on TV `ReactHorizontalScrollViewManager`
+  // binds native `isFocusable = scrollEnabled`, so disabling scroll clears the
+  // ScrollView as a D-pad focus stop while loading.
+  const scrollEnabled = !isTVPlatform()
 
   return (
     <View style={[styles.slider, sliderStyles.stackSpacing, style]}>
@@ -59,6 +64,7 @@ export const SliderSkeleton = ({
       </View>
       <ScrollView
         horizontal
+        scrollEnabled={scrollEnabled}
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.contentContainer}
       >
