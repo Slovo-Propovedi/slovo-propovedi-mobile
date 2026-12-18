@@ -1,4 +1,4 @@
-export const TABBABLE_SELECTOR = [
+const TABBABLE_SELECTOR = [
   '[role="button"]:not([aria-disabled="true"])',
   '[role="link"]:not([aria-disabled="true"])',
   '[role="tab"]:not([aria-disabled="true"])',
