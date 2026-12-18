@@ -64,16 +64,17 @@ describe('onboarding scenario data', () => {
     expect(Object.keys(whatsNewScenarioData)).toEqual(['whatsNewScenario'])
   })
 
-  test('whats-new announces the TV app identity split and the TV screensaver', () => {
+  test('whats-new announces the TV app identity split, the TV screensaver and the TV refresh button', () => {
     const whatsNew = scenariosById.whatsNew
 
     // A notable release replaces the cards with its own novelties; several features
-    // of one release add another card. This release ships the TV identity split and
-    // the TV screensaver.
-    expect(whatsNew.steps).toHaveLength(2)
+    // of one release add another card. This release ships the TV identity split,
+    // the TV screensaver and the TV refresh button.
+    expect(whatsNew.steps).toHaveLength(3)
     expect(whatsNew.steps.map(step => step.title)).toEqual([
       'Отдельное приложение для TV',
       'Заставка экрана на TV',
+      'Кнопка «Обновить» на TV',
     ])
 
     // The tour opens with plain cards: no target and no route, so they show on any
@@ -85,6 +86,7 @@ describe('onboarding scenario data', () => {
     expect(whatsNew.steps[0].text).toContain('ru.slovopropovedi.tv')
     expect(whatsNew.steps[0].text).toContain('установится рядом')
     expect(whatsNew.steps[1].text).toContain('Заставка экрана')
+    expect(whatsNew.steps[2].text).toContain('Обновить')
   })
 
   test('share scenario falls back globally and leads from «Ещё» into the QR code, copy button and link contents', () => {
@@ -131,8 +133,8 @@ describe('onboarding scenario data', () => {
     const whatsNew = scenariosById.whatsNew
     const whatsNewDeck = buildTourDeck(whatsNew.steps)
 
-    expect(whatsNewDeck).toHaveLength(2)
-    expect(whatsNewDeck.map(entry => entry.cardIndex)).toEqual([0, 1])
+    expect(whatsNewDeck).toHaveLength(3)
+    expect(whatsNewDeck.map(entry => entry.cardIndex)).toEqual([0, 1, 2])
     expect(whatsNewDeck.every(entry => entry.entryStepIndexes.length === 0)).toBe(true)
     expect(whatsNewDeck.every(entry => entry.exitStepIndexes.length === 0)).toBe(true)
   })
