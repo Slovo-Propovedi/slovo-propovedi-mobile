@@ -25,14 +25,17 @@ const attachListeners = () => {
   if (typeof window === 'undefined' || attachedWindow === window) return
   detachListeners()
   attachedWindow = window
-  window.addEventListener(KEY_DOWN_EVENT, handleKeyDown, { passive: true })
+  // Capture phase: react-native-web's TextInput and the tab-cycle boundary call
+  // stopPropagation on keydown, which would swallow a bubble-phase listener and
+  // delay arming until the next Tab from a plain control.
+  window.addEventListener(KEY_DOWN_EVENT, handleKeyDown, { capture: true, passive: true })
   window.addEventListener(POINTER_DOWN_EVENT, handlePointerInput, { passive: true })
   window.addEventListener(CLICK_EVENT, handlePointerInput, { passive: true })
 }
 
 const detachListeners = () => {
   if (!attachedWindow) return
-  attachedWindow.removeEventListener(KEY_DOWN_EVENT, handleKeyDown)
+  attachedWindow.removeEventListener(KEY_DOWN_EVENT, handleKeyDown, { capture: true })
   attachedWindow.removeEventListener(POINTER_DOWN_EVENT, handlePointerInput)
   attachedWindow.removeEventListener(CLICK_EVENT, handlePointerInput)
   attachedWindow = null

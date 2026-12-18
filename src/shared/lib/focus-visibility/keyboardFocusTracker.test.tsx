@@ -7,6 +7,7 @@ import { installFakeDom } from '../testing/installFakeDom'
 import { isKeyboardFocusAtom } from './isKeyboardFocus'
 import { useKeyboardFocusTracking } from './useKeyboardFocusTracking'
 
+const KEY_DOWN_EVENT = 'keydown'
 const POINTER_DOWN_EVENT = 'pointerdown'
 const originalNavigator = globalThis.navigator
 
@@ -60,6 +61,47 @@ describe('keyboard focus tracking', () => {
 
       await firePointerDown(dom.window)
       expect(ctx.get(isKeyboardFocusAtom)).toBe(false)
+    } finally {
+      restorePlatform.restore()
+      dom.restore()
+    }
+  })
+
+  test('listens for keydown in the capture phase so inputs cannot swallow arming', async () => {
+    const dom = installFakeDom()
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      await renderTracking()
+
+      const keydownCall = dom.window.addEventListener.mock.calls.find(
+        ([type]: [string]) => type === KEY_DOWN_EVENT,
+      )
+
+      expect(keydownCall?.[2]).toMatchObject({ capture: true, passive: true })
+    } finally {
+      restorePlatform.restore()
+      dom.restore()
+    }
+  })
+
+  test('registers the keydown arming listener in the capture phase so a stopped keydown still arms', async () => {
+    const dom = installFakeDom()
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      const rendered = await renderTracking()
+
+      const keydownRegistration = dom.window.addEventListener.mock.calls.find(
+        ([eventType]) => eventType === KEY_DOWN_EVENT,
+      )
+      expect(keydownRegistration?.[2]).toMatchObject({ capture: true, passive: true })
+
+      await act(async () => {
+        rendered.unmount()
+      })
+      const keydownRemoval = dom.window.removeEventListener.mock.calls.find(
+        ([eventType]) => eventType === KEY_DOWN_EVENT,
+      )
+      expect(keydownRemoval?.[2]).toMatchObject({ capture: true })
     } finally {
       restorePlatform.restore()
       dom.restore()
