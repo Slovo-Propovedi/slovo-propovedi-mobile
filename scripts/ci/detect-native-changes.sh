@@ -41,7 +41,10 @@
 # Any other file under android/, ios/, plugins/, modules/, patches/ counts by
 # name alone (new native module, manifest, plugin, ...). patches/ holds native
 # Kotlin/Swift that patch-package applies into node_modules at build time and
-# compiles into the APK, so a patch edit needs a new APK, not a JS-only OTA.
+# compiles into the APK, so a patch edit needs a new APK, not a JS-only OTA —
+# EXCEPT patches for JS-only web packages below: those never compile into the
+# APK, so a change to such a patch is JS-only for release gating. Unknown
+# patch files still count as native (safe default for future native patches).
 
 set -euo pipefail
 
@@ -100,11 +103,21 @@ if [ -z "$PREV_REF" ]; then
   exit 0
 fi
 
+# Web-only JS packages: a patch on them never compiles into the APK, so its
+# changes are JS-only for release gating.
+JS_ONLY_PATCH_PACKAGES=(react-native-web)
+
+JS_ONLY_PATCH_EXCLUDES=()
+for pkg in "${JS_ONLY_PATCH_PACKAGES[@]}"; do
+  JS_ONLY_PATCH_EXCLUDES+=(":(exclude,glob)patches/${pkg}+*.patch")
+done
+
 NAME_CHANGED=$(git diff --name-only "$DIFF_BASE" -- \
   android ios plugins modules patches yarn.lock app.config.ts ota.config.ts \
   ':(exclude)android/app/build.gradle' \
   ':(exclude,glob)ios/**/*.pbxproj' \
-  ':(exclude,glob)plugins/**/*.test.*' || true)
+  ':(exclude,glob)plugins/**/*.test.*' \
+  "${JS_ONLY_PATCH_EXCLUDES[@]}" || true)
 
 # Drop diff headers/hunks (---/+++/@@/index) and +/- lines that are pure
 # version metadata; whatever is left is real native churn. The trailing
