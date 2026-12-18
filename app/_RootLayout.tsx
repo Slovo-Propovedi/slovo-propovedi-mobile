@@ -4,6 +4,7 @@ import { useEffect, useMemo } from 'react'
 import { type ColorValue, View } from 'react-native'
 import { SettingsHeaderMenu } from 'pages/settings'
 import { useHardwareBackCascade, useLaunchBarState } from 'widgets/expandable-player'
+import { RootOverlays } from 'widgets/root-overlays'
 import { HeaderBackButton } from 'widgets/sub-screen-header-back'
 import { useOtaAutoApply, useOtaForegroundCheck } from 'features/app-update'
 import { useOfflineRegistrySync } from 'features/offline-sermons'
@@ -23,7 +24,6 @@ import { checkForUpdateAction } from 'shared/model'
 import { SUB_SCREENS, useColdStartLinkRecovery } from 'shared/routing'
 import { useSplashBackdropColor } from 'shared/ui/splash-screen'
 import { useTheme } from 'shared/ui/theme'
-import { RootOverlays } from './_RootOverlays'
 // Module-level: subscribes once for the app lifetime
 subscribeToNetwork()
 

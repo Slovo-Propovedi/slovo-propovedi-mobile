@@ -7,8 +7,8 @@ import { Toast } from 'shared/ui'
 import { GlobalConfirmDialog } from 'shared/ui/confirm-dialog'
 import { GlobalErrorDialog } from 'shared/ui/error-dialog'
 
-// App-level overlays mounted once under the root stack. Extracted so the root
-// layout stays within the file-size budget without dropping spacing.
+// App-level overlays mounted once under the root stack. Composed here so the
+// root layout stays within the file-size budget without dropping spacing.
 export const RootOverlays = () => (
   <>
     <NetworkBanner />
