@@ -12,6 +12,13 @@
 - **Хуки обязательны на каждом коммите:** коммит выполняется только обычным `git commit`, чтобы отработали `.husky/pre-commit` (`lint:staged` + `check:types` + `check:patches`) и `.husky/commit-msg` (commitlint + `Signed-off-by`). `--no-verify`/`-n` и любое отключение или подмена `commit-msg` запрещены. Упавший хук чинится по причине (проблемы lint-staged в затронутых файлах, ошибки типов, дрейф патчей), а не обходом проверки. Инцидент 2026-11-20: шесть коммитов ушли без `Signed-off-by` через `--no-verify` → переписывание истории и force-push.
 - **MR-процесс:** каждый MR сопровождается описанием «что и зачем», ссылками на изменённые экраны/модули и на обновлённые документы `docs/`.
 
+## Лицензирование (REUSE)
+
+- **Источник истины пофайловых лицензий — `REUSE.toml`** в корне репо (спецификация REUSE 3.2+), а не SPDX-заголовки в каждом файле. Тексты лицензий — в `LICENSES/`.
+- **По умолчанию весь проект — `GPL-3.0-or-later`** (`LICENSE`, `ADDITIONAL-PERMISSIONS.md`): catch-all аннотация `path = "**"` с `precedence = "closest"` оставляет силу за собственными SPDX-заголовками файлов, остальное покрывает дефолтом.
+- **Сторонние и сгенерированные файлы — отдельные блоки с `precedence = "override"`:** Apache-2.0 (gradle wrapper, `rn_edit_text_material.xml`), MIT (скачанные скиллы в `.agents/skills/`, скаффолдинг `.specify/`, портированные kdco-плагины/примитивы, переписанный `background-agents.ts`), CC0-1.0 для machine-generated (`yarn.lock`, `THIRD-PARTY-LICENSES-DISCLAIMER.md`). Порядок важен: в одном TOML побеждает последняя совпавшая таблица, поэтому override-блоки идут после catch-all.
+- **Проверка:** `reuse lint` (Python-пакет `reuse` >= 4.0, текущий 6.x; ставится в отдельный venv — не в `node_modules`). Новый файл стороннего происхождения или скачанный скилл добавляй аннотацией в `REUSE.toml` в том же PR; недостающие тексты лицензий — `reuse download <SPDX-ID>`.
+
 ## Патчи и гвард `check:patches`
 
 `yarn check:patches` (`scripts/check-patches.mjs`) — единственный страж `patches/*.patch`. Проверка двухуровневая:
