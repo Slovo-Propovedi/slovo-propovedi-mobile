@@ -10,7 +10,7 @@
 #   hosted      — GitHub-hosted runner: jest keeps its default worker count.
 
 name: Repository checks
-description: Run patches/types/FSD/lint/jest/native checks against a checked-out workspace.
+description: Run patches/types/FSD/lint/licensing/jest/native checks against a checked-out workspace.
 
 inputs:
   profile:
@@ -85,7 +85,7 @@ runs:
         start=$EPOCHSECONDS
         # PEP 668-safe install: a throwaway venv, no pipx dependency.
         python3 -m venv /tmp/reuse-venv
-        /tmp/reuse-venv/bin/pip install --quiet reuse
+        /tmp/reuse-venv/bin/pip install --quiet 'reuse>=6'
         /tmp/reuse-venv/bin/reuse lint
         echo "duration=$((EPOCHSECONDS-start))s" >> "$GITHUB_OUTPUT"
 
