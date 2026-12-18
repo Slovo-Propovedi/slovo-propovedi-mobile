@@ -1,3 +1,23 @@
+diff --git a/node_modules/react-native-web/dist/cjs/exports/Modal/ModalFocusTrap.js b/node_modules/react-native-web/dist/cjs/exports/Modal/ModalFocusTrap.js
+index fb82e30..1a3a2b3 100644
+--- a/node_modules/react-native-web/dist/cjs/exports/Modal/ModalFocusTrap.js
++++ b/node_modules/react-native-web/dist/cjs/exports/Modal/ModalFocusTrap.js
+@@ -125,9 +125,13 @@ var ModalFocusTrap = _ref => {
+       };
+     }
+   }, []);
+-  return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(FocusBracket, null), /*#__PURE__*/React.createElement(_View.default, {
++  // PATCH(patch-package): render the focus-trap brackets only while the trap
++  // is active. Unconditional brackets keep every closed Modal a pair of plain
++  // `tabIndex=0` divs in the page's Tab order — dead stops with no focus
++  // indication (e.g. between a screen's buttons and its content).
++  return /*#__PURE__*/React.createElement(React.Fragment, null, active && /*#__PURE__*/React.createElement(FocusBracket, null), /*#__PURE__*/React.createElement(_View.default, {
+     ref: trapElementRef
+-  }, children), /*#__PURE__*/React.createElement(FocusBracket, null));
++  }, children), active && /*#__PURE__*/React.createElement(FocusBracket, null));
+ };
+ var _default = exports.default = ModalFocusTrap;
+ var styles = _StyleSheet.default.create({
 diff --git a/node_modules/react-native-web/dist/cjs/modules/usePressEvents/PressResponder.js b/node_modules/react-native-web/dist/cjs/modules/usePressEvents/PressResponder.js
 index 0105ced..30b2eed 100644
 --- a/node_modules/react-native-web/dist/cjs/modules/usePressEvents/PressResponder.js
@@ -14,6 +34,26 @@ index 0105ced..30b2eed 100644
          var isActiveElement = this._responderElement === target;
          if (onPress != null && !isNativeInteractiveElement && isActiveElement) {
            onPress(event);
+diff --git a/node_modules/react-native-web/dist/exports/Modal/ModalFocusTrap.js b/node_modules/react-native-web/dist/exports/Modal/ModalFocusTrap.js
+index b6d4e1c..deebe1d 100644
+--- a/node_modules/react-native-web/dist/exports/Modal/ModalFocusTrap.js
++++ b/node_modules/react-native-web/dist/exports/Modal/ModalFocusTrap.js
+@@ -120,9 +120,13 @@ var ModalFocusTrap = _ref => {
+       };
+     }
+   }, []);
+-  return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(FocusBracket, null), /*#__PURE__*/React.createElement(View, {
++  // PATCH(patch-package): render the focus-trap brackets only while the trap
++  // is active. Unconditional brackets keep every closed Modal a pair of plain
++  // `tabIndex=0` divs in the page's Tab order — dead stops with no focus
++  // indication (e.g. between a screen's buttons and its content).
++  return /*#__PURE__*/React.createElement(React.Fragment, null, active && /*#__PURE__*/React.createElement(FocusBracket, null), /*#__PURE__*/React.createElement(View, {
+     ref: trapElementRef
+-  }, children), /*#__PURE__*/React.createElement(FocusBracket, null));
++  }, children), active && /*#__PURE__*/React.createElement(FocusBracket, null));
+ };
+ export default ModalFocusTrap;
+ var styles = StyleSheet.create({
 diff --git a/node_modules/react-native-web/dist/modules/usePressEvents/PressResponder.js b/node_modules/react-native-web/dist/modules/usePressEvents/PressResponder.js
 index be76b2b..dbf41d8 100644
 --- a/node_modules/react-native-web/dist/modules/usePressEvents/PressResponder.js
@@ -30,6 +70,28 @@ index be76b2b..dbf41d8 100644
          var isActiveElement = this._responderElement === target;
          if (onPress != null && !isNativeInteractiveElement && isActiveElement) {
            onPress(event);
+diff --git a/node_modules/react-native-web/src/exports/Modal/ModalFocusTrap.js b/node_modules/react-native-web/src/exports/Modal/ModalFocusTrap.js
+index f596bf6..d8c5fd3 100644
+--- a/node_modules/react-native-web/src/exports/Modal/ModalFocusTrap.js
++++ b/node_modules/react-native-web/src/exports/Modal/ModalFocusTrap.js
+@@ -155,11 +155,15 @@ const ModalFocusTrap = ({
+     }
+   }, []);
+ 
++  // PATCH(patch-package): render the focus-trap brackets only while the trap is
++  // active. Unconditional brackets keep every closed Modal a pair of plain
++  // `tabIndex=0` divs in the page's Tab order — dead stops with no focus
++  // indication (e.g. between a screen's buttons and its content).
+   return (
+     <>
+-      <FocusBracket />
++      {active && <FocusBracket />}
+       <View ref={trapElementRef}>{children}</View>
+-      <FocusBracket />
++      {active && <FocusBracket />}
+     </>
+   );
+ };
 diff --git a/node_modules/react-native-web/src/modules/usePressEvents/PressResponder.js b/node_modules/react-native-web/src/modules/usePressEvents/PressResponder.js
 index fa9d26d..1d5cc1a 100644
 --- a/node_modules/react-native-web/src/modules/usePressEvents/PressResponder.js
