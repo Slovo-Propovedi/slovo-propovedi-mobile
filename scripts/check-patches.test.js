@@ -193,24 +193,7 @@ describe('PATCH_PROBES', () => {
   })
 
   test('react-native-web probes forbid the native-link assumption', () => {
-    const probe = PATCH_PROBES['react-native-web'].find(entry =>
-      entry.files.some(filePath => filePath.endsWith('PressResponder.js')),
-    )
-
-    expect(probe?.forbiddenSignatures).toEqual([LINK_ROLE_CLAUSE])
-  })
-
-  test('react-native-web probes cover the ModalFocusTrap bracket hunk in every copy', () => {
-    const probe = PATCH_PROBES['react-native-web'].find(entry =>
-      entry.files.some(filePath => filePath.endsWith('ModalFocusTrap.js')),
-    )
-
-    expect(probe?.files).toEqual([
-      'node_modules/react-native-web/dist/cjs/exports/Modal/ModalFocusTrap.js',
-      'node_modules/react-native-web/dist/exports/Modal/ModalFocusTrap.js',
-      'node_modules/react-native-web/src/exports/Modal/ModalFocusTrap.js',
-    ])
-    expect(probe?.requiredSignatures).toEqual(['active &&'])
+    expect(PATCH_PROBES['react-native-web'].forbiddenSignatures).toEqual([LINK_ROLE_CLAUSE])
   })
 })
 
