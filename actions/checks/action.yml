@@ -1,4 +1,4 @@
-# Composite action: repository verification (patches, types, FSD, lint, jest and
+# Composite action: repository verification (patches, types, FSD, lint, licensing (reuse), jest and
 # native gradle unit tests). One implementation shared by the GitHub-hosted CI
 # workflow and the Forgejo fallback path.
 #
@@ -76,6 +76,17 @@ runs:
       run: |
         start=$EPOCHSECONDS
         yarn lint
+        echo "duration=$((EPOCHSECONDS-start))s" >> "$GITHUB_OUTPUT"
+
+    - name: Check licensing (reuse lint)
+      id: reuse
+      shell: bash
+      run: |
+        start=$EPOCHSECONDS
+        # PEP 668-safe install: a throwaway venv, no pipx dependency.
+        python3 -m venv /tmp/reuse-venv
+        /tmp/reuse-venv/bin/pip install --quiet reuse
+        /tmp/reuse-venv/bin/reuse lint
         echo "duration=$((EPOCHSECONDS-start))s" >> "$GITHUB_OUTPUT"
 
     - name: Cache Gradle dependencies
@@ -181,6 +192,7 @@ runs:
           echo "| check:types | $(status_emoji '${{ steps.types.outcome }}') | ${{ steps.types.outputs.duration || '—' }} |"
           echo "| check:fsd | $(status_emoji '${{ steps.fsd.outcome }}') | ${{ steps.fsd.outputs.duration || '—' }} |"
           echo "| lint | $(status_emoji '${{ steps.lint.outcome }}') | ${{ steps.lint.outputs.duration || '—' }} |"
+          echo "| reuse lint | $(status_emoji '${{ steps.reuse.outcome }}') | ${{ steps.reuse.outputs.duration || '—' }} |"
           echo "| jest tests | $(status_emoji '${{ steps.jest.outcome }}') | ${{ steps.jest.outputs.duration || '—' }} |"
           echo "| native tests (gradle) | $(status_emoji '${{ steps.native-tests.outcome }}') | ${{ steps.native-tests.outputs.duration || '—' }} |"
         } | scripts/ci/step-summary.sh
