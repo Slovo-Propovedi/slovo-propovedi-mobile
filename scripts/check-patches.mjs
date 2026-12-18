@@ -22,6 +22,12 @@ const PACKAGE_JSON_PATH = 'package.json'
 const PATCH_MARKER = 'PATCH(patch-package)'
 const LOOP_PROPERTY = 'Property("loop")'
 const SEEK_INTERVAL_HARDENING_SIGNATURE = 'it > 0.0'
+const RN_WEB_MODAL_FOCUS_TRAP_FILES = [
+  'node_modules/react-native-web/dist/cjs/exports/Modal/ModalFocusTrap.js',
+  'node_modules/react-native-web/dist/exports/Modal/ModalFocusTrap.js',
+  'node_modules/react-native-web/src/exports/Modal/ModalFocusTrap.js',
+]
+const RN_WEB_MODAL_FOCUS_TRAP_SIGNATURE = 'active &&'
 
 // Per-package probes for the tri-state check. `fixSignature` is the upstream
 // equivalent of the patched code: seeing it without the marker means the
@@ -29,7 +35,8 @@ const SEEK_INTERVAL_HARDENING_SIGNATURE = 'it > 0.0'
 // `requiredSignatures` proves a marker-carrying file actually received every
 // patched symbol — a marker alone cannot tell a full apply from a partial one.
 // `forbiddenSignatures` proves the patch actually REMOVED code, which presence
-// checks alone cannot express.
+// checks alone cannot express. A package maps to an array when its patch covers
+// hunks with different signatures (react-native-web: PressResponder + ModalFocusTrap).
 export const PATCH_PROBES = {
   'expo-audio': {
     files: [
@@ -68,15 +75,21 @@ export const PATCH_PROBES = {
     ],
     fixSignature: 'catch',
   },
-  'react-native-web': {
-    files: [
-      'node_modules/react-native-web/dist/cjs/modules/usePressEvents/PressResponder.js',
-      'node_modules/react-native-web/dist/modules/usePressEvents/PressResponder.js',
-      'node_modules/react-native-web/src/modules/usePressEvents/PressResponder.js',
-    ],
-    requiredSignatures: ['upstream #2926'],
-    forbiddenSignatures: ["role === 'link'"],
-  },
+  'react-native-web': [
+    {
+      files: [
+        'node_modules/react-native-web/dist/cjs/modules/usePressEvents/PressResponder.js',
+        'node_modules/react-native-web/dist/modules/usePressEvents/PressResponder.js',
+        'node_modules/react-native-web/src/modules/usePressEvents/PressResponder.js',
+      ],
+      requiredSignatures: ['upstream #2926'],
+      forbiddenSignatures: ["role === 'link'"],
+    },
+    {
+      files: RN_WEB_MODAL_FOCUS_TRAP_FILES,
+      requiredSignatures: [RN_WEB_MODAL_FOCUS_TRAP_SIGNATURE],
+    },
+  ],
 }
 
 const GREEN = '\x1b[32m'
@@ -293,20 +306,23 @@ export const verifyPatch = file => {
     ]
   }
 
-  const probe = PATCH_PROBES[packageName]
-  const probeProblems = probe
-    ? probe.files.flatMap(filePath =>
-        collectFileProblems({
-          filePath,
-          source: readFileOrNull(filePath),
-          fixSignature: probe.fixSignature,
-          requiredSignatures: probe.requiredSignatures,
-          forbiddenSignatures: probe.forbiddenSignatures,
-        }),
-      )
-    : []
+  const probeEntry = PATCH_PROBES[packageName]
+  const probes =
+    probeEntry === undefined ? [] : Array.isArray(probeEntry) ? probeEntry : [probeEntry]
+  const probeProblems = probes.flatMap(probe =>
+    probe.files.flatMap(filePath =>
+      collectFileProblems({
+        filePath,
+        source: readFileOrNull(filePath),
+        fixSignature: probe.fixSignature,
+        requiredSignatures: probe.requiredSignatures,
+        forbiddenSignatures: probe.forbiddenSignatures,
+      }),
+    ),
+  )
 
-  if (probe?.requiresSourceBuild) {
+  for (const probe of probes) {
+    if (!probe.requiresSourceBuild) continue
     probeProblems.push(
       ...collectSourceBuildProblems({
         packageJson: readJsonOrNull(PACKAGE_JSON_PATH),

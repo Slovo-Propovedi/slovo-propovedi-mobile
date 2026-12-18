@@ -67,7 +67,7 @@ describe('keyboard focus tracking', () => {
     }
   })
 
-  test('registers the keydown arming listener in the capture phase so a stopped keydown still arms', async () => {
+  test('registers the keydown arming listener in the capture phase with passive', async () => {
     const dom = installFakeDom()
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
     try {
