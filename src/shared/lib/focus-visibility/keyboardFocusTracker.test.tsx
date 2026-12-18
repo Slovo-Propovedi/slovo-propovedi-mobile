@@ -67,23 +67,6 @@ describe('keyboard focus tracking', () => {
     }
   })
 
-  test('listens for keydown in the capture phase so inputs cannot swallow arming', async () => {
-    const dom = installFakeDom()
-    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
-    try {
-      await renderTracking()
-
-      const keydownCall = dom.window.addEventListener.mock.calls.find(
-        ([type]: [string]) => type === KEY_DOWN_EVENT,
-      )
-
-      expect(keydownCall?.[2]).toMatchObject({ capture: true, passive: true })
-    } finally {
-      restorePlatform.restore()
-      dom.restore()
-    }
-  })
-
   test('registers the keydown arming listener in the capture phase so a stopped keydown still arms', async () => {
     const dom = installFakeDom()
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
