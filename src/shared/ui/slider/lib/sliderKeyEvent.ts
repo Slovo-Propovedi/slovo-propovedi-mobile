@@ -23,18 +23,20 @@ export const consumeSliderKeyEvent = (event: SliderKeyEventLike): void => {
 }
 
 /**
- * Web header keys: ArrowDown enters this slider at its first card, Tab enters
- * its remembered card (last focused, else first). Shift+Tab and other keys stay
- * with the natural DOM order and the page cycle.
+ * Web header keys: ArrowDown enters this slider at its first card, Tab exits to
+ * the mini-player pill (the chip's «Tab — к плееру» contract). Shift+Tab and
+ * other keys stay with the natural DOM order and the page cycle.
  * @param event - Header keydown candidate.
  * @param handle - Published slider focus handle (null before list mounts).
  * @param isSuspended - Expanded player owns the arrows.
+ * @param focusPill - Registered web focus action for the mini pill.
  * @returns True when the header consumed the key.
  */
 export const handleSliderTitleKeyDown = (
   event: unknown,
   handle: null | SliderFocusHandle,
   isSuspended: boolean,
+  focusPill: (() => boolean) | null,
 ): boolean => {
   if (isSuspended) return false
   if (!isSliderKeyEvent(event)) return false
@@ -46,7 +48,7 @@ export const handleSliderTitleKeyDown = (
     return true
   }
   if (event.key === 'Tab' && event.shiftKey !== true) {
-    if (handle.focusEntry?.() !== true) return false
+    if (focusPill === null || !focusPill()) return false
     consumeSliderKeyEvent(event)
 
     return true

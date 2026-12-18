@@ -261,7 +261,7 @@ describe('useSliderKeyboardNavigation (web)', () => {
       return event
     }
     const pressTitleDown = (slider: number) =>
-      handleSliderTitleKeyDown(createKeyEvent({ key: 'ArrowDown' }), handles[slider], false)
+      handleSliderTitleKeyDown(createKeyEvent({ key: 'ArrowDown' }), handles[slider], false, null)
 
     // header 0 → first card → … → last card → header 1
     expect(pressTitleDown(0)).toBe(true)

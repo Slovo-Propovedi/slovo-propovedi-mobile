@@ -17,18 +17,20 @@ describe('handleSliderTitleKeyDown', () => {
     const handle = createHandle()
     const event = createKeyEvent({ key: 'ArrowDown' })
 
-    expect(handleSliderTitleKeyDown(event, handle, false)).toBe(true)
+    expect(handleSliderTitleKeyDown(event, handle, false, null)).toBe(true)
     expect(handle.focusItem).toHaveBeenCalledWith(0)
     expect(event.preventDefault).toHaveBeenCalledTimes(1)
     expect(event.stopPropagation).toHaveBeenCalledTimes(1)
   })
 
-  test('Tab on the section header enters its remembered card', () => {
+  test('Tab on the section header focuses the mini-player pill, not its remembered card', () => {
     const handle = createHandle()
+    const focusPill = jest.fn(() => true)
     const event = createKeyEvent({ key: 'Tab' })
 
-    expect(handleSliderTitleKeyDown(event, handle, false)).toBe(true)
-    expect(handle.focusEntry).toHaveBeenCalledTimes(1)
+    expect(handleSliderTitleKeyDown(event, handle, false, focusPill)).toBe(true)
+    expect(focusPill).toHaveBeenCalledTimes(1)
+    expect(handle.focusEntry).not.toHaveBeenCalled()
     expect(handle.focusItem).not.toHaveBeenCalled()
     expect(event.preventDefault).toHaveBeenCalledTimes(1)
     expect(event.stopPropagation).toHaveBeenCalledTimes(1)
@@ -36,9 +38,11 @@ describe('handleSliderTitleKeyDown', () => {
 
   test('Shift+Tab on the section header is left to the natural order', () => {
     const handle = createHandle()
+    const focusPill = jest.fn(() => true)
     const event = createKeyEvent({ key: 'Tab', shiftKey: true })
 
-    expect(handleSliderTitleKeyDown(event, handle, false)).toBe(false)
+    expect(handleSliderTitleKeyDown(event, handle, false, focusPill)).toBe(false)
+    expect(focusPill).not.toHaveBeenCalled()
     expect(handle.focusEntry).not.toHaveBeenCalled()
     expect(event.preventDefault).not.toHaveBeenCalled()
   })
@@ -48,8 +52,8 @@ describe('handleSliderTitleKeyDown', () => {
     const enter = createKeyEvent({ key: 'Enter' })
     const down = createKeyEvent({ key: 'ArrowDown' })
 
-    expect(handleSliderTitleKeyDown(enter, handle, false)).toBe(false)
-    expect(handleSliderTitleKeyDown(down, handle, true)).toBe(false)
+    expect(handleSliderTitleKeyDown(enter, handle, false, null)).toBe(false)
+    expect(handleSliderTitleKeyDown(down, handle, true, null)).toBe(false)
     expect(handle.focusItem).not.toHaveBeenCalled()
   })
 })

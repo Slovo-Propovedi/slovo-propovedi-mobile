@@ -1,3 +1,5 @@
+import { type SliderFocusHandle } from '../../ui/slider/lib/sliderFocus.types'
+import { handleSliderTitleKeyDown } from '../../ui/slider/lib/sliderKeyEvent'
 import {
   armDomArrowGroupTabStops,
   handleGroupArrow,
@@ -121,6 +123,51 @@ describe('web natural Tab cycle', () => {
       'card',
       'mini-play',
     ])
+  })
+
+  test('listen: Tab from a slider header exits to the mini-player pill island, not a slider card', () => {
+    const env = setupCycle([
+      {
+        attrs: { 'data-testid': 'listen-screen' },
+        children: [
+          button('section-title'),
+          { attrs: { role: 'button', tabindex: '-1' }, id: 'card' },
+          button('mini-pill', { 'aria-label': 'Мини-плеер' }),
+        ],
+        id: 'listen-screen',
+      },
+    ])
+    const card = env.getNode('card')
+    const handle: SliderFocusHandle = {
+      columnCount: 1,
+      findItemIndex: () => null,
+      focusEntry: () => {
+        card.focus()
+
+        return true
+      },
+      focusItem: jest.fn(),
+      itemCount: 1,
+      rows: 1,
+    }
+    const focusPill = jest.fn(() => {
+      env.getNode('mini-pill').focus()
+
+      return true
+    })
+    const title = env.getNode('section-title')
+    title.focus()
+
+    const handled = handleSliderTitleKeyDown(
+      createKeyEvent({ key: 'Tab', target: title }),
+      handle,
+      false,
+      focusPill,
+    )
+    if (!handled) env.tabStep()
+
+    expect(env.getActive()?.id).toBe('mini-pill')
+    expect(focusPill).toHaveBeenCalledTimes(1)
   })
 
   test('listen without refresh keeps the tour button as the top-right target', () => {

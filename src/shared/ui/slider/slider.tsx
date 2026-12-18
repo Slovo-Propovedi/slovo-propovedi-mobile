@@ -1,4 +1,4 @@
-import { type ReactElement, useCallback, useRef } from 'react'
+import { type ReactElement, useRef } from 'react'
 import {
   type GestureResponderEvent,
   Platform,
@@ -9,9 +9,9 @@ import {
 import { useTheme } from '../theme/ThemeContext/useTheme'
 import { FONT_SIZES } from '../theme/themed'
 import { type SliderFocusHandle } from './lib/sliderFocus.types'
-import { handleSliderTitleKeyDown } from './lib/sliderKeyEvent'
 import { useMouseDragScroll } from './lib/useMouseDragScroll'
 import { useSliderKeyboardNavigation } from './lib/useSliderKeyboardNavigation'
+import { useSliderTitleKeyDown } from './lib/useSliderTitleKeyDown'
 import { SliderFlatList } from './slider-flat-list'
 import {
   type SliderItemsElement,
@@ -82,11 +82,7 @@ export const Slider = <D extends object>({
     isSuspended: isKeyboardNavigationSuspended,
   })
 
-  const handleTitleKeyDown = useCallback(
-    (event: unknown) =>
-      void handleSliderTitleKeyDown(event, focusHandleRef.current, isKeyboardNavigationSuspended),
-    [isKeyboardNavigationSuspended],
-  )
+  const handleTitleKeyDown = useSliderTitleKeyDown(focusHandleRef, isKeyboardNavigationSuspended)
 
   if (!items?.length) return null
 
