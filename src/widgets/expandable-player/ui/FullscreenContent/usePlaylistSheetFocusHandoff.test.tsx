@@ -12,12 +12,14 @@ jest.mock('shared/lib/tv', () => ({
   requestNativeFocus: (node: unknown) => mockRequestNativeFocus(node),
 }))
 
+jest.useFakeTimers({ doNotFake: ['setImmediate'] })
+
 const TOGGLE_NODE = { testId: 42 } as never
 const CONTAINER_NODE = { testId: 43 } as never
 
-const waitHandoff = async () => {
+const advanceHandoff = async (ms = 60) => {
   await act(async () => {
-    await new Promise(resolve => setTimeout(resolve, 60))
+    await jest.advanceTimersByTimeAsync(ms)
   })
 }
 
@@ -55,11 +57,11 @@ describe('usePlaylistSheetFocusHandoff', () => {
       { initialProps: { isActive: true, isOpen: true, toggleNode: TOGGLE_NODE } },
     )
 
-    await waitHandoff()
+    await advanceHandoff()
     expect(mockRequestNativeFocus).not.toHaveBeenCalled()
 
     await rerender({ isActive: true, isOpen: false, toggleNode: TOGGLE_NODE })
-    await waitHandoff()
+    await advanceHandoff()
 
     expect(mockRequestNativeFocus).toHaveBeenCalledWith(TOGGLE_NODE)
   })
@@ -71,11 +73,11 @@ describe('usePlaylistSheetFocusHandoff', () => {
     )
 
     await rerender({ isActive: false, isOpen: false, toggleNode: TOGGLE_NODE })
-    await waitHandoff()
+    await advanceHandoff()
     expect(mockRequestNativeFocus).not.toHaveBeenCalled()
 
     await rerender({ isActive: true, isOpen: false, toggleNode: TOGGLE_NODE })
-    await waitHandoff()
+    await advanceHandoff()
     expect(mockRequestNativeFocus).not.toHaveBeenCalled()
   })
 
@@ -92,7 +94,7 @@ describe('usePlaylistSheetFocusHandoff', () => {
     await act(async () => {
       await rerender({ isActive: true, isOpen: false, toggleNode: NEXT_TOGGLE_NODE })
     })
-    await waitHandoff()
+    await advanceHandoff()
 
     expect(mockRequestNativeFocus).toHaveBeenCalledWith(NEXT_TOGGLE_NODE)
     expect(mockRequestNativeFocus.mock.calls.at(-1)).toEqual([NEXT_TOGGLE_NODE])
@@ -104,7 +106,7 @@ describe('usePlaylistSheetFocusHandoff', () => {
     })
 
     await rerender({ isActive: true, isOpen: false, toggleNode: TOGGLE_NODE })
-    await waitHandoff()
+    await advanceHandoff()
 
     expect(mockRequestNativeFocus.mock.calls.at(-1)).toEqual([TOGGLE_NODE])
   })
@@ -117,13 +119,22 @@ describe('usePlaylistSheetFocusHandoff', () => {
     timeoutSpy.mockClear()
 
     await rerender({ isActive: true, isOpen: false, toggleNode: TOGGLE_NODE })
-    await waitHandoff()
+    await advanceHandoff(16)
+    expect(mockRequestNativeFocus.mock.calls.at(-1)).toEqual([CONTAINER_NODE])
+    const callsAfterRestore = mockRequestNativeFocus.mock.calls.length
+
+    await advanceHandoff(1)
+    expect(mockRequestNativeFocus.mock.calls.at(-1)).toEqual([TOGGLE_NODE])
+    const callsAfterHandoff = mockRequestNativeFocus.mock.calls.length
+    expect(callsAfterHandoff).toBe(callsAfterRestore + 1)
+
+    await advanceHandoff(15)
+    expect(mockRequestNativeFocus.mock.calls).toHaveLength(callsAfterHandoff)
 
     const delays = timeoutSpy.mock.calls.map(call => call[1])
     expect(delays).toContain(16)
     expect(delays).toContain(17)
     expect(delays).not.toContain(32)
-    expect(mockRequestNativeFocus.mock.calls.at(-1)).toEqual([TOGGLE_NODE])
     timeoutSpy.mockRestore()
   })
 })
