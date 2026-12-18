@@ -1,6 +1,6 @@
 import { useAction, useAtom } from '@reatom/npm-react'
 import { useEffect } from 'react'
-import { View } from 'react-native'
+import { Platform, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { useTourScrollable } from 'features/onboarding'
 import { useSermonLink } from 'features/sermon-link'
@@ -26,7 +26,7 @@ import { INDENTS, useTheme } from 'shared/ui/theme'
 import { useListenSectionsDpadGate } from '../lib/useListenSectionsDpadGate'
 import { usePullToRefresh } from '../lib/usePullToRefresh'
 import { DynamicSectionsSlider } from './DynamicSectionsSlider'
-import { styles } from './ListenScreen.styles'
+import { createPageScrollStyle, styles } from './ListenScreen.styles'
 import { ListenTopActions } from './ListenTopActions'
 import { ListenTopRow } from './ListenTopRow'
 import { MyPlaylistsSlider } from './MyPlaylistsSlider'
@@ -61,11 +61,10 @@ export const ListenScreen = () => {
     void restore()
   }, [authStatus, restore])
 
-  const canOpenAdminPanel = authStatus === 'authenticated' && canAccessAdmin(authUser)
   const topActions = {
     onRefresh: refresh,
     refreshing: isRefreshing,
-    showAdminButton: canOpenAdminPanel,
+    showAdminButton: authStatus === 'authenticated' && canAccessAdmin(authUser),
   }
 
   return (
@@ -83,6 +82,7 @@ export const ListenScreen = () => {
               <ListenTopActions {...topActions} />
             </WideTopActions>
             <Animated.ScrollView
+              {...(Platform.OS === 'web' ? { tabIndex: -1 } : {})}
               onScroll={onScroll}
               ref={tourScrollableRef}
               scrollEventThrottle={16}
@@ -90,8 +90,8 @@ export const ListenScreen = () => {
               keyboardShouldPersistTaps='handled'
               scrollEnabled={sectionsScrollEnabled}
               onContentSizeChange={onContentSizeChange}
+              style={createPageScrollStyle(currentTheme.background)}
               contentContainerStyle={[{ paddingTop: topChromeScrollInset }]}
-              style={[styles.scroll, { backgroundColor: currentTheme.background }]}
               refreshControl={createRefreshControl(
                 isRefreshing,
                 refresh,

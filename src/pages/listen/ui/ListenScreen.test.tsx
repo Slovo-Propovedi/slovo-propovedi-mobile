@@ -513,6 +513,30 @@ describe('<ListenScreen>', () => {
     )
   })
 
+  test('keeps the page scroll host out of the web tab order and free of a UA outline', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      await renderWithProviders(<ListenScreen />, {})
+      const scrollView = requireContentScrollView()
+
+      // Browsers make a scrollable container keyboard-focusable; the
+      // full-viewport page host must not become a dead tab stop before the
+      // first section header nor paint the UA focus ring.
+      expect(scrollView.props.tabIndex).toBe(-1)
+      expect(StyleSheet.flatten(scrollView.props.style)).toMatchObject({ outlineStyle: 'none' })
+    } finally {
+      restorePlatform.restore()
+    }
+  })
+
+  test('leaves the native page scroll host focus props untouched', async () => {
+    await renderWithProviders(<ListenScreen />, {})
+    const scrollView = requireContentScrollView()
+
+    expect(scrollView.props.tabIndex).toBeUndefined()
+    expect(StyleSheet.flatten(scrollView.props.style)?.outlineStyle).toBeUndefined()
+  })
+
   test('disables the page scroller on TV while the sliders container is closed', async () => {
     const isTVSpy = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true)
     try {
