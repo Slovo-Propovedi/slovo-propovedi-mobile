@@ -1,7 +1,7 @@
 import { useAtom } from '@reatom/npm-react'
 import { memo, useMemo, useRef } from 'react'
 import { type FlatList, type ViewStyle } from 'react-native'
-import Animated, {
+import {
   type AnimatedStyle,
   type SharedValue,
   useAnimatedScrollHandler,
@@ -15,9 +15,9 @@ import { useListScrollEnabled } from 'shared/lib/list-focus-rows'
 import { FULLSCREEN_QUEUE_HINTS, ListFocusContainer, ListFocusHintChip } from 'shared/ui'
 import { useSheetMenuActions } from '../PlaylistBottomSheet/useSheetMenuActions'
 import { createPlaylistInlineScrollHandler } from './createPlaylistInlineScrollHandler'
-import { INITIAL_NUM_TO_RENDER, STICKY_PLAYLIST_HEADER } from './playlistInlineListConfig'
-import { playlistInlineListContent, playlistInlineStyles } from './PlaylistInlineView.styles'
-import { buildQueueItems, type QueueItem, queueItemKey } from './playlistQueueData'
+import { PlaylistInlineFlatList } from './PlaylistInlineFlatList'
+import { playlistInlineStyles } from './PlaylistInlineView.styles'
+import { buildQueueItems, type QueueItem } from './playlistQueueData'
 import { usePlaylistInlineAutoScroll } from './usePlaylistInlineAutoScroll'
 import { usePlaylistInlineExitScroll } from './usePlaylistInlineExitScroll'
 import { usePlaylistInlineKeyboardFocus } from './usePlaylistInlineKeyboardFocus'
@@ -104,24 +104,19 @@ export const PlaylistInlineList = memo(
         {/* shortcut: no getItemLayout (mixed sticky header + track cells); a far
             scrollToIndex relies on the onScrollToIndexFailed estimate. Revisit if
             long playlists auto-scroll inaccurately. */}
-        <Animated.FlatList
+        <PlaylistInlineFlatList
           data={rows}
-          ref={listRef}
+          listRef={listRef}
           renderItem={renderItem}
           onScroll={handleScroll}
-          scrollEventThrottle={16}
-          keyExtractor={queueItemKey}
+          listHeader={listHeader}
           onLayout={handleListLayout}
           onScrollEndDrag={handleDragEnd}
-          ListHeaderComponent={listHeader}
           scrollEnabled={listScrollEnabled}
           onScrollBeginDrag={handleDragStart}
           onMomentumScrollEnd={handleMomentumEnd}
-          initialNumToRender={INITIAL_NUM_TO_RENDER}
           onMomentumScrollBegin={handleMomentumStart}
-          stickyHeaderIndices={STICKY_PLAYLIST_HEADER}
           onScrollToIndexFailed={handleScrollToIndexFailed}
-          contentContainerStyle={playlistInlineListContent}
         />
         <ListFocusHintChip model={listFocusModel} webHints={FULLSCREEN_QUEUE_HINTS} />
       </ListFocusContainer>

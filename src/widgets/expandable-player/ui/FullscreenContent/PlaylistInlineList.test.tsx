@@ -12,7 +12,7 @@ import {
   useHeaderFocusEscape,
   useSheetChromeDownFocus,
 } from 'shared/lib/list-navigation'
-import { createKeyDownEvent } from 'shared/lib/testing'
+import { createKeyDownEvent, createKeyEvent } from 'shared/lib/testing'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
 import { FOCUS_RING_TEST_ID, useListFocusTargetId } from 'shared/ui'
 import { INDENTS } from 'shared/ui/theme'
@@ -617,6 +617,13 @@ describe('<PlaylistInlineList>', () => {
 
     expect(row.props.tabIndex).toBeUndefined()
   })
+
+  test('native keeps the list scroll host free of the web tab guard', async () => {
+    await renderList()
+
+    expect(getScrollView()?.props.tabIndex).toBeUndefined()
+    expect(StyleSheet.flatten(getScrollView()?.props.style)?.outlineStyle).toBeUndefined()
+  })
 })
 
 describe('<PlaylistInlineList> keyboard focus (web)', () => {
@@ -722,6 +729,37 @@ describe('<PlaylistInlineList> keyboard focus (web)', () => {
     expect(getRow(0).props.tabIndex).toBe(0)
     expect(isHighlighted(getRow(0))).toBe(false)
     expect(getRow(1).props.tabIndex).toBe(-1)
+  })
+
+  test('keeps the list scroll host out of the Tab order and hides its UA outline on web', async () => {
+    await renderList()
+    const list = getScrollView()
+
+    expect(list?.props.tabIndex).toBe(-1)
+    expect(StyleSheet.flatten(list?.props.style)?.outlineStyle).toBe('none')
+  })
+
+  test('leaves Tab on excluded sheet chrome to the browser', async () => {
+    const { container, focusRow, getRow } = await renderRows()
+    await focusRow(0)
+    const excludedTarget = {
+      closest: (selector: string) =>
+        selector === '[data-list-focus-exclude]' ? ({} as unknown) : null,
+    }
+    const shiftTab = createKeyEvent({ key: 'Tab', shiftKey: true, target: excludedTarget })
+    const tab = createKeyEvent({ key: 'Tab', target: excludedTarget })
+
+    await act(async () => {
+      const handler = container.queryAll(node => typeof node.props.onKeyDown === 'function')[0]
+      handler?.props.onKeyDown(shiftTab)
+      handler?.props.onKeyDown(tab)
+    })
+
+    expect(shiftTab.preventDefault).not.toHaveBeenCalled()
+    expect(tab.preventDefault).not.toHaveBeenCalled()
+    expect(shiftTab.stopPropagation).not.toHaveBeenCalled()
+    expect(tab.stopPropagation).not.toHaveBeenCalled()
+    expect(isHighlighted(getRow(0))).toBe(true)
   })
 })
 

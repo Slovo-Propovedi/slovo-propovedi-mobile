@@ -5,6 +5,7 @@ import Animated, {
   useAnimatedStyle,
 } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
+import { markListFocusExcluded } from 'shared/lib/list-navigation'
 import { useTheme } from 'shared/ui/theme'
 import { getBandBackdropOpacity } from '../../lib/getBandBackdropOpacity'
 import { type PlaylistMenuSlot } from '../../model/PlaylistMenuSlot'
@@ -80,7 +81,11 @@ export const PlaylistInlineStickyBand = ({
   }))
 
   return (
-    <Animated.View onLayout={onLayout} style={[BAND_CELL_STYLE, enterStyle]}>
+    <Animated.View
+      onLayout={onLayout}
+      ref={markListFocusExcluded}
+      style={[BAND_CELL_STYLE, enterStyle]}
+    >
       <View pointerEvents='none' style={playlistInlineStyles.bandMask}>
         <Animated.View
           style={[

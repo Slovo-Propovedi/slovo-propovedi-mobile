@@ -18,6 +18,13 @@ jest.mock('expo-router', () => ({
   useNavigation: () => ({ addListener: jest.fn() }),
 }))
 
+const mockMarkListFocusExcluded = jest.fn()
+
+jest.mock('shared/lib/list-navigation', () => ({
+  ...jest.requireActual('shared/lib/list-navigation'),
+  markListFocusExcluded: (node: unknown) => mockMarkListFocusExcluded(node),
+}))
+
 jest.mock('../ExpandablePlayer/BlurhashBackground', () => ({
   BlurhashBackground: jest.fn(() => null),
 }))
@@ -146,6 +153,7 @@ const renderView = () =>
 describe('<PlaylistInlineView>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockMarkListFocusExcluded.mockClear()
     mockMenuProps.length = 0
     enterWorklets.length = 0
     morphProgressRef.current = null
@@ -318,5 +326,21 @@ describe('<PlaylistInlineView>', () => {
     const listProps = jest.mocked(PlaylistInlineList).mock.calls[0]?.[0]
 
     expect(listProps).toEqual(expect.objectContaining({ isListSettled: true }))
+  })
+
+  test('excludes the cover chrome and the pinned band from the list key domain', async () => {
+    await renderView()
+    const markedNodes = mockMarkListFocusExcluded.mock.calls.map(
+      ([node]) => node as { props?: { style?: unknown; testID?: string } },
+    )
+    const marksCoverBlock = markedNodes.some(
+      node => node.props?.testID === 'playlist-inline-cover-block',
+    )
+    const marksStickyBand = markedNodes.some(
+      node => StyleSheet.flatten(node.props?.style as never)?.zIndex === 10,
+    )
+
+    expect(marksCoverBlock).toBe(true)
+    expect(marksStickyBand).toBe(true)
   })
 })

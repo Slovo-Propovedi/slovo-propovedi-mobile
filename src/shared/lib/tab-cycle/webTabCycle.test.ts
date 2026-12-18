@@ -690,6 +690,28 @@ describe('web natural Tab cycle', () => {
     )
   })
 
+  test('list Tab exit ignores excluded chrome before the rows and lands after the container', () => {
+    const env = setupCycle([
+      {
+        attrs: { 'data-list-focus': 'true' },
+        children: [
+          {
+            attrs: { 'data-list-focus-exclude': 'true' },
+            children: [button('favorite')],
+            id: 'chrome',
+          },
+          button('list-row'),
+        ],
+        id: 'list',
+      },
+      button('after'),
+    ])
+
+    expect(findAdjacentTabbableOutside(env.root, env.getNode('list'), 'next')).toBe(
+      env.getNode('after'),
+    )
+  })
+
   test('Tab from an excluded footer is not treated as an owned list key', () => {
     const env = setupCycle([
       {

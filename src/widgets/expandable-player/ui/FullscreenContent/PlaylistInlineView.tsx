@@ -8,6 +8,7 @@ import {
 } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
+import { markListFocusExcluded } from 'shared/lib/list-navigation'
 import { getListEnterPose } from '../../lib/getMorphPoses'
 import { type PlaylistMenuSlot } from '../../model/PlaylistMenuSlot'
 import { type MorphSlotProps } from '../../model/useMorphSlots'
@@ -96,7 +97,11 @@ export const PlaylistInlineView = memo(
               />
             }
             listHeader={
-              <View onLayout={handleCoverLayout} testID='playlist-inline-cover-block'>
+              <View
+                ref={markListFocusExcluded}
+                onLayout={handleCoverLayout}
+                testID='playlist-inline-cover-block'
+              >
                 <CompactPlaylistCoverRow
                   audio={audio}
                   styles={styles}

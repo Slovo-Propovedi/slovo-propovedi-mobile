@@ -37,21 +37,29 @@ export const findAdjacentTabbableOutside = (
   const documentOrder = readQuery(root, '*')
   const containerIndex = documentOrder.findIndex(node => node === container)
   if (containerIndex < 0) return null
-  const tabbables = findTabCycleTabbables(root).filter(
-    node => !containsOrEquals(container, node) || isListFocusExcluded(node),
-  )
-  const before = tabbables.filter(node => {
-    const index = documentOrder.indexOf(node)
+  const tabbables = findTabCycleTabbables(root)
+  const isInside = (node: unknown) => containsOrEquals(container, node)
+  const nodeIndex = (node: unknown) => documentOrder.indexOf(node)
+  const candidates = tabbables.filter(node => !isInside(node) || isListFocusExcluded(node))
+  const before = candidates.filter(node => {
+    const index = nodeIndex(node)
 
     return index >= 0 && index < containerIndex
   })
   if (direction === 'previous') return before.length === 0 ? null : before[before.length - 1]
 
-  return (
-    tabbables.find(node => {
-      const index = documentOrder.indexOf(node)
+  // Excluded chrome before the roving rows (e.g. the fullscreen queue header)
+  // is not an exit target of the rows: only an excluded subtree that follows
+  // the last roving stop (the «Создать плейлист» footer) is adjacent ahead.
+  const lastRowIndex = tabbables
+    .filter(node => isInside(node) && !isListFocusExcluded(node))
+    .reduce<number>((last, node) => Math.max(last, nodeIndex(node)), containerIndex)
 
-      return index > containerIndex
+  return (
+    candidates.find(node => {
+      const index = nodeIndex(node)
+
+      return index > containerIndex && (!isInside(node) || index > lastRowIndex)
     }) ?? null
   )
 }
