@@ -1,5 +1,5 @@
 import { act, fireEvent, screen } from '@testing-library/react-native'
-import { StyleSheet } from 'react-native'
+import { Platform, StyleSheet } from 'react-native'
 import { mapSermonEntityToSermonData } from 'entities/sermon'
 import { sermonsMocks } from 'shared/api/generated'
 import { renderWithProviders } from 'shared/mocks'
@@ -144,6 +144,20 @@ describe('<PreacherScreen>', () => {
     })
   })
 
+  test('keeps the list scroll host out of the web tab order and free of a UA outline', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      mockUsePreacherSermons.mockReturnValue(createState({ items: [buildSermon('s1')] }))
+      await renderScreen()
+      const list = getList()
+
+      expect(list?.props.tabIndex).toBe(-1)
+      expect(StyleSheet.flatten(list?.props.style)).toMatchObject({ outlineStyle: 'none' })
+    } finally {
+      restorePlatform.restore()
+    }
+  })
+
   test('drives the bar collapse from the sermons list scroll', async () => {
     mockUsePreacherSermons.mockReturnValue(createState({ items: [buildSermon('s1')] }))
 
@@ -163,6 +177,8 @@ describe('<PreacherScreen>', () => {
     expect(mockUseBarCollapseOnScroll).toHaveBeenCalledWith({ isSuspended: false })
     expect(mockOnScroll).toHaveBeenCalledTimes(1)
     expect(mockOnContentSizeChange).toHaveBeenCalledTimes(1)
+    expect(scrollView?.props.tabIndex).toBeUndefined()
+    expect(StyleSheet.flatten(scrollView?.props.style)?.outlineStyle).toBeUndefined()
   })
 
   test('renders the preacher sermons and sets the header title', async () => {

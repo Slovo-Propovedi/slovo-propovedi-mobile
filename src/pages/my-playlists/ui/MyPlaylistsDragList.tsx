@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native'
 import DraggableFlatList, { type RenderItemParams } from 'react-native-draggable-flatlist'
 import { currentAudioAtom, isPlayerExpandedAtom } from 'entities/player/@x/sheet'
 import { type LocalPlaylistData } from 'entities/playlist'
+import { webScrollHostProps } from 'shared/ui'
 import { nextBarCollapsedState, setBarCollapsed, useScreenChromePadding } from 'shared/ui/layout'
 import { INDENTS } from 'shared/ui/theme'
 import { useMyPlaylistsDragFocus } from '../lib/useMyPlaylistsDragFocus'
@@ -67,6 +68,7 @@ export const MyPlaylistsDragList = ({
   return (
     <View {...containerProps} style={styles.listContainer}>
       <DraggableFlatList
+        {...webScrollHostProps()}
         data={items}
         ListEmptyComponent={listEmpty}
         ListFooterComponent={listFooter}

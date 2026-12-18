@@ -345,6 +345,8 @@ describe('<MoreScreen>', () => {
     // No opaque plate above the scroller: it would clip the first rows and
     // swallow drags that start over the band.
     expect(scrollView && topBandHeightAboveScroller(scrollView)).toBe(0)
+    expect(scrollView?.props.tabIndex).toBeUndefined()
+    expect(StyleSheet.flatten(scrollView?.props.style)?.outlineStyle).toBeUndefined()
   })
 })
 
@@ -387,6 +389,14 @@ describe('<MoreScreen> web roving menu', () => {
       getContainer()?.props.onKeyDown(createKeyDownEvent(key))
     })
   }
+
+  test('keeps the page scroll host out of the web tab order and free of a UA outline', async () => {
+    await renderMore()
+    const scrollView = findContentScrollView()
+
+    expect(scrollView?.props.tabIndex).toBe(-1)
+    expect(StyleSheet.flatten(scrollView?.props.style)).toMatchObject({ outlineStyle: 'none' })
+  })
 
   test('roves the menu items as the single entry tab stop and highlights rows only', async () => {
     await renderMore()

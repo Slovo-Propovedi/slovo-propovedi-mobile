@@ -9,6 +9,7 @@ import {
   searchHistoryAtom,
 } from 'entities/search-history'
 import { type AudioPlayerData, type SermonData } from 'entities/sermon'
+import { webScrollHostProps } from 'shared/ui'
 import { ConfirmDialog } from 'shared/ui/confirm-dialog'
 import { useBarCollapseOnScroll, useScreenChromePadding } from 'shared/ui/layout'
 import { PressableButton } from 'shared/ui/pressable-button'
@@ -78,6 +79,7 @@ export const RecentSearchesSection = ({
   return (
     <>
       <Animated.ScrollView
+        {...webScrollHostProps()}
         onScroll={onScroll}
         scrollEventThrottle={16}
         keyboardDismissMode='on-drag'

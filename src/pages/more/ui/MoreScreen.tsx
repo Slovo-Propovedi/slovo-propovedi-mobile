@@ -6,7 +6,13 @@ import { HelpHeaderButton, OnboardingTarget, useTourScrollable } from 'features/
 import { authStatusAtom, authUserAtom, canAccessAdmin, restoreSession } from 'entities/auth'
 import { APP_NAME, APP_VERSION } from 'shared/config'
 import { useFocusTargetRegistration } from 'shared/lib/list-navigation'
-import { BLUR_TARGET_ROUTES, BlurBackdrop, ScreenTitleRow, WideTopActions } from 'shared/ui'
+import {
+  BLUR_TARGET_ROUTES,
+  BlurBackdrop,
+  ScreenTitleRow,
+  webScrollHostProps,
+  WideTopActions,
+} from 'shared/ui'
 import { INSET_SYNC_TOP_LEFT_RIGHT_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { useIsWideLayout, useScreenChromePadding } from 'shared/ui/layout'
 import { useTheme } from 'shared/ui/theme'
@@ -47,6 +53,7 @@ export const MoreScreen = () => {
         <View style={[styles.container, { backgroundColor: currentTheme.background }]}>
           <View style={styles.body}>
             <ScrollView
+              {...webScrollHostProps()}
               ref={tourScrollableRef}
               contentContainerStyle={{ paddingTop: topChromeScrollInset }}
             >

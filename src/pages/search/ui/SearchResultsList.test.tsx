@@ -226,6 +226,54 @@ describe('<SearchResultsList>', () => {
     })
   })
 
+  test('keeps every result list scroll host out of the web tab order and free of a UA outline', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      await renderWithProviders(
+        <>
+          <SearchResultsList
+            query='вера'
+            group='sermons'
+            onSermonPress={jest.fn()}
+            onPlaylistPress={jest.fn()}
+            onPreacherPress={jest.fn()}
+            onRemoveFromSearchHistory={jest.fn()}
+            paged={createPaged({ sermons: createGroup([SERMON]) })}
+          />
+          <SearchResultsList
+            query='вера'
+            group='playlists'
+            onSermonPress={jest.fn()}
+            onPlaylistPress={jest.fn()}
+            onPreacherPress={jest.fn()}
+            onRemoveFromSearchHistory={jest.fn()}
+            paged={createPaged({ playlists: createGroup([PLAYLIST]) })}
+          />
+          <SearchResultsList
+            query='вера'
+            group='preachers'
+            onSermonPress={jest.fn()}
+            onPlaylistPress={jest.fn()}
+            onPreacherPress={jest.fn()}
+            onRemoveFromSearchHistory={jest.fn()}
+            paged={createPaged({ preachers: createGroup([PREACHER]) })}
+          />
+        </>,
+      )
+      const lists =
+        screen.root?.queryAll(
+          node => Array.isArray(node.props.contentContainerStyle) && node.props.data != null,
+        ) ?? []
+      expect(lists).toHaveLength(3)
+      for (const list of lists) {
+        expect(list.props.tabIndex).toBe(-1)
+        expect(StyleSheet.flatten(list.props.style)).toMatchObject({ outlineStyle: 'none' })
+      }
+    } finally {
+      restorePlatform.restore()
+    }
+  })
+
   test('reports content-size changes so pagination does not read as a scroll', async () => {
     await renderList(createPaged({ sermons: createGroup([SERMON]) }))
 

@@ -4,7 +4,13 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { HelpHeaderButton, useTourScrollable } from 'features/onboarding'
 import { useIsBarCollapseSuspended } from 'features/sermon-search/@x/suspension'
 import { useFeatureFlag } from 'entities/feature-flags'
-import { BLUR_TARGET_ROUTES, BlurBackdrop, ScreenTitleRow, WideTopActions } from 'shared/ui'
+import {
+  BLUR_TARGET_ROUTES,
+  BlurBackdrop,
+  ScreenTitleRow,
+  webScrollHostProps,
+  WideTopActions,
+} from 'shared/ui'
 import { useBarCollapseOnScroll, useIsWideLayout } from 'shared/ui/layout'
 import { useTheme } from 'shared/ui/theme'
 import { NotesForPreachersBooksSlider } from './NotesForPreachersBooksSlider'
@@ -37,11 +43,11 @@ export const ReadScreen = () => {
             </ScreenTitleRow>
           )}
           <Animated.ScrollView
+            {...webScrollHostProps([styles.content, { backgroundColor: currentTheme.background }])}
             onScroll={onScroll}
             ref={tourScrollableRef}
             scrollEventThrottle={16}
             onContentSizeChange={onContentSizeChange}
-            style={[styles.content, { backgroundColor: currentTheme.background }]}
           >
             <NotesForPreachersBooksSlider onboardingTargetId='read.notes' />
             <VerseByVerseBooksSlider onboardingTargetId='read.verse-by-verse' />

@@ -3,7 +3,7 @@ import { type FlatList, Text } from 'react-native'
 import { GestureDetector } from 'react-native-gesture-handler'
 import Animated from 'react-native-reanimated'
 import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
-import { ListFocusContainer } from 'shared/ui'
+import { ListFocusContainer, webScrollHostProps } from 'shared/ui'
 import { useScreenChromePadding } from 'shared/ui/layout'
 import { INDENTS } from 'shared/ui/theme'
 import { PLAYLIST_LIST_TUNING, PLAYLIST_MAINTAIN_VISIBLE_POSITION } from './playlistListTuning'
@@ -83,8 +83,8 @@ export const PlaylistTrackList = forwardRef<
             bindings={containerProps}
           >
             <Animated.FlatList
+              {...webScrollHostProps(style)}
               data={data}
-              style={style}
               ref={setListRef}
               onScroll={onScroll}
               scrollEventThrottle={16}

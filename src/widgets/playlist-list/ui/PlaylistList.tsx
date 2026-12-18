@@ -8,6 +8,7 @@ import { ListFocusContainer, ListFocusHintChip } from 'shared/ui'
 import { useCollapsingNavbarDriver } from 'shared/ui/collapsing-navbar-driver'
 import { useScreenChromePadding } from 'shared/ui/layout'
 import { FONT_SIZES, INDENTS, useTheme } from 'shared/ui/theme'
+import { webScrollHostProps } from 'shared/ui/webFocusOutline'
 import { TITLE_TOP_GAP, useCollapsingHeader } from '../lib/useCollapsingHeader'
 import { usePlaylistListFocus } from '../lib/usePlaylistListFocus'
 import { usePlaylistListViewport } from '../lib/usePlaylistListViewport'
@@ -70,6 +71,7 @@ export const PlaylistList = forwardRef<FlatList<PlaylistListItemData>, PlaylistL
       >
         <StatusBar style={statusBarStyle} />
         <Animated.FlatList
+          {...webScrollHostProps()}
           ref={setListRef}
           data={playlists}
           onLayout={onLayout}

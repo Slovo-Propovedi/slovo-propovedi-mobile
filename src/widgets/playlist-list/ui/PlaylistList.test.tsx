@@ -332,6 +332,27 @@ describe('<PlaylistList>', () => {
     }
   })
 
+  test('keeps the list scroll host out of the web tab order and free of a UA outline', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      const { container } = await renderWithProviders(
+        <PlaylistList
+          title={TITLE}
+          onPressPlaylist={jest.fn()}
+          playlists={[makeItem('a', PLAYLIST_A_TITLE)]}
+        />,
+      )
+      const list = container.queryAll(
+        node => node.props?.contentContainerStyle != null && node.props?.data != null,
+      )[0]
+
+      expect(list.props.tabIndex).toBe(-1)
+      expect(StyleSheet.flatten(list.props.style)).toMatchObject({ outlineStyle: 'none' })
+    } finally {
+      restorePlatform.restore()
+    }
+  })
+
   describe('keyboard focus (web)', () => {
     let restorePlatform: ReturnType<typeof jest.replaceProperty>
     let scrollToIndexSpy: jest.SpyInstance
@@ -476,5 +497,10 @@ describe('<PlaylistList>', () => {
     expect(getRow(PLAYLIST_A_TITLE).props.tabIndex).toBeUndefined()
     expect(getRow(PLAYLIST_B_TITLE).props.tabIndex).toBeUndefined()
     expect(StyleSheet.flatten(getRow(PLAYLIST_A_TITLE).props.style).backgroundColor).toBeUndefined()
+    const list = container.queryAll(
+      node => node.props?.contentContainerStyle != null && node.props?.data != null,
+    )[0]
+    expect(list.props.tabIndex).toBeUndefined()
+    expect(StyleSheet.flatten(list.props.style)?.outlineStyle).toBeUndefined()
   })
 })

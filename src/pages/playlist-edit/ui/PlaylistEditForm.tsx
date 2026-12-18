@@ -6,7 +6,7 @@ import DraggableFlatList from 'react-native-draggable-flatlist'
 import { LocalPlaylistDeleteDialog, useLocalPlaylistDelete } from 'features/local-playlist-form'
 import { type LocalPlaylistData } from 'entities/playlist'
 import { type SermonShape } from 'shared/model'
-import { EmptyState } from 'shared/ui'
+import { EmptyState, webScrollHostProps } from 'shared/ui'
 import { FormField, FormSubmitContext } from 'shared/ui/form'
 import { PressableButton } from 'shared/ui/pressable-button'
 import { COLORS, useTheme } from 'shared/ui/theme'
@@ -52,6 +52,7 @@ export const PlaylistEditForm = ({ playlist }: { playlist: LocalPlaylistData }) 
   return (
     <FormSubmitContext.Provider value={() => void save()}>
       <DraggableFlatList
+        {...webScrollHostProps()}
         data={orderedSermons}
         renderItem={renderItem}
         onDragEnd={handleDragEnd}

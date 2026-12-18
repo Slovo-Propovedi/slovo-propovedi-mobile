@@ -5,7 +5,7 @@ import { SearchResultsRow, SearchRowSeparator, useSermonPlayback } from 'feature
 import { useIsBarCollapseSuspended } from 'features/sermon-search/@x/suspension'
 import { type SermonData } from 'entities/sermon'
 import { useListFocusRows } from 'shared/lib/list-focus-rows'
-import { EmptyState } from 'shared/ui'
+import { EmptyState, webScrollHostProps } from 'shared/ui'
 import { useBarCollapseOnScroll, useScreenChromePadding } from 'shared/ui/layout'
 import { INDENTS, useTheme } from 'shared/ui/theme'
 import { PreacherListActionRow } from './PreacherListActionRow'
@@ -67,6 +67,7 @@ export const PreacherSermonsList = ({
   return (
     <View style={styles.container} {...containerProps}>
       <Animated.FlatList
+        {...webScrollHostProps()}
         data={items}
         ref={listRef}
         onScroll={onScroll}

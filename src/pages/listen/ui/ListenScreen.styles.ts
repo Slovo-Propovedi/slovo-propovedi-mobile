@@ -1,5 +1,4 @@
-import { Platform, type StyleProp, StyleSheet, type ViewStyle } from 'react-native'
-import { webNoFocusOutlineStyle } from 'shared/ui'
+import { type StyleProp, StyleSheet, type ViewStyle } from 'react-native'
 
 export const styles = StyleSheet.create({
   container: {
@@ -10,13 +9,9 @@ export const styles = StyleSheet.create({
   },
 })
 
-// Web: browsers make a scrollable container keyboard-focusable, so the
-// full-viewport page scroll host would become an invisible tab stop in the
-// wide layout, between the tour button and the first section header. Suppress
-// its UA focus outline (same precedent as the slider strip host); platform is
-// read at call time so the web-only branch is observable in tests.
+// The web scroll-host guard (tabIndex + UA outline suppression) is attached by
+// `webScrollHostProps`; this builder only keeps the page's own layout/theme.
 export const createPageScrollStyle = (backgroundColor: string): StyleProp<ViewStyle> => [
   styles.scroll,
   { backgroundColor },
-  Platform.OS === 'web' && webNoFocusOutlineStyle,
 ]

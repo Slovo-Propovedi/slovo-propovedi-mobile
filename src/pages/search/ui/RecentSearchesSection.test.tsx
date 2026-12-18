@@ -167,6 +167,8 @@ describe('<RecentSearchesSection>', () => {
     expect(mockUseBarCollapseOnScroll).toHaveBeenCalledWith({ isSuspended: false })
     expect(mockOnScroll).toHaveBeenCalledTimes(1)
     expect(mockOnContentSizeChange).toHaveBeenCalledTimes(1)
+    expect(scrollView?.props.tabIndex).toBeUndefined()
+    expect(StyleSheet.flatten(scrollView?.props.style)?.outlineStyle).toBeUndefined()
   })
 
   test('renders stored sermons with the header and clear action', async () => {
@@ -359,6 +361,16 @@ describe('<RecentSearchesSection> web roving list', () => {
       getContainer()?.props.onKeyDown(createKeyDownEvent(key))
     })
   }
+
+  test('keeps the section scroll host out of the web tab order and free of a UA outline', async () => {
+    await renderRecent([buildEntry('1', 'Первая', 1)])
+    const scrollView = screen.root?.queryAll(i => i.type === 'RCTScrollView', {
+      includeSelf: true,
+    })[0]
+
+    expect(scrollView?.props.tabIndex).toBe(-1)
+    expect(StyleSheet.flatten(scrollView?.props.style)).toMatchObject({ outlineStyle: 'none' })
+  })
 
   test('roves recent search rows through row and menu stops, highlighting rows only', async () => {
     await renderRecent([buildEntry('1', 'Первая', 2), buildEntry('2', 'Вторая', 1)])

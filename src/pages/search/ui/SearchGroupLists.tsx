@@ -1,6 +1,7 @@
 import Animated from 'react-native-reanimated'
 import { SearchPlaylistRow, SearchPreacherRow } from 'features/sermon-search'
 import { type PlaylistData } from 'entities/playlist'
+import { webScrollHostProps } from 'shared/ui'
 import { type useSearchResultsListFocus } from '../lib/useSearchResultsListFocus'
 import { type useSearchResultsListProps } from './useSearchResultsListProps'
 
@@ -28,6 +29,7 @@ export const PlaylistResults = ({
   rowGutter?: number
 }) => (
   <Animated.FlatList
+    {...webScrollHostProps()}
     {...listProps}
     {...focusProps(focus)}
     data={items}
@@ -57,6 +59,7 @@ export const PreacherResults = ({
   rowGutter?: number
 }) => (
   <Animated.FlatList
+    {...webScrollHostProps()}
     {...listProps}
     {...focusProps(focus)}
     data={items}

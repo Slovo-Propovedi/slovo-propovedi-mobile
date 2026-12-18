@@ -1,4 +1,4 @@
-import { StyleSheet } from 'react-native'
+import { StyleSheet, type ViewStyle } from 'react-native'
 import { FONT_SIZES, INDENTS, RADIUSES } from 'shared/ui/theme'
 
 export const TRACK_HEIGHT = 40
@@ -10,6 +10,16 @@ const ITEM_HEIGHT = 36
 const PAGE_GUTTER = INDENTS.high
 const ROW_GUTTER = INDENTS.lowest
 const SMALL_GAP = INDENTS.low
+
+export const createScopeInsetStyle = (
+  horizontalInset: number,
+  verticalInset?: number,
+): ViewStyle => ({
+  paddingHorizontal: horizontalInset,
+  ...(verticalInset === undefined
+    ? {}
+    : { paddingBottom: verticalInset, paddingTop: verticalInset }),
+})
 
 export const styles = StyleSheet.create({
   label: { fontSize: FONT_SIZES.base },

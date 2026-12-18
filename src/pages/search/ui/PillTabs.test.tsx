@@ -223,6 +223,8 @@ describe('<PillTabs>', () => {
     expect(viewport.marginBottom).toBeUndefined()
     expect(viewport.marginHorizontal).toBeUndefined()
     expect(viewport.overflow).not.toBe('hidden')
+    expect(scroll.props.tabIndex).toBeUndefined()
+    expect(viewport.outlineStyle).toBeUndefined()
   })
 
   test('pads the scrolling scope row to the page gutter', async () => {
@@ -241,6 +243,26 @@ describe('<PillTabs>', () => {
     const row = StyleSheet.flatten(screen.getByTestId(STRETCH_ROW_ID).props.style)
 
     expect(row.paddingHorizontal).toBe(INDENTS.high)
+  })
+
+  test('keeps every horizontal scroll host out of the web tab order and free of a UA outline', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      await renderWithProviders(
+        <>
+          <PillTabs items={ITEMS} value='sermons' onChange={jest.fn()} />
+          <PillTabs items={ITEMS} value='sermons' variant='results' onChange={jest.fn()} />
+        </>,
+      )
+      const scrolls = screen.getAllByTestId(SCROLL_ID)
+      expect(scrolls).toHaveLength(2)
+      for (const scroll of scrolls) {
+        expect(scroll.props.tabIndex).toBe(-1)
+        expect(StyleSheet.flatten(scroll.props.style)).toMatchObject({ outlineStyle: 'none' })
+      }
+    } finally {
+      restorePlatform.restore()
+    }
   })
 
   test('pads the results row to the page gutter', async () => {

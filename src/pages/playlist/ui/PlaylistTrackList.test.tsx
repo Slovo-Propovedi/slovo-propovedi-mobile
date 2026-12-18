@@ -410,6 +410,17 @@ describe('<PlaylistTrackList>', () => {
       return { ...result, pressKey }
     }
 
+    test('keeps the list scroll host out of the web tab order and free of a UA outline', async () => {
+      const { getByTestId } = await renderWithProviders(listElement())
+      const list = getByTestId(LIST_TEST_ID)
+
+      expect(list.props.tabIndex).toBe(-1)
+      expect(StyleSheet.flatten(list.props.style)).toMatchObject({
+        flex: 1,
+        outlineStyle: 'none',
+      })
+    })
+
     test('ropes the first row into the single entry tab stop', async () => {
       const { getByTestId } = await renderGated()
 
@@ -577,5 +588,7 @@ describe('<PlaylistTrackList>', () => {
     expect(getByTestId('row-0').props.tabIndex).toBeUndefined()
     expect(getByTestId('menu-0').props.tabIndex).toBeUndefined()
     expect(getByTestId('row-1').props.tabIndex).toBeUndefined()
+    expect(getByTestId(LIST_TEST_ID).props.tabIndex).toBeUndefined()
+    expect(StyleSheet.flatten(getByTestId(LIST_TEST_ID).props.style)?.outlineStyle).toBeUndefined()
   })
 })

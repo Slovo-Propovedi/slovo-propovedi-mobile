@@ -1,6 +1,7 @@
 import { createCtx } from '@reatom/framework'
 import { fireEvent } from '@testing-library/react-native'
 import { type ReactNode } from 'react'
+import { Platform, StyleSheet } from 'react-native'
 import { useFeatureFlag } from 'entities/feature-flags'
 import { type BookData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks'
@@ -174,6 +175,8 @@ describe('<ReadScreen>', () => {
     expect(mockUseBarCollapseOnScroll).toHaveBeenCalledWith({ isSuspended: false })
     expect(mockOnScroll).toHaveBeenCalledTimes(1)
     expect(mockOnContentSizeChange).toHaveBeenCalledTimes(1)
+    expect(scrollView?.props.tabIndex).toBeUndefined()
+    expect(StyleSheet.flatten(scrollView?.props.style)?.outlineStyle).toBeUndefined()
   })
 
   test('renders nothing when the read feature flag is disabled', async () => {
@@ -184,6 +187,22 @@ describe('<ReadScreen>', () => {
     expect(queryByText(NOTES_TITLE)).toBeNull()
     expect(queryByText(VERSE_TITLE)).toBeNull()
     expect(queryByText(TOPICAL_TITLE)).toBeNull()
+  })
+
+  test('keeps the page scroll host out of the web tab order and free of a UA outline', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      const { root } = await renderWithProviders(<ReadScreen />)
+      const scrollView = root?.queryAll(i => i.type === 'RCTScrollView', { includeSelf: true })[0]
+
+      expect(scrollView?.props.tabIndex).toBe(-1)
+      expect(StyleSheet.flatten(scrollView?.props.style)).toMatchObject({
+        outlineStyle: 'none',
+        paddingBottom: 100,
+      })
+    } finally {
+      restorePlatform.restore()
+    }
   })
 
   test('renders all three slider titles', async () => {

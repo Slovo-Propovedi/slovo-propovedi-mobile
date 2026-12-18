@@ -1,16 +1,12 @@
-import { type FlatList, type FlatListProps, Platform } from 'react-native'
+import { type FlatList, type FlatListProps } from 'react-native'
 import Animated from 'react-native-reanimated'
-import { webNoFocusOutlineStyle } from 'shared/ui'
+import { webScrollHostProps } from 'shared/ui'
 import { INITIAL_NUM_TO_RENDER, STICKY_PLAYLIST_HEADER } from './playlistInlineListConfig'
 import { playlistInlineListContent } from './PlaylistInlineView.styles'
 import { type QueueItem, queueItemKey } from './playlistQueueData'
 
-// Web: browsers make a scrollable container keyboard-focusable, so the queue
-// scroll host would become an invisible Tab stop between the header tour
-// button and the cover chrome. The host leaves the Tab order and drops its UA
-// outline; platform is read at call time so the web-only branch is observable.
 const webHostProps = (): Pick<FlatListProps<QueueItem>, 'style' | 'tabIndex'> =>
-  Platform.OS === 'web' ? { style: webNoFocusOutlineStyle, tabIndex: -1 } : {}
+  webScrollHostProps()
 
 /**
  * FlatList of the inline fullscreen queue: keeps the shared queue list config

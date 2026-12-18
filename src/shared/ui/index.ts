@@ -85,4 +85,4 @@ export {
   useTvModalFocusTag,
 } from './tv-modal-focus/tvModalFocusContext'
 export { TvModalFocusScope } from './tv-modal-focus/TvModalFocusScope'
-export { webNoFocusOutlineStyle } from './webFocusOutline'
+export { webNoFocusOutlineStyle, webScrollHostProps } from './webFocusOutline'

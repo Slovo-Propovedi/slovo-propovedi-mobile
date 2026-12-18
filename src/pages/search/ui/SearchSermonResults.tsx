@@ -3,6 +3,7 @@ import Animated from 'react-native-reanimated'
 import { SearchResultsRow } from 'features/sermon-search'
 import { useHistoryProgressMap, useHistorySermonIds } from 'entities/listening-history'
 import { type AudioPlayerData, type SermonData } from 'entities/sermon'
+import { webScrollHostProps } from 'shared/ui'
 import { type useSearchResultsListFocus } from '../lib/useSearchResultsListFocus'
 import { type useSearchResultsListProps } from './useSearchResultsListProps'
 
@@ -61,6 +62,7 @@ export const SermonResults = ({
 
   return (
     <Animated.FlatList
+      {...webScrollHostProps()}
       {...listProps}
       {...{
         onLayout: focus.handleListLayout,

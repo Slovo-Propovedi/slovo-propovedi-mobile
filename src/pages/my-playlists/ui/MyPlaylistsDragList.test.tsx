@@ -60,6 +60,23 @@ describe('<MyPlaylistsDragList> web roving list', () => {
     restorePlatform.restore()
   })
 
+  test('keeps the list scroll host out of the web tab order and free of a UA outline', async () => {
+    await renderWithProviders(
+      <MyPlaylistsDragList
+        items={ITEMS}
+        isDraggingEnabled
+        onDragEnd={jest.fn()}
+        onPressItem={jest.fn()}
+      />,
+    )
+    const list = screen.root?.queryAll(
+      node => node.props?.contentContainerStyle != null && Array.isArray(node.props?.data),
+    )[0]
+
+    expect(list?.props.tabIndex).toBe(-1)
+    expect(StyleSheet.flatten(list?.props.style)).toMatchObject({ outlineStyle: 'none' })
+  })
+
   test('roves row, drag handle and delete stops, skips on Tab and follows the page chain', async () => {
     const ctx = createCtx()
     isKeyboardFocusAtom(ctx, true)

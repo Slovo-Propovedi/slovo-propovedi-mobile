@@ -1,6 +1,6 @@
 import { useAction, useAtom } from '@reatom/npm-react'
 import { useEffect } from 'react'
-import { Platform, View } from 'react-native'
+import { View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { useTourScrollable } from 'features/onboarding'
 import { useSermonLink } from 'features/sermon-link'
@@ -17,6 +17,7 @@ import {
   ListFocusHintChip,
   PullToRefresh,
   SliderDpadGateContext,
+  webScrollHostProps,
   WideTopActions,
 } from 'shared/ui'
 import { INSET_SYNC_TOP_LEFT_RIGHT_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
@@ -82,7 +83,7 @@ export const ListenScreen = () => {
               <ListenTopActions {...topActions} />
             </WideTopActions>
             <Animated.ScrollView
-              {...(Platform.OS === 'web' ? { tabIndex: -1 } : {})}
+              {...webScrollHostProps(createPageScrollStyle(currentTheme.background))}
               onScroll={onScroll}
               ref={tourScrollableRef}
               scrollEventThrottle={16}
@@ -90,7 +91,6 @@ export const ListenScreen = () => {
               keyboardShouldPersistTaps='handled'
               scrollEnabled={sectionsScrollEnabled}
               onContentSizeChange={onContentSizeChange}
-              style={createPageScrollStyle(currentTheme.background)}
               contentContainerStyle={[{ paddingTop: topChromeScrollInset }]}
               refreshControl={createRefreshControl(
                 isRefreshing,

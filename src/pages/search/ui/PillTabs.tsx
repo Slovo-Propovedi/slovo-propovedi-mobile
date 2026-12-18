@@ -1,7 +1,8 @@
 import { Fragment, type ReactElement } from 'react'
 import { ScrollView, View } from 'react-native'
+import { webScrollHostProps } from 'shared/ui'
 import { INDENTS } from 'shared/ui/theme'
-import { styles, TRACK_HEIGHT, TRACK_PADDING } from './PillTabs.styles'
+import { createScopeInsetStyle, styles, TRACK_HEIGHT, TRACK_PADDING } from './PillTabs.styles'
 import { PillTabSegment } from './PillTabSegment'
 import { PillTabsScopeTrack } from './PillTabsScopeTrack'
 import { usePillTabsFocusRegistration } from './usePillTabsFocusRegistration'
@@ -60,12 +61,7 @@ export const PillTabs = ({
   const registerFirstSegment = usePillTabsFocusRegistration(registerFocusTarget)
   const handleResultsKeyDown = usePillTabsResultsKeys(isResults)
   const segmentHeight = trackHeight - 2 * TRACK_PADDING
-  const scopeInsetStyle = {
-    paddingHorizontal: horizontalInset,
-    ...(verticalInset === undefined
-      ? {}
-      : { paddingBottom: verticalInset, paddingTop: verticalInset }),
-  }
+  const scopeInsetStyle = createScopeInsetStyle(horizontalInset, verticalInset)
 
   const content = items.map((item, index) => {
     const pill = (
@@ -91,6 +87,7 @@ export const PillTabs = ({
   if (isResults)
     return (
       <ScrollView
+        {...webScrollHostProps()}
         horizontal
         testID='pill-tabs-scroll'
         // 'handled' keeps the first category tap from being eaten by the keyboard.
@@ -117,9 +114,9 @@ export const PillTabs = ({
 
   return (
     <ScrollView
+      {...webScrollHostProps(styles.scopeScroll)}
       horizontal
       testID='pill-tabs-scroll'
-      style={styles.scopeScroll}
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={[styles.scopeScrollContent, scopeInsetStyle]}
     >

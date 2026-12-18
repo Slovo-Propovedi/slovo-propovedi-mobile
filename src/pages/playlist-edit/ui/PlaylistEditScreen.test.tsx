@@ -1,6 +1,7 @@
 import { createCtx } from '@reatom/framework'
 import { act, fireEvent, waitFor } from '@testing-library/react-native'
 import { type ReactElement } from 'react'
+import { Platform, StyleSheet } from 'react-native'
 import {
   FAVORITES_PLAYLIST,
   type LocalPlaylistData,
@@ -211,6 +212,21 @@ describe('<PlaylistEditScreen>', () => {
     expect(getByText('Автор A · От Матфея 5:3-5')).toBeTruthy()
     expect(getByText('Автор B')).toBeTruthy()
     expect(getAllByLabelText(DRAG_LABEL)).toHaveLength(2)
+  })
+
+  test('keeps the drag list scroll host out of the web tab order and free of a UA outline', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      const { container } = await renderScreen()
+      const list = container.queryAll(
+        node => node.props?.containerStyle != null && Array.isArray(node.props?.data),
+      )[0]
+
+      expect(list?.props.tabIndex).toBe(-1)
+      expect(StyleSheet.flatten(list?.props.style)).toMatchObject({ outlineStyle: 'none' })
+    } finally {
+      restorePlatform.restore()
+    }
   })
 
   test('starts the drag from the handle and ignores a long-press on the row body', async () => {
