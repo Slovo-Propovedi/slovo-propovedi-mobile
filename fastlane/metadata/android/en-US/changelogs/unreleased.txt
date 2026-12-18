@@ -1,0 +1,1 @@
+Web kbd: pill island is one Tab stop (Enter=fullscreen, arrows enter controls), top-actions→content→tabbar→pill cycle, slider header↔remembered card, create-playlist row separate stop outside list rove; TV: Listen Down→pill, OK→first header, strict header adjacency
