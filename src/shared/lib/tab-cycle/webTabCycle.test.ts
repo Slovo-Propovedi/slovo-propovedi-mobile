@@ -302,30 +302,38 @@ describe('web natural Tab cycle', () => {
     expect(env.getActive()?.id).toBe('search-input')
   })
 
-  test('default page: cluster lead wraps and leads to page top', () => {
+  // Real default-branch pages render `wide-top-actions` after the content
+  // (/more, /read, wide admin) — the post-content exception flagged in
+  // docs/debt.md. After the tab bar wraps to the cluster lead (admin), the
+  // wrap continuation jumps to tabbables[0] (the first menu row), skipping
+  // the help button.
+  test('default page: post-content cluster wraps via admin and skips help to the first content row', () => {
     const env = setupCycle([
+      { attrs: {}, children: [button('item-1'), button('item-2')], id: 'content' },
       {
         attrs: { 'data-testid': 'wide-top-actions' },
-        children: [button('admin'), button('help')],
+        children: [
+          button('admin', { 'aria-label': 'Админка' }),
+          button('help', { 'aria-label': 'Онбординг и помощь' }),
+        ],
         id: 'wide-top-actions',
       },
-      { attrs: {}, children: [button('item-1'), button('item-2')], id: 'content' },
       button('mini-play'),
       { attrs: {}, children: [tab('tab-listen', true)], id: 'tabbar' },
     ])
 
     expect(findTabCycleClusterLead(env.root)).toBe(env.getNode('admin'))
-    const { sequence } = env.walk('admin', 8)
+    const { sequence } = env.walk('tab-listen', 8)
     expect(sequence).toEqual([
+      'tab-listen',
       'admin',
-      'help',
       'item-1',
       'item-2',
+      'admin',
+      'help',
       'mini-play',
       'tab-listen',
       'admin',
-      'help',
-      'item-1',
     ])
   })
 
