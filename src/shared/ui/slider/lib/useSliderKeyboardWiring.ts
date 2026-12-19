@@ -15,7 +15,7 @@ interface SliderKeyboardWiringOptions {
 }
 
 /**
- * Web keyboard wiring of one slider: tab exits (pill / top-right cluster),
+ * Web keyboard wiring of one slider: tab exits (pill / last cluster control),
  * focus-handle publication shared with its cards and the neighbour-root
  * registration needed by header ArrowUp.
  * @param options - Suspension flag (expanded player owns the keys).

@@ -56,7 +56,7 @@ const continuationAfterWrap = (
 }
 
 /**
- * Resolves the next stop after a wrap through the page's top-right target.
+ * Resolves the next stop after a wrap through the page's top cluster lead.
  * Both directions continue past the hinge: forward returns to the page top,
  * backward to the page end — so Tab after a Shift+Tab wrap (and vice versa)
  * moves instead of falling through to the browser default.

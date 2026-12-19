@@ -97,7 +97,7 @@ describe('handleSliderTitleKeyDown', () => {
     expect(event.preventDefault).toHaveBeenCalledTimes(1)
   })
 
-  test('Shift+Tab on the section header exits to the top-right cluster', () => {
+  test('Shift+Tab on the section header exits to the last cluster control', () => {
     const handle = createHandle()
     const tabExit = createTabExit()
     const event = createKeyEvent({ key: 'Tab', shiftKey: true, target: TITLE_NODE })

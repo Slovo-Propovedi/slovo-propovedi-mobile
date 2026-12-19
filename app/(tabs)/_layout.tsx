@@ -39,7 +39,7 @@ const Layout = () => {
             const player = <ExpandablePlayer playlistMenuComponent={PlaylistSheetMenu} />
 
             // Web Tab cycle: the player pill precedes the tab bar
-            // (content → pill → tabbar → top-right cluster). Native keeps the
+            // (content → pill → tabbar → top cluster). Native keeps the
             // bar→player order its relaxed z-order relied on.
             return Platform.OS === 'web' ? (
               <>

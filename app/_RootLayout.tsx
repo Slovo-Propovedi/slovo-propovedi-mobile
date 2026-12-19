@@ -20,10 +20,9 @@ import { useForegroundPlaybackReconcile, usePlaybackProgressSaver } from 'entiti
 import { useFocusModalityRoot, useKeyboardFocusTracking } from 'shared/lib/focus-visibility'
 import { useRegionEntryRouteReset } from 'shared/lib/list-navigation'
 import { subscribeToNetwork } from 'shared/lib/network'
-import { setWebTabCycleWideLayout, useWebTabCycleRoot } from 'shared/lib/tab-cycle'
+import { useWebTabCycleRoot } from 'shared/lib/tab-cycle'
 import { checkForUpdateAction } from 'shared/model'
 import { SUB_SCREENS, useColdStartLinkRecovery } from 'shared/routing'
-import { useIsWideLayout } from 'shared/ui/layout'
 import { useSplashBackdropColor } from 'shared/ui/splash-screen'
 import { useTheme } from 'shared/ui/theme'
 // Module-level: subscribes once for the app lifetime
@@ -69,12 +68,7 @@ const RootLayout = () => {
   useAutoTours()
   const focusModalityRootProps = useFocusModalityRoot()
   const webTabCycleRootProps = useWebTabCycleRoot()
-  const isWideLayout = useIsWideLayout()
   useRegionEntryRouteReset()
-
-  useEffect(() => {
-    setWebTabCycleWideLayout(isWideLayout)
-  }, [isWideLayout])
 
   useEffect(() => {
     const timer = setTimeout(() => void checkForUpdate(), 0)

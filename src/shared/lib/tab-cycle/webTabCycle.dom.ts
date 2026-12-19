@@ -79,6 +79,9 @@ const isRenderedNode = (node: unknown): boolean =>
 export const firstRendered = (root: unknown, selector: string): null | unknown =>
   readQuery(root, selector).find(isRenderedNode) ?? null
 
+export const renderedMatches = (root: unknown, selector: string): unknown[] =>
+  readQuery(root, selector).filter(isRenderedNode)
+
 export const findTabCycleTabbables = (root: unknown): unknown[] =>
   readQuery(root, TABBABLE_SELECTOR).filter(isRenderedNode)
 

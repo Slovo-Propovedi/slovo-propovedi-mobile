@@ -25,9 +25,9 @@ export const consumeSliderKeyEvent = (event: SliderKeyEventLike): void => {
 
 /**
  * Shared Tab semantics of the sliders region: Tab exits to the mini-player
- * pill (else out of the region forward), Shift+Tab exits backward to the
- * page's top-right cluster (natural backward move when the page has no chrome
- * stops). The region never roves internally by Tab.
+ * pill (else out of the region forward); Shift+Tab exits backward to the
+ * page cluster's last control (natural backward move when the page has no
+ * chrome stops). The region never roves internally by Tab.
  * @param event - Keydown candidate from a slider header or card.
  * @param tabExit - Region exit callables wired at the slider root.
  * @returns True when the handler consumed the key.

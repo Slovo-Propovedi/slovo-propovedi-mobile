@@ -7,11 +7,7 @@ import {
   readAppRoot,
   readQuery,
 } from '../../../lib/tab-cycle/webTabCycle.dom'
-import { readWebTabCycleWideLayout } from '../../../lib/tab-cycle/webTabCycle.layout'
-import {
-  findPrecedingChromeTarget,
-  findTabCycleChrome,
-} from '../../../lib/tab-cycle/webTabCycle.targets'
+import { findTabCycleClusterLast } from '../../../lib/tab-cycle/webTabCycle.targets'
 
 const SLIDER_ROOT_SELECTOR = '[data-testid="slider-root"]'
 
@@ -24,13 +20,15 @@ const isInsideSliderRoot = (node: unknown): boolean => {
 }
 
 /**
- * Web Shift+Tab exit of the sliders region: jumps to the page's top-right
- * cluster so the region never roves backward between its own sliders.
+ * Web Shift+Tab exit of the sliders region: jumps to the page cluster's last
+ * control (the stop right before the content) so the region never roves
+ * backward between its own sliders. Without chrome stops the key falls through
+ * to the natural order.
  * @param root - Page root the target is resolved from.
- * @returns True when the top-right target took focus.
+ * @returns True when the cluster stop took focus.
  */
 export const exitSliderRegionBackward = (root: unknown = readAppRoot()): boolean => {
-  const target = findPrecedingChromeTarget(root)
+  const target = findTabCycleClusterLast(root)
 
   return focusDomNode(target)
 }
@@ -48,9 +46,6 @@ export const exitSliderRegionForward = (
   target: unknown,
   root: unknown = readAppRoot(),
 ): boolean => {
-  const chrome = findTabCycleChrome(root)
-  if (readWebTabCycleWideLayout() && chrome !== null && chrome.second !== null)
-    return focusDomNode(chrome.first)
   const sliderRoots = readQuery(root, SLIDER_ROOT_SELECTOR)
   const lastSliderRoot = sliderRoots[sliderRoots.length - 1]
   if (lastSliderRoot !== undefined) {

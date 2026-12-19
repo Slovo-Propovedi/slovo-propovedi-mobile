@@ -91,7 +91,7 @@ export const focusPreviousRegionEntry = (
 
 /**
  * Focuses the entry of the registered region that contains a tab stop (used
- * for forward Tab from the second chrome stop into a content region).
+ * for forward Tab from the last cluster control into a content region).
  * @param tabStop - Next natural tab stop after the chrome.
  * @param root - Page root used by the region resolvers.
  * @returns True when a region entry took focus.

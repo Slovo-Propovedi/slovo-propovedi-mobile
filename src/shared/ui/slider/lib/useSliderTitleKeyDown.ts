@@ -5,7 +5,7 @@ import { type SliderTabExit } from './sliderTabExit.types'
 
 /**
  * Web section-header keydown: arrows walk the slider chain and Tab leaves the
- * region through the shared tab exits (pill / top-right cluster).
+ * region through the shared tab exits (pill / last cluster control).
  * @param focusHandleRef - Published slider focus handle.
  * @param isSuspended - Expanded player owns the arrows.
  * @param tabExit - Region tab-exit callables.

@@ -5,7 +5,7 @@ import {
   isRecord,
   TABBAR_CYCLE_GROUP_SELECTOR,
 } from './webTabCycle.dom'
-import { findTopRightTabCycleTarget } from './webTabCycle.targets'
+import { findTabCycleClusterLead } from './webTabCycle.targets'
 import { backwardEndTarget, backwardStepTarget, type CycleState } from './webTabCycle.wrap'
 
 export interface BoundaryCycleContext {
@@ -77,11 +77,11 @@ const getIdleBoundaryTarget = (
   const isBoundary = shift ? index === 0 : index === tabbables.length - 1
   if (!isBoundary) return null
 
-  return findTopRightTabCycleTarget(root)
+  return findTabCycleClusterLead(root)
 }
 
-// Boundary wrap through the page's top-right target: Tab on the last (or
-// Shift+Tab on the first) stop lands there, and Tab on the target itself wraps
+// Boundary wrap through the page's top cluster lead: Tab on the last (or
+// Shift+Tab on the first) stop lands there, and Tab on the lead itself wraps
 // directly to the opposite end.
 export const handleBoundaryWrap = ({
   event,

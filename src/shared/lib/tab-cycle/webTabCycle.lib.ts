@@ -8,8 +8,7 @@ import {
 } from './webTabCycle.boundary'
 import { handleCanonicalTab, isRovingIslandTarget } from './webTabCycle.canonical'
 import { findTabCycleTabbables, isInsideOverlay, isRecord, readAppRoot } from './webTabCycle.dom'
-import { readWebTabCycleWideLayout } from './webTabCycle.layout'
-import { findTabBarCycleStop, findTabCycleChrome } from './webTabCycle.targets'
+import { findTabCycleChrome } from './webTabCycle.targets'
 import { type CycleState, wrappedDestination } from './webTabCycle.wrap'
 
 const isCycleKeyEvent = (event: unknown): event is CycleKeyEvent =>
@@ -25,18 +24,11 @@ const resetWrapState = (state: CycleState): void => {
   state.wrappedDirection = null
 }
 
-const shouldUseCanonical = (
-  isWide: boolean,
-  chrome: ReturnType<typeof findTabCycleChrome>,
-  tabbarStop: null | unknown,
-): boolean => isWide && chrome !== null && chrome.second !== null && tabbarStop !== null
-
-// Tab past the last / Shift+Tab before the first lands on the page's top-right
-// target; the next Tab continues from there to the page top. Wide two-chrome
-// pages follow the visual canonical order instead (chrome1 → tabbar → chrome2).
+// Tab past the last / Shift+Tab before the first lands on the page's top
+// cluster lead; the cluster then walks naturally into the content. Only the
+// entry into a content region is an explicit hop (region entry memory).
 export const createWebTabCycleController = (
   getRoot: () => unknown = readAppRoot,
-  isWideLayout: () => boolean = readWebTabCycleWideLayout,
 ): ((event: unknown) => boolean) => {
   const state: CycleState = { wrappedDirection: null, wrappedTarget: null }
 
@@ -56,18 +48,11 @@ export const createWebTabCycleController = (
       return false
     }
     const chrome = findTabCycleChrome(root)
-    const tabbarStop = findTabBarCycleStop(root, tabbables)
-    if (shouldUseCanonical(isWideLayout(), chrome, tabbarStop) && chrome !== null)
-      return handleCanonicalTab({
-        chrome,
-        event,
-        root,
-        shift,
-        state,
-        tabbables,
-        tabbarStop,
-        target,
-      })
+    if (
+      chrome !== null &&
+      handleCanonicalTab({ chrome, event, root, shift, state, tabbables, target })
+    )
+      return true
     const wrapped = wrappedDestination(state, target, tabbables, shift)
     if (wrapped !== undefined)
       return wrapped.usable ? focusAndConsume(state, wrapped.destination, event, null, null) : false
