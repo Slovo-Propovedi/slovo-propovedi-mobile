@@ -1,7 +1,7 @@
 import { act } from '@testing-library/react-native'
 import { type APITypes } from 'shared/api'
 import { sermonsMocks } from 'shared/api/generated'
-import { renderHookWithProviders, setupFakeTimers, teardownFakeTimers } from 'shared/mocks'
+import { renderHookWithProviders } from 'shared/mocks'
 import { usePreacherSermons } from './usePreacherSermons'
 
 const PREACHER_NAME = 'Пётр Петров'
@@ -42,20 +42,19 @@ const deferred = <T,>() => {
   return { promise, resolve }
 }
 
+// Flushes the hook's sequential promise chain (up to 10 pages) and lets React
+// commit each state update. Real microtask turns, no fake timers — avoids the
+// fake-timer/act interleaving that flakes under full-suite load.
 const flushAsync = async () => {
-  await act(async () => {
-    await jest.advanceTimersByTimeAsync(0)
-  })
+  for (let turn = 0; turn < 20; turn += 1)
+    await act(async () => {
+      await Promise.resolve()
+    })
 }
 
 describe('usePreacherSermons', () => {
   beforeEach(() => {
-    setupFakeTimers()
     jest.clearAllMocks()
-  })
-
-  afterEach(() => {
-    teardownFakeTimers()
   })
 
   test('is loading while the first page is in flight', async () => {
@@ -68,8 +67,8 @@ describe('usePreacherSermons', () => {
 
     await act(async () => {
       pending.resolve(buildPage([buildSermon('first', ARTIST)], null))
-      await jest.advanceTimersByTimeAsync(0)
     })
+    await flushAsync()
 
     expect(result.current.isLoading).toBe(false)
   })
@@ -196,8 +195,8 @@ describe('usePreacherSermons', () => {
 
     await act(async () => {
       firstArtistPage.resolve(buildPage([buildSermon('first-artist', ARTIST)], null))
-      await jest.advanceTimersByTimeAsync(0)
     })
+    await flushAsync()
 
     expect(result.current.items.map(sermon => sermon.id)).toEqual([SECOND_ARTIST_NAME])
     expect(result.current.hasMore).toBe(false)
