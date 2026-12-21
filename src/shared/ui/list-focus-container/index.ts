@@ -5,6 +5,7 @@ export { useListFocusViewportMeasurement } from './listFocusViewport'
 export {
   ARROW_HINT_PRESETS,
   FULLSCREEN_QUEUE_HINTS,
+  LISTEN_SLIDER_CARD_HINTS,
   LISTEN_SLIDER_HINTS,
   PLAYLIST_TRACK_HINTS,
   SEARCH_RESULT_HINTS,

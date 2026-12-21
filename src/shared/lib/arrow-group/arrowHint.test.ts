@@ -1,4 +1,4 @@
-import { ARROW_HINT_ATTRIBUTE, resolveArrowHintGroup } from './arrowHint'
+import { ARROW_HINT_ATTRIBUTE, resolveArrowHintOwner } from './arrowHint'
 
 const groupContainer = (kind: string) => ({
   getAttribute: (name: string) => (name === ARROW_HINT_ATTRIBUTE ? kind : null),
@@ -6,23 +6,36 @@ const groupContainer = (kind: string) => ({
 
 const memberOf = (kind: string) => {
   const container = groupContainer(kind)
-
-  return {
+  const member = {
     closest: (selector: string) => (selector === `[${ARROW_HINT_ATTRIBUTE}]` ? container : null),
   }
+
+  return { container, member }
 }
 
-describe('resolveArrowHintGroup', () => {
-  test('resolves each arrow-driven group kind from its focused member', () => {
-    expect(resolveArrowHintGroup(memberOf('pill'))).toBe('pill')
-    expect(resolveArrowHintGroup(memberOf('slider'))).toBe('slider')
-    expect(resolveArrowHintGroup(memberOf('tabbar'))).toBe('tabbar')
+describe('resolveArrowHintOwner', () => {
+  test('resolves each arrow-driven group kind and its container from a focused member', () => {
+    const pill = memberOf('pill')
+    expect(resolveArrowHintOwner(pill.member)).toEqual({
+      container: pill.container,
+      group: 'pill',
+    })
+
+    const tabbar = memberOf('tabbar')
+    expect(resolveArrowHintOwner(tabbar.member)).toEqual({
+      container: tabbar.container,
+      group: 'tabbar',
+    })
+  })
+
+  test('ignores sliders: their hint lives in the region chip instead', () => {
+    expect(resolveArrowHintOwner(memberOf('slider').member)).toBeNull()
   })
 
   test('returns null outside an arrow group or for an unknown group', () => {
-    expect(resolveArrowHintGroup(null)).toBeNull()
-    expect(resolveArrowHintGroup({ closest: () => null })).toBeNull()
-    expect(resolveArrowHintGroup(memberOf('other'))).toBeNull()
+    expect(resolveArrowHintOwner(null)).toBeNull()
+    expect(resolveArrowHintOwner({ closest: () => null })).toBeNull()
+    expect(resolveArrowHintOwner(memberOf('other').member)).toBeNull()
   })
 
   test('does not treat the pill island or tab bar container itself as a member', () => {
@@ -31,7 +44,7 @@ describe('resolveArrowHintGroup', () => {
         ...groupContainer(kind),
         closest: () => container,
       }
-      expect(resolveArrowHintGroup(container)).toBeNull()
+      expect(resolveArrowHintOwner(container)).toBeNull()
     }
   })
 })

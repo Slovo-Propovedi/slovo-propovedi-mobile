@@ -7,6 +7,7 @@ import {
   type ListFocusModel,
 } from '../../lib/list-navigation/createListFocusModel'
 import { renderWithProviders } from '../../mocks/renderWithProviders'
+import { RADIUSES } from '../theme/themed'
 import { ListFocusContainer } from './ListFocusContainer'
 import { ListFocusHintChip } from './ListFocusHintChip'
 import { useListFocusViewportMeasurement } from './listFocusViewport'
@@ -32,6 +33,16 @@ const findLayerStyle = (node: unknown): StyleProp<ViewStyle> | undefined => {
   while (current) {
     const style = StyleSheet.flatten(current.props?.style)
     if (style?.position === 'absolute' && style?.zIndex === 2) return style
+    current = current.parent as typeof current
+  }
+  return undefined
+}
+
+const findCapsuleStyle = (node: unknown): Record<string, unknown> | undefined => {
+  let current = node as { parent?: unknown; props?: { style?: StyleProp<ViewStyle> } } | null
+  while (current) {
+    const style = StyleSheet.flatten(current.props?.style) as Record<string, unknown> | undefined
+    if (style?.flexDirection === 'row' && style?.borderRadius === RADIUSES.round) return style
     current = current.parent as typeof current
   }
   return undefined
@@ -217,6 +228,36 @@ describe('<ListFocusHintChip>', () => {
       await renderWebChip({ modelEntered: true, webVisible: false })
 
       expect(screen.queryByText('Tab')).toBeNull()
+    })
+
+    test('sizes the longest multi-item chip to its content without clipping styles', async () => {
+      const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+      try {
+        const { ctx, model, renderChip } = createFixture()
+        isKeyboardFocusAtom(ctx, true)
+        model.enter(ctx)
+        const longest = [
+          { action: 'к плееру', key: 'Tab' },
+          { action: 'между слайдерами', key: '↑/↓' },
+          { action: 'между карточками', key: '←/→' },
+        ]
+        const betweenCards = 'между карточками'
+        await renderChip({ webHints: longest })
+
+        for (const hint of longest) {
+          expect(screen.getByText(hint.action)).toBeTruthy()
+          expect(screen.getByText(hint.key)).toBeTruthy()
+        }
+        const capsuleStyle = findCapsuleStyle(screen.getByText(betweenCards))
+        expect(capsuleStyle).toBeDefined()
+        expect(capsuleStyle?.width).toBeUndefined()
+        expect(capsuleStyle?.maxWidth).toBeUndefined()
+        expect(capsuleStyle?.overflow).toBeUndefined()
+        expect(screen.getByText(betweenCards).props.numberOfLines).toBeUndefined()
+        expect(screen.getByText('↑/↓').props.numberOfLines).toBeUndefined()
+      } finally {
+        restorePlatform.restore()
+      }
     })
   })
 

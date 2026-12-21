@@ -1,5 +1,7 @@
 import {
+  ARROW_HINT_PRESETS,
   FULLSCREEN_QUEUE_HINTS,
+  LISTEN_SLIDER_CARD_HINTS,
   LISTEN_SLIDER_HINTS,
   PLAYLIST_TRACK_HINTS,
   SEARCH_RESULT_HINTS,
@@ -10,6 +12,14 @@ describe('web keyboard hint presets', () => {
     expect(LISTEN_SLIDER_HINTS).toEqual([
       { action: 'к плееру', key: 'Tab' },
       { action: 'между слайдерами', key: '↑/↓' },
+    ])
+  })
+
+  test('listen slider cards add horizontal roving between cards', () => {
+    expect(LISTEN_SLIDER_CARD_HINTS).toEqual([
+      { action: 'к плееру', key: 'Tab' },
+      { action: 'между слайдерами', key: '↑/↓' },
+      { action: 'между карточками', key: '←/→' },
     ])
   })
 
@@ -32,5 +42,12 @@ describe('web keyboard hint presets', () => {
       { action: 'выход из списка', key: 'Tab' },
       { action: 'по трекам', key: '↑/↓' },
     ])
+  })
+
+  test('per-element arrow hints cover only groups without a region chip', () => {
+    expect(ARROW_HINT_PRESETS).toEqual({
+      pill: [{ action: 'по кнопкам', key: '←/→' }],
+      tabbar: [{ action: 'по вкладкам', key: '←/→' }],
+    })
   })
 })

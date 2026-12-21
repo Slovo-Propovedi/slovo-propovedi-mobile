@@ -8,6 +8,13 @@ export const LISTEN_SLIDER_HINTS: readonly KeyHint[] = [
   { action: 'между слайдерами', key: '↑/↓' },
 ]
 
+// A focused slider card also roves horizontally between the cards in its row;
+// headers do not rove horizontally, so they show the base hints only.
+export const LISTEN_SLIDER_CARD_HINTS: readonly KeyHint[] = [
+  ...LISTEN_SLIDER_HINTS,
+  { action: 'между карточками', key: '←/→' },
+]
+
 export const PLAYLIST_TRACK_HINTS: readonly KeyHint[] = [
   { action: 'к плееру', key: 'Tab' },
   { action: 'по списку', key: '↑/↓' },
@@ -24,10 +31,9 @@ export const FULLSCREEN_QUEUE_HINTS: readonly KeyHint[] = [
 ]
 
 // Per-element arrow-group hints: follow the focused member of an arrow-driven
-// group (slider cards, tab-bar buttons, mini-pill buttons) instead of the
-// region. They coexist with the region chips above.
+// group (tab-bar buttons, mini-pill buttons) instead of the region. Sliders
+// have no entry: their hint lives in the region chip and changes per target.
 export const ARROW_HINT_PRESETS: Record<ArrowHintGroup, readonly KeyHint[]> = {
   pill: [{ action: 'по кнопкам', key: '←/→' }],
-  slider: [{ action: 'между слайдерами', key: '↑/↓' }],
   tabbar: [{ action: 'по вкладкам', key: '←/→' }],
 }

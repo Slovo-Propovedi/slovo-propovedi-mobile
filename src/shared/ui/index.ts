@@ -29,6 +29,7 @@ export { KeyboardInsetPadding } from './keyboard/KeyboardInsetPadding'
 export {
   ARROW_HINT_PRESETS,
   FULLSCREEN_QUEUE_HINTS,
+  LISTEN_SLIDER_CARD_HINTS,
   LISTEN_SLIDER_HINTS,
   ListFocusContainer,
   ListFocusHintChip,

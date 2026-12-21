@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { type ViewInstance } from 'react-native'
-import { markArrowHintGroup } from '../../../lib/arrow-group/arrowHint'
 import { useRegionEntryPublisher } from '../../../lib/list-navigation/regionEntry'
 import { focusSliderRegionEntry } from '../../../lib/list-navigation/sliderRegionEntry'
 import { useWebFocusAction } from '../../../lib/list-navigation/webFocusHooks'
@@ -38,7 +37,6 @@ export const useSliderKeyboardWiring = ({ isSuspended }: SliderKeyboardWiringOpt
   useEffect(() => {
     const root = rootRef.current
     if (root === null) return
-    markArrowHintGroup(root, 'slider')
 
     return registerSliderHandle(root, () => focusHandleRef.current)
   }, [])
