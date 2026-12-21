@@ -1,5 +1,5 @@
 export const FULLSCREEN_PLAYER_SELECTOR = '[data-fullscreen-player="true"]'
-export const MERGED_BOTTOM_BAR_ATTRIBUTE = 'data-merged-bottom-bar'
+const MERGED_BOTTOM_BAR_ATTRIBUTE = 'data-merged-bottom-bar'
 
 interface DomMarkerNode {
   dataset: Record<string, string>

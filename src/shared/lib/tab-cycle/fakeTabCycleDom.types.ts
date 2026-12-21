@@ -27,7 +27,7 @@ export interface FakeNodeSpec {
   tag?: string
 }
 
-export interface FakeRect {
+interface FakeRect {
   height?: number
   left?: number
   top?: number
