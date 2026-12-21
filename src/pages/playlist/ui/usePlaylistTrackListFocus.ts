@@ -1,6 +1,8 @@
+import { useAtom } from '@reatom/npm-react'
 import { useIsFocused } from 'expo-router'
 import { type RefObject } from 'react'
 import { type FlatList } from 'react-native'
+import { isPlayerExpandedAtom } from 'entities/player/@x/sheet'
 import { useListFocusRows, useListScrollEnabled } from 'shared/lib/list-focus-rows'
 import { useDpadListFocusBack, useExitListOnBlur } from 'shared/lib/list-navigation'
 import { isTVPlatform } from 'shared/lib/tv'
@@ -33,6 +35,7 @@ export const usePlaylistTrackListFocus = ({
       onContainerFocus,
     })
   const isFocused = useIsFocused()
+  const [isPlayerExpanded] = useAtom(isPlayerExpandedAtom)
   useDpadListFocusBack(listFocusModel)
   useExitListOnBlur(listFocusModel, isFocused)
   const listScrollEnabled = useListScrollEnabled(listFocusModel)
@@ -50,6 +53,7 @@ export const usePlaylistTrackListFocus = ({
     handleListLayout,
     handleScrollToIndexFailed,
     isFocusGated,
+    isPlayerExpanded,
     listFocusModel,
     listScrollEnabled,
     listViewport,

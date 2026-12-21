@@ -85,7 +85,11 @@ export const FullscreenMainArea = ({
         </View>
       )}
       {showList && (
-        <View style={StyleSheet.absoluteFill} pointerEvents={isMorphing ? 'none' : 'auto'}>
+        <View
+          style={StyleSheet.absoluteFill}
+          aria-hidden={!handlers.showPlaylist}
+          pointerEvents={isMorphing ? 'none' : 'auto'}
+        >
           <PlaylistInlineView
             audio={audio}
             insets={insets}

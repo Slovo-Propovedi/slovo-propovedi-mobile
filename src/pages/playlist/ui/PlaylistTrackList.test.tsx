@@ -12,6 +12,7 @@ import {
 import { Gesture } from 'react-native-gesture-handler'
 import { type SharedValue } from 'react-native-reanimated'
 import { type TestInstance } from 'test-renderer'
+import { isPlayerExpandedAtom } from 'entities/player/@x/sheet'
 import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
 import { createKeyDownEvent, pressGestureGrant, pressGestureRelease } from 'shared/lib/testing'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
@@ -590,5 +591,27 @@ describe('<PlaylistTrackList>', () => {
     expect(getByTestId('row-1').props.tabIndex).toBeUndefined()
     expect(getByTestId(LIST_TEST_ID).props.tabIndex).toBeUndefined()
     expect(StyleSheet.flatten(getByTestId(LIST_TEST_ID).props.style)?.outlineStyle).toBeUndefined()
+  })
+
+  test('marks the hidden playlist region aria-hidden while the fullscreen player is expanded', async () => {
+    const ctx = getSharedTestCtx()
+    isPlayerExpandedAtom(ctx, true)
+
+    try {
+      const { container } = await renderWithProviders(listElement())
+
+      expect(container.queryAll(node => node.props['aria-hidden'] === true)).toHaveLength(1)
+    } finally {
+      await act(async () => {
+        isPlayerExpandedAtom(ctx, false)
+      })
+    }
+  })
+
+  test('leaves the playlist region in the tab cycle while the fullscreen player is closed', async () => {
+    isPlayerExpandedAtom(getSharedTestCtx(), false)
+    const { container } = await renderWithProviders(listElement())
+
+    expect(container.queryAll(node => node.props['aria-hidden'] === true)).toHaveLength(0)
   })
 })

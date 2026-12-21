@@ -10,6 +10,7 @@ import {
   readQuery,
   renderedMatches,
 } from './webTabCycle.dom'
+import { FULLSCREEN_PLAYER_SELECTOR } from './webTabCycle.markers'
 import { findTabCycleClusterControls } from './webTabCycle.targets'
 
 const ACTIVE_TAB_SELECTOR = '[role="tab"][aria-selected="true"]'
@@ -23,6 +24,8 @@ export interface CyclePlan {
   back: null | unknown
   cluster: unknown[]
   pill: null | unknown
+  /** Expanded fullscreen player surface when it owns the cycle; null on a page. */
+  playerRoot: null | unknown
   screenNodes: unknown[]
   stops: CycleStop[]
   tabbar: null | unknown
@@ -70,15 +73,37 @@ const buildScreenNodes = (tabbables: unknown[], excluded: unknown[]): unknown[] 
       !excluded.some(container => containsOrEquals(container, node)) && !isNestedListExtra(node),
   )
 
+// The expanded fullscreen player replaces the page plan: its own controls in
+// DOM order (header tour → favorites → queue → progress → transport → actions)
+// wrap last → first so the sermon menu hinges straight into the tour button
+// while the covered page, pill and tab bar stay out of the cycle.
+const resolveFullscreenPlayerPlan = (playerRoot: unknown): CyclePlan => {
+  const screenNodes = buildScreenNodes(findTabCycleTabbables(playerRoot), [])
+
+  return {
+    back: null,
+    cluster: [],
+    pill: null,
+    playerRoot,
+    screenNodes,
+    stops: screenNodes.map(node => ({ kind: 'screen' as const, node })),
+    tabbar: null,
+    tabbarStop: null,
+  }
+}
+
 /**
- * Resolves the page's visual Tab cycle: active-screen content in DOM order,
- * then the mini pill, the back arrow, the tab bar stop and the post-tab-bar
- * top-right cluster. Missing optional regions simply drop their stop; the plan
- * never depends on a content region being present.
+ * Resolves the page's visual Tab cycle: the expanded fullscreen player's
+ * controls when it owns the screen, otherwise active-screen content in DOM
+ * order, then the mini pill, the back arrow, the tab bar stop and the
+ * post-tab-bar top-right cluster. Missing optional regions simply drop their
+ * stop; the plan never depends on a content region being present.
  * @param root - App root to query.
  * @returns The ordered stops and their component nodes.
  */
 export const resolveCyclePlan = (root: unknown): CyclePlan => {
+  const playerRoot = firstRendered(root, FULLSCREEN_PLAYER_SELECTOR)
+  if (playerRoot !== null) return resolveFullscreenPlayerPlan(playerRoot)
   const tabbar = firstRendered(root, TABBAR_SELECTOR)
   const tabbarStop =
     tabbar === null
@@ -97,5 +122,5 @@ export const resolveCyclePlan = (root: unknown): CyclePlan => {
     ...cluster.map(node => ({ kind: 'cluster' as const, node })),
   ]
 
-  return { back, cluster, pill, screenNodes, stops, tabbar, tabbarStop }
+  return { back, cluster, pill, playerRoot: null, screenNodes, stops, tabbar, tabbarStop }
 }

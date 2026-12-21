@@ -66,6 +66,7 @@ export const FullscreenContent = ({
         playlist={playlist}
         handlers={handlers}
         fullStyle={fullStyle}
+        isExpanded={isExpanded}
         coverStyle={coverStyle}
         headerStyle={headerStyle}
         onAddToPlaylist={onAddToPlaylist}

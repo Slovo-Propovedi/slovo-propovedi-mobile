@@ -1,5 +1,5 @@
 const TABBABLE_SELECTOR =
-  '[role="button"]:not([aria-disabled="true"]), [role="link"]:not([aria-disabled="true"]), [role="tab"]:not([aria-disabled="true"]), [role="menuitem"]:not([aria-disabled="true"]), button:not([disabled]), a[href], input:not([disabled]), textarea:not([disabled]), select:not([disabled])'
+  '[role="button"]:not([aria-disabled="true"]), [role="link"]:not([aria-disabled="true"]), [role="tab"]:not([aria-disabled="true"]), [role="menuitem"]:not([aria-disabled="true"]), [role="slider"][tabindex="0"]:not([aria-disabled="true"]), button:not([disabled]), a[href], input:not([disabled]), textarea:not([disabled]), select:not([disabled])'
 
 const OVERLAY_SELECTOR = '[role="menu"], [role="dialog"], [role="alertdialog"], [role="listbox"]'
 

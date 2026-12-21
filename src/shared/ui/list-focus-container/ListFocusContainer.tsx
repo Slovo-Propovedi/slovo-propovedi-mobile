@@ -21,6 +21,7 @@ const CONTAINER_RING_RADIUS = 0
  * events whose target is its own native view (an unrelated header control
  * inside the list subtree must not make the wrapper look focused).
  * @param props - Layout, children and the bindings built by the list hook.
+ * @param props.ariaHidden - Marks the whole list subtree hidden from the tab cycle.
  * @param props.bindings - Container props of `useListFocusRows`.
  * @param props.children - The list the container wraps.
  * @param props.onRestoreFocus - Override restore target after Back exit.
@@ -30,6 +31,7 @@ const CONTAINER_RING_RADIUS = 0
  * @param props.viewport - Measured inner list viewport the ring and chip anchor to.
  */
 export const ListFocusContainer = ({
+  ariaHidden = undefined,
   bindings,
   children,
   onRestoreFocus,
@@ -38,6 +40,7 @@ export const ListFocusContainer = ({
   style,
   viewport = null,
 }: {
+  ariaHidden?: boolean
   bindings: ListFocusContainerBindings
   children: ReactNode
   onRestoreFocus?: () => void
@@ -81,7 +84,7 @@ export const ListFocusContainer = ({
   if (keyTarget === undefined)
     return (
       <ListFocusViewportProvider value={viewport}>
-        <View ref={ref} style={style} onKeyDown={onKeyDown}>
+        <View ref={ref} style={style} onKeyDown={onKeyDown} aria-hidden={ariaHidden}>
           {children}
         </View>
       </ListFocusViewportProvider>
@@ -95,6 +98,7 @@ export const ListFocusContainer = ({
           ref={setNativeRef}
           onBlur={handleBlur}
           onFocus={handleFocus}
+          aria-hidden={ariaHidden}
           // The entry state owns focusability, so the native focus engine can land
           // on the container only while the list is closed and leaves it once the
           // rows open.

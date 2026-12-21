@@ -12,10 +12,11 @@ import { isPlayingAtom } from 'entities/player'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { useListScrollEnabled } from 'shared/lib/list-focus-rows'
-import { FULLSCREEN_QUEUE_HINTS, ListFocusContainer, ListFocusHintChip } from 'shared/ui'
+import { ListFocusContainer } from 'shared/ui'
 import { useSheetMenuActions } from '../PlaylistBottomSheet/useSheetMenuActions'
 import { createPlaylistInlineScrollHandler } from './createPlaylistInlineScrollHandler'
 import { PlaylistInlineFlatList } from './PlaylistInlineFlatList'
+import { PlaylistInlineHintChip } from './PlaylistInlineHintChip'
 import { playlistInlineStyles } from './PlaylistInlineView.styles'
 import { buildQueueItems, type QueueItem } from './playlistQueueData'
 import { usePlaylistInlineAutoScroll } from './usePlaylistInlineAutoScroll'
@@ -122,7 +123,7 @@ export const PlaylistInlineList = memo(
           onMomentumScrollBegin={handleMomentumStart}
           onScrollToIndexFailed={handleScrollToIndexFailed}
         />
-        <ListFocusHintChip model={listFocusModel} webHints={FULLSCREEN_QUEUE_HINTS} />
+        <PlaylistInlineHintChip model={listFocusModel} />
       </ListFocusContainer>
     )
   },

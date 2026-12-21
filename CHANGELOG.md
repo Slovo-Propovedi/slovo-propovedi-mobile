@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On web, the «Создать плейлист» footer row in «Мои плейлисты» is its own tab stop outside the roving list, so list arrows never scroll the page or jump to the mini player
 - On Android TV, the Listen sliders container's Down now focuses the mini player instead of scrolling, OK enters on the first slider's header in one step, and slider Up/Down boundaries resolve strictly by adjacent slider index so no header is skipped
 - On web, focus now moves correctly through the fullscreen playlist sheet: opening and closing hand focus between the sheet and the playlist toggle, and the sheet chrome (favorites, add-to-playlist, menu) no longer has skipped or extra Tab steps
+- On web, the Tab cycle in the expanded fullscreen player stays inside the player: the sermon menu button wraps straight to the header tour button and back, while the covered page, tab bar and a hidden playlist never take focus or show their hint chip; opening the queue adds its chrome and rows back to the player cycle with the chip inside the screen
 
 ## [0.42.0] - 2026-12-17
 

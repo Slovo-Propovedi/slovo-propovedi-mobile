@@ -179,3 +179,30 @@ describe('<FullscreenMainArea> persistent artwork layer', () => {
     expect(lastLayerProps()?.clipTop).toBeUndefined()
   })
 })
+
+describe('<FullscreenMainArea> playlist pose gating', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+  })
+
+  test('marks a collapsing queue aria-hidden so it leaves the cycle and its chip does not render', async () => {
+    const { container } = await renderArea({
+      handlers: { ...HANDLERS, showPlaylist: false },
+      isMorphing: true,
+      showCover: true,
+    })
+
+    expect(PlaylistInlineView).toHaveBeenCalled()
+    expect(container.queryAll(node => node.props['aria-hidden'] === true).length).toBeGreaterThan(0)
+  })
+
+  test('keeps the shown queue surface out of the hidden pose', async () => {
+    const { container } = await renderArea({
+      handlers: { ...HANDLERS, showPlaylist: true },
+      showCover: false,
+    })
+
+    expect(PlaylistInlineView).toHaveBeenCalled()
+    expect(container.queryAll(node => node.props['aria-hidden'] === true)).toHaveLength(0)
+  })
+})

@@ -1294,4 +1294,168 @@ describe('web natural Tab cycle', () => {
     expect(focusCycleExitFromList(env.root, env.getNode('list'), true)).toBe(true)
     expect(env.getActive()?.id).toBe('search-open')
   })
+
+  const fullscreenPlayerSpecs = (playlistHidden: boolean): FakeNodeSpec[] => [
+    // The covered page stays mounted under the expanded player; none of its
+    // controls may join the player cycle.
+    button('page-tour', { 'aria-label': 'Онбординг и помощь' }),
+    { attrs: { 'data-testid': 'slider-root' }, children: [button('page-card')], id: 'page-slider' },
+    {
+      attrs: { 'data-fullscreen-player': 'true' },
+      children: [
+        button('fs-tour', { 'aria-label': 'Онбординг и помощь' }),
+        {
+          attrs: {},
+          children: [
+            button('fs-favorite'),
+            button('fs-add'),
+            {
+              attrs: playlistHidden ? { 'aria-hidden': 'true' } : {},
+              children: [
+                button('fs-playlist-menu'),
+                {
+                  attrs: { 'data-list-focus-stop': 'true', role: 'link', tabindex: '0' },
+                  id: 'fs-row',
+                },
+              ],
+              id: 'fs-playlist',
+            },
+          ],
+          id: 'fs-middle',
+        },
+        {
+          attrs: {},
+          children: [
+            { attrs: { role: 'slider', tabindex: '0' }, id: 'fs-progress' },
+            button('fs-duration'),
+            button('fs-prev'),
+            button('fs-play'),
+            button('fs-next'),
+            button('fs-repeat'),
+            button('fs-playlist-toggle'),
+            button('fs-menu', { 'aria-label': 'Меню плеера' }),
+          ],
+          id: 'fs-controls',
+        },
+      ],
+      id: 'fs-player',
+    },
+    button('page-pill'),
+    { attrs: { role: 'tablist' }, children: [tab('tab-listen', true)], id: 'tabbar' },
+  ]
+
+  const ids = (nodes: unknown[]): string[] => nodes.map(node => (node as FakeNode).id)
+
+  test('fullscreen player: scoped stop plan wraps sermon menu ↔ tour without the covered page', () => {
+    const env = setupCycle(fullscreenPlayerSpecs(true))
+    const plan = resolveCyclePlan(env.root)
+
+    expect(ids(plan.stops.map(stop => stop.node))).toEqual([
+      'fs-tour',
+      'fs-favorite',
+      'fs-add',
+      'fs-progress',
+      'fs-duration',
+      'fs-prev',
+      'fs-play',
+      'fs-next',
+      'fs-repeat',
+      'fs-playlist-toggle',
+      'fs-menu',
+    ])
+    expect(ids(plan.stops.map(stop => stop.node))).not.toContain('page-card')
+    expect(plan.pill).toBeNull()
+    expect(plan.tabbar).toBeNull()
+
+    const forward = env.walk('fs-menu', 12)
+    expect(forward.sequence).toEqual([
+      'fs-menu',
+      'fs-tour',
+      'fs-favorite',
+      'fs-add',
+      'fs-progress',
+      'fs-duration',
+      'fs-prev',
+      'fs-play',
+      'fs-next',
+      'fs-repeat',
+      'fs-playlist-toggle',
+      'fs-menu',
+      'fs-tour',
+    ])
+    expect(forward.sequence).not.toContain('<body>')
+
+    const reverse = env.walk('fs-tour', 12, true)
+    expect(reverse.sequence).toEqual([
+      'fs-tour',
+      'fs-menu',
+      'fs-playlist-toggle',
+      'fs-repeat',
+      'fs-next',
+      'fs-play',
+      'fs-prev',
+      'fs-duration',
+      'fs-progress',
+      'fs-add',
+      'fs-favorite',
+      'fs-tour',
+      'fs-menu',
+    ])
+    expect(reverse.sequence).not.toContain('<body>')
+  })
+
+  test('fullscreen player: the hidden playlist stays completely out of the cycle', () => {
+    const env = setupCycle(fullscreenPlayerSpecs(true))
+    const plan = resolveCyclePlan(env.root)
+    const stopIds = ids(plan.stops.map(stop => stop.node))
+
+    expect(stopIds).not.toContain('fs-row')
+    expect(stopIds).not.toContain('fs-playlist-menu')
+    expect(ids(findTabCycleTabbables(env.root))).not.toContain('fs-row')
+    const { sequence } = env.walk('fs-tour', 11)
+    expect(sequence).not.toContain('fs-row')
+    expect(sequence).not.toContain('fs-playlist-menu')
+  })
+
+  test('fullscreen player: a shown playlist rejoins the cycle in DOM order', () => {
+    const env = setupCycle(fullscreenPlayerSpecs(false))
+    const plan = resolveCyclePlan(env.root)
+
+    expect(ids(plan.stops.map(stop => stop.node))).toEqual([
+      'fs-tour',
+      'fs-favorite',
+      'fs-add',
+      'fs-playlist-menu',
+      'fs-row',
+      'fs-progress',
+      'fs-duration',
+      'fs-prev',
+      'fs-play',
+      'fs-next',
+      'fs-repeat',
+      'fs-playlist-toggle',
+      'fs-menu',
+    ])
+    const { sequence } = env.walk('fs-row', 3)
+    expect(sequence).toEqual(['fs-row', 'fs-progress', 'fs-duration', 'fs-prev'])
+  })
+
+  test('fullscreen player: Tab from the covered page or body re-enters the player edge', () => {
+    const env = setupCycle(fullscreenPlayerSpecs(true))
+    env.getNode('page-card').focus()
+
+    const forward = env.pressTab(false, env.getNode('page-card'))
+    expect(forward.handled).toBe(true)
+    expect(forward.event.preventDefault).toHaveBeenCalled()
+    expect(env.getActive()?.id).toBe('fs-tour')
+
+    env.getNode('page-card').focus()
+    env.tabStep(true)
+    expect(env.getActive()?.id).toBe('fs-menu')
+
+    env.blur()
+    const fromBody = env.pressTab(false, null)
+    expect(fromBody.handled).toBe(true)
+    expect(env.getActive()?.id).toBe('fs-tour')
+  })
 })

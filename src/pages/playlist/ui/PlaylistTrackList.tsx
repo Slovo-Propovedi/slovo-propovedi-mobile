@@ -61,6 +61,7 @@ export const PlaylistTrackList = forwardRef<
       handleListLayout,
       handleScrollToIndexFailed,
       isFocusGated,
+      isPlayerExpanded,
       listFocusModel,
       listScrollEnabled,
       listViewport,
@@ -81,6 +82,7 @@ export const PlaylistTrackList = forwardRef<
             style={styles.content}
             viewport={listViewport}
             bindings={containerProps}
+            ariaHidden={isPlayerExpanded}
           >
             <Animated.FlatList
               {...webScrollHostProps(style)}

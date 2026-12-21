@@ -3,6 +3,7 @@ import { type ViewInstance, type ViewStyle } from 'react-native'
 import Animated, { type AnimatedStyle, useSharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
+import { useFullscreenPlayerMarker } from 'shared/lib/tab-cycle'
 import { resolveArtworkBlurhash } from '../../lib/resolveArtworkBlurhash'
 import { type PlaylistMenuSlot } from '../../model/PlaylistMenuSlot'
 import { playlistScrollYSv } from '../../model/playlistScrollY'
@@ -28,6 +29,7 @@ export const FullscreenBody = ({
   handlers,
   headerStyle,
   insets,
+  isExpanded,
   onAddToPlaylist,
   onClosePlaylist,
   onOpenDetails,
@@ -42,6 +44,7 @@ export const FullscreenBody = ({
   handlers: FullscreenHandlers
   headerStyle: AnimatedStyle<ViewStyle>
   insets: { left: number; right: number; top: number }
+  isExpanded: boolean
   onAddToPlaylist?: (sermon: AudioPlayerData) => void
   onClosePlaylist: () => void
   onOpenDetails: () => void
@@ -50,6 +53,7 @@ export const FullscreenBody = ({
   playlistMenuComponent?: PlaylistMenuSlot
   styles: ReturnType<typeof createStyles>
 }) => {
+  const playerMarkerRef = useFullscreenPlayerMarker(isExpanded)
   // Shared with the inline queue and the close pan: the list's offset gates the
   // downward close gesture and hides the compact row in list mode.
   const { isMorphing, progress: morphProgress } = useMorphTransition(handlers.showPlaylist)
@@ -74,7 +78,7 @@ export const FullscreenBody = ({
   const showCover = !handlers.showPlaylist || isMorphing
 
   return (
-    <Animated.View style={[styles.fullContainer, fullStyle]}>
+    <Animated.View ref={playerMarkerRef} style={[styles.fullContainer, fullStyle]}>
       <HeaderOverlay styles={styles} insets={insets} style={headerStyle} />
       <PlayerEdgeFades />
       <FullscreenMainArea
