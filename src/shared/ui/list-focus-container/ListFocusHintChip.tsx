@@ -3,9 +3,9 @@ import { Platform } from 'react-native'
 import { useIsKeyboardFocus } from '../../lib/focus-visibility/useIsKeyboardFocus'
 import { type ListFocusModel } from '../../lib/list-navigation/createListFocusModel'
 import { isTVPlatform } from '../../lib/tv/isTVPlatform'
+import { type HintChipClampTarget } from './hintChipClampDom'
 import { type KeyHint } from './KeyHintCapsule'
 import { KeyHintChip } from './KeyHintChip'
-import { type HintChipClampTarget } from './useHintChipClamp'
 
 // Remote-key hint: the key name is drawn as a key cap, the action after it as
 // plain text. Only a TV has a D-pad remote; web reuses the same chip for its

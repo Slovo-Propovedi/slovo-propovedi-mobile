@@ -1,9 +1,10 @@
 import { useRef } from 'react'
 import { StyleSheet, View, type ViewInstance } from 'react-native'
 import { INDENTS } from '../theme/themed'
+import { type HintChipClampTarget } from './hintChipClampDom'
 import { type KeyHint, KeyHintCapsule } from './KeyHintCapsule'
 import { useListFocusViewport } from './listFocusViewport'
-import { type HintChipClampTarget, useHintChipClamp } from './useHintChipClamp'
+import { useHintChipClamp } from './useHintChipClamp'
 
 /**
  * Floating key-cap hints anchored to the list container viewport: the key name

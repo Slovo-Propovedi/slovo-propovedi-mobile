@@ -1,7 +1,8 @@
 import { act } from '@testing-library/react-native'
 import { Platform } from 'react-native'
-import { renderHookWithProviders } from '../../mocks'
-import { type HintChipClampTarget, useHintChipClamp } from './useHintChipClamp'
+import { installManualFrames, renderHookWithProviders } from '../../mocks'
+import { type HintChipClampTarget } from './hintChipClampDom'
+import { useHintChipClamp } from './useHintChipClamp'
 
 const TABBAR_SELECTOR = '[data-arrow-hint="tabbar"]'
 const PLAYER_SELECTOR = '[data-fullscreen-player="true"]'
@@ -21,28 +22,28 @@ const makeRect = (top: number, height: number): FakeRect => ({
 })
 
 const createFakeNode = (getRect: () => FakeRect) => ({
-  getBoundingClientRect: getRect,
+  getBoundingClientRect: jest.fn(getRect),
 })
 
 interface FakeWindow {
   addEventListener: jest.Mock
-  fire: (type: string) => void
+  fire: (type: string, event?: unknown) => void
   innerHeight: number
   removeEventListener: jest.Mock
 }
 
-const installFakeWindow = (listeners: Map<string, Array<() => void>>): FakeWindow => {
-  const eventListeners: Array<{ handler: () => void; type: string }> = []
+const installFakeWindow = (
+  listeners: Map<string, Array<(event?: unknown) => void>>,
+): FakeWindow => {
   const fakeWindow = {
-    addEventListener: jest.fn((type: string, handler: () => void) => {
-      eventListeners.push({ handler, type })
+    addEventListener: jest.fn((type: string, handler: (event?: unknown) => void) => {
       listeners.set(type, [...(listeners.get(type) ?? []), handler])
     }),
-    fire: (type: string) => {
-      for (const listener of listeners.get(type) ?? []) listener()
+    fire: (type: string, event?: unknown) => {
+      for (const listener of listeners.get(type) ?? []) listener(event)
     },
     innerHeight: 900,
-    removeEventListener: jest.fn((type: string, handler: () => void) => {
+    removeEventListener: jest.fn((type: string, handler: (event?: unknown) => void) => {
       listeners.set(
         type,
         (listeners.get(type) ?? []).filter(entry => entry !== handler),
@@ -64,9 +65,14 @@ describe('useHintChipClamp', () => {
   let tabbarRect = makeRect(8, 81)
   let playerRect = makeRect(0, 900)
   let fakeWindow: FakeWindow
-  let listeners: Map<string, Array<() => void>>
+  let frames: ReturnType<typeof installManualFrames>
+  let listeners: Map<string, Array<(event?: unknown) => void>>
   let layerRef: { current: unknown }
   let querySelector: jest.Mock
+  let wrapperNode: ReturnType<typeof createFakeNode>
+  let tabbarNode: ReturnType<typeof createFakeNode>
+  let playerNode: ReturnType<typeof createFakeNode>
+  let innerScroller: object
 
   const renderClamp = (props: { anchoredTop?: number; clampTarget?: HintChipClampTarget } = {}) =>
     renderHookWithProviders(() =>
@@ -77,29 +83,43 @@ describe('useHintChipClamp', () => {
       }),
     )
 
-  const fireScroll = async () => {
+  const fireScroll = async (target?: unknown) => {
     await act(async () => {
-      fakeWindow.fire('scroll')
+      fakeWindow.fire('scroll', { target: target ?? null })
+      frames.flush()
+    })
+  }
+
+  const fireResize = async () => {
+    await act(async () => {
+      fakeWindow.fire('resize')
+      frames.flush()
     })
   }
 
   beforeEach(() => {
     jest.clearAllMocks()
     restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    frames = installManualFrames()
     wrapperTop = 0
     tabbarRect = makeRect(8, 81)
     playerRect = makeRect(0, 900)
     listeners = new Map()
     fakeWindow = installFakeWindow(listeners)
-    const wrapperNode = createFakeNode(() => ({
+    innerScroller = {}
+    wrapperNode = createFakeNode(() => ({
       ...makeRect(wrapperTop, 900),
       left: 0,
       width: 1440,
     }))
-    const layerNode = { parentElement: wrapperNode }
+    const wrapperWithContains = {
+      ...wrapperNode,
+      contains: (target: unknown) => target === innerScroller,
+    }
+    const layerNode = { parentElement: wrapperWithContains }
     layerRef = { current: layerNode }
-    const tabbarNode = createFakeNode(() => tabbarRect)
-    const playerNode = createFakeNode(() => playerRect)
+    tabbarNode = createFakeNode(() => tabbarRect)
+    playerNode = createFakeNode(() => playerRect)
     querySelector = jest.fn((selector: string) => {
       if (selector === TABBAR_SELECTOR) return tabbarNode
       if (selector === PLAYER_SELECTOR) return playerNode
@@ -115,6 +135,7 @@ describe('useHintChipClamp', () => {
 
   afterEach(() => {
     restorePlatform.restore()
+    frames.restore()
     // Leave listener no-op stubs behind: the testing library unmounts the hook
     // after this hook and the effect cleanup still calls removeEventListener.
     const noopStub = {
@@ -191,9 +212,7 @@ describe('useHintChipClamp', () => {
     expect(fakeWindow.addEventListener).toHaveBeenCalledWith('resize', expect.any(Function))
 
     wrapperTop = -300
-    await act(async () => {
-      fakeWindow.fire('resize')
-    })
+    await fireResize()
     expect(result.current).toBe(223)
 
     await act(async () => {
@@ -205,6 +224,80 @@ describe('useHintChipClamp', () => {
       true,
     )
     expect(fakeWindow.removeEventListener).toHaveBeenCalledWith('resize', expect.any(Function))
+  })
+
+  test('coalesces a scroll burst into one measure per animation frame and reuses the clamp line', async () => {
+    const { result } = await renderClamp({ anchoredTop: 176 })
+    wrapperNode.getBoundingClientRect.mockClear()
+    tabbarNode.getBoundingClientRect.mockClear()
+
+    wrapperTop = -276
+    await act(async () => {
+      for (let index = 0; index < 5; index += 1) fakeWindow.fire('scroll', { target: null })
+    })
+    // No synchronous layout read inside the scroll events themselves.
+    expect(wrapperNode.getBoundingClientRect).not.toHaveBeenCalled()
+    expect(tabbarNode.getBoundingClientRect).not.toHaveBeenCalled()
+
+    await act(async () => {
+      frames.flush()
+    })
+    expect(result.current).toBe(199)
+    expect(wrapperNode.getBoundingClientRect).toHaveBeenCalledTimes(1)
+    // The clamp line is cached between frames: only the wrapper top is re-read.
+    expect(tabbarNode.getBoundingClientRect).not.toHaveBeenCalled()
+  })
+
+  test('ignores scroll events from a scroller inside the wrapper', async () => {
+    const { result } = await renderClamp({ anchoredTop: 176 })
+    wrapperNode.getBoundingClientRect.mockClear()
+    querySelector.mockClear()
+
+    // An inner list scrolls its content under a chip anchored outside it: the
+    // wrapper box does not move, so nothing needs re-measuring.
+    wrapperTop = -276
+    await fireScroll(innerScroller)
+    expect(result.current).toBe(0)
+    expect(wrapperNode.getBoundingClientRect).not.toHaveBeenCalled()
+    expect(querySelector).not.toHaveBeenCalled()
+
+    // A page scroll moves the wrapper and clamps the chip.
+    await fireScroll({ documentScroll: true })
+    expect(result.current).toBe(199)
+  })
+
+  test('refreshes the cached clamp line on resize', async () => {
+    const { result } = await renderClamp({ anchoredTop: 176 })
+    wrapperNode.getBoundingClientRect.mockClear()
+    tabbarNode.getBoundingClientRect.mockClear()
+
+    tabbarRect = makeRect(820, 80)
+    wrapperTop = -500
+    await fireResize()
+
+    expect(result.current).toBe(334)
+    expect(tabbarNode.getBoundingClientRect).toHaveBeenCalledTimes(1)
+  })
+
+  test('cancels a pending scroll frame on unmount', async () => {
+    const { unmount } = await renderClamp()
+    wrapperNode.getBoundingClientRect.mockClear()
+
+    wrapperTop = -276
+    await act(async () => {
+      fakeWindow.fire('scroll', { target: null })
+    })
+    expect(frames.pending()).toBe(1)
+    await act(async () => {
+      await unmount()
+    })
+    expect(frames.cancel).toHaveBeenCalled()
+    expect(frames.pending()).toBe(0)
+    await act(async () => {
+      frames.flush()
+    })
+
+    expect(wrapperNode.getBoundingClientRect).not.toHaveBeenCalled()
   })
 
   test('stays inert off web', async () => {

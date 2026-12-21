@@ -2,7 +2,7 @@ import { act, screen } from '@testing-library/react-native'
 import { Platform, type StyleProp, StyleSheet, type ViewStyle } from 'react-native'
 import { isKeyboardFocusAtom } from '../../lib/focus-visibility/isKeyboardFocus'
 import { installFakeDom } from '../../lib/testing/installFakeDom'
-import { getSharedTestCtx, renderWithProviders } from '../../mocks'
+import { getSharedTestCtx, installManualFrames, renderWithProviders } from '../../mocks'
 import { ArrowHintOverlay } from './ArrowHintOverlay'
 
 const ARROW_ATTRIBUTE = 'data-arrow-hint'
@@ -200,5 +200,40 @@ describe('<ArrowHintOverlay>', () => {
     })
 
     expect(screen.queryByText('←/→')).toBeNull()
+  })
+
+  test('coalesces scroll updates into one animation frame', async () => {
+    const frames = installManualFrames()
+    try {
+      await renderWithProviders(<ArrowHintOverlay />)
+      const islandRect = jest.fn(() => ISLAND_RECT)
+      const container = {
+        getAttribute: (name: string) => (name === ARROW_ATTRIBUTE ? 'pill' : null),
+        getBoundingClientRect: islandRect,
+      }
+      const member = {
+        closest: (selector: string) => (selector === `[${ARROW_ATTRIBUTE}]` ? container : null),
+        getBoundingClientRect: () => PILL_BUTTON_1_RECT,
+      }
+      setActive(member)
+      await fire('focusin')
+      expect(screen.getByText(PILL_ACTION)).toBeTruthy()
+      islandRect.mockClear()
+
+      await act(async () => {
+        dom.window.getListeners('scroll').forEach(listener => listener({ target: null }))
+        dom.window.getListeners('scroll').forEach(listener => listener({ target: null }))
+      })
+      // No synchronous rect read inside the scroll events.
+      expect(islandRect).not.toHaveBeenCalled()
+      expect(frames.pending()).toBe(1)
+
+      await act(async () => {
+        frames.flush()
+      })
+      expect(islandRect).toHaveBeenCalledTimes(1)
+    } finally {
+      frames.restore()
+    }
   })
 })
