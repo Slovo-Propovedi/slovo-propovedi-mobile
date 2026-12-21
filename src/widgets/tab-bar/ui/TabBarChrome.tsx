@@ -1,6 +1,7 @@
-import { type ComponentProps, type ReactNode } from 'react'
+import { type ComponentProps, type ReactNode, useCallback } from 'react'
 import { Platform } from 'react-native'
 import Animated from 'react-native-reanimated'
+import { markArrowHintGroup } from 'shared/lib/arrow-group/arrowHint'
 import { GlassIsland } from 'shared/ui'
 import { type useTabBarArrowGroup } from '../lib/useTabBarArrowGroup'
 import { styles } from './styles'
@@ -30,24 +31,31 @@ export const TabBarChrome = ({
   isWide,
   rowStyle,
   searchButton,
-}: TabBarChromeProps) => (
-  <Animated.View
-    {...arrowGroup.containerProps}
-    style={containerStyle}
-    pointerEvents='box-none'
-    accessibilityRole={Platform.OS === 'web' ? 'tablist' : undefined}
-  >
-    <Animated.View style={rowStyle} pointerEvents='box-none'>
-      {/* Pass-through host: drags on its padding/gaps reach the list; inert while focused. */}
-      <GlassIsland
-        isLight={isLight}
-        animatedStyle={islandAnimatedStyle}
-        pointerEvents={isFocused ? 'none' : 'box-none'}
-        hostStyle={[styles.floatingIsland, isWide && styles.floatingIslandElevated]}
-      >
-        {islandContent}
-      </GlassIsland>
+}: TabBarChromeProps) => {
+  const markTabbarHint = useCallback((node: unknown) => {
+    markArrowHintGroup(node, 'tabbar')
+  }, [])
+
+  return (
+    <Animated.View
+      {...arrowGroup.containerProps}
+      ref={markTabbarHint}
+      style={containerStyle}
+      pointerEvents='box-none'
+      accessibilityRole={Platform.OS === 'web' ? 'tablist' : undefined}
+    >
+      <Animated.View style={rowStyle} pointerEvents='box-none'>
+        {/* Pass-through host: drags on its padding/gaps reach the list; inert while focused. */}
+        <GlassIsland
+          isLight={isLight}
+          animatedStyle={islandAnimatedStyle}
+          pointerEvents={isFocused ? 'none' : 'box-none'}
+          hostStyle={[styles.floatingIsland, isWide && styles.floatingIslandElevated]}
+        >
+          {islandContent}
+        </GlassIsland>
+      </Animated.View>
+      {searchButton}
     </Animated.View>
-    {searchButton}
-  </Animated.View>
-)
+  )
+}

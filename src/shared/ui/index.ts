@@ -8,6 +8,7 @@ export {
 } from './admin-skeleton'
 export { AdminContentSkeleton } from './admin-skeleton'
 export { AdminShellSkeleton } from './admin-skeleton'
+export { ArrowHintOverlay } from './arrow-hint/ArrowHintOverlay'
 export { CollapsibleSection } from './collapsible-section/CollapsibleSection'
 export { CoverImage } from './cover-image/cover-image'
 export { getThumbnailUri } from './cover-image/getThumbnailUri'
@@ -26,6 +27,7 @@ export { usePageBlurTarget } from './glass/usePageBlurTarget'
 export { IconButton } from './icon-button/IconButton'
 export { KeyboardInsetPadding } from './keyboard/KeyboardInsetPadding'
 export {
+  ARROW_HINT_PRESETS,
   FULLSCREEN_QUEUE_HINTS,
   LISTEN_SLIDER_HINTS,
   ListFocusContainer,

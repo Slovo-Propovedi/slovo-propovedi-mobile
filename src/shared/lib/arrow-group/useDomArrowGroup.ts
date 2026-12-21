@@ -6,6 +6,7 @@ import {
   isArrowGroupKeyEvent,
   isModifiedArrowKey,
 } from './arrowGroup.lib'
+import { type ArrowHintGroup, markArrowHintGroup } from './arrowHint'
 import { armDomArrowGroupTabStops, handleGroupArrow, handleGroupTab } from './domArrowGroup.lib'
 import { createDomArrowGroupState, type DomArrowGroupState } from './domArrowGroupMemory.lib'
 import { DEFAULT_DOM_FOCUSABLE_SELECTOR, queryDomNodes } from './domQuery'
@@ -23,6 +24,7 @@ import { DEFAULT_DOM_FOCUSABLE_SELECTOR, queryDomNodes } from './domQuery'
  * the container itself holds focus, an arrow key moves focus into the first
  * member.
  * @param options - Group configuration.
+ * @param options.hintGroup - Marks the container for the per-element arrow hint chip.
  * @param options.isSuspended - Whether another surface owns the arrow keys.
  * @param options.onShiftTabFromContainer - Optional backward exit when Shift+Tab lands on the container itself.
  * @param options.orientation - Axis whose arrows navigate the group.
@@ -30,11 +32,14 @@ import { DEFAULT_DOM_FOCUSABLE_SELECTOR, queryDomNodes } from './domQuery'
  * @returns Container ref and keydown props to spread on the container host.
  */
 export const useDomArrowGroup = ({
+  hintGroup,
   isSuspended = false,
   onShiftTabFromContainer,
   orientation,
   selector = DEFAULT_DOM_FOCUSABLE_SELECTOR,
 }: {
+  /** Marks the container for the per-element arrow hint chip. */
+  hintGroup?: ArrowHintGroup
   isSuspended?: boolean
   /** Optional backward exit when Shift+Tab lands on the container itself. */
   onShiftTabFromContainer?: () => boolean
@@ -52,6 +57,7 @@ export const useDomArrowGroup = ({
   // Runs after every render and re-arms on DOM mutations: a native Tab must land
   // only the container even before the first arrow key was ever pressed.
   useEffect(() => {
+    if (hintGroup !== undefined) markArrowHintGroup(containerRef.current, hintGroup)
     armTabStops()
     const container = containerRef.current
     if (typeof MutationObserver !== 'function' || typeof Node === 'undefined') return

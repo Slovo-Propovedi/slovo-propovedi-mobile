@@ -3,7 +3,7 @@ import { UpdateDialogRoot } from 'widgets/update-status'
 import { ApkSuggestModal } from 'features/apk-suggest'
 import { OnboardingTourOverlay } from 'features/onboarding'
 import { WebUpdateModal } from 'features/web-update'
-import { Toast } from 'shared/ui'
+import { ArrowHintOverlay, Toast } from 'shared/ui'
 import { GlobalConfirmDialog } from 'shared/ui/confirm-dialog'
 import { GlobalErrorDialog } from 'shared/ui/error-dialog'
 
@@ -20,5 +20,6 @@ export const RootOverlays = () => (
     <GlobalErrorDialog />
     <GlobalConfirmDialog />
     <OnboardingTourOverlay />
+    <ArrowHintOverlay />
   </>
 )

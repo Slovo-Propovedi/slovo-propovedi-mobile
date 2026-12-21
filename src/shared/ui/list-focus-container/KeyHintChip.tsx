@@ -1,19 +1,7 @@
-import { Fragment } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
-import { useTheme } from '../theme/ThemeContext/useTheme'
-import { FONT_SIZES, INDENTS, RADIUSES } from '../theme/themed'
-import { withAlpha } from '../theme/withAlpha'
+import { StyleSheet, View } from 'react-native'
+import { INDENTS } from '../theme/themed'
+import { type KeyHint, KeyHintCapsule } from './KeyHintCapsule'
 import { useListFocusViewport } from './listFocusViewport'
-
-export interface KeyHint {
-  action: string
-  key: string
-}
-
-// A floating translucent layer over the list: the dimmed theme surface keeps
-// the row underneath readable instead of painting an opaque slab on top of it.
-const CHIP_SURFACE_ALPHA = 0.92
-const CHIP_LINE_ALPHA = 0.6
 
 /**
  * Floating key-cap hints anchored to the list container viewport: the key name
@@ -34,7 +22,6 @@ export const KeyHintChip = ({
   hints: readonly KeyHint[]
   topInset?: number
 }) => {
-  const { currentTheme } = useTheme()
   const viewport = useListFocusViewport()
   // Before the list reports its own layout, fall back to the wrapper box.
   const anchorStyle =
@@ -44,75 +31,15 @@ export const KeyHintChip = ({
 
   return (
     <View pointerEvents='none' style={[styles.layer, anchorStyle]}>
-      <View
-        style={[
-          styles.chip,
-          {
-            backgroundColor: withAlpha(currentTheme.surface, CHIP_SURFACE_ALPHA),
-            borderColor: withAlpha(currentTheme.textMuted, CHIP_LINE_ALPHA),
-          },
-        ]}
-      >
-        {hints.map((hint, index) => (
-          <Fragment key={`${hint.key}-${hint.action}`}>
-            {index > 0 && (
-              <Text style={[styles.separator, { color: currentTheme.textMuted }]}>·</Text>
-            )}
-            <View style={styles.hint}>
-              <View
-                style={[
-                  styles.keycap,
-                  { borderColor: withAlpha(currentTheme.text, CHIP_LINE_ALPHA) },
-                ]}
-              >
-                <Text style={[styles.keycapText, { color: currentTheme.text }]}>{hint.key}</Text>
-              </View>
-              <Text style={[styles.action, { color: currentTheme.text }]}>{hint.action}</Text>
-            </View>
-          </Fragment>
-        ))}
-      </View>
+      <KeyHintCapsule hints={hints} />
     </View>
   )
 }
 
 const styles = StyleSheet.create({
-  action: {
-    fontSize: FONT_SIZES.base,
-    fontWeight: '600',
-  },
-  chip: {
-    alignItems: 'center',
-    borderRadius: RADIUSES.round,
-    borderWidth: 1,
-    flexDirection: 'row',
-    gap: INDENTS.low,
-    paddingHorizontal: INDENTS.middle,
-    paddingVertical: INDENTS.low,
-  },
-  hint: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: INDENTS.low,
-  },
-  keycap: {
-    borderRadius: RADIUSES.low,
-    borderWidth: 1,
-    paddingHorizontal: INDENTS.low,
-    paddingVertical: 1,
-  },
-  keycapText: {
-    fontSize: FONT_SIZES.sm,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-  },
   layer: {
     alignItems: 'center',
     position: 'absolute',
     zIndex: 2,
-  },
-  separator: {
-    fontSize: FONT_SIZES.base,
-    fontWeight: '600',
   },
 })

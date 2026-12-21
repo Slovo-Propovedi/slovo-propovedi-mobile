@@ -67,6 +67,7 @@ export const MiniPlayer = forwardRef<ViewInstance, MiniPlayerProps>(
       return focusPreviousCycleStopFromPill(pill)
     }, [])
     const webArrowGroup = useDomArrowGroup({
+      hintGroup: 'pill',
       onShiftTabFromContainer: focusPrecedingRegionEntry,
       orientation: 'horizontal',
     })
