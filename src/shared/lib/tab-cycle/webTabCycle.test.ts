@@ -21,11 +21,11 @@ import { createFakeTabCycleDom } from './fakeTabCycleDom.test-helper'
 import { type FakeNode, type FakeNodeSpec } from './fakeTabCycleDom.types'
 import { findAdjacentTabbableOutside } from './webTabCycle.adjacent'
 import { focusMergedContentExit } from './webTabCycle.contentExit'
-import { containsOrEquals, findTabCycleTabbables } from './webTabCycle.dom'
+import { containsOrEquals, findTabCycleTabbables, readQuery } from './webTabCycle.dom'
 import { firstRenderedFocusable, focusDomNodeVerified } from './webTabCycle.focus'
 import { createWebTabCycleController } from './webTabCycle.lib'
 import { resolveCyclePlan } from './webTabCycle.plan'
-import { focusCycleExitFromList } from './webTabCycle.steps'
+import { focusCycleExitFromList, focusPreviousCycleStopFromPill } from './webTabCycle.steps'
 import { findTabCycleClusterLast, findTabCycleClusterLead } from './webTabCycle.targets'
 
 const button = (id: string, attrs: Record<string, string> = {}) => ({
@@ -50,7 +50,32 @@ const createRegionTabExit = (root: unknown, focusPill: (() => boolean) | null) =
 
 const cleanups: (() => void)[] = []
 
-const setupCycle = (specs: Parameters<typeof createFakeTabCycleDom>[0], pill?: PillSpec) => {
+interface CycleOptions {
+  /** Simulate the roving list's own Tab handler (exits the entered list via the page plan). */
+  listTabExit?: boolean
+}
+
+const enteredListFor = (target: unknown): unknown => {
+  if (typeof target !== 'object' || target === null || !('closest' in target)) return null
+  const closest = target.closest
+  if (typeof closest !== 'function') return null
+  const stop = closest.call(target, '[data-list-focus-stop]')
+  if (stop === null) return null
+
+  return closest.call(target, '[data-list-focus-entered]')
+}
+
+const clearEnteredMarker = (node: unknown) => {
+  if (typeof node !== 'object' || node === null) return
+  const remove = Reflect.get(node, 'removeAttribute')
+  if (typeof remove === 'function') remove.call(node, 'data-list-focus-entered')
+}
+
+const setupCycle = (
+  specs: Parameters<typeof createFakeTabCycleDom>[0],
+  pill?: PillSpec,
+  options: CycleOptions = {},
+) => {
   const dom = createFakeTabCycleDom(specs)
   cleanups.push(installFakeTabCycleDocument(dom))
   const controller = createWebTabCycleController(() => dom.root)
@@ -61,13 +86,28 @@ const setupCycle = (specs: Parameters<typeof createFakeTabCycleDom>[0], pill?: P
   const isPillTarget = (target: unknown): boolean =>
     pillContainer !== null &&
     (target === pillContainer || pillMembers.some(member => member === target))
-  const focusPreviousRegion = () => focusPreviousRegionEntry(pillContainer, dom.root)
+  // Merged compact line: the mini pill's backward exit returns to the left
+  // tab-bar circle first (mirrors MiniPlayer's focusPrecedingRegionEntry).
+  const focusPreviousRegion = () => {
+    const isMerged = readQuery(dom.root, '[data-merged-bottom-bar="true"]').length > 0
+    if (isMerged && focusPreviousCycleStopFromPill(pillContainer, dom.root)) return true
+
+    return focusPreviousRegionEntry(pillContainer, dom.root)
+  }
 
   const pressTab = (shiftKey = false, target = dom.getActive()) => {
     const event = createKeyEvent({ key: 'Tab', shiftKey, target: target ?? undefined })
     if (pillContainer !== null && isPillTarget(target))
       if (handleGroupTab(pillContainer, pillMembers, event, pillState, focusPreviousRegion))
         return { event, handled: true }
+    if (options.listTabExit === true) {
+      const list = enteredListFor(target)
+      if (list !== null && focusCycleExitFromList(dom.root, list, shiftKey)) {
+        clearEnteredMarker(list)
+
+        return { event, handled: true }
+      }
+    }
 
     const handled = controller(event)
 
@@ -1540,5 +1580,466 @@ describe('web natural Tab cycle', () => {
     const fromBody = env.pressTab(false, null)
     expect(fromBody.handled).toBe(true)
     expect(env.getActive()?.id).toBe('fs-tour')
+  })
+
+  const mergedTabbarSpec = (visibleTabId: string, visibleLabel: string): FakeNodeSpec => ({
+    attrs: { 'data-merged-bottom-bar': 'true', role: 'tablist' },
+    children: [
+      {
+        attrs: { 'data-arrow-hint-content': 'tabbar' },
+        children: [
+          {
+            attrs: {
+              'aria-label': visibleLabel,
+              'aria-selected': 'true',
+              role: 'tab',
+              tabindex: '0',
+            },
+            id: visibleTabId,
+            rect: { height: 48, left: 36, top: 771, width: 48 },
+          },
+          {
+            attrs: { 'aria-selected': 'false', role: 'tab', tabindex: '-1' },
+            id: `${visibleTabId}-slot`,
+            rect: { height: 48, left: 84, top: 771, width: 0 },
+          },
+        ],
+        id: 'tabbar-content',
+        rect: { height: 48, left: 36, top: 771, width: 48 },
+      },
+      {
+        attrs: { 'aria-label': 'Поиск', role: 'tab', tabindex: '-1' },
+        id: 'search-circle',
+        rect: { height: 48, left: 306, top: 771, width: 48 },
+      },
+    ],
+    id: 'tabbar',
+    rect: { height: 93, left: 0, top: 751, width: 390 },
+  })
+
+  const mergedPillSpec = (): FakeNodeSpec => ({
+    attrs: { role: 'link', tabindex: '0' },
+    children: [button('pill-button-1', { tabindex: '-1' })],
+    id: 'mini-pill',
+    rect: { height: 48, left: 91, top: 771, width: 208 },
+  })
+  const mergedPill: PillSpec = { container: 'mini-pill', members: ['pill-button-1'] }
+
+  const listSpec = (id: string, rows: string[]): FakeNodeSpec => ({
+    attrs: { 'data-list-focus': 'true', 'data-list-focus-entered': 'true' },
+    children: rows.map((rowId, index) => ({
+      attrs: {
+        'data-list-focus-stop': 'true',
+        role: 'link',
+        tabindex: index === 0 ? '0' : '-1',
+      },
+      id: rowId,
+    })),
+    id,
+  })
+
+  test('playlist-list merged: list exit lands the left tab circle and the cycle walks visual order', () => {
+    const env = setupCycle(
+      [
+        button('back', { 'aria-label': 'Назад' }),
+        button('help', { 'aria-label': 'Онбординг и помощь' }),
+        listSpec('list', ['row-1', 'row-2']),
+        mergedPillSpec(),
+        mergedTabbarSpec('tab-listen', 'Слушать'),
+      ],
+      mergedPill,
+      { listTabExit: true },
+    )
+    const plan = resolveCyclePlan(env.root)
+    expect(plan.stops.map(stop => stop.kind)).toEqual([
+      'screen',
+      'tabbar',
+      'pill',
+      'search',
+      'back',
+      'cluster',
+    ])
+
+    const forward = env.walk('row-1', 7)
+    expect(forward.sequence).toEqual([
+      'row-1',
+      'tab-listen',
+      'mini-pill',
+      'pill-button-1',
+      'search-circle',
+      'back',
+      'help',
+      'row-1',
+    ])
+    expect(forward.sequence).not.toContain('<body>')
+
+    env.getNode('row-1').focus()
+    expect(focusCycleExitFromList(env.root, env.getNode('list'), false)).toBe(true)
+    expect(env.getActive()?.id).toBe('tab-listen')
+
+    env.getNode('mini-pill').focus()
+    expect(focusPreviousCycleStopFromPill(env.getNode('mini-pill'), env.root)).toBe(true)
+    expect(env.getActive()?.id).toBe('tab-listen')
+
+    const reverse = env.walk('row-1', 7, true)
+    expect(reverse.sequence).toEqual([
+      'row-1',
+      'help',
+      'back',
+      'search-circle',
+      'pill-button-1',
+      'mini-pill',
+      'tab-listen',
+      'row-1',
+    ])
+    expect(reverse.sequence).not.toContain('<body>')
+  })
+
+  test('playlist merged: row exit lands the left tab circle and the hero header stays before the pill', () => {
+    const env = setupCycle(
+      [
+        button('search-open', { 'aria-label': 'Открыть поиск' }),
+        {
+          attrs: { 'data-list-focus': 'true', 'data-list-focus-entered': 'true' },
+          children: [
+            button('offline', { 'aria-label': 'Добавить все в офлайн' }),
+            button('play-all', { 'aria-label': 'Слушать плейлист' }),
+            button('scroll-to-list', { 'aria-label': 'Показать список проповедей' }),
+            {
+              attrs: {
+                'data-list-focus-stop': 'true',
+                role: 'link',
+                tabindex: '0',
+              },
+              id: 'row-1',
+            },
+            {
+              attrs: {
+                'data-list-focus-stop': 'true',
+                role: 'link',
+                tabindex: '-1',
+              },
+              id: 'row-2',
+            },
+          ],
+          id: 'list',
+        },
+        mergedPillSpec(),
+        button('back', { 'aria-label': 'Назад' }),
+        {
+          attrs: { 'data-testid': 'playlist-actions-island' },
+          children: [
+            button('tour', { 'aria-label': 'Онбординг и помощь' }),
+            button('share', { 'aria-label': 'Поделиться плейлистом' }),
+            button('menu', { 'aria-label': 'Меню плейлиста' }),
+          ],
+          id: 'actions-island',
+        },
+        mergedTabbarSpec('tab-listen', 'Слушать'),
+      ],
+      mergedPill,
+      { listTabExit: true },
+    )
+
+    env.getNode('row-1').focus()
+    expect(focusCycleExitFromList(env.root, env.getNode('list'), false)).toBe(true)
+    expect(env.getActive()?.id).toBe('tab-listen')
+
+    const forward = env.walk('row-1', 13)
+    expect(forward.sequence).toEqual([
+      'row-1',
+      'tab-listen',
+      'mini-pill',
+      'pill-button-1',
+      'search-circle',
+      'back',
+      'tour',
+      'share',
+      'menu',
+      'search-open',
+      'offline',
+      'play-all',
+      'scroll-to-list',
+      'row-1',
+    ])
+    expect(forward.sequence).not.toContain('<body>')
+
+    const reverse = env.walk('row-1', 13, true)
+    expect(reverse.sequence).toEqual([
+      'row-1',
+      'scroll-to-list',
+      'play-all',
+      'offline',
+      'search-open',
+      'menu',
+      'share',
+      'tour',
+      'back',
+      'search-circle',
+      'pill-button-1',
+      'mini-pill',
+      'tab-listen',
+      'row-1',
+    ])
+    expect(reverse.sequence).not.toContain('<body>')
+  })
+
+  test('search results merged: content exits land the tab circle and the search circle wraps to the field', () => {
+    const env = setupCycle(
+      [
+        {
+          attrs: { 'data-testid': 'search-field-row' },
+          children: [
+            { attrs: { role: 'searchbox' }, id: 'search-input', tag: 'input' },
+            button('clear', { 'aria-label': 'Очистить' }),
+          ],
+          id: 'field-row',
+        },
+        button('cat-sermons', { 'aria-label': 'Проповеди' }),
+        button('cat-playlists', { 'aria-label': 'Плейлисты' }),
+        button('cat-preachers', { 'aria-label': 'Проповедники' }),
+        listSpec('results', ['row-1', 'row-2']),
+        mergedPillSpec(),
+        mergedTabbarSpec('tab-listen', 'Слушать'),
+      ],
+      mergedPill,
+      { listTabExit: true },
+    )
+    const plan = resolveCyclePlan(env.root)
+    expect(plan.stops.map(stop => stop.kind)).toEqual([
+      'screen',
+      'screen',
+      'screen',
+      'screen',
+      'screen',
+      'screen',
+      'tabbar',
+      'pill',
+      'search',
+    ])
+
+    const forward = env.walk('search-input', 10)
+    expect(forward.sequence).toEqual([
+      'search-input',
+      'clear',
+      'cat-sermons',
+      'cat-playlists',
+      'cat-preachers',
+      'row-1',
+      'tab-listen',
+      'mini-pill',
+      'pill-button-1',
+      'search-circle',
+      'search-input',
+    ])
+    expect(forward.sequence).not.toContain('<body>')
+
+    env.getNode('row-1').focus()
+    expect(focusCycleExitFromList(env.root, env.getNode('results'), false)).toBe(true)
+    expect(env.getActive()?.id).toBe('tab-listen')
+
+    const reverse = env.walk('search-input', 10, true)
+    expect(reverse.sequence).toEqual([
+      'search-input',
+      'search-circle',
+      'pill-button-1',
+      'mini-pill',
+      'tab-listen',
+      'row-1',
+      'cat-preachers',
+      'cat-playlists',
+      'cat-sermons',
+      'clear',
+      'search-input',
+    ])
+    expect(reverse.sequence).not.toContain('<body>')
+  })
+
+  test('search empty merged: field wraps through the visual bottom line and back', () => {
+    const env = setupCycle(
+      [
+        {
+          attrs: { 'data-testid': 'search-field-row' },
+          children: [{ attrs: {}, id: 'search-input', tag: 'input' }, button('voice')],
+          id: 'field-row',
+        },
+        button('scope-listen'),
+        button('scope-read'),
+        mergedPillSpec(),
+        mergedTabbarSpec('tab-listen', 'Слушать'),
+      ],
+      mergedPill,
+    )
+
+    const forward = env.walk('search-input', 8)
+    expect(forward.sequence).toEqual([
+      'search-input',
+      'voice',
+      'scope-listen',
+      'scope-read',
+      'tab-listen',
+      'mini-pill',
+      'pill-button-1',
+      'search-circle',
+      'search-input',
+    ])
+    expect(forward.sequence).not.toContain('<body>')
+
+    const reverse = env.walk('search-input', 8, true)
+    expect(reverse.sequence).toEqual([
+      'search-input',
+      'search-circle',
+      'pill-button-1',
+      'mini-pill',
+      'tab-listen',
+      'scope-read',
+      'scope-listen',
+      'voice',
+      'search-input',
+    ])
+    expect(reverse.sequence).not.toContain('<body>')
+  })
+
+  test('more merged: menu list exits to the left tab circle and wraps through the cluster', () => {
+    const env = setupCycle(
+      [
+        {
+          attrs: { 'data-testid': 'screen-title-row' },
+          children: [button('help', { 'aria-label': 'Онбординг и помощь' })],
+          id: 'title-row',
+        },
+        listSpec('menu', ['item-1', 'item-2', 'item-3', 'item-4', 'item-5']),
+        mergedPillSpec(),
+        mergedTabbarSpec('tab-more', 'Ещё'),
+      ],
+      mergedPill,
+      { listTabExit: true },
+    )
+
+    env.getNode('item-1').focus()
+    expect(focusCycleExitFromList(env.root, env.getNode('menu'), false)).toBe(true)
+    expect(env.getActive()?.id).toBe('tab-more')
+
+    const forward = env.walk('item-1', 5)
+    expect(forward.sequence).toEqual([
+      'item-1',
+      'tab-more',
+      'mini-pill',
+      'pill-button-1',
+      'search-circle',
+      'help',
+    ])
+    expect(forward.sequence).not.toContain('<body>')
+
+    const reverse = env.walk('item-1', 5, true)
+    expect(reverse.sequence).toEqual([
+      'item-1',
+      'help',
+      'search-circle',
+      'pill-button-1',
+      'mini-pill',
+      'tab-more',
+    ])
+    expect(reverse.sequence).not.toContain('<body>')
+  })
+
+  test('playlist-list merged without a pill: the bottom line keeps tab circle → search order', () => {
+    const env = setupCycle(
+      [
+        button('back', { 'aria-label': 'Назад' }),
+        button('help', { 'aria-label': 'Онбординг и помощь' }),
+        listSpec('list', ['row-1']),
+        mergedTabbarSpec('tab-listen', 'Слушать'),
+      ],
+      undefined,
+      { listTabExit: true },
+    )
+    const plan = resolveCyclePlan(env.root)
+    expect(plan.stops.map(stop => stop.kind)).toEqual([
+      'screen',
+      'tabbar',
+      'search',
+      'back',
+      'cluster',
+    ])
+
+    const forward = env.walk('row-1', 5)
+    expect(forward.sequence).toEqual([
+      'row-1',
+      'tab-listen',
+      'search-circle',
+      'back',
+      'help',
+      'row-1',
+    ])
+
+    const reverse = env.walk('row-1', 5, true)
+    expect(reverse.sequence).toEqual([
+      'row-1',
+      'help',
+      'back',
+      'search-circle',
+      'tab-listen',
+      'row-1',
+    ])
+  })
+
+  test('plain page merged: content exits to the left tab circle and the cluster wraps to content', () => {
+    const env = setupCycle(
+      [
+        button('action-a'),
+        button('action-b'),
+        button('help', { 'aria-label': 'Онбординг и помощь' }),
+        mergedPillSpec(),
+        mergedTabbarSpec('tab-listen', 'Слушать'),
+      ],
+      mergedPill,
+    )
+
+    const { sequence } = env.walk('action-a', 7)
+    expect(sequence).toEqual([
+      'action-a',
+      'action-b',
+      'tab-listen',
+      'mini-pill',
+      'pill-button-1',
+      'search-circle',
+      'help',
+      'action-a',
+    ])
+    expect(sequence).not.toContain('<body>')
+  })
+
+  test('playlist-list expanded: the same DOM without the merged marker keeps pill → back → tab bar', () => {
+    const env = setupCycle(
+      [
+        button('back', { 'aria-label': 'Назад' }),
+        button('help', { 'aria-label': 'Онбординг и помощь' }),
+        listSpec('list', ['row-1']),
+        mergedPillSpec(),
+        { attrs: { role: 'tablist' }, children: [tab('tab-listen', true)], id: 'tabbar' },
+      ],
+      mergedPill,
+      { listTabExit: true },
+    )
+    const plan = resolveCyclePlan(env.root)
+    expect(plan.stops.map(stop => stop.kind)).toEqual([
+      'screen',
+      'pill',
+      'back',
+      'tabbar',
+      'cluster',
+    ])
+
+    const { sequence } = env.walk('row-1', 6)
+    expect(sequence).toEqual([
+      'row-1',
+      'mini-pill',
+      'pill-button-1',
+      'back',
+      'tab-listen',
+      'help',
+      'row-1',
+    ])
   })
 })
