@@ -8,8 +8,9 @@ import { useArrowHintTarget } from './useArrowHintTarget'
 // gap, so it never overlaps the element or shifts the layout.
 const CHIP_OFFSET = 36
 // Extra breathing room between the chip and its group container: above the
-// pill island and below the tab bar.
-const GROUP_GAP = 10
+// pill island and below the tab bar. The tab-bar gap is tighter so the chip
+// sits close under the bar it describes.
+const GROUP_GAP = { pill: 10, tabbar: 4 } as const
 
 /**
  * Per-element arrow hint chip: while keyboard modality is armed and focus sits
@@ -27,7 +28,9 @@ export const ArrowHintOverlay = () => {
   if (Platform.OS !== 'web' || !isKeyboardFocus || target === null) return null
   const { group, left, rect } = target
   const top =
-    group === 'pill' ? rect.top - CHIP_OFFSET - GROUP_GAP : rect.top + rect.height + GROUP_GAP
+    group === 'pill'
+      ? rect.top - CHIP_OFFSET - GROUP_GAP.pill
+      : rect.top + rect.height + GROUP_GAP.tabbar
 
   return (
     <View pointerEvents='none' style={[styles.layer, styles.leftLayer, { left, top }]}>

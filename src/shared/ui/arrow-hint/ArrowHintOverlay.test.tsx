@@ -138,7 +138,7 @@ describe('<ArrowHintOverlay>', () => {
     expect(layer).toMatchObject({
       alignItems: 'flex-start',
       left: TABBAR_CONTENT_RECT.left,
-      top: TABBAR_RECT.top + TABBAR_RECT.height + 10,
+      top: TABBAR_RECT.top + TABBAR_RECT.height + 4,
     })
     // The tab-bar container spans the viewport: the chip never starts at its 0 edge.
     expect(layer?.left).not.toBe(TABBAR_RECT.left)
