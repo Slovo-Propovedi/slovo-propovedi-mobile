@@ -1,4 +1,4 @@
-import { act, fireEvent } from '@testing-library/react-native'
+import { act, fireEvent, screen } from '@testing-library/react-native'
 import { BackHandler, FlatList, Platform, StyleSheet, Text } from 'react-native'
 import { getListItemCardArtworkSize } from 'entities/list-item'
 import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
@@ -46,14 +46,19 @@ jest.mock('../lib/useCollapsingHeader', () => ({
 
 jest.mock('shared/ui', () => {
   const { View } = jest.requireActual('react-native')
-  const { ListFocusContainer, ListFocusHintChip, useListFocusViewportMeasurement } =
-    jest.requireActual('shared/ui/list-focus-container')
+  const {
+    ListFocusContainer,
+    ListFocusHintChip,
+    PLAYLIST_TRACK_HINTS,
+    useListFocusViewportMeasurement,
+  } = jest.requireActual('shared/ui/list-focus-container')
   const { webScrollHostProps } = jest.requireActual('shared/ui/webFocusOutline')
 
   return {
     CoverImage: () => <View />,
     ListFocusContainer,
     ListFocusHintChip,
+    PLAYLIST_TRACK_HINTS,
     PlaylistLetterAvatar: () => <View />,
     useListFocusViewportMeasurement,
     webScrollHostProps,
@@ -478,6 +483,23 @@ describe('<PlaylistList>', () => {
       expect(onPressPlaylist).toHaveBeenCalledWith(
         expect.objectContaining({ id: 'b', title: PLAYLIST_B_TITLE }),
       )
+    })
+
+    test('shows the web region hint chip while focused and hides on pointer disarm', async () => {
+      const { focusRow } = await renderRows()
+      await focusRow(PLAYLIST_A_TITLE)
+
+      expect(screen.getByText('Tab')).toBeTruthy()
+      expect(screen.getByText('к плееру')).toBeTruthy()
+      expect(screen.getByText('↑/↓')).toBeTruthy()
+      expect(screen.getByText('по списку')).toBeTruthy()
+
+      await act(async () => {
+        isKeyboardFocusAtom(getSharedTestCtx(), false)
+      })
+
+      expect(screen.queryByText('Tab')).toBeNull()
+      expect(screen.queryByText('↑/↓')).toBeNull()
     })
   })
 

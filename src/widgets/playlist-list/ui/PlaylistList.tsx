@@ -4,7 +4,7 @@ import { type FlatList, StyleSheet, Text, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
 import { markListFocusExcluded } from 'shared/lib/list-navigation'
-import { ListFocusContainer, ListFocusHintChip, webScrollHostProps } from 'shared/ui'
+import { ListFocusContainer, webScrollHostProps } from 'shared/ui'
 import { useCollapsingNavbarDriver } from 'shared/ui/collapsing-navbar-driver'
 import { useScreenChromePadding } from 'shared/ui/layout'
 import { FONT_SIZES, INDENTS, useTheme } from 'shared/ui/theme'
@@ -12,6 +12,7 @@ import { TITLE_TOP_GAP, useCollapsingHeader } from '../lib/useCollapsingHeader'
 import { usePlaylistListFocus } from '../lib/usePlaylistListFocus'
 import { usePlaylistListViewport } from '../lib/usePlaylistListViewport'
 import { type PlaylistListItemData } from '../model'
+import { PlaylistListHintChip } from './PlaylistListHintChip'
 import { PlaylistListItem } from './PlaylistListItem'
 import { PlaylistListSeparator } from './PlaylistListSeparator'
 
@@ -33,7 +34,7 @@ interface PlaylistListProps {
 export const PlaylistList = forwardRef<FlatList<PlaylistListItemData>, PlaylistListProps>(
   ({ listFooter, onPressPlaylist, playlists, title }, forwardedRef) => {
     const { currentTheme, isLight } = useTheme()
-    const { bottomChromeHeight, topChromeHeight } = useScreenChromePadding()
+    const { bottomChromeHeight } = useScreenChromePadding()
     const {
       darkenStart,
       headerHeight,
@@ -112,7 +113,7 @@ export const PlaylistList = forwardRef<FlatList<PlaylistListItemData>, PlaylistL
             </View>
           }
         />
-        <ListFocusHintChip model={listFocusModel} topInset={topChromeHeight + INDENTS.low} />
+        <PlaylistListHintChip model={listFocusModel} />
       </ListFocusContainer>
     )
   },
