@@ -6,9 +6,11 @@ import { getSharedTestCtx, renderWithProviders } from '../../mocks'
 import { ArrowHintOverlay } from './ArrowHintOverlay'
 
 const ARROW_ATTRIBUTE = 'data-arrow-hint'
-const TABBAR_RECT = { height: 60, left: 100, top: 8, width: 240 }
-const TABBAR_BUTTON_1_RECT = { height: 48, left: 120, top: 14, width: 80 }
-const TABBAR_BUTTON_2_RECT = { height: 48, left: 220, top: 14, width: 80 }
+const CONTENT_ATTRIBUTE = 'data-arrow-hint-content'
+const TABBAR_RECT = { height: 81, left: 0, top: 8, width: 1440 }
+const TABBAR_CONTENT_RECT = { height: 48, left: 554, top: 16, width: 332 }
+const TABBAR_BUTTON_1_RECT = { height: 48, left: 564, top: 16, width: 88 }
+const TABBAR_BUTTON_2_RECT = { height: 48, left: 652, top: 16, width: 88 }
 const SLIDER_RECT = { height: 200, left: 200, top: 400, width: 160 }
 const ISLAND_RECT = { height: 56, left: 40, top: 800, width: 500 }
 const PILL_BUTTON_1_RECT = { height: 48, left: 60, top: 804, width: 48 }
@@ -23,10 +25,18 @@ interface Rect {
   width: number
 }
 
-const memberOf = (group: string, rect: Rect, containerRect?: Rect) => {
+const memberOf = (group: string, rect: Rect, containerRect?: Rect, contentRect?: Rect) => {
+  const content = {
+    getAttribute: (name: string) => (name === CONTENT_ATTRIBUTE ? group : null),
+    getBoundingClientRect: () => contentRect ?? rect,
+  }
   const container = {
     getAttribute: (name: string) => (name === ARROW_ATTRIBUTE ? group : null),
     getBoundingClientRect: () => containerRect ?? rect,
+    querySelector: (selector: string) =>
+      contentRect !== undefined && selector === `[${CONTENT_ATTRIBUTE}="${group}"]`
+        ? content
+        : null,
   }
 
   return {
@@ -77,7 +87,7 @@ describe('<ArrowHintOverlay>', () => {
   test('shows the right hint for a focused tab-bar or pill member, never for sliders', async () => {
     await renderWithProviders(<ArrowHintOverlay />)
 
-    setActive(memberOf('tabbar', TABBAR_BUTTON_1_RECT, TABBAR_RECT))
+    setActive(memberOf('tabbar', TABBAR_BUTTON_1_RECT, TABBAR_RECT, TABBAR_CONTENT_RECT))
     await fire('focusin')
     expect(screen.getByText('←/→')).toBeTruthy()
     expect(screen.getByText(TABBAR_ACTION)).toBeTruthy()
@@ -118,32 +128,44 @@ describe('<ArrowHintOverlay>', () => {
     expect(findChipLayerStyle(labelAfterRove)).toEqual(layerAfterFirst)
   })
 
-  test('anchors the tab-bar chip below-left of the tab bar container without a fixed width', async () => {
+  test('anchors the tab-bar chip below the tab bar, left-aligned with the tab content island', async () => {
+    await renderWithProviders(<ArrowHintOverlay />)
+
+    setActive(memberOf('tabbar', TABBAR_BUTTON_1_RECT, TABBAR_RECT, TABBAR_CONTENT_RECT))
+    await fire('focusin')
+
+    const layer = findChipLayerStyle(screen.getByText(TABBAR_ACTION))
+    expect(layer).toMatchObject({
+      alignItems: 'flex-start',
+      left: TABBAR_CONTENT_RECT.left,
+      top: TABBAR_RECT.top + TABBAR_RECT.height + 10,
+    })
+    // The tab-bar container spans the viewport: the chip never starts at its 0 edge.
+    expect(layer?.left).not.toBe(TABBAR_RECT.left)
+    expect(layer?.width).toBeUndefined()
+    expect(layer?.maxWidth).toBeUndefined()
+    expect(layer?.transform).toBeUndefined()
+  })
+
+  test('falls back to the tab-bar container left edge without an inner content marker', async () => {
     await renderWithProviders(<ArrowHintOverlay />)
 
     setActive(memberOf('tabbar', TABBAR_BUTTON_1_RECT, TABBAR_RECT))
     await fire('focusin')
 
     const layer = findChipLayerStyle(screen.getByText(TABBAR_ACTION))
-    expect(layer).toMatchObject({
-      alignItems: 'flex-start',
-      left: TABBAR_RECT.left,
-      top: TABBAR_RECT.top + TABBAR_RECT.height + 10,
-    })
-    expect(layer?.width).toBeUndefined()
-    expect(layer?.maxWidth).toBeUndefined()
-    expect(layer?.transform).toBeUndefined()
+    expect(layer?.left).toBe(TABBAR_RECT.left)
   })
 
   test('keeps the tab-bar chip static while arrows rove between tab-bar buttons', async () => {
     await renderWithProviders(<ArrowHintOverlay />)
 
-    setActive(memberOf('tabbar', TABBAR_BUTTON_1_RECT, TABBAR_RECT))
+    setActive(memberOf('tabbar', TABBAR_BUTTON_1_RECT, TABBAR_RECT, TABBAR_CONTENT_RECT))
     await fire('focusin')
     const label = screen.getByText(TABBAR_ACTION)
     const layer = findChipLayerStyle(label)
 
-    setActive(memberOf('tabbar', TABBAR_BUTTON_2_RECT, TABBAR_RECT))
+    setActive(memberOf('tabbar', TABBAR_BUTTON_2_RECT, TABBAR_RECT, TABBAR_CONTENT_RECT))
     await fire('focusin')
 
     expect(screen.getByText(TABBAR_ACTION)).toBe(label)

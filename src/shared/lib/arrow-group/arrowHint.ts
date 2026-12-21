@@ -1,6 +1,7 @@
 export type ArrowHintGroup = 'pill' | 'tabbar'
 
 export const ARROW_HINT_ATTRIBUTE = 'data-arrow-hint'
+export const ARROW_HINT_CONTENT_ATTRIBUTE = 'data-arrow-hint-content'
 
 interface ArrowHintOwner {
   container: unknown
@@ -10,6 +11,13 @@ interface ArrowHintOwner {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null
 
+const markGroupAttribute = (node: unknown, attribute: string, group: ArrowHintGroup): void => {
+  if (!isRecord(node)) return
+  const setAttribute = node.setAttribute
+  if (typeof setAttribute !== 'function') return
+  setAttribute.call(node, attribute, group)
+}
+
 /**
  * Marks a roving arrow-group container so the focused member can show the
  * per-element arrow hint chip above the group.
@@ -17,10 +25,17 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
  * @param group - Group kind selecting the hint wording.
  */
 export const markArrowHintGroup = (node: unknown, group: ArrowHintGroup): void => {
-  if (!isRecord(node)) return
-  const setAttribute = node.setAttribute
-  if (typeof setAttribute !== 'function') return
-  setAttribute.call(node, ARROW_HINT_ATTRIBUTE, group)
+  markGroupAttribute(node, ARROW_HINT_ATTRIBUTE, group)
+}
+
+/**
+ * Marks the group's inner content box (the tab bar's island) so the chip's
+ * left edge aligns with the content instead of the full-width group container.
+ * @param node - Inner content DOM node; non-DOM nodes are ignored.
+ * @param group - Group kind selecting the hint wording.
+ */
+export const markArrowHintContent = (node: unknown, group: ArrowHintGroup): void => {
+  markGroupAttribute(node, ARROW_HINT_CONTENT_ATTRIBUTE, group)
 }
 
 /**

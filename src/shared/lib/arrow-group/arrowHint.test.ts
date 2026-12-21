@@ -1,4 +1,10 @@
-import { ARROW_HINT_ATTRIBUTE, resolveArrowHintOwner } from './arrowHint'
+import {
+  ARROW_HINT_ATTRIBUTE,
+  ARROW_HINT_CONTENT_ATTRIBUTE,
+  markArrowHintContent,
+  markArrowHintGroup,
+  resolveArrowHintOwner,
+} from './arrowHint'
 
 const groupContainer = (kind: string) => ({
   getAttribute: (name: string) => (name === ARROW_HINT_ATTRIBUTE ? kind : null),
@@ -46,5 +52,23 @@ describe('resolveArrowHintOwner', () => {
       }
       expect(resolveArrowHintOwner(container)).toBeNull()
     }
+  })
+})
+
+describe('markArrowHintContent', () => {
+  test('marks the inner content node with its group and ignores non-DOM nodes', () => {
+    const attributes: Record<string, string> = {}
+    const node = {
+      setAttribute: (name: string, value: string) => {
+        attributes[name] = value
+      },
+    }
+
+    markArrowHintGroup(node, 'tabbar')
+    markArrowHintContent(node, 'tabbar')
+
+    expect(attributes[ARROW_HINT_ATTRIBUTE]).toBe('tabbar')
+    expect(attributes[ARROW_HINT_CONTENT_ATTRIBUTE]).toBe('tabbar')
+    expect(() => markArrowHintContent(null, 'tabbar')).not.toThrow()
   })
 })

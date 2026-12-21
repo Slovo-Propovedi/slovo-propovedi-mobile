@@ -1,7 +1,7 @@
 import { type ComponentProps, type ReactNode, useCallback } from 'react'
 import { Platform } from 'react-native'
 import Animated from 'react-native-reanimated'
-import { markArrowHintGroup } from 'shared/lib/arrow-group/arrowHint'
+import { markArrowHintContent, markArrowHintGroup } from 'shared/lib/arrow-group/arrowHint'
 import { GlassIsland } from 'shared/ui'
 import { type useTabBarArrowGroup } from '../lib/useTabBarArrowGroup'
 import { styles } from './styles'
@@ -35,6 +35,9 @@ export const TabBarChrome = ({
   const markTabbarHint = useCallback((node: unknown) => {
     markArrowHintGroup(node, 'tabbar')
   }, [])
+  const markTabbarContent = useCallback((node: unknown) => {
+    markArrowHintContent(node, 'tabbar')
+  }, [])
 
   return (
     <Animated.View
@@ -48,6 +51,7 @@ export const TabBarChrome = ({
         {/* Pass-through host: drags on its padding/gaps reach the list; inert while focused. */}
         <GlassIsland
           isLight={isLight}
+          ref={markTabbarContent}
           animatedStyle={islandAnimatedStyle}
           pointerEvents={isFocused ? 'none' : 'box-none'}
           hostStyle={[styles.floatingIsland, isWide && styles.floatingIslandElevated]}

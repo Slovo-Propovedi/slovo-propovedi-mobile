@@ -15,22 +15,22 @@ const GROUP_GAP = 10
  * Per-element arrow hint chip: while keyboard modality is armed and focus sits
  * on a member of an arrow-driven group (tab-bar buttons, mini pill buttons), a
  * small chip floats next to that group with its arrow hint. The pill chip
- * anchors above-left to the pill island and the tab-bar chip below-left to the
- * tab-bar container, so both stay put while arrows rove their buttons and a
- * top tab bar never clips the chip at the screen edge. It hides on
- * blur/pointer. Rendered at the app root so ancestor clipping never cuts it
- * and sized to its content (no fixed width). Sliders use the region chip.
+ * anchors above-left to the pill island and the tab-bar chip below the tab bar,
+ * left-aligned with its inner content island, so both stay put while arrows
+ * rove their buttons and a top tab bar never clips the chip at the screen edge.
+ * It hides on blur/pointer. Rendered at the app root so ancestor clipping never
+ * cuts it and sized to its content (no fixed width). Sliders use the region chip.
  */
 export const ArrowHintOverlay = () => {
   const isKeyboardFocus = useIsKeyboardFocus()
   const target = useArrowHintTarget()
   if (Platform.OS !== 'web' || !isKeyboardFocus || target === null) return null
-  const { group, rect } = target
+  const { group, left, rect } = target
   const top =
     group === 'pill' ? rect.top - CHIP_OFFSET - GROUP_GAP : rect.top + rect.height + GROUP_GAP
 
   return (
-    <View pointerEvents='none' style={[styles.layer, styles.leftLayer, { left: rect.left, top }]}>
+    <View pointerEvents='none' style={[styles.layer, styles.leftLayer, { left, top }]}>
       <KeyHintCapsule hints={ARROW_HINT_PRESETS[group]} />
     </View>
   )
