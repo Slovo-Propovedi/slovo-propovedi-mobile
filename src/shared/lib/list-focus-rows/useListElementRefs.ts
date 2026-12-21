@@ -1,5 +1,6 @@
 import { type Ref, useCallback, useRef } from 'react'
 import { type ViewInstance } from 'react-native'
+import { markListFocusStop } from '../list-navigation/containerMarker'
 
 /**
  * Stable ref callbacks and mounted nodes of one list's flat roving stops.
@@ -21,7 +22,10 @@ export const useListElementRefs = (
 
       const callback = (node: null | ViewInstance) => {
         if (node === null) nodesRef.current.delete(elementIndex)
-        else nodesRef.current.set(elementIndex, node)
+        else {
+          nodesRef.current.set(elementIndex, node)
+          markListFocusStop(node)
+        }
         onNode?.(elementIndex, node)
       }
       refCallbacksRef.current.set(elementIndex, callback)

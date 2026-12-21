@@ -30,6 +30,8 @@ interface PillTabsProps {
   registerFocusTarget?: boolean
   /** Scope only: full-width track with equal segments instead of a hugging one. */
   stretch?: boolean
+  /** Whether the row's segments are part of the native tab order (visible pose). */
+  tabStopsActive?: boolean
   /** Scope only: overrides the track height (segments derive from it). */
   trackHeight?: number
   value: string
@@ -51,6 +53,7 @@ export const PillTabs = ({
   onDisabledPress,
   registerFocusTarget = false,
   stretch = false,
+  tabStopsActive = true,
   trackHeight = TRACK_HEIGHT,
   value,
   variant = 'scope',
@@ -58,8 +61,8 @@ export const PillTabs = ({
   wrapItem,
 }: PillTabsProps) => {
   const isResults = variant === 'results'
-  const registerFirstSegment = usePillTabsFocusRegistration(registerFocusTarget)
-  const handleResultsKeyDown = usePillTabsResultsKeys(isResults)
+  const registerFirstSegment = usePillTabsFocusRegistration(registerFocusTarget && tabStopsActive)
+  const handleResultsKeyDown = usePillTabsResultsKeys(isResults && tabStopsActive)
   const segmentHeight = trackHeight - 2 * TRACK_PADDING
   const scopeInsetStyle = createScopeInsetStyle(horizontalInset, verticalInset)
 
@@ -75,6 +78,7 @@ export const PillTabs = ({
         nextFocusLeft={nextFocusLeft}
         segmentHeight={segmentHeight}
         selected={item.key === value}
+        tabIndex={tabStopsActive ? undefined : -1}
         onKeyDown={isResults ? handleResultsKeyDown : undefined}
         onPress={item.disabled ? onDisabledPress : () => onChange(item.key)}
         segmentRef={isResults && index === 0 ? registerFirstSegment : undefined}

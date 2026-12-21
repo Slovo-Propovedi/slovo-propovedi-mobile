@@ -10,6 +10,7 @@ export const SearchScopeTabs = ({
   nextFocusLeft,
   nextFocusUp,
   onChange,
+  tabStopsActive,
   trackHeight,
   value,
   verticalInset,
@@ -19,6 +20,7 @@ export const SearchScopeTabs = ({
   nextFocusLeft?: number
   nextFocusUp?: number
   onChange: (key: string) => void
+  tabStopsActive?: boolean
   trackHeight?: number
   value: SearchScope
   verticalInset?: number
@@ -44,6 +46,7 @@ export const SearchScopeTabs = ({
       nextFocusDown={nextFocusDown}
       nextFocusLeft={nextFocusLeft}
       verticalInset={verticalInset}
+      tabStopsActive={tabStopsActive}
       horizontalInset={horizontalInset}
       onDisabledPress={handleDisabledPress}
     />

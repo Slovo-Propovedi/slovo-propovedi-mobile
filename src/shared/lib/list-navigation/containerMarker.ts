@@ -9,6 +9,25 @@ export const LIST_FOCUS_ENTERED_SELECTOR = '[data-list-focus][data-list-focus-en
 // its boundary chain, so list keys aimed at it must stay with the browser.
 const LIST_FOCUS_EXCLUDE_SELECTOR = '[data-list-focus-exclude]'
 
+// A DOM marker on the list's roving stops (row, ⋯ menu, extra member stops).
+// The page cycle uses it to collapse a list region to its roving stop and to
+// ignore nested controls that are not part of the rove (e.g. a row heart).
+export const LIST_FOCUS_STOP_ATTRIBUTE = 'data-list-focus-stop'
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null
+
+/**
+ * Marks a list roving stop DOM node so the page cycle recognizes it.
+ * @param node - The stop's DOM node; non-DOM nodes are ignored.
+ */
+export const markListFocusStop = (node: unknown) => {
+  if (!isRecord(node)) return
+  const setAttribute = node.setAttribute
+  if (typeof setAttribute !== 'function') return
+  setAttribute.call(node, LIST_FOCUS_STOP_ATTRIBUTE, 'true')
+}
+
 interface ListFocusContainerNode {
   dataset: Record<string, string>
 }

@@ -2,7 +2,7 @@ import { act, fireEvent, screen } from '@testing-library/react-native'
 import { type ComponentRef, createRef, useEffect } from 'react'
 import { Platform, StyleSheet, type View, type ViewInstance } from 'react-native'
 import { type TestInstance } from 'test-renderer'
-import { useFocusTargetRegistration } from 'shared/lib/list-navigation'
+import { useFocusTargetNode, useFocusTargetRegistration } from 'shared/lib/list-navigation'
 import { createKeyDownEvent } from 'shared/lib/testing'
 import { renderWithProviders } from 'shared/mocks'
 import { BlurTargetProvider, getGlassFill, GLASS } from 'shared/ui'
@@ -500,6 +500,53 @@ describe('<PillTabs>', () => {
       await fireEvent(category, 'keyDown', up)
       expect(pageSearchNode.focus).toHaveBeenCalledTimes(1)
       expect(up.preventDefault).toHaveBeenCalledTimes(1)
+    } finally {
+      restorePlatform.restore()
+    }
+  })
+
+  test('hidden results categories leave the tab order and the pageTabs chain', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    const pageListNode = { focus: jest.fn() }
+    let pageTabsNode: null | ViewInstance = null
+    const ChainProbe = () => {
+      const registerPageList = useFocusTargetRegistration('pageList')
+      const registerPageSearch = useFocusTargetRegistration('pageSearch')
+      const pageTabs = useFocusTargetNode('pageTabs')
+      useEffect(() => {
+        pageTabsNode = pageTabs
+      }, [pageTabs])
+      useEffect(() => {
+        registerPageList(pageListNode as unknown as ViewInstance)
+        registerPageSearch(pageListNode as unknown as ViewInstance)
+      }, [registerPageList, registerPageSearch])
+
+      return null
+    }
+    try {
+      await renderWithProviders(
+        <>
+          <ChainProbe />
+          <PillTabs
+            items={ITEMS}
+            value='sermons'
+            variant='results'
+            onChange={jest.fn()}
+            tabStopsActive={false}
+            registerFocusTarget={false}
+          />
+        </>,
+      )
+
+      for (const label of ['Проповеди', 'Плейлисты', 'Проповедники'])
+        expect(screen.getByRole('button', { name: label }).props.tabIndex).toBe(-1)
+      expect(pageTabsNode).toBeNull()
+
+      const category = screen.getByRole('button', { name: 'Проповеди' })
+      const down = createKeyDownEvent('ArrowDown')
+      await fireEvent(category, 'keyDown', down)
+      expect(pageListNode.focus).not.toHaveBeenCalled()
+      expect(down.preventDefault).not.toHaveBeenCalled()
     } finally {
       restorePlatform.restore()
     }

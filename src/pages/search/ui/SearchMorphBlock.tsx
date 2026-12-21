@@ -66,7 +66,7 @@ export const SearchMorphBlock = ({
           style={[styles.scopeBlock, scopeStyle]}
           pointerEvents={isExpanded ? 'none' : 'auto'}
         >
-          <SearchScopeTabs value={scope} onChange={onChangeScope} />
+          <SearchScopeTabs value={scope} onChange={onChangeScope} tabStopsActive={!isExpanded} />
         </Animated.View>
       ) : null}
       <Animated.View
@@ -81,6 +81,7 @@ export const SearchMorphBlock = ({
           items={GROUP_ITEMS}
           wrapItem={wrapGroupPill}
           onChange={onChangeGroup}
+          tabStopsActive={isExpanded}
           nextFocusDown={pageListTarget}
           nextFocusUp={pageSearchTarget}
           registerFocusTarget={isExpanded}

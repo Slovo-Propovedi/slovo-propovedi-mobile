@@ -18,11 +18,13 @@ import {
 import { createKeyEvent } from '../testing/createKeyEvent'
 import { installFakeTabCycleDocument } from './fakeTabCycleDocument.test-helper'
 import { createFakeTabCycleDom } from './fakeTabCycleDom.test-helper'
-import { type FakeNodeSpec } from './fakeTabCycleDom.types'
+import { type FakeNode, type FakeNodeSpec } from './fakeTabCycleDom.types'
 import { findAdjacentTabbableOutside } from './webTabCycle.adjacent'
 import { containsOrEquals, findTabCycleTabbables } from './webTabCycle.dom'
 import { firstRenderedFocusable, focusDomNodeVerified } from './webTabCycle.focus'
 import { createWebTabCycleController } from './webTabCycle.lib'
+import { resolveCyclePlan } from './webTabCycle.plan'
+import { focusCycleExitFromList } from './webTabCycle.steps'
 import { findTabCycleClusterLast, findTabCycleClusterLead } from './webTabCycle.targets'
 
 const button = (id: string, attrs: Record<string, string> = {}) => ({
@@ -219,49 +221,113 @@ describe('web natural Tab cycle', () => {
     expect(findTabCycleClusterLead(env.root)).toBe(env.getNode('tour'))
   })
 
-  test('playlist: rightmost island button is the wrap target and leads to page top', () => {
-    const env = setupCycle([
-      {
-        attrs: {},
-        children: [
-          button('back'),
-          {
-            attrs: { 'data-testid': 'playlist-actions-island' },
-            children: [button('island-help'), button('island-share'), button('island-menu')],
-            id: 'actions-island',
-          },
-        ],
-        id: 'header',
-      },
-      {
-        attrs: {},
-        children: [button('search-open'), button('hero-play'), button('row')],
-        id: 'content',
-      },
-      // The pill precedes the tab bar in the web tab layout DOM; the search pill
-      // is part of the tab bar arrow group now and never a tab stop.
-      button('mini-play'),
-      {
-        attrs: { role: 'tablist' },
-        children: [tab('tab-listen', true), button('search-slot', { tabindex: '-1' })],
-        id: 'tabbar',
-      },
-    ])
+  test('playlist: content → pill → back → tab bar → island cluster → wrap to the search', () => {
+    const env = setupCycle(
+      [
+        {
+          attrs: {},
+          children: [
+            button('back', { 'aria-label': 'Назад' }),
+            {
+              attrs: { 'data-testid': 'playlist-actions-island' },
+              children: [button('island-help'), button('island-share'), button('island-menu')],
+              id: 'actions-island',
+            },
+          ],
+          id: 'header',
+        },
+        {
+          attrs: {},
+          children: [button('search-open'), button('hero-play'), button('row')],
+          id: 'content',
+        },
+        {
+          attrs: { role: 'link', tabindex: '0' },
+          children: [
+            button('pill-button-1', { tabindex: '-1' }),
+            button('pill-button-2', { tabindex: '-1' }),
+          ],
+          id: 'mini-pill',
+        },
+        {
+          attrs: { role: 'tablist' },
+          children: [tab('tab-listen', true), button('search-slot', { tabindex: '-1' })],
+          id: 'tabbar',
+        },
+      ],
+      { container: 'mini-pill', members: ['pill-button-1', 'pill-button-2'] },
+    )
 
-    expect(findTabCycleClusterLead(env.root)).toBe(env.getNode('island-menu'))
-    const { sequence } = env.walk('back', 10)
+    expect(findTabCycleClusterLead(env.root)).toBe(env.getNode('island-help'))
+    expect(findTabCycleClusterLast(env.root)).toBe(env.getNode('island-menu'))
+    const { sequence } = env.walk('search-open', 11)
     expect(sequence).toEqual([
+      'search-open',
+      'hero-play',
+      'row',
+      'mini-pill',
+      'pill-button-1',
       'back',
+      'tab-listen',
       'island-help',
       'island-share',
       'island-menu',
       'search-open',
       'hero-play',
-      'row',
-      'mini-play',
-      'tab-listen',
+    ])
+  })
+
+  test('playlist: reverse cycle walks the island cluster right-to-left back to the search', () => {
+    const env = setupCycle(
+      [
+        {
+          attrs: {},
+          children: [
+            button('back', { 'aria-label': 'Назад' }),
+            {
+              attrs: { 'data-testid': 'playlist-actions-island' },
+              children: [button('island-help'), button('island-share'), button('island-menu')],
+              id: 'actions-island',
+            },
+          ],
+          id: 'header',
+        },
+        {
+          attrs: {},
+          children: [button('search-open'), button('hero-play'), button('row')],
+          id: 'content',
+        },
+        {
+          attrs: { role: 'link', tabindex: '0' },
+          children: [
+            button('pill-button-1', { tabindex: '-1' }),
+            button('pill-button-2', { tabindex: '-1' }),
+          ],
+          id: 'mini-pill',
+        },
+        {
+          attrs: { role: 'tablist' },
+          children: [tab('tab-listen', true), button('search-slot', { tabindex: '-1' })],
+          id: 'tabbar',
+        },
+      ],
+      { container: 'mini-pill', members: ['pill-button-1', 'pill-button-2'] },
+    )
+
+    const { sequence } = env.walk('search-open', 11, true)
+    expect(sequence).toEqual([
+      'search-open',
       'island-menu',
+      'island-share',
+      'island-help',
+      'tab-listen',
       'back',
+      'pill-button-1',
+      'mini-pill',
+      'row',
+      'hero-play',
+      'search-open',
+      'island-menu',
     ])
   })
 
@@ -285,7 +351,7 @@ describe('web natural Tab cycle', () => {
       },
     ])
 
-    expect(findTabCycleClusterLead(env.root)).toBe(env.getNode('tab-search-slot'))
+    expect(findTabCycleClusterLead(env.root)).toBeNull()
     const { sequence } = env.walk('search-input', 7)
     expect(sequence).toEqual([
       'search-input',
@@ -307,7 +373,7 @@ describe('web natural Tab cycle', () => {
   // docs/debt.md. After the tab bar wraps to the cluster lead (admin), the
   // wrap continuation jumps to tabbables[0] (the first menu row), skipping
   // the help button.
-  test('default page: post-content cluster wraps via admin and skips help to the first content row', () => {
+  test('default page: the post-content cluster follows the tab bar and wraps to the first content row', () => {
     const env = setupCycle([
       { attrs: {}, children: [button('item-1'), button('item-2')], id: 'content' },
       {
@@ -327,13 +393,13 @@ describe('web natural Tab cycle', () => {
     expect(sequence).toEqual([
       'tab-listen',
       'admin',
+      'help',
       'item-1',
       'item-2',
-      'admin',
-      'help',
       'mini-play',
       'tab-listen',
       'admin',
+      'help',
     ])
   })
 
@@ -789,7 +855,7 @@ describe('web natural Tab cycle', () => {
     )
   })
 
-  test('Tab from an excluded footer is not treated as an owned list key', () => {
+  test('Tab from an excluded footer follows the page cycle to the next stop', () => {
     const env = setupCycle([
       {
         attrs: { 'data-list-focus': 'true' },
@@ -809,8 +875,9 @@ describe('web natural Tab cycle', () => {
 
     const { event, handled } = env.pressTab(false, env.getNode('create-row'))
 
-    expect(handled).toBe(false)
-    expect(event.preventDefault).not.toHaveBeenCalled()
+    expect(handled).toBe(true)
+    expect(event.preventDefault).toHaveBeenCalled()
+    expect(env.getActive()?.id).toBe('after')
   })
 
   test('Tab inside an open menu is left to the browser (no cycle interception)', () => {
@@ -897,14 +964,12 @@ describe('web natural Tab cycle', () => {
     members: ['pill-button-1', 'pill-button-2'],
   }
 
-  test('stack header: Tab from the tab bar lands on back and walks the cluster to the list', () => {
+  test('stack header: Tab from the tab bar lands on the tour and wraps to the list', () => {
     const env = setupCycle(stackHeaderSpecs(), stackPill)
-    expect(findTabCycleClusterLead(env.root)).toBe(env.getNode('back'))
+    expect(findTabCycleClusterLead(env.root)).toBe(env.getNode('tour'))
     expect(findTabCycleClusterLast(env.root)).toBe(env.getNode('tour'))
     env.getNode('tab-listen').focus()
 
-    env.tabStep()
-    expect(env.getActive()?.id).toBe('back')
     env.tabStep()
     expect(env.getActive()?.id).toBe('tour')
     env.tabStep()
@@ -913,29 +978,29 @@ describe('web natural Tab cycle', () => {
     expect(env.getActive()?.id).toBe('mini-pill')
   })
 
-  test('stack header: forward and reverse visual-scan cycles keep one tab stop per region', () => {
+  test('stack header: forward and reverse cycles walk list → pill → back → tab bar → tour', () => {
     const env = setupCycle(stackHeaderSpecs(), stackPill)
 
     const forward = env.walk('back', 7)
     expect(forward.sequence).toEqual([
       'back',
+      'tab-listen',
       'tour',
       'row-1',
       'mini-pill',
       'pill-button-1',
-      'tab-listen',
       'back',
-      'tour',
+      'tab-listen',
     ])
 
     const backward = env.walk('back', 6, true)
     expect(backward.sequence).toEqual([
       'back',
-      'tab-listen',
       'pill-button-1',
       'mini-pill',
       'row-1',
       'tour',
+      'tab-listen',
       'back',
     ])
   })
@@ -1078,5 +1143,155 @@ describe('web natural Tab cycle', () => {
     env.tabStep(true)
 
     expect(env.getActive()?.id).toBe('section-1')
+  })
+
+  const searchEmptySpecs = (): FakeNodeSpec[] => [
+    {
+      attrs: { inert: '' },
+      children: [button('inactive-slider')],
+      id: 'inactive-screen',
+    },
+    {
+      attrs: { 'data-testid': 'search-field-row' },
+      children: [{ attrs: {}, id: 'search-input', tag: 'input' }, button('voice')],
+      id: 'field-row',
+    },
+    button('scope-listen'),
+    button('scope-read'),
+    {
+      attrs: { 'aria-hidden': 'true' },
+      children: [button('group-sermons'), button('group-playlists')],
+      id: 'group-tabs',
+    },
+    {
+      attrs: { role: 'link', tabindex: '0' },
+      children: [button('pill-button-1', { tabindex: '-1' })],
+      id: 'mini-pill',
+    },
+    {
+      attrs: { role: 'tablist' },
+      children: [tab('tab-listen', false), tab('tab-search-slot', true)],
+      id: 'tabbar',
+    },
+  ]
+  const searchEmptyPill: PillSpec = { container: 'mini-pill', members: ['pill-button-1'] }
+
+  test('search empty state: forward and reverse cycles stay on the page with the pill', () => {
+    const env = setupCycle(searchEmptySpecs(), searchEmptyPill)
+
+    expect(findTabCycleTabbables(env.root).map(node => (node as FakeNode).id)).toEqual([
+      'search-input',
+      'voice',
+      'scope-listen',
+      'scope-read',
+      'mini-pill',
+      'tab-search-slot',
+    ])
+
+    const forward = env.walk('search-input', 8)
+    expect(forward.sequence).toEqual([
+      'search-input',
+      'voice',
+      'scope-listen',
+      'scope-read',
+      'mini-pill',
+      'pill-button-1',
+      'tab-search-slot',
+      'search-input',
+      'voice',
+    ])
+    expect(forward.sequence).not.toContain('<body>')
+
+    const reverse = env.walk('search-input', 8, true)
+    expect(reverse.sequence).toEqual([
+      'search-input',
+      'tab-search-slot',
+      'pill-button-1',
+      'mini-pill',
+      'scope-read',
+      'scope-listen',
+      'voice',
+      'search-input',
+      'tab-search-slot',
+    ])
+    expect(reverse.sequence).not.toContain('<body>')
+  })
+
+  test('search empty state without a pill: tab bar wraps to the input and Shift+Tab wraps back', () => {
+    const env = setupCycle(searchEmptySpecs().filter(spec => spec.id !== 'mini-pill'))
+
+    const forward = env.walk('search-input', 5)
+    expect(forward.sequence).toEqual([
+      'search-input',
+      'voice',
+      'scope-listen',
+      'scope-read',
+      'tab-search-slot',
+      'search-input',
+    ])
+
+    const reverse = env.walk('search-input', 5, true)
+    expect(reverse.sequence).toEqual([
+      'search-input',
+      'tab-search-slot',
+      'scope-read',
+      'scope-listen',
+      'voice',
+      'search-input',
+    ])
+    expect(reverse.sequence).not.toContain('<body>')
+  })
+
+  test('inactive screens and aria-hidden categories stay out of the cycle', () => {
+    const env = setupCycle(searchEmptySpecs().filter(spec => spec.id !== 'mini-pill'))
+    const plan = resolveCyclePlan(env.root)
+
+    expect(plan.screenNodes.map(node => (node as FakeNode).id)).toEqual([
+      'search-input',
+      'voice',
+      'scope-listen',
+      'scope-read',
+    ])
+    expect(findTabCycleTabbables(env.root).map(node => (node as FakeNode).id)).not.toContain(
+      'inactive-slider',
+    )
+    expect(findTabCycleTabbables(env.root).map(node => (node as FakeNode).id)).not.toContain(
+      'group-sermons',
+    )
+  })
+
+  test('list region ignores nested non-roving controls and exits to the cycle neighbours', () => {
+    const env = setupCycle([
+      button('search-open'),
+      {
+        attrs: { 'data-list-focus': 'true', 'data-list-focus-entered': 'true' },
+        children: [
+          {
+            attrs: { 'data-list-focus-stop': 'true', role: 'link', tabindex: '0' },
+            children: [button('favorite-1')],
+            id: 'row-1',
+          },
+          {
+            attrs: { 'data-list-focus-stop': 'true', role: 'link', tabindex: '-1' },
+            children: [button('favorite-2')],
+            id: 'row-2',
+          },
+        ],
+        id: 'list',
+      },
+      button('after'),
+    ])
+    const plan = resolveCyclePlan(env.root)
+
+    expect(plan.screenNodes.map(node => (node as FakeNode).id)).toEqual([
+      'search-open',
+      'row-1',
+      'after',
+    ])
+    expect(focusCycleExitFromList(env.root, env.getNode('list'), false)).toBe(true)
+    expect(env.getActive()?.id).toBe('after')
+    env.getNode('row-1').focus()
+    expect(focusCycleExitFromList(env.root, env.getNode('list'), true)).toBe(true)
+    expect(env.getActive()?.id).toBe('search-open')
   })
 })

@@ -34,8 +34,8 @@ const installListDom = () => {
     {
       attrs: {},
       children: [
-        { attrs: { role: 'button' }, id: 'row-a' },
-        { attrs: { role: 'button' }, id: 'row-b' },
+        { attrs: { 'data-list-focus-stop': 'true', role: 'button' }, id: 'row-a' },
+        { attrs: { 'data-list-focus-stop': 'true', role: 'button' }, id: 'row-b' },
       ],
       id: 'list',
     },

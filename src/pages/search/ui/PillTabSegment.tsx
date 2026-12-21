@@ -47,6 +47,7 @@ export const PillTabSegment = ({
   segmentRef,
   selected,
   stretch = false,
+  tabIndex,
 }: {
   disabled?: boolean
   isResults: boolean
@@ -60,6 +61,8 @@ export const PillTabSegment = ({
   segmentRef?: Ref<ViewInstance>
   selected: boolean
   stretch?: boolean
+  /** Hidden pose: the segment leaves the native tab order. */
+  tabIndex?: -1 | 0
 }) => {
   const { currentTheme, isLight } = useTheme()
 
@@ -83,6 +86,7 @@ export const PillTabSegment = ({
       // RN Pressable already sets this on its inner View; repeated explicitly so
       // the segment cell is never collapsed away from the native hit test.
       collapsable={false}
+      tabIndex={tabIndex}
       style={segmentStyle}
       onKeyDown={onKeyDown}
       nextFocusUp={nextFocusUp}

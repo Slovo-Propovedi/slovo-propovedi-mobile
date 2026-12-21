@@ -9,7 +9,6 @@ const REFRESH_BUTTON_SELECTOR = '[aria-label="Обновить"]'
 const ADMIN_BUTTON_SELECTOR = '[aria-label="Админка"]'
 const HELP_BUTTON_SELECTOR = '[aria-label="Онбординг и помощь"]'
 const BACK_BUTTON_SELECTOR = '[aria-label="Назад"]'
-const ACTIVE_TAB_SELECTOR = '[role="tab"][aria-selected="true"]'
 // Listen's top cluster in DOM (visual left-to-right) order: refresh, the
 // admin shield when rendered, then the tour button.
 const LISTEN_ACTIONS_SELECTOR = [
@@ -18,90 +17,74 @@ const LISTEN_ACTIONS_SELECTOR = [
   HELP_BUTTON_SELECTOR,
 ].join(', ')
 
-/** Ordered top cluster of the page: the visual lead and the last control before content. */
-export interface TabCycleChrome {
-  last: unknown
-  lead: unknown
-}
-
-const asChrome = (controls: unknown[]): null | TabCycleChrome => {
-  const lead = controls[0]
-  const last = controls[controls.length - 1]
-  if (lead === undefined || last === undefined) return null
-
-  return { last, lead }
-}
-
-const singleChrome = (node: null | unknown): null | TabCycleChrome =>
-  node === null || node === undefined ? null : asChrome([node])
-
 const containerControls = (root: unknown, selector: string): unknown[] =>
   focusablesIn(firstRendered(root, selector))
 
-const resolveListenChrome = (root: unknown, listenScreen: unknown): null | TabCycleChrome => {
+const resolveListenControls = (root: unknown, listenScreen: unknown): unknown[] => {
   const wideControls = containerControls(listenScreen, WIDE_TOP_ACTIONS_SELECTOR)
-  if (wideControls.length > 0) return asChrome(wideControls)
+  if (wideControls.length > 0) return wideControls
   const rowControls = containerControls(listenScreen, SCREEN_TITLE_ROW_SELECTOR)
-  if (rowControls.length > 0) return asChrome(rowControls)
+  if (rowControls.length > 0) return rowControls
   const actions = renderedMatches(listenScreen, LISTEN_ACTIONS_SELECTOR)
-  if (actions.length > 0) return asChrome(actions)
+  if (actions.length > 0) return actions
   const rootWideControls = containerControls(root, WIDE_TOP_ACTIONS_SELECTOR)
-  if (rootWideControls.length > 0) return asChrome(rootWideControls)
+  if (rootWideControls.length > 0) return rootWideControls
+  const help = firstRendered(root, HELP_BUTTON_SELECTOR)
 
-  return singleChrome(firstRendered(root, HELP_BUTTON_SELECTOR))
+  return help === null ? [] : [help]
 }
 
-const resolveDefaultChrome = (root: unknown): null | TabCycleChrome => {
+const resolveDefaultControls = (root: unknown): unknown[] => {
   const wideControls = containerControls(root, WIDE_TOP_ACTIONS_SELECTOR)
-  if (wideControls.length > 0) return asChrome(wideControls)
+  if (wideControls.length > 0) return wideControls
   const rowControls = containerControls(root, SCREEN_TITLE_ROW_SELECTOR)
-  if (rowControls.length > 0) return asChrome(rowControls)
+  if (rowControls.length > 0) return rowControls
+  const help = firstRendered(root, HELP_BUTTON_SELECTOR)
 
-  return singleChrome(firstRendered(root, HELP_BUTTON_SELECTOR))
+  return help === null ? [] : [help]
 }
 
 /**
- * Resolves the page's top cluster from structure: the playlist actions island
- * keeps its single rightmost hinge; search keeps its active-tab hinge; stack
- * headers pair Back with the tour button; Listen resolves its top action
- * controls in visual order (refresh, admin shield, tour); other pages use
- * the wide top-actions or compact title-row controls, falling back to help.
+ * Resolves the page's post-tab-bar top-right cluster in visual order: the
+ * playlist actions island controls, the stack header's tour button, Listen's
+ * top action controls, or the default page's top-actions/title-row controls.
+ * Search has no post-tab-bar cluster: its active tab is the last stop and
+ * wraps straight to the page top.
  * @param root - App root to query.
- * @returns Cluster lead/last controls, or null when the page has no chrome.
+ * @returns Cluster controls in forward Tab order (empty when the page has none).
  */
-export const findTabCycleChrome = (root: unknown): null | TabCycleChrome => {
+export const findTabCycleClusterControls = (root: unknown): unknown[] => {
   const playlistIsland = firstRendered(root, PLAYLIST_ISLAND_SELECTOR)
-  if (playlistIsland !== null) return asChrome(focusablesIn(playlistIsland).slice(-1))
-  if (firstRendered(root, SEARCH_FIELD_ROW_SELECTOR) !== null)
-    return singleChrome(
-      firstRendered(root, ACTIVE_TAB_SELECTOR) ?? firstRendered(root, HELP_BUTTON_SELECTOR),
-    )
+  if (playlistIsland !== null) return focusablesIn(playlistIsland)
+  if (firstRendered(root, SEARCH_FIELD_ROW_SELECTOR) !== null) return []
   const back = firstRendered(root, BACK_BUTTON_SELECTOR)
   if (back !== null) {
     const help = firstRendered(root, HELP_BUTTON_SELECTOR)
 
-    return asChrome(help === null || help === back ? [back] : [back, help])
+    return help === null || help === back ? [] : [help]
   }
   const listenScreen = firstRendered(root, LISTEN_SCREEN_SELECTOR)
-  if (listenScreen !== null) return resolveListenChrome(root, listenScreen)
+  if (listenScreen !== null) return resolveListenControls(root, listenScreen)
 
-  return resolveDefaultChrome(root)
+  return resolveDefaultControls(root)
 }
 
 /**
- * Topmost control of the page cluster: the forward wrap from the tab bar lands
- * here and the cluster then walks naturally left-to-right.
+ * First control of the post-tab-bar cluster: the first stop after the tab bar.
  * @param root - App root to query.
- * @returns Cluster lead control, or null when the page has no chrome.
+ * @returns Cluster lead control, or null when the page has no cluster.
  */
 export const findTabCycleClusterLead = (root: unknown): null | unknown =>
-  findTabCycleChrome(root)?.lead ?? null
+  findTabCycleClusterControls(root)[0] ?? null
 
 /**
- * Last control of the page cluster: the stop right before the content in the
- * visual scan (backward region exits land here; forward enters regions here).
+ * Last control of the post-tab-bar cluster: backward exits from content
+ * regions (sliders) land here and forward wraps enter the page top after it.
  * @param root - App root to query.
- * @returns Cluster last control, or null when the page has no chrome.
+ * @returns Cluster last control, or null when the page has no cluster.
  */
-export const findTabCycleClusterLast = (root: unknown): null | unknown =>
-  findTabCycleChrome(root)?.last ?? null
+export const findTabCycleClusterLast = (root: unknown): null | unknown => {
+  const controls = findTabCycleClusterControls(root)
+
+  return controls[controls.length - 1] ?? null
+}

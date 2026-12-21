@@ -1,20 +1,10 @@
-const TABBABLE_SELECTOR = [
-  '[role="button"]:not([aria-disabled="true"])',
-  '[role="link"]:not([aria-disabled="true"])',
-  '[role="tab"]:not([aria-disabled="true"])',
-  '[role="menuitem"]:not([aria-disabled="true"])',
-  'button:not([disabled])',
-  'a[href]',
-  'input:not([disabled])',
-  'textarea:not([disabled])',
-  'select:not([disabled])',
-].join(', ')
+const TABBABLE_SELECTOR =
+  '[role="button"]:not([aria-disabled="true"]), [role="link"]:not([aria-disabled="true"]), [role="tab"]:not([aria-disabled="true"]), [role="menuitem"]:not([aria-disabled="true"]), button:not([disabled]), a[href], input:not([disabled]), textarea:not([disabled]), select:not([disabled])'
 
 const OVERLAY_SELECTOR = '[role="menu"], [role="dialog"], [role="alertdialog"], [role="listbox"]'
 
 // The tab bar ARIA group: its roving members (inactive tabs, the search pill)
-// share the single native tab stop, so Tab from any of them exits the group at
-// the same cycle position as the stop itself.
+// share one native tab stop, so Tab from any member exits the group there.
 export const TABBAR_CYCLE_GROUP_SELECTOR = '[role="tablist"]'
 
 export const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -41,17 +31,28 @@ const hasHiddenStyle = (node: Record<string, unknown>): boolean =>
 const hasHiddenRects = (node: Record<string, unknown>): boolean => {
   if (typeof node.getClientRects !== 'function') return false
   const rects = node.getClientRects()
-  if (!isRecord(rects) || typeof rects.length !== 'number') return false
 
-  return rects.length === 0
+  return isRecord(rects) && typeof rects.length === 'number' && rects.length === 0
 }
 
 const hasHiddenAttribute = (node: Record<string, unknown>): boolean => {
   const getAttribute = node.getAttribute
-  if (typeof getAttribute !== 'function') return false
 
-  return getAttribute.call(node, 'tabindex') === '-1'
+  return typeof getAttribute === 'function' && getAttribute.call(node, 'tabindex') === '-1'
 }
+
+// Ancestor-aware hiding: an inactive tab screen is `inert`, a collapsed morph
+// row / hidden search pill is `aria-hidden`, and a hidden subtree is `hidden`.
+export const closestMatches = (node: unknown, selector: string): boolean => {
+  if (!isRecord(node) || typeof node.closest !== 'function') return false
+
+  return node.closest(selector) !== null
+}
+
+const isHiddenByAncestor = (node: unknown): boolean =>
+  closestMatches(node, '[inert]') ||
+  closestMatches(node, '[hidden]') ||
+  closestMatches(node, '[aria-hidden="true"]')
 
 const isHiddenElement = (node: Record<string, unknown>): boolean =>
   node.hidden === true ||
@@ -63,6 +64,7 @@ const isHiddenElement = (node: Record<string, unknown>): boolean =>
 // only real hiding and aria-hidden reject them.
 export const isRenderedElement = (node: unknown): boolean => {
   if (!isRecord(node)) return false
+  if (isHiddenByAncestor(node)) return false
   if (isHiddenElement(node)) return false
   const getAttribute = node.getAttribute
   if (typeof getAttribute === 'function' && getAttribute.call(node, 'aria-hidden') === 'true')
