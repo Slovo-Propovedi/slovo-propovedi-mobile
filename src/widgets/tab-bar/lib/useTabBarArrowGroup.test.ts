@@ -5,8 +5,11 @@ import { useTabBarArrowGroup } from './useTabBarArrowGroup'
 
 const createNode = () => ({ focus: jest.fn(), tabIndex: 0 })
 
-const renderTabBarArrowGroup = (options: { hasSearch: boolean; routeCount: number }) =>
-  renderHookWithProviders(() => useTabBarArrowGroup(options))
+const renderTabBarArrowGroup = (options: {
+  hasSearch: boolean
+  isSuspended?: boolean
+  routeCount: number
+}) => renderHookWithProviders(() => useTabBarArrowGroup(options))
 
 describe('useTabBarArrowGroup', () => {
   test('Left/Right rove from the last routed tab onto the search pill', async () => {
@@ -81,6 +84,30 @@ describe('useTabBarArrowGroup', () => {
 
     expect(lastTab.focus).not.toHaveBeenCalled()
     expect(right.preventDefault).toHaveBeenCalledTimes(1)
+  })
+
+  test('leaves Left/Right untouched while the collapsed bar owns no roving', async () => {
+    const { result } = await renderTabBarArrowGroup({
+      hasSearch: true,
+      isSuspended: true,
+      routeCount: 3,
+    })
+    const first = createNode()
+    const second = createNode()
+    await act(async () => {
+      result.current.getItemRef(0)(first)
+      result.current.getItemRef(1)(second)
+    })
+    const right = createKeyEvent({ key: 'ArrowRight', target: first })
+
+    await act(async () => {
+      result.current.containerProps.onKeyDown(right)
+    })
+
+    expect(second.focus).not.toHaveBeenCalled()
+    expect(first.focus).not.toHaveBeenCalled()
+    expect(right.preventDefault).not.toHaveBeenCalled()
+    expect(right.stopPropagation).not.toHaveBeenCalled()
   })
 
   test('Tab is left to the page cycle so it exits the tab bar', async () => {

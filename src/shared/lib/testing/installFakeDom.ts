@@ -18,6 +18,7 @@ export interface FakeDom {
 interface FakeDocument extends FakeEventTarget {
   dispatchKeyDown: (event: FakeKeyEvent) => void
   documentElement: { style: { setProperty: jest.Mock } }
+  querySelector: (selector: string) => unknown
 }
 
 type FakeEventListener = (event?: unknown) => void
@@ -59,6 +60,7 @@ const createFakeDocument = (): FakeDocument => {
       target.getListeners('keydown').forEach(handler => handler(event))
     },
     documentElement: { style: { setProperty: jest.fn() } },
+    querySelector: () => null,
   }
 }
 

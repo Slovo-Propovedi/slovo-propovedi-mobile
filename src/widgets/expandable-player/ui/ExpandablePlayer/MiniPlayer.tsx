@@ -62,10 +62,13 @@ export const MiniPlayer = forwardRef<ViewInstance, MiniPlayerProps>(
     const pillNodeRef = useRef<null | ViewInstance>(null)
     const focusPrecedingRegionEntry = useCallback(() => {
       const pill = pillNodeRef.current
+      // Merged compact line: the tab-bar circle sits immediately before the
+      // pill in visual order, so backward exits to that cycle stop first.
+      if (!isWideLayout && barCollapsed && focusPreviousCycleStopFromPill(pill)) return true
       if (focusPreviousRegionEntry(pill)) return true
 
       return focusPreviousCycleStopFromPill(pill)
-    }, [])
+    }, [barCollapsed, isWideLayout])
     const webArrowGroup = useDomArrowGroup({
       hintGroup: 'pill',
       onShiftTabFromContainer: focusPrecedingRegionEntry,

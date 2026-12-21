@@ -49,6 +49,12 @@ export const createFakeTabCycleDom = (specs: FakeNodeSpec[]) => {
         focusOrder.push(node.id)
       },
       getAttribute: name => node.attrs[name] ?? null,
+      getBoundingClientRect: () => ({
+        height: spec.rect?.height ?? 0,
+        left: spec.rect?.left ?? 0,
+        top: spec.rect?.top ?? 0,
+        width: spec.rect?.width ?? 0,
+      }),
       getClientRects: () => ({ length: node.hidden === true ? 0 : 1 }),
       hidden: spec.hidden,
       id: spec.id,

@@ -1,16 +1,20 @@
 import { useEffect, useState } from 'react'
 import { Platform } from 'react-native'
 import {
+  ARROW_HINT_ATTRIBUTE,
   ARROW_HINT_CONTENT_ATTRIBUTE,
   type ArrowHintGroup,
   resolveArrowHintOwner,
 } from '../../lib/arrow-group/arrowHint'
+import { queryDomNodes } from '../../lib/arrow-group/domQuery'
 import { type DomRectBox, readDomRect } from '../../lib/dom/readDomRect'
 
 export interface ArrowHintTarget {
   group: ArrowHintGroup
   /** Left edge the chip aligns to: the group's inner content box, else the container. */
   left: number
+  /** Top of the mini-player pill when rendered: the compact tab-bar chip anchors above it. */
+  pillTop: null | number
   rect: DomRectBox
 }
 
@@ -24,6 +28,16 @@ const readContentNode = (container: unknown, group: ArrowHintGroup): unknown => 
   return query.call(container, `[${ARROW_HINT_CONTENT_ATTRIBUTE}="${group}"]`)
 }
 
+const readPillTop = (): null | number => {
+  if (typeof document === 'undefined') return null
+  const query = Reflect.get(document, 'querySelector')
+  if (typeof query !== 'function') return null
+  const pill = query.call(document, `[${ARROW_HINT_ATTRIBUTE}="pill"]`)
+  const rect = readDomRect(pill)
+
+  return rect === null ? null : rect.top
+}
+
 const readArrowHintTarget = (): ArrowHintTarget | null => {
   if (typeof document === 'undefined') return null
   const active = Reflect.get(document, 'activeElement')
@@ -33,10 +47,17 @@ const readArrowHintTarget = (): ArrowHintTarget | null => {
   // container rect stays put while arrows rove between its buttons.
   const rect = readDomRect(owner.container)
   if (rect === null) return null
+  // A single-member group has no arrows to hint at.
+  if (queryDomNodes(owner.container).length < 2) return null
   const content = readContentNode(owner.container, owner.group)
   const contentRect = content === null ? null : readDomRect(content)
 
-  return { group: owner.group, left: (contentRect ?? rect).left, rect }
+  return {
+    group: owner.group,
+    left: (contentRect ?? rect).left,
+    pillTop: owner.group === 'tabbar' ? readPillTop() : null,
+    rect,
+  }
 }
 
 const isSameTarget = (left: ArrowHintTarget | null, right: ArrowHintTarget | null): boolean => {
@@ -46,6 +67,7 @@ const isSameTarget = (left: ArrowHintTarget | null, right: ArrowHintTarget | nul
   return (
     left.group === right.group &&
     left.left === right.left &&
+    left.pillTop === right.pillTop &&
     left.rect.height === right.rect.height &&
     left.rect.left === right.rect.left &&
     left.rect.top === right.rect.top &&

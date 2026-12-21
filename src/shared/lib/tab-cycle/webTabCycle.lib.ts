@@ -58,6 +58,13 @@ const handleGroupTarget = (
 
     return moveFromStop(plan, pillIndex, false, root)
   }
+  // The merged bottom line puts the detached search stop inside the tab bar
+  // container: match the concrete stop (tab circle or search circle) first.
+  const bottomIndex = plan.stops.findIndex(
+    stop =>
+      (stop.kind === 'tabbar' || stop.kind === 'search') && containsOrEquals(stop.node, target),
+  )
+  if (bottomIndex >= 0) return moveFromStop(plan, bottomIndex, shift, root)
   const tabbarIndex = plan.stops.findIndex(stop => stop.kind === 'tabbar')
   if (tabbarIndex >= 0 && plan.tabbar !== null && containsOrEquals(plan.tabbar, target))
     return moveFromStop(plan, tabbarIndex, shift, root)

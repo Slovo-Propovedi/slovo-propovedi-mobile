@@ -29,6 +29,32 @@ export const markArrowHintGroup = (node: unknown, group: ArrowHintGroup): void =
 }
 
 /**
+ * Removes the arrow-group hint marker from a container, hiding its chip.
+ * @param node - Group container DOM node; non-DOM nodes are ignored.
+ */
+export const clearArrowHintGroup = (node: unknown): void => {
+  if (!isRecord(node)) return
+  const removeAttribute = node.removeAttribute
+  if (typeof removeAttribute !== 'function') return
+  removeAttribute.call(node, ARROW_HINT_ATTRIBUTE)
+}
+
+/**
+ * Applies the group hint marker state: marks the container while the group
+ * owns arrow roving, clears it when the arrows are inactive.
+ * @param node - Group container DOM node; non-DOM nodes are ignored.
+ * @param group - Active hint group, or null to clear the marker.
+ */
+export const syncArrowHintGroup = (node: unknown, group: ArrowHintGroup | null): void => {
+  if (group === null) {
+    clearArrowHintGroup(node)
+
+    return
+  }
+  markArrowHintGroup(node, group)
+}
+
+/**
  * Marks the group's inner content box (the tab bar's island) so the chip's
  * left edge aligns with the content instead of the full-width group container.
  * @param node - Inner content DOM node; non-DOM nodes are ignored.

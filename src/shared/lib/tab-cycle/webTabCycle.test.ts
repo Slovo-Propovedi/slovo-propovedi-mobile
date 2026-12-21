@@ -20,6 +20,7 @@ import { installFakeTabCycleDocument } from './fakeTabCycleDocument.test-helper'
 import { createFakeTabCycleDom } from './fakeTabCycleDom.test-helper'
 import { type FakeNode, type FakeNodeSpec } from './fakeTabCycleDom.types'
 import { findAdjacentTabbableOutside } from './webTabCycle.adjacent'
+import { focusMergedContentExit } from './webTabCycle.contentExit'
 import { containsOrEquals, findTabCycleTabbables } from './webTabCycle.dom'
 import { firstRenderedFocusable, focusDomNodeVerified } from './webTabCycle.focus'
 import { createWebTabCycleController } from './webTabCycle.lib'
@@ -551,6 +552,88 @@ describe('web natural Tab cycle', () => {
       'section-2',
     ])
     expect(forward.sequence).not.toContain('<body>')
+  })
+
+  test('merged compact bottom line cycles by visual order: content → left tab button → pill → search → wrap', () => {
+    const mergedTabbar: FakeNodeSpec = {
+      attrs: { 'data-merged-bottom-bar': 'true', role: 'tablist' },
+      children: [
+        {
+          attrs: { 'data-arrow-hint-content': 'tabbar' },
+          children: [
+            {
+              attrs: { 'aria-selected': 'true', role: 'tab', tabindex: '0' },
+              id: 'tab-listen',
+              rect: { height: 48, left: 36, top: 771, width: 48 },
+            },
+            {
+              attrs: { 'aria-selected': 'false', role: 'tab', tabindex: '-1' },
+              id: 'tab-read',
+              rect: { height: 48, left: 84, top: 771, width: 0 },
+            },
+          ],
+          id: 'tabbar-content',
+          rect: { height: 48, left: 36, top: 771, width: 48 },
+        },
+        {
+          attrs: { 'aria-label': 'Поиск', role: 'tab', tabindex: '-1' },
+          id: 'search-tab',
+          rect: { height: 48, left: 306, top: 771, width: 48 },
+        },
+      ],
+      id: 'tabbar',
+      rect: { height: 93, left: 0, top: 751, width: 390 },
+    }
+    const mergedPill: FakeNodeSpec = {
+      attrs: { role: 'link', tabindex: '0' },
+      children: [
+        {
+          attrs: { role: 'button', tabindex: '-1' },
+          id: 'pill-button-1',
+          rect: { height: 36, left: 246, top: 777, width: 36 },
+        },
+      ],
+      id: 'mini-pill',
+      rect: { height: 48, left: 91, top: 771, width: 208 },
+    }
+    // Web DOM order puts the pill before the tab bar; the merged line's visual
+    // order is the tab circle (left), then the pill, then the search circle.
+    const env = setupCycle(
+      [
+        {
+          attrs: {},
+          children: [button('section-1'), button('card-1')],
+          id: 'content',
+        },
+        mergedPill,
+        mergedTabbar,
+      ],
+      { container: 'mini-pill', members: ['pill-button-1'] },
+    )
+
+    const { sequence } = env.walk('section-1', 6)
+    expect(sequence).toEqual([
+      'section-1',
+      'card-1',
+      'tab-listen',
+      'mini-pill',
+      'pill-button-1',
+      'search-tab',
+      'section-1',
+    ])
+    expect(sequence).not.toContain('<body>')
+
+    // Forward exit from a content region (sliders) lands on the left tab-bar
+    // circle in the merged line instead of jumping straight to the pill.
+    env.getNode('card-1').focus()
+    expect(focusMergedContentExit(env.root)).toBe(true)
+    expect(env.getActive()?.id).toBe('tab-listen')
+
+    // Lists exit through the same plan: the next stop after content is the
+    // left tab-bar circle.
+    env.getNode('card-1').focus()
+    expect(focusCycleExitFromList(env.root, env.getNode('content'), false)).toBe(true)
+    expect(env.getActive()?.id).toBe('tab-listen')
   })
 
   test('listen reverse cycle returns from the pill to the first header when the region has no history', () => {

@@ -163,6 +163,30 @@ describe('useDomArrowGroup', () => {
     expect(right.stopPropagation).toHaveBeenCalledTimes(1)
   })
 
+  test('single-member group leaves arrows untouched and still enters its member on Tab', async () => {
+    const only = createNode()
+    const { container, result } = await renderAttachedGroup([only])
+
+    const rightOnContainer = createKeyEvent({ key: 'ArrowRight', target: container })
+    const leftOnMember = createKeyEvent({ key: 'ArrowLeft', target: only })
+    await act(async () => {
+      result.current.containerProps.onKeyDown(rightOnContainer)
+      result.current.containerProps.onKeyDown(leftOnMember)
+    })
+
+    expect(only.focus).not.toHaveBeenCalled()
+    expect(rightOnContainer.preventDefault).not.toHaveBeenCalled()
+    expect(leftOnMember.preventDefault).not.toHaveBeenCalled()
+
+    const tab = createKeyEvent({ key: 'Tab', target: container })
+    await act(async () => {
+      result.current.containerProps.onKeyDown(tab)
+    })
+
+    expect(only.focus).toHaveBeenCalledTimes(1)
+    expect(tab.preventDefault).toHaveBeenCalledTimes(1)
+  })
+
   test('Tab on the focused container enters its first button and consumes the event', async () => {
     const first = createNode()
     const second = createNode()

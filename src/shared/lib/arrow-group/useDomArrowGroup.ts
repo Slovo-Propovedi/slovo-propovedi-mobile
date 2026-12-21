@@ -6,7 +6,7 @@ import {
   isArrowGroupKeyEvent,
   isModifiedArrowKey,
 } from './arrowGroup.lib'
-import { type ArrowHintGroup, markArrowHintGroup } from './arrowHint'
+import { type ArrowHintGroup, syncArrowHintGroup } from './arrowHint'
 import { armDomArrowGroupTabStops, handleGroupArrow, handleGroupTab } from './domArrowGroup.lib'
 import { createDomArrowGroupState, type DomArrowGroupState } from './domArrowGroupMemory.lib'
 import { DEFAULT_DOM_FOCUSABLE_SELECTOR, queryDomNodes } from './domQuery'
@@ -57,7 +57,7 @@ export const useDomArrowGroup = ({
   // Runs after every render and re-arms on DOM mutations: a native Tab must land
   // only the container even before the first arrow key was ever pressed.
   useEffect(() => {
-    if (hintGroup !== undefined) markArrowHintGroup(containerRef.current, hintGroup)
+    syncArrowHintGroup(containerRef.current, hintGroup ?? null)
     armTabStops()
     const container = containerRef.current
     if (typeof MutationObserver !== 'function' || typeof Node === 'undefined') return

@@ -5,6 +5,7 @@ export interface FakeNode {
   contains: (target: unknown) => boolean
   focus: () => void
   getAttribute: (name: string) => null | string
+  getBoundingClientRect: () => { height: number; left: number; top: number; width: number }
   getClientRects: () => { length: number }
   hidden?: boolean
   id: string
@@ -22,5 +23,13 @@ export interface FakeNodeSpec {
   children?: FakeNodeSpec[]
   hidden?: boolean
   id: string
+  rect?: FakeRect
   tag?: string
+}
+
+export interface FakeRect {
+  height?: number
+  left?: number
+  top?: number
+  width?: number
 }

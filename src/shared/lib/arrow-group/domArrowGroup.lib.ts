@@ -112,7 +112,8 @@ export const handleGroupArrow = (
   step: number,
   state: DomArrowGroupState,
 ): boolean => {
-  if (nodes.length === 0) return false
+  // A single-member group has no rove: arrows stay a no-op (unconsumed).
+  if (nodes.length < 2) return false
   const currentIndex = nodes.findIndex(node => matchesArrowGroupNode(node, event.target))
   if (currentIndex < 0) {
     if (!matchesArrowGroupNode(container, event.target)) return false

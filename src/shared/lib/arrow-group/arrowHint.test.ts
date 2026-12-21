@@ -1,9 +1,11 @@
 import {
   ARROW_HINT_ATTRIBUTE,
   ARROW_HINT_CONTENT_ATTRIBUTE,
+  clearArrowHintGroup,
   markArrowHintContent,
   markArrowHintGroup,
   resolveArrowHintOwner,
+  syncArrowHintGroup,
 } from './arrowHint'
 
 const groupContainer = (kind: string) => ({
@@ -70,5 +72,39 @@ describe('markArrowHintContent', () => {
     expect(attributes[ARROW_HINT_ATTRIBUTE]).toBe('tabbar')
     expect(attributes[ARROW_HINT_CONTENT_ATTRIBUTE]).toBe('tabbar')
     expect(() => markArrowHintContent(null, 'tabbar')).not.toThrow()
+  })
+})
+
+describe('syncArrowHintGroup', () => {
+  const createNode = () => {
+    const attributes: Record<string, string> = {}
+
+    return {
+      attributes,
+      node: {
+        getAttribute: (name: string) => attributes[name] ?? null,
+        removeAttribute: (name: string) => {
+          delete attributes[name]
+        },
+        setAttribute: (name: string, value: string) => {
+          attributes[name] = value
+        },
+      },
+    }
+  }
+
+  test('marks when given a group and clears the attribute on null', () => {
+    const { attributes, node } = createNode()
+
+    syncArrowHintGroup(node, 'tabbar')
+    expect(attributes[ARROW_HINT_ATTRIBUTE]).toBe('tabbar')
+
+    syncArrowHintGroup(node, null)
+    expect(attributes[ARROW_HINT_ATTRIBUTE]).toBeUndefined()
+  })
+
+  test('clearArrowHintGroup ignores non-DOM nodes', () => {
+    expect(() => clearArrowHintGroup(null)).not.toThrow()
+    expect(() => clearArrowHintGroup({})).not.toThrow()
   })
 })

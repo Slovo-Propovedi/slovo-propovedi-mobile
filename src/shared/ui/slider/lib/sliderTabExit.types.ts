@@ -6,6 +6,6 @@ export interface SliderTabExit {
    * the natural Tab order proceed (the next tabbable is already outside).
    */
   exitForward: (target: unknown) => boolean
-  /** Registered web focus action of the mini pill; null when nothing is playing. */
+  /** Registered forward exit target (merged line next stop, else mini pill); null when none. */
   focusPill: (() => boolean) | null
 }

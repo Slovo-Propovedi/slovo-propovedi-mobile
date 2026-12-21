@@ -3,6 +3,7 @@ import { Platform, type StyleProp, StyleSheet, type ViewStyle } from 'react-nati
 import { isKeyboardFocusAtom } from '../../lib/focus-visibility/isKeyboardFocus'
 import { installFakeDom } from '../../lib/testing/installFakeDom'
 import { getSharedTestCtx, installManualFrames, renderWithProviders } from '../../mocks'
+import { setBarCollapsed } from '../layout/model'
 import { ArrowHintOverlay } from './ArrowHintOverlay'
 
 const ARROW_ATTRIBUTE = 'data-arrow-hint'
@@ -11,12 +12,26 @@ const TABBAR_RECT = { height: 81, left: 0, top: 8, width: 1440 }
 const TABBAR_CONTENT_RECT = { height: 48, left: 554, top: 16, width: 332 }
 const TABBAR_BUTTON_1_RECT = { height: 48, left: 564, top: 16, width: 88 }
 const TABBAR_BUTTON_2_RECT = { height: 48, left: 652, top: 16, width: 88 }
+const COMPACT_TABBAR_RECT = { height: 93, left: 0, top: 751, width: 390 }
+const COMPACT_CONTENT_RECT = { height: 60, left: 25, top: 759, width: 340 }
+const COMPACT_TABBAR_BUTTON_RECT = { height: 60, left: 35, top: 759, width: 80 }
+const PILL_RECT = { height: 48, left: 25, top: 703, width: 340 }
+const PILL_BUTTON_RECT = { height: 36, left: 317, top: 709, width: 36 }
 const SLIDER_RECT = { height: 200, left: 200, top: 400, width: 160 }
 const ISLAND_RECT = { height: 56, left: 40, top: 800, width: 500 }
 const PILL_BUTTON_1_RECT = { height: 48, left: 60, top: 804, width: 48 }
 const PILL_BUTTON_2_RECT = { height: 48, left: 120, top: 804, width: 48 }
 const PILL_ACTION = 'по кнопкам'
 const TABBAR_ACTION = 'по вкладкам'
+const PILL_HINT_SELECTOR = `[${ARROW_ATTRIBUTE}="pill"]`
+
+let mockWindowWidth = 1440
+let mockWindowHeight = 900
+
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ fontScale: 1, height: mockWindowHeight, width: mockWindowWidth }),
+}))
 
 interface Rect {
   height: number
@@ -25,7 +40,13 @@ interface Rect {
   width: number
 }
 
-const memberOf = (group: string, rect: Rect, containerRect?: Rect, contentRect?: Rect) => {
+const memberOf = (
+  group: string,
+  rect: Rect,
+  containerRect?: Rect,
+  contentRect?: Rect,
+  memberCount = 2,
+) => {
   const content = {
     getAttribute: (name: string) => (name === CONTENT_ATTRIBUTE ? group : null),
     getBoundingClientRect: () => contentRect ?? rect,
@@ -37,6 +58,10 @@ const memberOf = (group: string, rect: Rect, containerRect?: Rect, contentRect?:
       contentRect !== undefined && selector === `[${CONTENT_ATTRIBUTE}="${group}"]`
         ? content
         : null,
+    querySelectorAll: () =>
+      Array.from({ length: memberCount }, () => ({
+        getBoundingClientRect: () => rect,
+      })),
   }
 
   return {
@@ -77,6 +102,9 @@ describe('<ArrowHintOverlay>', () => {
     dom = installFakeDom()
     restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
     isKeyboardFocusAtom(getSharedTestCtx(), true)
+    setBarCollapsed(getSharedTestCtx(), false)
+    mockWindowWidth = 1440
+    mockWindowHeight = 900
   })
 
   afterEach(() => {
@@ -202,6 +230,74 @@ describe('<ArrowHintOverlay>', () => {
     expect(screen.queryByText('←/→')).toBeNull()
   })
 
+  test('compact pill with a single button shows no arrow chip', async () => {
+    mockWindowWidth = 390
+    mockWindowHeight = 844
+    await renderWithProviders(<ArrowHintOverlay />)
+
+    setActive(memberOf('pill', PILL_BUTTON_RECT, PILL_RECT, undefined, 1))
+    await fire('focusin')
+
+    expect(screen.queryByText(PILL_ACTION)).toBeNull()
+    expect(screen.queryByText('←/→')).toBeNull()
+  })
+
+  test('compact tab bar anchors its chip above the mini player', async () => {
+    mockWindowWidth = 390
+    mockWindowHeight = 844
+    const pillNode = { getBoundingClientRect: () => PILL_RECT }
+    dom.document.querySelector = (selector: string) =>
+      selector === PILL_HINT_SELECTOR ? pillNode : null
+    await renderWithProviders(<ArrowHintOverlay />)
+
+    setActive(
+      memberOf('tabbar', COMPACT_TABBAR_BUTTON_RECT, COMPACT_TABBAR_RECT, COMPACT_CONTENT_RECT, 4),
+    )
+    await fire('focusin')
+
+    const layer = findChipLayerStyle(screen.getByText(TABBAR_ACTION))
+    expect(layer).toMatchObject({
+      alignItems: 'flex-start',
+      left: COMPACT_CONTENT_RECT.left,
+      top: PILL_RECT.top - 46,
+    })
+  })
+
+  test('compact tab bar without a mini player anchors above the tab bar container', async () => {
+    mockWindowWidth = 390
+    mockWindowHeight = 844
+    await renderWithProviders(<ArrowHintOverlay />)
+
+    setActive(
+      memberOf('tabbar', COMPACT_TABBAR_BUTTON_RECT, COMPACT_TABBAR_RECT, COMPACT_CONTENT_RECT, 4),
+    )
+    await fire('focusin')
+
+    const layer = findChipLayerStyle(screen.getByText(TABBAR_ACTION))
+    expect(layer?.top).toBe(COMPACT_TABBAR_RECT.top - 46)
+  })
+
+  test('merged compact bottom line shows no tab-bar chip while the bar is collapsed', async () => {
+    mockWindowWidth = 390
+    mockWindowHeight = 844
+    setBarCollapsed(getSharedTestCtx(), true)
+    await renderWithProviders(<ArrowHintOverlay />)
+
+    setActive(
+      memberOf(
+        'tabbar',
+        COMPACT_TABBAR_BUTTON_RECT,
+        COMPACT_TABBAR_RECT,
+        { height: 48, left: 36, top: 771, width: 48 },
+        4,
+      ),
+    )
+    await fire('focusin')
+
+    expect(screen.queryByText(TABBAR_ACTION)).toBeNull()
+    expect(screen.queryByText('←/→')).toBeNull()
+  })
+
   test('coalesces scroll updates into one animation frame', async () => {
     const frames = installManualFrames()
     try {
@@ -210,6 +306,10 @@ describe('<ArrowHintOverlay>', () => {
       const container = {
         getAttribute: (name: string) => (name === ARROW_ATTRIBUTE ? 'pill' : null),
         getBoundingClientRect: islandRect,
+        querySelectorAll: () => [
+          { getBoundingClientRect: () => PILL_BUTTON_1_RECT },
+          { getBoundingClientRect: () => PILL_BUTTON_2_RECT },
+        ],
       }
       const member = {
         closest: (selector: string) => (selector === `[${ARROW_ATTRIBUTE}]` ? container : null),

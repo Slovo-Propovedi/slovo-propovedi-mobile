@@ -76,6 +76,7 @@ export const CustomTabBar = ({
   const rowInsets = useRowInsetStyle(isWide)
   const arrowGroup = useTabBarArrowGroup({
     hasSearch: !hideSearch,
+    isSuspended: isCollapsed,
     routeCount: visibleRoutes.length,
   })
 
@@ -85,6 +86,7 @@ export const CustomTabBar = ({
       isLight={isLight}
       isFocused={isFocused}
       arrowGroup={arrowGroup}
+      isArrowHintEnabled={!isCollapsed}
       islandAnimatedStyle={[islandStyle, restingIslandStyle]}
       rowStyle={getIslandsRowStyle(isWide, bottomPadding, layoutBaseWidth, rowInsets)}
       containerStyle={getFloatingContainerStyle(isWide, insets.top, keyboardLiftStyle, shiftStyle)}
