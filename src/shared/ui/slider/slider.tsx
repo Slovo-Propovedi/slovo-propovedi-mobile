@@ -40,6 +40,8 @@ interface SliderProps<D extends object> {
   itemsSize?: SliderItemSize
   onPressItem?: (data: D, event: GestureResponderEvent) => void
   onPressTitle?: (event: GestureResponderEvent) => void
+  /** Marks the section title row as part of the page header block (first section only). */
+  pageHeaderTitle?: boolean
   /** Wraps the rendered section title (e.g. In an onboarding target); falls back to the bare title. */
   renderTitleWrapper?: (title: ReactElement) => ReactElement
   style?: StyleProp<ViewStyle>
@@ -61,6 +63,7 @@ export const Slider = <D extends object>({
   itemsSize = SliderItemSize.Small,
   onPressItem,
   onPressTitle,
+  pageHeaderTitle = false,
   renderTitleWrapper,
   style,
   title,
@@ -83,6 +86,7 @@ export const Slider = <D extends object>({
       onPress={onPressTitle}
       fontSize={titleFontSize}
       dpadSliderIndex={dpadSliderIndex}
+      pageHeaderTitle={pageHeaderTitle}
       onKeyDown={Platform.OS === 'web' ? handleTitleKeyDown : undefined}
     />
   )

@@ -1,5 +1,6 @@
 import { type ReactNode } from 'react'
 import { Text, View } from 'react-native'
+import { markPageHeader } from '../../lib/dom/pageHeader'
 import { useTheme } from '../theme/ThemeContext/useTheme'
 import { styles } from './styles'
 
@@ -16,7 +17,7 @@ export const ScreenTitleRow = ({
   const { currentTheme } = useTheme()
 
   return (
-    <View style={styles.row} testID='screen-title-row'>
+    <View style={styles.row} ref={markPageHeader} testID='screen-title-row'>
       <Text
         accessibilityRole='header'
         maxFontSizeMultiplier={maxFontSizeMultiplier}

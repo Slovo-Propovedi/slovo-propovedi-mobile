@@ -54,6 +54,7 @@ export const DynamicSectionsSlider = ({ onboardingTargetId }: { onboardingTarget
       isKeyboardNavigationSuspended: isPlayerExpanded,
       navigateToPlaylistList,
       onItemPress,
+      pageHeaderTitle: index === 0,
       section,
     })
 

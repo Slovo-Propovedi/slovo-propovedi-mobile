@@ -1,5 +1,7 @@
 import { Entypo } from '@expo/vector-icons'
-import { type GestureResponderEvent, Platform, Text, View } from 'react-native'
+import { type GestureResponderEvent, Platform, Text, View, type ViewInstance } from 'react-native'
+import { markPageHeader } from '../../lib/dom/pageHeader'
+import { useMergedRef } from '../../lib/hooks/useMergedRef'
 import { rememberSliderRegionEntryFromEvent } from '../../lib/list-navigation/sliderRegionEntry'
 import { isTVPlatform } from '../../lib/tv/isTVPlatform'
 import { PressableButton } from '../pressable-button/PressableButton'
@@ -26,6 +28,7 @@ export const SliderTitle = ({
   fontSize,
   onKeyDown,
   onPress,
+  pageHeaderTitle = false,
   title,
 }: {
   /** Android D-pad: explicit render-order index in the listen slider chain. */
@@ -34,6 +37,8 @@ export const SliderTitle = ({
   /** Web: ArrowDown on the section header enters its slider at the first card. */
   onKeyDown?: (event: unknown) => void
   onPress?: (event: GestureResponderEvent) => void
+  /** Marks the title row as part of the page header block (first section only). */
+  pageHeaderTitle?: boolean
   title?: string
 }) => {
   const { currentTheme } = useTheme()
@@ -46,6 +51,10 @@ export const SliderTitle = ({
     dpadChain !== undefined && dpadSliderIndex !== undefined
       ? dpadChain.getHeaderRef(dpadSliderIndex)
       : undefined
+  const titleRef = useMergedRef<ViewInstance>(
+    headerRef ?? null,
+    pageHeaderTitle ? markPageHeader : null,
+  )
   const dpadRoutes =
     dpadChain !== undefined && dpadSliderIndex !== undefined
       ? getSliderHeaderDpadRoutes({ chain: dpadChain, sliderIndex: dpadSliderIndex })
@@ -64,7 +73,7 @@ export const SliderTitle = ({
 
   return (
     <PressableButton
-      ref={headerRef}
+      ref={titleRef}
       onPress={onPress}
       focusRingDisabled
       onKeyDown={onKeyDown}

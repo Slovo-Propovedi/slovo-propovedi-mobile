@@ -13,6 +13,8 @@ export interface RenderSectionProps {
   isKeyboardNavigationSuspended: boolean
   navigateToPlaylistList: (sectionId: string) => void
   onItemPress: (playlist: PlaylistData) => void
+  /** Marks this section's title row as part of the page header block (first section). */
+  pageHeaderTitle?: boolean
   section: SectionData
 }
 
@@ -21,6 +23,7 @@ export const renderSection = ({
   isKeyboardNavigationSuspended,
   navigateToPlaylistList,
   onItemPress,
+  pageHeaderTitle = false,
   section,
 }: RenderSectionProps) => {
   const playlists = section.playlists ?? []
@@ -30,6 +33,7 @@ export const renderSection = ({
       title={section.title}
       dpadSliderIndex={index}
       onPressItem={onItemPress}
+      pageHeaderTitle={pageHeaderTitle}
       borderRadius={section.borderRadius}
       key={section.id ?? section.title ?? index}
       itemsRows={section.itemsRows ?? undefined}

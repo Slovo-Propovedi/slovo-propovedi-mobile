@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
+import { markPageHeader } from 'shared/lib/dom/pageHeader'
 import { useFocusTarget } from 'shared/lib/list-navigation'
 import { WIDE_TAB_ISLAND_HEIGHT } from 'shared/ui/layout'
 import { INDENTS } from 'shared/ui/theme'
@@ -44,7 +45,7 @@ export const SearchPageField = ({
   const pageTabsTarget = useFocusTarget('pageTabs')
 
   return (
-    <View style={styles.row} testID='search-field-row'>
+    <View style={styles.row} ref={markPageHeader} testID='search-field-row'>
       <SearchPageFieldSlot
         isInline={isInline}
         onSubmit={onSubmit}

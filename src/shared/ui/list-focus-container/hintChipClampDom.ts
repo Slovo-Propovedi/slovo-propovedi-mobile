@@ -7,11 +7,18 @@ const CLAMP_GAP = 10
 const TABBAR_SELECTOR = `[${ARROW_HINT_ATTRIBUTE}="tabbar"]`
 
 export interface ClampLineCache {
-  line: null | number
+  line: ClampLine | null
   node: unknown
 }
 
 export type HintChipClampTarget = 'player' | 'tabbar'
+
+interface ClampLine {
+  /** True when the edge is the compact viewport-top fallback (bottom tab bar). */
+  isViewportTop: boolean
+  /** Clamp line in viewport pixels. */
+  line: number
+}
 
 const queryDocument = (selector: string): unknown => {
   if (typeof document === 'undefined') return null
@@ -48,14 +55,20 @@ export const readWrapperTop = (layer: unknown): null | number => {
 // A top tab bar defines the pinned line just below its bottom edge. A bottom
 // tab bar (compact layout) does not occupy the top, so the chip pins near the
 // viewport top instead of jumping behind the bottom bar.
-const readClampLineFromNode = (target: HintChipClampTarget, node: unknown): number => {
+const readClampLineFromNode = (target: HintChipClampTarget, node: unknown): ClampLine => {
   const rect = readDomRect(node)
-  if (target === 'player') return rect === null ? CLAMP_GAP : Math.max(rect.top, 0) + CLAMP_GAP
-  if (rect === null) return CLAMP_GAP
+  if (target === 'player')
+    return {
+      isViewportTop: false,
+      line: rect === null ? CLAMP_GAP : Math.max(rect.top, 0) + CLAMP_GAP,
+    }
+  if (rect === null) return { isViewportTop: true, line: CLAMP_GAP }
   const viewportHeight = readViewportHeight()
   const isTopTabbar = viewportHeight === null || rect.top + rect.height <= viewportHeight / 2
 
-  return isTopTabbar ? Math.max(rect.top, 0) + rect.height + CLAMP_GAP : CLAMP_GAP
+  return isTopTabbar
+    ? { isViewportTop: false, line: Math.max(rect.top, 0) + rect.height + CLAMP_GAP }
+    : { isViewportTop: true, line: CLAMP_GAP }
 }
 
 const readClampNode = (target: HintChipClampTarget): unknown => {
@@ -76,9 +89,9 @@ const isConnectedNode = (node: unknown): boolean => {
  * connected: the edge only moves on layout changes, which invalidate the cache.
  * @param target - Clamp edge kind.
  * @param cache - Per-hook clamp line cache, cleared on resize.
- * @returns The clamp line in viewport pixels.
+ * @returns The clamp line and whether it is the compact viewport-top fallback.
  */
-export const readClampLine = (target: HintChipClampTarget, cache: ClampLineCache): number => {
+export const readClampLine = (target: HintChipClampTarget, cache: ClampLineCache): ClampLine => {
   if (cache.line !== null && isConnectedNode(cache.node)) return cache.line
   const node = readClampNode(target)
   const line = readClampLineFromNode(target, node)
