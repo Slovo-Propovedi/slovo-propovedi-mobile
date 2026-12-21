@@ -6,7 +6,6 @@ import { hasModifier, useEscapeKey } from 'shared/lib/escape-key'
 import {
   getSeekDirection,
   isEditableTarget,
-  isInteractiveTarget,
   isListFocusTarget,
   type SeekDirection,
 } from './keyboardTargetGuards'
@@ -82,9 +81,10 @@ export const usePlayerKeyboardSeek = ({
     }
 
     const handleSpaceKeyDown = (event: KeyboardEvent) => {
-      // A focused button activates natively on Space — skip so it is not double-fired.
-      if (isInteractiveTarget(event.target)) return
+      // Space toggles playback anywhere in the player surface; the capture-phase
+      // stop suppresses list scroll, row activation and a focused button's keyup press.
       event.preventDefault()
+      event.stopPropagation()
       if (event.repeat) return
       void handlersRef.current.togglePlay()
     }
@@ -92,20 +92,17 @@ export const usePlayerKeyboardSeek = ({
     const handleKeyDown = (event: KeyboardEvent) => {
       if (hasModifier(event)) return
       if (isEditableTarget(event.target)) return
-      // A list-focus container owns the keyboard while it is entered: its own
-      // keydown already consumed the key, this is the belt-and-suspenders guard.
-      if (isListFocusTarget(event.target)) return
-
-      const direction = getSeekDirection(event.key)
-      if (direction) {
-        handleSeekKeyDown(event, direction)
-        return
-      }
 
       if (event.key === SPACE_KEY) {
         handleSpaceKeyDown(event)
         return
       }
+
+      // A list-focus container owns its arrows while entered; guard the window path.
+      if (isListFocusTarget(event.target)) return
+
+      const direction = getSeekDirection(event.key)
+      if (direction) handleSeekKeyDown(event, direction)
     }
 
     const handleKeyUp = (event: KeyboardEvent) => {
@@ -116,12 +113,14 @@ export const usePlayerKeyboardSeek = ({
 
     const handleBlur = () => resetGesture()
 
-    window.addEventListener('keydown', handleKeyDown)
+    // Capture phase so Space reaches the player before a focused control's own
+    // keydown handler starts a press or the page scrolls.
+    window.addEventListener('keydown', handleKeyDown, true)
     window.addEventListener('keyup', handleKeyUp)
     window.addEventListener('blur', handleBlur)
 
     return () => {
-      window.removeEventListener('keydown', handleKeyDown)
+      window.removeEventListener('keydown', handleKeyDown, true)
       window.removeEventListener('keyup', handleKeyUp)
       window.removeEventListener('blur', handleBlur)
       resetGesture()

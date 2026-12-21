@@ -83,6 +83,7 @@ describe('usePlayerKeyboardSeek', () => {
     expect(fakeDom.window.addEventListener).toHaveBeenCalledWith(
       KEYDOWN_EVENT,
       expect.any(Function),
+      true,
     )
     expect(fakeDom.window.addEventListener).toHaveBeenCalledWith(KEYUP_EVENT, expect.any(Function))
     expect(fakeDom.window.addEventListener).toHaveBeenCalledWith(BLUR_EVENT, expect.any(Function))
@@ -148,7 +149,7 @@ describe('usePlayerKeyboardSeek', () => {
     expect(event.preventDefault).not.toHaveBeenCalled()
   })
 
-  test('leaves keys from inside an entered list container to the list', async () => {
+  test('leaves arrows inside an entered list to the list but toggles play on Space', async () => {
     isPlayerExpandedAtom(ctx, true)
     await renderKeyboardSeek()
 
@@ -162,9 +163,10 @@ describe('usePlayerKeyboardSeek', () => {
     fakeDom.fireKeyDown(spaceEvent)
 
     expect(mockTapSeek).not.toHaveBeenCalled()
-    expect(mockTogglePlay).not.toHaveBeenCalled()
+    expect(mockTogglePlay).toHaveBeenCalledTimes(1)
     expect(arrowEvent.preventDefault).not.toHaveBeenCalled()
-    expect(spaceEvent.preventDefault).not.toHaveBeenCalled()
+    expect(spaceEvent.preventDefault).toHaveBeenCalled()
+    expect(spaceEvent.stopPropagation).toHaveBeenCalled()
   })
 
   test('stops the seek when the window loses focus mid-hold', async () => {
@@ -212,26 +214,40 @@ describe('usePlayerKeyboardSeek', () => {
     expect(event.preventDefault).toHaveBeenCalled()
   })
 
-  test('Space is ignored on interactive targets so native button activation is not double-fired', async () => {
+  test('Space toggles play on buttons and suppresses their activation and scrolling', async () => {
     isPlayerExpandedAtom(ctx, true)
     await renderKeyboardSeek()
 
     const event = createKeyEvent({ key: SPACE_KEY, target: { tagName: 'BUTTON' } })
     fakeDom.fireKeyDown(event)
 
-    expect(mockTogglePlay).not.toHaveBeenCalled()
-    expect(event.preventDefault).not.toHaveBeenCalled()
+    expect(mockTogglePlay).toHaveBeenCalledTimes(1)
+    expect(event.preventDefault).toHaveBeenCalled()
+    expect(event.stopPropagation).toHaveBeenCalled()
   })
 
-  test('Space is ignored on elements with an interactive role', async () => {
+  test('Space toggles play on elements with an interactive role', async () => {
     isPlayerExpandedAtom(ctx, true)
     await renderKeyboardSeek()
 
     const event = createKeyEvent({ key: SPACE_KEY, target: { getAttribute: () => 'button' } })
     fakeDom.fireKeyDown(event)
 
+    expect(mockTogglePlay).toHaveBeenCalledTimes(1)
+    expect(event.preventDefault).toHaveBeenCalled()
+    expect(event.stopPropagation).toHaveBeenCalled()
+  })
+
+  test('does not hijack Space inside editable targets', async () => {
+    isPlayerExpandedAtom(ctx, true)
+    await renderKeyboardSeek()
+
+    const event = createKeyEvent({ key: SPACE_KEY, target: { tagName: 'INPUT' } })
+    fakeDom.fireKeyDown(event)
+
     expect(mockTogglePlay).not.toHaveBeenCalled()
     expect(event.preventDefault).not.toHaveBeenCalled()
+    expect(event.stopPropagation).not.toHaveBeenCalled()
   })
 
   test('Space is ignored when a modifier is held', async () => {
@@ -290,7 +306,11 @@ describe('usePlayerKeyboardSeek', () => {
       unmount()
     })
 
-    expect(fakeDom.window.removeEventListener).toHaveBeenCalledWith(KEYDOWN_EVENT, keydownHandler)
+    expect(fakeDom.window.removeEventListener).toHaveBeenCalledWith(
+      KEYDOWN_EVENT,
+      keydownHandler,
+      true,
+    )
     expect(fakeDom.window.removeEventListener).toHaveBeenCalledWith(KEYUP_EVENT, keyupHandler)
     expect(fakeDom.window.removeEventListener).toHaveBeenCalledWith(BLUR_EVENT, blurHandler)
   })

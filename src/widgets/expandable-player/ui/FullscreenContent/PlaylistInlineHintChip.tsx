@@ -14,5 +14,5 @@ export const PlaylistInlineHintChip = ({ model }: { model: ListFocusModel }) => 
   const [isShown] = useAtom(showPlaylistAtom)
   if (!isShown) return null
 
-  return <ListFocusHintChip model={model} webHints={FULLSCREEN_QUEUE_HINTS} />
+  return <ListFocusHintChip model={model} clampTarget='player' webHints={FULLSCREEN_QUEUE_HINTS} />
 }

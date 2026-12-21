@@ -21,6 +21,7 @@ import { useNativeFocusTags } from './useNativeFocusTags'
  * @param props.isScrollSuppressed - Owner defers programmatic scroll.
  * @param props.listRef - Handle used to scroll the roved row into view.
  * @param props.onContainerFocus - Called when the unentered wrapper gains focus.
+ * @param props.rememberEntry - Web: leave the last focused stop as the entry tab stop.
  * @param props.rowIndexOffset - Leading non-row list cells before the first row.
  */
 export const useListFocusRows = ({
@@ -32,6 +33,7 @@ export const useListFocusRows = ({
   isScrollSuppressed,
   listRef,
   onContainerFocus,
+  rememberEntry = false,
   rowIndexOffset = 0,
 }: {
   elementCount: number
@@ -42,6 +44,7 @@ export const useListFocusRows = ({
   isScrollSuppressed?: () => boolean
   listRef: RefObject<ListFocusScrollHandle | null>
   onContainerFocus?: () => void
+  rememberEntry?: boolean
   rowIndexOffset?: number
 }) => {
   const scroller = useMemo(() => createRovedRowScroller(listRef), [listRef])
@@ -74,6 +77,7 @@ export const useListFocusRows = ({
     enableSheetChain,
     nodesRef,
     onFocusedIndexChange: handleFocusedIndexChange,
+    rememberEntry,
   })
   const { getRowFocus: getDpadRowFocus, keyTarget: dpadKeyTarget } = useDpadListFocusGate(
     model,

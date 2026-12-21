@@ -5,6 +5,7 @@ import { type ListFocusModel } from '../../lib/list-navigation/createListFocusMo
 import { isTVPlatform } from '../../lib/tv/isTVPlatform'
 import { type KeyHint } from './KeyHintCapsule'
 import { KeyHintChip } from './KeyHintChip'
+import { type HintChipClampTarget } from './useHintChipClamp'
 
 // Remote-key hint: the key name is drawn as a key cap, the action after it as
 // plain text. Only a TV has a D-pad remote; web reuses the same chip for its
@@ -24,13 +25,16 @@ const EXIT_HINT = { action: 'выйти', key: 'Назад' } as const
  * @param props.model - Focus model of the list the chip belongs to.
  * @param props.webHints - Web keyboard hints for this region; absent hides the web chip.
  * @param props.webVisible - Web focus-within override for regions without an entered model.
+ * @param props.clampTarget - Web sticky clamp edge (page tab bar or player surface).
  */
 export const ListFocusHintChip = ({
+  clampTarget = undefined,
   model,
   topInset = undefined,
   webHints = undefined,
   webVisible = undefined,
 }: {
+  clampTarget?: HintChipClampTarget
   model: ListFocusModel
   topInset?: number
   webHints?: readonly KeyHint[]
@@ -44,7 +48,7 @@ export const ListFocusHintChip = ({
     if (webHints === undefined || !isKeyboardFocus) return null
     if (!(webVisible ?? isEntered)) return null
 
-    return <KeyHintChip hints={webHints} topInset={topInset} />
+    return <KeyHintChip hints={webHints} topInset={topInset} clampTarget={clampTarget} />
   }
 
   if (!isTVPlatform() || !isKeyboardFocus) return null

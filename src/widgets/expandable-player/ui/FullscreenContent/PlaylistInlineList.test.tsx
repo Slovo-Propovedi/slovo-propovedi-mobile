@@ -722,16 +722,57 @@ describe('<PlaylistInlineList> keyboard focus (web)', () => {
     expect(scrollToIndexSpy).not.toHaveBeenCalled()
   })
 
-  test('Tab while entered hands the queue back to the page', async () => {
-    const { focusRow, getRow, pressKey } = await renderRows()
+  test('Tab while entered hands the queue back to the page on the remembered stop', async () => {
+    const { focusRow, getByTestId, getRow, pressKey } = await renderRows()
 
     await focusRow(0)
     await pressKey('ArrowDown')
     await pressKey('Tab')
 
-    expect(getRow(0).props.tabIndex).toBe(0)
+    expect(getByTestId(`menu-${SERMONS[0].title}`).props.tabIndex).toBe(0)
+    expect(getRow(0).props.tabIndex).toBe(-1)
     expect(isHighlighted(getRow(0))).toBe(false)
     expect(getRow(1).props.tabIndex).toBe(-1)
+  })
+
+  test('leaving and returning while the queue stays open restores the last focused row', async () => {
+    const ctx = getSharedTestCtx()
+    showPlaylistAtom(ctx, true)
+    const { focusRow, getRow, pressKey } = await renderRows()
+
+    await focusRow(2)
+    expect(isHighlighted(getRow(2))).toBe(true)
+    await pressKey('Tab')
+    expect(isHighlighted(getRow(2))).toBe(false)
+
+    // Outside the list only the remembered row is the entry Tab stop.
+    expect(getRow(2).props.tabIndex).toBe(0)
+    expect(getRow(0).props.tabIndex).toBe(-1)
+
+    // Returning enters the list on that remembered row, not the first one.
+    await focusRow(2)
+    expect(isHighlighted(getRow(2))).toBe(true)
+    expect(getRow(0).props.tabIndex).toBe(-1)
+  })
+
+  test('closing the queue resets the remembered row so reopening starts on the first row', async () => {
+    const ctx = getSharedTestCtx()
+    showPlaylistAtom(ctx, true)
+    const { focusRow, getRow, pressKey } = await renderRows()
+
+    await focusRow(2)
+    await pressKey('Tab')
+    expect(getRow(2).props.tabIndex).toBe(0)
+
+    await act(async () => {
+      showPlaylistAtom(ctx, false)
+    })
+    await act(async () => {
+      showPlaylistAtom(ctx, true)
+    })
+
+    expect(getRow(0).props.tabIndex).toBe(0)
+    expect(getRow(2).props.tabIndex).toBe(-1)
   })
 
   test('keeps the list scroll host out of the Tab order and hides its UA outline on web', async () => {

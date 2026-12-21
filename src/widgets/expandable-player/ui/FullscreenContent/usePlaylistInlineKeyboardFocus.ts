@@ -68,6 +68,7 @@ export const usePlaylistInlineKeyboardFocus = ({
     enableSheetChain: true,
     isScrollSuppressed: isUserScrolling,
     listRef: roveListRef,
+    rememberEntry: true,
     rowIndexOffset: QUEUE_HEADER_ITEMS,
   })
   usePlaylistInlineListFocusLayer(listFocusModel)

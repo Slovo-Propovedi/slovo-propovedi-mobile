@@ -4,11 +4,11 @@ import { renderHookWithProviders } from 'shared/mocks'
 import { usePlaylistSheetWebFocusHandoff } from './usePlaylistSheetWebFocusHandoff'
 
 const mockFocusDomNode = jest.fn()
-const mockFocusFirstTabbableIn = jest.fn()
+const mockFocusFirstListStopIn = jest.fn()
 
 jest.mock('shared/lib/tab-cycle', () => ({
   focusDomNode: (node: unknown) => mockFocusDomNode(node),
-  focusFirstTabbableIn: (node: unknown) => mockFocusFirstTabbableIn(node),
+  focusFirstListStopIn: (node: unknown) => mockFocusFirstListStopIn(node),
 }))
 
 jest.useFakeTimers({ doNotFake: ['setImmediate'] })
@@ -50,7 +50,7 @@ describe('usePlaylistSheetWebFocusHandoff', () => {
     restorePlatform.restore()
   })
 
-  test('focuses the first sheet tabbable once the list settles after opening', async () => {
+  test('focuses the queue list roving row once the sheet settles after opening', async () => {
     const props = {
       sheetContainerRef: { current: CONTAINER_NODE },
       toggleRef: { current: TOGGLE_NODE },
@@ -59,12 +59,12 @@ describe('usePlaylistSheetWebFocusHandoff', () => {
 
     await rerender({ ...props, isOpen: true, isSettled: false })
     await advanceHandoff()
-    expect(mockFocusFirstTabbableIn).not.toHaveBeenCalled()
+    expect(mockFocusFirstListStopIn).not.toHaveBeenCalled()
 
     await rerender({ ...props, isOpen: true, isSettled: true })
     await advanceHandoff()
 
-    expect(mockFocusFirstTabbableIn).toHaveBeenCalledWith(CONTAINER_NODE)
+    expect(mockFocusFirstListStopIn).toHaveBeenCalledWith(CONTAINER_NODE)
     expect(mockFocusDomNode).not.toHaveBeenCalled()
   })
 
@@ -79,7 +79,7 @@ describe('usePlaylistSheetWebFocusHandoff', () => {
     await rerender({ ...props, isOpen: true, isSettled: true })
     await advanceHandoff()
 
-    expect(mockFocusFirstTabbableIn).not.toHaveBeenCalled()
+    expect(mockFocusFirstListStopIn).not.toHaveBeenCalled()
     expect(mockFocusDomNode).not.toHaveBeenCalled()
   })
 
@@ -135,7 +135,7 @@ describe('usePlaylistSheetWebFocusHandoff', () => {
       await rerender({ ...props, isOpen: false, isSettled: false })
       await advanceHandoff()
 
-      expect(mockFocusFirstTabbableIn).not.toHaveBeenCalled()
+      expect(mockFocusFirstListStopIn).not.toHaveBeenCalled()
       expect(mockFocusDomNode).not.toHaveBeenCalled()
     } finally {
       restoreIsTV.mockRestore()

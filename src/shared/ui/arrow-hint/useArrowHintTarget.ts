@@ -1,38 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Platform } from 'react-native'
 import { type ArrowHintGroup, resolveArrowHintOwner } from '../../lib/arrow-group/arrowHint'
+import { type DomRectBox, readDomRect } from '../../lib/dom/readDomRect'
 
 export interface ArrowHintTarget {
   group: ArrowHintGroup
-  rect: ArrowHintRect
-}
-
-interface ArrowHintRect {
-  height: number
-  left: number
-  top: number
-  width: number
-}
-
-const readNumber = (source: unknown, key: string): number => {
-  if (typeof source !== 'object' || source === null) return 0
-  const value = Reflect.get(source, key)
-
-  return typeof value === 'number' ? value : 0
-}
-
-const readRect = (source: unknown): ArrowHintRect | null => {
-  if (typeof source !== 'object' || source === null) return null
-  const getRect = Reflect.get(source, 'getBoundingClientRect')
-  if (typeof getRect !== 'function') return null
-  const rect = getRect.call(source)
-
-  return {
-    height: readNumber(rect, 'height'),
-    left: readNumber(rect, 'left'),
-    top: readNumber(rect, 'top'),
-    width: readNumber(rect, 'width'),
-  }
+  rect: DomRectBox
 }
 
 const readArrowHintTarget = (): ArrowHintTarget | null => {
@@ -40,10 +13,9 @@ const readArrowHintTarget = (): ArrowHintTarget | null => {
   const active = Reflect.get(document, 'activeElement')
   const owner = resolveArrowHintOwner(active)
   if (owner === null) return null
-  // The pill chip anchors to the island, not to the button being roved: the
-  // island rect stays put while arrows move between its buttons.
-  const anchor = owner.group === 'pill' ? owner.container : active
-  const rect = readRect(anchor)
+  // Both chips anchor to their group container, not to the focused button: the
+  // container rect stays put while arrows rove between its buttons.
+  const rect = readDomRect(owner.container)
   if (rect === null) return null
 
   return { group: owner.group, rect }

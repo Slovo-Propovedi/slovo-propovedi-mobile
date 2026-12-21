@@ -1,4 +1,5 @@
 export { useFullscreenPlayerMarker } from './useFullscreenPlayerMarker'
 export { useWebTabCycleRoot } from './useWebTabCycleRoot'
-export { focusDomNode, focusFirstTabbableIn } from './webTabCycle.dom'
+export { focusDomNode } from './webTabCycle.dom'
+export { focusFirstListStopIn } from './webTabCycle.listStop'
 export { focusPreviousCycleStopFromPill } from './webTabCycle.steps'

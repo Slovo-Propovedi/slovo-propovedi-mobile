@@ -7,15 +7,17 @@ import { useArrowHintTarget } from './useArrowHintTarget'
 // Floating clearance above the anchor: the chip's own height (36) plus a small
 // gap, so it never overlaps the element or shifts the layout.
 const CHIP_OFFSET = 36
-// Extra breathing room when the chip is anchored above the pill island.
-const PILL_ISLAND_GAP = 10
+// Extra breathing room between the chip and its group container: above the
+// pill island and below the tab bar.
+const GROUP_GAP = 10
 
 /**
  * Per-element arrow hint chip: while keyboard modality is armed and focus sits
  * on a member of an arrow-driven group (tab-bar buttons, mini pill buttons), a
- * small chip floats above that group with its arrow hint. The pill chip
- * anchors above-left to the pill island and stays put while arrows rove its
- * buttons; the tab-bar chip centers above the focused button. It hides on
+ * small chip floats next to that group with its arrow hint. The pill chip
+ * anchors above-left to the pill island and the tab-bar chip below-left to the
+ * tab-bar container, so both stay put while arrows rove their buttons and a
+ * top tab bar never clips the chip at the screen edge. It hides on
  * blur/pointer. Rendered at the app root so ancestor clipping never cuts it
  * and sized to its content (no fixed width). Sliders use the region chip.
  */
@@ -24,28 +26,11 @@ export const ArrowHintOverlay = () => {
   const target = useArrowHintTarget()
   if (Platform.OS !== 'web' || !isKeyboardFocus || target === null) return null
   const { group, rect } = target
-  const isPill = group === 'pill'
+  const top =
+    group === 'pill' ? rect.top - CHIP_OFFSET - GROUP_GAP : rect.top + rect.height + GROUP_GAP
 
   return (
-    <View
-      pointerEvents='none'
-      style={
-        isPill
-          ? [
-              styles.layer,
-              styles.pillLayer,
-              { left: rect.left, top: rect.top - CHIP_OFFSET - PILL_ISLAND_GAP },
-            ]
-          : [
-              styles.layer,
-              {
-                left: rect.left + rect.width / 2,
-                top: rect.top - CHIP_OFFSET,
-                transform: [{ translateX: '-50%' }],
-              },
-            ]
-      }
-    >
+    <View pointerEvents='none' style={[styles.layer, styles.leftLayer, { left: rect.left, top }]}>
       <KeyHintCapsule hints={ARROW_HINT_PRESETS[group]} />
     </View>
   )
@@ -57,7 +42,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     zIndex: 100,
   },
-  pillLayer: {
+  leftLayer: {
     alignItems: 'flex-start',
   },
 })

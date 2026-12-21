@@ -6,12 +6,15 @@ import { getSharedTestCtx, renderWithProviders } from '../../mocks'
 import { ArrowHintOverlay } from './ArrowHintOverlay'
 
 const ARROW_ATTRIBUTE = 'data-arrow-hint'
-const TABBAR_RECT = { height: 60, left: 100, top: 700, width: 80 }
+const TABBAR_RECT = { height: 60, left: 100, top: 8, width: 240 }
+const TABBAR_BUTTON_1_RECT = { height: 48, left: 120, top: 14, width: 80 }
+const TABBAR_BUTTON_2_RECT = { height: 48, left: 220, top: 14, width: 80 }
 const SLIDER_RECT = { height: 200, left: 200, top: 400, width: 160 }
 const ISLAND_RECT = { height: 56, left: 40, top: 800, width: 500 }
 const PILL_BUTTON_1_RECT = { height: 48, left: 60, top: 804, width: 48 }
 const PILL_BUTTON_2_RECT = { height: 48, left: 120, top: 804, width: 48 }
 const PILL_ACTION = 'по кнопкам'
+const TABBAR_ACTION = 'по вкладкам'
 
 interface Rect {
   height: number
@@ -71,13 +74,13 @@ describe('<ArrowHintOverlay>', () => {
     dom.restore()
   })
 
-  test('shows the right hint above a focused tab-bar or pill member, never for sliders', async () => {
+  test('shows the right hint for a focused tab-bar or pill member, never for sliders', async () => {
     await renderWithProviders(<ArrowHintOverlay />)
 
-    setActive(memberOf('tabbar', TABBAR_RECT))
+    setActive(memberOf('tabbar', TABBAR_BUTTON_1_RECT, TABBAR_RECT))
     await fire('focusin')
     expect(screen.getByText('←/→')).toBeTruthy()
-    expect(screen.getByText('по вкладкам')).toBeTruthy()
+    expect(screen.getByText(TABBAR_ACTION)).toBeTruthy()
 
     // Sliders belong to the region chip: no per-element overlay chip appears.
     setActive(memberOf('slider', SLIDER_RECT))
@@ -115,21 +118,36 @@ describe('<ArrowHintOverlay>', () => {
     expect(findChipLayerStyle(labelAfterRove)).toEqual(layerAfterFirst)
   })
 
-  test('keeps the tab-bar chip centered above the focused button without a fixed width', async () => {
+  test('anchors the tab-bar chip below-left of the tab bar container without a fixed width', async () => {
     await renderWithProviders(<ArrowHintOverlay />)
 
-    setActive(memberOf('tabbar', TABBAR_RECT))
+    setActive(memberOf('tabbar', TABBAR_BUTTON_1_RECT, TABBAR_RECT))
     await fire('focusin')
 
-    const layer = findChipLayerStyle(screen.getByText('по вкладкам'))
+    const layer = findChipLayerStyle(screen.getByText(TABBAR_ACTION))
     expect(layer).toMatchObject({
-      alignItems: 'center',
-      left: TABBAR_RECT.left + TABBAR_RECT.width / 2,
-      top: TABBAR_RECT.top - 36,
-      transform: [{ translateX: '-50%' }],
+      alignItems: 'flex-start',
+      left: TABBAR_RECT.left,
+      top: TABBAR_RECT.top + TABBAR_RECT.height + 10,
     })
     expect(layer?.width).toBeUndefined()
     expect(layer?.maxWidth).toBeUndefined()
+    expect(layer?.transform).toBeUndefined()
+  })
+
+  test('keeps the tab-bar chip static while arrows rove between tab-bar buttons', async () => {
+    await renderWithProviders(<ArrowHintOverlay />)
+
+    setActive(memberOf('tabbar', TABBAR_BUTTON_1_RECT, TABBAR_RECT))
+    await fire('focusin')
+    const label = screen.getByText(TABBAR_ACTION)
+    const layer = findChipLayerStyle(label)
+
+    setActive(memberOf('tabbar', TABBAR_BUTTON_2_RECT, TABBAR_RECT))
+    await fire('focusin')
+
+    expect(screen.getByText(TABBAR_ACTION)).toBe(label)
+    expect(findChipLayerStyle(label)).toEqual(layer)
   })
 
   test('hides on pointerdown and blur', async () => {

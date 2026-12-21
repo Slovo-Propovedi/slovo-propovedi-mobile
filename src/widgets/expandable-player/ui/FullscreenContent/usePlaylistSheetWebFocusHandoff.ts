@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Platform } from 'react-native'
-import { focusDomNode, focusFirstTabbableIn } from 'shared/lib/tab-cycle'
+import { focusDomNode, focusFirstListStopIn } from 'shared/lib/tab-cycle'
 
 // Mirrors the TV handoff timing so the final focus target lands a tick past
 // the list container's own 16 ms restore window.
@@ -12,10 +12,10 @@ interface FocusNodeRef {
 
 /**
  * Web focus handoff of the fullscreen playlist sheet. Once the sheet settles
- * after opening, focus lands on the first tabbable inside the sheet container
- * (the cover-row favorite button, the DOM-first chrome); when the sheet starts
- * closing, focus returns to the playlist toggle. Both moves are web-only and
- * no-op when the target node is absent (sheet failed to mount, toggle gone).
+ * after opening, focus lands on the queue list's roving row (the first one, or
+ * the remembered one), never on the cover-row favorite button; when the sheet
+ * starts closing, focus returns to the playlist toggle. Both moves are web-only
+ * and no-op when the target node is absent (sheet failed to mount, toggle gone).
  * @param params - Handoff state and the web-safe container/toggle refs.
  * @param params.isOpen - Whether the inline queue is open.
  * @param params.isSettled - Whether the cover-to-queue morph has settled.
@@ -59,7 +59,7 @@ export const usePlaylistSheetWebFocusHandoff = ({
       awaitingOpenFocusRef.current = false
       const container = sheetContainerRef.current
       if (container === null) return
-      focusFirstTabbableIn(container)
+      focusFirstListStopIn(container)
     }, FOCUS_HANDOFF_DELAY_MS)
 
     return () => clearTimeout(timer)

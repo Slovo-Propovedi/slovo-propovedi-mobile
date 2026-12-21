@@ -17,6 +17,7 @@ export const useListFocusNavigation = ({
   enableSheetChain = false,
   nodesRef,
   onFocusedIndexChange,
+  rememberEntry = false,
 }: {
   /** Flat element count: two roving stops (row + menu) per list row. */
   elementCount: number
@@ -28,6 +29,8 @@ export const useListFocusNavigation = ({
   nodesRef?: { current: Map<number, null | ViewInstance> }
   /** Scroll/focus integration point: receives the roved flat ordinal. */
   onFocusedIndexChange?: (elementIndex: number) => void
+  /** Web: leave the last focused stop as the entry Tab stop after exit. */
+  rememberEntry?: boolean
 }) => {
   // One model per mounted list: the element count is synced into the model
   // instead of recreating it, so a paged append never drops the entered state.
@@ -36,6 +39,7 @@ export const useListFocusNavigation = ({
   const setElementCount = useAction(model.setElementCount)
   const [isEntered] = useAtom(model.enteredAtom)
   const [focusedIndex] = useAtom(model.focusedIndexAtom)
+  const [lastFocused] = useAtom(model.lastFocusedAtom)
   const isKeyboardFocus = useIsKeyboardFocus()
   const enter = useAction(model.enter)
   const exit = useAction(model.exit)
@@ -92,11 +96,12 @@ export const useListFocusNavigation = ({
     })
   }
 
+  const entryElementIndex = rememberEntry ? (lastFocused ?? 0) : 0
+
   const getElementBindings = (elementIndex: number): ListFocusElementBindings => {
-    // Outside the list the first element is the single entry tab stop; inside
-    // it only the roved element is. Tab therefore lands directly on the first
-    // row and passes the whole list over in one press.
-    const isRoved = isEntered ? focusedIndex === elementIndex : elementIndex === 0
+    // Outside the list only the entry stop is roving (first or remembered);
+    // inside only the roved element is. Tab passes the list in one press.
+    const isRoved = isEntered ? focusedIndex === elementIndex : elementIndex === entryElementIndex
 
     return {
       focused: isEntered && focusedIndex === elementIndex,
