@@ -3,10 +3,6 @@ const TABBABLE_SELECTOR =
 
 const OVERLAY_SELECTOR = '[role="menu"], [role="dialog"], [role="alertdialog"], [role="listbox"]'
 
-// The tab bar ARIA group: its roving members (inactive tabs, the search pill)
-// share one native tab stop, so Tab from any member exits the group there.
-export const TABBAR_CYCLE_GROUP_SELECTOR = '[role="tablist"]'
-
 export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null
 
@@ -43,7 +39,7 @@ const hasHiddenAttribute = (node: Record<string, unknown>): boolean => {
 
 // Ancestor-aware hiding: an inactive tab screen is `inert`, a collapsed morph
 // row / hidden search pill is `aria-hidden`, and a hidden subtree is `hidden`.
-export const closestMatches = (node: unknown, selector: string): boolean => {
+const closestMatches = (node: unknown, selector: string): boolean => {
   if (!isRecord(node) || typeof node.closest !== 'function') return false
 
   return node.closest(selector) !== null
@@ -99,9 +95,6 @@ export const containsOrEquals = (node: unknown, target: unknown): boolean => {
 
   return node.contains(target) === true
 }
-
-export const findNodeIndex = (nodes: unknown[], target: unknown): number =>
-  nodes.findIndex(node => containsOrEquals(node, target))
 
 export const isInsideOverlay = (target: unknown): boolean => {
   if (!isRecord(target) || typeof target.closest !== 'function') return false

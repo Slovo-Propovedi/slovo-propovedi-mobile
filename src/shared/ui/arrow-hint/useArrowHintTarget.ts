@@ -2,16 +2,16 @@ import { useEffect, useState } from 'react'
 import { Platform } from 'react-native'
 import { type ArrowHintGroup, resolveArrowHintGroup } from '../../lib/arrow-group/arrowHint'
 
-export interface ArrowHintRect {
+export interface ArrowHintTarget {
+  group: ArrowHintGroup
+  rect: ArrowHintRect
+}
+
+interface ArrowHintRect {
   height: number
   left: number
   top: number
   width: number
-}
-
-export interface ArrowHintTarget {
-  group: ArrowHintGroup
-  rect: ArrowHintRect
 }
 
 const readNumber = (source: unknown, key: string): number => {
