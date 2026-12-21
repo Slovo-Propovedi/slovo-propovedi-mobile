@@ -1444,5 +1444,32 @@ describe('<CustomTabBar>', () => {
 
       expect(screen.queryByTestId(FOCUS_RING_TEST_ID)).toBeNull()
     })
+
+    test('rings on web on both forward and Shift+Tab entries after a route change', async () => {
+      const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+      try {
+        mockPathname = '/listen'
+        const ctx = createCtx()
+        isKeyboardFocusAtom(ctx, true)
+        const { getByText, rerender } = await renderWithProviders(
+          <CustomTabBar state={createMockState(0)} {...createBarProps()} />,
+          { ctx },
+        )
+
+        mockPathname = '/listen/playlist'
+        await act(async () => {
+          rerender(<CustomTabBar state={createMockState(0)} {...createBarProps()} />)
+        })
+
+        await fireEvent(getByText('Слушать'), 'focus')
+        expect(screen.getByTestId(FOCUS_RING_TEST_ID)).toBeTruthy()
+
+        await fireEvent(getByText('Слушать'), 'blur')
+        await fireEvent(getByText('Слушать'), 'focus')
+        expect(screen.getByTestId(FOCUS_RING_TEST_ID)).toBeTruthy()
+      } finally {
+        restorePlatform.restore()
+      }
+    })
   })
 })

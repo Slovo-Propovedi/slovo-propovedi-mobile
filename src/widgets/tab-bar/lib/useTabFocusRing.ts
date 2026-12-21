@@ -36,7 +36,11 @@ export const useTabFocusRing = (): TabFocusRingState => {
   }, [initialPathname])
 
   const onFocus = useCallback(() => {
-    if (!isBarFocusActivityStale(pathname)) setIsFocused(true)
+    // The route-activity heuristic exists for the Android focus engine, which
+    // re-homes a removed screen's focus onto a tab with no key press. On web
+    // focus only arrives from a real key press or pointer, so the first
+    // keyboard entry after navigation must ring like any other entry.
+    if (Platform.OS === 'web' || !isBarFocusActivityStale(pathname)) setIsFocused(true)
     markBarFocusActivity(pathname)
   }, [pathname])
   const onBlur = useCallback(() => setIsFocused(false), [])
