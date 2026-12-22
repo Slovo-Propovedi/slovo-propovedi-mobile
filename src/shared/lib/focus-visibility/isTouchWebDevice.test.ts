@@ -1,5 +1,7 @@
+import { act, renderHook } from '@testing-library/react-native'
 import { Platform } from 'react-native'
-import { isTouchWebDevice } from './isTouchWebDevice'
+import { type FakePointerMedia, installFakePointerMedia } from '../testing/pointerMedia.test-helper'
+import { isTouchWebDevice, useTouchWebDevice } from './isTouchWebDevice'
 
 const originalNavigator = globalThis.navigator
 const originalWindow = globalThis.window
@@ -91,5 +93,54 @@ describe('isTouchWebDevice', () => {
     Object.defineProperty(globalThis, 'window', { configurable: true, value: undefined })
 
     expect(isTouchWebDevice()).toBe(false)
+  })
+})
+
+describe('useTouchWebDevice', () => {
+  let restorePlatform: () => void
+  let media: FakePointerMedia
+
+  beforeEach(() => {
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'web').restore
+  })
+
+  afterEach(() => {
+    media?.restore()
+    restorePlatform()
+  })
+
+  test('re-renders on media changes in both directions without a reload', async () => {
+    media = installFakePointerMedia({ fine: true, hover: true })
+    const { result } = await renderHook(() => useTouchWebDevice())
+
+    expect(result.current).toBe(false)
+
+    await act(async () => {
+      media.set({ fine: false, hover: false })
+    })
+    expect(result.current).toBe(true)
+
+    await act(async () => {
+      media.set({ fine: true, hover: true })
+    })
+    expect(result.current).toBe(false)
+  })
+
+  test('notifies on a hover-only change and unsubscribes on unmount', async () => {
+    media = installFakePointerMedia({ fine: false, hover: false })
+    const { result, unmount } = await renderHook(() => useTouchWebDevice())
+
+    expect(result.current).toBe(true)
+    expect(media.listenerCount()).toBeGreaterThan(0)
+
+    await act(async () => {
+      media.set({ hover: true })
+    })
+    expect(result.current).toBe(false)
+
+    await act(async () => {
+      unmount()
+    })
+    expect(media.listenerCount()).toBe(0)
   })
 })

@@ -2,6 +2,7 @@ import { useAtom } from '@reatom/npm-react'
 import { onboardingTourDeckAtom } from '../model/derived'
 import { onboardingTargetRectsAtom } from '../model/targets'
 import { onboardingTourAtom } from '../model/tour'
+import { useOnboardingPlatform } from './platformSkip'
 import { resolveScenarioForPlatform } from './resolveScenarioPlatform'
 import { scenariosById } from './scenarioRegistry'
 import { deckCardStep, resolveDeckProgress, resolveHiddenDeckIndexes } from './tourDeck'
@@ -14,10 +15,13 @@ export const useTourDeckProgress = () => {
   const [tour] = useAtom(onboardingTourAtom)
   const [deck] = useAtom(onboardingTourDeckAtom)
   const [rects] = useAtom(onboardingTargetRectsAtom)
+  const platform = useOnboardingPlatform()
 
   const scenarioId = tour?.scenarioId
   const scenario =
-    scenarioId === undefined ? undefined : resolveScenarioForPlatform(scenariosById[scenarioId])
+    scenarioId === undefined
+      ? undefined
+      : resolveScenarioForPlatform(scenariosById[scenarioId], platform)
   const deckIndex = tour?.deckIndex
   const entry = deckIndex === undefined ? undefined : deck[deckIndex]
   const cardStep =

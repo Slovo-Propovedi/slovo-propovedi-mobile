@@ -5,7 +5,7 @@ import { useEffect, useRef } from 'react'
 import { setToursSeenVersion, TOURS_SEEN_VERSION_KEY, toursDisabledAtom } from 'shared/model'
 import { useIsWideLayout } from 'shared/ui/layout'
 import { onboardingTourAtom, startOnboardingTour } from '../model/tour'
-import { resolveOnboardingPlatform } from './platformSkip'
+import { useOnboardingPlatform } from './platformSkip'
 import { type AutoTourDecision, resolveAutoTour } from './resolveAutoTour'
 import { resolveWhatsNewContent } from './whatsNewGate'
 
@@ -18,9 +18,9 @@ export const useAutoTours = ({ delayMs = AUTO_TOUR_DELAY_MS }: { delayMs?: numbe
   const startTour = useAction(startOnboardingTour)
   const isWideLayout = useIsWideLayout()
   const pathname = usePathname()
-  const { fingerprint: whatsNewFingerprint, hasSteps: hasWhatsNewSteps } = resolveWhatsNewContent(
-    resolveOnboardingPlatform(),
-  )
+  const platform = useOnboardingPlatform()
+  const { fingerprint: whatsNewFingerprint, hasSteps: hasWhatsNewSteps } =
+    resolveWhatsNewContent(platform)
   const isDecidedRef = useRef(false)
   const pathnameRef = useRef(pathname)
 

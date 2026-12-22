@@ -2,7 +2,7 @@ import { useRef } from 'react'
 import { Platform, StyleSheet } from 'react-native'
 import Animated, { type SharedValue, useAnimatedStyle } from 'react-native-reanimated'
 import { useEscapeKey } from 'shared/lib/escape-key'
-import { isNonTouchPlatform } from 'shared/lib/tv'
+import { useNonTouchPlatform } from 'shared/lib/tv'
 import { SLIDER_REST_INSET } from 'shared/ui'
 import {
   getPillClipHeight,
@@ -74,7 +74,8 @@ export const PlaylistSearchItem = ({
   // layer (this one, while the pill is open) the event before the player's.
   useEscapeKey({ enabled: Platform.OS === 'web' && isVisible, onEscape: onCloseSearch })
 
-  const showOpenButton = isSearchAvailable && !isNonTouchPlatform()
+  const isNonTouch = useNonTouchPlatform()
+  const showOpenButton = isSearchAvailable && !isNonTouch
 
   const handleOpenSearch = () => {
     if (isVisible) return

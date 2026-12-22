@@ -3,7 +3,7 @@
 // D-pad focus engine (phones, tablets and TVs).
 export { type DpadFocusTarget } from './dpadFocusTarget'
 export { isDpadNavigationPlatform } from './isDpadNavigationPlatform'
-export { isNonTouchPlatform } from './isNonTouchPlatform'
+export { isNonTouchPlatform, useNonTouchPlatform } from './isNonTouchPlatform'
 export { isTVPlatform } from './isTVPlatform'
 export { requestNativeFocus } from './requestNativeFocus'
 export { useTVKeyEvents } from './useTVKeyEvents'

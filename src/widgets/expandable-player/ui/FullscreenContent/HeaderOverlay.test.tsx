@@ -1,7 +1,8 @@
 import { createCtx } from '@reatom/framework'
-import { fireEvent, screen } from '@testing-library/react-native'
+import { act, fireEvent, screen } from '@testing-library/react-native'
 import { type ReactNode } from 'react'
 import { Platform, StyleSheet } from 'react-native'
+import { installFakePointerMedia } from 'shared/lib/testing'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { toursDisabledAtom } from 'shared/model'
 import { COLORS, INDENTS, LightTheme, PLAYER_SIZES, RADIUSES, withAlpha } from 'shared/ui/theme'
@@ -252,6 +253,28 @@ describe('<HeaderOverlay> collapse chevron', () => {
         value: originalWindow,
         writable: true,
       })
+    }
+  })
+
+  test('flips the chevron-down live in both directions without a reload', async () => {
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'web').restore
+    const media = installFakePointerMedia({ fine: true, hover: true })
+    try {
+      await renderOverlay()
+
+      expect(screen.getByLabelText(COLLAPSE_LABEL)).toBeTruthy()
+
+      await act(async () => {
+        media.set({ fine: false, hover: false })
+      })
+      expect(screen.queryByLabelText(COLLAPSE_LABEL)).toBeNull()
+
+      await act(async () => {
+        media.set({ fine: true, hover: true })
+      })
+      expect(screen.getByLabelText(COLLAPSE_LABEL)).toBeTruthy()
+    } finally {
+      media.restore()
     }
   })
 

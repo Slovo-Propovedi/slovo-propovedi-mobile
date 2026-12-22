@@ -5,6 +5,7 @@ import { type ViewInstance } from 'react-native'
 import { onboardingActiveStepIndexAtom } from '../model/derived'
 import { onboardingScrollEpochAtom, registerOnboardingTargetRect } from '../model/targets'
 import { onboardingTourAtom } from '../model/tour'
+import { useOnboardingPlatform } from './platformSkip'
 import { resolveScenarioForPlatform } from './resolveScenarioPlatform'
 import { scenariosById } from './scenarioRegistry'
 
@@ -35,10 +36,12 @@ export const useTargetMeasure = ({ getNode, id }: TargetMeasureInput) => {
   const [activeStepIndex] = useAtom(onboardingActiveStepIndexAtom)
   const [scrollEpoch] = useAtom(onboardingScrollEpochAtom)
   const register = useAction(registerOnboardingTargetRect)
+  const platform = useOnboardingPlatform()
 
   const activeTargetId =
     tour !== null && activeStepIndex !== null
-      ? resolveScenarioForPlatform(scenariosById[tour.scenarioId]).steps[activeStepIndex]?.targetId
+      ? resolveScenarioForPlatform(scenariosById[tour.scenarioId], platform).steps[activeStepIndex]
+          ?.targetId
       : undefined
   const isActive = activeTargetId === id
   const isTourActive = tour !== null

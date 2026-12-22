@@ -1,6 +1,7 @@
 import { createCtx } from '@reatom/framework'
 import { act } from '@testing-library/react-native'
 import { Platform } from 'react-native'
+import { installFakePointerMedia } from 'shared/lib/testing'
 import { renderHookWithProviders } from 'shared/mocks'
 import { playlistSearchFieldFocusedAtom, playlistSearchQueryAtom } from '../model'
 import {
@@ -372,6 +373,32 @@ describe('useCollapsingHeader non-touch pinning', () => {
       expect(result.current.isSearchVisible).toBe(true)
       expect(result.current.revealHeight.value).toBe(SEARCH_PILL_HEIGHT)
     } finally {
+      restorePlatform.restore()
+    }
+  })
+
+  test('reveals and collapses the search field live in both directions', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    const media = installFakePointerMedia({ fine: true, hover: true })
+    try {
+      const { result } = await renderHeader()
+
+      expect(result.current.isSearchVisible).toBe(true)
+      expect(result.current.revealHeight.value).toBe(SEARCH_PILL_HEIGHT)
+
+      await act(async () => {
+        media.set({ fine: false, hover: false })
+      })
+      expect(result.current.isSearchVisible).toBe(false)
+      expect(result.current.revealHeight.value).toBe(0)
+
+      await act(async () => {
+        media.set({ fine: true, hover: true })
+      })
+      expect(result.current.isSearchVisible).toBe(true)
+      expect(result.current.revealHeight.value).toBe(SEARCH_PILL_HEIGHT)
+    } finally {
+      media.restore()
       restorePlatform.restore()
     }
   })

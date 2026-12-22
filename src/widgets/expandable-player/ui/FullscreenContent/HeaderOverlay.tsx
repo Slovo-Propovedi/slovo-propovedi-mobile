@@ -3,7 +3,7 @@ import { useAtom } from '@reatom/npm-react'
 import { View, type ViewStyle } from 'react-native'
 import Animated, { type AnimatedStyle } from 'react-native-reanimated'
 import { HelpHeaderButton, OnboardingTarget } from 'features/onboarding'
-import { type DpadFocusTarget, isNonTouchPlatform } from 'shared/lib/tv'
+import { type DpadFocusTarget, useNonTouchPlatform } from 'shared/lib/tv'
 import { toursDisabledAtom } from 'shared/model'
 import { IconButton } from 'shared/ui/icon-button'
 import { PlayerControlChip } from 'shared/ui/player-control-chip/PlayerControlChip'
@@ -42,13 +42,14 @@ export const HeaderOverlay = ({
   const insetsTop = headerControlTop(insets.top)
   const [toursDisabled] = useAtom(toursDisabledAtom)
   const { ref: collapseRef, ...collapseFocusProps } = collapseFocus ?? {}
+  const isNonTouch = useNonTouchPlatform()
 
   return (
     <Animated.View pointerEvents='box-none' style={[styles.headerGroup, style]}>
       <View style={[styles.grabberAnchor, { top: insets.top + GRABBER_TOP_OFFSET }]}>
         <View style={styles.grabber} />
       </View>
-      {isNonTouchPlatform() && (
+      {isNonTouch && (
         <View
           style={[
             styles.collapseButton,

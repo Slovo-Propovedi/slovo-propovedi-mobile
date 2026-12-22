@@ -6,6 +6,7 @@ import { type GestureType } from 'react-native-gesture-handler'
 import { onboardingTargetRectsAtom, onboardingTourAtom } from 'features/onboarding'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
+import { installFakePointerMedia } from 'shared/lib/testing'
 import { mockMeasureInWindow } from 'shared/mocks/measure'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { BlurTargetProvider, getGlassBorder, getGlassFill, GLASS } from 'shared/ui'
@@ -628,6 +629,32 @@ describe('<MiniPlayer>', () => {
         value: originalWindow,
         writable: true,
       })
+    }
+  })
+
+  test('flips the expand chevron and island focusability live in both directions', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    const media = installFakePointerMedia({ fine: true, hover: true })
+    try {
+      const { getByLabelText, getByRole, queryByLabelText } = await renderMiniPlayer()
+
+      expect(getByLabelText(EXPAND_PLAYER_LABEL)).toBeTruthy()
+      expect(getByRole('button', { name: TITLE_NAME_PATTERN }).props.tabIndex).toBe(-1)
+
+      await act(async () => {
+        media.set({ fine: false, hover: false })
+      })
+      expect(queryByLabelText(EXPAND_PLAYER_LABEL)).toBeNull()
+      expect(getByRole('button', { name: TITLE_NAME_PATTERN }).props.tabIndex).toBeUndefined()
+
+      await act(async () => {
+        media.set({ fine: true, hover: true })
+      })
+      expect(getByLabelText(EXPAND_PLAYER_LABEL)).toBeTruthy()
+      expect(getByRole('button', { name: TITLE_NAME_PATTERN }).props.tabIndex).toBe(-1)
+    } finally {
+      media.restore()
+      restorePlatform.restore()
     }
   })
 

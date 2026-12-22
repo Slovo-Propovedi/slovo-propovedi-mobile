@@ -7,4 +7,6 @@ export {
   findRowedElement,
   pressListFocusKey,
 } from './listFocusScreen.test-helper'
+export { installFakePointerMedia } from './pointerMedia.test-helper'
+export type { FakePointerMedia } from './pointerMedia.test-helper'
 export { pressGestureGrant, pressGestureRelease, pressGestureTerminate } from './pressGesture'

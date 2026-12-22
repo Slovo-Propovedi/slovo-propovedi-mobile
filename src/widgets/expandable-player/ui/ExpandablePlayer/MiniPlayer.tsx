@@ -5,7 +5,7 @@ import { useDomArrowGroup } from 'shared/lib/arrow-group'
 import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
 import { focusPreviousRegionEntry } from 'shared/lib/list-navigation'
 import { focusPreviousCycleStopFromPill } from 'shared/lib/tab-cycle'
-import { isNonTouchPlatform } from 'shared/lib/tv'
+import { useNonTouchPlatform } from 'shared/lib/tv'
 import { GlassIsland, usePageBlurTarget } from 'shared/ui'
 import { useIsWideLayout, useLayoutBaseWidth, WIDE_MINI_PLAYER_MAX_WIDTH } from 'shared/ui/layout'
 import { useMiniPillDpadGate } from '../../lib/useMiniPillDpadGate'
@@ -50,7 +50,7 @@ export const MiniPlayer = forwardRef<ViewInstance, MiniPlayerProps>(
     // Non-touch platforms have no touch entry: focus lives on the pill's
     // buttons (the island is not a keyboard/Tab stop or a D-pad target), while
     // a mouse click on the island body still expands the player.
-    const isNonTouch = isNonTouchPlatform()
+    const isNonTouch = useNonTouchPlatform()
     const focusGate = useMiniPillDpadGate({
       elementCount: getMiniPillElementCount({
         isNonTouch,

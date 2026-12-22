@@ -1,5 +1,5 @@
 import { Platform } from 'react-native'
-import { isNonTouchPlatform, isTVPlatform } from 'shared/lib/tv'
+import { isNonTouchPlatform, isTVPlatform, useNonTouchPlatform } from 'shared/lib/tv'
 
 /** Platform facts a scenario/step `skipIf` predicate may reason about. */
 export interface OnboardingPlatform {
@@ -20,6 +20,21 @@ export const resolveOnboardingPlatform = (): OnboardingPlatform => ({
   isTv: isTVPlatform(),
   isWeb: Platform.OS === 'web',
 })
+
+/**
+ * Reactive variant of `resolveOnboardingPlatform` for components and hooks:
+ * re-renders when the browser's primary input media queries change.
+ * @returns Whether the current platform is non-touch, TV and web.
+ */
+export const useOnboardingPlatform = (): OnboardingPlatform => {
+  const isNonTouch = useNonTouchPlatform()
+
+  return {
+    isNonTouch,
+    isTv: isTVPlatform(),
+    isWeb: Platform.OS === 'web',
+  }
+}
 
 /**
  * Evaluates a scenario/step `skipIf` predicate.

@@ -1,7 +1,7 @@
 import { act } from '@testing-library/react-native'
 import { Platform, StyleSheet, TextInput } from 'react-native'
 import { type SharedValue } from 'react-native-reanimated'
-import { createKeyDownEvent, installFakeDom } from 'shared/lib/testing'
+import { createKeyDownEvent, installFakeDom, installFakePointerMedia } from 'shared/lib/testing'
 import { renderWithProviders } from 'shared/mocks'
 import { SLIDER_REST_INSET } from 'shared/ui'
 import { INDENTS } from 'shared/ui/theme'
@@ -357,6 +357,28 @@ describe('<PlaylistSearchItem> non-touch search field', () => {
         value: originalWindow,
         writable: true,
       })
+    }
+  })
+
+  test('flips the open-search button live in both directions without a reload', async () => {
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'web').restore
+    const media = installFakePointerMedia({ fine: true, hover: true })
+    try {
+      const { getByLabelText, queryByLabelText } = await renderItem({ isVisible: false })
+
+      expect(queryByLabelText(OPEN_SEARCH_LABEL)).toBeNull()
+
+      await act(async () => {
+        media.set({ fine: false, hover: false })
+      })
+      expect(getByLabelText(OPEN_SEARCH_LABEL)).toBeTruthy()
+
+      await act(async () => {
+        media.set({ fine: true, hover: true })
+      })
+      expect(queryByLabelText(OPEN_SEARCH_LABEL)).toBeNull()
+    } finally {
+      media.restore()
     }
   })
 

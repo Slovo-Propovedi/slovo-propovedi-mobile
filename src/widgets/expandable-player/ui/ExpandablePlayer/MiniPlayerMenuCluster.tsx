@@ -7,7 +7,7 @@ import { isSyntheticPlaylist, openPlayerSheetAction } from 'entities/player'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
-import { isNonTouchPlatform } from 'shared/lib/tv'
+import { useNonTouchPlatform } from 'shared/lib/tv'
 import { showInfo } from 'shared/model/info-dialog'
 import { IconButton } from 'shared/ui/icon-button'
 import { PressableButton } from 'shared/ui/pressable-button'
@@ -54,7 +54,7 @@ export const MiniPlayerMenuCluster = ({
   const { ref: expandRef, ...expandFocusProps } =
     useMiniPillFocusTarget(MINI_PILL_FOCUS_SLOTS.expand) ?? {}
   const mergedPlaylistRef = useMergedRef(restrictedCursorRef, playlistRef ?? restrictedCursorRef)
-  const showExpand = isNonTouchPlatform()
+  const showExpand = useNonTouchPlatform()
 
   const handleOpenPlaylist = () => {
     void openPlayerSheet()

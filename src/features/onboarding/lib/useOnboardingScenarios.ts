@@ -1,6 +1,6 @@
 import { useFeatureFlag } from 'entities/feature-flags'
 import { useIsWideLayout } from 'shared/ui/layout'
-import { resolveOnboardingPlatform } from './platformSkip'
+import { useOnboardingPlatform } from './platformSkip'
 import { resolveScenarioSteps } from './resolveScenarioPlatform'
 import { scenarios } from './scenarioRegistry'
 import { resolveScenarioScope, type ScenarioScope } from './scenarios'
@@ -8,7 +8,7 @@ import { resolveScenarioScope, type ScenarioScope } from './scenarios'
 export const useOnboardingScenarios = (scope: ScenarioScope = 'default') => {
   const hasReadAccess = useFeatureFlag('read')
   const isWideLayout = useIsWideLayout()
-  const platform = resolveOnboardingPlatform()
+  const platform = useOnboardingPlatform()
 
   return scenarios.filter(scenario => {
     // A scenario whose steps are all filtered out on this platform is not

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { useWindowDimensions } from 'react-native'
 import { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated'
 import { useIsBarCollapseSuspended } from 'features/sermon-search/@x/suspension'
-import { isNonTouchPlatform } from 'shared/lib/tv'
+import { useNonTouchPlatform } from 'shared/lib/tv'
 import { setBarCollapsed, useOrientationInsets } from 'shared/ui/layout'
 import {
   playlistSearchFieldFocusedAtom,
@@ -45,8 +45,9 @@ export const useCollapsingHeader = (
   const isSearchFieldFocused = useBooleanMirror(isFieldFocused)
   // Non-touch platforms keep the field permanently visible in its slot; the
   // reveal state machine still runs for focus/cycle wiring and touch devices.
-  const isPillPinned = isNonTouchPlatform() && !isListEmpty
-  const [isSearchVisibleState, setIsSearchVisibleState] = useState(isPillPinned)
+  const isPillPinned = useNonTouchPlatform() && !isListEmpty
+  // Only touch reveals set the visible flag; the pinned field derives visible from isPillPinned.
+  const [isSearchVisibleState, setIsSearchVisibleState] = useState(false)
   const isRevealedSv = useSharedValue(isPillPinned)
   const revealHeight = useSharedValue(isPillPinned ? SEARCH_PILL_HEIGHT : 0)
   const isPullGestureActiveSv = useSharedValue(false)
@@ -54,12 +55,12 @@ export const useCollapsingHeader = (
   const touchStartYSv = useSharedValue(0)
 
   const headerImageHeight = useFrozenCoverHeight(windowWidth, windowHeight, top, bottom)
+  // Re-pins/collapses live on media or list changes in both directions.
   useEffect(() => {
-    if (!isPillPinned || isRevealedSv.value) return
-
-    isRevealedSv.value = true
-    revealHeight.value = SEARCH_PILL_HEIGHT
-  }, [isPillPinned, isRevealedSv, revealHeight])
+    isRevealedSv.value = isPillPinned
+    revealHeight.value = isPillPinned ? SEARCH_PILL_HEIGHT : 0
+    if (!isPillPinned) contentPull.value = 0
+  }, [contentPull, isPillPinned, isRevealedSv, revealHeight])
 
   const isListEmptySv = useCollapsePillOnEmpty({
     contentPull,

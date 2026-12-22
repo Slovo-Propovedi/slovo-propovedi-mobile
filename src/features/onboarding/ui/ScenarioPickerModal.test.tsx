@@ -30,7 +30,11 @@ jest.mock('shared/ui/layout', () => ({ useIsWideLayout: () => mockIsWideLayout()
 jest.mock('shared/lib/tv', () => {
   const actual = jest.requireActual('shared/lib/tv')
 
-  return { ...actual, isNonTouchPlatform: () => mockIsNonTouch || actual.isNonTouchPlatform() }
+  return {
+    ...actual,
+    isNonTouchPlatform: () => mockIsNonTouch || actual.isNonTouchPlatform(),
+    useNonTouchPlatform: () => mockIsNonTouch,
+  }
 })
 
 jest.mock('entities/feature-flags', () => ({

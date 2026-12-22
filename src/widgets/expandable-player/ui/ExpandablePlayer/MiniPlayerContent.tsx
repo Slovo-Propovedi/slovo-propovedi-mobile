@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { OnboardingTarget } from 'features/onboarding'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
-import { isNonTouchPlatform } from 'shared/lib/tv'
+import { useNonTouchPlatform } from 'shared/lib/tv'
 import { IconButton } from 'shared/ui/icon-button'
 import { type ThemeColors } from 'shared/ui/theme'
 import { MiniDownloadProgress } from './MiniDownloadProgress'
@@ -50,6 +50,7 @@ export const MiniPlayerContent = ({
 }) => {
   const expandFocus = useMiniPillFocusTarget(MINI_PILL_FOCUS_SLOTS.compactExpand)
   const { ref: expandRef, ...expandFocusProps } = expandFocus ?? {}
+  const isNonTouch = useNonTouchPlatform()
 
   return (
     <>
@@ -70,7 +71,7 @@ export const MiniPlayerContent = ({
             showSpinner={showSpinner}
             currentTheme={currentTheme}
           />
-          {isNonTouchPlatform() && onExpand !== undefined && (
+          {isNonTouch && onExpand !== undefined && (
             <OnboardingTarget id='player.mini-expand'>
               <IconButton
                 ref={expandRef}

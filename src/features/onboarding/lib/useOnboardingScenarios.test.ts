@@ -14,7 +14,11 @@ jest.mock('shared/ui/layout', () => ({ useIsWideLayout: () => mockIsWideLayout()
 jest.mock('shared/lib/tv', () => {
   const actual = jest.requireActual('shared/lib/tv')
 
-  return { ...actual, isNonTouchPlatform: () => mockIsNonTouch }
+  return {
+    ...actual,
+    isNonTouchPlatform: () => mockIsNonTouch,
+    useNonTouchPlatform: () => mockIsNonTouch,
+  }
 })
 
 const scenarioIds = (scenarios: Array<{ id: string }>) => scenarios.map(scenario => scenario.id)

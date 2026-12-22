@@ -7,6 +7,7 @@ import { UNAVAILABLE_TAB_MESSAGE, UNAVAILABLE_TAB_TITLE } from 'widgets/tab-bar/
 import { isPlayerExpandedAtom, PlayerControlsSize } from 'entities/player'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
+import { installFakePointerMedia } from 'shared/lib/testing'
 import { mockMeasureInWindow } from 'shared/mocks/measure'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { showInfo } from 'shared/model/info-dialog'
@@ -715,6 +716,28 @@ describe('<MiniPlayerWideRow>', () => {
           value: originalWindow,
           writable: true,
         })
+      }
+    })
+
+    test('flips the chevron-up live when the primary pointer switches both ways', async () => {
+      restorePlatform = jest.replaceProperty(Platform, 'OS', 'web').restore
+      const media = installFakePointerMedia({ fine: true, hover: true })
+      try {
+        const { getByLabelText, queryByLabelText } = await renderRow()
+
+        expect(getByLabelText(EXPAND_PLAYER_LABEL)).toBeTruthy()
+
+        await act(async () => {
+          media.set({ fine: false, hover: false })
+        })
+        expect(queryByLabelText(EXPAND_PLAYER_LABEL)).toBeNull()
+
+        await act(async () => {
+          media.set({ fine: true, hover: true })
+        })
+        expect(getByLabelText(EXPAND_PLAYER_LABEL)).toBeTruthy()
+      } finally {
+        media.restore()
       }
     })
 
