@@ -1,5 +1,3 @@
-TV:ring/trap/hint;menu/tab/pill/hdr;hero;srch:field→tabs→list→pill OKin/Bkout,nofav;trim/ring;plr/sht/mod/q/ctrl:Back/close;slider;rowsfit;hdr;info;menu↓list;↑ent→last;mem;MENU↑menu;form X↓↑→host→field;handoff17ms;tour:sync;Далее→Готово;ssaver=splash;no start flash;sett→pick
-Web/TV:foc crash;kbd/DP ring;OTA:bg;prim w/b;OK1click;tour:foc/Dn/Bk;pick
-Web kbd:Tab/arrow/menu/ring;TV slider OK
+Web and Android TV navigation was greatly improved: unified keyboard/D-pad focus with visible rings on every control, roving and wrapping arrow keys, lists with exit hints, and dialogs, forms and the player that focus predictably. On TV the system screensaver now shows the app splash and startup no longer flashes. OTA updates download in the background and on return to the foreground.
 
 Full changelog: https://git.lightnode.ru/Slovo_Propovedi/slovo-propovedi-mobile/src/branch/main/CHANGELOG.md
