@@ -1,6 +1,9 @@
 import { StyleSheet, View } from 'react-native'
+import { isBrandColor } from '../../brand'
 import { useIsKeyboardFocus } from '../../lib/focus-visibility/useIsKeyboardFocus'
 import { useTheme } from '../theme/ThemeContext/useTheme'
+import { COLORS } from '../theme/colors'
+import { useFocusRingSurface } from './focusRingSurface'
 
 const FOCUS_RING_WIDTH = 2
 
@@ -43,13 +46,19 @@ export const FocusRing = ({
   variant?: FocusRingVariant
 }) => {
   const { currentTheme } = useTheme()
+  const surface = useFocusRingSurface()
   const isKeyboardFocus = useIsKeyboardFocus()
   if (!isKeyboardFocus) return null
   const boundsStyle =
     frame === undefined
       ? styles.fill
       : { height: frame.height, left: frame.left, top: frame.top, width: frame.width }
-  const borderColor = variant === 'contrast' ? currentTheme.text : currentTheme.primary
+  const borderColor =
+    variant === 'contrast'
+      ? currentTheme.text
+      : surface !== undefined && isBrandColor(surface)
+        ? COLORS.white
+        : currentTheme.primary
 
   return (
     <View

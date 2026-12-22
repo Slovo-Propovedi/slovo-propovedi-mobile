@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native'
 import { useMenuArrowFocus } from '../../lib/arrow-group'
+import { FocusRingSurfaceProvider } from '../focus-ring/focusRingSurface'
 import { useEscapeKey } from '../../lib/escape-key/useEscapeKey'
 import { hapticLight } from '../../lib/haptics'
 import { type AnchoredDropdownProps } from './AnchoredDropdown.types'
@@ -111,11 +112,13 @@ export const AnchoredDropdown = ({
             },
           ]}
         >
-          {isTV ? (
-            <MenuFocusTrap hasTVPreferredFocus={isFocusReady}>{children}</MenuFocusTrap>
-          ) : (
-            children
-          )}
+          <FocusRingSurfaceProvider>
+            {isTV ? (
+              <MenuFocusTrap hasTVPreferredFocus={isFocusReady}>{children}</MenuFocusTrap>
+            ) : (
+              children
+            )}
+          </FocusRingSurfaceProvider>
         </View>
       </Pressable>
     </Modal>

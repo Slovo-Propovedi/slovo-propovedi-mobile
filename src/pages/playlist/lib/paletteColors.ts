@@ -3,7 +3,6 @@ import { BRAND_COLOR } from 'shared/brand'
 import { withAlpha } from 'shared/ui/theme'
 
 const DARK_TEXT = '#1a1a1a'
-const BRAND_CHANNEL_TOLERANCE = 24
 // White is the default on an artwork color; dark text is the exception for
 // clearly light or pastel backgrounds. At 0.7 #d9d9d9 (L≈0.694) still gets white
 // while #dcdcdc (L≈0.716) flips to dark, so pink, orange, teal and brown
@@ -81,26 +80,4 @@ export const derivePaletteColors = (background: string): ArtworkPaletteColors =>
     text,
     textMuted: withTextAlpha(MUTED_ALPHA),
   }
-}
-
-/**
- * Whether the resolved background is the brand orange. Playlists without a cover,
- * and covers whose color has not been computed by the server yet, share this
- * background; the play pill flips its contrast against it.
- *
- * Exact hex first, then a small per-channel tolerance so a server color close to
- * the brand orange still counts as our orange (both are quantized 8-bit hex).
- * @param color - Resolved background color.
- */
-export const isBrandColor = (color: string): boolean => {
-  if (color.toLowerCase() === BRAND_COLOR.toLowerCase()) return true
-
-  const channels = parseHexChannels(color)
-  const brandChannels = parseHexChannels(BRAND_COLOR)
-
-  if (!channels || !brandChannels) return false
-
-  return channels.every(
-    (channel, index) => Math.abs(channel - brandChannels[index]) <= BRAND_CHANNEL_TOLERANCE,
-  )
 }

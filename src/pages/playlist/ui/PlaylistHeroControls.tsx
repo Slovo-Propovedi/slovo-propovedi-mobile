@@ -1,6 +1,6 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { type FocusEvent, useWindowDimensions, View } from 'react-native'
-import { BRAND_COLOR } from 'shared/brand'
+import { BRAND_COLOR, isBrandColor } from 'shared/brand'
 import {
   useFocusTarget,
   useFocusTargetRegistration,
@@ -9,7 +9,6 @@ import {
 import { useListFocusTargetId } from 'shared/ui'
 import { resolveViewportSize, useNativeWindowFrame } from 'shared/ui/layout'
 import { type ThemeColors, useTheme } from 'shared/ui/theme'
-import { isBrandColor } from '../lib/paletteColors'
 import { type TrackToCache } from '../lib/PlaylistOfflineService'
 import { type ArtworkPaletteResult } from '../lib/useArtworkPalette'
 import { type PlaylistCacheStatus } from '../lib/usePlaylistCacheStatus'

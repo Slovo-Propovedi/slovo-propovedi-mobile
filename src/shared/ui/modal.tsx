@@ -3,6 +3,7 @@ import { Platform, Pressable, Modal as RNModal, StyleSheet, View } from 'react-n
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useEscapeKey } from '../lib/escape-key/useEscapeKey'
 import { hapticLight } from '../lib/haptics'
+import { FocusRingSurfaceProvider } from './focus-ring/focusRingSurface'
 import { APP_MAX_CONTENT_WIDTH } from './layout/appMaxWidth'
 import { useTheme } from './theme/ThemeContext/useTheme'
 import { INDENTS } from './theme/themed'
@@ -82,7 +83,9 @@ export const Modal = ({
           onPressIn={onBackdropPress ? hapticLight : undefined}
         />
         <View style={[styles.contentContainer, { backgroundColor: currentTheme.surface }]}>
-          <TvModalFocusScope>{children}</TvModalFocusScope>
+          <FocusRingSurfaceProvider>
+            <TvModalFocusScope>{children}</TvModalFocusScope>
+          </FocusRingSurfaceProvider>
         </View>
       </View>
       {/* A native modal window paints above the app root, so the root-level

@@ -1,4 +1,5 @@
-import { derivePaletteColors, isBrandColor } from './paletteColors'
+import { isBrandColor } from 'shared/brand'
+import { derivePaletteColors } from './paletteColors'
 
 describe('isBrandColor', () => {
   test('matches the brand orange case-insensitively', () => {

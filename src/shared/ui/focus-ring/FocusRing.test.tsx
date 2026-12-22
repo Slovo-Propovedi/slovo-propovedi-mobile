@@ -4,7 +4,9 @@ import { isKeyboardFocusAtom } from '../../lib/focus-visibility/isKeyboardFocus'
 import { getSharedTestCtx, renderWithProviders } from '../../mocks/renderWithProviders'
 import { DarkTheme, LightTheme } from '../theme/constants'
 import { themeModeAtom } from '../theme/model'
+import { BRAND_COLOR } from '../../brand'
 import { FOCUS_RING_TEST_ID, FocusRing } from './FocusRing'
+import { FocusRingSurfaceProvider } from './focusRingSurface'
 
 const getRingStyle = (testID = FOCUS_RING_TEST_ID) =>
   StyleSheet.flatten(screen.getByTestId(testID).props.style)
@@ -86,6 +88,32 @@ describe('<FocusRing>', () => {
     })
 
     expect(getRingStyle().borderColor).toBe(LightTheme.primary)
+  })
+
+  test('draws a white ring on the branded orange surface in both themes', async () => {
+    const { ctx } = await renderWithProviders(
+      <FocusRingSurfaceProvider backgroundColor={BRAND_COLOR}>
+        <FocusRing radius={8} />
+      </FocusRingSurfaceProvider>,
+    )
+
+    expect(getRingStyle().borderColor).toBe('#fff')
+
+    await act(async () => {
+      themeModeAtom(ctx, 'light')
+    })
+
+    expect(getRingStyle().borderColor).toBe('#fff')
+  })
+
+  test('keeps the accent ring on a regular dark surface', async () => {
+    await renderWithProviders(
+      <FocusRingSurfaceProvider backgroundColor='#123456'>
+        <FocusRing radius={8} />
+      </FocusRingSurfaceProvider>,
+    )
+
+    expect(getRingStyle().borderColor).toBe(DarkTheme.primary)
   })
 
   test('keeps the ring geometry while using the contrast color', async () => {

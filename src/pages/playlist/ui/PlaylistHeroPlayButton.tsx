@@ -1,6 +1,7 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { type FocusEvent } from 'react-native'
 import { OnboardingTarget } from 'features/onboarding'
+import { FocusRingSurfaceProvider } from 'shared/ui'
 import { TouchableButton } from 'shared/ui/touchable-button'
 import { heroControlsStyles as styles } from './PlaylistHeroControls.styles'
 
@@ -39,7 +40,8 @@ export const PlaylistHeroPlayButton = ({
   width: number
 }) => (
   <OnboardingTarget id='playlist.playback'>
-    <TouchableButton
+    <FocusRingSurfaceProvider backgroundColor={backgroundColor}>
+      <TouchableButton
       onPress={onPress}
       onFocus={onFocus}
       disabled={isDisabled}
@@ -48,7 +50,8 @@ export const PlaylistHeroPlayButton = ({
       accessibilityLabel={PLAY_LABEL}
       style={[styles.playPill, { backgroundColor, width }, isDisabled && styles.playPillDisabled]}
     >
-      <MaterialCommunityIcons name='play' color={iconColor} size={PLAY_ICON_SIZE} />
-    </TouchableButton>
+        <MaterialCommunityIcons name='play' color={iconColor} size={PLAY_ICON_SIZE} />
+      </TouchableButton>
+    </FocusRingSurfaceProvider>
   </OnboardingTarget>
 )

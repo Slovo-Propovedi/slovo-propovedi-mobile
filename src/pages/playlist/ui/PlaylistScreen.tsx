@@ -2,7 +2,7 @@ import { usePathname } from 'expo-router'
 import { useMemo } from 'react'
 import { useHistoryProgressMap, useHistorySermonIds } from 'entities/listening-history'
 import { useScreenTransitionTracking } from 'shared/routing'
-import { BlurBackdrop } from 'shared/ui'
+import { BlurBackdrop, FocusRingSurfaceProvider } from 'shared/ui'
 import { useTheme } from 'shared/ui/theme'
 import { EMPTY_PLAYLIST } from '../lib/emptyPlaylist'
 import {
@@ -91,7 +91,8 @@ export const PlaylistScreen = () => {
 
   return (
     <BlurBackdrop routeKey={pathname}>
-      {isStatusOnly ? (
+      <FocusRingSurfaceProvider backgroundColor={isStatusOnly ? undefined : palette.bottomColor}>
+        {isStatusOnly ? (
         <PlaylistStatusView
           styles={styles}
           theme={currentTheme}
@@ -123,8 +124,9 @@ export const PlaylistScreen = () => {
           isPlayAllDisabled={playAllTarget === null}
           onPressPlayAll={() => void handlePressPlayAll(playAllTarget ?? undefined)}
         />
-      )}
-      {floatingHeader}
+        )}
+        {floatingHeader}
+      </FocusRingSurfaceProvider>
     </BlurBackdrop>
   )
 }
