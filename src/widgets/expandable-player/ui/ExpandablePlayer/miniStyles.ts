@@ -87,6 +87,13 @@ export const createMiniStyles = (_theme: ThemeColors, isWideLayout = false) => {
       height: artworkSize,
       width: artworkSize,
     },
+    miniExpandButton: {
+      height: MINI_PLAY_BOX_SIZE,
+      marginLeft: INDENTS.lowest,
+      minHeight: MINI_PLAY_BOX_SIZE,
+      minWidth: MINI_PLAY_BOX_SIZE,
+      width: MINI_PLAY_BOX_SIZE,
+    },
     miniPlayButton: {
       height: MINI_PLAY_BOX_SIZE,
       minHeight: MINI_PLAY_BOX_SIZE,

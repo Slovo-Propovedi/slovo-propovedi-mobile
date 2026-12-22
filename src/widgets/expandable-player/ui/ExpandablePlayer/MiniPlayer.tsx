@@ -109,6 +109,7 @@ export const MiniPlayer = forwardRef<ViewInstance, MiniPlayerProps>(
               <MiniPlayerContent
                 audio={audio}
                 playing={playing}
+                onExpand={onPress}
                 playlist={playlist}
                 miniStyles={miniStyles}
                 onPlayPause={onPlayPause}

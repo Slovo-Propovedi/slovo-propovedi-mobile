@@ -78,6 +78,7 @@ jest.mock('@expo/vector-icons', () => {
   const { Text } = jest.requireActual('react-native')
   return {
     Entypo: (props: { name: string }) => <Text>{props.name}</Text>,
+    Ionicons: (props: { name: string }) => <Text>{props.name}</Text>,
   }
 })
 
@@ -533,5 +534,24 @@ describe('<MiniPlayer>', () => {
 
     expect(queryByText(WIDE_ROW_TEXT)).toBeNull()
     expect(getByRole('button', { name: PLAY_LABEL })).toBeTruthy()
+  })
+
+  test('shows the expand chevron in the compact pill on desktop web', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      const { getByLabelText } = await renderMiniPlayer()
+
+      fireEvent.press(getByLabelText('Развернуть плеер'))
+
+      expect(mockOnPress).toHaveBeenCalledTimes(1)
+    } finally {
+      restorePlatform.restore()
+    }
+  })
+
+  test('hides the compact expand chevron on touch platforms', async () => {
+    const { queryByLabelText } = await renderMiniPlayer()
+
+    expect(queryByLabelText('Развернуть плеер')).toBeNull()
   })
 })

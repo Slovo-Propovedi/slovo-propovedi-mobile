@@ -1,11 +1,14 @@
+import { Ionicons } from '@expo/vector-icons'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
+import { isNonTouchPlatform } from 'shared/lib/tv'
+import { IconButton } from 'shared/ui/icon-button'
 import { type ThemeColors } from 'shared/ui/theme'
 import { MiniDownloadProgress } from './MiniDownloadProgress'
 import { MiniPlayerTrackInfo } from './MiniPlayerTrackInfo'
 import { MiniPlayerTransport } from './MiniPlayerTransport'
 import { MiniPlayerWideRow } from './MiniPlayerWideRow'
-import { type createMiniStyles } from './miniStyles'
+import { type createMiniStyles, MINI_PLAY_HIT_SLOP } from './miniStyles'
 
 /**
  * Inner content of the mini pill: the wide toolbar or the compact row, with
@@ -16,6 +19,7 @@ import { type createMiniStyles } from './miniStyles'
  * @param root0.currentTheme - Active theme colors.
  * @param root0.isWideLayout - Whether the wide toolbar layout is active.
  * @param root0.miniStyles - Pill styles built for the active theme.
+ * @param root0.onExpand - Compact-pill expand handler (non-touch platforms).
  * @param root0.onPlayPause - Play/pause toggle handler.
  * @param root0.playing - Whether playback is active.
  * @param root0.playlist - Current playlist, if any.
@@ -26,6 +30,7 @@ export const MiniPlayerContent = ({
   currentTheme,
   isWideLayout,
   miniStyles,
+  onExpand,
   onPlayPause,
   playing,
   playlist,
@@ -35,6 +40,7 @@ export const MiniPlayerContent = ({
   currentTheme: ThemeColors
   isWideLayout: boolean
   miniStyles: ReturnType<typeof createMiniStyles>
+  onExpand?: () => void
   onPlayPause: () => Promise<void>
   playing: boolean
   playlist: null | PlaylistData
@@ -58,6 +64,15 @@ export const MiniPlayerContent = ({
           showSpinner={showSpinner}
           currentTheme={currentTheme}
         />
+        {isNonTouchPlatform() && onExpand !== undefined && (
+          <IconButton
+            onPress={onExpand}
+            hitSlop={MINI_PLAY_HIT_SLOP}
+            style={miniStyles.miniExpandButton}
+            accessibilityLabel='Развернуть плеер'
+            Icon={<Ionicons size={20} name='chevron-up' style={{ color: currentTheme.text }} />}
+          />
+        )}
       </>
     )}
     <MiniDownloadProgress miniStyles={miniStyles} audioUrl={audio.audioUrl} />

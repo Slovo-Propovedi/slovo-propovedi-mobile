@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - On non-touch platforms (desktop web and Android TV), the playlist search field with its mic and clear controls is permanently visible in its slot instead of a collapsed pill, and TV starts its focus on the field itself; touch devices keep the pull-to-reveal collapsed pill
-- On non-touch platforms (desktop web and Android TV), the mini player now has a chevron-up «Развернуть плеер» button right of the queue burger and the fullscreen player has a top-left chevron-down «Свернуть плеер» button; both join the keyboard/D-pad focus cycles and the fullscreen chevron collapses through the same layer cascade as Escape and hardware Back
+- On non-touch platforms (desktop web and Android TV), the mini player now has a chevron-up «Развернуть плеер» button right of the queue burger (and right of play/pause in the compact non-touch web pill) and the fullscreen player has a top-left chevron-down «Свернуть плеер» button; both join the keyboard/D-pad focus cycles and the fullscreen chevron collapses through the same layer cascade as Escape and hardware Back
 - On Android TV, the «Слушать» screen now has an «Обновить» button in the top-right actions that runs the same reload as pull-to-refresh; pressing Down from it lands on the sections list
 - On web, roving lists and the Listen sliders expose ARIA list semantics: the container is a list and each row is a listitem while the row's link/button role and text-derived name stay intact, so screen readers announce the list and item positions; TV accessibility is unchanged
 
