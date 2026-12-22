@@ -10,7 +10,7 @@ const ENTRY_MARKER_SELECTOR = `[${DOM_ARROW_GROUP_ENTRY_ATTRIBUTE}="true"]`
  * @param container - Group container element.
  * @returns The marked member, or null when the container has none.
  */
-export const findMarkedEntryMember = (container: unknown): null | unknown =>
+const findMarkedEntryMember = (container: unknown): null | unknown =>
   readQuery(container, ENTRY_MARKER_SELECTOR).find(isRenderedElement) ?? null
 
 // Reverse Tab enters a roving group through its remembered button instead of
