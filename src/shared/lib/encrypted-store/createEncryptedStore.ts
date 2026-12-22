@@ -51,7 +51,7 @@ export const createEncryptedStore = (databaseName: string) => {
   const readFromStore = (storeName: string, key: string) =>
     withStore(storeName, 'readonly', store => requestResult<unknown>(store.get(key)))
 
-  const getOrCreateCryptoKey = async (): Promise<CryptoKey> => {
+  const loadOrCreateCryptoKey = async (): Promise<CryptoKey> => {
     const stored = await readFromStore(KEY_STORE, CRYPTO_KEY_ID)
     if (isCryptoKey(stored)) return stored
 
@@ -59,6 +59,20 @@ export const createEncryptedStore = (databaseName: string) => {
     await withStore(KEY_STORE, 'readwrite', store => requestResult(store.put(key, CRYPTO_KEY_ID)))
 
     return key
+  }
+
+  // Concurrent first writes must share one key, or an entry becomes undecryptable after reload.
+  let cryptoKeyPromise: null | Promise<CryptoKey> = null
+
+  const getOrCreateCryptoKey = (): Promise<CryptoKey> => {
+    if (cryptoKeyPromise) return cryptoKeyPromise
+
+    cryptoKeyPromise = loadOrCreateCryptoKey().catch(error => {
+      cryptoKeyPromise = null
+      throw error
+    })
+
+    return cryptoKeyPromise
   }
 
   const read = async (key: string): Promise<null | string> => {

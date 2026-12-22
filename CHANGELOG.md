@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- On web, the first login in a fresh browser now keeps the session after a reload: the encrypted token store creates its key once per store, so parallel token writes no longer race two keys and leave one token undecryptable
 - The new-playlist modal now focuses its «Название» field immediately when it opens on web (including mobile web) and provides an «Отмена» button next to «Создать» that closes without saving; «Отмена» and «Создать» both return to the input host with Up on TV, and Escape closes the modal
 - On playlist pages with the branded orange fallback background (playlists without artwork and «Избранные»), focus rings are now white instead of invisible orange-on-orange; regular and dark surfaces keep the accent ring, the hero play pill keeps its own surface contrast, and dialogs/menus reset to the theme surface
 - On web and Android TV, settings checkbox rows are one focus stop (the row toggles its checkbox), collapsed «Резервная копия данных»/«URL сервера API» groups draw the ring around the whole item with expanded controls as separate stops, the disabled «Сохранить» button is skipped by focus and cannot activate without URL changes, and opening settings with the keyboard focuses «Тема оформления» immediately (mouse/touch opening and touch web do not)
