@@ -9,9 +9,9 @@ import {
   View,
 } from 'react-native'
 import { useMenuArrowFocus } from '../../lib/arrow-group'
-import { FocusRingSurfaceProvider } from '../focus-ring/focusRingSurface'
 import { useEscapeKey } from '../../lib/escape-key/useEscapeKey'
 import { hapticLight } from '../../lib/haptics'
+import { FocusRingSurfaceProvider } from '../focus-ring/focusRingSurface'
 import { type AnchoredDropdownProps } from './AnchoredDropdown.types'
 import { type AnchorRect } from './anchorRect'
 import { computeMenuPosition } from './computeMenuPosition'

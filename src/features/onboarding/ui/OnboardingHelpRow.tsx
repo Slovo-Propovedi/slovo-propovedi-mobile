@@ -8,7 +8,7 @@ export const OnboardingHelpRow = ({
   iconSize,
   tintColor,
 }: PropsWithChildren<{ iconSize?: number; tintColor?: ColorValue }>) => (
-  <View testID='header-cluster' style={styles.row}>
+  <View style={styles.row} testID='header-cluster'>
     <HelpHeaderButton iconSize={iconSize} tintColor={tintColor} />
     {children}
   </View>

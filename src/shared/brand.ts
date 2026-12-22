@@ -5,7 +5,6 @@
  */
 export const BRAND_COLOR = '#f16031'
 
-
 const BRAND_CHANNEL_TOLERANCE = 24
 
 const parseHexChannels = (color: string): [number, number, number] | null => {

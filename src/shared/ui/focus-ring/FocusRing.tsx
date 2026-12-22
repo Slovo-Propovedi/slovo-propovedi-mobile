@@ -1,9 +1,9 @@
 import { StyleSheet, View } from 'react-native'
 import { isBrandColor } from '../../brand'
 import { useIsKeyboardFocus } from '../../lib/focus-visibility/useIsKeyboardFocus'
-import { useTheme } from '../theme/ThemeContext/useTheme'
 import { COLORS } from '../theme/colors'
-import { useFocusRingSurface } from './focusRingSurface'
+import { useTheme } from '../theme/ThemeContext/useTheme'
+import { useFocusRingSurface } from './focusRingSurfaceContext'
 
 const FOCUS_RING_WIDTH = 2
 

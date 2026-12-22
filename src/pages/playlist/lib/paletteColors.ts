@@ -1,5 +1,4 @@
 import { type ColorValue } from 'react-native'
-import { BRAND_COLOR } from 'shared/brand'
 import { withAlpha } from 'shared/ui/theme'
 
 const DARK_TEXT = '#1a1a1a'

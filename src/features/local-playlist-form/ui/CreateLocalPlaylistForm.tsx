@@ -31,22 +31,22 @@ export const CreateLocalPlaylistForm = ({ onClose }: { onClose: () => void }) =>
         <View style={styles.field}>
           <FormField
             value={title}
-            autoFocus={Platform.OS === 'web'}
             label={NAME_LABEL}
             onChangeText={setTitle}
             placeholder={NAME_PLACEHOLDER}
+            autoFocus={Platform.OS === 'web'}
           />
         </View>
         <View style={[styles.actions, { borderTopColor: currentTheme.skeleton }]}>
-          <PressableButton onPress={onClose} style={styles.actionButton} nextFocusUp={inputHostTag}>
+          <PressableButton onPress={onClose} nextFocusUp={inputHostTag} style={styles.actionButton}>
             <Text style={[styles.actionLabel, { color: currentTheme.text }]}>{CANCEL_LABEL}</Text>
           </PressableButton>
           <PressableButton
             ref={setPrimaryRef}
-            nextFocusUp={inputHostTag}
-            onPress={() => void submit()}
             disabled={isDisabled}
+            nextFocusUp={inputHostTag}
             style={styles.actionButton}
+            onPress={() => void submit()}
           >
             <Text
               style={[

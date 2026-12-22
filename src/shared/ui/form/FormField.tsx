@@ -8,6 +8,7 @@ import { FormFieldInputHost } from './FormFieldInputHost'
 import { useFormFieldScroll } from './formFieldScrollContext'
 import { formStyles } from './formStyles'
 import { useFormSubmit } from './formSubmitContext'
+import { getFormFieldBorderStyle } from './lib/getFormFieldBorderStyle'
 import { useFormFieldTvFocus } from './lib/useFormFieldTvFocus'
 import { RequiredAsterisk } from './RequiredAsterisk'
 
@@ -68,19 +69,15 @@ export const FormField = ({
   // обязан вставлять перенос строки.
   const canSubmitOnEnter = submitHandler !== null && !multiline
 
-  const borderStyle = invalid
-    ? { borderColor: COLORS.error, borderWidth: 2 }
-    : isFocused
-      ? { borderColor: currentTheme.primary, borderWidth: 2 }
-      : { borderColor: currentTheme.textMuted, borderWidth: 1 }
+  const borderStyle = getFormFieldBorderStyle(currentTheme, isFocused, invalid)
 
   const showInputHost = isDpadNavigationPlatform() && inputFocusState !== null
 
   const fieldInput = (
     <TextInput
       value={value}
-      autoFocus={autoFocus}
       ref={setInputRef}
+      autoFocus={autoFocus}
       multiline={multiline}
       maxLength={maxLength}
       placeholder={placeholder}

@@ -1,6 +1,5 @@
-import { createContext, type ReactNode, useContext } from 'react'
-
-const FocusRingSurfaceContext = createContext<string | undefined>(undefined)
+import { type ReactNode } from 'react'
+import { FocusRingSurfaceContext } from './focusRingSurfaceContext'
 
 /**
  * Background color behind the focus rings of a subtree. When the surface is
@@ -22,9 +21,3 @@ export const FocusRingSurfaceProvider = ({
     {children}
   </FocusRingSurfaceContext.Provider>
 )
-
-/**
- * Resolved background color behind the current focus-ring surface.
- * @returns Surface color or undefined on theme backgrounds.
- */
-export const useFocusRingSurface = (): string | undefined => useContext(FocusRingSurfaceContext)

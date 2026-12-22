@@ -39,10 +39,10 @@ export const CreatePlaylistInlineForm = ({ onFinished }: { onFinished: () => voi
         <View style={styles.field}>
           <FormField
             value={title}
-            autoFocus={Platform.OS === 'web'}
             label={NAME_LABEL}
             onChangeText={setTitle}
             placeholder={NAME_PLACEHOLDER}
+            autoFocus={Platform.OS === 'web'}
           />
         </View>
         <View style={[styles.actions, { borderTopColor: currentTheme.skeleton }]}>

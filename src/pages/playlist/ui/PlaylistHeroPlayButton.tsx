@@ -42,14 +42,14 @@ export const PlaylistHeroPlayButton = ({
   <OnboardingTarget id='playlist.playback'>
     <FocusRingSurfaceProvider backgroundColor={backgroundColor}>
       <TouchableButton
-      onPress={onPress}
-      onFocus={onFocus}
-      disabled={isDisabled}
-      nextFocusUp={nextFocusUp}
-      nextFocusDown={nextFocusDown}
-      accessibilityLabel={PLAY_LABEL}
-      style={[styles.playPill, { backgroundColor, width }, isDisabled && styles.playPillDisabled]}
-    >
+        onPress={onPress}
+        onFocus={onFocus}
+        disabled={isDisabled}
+        nextFocusUp={nextFocusUp}
+        nextFocusDown={nextFocusDown}
+        accessibilityLabel={PLAY_LABEL}
+        style={[styles.playPill, { backgroundColor, width }, isDisabled && styles.playPillDisabled]}
+      >
         <MaterialCommunityIcons name='play' color={iconColor} size={PLAY_ICON_SIZE} />
       </TouchableButton>
     </FocusRingSurfaceProvider>

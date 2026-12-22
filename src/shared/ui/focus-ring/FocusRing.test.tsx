@@ -1,10 +1,10 @@
 import { act, screen } from '@testing-library/react-native'
 import { Platform, StyleSheet, View } from 'react-native'
+import { BRAND_COLOR } from '../../brand'
 import { isKeyboardFocusAtom } from '../../lib/focus-visibility/isKeyboardFocus'
 import { getSharedTestCtx, renderWithProviders } from '../../mocks/renderWithProviders'
 import { DarkTheme, LightTheme } from '../theme/constants'
 import { themeModeAtom } from '../theme/model'
-import { BRAND_COLOR } from '../../brand'
 import { FOCUS_RING_TEST_ID, FocusRing } from './FocusRing'
 import { FocusRingSurfaceProvider } from './focusRingSurface'
 

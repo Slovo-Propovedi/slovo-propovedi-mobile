@@ -5,10 +5,7 @@ import { useScreenTransitionTracking } from 'shared/routing'
 import { BlurBackdrop, FocusRingSurfaceProvider } from 'shared/ui'
 import { useTheme } from 'shared/ui/theme'
 import { EMPTY_PLAYLIST } from '../lib/emptyPlaylist'
-import {
-  getPlaylistHeaderPresentation,
-  getThemeHeaderPresentation,
-} from '../lib/playlistHeaderPresentation'
+import { getPlaylistScreenStatusBarStyle } from '../lib/playlistHeaderPresentation'
 import { useArtworkPalette } from '../lib/useArtworkPalette'
 import { usePlaylistAddToPlaylist } from '../lib/usePlaylistAddToPlaylist'
 import { usePlaylistCacheStatus } from '../lib/usePlaylistCacheStatus'
@@ -42,9 +39,7 @@ export const PlaylistScreen = () => {
   const { artwork, description, sermons: list = [], title } = playlist
 
   const palette = useArtworkPalette(playlist.cover)
-  const { statusBarStyle } = isStatusOnly
-    ? getThemeHeaderPresentation(isLight)
-    : getPlaylistHeaderPresentation(palette)
+  const statusBarStyle = getPlaylistScreenStatusBarStyle(isStatusOnly, isLight, palette)
 
   const progressMap = useHistoryProgressMap()
   const historySermonIds = useHistorySermonIds()
@@ -93,37 +88,37 @@ export const PlaylistScreen = () => {
     <BlurBackdrop routeKey={pathname}>
       <FocusRingSurfaceProvider backgroundColor={isStatusOnly ? undefined : palette.bottomColor}>
         {isStatusOnly ? (
-        <PlaylistStatusView
-          styles={styles}
-          theme={currentTheme}
-          statusBarStyle={statusBarStyle}
-          notFound={!isImportingCustomPlaylist && notFound}
-        />
-      ) : (
-        <PlaylistScreenContent
-          modal={modal}
-          title={title}
-          search={search}
-          artwork={artwork}
-          listRef={listRef}
-          palette={palette}
-          theme={currentTheme}
-          dialog={renderDialog()}
-          renderItem={renderItem}
-          cacheStatus={cacheStatus}
-          description={description}
-          statusBarStyle={statusBarStyle}
-          onActionFocus={handleActionFocus}
-          blurhash={playlist.cover?.blurhash}
-          onHeaderLayout={handleHeaderLayout}
-          onScrollToList={handleScrollToList}
-          onContainerFocus={handleScrollToList}
-          imageWidth={playlist.cover?.imageWidth}
-          listStyle={screenStyles.transparentList}
-          imageHeight={playlist.cover?.imageHeight}
-          isPlayAllDisabled={playAllTarget === null}
-          onPressPlayAll={() => void handlePressPlayAll(playAllTarget ?? undefined)}
-        />
+          <PlaylistStatusView
+            styles={styles}
+            theme={currentTheme}
+            statusBarStyle={statusBarStyle}
+            notFound={!isImportingCustomPlaylist && notFound}
+          />
+        ) : (
+          <PlaylistScreenContent
+            modal={modal}
+            title={title}
+            search={search}
+            artwork={artwork}
+            listRef={listRef}
+            palette={palette}
+            theme={currentTheme}
+            dialog={renderDialog()}
+            renderItem={renderItem}
+            cacheStatus={cacheStatus}
+            description={description}
+            statusBarStyle={statusBarStyle}
+            onActionFocus={handleActionFocus}
+            blurhash={playlist.cover?.blurhash}
+            onHeaderLayout={handleHeaderLayout}
+            onScrollToList={handleScrollToList}
+            onContainerFocus={handleScrollToList}
+            imageWidth={playlist.cover?.imageWidth}
+            listStyle={screenStyles.transparentList}
+            imageHeight={playlist.cover?.imageHeight}
+            isPlayAllDisabled={playAllTarget === null}
+            onPressPlayAll={() => void handlePressPlayAll(playAllTarget ?? undefined)}
+          />
         )}
         {floatingHeader}
       </FocusRingSurfaceProvider>
