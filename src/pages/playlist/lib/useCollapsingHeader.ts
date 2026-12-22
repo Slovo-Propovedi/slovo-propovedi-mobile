@@ -1,8 +1,9 @@
 import { useAction, useAtom } from '@reatom/npm-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useWindowDimensions } from 'react-native'
 import { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated'
 import { useIsBarCollapseSuspended } from 'features/sermon-search/@x/suspension'
+import { isNonTouchPlatform } from 'shared/lib/tv'
 import { setBarCollapsed, useOrientationInsets } from 'shared/ui/layout'
 import {
   playlistSearchFieldFocusedAtom,
@@ -10,12 +11,13 @@ import {
   setPlaylistSearchFieldFocused,
 } from '../model'
 import { createPlaylistScrollHandler } from './createPlaylistScrollHandler'
-import { createPullRevealGesture } from './createPullRevealGesture'
+import { SEARCH_PILL_HEIGHT } from './searchPillStretch'
 import { useBooleanMirror } from './useBooleanMirror'
 import { useCollapsePillOnEmpty } from './useCollapsePillOnEmpty'
 import { type UseCollapsingHeaderResult } from './useCollapsingHeader.types'
 import { useFrozenCoverHeight } from './useFrozenCoverHeight'
 import { useImperativeSearchReveal } from './useImperativeSearchReveal'
+import { usePlaylistPullGesture } from './usePlaylistPullGesture'
 
 /**
  * Header height and the pull-to-reveal shared state of the playlist screen.
@@ -29,7 +31,6 @@ export const useCollapsingHeader = (
 ): UseCollapsingHeaderResult => {
   const scrollY = useSharedValue(0)
   const contentPull = useSharedValue(0)
-  const revealHeight = useSharedValue(0)
   const { height: windowHeight, width: windowWidth } = useWindowDimensions()
   const { bottom, top } = useOrientationInsets()
   const applyBarCollapsed = useAction(setBarCollapsed)
@@ -42,53 +43,51 @@ export const useCollapsingHeader = (
   const [isFieldFocused] = useAtom(playlistSearchFieldFocusedAtom)
   const isSearchQueryEmptySv = useBooleanMirror(searchQuery.trim().length === 0)
   const isSearchFieldFocused = useBooleanMirror(isFieldFocused)
-  const [isSearchVisible, setIsSearchVisible] = useState(false)
-  const isRevealedSv = useSharedValue(false)
+  // Non-touch platforms keep the field permanently visible in its slot; the
+  // reveal state machine still runs for focus/cycle wiring and touch devices.
+  const isPillPinned = isNonTouchPlatform() && !isListEmpty
+  const [isSearchVisibleState, setIsSearchVisibleState] = useState(isPillPinned)
+  const isRevealedSv = useSharedValue(isPillPinned)
+  const revealHeight = useSharedValue(isPillPinned ? SEARCH_PILL_HEIGHT : 0)
   const isPullGestureActiveSv = useSharedValue(false)
   const previousOffsetSv = useSharedValue(0)
   const touchStartYSv = useSharedValue(0)
 
   const headerImageHeight = useFrozenCoverHeight(windowWidth, windowHeight, top, bottom)
+  useEffect(() => {
+    if (!isPillPinned || isRevealedSv.value) return
+
+    isRevealedSv.value = true
+    revealHeight.value = SEARCH_PILL_HEIGHT
+  }, [isPillPinned, isRevealedSv, revealHeight])
+
   const isListEmptySv = useCollapsePillOnEmpty({
     contentPull,
     isListEmpty,
+    isPillPinned,
     isRevealed: isRevealedSv,
     revealHeight,
-    setVisible: setIsSearchVisible,
+    setVisible: setIsSearchVisibleState,
   })
 
-  const pullGesture = useMemo(
-    () =>
-      createPullRevealGesture({
-        contentPull,
-        isListEmpty: isListEmptySv,
-        isPullActive: isPullGestureActiveSv,
-        isRevealed: isRevealedSv,
-        previousOffset: previousOffsetSv,
-        reserve,
-        revealHeight,
-        scrollY,
-        setVisible: setIsSearchVisible,
-        touchStartY: touchStartYSv,
-      }),
-    [
-      contentPull,
-      isListEmptySv,
-      isPullGestureActiveSv,
-      isRevealedSv,
-      previousOffsetSv,
-      reserve,
-      revealHeight,
-      scrollY,
-      setIsSearchVisible,
-      touchStartYSv,
-    ],
-  )
+  const pullGesture = usePlaylistPullGesture({
+    contentPull,
+    isListEmpty: isListEmptySv,
+    isPullActive: isPullGestureActiveSv,
+    isRevealed: isRevealedSv,
+    previousOffset: previousOffsetSv,
+    reserve,
+    revealHeight,
+    scrollY,
+    setVisible: setIsSearchVisibleState,
+    touchStartY: touchStartYSv,
+  })
 
   const scrollHandler = useAnimatedScrollHandler(
     createPlaylistScrollHandler({
       applyBarCollapsed,
       contentPull,
+      isPillPinned,
       isPullActive: isPullGestureActiveSv,
       isQueryEmpty: isSearchQueryEmptySv,
       isRevealed: isRevealedSv,
@@ -98,7 +97,7 @@ export const useCollapsingHeader = (
       revealHeight,
       scrollY,
       setSearchFieldFocused,
-      setVisible: setIsSearchVisible,
+      setVisible: setIsSearchVisibleState,
       wasBarCollapsed: wasBarCollapsedSv,
     }),
   )
@@ -109,9 +108,10 @@ export const useCollapsingHeader = (
   const { closeSearch, openSearch } = useImperativeSearchReveal({
     contentPull,
     isListEmpty,
+    isPillPinned,
     isRevealed: isRevealedSv,
     revealHeight,
-    setVisible: setIsSearchVisible,
+    setVisible: setIsSearchVisibleState,
   })
 
   return {
@@ -119,7 +119,7 @@ export const useCollapsingHeader = (
     contentPull,
     headerImageHeight,
     isSearchFieldFocused,
-    isSearchVisible,
+    isSearchVisible: isPillPinned || isSearchVisibleState,
     openSearch,
     pullGesture,
     revealHeight,

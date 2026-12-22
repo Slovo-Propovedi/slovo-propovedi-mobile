@@ -1,5 +1,6 @@
 import { createCtx } from '@reatom/framework'
 import { act } from '@testing-library/react-native'
+import { Platform } from 'react-native'
 import { renderHookWithProviders } from 'shared/mocks'
 import { playlistSearchFieldFocusedAtom, playlistSearchQueryAtom } from '../model'
 import {
@@ -787,5 +788,87 @@ describe('useCollapsingHeader imperative search entry', () => {
     })
 
     expect(ctx.get(playlistSearchQueryAtom)).toBe('вера')
+  })
+})
+
+describe('useCollapsingHeader permanent search field (non-touch)', () => {
+  let restorePlatform: (() => void) | undefined
+  let isTvSpy: jest.SpyInstance
+
+  beforeEach(() => {
+    __gestureMock.reset()
+    mockWithTiming.mockClear()
+    mockNativeFrame = null
+    mockFrameInsets = null
+    isTvSpy = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(false)
+  })
+
+  afterEach(() => {
+    restorePlatform?.()
+    restorePlatform = undefined
+    isTvSpy.mockRestore()
+  })
+
+  test('starts visible and fully revealed on desktop web', async () => {
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'web').restore
+    const { result } = await renderHeader()
+
+    expect(result.current.isSearchVisible).toBe(true)
+    expect(result.current.revealHeight.value).toBe(SEARCH_PILL_HEIGHT)
+    expect(result.current.contentPull.value).toBe(0)
+  })
+
+  test('starts visible and fully revealed on TV', async () => {
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'android').restore
+    isTvSpy.mockReturnValue(true)
+    const { result } = await renderHeader()
+
+    expect(result.current.isSearchVisible).toBe(true)
+    expect(result.current.revealHeight.value).toBe(SEARCH_PILL_HEIGHT)
+  })
+
+  test('stays visible when scrolling down on desktop web', async () => {
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'web').restore
+    const { result } = await renderHeader()
+
+    await scrollTo(result.current.scrollHandler, 400, 400)
+
+    expect(result.current.isSearchVisible).toBe(true)
+    expect(result.current.revealHeight.value).toBe(SEARCH_PILL_HEIGHT)
+  })
+
+  test('clearing via close keeps the field visible and revealed', async () => {
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'web').restore
+    const ctx = createCtx()
+    const { result } = await renderHookWithProviders(() => useCollapsingHeader(RESERVE, false), {
+      ctx,
+    })
+    await act(async () => {
+      playlistSearchQueryAtom(ctx, 'вера')
+    })
+
+    await act(async () => {
+      result.current.closeSearch()
+    })
+
+    expect(ctx.get(playlistSearchQueryAtom)).toBe('')
+    expect(result.current.isSearchVisible).toBe(true)
+    expect(result.current.revealHeight.value).toBe(SEARCH_PILL_HEIGHT)
+  })
+
+  test('stays collapsed on a touch Android phone', async () => {
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'android').restore
+    const { result } = await renderHeader()
+
+    expect(result.current.isSearchVisible).toBe(false)
+    expect(result.current.revealHeight.value).toBe(0)
+  })
+
+  test('hides on an empty playlist on desktop web', async () => {
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'web').restore
+    const { result } = await renderHeader(true)
+
+    expect(result.current.isSearchVisible).toBe(false)
+    expect(result.current.revealHeight.value).toBe(0)
   })
 })

@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { BackHandler } from 'react-native'
-import { isDpadNavigationPlatform } from 'shared/lib/tv'
+import { isDpadNavigationPlatform, isNonTouchPlatform } from 'shared/lib/tv'
 
 /**
  * Hardware-Back layer of the playlist search pill on D-pad platforms. It is
@@ -15,7 +15,7 @@ import { isDpadNavigationPlatform } from 'shared/lib/tv'
  */
 export const usePlaylistSearchBack = (isSearchVisible: boolean, closeSearch: () => void) => {
   useEffect(() => {
-    if (!isDpadNavigationPlatform() || !isSearchVisible) return
+    if (!isDpadNavigationPlatform() || isNonTouchPlatform() || !isSearchVisible) return
 
     const listener = BackHandler.addEventListener('hardwareBackPress', () => {
       closeSearch()

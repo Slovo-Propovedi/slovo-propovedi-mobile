@@ -8,6 +8,7 @@ interface PlaylistScrollHandlerParams {
   applyBarCollapsed: (isCollapsed: boolean) => void
   /** Frozen content translation mirror, settled back to rest on a collapse. */
   contentPull: SharedValue<number>
+  isPillPinned: boolean
   isPullActive: SharedValue<boolean>
   isQueryEmpty: SharedValue<boolean>
   isRevealed: SharedValue<boolean>
@@ -37,6 +38,7 @@ interface PlaylistScrollHandlerParams {
  * @param params - Pill shared state, the bar mirrors and the JS setters.
  * @param params.applyBarCollapsed - Reatom action that sets the bar state.
  * @param params.contentPull - Frozen content translation mirror, settled on collapse.
+ * @param params.isPillPinned - Whether the field stays permanently visible.
  * @param params.isPullActive - Whether the pull gesture owns the pull phase.
  * @param params.isQueryEmpty - Whether the pill query is empty.
  * @param params.isRevealed - Whether the pill reveal is committed.
@@ -53,6 +55,7 @@ interface PlaylistScrollHandlerParams {
 export const createPlaylistScrollHandler = ({
   applyBarCollapsed,
   contentPull,
+  isPillPinned,
   isPullActive,
   isQueryEmpty,
   isRevealed,
@@ -97,7 +100,7 @@ export const createPlaylistScrollHandler = ({
       velocity: directionVelocity,
     })
 
-    if (action.type === 'collapse') {
+    if (action.type === 'collapse' && !isPillPinned) {
       collapseSearchPill({ contentPull, isRevealed, revealHeight })
       scheduleOnRN(setVisible, false)
     }

@@ -288,3 +288,39 @@ describe('<PlaylistSearchItem> escape', () => {
     }
   })
 })
+
+describe('<PlaylistSearchItem> non-touch search field', () => {
+  let restorePlatform: (() => void) | undefined
+  let isTvSpy: jest.SpyInstance
+
+  beforeEach(() => {
+    isTvSpy = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(false)
+  })
+
+  afterEach(() => {
+    restorePlatform?.()
+    restorePlatform = undefined
+    isTvSpy.mockRestore()
+  })
+
+  test('omits the collapsed open-search button on desktop web', async () => {
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'web').restore
+    const { queryByLabelText } = await renderItem({ isVisible: false })
+
+    expect(queryByLabelText(OPEN_SEARCH_LABEL)).toBeNull()
+  })
+
+  test('omits the collapsed open-search button on TV', async () => {
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'android').restore
+    isTvSpy.mockReturnValue(true)
+    const { queryByLabelText } = await renderItem({ isVisible: false })
+
+    expect(queryByLabelText(OPEN_SEARCH_LABEL)).toBeNull()
+  })
+
+  test('keeps the collapsed open-search button on touch platforms', async () => {
+    const { getByLabelText } = await renderItem({ isVisible: false })
+
+    expect(getByLabelText(OPEN_SEARCH_LABEL)).toBeTruthy()
+  })
+})

@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { Platform, StyleSheet } from 'react-native'
 import Animated, { type SharedValue, useAnimatedStyle } from 'react-native-reanimated'
 import { useEscapeKey } from 'shared/lib/escape-key'
+import { isNonTouchPlatform } from 'shared/lib/tv'
 import { SLIDER_REST_INSET } from 'shared/ui'
 import {
   getPillClipHeight,
@@ -73,6 +74,8 @@ export const PlaylistSearchItem = ({
   // layer (this one, while the pill is open) the event before the player's.
   useEscapeKey({ enabled: Platform.OS === 'web' && isVisible, onEscape: onCloseSearch })
 
+  const showOpenButton = isSearchAvailable && !isNonTouchPlatform()
+
   const handleOpenSearch = () => {
     if (isVisible) return
 
@@ -87,7 +90,7 @@ export const PlaylistSearchItem = ({
       pointerEvents={isVisible ? 'box-none' : 'none'}
       style={[styles.item, { height: fullHeight, marginBottom: -fullHeight }, pinnedStyle]}
     >
-      {isSearchAvailable && (
+      {showOpenButton && (
         <PlaylistSearchOpenButton
           isVisible={isVisible}
           headerHeight={headerHeight}
@@ -100,7 +103,11 @@ export const PlaylistSearchItem = ({
         pointerEvents={isVisible ? 'auto' : 'none'}
         style={[styles.clip, clipStyle, { top: getSearchPillTopOffset(headerHeight) }]}
       >
-        <PlaylistSearchPill isVisible={isVisible} focusOnRevealRef={focusOnOpenRef} />
+        <PlaylistSearchPill
+          isVisible={isVisible}
+          onSearchFocus={onSearchFocus}
+          focusOnRevealRef={focusOnOpenRef}
+        />
       </Animated.View>
     </Animated.View>
   )

@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons'
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Platform, StyleSheet, View, type ViewInstance } from 'react-native'
 import { useIsKeyboardFocus } from 'shared/lib/focus-visibility'
 import {
@@ -7,7 +7,6 @@ import {
   useHeaderFocusEscapeTargets,
   usePageSearchFocusTarget,
 } from 'shared/lib/list-navigation'
-import { isTVPlatform } from 'shared/lib/tv'
 import { useListFocusTargetId, webNoFocusOutlineStyle } from 'shared/ui'
 import { PressableButton } from 'shared/ui/pressable-button'
 import { RADIUSES, useTheme } from 'shared/ui/theme'
@@ -20,8 +19,8 @@ const FOCUS_RING_WIDTH = 2
 /**
  * Keyboard and D-pad entry to the in-flow search pill, sitting invisibly in the
  * pill's slot while the field is collapsed. While collapsed it is the page's
- * `pageSearch` D-pad target (the revealed pill's field takes that slot) and on
- * TV claims the initial screen focus once; transparent until keyboard focus.
+ * `pageSearch` D-pad target (the revealed pill's field takes that slot);
+ * transparent until keyboard focus.
  * @param root0 - Component props.
  * @param root0.headerHeight - Native header height the slot starts below.
  * @param root0.isVisible - Whether the pill is revealed; the button then yields the tab stop.
@@ -41,8 +40,6 @@ export const PlaylistSearchOpenButton = ({
 }) => {
   const { currentTheme } = useTheme()
   const [isFocused, setIsFocused] = useState(false)
-  const [claimsInitialFocus, setClaimsInitialFocus] = useState(false)
-  const hasClaimedInitialFocusRef = useRef(false)
   const buttonRef = useRef<ViewInstance>(null)
   const setButtonRef = usePageSearchFocusTarget(!isVisible, buttonRef)
   const pageActionTarget = useFocusTarget('pageAction')
@@ -51,22 +48,6 @@ export const PlaylistSearchOpenButton = ({
   const headerTargets = useHeaderFocusEscapeTargets()
   const isKeyboardFocus = useIsKeyboardFocus()
   const isShown = isFocused && isKeyboardFocus
-
-  // The screen mounts before layouts settle, so the one-shot preferred focus
-  // is armed after mount; this mirrors the tab bar's cold-start claim and
-  // avoids re-arming when the pill closes later.
-  useEffect(() => {
-    if (isVisible) {
-      hasClaimedInitialFocusRef.current = true
-      // eslint-disable-next-line react-hooks/set-state-in-effect, react-hooks-extra/no-direct-set-state-in-use-effect -- the claim is spent once the pill opens
-      setClaimsInitialFocus(false)
-      return
-    }
-    if (hasClaimedInitialFocusRef.current || !isTVPlatform()) return
-    hasClaimedInitialFocusRef.current = true
-    // eslint-disable-next-line react-hooks-extra/no-direct-set-state-in-use-effect -- arm the one-shot claim after mount so requestFocus lands on the attached view
-    setClaimsInitialFocus(true)
-  }, [isVisible])
 
   return (
     <PressableButton
@@ -80,10 +61,8 @@ export const PlaylistSearchOpenButton = ({
       nextFocusRight={headerTargets.right}
       tabIndex={isVisible ? -1 : undefined}
       accessibilityLabel={OPEN_SEARCH_LABEL}
-      hasTVPreferredFocus={claimsInitialFocus}
       onFocus={() => {
         setIsFocused(true)
-        setClaimsInitialFocus(false)
         onSearchFocus?.()
       }}
       style={[

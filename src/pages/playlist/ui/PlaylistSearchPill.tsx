@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons'
-import { type MutableRefObject } from 'react'
+import { type MutableRefObject, useEffect, useRef, useState } from 'react'
 import { Platform, TextInput, View } from 'react-native'
 import { SearchBarActions } from 'features/sermon-search'
+import { isTVPlatform } from 'shared/lib/tv'
 import { INPUT_LIMITS } from 'shared/lib/validation/inputLimits'
 import { FocusRing, GlassPill, webNoFocusOutlineStyle } from 'shared/ui'
 import { RADIUSES, useTheme } from 'shared/ui/theme'
@@ -22,15 +23,20 @@ const MAGNIFIER_SIZE = 24
  * @param root0 - Component props.
  * @param root0.focusOnRevealRef - One-shot caret request set before an imperative reveal.
  * @param root0.isVisible - Whether the pill is on screen; a hidden pill blurs and leaves the tab order.
+ * @param root0.onSearchFocus - Reports TV field focus so the page can scroll the search slot to the top.
  */
 export const PlaylistSearchPill = ({
   focusOnRevealRef,
   isVisible,
+  onSearchFocus,
 }: {
   focusOnRevealRef?: MutableRefObject<boolean>
   isVisible: boolean
+  onSearchFocus?: () => void
 }) => {
   const { currentTheme, isLight } = useTheme()
+  const [claimsInitialFocus, setClaimsInitialFocus] = useState(false)
+  const hasClaimedInitialFocusRef = useRef(false)
   const {
     handleClear,
     isFocused,
@@ -41,6 +47,16 @@ export const PlaylistSearchPill = ({
     setQuery,
     voiceInput,
   } = usePlaylistSearchPillModel({ focusOnRevealRef, isVisible })
+
+  // TV has no touch entry, so the permanently visible field takes the initial
+  // screen focus itself; the claim is armed after mount (layouts settle) and
+  // spent on the first focus, never re-armed when the field hides and returns.
+  useEffect(() => {
+    if (!isVisible || hasClaimedInitialFocusRef.current || !isTVPlatform()) return
+    hasClaimedInitialFocusRef.current = true
+    // eslint-disable-next-line react-hooks-extra/no-direct-set-state-in-use-effect -- arm the one-shot claim after mount so requestFocus lands on the attached input
+    setClaimsInitialFocus(true)
+  }, [isVisible])
 
   return (
     <GlassPill shape='capsule' isLight={isLight} blurTarget={null} style={styles.field}>
@@ -62,21 +78,24 @@ export const PlaylistSearchPill = ({
           accessibilityLabel={SEARCH_LABEL}
           tabIndex={isVisible ? undefined : -1}
           selection={selectionControl.selection}
+          hasTVPreferredFocus={claimsInitialFocus}
           placeholderTextColor={currentTheme.textMuted}
           onSelectionChange={selectionControl.handleSelectionChange}
           onChangeText={text => {
             selectionControl.clearSelection()
             setQuery(text)
           }}
-          onFocus={() => {
-            setFocused(true)
-            if (query.length > 0) selectionControl.selectAll(query.length)
-          }}
           style={[
             styles.input,
             Platform.OS === 'web' && webNoFocusOutlineStyle,
             { color: currentTheme.text },
           ]}
+          onFocus={() => {
+            setFocused(true)
+            setClaimsInitialFocus(false)
+            if (isTVPlatform()) onSearchFocus?.()
+            if (query.length > 0) selectionControl.selectAll(query.length)
+          }}
         />
         <SearchBarActions
           focusable={isVisible}

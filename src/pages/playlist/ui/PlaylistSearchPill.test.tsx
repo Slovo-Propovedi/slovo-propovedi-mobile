@@ -578,3 +578,104 @@ describe('<PlaylistSearchPill> caret on reveal', () => {
     expect(focus).not.toHaveBeenCalled()
   })
 })
+
+describe('<PlaylistSearchPill> initial TV focus', () => {
+  let restorePlatform: (() => void) | undefined
+  let isTvSpy: jest.SpyInstance
+
+  beforeEach(() => {
+    isTvSpy = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(false)
+  })
+
+  afterEach(() => {
+    restorePlatform?.()
+    restorePlatform = undefined
+    isTvSpy.mockRestore()
+  })
+
+  const enterTV = () => {
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'android').restore
+    isTvSpy.mockReturnValue(true)
+  }
+
+  test('claims the initial TV focus on the visible field', async () => {
+    enterTV()
+    const { getByPlaceholderText } = await renderWithProviders(<PlaylistSearchPill isVisible />)
+
+    expect(getByPlaceholderText(PLACEHOLDER).props.hasTVPreferredFocus).toBe(true)
+  })
+
+  test('spends the focus claim once the field is focused', async () => {
+    enterTV()
+    const { getByPlaceholderText } = await renderWithProviders(<PlaylistSearchPill isVisible />)
+    const field = getByPlaceholderText(PLACEHOLDER)
+
+    await act(async () => {
+      fireEvent(field, 'focus')
+    })
+
+    expect(getByPlaceholderText(PLACEHOLDER).props.hasTVPreferredFocus).not.toBe(true)
+  })
+
+  test('reports TV field focus for the page-top scroll', async () => {
+    enterTV()
+    const onSearchFocus = jest.fn()
+    const { getByPlaceholderText } = await renderWithProviders(
+      <PlaylistSearchPill isVisible onSearchFocus={onSearchFocus} />,
+    )
+
+    await act(async () => {
+      fireEvent(getByPlaceholderText(PLACEHOLDER), 'focus')
+    })
+
+    expect(onSearchFocus).toHaveBeenCalledTimes(1)
+  })
+
+  test('reports no page-top scroll on desktop web focus', async () => {
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'web').restore
+    const onSearchFocus = jest.fn()
+    const { getByPlaceholderText } = await renderWithProviders(
+      <PlaylistSearchPill isVisible onSearchFocus={onSearchFocus} />,
+    )
+
+    await act(async () => {
+      fireEvent(getByPlaceholderText(PLACEHOLDER), 'focus')
+    })
+
+    expect(onSearchFocus).not.toHaveBeenCalled()
+  })
+
+  test('does not claim focus on desktop web', async () => {
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'web').restore
+    const { getByPlaceholderText } = await renderWithProviders(<PlaylistSearchPill isVisible />)
+
+    expect(getByPlaceholderText(PLACEHOLDER).props.hasTVPreferredFocus).not.toBe(true)
+  })
+
+  test('does not claim focus on a touch Android phone', async () => {
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'android').restore
+    const { getByPlaceholderText } = await renderWithProviders(<PlaylistSearchPill isVisible />)
+
+    expect(getByPlaceholderText(PLACEHOLDER).props.hasTVPreferredFocus).not.toBe(true)
+  })
+
+  test('does not re-arm the focus claim when the field is hidden and shown again', async () => {
+    enterTV()
+    const { getByPlaceholderText, rerender } = await renderWithProviders(
+      <PlaylistSearchPill isVisible />,
+    )
+    const field = getByPlaceholderText(PLACEHOLDER)
+    await act(async () => {
+      fireEvent(field, 'focus')
+    })
+
+    await act(async () => {
+      rerender(<PlaylistSearchPill isVisible={false} />)
+    })
+    await act(async () => {
+      rerender(<PlaylistSearchPill isVisible />)
+    })
+
+    expect(getByPlaceholderText(PLACEHOLDER).props.hasTVPreferredFocus).not.toBe(true)
+  })
+})

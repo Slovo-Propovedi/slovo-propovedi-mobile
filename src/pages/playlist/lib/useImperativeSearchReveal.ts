@@ -10,6 +10,8 @@ interface ImperativeSearchRevealParams {
   contentPull: SharedValue<number>
   /** Whether the playlist has no sermons; there is nothing to search then. */
   isListEmpty: boolean
+  /** Whether the field stays permanently visible (non-touch platforms). */
+  isPillPinned: boolean
   /** Whether the pill reveal is committed. */
   isRevealed: SharedValue<boolean>
   /** Rendered pill height: 0 hidden, animated to full on open. */
@@ -29,6 +31,7 @@ interface ImperativeSearchRevealParams {
  * @param params - Pill shared state and the JS-side visible flag setter.
  * @param params.contentPull - Frozen content translation, settled on close.
  * @param params.isListEmpty - Whether the playlist has no sermons.
+ * @param params.isPillPinned - Whether the field stays permanently visible.
  * @param params.isRevealed - Whether the pill reveal is committed.
  * @param params.revealHeight - Rendered pill height, grown on open.
  * @param params.setVisible - JS-side visible flag setter.
@@ -37,6 +40,7 @@ interface ImperativeSearchRevealParams {
 export const useImperativeSearchReveal = ({
   contentPull,
   isListEmpty,
+  isPillPinned,
   isRevealed,
   revealHeight,
   setVisible,
@@ -57,9 +61,10 @@ export const useImperativeSearchReveal = ({
     if (!isRevealed.value) return
 
     resetSearchQuery()
+    if (isPillPinned) return
     collapseSearchPill({ contentPull, isRevealed, revealHeight })
     setVisible(false)
-  }, [contentPull, isRevealed, resetSearchQuery, revealHeight, setVisible])
+  }, [contentPull, isPillPinned, isRevealed, resetSearchQuery, revealHeight, setVisible])
 
   return { closeSearch, openSearch }
 }

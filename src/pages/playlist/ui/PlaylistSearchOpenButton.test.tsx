@@ -267,64 +267,23 @@ describe('<PlaylistSearchOpenButton>', () => {
     }
   })
 
-  describe('initial TV focus', () => {
-    let restorePlatform: (() => void) | undefined
-    const isTvSpy = jest.spyOn(Platform, 'isTV', 'get')
-
-    beforeEach(() => {
-      restorePlatform = jest.replaceProperty(Platform, 'OS', 'android').restore
-      isTvSpy.mockReturnValue(true)
-    })
-
-    afterEach(() => {
-      restorePlatform?.()
-      restorePlatform = undefined
-      isTvSpy.mockReturnValue(false)
-    })
-
-    test('claims the initial TV focus while collapsed on a TV', async () => {
-      const { getByLabelText } = await renderButton(false)
-
-      expect(getByLabelText(OPEN_SEARCH_LABEL).props.hasTVPreferredFocus).toBe(true)
-    })
-
-    test('spends the focus claim once the button is focused', async () => {
-      const { getByLabelText } = await renderButton(false)
-      const button = getByLabelText(OPEN_SEARCH_LABEL)
-
-      await act(async () => {
-        fireEvent(button, 'focus')
-      })
-
-      expect(getByLabelText(OPEN_SEARCH_LABEL).props.hasTVPreferredFocus).toBe(false)
-    })
-
-    test('does not claim focus off TV', async () => {
-      isTvSpy.mockReturnValue(false)
+  test('leaves the initial TV focus claim to the visible search field', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    const isTvSpy = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true)
+    try {
       const { getByLabelText } = await renderButton(false)
 
       expect(getByLabelText(OPEN_SEARCH_LABEL).props.hasTVPreferredFocus).not.toBe(true)
-    })
+    } finally {
+      isTvSpy.mockRestore()
+      restorePlatform.restore()
+    }
+  })
 
-    test('does not re-arm the focus claim when the pill closes', async () => {
-      const { getByLabelText, rerender } = await renderWithProviders(
-        <PlaylistSearchOpenButton headerHeight={90} isVisible={false} onOpenSearch={jest.fn()} />,
-      )
-      expect(getByLabelText(OPEN_SEARCH_LABEL).props.hasTVPreferredFocus).toBe(true)
-
-      await act(async () => {
-        rerender(<PlaylistSearchOpenButton isVisible headerHeight={90} onOpenSearch={jest.fn()} />)
-      })
-      await act(async () => {
-        rerender(
-          <PlaylistSearchOpenButton headerHeight={90} isVisible={false} onOpenSearch={jest.fn()} />,
-        )
-      })
-
-      expect(getByLabelText(OPEN_SEARCH_LABEL).props.hasTVPreferredFocus).not.toBe(true)
-    })
-
-    test('draws its focus ring and focused pose on Android TV focus', async () => {
+  test('draws its focus ring and focused pose on Android TV focus', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    const isTvSpy = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true)
+    try {
       const { container, getByLabelText } = await renderButton(false)
 
       await act(async () => {
@@ -333,6 +292,9 @@ describe('<PlaylistSearchOpenButton>', () => {
 
       expect(screen.getByTestId(FOCUS_RING_TEST_ID)).toBeTruthy()
       expect(getContentStyle(container).opacity).toBe(1)
-    })
+    } finally {
+      isTvSpy.mockRestore()
+      restorePlatform.restore()
+    }
   })
 })

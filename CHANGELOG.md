@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- On non-touch platforms (desktop web and Android TV), the playlist search field with its mic and clear controls is permanently visible in its slot instead of a collapsed pill, and TV starts its focus on the field itself; touch devices keep the pull-to-reveal collapsed pill
 - On non-touch platforms (desktop web and Android TV), the mini player now has a chevron-up «Развернуть плеер» button right of the queue burger and the fullscreen player has a top-left chevron-down «Свернуть плеер» button; both join the keyboard/D-pad focus cycles and the fullscreen chevron collapses through the same layer cascade as Escape and hardware Back
 - On Android TV, the «Слушать» screen now has an «Обновить» button in the top-right actions that runs the same reload as pull-to-refresh; pressing Down from it lands on the sections list
 - On web, roving lists and the Listen sliders expose ARIA list semantics: the container is a list and each row is a listitem while the row's link/button role and text-derived name stay intact, so screen readers announce the list and item positions; TV accessibility is unchanged
@@ -16,7 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - On web, arrow keys in roving lists (search results and recent searches, playlist tracks, playlist-list and my-playlists rows, history/offline/preacher rows, the More menu, the fullscreen queue and sheet lists) now clamp at the first/last row instead of escaping to the page chain; Tab/Shift+Tab and the cycle wrap remain the only exits, while the Listen sliders keep their cross-slider arrows
-- On web, the playlist page's list hint chip sits below the header islands with the standard 8 px gap instead of overlapping the back/actions buttons, the open playlist search field no longer draws the browser focus outline (the island keeps its shared focus ring), and the first Tab stop (including the wrap from the playlist menu) is the collapsed «Открыть поиск» slot
+- On web, the playlist page's list hint chip sits below the header islands with the standard 8 px gap instead of overlapping the back/actions buttons, the open playlist search field no longer draws the browser focus outline (the island keeps its shared focus ring), and the first Tab stop (including the wrap from the playlist menu) is the search slot (the visible field on non-touch platforms, the collapsed «Открыть поиск» button on touch)
 - On Android TV, loading skeletons on the Listen screen no longer take D-pad focus stops: skeleton tiles are not focusable and the decorative skeleton rows do not scroll
 - On web, keyboard focus rings now appear on the first Tab after clicking into a text input — previously the input swallowed the modality keydown, so the ring only showed up on the second Tab
 - On web, keyboard Tab no longer falls into invisible scroll-host stops on tab screens: every scrollable content host (page, lists, search recents, horizontal pill tabs) is excluded from the tab order (web-only `tabIndex=-1`) and drops its UA focus outline, so focus steps straight between real controls

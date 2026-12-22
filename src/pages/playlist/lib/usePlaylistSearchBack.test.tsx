@@ -1,4 +1,4 @@
-import { BackHandler } from 'react-native'
+import { BackHandler, Platform } from 'react-native'
 import { createListFocusModel, useDpadListFocusBack } from 'shared/lib/list-navigation'
 import { ctx } from 'shared/lib/reatom-ctx'
 import { renderHookWithProviders } from 'shared/mocks'
@@ -83,6 +83,20 @@ describe('usePlaylistSearchBack', () => {
     await renderHookWithProviders(() => usePlaylistSearchBack(true, closeSearch))
 
     expect(layers).toHaveLength(0)
+  })
+
+  test('skips the Back layer on a non-touch TV', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    const isTvSpy = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true)
+    try {
+      const { layers } = installBackRegistry()
+      await renderHookWithProviders(() => usePlaylistSearchBack(true, closeSearch))
+
+      expect(layers).toHaveLength(0)
+    } finally {
+      isTvSpy.mockRestore()
+      restorePlatform.restore()
+    }
   })
 
   test('the search closes before an entered list exits on Back', async () => {
