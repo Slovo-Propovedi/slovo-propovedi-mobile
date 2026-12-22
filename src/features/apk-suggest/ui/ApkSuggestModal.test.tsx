@@ -1,28 +1,20 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { Platform } from 'react-native'
+import { ENV } from 'shared/config'
 import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
 import { APK_SUGGEST_DISMISSED_KEY, webUpdateModalVisibleAtom } from 'shared/model'
 import { FOCUS_RING_TEST_ID } from 'shared/ui'
-import { runApkInstall } from '../lib/latestApk'
-import { navigateTo } from '../lib/navigate'
 import { ApkSuggestModal } from './ApkSuggestModal'
 
-jest.mock('../lib/latestApk', () => ({
-  runApkInstall: jest.fn(),
-}))
-
-jest.mock('../lib/navigate', () => ({
-  navigateTo: jest.fn(),
-}))
+const mockLocationAssign = jest.fn()
+const originalLocation = Object.getOwnPropertyDescriptor(window, 'location')
 
 const mockFocusDomNode = jest.fn()
 jest.mock('shared/lib/tab-cycle/webTabCycle.dom', () => ({
   focusDomNode: (node: unknown) => mockFocusDomNode(node),
 }))
-
-const mockedRunApkInstall = runApkInstall as jest.MockedFunction<typeof runApkInstall>
 
 const extractText = (value: unknown): string => {
   if (typeof value === 'string') return value
@@ -39,6 +31,22 @@ const TITLE = 'Установить приложение?'
 const REMEMBER_TEXT = 'Больше не показывать'
 const INSTALL_TEXT = 'Установить'
 const CLOSE_TEXT = 'Закрыть'
+const PHONE_FILENAME = 'slovo-propovedi-v0.42.0.apk'
+const TV_FILENAME = 'slovo-propovedi-tv-v0.42.0.apk'
+const LATEST_RELEASE_PAYLOAD = {
+  date: '2026-12-17T12:00:00Z',
+  downloadUrl: `/apk/${PHONE_FILENAME}`,
+  filename: PHONE_FILENAME,
+  sha256: 'a'.repeat(64),
+  size: 60_000_000,
+  tv: {
+    downloadUrl: `/apk/${TV_FILENAME}`,
+    filename: TV_FILENAME,
+    sha256: 'b'.repeat(64),
+    size: 61_000_000,
+  },
+  version: '0.42.0',
+}
 
 const ANDROID_PHONE_UA =
   'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36'
@@ -61,16 +69,29 @@ const setUserAgent = (userAgent: string) => {
 
 const renderModal = () => renderWithProviders(<ApkSuggestModal />)
 
+const mockLatestRelease = () => {
+  jest.spyOn(global, 'fetch').mockResolvedValue({
+    json: async () => LATEST_RELEASE_PAYLOAD,
+    ok: true,
+  } as Response)
+}
+
 const setupWeb = async (userAgent: string) => {
   jest.clearAllMocks()
   await AsyncStorage.clear()
   jest.replaceProperty(Platform, 'OS', 'web')
   webUpdateModalVisibleAtom(getSharedTestCtx(), false)
   setUserAgent(userAgent)
+  Object.defineProperty(window, 'location', {
+    configurable: true,
+    value: { assign: mockLocationAssign },
+  })
 }
 
 const teardown = () => {
   jest.restoreAllMocks()
+  if (originalLocation) Object.defineProperty(window, 'location', originalLocation)
+  else Reflect.deleteProperty(window, 'location')
   if (originalNavigator) Object.defineProperty(global, 'navigator', originalNavigator)
 }
 
@@ -183,28 +204,48 @@ describe('<ApkSuggestModal> suppression', () => {
 })
 
 describe('<ApkSuggestModal> install action', () => {
-  beforeEach(async () => setupWeb(ANDROID_PHONE_UA))
+  beforeEach(async () => {
+    await setupWeb(ANDROID_PHONE_UA)
+    mockLatestRelease()
+  })
   afterEach(teardown)
 
-  test('starts the phone install flow and closes the modal', async () => {
+  test('downloads the phone APK, keeps the page and closes the modal', async () => {
     const { findByText, getByText, queryByText } = await renderModal()
     await findByText(TITLE)
 
     await fireEvent.press(getByText(INSTALL_TEXT))
 
-    expect(mockedRunApkInstall).toHaveBeenCalledWith({ navigate: navigateTo, target: 'phone' })
+    await waitFor(() =>
+      expect(mockLocationAssign).toHaveBeenCalledWith(`${ENV.landingUrl}/apk/${PHONE_FILENAME}`),
+    )
     await waitFor(() => expect(queryByText(TITLE)).toBeNull())
   })
 
-  test('starts the TV install flow for an Android TV visitor', async () => {
+  test('downloads the TV APK for an Android TV visitor', async () => {
     setUserAgent(ANDROID_TV_UA)
-
-    const { findByText, getByText } = await renderModal()
+    const { findByText, getByText, queryByText } = await renderModal()
     await findByText(TITLE)
 
     await fireEvent.press(getByText(INSTALL_TEXT))
 
-    expect(mockedRunApkInstall).toHaveBeenCalledWith({ navigate: navigateTo, target: 'tv' })
+    await waitFor(() =>
+      expect(mockLocationAssign).toHaveBeenCalledWith(`${ENV.landingUrl}/apk/${TV_FILENAME}`),
+    )
+    await waitFor(() => expect(queryByText(TITLE)).toBeNull())
+  })
+
+  test('downloads the TV APK when the runtime reports a TV platform', async () => {
+    jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true)
+    const { findByText, getByText, queryByText } = await renderModal()
+    await findByText(TITLE)
+
+    await fireEvent.press(getByText(INSTALL_TEXT))
+
+    await waitFor(() =>
+      expect(mockLocationAssign).toHaveBeenCalledWith(`${ENV.landingUrl}/apk/${TV_FILENAME}`),
+    )
+    await waitFor(() => expect(queryByText(TITLE)).toBeNull())
   })
 
   test('installing with the checkbox checked also suppresses the modal', async () => {

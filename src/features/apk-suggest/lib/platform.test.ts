@@ -1,3 +1,4 @@
+import { Platform } from 'react-native'
 import { canSuggestApk, isAndroidUserAgent, isTvUserAgent, resolveApkTarget } from './platform'
 
 const ANDROID_PHONE_UA =
@@ -28,6 +29,15 @@ describe('apk-suggest platform detection', () => {
     expect(resolveApkTarget(ANDROID_TV_UA)).toBe('tv')
     expect(resolveApkTarget(ANDROID_PHONE_UA)).toBe('phone')
     expect(resolveApkTarget(DESKTOP_UA)).toBe('phone')
+  })
+
+  test('resolves the TV artifact when isTVPlatform reports a TV platform', () => {
+    const isTvSpy = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true)
+    try {
+      expect(resolveApkTarget(ANDROID_PHONE_UA)).toBe('tv')
+    } finally {
+      isTvSpy.mockRestore()
+    }
   })
 
   test('suggests the APK only on web with an Android user agent', () => {
