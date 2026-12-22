@@ -1,5 +1,5 @@
 import { reatomContext } from '@reatom/npm-react'
-import { useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useRef } from 'react'
 import { type ViewInstance } from 'react-native'
 import { isKeyboardFocusAtom } from '../focus-visibility/isKeyboardFocus'
 import { isTVPlatform } from '../tv/isTVPlatform'
@@ -60,7 +60,6 @@ export const useMenuArrowFocus = ({
   visible?: boolean
 } = {}) => {
   const containerRef = useRef<null | ViewInstance>(null)
-  const [containerNode, setContainerNode] = useState<null | ViewInstance>(null)
   const ctx = useContext(reatomContext)
   // Plain components (menu primitives in unit tests) may render without a Reatom
   // provider: fall back to disarmed instead of throwing, and read the current
@@ -71,10 +70,24 @@ export const useMenuArrowFocus = ({
 
   const readItems = useCallback(() => queryMenuItems(containerRef.current, selector), [selector])
 
-  const setContainer = useCallback((node: null | ViewInstance) => {
-    containerRef.current = node
-    setContainerNode(node)
-  }, [])
+  const focusPending = useCallback(() => {
+    if (!pendingFocusRef.current) return
+    const first = readItems()[0]
+    if (first === undefined) return
+    pendingFocusRef.current = false
+    focusArrowGroupNode(first)
+  }, [readItems])
+
+  // A late-mounted container (portal, animation) focuses from its ref attach:
+  // no state update in the callback, so unmounting never schedules a render.
+  const setContainer = useCallback(
+    (node: null | ViewInstance) => {
+      containerRef.current = node
+      if (node === null) return
+      focusPending()
+    },
+    [focusPending],
+  )
 
   useEffect(() => {
     if (!visible) {
@@ -88,12 +101,8 @@ export const useMenuArrowFocus = ({
       // must not steal focus into an already-open menu.
       pendingFocusRef.current = isKeyboardFocus
     }
-    if (!pendingFocusRef.current) return
-    const first = readItems()[0]
-    if (first === undefined) return
-    pendingFocusRef.current = false
-    focusArrowGroupNode(first)
-  }, [containerNode, isKeyboardFocus, readItems, visible])
+    focusPending()
+  }, [focusPending, isKeyboardFocus, visible])
 
   const handleKeyDown = useCallback(
     (event: unknown) => {
