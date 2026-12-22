@@ -69,13 +69,14 @@ describe('onboarding scenario data', () => {
 
     // A notable release replaces the cards with its own novelties; old cards are
     // dropped, not accumulated. This unreleased cycle ships the TV refresh button
-    // plus the three non-touch features.
-    expect(whatsNew.steps).toHaveLength(4)
+    // plus the four non-touch features.
+    expect(whatsNew.steps).toHaveLength(5)
     expect(whatsNew.steps.map(step => step.title)).toEqual([
       'Кнопка «Обновить» на TV',
       'Стрелки плеера',
       'Поиск в плейлисте всегда виден',
       'Сердечко в стрелках строки',
+      'Перестановка с клавиатуры',
     ])
 
     // The tour opens with plain cards: no target and no route, so they show on any
@@ -138,8 +139,8 @@ describe('onboarding scenario data', () => {
     const whatsNew = scenariosById.whatsNew
     const whatsNewDeck = buildTourDeck(whatsNew.steps)
 
-    expect(whatsNewDeck).toHaveLength(4)
-    expect(whatsNewDeck.map(entry => entry.cardIndex)).toEqual([0, 1, 2, 3])
+    expect(whatsNewDeck).toHaveLength(5)
+    expect(whatsNewDeck.map(entry => entry.cardIndex)).toEqual([0, 1, 2, 3, 4])
     expect(whatsNewDeck.every(entry => entry.entryStepIndexes.length === 0)).toBe(true)
     expect(whatsNewDeck.every(entry => entry.exitStepIndexes.length === 0)).toBe(true)
   })
