@@ -1,10 +1,24 @@
 import { createCtx } from '@reatom/framework'
 import { act } from '@testing-library/react-native'
 import { Platform } from 'react-native'
+import { isPlayerExpandedAtom } from 'entities/player'
 import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
-import { renderHookWithProviders } from 'shared/mocks/renderWithProviders'
+import { createKeyDownEvent } from 'shared/lib/testing/createKeyEvent'
+import { installFakeDom } from 'shared/lib/testing/installFakeDom'
+import { getSharedTestCtx, renderHookWithProviders } from 'shared/mocks/renderWithProviders'
 import { playerFocusRequestAtom } from '../../model/playerFocusRequest'
+import { showDetailsAtom } from '../../model/showDetailsAtom'
+import { showMenuAtom } from '../../model/showMenuAtom'
+import { showPlaylistAtom } from '../../model/showPlaylistAtom'
+import { useCollapseCascade } from './useCollapseCascade'
 import { useFullscreenContentHandlers } from './useFullscreenContentHandlers'
+import { usePlayerKeyboardSeek } from './usePlayerKeyboardSeek'
+
+jest.mock('entities/player', () => {
+  const { atom } = jest.requireActual('@reatom/framework')
+
+  return { isPlayerExpandedAtom: atom(false, 'mockIsPlayerExpandedAtom') }
+})
 
 const renderHandlers = async ({
   handleCollapse,
@@ -88,5 +102,121 @@ describe('useFullscreenContentHandlers collapse focus request', () => {
 
     expect(onClose).not.toHaveBeenCalled()
     expect(ctx.get(playerFocusRequestAtom)).toBeNull()
+  })
+})
+
+describe('fullscreen Escape cascade', () => {
+  let restorePlatform: ReturnType<typeof jest.replaceProperty>
+  let dom: ReturnType<typeof installFakeDom>
+
+  beforeEach(() => {
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    dom = installFakeDom()
+    isKeyboardFocusAtom(getSharedTestCtx(), false)
+  })
+
+  afterEach(() => {
+    dom.restore()
+    restorePlatform.restore()
+    jest.restoreAllMocks()
+  })
+
+  const renderEscape = async () => {
+    const ctx = getSharedTestCtx()
+    const onClose = jest.fn()
+    isKeyboardFocusAtom(ctx, true)
+    playerFocusRequestAtom(ctx, null)
+    isPlayerExpandedAtom(ctx, true)
+    showDetailsAtom(ctx, false)
+    showMenuAtom(ctx, false)
+    showPlaylistAtom(ctx, false)
+    const rendered = await renderHookWithProviders(
+      () => {
+        const { handleCollapse } = useCollapseCascade()
+        const handlers = useFullscreenContentHandlers(
+          handleCollapse,
+          onClose,
+          jest.fn(),
+          jest.fn(),
+          jest.fn(),
+        )
+        usePlayerKeyboardSeek({
+          collapsePlayer: handlers.handleCollapsePress,
+          startSeek: jest.fn(),
+          stopSeek: jest.fn(),
+          tapSeek: jest.fn(),
+          togglePlay: jest.fn(),
+        })
+
+        return handlers
+      },
+      { ctx },
+    )
+
+    return { ...rendered, onClose }
+  }
+
+  const pressEscape = async () => {
+    await act(async () => {
+      dom.dispatchKeyDown(createKeyDownEvent('Escape'))
+    })
+  }
+
+  test('plain player Escape closes it', async () => {
+    const { ctx, onClose } = await renderEscape()
+
+    await pressEscape()
+
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(ctx.get(playerFocusRequestAtom)).toBe('expand')
+  })
+
+  test('closes the open sermon menu first without the collapse focus request, then closes the player', async () => {
+    const { ctx, onClose } = await renderEscape()
+    await act(async () => {
+      showMenuAtom(ctx, true)
+    })
+
+    await pressEscape()
+
+    expect(ctx.get(showMenuAtom)).toBe(false)
+    expect(onClose).not.toHaveBeenCalled()
+    expect(ctx.get(playerFocusRequestAtom)).toBeNull()
+
+    await pressEscape()
+
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(ctx.get(playerFocusRequestAtom)).toBe('expand')
+  })
+
+  test('closes the details overlay first, keeps the queue untouched, then closes the player', async () => {
+    const { ctx, onClose } = await renderEscape()
+    await act(async () => {
+      showDetailsAtom(ctx, true)
+    })
+
+    await pressEscape()
+
+    expect(ctx.get(showDetailsAtom)).toBe(false)
+    expect(ctx.get(showPlaylistAtom)).toBe(false)
+    expect(onClose).not.toHaveBeenCalled()
+    expect(ctx.get(playerFocusRequestAtom)).toBeNull()
+
+    await pressEscape()
+
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(ctx.get(playerFocusRequestAtom)).toBe('expand')
+  })
+
+  test('closes the player with the queue open because the queue is not an Escape layer', async () => {
+    const { ctx, onClose } = await renderEscape()
+    await act(async () => {
+      showPlaylistAtom(ctx, true)
+    })
+
+    await pressEscape()
+
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(ctx.get(showPlaylistAtom)).toBe(true)
   })
 })

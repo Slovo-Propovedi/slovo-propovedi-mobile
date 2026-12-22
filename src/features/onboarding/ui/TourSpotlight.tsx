@@ -15,13 +15,8 @@ import { TourTooltip } from './TourTooltip'
 
 const MODAL_TEST_ID = 'onboarding-tour-modal'
 const TAP_MODAL_TEST_ID = 'onboarding-tap-modal'
-
-// The blocking tour window: a modal dim with holes and the step card next to the
-// first hole (centered when there is none) — a RN Modal owns the app's touch while
-// a step is shown. With `tapRect` the same Modal window shows the blinking tap hint
-// instead of the dim and card: reusing one Modal keeps the native window presented
-// across a card → hint handoff (swapping Modals in one commit drops the new window
-// on iOS, hiding every blink that followed a card).
+// Blocking tour window (modal dim + holes + card); with `tapRect` the same Modal
+// blinks a tap hint instead, keeping one native window across card → hint.
 export const TourSpotlight = ({
   anchorRect,
   displayIndex,
@@ -62,7 +57,10 @@ export const TourSpotlight = ({
 }) => {
   const insets = useSafeAreaInsets()
   const [cardHeight, setCardHeight] = useState<null | number>(null)
+  const [modalSettleCount, setModalSettleCount] = useState(0)
   const primaryActionRef = useRef<null | ViewInstance>(null)
+  const cardKey = `${stepKey}:${isLastVisible ? 'done' : 'next'}`
+  const focusKey = `${cardKey}:${modalSettleCount}`
   const { top } = computeTooltipLayout(
     anchorRect,
     cardHeight ?? TOOLTIP_ESTIMATED_HEIGHT,
@@ -83,6 +81,7 @@ export const TourSpotlight = ({
       onRequestClose={onClose}
       navigationBarTranslucent
       key={step.presentOnTop === true ? stepKey : undefined}
+      onShow={() => setModalSettleCount(count => count + 1)}
       animationType={tapRect === undefined ? 'fade' : 'none'}
       testID={tapRect === undefined ? MODAL_TEST_ID : TAP_MODAL_TEST_ID}
     >
@@ -92,9 +91,9 @@ export const TourSpotlight = ({
         </View>
       ) : (
         <TvModalFocusScope
+          claimKey={cardKey}
           style={styles.container}
           initialFocusRef={primaryActionRef}
-          claimKey={`${stepKey}:${isLastVisible ? 'done' : 'next'}`}
         >
           <View style={styles.container}>
             <TourDim width={width} holes={holes} height={height} />
@@ -112,6 +111,7 @@ export const TourSpotlight = ({
                     onPrev={onPrev}
                     onNext={onNext}
                     onClose={onClose}
+                    focusKey={focusKey}
                     displayIndex={displayIndex}
                     displayTotal={displayTotal}
                     isLastVisible={isLastVisible}

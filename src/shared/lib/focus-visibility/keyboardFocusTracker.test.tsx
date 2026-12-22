@@ -193,6 +193,32 @@ describe('keyboard focus tracking', () => {
     }
   })
 
+  test('keeps the keyboard modality when a keyboard activation dispatches a detail-0 click', async () => {
+    const dom = installFakeDom()
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      await renderTracking()
+
+      await act(async () => {
+        dom.fireKeyDown(createKeyDownEvent('Enter'))
+      })
+      expect(ctx.get(isKeyboardFocusAtom)).toBe(true)
+
+      await act(async () => {
+        dom.window.getListeners('click').forEach(listener => listener({ detail: 0, type: 'click' }))
+      })
+      expect(ctx.get(isKeyboardFocusAtom)).toBe(true)
+
+      await act(async () => {
+        dom.window.getListeners('click').forEach(listener => listener({ detail: 1, type: 'click' }))
+      })
+      expect(ctx.get(isKeyboardFocusAtom)).toBe(false)
+    } finally {
+      restorePlatform.restore()
+      dom.restore()
+    }
+  })
+
   test('keeps one window listener set shared by every consumer', async () => {
     const dom = installFakeDom()
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')

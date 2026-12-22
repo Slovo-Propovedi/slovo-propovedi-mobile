@@ -10,6 +10,7 @@ import { SermonShareModal } from 'shared/ui'
 import { IconButton } from 'shared/ui/icon-button'
 import { AnchoredDropdown, type AnchorRect } from 'shared/ui/menu'
 import { showDetailsAtom } from '../../model/showDetailsAtom'
+import { showPlaylistAtom } from '../../model/showPlaylistAtom'
 import { showSoundSettingsAtom } from '../../model/showSoundSettingsAtom'
 import { useAudioCacheState } from '../FullscreenContent/useAudioCacheState'
 import { usePlaylistRemoval } from '../FullscreenContent/usePlaylistRemoval'
@@ -47,6 +48,7 @@ export const MiniPlayerMenuAnchor = ({
   const setMenuButtonRef = useMergedRef(menuButtonRef, focusRef ?? menuButtonRef)
   const openPlayerSheet = useAction(openPlayerSheetAction)
   const [, setShowDetails] = useAtom(showDetailsAtom)
+  const [, setShowPlaylist] = useAtom(showPlaylistAtom)
   const [, setShowSoundSettings] = useAtom(showSoundSettingsAtom)
   const { handleToggleCache, isCached, visualState } = useAudioCacheState(audio.audioUrl)
   const { canRemoveFromPlaylist, confirmDialog, dialog, requestRemove, snapshotMembership } =
@@ -63,7 +65,10 @@ export const MiniPlayerMenuAnchor = ({
   const handleCloseMenu = () => setMenuOpen(false)
 
   const handleShowDetails = () => {
-    void openPlayerSheet().then(() => setShowDetails(true))
+    void openPlayerSheet().then(() => {
+      setShowPlaylist(false)
+      setShowDetails(true)
+    })
   }
 
   const handleShowSoundSettings = () => {

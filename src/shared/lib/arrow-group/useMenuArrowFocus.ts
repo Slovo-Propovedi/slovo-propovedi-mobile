@@ -1,5 +1,5 @@
 import { reatomContext } from '@reatom/npm-react'
-import { useCallback, useContext, useEffect, useRef } from 'react'
+import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { type ViewInstance } from 'react-native'
 import { isKeyboardFocusAtom } from '../focus-visibility/isKeyboardFocus'
 import { isTVPlatform } from '../tv/isTVPlatform'
@@ -60,26 +60,40 @@ export const useMenuArrowFocus = ({
   visible?: boolean
 } = {}) => {
   const containerRef = useRef<null | ViewInstance>(null)
+  const [containerNode, setContainerNode] = useState<null | ViewInstance>(null)
   const ctx = useContext(reatomContext)
   // Plain components (menu primitives in unit tests) may render without a Reatom
   // provider: fall back to disarmed instead of throwing, and read the current
   // modality snapshot on every render (only the open transition evaluates it).
   const isKeyboardFocus = ctx === null ? false : isTVPlatform() || ctx.get(isKeyboardFocusAtom)
   const wasVisibleRef = useRef(false)
+  const pendingFocusRef = useRef(false)
 
   const readItems = useCallback(() => queryMenuItems(containerRef.current, selector), [selector])
+
+  const setContainer = useCallback((node: null | ViewInstance) => {
+    containerRef.current = node
+    setContainerNode(node)
+  }, [])
 
   useEffect(() => {
     if (!visible) {
       wasVisibleRef.current = false
+      pendingFocusRef.current = false
       return
     }
-    if (wasVisibleRef.current) return
-    wasVisibleRef.current = true
-    if (!isKeyboardFocus) return
-
-    focusArrowGroupNode(readItems()[0])
-  }, [isKeyboardFocus, readItems, visible])
+    if (!wasVisibleRef.current) {
+      wasVisibleRef.current = true
+      // Snapshot the modality on the open transition only: a later Tab/click
+      // must not steal focus into an already-open menu.
+      pendingFocusRef.current = isKeyboardFocus
+    }
+    if (!pendingFocusRef.current) return
+    const first = readItems()[0]
+    if (first === undefined) return
+    pendingFocusRef.current = false
+    focusArrowGroupNode(first)
+  }, [containerNode, isKeyboardFocus, readItems, visible])
 
   const handleKeyDown = useCallback(
     (event: unknown) => {
@@ -96,5 +110,5 @@ export const useMenuArrowFocus = ({
     [readItems],
   )
 
-  return { containerRef, menuProps: { onKeyDown: handleKeyDown } }
+  return { containerRef, menuProps: { onKeyDown: handleKeyDown, ref: setContainer } }
 }

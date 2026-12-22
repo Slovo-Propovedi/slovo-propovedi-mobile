@@ -1,8 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import { fireEvent, waitFor } from '@testing-library/react-native'
+import { fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { Platform } from 'react-native'
+import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
 import { APK_SUGGEST_DISMISSED_KEY, webUpdateModalVisibleAtom } from 'shared/model'
+import { FOCUS_RING_TEST_ID } from 'shared/ui'
 import { runApkInstall } from '../lib/latestApk'
 import { navigateTo } from '../lib/navigate'
 import { ApkSuggestModal } from './ApkSuggestModal'
@@ -15,7 +17,23 @@ jest.mock('../lib/navigate', () => ({
   navigateTo: jest.fn(),
 }))
 
+const mockFocusDomNode = jest.fn()
+jest.mock('shared/lib/tab-cycle/webTabCycle.dom', () => ({
+  focusDomNode: (node: unknown) => mockFocusDomNode(node),
+}))
+
 const mockedRunApkInstall = runApkInstall as jest.MockedFunction<typeof runApkInstall>
+
+const extractText = (value: unknown): string => {
+  if (typeof value === 'string') return value
+  if (Array.isArray(value)) return value.map(extractText).join(' ')
+  if (value !== null && typeof value === 'object' && 'props' in value)
+    return extractText((value as { props: { children?: unknown } }).props.children)
+  return ''
+}
+
+const nodeText = (instance: unknown): string =>
+  extractText((instance as { props?: { children?: unknown } } | null)?.props?.children)
 
 const TITLE = 'Установить приложение?'
 const REMEMBER_TEXT = 'Больше не показывать'
@@ -200,5 +218,60 @@ describe('<ApkSuggestModal> install action', () => {
       expect(AsyncStorage.setItem).toHaveBeenCalledWith(APK_SUGGEST_DISMISSED_KEY, 'true'),
     )
     expect(await AsyncStorage.getItem(APK_SUGGEST_DISMISSED_KEY)).toBe('true')
+  })
+})
+
+describe('<ApkSuggestModal> install button autofocus and focus ring', () => {
+  beforeEach(async () => {
+    await setupWeb(ANDROID_PHONE_UA)
+    mockFocusDomNode.mockClear()
+    isKeyboardFocusAtom(getSharedTestCtx(), false)
+  })
+  afterEach(teardown)
+
+  test('autofocuses the install button when the modal opens', async () => {
+    const { findByText } = await renderModal()
+    await findByText(TITLE)
+
+    await waitFor(() => expect(mockFocusDomNode).toHaveBeenCalledTimes(1))
+    const focusedText = nodeText(mockFocusDomNode.mock.calls[0][0])
+    expect(focusedText).toContain(INSTALL_TEXT)
+    expect(focusedText).not.toContain(CLOSE_TEXT)
+  })
+
+  test('keeps focus without a ring on touch web while modality is disarmed', async () => {
+    const { findByText } = await renderModal()
+    await findByText(TITLE)
+    await waitFor(() => expect(mockFocusDomNode).toHaveBeenCalledTimes(1))
+
+    await fireEvent(screen.getByRole('button', { name: INSTALL_TEXT }), 'focus')
+
+    expect(screen.queryByTestId(FOCUS_RING_TEST_ID)).toBeNull()
+  })
+
+  test('draws the ring after a keyboard Tab arms the modality', async () => {
+    isKeyboardFocusAtom(getSharedTestCtx(), true)
+    const { findByText } = await renderModal()
+    await findByText(TITLE)
+    await waitFor(() => expect(mockFocusDomNode).toHaveBeenCalledTimes(1))
+
+    await fireEvent(screen.getByRole('button', { name: INSTALL_TEXT }), 'focus')
+
+    expect(screen.getByTestId(FOCUS_RING_TEST_ID)).toBeTruthy()
+  })
+
+  test('draws the ring on TV where keyboard modality is always on', async () => {
+    const isTvSpy = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true)
+    try {
+      const { findByText } = await renderModal()
+      await findByText(TITLE)
+      await waitFor(() => expect(mockFocusDomNode).toHaveBeenCalledTimes(1))
+
+      await fireEvent(screen.getByRole('button', { name: INSTALL_TEXT }), 'focus')
+
+      expect(screen.getByTestId(FOCUS_RING_TEST_ID)).toBeTruthy()
+    } finally {
+      isTvSpy.mockRestore()
+    }
   })
 })

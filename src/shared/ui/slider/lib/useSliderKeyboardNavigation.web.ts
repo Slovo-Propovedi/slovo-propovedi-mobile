@@ -48,8 +48,8 @@ const handleVerticalBoundary = (
 
 /**
  * Web-only arrow model: Left/Right rove real DOM focus across the cards of
- * this slider only (clamped at the row ends — never crossing to another
- * slider); Up from any card at the top row reaches its own section header,
+ * this slider only, wrapping at the row ends (first ↔ last card — never
+ * crossing to another slider); Up from any card at the top row reaches its own section header,
  * Down from any card at the bottom row reaches the next section header (the
  * last slider's last card wraps to the first slider's header). Tab leaves
  * the region (pill, else forward outside).

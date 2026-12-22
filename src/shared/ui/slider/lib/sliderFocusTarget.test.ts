@@ -21,9 +21,13 @@ describe('getSliderFocusTarget', () => {
     expect(target(3, 'left')).toBe(1)
   })
 
-  test('does not leave the run horizontally', () => {
-    expect(target(0, 'left')).toBeNull()
-    expect(target(4, 'right')).toBeNull()
+  test('wraps Left from the first column to the last column of the same row', () => {
+    expect(target(0, 'left')).toBe(4)
+    expect(target(1, 'left')).toBe(4)
+  })
+
+  test('wraps Right from the last column to the first column of the same row', () => {
+    expect(target(4, 'right')).toBe(0)
   })
 
   test('moves down one visual row (lower local index)', () => {
@@ -45,7 +49,8 @@ describe('getSliderFocusTarget', () => {
 
   test('stays inside a single-column grid', () => {
     const single = { columnCount: 1, itemCount: 2, rows: 2 }
-    expect(getSliderFocusTarget({ ...single, currentIndex: 0, direction: 'right' })).toBeNull()
+    expect(getSliderFocusTarget({ ...single, currentIndex: 0, direction: 'right' })).toBe(0)
+    expect(getSliderFocusTarget({ ...single, currentIndex: 1, direction: 'left' })).toBe(1)
     expect(getSliderFocusTarget({ ...single, currentIndex: 0, direction: 'up' })).toBe(1)
   })
 })

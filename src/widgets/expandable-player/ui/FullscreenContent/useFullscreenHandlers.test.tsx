@@ -104,6 +104,33 @@ describe('useFullscreenHandlers handleOpenPlaylist', () => {
     expect(ctx.get(showDetailsAtom)).toBe(false)
     expect(ctx.get(showPlaylistAtom)).toBe(true)
   })
+
+  test('collapses the open queue when the details overlay opens', async () => {
+    showPlaylistAtom(ctx, true)
+    const { result } = await renderHandlers()
+
+    await act(async () => {
+      result.current.setShowDetails(true)
+    })
+
+    expect(ctx.get(showDetailsAtom)).toBe(true)
+    expect(ctx.get(showPlaylistAtom)).toBe(false)
+  })
+
+  test('keeps the queue hidden when the details overlay closes', async () => {
+    showPlaylistAtom(ctx, true)
+    const { result } = await renderHandlers()
+
+    await act(async () => {
+      result.current.setShowDetails(true)
+    })
+    await act(async () => {
+      result.current.setShowDetails(false)
+    })
+
+    expect(ctx.get(showDetailsAtom)).toBe(false)
+    expect(ctx.get(showPlaylistAtom)).toBe(false)
+  })
 })
 
 describe('useFullscreenHandlers handleTogglePlay', () => {

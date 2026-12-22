@@ -1,9 +1,15 @@
-import { act, fireEvent, screen } from '@testing-library/react-native'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { Platform } from 'react-native'
+import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
 import { requestNativeFocus } from 'shared/lib/tv/requestNativeFocus'
-import { renderWithProviders } from 'shared/mocks'
+import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
 import { type OnboardingStep } from '../lib/scenarios'
 import { TourSpotlight } from './TourSpotlight'
+
+const mockFocusDomNode = jest.fn()
+jest.mock('shared/lib/tab-cycle', () => ({
+  focusDomNode: (node: unknown) => mockFocusDomNode(node),
+}))
 
 jest.mock('shared/lib/tv/requestNativeFocus', () => ({ requestNativeFocus: jest.fn() }))
 
@@ -163,5 +169,80 @@ describe('<TourSpotlight> TV focus', () => {
         call => call[0] === mockedRequestNativeFocus.mock.calls[0][0],
       ),
     ).toBe(true)
+  })
+})
+
+describe('<TourSpotlight> web keyboard focus', () => {
+  let restorePlatform: ReturnType<typeof jest.replaceProperty>
+
+  beforeEach(() => {
+    mockFocusDomNode.mockClear()
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    isKeyboardFocusAtom(getSharedTestCtx(), true)
+  })
+
+  afterEach(() => {
+    restorePlatform.restore()
+  })
+
+  test('keyboard arrival focuses the Далее primary action, not the close X', async () => {
+    await renderWithProviders(spotlight())
+
+    await waitFor(() => expect(mockFocusDomNode).toHaveBeenCalledTimes(1))
+    const focused = nodeText(mockFocusDomNode.mock.calls[0][0])
+    expect(focused).toContain('Далее')
+    expect(focused).not.toContain('Завершить обзор')
+  })
+
+  test('focuses the primary action once it mounts after waiting for its target', async () => {
+    const { rerender } = await renderWithProviders(spotlight({ isWaitingForTarget: true }))
+
+    expect(mockFocusDomNode).not.toHaveBeenCalled()
+
+    await act(async () => {
+      rerender(spotlight({ isWaitingForTarget: false }))
+    })
+
+    await waitFor(() => expect(mockFocusDomNode).toHaveBeenCalledTimes(1))
+    expect(nodeText(mockFocusDomNode.mock.calls[0][0])).toContain('Далее')
+  })
+
+  test('re-requests the primary focus when the modal reports shown after a closing picker', async () => {
+    await renderWithProviders(spotlight())
+    await waitFor(() => expect(mockFocusDomNode).toHaveBeenCalledTimes(1))
+    const modal = screen.root?.queryAll(node => typeof node.props.onShow === 'function')[0]
+    if (!modal) throw new Error('the tour modal was not rendered')
+
+    await act(async () => {
+      modal.props.onShow()
+    })
+
+    await waitFor(() => expect(mockFocusDomNode).toHaveBeenCalledTimes(2))
+    expect(nodeText(mockFocusDomNode.mock.calls[1][0])).toContain('Далее')
+  })
+
+  test('retargets each new card primary, from Далее to Готово on the last card', async () => {
+    const { rerender } = await renderWithProviders(spotlight())
+    await waitFor(() => expect(mockFocusDomNode).toHaveBeenCalledTimes(1))
+    expect(nodeText(mockFocusDomNode.mock.calls[0][0])).toContain('Далее')
+
+    await act(async () => {
+      rerender(spotlight({ displayIndex: 1, stepKey: 'step-b' }))
+    })
+    await waitFor(() => expect(mockFocusDomNode).toHaveBeenCalledTimes(2))
+    expect(nodeText(mockFocusDomNode.mock.calls[1][0])).toContain('Далее')
+
+    await act(async () => {
+      rerender(spotlight({ displayIndex: 2, isLastVisible: true, stepKey: 'step-last' }))
+    })
+    await waitFor(() => expect(mockFocusDomNode).toHaveBeenCalledTimes(3))
+    expect(nodeText(mockFocusDomNode.mock.calls[2][0])).toContain('Готово')
+  })
+
+  test('leaves focus alone when the tour is opened with pointer modality', async () => {
+    isKeyboardFocusAtom(getSharedTestCtx(), false)
+    await renderWithProviders(spotlight())
+
+    expect(mockFocusDomNode).not.toHaveBeenCalled()
   })
 })

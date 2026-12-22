@@ -1,18 +1,21 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { type Ref } from 'react'
+import { type Ref, useCallback, useState } from 'react'
 import { Text, View, type ViewInstance } from 'react-native'
+import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
 import { useTvModalFocusRole } from 'shared/ui'
 import { IconButton } from 'shared/ui/icon-button'
 import { PressableButton } from 'shared/ui/pressable-button/PressableButton'
 import { useTheme } from 'shared/ui/theme'
 import { type OnboardingStep } from '../lib/scenarios'
 import { useStepText } from '../lib/useStepText'
+import { useTourPrimaryFocus } from '../lib/useTourPrimaryFocus'
 import { resolveWaitHint } from '../lib/waitHint'
 import { styles } from './TourTooltip.styles'
 
 export const TourTooltip = ({
   displayIndex,
   displayTotal,
+  focusKey = '',
   isFirstVisible,
   isLastVisible,
   isWaitSatisfied,
@@ -24,6 +27,7 @@ export const TourTooltip = ({
 }: {
   displayIndex: number
   displayTotal: number
+  focusKey?: string
   isFirstVisible: boolean
   isLastVisible: boolean
   isWaitSatisfied: boolean
@@ -37,7 +41,11 @@ export const TourTooltip = ({
   const text = useStepText(step.text)
   const isWaiting = step.waitFor !== undefined && !isWaitSatisfied
   const waitHint = resolveWaitHint(step.waitFor)
+  const [primaryNode, setPrimaryNode] = useState<null | ViewInstance>(null)
   const setPrimaryRef = useTvModalFocusRole<ViewInstance>('primary', primaryActionRef)
+  const setLocalPrimaryNode = useCallback((node: null | ViewInstance) => setPrimaryNode(node), [])
+  const setPrimaryNodeRef = useMergedRef<ViewInstance>(setPrimaryRef, setLocalPrimaryNode)
+  useTourPrimaryFocus({ focusKey, node: primaryNode })
 
   return (
     <View style={[styles.card, { backgroundColor: currentTheme.surface }]}>
@@ -64,7 +72,7 @@ export const TourTooltip = ({
         ) : (
           <PressableButton
             onPress={onNext}
-            ref={setPrimaryRef}
+            ref={setPrimaryNodeRef}
             focusRingVariant='contrast'
             style={[styles.primaryButton, { backgroundColor: currentTheme.primary }]}
           >

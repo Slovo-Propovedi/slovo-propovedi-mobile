@@ -1,4 +1,4 @@
-import { type ReactNode, useRef } from 'react'
+import { type ReactNode, useEffect, useRef } from 'react'
 import {
   type ColorValue,
   Modal,
@@ -9,6 +9,7 @@ import {
   type ViewInstance,
 } from 'react-native'
 import { useEscapeKey } from '../../lib/escape-key/useEscapeKey'
+import { focusDomNode } from '../../lib/tab-cycle/webTabCycle.dom'
 import { useTheme } from '../theme/ThemeContext/useTheme'
 import { TvModalFocusScope } from '../tv-modal-focus/TvModalFocusScope'
 import { ConfirmDialogButton } from './ConfirmDialogButton'
@@ -57,6 +58,14 @@ export const ConfirmDialog = ({
     // Esc mirrors the dismissal path; callers with a non-dismissal onCancel override it explicitly
     onEscape: onEscape ?? onCancel,
   })
+
+  // Web mirrors the TV scope's initial focus: opening the dialog moves DOM
+  // focus onto the primary action (the ring still renders only when keyboard
+  // modality is armed, so touch focus stays ringless).
+  useEffect(() => {
+    if (!visible || Platform.OS !== 'web') return
+    focusDomNode(confirmButtonRef.current)
+  }, [visible])
 
   return (
     <Modal

@@ -106,15 +106,37 @@ describe('useSliderKeyboardNavigation (web)', () => {
     expect(event.preventDefault).toHaveBeenCalledTimes(1)
   })
 
-  test('clamps Left/Right at the ends without wrapping and blocks page scroll', async () => {
+  test('wraps Right from the last card to the first card and blocks page scroll', async () => {
     const { handle, onKeyDown } = await renderNavigation({ currentIndex: 2 })
     const event = arrow('ArrowRight')
 
     onKeyDown?.(event)
 
-    expect(handle.focusItem).not.toHaveBeenCalled()
+    expect(handle.focusItem).toHaveBeenCalledWith(0)
     expect(event.preventDefault).toHaveBeenCalledTimes(1)
     expect(event.stopPropagation).toHaveBeenCalledTimes(1)
+  })
+
+  test('wraps Left from the first card to the last card and blocks page scroll', async () => {
+    const { handle, onKeyDown } = await renderNavigation({ currentIndex: 0 })
+    const event = arrow('ArrowLeft')
+
+    onKeyDown?.(event)
+
+    expect(handle.focusItem).toHaveBeenCalledWith(2)
+    expect(event.preventDefault).toHaveBeenCalledTimes(1)
+    expect(event.stopPropagation).toHaveBeenCalledTimes(1)
+  })
+
+  test('wraps Left within a multi-row slider to the last column of the same row', async () => {
+    const handle = createHandle(0, { columnCount: 2, itemCount: 4, rows: 2 })
+    const { onKeyDown } = await renderNavigation({ handle })
+    const event = arrow('ArrowLeft')
+
+    onKeyDown?.(event)
+
+    expect(handle.focusItem).toHaveBeenCalledWith(2)
+    expect(event.preventDefault).toHaveBeenCalledTimes(1)
   })
 
   test('Tab on a card focuses the mini-player pill and consumes the key', async () => {
@@ -255,7 +277,7 @@ describe('useSliderKeyboardNavigation (web)', () => {
     expect(event.preventDefault).not.toHaveBeenCalled()
   })
 
-  test('walks three sliders by arrows: remembered card ↔ own header ↔ next header, clamping at the ends', async () => {
+  test('walks three sliders by arrows: remembered card ↔ own header ↔ next header, wrapping at the row ends', async () => {
     const SLIDER_COUNT = 3
     const CARD_COUNT = 3
     let focused = ''
@@ -361,16 +383,16 @@ describe('useSliderKeyboardNavigation (web)', () => {
     pressOnCard('ArrowRight')
     pressOnCard('ArrowRight')
     expect(focused).toBe('card:1:2')
-    // Left/Right stay inside this slider and clamp at the row ends.
+    // Left/Right wrap within this slider and never cross to another slider.
     expect(pressOnCard('ArrowRight').preventDefault).toHaveBeenCalledTimes(1)
+    expect(focused).toBe('card:1:0')
+    pressOnCard('ArrowLeft')
     expect(focused).toBe('card:1:2')
     pressOnCard('ArrowLeft')
+    expect(focused).toBe('card:1:1')
     pressOnCard('ArrowLeft')
     expect(focused).toBe('card:1:0')
     expect(pressOnCard('ArrowLeft').preventDefault).toHaveBeenCalledTimes(1)
-    expect(focused).toBe('card:1:0')
-    pressOnCard('ArrowRight')
-    pressOnCard('ArrowRight')
     expect(focused).toBe('card:1:2')
     pressOnCard('ArrowDown')
     expect(focused).toBe('header:2')

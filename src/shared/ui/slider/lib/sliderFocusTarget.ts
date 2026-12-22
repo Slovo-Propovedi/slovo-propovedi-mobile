@@ -12,10 +12,12 @@ const clampToLastItem = (index: number, itemCount: number): number => Math.min(i
 
 /**
  * Global index of the slide the arrow key moves focus to, or null when the key
- * would leave the run. Columns stack horizontally, rows inside a column are
- * `column-reverse` (higher local index sits visually higher), so 'up' adds a row
- * and 'down' subtracts it. Left/right keep the row and clamp to the last item
- * when the neighbouring column is shorter.
+ * would leave the run vertically. Columns stack horizontally, rows inside a
+ * column are `column-reverse` (higher local index sits visually higher), so
+ * 'up' adds a row and 'down' subtracts it. Left/right keep the row and wrap
+ * within the run: Left from the first column goes to the last column, Right
+ * from the last column goes to the first column, clamping to the last item when
+ * the target column is shorter.
  * @param options - Current slide index, grid shape and arrow direction.
  * @param options.columnCount - Number of horizontal columns in the grid.
  * @param options.currentIndex - Global index of the currently focused slide.
@@ -36,12 +38,16 @@ export const getSliderFocusTarget = ({
   switch (direction) {
     case 'down':
       return row === 0 ? null : currentIndex - 1
-    case 'left':
-      return column === 0 ? null : (column - 1) * rows + row
-    case 'right':
-      return column + 1 >= columnCount
-        ? null
-        : clampToLastItem((column + 1) * rows + row, itemCount)
+    case 'left': {
+      const targetColumn = column === 0 ? columnCount - 1 : column - 1
+
+      return clampToLastItem(targetColumn * rows + row, itemCount)
+    }
+    case 'right': {
+      const targetColumn = column + 1 >= columnCount ? 0 : column + 1
+
+      return clampToLastItem(targetColumn * rows + row, itemCount)
+    }
     case 'up': {
       const target = currentIndex + 1
 

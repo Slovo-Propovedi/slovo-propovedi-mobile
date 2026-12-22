@@ -45,7 +45,7 @@ export const PlayerMenu = ({
   const { rate, setPlaybackRate } = usePlaybackRate()
   const [view, setView] = useAtom(playerMenuViewAtom)
   const { backdropStyle, handleLayout, wrapperStyle } = useMenuRevealAnimation()
-  const { containerRef, menuProps } = useMenuArrowFocus({ visible: variant === 'sheet' })
+  const { menuProps } = useMenuArrowFocus({ visible: variant === 'sheet' })
 
   // The menu view lives in a shared atom so the tour can open the speed page.
   // Reset it on unmount: the next menu open must start on the main page.
@@ -90,7 +90,6 @@ export const PlayerMenu = ({
       )}
       <Animated.View testID={WRAPPER_TEST_ID} style={[wrapperBaseStyle, wrapperStyle]}>
         <View
-          ref={variant === 'sheet' ? containerRef : undefined}
           {...(variant === 'sheet' ? menuProps : {})}
           onLayout={handleLayout}
           style={[styles.menuContainer, { backgroundColor: currentTheme.surface }]}

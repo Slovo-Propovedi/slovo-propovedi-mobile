@@ -127,11 +127,11 @@ describe('slider D-pad adjacency routes', () => {
           : cardTag(sliderIndex - 1, sliderIndex === 1 ? 2 : 0),
       )
 
-      // Left/Right stay on this slider's own cards and clamp at the row ends.
+      // Left/Right wrap within this slider's own cards, never crossing sliders.
       const firstCard = cardRoutes(sliderIndex, 0)
       const lastCard = cardRoutes(sliderIndex, lastOrdinal)
-      expect(firstCard.nextFocusLeft).toBe(cardTag(sliderIndex, 0))
-      expect(lastCard.nextFocusRight).toBe(cardTag(sliderIndex, lastOrdinal))
+      expect(firstCard.nextFocusLeft).toBe(cardTag(sliderIndex, lastOrdinal))
+      expect(lastCard.nextFocusRight).toBe(cardTag(sliderIndex, 0))
       expect(headerRoutes(sliderIndex).nextFocusLeft).toBe(headerTag(sliderIndex))
       expect(headerRoutes(sliderIndex).nextFocusRight).toBe(headerTag(sliderIndex))
     }
@@ -158,7 +158,7 @@ describe('slider D-pad adjacency routes', () => {
     ).toBe(CARD_TAG(1, 1))
   })
 
-  test('keeps Left/Right inside a multi-row card grid without crossing sliders', () => {
+  test('wraps Left/Right inside a multi-row card grid without crossing sliders', () => {
     const chain = makeChain([
       { itemCount: 4, rows: 2 },
       { itemCount: 2, rows: 1 },
@@ -168,10 +168,35 @@ describe('slider D-pad adjacency routes', () => {
       getSliderCardDpadRoutes({ chain, globalIndex: ordinal, grid, sliderIndex: 0 })
 
     // Column 0 holds items 0 (bottom) and 1 (top); column 1 holds 2 and 3.
-    expect(routes(0).nextFocusLeft).toBe(CARD_TAG(0, 0))
+    expect(routes(0).nextFocusLeft).toBe(CARD_TAG(0, 2))
     expect(routes(0).nextFocusRight).toBe(CARD_TAG(0, 2))
     expect(routes(2).nextFocusLeft).toBe(CARD_TAG(0, 0))
-    expect(routes(2).nextFocusRight).toBe(CARD_TAG(0, 2))
+    expect(routes(2).nextFocusRight).toBe(CARD_TAG(0, 0))
+    expect(routes(3).nextFocusLeft).toBe(CARD_TAG(0, 1))
+    expect(routes(3).nextFocusRight).toBe(CARD_TAG(0, 1))
+  })
+
+  test('falls back to a self-clamp when the wrap target card is not mounted', () => {
+    const base = makeChain([{ itemCount: 2 }])
+    const grid = { columnCount: 2, itemCount: 2, rows: 1 }
+    const missingLastCard: SliderDpadChain = {
+      ...base,
+      getCardTag: (sliderIndex, ordinal) =>
+        ordinal === 1 ? undefined : base.getCardTag(sliderIndex, ordinal),
+    }
+    expect(
+      getSliderCardDpadRoutes({ chain: missingLastCard, globalIndex: 0, grid, sliderIndex: 0 })
+        .nextFocusLeft,
+    ).toBe(CARD_TAG(0, 0))
+    const missingFirstCard: SliderDpadChain = {
+      ...base,
+      getCardTag: (sliderIndex, ordinal) =>
+        ordinal === 0 ? undefined : base.getCardTag(sliderIndex, ordinal),
+    }
+    expect(
+      getSliderCardDpadRoutes({ chain: missingFirstCard, globalIndex: 1, grid, sliderIndex: 0 })
+        .nextFocusRight,
+    ).toBe(CARD_TAG(0, 1))
   })
 
   test('keeps vertical moves inside a multi-row column and clamps non-extreme cards', () => {

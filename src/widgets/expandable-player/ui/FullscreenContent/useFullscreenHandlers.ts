@@ -1,4 +1,5 @@
 import { useAtom } from '@reatom/npm-react'
+import { useCallback } from 'react'
 import {
   currentAudioAtom,
   currentPlaylistAtom,
@@ -33,7 +34,23 @@ export const useFullscreenHandlers = () => {
     showSoundSettings,
   } = useCollapseCascade()
 
-  useFullscreenTourActions({ setMenuView, setShowDetails, setShowMenu, setShowSoundSettings })
+  // Opening «Подробнее» over an open queue would hide the details under the
+  // list; the details overlay lives in the cover branch, so the queue collapses
+  // with it. Closing details leaves the queue hidden until the user reopens it.
+  const updateShowDetails = useCallback(
+    (value: boolean) => {
+      setShowDetails(value)
+      if (value) setShowPlaylist(false)
+    },
+    [setShowDetails, setShowPlaylist],
+  )
+
+  useFullscreenTourActions({
+    setMenuView,
+    setShowDetails: updateShowDetails,
+    setShowMenu,
+    setShowSoundSettings,
+  })
 
   const { handleToggleCache, isCached, isQueued, visualState } = useAudioCacheState(audio?.audioUrl)
 
@@ -56,7 +73,7 @@ export const useFullscreenHandlers = () => {
     playlist,
     position,
     seekTo,
-    setShowDetails,
+    setShowDetails: updateShowDetails,
     setShowMenu,
     setShowPlaylist,
     setShowSoundSettings,

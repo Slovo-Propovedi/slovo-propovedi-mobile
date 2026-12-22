@@ -407,6 +407,69 @@ describe('useMenuArrowFocus', () => {
     expect(second.focus).not.toHaveBeenCalled()
   })
 
+  test('autofocuses the first item when the container mounts after the menu opens', async () => {
+    isKeyboardFocusAtom(getSharedTestCtx(), true)
+    const first = createNode()
+    const container = createContainer([first])
+    const { rerender, result } = await renderHookWithProviders(
+      (props: { visible: boolean }) => useMenuArrowFocus(props),
+      { initialProps: { visible: false } },
+    )
+
+    await act(async () => {
+      rerender({ visible: true })
+    })
+    expect(first.focus).not.toHaveBeenCalled()
+
+    await act(async () => {
+      result.current.menuProps.ref(container as unknown as ViewInstance)
+    })
+
+    expect(first.focus).toHaveBeenCalledTimes(1)
+  })
+
+  test('autofocuses the first item on every open in a close-reopen loop', async () => {
+    isKeyboardFocusAtom(getSharedTestCtx(), true)
+    const first = createNode()
+    const container = createContainer([first])
+    const { rerender, result } = await renderHookWithProviders(
+      (props: { visible: boolean }) => useMenuArrowFocus(props),
+      { initialProps: { visible: false } },
+    )
+
+    for (let cycle = 0; cycle < 3; cycle += 1) {
+      await act(async () => {
+        rerender({ visible: true })
+        result.current.menuProps.ref(container as unknown as ViewInstance)
+      })
+      expect(first.focus).toHaveBeenCalledTimes(cycle + 1)
+      await act(async () => {
+        rerender({ visible: false })
+        result.current.menuProps.ref(null)
+      })
+    }
+  })
+
+  test('autofocuses only once per open even when the container re-attaches', async () => {
+    isKeyboardFocusAtom(getSharedTestCtx(), true)
+    const first = createNode()
+    const second = createNode()
+    const container = createContainer([first, second])
+    const { rerender, result } = await renderHookWithProviders(
+      (props: { visible: boolean }) => useMenuArrowFocus(props),
+      { initialProps: { visible: false } },
+    )
+
+    await act(async () => {
+      rerender({ visible: true })
+      result.current.menuProps.ref(container as unknown as ViewInstance)
+      result.current.menuProps.ref(container as unknown as ViewInstance)
+    })
+
+    expect(first.focus).toHaveBeenCalledTimes(1)
+    expect(second.focus).not.toHaveBeenCalled()
+  })
+
   test('does not autofocus the first item when the menu opens from a tap', async () => {
     const first = createNode()
     const container = createContainer([first])

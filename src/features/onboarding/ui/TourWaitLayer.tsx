@@ -21,6 +21,7 @@ export const TourWaitLayer = ({
   bottomInset,
   displayIndex,
   displayTotal,
+  focusKey = '',
   hole,
   isFirstVisible,
   isLastVisible,
@@ -36,6 +37,7 @@ export const TourWaitLayer = ({
   bottomInset: number
   displayIndex: number
   displayTotal: number
+  focusKey?: string
   hole: null | OnboardingTargetRect
   isFirstVisible: boolean
   isLastVisible: boolean
@@ -88,6 +90,7 @@ export const TourWaitLayer = ({
               onPrev={onPrev}
               onNext={onNext}
               onClose={onClose}
+              focusKey={focusKey}
               displayIndex={displayIndex}
               displayTotal={displayTotal}
               isLastVisible={isLastVisible}

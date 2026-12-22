@@ -2,6 +2,7 @@ import { useAction } from '@reatom/npm-react'
 import { usePathname } from 'expo-router'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useMenuArrowFocus } from 'shared/lib/arrow-group'
 import { Modal } from 'shared/ui/modal'
 import { FONT_SIZES, INDENTS, useTheme } from 'shared/ui/theme'
 import { isGlobalScenario, isScenarioOnScreen } from '../lib/scenarioGrouping'
@@ -15,6 +16,7 @@ const SCREEN_GROUP_TITLE = 'На этом экране'
 const GLOBAL_GROUP_TITLE = 'Глобальные'
 const PLAYER_GROUP_TITLE = 'Плеер'
 const SCROLL_TEST_ID = 'scenario-picker-scroll'
+const SCENARIO_ITEM_SELECTOR = '[role="button"]'
 
 // The player picker is route-agnostic: it offers every route-less default scenario
 // plus the `globalFallback` ones, whatever route sits beneath the fullscreen player.
@@ -36,6 +38,7 @@ export const ScenarioPickerModal = ({
   const scenarios = useOnboardingScenarios(scope)
   const defaultScenarios = useOnboardingScenarios('default')
   const startTour = useAction(startOnboardingTour)
+  const { menuProps } = useMenuArrowFocus({ selector: SCENARIO_ITEM_SELECTOR, visible })
 
   const handlePick = (scenario: OnboardingScenario) => {
     onClose()
@@ -52,7 +55,7 @@ export const ScenarioPickerModal = ({
 
   return (
     <Modal visible={visible} onBackdropPress={onClose}>
-      <View style={styles.container}>
+      <View {...menuProps} style={styles.container}>
         <Text style={[styles.title, { color: currentTheme.text }]}>{TITLE}</Text>
         <ScrollView
           testID={SCROLL_TEST_ID}

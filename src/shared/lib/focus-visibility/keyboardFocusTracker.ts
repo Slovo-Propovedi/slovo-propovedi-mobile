@@ -17,7 +17,14 @@ let attachedWindow: null | Window = null
 // never paints a ring while a keyboard acquisition always does.
 const handleKeyDown = () => armKeyboardFocus(ctx)
 
-const handlePointerInput = () => disarmKeyboardFocus(ctx)
+const handlePointerDown = () => disarmKeyboardFocus(ctx)
+
+// A keyboard activation of a button still dispatches a synthetic click, but
+// browsers mark it `detail === 0`; it is keyboard arrival, not pointer input.
+const handleClick = (event?: { detail?: number }) => {
+  if (event?.detail === 0) return
+  disarmKeyboardFocus(ctx)
+}
 
 const attachListeners = () => {
   // SSR: the hook effect never runs on the server, but the module must stay
@@ -29,15 +36,15 @@ const attachListeners = () => {
   // stopPropagation on keydown, which would swallow a bubble-phase listener and
   // delay arming until the next Tab from a plain control.
   window.addEventListener(KEY_DOWN_EVENT, handleKeyDown, { capture: true, passive: true })
-  window.addEventListener(POINTER_DOWN_EVENT, handlePointerInput, { passive: true })
-  window.addEventListener(CLICK_EVENT, handlePointerInput, { passive: true })
+  window.addEventListener(POINTER_DOWN_EVENT, handlePointerDown, { passive: true })
+  window.addEventListener(CLICK_EVENT, handleClick, { passive: true })
 }
 
 const detachListeners = () => {
   if (!attachedWindow) return
   attachedWindow.removeEventListener(KEY_DOWN_EVENT, handleKeyDown, { capture: true })
-  attachedWindow.removeEventListener(POINTER_DOWN_EVENT, handlePointerInput)
-  attachedWindow.removeEventListener(CLICK_EVENT, handlePointerInput)
+  attachedWindow.removeEventListener(POINTER_DOWN_EVENT, handlePointerDown)
+  attachedWindow.removeEventListener(CLICK_EVENT, handleClick)
   attachedWindow = null
 }
 

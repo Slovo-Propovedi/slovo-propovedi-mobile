@@ -7,6 +7,18 @@ import { type ScenarioScope } from '../lib/scenarios'
 import { onboardingTourAtom } from '../model/tour'
 import { ScenarioPickerModal } from './ScenarioPickerModal'
 
+const SCENARIO_ITEM_SELECTOR = '[role="button"]'
+const mockMenuRef = jest.fn()
+const mockMenuKeyDown = jest.fn()
+const mockUseMenuArrowFocus = jest.fn((_options: unknown) => ({
+  containerRef: { current: null },
+  menuProps: { onKeyDown: mockMenuKeyDown, ref: mockMenuRef },
+}))
+
+jest.mock('shared/lib/arrow-group', () => ({
+  useMenuArrowFocus: (options: unknown) => mockUseMenuArrowFocus(options),
+}))
+
 const WHATS_NEW_TITLE = 'Что нового'
 const WELCOME_TITLE = 'Добро пожаловать'
 const SEARCH_RESULTS_TITLE = 'Результаты поиска'
@@ -220,6 +232,45 @@ describe('<ScenarioPickerModal>', () => {
       WELCOME_TITLE,
       WHATS_NEW_TITLE,
     ])
+  })
+})
+
+describe('<ScenarioPickerModal> web keyboard autofocus', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockPathname.mockReturnValue('/listen')
+    mockIsWideLayout.mockReturnValue(true)
+    mockIsNonTouch = false
+  })
+
+  test('wires the open picker list to the shared menu arrow focus', async () => {
+    await renderPicker()
+
+    expect(mockUseMenuArrowFocus).toHaveBeenCalledWith({
+      selector: SCENARIO_ITEM_SELECTOR,
+      visible: true,
+    })
+    expect(mockMenuRef).toHaveBeenCalled()
+  })
+
+  test('re-arms the autofocus on every open in a close-reopen loop', async () => {
+    const { rerender } = await renderWithProviders(
+      <ScenarioPickerModal visible={false} onClose={jest.fn()} />,
+    )
+
+    for (let cycle = 0; cycle < 3; cycle += 1) {
+      await act(async () => {
+        rerender(<ScenarioPickerModal visible onClose={jest.fn()} />)
+      })
+      expect(mockUseMenuArrowFocus).toHaveBeenLastCalledWith({
+        selector: SCENARIO_ITEM_SELECTOR,
+        visible: true,
+      })
+      expect(mockMenuRef).toHaveBeenCalled()
+      await act(async () => {
+        rerender(<ScenarioPickerModal visible={false} onClose={jest.fn()} />)
+      })
+    }
   })
 })
 

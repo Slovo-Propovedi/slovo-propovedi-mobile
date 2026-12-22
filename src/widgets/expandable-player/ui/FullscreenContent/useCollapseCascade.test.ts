@@ -36,7 +36,7 @@ describe('useCollapseCascade', () => {
     showSoundSettingsAtom(ctx, false)
   })
 
-  test('leaves the D-pad list focus before closing the playlist', async () => {
+  test('leaves the D-pad list focus before closing the player', async () => {
     const model = enterInlineList()
     showPlaylistAtom(ctx, true)
     const onClose = jest.fn()
@@ -54,8 +54,8 @@ describe('useCollapseCascade', () => {
       result.current.handleCollapse(onClose)
     })
 
-    expect(ctx.get(showPlaylistAtom)).toBe(false)
-    expect(onClose).not.toHaveBeenCalled()
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(ctx.get(showPlaylistAtom)).toBe(true)
   })
 
   test('keeps the list-focus layer inert off the D-pad platforms', async () => {
@@ -70,7 +70,8 @@ describe('useCollapseCascade', () => {
     })
 
     expect(ctx.get(model.enteredAtom)).toBe(true)
-    expect(ctx.get(showPlaylistAtom)).toBe(false)
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(ctx.get(showPlaylistAtom)).toBe(true)
   })
 
   test('closes an open menu before leaving list focus', async () => {
@@ -85,5 +86,27 @@ describe('useCollapseCascade', () => {
 
     expect(ctx.get(showMenuAtom)).toBe(false)
     expect(ctx.get(model.enteredAtom)).toBe(true)
+  })
+
+  test('closes the details overlay without touching the queue, then closes the player', async () => {
+    showDetailsAtom(ctx, true)
+    showPlaylistAtom(ctx, true)
+    const onClose = jest.fn()
+    const { result } = await renderCascade()
+
+    await act(async () => {
+      result.current.handleCollapse(onClose)
+    })
+
+    expect(ctx.get(showDetailsAtom)).toBe(false)
+    expect(ctx.get(showPlaylistAtom)).toBe(true)
+    expect(onClose).not.toHaveBeenCalled()
+
+    await act(async () => {
+      result.current.handleCollapse(onClose)
+    })
+
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(ctx.get(showPlaylistAtom)).toBe(true)
   })
 })

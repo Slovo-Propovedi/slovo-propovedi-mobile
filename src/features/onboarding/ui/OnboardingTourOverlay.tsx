@@ -79,6 +79,7 @@ export const OnboardingTourOverlay = () => {
         isLastVisible={isLastVisible}
         isFirstVisible={isFirstVisible}
         isWaitSatisfied={isWaitSatisfied}
+        focusKey={`${stepKey}:${isLastVisible ? 'done' : 'next'}`}
         hole={
           activeTargetId === undefined
             ? null

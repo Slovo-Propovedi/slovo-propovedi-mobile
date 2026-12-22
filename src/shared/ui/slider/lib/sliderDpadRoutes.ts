@@ -61,8 +61,9 @@ export const getSliderCardDpadRoutes = ({
     else if (isLastSlider(chain, sliderIndex)) nextFocusDown = chain.getFirstHeaderTag() ?? selfTag
     else nextFocusDown = selfTag
   } else nextFocusDown = selfTag
-  // Horizontal arrows stay inside this slider's own card grid and clamp at
-  // the row ends (no cross-slider movement).
+  // Horizontal arrows wrap within this slider's own card grid (first ↔ last
+  // card, no cross-slider movement); an unmounted opposite end falls back to
+  // the self-clamp and re-resolves once its tag registers.
   const nextFocusLeft =
     leftTarget !== null ? (chain.getCardTag(sliderIndex, leftTarget) ?? selfTag) : selfTag
   const nextFocusRight =
