@@ -1,12 +1,10 @@
 import { act, fireEvent, screen } from '@testing-library/react-native'
 import { type ReactElement } from 'react'
 import { Platform, StyleSheet } from 'react-native'
-import { isPlayerExpandedAtom } from 'entities/player/@x/sheet'
 import { type SermonData } from 'entities/sermon'
-import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
 import { type ListFocusGate } from 'shared/lib/list-navigation'
 import { createKeyDownEvent } from 'shared/lib/testing'
-import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
+import { renderWithProviders } from 'shared/mocks'
 import { useBarCollapseOnScroll } from 'shared/ui/layout'
 import { type PagedSearch } from '../lib/pagedGroup'
 import { SearchResultsList } from './SearchResultsList'
@@ -210,56 +208,6 @@ describe('<SearchResultsList>', () => {
     })
   })
 
-  test('shows the search hint chip while the results list is entered and hides on pointer input', async () => {
-    await forEachPlatform('web', false, async () => {
-      isKeyboardFocusAtom(getSharedTestCtx(), true)
-      await renderList(createPaged({ sermons: createGroup([SERMON, SECOND_SERMON]) }))
-
-      await act(async () => {
-        mockRowFocus.get(SERMON.id)?.onFocus?.()
-      })
-
-      expect(screen.getByText('Tab')).toBeTruthy()
-      expect(screen.getByText('к плееру')).toBeTruthy()
-      expect(screen.getByText('↑/↓')).toBeTruthy()
-      expect(screen.getByText('по результатам')).toBeTruthy()
-
-      await act(async () => {
-        isKeyboardFocusAtom(getSharedTestCtx(), false)
-      })
-
-      expect(screen.queryByText('к плееру')).toBeNull()
-      expect(screen.queryByText('по результатам')).toBeNull()
-    })
-  })
-
-  test('hides the search hint chip while the fullscreen player covers the page and restores it on collapse', async () => {
-    await forEachPlatform('web', false, async () => {
-      isKeyboardFocusAtom(getSharedTestCtx(), true)
-      isPlayerExpandedAtom(getSharedTestCtx(), false)
-      await renderList(createPaged({ sermons: createGroup([SERMON, SECOND_SERMON]) }))
-
-      await act(async () => {
-        mockRowFocus.get(SERMON.id)?.onFocus?.()
-      })
-
-      expect(screen.getByText('по результатам')).toBeTruthy()
-
-      await act(async () => {
-        isPlayerExpandedAtom(getSharedTestCtx(), true)
-      })
-
-      expect(screen.queryByText('по результатам')).toBeNull()
-      expect(screen.queryByText('к плееру')).toBeNull()
-
-      await act(async () => {
-        isPlayerExpandedAtom(getSharedTestCtx(), false)
-      })
-
-      expect(screen.getByText('по результатам')).toBeTruthy()
-    })
-  })
-
   test('gates the results list for D-pad entry on TV and releases rows after OK', async () => {
     await forEachPlatform('android', true, async () => {
       const { container } = await renderList(
@@ -458,7 +406,7 @@ describe('<SearchResultsList>', () => {
       expect(mockRowFocus.get(SERMON.id)?.native?.focusable).toBe(true)
     })
   })
-  test('roves sermon rows through row, menu and the favorite heart on web', async () => {
+  test('roves sermon rows through row, heart and menu on web', async () => {
     await forEachPlatform('web', false, async () => {
       await renderList(createPaged({ sermons: createGroup([SERMON, SECOND_SERMON]) }))
       const container = () =>
@@ -470,7 +418,7 @@ describe('<SearchResultsList>', () => {
       }
 
       expect(mockRowFocus.get(SERMON.id)?.memberStops).toHaveLength(2)
-      expect(mockRowFocus.get(SERMON.id)?.memberStops?.[1]?.tabIndex).toBe(-1)
+      expect(mockRowFocus.get(SERMON.id)?.memberStops?.[0]?.tabIndex).toBe(-1)
 
       await act(async () => {
         mockRowFocus.get(SERMON.id)?.onFocus?.()
@@ -478,7 +426,7 @@ describe('<SearchResultsList>', () => {
       expect(mockRowFocus.get(SERMON.id)?.tabIndex).toBe(0)
 
       await pressDown()
-      expect(mockRowFocus.get(SERMON.id)?.menuTabIndex).toBe(0)
+      expect(mockRowFocus.get(SERMON.id)?.memberStops?.[0]?.tabIndex).toBe(0)
       expect(mockRowFocus.get(SERMON.id)?.memberStops?.[1]?.tabIndex).toBe(-1)
 
       await pressDown()
@@ -501,12 +449,12 @@ describe('<SearchResultsList>', () => {
       )[0]
       expect(gate).toBeTruthy()
 
-      expect(mockRowFocus.get(SERMON.id)?.memberStops?.[1]?.native?.focusable).toBe(false)
+      expect(mockRowFocus.get(SERMON.id)?.memberStops?.[0]?.native?.focusable).toBe(false)
 
       await fireEvent(gate, 'pressIn')
       await fireEvent(gate, 'pressOut')
 
-      expect(mockRowFocus.get(SERMON.id)?.memberStops?.[1]?.native?.focusable).toBe(true)
+      expect(mockRowFocus.get(SERMON.id)?.memberStops?.[0]?.native?.focusable).toBe(true)
     })
   })
 })

@@ -11,7 +11,7 @@ import { type TracksListItemVariant } from './types'
  * @param sermon - Sermon snapshot of the row, if any.
  * @param variant - Row look driving heart visibility.
  * @param style - External button style (e.g. Row spacing).
- * @param listFocus - Row focus gate; its second member stop is the heart stop.
+ * @param listFocus - Row focus gate; its first member stop is the heart stop.
  * @returns The heart button element or `undefined`.
  */
 export const getRowFavoriteButton = (
@@ -21,5 +21,5 @@ export const getRowFavoriteButton = (
   listFocus?: ListFocusGate,
 ): ReactElement | undefined =>
   sermon === undefined || variant === 'playlist' ? undefined : (
-    <FavoriteSermonButton style={style} sermon={sermon} focus={listFocus?.memberStops?.[1]} />
+    <FavoriteSermonButton style={style} sermon={sermon} focus={listFocus?.memberStops?.[0]} />
   )

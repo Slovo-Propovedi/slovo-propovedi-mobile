@@ -73,10 +73,16 @@ jest.mock('entities/track-list', () => {
       >
         <Text>{props.title}</Text>
         <View
-          ref={gate?.menuRef}
-          onFocus={gate?.menuOnFocus}
+          ref={gate?.memberStops?.[0]?.ref}
+          onFocus={gate?.memberStops?.[0]?.onFocus}
+          accessibilityLabel={`heart-${props.title}`}
+          tabIndex={gate?.memberStops?.[0]?.tabIndex}
+        />
+        <View
+          ref={gate?.memberStops?.[1]?.ref}
+          onFocus={gate?.memberStops?.[1]?.onFocus}
           accessibilityLabel={`menu-${props.title}`}
-          tabIndex={gate?.menuTabIndex ?? gate?.tabIndex}
+          tabIndex={gate?.memberStops?.[1]?.tabIndex ?? gate?.menuTabIndex ?? gate?.tabIndex}
         />
         {props.menuActions?.map(action => (
           <Text key={action.text} onPress={action.onPress}>
@@ -353,6 +359,7 @@ describe('<RecentSearchesSection> web roving list', () => {
 
     return node
   }
+  const getHeartStop = (title: string) => screen.getByLabelText(`heart-${title}`)
   const getMenuStop = (title: string) => screen.getByLabelText(`menu-${title}`)
   const getContainer = () =>
     screen.root?.queryAll(node => typeof node.props.onKeyDown === 'function')[0]
@@ -372,7 +379,7 @@ describe('<RecentSearchesSection> web roving list', () => {
     expect(StyleSheet.flatten(scrollView?.props.style)).toMatchObject({ outlineStyle: 'none' })
   })
 
-  test('roves recent search rows through row and menu stops, highlighting rows only', async () => {
+  test('roves recent search rows through row, heart and menu stops, highlighting rows only', async () => {
     await renderRecent([buildEntry('1', 'Первая', 2), buildEntry('2', 'Вторая', 1)])
     const first = getRow('Первая')
     const second = getRow('Вторая')
@@ -392,9 +399,15 @@ describe('<RecentSearchesSection> web roving list', () => {
     await pressKey('ArrowDown')
     expect(getRow('Первая').props.tabIndex).toBe(-1)
     expect(getRow('Вторая').props.tabIndex).toBe(-1)
+    expect(getHeartStop('Первая')?.props.tabIndex).toBe(0)
+    expect(getMenuStop('Первая')?.props.tabIndex).toBe(-1)
+
+    await pressKey('ArrowDown')
+    expect(getHeartStop('Первая')?.props.tabIndex).toBe(-1)
     expect(getMenuStop('Первая')?.props.tabIndex).toBe(0)
 
     await pressKey('ArrowDown')
+    expect(getMenuStop('Первая')?.props.tabIndex).toBe(-1)
     expect(getRow('Вторая').props.tabIndex).toBe(0)
     expect(getRow('Первая').props.tabIndex).toBe(-1)
   })
@@ -439,6 +452,7 @@ describe('<RecentSearchesSection> web roving list', () => {
     await act(async () => {
       getRow('Первая').props.onFocus()
     })
+    await pressKey('ArrowDown')
     await pressKey('ArrowDown')
     await pressKey('ArrowDown')
 

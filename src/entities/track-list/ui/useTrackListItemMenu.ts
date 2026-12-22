@@ -1,7 +1,7 @@
 import { type MouseEvent, type Ref, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { type ViewInstance } from 'react-native'
 import { useHasFinePointer } from 'shared/lib/hooks/useHasFinePointer'
-import { type ListFocusGate } from 'shared/lib/list-navigation'
+import { type ListFocusGate, type ListFocusStopBindings } from 'shared/lib/list-navigation'
 import { useTVMenuKey } from 'shared/lib/tv'
 import { type AnchorRect } from 'shared/ui/menu'
 import { type TrackListMenuControls } from './types'
@@ -15,6 +15,7 @@ export const useTrackListItemMenu = ({
   bindMenuOpener,
   listFocus,
   menuKeyPriority,
+  menuStop,
   onPress,
   toggleCache,
 }: {
@@ -27,6 +28,8 @@ export const useTrackListItemMenu = ({
   listFocus?: ListFocusGate
   /** TV: priority of this row's MENU claim within the key hierarchy. */
   menuKeyPriority?: number
+  /** Focus bindings of the ⋯ member stop when the row carries a heart before it. */
+  menuStop?: ListFocusStopBindings
   onPress: () => void
   toggleCache: () => Promise<void>
 }): TrackListItemMenu => {
@@ -34,15 +37,16 @@ export const useTrackListItemMenu = ({
   const [menuAnchor, setMenuAnchor] = useState<AnchorRect | null>(null)
   const dotsButtonRef = useRef<ViewInstance>(null)
   const hasFinePointer = useHasFinePointer()
+  const menuRef = menuStop?.ref ?? listFocus?.menuRef
 
   // One trigger node serves two owners: the menu measures it, the focus gate
   // focuses it. Merging here keeps the row component free of ref plumbing.
   const menuTriggerRef = useMemo<Ref<ViewInstance>>(
     () => (node: null | ViewInstance) => {
       dotsButtonRef.current = node
-      assignFocusRef(listFocus?.menuRef, node)
+      assignFocusRef(menuRef, node)
     },
-    [listFocus?.menuRef],
+    [menuRef],
   )
 
   // The menu renders in a viewport-fixed Modal portal, so the anchor must be

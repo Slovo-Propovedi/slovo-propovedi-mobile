@@ -1,7 +1,7 @@
 import { ListRowItem, PressableButton } from 'shared/ui'
 import { ROW_ACCESSIBILITY_ROLE } from './rowSemantics'
 import { TracksListItemContent } from './TracksListItemContent'
-import { TracksListItemContextMenu } from './TracksListItemContextMenu'
+import { TracksListItemMenuHost } from './TracksListItemMenuHost'
 import { type TracksListItemProps } from './types'
 import { useTracksListItemBaseState } from './useTracksListItemBaseState'
 
@@ -34,20 +34,7 @@ export const TracksListItemBase = ({
   title,
   variant = 'default',
 }: TracksListItemProps) => {
-  const {
-    currentTheme,
-    favoriteButton,
-    handleItemPress,
-    handleToggleCache,
-    handleToggleMenu,
-    isMenuOpen,
-    menuAnchor,
-    menuButtonRef,
-    menuTriggerProps,
-    menuTriggerRef,
-    sermonCover,
-    tracksListStyles,
-  } = useTracksListItemBaseState({
+  const baseState = useTracksListItemBaseState({
     artwork,
     audioUrl,
     bindMenuOpener,
@@ -58,6 +45,19 @@ export const TracksListItemBase = ({
     sermon,
     variant,
   })
+  const {
+    currentTheme,
+    favoriteButton,
+    handleItemPress,
+    isMenuOpen,
+    menuOnFocus,
+    menuTabIndex,
+    menuTriggerProps,
+    menuTriggerRef,
+    nativeMenu,
+    sermonCover,
+    tracksListStyles,
+  } = baseState
   return (
     <ListRowItem>
       <PressableButton
@@ -88,15 +88,16 @@ export const TracksListItemBase = ({
           isPlaying={isPlaying}
           textColor={textColor}
           isMenuOpen={isMenuOpen}
+          nativeMenu={nativeMenu}
+          menuOnFocus={menuOnFocus}
+          menuTabIndex={menuTabIndex}
           isCached={cacheState.isCached}
           isQueued={cacheState.isQueued}
-          dotsOnPress={handleToggleMenu}
           isAudioPlaying={isAudioPlaying}
           favoriteButton={favoriteButton}
           backgroundColor={backgroundColor}
-          nativeMenu={listFocus?.nativeMenu}
           renderMenuButton={renderMenuButton}
-          menuOnFocus={listFocus?.menuOnFocus}
+          dotsOnPress={baseState.handleToggleMenu}
           isDownloading={cacheState.isDownloading}
           progressValue={cacheState.progressValue}
           renderFavoriteButton={renderFavoriteButton}
@@ -104,24 +105,16 @@ export const TracksListItemBase = ({
           imageWidth={imageWidth ?? sermonCover?.imageWidth}
           imageHeight={imageHeight ?? sermonCover?.imageHeight}
           isSermonCachingEnabled={cacheState.isSermonCachingEnabled}
-          menuTabIndex={listFocus?.menuTabIndex ?? listFocus?.tabIndex}
         />
       </PressableButton>
 
-      <TracksListItemContextMenu
-        anchor={menuAnchor}
-        shareSermon={sermon}
-        isMenuOpen={isMenuOpen}
+      <TracksListItemMenuHost
+        sermon={sermon}
+        menu={baseState}
+        cacheState={cacheState}
         menuActions={menuActions}
-        onClose={handleToggleMenu}
-        returnFocusRef={menuButtonRef}
-        isCached={cacheState.isCached}
         renderMenuItem={renderMenuItem}
-        onToggleCache={handleToggleCache}
-        visualState={cacheState.visualState}
         leadingMenuActions={leadingMenuActions}
-        isCacheDisabled={cacheState.isCacheDisabled}
-        isSermonCachingEnabled={cacheState.isSermonCachingEnabled}
         cacheActionOnboardingTargetIds={cacheActionOnboardingTargetIds}
       />
     </ListRowItem>

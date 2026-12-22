@@ -4,8 +4,8 @@ import { type ListeningHistoryEntry } from 'entities/listening-history'
 import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
 import { useListFocusRows } from 'shared/lib/list-focus-rows'
 
-// Every history row has two roving stops: the row itself and its ⋯ menu.
-const STOPS_PER_ROW = 2
+// Every history row has three roving stops: the row, its favorite heart and its ⋯ menu.
+const STOPS_PER_ROW = 3
 
 /**
  * Web roving-list wiring of the history list, merged with the onboarding tour

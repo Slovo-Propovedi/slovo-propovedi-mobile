@@ -29,6 +29,8 @@ export { KeyboardInsetPadding } from './keyboard/KeyboardInsetPadding'
 export {
   ARROW_HINT_PRESETS,
   FULLSCREEN_QUEUE_HINTS,
+  type KeyHint,
+  KeyHintCapsule,
   LISTEN_SLIDER_CARD_HINTS,
   LISTEN_SLIDER_HINTS,
   ListFocusContainer,
@@ -36,6 +38,8 @@ export {
   ListRowItem,
   PLAYLIST_TRACK_HINTS,
   SEARCH_RESULT_HINTS,
+  SEARCH_SUGGESTION_AND_RESULT_HINTS,
+  SEARCH_SUGGESTION_HINTS,
   useListFocusTargetId,
   useListFocusViewportMeasurement,
 } from './list-focus-container'

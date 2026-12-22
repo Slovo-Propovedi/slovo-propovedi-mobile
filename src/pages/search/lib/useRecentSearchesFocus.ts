@@ -1,8 +1,8 @@
 import { useRef } from 'react'
 import { type ListFocusScrollHandle, useListFocusRows } from 'shared/lib/list-focus-rows'
 
-// Every stored-search row has two roving stops: the row itself and its ⋯ menu.
-const STOPS_PER_ROW = 2
+// Every stored-search row has three roving stops: the row, its heart and its ⋯ menu.
+const STOPS_PER_ROW = 3
 
 /**
  * Web roving-list wiring of the «Недавние поиски» list: rows rove through

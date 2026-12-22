@@ -14,7 +14,7 @@ import { useListFocusViewportMeasurement } from 'shared/ui'
  * viewport for the container ring/chip and the scroll handle the rove follows.
  * @param params - Active group geometry.
  * @param params.elementCount - Flat roving element count of the active group.
- * @param params.elementsPerRow - Stops per row: 3 for sermon rows (row, ⋯, heart), 1 otherwise.
+ * @param params.elementsPerRow - Stops per row: 3 for sermon rows (row, heart, ⋯), 1 otherwise.
  */
 export const useSearchResultsListFocus = ({
   elementCount,

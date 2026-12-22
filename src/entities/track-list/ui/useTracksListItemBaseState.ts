@@ -46,14 +46,6 @@ export const useTracksListItemBaseState = ({
 }: TracksListItemBaseStateInput) => {
   const { currentTheme } = useTheme()
   const tracksListStyles = createTracksListStyles(currentTheme, listFocus != null)
-  const menu = useTrackListItemMenu({
-    audioUrl,
-    bindMenuOpener,
-    listFocus,
-    menuKeyPriority,
-    onPress,
-    toggleCache: cacheState.toggleCache,
-  })
   // Playlist rows move the favorite toggle into their menu; only the default variant keeps it.
   const favoriteButton = getRowFavoriteButton(
     sermon,
@@ -61,7 +53,27 @@ export const useTracksListItemBaseState = ({
     tracksListStyles.dotsButton,
     listFocus,
   )
+  // With a heart the member stops are heart first, menu second.
+  const menuStop = favoriteButton === undefined ? undefined : listFocus?.memberStops?.[1]
+  const menu = useTrackListItemMenu({
+    audioUrl,
+    bindMenuOpener,
+    listFocus,
+    menuKeyPriority,
+    menuStop,
+    onPress,
+    toggleCache: cacheState.toggleCache,
+  })
   const sermonCover = resolveSermonCover(artwork, sermon)
 
-  return { ...menu, currentTheme, favoriteButton, sermonCover, tracksListStyles }
+  return {
+    ...menu,
+    currentTheme,
+    favoriteButton,
+    menuOnFocus: menuStop?.onFocus ?? listFocus?.menuOnFocus,
+    menuTabIndex: menuStop?.tabIndex ?? listFocus?.menuTabIndex ?? listFocus?.tabIndex,
+    nativeMenu: menuStop?.native ?? listFocus?.nativeMenu,
+    sermonCover,
+    tracksListStyles,
+  }
 }

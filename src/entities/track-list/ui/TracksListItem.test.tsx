@@ -434,18 +434,18 @@ describe('<TracksListItem>', () => {
           highlighted: false,
           memberStops: [
             {
-              focused: false,
-              highlighted: false,
-              onFocus: jest.fn(),
-              ref: jest.fn(),
-              tabIndex: -1,
-            },
-            {
               focused: true,
               highlighted: true,
               onFocus: heartOnFocus,
               ref: jest.fn(),
               tabIndex: 0,
+            },
+            {
+              focused: false,
+              highlighted: false,
+              onFocus: jest.fn(),
+              ref: jest.fn(),
+              tabIndex: -1,
             },
           ],
           tabIndex: -1,
@@ -477,8 +477,8 @@ describe('<TracksListItem>', () => {
         listFocus: {
           highlighted: false,
           memberStops: [
-            { ...baseStop, onFocus: jest.fn() },
             { ...baseStop, native: { focusable: false } },
+            { ...baseStop, onFocus: jest.fn() },
           ],
           tabIndex: -1,
         },
@@ -494,7 +494,6 @@ describe('<TracksListItem>', () => {
           listFocus={{
             highlighted: false,
             memberStops: [
-              { ...baseStop, onFocus: jest.fn() },
               {
                 ...baseStop,
                 native: {
@@ -504,6 +503,7 @@ describe('<TracksListItem>', () => {
                   nextFocusUp: 200,
                 },
               },
+              { ...baseStop, onFocus: jest.fn() },
             ],
             tabIndex: -1,
           }}
@@ -521,6 +521,24 @@ describe('<TracksListItem>', () => {
     } finally {
       restorePlatform.restore()
     }
+  })
+
+  test('uses the second member stop for the menu when the row carries a heart', async () => {
+    await renderItem({
+      listFocus: {
+        highlighted: false,
+        memberStops: [
+          { focused: false, highlighted: false, onFocus: jest.fn(), ref: jest.fn(), tabIndex: 0 },
+          { focused: true, highlighted: true, onFocus: jest.fn(), ref: jest.fn(), tabIndex: -1 },
+        ],
+        menuOnFocus: jest.fn(),
+        menuTabIndex: 0,
+        tabIndex: -1,
+      },
+      sermon: SERMON,
+    })
+
+    expect(screen.getByRole('button', { name: DOTS_BUTTON_LABEL }).props.tabIndex).toBe(-1)
   })
 
   test('fills the row while the default-variant menu is open', async () => {

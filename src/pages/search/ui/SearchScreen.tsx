@@ -17,6 +17,7 @@ import { useSearchResultActions } from '../lib/useSearchResultActions'
 import { useSearchSubmit } from '../lib/useSearchSubmit'
 import { submittedSearchQueryAtom } from '../model/searchSession'
 import { SearchChrome } from './SearchChrome'
+import { SearchHintsRow } from './SearchHintsRow'
 import { SearchMorphBlock } from './SearchMorphBlock'
 import { SearchPageContent } from './SearchPageContent'
 import { SearchPageField } from './SearchPageField'
@@ -44,7 +45,6 @@ export const SearchScreen = ({
   const isWide = useIsWideLayout()
   const [scope, setScope] = useState<SearchScope>('listen')
   const [group, setGroup] = useState<SearchGroup>('sermons')
-  const [isFieldFocused, setIsFieldFocused] = useState(false)
   const handleSubmit = useSearchSubmit()
   const showResults = query.trim().length >= MIN_RESULTS_VIEW_LENGTH
   // Pure derivation: editing or clearing the query un-submits by itself.
@@ -81,8 +81,9 @@ export const SearchScreen = ({
   // the submitted pose. Two independent clocks keep the drivers separate.
   const { isSettled, titleStyle } = useResultsTransition(showResults)
   const { categoriesStyle, scopeStyle } = useResultsTransition(isSubmitted)
-  const showSuggestions =
-    isFieldFocused && query.trim() !== '' && !isSubmitted && scope === 'listen'
+  // Typing hints persist regardless of field focus: visible while the query
+  // has text in the listen scope, hidden by the submitted pose or a clear.
+  const showSuggestions = query.trim() !== '' && !isSubmitted && scope === 'listen'
 
   return (
     <View style={styles.container}>
@@ -91,7 +92,6 @@ export const SearchScreen = ({
         onSubmit={handleSubmit}
         isSubmitted={isSubmitted}
         scopeControls={scopeControls}
-        onFocusChange={setIsFieldFocused}
         contextLabel={SEARCH_SCOPE_LABELS[scope]}
       />
       <SearchMorphBlock
@@ -104,6 +104,12 @@ export const SearchScreen = ({
         categoriesInset={categoriesInset}
         onChangeGroup={handleGroupChange}
         onChangeScope={handleScopeChange}
+      />
+      <SearchHintsRow
+        query={query}
+        scope={scope}
+        showResults={showResults}
+        showSuggestions={showSuggestions}
       />
       <SearchSuggestionsBlock query={query} isVisible={showSuggestions} />
       <SearchPageContent

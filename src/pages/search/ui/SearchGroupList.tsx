@@ -1,7 +1,7 @@
 import { useAtom } from '@reatom/npm-react'
 import { StyleSheet } from 'react-native'
 import { isPlayerExpandedAtom } from 'entities/player/@x/sheet'
-import { ListFocusContainer, ListFocusHintChip, SEARCH_RESULT_HINTS } from 'shared/ui'
+import { ListFocusContainer, ListFocusHintChip } from 'shared/ui'
 import { INDENTS } from 'shared/ui/theme'
 import { type useSearchResultsListFocus } from '../lib/useSearchResultsListFocus'
 import { PlaylistResults, PreacherResults } from './SearchGroupLists'
@@ -68,12 +68,10 @@ export const SearchGroupList = ({
           onRemoveFromSearchHistory={props.onRemoveFromSearchHistory}
         />
       )}
+      {/* Web keyboard hints live in the page's static in-flow row; this
+          overlay chip remains the TV remote hint for the list viewport. */}
       {!isPlayerExpanded && (
-        <ListFocusHintChip
-          topInset={HINT_TOP_INSET}
-          model={focus.listFocusModel}
-          webHints={SEARCH_RESULT_HINTS}
-        />
+        <ListFocusHintChip topInset={HINT_TOP_INSET} model={focus.listFocusModel} />
       )}
     </ListFocusContainer>
   )

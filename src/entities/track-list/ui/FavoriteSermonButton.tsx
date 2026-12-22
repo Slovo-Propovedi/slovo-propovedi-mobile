@@ -18,7 +18,7 @@ const HEART_ICON_SIZE = 22
  * в локальный плейлист «Избранные» (или убирает её оттуда).
  * @param root0 - Свойства кнопки.
  * @param root0.focus - Its roving member-stop bindings when the row lists the
- *   heart as a stop (row → ⋯ → ♥); undefined keeps the heart out of the D-pad chain.
+ *   heart as a stop (row → ♥ → ⋯); undefined keeps the heart out of the D-pad chain.
  * @param root0.sermon - Проповедь строки.
  * @param root0.style - Внешние стили кнопки (например, отступы строки).
  */

@@ -1,13 +1,14 @@
 import { createCtx } from '@reatom/framework'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native'
 import { type ReactElement } from 'react'
-import { StyleSheet } from 'react-native'
+import { Platform, StyleSheet } from 'react-native'
 import { type TestInstance } from 'test-renderer'
 import { searchQueryAtom } from 'features/sermon-search'
 import { distinctValuesAtom } from 'features/sermon-search/model-distinctValues'
 import { useFeatureFlag } from 'entities/feature-flags'
 import { searchHistoryAtom } from 'entities/search-history'
 import { type AudioPlayerData, type SermonData } from 'entities/sermon'
+import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
 import { renderWithProviders } from 'shared/mocks'
 import { advanceMorphFrames } from 'shared/mocks/morphFrames'
 import { showInfo } from 'shared/model/info-dialog'
@@ -141,6 +142,7 @@ jest.mock('entities/listening-history', () => ({
 }))
 
 const RECENT_SEARCHES_TITLE = 'Недавние поиски'
+const RESULTS_HINT = 'по результатам'
 const SEARCH_PLACEHOLDER = 'Проповеди, проповедники, название книги'
 const READ_PLACEHOLDER = 'Раздел «Читать» скоро появится'
 const GROUP_TABS_ID = 'search-group-tabs'
@@ -589,6 +591,61 @@ describe('<SearchScreen>', () => {
     await submitField()
 
     expect(screen.queryByRole('button', { name: SUGGESTION_LABEL })).toBeNull()
+  })
+
+  test('keeps the suggestions across a blur and restores them when a submitted query is edited', async () => {
+    await renderScreen({
+      distinctValues: { artists: [SUGGESTION], books: [] },
+      query: 'иван',
+    })
+
+    await focusField()
+    await blurField()
+
+    expect(screen.getByRole('button', { name: SUGGESTION_LABEL })).toBeTruthy()
+
+    await focusField()
+    await submitField()
+
+    expect(screen.queryByRole('button', { name: SUGGESTION_LABEL })).toBeNull()
+
+    await fireEvent.changeText(screen.getByPlaceholderText(SEARCH_PLACEHOLDER), 'ива')
+
+    expect(screen.getByRole('button', { name: SUGGESTION_LABEL })).toBeTruthy()
+
+    await fireEvent.changeText(screen.getByPlaceholderText(SEARCH_PLACEHOLDER), '')
+
+    expect(screen.queryByRole('button', { name: SUGGESTION_LABEL })).toBeNull()
+  })
+
+  test('keeps the pinned hints row above submitted results across a blur', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      const { ctx } = await renderScreen({
+        focused: true,
+        paged: createPaged({ sermons: createGroup([SERMON]) }),
+        query: 'вера',
+        submitted: true,
+      })
+
+      await act(async () => {
+        isKeyboardFocusAtom(ctx, true)
+      })
+
+      expect(screen.getByText(RESULTS_HINT)).toBeTruthy()
+
+      await blurField()
+
+      expect(screen.getByText(RESULTS_HINT)).toBeTruthy()
+
+      await act(async () => {
+        isKeyboardFocusAtom(ctx, false)
+      })
+
+      expect(screen.queryByText(RESULTS_HINT)).toBeNull()
+    } finally {
+      restorePlatform.restore()
+    }
   })
 
   test('ignores a submit below the results threshold', async () => {

@@ -25,6 +25,16 @@ export const SEARCH_RESULT_HINTS: readonly KeyHint[] = [
   { action: 'по результатам', key: '↑/↓' },
 ]
 
+export const SEARCH_SUGGESTION_HINTS: readonly KeyHint[] = [
+  { action: 'к плееру', key: 'Tab' },
+  { action: 'по подсказкам', key: '↑/↓' },
+]
+
+export const SEARCH_SUGGESTION_AND_RESULT_HINTS: readonly KeyHint[] = [
+  { action: 'к плееру', key: 'Tab' },
+  { action: 'по подсказкам и результатам', key: '↑/↓' },
+]
+
 export const FULLSCREEN_QUEUE_HINTS: readonly KeyHint[] = [
   { action: 'выход из списка', key: 'Tab' },
   { action: 'по трекам', key: '↑/↓' },

@@ -2,7 +2,7 @@ import { useSearchResultsListFocus } from '../lib/useSearchResultsListFocus'
 import { SearchGroupList } from './SearchGroupList'
 import { type SearchResultsListProps } from './SearchResultsList.types'
 
-// Sermon rows rove row → ⋯ → heart; playlist/preacher rows are single stops.
+// Sermon rows rove row → heart → ⋯; playlist/preacher rows are single stops.
 const SERMON_STOPS_PER_ROW = 3
 const SINGLE_STOP_PER_ROW = 1
 
