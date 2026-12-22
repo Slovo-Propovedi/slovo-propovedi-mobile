@@ -26,6 +26,8 @@ export const SliderItem = ({
   isDescriptionTitleOnSlideLarge,
   itemRef,
   nextFocusDown,
+  nextFocusLeft,
+  nextFocusRight,
   nextFocusUp,
   onItemFocus,
   onLongPress,
@@ -86,7 +88,9 @@ export const SliderItem = ({
         nextFocusUp={nextFocusUp}
         focusable={itemFocusable}
         onLongPress={onLongPress}
+        nextFocusLeft={nextFocusLeft}
         nextFocusDown={nextFocusDown}
+        nextFocusRight={nextFocusRight}
         style={Platform.OS === 'web' ? webSliderItemPressableStyle : undefined}
         {...itemFocusHandlers}
       >

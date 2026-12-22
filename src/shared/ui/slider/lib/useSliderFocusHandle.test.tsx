@@ -246,14 +246,33 @@ describe('useSliderFocusHandle web previous-slider entry', () => {
     unregister()
   })
 
-  test('focusPreviousEntry leaves the first slider header clamped', async () => {
-    installPreviousSliderDom()
+  test('focusPreviousEntry wraps the first slider header to the last slider last card', async () => {
+    const dom = installPreviousSliderDom()
+    const lastHandle = createPreviousHandle(() => false)
+    const unregister = registerSliderHandle(dom.roots[dom.roots.length - 1], () => lastHandle)
     const { focusHandleRef } = await renderFocusHandle()
-    let focused = true
+    let focused = false
     await act(async () => {
-      focused = focusHandleRef.current?.focusPreviousEntry?.({}) ?? false
+      focused = focusHandleRef.current?.focusPreviousEntry?.(dom.titles[0]) ?? false
     })
 
-    expect(focused).toBe(false)
+    expect(focused).toBe(true)
+    expect(lastHandle.focusItem).toHaveBeenCalledWith(lastHandle.itemCount - 1)
+    unregister()
+  })
+
+  test('focusPreviousEntry falls back to the last header when the last slider has no cards', async () => {
+    const dom = installPreviousSliderDom()
+    const lastHandle = { ...createPreviousHandle(() => false), itemCount: 0 }
+    const unregister = registerSliderHandle(dom.roots[dom.roots.length - 1], () => lastHandle)
+    const { focusHandleRef } = await renderFocusHandle()
+    let focused = false
+    await act(async () => {
+      focused = focusHandleRef.current?.focusPreviousEntry?.(dom.titles[0]) ?? false
+    })
+
+    expect(focused).toBe(true)
+    expect(dom.titles[dom.titles.length - 1].focus).toHaveBeenCalledTimes(1)
+    unregister()
   })
 })

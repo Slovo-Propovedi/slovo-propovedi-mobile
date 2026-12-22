@@ -31,17 +31,44 @@ const makeChain = (specs: SliderSpec[]): SliderDpadChain => {
     return keys[0]
   }
 
+  const firstKey = (keys: Iterable<number>, edge: 'first' | 'last') => {
+    let result: number | undefined
+    for (const key of keys)
+      if (result === undefined) result = key
+      else if (edge === 'first' && key < result) result = key
+      else if (edge === 'last' && key > result) result = key
+
+    return result
+  }
+
   return {
     getCardRef: noopRef,
     getCardTag: (s, o) => cards.get(`${s}:${o}`),
     getFirstCardTag: s => cards.get(`${s}:0`),
     getFirstHeaderNode: () => null as unknown as ViewInstance,
+    getFirstHeaderTag: () => {
+      const first = firstKey(headers.keys(), 'first')
+
+      return first === undefined ? undefined : headers.get(first)
+    },
     getHeaderRef: () => () => {},
     getHeaderTag: s => headers.get(s),
     getLastCardTag: s => {
       const shape = shapes.get(s)
 
       return shape === undefined ? undefined : cards.get(`${s}:${shape.itemCount - 1}`)
+    },
+    getLastHeaderTag: () => {
+      const last = firstKey(headers.keys(), 'last')
+
+      return last === undefined ? undefined : headers.get(last)
+    },
+    getLastSliderLastCardTag: () => {
+      const last = firstKey(shapes.keys(), 'last')
+      if (last === undefined) return undefined
+      const shape = shapes.get(last)
+
+      return shape === undefined ? undefined : cards.get(`${last}:${shape.itemCount - 1}`)
     },
     getNextHeaderTag: s => {
       const next = sorted('next', s)
@@ -86,20 +113,65 @@ describe('slider D-pad adjacency routes', () => {
       expect(headerRoutes(sliderIndex).nextFocusDown).toBe(cardTag(sliderIndex, 0))
       expect(cardRoutes(sliderIndex, 0).nextFocusUp).toBe(headerTag(sliderIndex))
 
-      // last card Down → the adjacent next header (or clamp on the last slider)
+      // last card Down → the adjacent next header; the last slider wraps to
+      // the first slider's header.
       expect(cardRoutes(sliderIndex, lastOrdinal).nextFocusDown).toBe(
-        sliderIndex + 1 < sliderCount
-          ? headerTag(sliderIndex + 1)
-          : cardTag(sliderIndex, lastOrdinal),
+        sliderIndex + 1 < sliderCount ? headerTag(sliderIndex + 1) : headerTag(0),
       )
 
-      // header Up → the previous slider's last card (or clamp on the first slider)
+      // header Up → the previous slider's last card; the first slider wraps to
+      // the last slider's last card.
       expect(headerRoutes(sliderIndex).nextFocusUp).toBe(
         sliderIndex === 0
-          ? headerTag(sliderIndex)
+          ? cardTag(sliderCount - 1, 1)
           : cardTag(sliderIndex - 1, sliderIndex === 1 ? 2 : 0),
       )
+
+      // Left/Right stay on this slider's own cards and clamp at the row ends.
+      const firstCard = cardRoutes(sliderIndex, 0)
+      const lastCard = cardRoutes(sliderIndex, lastOrdinal)
+      expect(firstCard.nextFocusLeft).toBe(cardTag(sliderIndex, 0))
+      expect(lastCard.nextFocusRight).toBe(cardTag(sliderIndex, lastOrdinal))
+      expect(headerRoutes(sliderIndex).nextFocusLeft).toBe(headerTag(sliderIndex))
+      expect(headerRoutes(sliderIndex).nextFocusRight).toBe(headerTag(sliderIndex))
     }
+  })
+
+  test('keeps the mounted-fallback clamp at the outer boundaries', () => {
+    const base = makeChain([{ itemCount: 2 }, { itemCount: 2 }])
+    const missingLastCard: SliderDpadChain = {
+      ...base,
+      getLastHeaderTag: () => undefined,
+      getLastSliderLastCardTag: () => undefined,
+    }
+    expect(getSliderHeaderDpadRoutes({ chain: missingLastCard, sliderIndex: 0 }).nextFocusUp).toBe(
+      HEADER_TAG(0),
+    )
+    const missingFirstHeader: SliderDpadChain = { ...base, getFirstHeaderTag: () => undefined }
+    expect(
+      getSliderCardDpadRoutes({
+        chain: missingFirstHeader,
+        globalIndex: 1,
+        grid: { columnCount: 2, itemCount: 2, rows: 1 },
+        sliderIndex: 1,
+      }).nextFocusDown,
+    ).toBe(CARD_TAG(1, 1))
+  })
+
+  test('keeps Left/Right inside a multi-row card grid without crossing sliders', () => {
+    const chain = makeChain([
+      { itemCount: 4, rows: 2 },
+      { itemCount: 2, rows: 1 },
+    ])
+    const grid = { columnCount: 2, itemCount: 4, rows: 2 }
+    const routes = (ordinal: number) =>
+      getSliderCardDpadRoutes({ chain, globalIndex: ordinal, grid, sliderIndex: 0 })
+
+    // Column 0 holds items 0 (bottom) and 1 (top); column 1 holds 2 and 3.
+    expect(routes(0).nextFocusLeft).toBe(CARD_TAG(0, 0))
+    expect(routes(0).nextFocusRight).toBe(CARD_TAG(0, 2))
+    expect(routes(2).nextFocusLeft).toBe(CARD_TAG(0, 0))
+    expect(routes(2).nextFocusRight).toBe(CARD_TAG(0, 2))
   })
 
   test('keeps vertical moves inside a multi-row column and clamps non-extreme cards', () => {

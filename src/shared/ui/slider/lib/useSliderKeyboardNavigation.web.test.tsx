@@ -165,6 +165,19 @@ describe('useSliderKeyboardNavigation (web)', () => {
     expect(event.stopPropagation).toHaveBeenCalledTimes(1)
   })
 
+  test('header Left/Right are consumed no-ops and keep focus on the header', async () => {
+    const handle = createHandle(1, { focusItem: jest.fn(), focusPreviousEntry: jest.fn() })
+    const tabExit = createTabExit()
+    for (const key of ['ArrowLeft', 'ArrowRight']) {
+      const event = createKeyEvent({ key, target: { name: 'header' } })
+      expect(handleSliderTitleKeyDown(event, handle, false, tabExit)).toBe(true)
+      expect(event.preventDefault).toHaveBeenCalledTimes(1)
+      expect(event.stopPropagation).toHaveBeenCalledTimes(1)
+      expect(handle.focusItem).not.toHaveBeenCalled()
+      expect(handle.focusPreviousEntry).not.toHaveBeenCalled()
+    }
+  })
+
   test('ArrowUp from any card focuses its own section header', async () => {
     const handle = createHandle(2, { focusTitle: jest.fn(() => true) })
     const { onKeyDown } = await renderNavigation({ handle })
@@ -280,7 +293,11 @@ describe('useSliderKeyboardNavigation (web)', () => {
           cards[globalIndex]?.focus()
         },
         focusPreviousEntry: () => {
-          if (sliderIndex === 0) return false
+          if (sliderIndex === 0) {
+            handles[SLIDER_COUNT - 1]?.focusItem(CARD_COUNT - 1)
+
+            return true
+          }
 
           return handles[sliderIndex - 1]?.focusEntry?.() === true
         },
@@ -290,7 +307,8 @@ describe('useSliderKeyboardNavigation (web)', () => {
           return true
         },
         getAdjacentTitle: (_from, direction) => {
-          if (direction !== 'next' || sliderIndex + 1 >= SLIDER_COUNT) return null
+          if (direction !== 'next') return null
+          if (sliderIndex + 1 >= SLIDER_COUNT) return titles[0]
 
           return titles[sliderIndex + 1]
         },
@@ -343,26 +361,35 @@ describe('useSliderKeyboardNavigation (web)', () => {
     pressOnCard('ArrowRight')
     pressOnCard('ArrowRight')
     expect(focused).toBe('card:1:2')
+    // Left/Right stay inside this slider and clamp at the row ends.
+    expect(pressOnCard('ArrowRight').preventDefault).toHaveBeenCalledTimes(1)
+    expect(focused).toBe('card:1:2')
+    pressOnCard('ArrowLeft')
+    pressOnCard('ArrowLeft')
+    expect(focused).toBe('card:1:0')
+    expect(pressOnCard('ArrowLeft').preventDefault).toHaveBeenCalledTimes(1)
+    expect(focused).toBe('card:1:0')
+    pressOnCard('ArrowRight')
+    pressOnCard('ArrowRight')
+    expect(focused).toBe('card:1:2')
     pressOnCard('ArrowDown')
     expect(focused).toBe('header:2')
 
-    // The last slider clamps down, while ↑ from any card returns to its header.
+    // The last slider's last card wraps down to the first slider's header.
     expect(pressTitle('ArrowDown', 2)).toBe(true)
     pressOnCard('ArrowRight')
     pressOnCard('ArrowRight')
     expect(focused).toBe('card:2:2')
-    const clamp = pressOnCard('ArrowDown')
-    expect(focused).toBe('card:2:2')
-    expect(clamp.preventDefault).toHaveBeenCalledTimes(1)
-    pressOnCard('ArrowUp')
-    expect(focused).toBe('header:2')
-    expect(pressTitle('ArrowUp', 2)).toBe(true)
-    expect(focused).toBe('card:1:2')
+    const wrapDown = pressOnCard('ArrowDown')
+    expect(focused).toBe('header:0')
+    expect(wrapDown.preventDefault).toHaveBeenCalledTimes(1)
 
-    // The first header ↑ clamps instead of leaving the block.
-    const firstClamp = createKeyEvent({ key: 'ArrowUp', target: titles[0] })
-    expect(handleSliderTitleKeyDown(firstClamp, handles[0], false, tabExit)).toBe(true)
-    expect(firstClamp.preventDefault).toHaveBeenCalledTimes(1)
+    // The first header ↑ wraps to the last slider's last card.
+    const firstWrap = createKeyEvent({ key: 'ArrowUp', target: titles[0] })
+    expect(handleSliderTitleKeyDown(firstWrap, handles[0], false, tabExit)).toBe(true)
+    expect(firstWrap.preventDefault).toHaveBeenCalledTimes(1)
+    expect(focused).toBe('card:2:2')
+    expect(pressTitle('ArrowUp', 2)).toBe(true)
     expect(focused).toBe('card:1:2')
   })
 

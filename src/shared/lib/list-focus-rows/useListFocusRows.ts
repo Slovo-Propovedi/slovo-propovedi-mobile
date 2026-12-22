@@ -16,7 +16,7 @@ import { useNativeFocusTags } from './useNativeFocusTags'
  * @param props.elementCount - Flat roving element count (rows × stops per row).
  * @param props.elementsPerRow - Stops per row: the row itself plus its members.
  * @param props.enableDpadGate - Opt in to D-pad entry (rows unfocusable until pressed).
- * @param props.enableHeaderFocusEscape - Legacy page-chain option; web arrows now clamp inside the list.
+ * @param props.enableHeaderFocusEscape - Legacy page-chain option; web arrows now wrap inside the list.
  * @param props.enableSheetChain - Opt in to the fullscreen sheet chrome/controls chain.
  * @param props.isScrollSuppressed - Owner defers programmatic scroll.
  * @param props.listRef - Handle used to scroll the roved row into view.

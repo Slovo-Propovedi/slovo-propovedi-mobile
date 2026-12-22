@@ -40,8 +40,8 @@ export const useListFocusNavigation = ({
   const isKeyboardFocus = useIsKeyboardFocus()
   const enter = useAction(model.enter)
   const exit = useAction(model.exit)
-  const moveNext = useAction(model.moveNext)
-  const movePrev = useAction(model.movePrev)
+  const moveNext = useAction(model.moveNextWrapping)
+  const movePrev = useAction(model.movePrevWrapping)
   const trackFocusedOrdinal = useAction(model.trackFocusedOrdinal)
   const wasEnteredRef = useRef(false)
   const { containerNodeRef, containerRef } = useListFocusContainerMarker(isEntered)
@@ -75,10 +75,8 @@ export const useListFocusNavigation = ({
     if (Platform.OS !== 'web' || isListFocusExcludedEvent(event)) return
     // Live state: a key can arrive in the same frame as the row focus commit.
     handleListFocusKeyDown({
-      elementCount: modelCtx.get(model.elementCountAtom),
       event,
       exit,
-      focusedIndex: modelCtx.get(model.focusedIndexAtom),
       isEntered: modelCtx.get(model.enteredAtom),
       moveNext,
       movePrev,

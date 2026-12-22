@@ -87,7 +87,7 @@ describe('<SermonPicker> web roving list', () => {
     await pressListFocusKey('ArrowUp')
     await pressListFocusKey('ArrowUp')
     expect(sheetMenuNode.focus).not.toHaveBeenCalled()
-    expect(findRowedElement('Проповедь 1').props.tabIndex).toBe(0)
+    expect(findRowedElement('Проповедь 2').props.tabIndex).toBe(0)
 
     await act(async () => {
       findRowedElement('Проповедь 1').props.onFocus()
@@ -95,7 +95,7 @@ describe('<SermonPicker> web roving list', () => {
     await pressListFocusKey('ArrowDown')
     await pressListFocusKey('ArrowDown')
     expect(miniPillNode.focus).not.toHaveBeenCalled()
-    expect(findRowedElement('Проповедь 2').props.tabIndex).toBe(0)
+    expect(findRowedElement('Проповедь 1').props.tabIndex).toBe(0)
 
     await act(async () => {
       findRowedElement('Проповедь 1').props.onFocus()

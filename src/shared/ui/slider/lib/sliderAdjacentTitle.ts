@@ -52,3 +52,24 @@ export const findSliderTitleNode = (
 
   return readTitle(neighbour)
 }
+
+/**
+ * Resolves the first or last slider's header in document order — used for the
+ * outer-boundary wrap of the sliders block (first header Up / last card Down).
+ * @param target - Any node inside a slider.
+ * @param edge - Which outer slider header to resolve.
+ * @returns Header node, or null when outside web DOM.
+ */
+export const findSliderEdgeTitleNode = (
+  target: unknown,
+  edge: 'first' | 'last',
+): null | unknown => {
+  const root = findClosestRoot(target)
+  if (root === null) return null
+  if (typeof document === 'undefined') return null
+  const roots = Array.from(document.querySelectorAll(SLIDER_ROOT_SELECTOR))
+  const edgeRoot = edge === 'first' ? roots[0] : roots[roots.length - 1]
+  if (edgeRoot === undefined) return null
+
+  return readTitle(edgeRoot)
+}

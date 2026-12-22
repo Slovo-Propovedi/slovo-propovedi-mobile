@@ -401,7 +401,7 @@ describe('useListFocusRows', () => {
       expect(listRef.current.scrollToIndex).not.toHaveBeenCalled()
     })
 
-    test('ArrowUp at the first row clamps and stays in the list', async () => {
+    test('ArrowUp at the first row wraps to the last row and stays in the list', async () => {
       const { ctx, result } = await renderRowsWithChainTargets({ enableHeaderFocusEscape: true })
       const pageActionNode = { focus: jest.fn() }
 
@@ -417,10 +417,10 @@ describe('useListFocusRows', () => {
 
       expect(pageActionNode.focus).not.toHaveBeenCalled()
       expect(ctx.get(result.current.rows.listFocusModel.enteredAtom)).toBe(true)
-      expect(ctx.get(result.current.rows.listFocusModel.focusedIndexAtom)).toBe(0)
+      expect(ctx.get(result.current.rows.listFocusModel.focusedIndexAtom)).toBe(3)
     })
 
-    test('ArrowDown at the last row clamps and stays in the list', async () => {
+    test('ArrowDown at the last row wraps to the first row and stays in the list', async () => {
       const { ctx, result } = await renderRowsWithChainTargets({ enableHeaderFocusEscape: true })
       const miniPillNode = { focus: jest.fn() }
 
@@ -437,7 +437,7 @@ describe('useListFocusRows', () => {
 
       expect(miniPillNode.focus).not.toHaveBeenCalled()
       expect(ctx.get(result.current.rows.listFocusModel.enteredAtom)).toBe(true)
-      expect(ctx.get(result.current.rows.listFocusModel.focusedIndexAtom)).toBe(3)
+      expect(ctx.get(result.current.rows.listFocusModel.focusedIndexAtom)).toBe(0)
     })
 
     test('routes controls Down into the list through the web pageList target', async () => {
@@ -814,7 +814,7 @@ describe('useListFocusRows', () => {
       expect(result.current.getRowFocus(0)?.native).toMatchObject({
         nextFocusDown: 101,
         nextFocusRight: 101,
-        nextFocusUp: 100,
+        nextFocusUp: 105,
       })
       expect(result.current.getRowFocus(0)?.nativeMenu).toMatchObject({
         nextFocusDown: 102,
@@ -830,7 +830,7 @@ describe('useListFocusRows', () => {
       })
       expect(result.current.getRowFocus(1)?.native?.nextFocusUp).toBe(102)
       expect(result.current.getRowFocus(1)?.memberStops?.[1]?.native).toMatchObject({
-        nextFocusDown: 105,
+        nextFocusDown: 100,
         nextFocusLeft: 104,
         nextFocusUp: 104,
       })
@@ -862,8 +862,9 @@ describe('useListFocusRows', () => {
         nextFocusDown: 101,
         nextFocusRight: 101,
       })
-      // Ends clamp onto themselves: an entered list traps focus inside its rows.
-      expect(result.current.getRowFocus(0)?.native?.nextFocusUp).toBe(100)
+      // Ribbon ends wrap: the first stop's Up points at the last stop and
+      // the last stop's Down points back at the first stop.
+      expect(result.current.getRowFocus(0)?.native?.nextFocusUp).toBe(103)
       expect(result.current.getRowFocus(0)?.nativeMenu).toMatchObject({
         nextFocusDown: 102,
         nextFocusLeft: 100,
@@ -878,10 +879,10 @@ describe('useListFocusRows', () => {
         nextFocusLeft: 102,
         nextFocusUp: 102,
       })
-      expect(result.current.getRowFocus(1)?.nativeMenu?.nextFocusDown).toBe(103)
+      expect(result.current.getRowFocus(1)?.nativeMenu?.nextFocusDown).toBe(100)
     })
 
-    test('clamps a menu-less list at both ends', async () => {
+    test('wraps a menu-less list at both ends', async () => {
       mockFindNodeHandle.mockImplementation(node => {
         const id = (node as { id?: number } | null)?.id
         return typeof id === 'number' ? id : null
@@ -899,12 +900,36 @@ describe('useListFocusRows', () => {
 
       expect(result.current.getRowFocus(0)?.native).toMatchObject({
         nextFocusDown: 101,
-        nextFocusUp: 100,
+        nextFocusUp: 101,
       })
       expect(result.current.getRowFocus(1)?.native).toMatchObject({
-        nextFocusDown: 101,
+        nextFocusDown: 100,
         nextFocusUp: 100,
       })
+    })
+
+    test('keeps the self-clamp until the opposite end tag mounts', async () => {
+      mockFindNodeHandle.mockImplementation(node => {
+        const id = (node as { id?: number } | null)?.id
+        return typeof id === 'number' ? id : null
+      })
+      const { result } = await renderRows({ enableDpadGate: true })
+
+      await act(async () => {
+        assignNode(result.current.getRowFocus(1)?.rowRef, { focus: jest.fn(), id: 102 })
+        assignNode(result.current.getRowFocus(1)?.menuRef, { focus: jest.fn(), id: 103 })
+      })
+
+      // The first row is not mounted yet: the last stop clamps onto itself.
+      expect(result.current.getRowFocus(1)?.nativeMenu?.nextFocusDown).toBe(103)
+
+      await act(async () => {
+        assignNode(result.current.getRowFocus(0)?.rowRef, { focus: jest.fn(), id: 100 })
+      })
+
+      // Once the opposite end mounts, the route re-resolves to its tag.
+      expect(result.current.getRowFocus(1)?.nativeMenu?.nextFocusDown).toBe(100)
+      expect(result.current.getRowFocus(0)?.native?.nextFocusUp).toBe(103)
     })
   })
 })

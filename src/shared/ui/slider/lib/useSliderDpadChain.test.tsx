@@ -48,6 +48,9 @@ describe('useSliderDpadChain', () => {
     })
 
     expect(chain.getFirstHeaderNode()).toBe(headers[0])
+    expect(chain.getFirstHeaderTag()).toBe(10)
+    expect(chain.getLastHeaderTag()).toBe(12)
+    expect(chain.getLastSliderLastCardTag()).toBe(32)
     expect(chain.getHeaderTag(0)).toBe(10)
     expect(chain.getNextHeaderTag(0)).toBe(11)
     expect(chain.getNextHeaderTag(1)).toBe(12)

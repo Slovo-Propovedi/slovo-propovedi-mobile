@@ -420,7 +420,7 @@ describe('<AdminSermonsScreen> web roving list', () => {
 
     await pressListFocusKey('ArrowUp')
     expect(pageActionNode.focus).not.toHaveBeenCalled()
-    expect(findRowedElement('row 0').props.tabIndex).toBe(0)
+    expect(findRowedElement('row 1').props.tabIndex).toBe(0)
 
     await act(async () => {
       findRowedElement('row 0').props.onFocus()
@@ -428,7 +428,7 @@ describe('<AdminSermonsScreen> web roving list', () => {
     await pressListFocusKey('ArrowDown')
     await pressListFocusKey('ArrowDown')
     expect(miniPillNode.focus).not.toHaveBeenCalled()
-    expect(findRowedElement('row 1').props.tabIndex).toBe(0)
+    expect(findRowedElement('row 0').props.tabIndex).toBe(0)
 
     await act(async () => {
       findRowedElement('row 0').props.onFocus()

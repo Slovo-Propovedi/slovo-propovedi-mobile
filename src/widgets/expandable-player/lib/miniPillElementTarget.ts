@@ -86,12 +86,16 @@ export const buildMiniPillElementTarget = ({
 }: MiniPillElementTargetInput): DpadFocusTarget | undefined => {
   if (!gateActive) return undefined
 
+  const selfTag = tags.get(index)
+  const leftIndex = index === 0 ? elementCount - 1 : index - 1
+  const rightIndex = index === elementCount - 1 ? 0 : index + 1
+
   return {
     focusable: isNonTouch ? true : isEntered,
     hasTVPreferredFocus: isNonTouch ? false : focusRequest === index,
-    nextFocusDown: tags.get(index),
-    nextFocusLeft: tags.get(Math.max(0, index - 1)),
-    nextFocusRight: tags.get(Math.min(elementCount - 1, index + 1)),
+    nextFocusDown: selfTag,
+    nextFocusLeft: tags.get(leftIndex) ?? selfTag,
+    nextFocusRight: tags.get(rightIndex) ?? selfTag,
     nextFocusUp: isNonTouch ? upTarget : hostTag,
     onFocus: (event: FocusEvent) => {
       event?.stopPropagation?.()

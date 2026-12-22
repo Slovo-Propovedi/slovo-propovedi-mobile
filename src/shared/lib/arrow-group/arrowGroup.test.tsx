@@ -1,5 +1,5 @@
 import { act } from '@testing-library/react-native'
-import { Platform } from 'react-native'
+import { Platform, type ViewInstance } from 'react-native'
 import { getSharedTestCtx, renderHookWithProviders } from '../../mocks/renderWithProviders'
 import { isKeyboardFocusAtom } from '../focus-visibility/isKeyboardFocus'
 import { createKeyEvent } from '../testing/createKeyEvent'
@@ -7,11 +7,14 @@ import { useArrowGroup } from './useArrowGroup'
 import { useDomArrowGroup } from './useDomArrowGroup'
 import { useMenuArrowFocus } from './useMenuArrowFocus'
 
-const createNode = () => ({
-  focus: jest.fn(),
-  setAttribute: jest.fn(),
-  tabIndex: 0,
-})
+interface TestNode {
+  focus: jest.Mock
+  setAttribute: jest.Mock
+  tabIndex: number
+}
+
+const createNode = (): TestNode & ViewInstance =>
+  ({ focus: jest.fn(), setAttribute: jest.fn(), tabIndex: 0 }) as unknown as TestNode & ViewInstance
 
 const createContainer = (nodes: unknown[]) => {
   const container: {
@@ -65,8 +68,8 @@ describe('useArrowGroup', () => {
     expect(event.stopPropagation).toHaveBeenCalledTimes(1)
   })
 
-  test('clamps at both ends without wrapping and still prevents page scroll', async () => {
-    const { result } = await renderGroup()
+  test('wraps at both ends and still prevents page scroll', async () => {
+    const { result } = await renderGroup({ itemCount: 2 })
     const first = createNode()
     const last = createNode()
     await act(async () => {
@@ -81,8 +84,8 @@ describe('useArrowGroup', () => {
       result.current.containerProps.onKeyDown(down)
     })
 
-    expect(first.focus).not.toHaveBeenCalled()
-    expect(last.focus).not.toHaveBeenCalled()
+    expect(last.focus).toHaveBeenCalledTimes(1)
+    expect(first.focus).toHaveBeenCalledTimes(1)
     expect(up.preventDefault).toHaveBeenCalledTimes(1)
     expect(down.preventDefault).toHaveBeenCalledTimes(1)
   })
@@ -258,7 +261,7 @@ describe('useDomArrowGroup', () => {
     expect(tab.preventDefault).toHaveBeenCalledTimes(1)
   })
 
-  test('Left/Right move real DOM focus between queried buttons, clamped at ends', async () => {
+  test('Left/Right move real DOM focus between queried buttons and wrap at ends', async () => {
     const first = createNode()
     const second = createNode()
     const container = createContainer([first, second])
@@ -278,14 +281,20 @@ describe('useDomArrowGroup', () => {
     await act(async () => {
       result.current.containerProps.onKeyDown(rightAtEnd)
     })
-    expect(second.focus).toHaveBeenCalledTimes(1)
+    expect(first.focus).toHaveBeenCalledTimes(1)
     expect(rightAtEnd.preventDefault).toHaveBeenCalledTimes(1)
 
     const left = createKeyEvent({ key: 'ArrowLeft', target: second })
     await act(async () => {
       result.current.containerProps.onKeyDown(left)
     })
-    expect(first.focus).toHaveBeenCalledTimes(1)
+    expect(first.focus).toHaveBeenCalledTimes(2)
+
+    const leftAtStart = createKeyEvent({ key: 'ArrowLeft', target: first })
+    await act(async () => {
+      result.current.containerProps.onKeyDown(leftAtStart)
+    })
+    expect(second.focus).toHaveBeenCalledTimes(2)
   })
 
   test('stands down while another surface owns the arrows', async () => {
@@ -414,7 +423,7 @@ describe('useMenuArrowFocus', () => {
     expect(first.focus).not.toHaveBeenCalled()
   })
 
-  test('ArrowUp/ArrowDown move between items and clamp at the ends', async () => {
+  test('ArrowUp/ArrowDown move between items and wrap at the ends', async () => {
     const first = createNode()
     const second = createNode()
     const container = createContainer([first, second])
@@ -439,7 +448,7 @@ describe('useMenuArrowFocus', () => {
     await act(async () => {
       result.current.menuProps.onKeyDown(downAtEnd)
     })
-    expect(second.focus).toHaveBeenCalledTimes(1)
+    expect(first.focus).toHaveBeenCalledTimes(2)
     expect(downAtEnd.preventDefault).toHaveBeenCalledTimes(1)
   })
 

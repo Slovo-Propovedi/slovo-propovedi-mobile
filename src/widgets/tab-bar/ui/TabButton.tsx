@@ -1,10 +1,7 @@
 import { type Ref } from 'react'
-import { Text, type ViewInstance } from 'react-native'
-import Animated, {
-  type SharedValue,
-  useAnimatedStyle,
-  useSharedValue,
-} from 'react-native-reanimated'
+import { type ViewInstance } from 'react-native'
+import { type SharedValue, useAnimatedStyle, useSharedValue } from 'react-native-reanimated'
+import { type ArrowItemDpadRoutes } from 'shared/lib/arrow-group'
 import { usePageDownFocusTarget } from 'shared/lib/list-navigation'
 import { FocusRing } from 'shared/ui'
 import { RADIUSES, useTheme } from 'shared/ui/theme'
@@ -14,18 +11,15 @@ import { getTabItemStyle } from '../lib/getBarMorphStyles'
 import { getTabIconOffset } from '../lib/getTabItemStyle'
 import { getTabA11yProps } from '../lib/tabA11y'
 import { useTabFocusRing } from '../lib/useTabFocusRing'
-import { highlightStyles } from './highlightStyles'
 import { styles } from './styles'
-import { TabIcon } from './TabIcon'
-import { getTabLabel } from './tabLabels'
+import { TabButtonContent } from './TabButtonContent'
 import { useSlotHighlightStyles } from './useSlotHighlightStyles'
-
-const AnimatedText = Animated.createAnimatedComponent(Text)
 
 export const TabButton = ({
   accessibilityLabel,
   capsuleMotion,
   collapseProgress,
+  dpadFocus,
   isActive,
   isBarVisuallyCollapsed = false,
   isDisabled,
@@ -42,6 +36,8 @@ export const TabButton = ({
   /** The traveling capsule geometry this slot reacts to (absent outside the bar). */
   capsuleMotion?: SlotCapsuleMotion
   collapseProgress?: SharedValue<number>
+  /** Native D-pad horizontal routes of the tab bar arrow group (wrap at ends). */
+  dpadFocus?: ArrowItemDpadRoutes
   isActive: boolean
   isBarVisuallyCollapsed?: boolean
   isDisabled?: boolean
@@ -97,6 +93,7 @@ export const TabButton = ({
       onBlur={focusRing.onBlur}
       onFocus={focusRing.onFocus}
       nextFocusDown={pageDownTarget}
+      {...dpadFocus}
       accessibilityLabel={accessibilityLabel}
       activeOpacity={isActive ? 1 : undefined}
       // Switching tabs stays silent here: the capsule's landing cue is the one
@@ -104,24 +101,18 @@ export const TabButton = ({
       // its press pulse, since it does not travel anywhere.
       hapticDisabled={!(isActive && isBarVisuallyCollapsed)}
     >
-      <Animated.View style={[styles.tabItem, itemStyle, pulseStyle]}>
-        {!isWideTab && (
-          // Wide has no stacked label to make room for, so the icon keeps an
-          // explicit zero lift and stays centred in the slim slot.
-          <Animated.View style={isWideLayout ? highlightStyles.wideIconCentered : iconStyle}>
-            <TabIcon isActive={isActive} routeName={routeName} colorStyle={colorStyle} />
-          </Animated.View>
-        )}
-        {!isWideSearch && (
-          <AnimatedText
-            numberOfLines={1}
-            maxFontSizeMultiplier={1.2}
-            style={[isWideTab ? highlightStyles.wideLabel : styles.tabText, colorStyle, labelStyle]}
-          >
-            {getTabLabel(routeName)}
-          </AnimatedText>
-        )}
-      </Animated.View>
+      <TabButtonContent
+        isActive={isActive}
+        iconStyle={iconStyle}
+        isWideTab={isWideTab}
+        itemStyle={itemStyle}
+        routeName={routeName}
+        colorStyle={colorStyle}
+        labelStyle={labelStyle}
+        pulseStyle={pulseStyle}
+        isWideLayout={isWideLayout}
+        isWideSearch={isWideSearch}
+      />
       {/* The slot's own ring instead of the primitive's: focus that the route
           tracker attributes to a navigation restoration mounts none. */}
       {focusRing.isFocused ? <FocusRing radius={RADIUSES.round} /> : null}

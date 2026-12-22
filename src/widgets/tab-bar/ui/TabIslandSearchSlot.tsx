@@ -3,6 +3,7 @@ import { View, type ViewInstance } from 'react-native'
 import { type SharedValue } from 'react-native-reanimated'
 import { OnboardingTarget } from 'features/onboarding'
 import { useOpenSearch } from 'features/sermon-search'
+import { type ArrowItemDpadRoutes } from 'shared/lib/arrow-group'
 import { type SlotCapsuleMotion } from '../lib/capsuleTravel'
 import { SEARCH_ROUTE_NAME } from '../lib/getVisibleTabRoutes'
 import { styles } from './styles'
@@ -21,6 +22,7 @@ const SEARCH_LABEL = 'Поиск'
 // folds. The slot morphs with the tabs and shares their width, icon and label.
 export const TabIslandSearchSlot = ({
   capsuleMotion,
+  dpadFocus,
   expandedWidth,
   isActive,
   isCollapsed,
@@ -35,6 +37,7 @@ export const TabIslandSearchSlot = ({
 }: {
   /** Traveling capsule geometry for the search slot's reaction. */
   capsuleMotion?: SlotCapsuleMotion
+  dpadFocus?: ArrowItemDpadRoutes
   expandedWidth: number
   /** The search route is focused: paint the active-tab capsule on the slot. */
   isActive: boolean
@@ -89,6 +92,7 @@ export const TabIslandSearchSlot = ({
             isActive={isActive}
             tabIndex={tabIndex}
             onPress={openSearch}
+            dpadFocus={dpadFocus}
             collapseProgress={progress}
             isWideLayout={isWideLayout}
             capsuleMotion={capsuleMotion}

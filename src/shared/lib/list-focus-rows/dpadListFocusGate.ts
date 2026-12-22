@@ -62,6 +62,7 @@ export const useDpadListFocusGate = (
   const getRowFocus = useCallback(
     (rowIndex: number): ListFocusGate =>
       createDpadRowFocus({
+        elementCount,
         elementsPerRow,
         elementTags,
         focusedIndex,
@@ -73,6 +74,7 @@ export const useDpadListFocusGate = (
         trackFocusedOrdinal,
       }),
     [
+      elementCount,
       elementTags,
       elementsPerRow,
       focusRequest,

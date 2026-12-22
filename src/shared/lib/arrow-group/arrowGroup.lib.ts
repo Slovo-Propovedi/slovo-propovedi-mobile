@@ -84,8 +84,10 @@ export const matchesArrowGroupNode = (node: unknown, target: unknown): boolean =
 }
 
 /**
- * Steps focus inside an ordered member list, clamping at both ends (no wrap).
- * Owned arrow keys prevent page scroll and window shortcuts even at a boundary.
+ * Steps focus inside an ordered member list, wrapping at both ends (the last
+ * member steps to the first and the first to the last; a missing wrapped
+ * target stays on the current member). Owned arrow keys prevent page scroll
+ * and window shortcuts even at a boundary.
  * @param nodes - Ordered member nodes.
  * @param currentIndex - Index of the focused member.
  * @param step - Direction step (-1 / 1).
@@ -99,8 +101,11 @@ export const stepArrowGroupNodes = (
   event: ArrowGroupKeyEvent,
 ): boolean => {
   if (currentIndex < 0 || currentIndex >= nodes.length) return false
-  const nextIndex = Math.min(Math.max(currentIndex + step, 0), nodes.length - 1)
-  if (nextIndex !== currentIndex) focusArrowGroupNode(nodes[nextIndex])
+  if (nodes.length > 1) {
+    const nextIndex = (currentIndex + step + nodes.length) % nodes.length
+    if (nextIndex !== currentIndex && nodes[nextIndex] != null)
+      focusArrowGroupNode(nodes[nextIndex])
+  }
   consumeArrowGroupKeyEvent(event)
 
   return true

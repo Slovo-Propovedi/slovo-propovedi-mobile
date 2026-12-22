@@ -1,4 +1,4 @@
-import { findSliderTitleNode } from './sliderAdjacentTitle'
+import { findSliderEdgeTitleNode, findSliderTitleNode } from './sliderAdjacentTitle'
 
 const originalDocument = globalThis.document
 
@@ -51,6 +51,13 @@ describe('findSliderTitleNode', () => {
 
     expect(findSliderTitleNode(dom.target(0), 'prev')).toBeNull()
     expect(findSliderTitleNode(dom.target(2), 'next')).toBeNull()
+  })
+
+  test('resolves the outer slider headers for block wrap', () => {
+    const dom = installSliderDom()
+
+    expect(findSliderEdgeTitleNode(dom.target(1), 'first')).toBe(dom.titles[0])
+    expect(findSliderEdgeTitleNode(dom.target(1), 'last')).toBe(dom.titles[2])
   })
 
   test('returns null outside the web DOM', () => {

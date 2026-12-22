@@ -10,8 +10,8 @@ interface RovingNodesRef {
  * Web keyboard entry point of one list: publishes the list's roving entry as
  * the `pageList` (and `sheetList` for the fullscreen sheet) focus target so
  * controls outside the list can route Down into it. Arrows inside the list
- * clamp and never consult a page chain; only Tab/Shift+Tab and the page cycle
- * leave it.
+ * wrap at the ends and never consult a page chain; only Tab/Shift+Tab and the
+ * page cycle leave it.
  * @param params - Chain switches of the list and its mounted roving nodes.
  * @param params.enableSheetChain - Fullscreen sheet list: also join the sheet list slot.
  * @param params.focusedIndex - Current flat roved ordinal (`-1` at rest).

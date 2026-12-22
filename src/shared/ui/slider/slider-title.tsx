@@ -82,6 +82,8 @@ export const SliderTitle = ({
       testID='slider-title-button'
       nextFocusUp={dpadRoutes?.nextFocusUp}
       nextFocusDown={dpadRoutes?.nextFocusDown}
+      nextFocusLeft={dpadRoutes?.nextFocusLeft}
+      nextFocusRight={dpadRoutes?.nextFocusRight}
       style={Platform.OS === 'web' ? webSliderTitlePressableStyle : undefined}
       onBlur={() => {
         focusRing.onBlur()

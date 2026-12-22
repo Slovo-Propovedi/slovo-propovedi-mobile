@@ -1,6 +1,5 @@
 import { useAtom } from '@reatom/npm-react'
-import { type Ref } from 'react'
-import { useWindowDimensions, View, type ViewInstance } from 'react-native'
+import { useWindowDimensions, View } from 'react-native'
 import Animated, { type SharedValue } from 'react-native-reanimated'
 import { OnboardingTarget } from 'features/onboarding'
 import { useOpenSearch } from 'features/sermon-search'
@@ -12,6 +11,7 @@ import { type SlotCapsuleMotion } from '../lib/capsuleTravel'
 import { SEARCH_ROUTE_NAME } from '../lib/getVisibleTabRoutes'
 import { getSearchSlotTabIndex } from '../lib/tabBarTabStops'
 import { useSearchSeparation } from '../lib/useSearchSeparation'
+import { type useTabBarArrowGroup } from '../lib/useTabBarArrowGroup'
 import { ActiveTabCapsule } from './ActiveTabCapsule'
 import { searchButtonStyles } from './searchButtonStyles'
 import { styles } from './styles'
@@ -39,24 +39,26 @@ interface SearchButtonMorph {
 // glass); expanding glues it back (the glass fades out as it merges). Re-parented
 // to the row layer so it can leave the island's clipping content.
 export const TabBarSearchButton = ({
+  arrowGroup,
   capsuleMotion,
   isActive,
-  itemRef,
   morph,
   routeCount,
 }: {
+  /** Tab-bar arrow group: roving ref and native wrap routes. */
+  arrowGroup: ReturnType<typeof useTabBarArrowGroup>
   /** Traveling-capsule geometry for this slot's label/icon reaction. */
   capsuleMotion?: SlotCapsuleMotion
   /** Search owns the active route: the collapsed circle paints the highlight. */
   isActive: boolean
-  /** DOM node of the detached circle: the tab bar arrow group member. */
-  itemRef?: Ref<ViewInstance>
   /** Live tab-island morph: its shape axis doubles as the separation. */
   morph: SearchButtonMorph
   /** Visible routed tabs before the search slot. */
   routeCount: number
 }) => {
   const { expandedSearchWidth, expandedTabWidth, isCollapsed, oneLineProgress, progress } = morph
+  const dpadFocus = arrowGroup.getItemDpadFocus(routeCount)
+  const itemRef = arrowGroup.getItemRef(routeCount)
   const { width: screenWidth } = useWindowDimensions()
   // Sizes (slots, circle anchor) come from the frozen layout base; the live
   // window only centres the row, so a rotation moves the chrome without
@@ -108,6 +110,7 @@ export const TabBarSearchButton = ({
                 isActive={isActive}
                 onPress={openSearch}
                 isWideLayout={false}
+                dpadFocus={dpadFocus}
                 collapseProgress={progress}
                 capsuleMotion={capsuleMotion}
                 routeName={SEARCH_ROUTE_NAME}

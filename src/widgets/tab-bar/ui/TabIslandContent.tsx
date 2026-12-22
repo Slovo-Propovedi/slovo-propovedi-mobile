@@ -1,8 +1,8 @@
-import { type Ref } from 'react'
-import { type StyleProp, type ViewInstance, type ViewStyle } from 'react-native'
+import { type StyleProp, type ViewStyle } from 'react-native'
 import Animated, { type AnimatedStyle, type SharedValue } from 'react-native-reanimated'
 import { type CapsuleTravelMotion, type SlotCapsuleMotion } from '../lib/capsuleTravel'
 import { getRoutedTabTabIndex, getSearchSlotTabIndex } from '../lib/tabBarTabStops'
+import { type useTabBarArrowGroup } from '../lib/useTabBarArrowGroup'
 import { styles } from './styles'
 import { TabBarTab } from './TabBarTab'
 import { TabIslandSearchSlot } from './TabIslandSearchSlot'
@@ -10,11 +10,11 @@ import { TravelingCapsule } from './TravelingCapsule'
 
 interface TabIslandContentProps {
   activeRouteKey: string | undefined
+  arrowGroup: ReturnType<typeof useTabBarArrowGroup>
   capsule: CapsuleTravelMotion
   contentStyle: AnimatedStyle<ViewStyle>
   expandedSearchWidth: number
   expandedTabWidth: number
-  getArrowItemRef: (index: number) => Ref<ViewInstance>
   handleTabPress: (route: { key: string; name: string }, isActive: boolean) => void
   hideSearch: boolean
   isCollapsed: boolean
@@ -36,11 +36,11 @@ interface TabIslandContentProps {
 // geometry assumes.
 export const TabIslandContent = ({
   activeRouteKey,
+  arrowGroup,
   capsule,
   contentStyle,
   expandedSearchWidth,
   expandedTabWidth,
-  getArrowItemRef,
   handleTabPress,
   hideSearch,
   isCollapsed,
@@ -74,11 +74,12 @@ export const TabIslandContent = ({
             isBarCollapsed={isCollapsed}
             capsuleMotion={motionFor(index)}
             expandedWidth={expandedTabWidth}
-            itemRef={getArrowItemRef(index)}
             isSettledOneLine={settledOneLine}
             oneLineProgress={oneLineProgress}
             isSettledCollapsed={settledCollapsed}
+            itemRef={arrowGroup.getItemRef(index)}
             isDisabled={!isTabAvailable(route.name)}
+            dpadFocus={arrowGroup.getItemDpadFocus(index)}
             isHighlighted={isActiveSlot && !isSearchFocused}
             onPress={() => handleTabPress(route, isActiveSlot)}
             tabIndex={getRoutedTabTabIndex({ isActiveSlot, isSearchFocused })}
@@ -97,8 +98,9 @@ export const TabIslandContent = ({
           expandedWidth={expandedSearchWidth}
           isSettledCollapsed={settledCollapsed}
           capsuleMotion={motionFor(visibleRoutes.length)}
-          itemRef={getArrowItemRef(visibleRoutes.length)}
           tabIndex={getSearchSlotTabIndex(isSearchFocused)}
+          itemRef={arrowGroup.getItemRef(visibleRoutes.length)}
+          dpadFocus={arrowGroup.getItemDpadFocus(visibleRoutes.length)}
         />
       )}
     </Animated.View>

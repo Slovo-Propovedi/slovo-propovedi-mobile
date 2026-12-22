@@ -94,10 +94,10 @@ export const CustomTabBar = ({
         !hideSearch && !isWide ? (
           <TabBarSearchButton
             morph={morph}
+            arrowGroup={arrowGroup}
             isActive={isSearchFocused}
             routeCount={visibleRoutes.length}
             capsuleMotion={motionFor(visibleRoutes.length)}
-            itemRef={arrowGroup.getItemRef(visibleRoutes.length)}
           />
         ) : null
       }
@@ -108,6 +108,7 @@ export const CustomTabBar = ({
           progress={progress}
           motionFor={motionFor}
           hideSearch={hideSearch}
+          arrowGroup={arrowGroup}
           restingCapsule={resting}
           isCollapsed={isCollapsed}
           contentStyle={contentStyle}
@@ -119,7 +120,6 @@ export const CustomTabBar = ({
           oneLineProgress={oneLineProgress}
           expandedTabWidth={expandedTabWidth}
           settledOneLine={morph.settledOneLine}
-          getArrowItemRef={arrowGroup.getItemRef}
           settledCollapsed={morph.settledCollapsed}
           expandedSearchWidth={expandedSearchWidth}
           restingContentStyle={restingContentStyle}

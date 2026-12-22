@@ -246,7 +246,7 @@ describe('useMiniPillDpadGate', () => {
     expect(result.current.hostTarget).toMatchObject({ focusable: true })
   })
 
-  test('wires explicit Left/Right routes across mounted controls and clamps the ends', async () => {
+  test('wires explicit Left/Right routes across mounted controls and wraps the ends', async () => {
     const { result } = await renderGate()
     await enterViaHost(result.current)
 
@@ -255,9 +255,21 @@ describe('useMiniPillDpadGate', () => {
 
     const fresh = [0, 1, 2].map(index => result.current.getElementTarget(index))
 
-    expect(fresh[0]).toMatchObject({ nextFocusLeft: 100, nextFocusRight: 101 })
+    expect(fresh[0]).toMatchObject({ nextFocusLeft: 102, nextFocusRight: 101 })
     expect(fresh[1]).toMatchObject({ nextFocusLeft: 100, nextFocusRight: 102 })
-    expect(fresh[2]).toMatchObject({ nextFocusLeft: 101, nextFocusRight: 102 })
+    expect(fresh[2]).toMatchObject({ nextFocusLeft: 101, nextFocusRight: 100 })
+  })
+
+  test('falls back to the self tag when the wrapped opposite control is not mounted', async () => {
+    const { result } = await renderGate()
+    await enterViaHost(result.current)
+    const entryTarget = result.current.getElementTarget(0)
+    await assignSlot([entryTarget], 0, 100)
+
+    expect(result.current.getElementTarget(0)).toMatchObject({
+      nextFocusLeft: 100,
+      nextFocusRight: 100,
+    })
   })
 
   test('a focused control becomes the roved element and drops the entry request', async () => {

@@ -99,6 +99,8 @@ export const SliderColumnItem = <D extends object>({
       titleTextAlign={titleTextAlign}
       nextFocusUp={dpadRoutes?.nextFocusUp}
       nextFocusDown={dpadRoutes?.nextFocusDown}
+      nextFocusLeft={dpadRoutes?.nextFocusLeft}
+      nextFocusRight={dpadRoutes?.nextFocusRight}
       onPress={event => onPressItem?.(data, event)}
       whereIsSlideTitleLocated={whereIsSlideTitleLocated}
       descriptionBackgroundStyle={descriptionBackgroundStyle}

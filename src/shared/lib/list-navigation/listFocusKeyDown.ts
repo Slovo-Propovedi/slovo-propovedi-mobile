@@ -9,34 +9,29 @@ import {
 /**
  * Web keydown mapping of one roving list: Tab leaves the list as a single step
  * (the roving stop never exposes the remaining rows), ArrowDown/Up walk the
- * flat rove and clamp at the outer boundaries (arrows never leave the list;
- * only Tab/Shift+Tab and the page cycle wrap exit). Keys steer an entered list
- * only: the container also hosts header controls whose Tab bubbles here, while
- * entry is the entry row's own focus.
+ * flat rove and wrap at the outer boundaries (Down on the last stop goes to
+ * the first, Up on the first goes to the last; arrows never leave the list and
+ * never scroll the page; only Tab/Shift+Tab and the page cycle wrap exit). Keys
+ * steer an entered list only: the container also hosts header controls whose
+ * Tab bubbles here, while entry is the entry row's own focus.
  * @param params - Key event, rove state and model actions.
  * @param params.event - Bubbled container keydown.
  * @param params.isEntered - Whether a row currently holds focus.
- * @param params.focusedIndex - Current flat roved ordinal.
- * @param params.elementCount - Flat roving element count.
  * @param params.exit - Leaves the list.
- * @param params.moveNext - Walks to the next flat stop.
- * @param params.movePrev - Walks to the previous flat stop.
+ * @param params.moveNext - Walks to the next flat stop (wrapping at the end).
+ * @param params.movePrev - Walks to the previous flat stop (wrapping at the start).
  * @param params.onTabExit - Moves DOM focus out of the list; true when it moved.
  */
 export const handleListFocusKeyDown = ({
-  elementCount,
   event,
   exit,
-  focusedIndex,
   isEntered,
   moveNext,
   movePrev,
   onTabExit,
 }: {
-  elementCount: number
   event: unknown
   exit: () => void
-  focusedIndex: number
   isEntered: boolean
   moveNext: () => void
   movePrev: () => void
@@ -57,7 +52,7 @@ export const handleListFocusKeyDown = ({
   if (event.key === NEXT_KEY) {
     event.preventDefault()
     consumeKeyEvent(event)
-    if (focusedIndex < elementCount - 1) moveNext()
+    moveNext()
 
     return
   }
@@ -65,6 +60,6 @@ export const handleListFocusKeyDown = ({
   if (event.key === PREVIOUS_KEY) {
     event.preventDefault()
     consumeKeyEvent(event)
-    if (focusedIndex > 0) movePrev()
+    movePrev()
   }
 }

@@ -3,6 +3,7 @@ import {
   normalizeElementCount as toCount,
   clampElementIndex as toElementIndex,
 } from './listFocusIndex'
+import { createListFocusMoveActions } from './listFocusMoves'
 
 // Keyboard focus state for one list instance (web tab stops, native D-pad
 // highlight, scroll-to-row effect); `setElementCount` keeps paging/layout flips
@@ -96,15 +97,12 @@ export const createListFocusModel = (initialElementCount: number) => {
     lastFocusedAtom(ctx, clamped)
   }, 'listFocus.trackFocusedOrdinal')
 
-  const move = (step: -1 | 1) =>
-    action(ctx => {
-      if (!ctx.get(enteredAtom)) return
-      const elementCount = ctx.get(elementCountAtom)
-      const nextIndex = ctx.get(focusedIndexAtom) + step
-      if (nextIndex < 0 || nextIndex >= elementCount) return
-      focusedIndexAtom(ctx, nextIndex)
-      lastFocusedAtom(ctx, nextIndex)
-    }, 'listFocus.move')
+  const moves = createListFocusMoveActions({
+    elementCountAtom,
+    enteredAtom,
+    focusedIndexAtom,
+    lastFocusedAtom,
+  })
 
   return {
     containerFocusedAtom,
@@ -118,8 +116,7 @@ export const createListFocusModel = (initialElementCount: number) => {
     focusRequestAtom,
     hasBeenEnteredAtom,
     lastFocusedAtom,
-    moveNext: move(1),
-    movePrev: move(-1),
+    ...moves,
     setContainerFocused,
     setElementCount,
     trackFocusedOrdinal,

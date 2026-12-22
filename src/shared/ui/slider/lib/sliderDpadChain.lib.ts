@@ -27,6 +27,16 @@ const findEdgeIndex = (
   return edge
 }
 
+const findExtremeKey = (keys: Iterable<number>, edge: 'first' | 'last'): number | undefined => {
+  let result: number | undefined
+  for (const key of keys)
+    if (result === undefined) result = key
+    else if (edge === 'first' && key < result) result = key
+    else if (edge === 'last' && key > result) result = key
+
+  return result
+}
+
 interface SliderDpadChainViewParams {
   getCardRef: SliderDpadChain['getCardRef']
   getHeaderRef: SliderDpadChain['getHeaderRef']
@@ -46,11 +56,14 @@ export const createSliderDpadChainView = ({
   getCardTag: (sliderIndex, ordinal) => store.cardTags.get(cardKey(sliderIndex, ordinal)),
   getFirstCardTag: sliderIndex => store.cardTags.get(cardKey(sliderIndex, 0)),
   getFirstHeaderNode: () => {
-    let first: number | undefined
-    for (const index of store.headerTags.keys())
-      if (first === undefined || index < first) first = index
+    const first = findExtremeKey(store.headerTags.keys(), 'first')
 
     return first === undefined ? null : (store.headerNodes.get(first) ?? null)
+  },
+  getFirstHeaderTag: () => {
+    const first = findExtremeKey(store.headerTags.keys(), 'first')
+
+    return first === undefined ? undefined : store.headerTags.get(first)
   },
   getHeaderRef,
   getHeaderTag: sliderIndex => store.headerTags.get(sliderIndex),
@@ -59,6 +72,19 @@ export const createSliderDpadChainView = ({
     if (shape === undefined) return undefined
 
     return store.cardTags.get(cardKey(sliderIndex, shape.itemCount - 1))
+  },
+  getLastHeaderTag: () => {
+    const last = findExtremeKey(store.headerTags.keys(), 'last')
+
+    return last === undefined ? undefined : store.headerTags.get(last)
+  },
+  getLastSliderLastCardTag: () => {
+    const last = findExtremeKey(store.shapes.keys(), 'last')
+    if (last === undefined) return undefined
+    const shape = store.shapes.get(last)
+    if (shape === undefined) return undefined
+
+    return store.cardTags.get(cardKey(last, shape.itemCount - 1))
   },
   getNextHeaderTag: sliderIndex => {
     const next = findEdgeIndex(store.shapes, sliderIndex, 'next')

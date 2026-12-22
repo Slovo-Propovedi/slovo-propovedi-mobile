@@ -10,9 +10,12 @@ export interface SliderDpadChain {
   getCardTag: (sliderIndex: number, ordinal: number) => number | undefined
   getFirstCardTag: (sliderIndex: number) => number | undefined
   getFirstHeaderNode: () => null | ViewInstance
+  getFirstHeaderTag: () => number | undefined
   getHeaderRef: (sliderIndex: number) => (node: null | ViewInstance) => void
   getHeaderTag: (sliderIndex: number) => number | undefined
   getLastCardTag: (sliderIndex: number) => number | undefined
+  getLastHeaderTag: () => number | undefined
+  getLastSliderLastCardTag: () => number | undefined
   getNextHeaderTag: (sliderIndex: number) => number | undefined
   getPrevLastCardTag: (sliderIndex: number) => number | undefined
   registerShape: (sliderIndex: number, itemCount: number, rows: number) => () => void

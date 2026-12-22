@@ -70,6 +70,13 @@ export const handleSliderTitleKeyDown = (
   if (isSuspended) return false
   if (!isSliderKeyEvent(event)) return false
   if (event.key === 'Tab') return handleSliderTabKey(event, tabExit)
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    // Horizontal arrows do nothing on a section header: consume so the page
+    // neither scrolls nor acts, and keep focus where it is.
+    consumeSliderKeyEvent(event)
+
+    return true
+  }
   if (!handle || handle.itemCount === 0) return false
   if (event.key === 'ArrowDown') {
     handle.focusEntry?.()

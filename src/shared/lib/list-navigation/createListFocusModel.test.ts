@@ -259,6 +259,28 @@ describe('createListFocusModel', () => {
     expect(readState()).toEqual({ entered: true, focusedIndex: 1 })
   })
 
+  test('moveNextWrapping wraps from the last element to the first', () => {
+    const { ctx, model, readState } = createFixture()
+
+    model.enter(ctx)
+    model.moveNextWrapping(ctx)
+    model.moveNextWrapping(ctx)
+    model.moveNextWrapping(ctx)
+    expect(readState()).toEqual({ entered: true, focusedIndex: ELEMENT_COUNT - 1 })
+    model.moveNextWrapping(ctx)
+
+    expect(readState()).toEqual({ entered: true, focusedIndex: 0 })
+  })
+
+  test('movePrevWrapping wraps from the first element to the last', () => {
+    const { ctx, model, readState } = createFixture()
+
+    model.enter(ctx)
+    model.movePrevWrapping(ctx)
+
+    expect(readState()).toEqual({ entered: true, focusedIndex: ELEMENT_COUNT - 1 })
+  })
+
   test('growing the list keeps the list entered and the roved element', () => {
     const { ctx, model, readState } = createFixture()
 

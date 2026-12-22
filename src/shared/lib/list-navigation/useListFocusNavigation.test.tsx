@@ -164,7 +164,7 @@ describe('useListFocusNavigation', () => {
     })
   })
 
-  test('ArrowUp at the first element keeps the tab stop there', async () => {
+  test('ArrowUp at the first element wraps to the last element', async () => {
     const { result } = await renderNavigation()
     const event = createKeyDownEvent(PREVIOUS_KEY)
 
@@ -176,6 +176,26 @@ describe('useListFocusNavigation', () => {
     })
 
     expect(event.preventDefault).toHaveBeenCalledTimes(1)
+    expect(result.current.getElementBindings(0).tabIndex).toBe(-1)
+    expect(result.current.getElementBindings(ELEMENT_COUNT - 1)).toMatchObject({
+      highlighted: true,
+      tabIndex: 0,
+    })
+  })
+
+  test('ArrowDown at the last element wraps to the first element', async () => {
+    const { result } = await renderNavigation()
+    const event = createKeyDownEvent(NEXT_KEY)
+
+    await act(async () => {
+      result.current.getElementBindings(ELEMENT_COUNT - 1).onFocus()
+    })
+    await act(async () => {
+      result.current.containerProps.onKeyDown(event)
+    })
+
+    expect(event.preventDefault).toHaveBeenCalledTimes(1)
+    expect(result.current.getElementBindings(ELEMENT_COUNT - 1).tabIndex).toBe(-1)
     expect(result.current.getElementBindings(0)).toMatchObject({
       highlighted: true,
       tabIndex: 0,

@@ -328,7 +328,7 @@ describe('<AdminPlaylistsScreen> web roving list', () => {
     await pressListFocusKey('ArrowUp')
     await pressListFocusKey('ArrowUp')
     expect(pageActionNode.focus).not.toHaveBeenCalled()
-    expect(findRowedElement('Первый').props.tabIndex).toBe(0)
+    expect(findRowedElement('Второй').props.tabIndex).toBe(0)
 
     await act(async () => {
       findRowedElement('Первый').props.onFocus()
@@ -336,7 +336,7 @@ describe('<AdminPlaylistsScreen> web roving list', () => {
     await pressListFocusKey('ArrowDown')
     await pressListFocusKey('ArrowDown')
     expect(miniPillNode.focus).not.toHaveBeenCalled()
-    expect(findRowedElement('Второй').props.tabIndex).toBe(0)
+    expect(findRowedElement('Первый').props.tabIndex).toBe(0)
 
     await act(async () => {
       findRowedElement('Первый').props.onFocus()

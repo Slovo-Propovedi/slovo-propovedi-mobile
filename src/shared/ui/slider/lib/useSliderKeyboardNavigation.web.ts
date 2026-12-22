@@ -1,5 +1,6 @@
 import { useCallback } from 'react'
 import { focusDomNode } from '../../../lib/tab-cycle/webTabCycle.dom'
+import { findSliderEdgeTitleNode } from './sliderAdjacentTitle'
 import { type SliderFocusDirection, type SliderFocusHandle } from './sliderFocus.types'
 import { getSliderFocusTarget } from './sliderFocusTarget'
 import { consumeSliderKeyEvent, handleSliderTabKey, isSliderKeyEvent } from './sliderKeyEvent'
@@ -28,17 +29,30 @@ const handleVerticalBoundary = (
   target: unknown,
   direction: SliderFocusDirection,
 ): void => {
-  if (direction === 'up') handle.focusTitle?.(target)
+  if (direction === 'up') {
+    handle.focusTitle?.(target)
+
+    return
+  }
   if (direction !== 'down') return
   const nextTitle = handle.getAdjacentTitle?.(target, 'next')
-  if (nextTitle !== null && nextTitle !== undefined) focusDomNode(nextTitle)
+  if (nextTitle !== null && nextTitle !== undefined) {
+    focusDomNode(nextTitle)
+
+    return
+  }
+  // Outer boundary of the whole sliders block: the last slider's last card
+  // wraps to the first slider's header.
+  focusDomNode(findSliderEdgeTitleNode(target, 'first'))
 }
 
 /**
  * Web-only arrow model: Left/Right rove real DOM focus across the cards of
- * this slider (clamped at both ends); Up from any card at the top row reaches
- * its own section header, Down from any card at the bottom row reaches the
- * next section header. Tab leaves the region (pill, else forward outside).
+ * this slider only (clamped at the row ends — never crossing to another
+ * slider); Up from any card at the top row reaches its own section header,
+ * Down from any card at the bottom row reaches the next section header (the
+ * last slider's last card wraps to the first slider's header). Tab leaves
+ * the region (pill, else forward outside).
  * @param options - Focus handle, suspension flag and region tab exits.
  * @param options.focusHandleRef - Published slider focus handle.
  * @param options.isSuspended - Expanded player owns the arrow keys.

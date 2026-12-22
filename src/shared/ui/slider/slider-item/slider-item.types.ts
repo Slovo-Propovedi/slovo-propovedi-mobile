@@ -57,6 +57,8 @@ export interface SliderItemProps {
   itemRef?: (instance: unknown) => void
   /** Android D-pad explicit next-focus routes. */
   nextFocusDown?: number
+  nextFocusLeft?: number
+  nextFocusRight?: number
   nextFocusUp?: number
   onItemFocus?: () => void
   onLongPress?: (event: GestureResponderEvent) => void

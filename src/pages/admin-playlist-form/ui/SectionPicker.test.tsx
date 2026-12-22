@@ -80,7 +80,7 @@ describe('<SectionPicker> web roving list', () => {
     await pressListFocusKey('ArrowUp')
     await pressListFocusKey('ArrowUp')
     expect(sheetMenuNode.focus).not.toHaveBeenCalled()
-    expect(findRowedElement('Раздел 1').props.tabIndex).toBe(0)
+    expect(findRowedElement('Раздел 2').props.tabIndex).toBe(0)
 
     await act(async () => {
       findRowedElement('Раздел 1').props.onFocus()
@@ -88,7 +88,7 @@ describe('<SectionPicker> web roving list', () => {
     await pressListFocusKey('ArrowDown')
     await pressListFocusKey('ArrowDown')
     expect(miniPillNode.focus).not.toHaveBeenCalled()
-    expect(findRowedElement('Раздел 2').props.tabIndex).toBe(0)
+    expect(findRowedElement('Раздел 1').props.tabIndex).toBe(0)
 
     await act(async () => {
       findRowedElement('Раздел 1').props.onFocus()
