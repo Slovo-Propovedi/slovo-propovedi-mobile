@@ -184,10 +184,75 @@ describe('<HeaderOverlay> collapse chevron', () => {
 
   test('renders the chevron-down on desktop web', async () => {
     restorePlatform = jest.replaceProperty(Platform, 'OS', 'web').restore
-    await renderOverlay()
+    const originalWindow = globalThis.window
+    Object.defineProperty(globalThis, 'window', {
+      configurable: true,
+      value: { matchMedia: (query: string) => ({ matches: query === '(pointer: fine)' }) },
+      writable: true,
+    })
+    try {
+      await renderOverlay()
 
-    expect(screen.getByLabelText(COLLAPSE_LABEL)).toBeTruthy()
-    expect(screen.getByText('ONBOARDING_TARGET:player-fullscreen.collapse')).toBeTruthy()
+      expect(screen.getByLabelText(COLLAPSE_LABEL)).toBeTruthy()
+      expect(screen.getByText('ONBOARDING_TARGET:player-fullscreen.collapse')).toBeTruthy()
+    } finally {
+      Object.defineProperty(globalThis, 'window', {
+        configurable: true,
+        value: originalWindow,
+        writable: true,
+      })
+    }
+  })
+
+  test('renders the chevron-down on a desktop with a touchscreen', async () => {
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'web').restore
+    const originalNavigator = globalThis.navigator
+    const originalWindow = globalThis.window
+    Object.defineProperty(globalThis, 'navigator', {
+      configurable: true,
+      value: { maxTouchPoints: 5 },
+    })
+    Object.defineProperty(globalThis, 'window', {
+      configurable: true,
+      value: { matchMedia: (query: string) => ({ matches: query === '(pointer: fine)' }) },
+      writable: true,
+    })
+    try {
+      await renderOverlay()
+
+      expect(screen.getByLabelText(COLLAPSE_LABEL)).toBeTruthy()
+    } finally {
+      Object.defineProperty(globalThis, 'navigator', {
+        configurable: true,
+        value: originalNavigator,
+      })
+      Object.defineProperty(globalThis, 'window', {
+        configurable: true,
+        value: originalWindow,
+        writable: true,
+      })
+    }
+  })
+
+  test('hides the chevron-down on a touch web browser', async () => {
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'web').restore
+    const originalWindow = globalThis.window
+    Object.defineProperty(globalThis, 'window', {
+      configurable: true,
+      value: { matchMedia: () => ({ matches: false }) },
+      writable: true,
+    })
+    try {
+      await renderOverlay()
+
+      expect(screen.queryByLabelText(COLLAPSE_LABEL)).toBeNull()
+    } finally {
+      Object.defineProperty(globalThis, 'window', {
+        configurable: true,
+        value: originalWindow,
+        writable: true,
+      })
+    }
   })
 
   test('hides the chevron-down on touch platforms', async () => {

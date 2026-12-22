@@ -138,6 +138,7 @@ const ARTWORK_URL = 'https://example.com/artwork.jpg'
 const APP_NAME = 'Слово.Проповеди'
 const REFERENCE_TEXT = 'Бытие 1:5'
 const PLAY_LABEL = 'Воспроизвести'
+const EXPAND_PLAYER_LABEL = 'Развернуть плеер'
 const PAUSE_LABEL = 'Пауза'
 const PLAY_GLYPH = 'controller-play'
 const SECTION_TITLE = 'Раздел'
@@ -559,7 +560,7 @@ describe('<MiniPlayer>', () => {
     try {
       const { getByLabelText, getByText } = await renderMiniPlayer()
 
-      fireEvent.press(getByLabelText('Развернуть плеер'))
+      fireEvent.press(getByLabelText(EXPAND_PLAYER_LABEL))
 
       expect(mockOnPress).toHaveBeenCalledTimes(1)
       expect(getByText('ONBOARDING_TARGET:player.mini-expand')).toBeTruthy()
@@ -568,10 +569,72 @@ describe('<MiniPlayer>', () => {
     }
   })
 
+  test('shows the compact expand chevron on a desktop browser with a touchscreen', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    const originalNavigator = globalThis.navigator
+    const originalWindow = globalThis.window
+    Object.defineProperty(globalThis, 'navigator', {
+      configurable: true,
+      value: { maxTouchPoints: 5 },
+    })
+    Object.defineProperty(globalThis, 'window', {
+      configurable: true,
+      value: { matchMedia: (query: string) => ({ matches: query === '(pointer: fine)' }) },
+      writable: true,
+    })
+    try {
+      const { getByLabelText } = await renderMiniPlayer()
+
+      expect(getByLabelText(EXPAND_PLAYER_LABEL)).toBeTruthy()
+    } finally {
+      restorePlatform.restore()
+      Object.defineProperty(globalThis, 'navigator', {
+        configurable: true,
+        value: originalNavigator,
+      })
+      Object.defineProperty(globalThis, 'window', {
+        configurable: true,
+        value: originalWindow,
+        writable: true,
+      })
+    }
+  })
+
+  test('hides the compact expand chevron on a mobile browser reporting no desktop pointer', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    const originalNavigator = globalThis.navigator
+    const originalWindow = globalThis.window
+    Object.defineProperty(globalThis, 'navigator', {
+      configurable: true,
+      value: { maxTouchPoints: 0 },
+    })
+    Object.defineProperty(globalThis, 'window', {
+      configurable: true,
+      value: { matchMedia: () => ({ matches: false }) },
+      writable: true,
+    })
+    try {
+      const { queryByLabelText } = await renderMiniPlayer()
+
+      expect(queryByLabelText(EXPAND_PLAYER_LABEL)).toBeNull()
+    } finally {
+      restorePlatform.restore()
+      Object.defineProperty(globalThis, 'navigator', {
+        configurable: true,
+        value: originalNavigator,
+      })
+      Object.defineProperty(globalThis, 'window', {
+        configurable: true,
+        value: originalWindow,
+        writable: true,
+      })
+    }
+  })
+
   test('hides the compact expand chevron on touch platforms', async () => {
     const { queryByLabelText } = await renderMiniPlayer()
 
-    expect(queryByLabelText('Развернуть плеер')).toBeNull()
+    expect(queryByLabelText(EXPAND_PLAYER_LABEL)).toBeNull()
   })
 
   test('non-touch web: the island is not a tab stop but clicking its body still expands', async () => {
@@ -584,7 +647,7 @@ describe('<MiniPlayer>', () => {
     })
     Object.defineProperty(globalThis, 'window', {
       configurable: true,
-      value: { matchMedia: () => ({ matches: false }) },
+      value: { matchMedia: (query: string) => ({ matches: query === '(pointer: fine)' }) },
       writable: true,
     })
     try {

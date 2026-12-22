@@ -306,9 +306,23 @@ describe('<PlaylistSearchItem> non-touch search field', () => {
 
   test('omits the collapsed open-search button on desktop web', async () => {
     restorePlatform = jest.replaceProperty(Platform, 'OS', 'web').restore
-    const { queryByLabelText } = await renderItem({ isVisible: false })
+    const originalWindow = globalThis.window
+    Object.defineProperty(globalThis, 'window', {
+      configurable: true,
+      value: { matchMedia: (query: string) => ({ matches: query === '(pointer: fine)' }) },
+      writable: true,
+    })
+    try {
+      const { queryByLabelText } = await renderItem({ isVisible: false })
 
-    expect(queryByLabelText(OPEN_SEARCH_LABEL)).toBeNull()
+      expect(queryByLabelText(OPEN_SEARCH_LABEL)).toBeNull()
+    } finally {
+      Object.defineProperty(globalThis, 'window', {
+        configurable: true,
+        value: originalWindow,
+        writable: true,
+      })
+    }
   })
 
   test('omits the collapsed open-search button on TV', async () => {
@@ -323,5 +337,56 @@ describe('<PlaylistSearchItem> non-touch search field', () => {
     const { getByLabelText } = await renderItem({ isVisible: false })
 
     expect(getByLabelText(OPEN_SEARCH_LABEL)).toBeTruthy()
+  })
+
+  test('keeps the collapsed open-search button on a touch web browser', async () => {
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'web').restore
+    const originalWindow = globalThis.window
+    Object.defineProperty(globalThis, 'window', {
+      configurable: true,
+      value: { matchMedia: () => ({ matches: false }) },
+      writable: true,
+    })
+    try {
+      const { getByLabelText } = await renderItem({ isVisible: false })
+
+      expect(getByLabelText(OPEN_SEARCH_LABEL)).toBeTruthy()
+    } finally {
+      Object.defineProperty(globalThis, 'window', {
+        configurable: true,
+        value: originalWindow,
+        writable: true,
+      })
+    }
+  })
+
+  test('omits the collapsed open-search button on a desktop with a touchscreen', async () => {
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'web').restore
+    const originalNavigator = globalThis.navigator
+    const originalWindow = globalThis.window
+    Object.defineProperty(globalThis, 'navigator', {
+      configurable: true,
+      value: { maxTouchPoints: 5 },
+    })
+    Object.defineProperty(globalThis, 'window', {
+      configurable: true,
+      value: { matchMedia: (query: string) => ({ matches: query === '(pointer: fine)' }) },
+      writable: true,
+    })
+    try {
+      const { queryByLabelText } = await renderItem({ isVisible: false })
+
+      expect(queryByLabelText(OPEN_SEARCH_LABEL)).toBeNull()
+    } finally {
+      Object.defineProperty(globalThis, 'navigator', {
+        configurable: true,
+        value: originalNavigator,
+      })
+      Object.defineProperty(globalThis, 'window', {
+        configurable: true,
+        value: originalWindow,
+        writable: true,
+      })
+    }
   })
 })

@@ -32,7 +32,6 @@ jest.mock('./PlaylistSearchOpenButton', () => {
   }
 })
 
-const originalNavigator = globalThis.navigator
 const HEADER_HEIGHT = 90.1818
 const shared = (value: number) => ({ value }) as unknown as SharedValue<number>
 const focusField = () =>
@@ -54,9 +53,16 @@ const buildItem = (isVisible: boolean, onOpenSearch: () => void) => (
 describe('<PlaylistSearchItem> caret on open', () => {
   test('a touch-web open moves the caret into the field it reveals', async () => {
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    const originalNavigator = globalThis.navigator
+    const originalWindow = globalThis.window
     Object.defineProperty(globalThis, 'navigator', {
       configurable: true,
       value: { maxTouchPoints: 5 },
+    })
+    Object.defineProperty(globalThis, 'window', {
+      configurable: true,
+      value: { matchMedia: () => ({ matches: false }) },
+      writable: true,
     })
     try {
       const onOpenSearch = jest.fn()
@@ -78,6 +84,11 @@ describe('<PlaylistSearchItem> caret on open', () => {
       Object.defineProperty(globalThis, 'navigator', {
         configurable: true,
         value: originalNavigator,
+      })
+      Object.defineProperty(globalThis, 'window', {
+        configurable: true,
+        value: originalWindow,
+        writable: true,
       })
       restorePlatform.restore()
     }

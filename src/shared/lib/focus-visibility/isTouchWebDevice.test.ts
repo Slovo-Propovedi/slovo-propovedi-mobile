@@ -11,10 +11,14 @@ const setNavigatorTouchPoints = (maxTouchPoints: number) => {
   })
 }
 
-const setCoarsePointerMatch = (matches: boolean) => {
+const setPointerMedia = ({ fine, hover }: { fine: boolean; hover: boolean }) => {
   Object.defineProperty(globalThis, 'window', {
     configurable: true,
-    value: { matchMedia: () => ({ matches }) },
+    value: {
+      matchMedia: (query: string) => ({
+        matches: query === '(pointer: fine)' ? fine : query === '(hover: hover)' ? hover : false,
+      }),
+    },
     writable: true,
   })
 }
@@ -33,18 +37,18 @@ describe('isTouchWebDevice', () => {
     })
   })
 
-  test('is touch when the primary pointer is coarse', () => {
+  test('is touch when the primary pointer is coarse and hover is unavailable', () => {
     Platform.OS = 'web'
-    setNavigatorTouchPoints(0)
-    setCoarsePointerMatch(true)
+    setNavigatorTouchPoints(5)
+    setPointerMedia({ fine: false, hover: false })
 
     expect(isTouchWebDevice()).toBe(true)
   })
 
-  test('is touch when the device exposes touch points', () => {
+  test('is touch when the browser reports no desktop pointer at all', () => {
     Platform.OS = 'web'
-    setNavigatorTouchPoints(5)
-    setCoarsePointerMatch(false)
+    setNavigatorTouchPoints(0)
+    setPointerMedia({ fine: false, hover: false })
 
     expect(isTouchWebDevice()).toBe(true)
   })
@@ -52,15 +56,31 @@ describe('isTouchWebDevice', () => {
   test('is not touch on desktop web with a fine pointer', () => {
     Platform.OS = 'web'
     setNavigatorTouchPoints(0)
-    setCoarsePointerMatch(false)
+    setPointerMedia({ fine: true, hover: true })
 
     expect(isTouchWebDevice()).toBe(false)
   })
 
-  test('is not touch outside web even with touch points', () => {
+  test('stays non-touch on a desktop with a touchscreen (fine pointer + touch points)', () => {
+    Platform.OS = 'web'
+    setNavigatorTouchPoints(5)
+    setPointerMedia({ fine: true, hover: true })
+
+    expect(isTouchWebDevice()).toBe(false)
+  })
+
+  test('stays non-touch when hover is available without a fine primary pointer', () => {
+    Platform.OS = 'web'
+    setNavigatorTouchPoints(5)
+    setPointerMedia({ fine: false, hover: true })
+
+    expect(isTouchWebDevice()).toBe(false)
+  })
+
+  test('is not touch outside web even with a touch-primary pointer', () => {
     Platform.OS = 'android'
     setNavigatorTouchPoints(5)
-    setCoarsePointerMatch(true)
+    setPointerMedia({ fine: false, hover: false })
 
     expect(isTouchWebDevice()).toBe(false)
   })

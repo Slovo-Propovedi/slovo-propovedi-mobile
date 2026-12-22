@@ -340,6 +340,56 @@ describe('useCollapsingHeader', () => {
   })
 })
 
+describe('useCollapsingHeader non-touch pinning', () => {
+  const originalWindow = globalThis.window
+
+  const setPointerMedia = (desktop: boolean) => {
+    Object.defineProperty(globalThis, 'window', {
+      configurable: true,
+      value: {
+        matchMedia: (query: string) => ({
+          matches: query === '(pointer: fine)' || query === '(hover: hover)' ? desktop : false,
+        }),
+      },
+      writable: true,
+    })
+  }
+
+  afterEach(() => {
+    Object.defineProperty(globalThis, 'window', {
+      configurable: true,
+      value: originalWindow,
+      writable: true,
+    })
+  })
+
+  test('desktop web pins the search field open without a pull', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    setPointerMedia(true)
+    try {
+      const { result } = await renderHeader()
+
+      expect(result.current.isSearchVisible).toBe(true)
+      expect(result.current.revealHeight.value).toBe(SEARCH_PILL_HEIGHT)
+    } finally {
+      restorePlatform.restore()
+    }
+  })
+
+  test('a touch web browser keeps the pill collapsed', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    setPointerMedia(false)
+    try {
+      const { result } = await renderHeader()
+
+      expect(result.current.isSearchVisible).toBe(false)
+      expect(result.current.revealHeight.value).toBe(0)
+    } finally {
+      restorePlatform.restore()
+    }
+  })
+})
+
 describe('useCollapsingHeader search pill', () => {
   beforeEach(() => {
     __gestureMock.reset()

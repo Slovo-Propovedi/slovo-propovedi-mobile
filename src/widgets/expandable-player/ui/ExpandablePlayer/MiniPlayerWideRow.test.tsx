@@ -667,6 +667,57 @@ describe('<MiniPlayerWideRow>', () => {
       expect(getByLabelText(EXPAND_PLAYER_LABEL)).toBeTruthy()
     })
 
+    test('renders the chevron-up on a desktop with a touchscreen', async () => {
+      restorePlatform = jest.replaceProperty(Platform, 'OS', 'web').restore
+      const originalNavigator = globalThis.navigator
+      const originalWindow = globalThis.window
+      Object.defineProperty(globalThis, 'navigator', {
+        configurable: true,
+        value: { maxTouchPoints: 5 },
+      })
+      Object.defineProperty(globalThis, 'window', {
+        configurable: true,
+        value: { matchMedia: (query: string) => ({ matches: query === '(pointer: fine)' }) },
+        writable: true,
+      })
+      try {
+        const { getByLabelText } = await renderRow()
+
+        expect(getByLabelText(EXPAND_PLAYER_LABEL)).toBeTruthy()
+      } finally {
+        Object.defineProperty(globalThis, 'navigator', {
+          configurable: true,
+          value: originalNavigator,
+        })
+        Object.defineProperty(globalThis, 'window', {
+          configurable: true,
+          value: originalWindow,
+          writable: true,
+        })
+      }
+    })
+
+    test('hides the chevron-up on a touch web browser', async () => {
+      restorePlatform = jest.replaceProperty(Platform, 'OS', 'web').restore
+      const originalWindow = globalThis.window
+      Object.defineProperty(globalThis, 'window', {
+        configurable: true,
+        value: { matchMedia: () => ({ matches: false }) },
+        writable: true,
+      })
+      try {
+        const { queryByLabelText } = await renderRow()
+
+        expect(queryByLabelText(EXPAND_PLAYER_LABEL)).toBeNull()
+      } finally {
+        Object.defineProperty(globalThis, 'window', {
+          configurable: true,
+          value: originalWindow,
+          writable: true,
+        })
+      }
+    })
+
     test('hides the chevron-up on a touch Android phone', async () => {
       restorePlatform = jest.replaceProperty(Platform, 'OS', 'android').restore
       const { queryByLabelText } = await renderRow()

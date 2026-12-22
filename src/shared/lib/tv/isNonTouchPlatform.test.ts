@@ -4,7 +4,15 @@ import { isNonTouchPlatform } from './isNonTouchPlatform'
 const originalNavigator = globalThis.navigator
 const originalWindow = globalThis.window
 
-const setWebPointer = ({ coarse, maxTouchPoints }: { coarse: boolean; maxTouchPoints: number }) => {
+const setWebPointer = ({
+  fine,
+  hover,
+  maxTouchPoints,
+}: {
+  fine: boolean
+  hover: boolean
+  maxTouchPoints: number
+}) => {
   Object.defineProperty(globalThis, 'navigator', {
     configurable: true,
     value: { maxTouchPoints },
@@ -12,7 +20,9 @@ const setWebPointer = ({ coarse, maxTouchPoints }: { coarse: boolean; maxTouchPo
   Object.defineProperty(globalThis, 'window', {
     configurable: true,
     value: {
-      matchMedia: (query: string) => ({ matches: coarse && query === '(pointer: coarse)' }),
+      matchMedia: (query: string) => ({
+        matches: query === '(pointer: fine)' ? fine : query === '(hover: hover)' ? hover : false,
+      }),
     },
     writable: true,
   })
@@ -41,14 +51,35 @@ describe('isNonTouchPlatform', () => {
 
   test('is true on desktop web with a fine pointer', () => {
     jest.replaceProperty(Platform, 'OS', 'web')
-    setWebPointer({ coarse: false, maxTouchPoints: 0 })
+    setWebPointer({ fine: true, hover: true, maxTouchPoints: 0 })
 
     expect(isNonTouchPlatform()).toBe(true)
   })
 
-  test('is false on a touch web device', () => {
+  test('is true on a desktop with a touchscreen (fine pointer + touch points)', () => {
     jest.replaceProperty(Platform, 'OS', 'web')
-    setWebPointer({ coarse: false, maxTouchPoints: 5 })
+    setWebPointer({ fine: true, hover: true, maxTouchPoints: 5 })
+
+    expect(isNonTouchPlatform()).toBe(true)
+  })
+
+  test('is true when only hover is available', () => {
+    jest.replaceProperty(Platform, 'OS', 'web')
+    setWebPointer({ fine: false, hover: true, maxTouchPoints: 5 })
+
+    expect(isNonTouchPlatform()).toBe(true)
+  })
+
+  test('is false on a touch phone or tablet browser', () => {
+    jest.replaceProperty(Platform, 'OS', 'web')
+    setWebPointer({ fine: false, hover: false, maxTouchPoints: 5 })
+
+    expect(isNonTouchPlatform()).toBe(false)
+  })
+
+  test('is false on an emulated mobile browser reporting no desktop pointer', () => {
+    jest.replaceProperty(Platform, 'OS', 'web')
+    setWebPointer({ fine: false, hover: false, maxTouchPoints: 0 })
 
     expect(isNonTouchPlatform()).toBe(false)
   })
