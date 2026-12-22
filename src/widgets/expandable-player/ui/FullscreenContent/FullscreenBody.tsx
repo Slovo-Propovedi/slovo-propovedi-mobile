@@ -1,21 +1,17 @@
 import { useRef } from 'react'
-import { type ViewInstance, type ViewStyle } from 'react-native'
-import Animated, { type AnimatedStyle, useSharedValue } from 'react-native-reanimated'
-import { type PlaylistData } from 'entities/playlist'
-import { type AudioPlayerData } from 'entities/sermon'
+import { type ViewInstance } from 'react-native'
+import Animated, { useSharedValue } from 'react-native-reanimated'
 import { useFullscreenPlayerMarker } from 'shared/lib/tab-cycle'
 import { resolveArtworkBlurhash } from '../../lib/resolveArtworkBlurhash'
-import { type PlaylistMenuSlot } from '../../model/PlaylistMenuSlot'
 import { playlistScrollYSv } from '../../model/playlistScrollY'
 import { useMorphTransition } from '../../model/useMorphTransition'
-import { type createStyles } from '../ExpandablePlayer/styles'
+import { type FullscreenBodyProps } from './FullscreenBodyProps'
 import { FullscreenMainArea } from './FullscreenMainArea'
 import { useFullscreenTvInitialFocus } from './fullscreenTvFocusContext'
 import { HeaderOverlay } from './HeaderOverlay'
 import { PlayerControlsSection } from './PlayerControlsSection'
 import { PlayerEdgeFades } from './PlayerEdgeFades'
 import { useFullscreenControlsFocusChain } from './useFullscreenControlsFocusChain'
-import { type FullscreenHandlers } from './useFullscreenHandlers'
 import { usePlaylistSheetFocusHandoff } from './usePlaylistSheetFocusHandoff'
 import { usePlaylistSheetWebFocusHandoff } from './usePlaylistSheetWebFocusHandoff'
 
@@ -32,27 +28,13 @@ export const FullscreenBody = ({
   isExpanded,
   onAddToPlaylist,
   onClosePlaylist,
+  onCollapse,
   onOpenDetails,
   onOpenSoundSettings,
   playlist,
   playlistMenuComponent,
   styles,
-}: {
-  audio: AudioPlayerData
-  coverStyle: AnimatedStyle<ViewStyle>
-  fullStyle: AnimatedStyle<ViewStyle>
-  handlers: FullscreenHandlers
-  headerStyle: AnimatedStyle<ViewStyle>
-  insets: { left: number; right: number; top: number }
-  isExpanded: boolean
-  onAddToPlaylist?: (sermon: AudioPlayerData) => void
-  onClosePlaylist: () => void
-  onOpenDetails: () => void
-  onOpenSoundSettings: () => void
-  playlist: PlaylistData
-  playlistMenuComponent?: PlaylistMenuSlot
-  styles: ReturnType<typeof createStyles>
-}) => {
+}: FullscreenBodyProps) => {
   const playerMarkerRef = useFullscreenPlayerMarker(isExpanded)
   // Shared with the inline queue and the close pan: the list's offset gates the
   // downward close gesture and hides the compact row in list mode.
@@ -79,7 +61,14 @@ export const FullscreenBody = ({
 
   return (
     <Animated.View ref={playerMarkerRef} style={[styles.fullContainer, fullStyle]}>
-      <HeaderOverlay styles={styles} insets={insets} style={headerStyle} />
+      <HeaderOverlay
+        styles={styles}
+        insets={insets}
+        style={headerStyle}
+        onCollapse={onCollapse}
+        helpFocus={focusChain.help}
+        collapseFocus={focusChain.collapse}
+      />
       <PlayerEdgeFades />
       <FullscreenMainArea
         audio={audio}

@@ -177,6 +177,18 @@ const FAVORITE_LABEL = 'Добавить в избранное'
 const MENU_LABEL = 'Меню плеера'
 const TEXT_SERMON_LABEL = 'Текст проповеди'
 const PLAYLIST_LABEL = 'Открыть плейлист'
+const EXPAND_LABEL = 'Развернуть плеер'
+const TV_WIDE_CONTROLS = [
+  REPEAT_LABEL,
+  PREV_LABEL,
+  PLAY_LABEL,
+  NEXT_LABEL,
+  FAVORITE_LABEL,
+  MENU_LABEL,
+  TEXT_SERMON_LABEL,
+  PLAYLIST_LABEL,
+  EXPAND_LABEL,
+]
 const WIDE_CONTROLS = [
   REPEAT_LABEL,
   PREV_LABEL,
@@ -424,5 +436,37 @@ describe('<MiniPlayer> D-pad gate', () => {
     })
 
     expect(getControl(REPEAT_LABEL).props.focusable).toBe(false)
+  })
+})
+
+describe('<MiniPlayer> D-pad gate on TV', () => {
+  let isTvSpy: jest.SpyInstance
+
+  beforeEach(() => {
+    jest.replaceProperty(Platform, 'OS', 'android')
+    isTvSpy = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true)
+    mockIsWideLayout.value = true
+    jest.spyOn(Date, 'now').mockImplementation(() => 1000)
+    jest.clearAllMocks()
+  })
+
+  afterEach(() => {
+    isTvSpy.mockRestore()
+    jest.restoreAllMocks()
+  })
+
+  test('adds the expand chevron as the last pill roving member on TV', async () => {
+    await renderPill()
+
+    for (const label of TV_WIDE_CONTROLS) expect(getControl(label).props.focusable).toBe(false)
+
+    await enterPill()
+
+    for (const label of TV_WIDE_CONTROLS) expect(getControl(label).props.focusable).toBe(true)
+
+    expect(getControl(EXPAND_LABEL).props.nextFocusLeft).toBe(42)
+    expect(getControl(EXPAND_LABEL).props.nextFocusRight).toBe(42)
+    expect(getControl(EXPAND_LABEL).props.nextFocusUp).toBe(42)
+    expect(getControl(PLAYLIST_LABEL).props.nextFocusRight).toBe(42)
   })
 })

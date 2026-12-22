@@ -1,6 +1,6 @@
 import { createCtx } from '@reatom/framework'
 import { fireEvent, screen } from '@testing-library/react-native'
-import { StyleSheet } from 'react-native'
+import { Platform, StyleSheet } from 'react-native'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { toursDisabledAtom } from 'shared/model'
 import { COLORS, INDENTS, LightTheme, PLAYER_SIZES, RADIUSES, withAlpha } from 'shared/ui/theme'
@@ -9,6 +9,8 @@ import { HeaderOverlay } from './HeaderOverlay'
 
 const mockHelpProps: Array<{ iconSize?: number; tintColor?: unknown }> = []
 const mockOpenTours = jest.fn()
+const mockCollapse = jest.fn()
+const COLLAPSE_LABEL = 'Свернуть плеер'
 const mockHelpLabel = 'Онбординг и помощь'
 
 jest.mock('features/onboarding', () => {
@@ -42,6 +44,7 @@ const FAVORITE_CHIP_FILL = withAlpha('#ffffff', 0.25)
 const renderOverlay = (ctx?: ReturnType<typeof createCtx>) =>
   renderWithProviders(
     <HeaderOverlay
+      onCollapse={mockCollapse}
       styles={createStyles(LightTheme)}
       insets={{ left: LEFT_INSET, right: RIGHT_INSET, top: TOP_INSET }}
     />,
@@ -51,6 +54,7 @@ const renderOverlay = (ctx?: ReturnType<typeof createCtx>) =>
 beforeEach(() => {
   mockHelpProps.length = 0
   mockOpenTours.mockClear()
+  mockCollapse.mockClear()
 })
 
 describe('<HeaderOverlay> lateral safe-area insets', () => {
@@ -127,5 +131,60 @@ describe('<HeaderOverlay> grabber', () => {
     expect(anchorStyle.top).toBe(TOP_INSET + INDENTS.low)
     expect(anchorStyle.alignItems).toBe('center')
     expect(anchorStyle.pointerEvents).toBe('none')
+  })
+})
+
+describe('<HeaderOverlay> collapse chevron', () => {
+  let restorePlatform: (() => void) | undefined
+  let isTvSpy: jest.SpyInstance
+
+  beforeEach(() => {
+    isTvSpy = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(false)
+  })
+
+  afterEach(() => {
+    restorePlatform?.()
+    restorePlatform = undefined
+    isTvSpy.mockRestore()
+  })
+
+  const enterTV = () => {
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'android').restore
+    isTvSpy.mockReturnValue(true)
+  }
+
+  test('renders a top-left chevron-down with the tour button chip and collapses on press', async () => {
+    enterTV()
+    await renderOverlay()
+
+    const collapse = screen.getByLabelText(COLLAPSE_LABEL)
+    const slot = screen.root?.queryAll(node => {
+      const style = StyleSheet.flatten(node.props.style)
+
+      return style?.left === LEFT_INSET + INDENTS.medium && style?.top === TOP_INSET + INDENTS.low
+    })[0]
+    const chips =
+      screen.root?.queryAll(
+        node => StyleSheet.flatten(node.props.style)?.width === FAVORITE_CHIP_SIZE,
+      ) ?? []
+
+    expect(slot).toBeTruthy()
+    expect(chips).toHaveLength(2)
+    fireEvent.press(collapse)
+    expect(mockCollapse).toHaveBeenCalledTimes(1)
+  })
+
+  test('renders the chevron-down on desktop web', async () => {
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'web').restore
+    await renderOverlay()
+
+    expect(screen.getByLabelText(COLLAPSE_LABEL)).toBeTruthy()
+  })
+
+  test('hides the chevron-down on touch platforms', async () => {
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'ios').restore
+    await renderOverlay()
+
+    expect(screen.queryByLabelText(COLLAPSE_LABEL)).toBeNull()
   })
 })

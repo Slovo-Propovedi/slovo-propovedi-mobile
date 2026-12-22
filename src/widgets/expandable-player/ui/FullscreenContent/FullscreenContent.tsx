@@ -69,6 +69,7 @@ export const FullscreenContent = ({
         isExpanded={isExpanded}
         coverStyle={coverStyle}
         headerStyle={headerStyle}
+        onCollapse={handleCollapsePress}
         onAddToPlaylist={onAddToPlaylist}
         onOpenDetails={handleOpenDetails}
         onClosePlaylist={handleBackToCover}

@@ -6,6 +6,7 @@ import { isSyntheticPlaylist, openPlayerSheetAction } from 'entities/player'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
+import { isNonTouchPlatform } from 'shared/lib/tv'
 import { showInfo } from 'shared/model/info-dialog'
 import { IconButton } from 'shared/ui/icon-button'
 import { PressableButton } from 'shared/ui/pressable-button'
@@ -19,6 +20,7 @@ import { type createWideMiniStyles, MINI_WIDE_ICON_SIZE } from './miniWideStyles
 
 const TEXT_SERMON_LABEL = 'Текст проповеди'
 const OPEN_PLAYLIST_LABEL = 'Открыть плейлист'
+const EXPAND_PLAYER_LABEL = 'Развернуть плеер'
 
 /**
  * Right cluster of the wide pill: the ⋯ menu, the dimmed text-sermon
@@ -48,7 +50,10 @@ export const MiniPlayerMenuCluster = ({
   const { ref: textRef, ...textFocus } = useMiniPillFocusTarget(MINI_PILL_FOCUS_SLOTS.text) ?? {}
   const { ref: playlistRef, ...playlistFocusProps } =
     useMiniPillFocusTarget(MINI_PILL_FOCUS_SLOTS.playlist) ?? {}
+  const { ref: expandRef, ...expandFocusProps } =
+    useMiniPillFocusTarget(MINI_PILL_FOCUS_SLOTS.expand) ?? {}
   const mergedPlaylistRef = useMergedRef(restrictedCursorRef, playlistRef ?? restrictedCursorRef)
+  const showExpand = isNonTouchPlatform()
 
   const handleOpenPlaylist = () => {
     void openPlayerSheet()
@@ -83,6 +88,17 @@ export const MiniPlayerMenuCluster = ({
           />
         }
       />
+      {showExpand && (
+        <IconButton
+          ref={expandRef}
+          {...expandFocusProps}
+          style={styles.iconButton}
+          hitSlop={MINI_PLAY_HIT_SLOP}
+          onPress={() => void openPlayerSheet()}
+          accessibilityLabel={EXPAND_PLAYER_LABEL}
+          Icon={<Ionicons name='chevron-up' style={styles.icon} size={MINI_WIDE_ICON_SIZE} />}
+        />
+      )}
     </View>
   )
 }

@@ -3,9 +3,11 @@ import { type DpadFocusTarget } from 'shared/lib/tv'
 
 export interface FullscreenControlsFocus {
   addToPlaylist?: DpadFocusTarget
+  collapse?: DpadFocusTarget
   duration?: DpadFocusTarget
   favorite?: DpadFocusTarget
   getNode: (slot: FullscreenControlSlot) => null | ViewInstance
+  help?: DpadFocusTarget
   menu?: DpadFocusTarget
   next?: DpadFocusTarget
   play?: DpadFocusTarget
@@ -17,8 +19,10 @@ export interface FullscreenControlsFocus {
 
 export type FullscreenControlSlot =
   | 'addToPlaylist'
+  | 'collapse'
   | 'duration'
   | 'favorite'
+  | 'help'
   | 'menu'
   | 'next'
   | 'play'

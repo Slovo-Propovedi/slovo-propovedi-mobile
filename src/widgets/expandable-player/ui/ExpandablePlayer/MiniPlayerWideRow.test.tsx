@@ -1,7 +1,7 @@
 import { createCtx, type Ctx } from '@reatom/framework'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { type ReactNode } from 'react'
-import { type StyleProp, type TextStyle } from 'react-native'
+import { Platform, type StyleProp, type TextStyle } from 'react-native'
 import { type TestInstance } from 'test-renderer'
 import { UNAVAILABLE_TAB_MESSAGE, UNAVAILABLE_TAB_TITLE } from 'widgets/tab-bar/ui/useTabPress'
 import { isPlayerExpandedAtom, PlayerControlsSize } from 'entities/player'
@@ -24,6 +24,8 @@ const REMOVE_FROM_FAVORITES_LABEL = 'Убрать из избранного'
 const TEXT_SERMON_LABEL = 'Текст проповеди'
 const MENU_LABEL = 'Меню плеера'
 const OPEN_PLAYLIST_LABEL = 'Открыть плейлист'
+const EXPAND_PLAYER_LABEL = 'Развернуть плеер'
+const EXPAND_ICON = `Ionicons:chevron-up:${FONT_SIZES.xl}`
 const DETAILS_LABEL = 'Подробнее'
 const SOUND_SETTINGS_LABEL = 'Настройки звука'
 const SHARE_MENU_TEXT = 'Поделиться проповедью'
@@ -588,6 +590,73 @@ describe('<MiniPlayerWideRow>', () => {
       const { getByLabelText } = await renderRow()
 
       expect(getByLabelText(OPEN_PLAYLIST_LABEL)).not.toBeDisabled()
+    })
+  })
+
+  describe('expand player chevron (non-touch platforms)', () => {
+    let restorePlatform: (() => void) | undefined
+    let isTvSpy: jest.SpyInstance
+
+    beforeEach(() => {
+      isTvSpy = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(false)
+    })
+
+    afterEach(() => {
+      restorePlatform?.()
+      restorePlatform = undefined
+      isTvSpy.mockRestore()
+    })
+
+    const enterTV = () => {
+      restorePlatform = jest.replaceProperty(Platform, 'OS', 'android').restore
+      isTvSpy.mockReturnValue(true)
+    }
+
+    test('renders the chevron-up right of the playlist burger on a TV', async () => {
+      enterTV()
+      const ctx = createCtx()
+      const { getByLabelText, getByText } = await renderRow(ctx)
+
+      expect(getByLabelText(EXPAND_PLAYER_LABEL)).toBeTruthy()
+      expect(getByText(EXPAND_ICON)).toBeTruthy()
+      expectAscending([
+        findIndexByLabel(OPEN_PLAYLIST_LABEL),
+        findIndexByLabel(EXPAND_PLAYER_LABEL),
+      ])
+    })
+
+    test('expands the fullscreen player without opening the queue', async () => {
+      enterTV()
+      const ctx = createCtx()
+      const { getByLabelText } = await renderRow(ctx)
+
+      await act(async () => {
+        fireEvent.press(getByLabelText(EXPAND_PLAYER_LABEL))
+      })
+
+      expect(ctx.get(isPlayerExpandedAtom)).toBe(true)
+      expect(ctx.get(showPlaylistAtom)).toBe(false)
+    })
+
+    test('renders the chevron-up on desktop web', async () => {
+      restorePlatform = jest.replaceProperty(Platform, 'OS', 'web').restore
+      const { getByLabelText } = await renderRow()
+
+      expect(getByLabelText(EXPAND_PLAYER_LABEL)).toBeTruthy()
+    })
+
+    test('hides the chevron-up on a touch Android phone', async () => {
+      restorePlatform = jest.replaceProperty(Platform, 'OS', 'android').restore
+      const { queryByLabelText } = await renderRow()
+
+      expect(queryByLabelText(EXPAND_PLAYER_LABEL)).toBeNull()
+    })
+
+    test('hides the chevron-up on iOS', async () => {
+      restorePlatform = jest.replaceProperty(Platform, 'OS', 'ios').restore
+      const { queryByLabelText } = await renderRow()
+
+      expect(queryByLabelText(EXPAND_PLAYER_LABEL)).toBeNull()
     })
   })
 

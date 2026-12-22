@@ -9,6 +9,7 @@ import { HeaderOverlay } from './HeaderOverlay'
 import { PlayerControlsSection } from './PlayerControlsSection'
 import { PlayerMiddleArea } from './PlayerMiddleArea'
 import { PlaylistInlineView } from './PlaylistInlineView'
+import { usePlayerKeyboardSeek } from './usePlayerKeyboardSeek'
 
 jest.mock('shared/ui/layout', () => ({
   useBarBottomPadding: () => 20,
@@ -28,6 +29,7 @@ jest.mock('./MorphArtworkLayer', () => ({ MorphArtworkLayer: () => null }))
 // only carries the inline-list state now.
 let mockShowPlaylist = false
 let mockIsMorphing = false
+const mockHandleCollapsePress = jest.fn()
 
 jest.mock('../../model/useMorphTransition', () => ({
   useMorphTransition: () => ({ isMorphing: mockIsMorphing, progress: { value: 0 } }),
@@ -70,7 +72,7 @@ jest.mock('./useFullscreenContentHandlers', () => ({
   useFullscreenContentHandlers: () => ({
     handleBackToCover: jest.fn(),
     handleCloseSoundSettings: jest.fn(),
-    handleCollapsePress: jest.fn(),
+    handleCollapsePress: mockHandleCollapsePress,
     handleOpenDetails: jest.fn(),
     handleOpenSoundSettings: jest.fn(),
   }),
@@ -255,5 +257,23 @@ describe('<FullscreenContent> list mode', () => {
     expect(headerProps).not.toHaveProperty('hasNextSermon')
     expect(headerProps).not.toHaveProperty('nextSermonTitle')
     expect(headerProps).not.toHaveProperty('currentAudioId')
+  })
+})
+
+describe('<FullscreenContent> collapse action', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+  })
+
+  test('wires the same collapse handler to the chevron and to Escape', async () => {
+    await renderContent()
+
+    const headerProps = jest.mocked(HeaderOverlay).mock.calls[0]?.[0]
+    const keyboardProps = jest.mocked(usePlayerKeyboardSeek).mock.calls[0]?.[0]
+
+    expect(headerProps).toEqual(expect.objectContaining({ onCollapse: mockHandleCollapsePress }))
+    expect(keyboardProps).toEqual(
+      expect.objectContaining({ collapsePlayer: mockHandleCollapsePress }),
+    )
   })
 })

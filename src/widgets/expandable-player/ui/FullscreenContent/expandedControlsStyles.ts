@@ -6,6 +6,7 @@ import { COLORS, INDENTS, PLAYER_ICON_ALPHA, PLAYER_SIZES, withAlpha } from 'sha
 // top of these at render time, so the controls keep their visual rhythm while
 // moving clear of the landscape cutout/navigation bar.
 export const HELP_BUTTON_RIGHT_OFFSET = INDENTS.medium
+export const COLLAPSE_BUTTON_LEFT_OFFSET = INDENTS.medium
 export const STOP_ALL_BUTTON_RIGHT_OFFSET = INDENTS.medium + 48 + INDENTS.low
 
 // Box of the playlist side control; the repeat toggle right beside it shares
@@ -25,6 +26,16 @@ export const PLAYER_ROWS_GAP = INDENTS.medium + INDENTS.lowest
 const MENU_ICON_OPTICAL_SIZE = 21
 
 export const expandedControlsStyles = StyleSheet.create({
+  collapseButton: {
+    alignItems: 'center',
+    height: 48,
+    justifyContent: 'center',
+    left: COLLAPSE_BUTTON_LEFT_OFFSET,
+    position: 'absolute',
+    width: 48,
+    zIndex: 300,
+  },
+
   controlIcon: {
     color: withAlpha(COLORS.white, PLAYER_ICON_ALPHA),
     fontSize: PLAYER_SIZES.fullscreenSecondaryIconSize,

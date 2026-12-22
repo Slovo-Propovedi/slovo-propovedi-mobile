@@ -2,7 +2,9 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { useAtom } from '@reatom/npm-react'
 import { useState } from 'react'
 import { type ColorValue } from 'react-native'
+import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
 import { useHeaderFocusEscape, usePageDownFocusTarget } from 'shared/lib/list-navigation'
+import { type DpadFocusTarget } from 'shared/lib/tv'
 import { toursDisabledAtom } from 'shared/model'
 import { IconButton } from 'shared/ui/icon-button'
 import { INDENTS, resolveColor, useTheme } from 'shared/ui/theme'
@@ -16,10 +18,12 @@ import { ScenarioPickerModal } from './ScenarioPickerModal'
 const HELP_TARGET_ID = 'app.help-button'
 
 export const HelpHeaderButton = ({
+  dpadFocus,
   iconSize = 22,
   scope,
   tintColor,
 }: {
+  dpadFocus?: DpadFocusTarget
   iconSize?: number
   scope?: ScenarioScope
   tintColor?: ColorValue
@@ -29,6 +33,8 @@ export const HelpHeaderButton = ({
   const [toursDisabled] = useAtom(toursDisabledAtom)
   const escapeRef = useHeaderFocusEscape('end')
   const pageDownTarget = usePageDownFocusTarget()
+  const { ref: focusRef, ...focusProps } = dpadFocus ?? {}
+  const buttonRef = useMergedRef(escapeRef, focusRef ?? escapeRef)
 
   if (toursDisabled) return null
 
@@ -36,9 +42,10 @@ export const HelpHeaderButton = ({
     <>
       <OnboardingTarget id={HELP_TARGET_ID}>
         <IconButton
-          ref={escapeRef}
+          ref={buttonRef}
           hitSlop={INDENTS.low}
           nextFocusDown={pageDownTarget}
+          {...focusProps}
           onPress={() => setPickerOpen(true)}
           accessibilityLabel='Онбординг и помощь'
           Icon={

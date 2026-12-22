@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useState } from 'react'
 import { findNodeHandle, type ViewInstance } from 'react-native'
-import { type DpadFocusTarget, isTVPlatform } from 'shared/lib/tv'
-import { type ChainLinks, makeSlotCallback } from './fullscreenControlsFocus.lib'
+import { isTVPlatform } from 'shared/lib/tv'
+import { buildFullscreenControlsFocus } from './fullscreenControlsFocus.chain'
+import { makeSlotCallback } from './fullscreenControlsFocus.lib'
 import {
   type FullscreenControlsFocus,
   type FullscreenControlSlot,
@@ -39,8 +40,10 @@ export const useFullscreenControlsFocusChain = (enabled: boolean): FullscreenCon
   const refs = useMemo(
     () => ({
       addToPlaylist: makeSlotCallback(setNode, 'addToPlaylist'),
+      collapse: makeSlotCallback(setNode, 'collapse'),
       duration: makeSlotCallback(setNode, 'duration'),
       favorite: makeSlotCallback(setNode, 'favorite'),
+      help: makeSlotCallback(setNode, 'help'),
       menu: makeSlotCallback(setNode, 'menu'),
       next: makeSlotCallback(setNode, 'next'),
       play: makeSlotCallback(setNode, 'play'),
@@ -51,76 +54,9 @@ export const useFullscreenControlsFocusChain = (enabled: boolean): FullscreenCon
     }),
     [setNode],
   )
-  const target = (slot: FullscreenControlSlot, links: ChainLinks): DpadFocusTarget | undefined =>
-    enabled
-      ? {
-          nextFocusDown: links.down,
-          nextFocusLeft: links.left,
-          nextFocusRight: links.right,
-          nextFocusUp: links.up,
-          ref: refs[slot],
-        }
-      : undefined
   const getNode = useCallback(
     (slot: FullscreenControlSlot): null | ViewInstance => (enabled ? (nodes[slot] ?? null) : null),
     [enabled, nodes],
   )
-  const favoritesRow = tags.favorite ?? tags.addToPlaylist
-
-  return {
-    addToPlaylist: target('addToPlaylist', {
-      down: tags.progressBar,
-      left: tags.favorite,
-      right: tags.addToPlaylist,
-    }),
-    duration: target('duration', {
-      down: tags.play,
-      left: tags.duration,
-      right: tags.duration,
-      up: tags.progressBar,
-    }),
-    favorite: target('favorite', {
-      down: tags.progressBar,
-      left: tags.favorite,
-      right: tags.addToPlaylist,
-    }),
-    getNode,
-    menu: target('menu', {
-      down: tags.menu,
-      left: tags.playlist,
-      right: tags.menu,
-      up: tags.next,
-    }),
-    next: target('next', {
-      down: tags.menu,
-      left: tags.play,
-      right: tags.next,
-      up: tags.duration,
-    }),
-    play: target('play', {
-      down: tags.playlist,
-      left: tags.prev,
-      right: tags.next,
-      up: tags.duration,
-    }),
-    playlist: target('playlist', {
-      down: tags.playlist,
-      left: tags.repeat,
-      right: tags.menu,
-      up: tags.play,
-    }),
-    prev: target('prev', {
-      down: tags.repeat,
-      left: tags.prev,
-      right: tags.play,
-      up: tags.duration,
-    }),
-    progressBar: target('progressBar', { down: tags.duration, up: favoritesRow }),
-    repeat: target('repeat', {
-      down: tags.repeat,
-      left: tags.repeat,
-      right: tags.playlist,
-      up: tags.prev,
-    }),
-  }
+  return buildFullscreenControlsFocus({ enabled, getNode, refs, tags })
 }

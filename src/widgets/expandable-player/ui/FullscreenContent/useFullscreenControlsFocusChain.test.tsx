@@ -16,8 +16,10 @@ jest.mock('react-native/Libraries/ReactNative/RendererProxy', () => ({
 
 const SLOT_IDS = {
   addToPlaylist: 2,
+  collapse: 12,
   duration: 4,
   favorite: 1,
+  help: 11,
   menu: 10,
   next: 7,
   play: 6,
@@ -68,8 +70,11 @@ describe('useFullscreenControlsFocusChain', () => {
     const { result } = await renderHookWithProviders(() => useFullscreenControlsFocusChain(true))
     for (const slot of Object.keys(SLOT_IDS) as Slot[]) await attach(result, slot)
 
-    expect(links(result, 'favorite')).toMatchObject({ down: 3, right: 2 })
-    expect(links(result, 'addToPlaylist')).toMatchObject({ down: 3, left: 1 })
+    expect(links(result, 'favorite')).toMatchObject({ down: 3, right: 2, up: 12 })
+    expect(links(result, 'addToPlaylist')).toMatchObject({ down: 3, left: 1, up: 11 })
+
+    expect(links(result, 'collapse')).toMatchObject({ down: 1, left: 12, right: 11, up: 12 })
+    expect(links(result, 'help')).toMatchObject({ down: 2, left: 12, right: 11, up: 11 })
 
     expect(links(result, 'progressBar')).toMatchObject({ down: 4, up: 1 })
     expect(links(result, 'duration')).toMatchObject({ down: 6, left: 4, right: 4, up: 3 })
