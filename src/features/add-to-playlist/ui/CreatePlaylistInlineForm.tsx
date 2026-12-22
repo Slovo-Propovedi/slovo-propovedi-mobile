@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from 'react-native'
+import { Platform, StyleSheet, Text, View } from 'react-native'
 import { useCreateLocalPlaylist } from 'entities/playlist'
 import { useTvModalFocusRole, useTvModalFocusTag } from 'shared/ui'
 import { FormField, FormSubmitContext } from 'shared/ui/form'
@@ -39,6 +39,7 @@ export const CreatePlaylistInlineForm = ({ onFinished }: { onFinished: () => voi
         <View style={styles.field}>
           <FormField
             value={title}
+            autoFocus={Platform.OS === 'web'}
             label={NAME_LABEL}
             onChangeText={setTitle}
             placeholder={NAME_PLACEHOLDER}

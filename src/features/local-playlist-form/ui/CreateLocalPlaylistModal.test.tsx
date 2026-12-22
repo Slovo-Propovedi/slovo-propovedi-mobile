@@ -1,5 +1,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { findNodeHandle, Platform } from 'react-native'
+import { createKeyDownEvent } from 'shared/lib/testing/createKeyEvent'
+import { installFakeDom } from 'shared/lib/testing/installFakeDom'
 import { requestNativeFocus } from 'shared/lib/tv/requestNativeFocus'
 import { renderWithProviders } from 'shared/mocks'
 import { CreateLocalPlaylistModal } from './CreateLocalPlaylistModal'
@@ -71,6 +73,7 @@ jest.mock('entities/playlist/model', () => {
 })
 
 const NAME_LABEL = 'Название'
+const CANCEL_LABEL = 'Отмена'
 const SUBMIT_LABEL = 'Создать'
 const PLAYLIST_TITLE = 'Мой плейлист'
 
@@ -159,6 +162,49 @@ describe('<CreateLocalPlaylistModal>', () => {
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
+  test('renders a cancel action that closes without creating a playlist', async () => {
+    const onClose = jest.fn()
+    await renderWithProviders(<CreateLocalPlaylistModal visible onClose={onClose} />)
+
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: CANCEL_LABEL }))
+    })
+
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(mockCreateLocalPlaylist).not.toHaveBeenCalled()
+    expect(mockPush).not.toHaveBeenCalled()
+  })
+
+  test('autofocuses the name input on web when the modal opens', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      await renderWithProviders(<CreateLocalPlaylistModal visible onClose={jest.fn()} />)
+
+      expect(screen.getByLabelText(NAME_LABEL).props.autoFocus).toBe(true)
+    } finally {
+      restorePlatform.restore()
+    }
+  })
+
+  test('closes on web Escape without creating a playlist', async () => {
+    const { dispatchKeyDown, restore } = installFakeDom()
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      const onClose = jest.fn()
+      await renderWithProviders(<CreateLocalPlaylistModal visible onClose={onClose} />)
+
+      await act(async () => {
+        dispatchKeyDown(createKeyDownEvent('Escape'))
+      })
+
+      expect(onClose).toHaveBeenCalledTimes(1)
+      expect(mockCreateLocalPlaylist).not.toHaveBeenCalled()
+    } finally {
+      restorePlatform.restore()
+      restore()
+    }
+  })
+
   test('does not render the form while hidden', async () => {
     await renderWithProviders(<CreateLocalPlaylistModal visible={false} onClose={jest.fn()} />)
 
@@ -212,13 +258,15 @@ describe('<CreateLocalPlaylistModal> TV focus scope', () => {
     expect(mockedRequestNativeFocus.mock.calls[0][0]?.props?.accessibilityLabel).toBe(NAME_LABEL)
   })
 
-  test('points Up from Create at the focusable input host', async () => {
+  test('points Up from Create and Cancel at the focusable input host', async () => {
     await openDialog()
     const inputTag = findNodeHandle(mockedRequestNativeFocus.mock.calls.at(-1)?.[0])
     const hostTag = getSubmitButton().props.nextFocusUp
+    const cancel = screen.getByRole('button', { name: CANCEL_LABEL })
 
     expect(typeof hostTag).toBe('number')
     expect(hostTag).not.toBe(inputTag)
+    expect(cancel.props.nextFocusUp).toBe(hostTag)
     expect(findInputHost()).toBeTruthy()
   })
 

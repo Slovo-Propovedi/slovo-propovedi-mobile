@@ -16,6 +16,7 @@ import { RequiredAsterisk } from './RequiredAsterisk'
 // даёт красную рамку поверх состояния фокуса.
 export const FormField = ({
   autoComplete,
+  autoFocus = false,
   hint,
   invalid = false,
   keyboardType,
@@ -32,6 +33,7 @@ export const FormField = ({
   value,
 }: {
   autoComplete?: TextInputProps['autoComplete']
+  autoFocus?: boolean
   hint?: string
   invalid?: boolean
   keyboardType?: 'default' | 'email-address' | 'number-pad'
@@ -77,6 +79,7 @@ export const FormField = ({
   const fieldInput = (
     <TextInput
       value={value}
+      autoFocus={autoFocus}
       ref={setInputRef}
       multiline={multiline}
       maxLength={maxLength}
