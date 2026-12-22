@@ -31,6 +31,7 @@ const ListItemBaseComponent = ({
   isActive = false,
   listFocus,
   movingTitle = false,
+  onDragHandlePress,
   onLongPress,
   onPress,
   right,
@@ -54,6 +55,8 @@ const ListItemBaseComponent = ({
   /** Opt-in keyboard/TV focus gate: roving tab stop and focus highlight. */
   listFocus?: ListFocusGate
   movingTitle?: boolean
+  /** Keyboard/D-pad activation of the drag handle (Enter/OK enters drag mode). */
+  onDragHandlePress?: () => void
   onLongPress?: () => void
   onPress: () => void
   right?: ReactNode
@@ -67,7 +70,12 @@ const ListItemBaseComponent = ({
   const styles = createListItemBaseStyles(currentTheme, baseWidth, listFocus != null)
   const isSurface = variant === 'surface'
   const dragHandle = drag ? (
-    <ListItemDragHandle onDrag={drag} label={dragLabel} focus={listFocus?.memberStops?.[0]} />
+    <ListItemDragHandle
+      onDrag={drag}
+      label={dragLabel}
+      onKeyboardPress={onDragHandlePress}
+      focus={listFocus?.memberStops?.[0]}
+    />
   ) : null
   const containerStyle: StyleProp<ViewStyle> = [
     isSurface ? styles.surface : styles.card,

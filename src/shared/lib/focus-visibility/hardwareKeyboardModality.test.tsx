@@ -2,7 +2,11 @@ import { act } from '@testing-library/react-native'
 import { DeviceEventEmitter, type KeyDownEvent, Platform } from 'react-native'
 import { renderHookWithProviders } from '../../mocks/renderWithProviders'
 import { ctx } from '../reatom-ctx'
-import { disarmKeyboardFocus, isKeyboardFocusAtom } from './isKeyboardFocus'
+import {
+  disarmKeyboardFocus,
+  isKeyboardFocusAtom,
+  keyboardInputSourceAtom,
+} from './isKeyboardFocus'
 import { useFocusModalityRoot } from './useFocusModalityRoot'
 import { useIsKeyboardFocus } from './useIsKeyboardFocus'
 import { useKeyboardFocusTracking } from './useKeyboardFocusTracking'
@@ -49,11 +53,13 @@ describe('hardware-key focus modality on touch platforms', () => {
 
     await fireHardwareKey('down')
     expect(result.current.isKeyboardFocus).toBe(true)
+    expect(ctx.get(keyboardInputSourceAtom)).toBe('dpad')
 
     await act(async () => {
       result.current.rootProps.onTouchStart?.()
     })
     expect(result.current.isKeyboardFocus).toBe(false)
+    expect(ctx.get(keyboardInputSourceAtom)).toBeNull()
   })
 
   test('arms on a hardware Tab keydown captured by the root view', async () => {
@@ -66,6 +72,7 @@ describe('hardware-key focus modality on touch platforms', () => {
     })
 
     expect(result.current.isKeyboardFocus).toBe(true)
+    expect(ctx.get(keyboardInputSourceAtom)).toBe('keyboard')
   })
 
   test('non-navigation hardware events do not arm the ring mode', async () => {

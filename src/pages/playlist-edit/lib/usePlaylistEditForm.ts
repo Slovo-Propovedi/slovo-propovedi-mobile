@@ -7,6 +7,7 @@ import {
   myPlaylistsLoadedAtom,
   renameLocalPlaylist,
   reorderLocalPlaylistSermons,
+  togglePlaylistSermon,
 } from 'entities/playlist'
 import { hasOrderChanged } from 'shared/lib/utils/hasOrderChanged'
 import { type SermonShape } from 'shared/model'
@@ -32,6 +33,7 @@ export const usePlaylistEditForm = (playlist: LocalPlaylistData, displaySermons:
   const router = useRouter()
   const rename = useAction(renameLocalPlaylist)
   const reorder = useAction(reorderLocalPlaylistSermons)
+  const toggleSermon = useAction(togglePlaylistSermon)
   const loadPlaylists = useAction(loadMyPlaylists)
   const [isLoaded] = useAtom(myPlaylistsLoadedAtom)
   const [title, setTitle] = useState(playlist.title)
@@ -68,5 +70,14 @@ export const usePlaylistEditForm = (playlist: LocalPlaylistData, displaySermons:
     trimmedTitle,
   ])
 
-  return { canSave, orderedSermons, save, setTitle, setUserOrder, title }
+  const removeSermon = useCallback(
+    async (sermon: SermonShape) => {
+      setUserOrder(current => (current ?? orderedSermons).filter(item => item.id !== sermon.id))
+      if (!isLoaded) await loadPlaylists()
+      await toggleSermon(playlist.id, sermon, false)
+    },
+    [isLoaded, loadPlaylists, orderedSermons, playlist.id, toggleSermon],
+  )
+
+  return { canSave, orderedSermons, removeSermon, save, setTitle, setUserOrder, title }
 }

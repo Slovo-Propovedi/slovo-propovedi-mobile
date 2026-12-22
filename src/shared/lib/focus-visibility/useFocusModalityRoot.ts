@@ -22,7 +22,7 @@ export const useFocusModalityRoot = (): FocusModalityRootProps => {
   const disarmFocus = useAction(disarmKeyboardFocus)
   const handleKeyDown = useCallback(
     (event: KeyDownEvent) => {
-      if (isWebNavigationKey(event.nativeEvent)) armFocus()
+      if (isWebNavigationKey(event.nativeEvent)) armFocus('keyboard')
     },
     [armFocus],
   )

@@ -4,7 +4,7 @@ import { renderHookWithProviders } from '../../mocks/renderWithProviders'
 import { ctx } from '../reatom-ctx'
 import { createKeyDownEvent } from '../testing/createKeyEvent'
 import { installFakeDom } from '../testing/installFakeDom'
-import { isKeyboardFocusAtom } from './isKeyboardFocus'
+import { isKeyboardFocusAtom, keyboardInputSourceAtom } from './isKeyboardFocus'
 import { useKeyboardFocusTracking } from './useKeyboardFocusTracking'
 
 const KEY_DOWN_EVENT = 'keydown'
@@ -58,9 +58,11 @@ describe('keyboard focus tracking', () => {
         dom.fireKeyDown(createKeyDownEvent('Tab'))
       })
       expect(ctx.get(isKeyboardFocusAtom)).toBe(true)
+      expect(ctx.get(keyboardInputSourceAtom)).toBe('keyboard')
 
       await firePointerDown(dom.window)
       expect(ctx.get(isKeyboardFocusAtom)).toBe(false)
+      expect(ctx.get(keyboardInputSourceAtom)).toBeNull()
     } finally {
       restorePlatform.restore()
       dom.restore()
@@ -121,9 +123,11 @@ describe('keyboard focus tracking', () => {
         dom.fireKeyDown(createKeyDownEvent('Tab'))
       })
       expect(ctx.get(isKeyboardFocusAtom)).toBe(true)
+      expect(ctx.get(keyboardInputSourceAtom)).toBe('keyboard')
 
       await firePointerDown(dom.window)
       expect(ctx.get(isKeyboardFocusAtom)).toBe(false)
+      expect(ctx.get(keyboardInputSourceAtom)).toBeNull()
     } finally {
       restoreTouchDevice()
       restorePlatform.restore()

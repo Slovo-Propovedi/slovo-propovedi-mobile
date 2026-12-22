@@ -1,7 +1,7 @@
 import { createCtx } from '@reatom/framework'
 import { act, fireEvent, waitFor } from '@testing-library/react-native'
-import { type ReactElement } from 'react'
-import { Platform, StyleSheet } from 'react-native'
+import { type ReactElement, useSyncExternalStore } from 'react'
+import { BackHandler, DeviceEventEmitter, Platform, StyleSheet } from 'react-native'
 import {
   FAVORITES_PLAYLIST,
   type LocalPlaylistData,
@@ -9,6 +9,11 @@ import {
   myPlaylistsLoadedAtom,
 } from 'entities/playlist'
 import { dynamicSectionsAtom, type SectionData } from 'entities/section'
+import {
+  isKeyboardFocusAtom,
+  keyboardInputSourceAtom,
+} from 'shared/lib/focus-visibility/isKeyboardFocus'
+import { findListFocusContainer, findRowedElement, pressListFocusKey } from 'shared/lib/testing'
 import { renderWithProviders } from 'shared/mocks'
 import { type SermonShape } from 'shared/model'
 import { PlaylistEditScreen } from './PlaylistEditScreen'
@@ -45,7 +50,29 @@ const mockPush = jest.fn()
 const mockRename = jest.fn()
 const mockReorder = jest.fn()
 const mockDrag = jest.fn()
-const mockSetOptions = jest.fn()
+
+type HeaderRight = () => ReactElement
+
+let mockHeaderRight: HeaderRight | undefined
+const headerListeners = new Set<() => void>()
+const mockSetOptions = jest.fn((options?: { headerRight?: HeaderRight }) => {
+  if (options === undefined || !('headerRight' in options)) return
+  mockHeaderRight = options.headerRight
+  headerListeners.forEach(listener => listener())
+})
+const subscribeHeader = (listener: () => void) => {
+  headerListeners.add(listener)
+
+  return () => {
+    headerListeners.delete(listener)
+  }
+}
+const getHeaderSnapshot = () => mockHeaderRight
+const HeaderHost = () => {
+  const headerRight = useSyncExternalStore(subscribeHeader, getHeaderSnapshot, getHeaderSnapshot)
+
+  return headerRight === undefined ? null : <>{headerRight()}</>
+}
 
 jest.mock('expo-router', () => ({
   useIsFocused: () => true,
@@ -116,12 +143,19 @@ jest.mock('react-native-draggable-flatlist', () => {
 })
 
 const NAME_LABEL = 'Название'
-const SAVE_LABEL = 'Сохранить'
 const HEADER_SAVE_LABEL = 'Сохранить изменения'
 const DELETE_LABEL = 'Удалить плейлист'
 const DRAG_LABEL = 'Переместить проповедь'
+const DELETE_ROW_LABEL = 'Удалить проповедь из плейлиста'
+const DELETE_ROW_DIALOG_TITLE = 'Удалить проповедь из плейлиста?'
 const DELETE_DIALOG_TITLE = 'Удалить плейлист?'
 const DELETE_CONFIRM_TEXT = 'Удалить'
+const CANCEL_TEXT = 'Отмена'
+type BackPressHandler = Parameters<typeof BackHandler.addEventListener>[1]
+const BACK_PRESS_EVENT = { timeStamp: 0, type: 'hardwareBackPress' }
+const DRAG_MODE_HINT = 'перетаскивают проповедь'
+const EXIT_DRAG_HINT = 'выйти из режима'
+const IDLE_DRAG_HINT = 'режим перетаскивания'
 const EMPTY_MESSAGE = 'В плейлисте пока нет проповедей'
 const TWO_SERMONS_TITLE = 'Проповеди (2)'
 
@@ -172,36 +206,39 @@ const renderScreen = async ({
   myPlaylistsLoadedAtom(ctx, true)
   dynamicSectionsAtom(ctx, sections)
 
-  return renderWithProviders(<PlaylistEditScreen />, { ctx })
+  return renderWithProviders(
+    <>
+      <PlaylistEditScreen />
+      <HeaderHost />
+    </>,
+    { ctx },
+  )
 }
 
-type HeaderRight = () => ReactElement
-
-// The header save action is installed through `navigation.setOptions`; render the
-// captured `headerRight` so its enabled state and onPress can be exercised.
-const getHeaderRight = (): HeaderRight | undefined => {
-  const calls = mockSetOptions.mock.calls
-  for (let index = calls.length - 1; index >= 0; index -= 1) {
-    const [options] = calls[index] as [{ headerRight?: HeaderRight }]
-    if (options?.headerRight) return options.headerRight
-  }
-  return undefined
+const armWebKeyboard = async (ctx: ReturnType<typeof createCtx>) => {
+  await act(async () => {
+    isKeyboardFocusAtom(ctx, true)
+  })
 }
 
-const renderHeader = async (ctx: ReturnType<typeof createCtx>) => {
-  const headerRight = getHeaderRight()
-  if (!headerRight) throw new Error('headerRight was never set')
-
-  return renderWithProviders(<>{headerRight()}</>, { ctx })
+const focusRow = async (title: string) => {
+  await act(async () => {
+    findRowedElement(title).props.onFocus()
+  })
 }
 
 describe('<PlaylistEditScreen>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockCapturedOnDragEnd = null
+    mockHeaderRight = undefined
   })
 
-  test('renders the title field and the sermon list with drag handles', async () => {
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  test('renders the title field and the sermon list with delete and drag handles', async () => {
     const { getAllByLabelText, getByLabelText, getByText } = await renderScreen()
 
     expect(getByText('INSET_EDGES:left|right')).toBeTruthy()
@@ -212,6 +249,17 @@ describe('<PlaylistEditScreen>', () => {
     expect(getByText('Автор A · От Матфея 5:3-5')).toBeTruthy()
     expect(getByText('Автор B')).toBeTruthy()
     expect(getAllByLabelText(DRAG_LABEL)).toHaveLength(2)
+    expect(getAllByLabelText(DELETE_ROW_LABEL)).toHaveLength(2)
+  })
+
+  test('puts each row delete button left of its drag handle', async () => {
+    const { getAllByLabelText } = await renderScreen()
+
+    const labels = getAllByLabelText(/Удалить проповедь из плейлиста|Переместить проповедь/).map(
+      node => node.props.accessibilityLabel,
+    )
+
+    expect(labels).toEqual([DELETE_ROW_LABEL, DRAG_LABEL, DELETE_ROW_LABEL, DRAG_LABEL])
   })
 
   test('keeps the drag list scroll host out of the web tab order and free of a UA outline', async () => {
@@ -240,12 +288,12 @@ describe('<PlaylistEditScreen>', () => {
   })
 
   test('renames the playlist on save and goes back', async () => {
-    const { getByLabelText, getByText } = await renderScreen()
+    const screen = await renderScreen()
 
     await act(async () => {
-      fireEvent.changeText(getByLabelText(NAME_LABEL), '  Новое  ')
+      fireEvent.changeText(screen.getByLabelText(NAME_LABEL), '  Новое  ')
     })
-    await fireEvent.press(getByText(SAVE_LABEL))
+    await fireEvent.press(screen.getByLabelText(HEADER_SAVE_LABEL))
 
     await waitFor(() => expect(mockRename).toHaveBeenCalledWith('local-1', 'Новое'))
     expect(mockReorder).not.toHaveBeenCalled()
@@ -253,12 +301,12 @@ describe('<PlaylistEditScreen>', () => {
   })
 
   test('reorders the sermons on save and goes back', async () => {
-    const { getByText } = await renderScreen()
+    const screen = await renderScreen()
 
     await act(async () => {
       mockCapturedOnDragEnd?.({ data: [SERMON_B, SERMON_A] })
     })
-    await fireEvent.press(getByText(SAVE_LABEL))
+    await fireEvent.press(screen.getByLabelText(HEADER_SAVE_LABEL))
 
     await waitFor(() => expect(mockReorder).toHaveBeenCalledWith('local-1', ['s2', 's1']))
     expect(mockRename).not.toHaveBeenCalled()
@@ -284,7 +332,7 @@ describe('<PlaylistEditScreen>', () => {
   })
 
   test('saves the resolved order of an id-only playlist as sermonIds', async () => {
-    const { getByText } = await renderScreen({
+    const screen = await renderScreen({
       playlist: ID_ONLY_PLAYLIST,
       sections: CATALOG_SECTIONS,
     })
@@ -292,7 +340,7 @@ describe('<PlaylistEditScreen>', () => {
     await act(async () => {
       mockCapturedOnDragEnd?.({ data: [SERMON_B, SERMON_A] })
     })
-    await fireEvent.press(getByText(SAVE_LABEL))
+    await fireEvent.press(screen.getByLabelText(HEADER_SAVE_LABEL))
 
     await waitFor(() => expect(mockReorder).toHaveBeenCalledWith('local-1', ['s2', 's1']))
     expect(mockRename).not.toHaveBeenCalled()
@@ -300,21 +348,19 @@ describe('<PlaylistEditScreen>', () => {
   })
 
   test('stays unchanged when the id-only list hydrates after mount', async () => {
-    const { ctx, getAllByLabelText, getByRole, getByText } = await renderScreen({
-      playlist: ID_ONLY_PLAYLIST,
-    })
+    const screen = await renderScreen({ playlist: ID_ONLY_PLAYLIST })
 
-    expect(getByText('Проповеди (0)')).toBeTruthy()
+    expect(screen.getByText('Проповеди (0)')).toBeTruthy()
 
     await act(async () => {
-      dynamicSectionsAtom(ctx, CATALOG_SECTIONS)
+      dynamicSectionsAtom(screen.ctx, CATALOG_SECTIONS)
     })
 
-    expect(getByText(TWO_SERMONS_TITLE)).toBeTruthy()
-    expect(getByText(SERMON_A.title)).toBeTruthy()
-    expect(getAllByLabelText(DRAG_LABEL)).toHaveLength(2)
+    expect(screen.getByText(TWO_SERMONS_TITLE)).toBeTruthy()
+    expect(screen.getByText(SERMON_A.title)).toBeTruthy()
+    expect(screen.getAllByLabelText(DRAG_LABEL)).toHaveLength(2)
 
-    const saveButton = getByRole('button', { name: SAVE_LABEL })
+    const saveButton = screen.getByRole('button', { name: HEADER_SAVE_LABEL })
     expect(saveButton).toBeDisabled()
 
     await fireEvent.press(saveButton)
@@ -324,18 +370,18 @@ describe('<PlaylistEditScreen>', () => {
   })
 
   test('saves the reorder after the id-only list hydrates late', async () => {
-    const { ctx, getByRole, getByText } = await renderScreen({ playlist: ID_ONLY_PLAYLIST })
+    const screen = await renderScreen({ playlist: ID_ONLY_PLAYLIST })
 
     await act(async () => {
-      dynamicSectionsAtom(ctx, CATALOG_SECTIONS)
+      dynamicSectionsAtom(screen.ctx, CATALOG_SECTIONS)
     })
-    expect(getByText(TWO_SERMONS_TITLE)).toBeTruthy()
+    expect(screen.getByText(TWO_SERMONS_TITLE)).toBeTruthy()
 
     await act(async () => {
       mockCapturedOnDragEnd?.({ data: [SERMON_B, SERMON_A] })
     })
 
-    const saveButton = getByRole('button', { name: SAVE_LABEL })
+    const saveButton = screen.getByRole('button', { name: HEADER_SAVE_LABEL })
     expect(saveButton).toBeEnabled()
 
     await fireEvent.press(saveButton)
@@ -346,23 +392,22 @@ describe('<PlaylistEditScreen>', () => {
   })
 
   test('does not save while nothing changed', async () => {
-    const { getByText } = await renderScreen()
+    const screen = await renderScreen()
 
-    await fireEvent.press(getByText(SAVE_LABEL))
+    await fireEvent.press(screen.getByLabelText(HEADER_SAVE_LABEL))
 
     expect(mockRename).not.toHaveBeenCalled()
     expect(mockReorder).not.toHaveBeenCalled()
     expect(mockBack).not.toHaveBeenCalled()
   })
 
-  test('shows a header save button that does nothing while unchanged', async () => {
+  test('removes the bottom save and playlist delete actions and shows the header trash', async () => {
     const screen = await renderScreen()
-    const header = await renderHeader(screen.ctx)
 
-    await fireEvent.press(header.getByLabelText(HEADER_SAVE_LABEL))
-
-    expect(mockRename).not.toHaveBeenCalled()
-    expect(mockBack).not.toHaveBeenCalled()
+    expect(screen.queryByText('Сохранить')).toBeNull()
+    expect(screen.getAllByLabelText(DELETE_LABEL)).toHaveLength(1)
+    expect(screen.getByLabelText(HEADER_SAVE_LABEL)).toBeTruthy()
+    expect(screen.getByLabelText(DELETE_LABEL)).toBeTruthy()
   })
 
   test('saves the rename from the header save button', async () => {
@@ -371,24 +416,237 @@ describe('<PlaylistEditScreen>', () => {
     await act(async () => {
       fireEvent.changeText(screen.getByLabelText(NAME_LABEL), 'Новое')
     })
-    const header = await renderHeader(screen.ctx)
 
-    await fireEvent.press(header.getByLabelText(HEADER_SAVE_LABEL))
+    await fireEvent.press(screen.getByLabelText(HEADER_SAVE_LABEL))
 
     await waitFor(() => expect(mockRename).toHaveBeenCalledWith('local-1', 'Новое'))
     expect(mockReorder).not.toHaveBeenCalled()
     expect(mockBack).toHaveBeenCalledTimes(1)
   })
 
-  test('deletes the playlist after confirmation and goes back', async () => {
-    const { getByLabelText, getByText } = await renderScreen()
+  test('deletes the playlist from the header trash after confirmation and goes back', async () => {
+    const screen = await renderScreen()
 
-    await fireEvent.press(getByLabelText(DELETE_LABEL))
-    await waitFor(() => expect(getByText(DELETE_DIALOG_TITLE)).toBeTruthy())
+    await fireEvent.press(screen.getByLabelText(DELETE_LABEL))
+    await waitFor(() => expect(screen.getByText(DELETE_DIALOG_TITLE)).toBeTruthy())
 
-    await fireEvent.press(getByText(DELETE_CONFIRM_TEXT))
+    const confirmButton = screen.getByRole('button', { name: DELETE_CONFIRM_TEXT })
+    await fireEvent.press(confirmButton)
 
     await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(1))
+  })
+
+  test('removes a sermon from the row delete button after confirmation', async () => {
+    const screen = await renderScreen()
+
+    await fireEvent.press(screen.getAllByLabelText(DELETE_ROW_LABEL)[0])
+
+    await waitFor(() =>
+      expect(
+        screen.getByText(DELETE_ROW_DIALOG_TITLE, { includeHiddenElements: true }),
+      ).toBeTruthy(),
+    )
+
+    await act(async () => {
+      fireEvent.press(screen.getByText(DELETE_CONFIRM_TEXT, { includeHiddenElements: true }))
+    })
+
+    await waitFor(() => expect(screen.queryByText(SERMON_A.title)).toBeNull())
+    expect(screen.getByText(SERMON_B.title)).toBeTruthy()
+    expect(
+      screen.ctx.get(myPlaylistsAtom).find(playlist => playlist.id === 'local-1')?.sermonIds,
+    ).toEqual(['s2'])
+  })
+
+  test('cancels a row removal without removing the sermon', async () => {
+    const screen = await renderScreen()
+
+    await fireEvent.press(screen.getAllByLabelText(DELETE_ROW_LABEL)[0])
+    await waitFor(() =>
+      expect(
+        screen.getByText(DELETE_ROW_DIALOG_TITLE, { includeHiddenElements: true }),
+      ).toBeTruthy(),
+    )
+
+    await act(async () => {
+      fireEvent.press(screen.getByText(CANCEL_TEXT, { includeHiddenElements: true }))
+    })
+
+    expect(screen.getByText(SERMON_A.title)).toBeTruthy()
+    expect(
+      screen.ctx.get(myPlaylistsAtom).find(playlist => playlist.id === 'local-1')?.sermonIds,
+    ).toEqual(['s1', 's2'])
+  })
+
+  test('roves row, drag handle and delete stops and wraps at the list ends on web', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      const screen = await renderScreen()
+      await armWebKeyboard(screen.ctx)
+      await focusRow(SERMON_A.title)
+
+      const dragHandles = screen.getAllByLabelText(DRAG_LABEL)
+      const deleteButtons = screen.getAllByLabelText(DELETE_ROW_LABEL)
+      expect(findRowedElement(SERMON_A.title).props.tabIndex).toBe(0)
+      expect(dragHandles[0]?.props.tabIndex).toBe(-1)
+      expect(deleteButtons[0]?.props.tabIndex).toBe(-1)
+
+      await pressListFocusKey('ArrowDown')
+      expect(dragHandles[0]?.props.tabIndex).toBe(0)
+      await pressListFocusKey('ArrowDown')
+      expect(deleteButtons[0]?.props.tabIndex).toBe(0)
+      await pressListFocusKey('ArrowDown')
+      expect(findRowedElement(SERMON_B.title).props.tabIndex).toBe(0)
+      await pressListFocusKey('ArrowUp')
+      expect(deleteButtons[0]?.props.tabIndex).toBe(0)
+      await pressListFocusKey('ArrowUp')
+      expect(dragHandles[0]?.props.tabIndex).toBe(0)
+      await pressListFocusKey('ArrowUp')
+      expect(findRowedElement(SERMON_A.title).props.tabIndex).toBe(0)
+      await pressListFocusKey('ArrowUp')
+      expect(deleteButtons[1]?.props.tabIndex).toBe(0)
+      expect(findListFocusContainer()).toBeTruthy()
+    } finally {
+      restorePlatform.restore()
+    }
+  })
+
+  test('shows the idle Enter drag hint on a focused handle and the drag-mode hint while dragging', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      const screen = await renderScreen()
+      await armWebKeyboard(screen.ctx)
+      await focusRow(SERMON_A.title)
+      await pressListFocusKey('ArrowDown')
+
+      expect(screen.getByText(IDLE_DRAG_HINT)).toBeTruthy()
+      expect(screen.queryByText(DRAG_MODE_HINT)).toBeNull()
+
+      await pressListFocusKey('Enter')
+      expect(screen.getByText(DRAG_MODE_HINT)).toBeTruthy()
+      expect(screen.getByText(EXIT_DRAG_HINT)).toBeTruthy()
+      expect(screen.getByText('Esc')).toBeTruthy()
+      expect(screen.queryByText(IDLE_DRAG_HINT)).toBeNull()
+    } finally {
+      restorePlatform.restore()
+    }
+  })
+
+  test('moves the sermon with arrows in keyboard drag mode and exits with Enter', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      const screen = await renderScreen()
+      await armWebKeyboard(screen.ctx)
+      await focusRow(SERMON_A.title)
+      await pressListFocusKey('ArrowDown')
+      await pressListFocusKey('Enter')
+
+      await pressListFocusKey('ArrowDown')
+      expect(screen.getByText(DRAG_MODE_HINT)).toBeTruthy()
+      await pressListFocusKey('Enter')
+      expect(screen.queryByText(DRAG_MODE_HINT)).toBeNull()
+
+      await fireEvent.press(screen.getByLabelText(HEADER_SAVE_LABEL))
+      await waitFor(() => expect(mockReorder).toHaveBeenCalledWith('local-1', ['s2', 's1']))
+    } finally {
+      restorePlatform.restore()
+    }
+  })
+
+  test('starts keyboard drag mode from the handle button when the keyboard modality is armed', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      const screen = await renderScreen()
+      await armWebKeyboard(screen.ctx)
+
+      await fireEvent.press(screen.getAllByLabelText(DRAG_LABEL)[0])
+
+      expect(screen.getByText(DRAG_MODE_HINT)).toBeTruthy()
+      await pressListFocusKey('ArrowDown')
+      await pressListFocusKey('Escape')
+      expect(screen.queryByText(DRAG_MODE_HINT)).toBeNull()
+    } finally {
+      restorePlatform.restore()
+    }
+  })
+
+  test('exits keyboard drag mode with Back before the list layer on Android D-pad', async () => {
+    const restoreOS = jest.replaceProperty(Platform, 'OS', 'android')
+    const isTv = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true)
+    const listeners: BackPressHandler[] = []
+    jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, handler) => {
+      listeners.push(handler)
+      return { remove: jest.fn() }
+    })
+    try {
+      const screen = await renderScreen()
+      const handle = screen.getAllByLabelText(DRAG_LABEL)[0]
+      await fireEvent.press(handle)
+      expect(screen.getByText(DRAG_MODE_HINT)).toBeTruthy()
+      expect(screen.getByText('Назад')).toBeTruthy()
+
+      const topListener = listeners[listeners.length - 1]
+      await act(async () => {
+        expect(topListener?.(BACK_PRESS_EVENT)).toBe(true)
+      })
+      expect(screen.queryByText(DRAG_MODE_HINT)).toBeNull()
+
+      await act(async () => {
+        keyboardInputSourceAtom(screen.ctx, 'keyboard')
+      })
+      await fireEvent.press(handle)
+      expect(screen.getByText('Esc')).toBeTruthy()
+
+      await act(async () => {
+        keyboardInputSourceAtom(screen.ctx, 'dpad')
+      })
+      expect(screen.getByText('Назад')).toBeTruthy()
+      expect(screen.queryByText('Esc')).toBeNull()
+    } finally {
+      isTv.mockRestore()
+      restoreOS.restore()
+    }
+  })
+
+  test('ignores a pointer-style press on the handle while keyboard modality is disarmed', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      const screen = await renderScreen()
+
+      await fireEvent.press(screen.getAllByLabelText(DRAG_LABEL)[0])
+
+      expect(screen.queryByText(DRAG_MODE_HINT)).toBeNull()
+    } finally {
+      restorePlatform.restore()
+    }
+  })
+
+  test('reorders a dragged sermon from D-pad remote events on Android TV', async () => {
+    const restoreOS = jest.replaceProperty(Platform, 'OS', 'android')
+    const isTv = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true)
+    try {
+      const screen = await renderScreen()
+      await fireEvent.press(screen.getAllByLabelText(DRAG_LABEL)[0])
+
+      await act(async () => {
+        DeviceEventEmitter.emit('onHWKeyEvent', { eventKeyAction: 1, eventType: 'down' })
+      })
+
+      await fireEvent.press(screen.getByLabelText(HEADER_SAVE_LABEL))
+      await waitFor(() => expect(mockReorder).toHaveBeenCalledWith('local-1', ['s2', 's1']))
+    } finally {
+      isTv.mockRestore()
+      restoreOS.restore()
+    }
+  })
+
+  test('shows a header save button that does nothing while unchanged', async () => {
+    const screen = await renderScreen()
+
+    await fireEvent.press(screen.getByLabelText(HEADER_SAVE_LABEL))
+
+    expect(mockRename).not.toHaveBeenCalled()
+    expect(mockBack).not.toHaveBeenCalled()
   })
 
   test('shows the not-found state for an unknown playlist', async () => {

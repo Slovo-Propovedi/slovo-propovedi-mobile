@@ -15,7 +15,7 @@ let attachedWindow: null | Window = null
 // Any keyboard activity arms the modality (Tab, arrows, typing); any pointer
 // press or click disarms it before the browser moves focus, so a click or tap
 // never paints a ring while a keyboard acquisition always does.
-const handleKeyDown = () => armKeyboardFocus(ctx)
+const handleKeyDown = () => armKeyboardFocus(ctx, 'keyboard')
 
 const handlePointerDown = () => disarmKeyboardFocus(ctx)
 

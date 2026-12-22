@@ -20,7 +20,7 @@ export const useKeyboardFocusTracking = (): void => {
   const handleHardwareKey = useCallback((event: unknown) => {
     if (Platform.OS !== 'android') return
     if (!isHardwareNavigationEvent(event)) return
-    armKeyboardFocus(ctx)
+    armKeyboardFocus(ctx, 'dpad')
   }, [])
 
   useTVKeyEvents(handleHardwareKey)
