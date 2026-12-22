@@ -3,6 +3,7 @@ import { type AudioPlayerData, type SermonData } from 'entities/sermon'
 import { EmptyState } from 'shared/ui'
 import { type PagedSearch } from '../lib/pagedGroup'
 import { type SearchGroup } from '../lib/searchGroup'
+import { type SearchResultsFocus } from '../lib/useSearchListFocus'
 import { RecentSearchesSection } from './RecentSearchesSection'
 import { SearchResultsList } from './SearchResultsList'
 import { type SearchScope } from './searchScopeLabels'
@@ -26,6 +27,7 @@ const READ_PLACEHOLDER = 'Раздел «Читать» скоро появит�
  * @param root0.onSermonPress - Plays a sermon.
  * @param root0.paged - Paginated search state.
  * @param root0.query - The live query.
+ * @param root0.resultsFocus - Unified search-list focus adapter for result rows.
  * @param root0.rowGutter - Horizontal row gutter aligned with the field magnifier.
  * @param root0.scope - Selected search scope.
  * @param root0.showResults - Whether the query crossed the results threshold.
@@ -40,6 +42,7 @@ export const SearchPageContent = ({
   onSermonPress,
   paged,
   query,
+  resultsFocus,
   rowGutter,
   scope,
   showResults,
@@ -52,6 +55,7 @@ export const SearchPageContent = ({
   onSermonPress: (sermon: SermonData) => void
   paged: PagedSearch
   query: string
+  resultsFocus?: SearchResultsFocus
   rowGutter?: number
   scope: SearchScope
   showResults: boolean
@@ -73,6 +77,7 @@ export const SearchPageContent = ({
       paged={paged}
       query={query}
       rowGutter={rowGutter}
+      resultsFocus={resultsFocus}
       onSermonPress={onSermonPress}
       onPlaylistPress={onPlaylistPress}
       onAddToPlaylist={onAddToPlaylist}

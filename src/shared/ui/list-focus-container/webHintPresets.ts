@@ -20,6 +20,13 @@ export const PLAYLIST_TRACK_HINTS: readonly KeyHint[] = [
   { action: 'по списку', key: '↑/↓' },
 ]
 
+// Stack pages outside the tab bar (history, offline): Tab leaves the list for
+// the header back button, arrows rove the list itself.
+export const BACK_LIST_HINTS: readonly KeyHint[] = [
+  { action: 'к кнопке назад', key: 'Tab' },
+  { action: 'по списку', key: '↑/↓' },
+]
+
 export const SEARCH_RESULT_HINTS: readonly KeyHint[] = [
   { action: 'к плееру', key: 'Tab' },
   { action: 'по результатам', key: '↑/↓' },

@@ -55,6 +55,7 @@ const renderRows = ({
   onContainerFocus,
   restoreFocusOnReturn,
   rowIndexOffset,
+  rowStops,
   tabThrough,
 }: {
   elementCount?: number
@@ -67,6 +68,7 @@ const renderRows = ({
   onContainerFocus?: () => void
   restoreFocusOnReturn?: boolean
   rowIndexOffset?: number
+  rowStops?: readonly number[]
   tabThrough?: boolean
 } = {}) =>
   renderHookWithProviders(() =>
@@ -81,6 +83,7 @@ const renderRows = ({
       onContainerFocus,
       restoreFocusOnReturn,
       rowIndexOffset,
+      rowStops,
       tabThrough,
     }),
   )
@@ -194,6 +197,56 @@ describe('useListFocusRows', () => {
       })
       expect(row1.focus).toHaveBeenCalledTimes(1)
       expect(result.current.getRowFocus(1)?.tabIndex).toBe(0)
+    })
+
+    test('roves heterogeneous rows with per-row stop counts', async () => {
+      const listRef = createListRef()
+      const { result } = await renderRows({
+        elementCount: 4,
+        elementsPerRow: 1,
+        listRef,
+        rowStops: [1, 3],
+      })
+      const suggestion = { focus: jest.fn() }
+      const resultRow = { focus: jest.fn() }
+      const heart = { focus: jest.fn() }
+      const menu = { focus: jest.fn() }
+      assignNode(result.current.getRowFocus(0)?.rowRef, suggestion)
+      assignNode(result.current.getRowFocus(1)?.rowRef, resultRow)
+      assignNode(result.current.getRowFocus(1)?.menuRef, heart)
+      assignNode(result.current.getRowFocus(1)?.memberStops?.[1]?.ref, menu)
+
+      expect(result.current.getRowFocus(0)?.menuRef).toBeUndefined()
+      expect(result.current.getRowFocus(1)?.memberStops).toHaveLength(2)
+
+      await act(async () => {
+        result.current.getRowFocus(0)?.onFocus?.()
+      })
+      await act(async () => {
+        result.current.containerProps.onKeyDown(createKeyDownEvent(NEXT_KEY))
+      })
+      expect(resultRow.focus).toHaveBeenCalledTimes(1)
+      expect(result.current.getRowFocus(1)?.tabIndex).toBe(0)
+
+      await act(async () => {
+        result.current.containerProps.onKeyDown(createKeyDownEvent(NEXT_KEY))
+      })
+      expect(heart.focus).toHaveBeenCalledTimes(1)
+
+      await act(async () => {
+        result.current.containerProps.onKeyDown(createKeyDownEvent(NEXT_KEY))
+      })
+      expect(menu.focus).toHaveBeenCalledTimes(1)
+
+      await act(async () => {
+        result.current.containerProps.onKeyDown(createKeyDownEvent(NEXT_KEY))
+      })
+      expect(suggestion.focus).toHaveBeenCalledTimes(1)
+      expect(listRef.current.scrollToIndex).toHaveBeenLastCalledWith({
+        animated: true,
+        index: 0,
+        viewPosition: 0.5,
+      })
     })
 
     test('roves the focus and scroll through rows and their menus', async () => {

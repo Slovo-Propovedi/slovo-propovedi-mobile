@@ -1,13 +1,14 @@
 import { type ReactElement, useMemo } from 'react'
+import { StyleSheet } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { SearchResultsRow } from 'features/sermon-search'
 import { useHistoryProgressMap, useHistorySermonIds } from 'entities/listening-history'
 import { type AudioPlayerData, type SermonData } from 'entities/sermon'
 import { webScrollHostProps } from 'shared/ui'
-import { type useSearchResultsListFocus } from '../lib/useSearchResultsListFocus'
+import { type SearchResultsFocus } from '../lib/useSearchListFocus'
 import { type useSearchResultsListProps } from './useSearchResultsListProps'
 
-type Focus = ReturnType<typeof useSearchResultsListFocus>
+type Focus = SearchResultsFocus
 type ListProps = ReturnType<typeof useSearchResultsListProps>
 
 export const SermonResults = ({
@@ -65,7 +66,7 @@ export const SermonResults = ({
 
   return (
     <Animated.FlatList
-      {...webScrollHostProps()}
+      {...webScrollHostProps(styles.list)}
       {...listProps}
       {...{
         onLayout: focus.handleListLayout,
@@ -79,3 +80,5 @@ export const SermonResults = ({
     />
   )
 }
+
+const styles = StyleSheet.create({ list: { flex: 1 } })

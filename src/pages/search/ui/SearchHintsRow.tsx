@@ -23,14 +23,20 @@ import { type SearchScope } from './searchScopeLabels'
  * @param root0.query - Live query.
  * @param root0.scope - Selected search scope.
  * @param root0.showResults - Whether the results view is rendered.
+ * @param root0.isSubmitted - Whether the submitted pose is active (pinned row).
+ * @param root0.isListFocusWithin - Whether focus sits inside the unified search list.
  * @param root0.showSuggestions - Whether the suggestions block is visible.
  */
 export const SearchHintsRow = ({
+  isListFocusWithin,
+  isSubmitted,
   query,
   scope,
   showResults,
   showSuggestions,
 }: {
+  isListFocusWithin: boolean
+  isSubmitted: boolean
   query: string
   scope: SearchScope
   showResults: boolean
@@ -48,6 +54,9 @@ export const SearchHintsRow = ({
     (showSuggestions && suggestions.length > 0) || (!showResults && history.length > 0)
   const hasResults = showResults
   if (!hasSuggestions && !hasResults) return null
+  // Pre-submit the chip follows the group-member focus rule; the submitted
+  // pose keeps the pinned row above the results regardless of focus.
+  if (!isSubmitted && !isListFocusWithin) return null
 
   const hints =
     hasSuggestions && hasResults

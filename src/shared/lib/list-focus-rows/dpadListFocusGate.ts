@@ -9,14 +9,14 @@ import { type ListFocusGate } from '../list-navigation/types'
 import { isDpadNavigationPlatform } from '../tv/isDpadNavigationPlatform'
 import { createDpadRowFocus } from './createDpadRowFocus'
 import { type ListFocusKeyTarget } from './dpadFocusBindings'
+import { type RowFocusLayout } from './rowFocusLayout'
 import { useDpadListPillFallback } from './useDpadListPillFallback'
 
 /**
  * Native D-pad wiring of one list: the row gates the focus engine consumes and
  * the container that owns focus until the list is entered.
  * @param model - Focus model of this list; an empty model offers no entry target.
- * @param elementsPerRow - Focus stops per row; the native gate wires the legacy
- *   row + ⋯ layout (multi-stop rows stay web-only).
+ * @param rowLayout - Row geometry of the flat ribbon (per-row stop counts).
  * @param enableHeaderFocusEscape - Wire header/action/mini-pill chain routes.
  * @param getElementRef - Stable ref callback of one flat roving stop.
  * @param elementTags - Mounted react tags by flat stop ordinal, for nextFocus.
@@ -26,7 +26,7 @@ import { useDpadListPillFallback } from './useDpadListPillFallback'
  */
 export const useDpadListFocusGate = (
   model: ListFocusModel,
-  elementsPerRow: number,
+  rowLayout: RowFocusLayout,
   enableHeaderFocusEscape: boolean,
   getElementRef: (elementIndex: number) => Ref<ViewInstance>,
   elementTags: ReadonlyMap<number, number>,
@@ -63,20 +63,20 @@ export const useDpadListFocusGate = (
     (rowIndex: number): ListFocusGate =>
       createDpadRowFocus({
         elementCount,
-        elementsPerRow,
+        elementsPerRow: rowLayout.getRowStops(rowIndex),
         elementTags,
         focusedIndex,
         focusRequest,
         getElementRef,
         isEntered,
         isKeyboardFocus,
-        rowIndex,
+        rowStart: rowLayout.getRowStart(rowIndex),
         trackFocusedOrdinal,
       }),
     [
       elementCount,
       elementTags,
-      elementsPerRow,
+      rowLayout,
       focusRequest,
       focusedIndex,
       getElementRef,

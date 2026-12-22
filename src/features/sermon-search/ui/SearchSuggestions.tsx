@@ -1,3 +1,4 @@
+import { type ListFocusGate } from 'shared/lib/list-navigation'
 import { type Suggestion } from '../lib/suggestions'
 import { useSearchSuggestions } from '../lib/useSearchSuggestions'
 import { SearchSuggestionsList } from './SearchSuggestionsList'
@@ -7,15 +8,18 @@ import { SearchSuggestionsPopup } from './SearchSuggestionsPopup'
  * Renders the query's suggestions as the legacy floating dropdown or as an
  * in-flow list under the page field.
  * @param props - Props of the suggestion surface.
+ * @param props.getRowFocus - Optional roving gate factory by suggestion row index.
  * @param props.onSelect - Receives the tapped suggestion; navigation is the caller's job.
  * @param props.query - The raw input text.
  * @param props.variant - `popup` floats above the retired bottom pill, `list` flows in the page.
  */
 export const SearchSuggestions = ({
+  getRowFocus,
   onSelect,
   query,
   variant = 'popup',
 }: {
+  getRowFocus?: (index: number) => ListFocusGate | undefined
   onSelect: (suggestion: Suggestion) => void
   query: string
   variant?: 'list' | 'popup'
@@ -24,7 +28,13 @@ export const SearchSuggestions = ({
 
   if (suggestions.length === 0) return null
 
-  const SuggestionList = variant === 'list' ? SearchSuggestionsList : SearchSuggestionsPopup
-
-  return <SuggestionList onSelect={onSelect} suggestions={suggestions} />
+  return variant === 'list' ? (
+    <SearchSuggestionsList
+      onSelect={onSelect}
+      getRowFocus={getRowFocus}
+      suggestions={suggestions}
+    />
+  ) : (
+    <SearchSuggestionsPopup onSelect={onSelect} suggestions={suggestions} />
+  )
 }

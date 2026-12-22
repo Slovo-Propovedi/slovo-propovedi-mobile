@@ -13,7 +13,7 @@ import { type ListFocusGate, type ListFocusStopBindings } from '../list-navigati
  * @param params.getElementRef - Stable ref callback of one flat stop.
  * @param params.isEntered - Whether the list is entered by D-pad focus.
  * @param params.isKeyboardFocus - Whether the keyboard/D-pad modality is armed.
- * @param params.rowIndex - Zero-based row index in the list.
+ * @param params.rowStart - Flat ordinal where the row's first stop starts.
  * @param params.trackFocusedOrdinal - Records the natively focused ordinal.
  * @returns The row gate consumed by the row component.
  */
@@ -26,7 +26,7 @@ export const createDpadRowFocus = ({
   getElementRef,
   isEntered,
   isKeyboardFocus,
-  rowIndex,
+  rowStart,
   trackFocusedOrdinal,
 }: {
   elementCount: number
@@ -37,7 +37,7 @@ export const createDpadRowFocus = ({
   getElementRef: (elementIndex: number) => Ref<ViewInstance>
   isEntered: boolean
   isKeyboardFocus: boolean
-  rowIndex: number
+  rowStart: number
   trackFocusedOrdinal: (elementIndex: number) => void
 }): ListFocusGate => {
   // The ribbon wraps at its ends: the last stop's Down points at the first
@@ -57,7 +57,7 @@ export const createDpadRowFocus = ({
 
     return elementIndex === 0 ? (elementTags.get(elementCount - 1) ?? selfTag) : selfTag
   }
-  const rowElementIndex = rowIndex * elementsPerRow
+  const rowElementIndex = rowStart
   const rowTag = elementTags.get(rowElementIndex)
   const trackRowFocus = () => trackFocusedOrdinal(rowElementIndex)
   const gate: ListFocusGate = {

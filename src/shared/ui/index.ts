@@ -29,6 +29,7 @@ export { IconButton } from './icon-button/IconButton'
 export { KeyboardInsetPadding } from './keyboard/KeyboardInsetPadding'
 export {
   ARROW_HINT_PRESETS,
+  BACK_LIST_HINTS,
   FULLSCREEN_QUEUE_HINTS,
   type KeyHint,
   KeyHintCapsule,

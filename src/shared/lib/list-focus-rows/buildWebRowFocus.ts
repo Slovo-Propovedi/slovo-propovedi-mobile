@@ -13,21 +13,20 @@ import {
  * @param params.elementsPerRow - Stops per row: 1, or row plus member stops.
  * @param params.getElementBindings - Roving bindings of one flat ordinal.
  * @param params.getElementRef - Stable callback ref of one flat ordinal.
- * @param params.rowIndex - Zero-based row index in the list.
+ * @param params.rowElementIndex - Flat ordinal where the row's first stop starts.
  * @returns The row focus gate consumed by the row component.
  */
 export const buildWebRowFocus = ({
   elementsPerRow,
   getElementBindings,
   getElementRef,
-  rowIndex,
+  rowElementIndex,
 }: {
   elementsPerRow: number
   getElementBindings: (elementIndex: number) => ListFocusElementBindings
   getElementRef: (elementIndex: number) => Ref<ViewInstance>
-  rowIndex: number
+  rowElementIndex: number
 }): ListFocusGate => {
-  const rowElementIndex = rowIndex * elementsPerRow
   const rowBindings = getElementBindings(rowElementIndex)
   const gate: ListFocusGate = {
     focused: rowBindings.focused,

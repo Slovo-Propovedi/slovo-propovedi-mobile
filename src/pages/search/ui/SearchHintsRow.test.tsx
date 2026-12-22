@@ -34,7 +34,9 @@ const HISTORY_ENTRY: SearchHistoryEntry = {
 const renderRow = async ({
   history = [],
   isKeyboardFocus = true,
+  isListFocusWithin = true,
   isPlayerExpanded = false,
+  isSubmitted = false,
   query = RESULTS_QUERY,
   scope = 'listen' as const,
   showResults = true,
@@ -42,7 +44,9 @@ const renderRow = async ({
 }: {
   history?: SearchHistoryEntry[]
   isKeyboardFocus?: boolean
+  isListFocusWithin?: boolean
   isPlayerExpanded?: boolean
+  isSubmitted?: boolean
   query?: string
   scope?: 'listen' | 'read'
   showResults?: boolean
@@ -59,7 +63,9 @@ const renderRow = async ({
       query={query}
       scope={scope}
       showResults={showResults}
+      isSubmitted={isSubmitted}
       showSuggestions={showSuggestions}
+      isListFocusWithin={isListFocusWithin}
     />
   )
   const result = await renderWithProviders(buildElement(), { ctx })
@@ -154,5 +160,28 @@ describe('<SearchHintsRow>', () => {
     await renderRow({ query: 'ве', showResults: false, showSuggestions: false })
 
     expect(screen.queryByText(SUGGESTIONS_HINT)).toBeNull()
+  })
+
+  test('hides while typing when focus is outside the list group', async () => {
+    await renderRow({
+      isListFocusWithin: false,
+      query: RESULTS_QUERY,
+      showResults: true,
+      showSuggestions: true,
+    })
+
+    expect(screen.queryByText(BOTH_HINT)).toBeNull()
+  })
+
+  test('stays pinned after submit even without list focus', async () => {
+    await renderRow({
+      isListFocusWithin: false,
+      isSubmitted: true,
+      query: RESULTS_QUERY,
+      showResults: true,
+      showSuggestions: false,
+    })
+
+    expect(screen.getByText(RESULTS_HINT)).toBeTruthy()
   })
 })

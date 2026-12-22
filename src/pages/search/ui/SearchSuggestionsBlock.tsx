@@ -4,6 +4,7 @@ import { type LayoutChangeEvent, StyleSheet, View } from 'react-native'
 import Animated, { useAnimatedStyle } from 'react-native-reanimated'
 import { SearchSuggestions, typeSearchInput } from 'features/sermon-search'
 import { useMorphClock } from 'shared/lib/hooks/useMorphClock'
+import { type ListFocusGate } from 'shared/lib/list-navigation'
 import { RESULTS_TRANSITION_DURATION_MS } from '../lib/resultsTransition'
 
 /**
@@ -17,14 +18,17 @@ import { RESULTS_TRANSITION_DURATION_MS } from '../lib/resultsTransition'
  * an absolutely positioned layer, so the clipping slot height never constrains
  * the list's natural height.
  * @param root0 - Suggestion block props.
- * @param root0.isVisible - Whether the field is focused on an unsubmitted query.
+ * @param root0.getRowFocus - Roving focus gate factory of the suggestion rows.
+ * @param root0.isVisible - Whether the block is expanded on an unsubmitted query.
  * @param root0.query - The live query the suggestions match against.
  * @returns The collapsible in-flow suggestion list.
  */
 export const SearchSuggestionsBlock = ({
+  getRowFocus,
   isVisible,
   query,
 }: {
+  getRowFocus?: (index: number) => ListFocusGate | undefined
   isVisible: boolean
   query: string
 }) => {
@@ -51,6 +55,7 @@ export const SearchSuggestionsBlock = ({
         <SearchSuggestions
           query={query}
           variant='list'
+          getRowFocus={getRowFocus}
           onSelect={suggestion => typeQuery(suggestion.value)}
         />
       </View>

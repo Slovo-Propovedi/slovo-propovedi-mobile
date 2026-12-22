@@ -1,9 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { createCtx } from '@reatom/framework'
-import { act, fireEvent } from '@testing-library/react-native'
-import { Platform } from 'react-native'
+import { act, fireEvent, screen } from '@testing-library/react-native'
+import { Platform, StyleSheet } from 'react-native'
 import { sermonCachingEnabledAtom, setSermonCachingEnabled } from 'entities/offline-cache'
+import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
 import { renderWithProviders } from 'shared/mocks'
+import { FOCUS_RING_TEST_ID } from 'shared/ui/focus-ring/FocusRing'
 import { COLORS, LightTheme, withAlpha } from 'shared/ui/theme'
 import { ON_TRACK_OPACITY } from 'shared/ui/toggle/buildToggleColors'
 import type * as OfflineCache from 'entities/offline-cache'
@@ -51,9 +53,10 @@ const OFF_TRACK = COLORS.disabled
 
 type RenderedSwitch = Awaited<ReturnType<typeof renderWithProviders>>
 
-const renderSwitch = async (enabled: boolean) => {
+const renderSwitch = async (enabled: boolean, isKeyboardFocus = false) => {
   const ctx = createCtx()
   sermonCachingEnabledAtom(ctx, enabled)
+  if (isKeyboardFocus) isKeyboardFocusAtom(ctx, true)
 
   const result = await renderWithProviders(<SermonCachingHeaderSwitch />, { ctx })
   // Enable after the async render: RNTL flushes with setImmediate, which faking
@@ -258,5 +261,47 @@ describe('<SermonCachingHeaderSwitch>', () => {
 
     expect(hostSwitch.props.activeThumbColor).toBe(THEMED_PRIMARY)
     expect(hostSwitch.props.activeTrackColor).toBe(THEMED_ON_TRACK)
+  })
+
+  test('mounts the primary focus ring on the toggle wrapper on web and suppresses the UA outline', async () => {
+    Platform.OS = 'web'
+    const { container, getByRole } = await renderSwitch(true, true)
+    const toggle = getByRole('switch', { name: SWITCH_LABEL })
+
+    expect(StyleSheet.flatten(toggle.props.style).outlineStyle).toBe('none')
+
+    await act(async () => {
+      fireEvent(toggle, 'focus')
+    })
+
+    const ring = screen.getByTestId(FOCUS_RING_TEST_ID)
+    expect(StyleSheet.flatten(ring.props.style).borderColor).toBe(THEMED_PRIMARY)
+
+    const hostSwitch = container.queryAll(
+      node => typeof node.type === 'string' && node.type === 'RCTSwitch',
+    )[0]
+    expect(hostSwitch.props.focusable).toBe(false)
+    expect(hostSwitch.props.inert).toBe(true)
+  })
+
+  test('keeps the inner switch out of focus on Android/TV and rings the wrapper', async () => {
+    Platform.OS = 'android'
+    const { container, getByRole } = await renderSwitch(true, true)
+
+    const androidSwitch = container.queryAll(
+      node => typeof node.type === 'string' && node.type === 'AndroidSwitch',
+    )[0]
+    expect(androidSwitch.props.focusable).toBe(false)
+
+    const toggle = getByRole('switch', { name: SWITCH_LABEL })
+    expect(screen.queryByTestId(FOCUS_RING_TEST_ID)).toBeNull()
+
+    await act(async () => {
+      fireEvent(toggle, 'focus')
+    })
+
+    expect(StyleSheet.flatten(screen.getByTestId(FOCUS_RING_TEST_ID).props.style).borderColor).toBe(
+      THEMED_PRIMARY,
+    )
   })
 })

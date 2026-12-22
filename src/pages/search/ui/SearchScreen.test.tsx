@@ -9,6 +9,8 @@ import { useFeatureFlag } from 'entities/feature-flags'
 import { searchHistoryAtom } from 'entities/search-history'
 import { type AudioPlayerData, type SermonData } from 'entities/sermon'
 import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
+import { type ListFocusGate } from 'shared/lib/list-navigation'
+import { createKeyDownEvent } from 'shared/lib/testing'
 import { renderWithProviders } from 'shared/mocks'
 import { advanceMorphFrames } from 'shared/mocks/morphFrames'
 import { showInfo } from 'shared/model/info-dialog'
@@ -107,19 +109,27 @@ jest.mock('entities/offline-cache', () => ({
   })),
 }))
 
+const mockSermonRowFocus = new Map<string, ListFocusGate | undefined>()
+
 jest.mock('entities/track-list', () => {
   const { Text, View } = jest.requireActual('react-native')
 
   const TracksListItem = (props: {
+    listFocus?: ListFocusGate
     onPress: () => void
     renderFavoriteButton?: (button: ReactElement) => ReactElement
     rowGutter?: number
     title: string
   }) => {
     mockTrackRowGutter = props.rowGutter
+    mockSermonRowFocus.set(props.title, props.listFocus)
 
     return (
-      <View>
+      <View
+        ref={props.listFocus?.rowRef}
+        onFocus={props.listFocus?.onFocus}
+        tabIndex={props.listFocus?.tabIndex}
+      >
         <Text onPress={props.onPress}>{props.title}</Text>
         {props.renderFavoriteButton?.(<Text>heart</Text>)}
       </View>
@@ -159,6 +169,9 @@ const FIELD_CANCEL_LABEL = 'Закрыть поиск'
 const CLEAR_DIALOG_TITLE = 'Очистить историю поиска?'
 const SUGGESTION = 'Иван Златоуст'
 const SUGGESTION_LABEL = `${SUGGESTION}, проповедник`
+const ARTISTS = ['Откровение', 'Откровение Иоанна']
+const ARTIST_ROW = `${ARTISTS[0]}, проповедник`
+const SECOND_ARTIST_ROW = `${ARTISTS[1]}, проповедник`
 
 const SERMON: SermonData = {
   artist: 'Иван',
@@ -166,6 +179,12 @@ const SERMON: SermonData = {
   audioUrl: 'https://example.com/sermon.mp3',
   id: 'sermon-1',
   title: 'Проповедь о вере',
+}
+
+const SECOND_SERMON: SermonData = {
+  ...SERMON,
+  id: 'sermon-2',
+  title: 'Проповедь о любви',
 }
 
 const PLAYLIST = {
@@ -313,6 +332,7 @@ describe('<SearchScreen>', () => {
     mockUseFeatureFlag.mockReturnValue(false)
     mockDimensions = COMPACT_DIMENSIONS
     mockTrackRowGutter = undefined
+    mockSermonRowFocus.clear()
   })
 
   test('shows the title, scope pills and recents when the field is blurred with an empty query', async () => {
@@ -938,6 +958,115 @@ describe('<SearchScreen>', () => {
     expect(screen.getByText(READ_PLACEHOLDER)).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Проповеди' })).toBeNull()
     expect(mockUsePagedSearch).toHaveBeenLastCalledWith('')
+  })
+
+  describe('unified roving list', () => {
+    const pressKey = async (
+      container: { props: { onKeyDown?: (event: unknown) => void } },
+      key: string,
+    ) => {
+      await act(async () => {
+        container.props.onKeyDown?.(createKeyDownEvent(key))
+      })
+    }
+
+    const renderTypingScreen = async (query = 'отк') =>
+      renderScreen({
+        distinctValues: { artists: ARTISTS, books: [] },
+        focused: true,
+        paged: createPaged({ sermons: createGroup([SERMON, SECOND_SERMON]) }),
+        query,
+      })
+
+    const getContainer = () => {
+      const container = screen.root?.queryAll(
+        entry =>
+          typeof entry.props.onKeyDown === 'function' && entry.props.accessibilityRole === 'list',
+      )[0]
+      if (container === undefined) throw new Error('Unified list container not found')
+
+      return container
+    }
+
+    test('roves suggestions with arrows and Tab does not step between them', async () => {
+      const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+      try {
+        await renderTypingScreen('от')
+        const first = screen.getByRole('button', { name: ARTIST_ROW })
+        const second = screen.getByRole('button', { name: SECOND_ARTIST_ROW })
+
+        expect(second.props.tabIndex).toBe(-1)
+
+        await act(async () => {
+          fireEvent(first, 'focus')
+        })
+        expect(first.props.tabIndex).toBe(0)
+        expect(second.props.tabIndex).toBe(-1)
+
+        await pressKey(getContainer(), 'ArrowDown')
+        expect(second.props.tabIndex).toBe(0)
+        expect(first.props.tabIndex).toBe(-1)
+
+        await pressKey(getContainer(), 'Tab')
+        expect(second.props.tabIndex).toBe(-1)
+        expect(first.props.tabIndex).toBe(0)
+      } finally {
+        restorePlatform.restore()
+      }
+    })
+
+    test('flows arrows from suggestions into results and back in one list', async () => {
+      const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+      try {
+        await renderTypingScreen()
+        const secondSuggestion = screen.getByRole('button', { name: SECOND_ARTIST_ROW })
+
+        await act(async () => {
+          fireEvent(secondSuggestion, 'focus')
+        })
+        expect(secondSuggestion.props.tabIndex).toBe(0)
+
+        await pressKey(getContainer(), 'ArrowDown')
+        expect(mockSermonRowFocus.get(SERMON.title)?.tabIndex).toBe(0)
+
+        await pressKey(getContainer(), 'ArrowUp')
+        expect(secondSuggestion.props.tabIndex).toBe(0)
+        expect(mockSermonRowFocus.get(SERMON.title)?.tabIndex).toBe(-1)
+      } finally {
+        restorePlatform.restore()
+      }
+    })
+
+    test('continues the same roving after submit hides the suggestions', async () => {
+      const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+      try {
+        await renderTypingScreen()
+        const firstSuggestion = screen.getByRole('button', { name: ARTIST_ROW })
+
+        await act(async () => {
+          fireEvent(firstSuggestion, 'focus')
+        })
+        expect(firstSuggestion.props.tabIndex).toBe(0)
+
+        await submitField()
+        expect(screen.queryByRole('button', { name: ARTIST_ROW })).toBeNull()
+
+        await pressKey(getContainer(), 'ArrowDown')
+        expect(mockSermonRowFocus.get(SERMON.title)?.memberStops?.[0]?.tabIndex).toBe(0)
+      } finally {
+        restorePlatform.restore()
+      }
+    })
+
+    test('keeps typing hints visible at 3+ characters until submit', async () => {
+      await renderTypingScreen()
+
+      expect(screen.getByRole('button', { name: ARTIST_ROW })).toBeTruthy()
+
+      await submitField()
+
+      expect(screen.queryByRole('button', { name: ARTIST_ROW })).toBeNull()
+    })
   })
 
   describe('wide layout', () => {

@@ -1,14 +1,14 @@
 import { type RefObject, useCallback, useEffect, useMemo } from 'react'
 import { Platform } from 'react-native'
-import { type ListFocusGate } from '../list-navigation/types'
 import { useListFocusNavigation } from '../list-navigation/useListFocusNavigation'
 import { isDpadNavigationPlatform } from '../tv/isDpadNavigationPlatform'
-import { buildWebRowFocus } from './buildWebRowFocus'
 import { createRovedRowScroller, type ListFocusScrollHandle } from './createRovedRowScroller'
 import { useDpadListFocusGate } from './dpadListFocusGate'
+import { createRowFocusLayout } from './rowFocusLayout'
 import { useListElementRefs } from './useListElementRefs'
 import { useListFocusReturn } from './useListFocusReturn'
 import { useNativeFocusTags } from './useNativeFocusTags'
+import { useRowFocusGate } from './useRowFocusGate'
 
 /**
  * Wires the shared list-focus model into one virtualized list: roving tab stops
@@ -26,6 +26,7 @@ import { useNativeFocusTags } from './useNativeFocusTags'
  * @param props.rememberEntry - Web: leave the last focused stop as the entry tab stop.
  * @param props.restoreFocusOnReturn - Web: focus the remembered row when the route regains focus.
  * @param props.rowIndexOffset - Leading non-row list cells before the first row.
+ * @param props.rowStops - Explicit per-row stop counts for heterogeneous ribbons.
  * @param props.tabThrough - Web: each row is its own Tab stop while arrows still rove.
  */
 export const useListFocusRows = ({
@@ -41,6 +42,7 @@ export const useListFocusRows = ({
   rememberEntry = false,
   restoreFocusOnReturn = false,
   rowIndexOffset = 0,
+  rowStops,
   tabThrough = false,
 }: {
   elementCount: number
@@ -55,9 +57,14 @@ export const useListFocusRows = ({
   rememberEntry?: boolean
   restoreFocusOnReturn?: boolean
   rowIndexOffset?: number
+  rowStops?: readonly number[]
   tabThrough?: boolean
 }) => {
   const scroller = useMemo(() => createRovedRowScroller(listRef), [listRef])
+  const rowLayout = useMemo(
+    () => createRowFocusLayout({ elementsPerRow, rowStops }),
+    [elementsPerRow, rowStops],
+  )
   const isDpadGated = enableDpadGate && isDpadNavigationPlatform()
   const { tags: nativeTags, trackNode } = useNativeFocusTags(isDpadGated)
   const { getElementRef, nodesRef } = useListElementRefs(trackNode)
@@ -76,9 +83,9 @@ export const useListFocusRows = ({
       // row still took focus, and the browser keeps it in view.
       if (isScrollSuppressed?.()) return
 
-      scroller.scrollToRow(Math.floor(elementIndex / elementsPerRow) + rowIndexOffset)
+      scroller.scrollToRow(rowLayout.getRowIndex(elementIndex) + rowIndexOffset)
     },
-    [elementsPerRow, isScrollSuppressed, nodesRef, rowIndexOffset, scroller],
+    [isScrollSuppressed, nodesRef, rowIndexOffset, rowLayout, scroller],
   )
 
   const { containerProps, getElementBindings, model } = useListFocusNavigation({
@@ -92,7 +99,7 @@ export const useListFocusRows = ({
   useListFocusReturn({ isScreenFocused, model, nodesRef, restoreFocusOnReturn })
   const { getRowFocus: getDpadRowFocus, keyTarget: dpadKeyTarget } = useDpadListFocusGate(
     model,
-    elementsPerRow,
+    rowLayout,
     enableHeaderFocusEscape,
     getElementRef,
     nativeTags,
@@ -100,22 +107,13 @@ export const useListFocusRows = ({
     enableSheetChain,
   )
 
-  const getWebRowFocus = useCallback(
-    (rowIndex: number): ListFocusGate =>
-      buildWebRowFocus({ elementsPerRow, getElementBindings, getElementRef, rowIndex }),
-    [elementsPerRow, getElementBindings, getElementRef],
-  )
-
-  const getRowFocus = useCallback(
-    (rowIndex: number): ListFocusGate | undefined => {
-      if (isDpadGated) return getDpadRowFocus(rowIndex)
-      // iOS keeps its platform default: no gate object at all.
-      if (Platform.OS !== 'web') return undefined
-
-      return getWebRowFocus(rowIndex)
-    },
-    [getDpadRowFocus, getWebRowFocus, isDpadGated],
-  )
+  const getRowFocus = useRowFocusGate({
+    getDpadRowFocus,
+    getElementBindings,
+    getElementRef,
+    isDpadGated,
+    rowLayout,
+  })
 
   return {
     containerProps: {

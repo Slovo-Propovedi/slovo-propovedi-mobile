@@ -1,11 +1,12 @@
+import { StyleSheet } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { SearchPlaylistRow, SearchPreacherRow } from 'features/sermon-search'
 import { type PlaylistData } from 'entities/playlist'
 import { webScrollHostProps } from 'shared/ui'
-import { type useSearchResultsListFocus } from '../lib/useSearchResultsListFocus'
+import { type SearchResultsFocus } from '../lib/useSearchListFocus'
 import { type useSearchResultsListProps } from './useSearchResultsListProps'
 
-type Focus = ReturnType<typeof useSearchResultsListFocus>
+type Focus = SearchResultsFocus
 type ListProps = ReturnType<typeof useSearchResultsListProps>
 
 const focusProps = (focus: Focus) => ({
@@ -29,7 +30,7 @@ export const PlaylistResults = ({
   rowGutter?: number
 }) => (
   <Animated.FlatList
-    {...webScrollHostProps()}
+    {...webScrollHostProps(styles.list)}
     {...listProps}
     {...focusProps(focus)}
     data={items}
@@ -59,7 +60,7 @@ export const PreacherResults = ({
   rowGutter?: number
 }) => (
   <Animated.FlatList
-    {...webScrollHostProps()}
+    {...webScrollHostProps(styles.list)}
     {...listProps}
     {...focusProps(focus)}
     data={items}
@@ -74,3 +75,5 @@ export const PreacherResults = ({
     )}
   />
 )
+
+const styles = StyleSheet.create({ list: { flex: 1 } })

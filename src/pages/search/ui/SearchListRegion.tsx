@@ -1,0 +1,53 @@
+import { type ComponentProps, type ReactNode } from 'react'
+import { StyleSheet, View } from 'react-native'
+import { type ListFocusGate } from 'shared/lib/list-navigation'
+import { ListFocusContainer, ListFocusHintChip } from 'shared/ui'
+import { INDENTS } from 'shared/ui/theme'
+import { SearchSuggestionsBlock } from './SearchSuggestionsBlock'
+
+/**
+ * Unified search list region: the shared list-focus container wrapping the
+ * in-flow suggestions and the page content, its measured viewport (focus ring
+ * and hint chip anchor) and the TV hint chip.
+ * @param props - Region props.
+ * @param props.bindings - Container bindings of the unified list model.
+ * @param props.children - Page content below the suggestions.
+ * @param props.getRowFocus - Roving gate factory of the suggestion rows.
+ * @param props.isPlayerExpanded - Whether the fullscreen player covers the page.
+ * @param props.listFocusModel - Focus model of the unified list.
+ * @param props.listViewport - Measured list viewport.
+ * @param props.query - Live query for the suggestions.
+ * @param props.showSuggestions - Whether the suggestions are expanded.
+ */
+export const SearchListRegion = ({
+  bindings,
+  children,
+  getRowFocus,
+  isPlayerExpanded,
+  listFocusModel,
+  listViewport,
+  query,
+  showSuggestions,
+}: {
+  bindings: ComponentProps<typeof ListFocusContainer>['bindings']
+  children: ReactNode
+  getRowFocus: (index: number) => ListFocusGate | undefined
+  isPlayerExpanded: boolean
+  listFocusModel: ComponentProps<typeof ListFocusHintChip>['model']
+  listViewport: ComponentProps<typeof ListFocusContainer>['viewport']
+  query: string
+  showSuggestions: boolean
+}) => (
+  <ListFocusContainer bindings={bindings} viewport={listViewport} style={styles.listContainer}>
+    <View style={styles.listRegion} testID='search-list-region'>
+      <SearchSuggestionsBlock query={query} getRowFocus={getRowFocus} isVisible={showSuggestions} />
+      {children}
+    </View>
+    {isPlayerExpanded ? null : <ListFocusHintChip topInset={INDENTS.low} model={listFocusModel} />}
+  </ListFocusContainer>
+)
+
+const styles = StyleSheet.create({
+  listContainer: { flex: 1 },
+  listRegion: { flex: 1 },
+})

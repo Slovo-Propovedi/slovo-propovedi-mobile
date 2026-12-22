@@ -1,6 +1,6 @@
 import { createCtx } from '@reatom/framework'
 import { act, fireEvent, waitFor } from '@testing-library/react-native'
-import { StyleSheet } from 'react-native'
+import { Platform, StyleSheet } from 'react-native'
 import {
   clearHistoryAction,
   historyAtom,
@@ -11,6 +11,7 @@ import {
 } from 'entities/listening-history'
 import { usePlayNewSermon } from 'entities/player'
 import { FAVORITES_PLAYLIST, myPlaylistsAtom } from 'entities/playlist'
+import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
 import { mockMeasureInWindow } from 'shared/mocks/measure'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { resolveEntryFallbackPlaylist } from '../lib/resolveEntryFallbackPlaylist'
@@ -56,6 +57,7 @@ jest.mock('@expo/vector-icons', () => {
 })
 
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   useNavigation: () => ({ setOptions: jest.fn() }),
 }))
 
@@ -111,12 +113,17 @@ jest.mock('entities/track-list', () => {
     View: RNView,
   } = jest.requireActual('react-native')
   const TracksListItem = (props: {
+    listFocus?: { onFocus?: () => void; tabIndex?: number }
     menuActions?: Array<{ onPress: () => void; text: string }>
     onPress: () => void
     subtitle?: string
     title: string
   }) => (
-    <RNView testID='tracks-list-item'>
+    <RNView
+      testID='tracks-list-item'
+      onFocus={props.listFocus?.onFocus}
+      tabIndex={props.listFocus?.tabIndex}
+    >
       <Text>{props.title}</Text>
       {props.subtitle && <Text>{props.subtitle}</Text>}
       <Pressable onPress={props.onPress}>
@@ -176,6 +183,8 @@ const seedHistory = (entries: ListeningHistoryEntry[] = []) => {
   isHistoryLoadedAtom(ctx, true)
   return ctx
 }
+
+const BACK_HINT = 'к кнопке назад'
 
 describe('<HistoryScreen>', () => {
   beforeEach(() => {
@@ -452,5 +461,35 @@ describe('<HistoryScreen>', () => {
     fireEvent.press(confirmButton)
 
     expect(clearHistoryAction).toHaveBeenCalledTimes(1)
+  })
+
+  test('shows the back/list hint chip while a row is keyboard-focused and hides it on pointer modality', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      const ctx = seedHistory([mockEntry])
+      isKeyboardFocusAtom(ctx, true)
+      const { getAllByTestId, getByText, queryByText } = await renderWithProviders(
+        <HistoryScreen />,
+        { ctx },
+      )
+
+      expect(queryByText(BACK_HINT)).toBeNull()
+
+      await act(async () => {
+        fireEvent(getAllByTestId('tracks-list-item')[0], 'focus')
+      })
+
+      expect(getByText('Tab')).toBeTruthy()
+      expect(getByText(BACK_HINT)).toBeTruthy()
+      expect(getByText('по списку')).toBeTruthy()
+
+      await act(async () => {
+        isKeyboardFocusAtom(ctx, false)
+      })
+
+      expect(queryByText(BACK_HINT)).toBeNull()
+    } finally {
+      restorePlatform.restore()
+    }
   })
 })

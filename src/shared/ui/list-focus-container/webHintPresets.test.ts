@@ -1,5 +1,6 @@
 import {
   ARROW_HINT_PRESETS,
+  BACK_LIST_HINTS,
   FULLSCREEN_QUEUE_HINTS,
   LISTEN_SLIDER_CARD_HINTS,
   LISTEN_SLIDER_HINTS,
@@ -26,6 +27,13 @@ describe('web keyboard hint presets', () => {
   test('playlist tracks point Tab at the player and arrows along the list', () => {
     expect(PLAYLIST_TRACK_HINTS).toEqual([
       { action: 'к плееру', key: 'Tab' },
+      { action: 'по списку', key: '↑/↓' },
+    ])
+  })
+
+  test('stack-page lists point Tab at the back button and arrows along the list', () => {
+    expect(BACK_LIST_HINTS).toEqual([
+      { action: 'к кнопке назад', key: 'Tab' },
       { action: 'по списку', key: '↑/↓' },
     ])
   })

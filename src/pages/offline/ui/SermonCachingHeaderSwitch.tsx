@@ -1,5 +1,5 @@
 import { useAction, useAtom, useCtx } from '@reatom/npm-react'
-import { StyleSheet, Switch } from 'react-native'
+import { Platform, StyleSheet, Switch } from 'react-native'
 import { OnboardingTarget } from 'features/onboarding'
 import { sermonCachingEnabledAtom, setSermonCachingEnabled } from 'entities/offline-cache'
 import { useDebounce } from 'shared/lib/hooks/useDebounce'
@@ -75,6 +75,13 @@ export const SermonCachingHeaderSwitch = ({
   // `activeTrackColor`; RN drops the foreign props on each platform, so setting
   // them all is safe.
   const toggleColors = buildToggleColors(currentTheme)
+  // The inner switch is decorative: the wrapper owns the press, the focus
+  // ring and the accessibility contract. On web its native input would still
+  // be a separate Tab stop with a UA outline, and on Android/TV it would take
+  // D-pad focus itself (drawing the platform focus look instead of the shared
+  // ring) — `inert` removes the web subtree from the tab order, `focusable`
+  // removes the native target.
+  const webInertProps = Platform.OS === 'web' ? { inert: true } : {}
 
   return (
     <OnboardingTarget id={onboardingTargetId}>
@@ -88,6 +95,8 @@ export const SermonCachingHeaderSwitch = ({
         <Switch
           value={enabled}
           {...toggleColors}
+          {...webInertProps}
+          focusable={false}
           accessibilityElementsHidden
           ios_backgroundColor={COLORS.disabled}
           style={[styles.switch, styles.switchInert]}
