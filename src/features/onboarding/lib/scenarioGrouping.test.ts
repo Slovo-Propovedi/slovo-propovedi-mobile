@@ -1,5 +1,5 @@
 import { isGlobalScenario, isScenarioOnScreen } from './scenarioGrouping'
-import { scenariosById } from './scenarios'
+import { scenariosById } from './scenarioRegistry'
 
 describe('scenario grouping', () => {
   test('search is local on «Поиск» and global on every other screen', () => {

@@ -10,6 +10,7 @@ import { SermonSearchRow } from './SermonSearchRow'
  * Re-renders only when sermon / onPress / history-derived props change.
  */
 export const SearchResultsRow: NamedExoticComponent<{
+  favoriteButtonWrapper?: (button: ReactElement) => ReactElement
   inHistory: boolean
   listFocus?: ListFocusGate
   menuButtonWrapper?: (button: ReactElement) => ReactElement
@@ -21,6 +22,7 @@ export const SearchResultsRow: NamedExoticComponent<{
   sermon: SermonData
 }> = memo(
   ({
+    favoriteButtonWrapper,
     inHistory,
     listFocus,
     menuButtonWrapper,
@@ -40,6 +42,7 @@ export const SearchResultsRow: NamedExoticComponent<{
       onPress={() => onPress(sermon)}
       onAddToPlaylist={onAddToPlaylist}
       menuButtonWrapper={menuButtonWrapper}
+      favoriteButtonWrapper={favoriteButtonWrapper}
       onRemoveFromSearchHistory={onRemoveFromSearchHistory}
     />
   ),

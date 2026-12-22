@@ -10,7 +10,7 @@ const mockPathname = jest.fn(() => '/listen')
 jest.mock('expo-router', () => ({ usePathname: () => mockPathname() }))
 
 // A release without user-visible novelties ships an empty whats-new scenario.
-jest.mock('./scenarios', () => ({ scenariosById: { whatsNew: { steps: [] } } }))
+jest.mock('./scenarioRegistry', () => ({ scenariosById: { whatsNew: { steps: [] } } }))
 
 const DELAY_MS = 10
 

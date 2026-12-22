@@ -1,8 +1,9 @@
 import { action, atom } from '@reatom/framework'
 import { resolveEntryStartIndex, resolveTourDeck } from '../lib/resolveDeck'
+import { resolveScenarioForPlatform } from '../lib/resolveScenarioPlatform'
 import { resolveTourStart } from '../lib/resolveTourStart'
 import { type OnboardingScenarioId } from '../lib/scenarioId'
-import { scenariosById } from '../lib/scenarios'
+import { scenariosById } from '../lib/scenarioRegistry'
 import { findNearestDeckIndex } from '../lib/tourDeck'
 import { onboardingTargetRectsAtom } from './targets'
 
@@ -47,11 +48,8 @@ export const startOnboardingTour = action(
     onboardingStepDirectionAtom(ctx, 'forward')
     onboardingExitStepIndexAtom(ctx, null)
 
-    const { deckIndex, skippedDeckIndexes } = resolveTourStart(
-      scenariosById[scenarioId],
-      deck,
-      pathname,
-    )
+    const scenario = resolveScenarioForPlatform(scenariosById[scenarioId])
+    const { deckIndex, skippedDeckIndexes } = resolveTourStart(scenario, deck, pathname)
     onboardingEntryStepIndexAtom(ctx, resolveEntryStartIndex(deck[deckIndex]))
     onboardingTourAtom(ctx, { deckIndex, scenarioId, skippedDeckIndexes })
   },

@@ -23,6 +23,7 @@ export const TracksListItemBase = ({
   menuKeyPriority,
   onPress,
   progress,
+  renderFavoriteButton,
   renderMenuButton,
   renderMenuItem,
   rowGutter,
@@ -98,6 +99,7 @@ export const TracksListItemBase = ({
           menuOnFocus={listFocus?.menuOnFocus}
           isDownloading={cacheState.isDownloading}
           progressValue={cacheState.progressValue}
+          renderFavoriteButton={renderFavoriteButton}
           blurhash={blurhash ?? sermonCover?.blurhash}
           imageWidth={imageWidth ?? sermonCover?.imageWidth}
           imageHeight={imageHeight ?? sermonCover?.imageHeight}

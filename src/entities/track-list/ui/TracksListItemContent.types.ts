@@ -30,6 +30,8 @@ export interface TracksListItemContentProps {
   nativeMenu?: ListFocusGate['nativeMenu']
   progress?: number
   progressValue: number
+  /** Wraps the favorite heart (e.g. In an onboarding target); falls back to the bare heart. */
+  renderFavoriteButton?: (button: ReactElement) => ReactElement
   /** Wraps the ⋯ trigger (e.g. In an onboarding target); falls back to the bare trigger. */
   renderMenuButton?: (button: ReactElement) => ReactElement
   subtitle?: string

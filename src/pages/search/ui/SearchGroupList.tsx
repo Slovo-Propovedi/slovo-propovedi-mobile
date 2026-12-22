@@ -61,6 +61,7 @@ export const SearchGroupList = ({
           wrapFirstRow={props.wrapFirstRow}
           wrapMenuButton={props.wrapMenuButton}
           onAddToPlaylist={props.onAddToPlaylist}
+          wrapFavoriteButton={props.wrapFavoriteButton}
           onRemoveFromSearchHistory={props.onRemoveFromSearchHistory}
         />
       )}

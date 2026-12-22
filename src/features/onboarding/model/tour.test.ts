@@ -1,5 +1,6 @@
 import { createCtx } from '@reatom/framework'
-import { type OnboardingScenario, scenariosById } from '../lib/scenarios'
+import { scenariosById } from '../lib/scenarioRegistry'
+import { type OnboardingScenario } from '../lib/scenarios'
 import { buildTourDeck, resolveDeckProgress } from '../lib/tourDeck'
 import { advanceEntryTransition } from './entry'
 import { skipOnboardingStep } from './skip'

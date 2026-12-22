@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { useAtom } from '@reatom/npm-react'
 import { View, type ViewStyle } from 'react-native'
 import Animated, { type AnimatedStyle } from 'react-native-reanimated'
-import { HelpHeaderButton } from 'features/onboarding'
+import { HelpHeaderButton, OnboardingTarget } from 'features/onboarding'
 import { type DpadFocusTarget, isNonTouchPlatform } from 'shared/lib/tv'
 import { toursDisabledAtom } from 'shared/model'
 import { IconButton } from 'shared/ui/icon-button'
@@ -56,20 +56,22 @@ export const HeaderOverlay = ({
           ]}
         >
           <PlayerControlChip variant='favorite'>
-            <IconButton
-              ref={collapseRef}
-              {...collapseFocusProps}
-              onPress={onCollapse}
-              hitSlop={INDENTS.low}
-              accessibilityLabel={COLLAPSE_PLAYER_LABEL}
-              Icon={
-                <Ionicons
-                  name='chevron-down'
-                  color={COLORS.white}
-                  size={PLAYER_SIZES.fullscreenSecondaryIconSize}
-                />
-              }
-            />
+            <OnboardingTarget id='player-fullscreen.collapse'>
+              <IconButton
+                ref={collapseRef}
+                {...collapseFocusProps}
+                onPress={onCollapse}
+                hitSlop={INDENTS.low}
+                accessibilityLabel={COLLAPSE_PLAYER_LABEL}
+                Icon={
+                  <Ionicons
+                    name='chevron-down'
+                    color={COLORS.white}
+                    size={PLAYER_SIZES.fullscreenSecondaryIconSize}
+                  />
+                }
+              />
+            </OnboardingTarget>
           </PlayerControlChip>
         </View>
       )}

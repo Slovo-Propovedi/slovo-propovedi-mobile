@@ -2,6 +2,7 @@ import { Entypo, Ionicons } from '@expo/vector-icons'
 import { useAction, useAtom } from '@reatom/npm-react'
 import { View } from 'react-native'
 import { UNAVAILABLE_TAB_MESSAGE, UNAVAILABLE_TAB_TITLE } from 'widgets/tab-bar/ui/useTabPress'
+import { OnboardingTarget } from 'features/onboarding'
 import { isSyntheticPlaylist, openPlayerSheetAction } from 'entities/player'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
@@ -89,15 +90,17 @@ export const MiniPlayerMenuCluster = ({
         }
       />
       {showExpand && (
-        <IconButton
-          ref={expandRef}
-          {...expandFocusProps}
-          style={styles.iconButton}
-          hitSlop={MINI_PLAY_HIT_SLOP}
-          onPress={() => void openPlayerSheet()}
-          accessibilityLabel={EXPAND_PLAYER_LABEL}
-          Icon={<Ionicons name='chevron-up' style={styles.icon} size={MINI_WIDE_ICON_SIZE} />}
-        />
+        <OnboardingTarget id='player.mini-expand'>
+          <IconButton
+            ref={expandRef}
+            {...expandFocusProps}
+            style={styles.iconButton}
+            hitSlop={MINI_PLAY_HIT_SLOP}
+            onPress={() => void openPlayerSheet()}
+            accessibilityLabel={EXPAND_PLAYER_LABEL}
+            Icon={<Ionicons name='chevron-up' style={styles.icon} size={MINI_WIDE_ICON_SIZE} />}
+          />
+        </OnboardingTarget>
       )}
     </View>
   )

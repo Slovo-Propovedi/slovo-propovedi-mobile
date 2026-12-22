@@ -7,7 +7,8 @@ import {
   onboardingStepDirectionAtom,
   onboardingTourAtom,
 } from '../model/tour'
-import { type OnboardingScenario, scenariosById } from './scenarios'
+import { scenariosById } from './scenarioRegistry'
+import { type OnboardingScenario } from './scenarios'
 import { registerTourAction, unregisterTourAction } from './tourActions'
 import { buildTourDeck } from './tourDeck'
 import { useStepNavigation } from './useStepNavigation'

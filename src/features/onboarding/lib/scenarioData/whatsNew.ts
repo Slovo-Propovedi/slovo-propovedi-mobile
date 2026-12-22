@@ -3,9 +3,9 @@ import { type OnboardingScenario } from '../scenarios'
 // The steps themselves are the content version of «Что нового»: the auto-show gate
 // compares their fingerprint, and a release without user-visible novelties ships none.
 // A notable release swaps these cards for its own novelties — old steps are dropped,
-// not accumulated; several features of one release simply add another card. This
-// unreleased cycle ships only the TV refresh button in the Listen top actions.
-// The cards carry no route or target — both platforms see them.
+// not accumulated; several features of one release simply add another card.
+// The cards carry no route or target — they show on any screen. Non-touch novelties
+// carry a platform predicate, so a touch device never counts them in the fingerprint.
 export const whatsNewScenario: OnboardingScenario = {
   description: 'Новинки этого релиза',
   icon: 'gift-outline',
@@ -14,6 +14,21 @@ export const whatsNewScenario: OnboardingScenario = {
     {
       text: 'На Android TV на экране «Слушать» появилась кнопка «Обновить» в верхнем правом углу — она запускает то же обновление ленты, что и потягивание экрана на телефоне.',
       title: 'Кнопка «Обновить» на TV',
+    },
+    {
+      skipIf: platform => !platform.isNonTouch,
+      text: 'У мини-плеера появилась стрелка вверх «Развернуть плеер», а у полноэкранного плеера — стрелка вниз «Свернуть плеер» в левом верхнем углу: на клавиатуре и пульте обе доступны без свайпа и жеста.',
+      title: 'Стрелки плеера',
+    },
+    {
+      skipIf: platform => !platform.isNonTouch,
+      text: 'В плейлисте поле поиска теперь всегда видно над обложкой — не нужно потягивать список, чтобы его раскрыть. Начните вводить запрос, и список отфильтруется на месте.',
+      title: 'Поиск в плейлисте всегда виден',
+    },
+    {
+      skipIf: platform => !platform.isNonTouch,
+      text: 'В результатах поиска сердечко избранного стало третьей остановкой стрелок в строке: строка → «⋯» → ♥. Нажмите Enter/OK на сердечке, чтобы добавить проповедь в избранное.',
+      title: 'Сердечко в стрелках строки',
     },
   ],
   title: 'Что нового',

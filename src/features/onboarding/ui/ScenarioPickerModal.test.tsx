@@ -19,12 +19,19 @@ const PLAYER_GROUP_TITLE = 'Плеер'
 
 const mockPathname = jest.fn(() => '/listen')
 const mockIsWideLayout = jest.fn(() => true)
+let mockIsNonTouch = false
 
 jest.mock('expo-router', () => ({
   usePathname: () => mockPathname(),
 }))
 
 jest.mock('shared/ui/layout', () => ({ useIsWideLayout: () => mockIsWideLayout() }))
+
+jest.mock('shared/lib/tv', () => {
+  const actual = jest.requireActual('shared/lib/tv')
+
+  return { ...actual, isNonTouchPlatform: () => mockIsNonTouch || actual.isNonTouchPlatform() }
+})
 
 jest.mock('entities/feature-flags', () => ({
   useFeatureFlag: () => true,
@@ -48,6 +55,7 @@ describe('<ScenarioPickerModal>', () => {
     jest.clearAllMocks()
     mockPathname.mockReturnValue('/listen')
     mockIsWideLayout.mockReturnValue(true)
+    mockIsNonTouch = false
   })
 
   test('offers the whats-new tour in the wide layout', async () => {
@@ -80,6 +88,15 @@ describe('<ScenarioPickerModal>', () => {
       WELCOME_TITLE,
       WHATS_NEW_TITLE,
     ])
+  })
+
+  test('offers the non-touch scenario on a non-touch platform', async () => {
+    mockIsNonTouch = true
+
+    await renderPicker()
+
+    expect(screen.getByText('Стрелки плеера')).toBeTruthy()
+    expect(screen.getByText(SCREEN_GROUP_TITLE)).toBeTruthy()
   })
 
   test('keeps the five playlist tours local on the playlist screen', async () => {

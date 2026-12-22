@@ -15,6 +15,10 @@ export const wrapFirstSearchRow = (row: ReactElement) => (
   <OnboardingTarget id='search-results.first-sermon'>{row}</OnboardingTarget>
 )
 
+export const wrapSearchRowFavoriteButton = (button: ReactElement) => (
+  <OnboardingTarget id='search-results.first-sermon-favorite'>{button}</OnboardingTarget>
+)
+
 export const wrapSearchRowMenuButton = (button: ReactElement) => (
   <OnboardingTarget id='search-results.first-sermon-menu'>{button}</OnboardingTarget>
 )

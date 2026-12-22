@@ -14,6 +14,7 @@ export interface SearchResultsListProps {
   paged: PagedSearch
   query: string
   rowGutter?: number
+  wrapFavoriteButton?: (button: ReactElement) => ReactElement
   wrapFirstRow?: (row: ReactElement) => ReactElement
   wrapMenuButton?: (button: ReactElement) => ReactElement
 }

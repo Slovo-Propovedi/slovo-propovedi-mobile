@@ -5,15 +5,25 @@ import { renderHookWithProviders } from 'shared/mocks'
 import { toursDisabledAtom } from 'shared/model'
 import { onboardingTourAtom, startOnboardingTour } from '../model/tour'
 import { contentFingerprint } from './contentFingerprint'
+import { type OnboardingPlatform } from './platformSkip'
+import { resolveScenarioSteps } from './resolveScenarioPlatform'
 import { whatsNewScenario } from './scenarioData/whatsNew'
 import { useAutoTours } from './useAutoTours'
+import { resolveWhatsNewContent } from './whatsNewGate'
 
 const mockPathname = jest.fn(() => '/listen')
 const mockIsWideLayout = jest.fn(() => true)
+let mockIsNonTouch = false
 
 jest.mock('expo-router', () => ({ usePathname: () => mockPathname() }))
 
 jest.mock('shared/ui/layout', () => ({ useIsWideLayout: () => mockIsWideLayout() }))
+
+jest.mock('shared/lib/tv', () => {
+  const actual = jest.requireActual('shared/lib/tv')
+
+  return { ...actual, isNonTouchPlatform: () => mockIsNonTouch }
+})
 
 jest.mock('../model/tour', () => {
   const actual = jest.requireActual('../model/tour')
@@ -24,7 +34,12 @@ jest.mock('../model/tour', () => {
 const DELAY_MS = 10
 const SEEN_KEY = 'tours_seen_version'
 const LEGACY_VERSION = '0.32.0'
-const WHATS_NEW_FINGERPRINT = contentFingerprint(whatsNewScenario.steps)
+const TOUCH_PLATFORM: OnboardingPlatform = { isNonTouch: false, isTv: false, isWeb: false }
+const DESKTOP_PLATFORM: OnboardingPlatform = { isNonTouch: true, isTv: false, isWeb: true }
+const WHATS_NEW_FINGERPRINT = resolveWhatsNewContent(TOUCH_PLATFORM).fingerprint
+const NON_TOUCH_FINGERPRINT = contentFingerprint(
+  resolveScenarioSteps(whatsNewScenario, DESKTOP_PLATFORM),
+)
 
 const mockStartTour = jest.mocked(startOnboardingTour)
 const mockGetItem = jest.mocked(AsyncStorage.getItem)
@@ -44,6 +59,7 @@ describe('useAutoTours', () => {
     jest.clearAllMocks()
     mockPathname.mockReturnValue('/listen')
     mockIsWideLayout.mockReturnValue(true)
+    mockIsNonTouch = false
     await AsyncStorage.clear()
   })
 
@@ -159,6 +175,23 @@ describe('useAutoTours', () => {
     expect(mockSetItem).not.toHaveBeenCalled()
     expect(mockStartTour).not.toHaveBeenCalled()
     expect(ctx.get(onboardingTourAtom)).toBeNull()
+  })
+
+  test('hashes only non-touch whats-new steps on a non-touch platform', async () => {
+    mockIsNonTouch = true
+    expect(NON_TOUCH_FINGERPRINT).not.toBe(WHATS_NEW_FINGERPRINT)
+    mockGetItem.mockResolvedValue(WHATS_NEW_FINGERPRINT)
+
+    const { ctx } = await renderAutoTours()
+
+    await waitFor(() =>
+      expect(ctx.get(onboardingTourAtom)).toEqual({
+        deckIndex: 0,
+        scenarioId: 'whatsNew',
+        skippedDeckIndexes: [],
+      }),
+    )
+    expect(mockSetItem).toHaveBeenCalledWith(SEEN_KEY, NON_TOUCH_FINGERPRINT)
   })
 
   test('still writes the seen fingerprint but skips start when a tour is already active', async () => {

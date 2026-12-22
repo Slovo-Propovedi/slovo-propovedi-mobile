@@ -3,12 +3,19 @@ import { useOnboardingScenarios } from './useOnboardingScenarios'
 
 const mockUseFeatureFlag = jest.fn((_key: string) => false)
 const mockIsWideLayout = jest.fn(() => true)
+let mockIsNonTouch = false
 
 jest.mock('entities/feature-flags', () => ({
   useFeatureFlag: (key: string) => mockUseFeatureFlag(key),
 }))
 
 jest.mock('shared/ui/layout', () => ({ useIsWideLayout: () => mockIsWideLayout() }))
+
+jest.mock('shared/lib/tv', () => {
+  const actual = jest.requireActual('shared/lib/tv')
+
+  return { ...actual, isNonTouchPlatform: () => mockIsNonTouch }
+})
 
 const scenarioIds = (scenarios: Array<{ id: string }>) => scenarios.map(scenario => scenario.id)
 
@@ -17,6 +24,7 @@ describe('useOnboardingScenarios', () => {
     jest.clearAllMocks()
     mockUseFeatureFlag.mockImplementation(() => false)
     mockIsWideLayout.mockReturnValue(true)
+    mockIsNonTouch = false
   })
 
   test('keeps the read scenario when its flag is on', async () => {
@@ -65,6 +73,26 @@ describe('useOnboardingScenarios', () => {
     const { result } = await renderHookWithProviders(() => useOnboardingScenarios())
 
     expect(scenarioIds(result.current)).toContain('whatsNew')
+  })
+
+  test('hides the non-touch scenarios on touch platforms', async () => {
+    const { result } = await renderHookWithProviders(() => useOnboardingScenarios())
+
+    const ids = scenarioIds(result.current)
+    expect(ids).not.toContain('player-chevrons')
+    expect(ids).not.toContain('playlist-search')
+    expect(ids).not.toContain('search-heart')
+  })
+
+  test('offers the non-touch scenarios on default scope when the platform is non-touch', async () => {
+    mockIsNonTouch = true
+
+    const { result } = await renderHookWithProviders(() => useOnboardingScenarios())
+
+    const ids = scenarioIds(result.current)
+    expect(ids).toContain('player-chevrons')
+    expect(ids).toContain('playlist-search')
+    expect(ids).toContain('search-heart')
   })
 
   test('default scope keeps the screen scenarios and drops the player scope', async () => {

@@ -70,6 +70,11 @@ export interface TracksListItemProps {
   /** Listening progress 0..1, renders a thin bar along the row bottom edge. A value of 1 dims the row (listened). */
   progress?: number
   /**
+   * Wraps the row's favorite heart (e.g. In an onboarding target); falls back
+   * to the bare heart. Generic, so the entity never imports features/onboarding.
+   */
+  renderFavoriteButton?: (button: ReactElement) => ReactElement
+  /**
    * Wraps the row's ⋯ menu trigger (e.g. In an onboarding target); falls back to the
    * bare trigger. Generic, so the entity never imports features/onboarding.
    */

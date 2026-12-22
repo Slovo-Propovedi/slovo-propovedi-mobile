@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons'
 import { type MutableRefObject, useEffect, useRef, useState } from 'react'
 import { Platform, TextInput, View } from 'react-native'
+import { OnboardingTarget } from 'features/onboarding'
 import { SearchBarActions } from 'features/sermon-search'
 import { isTVPlatform } from 'shared/lib/tv'
 import { INPUT_LIMITS } from 'shared/lib/validation/inputLimits'
@@ -59,55 +60,60 @@ export const PlaylistSearchPill = ({
   }, [isVisible])
 
   return (
-    <GlassPill shape='capsule' isLight={isLight} blurTarget={null} style={styles.field}>
-      {/* Same glass recipe as the tab-bar islands; `blurTarget={null}` avoids
+    <OnboardingTarget
+      style={styles.fieldTarget}
+      id={isVisible ? 'playlist.search-field' : undefined}
+    >
+      <GlassPill shape='capsule' isLight={isLight} blurTarget={null} style={styles.field}>
+        {/* Same glass recipe as the tab-bar islands; `blurTarget={null}` avoids
           blurring the Android page target this field lives in (recursive). The
           glass fills the animated host height, growing down from zero. */}
-      <View style={styles.content}>
-        <Ionicons name='search' size={MAGNIFIER_SIZE} color={currentTheme.text} />
-        <TextInput
-          value={query}
-          ref={setInputRef}
-          autoCorrect={false}
-          autoCapitalize='none'
-          focusable={isVisible}
-          returnKeyType='search'
-          placeholder={PLACEHOLDER}
-          maxLength={INPUT_LIMITS.search}
-          onBlur={() => setFocused(false)}
-          accessibilityLabel={SEARCH_LABEL}
-          tabIndex={isVisible ? undefined : -1}
-          selection={selectionControl.selection}
-          hasTVPreferredFocus={claimsInitialFocus}
-          placeholderTextColor={currentTheme.textMuted}
-          onSelectionChange={selectionControl.handleSelectionChange}
-          onChangeText={text => {
-            selectionControl.clearSelection()
-            setQuery(text)
-          }}
-          style={[
-            styles.input,
-            Platform.OS === 'web' && webNoFocusOutlineStyle,
-            { color: currentTheme.text },
-          ]}
-          onFocus={() => {
-            setFocused(true)
-            setClaimsInitialFocus(false)
-            if (isTVPlatform()) onSearchFocus?.()
-            if (query.length > 0) selectionControl.selectAll(query.length)
-          }}
-        />
-        <SearchBarActions
-          focusable={isVisible}
-          onClear={handleClear}
-          isQueryEmpty={query.length === 0}
-          isListening={voiceInput.isListening}
-          isUnavailable={voiceInput.isUnavailable}
-          onStartListening={voiceInput.startListening}
-          setActionRef={selectionControl.setRightActionRef}
-        />
-      </View>
-      {Platform.OS !== 'ios' && isFocused ? <FocusRing radius={RADIUSES.round} /> : null}
-    </GlassPill>
+        <View style={styles.content}>
+          <Ionicons name='search' size={MAGNIFIER_SIZE} color={currentTheme.text} />
+          <TextInput
+            value={query}
+            ref={setInputRef}
+            autoCorrect={false}
+            autoCapitalize='none'
+            focusable={isVisible}
+            returnKeyType='search'
+            placeholder={PLACEHOLDER}
+            maxLength={INPUT_LIMITS.search}
+            onBlur={() => setFocused(false)}
+            accessibilityLabel={SEARCH_LABEL}
+            tabIndex={isVisible ? undefined : -1}
+            selection={selectionControl.selection}
+            hasTVPreferredFocus={claimsInitialFocus}
+            placeholderTextColor={currentTheme.textMuted}
+            onSelectionChange={selectionControl.handleSelectionChange}
+            onChangeText={text => {
+              selectionControl.clearSelection()
+              setQuery(text)
+            }}
+            style={[
+              styles.input,
+              Platform.OS === 'web' && webNoFocusOutlineStyle,
+              { color: currentTheme.text },
+            ]}
+            onFocus={() => {
+              setFocused(true)
+              setClaimsInitialFocus(false)
+              if (isTVPlatform()) onSearchFocus?.()
+              if (query.length > 0) selectionControl.selectAll(query.length)
+            }}
+          />
+          <SearchBarActions
+            focusable={isVisible}
+            onClear={handleClear}
+            isQueryEmpty={query.length === 0}
+            isListening={voiceInput.isListening}
+            isUnavailable={voiceInput.isUnavailable}
+            onStartListening={voiceInput.startListening}
+            setActionRef={selectionControl.setRightActionRef}
+          />
+        </View>
+        {Platform.OS !== 'ios' && isFocused ? <FocusRing radius={RADIUSES.round} /> : null}
+      </GlassPill>
+    </OnboardingTarget>
   )
 }

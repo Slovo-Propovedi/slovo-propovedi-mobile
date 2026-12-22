@@ -1,27 +1,6 @@
 import { type Ionicons } from '@expo/vector-icons'
 import { type Href } from 'expo-router'
-import { backupScenario } from './scenarioData/backup'
-import { favoritesScenario } from './scenarioData/favorites'
-import { historyScenario } from './scenarioData/history'
-import { listenScenario } from './scenarioData/listen'
-import { offlineScenario } from './scenarioData/offline'
-import { playerScenario } from './scenarioData/player'
-import { playerActionsScenario } from './scenarioData/player-actions'
-import { playerDescriptionScenario } from './scenarioData/player-description'
-import { playerIntroScenario } from './scenarioData/player-intro'
-import { playerSoundScenario } from './scenarioData/player-sound'
-import { playerSpeedScenario } from './scenarioData/player-speed'
-import { playlistAddScenario } from './scenarioData/playlist-add'
-import { playlistMenuScenario } from './scenarioData/playlist-menu'
-import { playlistOfflineScenario } from './scenarioData/playlist-offline'
-import { playlistShareScenario } from './scenarioData/playlist-share'
-import { playlistsScenario } from './scenarioData/playlists'
-import { readScenario } from './scenarioData/read'
-import { searchScenario } from './scenarioData/search'
-import { settingsScenario } from './scenarioData/settings'
-import { shareScenario } from './scenarioData/share'
-import { welcomeScenario } from './scenarioData/welcome'
-import { whatsNewScenario } from './scenarioData/whatsNew'
+import { type PlatformSkipIf } from './platformSkip'
 import { type OnboardingScenarioId } from './scenarioId'
 
 export interface OnboardingScenario {
@@ -37,6 +16,8 @@ export interface OnboardingScenario {
   // Exact routes the scenario belongs to; `undefined` = global (offered everywhere).
   screens?: Href[]
   sinceVersion?: string
+  // Platform predicate: true drops the whole scenario on that platform.
+  skipIf?: PlatformSkipIf
   steps: OnboardingStep[]
   title: string
 }
@@ -61,6 +42,8 @@ export interface OnboardingStep {
   // Re-present the tour window (fresh native Modal keyed by step) above app modals.
   presentOnTop?: boolean
   route?: Href
+  // Platform predicate: true filters the step out of this platform's deck.
+  skipIf?: PlatformSkipIf
   // Target may be absent (admin/local/flag row): skip the step when its rect never registers.
   skipIfMissing?: boolean
   // Registered action the tour performs itself, then auto-advances (lib/tourActions.ts).
@@ -71,54 +54,4 @@ export interface OnboardingStep {
   text?: string
   title?: string
   waitFor?: 'offlineLoaded' | 'paused' | 'sermonSelected'
-}
-
-export const scenarios: OnboardingScenario[] = [
-  listenScenario,
-  playerScenario,
-  playerIntroScenario,
-  playerDescriptionScenario,
-  playerSpeedScenario,
-  playerSoundScenario,
-  playerActionsScenario,
-  playlistsScenario,
-  searchScenario,
-  playlistMenuScenario,
-  playlistAddScenario,
-  favoritesScenario,
-  playlistOfflineScenario,
-  playlistShareScenario,
-  historyScenario,
-  offlineScenario,
-  settingsScenario,
-  backupScenario,
-  readScenario,
-  shareScenario,
-  welcomeScenario,
-  whatsNewScenario,
-]
-
-export const scenariosById: Record<OnboardingScenarioId, OnboardingScenario> = {
-  backup: backupScenario,
-  favorites: favoritesScenario,
-  history: historyScenario,
-  listen: listenScenario,
-  offline: offlineScenario,
-  player: playerScenario,
-  'player-actions': playerActionsScenario,
-  'player-description': playerDescriptionScenario,
-  'player-intro': playerIntroScenario,
-  'player-sound': playerSoundScenario,
-  'player-speed': playerSpeedScenario,
-  'playlist-add': playlistAddScenario,
-  'playlist-menu': playlistMenuScenario,
-  'playlist-offline': playlistOfflineScenario,
-  'playlist-share': playlistShareScenario,
-  playlists: playlistsScenario,
-  read: readScenario,
-  search: searchScenario,
-  settings: settingsScenario,
-  share: shareScenario,
-  welcome: welcomeScenario,
-  whatsNew: whatsNewScenario,
 }

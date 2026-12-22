@@ -18,6 +18,7 @@ export const SermonResults = ({
   onPress,
   onRemoveFromSearchHistory,
   rowGutter,
+  wrapFavoriteButton,
   wrapFirstRow,
   wrapMenuButton,
 }: {
@@ -28,6 +29,7 @@ export const SermonResults = ({
   onPress: (sermon: SermonData) => void
   onRemoveFromSearchHistory: (sermonId: string) => void
   rowGutter?: number
+  wrapFavoriteButton?: (button: ReactElement) => ReactElement
   wrapFirstRow?: (row: ReactElement) => ReactElement
   wrapMenuButton?: (button: ReactElement) => ReactElement
 }) => {
@@ -54,6 +56,7 @@ export const SermonResults = ({
         inHistory={historySermonIds.has(item.id)}
         onRemoveFromSearchHistory={removeHandlers.get(item.id)}
         menuButtonWrapper={index === 0 ? wrapMenuButton : undefined}
+        favoriteButtonWrapper={index === 0 ? wrapFavoriteButton : undefined}
       />
     )
 

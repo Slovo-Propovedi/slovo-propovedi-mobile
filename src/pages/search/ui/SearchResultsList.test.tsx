@@ -1,4 +1,5 @@
 import { act, fireEvent, screen } from '@testing-library/react-native'
+import { type ReactElement } from 'react'
 import { Platform, StyleSheet } from 'react-native'
 import { type SermonData } from 'entities/sermon'
 import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
@@ -10,6 +11,7 @@ import { type PagedSearch } from '../lib/pagedGroup'
 import { SearchResultsList } from './SearchResultsList'
 
 interface MockSermonRowProps {
+  favoriteButtonWrapper?: (button: ReactElement) => ReactElement
   listFocus?: ListFocusGate
   onRemoveFromSearchHistory?: () => void
   rowGutter?: number
@@ -18,6 +20,10 @@ interface MockSermonRowProps {
 
 const mockRowRemovers: Array<{ handler?: () => void; id: string }> = []
 const mockRowFocus = new Map<string, ListFocusGate | undefined>()
+const mockRowFavoriteWrappers = new Map<
+  string,
+  ((button: ReactElement) => ReactElement) | undefined
+>()
 
 jest.mock('expo-router', () => ({
   useIsFocused: () => true,
@@ -34,6 +40,7 @@ jest.mock('features/sermon-search', () => {
       <Text>{`preacher:${rowGutter}`}</Text>
     ),
     SearchResultsRow: ({
+      favoriteButtonWrapper,
       listFocus,
       onRemoveFromSearchHistory,
       rowGutter,
@@ -41,6 +48,7 @@ jest.mock('features/sermon-search', () => {
     }: MockSermonRowProps) => {
       mockRowRemovers.push({ handler: onRemoveFromSearchHistory, id: sermon.id })
       mockRowFocus.set(sermon.id, listFocus)
+      mockRowFavoriteWrappers.set(sermon.id, favoriteButtonWrapper)
 
       return <Text>{`${sermon.title}:${rowGutter}`}</Text>
     },
@@ -119,7 +127,11 @@ const createPaged = (overrides: Partial<PagedSearch> = {}): PagedSearch => ({
 
 const renderList = (
   paged: PagedSearch = createPaged(),
-  options: { group?: 'playlists' | 'preachers' | 'sermons'; rowGutter?: number } = {},
+  options: {
+    group?: 'playlists' | 'preachers' | 'sermons'
+    rowGutter?: number
+    wrapFavoriteButton?: (button: ReactElement) => ReactElement
+  } = {},
 ) =>
   renderWithProviders(
     <SearchResultsList
@@ -131,6 +143,7 @@ const renderList = (
       rowGutter={options.rowGutter}
       group={options.group ?? 'sermons'}
       onRemoveFromSearchHistory={jest.fn()}
+      wrapFavoriteButton={options.wrapFavoriteButton}
     />,
   )
 
@@ -166,12 +179,23 @@ describe('<SearchResultsList>', () => {
 
   beforeEach(() => {
     mockRowFocus.clear()
+    mockRowFavoriteWrappers.clear()
     mockOnScroll = jest.fn()
     mockOnContentSizeChange = jest.fn()
     mockUseBarCollapseOnScroll.mockReturnValue({
       onContentSizeChange: mockOnContentSizeChange,
       onScroll: mockOnScroll,
     })
+  })
+
+  test('wraps only the first sermon row favorite heart', async () => {
+    const wrapFavoriteButton = jest.fn((button: ReactElement) => button)
+    await renderList(createPaged({ sermons: createGroup([SERMON, SECOND_SERMON]) }), {
+      wrapFavoriteButton,
+    })
+
+    expect(mockRowFavoriteWrappers.get(SERMON.id)).toBe(wrapFavoriteButton)
+    expect(mockRowFavoriteWrappers.get(SECOND_SERMON.id)).toBeUndefined()
   })
 
   test('roves sermon rows through the shared focus gate on web', async () => {

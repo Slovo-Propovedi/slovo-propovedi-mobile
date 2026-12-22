@@ -18,6 +18,7 @@ import { PlaylistSearchPill } from './PlaylistSearchPill'
 
 jest.mock('expo-router', () => ({
   useIsFocused: () => true,
+  useNavigation: () => ({ addListener: jest.fn() }),
   usePathname: () => '/listen/playlist',
 }))
 
@@ -66,6 +67,21 @@ jest.mock('features/sermon-search', () => {
         stopListening: jest.fn(),
       }
     },
+  }
+})
+
+jest.mock('features/onboarding', () => {
+  const actual = jest.requireActual('features/onboarding')
+  const { Text: MockText } = jest.requireActual('react-native')
+
+  return {
+    ...actual,
+    OnboardingTarget: ({ children, id }: { children?: ReactNode; id?: string }) => (
+      <>
+        {id === undefined ? null : <MockText>{`ONBOARDING_TARGET:${id}`}</MockText>}
+        {children}
+      </>
+    ),
   }
 })
 
@@ -677,5 +693,18 @@ describe('<PlaylistSearchPill> initial TV focus', () => {
     })
 
     expect(getByPlaceholderText(PLACEHOLDER).props.hasTVPreferredFocus).not.toBe(true)
+  })
+
+  test('registers the playlist search onboarding target only while the field is visible', async () => {
+    const { getByText, queryByText, rerender } = await renderWithProviders(
+      <PlaylistSearchPill isVisible />,
+    )
+
+    expect(getByText('ONBOARDING_TARGET:playlist.search-field')).toBeTruthy()
+
+    await act(async () => {
+      rerender(<PlaylistSearchPill isVisible={false} />)
+    })
+    expect(queryByText('ONBOARDING_TARGET:playlist.search-field')).toBeNull()
   })
 })

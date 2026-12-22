@@ -5,14 +5,11 @@ import { useEffect, useRef } from 'react'
 import { setToursSeenVersion, TOURS_SEEN_VERSION_KEY, toursDisabledAtom } from 'shared/model'
 import { useIsWideLayout } from 'shared/ui/layout'
 import { onboardingTourAtom, startOnboardingTour } from '../model/tour'
-import { contentFingerprint } from './contentFingerprint'
+import { resolveOnboardingPlatform } from './platformSkip'
 import { type AutoTourDecision, resolveAutoTour } from './resolveAutoTour'
-import { scenariosById } from './scenarios'
+import { resolveWhatsNewContent } from './whatsNewGate'
 
 const AUTO_TOUR_DELAY_MS = 2500
-
-const WHATS_NEW_STEPS = scenariosById.whatsNew.steps
-const WHATS_NEW_FINGERPRINT = contentFingerprint(WHATS_NEW_STEPS)
 
 export const useAutoTours = ({ delayMs = AUTO_TOUR_DELAY_MS }: { delayMs?: number } = {}) => {
   const [toursDisabled] = useAtom(toursDisabledAtom)
@@ -21,6 +18,9 @@ export const useAutoTours = ({ delayMs = AUTO_TOUR_DELAY_MS }: { delayMs?: numbe
   const startTour = useAction(startOnboardingTour)
   const isWideLayout = useIsWideLayout()
   const pathname = usePathname()
+  const { fingerprint: whatsNewFingerprint, hasSteps: hasWhatsNewSteps } = resolveWhatsNewContent(
+    resolveOnboardingPlatform(),
+  )
   const isDecidedRef = useRef(false)
   const pathnameRef = useRef(pathname)
 
@@ -46,8 +46,8 @@ export const useAutoTours = ({ delayMs = AUTO_TOUR_DELAY_MS }: { delayMs?: numbe
 
         const decision: AutoTourDecision = resolveAutoTour(
           seen,
-          WHATS_NEW_FINGERPRINT,
-          WHATS_NEW_STEPS.length > 0,
+          whatsNewFingerprint,
+          hasWhatsNewSteps,
         )
         // «Что нового» announces the wide-layout rebuild: on a compact window it is
         // not eligible and nothing is marked seen, so a later wide session can show
@@ -59,7 +59,7 @@ export const useAutoTours = ({ delayMs = AUTO_TOUR_DELAY_MS }: { delayMs?: numbe
 
         // Welcome also marks the current «Что нового» content as seen: a fresh
         // install must not get the release tour on top of the first-run tour.
-        await setSeenFingerprint(WHATS_NEW_FINGERPRINT)
+        await setSeenFingerprint(whatsNewFingerprint)
         if (activeTour === null) startTour(decision, pathnameRef.current)
       })()
     }, delayMs)
@@ -68,5 +68,14 @@ export const useAutoTours = ({ delayMs = AUTO_TOUR_DELAY_MS }: { delayMs?: numbe
       cancelled = true
       clearTimeout(timer)
     }
-  }, [activeTour, delayMs, isWideLayout, setSeenFingerprint, startTour, toursDisabled])
+  }, [
+    activeTour,
+    delayMs,
+    hasWhatsNewSteps,
+    isWideLayout,
+    setSeenFingerprint,
+    startTour,
+    toursDisabled,
+    whatsNewFingerprint,
+  ])
 }

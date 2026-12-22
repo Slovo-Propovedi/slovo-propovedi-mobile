@@ -14,6 +14,10 @@ export const styles = StyleSheet.create({
     height: '100%',
     overflow: 'hidden',
   },
+  fieldTarget: {
+    height: '100%',
+    width: '100%',
+  },
   input: {
     borderRadius: RADIUSES.middle,
     flex: 1,

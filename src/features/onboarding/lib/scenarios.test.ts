@@ -1,7 +1,7 @@
 import { resolveStepRoute } from './resolveStepRoute'
 import { resolveTourStart } from './resolveTourStart'
 import * as whatsNewScenarioData from './scenarioData/whatsNew'
-import { scenarios, scenariosById } from './scenarios'
+import { scenarios, scenariosById } from './scenarioRegistry'
 import { buildTourDeck, resolveDeckProgress } from './tourDeck'
 
 const SETTINGS_ITEM_TARGET_ID = 'more.settings-item'
@@ -64,13 +64,19 @@ describe('onboarding scenario data', () => {
     expect(Object.keys(whatsNewScenarioData)).toEqual(['whatsNewScenario'])
   })
 
-  test('whats-new announces the TV refresh button of this release', () => {
+  test('whats-new announces the round-29 novelties with their platform gates', () => {
     const whatsNew = scenariosById.whatsNew
 
     // A notable release replaces the cards with its own novelties; old cards are
-    // dropped, not accumulated. This unreleased cycle ships the TV refresh button.
-    expect(whatsNew.steps).toHaveLength(1)
-    expect(whatsNew.steps.map(step => step.title)).toEqual(['Кнопка «Обновить» на TV'])
+    // dropped, not accumulated. This unreleased cycle ships the TV refresh button
+    // plus the three non-touch features.
+    expect(whatsNew.steps).toHaveLength(4)
+    expect(whatsNew.steps.map(step => step.title)).toEqual([
+      'Кнопка «Обновить» на TV',
+      'Стрелки плеера',
+      'Поиск в плейлисте всегда виден',
+      'Сердечко в стрелках строки',
+    ])
 
     // The tour opens with plain cards: no target and no route, so they show on any
     // screen and never navigate or tap by themselves.
@@ -79,6 +85,13 @@ describe('onboarding scenario data', () => {
     expect(whatsNew.steps.every(step => step.tapTargetId === undefined)).toBe(true)
     expect(whatsNew.steps.every(step => step.tapActionId === undefined)).toBe(true)
     expect(whatsNew.steps[0].text).toContain('Обновить')
+    expect(whatsNew.steps[0].skipIf).toBeUndefined()
+    // The non-touch cards are filtered out on touch platforms.
+    const touchPlatform = { isNonTouch: false, isTv: false, isWeb: false }
+    whatsNew.steps.slice(1).forEach(step => {
+      expect(step.skipIf?.(touchPlatform)).toBe(true)
+      expect(step.skipIf?.({ isNonTouch: true, isTv: false, isWeb: true })).toBe(false)
+    })
   })
 
   test('share scenario falls back globally and leads from «Ещё» into the QR code, copy button and link contents', () => {
@@ -125,8 +138,8 @@ describe('onboarding scenario data', () => {
     const whatsNew = scenariosById.whatsNew
     const whatsNewDeck = buildTourDeck(whatsNew.steps)
 
-    expect(whatsNewDeck).toHaveLength(1)
-    expect(whatsNewDeck.map(entry => entry.cardIndex)).toEqual([0])
+    expect(whatsNewDeck).toHaveLength(4)
+    expect(whatsNewDeck.map(entry => entry.cardIndex)).toEqual([0, 1, 2, 3])
     expect(whatsNewDeck.every(entry => entry.entryStepIndexes.length === 0)).toBe(true)
     expect(whatsNewDeck.every(entry => entry.exitStepIndexes.length === 0)).toBe(true)
   })
@@ -617,7 +630,7 @@ describe('onboarding scenario data', () => {
     expect(deck[1].exitStepIndexes).toEqual([2])
   })
 
-  test('the playlist screen offers five local tours', () => {
+  test('the playlist screen offers six local tours including the non-touch search field', () => {
     const localIds = scenarios
       .filter(scenario => scenario.screens?.includes(PLAYLIST_ROUTE) ?? false)
       .map(scenario => scenario.id)
@@ -628,7 +641,37 @@ describe('onboarding scenario data', () => {
       'favorites',
       'playlist-offline',
       'playlist-share',
+      'playlist-search',
     ])
+  })
+
+  test('the round-29 non-touch scenarios carry platform gates and their targets', () => {
+    const playerChevrons = scenariosById['player-chevrons']
+    expect(playerChevrons.screens).toEqual(['/listen'])
+    expect(playerChevrons.skipIf?.({ isNonTouch: false, isTv: false, isWeb: true })).toBe(true)
+    expect(playerChevrons.skipIf?.({ isNonTouch: true, isTv: false, isWeb: true })).toBe(false)
+    expect(playerChevrons.steps.map(step => step.targetId)).toEqual([
+      'listen.sections',
+      'player.mini-expand',
+      'player.mini-expand',
+      'player-fullscreen.collapse',
+    ])
+    expect(playerChevrons.steps[2].tapActionId).toBe('expand-player')
+
+    const playlistSearch = scenariosById['playlist-search']
+    expect(playlistSearch.screens).toEqual([PLAYLIST_ROUTE])
+    expect(playlistSearch.skipIf?.({ isNonTouch: false, isTv: false, isWeb: true })).toBe(true)
+    expect(playlistSearch.skipIf?.({ isNonTouch: true, isTv: true, isWeb: false })).toBe(false)
+    expect(playlistSearch.steps[0].targetId).toBe('playlist.search-field')
+    expect(playlistSearch.steps[0].route).toBe(PLAYLIST_ROUTE)
+
+    const searchHeart = scenariosById['search-heart']
+    expect(searchHeart.screens).toEqual(['/search'])
+    expect(searchHeart.skipIf?.({ isNonTouch: false, isTv: false, isWeb: true })).toBe(true)
+    expect(searchHeart.skipIf?.({ isNonTouch: true, isTv: false, isWeb: true })).toBe(false)
+    expect(searchHeart.steps[0].actionOnEnterId).toBe('type-search-query')
+    expect(searchHeart.steps[1].actionOnEnterId).toBe('submit-search-query')
+    expect(searchHeart.steps[2].targetId).toBe('search-results.first-sermon-favorite')
   })
 
   test('playlists scenario no longer claims the single-playlist screen', () => {

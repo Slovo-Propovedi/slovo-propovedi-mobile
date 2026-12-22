@@ -5,7 +5,8 @@ import { type ViewInstance } from 'react-native'
 import { onboardingActiveStepIndexAtom } from '../model/derived'
 import { onboardingScrollEpochAtom, registerOnboardingTargetRect } from '../model/targets'
 import { onboardingTourAtom } from '../model/tour'
-import { scenariosById } from './scenarios'
+import { resolveScenarioForPlatform } from './resolveScenarioPlatform'
+import { scenariosById } from './scenarioRegistry'
 
 const MEASURE_DELAY_MS = 100
 // The active target is re-measured a bounded number of times after activation:
@@ -37,7 +38,7 @@ export const useTargetMeasure = ({ getNode, id }: TargetMeasureInput) => {
 
   const activeTargetId =
     tour !== null && activeStepIndex !== null
-      ? scenariosById[tour.scenarioId].steps[activeStepIndex]?.targetId
+      ? resolveScenarioForPlatform(scenariosById[tour.scenarioId]).steps[activeStepIndex]?.targetId
       : undefined
   const isActive = activeTargetId === id
   const isTourActive = tour !== null

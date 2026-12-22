@@ -9,6 +9,7 @@ import { formatScripture } from '../lib/formatScripture'
 
 export const SermonSearchRow = memo(
   ({
+    favoriteButtonWrapper,
     inHistory = false,
     listFocus,
     menuButtonWrapper,
@@ -19,6 +20,7 @@ export const SermonSearchRow = memo(
     rowGutter,
     sermon,
   }: {
+    favoriteButtonWrapper?: (button: ReactElement) => ReactElement
     inHistory?: boolean
     listFocus?: ListFocusGate
     menuButtonWrapper?: (button: ReactElement) => ReactElement
@@ -59,6 +61,7 @@ export const SermonSearchRow = memo(
         audioUrl={audio?.audioUrl}
         renderMenuButton={menuButtonWrapper}
         menuKeyPriority={MENU_KEY_PRIORITY.pageRow}
+        renderFavoriteButton={favoriteButtonWrapper}
       />
     )
   },

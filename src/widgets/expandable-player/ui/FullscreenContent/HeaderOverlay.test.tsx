@@ -1,5 +1,6 @@
 import { createCtx } from '@reatom/framework'
 import { fireEvent, screen } from '@testing-library/react-native'
+import { type ReactNode } from 'react'
 import { Platform, StyleSheet } from 'react-native'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { toursDisabledAtom } from 'shared/model'
@@ -14,7 +15,7 @@ const COLLAPSE_LABEL = 'Свернуть плеер'
 const mockHelpLabel = 'Онбординг и помощь'
 
 jest.mock('features/onboarding', () => {
-  const { createElement } = jest.requireActual('react')
+  const { createElement, Fragment } = jest.requireActual('react')
   const { Pressable, Text } = jest.requireActual('react-native')
 
   return {
@@ -27,6 +28,13 @@ jest.mock('features/onboarding', () => {
         createElement(Text, null, 'help'),
       )
     },
+    OnboardingTarget: ({ children, id }: { children?: ReactNode; id?: string }) =>
+      createElement(
+        Fragment,
+        null,
+        id === undefined ? null : createElement(Text, null, `ONBOARDING_TARGET:${id}`),
+        children,
+      ),
   }
 })
 jest.mock('./StopAllCachingButton', () => ({ StopAllCachingButton: () => null }))
@@ -179,6 +187,7 @@ describe('<HeaderOverlay> collapse chevron', () => {
     await renderOverlay()
 
     expect(screen.getByLabelText(COLLAPSE_LABEL)).toBeTruthy()
+    expect(screen.getByText('ONBOARDING_TARGET:player-fullscreen.collapse')).toBeTruthy()
   })
 
   test('hides the chevron-down on touch platforms', async () => {

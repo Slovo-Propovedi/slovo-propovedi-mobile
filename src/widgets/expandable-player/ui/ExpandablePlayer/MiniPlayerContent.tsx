@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons'
+import { OnboardingTarget } from 'features/onboarding'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { isNonTouchPlatform } from 'shared/lib/tv'
@@ -70,15 +71,17 @@ export const MiniPlayerContent = ({
             currentTheme={currentTheme}
           />
           {isNonTouchPlatform() && onExpand !== undefined && (
-            <IconButton
-              ref={expandRef}
-              {...expandFocusProps}
-              onPress={onExpand}
-              hitSlop={MINI_PLAY_HIT_SLOP}
-              style={miniStyles.miniExpandButton}
-              accessibilityLabel='Развернуть плеер'
-              Icon={<Ionicons size={20} name='chevron-up' style={{ color: currentTheme.text }} />}
-            />
+            <OnboardingTarget id='player.mini-expand'>
+              <IconButton
+                ref={expandRef}
+                {...expandFocusProps}
+                onPress={onExpand}
+                hitSlop={MINI_PLAY_HIT_SLOP}
+                style={miniStyles.miniExpandButton}
+                accessibilityLabel='Развернуть плеер'
+                Icon={<Ionicons size={20} name='chevron-up' style={{ color: currentTheme.text }} />}
+              />
+            </OnboardingTarget>
           )}
         </>
       )}

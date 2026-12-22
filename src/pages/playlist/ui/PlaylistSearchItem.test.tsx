@@ -15,6 +15,7 @@ jest.mock('expo-audio', () => ({
 
 jest.mock('expo-router', () => ({
   useIsFocused: () => true,
+  useNavigation: () => ({ addListener: jest.fn() }),
 }))
 
 const OPEN_SEARCH_LABEL = 'Открыть поиск'

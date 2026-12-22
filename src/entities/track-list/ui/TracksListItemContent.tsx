@@ -30,6 +30,7 @@ export const TracksListItemContent = forwardRef<ViewInstance, TracksListItemCont
       nativeMenu,
       progress,
       progressValue,
+      renderFavoriteButton,
       renderMenuButton,
       subtitle,
       textColor,
@@ -96,7 +97,11 @@ export const TracksListItemContent = forwardRef<ViewInstance, TracksListItemCont
             <Text style={[tracksListStyles.subtitle, variantStyles?.subtitle]}>{subtitle}</Text>
           ) : null}
         </View>
-        {favoriteButton}
+        {favoriteButton === undefined
+          ? null
+          : renderFavoriteButton === undefined
+            ? favoriteButton
+            : renderFavoriteButton(favoriteButton)}
         {renderMenuButton === undefined ? menuButton : renderMenuButton(menuButton)}
         {progress != null && progress > 0 && (
           <ProgressBar progress={progress} color={isPlaylist ? textColor : undefined} />

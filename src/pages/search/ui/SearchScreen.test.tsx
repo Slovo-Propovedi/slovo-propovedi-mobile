@@ -64,9 +64,18 @@ jest.mock('shared/model/info-dialog', () => ({
   showInfo: jest.fn(),
 }))
 
-jest.mock('features/onboarding', () => ({
-  OnboardingTarget: ({ children }: { children: ReactElement }) => children,
-}))
+jest.mock('features/onboarding', () => {
+  const { Text } = jest.requireActual('react-native')
+
+  return {
+    OnboardingTarget: ({ children, id }: { children: ReactElement; id?: string }) => (
+      <>
+        {id === undefined ? null : <Text>{`ONBOARDING_TARGET:${id}`}</Text>}
+        {children}
+      </>
+    ),
+  }
+})
 
 jest.mock('entities/player', () => ({
   usePlayNewSermon: jest.fn(),
@@ -100,10 +109,20 @@ jest.mock('entities/offline-cache', () => ({
 jest.mock('entities/track-list', () => {
   const { Text, View } = jest.requireActual('react-native')
 
-  const TracksListItem = (props: { onPress: () => void; rowGutter?: number; title: string }) => {
+  const TracksListItem = (props: {
+    onPress: () => void
+    renderFavoriteButton?: (button: ReactElement) => ReactElement
+    rowGutter?: number
+    title: string
+  }) => {
     mockTrackRowGutter = props.rowGutter
 
-    return <Text onPress={props.onPress}>{props.title}</Text>
+    return (
+      <View>
+        <Text onPress={props.onPress}>{props.title}</Text>
+        {props.renderFavoriteButton?.(<Text>heart</Text>)}
+      </View>
+    )
   }
   TracksListItem.Skeleton = () => <View testID='tracks-list-item-skeleton' />
   const TracksListSkeleton = () => <View testID='tracks-list-skeleton' />
@@ -325,6 +344,17 @@ describe('<SearchScreen>', () => {
 
     expect(fieldIndex).toBeGreaterThanOrEqual(0)
     expect(fieldIndex).toBeLessThan(getResultsTabsIndex())
+  })
+
+  test('wraps the first sermon result heart in its non-touch onboarding target', async () => {
+    await renderScreen({
+      focused: true,
+      paged: createPaged({ sermons: createGroup([SERMON]) }),
+      query: 'вера',
+      submitted: true,
+    })
+
+    expect(screen.getByText('ONBOARDING_TARGET:search-results.first-sermon-favorite')).toBeTruthy()
   })
 
   test('routes typing in the page field through the search query atom', async () => {

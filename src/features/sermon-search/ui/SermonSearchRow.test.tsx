@@ -25,6 +25,7 @@ let mockRowGutter: number | undefined
 let mockListFocus: unknown
 let mockMenuKeyPriority: number | undefined
 let mockLeadingMenuActions: unknown
+let mockRenderFavoriteButton: unknown
 
 jest.mock('entities/track-list', () => {
   const { Text, View } = jest.requireActual('react-native')
@@ -35,6 +36,7 @@ jest.mock('entities/track-list', () => {
       menuActions?: Array<{ text: string }>
       menuKeyPriority?: number
       progress?: number
+      renderFavoriteButton?: unknown
       rowGutter?: number
       sermon?: { id: string }
       subtitle?: string
@@ -45,6 +47,7 @@ jest.mock('entities/track-list', () => {
       mockListFocus = props.listFocus
       mockMenuKeyPriority = props.menuKeyPriority
       mockLeadingMenuActions = props.leadingMenuActions
+      mockRenderFavoriteButton = props.renderFavoriteButton
 
       return (
         <View testID='tracks-list-item'>
@@ -97,6 +100,15 @@ describe('<SermonSearchRow>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockMenuKeyPriority = undefined
+    mockRenderFavoriteButton = undefined
+  })
+
+  test('forwards the favorite wrapper to TracksListItem', async () => {
+    const favoriteButtonWrapper = jest.fn()
+
+    await renderItem({ favoriteButtonWrapper })
+
+    expect(mockRenderFavoriteButton).toBe(favoriteButtonWrapper)
   })
 
   test('lowers the search result row below the expanded player fallback in the MENU hierarchy', async () => {

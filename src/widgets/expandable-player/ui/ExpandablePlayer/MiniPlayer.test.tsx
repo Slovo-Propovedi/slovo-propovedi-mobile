@@ -1,6 +1,6 @@
 import { createCtx } from '@reatom/framework'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
-import { type ComponentProps, type ComponentRef, createRef } from 'react'
+import { type ComponentProps, type ComponentRef, createRef, type ReactNode } from 'react'
 import { Platform, StyleSheet, type TextStyle, type View } from 'react-native'
 import { type GestureType } from 'react-native-gesture-handler'
 import { onboardingTargetRectsAtom, onboardingTourAtom } from 'features/onboarding'
@@ -25,6 +25,24 @@ jest.mock('expo-router', () => ({
   useNavigation: () => ({ addListener: jest.fn() }),
   usePathname: () => '/listen',
 }))
+
+jest.mock('features/onboarding', () => {
+  const actual = jest.requireActual('features/onboarding')
+  const { Text } = jest.requireActual('react-native')
+
+  return {
+    ...actual,
+    OnboardingTarget: ({ children, id }: { children?: ReactNode; id?: string }) =>
+      id === 'player.mini-expand' ? (
+        <>
+          <Text>{`ONBOARDING_TARGET:${id}`}</Text>
+          {children}
+        </>
+      ) : (
+        <actual.OnboardingTarget id={id}>{children}</actual.OnboardingTarget>
+      ),
+  }
+})
 
 const mockIsWideLayout = { value: false }
 
@@ -539,11 +557,12 @@ describe('<MiniPlayer>', () => {
   test('shows the expand chevron in the compact pill on desktop web', async () => {
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
     try {
-      const { getByLabelText } = await renderMiniPlayer()
+      const { getByLabelText, getByText } = await renderMiniPlayer()
 
       fireEvent.press(getByLabelText('Развернуть плеер'))
 
       expect(mockOnPress).toHaveBeenCalledTimes(1)
+      expect(getByText('ONBOARDING_TARGET:player.mini-expand')).toBeTruthy()
     } finally {
       restorePlatform.restore()
     }

@@ -1,5 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react-native'
-import { Text as MockText } from 'react-native'
+import { type ReactElement } from 'react'
+import { Text as MockText, View as MockView } from 'react-native'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { IconButton } from 'shared/ui/icon-button'
 import { TracksListItemContent } from './TracksListItemContent'
@@ -318,6 +319,23 @@ describe('<TracksListItemContent>', () => {
     await renderWithProviders(<TracksListItemContent {...baseProps} />)
 
     expect(screen.queryByLabelText(FAVORITE_LABEL)).toBeNull()
+  })
+
+  test('wraps the favorites trigger through renderFavoriteButton when provided', async () => {
+    const renderFavoriteButton = jest.fn((button: ReactElement) => (
+      <MockView testID='favorite-wrapper'>{button}</MockView>
+    ))
+    await renderWithProviders(
+      <TracksListItemContent
+        {...baseProps}
+        favoriteButton={renderFavoriteTrigger()}
+        renderFavoriteButton={renderFavoriteButton}
+      />,
+    )
+
+    expect(renderFavoriteButton).toHaveBeenCalledTimes(1)
+    expect(screen.getByTestId('favorite-wrapper')).toBeTruthy()
+    expect(screen.getByLabelText(FAVORITE_LABEL)).toBeTruthy()
   })
 
   test('pressing the favorites trigger calls its handler', async () => {

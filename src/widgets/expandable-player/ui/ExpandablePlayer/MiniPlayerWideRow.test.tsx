@@ -56,6 +56,27 @@ const NARROW_CHROME_WINDOW = 557
 
 let mockWindowWidth = WIDEST
 
+jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
+  useNavigation: () => ({ addListener: jest.fn() }),
+  usePathname: () => '/listen',
+}))
+
+jest.mock('features/onboarding', () => {
+  const actual = jest.requireActual('features/onboarding')
+  const { Text } = jest.requireActual('react-native')
+
+  return {
+    ...actual,
+    OnboardingTarget: ({ children, id }: { children?: ReactNode; id?: string }) => (
+      <>
+        {id === undefined ? null : <Text>{`ONBOARDING_TARGET:${id}`}</Text>}
+        {children}
+      </>
+    ),
+  }
+})
+
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
   default: () => ({ fontScale: 1, height: 800, width: mockWindowWidth }),
@@ -619,6 +640,7 @@ describe('<MiniPlayerWideRow>', () => {
 
       expect(getByLabelText(EXPAND_PLAYER_LABEL)).toBeTruthy()
       expect(getByText(EXPAND_ICON)).toBeTruthy()
+      expect(getByText('ONBOARDING_TARGET:player.mini-expand')).toBeTruthy()
       expectAscending([
         findIndexByLabel(OPEN_PLAYLIST_LABEL),
         findIndexByLabel(EXPAND_PLAYER_LABEL),

@@ -6,7 +6,11 @@ import { type SearchGroup } from '../lib/searchGroup'
 import { RecentSearchesSection } from './RecentSearchesSection'
 import { SearchResultsList } from './SearchResultsList'
 import { type SearchScope } from './searchScopeLabels'
-import { wrapFirstSearchRow, wrapSearchRowMenuButton } from './searchTargets'
+import {
+  wrapFirstSearchRow,
+  wrapSearchRowFavoriteButton,
+  wrapSearchRowMenuButton,
+} from './searchTargets'
 
 const READ_PLACEHOLDER = 'Раздел «Читать» скоро появится'
 
@@ -75,6 +79,7 @@ export const SearchPageContent = ({
       wrapFirstRow={wrapFirstSearchRow}
       onPreacherPress={onPreacherPress}
       wrapMenuButton={wrapSearchRowMenuButton}
+      wrapFavoriteButton={wrapSearchRowFavoriteButton}
       onRemoveFromSearchHistory={onRemoveFromSearchHistory}
     />
   )

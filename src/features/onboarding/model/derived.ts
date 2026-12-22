@@ -1,6 +1,5 @@
 import { atom } from '@reatom/framework'
-import { scenariosById } from '../lib/scenarios'
-import { buildTourDeck } from '../lib/tourDeck'
+import { resolveTourDeck } from '../lib/resolveDeck'
 import {
   onboardingEntryStepIndexAtom,
   onboardingExitStepIndexAtom,
@@ -12,7 +11,7 @@ import {
 // position and the skipped entries persist.
 export const onboardingTourDeckAtom = atom(ctx => {
   const tour = ctx.spy(onboardingTourAtom)
-  return tour === null ? [] : buildTourDeck(scenariosById[tour.scenarioId].steps)
+  return tour === null ? [] : resolveTourDeck(tour.scenarioId)
 }, 'onboardingTourDeckAtom')
 
 // The step currently on screen: the card, or — during an entry/exit transition — the
