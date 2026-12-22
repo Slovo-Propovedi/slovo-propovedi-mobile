@@ -22,6 +22,9 @@ export const styles = StyleSheet.create({
     fontSize: FONT_SIZES.sm,
     marginTop: INDENTS.low,
   },
+  field: {
+    marginTop: INDENTS.low,
+  },
   hintText: {
     fontSize: FONT_SIZES.sm,
     marginTop: INDENTS.low,
@@ -30,7 +33,6 @@ export const styles = StyleSheet.create({
     borderRadius: 8,
     borderWidth: 1,
     fontSize: FONT_SIZES.base,
-    marginTop: INDENTS.low,
     paddingHorizontal: INDENTS.medium,
     paddingVertical: INDENTS.middle,
   },

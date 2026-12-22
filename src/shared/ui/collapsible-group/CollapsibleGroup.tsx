@@ -1,6 +1,8 @@
 import { Ionicons } from '@expo/vector-icons'
-import { type ReactNode } from 'react'
-import { Text, View } from 'react-native'
+import { type ReactNode, useState } from 'react'
+import { Platform, Text, View } from 'react-native'
+import { FocusRing } from '../focus-ring/FocusRing'
+import { getFocusRingRadius } from '../focus-ring/focusRing.lib'
 import { useTheme } from '../theme/ThemeContext/useTheme'
 import { TouchableItem } from '../touchable-item'
 import { styles } from './CollapsibleGroup.styles'
@@ -8,8 +10,10 @@ import { styles } from './CollapsibleGroup.styles'
 // Сворачиваемая группа настроек: заголовок (+ опц. иконка/подзаголовок), при
 // нажатии раскрывает/скрывает children. Тело рендерится только в раскрытом
 // состоянии (условный рендер) — свёрнутые элементы недостижимы и для a11y.
-// Свёрнутая группа — один пункт-стоп на всю высоту/ширину (кольцо обводит весь
-// пункт); раскрытая — заголовок-переключатель и отдельные внутренние контролы.
+// Свёрнутая группа — один пункт-стоп на всю высоту/ширину; раскрытая — заголовок-
+// переключатель и отдельные внутренние контролы. Кольцо рисует контейнер группы
+// (заголовок своё кольцо отключает), поэтому фокус на заголовке обводит всю
+// группу в обоих состояниях, а не только строку заголовка.
 export const CollapsibleGroup = ({
   children,
   expanded,
@@ -26,6 +30,7 @@ export const CollapsibleGroup = ({
   title: string
 }) => {
   const { currentTheme } = useTheme()
+  const [isHeaderFocused, setIsHeaderFocused] = useState(false)
 
   return (
     <View
@@ -36,8 +41,11 @@ export const CollapsibleGroup = ({
       ]}
     >
       <TouchableItem
+        focusRingDisabled
         onPress={onToggle}
         accessibilityState={{ expanded }}
+        onBlur={() => setIsHeaderFocused(false)}
+        onFocus={() => setIsHeaderFocused(true)}
         style={[styles.header, !expanded && styles.collapsedHeader]}
       >
         {icon ? (
@@ -59,6 +67,9 @@ export const CollapsibleGroup = ({
         />
       </TouchableItem>
       {expanded ? <View>{children}</View> : null}
+      {Platform.OS !== 'ios' && isHeaderFocused ? (
+        <FocusRing radius={getFocusRingRadius(styles.container)} />
+      ) : null}
     </View>
   )
 }

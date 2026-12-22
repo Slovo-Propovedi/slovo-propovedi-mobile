@@ -1,10 +1,11 @@
 import { useAction, useAtom } from '@reatom/npm-react'
 import { useEffect, useRef, useState } from 'react'
-import { Text, TextInput, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { DEFAULT_API_URL } from 'shared/config'
 import { serverUrlAtom, setServerUrlAction } from 'shared/model'
 import { useTheme } from 'shared/ui/theme'
 import { TouchableItem } from 'shared/ui/touchable-item'
+import { ServerUrlInput } from './ServerUrlInput'
 import { styles } from './ServerUrlSettings.styles'
 
 const INVALID_PROTOCOL_MESSAGE = 'Адрес сервера должен начинаться с https://'
@@ -67,22 +68,7 @@ export const ServerUrlForm = () => {
 
   return (
     <>
-      <TextInput
-        value={inputValue}
-        keyboardType='url'
-        autoCorrect={false}
-        autoCapitalize='none'
-        onChangeText={handleChangeText}
-        placeholder='https://api.example.com'
-        placeholderTextColor={currentTheme.textMuted}
-        style={[
-          styles.input,
-          {
-            borderColor: currentTheme.textMuted,
-            color: currentTheme.text,
-          },
-        ]}
-      />
+      <ServerUrlInput value={inputValue} onChangeText={handleChangeText} />
       {validationError ? (
         <Text style={styles.errorText} accessibilityRole='alert'>
           {validationError}

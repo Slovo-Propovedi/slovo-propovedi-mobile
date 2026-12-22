@@ -1,7 +1,10 @@
 import { createCtx } from '@reatom/framework'
-import { userEvent, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, userEvent, waitFor, within } from '@testing-library/react-native'
+import { Platform, StyleSheet } from 'react-native'
+import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
 import { renderWithProviders } from 'shared/mocks'
 import { serverUrlAtom } from 'shared/model'
+import { FOCUS_RING_TEST_ID } from 'shared/ui'
 import { ServerUrlSettings } from './ServerUrlSettings'
 
 const TEST_URL = 'https://test.example.com'
@@ -18,9 +21,10 @@ jest.mock('shared/api/axiosInstance', () => ({
   axiosInstance: { defaults: { baseURL: TEST_URL } },
 }))
 
-const renderWithCtx = async () => {
+const renderWithCtx = async ({ keyboardFocus = false }: { keyboardFocus?: boolean } = {}) => {
   const ctx = createCtx()
   serverUrlAtom(ctx, TEST_URL)
+  isKeyboardFocusAtom(ctx, keyboardFocus)
   return renderWithProviders(<ServerUrlSettings />, { ctx })
 }
 
@@ -110,6 +114,44 @@ describe('<ServerUrlSettings>', () => {
     await user.press(save)
 
     expect(getByText(VALIDATION_ERROR)).toBeTruthy()
+  })
+
+  test('suppresses the browser outline on the URL input while keeping the field focus ring', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      const user = userEvent.setup()
+      const { getByPlaceholderText, getByRole, getByTestId, queryByTestId } = await renderWithCtx({
+        keyboardFocus: true,
+      })
+      const row = getByRole('button', { name: ROW_BUTTON_NAME })
+
+      await user.press(row)
+      await act(async () => {
+        fireEvent(row, 'blur')
+      })
+      const input = getByPlaceholderText(INPUT_PLACEHOLDER)
+
+      expect(StyleSheet.flatten(input.props.style)).toMatchObject({ outlineStyle: 'none' })
+      expect(queryByTestId(FOCUS_RING_TEST_ID)).toBeNull()
+
+      await act(async () => {
+        fireEvent(input, 'focus')
+      })
+
+      const ring = getByTestId(FOCUS_RING_TEST_ID)
+      const fieldHost = ring.parent
+      if (fieldHost === null) throw new Error('focus ring has no host container')
+
+      expect(within(fieldHost).getByPlaceholderText(INPUT_PLACEHOLDER)).toBeTruthy()
+
+      await act(async () => {
+        fireEvent(input, 'blur')
+      })
+
+      expect(queryByTestId(FOCUS_RING_TEST_ID)).toBeNull()
+    } finally {
+      restorePlatform.restore()
+    }
   })
 
   test('re-seeds the form from the saved URL after collapse and reopen', async () => {
