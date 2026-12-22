@@ -1,4 +1,5 @@
 export { CheckboxField } from './CheckboxField'
+export { CheckboxIndicator } from './CheckboxIndicator'
 export { EditableUrlField } from './EditableUrlField'
 export { FormField } from './FormField'
 export { useFormFieldScroll } from './formFieldScrollContext'

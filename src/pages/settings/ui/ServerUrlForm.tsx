@@ -39,6 +39,9 @@ export const ServerUrlForm = () => {
 
   const handleSave = () => {
     const trimmed = inputValue.trim()
+    // The button is disabled without edits; this guard also blocks any
+    // programmatic/keyboard activation that slips past the disabled state.
+    if (trimmed === currentUrl) return
     if (!isValidUrl(trimmed)) {
       setValidationError(INVALID_PROTOCOL_MESSAGE)
       return
@@ -88,13 +91,14 @@ export const ServerUrlForm = () => {
       <Text style={[styles.hintText, { color: currentTheme.textMuted }]}>{SESSION_RESET_HINT}</Text>
       <View style={styles.buttons}>
         <TouchableItem
+          disabled={!isDirty}
           onPress={handleSave}
           focusRingVariant='contrast'
           style={[
             styles.button,
             {
               backgroundColor: currentTheme.primary,
-              opacity: isDirty && isValidUrl(inputValue.trim()) ? 1 : 0.5,
+              opacity: isDirty ? 1 : 0.5,
             },
           ]}
         >

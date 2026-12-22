@@ -91,6 +91,12 @@ describe('<PressableButton>', () => {
     expect(mockedImpactAsync).not.toHaveBeenCalled()
   })
 
+  test('disabled button is not focusable', async () => {
+    await render(<PressableButton disabled accessibilityLabel={BUTTON_LABEL} />)
+
+    expect(screen.getByRole('button', { name: BUTTON_LABEL })).toHaveProp('focusable', false)
+  })
+
   test('completed press triggers tap haptics', async () => {
     await render(<PressableButton onPress={jest.fn()} accessibilityLabel={BUTTON_LABEL} />)
 

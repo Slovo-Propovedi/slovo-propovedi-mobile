@@ -1,6 +1,6 @@
 import { createCtx } from '@reatom/framework'
-import { fireEvent } from '@testing-library/react-native'
-import { Text } from 'react-native'
+import { fireEvent, within } from '@testing-library/react-native'
+import { StyleSheet, Text } from 'react-native'
 import { renderWithProviders } from '../../mocks/renderWithProviders'
 import { CollapsibleGroup } from './CollapsibleGroup'
 
@@ -46,5 +46,22 @@ describe('<CollapsibleGroup>', () => {
     await fireEvent.press(getByRole('button', { name: TITLE_NAME }))
 
     expect(onToggle).toHaveBeenCalledTimes(1)
+  })
+
+  test('renders the whole collapsed item as the single pressable stop', async () => {
+    const { getByRole } = await renderGroup(() => {})
+    const style = StyleSheet.flatten(getByRole('button', { name: TITLE_NAME }).props.style)
+
+    expect(style?.paddingHorizontal).toBeGreaterThan(0)
+    expect(style?.paddingVertical).toBeGreaterThan(0)
+  })
+
+  test('expanded group keeps inner controls outside the header pressable stop', async () => {
+    const { getByRole, getByText } = await renderGroup(() => {}, true)
+    const header = getByRole('button', { name: TITLE_NAME })
+
+    expect(getByText(CHILD)).toBeTruthy()
+    expect(within(header).queryByText(CHILD)).toBeNull()
+    expect(StyleSheet.flatten(header.props.style)?.paddingHorizontal).toBeUndefined()
   })
 })

@@ -1,9 +1,9 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useAction, useAtom } from '@reatom/npm-react'
-import { Checkbox } from 'expo-checkbox'
 import { type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native'
 import { OnboardingTarget } from 'features/onboarding'
 import { hapticsEnabledAtom, setHapticsEnabled } from 'shared/model'
+import { CheckboxIndicator } from 'shared/ui/form'
 import { COLORS, FONT_SIZES, INDENTS, useTheme } from 'shared/ui/theme'
 import { TouchableItem } from 'shared/ui/touchable-item'
 
@@ -26,6 +26,7 @@ export const HapticsSettingsItem = ({
     <OnboardingTarget id={onboardingTargetId}>
       <TouchableItem
         onPress={handleToggle}
+        accessibilityState={{ checked: enabled }}
         style={[styles.container, { backgroundColor: currentTheme.surface }, style]}
       >
         <View style={styles.content}>
@@ -41,11 +42,9 @@ export const HapticsSettingsItem = ({
               Вибрация при перемотке и нажатиях
             </Text>
           </View>
-          <Checkbox
+          <CheckboxIndicator
             value={enabled}
             style={styles.checkbox}
-            aria-label='Виброотклик'
-            onValueChange={handleToggle}
             color={enabled ? currentTheme.primary : undefined}
           />
         </View>

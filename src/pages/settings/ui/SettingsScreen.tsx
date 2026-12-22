@@ -10,6 +10,7 @@ import {
 import { isWebVibrationSupported } from 'shared/lib/haptics'
 import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { INDENTS, isMaterialYouSupported, useTheme } from 'shared/ui/theme'
+import { useSettingsOpenFocus } from '../lib/useSettingsOpenFocus'
 import { DynamicColorsItem } from './DynamicColorsItem'
 import { HapticsSettingsItem } from './HapticsSettingsItem'
 import { ScreenSaverSettingsItem } from './ScreenSaverSettingsItem'
@@ -32,6 +33,7 @@ export const SettingsScreen = () => {
   const { currentTheme } = useTheme()
   const tourScrollableRef = useTourScrollable()
   const backupControlsRef = useRef<BackupSectionControls | null>(null)
+  const firstItemRef = useSettingsOpenFocus()
   const showHapticsItem = Platform.OS !== 'web' || isWebVibrationSupported()
   const isBackupTour = tour?.scenarioId === BACKUP_TOUR_SCENARIO_ID
 
@@ -57,6 +59,7 @@ export const SettingsScreen = () => {
       <View style={[styles.container, { backgroundColor: currentTheme.background }]}>
         <ScrollView ref={tourScrollableRef} contentContainerStyle={styles.content}>
           <SettingsItem
+            ref={firstItemRef}
             title='Тема оформления'
             icon='color-palette-outline'
             onboardingTargetId='settings.theme'

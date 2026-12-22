@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useAction, useAtom } from '@reatom/npm-react'
-import { Checkbox } from 'expo-checkbox'
 import { type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native'
+import { CheckboxIndicator } from 'shared/ui/form'
 import {
   COLORS,
   dynamicColorsEnabledAtom,
@@ -24,6 +24,7 @@ export const DynamicColorsItem = ({ style }: { style?: StyleProp<ViewStyle> }) =
   return (
     <TouchableItem
       onPress={handleToggle}
+      accessibilityState={{ checked: enabled }}
       style={[styles.container, { backgroundColor: currentTheme.surface }, style]}
     >
       <View style={styles.content}>
@@ -39,10 +40,9 @@ export const DynamicColorsItem = ({ style }: { style?: StyleProp<ViewStyle> }) =
             Цвета подстраиваются под обои (Material You)
           </Text>
         </View>
-        <Checkbox
+        <CheckboxIndicator
           value={enabled}
           style={styles.checkbox}
-          onValueChange={handleToggle}
           color={enabled ? currentTheme.primary : undefined}
         />
       </View>

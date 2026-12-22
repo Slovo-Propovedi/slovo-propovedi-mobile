@@ -45,6 +45,7 @@ export const TouchableButton = forwardRef<ViewInstance, TouchableButtonProps>(
       activeOpacity,
       children,
       disabled,
+      focusable,
       focusRingDisabled,
       focusRingVariant,
       hapticDisabled,
@@ -77,6 +78,7 @@ export const TouchableButton = forwardRef<ViewInstance, TouchableButtonProps>(
     })
 
     const resolvedStyle = Platform.OS === 'web' ? [style, webNoFocusOutlineStyle] : style
+    const resolvedFocusable = disabled ? false : focusable
 
     const content = (
       <>
@@ -100,6 +102,7 @@ export const TouchableButton = forwardRef<ViewInstance, TouchableButtonProps>(
           isTV={isTV}
           disabled={disabled}
           style={resolvedStyle}
+          focusable={resolvedFocusable}
           pressOpacity={resolvedActiveOpacity}
           accessibilityRole={accessibilityRole ?? 'button'}
         >
@@ -114,6 +117,7 @@ export const TouchableButton = forwardRef<ViewInstance, TouchableButtonProps>(
         ref={ref}
         disabled={disabled}
         style={resolvedStyle}
+        focusable={resolvedFocusable}
         activeOpacity={resolvedActiveOpacity}
         accessibilityRole={accessibilityRole ?? 'button'}
       >

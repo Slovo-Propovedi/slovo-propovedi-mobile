@@ -1,9 +1,9 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useAction, useAtom } from '@reatom/npm-react'
-import { Checkbox } from 'expo-checkbox'
 import { type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native'
 import { OnboardingTarget } from 'features/onboarding'
 import { setToursDisabled, toursDisabledAtom } from 'shared/model'
+import { CheckboxIndicator } from 'shared/ui/form'
 import { COLORS, FONT_SIZES, INDENTS, useTheme } from 'shared/ui/theme'
 import { TouchableItem } from 'shared/ui/touchable-item'
 
@@ -26,6 +26,7 @@ export const ToursSettingsItem = ({
     <OnboardingTarget id={onboardingTargetId}>
       <TouchableItem
         onPress={handleToggle}
+        accessibilityState={{ checked: !disabled }}
         style={[styles.container, { backgroundColor: currentTheme.surface }, style]}
       >
         <View style={styles.content}>
@@ -41,11 +42,9 @@ export const ToursSettingsItem = ({
               Кнопка «?» на экранах и автопоказ обзоров
             </Text>
           </View>
-          <Checkbox
+          <CheckboxIndicator
             value={!disabled}
             style={styles.checkbox}
-            onValueChange={handleToggle}
-            aria-label='Обзоры и подсказки'
             color={!disabled ? currentTheme.primary : undefined}
           />
         </View>

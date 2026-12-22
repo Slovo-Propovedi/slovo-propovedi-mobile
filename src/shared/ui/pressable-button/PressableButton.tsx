@@ -60,6 +60,7 @@ export const PressableButton = forwardRef<ViewInstance, PressableButtonProps>(
         // On Android TV the focused native view already plays the system click
         // sound on the OK key-up; Pressability's JS touch sound would double it.
         android_disableSound={isTVPlatform()}
+        focusable={disabled ? false : props.focusable}
         accessibilityRole={accessibilityRole ?? 'button'}
         onPressOut={event => {
           pressHaptic.onPressOut()

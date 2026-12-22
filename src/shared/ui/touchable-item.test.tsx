@@ -52,4 +52,14 @@ describe('<TouchableItem>', () => {
 
     expect(onPressMock).not.toHaveBeenCalled()
   })
+
+  test('is not focusable when disabled', async () => {
+    await render(
+      <TouchableItem disabled onPress={jest.fn()}>
+        <Text>{childTextStub}</Text>
+      </TouchableItem>,
+    )
+
+    expect(screen.getByRole('button')).toHaveProp('focusable', false)
+  })
 })

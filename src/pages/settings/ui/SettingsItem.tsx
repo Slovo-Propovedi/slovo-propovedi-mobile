@@ -1,31 +1,35 @@
 import { Ionicons } from '@expo/vector-icons'
-import { type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native'
+import { forwardRef } from 'react'
+import {
+  type StyleProp,
+  StyleSheet,
+  Text,
+  View,
+  type ViewInstance,
+  type ViewStyle,
+} from 'react-native'
 import { OnboardingTarget } from 'features/onboarding'
 import { COLORS, FONT_SIZES, INDENTS, useTheme } from 'shared/ui/theme'
 import { TouchableItem } from 'shared/ui/touchable-item'
 
-export const SettingsItem = ({
-  description,
-  disabled,
-  icon,
-  onboardingTargetId,
-  onPress,
-  style,
-  title,
-}: {
-  description?: string
-  disabled?: boolean
-  icon?: keyof typeof Ionicons.glyphMap
-  onboardingTargetId?: string
-  onPress: () => void
-  style?: StyleProp<ViewStyle>
-  title: string
-}) => {
+export const SettingsItem = forwardRef<
+  ViewInstance,
+  {
+    description?: string
+    disabled?: boolean
+    icon?: keyof typeof Ionicons.glyphMap
+    onboardingTargetId?: string
+    onPress: () => void
+    style?: StyleProp<ViewStyle>
+    title: string
+  }
+>(({ description, disabled, icon, onboardingTargetId, onPress, style, title }, ref) => {
   const { currentTheme } = useTheme()
 
   return (
     <OnboardingTarget id={onboardingTargetId}>
       <TouchableItem
+        ref={ref}
         onPress={onPress}
         disabled={disabled}
         style={[styles.container, { backgroundColor: currentTheme.surface }, style]}
@@ -58,7 +62,9 @@ export const SettingsItem = ({
       </TouchableItem>
     </OnboardingTarget>
   )
-}
+})
+
+SettingsItem.displayName = 'SettingsItem'
 
 const styles = StyleSheet.create({
   container: {

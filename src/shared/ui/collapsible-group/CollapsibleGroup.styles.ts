@@ -6,9 +6,15 @@ export const styles = StyleSheet.create({
   chevron: {
     marginLeft: INDENTS.low,
   },
+  collapsedHeader: {
+    paddingHorizontal: INDENTS.high,
+    paddingVertical: INDENTS.high,
+  },
   container: {
     borderBottomColor: COLORS.disabled,
     borderBottomWidth: 1,
+  },
+  expandedContainer: {
     paddingHorizontal: INDENTS.high,
     paddingVertical: INDENTS.high,
   },

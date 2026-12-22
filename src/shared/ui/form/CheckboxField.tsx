@@ -1,9 +1,9 @@
-import { Checkbox } from 'expo-checkbox'
 import { Text, View } from 'react-native'
 import { type ListFocusGate } from '../../lib/list-navigation'
 import { useTheme } from '../theme/ThemeContext/useTheme'
 import { withAlpha } from '../theme/withAlpha'
 import { TouchableItem } from '../touchable-item'
+import { CheckboxIndicator } from './CheckboxIndicator'
 import { formStyles } from './formStyles'
 
 const FOCUSED_ROW_ALPHA = 0.12
@@ -52,10 +52,8 @@ export const CheckboxField = ({
           },
         ]}
       >
-        <Checkbox
+        <CheckboxIndicator
           value={value}
-          focusable={false}
-          pointerEvents='none'
           style={formStyles.checkbox}
           color={value ? currentTheme.primary : currentTheme.textMuted}
         />

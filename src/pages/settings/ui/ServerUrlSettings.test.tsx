@@ -1,13 +1,17 @@
 import { createCtx } from '@reatom/framework'
-import { userEvent } from '@testing-library/react-native'
+import { userEvent, waitFor } from '@testing-library/react-native'
 import { renderWithProviders } from 'shared/mocks'
 import { serverUrlAtom } from 'shared/model'
 import { ServerUrlSettings } from './ServerUrlSettings'
 
 const TEST_URL = 'https://test.example.com'
 const DRAFT_URL = 'https://draft.example.com'
+const INVALID_URL = 'http://insecure.example.com'
 const ROW_BUTTON_NAME = /URL сервера API/
 const SAVE_BUTTON_NAME = /Сохран/
+const SAVED_LABEL = 'Сохранено!'
+const SAVE_LABEL = 'Сохранить'
+const VALIDATION_ERROR = 'Адрес сервера должен начинаться с https://'
 const INPUT_PLACEHOLDER = 'https://api.example.com'
 
 jest.mock('shared/api/axiosInstance', () => ({
@@ -61,6 +65,51 @@ describe('<ServerUrlSettings>', () => {
     await user.press(getByRole('button', { name: SAVE_BUTTON_NAME }))
 
     expect(getByRole('button', { name: SAVE_BUTTON_NAME })).toBeTruthy()
+  })
+
+  test('keeps save disabled and inactive while the URL is unchanged', async () => {
+    const user = userEvent.setup()
+    const { getByRole, queryByText } = await renderWithCtx()
+
+    await user.press(getByRole('button', { name: ROW_BUTTON_NAME }))
+    const save = getByRole('button', { name: SAVE_BUTTON_NAME })
+
+    expect(save).toBeDisabled()
+    await user.press(save)
+    expect(queryByText(SAVED_LABEL)).toBeNull()
+    expect(getByRole('button', { name: SAVE_BUTTON_NAME })).toBeDisabled()
+  })
+
+  test('enables save after a valid edit and saves the new URL', async () => {
+    const user = userEvent.setup()
+    const { getByPlaceholderText, getByRole, getByText } = await renderWithCtx()
+
+    await user.press(getByRole('button', { name: ROW_BUTTON_NAME }))
+    const input = getByPlaceholderText(INPUT_PLACEHOLDER)
+    await user.clear(input)
+    await user.type(input, DRAFT_URL)
+
+    const save = getByRole('button', { name: SAVE_LABEL })
+    expect(save).toBeEnabled()
+    await user.press(save)
+
+    await waitFor(() => expect(getByText(SAVED_LABEL)).toBeTruthy())
+  })
+
+  test('keeps save enabled for an invalid edit and shows the error on press', async () => {
+    const user = userEvent.setup()
+    const { getByPlaceholderText, getByRole, getByText } = await renderWithCtx()
+
+    await user.press(getByRole('button', { name: ROW_BUTTON_NAME }))
+    const input = getByPlaceholderText(INPUT_PLACEHOLDER)
+    await user.clear(input)
+    await user.type(input, INVALID_URL)
+
+    const save = getByRole('button', { name: SAVE_LABEL })
+    expect(save).toBeEnabled()
+    await user.press(save)
+
+    expect(getByText(VALIDATION_ERROR)).toBeTruthy()
   })
 
   test('re-seeds the form from the saved URL after collapse and reopen', async () => {
