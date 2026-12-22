@@ -27,10 +27,19 @@ const focusLastStop = (plan: CyclePlan): boolean => {
 }
 
 /**
- * Moves focus to the stop after `fromIndex`, wrapping to the page top at the
- * end. Forward entry into the pill focuses the island (the next Tab enters its
- * remembered member); wrapping into a content region uses the region-entry
- * contract.
+ * Enters the cycle from outside its stops at its visual edge (forward: first
+ * stop via region entry; backward: last stop).
+ * @param plan - Resolved page cycle.
+ * @param shift - True for Shift+Tab.
+ * @param root - Page root for region-entry resolution.
+ * @returns True when a stop took focus.
+ */
+export const focusCycleEdge = (plan: CyclePlan, shift: boolean, root: unknown): boolean =>
+  shift ? focusLastStop(plan) : focusFirstStop(plan, root)
+
+/**
+ * Moves focus to the stop after `fromIndex`, wrapping to the page top.
+ * Forward entry into the pill focuses the island; wrap uses region entry.
  * @param plan - Resolved page cycle.
  * @param fromIndex - Current stop index.
  * @param root - Page root for region-entry resolution.

@@ -3,7 +3,7 @@ import { type ComponentProps, type ReactNode, useCallback, useEffect, useRef } f
 import { Platform } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { markArrowHintContent, syncArrowHintGroup } from 'shared/lib/arrow-group/arrowHint'
-import { markMergedBottomBar } from 'shared/lib/tab-cycle'
+import { markMergedBottomBar, markWideTabbar } from 'shared/lib/tab-cycle'
 import { GlassIsland } from 'shared/ui'
 import { type useTabBarArrowGroup } from '../lib/useTabBarArrowGroup'
 import { isOneLineBarAtom } from '../model/barMorph'
@@ -48,19 +48,22 @@ export const TabBarChrome = ({
   const isMerged = !isWide && isOneLineBar
 
   // Pose markers live on the container only while the arrow group roves (the
-  // collapsed circle owns no arrows, so it shows no chip) and flag the compact
-  // merged bottom line for the Tab cycle's visual-order sort.
+  // collapsed circle owns no arrows, so it shows no chip): the compact merged
+  // bottom line sorts its stops visually and the wide top bar keeps the top-row
+  // left-to-right order for the Tab cycle.
   useEffect(() => {
     const node = containerRef.current
     if (node === null) return
     syncArrowHintGroup(node, isArrowHintEnabled ? 'tabbar' : null)
     markMergedBottomBar(node, isMerged)
+    markWideTabbar(node, isWide)
 
     return () => {
       syncArrowHintGroup(node, null)
       markMergedBottomBar(node, false)
+      markWideTabbar(node, false)
     }
-  }, [isArrowHintEnabled, isMerged])
+  }, [isArrowHintEnabled, isMerged, isWide])
 
   return (
     <Animated.View

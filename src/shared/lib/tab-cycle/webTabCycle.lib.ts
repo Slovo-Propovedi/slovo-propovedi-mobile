@@ -1,7 +1,7 @@
 import { isInsideListFocus } from './webTabCycle.adjacent'
 import { containsOrEquals, isInsideOverlay, isRecord, readAppRoot } from './webTabCycle.dom'
 import { type CyclePlan, resolveCyclePlan } from './webTabCycle.plan'
-import { focusNextStop, focusPreviousStop } from './webTabCycle.steps'
+import { focusCycleEdge, focusNextStop, focusPreviousStop } from './webTabCycle.steps'
 
 const SLIDER_ROOT_SELECTOR = '[data-testid="slider-root"]'
 
@@ -110,7 +110,10 @@ export const createWebTabCycleController =
     const index = plan.stops.findIndex(
       stop => stop.kind !== 'pill' && stop.kind !== 'tabbar' && containsOrEquals(stop.node, target),
     )
-    if (index < 0) return false
+    // Focus outside every stop (page top / body, or a non-plan element): enter
+    // the cycle at its visual edge instead of letting native DOM order pick a
+    // header control first (it would rotate the whole page cycle).
+    if (index < 0) return focusAndConsume(() => focusCycleEdge(plan, shift, root), event)
 
     return focusAndConsume(() => moveFromStop(plan, index, shift, root), event)
   }

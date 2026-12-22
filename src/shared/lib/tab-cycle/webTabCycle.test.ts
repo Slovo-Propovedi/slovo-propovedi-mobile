@@ -262,7 +262,7 @@ describe('web natural Tab cycle', () => {
     expect(findTabCycleClusterLead(env.root)).toBe(env.getNode('tour'))
   })
 
-  test('playlist: content → pill → back → tab bar → island cluster → wrap to the search', () => {
+  test('playlist compact: content → pill → tab bar → back → island cluster → wrap to the search', () => {
     const env = setupCycle(
       [
         {
@@ -308,8 +308,8 @@ describe('web natural Tab cycle', () => {
       'row',
       'mini-pill',
       'pill-button-1',
-      'back',
       'tab-listen',
+      'back',
       'island-help',
       'island-share',
       'island-menu',
@@ -318,7 +318,7 @@ describe('web natural Tab cycle', () => {
     ])
   })
 
-  test('playlist: reverse cycle walks the island cluster right-to-left back to the search', () => {
+  test('playlist compact: reverse cycle walks the island cluster right-to-left back to the search', () => {
     const env = setupCycle(
       [
         {
@@ -361,8 +361,8 @@ describe('web natural Tab cycle', () => {
       'island-menu',
       'island-share',
       'island-help',
-      'tab-listen',
       'back',
+      'tab-listen',
       'pill-button-1',
       'mini-pill',
       'row',
@@ -1087,12 +1087,14 @@ describe('web natural Tab cycle', () => {
     members: ['pill-button-1', 'pill-button-2'],
   }
 
-  test('stack header: Tab from the tab bar lands on the tour and wraps to the list', () => {
+  test('stack header: Tab from the tab bar lands on the back, then the tour, and wraps to the list', () => {
     const env = setupCycle(stackHeaderSpecs(), stackPill)
     expect(findTabCycleClusterLead(env.root)).toBe(env.getNode('tour'))
     expect(findTabCycleClusterLast(env.root)).toBe(env.getNode('tour'))
     env.getNode('tab-listen').focus()
 
+    env.tabStep()
+    expect(env.getActive()?.id).toBe('back')
     env.tabStep()
     expect(env.getActive()?.id).toBe('tour')
     env.tabStep()
@@ -1101,29 +1103,29 @@ describe('web natural Tab cycle', () => {
     expect(env.getActive()?.id).toBe('mini-pill')
   })
 
-  test('stack header: forward and reverse cycles walk list → pill → back → tab bar → tour', () => {
+  test('stack header: forward and reverse cycles walk list → pill → tab bar → back → tour', () => {
     const env = setupCycle(stackHeaderSpecs(), stackPill)
 
     const forward = env.walk('back', 7)
     expect(forward.sequence).toEqual([
       'back',
-      'tab-listen',
       'tour',
       'row-1',
       'mini-pill',
       'pill-button-1',
-      'back',
       'tab-listen',
+      'back',
+      'tour',
     ])
 
     const backward = env.walk('back', 6, true)
     expect(backward.sequence).toEqual([
       'back',
+      'tab-listen',
       'pill-button-1',
       'mini-pill',
       'row-1',
       'tour',
-      'tab-listen',
       'back',
     ])
   })
@@ -2010,7 +2012,7 @@ describe('web natural Tab cycle', () => {
     expect(sequence).not.toContain('<body>')
   })
 
-  test('playlist-list expanded: the same DOM without the merged marker keeps pill → back → tab bar', () => {
+  test('playlist-list compact expanded: the same DOM without the merged marker keeps pill → tab bar → back', () => {
     const env = setupCycle(
       [
         button('back', { 'aria-label': 'Назад' }),
@@ -2026,8 +2028,8 @@ describe('web natural Tab cycle', () => {
     expect(plan.stops.map(stop => stop.kind)).toEqual([
       'screen',
       'pill',
-      'back',
       'tabbar',
+      'back',
       'cluster',
     ])
 
@@ -2036,10 +2038,184 @@ describe('web natural Tab cycle', () => {
       'row-1',
       'mini-pill',
       'pill-button-1',
+      'tab-listen',
+      'back',
+      'help',
+      'row-1',
+    ])
+  })
+
+  test('playlist-list compact expanded: Tab from the page top walks content → pill → tab bar → back → tour', () => {
+    const env = setupCycle(
+      [
+        button('back', { 'aria-label': 'Назад' }),
+        button('help', { 'aria-label': 'Онбординг и помощь' }),
+        listSpec('list', ['row-1']),
+        mergedPillSpec(),
+        { attrs: { role: 'tablist' }, children: [tab('tab-listen', true)], id: 'tabbar' },
+      ],
+      mergedPill,
+      { listTabExit: true },
+    )
+
+    env.blur()
+    const fromBody = env.pressTab(false, null)
+    expect(fromBody.handled).toBe(true)
+    expect(fromBody.event.preventDefault).toHaveBeenCalled()
+    const forward = [env.getActive()?.id ?? '<body>']
+    for (let step = 0; step < 6; step += 1) {
+      env.tabStep(false)
+      forward.push(env.getActive()?.id ?? '<body>')
+    }
+    expect(forward).toEqual([
+      'row-1',
+      'mini-pill',
+      'pill-button-1',
+      'tab-listen',
+      'back',
+      'help',
+      'row-1',
+    ])
+    expect(forward).not.toContain('<body>')
+
+    env.blur()
+    const fromBodyBack = env.pressTab(true, null)
+    expect(fromBodyBack.handled).toBe(true)
+    const reverse = [env.getActive()?.id ?? '<body>']
+    for (let step = 0; step < 6; step += 1) {
+      env.tabStep(true)
+      reverse.push(env.getActive()?.id ?? '<body>')
+    }
+    expect(reverse).toEqual([
+      'help',
+      'back',
+      'tab-listen',
+      'pill-button-1',
+      'mini-pill',
+      'row-1',
+      'help',
+    ])
+    expect(reverse).not.toContain('<body>')
+  })
+
+  test('playlist-list wide: the top row keeps back → tab bar → tour and mirrors in reverse', () => {
+    const env = setupCycle(
+      [
+        button('back', { 'aria-label': 'Назад' }),
+        button('help', { 'aria-label': 'Онбординг и помощь' }),
+        listSpec('list', ['row-1']),
+        mergedPillSpec(),
+        {
+          attrs: { 'data-wide-tabbar': 'true', role: 'tablist' },
+          children: [
+            tab('tab-listen', true),
+            tab('tab-read', false),
+            tab('tab-more', false),
+            tab('tab-search-slot', false),
+          ],
+          id: 'tabbar',
+        },
+      ],
+      mergedPill,
+      { listTabExit: true },
+    )
+    expect(resolveCyclePlan(env.root).stops.map(stop => stop.kind)).toEqual([
+      'screen',
+      'pill',
+      'back',
+      'tabbar',
+      'cluster',
+    ])
+
+    env.blur()
+    expect(env.pressTab(false, null).handled).toBe(true)
+    const forward = [env.getActive()?.id ?? '<body>']
+    for (let step = 0; step < 6; step += 1) {
+      env.tabStep(false)
+      forward.push(env.getActive()?.id ?? '<body>')
+    }
+    expect(forward).toEqual([
+      'row-1',
+      'mini-pill',
+      'pill-button-1',
       'back',
       'tab-listen',
       'help',
       'row-1',
     ])
+    expect(forward).not.toContain('<body>')
+
+    env.blur()
+    expect(env.pressTab(true, null).handled).toBe(true)
+    const reverse = [env.getActive()?.id ?? '<body>']
+    for (let step = 0; step < 6; step += 1) {
+      env.tabStep(true)
+      reverse.push(env.getActive()?.id ?? '<body>')
+    }
+    expect(reverse).toEqual([
+      'help',
+      'tab-listen',
+      'back',
+      'pill-button-1',
+      'mini-pill',
+      'row-1',
+      'help',
+    ])
+    expect(reverse).not.toContain('<body>')
+  })
+
+  test('playlist-list merged: Tab from the page top enters the content first and follows the visual bottom line', () => {
+    const env = setupCycle(
+      [
+        button('back', { 'aria-label': 'Назад' }),
+        button('help', { 'aria-label': 'Онбординг и помощь' }),
+        listSpec('list', ['row-1']),
+        mergedPillSpec(),
+        mergedTabbarSpec('tab-listen', 'Слушать'),
+      ],
+      mergedPill,
+      { listTabExit: true },
+    )
+
+    env.blur()
+    const fromBody = env.pressTab(false, null)
+    expect(fromBody.handled).toBe(true)
+    expect(fromBody.event.preventDefault).toHaveBeenCalled()
+    const forward = [env.getActive()?.id ?? '<body>']
+    for (let step = 0; step < 7; step += 1) {
+      env.tabStep(false)
+      forward.push(env.getActive()?.id ?? '<body>')
+    }
+    expect(forward).toEqual([
+      'row-1',
+      'tab-listen',
+      'mini-pill',
+      'pill-button-1',
+      'search-circle',
+      'back',
+      'help',
+      'row-1',
+    ])
+    expect(forward).not.toContain('<body>')
+
+    env.blur()
+    const fromBodyBack = env.pressTab(true, null)
+    expect(fromBodyBack.handled).toBe(true)
+    const reverse = [env.getActive()?.id ?? '<body>']
+    for (let step = 0; step < 7; step += 1) {
+      env.tabStep(true)
+      reverse.push(env.getActive()?.id ?? '<body>')
+    }
+    expect(reverse).toEqual([
+      'help',
+      'back',
+      'search-circle',
+      'pill-button-1',
+      'mini-pill',
+      'tab-listen',
+      'row-1',
+      'help',
+    ])
+    expect(reverse).not.toContain('<body>')
   })
 })

@@ -1,5 +1,6 @@
 export const FULLSCREEN_PLAYER_SELECTOR = '[data-fullscreen-player="true"]'
 const MERGED_BOTTOM_BAR_ATTRIBUTE = 'data-merged-bottom-bar'
+const WIDE_TABBAR_ATTRIBUTE = 'data-wide-tabbar'
 
 interface DomMarkerNode {
   dataset: Record<string, string>
@@ -45,15 +46,37 @@ export const markMergedBottomBar = (node: unknown, isMerged: boolean) => {
   setDomAttribute(node, MERGED_BOTTOM_BAR_ATTRIBUTE, isMerged ? 'true' : null)
 }
 
+const hasMarkerAttribute = (node: unknown, attribute: string): boolean => {
+  if (typeof node !== 'object' || node === null) return false
+  const getAttribute = Reflect.get(node, 'getAttribute')
+  if (typeof getAttribute !== 'function') return false
+
+  return getAttribute.call(node, attribute) === 'true'
+}
+
 /**
  * Reads whether a node carries the compact merged bottom-line marker.
  * @param node - Candidate tab bar container (real or fake DOM node).
  * @returns True when the bottom chrome rests in the merged one-line pose.
  */
-export const isMergedBottomBarMarked = (node: unknown): boolean => {
-  if (typeof node !== 'object' || node === null) return false
-  const getAttribute = Reflect.get(node, 'getAttribute')
-  if (typeof getAttribute !== 'function') return false
+export const isMergedBottomBarMarked = (node: unknown): boolean =>
+  hasMarkerAttribute(node, MERGED_BOTTOM_BAR_ATTRIBUTE)
 
-  return getAttribute.call(node, MERGED_BOTTOM_BAR_ATTRIBUTE) === 'true'
+/**
+ * Marks the wide (desktop/tablet) layout's top tab bar: the page Tab cycle
+ * keeps the top row in its left-to-right order (Back → tab bar → cluster)
+ * instead of the compact order (bottom tab bar → Back → cluster).
+ * @param node - Tab bar container DOM node.
+ * @param isWide - Whether the bottom chrome rests in the wide top-row layout.
+ */
+export const markWideTabbar = (node: unknown, isWide: boolean) => {
+  setDomAttribute(node, WIDE_TABBAR_ATTRIBUTE, isWide ? 'true' : null)
 }
+
+/**
+ * Reads whether a node carries the wide top-tab-bar marker.
+ * @param node - Candidate tab bar container (real or fake DOM node).
+ * @returns True when the tab bar sits in the wide top row.
+ */
+export const isWideTabbarMarked = (node: unknown): boolean =>
+  hasMarkerAttribute(node, WIDE_TABBAR_ATTRIBUTE)

@@ -7,10 +7,15 @@ import {
   readQuery,
   renderedMatches,
 } from './webTabCycle.dom'
-import { FULLSCREEN_PLAYER_SELECTOR, isMergedBottomBarMarked } from './webTabCycle.markers'
+import {
+  FULLSCREEN_PLAYER_SELECTOR,
+  isMergedBottomBarMarked,
+  isWideTabbarMarked,
+} from './webTabCycle.markers'
 import { resolveMergedBottomLine } from './webTabCycle.merged'
 import { buildScreenNodes, resolveFullscreenPlayerPlan } from './webTabCycle.screenNodes'
 import { findTabCycleClusterControls } from './webTabCycle.targets'
+import { sortStopsByVisualLeft } from './webTabCycle.visualOrder'
 
 const ACTIVE_TAB_SELECTOR = '[role="tab"][aria-selected="true"]'
 const BACK_BUTTON_SELECTOR = '[aria-label="Назад"]'
@@ -65,13 +70,21 @@ const buildPageStops = (
   pill: null | unknown,
   back: null | unknown,
   cluster: unknown[],
-): CycleStop[] => [
-  ...screenNodes.map(node => ({ kind: 'screen' as const, node })),
-  ...(pill === null ? [] : [{ kind: 'pill' as const, node: pill }]),
-  ...(back === null ? [] : [{ kind: 'back' as const, node: back }]),
-  ...(tabbarStop === null ? [] : [{ kind: 'tabbar' as const, node: tabbarStop }]),
-  ...cluster.map(node => ({ kind: 'cluster' as const, node })),
-]
+  isWideBar: boolean,
+): CycleStop[] => {
+  const screenStops = screenNodes.map(node => ({ kind: 'screen' as const, node }))
+  const pillStops = pill === null ? [] : [{ kind: 'pill' as const, node: pill }]
+  const tabbarStops = tabbarStop === null ? [] : [{ kind: 'tabbar' as const, node: tabbarStop }]
+  const backStops = back === null ? [] : [{ kind: 'back' as const, node: back }]
+  const clusterStops = cluster.map(node => ({ kind: 'cluster' as const, node }))
+  // Wide keeps the top row left-to-right (Back → tab bar → cluster); compact
+  // puts the bottom tab bar before the header row (Back → cluster).
+  const chromeStops = isWideBar
+    ? [...backStops, ...tabbarStops, ...clusterStops]
+    : [...tabbarStops, ...sortStopsByVisualLeft([...backStops, ...clusterStops])]
+
+  return [...screenStops, ...pillStops, ...chromeStops]
+}
 
 const buildMergedStops = (
   screenNodes: unknown[],
@@ -110,7 +123,7 @@ export const resolveCyclePlan = (root: unknown): CyclePlan => {
   const screenNodes = buildScreenNodes(findTabCycleTabbables(root), excluded)
   const stops =
     merged === null
-      ? buildPageStops(screenNodes, tabbarStop, pill, back, cluster)
+      ? buildPageStops(screenNodes, tabbarStop, pill, back, cluster, isWideTabbarMarked(tabbar))
       : buildMergedStops(screenNodes, merged.bottomStops, back, cluster)
 
   return { back, cluster, pill, playerRoot: null, screenNodes, stops, tabbar, tabbarStop }
