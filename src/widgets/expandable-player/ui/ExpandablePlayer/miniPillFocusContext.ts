@@ -1,9 +1,9 @@
 import { createContext, useContext } from 'react'
 import { type DpadFocusTarget } from 'shared/lib/tv'
 
-export const MINI_PILL_ELEMENT_COUNT = 9
-export const MINI_PILL_TOUCH_ELEMENT_COUNT = 8
-export const MINI_PILL_COMPACT_ELEMENT_COUNT = 1
+const MINI_PILL_ELEMENT_COUNT = 9
+const MINI_PILL_TOUCH_ELEMENT_COUNT = 8
+const MINI_PILL_COMPACT_ELEMENT_COUNT = 1
 
 // Flat roving order of the wide pill toolbar, left to right: the transport
 // cluster (repeat, prev, play, next, favorite) then the menu, text and playlist
