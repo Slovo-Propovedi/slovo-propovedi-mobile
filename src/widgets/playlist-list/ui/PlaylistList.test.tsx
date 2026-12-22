@@ -2,9 +2,11 @@ import { act, fireEvent, screen } from '@testing-library/react-native'
 import { BackHandler, FlatList, Platform, StyleSheet, Text } from 'react-native'
 import { getListItemCardArtworkSize } from 'entities/list-item'
 import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
+import { type ListFocusGate } from 'shared/lib/list-navigation'
 import { createKeyDownEvent } from 'shared/lib/testing'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
 import { FOCUS_RING_TEST_ID } from 'shared/ui/focus-ring/FocusRing'
+import { PressableButton } from 'shared/ui/pressable-button'
 import { INDENTS } from 'shared/ui/theme'
 import { type PlaylistListItemData } from '../model'
 import { PlaylistList } from './PlaylistList'
@@ -170,7 +172,7 @@ describe('<PlaylistList>', () => {
       <PlaylistList
         title={TITLE}
         onPressPlaylist={jest.fn()}
-        listFooter={<Text>{FOOTER_TEXT}</Text>}
+        listFooter={() => <Text>{FOOTER_TEXT}</Text>}
         playlists={[makeItem('a', PLAYLIST_A_TITLE)]}
       />,
     )
@@ -365,6 +367,7 @@ describe('<PlaylistList>', () => {
   describe('keyboard focus (web)', () => {
     let restorePlatform: ReturnType<typeof jest.replaceProperty>
     let scrollToIndexSpy: jest.SpyInstance
+    let scrollToEndSpy: jest.SpyInstance
 
     beforeEach(() => {
       isKeyboardFocusAtom(getSharedTestCtx(), true)
@@ -372,23 +375,41 @@ describe('<PlaylistList>', () => {
       scrollToIndexSpy = jest
         .spyOn(FlatList.prototype, 'scrollToIndex')
         .mockImplementation(() => undefined)
+      scrollToEndSpy = jest
+        .spyOn(FlatList.prototype, 'scrollToEnd')
+        .mockImplementation(() => undefined)
     })
 
     afterEach(() => {
       restorePlatform.restore()
       scrollToIndexSpy.mockRestore()
+      scrollToEndSpy.mockRestore()
     })
 
-    const renderRows = async () => {
+    const renderRows = async ({ withFooter = false }: { withFooter?: boolean } = {}) => {
       const onPressPlaylist = jest.fn()
+      const onPressFooter = jest.fn()
+      const footer = (focus: ListFocusGate | undefined) => (
+        <PressableButton
+          ref={focus?.rowRef}
+          onPress={onPressFooter}
+          onFocus={focus?.onFocus}
+          tabIndex={focus?.tabIndex}
+          accessibilityLabel={FOOTER_TEXT}
+        >
+          <Text>{FOOTER_TEXT}</Text>
+        </PressableButton>
+      )
       const result = await renderWithProviders(
         <PlaylistList
           title={TITLE}
           onPressPlaylist={onPressPlaylist}
+          listFooter={withFooter ? footer : undefined}
           playlists={[makeItem('a', PLAYLIST_A_TITLE), makeItem('b', PLAYLIST_B_TITLE)]}
         />,
       )
       const getRow = (title: string) => result.getByRole('button', { name: new RegExp(title) })
+      const getFooter = () => result.getByRole('button', { name: FOOTER_TEXT })
       const pressKey = (key: string) =>
         act(async () => {
           const handler = result.container.queryAll(
@@ -401,7 +422,7 @@ describe('<PlaylistList>', () => {
           getRow(title).props.onFocus()
         })
 
-      return { ...result, focusRow, getRow, onPressPlaylist, pressKey }
+      return { ...result, focusRow, getFooter, getRow, onPressFooter, onPressPlaylist, pressKey }
     }
 
     test('keeps the first row as the single tab stop before entry', async () => {
@@ -485,6 +506,40 @@ describe('<PlaylistList>', () => {
       expect(onPressPlaylist).toHaveBeenCalledWith(
         expect.objectContaining({ id: 'b', title: PLAYLIST_B_TITLE }),
       )
+    })
+
+    test('roves from the last row to the footer create stop and keeps the chip visible', async () => {
+      const { focusRow, getFooter, getRow, pressKey } = await renderRows({ withFooter: true })
+      await focusRow(PLAYLIST_B_TITLE)
+      await pressKey('ArrowDown')
+
+      expect(getRow(PLAYLIST_B_TITLE).props.tabIndex).toBe(-1)
+      expect(getFooter().props.tabIndex).toBe(0)
+      expect(scrollToEndSpy).toHaveBeenCalledWith({ animated: true })
+      expect(scrollToIndexSpy).not.toHaveBeenCalled()
+      expect(screen.getByText('Tab')).toBeTruthy()
+      expect(screen.getByText('по списку')).toBeTruthy()
+    })
+
+    test('keeps the footer create stop in the rove and exits the list with Tab', async () => {
+      const { focusRow, getFooter, getRow, onPressFooter, pressKey } = await renderRows({
+        withFooter: true,
+      })
+      await focusRow(PLAYLIST_B_TITLE)
+      await pressKey('ArrowDown')
+      expect(getFooter().props.tabIndex).toBe(0)
+
+      await pressKey('ArrowDown')
+      expect(getRow(PLAYLIST_A_TITLE).props.tabIndex).toBe(0)
+      expect(getFooter().props.tabIndex).toBe(-1)
+
+      await pressKey('ArrowUp')
+      expect(getFooter().props.tabIndex).toBe(0)
+
+      await pressKey('Tab')
+      expect(getRow(PLAYLIST_A_TITLE).props.tabIndex).toBe(0)
+      expect(getFooter().props.tabIndex).toBe(-1)
+      expect(onPressFooter).not.toHaveBeenCalled()
     })
 
     test('shows the web region hint chip while focused and hides on pointer disarm', async () => {

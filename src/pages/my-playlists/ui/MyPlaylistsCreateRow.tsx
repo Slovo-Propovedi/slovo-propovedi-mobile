@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons'
 import { OnboardingTarget } from 'features/onboarding'
 import { getListItemCardArtworkSize, ListItemBase } from 'entities/list-item'
+import { type ListFocusGate } from 'shared/lib/list-navigation'
 import { useLayoutBaseWidth } from 'shared/ui/layout'
 import { INDENTS, useTheme } from 'shared/ui/theme'
 import { MyPlaylistsMarkerAvatar } from './MyPlaylistsMarkerAvatar'
@@ -18,9 +19,11 @@ const ROW_STYLE = { marginBottom: INDENTS.medium, marginHorizontal: INDENTS.midd
 // (`PlaylistListItem`), поэтому кнопка совпадает по размеру со строками
 // плейлистов.
 export const MyPlaylistsCreateRow = ({
+  listFocus,
   onboardingTargetId,
   onPress,
 }: {
+  listFocus?: ListFocusGate
   onboardingTargetId?: string
   onPress: () => void
 }) => {
@@ -33,6 +36,7 @@ export const MyPlaylistsCreateRow = ({
         onPress={onPress}
         style={ROW_STYLE}
         title={CREATE_TITLE}
+        listFocus={listFocus}
         artworkNode={
           <MyPlaylistsMarkerAvatar
             size={getListItemCardArtworkSize(baseWidth)}

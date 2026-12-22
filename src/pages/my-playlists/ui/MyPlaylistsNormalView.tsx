@@ -58,12 +58,16 @@ export const MyPlaylistsNormalView = ({
       playlists={items}
       title={SECTION_TITLE}
       onPressPlaylist={onPressPlaylist}
-      listFooter={
+      listFooter={focus => (
         <View style={styles.create}>
           {items.length > 0 && <PlaylistListSeparator />}
-          <MyPlaylistsCreateRow onPress={onPressCreate} onboardingTargetId='playlists.create' />
+          <MyPlaylistsCreateRow
+            listFocus={focus}
+            onPress={onPressCreate}
+            onboardingTargetId='playlists.create'
+          />
         </View>
-      }
+      )}
     />
   )
 }

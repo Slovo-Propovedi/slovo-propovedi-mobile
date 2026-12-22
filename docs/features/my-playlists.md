@@ -333,7 +333,7 @@ read-modify-write по id с тем же путём персиста. **«Изб
 элементом списка идёт «Избранные» — её
 обложку подменяет маркер-сердце `MyPlaylistsMarkerAvatar` (`Ionicons 'heart'`, размер
 `size * AVATAR_CONTENT_SIZE_RATIO`); ниже — локальные плейлисты; **завершающей строкой футера
-списка** — «Создать плейлист» (`MyPlaylistsCreateRow`, `listFooter`), то есть под плейлистами. На web эта строка — самостоятельный tab-stop вне roving-ленты (`markListFocusExcluded`, `[data-list-focus-exclude]`): `Tab` с последней строки списка ведёт на неё, `Shift+Tab` возвращает на текущую roving-строку, а клавиши на строке не затрагивают модель списка.
+списка** — «Создать плейлист» (`MyPlaylistsCreateRow`, `listFooter`), то есть под плейлистами. Это последний член roving-ленты (`usePlaylistListFocus` добавляет стоп `getRowFocus(playlists.length)`, `listFooter` — render-проп, получающий `listFocus`): стрелки идут `… → последняя строка ↔ «Создать плейлист» → первая строка`, чип остаётся видимым на ней, `Enter`/`OK` открывает форму создания, а `Tab` выходит из списка за неё; `[data-list-focus-exclude]` к строке не применяется.
 Нативная шапка в обычном режиме прозрачна (большой заголовок рисует список), а карандаш остаётся
 в `headerRight`. Список резервирует нижний отступ под плавающий мини-плеер и таб-бар
 (`tabBarHeight + PLAYER_SIZES.miniPlayerHeight + INDENTS.low`, как в `PlaylistTrackList`).
@@ -412,9 +412,13 @@ drag-to-reorder, кнопки удаления и живые настройки 
 Фича `src/features/local-playlist-form/` держит модалку создания (паттерн — общий
 `shared/ui/modal`, как у «Добавить в плейлист»):
 
-- `CreateLocalPlaylistModal` — поле «Название» (`FormField`) + кнопка «Создать»,
-  недоступная, пока название пустое/пробельное или пока создание в полёте
-  (`submitting`). Состояние формы живёт в общем хуке
+- `CreateLocalPlaylistModal` — поле «Название» (`FormField`) + действия «Отмена» /
+  «Создать»; «Создать» недоступна, пока название пустое/пробельное или пока
+  создание в полёте (`submitting`), а «Отмена» закрывает модалку без сохранения.
+  На web поле получает автофокус при открытии формы (включая mobile web — кольцо
+  фокуса при этом гейтится клавиатурной модальностью, фокус без кольца); на TV
+  поле автофокусится через `TvModalFocusScope`, `Up` с «Отмены» и «Создать»
+  возвращает на focusable-хост поля (`inputHost`), а `Escape` закрывает модалку. Состояние формы живёт в общем хуке
   `useCreateLocalPlaylist` (`entities/playlist`), а `useCreateLocalPlaylistForm`
   (`src/features/local-playlist-form/lib/useCreateLocalPlaylistForm.ts`) добавляет к
   нему закрытие модалки и переход на созданный плейлист. Тот же хук переиспользует

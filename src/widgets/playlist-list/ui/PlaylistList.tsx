@@ -3,7 +3,7 @@ import { forwardRef, type ReactElement, useRef } from 'react'
 import { type FlatList, StyleSheet, Text, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
-import { markListFocusExcluded } from 'shared/lib/list-navigation'
+import { type ListFocusGate } from 'shared/lib/list-navigation'
 import { ListFocusContainer, webScrollHostProps } from 'shared/ui'
 import { useCollapsingNavbarDriver } from 'shared/ui/collapsing-navbar-driver'
 import { useScreenChromePadding } from 'shared/ui/layout'
@@ -20,7 +20,7 @@ const INITIAL_NUM_TO_RENDER = 12
 const EMPTY_TEXT = 'Нет плейлистов'
 
 interface PlaylistListProps {
-  listFooter?: ReactElement
+  listFooter?: (focus: ListFocusGate | undefined) => ReactElement
   onPressPlaylist: (item: PlaylistListItemData) => void
   playlists: PlaylistListItemData[]
   title: string
@@ -51,14 +51,17 @@ export const PlaylistList = forwardRef<FlatList<PlaylistListItemData>, PlaylistL
     // focus scroll while still exposing the list to the owner.
     const setListRef = useMergedRef(listRef, forwardedRef)
 
-    // Each playlist row is a single roving stop: no per-row menu button.
+    // Each playlist row is a single roving stop; an optional footer create row
+    // joins the same flat rove as the trailing stop.
+    const hasFooter = listFooter !== undefined
     const {
       containerProps,
       getRowFocus,
       handleScrollToIndexFailed,
       listFocusModel,
       listScrollEnabled,
-    } = usePlaylistListFocus({ elementCount: playlists.length, listRef })
+    } = usePlaylistListFocus({ elementCount: playlists.length, hasFooter, listRef })
+    const footerFocus = hasFooter ? getRowFocus(playlists.length) : undefined
     const { handleHeaderLayout, onLayout, viewport } = usePlaylistListViewport(headerHeight)
 
     const statusBarStyle: StatusBarStyle = isLight ? 'dark' : 'light'
@@ -82,6 +85,7 @@ export const PlaylistList = forwardRef<FlatList<PlaylistListItemData>, PlaylistL
           initialNumToRender={INITIAL_NUM_TO_RENDER}
           ItemSeparatorComponent={PlaylistListSeparator}
           onScrollToIndexFailed={handleScrollToIndexFailed}
+          ListFooterComponent={listFooter === undefined ? undefined : listFooter(footerFocus)}
           ListEmptyComponent={
             <Text style={[styles.emptyText, { color: currentTheme.textMuted }]}>{EMPTY_TEXT}</Text>
           }
@@ -89,13 +93,6 @@ export const PlaylistList = forwardRef<FlatList<PlaylistListItemData>, PlaylistL
             paddingBottom: bottomChromeHeight + INDENTS.low,
             paddingTop: headerHeight + TITLE_TOP_GAP,
           }}
-          // The footer is a standalone tab stop outside the roving list: exclude it
-          // from the list region so row keys and Tab boundaries skip it.
-          ListFooterComponent={
-            listFooter === undefined ? undefined : (
-              <View ref={markListFocusExcluded}>{listFooter}</View>
-            )
-          }
           renderItem={({ index, item }) => (
             <PlaylistListItem
               item={item}
