@@ -1,13 +1,12 @@
 import { type Ref } from 'react'
 import { type ViewInstance } from 'react-native'
-import { type ListFocusGate } from '../list-navigation/types'
+import { type ListFocusGate, type ListFocusStopBindings } from '../list-navigation/types'
 
 /**
  * Builds the focus gate of one row in an entered D-pad list.
  * @param params - Roving state, mounted native tags and focus reporting.
  * @param params.elementTags - Mounted react tags by flat stop ordinal.
- * @param params.elementsPerRow - Focus stops per row (the native gate maps the
- *   legacy row + optional menu layout).
+ * @param params.elementsPerRow - Focus stops per row: the row plus its members.
  * @param params.focusRequest - Pending native focus request ordinal, if any.
  * @param params.focusedIndex - Current roved flat ordinal.
  * @param params.getElementRef - Stable ref callback of one flat stop.
@@ -39,24 +38,19 @@ export const createDpadRowFocus = ({
   trackFocusedOrdinal: (elementIndex: number) => void
 }): ListFocusGate => {
   const rowElementIndex = rowIndex * elementsPerRow
-  const menuElementIndex = rowElementIndex + 1
   const rowTag = elementTags.get(rowElementIndex)
-  const menuTag = elementsPerRow === 2 ? elementTags.get(menuElementIndex) : undefined
   const trackRowFocus = () => trackFocusedOrdinal(rowElementIndex)
   // Ends clamp onto themselves so an entered list traps focus inside its bounds.
   const gate: ListFocusGate = {
     focused: isEntered && focusedIndex === rowElementIndex,
     highlighted: isKeyboardFocus && isEntered && focusedIndex === rowElementIndex,
-    menuRef: elementsPerRow === 2 ? getElementRef(menuElementIndex) : undefined,
+    menuRef: elementsPerRow > 1 ? getElementRef(rowElementIndex + 1) : undefined,
     native: {
       focusable: isEntered,
       hasTVPreferredFocus: focusRequest === rowElementIndex,
-      nextFocusDown:
-        elementsPerRow === 2
-          ? (menuTag ?? rowTag)
-          : (elementTags.get(rowElementIndex + 1) ?? rowTag),
+      nextFocusDown: elementTags.get(rowElementIndex + 1) ?? rowTag,
       nextFocusLeft: elementTags.get(rowElementIndex - 1),
-      nextFocusRight: elementsPerRow === 2 ? menuTag : undefined,
+      nextFocusRight: elementsPerRow > 1 ? elementTags.get(rowElementIndex + 1) : undefined,
       nextFocusUp: elementTags.get(rowElementIndex - 1) ?? rowTag,
       onFocus: trackRowFocus,
     },
@@ -64,16 +58,33 @@ export const createDpadRowFocus = ({
     rowRef: getElementRef(rowElementIndex),
     tabIndex: -1,
   }
+  if (elementsPerRow <= 1) return gate
 
-  if (elementsPerRow === 2)
-    gate.nativeMenu = {
-      focusable: isEntered,
-      nextFocusDown: elementTags.get(menuElementIndex + 1) ?? menuTag,
-      nextFocusLeft: rowTag,
-      nextFocusRight: undefined,
-      nextFocusUp: rowTag,
-      onFocus: () => trackFocusedOrdinal(menuElementIndex),
-    }
-
+  const memberStops: ListFocusStopBindings[] = []
+  for (let stop = 1; stop < elementsPerRow; stop += 1) {
+    const elementIndex = rowElementIndex + stop
+    const prevTag = elementTags.get(elementIndex - 1)
+    const isLastStop = stop === elementsPerRow - 1
+    const nextTag = elementTags.get(elementIndex + 1)
+    const onFocus = () => trackFocusedOrdinal(elementIndex)
+    const focused = isEntered && focusedIndex === elementIndex
+    memberStops.push({
+      focused,
+      highlighted: isKeyboardFocus && focused,
+      native: {
+        focusable: isEntered,
+        nextFocusDown: nextTag ?? elementTags.get(elementIndex),
+        nextFocusLeft: prevTag,
+        nextFocusRight: isLastStop ? undefined : nextTag,
+        nextFocusUp: prevTag,
+        onFocus,
+      },
+      onFocus,
+      ref: getElementRef(elementIndex),
+      tabIndex: -1,
+    })
+  }
+  gate.memberStops = memberStops
+  gate.nativeMenu = memberStops[0]?.native
   return gate
 }

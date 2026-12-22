@@ -82,9 +82,11 @@ export interface ListFocusGate {
   tabIndex: -1 | 0
 }
 
-// One subordinate roving stop of a multi-stop row: its flat bindings plus the
-// DOM ref the list runs against the roved stop.
+// One subordinate roving stop of a multi-stop row: its flat bindings, the DOM
+// ref the list runs against the roved stop, and native D-pad routing.
 export interface ListFocusStopBindings extends ListFocusElementBindings {
+  /** Native D-pad routing of this member stop (spread onto the control). */
+  native?: ListFocusGate['native']
   onBlur?: () => void
   ref: Ref<ViewInstance>
 }

@@ -3,6 +3,7 @@ import { Platform, StyleSheet } from 'react-native'
 import { type SermonData } from 'entities/sermon'
 import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
 import { type ListFocusGate } from 'shared/lib/list-navigation'
+import { createKeyDownEvent } from 'shared/lib/testing'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
 import { useBarCollapseOnScroll } from 'shared/ui/layout'
 import { type PagedSearch } from '../lib/pagedGroup'
@@ -403,6 +404,57 @@ describe('<SearchResultsList>', () => {
       await rerender(listElement(createPaged({ sermons: createGroup([SERMON, SECOND_SERMON]) })))
 
       expect(mockRowFocus.get(SERMON.id)?.native?.focusable).toBe(true)
+    })
+  })
+  test('roves sermon rows through row, menu and the favorite heart on web', async () => {
+    await forEachPlatform('web', false, async () => {
+      await renderList(createPaged({ sermons: createGroup([SERMON, SECOND_SERMON]) }))
+      const container = () =>
+        screen.root?.queryAll(node => typeof node.props.onKeyDown === 'function')[0]
+      const pressDown = async () => {
+        await act(async () => {
+          container()?.props.onKeyDown(createKeyDownEvent('ArrowDown'))
+        })
+      }
+
+      expect(mockRowFocus.get(SERMON.id)?.memberStops).toHaveLength(2)
+      expect(mockRowFocus.get(SERMON.id)?.memberStops?.[1]?.tabIndex).toBe(-1)
+
+      await act(async () => {
+        mockRowFocus.get(SERMON.id)?.onFocus?.()
+      })
+      expect(mockRowFocus.get(SERMON.id)?.tabIndex).toBe(0)
+
+      await pressDown()
+      expect(mockRowFocus.get(SERMON.id)?.menuTabIndex).toBe(0)
+      expect(mockRowFocus.get(SERMON.id)?.memberStops?.[1]?.tabIndex).toBe(-1)
+
+      await pressDown()
+      expect(mockRowFocus.get(SERMON.id)?.memberStops?.[0]?.tabIndex).toBe(-1)
+      expect(mockRowFocus.get(SERMON.id)?.memberStops?.[1]?.tabIndex).toBe(0)
+
+      await pressDown()
+      expect(mockRowFocus.get(SERMON.id)?.memberStops?.[1]?.tabIndex).toBe(-1)
+      expect(mockRowFocus.get(SECOND_SERMON.id)?.tabIndex).toBe(0)
+    })
+  })
+
+  test('keeps the heart stop focusable only after the TV list is entered', async () => {
+    await forEachPlatform('android', true, async () => {
+      const { container } = await renderList(
+        createPaged({ sermons: createGroup([SERMON, SECOND_SERMON]) }),
+      )
+      const gate = container.queryAll(
+        node => node.props.focusable === true && typeof node.props.onFocus === 'function',
+      )[0]
+      expect(gate).toBeTruthy()
+
+      expect(mockRowFocus.get(SERMON.id)?.memberStops?.[1]?.native?.focusable).toBe(false)
+
+      await fireEvent(gate, 'pressIn')
+      await fireEvent(gate, 'pressOut')
+
+      expect(mockRowFocus.get(SERMON.id)?.memberStops?.[1]?.native?.focusable).toBe(true)
     })
   })
 })

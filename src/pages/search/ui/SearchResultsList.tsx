@@ -2,8 +2,8 @@ import { useSearchResultsListFocus } from '../lib/useSearchResultsListFocus'
 import { SearchGroupList } from './SearchGroupList'
 import { type SearchResultsListProps } from './SearchResultsList.types'
 
-// Sermon rows carry the ⋯ menu stop; playlist/preacher rows are single stops.
-const SERMON_STOPS_PER_ROW = 2
+// Sermon rows rove row → ⋯ → heart; playlist/preacher rows are single stops.
+const SERMON_STOPS_PER_ROW = 3
 const SINGLE_STOP_PER_ROW = 1
 
 const groupItemCount = ({ group, paged }: Pick<SearchResultsListProps, 'group' | 'paged'>) => {

@@ -1,4 +1,5 @@
 import { screen } from '@testing-library/react-native'
+import { Platform } from 'react-native'
 import { buildHistoryMenuActions } from 'entities/listening-history'
 import { type SermonData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
@@ -23,11 +24,13 @@ let mockForwardedSermon: { id: string } | undefined
 let mockRowGutter: number | undefined
 let mockListFocus: unknown
 let mockMenuKeyPriority: number | undefined
+let mockLeadingMenuActions: unknown
 
 jest.mock('entities/track-list', () => {
   const { Text, View } = jest.requireActual('react-native')
   return {
     TracksListItem: (props: {
+      leadingMenuActions?: unknown
       listFocus?: unknown
       menuActions?: Array<{ text: string }>
       menuKeyPriority?: number
@@ -41,6 +44,7 @@ jest.mock('entities/track-list', () => {
       mockRowGutter = props.rowGutter
       mockListFocus = props.listFocus
       mockMenuKeyPriority = props.menuKeyPriority
+      mockLeadingMenuActions = props.leadingMenuActions
 
       return (
         <View testID='tracks-list-item'>
@@ -99,6 +103,19 @@ describe('<SermonSearchRow>', () => {
     await renderItem()
 
     expect(mockMenuKeyPriority).toBe(-0.75)
+  })
+
+  test('does not duplicate the favorite toggle in the row menu on D-pad platforms', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    const isTvSpy = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true)
+    try {
+      await renderItem()
+
+      expect(mockLeadingMenuActions).toBeUndefined()
+    } finally {
+      isTvSpy.mockRestore()
+      restorePlatform.restore()
+    }
   })
 
   test('forwards title and artist-only subtitle to TracksListItem', async () => {

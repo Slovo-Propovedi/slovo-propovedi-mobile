@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- On web and Android TV, the favorite heart in search result rows is now part of the arrow/D-pad roving chain (row → ⋯ → ♥ → next row) while its focus stays gated until the results list is entered and the duplicate favorite item is gone from the row menu
 - On web, arrow keys in roving lists (search results and recent searches, playlist tracks, playlist-list and my-playlists rows, history/offline/preacher rows, the More menu, the fullscreen queue and sheet lists) now clamp at the first/last row instead of escaping to the page chain; Tab/Shift+Tab and the cycle wrap remain the only exits, while the Listen sliders keep their cross-slider arrows
 - On web, the playlist page's list hint chip sits below the header islands with the standard 8 px gap instead of overlapping the back/actions buttons, the open playlist search field no longer draws the browser focus outline (the island keeps its shared focus ring), and the first Tab stop (including the wrap from the playlist menu) is the search slot (the visible field on non-touch platforms, the collapsed «Открыть поиск» button on touch)
 - On Android TV, loading skeletons on the Listen screen no longer take D-pad focus stops: skeleton tiles are not focusable and the decorative skeleton rows do not scroll
@@ -52,7 +53,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- On Android TV, the search results page now follows one deterministic focus chain — field and clear/scope controls → result categories → results list → mini player — the focused list enters on OK instead of triggering a row action, the row favorite is not a D-pad stop, Back returns to the list container, and the hardware search key keeps focus on the field
+- On Android TV, the search results page now follows one deterministic focus chain — field and clear/scope controls → result categories → results list → mini player — the focused list enters on OK instead of triggering a row action, the row favorite is a third roving stop reachable only after entry, Back returns to the list container, and the hardware search key keeps focus on the field
 - On Android TV, pressing OK on a focused button now plays a single system click sound instead of two, while each press still runs its action once (checkbox rows toggle once, dialog OK confirms once)
 - On Android TV, modal form inputs (create-playlist inline form, new-playlist dialog and password dialog) now sit inside a focusable host that is the Up/Down chain target, so Up from Cancel/Create/Save and Down from the form close button land the field immediately without skipping to another control or flashing, and OK on the host enters typing; the fullscreen sheet-close handoff lands one tick after the restore window instead of a copied 32 ms delay
 - On Android TV, onboarding tour cards now focus their primary button synchronously when it registers («Далее», and «Готово» on the last card) — including when the target rect is measured after the modal window opens — and advancing re-claims the focus when the button label swaps in place

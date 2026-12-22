@@ -45,8 +45,8 @@ export const buildWebRowFocus = ({
   }
   if (memberStops.length > 0) gate.memberStops = memberStops
 
-  // Legacy two-stop rows (history, results, queue) keep the explicit ⋯ fields.
-  const menuStop = elementsPerRow === 2 ? memberStops[0] : undefined
+  // Multi-stop rows keep the explicit ⋯ fields pointing at the first member.
+  const menuStop = elementsPerRow >= 2 ? memberStops[0] : undefined
   if (menuStop !== undefined) {
     gate.menuOnFocus = menuStop.onFocus
     gate.menuRef = menuStop.ref

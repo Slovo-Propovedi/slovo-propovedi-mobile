@@ -46,7 +46,7 @@ const assignNode = (ref: ListFocusGate['rowRef'], node: { focus: jest.Mock; id?:
 
 const renderRows = ({
   elementCount = ELEMENT_COUNT,
-  elementsPerRow = 2 as 1 | 2,
+  elementsPerRow = 2 as 1 | 2 | 3,
   enableDpadGate,
   enableHeaderFocusEscape,
   enableSheetChain,
@@ -56,7 +56,7 @@ const renderRows = ({
   rowIndexOffset,
 }: {
   elementCount?: number
-  elementsPerRow?: 1 | 2
+  elementsPerRow?: 1 | 2 | 3
   enableDpadGate?: boolean
   enableHeaderFocusEscape?: boolean
   enableSheetChain?: boolean
@@ -152,6 +152,42 @@ describe('useListFocusRows', () => {
 
       expect(result.current.getRowFocus(0)).toMatchObject({ highlighted: true, tabIndex: 0 })
       expect(result.current.getRowFocus(2)?.tabIndex).toBe(-1)
+    })
+
+    test('roves a three-stop row through row, menu and the member stop', async () => {
+      const listRef = createListRef()
+      const { result } = await renderRows({ elementCount: 6, elementsPerRow: 3, listRef })
+      const row0 = { focus: jest.fn() }
+      const menu0 = { focus: jest.fn() }
+      const heart0 = { focus: jest.fn() }
+      const row1 = { focus: jest.fn() }
+      assignNode(result.current.getRowFocus(0)?.rowRef, row0)
+      assignNode(result.current.getRowFocus(0)?.menuRef, menu0)
+      assignNode(result.current.getRowFocus(0)?.memberStops?.[1]?.ref, heart0)
+      assignNode(result.current.getRowFocus(1)?.rowRef, row1)
+
+      await act(async () => {
+        result.current.getRowFocus(0)?.onFocus?.()
+      })
+
+      await act(async () => {
+        result.current.containerProps.onKeyDown(createKeyDownEvent(NEXT_KEY))
+      })
+      expect(menu0.focus).toHaveBeenCalledTimes(1)
+      expect(result.current.getRowFocus(0)?.menuTabIndex).toBe(0)
+
+      await act(async () => {
+        result.current.containerProps.onKeyDown(createKeyDownEvent(NEXT_KEY))
+      })
+      expect(heart0.focus).toHaveBeenCalledTimes(1)
+      expect(result.current.getRowFocus(0)?.menuTabIndex).toBe(-1)
+      expect(result.current.getRowFocus(0)?.memberStops?.[1]?.tabIndex).toBe(0)
+
+      await act(async () => {
+        result.current.containerProps.onKeyDown(createKeyDownEvent(NEXT_KEY))
+      })
+      expect(row1.focus).toHaveBeenCalledTimes(1)
+      expect(result.current.getRowFocus(1)?.tabIndex).toBe(0)
     })
 
     test('roves the focus and scroll through rows and their menus', async () => {
@@ -751,6 +787,53 @@ describe('useListFocusRows', () => {
       })
 
       expect(ctx.get(result.current.listFocusModel.containerFocusedAtom)).toBe(false)
+    })
+
+    test('wires a three-stop row chain row → menu → member stop → next row', async () => {
+      mockFindNodeHandle.mockImplementation(node => {
+        const id = (node as { id?: number } | null)?.id
+        return typeof id === 'number' ? id : null
+      })
+      const { result } = await renderRows({
+        elementCount: 6,
+        elementsPerRow: 3,
+        enableDpadGate: true,
+      })
+      const row0 = result.current.getRowFocus(0)
+      const row1 = result.current.getRowFocus(1)
+
+      await act(async () => {
+        assignNode(row0?.rowRef, { focus: jest.fn(), id: 100 })
+        assignNode(row0?.menuRef, { focus: jest.fn(), id: 101 })
+        assignNode(row0?.memberStops?.[1]?.ref, { focus: jest.fn(), id: 102 })
+        assignNode(row1?.rowRef, { focus: jest.fn(), id: 103 })
+        assignNode(row1?.menuRef, { focus: jest.fn(), id: 104 })
+        assignNode(row1?.memberStops?.[1]?.ref, { focus: jest.fn(), id: 105 })
+      })
+
+      expect(result.current.getRowFocus(0)?.native).toMatchObject({
+        nextFocusDown: 101,
+        nextFocusRight: 101,
+        nextFocusUp: 100,
+      })
+      expect(result.current.getRowFocus(0)?.nativeMenu).toMatchObject({
+        nextFocusDown: 102,
+        nextFocusLeft: 100,
+        nextFocusRight: 102,
+        nextFocusUp: 100,
+      })
+      expect(result.current.getRowFocus(0)?.memberStops?.[1]?.native).toMatchObject({
+        focusable: false,
+        nextFocusDown: 103,
+        nextFocusLeft: 101,
+        nextFocusUp: 101,
+      })
+      expect(result.current.getRowFocus(1)?.native?.nextFocusUp).toBe(102)
+      expect(result.current.getRowFocus(1)?.memberStops?.[1]?.native).toMatchObject({
+        nextFocusDown: 105,
+        nextFocusLeft: 104,
+        nextFocusUp: 104,
+      })
     })
 
     test('wires explicit nextFocus routes across the row and menu stops', async () => {

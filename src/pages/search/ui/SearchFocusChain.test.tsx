@@ -74,6 +74,7 @@ const FIELD_TAG = 202
 const TABS_TAG = 301
 const SCOPE_TAG = 302
 const CONTAINER_TAG = 400
+const FAVORITE_TAG = 303
 const PILL_TAG = 900
 const SEARCH_PLACEHOLDER = 'Проповеди, проповедники, название книги'
 const FAVORITE_LABEL = 'Добавить в избранное'
@@ -89,6 +90,7 @@ jest.mock('react-native/Libraries/ReactNative/RendererProxy', () => ({
     if (props.placeholder === SEARCH_PLACEHOLDER) return FIELD_TAG
     if (props.accessibilityLabel === 'Проповеди') return TABS_TAG
     if (props.accessibilityLabel === 'Слушать') return SCOPE_TAG
+    if (props.accessibilityLabel === FAVORITE_LABEL) return FAVORITE_TAG
     if (
       typeof props.onPressIn === 'function' &&
       props.focusable !== undefined &&
@@ -197,7 +199,7 @@ describe('<SearchScreen> TV focus chain', () => {
     expect(gate?.props.nextFocusDown).toBe(PILL_TAG)
   })
 
-  test('keeps the favorites heart out of the D-pad focus chain', async () => {
+  test('keeps the favorites heart unreachable while the results list is closed', async () => {
     await renderSearch()
 
     expect(findByLabel(FAVORITE_LABEL).props.focusable).toBe(false)
@@ -215,12 +217,12 @@ describe('<SearchScreen> TV focus chain', () => {
     await fireEvent(gate as never, 'pressIn')
     await fireEvent(gate as never, 'pressOut')
 
-    // Entered: the gate is inert while rows rove; the heart stays out of focus.
+    // Entered: the gate is inert while rows rove; the heart joins the rove.
     const enteredGate = screen.root?.queryAll(
       node => node.props.focusable === false && node.props.nextFocusDown === PILL_TAG,
     )[0]
     expect(enteredGate).toBeTruthy()
-    expect(findByLabel(FAVORITE_LABEL).props.focusable).toBe(false)
+    expect(findByLabel(FAVORITE_LABEL).props.focusable).toBe(true)
 
     let handled = false
     await act(async () => {
@@ -238,6 +240,7 @@ describe('<SearchScreen> TV focus chain', () => {
     )[0]
     expect(restoredGate).toBeTruthy()
     expect(restoredGate?.props.nextFocusUp).toBe(TABS_TAG)
+    expect(findByLabel(FAVORITE_LABEL).props.focusable).toBe(false)
     expect(jest.mocked(requestNativeFocus)).toHaveBeenCalled()
   })
 })

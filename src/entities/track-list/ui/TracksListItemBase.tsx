@@ -1,13 +1,9 @@
 import { ListRowItem, PressableButton } from 'shared/ui'
-import { useTheme } from 'shared/ui/theme/ThemeContext/useTheme'
-import { resolveSermonCover } from '../lib/resolveSermonCover'
-import { getRowFavoriteButton } from './getRowFavoriteButton'
 import { ROW_ACCESSIBILITY_ROLE } from './rowSemantics'
-import { createTracksListStyles } from './styles'
 import { TracksListItemContent } from './TracksListItemContent'
 import { TracksListItemContextMenu } from './TracksListItemContextMenu'
 import { type TracksListItemProps } from './types'
-import { useTrackListItemMenu } from './useTrackListItemMenu'
+import { useTracksListItemBaseState } from './useTracksListItemBaseState'
 
 export const TracksListItemBase = ({
   artwork,
@@ -37,9 +33,9 @@ export const TracksListItemBase = ({
   title,
   variant = 'default',
 }: TracksListItemProps) => {
-  const { currentTheme } = useTheme()
-  const tracksListStyles = createTracksListStyles(currentTheme, listFocus != null)
   const {
+    currentTheme,
+    favoriteButton,
     handleItemPress,
     handleToggleCache,
     handleToggleMenu,
@@ -48,18 +44,19 @@ export const TracksListItemBase = ({
     menuButtonRef,
     menuTriggerProps,
     menuTriggerRef,
-  } = useTrackListItemMenu({
+    sermonCover,
+    tracksListStyles,
+  } = useTracksListItemBaseState({
+    artwork,
     audioUrl,
     bindMenuOpener,
+    cacheState,
     listFocus,
     menuKeyPriority,
     onPress,
-    toggleCache: cacheState.toggleCache,
+    sermon,
+    variant,
   })
-  // Playlist rows move the favorite toggle into their menu; only the default variant keeps it.
-  const favoriteButton = getRowFavoriteButton(sermon, variant, tracksListStyles.dotsButton)
-  const sermonCover = resolveSermonCover(artwork, sermon)
-
   return (
     <ListRowItem>
       <PressableButton

@@ -425,6 +425,104 @@ describe('<TracksListItem>', () => {
     expect(mockToggleFavorite).toHaveBeenCalledTimes(1)
   })
 
+  test('wires the favorites heart as its own roving stop on web', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      const heartOnFocus = jest.fn()
+      await renderItem({
+        listFocus: {
+          highlighted: false,
+          memberStops: [
+            {
+              focused: false,
+              highlighted: false,
+              onFocus: jest.fn(),
+              ref: jest.fn(),
+              tabIndex: -1,
+            },
+            {
+              focused: true,
+              highlighted: true,
+              onFocus: heartOnFocus,
+              ref: jest.fn(),
+              tabIndex: 0,
+            },
+          ],
+          tabIndex: -1,
+        },
+        sermon: SERMON,
+      })
+
+      const heart = screen.getByLabelText(FAVORITE_BUTTON_LABEL)
+      expect(heart.props.tabIndex).toBe(0)
+      await fireEvent(heart, 'focus')
+      expect(heartOnFocus).toHaveBeenCalledTimes(1)
+    } finally {
+      restorePlatform.restore()
+    }
+  })
+
+  test('opens the heart native stop only once the TV list is entered', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    try {
+      const heartFocus = jest.fn()
+      const baseStop = {
+        focused: false,
+        highlighted: false,
+        onFocus: heartFocus,
+        ref: jest.fn(),
+        tabIndex: -1 as const,
+      }
+      const { rerender } = await renderItem({
+        listFocus: {
+          highlighted: false,
+          memberStops: [
+            { ...baseStop, onFocus: jest.fn() },
+            { ...baseStop, native: { focusable: false } },
+          ],
+          tabIndex: -1,
+        },
+        sermon: SERMON,
+      })
+      expect(screen.getByLabelText(FAVORITE_BUTTON_LABEL).props.focusable).toBe(false)
+
+      await rerender(
+        <TracksListItem
+          {...defaultProps}
+          sermon={SERMON}
+          cacheState={createCacheState()}
+          listFocus={{
+            highlighted: false,
+            memberStops: [
+              { ...baseStop, onFocus: jest.fn() },
+              {
+                ...baseStop,
+                native: {
+                  focusable: true,
+                  nextFocusDown: 301,
+                  nextFocusLeft: 200,
+                  nextFocusUp: 200,
+                },
+              },
+            ],
+            tabIndex: -1,
+          }}
+        />,
+      )
+
+      const heart = screen.getByLabelText(FAVORITE_BUTTON_LABEL)
+      expect(heart.props.focusable).toBe(true)
+      expect(heart.props.nextFocusLeft).toBe(200)
+      expect(heart.props.nextFocusDown).toBe(301)
+      await fireEvent(heart, 'focus')
+      expect(heartFocus).toHaveBeenCalledTimes(1)
+      fireEvent.press(heart)
+      expect(mockToggleFavorite).toHaveBeenCalledTimes(1)
+    } finally {
+      restorePlatform.restore()
+    }
+  })
+
   test('fills the row while the default-variant menu is open', async () => {
     await renderItem({ audioUrl: AUDIO_URL })
 
