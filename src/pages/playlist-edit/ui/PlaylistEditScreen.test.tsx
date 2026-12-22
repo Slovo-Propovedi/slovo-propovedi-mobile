@@ -46,6 +46,7 @@ jest.mock('shared/ui/marquee-text/marquee-text', () => {
 })
 
 const mockBack = jest.fn()
+const mockNavigate = jest.fn()
 const mockPush = jest.fn()
 const mockRename = jest.fn()
 const mockReorder = jest.fn()
@@ -79,7 +80,12 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => ({ playlist: 'local-1' }),
   useNavigation: () => ({ setOptions: mockSetOptions }),
   usePathname: () => '/playlist-edit',
-  useRouter: () => ({ back: mockBack, push: mockPush }),
+  useRouter: () => ({
+    back: mockBack,
+    canGoBack: () => true,
+    navigate: mockNavigate,
+    push: mockPush,
+  }),
 }))
 
 // The screen hydrates the atom on mount; a real storage read would clobber the
@@ -175,6 +181,11 @@ const PLAYLIST: LocalPlaylistData = {
   sermonIds: ['s1', 's2'],
   sermons: [SERMON_A, SERMON_B],
   title: 'Мой плейлист',
+}
+
+const SAVED_PLAYLIST_ROUTE = {
+  params: { playlist: PLAYLIST.id },
+  pathname: '/listen/playlist',
 }
 
 // Imported-from-a-link playlist: authoritative ids, no snapshots. The edit screen
@@ -287,7 +298,7 @@ describe('<PlaylistEditScreen>', () => {
     expect(mockDrag).toHaveBeenCalledTimes(1)
   })
 
-  test('renames the playlist on save and goes back', async () => {
+  test('renames the playlist on save and navigates to the playlist page', async () => {
     const screen = await renderScreen()
 
     await act(async () => {
@@ -297,10 +308,11 @@ describe('<PlaylistEditScreen>', () => {
 
     await waitFor(() => expect(mockRename).toHaveBeenCalledWith('local-1', 'Новое'))
     expect(mockReorder).not.toHaveBeenCalled()
-    expect(mockBack).toHaveBeenCalledTimes(1)
+    expect(mockNavigate).toHaveBeenCalledWith(SAVED_PLAYLIST_ROUTE)
+    expect(mockBack).not.toHaveBeenCalled()
   })
 
-  test('reorders the sermons on save and goes back', async () => {
+  test('reorders the sermons on save and navigates to the playlist page', async () => {
     const screen = await renderScreen()
 
     await act(async () => {
@@ -310,7 +322,8 @@ describe('<PlaylistEditScreen>', () => {
 
     await waitFor(() => expect(mockReorder).toHaveBeenCalledWith('local-1', ['s2', 's1']))
     expect(mockRename).not.toHaveBeenCalled()
-    expect(mockBack).toHaveBeenCalledTimes(1)
+    expect(mockNavigate).toHaveBeenCalledWith(SAVED_PLAYLIST_ROUTE)
+    expect(mockBack).not.toHaveBeenCalled()
   })
 
   test('resolves an id-only playlist against the loaded catalog', async () => {
@@ -344,7 +357,8 @@ describe('<PlaylistEditScreen>', () => {
 
     await waitFor(() => expect(mockReorder).toHaveBeenCalledWith('local-1', ['s2', 's1']))
     expect(mockRename).not.toHaveBeenCalled()
-    expect(mockBack).toHaveBeenCalledTimes(1)
+    expect(mockNavigate).toHaveBeenCalledWith(SAVED_PLAYLIST_ROUTE)
+    expect(mockBack).not.toHaveBeenCalled()
   })
 
   test('stays unchanged when the id-only list hydrates after mount', async () => {
@@ -367,6 +381,7 @@ describe('<PlaylistEditScreen>', () => {
 
     expect(mockReorder).not.toHaveBeenCalled()
     expect(mockBack).not.toHaveBeenCalled()
+    expect(mockNavigate).not.toHaveBeenCalled()
   })
 
   test('saves the reorder after the id-only list hydrates late', async () => {
@@ -388,7 +403,8 @@ describe('<PlaylistEditScreen>', () => {
 
     await waitFor(() => expect(mockReorder).toHaveBeenCalledWith('local-1', ['s2', 's1']))
     expect(mockRename).not.toHaveBeenCalled()
-    expect(mockBack).toHaveBeenCalledTimes(1)
+    expect(mockNavigate).toHaveBeenCalledWith(SAVED_PLAYLIST_ROUTE)
+    expect(mockBack).not.toHaveBeenCalled()
   })
 
   test('does not save while nothing changed', async () => {
@@ -399,6 +415,7 @@ describe('<PlaylistEditScreen>', () => {
     expect(mockRename).not.toHaveBeenCalled()
     expect(mockReorder).not.toHaveBeenCalled()
     expect(mockBack).not.toHaveBeenCalled()
+    expect(mockNavigate).not.toHaveBeenCalled()
   })
 
   test('removes the bottom save and playlist delete actions and shows the header trash', async () => {
@@ -421,7 +438,8 @@ describe('<PlaylistEditScreen>', () => {
 
     await waitFor(() => expect(mockRename).toHaveBeenCalledWith('local-1', 'Новое'))
     expect(mockReorder).not.toHaveBeenCalled()
-    expect(mockBack).toHaveBeenCalledTimes(1)
+    expect(mockNavigate).toHaveBeenCalledWith(SAVED_PLAYLIST_ROUTE)
+    expect(mockBack).not.toHaveBeenCalled()
   })
 
   test('deletes the playlist from the header trash after confirmation and goes back', async () => {
@@ -478,7 +496,7 @@ describe('<PlaylistEditScreen>', () => {
     ).toEqual(['s1', 's2'])
   })
 
-  test('roves row, drag handle and delete stops and wraps at the list ends on web', async () => {
+  test('roves row, delete and drag handle stops and wraps at the list ends on web', async () => {
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
     try {
       const screen = await renderScreen()
@@ -488,23 +506,23 @@ describe('<PlaylistEditScreen>', () => {
       const dragHandles = screen.getAllByLabelText(DRAG_LABEL)
       const deleteButtons = screen.getAllByLabelText(DELETE_ROW_LABEL)
       expect(findRowedElement(SERMON_A.title).props.tabIndex).toBe(0)
-      expect(dragHandles[0]?.props.tabIndex).toBe(-1)
       expect(deleteButtons[0]?.props.tabIndex).toBe(-1)
+      expect(dragHandles[0]?.props.tabIndex).toBe(-1)
 
       await pressListFocusKey('ArrowDown')
-      expect(dragHandles[0]?.props.tabIndex).toBe(0)
-      await pressListFocusKey('ArrowDown')
       expect(deleteButtons[0]?.props.tabIndex).toBe(0)
+      await pressListFocusKey('ArrowDown')
+      expect(dragHandles[0]?.props.tabIndex).toBe(0)
       await pressListFocusKey('ArrowDown')
       expect(findRowedElement(SERMON_B.title).props.tabIndex).toBe(0)
       await pressListFocusKey('ArrowUp')
-      expect(deleteButtons[0]?.props.tabIndex).toBe(0)
-      await pressListFocusKey('ArrowUp')
       expect(dragHandles[0]?.props.tabIndex).toBe(0)
+      await pressListFocusKey('ArrowUp')
+      expect(deleteButtons[0]?.props.tabIndex).toBe(0)
       await pressListFocusKey('ArrowUp')
       expect(findRowedElement(SERMON_A.title).props.tabIndex).toBe(0)
       await pressListFocusKey('ArrowUp')
-      expect(deleteButtons[1]?.props.tabIndex).toBe(0)
+      expect(dragHandles[1]?.props.tabIndex).toBe(0)
       expect(findListFocusContainer()).toBeTruthy()
     } finally {
       restorePlatform.restore()
@@ -517,6 +535,7 @@ describe('<PlaylistEditScreen>', () => {
       const screen = await renderScreen()
       await armWebKeyboard(screen.ctx)
       await focusRow(SERMON_A.title)
+      await pressListFocusKey('ArrowDown')
       await pressListFocusKey('ArrowDown')
 
       expect(screen.getByText(IDLE_DRAG_HINT)).toBeTruthy()
@@ -538,6 +557,7 @@ describe('<PlaylistEditScreen>', () => {
       const screen = await renderScreen()
       await armWebKeyboard(screen.ctx)
       await focusRow(SERMON_A.title)
+      await pressListFocusKey('ArrowDown')
       await pressListFocusKey('ArrowDown')
       await pressListFocusKey('Enter')
 
@@ -647,6 +667,7 @@ describe('<PlaylistEditScreen>', () => {
 
     expect(mockRename).not.toHaveBeenCalled()
     expect(mockBack).not.toHaveBeenCalled()
+    expect(mockNavigate).not.toHaveBeenCalled()
   })
 
   test('shows the not-found state for an unknown playlist', async () => {

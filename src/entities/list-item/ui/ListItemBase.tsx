@@ -1,6 +1,6 @@
 import { memo, type ReactNode } from 'react'
 import { Platform, type StyleProp, type ViewStyle } from 'react-native'
-import { type ListFocusGate } from 'shared/lib/list-navigation'
+import { type ListFocusGate, type ListFocusStopBindings } from 'shared/lib/list-navigation'
 import { ListRowItem } from 'shared/ui'
 import { useLayoutBaseWidth } from 'shared/ui/layout'
 import { PressableButton } from 'shared/ui/pressable-button'
@@ -25,6 +25,7 @@ const ListItemBaseComponent = ({
   badges,
   blurhash,
   drag,
+  dragHandleFocus,
   dragLabel = DEFAULT_DRAG_LABEL,
   imageHeight,
   imageWidth,
@@ -46,6 +47,8 @@ const ListItemBaseComponent = ({
   /** BlurHash placeholder shown while the artwork loads. */
   blurhash?: null | string
   drag?: () => void
+  /** Focus stop of the drag handle when it is not the first member stop. */
+  dragHandleFocus?: ListFocusStopBindings
   dragLabel?: string
   /** Original cover image height; decodes the placeholder at the source aspect. */
   imageHeight?: null | number
@@ -74,7 +77,7 @@ const ListItemBaseComponent = ({
       onDrag={drag}
       label={dragLabel}
       onKeyboardPress={onDragHandlePress}
-      focus={listFocus?.memberStops?.[0]}
+      focus={dragHandleFocus ?? listFocus?.memberStops?.[0]}
     />
   ) : null
   const containerStyle: StyleProp<ViewStyle> = [

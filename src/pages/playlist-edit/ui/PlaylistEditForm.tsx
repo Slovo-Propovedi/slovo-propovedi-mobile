@@ -27,7 +27,10 @@ export const PlaylistEditForm = ({ playlist }: { playlist: LocalPlaylistData }) 
   const { canSave, orderedSermons, removeSermon, save, setTitle, setUserOrder, title } =
     usePlaylistEditForm(playlist, displaySermons)
   const handleSave = useCallback(() => void save(), [save])
-  const handleDeleted = useCallback(() => router.back(), [router])
+  const handleDeleted = useCallback(
+    () => (router.canGoBack() ? router.back() : router.navigate('/listen')),
+    [router],
+  )
   const { cancelDelete, confirmDelete, isDeleteOpen, requestDelete } =
     useLocalPlaylistDelete(handleDeleted)
   const handleDeletePlaylist = useCallback(

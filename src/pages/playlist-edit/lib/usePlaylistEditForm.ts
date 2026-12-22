@@ -19,7 +19,9 @@ import { type SermonShape } from 'shared/model'
  * «Сохранить» доступно, только когда название непустое и изменено название
  * **или** порядок. Сохранение при необходимости гидратирует `myPlaylistsAtom`
  * (`loadMyPlaylists`), затем вызывает переименование и/или reorder (только
- * изменившиеся части), после чего `router.back()`.
+ * изменившиеся части), после чего уводит на экран плейлиста (`router.navigate`
+ * — детерминированный маршрут, поэтому прямой вход по deep link не падает с
+ * необработанным `GO_BACK`).
  *
  * Порядок хранится как `userOrder: SermonShape[] | null`: `null` — пользователь
  * ещё не переставлял проповеди, поэтому показывается живая база `displaySermons`
@@ -55,7 +57,7 @@ export const usePlaylistEditForm = (playlist: LocalPlaylistData, displaySermons:
         playlist.id,
         orderedSermons.map(sermon => sermon.id),
       )
-    router.back()
+    router.navigate({ params: { playlist: playlist.id }, pathname: '/listen/playlist' })
   }, [
     canSave,
     isLoaded,

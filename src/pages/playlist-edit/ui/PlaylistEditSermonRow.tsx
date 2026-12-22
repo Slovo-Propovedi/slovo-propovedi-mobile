@@ -6,6 +6,10 @@ import { type ListFocusGate } from 'shared/lib/list-navigation'
 import { type SermonShape } from 'shared/model'
 import { IconButton } from 'shared/ui/icon-button'
 import { COLORS } from 'shared/ui/theme'
+import {
+  PLAYLIST_EDIT_DELETE_STOP,
+  PLAYLIST_EDIT_HANDLE_STOP,
+} from '../lib/usePlaylistEditDragFocus'
 
 const DRAG_LABEL = 'Переместить проповедь'
 const DELETE_LABEL = 'Удалить проповедь из плейлиста'
@@ -31,7 +35,9 @@ export const PlaylistEditSermonRow = ({
   onDelete?: () => void
   onDragHandlePress?: () => void
 }) => {
-  const deleteStop = listFocus?.memberStops?.[1]
+  // memberStops index is the flat stop ordinal minus the row stop itself.
+  const deleteStop = listFocus?.memberStops?.[PLAYLIST_EDIT_DELETE_STOP - 1]
+  const dragHandleFocus = listFocus?.memberStops?.[PLAYLIST_EDIT_HANDLE_STOP - 1]
   const handleDeleteFocus =
     deleteStop === undefined
       ? undefined
@@ -66,6 +72,7 @@ export const PlaylistEditSermonRow = ({
       dragLabel={DRAG_LABEL}
       onPress={() => undefined}
       subtitle={sermonSubtitle(item)}
+      dragHandleFocus={dragHandleFocus}
       onDragHandlePress={onDragHandlePress}
     />
   )

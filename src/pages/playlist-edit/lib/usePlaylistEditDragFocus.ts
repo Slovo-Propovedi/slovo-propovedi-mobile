@@ -6,13 +6,14 @@ import { type ListFocusScrollHandle, useListFocusRows } from 'shared/lib/list-fo
 import { useDpadListFocusBack, useExitListOnBlur } from 'shared/lib/list-navigation'
 import { useListFocusViewportMeasurement } from 'shared/ui'
 
-// Row, drag handle and delete action are the three roving stops of one row.
+// Row, delete action and drag handle are the three roving stops of one row.
 export const PLAYLIST_EDIT_STOPS_PER_ROW = 3
-export const PLAYLIST_EDIT_HANDLE_STOP = 1
+export const PLAYLIST_EDIT_DELETE_STOP = 1
+export const PLAYLIST_EDIT_HANDLE_STOP = 2
 
 /**
- * Roving-list wiring of the playlist-edit drag list: row ↔ drag handle ↔
- * delete stops, web arrow roving and the Android D-pad entry gate.
+ * Roving-list wiring of the playlist-edit drag list: row ↔ delete ↔ drag
+ * handle stops, web arrow roving and the Android D-pad entry gate.
  * @param rowCount - Number of sermon rows currently rendered.
  * @returns List-focus bindings, row gate factory and measured list viewport.
  */

@@ -444,10 +444,11 @@ drag-to-reorder, кнопки удаления и живые настройки 
 `Escape` (на Android — `Back`) выходят; строки показывают бегущее однострочное название и
 подпись «проповедник · ссылка на Писание» через `sermonSubtitle` из `entities/sermon`, как в
 админ-строках; слева от ручки — корзина удаления проповеди с подтверждением
-«Удалить проповедь из плейлиста?». Список включён в общий roving (`строка → ручка → удалить`,
+«Удалить проповедь из плейлиста?». Список включён в общий roving (`строка → удалить → ручка`,
 ↑/↓ с заворотом на концах, `Tab` пропускает список); на web/D-pad чип показывает состояния
 покоя ручки и drag-режима (см. [screens/playlist-edit.md](../screens/playlist-edit.md)).
-Сохранение вызывает `renameLocalPlaylist` и/или `reorderLocalPlaylistSermons` и `router.back()`.
+Сохранение вызывает `renameLocalPlaylist` и/или `reorderLocalPlaylistSermons` и
+`router.navigate` на экран плейлиста (`/listen/playlist?playlist=<id>`).
 Перед сохранением форма при необходимости гидратирует `myPlaylistsAtom`
 (`loadMyPlaylists`, гейт по `myPlaylistsLoadedAtom`), чтобы read-modify-write не шёл
 по негидратированному атому. Строки списка рендерит стабильный
