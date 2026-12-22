@@ -192,14 +192,16 @@ describe('<AdminFlagsScreen> web roving list', () => {
     expect(findRowedElement('Флаг write').props.tabIndex).toBe(0)
     await pressListFocusKey('ArrowUp')
     await pressListFocusKey('ArrowUp')
-    expect(pageActionNode.focus).toHaveBeenCalledTimes(1)
+    expect(pageActionNode.focus).not.toHaveBeenCalled()
+    expect(findRowedElement('Флаг read').props.tabIndex).toBe(0)
 
     await act(async () => {
       findRowedElement('Флаг read').props.onFocus()
     })
     await pressListFocusKey('ArrowDown')
     await pressListFocusKey('ArrowDown')
-    expect(miniPillNode.focus).toHaveBeenCalledTimes(1)
+    expect(miniPillNode.focus).not.toHaveBeenCalled()
+    expect(findRowedElement('Флаг write').props.tabIndex).toBe(0)
 
     await act(async () => {
       findRowedElement('Флаг read').props.onFocus()

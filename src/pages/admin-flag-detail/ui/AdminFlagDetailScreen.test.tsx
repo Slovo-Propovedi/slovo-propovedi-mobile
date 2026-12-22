@@ -307,14 +307,16 @@ describe('<AdminFlagDetailScreen> web roving user list', () => {
     expect(getRows()[1]?.props.tabIndex).toBe(0)
     await pressListFocusKey('ArrowUp')
     await pressListFocusKey('ArrowUp')
-    expect(pageActionNode.focus).toHaveBeenCalledTimes(1)
+    expect(pageActionNode.focus).not.toHaveBeenCalled()
+    expect(getRows()[0]?.props.tabIndex).toBe(0)
 
     await act(async () => {
       getRows()[0]?.props.onFocus()
     })
     await pressListFocusKey('ArrowDown')
     await pressListFocusKey('ArrowDown')
-    expect(miniPillNode.focus).toHaveBeenCalledTimes(1)
+    expect(miniPillNode.focus).not.toHaveBeenCalled()
+    expect(getRows()[1]?.props.tabIndex).toBe(0)
 
     await act(async () => {
       getRows()[0]?.props.onFocus()

@@ -226,6 +226,19 @@ describe('useHintChipClamp', () => {
     expect(wrapperTop + 176 + result.current).toBe(10)
   })
 
+  test('clamps the compact playlist chip below the header islands with the header gap', async () => {
+    tabbarRect = makeRect(820, 80)
+    // Playlist header islands sit at the top line: 8 + 48 = bottom 56.
+    headerRect = makeRect(8, 48)
+    headerNodes = [headerNode]
+    wrapperTop = 0
+    const { result } = await renderClamp({ anchoredTop: 8 })
+
+    const chipTop = wrapperTop + 8 + result.current
+    expect(chipTop).toBe(64)
+    expect(chipTop).toBeGreaterThanOrEqual(8 + 48 + HEADER_GAP)
+  })
+
   test('keeps the chip below the page header block while the header is visible in the compact layout', async () => {
     tabbarRect = makeRect(820, 80)
     headerRect = makeRect(0, HEADER_BOTTOM)

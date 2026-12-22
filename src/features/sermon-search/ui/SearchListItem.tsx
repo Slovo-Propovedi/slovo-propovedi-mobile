@@ -1,10 +1,10 @@
 import { type ReactNode } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
-import { TRACK_LIST_ITEM_SIZES } from 'entities/track-list'
+import { Text, View } from 'react-native'
 import { type ListFocusGate } from 'shared/lib/list-navigation'
+import { ListRowItem, PressableButton } from 'shared/ui'
 import { CoverImage } from 'shared/ui/cover-image'
-import { PressableButton } from 'shared/ui/pressable-button'
-import { FONT_SIZES, INDENTS, RADIUSES, useTheme, withAlpha } from 'shared/ui/theme'
+import { useTheme, withAlpha } from 'shared/ui/theme'
+import { styles } from './SearchListItem.styles'
 
 const FOCUSED_ROW_ALPHA = 0.12
 
@@ -55,76 +55,44 @@ export const SearchListItem = ({
   const { currentTheme } = useTheme()
 
   return (
-    <PressableButton
-      onPress={onPress}
-      ref={listFocus?.rowRef}
-      onBlur={listFocus?.onBlur}
-      onFocus={listFocus?.onFocus}
-      tabIndex={listFocus?.tabIndex}
-      {...listFocus?.native}
-      style={[
-        styles.row,
-        rowGutter === undefined ? undefined : { marginHorizontal: rowGutter },
-        listFocus?.highlighted === true && {
-          backgroundColor: withAlpha(currentTheme.primary, FOCUSED_ROW_ALPHA),
-        },
-      ]}
-    >
-      {artworkNode ? (
-        <View style={styles.artworkSpacer}>{artworkNode}</View>
-      ) : artwork == null ? null : (
-        <CoverImage
-          uri={artwork}
-          blurhash={blurhash}
-          style={styles.artwork}
-          imageWidth={imageWidth}
-          imageHeight={imageHeight}
-        />
-      )}
-      <View style={styles.texts}>
-        <Text numberOfLines={1} style={[styles.title, { color: currentTheme.text }]}>
-          {title}
-        </Text>
-        {subtitle ? (
-          <Text numberOfLines={1} style={[styles.subtitle, { color: currentTheme.textMuted }]}>
-            {subtitle}
+    <ListRowItem>
+      <PressableButton
+        onPress={onPress}
+        ref={listFocus?.rowRef}
+        onBlur={listFocus?.onBlur}
+        onFocus={listFocus?.onFocus}
+        tabIndex={listFocus?.tabIndex}
+        {...listFocus?.native}
+        style={[
+          styles.row,
+          rowGutter === undefined ? undefined : { marginHorizontal: rowGutter },
+          listFocus?.highlighted === true && {
+            backgroundColor: withAlpha(currentTheme.primary, FOCUSED_ROW_ALPHA),
+          },
+        ]}
+      >
+        {artworkNode ? (
+          <View style={styles.artworkSpacer}>{artworkNode}</View>
+        ) : artwork == null ? null : (
+          <CoverImage
+            uri={artwork}
+            blurhash={blurhash}
+            style={styles.artwork}
+            imageWidth={imageWidth}
+            imageHeight={imageHeight}
+          />
+        )}
+        <View style={styles.texts}>
+          <Text numberOfLines={1} style={[styles.title, { color: currentTheme.text }]}>
+            {title}
           </Text>
-        ) : null}
-      </View>
-    </PressableButton>
+          {subtitle ? (
+            <Text numberOfLines={1} style={[styles.subtitle, { color: currentTheme.textMuted }]}>
+              {subtitle}
+            </Text>
+          ) : null}
+        </View>
+      </PressableButton>
+    </ListRowItem>
   )
 }
-
-const styles = StyleSheet.create({
-  artwork: {
-    borderRadius: RADIUSES.low,
-    height: TRACK_LIST_ITEM_SIZES.albumArtSize,
-    marginRight: INDENTS.middle,
-    width: TRACK_LIST_ITEM_SIZES.albumArtSize,
-  },
-  artworkSpacer: {
-    marginRight: INDENTS.middle,
-  },
-  row: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    marginHorizontal: INDENTS.middle,
-    paddingHorizontal: INDENTS.middle,
-    paddingVertical: INDENTS.middle,
-  },
-  subtitle: {
-    fontSize: FONT_SIZES.base,
-    marginTop: INDENTS.lowest,
-  },
-  texts: {
-    flex: 1,
-    justifyContent: 'center',
-    // Keeps rows without artwork (preachers) as tall as artwork rows, matching
-    // TracksListItem's album-art-driven height.
-    minHeight: TRACK_LIST_ITEM_SIZES.albumArtSize,
-  },
-  title: {
-    fontSize: FONT_SIZES.md,
-    fontWeight: '600',
-  },
-})

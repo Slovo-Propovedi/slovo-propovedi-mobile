@@ -66,6 +66,17 @@ describe('<ListItemBase>', () => {
       jest.restoreAllMocks()
     })
 
+    test('wraps a gated row in a listitem while keeping the button row', async () => {
+      jest.replaceProperty(Platform, 'OS', 'web')
+      const { container } = await renderRow({ listFocus: { highlighted: false, tabIndex: -1 } })
+
+      const listItems = container.queryAll(
+        node => (node.props as { role?: string }).role === 'listitem',
+      )
+      expect(listItems).toHaveLength(1)
+      expect(screen.getByRole('button', { name: TITLE })).toBeTruthy()
+    })
+
     test('suppresses the UA outline on a gated row', async () => {
       jest.replaceProperty(Platform, 'OS', 'web')
       await renderRow({ listFocus: { highlighted: false, tabIndex: -1 } })

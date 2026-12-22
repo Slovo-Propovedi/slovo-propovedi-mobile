@@ -1,5 +1,6 @@
 import { type ReactNode } from 'react'
 import { type StyleProp, type ViewStyle } from 'react-native'
+import { markPageHeader } from 'shared/lib/dom/pageHeader'
 import { GlassPill, type GlassPillShape } from 'shared/ui'
 import { ISLAND_MARGIN } from '../lib/islandInset'
 
@@ -50,7 +51,13 @@ export const PlaylistIslandGlass = ({
   const edgeStyle = edge === 'left' ? LEFT_EDGE_STYLE : RIGHT_EDGE_STYLE
 
   return (
-    <GlassPill shape={shape} testID={testID} isLight={isLight} style={[edgeStyle, style]}>
+    <GlassPill
+      shape={shape}
+      testID={testID}
+      isLight={isLight}
+      ref={markPageHeader}
+      style={[edgeStyle, style]}
+    >
       {children}
     </GlassPill>
   )

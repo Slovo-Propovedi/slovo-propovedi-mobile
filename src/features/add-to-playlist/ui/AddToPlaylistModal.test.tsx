@@ -916,14 +916,16 @@ describe('<AddToPlaylistModal> web roving list', () => {
     expect(getRows()[1]?.props.tabIndex).toBe(0)
     await pressListFocusKey('ArrowUp')
     await pressListFocusKey('ArrowUp')
-    expect(sheetMenuNode.focus).toHaveBeenCalledTimes(1)
+    expect(sheetMenuNode.focus).not.toHaveBeenCalled()
+    expect(getRows()[0]?.props.tabIndex).toBe(0)
 
     await act(async () => {
       getRows()[0]?.props.onFocus()
     })
     await pressListFocusKey('ArrowDown')
     await pressListFocusKey('ArrowDown')
-    expect(miniPillNode.focus).toHaveBeenCalledTimes(1)
+    expect(miniPillNode.focus).not.toHaveBeenCalled()
+    expect(getRows()[1]?.props.tabIndex).toBe(0)
 
     await act(async () => {
       getRows()[0]?.props.onFocus()

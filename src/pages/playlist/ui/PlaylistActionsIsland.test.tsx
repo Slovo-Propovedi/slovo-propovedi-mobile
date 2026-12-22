@@ -123,6 +123,30 @@ describe('<PlaylistActionsIsland>', () => {
     jest.restoreAllMocks()
   })
 
+  test('marks the actions island as the page header block for the sticky chip clamp', async () => {
+    await render(
+      <PlaylistActionsIsland
+        isLight
+        tracksData={[]}
+        playlist={PLAYLIST}
+        cacheStatus={CACHE_STATUS}
+        onAddAllToPlaylist={jest.fn()}
+        playlistTitle={PLAYLIST.title}
+      />,
+    )
+
+    const props = mockGlassPill.mock.calls.at(-1)?.[0] as
+      { ref?: (node: unknown) => void } | undefined
+    const attributes: Record<string, string> = {}
+    props?.ref?.({
+      setAttribute: (name: string, value: string) => {
+        attributes[name] = value
+      },
+    })
+
+    expect(attributes['data-page-header']).toBe('true')
+  })
+
   test('keeps the capsule shape at the collapsed pill height and the static gutter', async () => {
     const { getByTestId } = await render(
       <PlaylistActionsIsland

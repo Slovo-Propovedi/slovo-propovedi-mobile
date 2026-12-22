@@ -77,6 +77,17 @@ describe('useListFocusNavigation', () => {
     restorePlatform?.restore()
   })
 
+  test('publishes the web list role on the container props and not on native', async () => {
+    const web = await renderNavigation()
+    expect(web.result.current.containerProps).toMatchObject({ accessibilityRole: 'list' })
+
+    restorePlatform?.restore()
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    const native = await renderNavigation()
+    expect(native.result.current.containerProps.accessibilityRole).toBeUndefined()
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+  })
+
   test('keeps the first element as the only tab stop before entry', async () => {
     const { result } = await renderNavigation()
 

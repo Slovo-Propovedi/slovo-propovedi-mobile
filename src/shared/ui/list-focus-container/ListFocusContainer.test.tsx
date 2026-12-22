@@ -1,5 +1,5 @@
 import { act } from '@testing-library/react-native'
-import { StyleSheet, Text, View } from 'react-native'
+import { Platform, StyleSheet, Text, View } from 'react-native'
 import { isKeyboardFocusAtom } from '../../lib/focus-visibility/isKeyboardFocus'
 import { type ListFocusContainerBindings } from '../../lib/list-focus-rows/dpadFocusBindings'
 import { requestNativeFocus } from '../../lib/tv/requestNativeFocus'
@@ -113,6 +113,29 @@ describe('<ListFocusContainer>', () => {
   })
 
   const armRingModality = () => isKeyboardFocusAtom(getSharedTestCtx(), true)
+
+  test('exposes the list role on the container in the web layout', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      const { container } = await renderContainer({ onKeyDown: jest.fn() })
+      const list = container.queryAll(
+        node => (node.props as { accessibilityRole?: string }).accessibilityRole === 'list',
+      )
+
+      expect(list).toHaveLength(1)
+    } finally {
+      restorePlatform.restore()
+    }
+  })
+
+  test('keeps the container free of the list role on native', async () => {
+    const { container } = await renderContainer({ onKeyDown: jest.fn() })
+    const list = container.queryAll(
+      node => (node.props as { accessibilityRole?: string }).accessibilityRole === 'list',
+    )
+
+    expect(list).toHaveLength(0)
+  })
 
   test('exposes the native header escape routes and mini pill route on the entry target', async () => {
     const bindings = createBindings({ down: 44, left: 41, right: 43, up: 42 })

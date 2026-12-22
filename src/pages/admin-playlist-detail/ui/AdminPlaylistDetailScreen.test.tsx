@@ -462,7 +462,9 @@ describe('<AdminPlaylistDetailScreen> web roving sermons list', () => {
       findRowedElement('Проповедь 1').props.onFocus()
     })
     await pressListFocusKey('ArrowUp')
-    expect(pageActionNode.focus).toHaveBeenCalledTimes(1)
+    expect(pageActionNode.focus).not.toHaveBeenCalled()
+    expect(findRowedElement('Проповедь 1').props.tabIndex).toBe(0)
+    expect(firstDrag.props.tabIndex).toBe(-1)
 
     await act(async () => {
       findRowedElement('Проповедь 1').props.onFocus()
@@ -471,7 +473,8 @@ describe('<AdminPlaylistDetailScreen> web roving sermons list', () => {
     await pressListFocusKey('ArrowDown')
     await pressListFocusKey('ArrowDown')
     await pressListFocusKey('ArrowDown')
-    expect(miniPillNode.focus).toHaveBeenCalledTimes(1)
+    expect(miniPillNode.focus).not.toHaveBeenCalled()
+    expect(dragHandles[1]?.props.tabIndex).toBe(0)
 
     await act(async () => {
       findRowedElement('Проповедь 1').props.onFocus()

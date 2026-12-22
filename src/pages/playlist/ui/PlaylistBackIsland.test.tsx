@@ -1,6 +1,7 @@
 import { render } from '@testing-library/react-native'
 import { type ReactNode } from 'react'
 import { StyleSheet } from 'react-native'
+import { PAGE_HEADER_ATTRIBUTE } from 'shared/lib/dom/pageHeader'
 import { SLIDER_REST_INSET } from 'shared/ui'
 import { TAB_BAR_ISLAND_HEIGHT } from 'shared/ui/layout'
 import { DarkTheme, LightTheme } from 'shared/ui/theme'
@@ -65,6 +66,21 @@ describe('<PlaylistBackIsland>', () => {
 
   afterEach(() => {
     jest.restoreAllMocks()
+  })
+
+  test('marks the back island as the page header block for the sticky chip clamp', async () => {
+    await render(<PlaylistBackIsland isLight />)
+
+    const props = mockGlassPill.mock.calls.at(-1)?.[0] as
+      { ref?: (node: unknown) => void } | undefined
+    const attributes: Record<string, string> = {}
+    props?.ref?.({
+      setAttribute: (name: string, value: string) => {
+        attributes[name] = value
+      },
+    })
+
+    expect(attributes[PAGE_HEADER_ATTRIBUTE]).toBe('true')
   })
 
   test('is a strict circle at the collapsed bar-line size, shifted by the static gutter', async () => {

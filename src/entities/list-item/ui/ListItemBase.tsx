@@ -1,6 +1,7 @@
 import { memo, type ReactNode } from 'react'
 import { Platform, type StyleProp, type ViewStyle } from 'react-native'
 import { type ListFocusGate } from 'shared/lib/list-navigation'
+import { ListRowItem } from 'shared/ui'
 import { useLayoutBaseWidth } from 'shared/ui/layout'
 import { PressableButton } from 'shared/ui/pressable-button'
 import { useTheme } from 'shared/ui/theme'
@@ -76,33 +77,35 @@ const ListItemBaseComponent = ({
   ]
 
   return (
-    <PressableButton
-      onPress={onPress}
-      style={containerStyle}
-      ref={listFocus?.rowRef}
-      onLongPress={onLongPress}
-      onBlur={listFocus?.onBlur}
-      onFocus={listFocus?.onFocus}
-      tabIndex={listFocus?.tabIndex}
-      {...listFocus?.native}
-      accessibilityRole={drag ? DRAGGABLE_ROW_ROLE : undefined}
-    >
-      <ListItemBaseContent
-        title={title}
-        badges={badges}
-        artwork={artwork}
-        variant={variant}
-        blurhash={blurhash}
-        subtitle={subtitle}
-        imageWidth={imageWidth}
-        artworkNode={artworkNode}
-        imageHeight={imageHeight}
-        movingTitle={movingTitle}
-        isFocusGated={listFocus != null}
-      />
-      {right}
-      {dragHandle}
-    </PressableButton>
+    <ListRowItem>
+      <PressableButton
+        onPress={onPress}
+        style={containerStyle}
+        ref={listFocus?.rowRef}
+        onLongPress={onLongPress}
+        onBlur={listFocus?.onBlur}
+        onFocus={listFocus?.onFocus}
+        tabIndex={listFocus?.tabIndex}
+        {...listFocus?.native}
+        accessibilityRole={drag ? DRAGGABLE_ROW_ROLE : undefined}
+      >
+        <ListItemBaseContent
+          title={title}
+          badges={badges}
+          artwork={artwork}
+          variant={variant}
+          blurhash={blurhash}
+          subtitle={subtitle}
+          imageWidth={imageWidth}
+          artworkNode={artworkNode}
+          imageHeight={imageHeight}
+          movingTitle={movingTitle}
+          isFocusGated={listFocus != null}
+        />
+        {right}
+        {dragHandle}
+      </PressableButton>
+    </ListRowItem>
   )
 }
 

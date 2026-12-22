@@ -49,6 +49,7 @@ jest.mock('shared/ui', () => {
   const {
     ListFocusContainer,
     ListFocusHintChip,
+    ListRowItem,
     PLAYLIST_TRACK_HINTS,
     useListFocusViewportMeasurement,
   } = jest.requireActual('shared/ui/list-focus-container')
@@ -58,6 +59,7 @@ jest.mock('shared/ui', () => {
     CoverImage: () => <View />,
     ListFocusContainer,
     ListFocusHintChip,
+    ListRowItem,
     PLAYLIST_TRACK_HINTS,
     PlaylistLetterAvatar: () => <View />,
     useListFocusViewportMeasurement,

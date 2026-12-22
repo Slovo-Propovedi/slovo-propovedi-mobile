@@ -3,7 +3,7 @@ import { type MutableRefObject } from 'react'
 import { Platform, TextInput, View } from 'react-native'
 import { SearchBarActions } from 'features/sermon-search'
 import { INPUT_LIMITS } from 'shared/lib/validation/inputLimits'
-import { FocusRing, GlassPill } from 'shared/ui'
+import { FocusRing, GlassPill, webNoFocusOutlineStyle } from 'shared/ui'
 import { RADIUSES, useTheme } from 'shared/ui/theme'
 import { usePlaylistSearchPillModel } from '../lib/usePlaylistSearchPillModel'
 import { styles } from './PlaylistSearchPill.styles'
@@ -74,7 +74,7 @@ export const PlaylistSearchPill = ({
           }}
           style={[
             styles.input,
-            Platform.OS === 'web' && styles.webInputOutline,
+            Platform.OS === 'web' && webNoFocusOutlineStyle,
             { color: currentTheme.text },
           ]}
         />

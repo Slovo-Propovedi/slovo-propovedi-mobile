@@ -291,14 +291,16 @@ describe('<AdminSermonDetailScreen> web roving playlist list', () => {
     expect(findRowedElement('Плейлист 2').props.tabIndex).toBe(0)
     await pressListFocusKey('ArrowUp')
     await pressListFocusKey('ArrowUp')
-    expect(pageActionNode.focus).toHaveBeenCalledTimes(1)
+    expect(pageActionNode.focus).not.toHaveBeenCalled()
+    expect(findRowedElement('Плейлист 1').props.tabIndex).toBe(0)
 
     await act(async () => {
       findRowedElement('Плейлист 1').props.onFocus()
     })
     await pressListFocusKey('ArrowDown')
     await pressListFocusKey('ArrowDown')
-    expect(miniPillNode.focus).toHaveBeenCalledTimes(1)
+    expect(miniPillNode.focus).not.toHaveBeenCalled()
+    expect(findRowedElement('Плейлист 2').props.tabIndex).toBe(0)
 
     await act(async () => {
       findRowedElement('Плейлист 1').props.onFocus()

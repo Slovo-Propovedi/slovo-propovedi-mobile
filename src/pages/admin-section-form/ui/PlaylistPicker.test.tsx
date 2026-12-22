@@ -80,14 +80,16 @@ describe('<PlaylistPicker> web roving list', () => {
     expect(findRowedElement('Плейлист 2').props.tabIndex).toBe(0)
     await pressListFocusKey('ArrowUp')
     await pressListFocusKey('ArrowUp')
-    expect(sheetMenuNode.focus).toHaveBeenCalledTimes(1)
+    expect(sheetMenuNode.focus).not.toHaveBeenCalled()
+    expect(findRowedElement('Плейлист 1').props.tabIndex).toBe(0)
 
     await act(async () => {
       findRowedElement('Плейлист 1').props.onFocus()
     })
     await pressListFocusKey('ArrowDown')
     await pressListFocusKey('ArrowDown')
-    expect(miniPillNode.focus).toHaveBeenCalledTimes(1)
+    expect(miniPillNode.focus).not.toHaveBeenCalled()
+    expect(findRowedElement('Плейлист 2').props.tabIndex).toBe(0)
 
     await act(async () => {
       findRowedElement('Плейлист 1').props.onFocus()

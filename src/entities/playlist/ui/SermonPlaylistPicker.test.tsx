@@ -133,7 +133,8 @@ describe('<SermonPlaylistPicker> web roving list', () => {
     expect(findRowedElement(PLAYLIST.title).props.tabIndex).toBe(0)
     await pressListFocusKey('ArrowUp')
     await pressListFocusKey('ArrowUp')
-    expect(sheetMenuNode.focus).toHaveBeenCalledTimes(1)
+    expect(sheetMenuNode.focus).not.toHaveBeenCalled()
+    expect(findRowedElement(WITHOUT_PLAYLIST_TEXT).props.tabIndex).toBe(0)
 
     await act(async () => {
       findRowedElement(WITHOUT_PLAYLIST_TEXT).props.onFocus()
@@ -141,7 +142,8 @@ describe('<SermonPlaylistPicker> web roving list', () => {
     await pressListFocusKey('ArrowDown')
     await pressListFocusKey('ArrowDown')
     await pressListFocusKey('ArrowDown')
-    expect(miniPillNode.focus).toHaveBeenCalledTimes(1)
+    expect(miniPillNode.focus).not.toHaveBeenCalled()
+    expect(findRowedElement('Второй').props.tabIndex).toBe(0)
 
     await act(async () => {
       findRowedElement(WITHOUT_PLAYLIST_TEXT).props.onFocus()

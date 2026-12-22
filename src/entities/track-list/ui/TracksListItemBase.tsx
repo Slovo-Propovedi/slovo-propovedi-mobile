@@ -1,4 +1,4 @@
-import { PressableButton } from 'shared/ui/pressable-button'
+import { ListRowItem, PressableButton } from 'shared/ui'
 import { useTheme } from 'shared/ui/theme/ThemeContext/useTheme'
 import { resolveSermonCover } from '../lib/resolveSermonCover'
 import { getRowFavoriteButton } from './getRowFavoriteButton'
@@ -61,7 +61,7 @@ export const TracksListItemBase = ({
   const sermonCover = resolveSermonCover(artwork, sermon)
 
   return (
-    <>
+    <ListRowItem>
       <PressableButton
         ref={listFocus?.rowRef}
         onPress={handleItemPress}
@@ -125,6 +125,6 @@ export const TracksListItemBase = ({
         isSermonCachingEnabled={cacheState.isSermonCachingEnabled}
         cacheActionOnboardingTargetIds={cacheActionOnboardingTargetIds}
       />
-    </>
+    </ListRowItem>
   )
 }

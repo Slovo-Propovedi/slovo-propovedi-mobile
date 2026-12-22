@@ -13,7 +13,6 @@ import { useWebListTabExit } from './useWebListTabExit'
 
 export const useListFocusNavigation = ({
   elementCount,
-  enableHeaderFocusEscape = false,
   enableSheetChain = false,
   nodesRef,
   onFocusedIndexChange,
@@ -21,9 +20,7 @@ export const useListFocusNavigation = ({
 }: {
   /** Flat element count: two roving stops (row + menu) per list row. */
   elementCount: number
-  /** Page lists: join the header/categories/action/mini-pill chain on web. */
-  enableHeaderFocusEscape?: boolean
-  /** Fullscreen sheet lists: join the sheet chrome/controls chain on web. */
+  /** Fullscreen sheet lists: join the sheet chrome/controls chain. */
   enableSheetChain?: boolean
   /** Mounted roving nodes by flat ordinal (web chain entry adapter). */
   nodesRef?: { current: Map<number, null | ViewInstance> }
@@ -54,12 +51,7 @@ export const useListFocusNavigation = ({
     onFocusedIndexChangeRef.current = onFocusedIndexChange
   })
 
-  const { focusAbove, focusBelow } = useWebListFocusChain({
-    enableHeaderFocusEscape,
-    enableSheetChain,
-    focusedIndex,
-    nodesRef,
-  })
+  useWebListFocusChain({ enableSheetChain, focusedIndex, nodesRef })
 
   useEffect(() => {
     setElementCount(elementCount)
@@ -90,8 +82,6 @@ export const useListFocusNavigation = ({
       isEntered: modelCtx.get(model.enteredAtom),
       moveNext,
       movePrev,
-      onEscapeDown: focusBelow,
-      onEscapeUp: focusAbove,
       onTabExit: focusAdjacentTab,
     })
   }
@@ -122,7 +112,11 @@ export const useListFocusNavigation = ({
   }
 
   return {
-    containerProps: { onKeyDown: handleContainerKeyDown, ref: containerRef },
+    containerProps: {
+      onKeyDown: handleContainerKeyDown,
+      ref: containerRef,
+      ...(Platform.OS === 'web' ? { accessibilityRole: 'list' as const } : {}),
+    },
     getElementBindings,
     // Native wiring (TV entry, back exit) reads the same model: one state home.
     model,

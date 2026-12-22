@@ -418,7 +418,7 @@ describe('<RecentSearchesSection> web roving list', () => {
     }
   })
 
-  test('arrow boundaries follow the search page slots and the mini pill', async () => {
+  test('arrow boundaries clamp inside the recent searches list', async () => {
     const pageSearchNode = { focus: jest.fn() }
     const miniPillNode = { focus: jest.fn() }
     await renderRecent(
@@ -433,7 +433,8 @@ describe('<RecentSearchesSection> web roving list', () => {
       getRow('Первая').props.onFocus()
     })
     await pressKey('ArrowUp')
-    expect(pageSearchNode.focus).toHaveBeenCalledTimes(1)
+    expect(pageSearchNode.focus).not.toHaveBeenCalled()
+    expect(getRow('Первая').props.tabIndex).toBe(0)
 
     await act(async () => {
       getRow('Первая').props.onFocus()
@@ -441,6 +442,7 @@ describe('<RecentSearchesSection> web roving list', () => {
     await pressKey('ArrowDown')
     await pressKey('ArrowDown')
 
-    expect(miniPillNode.focus).toHaveBeenCalledTimes(1)
+    expect(miniPillNode.focus).not.toHaveBeenCalled()
+    expect(getMenuStop('Первая')?.props.tabIndex).toBe(0)
   })
 })

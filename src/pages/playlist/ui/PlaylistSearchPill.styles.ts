@@ -25,8 +25,4 @@ export const styles = StyleSheet.create({
     paddingVertical: 0,
     textAlignVertical: 'center',
   },
-  webInputOutline: {
-    outlineColor: 'transparent',
-    outlineWidth: 0,
-  },
 })

@@ -1,4 +1,5 @@
 import { Platform, View } from 'react-native'
+import { ListRowItem } from '../../list-focus-container/ListRowItem'
 import { RADIUSES } from '../../theme/themed'
 import { TouchableButton } from '../../touchable-button/TouchableButton'
 import { useSliderLayoutBase } from '../lib/useSliderLayoutBase'
@@ -74,22 +75,28 @@ export const SliderItem = ({
   )
 
   return (
-    <TouchableButton
-      testID={testID}
-      ref={setItemRef}
-      onPress={onPress}
-      focusRingDisabled
-      tabIndex={tabIndex}
-      activeOpacity={0.8}
-      nextFocusUp={nextFocusUp}
-      focusable={itemFocusable}
-      onLongPress={onLongPress}
-      nextFocusDown={nextFocusDown}
-      style={Platform.OS === 'web' ? webSliderItemPressableStyle : undefined}
-      {...itemFocusHandlers}
-    >
-      {Platform.OS === 'android' ? <View style={androidSliderItemBoundsStyle}>{card}</View> : card}
-    </TouchableButton>
+    <ListRowItem>
+      <TouchableButton
+        testID={testID}
+        ref={setItemRef}
+        onPress={onPress}
+        focusRingDisabled
+        tabIndex={tabIndex}
+        activeOpacity={0.8}
+        nextFocusUp={nextFocusUp}
+        focusable={itemFocusable}
+        onLongPress={onLongPress}
+        nextFocusDown={nextFocusDown}
+        style={Platform.OS === 'web' ? webSliderItemPressableStyle : undefined}
+        {...itemFocusHandlers}
+      >
+        {Platform.OS === 'android' ? (
+          <View style={androidSliderItemBoundsStyle}>{card}</View>
+        ) : (
+          card
+        )}
+      </TouchableButton>
+    </ListRowItem>
   )
 }
 

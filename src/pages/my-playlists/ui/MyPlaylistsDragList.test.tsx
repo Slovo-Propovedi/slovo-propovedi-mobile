@@ -135,14 +135,16 @@ describe('<MyPlaylistsDragList> web roving list', () => {
       findRowedElement('Плейлист A').props.onFocus()
     })
     await pressListFocusKey('ArrowUp')
-    expect(pageActionNode.focus).toHaveBeenCalledTimes(1)
+    expect(pageActionNode.focus).not.toHaveBeenCalled()
+    expect(findRowedElement('Плейлист A').props.tabIndex).toBe(0)
 
     await act(async () => {
       findRowedElement('Плейлист A').props.onFocus()
     })
     for (let step = 0; step < 5; step += 1) await pressListFocusKey('ArrowDown')
     await pressListFocusKey('ArrowDown')
-    expect(miniPillNode.focus).toHaveBeenCalledTimes(1)
+    expect(miniPillNode.focus).not.toHaveBeenCalled()
+    expect(deleteButtons[1]?.props.tabIndex).toBe(0)
 
     await act(async () => {
       findRowedElement('Плейлист A').props.onFocus()

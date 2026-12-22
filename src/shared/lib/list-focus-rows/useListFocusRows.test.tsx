@@ -365,7 +365,7 @@ describe('useListFocusRows', () => {
       expect(listRef.current.scrollToIndex).not.toHaveBeenCalled()
     })
 
-    test('ArrowUp at the first row escapes to the page chain target above', async () => {
+    test('ArrowUp at the first row clamps and stays in the list', async () => {
       const { ctx, result } = await renderRowsWithChainTargets({ enableHeaderFocusEscape: true })
       const pageActionNode = { focus: jest.fn() }
 
@@ -379,11 +379,12 @@ describe('useListFocusRows', () => {
         result.current.rows.containerProps.onKeyDown(createKeyDownEvent(PREVIOUS_KEY))
       })
 
-      expect(pageActionNode.focus).toHaveBeenCalledTimes(1)
-      expect(ctx.get(result.current.rows.listFocusModel.enteredAtom)).toBe(false)
+      expect(pageActionNode.focus).not.toHaveBeenCalled()
+      expect(ctx.get(result.current.rows.listFocusModel.enteredAtom)).toBe(true)
+      expect(ctx.get(result.current.rows.listFocusModel.focusedIndexAtom)).toBe(0)
     })
 
-    test('ArrowDown at the last row escapes to the mini pill below the list', async () => {
+    test('ArrowDown at the last row clamps and stays in the list', async () => {
       const { ctx, result } = await renderRowsWithChainTargets({ enableHeaderFocusEscape: true })
       const miniPillNode = { focus: jest.fn() }
 
@@ -398,8 +399,9 @@ describe('useListFocusRows', () => {
           result.current.rows.containerProps.onKeyDown(createKeyDownEvent(NEXT_KEY))
         })
 
-      expect(miniPillNode.focus).toHaveBeenCalledTimes(1)
-      expect(ctx.get(result.current.rows.listFocusModel.enteredAtom)).toBe(false)
+      expect(miniPillNode.focus).not.toHaveBeenCalled()
+      expect(ctx.get(result.current.rows.listFocusModel.enteredAtom)).toBe(true)
+      expect(ctx.get(result.current.rows.listFocusModel.focusedIndexAtom)).toBe(3)
     })
 
     test('routes controls Down into the list through the web pageList target', async () => {

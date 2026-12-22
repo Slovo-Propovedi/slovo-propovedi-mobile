@@ -169,6 +169,43 @@ describe('<PlaylistSearchPill>', () => {
     }
   })
 
+  test('suppresses the browser focus outline on the web input while keeping the pill ring', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    isKeyboardFocusAtom(getSharedTestCtx(), true)
+    try {
+      const { getByPlaceholderText, queryByTestId } = await renderWithProviders(
+        <PlaylistSearchPill isVisible />,
+      )
+      const field = getByPlaceholderText(PLACEHOLDER)
+
+      expect(StyleSheet.flatten(field.props.style)).toMatchObject({ outlineStyle: 'none' })
+
+      await act(async () => {
+        fireEvent(field, 'focus')
+      })
+      expect(queryByTestId(FOCUS_RING_TEST_ID)).toBeTruthy()
+    } finally {
+      restorePlatform.restore()
+    }
+  })
+
+  test('draws no pill ring on pointer focus on web', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    isKeyboardFocusAtom(getSharedTestCtx(), false)
+    try {
+      const { getByPlaceholderText, queryByTestId } = await renderWithProviders(
+        <PlaylistSearchPill isVisible />,
+      )
+
+      await act(async () => {
+        fireEvent(getByPlaceholderText(PLACEHOLDER), 'focus')
+      })
+      expect(queryByTestId(FOCUS_RING_TEST_ID)).toBeNull()
+    } finally {
+      restorePlatform.restore()
+    }
+  })
+
   test('draws the focus ring around the pill while the input holds focus on Android', async () => {
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
     isKeyboardFocusAtom(getSharedTestCtx(), true)

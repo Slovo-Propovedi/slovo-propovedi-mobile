@@ -17,9 +17,11 @@ jest.mock('shared/ui/layout', () => {
 
 jest.mock('shared/ui', () => {
   const { View } = jest.requireActual('react-native')
+  const { ListRowItem } = jest.requireActual('shared/ui/list-focus-container')
 
   return {
     CoverImage: () => <View />,
+    ListRowItem,
     PlaylistLetterAvatar: (props: { size: number; title: string }) => {
       mockLetterAvatar(props)
       return <View />

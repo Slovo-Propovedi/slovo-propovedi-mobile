@@ -447,7 +447,7 @@ describe('<MoreScreen> web roving menu', () => {
     }
   })
 
-  test('arrow boundaries follow the page chain above and the mini pill below', async () => {
+  test('arrow boundaries clamp inside the menu', async () => {
     const pageActionNode = { focus: jest.fn() }
     const miniPillNode = { focus: jest.fn() }
     await renderMore(
@@ -461,13 +461,15 @@ describe('<MoreScreen> web roving menu', () => {
       getRow('Офлайн').props.onFocus()
     })
     await pressKey('ArrowUp')
-    expect(pageActionNode.focus).toHaveBeenCalledTimes(1)
+    expect(pageActionNode.focus).not.toHaveBeenCalled()
+    expect(getRow('Офлайн').props.tabIndex).toBe(0)
 
     await act(async () => {
       getRow('Офлайн').props.onFocus()
     })
     for (let step = 0; step < 5; step += 1) await pressKey('ArrowDown')
 
-    expect(miniPillNode.focus).toHaveBeenCalledTimes(1)
+    expect(miniPillNode.focus).not.toHaveBeenCalled()
+    expect(getRow('Поделиться приложением').props.tabIndex).toBe(0)
   })
 })

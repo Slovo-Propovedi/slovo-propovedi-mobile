@@ -372,6 +372,164 @@ describe('web natural Tab cycle', () => {
     ])
   })
 
+  const playlistPageSpecs = (tabbar: FakeNodeSpec): FakeNodeSpec[] => [
+    button('back', { 'aria-label': 'Назад' }),
+    {
+      attrs: { 'data-testid': 'playlist-actions-island' },
+      children: [
+        button('tour', { 'aria-label': 'Онбординг и помощь' }),
+        button('share', { 'aria-label': 'Поделиться плейлистом' }),
+        button('menu', { 'aria-label': 'Меню плейлиста' }),
+      ],
+      id: 'actions-island',
+    },
+    {
+      attrs: { 'data-list-focus': 'true' },
+      children: [
+        button('search-open', { 'aria-label': 'Открыть поиск' }),
+        button('hero-play'),
+        {
+          attrs: { 'data-list-focus-stop': 'true', role: 'link', tabindex: '0' },
+          id: 'row-1',
+        },
+        {
+          attrs: { 'data-list-focus-stop': 'true', role: 'link', tabindex: '-1' },
+          id: 'row-2',
+        },
+      ],
+      id: 'list',
+    },
+    mergedPillSpec(),
+    tabbar,
+  ]
+
+  const registerRememberedPlaylistRow = (env: ReturnType<typeof setupCycle>) => {
+    cleanups.push(
+      registerRegionEntry({
+        focusEntry: () => focusDomNodeVerified(env.getNode('row-2')),
+        getAnchor: () => env.getNode('list'),
+        kind: 'list',
+      }),
+    )
+  }
+
+  test('playlist compact: list region entry does not hijack the search-open stop; wrap lands it', () => {
+    const env = setupCycle(
+      playlistPageSpecs({
+        attrs: { role: 'tablist' },
+        children: [tab('tab-listen', true)],
+        id: 'tabbar',
+      }),
+      mergedPill,
+      { listTabExit: true },
+    )
+    registerRememberedPlaylistRow(env)
+
+    env.blur()
+    expect(env.pressTab(false, null).handled).toBe(true)
+    expect(env.getActive()?.id).toBe('search-open')
+    const forward = [env.getActive()?.id ?? '<body>']
+    for (let step = 0; step < 10; step += 1) {
+      env.tabStep(false)
+      forward.push(env.getActive()?.id ?? '<body>')
+    }
+    expect(forward).toEqual([
+      'search-open',
+      'hero-play',
+      'row-1',
+      'mini-pill',
+      'pill-button-1',
+      'tab-listen',
+      'back',
+      'tour',
+      'share',
+      'menu',
+      'search-open',
+    ])
+    expect(forward).not.toContain('<body>')
+
+    env.getNode('menu').focus()
+    env.tabStep(true)
+    expect(env.getActive()?.id).toBe('share')
+  })
+
+  test('playlist wide: list region entry keeps the search-open stop and wrap completes the loop', () => {
+    const env = setupCycle(
+      playlistPageSpecs({
+        attrs: { 'data-wide-tabbar': 'true', role: 'tablist' },
+        children: [
+          tab('tab-listen', true),
+          tab('tab-read', false),
+          tab('tab-more', false),
+          tab('tab-search-slot', false),
+        ],
+        id: 'tabbar',
+      }),
+      mergedPill,
+      { listTabExit: true },
+    )
+    registerRememberedPlaylistRow(env)
+
+    env.blur()
+    expect(env.pressTab(false, null).handled).toBe(true)
+    expect(env.getActive()?.id).toBe('search-open')
+    const forward = [env.getActive()?.id ?? '<body>']
+    for (let step = 0; step < 10; step += 1) {
+      env.tabStep(false)
+      forward.push(env.getActive()?.id ?? '<body>')
+    }
+    expect(forward).toEqual([
+      'search-open',
+      'hero-play',
+      'row-1',
+      'mini-pill',
+      'pill-button-1',
+      'back',
+      'tab-listen',
+      'tour',
+      'share',
+      'menu',
+      'search-open',
+    ])
+
+    env.getNode('menu').focus()
+    env.tabStep(true)
+    expect(env.getActive()?.id).toBe('share')
+  })
+
+  test('playlist merged: list region entry keeps the search-open stop and wrap completes the loop', () => {
+    const env = setupCycle(
+      playlistPageSpecs(mergedTabbarSpec('tab-listen', 'Слушать')),
+      mergedPill,
+      { listTabExit: true },
+    )
+    registerRememberedPlaylistRow(env)
+
+    env.blur()
+    expect(env.pressTab(false, null).handled).toBe(true)
+    expect(env.getActive()?.id).toBe('search-open')
+    const forward = [env.getActive()?.id ?? '<body>']
+    for (let step = 0; step < 11; step += 1) {
+      env.tabStep(false)
+      forward.push(env.getActive()?.id ?? '<body>')
+    }
+    expect(forward).toEqual([
+      'search-open',
+      'hero-play',
+      'row-1',
+      'tab-listen',
+      'mini-pill',
+      'pill-button-1',
+      'search-circle',
+      'back',
+      'tour',
+      'share',
+      'menu',
+      'search-open',
+    ])
+    expect(forward).not.toContain('<body>')
+  })
+
   test('search: the active tab is the wrap target and leads to page top', () => {
     const env = setupCycle([
       {
@@ -1065,7 +1223,16 @@ describe('web natural Tab cycle', () => {
     },
     {
       attrs: { 'data-list-focus': 'true' },
-      children: [button('row-1', { tabindex: '0' }), button('row-2', { tabindex: '-1' })],
+      children: [
+        {
+          attrs: { 'data-list-focus-stop': 'true', role: 'link', tabindex: '0' },
+          id: 'row-1',
+        },
+        {
+          attrs: { 'data-list-focus-stop': 'true', role: 'link', tabindex: '-1' },
+          id: 'row-2',
+        },
+      ],
       id: 'list',
     },
     {
@@ -1428,6 +1595,7 @@ describe('web natural Tab cycle', () => {
     {
       attrs: { 'data-fullscreen-player': 'true' },
       children: [
+        button('fs-collapse', { 'aria-label': 'Свернуть плеер' }),
         button('fs-tour', { 'aria-label': 'Онбординг и помощь' }),
         {
           attrs: {},
@@ -1471,11 +1639,12 @@ describe('web natural Tab cycle', () => {
 
   const ids = (nodes: unknown[]): string[] => nodes.map(node => (node as FakeNode).id)
 
-  test('fullscreen player: scoped stop plan wraps sermon menu ↔ tour without the covered page', () => {
+  test('fullscreen player: scoped stop plan wraps sermon menu ↔ collapse without the covered page', () => {
     const env = setupCycle(fullscreenPlayerSpecs(true))
     const plan = resolveCyclePlan(env.root)
 
     expect(ids(plan.stops.map(stop => stop.node))).toEqual([
+      'fs-collapse',
       'fs-tour',
       'fs-favorite',
       'fs-add',
@@ -1495,6 +1664,7 @@ describe('web natural Tab cycle', () => {
     const forward = env.walk('fs-menu', 12)
     expect(forward.sequence).toEqual([
       'fs-menu',
+      'fs-collapse',
       'fs-tour',
       'fs-favorite',
       'fs-add',
@@ -1506,13 +1676,12 @@ describe('web natural Tab cycle', () => {
       'fs-repeat',
       'fs-playlist-toggle',
       'fs-menu',
-      'fs-tour',
     ])
     expect(forward.sequence).not.toContain('<body>')
 
-    const reverse = env.walk('fs-tour', 12, true)
+    const reverse = env.walk('fs-collapse', 12, true)
     expect(reverse.sequence).toEqual([
-      'fs-tour',
+      'fs-collapse',
       'fs-menu',
       'fs-playlist-toggle',
       'fs-repeat',
@@ -1524,7 +1693,7 @@ describe('web natural Tab cycle', () => {
       'fs-add',
       'fs-favorite',
       'fs-tour',
-      'fs-menu',
+      'fs-collapse',
     ])
     expect(reverse.sequence).not.toContain('<body>')
   })
@@ -1537,7 +1706,7 @@ describe('web natural Tab cycle', () => {
     expect(stopIds).not.toContain('fs-row')
     expect(stopIds).not.toContain('fs-playlist-menu')
     expect(ids(findTabCycleTabbables(env.root))).not.toContain('fs-row')
-    const { sequence } = env.walk('fs-tour', 11)
+    const { sequence } = env.walk('fs-collapse', 12)
     expect(sequence).not.toContain('fs-row')
     expect(sequence).not.toContain('fs-playlist-menu')
   })
@@ -1547,6 +1716,7 @@ describe('web natural Tab cycle', () => {
     const plan = resolveCyclePlan(env.root)
 
     expect(ids(plan.stops.map(stop => stop.node))).toEqual([
+      'fs-collapse',
       'fs-tour',
       'fs-favorite',
       'fs-add',
@@ -1572,7 +1742,7 @@ describe('web natural Tab cycle', () => {
     const forward = env.pressTab(false, env.getNode('page-card'))
     expect(forward.handled).toBe(true)
     expect(forward.event.preventDefault).toHaveBeenCalled()
-    expect(env.getActive()?.id).toBe('fs-tour')
+    expect(env.getActive()?.id).toBe('fs-collapse')
 
     env.getNode('page-card').focus()
     env.tabStep(true)
@@ -1581,7 +1751,7 @@ describe('web natural Tab cycle', () => {
     env.blur()
     const fromBody = env.pressTab(false, null)
     expect(fromBody.handled).toBe(true)
-    expect(env.getActive()?.id).toBe('fs-tour')
+    expect(env.getActive()?.id).toBe('fs-collapse')
   })
 
   const mergedTabbarSpec = (visibleTabId: string, visibleLabel: string): FakeNodeSpec => ({
