@@ -1,5 +1,5 @@
 export { isOwnFocusEvent, resolveFocusEventTarget } from './focusEventTarget'
-export { type KeyboardInputSource, keyboardInputSourceAtom } from './isKeyboardFocus'
+export { type KeyboardInputSource } from './isKeyboardFocus'
 export { useFocusModalityRoot } from './useFocusModalityRoot'
 export { useIsKeyboardFocus } from './useIsKeyboardFocus'
 export { useKeyboardFocusTracking } from './useKeyboardFocusTracking'
