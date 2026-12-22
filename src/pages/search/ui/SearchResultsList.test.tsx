@@ -1,6 +1,7 @@
 import { act, fireEvent, screen } from '@testing-library/react-native'
 import { type ReactElement } from 'react'
 import { Platform, StyleSheet } from 'react-native'
+import { isPlayerExpandedAtom } from 'entities/player/@x/sheet'
 import { type SermonData } from 'entities/sermon'
 import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
 import { type ListFocusGate } from 'shared/lib/list-navigation'
@@ -229,6 +230,33 @@ describe('<SearchResultsList>', () => {
 
       expect(screen.queryByText('к плееру')).toBeNull()
       expect(screen.queryByText('по результатам')).toBeNull()
+    })
+  })
+
+  test('hides the search hint chip while the fullscreen player covers the page and restores it on collapse', async () => {
+    await forEachPlatform('web', false, async () => {
+      isKeyboardFocusAtom(getSharedTestCtx(), true)
+      isPlayerExpandedAtom(getSharedTestCtx(), false)
+      await renderList(createPaged({ sermons: createGroup([SERMON, SECOND_SERMON]) }))
+
+      await act(async () => {
+        mockRowFocus.get(SERMON.id)?.onFocus?.()
+      })
+
+      expect(screen.getByText('по результатам')).toBeTruthy()
+
+      await act(async () => {
+        isPlayerExpandedAtom(getSharedTestCtx(), true)
+      })
+
+      expect(screen.queryByText('по результатам')).toBeNull()
+      expect(screen.queryByText('к плееру')).toBeNull()
+
+      await act(async () => {
+        isPlayerExpandedAtom(getSharedTestCtx(), false)
+      })
+
+      expect(screen.getByText('по результатам')).toBeTruthy()
     })
   })
 

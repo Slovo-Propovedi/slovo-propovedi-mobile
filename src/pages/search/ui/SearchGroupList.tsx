@@ -1,4 +1,6 @@
+import { useAtom } from '@reatom/npm-react'
 import { StyleSheet } from 'react-native'
+import { isPlayerExpandedAtom } from 'entities/player/@x/sheet'
 import { ListFocusContainer, ListFocusHintChip, SEARCH_RESULT_HINTS } from 'shared/ui'
 import { INDENTS } from 'shared/ui/theme'
 import { type useSearchResultsListFocus } from '../lib/useSearchResultsListFocus'
@@ -28,6 +30,7 @@ export const SearchGroupList = ({
     query: props.query,
     rowGutter: props.rowGutter,
   })
+  const [isPlayerExpanded] = useAtom(isPlayerExpandedAtom)
 
   return (
     <ListFocusContainer
@@ -65,11 +68,13 @@ export const SearchGroupList = ({
           onRemoveFromSearchHistory={props.onRemoveFromSearchHistory}
         />
       )}
-      <ListFocusHintChip
-        topInset={HINT_TOP_INSET}
-        model={focus.listFocusModel}
-        webHints={SEARCH_RESULT_HINTS}
-      />
+      {!isPlayerExpanded && (
+        <ListFocusHintChip
+          topInset={HINT_TOP_INSET}
+          model={focus.listFocusModel}
+          webHints={SEARCH_RESULT_HINTS}
+        />
+      )}
     </ListFocusContainer>
   )
 }

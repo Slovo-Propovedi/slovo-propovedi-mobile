@@ -12,7 +12,6 @@ import {
   BlurBackdrop,
   createRefreshControl,
   ListFocusContainer,
-  ListFocusHintChip,
   PullToRefresh,
   SliderDpadGateContext,
   webScrollHostProps,
@@ -27,6 +26,7 @@ import { useListenSliderRegion } from '../lib/useListenSliderRegion'
 import { usePullToRefresh } from '../lib/usePullToRefresh'
 import { DynamicSectionsSlider } from './DynamicSectionsSlider'
 import { createPageScrollStyle, styles } from './ListenScreen.styles'
+import { ListenSliderHintChip } from './ListenSliderHintChip'
 import { ListenTopActions } from './ListenTopActions'
 import { ListenTopRow } from './ListenTopRow'
 import { MyPlaylistsSlider } from './MyPlaylistsSlider'
@@ -109,7 +109,7 @@ export const ListenScreen = () => {
                     titleOnboardingTargetId='listen.my-playlists-title'
                   />
                 </SliderDpadGateContext.Provider>
-                <ListFocusHintChip
+                <ListenSliderHintChip
                   webHints={sliderHints}
                   model={sectionsDpad.model}
                   webVisible={isSliderRegionFocused}

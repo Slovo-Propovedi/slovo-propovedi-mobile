@@ -1,4 +1,5 @@
-export const FULLSCREEN_PLAYER_SELECTOR = '[data-fullscreen-player="true"]'
+export const FULLSCREEN_PLAYER_ATTRIBUTE = 'data-fullscreen-player'
+export const FULLSCREEN_PLAYER_SELECTOR = `[${FULLSCREEN_PLAYER_ATTRIBUTE}="true"]`
 const MERGED_BOTTOM_BAR_ATTRIBUTE = 'data-merged-bottom-bar'
 const WIDE_TABBAR_ATTRIBUTE = 'data-wide-tabbar'
 

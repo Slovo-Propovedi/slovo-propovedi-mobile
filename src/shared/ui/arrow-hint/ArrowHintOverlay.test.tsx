@@ -1,6 +1,7 @@
 import { act, screen } from '@testing-library/react-native'
 import { Platform, type StyleProp, StyleSheet, type ViewStyle } from 'react-native'
 import { isKeyboardFocusAtom } from '../../lib/focus-visibility/isKeyboardFocus'
+import { FULLSCREEN_PLAYER_SELECTOR } from '../../lib/tab-cycle/webTabCycle.markers'
 import { installFakeDom } from '../../lib/testing/installFakeDom'
 import { getSharedTestCtx, installManualFrames, renderWithProviders } from '../../mocks'
 import { setBarCollapsed } from '../layout/model'
@@ -215,6 +216,66 @@ describe('<ArrowHintOverlay>', () => {
     setActive(null)
     await fire('focusout')
     expect(screen.queryByText('←/→')).toBeNull()
+  })
+
+  test('hides the pill chip while the fullscreen player is open and restores it on collapse', async () => {
+    const observers: Array<() => void> = []
+    // eslint-disable-next-line jsdoc/require-jsdoc -- minimal MutationObserver test double
+    function FakeMutationObserver(notify: () => void) {
+      observers.push(notify)
+
+      return { disconnect() {}, observe() {} }
+    }
+    const originalObserver = Reflect.get(globalThis, 'MutationObserver')
+    Object.defineProperty(globalThis, 'MutationObserver', {
+      configurable: true,
+      value: FakeMutationObserver,
+      writable: true,
+    })
+    try {
+      const marker = { present: false }
+      dom.document.querySelector = (selector: string) =>
+        selector === FULLSCREEN_PLAYER_SELECTOR && marker.present ? { tag: 'FULLSCREEN' } : null
+      await renderWithProviders(<ArrowHintOverlay />)
+      setActive(memberOf('pill', PILL_BUTTON_1_RECT, ISLAND_RECT))
+      await fire('focusin')
+      expect(screen.getByText(PILL_ACTION)).toBeTruthy()
+
+      marker.present = true
+      await act(async () => {
+        observers.forEach(notify => notify())
+      })
+      expect(screen.queryByText(PILL_ACTION)).toBeNull()
+
+      marker.present = false
+      await act(async () => {
+        observers.forEach(notify => notify())
+      })
+      expect(screen.getByText(PILL_ACTION)).toBeTruthy()
+    } finally {
+      if (originalObserver === undefined) Reflect.deleteProperty(globalThis, 'MutationObserver')
+      else
+        Object.defineProperty(globalThis, 'MutationObserver', {
+          configurable: true,
+          value: originalObserver,
+          writable: true,
+        })
+    }
+  })
+
+  test('hides the tab-bar chip while the fullscreen player is open', async () => {
+    const marker = { present: true }
+    dom.document.querySelector = (selector: string) =>
+      selector === FULLSCREEN_PLAYER_SELECTOR && marker.present ? { tag: 'FULLSCREEN' } : null
+    await renderWithProviders(<ArrowHintOverlay />)
+
+    setActive(memberOf('tabbar', TABBAR_BUTTON_1_RECT, TABBAR_RECT, TABBAR_CONTENT_RECT))
+    await fire('focusin')
+    expect(screen.queryByText(TABBAR_ACTION)).toBeNull()
+
+    marker.present = false
+    await fire('focusin')
+    expect(screen.getByText(TABBAR_ACTION)).toBeTruthy()
   })
 
   test('hides when pointer input disarms keyboard modality', async () => {
