@@ -7,12 +7,14 @@ import { UNAVAILABLE_TAB_MESSAGE, UNAVAILABLE_TAB_TITLE } from 'widgets/tab-bar/
 import { isPlayerExpandedAtom, PlayerControlsSize } from 'entities/player'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
+import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
 import { installFakePointerMedia } from 'shared/lib/testing'
 import { mockMeasureInWindow } from 'shared/mocks/measure'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { showInfo } from 'shared/model/info-dialog'
 import { COLORS, DarkTheme, FONT_SIZES, LightTheme, useTheme } from 'shared/ui/theme'
 import { NO_PLAYLIST_MESSAGE, NO_PLAYLIST_TITLE } from '../../lib/noPlaylistInfo'
+import { playerFocusRequestAtom } from '../../model/playerFocusRequest'
 import { showDetailsAtom } from '../../model/showDetailsAtom'
 import { showPlaylistAtom } from '../../model/showPlaylistAtom'
 import { showSoundSettingsAtom } from '../../model/showSoundSettingsAtom'
@@ -659,6 +661,32 @@ describe('<MiniPlayerWideRow>', () => {
 
       expect(ctx.get(isPlayerExpandedAtom)).toBe(true)
       expect(ctx.get(showPlaylistAtom)).toBe(false)
+    })
+
+    test('keyboard activation of the expand chevron requests play/pause focus', async () => {
+      restorePlatform = jest.replaceProperty(Platform, 'OS', 'web').restore
+      const ctx = createCtx()
+      isKeyboardFocusAtom(ctx, true)
+      const { getByLabelText } = await renderRow(ctx)
+
+      await act(async () => {
+        fireEvent.press(getByLabelText(EXPAND_PLAYER_LABEL))
+      })
+
+      expect(ctx.get(playerFocusRequestAtom)).toBe('playPause')
+    })
+
+    test('pointer activation of the expand chevron requests no autofocus', async () => {
+      restorePlatform = jest.replaceProperty(Platform, 'OS', 'web').restore
+      const ctx = createCtx()
+      isKeyboardFocusAtom(ctx, false)
+      const { getByLabelText } = await renderRow(ctx)
+
+      await act(async () => {
+        fireEvent.press(getByLabelText(EXPAND_PLAYER_LABEL))
+      })
+
+      expect(ctx.get(playerFocusRequestAtom)).toBeNull()
     })
 
     test('renders the chevron-up on desktop web', async () => {

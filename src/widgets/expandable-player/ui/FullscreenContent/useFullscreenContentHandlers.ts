@@ -1,4 +1,6 @@
+import { useCtx } from '@reatom/npm-react'
 import { useCallback } from 'react'
+import { requestExpandFocusOnKeyboardClose } from '../../model/playerFocusRequest'
 
 /**
  * Stable callbacks for the fullscreen player, so the memoized layers skip
@@ -15,10 +17,22 @@ export const useFullscreenContentHandlers = (
   setShowDetails: (show: boolean) => void,
   setShowPlaylist: (show: boolean) => void,
   setShowSoundSettings: (show: boolean) => void,
-) => ({
-  handleBackToCover: useCallback(() => setShowPlaylist(false), [setShowPlaylist]),
-  handleCloseSoundSettings: useCallback(() => setShowSoundSettings(false), [setShowSoundSettings]),
-  handleCollapsePress: useCallback(() => handleCollapse(onClose), [handleCollapse, onClose]),
-  handleOpenDetails: useCallback(() => setShowDetails(true), [setShowDetails]),
-  handleOpenSoundSettings: useCallback(() => setShowSoundSettings(true), [setShowSoundSettings]),
-})
+) => {
+  const ctx = useCtx()
+
+  return {
+    handleBackToCover: useCallback(() => setShowPlaylist(false), [setShowPlaylist]),
+    handleCloseSoundSettings: useCallback(
+      () => setShowSoundSettings(false),
+      [setShowSoundSettings],
+    ),
+    handleCollapsePress: useCallback(() => {
+      handleCollapse(() => {
+        requestExpandFocusOnKeyboardClose(ctx)
+        onClose()
+      })
+    }, [ctx, handleCollapse, onClose]),
+    handleOpenDetails: useCallback(() => setShowDetails(true), [setShowDetails]),
+    handleOpenSoundSettings: useCallback(() => setShowSoundSettings(true), [setShowSoundSettings]),
+  }
+}

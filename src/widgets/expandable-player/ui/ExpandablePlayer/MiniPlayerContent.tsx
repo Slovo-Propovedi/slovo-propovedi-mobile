@@ -5,6 +5,7 @@ import { type AudioPlayerData } from 'entities/sermon'
 import { useNonTouchPlatform } from 'shared/lib/tv'
 import { IconButton } from 'shared/ui/icon-button'
 import { type ThemeColors } from 'shared/ui/theme'
+import { usePlayerFocusTarget } from '../../lib/usePlayerFocusTarget'
 import { MiniDownloadProgress } from './MiniDownloadProgress'
 import { MINI_PILL_FOCUS_SLOTS, useMiniPillFocusTarget } from './miniPillFocusContext'
 import { MiniPlayerTrackInfo } from './MiniPlayerTrackInfo'
@@ -50,6 +51,7 @@ export const MiniPlayerContent = ({
 }) => {
   const expandFocus = useMiniPillFocusTarget(MINI_PILL_FOCUS_SLOTS.compactExpand)
   const { ref: expandRef, ...expandFocusProps } = expandFocus ?? {}
+  const expandTargetRef = usePlayerFocusTarget('expand', expandRef)
   const isNonTouch = useNonTouchPlatform()
 
   return (
@@ -74,7 +76,7 @@ export const MiniPlayerContent = ({
           {isNonTouch && onExpand !== undefined && (
             <OnboardingTarget id='player.mini-expand'>
               <IconButton
-                ref={expandRef}
+                ref={expandTargetRef}
                 {...expandFocusProps}
                 onPress={onExpand}
                 hitSlop={MINI_PLAY_HIT_SLOP}

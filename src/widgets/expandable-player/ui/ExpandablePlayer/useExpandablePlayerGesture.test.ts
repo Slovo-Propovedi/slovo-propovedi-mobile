@@ -1,6 +1,10 @@
 import { act } from '@testing-library/react-native'
+import { Platform } from 'react-native'
 import { makeMutable } from 'react-native-reanimated'
+import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
+import { getSharedTestCtx } from 'shared/mocks'
 import { renderHookWithProviders } from 'shared/mocks/renderWithProviders'
+import { playerFocusRequestAtom } from '../../model/playerFocusRequest'
 import { useFullscreenPanGesture } from '../../model/useFullscreenPanGesture'
 import { useMiniPanGesture } from '../../model/useMiniPanGesture'
 import { useExpandablePlayerGesture } from './useExpandablePlayerGesture'
@@ -54,5 +58,51 @@ describe('useExpandablePlayerGesture pre-mount lifecycle', () => {
     const { result } = await renderGesture()
 
     expect(renderParams().onPreMountEnd).toBe(result.current.containerProps.onPreMountConsumed)
+  })
+
+  describe('keyboard-only autofocus request', () => {
+    let restorePlatform: ReturnType<typeof jest.replaceProperty>
+
+    beforeEach(() => {
+      restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+      playerFocusRequestAtom(getSharedTestCtx(), null)
+    })
+
+    afterEach(() => {
+      restorePlatform.restore()
+    })
+
+    test('requests play/pause focus when the pill expands from a keyboard activation', async () => {
+      isKeyboardFocusAtom(getSharedTestCtx(), true)
+      const { result } = await renderGesture()
+
+      await act(async () => {
+        result.current.handleMiniTap()
+      })
+
+      expect(getSharedTestCtx().get(playerFocusRequestAtom)).toBe('playPause')
+    })
+
+    test('does not request focus on a pointer expand', async () => {
+      isKeyboardFocusAtom(getSharedTestCtx(), false)
+      const { result } = await renderGesture()
+
+      await act(async () => {
+        result.current.handleMiniTap()
+      })
+
+      expect(getSharedTestCtx().get(playerFocusRequestAtom)).toBeNull()
+    })
+
+    test('does not request focus on a drag expand', async () => {
+      isKeyboardFocusAtom(getSharedTestCtx(), true)
+      await renderGesture()
+
+      await act(async () => {
+        renderParams().onOpen?.()
+      })
+
+      expect(getSharedTestCtx().get(playerFocusRequestAtom)).toBeNull()
+    })
   })
 })

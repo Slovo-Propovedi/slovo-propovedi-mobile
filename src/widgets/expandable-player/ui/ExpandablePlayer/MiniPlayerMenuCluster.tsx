@@ -1,5 +1,5 @@
 import { Entypo, Ionicons } from '@expo/vector-icons'
-import { useAction, useAtom } from '@reatom/npm-react'
+import { useAction, useAtom, useCtx } from '@reatom/npm-react'
 import { View } from 'react-native'
 import { UNAVAILABLE_TAB_MESSAGE, UNAVAILABLE_TAB_TITLE } from 'widgets/tab-bar/ui/useTabPress'
 import { OnboardingTarget } from 'features/onboarding'
@@ -12,7 +12,9 @@ import { showInfo } from 'shared/model/info-dialog'
 import { IconButton } from 'shared/ui/icon-button'
 import { PressableButton } from 'shared/ui/pressable-button'
 import { showNoPlaylistInfo } from '../../lib/noPlaylistInfo'
+import { usePlayerFocusTarget } from '../../lib/usePlayerFocusTarget'
 import { useRestrictedCursor } from '../../lib/useRestrictedCursor'
+import { requestPlayPauseFocusOnKeyboardOpen } from '../../model/playerFocusRequest'
 import { showPlaylistAtom } from '../../model/showPlaylistAtom'
 import { MINI_PILL_FOCUS_SLOTS, useMiniPillFocusTarget } from './miniPillFocusContext'
 import { MiniPlayerMenuAnchor } from './MiniPlayerMenuAnchor'
@@ -44,6 +46,7 @@ export const MiniPlayerMenuCluster = ({
   styles: ReturnType<typeof createWideMiniStyles>
 }) => {
   const [, setShowPlaylist] = useAtom(showPlaylistAtom)
+  const ctx = useCtx()
   const openPlayerSheet = useAction(openPlayerSheetAction)
   const canOpenPlaylist = !isSyntheticPlaylist(playlist ?? null, audio.id)
   const restrictedCursorRef = useRestrictedCursor(!canOpenPlaylist)
@@ -53,10 +56,12 @@ export const MiniPlayerMenuCluster = ({
     useMiniPillFocusTarget(MINI_PILL_FOCUS_SLOTS.playlist) ?? {}
   const { ref: expandRef, ...expandFocusProps } =
     useMiniPillFocusTarget(MINI_PILL_FOCUS_SLOTS.expand) ?? {}
+  const expandTargetRef = usePlayerFocusTarget('expand', expandRef)
   const mergedPlaylistRef = useMergedRef(restrictedCursorRef, playlistRef ?? restrictedCursorRef)
   const showExpand = useNonTouchPlatform()
 
   const handleOpenPlaylist = () => {
+    requestPlayPauseFocusOnKeyboardOpen(ctx)
     void openPlayerSheet()
     setShowPlaylist(true)
   }
@@ -92,13 +97,16 @@ export const MiniPlayerMenuCluster = ({
       {showExpand && (
         <OnboardingTarget id='player.mini-expand'>
           <IconButton
-            ref={expandRef}
+            ref={expandTargetRef}
             {...expandFocusProps}
             style={styles.iconButton}
             hitSlop={MINI_PLAY_HIT_SLOP}
-            onPress={() => void openPlayerSheet()}
             accessibilityLabel={EXPAND_PLAYER_LABEL}
             Icon={<Ionicons name='chevron-up' style={styles.icon} size={MINI_WIDE_ICON_SIZE} />}
+            onPress={() => {
+              requestPlayPauseFocusOnKeyboardOpen(ctx)
+              void openPlayerSheet()
+            }}
           />
         </OnboardingTarget>
       )}

@@ -1,13 +1,16 @@
-import { screen } from '@testing-library/react-native'
+import { act, screen } from '@testing-library/react-native'
 import { type ReactNode } from 'react'
-import { StyleSheet } from 'react-native'
-import { renderWithProviders } from 'shared/mocks'
+import { Platform, StyleSheet } from 'react-native'
+import { type DpadFocusTarget } from 'shared/lib/tv'
+import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
 import { INDENTS, LightTheme } from 'shared/ui/theme'
+import { playerFocusRequestAtom } from '../../model/playerFocusRequest'
 import { createStyles } from '../ExpandablePlayer/styles'
 import { PlayerControlsRow } from './PlayerControlsRow'
 import { playerLateralGutterEdge } from './playerLateralGutter'
 
 const mockTargets: string[] = []
+let capturedFocusSlots: { play?: DpadFocusTarget } | undefined
 
 jest.mock('features/onboarding', () => ({
   OnboardingTarget: ({ children, id }: { children: ReactNode; id: string }) => {
@@ -21,9 +24,17 @@ jest.mock('entities/player', () => {
   const { Text } = jest.requireActual('react-native')
 
   return {
-    SermonPlayerControls: ({ variant }: { variant?: string }) => (
-      <Text>{`transport-${variant}`}</Text>
-    ),
+    SermonPlayerControls: ({
+      focusSlots,
+      variant,
+    }: {
+      focusSlots?: { play?: DpadFocusTarget }
+      variant?: string
+    }) => {
+      capturedFocusSlots = focusSlots
+
+      return <Text>{`transport-${variant}`}</Text>
+    },
   }
 })
 
@@ -47,6 +58,7 @@ const renderRow = () =>
 describe('<PlayerControlsRow> layout', () => {
   beforeEach(() => {
     mockTargets.length = 0
+    capturedFocusSlots = undefined
   })
 
   test('renders the transport trio only', async () => {
@@ -75,5 +87,71 @@ describe('<PlayerControlsRow> layout', () => {
     await renderRow()
 
     expect(mockTargets).toEqual(['player-fullscreen.controls'])
+  })
+})
+
+describe('<PlayerControlsRow> keyboard focus request', () => {
+  let restorePlatform: ReturnType<typeof jest.replaceProperty>
+  const ctx = getSharedTestCtx()
+
+  const renderWithSlots = () =>
+    renderWithProviders(
+      <PlayerControlsRow
+        styles={STYLES}
+        controlFocus={{}}
+        stopSeek={jest.fn()}
+        startSeek={jest.fn()}
+      />,
+    )
+
+  const getPlayRef = () => {
+    const ref = capturedFocusSlots?.play?.ref
+
+    if (typeof ref !== 'function') throw new Error('Expected a play focus ref callback')
+
+    return ref
+  }
+
+  beforeEach(() => {
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    capturedFocusSlots = undefined
+    playerFocusRequestAtom(ctx, null)
+  })
+
+  afterEach(() => {
+    restorePlatform.restore()
+    playerFocusRequestAtom(ctx, null)
+  })
+
+  test('web keyboard open focuses the play/pause control and consumes the request', async () => {
+    playerFocusRequestAtom(ctx, 'playPause')
+    await renderWithSlots()
+    const playRef = getPlayRef()
+    const node = { focus: jest.fn() }
+
+    await act(async () => {
+      playRef(node as never)
+    })
+
+    expect(node.focus).toHaveBeenCalledTimes(1)
+    expect(ctx.get(playerFocusRequestAtom)).toBeNull()
+
+    const nextNode = { focus: jest.fn() }
+    await act(async () => {
+      playRef(nextNode as never)
+    })
+    expect(nextNode.focus).not.toHaveBeenCalled()
+  })
+
+  test('a pointer open leaves play/pause unfocused', async () => {
+    await renderWithSlots()
+    const playRef = getPlayRef()
+    const node = { focus: jest.fn() }
+
+    await act(async () => {
+      playRef(node as never)
+    })
+
+    expect(node.focus).not.toHaveBeenCalled()
   })
 })

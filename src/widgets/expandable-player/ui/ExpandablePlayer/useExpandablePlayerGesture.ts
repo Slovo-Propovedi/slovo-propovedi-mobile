@@ -1,8 +1,9 @@
-import { useAction } from '@reatom/npm-react'
+import { useAction, useCtx } from '@reatom/npm-react'
 import { useCallback, useState } from 'react'
 import { type SharedValue } from 'react-native-reanimated'
 import { closePlayerSheetAction, openPlayerSheetAction } from 'entities/player'
 import { useBarBottomPadding, useIsWideLayout } from 'shared/ui/layout'
+import { requestPlayPauseFocusOnKeyboardOpen } from '../../model/playerFocusRequest'
 import { useFullscreenPanGesture } from '../../model/useFullscreenPanGesture'
 import { useMiniPanGesture } from '../../model/useMiniPanGesture'
 
@@ -35,6 +36,7 @@ export const useExpandablePlayerGesture = ({
 }: UseExpandablePlayerGestureInput): UseExpandablePlayerGestureResult => {
   // The sheet actions are only ever invoked by these gestures, so the hook owns
   // them instead of threading two callbacks through every caller.
+  const ctx = useCtx()
   const open = useAction(openPlayerSheetAction)
   const close = useAction(closePlayerSheetAction)
   // The mini pill's resting edge lives at the screen bottom in the wide layout;
@@ -43,8 +45,10 @@ export const useExpandablePlayerGesture = ({
   const wideBottomInset = useBarBottomPadding()
 
   const handleMiniTap = useCallback(() => {
-    if (!expanded) void open()
-  }, [expanded, open])
+    if (expanded) return
+    requestPlayPauseFocusOnKeyboardOpen(ctx)
+    void open()
+  }, [ctx, expanded, open])
 
   const handleCloseFullscreen = useCallback(() => {
     if (expanded) void close()

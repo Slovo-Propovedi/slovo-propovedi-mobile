@@ -2,6 +2,7 @@ import { View } from 'react-native'
 import { OnboardingTarget } from 'features/onboarding'
 import { SermonPlayerControls } from 'entities/player'
 import { type DpadFocusTarget } from 'shared/lib/tv'
+import { usePlayerFocusTarget } from '../../lib/usePlayerFocusTarget'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { useFullscreenTvInitialFocus } from './fullscreenTvFocusContext'
 
@@ -33,17 +34,19 @@ export const PlayerControlsRow = ({
 }) => {
   const { claimsInitialFocus, mode, releaseInitialFocus } = useFullscreenTvInitialFocus()
   const playChain = controlFocus?.play
-  const playFocus: DpadFocusTarget | undefined =
-    mode === 'none' && playChain === undefined
-      ? undefined
-      : {
-          ...playChain,
-          hasTVPreferredFocus: mode === 'none' ? undefined : claimsInitialFocus,
-          onFocus: event => {
-            playChain?.onFocus?.(event)
-            releaseInitialFocus()
-          },
-        }
+  const playFocusRef = usePlayerFocusTarget('playPause', playChain?.ref)
+  const hasPlaySlots = mode !== 'none' || controlFocus !== undefined
+  const playFocus: DpadFocusTarget | undefined = hasPlaySlots
+    ? {
+        ...playChain,
+        hasTVPreferredFocus: mode === 'none' ? undefined : claimsInitialFocus,
+        onFocus: event => {
+          playChain?.onFocus?.(event)
+          releaseInitialFocus()
+        },
+        ref: playFocusRef,
+      }
+    : undefined
   const focusSlots =
     mode === 'none' && controlFocus === undefined
       ? undefined

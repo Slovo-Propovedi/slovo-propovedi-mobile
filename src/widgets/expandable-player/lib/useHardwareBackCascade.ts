@@ -5,6 +5,7 @@ import { closePlayerSheetAction, isPlayerExpandedAtom } from 'entities/player'
 import { ctx } from 'shared/lib/reatom-ctx'
 import { isDpadNavigationPlatform } from 'shared/lib/tv'
 import { exitInlineListFocus, inlineListFocusEnteredAtom } from '../model/inlineListFocusAtom'
+import { requestExpandFocusOnKeyboardClose } from '../model/playerFocusRequest'
 import { showDetailsAtom } from '../model/showDetailsAtom'
 import { showMenuAtom } from '../model/showMenuAtom'
 import { showPlaylistAtom } from '../model/showPlaylistAtom'
@@ -63,6 +64,7 @@ const handleHardwareBack = (): boolean => {
 
   if (currentIsPlayerExpanded) {
     void ctx.schedule(() => {
+      requestExpandFocusOnKeyboardClose(ctx)
       void closePlayerSheetAction(ctx)
     })
     return true
