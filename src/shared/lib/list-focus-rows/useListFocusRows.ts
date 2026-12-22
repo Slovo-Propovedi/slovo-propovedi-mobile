@@ -7,6 +7,7 @@ import { buildWebRowFocus } from './buildWebRowFocus'
 import { createRovedRowScroller, type ListFocusScrollHandle } from './createRovedRowScroller'
 import { useDpadListFocusGate } from './dpadListFocusGate'
 import { useListElementRefs } from './useListElementRefs'
+import { useListFocusReturn } from './useListFocusReturn'
 import { useNativeFocusTags } from './useNativeFocusTags'
 
 /**
@@ -18,11 +19,14 @@ import { useNativeFocusTags } from './useNativeFocusTags'
  * @param props.enableDpadGate - Opt in to D-pad entry (rows unfocusable until pressed).
  * @param props.enableHeaderFocusEscape - Legacy page-chain option; web arrows now wrap inside the list.
  * @param props.enableSheetChain - Opt in to the fullscreen sheet chrome/controls chain.
+ * @param props.isScreenFocused - Whether the owning screen is the active route (return focus).
  * @param props.isScrollSuppressed - Owner defers programmatic scroll.
  * @param props.listRef - Handle used to scroll the roved row into view.
  * @param props.onContainerFocus - Called when the unentered wrapper gains focus.
  * @param props.rememberEntry - Web: leave the last focused stop as the entry tab stop.
+ * @param props.restoreFocusOnReturn - Web: focus the remembered row when the route regains focus.
  * @param props.rowIndexOffset - Leading non-row list cells before the first row.
+ * @param props.tabThrough - Web: each row is its own Tab stop while arrows still rove.
  */
 export const useListFocusRows = ({
   elementCount,
@@ -30,22 +34,28 @@ export const useListFocusRows = ({
   enableDpadGate = false,
   enableHeaderFocusEscape = false,
   enableSheetChain = false,
+  isScreenFocused = true,
   isScrollSuppressed,
   listRef,
   onContainerFocus,
   rememberEntry = false,
+  restoreFocusOnReturn = false,
   rowIndexOffset = 0,
+  tabThrough = false,
 }: {
   elementCount: number
   elementsPerRow: number
   enableDpadGate?: boolean
   enableHeaderFocusEscape?: boolean
   enableSheetChain?: boolean
+  isScreenFocused?: boolean
   isScrollSuppressed?: () => boolean
   listRef: RefObject<ListFocusScrollHandle | null>
   onContainerFocus?: () => void
   rememberEntry?: boolean
+  restoreFocusOnReturn?: boolean
   rowIndexOffset?: number
+  tabThrough?: boolean
 }) => {
   const scroller = useMemo(() => createRovedRowScroller(listRef), [listRef])
   const isDpadGated = enableDpadGate && isDpadNavigationPlatform()
@@ -77,7 +87,9 @@ export const useListFocusRows = ({
     nodesRef,
     onFocusedIndexChange: handleFocusedIndexChange,
     rememberEntry,
+    tabThrough,
   })
+  useListFocusReturn({ isScreenFocused, model, nodesRef, restoreFocusOnReturn })
   const { getRowFocus: getDpadRowFocus, keyTarget: dpadKeyTarget } = useDpadListFocusGate(
     model,
     elementsPerRow,

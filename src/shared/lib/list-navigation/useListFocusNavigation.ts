@@ -17,6 +17,7 @@ export const useListFocusNavigation = ({
   nodesRef,
   onFocusedIndexChange,
   rememberEntry = false,
+  tabThrough = false,
 }: {
   /** Flat element count: two roving stops (row + menu) per list row. */
   elementCount: number
@@ -28,6 +29,8 @@ export const useListFocusNavigation = ({
   onFocusedIndexChange?: (elementIndex: number) => void
   /** Web: leave the last focused stop as the entry Tab stop after exit. */
   rememberEntry?: boolean
+  /** Web: each element is its own native Tab stop while arrows still rove. */
+  tabThrough?: boolean
 }) => {
   // One model per mounted list: the element count is synced into the model
   // instead of recreating it, so a paged append never drops the entered state.
@@ -44,7 +47,9 @@ export const useListFocusNavigation = ({
   const movePrev = useAction(model.movePrevWrapping)
   const trackFocusedOrdinal = useAction(model.trackFocusedOrdinal)
   const wasEnteredRef = useRef(false)
-  const { containerNodeRef, containerRef } = useListFocusContainerMarker(isEntered)
+  const { containerNodeRef, containerRef } = useListFocusContainerMarker(
+    tabThrough ? false : isEntered,
+  )
   useListRegionEntryPublisher({ containerNodeRef, ctx: modelCtx, model, nodesRef })
   const onFocusedIndexChangeRef = useRef(onFocusedIndexChange)
   useEffect(() => {
@@ -81,6 +86,7 @@ export const useListFocusNavigation = ({
       moveNext,
       movePrev,
       onTabExit: focusAdjacentTab,
+      tabThrough,
     })
   }
 
@@ -105,7 +111,7 @@ export const useListFocusNavigation = ({
         if (isEntered) trackFocusedOrdinal(elementIndex)
         else enter(elementIndex)
       },
-      tabIndex: isRoved ? 0 : -1,
+      tabIndex: tabThrough || isRoved ? 0 : -1,
     }
   }
 

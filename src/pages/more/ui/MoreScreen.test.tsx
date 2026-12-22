@@ -6,7 +6,7 @@ import { type TestInstance } from 'test-renderer'
 import { authStatusAtom, authUserAtom, restoreSession } from 'entities/auth'
 import { authMocks } from 'shared/api/generated'
 import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
-import { createKeyDownEvent, installContainerTabDom } from 'shared/lib/testing'
+import { createKeyDownEvent } from 'shared/lib/testing'
 import { FocusChainProbe } from 'shared/lib/testing/FocusChainProbe'
 import { renderWithProviders } from 'shared/mocks'
 import {
@@ -398,53 +398,50 @@ describe('<MoreScreen> web roving menu', () => {
     expect(StyleSheet.flatten(scrollView?.props.style)).toMatchObject({ outlineStyle: 'none' })
   })
 
-  test('roves the menu items as the single entry tab stop and highlights rows only', async () => {
+  test('makes every menu item its own tab stop while arrows still rove the highlight', async () => {
     await renderMore()
-    const first = getRow('Офлайн')
-    const second = getRow('История прослушивания')
-
-    expect(first.props.tabIndex).toBe(0)
-    expect(second.props.tabIndex).toBe(-1)
+    const labels = [
+      'Офлайн',
+      'История прослушивания',
+      'Настройки',
+      'О приложении',
+      'Поделиться приложением',
+    ]
+    for (const label of labels) expect(getRow(label).props.tabIndex).toBe(0)
     expect(getContainer()?.props.tabIndex).toBeUndefined()
 
     await act(async () => {
-      first.props.onFocus()
+      getRow('Офлайн').props.onFocus()
     })
 
-    expect(getRow('Офлайн').props.tabIndex).toBe(0)
     expect(StyleSheet.flatten(getRow('Офлайн').props.style).backgroundColor).toBe('#f16031|0.12')
     expect(StyleSheet.flatten(getRow('История прослушивания').props.style).backgroundColor).toBe(
       '#f5f5f5',
     )
-    expect(getContainer()?.props.tabIndex).toBeUndefined()
 
     await pressKey('ArrowDown')
 
-    expect(getRow('Офлайн').props.tabIndex).toBe(-1)
     expect(getRow('История прослушивания').props.tabIndex).toBe(0)
+    expect(StyleSheet.flatten(getRow('Офлайн').props.style).backgroundColor).toBe('#f5f5f5')
+    expect(StyleSheet.flatten(getRow('История прослушивания').props.style).backgroundColor).toBe(
+      '#f16031|0.12',
+    )
   })
 
-  test('Tab leaves the list on the tabbable after the menu container', async () => {
+  test('leaves Tab to the page cycle instead of skipping the menu', async () => {
     await renderMore()
     const container = getContainer()
     if (!container) throw new Error('menu container was not rendered')
-    const env = installContainerTabDom(container)
-    try {
-      await act(async () => {
-        getRow('Офлайн').props.onFocus()
-      })
-      const event = createKeyDownEvent('Tab')
-      await act(async () => {
-        container.props.onKeyDown(event)
-      })
+    await act(async () => {
+      getRow('Офлайн').props.onFocus()
+    })
+    const event = createKeyDownEvent('Tab')
+    await act(async () => {
+      container.props.onKeyDown(event)
+    })
 
-      expect(env.dom.getActive()?.id).toBe('after')
-      expect(event.preventDefault).toHaveBeenCalledTimes(1)
-      expect(getRow('Офлайн').props.tabIndex).toBe(0)
-      expect(getRow('История прослушивания').props.tabIndex).toBe(-1)
-    } finally {
-      env.restore()
-    }
+    expect(event.preventDefault).not.toHaveBeenCalled()
+    expect(getRow('История прослушивания').props.tabIndex).toBe(0)
   })
 
   test('arrow boundaries wrap inside the menu', async () => {
@@ -462,7 +459,9 @@ describe('<MoreScreen> web roving menu', () => {
     })
     await pressKey('ArrowUp')
     expect(pageActionNode.focus).not.toHaveBeenCalled()
-    expect(getRow('Поделиться приложением').props.tabIndex).toBe(0)
+    expect(StyleSheet.flatten(getRow('Поделиться приложением').props.style).backgroundColor).toBe(
+      '#f16031|0.12',
+    )
 
     await act(async () => {
       getRow('Офлайн').props.onFocus()
@@ -470,6 +469,6 @@ describe('<MoreScreen> web roving menu', () => {
     for (let step = 0; step < 5; step += 1) await pressKey('ArrowDown')
 
     expect(miniPillNode.focus).not.toHaveBeenCalled()
-    expect(getRow('Офлайн').props.tabIndex).toBe(0)
+    expect(StyleSheet.flatten(getRow('Офлайн').props.style).backgroundColor).toBe('#f16031|0.12')
   })
 })

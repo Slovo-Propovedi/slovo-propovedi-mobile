@@ -17,6 +17,7 @@ const renderNavigation = (options?: {
   elementCount?: number
   nodesRef?: { current: Map<number, null | ViewInstance> }
   onFocusedIndexChange?: (index: number) => void
+  tabThrough?: boolean
 }) =>
   renderHookWithProviders(
     (props: { elementCount: number }) =>
@@ -24,6 +25,7 @@ const renderNavigation = (options?: {
         elementCount: props.elementCount,
         nodesRef: options?.nodesRef,
         onFocusedIndexChange: options?.onFocusedIndexChange,
+        tabThrough: options?.tabThrough,
       }),
     { initialProps: { elementCount: options?.elementCount ?? ELEMENT_COUNT } },
   )
@@ -609,5 +611,68 @@ describe('useListFocusNavigation', () => {
     } finally {
       env.restore()
     }
+  })
+
+  describe('tab-through items', () => {
+    test('keeps every item in the native tab order', async () => {
+      const { result } = await renderNavigation({ tabThrough: true })
+
+      for (let index = 0; index < ELEMENT_COUNT; index += 1)
+        expect(result.current.getElementBindings(index).tabIndex).toBe(0)
+    })
+
+    test('still roves the highlight with arrows and wraps at the ends', async () => {
+      const { result } = await renderNavigation({ tabThrough: true })
+
+      await act(async () => {
+        result.current.getElementBindings(0).onFocus()
+      })
+      await act(async () => {
+        result.current.containerProps.onKeyDown(createKeyDownEvent(NEXT_KEY))
+      })
+
+      expect(result.current.getElementBindings(0).highlighted).toBe(false)
+      expect(result.current.getElementBindings(1).highlighted).toBe(true)
+      expect(result.current.getElementBindings(1).tabIndex).toBe(0)
+
+      await act(async () => {
+        result.current.containerProps.onKeyDown(createKeyDownEvent(PREVIOUS_KEY))
+        result.current.containerProps.onKeyDown(createKeyDownEvent(PREVIOUS_KEY))
+      })
+
+      expect(result.current.getElementBindings(ELEMENT_COUNT - 1)).toMatchObject({
+        highlighted: true,
+        tabIndex: 0,
+      })
+    })
+
+    test('leaves Tab to the page cycle instead of exiting the list', async () => {
+      const { result } = await renderNavigation({ tabThrough: true })
+
+      await act(async () => {
+        result.current.getElementBindings(1).onFocus()
+      })
+      const event = createKeyDownEvent(ENTER_KEY)
+      await act(async () => {
+        result.current.containerProps.onKeyDown(event)
+      })
+
+      expect(event.preventDefault).not.toHaveBeenCalled()
+      expect(event.stopPropagation).not.toHaveBeenCalled()
+      expect(result.current.getElementBindings(1).highlighted).toBe(true)
+    })
+
+    test('does not mark the container as an entered roving list', async () => {
+      const { result } = await renderNavigation({ tabThrough: true })
+      const node = { dataset: {} as Record<string, string> }
+
+      await act(async () => {
+        result.current.containerProps.ref(node)
+        result.current.getElementBindings(0).onFocus()
+      })
+
+      expect(node.dataset.listFocus).toBe('true')
+      expect(node.dataset.listFocusEntered).toBeUndefined()
+    })
   })
 })

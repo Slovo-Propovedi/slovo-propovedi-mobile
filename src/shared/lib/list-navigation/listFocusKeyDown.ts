@@ -21,6 +21,7 @@ import {
  * @param params.moveNext - Walks to the next flat stop (wrapping at the end).
  * @param params.movePrev - Walks to the previous flat stop (wrapping at the start).
  * @param params.onTabExit - Moves DOM focus out of the list; true when it moved.
+ * @param params.tabThrough - Leaves Tab to the page cycle instead of exiting the list.
  */
 export const handleListFocusKeyDown = ({
   event,
@@ -29,6 +30,7 @@ export const handleListFocusKeyDown = ({
   moveNext,
   movePrev,
   onTabExit,
+  tabThrough = false,
 }: {
   event: unknown
   exit: () => void
@@ -36,9 +38,13 @@ export const handleListFocusKeyDown = ({
   moveNext: () => void
   movePrev: () => void
   onTabExit?: (shiftKey: boolean) => boolean
+  tabThrough?: boolean
 }): void => {
   if (!isListFocusKeyEvent(event)) return
   if (!isEntered) return
+  // Tab-through items keep every element as a native tab stop: the page cycle
+  // walks them, so the list leaves Tab untouched instead of exiting as a block.
+  if (tabThrough && event.key === TAB_KEY) return
 
   if (event.key === TAB_KEY) {
     const moved = onTabExit?.(event.shiftKey) === true

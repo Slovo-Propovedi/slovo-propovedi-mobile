@@ -53,7 +53,9 @@ const renderRows = ({
   isScrollSuppressed,
   listRef = createListRef(),
   onContainerFocus,
+  restoreFocusOnReturn,
   rowIndexOffset,
+  tabThrough,
 }: {
   elementCount?: number
   elementsPerRow?: 1 | 2 | 3
@@ -63,7 +65,9 @@ const renderRows = ({
   isScrollSuppressed?: () => boolean
   listRef?: ReturnType<typeof createListRef>
   onContainerFocus?: () => void
+  restoreFocusOnReturn?: boolean
   rowIndexOffset?: number
+  tabThrough?: boolean
 } = {}) =>
   renderHookWithProviders(() =>
     useListFocusRows({
@@ -75,7 +79,9 @@ const renderRows = ({
       isScrollSuppressed,
       listRef,
       onContainerFocus,
+      restoreFocusOnReturn,
       rowIndexOffset,
+      tabThrough,
     }),
   )
 
@@ -450,6 +456,49 @@ describe('useListFocusRows', () => {
       })
 
       expect(row0.focus).toHaveBeenCalledTimes(1)
+    })
+
+    test('gives every row its own tab stop in the tab-through mode', async () => {
+      const { result } = await renderRows({ elementsPerRow: 1, tabThrough: true })
+
+      expect(result.current.getRowFocus(0)?.tabIndex).toBe(0)
+      expect(result.current.getRowFocus(1)?.tabIndex).toBe(0)
+
+      await act(async () => {
+        result.current.getRowFocus(0)?.onFocus?.()
+      })
+      await act(async () => {
+        result.current.containerProps.onKeyDown(createKeyDownEvent(NEXT_KEY))
+      })
+
+      expect(result.current.getRowFocus(1)).toMatchObject({ highlighted: true, tabIndex: 0 })
+    })
+
+    test('focuses the remembered row when the screen regains focus', async () => {
+      const listRef = createListRef()
+      const { rerender, result } = await renderHookWithProviders(
+        (props: { isScreenFocused: boolean }) =>
+          useListFocusRows({
+            elementCount: 3,
+            elementsPerRow: 1,
+            isScreenFocused: props.isScreenFocused,
+            listRef,
+            restoreFocusOnReturn: true,
+          }),
+        { initialProps: { isScreenFocused: true } },
+      )
+      const row1 = { focus: jest.fn() }
+      assignNode(result.current.getRowFocus(1)?.rowRef, row1)
+
+      await act(async () => {
+        result.current.getRowFocus(1)?.onFocus?.()
+      })
+      expect(row1.focus).not.toHaveBeenCalled()
+
+      await rerender({ isScreenFocused: false })
+      await rerender({ isScreenFocused: true })
+
+      expect(row1.focus).toHaveBeenCalledTimes(1)
     })
   })
 
