@@ -1268,6 +1268,53 @@ describe('web natural Tab cycle', () => {
     expect(env.getActive()?.id).toBe('mini-pill')
   })
 
+  test('stack header: right-cluster controls follow the tour button in order', () => {
+    const specs: FakeNodeSpec[] = [
+      {
+        attrs: {},
+        children: [
+          button('back', { 'aria-label': 'Назад' }),
+          {
+            attrs: { 'data-testid': 'header-cluster' },
+            children: [
+              button('tour', { 'aria-label': 'Онбординг и помощь' }),
+              button('save', { 'aria-label': 'Сохранить изменения' }),
+              button('delete', { 'aria-label': 'Удалить плейлист' }),
+            ],
+            id: 'cluster',
+          },
+        ],
+        id: 'header',
+      },
+      {
+        attrs: { 'data-list-focus': 'true' },
+        children: [
+          { attrs: { 'data-list-focus-stop': 'true', role: 'link', tabindex: '0' }, id: 'row-1' },
+        ],
+        id: 'list',
+      },
+      {
+        attrs: { role: 'tablist' },
+        children: [tab('tab-listen', true)],
+        id: 'tabbar',
+      },
+    ]
+    const env = setupCycle(specs)
+    expect(findTabCycleClusterLead(env.root)).toBe(env.getNode('tour'))
+    expect(findTabCycleClusterLast(env.root)).toBe(env.getNode('delete'))
+    env.getNode('tab-listen').focus()
+    env.tabStep()
+    expect(env.getActive()?.id).toBe('back')
+    env.tabStep()
+    expect(env.getActive()?.id).toBe('tour')
+    env.tabStep()
+    expect(env.getActive()?.id).toBe('save')
+    env.tabStep()
+    expect(env.getActive()?.id).toBe('delete')
+    env.tabStep()
+    expect(env.getActive()?.id).toBe('row-1')
+  })
+
   test('stack header: forward and reverse cycles walk list → pill → tab bar → back → tour', () => {
     const env = setupCycle(stackHeaderSpecs(), stackPill)
 

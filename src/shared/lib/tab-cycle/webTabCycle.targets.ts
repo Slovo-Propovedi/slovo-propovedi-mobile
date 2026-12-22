@@ -1,6 +1,7 @@
 import { firstRendered, focusablesIn, renderedMatches } from './webTabCycle.dom'
 
 const PLAYLIST_ISLAND_SELECTOR = '[data-testid="playlist-actions-island"]'
+const HEADER_CLUSTER_SELECTOR = '[data-testid="header-cluster"]'
 const SEARCH_FIELD_ROW_SELECTOR = '[data-testid="search-field-row"]'
 const LISTEN_SCREEN_SELECTOR = '[data-testid="listen-screen"]'
 const SCREEN_TITLE_ROW_SELECTOR = '[data-testid="screen-title-row"]'
@@ -34,7 +35,16 @@ const resolveListenControls = (root: unknown, listenScreen: unknown): unknown[] 
   return help === null ? [] : [help]
 }
 
+const resolveHeaderClusterControls = (root: unknown): unknown[] => {
+  const headerCluster = firstRendered(root, HEADER_CLUSTER_SELECTOR)
+  if (headerCluster === null) return []
+
+  return focusablesIn(headerCluster)
+}
+
 const resolveDefaultControls = (root: unknown): unknown[] => {
+  const clusterControls = resolveHeaderClusterControls(root)
+  if (clusterControls.length > 0) return clusterControls
   const wideControls = containerControls(root, WIDE_TOP_ACTIONS_SELECTOR)
   if (wideControls.length > 0) return wideControls
   const rowControls = containerControls(root, SCREEN_TITLE_ROW_SELECTOR)
@@ -59,6 +69,10 @@ export const findTabCycleClusterControls = (root: unknown): unknown[] => {
   if (firstRendered(root, SEARCH_FIELD_ROW_SELECTOR) !== null) return []
   const back = firstRendered(root, BACK_BUTTON_SELECTOR)
   if (back !== null) {
+    // Stack headers group their right-side controls in a shared cluster row
+    // (tour, save, delete, menu): all of them follow the back/tabbar stops.
+    const clusterControls = resolveHeaderClusterControls(root)
+    if (clusterControls.length > 0) return clusterControls
     const help = firstRendered(root, HELP_BUTTON_SELECTOR)
 
     return help === null || help === back ? [] : [help]
