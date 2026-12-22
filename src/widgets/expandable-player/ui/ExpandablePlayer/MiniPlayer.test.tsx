@@ -554,4 +554,74 @@ describe('<MiniPlayer>', () => {
 
     expect(queryByLabelText('Развернуть плеер')).toBeNull()
   })
+
+  test('non-touch web: the island is not a tab stop but clicking its body still expands', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    const originalNavigator = globalThis.navigator
+    const originalWindow = globalThis.window
+    Object.defineProperty(globalThis, 'navigator', {
+      configurable: true,
+      value: { maxTouchPoints: 0 },
+    })
+    Object.defineProperty(globalThis, 'window', {
+      configurable: true,
+      value: { matchMedia: () => ({ matches: false }) },
+      writable: true,
+    })
+    try {
+      const { getByRole } = await renderMiniPlayer()
+      const host = getByRole('button', { name: TITLE_NAME_PATTERN })
+
+      expect(host.props.tabIndex).toBe(-1)
+      expect(host.props.focusable).toBe(false)
+      fireEvent.press(host)
+      expect(mockOnPress).toHaveBeenCalledTimes(1)
+    } finally {
+      restorePlatform.restore()
+      Object.defineProperty(globalThis, 'navigator', {
+        configurable: true,
+        value: originalNavigator,
+      })
+      Object.defineProperty(globalThis, 'window', {
+        configurable: true,
+        value: originalWindow,
+        writable: true,
+      })
+    }
+  })
+
+  test('touch web: the island keeps its tab stop and click/Enter expand', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    const originalNavigator = globalThis.navigator
+    const originalWindow = globalThis.window
+    Object.defineProperty(globalThis, 'navigator', {
+      configurable: true,
+      value: { maxTouchPoints: 5 },
+    })
+    Object.defineProperty(globalThis, 'window', {
+      configurable: true,
+      value: { matchMedia: (query: string) => ({ matches: query === '(pointer: coarse)' }) },
+      writable: true,
+    })
+    try {
+      const { getByRole } = await renderMiniPlayer()
+      const host = getByRole('button', { name: TITLE_NAME_PATTERN })
+
+      expect(host.props.tabIndex).toBeUndefined()
+      expect(host.props.focusable).not.toBe(false)
+      fireEvent.press(host)
+      expect(mockOnPress).toHaveBeenCalledTimes(1)
+    } finally {
+      restorePlatform.restore()
+      Object.defineProperty(globalThis, 'navigator', {
+        configurable: true,
+        value: originalNavigator,
+      })
+      Object.defineProperty(globalThis, 'window', {
+        configurable: true,
+        value: originalWindow,
+        writable: true,
+      })
+    }
+  })
 })

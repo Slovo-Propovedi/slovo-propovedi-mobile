@@ -1,5 +1,5 @@
 import { forwardRef, useCallback, useRef } from 'react'
-import { Platform, View, type ViewInstance } from 'react-native'
+import { View, type ViewInstance } from 'react-native'
 import { GestureDetector } from 'react-native-gesture-handler'
 import { useDomArrowGroup } from 'shared/lib/arrow-group'
 import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
@@ -13,12 +13,7 @@ import { miniPillColumnStyle } from './commonStyles'
 import { getMiniPillElementCount, MiniPillFocusProvider } from './miniPillFocusContext'
 import { MiniPlayerContent } from './MiniPlayerContent'
 import { type MiniPlayerProps } from './MiniPlayerProps'
-
-// Web: the row renders as <div role="link" tabindex=0> (RNW maps 'link' to the
-// role attribute, no <a> tag) so the inner play/pause <button> is not nested
-// inside another <button> (validateDOMNesting error). Native keeps the button
-// role. Same container pattern as TracksListItemBase ROW_ACCESSIBILITY_ROLE.
-const ROW_ACCESSIBILITY_ROLE = Platform.OS === 'web' ? 'link' : 'button'
+import { MINI_PLAYER_ROW_ROLE } from './miniPlayerRole'
 
 export const MiniPlayer = forwardRef<ViewInstance, MiniPlayerProps>(
   (
@@ -52,12 +47,17 @@ export const MiniPlayer = forwardRef<ViewInstance, MiniPlayerProps>(
     // pill is SIZED on the same column (`getWideMiniPlayerGeometry`), so it can
     // never span outside its host: the touch bands beside the column stay alive.
     const columnMaxWidth = Math.min(useLayoutBaseWidth(), WIDE_MINI_PLAYER_MAX_WIDTH)
+    // Non-touch platforms have no touch entry: focus lives on the pill's
+    // buttons (the island is not a keyboard/Tab stop or a D-pad target), while
+    // a mouse click on the island body still expands the player.
+    const isNonTouch = isNonTouchPlatform()
     const focusGate = useMiniPillDpadGate({
       elementCount: getMiniPillElementCount({
-        isNonTouch: isNonTouchPlatform(),
+        isNonTouch,
         isWideLayout,
       }),
       enabled: true,
+      isNonTouch,
     })
     const pillNodeRef = useRef<null | ViewInstance>(null)
     const focusPrecedingRegionEntry = useCallback(() => {
@@ -70,6 +70,7 @@ export const MiniPlayer = forwardRef<ViewInstance, MiniPlayerProps>(
       return focusPreviousCycleStopFromPill(pill)
     }, [barCollapsed, isWideLayout])
     const webArrowGroup = useDomArrowGroup({
+      containerTabStop: !isNonTouch,
       hintGroup: 'pill',
       onShiftTabFromContainer: focusPrecedingRegionEntry,
       orientation: 'horizontal',
@@ -88,7 +89,8 @@ export const MiniPlayer = forwardRef<ViewInstance, MiniPlayerProps>(
               {...(focusGate.hostTarget ?? {})}
               isLight={isLight}
               blurTarget={pageBlurTarget}
-              accessibilityRole={ROW_ACCESSIBILITY_ROLE}
+              tabIndex={isNonTouch ? -1 : undefined}
+              accessibilityRole={MINI_PLAYER_ROW_ROLE}
               onKeyDown={webArrowGroup.containerProps.onKeyDown}
               hostStyle={[
                 miniStyles.miniContainer,

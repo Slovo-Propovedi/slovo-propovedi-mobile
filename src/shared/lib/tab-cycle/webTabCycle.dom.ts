@@ -71,7 +71,7 @@ export const isRenderedElement = (node: unknown): boolean => {
 
 // Only an explicit tabindex=-1 attribute removes a node from focus; the
 // .tabIndex property is -1 for every plain div in a real browser.
-const isRenderedNode = (node: unknown): boolean =>
+export const isRenderedNode = (node: unknown): boolean =>
   isRenderedElement(node) && isRecord(node) && !hasHiddenAttribute(node)
 
 export const firstRendered = (root: unknown, selector: string): null | unknown =>

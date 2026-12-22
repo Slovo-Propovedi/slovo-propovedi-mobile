@@ -1,27 +1,18 @@
-import { DOM_ARROW_GROUP_ENTRY_ATTRIBUTE } from '../arrow-group/domArrowGroupMemory.lib'
-import {
-  findTabCycleTabbables,
-  firstRendered,
-  focusablesIn,
-  isRenderedElement,
-  readQuery,
-  renderedMatches,
-} from './webTabCycle.dom'
+import { findTabCycleTabbables, firstRendered, focusablesIn } from './webTabCycle.dom'
 import {
   FULLSCREEN_PLAYER_SELECTOR,
   isMergedBottomBarMarked,
   isWideTabbarMarked,
 } from './webTabCycle.markers'
 import { resolveMergedBottomLine } from './webTabCycle.merged'
+import { findPill, resolvePillStop } from './webTabCycle.pill'
 import { buildScreenNodes, resolveFullscreenPlayerPlan } from './webTabCycle.screenNodes'
 import { findTabCycleClusterControls } from './webTabCycle.targets'
 import { sortStopsByVisualLeft } from './webTabCycle.visualOrder'
 
 const ACTIVE_TAB_SELECTOR = '[role="tab"][aria-selected="true"]'
 const BACK_BUTTON_SELECTOR = '[aria-label="Назад"]'
-const PILL_SELECTOR = '[role="link"]'
 const TABBAR_SELECTOR = '[role="tablist"]'
-const ENTRY_MARKER_SELECTOR = `[${DOM_ARROW_GROUP_ENTRY_ATTRIBUTE}="true"]`
 
 export interface CyclePlan {
   back: null | unknown
@@ -42,22 +33,6 @@ export interface CycleStop {
 
 type CycleStopKind = 'back' | 'cluster' | 'pill' | 'screen' | 'search' | 'tabbar'
 
-/**
- * Finds the marked entry member of a roving group container (its remembered
- * button, which stays `tabindex=-1` natively but is the backward entry target).
- * @param container - Group container element.
- * @returns The marked member, or null when the container has none.
- */
-const findMarkedEntryMember = (container: unknown): null | unknown =>
-  readQuery(container, ENTRY_MARKER_SELECTOR).find(isRenderedElement) ?? null
-
-// Reverse Tab enters a roving group through its remembered button instead of
-// its container (island), mirroring the forward button → exit step.
-export const backwardStepTarget = (node: unknown): unknown => findMarkedEntryMember(node) ?? node
-
-const findPill = (root: unknown): null | unknown =>
-  renderedMatches(root, PILL_SELECTOR).find(link => findMarkedEntryMember(link) !== null) ?? null
-
 const findStandardTabbarStop = (tabbar: null | unknown): null | unknown => {
   if (tabbar === null) return null
 
@@ -73,7 +48,8 @@ const buildPageStops = (
   isWideBar: boolean,
 ): CycleStop[] => {
   const screenStops = screenNodes.map(node => ({ kind: 'screen' as const, node }))
-  const pillStops = pill === null ? [] : [{ kind: 'pill' as const, node: pill }]
+  const pillStop = resolvePillStop(pill)
+  const pillStops = pillStop === null ? [] : [{ kind: 'pill' as const, node: pillStop }]
   const tabbarStops = tabbarStop === null ? [] : [{ kind: 'tabbar' as const, node: tabbarStop }]
   const backStops = back === null ? [] : [{ kind: 'back' as const, node: back }]
   const clusterStops = cluster.map(node => ({ kind: 'cluster' as const, node }))
@@ -115,9 +91,10 @@ export const resolveCyclePlan = (root: unknown): CyclePlan => {
   if (playerRoot !== null) return resolveFullscreenPlayerPlan(playerRoot)
   const tabbar = firstRendered(root, TABBAR_SELECTOR)
   const pill = findPill(root)
+  const pillStop = resolvePillStop(pill)
   const back = firstRendered(root, BACK_BUTTON_SELECTOR)
   const cluster = findTabCycleClusterControls(root)
-  const merged = isMergedBottomBarMarked(tabbar) ? resolveMergedBottomLine(tabbar, pill) : null
+  const merged = isMergedBottomBarMarked(tabbar) ? resolveMergedBottomLine(tabbar, pillStop) : null
   const tabbarStop = merged === null ? findStandardTabbarStop(tabbar) : merged.tabbarStop
   const excluded = [tabbar, pill, back, ...cluster].filter(node => node !== null)
   const screenNodes = buildScreenNodes(findTabCycleTabbables(root), excluded)

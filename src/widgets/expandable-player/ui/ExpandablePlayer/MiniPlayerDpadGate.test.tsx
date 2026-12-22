@@ -455,18 +455,24 @@ describe('<MiniPlayer> D-pad gate on TV', () => {
     jest.restoreAllMocks()
   })
 
-  test('adds the expand chevron as the last pill roving member on TV', async () => {
+  test('leaves the island unfocusable on TV and makes every pill button a direct roving target', async () => {
     await renderPill()
 
-    for (const label of TV_WIDE_CONTROLS) expect(getControl(label).props.focusable).toBe(false)
-
-    await enterPill()
-
+    expect(getHost().props.focusable).toBe(false)
     for (const label of TV_WIDE_CONTROLS) expect(getControl(label).props.focusable).toBe(true)
 
     expect(getControl(EXPAND_LABEL).props.nextFocusLeft).toBe(42)
     expect(getControl(EXPAND_LABEL).props.nextFocusRight).toBe(42)
-    expect(getControl(EXPAND_LABEL).props.nextFocusUp).toBe(42)
+    expect(getControl(EXPAND_LABEL).props.nextFocusUp).toBeUndefined()
     expect(getControl(PLAYLIST_LABEL).props.nextFocusRight).toBe(42)
+  })
+
+  test('wires both compact pill buttons on TV (play then expand)', async () => {
+    mockIsWideLayout.value = false
+    await renderPill()
+
+    expect(getHost().props.focusable).toBe(false)
+    expect(getControl(PLAY_LABEL).props.focusable).toBe(true)
+    expect(getControl(EXPAND_LABEL).props.focusable).toBe(true)
   })
 })

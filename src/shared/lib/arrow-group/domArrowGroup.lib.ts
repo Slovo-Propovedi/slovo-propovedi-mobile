@@ -10,58 +10,41 @@ import {
   rememberDomArrowGroupEntry,
   resolveDomArrowGroupEntryIndex,
 } from './domArrowGroupMemory.lib'
+import { applyRovingMemberTabStops } from './domArrowGroupTabStops'
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null
-
-const readTabIndex = (node: unknown): null | number => {
-  if (!isRecord(node)) return null
-  const tabIndex = Reflect.get(node, 'tabIndex')
-
-  return typeof tabIndex === 'number' ? tabIndex : null
-}
-
-/**
- * Sets a DOM-like node's tab stop value, skipping redundant writes that would
- * otherwise retrigger the MutationObserver.
- * @param node - DOM element or test double.
- * @param value - 0 for a tab stop, -1 to skip in the tab order.
- */
-const applyTabIndex = (node: unknown, value: -1 | 0): void => {
-  if (!isRecord(node)) return
-  if (readTabIndex(node) === value) return
-  Reflect.set(node, 'tabIndex', value)
-}
-
-/**
- * Arms a DOM arrow group: the container is its single tab stop, every queried
- * member is skipped by native Tab until the container's Tab enters the group,
- * and the remembered member carries the entry marker for backward page wraps.
- * @param container - Group container host.
- * @param nodes - Focusable member nodes in document order.
- * @param state - Per-group roving memory.
- */
-export const armDomArrowGroupTabStops = (
+const handleMemberTab = (
   container: unknown,
   nodes: unknown[],
+  memberIndex: number,
+  event: ArrowGroupKeyEvent,
   state: DomArrowGroupState,
-): void => {
-  applyTabIndex(container, 0)
-  nodes.forEach(node => applyTabIndex(node, -1))
-  rememberDomArrowGroupEntry(nodes, state, state.rememberedIndex)
+  onShiftTabFromContainer?: () => boolean,
+): boolean => {
+  if (event.shiftKey !== true) return false
+  rememberDomArrowGroupEntry(nodes, state, memberIndex)
+  if (!state.containerTabStop) {
+    if (onShiftTabFromContainer === undefined) return false
+    if (!onShiftTabFromContainer()) return false
+
+    return consumeArrowGroupKeyEvent(event)
+  }
+  if (!focusArrowGroupNode(container)) return false
+
+  return consumeArrowGroupKeyEvent(event)
 }
 
 /**
  * Tab roving entry of a DOM group: Tab on the focused container enters its
  * remembered (else first) member; Shift+Tab from a member returns to the
- * container; plain Tab from a member is left to the page cycle so it exits
- * past the whole group. An optional backward exit lets the container's own
+ * container (touch mode) or asks the group's backward exit (roving-member
+ * mode); plain Tab from a member is left to the page cycle so it exits past
+ * the whole group. An optional backward exit lets the container's own
  * Shift+Tab leave the group entirely (the mini pill returns into the region).
  * @param container - Group container host.
  * @param nodes - Focusable member nodes in document order.
  * @param event - Keyboard event to inspect.
  * @param state - Per-group roving memory.
- * @param onShiftTabFromContainer - Optional backward exit when Shift+Tab hits the container itself.
+ * @param onShiftTabFromContainer - Optional backward exit when Shift+Tab hits the container or a member in roving-member mode.
  * @returns True when the event was consumed.
  */
 export const handleGroupTab = (
@@ -73,14 +56,10 @@ export const handleGroupTab = (
 ): boolean => {
   if (event.key !== 'Tab') return false
   const memberIndex = nodes.findIndex(node => matchesArrowGroupNode(node, event.target))
-  if (memberIndex >= 0) {
-    if (event.shiftKey !== true) return false
-    rememberDomArrowGroupEntry(nodes, state, memberIndex)
-    if (!focusArrowGroupNode(container)) return false
-
-    return consumeArrowGroupKeyEvent(event)
-  }
+  if (memberIndex >= 0)
+    return handleMemberTab(container, nodes, memberIndex, event, state, onShiftTabFromContainer)
   if (!matchesArrowGroupNode(container, event.target)) return false
+  if (!state.containerTabStop) return false
   if (event.shiftKey === true) {
     if (onShiftTabFromContainer === undefined) return false
     if (!onShiftTabFromContainer()) return false
@@ -119,12 +98,14 @@ export const handleGroupArrow = (
     if (!matchesArrowGroupNode(container, event.target)) return false
     if (!focusArrowGroupNode(nodes[0])) return false
     rememberDomArrowGroupEntry(nodes, state, 0)
+    if (!state.containerTabStop) applyRovingMemberTabStops(nodes, state)
 
     return consumeArrowGroupKeyEvent(event)
   }
   const nextIndex = Math.min(Math.max(currentIndex + step, 0), nodes.length - 1)
   stepArrowGroupNodes(nodes, currentIndex, step, event)
   rememberDomArrowGroupEntry(nodes, state, nextIndex)
+  if (!state.containerTabStop) applyRovingMemberTabStops(nodes, state)
 
   return true
 }

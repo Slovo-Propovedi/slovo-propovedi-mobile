@@ -1,12 +1,8 @@
 import { LIST_FOCUS_STOP_ATTRIBUTE } from '../list-navigation/containerMarker'
 import { focusRegionEntryFor } from '../list-navigation/regionEntry'
 import { containsOrEquals, focusDomNode, isRecord, readAppRoot } from './webTabCycle.dom'
-import {
-  backwardStepTarget,
-  type CyclePlan,
-  type CycleStop,
-  resolveCyclePlan,
-} from './webTabCycle.plan'
+import { backwardStepTarget } from './webTabCycle.pill'
+import { type CyclePlan, type CycleStop, resolveCyclePlan } from './webTabCycle.plan'
 
 const focusStopNode = (plan: CyclePlan, stop: CycleStop): boolean =>
   focusDomNode(stop.kind === 'tabbar' ? (plan.tabbarStop ?? stop.node) : stop.node)

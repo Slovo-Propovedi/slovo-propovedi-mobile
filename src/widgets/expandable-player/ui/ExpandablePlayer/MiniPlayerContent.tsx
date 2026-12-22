@@ -5,6 +5,7 @@ import { isNonTouchPlatform } from 'shared/lib/tv'
 import { IconButton } from 'shared/ui/icon-button'
 import { type ThemeColors } from 'shared/ui/theme'
 import { MiniDownloadProgress } from './MiniDownloadProgress'
+import { MINI_PILL_FOCUS_SLOTS, useMiniPillFocusTarget } from './miniPillFocusContext'
 import { MiniPlayerTrackInfo } from './MiniPlayerTrackInfo'
 import { MiniPlayerTransport } from './MiniPlayerTransport'
 import { MiniPlayerWideRow } from './MiniPlayerWideRow'
@@ -45,36 +46,43 @@ export const MiniPlayerContent = ({
   playing: boolean
   playlist: null | PlaylistData
   showSpinner: boolean
-}) => (
-  <>
-    {isWideLayout ? (
-      <MiniPlayerWideRow audio={audio} playlist={playlist} miniStyles={miniStyles} />
-    ) : (
-      <>
-        <MiniPlayerTrackInfo
-          audio={audio}
-          playlist={playlist}
-          miniStyles={miniStyles}
-          textColor={currentTheme.text}
-        />
-        <MiniPlayerTransport
-          playing={playing}
-          miniStyles={miniStyles}
-          onPlayPause={onPlayPause}
-          showSpinner={showSpinner}
-          currentTheme={currentTheme}
-        />
-        {isNonTouchPlatform() && onExpand !== undefined && (
-          <IconButton
-            onPress={onExpand}
-            hitSlop={MINI_PLAY_HIT_SLOP}
-            style={miniStyles.miniExpandButton}
-            accessibilityLabel='Развернуть плеер'
-            Icon={<Ionicons size={20} name='chevron-up' style={{ color: currentTheme.text }} />}
+}) => {
+  const expandFocus = useMiniPillFocusTarget(MINI_PILL_FOCUS_SLOTS.compactExpand)
+  const { ref: expandRef, ...expandFocusProps } = expandFocus ?? {}
+
+  return (
+    <>
+      {isWideLayout ? (
+        <MiniPlayerWideRow audio={audio} playlist={playlist} miniStyles={miniStyles} />
+      ) : (
+        <>
+          <MiniPlayerTrackInfo
+            audio={audio}
+            playlist={playlist}
+            miniStyles={miniStyles}
+            textColor={currentTheme.text}
           />
-        )}
-      </>
-    )}
-    <MiniDownloadProgress miniStyles={miniStyles} audioUrl={audio.audioUrl} />
-  </>
-)
+          <MiniPlayerTransport
+            playing={playing}
+            miniStyles={miniStyles}
+            onPlayPause={onPlayPause}
+            showSpinner={showSpinner}
+            currentTheme={currentTheme}
+          />
+          {isNonTouchPlatform() && onExpand !== undefined && (
+            <IconButton
+              ref={expandRef}
+              {...expandFocusProps}
+              onPress={onExpand}
+              hitSlop={MINI_PLAY_HIT_SLOP}
+              style={miniStyles.miniExpandButton}
+              accessibilityLabel='Развернуть плеер'
+              Icon={<Ionicons size={20} name='chevron-up' style={{ color: currentTheme.text }} />}
+            />
+          )}
+        </>
+      )}
+      <MiniDownloadProgress miniStyles={miniStyles} audioUrl={audio.audioUrl} />
+    </>
+  )
+}

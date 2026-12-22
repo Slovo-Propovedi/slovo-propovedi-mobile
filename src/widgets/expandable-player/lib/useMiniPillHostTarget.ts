@@ -14,7 +14,7 @@ import { useFocusTarget, useFocusTargetRegistration } from 'shared/lib/list-navi
  * @param params.hasBeenEntered - Whether the pill has ever been entered.
  * @param params.isEntered - Whether the pill children are currently entered.
  * @param params.setContainerFocused - Updates the model's host-focus flag.
- * @returns Host refs, registration callback, landing-release consumer and host target props.
+ * @returns Host refs, registration callback, landing-release consumer, host target props and the page-above Up target.
  */
 export const useMiniPillHostTarget = ({
   gateActive,
@@ -72,11 +72,12 @@ export const useMiniPillHostTarget = ({
     return true
   }, [])
 
+  const upTarget = pageListTarget ?? pageActionTarget
   const hostTarget = gateActive
     ? {
         focusable: true,
         hasTVPreferredFocus: hasBeenEntered && !isEntered,
-        nextFocusUp: pageListTarget ?? pageActionTarget,
+        nextFocusUp: upTarget,
         onBlur: handleHostBlur,
         onFocus: handleHostFocus,
       }
@@ -89,5 +90,6 @@ export const useMiniPillHostTarget = ({
     hostTag,
     hostTarget,
     registerHostTarget,
+    upTarget,
   }
 }

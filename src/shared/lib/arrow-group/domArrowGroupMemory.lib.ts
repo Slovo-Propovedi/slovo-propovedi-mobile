@@ -3,13 +3,18 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 /** Per-group roving memory: the member index Tab re-enters on the container. */
 export interface DomArrowGroupState {
+  /** Whether the container is the group's single tab stop (false = roving members). */
+  containerTabStop: boolean
   rememberedIndex: number
 }
 
 /** DOM marker on the remembered member, read by the page cycle's backward wrap. */
 export const DOM_ARROW_GROUP_ENTRY_ATTRIBUTE = 'data-arrow-group-entry'
 
-export const createDomArrowGroupState = (): DomArrowGroupState => ({ rememberedIndex: 0 })
+export const createDomArrowGroupState = (containerTabStop = true): DomArrowGroupState => ({
+  containerTabStop,
+  rememberedIndex: 0,
+})
 
 const setEntryMarker = (node: unknown, marked: boolean): void => {
   if (!isRecord(node)) return

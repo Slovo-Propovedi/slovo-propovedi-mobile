@@ -3,12 +3,15 @@ import { type DpadFocusTarget } from 'shared/lib/tv'
 
 const MINI_PILL_ELEMENT_COUNT = 9
 const MINI_PILL_TOUCH_ELEMENT_COUNT = 8
-const MINI_PILL_COMPACT_ELEMENT_COUNT = 1
+const MINI_PILL_COMPACT_ELEMENT_COUNT = 2
+const MINI_PILL_TOUCH_COMPACT_ELEMENT_COUNT = 1
 
 // Flat roving order of the wide pill toolbar, left to right: the transport
-// cluster (repeat, prev, play, next, favorite) then the menu, text and playlist
-// buttons of the right cluster. The compact pill has a single stop (play).
+// cluster (repeat, prev, play, next, favorite) then the menu, text, playlist and
+// expand buttons of the right cluster. The compact pill roves play then expand.
 export const MINI_PILL_FOCUS_SLOTS = {
+  compactExpand: 1,
+  compactPlay: 0,
   expand: 8,
   favorite: 4,
   menu: 5,
@@ -21,8 +24,9 @@ export const MINI_PILL_FOCUS_SLOTS = {
 } as const
 
 /**
- * Roving stop count of the active pill layout: the wide pill adds the expand
- * chevron on non-touch platforms, the compact pill keeps its single play stop.
+ * Roving stop count of the active pill layout: non-touch platforms add the
+ * expand chevron to both layouts, touch platforms keep the compact pill's
+ * single play stop.
  * @param root0 - Active layout flags.
  * @param root0.isNonTouch - Whether the platform has no touch-primary input.
  * @param root0.isWideLayout - Whether the wide toolbar is mounted.
@@ -35,7 +39,8 @@ export const getMiniPillElementCount = ({
   isNonTouch: boolean
   isWideLayout: boolean
 }): number => {
-  if (!isWideLayout) return MINI_PILL_COMPACT_ELEMENT_COUNT
+  if (!isWideLayout)
+    return isNonTouch ? MINI_PILL_COMPACT_ELEMENT_COUNT : MINI_PILL_TOUCH_COMPACT_ELEMENT_COUNT
 
   return isNonTouch ? MINI_PILL_ELEMENT_COUNT : MINI_PILL_TOUCH_ELEMENT_COUNT
 }

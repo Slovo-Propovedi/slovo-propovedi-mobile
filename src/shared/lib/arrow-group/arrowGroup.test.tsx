@@ -7,7 +7,11 @@ import { useArrowGroup } from './useArrowGroup'
 import { useDomArrowGroup } from './useDomArrowGroup'
 import { useMenuArrowFocus } from './useMenuArrowFocus'
 
-const createNode = () => ({ focus: jest.fn(), tabIndex: 0 })
+const createNode = () => ({
+  focus: jest.fn(),
+  setAttribute: jest.fn(),
+  tabIndex: 0,
+})
 
 const createContainer = (nodes: unknown[]) => {
   const container: {
@@ -300,6 +304,66 @@ describe('useDomArrowGroup', () => {
 
     expect(second.focus).not.toHaveBeenCalled()
     expect(right.preventDefault).not.toHaveBeenCalled()
+  })
+
+  test('roving-member mode removes the host from the tab order and makes the first button the stop', async () => {
+    const first = createNode()
+    const second = createNode()
+    const container = createContainer([first, second])
+    const rendered = await renderHookWithProviders(
+      (_props: { tick?: number }) =>
+        useDomArrowGroup({ containerTabStop: false, orientation: 'horizontal' }),
+      { initialProps: {} },
+    )
+    ;(rendered.result.current.containerRef as { current: unknown }).current = container
+    await act(async () => {
+      rendered.rerender({ tick: 1 })
+    })
+
+    expect(container.tabIndex).toBe(-1)
+    expect(first.tabIndex).toBe(0)
+    expect(second.tabIndex).toBe(-1)
+  })
+
+  test('roving-member mode moves the tab stop with the arrow rove and leaves Tab forward to the page', async () => {
+    const first = createNode()
+    const second = createNode()
+    const container = createContainer([first, second])
+    const onShiftTab = jest.fn(() => true)
+    const rendered = await renderHookWithProviders(
+      (_props: { tick?: number }) =>
+        useDomArrowGroup({
+          containerTabStop: false,
+          onShiftTabFromContainer: onShiftTab,
+          orientation: 'horizontal',
+        }),
+      { initialProps: {} },
+    )
+    ;(rendered.result.current.containerRef as { current: unknown }).current = container
+    await act(async () => {
+      rendered.rerender({ tick: 1 })
+    })
+
+    const right = createKeyEvent({ key: 'ArrowRight', target: first })
+    await act(async () => {
+      rendered.result.current.containerProps.onKeyDown(right)
+    })
+    expect(second.focus).toHaveBeenCalledTimes(1)
+    expect(first.tabIndex).toBe(-1)
+    expect(second.tabIndex).toBe(0)
+
+    const forwardTab = createKeyEvent({ key: 'Tab', target: second })
+    await act(async () => {
+      rendered.result.current.containerProps.onKeyDown(forwardTab)
+    })
+    expect(forwardTab.preventDefault).not.toHaveBeenCalled()
+
+    const backwardTab = createKeyEvent({ key: 'Tab', shiftKey: true, target: second })
+    await act(async () => {
+      rendered.result.current.containerProps.onKeyDown(backwardTab)
+    })
+    expect(onShiftTab).toHaveBeenCalledTimes(1)
+    expect(backwardTab.preventDefault).toHaveBeenCalledTimes(1)
   })
 })
 

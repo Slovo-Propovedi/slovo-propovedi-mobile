@@ -4,12 +4,9 @@ import {
   exitSliderRegionBackward,
   exitSliderRegionForward,
 } from '../../ui/slider/lib/sliderTabExits'
-import {
-  armDomArrowGroupTabStops,
-  handleGroupArrow,
-  handleGroupTab,
-} from '../arrow-group/domArrowGroup.lib'
+import { handleGroupArrow, handleGroupTab } from '../arrow-group/domArrowGroup.lib'
 import { createDomArrowGroupState } from '../arrow-group/domArrowGroupMemory.lib'
+import { armDomArrowGroupTabStops } from '../arrow-group/domArrowGroupTabStops'
 import { focusPreviousRegionEntry, registerRegionEntry } from '../list-navigation/regionEntry'
 import {
   clearSliderRegionEntry,
@@ -39,6 +36,7 @@ const tab = (id: string, active: boolean) => ({
 
 interface PillSpec {
   container: string
+  containerTabStop?: boolean
   members: string[]
 }
 
@@ -79,7 +77,7 @@ const setupCycle = (
   const dom = createFakeTabCycleDom(specs)
   cleanups.push(installFakeTabCycleDocument(dom))
   const controller = createWebTabCycleController(() => dom.root)
-  const pillState = createDomArrowGroupState()
+  const pillState = createDomArrowGroupState(pill?.containerTabStop ?? true)
   const pillContainer = pill ? dom.getNode(pill.container) : null
   const pillMembers = pill ? pill.members.map(id => dom.getNode(id)) : []
   if (pillContainer !== null) armDomArrowGroupTabStops(pillContainer, pillMembers, pillState)
@@ -2387,5 +2385,120 @@ describe('web natural Tab cycle', () => {
       'help',
     ])
     expect(reverse).not.toContain('<body>')
+  })
+
+  test('non-touch listen: the island is not a stop; arrows rove the pill buttons and Tab enters the remembered button', () => {
+    const specs: FakeNodeSpec[] = [
+      {
+        attrs: { 'data-testid': 'listen-screen' },
+        children: [
+          {
+            attrs: { 'data-testid': 'wide-top-actions' },
+            children: [
+              button('refresh', { 'aria-label': 'Обновить' }),
+              button('tour', { 'aria-label': 'Онбординг и помощь' }),
+            ],
+            id: 'top-actions',
+          },
+          {
+            attrs: { 'data-testid': 'slider-root' },
+            children: [
+              button('section-1', { 'data-testid': 'slider-title-button' }),
+              button('card-1'),
+            ],
+            id: 'slider-root-1',
+          },
+        ],
+        id: 'listen-screen',
+      },
+      {
+        attrs: { role: 'link', tabindex: '-1' },
+        children: [button('pill-button-1'), button('pill-button-2')],
+        id: 'mini-pill',
+      },
+      { attrs: { role: 'tablist' }, children: [tab('tab-listen', true)], id: 'tabbar' },
+    ]
+    const pill: PillSpec = {
+      container: 'mini-pill',
+      containerTabStop: false,
+      members: ['pill-button-1', 'pill-button-2'],
+    }
+    const env = setupCycle(specs, pill)
+    const plan = resolveCyclePlan(env.root)
+    const pillStop = plan.stops.find(stop => stop.kind === 'pill')?.node as FakeNode
+
+    expect(pillStop.id).toBe('pill-button-1')
+    expect(env.getNode('mini-pill').tabIndex).toBe(-1)
+    expect(findTabCycleTabbables(env.root).map(node => (node as FakeNode).id)).not.toContain(
+      'mini-pill',
+    )
+    expect(findTabCycleTabbables(env.root).map(node => (node as FakeNode).id)).toContain(
+      'pill-button-1',
+    )
+
+    env.getNode('card-1').focus()
+    env.tabStep()
+    expect(env.getActive()?.id).toBe('pill-button-1')
+    env.pressArrow('ArrowRight')
+    expect(env.getActive()?.id).toBe('pill-button-2')
+    env.tabStep()
+    expect(env.getActive()?.id).toBe('tab-listen')
+    env.tabStep(true)
+    expect(env.getActive()?.id).toBe('pill-button-2')
+    env.tabStep(true)
+    expect(env.getActive()?.id).toBe('section-1')
+  })
+
+  test('non-touch merged compact line: the pill button is the stop, the island never takes focus', () => {
+    const env = setupCycle(
+      [
+        { attrs: {}, children: [button('card')], id: 'screen' },
+        {
+          attrs: { role: 'link', tabindex: '-1' },
+          children: [
+            {
+              ...button('pill-button-1'),
+              rect: { height: 48, left: 100, top: 771, width: 208 },
+            },
+          ],
+          id: 'mini-pill',
+          rect: { height: 48, left: 91, top: 771, width: 208 },
+        },
+        {
+          attrs: { 'data-merged-bottom-bar': 'true', role: 'tablist' },
+          children: [
+            {
+              attrs: { 'data-arrow-hint-content': 'tabbar' },
+              children: [
+                {
+                  attrs: {
+                    'aria-label': 'Слушать',
+                    'aria-selected': 'true',
+                    role: 'tab',
+                    tabindex: '0',
+                  },
+                  id: 'tab-listen',
+                  rect: { height: 48, left: 36, top: 771, width: 48 },
+                },
+              ],
+              id: 'tabbar-content',
+              rect: { height: 48, left: 36, top: 771, width: 48 },
+            },
+            {
+              attrs: { 'aria-label': 'Поиск', role: 'tab', tabindex: '-1' },
+              id: 'search-circle',
+              rect: { height: 48, left: 306, top: 771, width: 48 },
+            },
+          ],
+          id: 'tabbar',
+          rect: { height: 93, left: 0, top: 751, width: 390 },
+        },
+      ],
+      { container: 'mini-pill', containerTabStop: false, members: ['pill-button-1'] },
+    )
+
+    const { sequence } = env.walk('card', 4)
+    expect(sequence).toEqual(['card', 'tab-listen', 'pill-button-1', 'search-circle', 'card'])
+    expect(sequence).not.toContain('mini-pill')
   })
 })

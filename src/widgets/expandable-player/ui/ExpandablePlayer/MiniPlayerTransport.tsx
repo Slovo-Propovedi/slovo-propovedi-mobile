@@ -2,11 +2,8 @@ import { View } from 'react-native'
 import { OnboardingTarget } from 'features/onboarding'
 import { BufferingIndicator, PlayerControlButton, PlayerControlButtonType } from 'entities/player'
 import { type ThemeColors } from 'shared/ui/theme'
-import { useMiniPillFocusTarget } from './miniPillFocusContext'
+import { MINI_PILL_FOCUS_SLOTS, useMiniPillFocusTarget } from './miniPillFocusContext'
 import { type createMiniStyles, MINI_PLAY_HIT_SLOP } from './miniStyles'
-
-// The compact pill has a single roving stop: the play/pause button.
-const COMPACT_PLAY_FOCUS_SLOT = 0
 
 /**
  * Play/pause side of the mini pill: the buffering spinner or the transport
@@ -31,7 +28,7 @@ export const MiniPlayerTransport = ({
   playing: boolean
   showSpinner: boolean
 }) => {
-  const dpadFocus = useMiniPillFocusTarget(COMPACT_PLAY_FOCUS_SLOT)
+  const dpadFocus = useMiniPillFocusTarget(MINI_PILL_FOCUS_SLOTS.compactPlay)
 
   return (
     <View style={miniStyles.miniControls}>
