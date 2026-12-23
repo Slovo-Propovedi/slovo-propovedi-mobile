@@ -1,13 +1,14 @@
-import { createContext, type Ref, type RefCallback, useCallback, useContext, useRef } from 'react'
+import {
+  createContext,
+  type Ref,
+  type RefCallback,
+  useCallback,
+  useContext,
+  useRef,
+  useSyncExternalStore,
+} from 'react'
 import { findNodeHandle, type ViewInstance } from 'react-native'
 import { isDpadNavigationPlatform } from '../../lib/tv/isDpadNavigationPlatform'
-
-export interface TvModalFocusNodes {
-  dismissNode: null | ViewInstance
-  inputHostNode: null | ViewInstance
-  inputNode: null | ViewInstance
-  primaryNode: null | ViewInstance
-}
 
 export type TvModalFocusRegister = (
   role: TvModalFocusRole,
@@ -24,20 +25,19 @@ export type TvModalFocusRegister = (
  * and arrow exits. The scope resolves targets as
  * explicit ref > first input > first primary > first focusable child.
  */
-export type TvModalFocusRole = 'dismiss' | 'input' | 'inputHost' | 'primary'
+export type TvModalFocusRole = 'cancel' | 'dismiss' | 'input' | 'inputHost' | 'primary' | 'save'
 
-const EMPTY_NODES: TvModalFocusNodes = {
-  dismissNode: null,
-  inputHostNode: null,
-  inputNode: null,
-  primaryNode: null,
+export interface TvModalFocusStore {
+  getNode: (role: TvModalFocusRole) => null | ViewInstance
+  register: TvModalFocusRegister
+  subscribe: (listener: () => void) => () => void
 }
 
-// Split contexts: `register` is stable for the whole modal lifetime (so a
-// callback ref never re-attaches on registry updates), while the resolved nodes
-// change as controls mount/unmount (consumers that route to them re-render).
-export const TvModalFocusRegisterContext = createContext<null | TvModalFocusRegister>(null)
-export const TvModalFocusNodesContext = createContext<TvModalFocusNodes>(EMPTY_NODES)
+// One stable store for the modal lifetime: `register` lives in a ref (a ref
+// callback never schedules a render, so unmounting an open dialog cannot update
+// a dying fiber), and components that route to a registered node subscribe to
+// the role they read.
+export const TvModalFocusStoreContext = createContext<null | TvModalFocusStore>(null)
 // Synchronous in-modal focus markers so the landing key-up after the input host
 // focused the field is ignored (no bounce from the field onto a sibling).
 export interface TvModalFocusInputState {
@@ -64,6 +64,8 @@ const assignRef = <T>(ref: Ref<T> | undefined, node: null | T) => {
   else if (ref !== null && ref !== undefined) ref.current = node
 }
 
+const NOOP_UNSUBSCRIBE = () => undefined
+
 /**
  * Registers one control in the enclosing TV modal's focus registry and keeps
  * an optional external ref fed. Outside `TvModalFocusScope` the hook is inert
@@ -76,7 +78,7 @@ export const useTvModalFocusRole = <T extends ViewInstance>(
   role: TvModalFocusRole,
   externalRef?: Ref<T>,
 ): RefCallback<T> => {
-  const register = useContext(TvModalFocusRegisterContext)
+  const register = useContext(TvModalFocusStoreContext)?.register
   const idRef = useRef<symbol>(Symbol(role))
 
   return useCallback(
@@ -95,11 +97,14 @@ export const useTvModalFocusRole = <T extends ViewInstance>(
  * @returns The newest node registered for the role.
  */
 export const useTvModalFocusNode = (role: TvModalFocusRole): null | ViewInstance => {
-  const nodes = useContext(TvModalFocusNodesContext)
-  if (role === 'input') return nodes.inputNode
-  if (role === 'inputHost') return nodes.inputHostNode
-  if (role === 'primary') return nodes.primaryNode
-  return nodes.dismissNode
+  const store = useContext(TvModalFocusStoreContext)
+  const subscribe = useCallback(
+    (listener: () => void) => store?.subscribe(listener) ?? NOOP_UNSUBSCRIBE,
+    [store],
+  )
+  const getSnapshot = useCallback(() => store?.getNode(role) ?? null, [store, role])
+
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
 }
 
 /**

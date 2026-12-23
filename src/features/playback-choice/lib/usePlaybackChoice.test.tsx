@@ -118,8 +118,9 @@ describe('usePlaybackChoice', () => {
     })
 
     const buttons = getAllByRole('button')
-    expect(buttons[1]).toHaveTextContent(OFFLINE_OPTION_TEXT)
-    expect(buttons[2]).toHaveTextContent(realPlaylist.title)
+    // The shared modal close X opens the list; dialog rows follow it.
+    expect(buttons[2]).toHaveTextContent(OFFLINE_OPTION_TEXT)
+    expect(buttons[3]).toHaveTextContent(realPlaylist.title)
     expect(mockPlayNewSermon).not.toHaveBeenCalled()
   })
 
@@ -238,7 +239,7 @@ describe('usePlaybackChoice', () => {
 
     expect(getByText(DIALOG_TITLE)).toBeTruthy()
     expect(queryByText(OFFLINE_OPTION_TEXT)).toBeNull()
-    expect(getAllByRole('button')[1]).toHaveTextContent(realPlaylist.title)
+    expect(getAllByRole('button')[2]).toHaveTextContent(realPlaylist.title)
     expect(mockPlayNewSermon).not.toHaveBeenCalled()
   })
 

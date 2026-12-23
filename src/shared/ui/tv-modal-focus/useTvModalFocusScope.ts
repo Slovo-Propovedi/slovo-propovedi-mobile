@@ -8,20 +8,21 @@ import {
 } from 'react'
 import { type ViewInstance } from 'react-native'
 import { requestNativeFocus } from '../../lib/tv/requestNativeFocus'
-import { type TvModalFocusRegister, type TvModalFocusRole } from './tvModalFocusContext'
-import { EMPTY_STATE, firstNode, type RegistryState, upsertEntry } from './tvModalFocusRegistry'
+import { firstNode, type RegistryState } from './tvModalFocusRegistry'
 import { useModalClaimSettlement } from './useModalClaimSettlement'
-import { useTvModalFocusNodes } from './useTvModalFocusNodes'
+import { useTvModalFocusStore } from './useTvModalFocusStore'
 
 /**
  * Registry and focus-claim state machine of one TV modal focus scope: claims the
  * resolved target (explicit ref → input → primary) after the first non-empty
  * layout or inside a late registration, re-claims on `claimKey` changes, and
- * uses the guide fallback only while a target is still missing.
+ * uses the guide fallback only while a target is still missing. Node updates
+ * live in a store, not in React state: a registering ref callback never
+ * schedules a render, so detaching a dying control cannot trip the act guard.
  * @param options - Scope inputs.
  * @param options.claimKey - Identity of the resolved target; changing it re-arms the claim.
  * @param options.initialFocusRef - Explicit target, taking priority over roles.
- * @returns Role nodes, stable register callback, layout handler and claim flags.
+ * @returns Focus store, stable register callback, layout handler and claim flags.
  */
 export const useTvModalFocusScope = ({
   claimKey,
@@ -30,14 +31,12 @@ export const useTvModalFocusScope = ({
   claimKey?: string
   initialFocusRef?: RefObject<null | ViewInstance>
 }) => {
-  const [registryState, setRegistryState] = useState<RegistryState>(EMPTY_STATE)
   const [scopeClaim, setScopeClaim] = useState(false)
   const { isDismissFocusable, settleClaim } = useModalClaimSettlement()
   const laidOutRef = useRef(false)
   const claimedTargetRef = useRef<'scope' | null | ViewInstance>(null)
   const claimedKeyRef = useRef<string | undefined>(undefined)
   const scopeClaimRef = useRef(false)
-  const registryRef = useRef(EMPTY_STATE)
   const initialFocusRefRef = useRef(initialFocusRef)
   const claimKeyRef = useRef(claimKey)
 
@@ -71,23 +70,17 @@ export const useTvModalFocusScope = ({
     return explicit ?? firstNode(state.input) ?? firstNode(state.primary) ?? null
   }, [])
 
-  const register: TvModalFocusRegister = useCallback(
-    (role: TvModalFocusRole, id, node) => {
-      const previous = registryRef.current
-      const nextList = upsertEntry(previous[role], id, node)
-      if (nextList === null) return
-      const nextState = { ...previous, [role]: nextList }
-      registryRef.current = nextState
-      setRegistryState(nextState)
+  const onRegistered = useCallback(
+    (state: RegistryState) => {
       // Prompt claim: once the guide laid out, a primary/target mounting later
       // (the first tour card after its target rect lands) takes focus right
       // here instead of waiting for a render and a passive effect.
-      if (laidOutRef.current) claimTarget(resolveTarget(nextState))
+      if (laidOutRef.current) claimTarget(resolveTarget(state))
     },
     [claimTarget, resolveTarget],
   )
 
-  const nodes = useTvModalFocusNodes(registryState)
+  const { registryRef, store } = useTvModalFocusStore({ onRegistered })
 
   const claimFocus = useCallback(() => {
     const target = resolveTarget(registryRef.current)
@@ -102,14 +95,14 @@ export const useTvModalFocusScope = ({
     scopeClaimRef.current = true
     setScopeClaim(true)
     settleClaim()
-  }, [claimTarget, resolveTarget, settleClaim])
+  }, [claimTarget, registryRef, resolveTarget, settleClaim])
 
   // Re-claim in place when the target identity changes without a new node
   // (the tour card swaps «Далее» for «Готово» on the same button).
   useLayoutEffect(() => {
     if (!laidOutRef.current) return
     claimTarget(resolveTarget(registryRef.current))
-  }, [claimKey, claimTarget, initialFocusRef, nodes.inputNode, nodes.primaryNode, resolveTarget])
+  }, [claimKey, claimTarget, initialFocusRef, registryRef, resolveTarget])
 
   const onLayout = useCallback(
     (height: number) => {
@@ -120,5 +113,5 @@ export const useTvModalFocusScope = ({
     [claimFocus],
   )
 
-  return { isDismissFocusable, nodes, onLayout, register, scopeClaim }
+  return { isDismissFocusable, onLayout, scopeClaim, store }
 }

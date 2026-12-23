@@ -1,4 +1,8 @@
-import { StyleSheet, View } from 'react-native'
+import { useCtx } from '@reatom/npm-react'
+import { useEffect, useRef } from 'react'
+import { Platform, StyleSheet, View, type ViewInstance } from 'react-native'
+import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
+import { focusDomNode } from 'shared/lib/tab-cycle/webTabCycle.dom'
 import { Modal } from 'shared/ui/modal'
 import { INDENTS } from 'shared/ui/theme'
 import { type AddToPlaylistBindings } from '../lib/addToPlaylistControls'
@@ -38,31 +42,46 @@ export const AddToPlaylistModal = ({
   onClose: () => void
   state: AddToPlaylistState
   visible: boolean
-}) => (
-  <Modal visible={visible} onBackdropPress={onClose}>
-    <View style={styles.container}>
-      {state.kind === 'sermon' ? (
-        <AddSermonToPlaylistContent
-          onClose={onClose}
-          sermon={state.sermon}
-          bindControls={bindControls}
-          renderRowWrapper={renderRowWrapper}
-          renderSaveWrapper={renderSaveWrapper}
-          renderCreateWrapper={renderCreateWrapper}
-        />
-      ) : (
-        <AddAllToPlaylistContent
-          onClose={onClose}
-          playlist={state.playlist}
-          bindControls={bindControls}
-          renderRowWrapper={renderRowWrapper}
-          renderSaveWrapper={renderSaveWrapper}
-          renderCreateWrapper={renderCreateWrapper}
-        />
-      )}
-    </View>
-  </Modal>
-)
+}) => {
+  const ctx = useCtx()
+  const createButtonRef = useRef<null | ViewInstance>(null)
+
+  // Keyboard-opened modal lands on the plus button, not on the content or the
+  // first control; pointer opens leave the focus where the tap landed.
+  useEffect(() => {
+    if (!visible || Platform.OS !== 'web') return
+    if (ctx.get(isKeyboardFocusAtom) !== true) return
+    focusDomNode(createButtonRef.current)
+  }, [ctx, visible])
+
+  return (
+    <Modal visible={visible} onBackdropPress={onClose} initialFocusRef={createButtonRef}>
+      <View style={styles.container}>
+        {state.kind === 'sermon' ? (
+          <AddSermonToPlaylistContent
+            onClose={onClose}
+            sermon={state.sermon}
+            bindControls={bindControls}
+            createButtonRef={createButtonRef}
+            renderRowWrapper={renderRowWrapper}
+            renderSaveWrapper={renderSaveWrapper}
+            renderCreateWrapper={renderCreateWrapper}
+          />
+        ) : (
+          <AddAllToPlaylistContent
+            onClose={onClose}
+            playlist={state.playlist}
+            bindControls={bindControls}
+            createButtonRef={createButtonRef}
+            renderRowWrapper={renderRowWrapper}
+            renderSaveWrapper={renderSaveWrapper}
+            renderCreateWrapper={renderCreateWrapper}
+          />
+        )}
+      </View>
+    </Modal>
+  )
+}
 
 const MODAL_MIN_WIDTH = 300
 

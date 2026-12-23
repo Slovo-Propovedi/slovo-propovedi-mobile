@@ -6,6 +6,7 @@ import { type LocalPlaylistData, type PlaylistData } from 'entities/playlist'
 import { type SermonData } from 'entities/sermon'
 import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
 import {
+  createKeyDownEvent,
   findListFocusContainer,
   installContainerTabDom,
   pressListFocusKey,
@@ -20,10 +21,22 @@ import { AddToPlaylistModal } from './AddToPlaylistModal'
 jest.mock('expo-router', () => ({ useIsFocused: () => true }))
 
 const mockTogglePlaylistSermon = jest.fn()
+const mockFocusDomNode = jest.fn()
 
 jest.mock('shared/lib/tv/requestNativeFocus', () => ({
   requestNativeFocus: jest.fn(),
 }))
+
+jest.mock('shared/lib/tab-cycle/webTabCycle.dom', () => {
+  const actual = jest.requireActual('shared/lib/tab-cycle/webTabCycle.dom')
+  return {
+    ...actual,
+    focusDomNode: (node: unknown) => {
+      mockFocusDomNode(node)
+      return actual.focusDomNode(node)
+    },
+  }
+})
 
 jest.mock('react-native/Libraries/ReactNative/RendererProxy', () => {
   const ids = new WeakMap<object, number>()
@@ -952,5 +965,171 @@ describe('<AddToPlaylistModal> web roving list', () => {
     } finally {
       env.restore()
     }
+  })
+})
+
+const nodeText = (node: unknown): string => {
+  const extract = (value: unknown): string => {
+    if (typeof value === 'string') return value
+    if (Array.isArray(value)) return value.map(extract).join(' ')
+    if (value !== null && typeof value === 'object' && 'props' in value)
+      return extract((value as { props: { children?: unknown } }).props.children)
+    return ''
+  }
+  return extract((node as { props?: { children?: unknown } } | null)?.props?.children)
+}
+
+const focusTargetLabel = (node: unknown): string => {
+  if (node === null || typeof node !== 'object') return ''
+  const props = (node as { props?: { accessibilityLabel?: string } }).props
+  return props?.accessibilityLabel ?? nodeText(node)
+}
+
+const lastFocusTarget = (): unknown => mockFocusDomNode.mock.calls.at(-1)?.[0]
+
+const pressTab = async (button: Parameters<typeof fireEvent>[0], shiftKey = false) => {
+  const props = (
+    button as {
+      props?: { onKeyDown?: (event: unknown) => void; onKeyDownCapture?: (event: unknown) => void }
+    }
+  ).props
+  const handler = props?.onKeyDown ?? props?.onKeyDownCapture
+  if (!handler) throw new Error('the button has no web keydown handler')
+  await act(async () => {
+    handler(createKeyDownEvent('Tab', { shiftKey }))
+  })
+}
+
+describe('<AddToPlaylistModal> web keyboard focus', () => {
+  let restorePlatform: ReturnType<typeof jest.replaceProperty>
+
+  beforeEach(() => {
+    jest.clearAllMocks()
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+  })
+
+  afterEach(() => {
+    restorePlatform.restore()
+  })
+
+  test('keyboard-open lands focus on the plus button, not the first control', async () => {
+    const ctx = createCtx()
+    seedPlaylists(ctx, [SERMON])
+    isKeyboardFocusAtom(ctx, true)
+
+    await renderModal(ctx)
+
+    expect(mockFocusDomNode).toHaveBeenCalled()
+    expect(focusTargetLabel(lastFocusTarget())).toContain(CREATE_PLAYLIST_LABEL)
+  })
+
+  test('pointer-open does not steal focus onto the plus button', async () => {
+    const ctx = createCtx()
+    seedPlaylists(ctx, [SERMON])
+    isKeyboardFocusAtom(ctx, false)
+
+    await renderModal(ctx)
+
+    expect(mockFocusDomNode).not.toHaveBeenCalled()
+  })
+
+  test('Cancel with Save disabled returns focus to the plus button', async () => {
+    const ctx = createCtx()
+    seedPlaylists(ctx, [SERMON])
+    await renderModal(ctx)
+    mockFocusDomNode.mockClear()
+
+    await pressTab(screen.getByRole('button', { name: CANCEL_LABEL }))
+
+    expect(mockFocusDomNode).toHaveBeenCalledTimes(1)
+    expect(focusTargetLabel(lastFocusTarget())).toContain(CREATE_PLAYLIST_LABEL)
+  })
+
+  test('after the draft changes, Cancel passes focus to the enabled Save button', async () => {
+    const ctx = createCtx()
+    seedPlaylists(ctx, [SERMON])
+    await renderModal(ctx)
+    await pressRow(0)
+    expect(getSaveButton()).toBeEnabled()
+    mockFocusDomNode.mockClear()
+
+    await pressTab(screen.getByRole('button', { name: CANCEL_LABEL }))
+
+    expect(mockFocusDomNode).toHaveBeenCalledTimes(1)
+    expect(focusTargetLabel(lastFocusTarget())).toContain(SAVE_LABEL)
+  })
+
+  test('Shift+Tab from the plus button wraps to Cancel-or-Save', async () => {
+    const ctx = createCtx()
+    seedPlaylists(ctx, [SERMON])
+    await renderModal(ctx)
+    mockFocusDomNode.mockClear()
+
+    await pressTab(getCreateButton(), true)
+    expect(focusTargetLabel(lastFocusTarget())).toContain(CANCEL_LABEL)
+
+    await pressRow(0)
+    mockFocusDomNode.mockClear()
+    await pressTab(getCreateButton(), true)
+    expect(focusTargetLabel(lastFocusTarget())).toContain(SAVE_LABEL)
+  })
+})
+
+describe('<AddToPlaylistModal> TV action cycle', () => {
+  let restoreIsTV: ReturnType<typeof jest.spyOn>
+  let restorePlatform: ReturnType<typeof jest.replaceProperty>
+
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockUseTVEventHandler.mockClear()
+    mockedRequestNativeFocus.mockClear()
+    restoreIsTV = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true)
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+  })
+
+  afterEach(() => {
+    restoreIsTV.mockRestore()
+    restorePlatform.restore()
+  })
+
+  const openTv = async (ctx: ReturnType<typeof createCtx>) => {
+    markPlaylistsLoaded(ctx)
+    await renderModal(ctx)
+    const guide = findFocusGuide()
+    if (!guide) throw new Error('the modal focus guide was not rendered')
+    await act(async () => {
+      fireEvent(guide, 'layout', { nativeEvent: { layout: { height: 240, width: 320 } } })
+    })
+  }
+
+  test('claims the first focus on the plus button when the modal opens', async () => {
+    const ctx = createCtx()
+    seedFavoritesOnly(ctx)
+
+    await openTv(ctx)
+
+    expect(mockedRequestNativeFocus).toHaveBeenCalled()
+    expect(mockedRequestNativeFocus.mock.calls[0][0]?.props?.accessibilityLabel).toBe(
+      CREATE_PLAYLIST_LABEL,
+    )
+  })
+
+  test('Cancel routes Right to Plus while Save is disabled, then to Save when enabled', async () => {
+    const ctx = createCtx()
+    seedFavoritesOnly(ctx)
+
+    await openTv(ctx)
+    const plusTag = findNodeHandle(mockedRequestNativeFocus.mock.calls[0][0])
+    const cancel = screen.getByRole('button', { name: CANCEL_LABEL })
+    expect(cancel.props.nextFocusRight).toBe(plusTag)
+
+    await pressRow(0)
+    expect(getSaveButton()).toBeEnabled()
+
+    const save = screen.getByRole('button', { name: SAVE_LABEL })
+    expect(typeof cancel.props.nextFocusRight).toBe('number')
+    expect(cancel.props.nextFocusRight).not.toBe(plusTag)
+    expect(save.props.nextFocusRight).toBe(plusTag)
+    expect(save.props.nextFocusLeft).not.toBe(plusTag)
   })
 })
