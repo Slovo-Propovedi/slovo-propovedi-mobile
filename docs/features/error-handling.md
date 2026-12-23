@@ -32,11 +32,13 @@
 ### Отображение — `src/shared/ui/error-dialog/`
 
 - `ErrorDialog.tsx` — презентационный Modal: иконка предупреждения, скроллируемое сообщение,
-  моноширинные детали (selectable), кнопки «📋 Копировать» (expo-clipboard) и «Закрыть»;
+  моноширинные детали (selectable), кнопки «📋 Копировать» (expo-clipboard) и «Закрыть»,
+  плюс общий крестик «Закрыть» (`ModalCloseButton`) в правом верхнем углу;
   на web закрывается по `Escape` (слой в общем стеке Escape, см. [web.md](./web.md));
 - `ErrorModal.tsx` (`src/shared/ui/error-modal/`) — обёртка над `ConfirmDialog` для точечных
   ошибок (например, меню плейлиста): кнопка «Скопировать» мапится в `onCancel`, поэтому
-  `Escape` закрывает модалку через `onClose`, а не копирует текст — копирование остаётся на кнопке;
+  `Escape` и крестик в шапке закрывают модалку через `onClose` (`onEscape`), а не копируют
+  текст — копирование остаётся на кнопке;
 - `GlobalErrorDialog.tsx` — читает `globalErrorAtom` через `useAtom`, дисмисс через
   `useAction(dismissErrorAction)`. Рендерится в корневом layout `app/_RootLayout.tsx`
   рядом с `NetworkBanner` / `ServerErrorToast` / `UpdateDialogRoot`;
