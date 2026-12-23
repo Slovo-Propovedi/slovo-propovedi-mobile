@@ -1,8 +1,11 @@
 import { Ionicons } from '@expo/vector-icons'
-import { StyleSheet, Text, View } from 'react-native'
+import { useEffect, useRef } from 'react'
+import { Platform, StyleSheet, View, type ViewInstance } from 'react-native'
 import QRCode from 'react-native-qrcode-svg'
 import { isShareSupported } from '../../lib/isShareSupported'
+import { focusDomNode } from '../../lib/tab-cycle/webTabCycle.dom'
 import { Modal } from '../modal'
+import { ModalHeader } from '../modal-header/ModalHeader'
 import { useTheme } from '../theme/ThemeContext/useTheme'
 import { FONT_SIZES, INDENTS, RADIUSES } from '../theme/themed'
 import { ShareLinkRow } from './ShareLinkRow'
@@ -37,12 +40,20 @@ export const ShareLinkModal = ({
   url: string
 }) => {
   const { currentTheme } = useTheme()
+  const copyButtonRef = useRef<null | ViewInstance>(null)
   const isQrVisible = url.length <= MAX_QR_URL_LENGTH
 
+  // Opening the dialog moves focus onto «Копировать ссылку» (the close X is
+  // never the target); the ring still renders only under keyboard modality.
+  useEffect(() => {
+    if (!isVisible || Platform.OS !== 'web') return
+    focusDomNode(copyButtonRef.current)
+  }, [isVisible])
+
   return (
-    <Modal visible={isVisible} onBackdropPress={onClose}>
+    <Modal visible={isVisible} onBackdropPress={onClose} initialFocusRef={copyButtonRef}>
       <View style={styles.container}>
-        <Text style={[styles.title, { color: currentTheme.text }]}>{title}</Text>
+        <ModalHeader isFlush title={title} onClose={onClose} titleStyle={styles.title} />
 
         {isQrVisible && (
           <View style={styles.qrCard}>
@@ -61,6 +72,7 @@ export const ShareLinkModal = ({
         <ShareLinkRow
           text={COPY_TEXT}
           onPress={onCopy}
+          ref={copyButtonRef}
           icon={<Ionicons size={ICON_SIZE} name={COPY_ICON} color={currentTheme.icon} />}
         />
       </View>
@@ -85,8 +97,6 @@ const styles = StyleSheet.create({
   title: {
     fontSize: FONT_SIZES.lg,
     fontWeight: '600',
-    paddingBottom: INDENTS.medium,
     paddingHorizontal: 0,
-    paddingTop: INDENTS.low,
   },
 })

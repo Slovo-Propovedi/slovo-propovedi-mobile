@@ -51,6 +51,14 @@ export const TvModalFocusInputFocusedContext = createContext<null | TvModalFocus
 export const useTvModalFocusInputState = (): null | TvModalFocusInputState =>
   useContext(TvModalFocusInputFocusedContext)
 
+// A dismiss control (the modal close X) must never take the initial focus: the
+// scope withholds it from the native first-focusable walk until the initial
+// claim settles, then it joins the D-pad cycle like any other stop.
+export const TvModalFocusDismissFocusableContext = createContext(true)
+
+export const useTvModalFocusDismissFocusable = (): boolean =>
+  useContext(TvModalFocusDismissFocusableContext)
+
 const assignRef = <T>(ref: Ref<T> | undefined, node: null | T) => {
   if (typeof ref === 'function') ref(node)
   else if (ref !== null && ref !== undefined) ref.current = node

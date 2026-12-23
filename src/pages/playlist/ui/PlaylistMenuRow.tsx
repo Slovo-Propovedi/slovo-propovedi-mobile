@@ -1,5 +1,5 @@
-import { type ReactNode } from 'react'
-import { Platform, StyleSheet, Text, View } from 'react-native'
+import { forwardRef, type ReactNode } from 'react'
+import { Platform, StyleSheet, Text, View, type ViewInstance } from 'react-native'
 import { OnboardingTarget } from 'features/onboarding'
 import { PressableButton } from 'shared/ui/pressable-button'
 import { FONT_SIZES, INDENTS, useTheme } from 'shared/ui/theme'
@@ -14,46 +14,45 @@ export interface PlaylistMenuRowProps {
   textColor?: string
 }
 
-export const PlaylistMenuRow = ({
-  icon,
-  isDisabled = false,
-  isFlush = false,
-  onboardingTargetId,
-  onPress,
-  text,
-  textColor,
-}: PlaylistMenuRowProps) => {
-  const { currentTheme } = useTheme()
-  const handlePress = () => {
-    if (isDisabled) return
-    onPress()
-  }
+export const PlaylistMenuRow = forwardRef<ViewInstance, PlaylistMenuRowProps>(
+  (
+    { icon, isDisabled = false, isFlush = false, onboardingTargetId, onPress, text, textColor },
+    ref,
+  ) => {
+    const { currentTheme } = useTheme()
+    const handlePress = () => {
+      if (isDisabled) return
+      onPress()
+    }
 
-  return (
-    <OnboardingTarget id={onboardingTargetId}>
-      <PressableButton
-        onPress={handlePress}
-        accessibilityRole={Platform.OS === 'web' ? 'menuitem' : undefined}
-        style={[
-          styles.dropdownItem,
-          isFlush && styles.dropdownItemFlush,
-          isDisabled && styles.dropdownItemDisabled,
-        ]}
-      >
-        <View style={styles.dropdownIcon}>{icon}</View>
-        <Text
+    return (
+      <OnboardingTarget id={onboardingTargetId}>
+        <PressableButton
+          ref={ref}
+          onPress={handlePress}
+          accessibilityRole={Platform.OS === 'web' ? 'menuitem' : undefined}
           style={[
-            styles.dropdownItemText,
-            { color: isDisabled ? currentTheme.textMuted : currentTheme.text },
-            textColor !== undefined && { color: textColor },
+            styles.dropdownItem,
+            isFlush && styles.dropdownItemFlush,
+            isDisabled && styles.dropdownItemDisabled,
           ]}
         >
-          {text}
-        </Text>
-      </PressableButton>
-    </OnboardingTarget>
-  )
-}
+          <View style={styles.dropdownIcon}>{icon}</View>
+          <Text
+            style={[
+              styles.dropdownItemText,
+              { color: isDisabled ? currentTheme.textMuted : currentTheme.text },
+              textColor !== undefined && { color: textColor },
+            ]}
+          >
+            {text}
+          </Text>
+        </PressableButton>
+      </OnboardingTarget>
+    )
+  },
+)
+PlaylistMenuRow.displayName = 'PlaylistMenuRow'
 
 const styles = StyleSheet.create({
   dropdownIcon: { marginRight: INDENTS.low },

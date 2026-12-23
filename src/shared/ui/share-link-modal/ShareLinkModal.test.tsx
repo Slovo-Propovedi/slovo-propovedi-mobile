@@ -1,10 +1,28 @@
-import { fireEvent, screen } from '@testing-library/react-native'
-import { StyleSheet } from 'react-native'
+import { fireEvent, screen, waitFor } from '@testing-library/react-native'
+import { Platform, StyleSheet } from 'react-native'
 import { renderWithProviders } from '../../mocks/renderWithProviders'
 import { ShareLinkModal } from './ShareLinkModal'
 
 const mockQrCodeValue = jest.fn()
+const mockFocusDomNode = jest.fn()
 let mockIsShareSupported = true
+
+jest.mock('../../lib/tab-cycle/webTabCycle.dom', () => ({
+  focusDomNode: (node: unknown) => mockFocusDomNode(node),
+}))
+
+const extractText = (value: unknown): string => {
+  if (typeof value === 'string') return value
+  if (Array.isArray(value)) return value.map(extractText).join(' ')
+  if (value !== null && typeof value === 'object' && 'props' in value)
+    return extractText((value as { props: { children?: unknown } }).props.children)
+  return ''
+}
+
+const nodeText = (instance: unknown): string =>
+  extractText((instance as { props?: { children?: unknown } } | null)?.props?.children)
+
+const CLOSE_LABEL = 'Закрыть'
 
 jest.mock('react-native-qrcode-svg', () => {
   const { View } = jest.requireActual('react-native')
@@ -137,9 +155,50 @@ describe('<ShareLinkModal>', () => {
   test('sizes and centers the column to the QR card width', async () => {
     await renderModal()
 
-    const column = StyleSheet.flatten(screen.getByText(TITLE).parent?.props.style)
+    const column = StyleSheet.flatten(screen.getByText(TITLE).parent?.parent?.props.style)
 
     expect(column.width).toBe(SHARE_COLUMN_WIDTH)
     expect(column.alignSelf).toBe('center')
+  })
+
+  test('renders a close button that calls onClose', async () => {
+    const onClose = jest.fn()
+
+    await renderModal({ onClose })
+
+    await fireEvent.press(screen.getByRole('button', { name: CLOSE_LABEL }))
+
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('<ShareLinkModal> web autofocus', () => {
+  let restorePlatform: ReturnType<typeof jest.replaceProperty>
+
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockIsShareSupported = true
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+  })
+
+  afterEach(() => {
+    restorePlatform.restore()
+  })
+
+  test('focuses the copy link button, not the close X, when the modal opens', async () => {
+    await renderModal()
+
+    await waitFor(() => expect(mockFocusDomNode).toHaveBeenCalledTimes(1))
+    const focusedText = nodeText(mockFocusDomNode.mock.calls[0][0])
+
+    expect(focusedText).toContain(COPY_TEXT)
+    expect(focusedText).not.toContain(SEND_TEXT)
+    expect(focusedText).not.toContain(CLOSE_LABEL)
+  })
+
+  test('does not request focus while the modal stays hidden', async () => {
+    await renderModal({ isVisible: false })
+
+    expect(mockFocusDomNode).not.toHaveBeenCalled()
   })
 })

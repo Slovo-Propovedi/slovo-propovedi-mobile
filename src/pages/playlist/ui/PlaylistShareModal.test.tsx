@@ -1,10 +1,32 @@
-import { fireEvent, screen } from '@testing-library/react-native'
-import { StyleSheet } from 'react-native'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
+import { Platform, StyleSheet } from 'react-native'
+import { requestNativeFocus } from 'shared/lib/tv/requestNativeFocus'
 import { renderWithProviders } from 'shared/mocks'
 import { PlaylistShareModal } from './PlaylistShareModal'
 
+jest.mock('shared/lib/tv/requestNativeFocus', () => ({ requestNativeFocus: jest.fn() }))
+
+const mockedRequestNativeFocus = requestNativeFocus as jest.Mock
 const mockQrCodeValue = jest.fn()
+const mockFocusDomNode = jest.fn()
 let mockIsShareSupported = true
+
+jest.mock('shared/lib/tab-cycle/webTabCycle.dom', () => ({
+  focusDomNode: (node: unknown) => mockFocusDomNode(node),
+}))
+
+const extractText = (value: unknown): string => {
+  if (typeof value === 'string') return value
+  if (Array.isArray(value)) return value.map(extractText).join(' ')
+  if (value !== null && typeof value === 'object' && 'props' in value)
+    return extractText((value as { props: { children?: unknown } }).props.children)
+  return ''
+}
+
+const nodeText = (instance: unknown): string =>
+  extractText((instance as { props?: { children?: unknown } } | null)?.props?.children)
+
+const CLOSE_LABEL = 'Закрыть'
 
 jest.mock('react-native-qrcode-svg', () => {
   const { View } = jest.requireActual('react-native')
@@ -126,7 +148,7 @@ describe('<PlaylistShareModal>', () => {
     expect(screen.getByText(SEND_TEXT)).toBeTruthy()
 
     // Without the QR card the column keeps its width, so the left edge does not jump.
-    const column = StyleSheet.flatten(screen.getByText(SHARE_TEXT).parent?.props.style)
+    const column = StyleSheet.flatten(screen.getByText(SHARE_TEXT).parent?.parent?.props.style)
 
     expect(column.width).toBe(SHARE_COLUMN_WIDTH)
   })
@@ -143,7 +165,7 @@ describe('<PlaylistShareModal>', () => {
   test('sizes and centers the share column to the QR card width', async () => {
     await renderModal()
 
-    const column = StyleSheet.flatten(screen.getByText(SHARE_TEXT).parent?.props.style)
+    const column = StyleSheet.flatten(screen.getByText(SHARE_TEXT).parent?.parent?.props.style)
 
     expect(column.width).toBe(SHARE_COLUMN_WIDTH)
     expect(column.alignSelf).toBe('center')
@@ -165,5 +187,78 @@ describe('<PlaylistShareModal>', () => {
 
       expect(row.paddingHorizontal).toBe(0)
     }
+  })
+
+  test('renders a close button that calls onClose', async () => {
+    const onClose = jest.fn()
+
+    await renderModal({ onClose })
+
+    await fireEvent.press(screen.getByRole('button', { name: CLOSE_LABEL }))
+
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('<PlaylistShareModal> web autofocus', () => {
+  let restorePlatform: ReturnType<typeof jest.replaceProperty>
+
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockIsShareSupported = true
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+  })
+
+  afterEach(() => {
+    restorePlatform.restore()
+  })
+
+  test('focuses the copy link button, not the close X, when the modal opens', async () => {
+    await renderModal()
+
+    await waitFor(() => expect(mockFocusDomNode).toHaveBeenCalledTimes(1))
+    const focusedText = nodeText(mockFocusDomNode.mock.calls[0][0])
+
+    expect(focusedText).toContain(COPY_TEXT)
+    expect(focusedText).not.toContain(SEND_TEXT)
+    expect(focusedText).not.toContain(CLOSE_LABEL)
+  })
+})
+
+describe('<PlaylistShareModal> TV focus', () => {
+  let isTvSpy: jest.SpyInstance
+  let restorePlatform: ReturnType<typeof jest.replaceProperty>
+
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockIsShareSupported = true
+    isTvSpy = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true)
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+  })
+
+  afterEach(() => {
+    isTvSpy.mockRestore()
+    restorePlatform.restore()
+  })
+
+  test('claims the initial focus on the copy link button instead of the close X', async () => {
+    await renderModal()
+
+    const guide = screen.root?.queryAll(
+      node =>
+        node.props.trapFocusUp === true &&
+        node.props.trapFocusDown === true &&
+        node.props.trapFocusLeft === true &&
+        node.props.trapFocusRight === true,
+    )[0]
+    if (!guide) throw new Error('focus guide was not rendered')
+
+    await act(async () => {
+      fireEvent(guide, 'layout', { nativeEvent: { layout: { height: 300, width: 300 } } })
+    })
+
+    expect(mockedRequestNativeFocus).toHaveBeenCalledTimes(1)
+    expect(nodeText(mockedRequestNativeFocus.mock.calls[0][0])).toContain(COPY_TEXT)
+    expect(guide.props.hasTVPreferredFocus).toBe(false)
   })
 })

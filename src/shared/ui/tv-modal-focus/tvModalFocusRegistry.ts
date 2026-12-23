@@ -43,3 +43,12 @@ export const upsertEntry = (
  * @returns The oldest node, or null when empty.
  */
 export const firstNode = (entries: RoleEntry[]): null | ViewInstance => entries[0]?.node ?? null
+
+/**
+ * Newest mounted node of one role: a dismiss control that mounts later (the
+ * inline form's return X) takes precedence over the modal-level close X.
+ * @param entries - Role entries in mount order.
+ * @returns The newest node, or null when empty.
+ */
+export const lastNode = (entries: RoleEntry[]): null | ViewInstance =>
+  entries[entries.length - 1]?.node ?? null

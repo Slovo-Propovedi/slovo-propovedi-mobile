@@ -1,8 +1,11 @@
 import { Ionicons } from '@expo/vector-icons'
-import { StyleSheet, Text, View } from 'react-native'
+import { useEffect, useRef } from 'react'
+import { Platform, StyleSheet, View, type ViewInstance } from 'react-native'
 import QRCode from 'react-native-qrcode-svg'
 import { OnboardingTarget } from 'features/onboarding'
 import { isShareSupported } from 'shared/lib/isShareSupported'
+import { focusDomNode } from 'shared/lib/tab-cycle/webTabCycle.dom'
+import { ModalHeader } from 'shared/ui'
 import { Modal } from 'shared/ui/modal'
 import { FONT_SIZES, INDENTS, RADIUSES, useTheme } from 'shared/ui/theme'
 import { PlaylistMenuRow } from './PlaylistMenuRow'
@@ -37,12 +40,20 @@ export const PlaylistShareModal = ({
   url: string
 }) => {
   const { currentTheme } = useTheme()
+  const copyButtonRef = useRef<null | ViewInstance>(null)
   const isQrVisible = url.length <= MAX_QR_URL_LENGTH
 
+  // Opening the dialog moves focus onto «Копировать ссылку» (the close X is
+  // never the target); the ring still renders only under keyboard modality.
+  useEffect(() => {
+    if (!isVisible || Platform.OS !== 'web') return
+    focusDomNode(copyButtonRef.current)
+  }, [isVisible])
+
   return (
-    <Modal visible={isVisible} onBackdropPress={onClose}>
+    <Modal visible={isVisible} onBackdropPress={onClose} initialFocusRef={copyButtonRef}>
       <View style={styles.container}>
-        <Text style={[styles.title, { color: currentTheme.text }]}>{SHARE_TEXT}</Text>
+        <ModalHeader isFlush onClose={onClose} title={SHARE_TEXT} titleStyle={styles.title} />
 
         {isQrVisible && (
           <OnboardingTarget id='playlist.share-modal-qr'>
@@ -66,6 +77,7 @@ export const PlaylistShareModal = ({
           isFlush
           text={COPY_TEXT}
           onPress={onCopy}
+          ref={copyButtonRef}
           onboardingTargetId='playlist.share-modal-copy'
           icon={<Ionicons size={ICON_SIZE} name={COPY_ICON} color={currentTheme.icon} />}
         />
@@ -91,8 +103,6 @@ const styles = StyleSheet.create({
   title: {
     fontSize: FONT_SIZES.lg,
     fontWeight: '600',
-    paddingBottom: INDENTS.medium,
     paddingHorizontal: 0,
-    paddingTop: INDENTS.low,
   },
 })

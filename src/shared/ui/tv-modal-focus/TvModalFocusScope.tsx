@@ -2,6 +2,7 @@ import { type ReactNode, type RefObject } from 'react'
 import { type StyleProp, TVFocusGuideView, type ViewInstance, type ViewStyle } from 'react-native'
 import { isTVPlatform } from '../../lib/tv/isTVPlatform'
 import {
+  TvModalFocusDismissFocusableContext,
   TvModalFocusInputFocusedContext,
   TvModalFocusNodesContext,
   TvModalFocusRegisterContext,
@@ -40,18 +41,21 @@ export const TvModalFocusScope = ({
   initialFocusRef?: RefObject<null | ViewInstance>
   style?: StyleProp<ViewStyle>
 }) => {
-  const { nodes, onLayout, register, scopeClaim } = useTvModalFocusScope({
+  const { isDismissFocusable, nodes, onLayout, register, scopeClaim } = useTvModalFocusScope({
     claimKey,
     initialFocusRef,
   })
   const inputFocusState = useTvModalInputFocusState()
+  const dismissFocusable = !isTVPlatform() || isDismissFocusable
 
   const content = (
     <TvModalFocusRegisterContext.Provider value={register}>
       <TvModalFocusNodesContext.Provider value={nodes}>
-        <TvModalFocusInputFocusedContext.Provider value={inputFocusState}>
-          {children}
-        </TvModalFocusInputFocusedContext.Provider>
+        <TvModalFocusDismissFocusableContext.Provider value={dismissFocusable}>
+          <TvModalFocusInputFocusedContext.Provider value={inputFocusState}>
+            {children}
+          </TvModalFocusInputFocusedContext.Provider>
+        </TvModalFocusDismissFocusableContext.Provider>
       </TvModalFocusNodesContext.Provider>
     </TvModalFocusRegisterContext.Provider>
   )

@@ -48,6 +48,7 @@ export {
 export { ListItemSize } from './list-item/list-item.types'
 export { useMarqueeCycle } from './marquee-text/marquee-cycle'
 export { EdgeFadeContainer } from './marquee-text/text-edge-fade'
+export { ModalHeader } from './modal-header/ModalHeader'
 export { MovingText } from './MovingText'
 export { PlaylistOffAvatar } from './playlist-off-avatar/PlaylistOffAvatar'
 export {

@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react'
-import { Platform, Pressable, Modal as RNModal, StyleSheet, View } from 'react-native'
+import { Platform, Pressable, Modal as RNModal, View, type ViewInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useEscapeKey } from '../lib/escape-key/useEscapeKey'
 import { hapticLight } from '../lib/haptics'
 import { FocusRingSurfaceProvider } from './focus-ring/focusRingSurface'
-import { APP_MAX_CONTENT_WIDTH } from './layout/appMaxWidth'
+import { styles } from './modal.styles'
 import { useTheme } from './theme/ThemeContext/useTheme'
 import { INDENTS } from './theme/themed'
 import { Toast } from './toast/Toast'
@@ -17,10 +17,13 @@ const SAFE_AREA_GAP = INDENTS.medium
 
 export const Modal = ({
   children,
+  initialFocusRef,
   onBackdropPress,
   onEscape,
   visible,
 }: React.PropsWithChildren<{
+  /** Explicit first control for the TV focus scope (e.g. The share copy row). */
+  initialFocusRef?: React.RefObject<null | ViewInstance>
   /** Backdrop tap target; omit to make a backdrop tap a no-op. */
   onBackdropPress?: () => void
   /** Web Escape / Android hardware back target; defaults to `onBackdropPress`. */
@@ -84,7 +87,7 @@ export const Modal = ({
         />
         <View style={[styles.contentContainer, { backgroundColor: currentTheme.surface }]}>
           <FocusRingSurfaceProvider>
-            <TvModalFocusScope>{children}</TvModalFocusScope>
+            <TvModalFocusScope initialFocusRef={initialFocusRef}>{children}</TvModalFocusScope>
           </FocusRingSurfaceProvider>
         </View>
       </View>
@@ -95,33 +98,3 @@ export const Modal = ({
     </RNModal>
   )
 }
-
-const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    justifyContent: 'center',
-    paddingHorizontal: INDENTS.high,
-  },
-  backdropPressable: {
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
-    right: 0,
-    top: 0,
-  },
-  contentContainer: {
-    // Desktop-web: cap the dialog to the same centered column as the rest of
-    // the UI (APP_MAX_CONTENT_WIDTH, web-only → undefined on native, so phones
-    // are unchanged). alignSelf centers it inside the full-width backdrop.
-    alignSelf: 'center',
-    borderRadius: 16,
-    boxShadow: '0px 4px 8px rgba(0,0,0,0.3)',
-    elevation: 8,
-    // On web leave a visible margin around the dialog instead of filling the
-    // whole viewport; native keeps the safe-area gap from the backdrop padding.
-    maxHeight: Platform.select({ default: '100%', web: '90%' }),
-    maxWidth: APP_MAX_CONTENT_WIDTH,
-    overflow: 'hidden',
-    width: '100%',
-  },
-})

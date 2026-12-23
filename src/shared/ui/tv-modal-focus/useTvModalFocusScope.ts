@@ -3,29 +3,25 @@ import {
   useCallback,
   useInsertionEffect,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
 } from 'react'
 import { type ViewInstance } from 'react-native'
 import { requestNativeFocus } from '../../lib/tv/requestNativeFocus'
-import {
-  type TvModalFocusNodes,
-  type TvModalFocusRegister,
-  type TvModalFocusRole,
-} from './tvModalFocusContext'
+import { type TvModalFocusRegister, type TvModalFocusRole } from './tvModalFocusContext'
 import { EMPTY_STATE, firstNode, type RegistryState, upsertEntry } from './tvModalFocusRegistry'
+import { useModalClaimSettlement } from './useModalClaimSettlement'
+import { useTvModalFocusNodes } from './useTvModalFocusNodes'
 
 /**
- * Registry and focus-claim state machine of one TV modal focus scope: tracks the
- * registered input/input-host/primary/dismiss nodes, claims the resolved target
- * after the first non-empty layout or inside a late registration, and re-claims
- * when `claimKey` changes in place; the guide fallback claim `scopeClaim` is
- * used only while an explicit target (or input/primary) is still missing.
+ * Registry and focus-claim state machine of one TV modal focus scope: claims the
+ * resolved target (explicit ref → input → primary) after the first non-empty
+ * layout or inside a late registration, re-claims on `claimKey` changes, and
+ * uses the guide fallback only while a target is still missing.
  * @param options - Scope inputs.
  * @param options.claimKey - Identity of the resolved target; changing it re-arms the claim.
  * @param options.initialFocusRef - Explicit target, taking priority over roles.
- * @returns Role nodes, stable register callback, layout handler and guide claim flag.
+ * @returns Role nodes, stable register callback, layout handler and claim flags.
  */
 export const useTvModalFocusScope = ({
   claimKey,
@@ -36,6 +32,7 @@ export const useTvModalFocusScope = ({
 }) => {
   const [registryState, setRegistryState] = useState<RegistryState>(EMPTY_STATE)
   const [scopeClaim, setScopeClaim] = useState(false)
+  const { isDismissFocusable, settleClaim } = useModalClaimSettlement()
   const laidOutRef = useRef(false)
   const claimedTargetRef = useRef<'scope' | null | ViewInstance>(null)
   const claimedKeyRef = useRef<string | undefined>(undefined)
@@ -50,20 +47,24 @@ export const useTvModalFocusScope = ({
     claimKeyRef.current = claimKey
   })
 
-  const claimTarget = useCallback((target: null | ViewInstance) => {
-    if (target === null) return false
-    if (claimedTargetRef.current === target && claimedKeyRef.current === claimKeyRef.current)
-      return false
-    claimedTargetRef.current = target
-    claimedKeyRef.current = claimKeyRef.current
-    if (scopeClaimRef.current) {
-      scopeClaimRef.current = false
-      // eslint-disable-next-line react-hooks-extra/no-direct-set-state-in-use-effect -- clear the guide fallback claim once the late target is claimed
-      setScopeClaim(false)
-    }
-    requestNativeFocus(target)
-    return true
-  }, [])
+  const claimTarget = useCallback(
+    (target: null | ViewInstance) => {
+      if (target === null) return false
+      if (claimedTargetRef.current === target && claimedKeyRef.current === claimKeyRef.current)
+        return false
+      claimedTargetRef.current = target
+      claimedKeyRef.current = claimKeyRef.current
+      if (scopeClaimRef.current) {
+        scopeClaimRef.current = false
+        // eslint-disable-next-line react-hooks-extra/no-direct-set-state-in-use-effect -- clear the guide fallback claim once the late target is claimed
+        setScopeClaim(false)
+      }
+      settleClaim()
+      requestNativeFocus(target)
+      return true
+    },
+    [settleClaim],
+  )
 
   const resolveTarget = useCallback((state: RegistryState) => {
     const explicit = initialFocusRefRef.current?.current ?? null
@@ -86,15 +87,7 @@ export const useTvModalFocusScope = ({
     [claimTarget, resolveTarget],
   )
 
-  const inputHostNode = firstNode(registryState.inputHost)
-  const inputNode = firstNode(registryState.input)
-  const primaryNode = firstNode(registryState.primary)
-  const dismissNode = firstNode(registryState.dismiss)
-
-  const nodes = useMemo<TvModalFocusNodes>(
-    () => ({ dismissNode, inputHostNode, inputNode, primaryNode }),
-    [dismissNode, inputHostNode, inputNode, primaryNode],
-  )
+  const nodes = useTvModalFocusNodes(registryState)
 
   const claimFocus = useCallback(() => {
     const target = resolveTarget(registryRef.current)
@@ -108,14 +101,15 @@ export const useTvModalFocusScope = ({
     claimedKeyRef.current = claimKeyRef.current
     scopeClaimRef.current = true
     setScopeClaim(true)
-  }, [claimTarget, resolveTarget])
+    settleClaim()
+  }, [claimTarget, resolveTarget, settleClaim])
 
   // Re-claim in place when the target identity changes without a new node
   // (the tour card swaps «Далее» for «Готово» on the same button).
   useLayoutEffect(() => {
     if (!laidOutRef.current) return
     claimTarget(resolveTarget(registryRef.current))
-  }, [claimKey, claimTarget, initialFocusRef, inputNode, primaryNode, resolveTarget])
+  }, [claimKey, claimTarget, initialFocusRef, nodes.inputNode, nodes.primaryNode, resolveTarget])
 
   const onLayout = useCallback(
     (height: number) => {
@@ -126,5 +120,5 @@ export const useTvModalFocusScope = ({
     [claimFocus],
   )
 
-  return { nodes, onLayout, register, scopeClaim }
+  return { isDismissFocusable, nodes, onLayout, register, scopeClaim }
 }
