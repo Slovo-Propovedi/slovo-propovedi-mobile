@@ -2,6 +2,7 @@ import { useAtom } from '@reatom/npm-react'
 import { useEffect } from 'react'
 import { Modal, Platform, Text, View } from 'react-native'
 import { webUpdateModalVisibleAtom } from 'shared/model'
+import { ModalHeader } from 'shared/ui'
 import { PressableButton } from 'shared/ui/pressable-button'
 import { useTheme } from 'shared/ui/theme'
 import { useWebUpdateWatcher } from '../lib/useWebUpdateWatcher'
@@ -48,7 +49,13 @@ export const WebUpdateModal = () => {
     >
       <View style={[styles.backdrop, { backgroundColor: currentTheme.backdrop }]}>
         <View style={[styles.dialog, { backgroundColor: currentTheme.surface }]}>
-          <Text style={[styles.title, { color: currentTheme.text }]}>{TITLE}</Text>
+          <ModalHeader
+            isFlush
+            title={TITLE}
+            onClose={dismiss}
+            style={styles.header}
+            isCloseDisabled={applying}
+          />
           <Text style={[styles.message, { color: currentTheme.textMuted }]}>{message}</Text>
           <View style={styles.buttons}>
             <PressableButton

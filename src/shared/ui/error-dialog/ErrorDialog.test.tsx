@@ -120,6 +120,14 @@ describe('<ErrorDialog>', () => {
 
     expect(onDismissMock).toHaveBeenCalledTimes(1)
   })
+
+  test('close X calls onDismiss', async () => {
+    await renderWithProviders(<ErrorDialog {...defaultProps} />)
+
+    fireEvent.press(screen.getByLabelText('Закрыть'))
+
+    expect(onDismissMock).toHaveBeenCalledTimes(1)
+  })
 })
 
 describe('<ErrorDialog> web Escape handling', () => {

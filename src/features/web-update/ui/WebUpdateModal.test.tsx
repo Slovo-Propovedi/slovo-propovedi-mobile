@@ -71,6 +71,25 @@ describe('<WebUpdateModal>', () => {
     expect(dismiss).toHaveBeenCalledTimes(1)
   })
 
+  test('renders a close X that calls dismiss', async () => {
+    const dismiss = jest.fn()
+    mockedUseWebUpdateWatcher.mockReturnValue(buildHookReturn({ dismiss, status: 'ready' }))
+
+    const { getByLabelText } = await renderWithProviders(<WebUpdateModal />)
+
+    fireEvent.press(getByLabelText('Закрыть'))
+
+    expect(dismiss).toHaveBeenCalledTimes(1)
+  })
+
+  test('disables the close X while applying', async () => {
+    mockedUseWebUpdateWatcher.mockReturnValue(buildHookReturn({ applying: true, status: 'ready' }))
+
+    const { getByRole } = await renderWithProviders(<WebUpdateModal />)
+
+    expect(getByRole('button', { disabled: true, name: 'Закрыть' })).toBeTruthy()
+  })
+
   test('disables both buttons while applying', async () => {
     mockedUseWebUpdateWatcher.mockReturnValue(buildHookReturn({ applying: true, status: 'ready' }))
 

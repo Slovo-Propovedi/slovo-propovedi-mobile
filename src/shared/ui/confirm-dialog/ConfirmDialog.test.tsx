@@ -137,6 +137,25 @@ describe('<ConfirmDialog>', () => {
     expect(screen.getByText('Extra content')).toBeTruthy()
     expect(screen.getByText('ОК')).toBeTruthy()
   })
+
+  test('renders a close X that dismisses through the cancel path', async () => {
+    await renderWithProviders(<ConfirmDialog {...defaultProps} />)
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Закрыть' }))
+
+    expect(onCancelMock).toHaveBeenCalledTimes(1)
+    expect(onConfirmMock).not.toHaveBeenCalled()
+  })
+
+  test('prefers the explicit onEscape handler for the close X', async () => {
+    const onEscapeMock = jest.fn()
+    await renderWithProviders(<ConfirmDialog {...defaultProps} onEscape={onEscapeMock} />)
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Закрыть' }))
+
+    expect(onEscapeMock).toHaveBeenCalledTimes(1)
+    expect(onCancelMock).not.toHaveBeenCalled()
+  })
 })
 
 describe('<ConfirmDialog> web Escape handling', () => {
@@ -336,7 +355,7 @@ describe('<ConfirmDialog> width and body scroll contract', () => {
   const findScrollView = () => screen.root?.queryAll(node => node.type === 'RCTScrollView')[0]
 
   const flattenDialogStyle = () => {
-    const dialog = screen.getByText(TITLE).parent
+    const dialog = screen.getByText(TITLE).parent?.parent
     return StyleSheet.flatten(dialog?.props.style)
   }
 

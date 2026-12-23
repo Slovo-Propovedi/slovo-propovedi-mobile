@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { Modal, Platform, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useEscapeKey } from '../../lib/escape-key/useEscapeKey'
 import { APP_MAX_CONTENT_WIDTH } from '../layout/appMaxWidth'
+import { ModalCloseButton } from '../modal-header/ModalCloseButton'
 import { useTheme } from '../theme/ThemeContext/useTheme'
 import { FONT_SIZES, INDENTS, RADIUSES } from '../theme/themed'
 import { TvModalFocusScope } from '../tv-modal-focus/TvModalFocusScope'
@@ -32,6 +33,7 @@ export const ErrorDialog = ({
       <View style={styles.overlay}>
         <TvModalFocusScope>
           <View style={[styles.dialog, { backgroundColor: currentTheme.surface }]}>
+            <ModalCloseButton onPress={onDismiss} style={styles.close} />
             <Ionicons size={48} name='warning' style={styles.icon} color={currentTheme.primary} />
             <Text style={[styles.title, { color: currentTheme.text }]}>Ошибка</Text>
             <ScrollView alwaysBounceVertical style={styles.scrollContent}>
@@ -54,6 +56,12 @@ export const ErrorDialog = ({
 }
 
 const styles = StyleSheet.create({
+  close: {
+    position: 'absolute',
+    right: INDENTS.low,
+    top: INDENTS.low,
+    zIndex: 1,
+  },
   detailContainer: {
     borderRadius: RADIUSES.low,
     marginBottom: INDENTS.high,

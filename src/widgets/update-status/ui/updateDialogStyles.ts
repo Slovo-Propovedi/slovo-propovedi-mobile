@@ -20,6 +20,7 @@ export const updateDialogStyles = StyleSheet.create({
     padding: INDENTS.high,
     width: '100%',
   },
+  header: { paddingTop: 0 },
   link: {
     fontSize: FONT_SIZES.sm,
     fontWeight: '600',

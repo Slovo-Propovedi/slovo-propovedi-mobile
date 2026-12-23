@@ -23,6 +23,7 @@ export const webUpdateModalStyles = StyleSheet.create({
   disabledButton: {
     opacity: 0.5,
   },
+  header: { paddingTop: 0 },
   message: {
     fontSize: FONT_SIZES.base,
     lineHeight: FONT_SIZES.base * 1.5,

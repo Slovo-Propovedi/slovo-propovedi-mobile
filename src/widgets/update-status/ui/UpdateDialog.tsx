@@ -1,6 +1,6 @@
 import { useAtom } from '@reatom/npm-react'
 import { useState } from 'react'
-import { Modal, Text, View } from 'react-native'
+import { Modal, View } from 'react-native'
 import { useUpdateInstall } from 'features/app-update'
 import {
   GENERIC_ERROR_MESSAGE,
@@ -13,7 +13,7 @@ import {
   releaseUrlAtom,
   type UpdateState,
 } from 'shared/model'
-import { TvModalFocusScope } from 'shared/ui'
+import { ModalHeader, TvModalFocusScope } from 'shared/ui'
 import { useTheme } from 'shared/ui/theme'
 import { openReleaseUrl } from '../lib/openReleaseUrl'
 import { UpdateDialogConfirm } from './UpdateDialogConfirm'
@@ -114,9 +114,13 @@ export const UpdateDialog = ({ onClose, visible }: UpdateDialogProps) => {
       <View style={[styles.backdrop, { backgroundColor: currentTheme.backdrop }]}>
         <TvModalFocusScope>
           <View style={[styles.dialog, { backgroundColor: currentTheme.surface }]}>
-            <Text style={[styles.title, { color: currentTheme.text }]}>
-              {getDialogTitle(shown.updateState)}
-            </Text>
+            <ModalHeader
+              isFlush
+              style={styles.header}
+              onClose={handleClose}
+              isCloseDisabled={isBusy}
+              title={getDialogTitle(shown.updateState)}
+            />
             {renderContent()}
           </View>
         </TvModalFocusScope>

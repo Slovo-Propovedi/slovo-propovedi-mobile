@@ -10,6 +10,7 @@ import {
 } from 'react-native'
 import { useEscapeKey } from '../../lib/escape-key/useEscapeKey'
 import { focusDomNode } from '../../lib/tab-cycle/webTabCycle.dom'
+import { ModalHeader } from '../modal-header/ModalHeader'
 import { useTheme } from '../theme/ThemeContext/useTheme'
 import { TvModalFocusScope } from '../tv-modal-focus/TvModalFocusScope'
 import { ConfirmDialogButton } from './ConfirmDialogButton'
@@ -79,7 +80,12 @@ export const ConfirmDialog = ({
         <TvModalFocusScope style={styles.focusScope} initialFocusRef={confirmButtonRef}>
           <View style={[styles.dialog, { backgroundColor: currentTheme.surface }]}>
             {icon && <View style={styles.iconContainer}>{icon}</View>}
-            <Text style={[styles.title, { color: currentTheme.text }]}>{title}</Text>
+            <ModalHeader
+              isFlush
+              title={title}
+              style={styles.header}
+              onClose={onEscape ?? onCancel}
+            />
             <ScrollView
               onLayout={body.onLayout}
               style={styles.messageScroll}

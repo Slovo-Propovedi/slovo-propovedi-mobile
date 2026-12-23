@@ -191,7 +191,7 @@ describe('<UpdateDialog>', () => {
     expect(openURLSpy).toHaveBeenCalledWith(RELEASE_URL)
 
     await act(async () => {
-      fireEvent.press(getByRole('button', { name: CLOSE_BUTTON_TEXT }))
+      fireEvent.press(getByText(CLOSE_BUTTON_TEXT))
     })
     expect(reset).toHaveBeenCalledTimes(1)
     expect(onClose).toHaveBeenCalledTimes(1)
@@ -207,7 +207,7 @@ describe('<UpdateDialog>', () => {
     expect(getByText('Что-то пошло не так')).toBeTruthy()
     expect(getByRole('button', { name: RETRY_BUTTON_TEXT })).toBeTruthy()
     expect(getByRole('button', { name: OPEN_BROWSER_BUTTON_TEXT })).toBeTruthy()
-    expect(getByRole('button', { name: CLOSE_BUTTON_TEXT })).toBeTruthy()
+    expect(getByText(CLOSE_BUTTON_TEXT)).toBeTruthy()
   })
 
   test('prefers opening the browser for a signature error', async () => {
@@ -217,13 +217,34 @@ describe('<UpdateDialog>', () => {
       updateState: 'error',
     })
 
-    const buttons = getAllByRole('button')
+    const buttons = getAllByRole('button').filter(
+      button => button.props.accessibilityLabel !== CLOSE_BUTTON_TEXT,
+    )
 
     expect(buttons).toHaveLength(3)
     // The browser action is the primary (first/leftmost) button, retry is secondary.
     expect(buttons[0]).toHaveTextContent(OPEN_BROWSER_BUTTON_TEXT)
     expect(buttons[1]).toHaveTextContent(RETRY_BUTTON_TEXT)
     expect(buttons[2]).toHaveTextContent(CLOSE_BUTTON_TEXT)
+  })
+
+  test('renders a close X that closes and resets the dialog', async () => {
+    const reset = jest.fn()
+    const { getByLabelText } = await renderDialog(true, { reset })
+
+    await fireEvent.press(getByLabelText(CLOSE_BUTTON_TEXT))
+
+    expect(reset).toHaveBeenCalledTimes(1)
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  test('disables the close X while the update is busy', async () => {
+    const { getByRole } = await renderDialog(true, {
+      progress: 42,
+      updateState: 'downloading',
+    })
+
+    expect(getByRole('button', { disabled: true, name: CLOSE_BUTTON_TEXT })).toBeTruthy()
   })
 })
 

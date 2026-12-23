@@ -70,6 +70,7 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
     width: '100%',
   },
+  header: { paddingTop: 0 },
   iconContainer: { marginBottom: INDENTS.medium },
   message: {
     color: COLORS.text,
@@ -85,11 +86,5 @@ export const styles = StyleSheet.create({
     flexShrink: 1,
     marginBottom: INDENTS.medium,
     width: '100%',
-  },
-  title: {
-    color: COLORS.text,
-    fontSize: FONT_SIZES.lg,
-    fontWeight: 'bold',
-    marginBottom: INDENTS.medium,
   },
 })
