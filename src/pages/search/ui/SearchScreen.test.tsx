@@ -668,6 +668,42 @@ describe('<SearchScreen>', () => {
     }
   })
 
+  test('keeps typing hints visible when results arrive before submit, then pins them on submit', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      const { ctx } = await renderScreen({
+        focused: true,
+        paged: createPaged({ sermons: createGroup([SERMON]) }),
+      })
+
+      await act(async () => {
+        isKeyboardFocusAtom(ctx, true)
+      })
+
+      await fireEvent.changeText(screen.getByPlaceholderText(SEARCH_PLACEHOLDER), 'вера')
+
+      expect(ctx.get(submittedSearchQueryAtom)).toBeNull()
+      expect(screen.getByText(RESULTS_HINT)).toBeTruthy()
+
+      await blurField()
+      expect(screen.getByText(RESULTS_HINT)).toBeTruthy()
+
+      await submitField()
+      await act(async () => {
+        advanceMorphFrames()
+      })
+
+      expect(ctx.get(submittedSearchQueryAtom)).toBe('вера')
+      expect(screen.getByText(RESULTS_HINT)).toBeTruthy()
+
+      await fireEvent.changeText(screen.getByPlaceholderText(SEARCH_PLACEHOLDER), '')
+
+      expect(screen.queryByText(RESULTS_HINT)).toBeNull()
+    } finally {
+      restorePlatform.restore()
+    }
+  })
+
   test('ignores a submit below the results threshold', async () => {
     const { ctx } = await renderScreen({ query: 'ве' })
 

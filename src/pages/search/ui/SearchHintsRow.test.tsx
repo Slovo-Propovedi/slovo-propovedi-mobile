@@ -34,9 +34,7 @@ const HISTORY_ENTRY: SearchHistoryEntry = {
 const renderRow = async ({
   history = [],
   isKeyboardFocus = true,
-  isListFocusWithin = true,
   isPlayerExpanded = false,
-  isSubmitted = false,
   query = RESULTS_QUERY,
   scope = 'listen' as const,
   showResults = true,
@@ -44,9 +42,7 @@ const renderRow = async ({
 }: {
   history?: SearchHistoryEntry[]
   isKeyboardFocus?: boolean
-  isListFocusWithin?: boolean
   isPlayerExpanded?: boolean
-  isSubmitted?: boolean
   query?: string
   scope?: 'listen' | 'read'
   showResults?: boolean
@@ -63,9 +59,7 @@ const renderRow = async ({
       query={query}
       scope={scope}
       showResults={showResults}
-      isSubmitted={isSubmitted}
       showSuggestions={showSuggestions}
-      isListFocusWithin={isListFocusWithin}
     />
   )
   const result = await renderWithProviders(buildElement(), { ctx })
@@ -162,26 +156,23 @@ describe('<SearchHintsRow>', () => {
     expect(screen.queryByText(SUGGESTIONS_HINT)).toBeNull()
   })
 
-  test('hides while typing when focus is outside the list group', async () => {
+  test('stays visible while typing with results shown and no submit', async () => {
     await renderRow({
-      isListFocusWithin: false,
-      query: RESULTS_QUERY,
-      showResults: true,
-      showSuggestions: true,
-    })
-
-    expect(screen.queryByText(BOTH_HINT)).toBeNull()
-  })
-
-  test('stays pinned after submit even without list focus', async () => {
-    await renderRow({
-      isListFocusWithin: false,
-      isSubmitted: true,
       query: RESULTS_QUERY,
       showResults: true,
       showSuggestions: false,
     })
 
     expect(screen.getByText(RESULTS_HINT)).toBeTruthy()
+  })
+
+  test('keeps both hints when suggestions and results coexist before submit', async () => {
+    await renderRow({
+      query: RESULTS_QUERY,
+      showResults: true,
+      showSuggestions: true,
+    })
+
+    expect(screen.getByText(BOTH_HINT)).toBeTruthy()
   })
 })

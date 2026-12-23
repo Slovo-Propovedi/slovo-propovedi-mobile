@@ -10,6 +10,10 @@ import {
 const CLOSE_LABEL = 'Закрыть'
 const ICON_SIZE = 24
 
+// Warm the icon font once: the lazily loaded glyph would otherwise leave the
+// first modal's close X blank for a frame while the font resolves.
+void Ionicons?.loadFont?.()?.catch(() => undefined)
+
 /**
  * The close X shared by every modal: an icon button labelled «Закрыть» that
  * closes the dialog like Escape/cancel. It registers in the enclosing TV modal

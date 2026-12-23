@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons'
-import { type ReactElement, type ReactNode, useState } from 'react'
-import { View } from 'react-native'
+import { type ReactElement, type ReactNode, type RefObject, useState } from 'react'
+import { Platform, View, type ViewInstance } from 'react-native'
 import { ModalHeader, useTvModalFocusRole, useTvModalFocusTag } from 'shared/ui'
 import { IconButton } from 'shared/ui/icon-button'
 import { useTheme } from 'shared/ui/theme'
@@ -21,21 +21,27 @@ const ICON_SIZE = 22
  * происходит ниже шапки, внутри этого компонента.
  * @param root0 - Пропсы тела.
  * @param root0.children - Список плейлистов и футер модалки.
+ * @param root0.createButtonRef - Ref кнопки «Создать плейлист» (стартовый фокус модалки).
+ * @param root0.createKeyDown - Web Tab-цикл с кнопки «Создать плейлист» (обратный выход).
  * @param root0.onClose - Закрыть модалку (крестик шапки).
  * @param root0.renderCreateWrapper - Оборачивает кнопку «Создать плейлист».
  */
 export const AddToPlaylistBody = ({
   children,
+  createButtonRef,
+  createKeyDown,
   onClose,
   renderCreateWrapper,
 }: {
   children: ReactNode
+  createButtonRef: RefObject<null | ViewInstance>
+  createKeyDown?: (event: unknown) => void
   onClose: () => void
   renderCreateWrapper?: (button: ReactElement) => ReactElement
 }) => {
   const { currentTheme } = useTheme()
   const [isCreating, setIsCreating] = useState(false)
-  const setCreateRef = useTvModalFocusRole('primary')
+  const setCreateRef = useTvModalFocusRole('primary', createButtonRef)
   const setCloseRef = useTvModalFocusRole('dismiss')
   const inputHostTag = useTvModalFocusTag('inputHost')
 
@@ -44,6 +50,7 @@ export const AddToPlaylistBody = ({
       ref={setCreateRef}
       onPress={() => setIsCreating(true)}
       accessibilityLabel={CREATE_BUTTON_LABEL}
+      onKeyDownCapture={Platform.OS === 'web' ? createKeyDown : undefined}
       Icon={<Ionicons name='add' size={ICON_SIZE} color={currentTheme.primary} />}
     />
   )

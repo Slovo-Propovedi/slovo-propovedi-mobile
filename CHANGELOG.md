@@ -21,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- On web, the search typing hints now stay visible from the first keystroke until the query is submitted, even after debounced results arrive and regardless of where focus sits; submitting keeps the same pinned row above the results, and clearing the query or switching scope hides it
+- The «Добавить в плейлист» modal now opens with focus on its «+» (create playlist) button on keyboard and Android TV, and its actions form a focus loop — Cancel → Save when enabled → Plus, skipping the disabled Save — with the reverse Shift+Tab/D-pad walk back through Save-or-Cancel
 - On web, the first login in a fresh browser now keeps the session after a reload: the encrypted token store creates its key once per store, so parallel token writes no longer race two keys and leave one token undecryptable
 - The new-playlist modal now focuses its «Название» field immediately when it opens on web (including mobile web) and provides an «Отмена» button next to «Создать» that closes without saving; «Отмена» and «Создать» both return to the input host with Up on TV, and Escape closes the modal
 - On playlist pages with the branded orange fallback background (playlists without artwork and «Избранные»), focus rings are now white instead of invisible orange-on-orange; regular and dark surfaces keep the accent ring, the hero play pill keeps its own surface contrast, and dialogs/menus reset to the theme surface

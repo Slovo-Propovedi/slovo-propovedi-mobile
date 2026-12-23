@@ -9,10 +9,12 @@ export interface RoleEntry {
 }
 
 export const EMPTY_STATE: RegistryState = {
+  cancel: [],
   dismiss: [],
   input: [],
   inputHost: [],
   primary: [],
+  save: [],
 }
 
 /**

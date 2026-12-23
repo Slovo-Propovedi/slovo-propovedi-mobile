@@ -33,21 +33,15 @@ export const SearchScreen = ({
   const { handlePreacherPress, handleRemoveFromSearchHistory, handleSermonPress } =
     useSearchResultActions({ onPreacherPress, onSermonPress })
   const page = useSearchPageState({ onFirstSermonChange })
-  const {
-    containerProps,
-    getSuggestionRowFocus,
-    isListFocusWithin,
-    listFocusModel,
-    listViewport,
-    resultFocus,
-  } = useSearchListWiring({
-    group: page.group,
-    isListenScope: page.scope === 'listen',
-    paged: page.paged,
-    query: page.query,
-    showResults: page.showResults,
-    showSuggestions: page.showSuggestions,
-  })
+  const { containerProps, getSuggestionRowFocus, listFocusModel, listViewport, resultFocus } =
+    useSearchListWiring({
+      group: page.group,
+      isListenScope: page.scope === 'listen',
+      paged: page.paged,
+      query: page.query,
+      showResults: page.showResults,
+      showSuggestions: page.showSuggestions,
+    })
 
   return (
     <View style={styles.container}>
@@ -56,7 +50,6 @@ export const SearchScreen = ({
       )}
       <SearchPageField
         onSubmit={page.handleSubmit}
-        isSubmitted={page.isSubmitted}
         scopeControls={page.scopeControls}
         contextLabel={SEARCH_SCOPE_LABELS[page.scope]}
       />
@@ -75,8 +68,6 @@ export const SearchScreen = ({
         query={page.query}
         scope={page.scope}
         showResults={page.showResults}
-        isSubmitted={page.isSubmitted}
-        isListFocusWithin={isListFocusWithin}
         showSuggestions={page.showSuggestions}
       />
       <SearchListRegion

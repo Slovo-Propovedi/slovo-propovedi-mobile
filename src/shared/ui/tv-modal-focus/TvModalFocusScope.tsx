@@ -4,8 +4,7 @@ import { isTVPlatform } from '../../lib/tv/isTVPlatform'
 import {
   TvModalFocusDismissFocusableContext,
   TvModalFocusInputFocusedContext,
-  TvModalFocusNodesContext,
-  TvModalFocusRegisterContext,
+  TvModalFocusStoreContext,
 } from './tvModalFocusContext'
 import { useTvModalFocusScope } from './useTvModalFocusScope'
 import { useTvModalInputFocusState } from './useTvModalInputFocusState'
@@ -41,7 +40,7 @@ export const TvModalFocusScope = ({
   initialFocusRef?: RefObject<null | ViewInstance>
   style?: StyleProp<ViewStyle>
 }) => {
-  const { isDismissFocusable, nodes, onLayout, register, scopeClaim } = useTvModalFocusScope({
+  const { isDismissFocusable, onLayout, scopeClaim, store } = useTvModalFocusScope({
     claimKey,
     initialFocusRef,
   })
@@ -49,15 +48,13 @@ export const TvModalFocusScope = ({
   const dismissFocusable = !isTVPlatform() || isDismissFocusable
 
   const content = (
-    <TvModalFocusRegisterContext.Provider value={register}>
-      <TvModalFocusNodesContext.Provider value={nodes}>
-        <TvModalFocusDismissFocusableContext.Provider value={dismissFocusable}>
-          <TvModalFocusInputFocusedContext.Provider value={inputFocusState}>
-            {children}
-          </TvModalFocusInputFocusedContext.Provider>
-        </TvModalFocusDismissFocusableContext.Provider>
-      </TvModalFocusNodesContext.Provider>
-    </TvModalFocusRegisterContext.Provider>
+    <TvModalFocusStoreContext.Provider value={store}>
+      <TvModalFocusDismissFocusableContext.Provider value={dismissFocusable}>
+        <TvModalFocusInputFocusedContext.Provider value={inputFocusState}>
+          {children}
+        </TvModalFocusInputFocusedContext.Provider>
+      </TvModalFocusDismissFocusableContext.Provider>
+    </TvModalFocusStoreContext.Provider>
   )
 
   if (!isTVPlatform()) return content
