@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage'
 import { createCtx } from '@reatom/framework'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native'
 import { type ReactElement } from 'react'
@@ -153,6 +154,8 @@ jest.mock('entities/listening-history', () => ({
 
 const RECENT_SEARCHES_TITLE = 'Недавние поиски'
 const RESULTS_HINT = 'по результатам'
+const SUGGESTIONS_HINT = 'по подсказкам'
+const SUBMITTED_LABEL = /в Слушать/
 const SEARCH_PLACEHOLDER = 'Проповеди, проповедники, название книги'
 const READ_PLACEHOLDER = 'Раздел «Читать» скоро появится'
 const GROUP_TABS_ID = 'search-group-tabs'
@@ -702,6 +705,43 @@ describe('<SearchScreen>', () => {
     } finally {
       restorePlatform.restore()
     }
+  })
+
+  test('keeps typing hints visible from the first keystroke through results arrival', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      // The persisted search history is shared across tests in this file; an
+      // empty history and no matching suggestions are the real first-keystroke
+      // state for a fresh session.
+      await AsyncStorage.clear()
+      const { ctx } = await renderScreen({ focused: true })
+      await act(async () => {
+        isKeyboardFocusAtom(ctx, true)
+      })
+      const field = screen.getByPlaceholderText(SEARCH_PLACEHOLDER)
+
+      await fireEvent.changeText(field, 'в')
+      expect(screen.getByText(SUGGESTIONS_HINT)).toBeTruthy()
+
+      await fireEvent.changeText(field, 'ве')
+      expect(screen.getByText(SUGGESTIONS_HINT)).toBeTruthy()
+
+      mockUsePagedSearch.mockReturnValue(createPaged({ sermons: createGroup([SERMON]) }))
+      await fireEvent.changeText(field, 'вера')
+
+      expect(ctx.get(submittedSearchQueryAtom)).toBeNull()
+      expect(screen.getByText(RESULTS_HINT)).toBeTruthy()
+    } finally {
+      restorePlatform.restore()
+    }
+  })
+
+  test('shows the submitted query with its scope on the blurred field', async () => {
+    await renderScreen({ focused: true, query: 'вера', submitted: true })
+
+    await blurField()
+
+    expect(screen.getByText(SUBMITTED_LABEL, { includeHiddenElements: true })).toBeTruthy()
   })
 
   test('ignores a submit below the results threshold', async () => {

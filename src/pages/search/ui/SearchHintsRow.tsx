@@ -15,12 +15,11 @@ import { type SearchScope } from './searchScopeLabels'
 
 /**
  * Static in-flow keyboard hints row above the search content. Visible on web
- * while keyboard modality is armed and the query has content to navigate:
- * suggestions/recents, results, or both. The wording follows what the page
- * currently renders. Hints are tied to the typing state, not to focus: from
- * the first keystroke they stay visible regardless of results arriving or
- * focus leaving the list, and the submitted pose keeps the same pinned row
- * above the results until the query is cleared/edited or the scope changes.
+ * while keyboard modality is armed and the query is non-empty in the listen
+ * scope: from the first keystroke until submit, clear or scope change, whether
+ * or not suggestions or results have arrived. The wording follows what the page
+ * currently renders; hints are tied to the typing state, not to focus, and the
+ * submitted pose keeps the same pinned row above the results.
  * @param root0 - Page content state.
  * @param root0.query - Live query.
  * @param root0.scope - Selected search scope.
@@ -49,11 +48,10 @@ export const SearchHintsRow = ({
   const hasSuggestions =
     (showSuggestions && suggestions.length > 0) || (!showResults && history.length > 0)
   const hasResults = showResults
-  if (!hasSuggestions && !hasResults) return null
   const hints =
     hasSuggestions && hasResults
       ? SEARCH_SUGGESTION_AND_RESULT_HINTS
-      : hasSuggestions
+      : hasSuggestions || !hasResults
         ? SEARCH_SUGGESTION_HINTS
         : SEARCH_RESULT_HINTS
 

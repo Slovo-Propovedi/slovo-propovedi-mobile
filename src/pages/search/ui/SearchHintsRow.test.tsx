@@ -150,10 +150,10 @@ describe('<SearchHintsRow>', () => {
     expect(screen.queryByText(RESULTS_HINT)).toBeNull()
   })
 
-  test('hides when no content is rendered', async () => {
+  test('stays visible from the first keystroke with no content yet', async () => {
     await renderRow({ query: 'ве', showResults: false, showSuggestions: false })
 
-    expect(screen.queryByText(SUGGESTIONS_HINT)).toBeNull()
+    expect(screen.getByText(SUGGESTIONS_HINT)).toBeTruthy()
   })
 
   test('stays visible while typing with results shown and no submit', async () => {

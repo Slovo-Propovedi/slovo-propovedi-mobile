@@ -50,6 +50,7 @@ export const SearchScreen = ({
       )}
       <SearchPageField
         onSubmit={page.handleSubmit}
+        isSubmitted={page.isSubmitted}
         scopeControls={page.scopeControls}
         contextLabel={SEARCH_SCOPE_LABELS[page.scope]}
       />
