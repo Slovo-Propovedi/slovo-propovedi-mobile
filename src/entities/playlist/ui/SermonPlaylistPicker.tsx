@@ -4,6 +4,7 @@ import { TRACK_LIST_ITEM_SIZES } from 'entities/track-list/@x/playlist'
 import { type ListFocusScrollHandle, useListFocusRows } from 'shared/lib/list-focus-rows'
 import { ModalHeader, PlaylistOffAvatar } from 'shared/ui'
 import { Modal } from 'shared/ui/modal'
+import { MODAL_MIN_WIDTH } from 'shared/ui/modal.styles'
 import { PressableButton } from 'shared/ui/pressable-button'
 import { FONT_SIZES, INDENTS, useTheme, withAlpha } from 'shared/ui/theme'
 import { type PlaylistData } from '../lib/playlistDataSchema'
@@ -13,7 +14,6 @@ const TITLE = 'Выберите плейлист'
 const WITHOUT_PLAYLIST_TEXT = 'Слушать без плейлиста'
 const ARTWORK_SIZE = TRACK_LIST_ITEM_SIZES.albumArtSize
 const FOCUSED_ROW_ALPHA = 0.12
-const MODAL_MIN_WIDTH = 300
 
 /**
  * Bottom-sheet picker shown when a searched sermon belongs to at least one

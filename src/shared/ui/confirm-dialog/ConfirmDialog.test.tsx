@@ -4,6 +4,7 @@ import { createKeyDownEvent } from '../../lib/testing/createKeyEvent'
 import { installFakeDom } from '../../lib/testing/installFakeDom'
 import { requestNativeFocus } from '../../lib/tv/requestNativeFocus'
 import { renderWithProviders } from '../../mocks/renderWithProviders'
+import { MODAL_MIN_WIDTH } from '../modal.styles'
 import { DarkTheme, LightTheme } from '../theme/constants'
 import { themeModeAtom } from '../theme/model'
 import { ConfirmDialog } from './ConfirmDialog'
@@ -15,7 +16,6 @@ jest.mock('../../lib/tv/requestNativeFocus', () => ({
 // Platform.OS is read once at module load, so the cap can't be toggled by
 // replaceProperty; pin the constant to a numeric value to assert it is applied.
 const DESKTOP_COLUMN_WIDTH = 600
-const MODAL_MIN_WIDTH = 300
 jest.mock('../layout/appMaxWidth', () => ({
   ...jest.requireActual('../layout/appMaxWidth'),
   APP_MAX_CONTENT_WIDTH: DESKTOP_COLUMN_WIDTH,

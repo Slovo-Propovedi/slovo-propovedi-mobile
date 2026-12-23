@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native'
 import { APP_MAX_CONTENT_WIDTH } from 'shared/ui/layout'
+import { MODAL_MIN_WIDTH } from 'shared/ui/modal.styles'
 import { FONT_SIZES, INDENTS, RADIUSES } from 'shared/ui/theme'
 
 export const updateDialogStyles = StyleSheet.create({
@@ -18,7 +19,7 @@ export const updateDialogStyles = StyleSheet.create({
     alignSelf: 'center',
     borderRadius: RADIUSES.middle,
     maxWidth: APP_MAX_CONTENT_WIDTH,
-    minWidth: 300,
+    minWidth: MODAL_MIN_WIDTH,
     padding: INDENTS.high,
   },
   header: { paddingTop: 0 },

@@ -22,7 +22,7 @@ import { useTvModalFocusStore } from './useTvModalFocusStore'
  * @param options - Scope inputs.
  * @param options.claimKey - Identity of the resolved target; changing it re-arms the claim.
  * @param options.initialFocusRef - Explicit target, taking priority over roles.
- * @returns Focus store, stable register callback, layout handler and claim flags.
+ * @returns Focus store, layout handler and claim flags.
  */
 export const useTvModalFocusScope = ({
   claimKey,

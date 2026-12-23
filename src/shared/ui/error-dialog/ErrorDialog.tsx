@@ -3,6 +3,7 @@ import { Modal, Platform, ScrollView, StyleSheet, Text, View } from 'react-nativ
 import { useEscapeKey } from '../../lib/escape-key/useEscapeKey'
 import { APP_MAX_CONTENT_WIDTH } from '../layout/appMaxWidth'
 import { ModalCloseButton } from '../modal-header/ModalCloseButton'
+import { MODAL_MIN_WIDTH } from '../modal.styles'
 import { useTheme } from '../theme/ThemeContext/useTheme'
 import { FONT_SIZES, INDENTS, RADIUSES } from '../theme/themed'
 import { TvModalFocusScope } from '../tv-modal-focus/TvModalFocusScope'
@@ -85,7 +86,7 @@ const styles = StyleSheet.create({
     // Content-fit: readable minimum, capped to the shared desktop column;
     // parent `overlay` centers it.
     maxWidth: APP_MAX_CONTENT_WIDTH,
-    minWidth: 300,
+    minWidth: MODAL_MIN_WIDTH,
     overflow: 'hidden',
     padding: INDENTS.high,
   },

@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { type AudioPlayerData, type SermonData } from 'entities/sermon'
 import { ModalHeader } from 'shared/ui'
 import { Modal } from 'shared/ui/modal'
+import { MODAL_MIN_WIDTH } from 'shared/ui/modal.styles'
 import { FONT_SIZES, INDENTS, useTheme } from 'shared/ui/theme'
 import { ReplacePlaybackActions } from './ReplacePlaybackActions'
 import { ReplaceSermonRow } from './ReplaceSermonRow'
@@ -9,7 +10,6 @@ import { ReplaceSermonRow } from './ReplaceSermonRow'
 const TITLE = 'Заменить текущее воспроизведение?'
 const CURRENT_LABEL = 'заменить:'
 const NEW_LABEL = 'на:'
-const MODAL_MIN_WIDTH = 300
 
 /**
  * Подтверждение замены текущего воспроизведения проповедью из ссылки.

@@ -2,11 +2,11 @@ import { fireEvent, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import { type PlaylistData } from 'entities/playlist'
 import { renderWithProviders } from 'shared/mocks'
+import { MODAL_MIN_WIDTH } from 'shared/ui/modal.styles'
 import { ContinuePlaybackDialog } from './ContinuePlaybackDialog'
 
 const TITLE = 'Где продолжить прослушивание?'
 const CLOSE_LABEL = 'Закрыть'
-const MODAL_MIN_WIDTH = 300
 const PLAYLIST: PlaylistData = { artwork: null, id: 'playlist-1', sermons: [], title: 'Плейлист' }
 
 describe('<ContinuePlaybackDialog>', () => {

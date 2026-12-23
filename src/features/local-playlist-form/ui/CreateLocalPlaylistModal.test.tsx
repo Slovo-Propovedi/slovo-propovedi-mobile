@@ -4,6 +4,7 @@ import { createKeyDownEvent } from 'shared/lib/testing/createKeyEvent'
 import { installFakeDom } from 'shared/lib/testing/installFakeDom'
 import { requestNativeFocus } from 'shared/lib/tv/requestNativeFocus'
 import { renderWithProviders } from 'shared/mocks'
+import { MODAL_MIN_WIDTH } from 'shared/ui/modal.styles'
 import { CreateLocalPlaylistModal } from './CreateLocalPlaylistModal'
 
 jest.mock('shared/lib/tv/requestNativeFocus', () => ({ requestNativeFocus: jest.fn() }))
@@ -77,7 +78,6 @@ const FORM_TITLE = 'Новый плейлист'
 const CANCEL_LABEL = 'Отмена'
 const SUBMIT_LABEL = 'Создать'
 const PLAYLIST_TITLE = 'Мой плейлист'
-const MODAL_MIN_WIDTH = 300
 
 const createDeferred = () => {
   let resolve: (created: { id: string }) => void = () => undefined

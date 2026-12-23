@@ -1,11 +1,11 @@
 import { fireEvent, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import { renderWithProviders } from 'shared/mocks'
+import { MODAL_MIN_WIDTH } from 'shared/ui/modal.styles'
 import { ThemeDialog } from './ThemeDialog'
 
 const TITLE = 'Тема оформления'
 const CLOSE_LABEL = 'Закрыть'
-const MODAL_MIN_WIDTH = 300
 
 describe('<ThemeDialog>', () => {
   test('renders the title and options', async () => {

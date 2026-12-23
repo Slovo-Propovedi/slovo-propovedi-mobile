@@ -110,7 +110,7 @@ describe('usePlaybackChoice', () => {
     expect(result.current?.dialog).toBeNull()
   })
 
-  test('offline mode: chooser shows the offline option, then real playlists', async () => {
+  test('offline mode: chooser shows the offline option and real playlists', async () => {
     const { getByRole, result } = await renderProbe(offlinePlaylist)
 
     await act(async () => {

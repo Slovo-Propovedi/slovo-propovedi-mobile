@@ -1,5 +1,6 @@
 import { Platform, StatusBar, StyleSheet } from 'react-native'
 import { APP_MAX_CONTENT_WIDTH } from '../layout/appMaxWidth'
+import { MODAL_MIN_WIDTH } from '../modal.styles'
 import { COLORS } from '../theme/colors'
 import { FONT_SIZES, INDENTS, RADIUSES } from '../theme/themed'
 
@@ -58,7 +59,7 @@ export const styles = StyleSheet.create({
     borderRadius: RADIUSES.middle,
     maxHeight: '85%',
     maxWidth: APP_MAX_CONTENT_WIDTH,
-    minWidth: 300,
+    minWidth: MODAL_MIN_WIDTH,
     overflow: 'hidden',
     padding: INDENTS.high,
   },

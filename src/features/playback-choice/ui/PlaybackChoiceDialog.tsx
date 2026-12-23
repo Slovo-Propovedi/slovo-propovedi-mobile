@@ -2,6 +2,7 @@ import { FlatList, StyleSheet, View } from 'react-native'
 import { type PlaylistData } from 'entities/playlist'
 import { ModalHeader } from 'shared/ui'
 import { Modal } from 'shared/ui/modal'
+import { MODAL_MIN_WIDTH } from 'shared/ui/modal.styles'
 import { INDENTS } from 'shared/ui/theme'
 import { PlaybackChoiceRow } from './PlaybackChoiceRow'
 import { PlaybackChoiceWithoutPlaylistRow } from './PlaybackChoiceWithoutPlaylistRow'
@@ -9,7 +10,6 @@ import { PlaybackChoiceWithoutPlaylistRow } from './PlaybackChoiceWithoutPlaylis
 const TITLE = 'Где воспроизвести проповедь?'
 const OFFLINE_OPTION_TEXT = 'Все офлайн-проповеди'
 const MAX_LIST_HEIGHT = 360
-const MODAL_MIN_WIDTH = 300
 
 const isOriginCandidate = (playlistId: string, originPlaylistId: null | string | undefined) =>
   originPlaylistId != null && playlistId === originPlaylistId

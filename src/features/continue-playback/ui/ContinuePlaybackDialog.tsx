@@ -2,13 +2,13 @@ import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { type PlaylistData } from 'entities/playlist'
 import { ModalHeader } from 'shared/ui'
 import { Modal } from 'shared/ui/modal'
+import { MODAL_MIN_WIDTH } from 'shared/ui/modal.styles'
 import { PressableButton } from 'shared/ui/pressable-button'
 import { FONT_SIZES, INDENTS, useTheme } from 'shared/ui/theme'
 
 const TITLE = 'Где продолжить прослушивание?'
 const SKIP_TEXT = 'Закрыть плеер'
 const MAX_LIST_HEIGHT = 360
-const MODAL_MIN_WIDTH = 300
 
 /**
  * Шторка выбора плейлиста для продолжения прослушивания удаляемой проповеди:
