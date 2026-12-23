@@ -14,7 +14,7 @@
 
 `SettingsScreen` (`src/pages/settings/ui/SettingsScreen.tsx`) — вертикальный `ScrollView` из пунктов:
 
-- **Тема оформления** — `ThemeDialog` + `ThemeSelector` (`src/pages/settings/ui/ThemeDialog.tsx`, `ThemeSelector.tsx`, `ThemeSelectorOption.tsx`, `themeOptions.ts`): светлая / тёмная / как в системе.
+- **Тема оформления** — `ThemeDialog` (шапка `ModalHeader` с крестиком «Закрыть», закрывает тем же путём, что фон/`Escape`) + `ThemeSelector` (`src/pages/settings/ui/ThemeDialog.tsx`, `ThemeSelector.tsx`, `ThemeSelectorOption.tsx`, `themeOptions.ts`): светлая / тёмная / как в системе.
 - **Динамические цвета** — `DynamicColorsItem` (`src/pages/settings/ui/DynamicColorsItem.tsx`), Material You; показывается только если `isMaterialYouSupported()` (Android).
 - **Виброотклик** — `HapticsSettingsItem` (`src/pages/settings/ui/HapticsSettingsItem.tsx`): глобальный переключатель вибрации при перемотке и нажатиях. На web строка показывается только при поддержке Vibration API (`isWebVibrationSupported()` из `shared/lib/haptics`); в браузерах без `navigator.vibrate` (большинство десктопов, iOS Safari) она скрыта. Обёртки `shared/lib/haptics` на web используют `navigator.vibrate`, вне поддержки — no-op.
 - **Заставка экрана** — `ScreenSaverSettingsItem` (`src/pages/settings/ui/ScreenSaverSettingsItem.tsx`): только на Android TV (`isTVPlatform()`; на телефоне и web не рендерится). Строка открывает системный экран выбора заставки Android через `Linking.sendIntent('android.settings.DREAM_SETTINGS')`, где пользователь выбирает заставку приложения (`SplashDreamService` из `plugins/withTvDreamService.ts`, см. [../features/tv-navigation.md](../features/tv-navigation.md) → «Заставка экрана (системный screensaver)»). Онбординг-цель — `settings.screensaver`.

@@ -36,7 +36,7 @@
 - **Откуда данные:** `usersControllerFindOne` (`GET /users/{id}`).
 - **Собственный аккаунт:** иконка «Удалить» в шапке рендерится только при `id !== authUser.id` (`authUserAtom` из `entities/auth`) — дублирует серверную защиту self-delete.
 - **Удаление:** `ConfirmDialog` «Удалить пользователя?» → `usersControllerRemove` (`DELETE /users/{id}`) → `router.back()`; ошибка — `reportError`.
-- **Смена пароля:** `PasswordDialog` (`Modal` + `FormField` с `secureTextEntry`) → `usersControllerChangePassword` (`PATCH /users/{id}/password`, тело `{ password }`). Пустой пароль блокируется на клиенте («Введите новый пароль.»); успех — тост «Пароль изменён» и закрытие модалки.
+- **Смена пароля:** `PasswordDialog` (`Modal` + шапка `ModalHeader` с крестиком «Закрыть» + `FormField` с `secureTextEntry`) → `usersControllerChangePassword` (`PATCH /users/{id}/password`, тело `{ password }`). Пустой пароль блокируется на клиенте («Введите новый пароль.»); успех — тост «Пароль изменён» и закрытие модалки.
 - **Навигация:** иконка «Редактировать» в шапке → `/admin/users/[id]/edit`.
 - **Состояния:** загрузка сущности — `AdminContentSkeleton`; не найдено — `EmptyState` «Пользователь не найден».
 
