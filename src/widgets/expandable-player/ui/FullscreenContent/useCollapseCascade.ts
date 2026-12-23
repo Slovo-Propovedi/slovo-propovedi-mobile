@@ -25,11 +25,11 @@ interface UseCollapseCascadeResult {
  * Collapse/Escape cascade for the fullscreen player layers, topmost first —
  * mirrors the hardware-back layer order (details → menu → sound settings →
  * inline list focus on D-pad platforms) with one layer closed per press. The
- * inline queue is NOT an Escape layer: it collapses through its own toggle or
- * when «Подробнее» opens, so with no overlay above Escape closes the player
- * directly. List focus is a D-pad layer; web keeps leaving the queue through
- * its own Tab contract, and a touch phone enters it only from a hardware
- * keyboard.
+ * inline queue is NOT an Escape layer: with no overlay above, Escape closes
+ * the player directly and clears the queue-open flag in the same step, so a
+ * re-expanded player starts from the cover. List focus is a D-pad layer; web
+ * keeps leaving the queue through its own Tab contract, and a touch phone
+ * enters it only from a hardware keyboard.
  */
 export const useCollapseCascade = (): UseCollapseCascadeResult => {
   const [menuView, setMenuView] = useAtom(playerMenuViewAtom)
@@ -57,6 +57,9 @@ export const useCollapseCascade = (): UseCollapseCascadeResult => {
       exitInlineListFocusAction()
       return
     }
+    // Collapsing the player resets the queue: re-expanding must start on the
+    // cover instead of inheriting a queue left open behind the collapse.
+    setShowPlaylist(false)
     onClose()
   }
 

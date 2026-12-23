@@ -149,7 +149,7 @@ describe('usePlayerKeyboardSeek', () => {
     expect(event.preventDefault).not.toHaveBeenCalled()
   })
 
-  test('leaves arrows inside an entered list to the list but toggles play on Space', async () => {
+  test('leaves arrows and Space inside an entered list to the list', async () => {
     isPlayerExpandedAtom(ctx, true)
     await renderKeyboardSeek()
 
@@ -163,10 +163,10 @@ describe('usePlayerKeyboardSeek', () => {
     fakeDom.fireKeyDown(spaceEvent)
 
     expect(mockTapSeek).not.toHaveBeenCalled()
-    expect(mockTogglePlay).toHaveBeenCalledTimes(1)
+    expect(mockTogglePlay).not.toHaveBeenCalled()
     expect(arrowEvent.preventDefault).not.toHaveBeenCalled()
-    expect(spaceEvent.preventDefault).toHaveBeenCalled()
-    expect(spaceEvent.stopPropagation).toHaveBeenCalled()
+    expect(spaceEvent.preventDefault).not.toHaveBeenCalled()
+    expect(spaceEvent.stopPropagation).not.toHaveBeenCalled()
   })
 
   test('stops the seek when the window loses focus mid-hold', async () => {
@@ -214,28 +214,28 @@ describe('usePlayerKeyboardSeek', () => {
     expect(event.preventDefault).toHaveBeenCalled()
   })
 
-  test('Space toggles play on buttons and suppresses their activation and scrolling', async () => {
+  test('leaves Space to a focused button so its press activation works', async () => {
     isPlayerExpandedAtom(ctx, true)
     await renderKeyboardSeek()
 
     const event = createKeyEvent({ key: SPACE_KEY, target: { tagName: 'BUTTON' } })
     fakeDom.fireKeyDown(event)
 
-    expect(mockTogglePlay).toHaveBeenCalledTimes(1)
-    expect(event.preventDefault).toHaveBeenCalled()
-    expect(event.stopPropagation).toHaveBeenCalled()
+    expect(mockTogglePlay).not.toHaveBeenCalled()
+    expect(event.preventDefault).not.toHaveBeenCalled()
+    expect(event.stopPropagation).not.toHaveBeenCalled()
   })
 
-  test('Space toggles play on elements with an interactive role', async () => {
+  test('leaves Space to elements with an interactive role', async () => {
     isPlayerExpandedAtom(ctx, true)
     await renderKeyboardSeek()
 
     const event = createKeyEvent({ key: SPACE_KEY, target: { getAttribute: () => 'button' } })
     fakeDom.fireKeyDown(event)
 
-    expect(mockTogglePlay).toHaveBeenCalledTimes(1)
-    expect(event.preventDefault).toHaveBeenCalled()
-    expect(event.stopPropagation).toHaveBeenCalled()
+    expect(mockTogglePlay).not.toHaveBeenCalled()
+    expect(event.preventDefault).not.toHaveBeenCalled()
+    expect(event.stopPropagation).not.toHaveBeenCalled()
   })
 
   test('does not hijack Space inside editable targets', async () => {

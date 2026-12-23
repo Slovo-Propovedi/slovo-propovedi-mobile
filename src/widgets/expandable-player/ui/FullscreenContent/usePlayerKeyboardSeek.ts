@@ -6,6 +6,7 @@ import { hasModifier, useEscapeKey } from 'shared/lib/escape-key'
 import {
   getSeekDirection,
   isEditableTarget,
+  isInteractiveTarget,
   isListFocusTarget,
   type SeekDirection,
 } from './keyboardTargetGuards'
@@ -80,26 +81,22 @@ export const usePlayerKeyboardSeek = ({
       }, KEY_HOLD_DELAY_MS)
     }
 
-    const handleSpaceKeyDown = (event: KeyboardEvent) => {
-      // Space toggles playback anywhere in the player surface; the capture-phase
-      // stop suppresses list scroll, row activation and a focused button's keyup press.
-      event.preventDefault()
-      event.stopPropagation()
-      if (event.repeat) return
-      void handlersRef.current.togglePlay()
-    }
-
     const handleKeyDown = (event: KeyboardEvent) => {
       if (hasModifier(event)) return
       if (isEditableTarget(event.target)) return
 
+      // A list-focus container owns its keys while entered; guard the window path.
+      if (isListFocusTarget(event.target)) return
+
       if (event.key === SPACE_KEY) {
-        handleSpaceKeyDown(event)
+        // A focused control owns Space: let the browser activate it (a button's
+        // keyup press, e.g. the queue toggle) instead of toggling playback.
+        if (isInteractiveTarget(event.target)) return
+        event.preventDefault()
+        event.stopPropagation()
+        if (!event.repeat) void handlersRef.current.togglePlay()
         return
       }
-
-      // A list-focus container owns its arrows while entered; guard the window path.
-      if (isListFocusTarget(event.target)) return
 
       const direction = getSeekDirection(event.key)
       if (direction) handleSeekKeyDown(event, direction)
@@ -113,8 +110,8 @@ export const usePlayerKeyboardSeek = ({
 
     const handleBlur = () => resetGesture()
 
-    // Capture phase so Space reaches the player before a focused control's own
-    // keydown handler starts a press or the page scrolls.
+    // Capture phase so Space can suppress page scroll before the surface sees
+    // it; focused controls early-return to their own native activation.
     window.addEventListener('keydown', handleKeyDown, true)
     window.addEventListener('keyup', handleKeyUp)
     window.addEventListener('blur', handleBlur)

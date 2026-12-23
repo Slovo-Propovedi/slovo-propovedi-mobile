@@ -64,6 +64,9 @@ const handleHardwareBack = (): boolean => {
 
   if (currentIsPlayerExpanded) {
     void ctx.schedule(() => {
+      // Collapsing the player resets the queue flag so a later expand starts
+      // from the cover instead of reopening a stale queue.
+      showPlaylistAtom(ctx, false)
       requestExpandFocusOnKeyboardClose(ctx)
       void closePlayerSheetAction(ctx)
     })

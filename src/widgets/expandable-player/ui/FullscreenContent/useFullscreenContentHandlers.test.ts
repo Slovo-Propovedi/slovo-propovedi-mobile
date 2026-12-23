@@ -208,7 +208,7 @@ describe('fullscreen Escape cascade', () => {
     expect(ctx.get(playerFocusRequestAtom)).toBe('expand')
   })
 
-  test('closes the player with the queue open because the queue is not an Escape layer', async () => {
+  test('closes the player and resets the open queue because the queue is not an Escape layer', async () => {
     const { ctx, onClose } = await renderEscape()
     await act(async () => {
       showPlaylistAtom(ctx, true)
@@ -217,6 +217,6 @@ describe('fullscreen Escape cascade', () => {
     await pressEscape()
 
     expect(onClose).toHaveBeenCalledTimes(1)
-    expect(ctx.get(showPlaylistAtom)).toBe(true)
+    expect(ctx.get(showPlaylistAtom)).toBe(false)
   })
 })
