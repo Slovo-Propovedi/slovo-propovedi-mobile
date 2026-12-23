@@ -99,6 +99,23 @@ describe('<ReplacePlaybackDialog>', () => {
 
     expect(onCancel).toHaveBeenCalledTimes(1)
   })
+
+  test('renders a close X that cancels', async () => {
+    const onCancel = jest.fn()
+    await renderWithProviders(
+      <ReplacePlaybackDialog
+        visible
+        newSermon={NEXT}
+        onCancel={onCancel}
+        onConfirm={jest.fn()}
+        currentSermon={CURRENT}
+      />,
+    )
+
+    fireEvent.press(screen.getByLabelText('Закрыть'))
+
+    expect(onCancel).toHaveBeenCalledTimes(1)
+  })
 })
 
 describe('<ReplacePlaybackDialog> TV focus scope', () => {

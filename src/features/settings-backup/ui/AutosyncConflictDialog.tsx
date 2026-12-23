@@ -1,4 +1,5 @@
 import { Text, View } from 'react-native'
+import { ModalHeader } from 'shared/ui'
 import { Modal } from 'shared/ui/modal'
 import { useTheme } from 'shared/ui/theme'
 import { TouchableItem } from 'shared/ui/touchable-item'
@@ -28,7 +29,7 @@ export const AutosyncConflictDialog = ({
   return (
     <Modal visible={visible} onBackdropPress={onDismiss}>
       <View style={styles.container}>
-        <Text style={[styles.title, { color: currentTheme.text }]}>{TITLE}</Text>
+        <ModalHeader isFlush title={TITLE} onClose={onDismiss} style={styles.header} />
         <Text style={[styles.message, { color: currentTheme.textMuted }]}>
           {canImport ? IMPORT_MESSAGE : UNUSABLE_MESSAGE}
         </Text>

@@ -1,5 +1,5 @@
 import { Platform, Text, View } from 'react-native'
-import { useTvModalFocusRole, useTvModalFocusTag } from 'shared/ui'
+import { ModalHeader, useTvModalFocusRole, useTvModalFocusTag } from 'shared/ui'
 import { FormField, FormSubmitContext } from 'shared/ui/form'
 import { PressableButton } from 'shared/ui/pressable-button'
 import { useTheme } from 'shared/ui/theme'
@@ -27,7 +27,7 @@ export const CreateLocalPlaylistForm = ({ onClose }: { onClose: () => void }) =>
   return (
     <FormSubmitContext.Provider value={() => void submit()}>
       <View style={styles.container}>
-        <Text style={[styles.title, { color: currentTheme.text }]}>{TITLE}</Text>
+        <ModalHeader title={TITLE} onClose={onClose} />
         <View style={styles.field}>
           <FormField
             value={title}

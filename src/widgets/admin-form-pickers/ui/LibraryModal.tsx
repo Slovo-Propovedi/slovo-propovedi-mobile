@@ -1,13 +1,11 @@
-import Ionicons from '@expo/vector-icons/Ionicons'
 import { type ComponentType, type ReactElement, type ReactNode, useEffect } from 'react'
 import { ActivityIndicator, BackHandler, FlatList, Text, View } from 'react-native'
-import { IconButton } from 'shared/ui/icon-button'
 import { Modal } from 'shared/ui/modal'
+import { ModalCloseButton } from 'shared/ui/modal-header/ModalCloseButton'
 import { COLORS, useTheme } from 'shared/ui/theme'
 import { styles } from './styles'
 
 const LOAD_ERROR = 'Не удалось загрузить элементы'
-const CLOSE_LABEL = 'Закрыть'
 
 // Общая модалка выбора из библиотеки: заголовок с кнопкой закрытия, опциональная
 // шапка (поиск), состояния загрузки/ошибки/пустоты и сетка элементов. По
@@ -66,11 +64,7 @@ export const LibraryModal = <T,>({
         <Text numberOfLines={1} style={[styles.modalTitle, { color: currentTheme.text }]}>
           {title}
         </Text>
-        <IconButton
-          onPress={onClose}
-          accessibilityLabel={CLOSE_LABEL}
-          Icon={<Ionicons size={24} name='close' color={currentTheme.text} />}
-        />
+        <ModalCloseButton onPress={onClose} />
       </View>
       {header}
       {isLoading ? (

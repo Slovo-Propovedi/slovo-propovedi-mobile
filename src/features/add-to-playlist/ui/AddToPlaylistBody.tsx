@@ -1,9 +1,9 @@
 import { Ionicons } from '@expo/vector-icons'
 import { type ReactElement, type ReactNode, useState } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
-import { useTvModalFocusRole, useTvModalFocusTag } from 'shared/ui'
+import { View } from 'react-native'
+import { ModalHeader, useTvModalFocusRole, useTvModalFocusTag } from 'shared/ui'
 import { IconButton } from 'shared/ui/icon-button'
-import { FONT_SIZES, INDENTS, useTheme } from 'shared/ui/theme'
+import { useTheme } from 'shared/ui/theme'
 import { CreatePlaylistInlineForm } from './CreatePlaylistInlineForm'
 
 const MODAL_TITLE = 'Добавить в плейлист'
@@ -12,22 +12,25 @@ const RETURN_LABEL = 'Вернуться к списку плейлистов'
 const ICON_SIZE = 22
 
 /**
- * Тело модалки «Добавить в плейлист»: владеет шапкой (заголовок и иконка-действие
- * в углу) и переключает содержимое между списком плейлистов с футером и
- * встроенной формой создания. В списке в углу — плюс «Создать плейлист», в форме
- * — крестик «Вернуться к списку плейлистов». Форма монтируется вместо списка, но
- * черновик выбора живёт выше (в контентных компонентах), поэтому галочки
- * переживают переход туда и обратно: подмена происходит ниже шапки, внутри этого
- * компонента.
+ * Тело модалки «Добавить в плейлист»: владеет шапкой (заголовок, иконка-действие
+ * в углу и общий крестик закрытия) и переключает содержимое между списком
+ * плейлистов с футером и встроенной формой создания. В списке в углу — плюс
+ * «Создать плейлист», в форме — крестик «Вернуться к списку плейлистов». Форма
+ * монтируется вместо списка, но черновик выбора живёт выше (в контентных
+ * компонентах), поэтому галочки переживают переход туда и обратно: подмена
+ * происходит ниже шапки, внутри этого компонента.
  * @param root0 - Пропсы тела.
  * @param root0.children - Список плейлистов и футер модалки.
+ * @param root0.onClose - Закрыть модалку (крестик шапки).
  * @param root0.renderCreateWrapper - Оборачивает кнопку «Создать плейлист».
  */
 export const AddToPlaylistBody = ({
   children,
+  onClose,
   renderCreateWrapper,
 }: {
   children: ReactNode
+  onClose: () => void
   renderCreateWrapper?: (button: ReactElement) => ReactElement
 }) => {
   const { currentTheme } = useTheme()
@@ -59,27 +62,8 @@ export const AddToPlaylistBody = ({
 
   return (
     <View>
-      <View style={styles.header}>
-        <Text style={[styles.title, { color: currentTheme.text }]}>{MODAL_TITLE}</Text>
-        {headerAction}
-      </View>
+      <ModalHeader onClose={onClose} title={MODAL_TITLE} action={headerAction} />
       {isCreating ? <CreatePlaylistInlineForm onFinished={() => setIsCreating(false)} /> : children}
     </View>
   )
 }
-
-const styles = StyleSheet.create({
-  header: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingBottom: INDENTS.medium,
-    paddingHorizontal: INDENTS.high,
-    paddingTop: INDENTS.low,
-  },
-  title: {
-    flex: 1,
-    fontSize: FONT_SIZES.lg,
-    fontWeight: '600',
-  },
-})

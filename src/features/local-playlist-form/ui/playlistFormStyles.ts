@@ -47,11 +47,4 @@ export const playlistFormStyles = StyleSheet.create({
     fontSize: FONT_SIZES.md,
     fontWeight: '600',
   },
-  title: {
-    fontSize: FONT_SIZES.lg,
-    fontWeight: '600',
-    paddingBottom: INDENTS.medium,
-    paddingHorizontal: INDENTS.high,
-    paddingTop: INDENTS.low,
-  },
 })

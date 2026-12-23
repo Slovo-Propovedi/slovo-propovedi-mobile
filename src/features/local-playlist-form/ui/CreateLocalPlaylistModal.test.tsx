@@ -175,6 +175,16 @@ describe('<CreateLocalPlaylistModal>', () => {
     expect(mockPush).not.toHaveBeenCalled()
   })
 
+  test('renders a close X that closes the modal', async () => {
+    const onClose = jest.fn()
+    await renderWithProviders(<CreateLocalPlaylistModal visible onClose={onClose} />)
+
+    await fireEvent.press(screen.getByLabelText('Закрыть'))
+
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(mockCreateLocalPlaylist).not.toHaveBeenCalled()
+  })
+
   test('autofocuses the name input on web when the modal opens', async () => {
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
     try {

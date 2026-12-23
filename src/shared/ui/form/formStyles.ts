@@ -41,6 +41,9 @@ export const formStyles = StyleSheet.create({
     minHeight: 88,
     textAlignVertical: 'top',
   },
+  selectCloseRow: {
+    alignItems: 'flex-end',
+  },
   selectModal: {
     padding: INDENTS.medium,
   },

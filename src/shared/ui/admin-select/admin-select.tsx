@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { useState } from 'react'
 import { Text, View } from 'react-native'
 import { Modal } from '../modal'
+import { ModalCloseButton } from '../modal-header/ModalCloseButton'
 import { useTheme } from '../theme/ThemeContext/useTheme'
 import { TouchableItem } from '../touchable-item'
 import { styles } from './styles'
@@ -55,6 +56,9 @@ export const AdminSelect = <T extends string>({
       </TouchableItem>
       <Modal visible={isOpen} onBackdropPress={() => setIsOpen(false)}>
         <View style={styles.modal}>
+          <View style={styles.closeRow}>
+            <ModalCloseButton onPress={() => setIsOpen(false)} />
+          </View>
           {options.map(option => {
             const isSelected = option.value === value
             const isDisabled = option.disabled ?? false

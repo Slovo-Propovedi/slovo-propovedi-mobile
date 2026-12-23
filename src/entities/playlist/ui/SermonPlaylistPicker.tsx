@@ -2,7 +2,7 @@ import { type ReactElement, type ReactNode, useRef } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { TRACK_LIST_ITEM_SIZES } from 'entities/track-list/@x/playlist'
 import { type ListFocusScrollHandle, useListFocusRows } from 'shared/lib/list-focus-rows'
-import { PlaylistOffAvatar } from 'shared/ui'
+import { ModalHeader, PlaylistOffAvatar } from 'shared/ui'
 import { Modal } from 'shared/ui/modal'
 import { PressableButton } from 'shared/ui/pressable-button'
 import { FONT_SIZES, INDENTS, useTheme, withAlpha } from 'shared/ui/theme'
@@ -58,7 +58,7 @@ export const SermonPlaylistPicker = ({
     highlighted === true && { backgroundColor: withAlpha(currentTheme.primary, FOCUSED_ROW_ALPHA) }
   const dialog = (
     <View {...containerProps} style={styles.container}>
-      <Text style={[styles.title, { color: currentTheme.text }]}>{TITLE}</Text>
+      <ModalHeader isFlush title={TITLE} onClose={onClose} style={styles.header} />
       <PressableButton
         onPress={onSelectWithoutPlaylist}
         ref={withoutPlaylistFocus?.rowRef}
@@ -108,6 +108,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: INDENTS.high,
     paddingVertical: INDENTS.medium,
   },
+  header: { paddingTop: 0 },
   row: {
     alignItems: 'center',
     flexDirection: 'row',
@@ -118,10 +119,5 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: FONT_SIZES.md,
     fontWeight: '600',
-  },
-  title: {
-    fontSize: FONT_SIZES.lg,
-    fontWeight: '600',
-    paddingBottom: INDENTS.medium,
   },
 })

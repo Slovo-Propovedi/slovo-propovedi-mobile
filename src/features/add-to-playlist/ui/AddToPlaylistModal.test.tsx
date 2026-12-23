@@ -326,6 +326,17 @@ describe('<AddToPlaylistModal>', () => {
     expect(mockOnClose).toHaveBeenCalledTimes(1)
   })
 
+  test('renders a close X that closes the modal', async () => {
+    const ctx = createCtx()
+    seedFavoritesOnly(ctx)
+    await renderModal(ctx)
+
+    await fireEvent.press(screen.getByLabelText('Закрыть'))
+
+    expect(mockOnClose).toHaveBeenCalledTimes(1)
+    expect(mockTogglePlaylistSermon).not.toHaveBeenCalled()
+  })
+
   test('backdrop press discards the draft without entity calls', async () => {
     const ctx = createCtx()
     seedPlaylists(ctx, [SERMON])

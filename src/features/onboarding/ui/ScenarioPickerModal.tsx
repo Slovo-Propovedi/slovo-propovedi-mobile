@@ -1,10 +1,11 @@
 import { useAction } from '@reatom/npm-react'
 import { usePathname } from 'expo-router'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useMenuArrowFocus } from 'shared/lib/arrow-group'
+import { ModalHeader } from 'shared/ui'
 import { Modal } from 'shared/ui/modal'
-import { FONT_SIZES, INDENTS, useTheme } from 'shared/ui/theme'
+import { INDENTS } from 'shared/ui/theme'
 import { isGlobalScenario, isScenarioOnScreen } from '../lib/scenarioGrouping'
 import { type OnboardingScenario, type ScenarioScope } from '../lib/scenarios'
 import { useOnboardingScenarios } from '../lib/useOnboardingScenarios'
@@ -32,7 +33,6 @@ export const ScenarioPickerModal = ({
   scope?: ScenarioScope
   visible: boolean
 }) => {
-  const { currentTheme } = useTheme()
   const insets = useSafeAreaInsets()
   const pathname = usePathname()
   const scenarios = useOnboardingScenarios(scope)
@@ -55,40 +55,42 @@ export const ScenarioPickerModal = ({
 
   return (
     <Modal visible={visible} onBackdropPress={onClose}>
-      <View {...menuProps} style={styles.container}>
-        <Text style={[styles.title, { color: currentTheme.text }]}>{TITLE}</Text>
-        <ScrollView
-          testID={SCROLL_TEST_ID}
-          contentContainerStyle={{ paddingBottom: insets.bottom + INDENTS.low }}
-        >
-          {scope === 'player' ? (
-            <>
-              <ScenarioPickerGroup
-                onPick={handlePick}
-                scenarios={scenarios}
-                title={PLAYER_GROUP_TITLE}
-              />
-              <ScenarioPickerGroup
-                onPick={handlePick}
-                title={GLOBAL_GROUP_TITLE}
-                scenarios={playerGlobalScenarios}
-              />
-            </>
-          ) : (
-            <>
-              <ScenarioPickerGroup
-                onPick={handlePick}
-                title={SCREEN_GROUP_TITLE}
-                scenarios={screenScenarios}
-              />
-              <ScenarioPickerGroup
-                onPick={handlePick}
-                title={GLOBAL_GROUP_TITLE}
-                scenarios={globalScenarios}
-              />
-            </>
-          )}
-        </ScrollView>
+      <View style={styles.container}>
+        <ModalHeader title={TITLE} onClose={onClose} />
+        <View {...menuProps} style={styles.list}>
+          <ScrollView
+            testID={SCROLL_TEST_ID}
+            contentContainerStyle={{ paddingBottom: insets.bottom + INDENTS.low }}
+          >
+            {scope === 'player' ? (
+              <>
+                <ScenarioPickerGroup
+                  onPick={handlePick}
+                  scenarios={scenarios}
+                  title={PLAYER_GROUP_TITLE}
+                />
+                <ScenarioPickerGroup
+                  onPick={handlePick}
+                  title={GLOBAL_GROUP_TITLE}
+                  scenarios={playerGlobalScenarios}
+                />
+              </>
+            ) : (
+              <>
+                <ScenarioPickerGroup
+                  onPick={handlePick}
+                  title={SCREEN_GROUP_TITLE}
+                  scenarios={screenScenarios}
+                />
+                <ScenarioPickerGroup
+                  onPick={handlePick}
+                  title={GLOBAL_GROUP_TITLE}
+                  scenarios={globalScenarios}
+                />
+              </>
+            )}
+          </ScrollView>
+        </View>
       </View>
     </Modal>
   )
@@ -104,11 +106,5 @@ const styles = StyleSheet.create({
     minWidth: '100%',
     paddingTop: INDENTS.medium,
   },
-  title: {
-    fontSize: FONT_SIZES.lg,
-    fontWeight: '600',
-    paddingBottom: INDENTS.medium,
-    paddingHorizontal: INDENTS.high,
-    paddingTop: INDENTS.low,
-  },
+  list: { flexShrink: 1 },
 })

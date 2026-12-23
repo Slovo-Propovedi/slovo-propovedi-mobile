@@ -28,6 +28,22 @@ describe('<PalettePickerModal>', () => {
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
+  test('renders a close X that closes the modal', async () => {
+    const onClose = jest.fn()
+    await renderWithProviders(
+      <PalettePickerModal
+        visible
+        onClose={onClose}
+        onSelect={jest.fn()}
+        selectedColor={BRAND_COLOR}
+      />,
+    )
+
+    await fireEvent.press(screen.getByLabelText('Закрыть'))
+
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
   test('wraps the hue and brightness gestures in a gesture-handler root', async () => {
     // Same modal-root requirement as the sampling overlay: without a gesture
     // root inside the native Modal the wheel and slider never receive a pan.

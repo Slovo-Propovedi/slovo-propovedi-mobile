@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native'
 import { type AudioPlayerData, type SermonData } from 'entities/sermon'
+import { ModalHeader } from 'shared/ui'
 import { Modal } from 'shared/ui/modal'
 import { FONT_SIZES, INDENTS, useTheme } from 'shared/ui/theme'
 import { ReplacePlaybackActions } from './ReplacePlaybackActions'
@@ -38,7 +39,7 @@ export const ReplacePlaybackDialog = ({
   return (
     <Modal visible={visible} onBackdropPress={onCancel}>
       <View style={styles.container}>
-        <Text style={[styles.title, { color: currentTheme.text }]}>{TITLE}</Text>
+        <ModalHeader title={TITLE} onClose={onCancel} style={styles.header} />
         <Text style={[styles.label, { color: currentTheme.textMuted }]}>{CURRENT_LABEL}</Text>
         <ReplaceSermonRow
           title={currentSermon.title}
@@ -63,15 +64,9 @@ const styles = StyleSheet.create({
     paddingBottom: INDENTS.high,
     paddingTop: INDENTS.medium,
   },
+  header: { paddingBottom: INDENTS.low, paddingTop: 0 },
   label: {
     fontSize: FONT_SIZES.sm,
-    paddingHorizontal: INDENTS.high,
-    paddingTop: INDENTS.low,
-  },
-  title: {
-    fontSize: FONT_SIZES.lg,
-    fontWeight: '600',
-    paddingBottom: INDENTS.low,
     paddingHorizontal: INDENTS.high,
     paddingTop: INDENTS.low,
   },

@@ -18,22 +18,25 @@ jest.mock('expo-router', () => ({ useIsFocused: () => true }))
 
 const TITLE = 'Выберите плейлист'
 const WITHOUT_PLAYLIST_TEXT = 'Слушать без плейлиста'
+const CLOSE_LABEL = 'Закрыть'
 const WRAPPER_MARKER = 'wrapped-dialog'
 const PLAYLIST: PlaylistData = { artwork: null, id: 'playlist-1', sermons: [], title: 'Плейлист' }
 
 const renderPicker = async ({
   containerWrapper,
+  onClose = jest.fn(),
   onSelectWithoutPlaylist = jest.fn(),
   playlists = [PLAYLIST],
 }: {
   containerWrapper?: (dialog: ReactElement) => ReactElement
+  onClose?: () => void
   onSelectWithoutPlaylist?: () => void
   playlists?: PlaylistData[]
 } = {}) =>
   renderWithProviders(
     <SermonPlaylistPicker
       visible
-      onClose={jest.fn()}
+      onClose={onClose}
       onSelect={jest.fn()}
       playlists={playlists}
       containerWrapper={containerWrapper}
@@ -52,7 +55,9 @@ describe('<SermonPlaylistPicker>', () => {
   test('renders the without-playlist row above the playlists', async () => {
     const { getAllByRole } = await renderPicker()
 
-    const buttons = getAllByRole('button')
+    const buttons = getAllByRole('button').filter(
+      button => button.props.accessibilityLabel !== CLOSE_LABEL,
+    )
     expect(buttons[0]).toHaveTextContent(WITHOUT_PLAYLIST_TEXT, { exact: false })
     expect(buttons[1]).toHaveTextContent(PLAYLIST.title, { exact: false })
   })
@@ -61,9 +66,20 @@ describe('<SermonPlaylistPicker>', () => {
     const onSelectWithoutPlaylist = jest.fn()
     const { getAllByRole } = await renderPicker({ onSelectWithoutPlaylist })
 
-    fireEvent.press(getAllByRole('button')[0])
+    fireEvent.press(
+      getAllByRole('button').filter(button => button.props.accessibilityLabel !== CLOSE_LABEL)[0],
+    )
 
     expect(onSelectWithoutPlaylist).toHaveBeenCalledTimes(1)
+  })
+
+  test('renders a close X that closes the picker', async () => {
+    const onClose = jest.fn()
+    await renderPicker({ onClose })
+
+    await fireEvent.press(screen.getByLabelText(CLOSE_LABEL))
+
+    expect(onClose).toHaveBeenCalledTimes(1)
   })
 
   test('wraps the dialog with the page-owned container wrapper', async () => {

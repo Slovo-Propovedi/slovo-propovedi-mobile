@@ -45,7 +45,7 @@ export const AddAllToPlaylistContent = ({
   }
 
   return (
-    <AddToPlaylistBody renderCreateWrapper={renderCreateWrapper}>
+    <AddToPlaylistBody onClose={onClose} renderCreateWrapper={renderCreateWrapper}>
       <PlaylistMembershipList
         items={items}
         values={values}

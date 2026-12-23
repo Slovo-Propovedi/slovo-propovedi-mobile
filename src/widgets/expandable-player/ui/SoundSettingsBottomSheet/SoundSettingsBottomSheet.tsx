@@ -1,8 +1,8 @@
 import BottomSheet, { BottomSheetScrollView } from '@gorhom/bottom-sheet'
 import { memo, useCallback, useRef } from 'react'
-import { StyleSheet, Text } from 'react-native'
+import { StyleSheet } from 'react-native'
 import { OnboardingTarget } from 'features/onboarding'
-import { TvModalFocusScope } from 'shared/ui'
+import { ModalHeader, TvModalFocusScope } from 'shared/ui'
 import { FONT_SIZES, INDENTS, useTheme } from 'shared/ui/theme'
 import { FINAL_SNAP_INDEX, useSheetSnapMetrics } from '../../lib/useSheetSnapMetrics'
 import { SoundSettingsContent } from './SoundSettingsContent'
@@ -40,7 +40,12 @@ const SoundSettingsBottomSheetComponent = ({ onClose }: { onClose: () => void })
     >
       <TvModalFocusScope style={styles.container}>
         <OnboardingTarget style={styles.container} id='player-fullscreen.sound-sheet'>
-          <Text style={[styles.title, { color: currentTheme.text }]}>{TITLE}</Text>
+          <ModalHeader
+            title={TITLE}
+            onClose={onClose}
+            style={styles.header}
+            titleStyle={styles.title}
+          />
           <BottomSheetScrollView
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.scrollContent}
@@ -55,13 +60,9 @@ const SoundSettingsBottomSheetComponent = ({ onClose }: { onClose: () => void })
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
+  header: { paddingHorizontal: INDENTS.medium, paddingTop: 0 },
   scrollContent: { paddingHorizontal: INDENTS.medium },
-  title: {
-    fontSize: FONT_SIZES.md,
-    fontWeight: '600',
-    marginBottom: INDENTS.medium,
-    paddingHorizontal: INDENTS.medium,
-  },
+  title: { fontSize: FONT_SIZES.md },
 })
 
 export const SoundSettingsBottomSheet = memo(SoundSettingsBottomSheetComponent)

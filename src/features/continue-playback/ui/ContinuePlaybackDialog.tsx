@@ -1,5 +1,6 @@
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { type PlaylistData } from 'entities/playlist'
+import { ModalHeader } from 'shared/ui'
 import { Modal } from 'shared/ui/modal'
 import { PressableButton } from 'shared/ui/pressable-button'
 import { FONT_SIZES, INDENTS, useTheme } from 'shared/ui/theme'
@@ -34,7 +35,7 @@ export const ContinuePlaybackDialog = ({
   return (
     <Modal visible={visible} onBackdropPress={onSkip}>
       <View style={styles.container}>
-        <Text style={[styles.title, { color: currentTheme.text }]}>{TITLE}</Text>
+        <ModalHeader title={TITLE} onClose={onSkip} style={styles.header} />
         <FlatList
           data={candidates}
           style={styles.list}
@@ -64,6 +65,7 @@ const styles = StyleSheet.create({
     minWidth: '100%',
     paddingTop: INDENTS.medium,
   },
+  header: { paddingTop: 0 },
   list: {
     maxHeight: MAX_LIST_HEIGHT,
   },
@@ -83,12 +85,5 @@ const styles = StyleSheet.create({
   skipText: {
     fontSize: FONT_SIZES.md,
     fontWeight: '600',
-  },
-  title: {
-    fontSize: FONT_SIZES.lg,
-    fontWeight: '600',
-    paddingBottom: INDENTS.medium,
-    paddingHorizontal: INDENTS.high,
-    paddingTop: INDENTS.low,
   },
 })

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
+import { ModalHeader } from 'shared/ui'
 import { Modal } from 'shared/ui/modal'
 import { FONT_SIZES, INDENTS, useTheme } from 'shared/ui/theme'
 import { TouchableItem } from 'shared/ui/touchable-item'
@@ -30,7 +31,7 @@ export const ServerUrlChangeDialog = ({
   return (
     <Modal visible={visible} onBackdropPress={onCancel}>
       <View style={styles.container}>
-        <Text style={[styles.title, { color: currentTheme.text }]}>Смена URL сервера</Text>
+        <ModalHeader isFlush onClose={onCancel} style={styles.header} title='Смена URL сервера' />
         <Text style={[styles.message, { color: currentTheme.textMuted }]}>
           Импорт изменит адрес сервера API на:
         </Text>
@@ -68,6 +69,7 @@ const styles = StyleSheet.create({
   container: {
     padding: INDENTS.high,
   },
+  header: { paddingBottom: INDENTS.low, paddingTop: 0 },
   message: {
     fontSize: FONT_SIZES.sm,
     marginBottom: INDENTS.low,
@@ -75,11 +77,6 @@ const styles = StyleSheet.create({
   primaryText: {
     fontSize: FONT_SIZES.base,
     fontWeight: 'bold',
-  },
-  title: {
-    fontSize: FONT_SIZES.lg,
-    fontWeight: 'bold',
-    marginBottom: INDENTS.low,
   },
   url: {
     fontSize: FONT_SIZES.base,

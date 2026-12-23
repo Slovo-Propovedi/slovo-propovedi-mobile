@@ -2,6 +2,9 @@ import { StyleSheet } from 'react-native'
 import { FONT_SIZES, INDENTS, MIN_TOUCH_TARGET, RADIUSES } from '../theme/themed'
 
 export const styles = StyleSheet.create({
+  closeRow: {
+    alignItems: 'flex-end',
+  },
   modal: {
     padding: INDENTS.medium,
   },

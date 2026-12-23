@@ -78,11 +78,7 @@ export const styles = StyleSheet.create({
     fontSize: FONT_SIZES.base,
     fontWeight: '600',
   },
-  modalTitle: {
-    fontSize: FONT_SIZES.lg,
-    fontWeight: '700',
-    marginBottom: INDENTS.medium,
-  },
+  modalHeader: { paddingTop: 0 },
   stat: {
     borderRadius: RADIUSES.low,
     minWidth: 150,

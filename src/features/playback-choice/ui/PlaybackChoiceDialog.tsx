@@ -1,7 +1,8 @@
-import { FlatList, StyleSheet, Text, View } from 'react-native'
+import { FlatList, StyleSheet, View } from 'react-native'
 import { type PlaylistData } from 'entities/playlist'
+import { ModalHeader } from 'shared/ui'
 import { Modal } from 'shared/ui/modal'
-import { FONT_SIZES, INDENTS, useTheme } from 'shared/ui/theme'
+import { INDENTS } from 'shared/ui/theme'
 import { PlaybackChoiceRow } from './PlaybackChoiceRow'
 import { PlaybackChoiceWithoutPlaylistRow } from './PlaybackChoiceWithoutPlaylistRow'
 
@@ -53,47 +54,43 @@ export const PlaybackChoiceDialog = ({
   originLabel?: string
   originPlaylistId?: null | string
   visible: boolean
-}) => {
-  const { currentTheme } = useTheme()
+}) => (
+  <Modal visible={visible} onBackdropPress={onClose}>
+    <View style={styles.container}>
+      <ModalHeader isFlush title={TITLE} onClose={onClose} style={styles.header} />
+      <FlatList
+        data={candidates}
+        style={styles.list}
+        keyExtractor={item => item.id}
+        renderItem={({ item }) => {
+          const isOrigin = isOriginCandidate(item.id, originPlaylistId)
 
-  return (
-    <Modal visible={visible} onBackdropPress={onClose}>
-      <View style={styles.container}>
-        <Text style={[styles.title, { color: currentTheme.text }]}>{TITLE}</Text>
-        <FlatList
-          data={candidates}
-          style={styles.list}
-          keyExtractor={item => item.id}
-          renderItem={({ item }) => {
-            const isOrigin = isOriginCandidate(item.id, originPlaylistId)
-
-            return (
+          return (
+            <PlaybackChoiceRow
+              playlist={item}
+              highlighted={isOrigin}
+              onSelect={() => onSelect(item)}
+              caption={isOrigin ? originLabel : undefined}
+            />
+          )
+        }}
+        ListHeaderComponent={
+          <>
+            <PlaybackChoiceWithoutPlaylistRow onPress={onPlayWithoutPlaylist} />
+            {offlinePlaylist ? (
               <PlaybackChoiceRow
-                playlist={item}
-                highlighted={isOrigin}
-                onSelect={() => onSelect(item)}
-                caption={isOrigin ? originLabel : undefined}
+                caption={offlineLabel}
+                highlighted={offlineLabel !== undefined}
+                onSelect={() => onSelect(offlinePlaylist)}
+                playlist={{ ...offlinePlaylist, title: OFFLINE_OPTION_TEXT }}
               />
-            )
-          }}
-          ListHeaderComponent={
-            <>
-              <PlaybackChoiceWithoutPlaylistRow onPress={onPlayWithoutPlaylist} />
-              {offlinePlaylist ? (
-                <PlaybackChoiceRow
-                  caption={offlineLabel}
-                  highlighted={offlineLabel !== undefined}
-                  onSelect={() => onSelect(offlinePlaylist)}
-                  playlist={{ ...offlinePlaylist, title: OFFLINE_OPTION_TEXT }}
-                />
-              ) : null}
-            </>
-          }
-        />
-      </View>
-    </Modal>
-  )
-}
+            ) : null}
+          </>
+        }
+      />
+    </View>
+  </Modal>
+)
 
 const styles = StyleSheet.create({
   container: {
@@ -101,12 +98,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: INDENTS.high,
     paddingVertical: INDENTS.medium,
   },
+  header: { paddingTop: 0 },
   list: {
     maxHeight: MAX_LIST_HEIGHT,
-  },
-  title: {
-    fontSize: FONT_SIZES.lg,
-    fontWeight: '600',
-    paddingBottom: INDENTS.medium,
   },
 })

@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { useState } from 'react'
 import { Text, View } from 'react-native'
 import { Modal } from '../modal'
+import { ModalCloseButton } from '../modal-header/ModalCloseButton'
 import { useTheme } from '../theme/ThemeContext/useTheme'
 import { TouchableItem } from '../touchable-item'
 import { formStyles } from './formStyles'
@@ -53,6 +54,9 @@ export const SelectField = <T extends string>({
       </TouchableItem>
       <Modal visible={isOpen} onBackdropPress={() => setIsOpen(false)}>
         <View style={formStyles.selectModal}>
+          <View style={formStyles.selectCloseRow}>
+            <ModalCloseButton onPress={() => setIsOpen(false)} />
+          </View>
           {options.map(option => (
             <SelectOptionRow
               key={option.value}

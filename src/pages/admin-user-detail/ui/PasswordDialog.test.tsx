@@ -86,6 +86,22 @@ describe('<PasswordDialog>', () => {
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(padded))
   })
+
+  test('renders a close X that closes the dialog', async () => {
+    const onClose = jest.fn()
+    await renderWithProviders(
+      <PasswordDialog
+        visible
+        onClose={onClose}
+        isSubmitting={false}
+        onSubmit={jest.fn(async () => true)}
+      />,
+    )
+
+    await fireEvent.press(screen.getByLabelText('Закрыть'))
+
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
 })
 
 const findFocusGuide = () =>
@@ -112,6 +128,7 @@ describe('<PasswordDialog> TV focus scope', () => {
 
   beforeEach(() => {
     mockedRequestNativeFocus.mockClear()
+    mockUseTVEventHandler.mockClear()
     restoreIsTV = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(true)
     restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
   })

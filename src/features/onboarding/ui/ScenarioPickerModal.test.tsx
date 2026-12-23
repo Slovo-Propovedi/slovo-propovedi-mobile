@@ -8,6 +8,7 @@ import { onboardingTourAtom } from '../model/tour'
 import { ScenarioPickerModal } from './ScenarioPickerModal'
 
 const SCENARIO_ITEM_SELECTOR = '[role="button"]'
+const CLOSE_LABEL = 'Закрыть'
 const mockMenuRef = jest.fn()
 const mockMenuKeyDown = jest.fn()
 const mockUseMenuArrowFocus = jest.fn((_options: unknown) => ({
@@ -53,12 +54,15 @@ jest.mock('entities/feature-flags', () => ({
   useFeatureFlag: () => true,
 }))
 
-const renderPicker = (scope?: ScenarioScope) =>
-  renderWithProviders(<ScenarioPickerModal visible scope={scope} onClose={jest.fn()} />)
+const renderPicker = (scope?: ScenarioScope, onClose: () => void = jest.fn()) =>
+  renderWithProviders(<ScenarioPickerModal visible scope={scope} onClose={onClose} />)
+
+const getChoiceRows = () =>
+  screen.getAllByRole('button').filter(row => row.props.accessibilityLabel !== CLOSE_LABEL)
 
 // Rows render in document order: the screen group first, then the global one.
 const expectRowTitles = (titles: string[]) => {
-  const rows = screen.getAllByRole('button')
+  const rows = getChoiceRows()
 
   expect(rows).toHaveLength(titles.length)
   titles.forEach((title, index) => {
@@ -214,6 +218,16 @@ describe('<ScenarioPickerModal>', () => {
     })
   })
 
+  test('renders a close button that calls onClose', async () => {
+    const onClose = jest.fn()
+
+    await renderPicker(undefined, onClose)
+
+    await fireEvent.press(screen.getByRole('button', { name: CLOSE_LABEL }))
+
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
   test('player scope shows the player tours plus the global scenarios', async () => {
     await renderPicker('player')
 
@@ -291,7 +305,7 @@ describe('<ScenarioPickerModal> TV focus', () => {
   test('draws a focus ring on the focused choice row', async () => {
     await renderPicker()
 
-    const row = screen.getAllByRole('button')[0]
+    const row = getChoiceRows()[0]
     expect(row).toHaveProp('focusable', true)
 
     await act(async () => {

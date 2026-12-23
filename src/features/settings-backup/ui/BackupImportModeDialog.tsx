@@ -1,4 +1,5 @@
 import { Text, View } from 'react-native'
+import { ModalHeader } from 'shared/ui'
 import { Modal } from 'shared/ui/modal'
 import { useTheme } from 'shared/ui/theme'
 import { TouchableItem } from 'shared/ui/touchable-item'
@@ -23,7 +24,7 @@ export const BackupImportModeDialog = ({
   return (
     <Modal visible={visible} onBackdropPress={onDismiss}>
       <View style={styles.container}>
-        <Text style={[styles.title, { color: currentTheme.text }]}>{CHOICE_TITLE}</Text>
+        <ModalHeader isFlush onClose={onDismiss} title={CHOICE_TITLE} style={styles.header} />
         <Text style={[styles.message, { color: currentTheme.textMuted }]}>{CHOICE_MESSAGE}</Text>
         <TouchableItem
           onPress={onMerge}

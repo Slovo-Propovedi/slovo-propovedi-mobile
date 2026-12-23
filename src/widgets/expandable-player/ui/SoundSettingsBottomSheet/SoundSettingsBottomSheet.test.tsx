@@ -109,6 +109,14 @@ describe('<SoundSettingsBottomSheet>', () => {
     expect(getByText('80%')).toBeTruthy()
   })
 
+  test('renders a close X that closes the sheet', async () => {
+    const { getByLabelText } = await renderSheet()
+
+    await fireEvent.press(getByLabelText('Закрыть'))
+
+    expect(mockOnClose).toHaveBeenCalledTimes(1)
+  })
+
   test('hides effect sections when capabilities are missing', async () => {
     mockAudioSettings = createAudioSettings({ eqInfo: null, isEffectsSupported: false })
     const { getByText, queryByText } = await renderSheet()

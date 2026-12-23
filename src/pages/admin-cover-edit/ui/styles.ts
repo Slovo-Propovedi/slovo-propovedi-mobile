@@ -46,6 +46,7 @@ export const styles = StyleSheet.create({
   container: { flex: 1 },
   eyedropperActive: { borderWidth: 2 },
   fileCaption: { fontSize: FONT_SIZES.sm, marginTop: INDENTS.low, textAlign: 'center' },
+  header: { paddingTop: 0 },
   hexField: {
     alignItems: 'center',
     borderRadius: RADIUSES.low,
@@ -82,7 +83,6 @@ export const styles = StyleSheet.create({
     padding: INDENTS.medium,
   },
   modalRoot: { flex: 1 },
-  modalTitle: { fontSize: FONT_SIZES.lg, fontWeight: '700', marginBottom: INDENTS.medium },
   sectionCard: {
     borderRadius: RADIUSES.middle,
     marginTop: INDENTS.medium,

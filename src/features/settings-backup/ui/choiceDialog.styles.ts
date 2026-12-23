@@ -18,6 +18,7 @@ export const choiceDialogStyles = StyleSheet.create({
   container: {
     padding: INDENTS.high,
   },
+  header: { paddingBottom: INDENTS.low, paddingTop: 0 },
   message: {
     fontSize: FONT_SIZES.sm,
     marginBottom: INDENTS.low,
@@ -25,10 +26,5 @@ export const choiceDialogStyles = StyleSheet.create({
   primaryText: {
     fontSize: FONT_SIZES.base,
     fontWeight: 'bold',
-  },
-  title: {
-    fontSize: FONT_SIZES.lg,
-    fontWeight: 'bold',
-    marginBottom: INDENTS.low,
   },
 })

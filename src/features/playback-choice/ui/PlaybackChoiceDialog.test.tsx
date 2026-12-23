@@ -5,6 +5,7 @@ import { PlaybackChoiceDialog } from './PlaybackChoiceDialog'
 
 const WITHOUT_PLAYLIST_TEXT = 'Слушать без плейлиста'
 const OFFLINE_OPTION_TEXT = 'Все офлайн-проповеди'
+const CLOSE_LABEL = 'Закрыть'
 // The backdrop is deliberately role-less, so its test id is the only handle.
 const BACKDROP_TEST_ID = 'modal-backdrop'
 const CANDIDATE: PlaylistData = { artwork: null, id: 'playlist-1', sermons: [], title: 'Плейлист' }
@@ -40,7 +41,9 @@ describe('<PlaybackChoiceDialog>', () => {
   test('renders the without-playlist row above the offline row and playlists', async () => {
     const { getAllByRole } = await renderDialog()
 
-    const buttons = getAllByRole('button')
+    const buttons = getAllByRole('button').filter(
+      button => button.props.accessibilityLabel !== CLOSE_LABEL,
+    )
     expect(buttons[0]).toHaveTextContent(WITHOUT_PLAYLIST_TEXT, { exact: false })
     expect(buttons[1]).toHaveTextContent(OFFLINE_OPTION_TEXT, { exact: false })
     expect(buttons[2]).toHaveTextContent(CANDIDATE.title, { exact: false })
@@ -51,7 +54,9 @@ describe('<PlaybackChoiceDialog>', () => {
     const onSelect = jest.fn()
     const { getAllByRole } = await renderDialog({ onPlayWithoutPlaylist, onSelect })
 
-    fireEvent.press(getAllByRole('button')[0])
+    fireEvent.press(
+      getAllByRole('button').filter(button => button.props.accessibilityLabel !== CLOSE_LABEL)[0],
+    )
 
     expect(onPlayWithoutPlaylist).toHaveBeenCalledTimes(1)
     expect(onSelect).not.toHaveBeenCalled()
@@ -61,9 +66,20 @@ describe('<PlaybackChoiceDialog>', () => {
     const onSelect = jest.fn()
     const { getAllByRole } = await renderDialog({ onSelect })
 
-    fireEvent.press(getAllByRole('button')[2])
+    fireEvent.press(
+      getAllByRole('button').filter(button => button.props.accessibilityLabel !== CLOSE_LABEL)[2],
+    )
 
     expect(onSelect).toHaveBeenCalledWith(CANDIDATE)
+  })
+
+  test('renders a close X that closes the dialog', async () => {
+    const onClose = jest.fn()
+    const { getByLabelText } = await renderDialog({ onClose })
+
+    fireEvent.press(getByLabelText(CLOSE_LABEL))
+
+    expect(onClose).toHaveBeenCalledTimes(1)
   })
 
   test('backdrop press closes without playing', async () => {

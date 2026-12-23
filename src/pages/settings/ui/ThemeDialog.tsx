@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
+import { ModalHeader } from 'shared/ui'
 import { Modal } from 'shared/ui/modal'
 import { INDENTS, useTheme } from 'shared/ui/theme'
 import { ThemeSelector } from './ThemeSelector'
@@ -15,7 +16,7 @@ export const ThemeDialog = ({
   return (
     <Modal visible={visible} onBackdropPress={onDismiss}>
       <View style={[styles.container, { backgroundColor: currentTheme.background }]}>
-        <Text style={[styles.title, { color: currentTheme.text }]}>Тема оформления</Text>
+        <ModalHeader isFlush onClose={onDismiss} style={styles.header} title='Тема оформления' />
         <ThemeSelector onSelect={onDismiss} />
       </View>
     </Modal>
@@ -27,9 +28,5 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: INDENTS.high,
   },
-  title: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    marginBottom: INDENTS.medium,
-  },
+  header: { paddingTop: 0 },
 })

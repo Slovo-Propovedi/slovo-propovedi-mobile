@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Text, View } from 'react-native'
 import { passwordError } from 'shared/lib/validation/formValidation'
 import { INPUT_LIMITS } from 'shared/lib/validation/inputLimits'
+import { ModalHeader } from 'shared/ui'
 import { FormField } from 'shared/ui/form'
 import { Modal } from 'shared/ui/modal'
 import { useTheme } from 'shared/ui/theme'
@@ -57,7 +58,7 @@ export const PasswordDialog = ({
   return (
     <Modal visible={visible} onBackdropPress={close}>
       <View style={styles.modalBody}>
-        <Text style={[styles.modalTitle, { color: currentTheme.text }]}>{TITLE}</Text>
+        <ModalHeader isFlush title={TITLE} onClose={close} style={styles.modalHeader} />
         <FormField
           label={LABEL}
           secureTextEntry
