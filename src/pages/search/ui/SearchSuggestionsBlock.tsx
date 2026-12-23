@@ -21,16 +21,19 @@ import { RESULTS_TRANSITION_DURATION_MS } from '../lib/resultsTransition'
  * @param root0.getRowFocus - Roving focus gate factory of the suggestion rows.
  * @param root0.isVisible - Whether the block is expanded on an unsubmitted query.
  * @param root0.query - The live query the suggestions match against.
+ * @param root0.rowGutter - Horizontal gutter matching the results rows.
  * @returns The collapsible in-flow suggestion list.
  */
 export const SearchSuggestionsBlock = ({
   getRowFocus,
   isVisible,
   query,
+  rowGutter,
 }: {
   getRowFocus?: (index: number) => ListFocusGate | undefined
   isVisible: boolean
   query: string
+  rowGutter?: number
 }) => {
   const typeQuery = useAction(typeSearchInput)
   const [contentHeight, setContentHeight] = useState(0)
@@ -55,6 +58,7 @@ export const SearchSuggestionsBlock = ({
         <SearchSuggestions
           query={query}
           variant='list'
+          rowGutter={rowGutter}
           getRowFocus={getRowFocus}
           onSelect={suggestion => typeQuery(suggestion.value)}
         />

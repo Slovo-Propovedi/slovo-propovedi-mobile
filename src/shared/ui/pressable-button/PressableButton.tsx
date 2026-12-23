@@ -3,9 +3,9 @@ import { Platform, Pressable, type PressableProps, type ViewInstance } from 'rea
 import { hapticLight } from '../../lib/haptics'
 import { isTVPlatform } from '../../lib/tv/isTVPlatform'
 import { usePressHaptic } from '../../lib/usePressHaptic'
-import { FocusRing, type FocusRingVariant } from '../focus-ring/FocusRing'
-import { getFocusRingRadius } from '../focus-ring/focusRing.lib'
+import { type FocusRingVariant } from '../focus-ring/FocusRing'
 import { withWebNoFocusOutline } from '../webFocusOutline'
+import { PressableButtonFocusRing } from './PressableButtonFocusRing'
 
 // On web react-native-web only renders a real <button> when
 // accessibilityRole='button' is passed explicitly, so default it here.
@@ -16,6 +16,8 @@ export interface PressableButtonProps extends Omit<PressableProps, 'accessibilit
    * that draw their own (slider cards and titles).
    */
   focusRingDisabled?: boolean
+  /** Full-bleed controls: horizontal inset of the focus ring from the control edges. */
+  focusRingHorizontalInset?: number
   /**
    * See FocusRing: `contrast` for hosts filled with the theme primary color, so
    * the ring stays visible against the fill (white in dark, black in light).
@@ -32,6 +34,7 @@ export const PressableButton = forwardRef<ViewInstance, PressableButtonProps>(
       children,
       disabled,
       focusRingDisabled,
+      focusRingHorizontalInset,
       focusRingVariant,
       onBlur,
       onContextMenu,
@@ -112,7 +115,11 @@ export const PressableButton = forwardRef<ViewInstance, PressableButtonProps>(
                 while focused would otherwise keep the ring until a blur that a
                 disabled button may never receive. */}
             {focusRingEnabled && isFocused ? (
-              <FocusRing variant={focusRingVariant} radius={getFocusRingRadius(style)} />
+              <PressableButtonFocusRing
+                style={style}
+                variant={focusRingVariant}
+                horizontalInset={focusRingHorizontalInset}
+              />
             ) : null}
           </>
         )}

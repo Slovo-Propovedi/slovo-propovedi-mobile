@@ -20,6 +20,7 @@ import { SearchSuggestionsBlock } from './SearchSuggestionsBlock'
  * @param props.listFocusModel - Focus model of the unified list.
  * @param props.listViewport - Measured list viewport.
  * @param props.query - Live query for the suggestions.
+ * @param props.rowGutter - Horizontal gutter matching the results rows.
  * @param props.scope - Selected search scope.
  * @param props.showResults - Whether the results view is rendered.
  * @param props.showSuggestions - Whether the suggestions are expanded.
@@ -33,6 +34,7 @@ export const SearchListRegion = ({
   listFocusModel,
   listViewport,
   query,
+  rowGutter,
   scope,
   showResults,
   showSuggestions,
@@ -45,13 +47,19 @@ export const SearchListRegion = ({
   listFocusModel: ComponentProps<typeof ListFocusHintChip>['model']
   listViewport: ComponentProps<typeof ListFocusContainer>['viewport']
   query: string
+  rowGutter?: number
   scope: SearchScope
   showResults: boolean
   showSuggestions: boolean
 }) => (
   <ListFocusContainer bindings={bindings} viewport={listViewport} style={styles.listContainer}>
     <View style={styles.listRegion} testID='search-list-region'>
-      <SearchSuggestionsBlock query={query} getRowFocus={getRowFocus} isVisible={showSuggestions} />
+      <SearchSuggestionsBlock
+        query={query}
+        rowGutter={rowGutter}
+        getRowFocus={getRowFocus}
+        isVisible={showSuggestions}
+      />
       {children}
     </View>
     {isPlayerExpanded ? null : <ListFocusHintChip topInset={INDENTS.low} model={listFocusModel} />}

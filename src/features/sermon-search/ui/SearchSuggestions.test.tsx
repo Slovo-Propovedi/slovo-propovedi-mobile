@@ -10,6 +10,7 @@ import { searchQueryAtom } from '../model'
 import { distinctValuesAtom } from '../model-distinctValues'
 import { SearchBar } from './SearchBar'
 import { SearchSuggestions } from './SearchSuggestions'
+import { SUGGESTION_ICON_SIZE } from './suggestionListMetrics'
 
 jest.mock('expo-router', () => ({
   useIsFocused: () => true,
@@ -168,11 +169,11 @@ describe('<SearchBar> suggestions', () => {
 const SUGGESTION_SEPARATOR_TEST_ID = 'suggestion-separator'
 
 describe('<SearchSuggestions> list variant', () => {
-  const renderList = async (query: string, onSelect = jest.fn()) => {
+  const renderList = async (query: string, onSelect = jest.fn(), rowGutter?: number) => {
     const ctx = createCtx()
     distinctValuesAtom(ctx, DISTINCT_VALUES)
     const result = await renderWithProviders(
-      <SearchSuggestions query={query} variant='list' onSelect={onSelect} />,
+      <SearchSuggestions query={query} variant='list' onSelect={onSelect} rowGutter={rowGutter} />,
       { ctx },
     )
 
@@ -218,5 +219,24 @@ describe('<SearchSuggestions> list variant', () => {
     await fireEvent.press(getByRole('button', { name: /Иван Златоуст/ }))
 
     expect(onSelect).toHaveBeenCalledWith({ category: 'artist', value: IVAN_ZLATOUST })
+  })
+
+  test('passes the page row gutter to the suggestion rows', async () => {
+    const { getByRole } = await renderList('иван', jest.fn(), INDENTS.high)
+    const rowStyle = StyleSheet.flatten(getByRole('button', { name: /Иван Златоуст/ }).props.style)
+
+    expect(rowStyle).toMatchObject({ paddingHorizontal: INDENTS.high + INDENTS.middle })
+  })
+
+  test('aligns the separators with the suggestion text column and content edge', async () => {
+    const { getAllByTestId } = await renderList('и', jest.fn(), INDENTS.high)
+    const separatorStyle = StyleSheet.flatten(
+      getAllByTestId(SUGGESTION_SEPARATOR_TEST_ID)[0].props.style,
+    )
+
+    expect(separatorStyle).toMatchObject({
+      marginLeft: INDENTS.high + INDENTS.middle + SUGGESTION_ICON_SIZE + INDENTS.middle,
+      marginRight: INDENTS.high + INDENTS.middle,
+    })
   })
 })

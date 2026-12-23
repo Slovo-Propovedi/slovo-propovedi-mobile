@@ -11,17 +11,20 @@ import { SearchSuggestionsPopup } from './SearchSuggestionsPopup'
  * @param props.getRowFocus - Optional roving gate factory by suggestion row index.
  * @param props.onSelect - Receives the tapped suggestion; navigation is the caller's job.
  * @param props.query - The raw input text.
+ * @param props.rowGutter - Horizontal gutter matching the results rows (list variant).
  * @param props.variant - `popup` floats above the retired bottom pill, `list` flows in the page.
  */
 export const SearchSuggestions = ({
   getRowFocus,
   onSelect,
   query,
+  rowGutter,
   variant = 'popup',
 }: {
   getRowFocus?: (index: number) => ListFocusGate | undefined
   onSelect: (suggestion: Suggestion) => void
   query: string
+  rowGutter?: number
   variant?: 'list' | 'popup'
 }) => {
   const suggestions = useSearchSuggestions(query)
@@ -31,6 +34,7 @@ export const SearchSuggestions = ({
   return variant === 'list' ? (
     <SearchSuggestionsList
       onSelect={onSelect}
+      rowGutter={rowGutter}
       getRowFocus={getRowFocus}
       suggestions={suggestions}
     />

@@ -32,6 +32,7 @@ export const SearchScreen = ({
   const { handlePreacherPress, handleRemoveFromSearchHistory, handleSermonPress } =
     useSearchResultActions({ onPreacherPress, onSermonPress })
   const page = useSearchPageState({ onFirstSermonChange })
+  const rowGutter = page.isWide ? INDENTS.high : ROW_HORIZONTAL_MARGIN
   const {
     containerProps,
     getSuggestionRowFocus,
@@ -73,6 +74,7 @@ export const SearchScreen = ({
       <SearchListRegion
         query={page.query}
         scope={page.scope}
+        rowGutter={rowGutter}
         bindings={containerProps}
         listViewport={listViewport}
         showResults={page.showResults}
@@ -87,6 +89,7 @@ export const SearchScreen = ({
           paged={page.paged}
           query={page.query}
           scope={page.scope}
+          rowGutter={rowGutter}
           resultsFocus={resultFocus}
           showResults={page.showResults}
           onAddToPlaylist={onAddToPlaylist}
@@ -94,7 +97,6 @@ export const SearchScreen = ({
           onSermonPress={handleSermonPress}
           onPreacherPress={handlePreacherPress}
           onRemoveFromSearchHistory={handleRemoveFromSearchHistory}
-          rowGutter={page.isWide ? INDENTS.high : ROW_HORIZONTAL_MARGIN}
         />
       </SearchListRegion>
     </View>
