@@ -1,4 +1,5 @@
 import { StyleSheet } from 'react-native'
+import { MODAL_MIN_WIDTH } from '../modal.styles'
 import { FONT_SIZES, INDENTS, RADIUSES } from '../theme/themed'
 
 // Стили общих полей формы админки (FormField/SelectField/CheckboxField).
@@ -45,6 +46,7 @@ export const formStyles = StyleSheet.create({
     alignItems: 'flex-end',
   },
   selectModal: {
+    minWidth: MODAL_MIN_WIDTH,
     padding: INDENTS.medium,
   },
   selectOption: {

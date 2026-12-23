@@ -1,6 +1,6 @@
 import { type RefObject, useCallback, useRef } from 'react'
 import { type ViewInstance } from 'react-native'
-import { focusDomNode } from 'shared/lib/tab-cycle/webTabCycle.dom'
+import { focusDomNode, isRecord } from 'shared/lib/tab-cycle/webTabCycle.dom'
 
 interface TabKeyEvent {
   key: string
@@ -9,20 +9,19 @@ interface TabKeyEvent {
   stopPropagation?: () => void
 }
 
-const readTabKey = (event: unknown): boolean | null => {
-  if (typeof event !== 'object' || event === null) return null
-  if (!('key' in event) || !('preventDefault' in event)) return null
-  const candidate = event as TabKeyEvent
-  if (candidate.key !== 'Tab' || typeof candidate.preventDefault !== 'function') return null
+const isTabKeyEvent = (event: unknown): event is TabKeyEvent =>
+  isRecord(event) &&
+  event.key === 'Tab' &&
+  typeof event.preventDefault === 'function' &&
+  (event.shiftKey === undefined || typeof event.shiftKey === 'boolean') &&
+  (event.stopPropagation === undefined || typeof event.stopPropagation === 'function')
 
-  return candidate.shiftKey === true
-}
+const parseTabKey = (event: unknown): null | TabKeyEvent => (isTabKeyEvent(event) ? event : null)
 
-const focusAndConsume = (event: unknown, node: null | ViewInstance): boolean => {
+const focusAndConsume = (event: TabKeyEvent, node: null | ViewInstance): boolean => {
   if (node === null || focusDomNode(node) === false) return false
-  const candidate = event as TabKeyEvent
-  candidate.preventDefault()
-  candidate.stopPropagation?.()
+  event.preventDefault()
+  event.stopPropagation?.()
 
   return true
 }
@@ -51,25 +50,28 @@ export const useAddToPlaylistActionFocus = ({
 
   const createKeyDown = useCallback(
     (event: unknown) => {
-      if (readTabKey(event) !== true) return
-      focusAndConsume(event, isSaveEnabled ? saveButtonRef.current : cancelButtonRef.current)
+      const tabKey = parseTabKey(event)
+      if (tabKey === null || tabKey.shiftKey !== true) return
+      focusAndConsume(tabKey, isSaveEnabled ? saveButtonRef.current : cancelButtonRef.current)
     },
     [isSaveEnabled],
   )
 
   const cancelKeyDown = useCallback(
     (event: unknown) => {
-      if (readTabKey(event) !== false) return
-      focusAndConsume(event, isSaveEnabled ? saveButtonRef.current : createButtonRef.current)
+      const tabKey = parseTabKey(event)
+      if (tabKey === null || tabKey.shiftKey === true) return
+      focusAndConsume(tabKey, isSaveEnabled ? saveButtonRef.current : createButtonRef.current)
     },
     [createButtonRef, isSaveEnabled],
   )
 
   const saveKeyDown = useCallback(
     (event: unknown) => {
-      const isShift = readTabKey(event)
-      if (isShift === null) return
-      focusAndConsume(event, isShift ? cancelButtonRef.current : createButtonRef.current)
+      const tabKey = parseTabKey(event)
+      if (tabKey === null) return
+      const target = tabKey.shiftKey === true ? cancelButtonRef.current : createButtonRef.current
+      focusAndConsume(tabKey, target)
     },
     [createButtonRef],
   )

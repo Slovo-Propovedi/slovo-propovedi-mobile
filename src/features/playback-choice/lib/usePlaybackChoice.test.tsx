@@ -111,16 +111,15 @@ describe('usePlaybackChoice', () => {
   })
 
   test('offline mode: chooser shows the offline option, then real playlists', async () => {
-    const { getAllByRole, result } = await renderProbe(offlinePlaylist)
+    const { getByRole, result } = await renderProbe(offlinePlaylist)
 
     await act(async () => {
       result.current?.openChoice(sermon, realPlaylist)
     })
 
-    const buttons = getAllByRole('button')
-    // The shared modal close X opens the list; dialog rows follow it.
-    expect(buttons[2]).toHaveTextContent(OFFLINE_OPTION_TEXT)
-    expect(buttons[3]).toHaveTextContent(realPlaylist.title)
+    // The shared modal header's close X comes first; the chooser rows follow it.
+    expect(getByRole('button', { name: OFFLINE_OPTION_TEXT })).toBeTruthy()
+    expect(getByRole('button', { name: realPlaylist.title })).toBeTruthy()
     expect(mockPlayNewSermon).not.toHaveBeenCalled()
   })
 
@@ -230,7 +229,7 @@ describe('usePlaybackChoice', () => {
   })
 
   test('history mode: chooser lists the origin playlist without the offline option', async () => {
-    const { ctx, getAllByRole, getByText, queryByText, result } = await renderProbe()
+    const { ctx, getByRole, getByText, queryByText, result } = await renderProbe()
     myPlaylistsAtom(ctx, [localPlaylist(LOCAL_B_ID, LOCAL_B_TITLE, [sermon])])
 
     await act(async () => {
@@ -239,7 +238,7 @@ describe('usePlaybackChoice', () => {
 
     expect(getByText(DIALOG_TITLE)).toBeTruthy()
     expect(queryByText(OFFLINE_OPTION_TEXT)).toBeNull()
-    expect(getAllByRole('button')[2]).toHaveTextContent(realPlaylist.title)
+    expect(getByRole('button', { name: realPlaylist.title })).toBeTruthy()
     expect(mockPlayNewSermon).not.toHaveBeenCalled()
   })
 

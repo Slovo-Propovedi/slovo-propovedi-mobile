@@ -16,7 +16,9 @@ export const useModalClaimSettlement = () => {
     setIsDismissFocusable(true)
   }, [claimTick, isDismissFocusable])
 
-  const settleClaim = useCallback(() => setClaimTick(tick => tick + 1), [])
+  // Returning the same tick after settlement lets React bail out, so post-settlement
+  // claims (tour claimKey, content switches) stop re-rendering the scope.
+  const settleClaim = useCallback(() => setClaimTick(tick => (tick === 0 ? 1 : tick)), [])
 
   return { isDismissFocusable, settleClaim }
 }

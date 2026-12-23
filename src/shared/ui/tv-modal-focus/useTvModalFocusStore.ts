@@ -33,7 +33,7 @@ interface UseTvModalFocusStoreOptions {
  * store and re-render only when that role's node changes.
  * @param options - Store options.
  * @param options.onRegistered - Called with the next registry state after every change (synchronous claim hook).
- * @returns Stable store, register callback and live registry ref.
+ * @returns Stable store and live registry ref.
  */
 export const useTvModalFocusStore = ({ onRegistered }: UseTvModalFocusStoreOptions) => {
   const registryRef = useRef<RegistryState>(EMPTY_STATE)
@@ -70,5 +70,5 @@ export const useTvModalFocusStore = ({ onRegistered }: UseTvModalFocusStoreOptio
     [getNode, register, subscribe],
   )
 
-  return { register, registryRef, store }
+  return { registryRef, store }
 }

@@ -2,6 +2,10 @@ import { Platform, StyleSheet } from 'react-native'
 import { APP_MAX_CONTENT_WIDTH } from './layout/appMaxWidth'
 import { INDENTS } from './theme/themed'
 
+// Readable floor for content-sized dialogs: short-content dialogs opt into it
+// in their own styles instead of shrinking under a few words.
+export const MODAL_MIN_WIDTH = 300
+
 export const styles = StyleSheet.create({
   backdrop: {
     flex: 1,

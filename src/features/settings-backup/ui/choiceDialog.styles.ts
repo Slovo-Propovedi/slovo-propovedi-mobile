@@ -1,4 +1,5 @@
 import { StyleSheet } from 'react-native'
+import { MODAL_MIN_WIDTH } from 'shared/ui/modal.styles'
 import { FONT_SIZES, INDENTS } from 'shared/ui/theme'
 
 // Общие стили диалогов выбора действия резервной копии (режим импорта и
@@ -16,6 +17,7 @@ export const choiceDialogStyles = StyleSheet.create({
     fontWeight: 'bold',
   },
   container: {
+    minWidth: MODAL_MIN_WIDTH,
     padding: INDENTS.high,
   },
   header: { paddingBottom: INDENTS.low, paddingTop: 0 },
