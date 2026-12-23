@@ -52,6 +52,8 @@ const QR_SIZE = 220
 // INDENTS.medium is the white QR card's padding around the code.
 const QR_CARD_PADDING = 16
 const SHARE_COLUMN_WIDTH = QR_SIZE + 2 * QR_CARD_PADDING
+const MODAL_PADDING = 24
+const SHARE_MODAL_WIDTH = SHARE_COLUMN_WIDTH + 2 * MODAL_PADDING
 
 const renderModal = async ({
   isVisible = true,
@@ -152,13 +154,25 @@ describe('<ShareLinkModal>', () => {
     expect(screen.getByTestId(QR_TEST_ID)).toBeTruthy()
   })
 
-  test('sizes and centers the column to the QR card width', async () => {
+  test('frames the QR column with uniform padding on all four sides', async () => {
     await renderModal()
 
     const column = StyleSheet.flatten(screen.getByText(TITLE).parent?.parent?.props.style)
 
-    expect(column.width).toBe(SHARE_COLUMN_WIDTH)
+    expect(column.width).toBe(SHARE_MODAL_WIDTH)
+    expect(column.paddingHorizontal).toBe(MODAL_PADDING)
+    expect(column.paddingTop).toBe(MODAL_PADDING)
+    expect(column.paddingBottom).toBe(MODAL_PADDING)
     expect(column.alignSelf).toBe('center')
+  })
+
+  test('keeps the title/X row flush with the uniform frame padding', async () => {
+    await renderModal()
+
+    const header = StyleSheet.flatten(screen.getByLabelText(CLOSE_LABEL).parent?.props.style)
+
+    expect(header.paddingTop).toBe(0)
+    expect(header.paddingHorizontal).toBe(0)
   })
 
   test('renders a close button that calls onClose', async () => {

@@ -1,10 +1,12 @@
 import { fireEvent, screen } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
 import { type PlaylistData } from 'entities/playlist'
 import { renderWithProviders } from 'shared/mocks'
 import { ContinuePlaybackDialog } from './ContinuePlaybackDialog'
 
 const TITLE = 'Где продолжить прослушивание?'
 const CLOSE_LABEL = 'Закрыть'
+const MODAL_MIN_WIDTH = 300
 const PLAYLIST: PlaylistData = { artwork: null, id: 'playlist-1', sermons: [], title: 'Плейлист' }
 
 describe('<ContinuePlaybackDialog>', () => {
@@ -31,5 +33,21 @@ describe('<ContinuePlaybackDialog>', () => {
     await fireEvent.press(screen.getByLabelText(CLOSE_LABEL))
 
     expect(onSkip).toHaveBeenCalledTimes(1)
+  })
+
+  test('keeps a readable minimum width instead of stretching to the modal shell', async () => {
+    await renderWithProviders(
+      <ContinuePlaybackDialog
+        visible
+        onPick={jest.fn()}
+        onSkip={jest.fn()}
+        candidates={[PLAYLIST]}
+      />,
+    )
+
+    const container = StyleSheet.flatten(screen.getByText(TITLE).parent?.parent?.props.style)
+
+    expect(container.minWidth).toBe(MODAL_MIN_WIDTH)
+    expect(container.width).toBeUndefined()
   })
 })

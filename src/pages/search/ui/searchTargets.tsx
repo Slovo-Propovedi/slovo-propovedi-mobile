@@ -1,10 +1,6 @@
 import { type ReactElement } from 'react'
 import { OnboardingTarget } from 'features/onboarding'
 
-// Full width so the target rect matches the picker dialog inside the shared modal
-// (the dialog container stretches to `minWidth: '100%'`).
-const PICKER_TARGET_STYLE = { width: '100%' } as const
-
 // Page-owned onboarding wrappers passed into the sermon-search feature as generic
 // props, so the feature never imports features/onboarding (dependency inversion).
 export const wrapSearchGroupHeader = (header: ReactElement) => (
@@ -24,7 +20,5 @@ export const wrapSearchRowMenuButton = (button: ReactElement) => (
 )
 
 export const wrapSearchPicker = (dialog: ReactElement) => (
-  <OnboardingTarget id='search.picker-modal' style={PICKER_TARGET_STYLE}>
-    {dialog}
-  </OnboardingTarget>
+  <OnboardingTarget id='search.picker-modal'>{dialog}</OnboardingTarget>
 )

@@ -58,6 +58,7 @@ export const styles = StyleSheet.create({
     marginTop: INDENTS.medium,
   },
   modalBody: {
+    minWidth: 300,
     padding: INDENTS.medium,
   },
   modalCancel: {

@@ -13,12 +13,13 @@ export const webUpdateModalStyles = StyleSheet.create({
     gap: INDENTS.medium,
   },
   dialog: {
-    // Desktop-web: cap to the shared centered column; undefined on native.
+    // Content-fit: readable minimum, capped to the shared centered column;
+    // undefined maxWidth on native.
     alignSelf: 'center',
     borderRadius: RADIUSES.middle,
     maxWidth: APP_MAX_CONTENT_WIDTH,
+    minWidth: 300,
     padding: INDENTS.high,
-    width: '100%',
   },
   disabledButton: {
     opacity: 0.5,

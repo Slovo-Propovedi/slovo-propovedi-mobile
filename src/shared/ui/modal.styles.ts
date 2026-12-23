@@ -16,9 +16,11 @@ export const styles = StyleSheet.create({
     top: 0,
   },
   contentContainer: {
-    // Desktop-web: cap the dialog to the same centered column as the rest of
-    // the UI (APP_MAX_CONTENT_WIDTH, web-only → undefined on native, so phones
-    // are unchanged). alignSelf centers it inside the full-width backdrop.
+    // Content-sized: the dialog wraps its narrowest content (for example the
+    // share QR column) instead of forcing a full-width shell with side gutters.
+    // Desktop-web caps it to the same centered column as the rest of the UI
+    // (APP_MAX_CONTENT_WIDTH, web-only → undefined on native, so phones keep
+    // their width). alignSelf centers it inside the full-width backdrop.
     alignSelf: 'center',
     borderRadius: 16,
     boxShadow: '0px 4px 8px rgba(0,0,0,0.3)',
@@ -28,6 +30,5 @@ export const styles = StyleSheet.create({
     maxHeight: Platform.select({ default: '100%', web: '90%' }),
     maxWidth: APP_MAX_CONTENT_WIDTH,
     overflow: 'hidden',
-    width: '100%',
   },
 })

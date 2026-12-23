@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
-import { findNodeHandle, Platform } from 'react-native'
+import { findNodeHandle, Platform, StyleSheet } from 'react-native'
 import { createKeyDownEvent } from 'shared/lib/testing/createKeyEvent'
 import { installFakeDom } from 'shared/lib/testing/installFakeDom'
 import { requestNativeFocus } from 'shared/lib/tv/requestNativeFocus'
@@ -73,9 +73,11 @@ jest.mock('entities/playlist/model', () => {
 })
 
 const NAME_LABEL = 'Название'
+const FORM_TITLE = 'Новый плейлист'
 const CANCEL_LABEL = 'Отмена'
 const SUBMIT_LABEL = 'Создать'
 const PLAYLIST_TITLE = 'Мой плейлист'
+const MODAL_MIN_WIDTH = 300
 
 const createDeferred = () => {
   let resolve: (created: { id: string }) => void = () => undefined
@@ -219,6 +221,15 @@ describe('<CreateLocalPlaylistModal>', () => {
     await renderWithProviders(<CreateLocalPlaylistModal visible={false} onClose={jest.fn()} />)
 
     expect(screen.queryByLabelText(NAME_LABEL)).toBeNull()
+  })
+
+  test('keeps a readable minimum width instead of stretching to the modal shell', async () => {
+    await renderWithProviders(<CreateLocalPlaylistModal visible onClose={jest.fn()} />)
+
+    const container = StyleSheet.flatten(screen.getByText(FORM_TITLE).parent?.parent?.props.style)
+
+    expect(container.minWidth).toBe(MODAL_MIN_WIDTH)
+    expect(container.width).toBeUndefined()
   })
 })
 

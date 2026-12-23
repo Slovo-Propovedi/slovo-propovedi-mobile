@@ -50,16 +50,17 @@ export const styles = StyleSheet.create({
     textAlign: 'center',
   },
   dialog: {
-    // Content-fit height: no fixed height/flex, only the viewport-relative cap.
-    // Desktop-web: cap to the shared centered column; undefined on native.
+    // Content-fit size: no fixed width/height, only a readable minimum and the
+    // viewport-relative caps. Desktop-web caps to the shared centered column;
+    // undefined on native.
     alignSelf: 'center',
     backgroundColor: COLORS.surface,
     borderRadius: RADIUSES.middle,
     maxHeight: '85%',
     maxWidth: APP_MAX_CONTENT_WIDTH,
+    minWidth: 300,
     overflow: 'hidden',
     padding: INDENTS.high,
-    width: '100%',
   },
   // Fills the TV focus-guide wrapper with the backdrop box so the dialog's
   // percentage maxHeight resolves against the viewport and the guide centers

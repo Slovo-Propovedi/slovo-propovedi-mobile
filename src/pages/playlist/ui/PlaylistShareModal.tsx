@@ -18,8 +18,11 @@ const SEND_TEXT = 'Отправить ссылку'
 const COPY_TEXT = 'Копировать ссылку'
 const QR_SIZE = 220
 // The white QR card is the widest element; the column matches its outer width
-// so the title and action rows align with the card's left edge.
+// so the title and action rows align with the card's left edge. The modal frame
+// keeps one uniform padding on all four sides around that block.
 const QR_CARD_SIZE = QR_SIZE + 2 * INDENTS.medium
+const MODAL_PADDING = INDENTS.high
+const SHARE_MODAL_WIDTH = QR_CARD_SIZE + 2 * MODAL_PADDING
 // Custom share URLs pack ~22 chars per sermon, so up to 200 sermons ≈ 4.4 KB. Past QR
 // byte-mode capacity (~2953 bytes) the qrcode core throws during render — a crash on
 // modal open. 1000 also keeps codes comfortably scannable; longer links fall back to
@@ -53,7 +56,13 @@ export const PlaylistShareModal = ({
   return (
     <Modal visible={isVisible} onBackdropPress={onClose} initialFocusRef={copyButtonRef}>
       <View style={styles.container}>
-        <ModalHeader isFlush onClose={onClose} title={SHARE_TEXT} titleStyle={styles.title} />
+        <ModalHeader
+          isFlush
+          onClose={onClose}
+          title={SHARE_TEXT}
+          style={styles.header}
+          titleStyle={styles.title}
+        />
 
         {isQrVisible && (
           <OnboardingTarget id='playlist.share-modal-qr'>
@@ -89,10 +98,12 @@ export const PlaylistShareModal = ({
 const styles = StyleSheet.create({
   container: {
     alignSelf: 'center',
-    paddingBottom: INDENTS.medium,
-    paddingTop: INDENTS.medium,
-    width: QR_CARD_SIZE,
+    paddingBottom: MODAL_PADDING,
+    paddingHorizontal: MODAL_PADDING,
+    paddingTop: MODAL_PADDING,
+    width: SHARE_MODAL_WIDTH,
   },
+  header: { paddingTop: 0 },
   qrCard: {
     alignSelf: 'center',
     backgroundColor: '#ffffff',

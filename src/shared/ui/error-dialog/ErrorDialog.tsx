@@ -82,11 +82,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderRadius: RADIUSES.high,
     maxHeight: '85%',
-    // Desktop-web: cap to the shared column; parent `overlay` centers it.
+    // Content-fit: readable minimum, capped to the shared desktop column;
+    // parent `overlay` centers it.
     maxWidth: APP_MAX_CONTENT_WIDTH,
+    minWidth: 300,
     overflow: 'hidden',
     padding: INDENTS.high,
-    width: '100%',
   },
   icon: {
     marginBottom: INDENTS.medium,

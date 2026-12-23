@@ -13,6 +13,7 @@ const TITLE = 'Выберите плейлист'
 const WITHOUT_PLAYLIST_TEXT = 'Слушать без плейлиста'
 const ARTWORK_SIZE = TRACK_LIST_ITEM_SIZES.albumArtSize
 const FOCUSED_ROW_ALPHA = 0.12
+const MODAL_MIN_WIDTH = 300
 
 /**
  * Bottom-sheet picker shown when a searched sermon belongs to at least one
@@ -104,7 +105,7 @@ export const SermonPlaylistPicker = ({
 
 const styles = StyleSheet.create({
   container: {
-    minWidth: '100%',
+    minWidth: MODAL_MIN_WIDTH,
     paddingHorizontal: INDENTS.high,
     paddingVertical: INDENTS.medium,
   },

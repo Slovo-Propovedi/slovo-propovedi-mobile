@@ -68,6 +68,8 @@ const QR_SIZE = 220
 // INDENTS.medium is the padding of the white QR card around the code.
 const QR_CARD_PADDING = 16
 const SHARE_COLUMN_WIDTH = QR_SIZE + 2 * QR_CARD_PADDING
+const MODAL_PADDING = 24
+const SHARE_MODAL_WIDTH = SHARE_COLUMN_WIDTH + 2 * MODAL_PADDING
 
 const renderModal = ({
   onClose = jest.fn(),
@@ -150,7 +152,7 @@ describe('<PlaylistShareModal>', () => {
     // Without the QR card the column keeps its width, so the left edge does not jump.
     const column = StyleSheet.flatten(screen.getByText(SHARE_TEXT).parent?.parent?.props.style)
 
-    expect(column.width).toBe(SHARE_COLUMN_WIDTH)
+    expect(column.width).toBe(SHARE_MODAL_WIDTH)
   })
 
   test('renders the QR code at the maximum URL length boundary', async () => {
@@ -162,13 +164,37 @@ describe('<PlaylistShareModal>', () => {
     expect(screen.getByTestId(QR_TEST_ID)).toBeTruthy()
   })
 
-  test('sizes and centers the share column to the QR card width', async () => {
+  test('frames the QR column with uniform padding on all four sides', async () => {
     await renderModal()
 
     const column = StyleSheet.flatten(screen.getByText(SHARE_TEXT).parent?.parent?.props.style)
 
-    expect(column.width).toBe(SHARE_COLUMN_WIDTH)
+    expect(column.width).toBe(SHARE_MODAL_WIDTH)
+    expect(column.paddingHorizontal).toBe(MODAL_PADDING)
+    expect(column.paddingTop).toBe(MODAL_PADDING)
+    expect(column.paddingBottom).toBe(MODAL_PADDING)
     expect(column.alignSelf).toBe('center')
+  })
+
+  test('keeps the title/X row flush with the uniform frame padding', async () => {
+    await renderModal()
+
+    const header = StyleSheet.flatten(screen.getByLabelText(CLOSE_LABEL).parent?.props.style)
+
+    expect(header.paddingTop).toBe(0)
+    expect(header.paddingHorizontal).toBe(0)
+  })
+
+  test('lets the share column set the modal width without side gutters', async () => {
+    await renderModal()
+
+    const column = screen.getByText(SHARE_TEXT).parent?.parent
+    const columnStyle = StyleSheet.flatten(column?.props.style)
+    const shellStyle = StyleSheet.flatten(column?.parent?.props.style)
+
+    expect(columnStyle.width).toBe(SHARE_MODAL_WIDTH)
+    expect(shellStyle.width).toBeUndefined()
+    expect(shellStyle.minWidth).toBeUndefined()
   })
 
   test('aligns the title with the QR card left edge', async () => {

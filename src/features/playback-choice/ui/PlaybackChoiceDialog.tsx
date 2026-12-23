@@ -9,6 +9,7 @@ import { PlaybackChoiceWithoutPlaylistRow } from './PlaybackChoiceWithoutPlaylis
 const TITLE = 'Где воспроизвести проповедь?'
 const OFFLINE_OPTION_TEXT = 'Все офлайн-проповеди'
 const MAX_LIST_HEIGHT = 360
+const MODAL_MIN_WIDTH = 300
 
 const isOriginCandidate = (playlistId: string, originPlaylistId: null | string | undefined) =>
   originPlaylistId != null && playlistId === originPlaylistId
@@ -94,7 +95,7 @@ export const PlaybackChoiceDialog = ({
 
 const styles = StyleSheet.create({
   container: {
-    minWidth: '100%',
+    minWidth: MODAL_MIN_WIDTH,
     paddingHorizontal: INDENTS.high,
     paddingVertical: INDENTS.medium,
   },

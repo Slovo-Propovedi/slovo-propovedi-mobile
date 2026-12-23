@@ -38,6 +38,7 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     flexDirection: 'row',
     justifyContent: 'space-between',
+    minWidth: 300,
     paddingLeft: INDENTS.medium,
     paddingRight: INDENTS.low,
   },

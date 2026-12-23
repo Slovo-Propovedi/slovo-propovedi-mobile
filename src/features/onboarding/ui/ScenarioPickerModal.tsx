@@ -13,6 +13,7 @@ import { startOnboardingTour } from '../model/tour'
 import { ScenarioPickerGroup } from './ScenarioPickerGroup'
 
 const TITLE = 'Что посмотреть?'
+const MODAL_MIN_WIDTH = 300
 const SCREEN_GROUP_TITLE = 'На этом экране'
 const GLOBAL_GROUP_TITLE = 'Глобальные'
 const PLAYER_GROUP_TITLE = 'Плеер'
@@ -103,7 +104,7 @@ const styles = StyleSheet.create({
     // viewport shorter than its content and actually scrolls (otherwise the last
     // row is clipped by the contentContainer's `overflow: 'hidden'`).
     flexShrink: 1,
-    minWidth: '100%',
+    minWidth: MODAL_MIN_WIDTH,
     paddingTop: INDENTS.medium,
   },
   list: { flexShrink: 1 },

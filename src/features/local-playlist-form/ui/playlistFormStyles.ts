@@ -3,6 +3,8 @@ import { FONT_SIZES, INDENTS } from 'shared/ui/theme'
 
 // Общие стили форм создания/редактирования локального плейлиста: шапка,
 // поле названия и нижние действия. Формы рендерятся внутри `Modal`.
+const MODAL_MIN_WIDTH = 300
+
 export const playlistFormStyles = StyleSheet.create({
   actionButton: {
     alignItems: 'center',
@@ -18,7 +20,7 @@ export const playlistFormStyles = StyleSheet.create({
     flexDirection: 'row',
   },
   container: {
-    minWidth: '100%',
+    minWidth: MODAL_MIN_WIDTH,
     paddingTop: INDENTS.medium,
   },
   delete: {

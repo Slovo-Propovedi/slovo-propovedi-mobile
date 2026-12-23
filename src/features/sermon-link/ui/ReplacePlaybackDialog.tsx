@@ -9,6 +9,7 @@ import { ReplaceSermonRow } from './ReplaceSermonRow'
 const TITLE = 'Заменить текущее воспроизведение?'
 const CURRENT_LABEL = 'заменить:'
 const NEW_LABEL = 'на:'
+const MODAL_MIN_WIDTH = 300
 
 /**
  * Подтверждение замены текущего воспроизведения проповедью из ссылки.
@@ -60,7 +61,7 @@ export const ReplacePlaybackDialog = ({
 
 const styles = StyleSheet.create({
   container: {
-    minWidth: '100%',
+    minWidth: MODAL_MIN_WIDTH,
     paddingBottom: INDENTS.high,
     paddingTop: INDENTS.medium,
   },

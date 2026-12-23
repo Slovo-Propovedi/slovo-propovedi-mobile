@@ -8,6 +8,7 @@ import { FONT_SIZES, INDENTS, useTheme } from 'shared/ui/theme'
 const TITLE = 'Где продолжить прослушивание?'
 const SKIP_TEXT = 'Закрыть плеер'
 const MAX_LIST_HEIGHT = 360
+const MODAL_MIN_WIDTH = 300
 
 /**
  * Шторка выбора плейлиста для продолжения прослушивания удаляемой проповеди:
@@ -62,7 +63,7 @@ export const ContinuePlaybackDialog = ({
 
 const styles = StyleSheet.create({
   container: {
-    minWidth: '100%',
+    minWidth: MODAL_MIN_WIDTH,
     paddingTop: INDENTS.medium,
   },
   header: { paddingTop: 0 },

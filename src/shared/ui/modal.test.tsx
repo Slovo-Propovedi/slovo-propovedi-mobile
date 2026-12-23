@@ -99,7 +99,7 @@ describe('<Modal>', () => {
     expect(screen.queryByText(CHILDREN_TEXT)).toBeNull()
   })
 
-  test('content container is capped to the shared desktop column width', async () => {
+  test('sizes the content container to its content up to the desktop column cap', async () => {
     await renderWithProviders(
       <Modal visible onBackdropPress={onBackdropPressMock}>
         <Text>{CHILDREN_TEXT}</Text>
@@ -110,7 +110,8 @@ describe('<Modal>', () => {
     const style = StyleSheet.flatten(contentContainer?.props.style)
 
     expect(style.maxWidth).toBe(DESKTOP_COLUMN_WIDTH)
-    expect(style.width).toBe('100%')
+    expect(style.width).toBeUndefined()
+    expect(style.minWidth).toBeUndefined()
     expect(style.alignSelf).toBe('center')
   })
 })

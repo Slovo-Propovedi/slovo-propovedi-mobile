@@ -64,9 +64,11 @@ export const AddToPlaylistModal = ({
   </Modal>
 )
 
+const MODAL_MIN_WIDTH = 300
+
 const styles = StyleSheet.create({
   container: {
-    minWidth: '100%',
+    minWidth: MODAL_MIN_WIDTH,
     paddingTop: INDENTS.medium,
   },
 })

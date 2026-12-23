@@ -15,6 +15,7 @@ jest.mock('../../lib/tv/requestNativeFocus', () => ({
 // Platform.OS is read once at module load, so the cap can't be toggled by
 // replaceProperty; pin the constant to a numeric value to assert it is applied.
 const DESKTOP_COLUMN_WIDTH = 600
+const MODAL_MIN_WIDTH = 300
 jest.mock('../layout/appMaxWidth', () => ({
   ...jest.requireActual('../layout/appMaxWidth'),
   APP_MAX_CONTENT_WIDTH: DESKTOP_COLUMN_WIDTH,
@@ -359,23 +360,25 @@ describe('<ConfirmDialog> width and body scroll contract', () => {
     return StyleSheet.flatten(dialog?.props.style)
   }
 
-  test('keeps the 600 max width column on TV like every other platform', async () => {
+  test('sizes to its content up to the 600 max width column on TV', async () => {
     isTvSpy.mockReturnValue(true)
     jest.replaceProperty(Platform, 'OS', 'android')
     await renderWithProviders(<ConfirmDialog {...defaultProps} />)
 
     const style = flattenDialogStyle()
 
-    expect(style.width).toBe('100%')
+    expect(style.width).toBeUndefined()
+    expect(style.minWidth).toBe(MODAL_MIN_WIDTH)
     expect(style.maxWidth).toBe(DESKTOP_COLUMN_WIDTH)
   })
 
-  test('keeps the fixed dialog column off TV', async () => {
+  test('sizes to its content up to the 600 max width column off TV', async () => {
     await renderWithProviders(<ConfirmDialog {...defaultProps} />)
 
     const style = flattenDialogStyle()
 
-    expect(style.width).toBe('100%')
+    expect(style.width).toBeUndefined()
+    expect(style.minWidth).toBe(MODAL_MIN_WIDTH)
     expect(style.maxWidth).toBe(DESKTOP_COLUMN_WIDTH)
   })
 
