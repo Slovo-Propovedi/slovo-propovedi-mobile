@@ -1,11 +1,12 @@
 import { createCtx } from '@reatom/framework'
 import { act, screen } from '@testing-library/react-native'
-import { Platform } from 'react-native'
+import { Platform, type StyleProp, StyleSheet, type ViewStyle } from 'react-native'
 import { distinctValuesAtom } from 'features/sermon-search/model-distinctValues'
 import { isPlayerExpandedAtom } from 'entities/player/@x/sheet'
 import { searchHistoryAtom, type SearchHistoryEntry } from 'entities/search-history'
 import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
 import { renderWithProviders } from 'shared/mocks'
+import { INDENTS } from 'shared/ui/theme'
 import { SearchHintsRow } from './SearchHintsRow'
 
 jest.mock('features/sermon-search', () => ({
@@ -34,6 +35,7 @@ const HISTORY_ENTRY: SearchHistoryEntry = {
 const renderRow = async ({
   history = [],
   isKeyboardFocus = true,
+  isListFocusWithin = true,
   isPlayerExpanded = false,
   query = RESULTS_QUERY,
   scope = 'listen' as const,
@@ -42,6 +44,7 @@ const renderRow = async ({
 }: {
   history?: SearchHistoryEntry[]
   isKeyboardFocus?: boolean
+  isListFocusWithin?: boolean
   isPlayerExpanded?: boolean
   query?: string
   scope?: 'listen' | 'read'
@@ -54,18 +57,44 @@ const renderRow = async ({
   distinctValuesAtom(ctx, { artists: ['Вера'], books: [] })
   searchHistoryAtom(ctx, history)
 
-  const buildElement = () => (
+  const buildElement = (props?: { isListFocusWithin?: boolean }) => (
     <SearchHintsRow
       query={query}
       scope={scope}
       showResults={showResults}
       showSuggestions={showSuggestions}
+      isListFocusWithin={props?.isListFocusWithin ?? isListFocusWithin}
     />
   )
   const result = await renderWithProviders(buildElement(), { ctx })
 
   return { ...result, buildElement, ctx }
 }
+
+const findStyleAncestor = (
+  node: unknown,
+  predicate: (style: Record<string, unknown>) => boolean,
+): Record<string, unknown> | undefined => {
+  let current = node as {
+    parent?: unknown
+    props?: { style?: StyleProp<ViewStyle> }
+  } | null
+  while (current) {
+    const style = StyleSheet.flatten(current.props?.style) as Record<string, unknown> | undefined
+    if (style !== undefined && predicate(style)) return style
+    current = current.parent as typeof current
+  }
+  return undefined
+}
+
+const findOverlayStyle = (node: unknown) =>
+  findStyleAncestor(node, style => style.position === 'absolute')
+
+const findChipStyle = (node: unknown) =>
+  findStyleAncestor(
+    node,
+    style => style.flexDirection === 'row' && style.borderRadius !== undefined,
+  )
 
 describe('<SearchHintsRow>', () => {
   let restorePlatform: ReturnType<typeof jest.replaceProperty>
@@ -78,7 +107,20 @@ describe('<SearchHintsRow>', () => {
     restorePlatform.restore()
   })
 
-  test('shows the combined wording when suggestions and results are both present', async () => {
+  test('hides while focus stays in the field (typing), even with suggestions and results', async () => {
+    await renderRow({
+      isListFocusWithin: false,
+      query: RESULTS_QUERY,
+      showResults: true,
+      showSuggestions: true,
+    })
+
+    expect(screen.queryByText(BOTH_HINT)).toBeNull()
+    expect(screen.queryByText(SUGGESTIONS_HINT)).toBeNull()
+    expect(screen.queryByText(RESULTS_HINT)).toBeNull()
+  })
+
+  test('shows the combined wording when focus is inside the list and both sections are present', async () => {
     await renderRow({ query: RESULTS_QUERY, showResults: true, showSuggestions: true })
 
     expect(screen.getByText('Tab')).toBeTruthy()
@@ -87,12 +129,51 @@ describe('<SearchHintsRow>', () => {
     expect(screen.getByText(BOTH_HINT)).toBeTruthy()
   })
 
-  test('shows the suggestions wording when only suggestions are present', async () => {
-    await renderRow({ query: RESULTS_QUERY, showResults: false, showSuggestions: true })
+  test('shows the suggestions wording when focus is inside the list with only suggestions', async () => {
+    await renderRow({
+      isListFocusWithin: true,
+      query: RESULTS_QUERY,
+      showResults: false,
+      showSuggestions: true,
+    })
 
     expect(screen.getByText(SUGGESTIONS_HINT)).toBeTruthy()
     expect(screen.queryByText(BOTH_HINT)).toBeNull()
     expect(screen.queryByText(RESULTS_HINT)).toBeNull()
+  })
+
+  test('hides again when focus leaves the list', async () => {
+    const { buildElement } = await renderRow({ query: RESULTS_QUERY })
+
+    expect(screen.getByText(RESULTS_HINT)).toBeTruthy()
+
+    await act(async () => {
+      screen.rerender(buildElement({ isListFocusWithin: false }))
+    })
+
+    expect(screen.queryByText(RESULTS_HINT)).toBeNull()
+  })
+
+  test('floats above the list without covering row content or reserving layout space', async () => {
+    await renderRow({ query: RESULTS_QUERY })
+
+    const wording = screen.getByText(RESULTS_HINT)
+    const overlay = findOverlayStyle(wording)
+
+    expect(overlay).toMatchObject({
+      alignItems: 'center',
+      justifyContent: 'flex-end',
+      left: 0,
+      paddingHorizontal: INDENTS.high,
+      position: 'absolute',
+      right: 0,
+    })
+    // The layer hangs above the list; its bottom edge sits inside the row's
+    // top pill chrome, above the content inset (INDENTS.middle).
+    expect(Number(overlay?.top)).toBeLessThan(0)
+    expect(Number(overlay?.top) + Number(overlay?.height)).toBeLessThan(INDENTS.middle)
+    // The dense chip keeps the pill short enough to fit the gap.
+    expect(findChipStyle(wording)).toMatchObject({ paddingVertical: INDENTS.lowest })
   })
 
   test('hides when the query is empty', async () => {
@@ -120,7 +201,7 @@ describe('<SearchHintsRow>', () => {
     expect(screen.queryByText(BOTH_HINT)).toBeNull()
   })
 
-  test('stays hidden while keyboard modality is disarmed', async () => {
+  test('stays hidden while keyboard modality is disarmed (pointer focus)', async () => {
     await renderRow({ isKeyboardFocus: false })
 
     expect(screen.queryByText(RESULTS_HINT)).toBeNull()
@@ -148,31 +229,5 @@ describe('<SearchHintsRow>', () => {
     await renderRow({ query: RESULTS_QUERY, scope: 'read' })
 
     expect(screen.queryByText(RESULTS_HINT)).toBeNull()
-  })
-
-  test('stays visible from the first keystroke with no content yet', async () => {
-    await renderRow({ query: 'ве', showResults: false, showSuggestions: false })
-
-    expect(screen.getByText(SUGGESTIONS_HINT)).toBeTruthy()
-  })
-
-  test('stays visible while typing with results shown and no submit', async () => {
-    await renderRow({
-      query: RESULTS_QUERY,
-      showResults: true,
-      showSuggestions: false,
-    })
-
-    expect(screen.getByText(RESULTS_HINT)).toBeTruthy()
-  })
-
-  test('keeps both hints when suggestions and results coexist before submit', async () => {
-    await renderRow({
-      query: RESULTS_QUERY,
-      showResults: true,
-      showSuggestions: true,
-    })
-
-    expect(screen.getByText(BOTH_HINT)).toBeTruthy()
   })
 })

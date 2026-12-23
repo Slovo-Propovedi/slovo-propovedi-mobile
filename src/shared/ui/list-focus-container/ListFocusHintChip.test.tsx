@@ -230,7 +230,7 @@ describe('<ListFocusHintChip>', () => {
       expect(screen.queryByText('Tab')).toBeNull()
     })
 
-    test('sizes the longest multi-item chip to its content without clipping styles', async () => {
+    test('keeps the longest multi-item chip within the available width, truncating the trailing wording', async () => {
       const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
       try {
         const { ctx, model, renderChip } = createFixture()
@@ -251,9 +251,10 @@ describe('<ListFocusHintChip>', () => {
         const capsuleStyle = findCapsuleStyle(screen.getByText(betweenCards))
         expect(capsuleStyle).toBeDefined()
         expect(capsuleStyle?.width).toBeUndefined()
-        expect(capsuleStyle?.maxWidth).toBeUndefined()
+        expect(capsuleStyle?.maxWidth).toBe('100%')
         expect(capsuleStyle?.overflow).toBeUndefined()
-        expect(screen.getByText(betweenCards).props.numberOfLines).toBeUndefined()
+        expect(screen.getByText(betweenCards).props.numberOfLines).toBe(1)
+        expect(screen.getByText(betweenCards).props.ellipsizeMode).toBe('tail')
         expect(screen.getByText('↑/↓').props.numberOfLines).toBeUndefined()
       } finally {
         restorePlatform.restore()

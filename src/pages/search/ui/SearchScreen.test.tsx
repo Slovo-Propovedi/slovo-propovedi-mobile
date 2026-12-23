@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { createCtx } from '@reatom/framework'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native'
 import { type ReactElement } from 'react'
-import { Platform, StyleSheet } from 'react-native'
+import { Platform, type StyleProp, StyleSheet, type ViewStyle } from 'react-native'
 import { type TestInstance } from 'test-renderer'
 import { searchQueryAtom } from 'features/sermon-search'
 import { distinctValuesAtom } from 'features/sermon-search/model-distinctValues'
@@ -11,7 +11,7 @@ import { searchHistoryAtom } from 'entities/search-history'
 import { type AudioPlayerData, type SermonData } from 'entities/sermon'
 import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
 import { type ListFocusGate } from 'shared/lib/list-navigation'
-import { createKeyDownEvent } from 'shared/lib/testing'
+import { createKeyDownEvent, installFakeDom } from 'shared/lib/testing'
 import { renderWithProviders } from 'shared/mocks'
 import { advanceMorphFrames } from 'shared/mocks/morphFrames'
 import { showInfo } from 'shared/model/info-dialog'
@@ -155,6 +155,8 @@ jest.mock('entities/listening-history', () => ({
 const RECENT_SEARCHES_TITLE = 'Недавние поиски'
 const RESULTS_HINT = 'по результатам'
 const SUGGESTIONS_HINT = 'по подсказкам'
+const BOTH_HINT = 'по подсказкам и результатам'
+const LIST_FOCUS_SELECTOR = '[data-testid="search-list-region"] [data-list-focus-stop]'
 const SUBMITTED_LABEL = /в Слушать/
 const SEARCH_PLACEHOLDER = 'Проповеди, проповедники, название книги'
 const READ_PLACEHOLDER = 'Раздел «Читать» скоро появится'
@@ -269,6 +271,34 @@ const submitField = async () => {
   })
 }
 
+// Mirrors browser focusin/focusout on the fake document: the chip's selector
+// only matches when focus sits on a stop inside the search list region.
+const focusSearchList = async (dom: ReturnType<typeof installFakeDom>, isInside: boolean) => {
+  Object.defineProperty(dom.document, 'activeElement', {
+    configurable: true,
+    value: {
+      closest: (selector: string) => (isInside && selector === LIST_FOCUS_SELECTOR ? {} : null),
+    },
+    writable: true,
+  })
+  await act(async () => {
+    dom.document.getListeners(isInside ? 'focusin' : 'focusout').forEach(listener => listener())
+  })
+}
+
+const findOverlayStyle = (node: unknown): Record<string, unknown> | undefined => {
+  let current = node as {
+    parent?: unknown
+    props?: { style?: StyleProp<ViewStyle> }
+  } | null
+  while (current) {
+    const style = StyleSheet.flatten(current.props?.style) as Record<string, unknown> | undefined
+    if (style?.position === 'absolute') return style
+    current = current.parent as typeof current
+  }
+  return undefined
+}
+
 const renderScreen = async ({
   distinctValues,
   focused = false,
@@ -286,7 +316,9 @@ const renderScreen = async ({
   readEnabled?: boolean
   submitted?: boolean
 } = {}) => {
-  const ctx = createCtx()
+  // Each test pins its own fresh context; the browser-only multi-context
+  // warning is noise when the test installs the fake DOM.
+  const ctx = createCtx({ restrictMultipleContexts: false })
   searchQueryAtom(ctx, query)
   submittedSearchQueryAtom(ctx, submitted ? query : null)
   if (distinctValues) distinctValuesAtom(ctx, distinctValues)
@@ -641,8 +673,9 @@ describe('<SearchScreen>', () => {
     expect(screen.queryByRole('button', { name: SUGGESTION_LABEL })).toBeNull()
   })
 
-  test('keeps the pinned hints row above submitted results across a blur', async () => {
+  test('shows the floating results hint only while focus is inside the submitted list', async () => {
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    const dom = installFakeDom()
     try {
       const { ctx } = await renderScreen({
         focused: true,
@@ -655,60 +688,99 @@ describe('<SearchScreen>', () => {
         isKeyboardFocusAtom(ctx, true)
       })
 
+      expect(screen.queryByText(RESULTS_HINT)).toBeNull()
+
+      await focusSearchList(dom, true)
       expect(screen.getByText(RESULTS_HINT)).toBeTruthy()
+      expect(findOverlayStyle(screen.getByText(RESULTS_HINT))).toMatchObject({
+        position: 'absolute',
+      })
 
-      await blurField()
+      await focusSearchList(dom, false)
+      expect(screen.queryByText(RESULTS_HINT)).toBeNull()
+    } finally {
+      dom.restore()
+      restorePlatform.restore()
+    }
+  })
 
+  test('never shows the hint chip from pointer focus even inside the list', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    const dom = installFakeDom()
+    try {
+      const { ctx } = await renderScreen({
+        focused: true,
+        paged: createPaged({ sermons: createGroup([SERMON]) }),
+        query: 'вера',
+        submitted: true,
+      })
+
+      await focusSearchList(dom, true)
+      expect(screen.queryByText(RESULTS_HINT)).toBeNull()
+
+      await act(async () => {
+        isKeyboardFocusAtom(ctx, true)
+      })
       expect(screen.getByText(RESULTS_HINT)).toBeTruthy()
 
       await act(async () => {
         isKeyboardFocusAtom(ctx, false)
       })
-
       expect(screen.queryByText(RESULTS_HINT)).toBeNull()
     } finally {
+      dom.restore()
       restorePlatform.restore()
     }
   })
 
-  test('keeps typing hints visible when results arrive before submit, then pins them on submit', async () => {
+  test('shows the hint chip while typing only after focus enters the unified list, then follows the rendered sections', async () => {
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    const dom = installFakeDom()
     try {
       const { ctx } = await renderScreen({
+        distinctValues: { artists: [SUGGESTION], books: [] },
         focused: true,
         paged: createPaged({ sermons: createGroup([SERMON]) }),
       })
-
       await act(async () => {
         isKeyboardFocusAtom(ctx, true)
       })
+      const field = screen.getByPlaceholderText(SEARCH_PLACEHOLDER)
 
-      await fireEvent.changeText(screen.getByPlaceholderText(SEARCH_PLACEHOLDER), 'вера')
+      await fireEvent.changeText(field, 'иван')
 
       expect(ctx.get(submittedSearchQueryAtom)).toBeNull()
-      expect(screen.getByText(RESULTS_HINT)).toBeTruthy()
+      expect(screen.queryByText(BOTH_HINT)).toBeNull()
 
-      await blurField()
-      expect(screen.getByText(RESULTS_HINT)).toBeTruthy()
+      await focusSearchList(dom, true)
+      expect(screen.getByText(BOTH_HINT)).toBeTruthy()
+
+      await focusSearchList(dom, false)
+      expect(screen.queryByText(BOTH_HINT)).toBeNull()
 
       await submitField()
       await act(async () => {
         advanceMorphFrames()
       })
 
-      expect(ctx.get(submittedSearchQueryAtom)).toBe('вера')
+      expect(ctx.get(submittedSearchQueryAtom)).toBe('иван')
+      expect(screen.queryByText(RESULTS_HINT)).toBeNull()
+
+      await focusSearchList(dom, true)
       expect(screen.getByText(RESULTS_HINT)).toBeTruthy()
 
-      await fireEvent.changeText(screen.getByPlaceholderText(SEARCH_PLACEHOLDER), '')
+      await fireEvent.changeText(field, '')
 
       expect(screen.queryByText(RESULTS_HINT)).toBeNull()
     } finally {
+      dom.restore()
       restorePlatform.restore()
     }
   })
 
-  test('keeps typing hints visible from the first keystroke through results arrival', async () => {
+  test('shows no hint chip while typing at any query length until focus enters the list', async () => {
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    const dom = installFakeDom()
     try {
       // The persisted search history is shared across tests in this file; an
       // empty history and no matching suggestions are the real first-keystroke
@@ -721,17 +793,21 @@ describe('<SearchScreen>', () => {
       const field = screen.getByPlaceholderText(SEARCH_PLACEHOLDER)
 
       await fireEvent.changeText(field, 'в')
-      expect(screen.getByText(SUGGESTIONS_HINT)).toBeTruthy()
+      expect(screen.queryByText(SUGGESTIONS_HINT)).toBeNull()
 
       await fireEvent.changeText(field, 'ве')
-      expect(screen.getByText(SUGGESTIONS_HINT)).toBeTruthy()
+      expect(screen.queryByText(SUGGESTIONS_HINT)).toBeNull()
 
       mockUsePagedSearch.mockReturnValue(createPaged({ sermons: createGroup([SERMON]) }))
       await fireEvent.changeText(field, 'вера')
 
       expect(ctx.get(submittedSearchQueryAtom)).toBeNull()
+      expect(screen.queryByText(RESULTS_HINT)).toBeNull()
+
+      await focusSearchList(dom, true)
       expect(screen.getByText(RESULTS_HINT)).toBeTruthy()
     } finally {
+      dom.restore()
       restorePlatform.restore()
     }
   })
@@ -1134,14 +1210,32 @@ describe('<SearchScreen>', () => {
       }
     })
 
-    test('keeps typing hints visible at 3+ characters until submit', async () => {
-      await renderTypingScreen()
+    test('hides the hint chip while typing and shows it once focus is inside the list', async () => {
+      const dom = installFakeDom()
+      const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+      try {
+        const { ctx } = await renderTypingScreen()
+        await act(async () => {
+          isKeyboardFocusAtom(ctx, true)
+        })
 
-      expect(screen.getByRole('button', { name: ARTIST_ROW })).toBeTruthy()
+        expect(screen.getByRole('button', { name: ARTIST_ROW })).toBeTruthy()
+        expect(screen.queryByText(BOTH_HINT)).toBeNull()
 
-      await submitField()
+        await focusSearchList(dom, true)
+        expect(screen.getByText(BOTH_HINT)).toBeTruthy()
 
-      expect(screen.queryByRole('button', { name: ARTIST_ROW })).toBeNull()
+        await submitField()
+
+        expect(screen.queryByRole('button', { name: ARTIST_ROW })).toBeNull()
+        expect(screen.getByText(RESULTS_HINT)).toBeTruthy()
+
+        await focusSearchList(dom, false)
+        expect(screen.queryByText(RESULTS_HINT)).toBeNull()
+      } finally {
+        dom.restore()
+        restorePlatform.restore()
+      }
     })
   })
 

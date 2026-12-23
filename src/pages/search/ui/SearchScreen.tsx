@@ -9,7 +9,6 @@ import { useSearchListWiring } from '../lib/useSearchListWiring'
 import { useSearchPageState } from '../lib/useSearchPageState'
 import { useSearchResultActions } from '../lib/useSearchResultActions'
 import { SearchChrome } from './SearchChrome'
-import { SearchHintsRow } from './SearchHintsRow'
 import { SearchListRegion } from './SearchListRegion'
 import { SearchMorphBlock } from './SearchMorphBlock'
 import { SearchPageContent } from './SearchPageContent'
@@ -33,15 +32,21 @@ export const SearchScreen = ({
   const { handlePreacherPress, handleRemoveFromSearchHistory, handleSermonPress } =
     useSearchResultActions({ onPreacherPress, onSermonPress })
   const page = useSearchPageState({ onFirstSermonChange })
-  const { containerProps, getSuggestionRowFocus, listFocusModel, listViewport, resultFocus } =
-    useSearchListWiring({
-      group: page.group,
-      isListenScope: page.scope === 'listen',
-      paged: page.paged,
-      query: page.query,
-      showResults: page.showResults,
-      showSuggestions: page.showSuggestions,
-    })
+  const {
+    containerProps,
+    getSuggestionRowFocus,
+    isListFocusWithin,
+    listFocusModel,
+    listViewport,
+    resultFocus,
+  } = useSearchListWiring({
+    group: page.group,
+    isListenScope: page.scope === 'listen',
+    paged: page.paged,
+    query: page.query,
+    showResults: page.showResults,
+    showSuggestions: page.showSuggestions,
+  })
 
   return (
     <View style={styles.container}>
@@ -65,19 +70,16 @@ export const SearchScreen = ({
         onChangeGroup={page.handleGroupChange}
         onChangeScope={page.handleScopeChange}
       />
-      <SearchHintsRow
-        query={page.query}
-        scope={page.scope}
-        showResults={page.showResults}
-        showSuggestions={page.showSuggestions}
-      />
       <SearchListRegion
         query={page.query}
+        scope={page.scope}
         bindings={containerProps}
         listViewport={listViewport}
+        showResults={page.showResults}
         listFocusModel={listFocusModel}
         isPlayerExpanded={isPlayerExpanded}
         getRowFocus={getSuggestionRowFocus}
+        isListFocusWithin={isListFocusWithin}
         showSuggestions={page.showSuggestions}
       >
         <SearchPageContent

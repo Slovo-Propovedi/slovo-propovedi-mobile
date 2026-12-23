@@ -13,25 +13,35 @@ import {
 import { INDENTS } from 'shared/ui/theme'
 import { type SearchScope } from './searchScopeLabels'
 
+// The overlay layer reaches this far above the list so a tall chip can hang
+// upward; its bottom edge sits inside the first row's top chrome, above the
+// row's text/icon/label content (which starts at INDENTS.middle).
+const CHIP_OVERHANG = 48
+const CHIP_BOTTOM_INSET = 10
+
 /**
- * Static in-flow keyboard hints row above the search content. Visible on web
- * while keyboard modality is armed and the query is non-empty in the listen
- * scope: from the first keystroke until submit, clear or scope change, whether
- * or not suggestions or results have arrived. The wording follows what the page
- * currently renders; hints are tied to the typing state, not to focus, and the
- * submitted pose keeps the same pinned row above the results.
- * @param root0 - Page content state.
+ * Floating keyboard hint chip above the search list. It is an absolute overlay
+ * with its bottom edge anchored inside the first row's top pill chrome, so the
+ * chip floats in the gap above the list without covering row content and never
+ * reserves layout space or moves the field and the feed. Visible on web while
+ * keyboard modality is armed and keyboard focus sits inside the search list
+ * (a suggestion, recent or result row): typing in the field shows nothing, and
+ * pointer focus never shows it. The wording follows what the page renders.
+ * @param root0 - Chip state.
+ * @param root0.isListFocusWithin - Whether keyboard focus is inside the list region.
  * @param root0.query - Live query.
  * @param root0.scope - Selected search scope.
  * @param root0.showResults - Whether the results view is rendered.
  * @param root0.showSuggestions - Whether the suggestions block is visible.
  */
 export const SearchHintsRow = ({
+  isListFocusWithin,
   query,
   scope,
   showResults,
   showSuggestions,
 }: {
+  isListFocusWithin: boolean
   query: string
   scope: SearchScope
   showResults: boolean
@@ -43,7 +53,7 @@ export const SearchHintsRow = ({
   const suggestions = useSearchSuggestions(query)
 
   if (Platform.OS !== 'web' || !isKeyboardFocus || isPlayerExpanded) return null
-  if (scope !== 'listen' || query.trim() === '') return null
+  if (scope !== 'listen' || query.trim() === '' || !isListFocusWithin) return null
 
   const hasSuggestions =
     (showSuggestions && suggestions.length > 0) || (!showResults && history.length > 0)
@@ -56,16 +66,22 @@ export const SearchHintsRow = ({
         : SEARCH_RESULT_HINTS
 
   return (
-    <View style={styles.row} pointerEvents='none'>
-      <KeyHintCapsule hints={hints} />
+    <View pointerEvents='none' style={styles.overlay}>
+      <KeyHintCapsule dense hints={hints} />
     </View>
   )
 }
 
 const styles = StyleSheet.create({
-  row: {
+  overlay: {
     alignItems: 'center',
+    height: CHIP_OVERHANG + CHIP_BOTTOM_INSET,
+    justifyContent: 'flex-end',
+    left: 0,
     paddingHorizontal: INDENTS.high,
-    paddingVertical: INDENTS.low,
+    position: 'absolute',
+    right: 0,
+    top: -CHIP_OVERHANG,
+    zIndex: 2,
   },
 })
