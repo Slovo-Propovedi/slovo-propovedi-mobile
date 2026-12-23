@@ -189,7 +189,7 @@ describe('fullscreen Escape cascade', () => {
     expect(ctx.get(playerFocusRequestAtom)).toBe('expand')
   })
 
-  test('closes the details overlay first, keeps the queue untouched, then closes the player', async () => {
+  test('closes the details overlay first, then the player, without bringing the queue back', async () => {
     const { ctx, onClose } = await renderEscape()
     await act(async () => {
       showDetailsAtom(ctx, true)
@@ -205,10 +205,11 @@ describe('fullscreen Escape cascade', () => {
     await pressEscape()
 
     expect(onClose).toHaveBeenCalledTimes(1)
+    expect(ctx.get(showPlaylistAtom)).toBe(false)
     expect(ctx.get(playerFocusRequestAtom)).toBe('expand')
   })
 
-  test('closes the player and resets the open queue because the queue is not an Escape layer', async () => {
+  test('closes the open queue on the first Escape and the player on the second', async () => {
     const { ctx, onClose } = await renderEscape()
     await act(async () => {
       showPlaylistAtom(ctx, true)
@@ -216,7 +217,36 @@ describe('fullscreen Escape cascade', () => {
 
     await pressEscape()
 
-    expect(onClose).toHaveBeenCalledTimes(1)
     expect(ctx.get(showPlaylistAtom)).toBe(false)
+    expect(onClose).not.toHaveBeenCalled()
+    expect(ctx.get(playerFocusRequestAtom)).toBeNull()
+
+    await pressEscape()
+
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(ctx.get(playerFocusRequestAtom)).toBe('expand')
+  })
+
+  test('closes the menu, then the queue, then the player in layer order', async () => {
+    const { ctx, onClose } = await renderEscape()
+    await act(async () => {
+      showMenuAtom(ctx, true)
+      showPlaylistAtom(ctx, true)
+    })
+
+    await pressEscape()
+
+    expect(ctx.get(showMenuAtom)).toBe(false)
+    expect(ctx.get(showPlaylistAtom)).toBe(true)
+    expect(onClose).not.toHaveBeenCalled()
+
+    await pressEscape()
+
+    expect(ctx.get(showPlaylistAtom)).toBe(false)
+    expect(onClose).not.toHaveBeenCalled()
+
+    await pressEscape()
+
+    expect(onClose).toHaveBeenCalledTimes(1)
   })
 })

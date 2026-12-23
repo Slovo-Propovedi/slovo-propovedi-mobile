@@ -36,7 +36,7 @@ describe('useCollapseCascade', () => {
     showSoundSettingsAtom(ctx, false)
   })
 
-  test('leaves the D-pad list focus before closing the player', async () => {
+  test('leaves the D-pad list focus before closing the queue and the player', async () => {
     const model = enterInlineList()
     showPlaylistAtom(ctx, true)
     const onClose = jest.fn()
@@ -54,8 +54,14 @@ describe('useCollapseCascade', () => {
       result.current.handleCollapse(onClose)
     })
 
-    expect(onClose).toHaveBeenCalledTimes(1)
     expect(ctx.get(showPlaylistAtom)).toBe(false)
+    expect(onClose).not.toHaveBeenCalled()
+
+    await act(async () => {
+      result.current.handleCollapse(onClose)
+    })
+
+    expect(onClose).toHaveBeenCalledTimes(1)
   })
 
   test('keeps the list-focus layer inert off the D-pad platforms', async () => {
@@ -70,8 +76,14 @@ describe('useCollapseCascade', () => {
     })
 
     expect(ctx.get(model.enteredAtom)).toBe(true)
-    expect(onClose).toHaveBeenCalledTimes(1)
     expect(ctx.get(showPlaylistAtom)).toBe(false)
+    expect(onClose).not.toHaveBeenCalled()
+
+    await act(async () => {
+      result.current.handleCollapse(onClose)
+    })
+
+    expect(onClose).toHaveBeenCalledTimes(1)
   })
 
   test('closes an open menu before leaving list focus', async () => {
@@ -88,7 +100,27 @@ describe('useCollapseCascade', () => {
     expect(ctx.get(model.enteredAtom)).toBe(true)
   })
 
-  test('closes the details overlay without touching the queue, then closes the player', async () => {
+  test('closes the open queue first, keeping the player open until the next collapse', async () => {
+    showPlaylistAtom(ctx, true)
+    const onClose = jest.fn()
+    const { result } = await renderCascade()
+
+    await act(async () => {
+      result.current.handleCollapse(onClose)
+    })
+
+    expect(ctx.get(showPlaylistAtom)).toBe(false)
+    expect(onClose).not.toHaveBeenCalled()
+
+    await act(async () => {
+      result.current.handleCollapse(onClose)
+    })
+
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  test('closes the menu, then about, then the queue, then the player (reverse visual order)', async () => {
+    showMenuAtom(ctx, true)
     showDetailsAtom(ctx, true)
     showPlaylistAtom(ctx, true)
     const onClose = jest.fn()
@@ -97,7 +129,14 @@ describe('useCollapseCascade', () => {
     await act(async () => {
       result.current.handleCollapse(onClose)
     })
+    expect(ctx.get(showMenuAtom)).toBe(false)
+    expect(ctx.get(showDetailsAtom)).toBe(true)
+    expect(ctx.get(showPlaylistAtom)).toBe(true)
+    expect(onClose).not.toHaveBeenCalled()
 
+    await act(async () => {
+      result.current.handleCollapse(onClose)
+    })
     expect(ctx.get(showDetailsAtom)).toBe(false)
     expect(ctx.get(showPlaylistAtom)).toBe(true)
     expect(onClose).not.toHaveBeenCalled()
@@ -105,21 +144,32 @@ describe('useCollapseCascade', () => {
     await act(async () => {
       result.current.handleCollapse(onClose)
     })
-
-    expect(onClose).toHaveBeenCalledTimes(1)
     expect(ctx.get(showPlaylistAtom)).toBe(false)
+    expect(onClose).not.toHaveBeenCalled()
+
+    await act(async () => {
+      result.current.handleCollapse(onClose)
+    })
+    expect(onClose).toHaveBeenCalledTimes(1)
   })
 
-  test('clears the open queue when the collapse closes the player', async () => {
-    showPlaylistAtom(ctx, true)
+  test('closes the sound settings sheet before the about overlay (sheet sits above content)', async () => {
+    showSoundSettingsAtom(ctx, true)
+    showDetailsAtom(ctx, true)
     const onClose = jest.fn()
     const { result } = await renderCascade()
 
     await act(async () => {
       result.current.handleCollapse(onClose)
     })
+    expect(ctx.get(showSoundSettingsAtom)).toBe(false)
+    expect(ctx.get(showDetailsAtom)).toBe(true)
+    expect(onClose).not.toHaveBeenCalled()
 
-    expect(onClose).toHaveBeenCalledTimes(1)
-    expect(ctx.get(showPlaylistAtom)).toBe(false)
+    await act(async () => {
+      result.current.handleCollapse(onClose)
+    })
+    expect(ctx.get(showDetailsAtom)).toBe(false)
+    expect(onClose).not.toHaveBeenCalled()
   })
 })

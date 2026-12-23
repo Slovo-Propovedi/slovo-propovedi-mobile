@@ -22,14 +22,17 @@ interface UseCollapseCascadeResult {
 }
 
 /**
- * Collapse/Escape cascade for the fullscreen player layers, topmost first —
- * mirrors the hardware-back layer order (details → menu → sound settings →
- * inline list focus on D-pad platforms) with one layer closed per press. The
- * inline queue is NOT an Escape layer: with no overlay above, Escape closes
- * the player directly and clears the queue-open flag in the same step, so a
- * re-expanded player starts from the cover. List focus is a D-pad layer; web
- * keeps leaving the queue through its own Tab contract, and a touch phone
- * enters it only from a hardware keyboard.
+ * Collapse/Escape cascade for the fullscreen player layers, topmost first in
+ * reverse visual order, one layer closed per press: menu popover and sound
+ * sheet float above the middle content, the about overlay sits above the
+ * queue content mode, and the D-pad list focus sits inside the queue:
+ * menu → sound settings → about → inline list focus (D-pad) → queue → player.
+ * The inline queue IS an Escape layer: with it open Escape closes only the
+ * queue and keeps the player open; the next Escape continues down to the
+ * player. Opening «Подробнее» clears the queue flag first, so closing about
+ * never brings the queue back. Web keeps leaving the queue through its own
+ * Tab contract, and a touch phone enters list focus only from a hardware
+ * keyboard.
  */
 export const useCollapseCascade = (): UseCollapseCascadeResult => {
   const [menuView, setMenuView] = useAtom(playerMenuViewAtom)
@@ -41,10 +44,6 @@ export const useCollapseCascade = (): UseCollapseCascadeResult => {
   const exitInlineListFocusAction = useAction(exitInlineListFocus)
 
   const handleCollapse = (onClose: () => void) => {
-    if (showDetails) {
-      setShowDetails(false)
-      return
-    }
     if (showMenu) {
       setShowMenu(false)
       return
@@ -53,13 +52,18 @@ export const useCollapseCascade = (): UseCollapseCascadeResult => {
       setShowSoundSettings(false)
       return
     }
+    if (showDetails) {
+      setShowDetails(false)
+      return
+    }
     if (isDpadNavigationPlatform() && isInlineListFocusEntered) {
       exitInlineListFocusAction()
       return
     }
-    // Collapsing the player resets the queue: re-expanding must start on the
-    // cover instead of inheriting a queue left open behind the collapse.
-    setShowPlaylist(false)
+    if (showPlaylist) {
+      setShowPlaylist(false)
+      return
+    }
     onClose()
   }
 
