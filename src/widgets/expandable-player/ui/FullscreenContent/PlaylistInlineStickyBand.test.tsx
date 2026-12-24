@@ -163,6 +163,12 @@ describe('<PlaylistInlineStickyBand>', () => {
 
     expect(opacity()).toEqual({ opacity: 0 })
 
+    // The copy is shifted off the real backdrop until the cell pins: any alpha
+    // ahead of the pin (a pre-pin ramp) paints a misaligned slice and, on the
+    // surface fallback, a solid slab behind the header.
+    scrollY.value = PLAYLIST_INLINE_COVER_BLOCK_HEIGHT - 1
+    expect(opacity()).toEqual({ opacity: 0 })
+
     scrollY.value = PLAYLIST_INLINE_COVER_BLOCK_HEIGHT
     expect(opacity()).toEqual({ opacity: 1 })
   })

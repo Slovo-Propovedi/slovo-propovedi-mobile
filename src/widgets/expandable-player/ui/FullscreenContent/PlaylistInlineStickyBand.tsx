@@ -12,7 +12,6 @@ import { PlayerBackdropSurface } from '../ExpandablePlayer/PlayerBackdropSurface
 import { PlayerTopGradient } from './PlayerTopGradient'
 import { PlaylistInlineHeader } from './PlaylistInlineHeader'
 import {
-  PLAYLIST_INLINE_BAND_RAMP,
   PLAYLIST_INLINE_COVER_BLOCK_HEIGHT,
   playlistInlineStyles,
   playlistInlineViewportOffset,
@@ -36,9 +35,9 @@ const BAND_CELL_STYLE: ViewStyle = { zIndex: 10 }
  * backdrop behind the band — it reads as transparent while occluding the rows.
  *
  * The copy's alpha comes from the live list offset: 0 while the header is in
- * flow (the copy is out of place then), ramping to 1 exactly at the pin, the
- * first moment a row can reach the band. Only opacity is animated — positions
- * stay React-committed (the flicker cure).
+ * flow (the copy is out of place then), stepping to 1 exactly at the pin, the
+ * first moment a row can reach the band and the first aligned frame. Only
+ * opacity is animated — positions stay React-committed (the flicker cure).
  * @param root0 - Band props.
  * @param root0.blurhash - Resolved artwork BlurHash of the current track.
  * @param root0.enterStyle - Queue morph enter pose shared with the header.
@@ -69,11 +68,7 @@ export const PlaylistInlineStickyBand = ({
   const { height, width } = useWindowDimensions()
   const viewport = playlistInlineViewportOffset(insets)
   const copyStyle = useAnimatedStyle(() => ({
-    opacity: getBandBackdropOpacity(
-      scrollY.value,
-      PLAYLIST_INLINE_COVER_BLOCK_HEIGHT,
-      PLAYLIST_INLINE_BAND_RAMP,
-    ),
+    opacity: getBandBackdropOpacity(scrollY.value, PLAYLIST_INLINE_COVER_BLOCK_HEIGHT),
   }))
 
   return (

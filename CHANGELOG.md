@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The fullscreen player's pinned «Продолжение» queue band no longer flashes a solid surface-colored backing behind the header when scrolling back to the top: the backdrop copy now switches on only at the exact pin (no pre-pin ramp showing the shifted copy earlier), and the blurhash background reuses a stable source without re-decoding on re-renders or resizes
 - On web, the search hint chip now floats in the gap above the search list without covering the first row's content or reserving layout space, and appears only while keyboard focus is inside the suggestions or results list — typing in the field shows no chip, pointer input never shows it, and the wording follows the rendered section; long wording truncates with an ellipsis while key badges keep their width, and the suggestion rows still list only matching preachers and books
 - The «Добавить в плейлист» modal now opens with focus on its «+» (create playlist) button on keyboard and Android TV, and its actions form a focus loop — Cancel → Save when enabled → Plus, skipping the disabled Save — with the reverse Shift+Tab/D-pad walk back through Save-or-Cancel
 - On web, the first login in a fresh browser now keeps the session after a reload: the encrypted token store creates its key once per store, so parallel token writes no longer race two keys and leave one token undecryptable

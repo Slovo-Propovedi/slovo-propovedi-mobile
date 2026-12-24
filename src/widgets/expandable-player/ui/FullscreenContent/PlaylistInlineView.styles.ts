@@ -18,11 +18,6 @@ export const PLAYLIST_INLINE_FOCUS_RING_INSET = INDENTS.lowest
 // instead of resting under it.
 const PLAYLIST_INLINE_BOTTOM_AIR = 80
 
-// Ramp of the band copy's alpha, ending exactly AT the pin offset: while the
-// header is still in flow the copy is shifted by at most the ramp over a
-// blurred backdrop, and no row can reach the band before the pin.
-export const PLAYLIST_INLINE_BAND_RAMP = 12
-
 // Content height of the compact cover block (the list's header cell), which is
 // also the content Y at which the playlist header cell pins: the gate offset.
 export const PLAYLIST_INLINE_COVER_BLOCK_HEIGHT = PLAYLIST_COMPACT_COVER_SIZE + INDENTS.medium
