@@ -228,7 +228,7 @@ describe('<SearchSuggestions> list variant', () => {
     expect(rowStyle).toMatchObject({ paddingHorizontal: INDENTS.high + INDENTS.middle })
   })
 
-  test('aligns the separators with the suggestion text column and content edge', async () => {
+  test('runs the separators from the suggestion text column to the right edge', async () => {
     const { getAllByTestId } = await renderList('и', jest.fn(), INDENTS.high)
     const separatorStyle = StyleSheet.flatten(
       getAllByTestId(SUGGESTION_SEPARATOR_TEST_ID)[0].props.style,
@@ -236,7 +236,7 @@ describe('<SearchSuggestions> list variant', () => {
 
     expect(separatorStyle).toMatchObject({
       marginLeft: INDENTS.high + INDENTS.middle + SUGGESTION_ICON_SIZE + INDENTS.middle,
-      marginRight: INDENTS.high + INDENTS.middle,
+      marginRight: 0,
     })
   })
 })

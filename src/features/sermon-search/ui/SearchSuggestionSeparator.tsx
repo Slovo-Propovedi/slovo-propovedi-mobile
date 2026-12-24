@@ -1,6 +1,5 @@
 import { StyleSheet, View } from 'react-native'
 import { DEFAULT_ROW_GUTTER } from 'entities/track-list'
-import { getListRowContentInset } from 'shared/ui'
 import { useTheme } from 'shared/ui/theme'
 import { getSuggestionTextIndent } from './suggestionListMetrics'
 
@@ -26,7 +25,6 @@ export const SearchSuggestionSeparator = ({
         {
           backgroundColor: currentTheme.surface,
           marginLeft: getSuggestionTextIndent(rowGutter),
-          marginRight: getListRowContentInset(rowGutter),
         },
       ]}
     />
@@ -36,5 +34,8 @@ export const SearchSuggestionSeparator = ({
 const styles = StyleSheet.create({
   separator: {
     height: 1,
+    // Flush right: the list content has no horizontal padding, so the hairline
+    // reaches the screen edge like the results/recents separators.
+    marginRight: 0,
   },
 })
