@@ -1,7 +1,8 @@
-import { useAction, useAtom } from '@reatom/npm-react'
+import { useAction, useAtom, useCtx } from '@reatom/npm-react'
 import { isDpadNavigationPlatform } from 'shared/lib/tv'
 import { exitInlineListFocus, inlineListFocusEnteredAtom } from '../../model/inlineListFocusAtom'
 import { playerMenuViewAtom } from '../../model/playerMenuViewAtom'
+import { queuePagerPageAtom, resetQueuePagerToQueue } from '../../model/queuePagerState'
 import { showDetailsAtom } from '../../model/showDetailsAtom'
 import { showMenuAtom } from '../../model/showMenuAtom'
 import { showPlaylistAtom } from '../../model/showPlaylistAtom'
@@ -35,10 +36,12 @@ interface UseCollapseCascadeResult {
  * keyboard.
  */
 export const useCollapseCascade = (): UseCollapseCascadeResult => {
+  const ctx = useCtx()
   const [menuView, setMenuView] = useAtom(playerMenuViewAtom)
   const [showDetails, setShowDetails] = useAtom(showDetailsAtom)
   const [showMenu, setShowMenu] = useAtom(showMenuAtom)
   const [showPlaylist, setShowPlaylist] = useAtom(showPlaylistAtom)
+  const [pagerPage] = useAtom(queuePagerPageAtom)
   const [showSoundSettings, setShowSoundSettings] = useAtom(showSoundSettingsAtom)
   const [isInlineListFocusEntered] = useAtom(inlineListFocusEnteredAtom)
   const exitInlineListFocusAction = useAction(exitInlineListFocus)
@@ -58,6 +61,10 @@ export const useCollapseCascade = (): UseCollapseCascadeResult => {
     }
     if (isDpadNavigationPlatform() && isInlineListFocusEntered) {
       exitInlineListFocusAction()
+      return
+    }
+    if (showPlaylist && pagerPage === 'history') {
+      resetQueuePagerToQueue(ctx, true)
       return
     }
     if (showPlaylist) {

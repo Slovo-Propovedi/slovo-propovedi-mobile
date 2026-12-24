@@ -1677,55 +1677,82 @@ describe('web natural Tab cycle', () => {
     expect(env.getActive()?.id).toBe('search-open')
   })
 
-  const fullscreenPlayerSpecs = (playlistHidden: boolean): FakeNodeSpec[] => [
-    // The covered page stays mounted under the expanded player; none of its
-    // controls may join the player cycle.
-    button('page-tour', { 'aria-label': 'Онбординг и помощь' }),
-    { attrs: { 'data-testid': 'slider-root' }, children: [button('page-card')], id: 'page-slider' },
-    {
-      attrs: { 'data-fullscreen-player': 'true' },
-      children: [
-        button('fs-collapse', { 'aria-label': 'Свернуть плеер' }),
-        button('fs-tour', { 'aria-label': 'Онбординг и помощь' }),
-        {
-          attrs: {},
-          children: [
-            button('fs-favorite'),
-            button('fs-add'),
-            {
-              attrs: playlistHidden ? { 'aria-hidden': 'true' } : {},
-              children: [
-                button('fs-playlist-menu'),
-                {
-                  attrs: { 'data-list-focus-stop': 'true', role: 'link', tabindex: '0' },
-                  id: 'fs-row',
-                },
-              ],
-              id: 'fs-playlist',
-            },
-          ],
-          id: 'fs-middle',
-        },
-        {
-          attrs: {},
-          children: [
-            { attrs: { role: 'slider', tabindex: '0' }, id: 'fs-progress' },
-            button('fs-duration'),
-            button('fs-prev'),
-            button('fs-play'),
-            button('fs-next'),
-            button('fs-repeat'),
-            button('fs-playlist-toggle'),
-            button('fs-menu', { 'aria-label': 'Меню плеера' }),
-          ],
-          id: 'fs-controls',
-        },
-      ],
-      id: 'fs-player',
-    },
-    button('page-pill'),
-    { attrs: { role: 'tablist' }, children: [tab('tab-listen', true)], id: 'tabbar' },
-  ]
+  const fullscreenPlayerSpecs = (playlistHidden: boolean, historyShown = false): FakeNodeSpec[] => {
+    const queueHidden = historyShown
+
+    return [
+      // The covered page stays mounted under the expanded player; none of its
+      // controls may join the player cycle.
+      button('page-tour', { 'aria-label': 'Онбординг и помощь' }),
+      {
+        attrs: { 'data-testid': 'slider-root' },
+        children: [button('page-card')],
+        id: 'page-slider',
+      },
+      {
+        attrs: { 'data-fullscreen-player': 'true' },
+        children: [
+          button('fs-collapse', { 'aria-label': 'Свернуть плеер' }),
+          button('fs-tour', { 'aria-label': 'Онбординг и помощь' }),
+          {
+            attrs: {},
+            children: [
+              {
+                attrs: historyShown ? {} : { 'aria-hidden': 'true' },
+                children: [
+                  button('fs-history-queue', { 'aria-label': 'Вернуться к очереди' }),
+                  button('fs-history-clear', { 'aria-label': 'Очистить историю' }),
+                  {
+                    attrs: { 'data-list-focus-stop': 'true', role: 'link', tabindex: '0' },
+                    id: 'fs-history-row',
+                  },
+                ],
+                id: 'fs-history',
+              },
+              {
+                attrs: queueHidden ? { 'aria-hidden': 'true' } : {},
+                children: [
+                  button('fs-favorite'),
+                  button('fs-add'),
+                  {
+                    attrs: playlistHidden ? { 'aria-hidden': 'true' } : {},
+                    children: [
+                      button('fs-history-open', { 'aria-label': 'Открыть историю прослушивания' }),
+                      button('fs-playlist-menu'),
+                      {
+                        attrs: { 'data-list-focus-stop': 'true', role: 'link', tabindex: '0' },
+                        id: 'fs-row',
+                      },
+                    ],
+                    id: 'fs-playlist',
+                  },
+                ],
+                id: 'fs-queue-page',
+              },
+            ],
+            id: 'fs-middle',
+          },
+          {
+            attrs: {},
+            children: [
+              { attrs: { role: 'slider', tabindex: '0' }, id: 'fs-progress' },
+              button('fs-duration'),
+              button('fs-prev'),
+              button('fs-play'),
+              button('fs-next'),
+              button('fs-repeat'),
+              button('fs-playlist-toggle'),
+              button('fs-menu', { 'aria-label': 'Меню плеера' }),
+            ],
+            id: 'fs-controls',
+          },
+        ],
+        id: 'fs-player',
+      },
+      button('page-pill'),
+      { attrs: { role: 'tablist' }, children: [tab('tab-listen', true)], id: 'tabbar' },
+    ]
+  }
 
   const ids = (nodes: unknown[]): string[] => nodes.map(node => (node as FakeNode).id)
 
@@ -1810,6 +1837,7 @@ describe('web natural Tab cycle', () => {
       'fs-tour',
       'fs-favorite',
       'fs-add',
+      'fs-history-open',
       'fs-playlist-menu',
       'fs-row',
       'fs-progress',
@@ -1823,6 +1851,29 @@ describe('web natural Tab cycle', () => {
     ])
     const { sequence } = env.walk('fs-row', 3)
     expect(sequence).toEqual(['fs-row', 'fs-progress', 'fs-duration', 'fs-prev'])
+  })
+
+  test('fullscreen player: the history page joins the cycle in DOM order when shown', () => {
+    const env = setupCycle(fullscreenPlayerSpecs(false, true))
+    const plan = resolveCyclePlan(env.root)
+
+    expect(ids(plan.stops.map(stop => stop.node))).toEqual([
+      'fs-collapse',
+      'fs-tour',
+      'fs-history-queue',
+      'fs-history-clear',
+      'fs-history-row',
+      'fs-progress',
+      'fs-duration',
+      'fs-prev',
+      'fs-play',
+      'fs-next',
+      'fs-repeat',
+      'fs-playlist-toggle',
+      'fs-menu',
+    ])
+    expect(ids(plan.stops.map(stop => stop.node))).not.toContain('fs-favorite')
+    expect(ids(plan.stops.map(stop => stop.node))).not.toContain('fs-row')
   })
 
   test('fullscreen player: Tab from the covered page or body re-enters the player edge', () => {

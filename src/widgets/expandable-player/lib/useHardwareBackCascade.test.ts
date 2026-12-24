@@ -6,6 +6,7 @@ import { createListFocusModel } from 'shared/lib/list-navigation'
 import { ctx } from 'shared/lib/reatom-ctx'
 import { renderHookWithProviders } from 'shared/mocks'
 import { inlineListFocusAtom } from '../model/inlineListFocusAtom'
+import { queuePagerPageAtom, queuePagerProgressSv } from '../model/queuePagerState'
 import { showDetailsAtom } from '../model/showDetailsAtom'
 import { showMenuAtom } from '../model/showMenuAtom'
 import { showPlaylistAtom } from '../model/showPlaylistAtom'
@@ -66,6 +67,8 @@ describe('useHardwareBackCascade', () => {
     showMenuAtom(ctx, false)
     showPlaylistAtom(ctx, false)
     showSoundSettingsAtom(ctx, false)
+    queuePagerPageAtom(ctx, 'queue')
+    queuePagerProgressSv.value = 0
     mockedRouter.back.mockClear()
     mockedRouter.canGoBack.mockReturnValue(true)
 
@@ -97,6 +100,30 @@ describe('useHardwareBackCascade', () => {
     expect(handled).toBe(true)
     expect(ctx.get(isPlayerExpandedAtom)).toBe(false)
     expect(mockedRouter.back).not.toHaveBeenCalled()
+  })
+
+  test('peels the history page back to the queue before closing the queue', async () => {
+    isPlayerExpandedAtom(ctx, true)
+    showPlaylistAtom(ctx, true)
+    queuePagerPageAtom(ctx, 'history')
+    queuePagerProgressSv.value = 1
+    await renderHookWithProviders(() => useHardwareBackCascade())
+
+    let handled = false
+    await act(async () => {
+      handled = dispatchBack()
+    })
+
+    expect(handled).toBe(true)
+    expect(ctx.get(queuePagerPageAtom)).toBe('queue')
+    expect(queuePagerProgressSv.value).toBe(0)
+    expect(ctx.get(showPlaylistAtom)).toBe(true)
+
+    await act(async () => {
+      dispatchBack()
+    })
+    expect(ctx.get(showPlaylistAtom)).toBe(false)
+    expect(ctx.get(isPlayerExpandedAtom)).toBe(true)
   })
 
   test('owns no layer while the player is collapsed, leaving Back to the navigator', async () => {

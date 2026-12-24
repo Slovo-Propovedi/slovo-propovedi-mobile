@@ -3,6 +3,7 @@ import { createListFocusModel } from 'shared/lib/list-navigation'
 import { ctx } from 'shared/lib/reatom-ctx'
 import { renderHookWithProviders } from 'shared/mocks'
 import { inlineListFocusAtom } from '../../model/inlineListFocusAtom'
+import { queuePagerPageAtom, queuePagerProgressSv } from '../../model/queuePagerState'
 import { showDetailsAtom } from '../../model/showDetailsAtom'
 import { showMenuAtom } from '../../model/showMenuAtom'
 import { showPlaylistAtom } from '../../model/showPlaylistAtom'
@@ -34,6 +35,8 @@ describe('useCollapseCascade', () => {
     showMenuAtom(ctx, false)
     showPlaylistAtom(ctx, false)
     showSoundSettingsAtom(ctx, false)
+    queuePagerPageAtom(ctx, 'queue')
+    queuePagerProgressSv.value = 0
   })
 
   test('leaves the D-pad list focus before closing the queue and the player', async () => {
@@ -61,6 +64,34 @@ describe('useCollapseCascade', () => {
       result.current.handleCollapse(onClose)
     })
 
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  test('returns from the history page to the queue before closing the queue and the player', async () => {
+    showPlaylistAtom(ctx, true)
+    queuePagerPageAtom(ctx, 'history')
+    queuePagerProgressSv.value = 1
+    const onClose = jest.fn()
+    const { result } = await renderCascade()
+
+    await act(async () => {
+      result.current.handleCollapse(onClose)
+    })
+
+    expect(ctx.get(queuePagerPageAtom)).toBe('queue')
+    expect(queuePagerProgressSv.value).toBe(0)
+    expect(ctx.get(showPlaylistAtom)).toBe(true)
+    expect(onClose).not.toHaveBeenCalled()
+
+    await act(async () => {
+      result.current.handleCollapse(onClose)
+    })
+    expect(ctx.get(showPlaylistAtom)).toBe(false)
+    expect(onClose).not.toHaveBeenCalled()
+
+    await act(async () => {
+      result.current.handleCollapse(onClose)
+    })
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 

@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The fullscreen player's queue is now a two-page vertical pager: pulling down at the top of the queue (touch drag with an 80 dp switch threshold or the mouse wheel on web at the top edge) slides the queue down and brings in a History page above it — listening history newest first with the current sermon excluded, rows reusing the queue row and the history play flow, a shared backdrop band with «Очистить» (disabled while empty, with «История пуста») and `clearHistoryAction` behind a confirmation dialog. On non-touch platforms focusable «История»/«Очередь» buttons in the bands stand in for the pull; Back/Escape now returns history → queue → cover, and tapping the playlist toggle returns the pager to the queue before morphing. Covered by a «Что нового» card.
+
 - Every modal and dialog now has a close X in its top corner (labelled «Закрыть», closes like Escape/cancel, disabled while a busy update dialog cannot close) and never takes the initial focus, so the first content control or the confirm action keeps the autofocus; on Android TV the X joins the D-pad focus cycle after the initial claim, and the «Поделиться плейлистом»/«Поделиться проповедью» dialogs now focus «Копировать ссылку» when they open (keyboard ring only on keyboard arrival)
 
 - On web and Android TV, editing a local playlist now supports keyboard/D-pad drag: Enter/OK on the drag handle enters drag mode, Up/Down move the sermon one position, Enter/Escape (or Back on a D-pad remote) exit, the hint chip switches between idle and drag-mode wording with a modality-appropriate exit key (Esc for a keyboard, Назад for a D-pad), and the drag list roves row → delete → drag handle with wrapping arrows. Each row has a delete button left of the drag handle with a confirmation dialog; the bottom Save and Delete controls were removed in favour of the top-right save checkmark and a new playlist-delete trash button next to it
@@ -21,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Swipe-down in the fullscreen player no longer closes the queue (the old close-pan decision and queue-scroll gate were removed); the queue closes only through the transport playlist toggle and the Back/Escape cascade, while the collapse pan stays on the cover view and is disabled while the queue is open.
 - The fullscreen player's inline queue now shows only the continuation: its pinned header reads «Продолжение» with a single-line «Из: …» subtitle, and rows start at the sermon after the current one (the current sermon and the playlist start are no longer in the list; a current sermon outside the playlist falls back to the full list, and the last sermon leaves the header cells only). The playlist menu button was removed from that header (playlist actions stay on the playlist page's own header menu), so the queue opens at the top with no auto-scroll, and the removed header menu no longer joins the TV focus cycle
 
 ### Fixed

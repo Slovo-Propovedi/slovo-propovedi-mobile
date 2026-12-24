@@ -30,6 +30,10 @@
 - Пустое состояние: «История пуста».
 - Кнопка «?» в шапке (`OnboardingHelpRow`, слева от меню истории) — онбординг/обзор возможностей (см. [../features/onboarding.md](../features/onboarding.md)).
 
+## История в полноэкранном плеере
+
+В полном плеере та же история встроена второй страницей очереди («История»): открывается потягиванием очереди вниз у верхней кромки (на non-touch — focusable кнопкой «История» в полосе «Продолжение»), возврат — потягиванием вниз у кромки истории или кнопкой «Очередь» (non-touch); на web колесо мыши у верхней кромки переключает страницы. Показываются те же записи по `selectHistoryPageEntries` (новые сверху, текущая проповедь исключена), строки переиспользуют `PlaylistInlineRow`; «Очистить» открывает тот же `ConfirmDialog` → `clearHistoryAction`, но на пустой истории кнопка disabled (`opacity 0.4`). Пустая история открывается текстом «История пуста»; тап по строке идёт тем же путём `usePlaybackChoice` → `resolvePlaylistBySermon` → `playNewSermon`. Подробнее — [features/player.md](../features/player.md) → «История в очереди».
+
 ## Откуда данные
 
 - Атомы и действия из `entities/listening-history` (см. [features/listening-history.md](../features/listening-history.md)).

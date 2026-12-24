@@ -35,6 +35,8 @@ jest.mock('./CompactPlaylistCoverRow', () => {
   return { CompactPlaylistCoverRow: () => <MockText>compact-cover-row</MockText> }
 })
 
+jest.mock('./PlaylistHistoryView', () => ({ PlaylistHistoryView: jest.fn(() => null) }))
+
 jest.mock('./PlaylistInlineList', () => {
   const { createElement, Fragment } = jest.requireActual('react')
   const { Text: MockText } = jest.requireActual('react-native')
@@ -253,7 +255,15 @@ describe('<PlaylistInlineView>', () => {
     const { getByText } = await renderView()
 
     const list = getByText('inline-list:Плейлист')
-    const clip = list?.parent
+    let clip = list?.parent
+    while (
+      clip &&
+      !(
+        StyleSheet.flatten(clip.props.style)?.flex === 1 &&
+        StyleSheet.flatten(clip.props.style)?.overflow === 'hidden'
+      )
+    )
+      clip = clip.parent
 
     expect(StyleSheet.flatten(clip?.props.style)).toEqual(
       expect.objectContaining({ flex: 1, overflow: 'hidden' }),

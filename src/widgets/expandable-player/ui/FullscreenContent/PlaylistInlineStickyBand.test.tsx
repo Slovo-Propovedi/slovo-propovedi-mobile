@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react-native'
+import { fireEvent, screen } from '@testing-library/react-native'
 import { Dimensions, StyleSheet } from 'react-native'
 import * as Reanimated from 'react-native-reanimated'
 import { makeMutable } from 'react-native-reanimated'
@@ -50,7 +50,7 @@ interface CopyStyle {
 
 const copyWorklets: Array<() => CopyStyle> = []
 
-const renderBand = async (scrollY = 0) => {
+const renderBand = async (scrollY = 0, { onOpenHistory }: { onOpenHistory?: () => void } = {}) => {
   const scrollYShared = makeMutable(scrollY)
 
   await renderWithProviders(
@@ -60,6 +60,7 @@ const renderBand = async (scrollY = 0) => {
         blurhash={BLURHASH}
         playlist={PLAYLIST}
         scrollY={scrollYShared}
+        onOpenHistory={onOpenHistory}
       />
     </ThemeContext.Provider>,
   )
@@ -185,6 +186,21 @@ describe('<PlaylistInlineStickyBand>', () => {
 
     scrollY.value = PLAYLIST_INLINE_COVER_BLOCK_HEIGHT + 400
     expect(copyStyle()).toEqual({ transform: [{ translateY: 0 }] })
+  })
+
+  test('offers no history entry on touch platforms', async () => {
+    await renderBand()
+
+    expect(screen.queryByLabelText('Открыть историю прослушивания')).toBeNull()
+  })
+
+  test('offers the history entry on non-touch platforms', async () => {
+    const onOpenHistory = jest.fn()
+    await renderBand(0, { onOpenHistory })
+
+    fireEvent.press(screen.getByLabelText('Открыть историю прослушивания'))
+
+    expect(onOpenHistory).toHaveBeenCalledTimes(1)
   })
 
   test('paints the copy opaque with no alpha gate remnants', async () => {

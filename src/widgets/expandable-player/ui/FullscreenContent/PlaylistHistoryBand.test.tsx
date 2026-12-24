@@ -1,0 +1,104 @@
+import { fireEvent } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
+import { makeMutable } from 'react-native-reanimated'
+import { renderWithProviders } from 'shared/mocks/renderWithProviders'
+import { LightTheme } from 'shared/ui/theme'
+import { ThemeContext } from 'shared/ui/theme/ThemeContext/themeContext'
+import { BlurhashBackground } from '../ExpandablePlayer/BlurhashBackground'
+import { PlaylistHistoryBand } from './PlaylistHistoryBand'
+
+jest.mock('../ExpandablePlayer/BlurhashBackground', () => ({
+  BlurhashBackground: jest.fn(() => null),
+}))
+
+const LIGHT_THEME_VALUE = {
+  currentTheme: LightTheme,
+  isLight: true,
+  themeMode: 'light',
+} as const
+
+const INSETS = { left: 12, right: 0, top: 24 }
+const BLURHASH = 'LEHV6nWB2yk8pyo0adR*.7kCMdnj'
+
+const renderBand = async ({
+  clearDisabled = false,
+  showBackToQueue = true,
+}: {
+  clearDisabled?: boolean
+  showBackToQueue?: boolean
+} = {}) => {
+  const onBackToQueue = jest.fn()
+  const onClear = jest.fn()
+
+  const result = await renderWithProviders(
+    <ThemeContext.Provider value={LIGHT_THEME_VALUE}>
+      <PlaylistHistoryBand
+        insets={INSETS}
+        onClear={onClear}
+        blurhash={BLURHASH}
+        scrollY={makeMutable(0)}
+        clearDisabled={clearDisabled}
+        onBackToQueue={onBackToQueue}
+        showBackToQueue={showBackToQueue}
+      />
+    </ThemeContext.Provider>,
+  )
+
+  return { ...result, onBackToQueue, onClear }
+}
+
+describe('<PlaylistHistoryBand>', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+  })
+
+  test('shows the bold history title as a header', async () => {
+    const { getByText } = await renderBand()
+
+    const title = getByText('История')
+    expect(title.props.accessibilityRole).toBe('header')
+    expect(title.props.style).toEqual(
+      expect.arrayContaining([expect.objectContaining({ fontWeight: 'bold' })]),
+    )
+  })
+
+  test('offers the Очистить action when history has entries', async () => {
+    const { getByText, onClear } = await renderBand()
+
+    fireEvent.press(getByText('Очистить'))
+
+    expect(onClear).toHaveBeenCalledTimes(1)
+  })
+
+  test('disables Очистить on an empty history without opening the dialog', async () => {
+    const { getByLabelText, onClear } = await renderBand({ clearDisabled: true })
+
+    const button = getByLabelText('Очистить историю')
+    expect(button.props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }))
+    fireEvent.press(button)
+    expect(onClear).not.toHaveBeenCalled()
+    expect(StyleSheet.flatten(button.props.style)?.opacity).toBe(0.4)
+  })
+
+  test('offers the queue return control when asked', async () => {
+    const shown = await renderBand({ showBackToQueue: true })
+    fireEvent.press(shown.getByText('Очередь'))
+    expect(shown.onBackToQueue).toHaveBeenCalledTimes(1)
+  })
+
+  test('hides the queue return control when not offered', async () => {
+    const hidden = await renderBand({ showBackToQueue: false })
+    expect(hidden.queryByText('Очередь')).toBeNull()
+  })
+
+  test('paints the same backdrop copy as the queue band', async () => {
+    await renderBand()
+
+    expect(jest.mocked(BlurhashBackground).mock.calls[0]?.[0]).toEqual(
+      expect.objectContaining({
+        blurhash: BLURHASH,
+        fallbackColor: LightTheme.surface,
+      }),
+    )
+  })
+})

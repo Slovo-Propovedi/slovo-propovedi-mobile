@@ -35,8 +35,8 @@ export const FullscreenBody = ({
   styles,
 }: FullscreenBodyProps) => {
   const playerMarkerRef = useFullscreenPlayerMarker(isExpanded)
-  // Shared with the inline queue and the close pan: the list's offset gates the
-  // downward close gesture and hides the compact row in list mode.
+  // Shared with the inline queue: the list's offset gates the pager pull
+  // gesture, shifts the band copy and feeds the close morph hand-off.
   const { isMorphing, progress: morphProgress } = useMorphTransition(handlers.showPlaylist)
   const morphTravelY = useSharedValue(0)
   const { mode } = useFullscreenTvInitialFocus()

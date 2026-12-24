@@ -1,0 +1,212 @@
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
+import { makeMutable } from 'react-native-reanimated'
+import { historyAtom, type ListeningHistoryEntry } from 'entities/listening-history'
+import { getSharedTestCtx, renderWithProviders } from 'shared/mocks/renderWithProviders'
+import { PlaylistHistoryView } from './PlaylistHistoryView'
+
+const EMPTY_HISTORY_TEXT = 'История пуста'
+const mockOpenChoice = jest.fn()
+const mockResolvePlaylist = jest.fn()
+const mockRowProps: Array<{
+  item: { id: string; subtitle?: string; title: string }
+  onPress: () => void
+}> = []
+
+jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
+  useNavigation: () => ({ addListener: jest.fn() }),
+}))
+
+jest.mock('features/playback-choice', () => ({
+  usePlaybackChoice: () => ({ dialog: null, openChoice: mockOpenChoice }),
+}))
+
+jest.mock('entities/listening-history', () => {
+  const actual = jest.requireActual('entities/listening-history')
+  return {
+    ...actual,
+    resolvePlaylistBySermon: (...args: unknown[]) => mockResolvePlaylist(...args),
+  }
+})
+
+jest.mock('./PlaylistInlineRow', () => {
+  const React = jest.requireActual('react')
+  const { Pressable, Text } = jest.requireActual('react-native')
+
+  return {
+    PlaylistInlineRow: (props: (typeof mockRowProps)[number]) => {
+      mockRowProps.push(props)
+      return React.createElement(
+        Pressable,
+        { accessibilityRole: 'button', onPress: props.onPress },
+        React.createElement(Text, null, props.item.title),
+      )
+    },
+  }
+})
+
+jest.mock('../ExpandablePlayer/BlurhashBackground', () => ({
+  BlurhashBackground: jest.fn(() => null),
+}))
+
+jest.mock('react-native/Libraries/Components/TV/useTVEventHandler', () => ({
+  __esModule: true,
+  default: jest.fn(),
+}))
+
+const makeEntry = (id: string, lastPlayedAt: number): ListeningHistoryEntry => ({
+  durationMs: 1000,
+  lastPlayedAt,
+  playlist: {
+    artwork: null,
+    id: `playlist-${id}`,
+    sermons: [],
+    title: `Плейлист ${id}`,
+  },
+  positionMs: 0,
+  sermon: {
+    artist: 'Автор',
+    artwork: null,
+    audioUrl: `https://example.com/${id}.mp3`,
+    id,
+    title: `Проповедь ${id}`,
+  },
+})
+
+const INSETS = { left: 0, right: 0, top: 0 }
+
+const renderView = async ({
+  audioId = 'current',
+  entries = [],
+}: {
+  audioId?: string
+  entries?: ListeningHistoryEntry[]
+} = {}) => {
+  const ctx = getSharedTestCtx()
+  historyAtom(ctx, entries)
+  return renderWithProviders(
+    <PlaylistHistoryView
+      insets={INSETS}
+      audioId={audioId}
+      onBackToQueue={jest.fn()}
+      historyScrollY={makeMutable(0)}
+    />,
+    { ctx },
+  )
+}
+
+describe('<PlaylistHistoryView>', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockRowProps.length = 0
+    mockResolvePlaylist.mockImplementation(
+      async (_playlistId: string, _sermonId: string, fallback: unknown) => fallback,
+    )
+  })
+
+  test('renders history newest first and excludes the current sermon', async () => {
+    const entries = [
+      makeEntry('a', 1000),
+      makeEntry('current', 5000),
+      makeEntry('c', 3000),
+      makeEntry('b', 2000),
+    ]
+    await renderView({ audioId: 'current', entries })
+
+    expect(mockRowProps.map(props => props.item.id)).toEqual(['c', 'b', 'a'])
+    expect(screen.queryByText('Проповедь current')).toBeNull()
+  })
+
+  test('reacts to a track switch by excluding the new current sermon', async () => {
+    const { ctx, rerender } = await renderView({
+      audioId: 'a',
+      entries: [makeEntry('a', 1000), makeEntry('b', 2000), makeEntry('c', 3000)],
+    })
+    expect(mockRowProps.map(props => props.item.id)).toEqual(['c', 'b'])
+
+    mockRowProps.length = 0
+    await rerender(
+      <PlaylistHistoryView
+        audioId='c'
+        insets={INSETS}
+        onBackToQueue={jest.fn()}
+        historyScrollY={makeMutable(0)}
+      />,
+    )
+    expect(ctx.get(historyAtom)).toHaveLength(3)
+    expect(mockRowProps.map(props => props.item.id)).toEqual(['b', 'a'])
+  })
+
+  test('opens the page with the empty state and a disabled clear button on empty history', async () => {
+    const { ctx } = await renderView({ entries: [] })
+
+    expect(screen.getByText('История')).toBeTruthy()
+    expect(screen.getByText(EMPTY_HISTORY_TEXT)).toBeTruthy()
+    const clear = screen.getByLabelText('Очистить историю')
+    expect(clear.props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }))
+    fireEvent.press(clear)
+    expect(screen.queryByText('Очистить историю?')).toBeNull()
+    expect(ctx.get(historyAtom)).toEqual([])
+  })
+
+  test('taps a row into the play-from-history choice flow with the resolved playlist', async () => {
+    const entry = makeEntry('a', 1000)
+    const fullPlaylist = { ...entry.playlist, sermons: [], title: 'Полный плейлист' }
+    mockResolvePlaylist.mockResolvedValue(fullPlaylist)
+    await renderView({ audioId: 'current', entries: [entry] })
+
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Проповедь a' }))
+    })
+
+    await waitFor(() => {
+      expect(mockResolvePlaylist).toHaveBeenCalledWith('playlist-a', 'a', entry.playlist)
+      expect(mockOpenChoice).toHaveBeenCalledWith(entry.sermon, fullPlaylist)
+    })
+  })
+
+  test('clears history through the confirmation modal and empties live', async () => {
+    const { ctx } = await renderView({
+      audioId: 'current',
+      entries: [makeEntry('a', 1000), makeEntry('b', 2000)],
+    })
+
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('Очистить историю'))
+    })
+    await waitFor(() => {
+      expect(screen.getByText('Очистить историю?')).toBeTruthy()
+    })
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Очистить' }))
+    })
+
+    await waitFor(() => {
+      expect(ctx.get(historyAtom)).toEqual([])
+    })
+    expect(screen.getByText(EMPTY_HISTORY_TEXT)).toBeTruthy()
+    expect(screen.getByLabelText('Очистить историю').props.accessibilityState).toEqual(
+      expect.objectContaining({ disabled: true }),
+    )
+  })
+
+  test('re-enables the clear button live when history entries appear', async () => {
+    const { ctx } = await renderView({ entries: [] })
+    expect(screen.getByLabelText('Очистить историю').props.accessibilityState).toEqual(
+      expect.objectContaining({ disabled: true }),
+    )
+
+    await act(async () => {
+      historyAtom(ctx, [makeEntry('a', 1000)])
+    })
+
+    const clear = screen.getByLabelText('Очистить историю')
+    expect(clear.props.accessibilityState).toEqual(expect.objectContaining({ disabled: false }))
+    await act(async () => {
+      fireEvent.press(clear)
+    })
+    await waitFor(() => {
+      expect(screen.getByText('Очистить историю?')).toBeTruthy()
+    })
+  })
+})

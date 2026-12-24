@@ -1,0 +1,127 @@
+import { act, screen } from '@testing-library/react-native'
+import { StyleSheet, Text } from 'react-native'
+import * as Reanimated from 'react-native-reanimated'
+import { makeMutable } from 'react-native-reanimated'
+import { getSharedTestCtx, renderWithProviders } from 'shared/mocks/renderWithProviders'
+import { queuePagerPageAtom, queuePagerProgressSv } from '../../model/queuePagerState'
+import { PlaylistHistoryView } from './PlaylistHistoryView'
+import { QueuePager } from './QueuePager'
+
+jest.mock('./PlaylistHistoryView', () => ({
+  PlaylistHistoryView: jest.fn(() => null),
+}))
+
+const INSETS = { left: 0, right: 0, top: 0 }
+const PAGE_HEIGHT = 400
+const QUEUE_CHILD_TEXT = 'queue-page-child'
+
+interface HistoryViewProps {
+  onBackToQueue: () => void
+}
+
+interface TransformStyle {
+  transform: Array<{ translateY: number }>
+}
+
+const renderPager = async (ctx = getSharedTestCtx()) =>
+  renderWithProviders(
+    <QueuePager insets={INSETS} audioId='sermon-1' queueScrollY={makeMutable(0)}>
+      <Text>{QUEUE_CHILD_TEXT}</Text>
+    </QueuePager>,
+    { ctx },
+  )
+
+describe('<QueuePager>', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    queuePagerProgressSv.value = 0
+    queuePagerPageAtom(getSharedTestCtx(), 'queue')
+  })
+
+  test('renders the history page above the queue page', async () => {
+    await renderPager()
+
+    expect(PlaylistHistoryView).toHaveBeenCalled()
+    expect(screen.getByText(QUEUE_CHILD_TEXT)).toBeTruthy()
+  })
+
+  test('starts every fresh mount on the queue page', async () => {
+    const ctx = getSharedTestCtx()
+    queuePagerPageAtom(ctx, 'history')
+    queuePagerProgressSv.value = 1
+
+    await renderPager(ctx)
+
+    expect(ctx.get(queuePagerPageAtom)).toBe('queue')
+    expect(queuePagerProgressSv.value).toBe(0)
+  })
+
+  test('keeps only the visible page out of the hidden state', async () => {
+    const ctx = getSharedTestCtx()
+    const { container } = await renderPager(ctx)
+
+    expect(container.queryAll(node => node.props['aria-hidden'] === true)).toHaveLength(1)
+
+    await act(async () => {
+      queuePagerPageAtom(ctx, 'history')
+    })
+
+    expect(container.queryAll(node => node.props['aria-hidden'] === true)).toHaveLength(1)
+  })
+
+  test('returns to the queue when the history page asks', async () => {
+    const ctx = getSharedTestCtx()
+    await renderPager(ctx)
+    await act(async () => {
+      queuePagerPageAtom(ctx, 'history')
+      queuePagerProgressSv.value = 1
+    })
+    const historyProps = jest.mocked(PlaylistHistoryView).mock.calls.at(-1)?.[0] as HistoryViewProps
+
+    await act(async () => {
+      historyProps.onBackToQueue()
+    })
+
+    expect(ctx.get(queuePagerPageAtom)).toBe('queue')
+    expect(queuePagerProgressSv.value).toBe(0)
+  })
+
+  test('moves the column with one offset: history from above at progress 0 to rest at 1', async () => {
+    const worklets: Array<() => TransformStyle> = []
+    const spy = jest.spyOn(Reanimated, 'useAnimatedStyle').mockImplementation(((
+      worklet: () => TransformStyle,
+    ) => {
+      worklets.push(worklet)
+      return worklet()
+    }) as unknown as typeof Reanimated.useAnimatedStyle)
+
+    try {
+      await renderPager()
+      const clip = screen.root?.queryAll(node => {
+        const style = StyleSheet.flatten(node.props.style)
+
+        return (
+          typeof node.props.onLayout === 'function' &&
+          style?.flex === 1 &&
+          style?.overflow === 'hidden'
+        )
+      })
+      const clipNode = clip?.[0]
+      await act(async () => {
+        clipNode?.props.onLayout?.({ nativeEvent: { layout: { height: PAGE_HEIGHT } } })
+      })
+      const columnWorklet = worklets.find(
+        worklet => worklet().transform?.[0]?.translateY === -PAGE_HEIGHT,
+      )
+      if (!columnWorklet) throw new Error('pager column worklet was not registered')
+
+      expect(columnWorklet()).toEqual({ transform: [{ translateY: -PAGE_HEIGHT }] })
+      queuePagerProgressSv.value = 0.5
+      expect(columnWorklet()).toEqual({ transform: [{ translateY: -PAGE_HEIGHT / 2 }] })
+      queuePagerProgressSv.value = 1
+      expect(columnWorklet()).toEqual({ transform: [{ translateY: 0 }] })
+    } finally {
+      spy.mockRestore()
+    }
+  })
+})

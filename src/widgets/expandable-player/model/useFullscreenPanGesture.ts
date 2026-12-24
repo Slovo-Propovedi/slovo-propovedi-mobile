@@ -5,8 +5,6 @@ import { scheduleOnRN } from 'react-native-worklets'
 import { showDetailsAtom } from '../model/showDetailsAtom'
 import { showPlaylistAtom } from '../model/showPlaylistAtom'
 import { showSoundSettingsAtom } from '../model/showSoundSettingsAtom'
-import { getClosePanDecision } from './closePanDecision'
-import { playlistScrollYSv } from './playlistScrollY'
 import { settleProgress } from './settleProgress'
 
 interface UseFullscreenPanGestureParams {
@@ -17,6 +15,18 @@ interface UseFullscreenPanGestureParams {
   screenHeight: number
 }
 
+/**
+ * Fullscreen collapse pan of the cover view. While the queue is open the pan
+ * is disabled: swipe-down no longer closes the queue (the queue closes through
+ * the transport playlist toggle and the Back/Escape cascade only), and the
+ * pager pull gesture owns downward drags on the queue surface.
+ * @param root0 - Fullscreen collapse gesture params.
+ * @param root0.close - Collapses the sheet to the mini pill.
+ * @param root0.disabled - External disable flag (e.g. Open menu).
+ * @param root0.expanded - Whether the fullscreen sheet is expanded.
+ * @param root0.progress - Expand/collapse progress shared value.
+ * @param root0.screenHeight - Screen height in dp.
+ */
 export const useFullscreenPanGesture = ({
   close,
   disabled = false,
@@ -24,44 +34,19 @@ export const useFullscreenPanGesture = ({
   progress,
   screenHeight,
 }: UseFullscreenPanGestureParams) => {
-  const [showPlaylist, setShowPlaylist] = useAtom(showPlaylistAtom)
+  const [showPlaylist] = useAtom(showPlaylistAtom)
   const [showDetails] = useAtom(showDetailsAtom)
   const [showSoundSettings] = useAtom(showSoundSettingsAtom)
   const startY = useSharedValue(0)
-  const startTouchY = useSharedValue(0)
   const hasStarted = useSharedValue(false)
 
-  return expanded && !disabled
+  return expanded && !disabled && !showPlaylist
     ? Gesture.Pan()
-        // The list stays interactive: manual activation lets the queue's native
-        // scroll own a downward drag whenever the list is scrolled.
         .enabled(!showDetails && !showSoundSettings)
-        .manualActivation(true)
-        .onBegin(event => {
-          'worklet'
-          startTouchY.value = event.y
-          hasStarted.value = false
-        })
-        .onTouchesMove((event, stateManager) => {
-          'worklet'
-          const touch = event.allTouches[0]
-          if (!touch) return
-          const decision = getClosePanDecision({
-            isPlaylistOpen: showPlaylist,
-            scrollY: playlistScrollYSv.value,
-            translationY: touch.y - startTouchY.value,
-          })
-          if (decision === 'activate') stateManager.activate()
-          else if (decision === 'fail') stateManager.fail()
-        })
         .onStart(() => {
           'worklet'
           if (showDetails || showSoundSettings) return
           hasStarted.value = true
-          // A drag on the surface outside the list closes the queue and then
-          // keeps driving the collapse; the atom flip is async, so the drag
-          // must not re-check it on the following frames.
-          if (showPlaylist) scheduleOnRN(setShowPlaylist, false)
           startY.value = progress.value
         })
         .onUpdate(e => {
@@ -74,6 +59,7 @@ export const useFullscreenPanGesture = ({
         .onEnd(e => {
           'worklet'
           if (showDetails || showSoundSettings) return
+          hasStarted.value = false
           if (e.velocityY > 500 || progress.value < 0.5) {
             settleProgress(progress, 0)
             scheduleOnRN(close)
@@ -82,9 +68,8 @@ export const useFullscreenPanGesture = ({
         .onFinalize((_e, success) => {
           'worklet'
           // A cancelled gesture never runs onEnd: settle to the nearest rest so
-          // the binary sheet cannot freeze mid-flight. The atom flip stays on
-          // the success path only. A pan that never activated (it failed to the
-          // list) has no mid-flight pose to settle.
+          // the binary sheet cannot freeze mid-flight. A pan that never
+          // activated has no mid-flight pose to settle.
           if (success || showDetails || showSoundSettings || !hasStarted.value) return
           hasStarted.value = false
 
