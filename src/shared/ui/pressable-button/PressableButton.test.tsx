@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { impactAsync } from 'expo-haptics'
-import { Platform, type StyleProp, StyleSheet, type ViewStyle } from 'react-native'
+import { Platform, StyleSheet } from 'react-native'
 import { isKeyboardFocusAtom } from '../../lib/focus-visibility/isKeyboardFocus'
 import * as hapticsModule from '../../lib/haptics'
 import { pressGestureGrant, pressGestureTerminate } from '../../lib/testing'
@@ -384,23 +384,6 @@ describe('<PressableButton>', () => {
       await fireEvent(button, 'blur')
 
       expect(screen.queryByTestId(FOCUS_RING_TEST_ID)).toBeNull()
-    })
-
-    test('insets the ring horizontally when focusRingHorizontalInset is set', async () => {
-      jest.replaceProperty(Platform, 'OS', 'android')
-      await renderWithProviders(
-        <PressableButton focusRingHorizontalInset={24} accessibilityLabel={BUTTON_LABEL} />,
-      )
-      const button = screen.getByRole('button', { name: BUTTON_LABEL })
-
-      await fireEvent(button, 'focus')
-
-      const ring = screen.getByTestId(FOCUS_RING_TEST_ID)
-      expect(
-        StyleSheet.flatten(
-          (ring.parent as { props: { style?: StyleProp<ViewStyle> } }).props.style,
-        ),
-      ).toMatchObject({ bottom: 0, left: 24, right: 24, top: 0 })
     })
 
     test('drops the ring of a focused button that turns disabled', async () => {

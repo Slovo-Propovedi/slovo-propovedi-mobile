@@ -1,5 +1,5 @@
 import { act, fireEvent, screen } from '@testing-library/react-native'
-import { Platform, type StyleProp, StyleSheet, Text, type ViewStyle } from 'react-native'
+import { Platform, StyleSheet, Text } from 'react-native'
 import { isKeyboardFocusAtom } from '../../lib/focus-visibility/isKeyboardFocus'
 import { getSharedTestCtx, renderWithProviders } from '../../mocks/renderWithProviders'
 import { FOCUS_RING_TEST_ID } from '../focus-ring/FocusRing'
@@ -58,14 +58,14 @@ describe('<ListRowShell>', () => {
     expect(getRow()).toHaveStyle({ paddingHorizontal: 0 })
   })
 
-  test('paints the focus highlight as a gutter-inset overlay', async () => {
+  test('paints the focus highlight full-bleed across the row', async () => {
     await renderShell({ gutter: INDENTS.high, listFocus: { highlighted: true, tabIndex: 0 } })
 
     const tintStyle = StyleSheet.flatten(screen.getByTestId(LIST_ROW_TINT_TEST_ID).props.style)
     expect(tintStyle).toMatchObject({
       backgroundColor: withAlpha(LightTheme.primary, FOCUSED_ALPHA),
-      left: INDENTS.high,
-      right: INDENTS.high,
+      left: 0,
+      right: 0,
     })
     expect(StyleSheet.flatten(getRow().props.style).backgroundColor).toBeUndefined()
   })
@@ -76,8 +76,8 @@ describe('<ListRowShell>', () => {
     const activeTint = StyleSheet.flatten(screen.getByTestId(LIST_ROW_TINT_TEST_ID).props.style)
     expect(activeTint).toMatchObject({
       backgroundColor: withAlpha(LightTheme.text, ACTIVE_ALPHA),
-      left: INDENTS.middle,
-      right: INDENTS.middle,
+      left: 0,
+      right: 0,
     })
   })
 
@@ -97,7 +97,7 @@ describe('<ListRowShell>', () => {
     expect(screen.queryByTestId(LIST_ROW_TINT_TEST_ID)).toBeNull()
   })
 
-  test('draws the focus ring inset by the row gutter', async () => {
+  test('draws the focus ring full-bleed across the row regardless of the gutter', async () => {
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
     isKeyboardFocusAtom(getSharedTestCtx(), true)
     try {
@@ -105,15 +105,17 @@ describe('<ListRowShell>', () => {
       await fireEvent(getRow(), 'focus')
 
       const ring = screen.getByTestId(FOCUS_RING_TEST_ID)
+      // No inset wrapper between the row box and the ring: the ring fills the
+      // full-bleed row itself.
+      expect(ring.parent).toBe(getRow())
       expect(StyleSheet.flatten(ring.props.style)).toMatchObject({
         borderRadius: RADIUSES.low,
         borderWidth: 2,
+        bottom: 0,
+        left: 0,
+        right: 0,
+        top: 0,
       })
-      expect(
-        StyleSheet.flatten(
-          (ring.parent as { props: { style?: StyleProp<ViewStyle> } }).props.style,
-        ),
-      ).toMatchObject({ bottom: 0, left: INDENTS.high, right: INDENTS.high, top: 0 })
     } finally {
       restorePlatform.restore()
     }

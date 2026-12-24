@@ -42,7 +42,7 @@ describe('<SearchListItem>', () => {
 
     const tintStyle = StyleSheet.flatten(screen.getByTestId(LIST_ROW_TINT_TEST_ID).props.style)
     expect(tintStyle.backgroundColor).toBeDefined()
-    expect(tintStyle).toMatchObject({ left: INDENTS.middle, right: INDENTS.middle })
+    expect(tintStyle).toMatchObject({ left: 0, right: 0 })
     await fireEvent(button, 'focus')
     expect(onFocus).toHaveBeenCalledTimes(1)
   })

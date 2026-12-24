@@ -1,5 +1,5 @@
 import { fireEvent } from '@testing-library/react-native'
-import { Platform, type StyleProp, StyleSheet, type ViewStyle } from 'react-native'
+import { Platform, StyleSheet } from 'react-native'
 import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
 import { FOCUS_RING_TEST_ID, LIST_ROW_TINT_TEST_ID } from 'shared/ui'
@@ -63,7 +63,7 @@ describe('<SearchSuggestionListRow>', () => {
     expect(resultStyle.marginHorizontal).toBeUndefined()
   })
 
-  test('focused suggestion row draws the result-row ring, inset by its gutter', async () => {
+  test('focused suggestion row draws the same full-bleed ring and highlight as a result row', async () => {
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
     const ctx = getSharedTestCtx()
     isKeyboardFocusAtom(ctx, true)
@@ -91,39 +91,28 @@ describe('<SearchSuggestionListRow>', () => {
       await fireEvent(suggestionButton, 'focus')
       const suggestionRing = getByTestId(FOCUS_RING_TEST_ID)
       const suggestionRingStyle = StyleSheet.flatten(suggestionRing.props.style)
-      const ringFrame = StyleSheet.flatten(
-        (suggestionRing.parent as { props: { style?: StyleProp<ViewStyle> } }).props.style,
-      )
-      expect(ringFrame).toMatchObject({
-        bottom: 0,
-        left: INDENTS.high,
-        right: INDENTS.high,
-        top: 0,
-      })
+      expect(suggestionRing.parent).toBe(suggestionButton)
       expect(suggestionRingStyle).toMatchObject({
         borderRadius: RADIUSES.low,
         borderWidth: 2,
+        bottom: 0,
+        left: 0,
+        right: 0,
+        top: 0,
       })
 
       await fireEvent(suggestionButton, 'blur')
-      await fireEvent(getByRole('button', { name: RESULT_TITLE }), 'focus')
+      const resultButton = getByRole('button', { name: RESULT_TITLE })
+      await fireEvent(resultButton, 'focus')
       const resultRing = getByTestId(FOCUS_RING_TEST_ID)
       const resultRingStyle = StyleSheet.flatten(resultRing.props.style)
-      const resultRingFrame = StyleSheet.flatten(
-        (resultRing.parent as { props: { style?: StyleProp<ViewStyle> } }).props.style,
-      )
+      expect(resultRing.parent).toBe(resultButton)
 
-      expect(resultRingFrame).toMatchObject({
-        bottom: 0,
-        left: INDENTS.high,
-        right: INDENTS.high,
-        top: 0,
-      })
       expect(suggestionRingStyle).toEqual(resultRingStyle)
       for (const tint of getAllByTestId(LIST_ROW_TINT_TEST_ID))
         expect(StyleSheet.flatten(tint.props.style)).toMatchObject({
-          left: INDENTS.high,
-          right: INDENTS.high,
+          left: 0,
+          right: 0,
         })
     } finally {
       restorePlatform.restore()

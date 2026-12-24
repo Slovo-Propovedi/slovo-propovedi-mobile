@@ -568,8 +568,8 @@ describe('<TracksListItem>', () => {
     const tint = screen.getByTestId(LIST_ROW_TINT_TEST_ID)
     expect(StyleSheet.flatten(tint.props.style).backgroundColor).toBeTruthy()
     expect(StyleSheet.flatten(tint.props.style)).toMatchObject({
-      left: INDENTS.middle,
-      right: INDENTS.middle,
+      left: 0,
+      right: 0,
     })
   })
 
@@ -733,7 +733,7 @@ describe('<TracksListItem>', () => {
       expect(getRow().props.tabIndex).toBe(0)
       const tintStyle = StyleSheet.flatten(screen.getByTestId(LIST_ROW_TINT_TEST_ID).props.style)
       expect(tintStyle.backgroundColor).toBeTruthy()
-      expect(tintStyle).toMatchObject({ left: INDENTS.middle, right: INDENTS.middle })
+      expect(tintStyle).toMatchObject({ left: 0, right: 0 })
     })
 
     test('keeps a gated row flat while it is not the roved element', async () => {

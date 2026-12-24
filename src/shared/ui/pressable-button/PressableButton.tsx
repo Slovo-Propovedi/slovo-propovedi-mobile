@@ -16,8 +16,6 @@ export interface PressableButtonProps extends Omit<PressableProps, 'accessibilit
    * that draw their own (slider cards and titles).
    */
   focusRingDisabled?: boolean
-  /** Full-bleed controls: horizontal inset of the focus ring from the control edges. */
-  focusRingHorizontalInset?: number
   /**
    * See FocusRing: `contrast` for hosts filled with the theme primary color, so
    * the ring stays visible against the fill (white in dark, black in light).
@@ -34,7 +32,6 @@ export const PressableButton = forwardRef<ViewInstance, PressableButtonProps>(
       children,
       disabled,
       focusRingDisabled,
-      focusRingHorizontalInset,
       focusRingVariant,
       onBlur,
       onContextMenu,
@@ -115,11 +112,7 @@ export const PressableButton = forwardRef<ViewInstance, PressableButtonProps>(
                 while focused would otherwise keep the ring until a blur that a
                 disabled button may never receive. */}
             {focusRingEnabled && isFocused ? (
-              <PressableButtonFocusRing
-                style={style}
-                variant={focusRingVariant}
-                horizontalInset={focusRingHorizontalInset}
-              />
+              <PressableButtonFocusRing style={style} variant={focusRingVariant} />
             ) : null}
           </>
         )}

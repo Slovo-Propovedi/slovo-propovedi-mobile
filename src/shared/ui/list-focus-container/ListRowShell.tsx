@@ -13,9 +13,8 @@ export const LIST_ROW_TINT_TEST_ID = 'list-row-tint'
 /**
  * Full-bleed list row shell: the row box spans the whole list width and only
  * the content is inset by the gutter plus the standard row padding. The focus
- * ring, the focus highlight and the menu-open active tint are inset by the same
- * gutter, so the visible geometry matches the old inset-container rows while
- * the hit target reaches the screen edges.
+ * ring, the focus highlight and the menu-open active tint span the full row box
+ * edge-to-edge, matching the hit target that reaches the screen edges.
  * @param props - Row shell props.
  * @param props.accessibilityLabel - Row accessible label.
  * @param props.accessibilityRole - Row interactive role.
@@ -69,7 +68,6 @@ export const ListRowShell = ({
       onContextMenu={onContextMenu}
       tabIndex={listFocus?.tabIndex}
       {...listFocus?.native}
-      focusRingHorizontalInset={gutter}
       accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel}
       style={[styles.row, { paddingHorizontal: getListRowContentInset(gutter) }, style]}
@@ -78,7 +76,7 @@ export const ListRowShell = ({
         <View
           pointerEvents='none'
           testID={LIST_ROW_TINT_TEST_ID}
-          style={[styles.tint, { backgroundColor: tintColor, left: gutter, right: gutter }]}
+          style={[styles.tint, { backgroundColor: tintColor }]}
         />
       )}
       {children}
@@ -94,7 +92,9 @@ const styles = StyleSheet.create({
   },
   tint: {
     bottom: 0,
+    left: 0,
     position: 'absolute',
+    right: 0,
     top: 0,
   },
 })
