@@ -233,14 +233,16 @@ describe('<CompactPlaylistCoverRow>', () => {
     }
   })
 
-  test('routes both sermon action buttons Up to the sheet playlist menu', async () => {
+  test('leaves both sermon action buttons without a sheet menu Up route', async () => {
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
 
     try {
       const { getByLabelText } = await renderRow()
 
-      expect(getByLabelText(FAVORITE_LABEL).props.nextFocusUp).toBe(88)
-      expect(getByLabelText(ADD_TO_PLAYLIST_LABEL).props.nextFocusUp).toBe(88)
+      // The queue header no longer hosts a sheet menu: no explicit Up target
+      // is wired (the stale sheetMenu registration must not be picked up).
+      expect(getByLabelText(FAVORITE_LABEL).props.nextFocusUp).toBeUndefined()
+      expect(getByLabelText(ADD_TO_PLAYLIST_LABEL).props.nextFocusUp).toBeUndefined()
     } finally {
       restorePlatform.restore()
     }

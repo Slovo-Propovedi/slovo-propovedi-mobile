@@ -55,7 +55,6 @@ const REMOVE_ACTION_TEXT = 'Удалить из истории'
 const defaultProps = {
   id: SERMON_ID,
   index: 0,
-  isPlaying: false,
   onPress: jest.fn(),
   title: TEST_TITLE,
 }

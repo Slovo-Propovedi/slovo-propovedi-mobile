@@ -19,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On Android TV, the «Слушать» screen now has an «Обновить» button in the top-right actions that runs the same reload as pull-to-refresh; pressing Down from it lands on the sections list
 - On web, roving lists and the Listen sliders expose ARIA list semantics: the container is a list and each row is a listitem while the row's link/button role and text-derived name stay intact, so screen readers announce the list and item positions; TV accessibility is unchanged
 
+### Changed
+
+- The fullscreen player's inline queue now shows only the continuation: its pinned header reads «Продолжение» with a single-line «Из: …» subtitle, and rows start at the sermon after the current one (the current sermon and the playlist start are no longer in the list; a current sermon outside the playlist falls back to the full list, and the last sermon leaves the header cells only). The playlist menu button was removed from that header (playlist actions stay on the playlist page's own header menu), so the queue opens at the top with no auto-scroll, and the removed header menu no longer joins the TV focus cycle
+
 ### Fixed
 
 - On web, the search hint chip now floats in the gap above the search list without covering the first row's content or reserving layout space, and appears only while keyboard focus is inside the suggestions or results list — typing in the field shows no chip, pointer input never shows it, and the wording follows the rendered section; long wording truncates with an ellipsis while key badges keep their width, and the suggestion rows still list only matching preachers and books

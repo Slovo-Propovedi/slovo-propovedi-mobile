@@ -13,7 +13,6 @@ export const FullscreenContent = ({
   isExpanded,
   onAddToPlaylist,
   onClose,
-  playlistMenuComponent,
   progress,
   styles,
 }: FullscreenContentProps) => {
@@ -74,7 +73,6 @@ export const FullscreenContent = ({
         onOpenDetails={handleOpenDetails}
         onClosePlaylist={handleBackToCover}
         onOpenSoundSettings={handleOpenSoundSettings}
-        playlistMenuComponent={playlistMenuComponent}
       />
       <FullscreenSheets
         showSoundSettings={showSoundSettings}

@@ -8,7 +8,6 @@ import { type PlaylistData } from 'entities/playlist'
 import { markListFocusExcluded } from 'shared/lib/list-navigation'
 import { useTheme } from 'shared/ui/theme'
 import { getBandBackdropOpacity } from '../../lib/getBandBackdropOpacity'
-import { type PlaylistMenuSlot } from '../../model/PlaylistMenuSlot'
 import { PlayerBackdropSurface } from '../ExpandablePlayer/PlayerBackdropSurface'
 import { PlayerTopGradient } from './PlayerTopGradient'
 import { PlaylistInlineHeader } from './PlaylistInlineHeader'
@@ -48,8 +47,7 @@ const BAND_CELL_STYLE: ViewStyle = { zIndex: 10 }
  * @param root0.insets.right - Right safe-area inset.
  * @param root0.insets.top - Top safe-area inset.
  * @param root0.onLayout - Reports the band cell height for the TV viewport trim.
- * @param root0.playlist - Queue supplying the title.
- * @param root0.playlistMenuComponent - Injected header menu.
+ * @param root0.playlist - Queue supplying the continuation subtitle.
  * @param root0.scrollY - Live list offset gating the copy's alpha.
  */
 export const PlaylistInlineStickyBand = ({
@@ -58,7 +56,6 @@ export const PlaylistInlineStickyBand = ({
   insets,
   onLayout,
   playlist,
-  playlistMenuComponent,
   scrollY,
 }: {
   blurhash?: null | string
@@ -66,7 +63,6 @@ export const PlaylistInlineStickyBand = ({
   insets: { left: number; right: number; top: number }
   onLayout?: (event: LayoutChangeEvent) => void
   playlist: PlaylistData
-  playlistMenuComponent?: PlaylistMenuSlot
   scrollY: SharedValue<number>
 }) => {
   const { currentTheme } = useTheme()
@@ -98,7 +94,7 @@ export const PlaylistInlineStickyBand = ({
           <PlayerTopGradient />
         </Animated.View>
       </View>
-      <PlaylistInlineHeader playlist={playlist} playlistMenuComponent={playlistMenuComponent} />
+      <PlaylistInlineHeader playlist={playlist} />
     </Animated.View>
   )
 }

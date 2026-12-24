@@ -1,61 +1,40 @@
 import { memo } from 'react'
 import { Text, View } from 'react-native'
 import { type PlaylistData } from 'entities/playlist'
-import {
-  useFocusTarget,
-  useFocusTargetRegistration,
-  useSheetChromeDownFocus,
-} from 'shared/lib/list-navigation'
-import { type DpadFocusTarget } from 'shared/lib/tv'
-import { COLORS, useTheme } from 'shared/ui/theme'
-import { type PlaylistMenuSlot } from '../../model/PlaylistMenuSlot'
-import { playlistInlineStyles } from './PlaylistInlineView.styles'
+import { useTheme } from 'shared/ui/theme'
+import { playlistInlineHeaderStyles } from './PlaylistInlineHeader.styles'
+
+const CONTINUATION_TITLE = 'Продолжение'
+const PLAYLIST_SUBTITLE_PREFIX = 'Из: '
 
 /**
- * Header of the inline queue: the playlist title (sheet-style bold) plus the
- * injected playlist menu slot, threaded from the app through the widget. The
- * surrounding sticky cell (`PlaylistInlineStickyBand`) carries the opaque
- * backdrop copy and the morph enter pose. The title keeps the theme text token
- * for light-theme legibility; the menu sits on the dark backdrop mask that the
- * band paints in both themes, so its trigger stays fixed white.
+ * Header of the inline continuation queue: the fixed bold title and a one-line
+ * muted playlist-context subtitle truncated with a tail ellipsis. The header
+ * hosts no menu and no focus targets; the surrounding sticky band owns the
+ * backdrop copy and the pin position.
  * @param root0 - Header props.
- * @param root0.playlist - Queue supplying the title.
- * @param root0.playlistMenuComponent - Injected header menu (e.g. PlaylistSheetMenu).
+ * @param root0.playlist - Queue supplying the subtitle.
  */
-export const PlaylistInlineHeader = memo(
-  ({
-    playlist,
-    playlistMenuComponent: PlaylistMenuComponent,
-  }: {
-    playlist: PlaylistData
-    playlistMenuComponent?: PlaylistMenuSlot
-  }) => {
-    const { currentTheme } = useTheme()
-    const listTargetId = useFocusTarget('sheetList')
-    const sheetActionTargetId = useFocusTarget('sheetAction')
-    const registerSheetMenu = useFocusTargetRegistration('sheetMenu')
-    const { focusHandlersFor } = useSheetChromeDownFocus()
-    // The ref also feeds the web page chain; native chain props stay inert there.
-    const menuDpadFocus: DpadFocusTarget = {
-      ...focusHandlersFor('menu'),
-      nextFocusDown: listTargetId,
-      nextFocusUp: sheetActionTargetId,
-      ref: registerSheetMenu,
-    }
+export const PlaylistInlineHeader = memo(({ playlist }: { playlist: PlaylistData }) => {
+  const { currentTheme } = useTheme()
 
-    return (
-      <View style={playlistInlineStyles.headerRow}>
-        <Text style={[playlistInlineStyles.headerTitle, { color: currentTheme.text }]}>
-          {playlist.title}
-        </Text>
-        {PlaylistMenuComponent ? (
-          <PlaylistMenuComponent
-            playlist={playlist}
-            iconColor={COLORS.white}
-            dpadFocus={menuDpadFocus}
-          />
-        ) : null}
-      </View>
-    )
-  },
-)
+  return (
+    <View style={playlistInlineHeaderStyles.headerRow}>
+      <Text
+        numberOfLines={1}
+        ellipsizeMode='tail'
+        accessibilityRole='header'
+        style={[playlistInlineHeaderStyles.headerTitle, { color: currentTheme.text }]}
+      >
+        {CONTINUATION_TITLE}
+      </Text>
+      <Text
+        numberOfLines={1}
+        ellipsizeMode='tail'
+        style={[playlistInlineHeaderStyles.headerSubtitle, { color: currentTheme.textMuted }]}
+      >
+        {`${PLAYLIST_SUBTITLE_PREFIX}${playlist.title}`}
+      </Text>
+    </View>
+  )
+})

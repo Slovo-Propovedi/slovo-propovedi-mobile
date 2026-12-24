@@ -7,6 +7,7 @@ import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { LightTheme } from 'shared/ui/theme'
 import { ThemeContext } from 'shared/ui/theme/ThemeContext/themeContext'
 import { BlurhashBackground } from '../ExpandablePlayer/BlurhashBackground'
+import { PLAYLIST_INLINE_STICKY_BAND_HEIGHT } from './PlaylistInlineHeader.styles'
 import { PlaylistInlineStickyBand } from './PlaylistInlineStickyBand'
 import {
   PLAYLIST_INLINE_COVER_BLOCK_HEIGHT,
@@ -131,6 +132,27 @@ describe('<PlaylistInlineStickyBand>', () => {
     )
 
     expect(bandCells).toHaveLength(1)
+  })
+
+  test('sizes the pinned band from the two-line continuation header', async () => {
+    await renderBand()
+
+    const headerRow = screen.getByText('Продолжение').parent
+    const rowStyle = StyleSheet.flatten(headerRow?.props.style)
+    const titleStyle = StyleSheet.flatten(screen.getByText('Продолжение').props.style)
+    const subtitleStyle = StyleSheet.flatten(screen.getByText(`Из: ${PLAYLIST.title}`).props.style)
+
+    if (typeof rowStyle?.height !== 'number') throw new Error('header row height is not dp')
+    if (typeof titleStyle?.lineHeight !== 'number') throw new Error('title line height is not dp')
+    if (typeof subtitleStyle?.lineHeight !== 'number')
+      throw new Error('subtitle line height is not dp')
+
+    const contentHeight = titleStyle.lineHeight + subtitleStyle.lineHeight + (rowStyle.gap ?? 0)
+    const renderedContentHeight =
+      rowStyle.height - (rowStyle.paddingBottom ?? 0) - (rowStyle.marginBottom ?? 0)
+
+    expect(renderedContentHeight).toBe(contentHeight)
+    expect(rowStyle.height + (rowStyle.marginBottom ?? 0)).toBe(PLAYLIST_INLINE_STICKY_BAND_HEIGHT)
   })
 
   test('keeps the copy invisible in flow and opaque once the header pins', async () => {

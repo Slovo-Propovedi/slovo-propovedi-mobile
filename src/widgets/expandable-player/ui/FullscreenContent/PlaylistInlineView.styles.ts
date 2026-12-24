@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native'
-import { FONT_SIZES, INDENTS, MIN_TOUCH_TARGET, RADIUSES } from 'shared/ui/theme'
+import { INDENTS, MIN_TOUCH_TARGET, RADIUSES } from 'shared/ui/theme'
 import { headerControlTop } from './expandedControlsStyles'
 import { playerLateralGutter, playerLateralGutterEdge } from './playerLateralGutter'
 
@@ -17,11 +17,6 @@ export const PLAYLIST_INLINE_FOCUS_RING_INSET = INDENTS.lowest
 // Air below the last row so it can scroll clear of the pinned transport block
 // instead of resting under it.
 const PLAYLIST_INLINE_BOTTOM_AIR = 80
-
-// Pinned playlist band: the row's touch target plus its bottom margin. The
-// backdrop copy fills exactly this window, so rows hard-clip under it.
-const PLAYLIST_INLINE_STICKY_ROW_HEIGHT = MIN_TOUCH_TARGET
-export const PLAYLIST_INLINE_STICKY_BAND_HEIGHT = PLAYLIST_INLINE_STICKY_ROW_HEIGHT + INDENTS.low
 
 // Ramp of the band copy's alpha, ending exactly AT the pin offset: while the
 // header is still in flow the copy is shifted by at most the ramp over a
@@ -87,17 +82,6 @@ export const playlistInlineStyles = StyleSheet.create({
   container: {
     flex: 1,
     overflow: 'hidden',
-  },
-  headerRow: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    height: PLAYLIST_INLINE_STICKY_ROW_HEIGHT,
-    marginBottom: INDENTS.low,
-  },
-  headerTitle: {
-    flex: 1,
-    fontSize: FONT_SIZES.h2,
-    fontWeight: 'bold',
   },
   listContainer: {
     flex: 1,

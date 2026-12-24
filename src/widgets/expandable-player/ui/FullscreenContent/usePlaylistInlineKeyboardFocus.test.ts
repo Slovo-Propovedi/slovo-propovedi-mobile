@@ -10,8 +10,6 @@ const ROW_COUNT = 3
 const TAB_KEY = 'Tab'
 const NEXT_KEY = 'ArrowDown'
 
-const mockAutoScrollFailure = jest.fn()
-
 const createListRef = () =>
   ({
     current: { scrollToIndex: jest.fn(), scrollToOffset: jest.fn() },
@@ -26,7 +24,6 @@ const renderFocus = ({
 } = {}) =>
   renderHookWithProviders(() =>
     usePlaylistInlineKeyboardFocus({
-      autoScrollFailure: mockAutoScrollFailure,
       isUserScrolling,
       listRef,
       rowCount: ROW_COUNT,
@@ -148,40 +145,34 @@ describe('usePlaylistInlineKeyboardFocus', () => {
       expect(listRef.current?.scrollToIndex).not.toHaveBeenCalled()
     })
 
-    test('hands a scroll failure to the mount auto-scroll until the user roves', async () => {
-      const listRef = createListRef()
-      const { result } = await renderFocus({ listRef })
-      const failure = { averageItemLength: 50, index: 4 }
+    test('retries a scroll failure on the failed row', async () => {
+      jest.useFakeTimers({ doNotFake: ['setImmediate'] })
 
-      await act(async () => {
-        result.current.handleScrollToIndexFailed(failure)
-      })
+      try {
+        const listRef = createListRef()
+        const { result } = await renderFocus({ listRef })
 
-      expect(mockAutoScrollFailure).toHaveBeenCalledWith(failure)
-      expect(listRef.current?.scrollToOffset).not.toHaveBeenCalled()
-    })
+        await act(async () => {
+          result.current.handleScrollToIndexFailed({ averageItemLength: 50, index: 7 })
+        })
 
-    test('retries a rove failure on the roved row instead of the auto-scroll target', async () => {
-      const listRef = createListRef()
-      const { result } = await renderFocus({ listRef })
+        expect(listRef.current?.scrollToOffset).toHaveBeenCalledWith({
+          animated: false,
+          offset: 350,
+        })
 
-      await act(async () => {
-        result.current.getRowFocus(0)?.onFocus?.()
-      })
-      await act(async () => {
-        result.current.containerProps.onKeyDown(createKeyDownEvent(NEXT_KEY))
-      })
-      mockAutoScrollFailure.mockClear()
+        await act(async () => {
+          jest.advanceTimersByTime(100)
+        })
 
-      await act(async () => {
-        result.current.handleScrollToIndexFailed({ averageItemLength: 50, index: 7 })
-      })
-
-      expect(mockAutoScrollFailure).not.toHaveBeenCalled()
-      expect(listRef.current?.scrollToOffset).toHaveBeenCalledWith({
-        animated: false,
-        offset: 350,
-      })
+        expect(listRef.current?.scrollToIndex).toHaveBeenLastCalledWith({
+          animated: true,
+          index: 7,
+          viewPosition: 0.5,
+        })
+      } finally {
+        jest.useRealTimers()
+      }
     })
   })
 })

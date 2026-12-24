@@ -10,7 +10,6 @@ import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { markListFocusExcluded } from 'shared/lib/list-navigation'
 import { getListEnterPose } from '../../lib/getMorphPoses'
-import { type PlaylistMenuSlot } from '../../model/PlaylistMenuSlot'
 import { type MorphSlotProps } from '../../model/useMorphSlots'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { CompactPlaylistCoverRow } from './CompactPlaylistCoverRow'
@@ -40,7 +39,6 @@ export const PlaylistInlineView = memo(
     morphProgress,
     onAddToPlaylist,
     playlist,
-    playlistMenuComponent,
     scrollY,
     sheetContainerRef,
     styles,
@@ -55,7 +53,6 @@ export const PlaylistInlineView = memo(
     morphProgress: SharedValue<number>
     onAddToPlaylist?: (sermon: AudioPlayerData) => void
     playlist: PlaylistData
-    playlistMenuComponent?: PlaylistMenuSlot
     scrollY: SharedValue<number>
     /** Ref of the inline queue container node (web focus handoff). */
     sheetContainerRef?: RefObject<null | ViewInstance>
@@ -97,7 +94,6 @@ export const PlaylistInlineView = memo(
                 playlist={playlist}
                 enterStyle={enterStyle}
                 onLayout={handleBandLayout}
-                playlistMenuComponent={playlistMenuComponent}
               />
             }
             listHeader={

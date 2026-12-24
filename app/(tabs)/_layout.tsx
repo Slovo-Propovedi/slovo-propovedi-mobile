@@ -1,6 +1,5 @@
 import { type SuspenseFallbackProps, Tabs } from 'expo-router'
 import { ActivityIndicator, Platform, Text, View } from 'react-native'
-import { PlaylistSheetMenu } from 'pages/playlist'
 import { ExpandablePlayer } from 'widgets/expandable-player'
 import { CustomTabBar } from 'widgets/tab-bar'
 import { BlurTargetProvider } from 'shared/ui'
@@ -36,7 +35,7 @@ const Layout = () => {
           screenOptions={{ headerShown: false }}
           tabBar={props => {
             const tabBar = <CustomTabBar {...props} />
-            const player = <ExpandablePlayer playlistMenuComponent={PlaylistSheetMenu} />
+            const player = <ExpandablePlayer />
 
             // Web Tab cycle: the player pill precedes the tab bar
             // (content → pill → tabbar → top cluster). Native keeps the

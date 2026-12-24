@@ -4,14 +4,26 @@ import { type AnimatedStyle } from 'react-native-reanimated'
 import { PlaylistInlineRow } from './PlaylistInlineRow'
 import { playlistInlineRowStyle } from './PlaylistInlineView.styles'
 
-const mockSheetRowProps: Array<{ rowGutter?: number; style?: unknown; title: string }> = []
+const mockSheetRowProps: Array<{
+  isAudioPlaying?: boolean
+  isPlaying?: boolean
+  rowGutter?: number
+  style?: unknown
+  title: string
+}> = []
 
 jest.mock('../PlaylistBottomSheet/PlaylistSheetRow', () => {
   const { createElement } = jest.requireActual('react')
   const { Text: MockText } = jest.requireActual('react-native')
 
   return {
-    PlaylistSheetRow: (props: { rowGutter?: number; style?: unknown; title: string }) => {
+    PlaylistSheetRow: (props: {
+      isAudioPlaying?: boolean
+      isPlaying?: boolean
+      rowGutter?: number
+      style?: unknown
+      title: string
+    }) => {
       mockSheetRowProps.push(props)
 
       return createElement(MockText, null, props.title)
@@ -33,12 +45,10 @@ const renderRow = ({
   return render(
     <PlaylistInlineRow
       index={index}
-      isAudioPlaying
       cacheTrigger={0}
       cover={undefined}
       onPress={jest.fn()}
       enterStyle={enterStyle}
-      currentAudioId='sermon-1'
       item={{
         id: 'sermon-1',
         sermon: {
@@ -74,6 +84,13 @@ describe('<PlaylistInlineRow>', () => {
     expect(StyleSheet.flatten(enterWrapper?.props.style)).toEqual(
       expect.objectContaining({ opacity: 0.5 }),
     )
+  })
+
+  test('does not mark any row as playing: the current sermon is not in the queue', async () => {
+    await renderRow()
+
+    expect(mockSheetRowProps[0]).not.toHaveProperty('isPlaying')
+    expect(mockSheetRowProps[0]).not.toHaveProperty('isAudioPlaying')
   })
 
   test('is plain scroll content: no opacity wrapper, the native list owns the position', async () => {

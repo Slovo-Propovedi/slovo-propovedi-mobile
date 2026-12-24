@@ -3,7 +3,6 @@ import { StyleSheet, View, type ViewInstance, type ViewStyle } from 'react-nativ
 import { type AnimatedStyle, type SharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
-import { type PlaylistMenuSlot } from '../../model/PlaylistMenuSlot'
 import { useMorphSlots } from '../../model/useMorphSlots'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { MorphArtworkLayer } from './MorphArtworkLayer'
@@ -28,7 +27,6 @@ export const FullscreenMainArea = ({
   morphProgress,
   onAddToPlaylist,
   playlist,
-  playlistMenuComponent,
   scrollY,
   sheetContainerRef,
   showCover,
@@ -44,7 +42,6 @@ export const FullscreenMainArea = ({
   morphProgress: SharedValue<number>
   onAddToPlaylist?: (sermon: AudioPlayerData) => void
   playlist: PlaylistData
-  playlistMenuComponent?: PlaylistMenuSlot
   scrollY: SharedValue<number>
   /** Ref of the inline queue container node (web focus handoff). */
   sheetContainerRef?: RefObject<null | ViewInstance>
@@ -104,7 +101,6 @@ export const FullscreenMainArea = ({
             onAddToPlaylist={onAddToPlaylist}
             listSlotProps={slots.listSlotProps}
             sheetContainerRef={sheetContainerRef}
-            playlistMenuComponent={playlistMenuComponent}
           />
         </View>
       )}

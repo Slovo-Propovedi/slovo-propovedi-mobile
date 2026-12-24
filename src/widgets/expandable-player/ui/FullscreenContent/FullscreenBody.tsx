@@ -32,7 +32,6 @@ export const FullscreenBody = ({
   onOpenDetails,
   onOpenSoundSettings,
   playlist,
-  playlistMenuComponent,
   styles,
 }: FullscreenBodyProps) => {
   const playerMarkerRef = useFullscreenPlayerMarker(isExpanded)
@@ -84,7 +83,6 @@ export const FullscreenBody = ({
         morphProgress={morphProgress}
         onAddToPlaylist={onAddToPlaylist}
         sheetContainerRef={sheetContainerRef}
-        playlistMenuComponent={playlistMenuComponent}
         blurhash={resolveArtworkBlurhash(audio, playlist)}
       />
       <PlayerControlsSection

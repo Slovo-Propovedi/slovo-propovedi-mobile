@@ -1,11 +1,11 @@
 import { act, screen } from '@testing-library/react-native'
-import { type ColorValue, StyleSheet, Text } from 'react-native'
+import { StyleSheet } from 'react-native'
 import * as Reanimated from 'react-native-reanimated'
 import { type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData, type SermonData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
-import { COLORS, LightTheme } from 'shared/ui/theme'
+import { LightTheme } from 'shared/ui/theme'
 import { ThemeContext } from 'shared/ui/theme/ThemeContext/themeContext'
 import { BlurhashBackground } from '../ExpandablePlayer/BlurhashBackground'
 import { createStyles } from '../ExpandablePlayer/styles'
@@ -83,16 +83,11 @@ const PLAYLIST: PlaylistData = {
   title: 'Плейлист',
 }
 
+const CONTINUATION_TITLE = 'Продолжение'
+const CONTINUATION_SUBTITLE = `Из: ${PLAYLIST.title}`
+
 const INSETS = { left: 0, right: 0, top: 0 }
 const STYLES = createStyles(LightTheme)
-
-const mockMenuProps: Array<{ iconColor?: ColorValue; playlist: PlaylistData }> = []
-
-const MenuStub = ({ iconColor, playlist }: { iconColor?: ColorValue; playlist: PlaylistData }) => {
-  mockMenuProps.push({ iconColor, playlist })
-
-  return <Text>{`menu-stub ${playlist.title}`}</Text>
-}
 
 interface EnterPose {
   opacity: number
@@ -134,7 +129,6 @@ const ViewHarness = ({
         isMorphing={isMorphing}
         onAddToPlaylist={jest.fn()}
         morphProgress={morphProgress}
-        playlistMenuComponent={MenuStub}
         backgroundColor={PLAYLIST.cover?.primaryColor ?? undefined}
       />
     </ThemeContext.Provider>
@@ -154,7 +148,6 @@ describe('<PlaylistInlineView>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockMarkListFocusExcluded.mockClear()
-    mockMenuProps.length = 0
     enterWorklets.length = 0
     morphProgressRef.current = null
     jest
@@ -184,19 +177,19 @@ describe('<PlaylistInlineView>', () => {
     expect(enterWorklet()).toEqual({ opacity: 0, transform: [{ translateY: 24 }] })
   })
 
-  test('renders the compact cover, the playlist header and the inline list', async () => {
+  test('renders the compact cover, the continuation header and the inline list', async () => {
     const { getByText } = await renderView()
 
     expect(getByText(COMPACT_ROW_TEXT)).toBeTruthy()
-    expect(getByText(PLAYLIST.title)).toBeTruthy()
-    expect(getByText('menu-stub Плейлист')).toBeTruthy()
+    expect(getByText(CONTINUATION_TITLE)).toBeTruthy()
+    expect(getByText(CONTINUATION_SUBTITLE)).toBeTruthy()
     expect(getByText('inline-list:Плейлист')).toBeTruthy()
   })
 
-  test('hands the injected playlist menu the fixed white tint', async () => {
-    await renderView()
+  test('renders no playlist menu trigger in the pinned header', async () => {
+    const { queryByRole } = await renderView()
 
-    expect(mockMenuProps[0]?.iconColor).toBe(COLORS.white)
+    expect(queryByRole('button')).toBeNull()
   })
 
   test('has no transport controls of its own (the pinned bottom block owns them)', async () => {
@@ -229,7 +222,7 @@ describe('<PlaylistInlineView>', () => {
   test('leaves the pinned playlist header without any background fill', async () => {
     const { getByText } = await renderView()
 
-    const headerRow = getByText(PLAYLIST.title).parent
+    const headerRow = getByText(CONTINUATION_TITLE).parent
     const stickyShell = headerRow?.parent
     const background = StyleSheet.flatten(stickyShell?.props.style)?.backgroundColor
 
@@ -247,13 +240,15 @@ describe('<PlaylistInlineView>', () => {
     })
   })
 
-  test('tints the pinned band title with the theme text token', async () => {
+  test('tints the pinned band texts with the theme text and muted tokens', async () => {
     const { getByText } = await renderView()
 
-    const titleStyle = StyleSheet.flatten(getByText(PLAYLIST.title).props.style)
+    const titleStyle = StyleSheet.flatten(getByText(CONTINUATION_TITLE).props.style)
+    const subtitleStyle = StyleSheet.flatten(getByText(CONTINUATION_SUBTITLE).props.style)
 
-    // Black in the light theme; the fixed white title would be invisible here.
+    // Dark text in the light theme; the fixed white title would be invisible here.
     expect(titleStyle?.color).toBe(LightTheme.text)
+    expect(subtitleStyle?.color).toBe(LightTheme.textMuted)
   })
 
   test('wraps the list in one panel-edge clip with no padded translating block', async () => {
@@ -286,7 +281,7 @@ describe('<PlaylistInlineView>', () => {
   test('aligns the playlist header to the gutter instead of its own inset', async () => {
     await renderView()
 
-    const headerRow = screen.getByText(PLAYLIST.title).parent
+    const headerRow = screen.getByText(CONTINUATION_TITLE).parent
 
     expect(StyleSheet.flatten(headerRow?.props.style)?.paddingRight).toBeUndefined()
   })
@@ -312,7 +307,7 @@ describe('<PlaylistInlineView>', () => {
     expect(listProps?.headerBlockHeight).toBe(160)
   })
 
-  test('gates the list auto-scroll on the morph settling', async () => {
+  test('gates the list settle on the morph landing', async () => {
     await renderWithProviders(<ViewHarness isMorphing onProgress={() => {}} />)
 
     const listProps = jest.mocked(PlaylistInlineList).mock.calls[0]?.[0]

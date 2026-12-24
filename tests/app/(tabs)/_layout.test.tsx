@@ -23,11 +23,17 @@ jest.mock('expo-router', () => {
   }
 })
 
-jest.mock('pages/playlist', () => ({ PlaylistSheetMenu: () => null }))
+const mockPlayerProps: Array<Record<string, unknown>> = []
 jest.mock('widgets/expandable-player', () => {
   const { Text } = jest.requireActual('react-native')
 
-  return { ExpandablePlayer: () => <Text>PLAYER</Text> }
+  return {
+    ExpandablePlayer: (props: Record<string, unknown>) => {
+      mockPlayerProps.push(props)
+
+      return <Text>PLAYER</Text>
+    },
+  }
 })
 jest.mock('widgets/tab-bar', () => {
   const { Text } = jest.requireActual('react-native')
@@ -38,6 +44,7 @@ jest.mock('widgets/tab-bar', () => {
 describe('(tabs) layout', () => {
   beforeEach(() => {
     mockIsTabBarInvoked = true
+    mockPlayerProps.length = 0
   })
 
   test('registers the search route alongside the three visible tabs', async () => {
@@ -51,6 +58,13 @@ describe('(tabs) layout', () => {
     expect(getByText('more')).toBeTruthy()
     expect(getByText('TAB_BAR')).toBeTruthy()
     expect(getByText('PLAYER')).toBeTruthy()
+  })
+
+  test('mounts the player without the removed playlist menu slot', async () => {
+    await renderWithProviders(<Layout />)
+
+    expect(mockPlayerProps[0]).toBeDefined()
+    expect(mockPlayerProps[0]).not.toHaveProperty('playlistMenuComponent')
   })
 
   test('mounts the tab bar and the player only inside the tabBar element', async () => {

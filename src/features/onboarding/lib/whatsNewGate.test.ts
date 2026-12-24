@@ -13,7 +13,10 @@ describe('resolveWhatsNewContent', () => {
     const content = resolveWhatsNewContent(TOUCH)
 
     expect(content.hasSteps).toBe(true)
-    expect(content.steps.map(step => step.title)).toEqual(['Кнопка «Обновить» на TV'])
+    expect(content.steps.map(step => step.title)).toEqual([
+      'Кнопка «Обновить» на TV',
+      'Очередь-продолжение',
+    ])
   })
 
   test('filters steps before hashing so touch never counts non-touch steps', () => {

@@ -8,7 +8,6 @@ import {
 } from 'react-native-reanimated'
 import { useHistoryProgressMap } from 'entities/listening-history'
 import { cacheUpdateTriggerAtom } from 'entities/offline-cache'
-import { isPlayingAtom } from 'entities/player'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { useListScrollEnabled } from 'shared/lib/list-focus-rows'
@@ -18,13 +17,12 @@ import { createPlaylistInlineScrollHandler } from './createPlaylistInlineScrollH
 import { PlaylistInlineFlatList } from './PlaylistInlineFlatList'
 import { PlaylistInlineHintChip } from './PlaylistInlineHintChip'
 import { playlistInlineStyles } from './PlaylistInlineView.styles'
-import { buildQueueItems, type QueueItem } from './playlistQueueData'
-import { usePlaylistInlineAutoScroll } from './usePlaylistInlineAutoScroll'
+import { buildQueueItems, QUEUE_HEADER_ITEMS, type QueueItem } from './playlistQueueData'
 import { usePlaylistInlineExitScroll } from './usePlaylistInlineExitScroll'
 import { usePlaylistInlineKeyboardFocus } from './usePlaylistInlineKeyboardFocus'
 import { usePlaylistInlineListLayout } from './usePlaylistInlineListLayout'
 import { usePlaylistInlineRowRenderer } from './usePlaylistInlineRowRenderer'
-import { usePlaylistInlineScroll } from './usePlaylistInlineScroll'
+import { usePlaylistInlineScrollGuards } from './usePlaylistInlineScrollGuards'
 
 /**
  * Borderless queue list of the inline fullscreen view: the compact cover and
@@ -56,33 +54,30 @@ export const PlaylistInlineList = memo(
     sheetContainerRef?: RefObject<null | ViewInstance>
     stickyHeader: React.ReactElement
   }) => {
-    const [isAudioPlaying] = useAtom(isPlayingAtom)
     const [cacheTrigger] = useAtom(cacheUpdateTriggerAtom)
-    const { handleListLayout, isLaidOut, viewport } = usePlaylistInlineListLayout(headerBlockHeight)
+    const { handleListLayout, viewport } = usePlaylistInlineListLayout(headerBlockHeight)
     const progressMap = useHistoryProgressMap()
     const listRef = useRef<FlatList<QueueItem>>(null)
-    const rows = useMemo(() => buildQueueItems(playlist), [playlist])
+    const rows = useMemo(
+      () => buildQueueItems(playlist, currentAudioId),
+      [currentAudioId, playlist],
+    )
     const buildMenuActions = useSheetMenuActions(playlist, progressMap, onAddToPlaylist)
     const {
       handleDragEnd,
       handleDragStart,
       handleMomentumEnd,
       handleMomentumStart,
-      handleScrollToIndexFailed: handleAutoScrollFailure,
       isUserScrolling,
-      scrollToCurrent,
-    } = usePlaylistInlineScroll({ currentAudioId, listRef, playlist })
+    } = usePlaylistInlineScrollGuards()
     const { containerProps, getRowFocus, handleScrollToIndexFailed, listFocusModel } =
       usePlaylistInlineKeyboardFocus({
-        autoScrollFailure: handleAutoScrollFailure,
         isUserScrolling,
         listRef,
-        rowCount: playlist.sermons.length,
+        rowCount: rows.length - QUEUE_HEADER_ITEMS,
         sheetContainerRef,
       })
 
-    // The auto-scroll waits for a real frame and for the morph to land.
-    usePlaylistInlineAutoScroll({ isLaidOut, isListSettled, scrollToCurrent })
     usePlaylistInlineExitScroll(listFocusModel, listRef)
     const listScrollEnabled = useListScrollEnabled(listFocusModel)
     const handleScroll = useAnimatedScrollHandler(createPlaylistInlineScrollHandler({ scrollY }))
@@ -90,10 +85,8 @@ export const PlaylistInlineList = memo(
     const renderItem = usePlaylistInlineRowRenderer({
       buildMenuActions,
       cacheTrigger,
-      currentAudioId,
       enterStyle,
       getRowFocus,
-      isAudioPlaying,
       playlist,
       stickyHeader,
     })
@@ -108,7 +101,7 @@ export const PlaylistInlineList = memo(
       >
         {/* shortcut: no getItemLayout (mixed sticky header + track cells); a far
             scrollToIndex relies on the onScrollToIndexFailed estimate. Revisit if
-            long playlists auto-scroll inaccurately. */}
+            long playlists rove-scroll inaccurately. */}
         <PlaylistInlineFlatList
           data={rows}
           listRef={listRef}

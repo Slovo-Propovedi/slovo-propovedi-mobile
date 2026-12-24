@@ -62,7 +62,6 @@ export const CompactPlaylistCoverRow = memo(
   }) => {
     const subtitle = getPlayerSubtitle(audio, playlist)
     const listTargetId = useFocusTarget('sheetList')
-    const menuTargetId = useFocusTarget('sheetMenu')
     const registerSheetAction = useFocusTargetRegistration('sheetAction')
     const { focusHandlersFor } = useSheetChromeDownFocus()
     // The ref also feeds the web page chain; native chain props stay inert there.
@@ -70,13 +69,11 @@ export const CompactPlaylistCoverRow = memo(
       addToPlaylist: {
         ...focusHandlersFor('addToPlaylist'),
         nextFocusDown: listTargetId,
-        nextFocusUp: menuTargetId,
         ref: registerSheetAction,
       },
       favorite: {
         ...focusHandlersFor('favorite'),
         nextFocusDown: listTargetId,
-        nextFocusUp: menuTargetId,
       },
     }
 

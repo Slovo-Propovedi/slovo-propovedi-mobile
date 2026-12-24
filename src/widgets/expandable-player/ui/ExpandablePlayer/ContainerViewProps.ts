@@ -4,7 +4,6 @@ import { type AnimatedStyle, type SharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { type ThemeColors } from 'shared/ui/theme'
-import { type PlaylistMenuSlot } from '../../model/PlaylistMenuSlot'
 import { type createStyles } from './styles'
 
 /**
@@ -25,7 +24,6 @@ export interface ContainerViewProps {
   onPreMountConsumed?: () => void
   panGesture: GestureType
   playlist: null | PlaylistData
-  playlistMenuComponent?: PlaylistMenuSlot
   /** A mini drag revealed the content ahead of the `expanded` atom flip. */
   preMounted?: boolean
   /** Expand/collapse progress driving the staged group hiding. */

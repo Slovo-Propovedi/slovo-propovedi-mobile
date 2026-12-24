@@ -1,7 +1,6 @@
 import { type ViewStyle } from 'react-native'
 import { type AnimatedStyle, type SharedValue } from 'react-native-reanimated'
 import { type AudioPlayerData } from 'entities/sermon'
-import { type PlaylistMenuSlot } from '../../model/PlaylistMenuSlot'
 import { type createStyles } from '../ExpandablePlayer/styles'
 
 /**
@@ -16,7 +15,6 @@ export interface FullscreenContentProps {
   isExpanded: boolean
   onAddToPlaylist?: (sermon: AudioPlayerData) => void
   onClose: () => void
-  playlistMenuComponent?: PlaylistMenuSlot
   /** Expand/collapse progress driving the staged group hiding. */
   progress: SharedValue<number>
   styles: ReturnType<typeof createStyles>

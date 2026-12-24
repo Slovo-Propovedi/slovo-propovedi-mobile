@@ -2,7 +2,6 @@ import { type ViewStyle } from 'react-native'
 import { type AnimatedStyle } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
-import { type PlaylistMenuSlot } from '../../model/PlaylistMenuSlot'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { type FullscreenHandlers } from './useFullscreenHandlers'
 
@@ -24,6 +23,5 @@ export interface FullscreenBodyProps {
   onOpenDetails: () => void
   onOpenSoundSettings: () => void
   playlist: PlaylistData
-  playlistMenuComponent?: PlaylistMenuSlot
   styles: ReturnType<typeof createStyles>
 }

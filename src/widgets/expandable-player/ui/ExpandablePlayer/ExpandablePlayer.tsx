@@ -14,7 +14,7 @@ import { createStyles } from './styles'
 import { useExpandablePlayerGesture } from './useExpandablePlayerGesture'
 import { useExpandablePlayerState } from './useExpandablePlayerState'
 
-export const ExpandablePlayer = ({ playlistMenuComponent, style }: ExpandablePlayerProps) => {
+export const ExpandablePlayer = ({ style }: ExpandablePlayerProps) => {
   const {
     audio,
     currentTheme,
@@ -116,7 +116,6 @@ export const ExpandablePlayer = ({ playlistMenuComponent, style }: ExpandablePla
         onAddToPlaylist={openAddToPlaylist}
         backgroundImageStyle={backgroundImageStyle}
         restingContainerStyle={restingContainerStyle}
-        playlistMenuComponent={playlistMenuComponent}
       />
       {modal}
     </View>

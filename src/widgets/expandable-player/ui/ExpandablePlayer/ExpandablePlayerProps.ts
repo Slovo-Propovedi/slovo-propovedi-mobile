@@ -1,5 +1,4 @@
 import { type StyleProp } from 'react-native'
-import { type PlaylistMenuSlot } from '../../model/PlaylistMenuSlot'
 import { type NonGeometricStyle } from './ContainerViewProps'
 
 /**
@@ -7,6 +6,5 @@ import { type NonGeometricStyle } from './ContainerViewProps'
  * ExpandablePlayer.tsx stays within the 130-line cap.
  */
 export interface ExpandablePlayerProps {
-  playlistMenuComponent?: PlaylistMenuSlot
   style?: StyleProp<NonGeometricStyle>
 }

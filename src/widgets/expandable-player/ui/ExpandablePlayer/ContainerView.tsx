@@ -21,7 +21,6 @@ export const ContainerView = ({
   onPreMountConsumed,
   panGesture,
   playlist,
-  playlistMenuComponent,
   preMounted,
   progress,
   restingContainerStyle,
@@ -95,7 +94,6 @@ export const ContainerView = ({
             fullStyle={fullStyle}
             onClose={closeFullscreen}
             onAddToPlaylist={onAddToPlaylist}
-            playlistMenuComponent={playlistMenuComponent}
           />
         )}
       </Animated.View>

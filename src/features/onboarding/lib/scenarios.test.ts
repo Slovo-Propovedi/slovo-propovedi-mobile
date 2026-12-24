@@ -68,15 +68,16 @@ describe('onboarding scenario data', () => {
     const whatsNew = scenariosById.whatsNew
 
     // A notable release replaces the cards with its own novelties; old cards are
-    // dropped, not accumulated. This unreleased cycle ships the TV refresh button
-    // plus the four non-touch features.
-    expect(whatsNew.steps).toHaveLength(5)
+    // dropped, not accumulated. This unreleased cycle ships the TV refresh button,
+    // the four non-touch features and the continuation queue.
+    expect(whatsNew.steps).toHaveLength(6)
     expect(whatsNew.steps.map(step => step.title)).toEqual([
       'Кнопка «Обновить» на TV',
       'Стрелки плеера',
       'Поиск в плейлисте всегда виден',
       'Сердечко в стрелках строки',
       'Перестановка с клавиатуры',
+      'Очередь-продолжение',
     ])
 
     // The tour opens with plain cards: no target and no route, so they show on any
@@ -87,12 +88,14 @@ describe('onboarding scenario data', () => {
     expect(whatsNew.steps.every(step => step.tapActionId === undefined)).toBe(true)
     expect(whatsNew.steps[0].text).toContain('Обновить')
     expect(whatsNew.steps[0].skipIf).toBeUndefined()
-    // The non-touch cards are filtered out on touch platforms.
+    // The non-touch cards are filtered out on touch platforms; the continuation
+    // queue is visible on every platform.
     const touchPlatform = { isNonTouch: false, isTv: false, isWeb: false }
-    whatsNew.steps.slice(1).forEach(step => {
+    whatsNew.steps.slice(1, 5).forEach(step => {
       expect(step.skipIf?.(touchPlatform)).toBe(true)
       expect(step.skipIf?.({ isNonTouch: true, isTv: false, isWeb: true })).toBe(false)
     })
+    expect(whatsNew.steps[5].skipIf).toBeUndefined()
   })
 
   test('share scenario falls back globally and leads from «Ещё» into the QR code, copy button and link contents', () => {
@@ -139,8 +142,8 @@ describe('onboarding scenario data', () => {
     const whatsNew = scenariosById.whatsNew
     const whatsNewDeck = buildTourDeck(whatsNew.steps)
 
-    expect(whatsNewDeck).toHaveLength(5)
-    expect(whatsNewDeck.map(entry => entry.cardIndex)).toEqual([0, 1, 2, 3, 4])
+    expect(whatsNewDeck).toHaveLength(6)
+    expect(whatsNewDeck.map(entry => entry.cardIndex)).toEqual([0, 1, 2, 3, 4, 5])
     expect(whatsNewDeck.every(entry => entry.entryStepIndexes.length === 0)).toBe(true)
     expect(whatsNewDeck.every(entry => entry.exitStepIndexes.length === 0)).toBe(true)
   })

@@ -54,22 +54,19 @@ const fireTVEvent = async (event: { eventKeyAction?: number; eventType: string }
 }
 
 const mockPlayNewSermon = jest.fn()
-const mockScrollToCurrent = jest.fn()
 const mockRequestNativeFocus = jest.fn()
 
 jest.mock('shared/lib/tv/requestNativeFocus', () => ({
   requestNativeFocus: (node: unknown) => mockRequestNativeFocus(node),
 }))
 
-jest.mock('./usePlaylistInlineScroll', () => ({
-  usePlaylistInlineScroll: () => ({
+jest.mock('./usePlaylistInlineScrollGuards', () => ({
+  usePlaylistInlineScrollGuards: () => ({
     handleDragEnd: jest.fn(),
     handleDragStart: jest.fn(),
     handleMomentumEnd: jest.fn(),
     handleMomentumStart: jest.fn(),
-    handleScrollToIndexFailed: jest.fn(),
     isUserScrolling: () => false,
-    scrollToCurrent: mockScrollToCurrent,
   }),
 }))
 
@@ -167,8 +164,10 @@ const PLAYLIST: PlaylistData = {
 const COMPACT_HEADER_TEXT = 'compact-header'
 const STICKY_HEADER_TEXT = 'sticky-header'
 const MODEL_MISSING = 'inline list focus model was not published'
+const FALLBACK_AUDIO_ID = 'outside-playlist'
 
 const ListHarness = ({
+  currentAudioId = FALLBACK_AUDIO_ID,
   headerBlockHeight,
   isListSettled,
   listHeader,
@@ -177,6 +176,7 @@ const ListHarness = ({
   sheetContainerRef,
   stickyHeader,
 }: {
+  currentAudioId?: string
   headerBlockHeight?: number
   isListSettled?: boolean
   listHeader?: React.ReactElement
@@ -191,10 +191,10 @@ const ListHarness = ({
   return (
     <PlaylistInlineList
       scrollY={scrollY}
-      currentAudioId='s2'
       playlist={playlist}
       onAddToPlaylist={jest.fn()}
       isListSettled={isListSettled}
+      currentAudioId={currentAudioId}
       headerBlockHeight={headerBlockHeight}
       sheetContainerRef={sheetContainerRef}
       listHeader={listHeader ?? <Text>{COMPACT_HEADER_TEXT}</Text>}
@@ -629,6 +629,56 @@ describe('<PlaylistInlineList>', () => {
   })
 })
 
+describe('<PlaylistInlineList> continuation queue', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    showPlaylistAtom(getSharedTestCtx(), true)
+    isKeyboardFocusAtom(getSharedTestCtx(), false)
+  })
+
+  test('starts the rows at the sermon after the current one', async () => {
+    const { getByText, queryByText } = await renderWithProviders(
+      <ListHarness playlist={PLAYLIST} currentAudioId='s1' />,
+    )
+
+    expect(getByText(COMPACT_HEADER_TEXT)).toBeTruthy()
+    expect(getByText(STICKY_HEADER_TEXT)).toBeTruthy()
+    expect(getByText(SERMONS[1].title)).toBeTruthy()
+    expect(getByText(SERMONS[2].title)).toBeTruthy()
+    expect(queryByText(SERMONS[0].title)).toBeNull()
+  })
+
+  test('plays a continuation row with the full playlist context', async () => {
+    const { getByText } = await renderWithProviders(
+      <ListHarness playlist={PLAYLIST} currentAudioId='s1' />,
+    )
+
+    await act(async () => {
+      fireEvent.press(getByText(SERMONS[2].title))
+    })
+
+    expect(mockPlayNewSermon).toHaveBeenCalledWith({ playlist: PLAYLIST, sermon: SERMONS[2] })
+  })
+
+  test('renders only the header cells when the current sermon is the last one', async () => {
+    const { getByText, queryByText } = await renderWithProviders(
+      <ListHarness playlist={PLAYLIST} currentAudioId='s3' />,
+    )
+
+    expect(getByText(COMPACT_HEADER_TEXT)).toBeTruthy()
+    expect(getByText(STICKY_HEADER_TEXT)).toBeTruthy()
+    SERMONS.forEach(sermon => expect(queryByText(sermon.title)).toBeNull())
+  })
+
+  test('falls back to the full playlist when the current sermon is not in it', async () => {
+    const { getByText } = await renderWithProviders(
+      <ListHarness playlist={PLAYLIST} currentAudioId={FALLBACK_AUDIO_ID} />,
+    )
+
+    SERMONS.forEach(sermon => expect(getByText(sermon.title)).toBeTruthy())
+  })
+})
+
 describe('<PlaylistInlineList> keyboard focus (web)', () => {
   let restorePlatform: ReturnType<typeof jest.replaceProperty>
   let scrollToIndexSpy: jest.SpyInstance
@@ -814,52 +864,6 @@ describe('<PlaylistInlineList> keyboard focus (web)', () => {
     expect(shiftTab.stopPropagation).not.toHaveBeenCalled()
     expect(tab.stopPropagation).not.toHaveBeenCalled()
     expect(isHighlighted(getRow(0))).toBe(true)
-  })
-})
-
-describe('<PlaylistInlineList> auto-scroll gating', () => {
-  beforeEach(() => {
-    jest.clearAllMocks()
-  })
-
-  test('does not jump to the current row while the morph is in flight', async () => {
-    await renderWithProviders(<ListHarness playlist={PLAYLIST} isListSettled={false} />)
-
-    await fireListLayout()
-
-    expect(mockScrollToCurrent).not.toHaveBeenCalled()
-  })
-
-  test('fires the auto-scroll once the morph settles after a mid-flight layout', async () => {
-    const view = await renderWithProviders(
-      <ListHarness playlist={PLAYLIST} isListSettled={false} />,
-    )
-
-    await fireListLayout()
-    expect(mockScrollToCurrent).not.toHaveBeenCalled()
-
-    await act(async () => {
-      view.rerender(<ListHarness isListSettled playlist={PLAYLIST} />)
-    })
-
-    expect(mockScrollToCurrent).toHaveBeenCalledTimes(1)
-  })
-
-  test('fires the auto-scroll on layout when the queue is already open (settled at mount)', async () => {
-    await renderWithProviders(<ListHarness isListSettled playlist={PLAYLIST} />)
-
-    await fireListLayout()
-
-    expect(mockScrollToCurrent).toHaveBeenCalledTimes(1)
-  })
-
-  test('keeps the auto-scroll to a single fire per mount', async () => {
-    await renderWithProviders(<ListHarness isListSettled playlist={PLAYLIST} />)
-
-    await fireListLayout()
-    await fireListLayout()
-
-    expect(mockScrollToCurrent).toHaveBeenCalledTimes(1)
   })
 })
 

@@ -5,7 +5,7 @@ import { TracksListItem, type TracksListItemProps } from 'entities/track-list'
 
 interface PlaylistSheetRowProps extends Omit<
   TracksListItemProps,
-  'cacheState' | 'onPress' | 'progress'
+  'cacheState' | 'isPlaying' | 'onPress' | 'progress'
 > {
   cacheTrigger?: number
   id: string
@@ -22,6 +22,7 @@ export const PlaylistSheetRow = memo(
     return (
       <TracksListItem
         {...trackItemProps}
+        isPlaying={false}
         audioUrl={audioUrl}
         onPress={handlePress}
         cacheState={cacheState}

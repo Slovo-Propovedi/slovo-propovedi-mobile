@@ -1,26 +1,9 @@
-import { act } from '@testing-library/react-native'
-import { useEffect } from 'react'
-import { Platform, Text } from 'react-native'
+import { StyleSheet } from 'react-native'
 import { type PlaylistData } from 'entities/playlist'
-import { useFocusTargetRegistration } from 'shared/lib/list-navigation'
-import { type DpadFocusTarget } from 'shared/lib/tv'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
-import { ListFocusTargetProvider } from 'shared/ui/list-focus-container/listFocusTarget'
+import { LightTheme } from 'shared/ui/theme'
+import { ThemeContext } from 'shared/ui/theme/ThemeContext/themeContext'
 import { PlaylistInlineHeader } from './PlaylistInlineHeader'
-
-jest.mock('expo-router', () => ({
-  useIsFocused: () => true,
-}))
-
-jest.mock('react-native/Libraries/Components/TV/useTVEventHandler', () => ({
-  __esModule: true,
-  default: jest.fn(),
-}))
-
-jest.mock('react-native/Libraries/ReactNative/RendererProxy', () => ({
-  ...jest.requireActual('react-native/Libraries/ReactNative/RendererProxy'),
-  findNodeHandle: (node: unknown) => (node as { id?: number } | null)?.id ?? null,
-}))
 
 const PLAYLIST: PlaylistData = {
   artwork: null,
@@ -29,88 +12,63 @@ const PLAYLIST: PlaylistData = {
   title: 'Плейлист',
 }
 
-const ACTION_TAG = 66
-const LIST_CONTAINER_TAG = 77
-const MENU_TAG = 88
-const STALE_CONTEXT_TAG = 99
+const CONTINUATION_TITLE = 'Продолжение'
+const CONTINUATION_SUBTITLE = `Из: ${PLAYLIST.title}`
 
-const capturedMenuFocus: Array<DpadFocusTarget | undefined> = []
-
-const MenuStub = ({
-  dpadFocus,
-  playlist,
-}: {
-  dpadFocus?: DpadFocusTarget
-  playlist: PlaylistData
-}) => {
-  capturedMenuFocus.push(dpadFocus)
-
-  return <Text>{`menu:${playlist.title}`}</Text>
-}
-
-const ActionProbe = () => {
-  const register = useFocusTargetRegistration('sheetAction')
-
-  useEffect(() => {
-    register({ id: ACTION_TAG } as never)
-
-    return () => register(null)
-  }, [register])
-
-  return null
-}
-
-const SheetListProbe = () => {
-  const register = useFocusTargetRegistration('sheetList')
-
-  useEffect(() => {
-    register({ id: LIST_CONTAINER_TAG } as never)
-
-    return () => register(null)
-  }, [register])
-
-  return null
-}
+const LIGHT_THEME_VALUE = {
+  currentTheme: LightTheme,
+  isLight: true,
+  themeMode: 'light',
+} as const
 
 const renderHeader = () =>
   renderWithProviders(
-    // A conflicting context value proves the menu uses the sheetList slot,
-    // the same registration source as the progress bar's Up route.
-    <ListFocusTargetProvider value={STALE_CONTEXT_TAG}>
-      <ActionProbe />
-      <SheetListProbe />
-      <PlaylistInlineHeader playlist={PLAYLIST} playlistMenuComponent={MenuStub} />
-    </ListFocusTargetProvider>,
+    <ThemeContext.Provider value={LIGHT_THEME_VALUE}>
+      <PlaylistInlineHeader playlist={PLAYLIST} />
+    </ThemeContext.Provider>,
   )
 
 describe('<PlaylistInlineHeader>', () => {
-  let restorePlatform: ReturnType<typeof jest.replaceProperty>
+  test('shows the continuation title above the playlist-context subtitle', async () => {
+    const { getByText } = await renderHeader()
 
-  beforeEach(() => {
-    capturedMenuFocus.length = 0
-    restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    const title = getByText(CONTINUATION_TITLE)
+    const subtitle = getByText(CONTINUATION_SUBTITLE)
+
+    expect(title).toBeTruthy()
+    expect(subtitle).toBeTruthy()
+    // The subtitle sits below the title in the same header block.
+    expect(subtitle.parent).toBe(title.parent)
   })
 
-  afterEach(() => {
-    restorePlatform.restore()
+  test('styles the bold title with the primary text token and the subtitle muted', async () => {
+    const { getByText } = await renderHeader()
+
+    const titleStyle = StyleSheet.flatten(getByText(CONTINUATION_TITLE).props.style)
+    const subtitleStyle = StyleSheet.flatten(getByText(CONTINUATION_SUBTITLE).props.style)
+
+    expect(titleStyle).toMatchObject({ color: LightTheme.text, fontWeight: 'bold' })
+    expect(subtitleStyle).toMatchObject({ color: LightTheme.textMuted })
   })
 
-  test('wires the playlist menu into the sheet chain above the list container', async () => {
-    await renderHeader()
+  test('keeps both lines single-line with tail ellipsis', async () => {
+    const { getByText } = await renderHeader()
 
-    const focus = capturedMenuFocus.at(-1)
-    const ref = focus?.ref
-    expect(ref).toEqual(expect.any(Function))
-    await act(async () => {
-      if (typeof ref === 'function') ref({ id: MENU_TAG } as never)
-    })
+    expect(getByText(CONTINUATION_TITLE).props.numberOfLines).toBe(1)
+    expect(getByText(CONTINUATION_SUBTITLE).props.numberOfLines).toBe(1)
+    expect(getByText(CONTINUATION_TITLE).props.ellipsizeMode).toBe('tail')
+    expect(getByText(CONTINUATION_SUBTITLE).props.ellipsizeMode).toBe('tail')
+  })
 
-    expect(focus).toMatchObject({
-      nextFocusDown: LIST_CONTAINER_TAG,
-      nextFocusUp: ACTION_TAG,
-    })
-    expect(focus?.onFocus).toEqual(expect.any(Function))
-    expect(focus?.onBlur).toEqual(expect.any(Function))
-    expect(focus?.nextFocusDown).not.toBe(STALE_CONTEXT_TAG)
+  test('marks the title as a screen-reader header', async () => {
+    const { getByText } = await renderHeader()
+
+    expect(getByText(CONTINUATION_TITLE).props.accessibilityRole).toBe('header')
+  })
+
+  test('renders no playlist menu trigger', async () => {
+    const { queryByRole } = await renderHeader()
+
+    expect(queryByRole('button')).toBeNull()
   })
 })
