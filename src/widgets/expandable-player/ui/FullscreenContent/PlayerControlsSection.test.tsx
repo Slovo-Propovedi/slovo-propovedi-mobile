@@ -51,9 +51,11 @@ jest.mock('react-native/Libraries/ReactNative/RendererProxy', () => ({
 }))
 
 jest.mock('shared/ui', () => {
+  const actual = jest.requireActual('shared/ui')
   const { Text } = jest.requireActual('react-native')
 
   return {
+    ...actual,
     MovingText: ({ text }: { text: string }) => <Text>{text}</Text>,
     useMarqueeCycle: () => ({}),
   }
