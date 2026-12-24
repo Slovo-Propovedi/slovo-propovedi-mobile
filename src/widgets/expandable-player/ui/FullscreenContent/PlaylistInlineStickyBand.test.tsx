@@ -90,10 +90,12 @@ describe('<PlaylistInlineStickyBand>', () => {
   test('paints the same backdrop surface as the player, never a flat band fill', async () => {
     await renderBand()
 
-    expect(jest.mocked(BlurhashBackground).mock.calls[0]?.[0]).toEqual({
-      blurhash: BLURHASH,
-      fallbackColor: LightTheme.surface,
-    })
+    expect(jest.mocked(BlurhashBackground).mock.calls[0]?.[0]).toEqual(
+      expect.objectContaining({
+        blurhash: BLURHASH,
+        fallbackColor: LightTheme.surface,
+      }),
+    )
   })
 
   test('paints no top gradient in the copy so the backdrop under the band is smooth', async () => {

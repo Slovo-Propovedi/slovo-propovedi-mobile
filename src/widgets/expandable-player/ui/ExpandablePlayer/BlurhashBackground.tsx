@@ -13,9 +13,13 @@ import { isValidBlurhash } from './isValidBlurhash'
 export const BlurhashBackground = ({
   blurhash,
   fallbackColor,
+  onError,
+  onLoad,
 }: {
   blurhash: null | string | undefined
   fallbackColor: string
+  onError?: () => void
+  onLoad?: () => void
 }) => {
   const validHash = isValidBlurhash(blurhash) ? blurhash : null
   const source = useMemo(
@@ -27,6 +31,8 @@ export const BlurhashBackground = ({
     <Image
       transition={0}
       source={source}
+      onLoad={onLoad}
+      onError={onError}
       contentFit='cover'
       allowDownscaling={false}
       style={[styles.fill, { backgroundColor: fallbackColor }]}

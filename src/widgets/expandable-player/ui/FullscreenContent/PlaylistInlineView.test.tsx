@@ -230,10 +230,12 @@ describe('<PlaylistInlineView>', () => {
   test('feeds the pinned band the same backdrop props as the player background', async () => {
     await renderView()
 
-    expect(jest.mocked(BlurhashBackground).mock.calls[0]?.[0]).toEqual({
-      blurhash: BLURHASH,
-      fallbackColor: LightTheme.surface,
-    })
+    expect(jest.mocked(BlurhashBackground).mock.calls[0]?.[0]).toEqual(
+      expect.objectContaining({
+        blurhash: BLURHASH,
+        fallbackColor: LightTheme.surface,
+      }),
+    )
   })
 
   test('tints the pinned band texts with the theme text and muted tokens', async () => {

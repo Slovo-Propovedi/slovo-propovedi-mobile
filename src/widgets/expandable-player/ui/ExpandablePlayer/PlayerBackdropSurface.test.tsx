@@ -1,0 +1,105 @@
+import { act, screen } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
+import { renderWithProviders } from 'shared/mocks/renderWithProviders'
+import { BlurhashBackground } from './BlurhashBackground'
+import { PlayerBackdropSurface } from './PlayerBackdropSurface'
+
+jest.mock('./BlurhashBackground', () => ({
+  BlurhashBackground: jest.fn(() => null),
+}))
+
+const BLURHASH = 'LEHV6nWB2yk8pyo0adR*.7kCMdnj'
+const NEXT_BLURHASH = 'LKO2?wKcjK'
+const SCRIM_COLOR = 'rgba(0, 0, 0, 0.3)'
+const FALLBACK = '#123456'
+
+const lastBackdropProps = () => jest.mocked(BlurhashBackground).mock.calls.at(-1)?.[0]
+
+const settleLastBackdrop = async () => {
+  await act(async () => {
+    lastBackdropProps()?.onLoad?.()
+  })
+}
+
+const findScrim = () =>
+  screen.root?.queryAll(
+    node => StyleSheet.flatten(node.props.style)?.backgroundColor === SCRIM_COLOR,
+  )[0]
+
+const findHiddenBackdrop = () =>
+  screen.root?.queryAll(node => StyleSheet.flatten(node.props.style)?.opacity === 0)[0]
+
+describe('<PlayerBackdropSurface>', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+  })
+
+  test('paints nothing until the blurhash decodes so no surface slab covers the backdrop behind', async () => {
+    await renderWithProviders(
+      <PlayerBackdropSurface blurhash={BLURHASH} fallbackColor={FALLBACK} />,
+    )
+
+    expect(findScrim()).toBeUndefined()
+    expect(findHiddenBackdrop()).toBeTruthy()
+    expect(lastBackdropProps()).toEqual(
+      expect.objectContaining({ blurhash: BLURHASH, fallbackColor: FALLBACK }),
+    )
+    expect(typeof lastBackdropProps()?.onLoad).toBe('function')
+  })
+
+  test('paints the scrim together with the decoded artwork once the blurhash loads', async () => {
+    await renderWithProviders(
+      <PlayerBackdropSurface blurhash={BLURHASH} fallbackColor={FALLBACK} />,
+    )
+
+    await settleLastBackdrop()
+
+    expect(findScrim()).toBeTruthy()
+    expect(findHiddenBackdrop()).toBeUndefined()
+  })
+
+  test('paints the surface fallback and scrim immediately without a valid hash', async () => {
+    await renderWithProviders(<PlayerBackdropSurface blurhash={null} fallbackColor={FALLBACK} />)
+
+    expect(findScrim()).toBeTruthy()
+    expect(findHiddenBackdrop()).toBeUndefined()
+  })
+
+  test('paints the fallback for an invalid hash without waiting for a decode', async () => {
+    await renderWithProviders(
+      <PlayerBackdropSurface blurhash='not a hash' fallbackColor={FALLBACK} />,
+    )
+
+    expect(findScrim()).toBeTruthy()
+    expect(findHiddenBackdrop()).toBeUndefined()
+  })
+
+  test('waits for a fresh decode when the blurhash changes', async () => {
+    const { rerender } = await renderWithProviders(
+      <PlayerBackdropSurface blurhash={BLURHASH} fallbackColor={FALLBACK} />,
+    )
+    await settleLastBackdrop()
+
+    await rerender(<PlayerBackdropSurface blurhash={NEXT_BLURHASH} fallbackColor={FALLBACK} />)
+
+    expect(findScrim()).toBeUndefined()
+    expect(findHiddenBackdrop()).toBeTruthy()
+
+    await settleLastBackdrop()
+
+    expect(findScrim()).toBeTruthy()
+  })
+
+  test('settles to the fallback when the blurhash fails to decode', async () => {
+    await renderWithProviders(
+      <PlayerBackdropSurface blurhash={BLURHASH} fallbackColor={FALLBACK} />,
+    )
+
+    await act(async () => {
+      lastBackdropProps()?.onError?.()
+    })
+
+    expect(findScrim()).toBeTruthy()
+    expect(findHiddenBackdrop()).toBeUndefined()
+  })
+})

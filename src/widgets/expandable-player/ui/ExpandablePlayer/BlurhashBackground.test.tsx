@@ -37,4 +37,24 @@ describe('<BlurhashBackground>', () => {
     expect(image?.props.source).toBeNull()
     expect(StyleSheet.flatten(image?.props.style)?.backgroundColor).toBe('#123456')
   })
+
+  test('forwards load and error events so a backdrop can wait for the decode', async () => {
+    const onLoad = jest.fn()
+    const onError = jest.fn()
+    await renderWithProviders(
+      <BlurhashBackground
+        onLoad={onLoad}
+        onError={onError}
+        blurhash={BLURHASH}
+        fallbackColor='#000'
+      />,
+    )
+
+    const image = findImage()
+    image?.props.onError?.({})
+
+    // The expo-image mock reports the load after mount, like a real image.
+    expect(onLoad).toHaveBeenCalledTimes(1)
+    expect(onError).toHaveBeenCalledTimes(1)
+  })
 })
