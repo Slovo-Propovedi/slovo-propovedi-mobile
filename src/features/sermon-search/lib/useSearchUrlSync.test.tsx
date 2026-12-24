@@ -3,18 +3,47 @@ import { act, waitFor } from '@testing-library/react-native'
 import { useEffect } from 'react'
 import { Platform } from 'react-native'
 import { renderHookWithProviders, renderWithProviders } from 'shared/mocks'
-import { searchQueryAtom } from '../model'
+import { searchInputRequestAtom, searchQueryAtom } from '../model'
+import { setSearchFieldFocused } from '../model-searchField'
+import { SearchBar } from '../ui/SearchBar'
 import { useSearchUrlSync } from './useSearchUrlSync'
 
 const mockSetParams = jest.fn()
 let mockParams: { search?: string } = {}
 
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   useLocalSearchParams: () => mockParams,
+  usePathname: () => '/search',
   useRouter: () => ({
     setParams: (...args: unknown[]) => mockSetParams(...args),
   }),
 }))
+
+jest.mock('shared/api', () => ({
+  mapAllSermonsResponse: jest.fn(),
+  sermonsApi: {
+    getSermons: () => ({
+      sermonControllerFindAll: jest.fn(),
+      sermonControllerGetDistinctValues: jest.fn().mockResolvedValue({ artists: [], books: [] }),
+    }),
+  },
+}))
+
+const SEARCH_PLACEHOLDER = 'Проповеди, проповедники, название книги'
+
+const syncHarness = () => {
+  const Sync = () => {
+    useSearchUrlSync()
+    return null
+  }
+  return Sync
+}
+
+const DeepLinkSearch = () => {
+  useSearchUrlSync()
+  return <SearchBar showSuggestions={false} />
+}
 
 describe('useSearchUrlSync', () => {
   let platformSpy: ReturnType<typeof jest.replaceProperty>
@@ -37,7 +66,71 @@ describe('useSearchUrlSync', () => {
     await act(async () => {})
 
     expect(ctx.get(searchQueryAtom)).toBe('вера')
+    expect(ctx.get(searchInputRequestAtom)?.text).toBe('вера')
     expect(mockSetParams).not.toHaveBeenCalled()
+  })
+
+  test('prefills the visible field from a deep-linked ?search= without echoing the URL', async () => {
+    mockParams = { search: 'лиц' }
+    const ctx = createCtx()
+
+    const { getByPlaceholderText } = await renderWithProviders(<DeepLinkSearch />, { ctx })
+
+    await waitFor(() => expect(getByPlaceholderText(SEARCH_PLACEHOLDER).props.value).toBe('лиц'))
+    expect(ctx.get(searchQueryAtom)).toBe('лиц')
+    expect(mockSetParams).not.toHaveBeenCalled()
+  })
+
+  test('does not fight a focused non-empty field when the URL param changes externally', async () => {
+    const ctx = createCtx()
+    const Sync = syncHarness()
+    searchQueryAtom(ctx, 'моя')
+    setSearchFieldFocused(ctx, true)
+    const { rerender } = await renderWithProviders(<Sync />, { ctx })
+    const requestBefore = ctx.get(searchInputRequestAtom)
+
+    mockParams = { search: 'лиц' }
+    await act(async () => {
+      await rerender(<Sync />)
+    })
+
+    expect(ctx.get(searchQueryAtom)).toBe('моя')
+    expect(ctx.get(searchInputRequestAtom)).toEqual(requestBefore)
+  })
+
+  test('adopts an external URL param while the field is not focused', async () => {
+    const ctx = createCtx()
+    const Sync = syncHarness()
+    searchQueryAtom(ctx, 'моя')
+    const { rerender } = await renderWithProviders(<Sync />, { ctx })
+
+    mockParams = { search: 'лиц' }
+    await act(async () => {
+      await rerender(<Sync />)
+    })
+
+    expect(ctx.get(searchQueryAtom)).toBe('лиц')
+    expect(ctx.get(searchInputRequestAtom)?.text).toBe('лиц')
+  })
+
+  test('does not re-seed when the mirrored query echoes back as the URL param', async () => {
+    const ctx = createCtx()
+    const Sync = syncHarness()
+    const { rerender } = await renderWithProviders(<Sync />, { ctx })
+
+    await act(async () => {
+      searchQueryAtom(ctx, 'вера')
+    })
+    await waitFor(() => expect(mockSetParams).toHaveBeenCalledWith({ search: 'вера' }))
+    const requestBefore = ctx.get(searchInputRequestAtom)
+
+    mockParams = { search: 'вера' }
+    await act(async () => {
+      await rerender(<Sync />)
+    })
+
+    expect(ctx.get(searchInputRequestAtom)).toEqual(requestBefore)
+    expect(ctx.get(searchQueryAtom)).toBe('вера')
   })
 
   test('mirrors a changed query into the current route params with a debounced setParams', async () => {
