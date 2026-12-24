@@ -29,10 +29,6 @@ jest.mock('../ExpandablePlayer/BlurhashBackground', () => ({
   BlurhashBackground: jest.fn(() => null),
 }))
 
-jest.mock('./PlayerTopGradient', () => ({
-  PlayerTopGradient: () => null,
-}))
-
 jest.mock('./CompactPlaylistCoverRow', () => {
   const { Text: MockText } = jest.requireActual('react-native')
 

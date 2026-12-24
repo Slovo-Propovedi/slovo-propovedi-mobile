@@ -1,13 +1,12 @@
 import { LinearGradient } from 'expo-linear-gradient'
 import { StyleSheet } from 'react-native'
 
-// Readability fade along the window's top edge. Shared by the player's edge
-// fades and the inline queue's pinned band copy: the band sits under this
-// gradient, so its backdrop copy must paint the same layer at the same window
-// coordinates to be indistinguishable from the real backdrop behind it.
+// Readability fade along the window's top edge. Its height ends exactly at
+// the inline queue viewport top, so the whole queue below (cover block, pinned
+// band, rows) stays gradient-free smooth artwork plus scrim — the band's
+// backdrop copy matches that region with no gradient edge to misalign.
 const styles = StyleSheet.create({
   fade: {
-    height: 140,
     left: 0,
     pointerEvents: 'none',
     position: 'absolute',
@@ -16,6 +15,6 @@ const styles = StyleSheet.create({
   },
 })
 
-export const PlayerTopGradient = () => (
-  <LinearGradient style={styles.fade} colors={['rgba(0,0,0,0.7)', 'rgba(0,0,0,0)']} />
+export const PlayerTopGradient = ({ height }: { height: number }) => (
+  <LinearGradient style={[styles.fade, { height }]} colors={['rgba(0,0,0,0.7)', 'rgba(0,0,0,0)']} />
 )

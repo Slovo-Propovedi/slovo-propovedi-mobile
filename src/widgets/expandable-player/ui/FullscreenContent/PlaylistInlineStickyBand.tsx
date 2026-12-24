@@ -9,7 +9,6 @@ import { markListFocusExcluded } from 'shared/lib/list-navigation'
 import { useTheme } from 'shared/ui/theme'
 import { getBandCopyShift } from '../../lib/getBandCopyShift'
 import { PlayerBackdropSurface } from '../ExpandablePlayer/PlayerBackdropSurface'
-import { PlayerTopGradient } from './PlayerTopGradient'
 import { PlaylistInlineHeader } from './PlaylistInlineHeader'
 import {
   PLAYLIST_INLINE_COVER_BLOCK_HEIGHT,
@@ -34,15 +33,17 @@ const BAND_CELL_STYLE: ViewStyle = { zIndex: 10 }
  * exactly on the queue viewport, so the shift is 0 and the static copy frame
  * coincides with the real window-sized backdrop; in flow the shift cancels the
  * cell's `pin - scrollY` drop (and the pull-down overscroll) so the frame
- * still coincides. Its visible slice is therefore always pixel-identical to
- * the backdrop behind the band — it reads as transparent while occluding the
- * rows.
+ * still coincides. The real top gradient ends at the queue viewport top, so
+ * the region under the band is gradient-free artwork plus scrim and the copy
+ * carries exactly `PlayerBackdropSurface` — pixel-identical at the pin and
+ * only a blurred-image shift on a stale scroll frame. It reads as transparent
+ * while occluding the rows.
  *
  * Only the copy carries a positional worklet: rows stay React-committed (a
  * second scroll offset on visible row content double-applies and flickers).
  * The copy's transform exists to keep alignment; its worst-case artifact is a
- * sub-frame shift of a blurred image, while a misaligned or alpha-gated copy
- * could paint a solid surface slab on a stale scroll frame.
+ * sub-frame shift of gradient-free blurred artwork, while a misaligned or
+ * alpha-gated copy could paint a solid surface slab on a stale scroll frame.
  * @param root0 - Band props.
  * @param root0.blurhash - Resolved artwork BlurHash of the current track.
  * @param root0.enterStyle - Queue morph enter pose shared with the header.
@@ -93,7 +94,6 @@ export const PlaylistInlineStickyBand = ({
           ]}
         >
           <PlayerBackdropSurface blurhash={blurhash} fallbackColor={currentTheme.surface} />
-          <PlayerTopGradient />
         </Animated.View>
       </View>
       <PlaylistInlineHeader playlist={playlist} />

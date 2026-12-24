@@ -68,7 +68,7 @@ export const FullscreenBody = ({
         helpFocus={focusChain.help}
         collapseFocus={focusChain.collapse}
       />
-      <PlayerEdgeFades />
+      <PlayerEdgeFades insets={insets} />
       <FullscreenMainArea
         audio={audio}
         styles={styles}

@@ -7,6 +7,7 @@ import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { LightTheme } from 'shared/ui/theme'
 import { ThemeContext } from 'shared/ui/theme/ThemeContext/themeContext'
 import { BlurhashBackground } from '../ExpandablePlayer/BlurhashBackground'
+import { PlayerTopGradient } from './PlayerTopGradient'
 import { PLAYLIST_INLINE_STICKY_BAND_HEIGHT } from './PlaylistInlineHeader.styles'
 import { PlaylistInlineStickyBand } from './PlaylistInlineStickyBand'
 import {
@@ -19,7 +20,7 @@ jest.mock('../ExpandablePlayer/BlurhashBackground', () => ({
 }))
 
 jest.mock('./PlayerTopGradient', () => ({
-  PlayerTopGradient: () => null,
+  PlayerTopGradient: jest.fn(() => null),
 }))
 
 jest.mock('expo-router', () => ({
@@ -93,6 +94,12 @@ describe('<PlaylistInlineStickyBand>', () => {
       blurhash: BLURHASH,
       fallbackColor: LightTheme.surface,
     })
+  })
+
+  test('paints no top gradient in the copy so the backdrop under the band is smooth', async () => {
+    await renderBand()
+
+    expect(jest.mocked(PlayerTopGradient)).not.toHaveBeenCalled()
   })
 
   test('frames the copy on the window so a pinned cell shows identical pixels', async () => {
