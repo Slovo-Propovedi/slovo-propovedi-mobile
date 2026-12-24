@@ -1,8 +1,8 @@
 diff --git a/node_modules/react-native/Libraries/Components/Touchable/TouchableOpacity.js b/node_modules/react-native/Libraries/Components/Touchable/TouchableOpacity.js
-index 8ac755c..8c5b377 100644
+index 8ac755c..28f53dd 100644
 --- a/node_modules/react-native/Libraries/Components/Touchable/TouchableOpacity.js
 +++ b/node_modules/react-native/Libraries/Components/Touchable/TouchableOpacity.js
-@@ -154,32 +154,50 @@ class TouchableOpacity extends React.Component<
+@@ -154,32 +154,51 @@ class TouchableOpacity extends React.Component<
      // adopting `Pressability`, so preserve that behavior.
      const eventHandlers = this.state.pressability.getEventHandlers();
  
@@ -25,6 +25,7 @@ index 8ac755c..8c5b377 100644
 -            disabled: this.props.disabled,
 -          }
 -        : _accessibilityState;
++    // PATCH(patch-package): memoize accessibility props and Fragment-wrap children so Animated.View stops recreating its props node and churning function refs
 +    // Memoize the per-render plain objects by content. `Animated.View` (allowlist
 +    // == null) includes plain-object props BY REFERENCE in its AnimatedProps
 +    // composite key, so a fresh object every render recreates the AnimatedProps
@@ -78,7 +79,7 @@ index 8ac755c..8c5b377 100644
  
      const accessibilityLiveRegion =
        this.props['aria-live'] === 'off'
-@@ -231,10 +249,17 @@ class TouchableOpacity extends React.Component<
+@@ -231,10 +250,17 @@ class TouchableOpacity extends React.Component<
          // $FlowFixMe[prop-missing]
          ref={this.props.hostRef}
          {...eventHandlers}>

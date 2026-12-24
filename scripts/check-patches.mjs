@@ -53,6 +53,10 @@ export const PATCH_PROBES = {
     requiredSignatures: ['toJSSafeBundle', 'toJSSafeValue', 'isActivityAvailable'],
     requiresSourceBuild: true,
   },
+  'react-native': {
+    files: ['node_modules/react-native/Libraries/Components/Touchable/TouchableOpacity.js'],
+    requiredSignatures: ['_accessibilityStateSig', 'React.Fragment'],
+  },
   'react-native-draggable-flatlist': {
     files: [
       'node_modules/react-native-draggable-flatlist/src/components/DraggableFlatList.tsx',

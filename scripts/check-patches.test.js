@@ -151,6 +151,13 @@ describe('verifyPatch', () => {
     expect(verifyPatch(`${packageName}+${version}.patch`)).toEqual([])
   })
 
+  test('accepts the installed react-native patch', () => {
+    const packageName = 'react-native'
+    const version = readInstalledVersion(packageName)
+
+    expect(verifyPatch(`${packageName}+${version}.patch`)).toEqual([])
+  })
+
   test('reports a version mismatch', () => {
     const errors = verifyPatch(MISMATCHED_PATCH)
 
@@ -189,6 +196,16 @@ describe('PATCH_PROBES', () => {
       'toJSSafeBundle',
       'toJSSafeValue',
       'isActivityAvailable',
+    ])
+  })
+
+  test('react-native probes require the TouchableOpacity memoization and Fragment signatures', () => {
+    expect(PATCH_PROBES['react-native'].files).toEqual([
+      'node_modules/react-native/Libraries/Components/Touchable/TouchableOpacity.js',
+    ])
+    expect(PATCH_PROBES['react-native'].requiredSignatures).toEqual([
+      '_accessibilityStateSig',
+      'React.Fragment',
     ])
   })
 
