@@ -1,8 +1,9 @@
-import { type ReactNode } from 'react'
-import { type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native'
+import { type ReactNode, useState } from 'react'
+import { Platform, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native'
 import { type ListFocusGate } from '../../lib/list-navigation'
 import { PressableButton, type PressableButtonProps } from '../pressable-button'
 import { INDENTS, useTheme, withAlpha } from '../theme'
+import { ListRowFocusRing } from './ListRowFocusRing'
 import { getListRowContentInset } from './listRowMetrics'
 
 const FOCUSED_ROW_ALPHA = 0.12
@@ -13,8 +14,9 @@ export const LIST_ROW_TINT_TEST_ID = 'list-row-tint'
 /**
  * Full-bleed list row shell: the row box spans the whole list width and only
  * the content is inset by the gutter plus the standard row padding. The focus
- * ring, the focus highlight and the menu-open active tint span the full row box
- * edge-to-edge, matching the hit target that reaches the screen edges.
+ * ring, the focus highlight and the menu-open active tint are inset by the same
+ * gutter, so the visible geometry matches the old inset-container rows while
+ * the hit target reaches the screen edges.
  * @param props - Row shell props.
  * @param props.accessibilityLabel - Row accessible label.
  * @param props.accessibilityRole - Row interactive role.
@@ -51,35 +53,52 @@ export const ListRowShell = ({
   style?: StyleProp<ViewStyle>
 }) => {
   const { currentTheme } = useTheme()
+  const [isFocused, setIsFocused] = useState(false)
   const isHighlighted = listFocus?.highlighted === true
   const tintColor = isHighlighted
     ? withAlpha(currentTheme.primary, FOCUSED_ROW_ALPHA)
     : isActive
       ? withAlpha(currentTheme.text, ACTIVE_ROW_ALPHA)
       : null
+  const rowStyle = [styles.row, { paddingHorizontal: getListRowContentInset(gutter) }, style]
+
+  const handleFocus = () => {
+    const reportRowFocus = listFocus?.native?.onFocus ?? listFocus?.onFocus
+    setIsFocused(true)
+    reportRowFocus?.()
+  }
+
+  const handleBlur = () => {
+    setIsFocused(false)
+    listFocus?.onBlur?.()
+  }
 
   return (
     <PressableButton
       onPress={onPress}
       ref={listFocus?.rowRef}
       onLongPress={onLongPress}
-      onBlur={listFocus?.onBlur}
-      onFocus={listFocus?.onFocus}
       onContextMenu={onContextMenu}
-      tabIndex={listFocus?.tabIndex}
       {...listFocus?.native}
+      style={rowStyle}
+      focusRingDisabled
+      onBlur={handleBlur}
+      onFocus={handleFocus}
+      tabIndex={listFocus?.tabIndex}
       accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel}
-      style={[styles.row, { paddingHorizontal: getListRowContentInset(gutter) }, style]}
     >
       {tintColor === null ? null : (
         <View
           pointerEvents='none'
           testID={LIST_ROW_TINT_TEST_ID}
-          style={[styles.tint, { backgroundColor: tintColor }]}
+          style={[styles.tint, { backgroundColor: tintColor, left: gutter, right: gutter }]}
         />
       )}
       {children}
+      {Platform.OS !== 'ios' && isFocused ? (
+        <ListRowFocusRing gutter={gutter} radiusSource={rowStyle} />
+      ) : null}
     </PressableButton>
   )
 }
@@ -92,9 +111,7 @@ const styles = StyleSheet.create({
   },
   tint: {
     bottom: 0,
-    left: 0,
     position: 'absolute',
-    right: 0,
     top: 0,
   },
 })
