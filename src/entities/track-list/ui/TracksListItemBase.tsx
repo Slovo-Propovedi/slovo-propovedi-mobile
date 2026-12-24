@@ -1,4 +1,5 @@
-import { ListRowItem, PressableButton } from 'shared/ui'
+import { ListRowItem, ListRowShell } from 'shared/ui'
+import { INDENTS } from 'shared/ui/theme'
 import { ROW_ACCESSIBILITY_ROLE } from './rowSemantics'
 import { TracksListItemContent } from './TracksListItemContent'
 import { TracksListItemMenuHost } from './TracksListItemMenuHost'
@@ -56,31 +57,25 @@ export const TracksListItemBase = ({
     menuTriggerRef,
     nativeMenu,
     sermonCover,
-    tracksListStyles,
   } = baseState
+  const gutter = rowGutter ?? INDENTS.middle
   return (
     <ListRowItem>
-      <PressableButton
-        ref={listFocus?.rowRef}
+      <ListRowShell
+        style={style}
+        gutter={gutter}
+        listFocus={listFocus}
         onPress={handleItemPress}
-        {...menuTriggerProps}
-        onBlur={listFocus?.onBlur}
-        onFocus={listFocus?.onFocus}
-        tabIndex={listFocus?.tabIndex}
-        {...listFocus?.native}
         accessibilityRole={ROW_ACCESSIBILITY_ROLE}
-        style={[
-          tracksListStyles.itemContainer,
-          rowGutter === undefined ? undefined : { marginHorizontal: rowGutter },
-          style,
-          isMenuOpen && variant === 'default' && tracksListStyles.itemContainerActive,
-          listFocus?.highlighted === true && tracksListStyles.itemContainerFocused,
-        ]}
+        onLongPress={menuTriggerProps.onLongPress}
+        isActive={isMenuOpen && variant === 'default'}
+        onContextMenu={menuTriggerProps.onContextMenu}
       >
         <TracksListItemContent
           title={title}
           artwork={artwork}
           variant={variant}
+          rowGutter={gutter}
           progress={progress}
           subtitle={subtitle}
           ref={menuTriggerRef}
@@ -106,7 +101,7 @@ export const TracksListItemBase = ({
           imageHeight={imageHeight ?? sermonCover?.imageHeight}
           isSermonCachingEnabled={cacheState.isSermonCachingEnabled}
         />
-      </PressableButton>
+      </ListRowShell>
 
       <TracksListItemMenuHost
         sermon={sermon}

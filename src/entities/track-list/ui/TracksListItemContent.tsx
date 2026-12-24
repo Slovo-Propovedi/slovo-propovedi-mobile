@@ -1,7 +1,8 @@
 import { forwardRef } from 'react'
-import { Text, View, type ViewInstance } from 'react-native'
+import { StyleSheet, Text, View, type ViewInstance } from 'react-native'
 import { MovingText } from 'shared/ui/MovingText'
 import { ProgressBar } from 'shared/ui/progress-bar/ProgressBar'
+import { INDENTS } from 'shared/ui/theme'
 import { createPlaylistVariantStyles } from './playlistVariantStyles'
 import { createTracksListStyles } from './styles'
 import { TracksListAlbumArt } from './TracksListAlbumArt'
@@ -32,6 +33,7 @@ export const TracksListItemContent = forwardRef<ViewInstance, TracksListItemCont
       progressValue,
       renderFavoriteButton,
       renderMenuButton,
+      rowGutter,
       subtitle,
       textColor,
       theme,
@@ -44,6 +46,7 @@ export const TracksListItemContent = forwardRef<ViewInstance, TracksListItemCont
     const isPlaylist = variant === 'playlist'
     const variantStyles = isPlaylist ? createPlaylistVariantStyles(textColor ?? theme.text) : null
     const isCompleted = progress != null && progress >= 1
+    const gutter = rowGutter ?? INDENTS.middle
     const menuButton = (
       <TracksListMenuTrigger
         ref={ref}
@@ -104,9 +107,19 @@ export const TracksListItemContent = forwardRef<ViewInstance, TracksListItemCont
             : renderFavoriteButton(favoriteButton)}
         {renderMenuButton === undefined ? menuButton : renderMenuButton(menuButton)}
         {progress != null && progress > 0 && (
-          <ProgressBar progress={progress} color={isPlaylist ? textColor : undefined} />
+          <View pointerEvents='none' style={[styles.progressHost, { left: gutter, right: gutter }]}>
+            <ProgressBar progress={progress} color={isPlaylist ? textColor : undefined} />
+          </View>
         )}
       </>
     )
   },
 )
+
+const styles = StyleSheet.create({
+  progressHost: {
+    bottom: 0,
+    position: 'absolute',
+    top: 0,
+  },
+})

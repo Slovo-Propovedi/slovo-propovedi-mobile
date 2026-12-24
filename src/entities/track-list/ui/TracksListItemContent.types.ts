@@ -34,6 +34,8 @@ export interface TracksListItemContentProps {
   renderFavoriteButton?: (button: ReactElement) => ReactElement
   /** Wraps the ⋯ trigger (e.g. In an onboarding target); falls back to the bare trigger. */
   renderMenuButton?: (button: ReactElement) => ReactElement
+  /** Horizontal gutter of the full-bleed row; positions the progress bar inset. */
+  rowGutter?: number
   subtitle?: string
   /** Palette text color for the playlist variant; defaults to the theme text. */
   textColor?: string

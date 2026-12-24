@@ -9,7 +9,10 @@ jest.mock('./TracksListItemSkeleton', () => {
     TracksListItemSkeleton: ({ rowGutter }: { rowGutter?: number }) => (
       <View
         testID='tracks-list-item-skeleton'
-        style={rowGutter === undefined ? undefined : { marginHorizontal: rowGutter }}
+        style={
+          // 12 = the row's inner padding folded into the full-bleed content inset.
+          rowGutter === undefined ? undefined : { paddingHorizontal: rowGutter + 12 }
+        }
       />
     ),
   }
@@ -63,7 +66,7 @@ describe('<TracksListSkeleton>', () => {
 
     // The wide gutter (24) shifts the text column from 86 to 98.
     expect(dividers[0]).toHaveStyle({ marginLeft: 98, marginRight: 0 })
-    expect(getAllByTestId(ROW_TEST_ID)[0]).toHaveStyle({ marginHorizontal: 24 })
+    expect(getAllByTestId(ROW_TEST_ID)[0]).toHaveStyle({ paddingHorizontal: 24 + INDENTS.middle })
   })
 
   test('omits dividers when showDividers is false', async () => {

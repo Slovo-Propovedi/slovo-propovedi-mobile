@@ -303,10 +303,10 @@ describe('<SearchResultsList>', () => {
     expect(style?.borderTopColor).toBeDefined()
   })
 
-  test('keeps the skeleton unpadded so its rows carry the same margin', async () => {
+  test('keeps the skeleton unpadded so its rows carry the same content inset', async () => {
     await renderList(createPaged({ sermons: createGroup([], true) }))
 
-    // Rows self-margin to the 24dp gutter; an extra inner pad would shift them.
+    // Rows are full-bleed with their own content inset; an extra inner pad would shift them.
     expect(
       StyleSheet.flatten(screen.getByTestId('search-results-skeleton').props.style)
         ?.paddingHorizontal,

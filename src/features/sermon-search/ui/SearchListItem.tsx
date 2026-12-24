@@ -1,15 +1,13 @@
 import { type ReactNode } from 'react'
 import { Text, View } from 'react-native'
 import { type ListFocusGate } from 'shared/lib/list-navigation'
-import { ListRowItem, PressableButton } from 'shared/ui'
+import { ListRowItem, ListRowShell } from 'shared/ui'
 import { CoverImage } from 'shared/ui/cover-image'
-import { useTheme, withAlpha } from 'shared/ui/theme'
+import { useTheme } from 'shared/ui/theme'
 import { styles } from './SearchListItem.styles'
 
-const FOCUSED_ROW_ALPHA = 0.12
-
 /**
- * Playlist/preacher search row. Geometry (padding, margins, 50px artwork, title
+ * Playlist/preacher search row. Geometry (content inset, 50px artwork, title
  * and subtitle typography, min height) mirrors TracksListItem exactly so all
  * three search groups share the same row height — without pulling in the track
  * row's cache badge and dots menu, which do not apply to playlists/preachers.
@@ -21,7 +19,7 @@ const FOCUSED_ROW_ALPHA = 0.12
  * @param root0.imageWidth - Original cover width; decodes the placeholder at the source aspect.
  * @param root0.listFocus - Opt-in keyboard/D-pad focus gate of the row.
  * @param root0.onPress - Row press handler.
- * @param root0.rowGutter - Optional horizontal gutter overriding the default 12dp margin.
+ * @param root0.rowGutter - Optional horizontal gutter overriding the default 12dp gutter.
  * @param root0.subtitle - Optional playlist-style secondary line.
  * @param root0.title - Primary row label.
  */
@@ -56,21 +54,7 @@ export const SearchListItem = ({
 
   return (
     <ListRowItem>
-      <PressableButton
-        onPress={onPress}
-        ref={listFocus?.rowRef}
-        onBlur={listFocus?.onBlur}
-        onFocus={listFocus?.onFocus}
-        tabIndex={listFocus?.tabIndex}
-        {...listFocus?.native}
-        style={[
-          styles.row,
-          rowGutter === undefined ? undefined : { marginHorizontal: rowGutter },
-          listFocus?.highlighted === true && {
-            backgroundColor: withAlpha(currentTheme.primary, FOCUSED_ROW_ALPHA),
-          },
-        ]}
-      >
+      <ListRowShell onPress={onPress} gutter={rowGutter} listFocus={listFocus}>
         {artworkNode ? (
           <View style={styles.artworkSpacer}>{artworkNode}</View>
         ) : artwork == null ? null : (
@@ -92,7 +76,7 @@ export const SearchListItem = ({
             </Text>
           ) : null}
         </View>
-      </PressableButton>
+      </ListRowShell>
     </ListRowItem>
   )
 }

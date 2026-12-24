@@ -1,7 +1,8 @@
 import { StyleSheet, View } from 'react-native'
-import { ROW_HORIZONTAL_MARGIN } from 'entities/track-list'
+import { DEFAULT_ROW_GUTTER } from 'entities/track-list'
+import { getListRowContentInset } from 'shared/ui'
 import { useTheme } from 'shared/ui/theme'
-import { getSuggestionContentInset, getSuggestionTextIndent } from './suggestionListMetrics'
+import { getSuggestionTextIndent } from './suggestionListMetrics'
 
 const SEPARATOR_TEST_ID = 'suggestion-separator'
 
@@ -11,7 +12,7 @@ const SEPARATOR_TEST_ID = 'suggestion-separator'
  * @param props.rowGutter - Horizontal gutter matching the results rows.
  */
 export const SearchSuggestionSeparator = ({
-  rowGutter = ROW_HORIZONTAL_MARGIN,
+  rowGutter = DEFAULT_ROW_GUTTER,
 }: {
   rowGutter?: number
 } = {}) => {
@@ -25,7 +26,7 @@ export const SearchSuggestionSeparator = ({
         {
           backgroundColor: currentTheme.surface,
           marginLeft: getSuggestionTextIndent(rowGutter),
-          marginRight: getSuggestionContentInset(rowGutter),
+          marginRight: getListRowContentInset(rowGutter),
         },
       ]}
     />

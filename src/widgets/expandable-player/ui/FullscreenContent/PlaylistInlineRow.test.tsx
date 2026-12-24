@@ -58,12 +58,12 @@ describe('<PlaylistInlineRow>', () => {
   test('spans the scroll viewport exactly so the row never overflows its bounds', async () => {
     await renderRow()
 
-    // Zero margin and zero inner padding: the cover stays on the shared gutter
-    // while the row box matches the scroll viewport (a negative gutter stretched
-    // the row past the scroll edges and the clip cut its focus ring and tint).
+    // The full-bleed shell owns the row box; the inline queue zeroes the inner
+    // padding and the gutter so the cover stays on the shared gutter while the
+    // row box matches the scroll viewport (the clip cut an overflowing ring).
     expect(mockSheetRowProps[0]?.style).toBe(playlistInlineRowStyle)
-    expect(playlistInlineRowStyle).toEqual({ marginHorizontal: 0, paddingHorizontal: 0 })
-    expect(mockSheetRowProps[0]?.rowGutter).toBeUndefined()
+    expect(playlistInlineRowStyle).toEqual({ paddingHorizontal: 0 })
+    expect(mockSheetRowProps[0]?.rowGutter).toBe(0)
   })
 
   test('carries the queue enter pose on the outer wrapper', async () => {

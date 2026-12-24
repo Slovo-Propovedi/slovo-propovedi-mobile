@@ -58,6 +58,7 @@ export const PlaylistInlineRow = memo(
       <PlaylistSheetRow
         id={item.id}
         index={index}
+        rowGutter={0}
         onPress={onPress}
         title={item.title}
         variant='playlist'

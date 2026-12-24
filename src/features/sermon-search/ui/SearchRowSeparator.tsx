@@ -1,9 +1,9 @@
 import { StyleSheet, View } from 'react-native'
-import { getTextColumnLeftOffset, ROW_HORIZONTAL_MARGIN } from 'entities/track-list'
+import { DEFAULT_ROW_GUTTER, getTextColumnLeftOffset } from 'entities/track-list'
 import { useTheme } from 'shared/ui/theme'
 
 export const SearchRowSeparator = ({
-  rowGutter = ROW_HORIZONTAL_MARGIN,
+  rowGutter = DEFAULT_ROW_GUTTER,
 }: {
   rowGutter?: number
 } = {}) => {

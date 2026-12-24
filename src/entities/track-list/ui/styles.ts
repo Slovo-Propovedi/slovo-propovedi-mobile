@@ -1,31 +1,27 @@
-import { Platform, StyleSheet } from 'react-native'
-import { webNoFocusOutlineStyle } from 'shared/ui'
+import { StyleSheet } from 'react-native'
+import { getListRowContentInset } from 'shared/ui'
 import { FONT_SIZES, INDENTS, RADIUSES } from 'shared/ui/theme/themed'
 import { type ThemeColors } from 'shared/ui/theme/types'
-import { withAlpha } from 'shared/ui/theme/withAlpha'
 
 const ALBUM_ART_SIZE = 50
-// The text column follows the row margin, padding, cover and its gap: 12+12+50+12 = 86.
-export const ROW_HORIZONTAL_MARGIN = INDENTS.middle
-const ROW_HORIZONTAL_PADDING = INDENTS.middle
+// Default gutter of the full-bleed row: the row box touches the screen edges and
+// only the content is inset by gutter + row padding (12 + 12 = 24, text at 86).
+export const DEFAULT_ROW_GUTTER = INDENTS.middle
 const ALBUM_ART_GAP = INDENTS.middle
-const ROW_ACTIVE_ALPHA = 0.12
-const ROW_FOCUSED_ALPHA = 0.12
 
 /**
  * Left offset of a row's text column on the given horizontal gutter.
- * @param rowGutter - Horizontal row margin (gutter) in dp.
+ * @param rowGutter - Horizontal row gutter in dp.
  */
 export const getTextColumnLeftOffset = (rowGutter: number) =>
-  rowGutter + ROW_HORIZONTAL_PADDING + ALBUM_ART_SIZE + ALBUM_ART_GAP
+  getListRowContentInset(rowGutter) + ALBUM_ART_SIZE + ALBUM_ART_GAP
 
 export const TRACK_LIST_ITEM_SIZES = {
   albumArtSize: ALBUM_ART_SIZE,
-  textColumnLeftOffset: getTextColumnLeftOffset(ROW_HORIZONTAL_MARGIN),
+  textColumnLeftOffset: getTextColumnLeftOffset(DEFAULT_ROW_GUTTER),
 } as const
 
-// Gated rows keep our focus tint on web; ungated rows keep the UA ring.
-export const createTracksListStyles = (theme: ThemeColors, isFocusGated = false) =>
+export const createTracksListStyles = (theme: ThemeColors) =>
   StyleSheet.create({
     albumArt: {
       borderRadius: RADIUSES.low,
@@ -66,22 +62,6 @@ export const createTracksListStyles = (theme: ThemeColors, isFocusGated = false)
     },
     dotsButton: {
       padding: INDENTS.low,
-    },
-    itemContainer: {
-      alignItems: 'center',
-      flexDirection: 'row',
-      // Transparent row: the only fill is the menu-open state below.
-      marginHorizontal: INDENTS.middle,
-      paddingHorizontal: INDENTS.middle,
-      paddingVertical: INDENTS.middle,
-      ...(isFocusGated && Platform.OS === 'web' ? webNoFocusOutlineStyle : {}),
-    },
-    itemContainerActive: {
-      backgroundColor: withAlpha(theme.text, ROW_ACTIVE_ALPHA),
-      zIndex: 100,
-    },
-    itemContainerFocused: {
-      backgroundColor: withAlpha(theme.primary, ROW_FOCUSED_ALPHA),
     },
     playOrSoundBarsIconContainer: {
       alignItems: 'center',

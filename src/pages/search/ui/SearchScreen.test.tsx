@@ -1335,7 +1335,8 @@ describe('<SearchScreen>', () => {
 
       const playlistRow = screen.getByText(PLAYLIST.title).parent?.parent
 
-      expect(playlistRow).toHaveStyle({ marginHorizontal: INDENTS.high })
+      expect(playlistRow).toHaveStyle({ paddingHorizontal: INDENTS.high + INDENTS.middle })
+      expect(StyleSheet.flatten(playlistRow?.props.style).marginHorizontal).toBeUndefined()
 
       await fireEvent.press(screen.getByRole('button', { name: 'Проповедники' }))
 

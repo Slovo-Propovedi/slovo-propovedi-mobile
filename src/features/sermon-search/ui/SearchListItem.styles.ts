@@ -12,13 +12,6 @@ export const styles = StyleSheet.create({
   artworkSpacer: {
     marginRight: INDENTS.middle,
   },
-  row: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    marginHorizontal: INDENTS.middle,
-    paddingHorizontal: INDENTS.middle,
-    paddingVertical: INDENTS.middle,
-  },
   subtitle: {
     fontSize: FONT_SIZES.base,
     marginTop: INDENTS.lowest,

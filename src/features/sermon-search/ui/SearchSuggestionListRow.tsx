@@ -1,19 +1,15 @@
 import { Ionicons } from '@expo/vector-icons'
-import { StyleSheet, Text, View } from 'react-native'
-import { ROW_HORIZONTAL_MARGIN } from 'entities/track-list'
+import { StyleSheet, Text } from 'react-native'
 import { type ListFocusGate } from 'shared/lib/list-navigation'
-import { ListRowItem } from 'shared/ui'
-import { PressableButton } from 'shared/ui/pressable-button'
-import { FONT_SIZES, INDENTS, useTheme, withAlpha } from 'shared/ui/theme'
+import { ListRowItem, ListRowShell } from 'shared/ui'
+import { FONT_SIZES, INDENTS, useTheme } from 'shared/ui/theme'
 import { type Suggestion, SUGGESTION_CATEGORY_LABELS } from '../lib/suggestions'
-import { getSuggestionContentInset, SUGGESTION_ICON_SIZE } from './suggestionListMetrics'
-
-const FOCUSED_ROW_ALPHA = 0.12
+import { SUGGESTION_ICON_SIZE } from './suggestionListMetrics'
 
 /**
- * One in-flow suggestion row: magnifier, value and its category caption.
- * The row spans the full list width; only its inner padding and focus ring
- * mirror the result row's content inset and gutter.
+ * One in-flow suggestion row: the shared full-bleed row shell (container,
+ * content inset, focus ring, highlight overlay) with the magnifier, the
+ * suggestion value and its category caption as content.
  * @param props - Props of the row.
  * @param props.listFocus - Opt-in roving focus gate of the row.
  * @param props.onPress - Selects this suggestion.
@@ -23,7 +19,7 @@ const FOCUSED_ROW_ALPHA = 0.12
 export const SearchSuggestionListRow = ({
   listFocus,
   onPress,
-  rowGutter = ROW_HORIZONTAL_MARGIN,
+  rowGutter,
   suggestion,
 }: {
   listFocus?: ListFocusGate
@@ -33,40 +29,22 @@ export const SearchSuggestionListRow = ({
 }) => {
   const { currentTheme } = useTheme()
   const categoryLabel = SUGGESTION_CATEGORY_LABELS[suggestion.category]
-  const contentInset = getSuggestionContentInset(rowGutter)
 
   return (
     <ListRowItem>
-      <PressableButton
+      <ListRowShell
         onPress={onPress}
-        ref={listFocus?.rowRef}
-        onBlur={listFocus?.onBlur}
-        onFocus={listFocus?.onFocus}
-        tabIndex={listFocus?.tabIndex}
-        {...listFocus?.native}
-        focusRingHorizontalInset={rowGutter}
-        style={[styles.row, { paddingHorizontal: contentInset }]}
+        gutter={rowGutter}
+        style={styles.row}
+        listFocus={listFocus}
         accessibilityLabel={`${suggestion.value}, ${categoryLabel}`}
       >
-        {listFocus?.highlighted === true ? (
-          <View
-            pointerEvents='none'
-            style={[
-              styles.highlight,
-              {
-                backgroundColor: withAlpha(currentTheme.primary, FOCUSED_ROW_ALPHA),
-                left: rowGutter,
-                right: rowGutter,
-              },
-            ]}
-          />
-        ) : null}
         <Ionicons name='search' size={SUGGESTION_ICON_SIZE} color={currentTheme.textMuted} />
         <Text numberOfLines={1} style={[styles.value, { color: currentTheme.text }]}>
           {suggestion.value}
         </Text>
         <Text style={[styles.category, { color: currentTheme.textMuted }]}>{categoryLabel}</Text>
-      </PressableButton>
+      </ListRowShell>
     </ListRowItem>
   )
 }
@@ -75,18 +53,8 @@ const styles = StyleSheet.create({
   category: {
     fontSize: FONT_SIZES.sm,
   },
-  highlight: {
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
-    right: 0,
-    top: 0,
-  },
   row: {
-    alignItems: 'center',
-    flexDirection: 'row',
     gap: INDENTS.middle,
-    paddingVertical: INDENTS.middle,
   },
   value: {
     flex: 1,

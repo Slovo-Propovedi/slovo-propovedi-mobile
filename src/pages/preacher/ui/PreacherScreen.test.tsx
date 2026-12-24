@@ -74,8 +74,8 @@ jest.mock('entities/track-list', () => {
   const TracksListSkeleton = () => <View testID='tracks-list-skeleton' />
 
   return {
+    DEFAULT_ROW_GUTTER: actual.DEFAULT_ROW_GUTTER,
     getTextColumnLeftOffset: actual.getTextColumnLeftOffset,
-    ROW_HORIZONTAL_MARGIN: actual.ROW_HORIZONTAL_MARGIN,
     TRACK_LIST_ITEM_SIZES: actual.TRACK_LIST_ITEM_SIZES,
     TracksListItem,
     TracksListSkeleton,

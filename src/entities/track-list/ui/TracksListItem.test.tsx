@@ -1,8 +1,15 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
-import { Text as MockText, Platform, StyleSheet } from 'react-native'
+import {
+  Text as MockText,
+  Platform,
+  type StyleProp,
+  StyleSheet,
+  type ViewStyle,
+} from 'react-native'
 import { type SermonData } from 'entities/sermon'
 import { mockMeasureInWindow } from 'shared/mocks/measure'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
+import { LIST_ROW_TINT_TEST_ID } from 'shared/ui'
 import { INDENTS } from 'shared/ui/theme'
 import { type TrackCacheState } from './trackCacheState'
 import { TracksListItem } from './TracksListItem'
@@ -313,6 +320,17 @@ describe('<TracksListItem>', () => {
     expect(screen.getByTestId(PROGRESS_BAR_TEST_ID)).toBeTruthy()
   })
 
+  test('keeps the progress bar inset by the row gutter inside the full-bleed row', async () => {
+    await renderItem({ progress: 0.5, rowGutter: 24 })
+
+    const progress = screen.getByTestId(PROGRESS_BAR_TEST_ID)
+    const hostStyle = StyleSheet.flatten(
+      (progress.parent as { props: { style?: StyleProp<ViewStyle> } } | null)?.props.style,
+    )
+
+    expect(hostStyle).toMatchObject({ left: 24, right: 24 })
+  })
+
   test('does not render ProgressBar when progress is undefined', async () => {
     await renderItem()
 
@@ -339,21 +357,21 @@ describe('<TracksListItem>', () => {
     expect(downloadBars.length).toBeGreaterThan(0)
   })
 
-  test('keeps the compact 12dp row gutter by default', async () => {
+  test('keeps the row full-bleed with the compact content inset', async () => {
     await renderItem()
 
-    expect(screen.getByRole('button', { name: new RegExp(TEST_TITLE) })).toHaveStyle({
-      marginHorizontal: INDENTS.middle,
-    })
+    const row = screen.getByRole('button', { name: new RegExp(TEST_TITLE) })
+    expect(row).toHaveStyle({ paddingHorizontal: INDENTS.high })
+    expect(StyleSheet.flatten(row.props.style).marginHorizontal).toBeUndefined()
   })
 
-  test('aligns the cover to a wider row gutter when rowGutter is set', async () => {
+  test('folds a wider row gutter into the full-bleed content inset', async () => {
     await renderItem({ rowGutter: 24 })
 
-    // The row gutter is the cover's left offset: 24 = the field magnifier's edge.
-    expect(screen.getByRole('button', { name: new RegExp(TEST_TITLE) })).toHaveStyle({
-      marginHorizontal: 24,
-    })
+    // The gutter widens only the content inset: 24 + 12 = 36 = the field magnifier's edge.
+    const row = screen.getByRole('button', { name: new RegExp(TEST_TITLE) })
+    expect(row).toHaveStyle({ paddingHorizontal: INDENTS.high + INDENTS.middle })
+    expect(StyleSheet.flatten(row.props.style).marginHorizontal).toBeUndefined()
   })
 
   test('lets a style override zero the row spacing without resizing the cover', async () => {
@@ -364,11 +382,11 @@ describe('<TracksListItem>', () => {
     expect(screen.getByTestId('cover-image')).toBeTruthy()
   })
 
-  test('keeps the default inner horizontal padding when no style is set', async () => {
+  test('keeps the full content inset when no style overrides it', async () => {
     await renderItem()
 
     expect(screen.getByRole('button', { name: new RegExp(TEST_TITLE) })).toHaveStyle({
-      paddingHorizontal: INDENTS.middle,
+      paddingHorizontal: INDENTS.high,
     })
   })
 
@@ -547,8 +565,12 @@ describe('<TracksListItem>', () => {
     fireEvent.press(screen.getByRole('button', { name: DOTS_BUTTON_LABEL }))
     await waitFor(() => expect(screen.getByTestId(CONTEXT_MENU_TEST_ID)).toBeTruthy())
 
-    const row = screen.getByRole('button', { name: new RegExp(TEST_TITLE) })
-    expect(StyleSheet.flatten(row.props.style).backgroundColor).toBeTruthy()
+    const tint = screen.getByTestId(LIST_ROW_TINT_TEST_ID)
+    expect(StyleSheet.flatten(tint.props.style).backgroundColor).toBeTruthy()
+    expect(StyleSheet.flatten(tint.props.style)).toMatchObject({
+      left: INDENTS.middle,
+      right: INDENTS.middle,
+    })
   })
 
   test('does not fill the row while the playlist-variant menu is open', async () => {
@@ -557,8 +579,7 @@ describe('<TracksListItem>', () => {
     fireEvent.press(screen.getByRole('button', { name: DOTS_BUTTON_LABEL }))
     await waitFor(() => expect(screen.getByTestId(CONTEXT_MENU_TEST_ID)).toBeTruthy())
 
-    const row = screen.getByRole('button', { name: new RegExp(TEST_TITLE) })
-    expect(StyleSheet.flatten(row.props.style).backgroundColor).toBeUndefined()
+    expect(screen.queryByTestId(LIST_ROW_TINT_TEST_ID)).toBeNull()
   })
 
   test('drops the favorites heart from the playlist variant', async () => {
@@ -703,21 +724,23 @@ describe('<TracksListItem>', () => {
 
       expect(getRow().props.tabIndex).toBeUndefined()
       expect(getMenuTrigger().props.tabIndex).toBeUndefined()
-      expect(StyleSheet.flatten(getRow().props.style).backgroundColor).toBeUndefined()
+      expect(screen.queryByTestId(LIST_ROW_TINT_TEST_ID)).toBeNull()
     })
 
     test('applies the roving tab stop and the highlight from listFocus', async () => {
       await renderItem({ listFocus: { highlighted: true, tabIndex: 0 } })
 
       expect(getRow().props.tabIndex).toBe(0)
-      expect(StyleSheet.flatten(getRow().props.style).backgroundColor).toBeTruthy()
+      const tintStyle = StyleSheet.flatten(screen.getByTestId(LIST_ROW_TINT_TEST_ID).props.style)
+      expect(tintStyle.backgroundColor).toBeTruthy()
+      expect(tintStyle).toMatchObject({ left: INDENTS.middle, right: INDENTS.middle })
     })
 
     test('keeps a gated row flat while it is not the roved element', async () => {
       await renderItem({ listFocus: { highlighted: false, tabIndex: -1 } })
 
       expect(getRow().props.tabIndex).toBe(-1)
-      expect(StyleSheet.flatten(getRow().props.style).backgroundColor).toBeUndefined()
+      expect(screen.queryByTestId(LIST_ROW_TINT_TEST_ID)).toBeNull()
     })
 
     test('roves the menu trigger independently of the row tab stop', async () => {

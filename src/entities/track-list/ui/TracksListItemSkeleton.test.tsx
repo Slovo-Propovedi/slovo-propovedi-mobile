@@ -37,13 +37,14 @@ describe('<TracksListItemSkeleton>', () => {
     expect(screen.getByTestId(SKELETON_TEST_ID)).toBeTruthy()
   })
 
-  test('clones the real flat row box without a card fill or radius', async () => {
+  test('clones the real flat full-bleed row box without a card fill or radius', async () => {
     await renderWithProviders(<TracksListItemSkeleton />)
 
     const { skeleton } = getSkeletonParts()
     const style = StyleSheet.flatten(skeleton.props.style)
 
-    expect(style?.marginHorizontal).toBe(INDENTS.middle)
+    expect(style?.paddingHorizontal).toBe(INDENTS.high)
+    expect(style?.marginHorizontal).toBeUndefined()
     expect(style?.backgroundColor).toBeUndefined()
     expect(style?.borderRadius).toBeUndefined()
   })
@@ -65,19 +66,19 @@ describe('<TracksListItemSkeleton>', () => {
     expect(skeleton).toHaveStyle({ pointerEvents: 'none' })
   })
 
-  test('applies the consumer row style first so the base row margin wins', async () => {
-    const rowStyle = StyleSheet.create({ row: { marginHorizontal: INDENTS.medium } })
+  test('applies the consumer row style first so the base row padding wins', async () => {
+    const rowStyle = StyleSheet.create({ row: { paddingHorizontal: INDENTS.medium } })
 
     await renderWithProviders(<TracksListItemSkeleton style={rowStyle.row} />)
 
     const { skeleton } = getSkeletonParts()
-    expect(skeleton).toHaveStyle({ marginHorizontal: INDENTS.middle })
+    expect(skeleton).toHaveStyle({ paddingHorizontal: INDENTS.high })
   })
 
-  test('offsets the row by the row gutter after the base margin', async () => {
+  test('folds a wider row gutter into the content inset after the base padding', async () => {
     await renderWithProviders(<TracksListItemSkeleton rowGutter={24} />)
 
     const { skeleton } = getSkeletonParts()
-    expect(skeleton).toHaveStyle({ marginHorizontal: 24 })
+    expect(skeleton).toHaveStyle({ paddingHorizontal: 24 + INDENTS.middle })
   })
 })

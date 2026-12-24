@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native'
 import { isPlayerExpandedAtom } from 'entities/player/@x/sheet'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData, type SermonData } from 'entities/sermon'
-import { ROW_HORIZONTAL_MARGIN } from 'entities/track-list'
+import { DEFAULT_ROW_GUTTER } from 'entities/track-list'
 import { INDENTS } from 'shared/ui/theme'
 import { useSearchListWiring } from '../lib/useSearchListWiring'
 import { useSearchPageState } from '../lib/useSearchPageState'
@@ -32,7 +32,7 @@ export const SearchScreen = ({
   const { handlePreacherPress, handleRemoveFromSearchHistory, handleSermonPress } =
     useSearchResultActions({ onPreacherPress, onSermonPress })
   const page = useSearchPageState({ onFirstSermonChange })
-  const rowGutter = page.isWide ? INDENTS.high : ROW_HORIZONTAL_MARGIN
+  const rowGutter = page.isWide ? INDENTS.high : DEFAULT_ROW_GUTTER
   const {
     containerProps,
     getSuggestionRowFocus,

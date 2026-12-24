@@ -1,8 +1,9 @@
 import { type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native'
 import Animated from 'react-native-reanimated'
+import { getListRowContentInset } from 'shared/ui'
 import { useSkeletonPulse } from 'shared/ui/skeleton/useSkeletonPulse'
 import { FONT_SIZES, INDENTS, RADIUSES, useTheme } from 'shared/ui/theme'
-import { TRACK_LIST_ITEM_SIZES } from './styles'
+import { DEFAULT_ROW_GUTTER, TRACK_LIST_ITEM_SIZES } from './styles'
 
 export const TracksListItemSkeleton = ({
   rowGutter,
@@ -13,6 +14,7 @@ export const TracksListItemSkeleton = ({
 }) => {
   const { currentTheme } = useTheme()
   const { pulseStyle } = useSkeletonPulse()
+  const gutter = rowGutter ?? DEFAULT_ROW_GUTTER
 
   return (
     <Animated.View
@@ -20,7 +22,7 @@ export const TracksListItemSkeleton = ({
       style={[
         style,
         styles.card,
-        rowGutter === undefined ? undefined : { marginHorizontal: rowGutter },
+        { paddingHorizontal: getListRowContentInset(gutter) },
         pulseStyle,
         { pointerEvents: 'none' },
       ]}
@@ -44,8 +46,6 @@ const styles = StyleSheet.create({
   card: {
     alignItems: 'center',
     flexDirection: 'row',
-    marginHorizontal: INDENTS.middle,
-    paddingHorizontal: INDENTS.middle,
     paddingVertical: INDENTS.middle,
   },
   subtitleBar: {

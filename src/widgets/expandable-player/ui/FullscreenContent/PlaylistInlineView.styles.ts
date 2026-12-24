@@ -7,9 +7,9 @@ import { playerLateralGutter, playerLateralGutterEdge } from './playerLateralGut
 // two-line block; the fallback slot and the row layout share this one value.
 export const PLAYLIST_COMPACT_COVER_SIZE = 80
 
-// Queue rows span the scroll viewport: zeroing the built-in margin and inner
-// padding keeps the cover on the gutter without a per-side overflow margin.
-export const playlistInlineRowStyle = { marginHorizontal: 0, paddingHorizontal: 0 }
+// Queue rows span the scroll viewport: zero inner padding plus `rowGutter={0}`
+// keeps the cover on the gutter without a per-side overflow margin.
+export const playlistInlineRowStyle = { paddingHorizontal: 0 }
 
 // Horizontal inset of the focus ring frame from the scroll viewport edges.
 export const PLAYLIST_INLINE_FOCUS_RING_INSET = INDENTS.lowest

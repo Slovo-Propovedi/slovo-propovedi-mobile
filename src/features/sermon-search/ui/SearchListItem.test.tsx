@@ -1,6 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import { renderWithProviders } from 'shared/mocks'
+import { LIST_ROW_TINT_TEST_ID } from 'shared/ui'
 import { INDENTS } from 'shared/ui/theme'
 import { SearchListItem } from './SearchListItem'
 
@@ -10,18 +11,20 @@ const renderRow = (rowGutter?: number) =>
   renderWithProviders(<SearchListItem title={TITLE} onPress={jest.fn()} rowGutter={rowGutter} />)
 
 describe('<SearchListItem>', () => {
-  test('keeps the compact 12dp row gutter by default', async () => {
+  test('keeps the row full-bleed with the compact content inset', async () => {
     await renderRow()
 
-    expect(screen.getByRole('button', { name: TITLE })).toHaveStyle({
-      marginHorizontal: INDENTS.middle,
-    })
+    const row = screen.getByRole('button', { name: TITLE })
+    expect(row).toHaveStyle({ paddingHorizontal: INDENTS.high })
+    expect(StyleSheet.flatten(row.props.style).marginHorizontal).toBeUndefined()
   })
 
-  test('aligns the cover to a wider row gutter when rowGutter is set', async () => {
+  test('folds a wider row gutter into the full-bleed content inset', async () => {
     await renderRow(24)
 
-    expect(screen.getByRole('button', { name: TITLE })).toHaveStyle({ marginHorizontal: 24 })
+    const row = screen.getByRole('button', { name: TITLE })
+    expect(row).toHaveStyle({ paddingHorizontal: INDENTS.high + INDENTS.middle })
+    expect(StyleSheet.flatten(row.props.style).marginHorizontal).toBeUndefined()
   })
 
   test('wires a list focus gate: highlight, focus handler and roving stop', async () => {
@@ -37,7 +40,9 @@ describe('<SearchListItem>', () => {
     )
     const button = screen.getByRole('button', { name: TITLE })
 
-    expect(StyleSheet.flatten(button.props.style).backgroundColor).toBeDefined()
+    const tintStyle = StyleSheet.flatten(screen.getByTestId(LIST_ROW_TINT_TEST_ID).props.style)
+    expect(tintStyle.backgroundColor).toBeDefined()
+    expect(tintStyle).toMatchObject({ left: INDENTS.middle, right: INDENTS.middle })
     await fireEvent(button, 'focus')
     expect(onFocus).toHaveBeenCalledTimes(1)
   })

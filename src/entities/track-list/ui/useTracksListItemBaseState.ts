@@ -45,7 +45,7 @@ export const useTracksListItemBaseState = ({
   variant = 'default',
 }: TracksListItemBaseStateInput) => {
   const { currentTheme } = useTheme()
-  const tracksListStyles = createTracksListStyles(currentTheme, listFocus != null)
+  const tracksListStyles = createTracksListStyles(currentTheme)
   // Playlist rows move the favorite toggle into their menu; only the default variant keeps it.
   const favoriteButton = getRowFavoriteButton(
     sermon,
@@ -74,6 +74,5 @@ export const useTracksListItemBaseState = ({
     menuTabIndex: menuStop?.tabIndex ?? listFocus?.menuTabIndex ?? listFocus?.tabIndex,
     nativeMenu: menuStop?.native ?? listFocus?.nativeMenu,
     sermonCover,
-    tracksListStyles,
   }
 }

@@ -2,7 +2,7 @@ import { fireEvent } from '@testing-library/react-native'
 import { Platform, type StyleProp, StyleSheet, type ViewStyle } from 'react-native'
 import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
-import { FOCUS_RING_TEST_ID } from 'shared/ui'
+import { FOCUS_RING_TEST_ID, LIST_ROW_TINT_TEST_ID } from 'shared/ui'
 import { INDENTS, RADIUSES } from 'shared/ui/theme'
 import { SearchListItem } from './SearchListItem'
 import { SearchSuggestionListRow } from './SearchSuggestionListRow'
@@ -42,6 +42,27 @@ describe('<SearchSuggestionListRow>', () => {
     expect(style.marginHorizontal).toBeUndefined()
   })
 
+  test('renders the same full-bleed row shell as a result row', async () => {
+    const { getByRole } = await renderWithProviders(
+      <>
+        <SearchSuggestionListRow
+          onPress={jest.fn()}
+          suggestion={SUGGESTION}
+          rowGutter={INDENTS.high}
+        />
+        <SearchListItem onPress={jest.fn()} title={RESULT_TITLE} rowGutter={INDENTS.high} />
+      </>,
+    )
+    const suggestionStyle = StyleSheet.flatten(
+      getByRole('button', { name: SUGGESTION_NAME }).props.style,
+    )
+    const resultStyle = StyleSheet.flatten(getByRole('button', { name: RESULT_TITLE }).props.style)
+
+    expect(suggestionStyle.paddingHorizontal).toBe(resultStyle.paddingHorizontal)
+    expect(suggestionStyle.marginHorizontal).toBeUndefined()
+    expect(resultStyle.marginHorizontal).toBeUndefined()
+  })
+
   test('focused suggestion row draws the result-row ring, inset by its gutter', async () => {
     const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
     const ctx = getSharedTestCtx()
@@ -49,7 +70,7 @@ describe('<SearchSuggestionListRow>', () => {
     const gate = { highlighted: true, tabIndex: 0 as const }
 
     try {
-      const { getByRole, getByTestId } = await renderWithProviders(
+      const { getAllByTestId, getByRole, getByTestId } = await renderWithProviders(
         <>
           <SearchSuggestionListRow
             listFocus={gate}
@@ -86,9 +107,24 @@ describe('<SearchSuggestionListRow>', () => {
 
       await fireEvent(suggestionButton, 'blur')
       await fireEvent(getByRole('button', { name: RESULT_TITLE }), 'focus')
-      const resultRingStyle = StyleSheet.flatten(getByTestId(FOCUS_RING_TEST_ID).props.style)
+      const resultRing = getByTestId(FOCUS_RING_TEST_ID)
+      const resultRingStyle = StyleSheet.flatten(resultRing.props.style)
+      const resultRingFrame = StyleSheet.flatten(
+        (resultRing.parent as { props: { style?: StyleProp<ViewStyle> } }).props.style,
+      )
 
+      expect(resultRingFrame).toMatchObject({
+        bottom: 0,
+        left: INDENTS.high,
+        right: INDENTS.high,
+        top: 0,
+      })
       expect(suggestionRingStyle).toEqual(resultRingStyle)
+      for (const tint of getAllByTestId(LIST_ROW_TINT_TEST_ID))
+        expect(StyleSheet.flatten(tint.props.style)).toMatchObject({
+          left: INDENTS.high,
+          right: INDENTS.high,
+        })
     } finally {
       restorePlatform.restore()
     }
