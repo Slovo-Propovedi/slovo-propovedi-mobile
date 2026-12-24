@@ -16,6 +16,7 @@ describe('resolveWhatsNewContent', () => {
     expect(content.steps.map(step => step.title)).toEqual([
       'Кнопка «Обновить» на TV',
       'Очередь-продолжение',
+      'История в плеере',
     ])
   })
 
