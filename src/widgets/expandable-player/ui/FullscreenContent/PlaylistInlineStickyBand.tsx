@@ -7,7 +7,7 @@ import Animated, {
 import { type PlaylistData } from 'entities/playlist'
 import { markListFocusExcluded } from 'shared/lib/list-navigation'
 import { useTheme } from 'shared/ui/theme'
-import { getBandBackdropOpacity } from '../../lib/getBandBackdropOpacity'
+import { getBandCopyShift } from '../../lib/getBandCopyShift'
 import { PlayerBackdropSurface } from '../ExpandablePlayer/PlayerBackdropSurface'
 import { PlayerTopGradient } from './PlayerTopGradient'
 import { PlaylistInlineHeader } from './PlaylistInlineHeader'
@@ -29,15 +29,20 @@ const BAND_CELL_STYLE: ViewStyle = { zIndex: 10 }
  * top edge), so the band cannot be transparent — yet it must not read as a
  * rectangle either. The cell therefore hosts an opaque copy of the player
  * backdrop: a full-window frame, shifted by the queue viewport's offset in the
- * window and clipped to the band. When the cell pins, its origin sits exactly
- * on the queue viewport, so the shifted copy's frame coincides with the real
- * window-sized backdrop and its visible slice is pixel-identical to the
- * backdrop behind the band — it reads as transparent while occluding the rows.
+ * window, clipped to the band and kept on the window at every list offset by a
+ * worklet translateY (`getBandCopyShift`). When the cell pins, its origin sits
+ * exactly on the queue viewport, so the shift is 0 and the static copy frame
+ * coincides with the real window-sized backdrop; in flow the shift cancels the
+ * cell's `pin - scrollY` drop (and the pull-down overscroll) so the frame
+ * still coincides. Its visible slice is therefore always pixel-identical to
+ * the backdrop behind the band — it reads as transparent while occluding the
+ * rows.
  *
- * The copy's alpha comes from the live list offset: 0 while the header is in
- * flow (the copy is out of place then), stepping to 1 exactly at the pin, the
- * first moment a row can reach the band and the first aligned frame. Only
- * opacity is animated — positions stay React-committed (the flicker cure).
+ * Only the copy carries a positional worklet: rows stay React-committed (a
+ * second scroll offset on visible row content double-applies and flickers).
+ * The copy's transform exists to keep alignment; its worst-case artifact is a
+ * sub-frame shift of a blurred image, while a misaligned or alpha-gated copy
+ * could paint a solid surface slab on a stale scroll frame.
  * @param root0 - Band props.
  * @param root0.blurhash - Resolved artwork BlurHash of the current track.
  * @param root0.enterStyle - Queue morph enter pose shared with the header.
@@ -47,7 +52,7 @@ const BAND_CELL_STYLE: ViewStyle = { zIndex: 10 }
  * @param root0.insets.top - Top safe-area inset.
  * @param root0.onLayout - Reports the band cell height for the TV viewport trim.
  * @param root0.playlist - Queue supplying the continuation subtitle.
- * @param root0.scrollY - Live list offset gating the copy's alpha.
+ * @param root0.scrollY - Live list offset keeping the copy frame on the window.
  */
 export const PlaylistInlineStickyBand = ({
   blurhash,
@@ -68,7 +73,9 @@ export const PlaylistInlineStickyBand = ({
   const { height, width } = useWindowDimensions()
   const viewport = playlistInlineViewportOffset(insets)
   const copyStyle = useAnimatedStyle(() => ({
-    opacity: getBandBackdropOpacity(scrollY.value, PLAYLIST_INLINE_COVER_BLOCK_HEIGHT),
+    transform: [
+      { translateY: getBandCopyShift(scrollY.value, PLAYLIST_INLINE_COVER_BLOCK_HEIGHT) },
+    ],
   }))
 
   return (

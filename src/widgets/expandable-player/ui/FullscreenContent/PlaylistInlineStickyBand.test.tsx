@@ -43,11 +43,11 @@ const LIGHT_THEME_VALUE = {
   themeMode: 'light',
 } as const
 
-interface OpacityStyle {
-  opacity: number
+interface CopyStyle {
+  transform: Array<{ translateY: number }>
 }
 
-const opacityWorklets: Array<() => OpacityStyle> = []
+const copyWorklets: Array<() => CopyStyle> = []
 
 const renderBand = async (scrollY = 0) => {
   const scrollYShared = makeMutable(scrollY)
@@ -75,11 +75,11 @@ const findCopyFrame = () => {
 describe('<PlaylistInlineStickyBand>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
-    opacityWorklets.length = 0
+    copyWorklets.length = 0
     jest
       .spyOn(Reanimated, 'useAnimatedStyle')
-      .mockImplementation(((worklet: () => OpacityStyle) =>
-        opacityWorklets.push(worklet)) as unknown as typeof Reanimated.useAnimatedStyle)
+      .mockImplementation(((worklet: () => CopyStyle) =>
+        copyWorklets.push(worklet)) as unknown as typeof Reanimated.useAnimatedStyle)
   })
 
   afterEach(() => {
@@ -155,21 +155,39 @@ describe('<PlaylistInlineStickyBand>', () => {
     expect(rowStyle.height + (rowStyle.marginBottom ?? 0)).toBe(PLAYLIST_INLINE_STICKY_BAND_HEIGHT)
   })
 
-  test('keeps the copy invisible in flow and opaque once the header pins', async () => {
+  test('keeps the copy frame on the window at every scroll position', async () => {
     const scrollY = await renderBand(0)
-    const opacity = opacityWorklets[0]
+    const copyStyle = copyWorklets[0]
 
-    if (!opacity) throw new Error('the band copy opacity worklet was not registered')
+    if (!copyStyle) throw new Error('the band copy style worklet was not registered')
 
-    expect(opacity()).toEqual({ opacity: 0 })
+    expect(copyStyle()).toEqual({
+      transform: [{ translateY: -PLAYLIST_INLINE_COVER_BLOCK_HEIGHT }],
+    })
 
-    // The copy is shifted off the real backdrop until the cell pins: any alpha
-    // ahead of the pin (a pre-pin ramp) paints a misaligned slice and, on the
-    // surface fallback, a solid slab behind the header.
+    scrollY.value = PLAYLIST_INLINE_COVER_BLOCK_HEIGHT - 12
+    expect(copyStyle()).toEqual({ transform: [{ translateY: -12 }] })
+
     scrollY.value = PLAYLIST_INLINE_COVER_BLOCK_HEIGHT - 1
-    expect(opacity()).toEqual({ opacity: 0 })
+    expect(copyStyle()).toEqual({ transform: [{ translateY: -1 }] })
 
     scrollY.value = PLAYLIST_INLINE_COVER_BLOCK_HEIGHT
-    expect(opacity()).toEqual({ opacity: 1 })
+    expect(copyStyle()).toEqual({ transform: [{ translateY: 0 }] })
+
+    scrollY.value = PLAYLIST_INLINE_COVER_BLOCK_HEIGHT + 400
+    expect(copyStyle()).toEqual({ transform: [{ translateY: 0 }] })
+  })
+
+  test('paints the copy opaque with no alpha gate remnants', async () => {
+    await renderBand(0)
+    const copyStyle = copyWorklets[0]
+
+    if (!copyStyle) throw new Error('the band copy style worklet was not registered')
+
+    // Alignment is positional now, so the copy is always opaque: it can never
+    // step to a misaligned solid slice on a stale scroll offset.
+    expect(copyStyle()).not.toHaveProperty('opacity')
+    expect(copyWorklets).toHaveLength(1)
+    expect(StyleSheet.flatten(findCopyFrame()?.props.style).opacity).toBeUndefined()
   })
 })
