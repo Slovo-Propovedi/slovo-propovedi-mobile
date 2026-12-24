@@ -1,0 +1,102 @@
+diff --git a/node_modules/react-native/Libraries/Components/Touchable/TouchableOpacity.js b/node_modules/react-native/Libraries/Components/Touchable/TouchableOpacity.js
+index 8ac755c..8c5b377 100644
+--- a/node_modules/react-native/Libraries/Components/Touchable/TouchableOpacity.js
++++ b/node_modules/react-native/Libraries/Components/Touchable/TouchableOpacity.js
+@@ -154,32 +154,50 @@ class TouchableOpacity extends React.Component<
+     // adopting `Pressability`, so preserve that behavior.
+     const eventHandlers = this.state.pressability.getEventHandlers();
+ 
+-    let _accessibilityState = {
+-      busy: this.props['aria-busy'] ?? this.props.accessibilityState?.busy,
+-      checked:
+-        this.props['aria-checked'] ?? this.props.accessibilityState?.checked,
+-      disabled:
+-        this.props['aria-disabled'] ?? this.props.accessibilityState?.disabled,
+-      expanded:
+-        this.props['aria-expanded'] ?? this.props.accessibilityState?.expanded,
+-      selected:
+-        this.props['aria-selected'] ?? this.props.accessibilityState?.selected,
+-    };
+-
+-    _accessibilityState =
+-      this.props.disabled != null
+-        ? {
+-            ..._accessibilityState,
+-            disabled: this.props.disabled,
+-          }
+-        : _accessibilityState;
++    // Memoize the per-render plain objects by content. `Animated.View` (allowlist
++    // == null) includes plain-object props BY REFERENCE in its AnimatedProps
++    // composite key, so a fresh object every render recreates the AnimatedProps
++    // node and re-invokes every function ref on every commit (infinite nested
++    // updates for state-updating ref callbacks). See
++    // src/private/animated/createAnimatedPropsMemoHook.js.
++    const busy = this.props['aria-busy'] ?? this.props.accessibilityState?.busy;
++    const ariaChecked = this.props['aria-checked'] ?? this.props.accessibilityState?.checked;
++    const ariaDisabled = this.props['aria-disabled'] ?? this.props.accessibilityState?.disabled;
++    const expanded = this.props['aria-expanded'] ?? this.props.accessibilityState?.expanded;
++    const selected = this.props['aria-selected'] ?? this.props.accessibilityState?.selected;
++    let disabled = ariaDisabled;
++    if (this.props.disabled != null) {
++      disabled = this.props.disabled;
++    }
++    const accessibilityStateSig = JSON.stringify([busy, ariaChecked, disabled, expanded, selected]);
++    if (this._accessibilityStateSig !== accessibilityStateSig) {
++      this._accessibilityStateSig = accessibilityStateSig;
++      this._accessibilityStateCache = {
++        busy,
++        checked: ariaChecked,
++        disabled,
++        expanded,
++        selected,
++      };
++    }
++    const _accessibilityState = this._accessibilityStateCache;
+ 
+-    const accessibilityValue = {
+-      max: this.props['aria-valuemax'] ?? this.props.accessibilityValue?.max,
+-      min: this.props['aria-valuemin'] ?? this.props.accessibilityValue?.min,
+-      now: this.props['aria-valuenow'] ?? this.props.accessibilityValue?.now,
+-      text: this.props['aria-valuetext'] ?? this.props.accessibilityValue?.text,
+-    };
++    const accessibilityValueSig = JSON.stringify([
++      this.props['aria-valuemax'] ?? this.props.accessibilityValue?.max,
++      this.props['aria-valuemin'] ?? this.props.accessibilityValue?.min,
++      this.props['aria-valuenow'] ?? this.props.accessibilityValue?.now,
++      this.props['aria-valuetext'] ?? this.props.accessibilityValue?.text,
++    ]);
++    if (this._accessibilityValueSig !== accessibilityValueSig) {
++      this._accessibilityValueSig = accessibilityValueSig;
++      this._accessibilityValueCache = {
++        max: this.props['aria-valuemax'] ?? this.props.accessibilityValue?.max,
++        min: this.props['aria-valuemin'] ?? this.props.accessibilityValue?.min,
++        now: this.props['aria-valuenow'] ?? this.props.accessibilityValue?.now,
++        text: this.props['aria-valuetext'] ?? this.props.accessibilityValue?.text,
++      };
++    }
++    const accessibilityValue = this._accessibilityValueCache;
+ 
+     const accessibilityLiveRegion =
+       this.props['aria-live'] === 'off'
+@@ -231,10 +249,17 @@ class TouchableOpacity extends React.Component<
+         // $FlowFixMe[prop-missing]
+         ref={this.props.hostRef}
+         {...eventHandlers}>
+-        {this.props.children}
+-        {__DEV__ ? (
+-          <PressabilityDebugView color="cyan" hitSlop={this.props.hitSlop} />
+-        ) : null}
++        {/* Wrap children in a single Fragment element: Animated.View's props
++            composite key includes array/plain-object props BY REFERENCE, and a
++            multi-child JSX list is a fresh array on every render, which would
++            recreate the AnimatedProps node and churn function refs. React
++            elements are excluded from the key, so one element keeps it stable. */}
++        <React.Fragment>
++          {this.props.children}
++          {__DEV__ ? (
++            <PressabilityDebugView color="cyan" hitSlop={this.props.hitSlop} />
++          ) : null}
++        </React.Fragment>
+       </Animated.View>
+     );
+   }

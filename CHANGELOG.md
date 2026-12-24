@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Fixed a startup crash on Android caused by a per-render ref-churn loop in TouchableOpacity
 - The fullscreen player's pinned «Продолжение» queue band no longer flashes a solid surface-colored backing behind the header when scrolling back to the top: the backdrop copy now stays aligned with the window at every scroll position instead of switching on at the pin, so a stale scroll frame can no longer show a misaligned solid slice (the blurhash background also reuses a stable source without re-decoding on re-renders or resizes)
 - Expanding the player from the mini pill with the queue button no longer shows a solid surface-colored slab behind the «Продолжение» band: the backdrop surface stays transparent until its blurhash decodes (revealing the already-decoded player backdrop behind it), so the band matches the backdrop from the first frame
 - On web, the search hint chip now floats in the gap above the search list without covering the first row's content or reserving layout space, and appears only while keyboard focus is inside the suggestions or results list — typing in the field shows no chip, pointer input never shows it, and the wording follows the rendered section; long wording truncates with an ellipsis while key badges keep their width, and the suggestion rows still list only matching preachers and books
