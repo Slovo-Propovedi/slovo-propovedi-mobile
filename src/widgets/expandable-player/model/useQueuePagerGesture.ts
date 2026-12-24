@@ -38,6 +38,7 @@ export const useQueuePagerGesture = ({
   const [, setPage] = useAtom(queuePagerPageAtom)
   const startTouchY = useSharedValue(0)
   const startPage = useSharedValue<QueuePagerPage>('queue')
+  const primaryTouchId = useSharedValue<null | number>(null)
   const hasStarted = useSharedValue(false)
 
   return Gesture.Pan()
@@ -45,12 +46,24 @@ export const useQueuePagerGesture = ({
     .manualActivation(true)
     .onBegin(event => {
       'worklet'
+      // Sample the live offset, not the page atom: a touch during the 250 ms
+      // switch picks up the visible frame (a small progress jump is accepted
+      // and settles on release).
       startTouchY.value = event.y
       startPage.value = queuePagerProgressSv.value < 0.5 ? 'queue' : 'history'
     })
+    .onTouchesDown(event => {
+      'worklet'
+      if (primaryTouchId.value !== null) return
+      primaryTouchId.value = event.changedTouches[0]?.id ?? null
+    })
     .onTouchesMove((event, stateManager) => {
       'worklet'
-      const touch = event.allTouches[0]
+      // Track the finger that started the pull; extra fingers joining later
+      // must not take over the pager gesture's position.
+      const touch =
+        event.allTouches.find(candidate => candidate.id === primaryTouchId.value) ??
+        event.allTouches[0]
       if (!touch) return
       const page = startPage.value
       const scrollY = page === 'queue' ? queueScrollY.value : historyScrollY.value
@@ -96,6 +109,7 @@ export const useQueuePagerGesture = ({
     })
     .onFinalize((_event, success) => {
       'worklet'
+      primaryTouchId.value = null
       if (success || !hasStarted.value) return
       hasStarted.value = false
       springBackQueuePager(queuePagerProgressSv, startPage.value)

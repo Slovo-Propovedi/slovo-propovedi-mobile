@@ -144,13 +144,22 @@ describe('pager rest positions', () => {
 })
 
 describe('accumulateQueueWheelPull', () => {
-  test('accumulates upward wheel deltas at the scroll top until the threshold', () => {
-    expect(accumulateQueueWheelPull(0, -40, 0)).toEqual({ accumulated: 40, switched: false })
-    expect(accumulateQueueWheelPull(40, -40, 0)).toEqual({ accumulated: 0, switched: true })
+  test('caps one pixel-mode notch at half the threshold and switches on the second', () => {
+    expect(accumulateQueueWheelPull(0, -100, 0, 0)).toEqual({ accumulated: 40, switched: false })
+    expect(accumulateQueueWheelPull(40, -100, 0, 0)).toEqual({ accumulated: 0, switched: true })
+  })
+
+  test('normalizes line-mode wheel deltas (Firefox 3 lines per notch)', () => {
+    expect(accumulateQueueWheelPull(0, -3, 0, 1)).toEqual({ accumulated: 40, switched: false })
+    expect(accumulateQueueWheelPull(40, -3, 0, 1)).toEqual({ accumulated: 0, switched: true })
+  })
+
+  test('normalizes page-mode wheel deltas and caps every event', () => {
+    expect(accumulateQueueWheelPull(0, -1, 0, 2)).toEqual({ accumulated: 40, switched: false })
   })
 
   test('ignores a scrolled list and downward wheel scroll', () => {
-    expect(accumulateQueueWheelPull(40, -40, 30)).toEqual({ accumulated: 0, switched: false })
-    expect(accumulateQueueWheelPull(40, 40, 0)).toEqual({ accumulated: 0, switched: false })
+    expect(accumulateQueueWheelPull(40, -100, 30, 0)).toEqual({ accumulated: 0, switched: false })
+    expect(accumulateQueueWheelPull(40, 100, 0, 0)).toEqual({ accumulated: 0, switched: false })
   })
 })

@@ -27,7 +27,8 @@ interface UseCollapseCascadeResult {
  * reverse visual order, one layer closed per press: menu popover and sound
  * sheet float above the middle content, the about overlay sits above the
  * queue content mode, and the D-pad list focus sits inside the queue:
- * menu → sound settings → about → inline list focus (D-pad) → queue → player.
+ * menu → sound settings → about → inline list focus (D-pad) → history page →
+ * queue → player.
  * The inline queue IS an Escape layer: with it open Escape closes only the
  * queue and keeps the player open; the next Escape continues down to the
  * player. Opening «Подробнее» clears the queue flag first, so closing about

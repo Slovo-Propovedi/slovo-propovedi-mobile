@@ -1,12 +1,18 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { makeMutable } from 'react-native-reanimated'
-import { historyAtom, type ListeningHistoryEntry } from 'entities/listening-history'
+import {
+  HISTORY_PLAYBACK_ERROR_MESSAGE,
+  HISTORY_PLAYBACK_ORIGIN_LABEL,
+  historyAtom,
+  type ListeningHistoryEntry,
+} from 'entities/listening-history'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { PlaylistHistoryView } from './PlaylistHistoryView'
 
 const EMPTY_HISTORY_TEXT = 'История пуста'
 const mockOpenChoice = jest.fn()
 const mockResolvePlaylist = jest.fn()
+const mockPlaybackChoiceParams: Array<{ errorMessage: string; originLabel?: string }> = []
 const mockRowProps: Array<{
   item: { id: string; subtitle?: string; title: string }
   onPress: () => void
@@ -18,14 +24,17 @@ jest.mock('expo-router', () => ({
 }))
 
 jest.mock('features/playback-choice', () => ({
-  usePlaybackChoice: () => ({ dialog: null, openChoice: mockOpenChoice }),
+  usePlaybackChoice: (params: { errorMessage: string; originLabel?: string }) => {
+    mockPlaybackChoiceParams.push(params)
+    return { dialog: null, openChoice: mockOpenChoice }
+  },
 }))
 
 jest.mock('entities/listening-history', () => {
   const actual = jest.requireActual('entities/listening-history')
   return {
     ...actual,
-    resolvePlaylistBySermon: (...args: unknown[]) => mockResolvePlaylist(...args),
+    resolveEntryFallbackPlaylist: (...args: unknown[]) => mockResolvePlaylist(...args),
   }
 })
 
@@ -98,9 +107,19 @@ const renderView = async ({
 describe('<PlaylistHistoryView>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockPlaybackChoiceParams.length = 0
     mockRowProps.length = 0
-    mockResolvePlaylist.mockImplementation(
-      async (_playlistId: string, _sermonId: string, fallback: unknown) => fallback,
+    mockResolvePlaylist.mockImplementation(async (_sermon: unknown, fallback: unknown) => fallback)
+  })
+
+  test('uses the shared history playback labels', async () => {
+    await renderView()
+
+    expect(mockPlaybackChoiceParams.at(-1)).toEqual(
+      expect.objectContaining({
+        errorMessage: HISTORY_PLAYBACK_ERROR_MESSAGE,
+        originLabel: HISTORY_PLAYBACK_ORIGIN_LABEL,
+      }),
     )
   })
 
@@ -160,7 +179,7 @@ describe('<PlaylistHistoryView>', () => {
     })
 
     await waitFor(() => {
-      expect(mockResolvePlaylist).toHaveBeenCalledWith('playlist-a', 'a', entry.playlist)
+      expect(mockResolvePlaylist).toHaveBeenCalledWith(entry.sermon, entry.playlist)
       expect(mockOpenChoice).toHaveBeenCalledWith(entry.sermon, fullPlaylist)
     })
   })

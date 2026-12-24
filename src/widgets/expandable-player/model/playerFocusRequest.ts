@@ -5,10 +5,13 @@ import { isNonTouchPlatform, isTVPlatform } from 'shared/lib/tv'
 
 /**
  * Control a keyboard-driven player transition should focus: the fullscreen
- * play/pause control when a keyboard activation expands the player, or the
- * mini pill's expand chevron when a keyboard dismissal collapses it back.
+ * play/pause control when a keyboard activation expands the player, the mini
+ * pill's expand chevron when a keyboard dismissal collapses it back, or the
+ * pager band control on the newly visible page after a band-button switch
+ * (`backToQueue` for «Очередь» on the history page, `openHistory` for
+ * «История» on the queue page).
  */
-export type PlayerFocusTarget = 'expand' | 'playPause'
+export type PlayerFocusTarget = 'backToQueue' | 'expand' | 'openHistory' | 'playPause'
 
 /**
  * One-shot autofocus request of the expandable player. Only keyboard/D-pad
@@ -43,6 +46,22 @@ export const requestExpandFocusOnKeyboardClose = (ctx: Ctx): void => {
   if (!isNonTouchPlatform()) return
   if (!isTVPlatform() && !ctx.get(isKeyboardFocusAtom)) return
   playerFocusRequestAtom(ctx, 'expand')
+}
+
+/**
+ * Requests focus on the counterpart band control of a queue-pager page switch
+ * on non-touch platforms: the history page's «Очередь» button when arriving at
+ * history, or the queue page's «История» button when returning to the queue.
+ * Touch pulls have no band buttons and keep their natural focus outcome.
+ * @param ctx - Reatom context holding the request atom.
+ * @param target - Band control on the newly visible page to focus.
+ */
+export const requestQueuePagerBandFocus = (
+  ctx: Ctx,
+  target: Extract<PlayerFocusTarget, 'backToQueue' | 'openHistory'>,
+): void => {
+  if (!isNonTouchPlatform()) return
+  playerFocusRequestAtom(ctx, target)
 }
 
 /**

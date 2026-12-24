@@ -7,9 +7,12 @@ import { usePlaybackChoice } from 'features/playback-choice'
 import { useIsBarCollapseSuspended } from 'features/sermon-search/@x/suspension'
 import {
   getEntrySermon,
+  HISTORY_PLAYBACK_ERROR_MESSAGE,
+  HISTORY_PLAYBACK_ORIGIN_LABEL,
   historyAtom,
   isHistoryLoadedAtom,
   type ListeningHistoryEntry,
+  resolveEntryFallbackPlaylist,
 } from 'entities/listening-history'
 import { currentAudioAtom, isPlayingAtom } from 'entities/player'
 import { createTracksListStyles } from 'entities/track-list'
@@ -17,7 +20,6 @@ import { ListFocusContainer } from 'shared/ui'
 import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { useBarCollapseOnScroll, useScreenChromePadding } from 'shared/ui/layout'
 import { INDENTS, useTheme } from 'shared/ui/theme'
-import { resolveEntryFallbackPlaylist } from '../lib/resolveEntryFallbackPlaylist'
 import { useHistoryListFocus } from '../lib/useHistoryListFocus'
 import { HistoryEmptyState } from './HistoryEmptyState'
 import { HistoryListHintChip } from './HistoryListHintChip'
@@ -25,9 +27,6 @@ import { HistoryRow } from './HistoryRow'
 import { HistorySeparator } from './HistorySeparator'
 import { HistorySkeleton } from './HistorySkeleton'
 import { useHistoryHeaderOptions } from './useHistoryHeaderOptions'
-
-const PLAYBACK_ERROR_MESSAGE = 'Не удалось воспроизвести проповедь из истории'
-const PLAYBACK_ORIGIN_LABEL = 'Плейлист, в котором было прослушано'
 
 export const HistoryScreen = () => {
   const { currentTheme } = useTheme()
@@ -43,9 +42,9 @@ export const HistoryScreen = () => {
   const tracksListStyles = createTracksListStyles(currentTheme)
   const { modal, openAddToPlaylist } = useAddToPlaylistModal()
   const { dialog, openChoice } = usePlaybackChoice({
-    errorMessage: PLAYBACK_ERROR_MESSAGE,
+    errorMessage: HISTORY_PLAYBACK_ERROR_MESSAGE,
     getFallbackPlaylist: resolveEntryFallbackPlaylist,
-    originLabel: PLAYBACK_ORIGIN_LABEL,
+    originLabel: HISTORY_PLAYBACK_ORIGIN_LABEL,
   })
   const tourScrollableRef = useTourScrollable()
   const {

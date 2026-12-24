@@ -4,14 +4,11 @@ import { usePlaybackChoice } from 'features/playback-choice'
 import {
   clearHistoryAction,
   getEntrySermon,
+  HISTORY_PLAYBACK_ERROR_MESSAGE,
+  HISTORY_PLAYBACK_ORIGIN_LABEL,
   type ListeningHistoryEntry,
-  resolvePlaylistBySermon,
+  resolveEntryFallbackPlaylist,
 } from 'entities/listening-history'
-import { type PlaylistData } from 'entities/playlist'
-import { type AudioPlayerData } from 'entities/sermon'
-
-const PLAYBACK_ERROR_MESSAGE = 'Не удалось воспроизвести проповедь из истории'
-const PLAYBACK_ORIGIN_LABEL = 'Плейлист, в котором было прослушано'
 
 /**
  * Actions of the player history page: the same play-from-history choice flow
@@ -21,28 +18,19 @@ const PLAYBACK_ORIGIN_LABEL = 'Плейлист, в котором было пр
 export const useHistoryPageActions = () => {
   const ctx = useCtx()
   const [clearDialogVisible, setClearDialogVisible] = useState(false)
-  const getFallbackPlaylist = useCallback(
-    (sermon: AudioPlayerData, originPlaylist: null | PlaylistData) =>
-      originPlaylist
-        ? resolvePlaylistBySermon(originPlaylist.id, sermon.id, originPlaylist)
-        : undefined,
-    [],
-  )
   const { dialog, openChoice } = usePlaybackChoice({
-    errorMessage: PLAYBACK_ERROR_MESSAGE,
-    getFallbackPlaylist,
-    originLabel: PLAYBACK_ORIGIN_LABEL,
+    errorMessage: HISTORY_PLAYBACK_ERROR_MESSAGE,
+    getFallbackPlaylist: resolveEntryFallbackPlaylist,
+    originLabel: HISTORY_PLAYBACK_ORIGIN_LABEL,
   })
 
   const handlePress = useCallback(
     async (entry: ListeningHistoryEntry) => {
       const sermon = getEntrySermon(entry)
       if (!sermon) return
-      const resolved = await resolvePlaylistBySermon(
-        entry.playlist.id,
-        sermon.id,
-        entry.playlist,
-      ).catch(() => undefined)
+      const resolved = await resolveEntryFallbackPlaylist(sermon, entry.playlist).catch(
+        () => undefined,
+      )
       openChoice(sermon, resolved ?? entry.playlist)
     },
     [openChoice],

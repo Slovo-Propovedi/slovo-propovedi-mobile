@@ -1,6 +1,6 @@
-import { resolvePlaylistBySermon } from 'entities/listening-history'
-import { type PlaylistData } from 'entities/playlist'
-import { type AudioPlayerData } from 'entities/sermon'
+import { type PlaylistData } from 'entities/playlist/@x/listening-history'
+import { type AudioPlayerData } from 'entities/sermon/@x/listening-history'
+import { resolvePlaylistBySermon } from './resolveEntryPlaylist'
 
 /**
  * A history tap keeps the entry's playlist as its playback context. When the

@@ -1,12 +1,14 @@
-import { act, screen } from '@testing-library/react-native'
-import { StyleSheet } from 'react-native'
+import { act, fireEvent, screen } from '@testing-library/react-native'
+import { Platform, StyleSheet } from 'react-native'
 import * as Reanimated from 'react-native-reanimated'
 import { type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData, type SermonData } from 'entities/sermon'
-import { renderWithProviders } from 'shared/mocks/renderWithProviders'
+import { getSharedTestCtx, renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { LightTheme } from 'shared/ui/theme'
 import { ThemeContext } from 'shared/ui/theme/ThemeContext/themeContext'
+import { playerFocusRequestAtom } from '../../model/playerFocusRequest'
+import { queuePagerPageAtom } from '../../model/queuePagerState'
 import { BlurhashBackground } from '../ExpandablePlayer/BlurhashBackground'
 import { createStyles } from '../ExpandablePlayer/styles'
 import { playerLateralGutter } from './playerLateralGutter'
@@ -215,6 +217,23 @@ describe('<PlaylistInlineView>', () => {
     expect(listProps).not.toHaveProperty('overlayStyle')
     expect(listProps).not.toHaveProperty('compactRowHeight')
     expect(listProps).not.toHaveProperty('isCompactRowHidden')
+  })
+
+  test('opens the history page and hands focus to the return-to-queue control', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      await renderView()
+      const ctx = getSharedTestCtx()
+
+      await act(async () => {
+        fireEvent.press(screen.getByLabelText('Открыть историю прослушивания'))
+      })
+
+      expect(ctx.get(queuePagerPageAtom)).toBe('history')
+      expect(ctx.get(playerFocusRequestAtom)).toBe('backToQueue')
+    } finally {
+      restorePlatform.restore()
+    }
   })
 
   test('leaves the pinned playlist header without any background fill', async () => {

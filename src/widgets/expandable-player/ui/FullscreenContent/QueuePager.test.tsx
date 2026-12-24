@@ -1,8 +1,9 @@
 import { act, screen } from '@testing-library/react-native'
-import { StyleSheet, Text } from 'react-native'
+import { Platform, StyleSheet, Text } from 'react-native'
 import * as Reanimated from 'react-native-reanimated'
 import { makeMutable } from 'react-native-reanimated'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks/renderWithProviders'
+import { playerFocusRequestAtom } from '../../model/playerFocusRequest'
 import { queuePagerPageAtom, queuePagerProgressSv } from '../../model/queuePagerState'
 import { PlaylistHistoryView } from './PlaylistHistoryView'
 import { QueuePager } from './QueuePager'
@@ -84,6 +85,30 @@ describe('<QueuePager>', () => {
 
     expect(ctx.get(queuePagerPageAtom)).toBe('queue')
     expect(queuePagerProgressSv.value).toBe(0)
+  })
+
+  test('hands focus to the queue page band control when returning from history', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      const ctx = getSharedTestCtx()
+      await renderPager(ctx)
+      await act(async () => {
+        queuePagerPageAtom(ctx, 'history')
+        queuePagerProgressSv.value = 1
+      })
+      const historyProps = jest
+        .mocked(PlaylistHistoryView)
+        .mock.calls.at(-1)?.[0] as HistoryViewProps
+
+      await act(async () => {
+        historyProps.onBackToQueue()
+      })
+
+      expect(ctx.get(queuePagerPageAtom)).toBe('queue')
+      expect(ctx.get(playerFocusRequestAtom)).toBe('openHistory')
+    } finally {
+      restorePlatform.restore()
+    }
   })
 
   test('moves the column with one offset: history from above at progress 0 to rest at 1', async () => {

@@ -1,11 +1,12 @@
-import { fireEvent, screen } from '@testing-library/react-native'
-import { Dimensions, StyleSheet } from 'react-native'
+import { act, fireEvent, screen } from '@testing-library/react-native'
+import { Dimensions, Platform, StyleSheet } from 'react-native'
 import * as Reanimated from 'react-native-reanimated'
 import { makeMutable } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
-import { renderWithProviders } from 'shared/mocks/renderWithProviders'
-import { LightTheme } from 'shared/ui/theme'
+import { getSharedTestCtx, renderWithProviders } from 'shared/mocks/renderWithProviders'
+import { LightTheme, MIN_TOUCH_TARGET } from 'shared/ui/theme'
 import { ThemeContext } from 'shared/ui/theme/ThemeContext/themeContext'
+import { playerFocusRequestAtom } from '../../model/playerFocusRequest'
 import { BlurhashBackground } from '../ExpandablePlayer/BlurhashBackground'
 import { PlayerTopGradient } from './PlayerTopGradient'
 import { PLAYLIST_INLINE_STICKY_BAND_HEIGHT } from './PlaylistInlineHeader.styles'
@@ -29,6 +30,7 @@ jest.mock('expo-router', () => ({
 
 const INSETS = { left: 12, right: 0, top: 24 }
 const BLURHASH = 'LEHV6nWB2yk8pyo0adR*.7kCMdnj'
+const HISTORY_ENTRY_LABEL = 'Открыть историю прослушивания'
 const WINDOW = Dimensions.get('window')
 
 const PLAYLIST: PlaylistData = {
@@ -77,6 +79,7 @@ const findCopyFrame = () => {
 describe('<PlaylistInlineStickyBand>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    playerFocusRequestAtom(getSharedTestCtx(), null)
     copyWorklets.length = 0
     jest
       .spyOn(Reanimated, 'useAnimatedStyle')
@@ -86,6 +89,34 @@ describe('<PlaylistInlineStickyBand>', () => {
 
   afterEach(() => {
     jest.restoreAllMocks()
+  })
+
+  test('keeps the history entry at least a 48 dp touch target', async () => {
+    await renderBand(0, { onOpenHistory: jest.fn() })
+
+    expect(StyleSheet.flatten(screen.getByLabelText(HISTORY_ENTRY_LABEL).props.style)).toEqual(
+      expect.objectContaining({ justifyContent: 'center', minHeight: MIN_TOUCH_TARGET }),
+    )
+  })
+
+  test('consumes the open-history focus request but leaves the queue request', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      const ctx = getSharedTestCtx()
+      await renderBand(0, { onOpenHistory: jest.fn() })
+
+      await act(async () => {
+        playerFocusRequestAtom(ctx, 'openHistory')
+      })
+      expect(ctx.get(playerFocusRequestAtom)).toBeNull()
+
+      await act(async () => {
+        playerFocusRequestAtom(ctx, 'backToQueue')
+      })
+      expect(ctx.get(playerFocusRequestAtom)).toBe('backToQueue')
+    } finally {
+      restorePlatform.restore()
+    }
   })
 
   test('paints the same backdrop surface as the player, never a flat band fill', async () => {
@@ -191,14 +222,14 @@ describe('<PlaylistInlineStickyBand>', () => {
   test('offers no history entry on touch platforms', async () => {
     await renderBand()
 
-    expect(screen.queryByLabelText('Открыть историю прослушивания')).toBeNull()
+    expect(screen.queryByLabelText(HISTORY_ENTRY_LABEL)).toBeNull()
   })
 
   test('offers the history entry on non-touch platforms', async () => {
     const onOpenHistory = jest.fn()
     await renderBand(0, { onOpenHistory })
 
-    fireEvent.press(screen.getByLabelText('Открыть историю прослушивания'))
+    fireEvent.press(screen.getByLabelText(HISTORY_ENTRY_LABEL))
 
     expect(onOpenHistory).toHaveBeenCalledTimes(1)
   })

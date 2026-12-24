@@ -1,21 +1,16 @@
 import { StyleSheet, Text, View } from 'react-native'
 import { type SharedValue } from 'react-native-reanimated'
-import { PressableButton } from 'shared/ui'
-import { FONT_SIZES, INDENTS, RADIUSES, useTheme, withAlpha } from 'shared/ui/theme'
+import { FONT_SIZES, useTheme } from 'shared/ui/theme'
 import { PlayerStickyBand } from './PlayerStickyBand'
+import { PlaylistHistoryBandActions } from './PlaylistHistoryBandActions'
 import { PLAYLIST_INLINE_STICKY_BAND_HEIGHT } from './PlaylistInlineHeader.styles'
 
 const HISTORY_TITLE = 'История'
-const CLEAR_LABEL = 'Очистить'
-const CLEAR_ACCESSIBILITY_LABEL = 'Очистить историю'
-const QUEUE_LABEL = 'Очередь'
-const QUEUE_ACCESSIBILITY_LABEL = 'Вернуться к очереди'
 const HISTORY_BAND_PIN_OFFSET = 0
 
 /**
- * Sticky band header of the history page: bold «История» left, actions right.
- * On non-touch platforms (desktop web and TV) a focusable «Очередь» entry
- * stands in for the touch pull gesture; «Очистить» is present everywhere.
+ * Sticky band header of the history page: bold «История» left, actions right
+ * (non-touch «Очередь» entry and every-platform «Очистить»).
  * @param root0 - Band props.
  * @param root0.blurhash - Resolved artwork BlurHash of the current track.
  * @param root0.clearDisabled - Disables clear while history is empty.
@@ -62,54 +57,18 @@ export const PlaylistHistoryBand = ({
         >
           {HISTORY_TITLE}
         </Text>
-        <View style={styles.actions}>
-          {showBackToQueue ? (
-            <PressableButton
-              onPress={onBackToQueue}
-              accessibilityLabel={QUEUE_ACCESSIBILITY_LABEL}
-              style={[styles.button, { backgroundColor: withAlpha(currentTheme.primary, 0.16) }]}
-            >
-              <Text style={[styles.buttonText, { color: currentTheme.primary }]}>
-                {QUEUE_LABEL}
-              </Text>
-            </PressableButton>
-          ) : null}
-          <PressableButton
-            onPress={onClear}
-            disabled={clearDisabled}
-            accessibilityLabel={CLEAR_ACCESSIBILITY_LABEL}
-            style={[
-              styles.button,
-              { backgroundColor: withAlpha(currentTheme.text, 0.1) },
-              clearDisabled ? styles.buttonDisabled : undefined,
-            ]}
-          >
-            <Text style={[styles.buttonText, { color: currentTheme.text }]}>{CLEAR_LABEL}</Text>
-          </PressableButton>
-        </View>
+        <PlaylistHistoryBandActions
+          onClear={onClear}
+          clearDisabled={clearDisabled}
+          onBackToQueue={onBackToQueue}
+          showBackToQueue={showBackToQueue}
+        />
       </View>
     </PlayerStickyBand>
   )
 }
 
 const styles = StyleSheet.create({
-  actions: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: INDENTS.low,
-  },
-  button: {
-    borderRadius: RADIUSES.low,
-    paddingHorizontal: INDENTS.low,
-    paddingVertical: INDENTS.lowest,
-  },
-  buttonDisabled: {
-    opacity: 0.4,
-  },
-  buttonText: {
-    fontSize: FONT_SIZES.base,
-    fontWeight: '600',
-  },
   headerRow: {
     alignItems: 'center',
     flexDirection: 'row',

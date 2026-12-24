@@ -23,7 +23,7 @@ const moveTo = (
   stateManager = { activate: jest.fn(), fail: jest.fn() },
 ) => {
   callbacks.onBegin?.({ y: 200 } as never)
-  callbacks.onTouchesMove?.({ allTouches: [{ y }] } as never, stateManager as never)
+  callbacks.onTouchesMove?.({ allTouches: [{ id: 1, y }] } as never, stateManager as never)
 
   return stateManager
 }
@@ -57,7 +57,7 @@ const renderGesture = async ({
 
 describe('useQueuePagerGesture', () => {
   beforeEach(() => {
-    mockWithTimingReset()
+    mockedWithTiming.mockClear()
     mockedWithSpring.mockClear()
     __gestureMock.reset()
     queuePagerProgressSv.value = 0
@@ -97,6 +97,26 @@ describe('useQueuePagerGesture', () => {
     __gestureMock.reset()
     const scrolled = await renderGesture({ historyScrollY: 40, progress: 1 })
     expect(moveTo(scrolled.callbacks, 240).fail).toHaveBeenCalledTimes(1)
+  })
+
+  test('tracks the primary touch when a second finger joins the pager pull', async () => {
+    const { callbacks } = await renderGesture()
+    const stateManager = { activate: jest.fn(), fail: jest.fn() }
+
+    callbacks.onTouchesDown?.({ changedTouches: [{ id: 1, y: 200 }] } as never)
+    callbacks.onBegin?.({ y: 200 } as never)
+    callbacks.onTouchesMove?.(
+      {
+        allTouches: [
+          { id: 2, y: 160 },
+          { id: 1, y: 240 },
+        ],
+      } as never,
+      stateManager as never,
+    )
+
+    expect(stateManager.activate).toHaveBeenCalledTimes(1)
+    expect(stateManager.fail).not.toHaveBeenCalled()
   })
 
   test('follows the finger from the queue toward the history page', async () => {
@@ -178,10 +198,3 @@ describe('useQueuePagerGesture', () => {
     expect(mockedWithSpring).not.toHaveBeenCalled()
   })
 })
-
-/**
- *
- */
-function mockWithTimingReset() {
-  mockedWithTiming.mockClear()
-}

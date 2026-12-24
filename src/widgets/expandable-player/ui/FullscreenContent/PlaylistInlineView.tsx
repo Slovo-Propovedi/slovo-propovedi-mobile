@@ -1,4 +1,4 @@
-import { useAtom } from '@reatom/npm-react'
+import { useAtom, useCtx } from '@reatom/npm-react'
 import { memo, type RefObject, useCallback, useLayoutEffect } from 'react'
 import { View, type ViewInstance, type ViewStyle } from 'react-native'
 import {
@@ -11,6 +11,7 @@ import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { useNonTouchPlatform } from 'shared/lib/tv'
 import { getListEnterPose } from '../../lib/getMorphPoses'
+import { requestQueuePagerBandFocus } from '../../model/playerFocusRequest'
 import { animateQueuePagerTo } from '../../model/queuePagerControls'
 import { queuePagerPageAtom, queuePagerProgressSv } from '../../model/queuePagerState'
 import { type MorphSlotProps } from '../../model/useMorphSlots'
@@ -62,6 +63,7 @@ export const PlaylistInlineView = memo(
       usePlaylistInlineHeaderHeight()
     const reducedMotion = useReducedMotion()
     const isNonTouch = useNonTouchPlatform()
+    const ctx = useCtx()
     const [, setPagerPage] = useAtom(queuePagerPageAtom)
     const enterStyle = useAnimatedStyle(() => {
       const pose = getListEnterPose(morphProgress.value, reducedMotion)
@@ -71,7 +73,8 @@ export const PlaylistInlineView = memo(
     const handleOpenHistory = useCallback(() => {
       animateQueuePagerTo(queuePagerProgressSv, 'history', true)
       setPagerPage('history')
-    }, [setPagerPage])
+      requestQueuePagerBandFocus(ctx, 'backToQueue')
+    }, [ctx, setPagerPage])
 
     // Each open remounts the list at the top; clear the shared offset so a
     // close-from-scrolled hand-off to the morph layer starts honestly. Pre-paint

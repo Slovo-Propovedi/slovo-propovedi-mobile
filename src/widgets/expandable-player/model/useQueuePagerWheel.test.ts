@@ -10,8 +10,13 @@ interface WheelHost {
   removeEventListener: jest.Mock
 }
 
-const createWheelHost = (): { fire: (deltaY: number) => void; host: WheelHost } => {
-  let listener: ((event: { deltaY: number; preventDefault: () => void }) => void) | null = null
+const createWheelHost = (): {
+  fire: (deltaY: number, deltaMode?: number) => void
+  host: WheelHost
+} => {
+  let listener:
+    ((event: { deltaMode: number; deltaY: number; preventDefault: () => void }) => void) | null =
+    null
   const host: WheelHost = {
     addEventListener: jest.fn((_type: string, fn: typeof listener) => {
       listener = fn
@@ -20,7 +25,7 @@ const createWheelHost = (): { fire: (deltaY: number) => void; host: WheelHost } 
   }
 
   return {
-    fire: deltaY => listener?.({ deltaY, preventDefault: jest.fn() }),
+    fire: (deltaY, deltaMode = 0) => listener?.({ deltaMode, deltaY, preventDefault: jest.fn() }),
     host,
   }
 }
@@ -57,29 +62,34 @@ describe('useQueuePagerWheel', () => {
     restorePlatform.restore()
   })
 
-  test('accumulates upward wheel deltas at the queue top and switches to history', async () => {
+  test('accumulates pixel-mode wheel notches at the queue top and switches on the second', async () => {
     const { ctx, fire } = await renderWheel()
 
     await act(async () => {
-      fire(-40)
+      fire(-100, 0)
     })
     expect(ctx.get(queuePagerPageAtom)).toBe('queue')
 
     await act(async () => {
-      fire(-40)
+      fire(-100, 0)
     })
 
     expect(ctx.get(queuePagerPageAtom)).toBe('history')
     expect(queuePagerProgressSv.value).toBe(1)
   })
 
-  test('switches back from the history page on the same pull', async () => {
+  test('normalizes line-mode notches and switches back from the history page', async () => {
     const { ctx, fire } = await renderWheel()
     queuePagerPageAtom(ctx, 'history')
     queuePagerProgressSv.value = 1
 
     await act(async () => {
-      fire(-80)
+      fire(-3, 1)
+    })
+    expect(ctx.get(queuePagerPageAtom)).toBe('history')
+
+    await act(async () => {
+      fire(-3, 1)
     })
 
     expect(ctx.get(queuePagerPageAtom)).toBe('queue')
@@ -89,14 +99,14 @@ describe('useQueuePagerWheel', () => {
   test('ignores a scrolled list and downward wheel scrolling', async () => {
     const scrolled = await renderWheel({ queueScrollY: 40 })
     await act(async () => {
-      scrolled.fire(-200)
+      scrolled.fire(-200, 0)
     })
     expect(scrolled.ctx.get(queuePagerPageAtom)).toBe('queue')
 
     queuePagerPageAtom(scrolled.ctx, 'queue')
     const atTop = await renderWheel()
     await act(async () => {
-      atTop.fire(200)
+      atTop.fire(200, 0)
     })
     expect(atTop.ctx.get(queuePagerPageAtom)).toBe('queue')
   })

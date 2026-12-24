@@ -1,9 +1,10 @@
-import { fireEvent } from '@testing-library/react-native'
-import { StyleSheet } from 'react-native'
+import { act, fireEvent } from '@testing-library/react-native'
+import { Platform, StyleSheet } from 'react-native'
 import { makeMutable } from 'react-native-reanimated'
-import { renderWithProviders } from 'shared/mocks/renderWithProviders'
-import { LightTheme } from 'shared/ui/theme'
+import { getSharedTestCtx, renderWithProviders } from 'shared/mocks/renderWithProviders'
+import { LightTheme, MIN_TOUCH_TARGET } from 'shared/ui/theme'
 import { ThemeContext } from 'shared/ui/theme/ThemeContext/themeContext'
+import { playerFocusRequestAtom } from '../../model/playerFocusRequest'
 import { BlurhashBackground } from '../ExpandablePlayer/BlurhashBackground'
 import { PlaylistHistoryBand } from './PlaylistHistoryBand'
 
@@ -50,6 +51,38 @@ const renderBand = async ({
 describe('<PlaylistHistoryBand>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    playerFocusRequestAtom(getSharedTestCtx(), null)
+  })
+
+  test('keeps its band actions at least a 48 dp touch target', async () => {
+    const { getByLabelText } = await renderBand()
+
+    expect(StyleSheet.flatten(getByLabelText('Очистить историю').props.style)).toEqual(
+      expect.objectContaining({ justifyContent: 'center', minHeight: MIN_TOUCH_TARGET }),
+    )
+    expect(StyleSheet.flatten(getByLabelText('Вернуться к очереди').props.style)).toEqual(
+      expect.objectContaining({ justifyContent: 'center', minHeight: MIN_TOUCH_TARGET }),
+    )
+  })
+
+  test('consumes the back-to-queue focus request but leaves the history request', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      const ctx = getSharedTestCtx()
+      await renderBand({ showBackToQueue: true })
+
+      await act(async () => {
+        playerFocusRequestAtom(ctx, 'backToQueue')
+      })
+      expect(ctx.get(playerFocusRequestAtom)).toBeNull()
+
+      await act(async () => {
+        playerFocusRequestAtom(ctx, 'openHistory')
+      })
+      expect(ctx.get(playerFocusRequestAtom)).toBe('openHistory')
+    } finally {
+      restorePlatform.restore()
+    }
   })
 
   test('shows the bold history title as a header', async () => {

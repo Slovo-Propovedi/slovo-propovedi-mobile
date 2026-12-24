@@ -1,9 +1,9 @@
-import { resolvePlaylistBySermon } from 'entities/listening-history'
-import { type PlaylistData } from 'entities/playlist'
-import { type AudioPlayerData } from 'entities/sermon'
+import { type PlaylistData } from 'entities/playlist/@x/listening-history'
+import { type AudioPlayerData } from 'entities/sermon/@x/listening-history'
 import { resolveEntryFallbackPlaylist } from './resolveEntryFallbackPlaylist'
+import { resolvePlaylistBySermon } from './resolveEntryPlaylist'
 
-jest.mock('entities/listening-history', () => ({
+jest.mock('./resolveEntryPlaylist', () => ({
   resolvePlaylistBySermon: jest.fn(),
 }))
 

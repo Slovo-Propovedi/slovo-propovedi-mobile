@@ -7,6 +7,7 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
 } from 'react-native-reanimated'
+import { requestQueuePagerBandFocus } from '../../model/playerFocusRequest'
 import { getQueuePagerTranslateY } from '../../model/queuePager'
 import { animateQueuePagerTo } from '../../model/queuePagerControls'
 import { queuePagerPageAtom, queuePagerProgressSv } from '../../model/queuePagerState'
@@ -75,7 +76,8 @@ export const QueuePager = ({
   const handleBackToQueue = useCallback(() => {
     animateQueuePagerTo(queuePagerProgressSv, 'queue', true)
     setPage('queue')
-  }, [setPage])
+    requestQueuePagerBandFocus(ctx, 'openHistory')
+  }, [ctx, setPage])
   const pagerGesture = useQueuePagerGesture({
     enabled: !isMorphing,
     historyScrollY,

@@ -6,6 +6,7 @@ import {
   playerFocusRequestAtom,
   requestExpandFocusOnKeyboardClose,
   requestPlayPauseFocusOnKeyboardOpen,
+  requestQueuePagerBandFocus,
 } from './playerFocusRequest'
 
 describe('playerFocusRequest', () => {
@@ -66,6 +67,26 @@ describe('playerFocusRequest', () => {
     requestExpandFocusOnKeyboardClose(ctx)
 
     expect(ctx.get(playerFocusRequestAtom)).toBe('expand')
+  })
+
+  test('requests the counterpart band control for a pager page switch on non-touch platforms', () => {
+    const ctx = createCtx()
+
+    requestQueuePagerBandFocus(ctx, 'backToQueue')
+    expect(ctx.get(playerFocusRequestAtom)).toBe('backToQueue')
+
+    requestQueuePagerBandFocus(ctx, 'openHistory')
+    expect(ctx.get(playerFocusRequestAtom)).toBe('openHistory')
+  })
+
+  test('ignores band focus requests on touch platforms', () => {
+    restorePlatform.restore()
+    restorePlatform = jest.replaceProperty(Platform, 'OS', 'ios')
+    const ctx = createCtx()
+
+    requestQueuePagerBandFocus(ctx, 'backToQueue')
+
+    expect(ctx.get(playerFocusRequestAtom)).toBeNull()
   })
 
   test('consumes only the matching one-shot request', () => {

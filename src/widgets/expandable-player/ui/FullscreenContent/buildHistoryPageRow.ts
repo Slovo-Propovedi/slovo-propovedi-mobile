@@ -1,6 +1,7 @@
 import { getEntrySermon, type ListeningHistoryEntry } from 'entities/listening-history'
 import { type PlaylistData } from 'entities/playlist'
 import { formatRelativeDate } from 'shared/lib/format'
+import { resolveArtworkBlurhash } from '../../lib/resolveArtworkBlurhash'
 import { type TrackListItemData } from '../PlaylistBottomSheet/buildPlaylistTrackRows'
 
 export interface HistoryPageRow {
@@ -19,10 +20,12 @@ export const buildHistoryPageRow = (entry: ListeningHistoryEntry): HistoryPageRo
   if (!sermon) return null
 
   return {
-    cover: entry.playlist.cover,
+    // The aspect comes from the same source that supplied the artwork: the
+    // sermon's own cover when the sermon has artwork, otherwise the playlist.
+    cover: sermon.artwork != null ? sermon.cover : entry.playlist.cover,
     item: {
       artwork: sermon.artwork ?? entry.playlist.artwork ?? undefined,
-      blurhash: entry.playlist.cover?.blurhash ?? null,
+      blurhash: resolveArtworkBlurhash(sermon, entry.playlist) ?? null,
       id: sermon.id,
       sermon,
       subtitle: formatRelativeDate(entry.lastPlayedAt),

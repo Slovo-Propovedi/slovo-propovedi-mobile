@@ -3,18 +3,19 @@ import { act, fireEvent, waitFor } from '@testing-library/react-native'
 import { Platform, StyleSheet } from 'react-native'
 import {
   clearHistoryAction,
+  HISTORY_PLAYBACK_ORIGIN_LABEL,
   historyAtom,
   isHistoryLoadedAtom,
   type ListeningHistoryEntry,
   markSermonListenedAction,
   removeHistoryEntryAction,
+  resolveEntryFallbackPlaylist,
 } from 'entities/listening-history'
 import { usePlayNewSermon } from 'entities/player'
 import { FAVORITES_PLAYLIST, myPlaylistsAtom } from 'entities/playlist'
 import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
 import { mockMeasureInWindow } from 'shared/mocks/measure'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
-import { resolveEntryFallbackPlaylist } from '../lib/resolveEntryFallbackPlaylist'
 import { HistoryHeaderMenu } from './HistoryHeaderMenu'
 import { HistoryScreen } from './HistoryScreen'
 
@@ -61,10 +62,6 @@ jest.mock('expo-router', () => ({
   useNavigation: () => ({ setOptions: jest.fn() }),
 }))
 
-jest.mock('../lib/resolveEntryFallbackPlaylist', () => ({
-  resolveEntryFallbackPlaylist: jest.fn(),
-}))
-
 jest.mock('entities/section/@x/listening-history', () => {
   const { atom } = jest.requireActual('@reatom/framework')
   return {
@@ -93,6 +90,7 @@ jest.mock('entities/listening-history', () => {
   return {
     ...actual,
     clearHistoryAction: jest.fn(),
+    resolveEntryFallbackPlaylist: jest.fn(),
   }
 })
 
@@ -327,7 +325,7 @@ describe('<HistoryScreen>', () => {
     })
 
     expect(getByText(DIALOG_TITLE)).toBeTruthy()
-    expect(getByText('Плейлист, в котором было прослушано')).toBeTruthy()
+    expect(getByText(HISTORY_PLAYBACK_ORIGIN_LABEL)).toBeTruthy()
     expect(playNewSermonMock).not.toHaveBeenCalled()
 
     fireEvent.press(getByText(favoritesWithSermon.title))

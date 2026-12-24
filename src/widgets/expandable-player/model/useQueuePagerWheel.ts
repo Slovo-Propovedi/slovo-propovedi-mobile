@@ -58,7 +58,7 @@ export const useQueuePagerWheel = ({
     const handleWheel = (event: WheelEvent) => {
       const page = ctx.get(queuePagerPageAtom)
       const scrollY = page === 'queue' ? queueScrollY.value : historyScrollY.value
-      const result = accumulateQueueWheelPull(accumulated, event.deltaY, scrollY)
+      const result = accumulateQueueWheelPull(accumulated, event.deltaY, scrollY, event.deltaMode)
       accumulated = result.accumulated
       if (scrollY > 1 || event.deltaY >= 0) return
 

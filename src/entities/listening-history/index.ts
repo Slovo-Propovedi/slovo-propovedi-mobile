@@ -5,6 +5,10 @@ export { deriveProgressRecords } from './lib/deriveProgressRecords'
 export { findLastListenedSermon } from './lib/findLastListenedSermon'
 export { flushHistoryProgressAction } from './lib/flushHistoryProgress'
 export { getEntrySermon } from './lib/getEntrySermon'
+export {
+  HISTORY_PLAYBACK_ERROR_MESSAGE,
+  HISTORY_PLAYBACK_ORIGIN_LABEL,
+} from './lib/historyPlaybackCopy'
 export { readHistory, writeHistory } from './lib/historyStorage'
 export { isEntryCompleted } from './lib/isEntryCompleted'
 export { loadHistoryAction } from './lib/loadHistory'
@@ -19,6 +23,7 @@ export {
 export { sermonProgressMapSchema } from './lib/progressStorage'
 export { removeHistoryEntryAction } from './lib/removeHistoryEntry'
 export { removeSermonsFromHistoryAction } from './lib/removeSermonsFromHistory'
+export { resolveEntryFallbackPlaylist } from './lib/resolveEntryFallbackPlaylist'
 export { resolvePlaylistBySermon } from './lib/resolveEntryPlaylist'
 export { sortAndCapEntries } from './lib/sortAndCapEntries'
 export { useHistoryProgress } from './lib/useHistoryProgress'
