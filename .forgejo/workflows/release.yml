@@ -1610,7 +1610,7 @@ jobs:
         run: echo "dir=$(yarn cache dir)" >> "$GITHUB_OUTPUT"
 
       - name: Cache yarn dependencies
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ${{ steps.yarn-cache-dir.outputs.dir }}
           key: ${{ runner.os }}-yarn-${{ hashFiles('**/yarn.lock') }}
@@ -1620,7 +1620,7 @@ jobs:
       # The eoas CLI is fetched by `npx --yes eoas@<.eoas-version>`; keep npx's
       # package cache so a publish does not download it again.
       - name: Cache eoas CLI
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.npm/_npx
           key: ${{ runner.os }}-npx-eoas-${{ hashFiles('.eoas-version') }}
@@ -1633,7 +1633,7 @@ jobs:
         run: echo "dir=$(node -p "require('path').join(require('os').tmpdir(), 'metro-cache')")" >> "$GITHUB_OUTPUT"
 
       - name: Cache Metro transforms
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ${{ steps.metro-cache-dir.outputs.dir }}
           key: ${{ runner.os }}-metro-${{ hashFiles('yarn.lock', 'babel.config.cjs', 'metro.config.cjs') }}-${{ github.sha }}
