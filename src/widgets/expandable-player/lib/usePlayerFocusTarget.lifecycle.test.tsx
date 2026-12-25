@@ -113,4 +113,31 @@ describe('usePlayerFocusTarget target lifecycle', () => {
     expect(focus).toHaveBeenCalledTimes(1)
     expect(ctx.get(playerFocusRequestAtom)).toBeNull()
   })
+
+  test('consumes a kept-pending request when the staged target unmounts before settle', async () => {
+    const ctx = createCtx()
+    const { result, unmount } = await renderHookWithProviders(
+      () => usePlayerFocusTarget('playPause', undefined, false, true),
+      { ctx },
+    )
+    const focus = jest.fn()
+    const node = { focus } as unknown as ViewInstance
+
+    await act(async () => {
+      result.current(node)
+    })
+    await act(async () => {
+      playerFocusRequestAtom(ctx, 'playPause')
+    })
+
+    expect(focus).not.toHaveBeenCalled()
+    expect(ctx.get(playerFocusRequestAtom)).toBe('playPause')
+
+    await act(async () => {
+      unmount()
+    })
+
+    expect(focus).not.toHaveBeenCalled()
+    expect(ctx.get(playerFocusRequestAtom)).toBeNull()
+  })
 })

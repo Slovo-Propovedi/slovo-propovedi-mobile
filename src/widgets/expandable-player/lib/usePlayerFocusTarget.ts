@@ -35,16 +35,24 @@ export const usePlayerFocusTarget = (
   // setState render commits, so the effect must verify the node is still live
   // before moving focus onto it (a detached view is already unmounted).
   const mountedNodeRef = useRef<null | ViewInstance>(null)
+  // Request this hook is holding pending a settle; released on unmount so an
+  // aborted flight cannot leak autofocus into the next expand.
+  const heldRequestRef = useRef<null | PlayerFocusTarget>(null)
 
   useEffect(() => {
-    if (request !== target) return
+    if (request !== target) {
+      heldRequestRef.current = null
+      return
+    }
     if (!isActive) {
       // A hidden page's control cannot take real focus; drop the request so a
       // later page reveal cannot claim a stale handoff. A staged expand target
       // waits instead: the request lands once its reveal settles.
+      heldRequestRef.current = keepPendingWhenInactive ? target : null
       if (!keepPendingWhenInactive) consumePlayerFocusRequest(ctx, target)
       return
     }
+    heldRequestRef.current = null
     if (node === null || mountedNodeRef.current !== node) return
     // Never let the handoff scroll: the target band may sit on a pager page
     // that is still sliding in (or clipped by the `overflow: hidden` clip
@@ -55,6 +63,15 @@ export const usePlayerFocusTarget = (
     else return
     consumePlayerFocusRequest(ctx, target)
   }, [ctx, isActive, keepPendingWhenInactive, node, request, target])
+
+  useEffect(
+    () => () => {
+      const held = heldRequestRef.current
+      // A foreign/newer request is left untouched by the target-id guard.
+      if (held !== null) consumePlayerFocusRequest(ctx, held)
+    },
+    [ctx],
+  )
 
   const setNodeRef = useCallback((next: null | ViewInstance) => {
     mountedNodeRef.current = next
