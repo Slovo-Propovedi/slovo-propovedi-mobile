@@ -13,6 +13,7 @@ const WORKLET_HELPERS: Array<[string, string[]]> = [
     [
       'getQueuePagerTranslateYPercent',
       'isQueuePagerAtTop',
+      'revealDirection',
       'getPagerGestureDecision',
       'getPagerDragProgress',
       'getPagerPullDecision',
@@ -26,7 +27,7 @@ const WORKLET_HELPERS: Array<[string, string[]]> = [
 const readSource = (file: string) => readFileSync(join(__dirname, file), 'utf8')
 
 const getDeclaration = (source: string, name: string) => {
-  const start = source.indexOf(`export const ${name} = `)
+  const start = source.indexOf(`const ${name} = `)
   if (start === -1) throw new Error(`No declaration found for ${name}`)
 
   const rest = source.slice(start)
