@@ -1,28 +1,19 @@
 import { getContainerOpacity, getMiniPlayerOpacity } from './getContainerOpacity'
 
 // The sheet is binary: fully opaque for the whole gesture and invisible only at
-// the exact collapsed rest. The pill underneath is always opaque, so it shows
-// the instant the sheet hides and no frame has both layers semi-transparent.
-describe('player sheet opacity while the mini layer is unmounted (expand)', () => {
-  test('keeps the sheet solid at the tap/flick flip frame', () => {
-    expect(getContainerOpacity(0, false)).toBe(1)
-  })
-
-  test('keeps the sheet solid on every expand frame', () => {
-    expect(getContainerOpacity(0.5, false)).toBe(1)
-    expect(getContainerOpacity(1, false)).toBe(1)
-  })
-})
-
-describe('player sheet opacity while the mini layer is mounted (collapse)', () => {
+// the exact collapsed rest. The mini pill stays mounted underneath on every
+// state, so the sheet can hide on the UI-thread progress alone — without
+// waiting for a React commit.
+describe('player sheet opacity', () => {
   test('hides the sheet only at the exact collapsed rest', () => {
-    expect(getContainerOpacity(0, true)).toBe(0)
+    expect(getContainerOpacity(0)).toBe(0)
   })
 
-  test('keeps the sheet fully opaque for the whole collapse', () => {
-    expect(getContainerOpacity(0.0001, true)).toBe(1)
-    expect(getContainerOpacity(0.5, true)).toBe(1)
-    expect(getContainerOpacity(0.99, true)).toBe(1)
+  test('keeps the sheet fully opaque for the whole expand/collapse flight', () => {
+    expect(getContainerOpacity(0.0001)).toBe(1)
+    expect(getContainerOpacity(0.5)).toBe(1)
+    expect(getContainerOpacity(0.99)).toBe(1)
+    expect(getContainerOpacity(1)).toBe(1)
   })
 })
 

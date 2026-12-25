@@ -21,6 +21,7 @@ export const MiniPlayer = forwardRef<ViewInstance, MiniPlayerProps>(
       audio,
       barCollapsed,
       currentTheme,
+      isCovered = false,
       isLight,
       isTucked,
       miniBarRestingStyle,
@@ -56,7 +57,7 @@ export const MiniPlayer = forwardRef<ViewInstance, MiniPlayerProps>(
         isNonTouch,
         isWideLayout,
       }),
-      enabled: true,
+      enabled: !isCovered,
       isNonTouch,
     })
     const pillNodeRef = useRef<null | ViewInstance>(null)
@@ -70,7 +71,7 @@ export const MiniPlayer = forwardRef<ViewInstance, MiniPlayerProps>(
       return focusPreviousCycleStopFromPill(pill)
     }, [barCollapsed, isWideLayout])
     const webArrowGroup = useDomArrowGroup({
-      containerTabStop: !isNonTouch,
+      containerTabStop: !isNonTouch && !isCovered,
       hintGroup: 'pill',
       onShiftTabFromContainer: focusPrecedingRegionEntry,
       orientation: 'horizontal',
@@ -89,9 +90,9 @@ export const MiniPlayer = forwardRef<ViewInstance, MiniPlayerProps>(
               {...(focusGate.hostTarget ?? {})}
               isLight={isLight}
               blurTarget={pageBlurTarget}
-              tabIndex={isNonTouch ? -1 : undefined}
               accessibilityRole={MINI_PLAYER_ROW_ROLE}
               onKeyDown={webArrowGroup.containerProps.onKeyDown}
+              tabIndex={isNonTouch || isCovered ? -1 : undefined}
               hostStyle={[
                 miniStyles.miniContainer,
                 // Wide geometry is pinned to the expanded pose: only fold the compact inset.

@@ -83,24 +83,23 @@ export const ExpandablePlayer = ({ style }: ExpandablePlayerProps) => {
         screenHeight={screenHeight}
         backdropStyle={backdropStyle}
       />
-      {!expanded && (
-        <CollapsedMiniPlayer
-          audio={audio}
-          playing={playing}
-          isLight={isLight}
-          playlist={playlist}
-          miniStyle={miniStyle}
-          onPlayPause={togglePlay}
-          miniPan={gesture.miniPan}
-          isBuffering={isBuffering}
-          miniBarStyle={miniBarStyle}
-          currentTheme={currentTheme}
-          tabBarHeight={tabBarHeight}
-          barCollapsed={isBarCollapsed}
-          onPress={gesture.handleMiniTap}
-          miniBarRestingStyle={miniBarRestingStyle}
-        />
-      )}
+      <CollapsedMiniPlayer
+        audio={audio}
+        playing={playing}
+        isLight={isLight}
+        playlist={playlist}
+        miniStyle={miniStyle}
+        isExpanded={expanded}
+        onPlayPause={togglePlay}
+        miniPan={gesture.miniPan}
+        isBuffering={isBuffering}
+        miniBarStyle={miniBarStyle}
+        currentTheme={currentTheme}
+        tabBarHeight={tabBarHeight}
+        barCollapsed={isBarCollapsed}
+        onPress={gesture.handleMiniTap}
+        miniBarRestingStyle={miniBarRestingStyle}
+      />
       <ContainerView
         {...gesture.containerProps}
         audio={audio}

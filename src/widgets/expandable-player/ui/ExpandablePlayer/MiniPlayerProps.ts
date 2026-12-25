@@ -11,6 +11,8 @@ export interface MiniPlayerProps {
   /** Bar state the pill rests in: collapsed mirrors the artwork inset on both sides. */
   barCollapsed: boolean
   currentTheme: ThemeColors
+  /** Fullscreen sheet covers the pill: keep its controls inert and unannounced. */
+  isCovered?: boolean
   // Theme flag for the shared glass layers; the pill frosts like the tab island.
   isLight: boolean
   /** Tucked under the focused search row: any own shadow would bleed around it. */

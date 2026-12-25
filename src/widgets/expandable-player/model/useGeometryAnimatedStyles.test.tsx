@@ -38,7 +38,6 @@ const Harness = ({
 }) => {
   const barProgress = useSharedValue(1)
   const contentWidthShared = useSharedValue(CONTENT_WIDTH)
-  const expandedShared = useSharedValue(0)
   const fullScreenHeightShared = useSharedValue(initialHeight)
   const geometryReapplyTick = useSharedValue(0)
   const progress = useSharedValue(0)
@@ -48,7 +47,6 @@ const Harness = ({
   useGeometryAnimatedStyles({
     barProgress,
     contentWidthShared,
-    expandedShared,
     fullScreenHeightShared,
     geometryReapplyTick,
     progress,

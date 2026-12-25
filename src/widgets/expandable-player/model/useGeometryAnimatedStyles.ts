@@ -9,8 +9,6 @@ interface GeometryAnimatedStylesInput {
   barProgress: SharedValue<number>
   /** Pre-paint chrome content width the compact pill is sized from (the layout base). */
   contentWidthShared: SharedValue<number>
-  /** Pre-paint mirror of `expanded` (1) vs collapsed (0); the pill is mounted at 0. */
-  expandedShared: SharedValue<number>
   /** Pre-paint full screen height channel (`useGeometrySharedValues`). */
   fullScreenHeightShared: SharedValue<number>
   /** Alternating ±0.01dp heal tick (Issue #63), written by `forceGeometryReapply`. */
@@ -43,7 +41,6 @@ interface GeometryAnimatedStylesInput {
  * @param input - Shared values and render-time geometry driving the worklets.
  * @param input.barProgress - Bottom-bar morph progress (0 = expanded pill, 1 = collapsed row).
  * @param input.contentWidthShared - Pre-paint chrome content width (frozen layout base).
- * @param input.expandedShared - Pre-paint mirror of `expanded` (1 = expanded, 0 = collapsed).
  * @param input.fullScreenHeightShared - Pre-paint full device screen height (the window height after the web clamp).
  * @param input.geometryReapplyTick - Alternating heal tick for the Issue #63 re-apply channel.
  * @param input.progress - Expand/collapse progress (0 = mini pill, 1 = fullscreen).
@@ -54,7 +51,6 @@ interface GeometryAnimatedStylesInput {
 export const useGeometryAnimatedStyles = ({
   barProgress,
   contentWidthShared,
-  expandedShared,
   fullScreenHeightShared,
   geometryReapplyTick,
   progress,
@@ -93,7 +89,7 @@ export const useGeometryAnimatedStyles = ({
 
     return {
       ...style,
-      opacity: getContainerOpacity(progress.value, expandedShared.value === 0),
+      opacity: getContainerOpacity(progress.value),
       top: style.top + reapply,
     }
   })

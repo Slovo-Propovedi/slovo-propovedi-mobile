@@ -26,6 +26,7 @@ import { createMiniStyles } from './miniStyles'
  * @param root0.barCollapsed - Whether the bar (and pill) rests in the collapsed row.
  * @param root0.currentTheme - Active theme colors.
  * @param root0.isBuffering - Whether playback is buffering (shows the spinner).
+ * @param root0.isExpanded - Whether the fullscreen sheet covers the pill.
  * @param root0.isLight - Active theme flag for the shared glass layers.
  * @param root0.miniBarRestingStyle - React-committed resting pill geometry for the current bar state.
  * @param root0.miniBarStyle - Animated pill geometry during the bar morph.
@@ -42,6 +43,7 @@ export const CollapsedMiniPlayer = ({
   barCollapsed,
   currentTheme,
   isBuffering,
+  isExpanded,
   isLight,
   miniBarRestingStyle,
   miniBarStyle,
@@ -57,6 +59,7 @@ export const CollapsedMiniPlayer = ({
   barCollapsed: boolean
   currentTheme: ThemeColors
   isBuffering: boolean
+  isExpanded: boolean
   isLight: boolean
   miniBarRestingStyle: ViewStyle
   miniBarStyle: AnimatedStyle<ViewStyle>
@@ -87,7 +90,8 @@ export const CollapsedMiniPlayer = ({
   // `settled` holds the last LANDED driver value, so it stays `true` through
   // the un-tuck flight: the pill reappears for the rise but cannot catch the ✕
   // click that closed search. It flips back only when the morph lands.
-  const acceptsPointer = !isHidden && !focusSettled
+  const acceptsPointer = !isHidden && !isExpanded && !focusSettled
+  const isHiddenFromA11y = isHidden || isExpanded
 
   // Once the tuck lands the pill leaves the tree entirely: the ✕ closing search
   // is centred exactly on the hidden play/pause button.
@@ -95,10 +99,10 @@ export const CollapsedMiniPlayer = ({
 
   return (
     <Animated.View
-      accessibilityElementsHidden={isHidden}
+      accessibilityElementsHidden={isHiddenFromA11y}
       pointerEvents={acceptsPointer ? 'box-none' : 'none'}
       style={[miniLayerStyle, keyboardLiftStyle, fadeStyle]}
-      importantForAccessibility={isHidden ? 'no-hide-descendants' : 'yes'}
+      importantForAccessibility={isHiddenFromA11y ? 'no-hide-descendants' : 'yes'}
     >
       <MiniPlayer
         audio={audio}
@@ -111,6 +115,7 @@ export const CollapsedMiniPlayer = ({
         playlist={playlist}
         miniStyle={miniStyle}
         tuckStyle={tuckStyle}
+        isCovered={isExpanded}
         miniStyles={miniStyles}
         onPlayPause={onPlayPause}
         showSpinner={isBuffering}

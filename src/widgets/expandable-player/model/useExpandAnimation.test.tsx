@@ -545,6 +545,10 @@ describe('useExpandAnimation container visibility', () => {
     expect(await renderContainerOpacity(false)).toBe(0)
   })
 
+  test('hides the container as soon as a collapse reaches progress 0, before the JS commit', async () => {
+    expect(await renderContainerOpacity(true, 0)).toBe(0)
+  })
+
   // Regression for 24edb98: the expanded channel was wired inverted, so expanding
   // took the crossfade ramp (a transparent hole on the tap/flick) and collapsing
   // took the binary rule (undoing 109c1bc).

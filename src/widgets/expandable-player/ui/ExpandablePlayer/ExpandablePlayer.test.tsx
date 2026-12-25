@@ -215,6 +215,16 @@ describe('<ExpandablePlayer>', () => {
     mockedWithTiming.mockImplementation(defaultWithTimingImpl)
   })
 
+  test('keeps the mini pill mounted and inert under the expanded sheet', async () => {
+    isPlayerExpandedAtom(ctx, true)
+    const { queryByLabelText } = await renderWithProviders(<ExpandablePlayer />, { ctx })
+
+    const button = queryByLabelText(PLAY_PAUSE_LABEL, { includeHiddenElements: true })
+
+    expect(button).toBeTruthy()
+    expect(findPointerGate(button)?.props.pointerEvents).toBe('none')
+  })
+
   test('mini-player play/pause press delegates to useGuardedTogglePlay', async () => {
     const { getByLabelText } = await renderWithProviders(<ExpandablePlayer />, { ctx })
 

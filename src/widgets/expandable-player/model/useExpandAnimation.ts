@@ -3,7 +3,6 @@ import { Dimensions, useWindowDimensions } from 'react-native'
 import { type SharedValue, type useAnimatedStyle, useSharedValue } from 'react-native-reanimated'
 import { oneLineBarMorphDriver } from 'widgets/tab-bar/@x/morph'
 import { useAtomMorphDriver } from 'shared/lib/hooks/useAtomMorphDriver'
-import { useLayoutEffectSharedValue } from 'shared/lib/hooks/useLayoutEffectSharedValue'
 import { useBarBottomPadding, useLayoutBaseWidth } from 'shared/ui/layout'
 import { type getMiniBarStyle } from '../lib/getMiniBarStyle'
 import { type getRestingContainerStyle } from '../lib/getRestingContainerStyle'
@@ -64,10 +63,6 @@ export const useExpandAnimation = (
     },
   )
   const tabBarHeightShared = useTabBarHeightShared(tabBarHeight)
-  // Mirrors `expanded` (1 = expanded, 0 = collapsed), not the pill's real mount
-  // flag: on expand the pill unmounts with the tap, while the sheet must stay
-  // transparent only at collapsed rest and solid from the first expand frame.
-  const expandedShared = useLayoutEffectSharedValue(expanded ? 1 : 0)
   const { settledExpanded, settleOnSnap } = useProgressAnimation(expanded, progress)
   useAppStateSnap(expanded, progress, settleOnSnap)
   // One authority for the wide pill's rest line: the same chrome bottom padding
@@ -87,7 +82,6 @@ export const useExpandAnimation = (
   const { containerStyle, miniBarStyle } = useGeometryAnimatedStyles({
     barProgress,
     contentWidthShared,
-    expandedShared,
     fullScreenHeightShared,
     geometryReapplyTick,
     progress,
