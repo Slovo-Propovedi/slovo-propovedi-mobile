@@ -24,6 +24,7 @@ export {
   WIDE_TOP_ROW_OFFSET,
 } from './bottomBarLayout'
 export { nextBarCollapsedState } from './lib/barCollapseScroll'
+export { barCollapseSuspendedSv } from './lib/barCollapseSuspension'
 export { getIsWideLayoutSync } from './lib/getIsWideLayoutSync'
 export { resetInsetsCacheForTests } from './lib/insetsCache'
 export {

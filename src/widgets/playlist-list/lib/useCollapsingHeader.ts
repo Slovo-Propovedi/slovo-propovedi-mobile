@@ -5,7 +5,7 @@ import { type LayoutChangeEvent } from 'react-native'
 import { type SharedValue, useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { useIsBarCollapseSuspended } from 'features/sermon-search/@x/suspension'
-import { nextBarCollapsedState, setBarCollapsed } from 'shared/ui/layout'
+import { barCollapseSuspendedSv, nextBarCollapsedState, setBarCollapsed } from 'shared/ui/layout'
 
 const ESTIMATED_HEADER_HEIGHT = 100
 // Estimated measured container height of the h1 title; only used until the first onTitleLayout measurement.
@@ -33,8 +33,7 @@ export const useCollapsingHeader = (): UseCollapsingHeaderResult => {
   // Bottom-bar collapse shares this scroll handler: one worklet for the header
   // animation and the bar threshold crossing, never a second scroll handler.
   const applyBarCollapsed = useAction(setBarCollapsed)
-  const isSuspended = useIsBarCollapseSuspended()
-  const isSuspendedSv = useSharedValue(isSuspended)
+  useIsBarCollapseSuspended()
   const wasBarCollapsedSv = useSharedValue(false)
 
   const onTitleLayout = useCallback((event: LayoutChangeEvent) => {
@@ -56,15 +55,11 @@ export const useCollapsingHeader = (): UseCollapsingHeaderResult => {
     darkenStart.value = Math.max(0, threshold - DARKEN_START_OFFSET)
   }, [titleHeight, titleAppearThreshold, darkenStart])
 
-  useEffect(() => {
-    isSuspendedSv.value = isSuspended
-  }, [isSuspended, isSuspendedSv])
-
   const scrollHandler = useAnimatedScrollHandler({
     onScroll: event => {
       scrollY.value = event.contentOffset.y
 
-      if (isSuspendedSv.value) return
+      if (barCollapseSuspendedSv.value) return
 
       const nextCollapsed = nextBarCollapsedState(event.contentOffset.y, wasBarCollapsedSv.value)
       if (nextCollapsed === null) return

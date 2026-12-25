@@ -1,5 +1,5 @@
-import { useAction, useAtom } from '@reatom/npm-react'
-import { Fragment, useEffect } from 'react'
+import { useAction, useAtom, useCtx } from '@reatom/npm-react'
+import { Fragment, useCallback, useEffect } from 'react'
 import { OnboardingTarget } from 'features/onboarding'
 import { isPlayerExpandedAtom } from 'entities/player/@x/sheet'
 import { type PlaylistData } from 'entities/playlist'
@@ -21,8 +21,10 @@ export const DynamicSectionsSlider = ({ onboardingTargetId }: { onboardingTarget
   const [sections] = useAtom(dynamicSectionsAtom)
   const [isLoading] = useAtom(isLoadingSectionsAtom)
   const [dataSource] = useAtom(sectionDataSourceAtom)
-  const [isPlayerExpanded] = useAtom(isPlayerExpandedAtom)
+  const ctx = useCtx()
   const fetchSections = useAction(fetchAllSections)
+  // Read at key-event time: the expand flip must not re-render the sections.
+  const isKeyboardNavigationSuspended = useCallback(() => ctx.get(isPlayerExpandedAtom), [ctx])
 
   // Revalidate unless sections already came from the network. Startup hydration
   // (`hydrateCachedSections`) usually commits the cache before this mounts, so
@@ -51,7 +53,7 @@ export const DynamicSectionsSlider = ({ onboardingTargetId }: { onboardingTarget
   const renderSectionAt = (section: SectionData, index: number) =>
     renderSection({
       index,
-      isKeyboardNavigationSuspended: isPlayerExpanded,
+      isKeyboardNavigationSuspended,
       navigateToPlaylistList,
       onItemPress,
       pageHeaderTitle: index === 0,

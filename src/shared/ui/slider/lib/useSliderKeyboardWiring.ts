@@ -12,7 +12,7 @@ import { useSliderKeyboardNavigation } from './useSliderKeyboardNavigation'
 import { useSliderTitleKeyDown } from './useSliderTitleKeyDown'
 
 interface SliderKeyboardWiringOptions {
-  isSuspended: boolean
+  isSuspended: (() => boolean) | boolean
 }
 
 /**

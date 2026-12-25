@@ -4,7 +4,7 @@ describe('useSliderKeyboardNavigation (native)', () => {
   test('claims no keydown props', () => {
     const props = useSliderKeyboardNavigation({
       focusHandleRef: { current: null },
-      isSuspended: false,
+      isSuspended: () => false,
     })
 
     expect(props).toEqual({})

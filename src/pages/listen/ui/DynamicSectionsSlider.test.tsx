@@ -1,5 +1,6 @@
 import { createCtx } from '@reatom/framework'
-import { fireEvent } from '@testing-library/react-native'
+import { act, fireEvent } from '@testing-library/react-native'
+import { isPlayerExpandedAtom } from 'entities/player'
 import { type PlaylistData } from 'entities/playlist'
 import {
   dynamicSectionsAtom,
@@ -77,15 +78,16 @@ jest.mock('./renderSection', () => {
   const { Text: RNText } = jest.requireActual('react-native')
 
   return {
-    renderSection: ({
-      index,
-      onItemPress,
-    }: {
-      index: number
-      onItemPress: (p: unknown) => void
-    }) => <RNText onPress={() => onItemPress(MOCK_PLAYLIST_SINGLE)}>Section {index}</RNText>,
+    renderSection: jest.fn(
+      ({ index, onItemPress }: { index: number; onItemPress: (p: unknown) => void }) => (
+        <RNText onPress={() => onItemPress(MOCK_PLAYLIST_SINGLE)}>Section {index}</RNText>
+      ),
+    ),
   }
 })
+
+const mockRenderSection = (jest.requireMock('./renderSection') as { renderSection: jest.Mock })
+  .renderSection
 
 jest.mock('./skeleton', () => {
   const { Text: RNText } = jest.requireActual('react-native')
@@ -167,5 +169,20 @@ describe('<DynamicSectionsSlider>', () => {
     await rerender(<DynamicSectionsSlider key='second' />)
 
     expect(mockFetchAllSections).not.toHaveBeenCalled()
+  })
+
+  test('does not rebuild the section sliders when the player expands', async () => {
+    const ctx = createCtx()
+    dynamicSectionsAtom(ctx, [makeSection('a'), makeSection('b')])
+    isLoadingSectionsAtom(ctx, false)
+    sectionDataSourceAtom(ctx, 'network')
+    await renderWithProviders(<DynamicSectionsSlider />, { ctx })
+    const callsAfterMount = mockRenderSection.mock.calls.length
+
+    await act(async () => {
+      isPlayerExpandedAtom(ctx, true)
+    })
+
+    expect(mockRenderSection.mock.calls.length).toBe(callsAfterMount)
   })
 })

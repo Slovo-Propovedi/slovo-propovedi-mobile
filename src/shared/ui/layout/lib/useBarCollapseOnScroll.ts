@@ -4,6 +4,7 @@ import { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimate
 import { scheduleOnRN } from 'react-native-worklets'
 import { isBarCollapsedAtom, setBarCollapsed } from '../model'
 import { nextBarCollapsedState } from './barCollapseScroll'
+import { barCollapseSuspendedSv } from './barCollapseSuspension'
 
 // A content-size delta below one pixel is layout rounding, not a row mounting
 // or unmounting above the viewport.
@@ -11,19 +12,17 @@ const CONTENT_HEIGHT_EPSILON = 1
 
 // Drives the floating bottom bar's collapsed state from a scroll offset.
 //
-// `isSuspended` pauses tracking while another surface owns the screen (search
-// open, player expanded). Shared code cannot import feature/entity atoms (FSD),
-// so callers pass the snapshot flag; it is mirrored into a shared value so the
-// scroll worklet only ever reads UI-thread data.
+// Tracking pauses while another surface owns the screen (player expanded, no
+// active track) through the shared `barCollapseSuspendedSv` channel: screens
+// mirror it without subscribing React state, so no page re-renders on expand.
 //
 // Callers whose content can change height above the viewport (a row mounting or
 // unmounting while the list is scrolled) must also wire the returned
 // `onContentSizeChange` to their scroll view: it marks the next offset change as
 // layout-induced so it cannot be mistaken for a scroll gesture.
-export const useBarCollapseOnScroll = ({ isSuspended = false }: { isSuspended?: boolean } = {}) => {
+export const useBarCollapseOnScroll = () => {
   const applyCollapsed = useAction(setBarCollapsed)
   const ctx = useCtx()
-  const isSuspendedSv = useSharedValue(isSuspended)
   const wasCollapsedSv = useSharedValue(false)
   // Last offset the driver actually acted on. A layout/keyboard change can
   // replay onScroll at the unchanged offset right after an explicit expand
@@ -42,10 +41,6 @@ export const useBarCollapseOnScroll = ({ isSuspended = false }: { isSuspended?: 
   // from the baseline: react-native-web delivers the anchoring scroll first and
   // its onLayout callback only on the next commit, so the callback alone raced.
   const isLayoutShiftPendingSv = useSharedValue(false)
-
-  useEffect(() => {
-    isSuspendedSv.value = isSuspended
-  }, [isSuspended, isSuspendedSv])
 
   // Mirror external atom changes (e.g. tapping the collapsed circle to expand)
   // into the worklet's snapshot. Without this the snapshot stays stale and the
@@ -109,7 +104,7 @@ export const useBarCollapseOnScroll = ({ isSuspended = false }: { isSuspended?: 
       return
     }
 
-    if (isSuspendedSv.value) return
+    if (barCollapseSuspendedSv.value) return
 
     // Quantization: only a threshold crossing writes to the atom, so the
     // hysteresis band never re-schedules React work per scroll frame.

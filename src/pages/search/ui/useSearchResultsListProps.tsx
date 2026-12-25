@@ -34,8 +34,8 @@ export const useSearchResultsListProps = ({
 }) => {
   const { currentTheme } = useTheme()
   const { bottomChromeSpaceStyle } = useScreenChromePadding()
-  const isBarCollapseSuspended = useIsBarCollapseSuspended()
-  const barCollapseHandlers = useBarCollapseOnScroll({ isSuspended: isBarCollapseSuspended })
+  useIsBarCollapseSuspended()
+  const barCollapseHandlers = useBarCollapseOnScroll()
   const showEmptyState = query.trim().length >= MIN_RESULTS_VIEW_LENGTH
   const groupState =
     group === 'sermons' ? paged.sermons : group === 'playlists' ? paged.playlists : paged.preachers

@@ -1,14 +1,30 @@
-import { useAtom } from '@reatom/npm-react'
+import { useCtx } from '@reatom/npm-react'
+import { useEffect } from 'react'
 import { currentAudioAtom, isPlayerExpandedAtom } from 'entities/player/@x/sheet'
+import { barCollapseSuspendedSv } from 'shared/ui/layout'
 
-// Scrolling may collapse the floating bottom bar only while the mini player
-// is on screen: with no active sermon the collapsed circles leave a dead gap
-// where the player used to sit. Also suspended while the expanded player owns
-// the screen. Search no longer suspends it: the field lives on the page, so
-// scrolling its results collapses the bar like any other list.
-export const useIsBarCollapseSuspended = () => {
-  const [isPlayerExpanded] = useAtom(isPlayerExpandedAtom)
-  const [currentAudio] = useAtom(currentAudioAtom)
+/**
+ * Mirrors whether bar collapse on scroll is suspended (expanded player, or no
+ * active track) into the shared layout channel. The mirror is a subscription
+ * side effect, not React state: flipping the expanded player must not re-render
+ * the screen's content lists on the expand commit.
+ */
+export const useIsBarCollapseSuspended = (): void => {
+  const ctx = useCtx()
 
-  return isPlayerExpanded || currentAudio === null
+  useEffect(() => {
+    const sync = () => {
+      const suspended = ctx.get(isPlayerExpandedAtom) || ctx.get(currentAudioAtom) === null
+      barCollapseSuspendedSv.value = suspended
+    }
+
+    sync()
+    const unsubscribeExpanded = ctx.subscribe(isPlayerExpandedAtom, sync)
+    const unsubscribeAudio = ctx.subscribe(currentAudioAtom, sync)
+
+    return () => {
+      unsubscribeExpanded()
+      unsubscribeAudio()
+    }
+  }, [ctx])
 }

@@ -38,12 +38,10 @@ const MY_PLAYLISTS_SLIDER_INDEX = Number.MAX_SAFE_INTEGER
 
 export const ListenScreen = () => {
   const { currentTheme } = useTheme()
-  const isBarCollapseSuspended = useIsBarCollapseSuspended()
+  useIsBarCollapseSuspended()
   const isWide = useIsWideLayout()
   const { bottomChromeSpaceStyle, topChromeHeight, topChromeScrollInset } = useScreenChromePadding()
-  const { onContentSizeChange, onScroll } = useBarCollapseOnScroll({
-    isSuspended: isBarCollapseSuspended,
-  })
+  const { onContentSizeChange, onScroll } = useBarCollapseOnScroll()
   const [authStatus] = useAtom(authStatusAtom)
   const [authUser] = useAtom(authUserAtom)
   const restore = useAction(restoreSession)

@@ -35,10 +35,8 @@ export const HistoryScreen = () => {
   const [currentAudio] = useAtom(currentAudioAtom)
   const [isPlaying] = useAtom(isPlayingAtom)
   const { bottomChromeHeight } = useScreenChromePadding()
-  const isBarCollapseSuspended = useIsBarCollapseSuspended()
-  const { onScroll } = useBarCollapseOnScroll({
-    isSuspended: isBarCollapseSuspended,
-  })
+  useIsBarCollapseSuspended()
+  const { onScroll } = useBarCollapseOnScroll()
   const tracksListStyles = createTracksListStyles(currentTheme)
   const { modal, openAddToPlaylist } = useAddToPlaylistModal()
   const { dialog, openChoice } = usePlaybackChoice({

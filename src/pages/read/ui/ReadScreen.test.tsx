@@ -172,7 +172,8 @@ describe('<ReadScreen>', () => {
       nativeEvent: { contentSize: { height: 900, width: 300 } },
     })
 
-    expect(mockUseBarCollapseOnScroll).toHaveBeenCalledWith({ isSuspended: false })
+    expect(mockUseBarCollapseOnScroll).toHaveBeenCalledWith()
+
     expect(mockOnScroll).toHaveBeenCalledTimes(1)
     expect(mockOnContentSizeChange).toHaveBeenCalledTimes(1)
     expect(scrollView?.props.tabIndex).toBeUndefined()

@@ -1,5 +1,5 @@
-import { useAction, useAtom } from '@reatom/npm-react'
-import { useEffect } from 'react'
+import { useAction, useAtom, useCtx } from '@reatom/npm-react'
+import { useCallback, useEffect } from 'react'
 import { OnboardingTarget } from 'features/onboarding'
 import { isPlayerExpandedAtom } from 'entities/player/@x/sheet'
 import { type BookData } from 'entities/sermon'
@@ -26,7 +26,8 @@ export const TopicalAndThematicBooksSlider = ({
   const { navigateToBookReader, navigateToBooksList } = useReadNavigation()
 
   const topicalAndThematicBooks = useAtom(topicalAndThematicBooksSliderAtom)[0]
-  const [isPlayerExpanded] = useAtom(isPlayerExpandedAtom)
+  const ctx = useCtx()
+  const isKeyboardNavigationSuspended = useCallback(() => ctx.get(isPlayerExpandedAtom), [ctx])
   const fetchTopicalAndThematicBooks = useAction(getTopicalAndThematicBooksSlider)
 
   const onItemPress = async (bookList: BookData) => {
@@ -49,8 +50,8 @@ export const TopicalAndThematicBooksSlider = ({
         onPressItem={onItemPress}
         itemsSize={SliderItemSize.Large}
         transform={SliderItemTransform.High}
-        isKeyboardNavigationSuspended={isPlayerExpanded}
         whereIsSlideTitleLocated={WhereIsSlideTitleLocated.On}
+        isKeyboardNavigationSuspended={isKeyboardNavigationSuspended}
         descriptionBackgroundStyle={SliderItemTextBackgroundStyle.DarkBlur}
         onPressTitle={() => {
           onPressTitle(topicalAndThematicBooks)

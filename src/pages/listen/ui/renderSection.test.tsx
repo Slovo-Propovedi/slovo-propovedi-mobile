@@ -25,7 +25,7 @@ const section: SectionData = {
 const buildSliderElement = () =>
   renderSection({
     index: 0,
-    isKeyboardNavigationSuspended: false,
+    isKeyboardNavigationSuspended: () => false,
     navigateToPlaylistList: jest.fn(),
     onItemPress: jest.fn(),
     section,
