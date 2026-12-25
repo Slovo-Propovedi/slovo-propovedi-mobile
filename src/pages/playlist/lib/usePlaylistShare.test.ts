@@ -199,4 +199,22 @@ describe('usePlaylistShare', () => {
 
     expect(result.current.isShareModalVisible).toBe(false)
   })
+
+  test('uses the provided page builder instead of the playlist id links', async () => {
+    const pageUrl = 'https://example.test/listen/preacher-playlist?artist=1'
+    const buildShareUrl = jest.fn(() => pageUrl)
+    const playlist = makePlaylist('preacher:Вовк')
+
+    const { result } = await renderHookWithProviders(() =>
+      usePlaylistShare(playlist, buildShareUrl),
+    )
+
+    expect(result.current.canShare).toBe(true)
+    expect(result.current.shareUrl).toBe(pageUrl)
+    expect(buildShareUrl).toHaveBeenCalledWith(playlist)
+
+    await openModal(result.current.openShareModal)
+
+    expect(result.current.isShareModalVisible).toBe(true)
+  })
 })

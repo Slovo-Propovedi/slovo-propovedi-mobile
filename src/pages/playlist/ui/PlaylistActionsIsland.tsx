@@ -10,8 +10,13 @@ import { PlaylistShareButton } from './PlaylistShareButton'
 import { HEADER_ICON_SIZE } from './styles'
 import { type TracksListData } from './usePlaylistNavigationOptions'
 
-// Both routes that render the playlist screen, whether opened from listen or search.
-const PLAYLIST_ROUTES = new Set(['/listen/playlist', '/search/playlist'])
+// Every route that renders the playlist screen, whether opened from listen or search.
+const PLAYLIST_ROUTES = new Set([
+  '/listen/playlist',
+  '/listen/preacher-playlist',
+  '/search/playlist',
+  '/search/preacher-playlist',
+])
 
 /**
  * Right top-bar island: help, the edit pencil (local playlists only), direct
@@ -20,6 +25,7 @@ const PLAYLIST_ROUTES = new Set(['/listen/playlist', '/search/playlist'])
  * (`PLAYER_SIZES.miniPlayerHeight`). Its icons follow the glass lightness
  * (theme text), not the artwork palette.
  * @param props - Playlist menu inputs and theme.
+ * @param props.buildShareUrl - Page-specific link builder threaded to the share button.
  * @param props.cacheStatus - Shared cache-status snapshot for the menu tracks.
  * @param props.isLight - Active theme, selecting the shared glass recipe.
  * @param props.onAddAllToPlaylist - Opens the batch add-to-playlist modal.
@@ -28,6 +34,7 @@ const PLAYLIST_ROUTES = new Set(['/listen/playlist', '/search/playlist'])
  * @param props.tracksData - Tracks the menu caches.
  */
 export const PlaylistActionsIsland = ({
+  buildShareUrl,
   cacheStatus,
   isLight,
   onAddAllToPlaylist,
@@ -35,6 +42,7 @@ export const PlaylistActionsIsland = ({
   playlistTitle,
   tracksData,
 }: {
+  buildShareUrl?: (playlist: PlaylistData) => string
   cacheStatus: PlaylistCacheStatus
   isLight: boolean
   onAddAllToPlaylist: (playlist: PlaylistData) => void
@@ -69,7 +77,13 @@ export const PlaylistActionsIsland = ({
           menuKeyFallback={isPlaylistRoute}
           onboardingTargetId='playlist.menu'
           onAddAllToPlaylist={onAddAllToPlaylist}
-          beforeMenu={<PlaylistShareButton playlist={playlist} iconColor={iconColor} />}
+          beforeMenu={
+            <PlaylistShareButton
+              playlist={playlist}
+              iconColor={iconColor}
+              buildShareUrl={buildShareUrl}
+            />
+          }
         />
       </OnboardingHelpRow>
     </PlaylistIslandGlass>

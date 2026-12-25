@@ -5,11 +5,10 @@ import Animated from 'react-native-reanimated'
 import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
 import { ListFocusContainer, webScrollHostProps } from 'shared/ui'
 import { useScreenChromePadding } from 'shared/ui/layout'
-import { INDENTS } from 'shared/ui/theme'
 import { PLAYLIST_LIST_TUNING, PLAYLIST_MAINTAIN_VISIBLE_POSITION } from './playlistListTuning'
 import { PlaylistPullBlock } from './PlaylistPullBlock'
 import { PlaylistRowFocusContext } from './playlistRowFocusContext'
-import { styles } from './PlaylistTrackList.styles'
+import { getContentContainerStyle, styles } from './PlaylistTrackList.styles'
 import { type PlaylistTrackListProps } from './PlaylistTrackList.types'
 import { PlaylistTrackListFooter } from './PlaylistTrackListFooter'
 import { TrackListHintChip } from './TrackListHintChip'
@@ -29,6 +28,7 @@ export const PlaylistTrackList = forwardRef<
       emptyMessageColor,
       headerBlockHeight,
       headerElement,
+      isSummaryFooterHidden,
       onContainerFocus,
       onPressPreachersTitle,
       onScroll,
@@ -97,11 +97,7 @@ export const PlaylistTrackList = forwardRef<
               ItemSeparatorComponent={Separator}
               ListHeaderComponent={headerElement}
               keyExtractor={(item, index) => item.id || `playlist-track-${index}`}
-              contentContainerStyle={{
-                paddingBottom: bottomChromeHeight + INDENTS.low,
-                // Wide top island would cover the header artwork; compact reserves nothing.
-                paddingTop: topChromeHeight,
-              }}
+              contentContainerStyle={getContentContainerStyle(topChromeHeight, bottomChromeHeight)}
               ListEmptyComponent={
                 <PlaylistPullBlock contentPull={contentPull} reserveHeight={reserveHeight}>
                   <Text style={{ color: emptyMessageColor, marginHorizontal: 'auto' }}>
@@ -116,6 +112,7 @@ export const PlaylistTrackList = forwardRef<
                   contentPull={contentPull}
                   reserveHeight={reserveHeight}
                   separatorColor={separatorColor}
+                  isSummaryFooterHidden={isSummaryFooterHidden}
                   onPressPreachersTitle={onPressPreachersTitle}
                 />
               }

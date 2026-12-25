@@ -6,22 +6,11 @@ import { useHeaderTitle } from 'shared/routing/useHeaderTitle'
 import { BlurBackdrop, EmptyState } from 'shared/ui'
 import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { useTheme } from 'shared/ui/theme'
+import { parseArtist } from '../lib/parseArtist'
 import { usePreacherSermons } from '../lib/usePreacherSermons'
 import { PreacherSermonsList } from './PreacherSermonsList'
 
-// Mirrors the server's `artist` / `search` maxLength: a longer param cannot
-// name a real preacher and must not reach `GET /sermons`.
-const MAX_ARTIST_LENGTH = 200
 const INVALID_ARTIST_MESSAGE = 'Проповедник не найден'
-
-const parseArtist = (param: string | string[] | undefined): null | string => {
-  if (typeof param !== 'string') return null
-
-  const artist = param.trim()
-  if (!artist || artist.length > MAX_ARTIST_LENGTH) return null
-
-  return artist
-}
 
 export const PreacherScreen = () => {
   const { artist: artistParam } = useLocalSearchParams<{ artist?: string }>()

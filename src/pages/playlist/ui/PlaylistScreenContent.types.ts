@@ -22,7 +22,11 @@ export interface PlaylistScreenContentProps {
   dialog: ReactNode
   imageHeight?: null | number
   imageWidth?: null | number
+  /** Hides the hero action buttons row (the preacher page shows no hero buttons). */
+  isHeroControlsHidden?: boolean
   isPlayAllDisabled: boolean
+  /** Hides the summary footer block (preacher page) while keeping the pull-end reserve. */
+  isSummaryFooterHidden?: boolean
   listRef: RefObject<FlatList<TracksListData[number]> | null>
   listStyle: StyleProp<ViewStyle>
   modal: ReactNode

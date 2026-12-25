@@ -81,6 +81,7 @@ const listElement = ({
   emptyMessageColor,
   headerBlockHeight,
   headerElement = <Text>Заголовок</Text>,
+  isSummaryFooterHidden,
   onContainerFocus,
   onPressPreachersTitle,
   renderItem = renderRow,
@@ -93,6 +94,7 @@ const listElement = ({
   emptyMessageColor?: string
   headerBlockHeight?: number
   headerElement?: ReactElement
+  isSummaryFooterHidden?: boolean
   onContainerFocus?: () => void
   onPressPreachersTitle?: () => void
   renderItem?: ListRenderItem<TracksListData[number]>
@@ -116,6 +118,7 @@ const listElement = ({
     onContainerFocus={onContainerFocus}
     headerBlockHeight={headerBlockHeight}
     emptyMessageColor={emptyMessageColor}
+    isSummaryFooterHidden={isSummaryFooterHidden}
     onPressPreachersTitle={onPressPreachersTitle}
   />
 )
@@ -246,6 +249,22 @@ describe('<PlaylistTrackList>', () => {
     )
 
     expect(screen.getByText('2 проповеди, 50 минут')).toBeTruthy()
+  })
+
+  test('hides the summary footer block while keeping the pull-end reserve', async () => {
+    const { container } = await renderWithProviders(
+      listElement({
+        contentPull: 42,
+        isSummaryFooterHidden: true,
+        sermons: [
+          { ...buildTrack('s1', 'A').sermon, durationSeconds: 1800 },
+          { ...buildTrack('s2', 'B').sermon, durationSeconds: 1800 },
+        ],
+      }),
+    )
+
+    expect(screen.queryByText('2 проповеди, 1 час')).toBeNull()
+    expect(footerHeights(container)).toContain(42)
   })
 
   test('forwards a preacher title press to the owner', async () => {

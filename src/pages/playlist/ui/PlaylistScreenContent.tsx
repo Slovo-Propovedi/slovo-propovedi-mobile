@@ -1,6 +1,5 @@
 import { StatusBar } from 'expo-status-bar'
-import { useState } from 'react'
-import { type LayoutChangeEvent, View } from 'react-native'
+import { View } from 'react-native'
 import { SLIDER_REST_INSET } from 'shared/ui'
 import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { PlaylistBackground } from './PlaylistBackground'
@@ -8,6 +7,7 @@ import { type PlaylistScreenContentProps } from './PlaylistScreenContent.types'
 import { PlaylistScreenHeader } from './PlaylistScreenHeader'
 import { PlaylistTrackList } from './PlaylistTrackList'
 import { screenStyles } from './styles'
+import { useHeaderBlockHeight } from './useHeaderBlockHeight'
 
 /**
  * Loaded playlist content: the palette-painted page with the measured hero
@@ -20,7 +20,9 @@ import { screenStyles } from './styles'
  * @param props.dialog - Screen confirmation dialog element.
  * @param props.imageHeight - Original cover height; decodes the placeholder at the source aspect.
  * @param props.imageWidth - Original cover width; decodes the placeholder at the source aspect.
+ * @param props.isHeroControlsHidden - Hides the hero action buttons row.
  * @param props.isPlayAllDisabled - Whether there is no playable target.
+ * @param props.isSummaryFooterHidden - Hides the summary footer block.
  * @param props.listRef - Ref to the track list for scroll-to-list.
  * @param props.listStyle - Track list container style.
  * @param props.modal - Add-to-playlist modal element.
@@ -45,7 +47,9 @@ export const PlaylistScreenContent = ({
   dialog,
   imageHeight,
   imageWidth,
+  isHeroControlsHidden,
   isPlayAllDisabled,
+  isSummaryFooterHidden,
   listRef,
   listStyle,
   modal,
@@ -62,11 +66,7 @@ export const PlaylistScreenContent = ({
   theme,
   title,
 }: PlaylistScreenContentProps) => {
-  const [headerBlockHeight, setHeaderBlockHeight] = useState(0)
-  const handleInfoBlockLayout = (event: LayoutChangeEvent) => {
-    const { height } = event.nativeEvent.layout
-    if (Number.isFinite(height)) setHeaderBlockHeight(height)
-  }
+  const { handleInfoBlockLayout, headerBlockHeight } = useHeaderBlockHeight()
 
   return (
     <InsetSyncView edges={INSET_SYNC_LATERAL_EDGES} backgroundColor={palette.bottomColor}>
@@ -89,6 +89,7 @@ export const PlaylistScreenContent = ({
           separatorRightInset={SLIDER_REST_INSET}
           separatorColor={palette.colors.separator}
           emptyMessageColor={palette.colors.textMuted}
+          isSummaryFooterHidden={isSummaryFooterHidden}
           onPressPreachersTitle={onPressPreachersTitle}
           sermons={search.allTracksData.map(row => row.sermon)}
           headerElement={
@@ -114,6 +115,7 @@ export const PlaylistScreenContent = ({
                 reserveHeight={search.reserveHeight}
                 isPlayAllDisabled={isPlayAllDisabled}
                 onInfoBlockLayout={handleInfoBlockLayout}
+                isHeroControlsHidden={isHeroControlsHidden}
                 headerImageHeight={search.headerImageHeight}
               />
             </>

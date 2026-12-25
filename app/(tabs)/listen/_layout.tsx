@@ -52,6 +52,14 @@ const ListenStackLayout = () => {
       />
       <Stack.Screen name='preacher' options={{ title: '' }} />
       <Stack.Screen
+        name='preacher-playlist'
+        options={{
+          headerStyle: { backgroundColor: 'transparent' },
+          headerTransparent: true,
+          title: '',
+        }}
+      />
+      <Stack.Screen
         name='playlist'
         options={{
           headerStyle: { backgroundColor: 'transparent' },

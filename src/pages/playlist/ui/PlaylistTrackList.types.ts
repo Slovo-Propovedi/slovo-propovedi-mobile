@@ -15,6 +15,8 @@ export interface PlaylistTrackListProps {
   /** Measured title+description block above the rows; trims the TV focus viewport. */
   headerBlockHeight?: number
   headerElement: ReactElement
+  /** Hides the summary footer block (preacher page) while keeping the pull-end reserve. */
+  isSummaryFooterHidden?: boolean
   /** Called when the unentered list container gains D-pad focus. */
   onContainerFocus?: () => void
   /** Opens the playlist preachers page from the summary slider title. */
