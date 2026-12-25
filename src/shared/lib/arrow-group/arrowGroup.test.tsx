@@ -334,6 +334,102 @@ describe('useDomArrowGroup', () => {
     expect(second.tabIndex).toBe(-1)
   })
 
+  test('disarmed mode removes the container and every member from the tab order', async () => {
+    const first = createNode()
+    const second = createNode()
+    const container = createContainer([first, second])
+    const rendered = await renderHookWithProviders(
+      (props: { disarmed: boolean }) =>
+        useDomArrowGroup({ disarmed: props.disarmed, orientation: 'horizontal' }),
+      { initialProps: { disarmed: false } },
+    )
+    ;(rendered.result.current.containerRef as { current: unknown }).current = container
+
+    await act(async () => {
+      rendered.rerender({ disarmed: false })
+    })
+    expect(container.tabIndex).toBe(0)
+    expect(first.tabIndex).toBe(-1)
+    expect(second.tabIndex).toBe(-1)
+
+    await act(async () => {
+      rendered.rerender({ disarmed: true })
+    })
+    expect(container.tabIndex).toBe(-1)
+    expect(first.tabIndex).toBe(-1)
+    expect(second.tabIndex).toBe(-1)
+
+    await act(async () => {
+      rendered.rerender({ disarmed: false })
+    })
+    expect(container.tabIndex).toBe(0)
+    expect(first.tabIndex).toBe(-1)
+    expect(second.tabIndex).toBe(-1)
+  })
+
+  test('disarmed roving-member mode leaves no member with a tab stop', async () => {
+    const first = createNode()
+    const second = createNode()
+    const container = createContainer([first, second])
+    const rendered = await renderHookWithProviders(
+      (props: { disarmed: boolean }) =>
+        useDomArrowGroup({
+          containerTabStop: false,
+          disarmed: props.disarmed,
+          orientation: 'horizontal',
+        }),
+      { initialProps: { disarmed: false } },
+    )
+    ;(rendered.result.current.containerRef as { current: unknown }).current = container
+
+    await act(async () => {
+      rendered.rerender({ disarmed: false })
+    })
+    expect(container.tabIndex).toBe(-1)
+    expect(first.tabIndex).toBe(0)
+    expect(second.tabIndex).toBe(-1)
+
+    await act(async () => {
+      rendered.rerender({ disarmed: true })
+    })
+    expect(container.tabIndex).toBe(-1)
+    expect(first.tabIndex).toBe(-1)
+    expect(second.tabIndex).toBe(-1)
+
+    await act(async () => {
+      rendered.rerender({ disarmed: false })
+    })
+    expect(container.tabIndex).toBe(-1)
+    expect(first.tabIndex).toBe(0)
+    expect(second.tabIndex).toBe(-1)
+  })
+
+  test('disarmed group ignores arrow and Tab keys', async () => {
+    const first = createNode()
+    const second = createNode()
+    const container = createContainer([first, second])
+    const rendered = await renderHookWithProviders(
+      (_props: { disarmed: boolean }) =>
+        useDomArrowGroup({ disarmed: true, orientation: 'horizontal' }),
+      { initialProps: { disarmed: true } },
+    )
+    ;(rendered.result.current.containerRef as { current: unknown }).current = container
+    await act(async () => {
+      rendered.rerender({ disarmed: true })
+    })
+    const right = createKeyEvent({ key: 'ArrowRight', target: container })
+    const tab = createKeyEvent({ key: 'Tab', target: container })
+
+    await act(async () => {
+      rendered.result.current.containerProps.onKeyDown(right)
+      rendered.result.current.containerProps.onKeyDown(tab)
+    })
+
+    expect(first.focus).not.toHaveBeenCalled()
+    expect(right.preventDefault).not.toHaveBeenCalled()
+    expect(tab.preventDefault).not.toHaveBeenCalled()
+  })
+
   test('roving-member mode moves the tab stop with the arrow rove and leaves Tab forward to the page', async () => {
     const first = createNode()
     const second = createNode()

@@ -99,6 +99,7 @@ export const CollapsedMiniPlayer = ({
 
   return (
     <Animated.View
+      aria-hidden={isHiddenFromA11y}
       accessibilityElementsHidden={isHiddenFromA11y}
       pointerEvents={acceptsPointer ? 'box-none' : 'none'}
       style={[miniLayerStyle, keyboardLiftStyle, fadeStyle]}

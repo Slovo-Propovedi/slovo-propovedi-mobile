@@ -122,15 +122,30 @@ jest.mock('./miniStyles', () => ({ createMiniStyles: () => ({}) }))
 
 // Captures the animated props the real MiniPlayer would receive, so the tuck
 // transform is asserted without rendering the whole glass pill.
-const mockMiniPlayerProps: Array<{ isTucked?: boolean; tuckStyle?: ViewStyle }> = []
+const mockMiniPlayerProps: Array<{
+  isCovered?: boolean
+  isTucked?: boolean
+  tuckStyle?: ViewStyle
+}> = []
 
 jest.mock('./MiniPlayer', () => {
   const { PressableButton } = jest.requireActual('../../../../shared/ui/pressable-button')
   return {
-    MiniPlayer: (props: { isTucked?: boolean; onPlayPause: () => void; tuckStyle?: ViewStyle }) => {
+    MiniPlayer: (props: {
+      isCovered?: boolean
+      isTucked?: boolean
+      onPlayPause: () => void
+      tuckStyle?: ViewStyle
+    }) => {
       mockMiniPlayerProps.push(props)
 
-      return <PressableButton onPress={props.onPlayPause} accessibilityLabel='play-pause' />
+      return (
+        <PressableButton
+          onPress={props.onPlayPause}
+          accessibilityLabel='play-pause'
+          focusable={props.isCovered ? false : undefined}
+        />
+      )
     },
   }
 })
@@ -171,6 +186,17 @@ const findPointerGate = (node: null | TestInstance): null | TestInstance => {
 
   while (current !== null) {
     if (current.props.pointerEvents !== undefined) return current
+    current = current.parent
+  }
+
+  return null
+}
+
+const findA11yGate = (node: null | TestInstance): null | TestInstance => {
+  let current = node
+
+  while (current !== null) {
+    if (current.props['aria-hidden'] !== undefined) return current
     current = current.parent
   }
 
@@ -222,7 +248,20 @@ describe('<ExpandablePlayer>', () => {
     const button = queryByLabelText(PLAY_PAUSE_LABEL, { includeHiddenElements: true })
 
     expect(button).toBeTruthy()
+    expect(mockMiniPlayerProps.at(-1)?.isCovered).toBe(true)
+    expect(button?.props.focusable).toBe(false)
     expect(findPointerGate(button)?.props.pointerEvents).toBe('none')
+    expect(findA11yGate(button)?.props['aria-hidden']).toBe(true)
+  })
+
+  test('keeps the pill layer announced and focusable while the sheet is closed', async () => {
+    const { getByLabelText } = await renderWithProviders(<ExpandablePlayer />, { ctx })
+
+    const button = getByLabelText(PLAY_PAUSE_LABEL)
+
+    expect(mockMiniPlayerProps.at(-1)?.isCovered).toBe(false)
+    expect(button.props.focusable).not.toBe(false)
+    expect(findA11yGate(button)?.props['aria-hidden']).toBe(false)
   })
 
   test('mini-player play/pause press delegates to useGuardedTogglePlay', async () => {

@@ -12,6 +12,7 @@ import { useFocusTarget, useFocusTargetRegistration } from 'shared/lib/list-navi
  * @param params - Gate state shared with the roving controls.
  * @param params.gateActive - Whether the D-pad gate is active on this platform.
  * @param params.hasBeenEntered - Whether the pill has ever been entered.
+ * @param params.isCovered - Whether the fullscreen sheet covers the pill.
  * @param params.isEntered - Whether the pill children are currently entered.
  * @param params.setContainerFocused - Updates the model's host-focus flag.
  * @returns Host refs, registration callback, landing-release consumer, host target props and the page-above Up target.
@@ -19,11 +20,13 @@ import { useFocusTarget, useFocusTargetRegistration } from 'shared/lib/list-navi
 export const useMiniPillHostTarget = ({
   gateActive,
   hasBeenEntered,
+  isCovered,
   isEntered,
   setContainerFocused,
 }: {
   gateActive: boolean
   hasBeenEntered: boolean
+  isCovered: boolean
   isEntered: boolean
   setContainerFocused: (value: boolean) => void
 }) => {
@@ -73,15 +76,17 @@ export const useMiniPillHostTarget = ({
   }, [])
 
   const upTarget = pageListTarget ?? pageActionTarget
-  const hostTarget = gateActive
-    ? {
-        focusable: true,
-        hasTVPreferredFocus: hasBeenEntered && !isEntered,
-        nextFocusUp: upTarget,
-        onBlur: handleHostBlur,
-        onFocus: handleHostFocus,
-      }
-    : undefined
+  const hostTarget = isCovered
+    ? { focusable: false }
+    : gateActive
+      ? {
+          focusable: true,
+          hasTVPreferredFocus: hasBeenEntered && !isEntered,
+          nextFocusUp: upTarget,
+          onBlur: handleHostBlur,
+          onFocus: handleHostFocus,
+        }
+      : undefined
 
   return {
     consumeLandingRelease,

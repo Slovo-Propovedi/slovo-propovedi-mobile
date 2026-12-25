@@ -213,7 +213,7 @@ const fireTVEvent = async (event: TVRemoteEventLike) => {
   })
 }
 
-const renderPill = (ctx: Ctx = createCtx()) =>
+const renderPill = (ctx: Ctx = createCtx(), isCovered = false) =>
   renderWithProviders(
     <MiniPlayer
       isLight
@@ -225,6 +225,7 @@ const renderPill = (ctx: Ctx = createCtx()) =>
       onPress={jest.fn()}
       showSpinner={false}
       barCollapsed={false}
+      isCovered={isCovered}
       miniPan={{} as never}
       miniBarRestingStyle={{}}
       currentTheme={LightTheme}
@@ -272,6 +273,13 @@ describe('<MiniPlayer> D-pad gate', () => {
 
     expect(getHost().props.focusable).toBe(true)
 
+    for (const label of WIDE_CONTROLS) expect(getControl(label).props.focusable).toBe(false)
+  })
+
+  test('covered pill leaves the focus chain: host and controls are non-focusable', async () => {
+    await renderPill(createCtx(), true)
+
+    expect(getHost().props.focusable).toBe(false)
     for (const label of WIDE_CONTROLS) expect(getControl(label).props.focusable).toBe(false)
   })
 
@@ -474,5 +482,12 @@ describe('<MiniPlayer> D-pad gate on TV', () => {
     expect(getHost().props.focusable).toBe(false)
     expect(getControl(PLAY_LABEL).props.focusable).toBe(true)
     expect(getControl(EXPAND_LABEL).props.focusable).toBe(true)
+  })
+
+  test('covered pill buttons are non-focusable on TV too', async () => {
+    await renderPill(createCtx(), true)
+
+    expect(getHost().props.focusable).toBe(false)
+    for (const label of TV_WIDE_CONTROLS) expect(getControl(label).props.focusable).toBe(false)
   })
 })

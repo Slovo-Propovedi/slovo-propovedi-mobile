@@ -6,6 +6,7 @@ import { type GestureType } from 'react-native-gesture-handler'
 import { onboardingTargetRectsAtom, onboardingTourAtom } from 'features/onboarding'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
+import { useDomArrowGroup } from 'shared/lib/arrow-group'
 import { installFakePointerMedia } from 'shared/lib/testing'
 import { mockMeasureInWindow } from 'shared/mocks/measure'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
@@ -46,6 +47,20 @@ jest.mock('features/onboarding', () => {
 })
 
 const mockIsWideLayout = { value: false }
+
+jest.mock('shared/lib/arrow-group', () => {
+  const actual = jest.requireActual('shared/lib/arrow-group')
+  const useDomArrowGroupMock = jest.fn(() => ({
+    containerProps: { onKeyDown: jest.fn() },
+    containerRef: jest.fn(),
+  }))
+
+  return { ...actual, useDomArrowGroup: useDomArrowGroupMock }
+})
+
+const mockUseDomArrowGroup = useDomArrowGroup as jest.MockedFunction<typeof useDomArrowGroup>
+
+const arrowGroupOptions = () => mockUseDomArrowGroup.mock.calls.at(-1)?.[0]
 
 jest.mock('shared/ui/layout', () => {
   const actual = jest.requireActual('shared/ui/layout')
@@ -143,6 +158,7 @@ const EXPAND_PLAYER_LABEL = 'Развернуть плеер'
 const PAUSE_LABEL = 'Пауза'
 const PLAY_GLYPH = 'controller-play'
 const SECTION_TITLE = 'Раздел'
+const FINE_POINTER_QUERY = '(pointer: fine)'
 
 const AUDIO: AudioPlayerData = {
   artist: 'Автор',
@@ -580,7 +596,7 @@ describe('<MiniPlayer>', () => {
     })
     Object.defineProperty(globalThis, 'window', {
       configurable: true,
-      value: { matchMedia: (query: string) => ({ matches: query === '(pointer: fine)' }) },
+      value: { matchMedia: (query: string) => ({ matches: query === FINE_POINTER_QUERY }) },
       writable: true,
     })
     try {
@@ -674,7 +690,7 @@ describe('<MiniPlayer>', () => {
     })
     Object.defineProperty(globalThis, 'window', {
       configurable: true,
-      value: { matchMedia: (query: string) => ({ matches: query === '(pointer: fine)' }) },
+      value: { matchMedia: (query: string) => ({ matches: query === FINE_POINTER_QUERY }) },
       writable: true,
     })
     try {
@@ -683,8 +699,75 @@ describe('<MiniPlayer>', () => {
 
       expect(host.props.tabIndex).toBe(-1)
       expect(host.props.focusable).toBe(false)
+      expect(arrowGroupOptions()).toMatchObject({ containerTabStop: false, disarmed: false })
       fireEvent.press(host)
       expect(mockOnPress).toHaveBeenCalledTimes(1)
+    } finally {
+      restorePlatform.restore()
+      Object.defineProperty(globalThis, 'navigator', {
+        configurable: true,
+        value: originalNavigator,
+      })
+      Object.defineProperty(globalThis, 'window', {
+        configurable: true,
+        value: originalWindow,
+        writable: true,
+      })
+    }
+  })
+
+  test('covered desktop web: the arrow group is disarmed and the island is out of the tab order', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    const originalNavigator = globalThis.navigator
+    const originalWindow = globalThis.window
+    Object.defineProperty(globalThis, 'navigator', {
+      configurable: true,
+      value: { maxTouchPoints: 0 },
+    })
+    Object.defineProperty(globalThis, 'window', {
+      configurable: true,
+      value: { matchMedia: (query: string) => ({ matches: query === FINE_POINTER_QUERY }) },
+      writable: true,
+    })
+    try {
+      const { getByRole } = await renderMiniPlayer({ isCovered: true })
+      const host = getByRole('button', { name: TITLE_NAME_PATTERN })
+
+      expect(arrowGroupOptions()).toMatchObject({ containerTabStop: false, disarmed: true })
+      expect(host.props.tabIndex).toBe(-1)
+    } finally {
+      restorePlatform.restore()
+      Object.defineProperty(globalThis, 'navigator', {
+        configurable: true,
+        value: originalNavigator,
+      })
+      Object.defineProperty(globalThis, 'window', {
+        configurable: true,
+        value: originalWindow,
+        writable: true,
+      })
+    }
+  })
+
+  test('covered touch web: the arrow group is disarmed so no member keeps a tab stop', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    const originalNavigator = globalThis.navigator
+    const originalWindow = globalThis.window
+    Object.defineProperty(globalThis, 'navigator', {
+      configurable: true,
+      value: { maxTouchPoints: 5 },
+    })
+    Object.defineProperty(globalThis, 'window', {
+      configurable: true,
+      value: { matchMedia: (query: string) => ({ matches: query === '(pointer: coarse)' }) },
+      writable: true,
+    })
+    try {
+      const { getByRole } = await renderMiniPlayer({ isCovered: true })
+      const host = getByRole('button', { name: TITLE_NAME_PATTERN })
+
+      expect(arrowGroupOptions()).toMatchObject({ containerTabStop: true, disarmed: true })
+      expect(host.props.tabIndex).toBe(-1)
     } finally {
       restorePlatform.restore()
       Object.defineProperty(globalThis, 'navigator', {
@@ -718,6 +801,7 @@ describe('<MiniPlayer>', () => {
 
       expect(host.props.tabIndex).toBeUndefined()
       expect(host.props.focusable).not.toBe(false)
+      expect(arrowGroupOptions()).toMatchObject({ containerTabStop: true, disarmed: false })
       fireEvent.press(host)
       expect(mockOnPress).toHaveBeenCalledTimes(1)
     } finally {

@@ -49,15 +49,14 @@ export const MiniPlayer = forwardRef<ViewInstance, MiniPlayerProps>(
     // never span outside its host: the touch bands beside the column stay alive.
     const columnMaxWidth = Math.min(useLayoutBaseWidth(), WIDE_MINI_PLAYER_MAX_WIDTH)
     // Non-touch platforms have no touch entry: focus lives on the pill's
-    // buttons (the island is not a keyboard/Tab stop or a D-pad target), while
-    // a mouse click on the island body still expands the player.
+    // buttons (not a Tab/D-pad stop) while a mouse click on the island still expands.
     const isNonTouch = useNonTouchPlatform()
     const focusGate = useMiniPillDpadGate({
       elementCount: getMiniPillElementCount({
         isNonTouch,
         isWideLayout,
       }),
-      enabled: !isCovered,
+      isCovered,
       isNonTouch,
     })
     const pillNodeRef = useRef<null | ViewInstance>(null)
@@ -71,7 +70,8 @@ export const MiniPlayer = forwardRef<ViewInstance, MiniPlayerProps>(
       return focusPreviousCycleStopFromPill(pill)
     }, [barCollapsed, isWideLayout])
     const webArrowGroup = useDomArrowGroup({
-      containerTabStop: !isNonTouch && !isCovered,
+      containerTabStop: !isNonTouch,
+      disarmed: isCovered,
       hintGroup: 'pill',
       onShiftTabFromContainer: focusPrecedingRegionEntry,
       orientation: 'horizontal',
