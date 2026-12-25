@@ -22,6 +22,7 @@ const WORKLET_HELPERS: Array<[string, string[]]> = [
     ],
   ],
   ['queuePagerControls.ts', ['animateQueuePagerTo', 'switchQueuePager', 'springBackQueuePager']],
+  ['../ui/FullscreenContent/queueRowEntrance.ts', ['getQueueRowEntranceDelay']],
 ]
 
 const readSource = (file: string) => readFileSync(join(__dirname, file), 'utf8')

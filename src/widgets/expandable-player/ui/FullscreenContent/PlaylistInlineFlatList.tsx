@@ -1,7 +1,7 @@
 import { type FlatList, type FlatListProps } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { webScrollHostProps } from 'shared/ui'
-import { INLINE_PLAYER_LIST_TUNING, STICKY_PLAYLIST_HEADER } from './playlistInlineListConfig'
+import { getInlinePlayerListTuning, STICKY_PLAYLIST_HEADER } from './playlistInlineListConfig'
 import { playlistInlineListContent } from './PlaylistInlineView.styles'
 import { type QueueItem, queueItemKey } from './playlistQueueData'
 
@@ -23,10 +23,12 @@ const webHostProps = (): Pick<FlatListProps<QueueItem>, 'style' | 'tabIndex'> =>
  * @param props.onScrollEndDrag - Drag end handler.
  * @param props.onScrollToIndexFailed - Scroll-to-index retry handler.
  * @param props.renderItem - Queue row renderer.
+ * @param props.isCascadeOpen - Cold open renders a small first batch.
  * @param props.scrollEnabled - Whether the queue can scroll.
  */
 export const PlaylistInlineFlatList = ({
   data,
+  isCascadeOpen = false,
   listHeader,
   listRef,
   onLayout,
@@ -40,6 +42,7 @@ export const PlaylistInlineFlatList = ({
   scrollEnabled,
 }: {
   data: QueueItem[]
+  isCascadeOpen?: boolean
   listHeader?: React.ReactElement
   listRef: React.RefObject<FlatList<QueueItem> | null>
   onLayout: FlatListProps<QueueItem>['onLayout']
@@ -54,7 +57,7 @@ export const PlaylistInlineFlatList = ({
 }) => (
   <Animated.FlatList
     {...webHostProps()}
-    {...INLINE_PLAYER_LIST_TUNING}
+    {...getInlinePlayerListTuning(isCascadeOpen)}
     data={data}
     ref={listRef}
     onScroll={onScroll}

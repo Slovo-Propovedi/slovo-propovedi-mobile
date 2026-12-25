@@ -98,26 +98,29 @@ export const PlaylistInlineView = memo(
           queueScrollY={scrollY}
           isMorphing={isMorphing}
         >
-          <PlaylistInlineQueuePage
-            audio={audio}
-            insets={insets}
-            styles={styles}
-            scrollY={scrollY}
-            blurhash={blurhash}
-            playlist={playlist}
-            coverStyle={coverStyle}
-            enterStyle={enterStyle}
-            isMorphing={isMorphing}
-            listSlotProps={listSlotProps}
-            backgroundColor={backgroundColor}
-            onAddToPlaylist={onAddToPlaylist}
-            handleBandLayout={handleBandLayout}
-            artworkEnterStyle={artworkEnterStyle}
-            handleCoverLayout={handleCoverLayout}
-            headerBlockHeight={headerBlockHeight}
-            sheetContainerRef={sheetContainerRef}
-            onOpenHistory={isNonTouch ? handleOpenHistory : undefined}
-          />
+          {isCascadeOpen => (
+            <PlaylistInlineQueuePage
+              audio={audio}
+              insets={insets}
+              styles={styles}
+              scrollY={scrollY}
+              blurhash={blurhash}
+              playlist={playlist}
+              coverStyle={coverStyle}
+              enterStyle={enterStyle}
+              isMorphing={isMorphing}
+              isCascadeOpen={isCascadeOpen}
+              listSlotProps={listSlotProps}
+              backgroundColor={backgroundColor}
+              onAddToPlaylist={onAddToPlaylist}
+              handleBandLayout={handleBandLayout}
+              artworkEnterStyle={artworkEnterStyle}
+              handleCoverLayout={handleCoverLayout}
+              headerBlockHeight={headerBlockHeight}
+              sheetContainerRef={sheetContainerRef}
+              onOpenHistory={isNonTouch ? handleOpenHistory : undefined}
+            />
+          )}
         </QueuePager>
       </View>
     )

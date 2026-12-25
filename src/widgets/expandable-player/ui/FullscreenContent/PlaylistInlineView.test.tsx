@@ -1,3 +1,4 @@
+import { createCtx } from '@reatom/framework'
 import { act, fireEvent, screen } from '@testing-library/react-native'
 import { Platform, StyleSheet } from 'react-native'
 import * as Reanimated from 'react-native-reanimated'
@@ -8,6 +9,7 @@ import { getSharedTestCtx, renderWithProviders } from 'shared/mocks/renderWithPr
 import { COLORS, LightTheme, PLAYER_SUBTITLE_ALPHA, withAlpha } from 'shared/ui/theme'
 import { ThemeContext } from 'shared/ui/theme/ThemeContext/themeContext'
 import { playerFocusRequestAtom } from '../../model/playerFocusRequest'
+import { isQueueListWarmedAtom } from '../../model/queueListWarmed'
 import { queuePagerPageAtom } from '../../model/queuePagerState'
 import { BlurhashBackground } from '../ExpandablePlayer/BlurhashBackground'
 import { createStyles } from '../ExpandablePlayer/styles'
@@ -235,6 +237,29 @@ describe('<PlaylistInlineView>', () => {
     expect(listProps).not.toHaveProperty('overlayStyle')
     expect(listProps).not.toHaveProperty('compactRowHeight')
     expect(listProps).not.toHaveProperty('isCompactRowHidden')
+  })
+
+  test('passes the cold cascade to the first queue open, then immediate mode after it settles', async () => {
+    const ctx = createCtx()
+    isQueueListWarmedAtom(ctx, false)
+    const progress = (p: SharedValue<number>) => {
+      morphProgressRef.current = p
+    }
+    const render = (isMorphing: boolean) =>
+      renderWithProviders(<ViewHarness onProgress={progress} isMorphing={isMorphing} />, { ctx })
+    const latestListProps = () => jest.mocked(PlaylistInlineList).mock.calls.at(-1)?.[0]
+
+    const first = await render(true)
+    expect(latestListProps()?.isCascadeOpen).toBe(true)
+    expect(ctx.get(isQueueListWarmedAtom)).toBe(false)
+
+    await first.rerender(<ViewHarness isMorphing={false} onProgress={progress} />)
+    expect(ctx.get(isQueueListWarmedAtom)).toBe(true)
+    expect(latestListProps()?.isCascadeOpen).toBe(true)
+
+    await first.unmount()
+    await render(false)
+    expect(latestListProps()?.isCascadeOpen).toBe(false)
   })
 
   test('opens the history page and hands focus to the return-to-queue control', async () => {

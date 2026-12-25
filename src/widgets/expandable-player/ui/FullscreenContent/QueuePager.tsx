@@ -11,6 +11,7 @@ import { requestQueuePagerBandFocus } from '../../model/playerFocusRequest'
 import { getQueuePagerTranslateYPercent } from '../../model/queuePager'
 import { animateQueuePagerTo } from '../../model/queuePagerControls'
 import { queuePagerPageAtom, queuePagerProgressSv } from '../../model/queuePagerState'
+import { useQueueListCascade } from '../../model/useQueueListCascade'
 import { useQueuePagerGesture } from '../../model/useQueuePagerGesture'
 import { useQueuePagerWheel } from '../../model/useQueuePagerWheel'
 import { PlaylistHistoryView } from './PlaylistHistoryView'
@@ -25,7 +26,7 @@ import { useHistoryPrewarm } from './useHistoryPrewarm'
  * @param root0 - Pager props.
  * @param root0.audioId - Current sermon id excluded from the history page.
  * @param root0.blurhash - Resolved artwork BlurHash for the bands.
- * @param root0.children - Queue page content.
+ * @param root0.children - Queue page content or a render function receiving the cascade mode.
  * @param root0.insets - Safe-area insets of the player surface.
  * @param root0.insets.left - Left safe-area inset.
  * @param root0.insets.right - Right safe-area inset.
@@ -43,7 +44,7 @@ export const QueuePager = ({
 }: {
   audioId?: string
   blurhash?: null | string
-  children: React.ReactNode
+  children: ((isCascadeOpen: boolean) => React.ReactNode) | React.ReactNode
   insets: { left: number; right: number; top: number }
   isMorphing?: boolean
   queueScrollY: SharedValue<number>
@@ -51,6 +52,7 @@ export const QueuePager = ({
   const ctx = useCtx()
   const [pagerPage, setPage] = useAtom(queuePagerPageAtom)
   const isHistoryReady = useHistoryPrewarm(isMorphing)
+  const isCascadeOpen = useQueueListCascade(isMorphing)
   const didResetRef = useRef(false)
   // Seed the pager with the window height so the first commit already lays the
   // pages out at a real height. A zero first height keeps the queue page
@@ -117,7 +119,7 @@ export const QueuePager = ({
             />
           </View>
           <View style={{ height: pageHeight }} aria-hidden={pagerPage !== 'queue'}>
-            {children}
+            {typeof children === 'function' ? children(isCascadeOpen) : children}
           </View>
         </Animated.View>
       </GestureDetector>

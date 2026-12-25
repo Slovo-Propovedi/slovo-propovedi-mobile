@@ -35,6 +35,7 @@ export const PlaylistInlineList = memo(
     currentAudioId,
     enterStyle,
     headerBlockHeight = 0,
+    isCascadeOpen = false,
     isListSettled = true,
     listHeader,
     onAddToPlaylist,
@@ -46,6 +47,7 @@ export const PlaylistInlineList = memo(
     currentAudioId?: string
     enterStyle?: AnimatedStyle<ViewStyle>
     headerBlockHeight?: number
+    isCascadeOpen?: boolean
     isListSettled?: boolean
     listHeader?: React.ReactElement
     onAddToPlaylist?: (sermon: AudioPlayerData) => void
@@ -89,6 +91,7 @@ export const PlaylistInlineList = memo(
       cacheTrigger,
       enterStyle,
       getRowFocus,
+      isCascadeOpen,
       playlist,
       stickyHeader,
     })
@@ -111,6 +114,7 @@ export const PlaylistInlineList = memo(
           onScroll={handleScroll}
           listHeader={listHeader}
           onLayout={handleListLayout}
+          isCascadeOpen={isCascadeOpen}
           onScrollEndDrag={handleDragEnd}
           scrollEnabled={listScrollEnabled}
           onScrollBeginDrag={handleDragStart}

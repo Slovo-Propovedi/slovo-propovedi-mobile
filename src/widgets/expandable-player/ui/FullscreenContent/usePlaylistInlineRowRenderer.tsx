@@ -8,6 +8,7 @@ import { type SermonShape } from 'shared/model'
 import { type MenuItem } from 'shared/ui/menu'
 import { PlaylistInlineRow } from './PlaylistInlineRow'
 import { QUEUE_HEADER_ITEMS, type QueueItem } from './playlistQueueData'
+import { QueueRowCascade } from './QueueRowCascade'
 
 /**
  * Row renderer of the inline continuation queue: renders the sticky
@@ -21,6 +22,7 @@ import { QUEUE_HEADER_ITEMS, type QueueItem } from './playlistQueueData'
  * @param params.cacheTrigger - Cache-update tick each row reacts to.
  * @param params.enterStyle - Morph enter pose shared by the whole queue.
  * @param params.getRowFocus - Keyboard focus gate of a row (web; inert on native).
+ * @param params.isCascadeOpen - Whether rows fade in one by one on this cold open.
  * @param params.playlist - Queue supplying the playlist context on press.
  * @param params.stickyHeader - Prebuilt sticky continuation header cell.
  */
@@ -29,6 +31,7 @@ export const usePlaylistInlineRowRenderer = ({
   cacheTrigger,
   enterStyle,
   getRowFocus,
+  isCascadeOpen,
   playlist,
   stickyHeader,
 }: {
@@ -36,6 +39,7 @@ export const usePlaylistInlineRowRenderer = ({
   cacheTrigger: number
   enterStyle?: AnimatedStyle<ViewStyle>
   getRowFocus: (rowIndex: number) => ListFocusGate | undefined
+  isCascadeOpen: boolean
   playlist: PlaylistData
   stickyHeader: React.ReactElement
 }) => {
@@ -54,8 +58,7 @@ export const usePlaylistInlineRowRenderer = ({
       if (item.kind === 'header') return stickyHeader
 
       const rowIndex = index - QUEUE_HEADER_ITEMS
-
-      return (
+      const row = (
         <PlaylistInlineRow
           index={rowIndex}
           item={item.track}
@@ -67,6 +70,8 @@ export const usePlaylistInlineRowRenderer = ({
           onPress={() => handlePress(item.track.sermon)}
         />
       )
+
+      return isCascadeOpen ? <QueueRowCascade index={rowIndex}>{row}</QueueRowCascade> : row
     },
     [
       buildMenuActions,
@@ -74,6 +79,7 @@ export const usePlaylistInlineRowRenderer = ({
       enterStyle,
       getRowFocus,
       handlePress,
+      isCascadeOpen,
       playlist.cover,
       stickyHeader,
     ],

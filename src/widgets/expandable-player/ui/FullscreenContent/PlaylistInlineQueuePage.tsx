@@ -26,6 +26,7 @@ import { PlaylistInlineStickyBand } from './PlaylistInlineStickyBand'
  * @param root0.insets.left - Left safe-area inset.
  * @param root0.insets.right - Right safe-area inset.
  * @param root0.insets.top - Top safe-area inset.
+ * @param root0.isCascadeOpen - Whether rows fade in one by one on this cold open.
  * @param root0.isMorphing - Whether the cover/queue morph is in flight.
  * @param root0.listSlotProps - Placeholder geometry for the shared morph layer.
  * @param root0.onAddToPlaylist - Opens the add-to-playlist modal.
@@ -46,6 +47,7 @@ export const PlaylistInlineQueuePage = ({
   handleCoverLayout,
   headerBlockHeight,
   insets,
+  isCascadeOpen,
   isMorphing,
   listSlotProps,
   onAddToPlaylist,
@@ -65,6 +67,7 @@ export const PlaylistInlineQueuePage = ({
   handleCoverLayout: (event: LayoutChangeEvent) => void
   headerBlockHeight: number
   insets: { left: number; right: number; top: number }
+  isCascadeOpen: boolean
   isMorphing: boolean
   listSlotProps?: MorphSlotProps
   onAddToPlaylist?: (sermon: AudioPlayerData) => void
@@ -80,6 +83,7 @@ export const PlaylistInlineQueuePage = ({
     enterStyle={enterStyle}
     currentAudioId={audio.id}
     isListSettled={!isMorphing}
+    isCascadeOpen={isCascadeOpen}
     onAddToPlaylist={onAddToPlaylist}
     headerBlockHeight={headerBlockHeight}
     sheetContainerRef={sheetContainerRef}

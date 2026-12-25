@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The fullscreen queue now fades its rows in one after another on the first queue open of the session (the first render batch is cut to two rows and each row fades in with a 40 ms stagger, capped so rows mounted later do not wait); once that open's morph settles the queue is warmed for the session and later opens render the visible rows immediately without the entrance animation, including after collapsing and re-expanding the player
 - Swipe-down in the fullscreen player no longer closes the queue (the old close-pan decision and queue-scroll gate were removed); the queue closes only through the transport playlist toggle and the Back/Escape cascade, while the collapse pan stays on the cover view and is disabled while the queue is open.
 - The fullscreen player's inline queue now shows only the continuation: its pinned header reads «Продолжение» with a single-line «Из: …» subtitle, and rows start at the sermon after the current one (the current sermon and the playlist start are no longer in the list; a current sermon outside the playlist falls back to the full list, and the last sermon leaves the header cells only). The playlist menu button was removed from that header (playlist actions stay on the playlist page's own header menu), so the queue opens at the top with no auto-scroll, and the removed header menu no longer joins the TV focus cycle
 
