@@ -10,6 +10,7 @@ jest.mock('expo-linear-gradient', () => {
 })
 
 const HOST_MARGIN = 11
+const ISLAND_CONTENT = 'island content'
 
 const findHost = () => {
   const candidate =
@@ -28,7 +29,7 @@ const findBlurs = () =>
 const renderIsland = async (onPress?: () => void) =>
   render(
     <GlassIsland isLight onPress={onPress} hostStyle={{ marginTop: HOST_MARGIN }}>
-      <Text>island content</Text>
+      <Text>{ISLAND_CONTENT}</Text>
     </GlassIsland>,
   )
 
@@ -37,13 +38,13 @@ describe('<GlassIsland>', () => {
     await renderIsland()
 
     expect(findBlurs()).toHaveLength(1)
-    expect(within(findHost()).getByText('island content')).toBeTruthy()
+    expect(within(findHost()).getByText(ISLAND_CONTENT)).toBeTruthy()
   })
 
   test('composes host, shared slot and animated styles on the host', async () => {
     await render(
       <GlassIsland isLight animatedStyle={{ opacity: 0.5 }} hostStyle={{ marginTop: HOST_MARGIN }}>
-        <Text>island content</Text>
+        <Text>{ISLAND_CONTENT}</Text>
       </GlassIsland>,
     )
 
@@ -51,6 +52,25 @@ describe('<GlassIsland>', () => {
       marginTop: HOST_MARGIN,
       opacity: 0.5,
     })
+  })
+
+  test('applies the shell style to the glass surface only, leaving the host content opaque', async () => {
+    await render(
+      <GlassIsland isLight glassStyle={{ opacity: 0.25 }} hostStyle={{ marginTop: HOST_MARGIN }}>
+        <Text>{ISLAND_CONTENT}</Text>
+      </GlassIsland>,
+    )
+
+    const host = findHost()
+    expect(StyleSheet.flatten(host?.props.style)?.opacity).toBeUndefined()
+    const shell =
+      screen.root?.queryAll(node => StyleSheet.flatten(node.props.style)?.opacity === 0.25)[0] ??
+      null
+
+    if (!shell) throw new Error('glass shell wrapper was not rendered')
+    expect(findBlurs()).toHaveLength(1)
+    expect(within(shell).queryByText(ISLAND_CONTENT)).toBeNull()
+    expect(within(host).getByText(ISLAND_CONTENT)).toBeTruthy()
   })
 
   test('calls onPress from the pressable host', async () => {

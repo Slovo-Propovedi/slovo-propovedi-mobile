@@ -33,31 +33,19 @@ const renderGesture = async () =>
 
 const renderParams = () => mockedUseMiniPanGesture.mock.calls[0][0]
 
-describe('useExpandablePlayerGesture pre-mount lifecycle', () => {
+describe('useExpandablePlayerGesture screen mount', () => {
   beforeEach(() => {
     mockedUseMiniPanGesture.mockClear()
     jest.mocked(useFullscreenPanGesture).mockClear()
   })
 
-  test('exposes the drag pre-mount and clears it through the consumed callback', async () => {
-    const { result } = await renderGesture()
-    expect(result.current.containerProps.preMounted).toBe(false)
-
-    await act(async () => {
-      renderParams().onPreMount?.()
-    })
-    expect(result.current.containerProps.preMounted).toBe(true)
-
-    await act(async () => {
-      result.current.containerProps.onPreMountConsumed()
-    })
-    expect(result.current.containerProps.preMounted).toBe(false)
-  })
-
-  test('wires the gesture end callback to the same pre-mount clear', async () => {
+  test('leaves the fullscreen mount to the expanded flip, with no drag pre-mount callback', async () => {
     const { result } = await renderGesture()
 
-    expect(renderParams().onPreMountEnd).toBe(result.current.containerProps.onPreMountConsumed)
+    expect(result.current.containerProps).not.toHaveProperty('preMounted')
+    expect(result.current.containerProps).not.toHaveProperty('onPreMountConsumed')
+    expect(renderParams()).not.toHaveProperty('onPreMount')
+    expect(renderParams()).not.toHaveProperty('onPreMountEnd')
   })
 
   describe('keyboard-only autofocus request', () => {

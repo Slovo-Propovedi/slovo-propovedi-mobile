@@ -1,21 +1,19 @@
 import { act, renderHook } from '@testing-library/react-native'
-import { useState } from 'react'
 import { AppState, type AppStateStatus } from 'react-native'
 import { COLLAPSE_DURATION_MS } from './expandDurations'
 import { useFullscreenContentMount } from './useFullscreenContentMount'
 
 interface MountProps {
   expanded: boolean
-  preMounted?: boolean
 }
 
-const renderMount = async (initialProps: MountProps, onPreMountConsumed?: () => void) => {
+const renderMount = async (initialProps: MountProps) => {
   // Every render appends its returned flag, so the FIRST entry after a prop
   // change is the value of the commit itself — not the one after an effect ran.
   const seen: boolean[] = []
   const hook = await renderHook(
-    ({ expanded, preMounted = false }: MountProps) => {
-      const mounted = useFullscreenContentMount(expanded, preMounted, onPreMountConsumed)
+    ({ expanded }: MountProps) => {
+      const mounted = useFullscreenContentMount(expanded)
       seen.push(mounted)
       return mounted
     },
@@ -47,6 +45,12 @@ describe('useFullscreenContentMount', () => {
     jest.restoreAllMocks()
   })
 
+  test('stays unmounted at the collapsed rest', async () => {
+    const { result } = await renderMount({ expanded: false })
+
+    expect(result.current).toBe(false)
+  })
+
   test('mounts on the commit that flips expanded to true, without an effect lag', async () => {
     const { rerender, seen } = await renderMount({ expanded: false })
     seen.length = 0
@@ -56,50 +60,17 @@ describe('useFullscreenContentMount', () => {
     expect(seen[0]).toBe(true)
   })
 
-  test('mounts for a drag pre-mount while the expanded atom is still false', async () => {
-    const { rerender, result } = await renderMount({ expanded: false })
-    expect(result.current).toBe(false)
-
-    await rerender({ expanded: false, preMounted: true })
-
-    expect(result.current).toBe(true)
-  })
-
-  test('unmounts immediately when a cancelled pre-mount clears', async () => {
-    const { rerender, result } = await renderMount({ expanded: false, preMounted: true })
-    expect(result.current).toBe(true)
-
-    await rerender({ expanded: false, preMounted: false })
-
-    expect(result.current).toBe(false)
-  })
-
-  test('consumes a live pre-mount once expanded takes the mount over', async () => {
-    const onPreMountConsumed = jest.fn()
-    const { rerender, result } = await renderMount(
-      { expanded: false, preMounted: true },
-      onPreMountConsumed,
-    )
-
-    await rerender({ expanded: true, preMounted: true })
-
-    expect(result.current).toBe(true)
-    expect(onPreMountConsumed).toHaveBeenCalledTimes(1)
-  })
-
-  test('clears a pre-mount on the AppState resume snap path', async () => {
+  test('drops a pending collapse grace mount when AppState resumes', async () => {
+    jest.useFakeTimers({ doNotFake: ['setImmediate'] })
     const listeners = mockAppState()
-    const { result } = await renderHook(() => {
-      const [preMounted, setPreMounted] = useState(true)
+    const { rerender, result } = await renderMount({ expanded: true })
 
-      return useFullscreenContentMount(false, preMounted, () => setPreMounted(false))
-    })
+    await rerender({ expanded: false })
     expect(result.current).toBe(true)
 
     await act(async () => {
       for (const listener of listeners) listener('active')
     })
-
     expect(result.current).toBe(false)
   })
 

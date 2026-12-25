@@ -19,6 +19,11 @@ jest.mock('../FullscreenContent/FullscreenContent', () => {
   }
 })
 
+jest.mock('./PlayerEdgeFadesLayer', () => {
+  const { View } = jest.requireActual('react-native')
+  return { PlayerEdgeFadesLayer: () => <View testID='player-edge-fades' /> }
+})
+
 jest.mock('./BlurhashBackground', () => ({
   BlurhashBackground: jest.fn(() => null),
 }))
@@ -40,6 +45,7 @@ jest.mock('expo-status-bar', () => ({
 
 const FULLSCREEN_TEST_ID = 'fullscreen-content'
 const COVER_TEST_ID = 'cover-image'
+const EDGE_FADES_TEST_ID = 'player-edge-fades'
 const AUDIO_URL = 'https://example.com/audio.mp3'
 
 const AUDIO: AudioPlayerData = {
@@ -161,6 +167,30 @@ describe('<ContainerView> background artwork layers', () => {
   })
 })
 
+describe('<ContainerView> edge fade layering', () => {
+  const testIdsInTreeOrder = () =>
+    (screen.root?.queryAll(node => typeof node.props.testID === 'string') ?? []).map(node =>
+      String(node.props.testID),
+    )
+
+  test('mounts the readability fades from the first commit below the cover and fullscreen text', async () => {
+    const { rerender } = await renderWithProviders(
+      <ContainerView {...baseProps} expanded={false} />,
+    )
+    const firstEdgeFades = screen.getByTestId(EDGE_FADES_TEST_ID)
+
+    await rerender(<ContainerView {...baseProps} expanded />)
+    expect(screen.getByTestId(EDGE_FADES_TEST_ID)).toBe(firstEdgeFades)
+
+    const ids = testIdsInTreeOrder()
+    const edgeIndex = ids.indexOf(EDGE_FADES_TEST_ID)
+
+    expect(edgeIndex).toBeGreaterThanOrEqual(0)
+    expect(edgeIndex).toBeLessThan(ids.indexOf(COVER_TEST_ID))
+    expect(edgeIndex).toBeLessThan(ids.indexOf(FULLSCREEN_TEST_ID))
+  })
+})
+
 describe('<ContainerView> fullscreen gating', () => {
   test('mounts FullscreenContent as soon as the expanded prop flips', async () => {
     const { getByTestId, queryByTestId, rerender } = await renderWithProviders(
@@ -173,34 +203,20 @@ describe('<ContainerView> fullscreen gating', () => {
     expect(getByTestId(FULLSCREEN_TEST_ID)).toBeTruthy()
   })
 
-  test('mounts FullscreenContent for a drag pre-mount before the expand flip', async () => {
-    const { getByTestId, rerender } = await renderWithProviders(
+  test('keeps FullscreenContent unmounted while collapsed', async () => {
+    const { queryByTestId } = await renderWithProviders(
       <ContainerView {...baseProps} expanded={false} />,
     )
-
-    await rerender(<ContainerView {...baseProps} preMounted expanded={false} />)
-
-    expect(getByTestId(FULLSCREEN_TEST_ID)).toBeTruthy()
-  })
-
-  test('unmounts FullscreenContent at rest when a cancelled drag clears the pre-mount', async () => {
-    const { queryByTestId, rerender } = await renderWithProviders(
-      <ContainerView {...baseProps} preMounted expanded={false} />,
-    )
-    expect(queryByTestId(FULLSCREEN_TEST_ID)).toBeTruthy()
-
-    await rerender(<ContainerView {...baseProps} expanded={false} preMounted={false} />)
 
     expect(queryByTestId(FULLSCREEN_TEST_ID)).toBeNull()
   })
 
-  test('stays unmounted at rest after pre-mount → open → collapse', async () => {
+  test('stays unmounted at rest after open → collapse', async () => {
     jest.useFakeTimers({ doNotFake: ['setImmediate'] })
     const { queryByTestId, rerender } = await renderWithProviders(
-      <ContainerView {...baseProps} preMounted expanded={false} />,
+      <ContainerView {...baseProps} expanded />,
     )
 
-    await rerender(<ContainerView {...baseProps} expanded preMounted />)
     await rerender(<ContainerView {...baseProps} expanded={false} />)
 
     await act(async () => {

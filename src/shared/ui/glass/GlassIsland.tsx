@@ -1,5 +1,5 @@
 import { forwardRef } from 'react'
-import { type ViewInstance } from 'react-native'
+import { StyleSheet, type ViewInstance } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { PressableButton } from '../pressable-button/PressableButton'
 import { RADIUSES } from '../theme/themed'
@@ -27,6 +27,7 @@ export const GlassIsland = forwardRef<ViewInstance, GlassIslandProps>((props, re
     blurTarget,
     children,
     focusable,
+    glassStyle,
     hasTVPreferredFocus,
     hostStyle,
     importantForAccessibility,
@@ -44,13 +45,20 @@ export const GlassIsland = forwardRef<ViewInstance, GlassIslandProps>((props, re
   } = props
   const radius = RADIUSES.round
   const hostStyles = [hostStyle, createGlassStyles(isLight, radius).containerPlain, animatedStyle]
-  const glass = (
+  const surface = (
     <GlassSurface
       radius={radius}
       isLight={isLight}
       blurTarget={blurTarget}
       key={isLight ? 'light' : 'dark'}
     />
+  )
+  const glass = glassStyle ? (
+    <Animated.View pointerEvents='none' style={[StyleSheet.absoluteFill, glassStyle]}>
+      {surface}
+    </Animated.View>
+  ) : (
+    surface
   )
   const pointerProps = pointerEvents === undefined ? {} : { pointerEvents }
 

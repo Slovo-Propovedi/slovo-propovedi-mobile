@@ -15,7 +15,7 @@ const useCapturedOpacityStyles = (onReady: (progress: SharedValue<number>) => vo
   return useOpacityStyles(progress)
 }
 
-describe('useOpacityStyles — sheet visibility', () => {
+describe('useOpacityStyles', () => {
   beforeEach(() => {
     worklets.length = 0
     progressRef.current = null
@@ -40,7 +40,9 @@ describe('useOpacityStyles — sheet visibility', () => {
     if (!progress) throw new Error('progress was not exposed')
 
     return {
-      // Registration order: backdrop(dim), mini, full, sheetVisibility.
+      // Registration order: backdrop(dim), mini shell, full, sheetVisibility.
+      backdrop: worklets[0],
+      miniShell: worklets[1],
       progress,
       sheetVisibility: worklets[3],
     }
@@ -55,5 +57,33 @@ describe('useOpacityStyles — sheet visibility', () => {
     expect(sheetVisibility().opacity).toBe(1)
     progress.value = 1
     expect(sheetVisibility().opacity).toBe(1)
+  })
+
+  test('ramps the full-window dim only over the end of the flight', async () => {
+    const { backdrop, progress } = await renderStyles()
+
+    progress.value = 0
+    expect(backdrop().opacity).toBe(0)
+    progress.value = 0.5
+    expect(backdrop().opacity).toBe(0)
+    progress.value = 0.85
+    expect(backdrop().opacity).toBe(0)
+    progress.value = 0.925
+    expect(backdrop().opacity).toBeCloseTo(0.25, 10)
+    progress.value = 1
+    expect(backdrop().opacity).toBeCloseTo(0.5, 10)
+  })
+
+  test('fades the pill shell over the same early window as its content', async () => {
+    const { miniShell, progress } = await renderStyles()
+
+    progress.value = 0
+    expect(miniShell().opacity).toBe(1)
+    progress.value = 0.075
+    expect(miniShell().opacity).toBeCloseTo(0.5, 10)
+    progress.value = 0.15
+    expect(miniShell().opacity).toBe(0)
+    progress.value = 0.4
+    expect(miniShell().opacity).toBe(0)
   })
 })

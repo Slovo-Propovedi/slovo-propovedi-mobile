@@ -1,5 +1,5 @@
 import { createCtx } from '@reatom/framework'
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native'
 import { type ComponentProps, type ComponentRef, createRef, type ReactNode } from 'react'
 import { Platform, StyleSheet, type TextStyle, type View } from 'react-native'
 import { type GestureType } from 'react-native-gesture-handler'
@@ -266,6 +266,18 @@ describe('<MiniPlayer>', () => {
     const pill = getByRole('button', { name: TITLE_NAME_PATTERN })
 
     expect(StyleSheet.flatten(pill.props.style)?.backgroundColor).toBeUndefined()
+  })
+
+  test('fades the glass shell from miniStyle without fading the pill content', async () => {
+    await renderMiniPlayer({ miniStyle: { opacity: 0.4 } })
+
+    const shell =
+      screen.root?.queryAll(node => StyleSheet.flatten(node.props.style)?.opacity === 0.4)[0] ??
+      null
+
+    if (!shell) throw new Error('glass shell wrapper was not rendered')
+    expect(within(shell).queryByText(AUDIO.title)).toBeNull()
+    expect(screen.getByText(AUDIO.title)).toBeTruthy()
   })
 
   test('positions the pill in a natively centred column, not from a screen offset', async () => {

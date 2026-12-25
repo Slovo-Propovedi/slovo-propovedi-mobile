@@ -7,7 +7,6 @@ import { FullscreenContent } from './FullscreenContent'
 import { FullscreenSheets } from './FullscreenSheets'
 import { HeaderOverlay } from './HeaderOverlay'
 import { PlayerControlsSection } from './PlayerControlsSection'
-import { PlayerEdgeFades } from './PlayerEdgeFades'
 import { PlayerMiddleArea } from './PlayerMiddleArea'
 import { PlaylistInlineView } from './PlaylistInlineView'
 import { usePlayerKeyboardSeek } from './usePlayerKeyboardSeek'
@@ -22,7 +21,6 @@ jest.mock('./HeaderOverlay', () => ({ HeaderOverlay: jest.fn(() => null) }))
 jest.mock('./PlayerMiddleArea', () => ({ PlayerMiddleArea: jest.fn(() => null) }))
 jest.mock('./PlayerControlsSection', () => ({ PlayerControlsSection: jest.fn(() => null) }))
 jest.mock('./PlaylistInlineView', () => ({ PlaylistInlineView: jest.fn(() => null) }))
-jest.mock('./PlayerEdgeFades', () => ({ PlayerEdgeFades: jest.fn(() => null) }))
 jest.mock('./FullscreenSheets', () => ({ FullscreenSheets: jest.fn(() => null) }))
 jest.mock('./MorphArtworkLayer', () => ({ MorphArtworkLayer: () => null }))
 
@@ -117,15 +115,11 @@ describe('<FullscreenContent> lateral safe-area insets', () => {
 
     const middleProps = jest.mocked(PlayerMiddleArea).mock.calls[0]?.[0]
     const controlsProps = jest.mocked(PlayerControlsSection).mock.calls[0]?.[0]
-    const edgeFadesProps = jest.mocked(PlayerEdgeFades).mock.calls[0]?.[0]
 
     expect(middleProps).toEqual(
       expect.objectContaining({ insets: { left: 24, right: 36, top: 4 } }),
     )
     expect(controlsProps).toEqual(
-      expect.objectContaining({ insets: { left: 24, right: 36, top: 4 } }),
-    )
-    expect(edgeFadesProps).toEqual(
       expect.objectContaining({ insets: { left: 24, right: 36, top: 4 } }),
     )
   })

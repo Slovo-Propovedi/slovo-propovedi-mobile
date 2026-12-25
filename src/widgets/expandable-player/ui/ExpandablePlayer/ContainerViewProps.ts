@@ -21,12 +21,8 @@ export interface ContainerViewProps {
   isExpandedSettled?: boolean
   onAddToPlaylist?: (sermon: AudioPlayerData) => void
   onLayout: (event: LayoutChangeEvent) => void
-  /** Clears the drag pre-mount once expanded or AppState absorbs the mount. */
-  onPreMountConsumed?: () => void
   panGesture: GestureType
   playlist: null | PlaylistData
-  /** A mini drag revealed the content ahead of the `expanded` atom flip. */
-  preMounted?: boolean
   /** Expand/collapse progress driving the staged group hiding. */
   progress: SharedValue<number>
   restingContainerStyle: ViewStyle

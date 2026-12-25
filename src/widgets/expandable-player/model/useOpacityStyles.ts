@@ -1,10 +1,13 @@
-import { interpolate, type SharedValue, useAnimatedStyle } from 'react-native-reanimated'
+import { type SharedValue, useAnimatedStyle } from 'react-native-reanimated'
 import { type CollapseHideThresholds } from '../lib/getCollapseHideThresholds'
 import { getContainerOpacity, getMiniPlayerOpacity } from '../lib/getContainerOpacity'
+import { getFlightEndOpacity } from '../lib/getFlightEndOpacity'
 import { getFullscreenContentOpacity } from '../lib/getFullscreenContentOpacity'
 
 // Collapse depth over which a group fades out once its hide threshold is crossed.
 const COLLAPSE_HIDE_FADE_Q = 0.1
+// Full-window dim at the fullscreen rest (the old early ramp reached this too).
+const BACKDROP_DIM_OPACITY = 0.5
 
 // `progress = 1 - q`: a group is opaque until its collapse-depth threshold is
 // crossed, then fades to hidden over the fade window. Symmetric on expand — the
@@ -45,17 +48,18 @@ export const useCollapseHideStyles = (
 // Opacity animated styles for the expandable player layers.
 // Extracted from useExpandAnimation to keep the main hook within the 130-line limit.
 export const useOpacityStyles = (progress: SharedValue<number>) => {
+  // The page dim behind the player ramps in only at the end of the flight, so
+  // the growing sheet never darkens the page through its body.
   const backdropStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(progress.value, [0, 0.5], [0, 0.5]),
+    opacity: BACKDROP_DIM_OPACITY * getFlightEndOpacity(progress.value),
   }))
-  // The pill sits at full opacity under the sheet and is revealed the instant
-  // the opaque sheet hides at the collapsed rest.
+  // The pill shell fades out over the same early window as its own content, so
+  // it is opaque at rest and never lingers as a ghost under the sheet.
   const miniStyle = useAnimatedStyle(() => ({
     opacity: getMiniPlayerOpacity(progress.value),
   }))
-  // Content fades in over the first third of the expand, so the growing sheet
-  // reveals it almost immediately; collapse mirrors the ramp while the shrinking
-  // clip hides it. The sheet itself stays opaque throughout.
+  // Content stays visible for the whole sheet flight; staged windows reveal the
+  // individual controls and hide only at the collapsed rest.
   const fullStyle = useAnimatedStyle(() => ({
     opacity: getFullscreenContentOpacity(progress.value),
   }))

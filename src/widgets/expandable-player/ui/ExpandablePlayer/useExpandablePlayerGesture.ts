@@ -1,5 +1,5 @@
 import { useAction, useCtx } from '@reatom/npm-react'
-import { useCallback, useState } from 'react'
+import { useCallback } from 'react'
 import { type SharedValue } from 'react-native-reanimated'
 import { closePlayerSheetAction, openPlayerSheetAction } from 'entities/player'
 import { useBarBottomPadding, useIsWideLayout } from 'shared/ui/layout'
@@ -19,9 +19,7 @@ interface UseExpandablePlayerGestureResult {
   /** Gesture-driven props the fullscreen sheet container consumes. */
   containerProps: {
     closeFullscreen: () => void
-    onPreMountConsumed: () => void
     panGesture: ReturnType<typeof useFullscreenPanGesture>
-    preMounted: boolean
   }
   handleMiniTap: () => void
   miniPan: ReturnType<typeof useMiniPanGesture>
@@ -54,20 +52,9 @@ export const useExpandablePlayerGesture = ({
     if (expanded) void close()
   }, [close, expanded])
 
-  // The mini drag reveals the content before the release decides to open, so
-  // the sheet never grows empty. A non-opening drag clears it on gesture end
-  // (the content unmounts immediately at rest); on the open path the atom
-  // absorbs it and `onPreMountConsumed` clears the flag once `expanded` lands.
-  // AppState resume clears it through the same consumed callback.
-  const [preMounted, setPreMounted] = useState(false)
-  const handlePreMount = useCallback(() => setPreMounted(true), [])
-  const handlePreMountEnd = useCallback(() => setPreMounted(false), [])
-
   const miniPan = useMiniPanGesture({
     isWideLayout,
     onOpen: open,
-    onPreMount: handlePreMount,
-    onPreMountEnd: handlePreMountEnd,
     progress,
     tabBarHeight,
     wideBottomInset,
@@ -83,9 +70,7 @@ export const useExpandablePlayerGesture = ({
   return {
     containerProps: {
       closeFullscreen: handleCloseFullscreen,
-      onPreMountConsumed: handlePreMountEnd,
       panGesture,
-      preMounted,
     },
     handleMiniTap,
     miniPan,

@@ -11,6 +11,7 @@ import { FullscreenContent } from '../FullscreenContent/FullscreenContent'
 import { type ContainerViewProps } from './ContainerViewProps'
 import { PersistentCover } from './PersistentCover'
 import { PlayerBackdropSurface } from './PlayerBackdropSurface'
+import { PlayerEdgeFadesLayer } from './PlayerEdgeFadesLayer'
 
 export const ContainerView = ({
   audio,
@@ -22,10 +23,8 @@ export const ContainerView = ({
   isExpandedSettled = true,
   onAddToPlaylist,
   onLayout,
-  onPreMountConsumed,
   panGesture,
   playlist,
-  preMounted,
   progress,
   restingContainerStyle,
   sheetVisibilityStyle,
@@ -35,11 +34,7 @@ export const ContainerView = ({
 }: ContainerViewProps) => {
   // FullscreenContent stays mounted through the collapse animation so the exit
   // fade is visible, then unmounts to stop its per-tick re-render storm (Issue #100).
-  const isFullscreenContentMounted = useFullscreenContentMount(
-    expanded,
-    preMounted,
-    onPreMountConsumed,
-  )
+  const isFullscreenContentMounted = useFullscreenContentMount(expanded)
   const { isLight } = useTheme()
   // The collapsed container doubles as the mini overlay under the pill, so it
   // follows the keyboard with the rest of the bottom chrome. At fullscreen the
@@ -100,6 +95,7 @@ export const ContainerView = ({
             fallbackColor={currentTheme.surface}
           />
         </Animated.View>
+        <PlayerEdgeFadesLayer progress={progress} />
         <PersistentCover
           audio={audio}
           blurhash={blurhash}

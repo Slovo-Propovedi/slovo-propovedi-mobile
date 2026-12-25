@@ -17,6 +17,8 @@ export interface GlassIslandProps {
   children: ReactNode
   /** Native D-pad: whether the pressable host may take focus. */
   focusable?: boolean
+  /** Style of the glass surface only (opacity fades of the shell); the host keeps its own style. */
+  glassStyle?: StyleProp<AnimatedStyle<ViewStyle>>
   /** Native D-pad: ask the engine to focus the pressable host once. */
   hasTVPreferredFocus?: boolean
   hostStyle?: StyleProp<ViewStyle>

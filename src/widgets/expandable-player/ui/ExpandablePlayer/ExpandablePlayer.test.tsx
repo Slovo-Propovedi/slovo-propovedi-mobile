@@ -97,9 +97,7 @@ jest.mock('./useExpandablePlayerGesture', () => ({
   useExpandablePlayerGesture: () => ({
     containerProps: {
       closeFullscreen: jest.fn(),
-      onPreMountConsumed: jest.fn(),
       panGesture: {},
-      preMounted: false,
     },
     handleMiniTap: jest.fn(),
     miniPan: {},

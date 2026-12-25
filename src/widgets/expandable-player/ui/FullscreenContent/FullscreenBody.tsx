@@ -10,7 +10,6 @@ import { FullscreenMainArea } from './FullscreenMainArea'
 import { useFullscreenTvInitialFocus } from './fullscreenTvFocusContext'
 import { HeaderOverlay } from './HeaderOverlay'
 import { PlayerControlsSection } from './PlayerControlsSection'
-import { PlayerEdgeFades } from './PlayerEdgeFades'
 import { useFullscreenControlsFocusChain } from './useFullscreenControlsFocusChain'
 import { usePlaylistSheetFocusHandoff } from './usePlaylistSheetFocusHandoff'
 import { usePlaylistSheetWebFocusHandoff } from './usePlaylistSheetWebFocusHandoff'
@@ -68,7 +67,6 @@ export const FullscreenBody = ({
         helpFocus={focusChain.help}
         collapseFocus={focusChain.collapse}
       />
-      <PlayerEdgeFades insets={insets} />
       <FullscreenMainArea
         audio={audio}
         styles={styles}

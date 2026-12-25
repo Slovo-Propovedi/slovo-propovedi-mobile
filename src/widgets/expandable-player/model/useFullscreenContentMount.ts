@@ -5,24 +5,17 @@ import { COLLAPSE_DURATION_MS } from './expandDurations'
 /**
  * Tracks whether the fullscreen content should stay mounted.
  *
- * The flag is derived DURING RENDER (`expanded || preMounted || graceMounted`),
- * so the commit that flips `expanded` already carries the content — a
- * useState(false) + useEffect pair mounted it one commit late. `preMounted`
- * covers an active mini drag before the atom flips, and is cleared by its owner
- * (gesture cancel, atom take-over, AppState snap) — a sticky flag would mount
- * the content at collapsed rest (Issue #100). Only the expand→collapse edge
- * keeps the content mounted through the animation, then unmounts it after
- * COLLAPSE_DURATION_MS; re-expanding inside that window cancels the unmount.
+ * The flag is derived DURING RENDER (`expanded || graceMounted`), so the
+ * commit that flips `expanded` already carries the content — a
+ * useState(false) + useEffect pair mounted it one commit late. Content mounts
+ * only on that expand commit and stays through the collapse animation, then
+ * unmounts after COLLAPSE_DURATION_MS (re-expanding inside that window cancels
+ * the unmount). Nothing mounts mid-gesture: a mini drag keeps the sheet layers
+ * (background, cover, edge fades) mounted from the first commit and the
+ * fullscreen content joins on release.
  * @param expanded Whether the player is currently expanded.
- * @param preMounted Whether a drag pre-mounted the content ahead of the flip.
- * @param onPreMountConsumed Clears the owner's preMounted flag once expanded
- * absorbs the mount or AppState resumes.
  */
-export const useFullscreenContentMount = (
-  expanded: boolean,
-  preMounted = false,
-  onPreMountConsumed?: () => void,
-): boolean => {
+export const useFullscreenContentMount = (expanded: boolean): boolean => {
   const [isGraceMounted, setIsGraceMounted] = useState(false)
   // Render-time edge detection: the collapse keep-mounted flag must land in the
   // SAME commit as the flip, otherwise the collapsing content would vanish for
@@ -41,18 +34,10 @@ export const useFullscreenContentMount = (
     return () => clearTimeout(unmountTimer)
   }, [expanded, isGraceMounted])
 
-  // `expanded` absorbs a live drag pre-mount: clear the owner's flag so a later
-  // collapse cannot find it still set (Issue #100: unmounted at collapsed rest).
-  useEffect(() => {
-    if (!expanded || !preMounted) return
-    onPreMountConsumed?.()
-  }, [expanded, onPreMountConsumed, preMounted])
-
   useEffect(() => {
     const handleAppStateChange = (nextAppState: AppStateStatus) => {
       if (nextAppState !== 'active') return
       setIsGraceMounted(false)
-      if (preMounted) onPreMountConsumed?.()
     }
 
     const subscription = AppState.addEventListener('change', handleAppStateChange)
@@ -60,7 +45,7 @@ export const useFullscreenContentMount = (
     return () => {
       subscription.remove()
     }
-  }, [onPreMountConsumed, preMounted])
+  }, [])
 
-  return expanded || preMounted || isGraceMounted
+  return expanded || isGraceMounted
 }

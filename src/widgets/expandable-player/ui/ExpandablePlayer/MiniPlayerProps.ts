@@ -26,7 +26,7 @@ export interface MiniPlayerProps {
   onPress: () => void
   playing: boolean
   playlist: null | PlaylistData
-  /** Expand/collapse progress driving the early pill-content fade. */
+  /** Expand/collapse progress driving the early glass-shell fade. */
   progress: SharedValue<number>
   showSpinner: boolean
   /** Measured height of the floating tab row (mini-pill flight geometry). */

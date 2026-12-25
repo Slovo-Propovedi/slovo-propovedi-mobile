@@ -87,6 +87,7 @@ export const MiniPlayer = forwardRef<ViewInstance, MiniPlayerProps>(
               onPress={onPress}
               {...(focusGate.hostTarget ?? {})}
               isLight={isLight}
+              glassStyle={miniStyle}
               blurTarget={pageBlurTarget}
               accessibilityRole={MINI_PLAYER_ROW_ROLE}
               onKeyDown={webArrowGroup.containerProps.onKeyDown}
@@ -98,7 +99,6 @@ export const MiniPlayer = forwardRef<ViewInstance, MiniPlayerProps>(
                 isTucked && miniStyles.miniContainerTucked,
               ]}
               animatedStyle={[
-                miniStyle,
                 // Animated geometry wins at the NATIVE level. The React resting style
                 // comes after it so the SHADOW TREE always carries the settled bar
                 // geometry (#63); the transform-only tuckStyle follows last.

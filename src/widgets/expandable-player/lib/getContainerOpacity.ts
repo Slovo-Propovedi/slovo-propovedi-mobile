@@ -1,3 +1,5 @@
+import { getExpandPillContentOpacity } from './expandStages'
+
 // The fullscreen sheet is binary: fully opaque for the whole expand/collapse
 // gesture and invisible only at the exact collapsed rest. The mini pill stays
 // mounted underneath in every state, so the sheet hides on the UI-thread
@@ -18,14 +20,13 @@ export const getContainerOpacity = (progress: number): number => {
 }
 
 /**
- * Opacity of the mini pill mounted underneath the sheet.
- * The sheet is opaque for the whole gesture, so the pill needs no fade of its
- * own: it waits at full opacity and is revealed the instant the sheet hides at
- * the collapsed rest.
- * @param _progress - Expand/collapse progress; the pill stays opaque at every value.
+ * Opacity of the mini pill's glass shell under the sheet. It fades out over
+ * the same early window as the pill's own content, so the shell is opaque at
+ * the collapsed rest and cannot linger as a ghost under the growing sheet.
+ * @param progress - Expand/collapse progress (0 = mini pill, 1 = fullscreen).
  */
-export const getMiniPlayerOpacity = (_progress: number): number => {
+export const getMiniPlayerOpacity = (progress: number): number => {
   'worklet'
 
-  return 1
+  return getExpandPillContentOpacity(progress)
 }
