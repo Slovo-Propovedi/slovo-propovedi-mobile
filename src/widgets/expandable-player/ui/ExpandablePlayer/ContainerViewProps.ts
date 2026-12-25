@@ -12,8 +12,6 @@ import { type createStyles } from './styles'
  */
 export interface ContainerViewProps {
   audio: AudioPlayerData
-  /** Blurhash backdrop opacity across the whole flight (0 → 1). */
-  backdropCrossfadeStyle: AnimatedStyle<ViewStyle>
   closeFullscreen: () => void
   containerStyle: AnimatedStyle<ViewStyle>
   currentTheme: ThemeColors

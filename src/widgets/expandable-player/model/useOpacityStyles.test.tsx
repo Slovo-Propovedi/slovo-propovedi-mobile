@@ -15,7 +15,7 @@ const useCapturedOpacityStyles = (onReady: (progress: SharedValue<number>) => vo
   return useOpacityStyles(progress)
 }
 
-describe('useOpacityStyles — sheet backdrop crossfade', () => {
+describe('useOpacityStyles — sheet visibility', () => {
   beforeEach(() => {
     worklets.length = 0
     progressRef.current = null
@@ -40,42 +40,11 @@ describe('useOpacityStyles — sheet backdrop crossfade', () => {
     if (!progress) throw new Error('progress was not exposed')
 
     return {
-      // Registration order: backdropCrossfade, backdrop(dim), full, mini, sheetVisibility.
-      backdropCrossfade: worklets[0],
+      // Registration order: backdrop(dim), mini, full, sheetVisibility.
       progress,
-      sheetVisibility: worklets[4],
+      sheetVisibility: worklets[3],
     }
   }
-
-  test('crossfades the blurhash backdrop across the whole flight instead of a threshold jump', async () => {
-    const { backdropCrossfade, progress } = await renderStyles()
-    const opacityAt = (value: number) => {
-      progress.value = value
-
-      return backdropCrossfade().opacity
-    }
-
-    expect(opacityAt(0)).toBe(0)
-    expect(opacityAt(0.01)).toBeCloseTo(0.01, 10)
-    expect(opacityAt(0.3)).toBeCloseTo(0.3, 10)
-    expect(opacityAt(0.6)).toBeCloseTo(0.6, 10)
-    expect(opacityAt(1)).toBe(1)
-  })
-
-  test('keeps the backdrop continuous across small drag steps (no jump to full)', async () => {
-    const { backdropCrossfade, progress } = await renderStyles()
-    const samples = [0, 0.001, 0.01, 0.02, 0.05]
-    const values = samples.map(value => {
-      progress.value = value
-
-      return backdropCrossfade().opacity
-    })
-
-    for (let index = 1; index < values.length; index += 1) {
-      expect(values[index]).toBeGreaterThan(values[index - 1])
-      expect(values[index] - values[index - 1]).toBeLessThan(0.05)
-    }
-  })
 
   test('keeps the sheet visibility binary: hidden at rest, visible from the first flight frame', async () => {
     const { progress, sheetVisibility } = await renderStyles()

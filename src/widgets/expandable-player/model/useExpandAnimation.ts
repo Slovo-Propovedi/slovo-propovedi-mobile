@@ -15,7 +15,6 @@ import { useRestingStyles } from './useRestingStyles'
 import { useTabBarHeightShared } from './useTabBarHeightShared'
 
 interface UseExpandAnimationResult {
-  backdropCrossfadeStyle: ReturnType<typeof useAnimatedStyle>
   backdropStyle: ReturnType<typeof useAnimatedStyle>
   /** Resting mini top while the bar is collapsed to one row (morph progress 1). */
   barCollapsedTop: number
@@ -93,8 +92,7 @@ export const useExpandAnimation = (
     tabBarHeightShared,
     wideBottomInset,
   })
-  const { backdropCrossfadeStyle, backdropStyle, fullStyle, miniStyle, sheetVisibilityStyle } =
-    useOpacityStyles(progress)
+  const { backdropStyle, fullStyle, miniStyle, sheetVisibilityStyle } = useOpacityStyles(progress)
 
   /**
    * Forces the containerStyle worklet to re-run and re-apply current (correct)
@@ -109,7 +107,6 @@ export const useExpandAnimation = (
   }, [])
 
   return {
-    backdropCrossfadeStyle,
     backdropStyle,
     barCollapsedTop,
     barExpandedTop,

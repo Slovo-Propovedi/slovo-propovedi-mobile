@@ -34,7 +34,6 @@ export const ExpandablePlayer = ({ style }: ExpandablePlayerProps) => {
   const styles = createStyles(currentTheme)
 
   const {
-    backdropCrossfadeStyle,
     backdropStyle,
     barCollapsedTop,
     barExpandedTop,
@@ -122,7 +121,6 @@ export const ExpandablePlayer = ({ style }: ExpandablePlayerProps) => {
         onAddToPlaylist={openAddToPlaylist}
         sheetVisibilityStyle={sheetVisibilityStyle}
         restingContainerStyle={restingContainerStyle}
-        backdropCrossfadeStyle={backdropCrossfadeStyle}
       />
       {modal}
     </View>

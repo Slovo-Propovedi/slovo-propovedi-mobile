@@ -14,7 +14,6 @@ import { PlayerBackdropSurface } from './PlayerBackdropSurface'
 
 export const ContainerView = ({
   audio,
-  backdropCrossfadeStyle,
   closeFullscreen,
   containerStyle,
   currentTheme,
@@ -95,9 +94,11 @@ export const ContainerView = ({
           {/* Blurhash artwork layer crossfades over the translucent pill-glass
               base across the WHOLE flight (linear, no threshold jump). The
               playlist hash covers sermons whose own hash is absent. */}
-          <Animated.View style={[styles.backgroundContainer, backdropCrossfadeStyle]}>
-            <PlayerBackdropSurface blurhash={blurhash} fallbackColor={currentTheme.surface} />
-          </Animated.View>
+          <PlayerBackdropSurface
+            blurhash={blurhash}
+            progress={progress}
+            fallbackColor={currentTheme.surface}
+          />
         </Animated.View>
         <PersistentCover
           audio={audio}

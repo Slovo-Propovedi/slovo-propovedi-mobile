@@ -65,7 +65,6 @@ const BASE_COLOR = 'rgba(232, 232, 232, 0.75)'
 
 const baseProps = {
   audio: AUDIO,
-  backdropCrossfadeStyle: {},
   closeFullscreen: jest.fn(),
   containerStyle: {},
   currentTheme: LightTheme,

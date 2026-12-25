@@ -72,7 +72,6 @@ jest.mock('../../model/useContainerGeometryGuard', () => ({
 
 jest.mock('../../model/useExpandAnimation', () => ({
   useExpandAnimation: jest.fn(() => ({
-    backdropCrossfadeStyle: {},
     backdropStyle: {},
     barCollapsedTop: 755.27,
     barExpandedTop: 679.45,

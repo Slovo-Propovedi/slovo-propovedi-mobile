@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
+import Animated, { type SharedValue, useAnimatedStyle } from 'react-native-reanimated'
+import { getBackdropCrossfadeOpacity } from '../../lib/getBackdropCrossfadeOpacity'
 import { BlurhashBackground } from './BlurhashBackground'
 import { isValidBlurhash } from './isValidBlurhash'
 
@@ -16,52 +18,80 @@ import { isValidBlurhash } from './isValidBlurhash'
 // the band copy that mounts on expand. The gate is onDisplay, not onLoad: a
 // ready resource (cached blurhash) reports onLoad before its native image view
 // paints, and revealing then would paint this view's fallbackColor slab for a
-// frame. The image stays mounted at zero opacity so it decodes; a missing or
-// invalid hash settles at once to the surface fallback, and a decode error
-// settles it too.
+// frame. When a flight progress is supplied, the painted gate settles to that
+// progress (the expand crossfade) instead of an independent opacity timeline.
 const styles = StyleSheet.create({
-  backdrop: {
+  fill: {
     ...StyleSheet.absoluteFill,
+  },
+  hidden: {
+    ...StyleSheet.absoluteFill,
+    opacity: 0,
   },
   scrim: {
     ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(0, 0, 0, 0.3)',
   },
-  undecoded: {
-    ...StyleSheet.absoluteFill,
-    opacity: 0,
-  },
 })
+
+const AnimatedBackdropSurface = ({
+  children,
+  isPainted,
+  progress,
+}: {
+  children: React.ReactNode
+  isPainted: boolean
+  progress: SharedValue<number>
+}) => {
+  const opacityStyle = useAnimatedStyle(() => ({
+    opacity: isPainted ? getBackdropCrossfadeOpacity(progress.value) : 0,
+  }))
+
+  return (
+    <Animated.View pointerEvents='none' style={[styles.fill, opacityStyle]}>
+      {children}
+    </Animated.View>
+  )
+}
 
 /**
  * Fills its parent with the player backdrop (blurhash artwork plus scrim).
  * @param root0 - Surface props.
  * @param root0.blurhash - Resolved artwork BlurHash of the current track.
  * @param root0.fallbackColor - Theme surface painted while there is no hash.
+ * @param root0.progress - Expand/collapse progress driving the crossfade opacity.
  */
 export const PlayerBackdropSurface = ({
   blurhash,
   fallbackColor,
+  progress,
 }: {
   blurhash: null | string | undefined
   fallbackColor: string
+  progress?: SharedValue<number>
 }) => {
   const validHash = isValidBlurhash(blurhash) ? blurhash : null
   const [paintedHash, setPaintedHash] = useState<null | string>(null)
   const isPainted = validHash === null || paintedHash === validHash
   const markPainted = () => setPaintedHash(validHash)
-
-  return (
+  const content = (
     <>
-      <View style={isPainted ? styles.backdrop : styles.undecoded}>
-        <BlurhashBackground
-          blurhash={blurhash}
-          onError={markPainted}
-          onDisplay={markPainted}
-          fallbackColor={fallbackColor}
-        />
-      </View>
+      <BlurhashBackground
+        blurhash={blurhash}
+        onError={markPainted}
+        onDisplay={markPainted}
+        fallbackColor={fallbackColor}
+      />
       {isPainted && <View pointerEvents='none' style={styles.scrim} />}
     </>
   )
+
+  if (progress)
+    return (
+      <AnimatedBackdropSurface progress={progress} isPainted={isPainted}>
+        {content}
+      </AnimatedBackdropSurface>
+    )
+
+  return <View style={isPainted ? styles.fill : styles.hidden}>{content}</View>
 }

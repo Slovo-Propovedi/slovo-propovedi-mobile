@@ -1,5 +1,4 @@
 import { interpolate, type SharedValue, useAnimatedStyle } from 'react-native-reanimated'
-import { getBackdropCrossfadeOpacity } from '../lib/getBackdropCrossfadeOpacity'
 import { type CollapseHideThresholds } from '../lib/getCollapseHideThresholds'
 import { getContainerOpacity, getMiniPlayerOpacity } from '../lib/getContainerOpacity'
 import { getFullscreenContentOpacity } from '../lib/getFullscreenContentOpacity'
@@ -46,11 +45,6 @@ export const useCollapseHideStyles = (
 // Opacity animated styles for the expandable player layers.
 // Extracted from useExpandAnimation to keep the main hook within the 130-line limit.
 export const useOpacityStyles = (progress: SharedValue<number>) => {
-  // Blurhash backdrop crossfades over the translucent pill-glass base across
-  // the whole flight: continuous ramp, no threshold jump.
-  const backdropCrossfadeStyle = useAnimatedStyle(() => ({
-    opacity: getBackdropCrossfadeOpacity(progress.value),
-  }))
   const backdropStyle = useAnimatedStyle(() => ({
     opacity: interpolate(progress.value, [0, 0.5], [0, 0.5]),
   }))
@@ -72,7 +66,6 @@ export const useOpacityStyles = (progress: SharedValue<number>) => {
   }))
 
   return {
-    backdropCrossfadeStyle,
     backdropStyle,
     fullStyle,
     miniStyle,

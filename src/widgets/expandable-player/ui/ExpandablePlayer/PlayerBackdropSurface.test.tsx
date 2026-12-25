@@ -1,6 +1,8 @@
 import { act, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
+import { type SharedValue } from 'react-native-reanimated'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
+import { getBackdropCrossfadeOpacity } from '../../lib/getBackdropCrossfadeOpacity'
 import { BlurhashBackground } from './BlurhashBackground'
 import { PlayerBackdropSurface } from './PlayerBackdropSurface'
 
@@ -69,6 +71,25 @@ describe('<PlayerBackdropSurface>', () => {
 
     expect(findScrim()).toBeTruthy()
     expect(findHiddenBackdrop()).toBeUndefined()
+  })
+
+  test('drives the blurhash opacity from the expand crossfade after decode', async () => {
+    const progress = { value: 0.3 } as unknown as SharedValue<number>
+    await renderWithProviders(
+      <PlayerBackdropSurface progress={progress} blurhash={BLURHASH} fallbackColor={FALLBACK} />,
+    )
+
+    await settleLastBackdrop()
+
+    const opacities = (
+      screen.root?.queryAll(node => {
+        const opacity = StyleSheet.flatten(node.props.style)?.opacity
+
+        return typeof opacity === 'number' && opacity > 0
+      }) ?? []
+    ).map(node => StyleSheet.flatten(node.props.style)?.opacity)
+
+    expect(opacities).toContain(getBackdropCrossfadeOpacity(progress.value))
   })
 
   test('paints the surface fallback and scrim immediately without a valid hash', async () => {
