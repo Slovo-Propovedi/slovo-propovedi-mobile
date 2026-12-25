@@ -82,6 +82,7 @@ const listElement = ({
   headerBlockHeight,
   headerElement = <Text>Заголовок</Text>,
   onContainerFocus,
+  onPressPreachersTitle,
   renderItem = renderRow,
   reserveHeight = RESERVE,
   sermons = data.map(row => row.sermon),
@@ -93,6 +94,7 @@ const listElement = ({
   headerBlockHeight?: number
   headerElement?: ReactElement
   onContainerFocus?: () => void
+  onPressPreachersTitle?: () => void
   renderItem?: ListRenderItem<TracksListData[number]>
   reserveHeight?: number
   sermons?: TracksListData[number]['sermon'][]
@@ -114,6 +116,7 @@ const listElement = ({
     onContainerFocus={onContainerFocus}
     headerBlockHeight={headerBlockHeight}
     emptyMessageColor={emptyMessageColor}
+    onPressPreachersTitle={onPressPreachersTitle}
   />
 )
 
@@ -243,6 +246,20 @@ describe('<PlaylistTrackList>', () => {
     )
 
     expect(screen.getByText('2 проповеди, 50 минут')).toBeTruthy()
+  })
+
+  test('forwards a preacher title press to the owner', async () => {
+    const onPressPreachersTitle = jest.fn()
+    await renderWithProviders(
+      listElement({
+        onPressPreachersTitle,
+        sermons: [{ ...buildTrack('s1', 'A').sermon, durationSeconds: 60 }],
+      }),
+    )
+
+    await fireEvent.press(screen.getByLabelText('Проповедники в этом плейлисте'))
+
+    expect(onPressPreachersTitle).toHaveBeenCalledTimes(1)
   })
 
   test('colors the empty message from the palette', async () => {

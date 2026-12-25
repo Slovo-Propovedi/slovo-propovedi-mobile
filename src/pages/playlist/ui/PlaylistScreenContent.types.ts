@@ -30,6 +30,8 @@ export interface PlaylistScreenContentProps {
   onContainerFocus?: () => void
   onHeaderLayout: (event: LayoutChangeEvent) => void
   onPressPlayAll: () => void
+  /** Opens the playlist preachers page from the summary slider title. */
+  onPressPreachersTitle?: () => void
   onScrollToList: () => void
   palette: ArtworkPaletteResult
   renderItem: ListRenderItem<TracksListData[number]>

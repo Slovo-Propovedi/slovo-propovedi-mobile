@@ -28,6 +28,7 @@ import { screenStyles } from './styles'
  * @param props.onContainerFocus - Scrolls the list into view when its container gains focus.
  * @param props.onHeaderLayout - Measures the header wrapper height.
  * @param props.onPressPlayAll - Starts the smart play-all target.
+ * @param props.onPressPreachersTitle - Opens the playlist preachers page.
  * @param props.onScrollToList - Scrolls the list past the header.
  * @param props.palette - Artwork palette.
  * @param props.renderItem - Track row renderer.
@@ -52,6 +53,7 @@ export const PlaylistScreenContent = ({
   onContainerFocus,
   onHeaderLayout,
   onPressPlayAll,
+  onPressPreachersTitle,
   onScrollToList,
   palette,
   renderItem,
@@ -87,6 +89,7 @@ export const PlaylistScreenContent = ({
           separatorRightInset={SLIDER_REST_INSET}
           separatorColor={palette.colors.separator}
           emptyMessageColor={palette.colors.textMuted}
+          onPressPreachersTitle={onPressPreachersTitle}
           sermons={search.allTracksData.map(row => row.sermon)}
           headerElement={
             <>

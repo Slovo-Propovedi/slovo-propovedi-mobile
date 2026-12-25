@@ -6,12 +6,14 @@ import { PlaylistSummaryFooter } from './PlaylistSummaryFooter'
 
 export const PlaylistTrackListFooter = ({
   contentPull,
+  onPressPreachersTitle,
   reserveHeight,
   separatorColor,
   sermons,
   textColor,
 }: {
   contentPull: SharedValue<number>
+  onPressPreachersTitle?: () => void
   reserveHeight: number
   separatorColor: ColorValue
   sermons: SermonData[]
@@ -24,6 +26,7 @@ export const PlaylistTrackListFooter = ({
       contentPull={contentPull}
       reserveHeight={reserveHeight}
       separatorColor={separatorColor}
+      onPressPreachersTitle={onPressPreachersTitle}
     />
     <PlaylistPullFooterReserve contentPull={contentPull} reserveHeight={reserveHeight} />
   </>

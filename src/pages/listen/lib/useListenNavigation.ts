@@ -29,6 +29,24 @@ export const useListenNavigation = () => {
     })
   }
 
+  const navigateToPlaylistPreachers = (playlistId: string) => {
+    runGuarded(() => {
+      router.push({
+        params: { playlist: playlistId },
+        pathname: '/listen/playlist-preachers',
+      })
+    })
+  }
+
+  const navigateToPreacherPlaylist = (artist: string) => {
+    runGuarded(() => {
+      router.push({
+        params: { artist },
+        pathname: '/listen/preacher-playlist',
+      })
+    })
+  }
+
   const navigateToMyPlaylists = () => {
     runGuarded(() => {
       router.push({ pathname: '/listen/my-playlists' })
@@ -39,5 +57,7 @@ export const useListenNavigation = () => {
     navigateToMyPlaylists,
     navigateToPlaylist,
     navigateToPlaylistList,
+    navigateToPlaylistPreachers,
+    navigateToPreacherPlaylist,
   }
 }

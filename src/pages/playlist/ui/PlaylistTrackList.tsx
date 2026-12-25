@@ -30,6 +30,7 @@ export const PlaylistTrackList = forwardRef<
       headerBlockHeight,
       headerElement,
       onContainerFocus,
+      onPressPreachersTitle,
       onScroll,
       pullGesture,
       renderItem,
@@ -51,8 +52,7 @@ export const PlaylistTrackList = forwardRef<
       separatorRightInset,
     })
 
-    // The list keeps its own handle for the focus scroll while still exposing
-    // the list to the owner (scroll-to-list).
+    // Local handle for the focus scroll while still exposing the list to the owner.
     const listRef = useRef<FlatList<TracksListData[number]> | null>(null)
     const setListRef = useMergedRef(listRef, ref)
     const {
@@ -97,6 +97,11 @@ export const PlaylistTrackList = forwardRef<
               ItemSeparatorComponent={Separator}
               ListHeaderComponent={headerElement}
               keyExtractor={(item, index) => item.id || `playlist-track-${index}`}
+              contentContainerStyle={{
+                paddingBottom: bottomChromeHeight + INDENTS.low,
+                // Wide top island would cover the header artwork; compact reserves nothing.
+                paddingTop: topChromeHeight,
+              }}
               ListEmptyComponent={
                 <PlaylistPullBlock contentPull={contentPull} reserveHeight={reserveHeight}>
                   <Text style={{ color: emptyMessageColor, marginHorizontal: 'auto' }}>
@@ -111,14 +116,9 @@ export const PlaylistTrackList = forwardRef<
                   contentPull={contentPull}
                   reserveHeight={reserveHeight}
                   separatorColor={separatorColor}
+                  onPressPreachersTitle={onPressPreachersTitle}
                 />
               }
-              contentContainerStyle={{
-                paddingBottom: bottomChromeHeight + INDENTS.low,
-                // The header is transparent, so the wide layout's floating top island
-                // would cover the top of the artwork header; compact reserves nothing.
-                paddingTop: topChromeHeight,
-              }}
             />
             <TrackListHintChip model={listFocusModel} />
           </ListFocusContainer>

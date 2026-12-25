@@ -17,6 +17,8 @@ export interface PlaylistTrackListProps {
   headerElement: ReactElement
   /** Called when the unentered list container gains D-pad focus. */
   onContainerFocus?: () => void
+  /** Opens the playlist preachers page from the summary slider title. */
+  onPressPreachersTitle?: () => void
   onScroll: ReturnType<typeof useAnimatedScrollHandler>
   /** Pull-to-reveal pan that must not be handed to the list while pulling. */
   pullGesture: GestureType

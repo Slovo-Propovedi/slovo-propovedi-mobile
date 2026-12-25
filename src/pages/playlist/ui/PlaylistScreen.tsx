@@ -4,6 +4,7 @@ import { useHistoryProgressMap, useHistorySermonIds } from 'entities/listening-h
 import { useScreenTransitionTracking } from 'shared/routing'
 import { BlurBackdrop, FocusRingSurfaceProvider } from 'shared/ui'
 import { useTheme } from 'shared/ui/theme'
+import { useListenNavigation } from '../../listen/lib/useListenNavigation'
 import { EMPTY_PLAYLIST } from '../lib/emptyPlaylist'
 import { getPlaylistScreenStatusBarStyle } from '../lib/playlistHeaderPresentation'
 import { useArtworkPalette } from '../lib/useArtworkPalette'
@@ -28,6 +29,7 @@ export const PlaylistScreen = () => {
   // target by `usePathname()`.
   const pathname = usePathname()
   const { currentTheme, isLight } = useTheme()
+  const { navigateToPlaylistPreachers } = useListenNavigation()
   const {
     isImportingCustomPlaylist,
     isLoading,
@@ -117,6 +119,7 @@ export const PlaylistScreen = () => {
             listStyle={screenStyles.transparentList}
             imageHeight={playlist.cover?.imageHeight}
             isPlayAllDisabled={playAllTarget === null}
+            onPressPreachersTitle={() => navigateToPlaylistPreachers(playlist.id)}
             onPressPlayAll={() => void handlePressPlayAll(playAllTarget ?? undefined)}
           />
         )}
