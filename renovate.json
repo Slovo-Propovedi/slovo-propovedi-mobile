@@ -62,6 +62,11 @@
       "groupName": "orval"
     },
     {
+      "description": "Gradle wrapper bumps break the build-tool Kotlin plugins (RN/expo gradle-plugin compile against the Gradle-bundled kotlin-stdlib) — Gradle versions must be validated against the RN/Expo toolchain, so wrapper updates wait for manual Dashboard approval.",
+      "matchPackageNames": ["gradle-wrapper"],
+      "dependencyDashboardApproval": true
+    },
+    {
       "description": "Expo SDK + React Native core move as one aligned set — upgrade them with `npx expo install --fix` / the Expo upgrade guide, never piecemeal (this also owns the patches/expo-font pin). React Native ships from the react-native-tvos fork (Android TV support); RN version bumps must follow the Expo upgrade guide and land together with the Expo SDK set. Surfaced on the Dependency Dashboard, never auto-PR'd. This rule is last so it wins over the groups above.",
       "matchPackageNames": [
         "expo",
