@@ -8,6 +8,8 @@ import { contentFingerprint } from './contentFingerprint'
 import { type OnboardingPlatform } from './platformSkip'
 import { resolveScenarioSteps } from './resolveScenarioPlatform'
 import { whatsNewScenario } from './scenarioData/whatsNew'
+import { scenariosById } from './scenarioRegistry'
+import { type OnboardingScenario } from './scenarios'
 import { useAutoTours } from './useAutoTours'
 import { resolveWhatsNewContent } from './whatsNewGate'
 
@@ -41,9 +43,6 @@ const LEGACY_VERSION = '0.32.0'
 const TOUCH_PLATFORM: OnboardingPlatform = { isNonTouch: false, isTv: false, isWeb: false }
 const DESKTOP_PLATFORM: OnboardingPlatform = { isNonTouch: true, isTv: false, isWeb: true }
 const WHATS_NEW_FINGERPRINT = resolveWhatsNewContent(TOUCH_PLATFORM).fingerprint
-const NON_TOUCH_FINGERPRINT = contentFingerprint(
-  resolveScenarioSteps(whatsNewScenario, DESKTOP_PLATFORM),
-)
 
 const mockStartTour = jest.mocked(startOnboardingTour)
 const mockGetItem = jest.mocked(AsyncStorage.getItem)
@@ -181,21 +180,41 @@ describe('useAutoTours', () => {
     expect(ctx.get(onboardingTourAtom)).toBeNull()
   })
 
-  test('hashes only non-touch whats-new steps on a non-touch platform', async () => {
+  test('hashes only the whats-new steps visible on the current platform', async () => {
     mockIsNonTouch = true
-    expect(NON_TOUCH_FINGERPRINT).not.toBe(WHATS_NEW_FINGERPRINT)
+    const gatedScenario: OnboardingScenario = {
+      ...whatsNewScenario,
+      steps: [
+        ...whatsNewScenario.steps,
+        {
+          skipIf: platform => !platform.isNonTouch,
+          text: 'Только для не-тача',
+          title: 'Только для не-тача',
+        },
+      ],
+    }
+    const nonTouchFingerprint = contentFingerprint(
+      resolveScenarioSteps(gatedScenario, DESKTOP_PLATFORM),
+    )
+    expect(nonTouchFingerprint).not.toBe(WHATS_NEW_FINGERPRINT)
+    const registered = scenariosById.whatsNew
+    scenariosById.whatsNew = gatedScenario
     mockGetItem.mockResolvedValue(WHATS_NEW_FINGERPRINT)
 
-    const { ctx } = await renderAutoTours()
+    try {
+      const { ctx } = await renderAutoTours()
 
-    await waitFor(() =>
-      expect(ctx.get(onboardingTourAtom)).toEqual({
-        deckIndex: 0,
-        scenarioId: 'whatsNew',
-        skippedDeckIndexes: [],
-      }),
-    )
-    expect(mockSetItem).toHaveBeenCalledWith(SEEN_KEY, NON_TOUCH_FINGERPRINT)
+      await waitFor(() =>
+        expect(ctx.get(onboardingTourAtom)).toEqual({
+          deckIndex: 0,
+          scenarioId: 'whatsNew',
+          skippedDeckIndexes: [],
+        }),
+      )
+      expect(mockSetItem).toHaveBeenCalledWith(SEEN_KEY, nonTouchFingerprint)
+    } finally {
+      scenariosById.whatsNew = registered
+    }
   })
 
   test('still writes the seen fingerprint but skips start when a tour is already active', async () => {
