@@ -66,6 +66,8 @@ const PROBE_FILE_PATH = 'node_modules/example/build/Module.js'
 const PROBE_FIX_SIGNATURE = 'loadAsync(name, input).catch'
 // eslint-disable-next-line quotes -- the clause itself contains single quotes
 const LINK_ROLE_CLAUSE = `role === 'link'`
+// eslint-disable-next-line quotes -- the signature itself contains single quotes
+const NUMBER_TAG_FAST_PATH_SIGNATURE = "typeof component === 'number'"
 const MARKED_PROBE_SOURCE = `// ${PATCH_MARKER}: swallow async rejections
 return loadAsync(name, input).catch(() => {})`
 const UPSTREAM_FIXED_PROBE_SOURCE = 'return loadAsync(name, input).catch(() => {})'
@@ -201,12 +203,18 @@ describe('PATCH_PROBES', () => {
 
   test('react-native probes require the TouchableOpacity memoization and Fragment signatures', () => {
     expect(PATCH_PROBES['react-native'].files).toEqual([
+      'node_modules/react-native/Libraries/Components/TV/tagForComponentOrHandle.js',
       'node_modules/react-native/Libraries/Components/Touchable/TouchableOpacity.js',
     ])
     expect(PATCH_PROBES['react-native'].requiredSignatures).toEqual([
       '_accessibilityStateSig',
       'React.Fragment',
     ])
+    expect(PATCH_PROBES['react-native'].fileSignatures).toEqual({
+      'node_modules/react-native/Libraries/Components/TV/tagForComponentOrHandle.js': [
+        NUMBER_TAG_FAST_PATH_SIGNATURE,
+      ],
+    })
   })
 
   test('react-native-web probes forbid the native-link assumption', () => {

@@ -448,6 +448,57 @@ describe('<TouchableButton>', () => {
     })
   })
 
+  describe('nextFocus routes', () => {
+    const focusRoutes = {
+      nextFocusDown: 12,
+      nextFocusLeft: 13,
+      nextFocusRight: 14,
+      nextFocusUp: 11,
+    }
+
+    let restorePlatform: ReturnType<typeof jest.replaceProperty>
+    let restoreIsTV: ReturnType<typeof jest.spyOn>
+
+    beforeEach(() => {
+      restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+      restoreIsTV = jest.spyOn(Platform, 'isTV', 'get').mockReturnValue(false)
+    })
+
+    afterEach(() => {
+      restorePlatform.restore()
+      restoreIsTV.mockRestore()
+    })
+
+    const expectRoutesOnHost = async (isTV: boolean) => {
+      restoreIsTV.mockReturnValue(isTV)
+      await render(
+        <TouchableButton onPress={jest.fn()} {...focusRoutes}>
+          <Text>tap</Text>
+        </TouchableButton>,
+      )
+
+      const button = screen.getByRole('button', { name: 'tap' })
+      expect(button.props.nextFocusUp).toBe(focusRoutes.nextFocusUp)
+      expect(button.props.nextFocusDown).toBe(focusRoutes.nextFocusDown)
+      expect(button.props.nextFocusLeft).toBe(focusRoutes.nextFocusLeft)
+      expect(button.props.nextFocusRight).toBe(focusRoutes.nextFocusRight)
+    }
+
+    test('keeps numeric D-pad routes on Android phones', async () => {
+      await expectRoutesOnHost(false)
+    })
+
+    test('keeps numeric D-pad routes on Android TV', async () => {
+      await expectRoutesOnHost(true)
+    })
+
+    test('keeps numeric D-pad routes on web', async () => {
+      restorePlatform.restore()
+      restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+      await expectRoutesOnHost(false)
+    })
+  })
+
   describe('TV OK gesture', () => {
     let restoreIsTV: ReturnType<typeof jest.spyOn>
     let restorePlatform: ReturnType<typeof jest.replaceProperty>

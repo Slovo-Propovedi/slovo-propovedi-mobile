@@ -1,6 +1,6 @@
 # Навигация клавиатурой и D-pad (web и Android TV)
 
-**Слой:** `shared/lib/list-navigation`, `shared/lib/list-focus-rows`, `shared/lib/tv`, `shared/lib/focus-visibility`, `shared/lib/arrow-group`, `shared/lib/tab-cycle`, `shared/ui/focus-ring`, `shared/ui/list-focus-container`, `shared/ui/slider`, `pages/listen`, `pages/playlist`, `widgets/playlist-list`, `widgets/tab-bar`, `widgets/sub-screen-header-back`, `features/onboarding`, `widgets/expandable-player`, `plugins/tv-launcher.ts`, `plugins/withTvDreamService.ts`, `pages/settings/ui/ScreenSaverSettingsItem.tsx`, `patches/react-native-web+…patch`
+**Слой:** `shared/lib/list-navigation`, `shared/lib/list-focus-rows`, `shared/lib/tv`, `shared/lib/focus-visibility`, `shared/lib/arrow-group`, `shared/lib/tab-cycle`, `shared/ui/focus-ring`, `shared/ui/list-focus-container`, `shared/ui/slider`, `pages/listen`, `pages/playlist`, `widgets/playlist-list`, `widgets/tab-bar`, `widgets/sub-screen-header-back`, `features/onboarding`, `widgets/expandable-player`, `plugins/tv-launcher.ts`, `plugins/withTvDreamService.ts`, `pages/settings/ui/ScreenSaverSettingsItem.tsx`, `patches/react-native+…patch`, `patches/react-native-web+…patch`
 **Статус:** рабочее; web-клавиатура проверена в браузере, Android D-pad — на телефоне/планшете с аппаратной клавиатурой, TV-сборка и подсказка клавиш требуют проверки на устройстве (см. [debt.md](../debt.md) → «Android TV»). Тач-поведение контейнера (свайп по обложке скроллит, тап не входит в список) на реальном тач-устройстве ещё не перепроверено — см. [debt.md](../debt.md) → «Android TV».
 
 Модель одна, а путей ввода три: **web** — DOM-события `keydown`; **Android** (телефон, планшет, TV) — нативный D-pad focus engine; **iOS** — байт-в-байт прежнее поведение без гейта. Android-релиз выходит двумя приложениями из одного JS: телефонный APK (`ru.slovopropovedi`, тоже с leanback-категорией) и отдельная TV-сборка (`ru.slovopropovedi.tv`, см. «Идентичность TV-сборки»).
@@ -290,6 +290,10 @@ TV — **отдельное приложение**, а не тот же APK по
 - иначе — ничего. Чип не показывается на поиске, кнопках, слайдерах и прочем хроме — только у enterable list-контейнера.
 
 Ключ рисуется кэпом, действие — текстом; фон — полупрозрачная поверхность темы, чтобы строка под подсказкой оставалась читаемой. Потребители: `PlaylistTrackList`, `PlaylistList`, `PlaylistInlineList`.
+
+## Патч `tagForComponentOrHandle` (react-native)
+
+`patches/react-native+0.88.1-0.patch` правит и `Libraries/Components/TV/tagForComponentOrHandle`: числовой react tag возвращается напрямую, без `findNodeHandle`. `TouchableOpacity` (как и остальные Touchable/Pressable) нормализует `nextFocus*` через `tagForComponentOrHandle` прямо в `render()`; у class-компонента `TouchableOpacity` dev-Fabric ругается на `findNodeHandle` внутри рендера («findNodeHandle inside its render»), поэтому каждый `TouchableOpacity` с непустым `nextFocus*` — каждая карточка и заголовок слайдеров «Слушать» на Android-телефонах, где `isDpadNavigationPlatform()` активен и на телефонах — давал ошибку в консоли при старте. Число — ровно то значение, которое ждут нативные `nextFocus*`, так что маршрутизация не меняется: D-pad/клавиатура на телефоне и TV продолжают работать, ref-компоненты по-прежнему проходят через `findNodeHandle`. Guard-тест — `src/shared/ui/touchable-button/TagForComponentOrHandle.test.tsx`; `PATCH_PROBES['react-native']` проверяет маркер и сигнатуру `typeof component === 'number'`. Удаление — при апгрейде RN (см. [debt.md](../debt.md) → «Патчи зависимостей»).
 
 ## Патч Enter (react-native-web)
 

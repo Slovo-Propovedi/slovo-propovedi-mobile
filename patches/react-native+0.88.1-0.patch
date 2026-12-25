@@ -101,3 +101,19 @@ index 8ac755c..28f53dd 100644
        </Animated.View>
      );
    }
+
+diff --git a/node_modules/react-native/Libraries/Components/TV/tagForComponentOrHandle.js b/node_modules/react-native/Libraries/Components/TV/tagForComponentOrHandle.js
+index 683f63f..592f70e 100644
+--- a/node_modules/react-native/Libraries/Components/TV/tagForComponentOrHandle.js
++++ b/node_modules/react-native/Libraries/Components/TV/tagForComponentOrHandle.js
+@@ -22,6 +22,10 @@
+   if (component === null || component === undefined) {
+     return undefined;
+   }
++  // PATCH(patch-package): a numeric react tag is already the native nextFocus* value; returning it directly skips findNodeHandle() during render (dev Fabric logged "findNodeHandle inside its render()" once per TouchableOpacity carrying nextFocus routes, flooding startup)
++  if (typeof component === 'number') {
++    return component;
++  }
+   return findNodeHandle(component, true); // suppress warning
+ /*
+   if (typeof component === 'number') {
