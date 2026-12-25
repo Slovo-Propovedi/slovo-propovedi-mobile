@@ -62,7 +62,9 @@ export const MorphArtworkLayer = ({
   scrollY?: SharedValue<number>
 }) => {
   const [isArtworkPainted, setIsArtworkPainted] = useState(restingProgress !== 1)
-  const handleArtworkDisplay = useCallback(() => setIsArtworkPainted(true), [])
+  // Display and load error both settle the paint gate: an offline or cache-miss
+  // cover must open the wrapper instead of leaving the cover slot blank.
+  const settleArtwork = useCallback(() => setIsArtworkPainted(true), [])
   const geometryStyle = useAnimatedStyle(() => {
     // Zero at the cover rest, full list offset at the queue rest: the close
     // morph starts on the scrolled compact slot instead of jumping to the top.
@@ -100,7 +102,8 @@ export const MorphArtworkLayer = ({
           <ArtworkSquare
             audio={audio}
             blurhash={blurhash}
-            onDisplay={handleArtworkDisplay}
+            onError={settleArtwork}
+            onDisplay={settleArtwork}
             backgroundColor={backgroundColor}
           />
         </Animated.View>

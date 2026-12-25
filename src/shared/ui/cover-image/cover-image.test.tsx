@@ -168,4 +168,14 @@ describe('<CoverImage>', () => {
 
     expect(screen.getByTestId('cover').props.source).toEqual({ uri: STORED_URI })
   })
+
+  test('reports a load error after routing the fallback', async () => {
+    const onError = jest.fn()
+
+    await renderWithProviders(<CoverImage testID='cover' uri={STORED_URI} onError={onError} />)
+
+    await act(async () => screen.getByTestId('cover').props.onError())
+
+    expect(onError).toHaveBeenCalledTimes(1)
+  })
 })

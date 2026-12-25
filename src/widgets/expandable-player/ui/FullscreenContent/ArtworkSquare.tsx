@@ -11,22 +11,26 @@ import { CoverImage } from 'shared/ui'
  * @param root0.backgroundColor - Cover palette colour painted under the image.
  * @param root0.blurhash - Cover BlurHash while the image decodes.
  * @param root0.onDisplay - Reports that the cover image is on screen.
+ * @param root0.onError - Reports that the cover image failed to load.
  */
 export const ArtworkSquare = ({
   audio,
   backgroundColor,
   blurhash,
   onDisplay,
+  onError,
 }: {
   audio: AudioPlayerData
   backgroundColor?: string
   blurhash?: null | string
   onDisplay?: () => void
+  onError?: () => void
 }) => (
   <CoverImage
     eager
     transition={0}
     aspectRatio={1}
+    onError={onError}
     uri={audio.artwork}
     blurhash={blurhash}
     onDisplay={onDisplay}

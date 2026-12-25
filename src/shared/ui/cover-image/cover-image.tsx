@@ -2,6 +2,7 @@ import { Image } from 'expo-image'
 import { type ReactNode, useMemo } from 'react'
 import { type ImageStyle, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native'
 import { useTheme } from '../theme/ThemeContext/useTheme'
+import { coverImageStyles } from './cover-image.styles'
 import { getCoverAspectRatio, resolvePlaceholderAspectRatio } from './coverAspectRatio'
 import { CoverBlurhashPlaceholder } from './CoverBlurhashPlaceholder'
 import { getLoadingMode, getTransition } from './coverImageMode'
@@ -31,6 +32,7 @@ export const CoverImage = ({
   imageStyle,
   imageWidth,
   onDisplay,
+  onError,
   style,
   testID,
   transition = 200,
@@ -56,6 +58,7 @@ export const CoverImage = ({
   imageWidth?: null | number
   /** Called once the real image is displayed on screen (not merely loaded). */
   onDisplay?: () => void
+  /** Called when the cover image fails to load, after the fallback routes. */ onError?: () => void
   style?: StyleProp<ViewStyle>
   testID?: string
   transition?: number
@@ -91,7 +94,7 @@ export const CoverImage = ({
     <View
       ref={ref}
       onLayout={handleLayout}
-      style={[styles.container, { backgroundColor: currentTheme.skeleton }, style]}
+      style={[coverImageStyles.container, { backgroundColor: currentTheme.skeleton }, style]}
     >
       {placeholder ? (
         <CoverBlurhashPlaceholder
@@ -115,16 +118,13 @@ export const CoverImage = ({
           allowDownscaling={allowDownscaling}
           transition={getTransition(transition)}
           style={[StyleSheet.absoluteFill, imageStyle]}
-          onError={cover.isThumbnail ? cover.fallBackToOriginal : slot.release}
+          onError={() => {
+            cover.isThumbnail ? cover.fallBackToOriginal() : slot.release()
+            onError?.()
+          }}
         />
       )}
       {children}
     </View>
   )
 }
-
-const styles = StyleSheet.create({
-  container: {
-    overflow: 'hidden',
-  },
-})

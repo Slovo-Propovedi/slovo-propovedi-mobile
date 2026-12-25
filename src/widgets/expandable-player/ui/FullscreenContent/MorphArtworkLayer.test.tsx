@@ -260,6 +260,22 @@ describe('<MorphArtworkLayer> mount stability', () => {
     expect(wrapperStyle()?.opacity).not.toBe(0)
   })
 
+  test('stays transparent until its cover settles with a load error', async () => {
+    await renderLayer({ clipped: true, clipTop: 64, restingProgress: 1 })
+
+    const wrapperStyle = () => StyleSheet.flatten(findLayer()?.parent?.props.style)
+
+    expect(wrapperStyle()?.opacity).toBe(0)
+
+    const onError = mockCoverImageProps.at(-1)?.onError as (() => void) | undefined
+
+    await act(async () => {
+      onError?.()
+    })
+
+    expect(wrapperStyle()?.opacity).not.toBe(0)
+  })
+
   test('shows its cover immediately when mounted at the cover rest', async () => {
     await renderLayer()
 
