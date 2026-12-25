@@ -1,5 +1,6 @@
+import { RADIUSES } from 'shared/ui/theme'
 import { type ExpandArtworkFlight } from './expandArtworkFlight'
-import { clamp01, type ExpandStagePose, finalPose, interpolate } from './expandStages'
+import { clamp01, type ExpandArtworkPose, finalArtworkPose, interpolate } from './expandStages'
 
 /**
  * Expand progress at which the cover centre (riding half the pill height below
@@ -20,32 +21,42 @@ const normalizeZero = (value: number): number => {
   return value === 0 ? 0 : value
 }
 
+// The mini-pill scale keeps the visual rest corner exactly at the retired mini
+// cover radius after the layer's scale is applied.
+const getRestRadius = (flight: ExpandArtworkFlight): number => {
+  'worklet'
+  return RADIUSES.low / (flight.miniSize / flight.fullSize)
+}
+
 const toContainerPose = (
   screenX: number,
   screenY: number,
   scale: number,
+  radius: number,
   progress: number,
   flight: ExpandArtworkFlight,
-): ExpandStagePose => {
+): ExpandArtworkPose => {
   'worklet'
   const containerLeft = flight.sheetLeft * (1 - progress)
   const containerTop = flight.sheetTop * (1 - progress)
 
   return {
     opacity: 1,
+    radius,
     scale,
     translateX: normalizeZero(screenX - containerLeft - flight.endCenterX),
     translateY: normalizeZero(screenY - containerTop - flight.endCenterY),
   }
 }
 
-const restPose = (flight: ExpandArtworkFlight): ExpandStagePose => {
+const restPose = (flight: ExpandArtworkFlight): ExpandArtworkPose => {
   'worklet'
 
   return toContainerPose(
     flight.miniCenterX,
     flight.sheetTop + flight.pillHeight / 2,
     flight.miniSize / flight.fullSize,
+    getRestRadius(flight),
     0,
     flight,
   )
@@ -66,13 +77,13 @@ export const getExpandArtworkPose = (
   progress: number,
   flight: ExpandArtworkFlight,
   reducedMotion = false,
-): ExpandStagePose => {
+): ExpandArtworkPose => {
   'worklet'
-  if (reducedMotion) return progress > 0 ? finalPose() : restPose(flight)
+  if (reducedMotion) return progress > 0 ? finalArtworkPose() : restPose(flight)
 
   const p = clamp01(progress)
   if (p <= 0) return restPose(flight)
-  if (p >= 1) return finalPose()
+  if (p >= 1) return finalArtworkPose()
 
   const miniScale = flight.miniSize / flight.fullSize
   const restCenterY = flight.sheetTop + flight.pillHeight / 2
@@ -82,6 +93,7 @@ export const getExpandArtworkPose = (
       flight.miniCenterX,
       restCenterY - flight.sheetTop * p,
       miniScale,
+      getRestRadius(flight),
       p,
       flight,
     )
@@ -96,7 +108,9 @@ export const getExpandArtworkPose = (
     inverse * inverse * startX + 2 * inverse * u * controlX + u * u * flight.endCenterX
   const screenY =
     inverse * inverse * startY + 2 * inverse * u * controlY + u * u * flight.endCenterY
-  const scale = interpolate(miniScale, 1, u * u)
+  const easedScale = u * u
+  const scale = interpolate(miniScale, 1, easedScale)
+  const radius = interpolate(getRestRadius(flight), RADIUSES.slider, easedScale)
 
-  return toContainerPose(screenX, screenY, scale, p, flight)
+  return toContainerPose(screenX, screenY, scale, radius, p, flight)
 }

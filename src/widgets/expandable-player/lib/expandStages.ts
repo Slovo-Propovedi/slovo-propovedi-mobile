@@ -1,3 +1,5 @@
+import { RADIUSES } from 'shared/ui/theme'
+
 // Pose windows of the mini → fullscreen expand over its single progress
 // (0 = mini pill, 1 = fullscreen); they run in reverse on close.
 
@@ -16,6 +18,11 @@ const TITLE_START_SCALE = 0.85
 const TITLE_START_OFFSET = 20
 const TRANSPORT_START_SCALE = 0.7
 const TRANSPORT_START_OFFSET = 28
+
+/** Artwork pose adds the cover corner radius (layer dp) driven with the scale. */
+export interface ExpandArtworkPose extends ExpandStagePose {
+  radius: number
+}
 
 /** Opacity, scale and offset of one staged expand element. */
 export interface ExpandStagePose {
@@ -43,6 +50,11 @@ const ramp = (progress: number, start: number, end: number): number => {
 export const finalPose = (): ExpandStagePose => {
   'worklet'
   return { opacity: 1, scale: 1, translateX: 0, translateY: 0 }
+}
+
+export const finalArtworkPose = (): ExpandArtworkPose => {
+  'worklet'
+  return { ...finalPose(), radius: RADIUSES.slider }
 }
 
 /**

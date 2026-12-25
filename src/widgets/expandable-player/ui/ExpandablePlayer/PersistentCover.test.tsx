@@ -56,6 +56,7 @@ const AUDIO: AudioPlayerData = {
 }
 
 type StyleWorklet = () => {
+  borderRadius: number
   opacity: number
   transform: Array<Record<string, number>>
 }
@@ -189,12 +190,14 @@ describe('<PersistentCover>', () => {
 
     progress.value = 0
     expect(pose()).toEqual({
+      borderRadius: RADIUSES.low / (36 / 248),
       opacity: 1,
       transform: [{ translateX: -166 }, { translateY: -233 }, { scale: 36 / 248 }],
     })
 
     progress.value = 1
     expect(pose()).toEqual({
+      borderRadius: RADIUSES.slider,
       opacity: 1,
       transform: [{ translateX: 0 }, { translateY: 0 }, { scale: 1 }],
     })
@@ -206,7 +209,6 @@ describe('<PersistentCover>', () => {
     const layerStyle = StyleSheet.flatten(artwork?.parent?.props.style)
 
     expect(layerStyle).toMatchObject({
-      borderRadius: RADIUSES.slider,
       height: 248,
       left: 76,
       overflow: 'hidden',
@@ -227,6 +229,20 @@ describe('<PersistentCover>', () => {
 
     progress.value = 0.01
     expect(pose()?.opacity).toBe(1)
+  })
+
+  test('keeps the visual cover radius at 8dp at rest and slider at fullscreen', async () => {
+    const { pose, progress } = await renderCover()
+
+    progress.value = 0
+    const rest = pose()
+    expect((rest?.borderRadius ?? 0) * (rest?.transform[2]?.scale ?? 0)).toBeCloseTo(
+      RADIUSES.low,
+      10,
+    )
+
+    progress.value = 1
+    expect(pose()?.borderRadius).toBe(RADIUSES.slider)
   })
 
   test('keeps Reatom atoms out of the animated style worklet closure', async () => {

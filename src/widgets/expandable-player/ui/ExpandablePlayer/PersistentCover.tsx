@@ -9,7 +9,6 @@ import { searchFocusMorphDriver } from 'widgets/search-island/@x/morphDrivers'
 import { oneLineBarMorphDriver } from 'widgets/tab-bar/@x/morph'
 import { type AudioPlayerData } from 'entities/sermon'
 import { useBarBottomPadding, useIsWideLayout, useLayoutBaseWidth } from 'shared/ui/layout'
-import { RADIUSES } from 'shared/ui/theme'
 import { getExpandArtworkFlight } from '../../lib/expandArtworkFlight'
 import { getExpandArtworkPose } from '../../lib/expandArtworkStage'
 import { MINI_PILL_TUCK_DISTANCE } from '../../lib/getMiniPlayerGeometry'
@@ -93,6 +92,7 @@ export const PersistentCover = ({
     const hidden = isHiddenMode || queueMorphActiveSv.value
 
     return {
+      borderRadius: pose.radius,
       opacity: hidden ? 0 : p > 0 ? 1 : miniPillOpacitySv.value,
       transform: [
         { translateX: pose.translateX },
@@ -123,7 +123,6 @@ export const PersistentCover = ({
 
 const styles = StyleSheet.create({
   layer: {
-    borderRadius: RADIUSES.slider,
     overflow: 'hidden',
     position: 'absolute',
   },

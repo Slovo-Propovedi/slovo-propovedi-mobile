@@ -30,6 +30,7 @@ const WORKLET_HELPERS: Array<[string, string[]]> = [
       'interpolate',
       'ramp',
       'finalPose',
+      'finalArtworkPose',
       'getExpandTitlePose',
       'getExpandTransportPose',
       'getExpandSecondaryOpacity',
@@ -42,6 +43,7 @@ const WORKLET_HELPERS: Array<[string, string[]]> = [
     [
       'getArtworkMidProgress',
       'normalizeZero',
+      'getRestRadius',
       'toContainerPose',
       'restPose',
       'getExpandArtworkPose',

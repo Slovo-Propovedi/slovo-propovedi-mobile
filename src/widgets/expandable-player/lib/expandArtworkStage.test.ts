@@ -1,3 +1,4 @@
+import { RADIUSES } from 'shared/ui/theme'
 import {
   getMiniArtworkCenterXOffset,
   getMiniArtworkSize,
@@ -33,6 +34,7 @@ const flightInput = {
 const flight = (): ExpandArtworkFlight => getExpandArtworkFlight(flightInput)
 
 const MID = (MINI_PILL.top + MINI_PILL.height / 2 - WINDOW.height / 2) / MINI_PILL.top
+const REST_RADIUS = RADIUSES.low / MINI_SCALE
 
 describe('getExpandArtworkFlight', () => {
   test('derives the mini slot from the same pill geometry the sheet grows from', () => {
@@ -87,6 +89,7 @@ describe('getExpandArtworkPose — phase 1 (ride the growing sheet, still small)
   test('starts exactly on the mini slot relative to the sheet', () => {
     expect(getExpandArtworkPose(0, flight())).toEqual({
       opacity: 1,
+      radius: REST_RADIUS,
       scale: MINI_SCALE,
       translateX: 34 - END_CENTER_X,
       translateY: MINI_PILL.height / 2 - END_CENTER_Y,
@@ -122,6 +125,23 @@ describe('getExpandArtworkPose — phase 2 (arc and ease-in scale)', () => {
     expect(after.translateX).toBeCloseTo(before.translateX, 5)
     expect(after.translateY).toBeCloseTo(before.translateY, 5)
     expect(after.scale).toBeCloseTo(before.scale, 5)
+    expect(after.radius).toBeCloseTo(before.radius, 5)
+  })
+
+  test('keeps the visual radius at the 8dp mini cover at rest', () => {
+    const rest = getExpandArtworkPose(0, flight())
+
+    expect(rest.radius * rest.scale).toBeCloseTo(RADIUSES.low, 10)
+    const midPhaseOne = getExpandArtworkPose(MID / 2, flight())
+
+    expect(midPhaseOne.radius * midPhaseOne.scale).toBeCloseTo(RADIUSES.low, 10)
+  })
+
+  test('lands the cover on the slider radius at fullscreen', () => {
+    const full = getExpandArtworkPose(1, flight())
+
+    expect(full.radius).toBe(RADIUSES.slider)
+    expect(full.radius * full.scale).toBe(RADIUSES.slider)
   })
 
   test('moves along the quadratic arc below the straight chord at half progress', () => {
@@ -155,12 +175,14 @@ describe('getExpandArtworkPose — phase 2 (arc and ease-in scale)', () => {
   test('ends exactly on the settled cover slot with an identity transform', () => {
     expect(getExpandArtworkPose(1, flight())).toEqual({
       opacity: 1,
+      radius: RADIUSES.slider,
       scale: 1,
       translateX: 0,
       translateY: 0,
     })
     expect(getExpandArtworkPose(1.4, flight())).toEqual({
       opacity: 1,
+      radius: RADIUSES.slider,
       scale: 1,
       translateX: 0,
       translateY: 0,
@@ -182,18 +204,21 @@ describe('getExpandArtworkPose — reduced motion', () => {
 
     expect(rest).toEqual({
       opacity: 1,
+      radius: REST_RADIUS,
       scale: MINI_SCALE,
       translateX: 34 - END_CENTER_X,
       translateY: MINI_PILL.height / 2 - END_CENTER_Y,
     })
     expect(getExpandArtworkPose(0.2, flight(), true)).toEqual({
       opacity: 1,
+      radius: RADIUSES.slider,
       scale: 1,
       translateX: 0,
       translateY: 0,
     })
     expect(getExpandArtworkPose(1, flight(), true)).toEqual({
       opacity: 1,
+      radius: RADIUSES.slider,
       scale: 1,
       translateX: 0,
       translateY: 0,
