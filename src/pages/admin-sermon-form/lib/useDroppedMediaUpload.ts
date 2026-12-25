@@ -4,6 +4,7 @@ import {
   getFileKindConfig,
   getFileKindSuccessMessage,
   isAllowedExtension,
+  readAudioFileDuration,
 } from 'widgets/admin-form-pickers'
 import { coversApi, uploadSermonFile } from 'shared/api'
 import { getErrorMessage } from 'shared/lib/error-utils'
@@ -99,7 +100,9 @@ export const useDroppedMediaUpload = (onChange: UpdateField) => {
                     .getCovers()
                     .coversControllerCreate({ fileName: uploaded.fileName })
                 : null
+            const durationSeconds = kind === 'audio' ? await readAudioFileDuration(objectUrl) : null
             onChange(FIELD_BY_KIND[kind], uploaded.fileUrl)
+            if (kind === 'audio') onChange('durationSeconds', durationSeconds)
             if (cover) {
               onChange('cover', cover)
               onChange('coverId', cover.id)

@@ -18,45 +18,43 @@ const PICK_LABEL = 'Выбрать из библиотеки'
 const uploadLabel = (kind: AdminFileKind, hasValue: boolean) => {
   if (kind === 'audio') return hasValue ? 'Заменить аудио' : 'Загрузить аудио'
   if (kind === 'image') return hasValue ? 'Заменить изображение' : 'Загрузить изображение'
-
   return hasValue ? 'Заменить файл' : 'Загрузить файл'
 }
 
 const libraryTitle = (kind: AdminFileKind) => {
   if (kind === 'audio') return 'Библиотека аудио'
   if (kind === 'image') return 'Библиотека изображений'
-
   return 'Библиотека файлов'
 }
 
-// Выбор файла (аудио/текст): ручной URL и системный пикер с загрузкой и
-// прогрессом. Галерея библиотеки доступна только для изображений — `GET /files`
-// отдаёт лишь изображения, поэтому для аудио/текста кнопка не показывается.
+// Выбор файла: URL + загрузка (и библиотека для изображений; /files отдаёт только изображения).
 export const FileUploadField = ({
   hint,
   kind,
   label,
   onChange,
+  onUploaded,
   value,
 }: {
   hint?: string
   kind: AdminFileKind
   label: string
   onChange: (value: string) => void
+  onUploaded?: (uploaded: {
+    durationSeconds?: null | number
+    fileName: string
+    fileUrl: string
+  }) => void
   value: string
 }) => {
   const { currentTheme } = useTheme()
   const [isOpen, setIsOpen] = useState(false)
   const { files, isError, isLoading } = useAdminFiles(kind)
-  const { error, isUploading, pickAndUpload, progress } = useFileUpload(kind, uploaded =>
-    onChange(uploaded.fileUrl),
-  )
+  const { error, isUploading, pickAndUpload, progress } = useFileUpload(kind, uploaded => {
+    onChange(uploaded.fileUrl)
+    onUploaded?.(uploaded)
+  })
   const { supportsLibrary } = getFileKindConfig(kind)
-
-  const selectFile = (url: string) => {
-    onChange(url)
-    setIsOpen(false)
-  }
 
   return (
     <View>
@@ -114,8 +112,11 @@ export const FileUploadField = ({
           keyExtractor={file => file.fileName}
           renderItem={file => (
             <TouchableItem
-              onPress={() => selectFile(file.fileUrl)}
               style={[styles.libraryItem, { borderColor: currentTheme.textMuted }]}
+              onPress={() => {
+                onChange(file.fileUrl)
+                setIsOpen(false)
+              }}
             >
               <Text numberOfLines={1} style={[styles.hint, { color: currentTheme.text }]}>
                 {getFileLabel(file.fileUrl)}

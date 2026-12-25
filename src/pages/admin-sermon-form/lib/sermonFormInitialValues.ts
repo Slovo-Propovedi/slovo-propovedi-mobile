@@ -11,6 +11,7 @@ export interface SermonFormValues {
   cover: APITypes.CoverDto | null
   coverId: null | string
   description: string
+  durationSeconds: null | number
   selectedPlaylistIds: string[]
   textFileUrl: string
   title: string
@@ -40,6 +41,7 @@ export const initialFormValues = (initial?: APITypes.SermonEntity | null): Sermo
     cover: initial?.cover ?? null,
     coverId: initial?.cover?.id ?? null,
     description: initial?.description ?? '',
+    durationSeconds: initial?.duration ?? null,
     selectedPlaylistIds: initial?.playlists.map(playlist => playlist.id) ?? [],
     textFileUrl: initial?.textFileUrl ?? '',
     title: initial?.title ?? '',

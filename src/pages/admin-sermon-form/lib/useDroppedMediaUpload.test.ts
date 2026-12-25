@@ -17,6 +17,7 @@ const TXT_MIME = 'text/plain'
 
 const mockUploadSermonFile = jest.fn()
 const mockCreateCover = jest.fn()
+const mockReadAudioFileDuration = jest.fn()
 const mockCreateObjectURL = jest.fn((file: File) => `blob:mock/${file.name}`)
 const mockRevokeObjectURL = jest.fn()
 
@@ -42,6 +43,7 @@ jest.mock('widgets/admin-form-pickers', () => {
     getFileKindConfig: fileKinds.getFileKindConfig,
     getFileKindSuccessMessage: fileKinds.getFileKindSuccessMessage,
     isAllowedExtension: fileKinds.isAllowedExtension,
+    readAudioFileDuration: (...args: unknown[]) => mockReadAudioFileDuration(...args),
   }
 })
 
@@ -69,6 +71,8 @@ describe('useDroppedMediaUpload', () => {
   beforeEach(() => {
     mockUploadSermonFile.mockReset()
     mockCreateCover.mockReset()
+    mockReadAudioFileDuration.mockReset()
+    mockReadAudioFileDuration.mockResolvedValue(245)
     mockCreateObjectURL.mockClear()
     mockRevokeObjectURL.mockClear()
   })
@@ -98,7 +102,9 @@ describe('useDroppedMediaUpload', () => {
     expect(onChange).toHaveBeenCalledWith('artwork', fileUrl(COVER_NAME))
     expect(onChange).toHaveBeenCalledWith('coverId', cover.id)
     expect(onChange).toHaveBeenCalledWith('audioUrl', fileUrl(AUDIO_NAME))
+    expect(onChange).toHaveBeenCalledWith('durationSeconds', 245)
     expect(onChange).toHaveBeenCalledWith('textFileUrl', fileUrl(TEXT_NAME))
+    expect(mockReadAudioFileDuration).toHaveBeenCalledTimes(1)
     expect(result.current.status.isUploading).toBe(false)
     expect(mockRevokeObjectURL).toHaveBeenCalledTimes(3)
   })

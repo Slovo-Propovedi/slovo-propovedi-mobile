@@ -25,6 +25,10 @@ jest.mock('shared/model', () => ({
   showToast: (...args: unknown[]) => mockShowToast(...args),
 }))
 
+jest.mock('expo-audio', () => ({
+  createAudioPlayer: jest.fn(),
+}))
+
 const pickedAsset = (name: string) => ({ name, uri: `file://${name}` })
 
 const renderUpload = (kind: AdminFileKind, onUploaded = jest.fn()) =>

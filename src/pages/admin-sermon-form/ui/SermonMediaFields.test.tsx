@@ -26,6 +26,7 @@ const VALUES: SermonFormValues = {
   cover: null,
   coverId: null,
   description: '',
+  durationSeconds: null,
   selectedPlaylistIds: [],
   textFileUrl: '',
   title: '',

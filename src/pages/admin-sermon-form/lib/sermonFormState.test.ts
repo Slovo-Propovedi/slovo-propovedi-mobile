@@ -60,6 +60,11 @@ describe('initialFormValues', () => {
     expect(initialFormValues(entity({ cover })).coverId).toBe('cover-1')
     expect(initialFormValues(entity()).coverId).toBeNull()
   })
+
+  test('prefills duration from the entity', () => {
+    expect(initialFormValues(entity({ duration: 245 })).durationSeconds).toBe(245)
+    expect(initialFormValues(entity({ duration: null })).durationSeconds).toBeNull()
+  })
 })
 
 describe('resolveVerse', () => {
@@ -146,6 +151,7 @@ describe('buildCreateSermonDto', () => {
       chapter: null,
       coverId: null,
       description: null,
+      duration: undefined,
       playlistsIds: [],
       textFileUrl: null,
       title: 'Сила веры',
@@ -181,6 +187,11 @@ describe('buildCreateSermonDto', () => {
     expect(dto.chapter).toEqual([3, 4])
     expect(dto.verse).toEqual([16, 18])
   })
+
+  test('sends the known duration and omits it when unknown', () => {
+    expect(buildCreateSermonDto(baseValues({ durationSeconds: 245 })).duration).toBe(245)
+    expect(buildCreateSermonDto(baseValues({ durationSeconds: null })).duration).toBeUndefined()
+  })
 })
 
 describe('buildUpdateSermonDto', () => {
@@ -193,5 +204,10 @@ describe('buildUpdateSermonDto', () => {
 
   test('sends the attached coverId', () => {
     expect(buildUpdateSermonDto(baseValues({ coverId: 'cover-2' })).coverId).toBe('cover-2')
+  })
+
+  test('sends the known duration and omits it when unknown', () => {
+    expect(buildUpdateSermonDto(baseValues({ durationSeconds: 245 })).duration).toBe(245)
+    expect(buildUpdateSermonDto(baseValues({ durationSeconds: null })).duration).toBeUndefined()
   })
 })
