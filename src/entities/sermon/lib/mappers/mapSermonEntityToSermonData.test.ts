@@ -60,4 +60,16 @@ describe('mapSermonEntityToSermonData', () => {
 
     expect(mapSermonEntityToSermonData(entity).cover).toBeNull()
   })
+
+  test('maps the sermon duration in seconds', () => {
+    const entity = sermonsMocks.getSermonControllerFindOneResponseMock({ duration: 1800 })
+
+    expect(mapSermonEntityToSermonData(entity).durationSeconds).toBe(1800)
+  })
+
+  test('maps an unknown duration to null', () => {
+    const entity = sermonsMocks.getSermonControllerFindOneResponseMock({ duration: null })
+
+    expect(mapSermonEntityToSermonData(entity).durationSeconds).toBeNull()
+  })
 })

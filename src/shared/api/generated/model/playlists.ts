@@ -5,7 +5,7 @@
  * REST API сервиса «Слово.Проповеди».
  * Позволяет управлять проповедями, плейлистами, разделами, загружать файлы и работать с пользователями.
  *
- * OpenAPI spec version: 0.24.6
+ * OpenAPI spec version: 0.24.7
  */
 import * as zod from 'zod'
 
@@ -269,6 +269,12 @@ export const PlaylistControllerCreate200Response = zod.object({
               textFileUrl: zod.string().nullable(),
               audioUrl: zod.string().nullable(),
               youtubeUrl: zod.string().nullable(),
+              duration: zod
+                .int()
+                .nullable()
+                .describe(
+                  'Длительность аудиозаписи в секундах; заполняется из аудиофайла (бэкфилл), null — неизвестна.',
+                ),
               artist: zod.string(),
               artwork: zod.string(),
               artworkBlurhash: zod
@@ -409,6 +415,12 @@ export const PlaylistControllerCreate200Response = zod.object({
       textFileUrl: zod.string().nullable(),
       audioUrl: zod.string().nullable(),
       youtubeUrl: zod.string().nullable(),
+      duration: zod
+        .int()
+        .nullable()
+        .describe(
+          'Длительность аудиозаписи в секундах; заполняется из аудиофайла (бэкфилл), null — неизвестна.',
+        ),
       artist: zod.string(),
       artwork: zod.string(),
       artworkBlurhash: zod
@@ -796,6 +808,12 @@ export const PlaylistControllerFindAll200Response = zod.object({
                   textFileUrl: zod.string().nullable(),
                   audioUrl: zod.string().nullable(),
                   youtubeUrl: zod.string().nullable(),
+                  duration: zod
+                    .int()
+                    .nullable()
+                    .describe(
+                      'Длительность аудиозаписи в секундах; заполняется из аудиофайла (бэкфилл), null — неизвестна.',
+                    ),
                   artist: zod.string(),
                   artwork: zod.string(),
                   artworkBlurhash: zod
@@ -936,6 +954,12 @@ export const PlaylistControllerFindAll200Response = zod.object({
           textFileUrl: zod.string().nullable(),
           audioUrl: zod.string().nullable(),
           youtubeUrl: zod.string().nullable(),
+          duration: zod
+            .int()
+            .nullable()
+            .describe(
+              'Длительность аудиозаписи в секундах; заполняется из аудиофайла (бэкфилл), null — неизвестна.',
+            ),
           artist: zod.string(),
           artwork: zod.string(),
           artworkBlurhash: zod
@@ -1291,6 +1315,12 @@ export const PlaylistControllerFindOne200Response = zod.object({
               textFileUrl: zod.string().nullable(),
               audioUrl: zod.string().nullable(),
               youtubeUrl: zod.string().nullable(),
+              duration: zod
+                .int()
+                .nullable()
+                .describe(
+                  'Длительность аудиозаписи в секундах; заполняется из аудиофайла (бэкфилл), null — неизвестна.',
+                ),
               artist: zod.string(),
               artwork: zod.string(),
               artworkBlurhash: zod
@@ -1431,6 +1461,12 @@ export const PlaylistControllerFindOne200Response = zod.object({
       textFileUrl: zod.string().nullable(),
       audioUrl: zod.string().nullable(),
       youtubeUrl: zod.string().nullable(),
+      duration: zod
+        .int()
+        .nullable()
+        .describe(
+          'Длительность аудиозаписи в секундах; заполняется из аудиофайла (бэкфилл), null — неизвестна.',
+        ),
       artist: zod.string(),
       artwork: zod.string(),
       artworkBlurhash: zod
@@ -1804,6 +1840,12 @@ export const PlaylistControllerUpdate200Response = zod.object({
               textFileUrl: zod.string().nullable(),
               audioUrl: zod.string().nullable(),
               youtubeUrl: zod.string().nullable(),
+              duration: zod
+                .int()
+                .nullable()
+                .describe(
+                  'Длительность аудиозаписи в секундах; заполняется из аудиофайла (бэкфилл), null — неизвестна.',
+                ),
               artist: zod.string(),
               artwork: zod.string(),
               artworkBlurhash: zod
@@ -1944,6 +1986,12 @@ export const PlaylistControllerUpdate200Response = zod.object({
       textFileUrl: zod.string().nullable(),
       audioUrl: zod.string().nullable(),
       youtubeUrl: zod.string().nullable(),
+      duration: zod
+        .int()
+        .nullable()
+        .describe(
+          'Длительность аудиозаписи в секундах; заполняется из аудиофайла (бэкфилл), null — неизвестна.',
+        ),
       artist: zod.string(),
       artwork: zod.string(),
       artworkBlurhash: zod

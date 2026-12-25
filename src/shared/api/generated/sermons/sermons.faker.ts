@@ -5,7 +5,7 @@
  * REST API сервиса «Слово.Проповеди».
  * Позволяет управлять проповедями, плейлистами, разделами, загружать файлы и работать с пользователями.
  *
- * OpenAPI spec version: 0.24.6
+ * OpenAPI spec version: 0.24.7
  */
 import { faker } from '@faker-js/faker'
 
@@ -66,6 +66,7 @@ export const getSermonControllerCreateResponseMock = (
   cover: faker.helpers.arrayElement([{ ...getSermonControllerCreateResponseCoverDtoMock() }, null]),
   createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
   description: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  duration: faker.helpers.arrayElement([faker.number.int(), null]),
   id: faker.string.alpha({ length: { min: 10, max: 20 } }),
   playlists: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
@@ -145,6 +146,7 @@ export const getSermonControllerCreateResponseMock = (
                 null,
               ]),
               description: faker.string.alpha({ length: { min: 10, max: 20 } }),
+              duration: faker.helpers.arrayElement([faker.number.int(), null]),
               id: faker.string.alpha({ length: { min: 10, max: 20 } }),
               playlists: Array.from(
                 { length: faker.number.int({ min: 1, max: 10 }) },
@@ -221,6 +223,7 @@ export const getSermonControllerCreateResponseMock = (
             null,
           ]),
           description: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          duration: faker.helpers.arrayElement([faker.number.int(), null]),
           id: faker.string.alpha({ length: { min: 10, max: 20 } }),
           playlists: Array.from(
             { length: faker.number.int({ min: 1, max: 10 }) },
@@ -310,6 +313,7 @@ export const getSermonControllerCreateResponseMock200 = (
   cover: faker.helpers.arrayElement([{ ...getSermonControllerCreateResponseCoverDtoMock() }, null]),
   createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
   description: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  duration: faker.helpers.arrayElement([faker.number.int(), null]),
   id: faker.string.alpha({ length: { min: 10, max: 20 } }),
   playlists: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
@@ -389,6 +393,7 @@ export const getSermonControllerCreateResponseMock200 = (
                 null,
               ]),
               description: faker.string.alpha({ length: { min: 10, max: 20 } }),
+              duration: faker.helpers.arrayElement([faker.number.int(), null]),
               id: faker.string.alpha({ length: { min: 10, max: 20 } }),
               playlists: Array.from(
                 { length: faker.number.int({ min: 1, max: 10 }) },
@@ -465,6 +470,7 @@ export const getSermonControllerCreateResponseMock200 = (
             null,
           ]),
           description: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          duration: faker.helpers.arrayElement([faker.number.int(), null]),
           id: faker.string.alpha({ length: { min: 10, max: 20 } }),
           playlists: Array.from(
             { length: faker.number.int({ min: 1, max: 10 }) },
@@ -592,6 +598,7 @@ export const getSermonControllerFindAllResponseMock = (
       ]),
       createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
       description: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      duration: faker.helpers.arrayElement([faker.number.int(), null]),
       id: faker.string.alpha({ length: { min: 10, max: 20 } }),
       playlists: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
         () => ({
@@ -676,6 +683,7 @@ export const getSermonControllerFindAllResponseMock = (
                   null,
                 ]),
                 description: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                duration: faker.helpers.arrayElement([faker.number.int(), null]),
                 id: faker.string.alpha({ length: { min: 10, max: 20 } }),
                 playlists: Array.from(
                   { length: faker.number.int({ min: 1, max: 10 }) },
@@ -755,6 +763,7 @@ export const getSermonControllerFindAllResponseMock = (
               null,
             ]),
             description: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            duration: faker.helpers.arrayElement([faker.number.int(), null]),
             id: faker.string.alpha({ length: { min: 10, max: 20 } }),
             playlists: Array.from(
               { length: faker.number.int({ min: 1, max: 10 }) },
@@ -860,6 +869,7 @@ export const getSermonControllerFindAllResponseMock200 = (
       ]),
       createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
       description: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      duration: faker.helpers.arrayElement([faker.number.int(), null]),
       id: faker.string.alpha({ length: { min: 10, max: 20 } }),
       playlists: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
         () => ({
@@ -944,6 +954,7 @@ export const getSermonControllerFindAllResponseMock200 = (
                   null,
                 ]),
                 description: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                duration: faker.helpers.arrayElement([faker.number.int(), null]),
                 id: faker.string.alpha({ length: { min: 10, max: 20 } }),
                 playlists: Array.from(
                   { length: faker.number.int({ min: 1, max: 10 }) },
@@ -1023,6 +1034,7 @@ export const getSermonControllerFindAllResponseMock200 = (
               null,
             ]),
             description: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            duration: faker.helpers.arrayElement([faker.number.int(), null]),
             id: faker.string.alpha({ length: { min: 10, max: 20 } }),
             playlists: Array.from(
               { length: faker.number.int({ min: 1, max: 10 }) },
@@ -1167,6 +1179,7 @@ export const getSermonControllerFindOneResponseMock = (
   ]),
   createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
   description: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  duration: faker.helpers.arrayElement([faker.number.int(), null]),
   id: faker.string.alpha({ length: { min: 10, max: 20 } }),
   playlists: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
@@ -1246,6 +1259,7 @@ export const getSermonControllerFindOneResponseMock = (
                 null,
               ]),
               description: faker.string.alpha({ length: { min: 10, max: 20 } }),
+              duration: faker.helpers.arrayElement([faker.number.int(), null]),
               id: faker.string.alpha({ length: { min: 10, max: 20 } }),
               playlists: Array.from(
                 { length: faker.number.int({ min: 1, max: 10 }) },
@@ -1322,6 +1336,7 @@ export const getSermonControllerFindOneResponseMock = (
             null,
           ]),
           description: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          duration: faker.helpers.arrayElement([faker.number.int(), null]),
           id: faker.string.alpha({ length: { min: 10, max: 20 } }),
           playlists: Array.from(
             { length: faker.number.int({ min: 1, max: 10 }) },
@@ -1414,6 +1429,7 @@ export const getSermonControllerFindOneResponseMock200 = (
   ]),
   createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
   description: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  duration: faker.helpers.arrayElement([faker.number.int(), null]),
   id: faker.string.alpha({ length: { min: 10, max: 20 } }),
   playlists: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
@@ -1493,6 +1509,7 @@ export const getSermonControllerFindOneResponseMock200 = (
                 null,
               ]),
               description: faker.string.alpha({ length: { min: 10, max: 20 } }),
+              duration: faker.helpers.arrayElement([faker.number.int(), null]),
               id: faker.string.alpha({ length: { min: 10, max: 20 } }),
               playlists: Array.from(
                 { length: faker.number.int({ min: 1, max: 10 }) },
@@ -1569,6 +1586,7 @@ export const getSermonControllerFindOneResponseMock200 = (
             null,
           ]),
           description: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          duration: faker.helpers.arrayElement([faker.number.int(), null]),
           id: faker.string.alpha({ length: { min: 10, max: 20 } }),
           playlists: Array.from(
             { length: faker.number.int({ min: 1, max: 10 }) },

@@ -3,6 +3,7 @@ import { sermonSchema } from './sermon'
 const validSermon = {
   artist: 'Pastor John',
   artwork: 'https://example.com/artwork.jpg',
+  durationSeconds: null,
   id: 'sermon-1',
   title: 'Grace of God',
 }
@@ -19,6 +20,7 @@ describe('sermonSchema', () => {
       audioUrl: 'https://example.com/audio.mp3',
       chapter: 3,
       description: 'A sermon about grace',
+      durationSeconds: 1800,
       playlists: [],
       textFileUrl: null,
       verse: 15,
@@ -28,6 +30,28 @@ describe('sermonSchema', () => {
     expect(result.chapter).toBe(3)
     expect(result.verse).toBe(15)
     expect(result.audioUrl).toBe('https://example.com/audio.mp3')
+    expect(result.durationSeconds).toBe(1800)
+  })
+
+  test('keeps durationSeconds as null when unknown', () => {
+    const result = sermonSchema.parse(validSermon)
+    expect(result.durationSeconds).toBeNull()
+  })
+
+  test('parses legacy persisted sermon with missing durationSeconds', () => {
+    const { durationSeconds: _, ...legacySermon } = validSermon
+    const result = sermonSchema.parse(legacySermon)
+    expect(result.durationSeconds).toBeUndefined()
+  })
+
+  test('throws on negative durationSeconds', () => {
+    const sermon = { ...validSermon, durationSeconds: -1 }
+    expect(() => sermonSchema.parse(sermon)).toThrow()
+  })
+
+  test('throws on non-integer durationSeconds', () => {
+    const sermon = { ...validSermon, durationSeconds: 1.5 }
+    expect(() => sermonSchema.parse(sermon)).toThrow()
   })
 
   test('parses sermon with verse as array', () => {

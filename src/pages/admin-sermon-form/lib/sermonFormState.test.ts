@@ -24,6 +24,7 @@ const entity = (overrides: Partial<APITypes.SermonEntity> = {}): APITypes.Sermon
   cover: null,
   createdAt: '2024-01-01T00:00:00Z',
   description: 'Описание',
+  duration: null,
   id: 's1',
   playlists: [],
   textFileUrl: null,
