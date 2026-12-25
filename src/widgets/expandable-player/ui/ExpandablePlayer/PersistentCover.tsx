@@ -57,6 +57,9 @@ export const PersistentCover = ({
   const reducedMotion = useReducedMotion()
   const [showDetails] = useAtom(showDetailsAtom)
   const [showPlaylist] = useAtom(showPlaylistAtom)
+  // Shared values only: driver objects carry the Reatom atom Worklets freezes.
+  const barProgress = oneLineBarMorphDriver.progress
+  const focusProgress = searchFocusMorphDriver.progress
   const pillShift = useMiniPillShiftTranslateY(tabBarHeight)
   const fullScreenHeight = Math.min(Dimensions.get('screen').height, windowHeight)
   const middleArea = getFullscreenMiddleArea(
@@ -71,7 +74,7 @@ export const PersistentCover = ({
 
   const poseStyle = useAnimatedStyle(() => {
     const flight = getExpandArtworkFlight({
-      barProgress: oneLineBarMorphDriver.progress.value,
+      barProgress: barProgress.value,
       contentWidth,
       fullScreenHeight,
       fullSize,
@@ -85,8 +88,8 @@ export const PersistentCover = ({
     })
     const p = progress.value
     const pose = getExpandArtworkPose(p, flight, reducedMotion)
-    const focusProgress = searchFocusMorphDriver.progress.value
-    const tuckY = (MINI_PILL_TUCK_DISTANCE * focusProgress + pillShift.value) * (1 - p)
+    const focus = focusProgress.value
+    const tuckY = (MINI_PILL_TUCK_DISTANCE * focus + pillShift.value) * (1 - p)
     const hidden = isHiddenMode || queueMorphActiveSv.value
 
     return {

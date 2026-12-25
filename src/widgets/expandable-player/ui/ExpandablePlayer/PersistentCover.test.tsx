@@ -2,6 +2,7 @@ import { act, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import * as Reanimated from 'react-native-reanimated'
 import { type SharedValue, useSharedValue } from 'react-native-reanimated'
+import { isSearchChromeRetractAtom } from 'features/sermon-search/@x/barMorph'
 import { type AudioPlayerData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { RADIUSES } from 'shared/ui/theme'
@@ -227,4 +228,42 @@ describe('<PersistentCover>', () => {
     progress.value = 0.01
     expect(pose()?.opacity).toBe(1)
   })
+
+  test('keeps Reatom atoms out of the animated style worklet closure', async () => {
+    const { ctx } = await renderCover()
+    const pose = worklets.at(-1) as unknown as { __closure?: unknown[] }
+
+    // Dev Worklets freezes plain objects passed into a worklet; a Reatom computed
+    // atom rides as a plain object, so freezing its `__reatom` proto leaves
+    // `patch`/`actual` stale and the next transaction throws in actualize.
+    expect(freezeAtomsInWorkletClosure(pose.__closure)).toEqual([])
+    expect(ctx.get(isSearchChromeRetractAtom)).toBe(false)
+  })
 })
+
+const freezeObjectInDev = (value: object) => {
+  for (const [key, element] of Object.entries(value)) {
+    if (!Object.getOwnPropertyDescriptor(value, key)?.configurable) continue
+    Object.defineProperty(value, key, { get: () => element, set: () => undefined })
+  }
+  Object.preventExtensions(value)
+}
+
+const freezeAtomsInWorkletClosure = (value: unknown, seen = new Set<unknown>()): unknown[] => {
+  if (value === null || (typeof value !== 'object' && typeof value !== 'function')) return []
+  if (seen.has(value)) return []
+  seen.add(value)
+  if (Array.isArray(value)) return value.flatMap(item => freezeAtomsInWorkletClosure(item, seen))
+  if (typeof value === 'function') {
+    if (!('__workletHash' in value)) return []
+    const closure = (value as { __closure?: unknown[] }).__closure ?? []
+    return closure.flatMap(item => freezeAtomsInWorkletClosure(item, seen))
+  }
+  if ('__reatom' in value) {
+    freezeObjectInDev(value)
+    freezeObjectInDev((value as { __reatom: object }).__reatom)
+    return [value]
+  }
+  if (Object.getPrototypeOf(value) !== Object.prototype) return []
+  return Object.values(value).flatMap(item => freezeAtomsInWorkletClosure(item, seen))
+}
