@@ -18,10 +18,8 @@ import { useNearViewport } from './useNearViewport'
 // decoded BlurHash, when the server sent one) shows meanwhile, and the placeholder
 // stays until the real image paints for eager and lazy covers alike. The BlurHash
 // decodes in the first commit, so the grey skeleton never flashes ahead of it.
-// Eager covers (player) skip the queue and load at high priority.
-//
-// expo-image `Image` does not support children: it warns, drops them on web and forwards
-// them to the native view on Android, so overlays render as siblings in a clipping box.
+// Eager covers (player) skip the queue and load at high priority. expo-image
+// `Image` does not support children: overlays render as siblings in a clipping box.
 export const CoverImage = ({
   allowDownscaling = true,
   aspectRatio,
@@ -32,6 +30,7 @@ export const CoverImage = ({
   imageHeight,
   imageStyle,
   imageWidth,
+  onDisplay,
   style,
   testID,
   transition = 200,
@@ -40,8 +39,7 @@ export const CoverImage = ({
   /**
    * Whether expo-image may re-decode at the view size when the frame resizes.
    * A resize with downscaling ON re-requests the drawable (a blank/skeleton
-   * frame until the new decode lands); a hero shown large should keep its
-   * already-decoded bitmap and let the view scale it instead.
+   * frame until the new decode lands); a hero keeps its decoded bitmap instead.
    */
   allowDownscaling?: boolean
   /** Explicit target width/height; otherwise measured from the container layout. */
@@ -56,6 +54,8 @@ export const CoverImage = ({
   imageStyle?: StyleProp<ImageStyle>
   /** Original cover image width; decodes the placeholder at the source aspect. */
   imageWidth?: null | number
+  /** Called once the real image is displayed on screen (not merely loaded). */
+  onDisplay?: () => void
   style?: StyleProp<ViewStyle>
   testID?: string
   transition?: number
@@ -73,6 +73,7 @@ export const CoverImage = ({
   const { handleDisplay, handleLoad, isPlaceholderVisible } = useCoverPaintLifecycle({
     eager,
     isNear,
+    onDisplay,
     onLoaded: slot.loaded,
     source: cover.source,
   })

@@ -69,6 +69,7 @@ export const useCollapseCascade = (): UseCollapseCascadeResult => {
       return
     }
     if (showPlaylist) {
+      resetQueuePagerToQueue(ctx, false)
       setShowPlaylist(false)
       return
     }

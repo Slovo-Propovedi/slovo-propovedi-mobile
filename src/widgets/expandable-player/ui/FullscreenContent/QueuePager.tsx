@@ -8,7 +8,7 @@ import Animated, {
   useSharedValue,
 } from 'react-native-reanimated'
 import { requestQueuePagerBandFocus } from '../../model/playerFocusRequest'
-import { getQueuePagerTranslateY } from '../../model/queuePager'
+import { getQueuePagerTranslateYPercent } from '../../model/queuePager'
 import { animateQueuePagerTo } from '../../model/queuePagerControls'
 import { queuePagerPageAtom, queuePagerProgressSv } from '../../model/queuePagerState'
 import { useQueuePagerGesture } from '../../model/useQueuePagerGesture'
@@ -74,14 +74,16 @@ export const QueuePager = ({
     },
     [pageHeightSv],
   )
-  // Each open starts on the queue page; the pre-paint reset keeps a stale
-  // history pose from flashing before the first frame.
+  // Each open starts on the queue page and the cover morph never slides the
+  // pager: the pre-paint reset keeps a stale history pose from flashing before
+  // the first frame, on mount and whenever the morph starts (a switch animation
+  // left over from the Escape cascade must not run during the flight).
   useLayoutEffect(() => {
-    if (didResetRef.current) return
+    if (didResetRef.current && !isMorphing) return
     didResetRef.current = true
     queuePagerProgressSv.value = 0
     if (ctx.get(queuePagerPageAtom) !== 'queue') setPage('queue')
-  }, [ctx, setPage])
+  }, [ctx, isMorphing, setPage])
   const handleBackToQueue = useCallback(() => {
     animateQueuePagerTo(queuePagerProgressSv, 'queue', true)
     setPage('queue')
@@ -95,9 +97,7 @@ export const QueuePager = ({
   })
   useQueuePagerWheel({ enabled: !isMorphing, historyScrollY, node: clipNode, queueScrollY })
   const columnStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateY: getQueuePagerTranslateY(queuePagerProgressSv.value, pageHeightSv.value) },
-    ],
+    transform: [{ translateY: getQueuePagerTranslateYPercent(queuePagerProgressSv.value) }],
   }))
 
   return (

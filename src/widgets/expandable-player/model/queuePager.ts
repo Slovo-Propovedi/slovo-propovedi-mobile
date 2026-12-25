@@ -17,8 +17,7 @@ type PagerGestureDecision = 'activate' | 'fail' | 'wait'
 
 /**
  * Whether the list offset sits at the pull anchor within the settle tolerance
- * (queue content top, inverted history bottom). Worklet-safe: shared by the
- * touch pull and the wheel pull.
+ * (queue content top, inverted history bottom). Worklet-safe.
  * @param scrollY - Live list offset.
  */
 export const isQueuePagerAtTop = (scrollY: number): boolean => {
@@ -28,19 +27,20 @@ export const isQueuePagerAtTop = (scrollY: number): boolean => {
 }
 
 /**
- * Vertical offset of the two-page column inside the queue viewport: the
- * history page sits above the queue; progress 0 puts the queue at rest and
- * increasing progress slides the column down so history enters from above.
+ * Vertical offset of the two-page column inside the queue viewport, as a
+ * percentage of the column's own height: progress 0 puts the queue at rest
+ * (`-50%`, history hidden above) and increasing progress slides the column down
+ * so history enters from above (`0%`, queue hidden below). Resolving against
+ * the laid-out height keeps the translation and the pages from disagreeing.
  * @param progress - Pager progress: 0 = queue, 1 = history.
- * @param pageHeight - Height of one page (the queue viewport).
- * @returns TranslateY of the column, in dp.
+ * @returns TranslateY of the column, as a percentage of its height.
  */
-export const getQueuePagerTranslateY = (progress: number, pageHeight: number): number => {
+export const getQueuePagerTranslateYPercent = (progress: number): string => {
   'worklet'
   const clamped = Math.min(Math.max(progress, 0), 1)
-  const translateY = -(1 - clamped) * pageHeight
+  const offset = Math.round((1 - clamped) * 50 * 1e4) / 1e4
 
-  return translateY === 0 ? 0 : translateY
+  return `${offset === 0 ? 0 : -offset}%`
 }
 
 /**

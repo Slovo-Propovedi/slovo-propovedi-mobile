@@ -15,6 +15,7 @@ import { showInfo } from 'shared/model/info-dialog'
 import { COLORS, DarkTheme, FONT_SIZES, LightTheme, useTheme } from 'shared/ui/theme'
 import { NO_PLAYLIST_MESSAGE, NO_PLAYLIST_TITLE } from '../../lib/noPlaylistInfo'
 import { playerFocusRequestAtom } from '../../model/playerFocusRequest'
+import { queuePagerPageAtom, queuePagerProgressSv } from '../../model/queuePagerState'
 import { showDetailsAtom } from '../../model/showDetailsAtom'
 import { showPlaylistAtom } from '../../model/showPlaylistAtom'
 import { showSoundSettingsAtom } from '../../model/showSoundSettingsAtom'
@@ -511,6 +512,8 @@ describe('<MiniPlayerWideRow>', () => {
     ctx.subscribe(showDetailsAtom, shown => {
       if (shown) order.push('details')
     })
+    queuePagerPageAtom(ctx, 'history')
+    queuePagerProgressSv.value = 1
     const { getByLabelText, getByText } = await renderRow(ctx)
 
     await act(async () => {
@@ -523,6 +526,9 @@ describe('<MiniPlayerWideRow>', () => {
     expect(order).toEqual(['expand', 'details'])
     expect(ctx.get(isPlayerExpandedAtom)).toBe(true)
     expect(ctx.get(showDetailsAtom)).toBe(true)
+    expect(ctx.get(queuePagerPageAtom)).toBe('queue')
+    expect(queuePagerProgressSv.value).toBe(0)
+    queuePagerProgressSv.value = 0
   })
 
   test('sound settings expands the player first, then shows the sound sheet', async () => {

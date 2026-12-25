@@ -1,3 +1,4 @@
+import { useCallback, useState } from 'react'
 import { StyleSheet, View, type ViewStyle } from 'react-native'
 import Animated, {
   type AnimatedStyle,
@@ -11,22 +12,20 @@ import { ArtworkSquare } from './ArtworkSquare'
 import { type MorphFallbackSlots } from './morphFallbackSlots'
 
 /**
- * Single shared artwork instance of the cover ↔ queue morph. It stays mounted
- * for the whole flight and both rests (cover mode; the queue's rest uses the
- * content-owned slot inside the scrolling list), so the painted cover never
- * re-decodes mid-morph. Its square frame interpolates between the two measured
- * placeholder slots; until a slot is measured the static fallback keeps the
- * frame on the real layout.
- *
- * At the queue side it also follows the frozen list offset: closing the queue
- * while it is scrolled starts the square on the scrolled compact slot and lands
- * it on the cover. That offset only contributes while the morph runs — the list
- * itself is never translated.
+ * Single shared artwork instance of the cover ↔ queue morph: always mounted at
+ * the cover rest and for the whole flight (the queue rest paints its artwork
+ * inside the compact row slot), with its square frame interpolating between
+ * the two measured placeholder slots. The wrapper is anchored on the panel clip
+ * edge in both modes and only its overflow toggles, so toggling the clip never
+ * shifts the layer frame. Mounted on the list anchor (close start) it stays
+ * transparent until its cover has painted, so the compact row's decoded cover
+ * shows through the handoff instead of a blank placeholder frame.
  * @param root0 - Layer props.
  * @param root0.audio - Current sermon backing the artwork.
  * @param root0.backgroundColor - Cover palette colour painted under the image.
  * @param root0.blurhash - Cover BlurHash while the image decodes.
- * @param root0.clipTop - Panel clip edge in middle-area coordinates (list mode).
+ * @param root0.clipped - Whether the panel clip cuts the layer (list mode).
+ * @param root0.clipTop - Panel clip edge in middle-area coordinates.
  * @param root0.coverRect - Measured cover slot, in middle-area coordinates.
  * @param root0.coverStyle - Staged collapse opacity of the cover group.
  * @param root0.fallback - Static slot geometry used before measurement.
@@ -39,7 +38,8 @@ export const MorphArtworkLayer = ({
   audio,
   backgroundColor,
   blurhash,
-  clipTop,
+  clipped = false,
+  clipTop = 0,
   coverRect,
   coverStyle,
   fallback,
@@ -51,6 +51,7 @@ export const MorphArtworkLayer = ({
   audio: AudioPlayerData
   backgroundColor?: string
   blurhash?: null | string
+  clipped?: boolean
   clipTop?: number
   coverRect: SharedValue<MorphRect>
   coverStyle?: AnimatedStyle<ViewStyle>
@@ -60,6 +61,8 @@ export const MorphArtworkLayer = ({
   restingProgress: number
   scrollY?: SharedValue<number>
 }) => {
+  const [isArtworkPainted, setIsArtworkPainted] = useState(restingProgress !== 1)
+  const handleArtworkDisplay = useCallback(() => setIsArtworkPainted(true), [])
   const geometryStyle = useAnimatedStyle(() => {
     // Zero at the cover rest, full list offset at the queue rest: the close
     // morph starts on the scrolled compact slot instead of jumping to the top.
@@ -67,7 +70,7 @@ export const MorphArtworkLayer = ({
     const liveTo = listRect.value.size > 0 ? listRect.value : fallback.list
     const listOffset = (scrollY?.value ?? 0) * progress.value
 
-    return getMorphArtworkFrame(liveFrom, liveTo, progress.value, clipTop ?? 0, listOffset)
+    return getMorphArtworkFrame(liveFrom, liveTo, progress.value, clipTop, listOffset)
   })
   // React-committed resting frame (Issue #63): plain props only, so render
   // never reads a shared value; the animated style interpolates live geometry.
@@ -75,56 +78,42 @@ export const MorphArtworkLayer = ({
     fallback.cover,
     fallback.list,
     restingProgress,
-    clipTop ?? 0,
+    clipTop,
     0,
   )
 
-  const layer = (
-    <Animated.View
-      pointerEvents='none'
-      style={[styles.layer, geometryStyle, restingStyle, coverStyle]}
-    >
-      <Animated.View style={styles.fill}>
-        <ArtworkSquare audio={audio} blurhash={blurhash} backgroundColor={backgroundColor} />
-      </Animated.View>
-    </Animated.View>
-  )
-
-  // One wrapper for both modes: toggling the structure around the layer would
-  // remount its Animated.View/CoverImage at the clip boundary (open start and
-  // close end), flashing a fresh placeholder over the painted cover.
   return (
     <View
       pointerEvents='none'
-      style={clipTop === undefined ? styles.passThrough : [styles.clip, { top: clipTop }]}
+      style={[
+        styles.wrapper,
+        { top: clipTop },
+        clipped ? styles.clipped : styles.unclipped,
+        isArtworkPainted ? null : styles.unpainted,
+      ]}
     >
-      {layer}
+      <Animated.View
+        pointerEvents='none'
+        style={[styles.layer, geometryStyle, restingStyle, coverStyle]}
+      >
+        <Animated.View style={styles.fill}>
+          <ArtworkSquare
+            audio={audio}
+            blurhash={blurhash}
+            onDisplay={handleArtworkDisplay}
+            backgroundColor={backgroundColor}
+          />
+        </Animated.View>
+      </Animated.View>
     </View>
   )
 }
 
 const styles = StyleSheet.create({
-  clip: {
-    bottom: 0,
-    left: 0,
-    overflow: 'hidden',
-    position: 'absolute',
-    right: 0,
-  },
-  fill: {
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
-    right: 0,
-    top: 0,
-  },
-  layer: {
-    borderRadius: RADIUSES.slider,
-    overflow: 'hidden',
-    position: 'absolute',
-  },
-  passThrough: {
-    ...StyleSheet.absoluteFill,
-    overflow: 'visible',
-  },
+  clipped: { overflow: 'hidden' },
+  fill: { bottom: 0, left: 0, position: 'absolute', right: 0, top: 0 },
+  layer: { borderRadius: RADIUSES.slider, overflow: 'hidden', position: 'absolute' },
+  unclipped: { overflow: 'visible' },
+  unpainted: { opacity: 0 },
+  wrapper: { bottom: 0, left: 0, position: 'absolute', right: 0 },
 })

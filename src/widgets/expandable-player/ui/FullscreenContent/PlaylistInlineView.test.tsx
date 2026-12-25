@@ -177,6 +177,24 @@ describe('<PlaylistInlineView>', () => {
     expect(enterWorklet()).toEqual({ opacity: 0, transform: [{ translateY: 24 }] })
   })
 
+  test('fades the compact artwork with the enter pose without sliding it', async () => {
+    await renderView()
+
+    const morphProgress = morphProgressRef.current
+    const artworkFadeWorklet = enterWorklets[1]
+
+    if (!morphProgress || !artworkFadeWorklet)
+      throw new Error('artwork fade pose was not registered')
+
+    expect(artworkFadeWorklet()).toEqual({ opacity: 1 })
+
+    morphProgress.value = 0.85
+    expect(artworkFadeWorklet()).toEqual({ opacity: 0.5 })
+
+    morphProgress.value = 0.7
+    expect(artworkFadeWorklet()).toEqual({ opacity: 0 })
+  })
+
   test('renders the compact cover, the continuation header and the inline list', async () => {
     const { getByText } = await renderView()
 

@@ -10,15 +10,18 @@ import { CoverImage } from 'shared/ui'
  * @param root0.audio - Current sermon backing the artwork.
  * @param root0.backgroundColor - Cover palette colour painted under the image.
  * @param root0.blurhash - Cover BlurHash while the image decodes.
+ * @param root0.onDisplay - Reports that the cover image is on screen.
  */
 export const ArtworkSquare = ({
   audio,
   backgroundColor,
   blurhash,
+  onDisplay,
 }: {
   audio: AudioPlayerData
   backgroundColor?: string
   blurhash?: null | string
+  onDisplay?: () => void
 }) => (
   <CoverImage
     eager
@@ -26,6 +29,7 @@ export const ArtworkSquare = ({
     aspectRatio={1}
     uri={audio.artwork}
     blurhash={blurhash}
+    onDisplay={onDisplay}
     allowDownscaling={false}
     style={[StyleSheet.absoluteFill, backgroundColor ? { backgroundColor } : null]}
   />

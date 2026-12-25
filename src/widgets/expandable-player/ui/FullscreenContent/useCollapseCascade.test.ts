@@ -150,6 +150,22 @@ describe('useCollapseCascade', () => {
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
+  test('pins the pager to the queue when closing the open queue', async () => {
+    showPlaylistAtom(ctx, true)
+    queuePagerPageAtom(ctx, 'queue')
+    queuePagerProgressSv.value = 0.4
+    const onClose = jest.fn()
+    const { result } = await renderCascade()
+
+    await act(async () => {
+      result.current.handleCollapse(onClose)
+    })
+
+    expect(queuePagerProgressSv.value).toBe(0)
+    expect(ctx.get(queuePagerPageAtom)).toBe('queue')
+    queuePagerProgressSv.value = 0
+  })
+
   test('closes the menu, then about, then the queue, then the player (reverse visual order)', async () => {
     showMenuAtom(ctx, true)
     showDetailsAtom(ctx, true)

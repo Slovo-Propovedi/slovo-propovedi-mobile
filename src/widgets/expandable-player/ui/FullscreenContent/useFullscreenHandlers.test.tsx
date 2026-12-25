@@ -9,6 +9,7 @@ import { currentAudioAtom } from 'entities/player'
 import { ctx } from 'shared/lib/reatom-ctx'
 import { renderHookWithProviders } from 'shared/mocks/renderWithProviders'
 import { isOnlineAtom } from 'shared/model'
+import { queuePagerPageAtom, queuePagerProgressSv } from '../../model/queuePagerState'
 import { showDetailsAtom } from '../../model/showDetailsAtom'
 import { showPlaylistAtom } from '../../model/showPlaylistAtom'
 import { useFullscreenHandlers } from './useFullscreenHandlers'
@@ -115,6 +116,21 @@ describe('useFullscreenHandlers handleOpenPlaylist', () => {
 
     expect(ctx.get(showDetailsAtom)).toBe(true)
     expect(ctx.get(showPlaylistAtom)).toBe(false)
+  })
+
+  test('pins the pager to the queue when the details overlay collapses the open queue', async () => {
+    showPlaylistAtom(ctx, true)
+    queuePagerPageAtom(ctx, 'history')
+    queuePagerProgressSv.value = 1
+    const { result } = await renderHandlers()
+
+    await act(async () => {
+      result.current.setShowDetails(true)
+    })
+
+    expect(ctx.get(queuePagerPageAtom)).toBe('queue')
+    expect(queuePagerProgressSv.value).toBe(0)
+    queuePagerProgressSv.value = 0
   })
 
   test('keeps the queue hidden when the details overlay closes', async () => {

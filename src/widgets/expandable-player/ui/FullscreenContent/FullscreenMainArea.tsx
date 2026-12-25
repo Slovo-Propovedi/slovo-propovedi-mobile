@@ -111,6 +111,7 @@ export const FullscreenMainArea = ({
         <MorphArtworkLayer
           audio={audio}
           scrollY={scrollY}
+          clipped={showList}
           blurhash={blurhash}
           fallback={fallback}
           coverStyle={coverStyle}
@@ -119,7 +120,7 @@ export const FullscreenMainArea = ({
           coverRect={slots.coverRect}
           restingProgress={restingProgress}
           backgroundColor={backgroundColor}
-          clipTop={showList ? compactCoverSlot(insets).top : undefined}
+          clipTop={compactCoverSlot(insets).top}
         />
       )}
     </View>

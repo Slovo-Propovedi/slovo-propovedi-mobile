@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react-native'
+import { act, render, screen } from '@testing-library/react-native'
 import { StyleSheet, type ViewStyle } from 'react-native'
 import * as Reanimated from 'react-native-reanimated'
 import { type AnimatedStyle, type SharedValue, useSharedValue } from 'react-native-reanimated'
@@ -56,12 +56,14 @@ const readState = (): MorphLayerState | null => stateRef.current
 
 const Harness = ({
   backgroundColor,
+  clipped,
   clipTop,
   coverStyle,
   onReady,
   restingProgress = 0,
 }: {
   backgroundColor?: string
+  clipped?: boolean
   clipTop?: number
   coverStyle?: AnimatedStyle<ViewStyle>
   onReady: (state: MorphLayerState) => void
@@ -81,6 +83,7 @@ const Harness = ({
       listRect={list}
       scrollY={scrollY}
       clipTop={clipTop}
+      clipped={clipped}
       coverRect={cover}
       fallback={FALLBACK}
       progress={progress}
@@ -94,6 +97,7 @@ const Harness = ({
 const renderLayer = async (
   props: {
     backgroundColor?: string
+    clipped?: boolean
     clipTop?: number
     coverStyle?: AnimatedStyle<ViewStyle>
     restingProgress?: number
@@ -165,7 +169,7 @@ describe('<MorphArtworkLayer>', () => {
   })
 
   test('clips the artwork under the panel edge in list mode', async () => {
-    const { worklet } = await renderLayer({ clipTop: 64 })
+    const { worklet } = await renderLayer({ clipped: true, clipTop: 64 })
 
     // Geometry is re-based onto the clip window so the square keeps its place.
     expect(worklet()).toEqual({ height: 320, left: 40, top: 76, width: 320 })
@@ -178,8 +182,28 @@ describe('<MorphArtworkLayer>', () => {
     expect(clipStyle).toEqual(expect.objectContaining({ overflow: 'hidden', top: 64 }))
   })
 
+  test('keeps the wrapper anchored on the clip edge so toggling the clip never shifts the frame', async () => {
+    const findLayer = () =>
+      screen.root?.queryAll(
+        node => StyleSheet.flatten(node.props.style)?.borderRadius !== undefined,
+      )[0]
+    const view = await render(<Harness clipped clipTop={64} onReady={() => undefined} />)
+    const layer = findLayer()
+
+    expect(StyleSheet.flatten(layer?.parent?.props.style)).toEqual(
+      expect.objectContaining({ overflow: 'hidden', top: 64 }),
+    )
+
+    await view.rerender(<Harness clipTop={64} onReady={() => undefined} />)
+
+    const wrapperStyle = StyleSheet.flatten(findLayer()?.parent?.props.style)
+
+    expect(findLayer()).toBe(layer)
+    expect(wrapperStyle).toEqual(expect.objectContaining({ overflow: 'visible', top: 64 }))
+  })
+
   test('rides the frozen list offset only while the list side is the morph target', async () => {
-    const { progress, scrollY, worklet } = await renderLayer({ clipTop: 64 })
+    const { progress, scrollY, worklet } = await renderLayer({ clipped: true, clipTop: 64 })
 
     // Close-from-scrolled: the list stayed at 40px when the morph started, so the
     // artwork starts on the scrolled compact slot, then converges to the cover.
@@ -211,13 +235,35 @@ describe('<MorphArtworkLayer> mount stability', () => {
     expect(second).toBe(first)
   })
 
-  test('keeps a pass-through wrapper in cover mode so the tree shape never switches', async () => {
+  test('keeps an open wrapper in cover mode so the tree shape never switches', async () => {
     await renderLayer()
 
     const layer = findLayer()
     const wrapperStyle = StyleSheet.flatten(layer?.parent?.props.style)
 
     expect(wrapperStyle).toEqual(expect.objectContaining({ overflow: 'visible', top: 0 }))
+  })
+
+  test('stays transparent until its cover displays when mounted at the list anchor', async () => {
+    await renderLayer({ clipped: true, clipTop: 64, restingProgress: 1 })
+
+    const wrapperStyle = () => StyleSheet.flatten(findLayer()?.parent?.props.style)
+
+    expect(wrapperStyle()?.opacity).toBe(0)
+
+    const onDisplay = mockCoverImageProps.at(-1)?.onDisplay as (() => void) | undefined
+
+    await act(async () => {
+      onDisplay?.()
+    })
+
+    expect(wrapperStyle()?.opacity).not.toBe(0)
+  })
+
+  test('shows its cover immediately when mounted at the cover rest', async () => {
+    await renderLayer()
+
+    expect(StyleSheet.flatten(findLayer()?.parent?.props.style)?.opacity).not.toBe(0)
   })
 
   test('commits the resting frame as a static style so a native relayout keeps the square', async () => {

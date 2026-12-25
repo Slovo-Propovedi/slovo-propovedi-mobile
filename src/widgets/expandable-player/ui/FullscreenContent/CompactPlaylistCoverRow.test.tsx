@@ -1,5 +1,6 @@
 import { screen } from '@testing-library/react-native'
 import { Platform, type StyleProp, StyleSheet, type TextStyle, type ViewStyle } from 'react-native'
+import { type AnimatedStyle } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
@@ -86,14 +87,14 @@ const STYLES = createStyles(LightTheme)
 const FAVORITE_LABEL = 'Добавить в избранное'
 const ADD_TO_PLAYLIST_LABEL = 'Добавить в плейлист'
 
-const renderRow = (showArtwork = false) =>
+const renderRow = (artworkEnterStyle?: AnimatedStyle<ViewStyle>) =>
   renderWithProviders(
     <CompactPlaylistCoverRow
       audio={AUDIO}
       styles={STYLES}
       playlist={PLAYLIST}
-      showArtwork={showArtwork}
       onAddToPlaylist={jest.fn()}
+      artworkEnterStyle={artworkEnterStyle}
     />,
   )
 
@@ -125,15 +126,24 @@ describe('<CompactPlaylistCoverRow>', () => {
   })
 
   test('paints the artwork inside its own slot when the queue rests', async () => {
-    await renderRow(true)
+    await renderRow()
 
     expect(mockCoverProps).toHaveLength(1)
   })
 
-  test('leaves the slot empty during the morph, when the shared layer owns the flight', async () => {
-    await renderRow(false)
+  test('keeps the cover mounted under the enter fade during the morph so the handoff never blanks', async () => {
+    const artworkEnterStyle = { opacity: 0.4 } as unknown as AnimatedStyle<ViewStyle>
 
-    expect(mockCoverProps).toHaveLength(0)
+    await renderRow(artworkEnterStyle)
+
+    expect(mockCoverProps).toHaveLength(1)
+    const faded = screen.root?.queryAll(node => {
+      const style = node.props.style
+
+      return Array.isArray(style) && style.includes(artworkEnterStyle)
+    })
+
+    expect(faded?.length).toBeGreaterThan(0)
   })
 
   test('reserves the enlarged compact cover slot for the shared layer', async () => {

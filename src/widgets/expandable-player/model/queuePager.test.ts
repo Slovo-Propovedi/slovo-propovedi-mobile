@@ -4,7 +4,7 @@ import {
   getPagerPullDecision,
   getPagerRestProgress,
   getPagerSwitchTarget,
-  getQueuePagerTranslateY,
+  getQueuePagerTranslateYPercent,
   isQueuePagerAtTop,
   QUEUE_PAGER_ACTIVATION_OFFSET,
   QUEUE_PAGER_PAGE_SWITCH_THRESHOLD,
@@ -15,20 +15,20 @@ import { accumulateQueueWheelPull } from './queuePagerWheel'
 
 const PAGE_HEIGHT = 500
 
-describe('getQueuePagerTranslateY', () => {
+describe('getQueuePagerTranslateYPercent', () => {
   test('keeps the queue in view at progress 0 and the history at progress 1', () => {
-    expect(getQueuePagerTranslateY(0, PAGE_HEIGHT)).toBe(-PAGE_HEIGHT)
-    expect(getQueuePagerTranslateY(1, PAGE_HEIGHT)).toBe(0)
+    expect(getQueuePagerTranslateYPercent(0)).toBe('-50%')
+    expect(getQueuePagerTranslateYPercent(1)).toBe('0%')
   })
 
   test('moves the column down with progress so history enters from above', () => {
-    expect(getQueuePagerTranslateY(0.5, PAGE_HEIGHT)).toBeCloseTo(-PAGE_HEIGHT / 2)
-    expect(getQueuePagerTranslateY(0.8, PAGE_HEIGHT)).toBeCloseTo(-PAGE_HEIGHT * 0.2)
+    expect(getQueuePagerTranslateYPercent(0.5)).toBe('-25%')
+    expect(getQueuePagerTranslateYPercent(0.8)).toBe('-10%')
   })
 
   test('clamps progress into the two-page range', () => {
-    expect(getQueuePagerTranslateY(-0.5, PAGE_HEIGHT)).toBe(-PAGE_HEIGHT)
-    expect(getQueuePagerTranslateY(1.5, PAGE_HEIGHT)).toBe(0)
+    expect(getQueuePagerTranslateYPercent(-0.5)).toBe('-50%')
+    expect(getQueuePagerTranslateYPercent(1.5)).toBe('0%')
   })
 })
 

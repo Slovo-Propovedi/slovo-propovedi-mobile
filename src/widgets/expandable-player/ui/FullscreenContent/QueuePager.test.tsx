@@ -21,12 +21,17 @@ interface HistoryViewProps {
 }
 
 interface TransformStyle {
-  transform: Array<{ translateY: number }>
+  transform: Array<{ translateY: number | string }>
 }
 
-const renderPager = async (ctx = getSharedTestCtx()) =>
+const renderPager = async (ctx = getSharedTestCtx(), isMorphing = false) =>
   renderWithProviders(
-    <QueuePager insets={INSETS} audioId='sermon-1' queueScrollY={makeMutable(0)}>
+    <QueuePager
+      insets={INSETS}
+      audioId='sermon-1'
+      isMorphing={isMorphing}
+      queueScrollY={makeMutable(0)}
+    >
       <Text>{QUEUE_CHILD_TEXT}</Text>
     </QueuePager>,
     { ctx },
@@ -64,7 +69,7 @@ describe('<QueuePager>', () => {
     const style = StyleSheet.flatten(column.props.style)
 
     expect(style.height).toBeGreaterThan(0)
-    expect(style.transform?.[0]).toEqual({ translateY: -(style.height ?? 0) / 2 })
+    expect(style.transform?.[0]).toEqual({ translateY: '-50%' })
   })
 
   test('starts every fresh mount on the queue page', async () => {
@@ -76,6 +81,26 @@ describe('<QueuePager>', () => {
 
     expect(ctx.get(queuePagerPageAtom)).toBe('queue')
     expect(queuePagerProgressSv.value).toBe(0)
+  })
+
+  test('pins the pager to the queue page when the cover morph starts', async () => {
+    const ctx = getSharedTestCtx()
+    const view = await renderPager(ctx)
+
+    await act(async () => {
+      queuePagerPageAtom(ctx, 'history')
+      queuePagerProgressSv.value = 0.6
+    })
+    await view.rerender(
+      <QueuePager isMorphing insets={INSETS} audioId='sermon-1' queueScrollY={makeMutable(0)}>
+        <Text>{QUEUE_CHILD_TEXT}</Text>
+      </QueuePager>,
+    )
+
+    expect(ctx.get(queuePagerPageAtom)).toBe('queue')
+    expect(queuePagerProgressSv.value).toBe(0)
+    // Static pin: no switch animation runs under the cover morph.
+    expect(withTiming).not.toHaveBeenCalled()
   })
 
   test('keeps only the visible page out of the hidden state', async () => {
@@ -162,15 +187,15 @@ describe('<QueuePager>', () => {
         clipNode?.props.onLayout?.({ nativeEvent: { layout: { height: PAGE_HEIGHT } } })
       })
       const columnWorklet = worklets.find(
-        worklet => worklet().transform?.[0]?.translateY === -PAGE_HEIGHT,
+        worklet => worklet().transform?.[0]?.translateY === '-50%',
       )
       if (!columnWorklet) throw new Error('pager column worklet was not registered')
 
-      expect(columnWorklet()).toEqual({ transform: [{ translateY: -PAGE_HEIGHT }] })
+      expect(columnWorklet()).toEqual({ transform: [{ translateY: '-50%' }] })
       queuePagerProgressSv.value = 0.5
-      expect(columnWorklet()).toEqual({ transform: [{ translateY: -PAGE_HEIGHT / 2 }] })
+      expect(columnWorklet()).toEqual({ transform: [{ translateY: '-25%' }] })
       queuePagerProgressSv.value = 1
-      expect(columnWorklet()).toEqual({ transform: [{ translateY: 0 }] })
+      expect(columnWorklet()).toEqual({ transform: [{ translateY: '0%' }] })
     } finally {
       spy.mockRestore()
     }

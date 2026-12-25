@@ -70,6 +70,12 @@ export const PlaylistInlineView = memo(
 
       return { opacity: pose.opacity, transform: [{ translateY: pose.translateY }] }
     })
+    // The compact artwork fades on the same beat as the content but stays put
+    // (no slide): the shared layer owns the flight and the row's own cover
+    // takes over under this fade, so the handoff never blanks the slot.
+    const artworkEnterStyle = useAnimatedStyle(() => ({
+      opacity: getListEnterPose(morphProgress.value, reducedMotion).opacity,
+    }))
     const handleOpenHistory = useCallback(() => {
       animateQueuePagerTo(queuePagerProgressSv, 'history', true)
       setPagerPage('history')
@@ -106,6 +112,7 @@ export const PlaylistInlineView = memo(
             backgroundColor={backgroundColor}
             onAddToPlaylist={onAddToPlaylist}
             handleBandLayout={handleBandLayout}
+            artworkEnterStyle={artworkEnterStyle}
             handleCoverLayout={handleCoverLayout}
             headerBlockHeight={headerBlockHeight}
             sheetContainerRef={sheetContainerRef}

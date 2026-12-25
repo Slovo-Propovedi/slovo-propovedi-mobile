@@ -14,6 +14,7 @@ import { PlaylistInlineStickyBand } from './PlaylistInlineStickyBand'
  * compact-cover header cell and pinned «Продолжение» band.
  * @param root0 - Queue page props.
  * @param root0.audio - Current sermon backing the compact cover row.
+ * @param root0.artworkEnterStyle - Queue morph enter fade for the compact artwork.
  * @param root0.backgroundColor - Cover palette colour painted under the artwork.
  * @param root0.blurhash - Resolved artwork BlurHash.
  * @param root0.coverStyle - Staged collapse opacity shared with the artwork group.
@@ -35,6 +36,7 @@ import { PlaylistInlineStickyBand } from './PlaylistInlineStickyBand'
  * @param root0.styles - Fullscreen player styles.
  */
 export const PlaylistInlineQueuePage = ({
+  artworkEnterStyle,
   audio,
   backgroundColor,
   blurhash,
@@ -53,6 +55,7 @@ export const PlaylistInlineQueuePage = ({
   sheetContainerRef,
   styles,
 }: {
+  artworkEnterStyle?: AnimatedStyle<ViewStyle>
   audio: AudioPlayerData
   backgroundColor?: string
   blurhash?: null | string
@@ -104,10 +107,10 @@ export const PlaylistInlineQueuePage = ({
           playlist={playlist}
           coverStyle={coverStyle}
           enterStyle={enterStyle}
-          showArtwork={!isMorphing}
           slotProps={listSlotProps}
           backgroundColor={backgroundColor}
           onAddToPlaylist={onAddToPlaylist}
+          artworkEnterStyle={artworkEnterStyle}
         />
       </View>
     }

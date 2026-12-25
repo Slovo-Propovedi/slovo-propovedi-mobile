@@ -170,13 +170,15 @@ describe('<FullscreenMainArea> persistent artwork layer', () => {
     })
 
     expect(lastLayerProps()?.clipTop).toBeGreaterThan(0)
+    expect(lastLayerProps()?.clipped).toBe(true)
     expect(lastLayerProps()?.scrollY).toBe(scrollY)
   })
 
-  test('leaves the panel clip out of cover mode', async () => {
+  test('keeps the clip edge anchored in cover mode with the clip open', async () => {
     await renderArea()
 
-    expect(lastLayerProps()?.clipTop).toBeUndefined()
+    expect(lastLayerProps()?.clipTop).toBeGreaterThan(0)
+    expect(lastLayerProps()?.clipped).toBe(false)
   })
 
   test('passes the start anchor as resting progress for the opening flight', async () => {

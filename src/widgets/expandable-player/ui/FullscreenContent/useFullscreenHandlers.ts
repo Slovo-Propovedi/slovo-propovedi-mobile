@@ -1,4 +1,4 @@
-import { useAtom } from '@reatom/npm-react'
+import { useAtom, useCtx } from '@reatom/npm-react'
 import { useCallback } from 'react'
 import {
   currentAudioAtom,
@@ -9,11 +9,13 @@ import {
   usePlayer,
   useSeekControls,
 } from 'entities/player'
+import { resetQueuePagerToQueue } from '../../model/queuePagerState'
 import { useAudioCacheState } from './useAudioCacheState'
 import { useCollapseCascade } from './useCollapseCascade'
 import { useFullscreenTourActions } from './useFullscreenTourActions'
 
 export const useFullscreenHandlers = () => {
+  const ctx = useCtx()
   const [audio] = useAtom(currentAudioAtom)
   const [duration] = useAtom(durationAtom)
   const [position] = useAtom(positionAtom)
@@ -40,9 +42,12 @@ export const useFullscreenHandlers = () => {
   const updateShowDetails = useCallback(
     (value: boolean) => {
       setShowDetails(value)
-      if (value) setShowPlaylist(false)
+      if (!value) return
+
+      resetQueuePagerToQueue(ctx, false)
+      setShowPlaylist(false)
     },
-    [setShowDetails, setShowPlaylist],
+    [ctx, setShowDetails, setShowPlaylist],
   )
 
   useFullscreenTourActions({
