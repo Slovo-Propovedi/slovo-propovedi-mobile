@@ -103,7 +103,7 @@ runs:
       uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
       with:
         distribution: 'temurin'
-        java-version: '17'
+        java-version: '25'
 
     # Self-updating SDK cache: restore the newest snapshot by prefix, then save
     # a new one whenever the installed packages changed. A plain actions/cache
