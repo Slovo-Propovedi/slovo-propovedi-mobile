@@ -1,7 +1,7 @@
 import { memo } from 'react'
 import { Text, View } from 'react-native'
 import { type PlaylistData } from 'entities/playlist'
-import { useTheme } from 'shared/ui/theme'
+import { COLORS, PLAYER_SUBTITLE_ALPHA, withAlpha } from 'shared/ui/theme'
 import { playlistInlineHeaderStyles } from './PlaylistInlineHeader.styles'
 
 const CONTINUATION_TITLE = 'Продолжение'
@@ -15,26 +15,25 @@ const PLAYLIST_SUBTITLE_PREFIX = 'Из: '
  * @param root0 - Header props.
  * @param root0.playlist - Queue supplying the subtitle.
  */
-export const PlaylistInlineHeader = memo(({ playlist }: { playlist: PlaylistData }) => {
-  const { currentTheme } = useTheme()
-
-  return (
-    <View style={playlistInlineHeaderStyles.headerRow}>
-      <Text
-        numberOfLines={1}
-        ellipsizeMode='tail'
-        accessibilityRole='header'
-        style={[playlistInlineHeaderStyles.headerTitle, { color: currentTheme.text }]}
-      >
-        {CONTINUATION_TITLE}
-      </Text>
-      <Text
-        numberOfLines={1}
-        ellipsizeMode='tail'
-        style={[playlistInlineHeaderStyles.headerSubtitle, { color: currentTheme.textMuted }]}
-      >
-        {`${PLAYLIST_SUBTITLE_PREFIX}${playlist.title}`}
-      </Text>
-    </View>
-  )
-})
+export const PlaylistInlineHeader = memo(({ playlist }: { playlist: PlaylistData }) => (
+  <View style={playlistInlineHeaderStyles.headerRow}>
+    <Text
+      numberOfLines={1}
+      ellipsizeMode='tail'
+      accessibilityRole='header'
+      style={[playlistInlineHeaderStyles.headerTitle, { color: COLORS.white }]}
+    >
+      {CONTINUATION_TITLE}
+    </Text>
+    <Text
+      numberOfLines={1}
+      ellipsizeMode='tail'
+      style={[
+        playlistInlineHeaderStyles.headerSubtitle,
+        { color: withAlpha(COLORS.white, PLAYER_SUBTITLE_ALPHA) },
+      ]}
+    >
+      {`${PLAYLIST_SUBTITLE_PREFIX}${playlist.title}`}
+    </Text>
+  </View>
+))

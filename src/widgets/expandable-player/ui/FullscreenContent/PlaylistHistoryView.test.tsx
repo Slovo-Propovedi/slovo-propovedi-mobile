@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
 import { makeMutable } from 'react-native-reanimated'
 import {
   HISTORY_PLAYBACK_ERROR_MESSAGE,
@@ -7,6 +8,7 @@ import {
   type ListeningHistoryEntry,
 } from 'entities/listening-history'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks/renderWithProviders'
+import { COLORS, PLAYER_SUBTITLE_ALPHA, withAlpha } from 'shared/ui/theme'
 import { PlaylistHistoryView } from './PlaylistHistoryView'
 
 const EMPTY_HISTORY_TEXT = 'История пуста'
@@ -160,7 +162,10 @@ describe('<PlaylistHistoryView>', () => {
     const { ctx } = await renderView({ entries: [] })
 
     expect(screen.getByText('История')).toBeTruthy()
-    expect(screen.getByText(EMPTY_HISTORY_TEXT)).toBeTruthy()
+    const emptyText = screen.getByText(EMPTY_HISTORY_TEXT)
+    expect(StyleSheet.flatten(emptyText.props.style)).toMatchObject({
+      color: withAlpha(COLORS.white, PLAYER_SUBTITLE_ALPHA),
+    })
     const clear = screen.getByLabelText('Очистить историю')
     expect(clear.props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }))
     fireEvent.press(clear)

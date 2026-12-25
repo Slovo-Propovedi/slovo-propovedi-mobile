@@ -5,7 +5,7 @@ import { historyAtom } from 'entities/listening-history'
 import { cacheUpdateTriggerAtom } from 'entities/offline-cache'
 import { useNonTouchPlatform } from 'shared/lib/tv'
 import { ConfirmDialog } from 'shared/ui/confirm-dialog'
-import { useTheme } from 'shared/ui/theme'
+import { COLORS, PLAYER_SUBTITLE_ALPHA, withAlpha } from 'shared/ui/theme'
 import { selectHistoryPageEntries } from '../../lib/selectHistoryPageEntries'
 import { buildHistoryPageRow } from './buildHistoryPageRow'
 import { PlaylistHistoryBand } from './PlaylistHistoryBand'
@@ -48,7 +48,6 @@ export const PlaylistHistoryView = ({
   insets: { left: number; right: number; top: number }
   onBackToQueue: () => void
 }) => {
-  const { currentTheme } = useTheme()
   const [entries] = useAtom(historyAtom)
   const [cacheTrigger] = useAtom(cacheUpdateTriggerAtom)
   const isNonTouch = useNonTouchPlatform()
@@ -86,7 +85,12 @@ export const PlaylistHistoryView = ({
         <View style={playlistHistoryStyles.emptyContainer}>
           {band}
           <View style={playlistHistoryStyles.emptyBody}>
-            <Text style={[playlistHistoryStyles.emptyText, { color: currentTheme.textMuted }]}>
+            <Text
+              style={[
+                playlistHistoryStyles.emptyText,
+                { color: withAlpha(COLORS.white, PLAYER_SUBTITLE_ALPHA) },
+              ]}
+            >
               {EMPTY_HISTORY_TEXT}
             </Text>
           </View>

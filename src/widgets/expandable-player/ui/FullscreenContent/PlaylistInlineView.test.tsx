@@ -5,7 +5,7 @@ import { type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData, type SermonData } from 'entities/sermon'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks/renderWithProviders'
-import { LightTheme } from 'shared/ui/theme'
+import { COLORS, LightTheme, PLAYER_SUBTITLE_ALPHA, withAlpha } from 'shared/ui/theme'
 import { ThemeContext } from 'shared/ui/theme/ThemeContext/themeContext'
 import { playerFocusRequestAtom } from '../../model/playerFocusRequest'
 import { queuePagerPageAtom } from '../../model/queuePagerState'
@@ -259,15 +259,16 @@ describe('<PlaylistInlineView>', () => {
     )
   })
 
-  test('tints the pinned band texts with the theme text and muted tokens', async () => {
+  test('pins the band texts to fixed white over the artwork backdrop', async () => {
     const { getByText } = await renderView()
 
     const titleStyle = StyleSheet.flatten(getByText(CONTINUATION_TITLE).props.style)
     const subtitleStyle = StyleSheet.flatten(getByText(CONTINUATION_SUBTITLE).props.style)
 
-    // Dark text in the light theme; the fixed white title would be invisible here.
-    expect(titleStyle?.color).toBe(LightTheme.text)
-    expect(subtitleStyle?.color).toBe(LightTheme.textMuted)
+    // The band rides the artwork backdrop, not the theme surface: dark theme
+    // colors stay light in the light theme too.
+    expect(titleStyle?.color).toBe(COLORS.white)
+    expect(subtitleStyle?.color).toBe(withAlpha(COLORS.white, PLAYER_SUBTITLE_ALPHA))
   })
 
   test('wraps the list in one panel-edge clip with no padded translating block', async () => {

@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native'
 import { type SharedValue } from 'react-native-reanimated'
-import { FONT_SIZES, useTheme } from 'shared/ui/theme'
+import { COLORS, FONT_SIZES } from 'shared/ui/theme'
 import { PlayerStickyBand } from './PlayerStickyBand'
 import { PlaylistHistoryBandActions } from './PlaylistHistoryBandActions'
 import { PLAYLIST_INLINE_STICKY_BAND_HEIGHT } from './PlaylistInlineHeader.styles'
@@ -39,34 +39,26 @@ export const PlaylistHistoryBand = ({
   onClear: () => void
   scrollY: SharedValue<number>
   showBackToQueue: boolean
-}) => {
-  const { currentTheme } = useTheme()
-
-  return (
-    <PlayerStickyBand
-      insets={insets}
-      scrollY={scrollY}
-      blurhash={blurhash}
-      pinOffset={HISTORY_BAND_PIN_OFFSET}
-    >
-      <View style={styles.headerRow}>
-        <Text
-          numberOfLines={1}
-          accessibilityRole='header'
-          style={[styles.title, { color: currentTheme.text }]}
-        >
-          {HISTORY_TITLE}
-        </Text>
-        <PlaylistHistoryBandActions
-          onClear={onClear}
-          clearDisabled={clearDisabled}
-          onBackToQueue={onBackToQueue}
-          showBackToQueue={showBackToQueue}
-        />
-      </View>
-    </PlayerStickyBand>
-  )
-}
+}) => (
+  <PlayerStickyBand
+    insets={insets}
+    scrollY={scrollY}
+    blurhash={blurhash}
+    pinOffset={HISTORY_BAND_PIN_OFFSET}
+  >
+    <View style={styles.headerRow}>
+      <Text numberOfLines={1} style={styles.title} accessibilityRole='header'>
+        {HISTORY_TITLE}
+      </Text>
+      <PlaylistHistoryBandActions
+        onClear={onClear}
+        clearDisabled={clearDisabled}
+        onBackToQueue={onBackToQueue}
+        showBackToQueue={showBackToQueue}
+      />
+    </View>
+  </PlayerStickyBand>
+)
 
 const styles = StyleSheet.create({
   headerRow: {
@@ -76,6 +68,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   title: {
+    color: COLORS.white,
     flexShrink: 1,
     fontSize: FONT_SIZES.h2,
     fontWeight: 'bold',
