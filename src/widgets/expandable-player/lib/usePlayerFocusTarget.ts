@@ -29,7 +29,11 @@ export const usePlayerFocusTarget = (
 
   useEffect(() => {
     if (request !== target || node === null) return
-    if (Platform.OS === 'web') focusDomNode(node)
+    // Never let the handoff scroll: the target band may sit on a pager page
+    // that is still sliding in (or clipped by the `overflow: hidden` clip
+    // area), and a browser scroll-into-view would leave the clip scrolled
+    // past the compact cover once the pager lands.
+    if (Platform.OS === 'web') focusDomNode(node, { preventScroll: true })
     else if (isTVPlatform()) requestNativeFocus(node)
     else return
     consumePlayerFocusRequest(ctx, target)

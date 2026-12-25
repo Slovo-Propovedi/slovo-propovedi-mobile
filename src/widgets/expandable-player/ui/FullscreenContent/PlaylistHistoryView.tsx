@@ -1,5 +1,5 @@
 import { useAtom } from '@reatom/npm-react'
-import { useMemo } from 'react'
+import { memo, useMemo } from 'react'
 import { Text, View } from 'react-native'
 import { historyAtom } from 'entities/listening-history'
 import { cacheUpdateTriggerAtom } from 'entities/offline-cache'
@@ -20,22 +20,7 @@ const CLEAR_MESSAGE =
   'Вся история прослушивания будет удалена. Прогресс прослушивания проповедей сбросится.'
 const CLEAR_CONFIRM_TEXT = 'Очистить'
 
-/**
- * History page of the fullscreen queue pager: stored history newest first
- * with the current sermon excluded, the shared sticky band with «Очистить»
- * (disabled while empty) and rows reusing the queue row. Tapping a row opens
- * the same play-from-history choice flow as the history screen.
- * @param root0 - Page props.
- * @param root0.audioId - Id of the currently playing sermon (excluded).
- * @param root0.blurhash - Resolved artwork BlurHash for the band copy.
- * @param root0.historyScrollY - Live scroll offset for the pager gesture.
- * @param root0.insets - Safe-area insets of the player surface.
- * @param root0.insets.left - Left safe-area inset.
- * @param root0.insets.right - Right safe-area inset.
- * @param root0.insets.top - Top safe-area inset.
- * @param root0.onBackToQueue - Returns the pager to the queue page.
- */
-export const PlaylistHistoryView = ({
+const PlaylistHistoryViewContent = ({
   audioId,
   blurhash,
   historyScrollY,
@@ -116,3 +101,20 @@ export const PlaylistHistoryView = ({
     </View>
   )
 }
+
+/**
+ * History page of the fullscreen queue pager: stored history newest first
+ * with the current sermon excluded, the shared sticky band with «Очистить»
+ * (disabled while empty) and rows reusing the queue row. Tapping a row opens
+ * the same play-from-history choice flow as the history screen.
+ * @param root0 - Page props.
+ * @param root0.audioId - Id of the currently playing sermon (excluded).
+ * @param root0.blurhash - Resolved artwork BlurHash for the band copy.
+ * @param root0.historyScrollY - Live scroll offset for the pager gesture.
+ * @param root0.insets - Safe-area insets of the player surface.
+ * @param root0.insets.left - Left safe-area inset.
+ * @param root0.insets.right - Right safe-area inset.
+ * @param root0.insets.top - Top safe-area inset.
+ * @param root0.onBackToQueue - Returns the pager to the queue page.
+ */
+export const PlaylistHistoryView = memo(PlaylistHistoryViewContent)

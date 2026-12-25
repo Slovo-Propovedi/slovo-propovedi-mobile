@@ -1,7 +1,7 @@
 import { act, screen } from '@testing-library/react-native'
 import { Platform, StyleSheet, Text } from 'react-native'
 import * as Reanimated from 'react-native-reanimated'
-import { makeMutable } from 'react-native-reanimated'
+import { makeMutable, withSpring, withTiming } from 'react-native-reanimated'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { playerFocusRequestAtom } from '../../model/playerFocusRequest'
 import { queuePagerPageAtom, queuePagerProgressSv } from '../../model/queuePagerState'
@@ -78,6 +78,7 @@ describe('<QueuePager>', () => {
       queuePagerProgressSv.value = 1
     })
     const historyProps = jest.mocked(PlaylistHistoryView).mock.calls.at(-1)?.[0] as HistoryViewProps
+    jest.clearAllMocks()
 
     await act(async () => {
       historyProps.onBackToQueue()
@@ -85,6 +86,10 @@ describe('<QueuePager>', () => {
 
     expect(ctx.get(queuePagerPageAtom)).toBe('queue')
     expect(queuePagerProgressSv.value).toBe(0)
+    // One timing writer lands the column on the queue rest; no competing spring.
+    expect(withTiming).toHaveBeenCalledTimes(1)
+    expect(withTiming).toHaveBeenLastCalledWith(0, expect.objectContaining({ duration: 250 }))
+    expect(withSpring).not.toHaveBeenCalled()
   })
 
   test('hands focus to the queue page band control when returning from history', async () => {

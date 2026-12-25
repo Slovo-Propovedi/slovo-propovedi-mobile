@@ -23,6 +23,7 @@ import { usePlaylistInlineKeyboardFocus } from './usePlaylistInlineKeyboardFocus
 import { usePlaylistInlineListLayout } from './usePlaylistInlineListLayout'
 import { usePlaylistInlineRowRenderer } from './usePlaylistInlineRowRenderer'
 import { usePlaylistInlineScrollGuards } from './usePlaylistInlineScrollGuards'
+import { useQueuePageReturnReset } from './useQueuePageReturnReset'
 
 /**
  * Borderless queue list of the inline fullscreen view: the compact cover and
@@ -79,6 +80,7 @@ export const PlaylistInlineList = memo(
       })
 
     usePlaylistInlineExitScroll(listFocusModel, listRef)
+    useQueuePageReturnReset(listRef, scrollY)
     const listScrollEnabled = useListScrollEnabled(listFocusModel)
     const handleScroll = useAnimatedScrollHandler(createPlaylistInlineScrollHandler({ scrollY }))
 
