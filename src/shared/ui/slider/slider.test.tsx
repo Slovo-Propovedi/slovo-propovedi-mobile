@@ -293,6 +293,18 @@ describe('<Slider/>', () => {
     expect(StyleSheet.flatten(list?.props.style)?.outlineStyle).toBeUndefined()
   })
 
+  test('forwards an explicit numeric borderRadius to the rendered card', async () => {
+    await renderWithProviders(<Slider borderRadius={40} items={sliderStub.items} />)
+
+    const cards = screen.root?.queryAll(instance => {
+      const flat = StyleSheet.flatten(instance.props.style)
+
+      return flat?.borderRadius === 40 && typeof flat?.width === 'number'
+    })
+
+    expect(cards?.length).toBeGreaterThan(0)
+  })
+
   test('clamps the card size to a narrower embedded list', async () => {
     const items = createItems(6)
     mockWindowWidth = 390

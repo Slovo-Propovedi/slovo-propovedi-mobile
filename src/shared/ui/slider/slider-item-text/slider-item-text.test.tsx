@@ -122,4 +122,14 @@ describe('<SliderItemText/>', () => {
     expect(titleStyle).not.toHaveProperty('textShadowColor')
     expect(titleStyle).not.toHaveProperty('textShadowRadius')
   })
+
+  test('applies an explicit numeric borderRadius to the title plate corners', async () => {
+    await renderWithProviders(<SliderItemText borderRadius={40} title={propsStub.title} />)
+
+    const plate = screen.getByText(propsStub.title).parent
+
+    expect(StyleSheet.flatten(plate?.props.style)).toEqual(
+      expect.objectContaining({ borderBottomLeftRadius: 40, borderBottomRightRadius: 40 }),
+    )
+  })
 })

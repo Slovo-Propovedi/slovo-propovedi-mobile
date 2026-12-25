@@ -60,6 +60,9 @@ const readCardTitleTextStyle = (title: string) =>
 
 const iconStub = <Text>icon</Text>
 
+const readIconBackgroundStyle = () =>
+  StyleSheet.flatten(screen.getByText('icon').parent?.props.style)
+
 describe('<SliderItem/>', () => {
   beforeEach(() => {
     isKeyboardFocusAtom(getSharedTestCtx(), true)
@@ -374,6 +377,32 @@ describe('<SliderItem/>', () => {
 
     await fireEvent(button, 'blur')
     expect(screen.queryByTestId(SLIDER_FOCUS_RING_TEST_ID)).toBeNull()
+  })
+
+  test('applies an explicit numeric borderRadius to the icon artwork', async () => {
+    await renderWithProviders(
+      <SliderItem artwork={null} borderRadius={40} artworkIcon={iconStub} />,
+    )
+
+    expect(readIconBackgroundStyle()).toEqual(expect.objectContaining({ borderRadius: 40 }))
+  })
+
+  test('keeps the boolean borderRadius presets when no numeric radius is given', async () => {
+    const { rerender } = await renderWithProviders(
+      <SliderItem borderRadius artwork={null} artworkIcon={iconStub} />,
+    )
+
+    expect(readIconBackgroundStyle()).toEqual(
+      expect.objectContaining({ borderRadius: RADIUSES.slider }),
+    )
+
+    await rerender(<SliderItem artwork={null} borderRadius={false} artworkIcon={iconStub} />)
+    expect(readIconBackgroundStyle()).toEqual(expect.objectContaining({ borderRadius: 0 }))
+
+    await rerender(<SliderItem artwork={null} artworkIcon={iconStub} />)
+    expect(readIconBackgroundStyle()).toEqual(
+      expect.objectContaining({ borderRadius: RADIUSES.slider }),
+    )
   })
 
   test('never mounts the focus overlay on ios', async () => {

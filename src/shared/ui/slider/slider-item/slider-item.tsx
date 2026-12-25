@@ -51,7 +51,8 @@ export const SliderItem = ({
   } = useSliderItemFocus({ dpadChainRef, focusGate, itemRef, onItemFocus, onSlideFocus })
   const conditionSize =
     cardWidth ?? getSliderCardLayout(size, getSliderLayoutViewport(baseWidth)).cardWidth
-  const radius = (borderRadius ?? true) ? RADIUSES.slider : 0
+  const radius =
+    typeof borderRadius === 'number' ? borderRadius : borderRadius === false ? 0 : RADIUSES.slider
   const focusRingElement = isItemFocused ? <SliderFocusRing radius={radius} /> : null
   const card = (
     <SliderItemCard

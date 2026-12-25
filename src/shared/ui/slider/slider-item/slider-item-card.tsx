@@ -21,7 +21,7 @@ interface SliderItemCardProps {
   artwork: null | string | undefined
   artworkIcon?: ReactNode
   blurhash?: null | string
-  borderRadius?: boolean
+  borderRadius?: boolean | number
   conditionSize: number
   description?: string
   descriptionBackgroundStyle?: SliderItemTextBackgroundStyle

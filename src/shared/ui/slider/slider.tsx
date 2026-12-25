@@ -28,7 +28,7 @@ import { createSliderStyles as styles } from './slider.styles'
 type FontSizes = typeof FONT_SIZES
 
 interface SliderProps<D extends object> {
-  borderRadius?: boolean
+  borderRadius?: boolean | number
   descriptionBackgroundStyle?: SliderItemTextBackgroundStyle
   /** Android D-pad: explicit render-order index in the listen slider chain. */
   dpadSliderIndex?: number

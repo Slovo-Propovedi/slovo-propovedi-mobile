@@ -18,7 +18,7 @@ import {
 } from './slider-item-text/slider-item-text.types'
 
 interface SliderColumnProps<D extends object> {
-  borderRadius?: boolean
+  borderRadius?: boolean | number
   cardWidth: number
   cellWidth: number
   column: SliderItemsElement<D>[]

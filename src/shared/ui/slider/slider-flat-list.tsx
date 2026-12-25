@@ -15,7 +15,7 @@ import {
 } from './slider-item-text/slider-item-text.types'
 
 interface SliderFlatListProps<D extends object> {
-  borderRadius?: boolean
+  borderRadius?: boolean | number
   descriptionBackgroundStyle?: SliderItemTextBackgroundStyle
   /** Android D-pad: explicit render-order index in the listen slider chain. */
   dpadSliderIndex?: number

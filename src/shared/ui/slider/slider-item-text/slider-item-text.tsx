@@ -30,7 +30,7 @@ export const SliderItemText = ({
   titleTextAlign = 'left',
 }: {
   backgroundStyle?: SliderItemTextBackgroundStyle
-  borderRadius?: boolean
+  borderRadius?: boolean | number
   isOnArtwork?: boolean
   maxLines?: number
   style?: StyleProp<ViewStyle>
@@ -48,15 +48,16 @@ export const SliderItemText = ({
   const isDarkBlurBackground = backgroundStyle === SliderItemTextBackgroundStyle.DarkBlur
   const isOnPlate = isDarkBackground || isDarkBlurBackground
   const textColor = isOnPlate ? COLORS.white : currentTheme.text
-  const isRounded = borderRadius ?? true
+  const bottomRadius =
+    typeof borderRadius === 'number' ? borderRadius : borderRadius === false ? 0 : RADIUSES.slider
 
   return (
     <View
       style={[
         styles.component,
         {
-          borderBottomLeftRadius: isRounded ? RADIUSES.slider : 0,
-          borderBottomRightRadius: isRounded ? RADIUSES.slider : 0,
+          borderBottomLeftRadius: bottomRadius,
+          borderBottomRightRadius: bottomRadius,
         },
         isDarkBackground && styles.darkBackground,
         isDarkBlurBackground && styles.blurBackground,
