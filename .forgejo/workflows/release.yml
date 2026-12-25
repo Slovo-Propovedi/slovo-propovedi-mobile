@@ -473,7 +473,7 @@ jobs:
       # nothing is uploaded here when fallback=true.
       - name: Upload unsigned APK from GitHub
         if: steps.dispatch.outputs.fallback != 'true'
-        uses: actions/upload-artifact@ff15f0306b3f739f7b6fd43fb5d26cd321bd4de5 # v3
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: unsigned-apk
           path: unsigned-apk/
@@ -534,7 +534,7 @@ jobs:
       - name: Download unsigned APK from GitHub
         id: download-unsigned
         if: env.REMOTE_OK == 'true'
-        uses: actions/download-artifact@9bc31d5ccc31df68ecc42ccf4149144866c47d8a # v3
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: unsigned-apk
           path: unsigned-apk/
@@ -590,7 +590,7 @@ jobs:
         # Both branches write release-assets/ (sign-android / release-android).
         # Publishing lives in `publish-release`, so a failed upload can be
         # re-run without rebuilding; 30 days is the practical re-run window.
-        uses: actions/upload-artifact@ff15f0306b3f739f7b6fd43fb5d26cd321bd4de5 # v3
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: release-assets
           path: release-assets/
@@ -881,7 +881,7 @@ jobs:
         if: needs.changes.outputs.native == 'true'
         # Attached to the release in publish-release with the APK assets, so
         # the GitHub/Codeberg mirrors include it too.
-        uses: actions/upload-artifact@ff15f0306b3f739f7b6fd43fb5d26cd321bd4de5 # v3
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: web-assets
           # zip-web writes the archive to the workspace root (../ from dist/).
@@ -974,14 +974,14 @@ jobs:
 
       - name: Download release artifacts
         id: download-artifacts
-        uses: actions/download-artifact@9bc31d5ccc31df68ecc42ccf4149144866c47d8a # v3
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: release-assets
           path: release-assets
 
       - name: Download web zip
         id: download-web
-        uses: actions/download-artifact@9bc31d5ccc31df68ecc42ccf4149144866c47d8a # v3
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: web-assets
           path: web-assets
