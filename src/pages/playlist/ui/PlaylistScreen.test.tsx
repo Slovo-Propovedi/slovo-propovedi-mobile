@@ -619,6 +619,19 @@ describe('<PlaylistScreen>', () => {
     })
   })
 
+  test('opens the preacher playlist from a summary slider card', async () => {
+    const ctx = createCtx()
+    dynamicSectionsAtom(ctx, [makeSection()])
+
+    const { getByText } = await renderScreen(ctx)
+    await fireEvent.press(getByText(SERMON_1.artist))
+
+    expect(mockRouterPush).toHaveBeenCalledWith({
+      params: { artist: SERMON_1.artist },
+      pathname: '/listen/preacher-playlist',
+    })
+  })
+
   test('sweeps the playlist cache status once for the whole screen', async () => {
     const ctx = createCtx()
     dynamicSectionsAtom(ctx, [makeSection()])

@@ -30,6 +30,7 @@ export const PlaylistTrackList = forwardRef<
       headerElement,
       isSummaryFooterHidden,
       onContainerFocus,
+      onPressPreacher,
       onPressPreachersTitle,
       onScroll,
       pullGesture,
@@ -112,6 +113,7 @@ export const PlaylistTrackList = forwardRef<
                   contentPull={contentPull}
                   reserveHeight={reserveHeight}
                   separatorColor={separatorColor}
+                  onPressPreacher={onPressPreacher}
                   isSummaryFooterHidden={isSummaryFooterHidden}
                   onPressPreachersTitle={onPressPreachersTitle}
                 />

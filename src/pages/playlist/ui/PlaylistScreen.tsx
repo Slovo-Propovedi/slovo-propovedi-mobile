@@ -25,11 +25,10 @@ import { usePlaylistSearchScreen } from './usePlaylistSearchScreen'
 export const PlaylistScreen = () => {
   useScreenTransitionTracking()
   // The blur target is keyed by the CURRENT path: the screen is mounted from
-  // both the listen stack and the search route, and the chrome resolves the
-  // target by `usePathname()`.
+  // both the listen stack and the search route; `usePathname()` resolves it.
   const pathname = usePathname()
   const { currentTheme, isLight } = useTheme()
-  const { navigateToPlaylistPreachers } = useListenNavigation()
+  const { navigateToPlaylistPreachers, navigateToPreacherPlaylist } = useListenNavigation()
   const {
     isImportingCustomPlaylist,
     isLoading,
@@ -119,6 +118,7 @@ export const PlaylistScreen = () => {
             listStyle={screenStyles.transparentList}
             imageHeight={playlist.cover?.imageHeight}
             isPlayAllDisabled={playAllTarget === null}
+            onPressPreacher={navigateToPreacherPlaylist}
             onPressPreachersTitle={() => navigateToPlaylistPreachers(playlist.id)}
             onPressPlayAll={() => void handlePressPlayAll(playAllTarget ?? undefined)}
           />

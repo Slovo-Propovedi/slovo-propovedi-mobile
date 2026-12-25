@@ -16,6 +16,7 @@ const COUNT_FORMS = ['проповедь', 'проповеди', 'пропове
 export const PlaylistSummaryFooter = ({
   children,
   contentPull,
+  onPressPreacher,
   onPressPreachersTitle,
   reserveHeight,
   separatorColor,
@@ -24,6 +25,7 @@ export const PlaylistSummaryFooter = ({
 }: {
   children?: ReactNode
   contentPull: SharedValue<number>
+  onPressPreacher?: (artist: string) => void
   onPressPreachersTitle?: () => void
   reserveHeight: number
   separatorColor: ColorValue
@@ -47,6 +49,7 @@ export const PlaylistSummaryFooter = ({
         <PlaylistPreachersSlider
           sermons={sermons}
           textColor={textColor}
+          onPressPreacher={onPressPreacher}
           onPressTitle={onPressPreachersTitle}
         />
         {children}

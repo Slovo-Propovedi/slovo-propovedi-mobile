@@ -7,6 +7,7 @@ import { PlaylistSummaryFooter } from './PlaylistSummaryFooter'
 export const PlaylistTrackListFooter = ({
   contentPull,
   isSummaryFooterHidden = false,
+  onPressPreacher,
   onPressPreachersTitle,
   reserveHeight,
   separatorColor,
@@ -16,6 +17,7 @@ export const PlaylistTrackListFooter = ({
   contentPull: SharedValue<number>
   /** Hides the summary footer block (preacher page) while keeping the end reserve. */
   isSummaryFooterHidden?: boolean
+  onPressPreacher?: (artist: string) => void
   onPressPreachersTitle?: () => void
   reserveHeight: number
   separatorColor: ColorValue
@@ -30,6 +32,7 @@ export const PlaylistTrackListFooter = ({
         contentPull={contentPull}
         reserveHeight={reserveHeight}
         separatorColor={separatorColor}
+        onPressPreacher={onPressPreacher}
         onPressPreachersTitle={onPressPreachersTitle}
       />
     )}

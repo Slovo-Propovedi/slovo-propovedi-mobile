@@ -8,10 +8,8 @@ import { PlaylistScreenHeader } from './PlaylistScreenHeader'
 import { PlaylistTrackList } from './PlaylistTrackList'
 import { screenStyles } from './styles'
 import { useHeaderBlockHeight } from './useHeaderBlockHeight'
-
 /**
- * Loaded playlist content: the palette-painted page with the measured hero
- * header, the track list, the in-page search pill and the screen dialogs.
+ * Loaded playlist content: hero header, track list, search pill and the screen dialogs.
  * @param props - Hero metadata, list wiring and palette-derived page colors.
  * @param props.artwork - Playlist artwork URI.
  * @param props.blurhash - Playlist cover BlurHash shown while the artwork loads.
@@ -30,6 +28,7 @@ import { useHeaderBlockHeight } from './useHeaderBlockHeight'
  * @param props.onContainerFocus - Scrolls the list into view when its container gains focus.
  * @param props.onHeaderLayout - Measures the header wrapper height.
  * @param props.onPressPlayAll - Starts the smart play-all target.
+ * @param props.onPressPreacher - Opens the preacher page from a summary slider card.
  * @param props.onPressPreachersTitle - Opens the playlist preachers page.
  * @param props.onScrollToList - Scrolls the list past the header.
  * @param props.palette - Artwork palette.
@@ -57,6 +56,7 @@ export const PlaylistScreenContent = ({
   onContainerFocus,
   onHeaderLayout,
   onPressPlayAll,
+  onPressPreacher,
   onPressPreachersTitle,
   onScrollToList,
   palette,
@@ -82,6 +82,7 @@ export const PlaylistScreenContent = ({
           textColor={palette.colors.text}
           pullGesture={search.pullGesture}
           contentPull={search.contentPull}
+          onPressPreacher={onPressPreacher}
           emptyMessage={search.emptyMessage}
           onContainerFocus={onContainerFocus}
           reserveHeight={search.reserveHeight}

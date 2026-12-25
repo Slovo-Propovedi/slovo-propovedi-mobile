@@ -18,12 +18,14 @@ const buildSermon = (overrides: Partial<SermonData> = {}): SermonData => ({
 
 const renderFooter = async ({
   children,
+  onPressPreacher,
   onPressPreachersTitle,
   reserveHeight = 158,
   sermons,
   textColor = '#ffffff',
 }: {
   children?: ReactNode
+  onPressPreacher?: (artist: string) => void
   onPressPreachersTitle?: () => void
   reserveHeight?: number
   sermons: SermonData[]
@@ -35,6 +37,7 @@ const renderFooter = async ({
       textColor={textColor}
       contentPull={shared(0)}
       reserveHeight={reserveHeight}
+      onPressPreacher={onPressPreacher}
       separatorColor='rgba(255,255,255,0.2)'
       onPressPreachersTitle={onPressPreachersTitle}
     >
@@ -148,6 +151,18 @@ describe('<PlaylistSummaryFooter>', () => {
     fireEvent.press(screen.getByLabelText('Проповедники в этом плейлисте'))
 
     expect(onPressPreachersTitle).toHaveBeenCalledTimes(1)
+  })
+
+  test('forwards a preacher card press to the owner', async () => {
+    const onPressPreacher = jest.fn()
+    await renderFooter({
+      onPressPreacher,
+      sermons: [buildSermon({ artist: 'Вовк Андрей Александрович', id: 's1' })],
+    })
+
+    fireEvent.press(screen.getByText('Вовк А.А'))
+
+    expect(onPressPreacher).toHaveBeenCalledWith('Вовк Андрей Александрович')
   })
 
   test('renders preacher initials in a round icon view with numeric borderRadius', async () => {

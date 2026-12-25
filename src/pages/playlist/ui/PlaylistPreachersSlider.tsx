@@ -45,10 +45,12 @@ const buildItems = (
   }))
 
 export const PlaylistPreachersSlider = ({
+  onPressPreacher,
   onPressTitle,
   sermons,
   textColor,
 }: {
+  onPressPreacher?: (artist: string) => void
   onPressTitle?: () => void
   sermons: SermonData[]
   textColor: string
@@ -75,6 +77,7 @@ export const PlaylistPreachersSlider = ({
       onPressTitle={onPressTitle}
       borderRadius={cardWidth / 2}
       titleFontSize={FONT_SIZES.h3}
+      onPressItem={data => onPressPreacher?.(data.artist)}
     />
   )
 }
