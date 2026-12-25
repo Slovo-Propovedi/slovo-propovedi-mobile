@@ -5,7 +5,6 @@ import { ExpandStagingContext } from './expandStagingContext'
 import {
   useExpandSecondaryStyle,
   useExpandStagingValue,
-  useExpandTitleStyle,
   useExpandTransportStyle,
 } from './useExpandStageStyles'
 
@@ -19,13 +18,11 @@ type StyleWorklet = () => CapturedStyle
 const worklets: Array<StyleWorklet> = []
 
 const Probe = () => {
-  const titleStyle = useExpandTitleStyle()
   const transportStyle = useExpandTransportStyle()
   const secondaryStyle = useExpandSecondaryStyle()
 
   return (
     <>
-      <Animated.View style={titleStyle} />
       <Animated.View style={transportStyle} />
       <Animated.View style={secondaryStyle} />
     </>
@@ -90,26 +87,22 @@ describe('expand stage styles', () => {
   test('mounts the controls with staged opacity 0 before their window and 1 after', async () => {
     const progress = await renderStaged(0.8)
 
-    // Mount order: title, transport, secondary — the lead stages are already
-    // in place at 0.8, while the secondary controls are still fully hidden.
-    expect(worklets).toHaveLength(3)
-    expect(worklets[2]()).toEqual({ opacity: 0 })
+    // Mount order: transport, secondary — the secondary controls are still
+    // fully hidden at 0.8.
+    expect(worklets).toHaveLength(2)
+    expect(worklets[1]()).toEqual({ opacity: 0 })
 
     await act(async () => {
       progress.value = 1
     })
 
-    expect(worklets[2]()).toEqual({ opacity: 1 })
+    expect(worklets[1]()).toEqual({ opacity: 1 })
   })
 
-  test('drives the title and transport poses from the same expand progress', async () => {
+  test('drives the transport pose from the same expand progress', async () => {
     const progress = await renderStaged(0.5)
-    const titlePose = worklets[0]()
-    const transportPose = worklets[1]()
+    const transportPose = worklets[0]()
 
-    expect(titlePose.opacity).toBeCloseTo(0.5, 10)
-    expect(titlePose.transform?.[0].translateY).toBeCloseTo(10, 10)
-    expect(titlePose.transform?.[1].scale).toBeCloseTo(0.925, 10)
     expect(transportPose.opacity).toBe(0)
     expect(transportPose.transform?.[0].translateY).toBe(28)
     expect(transportPose.transform?.[1].scale).toBe(0.7)
@@ -118,7 +111,7 @@ describe('expand stage styles', () => {
       progress.value = 0.7
     })
 
-    const lateTransport = worklets[1]()
+    const lateTransport = worklets[0]()
 
     expect(lateTransport.opacity).toBeCloseTo(4 / 7, 10)
     expect(lateTransport.transform?.[0].translateY).toBeCloseTo(12, 10)
@@ -132,10 +125,6 @@ describe('expand stage styles', () => {
       opacity: 1,
       transform: [{ translateY: 0 }, { scale: 1 }],
     })
-    expect(worklets[1]()).toEqual({
-      opacity: 1,
-      transform: [{ translateY: 0 }, { scale: 1 }],
-    })
-    expect(worklets[2]()).toEqual({ opacity: 1 })
+    expect(worklets[1]()).toEqual({ opacity: 1 })
   })
 })

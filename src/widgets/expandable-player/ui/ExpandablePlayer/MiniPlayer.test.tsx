@@ -1,18 +1,17 @@
 import { createCtx } from '@reatom/framework'
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { type ComponentProps, type ReactNode } from 'react'
-import { Platform, StyleSheet, type TextStyle } from 'react-native'
+import { Platform, StyleSheet } from 'react-native'
 import { type GestureType } from 'react-native-gesture-handler'
 import { type SharedValue } from 'react-native-reanimated'
 import { onboardingTargetRectsAtom, onboardingTourAtom } from 'features/onboarding'
-import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { useDomArrowGroup } from 'shared/lib/arrow-group'
 import { installFakePointerMedia } from 'shared/lib/testing'
 import { mockMeasureInWindow } from 'shared/mocks/measure'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { getGlassBorder, getGlassFill, GLASS } from 'shared/ui'
-import { DarkTheme, FONT_SIZES, LightTheme } from 'shared/ui/theme'
+import { DarkTheme, LightTheme } from 'shared/ui/theme'
 import { MiniPlayer } from './MiniPlayer'
 import {
   createMiniStyles,
@@ -36,6 +35,9 @@ jest.mock('../../model/expandFlightContext', () => {
     fontScaleShared: mutable(1),
     forceWide: false,
     fullScreenHeightShared: mutable(800),
+    leftInsetShared: mutable(0),
+    nonTouch: false,
+    rightInsetShared: mutable(0),
     screenWidthShared: mutable(400),
     tabBarHeightShared: mutable(98),
     wideBottomInsetShared: mutable(20),
@@ -167,13 +169,10 @@ type MiniPlayerProps = ComponentProps<typeof MiniPlayer>
 
 const AUDIO_URL = 'https://example.com/audio.mp3'
 const ARTWORK_URL = 'https://example.com/artwork.jpg'
-const APP_NAME = 'Слово.Проповеди'
-const REFERENCE_TEXT = 'Бытие 1:5'
 const PLAY_LABEL = 'Воспроизвести'
 const EXPAND_PLAYER_LABEL = 'Развернуть плеер'
 const PAUSE_LABEL = 'Пауза'
 const PLAY_GLYPH = 'controller-play'
-const SECTION_TITLE = 'Раздел'
 const FINE_POINTER_QUERY = '(pointer: fine)'
 
 const AUDIO: AudioPlayerData = {
@@ -188,14 +187,6 @@ const AUDIO: AudioPlayerData = {
 }
 // The row is exposed by its accessible name, which includes the track title.
 const TITLE_NAME_PATTERN = new RegExp(AUDIO.title)
-
-const PLAYLIST: PlaylistData = {
-  artwork: null,
-  description: 'Описание плейлиста',
-  id: 'pl-1',
-  sermons: [],
-  title: 'Плейлист о вере',
-}
 
 const mockOnPlayPause = jest.fn().mockResolvedValue(undefined)
 const mockOnPress = jest.fn()
@@ -250,7 +241,7 @@ describe('<MiniPlayer>', () => {
     ).toHaveLength(0)
     // The content host stays presentational-only: no glass, no shadow — the
     // container sheet paints the single pill substrate behind the content.
-    expect(screen.getByText(AUDIO.title)).toBeTruthy()
+    expect(screen.getByTestId('mini-artwork-slot')).toBeTruthy()
   })
 
   test('drops its own shadow while tucked under the search row', async () => {
@@ -325,85 +316,6 @@ describe('<MiniPlayer>', () => {
     ).toHaveLength(0)
   })
 
-  test('renders the track title and reserves the artwork slot without its own image', async () => {
-    const { container, getAllByText, getByTestId } = await renderMiniPlayer()
-
-    expect(getAllByText(AUDIO.title)[0]).toBeTruthy()
-    // The single persistent cover layer owns the artwork across the mini →
-    // fullscreen flight; the pill only reserves the slot geometry.
-    expect(getByTestId('mini-artwork-slot')).toBeTruthy()
-    const artwork = container.queryAll(node => node.props.source?.uri === ARTWORK_URL)
-    expect(artwork).toHaveLength(0)
-  })
-
-  test('shows the sermon reference as the subtitle', async () => {
-    const { getByText } = await renderMiniPlayer()
-
-    expect(getByText(REFERENCE_TEXT)).toBeTruthy()
-  })
-
-  test('gives the title and subtitle one font size and color, with weight only on the title', async () => {
-    await renderMiniPlayer()
-
-    const titleStyle = StyleSheet.flatten(
-      capturedMovingTextProps.find(props => props.text === AUDIO.title)?.style as TextStyle,
-    )
-    const subtitleStyle = StyleSheet.flatten(
-      capturedMovingTextProps.find(props => props.text === REFERENCE_TEXT)?.style as TextStyle,
-    )
-
-    expect(titleStyle?.fontSize).toBe(subtitleStyle?.fontSize)
-    // The lg step on the theme scale: both lines stay readable in the slimmer
-    // 48dp pill, like Apple Music's mini text.
-    expect(titleStyle?.fontSize).toBe(FONT_SIZES.lg)
-    // Apple Music reads the two lines as one block: only the weight separates
-    // them, so the subtitle must not drop to the muted color.
-    expect(subtitleStyle?.color).toBe(titleStyle?.color)
-    expect(titleStyle?.color).toBe(LightTheme.text)
-    expect(titleStyle?.fontWeight).toBe('600')
-    expect(subtitleStyle?.fontWeight).toBe('400')
-  })
-
-  test('fades both lines and slaves the subtitle marquee to the title cycle', async () => {
-    await renderMiniPlayer()
-
-    const titleRow = capturedMovingTextProps.find(props => props.text === AUDIO.title)
-    const subtitleRow = capturedMovingTextProps.find(props => props.text === REFERENCE_TEXT)
-
-    expect(titleRow).toMatchObject({ autoStart: true, fadeEdge: true })
-    expect(titleRow?.publishCycle).toBeDefined()
-    expect(subtitleRow).toMatchObject({ fadeEdge: true })
-    expect(subtitleRow?.autoStart).toBeUndefined()
-    expect(subtitleRow?.followCycle).toBe(titleRow?.publishCycle)
-  })
-
-  test('falls back to the playlist title, then the app name, when no reference', async () => {
-    const noReferenceAudio = { ...AUDIO, book: null, chapter: null, verse: null }
-
-    const withPlaylist = await renderMiniPlayer({ audio: noReferenceAudio, playlist: PLAYLIST })
-    expect(withPlaylist.getByText(PLAYLIST.title)).toBeTruthy()
-
-    const withoutPlaylist = await renderMiniPlayer({ audio: noReferenceAudio })
-    expect(withoutPlaylist.getByText(APP_NAME)).toBeTruthy()
-  })
-
-  test('prefers the section name when the playlist has a single sermon', async () => {
-    const noReferenceAudio = { ...AUDIO, book: null, chapter: null, verse: null }
-    const singleSermonPlaylist: PlaylistData = {
-      ...PLAYLIST,
-      sections: [{ itemsSize: 'middle', title: SECTION_TITLE, transform: 'short' }],
-      sermons: [AUDIO],
-    }
-
-    const { getByText, queryByText } = await renderMiniPlayer({
-      audio: noReferenceAudio,
-      playlist: singleSermonPlaylist,
-    })
-
-    expect(getByText(SECTION_TITLE)).toBeTruthy()
-    expect(queryByText(PLAYLIST.title)).toBeNull()
-  })
-
   test('pressing the mini player calls the expand callback', async () => {
     const { getByRole } = await renderMiniPlayer()
 
@@ -470,7 +382,7 @@ describe('<MiniPlayer>', () => {
 
     const { getByRole } = await renderMiniPlayer({ barCollapsed: true })
 
-    const row = getByRole('button', { name: new RegExp(WIDE_ROW_TEXT) })
+    const row = getByRole('button', { name: TITLE_NAME_PATTERN })
 
     // Wide geometry is pinned to the expanded pose, so the scroll-driven
     // bar-collapse atom must not fold the pill's right inset back either.

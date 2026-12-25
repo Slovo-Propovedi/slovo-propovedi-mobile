@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native'
-import { PLAYER_SIZES } from 'shared/ui/theme'
+import { MIN_TOUCH_TARGET, PLAYER_SIZES } from 'shared/ui/theme'
 
 // Deliberately faint favorites chip: the ♥/＋ cluster shares one circle per
 // button (the chip recipe itself lives in shared PlayerControlChip).
@@ -16,6 +16,8 @@ const ICON_OPTICAL_TOP_NUDGE = 1
 // strip), so taps on a circle still hit their own button, and the 48dp minimum
 // touch size is preserved.
 const CHIP_TOUCH_OVERLAP = 3
+/** Layout width of the two-button favorites cluster in the TrackInfoRow. */
+export const FAVORITE_CLUSTER_WIDTH = 2 * MIN_TOUCH_TARGET - 2 * CHIP_TOUCH_OVERLAP
 
 /**
  * The ♥ and ＋ buttons share the uniform secondary glyph size, so the cover row

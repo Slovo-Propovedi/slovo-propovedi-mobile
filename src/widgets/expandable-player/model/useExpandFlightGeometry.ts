@@ -2,7 +2,8 @@ import { useMemo } from 'react'
 import { type SharedValue } from 'react-native-reanimated'
 import { oneLineBarMorphDriver } from 'widgets/tab-bar/@x/morph'
 import { useLayoutEffectSharedValue } from 'shared/lib/hooks/useLayoutEffectSharedValue'
-import { isTVPlatform } from 'shared/lib/tv'
+import { isTVPlatform, useNonTouchPlatform } from 'shared/lib/tv'
+import { useOrientationInsets } from 'shared/ui/layout'
 import { type ExpandFlightGeometry } from './expandFlightContext'
 import { useGeometrySharedValues } from './useGeometrySharedValues'
 import { useTabBarHeightShared } from './useTabBarHeightShared'
@@ -50,10 +51,14 @@ export const useExpandFlightGeometry = ({
     },
   )
   const tabBarHeightShared = useTabBarHeightShared(tabBarHeight)
+  const insets = useOrientationInsets()
+  const leftInsetShared = useLayoutEffectSharedValue(insets.left)
+  const rightInsetShared = useLayoutEffectSharedValue(insets.right)
   const fontScaleShared = useLayoutEffectSharedValue(fontScale)
   const wideBottomInsetShared = useLayoutEffectSharedValue(wideBottomInset)
   const barProgress = oneLineBarMorphDriver.progress
   const forceWide = isTVPlatform()
+  const nonTouch = useNonTouchPlatform()
 
   return useMemo(
     () => ({
@@ -62,6 +67,9 @@ export const useExpandFlightGeometry = ({
       fontScaleShared,
       forceWide,
       fullScreenHeightShared,
+      leftInsetShared,
+      nonTouch,
+      rightInsetShared,
       screenWidthShared,
       tabBarHeightShared,
       wideBottomInsetShared,
@@ -72,6 +80,9 @@ export const useExpandFlightGeometry = ({
       fontScaleShared,
       forceWide,
       fullScreenHeightShared,
+      leftInsetShared,
+      nonTouch,
+      rightInsetShared,
       screenWidthShared,
       tabBarHeightShared,
       wideBottomInsetShared,

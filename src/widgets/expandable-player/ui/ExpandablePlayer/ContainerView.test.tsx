@@ -25,6 +25,9 @@ jest.mock('../../model/expandFlightContext', () => {
     fontScaleShared: mutable(1),
     forceWide: false,
     fullScreenHeightShared: mutable(800),
+    leftInsetShared: mutable(0),
+    nonTouch: false,
+    rightInsetShared: mutable(0),
     screenWidthShared: mutable(400),
     tabBarHeightShared: mutable(98),
     wideBottomInsetShared: mutable(20),
@@ -53,7 +56,7 @@ jest.mock('./BlurhashBackground', () => ({
 }))
 
 jest.mock('shared/ui', () => {
-  const { View } = jest.requireActual('react-native')
+  const { Text, View } = jest.requireActual('react-native')
   return {
     CoverImage: (props: { uri?: string }) => (
       <View testID='cover-image' accessibilityLabel={props.uri} />
@@ -61,6 +64,8 @@ jest.mock('shared/ui', () => {
     createGlassStyles: jest.requireActual('shared/ui/glass/glass').createGlassStyles,
     getGlassFill: jest.requireActual('shared/ui/glass/glass').getGlassFill,
     GlassSurface: jest.fn(() => <View testID='container-glass' />),
+    MovingText: (props: { text: string }) => <Text>{props.text}</Text>,
+    useMarqueeCycle: () => ({ leaderOverflows: { value: false } }),
     usePageBlurTarget: () => mockPageTarget,
   }
 })

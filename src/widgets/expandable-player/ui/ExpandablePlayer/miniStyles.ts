@@ -18,7 +18,7 @@ export const MINI_ARTWORK_SIZE = 36
 export const MINI_WIDE_ARTWORK_SIZE = 48
 // The transport occupies the same visual box as the artwork; hitSlop restores the
 // ≥48dp touch target the icon needs.
-const MINI_PLAY_BOX_SIZE = MINI_ARTWORK_SIZE
+export const MINI_PLAY_BOX_SIZE = MINI_ARTWORK_SIZE
 export const MINI_PLAY_HIT_SLOP = (MIN_TOUCH_TARGET - MINI_PLAY_BOX_SIZE) / 2
 // The expanded pill spans the row content, so its right edge coincides with the
 // search circle's right edge. Centring the transport glyph on that circle's axis

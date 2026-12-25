@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { type LayoutChangeEvent, Platform } from 'react-native'
 import {
   type ReanimatedEvent,
-  useAnimatedReaction,
+  type SharedValue,
   useDerivedValue,
   useEvent,
   useSharedValue,
@@ -11,8 +11,9 @@ import {
 import { scheduleOnRN } from 'react-native-worklets'
 import { shouldMarquee } from './marquee-utils'
 import { useMarqueeMeasurerRetry } from './useMarqueeMeasurerRetry'
+import { useMarqueeWidthSync } from './useMarqueeWidthSync'
 
-export const useMarqueeMeasurement = (text: string) => {
+export const useMarqueeMeasurement = (text: string, viewportWidth?: SharedValue<number>) => {
   const isWeb = Platform.OS === 'web'
   const [needsRepeat, setNeedsRepeat] = useState(false)
   // The attempt is tied to its text so a new title derives attempt 0 without
@@ -20,7 +21,8 @@ export const useMarqueeMeasurement = (text: string) => {
   const [attemptState, setAttemptState] = useState({ count: 0, text })
   const measuredRef = useRef(false)
 
-  const containerWidth = useSharedValue(0)
+  const measuredWidth = useSharedValue(0)
+  const containerWidth = viewportWidth ?? measuredWidth
   const textWidth = useSharedValue(0)
   const maxOffset = useDerivedValue(() => Math.max(0, textWidth.value - containerWidth.value))
   const needsMarquee = useDerivedValue(() => shouldMarquee(maxOffset.value))
@@ -35,8 +37,8 @@ export const useMarqueeMeasurement = (text: string) => {
   const handleWorkletLayout = useEvent((event: ReanimatedEvent<LayoutChangeEvent>) => {
     'worklet'
     const width = event.layout.width
-    containerWidth.value = width
-    scheduleOnRN(applyNeedsRepeat, width, textWidth.value)
+    if (!viewportWidth) measuredWidth.value = width
+    scheduleOnRN(applyNeedsRepeat, viewportWidth ? viewportWidth.value : width, textWidth.value)
   })
 
   const applyTextWidth = useCallback(
@@ -48,19 +50,7 @@ export const useMarqueeMeasurement = (text: string) => {
     [applyNeedsRepeat, containerWidth, textWidth],
   )
 
-  // A JS write to `textWidth` reaches the UI runtime asynchronously, so a
-  // container event handled in between reads 0 and latches `needsRepeat` false
-  // with nothing left to re-evaluate until the next container layout. Re-run the
-  // JS evaluation from the UI thread once the width is visible there: both reads
-  // then come from the same runtime (the same mirroring `useMarqueePartnerLoop`
-  // uses for its JS-written width channel).
-  useAnimatedReaction(
-    () => textWidth.value,
-    (width, previousWidth) => {
-      if (width <= 0 || width === previousWidth) return
-      scheduleOnRN(applyNeedsRepeat, containerWidth.value, width)
-    },
-  )
+  useMarqueeWidthSync({ applyNeedsRepeat, containerWidth, textWidth, viewportWidth })
 
   // Plain-JS fallback for the same box: some OEM builds (Xiaomi/Android 15
   // confirmed) never dispatch the Reanimated worklet onLayout above, so a plain
@@ -76,10 +66,10 @@ export const useMarqueeMeasurement = (text: string) => {
   const handleContainerFallbackLayout = useCallback(
     (event: LayoutChangeEvent) => {
       const width = event.nativeEvent.layout.width
-      containerWidth.value = width
-      applyNeedsRepeat(width, textWidth.value)
+      if (!viewportWidth) measuredWidth.value = width
+      applyNeedsRepeat(viewportWidth ? viewportWidth.value : width, textWidth.value)
     },
-    [applyNeedsRepeat, containerWidth, textWidth],
+    [applyNeedsRepeat, measuredWidth, textWidth, viewportWidth],
   )
 
   // Web has no worklets: the plain handler runs on the JS thread synchronously.

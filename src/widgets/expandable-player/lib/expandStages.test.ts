@@ -1,70 +1,17 @@
 import {
   EXPAND_PILL_CONTENT_FADE_END,
   EXPAND_SECONDARY_START,
-  EXPAND_TITLE_END,
-  EXPAND_TITLE_START,
   EXPAND_TRANSPORT_END,
   EXPAND_TRANSPORT_START,
   getExpandPillContentOpacity,
   getExpandSecondaryOpacity,
-  getExpandTitlePose,
   getExpandTransportPose,
 } from './expandStages'
 
 describe('expand stage windows', () => {
-  test('overlap in order: titles, transport, then secondary controls', () => {
-    expect(EXPAND_TITLE_START).toBeLessThan(EXPAND_TITLE_END)
-    expect(EXPAND_TITLE_START).toBeLessThan(EXPAND_TRANSPORT_START)
-    expect(EXPAND_TRANSPORT_START).toBeLessThan(EXPAND_TITLE_END)
+  test('overlap in order: transport then secondary controls', () => {
     expect(EXPAND_TRANSPORT_START).toBeLessThan(EXPAND_TRANSPORT_END)
     expect(EXPAND_SECONDARY_START).toBe(EXPAND_TRANSPORT_END)
-  })
-})
-
-describe('getExpandTitlePose', () => {
-  test('stays hidden at its start pose before the title window opens', () => {
-    expect(getExpandTitlePose(0)).toEqual({
-      opacity: 0,
-      scale: 0.85,
-      translateX: 0,
-      translateY: 20,
-    })
-    expect(getExpandTitlePose(EXPAND_TITLE_START)).toEqual({
-      opacity: 0,
-      scale: 0.85,
-      translateX: 0,
-      translateY: 20,
-    })
-  })
-
-  test('fades, scales and rises into place, then lands final', () => {
-    const mid = getExpandTitlePose((EXPAND_TITLE_START + EXPAND_TITLE_END) / 2)
-
-    expect(mid.opacity).toBeCloseTo(0.5, 10)
-    expect(mid.scale).toBeCloseTo(0.925, 10)
-    expect(mid.translateX).toBe(0)
-    expect(mid.translateY).toBeCloseTo(10, 10)
-    expect(getExpandTitlePose(EXPAND_TITLE_END)).toEqual({
-      opacity: 1,
-      scale: 1,
-      translateX: 0,
-      translateY: 0,
-    })
-    expect(getExpandTitlePose(1)).toEqual({
-      opacity: 1,
-      scale: 1,
-      translateX: 0,
-      translateY: 0,
-    })
-  })
-
-  test('snaps the title to the final pose under reduced motion', () => {
-    expect(getExpandTitlePose(0, true)).toEqual({
-      opacity: 1,
-      scale: 1,
-      translateX: 0,
-      translateY: 0,
-    })
   })
 })
 
@@ -130,7 +77,7 @@ describe('getExpandSecondaryOpacity', () => {
 
 describe('getExpandPillContentOpacity', () => {
   test('fades the pill title/transport out smoothly over the early flight window', () => {
-    expect(EXPAND_PILL_CONTENT_FADE_END).toBeLessThan(EXPAND_TITLE_START)
+    expect(EXPAND_PILL_CONTENT_FADE_END).toBeLessThan(EXPAND_TRANSPORT_START)
     expect(getExpandPillContentOpacity(0)).toBe(1)
     expect(getExpandPillContentOpacity(EXPAND_PILL_CONTENT_FADE_END / 2)).toBeCloseTo(0.5, 10)
     expect(getExpandPillContentOpacity(EXPAND_PILL_CONTENT_FADE_END)).toBe(0)
@@ -154,16 +101,13 @@ describe('getExpandPillContentOpacity', () => {
 })
 
 describe('expand staging on the close path', () => {
-  test('un-stages secondary controls first, then transport and title in reverse', () => {
+  test('un-stages secondary controls first, then transport in reverse', () => {
     expect(getExpandSecondaryOpacity(0.9)).toBeLessThan(1)
     expect(getExpandTransportPose(0.9).opacity).toBe(1)
-    expect(getExpandTitlePose(0.9).opacity).toBe(1)
 
     expect(getExpandSecondaryOpacity(0.7)).toBe(0)
     expect(getExpandTransportPose(0.7).opacity).toBeLessThan(1)
-    expect(getExpandTitlePose(0.7).opacity).toBe(1)
 
     expect(getExpandTransportPose(0.5).opacity).toBe(0)
-    expect(getExpandTitlePose(0.5).opacity).toBeLessThan(1)
   })
 })

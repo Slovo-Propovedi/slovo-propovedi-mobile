@@ -6,11 +6,7 @@ import {
   useAnimatedStyle,
   useReducedMotion,
 } from 'react-native-reanimated'
-import {
-  getExpandSecondaryOpacity,
-  getExpandTitlePose,
-  getExpandTransportPose,
-} from '../../lib/expandStages'
+import { getExpandSecondaryOpacity, getExpandTransportPose } from '../../lib/expandStages'
 import { type ExpandStaging, useExpandStaging } from './expandStagingContext'
 
 /**
@@ -30,23 +26,6 @@ export const useExpandStagingValue = (
     () => ({ isSettled, progress, reducedMotion }),
     [isSettled, progress, reducedMotion],
   )
-}
-
-/**
- * Fade + scale + lift of the title block during the staged expand.
- */
-export const useExpandTitleStyle = (): AnimatedStyle<ViewStyle> => {
-  const staging = useExpandStaging()
-
-  return useAnimatedStyle(() => {
-    if (!staging) return {}
-    const pose = getExpandTitlePose(staging.progress.value, staging.reducedMotion)
-
-    return {
-      opacity: pose.opacity,
-      transform: [{ translateY: pose.translateY }, { scale: pose.scale }],
-    }
-  })
 }
 
 /**

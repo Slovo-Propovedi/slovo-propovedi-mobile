@@ -1,44 +1,11 @@
 import { render } from '@testing-library/react-native'
-import { type StyleProp, StyleSheet, type TextStyle } from 'react-native'
 import * as Reanimated from 'react-native-reanimated'
 import { type SharedValue, useSharedValue } from 'react-native-reanimated'
-import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
-import { COLORS, FONT_SIZES, LightTheme, PLAYER_SUBTITLE_ALPHA, withAlpha } from 'shared/ui/theme'
+import { LightTheme } from 'shared/ui/theme'
 import { createStyles } from '../ExpandablePlayer/styles'
+import { ExpandStagingContext } from './expandStagingContext'
 import { TrackInfoRow } from './TrackInfoRow'
-
-const mockCycle = { leaderOverflows: { value: false } }
-
-const mockMovingTextProps: Array<{
-  autoStart?: boolean
-  centerWhenStatic?: boolean
-  fadeEdge?: boolean
-  followCycle?: unknown
-  publishCycle?: unknown
-  style?: StyleProp<TextStyle>
-  text: string
-}> = []
-
-jest.mock('shared/ui', () => {
-  const { Text: MockText } = jest.requireActual('react-native')
-
-  return {
-    MovingText: (props: (typeof mockMovingTextProps)[number]) => {
-      mockMovingTextProps.push(props)
-
-      return <MockText style={props.style}>{props.text}</MockText>
-    },
-    useMarqueeCycle: () => mockCycle,
-  }
-})
-
-jest.mock('./PlayerFavoriteButtons', () => ({ PlayerFavoriteButtons: () => null }))
-
-interface ExitStyle {
-  opacity: number
-  transform: Array<{ translateY: number }>
-}
 
 const AUDIO: AudioPlayerData = {
   artist: 'Автор',
@@ -48,16 +15,16 @@ const AUDIO: AudioPlayerData = {
   title: 'Тестовая проповедь',
 }
 
-const PLAYLIST: PlaylistData = {
-  artwork: null,
-  id: 'playlist-1',
-  sermons: [],
-  title: 'Плейлист',
-}
-
 const TRAVEL_Y = 200
+const FAVORITES_LABEL = 'favorite-buttons'
 
-const worklets: Array<() => ExitStyle> = []
+jest.mock('./PlayerFavoriteButtons', () => {
+  const { Text } = jest.requireActual('react-native')
+
+  return { PlayerFavoriteButtons: () => <Text>{FAVORITES_LABEL}</Text> }
+})
+
+const worklets: Array<() => Record<string, unknown>> = []
 
 interface TrackInfoState {
   progress: SharedValue<number>
@@ -65,7 +32,6 @@ interface TrackInfoState {
 }
 
 const stateRef: { current: null | TrackInfoState } = { current: null }
-
 const readState = (): null | TrackInfoState => stateRef.current
 
 const Harness = ({ onReady }: { onReady: (state: TrackInfoState) => void }) => {
@@ -75,19 +41,19 @@ const Harness = ({ onReady }: { onReady: (state: TrackInfoState) => void }) => {
   onReady({ progress, travelY })
 
   return (
-    <TrackInfoRow
-      audio={AUDIO}
-      travelY={travelY}
-      playlist={PLAYLIST}
-      progress={progress}
-      styles={createStyles(LightTheme)}
-    />
+    <ExpandStagingContext.Provider value={{ isSettled: false, progress, reducedMotion: false }}>
+      <TrackInfoRow
+        audio={AUDIO}
+        travelY={travelY}
+        progress={progress}
+        styles={createStyles(LightTheme)}
+      />
+    </ExpandStagingContext.Provider>
   )
 }
 
 const renderRow = async () => {
   worklets.length = 0
-  mockMovingTextProps.length = 0
   stateRef.current = null
 
   const result = await render(
@@ -98,21 +64,18 @@ const renderRow = async () => {
     />,
   )
   const state = readState()
-  const worklet = worklets[0]
+  const exitWorklet = worklets[0]
 
-  if (!state || !worklet) throw new Error('track info state was not exposed')
+  if (!state || !exitWorklet) throw new Error('track info state was not exposed')
 
-  return { progress: state.progress, result, travelY: state.travelY, worklet }
+  return { exitWorklet, progress: state.progress, result, travelY: state.travelY }
 }
-
-const titleProps = () => mockMovingTextProps.find(props => props.text === AUDIO.title)
-const subtitleProps = () => mockMovingTextProps.find(props => props.text === PLAYLIST.title)
 
 describe('<TrackInfoRow>', () => {
   beforeEach(() => {
     jest
       .spyOn(Reanimated, 'useAnimatedStyle')
-      .mockImplementation(((worklet: () => ExitStyle) =>
+      .mockImplementation(((worklet: () => Record<string, unknown>) =>
         worklets.push(worklet)) as unknown as typeof Reanimated.useAnimatedStyle)
   })
 
@@ -120,59 +83,40 @@ describe('<TrackInfoRow>', () => {
     jest.restoreAllMocks()
   })
 
-  test('renders the track title and the subtitle', async () => {
+  test('leaves title/subtitle ownership to the persistent title block', async () => {
     const { result } = await renderRow()
 
-    expect(result.getByText(AUDIO.title)).toBeTruthy()
-    expect(result.getByText(PLAYLIST.title)).toBeTruthy()
+    expect(result.queryByText(AUDIO.title)).toBeNull()
+    expect(result.getByText(FAVORITES_LABEL)).toBeTruthy()
   })
 
-  test('paints the subtitle translucent white instead of the muted gray', async () => {
-    const { result } = await renderRow()
-    const subtitle = result.getByText(PLAYLIST.title)
+  test('keeps the favorites cluster fade-only over the late secondary window', async () => {
+    const { progress } = await renderRow()
+    const secondaryWorklet = worklets[worklets.length - 1]
 
-    expect(StyleSheet.flatten(subtitle.props.style)?.color).toBe(
-      withAlpha(COLORS.white, PLAYER_SUBTITLE_ALPHA),
-    )
-  })
-
-  test('renders the title at the cover headline size, left-aligned', async () => {
-    await renderRow()
-
-    const title = titleProps()
-
-    expect(StyleSheet.flatten(title?.style)?.fontSize).toBe(FONT_SIZES.xxl)
-    expect(title).toMatchObject({ autoStart: true, fadeEdge: true })
-    expect(title?.centerWhenStatic).toBeUndefined()
-    expect(title?.publishCycle).toBe(mockCycle)
-  })
-
-  test('slaves the subtitle to the title marquee instead of plain text', async () => {
-    await renderRow()
-
-    const title = titleProps()
-    const subtitle = subtitleProps()
-
-    expect(StyleSheet.flatten(subtitle?.style)?.fontSize).toBe(FONT_SIZES.xxl)
-    expect(subtitle).toMatchObject({ fadeEdge: true })
-    expect(subtitle?.centerWhenStatic).toBeUndefined()
-    expect(subtitle?.followCycle).toBe(title?.publishCycle)
-    expect(subtitle?.autoStart).toBeUndefined()
+    expect(secondaryWorklet()).toEqual({ opacity: 0 })
+    progress.value = 0.85
+    expect(secondaryWorklet()).toEqual({ opacity: 0 })
+    progress.value = 0.925
+    expect(secondaryWorklet().opacity).toBeCloseTo(0.5, 10)
+    progress.value = 1
+    expect(secondaryWorklet()).toEqual({ opacity: 1 })
+    expect(secondaryWorklet()).not.toHaveProperty('transform')
   })
 
   test('stays opaque and in place while the artwork is large', async () => {
-    const { worklet } = await renderRow()
+    const { exitWorklet } = await renderRow()
 
-    expect(worklet()).toEqual({ opacity: 1, transform: [{ translateY: 0 }] })
+    expect(exitWorklet()).toEqual({ opacity: 1, transform: [{ translateY: 0 }] })
   })
 
   test('travels up with the artwork and fades out over the exit window', async () => {
-    const { progress, worklet } = await renderRow()
+    const { exitWorklet, progress } = await renderRow()
 
     progress.value = 0.35
-    expect(worklet()).toEqual({ opacity: 1, transform: [{ translateY: -TRAVEL_Y / 2 }] })
+    expect(exitWorklet()).toEqual({ opacity: 1, transform: [{ translateY: -TRAVEL_Y / 2 }] })
 
     progress.value = 0.7
-    expect(worklet()).toEqual({ opacity: 0, transform: [{ translateY: -TRAVEL_Y }] })
+    expect(exitWorklet()).toEqual({ opacity: 0, transform: [{ translateY: -TRAVEL_Y }] })
   })
 })

@@ -60,7 +60,6 @@ export const PlayerControlsContent = ({
         <TrackInfoRow
           audio={audio}
           styles={styles}
-          playlist={playlist}
           travelY={trackInfoTravelY}
           progress={trackInfoProgress}
           favoriteFocus={favoriteFocus}

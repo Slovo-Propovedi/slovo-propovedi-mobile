@@ -28,6 +28,7 @@ const NO_PLAYLIST_TITLE = 'Плейлист не выбран'
 const NO_PLAYLIST_MESSAGE = 'Эта проповедь воспроизводится без плейлиста'
 const OPEN_PLAYLIST_LABEL = 'Открыть плейлист'
 const BACK_TO_COVER_LABEL = 'Показать обложку'
+const TRACK_INFO_TITLE_SLOT_TEST_ID = 'track-info-title-slot'
 const COVER_PRIMARY = '#445566'
 const DARKENED_COVER_PRIMARY = '#33404d'
 const PLAYER_ICON_WHITE = withAlpha(COLORS.white, PLAYER_ICON_ALPHA)
@@ -363,22 +364,22 @@ describe('<PlayerControlsSection> list mode', () => {
     })
   })
 
-  test('hides the track title row in list mode (it lives in the compact header)', async () => {
+  test('hides the track title slot in list mode (it lives in the compact header)', async () => {
     await renderSection(insets, PLAYLIST, jest.fn(), true)
 
-    expect(screen.queryByText(AUDIO.title)).toBeNull()
+    expect(screen.queryByTestId(TRACK_INFO_TITLE_SLOT_TEST_ID)).toBeNull()
   })
 
-  test('shows the track title row outside list mode', async () => {
+  test('shows the track title slot outside list mode', async () => {
     await renderSection(insets, PLAYLIST, jest.fn(), false)
 
-    expect(screen.getByText(AUDIO.title)).toBeTruthy()
+    expect(screen.getByTestId(TRACK_INFO_TITLE_SLOT_TEST_ID)).toBeTruthy()
   })
 
-  test('keeps the track title row while the morph into the queue is in flight', async () => {
+  test('keeps the track title slot while the morph into the queue is in flight', async () => {
     await renderSection(insets, PLAYLIST, jest.fn(), true, true)
 
-    expect(screen.getByText(AUDIO.title)).toBeTruthy()
+    expect(screen.getByTestId(TRACK_INFO_TITLE_SLOT_TEST_ID)).toBeTruthy()
   })
 
   test('labels the playlist button as back-to-cover in list mode', async () => {

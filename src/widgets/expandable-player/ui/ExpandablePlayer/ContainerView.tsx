@@ -9,6 +9,7 @@ import { FullscreenContent } from '../FullscreenContent/FullscreenContent'
 import { ContainerGlassLayer } from './ContainerGlassLayer'
 import { type ContainerViewProps } from './ContainerViewProps'
 import { PersistentCover } from './PersistentCover'
+import { PersistentTitleBlock } from './PersistentTitleBlock'
 import { PlayerEdgeFadesLayer } from './PlayerEdgeFadesLayer'
 
 export const ContainerView = (props: ContainerViewProps) => {
@@ -85,6 +86,12 @@ export const ContainerView = (props: ContainerViewProps) => {
             progress={progress}
             tabBarHeight={tabBarHeight}
             backgroundColor={playlist?.cover?.primaryColor ?? undefined}
+          />
+          <PersistentTitleBlock
+            audio={audio}
+            playlist={playlist}
+            progress={progress}
+            accessible={expanded}
           />
           {expanded && <StatusBar style='light' />}
           {isFullscreenContentMounted && (

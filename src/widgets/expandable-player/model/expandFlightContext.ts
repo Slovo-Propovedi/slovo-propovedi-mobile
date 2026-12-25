@@ -17,6 +17,12 @@ export interface ExpandFlightGeometry {
   forceWide: boolean
   /** Full device screen height (the window height after the web clamp). */
   fullScreenHeightShared: SharedValue<number>
+  /** Live left safe-area inset. */
+  leftInsetShared: SharedValue<number>
+  /** Whether the platform has no touch-primary input (TV or desktop web). */
+  nonTouch: boolean
+  /** Live right safe-area inset. */
+  rightInsetShared: SharedValue<number>
   /** Live window width. */
   screenWidthShared: SharedValue<number>
   /** Measured height of the floating tab row. */

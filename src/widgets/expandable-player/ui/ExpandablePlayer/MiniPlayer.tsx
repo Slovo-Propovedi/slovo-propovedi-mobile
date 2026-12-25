@@ -8,6 +8,7 @@ import { focusPreviousCycleStopFromPill } from 'shared/lib/tab-cycle'
 import { useNonTouchPlatform } from 'shared/lib/tv'
 import { GlassIsland } from 'shared/ui'
 import { useIsWideLayout, useLayoutBaseWidth, WIDE_MINI_PLAYER_MAX_WIDTH } from 'shared/ui/layout'
+import { getPlayerSubtitle } from '../../lib/getPlayerSubtitle'
 import { useMiniPillDpadGate } from '../../lib/useMiniPillDpadGate'
 import { miniPillColumnStyle } from './commonStyles'
 import { getMiniPillElementCount, MiniPillFocusProvider } from './miniPillFocusContext'
@@ -73,6 +74,8 @@ export const MiniPlayer = forwardRef<ViewInstance, MiniPlayerProps>(
     const setGateAndWebRef = useMergedRef(focusGate.hostRef, webArrowGroup.containerRef)
     const setPillNodeRef = useMergedRef(pillNodeRef, setGateAndWebRef)
     const setHostRef = useMergedRef(ref, setPillNodeRef)
+    const subtitle = getPlayerSubtitle(audio, playlist)
+    const rowLabel = subtitle ? `${audio.title || ''}, ${subtitle}` : audio.title || ''
 
     return (
       <View pointerEvents='box-none' style={[miniPillColumnStyle, { maxWidth: columnMaxWidth }]}>
@@ -84,6 +87,7 @@ export const MiniPlayer = forwardRef<ViewInstance, MiniPlayerProps>(
               {...(focusGate.hostTarget ?? {})}
               isLight={isLight}
               showGlass={false}
+              accessibilityLabel={rowLabel}
               accessibilityRole={MINI_PLAYER_ROW_ROLE}
               onKeyDown={webArrowGroup.containerProps.onKeyDown}
               tabIndex={isNonTouch || isCovered ? -1 : undefined}

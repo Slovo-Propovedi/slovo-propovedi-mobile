@@ -1,9 +1,9 @@
 import { memo } from 'react'
-import { Platform, type StyleProp, type TextStyle, type ViewStyle } from 'react-native'
+import { Platform, StyleSheet } from 'react-native'
 import { GestureDetector } from 'react-native-gesture-handler'
-import { useSharedValue } from 'react-native-reanimated'
-import { type MarqueeCycle } from './marquee-cycle'
+import Animated, { useSharedValue } from 'react-native-reanimated'
 import { MarqueeMeasurerSlot } from './marquee-measurer-slot'
+import { type MarqueeTextProps } from './marquee-text-props'
 import { MarqueeTextRow } from './marquee-text-row'
 import { MarqueeTextSkeleton } from './skeleton'
 import { EdgeFadeContainer } from './text-edge-fade'
@@ -12,23 +12,10 @@ import { useMarqueeContainerRef } from './useMarqueeContainerRef'
 import { useMarqueeGesture } from './useMarqueeGesture'
 import { useMarqueeMeasurement } from './useMarqueeMeasurement'
 
-export interface MarqueeTextProps {
-  /** Arms the loop immediately on overflow (player titles); others stay drag-gated. */
-  autoStart?: boolean
-  /** Fades the trailing clip edge while the text overflows (no solid background needed). */
-  fadeEdge?: boolean
-  /** When set, this row rides the leader's published phase while it overflows, and scrolls on its own clock while the leader fits. */
-  followCycle?: MarqueeCycle
-  /** When set, this row publishes its own cycle for followers. */
-  publishCycle?: MarqueeCycle
-  style?: StyleProp<ViewStyle>
-  testID?: string
-  text: string
-  textStyle?: StyleProp<TextStyle>
-}
-
 export const MarqueeText = memo(function MarqueeTextComponent({
+  animatedTextStyle,
   autoStart = false,
+  contentStyle,
   fadeEdge = false,
   followCycle,
   publishCycle,
@@ -36,6 +23,7 @@ export const MarqueeText = memo(function MarqueeTextComponent({
   testID,
   text,
   textStyle,
+  viewportWidth,
 }: MarqueeTextProps) {
   const isWeb = Platform.OS === 'web'
   const didDrag = useSharedValue(false)
@@ -50,7 +38,7 @@ export const MarqueeText = memo(function MarqueeTextComponent({
     needsMarquee,
     needsRepeat,
     textWidth,
-  } = useMarqueeMeasurement(text)
+  } = useMarqueeMeasurement(text, viewportWidth)
 
   const { animatedStyle, clockPaused, marqueeArmed, startIdleMarquee, startX, translateX } =
     useMarqueeAnimation(
@@ -84,7 +72,13 @@ export const MarqueeText = memo(function MarqueeTextComponent({
       needsRepeat={needsRepeat}
       needsMarquee={needsMarquee}
       animatedStyle={animatedStyle}
+      animatedTextStyle={animatedTextStyle}
     />
+  )
+  const content = contentStyle ? (
+    <Animated.View style={[styles.content, contentStyle]}>{row}</Animated.View>
+  ) : (
+    row
   )
 
   // alignSelf:'stretch' overrides a parent's alignItems:'center'; without it the
@@ -100,7 +94,7 @@ export const MarqueeText = memo(function MarqueeTextComponent({
       style={[{ alignSelf: 'stretch', overflow: 'hidden' }, style]}
     >
       {/* A follower only displays; scrubbing its leader-owned phase would desync. */}
-      {followCycle ? row : <GestureDetector gesture={pan}>{row}</GestureDetector>}
+      {followCycle ? content : <GestureDetector gesture={pan}>{content}</GestureDetector>}
       <MarqueeMeasurerSlot
         text={text}
         isWeb={isWeb}
@@ -115,3 +109,10 @@ export const MarqueeText = memo(function MarqueeTextComponent({
 MarqueeText.displayName = 'MarqueeText'
 
 Object.assign(MarqueeText, { Skeleton: MarqueeTextSkeleton })
+
+const styles = StyleSheet.create({
+  content: {
+    alignSelf: 'stretch',
+    transformOrigin: 'left top',
+  },
+})

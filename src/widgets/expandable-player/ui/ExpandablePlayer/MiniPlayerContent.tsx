@@ -67,12 +67,7 @@ export const MiniPlayerContent = ({
         <MiniPlayerWideRow audio={audio} playlist={playlist} miniStyles={miniStyles} />
       ) : (
         <>
-          <MiniPlayerTrackInfo
-            audio={audio}
-            playlist={playlist}
-            miniStyles={miniStyles}
-            textColor={currentTheme.text}
-          />
+          <MiniPlayerTrackInfo miniStyles={miniStyles} />
           <MiniPlayerTransport
             playing={playing}
             miniStyles={miniStyles}

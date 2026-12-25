@@ -31,7 +31,6 @@ const WORKLET_HELPERS: Array<[string, string[]]> = [
       'ramp',
       'finalPose',
       'finalArtworkPose',
-      'getExpandTitlePose',
       'getExpandTransportPose',
       'getExpandSecondaryOpacity',
       'getExpandPillContentOpacity',
@@ -61,9 +60,28 @@ const WORKLET_HELPERS: Array<[string, string[]]> = [
     ['getMiniArtworkSize', 'getMiniArtworkCenterXOffset'],
   ],
   ['../lib/getFlightEndOpacity.ts', ['getFlightEndOpacity']],
+  ['../lib/trackTextMetrics.ts', ['getTrackTextHeight']],
+  ['../ui/FullscreenContent/playerLateralGutter.ts', ['playerLateralGutterEdge']],
   [
     '../ui/ExpandablePlayer/getExpandArtworkFlightFromChannels.ts',
     ['getExpandArtworkFlightFromChannels'],
+  ],
+  [
+    '../ui/ExpandablePlayer/expandTitlePose.ts',
+    [
+      'ratio',
+      'interpolate',
+      'clamp01',
+      'finalTitlePose',
+      'restTitlePose',
+      'getExpandTitlePose',
+      'getTitleMarqueeViewportWidth',
+    ],
+  ],
+  ['../ui/ExpandablePlayer/getExpandTitleFullRect.ts', ['getExpandTitleFullRect']],
+  [
+    '../ui/ExpandablePlayer/getExpandTitleFlightFromChannels.ts',
+    ['getCompactMiniRect', 'getWideMiniRect', 'getExpandTitleFlightFromChannels'],
   ],
 ]
 

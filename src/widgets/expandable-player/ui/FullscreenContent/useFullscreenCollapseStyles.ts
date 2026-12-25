@@ -3,23 +3,26 @@ import { type SharedValue } from 'react-native-reanimated'
 import { useBarBottomPadding, useIsWideLayout } from 'shared/ui/layout'
 import { FONT_SIZES, INDENTS, MIN_TOUCH_TARGET, PLAYER_SIZES } from 'shared/ui/theme'
 import { getCollapseHideThresholds } from '../../lib/getCollapseHideThresholds'
+import {
+  FULLSCREEN_TRACK_FONT_SIZE,
+  TRACK_TEXT_LINE_GAP,
+  TRACK_TEXT_LINE_HEIGHT_RATIO,
+} from '../../lib/trackTextMetrics'
 import { useCollapseHideStyles } from '../../model/useOpacityStyles'
 import { headerControlTop, PLAYER_ROWS_GAP } from './expandedControlsStyles'
 import { getFullscreenArtworkSize } from './expandedLayoutStyles'
 
-// RN's default text line height, ~1.2× the font size.
-const TEXT_LINE_HEIGHT_RATIO = 1.2
 // Track info row: two equal xxl lines (title + subtitle) with PlayerTrackText's
 // default 2dp line gap.
-const TRACK_INFO_LINES_HEIGHT = FONT_SIZES.xxl * TEXT_LINE_HEIGHT_RATIO * 2
-const TRACK_INFO_GAP = 2
+const TRACK_INFO_LINES_HEIGHT = FULLSCREEN_TRACK_FONT_SIZE * TRACK_TEXT_LINE_HEIGHT_RATIO * 2
+const TRACK_INFO_GAP = TRACK_TEXT_LINE_GAP
 // Progress track height from PlayerProgressBar: bar-only. The time row below the
 // bar (PlayerProgressSection) is deliberately un-modeled, so collapse thresholds
 // engage slightly late — accepted.
 const PROGRESS_ROW_CONTENT_HEIGHT = 20
 // Time row under the bar (marginTop + one sm line). The collapse thresholds keep
 // the bar-only model above; the morph's first-frame area needs the real block.
-const PROGRESS_TIME_TEXT_HEIGHT = FONT_SIZES.sm * TEXT_LINE_HEIGHT_RATIO
+const PROGRESS_TIME_TEXT_HEIGHT = FONT_SIZES.sm * TRACK_TEXT_LINE_HEIGHT_RATIO
 // Fullscreen transport: play button + its bottom gap (the row's applied
 // marginBottom) + the actions row. The gap comes from PLAYER_ROWS_GAP so this
 // mirror cannot drift from the row style again.
