@@ -1,4 +1,4 @@
-import { type RefObject, useMemo, useState } from 'react'
+import { type RefObject, useMemo, useRef } from 'react'
 import { StyleSheet, View, type ViewInstance, type ViewStyle } from 'react-native'
 import { type AnimatedStyle, type SharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
@@ -11,6 +11,7 @@ import { PlayerMiddleArea } from './PlayerMiddleArea'
 import { PlaylistInlineView } from './PlaylistInlineView'
 import { compactCoverSlot } from './PlaylistInlineView.styles'
 import { type FullscreenHandlers } from './useFullscreenHandlers'
+import { useFullscreenMorphArea } from './useFullscreenMorphArea'
 
 // Middle area of the fullscreen player. It hosts the cover view and the inline
 // queue; during the morph both stay mounted and the shared artwork layer bridges
@@ -49,8 +50,12 @@ export const FullscreenMainArea = ({
   styles: ReturnType<typeof createStyles>
   travelY: SharedValue<number>
 }) => {
-  const [area, setArea] = useState({ height: 0, width: 0 })
-  const slots = useMorphSlots(travelY)
+  const isSettledLayoutRef = useRef(false)
+  const slots = useMorphSlots(travelY, isSettledLayoutRef)
+  const { area, handleLayout } = useFullscreenMorphArea(
+    isSettledLayoutRef,
+    slots.containerProps.onLayout,
+  )
   const fallback = useMemo(() => getMorphFallbackSlots(area, insets), [area, insets])
   const showList = handlers.showPlaylist || isMorphing
   // Anchor the committed static frame on the flight's start side (the settled
@@ -59,14 +64,7 @@ export const FullscreenMainArea = ({
   const backgroundColor = playlist.cover?.primaryColor ?? undefined
 
   return (
-    <View
-      {...slots.containerProps}
-      style={styles.spacer}
-      onLayout={event => {
-        setArea(event.nativeEvent.layout)
-        slots.containerProps.onLayout()
-      }}
-    >
+    <View {...slots.containerProps} style={styles.spacer} onLayout={handleLayout}>
       {showCover && (
         <View style={StyleSheet.absoluteFill} pointerEvents={isMorphing ? 'none' : 'auto'}>
           <PlayerMiddleArea

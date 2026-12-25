@@ -16,6 +16,9 @@ const TRACK_INFO_CONTENT_HEIGHT = FONT_SIZES.xxl * TEXT_LINE_HEIGHT_RATIO * 2 + 
 // bar (PlayerProgressSection) is deliberately un-modeled, so collapse thresholds
 // engage slightly late — accepted.
 const PROGRESS_ROW_CONTENT_HEIGHT = 20
+// Time row under the bar (marginTop + one sm line). The collapse thresholds keep
+// the bar-only model above; the morph's first-frame area needs the real block.
+const PROGRESS_TIME_ROW_HEIGHT = INDENTS.low + FONT_SIZES.sm * TEXT_LINE_HEIGHT_RATIO
 // Fullscreen transport: play button + its bottom gap (the row's applied
 // marginBottom) + the actions row. The gap comes from PLAYER_ROWS_GAP so this
 // mirror cannot drift from the row style again.
@@ -30,6 +33,28 @@ export const BOTTOM_CONTROLS_CONTENT_HEIGHT =
   PROGRESS_ROW_CONTENT_HEIGHT +
   INDENTS.high +
   CONTROLS_AREA_CONTENT_HEIGHT
+
+/**
+ * Fullscreen middle-area box (the morph slot coordinate space) derived from the
+ * window before any layout: the full width and the window height minus the
+ * pinned bottom controls block. Seeding the morph with it keeps the first
+ * painted artwork frame at the real fullscreen slot instead of deriving a
+ * negative top from the expanding sheet's transient mini-sized layout.
+ * @param window - Current window dimensions.
+ * @param window.height - Window height.
+ * @param window.width - Window width.
+ * @param bottomPadding - Applied bottom chrome padding of the controls block.
+ */
+export const getFullscreenMiddleArea = (
+  window: { height: number; width: number },
+  bottomPadding: number,
+): { height: number; width: number } => ({
+  height: Math.max(
+    window.height - BOTTOM_CONTROLS_CONTENT_HEIGHT - PROGRESS_TIME_ROW_HEIGHT - bottomPadding,
+    0,
+  ),
+  width: window.width,
+})
 
 /**
  * Animated opacity styles of the fullscreen cover and header groups, computed

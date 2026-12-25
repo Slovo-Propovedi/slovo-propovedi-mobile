@@ -1,3 +1,5 @@
+import { fireEvent, screen } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
 import { type SharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
@@ -9,6 +11,19 @@ import { MorphArtworkLayer } from './MorphArtworkLayer'
 import { PlayerMiddleArea } from './PlayerMiddleArea'
 import { PlaylistInlineView } from './PlaylistInlineView'
 import { type FullscreenHandlers } from './useFullscreenHandlers'
+
+let mockWindowHeight = 800
+let mockWindowWidth = 400
+
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ fontScale: 1, height: mockWindowHeight, width: mockWindowWidth }),
+}))
+
+jest.mock('shared/ui/layout', () => ({
+  ...jest.requireActual('shared/ui/layout'),
+  useBarBottomPadding: () => 20,
+}))
 
 jest.mock('../../model/useMorphSlots', () => ({
   useMorphSlots: () => ({
@@ -115,6 +130,42 @@ describe('<FullscreenMainArea> cover derivation', () => {
     await renderArea()
 
     expect(PlayerMiddleArea).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('<FullscreenMainArea> first-frame morph geometry', () => {
+  const findMainArea = () =>
+    screen.root?.queryAll(
+      node =>
+        typeof node.props.onLayout === 'function' &&
+        StyleSheet.flatten(node.props.style)?.flex === 1,
+    )[0]
+
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockWindowHeight = 800
+    mockWindowWidth = 400
+  })
+
+  test('seeds the fallback cover from the fullscreen window before any layout', async () => {
+    await renderArea()
+
+    expect(lastLayerProps()?.fallback.cover).toEqual({ left: 76, size: 248, top: 133 })
+  })
+
+  test('ignores a transient zero-height layout of the expanding sheet', async () => {
+    await renderArea()
+    const mainArea = findMainArea()
+    if (!mainArea) throw new Error('main area was not rendered')
+
+    fireEvent(mainArea, 'layout', {
+      nativeEvent: { layout: { height: 0, width: 350, x: 0, y: 0 } },
+    })
+
+    // The incoming sheet lays out in the mini pill's box: its middle area is
+    // transiently zero-high and must not turn the cover fallback into a square
+    // centered around the screen top.
+    expect(lastLayerProps()?.fallback.cover).toEqual({ left: 76, size: 248, top: 133 })
   })
 })
 
