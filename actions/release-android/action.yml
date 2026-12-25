@@ -99,7 +99,7 @@ runs:
       run: echo "dir=$(yarn cache dir)" >> "$GITHUB_OUTPUT"
 
     - name: Cache yarn dependencies
-      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
       with:
         path: ${{ steps.yarn-cache-dir.outputs.dir }}
         key: ${{ runner.os }}-yarn-${{ hashFiles('**/yarn.lock') }}
@@ -118,7 +118,7 @@ runs:
 
     - name: Restore Android SDK cache
       id: sdk-cache
-      uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
       with:
         path: /opt/android-sdk
         key: ${{ runner.os }}-android-sdk-v2-
@@ -133,7 +133,7 @@ runs:
       run: bash scripts/ci/setup-android-sdk.sh
 
     - name: Cache Gradle dependencies
-      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
       with:
         path: |
           ~/.gradle/caches
@@ -363,7 +363,7 @@ runs:
     - name: Save Android SDK cache
       if: ${{ !cancelled() && steps.sdk-cache-key.outputs.key != '' && steps.sdk-cache-key.outputs.key != steps.sdk-cache.outputs.cache-matched-key }}
       continue-on-error: true
-      uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
       with:
         path: /opt/android-sdk
         key: ${{ steps.sdk-cache-key.outputs.key }}
