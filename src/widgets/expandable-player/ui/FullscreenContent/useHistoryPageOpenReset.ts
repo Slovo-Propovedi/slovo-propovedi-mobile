@@ -10,7 +10,7 @@ interface HistoryScrollHandle {
 /**
  * Rest states the inverted history list at its bottom (offset 0 = newest row)
  * whenever the pager opens the history page. The page stays mounted while the
- * queue is visible, so a history list scrolled up to older entries would
+ * queue is visible, so a history list scrolled down to older entries would
  * otherwise reopen away from its anchor; the shared offset is cleared too so
  * the pull gate sees the history at its bottom and the next pull opens the
  * queue on the first swipe. Runs synchronously on the page switch, before the

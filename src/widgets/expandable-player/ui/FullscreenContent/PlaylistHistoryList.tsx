@@ -18,9 +18,9 @@ import { type HistoryListRow, useHistoryPageRowRenderer } from './useHistoryPage
  * The list is inverted (chat-style bottom-up): the data stays newest first,
  * and `inverted` anchors index 0 at the visual bottom, so the newest entry sits
  * nearest the queue/transport side, the list opens already at that bottom
- * anchor (offset 0, no initial scroll needed), scrolling up reveals older
- * entries in data order, and a downward pull at the anchor is a list overscroll
- * that the pager gesture can claim for the queue. The pinned band lives outside
+ * anchor (offset 0, no initial scroll needed), a downward drag scrolls toward
+ * older entries in data order, and an upward pull at the anchor is a list
+ * overscroll that the pager gesture can claim to return to the queue. The pinned band lives outside
  * the inverted scroll so it stays at the top of the page instead of flipping
  * with the list. Accessibility trade-off: screen readers, Tab and the D-pad
  * roving order follow data order (newest first), which is now bottom-up

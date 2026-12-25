@@ -33,64 +33,52 @@ describe('getQueuePagerTranslateYPercent', () => {
 })
 
 describe('getPagerGestureDecision', () => {
-  test('waits below the activation offset', () => {
-    expect(
-      getPagerGestureDecision({
-        scrollY: 0,
-        translationY: QUEUE_PAGER_ACTIVATION_OFFSET - 1,
-      }),
-    ).toBe('wait')
+  test('waits below the activation offset on the queue page', () => {
+    expect(getPagerGestureDecision('queue', 0, QUEUE_PAGER_ACTIVATION_OFFSET - 1)).toBe('wait')
   })
 
-  test('activates a downward pull at the top of either page', () => {
+  test('activates a downward pull at the queue top', () => {
+    expect(getPagerGestureDecision('queue', 0, QUEUE_PAGER_ACTIVATION_OFFSET)).toBe('activate')
+  })
+
+  test('fails an upward queue drag so the list keeps the scroll', () => {
+    expect(getPagerGestureDecision('queue', 0, -QUEUE_PAGER_ACTIVATION_OFFSET)).toBe('fail')
+  })
+
+  test('treats a near-top queue offset as the anchor so a settling list opens on one pull', () => {
     expect(
-      getPagerGestureDecision({
-        scrollY: 0,
-        translationY: QUEUE_PAGER_ACTIVATION_OFFSET,
-      }),
+      getPagerGestureDecision('queue', QUEUE_PAGER_TOP_EPSILON, QUEUE_PAGER_ACTIVATION_OFFSET),
     ).toBe('activate')
   })
 
-  test('fails an upward drag so the list keeps the scroll', () => {
-    expect(
-      getPagerGestureDecision({
-        scrollY: 0,
-        translationY: -QUEUE_PAGER_ACTIVATION_OFFSET,
-      }),
-    ).toBe('fail')
+  test('waits on a scrolled queue instead of failing so the same pull can land on the anchor', () => {
+    expect(getPagerGestureDecision('queue', 40, 40)).toBe('wait')
+    expect(getPagerGestureDecision('queue', 0, 40)).toBe('activate')
   })
 
-  test('treats a near-top list offset as the anchor so a settling list opens on one pull', () => {
+  test('fails a scrolled queue pull that turns upward', () => {
+    expect(getPagerGestureDecision('queue', 40, -QUEUE_PAGER_ACTIVATION_OFFSET)).toBe('fail')
+  })
+
+  test('activates an upward pull at the inverted history bottom anchor', () => {
+    expect(getPagerGestureDecision('history', 0, -QUEUE_PAGER_ACTIVATION_OFFSET)).toBe('activate')
     expect(
-      getPagerGestureDecision({
-        scrollY: QUEUE_PAGER_TOP_EPSILON,
-        translationY: QUEUE_PAGER_ACTIVATION_OFFSET,
-      }),
+      getPagerGestureDecision('history', QUEUE_PAGER_TOP_EPSILON, -QUEUE_PAGER_ACTIVATION_OFFSET),
     ).toBe('activate')
   })
 
-  test('waits on a scrolled list instead of failing so the same pull can land on the anchor', () => {
-    expect(
-      getPagerGestureDecision({
-        scrollY: 40,
-        translationY: 40,
-      }),
-    ).toBe('wait')
-    expect(
-      getPagerGestureDecision({
-        scrollY: 0,
-        translationY: 40,
-      }),
-    ).toBe('activate')
+  test('waits below the activation offset on the history page', () => {
+    expect(getPagerGestureDecision('history', 0, -(QUEUE_PAGER_ACTIVATION_OFFSET - 1))).toBe('wait')
   })
 
-  test('fails a scrolled-list pull that turns upward', () => {
-    expect(
-      getPagerGestureDecision({
-        scrollY: 40,
-        translationY: -QUEUE_PAGER_ACTIVATION_OFFSET,
-      }),
-    ).toBe('fail')
+  test('fails any downward drag on the history page to the native list scroll', () => {
+    expect(getPagerGestureDecision('history', 0, 1)).toBe('fail')
+    expect(getPagerGestureDecision('history', 0, QUEUE_PAGER_PAGE_SWITCH_THRESHOLD)).toBe('fail')
+  })
+
+  test('waits on a scrolled history list so the same upward pull can land on the anchor', () => {
+    expect(getPagerGestureDecision('history', 40, -40)).toBe('wait')
+    expect(getPagerGestureDecision('history', 0, -40)).toBe('activate')
   })
 })
 
@@ -104,64 +92,48 @@ describe('isQueuePagerAtTop', () => {
 
 describe('getPagerDragProgress', () => {
   test('follows the finger from the queue into the history page', () => {
-    expect(
-      getPagerDragProgress({ page: 'queue', pageHeight: PAGE_HEIGHT, translationY: 50 }),
-    ).toBeCloseTo(0.1)
-    expect(
-      getPagerDragProgress({ page: 'queue', pageHeight: PAGE_HEIGHT, translationY: 500 }),
-    ).toBe(1)
+    expect(getPagerDragProgress('queue', PAGE_HEIGHT, 50)).toBeCloseTo(0.1)
+    expect(getPagerDragProgress('queue', PAGE_HEIGHT, 500)).toBe(1)
   })
 
-  test('follows the finger from the history back to the queue page', () => {
-    expect(
-      getPagerDragProgress({ page: 'history', pageHeight: PAGE_HEIGHT, translationY: 50 }),
-    ).toBeCloseTo(0.9)
-    expect(
-      getPagerDragProgress({ page: 'history', pageHeight: PAGE_HEIGHT, translationY: 0 }),
-    ).toBe(1)
+  test('follows an upward finger from the history back toward the queue page', () => {
+    expect(getPagerDragProgress('history', PAGE_HEIGHT, -50)).toBeCloseTo(0.9)
+    expect(getPagerDragProgress('history', PAGE_HEIGHT, 0)).toBe(1)
+  })
+
+  test('clamps a downward history drag at the history rest instead of advancing past it', () => {
+    expect(getPagerDragProgress('history', PAGE_HEIGHT, 50)).toBe(1)
   })
 
   test('clamps an unmeasured page to its resting position', () => {
-    expect(getPagerDragProgress({ page: 'queue', pageHeight: 0, translationY: 30 })).toBe(0)
-    expect(getPagerDragProgress({ page: 'history', pageHeight: 0, translationY: 30 })).toBe(1)
+    expect(getPagerDragProgress('queue', 0, 30)).toBe(0)
+    expect(getPagerDragProgress('history', 0, -30)).toBe(1)
   })
 })
 
 describe('getPagerPullDecision', () => {
-  test('switches once the pull reaches the threshold', () => {
-    expect(
-      getPagerPullDecision({
-        translationY: QUEUE_PAGER_PAGE_SWITCH_THRESHOLD,
-        velocityY: 0,
-      }),
-    ).toBe('switch')
+  test('switches once the queue pull reaches the threshold', () => {
+    expect(getPagerPullDecision('queue', QUEUE_PAGER_PAGE_SWITCH_THRESHOLD, 0)).toBe('switch')
   })
 
-  test('springs back below the threshold on a slow pull', () => {
-    expect(
-      getPagerPullDecision({
-        translationY: QUEUE_PAGER_PAGE_SWITCH_THRESHOLD - 1,
-        velocityY: 0,
-      }),
-    ).toBe('back')
+  test('springs back below the threshold on a slow queue pull', () => {
+    expect(getPagerPullDecision('queue', QUEUE_PAGER_PAGE_SWITCH_THRESHOLD - 1, 0)).toBe('back')
   })
 
-  test('switches on a fast downward flick below the threshold', () => {
-    expect(
-      getPagerPullDecision({
-        translationY: 10,
-        velocityY: QUEUE_PAGER_SWITCH_VELOCITY,
-      }),
-    ).toBe('switch')
+  test('switches on a fast downward flick below the queue threshold', () => {
+    expect(getPagerPullDecision('queue', 10, QUEUE_PAGER_SWITCH_VELOCITY)).toBe('switch')
   })
 
-  test('uses the same threshold on the history page', () => {
-    expect(
-      getPagerPullDecision({
-        translationY: QUEUE_PAGER_PAGE_SWITCH_THRESHOLD,
-        velocityY: 0,
-      }),
-    ).toBe('switch')
+  test('uses the same threshold on an upward history pull', () => {
+    expect(getPagerPullDecision('history', -QUEUE_PAGER_PAGE_SWITCH_THRESHOLD, 0)).toBe('switch')
+    expect(getPagerPullDecision('history', -(QUEUE_PAGER_PAGE_SWITCH_THRESHOLD - 1), 0)).toBe(
+      'back',
+    )
+  })
+
+  test('switches on a fast upward flick on the history page and ignores a downward flick', () => {
+    expect(getPagerPullDecision('history', -10, -QUEUE_PAGER_SWITCH_VELOCITY)).toBe('switch')
+    expect(getPagerPullDecision('history', -10, QUEUE_PAGER_SWITCH_VELOCITY)).toBe('back')
   })
 })
 

@@ -7,7 +7,7 @@
  * pinOffset): in flow the cell sits `pinOffset - scrollY` px lower, so the copy
  * would paint a misaligned window slice (a solid surface slab on the theme
  * fallback). Shifting the copy up by exactly that distance keeps its frame on
- * the window at every scroll position, including the pull-down overscroll.
+ * the window at every scroll position, including the overscroll bounce.
  *
  * This is the one intentional positional worklet on scroll: rows stay
  * React-committed because a second offset on visible row content double-applies

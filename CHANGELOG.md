@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- On the fullscreen queue's History page, swiping down now scrolls the chat-style list toward older entries instead of switching back, while swiping up at the bottom anchor returns to the queue; the web wheel mirrors it (wheel down scrolls to older entries, wheel up returns), so the history list can be scrolled again
 - The fullscreen player's cover ⇄ queue morph no longer flashes or jumps: the queue pager is pinned on the queue page for the whole flight (no history page blink and no page slide under the morph), the shared artwork layer keeps a constant clip anchor so the artwork no longer jumps for a frame at the morph boundaries, and the compact cover stays mounted under the enter fade so the handoff never blanks the slot
 - Fixed a startup crash on Android caused by a per-render ref-churn loop in TouchableOpacity
 - The fullscreen player's pinned «Продолжение» queue band no longer flashes a solid surface-colored backing behind the header when scrolling back to the top: the backdrop copy now stays aligned with the window at every scroll position instead of switching on at the pin, so a stale scroll frame can no longer show a misaligned solid slice (the blurhash background also reuses a stable source without re-decoding on re-renders or resizes)

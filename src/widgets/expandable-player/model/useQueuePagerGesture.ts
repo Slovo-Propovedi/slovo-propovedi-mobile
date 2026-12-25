@@ -19,15 +19,15 @@ interface UseQueuePagerGestureParams {
 }
 
 /**
- * Vertical two-page pager pan of the fullscreen queue surface. Downward pull
- * at the anchor of the active page follows the finger; release past the
- * threshold switches the page with a fast ease-out, otherwise springs back.
- * Upward drags fail so the native list owns them; the anchor is the content
- * top of the queue and the bottom of the inverted history list, so both pages
- * use the same pull direction. Travel is measured from the touch-down `absoluteY`
- * (not the pan's `translationY`): the animated column follows the finger, and
- * RNGH resets pan progress on manual activation, so pan translation would drop
- * the activation travel and the pull would stop tracking the finger.
+ * Vertical two-page pager pan of the fullscreen queue surface. The pull that
+ * reveals the other page follows the finger — downward at the queue top
+ * (history above), upward at the inverted history bottom anchor (queue below);
+ * release past the threshold switches the page, otherwise springs back.
+ * Opposite drags fail to the native list (on history, downward drags scroll to
+ * older entries). Travel is measured from the touch-down `absoluteY` (not the
+ * pan's `translationY`): the animated column follows the finger, and RNGH
+ * resets pan progress on manual activation, so pan translation would drop the
+ * activation travel and stop tracking the finger.
  * @param params - Scroll channels of both pages and the measured page height.
  * @param params.enabled - Whether the phone/queue pager can take gestures.
  * @param params.historyScrollY - Live offset of the history page list.
@@ -78,10 +78,7 @@ export const useQueuePagerGesture = ({
       if (hasStarted.value) return
       const page = startPage.value
       const scrollY = page === 'queue' ? queueScrollY.value : historyScrollY.value
-      const decision = getPagerGestureDecision({
-        scrollY,
-        translationY: pullTranslationY.value,
-      })
+      const decision = getPagerGestureDecision(page, scrollY, pullTranslationY.value)
 
       if (decision === 'activate') stateManager.activate()
       else if (decision === 'fail') stateManager.fail()
@@ -93,20 +90,17 @@ export const useQueuePagerGesture = ({
     .onUpdate(() => {
       'worklet'
       // eslint-disable-next-line react-hooks/immutability -- Reanimated shared value: intentional pager write in gesture worklet
-      queuePagerProgressSv.value = getPagerDragProgress({
-        page: startPage.value,
-        pageHeight: pageHeight.value,
-        translationY: pullTranslationY.value,
-      })
+      queuePagerProgressSv.value = getPagerDragProgress(
+        startPage.value,
+        pageHeight.value,
+        pullTranslationY.value,
+      )
     })
     .onEnd(event => {
       'worklet'
       hasStarted.value = false
       const page = startPage.value
-      const decision = getPagerPullDecision({
-        translationY: pullTranslationY.value,
-        velocityY: event.velocityY,
-      })
+      const decision = getPagerPullDecision(page, pullTranslationY.value, event.velocityY)
 
       if (decision === 'switch') {
         switchQueuePager(queuePagerProgressSv, page)

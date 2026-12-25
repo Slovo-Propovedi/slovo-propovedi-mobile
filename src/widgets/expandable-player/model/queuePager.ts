@@ -2,23 +2,29 @@ import { Easing } from 'react-native-reanimated'
 
 export type QueuePagerPage = 'history' | 'queue'
 
-/** Downward pull distance in dp that switches the visible page on release. */
+// Page-switch thresholds: pull distance (dp) or release flick velocity (dp/s)
+// toward the other page switches; activation offset (dp) before the pan takes
+// over; anchor settle tolerance (dp).
 export const QUEUE_PAGER_PAGE_SWITCH_THRESHOLD = 80
-/** Downward flick velocity in dp/s that switches the visible page on release. */
 export const QUEUE_PAGER_SWITCH_VELOCITY = 500
-/** Duration of the page-switch animation (fast ease-out). */
 export const QUEUE_PAGER_SWITCH_DURATION_MS = 250
-/** Downward drag travel before the pager pan takes the gesture over. */
 export const QUEUE_PAGER_ACTIVATION_OFFSET = 15
-/** Offset tolerance (dp) within which a settling list still counts as at its top. */
 export const QUEUE_PAGER_TOP_EPSILON = 8
 
 type PagerGestureDecision = 'activate' | 'fail' | 'wait'
 
 /**
- * Whether the list offset sits at the pull anchor within the settle tolerance
- * (queue content top, inverted history bottom). Worklet-safe.
- * @param scrollY - Live list offset.
+ * Sign of finger travel revealing the other page (down queue, up history).
+ * @param page - Page the gesture started on.
+ */
+const revealDirection = (page: QueuePagerPage): number => {
+  'worklet'
+  return page === 'queue' ? 1 : -1
+}
+
+/**
+ * Whether a list offset sits at the pull anchor within tolerance. Worklet-safe.
+ * @param scrollY - Live offset of the list, in dp.
  */
 export const isQueuePagerAtTop = (scrollY: number): boolean => {
   'worklet'
@@ -27,13 +33,8 @@ export const isQueuePagerAtTop = (scrollY: number): boolean => {
 }
 
 /**
- * Vertical offset of the two-page column inside the queue viewport, as a
- * percentage of the column's own height: progress 0 puts the queue at rest
- * (`-50%`, history hidden above) and increasing progress slides the column down
- * so history enters from above (`0%`, queue hidden below). Resolving against
- * the laid-out height keeps the translation and the pages from disagreeing.
+ * Column translateY as a percentage of its height (`-50%` queue rest, `0%` history rest).
  * @param progress - Pager progress: 0 = queue, 1 = history.
- * @returns TranslateY of the column, as a percentage of its height.
  */
 export const getQueuePagerTranslateYPercent = (progress: number): string => {
   'worklet'
@@ -44,70 +45,65 @@ export const getQueuePagerTranslateYPercent = (progress: number): string => {
 }
 
 /**
- * Whether the pager pan takes over from the list: downward at the anchor
- * activates, upward fails to the list, and downward while still scrolled waits
- * so the native list keeps the scroll and the same pull lands on the anchor.
- * @param params - Live list offset and finger travel since touch-down, in dp.
- * @param params.scrollY - Live offset of the active page's list.
- * @param params.translationY - Finger travel since touch-down, in dp.
+ * Whether the pager pan takes over: reveal travel at the anchor activates, the
+ * opposite fails, a scrolled list waits, and history downward drags fail.
+ * @param page - Page the gesture started on.
+ * @param scrollY - Live offset of the active page's list, in dp.
+ * @param translationY - Downward-positive finger travel since touch-down, in dp.
  */
-export const getPagerGestureDecision = ({
-  scrollY,
-  translationY,
-}: {
-  scrollY: number
-  translationY: number
-}): PagerGestureDecision => {
+export const getPagerGestureDecision = (
+  page: QueuePagerPage,
+  scrollY: number,
+  translationY: number,
+): PagerGestureDecision => {
   'worklet'
-  if (translationY <= -QUEUE_PAGER_ACTIVATION_OFFSET) return 'fail'
-  if (translationY < QUEUE_PAGER_ACTIVATION_OFFSET) return 'wait'
+  if (page === 'history' && translationY > 0) return 'fail'
+
+  const reveal = translationY * revealDirection(page)
+  if (page === 'queue' && reveal <= -QUEUE_PAGER_ACTIVATION_OFFSET) return 'fail'
+  if (reveal < QUEUE_PAGER_ACTIVATION_OFFSET) return 'wait'
   if (!isQueuePagerAtTop(scrollY)) return 'wait'
 
   return 'activate'
 }
 
 /**
- * Pager progress that follows the finger during a pull: the queue drags it up
- * from 0, the history drags it down from 1, so a downward pull at either
- * page's anchor moves toward the other page.
- * @param params - Active page, measured viewport height and drag travel.
- * @param params.page - Page the gesture started on.
- * @param params.pageHeight - Height of one page, in dp (0 before layout).
- * @param params.translationY - Downward finger travel, in dp.
+ * Pager progress following the finger (queue pulls up from 0, history down from 1).
+ * @param page - Page the gesture started on.
+ * @param pageHeight - Height of one page, in dp (0 before layout).
+ * @param translationY - Downward-positive finger travel since touch-down, in dp.
  */
-export const getPagerDragProgress = ({
-  page,
-  pageHeight,
-  translationY,
-}: {
-  page: QueuePagerPage
-  pageHeight: number
-  translationY: number
-}): number => {
+export const getPagerDragProgress = (
+  page: QueuePagerPage,
+  pageHeight: number,
+  translationY: number,
+): number => {
   'worklet'
-  if (pageHeight <= 0) return page === 'queue' ? 0 : 1
-  const raw = page === 'queue' ? translationY / pageHeight : 1 - translationY / pageHeight
+  const rest = page === 'queue' ? 0 : 1
+  if (pageHeight <= 0) return rest
+  const raw = rest + translationY / pageHeight
 
   return Math.min(Math.max(raw, 0), 1)
 }
 
 /**
- * Release decision of a pager pull: past the distance threshold or a fast
- * downward flick switches the page, otherwise it springs back.
- * @param params - Pull distance and release velocity.
- * @param params.translationY - Total downward drag travel, in dp.
- * @param params.velocityY - Release velocity along the vertical axis, in dp/s.
+ * Release decision: reveal travel past the threshold or a fast flick switches.
+ * @param page - Page the gesture started on.
+ * @param translationY - Total downward-positive drag travel, in dp.
+ * @param velocityY - Release vertical velocity in the reveal axis, in dp/s.
  */
-export const getPagerPullDecision = ({
-  translationY,
-  velocityY,
-}: {
-  translationY: number
-  velocityY: number
-}): 'back' | 'switch' => {
+export const getPagerPullDecision = (
+  page: QueuePagerPage,
+  translationY: number,
+  velocityY: number,
+): 'back' | 'switch' => {
   'worklet'
-  return translationY >= QUEUE_PAGER_PAGE_SWITCH_THRESHOLD ||
-    velocityY >= QUEUE_PAGER_SWITCH_VELOCITY
+  const direction = revealDirection(page)
+  const reveal = translationY * direction
+  const revealVelocity = velocityY * direction
+
+  return reveal >= QUEUE_PAGER_PAGE_SWITCH_THRESHOLD ||
+    revealVelocity >= QUEUE_PAGER_SWITCH_VELOCITY
     ? 'switch'
     : 'back'
 }
@@ -121,6 +117,10 @@ export const getPagerRestProgress = (page: QueuePagerPage): number => {
   return page === 'queue' ? 0 : 1
 }
 
+/**
+ * Target progress of a page switch.
+ * @param page - Page the switch starts from.
+ */
 export const getPagerSwitchTarget = (page: QueuePagerPage): number => {
   'worklet'
   return page === 'queue' ? 1 : 0

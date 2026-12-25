@@ -160,15 +160,38 @@ describe('useQueuePagerGesture', () => {
     expect(settled.activate).toHaveBeenCalledTimes(1)
   })
 
-  test('activates a downward pull at the history page bottom and leaves a scrolled history to the list', async () => {
+  test('activates an upward pull at the history bottom anchor', async () => {
     const history = await renderGesture({ progress: 1 })
-    expect(moveTo(history.callbacks, 240).activate).toHaveBeenCalledTimes(1)
+    const stateManager = moveTo(history.callbacks, TOUCH_START_Y - 40)
 
-    __gestureMock.reset()
-    const scrolled = await renderGesture({ historyScrollY: 40, progress: 1 })
-    const stateManager = moveTo(scrolled.callbacks, 240)
+    expect(stateManager.activate).toHaveBeenCalledTimes(1)
     expect(stateManager.fail).not.toHaveBeenCalled()
+  })
+
+  test('fails any downward history drag to the native list scroll', async () => {
+    const history = await renderGesture({ progress: 1 })
+    const stateManager = moveTo(history.callbacks, TOUCH_START_Y + 40)
+
+    expect(stateManager.fail).toHaveBeenCalledTimes(1)
     expect(stateManager.activate).not.toHaveBeenCalled()
+  })
+
+  test('leaves a scrolled history to the list and activates the same upward pull at the anchor', async () => {
+    const { callbacks, scrollHistory } = await renderGesture({
+      historyScrollY: 40,
+      progress: 1,
+    })
+    callbacks.onBegin?.({ absoluteY: TOUCH_START_Y } as never)
+    touchDown(callbacks)
+    const waiting = move(callbacks, TOUCH_START_Y - 40)
+
+    expect(waiting.activate).not.toHaveBeenCalled()
+    expect(waiting.fail).not.toHaveBeenCalled()
+
+    scrollHistory.value = 0
+    const settled = move(callbacks, TOUCH_START_Y - 60)
+
+    expect(settled.activate).toHaveBeenCalledTimes(1)
   })
 
   test('tracks the primary touch when a second finger joins the pager pull', async () => {
@@ -206,7 +229,7 @@ describe('useQueuePagerGesture', () => {
     callbacks.onBegin?.({ absoluteY: TOUCH_START_Y } as never)
     touchDown(callbacks)
     callbacks.onStart?.({})
-    move(callbacks, TOUCH_START_Y + 100)
+    move(callbacks, TOUCH_START_Y - 100)
     callbacks.onUpdate?.({ translationY: 0 } as never)
 
     expect(progress.value).toBeCloseTo(0.8)
@@ -230,12 +253,12 @@ describe('useQueuePagerGesture', () => {
     expect(ctx.get(queuePagerPageAtom)).toBe('history')
   })
 
-  test('switches back to the queue when history is pulled past the threshold', async () => {
+  test('switches back to the queue when history is pulled upward past the threshold', async () => {
     const { callbacks, ctx, progress } = await renderGesture({ progress: 1 })
 
     callbacks.onBegin?.({ absoluteY: TOUCH_START_Y } as never)
     touchDown(callbacks)
-    move(callbacks, TOUCH_START_Y + QUEUE_PAGER_PAGE_SWITCH_THRESHOLD)
+    move(callbacks, TOUCH_START_Y - QUEUE_PAGER_PAGE_SWITCH_THRESHOLD)
     callbacks.onStart?.({})
     await act(async () => {
       callbacks.onEnd?.({ translationY: 0, velocityY: 0 } as never)
@@ -243,6 +266,21 @@ describe('useQueuePagerGesture', () => {
 
     expect(progress.value).toBe(0)
     expect(ctx.get(queuePagerPageAtom)).toBe('queue')
+  })
+
+  test('springs back to the history page on a short upward pull', async () => {
+    const { callbacks, ctx, progress } = await renderGesture({ progress: 1 })
+
+    callbacks.onBegin?.({ absoluteY: TOUCH_START_Y } as never)
+    touchDown(callbacks)
+    move(callbacks, TOUCH_START_Y - 30)
+    callbacks.onStart?.({})
+    callbacks.onUpdate?.({ translationY: 0 } as never)
+    callbacks.onEnd?.({ translationY: 0, velocityY: 0 } as never)
+
+    expect(progress.value).toBe(1)
+    expect(mockedWithSpring).toHaveBeenLastCalledWith(1, expect.any(Object))
+    expect(ctx.get(queuePagerPageAtom)).toBe('history')
   })
 
   test('springs back below the threshold', async () => {

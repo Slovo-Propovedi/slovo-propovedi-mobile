@@ -18,12 +18,15 @@ const wheelPullScale = (deltaMode: number): number => {
 }
 
 /**
- * Accumulates upward mouse-wheel deltas at the active page's scroll top and
- * reports when the accumulated pull crosses the page-switch threshold. Deltas
- * are normalized by `deltaMode` (pixels, lines or pages) and capped per event
- * at half the threshold.
+ * Accumulates wheel travel toward the other pager page at the active page's
+ * anchor and reports when it crosses the page-switch threshold: at the queue
+ * top a wheel-up (negative deltaY) brings history in from above; at the
+ * inverted history bottom anchor a wheel-up returns to the queue. Wheel-down
+ * (positive deltaY) scrolls the queue list / toward older history entries and
+ * is never captured. Deltas are normalized by `deltaMode` (pixels, lines or
+ * pages) and capped per event at half the threshold.
  * @param accumulated - Pull distance already accumulated, in dp.
- * @param deltaY - Wheel event vertical delta (negative = scroll up / pull down).
+ * @param deltaY - Wheel event vertical delta (negative = wheel up).
  * @param scrollY - Live offset of the active page's list.
  * @param deltaMode - Wheel event delta unit (0 pixels, 1 lines, 2 pages).
  */
