@@ -6,8 +6,10 @@ const MIN_ZOOM_SCALE = 1
 export const MAX_ZOOM_SCALE = 4
 const DOUBLE_TAP_SCALE = 2
 
-const clampScale = (scale: number): number =>
-  Math.min(MAX_ZOOM_SCALE, Math.max(MIN_ZOOM_SCALE, scale))
+const clampScale = (scale: number): number => {
+  'worklet'
+  return Math.min(MAX_ZOOM_SCALE, Math.max(MIN_ZOOM_SCALE, scale))
+}
 /** Mutable shared-value shape the gesture handlers read and write. */
 interface ZoomSharedState {
   panStartX: { value: number }
@@ -19,10 +21,8 @@ interface ZoomSharedState {
 }
 
 /**
- * Gesture handlers of the fullscreen image viewer. Consecutive pinches are
- * continuous: each pinch saves the CURRENT scale as its base, so a new gesture
- * multiplies from where the previous one ended instead of restarting at 1×.
- * Pans likewise save the current offset and clamp to the scaled content.
+ * Gesture handlers of the fullscreen image viewer: consecutive pinches stay
+ * continuous (each pinch saves the CURRENT scale as its next base) and pans clamp.
  * @param params - Shared zoom/pan state, content viewport and settle callback.
  * @param params.contentHeight - Unscaled contain-frame height.
  * @param params.contentWidth - Unscaled contain-frame width.

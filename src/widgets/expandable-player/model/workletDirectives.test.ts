@@ -83,12 +83,16 @@ const WORKLET_HELPERS: Array<[string, string[]]> = [
     '../ui/ExpandablePlayer/getExpandTitleFlightFromChannels.ts',
     ['getCompactMiniRect', 'getWideMiniRect', 'getExpandTitleFlightFromChannels'],
   ],
+  ['../../../shared/ui/theme/withAlpha.ts', ['parseHex', 'parseRgb', 'parseColor', 'withAlpha']],
+  ['../../../pages/admin-cover-edit/lib/zoomGestures.ts', ['clampScale']],
 ]
 
 const readSource = (file: string) => readFileSync(join(__dirname, file), 'utf8')
 
 const getDeclaration = (source: string, name: string) => {
-  const start = source.indexOf(`const ${name} = `)
+  const constStart = source.indexOf(`const ${name} = `)
+  const functionStart = source.lastIndexOf(`function ${name}(`)
+  const start = Math.max(constStart, functionStart)
   if (start === -1) throw new Error(`No declaration found for ${name}`)
 
   const rest = source.slice(start)

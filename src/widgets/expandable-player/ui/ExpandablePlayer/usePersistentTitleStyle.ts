@@ -46,6 +46,8 @@ export const usePersistentTitleStyle = ({
   const [showDetails] = useAtom(showDetailsAtom)
   const [showPlaylist] = useAtom(showPlaylistAtom)
   const isHidden = showDetails || showPlaylist
+  const fullTitleColor = COLORS.white
+  const fullSubtitleColor = withAlpha(COLORS.white, PLAYER_SUBTITLE_ALPHA)
   const fullRect = getExpandTitleFullRect({
     fontScale,
     fullScreenHeight: Math.min(Dimensions.get('screen').height, windowHeight),
@@ -80,17 +82,15 @@ export const usePersistentTitleStyle = ({
   const titleColorStyle = useAnimatedStyle(() => {
     const p = clamp01(progress.value)
 
-    if (reducedMotion) return { color: p > 0 ? COLORS.white : currentTheme.text }
+    if (reducedMotion) return { color: p > 0 ? fullTitleColor : currentTheme.text }
 
-    return { color: interpolateColor(p, [0, 1], [currentTheme.text, COLORS.white]) }
+    return { color: interpolateColor(p, [0, 1], [currentTheme.text, fullTitleColor]) }
   })
   const subtitleColorStyle = useAnimatedStyle(() => {
     const p = clamp01(progress.value)
-    const fullColor = withAlpha(COLORS.white, PLAYER_SUBTITLE_ALPHA)
+    if (reducedMotion) return { color: p > 0 ? fullSubtitleColor : currentTheme.text }
 
-    if (reducedMotion) return { color: p > 0 ? fullColor : currentTheme.text }
-
-    return { color: interpolateColor(p, [0, 1], [currentTheme.text, fullColor]) }
+    return { color: interpolateColor(p, [0, 1], [currentTheme.text, fullSubtitleColor]) }
   })
   const viewportWidth = useDerivedValue(() => {
     const flight = getExpandTitleFlightFromChannels(channels)
