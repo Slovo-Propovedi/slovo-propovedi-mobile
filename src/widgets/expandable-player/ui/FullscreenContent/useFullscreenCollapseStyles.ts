@@ -29,13 +29,18 @@ const CONTROLS_AREA_CONTENT_HEIGHT = MIN_TOUCH_TARGET + PLAYER_ROWS_GAP + MIN_TO
 // track info row and its 24dp gap, progress row and its 24dp gap, controls area.
 // Mirrors PlayerControlsSection + expandedControlsStyles/expandedLayoutStyles.
 // Text rows follow the OS font scale; gaps and controls stay fixed.
-const getBottomControlsContentHeight = (fontScale: number) =>
-  TRACK_INFO_LINES_HEIGHT * fontScale +
-  TRACK_INFO_GAP +
-  INDENTS.high +
-  PROGRESS_ROW_CONTENT_HEIGHT +
-  INDENTS.high +
-  CONTROLS_AREA_CONTENT_HEIGHT
+const getBottomControlsContentHeight = (fontScale: number) => {
+  'worklet'
+
+  return (
+    TRACK_INFO_LINES_HEIGHT * fontScale +
+    TRACK_INFO_GAP +
+    INDENTS.high +
+    PROGRESS_ROW_CONTENT_HEIGHT +
+    INDENTS.high +
+    CONTROLS_AREA_CONTENT_HEIGHT
+  )
+}
 
 export const BOTTOM_CONTROLS_CONTENT_HEIGHT = getBottomControlsContentHeight(1)
 
@@ -55,16 +60,20 @@ export const getFullscreenMiddleArea = (
   window: { height: number; width: number },
   bottomPadding: number,
   fontScale: number,
-): { height: number; width: number } => ({
-  height: Math.max(
-    window.height -
-      getBottomControlsContentHeight(fontScale) -
-      (INDENTS.low + PROGRESS_TIME_TEXT_HEIGHT * fontScale) -
-      bottomPadding,
-    0,
-  ),
-  width: window.width,
-})
+): { height: number; width: number } => {
+  'worklet'
+
+  return {
+    height: Math.max(
+      window.height -
+        getBottomControlsContentHeight(fontScale) -
+        (INDENTS.low + PROGRESS_TIME_TEXT_HEIGHT * fontScale) -
+        bottomPadding,
+      0,
+    ),
+    width: window.width,
+  }
+}
 
 /**
  * Animated opacity styles of the fullscreen cover and header groups, computed

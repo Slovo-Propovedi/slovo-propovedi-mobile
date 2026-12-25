@@ -23,8 +23,11 @@ const FULLSCREEN_ARTWORK_WIDTH_PERCENT: `${number}%` = `${Math.round(
  * fallback slots, collapse threshold) go through this helper.
  * @param width - Content width available to the square.
  */
-export const getFullscreenArtworkSize = (width: number) =>
-  Math.min(width * FULLSCREEN_ARTWORK_WIDTH_RATIO, FULLSCREEN_ARTWORK_MAX_WIDTH)
+export const getFullscreenArtworkSize = (width: number) => {
+  'worklet'
+
+  return Math.min(width * FULLSCREEN_ARTWORK_WIDTH_RATIO, FULLSCREEN_ARTWORK_MAX_WIDTH)
+}
 
 export const expandedLayoutStyles = StyleSheet.create({
   backgroundContainer: {

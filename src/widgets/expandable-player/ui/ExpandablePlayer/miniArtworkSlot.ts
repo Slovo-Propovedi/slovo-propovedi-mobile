@@ -14,8 +14,11 @@ import {
  * Side of the mini-pill artwork square for the active layout.
  * @param isWideLayout - Whether the wide pill layout applies.
  */
-export const getMiniArtworkSize = (isWideLayout: boolean): number =>
-  isWideLayout ? MINI_WIDE_ARTWORK_SIZE : MINI_ARTWORK_SIZE
+export const getMiniArtworkSize = (isWideLayout: boolean): number => {
+  'worklet'
+
+  return isWideLayout ? MINI_WIDE_ARTWORK_SIZE : MINI_ARTWORK_SIZE
+}
 
 /**
  * Horizontal centre of the mini-pill artwork inside the pill (from its left
@@ -24,15 +27,18 @@ export const getMiniArtworkSize = (isWideLayout: boolean): number =>
  * layout constants so the persistent cover cannot drift from the pill.
  * @param isWideLayout - Whether the wide pill layout applies.
  */
-export const getMiniArtworkCenterXOffset = (isWideLayout: boolean): number =>
-  isWideLayout
+export const getMiniArtworkCenterXOffset = (isWideLayout: boolean): number => {
+  'worklet'
+
+  return isWideLayout
     ? MINI_CONTENT_SIDE_INSET +
-      MINI_WIDE_ACTION_BOX_SIZE +
-      MINI_WIDE_CONTROL_GAP +
-      MINI_WIDE_TRANSPORT_WIDTH +
-      MINI_WIDE_CONTROL_GAP +
-      MINI_WIDE_ACTION_BOX_SIZE +
-      MINI_WIDE_CONTROL_GAP +
-      MINI_WIDE_TRACK_INFO_INSET +
-      MINI_WIDE_ARTWORK_SIZE / 2
+        MINI_WIDE_ACTION_BOX_SIZE +
+        MINI_WIDE_CONTROL_GAP +
+        MINI_WIDE_TRANSPORT_WIDTH +
+        MINI_WIDE_CONTROL_GAP +
+        MINI_WIDE_ACTION_BOX_SIZE +
+        MINI_WIDE_CONTROL_GAP +
+        MINI_WIDE_TRACK_INFO_INSET +
+        MINI_WIDE_ARTWORK_SIZE / 2
     : MINI_CONTENT_SIDE_INSET + MINI_ARTWORK_SIZE / 2
+}

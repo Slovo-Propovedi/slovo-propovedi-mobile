@@ -50,6 +50,15 @@ const WORKLET_HELPERS: Array<[string, string[]]> = [
     ],
   ],
   ['../lib/getBackdropCrossfadeOpacity.ts', ['getBackdropCrossfadeOpacity']],
+  [
+    '../ui/FullscreenContent/useFullscreenCollapseStyles.ts',
+    ['getBottomControlsContentHeight', 'getFullscreenMiddleArea'],
+  ],
+  ['../ui/FullscreenContent/expandedLayoutStyles.ts', ['getFullscreenArtworkSize']],
+  [
+    '../ui/ExpandablePlayer/miniArtworkSlot.ts',
+    ['getMiniArtworkSize', 'getMiniArtworkCenterXOffset'],
+  ],
 ]
 
 const readSource = (file: string) => readFileSync(join(__dirname, file), 'utf8')
