@@ -7,6 +7,7 @@ import { installFakeDom } from '../lib/testing/installFakeDom'
 import { renderWithProviders } from '../mocks/renderWithProviders'
 import { toastAtom } from '../model/toast'
 import { Modal } from './modal'
+import { INDENTS } from './theme/themed'
 
 // Platform.OS is read once at module load, so the cap can't be toggled by
 // replaceProperty; pin the constant to a numeric value to assert it is applied.
@@ -99,19 +100,23 @@ describe('<Modal>', () => {
     expect(screen.queryByText(CHILDREN_TEXT)).toBeNull()
   })
 
-  test('sizes the content container to its content up to the desktop column cap', async () => {
+  test('sizes the content container to full width capped at the desktop column', async () => {
     await renderWithProviders(
       <Modal visible onBackdropPress={onBackdropPressMock}>
         <Text>{CHILDREN_TEXT}</Text>
       </Modal>,
     )
 
+    const backdrop = screen.getByTestId(BACKDROP_TEST_ID).parent
+    const backdropStyle = StyleSheet.flatten(backdrop?.props.style)
     const contentContainer = screen.getByText(CHILDREN_TEXT).parent
     const style = StyleSheet.flatten(contentContainer?.props.style)
 
+    // min(100% − 2 × side margins, 600): the backdrop supplies the margins,
+    // the shell stretches to 100% and caps at the desktop column.
+    expect(backdropStyle.paddingHorizontal).toBe(INDENTS.high)
+    expect(style.width).toBe('100%')
     expect(style.maxWidth).toBe(DESKTOP_COLUMN_WIDTH)
-    expect(style.width).toBeUndefined()
-    expect(style.minWidth).toBeUndefined()
     expect(style.alignSelf).toBe('center')
   })
 })

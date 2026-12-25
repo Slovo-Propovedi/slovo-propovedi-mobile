@@ -2,7 +2,6 @@ import { StyleSheet, Text, View } from 'react-native'
 import { type AudioPlayerData, type SermonData } from 'entities/sermon'
 import { ModalHeader } from 'shared/ui'
 import { Modal } from 'shared/ui/modal'
-import { MODAL_MIN_WIDTH } from 'shared/ui/modal.styles'
 import { FONT_SIZES, INDENTS, useTheme } from 'shared/ui/theme'
 import { ReplacePlaybackActions } from './ReplacePlaybackActions'
 import { ReplaceSermonRow } from './ReplaceSermonRow'
@@ -61,9 +60,9 @@ export const ReplacePlaybackDialog = ({
 
 const styles = StyleSheet.create({
   container: {
-    minWidth: MODAL_MIN_WIDTH,
     paddingBottom: INDENTS.high,
     paddingTop: INDENTS.medium,
+    width: '100%',
   },
   header: { paddingBottom: INDENTS.low, paddingTop: 0 },
   label: {

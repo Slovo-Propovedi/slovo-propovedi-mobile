@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { ModalHeader } from 'shared/ui'
 import { Modal } from 'shared/ui/modal'
-import { MODAL_MIN_WIDTH } from 'shared/ui/modal.styles'
 import { FONT_SIZES, INDENTS, useTheme } from 'shared/ui/theme'
 import { TouchableItem } from 'shared/ui/touchable-item'
 
@@ -68,8 +67,8 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   container: {
-    minWidth: MODAL_MIN_WIDTH,
     padding: INDENTS.high,
+    width: '100%',
   },
   header: { paddingBottom: INDENTS.low, paddingTop: 0 },
   message: {

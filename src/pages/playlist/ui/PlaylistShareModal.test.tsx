@@ -64,12 +64,13 @@ const COPY_TEXT = 'Копировать ссылку'
 const SEND_TEXT = 'Отправить ссылку'
 const QR_TEST_ID = 'qr-code'
 const MAX_QR_URL_LENGTH = 1000
-const QR_SIZE = 220
-// INDENTS.medium is the padding of the white QR card around the code.
-const QR_CARD_PADDING = 16
-const SHARE_COLUMN_WIDTH = QR_SIZE + 2 * QR_CARD_PADDING
+const DESKTOP_COLUMN_WIDTH = 600
 const MODAL_PADDING = 24
-const SHARE_MODAL_WIDTH = SHARE_COLUMN_WIDTH + 2 * MODAL_PADDING
+
+jest.mock('shared/ui/layout/appMaxWidth', () => ({
+  ...jest.requireActual('shared/ui/layout/appMaxWidth'),
+  APP_MAX_CONTENT_WIDTH: DESKTOP_COLUMN_WIDTH,
+}))
 
 const renderModal = ({
   onClose = jest.fn(),
@@ -149,10 +150,11 @@ describe('<PlaylistShareModal>', () => {
     expect(screen.getByText(COPY_TEXT)).toBeTruthy()
     expect(screen.getByText(SEND_TEXT)).toBeTruthy()
 
-    // Without the QR card the column keeps its width, so the left edge does not jump.
+    // The column keeps its full width without the QR card, so the left edge
+    // does not jump.
     const column = StyleSheet.flatten(screen.getByText(SHARE_TEXT).parent?.parent?.props.style)
 
-    expect(column.width).toBe(SHARE_MODAL_WIDTH)
+    expect(column.width).toBe('100%')
   })
 
   test('renders the QR code at the maximum URL length boundary', async () => {
@@ -164,16 +166,25 @@ describe('<PlaylistShareModal>', () => {
     expect(screen.getByTestId(QR_TEST_ID)).toBeTruthy()
   })
 
-  test('frames the QR column with uniform padding on all four sides', async () => {
+  test('stretches the column, its QR card and rows to the shell inner width', async () => {
     await renderModal()
 
-    const column = StyleSheet.flatten(screen.getByText(SHARE_TEXT).parent?.parent?.props.style)
+    const column = screen.getByText(SHARE_TEXT).parent?.parent
+    const columnStyle = StyleSheet.flatten(column?.props.style)
+    const shellStyle = StyleSheet.flatten(column?.parent?.props.style)
+    const qrCardStyle = StyleSheet.flatten(screen.getByTestId(QR_TEST_ID).parent?.props.style)
 
-    expect(column.width).toBe(SHARE_MODAL_WIDTH)
-    expect(column.paddingHorizontal).toBe(MODAL_PADDING)
-    expect(column.paddingTop).toBe(MODAL_PADDING)
-    expect(column.paddingBottom).toBe(MODAL_PADDING)
-    expect(column.alignSelf).toBe('center')
+    expect(columnStyle.width).toBe('100%')
+    expect(columnStyle.paddingHorizontal).toBe(MODAL_PADDING)
+    expect(columnStyle.paddingTop).toBe(MODAL_PADDING)
+    expect(columnStyle.paddingBottom).toBe(MODAL_PADDING)
+    expect(columnStyle.alignSelf).toBeUndefined()
+    expect(qrCardStyle.width).toBe('100%')
+    expect(qrCardStyle.alignItems).toBe('center')
+    // The shared shell is full width up to the 600 px desktop column.
+    expect(shellStyle.width).toBe('100%')
+    expect(shellStyle.maxWidth).toBe(DESKTOP_COLUMN_WIDTH)
+    expect(shellStyle.alignSelf).toBe('center')
   })
 
   test('keeps the title/X row flush with the uniform frame padding', async () => {
@@ -185,19 +196,7 @@ describe('<PlaylistShareModal>', () => {
     expect(header.paddingHorizontal).toBe(0)
   })
 
-  test('lets the share column set the modal width without side gutters', async () => {
-    await renderModal()
-
-    const column = screen.getByText(SHARE_TEXT).parent?.parent
-    const columnStyle = StyleSheet.flatten(column?.props.style)
-    const shellStyle = StyleSheet.flatten(column?.parent?.props.style)
-
-    expect(columnStyle.width).toBe(SHARE_MODAL_WIDTH)
-    expect(shellStyle.width).toBeUndefined()
-    expect(shellStyle.minWidth).toBeUndefined()
-  })
-
-  test('aligns the title with the QR card left edge', async () => {
+  test('renders the title flush with the column padding', async () => {
     await renderModal()
 
     const title = StyleSheet.flatten(screen.getByText(SHARE_TEXT).props.style)

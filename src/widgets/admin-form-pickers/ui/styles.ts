@@ -1,5 +1,4 @@
 import { StyleSheet } from 'react-native'
-import { MODAL_MIN_WIDTH } from 'shared/ui/modal.styles'
 import { COLORS, FONT_SIZES, INDENTS, RADIUSES } from 'shared/ui/theme'
 
 export const styles = StyleSheet.create({
@@ -39,9 +38,9 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     flexDirection: 'row',
     justifyContent: 'space-between',
-    minWidth: MODAL_MIN_WIDTH,
     paddingLeft: INDENTS.medium,
     paddingRight: INDENTS.low,
+    width: '100%',
   },
   libraryItem: {
     borderRadius: RADIUSES.low,

@@ -9,6 +9,7 @@ import { ScenarioPickerModal } from './ScenarioPickerModal'
 
 const SCENARIO_ITEM_SELECTOR = '[role="button"]'
 const CLOSE_LABEL = 'Закрыть'
+const TITLE = 'Что посмотреть?'
 const mockMenuRef = jest.fn()
 const mockMenuKeyDown = jest.fn()
 const mockUseMenuArrowFocus = jest.fn((_options: unknown) => ({
@@ -206,6 +207,15 @@ describe('<ScenarioPickerModal>', () => {
 
     expect(screen.queryByText(SCREEN_GROUP_TITLE)).toBeNull()
     expect(screen.getByText(GLOBAL_GROUP_TITLE)).toBeTruthy()
+  })
+
+  test('stretches the picker column to the full shell width', async () => {
+    await renderPicker()
+
+    const container = StyleSheet.flatten(screen.getByText(TITLE).parent?.parent?.props.style)
+
+    expect(container.width).toBe('100%')
+    expect(container.alignSelf).toBeUndefined()
   })
 
   test('bounds the scroll area and pads the last row above the system nav bar', async () => {

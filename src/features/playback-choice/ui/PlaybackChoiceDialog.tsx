@@ -2,7 +2,6 @@ import { FlatList, StyleSheet, View } from 'react-native'
 import { type PlaylistData } from 'entities/playlist'
 import { ModalHeader } from 'shared/ui'
 import { Modal } from 'shared/ui/modal'
-import { MODAL_MIN_WIDTH } from 'shared/ui/modal.styles'
 import { INDENTS } from 'shared/ui/theme'
 import { PlaybackChoiceRow } from './PlaybackChoiceRow'
 import { PlaybackChoiceWithoutPlaylistRow } from './PlaybackChoiceWithoutPlaylistRow'
@@ -95,9 +94,9 @@ export const PlaybackChoiceDialog = ({
 
 const styles = StyleSheet.create({
   container: {
-    minWidth: MODAL_MIN_WIDTH,
     paddingHorizontal: INDENTS.high,
     paddingVertical: INDENTS.medium,
+    width: '100%',
   },
   header: { paddingTop: 0 },
   list: {

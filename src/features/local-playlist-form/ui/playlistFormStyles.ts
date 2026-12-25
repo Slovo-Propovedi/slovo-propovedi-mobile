@@ -1,5 +1,4 @@
 import { StyleSheet } from 'react-native'
-import { MODAL_MIN_WIDTH } from 'shared/ui/modal.styles'
 import { FONT_SIZES, INDENTS } from 'shared/ui/theme'
 
 // Общие стили форм создания/редактирования локального плейлиста: шапка,
@@ -20,8 +19,8 @@ export const playlistFormStyles = StyleSheet.create({
     flexDirection: 'row',
   },
   container: {
-    minWidth: MODAL_MIN_WIDTH,
     paddingTop: INDENTS.medium,
+    width: '100%',
   },
   delete: {
     alignItems: 'center',

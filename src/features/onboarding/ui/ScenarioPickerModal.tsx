@@ -5,7 +5,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useMenuArrowFocus } from 'shared/lib/arrow-group'
 import { ModalHeader } from 'shared/ui'
 import { Modal } from 'shared/ui/modal'
-import { MODAL_MIN_WIDTH } from 'shared/ui/modal.styles'
 import { INDENTS } from 'shared/ui/theme'
 import { isGlobalScenario, isScenarioOnScreen } from '../lib/scenarioGrouping'
 import { type OnboardingScenario, type ScenarioScope } from '../lib/scenarios'
@@ -104,8 +103,8 @@ const styles = StyleSheet.create({
     // viewport shorter than its content and actually scrolls (otherwise the last
     // row is clipped by the contentContainer's `overflow: 'hidden'`).
     flexShrink: 1,
-    minWidth: MODAL_MIN_WIDTH,
     paddingTop: INDENTS.medium,
+    width: '100%',
   },
   list: { flexShrink: 1 },
 })

@@ -4,7 +4,6 @@ import { TRACK_LIST_ITEM_SIZES } from 'entities/track-list/@x/playlist'
 import { type ListFocusScrollHandle, useListFocusRows } from 'shared/lib/list-focus-rows'
 import { ModalHeader, PlaylistOffAvatar } from 'shared/ui'
 import { Modal } from 'shared/ui/modal'
-import { MODAL_MIN_WIDTH } from 'shared/ui/modal.styles'
 import { PressableButton } from 'shared/ui/pressable-button'
 import { FONT_SIZES, INDENTS, useTheme, withAlpha } from 'shared/ui/theme'
 import { type PlaylistData } from '../lib/playlistDataSchema'
@@ -105,9 +104,9 @@ export const SermonPlaylistPicker = ({
 
 const styles = StyleSheet.create({
   container: {
-    minWidth: MODAL_MIN_WIDTH,
     paddingHorizontal: INDENTS.high,
     paddingVertical: INDENTS.medium,
+    width: '100%',
   },
   header: { paddingTop: 0 },
   row: {
