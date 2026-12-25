@@ -1,6 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react-native'
-import { StyleSheet } from 'react-native'
-import { type SharedValue } from 'react-native-reanimated'
+import { StyleSheet, type ViewStyle } from 'react-native'
+import { type AnimatedStyle, type SharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
@@ -84,6 +84,7 @@ const HANDLERS: FullscreenHandlers = {
 }
 
 interface AreaOptions {
+  coverStyle?: AnimatedStyle<ViewStyle>
   handlers?: FullscreenHandlers
   isMorphing?: boolean
   scrollY?: SharedValue<number>
@@ -91,6 +92,7 @@ interface AreaOptions {
 }
 
 const renderArea = ({
+  coverStyle,
   handlers = HANDLERS,
   isMorphing = false,
   scrollY = SHARED(0),
@@ -105,6 +107,7 @@ const renderArea = ({
       playlist={PLAYLIST}
       travelY={SHARED(0)}
       showCover={showCover}
+      coverStyle={coverStyle}
       isMorphing={isMorphing}
       morphProgress={SHARED(1)}
       styles={createStyles(LightTheme)}
@@ -240,6 +243,14 @@ describe('<FullscreenMainArea> persistent artwork layer', () => {
     })
 
     expect(lastLayerProps()).toEqual(expect.objectContaining({ restingProgress: 0 }))
+  })
+
+  test('flies the artwork in visible instead of gating it on the collapse cover ramp', async () => {
+    const coverStyle = { opacity: 0 } as unknown as AnimatedStyle<ViewStyle>
+
+    await renderArea({ coverStyle })
+
+    expect(lastLayerProps()?.coverStyle).toBeUndefined()
   })
 
   test('passes the list anchor as resting progress for the closing flight', async () => {

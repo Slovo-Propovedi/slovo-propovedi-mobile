@@ -112,7 +112,6 @@ export const FullscreenMainArea = ({
           clipped={showList}
           blurhash={blurhash}
           fallback={fallback}
-          coverStyle={coverStyle}
           progress={morphProgress}
           listRect={slots.listRect}
           coverRect={slots.coverRect}
