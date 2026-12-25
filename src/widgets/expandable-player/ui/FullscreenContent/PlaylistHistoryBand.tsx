@@ -1,5 +1,4 @@
 import { StyleSheet, Text, View } from 'react-native'
-import { type SharedValue } from 'react-native-reanimated'
 import { COLORS, FONT_SIZES } from 'shared/ui/theme'
 import { PlayerStickyBand } from './PlayerStickyBand'
 import { PlaylistHistoryBandActions } from './PlaylistHistoryBandActions'
@@ -20,7 +19,6 @@ const HISTORY_BAND_PIN_OFFSET = 0
  * @param root0.insets.top - Top safe-area inset.
  * @param root0.onBackToQueue - Returns the pager to the queue page.
  * @param root0.onClear - Opens the clear-history confirmation.
- * @param root0.scrollY - Live list offset keeping the copy frame on the window.
  * @param root0.showBackToQueue - Whether the non-touch queue entry is shown.
  */
 export const PlaylistHistoryBand = ({
@@ -29,7 +27,6 @@ export const PlaylistHistoryBand = ({
   insets,
   onBackToQueue,
   onClear,
-  scrollY,
   showBackToQueue,
 }: {
   blurhash?: null | string
@@ -37,15 +34,9 @@ export const PlaylistHistoryBand = ({
   insets: { left: number; right: number; top: number }
   onBackToQueue: () => void
   onClear: () => void
-  scrollY: SharedValue<number>
   showBackToQueue: boolean
 }) => (
-  <PlayerStickyBand
-    insets={insets}
-    scrollY={scrollY}
-    blurhash={blurhash}
-    pinOffset={HISTORY_BAND_PIN_OFFSET}
-  >
+  <PlayerStickyBand insets={insets} blurhash={blurhash} pinOffset={HISTORY_BAND_PIN_OFFSET}>
     <View style={styles.headerRow}>
       <Text numberOfLines={1} style={styles.title} accessibilityRole='header'>
         {HISTORY_TITLE}

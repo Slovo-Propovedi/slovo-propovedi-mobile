@@ -7,14 +7,26 @@ import { ListFocusContainer, ListFocusHintChip, useListFocusViewportMeasurement 
 import { FULLSCREEN_QUEUE_HINTS } from 'shared/ui/list-focus-container/webHintPresets'
 import { createPlaylistInlineScrollHandler } from './createPlaylistInlineScrollHandler'
 import { playlistInlineStyles } from './PlaylistInlineView.styles'
+import { useHistoryPageOpenReset } from './useHistoryPageOpenReset'
 import { type HistoryListRow, useHistoryPageRowRenderer } from './useHistoryPageRowRenderer'
 
 /**
  * Scrollable history rows of the player history page, wired to the shared
- * roving list-focus model (web keyboard and TV D-pad) with the sticky band as
- * its list header and the queue hint chip anchored to the player surface.
+ * roving list-focus model (web keyboard and TV D-pad) with the pinned history
+ * band above the list and the queue hint chip anchored to the player surface.
+ *
+ * The list is inverted (chat-style bottom-up): the data stays newest first,
+ * and `inverted` anchors index 0 at the visual bottom, so the newest entry sits
+ * nearest the queue/transport side, the list opens already at that bottom
+ * anchor (offset 0, no initial scroll needed), scrolling up reveals older
+ * entries in data order, and a downward pull at the anchor is a list overscroll
+ * that the pager gesture can claim for the queue. The pinned band lives outside
+ * the inverted scroll so it stays at the top of the page instead of flipping
+ * with the list. Accessibility trade-off: screen readers, Tab and the D-pad
+ * roving order follow data order (newest first), which is now bottom-up
+ * visually — Down moves from the newest row toward older rows above it.
  * @param root0 - List props.
- * @param root0.band - Sticky history band element.
+ * @param root0.band - Pinned history band element.
  * @param root0.cacheTrigger - Cache-update tick rows react to.
  * @param root0.historyScrollY - Live offset published for the pager gesture.
  * @param root0.onPress - Plays the tapped history entry.
@@ -55,6 +67,7 @@ export const PlaylistHistoryList = ({
     createPlaylistInlineScrollHandler({ scrollY: historyScrollY }),
   )
   const renderItem = useHistoryPageRowRenderer({ cacheTrigger, getRowFocus, onPress })
+  useHistoryPageOpenReset(listRef, historyScrollY)
 
   return (
     <ListFocusContainer
@@ -62,16 +75,17 @@ export const PlaylistHistoryList = ({
       bindings={containerProps}
       style={playlistInlineStyles.listContainer}
     >
+      {band}
       <Animated.FlatList
+        inverted
         data={rows}
         ref={listRef}
         onScroll={handleScroll}
         renderItem={renderItem}
         scrollEventThrottle={16}
-        stickyHeaderIndices={[0]}
-        ListHeaderComponent={band}
         onLayout={handleListLayout}
         keyExtractor={item => item.row.item.id}
+        style={playlistInlineStyles.listContainer}
         contentContainerStyle={playlistInlineStyles.listContent}
       />
       <ListFocusHintChip

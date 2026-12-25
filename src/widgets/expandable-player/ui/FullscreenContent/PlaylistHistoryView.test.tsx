@@ -12,6 +12,10 @@ import { COLORS, PLAYER_SUBTITLE_ALPHA, withAlpha } from 'shared/ui/theme'
 import { PlaylistHistoryView } from './PlaylistHistoryView'
 
 const EMPTY_HISTORY_TEXT = 'История пуста'
+const CLEAR_ACCESSIBILITY_LABEL = 'Очистить историю'
+const CLEAR_DIALOG_TITLE = 'Очистить историю?'
+const HISTORY_BAND_TITLE = 'История'
+const isInvertedList = (props: Record<string, unknown>) => props.isInvertedVirtualizedList === true
 const mockOpenChoice = jest.fn()
 const mockResolvePlaylist = jest.fn()
 const mockPlaybackChoiceParams: Array<{ errorMessage: string; originLabel?: string }> = []
@@ -138,6 +142,24 @@ describe('<PlaylistHistoryView>', () => {
     expect(screen.queryByText('Проповедь current')).toBeNull()
   })
 
+  test('renders the newest-first rows inverted with the band pinned outside the scroll', async () => {
+    const entries = [makeEntry('a', 1000), makeEntry('b', 2000)]
+    await renderView({ audioId: 'current', entries })
+
+    const scrolls = screen.root?.queryAll(node => isInvertedList(node.props))
+    expect(scrolls).toHaveLength(1)
+    expect(scrolls?.[0].props.stickyHeaderIndices).toEqual([])
+    expect(mockRowProps.map(props => props.item.id)).toEqual(['b', 'a'])
+
+    let node: typeof screen.root = screen.getByText(HISTORY_BAND_TITLE).parent
+    let bandInsideScroll = false
+    while (node) {
+      if (isInvertedList(node.props)) bandInsideScroll = true
+      node = node.parent
+    }
+    expect(bandInsideScroll).toBe(false)
+  })
+
   test('reacts to a track switch by excluding the new current sermon', async () => {
     const { ctx, rerender } = await renderView({
       audioId: 'a',
@@ -161,15 +183,15 @@ describe('<PlaylistHistoryView>', () => {
   test('opens the page with the empty state and a disabled clear button on empty history', async () => {
     const { ctx } = await renderView({ entries: [] })
 
-    expect(screen.getByText('История')).toBeTruthy()
+    expect(screen.getByText(HISTORY_BAND_TITLE)).toBeTruthy()
     const emptyText = screen.getByText(EMPTY_HISTORY_TEXT)
     expect(StyleSheet.flatten(emptyText.props.style)).toMatchObject({
       color: withAlpha(COLORS.white, PLAYER_SUBTITLE_ALPHA),
     })
-    const clear = screen.getByLabelText('Очистить историю')
+    const clear = screen.getByLabelText(CLEAR_ACCESSIBILITY_LABEL)
     expect(clear.props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }))
     fireEvent.press(clear)
-    expect(screen.queryByText('Очистить историю?')).toBeNull()
+    expect(screen.queryByText(CLEAR_DIALOG_TITLE)).toBeNull()
     expect(ctx.get(historyAtom)).toEqual([])
   })
 
@@ -196,10 +218,10 @@ describe('<PlaylistHistoryView>', () => {
     })
 
     await act(async () => {
-      fireEvent.press(screen.getByLabelText('Очистить историю'))
+      fireEvent.press(screen.getByLabelText(CLEAR_ACCESSIBILITY_LABEL))
     })
     await waitFor(() => {
-      expect(screen.getByText('Очистить историю?')).toBeTruthy()
+      expect(screen.getByText(CLEAR_DIALOG_TITLE)).toBeTruthy()
     })
     await act(async () => {
       fireEvent.press(screen.getByRole('button', { name: 'Очистить' }))
@@ -209,14 +231,14 @@ describe('<PlaylistHistoryView>', () => {
       expect(ctx.get(historyAtom)).toEqual([])
     })
     expect(screen.getByText(EMPTY_HISTORY_TEXT)).toBeTruthy()
-    expect(screen.getByLabelText('Очистить историю').props.accessibilityState).toEqual(
+    expect(screen.getByLabelText(CLEAR_ACCESSIBILITY_LABEL).props.accessibilityState).toEqual(
       expect.objectContaining({ disabled: true }),
     )
   })
 
   test('re-enables the clear button live when history entries appear', async () => {
     const { ctx } = await renderView({ entries: [] })
-    expect(screen.getByLabelText('Очистить историю').props.accessibilityState).toEqual(
+    expect(screen.getByLabelText(CLEAR_ACCESSIBILITY_LABEL).props.accessibilityState).toEqual(
       expect.objectContaining({ disabled: true }),
     )
 
@@ -224,13 +246,13 @@ describe('<PlaylistHistoryView>', () => {
       historyAtom(ctx, [makeEntry('a', 1000)])
     })
 
-    const clear = screen.getByLabelText('Очистить историю')
+    const clear = screen.getByLabelText(CLEAR_ACCESSIBILITY_LABEL)
     expect(clear.props.accessibilityState).toEqual(expect.objectContaining({ disabled: false }))
     await act(async () => {
       fireEvent.press(clear)
     })
     await waitFor(() => {
-      expect(screen.getByText('Очистить историю?')).toBeTruthy()
+      expect(screen.getByText(CLEAR_DIALOG_TITLE)).toBeTruthy()
     })
   })
 })

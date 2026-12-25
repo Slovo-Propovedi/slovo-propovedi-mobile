@@ -1,6 +1,5 @@
 import { act, fireEvent, screen } from '@testing-library/react-native'
 import { Platform, StyleSheet } from 'react-native'
-import { makeMutable } from 'react-native-reanimated'
 import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { FOCUS_RING_TEST_ID } from 'shared/ui/focus-ring/FocusRing'
@@ -40,7 +39,6 @@ const renderBand = async ({
         insets={INSETS}
         onClear={onClear}
         blurhash={BLURHASH}
-        scrollY={makeMutable(0)}
         clearDisabled={clearDisabled}
         onBackToQueue={onBackToQueue}
         showBackToQueue={showBackToQueue}

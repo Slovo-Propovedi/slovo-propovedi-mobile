@@ -31,7 +31,8 @@ const BAND_CELL_STYLE: ViewStyle = { zIndex: 10 }
  * @param root0.insets.top - Top safe-area inset.
  * @param root0.onLayout - Reports the band cell height for the TV viewport trim.
  * @param root0.pinOffset - Content Y at which the band pins.
- * @param root0.scrollY - Live list offset keeping the copy frame on the window.
+ * @param root0.scrollY - Live list offset keeping the copy frame on the window;
+ *   omit for a band that is a fixed sibling above its list (no shift needed).
  */
 export const PlayerStickyBand = ({
   blurhash,
@@ -48,13 +49,13 @@ export const PlayerStickyBand = ({
   insets: { left: number; right: number; top: number }
   onLayout?: (event: LayoutChangeEvent) => void
   pinOffset: number
-  scrollY: SharedValue<number>
+  scrollY?: SharedValue<number>
 }) => {
   const { currentTheme } = useTheme()
   const { height, width } = useWindowDimensions()
   const viewport = playlistInlineViewportOffset(insets)
   const copyStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: getBandCopyShift(scrollY.value, pinOffset) }],
+    transform: [{ translateY: getBandCopyShift(scrollY?.value ?? 0, pinOffset) }],
   }))
 
   return (

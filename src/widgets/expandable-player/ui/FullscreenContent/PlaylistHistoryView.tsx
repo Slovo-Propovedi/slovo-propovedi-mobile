@@ -56,7 +56,6 @@ const PlaylistHistoryViewContent = ({
     <PlaylistHistoryBand
       insets={insets}
       blurhash={blurhash}
-      scrollY={historyScrollY}
       onClear={openClearDialog}
       showBackToQueue={isNonTouch}
       onBackToQueue={onBackToQueue}
