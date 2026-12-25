@@ -3,6 +3,7 @@ import { View } from 'react-native'
 import { useAddToPlaylistModal } from 'features/add-to-playlist'
 import { useExpandPlayerTourAction } from '../../lib/useExpandPlayerTourAction'
 import { showMenuAtom } from '../../model/showMenuAtom'
+import { useArtworkPlaceholderPrewarm } from '../../model/useArtworkPlaceholderPrewarm'
 import { useBackgroundRecovery } from '../../model/useBackgroundRecovery'
 import { useContainerGeometryGuard } from '../../model/useContainerGeometryGuard'
 import { useExpandAnimation } from '../../model/useExpandAnimation'
@@ -58,6 +59,7 @@ export const ExpandablePlayer = ({ style }: ExpandablePlayerProps) => {
   })
 
   useExpandPlayerTourAction({ expand: gesture.handleMiniTap, hasAudio: audio !== null })
+  useArtworkPlaceholderPrewarm(audio, playlist)
 
   const recoveryKey = useBackgroundRecovery()
 
