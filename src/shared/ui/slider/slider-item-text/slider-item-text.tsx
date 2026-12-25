@@ -24,6 +24,7 @@ export const SliderItemText = ({
   style,
   subTitle,
   subTitleTextAlign = 'left',
+  textBorderRadius,
   title,
   titleFontSize = FONT_SIZES.md,
   titleStyle,
@@ -36,6 +37,7 @@ export const SliderItemText = ({
   style?: StyleProp<ViewStyle>
   subTitle?: string
   subTitleTextAlign?: SliderItemTextAlign
+  textBorderRadius?: number
   title: string
   titleFontSize?: number
   titleStyle?: StyleProp<TextStyle>
@@ -49,7 +51,8 @@ export const SliderItemText = ({
   const isOnPlate = isDarkBackground || isDarkBlurBackground
   const textColor = isOnPlate ? COLORS.white : currentTheme.text
   const bottomRadius =
-    typeof borderRadius === 'number' ? borderRadius : borderRadius === false ? 0 : RADIUSES.slider
+    textBorderRadius ??
+    (typeof borderRadius === 'number' ? borderRadius : borderRadius === false ? 0 : RADIUSES.slider)
 
   return (
     <View

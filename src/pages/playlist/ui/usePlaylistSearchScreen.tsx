@@ -72,6 +72,7 @@ export const usePlaylistSearchScreen = (
     () => buildTracksListData(sermons, artwork, playlistCover),
     [sermons, artwork, playlistCover],
   )
+  const allSermons = useMemo(() => allTracksData.map(row => row.sermon), [allTracksData])
   // An empty query returns the very same array, so reuse the full row set
   // instead of mapping every sermon a second time on each open.
   const tracksListData = useMemo(
@@ -101,6 +102,7 @@ export const usePlaylistSearchScreen = (
   )
 
   return {
+    allSermons,
     allTracksData,
     contentPull,
     emptyMessage,

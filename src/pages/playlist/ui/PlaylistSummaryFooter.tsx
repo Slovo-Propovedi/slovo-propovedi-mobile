@@ -1,4 +1,3 @@
-import { type ReactNode } from 'react'
 import { type ColorValue, StyleSheet, Text, View } from 'react-native'
 import { type SharedValue } from 'react-native-reanimated'
 import { type SermonData } from 'entities/sermon'
@@ -12,9 +11,9 @@ import { PlaylistPreachersSlider } from './PlaylistPreachersSlider'
 import { PlaylistPullBlock } from './PlaylistPullBlock'
 
 const COUNT_FORMS = ['проповедь', 'проповеди', 'проповедей'] as const
+const SECONDS_PER_MINUTE = 60
 
 export const PlaylistSummaryFooter = ({
-  children,
   contentPull,
   onPressPreacher,
   onPressPreachersTitle,
@@ -23,7 +22,6 @@ export const PlaylistSummaryFooter = ({
   sermons,
   textColor,
 }: {
-  children?: ReactNode
   contentPull: SharedValue<number>
   onPressPreacher?: (artist: string) => void
   onPressPreachersTitle?: () => void
@@ -38,7 +36,9 @@ export const PlaylistSummaryFooter = ({
   if (count === 0) return null
 
   const duration =
-    totalDurationSeconds === null ? '' : `, ${formatDurationText(totalDurationSeconds)}`
+    totalDurationSeconds === null || totalDurationSeconds < SECONDS_PER_MINUTE
+      ? ''
+      : `, ${formatDurationText(totalDurationSeconds)}`
   const summary = `${count} ${pluralize(count, COUNT_FORMS)}${duration}`
 
   return (
@@ -52,7 +52,6 @@ export const PlaylistSummaryFooter = ({
           onPressPreacher={onPressPreacher}
           onPressTitle={onPressPreachersTitle}
         />
-        {children}
       </View>
     </PlaylistPullBlock>
   )

@@ -1,6 +1,5 @@
 import { fireEvent, screen } from '@testing-library/react-native'
-import { type ReactNode } from 'react'
-import { StyleSheet, Text } from 'react-native'
+import { StyleSheet } from 'react-native'
 import { type SharedValue } from 'react-native-reanimated'
 import { type SermonData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks'
@@ -17,14 +16,12 @@ const buildSermon = (overrides: Partial<SermonData> = {}): SermonData => ({
 })
 
 const renderFooter = async ({
-  children,
   onPressPreacher,
   onPressPreachersTitle,
   reserveHeight = 158,
   sermons,
   textColor = '#ffffff',
 }: {
-  children?: ReactNode
   onPressPreacher?: (artist: string) => void
   onPressPreachersTitle?: () => void
   reserveHeight?: number
@@ -40,14 +37,31 @@ const renderFooter = async ({
       onPressPreacher={onPressPreacher}
       separatorColor='rgba(255,255,255,0.2)'
       onPressPreachersTitle={onPressPreachersTitle}
-    >
-      {children}
-    </PlaylistSummaryFooter>,
+    />,
   )
 
 describe('<PlaylistSummaryFooter>', () => {
   test('renders singular count without duration when duration is unknown', async () => {
     await renderFooter({ sermons: [buildSermon({ durationSeconds: null, id: 's1' })] })
+
+    expect(screen.getByText('1 проповедь')).toBeTruthy()
+  })
+
+  test('omits the duration part when the total is under a minute', async () => {
+    await renderFooter({
+      sermons: [
+        buildSermon({ durationSeconds: 20, id: 's1' }),
+        buildSermon({ durationSeconds: 30, id: 's2' }),
+      ],
+    })
+
+    expect(screen.getByText('2 проповеди')).toBeTruthy()
+  })
+
+  test('omits the duration part at 59 seconds', async () => {
+    await renderFooter({
+      sermons: [buildSermon({ durationSeconds: 59, id: 's1' })],
+    })
 
     expect(screen.getByText('1 проповедь')).toBeTruthy()
   })
@@ -81,15 +95,6 @@ describe('<PlaylistSummaryFooter>', () => {
     await renderFooter({ sermons: [] })
 
     expect(screen.queryByText(/проповед/)).toBeNull()
-  })
-
-  test('renders children below the summary line', async () => {
-    await renderFooter({
-      children: <Text>Дочерний слот</Text>,
-      sermons: [buildSermon({ durationSeconds: 60, id: 's1' })],
-    })
-
-    expect(screen.getByText('Дочерний слот')).toBeTruthy()
   })
 
   test('renders a top divider with the separator color', async () => {

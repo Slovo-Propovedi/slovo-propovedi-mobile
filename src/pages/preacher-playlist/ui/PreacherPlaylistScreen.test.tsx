@@ -256,4 +256,31 @@ describe('<PreacherPlaylistScreen>', () => {
 
     expect(screen.getByText(`SHARE_URL:${buildPreacherPlaylistShareUrl(ARTIST)}`)).toBeTruthy()
   })
+
+  test('disables sharing while the virtual playlist is loading', async () => {
+    mockSource.mockReturnValue({ isLoading: true, playlist: buildPlaylist() })
+
+    const { ctx } = await renderScreen()
+
+    const HeaderRight = getHeaderSlot('headerRight')
+    await act(async () => {
+      renderWithProviders(<HeaderRight />, { ctx })
+    })
+
+    expect(screen.getByText('SHARE_URL:none')).toBeTruthy()
+  })
+
+  test('disables sharing when the preacher playlist is not found', async () => {
+    mockParams.artist = undefined
+    mockSource.mockReturnValue({ isLoading: false, playlist: undefined })
+
+    const { ctx } = await renderScreen()
+
+    const HeaderRight = getHeaderSlot('headerRight')
+    await act(async () => {
+      renderWithProviders(<HeaderRight />, { ctx })
+    })
+
+    expect(screen.getByText('SHARE_URL:none')).toBeTruthy()
+  })
 })

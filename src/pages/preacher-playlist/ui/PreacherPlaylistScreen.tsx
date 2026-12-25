@@ -5,7 +5,6 @@ import { useScreenTransitionTracking } from 'shared/routing'
 import { useHeaderTitle } from 'shared/routing/useHeaderTitle'
 import { BlurBackdrop, EmptyState, FocusRingSurfaceProvider } from 'shared/ui'
 import { useTheme } from 'shared/ui/theme'
-import { EMPTY_PLAYLIST } from '../../playlist/lib/emptyPlaylist'
 import { PlaylistScreenContent } from '../../playlist/ui/PlaylistScreenContent'
 import { PlaylistStatusView } from '../../playlist/ui/PlaylistStatusView'
 import { createStyles, screenStyles } from '../../playlist/ui/styles'
@@ -27,8 +26,7 @@ export const PreacherPlaylistScreen = () => {
   const artist = parseArtist(artistParam)
   const setHeaderTitle = useHeaderTitle()
   const { isLoading, playlist: resolvedPlaylist } = usePreacherPlaylistSource(artist ?? '')
-  const playlist = resolvedPlaylist ?? EMPTY_PLAYLIST
-  const content = usePreacherPlaylistContent(playlist, isLoading, isLight)
+  const content = usePreacherPlaylistContent(resolvedPlaylist, isLoading, isLight)
   const styles = useMemo(() => createStyles(currentTheme), [currentTheme])
 
   useEffect(() => {

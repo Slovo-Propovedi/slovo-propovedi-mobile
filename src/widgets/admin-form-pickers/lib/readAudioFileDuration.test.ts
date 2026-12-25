@@ -8,8 +8,7 @@ jest.mock('expo-audio', () => ({
   createAudioPlayer: (...args: unknown[]) => mockCreateAudioPlayer(...args),
 }))
 
-jest.mock('shared/model', () => ({
-  ...jest.requireActual('shared/model'),
+jest.mock('../../../shared/model/error-dialog', () => ({
   reportError: (...args: unknown[]) => mockReportError(...args),
 }))
 

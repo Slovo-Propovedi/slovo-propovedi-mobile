@@ -53,6 +53,7 @@ export const SliderItem = ({
     cardWidth ?? getSliderCardLayout(size, getSliderLayoutViewport(baseWidth)).cardWidth
   const radius =
     typeof borderRadius === 'number' ? borderRadius : borderRadius === false ? 0 : RADIUSES.slider
+  const textRadius = typeof borderRadius === 'number' ? RADIUSES.slider : radius
   const focusRingElement = isItemFocused ? <SliderFocusRing radius={radius} /> : null
   const card = (
     <SliderItemCard
@@ -63,6 +64,7 @@ export const SliderItem = ({
       artwork={artwork}
       blurhash={blurhash}
       transform={transform}
+      textRadius={textRadius}
       imageWidth={imageWidth}
       artworkIcon={artworkIcon}
       description={description}

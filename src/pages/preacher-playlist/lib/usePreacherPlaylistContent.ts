@@ -1,5 +1,6 @@
 import { useHistoryProgressMap, useHistorySermonIds } from 'entities/listening-history'
 import { type PlaylistData } from 'entities/playlist'
+import { EMPTY_PLAYLIST } from '../../playlist/lib/emptyPlaylist'
 import { getPlaylistScreenStatusBarStyle } from '../../playlist/lib/playlistHeaderPresentation'
 import { useArtworkPalette } from '../../playlist/lib/useArtworkPalette'
 import { usePlaylistAddToPlaylist } from '../../playlist/lib/usePlaylistAddToPlaylist'
@@ -21,15 +22,17 @@ const buildShareUrl = (playlist: PlaylistData) => buildPreacherPlaylistShareUrl(
 /**
  * Loaded-state wiring of the preacher playlist page: reuses the playlist
  * screen's sources, actions, search and header chrome over the virtual playlist.
- * @param playlist - Virtual playlist of the preacher's sermons.
+ * @param resolvedPlaylist - Virtual playlist of the preacher's sermons, or
+ *   undefined while it is loading or missing.
  * @param isStatusOnly - Whether the page is still rendering the status screen.
  * @param isLight - Active theme lightness for the header chrome and status bar.
  */
 export const usePreacherPlaylistContent = (
-  playlist: PlaylistData,
+  resolvedPlaylist: PlaylistData | undefined,
   isStatusOnly: boolean,
   isLight: boolean,
 ) => {
+  const playlist = resolvedPlaylist ?? EMPTY_PLAYLIST
   const { artwork, description, sermons: list = [], title } = playlist
   const palette = useArtworkPalette(playlist.cover)
   const statusBarStyle = getPlaylistScreenStatusBarStyle(isStatusOnly, isLight, palette)
@@ -63,7 +66,7 @@ export const usePreacherPlaylistContent = (
     textColor: palette.colors.text,
   })
   const floatingHeader = usePlaylistHeaderChrome({
-    buildShareUrl,
+    buildShareUrl: resolvedPlaylist === undefined || isStatusOnly ? undefined : buildShareUrl,
     cacheStatus,
     isLight,
     onAddAllToPlaylist: openAddAllToPlaylist,

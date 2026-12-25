@@ -405,6 +405,41 @@ describe('<SliderItem/>', () => {
     )
   })
 
+  test('applies a numeric borderRadius to the card only and keeps the caption radius default', async () => {
+    await renderWithProviders(
+      <SliderItem borderRadius={40} title={propsStub.title} artwork={propsStub.artwork} />,
+    )
+
+    const captionPlate = screen.getByText(propsStub.title).parent
+    const card = captionPlate?.parent
+
+    expect(StyleSheet.flatten(card?.props.style)).toEqual(
+      expect.objectContaining({ borderRadius: 40 }),
+    )
+    expect(StyleSheet.flatten(captionPlate?.props.style)).toEqual(
+      expect.objectContaining({
+        borderBottomLeftRadius: RADIUSES.slider,
+        borderBottomRightRadius: RADIUSES.slider,
+      }),
+    )
+  })
+
+  test('keeps the zero caption radius when borderRadius is false', async () => {
+    await renderWithProviders(
+      <SliderItem borderRadius={false} title={propsStub.title} artwork={propsStub.artwork} />,
+    )
+
+    const captionPlate = screen.getByText(propsStub.title).parent
+    const card = captionPlate?.parent
+
+    expect(StyleSheet.flatten(card?.props.style)).toEqual(
+      expect.objectContaining({ borderRadius: 0 }),
+    )
+    expect(StyleSheet.flatten(captionPlate?.props.style)).toEqual(
+      expect.objectContaining({ borderBottomLeftRadius: 0, borderBottomRightRadius: 0 }),
+    )
+  })
+
   test('never mounts the focus overlay on ios', async () => {
     jest.replaceProperty(Platform, 'OS', 'ios')
     await renderWithProviders(

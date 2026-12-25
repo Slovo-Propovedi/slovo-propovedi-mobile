@@ -13,7 +13,7 @@
 - между заголовком и описанием нет кнопок hero-контролов (`isHeroControlsHidden`): нет кнопок офлайн/play-пилюли/«Показать список проповедей»;
 - в конце списка нет сводного блока «Итоги плейлиста» и блока «Проповедники в этом плейлисте» (`isSummaryFooterHidden`; нижний отступ-резерв списка сохраняется);
 - меню шапки без публикации/очистки/удаления: виртуальный плейлист `preacher:<artist>` не входит в «Мои плейлисты» (`useIsLocalPlaylist` → false), поэтому `canPublish`/`canClear`/`canDelete` ложны и карандаш редактирования скрыт; офлайн-пункты, «Добавить все проповеди в плейлист» и пункты истории остаются;
-- шаринг страницы: `buildPreacherPlaylistShareUrl` → `${ENV.webUrl}/listen/preacher-playlist?artist=<encodeURIComponent(artist)>` (кнопка «Поделиться» в правом острове открывает общую QR/шеринг-модалку).
+- шаринг страницы: `buildPreacherPlaylistShareUrl` → `${ENV.webUrl}/listen/preacher-playlist?artist=<encodeURIComponent(artist)>` (кнопка «Поделиться» в правом острове открывает общую QR/шеринг-модалку); билдер передаётся только когда виртуальный плейлист разрешён и загрузка завершена — пока страница грузится или проповедник не найден, кнопка неактивна.
 
 ## Что показывается
 
@@ -28,7 +28,7 @@
 - `artist` из `useLocalSearchParams<{ artist?: string }>()` валидируется `parseArtist` (`src/pages/preacher/lib/parseArtist.ts`): `trim`, непустая строка, ≤ 200 символов; невалидный/отсутствующий параметр → `EmptyState` «Проповедник не найден» без сетевых запросов.
 - Виртуальный плейлист собирает `usePreacherPlaylistSource(artist)`: `{ id: 'preacher:<artist>', title: artist, artwork: null, sermons: items }`.
 - Проповеди — общий источник страницы проповедника `usePreacherSermons(artist)` (`src/pages/preacher/lib/usePreacherSermons.ts`): курсорная пагинация `GET /sermons` (`sermonControllerFindAll({ search: artist, take: 20, cursor? })`), точная фильтрация по `artist` — клиентская (серверного фильтра по проповеднику нет); пока `nextCursor !== null`, `usePreacherPlaylistSource` автоматически догружает следующую страницу (автодренаж до победы или ошибки). При ошибке страницы — `reportError('Не удалось загрузить проповеди проповедника')`: ошибка первой страницы даёт пустой список, ошибка догрузки оставляет уже загруженные проповеди и останавливает автодренаж.
-- `usePreacherPlaylistContent` переиспользует хуки экрана плейлиста (`useArtworkPalette`, `usePlaylistSearchScreen`, `usePlaylistTrackActions`, `usePlaylistAddToPlaylist`, `usePlaylistHeaderChrome` и т.д.); палитра — брендовая (`artwork: null`/`cover` отсутствует), `buildShareUrl` — `buildPreacherPlaylistShareUrl`.
+- `usePreacherPlaylistContent` переиспользует хуки экрана плейлиста (`useArtworkPalette`, `usePlaylistSearchScreen`, `usePlaylistTrackActions`, `usePlaylistAddToPlaylist`, `usePlaylistHeaderChrome` и т.д.); палитра — брендовая (`artwork: null`/`cover` отсутствует), `buildShareUrl` — `buildPreacherPlaylistShareUrl`, но передаётся в `usePlaylistHeaderChrome` только при разрешённом (`resolvedPlaylist !== undefined`) и не загружающемся плейлисте, иначе `undefined` и шаринг недоступен.
 - Загрузка: пока грузится первая страница или ещё есть невыгруженные страницы (и не было ошибки) — `PlaylistStatusView` (спиннер).
 
 ## Куда можно перейти

@@ -32,6 +32,7 @@ interface SliderItemCardProps {
   radius: number
   size: SliderItemSize
   style?: StyleProp<ViewStyle>
+  textRadius?: number
   title?: string
   titleTextAlign?: SliderItemTextAlign
   transform?: SliderItemTransform
@@ -53,6 +54,7 @@ export const SliderItemCard = ({
   radius,
   size,
   style,
+  textRadius = radius,
   title,
   titleTextAlign,
   transform,
@@ -92,6 +94,7 @@ export const SliderItemCard = ({
           maxLines={2}
           title={title ?? ''}
           borderRadius={borderRadius}
+          textBorderRadius={textRadius}
           style={styles.underCardTitle}
           titleTextAlign={titleTextAlign}
           backgroundStyle={descriptionBackgroundStyle}

@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react-native'
 import { Appearance, StyleSheet } from 'react-native'
 import { renderWithProviders } from '../../../mocks/renderWithProviders'
+import { RADIUSES } from '../../theme/themed'
 import { SliderItemText } from './slider-item-text'
 import { SliderItemTextBackgroundStyle } from './slider-item-text.types'
 
@@ -130,6 +131,25 @@ describe('<SliderItemText/>', () => {
 
     expect(StyleSheet.flatten(plate?.props.style)).toEqual(
       expect.objectContaining({ borderBottomLeftRadius: 40, borderBottomRightRadius: 40 }),
+    )
+  })
+
+  test('prefers textBorderRadius over a numeric plate borderRadius', async () => {
+    await renderWithProviders(
+      <SliderItemText
+        borderRadius={40}
+        title={propsStub.title}
+        textBorderRadius={RADIUSES.slider}
+      />,
+    )
+
+    const plate = screen.getByText(propsStub.title).parent
+
+    expect(StyleSheet.flatten(plate?.props.style)).toEqual(
+      expect.objectContaining({
+        borderBottomLeftRadius: RADIUSES.slider,
+        borderBottomRightRadius: RADIUSES.slider,
+      }),
     )
   })
 })

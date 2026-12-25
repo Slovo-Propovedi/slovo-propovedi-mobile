@@ -77,6 +77,7 @@ export const PlaylistScreenContent = ({
           ref={listRef}
           style={listStyle}
           renderItem={renderItem}
+          sermons={search.allSermons}
           data={search.tracksListData}
           onScroll={search.scrollHandler}
           textColor={palette.colors.text}
@@ -92,7 +93,6 @@ export const PlaylistScreenContent = ({
           emptyMessageColor={palette.colors.textMuted}
           isSummaryFooterHidden={isSummaryFooterHidden}
           onPressPreachersTitle={onPressPreachersTitle}
-          sermons={search.allTracksData.map(row => row.sermon)}
           headerElement={
             <>
               {search.searchItem}
