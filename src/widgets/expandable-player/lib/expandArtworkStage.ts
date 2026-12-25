@@ -63,6 +63,20 @@ const restPose = (flight: ExpandArtworkFlight): ExpandArtworkPose => {
 }
 
 /**
+ * Screen-space rise of the growing sheet (and the cover/content riding it):
+ * moves the top edge from `sheetTop` to 0 over expand progress. Worklet-safe.
+ * @param progress - Expand/collapse progress (0 = mini pill, 1 = fullscreen).
+ * @param flight - Flight geometry.
+ */
+export const getExpandArtworkSheetRide = (
+  progress: number,
+  flight: ExpandArtworkFlight,
+): number => {
+  'worklet'
+  return -flight.sheetTop * clamp01(progress)
+}
+
+/**
  * Two-phase cover pose relative to the expanding sheet container:
  * phase 1 rides the growing sheet upward at mini size, pinned at the original
  * screen X, until the cover centre reaches the window middle; phase 2 follows a
@@ -91,7 +105,7 @@ export const getExpandArtworkPose = (
   if (p <= mid)
     return toContainerPose(
       flight.miniCenterX,
-      restCenterY - flight.sheetTop * p,
+      restCenterY + getExpandArtworkSheetRide(p, flight),
       miniScale,
       getRestRadius(flight),
       p,

@@ -223,6 +223,7 @@ const renderPill = (ctx: Ctx = createCtx(), isCovered = false) =>
       playing={false}
       playlist={null}
       miniBarStyle={{}}
+      tabBarHeight={98}
       onPress={jest.fn()}
       showSpinner={false}
       barCollapsed={false}
@@ -415,8 +416,8 @@ describe('<MiniPlayer> D-pad gate', () => {
 
     const ring = screen.getByTestId(FOCUS_RING_TEST_ID)
     expect(ring).toBeTruthy()
-    // Inside the host bounds: the pill host clips its children (miniContainer
-    // overflow hidden), so an outside-inset ring disappears entirely.
+    // The ring sits flush with the host bounds, so the rounded pill keeps it
+    // fully visible inside its frame.
     expect(StyleSheet.flatten(ring.props.style)).toMatchObject({
       bottom: 0,
       left: 0,

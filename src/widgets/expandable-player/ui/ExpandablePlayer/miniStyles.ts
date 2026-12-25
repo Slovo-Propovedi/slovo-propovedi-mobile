@@ -57,7 +57,6 @@ export const createMiniStyles = (_theme: ThemeColors, isWideLayout = false) => {
       borderRadius: RADIUSES.round,
       flexDirection: 'row',
       height: pillHeight,
-      overflow: 'hidden',
       paddingLeft: MINI_CONTENT_SIDE_INSET,
       paddingRight: MINI_EXPANDED_TRANSPORT_RIGHT_INSET,
       position: 'absolute',

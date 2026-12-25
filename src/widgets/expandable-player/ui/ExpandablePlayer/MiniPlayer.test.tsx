@@ -201,6 +201,7 @@ const baseProps: MiniPlayerProps = {
   playlist: null,
   progress: { value: 0 } as unknown as SharedValue<number>,
   showSpinner: false,
+  tabBarHeight: 98,
 }
 
 const renderMiniPlayer = (overrides: Partial<MiniPlayerProps> = {}) =>

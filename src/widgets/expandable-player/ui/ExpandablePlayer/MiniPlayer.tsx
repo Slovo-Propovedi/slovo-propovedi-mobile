@@ -35,6 +35,7 @@ export const MiniPlayer = forwardRef<ViewInstance, MiniPlayerProps>(
       playlist,
       progress,
       showSpinner,
+      tabBarHeight,
       tuckStyle,
     },
     ref,
@@ -43,9 +44,8 @@ export const MiniPlayer = forwardRef<ViewInstance, MiniPlayerProps>(
     const pageBlurTarget = usePageBlurTarget()
     // Wide windows move the transport left of the artwork; phones keep compact.
     const isWideLayout = useIsWideLayout()
-    // The pill is positioned inside this natively centred column, and the wide
-    // pill is SIZED on the same column (`getWideMiniPlayerGeometry`), so it can
-    // never span outside its host: the touch bands beside the column stay alive.
+    // The pill is SIZED on its natively centred column (`getWideMiniPlayerGeometry`)
+    // and never spans outside it: the touch bands beside the column stay alive.
     const columnMaxWidth = Math.min(useLayoutBaseWidth(), WIDE_MINI_PLAYER_MAX_WIDTH)
     // Non-touch has no touch entry: focus lives on its buttons.
     const isNonTouch = useNonTouchPlatform()
@@ -116,6 +116,7 @@ export const MiniPlayer = forwardRef<ViewInstance, MiniPlayerProps>(
                 miniStyles={miniStyles}
                 onPlayPause={onPlayPause}
                 showSpinner={showSpinner}
+                tabBarHeight={tabBarHeight}
                 currentTheme={currentTheme}
                 isWideLayout={isWideLayout}
               />

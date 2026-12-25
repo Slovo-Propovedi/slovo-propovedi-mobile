@@ -29,6 +29,8 @@ export interface MiniPlayerProps {
   /** Expand/collapse progress driving the early pill-content fade. */
   progress: SharedValue<number>
   showSpinner: boolean
+  /** Measured height of the floating tab row (mini-pill flight geometry). */
+  tabBarHeight: number
   /** Slide-down offset that tucks the pill under the focused search row. */
   tuckStyle?: AnimatedStyle<ViewStyle>
 }

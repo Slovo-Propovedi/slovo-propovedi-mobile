@@ -122,6 +122,7 @@ export const CollapsedMiniPlayer = ({
         barCollapsed={barCollapsed}
         miniBarStyle={miniBarStyle}
         currentTheme={currentTheme}
+        tabBarHeight={tabBarHeight}
         miniBarRestingStyle={miniBarRestingStyle}
       />
     </Animated.View>

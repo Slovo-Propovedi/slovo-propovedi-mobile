@@ -44,6 +44,7 @@ const WORKLET_HELPERS: Array<[string, string[]]> = [
       'getArtworkMidProgress',
       'normalizeZero',
       'getRestRadius',
+      'getExpandArtworkSheetRide',
       'toContainerPose',
       'restPose',
       'getExpandArtworkPose',
