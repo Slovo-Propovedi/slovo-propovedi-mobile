@@ -32,6 +32,7 @@ import { type MorphFallbackSlots } from './morphFallbackSlots'
  * @param root0.fallback - Static slot geometry used before measurement.
  * @param root0.listRect - Measured compact queue slot, same coordinates.
  * @param root0.progress - Shared morph progress (0 = cover, 1 = list).
+ * @param root0.restingProgress - Committed anchor progress (start of the flight).
  * @param root0.scrollY - Live list offset, frozen while the morph runs.
  */
 export const MorphArtworkLayer = ({
@@ -44,6 +45,7 @@ export const MorphArtworkLayer = ({
   fallback,
   listRect,
   progress,
+  restingProgress,
   scrollY,
 }: {
   audio: AudioPlayerData
@@ -55,10 +57,9 @@ export const MorphArtworkLayer = ({
   fallback: MorphFallbackSlots
   listRect: SharedValue<MorphRect>
   progress: SharedValue<number>
+  restingProgress: number
   scrollY?: SharedValue<number>
 }) => {
-  const from = coverRect.value.size > 0 ? coverRect.value : fallback.cover
-  const to = listRect.value.size > 0 ? listRect.value : fallback.list
   const geometryStyle = useAnimatedStyle(() => {
     // Zero at the cover rest, full list offset at the queue rest: the close
     // morph starts on the scrolled compact slot instead of jumping to the top.
@@ -68,15 +69,14 @@ export const MorphArtworkLayer = ({
 
     return getMorphArtworkFrame(liveFrom, liveTo, progress.value, clipTop ?? 0, listOffset)
   })
-  // Mirrors the live frame in the React-committed style (Issue #63): on native
-  // a relayout or commit during the flight must not leave the layer without
-  // its square geometry, which reads as the artwork stretching/narrowing.
+  // React-committed resting frame (Issue #63): plain props only, so render
+  // never reads a shared value; the animated style interpolates live geometry.
   const restingStyle = getMorphArtworkFrame(
-    from,
-    to,
-    progress.value,
+    fallback.cover,
+    fallback.list,
+    restingProgress,
     clipTop ?? 0,
-    (scrollY?.value ?? 0) * progress.value,
+    0,
   )
 
   const layer = (

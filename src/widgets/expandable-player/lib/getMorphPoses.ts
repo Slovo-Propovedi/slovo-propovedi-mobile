@@ -56,10 +56,11 @@ export const getMorphArtworkGeometry = (
  * Style frame of the shared artwork layer for one morph state: the square
  * frame interpolated between the slots, shifted by the panel clip and by the
  * frozen list offset (zero at the cover rest, full offset at the queue rest).
- * Worklet-safe: the animated style calls it on the UI thread, and the render
- * also commits its current value as the static style so a native relayout
- * while the flight runs cannot drop the square geometry (same contract as the
- * container's resting geometry).
+ * Worklet-safe: the animated style calls it on the UI thread with the live
+ * progress; the render commits the resting frame (fallback slots and the
+ * committed anchor progress) as the static style so a native relayout while
+ * the flight runs cannot drop the square geometry (same contract as the
+ * container's resting geometry) without reading a shared value during render.
  * @param from - Cover slot rect in middle-area coordinates.
  * @param to - Compact queue slot rect in middle-area coordinates.
  * @param progress - Morph progress (0 = cover, 1 = list).

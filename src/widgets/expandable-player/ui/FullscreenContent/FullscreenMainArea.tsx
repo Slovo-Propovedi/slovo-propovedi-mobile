@@ -53,6 +53,9 @@ export const FullscreenMainArea = ({
   const slots = useMorphSlots(travelY)
   const fallback = useMemo(() => getMorphFallbackSlots(area, insets), [area, insets])
   const showList = handlers.showPlaylist || isMorphing
+  // Anchor the committed static frame on the flight's start side (the settled
+  // side mid-morph), so render never reads the live morph shared value.
+  const restingProgress = isMorphing === handlers.showPlaylist ? 0 : 1
   const backgroundColor = playlist.cover?.primaryColor ?? undefined
 
   return (
@@ -114,6 +117,7 @@ export const FullscreenMainArea = ({
           progress={morphProgress}
           listRect={slots.listRect}
           coverRect={slots.coverRect}
+          restingProgress={restingProgress}
           backgroundColor={backgroundColor}
           clipTop={showList ? compactCoverSlot(insets).top : undefined}
         />

@@ -178,6 +178,26 @@ describe('<FullscreenMainArea> persistent artwork layer', () => {
 
     expect(lastLayerProps()?.clipTop).toBeUndefined()
   })
+
+  test('passes the start anchor as resting progress for the opening flight', async () => {
+    await renderArea({
+      handlers: { ...HANDLERS, showPlaylist: true },
+      isMorphing: true,
+      showCover: true,
+    })
+
+    expect(lastLayerProps()).toEqual(expect.objectContaining({ restingProgress: 0 }))
+  })
+
+  test('passes the list anchor as resting progress for the closing flight', async () => {
+    await renderArea({
+      handlers: { ...HANDLERS, showPlaylist: false },
+      isMorphing: true,
+      showCover: true,
+    })
+
+    expect(lastLayerProps()).toEqual(expect.objectContaining({ restingProgress: 1 }))
+  })
 })
 
 describe('<FullscreenMainArea> playlist pose gating', () => {

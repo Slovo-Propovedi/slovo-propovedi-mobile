@@ -3,7 +3,7 @@ import { StyleSheet, type ViewStyle } from 'react-native'
 import * as Reanimated from 'react-native-reanimated'
 import { type AnimatedStyle, type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { type AudioPlayerData } from 'entities/sermon'
-import { type MorphRect } from '../../lib/getMorphPoses'
+import { getMorphArtworkFrame, type MorphRect } from '../../lib/getMorphPoses'
 import { MorphArtworkLayer } from './MorphArtworkLayer'
 import { type MorphFallbackSlots } from './morphFallbackSlots'
 
@@ -59,11 +59,13 @@ const Harness = ({
   clipTop,
   coverStyle,
   onReady,
+  restingProgress = 0,
 }: {
   backgroundColor?: string
   clipTop?: number
   coverStyle?: AnimatedStyle<ViewStyle>
   onReady: (state: MorphLayerState) => void
+  restingProgress?: number
 }) => {
   const progress = useSharedValue(0)
   const cover = useSharedValue<MorphRect>(COVER)
@@ -83,6 +85,7 @@ const Harness = ({
       fallback={FALLBACK}
       progress={progress}
       coverStyle={coverStyle}
+      restingProgress={restingProgress}
       backgroundColor={backgroundColor}
     />
   )
@@ -93,6 +96,7 @@ const renderLayer = async (
     backgroundColor?: string
     clipTop?: number
     coverStyle?: AnimatedStyle<ViewStyle>
+    restingProgress?: number
   } = {},
 ) => {
   worklets.length = 0
@@ -216,20 +220,58 @@ describe('<MorphArtworkLayer> mount stability', () => {
     expect(wrapperStyle).toEqual(expect.objectContaining({ overflow: 'visible', top: 0 }))
   })
 
-  test('commits the current geometry as a static style so a native relayout keeps the square', async () => {
-    const { worklet } = await renderLayer()
+  test('commits the resting frame as a static style so a native relayout keeps the square', async () => {
+    await renderLayer()
 
     const committed = StyleSheet.flatten(findLayer()?.props.style)
-    const geometry = worklet()
 
     expect(committed).toEqual(
-      expect.objectContaining({
-        height: geometry.height,
-        left: geometry.left,
-        top: geometry.top,
-        width: geometry.width,
-      }),
+      expect.objectContaining(getMorphArtworkFrame(FALLBACK.cover, FALLBACK.list, 0, 0, 0)),
     )
+  })
+
+  test('commits the list rest frame from the resting progress, not the live shared value', async () => {
+    await renderLayer({ clipTop: 64, restingProgress: 1 })
+
+    const committed = StyleSheet.flatten(findLayer()?.props.style)
+
+    expect(committed).toEqual(
+      expect.objectContaining(getMorphArtworkFrame(FALLBACK.cover, FALLBACK.list, 1, 64, 0)),
+    )
+  })
+
+  test('never reads a shared value during render', async () => {
+    const reads: string[] = []
+    const guarded = <T,>(name: string, initial: T): SharedValue<T> => {
+      let current = initial
+
+      return {
+        get value() {
+          reads.push(name)
+
+          return current
+        },
+        set value(next: T) {
+          current = next
+        },
+      } as unknown as SharedValue<T>
+    }
+
+    await render(
+      <MorphArtworkLayer
+        clipTop={64}
+        audio={AUDIO}
+        blurhash={null}
+        fallback={FALLBACK}
+        restingProgress={1}
+        scrollY={guarded('scrollY', 0)}
+        progress={guarded('progress', 0)}
+        listRect={guarded('listRect', LIST)}
+        coverRect={guarded('coverRect', COVER)}
+      />,
+    )
+
+    expect(reads).toEqual([])
   })
 })
 
