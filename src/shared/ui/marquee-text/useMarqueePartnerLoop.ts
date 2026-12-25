@@ -24,7 +24,6 @@ export const useMarqueePartnerLoop = (
         current.width,
       )
     },
-    [followCycle, needsRepeat],
   )
 
   // An emptied line renders null (hooks stay mounted) and never re-measures, so

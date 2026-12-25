@@ -60,7 +60,6 @@ export const useMarqueeMeasurement = (text: string) => {
       if (width <= 0 || width === previousWidth) return
       scheduleOnRN(applyNeedsRepeat, containerWidth.value, width)
     },
-    [applyNeedsRepeat],
   )
 
   // Plain-JS fallback for the same box: some OEM builds (Xiaomi/Android 15

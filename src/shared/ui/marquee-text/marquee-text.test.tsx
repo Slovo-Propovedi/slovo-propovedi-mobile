@@ -644,4 +644,12 @@ describe('<MarqueeText />', () => {
 
     expect(style?.pointerEvents).toBe('none')
   })
+
+  test('registers animated reactions without dependency arrays', async () => {
+    const reactionSpy = jest.spyOn(Reanimated, 'useAnimatedReaction')
+    await renderWithProviders(<MarqueeText testID={TEST_ID} text={propsStub.text} />)
+
+    expect(reactionSpy).toHaveBeenCalled()
+    for (const call of reactionSpy.mock.calls) expect(call[2]).toBeUndefined()
+  })
 })
