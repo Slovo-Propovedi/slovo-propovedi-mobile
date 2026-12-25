@@ -11,14 +11,15 @@ import { getFullscreenArtworkSize } from './expandedLayoutStyles'
 const TEXT_LINE_HEIGHT_RATIO = 1.2
 // Track info row: two equal xxl lines (title + subtitle) with PlayerTrackText's
 // default 2dp line gap.
-const TRACK_INFO_CONTENT_HEIGHT = FONT_SIZES.xxl * TEXT_LINE_HEIGHT_RATIO * 2 + 2
+const TRACK_INFO_LINES_HEIGHT = FONT_SIZES.xxl * TEXT_LINE_HEIGHT_RATIO * 2
+const TRACK_INFO_GAP = 2
 // Progress track height from PlayerProgressBar: bar-only. The time row below the
 // bar (PlayerProgressSection) is deliberately un-modeled, so collapse thresholds
 // engage slightly late — accepted.
 const PROGRESS_ROW_CONTENT_HEIGHT = 20
 // Time row under the bar (marginTop + one sm line). The collapse thresholds keep
 // the bar-only model above; the morph's first-frame area needs the real block.
-const PROGRESS_TIME_ROW_HEIGHT = INDENTS.low + FONT_SIZES.sm * TEXT_LINE_HEIGHT_RATIO
+const PROGRESS_TIME_TEXT_HEIGHT = FONT_SIZES.sm * TEXT_LINE_HEIGHT_RATIO
 // Fullscreen transport: play button + its bottom gap (the row's applied
 // marginBottom) + the actions row. The gap comes from PLAYER_ROWS_GAP so this
 // mirror cannot drift from the row style again.
@@ -27,12 +28,16 @@ const CONTROLS_AREA_CONTENT_HEIGHT = MIN_TOUCH_TARGET + PLAYER_ROWS_GAP + MIN_TO
 // Height of the bottom content block above the chrome's bottom padding:
 // track info row and its 24dp gap, progress row and its 24dp gap, controls area.
 // Mirrors PlayerControlsSection + expandedControlsStyles/expandedLayoutStyles.
-export const BOTTOM_CONTROLS_CONTENT_HEIGHT =
-  TRACK_INFO_CONTENT_HEIGHT +
+// Text rows follow the OS font scale; gaps and controls stay fixed.
+const getBottomControlsContentHeight = (fontScale: number) =>
+  TRACK_INFO_LINES_HEIGHT * fontScale +
+  TRACK_INFO_GAP +
   INDENTS.high +
   PROGRESS_ROW_CONTENT_HEIGHT +
   INDENTS.high +
   CONTROLS_AREA_CONTENT_HEIGHT
+
+export const BOTTOM_CONTROLS_CONTENT_HEIGHT = getBottomControlsContentHeight(1)
 
 /**
  * Fullscreen middle-area box (the morph slot coordinate space) derived from the
@@ -44,13 +49,18 @@ export const BOTTOM_CONTROLS_CONTENT_HEIGHT =
  * @param window.height - Window height.
  * @param window.width - Window width.
  * @param bottomPadding - Applied bottom chrome padding of the controls block.
+ * @param fontScale - OS font scale the text rows size with.
  */
 export const getFullscreenMiddleArea = (
   window: { height: number; width: number },
   bottomPadding: number,
+  fontScale: number,
 ): { height: number; width: number } => ({
   height: Math.max(
-    window.height - BOTTOM_CONTROLS_CONTENT_HEIGHT - PROGRESS_TIME_ROW_HEIGHT - bottomPadding,
+    window.height -
+      getBottomControlsContentHeight(fontScale) -
+      (INDENTS.low + PROGRESS_TIME_TEXT_HEIGHT * fontScale) -
+      bottomPadding,
     0,
   ),
   width: window.width,

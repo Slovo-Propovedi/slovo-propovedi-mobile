@@ -3,10 +3,10 @@ import { type LayoutChangeEvent, useWindowDimensions } from 'react-native'
 import { useBarBottomPadding } from 'shared/ui/layout'
 import { getFullscreenMiddleArea } from './useFullscreenCollapseStyles'
 
-// Model error of the controls block is a couple of dp (font metrics); a real
-// settled fullscreen middle area stays well within this of the seeded box,
-// while the transient mini-pill layout is far smaller and gets rejected.
-const SETTLED_AREA_TOLERANCE_DP = 16
+// A settled fullscreen middle area fills most of the seeded box; the
+// proportional gate absorbs any model drift (font metrics, scale rounding)
+// while the transient mini-pill layout stays far below it.
+const SETTLED_AREA_MIN_RATIO = 0.75
 
 /**
  * Middle-area box of the fullscreen morph. Seeded from the window so the first
@@ -21,11 +21,16 @@ export const useFullscreenMorphArea = (
   isSettledLayoutRef: RefObject<boolean>,
   onSettledLayout: () => void,
 ) => {
-  const { height: windowHeight, width: windowWidth } = useWindowDimensions()
+  const { fontScale, height: windowHeight, width: windowWidth } = useWindowDimensions()
   const bottomPadding = useBarBottomPadding()
   const seededArea = useMemo(
-    () => getFullscreenMiddleArea({ height: windowHeight, width: windowWidth }, bottomPadding),
-    [bottomPadding, windowHeight, windowWidth],
+    () =>
+      getFullscreenMiddleArea(
+        { height: windowHeight, width: windowWidth },
+        bottomPadding,
+        fontScale,
+      ),
+    [bottomPadding, fontScale, windowHeight, windowWidth],
   )
   const [area, setArea] = useState(seededArea)
   const handleLayout = useCallback(
@@ -33,7 +38,7 @@ export const useFullscreenMorphArea = (
       const { height, width } = event.nativeEvent.layout
       if (!Number.isFinite(height) || !Number.isFinite(width)) return
       if (height <= 0 || width <= 0) return
-      if (height < seededArea.height - SETTLED_AREA_TOLERANCE_DP) return
+      if (height < seededArea.height * SETTLED_AREA_MIN_RATIO) return
 
       isSettledLayoutRef.current = true
       setArea(current =>
