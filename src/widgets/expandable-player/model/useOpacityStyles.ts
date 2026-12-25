@@ -1,6 +1,7 @@
 import { interpolate, type SharedValue, useAnimatedStyle } from 'react-native-reanimated'
+import { getBackdropCrossfadeOpacity } from '../lib/getBackdropCrossfadeOpacity'
 import { type CollapseHideThresholds } from '../lib/getCollapseHideThresholds'
-import { getMiniPlayerOpacity } from '../lib/getContainerOpacity'
+import { getContainerOpacity, getMiniPlayerOpacity } from '../lib/getContainerOpacity'
 import { getFullscreenContentOpacity } from '../lib/getFullscreenContentOpacity'
 
 // Collapse depth over which a group fades out once its hide threshold is crossed.
@@ -45,9 +46,10 @@ export const useCollapseHideStyles = (
 // Opacity animated styles for the expandable player layers.
 // Extracted from useExpandAnimation to keep the main hook within the 130-line limit.
 export const useOpacityStyles = (progress: SharedValue<number>) => {
-  // Background image animation: fullscreen, just fades in/out
-  const backgroundImageStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(progress.value, [0, 0.3], [0, 1]),
+  // Blurhash backdrop crossfades over the translucent pill-glass base across
+  // the whole flight: continuous ramp, no threshold jump.
+  const backdropCrossfadeStyle = useAnimatedStyle(() => ({
+    opacity: getBackdropCrossfadeOpacity(progress.value),
   }))
   const backdropStyle = useAnimatedStyle(() => ({
     opacity: interpolate(progress.value, [0, 0.5], [0, 0.5]),
@@ -63,11 +65,17 @@ export const useOpacityStyles = (progress: SharedValue<number>) => {
   const fullStyle = useAnimatedStyle(() => ({
     opacity: getFullscreenContentOpacity(progress.value),
   }))
+  // Sheet layers (background and fullscreen content) hide at the collapsed
+  // rest; the persistent cover stays mounted and visible (clipped to the pill).
+  const sheetVisibilityStyle = useAnimatedStyle(() => ({
+    opacity: getContainerOpacity(progress.value),
+  }))
 
   return {
+    backdropCrossfadeStyle,
     backdropStyle,
-    backgroundImageStyle,
     fullStyle,
     miniStyle,
+    sheetVisibilityStyle,
   }
 }

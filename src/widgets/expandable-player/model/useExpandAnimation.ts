@@ -15,8 +15,8 @@ import { useRestingStyles } from './useRestingStyles'
 import { useTabBarHeightShared } from './useTabBarHeightShared'
 
 interface UseExpandAnimationResult {
+  backdropCrossfadeStyle: ReturnType<typeof useAnimatedStyle>
   backdropStyle: ReturnType<typeof useAnimatedStyle>
-  backgroundImageStyle: ReturnType<typeof useAnimatedStyle>
   /** Resting mini top while the bar is collapsed to one row (morph progress 1). */
   barCollapsedTop: number
   /** Resting mini top while the bar is expanded / detached (morph progress 0). */
@@ -34,6 +34,8 @@ interface UseExpandAnimationResult {
   screenWidth: number
   /** Settled expand state (lags `expanded` until the flight completes). */
   settledExpanded: boolean
+  /** Sheet layers visibility: hidden at the collapsed rest, visible in flight. */
+  sheetVisibilityStyle: ReturnType<typeof useAnimatedStyle>
 }
 
 export const useExpandAnimation = (
@@ -91,7 +93,8 @@ export const useExpandAnimation = (
     tabBarHeightShared,
     wideBottomInset,
   })
-  const { backdropStyle, backgroundImageStyle, fullStyle, miniStyle } = useOpacityStyles(progress)
+  const { backdropCrossfadeStyle, backdropStyle, fullStyle, miniStyle, sheetVisibilityStyle } =
+    useOpacityStyles(progress)
 
   /**
    * Forces the containerStyle worklet to re-run and re-apply current (correct)
@@ -106,8 +109,8 @@ export const useExpandAnimation = (
   }, [])
 
   return {
+    backdropCrossfadeStyle,
     backdropStyle,
-    backgroundImageStyle,
     barCollapsedTop,
     barExpandedTop,
     containerStyle,
@@ -121,5 +124,6 @@ export const useExpandAnimation = (
     screenHeight,
     screenWidth,
     settledExpanded,
+    sheetVisibilityStyle,
   }
 }

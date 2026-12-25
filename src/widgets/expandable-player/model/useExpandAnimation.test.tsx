@@ -468,7 +468,6 @@ describe('useExpandAnimation first committed frame', () => {
     const containerStyle = result.containerStyle as unknown as {
       bottom: number
       left: number
-      opacity: number
       top: number
       width: number
     }
@@ -490,11 +489,11 @@ describe('useExpandAnimation first committed frame', () => {
       left: BAR_SIDE_INSET_EXPANDED,
       width: 400 - BAR_SIDE_INSET_EXPANDED * 2,
     })
-    // Regression: the collapsed container is a solid `surface` rectangle sitting
-    // exactly under the translucent mini pill, so the pill's BlurView only saw a
-    // solid layer and the "glass" looked opaque. At rest the container must be
-    // fully transparent; the mini player is the only paint over the page.
-    expect(containerStyle.opacity).toBe(0)
+    // Regression: the collapsed container must not paint the sheet surface at
+    // rest; sheet layers are gated separately so the persistent cover stays
+    // visible in the pill shape while the background/fullscreen content hide.
+    expect(containerStyle).not.toHaveProperty('opacity')
+    expect(result.sheetVisibilityStyle).toMatchObject({ opacity: 0 })
     expect(containerStyle.top).toBeCloseTo(restingTop, 1)
   })
 })
@@ -538,25 +537,25 @@ describe('useExpandAnimation container visibility', () => {
     const observed = captured.current
     if (!observed) throw new Error('useExpandAnimation did not re-render')
 
-    return (observed.containerStyle as unknown as { opacity: number }).opacity
+    return (observed.sheetVisibilityStyle as unknown as { opacity: number }).opacity
   }
 
-  test('keeps the collapsed container transparent so the pill glass shows the page', async () => {
+  test('hides the sheet layers at the collapsed rest so the pill glass shows the page', async () => {
     expect(await renderContainerOpacity(false)).toBe(0)
   })
 
-  test('hides the container as soon as a collapse reaches progress 0, before the JS commit', async () => {
+  test('hides the sheet layers as soon as a collapse reaches progress 0, before the JS commit', async () => {
     expect(await renderContainerOpacity(true, 0)).toBe(0)
   })
 
   // Regression for 24edb98: the expanded channel was wired inverted, so expanding
   // took the crossfade ramp (a transparent hole on the tap/flick) and collapsing
   // took the binary rule (undoing 109c1bc).
-  test('keeps the expanding container binary at the first animated frame', async () => {
+  test('keeps the expanding sheet layers visible at the first animated frame', async () => {
     expect(await renderContainerOpacity(true, 0.05)).toBe(1)
   })
 
-  test('keeps the collapsing container opaque from the first animated frame', async () => {
+  test('keeps the collapsing sheet layers visible from the first animated frame', async () => {
     expect(await renderContainerOpacity(false, 0.05)).toBe(1)
   })
 })

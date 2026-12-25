@@ -33,23 +33,21 @@ export const MiniPlayer = forwardRef<ViewInstance, MiniPlayerProps>(
       onPress,
       playing,
       playlist,
+      progress,
       showSpinner,
       tuckStyle,
     },
     ref,
   ) => {
-    // The pill floats over the page (search overlay included), never under it,
-    // so it frosts the page target instead of the chrome's.
+    // The pill frosts the page target (search overlay included), never chrome's.
     const pageBlurTarget = usePageBlurTarget()
-    // Wide windows move the transport cluster left of the artwork (Apple Music
-    // order); phones keep the compact artwork/title/single-play row.
+    // Wide windows move the transport left of the artwork; phones keep compact.
     const isWideLayout = useIsWideLayout()
     // The pill is positioned inside this natively centred column, and the wide
     // pill is SIZED on the same column (`getWideMiniPlayerGeometry`), so it can
     // never span outside its host: the touch bands beside the column stay alive.
     const columnMaxWidth = Math.min(useLayoutBaseWidth(), WIDE_MINI_PLAYER_MAX_WIDTH)
-    // Non-touch platforms have no touch entry: focus lives on the pill's
-    // buttons (not a Tab/D-pad stop) while a mouse click on the island still expands.
+    // Non-touch has no touch entry: focus lives on its buttons.
     const isNonTouch = useNonTouchPlatform()
     const focusGate = useMiniPillDpadGate({
       elementCount: getMiniPillElementCount({
@@ -114,6 +112,7 @@ export const MiniPlayer = forwardRef<ViewInstance, MiniPlayerProps>(
                 playing={playing}
                 onExpand={onPress}
                 playlist={playlist}
+                progress={progress}
                 miniStyles={miniStyles}
                 onPlayPause={onPlayPause}
                 showSpinner={showSpinner}

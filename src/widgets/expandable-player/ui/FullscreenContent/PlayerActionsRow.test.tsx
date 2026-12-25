@@ -234,7 +234,6 @@ describe('<PlayerActionsRow>', () => {
       await renderWithProviders(
         <ExpandStagingContext.Provider
           value={{
-            artworkStart: { scale: 0.2, translateX: -100, translateY: -200 },
             isSettled: false,
             progress,
             reducedMotion: false,

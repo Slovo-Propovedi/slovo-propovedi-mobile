@@ -1,10 +1,8 @@
 import { createContext, useContext } from 'react'
 import { Platform } from 'react-native'
 import { type SharedValue } from 'react-native-reanimated'
-import { type ExpandArtworkStart } from '../../lib/expandArtworkStage'
 
 export interface ExpandStaging {
-  artworkStart: ExpandArtworkStart
   isSettled: boolean
   progress: SharedValue<number>
   reducedMotion: boolean

@@ -1,16 +1,20 @@
 import { StatusBar } from 'expo-status-bar'
+import { StyleSheet } from 'react-native'
 import { GestureDetector } from 'react-native-gesture-handler'
 import Animated, { useAnimatedStyle } from 'react-native-reanimated'
+import { getGlassFill } from 'shared/ui'
 import { getEffectiveKeyboardLift, keyboardBottomInsetSv } from 'shared/ui/layout'
+import { useTheme } from 'shared/ui/theme'
 import { resolveArtworkBlurhash } from '../../lib/resolveArtworkBlurhash'
 import { useFullscreenContentMount } from '../../model/useFullscreenContentMount'
 import { FullscreenContent } from '../FullscreenContent/FullscreenContent'
 import { type ContainerViewProps } from './ContainerViewProps'
+import { PersistentCover } from './PersistentCover'
 import { PlayerBackdropSurface } from './PlayerBackdropSurface'
 
 export const ContainerView = ({
   audio,
-  backgroundImageStyle,
+  backdropCrossfadeStyle,
   closeFullscreen,
   containerStyle,
   currentTheme,
@@ -25,8 +29,10 @@ export const ContainerView = ({
   preMounted,
   progress,
   restingContainerStyle,
+  sheetVisibilityStyle,
   style,
   styles,
+  tabBarHeight,
 }: ContainerViewProps) => {
   // FullscreenContent stays mounted through the collapse animation so the exit
   // fade is visible, then unmounts to stop its per-tick re-render storm (Issue #100).
@@ -35,6 +41,7 @@ export const ContainerView = ({
     preMounted,
     onPreMountConsumed,
   )
+  const { isLight } = useTheme()
   // The collapsed container doubles as the mini overlay under the pill, so it
   // follows the keyboard with the rest of the bottom chrome. At fullscreen the
   // shift is zero: the keyboard is irrelevant for the full-window sheet.
@@ -43,17 +50,16 @@ export const ContainerView = ({
       { translateY: expanded ? 0 : getEffectiveKeyboardLift(keyboardBottomInsetSv.value) },
     ],
   }))
+  const blurhash = resolveArtworkBlurhash(audio, playlist)
 
   return (
     <GestureDetector gesture={panGesture}>
       <Animated.View
         onLayout={onLayout}
-        // Fullscreen-only layer: at rest the container is invisible yet still
-        // sits above the mini pill in the web paint order (the pill's parent
-        // layer carries a transform, which makes its zIndex local to that
-        // stacking context). Without this gate the container swallows every
-        // tap/swipe aimed at the pill on web. Must be the PROP, not a style
-        // key — see docs/features/web.md «pointerEvents на web».
+        // Fullscreen-only layer: at rest the container sits above the mini pill
+        // in the web paint order (the pill's parent layer carries a transform,
+        // making its zIndex local to that stacking context) and would swallow
+        // pill taps. Must be the PROP, not a style key — docs/features/web.md.
         pointerEvents={expanded ? 'auto' : 'none'}
         style={[
           styles.container,
@@ -70,33 +76,52 @@ export const ContainerView = ({
           // Consumer `style` must NOT carry geometry keys (top/bottom/left/width/height):
           // enforced by NonGeometricStyle type (Issue #63 invariant).
           //
+          // The root carries no background and no opacity: the sheet's layers are
+          // gated individually below so the persistent cover stays mounted and
+          // visible at the collapsed rest (clipped to the pill shape).
           containerStyle,
           restingContainerStyle,
-          { backgroundColor: currentTheme.surface },
           style,
           keyboardLiftStyle,
         ]}
       >
-        <Animated.View style={[styles.backgroundContainer, backgroundImageStyle]}>
-          {/* Blurhash artwork layer (theme surface when no hash); fades in over the
-              surface. The playlist hash covers sermons whose own hash is absent,
-              so the first frame paints artwork instead of grey. */}
-          <PlayerBackdropSurface
-            fallbackColor={currentTheme.surface}
-            blurhash={resolveArtworkBlurhash(audio, playlist)}
-          />
+        <Animated.View
+          style={[
+            styles.backgroundContainer,
+            sheetVisibilityStyle,
+            { backgroundColor: getGlassFill(isLight) },
+          ]}
+        >
+          {/* Blurhash artwork layer crossfades over the translucent pill-glass
+              base across the WHOLE flight (linear, no threshold jump). The
+              playlist hash covers sermons whose own hash is absent. */}
+          <Animated.View style={[styles.backgroundContainer, backdropCrossfadeStyle]}>
+            <PlayerBackdropSurface blurhash={blurhash} fallbackColor={currentTheme.surface} />
+          </Animated.View>
         </Animated.View>
+        <PersistentCover
+          audio={audio}
+          blurhash={blurhash}
+          progress={progress}
+          tabBarHeight={tabBarHeight}
+          backgroundColor={playlist?.cover?.primaryColor ?? undefined}
+        />
         {expanded && <StatusBar style='light' />}
         {isFullscreenContentMounted && (
-          <FullscreenContent
-            styles={styles}
-            progress={progress}
-            isExpanded={expanded}
-            fullStyle={fullStyle}
-            onClose={closeFullscreen}
-            onAddToPlaylist={onAddToPlaylist}
-            isExpandedSettled={isExpandedSettled}
-          />
+          <Animated.View
+            pointerEvents='box-none'
+            style={[StyleSheet.absoluteFill, sheetVisibilityStyle]}
+          >
+            <FullscreenContent
+              styles={styles}
+              progress={progress}
+              isExpanded={expanded}
+              fullStyle={fullStyle}
+              onClose={closeFullscreen}
+              onAddToPlaylist={onAddToPlaylist}
+              isExpandedSettled={isExpandedSettled}
+            />
+          </Animated.View>
         )}
       </Animated.View>
     </GestureDetector>

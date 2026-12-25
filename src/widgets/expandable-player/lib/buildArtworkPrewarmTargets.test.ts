@@ -3,6 +3,7 @@ import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { blurhashPreviewSize } from 'shared/lib/blurhash/blurhashPreview'
 import { buildArtworkPrewarmTargets, PREWARM_HISTORY_LIMIT } from './buildArtworkPrewarmTargets'
+import { resolveArtworkBlurhash } from './resolveArtworkBlurhash'
 
 const makeCover = (blurhash: string, imageWidth: null | number, imageHeight: null | number) => ({
   blurhash,
@@ -69,6 +70,38 @@ const keyOf = (hash: string, aspectRatio: number) => {
 }
 
 describe('buildArtworkPrewarmTargets', () => {
+  test('covers the fullscreen backdrop hash at the square shape the backdrop paints', () => {
+    const audio = makeAudio('AUDIO', 1000, 500)
+    const playlist = makePlaylist('PLAYLIST', 300, 300)
+    const backdropHash = resolveArtworkBlurhash(audio, playlist)
+    const targets = buildArtworkPrewarmTargets({ audio, history: [], playlist })
+
+    // The persistent cover / backdrop share resolveArtworkBlurhash; the first
+    // prewarm target decodes exactly that hash at the square shape.
+    expect(backdropHash).toBe('AUDIO')
+    if (!backdropHash) throw new Error('missing backdrop hash')
+    expect(targets[0]).toEqual({
+      aspectRatio: 1,
+      hash: backdropHash,
+      key: keyOf(backdropHash, 1),
+    })
+  })
+
+  test('covers the playlist-fallback backdrop hash when the sermon has none', () => {
+    const audio = { ...makeAudio('IGNORED', 1000, 500), artworkBlurhash: null, cover: null }
+    const playlist = makePlaylist('PLAYLIST-COVER', 300, 300)
+    const backdropHash = resolveArtworkBlurhash(audio, playlist)
+    const targets = buildArtworkPrewarmTargets({ audio, history: [], playlist })
+
+    expect(backdropHash).toBe('PLAYLIST-COVER')
+    if (!backdropHash) throw new Error('missing backdrop hash')
+    expect(targets[0]).toEqual({
+      aspectRatio: 1,
+      hash: backdropHash,
+      key: keyOf(backdropHash, 1),
+    })
+  })
+
   test('prioritizes the current track cover, its playlist hash, then history covers', () => {
     const history = [
       makeEntry({

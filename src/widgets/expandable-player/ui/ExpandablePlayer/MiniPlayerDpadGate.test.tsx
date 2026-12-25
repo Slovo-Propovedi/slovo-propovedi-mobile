@@ -1,6 +1,7 @@
 import { createCtx, type Ctx } from '@reatom/framework'
 import { act, fireEvent, screen } from '@testing-library/react-native'
 import { Platform, StyleSheet } from 'react-native'
+import { type SharedValue } from 'react-native-reanimated'
 import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
 import { type DpadFocusTarget } from 'shared/lib/tv'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
@@ -231,6 +232,7 @@ const renderPill = (ctx: Ctx = createCtx(), isCovered = false) =>
       currentTheme={LightTheme}
       miniStyles={createMiniStyles(LightTheme)}
       onPlayPause={jest.fn().mockResolvedValue(undefined)}
+      progress={{ value: 0 } as unknown as SharedValue<number>}
     />,
     { ctx },
   )

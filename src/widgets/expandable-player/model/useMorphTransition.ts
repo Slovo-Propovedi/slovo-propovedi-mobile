@@ -2,6 +2,7 @@ import { useLayoutEffect, useState } from 'react'
 import { useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { EXPAND_DURATION_MS } from './expandDurations'
+import { queueMorphActiveSv } from './queueMorphActive'
 
 /**
  * Drives the cover ↔ queue morph with ONE time-based progress (0 = cover,
@@ -41,6 +42,16 @@ export const useMorphTransition = (showPlaylist: boolean) => {
       },
     )
   }, [isMorphing, progress, reducedMotion, showPlaylist])
+
+  // Mirrors the queue-morph ownership to the persistent cover so the two never
+  // paint the cover at the same time; cleared when the morph lands or unmounts.
+  useLayoutEffect(() => {
+    queueMorphActiveSv.value = isMorphing
+
+    return () => {
+      queueMorphActiveSv.value = false
+    }
+  }, [isMorphing])
 
   return { isMorphing, progress }
 }

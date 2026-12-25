@@ -2,7 +2,6 @@ import { type SharedValue, useAnimatedStyle } from 'react-native-reanimated'
 import { isTVPlatform } from 'shared/lib/tv'
 import { getIsWideLayoutSync } from 'shared/ui/layout'
 import { getContainerGeometryStyle } from '../lib/getContainerGeometryStyle'
-import { getContainerOpacity } from '../lib/getContainerOpacity'
 import { getMiniBarStyle } from '../lib/getMiniBarStyle'
 
 interface GeometryAnimatedStylesInput {
@@ -89,7 +88,6 @@ export const useGeometryAnimatedStyles = ({
 
     return {
       ...style,
-      opacity: getContainerOpacity(progress.value),
       top: style.top + reapply,
     }
   })

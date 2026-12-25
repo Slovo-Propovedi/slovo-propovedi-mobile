@@ -12,7 +12,6 @@ export const createCommonStyles = (theme: ThemeColors) =>
       zIndex: 150,
     },
     container: {
-      backgroundColor: theme.surface,
       overflow: 'hidden',
       position: 'absolute',
       zIndex: 200,

@@ -33,9 +33,21 @@ const WORKLET_HELPERS: Array<[string, string[]]> = [
       'getExpandTitlePose',
       'getExpandTransportPose',
       'getExpandSecondaryOpacity',
+      'getExpandPillContentOpacity',
     ],
   ],
-  ['../lib/expandArtworkStage.ts', ['getExpandArtworkPose', 'getExpandArtworkTransform']],
+  ['../lib/expandArtworkFlight.ts', ['getExpandArtworkFlight']],
+  [
+    '../lib/expandArtworkStage.ts',
+    [
+      'getArtworkMidProgress',
+      'normalizeZero',
+      'toContainerPose',
+      'restPose',
+      'getExpandArtworkPose',
+    ],
+  ],
+  ['../lib/getBackdropCrossfadeOpacity.ts', ['getBackdropCrossfadeOpacity']],
 ]
 
 const readSource = (file: string) => readFileSync(join(__dirname, file), 'utf8')

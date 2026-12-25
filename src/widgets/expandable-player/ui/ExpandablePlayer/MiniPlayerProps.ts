@@ -1,6 +1,6 @@
 import { type ViewStyle } from 'react-native'
 import { type GestureType } from 'react-native-gesture-handler'
-import { type AnimatedStyle } from 'react-native-reanimated'
+import { type AnimatedStyle, type SharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { type ThemeColors } from 'shared/ui/theme'
@@ -26,6 +26,8 @@ export interface MiniPlayerProps {
   onPress: () => void
   playing: boolean
   playlist: null | PlaylistData
+  /** Expand/collapse progress driving the early pill-content fade. */
+  progress: SharedValue<number>
   showSpinner: boolean
   /** Slide-down offset that tucks the pill under the focused search row. */
   tuckStyle?: AnimatedStyle<ViewStyle>

@@ -99,7 +99,6 @@ const Harness = ({
   return stagingProgress ? (
     <ExpandStagingContext.Provider
       value={{
-        artworkStart: { scale: 0.25, translateX: -140, translateY: -200 },
         isSettled: false,
         progress: stagingProgress,
         reducedMotion: false,
@@ -201,7 +200,7 @@ describe('<MorphArtworkLayer>', () => {
     expect(clipStyle).toEqual(expect.objectContaining({ overflow: 'hidden', top: 64 }))
   })
 
-  test('scales and translates the artwork from the mini slot into the cover slot on expand', async () => {
+  test('leaves the mini → fullscreen flight to the persistent cover (no expand transform)', async () => {
     const stagingProgress = { value: 0 } as unknown as SharedValue<number>
     const { worklet } = await renderLayer({ stagingProgress })
 
@@ -209,25 +208,17 @@ describe('<MorphArtworkLayer>', () => {
       height: 320,
       left: 40,
       top: 140,
-      transform: [{ translateX: -140 }, { translateY: -200 }, { scale: 0.25 }],
       width: 320,
     } as unknown as ArtworkStyle)
 
-    stagingProgress.value = 1
+    stagingProgress.value = 0.4
 
-    const landed = worklet() as unknown as {
-      height: number
-      left: number
-      top: number
-      transform: Array<Record<string, number>>
-      width: number
-    }
-
-    expect(landed.height).toBe(320)
-    expect(landed.left).toBe(40)
-    expect(landed.top).toBe(140)
-    expect(landed.width).toBe(320)
-    expect(landed.transform).toEqual([{ translateX: 0 }, { translateY: 0 }, { scale: 1 }])
+    expect(worklet()).toEqual({
+      height: 320,
+      left: 40,
+      top: 140,
+      width: 320,
+    } as unknown as ArtworkStyle)
   })
 
   test('keeps the wrapper anchored on the clip edge so toggling the clip never shifts the frame', async () => {

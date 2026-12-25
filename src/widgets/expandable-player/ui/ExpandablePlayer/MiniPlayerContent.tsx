@@ -1,4 +1,6 @@
 import { Ionicons } from '@expo/vector-icons'
+import { StyleSheet } from 'react-native'
+import Animated, { type SharedValue } from 'react-native-reanimated'
 import { OnboardingTarget } from 'features/onboarding'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
@@ -12,6 +14,7 @@ import { MiniPlayerTrackInfo } from './MiniPlayerTrackInfo'
 import { MiniPlayerTransport } from './MiniPlayerTransport'
 import { MiniPlayerWideRow } from './MiniPlayerWideRow'
 import { type createMiniStyles, MINI_PLAY_HIT_SLOP } from './miniStyles'
+import { useMiniPillContentStyle } from './useMiniPillContentStyle'
 
 /**
  * Inner content of the mini pill: the wide toolbar or the compact row, with
@@ -26,6 +29,7 @@ import { type createMiniStyles, MINI_PLAY_HIT_SLOP } from './miniStyles'
  * @param root0.onPlayPause - Play/pause toggle handler.
  * @param root0.playing - Whether playback is active.
  * @param root0.playlist - Current playlist, if any.
+ * @param root0.progress - Expand/collapse progress driving the early pill-content fade.
  * @param root0.showSpinner - Whether the transport shows the buffering spinner.
  */
 export const MiniPlayerContent = ({
@@ -37,6 +41,7 @@ export const MiniPlayerContent = ({
   onPlayPause,
   playing,
   playlist,
+  progress,
   showSpinner,
 }: {
   audio: AudioPlayerData
@@ -47,15 +52,17 @@ export const MiniPlayerContent = ({
   onPlayPause: () => Promise<void>
   playing: boolean
   playlist: null | PlaylistData
+  progress: SharedValue<number>
   showSpinner: boolean
 }) => {
   const expandFocus = useMiniPillFocusTarget(MINI_PILL_FOCUS_SLOTS.compactExpand)
   const { ref: expandRef, ...expandFocusProps } = expandFocus ?? {}
   const expandTargetRef = usePlayerFocusTarget('expand', expandRef)
   const isNonTouch = useNonTouchPlatform()
+  const contentStyle = useMiniPillContentStyle(progress)
 
   return (
-    <>
+    <Animated.View style={[styles.content, contentStyle]}>
       {isWideLayout ? (
         <MiniPlayerWideRow audio={audio} playlist={playlist} miniStyles={miniStyles} />
       ) : (
@@ -89,6 +96,14 @@ export const MiniPlayerContent = ({
         </>
       )}
       <MiniDownloadProgress miniStyles={miniStyles} audioUrl={audio.audioUrl} />
-    </>
+    </Animated.View>
   )
 }
+
+const styles = StyleSheet.create({
+  content: {
+    alignItems: 'center',
+    flex: 1,
+    flexDirection: 'row',
+  },
+})

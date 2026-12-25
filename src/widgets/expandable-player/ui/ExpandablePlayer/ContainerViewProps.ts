@@ -12,7 +12,8 @@ import { type createStyles } from './styles'
  */
 export interface ContainerViewProps {
   audio: AudioPlayerData
-  backgroundImageStyle: AnimatedStyle<ViewStyle>
+  /** Blurhash backdrop opacity across the whole flight (0 → 1). */
+  backdropCrossfadeStyle: AnimatedStyle<ViewStyle>
   closeFullscreen: () => void
   containerStyle: AnimatedStyle<ViewStyle>
   currentTheme: ThemeColors
@@ -31,8 +32,12 @@ export interface ContainerViewProps {
   /** Expand/collapse progress driving the staged group hiding. */
   progress: SharedValue<number>
   restingContainerStyle: ViewStyle
+  /** Sheet layers visibility: hidden at the collapsed rest, visible in flight. */
+  sheetVisibilityStyle: AnimatedStyle<ViewStyle>
   style?: StyleProp<NonGeometricStyle>
   styles: ReturnType<typeof createStyles>
+  /** Measured height of the floating tab row (mini-pill flight geometry). */
+  tabBarHeight: number
 }
 
 /** Consumer style must not carry geometry keys — enforced by compiler (Issue #63 invariant). */

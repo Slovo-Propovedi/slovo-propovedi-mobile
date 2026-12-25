@@ -14,10 +14,11 @@ import { type FullscreenHandlers } from './useFullscreenHandlers'
 import { useFullscreenMorphArea } from './useFullscreenMorphArea'
 
 // Middle area of the fullscreen player. It hosts the cover view and the inline
-// queue; during the morph both stay mounted and the shared artwork layer bridges
-// the two, interpolating one square between their measured slots. At rest only
-// the target view remains (cover at p=0, queue at p=1); the queue rest paints its
-// artwork inside the scrolling content.
+// queue; during the queue morph both stay mounted and the shared artwork layer
+// bridges the two, interpolating one square between their measured slots. At
+// rest only the target view remains (cover at p=0, queue at p=1); the persistent
+// cover layer owns the cover rest and the mini → fullscreen flight, while the
+// queue rest paints its artwork inside the scrolling content.
 export const FullscreenMainArea = ({
   audio,
   blurhash,
@@ -105,7 +106,7 @@ export const FullscreenMainArea = ({
           />
         </View>
       )}
-      {showCover && !handlers.showDetails && (
+      {isMorphing && !handlers.showDetails && (
         <MorphArtworkLayer
           audio={audio}
           scrollY={scrollY}

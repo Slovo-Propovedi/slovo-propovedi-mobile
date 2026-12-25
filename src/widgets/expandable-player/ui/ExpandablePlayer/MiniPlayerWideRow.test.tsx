@@ -336,7 +336,7 @@ const findIndexByLabel = (label: string) =>
 
 const findIndexByText = (text: string) => findNodeIndex(node => node.props.children === text)
 
-const findIndexByArtwork = (uri: string) => findNodeIndex(node => node.props.source?.uri === uri)
+const findIndexByArtwork = () => findNodeIndex(node => node.props.testID === 'mini-artwork-slot')
 
 const expectAscending = (positions: number[]) => {
   expect(positions).not.toContain(-1)
@@ -802,7 +802,7 @@ describe('<MiniPlayerWideRow>', () => {
         findIndexByLabel(PLAY_LABEL),
         findIndexByLabel(NEXT_LABEL),
         findIndexByLabel(ADD_TO_FAVORITES_LABEL),
-        findIndexByArtwork(ARTWORK_URL),
+        findIndexByArtwork(),
         findIndexByText(AUDIO.title),
         findIndexByLabel(MENU_LABEL),
         findIndexByLabel(TEXT_SERMON_LABEL),
@@ -815,7 +815,7 @@ describe('<MiniPlayerWideRow>', () => {
     await renderRow()
 
     expectAscending([
-      findIndexByArtwork(ARTWORK_URL),
+      findIndexByArtwork(),
       findIndexByText(AUDIO.title),
       findIndexByText(MENU_ICON),
       findIndexByText(TEXT_ICON),
@@ -843,7 +843,7 @@ describe('<MiniPlayerWideRow>', () => {
       findIndexByLabel(PLAY_LABEL),
       findIndexByLabel(NEXT_LABEL),
       findIndexByLabel(ADD_TO_FAVORITES_LABEL),
-      findIndexByArtwork(ARTWORK_URL),
+      findIndexByArtwork(),
       findIndexByText(AUDIO.title),
       findIndexByLabel(MENU_LABEL),
       findIndexByLabel(TEXT_SERMON_LABEL),

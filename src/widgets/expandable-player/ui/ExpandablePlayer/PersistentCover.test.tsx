@@ -1,0 +1,230 @@
+import { act, screen } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
+import * as Reanimated from 'react-native-reanimated'
+import { type SharedValue, useSharedValue } from 'react-native-reanimated'
+import { type AudioPlayerData } from 'entities/sermon'
+import { renderWithProviders } from 'shared/mocks/renderWithProviders'
+import { RADIUSES } from 'shared/ui/theme'
+import { miniPillOpacitySv } from '../../model/miniPillFade'
+import { queueMorphActiveSv } from '../../model/queueMorphActive'
+import { showDetailsAtom } from '../../model/showDetailsAtom'
+import { showPlaylistAtom } from '../../model/showPlaylistAtom'
+import { PersistentCover } from './PersistentCover'
+
+let mockWindowHeight = 800
+let mockWindowWidth = 400
+
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ fontScale: 1, height: mockWindowHeight, width: mockWindowWidth }),
+}))
+
+jest.mock('shared/ui/layout', () => ({
+  ...jest.requireActual('shared/ui/layout'),
+  useBarBottomPadding: () => 20,
+  useIsWideLayout: () => false,
+}))
+
+jest.mock('../../lib/useMiniPillShiftTranslateY', () => ({
+  useMiniPillShiftTranslateY: () => ({ value: 0 }),
+}))
+
+jest.mock('shared/ui', () => {
+  const { View } = jest.requireActual('react-native')
+  return {
+    CoverImage: (props: { uri?: string }) => (
+      <View accessibilityLabel={props.uri} testID='persistent-cover-artwork' />
+    ),
+  }
+})
+
+const AUDIO: AudioPlayerData = {
+  artist: 'Автор',
+  artwork: 'https://example.com/cover.jpg',
+  artworkBlurhash: 'LKO2?wKcjK',
+  audioUrl: 'https://example.com/audio.mp3',
+  cover: {
+    blurhash: 'LKO2?wKcjK',
+    bottomColor: null,
+    imageHeight: 500,
+    imageWidth: 500,
+    primaryColor: '#445566',
+  },
+  id: 'sermon-1',
+  title: 'Тестовая проповедь',
+}
+
+type StyleWorklet = () => {
+  opacity: number
+  transform: Array<Record<string, number>>
+}
+
+const worklets: StyleWorklet[] = []
+const progressRef: { current: null | SharedValue<number> } = { current: null }
+const readProgress = (): null | SharedValue<number> => progressRef.current
+
+const Harness = ({ onReady }: { onReady: (progress: SharedValue<number>) => void }) => {
+  const progress = useSharedValue(0)
+  onReady(progress)
+
+  return (
+    <PersistentCover
+      audio={AUDIO}
+      tabBarHeight={98}
+      progress={progress}
+      blurhash='LKO2?wKcjK'
+      backgroundColor='#445566'
+    />
+  )
+}
+
+const renderCover = async () => {
+  worklets.length = 0
+  progressRef.current = null
+  miniPillOpacitySv.value = 1
+  queueMorphActiveSv.value = false
+
+  const view = await renderWithProviders(
+    <Harness
+      onReady={progress => {
+        progressRef.current = progress
+      }}
+    />,
+  )
+  const progress = readProgress()
+  if (!progress) throw new Error('progress was not exposed')
+
+  return { ctx: view.ctx, pose: () => worklets.at(-1)?.(), progress }
+}
+
+const findArtwork = () =>
+  screen.root?.queryAll(node => node.props.testID === 'persistent-cover-artwork')[0]
+
+const countArtwork = () =>
+  screen.root?.queryAll(node => node.props.testID === 'persistent-cover-artwork').length
+
+describe('<PersistentCover>', () => {
+  beforeEach(() => {
+    mockWindowHeight = 800
+    mockWindowWidth = 400
+    jest.spyOn(Reanimated, 'useAnimatedStyle').mockImplementation(((worklet: StyleWorklet) => {
+      worklets.push(worklet)
+
+      return {}
+    }) as unknown as typeof Reanimated.useAnimatedStyle)
+  })
+
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  test('keeps one continuously mounted artwork instance across rest → flight → fullscreen rest', async () => {
+    const { progress } = await renderCover()
+    const first = findArtwork()
+
+    expect(first).toBeTruthy()
+    expect(countArtwork()).toBe(1)
+
+    for (const value of [0.2, 0.45, 0.7, 1]) {
+      await act(async () => {
+        progress.value = value
+      })
+
+      expect(findArtwork()).toBe(first)
+      expect(countArtwork()).toBe(1)
+    }
+
+    // Collapse back to the pill: still the same instance.
+    await act(async () => {
+      progress.value = 0
+    })
+
+    expect(findArtwork()).toBe(first)
+  })
+
+  test('stays mounted (hidden) while the queue or details own the surface', async () => {
+    const { ctx, pose, progress } = await renderCover()
+    const first = findArtwork()
+
+    progress.value = 0.3
+    await act(async () => {
+      showPlaylistAtom(ctx, true)
+    })
+    expect(pose()?.opacity).toBe(0)
+    expect(findArtwork()).toBe(first)
+
+    await act(async () => {
+      showPlaylistAtom(ctx, false)
+      showDetailsAtom(ctx, true)
+    })
+    expect(pose()?.opacity).toBe(0)
+    expect(findArtwork()).toBe(first)
+
+    await act(async () => {
+      showDetailsAtom(ctx, false)
+    })
+    expect(pose()?.opacity).toBe(1)
+    expect(countArtwork()).toBe(1)
+  })
+
+  test('hides for the inline-queue morph without unmounting', async () => {
+    const { pose, progress } = await renderCover()
+
+    await act(async () => {
+      queueMorphActiveSv.value = true
+    })
+    progress.value = 0.5
+    expect(pose()?.opacity).toBe(0)
+    expect(countArtwork()).toBe(1)
+
+    await act(async () => {
+      queueMorphActiveSv.value = false
+    })
+    expect(pose()?.opacity).toBe(1)
+  })
+
+  test('starts on the mini slot relative to the expanding sheet and lands on the cover slot', async () => {
+    const { pose, progress } = await renderCover()
+
+    progress.value = 0
+    expect(pose()).toEqual({
+      opacity: 1,
+      transform: [{ translateX: -166 }, { translateY: -233 }, { scale: 36 / 248 }],
+    })
+
+    progress.value = 1
+    expect(pose()).toEqual({
+      opacity: 1,
+      transform: [{ translateX: 0 }, { translateY: 0 }, { scale: 1 }],
+    })
+  })
+
+  test('frames the layer on the window-derived fullscreen cover slot', async () => {
+    await renderCover()
+    const artwork = findArtwork()
+    const layerStyle = StyleSheet.flatten(artwork?.parent?.props.style)
+
+    expect(layerStyle).toMatchObject({
+      borderRadius: RADIUSES.slider,
+      height: 248,
+      left: 76,
+      overflow: 'hidden',
+      position: 'absolute',
+      top: 133,
+      width: 248,
+    })
+  })
+
+  test('fades with the pill tuck at the collapsed rest', async () => {
+    const { pose, progress } = await renderCover()
+
+    await act(async () => {
+      miniPillOpacitySv.value = 0.4
+    })
+    progress.value = 0
+    expect(pose()?.opacity).toBe(0.4)
+
+    progress.value = 0.01
+    expect(pose()?.opacity).toBe(1)
+  })
+})

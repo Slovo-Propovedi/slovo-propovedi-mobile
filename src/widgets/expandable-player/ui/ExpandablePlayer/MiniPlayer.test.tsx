@@ -3,6 +3,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { type ComponentProps, type ComponentRef, createRef, type ReactNode } from 'react'
 import { Platform, StyleSheet, type TextStyle, type View } from 'react-native'
 import { type GestureType } from 'react-native-gesture-handler'
+import { type SharedValue } from 'react-native-reanimated'
 import { onboardingTargetRectsAtom, onboardingTourAtom } from 'features/onboarding'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
@@ -198,6 +199,7 @@ const baseProps: MiniPlayerProps = {
   onPress: mockOnPress,
   playing: false,
   playlist: null,
+  progress: { value: 0 } as unknown as SharedValue<number>,
   showSpinner: false,
 }
 
@@ -345,13 +347,15 @@ describe('<MiniPlayer>', () => {
     }
   })
 
-  test('renders the track title and artwork', async () => {
-    const { container, getAllByText } = await renderMiniPlayer()
+  test('renders the track title and reserves the artwork slot without its own image', async () => {
+    const { container, getAllByText, getByTestId } = await renderMiniPlayer()
 
     expect(getAllByText(AUDIO.title)[0]).toBeTruthy()
-
+    // The single persistent cover layer owns the artwork across the mini →
+    // fullscreen flight; the pill only reserves the slot geometry.
+    expect(getByTestId('mini-artwork-slot')).toBeTruthy()
     const artwork = container.queryAll(node => node.props.source?.uri === ARTWORK_URL)
-    expect(artwork).toHaveLength(1)
+    expect(artwork).toHaveLength(0)
   })
 
   test('shows the sermon reference as the subtitle', async () => {

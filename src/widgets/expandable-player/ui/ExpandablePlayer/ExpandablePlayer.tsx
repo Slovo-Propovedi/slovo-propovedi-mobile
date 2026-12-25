@@ -34,8 +34,8 @@ export const ExpandablePlayer = ({ style }: ExpandablePlayerProps) => {
   const styles = createStyles(currentTheme)
 
   const {
+    backdropCrossfadeStyle,
     backdropStyle,
-    backgroundImageStyle,
     barCollapsedTop,
     barExpandedTop,
     containerStyle,
@@ -49,6 +49,7 @@ export const ExpandablePlayer = ({ style }: ExpandablePlayerProps) => {
     screenHeight,
     screenWidth,
     settledExpanded,
+    sheetVisibilityStyle,
   } = useExpandAnimation(expanded, tabBarHeight)
 
   const gesture = useExpandablePlayerGesture({
@@ -91,6 +92,7 @@ export const ExpandablePlayer = ({ style }: ExpandablePlayerProps) => {
         playing={playing}
         isLight={isLight}
         playlist={playlist}
+        progress={progress}
         miniStyle={miniStyle}
         isExpanded={expanded}
         onPlayPause={togglePlay}
@@ -113,12 +115,14 @@ export const ExpandablePlayer = ({ style }: ExpandablePlayerProps) => {
         progress={progress}
         fullStyle={fullStyle}
         currentTheme={currentTheme}
+        tabBarHeight={tabBarHeight}
         containerStyle={containerStyle}
         onLayout={guardedContainerLayout}
         isExpandedSettled={settledExpanded}
         onAddToPlaylist={openAddToPlaylist}
-        backgroundImageStyle={backgroundImageStyle}
+        sheetVisibilityStyle={sheetVisibilityStyle}
         restingContainerStyle={restingContainerStyle}
+        backdropCrossfadeStyle={backdropCrossfadeStyle}
       />
       {modal}
     </View>

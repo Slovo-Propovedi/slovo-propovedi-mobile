@@ -9,6 +9,8 @@ export const EXPAND_TRANSPORT_START = 0.5
 export const EXPAND_TRANSPORT_END = 0.85
 /** Progress at which the remaining controls make their quick opacity reveal. */
 export const EXPAND_SECONDARY_START = 0.85
+/** End of the early fade of the pill's own title/transport during expand. */
+export const EXPAND_PILL_CONTENT_FADE_END = 0.15
 
 const TITLE_START_SCALE = 0.85
 const TITLE_START_OFFSET = 20
@@ -92,4 +94,18 @@ export const getExpandSecondaryOpacity = (progress: number, reducedMotion = fals
   if (reducedMotion) return 1
 
   return ramp(progress, EXPAND_SECONDARY_START, 1)
+}
+
+/**
+ * Opacity of the mini pill's own title/transport content while the sheet grows:
+ * fades out smoothly over the first slice of the flight instead of vanishing on
+ * the first drag frame; reverses on collapse.
+ * @param progress - Expand/collapse progress (0 = mini pill, 1 = fullscreen).
+ * @param reducedMotion - Whether the system asks for reduced motion.
+ */
+export const getExpandPillContentOpacity = (progress: number, reducedMotion = false): number => {
+  'worklet'
+  if (reducedMotion) return progress > 0 ? 0 : 1
+
+  return 1 - ramp(progress, 0, EXPAND_PILL_CONTENT_FADE_END)
 }

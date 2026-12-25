@@ -23,16 +23,23 @@ jest.mock('./BlurhashBackground', () => ({
   BlurhashBackground: jest.fn(() => null),
 }))
 
-jest.mock('shared/ui', () => ({
-  CoverImage: () => null,
-  createGlassStyles: jest.requireActual('shared/ui/glass/glass').createGlassStyles,
-}))
+jest.mock('shared/ui', () => {
+  const { View } = jest.requireActual('react-native')
+  return {
+    CoverImage: (props: { uri?: string }) => (
+      <View testID='cover-image' accessibilityLabel={props.uri} />
+    ),
+    createGlassStyles: jest.requireActual('shared/ui/glass/glass').createGlassStyles,
+    getGlassFill: jest.requireActual('shared/ui/glass/glass').getGlassFill,
+  }
+})
 
 jest.mock('expo-status-bar', () => ({
   StatusBar: () => null,
 }))
 
 const FULLSCREEN_TEST_ID = 'fullscreen-content'
+const COVER_TEST_ID = 'cover-image'
 const AUDIO_URL = 'https://example.com/audio.mp3'
 
 const AUDIO: AudioPlayerData = {
@@ -54,9 +61,11 @@ const PLAYLIST: PlaylistData = {
   title: 'Тестовый плейлист',
 }
 
+const BASE_COLOR = 'rgba(232, 232, 232, 0.75)'
+
 const baseProps = {
   audio: AUDIO,
-  backgroundImageStyle: {},
+  backdropCrossfadeStyle: {},
   closeFullscreen: jest.fn(),
   containerStyle: {},
   currentTheme: LightTheme,
@@ -67,7 +76,9 @@ const baseProps = {
   playlist: PLAYLIST,
   progress: { value: 0 } as unknown as SharedValue<number>,
   restingContainerStyle: {},
+  sheetVisibilityStyle: {},
   styles: createStyles(LightTheme),
+  tabBarHeight: 98,
 }
 
 const mockListeners: Array<(state: AppStateStatus) => void> = []
@@ -135,15 +146,19 @@ describe('<ContainerView> background artwork layers', () => {
     expect(overlayNodes ?? []).toHaveLength(0)
   })
 
-  test('keeps the surface background of the morph sheet', async () => {
-    // Keep-side guard for the miniOverlay removal: the container's own
-    // theme.surface sheet (docs/features/theme.md «Стекло требует прозрачного
-    // фона») must stay — only the overlay layer was deleted.
+  test('paints the translucent pill-glass base on the background layer, not the root', async () => {
+    // The pill's translucent fill stays under the crossfading blurhash; the
+    // container root carries no opaque surface slab (which used to flash white
+    // on the first drag frame) and no longer hides the persistent cover.
     await renderWithProviders(<ContainerView {...baseProps} expanded={false} />)
+    const root = findContainerNode()
 
-    expect(StyleSheet.flatten(findContainerNode()?.props.style)?.backgroundColor).toBe(
-      LightTheme.surface,
+    expect(StyleSheet.flatten(root?.props.style)?.backgroundColor).toBeUndefined()
+    const base = screen.root?.queryAll(
+      instance => StyleSheet.flatten(instance.props.style)?.backgroundColor === BASE_COLOR,
     )
+
+    expect(base?.length).toBe(1)
   })
 })
 
@@ -267,6 +282,35 @@ describe('<ContainerView> fullscreen gating', () => {
       <ContainerView {...baseProps} expanded={false} />,
     )
     expect(queryByTestId(FULLSCREEN_TEST_ID)).toBeNull()
+  })
+
+  test('mounts the album-art cover once across mini rest → expand → fullscreen rest', async () => {
+    const progress = { value: 0 } as unknown as SharedValue<number>
+    const { rerender } = await renderWithProviders(
+      <ContainerView {...baseProps} expanded={false} progress={progress} />,
+    )
+    const first = screen.root?.queryAll(node => node.props.testID === COVER_TEST_ID)[0]
+
+    expect(first).toBeTruthy()
+    expect(screen.root?.queryAll(node => node.props.testID === COVER_TEST_ID)).toHaveLength(1)
+
+    progress.value = 0.4
+    await rerender(<ContainerView {...baseProps} expanded progress={progress} />)
+    progress.value = 1
+    await rerender(<ContainerView {...baseProps} expanded={false} progress={progress} />)
+
+    const after = screen.root?.queryAll(node => node.props.testID === COVER_TEST_ID)[0]
+
+    expect(after).toBe(first)
+    expect(screen.root?.queryAll(node => node.props.testID === COVER_TEST_ID)).toHaveLength(1)
+  })
+
+  test('keeps the blurhash backdrop mounted while collapsed so it is decoded before the pill grows', async () => {
+    await renderWithProviders(<ContainerView {...baseProps} expanded={false} />)
+
+    expect(jest.mocked(BlurhashBackground).mock.calls[0]?.[0]).toEqual(
+      expect.objectContaining({ blurhash: AUDIO.artworkBlurhash }),
+    )
   })
 
   test('feeds the audio blurhash into the background layer', async () => {
