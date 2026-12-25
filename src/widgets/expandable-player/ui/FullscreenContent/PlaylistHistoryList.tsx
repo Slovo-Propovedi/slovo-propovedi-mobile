@@ -6,6 +6,7 @@ import { type ListFocusScrollHandle, useListFocusRows } from 'shared/lib/list-fo
 import { ListFocusContainer, ListFocusHintChip, useListFocusViewportMeasurement } from 'shared/ui'
 import { FULLSCREEN_QUEUE_HINTS } from 'shared/ui/list-focus-container/webHintPresets'
 import { createPlaylistInlineScrollHandler } from './createPlaylistInlineScrollHandler'
+import { INLINE_PLAYER_LIST_TUNING } from './playlistInlineListConfig'
 import { playlistInlineStyles } from './PlaylistInlineView.styles'
 import { useHistoryPageOpenReset } from './useHistoryPageOpenReset'
 import { type HistoryListRow, useHistoryPageRowRenderer } from './useHistoryPageRowRenderer'
@@ -77,6 +78,7 @@ export const PlaylistHistoryList = ({
     >
       {band}
       <Animated.FlatList
+        {...INLINE_PLAYER_LIST_TUNING}
         inverted
         data={rows}
         ref={listRef}

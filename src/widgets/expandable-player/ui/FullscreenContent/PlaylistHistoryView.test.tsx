@@ -93,9 +93,11 @@ const INSETS = { left: 0, right: 0, top: 0 }
 const renderView = async ({
   audioId = 'current',
   entries = [],
+  isHistoryReady = true,
 }: {
   audioId?: string
   entries?: ListeningHistoryEntry[]
+  isHistoryReady?: boolean
 } = {}) => {
   const ctx = getSharedTestCtx()
   historyAtom(ctx, entries)
@@ -104,6 +106,7 @@ const renderView = async ({
       insets={INSETS}
       audioId={audioId}
       onBackToQueue={jest.fn()}
+      isHistoryReady={isHistoryReady}
       historyScrollY={makeMutable(0)}
     />,
     { ctx },
@@ -127,6 +130,36 @@ describe('<PlaylistHistoryView>', () => {
         originLabel: HISTORY_PLAYBACK_ORIGIN_LABEL,
       }),
     )
+  })
+
+  test('shows the band with an empty area and no rows before the page is prewarmed', async () => {
+    const { ctx, rerender } = await renderView({
+      audioId: 'current',
+      entries: [makeEntry('a', 1000), makeEntry('b', 2000)],
+      isHistoryReady: false,
+    })
+
+    expect(screen.getByText(HISTORY_BAND_TITLE)).toBeTruthy()
+    expect(mockRowProps).toHaveLength(0)
+    expect(screen.root?.queryAll(node => isInvertedList(node.props))).toHaveLength(0)
+    expect(screen.queryByText(EMPTY_HISTORY_TEXT)).toBeNull()
+    expect(screen.getByLabelText(CLEAR_ACCESSIBILITY_LABEL).props.accessibilityState).toEqual(
+      expect.objectContaining({ disabled: false }),
+    )
+    expect(ctx.get(historyAtom)).toHaveLength(2)
+
+    await rerender(
+      <PlaylistHistoryView
+        isHistoryReady
+        insets={INSETS}
+        audioId='current'
+        onBackToQueue={jest.fn()}
+        historyScrollY={makeMutable(0)}
+      />,
+    )
+
+    expect(mockRowProps.map(props => props.item.id)).toEqual(['b', 'a'])
+    expect(screen.root?.queryAll(node => isInvertedList(node.props))).toHaveLength(1)
   })
 
   test('renders history newest first and excludes the current sermon', async () => {
@@ -171,6 +204,7 @@ describe('<PlaylistHistoryView>', () => {
     await rerender(
       <PlaylistHistoryView
         audioId='c'
+        isHistoryReady
         insets={INSETS}
         onBackToQueue={jest.fn()}
         historyScrollY={makeMutable(0)}

@@ -15,6 +15,7 @@ import { useQueuePagerGesture } from '../../model/useQueuePagerGesture'
 import { useQueuePagerWheel } from '../../model/useQueuePagerWheel'
 import { PlaylistHistoryView } from './PlaylistHistoryView'
 import { playlistInlineStyles } from './PlaylistInlineView.styles'
+import { useHistoryPrewarm } from './useHistoryPrewarm'
 
 /**
  * Two-page vertical pager of the queue surface: the history page sits above
@@ -49,6 +50,7 @@ export const QueuePager = ({
 }) => {
   const ctx = useCtx()
   const [pagerPage, setPage] = useAtom(queuePagerPageAtom)
+  const isHistoryReady = useHistoryPrewarm(isMorphing)
   const didResetRef = useRef(false)
   // Seed the pager with the window height so the first commit already lays the
   // pages out at a real height. A zero first height keeps the queue page
@@ -109,6 +111,7 @@ export const QueuePager = ({
               insets={insets}
               audioId={audioId}
               blurhash={blurhash}
+              isHistoryReady={isHistoryReady}
               historyScrollY={historyScrollY}
               onBackToQueue={handleBackToQueue}
             />

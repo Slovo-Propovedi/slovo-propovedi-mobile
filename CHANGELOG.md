@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The fullscreen queue now opens and closes without multi-second JS stalls: the History page list is prewarmed only after the queue morph settles (showing the pinned band and an empty list until then, then filling in place), and both pager lists bound their offscreen window so offscreen rows no longer mount in batches right after opening
 - On the fullscreen queue's History page, swiping down now scrolls the chat-style list toward older entries instead of switching back, while swiping up at the bottom anchor returns to the queue; the web wheel mirrors it (wheel down scrolls to older entries, wheel up returns), so the history list can be scrolled again
 - The fullscreen player's cover ⇄ queue morph no longer flashes or jumps: the queue pager is pinned on the queue page for the whole flight (no history page blink and no page slide under the morph), the shared artwork layer keeps a constant clip anchor so the artwork no longer jumps for a frame at the morph boundaries, and the compact cover stays mounted under the enter fade so the handoff never blanks the slot
 - Fixed a startup crash on Android caused by a per-render ref-churn loop in TouchableOpacity

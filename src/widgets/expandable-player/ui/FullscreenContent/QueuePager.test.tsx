@@ -7,6 +7,7 @@ import { playerFocusRequestAtom } from '../../model/playerFocusRequest'
 import { queuePagerPageAtom, queuePagerProgressSv } from '../../model/queuePagerState'
 import { PlaylistHistoryView } from './PlaylistHistoryView'
 import { QueuePager } from './QueuePager'
+import { HISTORY_PREWARM_DELAY_MS } from './useHistoryPrewarm'
 
 jest.mock('./PlaylistHistoryView', () => ({
   PlaylistHistoryView: jest.fn(() => null),
@@ -17,8 +18,12 @@ const PAGE_HEIGHT = 400
 const QUEUE_CHILD_TEXT = 'queue-page-child'
 
 interface HistoryViewProps {
+  isHistoryReady: boolean
   onBackToQueue: () => void
 }
+
+const latestHistoryProps = () =>
+  jest.mocked(PlaylistHistoryView).mock.calls.at(-1)?.[0] as HistoryViewProps
 
 interface TransformStyle {
   transform: Array<{ translateY: number | string }>
@@ -48,7 +53,61 @@ describe('<QueuePager>', () => {
     await renderPager()
 
     expect(PlaylistHistoryView).toHaveBeenCalled()
+    expect(latestHistoryProps().isHistoryReady).toBe(false)
     expect(screen.getByText(QUEUE_CHILD_TEXT)).toBeTruthy()
+  })
+
+  test('prewarms the history page only after the queue morph settles', async () => {
+    jest.useFakeTimers({ doNotFake: ['setImmediate'] })
+    try {
+      const ctx = getSharedTestCtx()
+      const view = await renderPager(ctx, true)
+
+      expect(latestHistoryProps().isHistoryReady).toBe(false)
+      await act(async () => {
+        jest.advanceTimersByTime(HISTORY_PREWARM_DELAY_MS * 2)
+      })
+      expect(latestHistoryProps().isHistoryReady).toBe(false)
+
+      await view.rerender(
+        <QueuePager
+          insets={INSETS}
+          audioId='sermon-1'
+          isMorphing={false}
+          queueScrollY={makeMutable(0)}
+        >
+          <Text>{QUEUE_CHILD_TEXT}</Text>
+        </QueuePager>,
+      )
+      expect(latestHistoryProps().isHistoryReady).toBe(false)
+
+      await act(async () => {
+        jest.advanceTimersByTime(HISTORY_PREWARM_DELAY_MS)
+      })
+      expect(latestHistoryProps().isHistoryReady).toBe(true)
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
+  test('cancels the pending history prewarm when the close morph starts', async () => {
+    jest.useFakeTimers({ doNotFake: ['setImmediate'] })
+    try {
+      const ctx = getSharedTestCtx()
+      const view = await renderPager(ctx, false)
+
+      await view.rerender(
+        <QueuePager isMorphing insets={INSETS} audioId='sermon-1' queueScrollY={makeMutable(0)}>
+          <Text>{QUEUE_CHILD_TEXT}</Text>
+        </QueuePager>,
+      )
+      await act(async () => {
+        jest.advanceTimersByTime(HISTORY_PREWARM_DELAY_MS * 2)
+      })
+      expect(latestHistoryProps().isHistoryReady).toBe(false)
+    } finally {
+      jest.useRealTimers()
+    }
   })
 
   test('lays out the pager column at a real height on the first commit before the clip measures', async () => {

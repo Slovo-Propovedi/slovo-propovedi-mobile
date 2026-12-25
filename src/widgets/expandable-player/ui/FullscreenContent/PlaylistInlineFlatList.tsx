@@ -1,7 +1,7 @@
 import { type FlatList, type FlatListProps } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { webScrollHostProps } from 'shared/ui'
-import { INITIAL_NUM_TO_RENDER, STICKY_PLAYLIST_HEADER } from './playlistInlineListConfig'
+import { INLINE_PLAYER_LIST_TUNING, STICKY_PLAYLIST_HEADER } from './playlistInlineListConfig'
 import { playlistInlineListContent } from './PlaylistInlineView.styles'
 import { type QueueItem, queueItemKey } from './playlistQueueData'
 
@@ -54,6 +54,7 @@ export const PlaylistInlineFlatList = ({
 }) => (
   <Animated.FlatList
     {...webHostProps()}
+    {...INLINE_PLAYER_LIST_TUNING}
     data={data}
     ref={listRef}
     onScroll={onScroll}
@@ -66,7 +67,6 @@ export const PlaylistInlineFlatList = ({
     onScrollEndDrag={onScrollEndDrag}
     onScrollBeginDrag={onScrollBeginDrag}
     onMomentumScrollEnd={onMomentumScrollEnd}
-    initialNumToRender={INITIAL_NUM_TO_RENDER}
     stickyHeaderIndices={STICKY_PLAYLIST_HEADER}
     onMomentumScrollBegin={onMomentumScrollBegin}
     onScrollToIndexFailed={onScrollToIndexFailed}
