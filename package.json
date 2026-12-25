@@ -140,7 +140,7 @@
     "jest-expo": "~58.0.16",
     "knip": "^6.55.0",
     "lint-staged": "^17.7.0",
-    "orval": "8.52.0",
+    "orval": "8.55.0",
     "patch-package": "^8.0.1",
     "prettier": "^3.10.2",
     "react-native-web": "0.22.0",
