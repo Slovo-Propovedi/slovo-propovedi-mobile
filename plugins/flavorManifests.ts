@@ -70,6 +70,7 @@ export const buildProdFlavorManifest = (
         <category android:name="android.intent.category.BROWSABLE"/>
         <data android:scheme="https" android:host="${hostname}" android:path="/listen"/>
         <data android:scheme="https" android:host="${hostname}" android:path="/listen/playlist"/>
+        <data android:scheme="https" android:host="${hostname}" android:path="/listen/preacher-playlist"/>
       </intent-filter>
     </activity>
   </application>
