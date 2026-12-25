@@ -28,7 +28,7 @@ dependencies {
 
   // Explicit media3 copies so this module compiles against ExoPlayer types even
   // if the expo-audio publication stops exposing them as `api`.
-  def androidxMedia3Version = "1.9.0"
+  def androidxMedia3Version = "1.11.2"
   implementation "androidx.media3:media3-common:$androidxMedia3Version"
   implementation "androidx.media3:media3-exoplayer:$androidxMedia3Version"
 
