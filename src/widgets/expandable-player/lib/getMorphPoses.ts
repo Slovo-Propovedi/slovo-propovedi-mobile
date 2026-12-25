@@ -53,6 +53,38 @@ export const getMorphArtworkGeometry = (
 }
 
 /**
+ * Style frame of the shared artwork layer for one morph state: the square
+ * frame interpolated between the slots, shifted by the panel clip and by the
+ * frozen list offset (zero at the cover rest, full offset at the queue rest).
+ * Worklet-safe: the animated style calls it on the UI thread, and the render
+ * also commits its current value as the static style so a native relayout
+ * while the flight runs cannot drop the square geometry (same contract as the
+ * container's resting geometry).
+ * @param from - Cover slot rect in middle-area coordinates.
+ * @param to - Compact queue slot rect in middle-area coordinates.
+ * @param progress - Morph progress (0 = cover, 1 = list).
+ * @param clipTop - Panel clip edge in middle-area coordinates.
+ * @param listOffset - Frozen list offset contribution, in dp.
+ */
+export const getMorphArtworkFrame = (
+  from: MorphRect,
+  to: MorphRect,
+  progress: number,
+  clipTop: number,
+  listOffset: number,
+): { height: number; left: number; top: number; width: number } => {
+  'worklet'
+  const geometry = getMorphArtworkGeometry(from, to, progress)
+
+  return {
+    height: geometry.size,
+    left: geometry.left,
+    top: geometry.top - clipTop - listOffset,
+    width: geometry.size,
+  }
+}
+
+/**
  * Exit pose of the cover's bottom track row: it rides the artwork's vertical
  * travel during W1, then fades out across W2. Worklet-safe.
  * @param progress - Morph progress.

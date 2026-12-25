@@ -46,6 +46,27 @@ describe('<QueuePager>', () => {
     expect(screen.getByText(QUEUE_CHILD_TEXT)).toBeTruthy()
   })
 
+  test('lays out the pager column at a real height on the first commit before the clip measures', async () => {
+    await renderPager()
+
+    const columns = screen.root?.queryAll(node => {
+      const style = StyleSheet.flatten(node.props.style)
+
+      return Array.isArray(style?.transform) && typeof style?.height === 'number'
+    })
+    const column = columns?.find(node => {
+      const style = StyleSheet.flatten(node.props.style)
+
+      return style?.height !== undefined && style.height !== 0
+    })
+
+    if (!column) throw new Error('the pager column was not laid out on the first commit')
+    const style = StyleSheet.flatten(column.props.style)
+
+    expect(style.height).toBeGreaterThan(0)
+    expect(style.transform?.[0]).toEqual({ translateY: -(style.height ?? 0) / 2 })
+  })
+
   test('starts every fresh mount on the queue page', async () => {
     const ctx = getSharedTestCtx()
     queuePagerPageAtom(ctx, 'history')

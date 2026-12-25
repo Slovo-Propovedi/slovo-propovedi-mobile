@@ -188,6 +188,51 @@ describe('<MorphArtworkLayer>', () => {
   })
 })
 
+describe('<MorphArtworkLayer> mount stability', () => {
+  const findLayer = () =>
+    screen.root?.queryAll(
+      node => StyleSheet.flatten(node.props.style)?.borderRadius !== undefined,
+    )[0]
+  const noop = () => undefined
+
+  test('keeps the same artwork view when the panel clip turns on and off', async () => {
+    const view = await render(<Harness clipTop={64} onReady={noop} />)
+    const first = findLayer()
+
+    expect(first).toBeTruthy()
+
+    await view.rerender(<Harness onReady={noop} />)
+    const second = findLayer()
+
+    expect(second).toBe(first)
+  })
+
+  test('keeps a pass-through wrapper in cover mode so the tree shape never switches', async () => {
+    await renderLayer()
+
+    const layer = findLayer()
+    const wrapperStyle = StyleSheet.flatten(layer?.parent?.props.style)
+
+    expect(wrapperStyle).toEqual(expect.objectContaining({ overflow: 'visible', top: 0 }))
+  })
+
+  test('commits the current geometry as a static style so a native relayout keeps the square', async () => {
+    const { worklet } = await renderLayer()
+
+    const committed = StyleSheet.flatten(findLayer()?.props.style)
+    const geometry = worklet()
+
+    expect(committed).toEqual(
+      expect.objectContaining({
+        height: geometry.height,
+        left: geometry.left,
+        top: geometry.top,
+        width: geometry.width,
+      }),
+    )
+  })
+})
+
 describe('<MorphArtworkLayer> first-commit paint', () => {
   test('decodes the blurhash at the square aspect on the first commit', async () => {
     await renderLayer()
@@ -217,8 +262,11 @@ describe('<MorphArtworkLayer> opacity composition', () => {
 
     await renderLayer({ coverStyle })
 
-    const rootStyle = screen.root?.props.style
+    const layer = screen.root?.queryAll(
+      node => StyleSheet.flatten(node.props.style)?.borderRadius !== undefined,
+    )[0]
+    const layerStyle = layer?.props.style
 
-    expect(Array.isArray(rootStyle) && rootStyle.includes(coverStyle)).toBe(true)
+    expect(Array.isArray(layerStyle) && layerStyle.includes(coverStyle)).toBe(true)
   })
 })

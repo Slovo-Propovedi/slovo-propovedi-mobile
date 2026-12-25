@@ -9,13 +9,16 @@ import { isValidBlurhash } from './isValidBlurhash'
 // from the same props — the band copy only has to line its frame up with the
 // window (see PlaylistInlineStickyBand).
 //
-// Until the blurhash decodes, paint nothing (neither the surface fallback nor
-// the scrim): a fresh layer would otherwise show a solid slab over the pixels
-// already behind it, while a transparent layer coincides with them — the
-// container surface under the real backdrop, the warm real backdrop under the
-// band copy that mounts on expand. The image stays mounted at zero opacity so
-// it decodes; a missing/invalid hash or a decode error settles at once to the
-// surface fallback.
+// Until the blurhash is actually DISPLAYED, paint nothing (neither the surface
+// fallback nor the scrim): a fresh layer would otherwise show a solid slab over
+// the pixels already behind it, while a transparent layer coincides with them —
+// the container surface under the real backdrop, the warm real backdrop under
+// the band copy that mounts on expand. The gate is onDisplay, not onLoad: a
+// ready resource (cached blurhash) reports onLoad before its native image view
+// paints, and revealing then would paint this view's fallbackColor slab for a
+// frame. The image stays mounted at zero opacity so it decodes; a missing or
+// invalid hash settles at once to the surface fallback, and a decode error
+// settles it too.
 const styles = StyleSheet.create({
   backdrop: {
     ...StyleSheet.absoluteFill,
@@ -44,17 +47,17 @@ export const PlayerBackdropSurface = ({
   fallbackColor: string
 }) => {
   const validHash = isValidBlurhash(blurhash) ? blurhash : null
-  const [decodedHash, setDecodedHash] = useState<null | string>(null)
-  const isPainted = validHash === null || decodedHash === validHash
-  const markDecoded = () => setDecodedHash(validHash)
+  const [paintedHash, setPaintedHash] = useState<null | string>(null)
+  const isPainted = validHash === null || paintedHash === validHash
+  const markPainted = () => setPaintedHash(validHash)
 
   return (
     <>
       <View style={isPainted ? styles.backdrop : styles.undecoded}>
         <BlurhashBackground
           blurhash={blurhash}
-          onLoad={markDecoded}
-          onError={markDecoded}
+          onError={markPainted}
+          onDisplay={markPainted}
           fallbackColor={fallbackColor}
         />
       </View>

@@ -6,7 +6,7 @@ import Animated, {
 } from 'react-native-reanimated'
 import { type AudioPlayerData } from 'entities/sermon'
 import { RADIUSES } from 'shared/ui/theme'
-import { getMorphArtworkGeometry, type MorphRect } from '../../lib/getMorphPoses'
+import { getMorphArtworkFrame, type MorphRect } from '../../lib/getMorphPoses'
 import { ArtworkSquare } from './ArtworkSquare'
 import { type MorphFallbackSlots } from './morphFallbackSlots'
 
@@ -57,34 +57,47 @@ export const MorphArtworkLayer = ({
   progress: SharedValue<number>
   scrollY?: SharedValue<number>
 }) => {
+  const from = coverRect.value.size > 0 ? coverRect.value : fallback.cover
+  const to = listRect.value.size > 0 ? listRect.value : fallback.list
   const geometryStyle = useAnimatedStyle(() => {
-    const from = coverRect.value.size > 0 ? coverRect.value : fallback.cover
-    const to = listRect.value.size > 0 ? listRect.value : fallback.list
-    const geometry = getMorphArtworkGeometry(from, to, progress.value)
     // Zero at the cover rest, full list offset at the queue rest: the close
     // morph starts on the scrolled compact slot instead of jumping to the top.
+    const liveFrom = coverRect.value.size > 0 ? coverRect.value : fallback.cover
+    const liveTo = listRect.value.size > 0 ? listRect.value : fallback.list
     const listOffset = (scrollY?.value ?? 0) * progress.value
 
-    return {
-      height: geometry.size,
-      left: geometry.left,
-      top: geometry.top - (clipTop ?? 0) - listOffset,
-      width: geometry.size,
-    }
+    return getMorphArtworkFrame(liveFrom, liveTo, progress.value, clipTop ?? 0, listOffset)
   })
+  // Mirrors the live frame in the React-committed style (Issue #63): on native
+  // a relayout or commit during the flight must not leave the layer without
+  // its square geometry, which reads as the artwork stretching/narrowing.
+  const restingStyle = getMorphArtworkFrame(
+    from,
+    to,
+    progress.value,
+    clipTop ?? 0,
+    (scrollY?.value ?? 0) * progress.value,
+  )
 
   const layer = (
-    <Animated.View pointerEvents='none' style={[styles.layer, geometryStyle, coverStyle]}>
+    <Animated.View
+      pointerEvents='none'
+      style={[styles.layer, geometryStyle, restingStyle, coverStyle]}
+    >
       <Animated.View style={styles.fill}>
         <ArtworkSquare audio={audio} blurhash={blurhash} backgroundColor={backgroundColor} />
       </Animated.View>
     </Animated.View>
   )
 
-  if (clipTop === undefined) return layer
-
+  // One wrapper for both modes: toggling the structure around the layer would
+  // remount its Animated.View/CoverImage at the clip boundary (open start and
+  // close end), flashing a fresh placeholder over the painted cover.
   return (
-    <View pointerEvents='none' style={[styles.clip, { top: clipTop }]}>
+    <View
+      pointerEvents='none'
+      style={clipTop === undefined ? styles.passThrough : [styles.clip, { top: clipTop }]}
+    >
       {layer}
     </View>
   )
@@ -109,5 +122,9 @@ const styles = StyleSheet.create({
     borderRadius: RADIUSES.slider,
     overflow: 'hidden',
     position: 'absolute',
+  },
+  passThrough: {
+    ...StyleSheet.absoluteFill,
+    overflow: 'visible',
   },
 })

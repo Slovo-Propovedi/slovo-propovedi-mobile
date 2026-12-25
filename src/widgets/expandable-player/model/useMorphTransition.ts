@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import { useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { EXPAND_DURATION_MS } from './expandDurations'
@@ -26,7 +26,10 @@ export const useMorphTransition = (showPlaylist: boolean) => {
     setIsMorphing(true)
   }
 
-  useEffect(() => {
+  // Layout effect: the animation starts in the commit (before paint), so the
+  // heavy mount of the incoming view cannot delay it by a frame and read as a
+  // late jump at the start of the flight.
+  useLayoutEffect(() => {
     if (!isMorphing) return
 
     progress.value = withTiming(

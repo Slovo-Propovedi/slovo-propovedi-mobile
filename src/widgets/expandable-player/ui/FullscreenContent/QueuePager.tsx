@@ -1,6 +1,6 @@
 import { useAtom, useCtx } from '@reatom/npm-react'
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
-import { type LayoutChangeEvent, View, type ViewInstance } from 'react-native'
+import { type LayoutChangeEvent, useWindowDimensions, View, type ViewInstance } from 'react-native'
 import { GestureDetector } from 'react-native-gesture-handler'
 import Animated, {
   type SharedValue,
@@ -50,9 +50,18 @@ export const QueuePager = ({
   const ctx = useCtx()
   const [pagerPage, setPage] = useAtom(queuePagerPageAtom)
   const didResetRef = useRef(false)
-  const [pageHeight, setPageHeight] = useState(0)
+  // Seed the pager with the window height so the first commit already lays the
+  // pages out at a real height. A zero first height keeps the queue page
+  // clipped to nothing until the clip's onLayout re-renders mid-morph, which on
+  // native pops the list content in only after the animation has started and
+  // relayouts the FlatList under the flight. The real clip height replaces the
+  // seed on the first layout; both ends stay top-aligned (translate = -height,
+  // queue page offset = +height).
+  const { height: windowHeight } = useWindowDimensions()
+  const initialHeight = Math.max(windowHeight, 1)
+  const [pageHeight, setPageHeight] = useState(initialHeight)
   const [clipNode, setClipNode] = useState<unknown>(null)
-  const pageHeightSv = useSharedValue(0)
+  const pageHeightSv = useSharedValue(initialHeight)
   const historyScrollY = useSharedValue(0)
   const handleClipRef = useCallback((node: null | ViewInstance) => setClipNode(node), [])
   const handleClipLayout = useCallback(
