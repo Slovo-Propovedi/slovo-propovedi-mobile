@@ -83,6 +83,7 @@ const listElement = ({
   headerElement = <Text>Заголовок</Text>,
   isSummaryFooterHidden,
   onContainerFocus,
+  onPressPreacher,
   onPressPreachersTitle,
   renderItem = renderRow,
   reserveHeight = RESERVE,
@@ -96,6 +97,7 @@ const listElement = ({
   headerElement?: ReactElement
   isSummaryFooterHidden?: boolean
   onContainerFocus?: () => void
+  onPressPreacher?: (artist: string) => void
   onPressPreachersTitle?: () => void
   renderItem?: ListRenderItem<TracksListData[number]>
   reserveHeight?: number
@@ -115,6 +117,7 @@ const listElement = ({
     headerElement={headerElement}
     separatorColor={SEPARATOR_COLOR}
     contentPull={shared(contentPull)}
+    onPressPreacher={onPressPreacher}
     onContainerFocus={onContainerFocus}
     headerBlockHeight={headerBlockHeight}
     emptyMessageColor={emptyMessageColor}
@@ -279,6 +282,26 @@ describe('<PlaylistTrackList>', () => {
     await fireEvent.press(screen.getByLabelText('Проповедники в этом плейлисте'))
 
     expect(onPressPreachersTitle).toHaveBeenCalledTimes(1)
+  })
+
+  test('forwards a preacher card press to the owner', async () => {
+    const onPressPreacher = jest.fn()
+    await renderWithProviders(
+      listElement({
+        onPressPreacher,
+        sermons: [
+          {
+            ...buildTrack('s1', 'A').sermon,
+            artist: 'Вовк Андрей Александрович',
+            durationSeconds: 60,
+          },
+        ],
+      }),
+    )
+
+    await fireEvent.press(screen.getByText('Вовк А.А'))
+
+    expect(onPressPreacher).toHaveBeenCalledWith('Вовк Андрей Александрович')
   })
 
   test('colors the empty message from the palette', async () => {

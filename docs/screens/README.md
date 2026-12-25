@@ -19,6 +19,8 @@
 | ------------------------ | ------------------------------------------ | ------------ |
 | «Слушать» (главный)      | [listen.md](./listen.md)                   | готов        |
 | Плейлист                 | [playlist.md](./playlist.md)               | готов        |
+| Проповедники плейлиста   | [playlist-preachers.md](./playlist-preachers.md) | готов   |
+| Проповедник-плейлист     | [preacher-playlist.md](./preacher-playlist.md)   | готов   |
 | Редактирование плейлиста | [playlist-edit.md](./playlist-edit.md)     | готов        |
 | Список плейлистов секции | [playlist-list.md](./playlist-list.md)     | готов        |
 | «Мои плейлисты»          | [my-playlists.md](./my-playlists.md)       | готов        |
