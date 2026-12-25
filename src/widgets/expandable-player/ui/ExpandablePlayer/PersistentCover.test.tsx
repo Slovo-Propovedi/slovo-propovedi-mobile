@@ -5,11 +5,14 @@ import { type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { isSearchChromeRetractAtom } from 'features/sermon-search/@x/barMorph'
 import { type AudioPlayerData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
+import { usePersistentSharedValue } from 'shared/mocks/usePersistentSharedValue'
 import { RADIUSES } from 'shared/ui/theme'
 import { miniPillOpacitySv } from '../../model/miniPillFade'
 import { queueMorphActiveSv } from '../../model/queueMorphActive'
 import { showDetailsAtom } from '../../model/showDetailsAtom'
 import { showPlaylistAtom } from '../../model/showPlaylistAtom'
+import { getFullscreenArtworkSize } from '../FullscreenContent/expandedLayoutStyles'
+import { getMiniArtworkSize } from './miniArtworkSlot'
 import { PersistentCover } from './PersistentCover'
 
 let mockWindowHeight = 800
@@ -23,7 +26,6 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
 jest.mock('shared/ui/layout', () => ({
   ...jest.requireActual('shared/ui/layout'),
   useBarBottomPadding: () => 20,
-  useIsWideLayout: () => false,
 }))
 
 jest.mock('../../lib/useMiniPillShiftTranslateY', () => ({
@@ -169,13 +171,13 @@ describe('<PersistentCover>', () => {
     expect(countArtwork()).toBe(1)
   })
 
-  test('hides for the inline-queue morph without unmounting', async () => {
+  test('hides for the inline-queue morph at fullscreen without unmounting', async () => {
     const { pose, progress } = await renderCover()
+    progress.value = 1
 
     await act(async () => {
       queueMorphActiveSv.value = true
     })
-    progress.value = 0.5
     expect(pose()?.opacity).toBe(0)
     expect(countArtwork()).toBe(1)
 
@@ -183,6 +185,57 @@ describe('<PersistentCover>', () => {
       queueMorphActiveSv.value = false
     })
     expect(pose()?.opacity).toBe(1)
+  })
+
+  test('reveals the cover when collapse starts mid queue-close morph', async () => {
+    const { pose, progress } = await renderCover()
+    progress.value = 1
+
+    await act(async () => {
+      queueMorphActiveSv.value = true
+    })
+    expect(pose()?.opacity).toBe(0)
+
+    progress.value = 0.6
+    expect(pose()?.opacity).toBe(1)
+
+    progress.value = 1
+    expect(pose()?.opacity).toBe(0)
+  })
+
+  test('reads rotated window geometry from the pre-paint shared channels on the next frame', async () => {
+    jest
+      .spyOn(Reanimated, 'useSharedValue')
+      .mockImplementation(usePersistentSharedValue as unknown as typeof Reanimated.useSharedValue)
+
+    const { rerender } = await renderWithProviders(
+      <Harness
+        onReady={progress => {
+          progressRef.current = progress
+        }}
+      />,
+    )
+    const compactPose = worklets.at(-1) as StyleWorklet
+
+    expect(compactPose().transform[2].scale).toBeCloseTo(36 / 248, 10)
+
+    mockWindowWidth = 1024
+    await rerender(
+      <Harness
+        onReady={progress => {
+          progressRef.current = progress
+        }}
+      />,
+    )
+    const widePose = worklets.at(-1) as StyleWorklet
+
+    expect(widePose().transform[2].scale).toBeCloseTo(
+      getMiniArtworkSize(true) / getFullscreenArtworkSize(1024),
+      10,
+    )
+    // The previously registered worklet must also see the channel update, not
+    // the geometry captured at the commit before the rotation.
+    expect(compactPose()).toEqual(widePose())
   })
 
   test('starts on the mini slot relative to the expanding sheet and lands on the cover slot', async () => {
