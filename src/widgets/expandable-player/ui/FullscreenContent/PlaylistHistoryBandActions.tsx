@@ -1,7 +1,9 @@
+import { useAtom } from '@reatom/npm-react'
 import { StyleSheet, Text, View } from 'react-native'
 import { PressableButton } from 'shared/ui'
 import { COLORS, FONT_SIZES, INDENTS, MIN_TOUCH_TARGET, RADIUSES } from 'shared/ui/theme'
 import { usePlayerFocusTarget } from '../../lib/usePlayerFocusTarget'
+import { queuePagerPageAtom } from '../../model/queuePagerState'
 
 const CLEAR_LABEL = 'Очистить'
 const CLEAR_ACCESSIBILITY_LABEL = 'Очистить историю'
@@ -29,7 +31,8 @@ export const PlaylistHistoryBandActions = ({
   onClear: () => void
   showBackToQueue: boolean
 }) => {
-  const queueFocusRef = usePlayerFocusTarget('backToQueue')
+  const [pagerPage] = useAtom(queuePagerPageAtom)
+  const queueFocusRef = usePlayerFocusTarget('backToQueue', undefined, pagerPage === 'history')
 
   return (
     <View style={styles.actions}>

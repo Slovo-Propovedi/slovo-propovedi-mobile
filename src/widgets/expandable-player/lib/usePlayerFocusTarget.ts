@@ -1,5 +1,5 @@
 import { useAtom, useCtx } from '@reatom/npm-react'
-import { type Ref, type RefCallback, useCallback, useEffect, useState } from 'react'
+import { type Ref, type RefCallback, useCallback, useEffect, useRef, useState } from 'react'
 import { Platform, type ViewInstance } from 'react-native'
 import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
 import { focusDomNode } from 'shared/lib/tab-cycle'
@@ -17,18 +17,31 @@ import {
  * native TV focus request on D-pad platforms) and consumes the request.
  * @param target - Request target this control answers to.
  * @param externalRef - Optional roving/focus-chain ref to keep receiving the node.
+ * @param isActive - Whether the target's page/owner is currently visible.
  * @returns Callback ref to attach to the control.
  */
 export const usePlayerFocusTarget = (
   target: PlayerFocusTarget,
   externalRef?: Ref<ViewInstance>,
+  isActive = true,
 ): RefCallback<ViewInstance> => {
   const ctx = useCtx()
   const [request] = useAtom(playerFocusRequestAtom)
   const [node, setNode] = useState<null | ViewInstance>(null)
+  // Synchronous mount marker: `node` state lags a detaching ref until its
+  // setState render commits, so the effect must verify the node is still live
+  // before moving focus onto it (a detached view is already unmounted).
+  const mountedNodeRef = useRef<null | ViewInstance>(null)
 
   useEffect(() => {
-    if (request !== target || node === null) return
+    if (request !== target) return
+    if (!isActive) {
+      // A hidden page's control cannot take real focus; drop the request so a
+      // later page reveal cannot claim a stale handoff.
+      consumePlayerFocusRequest(ctx, target)
+      return
+    }
+    if (node === null || mountedNodeRef.current !== node) return
     // Never let the handoff scroll: the target band may sit on a pager page
     // that is still sliding in (or clipped by the `overflow: hidden` clip
     // area), and a browser scroll-into-view would leave the clip scrolled
@@ -37,9 +50,12 @@ export const usePlayerFocusTarget = (
     else if (isTVPlatform()) requestNativeFocus(node)
     else return
     consumePlayerFocusRequest(ctx, target)
-  }, [ctx, node, request, target])
+  }, [ctx, isActive, node, request, target])
 
-  const setNodeRef = useCallback((next: null | ViewInstance) => setNode(next), [])
+  const setNodeRef = useCallback((next: null | ViewInstance) => {
+    mountedNodeRef.current = next
+    setNode(next)
+  }, [])
 
   return useMergedRef<ViewInstance>(externalRef ?? null, setNodeRef)
 }

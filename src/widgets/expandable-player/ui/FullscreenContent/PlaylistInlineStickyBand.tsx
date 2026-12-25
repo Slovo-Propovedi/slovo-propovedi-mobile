@@ -1,9 +1,11 @@
+import { useAtom } from '@reatom/npm-react'
 import { type LayoutChangeEvent, StyleSheet, Text, View, type ViewStyle } from 'react-native'
 import { type AnimatedStyle, type SharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { PressableButton } from 'shared/ui'
 import { COLORS, FONT_SIZES, INDENTS, MIN_TOUCH_TARGET, RADIUSES } from 'shared/ui/theme'
 import { usePlayerFocusTarget } from '../../lib/usePlayerFocusTarget'
+import { queuePagerPageAtom } from '../../model/queuePagerState'
 import { PlayerStickyBand } from './PlayerStickyBand'
 import { PlaylistInlineHeader } from './PlaylistInlineHeader'
 import { PLAYLIST_INLINE_COVER_BLOCK_HEIGHT } from './PlaylistInlineView.styles'
@@ -44,7 +46,8 @@ export const PlaylistInlineStickyBand = ({
   playlist: PlaylistData
   scrollY: SharedValue<number>
 }) => {
-  const historyFocusRef = usePlayerFocusTarget('openHistory')
+  const [pagerPage] = useAtom(queuePagerPageAtom)
+  const historyFocusRef = usePlayerFocusTarget('openHistory', undefined, pagerPage === 'queue')
 
   return (
     <PlayerStickyBand

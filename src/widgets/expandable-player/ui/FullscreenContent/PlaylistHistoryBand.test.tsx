@@ -6,6 +6,7 @@ import { FOCUS_RING_TEST_ID } from 'shared/ui/focus-ring/FocusRing'
 import { COLORS, LightTheme, MIN_TOUCH_TARGET } from 'shared/ui/theme'
 import { ThemeContext } from 'shared/ui/theme/ThemeContext/themeContext'
 import { playerFocusRequestAtom } from '../../model/playerFocusRequest'
+import { queuePagerPageAtom } from '../../model/queuePagerState'
 import { BlurhashBackground } from '../ExpandablePlayer/BlurhashBackground'
 import { PlaylistHistoryBand } from './PlaylistHistoryBand'
 
@@ -53,6 +54,7 @@ describe('<PlaylistHistoryBand>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     playerFocusRequestAtom(getSharedTestCtx(), null)
+    queuePagerPageAtom(getSharedTestCtx(), 'queue')
   })
 
   test('keeps its band actions at least a 48 dp touch target', async () => {
@@ -71,6 +73,9 @@ describe('<PlaylistHistoryBand>', () => {
     try {
       const ctx = getSharedTestCtx()
       await renderBand({ showBackToQueue: true })
+      await act(async () => {
+        queuePagerPageAtom(ctx, 'history')
+      })
 
       await act(async () => {
         playerFocusRequestAtom(ctx, 'backToQueue')
