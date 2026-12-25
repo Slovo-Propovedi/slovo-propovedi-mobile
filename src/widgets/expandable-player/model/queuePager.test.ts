@@ -5,9 +5,11 @@ import {
   getPagerRestProgress,
   getPagerSwitchTarget,
   getQueuePagerTranslateY,
+  isQueuePagerAtTop,
   QUEUE_PAGER_ACTIVATION_OFFSET,
   QUEUE_PAGER_PAGE_SWITCH_THRESHOLD,
   QUEUE_PAGER_SWITCH_VELOCITY,
+  QUEUE_PAGER_TOP_EPSILON,
 } from './queuePager'
 import { accumulateQueueWheelPull } from './queuePagerWheel'
 
@@ -58,13 +60,45 @@ describe('getPagerGestureDecision', () => {
     ).toBe('fail')
   })
 
-  test('fails a downward pull when the active list is scrolled', () => {
+  test('treats a near-top list offset as the anchor so a settling list opens on one pull', () => {
+    expect(
+      getPagerGestureDecision({
+        scrollY: QUEUE_PAGER_TOP_EPSILON,
+        translationY: QUEUE_PAGER_ACTIVATION_OFFSET,
+      }),
+    ).toBe('activate')
+  })
+
+  test('waits on a scrolled list instead of failing so the same pull can land on the anchor', () => {
     expect(
       getPagerGestureDecision({
         scrollY: 40,
         translationY: 40,
       }),
+    ).toBe('wait')
+    expect(
+      getPagerGestureDecision({
+        scrollY: 0,
+        translationY: 40,
+      }),
+    ).toBe('activate')
+  })
+
+  test('fails a scrolled-list pull that turns upward', () => {
+    expect(
+      getPagerGestureDecision({
+        scrollY: 40,
+        translationY: -QUEUE_PAGER_ACTIVATION_OFFSET,
+      }),
     ).toBe('fail')
+  })
+})
+
+describe('isQueuePagerAtTop', () => {
+  test('accepts the settle tolerance and rejects a scrolled list', () => {
+    expect(isQueuePagerAtTop(0)).toBe(true)
+    expect(isQueuePagerAtTop(QUEUE_PAGER_TOP_EPSILON)).toBe(true)
+    expect(isQueuePagerAtTop(QUEUE_PAGER_TOP_EPSILON + 0.5)).toBe(false)
   })
 })
 
@@ -161,5 +195,12 @@ describe('accumulateQueueWheelPull', () => {
   test('ignores a scrolled list and downward wheel scroll', () => {
     expect(accumulateQueueWheelPull(40, -100, 30, 0)).toEqual({ accumulated: 0, switched: false })
     expect(accumulateQueueWheelPull(40, 100, 0, 0)).toEqual({ accumulated: 0, switched: false })
+  })
+
+  test('counts a near-top list offset as the top, matching the touch pull tolerance', () => {
+    expect(accumulateQueueWheelPull(0, -100, QUEUE_PAGER_TOP_EPSILON, 0)).toEqual({
+      accumulated: 40,
+      switched: false,
+    })
   })
 })

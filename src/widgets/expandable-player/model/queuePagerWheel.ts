@@ -1,6 +1,5 @@
-import { QUEUE_PAGER_PAGE_SWITCH_THRESHOLD } from './queuePager'
+import { isQueuePagerAtTop, QUEUE_PAGER_PAGE_SWITCH_THRESHOLD } from './queuePager'
 
-const WHEEL_SCROLLED_THRESHOLD = 1
 // Wheel `deltaMode` values mapped to a pixel-scale pull distance in dp:
 // DOM_DELTA_PIXEL (0) is already pixels, DOM_DELTA_LINE (1) is ~40 px per
 // line (Firefox), DOM_DELTA_PAGE (2) is ~800 px per page.
@@ -34,7 +33,7 @@ export const accumulateQueueWheelPull = (
   scrollY: number,
   deltaMode = 0,
 ): { accumulated: number; switched: boolean } => {
-  if (scrollY > WHEEL_SCROLLED_THRESHOLD || deltaY >= 0) return { accumulated: 0, switched: false }
+  if (!isQueuePagerAtTop(scrollY) || deltaY >= 0) return { accumulated: 0, switched: false }
 
   const pull = Math.min(Math.abs(deltaY) * wheelPullScale(deltaMode), WHEEL_EVENT_PULL_CAP)
   const next = accumulated + pull

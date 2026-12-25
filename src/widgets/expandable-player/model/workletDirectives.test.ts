@@ -12,6 +12,7 @@ const WORKLET_HELPERS: Array<[string, string[]]> = [
     'queuePager.ts',
     [
       'getQueuePagerTranslateY',
+      'isQueuePagerAtTop',
       'getPagerGestureDecision',
       'getPagerDragProgress',
       'getPagerPullDecision',

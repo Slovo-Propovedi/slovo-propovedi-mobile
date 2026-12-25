@@ -2,6 +2,7 @@ import { useCtx } from '@reatom/npm-react'
 import { useEffect } from 'react'
 import { Platform } from 'react-native'
 import { type SharedValue } from 'react-native-reanimated'
+import { isQueuePagerAtTop } from './queuePager'
 import { animateQueuePagerTo } from './queuePagerControls'
 import { queuePagerPageAtom, queuePagerProgressSv } from './queuePagerState'
 import { accumulateQueueWheelPull } from './queuePagerWheel'
@@ -60,7 +61,7 @@ export const useQueuePagerWheel = ({
       const scrollY = page === 'queue' ? queueScrollY.value : historyScrollY.value
       const result = accumulateQueueWheelPull(accumulated, event.deltaY, scrollY, event.deltaMode)
       accumulated = result.accumulated
-      if (scrollY > 1 || event.deltaY >= 0) return
+      if (!isQueuePagerAtTop(scrollY) || event.deltaY >= 0) return
 
       event.preventDefault()
       if (!result.switched) return

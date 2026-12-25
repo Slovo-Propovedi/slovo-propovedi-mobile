@@ -10,15 +10,27 @@ export const QUEUE_PAGER_SWITCH_VELOCITY = 500
 export const QUEUE_PAGER_SWITCH_DURATION_MS = 250
 /** Downward drag travel before the pager pan takes the gesture over. */
 export const QUEUE_PAGER_ACTIVATION_OFFSET = 15
-const QUEUE_SCROLLED_THRESHOLD = 1
+/** Offset tolerance (dp) within which a settling list still counts as at its top. */
+export const QUEUE_PAGER_TOP_EPSILON = 8
 
 type PagerGestureDecision = 'activate' | 'fail' | 'wait'
 
 /**
- * Vertical offset of the two-page column inside the queue viewport. The
- * column holds the history page above the queue; at progress 0 the queue is
- * at rest in the viewport, and increasing progress slides the whole column
- * down so the history enters from the top while the queue leaves below.
+ * Whether the list offset sits at the pull anchor within the settle tolerance
+ * (queue content top, inverted history bottom). Worklet-safe: shared by the
+ * touch pull and the wheel pull.
+ * @param scrollY - Live list offset.
+ */
+export const isQueuePagerAtTop = (scrollY: number): boolean => {
+  'worklet'
+
+  return scrollY <= QUEUE_PAGER_TOP_EPSILON
+}
+
+/**
+ * Vertical offset of the two-page column inside the queue viewport: the
+ * history page sits above the queue; progress 0 puts the queue at rest and
+ * increasing progress slides the column down so history enters from above.
  * @param progress - Pager progress: 0 = queue, 1 = history.
  * @param pageHeight - Height of one page (the queue viewport).
  * @returns TranslateY of the column, in dp.
@@ -32,13 +44,12 @@ export const getQueuePagerTranslateY = (progress: number, pageHeight: number): n
 }
 
 /**
- * Whether the fullscreen pager pan should take the gesture over from the
- * active page's list. Only a downward drag at the scroll top pulls the other
- * page in; upward drags and drags on a scrolled list belong to the list.
- * @param params - Current list offset and finger travel.
+ * Whether the pager pan takes over from the list: downward at the anchor
+ * activates, upward fails to the list, and downward while still scrolled waits
+ * so the native list keeps the scroll and the same pull lands on the anchor.
+ * @param params - Live list offset and finger travel since touch-down, in dp.
  * @param params.scrollY - Live offset of the active page's list.
- * @param params.translationY - Finger travel since the gesture began, in dp.
- * @returns `activate` to drive the pager, `fail` to hand the gesture to the list.
+ * @param params.translationY - Finger travel since touch-down, in dp.
  */
 export const getPagerGestureDecision = ({
   scrollY,
@@ -50,15 +61,15 @@ export const getPagerGestureDecision = ({
   'worklet'
   if (translationY <= -QUEUE_PAGER_ACTIVATION_OFFSET) return 'fail'
   if (translationY < QUEUE_PAGER_ACTIVATION_OFFSET) return 'wait'
-  if (scrollY > QUEUE_SCROLLED_THRESHOLD) return 'fail'
+  if (!isQueuePagerAtTop(scrollY)) return 'wait'
 
   return 'activate'
 }
 
 /**
- * Pager progress that follows the finger during a pull: the queue page drags
- * progress up from 0, the history page drags it down from 1, so a downward
- * pull at the top of either page moves toward the other page.
+ * Pager progress that follows the finger during a pull: the queue drags it up
+ * from 0, the history drags it down from 1, so a downward pull at either
+ * page's anchor moves toward the other page.
  * @param params - Active page, measured viewport height and drag travel.
  * @param params.page - Page the gesture started on.
  * @param params.pageHeight - Height of one page, in dp (0 before layout).
@@ -81,8 +92,8 @@ export const getPagerDragProgress = ({
 }
 
 /**
- * Release decision of a pager pull: a pull past the distance threshold or a
- * fast downward flick switches the page, otherwise it springs back.
+ * Release decision of a pager pull: past the distance threshold or a fast
+ * downward flick switches the page, otherwise it springs back.
  * @param params - Pull distance and release velocity.
  * @param params.translationY - Total downward drag travel, in dp.
  * @param params.velocityY - Release velocity along the vertical axis, in dp/s.
