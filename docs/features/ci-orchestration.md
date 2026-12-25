@@ -291,6 +291,14 @@ scripts/ci/setup-github-mirror.sh
 - **Артефакт-actions: GitHub — v4, Forgejo — v3.** На GitHub-hosted workflow'ах `upload-artifact` теперь v4 (v3 полностью отключён на GitHub-hosted раннерах); на Forgejo-стороне загрузка/скачивание остаются v3 — раннер Forgejo не умеет GitHub Results API. REST-скачивание артефактов диспетчером (`GET .../runs/{id}/artifacts` + `archive_download_url`) версионно-агностично: v4 сменил внутреннее хранение, а не API.
 - **GitHub-workflow'ы — только `workflow_dispatch`.** Никаких `push`/`pull_request` триггеров: зеркало не должно запускать сборки само по себе.
 
+### Промах зеркала на новый артефакт (lazy sync)
+
+Симптом (инцидент 2026-12-25, `react-android:0.88.2-0`): после обновления RN/Expo новая тяжёлая AAR (`react-android-*-debug.aar`) не находится — `Could not find react-android-0.88.2-0-debug.aar`, а `Searched in the following locations:` перечисляет **только** URL Aliyun, хотя `mavenCentral()` в списке репозиториев есть.
+
+Причина: Gradle закрепляет модуль за первым репозиторием, где нашёл его метаданные (`.pom`/`.module`), и сам артефакт берёт только оттуда. Aliyun проксирует Central лениво: метаданные уже закэшированы, а большой артефакт ещё нет — populate по требованию может оборваться на середине передачи. К `mavenCentral()` Gradle для этого модуля уже не откатывается.
+
+Лечение: обычно достаточно перезапустить сборку — к этому моменту Aliyun заполнил кэш. Проверка: `curl -I https://maven.aliyun.com/repository/central/<path>` — ожидаем `200` и sha1, совпадающий с `repo1.maven.org`. Если всё ещё падает — обойти зеркало: `MAVEN_ALIYUN_MIRROR=false yarn run:android` (или в локальном env); на GitHub-hosted CI переменная уже `'false'`. В инциденте первое разрешение упало примерно за 35 с до заполнения кэша: last-modified `14:47:30 MSK` против запроса Gradle в `14:46:56`.
+
 ## Распространение на остальные репозитории
 
 Паттерн раскатан (2026-11-11) на `slovo-propovedi-backend`, `slovo-propovedi-docs`, `slovo-propovedi-landing` и `slovo-propovedi-playbook`. Скрипты параметризованы (`GH_REPO`/`WORKFLOW` у диспетчера, `FORGEJO_REPO`/`GITHUB_REPO` у setup-скрипта), поэтому копии в репозиториях идентичны; отличаются только `actions/checks` и контекст статуса:
