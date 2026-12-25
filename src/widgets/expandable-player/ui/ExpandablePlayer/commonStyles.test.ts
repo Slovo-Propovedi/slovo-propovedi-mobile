@@ -2,6 +2,13 @@ import { LightTheme } from 'shared/ui/theme'
 import { createCommonStyles, miniLayerStyle } from './commonStyles'
 
 describe('player layers draw order', () => {
+  test('orders the single glass substrate below pill content and the container root', () => {
+    const styles = createCommonStyles(LightTheme)
+
+    expect(styles.glassLayer.zIndex).toBeLessThan(miniLayerStyle.zIndex)
+    expect(miniLayerStyle.zIndex).toBeLessThan(styles.container.zIndex)
+  })
+
   test('mini pill layer carries no elevation', () => {
     // Android reorders elevation only within sibling groups; the pill's order is
     // carried by zIndex, not elevation.

@@ -30,7 +30,6 @@ import { useMiniPillTuck } from './useMiniPillTuck'
  * @param root0.miniBarRestingStyle - React-committed resting pill geometry for the current bar state.
  * @param root0.miniBarStyle - Animated pill geometry during the bar morph.
  * @param root0.miniPan - Pan gesture that expands the player.
- * @param root0.miniStyle - Animated opacity style.
  * @param root0.onPlayPause - Play/pause toggle handler.
  * @param root0.onPress - Tap handler that expands the player.
  * @param root0.playing - Whether playback is active.
@@ -48,7 +47,6 @@ export const CollapsedMiniPlayer = ({
   miniBarRestingStyle,
   miniBarStyle,
   miniPan,
-  miniStyle,
   onPlayPause,
   onPress,
   playing,
@@ -65,7 +63,6 @@ export const CollapsedMiniPlayer = ({
   miniBarRestingStyle: ViewStyle
   miniBarStyle: AnimatedStyle<ViewStyle>
   miniPan: GestureType
-  miniStyle: AnimatedStyle<ViewStyle>
   onPlayPause: () => Promise<void>
   onPress: () => void
   playing: boolean
@@ -113,7 +110,6 @@ export const CollapsedMiniPlayer = ({
         ref={miniTargetRef}
         playlist={playlist}
         progress={progress}
-        miniStyle={miniStyle}
         tuckStyle={tuckStyle}
         isCovered={isExpanded}
         miniStyles={miniStyles}
@@ -122,7 +118,6 @@ export const CollapsedMiniPlayer = ({
         barCollapsed={barCollapsed}
         miniBarStyle={miniBarStyle}
         currentTheme={currentTheme}
-        tabBarHeight={tabBarHeight}
         miniBarRestingStyle={miniBarRestingStyle}
       />
     </Animated.View>

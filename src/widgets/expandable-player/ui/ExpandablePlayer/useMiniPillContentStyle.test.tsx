@@ -1,30 +1,10 @@
 import { renderHook } from '@testing-library/react-native'
-import { Dimensions, Platform } from 'react-native'
 import * as Reanimated from 'react-native-reanimated'
-import { type SharedValue, useSharedValue } from 'react-native-reanimated'
-import { oneLineBarMorphDriver } from 'widgets/tab-bar/@x/morph'
-import { isTVPlatform } from 'shared/lib/tv'
-import { getIsWideLayoutSync } from 'shared/ui/layout'
-import { getExpandArtworkFlight } from '../../lib/expandArtworkFlight'
-import { getFullscreenArtworkSize } from '../FullscreenContent/expandedLayoutStyles'
-import { getFullscreenMiddleArea } from '../FullscreenContent/useFullscreenCollapseStyles'
-import { getMiniArtworkCenterXOffset, getMiniArtworkSize } from './miniArtworkSlot'
+import { makeMutable, type SharedValue } from 'react-native-reanimated'
+import { getExpandArtworkSheetRide } from '../../lib/expandArtworkStage'
+import { type ExpandFlightGeometry, ExpandFlightProvider } from '../../model/expandFlightContext'
+import { getExpandArtworkFlightFromChannels } from './getExpandArtworkFlightFromChannels'
 import { useMiniPillContentStyle } from './useMiniPillContentStyle'
-
-const TAB_BAR_HEIGHT = 98
-const BOTTOM_PADDING = 20
-let mockWindowHeight = 800
-let mockWindowWidth = 400
-
-jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
-  __esModule: true,
-  default: () => ({ fontScale: 1, height: mockWindowHeight, width: mockWindowWidth }),
-}))
-
-jest.mock('shared/ui/layout', () => ({
-  ...jest.requireActual('shared/ui/layout'),
-  useBarBottomPadding: () => BOTTOM_PADDING,
-}))
 
 type StyleWorklet = () => {
   opacity: number
@@ -32,56 +12,47 @@ type StyleWorklet = () => {
 }
 
 const worklets: StyleWorklet[] = []
-const progressRef: { current: null | SharedValue<number> } = { current: null }
-const readProgress = (): null | SharedValue<number> => progressRef.current
 
-const expectedFlight = () => {
-  const fullScreenHeight = Math.min(Dimensions.get('screen').height, mockWindowHeight)
-  const contentWidth =
-    Platform.OS === 'web' ? mockWindowWidth : Math.min(mockWindowWidth, mockWindowHeight)
-  const isWideLayout = getIsWideLayoutSync(mockWindowWidth, fullScreenHeight, isTVPlatform())
+const createGeometry = (overrides: Partial<ExpandFlightGeometry> = {}): ExpandFlightGeometry => ({
+  barProgress: makeMutable(0),
+  contentWidthShared: makeMutable(390),
+  fontScaleShared: makeMutable(1),
+  forceWide: false,
+  fullScreenHeightShared: makeMutable(800),
+  screenWidthShared: makeMutable(400),
+  tabBarHeightShared: makeMutable(98),
+  wideBottomInsetShared: makeMutable(20),
+  ...overrides,
+})
 
-  return getExpandArtworkFlight({
-    barProgress: oneLineBarMorphDriver.progress.value,
-    contentWidth,
-    fullScreenHeight,
-    fullSize: getFullscreenArtworkSize(mockWindowWidth),
-    isWideLayout,
-    middleAreaHeight: getFullscreenMiddleArea(
-      { height: fullScreenHeight, width: mockWindowWidth },
-      BOTTOM_PADDING,
-      1,
-    ).height,
-    miniCenterXOffset: getMiniArtworkCenterXOffset(isWideLayout),
-    miniSize: getMiniArtworkSize(isWideLayout),
-    screenWidth: mockWindowWidth,
-    tabBarHeight: TAB_BAR_HEIGHT,
-    wideBottomInset: BOTTOM_PADDING,
-  })
-}
-
-const renderStyle = async (initialProgress: number) => {
+const renderStyle = async (initialProgress: number, geometry = createGeometry()) => {
   worklets.length = 0
-  progressRef.current = null
+  const progressRef: { current: null | SharedValue<number> } = { current: null }
 
-  await renderHook(() => {
-    const progress = useSharedValue(initialProgress)
-    progressRef.current = progress
+  await renderHook(
+    () => {
+      const nextProgress = makeMutable(initialProgress)
+      progressRef.current = nextProgress
 
-    return useMiniPillContentStyle(progress, TAB_BAR_HEIGHT)
-  })
+      return useMiniPillContentStyle(nextProgress)
+    },
+    {
+      wrapper: ({ children }) => (
+        <ExpandFlightProvider value={geometry}>{children}</ExpandFlightProvider>
+      ),
+    },
+  )
 
-  const progress = readProgress()
+  const progress = progressRef.current
   const worklet = worklets.at(-1)
   if (!progress || !worklet) throw new Error('pill content style was not exposed')
 
-  return { progress, worklet }
+  return { geometry, progress, worklet }
 }
 
 describe('useMiniPillContentStyle', () => {
   beforeEach(() => {
-    mockWindowWidth = 400
-    mockWindowHeight = 800
+    worklets.length = 0
     jest.spyOn(Reanimated, 'useAnimatedStyle').mockImplementation(((worklet: StyleWorklet) => {
       worklets.push(worklet)
 
@@ -122,20 +93,33 @@ describe('useMiniPillContentStyle', () => {
     expect(worklet().opacity).toBe(1)
   })
 
-  test('rides the sheet upward with the cover during the early flight', async () => {
-    const { progress, worklet } = await renderStyle(0)
-    const flight = expectedFlight()
+  test('rides the sheet upward from the shared flight channels', async () => {
+    const { geometry, progress, worklet } = await renderStyle(0)
+    const flight = getExpandArtworkFlightFromChannels(geometry)
 
     progress.value = 0.05
-    expect(worklet().transform).toEqual([{ translateY: -flight.sheetTop * 0.05 }])
+    expect(worklet().transform).toEqual([{ translateY: getExpandArtworkSheetRide(0.05, flight) }])
   })
 
-  test('rides the wide sheet by its own rest height', async () => {
-    mockWindowWidth = 1024
-    const { progress, worklet } = await renderStyle(0)
-    const flight = expectedFlight()
+  test('rides the wide sheet from the shared wide channels', async () => {
+    const geometry = createGeometry({ screenWidthShared: makeMutable(1024) })
+    const { progress, worklet } = await renderStyle(0, geometry)
+    const flight = getExpandArtworkFlightFromChannels(geometry)
 
     progress.value = 0.05
-    expect(worklet().transform).toEqual([{ translateY: -flight.sheetTop * 0.05 }])
+    expect(worklet().transform).toEqual([{ translateY: getExpandArtworkSheetRide(0.05, flight) }])
+  })
+
+  test('recomputes the ride when a shared channel changes after mount', async () => {
+    const { geometry, progress, worklet } = await renderStyle(0)
+
+    geometry.tabBarHeightShared.value = 130
+    geometry.fullScreenHeightShared.value = 900
+    const liveFlight = getExpandArtworkFlightFromChannels(geometry)
+
+    progress.value = 0.05
+    expect(worklet().transform).toEqual([
+      { translateY: getExpandArtworkSheetRide(0.05, liveFlight) },
+    ])
   })
 })

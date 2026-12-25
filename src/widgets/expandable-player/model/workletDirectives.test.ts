@@ -61,6 +61,10 @@ const WORKLET_HELPERS: Array<[string, string[]]> = [
     ['getMiniArtworkSize', 'getMiniArtworkCenterXOffset'],
   ],
   ['../lib/getFlightEndOpacity.ts', ['getFlightEndOpacity']],
+  [
+    '../ui/ExpandablePlayer/getExpandArtworkFlightFromChannels.ts',
+    ['getExpandArtworkFlightFromChannels'],
+  ],
 ]
 
 const readSource = (file: string) => readFileSync(join(__dirname, file), 'utf8')

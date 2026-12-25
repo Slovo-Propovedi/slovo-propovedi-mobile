@@ -138,6 +138,18 @@ describe('<GlassSurface>', () => {
     expect(findRim()).toHaveLength(1)
   })
 
+  test('applies an animated radius override to the clip and the hairline rim', async () => {
+    setPlatform('android')
+    await render(<GlassSurface isLight radius={999} radiusStyle={{ borderRadius: 12 }} />)
+
+    const root = StyleSheet.flatten(screen.root?.props.style)
+    const rim = findRim()[0]
+
+    expect(root?.overflow).toBe('hidden')
+    expect(root?.borderRadius).toBe(12)
+    expect(StyleSheet.flatten(rim?.props.style)?.borderRadius).toBe(12)
+  })
+
   test('android 12+ blurs the registered page backdrop with dimezis', async () => {
     setPlatform('android', 35)
     const blurTarget = createBlurTarget()

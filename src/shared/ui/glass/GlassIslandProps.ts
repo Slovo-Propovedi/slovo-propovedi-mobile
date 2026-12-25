@@ -17,8 +17,6 @@ export interface GlassIslandProps {
   children: ReactNode
   /** Native D-pad: whether the pressable host may take focus. */
   focusable?: boolean
-  /** Style of the glass surface only (opacity fades of the shell); the host keeps its own style. */
-  glassStyle?: StyleProp<AnimatedStyle<ViewStyle>>
   /** Native D-pad: ask the engine to focus the pressable host once. */
   hasTVPreferredFocus?: boolean
   hostStyle?: StyleProp<ViewStyle>
@@ -36,6 +34,8 @@ export interface GlassIslandProps {
   onKeyDown?: (event: unknown) => void
   onPress?: () => void
   pointerEvents?: 'auto' | 'box-none' | 'box-only' | 'none'
+  /** Paints the shared glass surface; false is a transparent host over an ancestor substrate. */
+  showGlass?: boolean
   /** Web: explicit tab stop of the pressable host (-1 removes it from Tab). */
   tabIndex?: -1 | 0
 }

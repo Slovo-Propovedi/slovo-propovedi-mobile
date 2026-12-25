@@ -16,6 +16,14 @@ export const createCommonStyles = (theme: ThemeColors) =>
       position: 'absolute',
       zIndex: 200,
     },
+    // The single glass substrate under both the mini pill content and the
+    // fullscreen sheet; sits below the mini content layer and the container's
+    // cover/content root, above the page backdrop.
+    glassLayer: {
+      overflow: 'hidden',
+      position: 'absolute',
+      zIndex: 160,
+    },
     // Full-screen wrapper for the whole widget (background-recovery remount subtree).
     // pointerEvents must live inside StyleSheet.create (NOT inline): on web RNW only
     // polyfills the non-CSS values 'box-none'/'box-only' when it compiles a style to
@@ -59,9 +67,12 @@ export const miniLayerStyle = StyleSheet.create({
     alignItems: 'center',
     bottom: 0,
     left: 0,
+    // Pill content paints above the container's glass substrate and below the
+    // container root (cover + fullscreen content, zIndex 200).
     position: 'absolute',
     right: 0,
     top: 0,
+    zIndex: 180,
   },
 }).layer
 

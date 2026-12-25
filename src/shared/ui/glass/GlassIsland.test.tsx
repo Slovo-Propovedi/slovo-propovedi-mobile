@@ -54,23 +54,21 @@ describe('<GlassIsland>', () => {
     })
   })
 
-  test('applies the shell style to the glass surface only, leaving the host content opaque', async () => {
+  test('omits the glass surface for a transparent host while keeping the content slot', async () => {
     await render(
-      <GlassIsland isLight glassStyle={{ opacity: 0.25 }} hostStyle={{ marginTop: HOST_MARGIN }}>
+      <GlassIsland
+        isLight
+        showGlass={false}
+        onPress={jest.fn()}
+        hostStyle={{ marginTop: HOST_MARGIN }}
+      >
         <Text>{ISLAND_CONTENT}</Text>
       </GlassIsland>,
     )
 
-    const host = findHost()
-    expect(StyleSheet.flatten(host?.props.style)?.opacity).toBeUndefined()
-    const shell =
-      screen.root?.queryAll(node => StyleSheet.flatten(node.props.style)?.opacity === 0.25)[0] ??
-      null
-
-    if (!shell) throw new Error('glass shell wrapper was not rendered')
-    expect(findBlurs()).toHaveLength(1)
-    expect(within(shell).queryByText(ISLAND_CONTENT)).toBeNull()
-    expect(within(host).getByText(ISLAND_CONTENT)).toBeTruthy()
+    expect(findBlurs()).toHaveLength(0)
+    expect(within(findHost()).getByText(ISLAND_CONTENT)).toBeTruthy()
+    expect(screen.getByRole('button')).toBeTruthy()
   })
 
   test('calls onPress from the pressable host', async () => {

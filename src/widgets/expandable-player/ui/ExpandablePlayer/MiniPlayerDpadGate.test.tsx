@@ -19,6 +19,22 @@ type TVRemoteHandler = (event: TVRemoteEventLike) => void
 
 const mockIsWideLayout = { value: true }
 
+jest.mock('../../model/expandFlightContext', () => {
+  const mutable = (value: number) => ({ value })
+  const geometry = {
+    barProgress: mutable(0),
+    contentWidthShared: mutable(390),
+    fontScaleShared: mutable(1),
+    forceWide: false,
+    fullScreenHeightShared: mutable(800),
+    screenWidthShared: mutable(400),
+    tabBarHeightShared: mutable(98),
+    wideBottomInsetShared: mutable(20),
+  }
+
+  return { useExpandFlightGeometry: () => geometry }
+})
+
 jest.mock('expo-router', () => ({
   useIsFocused: () => true,
   useNavigation: () => ({ addListener: jest.fn() }),
@@ -219,11 +235,9 @@ const renderPill = (ctx: Ctx = createCtx(), isCovered = false) =>
     <MiniPlayer
       isLight
       audio={AUDIO}
-      miniStyle={{}}
       playing={false}
       playlist={null}
       miniBarStyle={{}}
-      tabBarHeight={98}
       onPress={jest.fn()}
       showSpinner={false}
       barCollapsed={false}

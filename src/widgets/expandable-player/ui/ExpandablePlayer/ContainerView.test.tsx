@@ -5,12 +5,36 @@ import { type SharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
+import { GlassSurface } from 'shared/ui'
 import { keyboardBottomInsetSv, setKeyboardLiftSuppressed } from 'shared/ui/layout'
-import { LightTheme, RADIUSES } from 'shared/ui/theme'
+import { LightTheme, PLAYER_SIZES, RADIUSES } from 'shared/ui/theme'
+import { getMiniPlayerGeometry } from '../../lib/getMiniPlayerGeometry'
+import { getRestingContainerStyle } from '../../lib/getRestingContainerStyle'
 import { COLLAPSE_DURATION_MS } from '../../model/expandDurations'
 import { BlurhashBackground } from './BlurhashBackground'
 import { ContainerView } from './ContainerView'
 import { createStyles } from './styles'
+
+const mockPageTarget = { current: null }
+
+jest.mock('../../model/expandFlightContext', () => {
+  const mutable = (value: number) => ({ value })
+  const geometry = {
+    barProgress: mutable(0),
+    contentWidthShared: mutable(390),
+    fontScaleShared: mutable(1),
+    forceWide: false,
+    fullScreenHeightShared: mutable(800),
+    screenWidthShared: mutable(400),
+    tabBarHeightShared: mutable(98),
+    wideBottomInsetShared: mutable(20),
+  }
+
+  return {
+    ExpandFlightProvider: ({ children }: { children: unknown }) => children,
+    useExpandFlightGeometry: () => geometry,
+  }
+})
 
 jest.mock('../FullscreenContent/FullscreenContent', () => {
   const { Text } = jest.requireActual('react-native')
@@ -36,6 +60,8 @@ jest.mock('shared/ui', () => {
     ),
     createGlassStyles: jest.requireActual('shared/ui/glass/glass').createGlassStyles,
     getGlassFill: jest.requireActual('shared/ui/glass/glass').getGlassFill,
+    GlassSurface: jest.fn(() => <View testID='container-glass' />),
+    usePageBlurTarget: () => mockPageTarget,
   }
 })
 
@@ -46,6 +72,7 @@ jest.mock('expo-status-bar', () => ({
 const FULLSCREEN_TEST_ID = 'fullscreen-content'
 const COVER_TEST_ID = 'cover-image'
 const EDGE_FADES_TEST_ID = 'player-edge-fades'
+const CONTAINER_GLASS_TEST_ID = 'container-glass'
 const AUDIO_URL = 'https://example.com/audio.mp3'
 
 const AUDIO: AudioPlayerData = {
@@ -66,8 +93,6 @@ const PLAYLIST: PlaylistData = {
   sermons: [],
   title: 'Тестовый плейлист',
 }
-
-const BASE_COLOR = 'rgba(232, 232, 232, 0.75)'
 
 const baseProps = {
   audio: AUDIO,
@@ -140,8 +165,8 @@ describe('<ContainerView> background artwork layers', () => {
   test('renders no surface overlay above the background artwork', async () => {
     // Regression: the legacy miniOverlay (theme.surface + RADIUSES.round, absoluteFill,
     // mounted above the artwork) painted an oval sheet over the expanding artwork
-    // during the expand/collapse morph. It is dead at rest (container opacity 0) —
-    // the layer must not exist at all.
+    // during the expand/collapse morph. The single substrate is the container's
+    // glass surface below the cover.
     await renderWithProviders(<ContainerView {...baseProps} expanded={false} />)
 
     const overlayNodes = screen.root?.queryAll(
@@ -151,19 +176,58 @@ describe('<ContainerView> background artwork layers', () => {
     expect(overlayNodes ?? []).toHaveLength(0)
   })
 
-  test('paints the translucent pill-glass base on the background layer, not the root', async () => {
-    // The pill's translucent fill stays under the crossfading blurhash; the
-    // container root carries no opaque surface slab (which used to flash white
-    // on the first drag frame) and no longer hides the persistent cover.
-    await renderWithProviders(<ContainerView {...baseProps} expanded={false} />)
-    const root = findContainerNode()
-
-    expect(StyleSheet.flatten(root?.props.style)?.backgroundColor).toBeUndefined()
-    const base = screen.root?.queryAll(
-      instance => StyleSheet.flatten(instance.props.style)?.backgroundColor === BASE_COLOR,
+  test('renders the shared glass surface as the container substrate from the rest commit', async () => {
+    const { rerender } = await renderWithProviders(
+      <ContainerView {...baseProps} expanded={false} />,
     )
+    const glass = screen.getByTestId(CONTAINER_GLASS_TEST_ID)
+    const glassProps = jest.mocked(GlassSurface).mock.calls.at(-1)?.[0]
 
-    expect(base?.length).toBe(1)
+    expect(glassProps).toMatchObject({
+      blurTarget: mockPageTarget,
+      isLight: true,
+      radius: RADIUSES.round,
+    })
+    expect(glassProps?.radiusStyle).toMatchObject({
+      borderRadius: PLAYER_SIZES.miniPlayerHeight / 2,
+    })
+    // The container root stays transparent: the shared glass paints the fill,
+    // blur, hairline rim and sheen (one substrate for pill and fullscreen).
+    expect(StyleSheet.flatten(findContainerNode()?.props.style)?.backgroundColor).toBeUndefined()
+
+    await rerender(<ContainerView {...baseProps} expanded />)
+    expect(screen.getByTestId(CONTAINER_GLASS_TEST_ID)).toBe(glass)
+    expect(
+      screen.root?.queryAll(node => node.props.testID === CONTAINER_GLASS_TEST_ID),
+    ).toHaveLength(1)
+  })
+
+  test('keeps the container resting glass geometry identical to the mini pill geometry', () => {
+    for (const isWideLayout of [false, true]) {
+      const input = {
+        barCollapsed: false,
+        contentWidth: 390,
+        expanded: false,
+        fullScreenHeight: 800,
+        isWideLayout,
+        screenWidth: isWideLayout ? 1024 : 400,
+        tabBarHeight: 98,
+        wideBottomInset: 20,
+      }
+      const pill = getMiniPlayerGeometry({ ...input, barProgress: 0 })
+      const resting = getRestingContainerStyle(input)
+
+      expect(resting).toEqual({
+        borderBottomLeftRadius: pill.radius,
+        borderBottomRightRadius: pill.radius,
+        borderTopLeftRadius: pill.radius,
+        borderTopRightRadius: pill.radius,
+        bottom: pill.bottom,
+        left: pill.left,
+        top: pill.top,
+        width: pill.width,
+      })
+    }
   })
 })
 
@@ -186,6 +250,8 @@ describe('<ContainerView> edge fade layering', () => {
     const edgeIndex = ids.indexOf(EDGE_FADES_TEST_ID)
 
     expect(edgeIndex).toBeGreaterThanOrEqual(0)
+    expect(ids.indexOf(CONTAINER_GLASS_TEST_ID)).toBeGreaterThanOrEqual(0)
+    expect(ids.indexOf(CONTAINER_GLASS_TEST_ID)).toBeLessThan(edgeIndex)
     expect(edgeIndex).toBeLessThan(ids.indexOf(COVER_TEST_ID))
     expect(edgeIndex).toBeLessThan(ids.indexOf(FULLSCREEN_TEST_ID))
   })

@@ -1,5 +1,4 @@
 import { useAtom } from '@reatom/npm-react'
-import { View } from 'react-native'
 import { useAddToPlaylistModal } from 'features/add-to-playlist'
 import { useExpandPlayerTourAction } from '../../lib/useExpandPlayerTourAction'
 import { showMenuAtom } from '../../model/showMenuAtom'
@@ -10,6 +9,7 @@ import { useExpandAnimation } from '../../model/useExpandAnimation'
 import { CollapsedMiniPlayer } from './CollapsedMiniPlayer'
 import { ContainerView } from './ContainerView'
 import { type ExpandablePlayerProps } from './ExpandablePlayerProps'
+import { ExpandFlightScope } from './ExpandFlightScope'
 import { PlayerBackdrop } from './PlayerBackdrop'
 import { createStyles } from './styles'
 import { useExpandablePlayerGesture } from './useExpandablePlayerGesture'
@@ -38,11 +38,11 @@ export const ExpandablePlayer = ({ style }: ExpandablePlayerProps) => {
     barCollapsedTop,
     barExpandedTop,
     containerStyle,
+    flightGeometry,
     forceGeometryReapply,
     fullStyle,
     miniBarRestingStyle,
     miniBarStyle,
-    miniStyle,
     progress,
     restingContainerStyle,
     screenHeight,
@@ -73,13 +73,16 @@ export const ExpandablePlayer = ({ style }: ExpandablePlayerProps) => {
     onMismatch: forceGeometryReapply,
   })
 
-  // Height is a geometry input (80dp guess until measured), never a mount gate.
-  if (!audio) return null
+  if (!audio) return null // height is geometry input (80dp guess), never a mount gate
 
   const overlayStyle = isPillTucked ? styles.recoveryOverlayTucked : undefined
 
   return (
-    <View key={recoveryKey} style={[styles.recoveryOverlay, overlayStyle]}>
+    <ExpandFlightScope
+      key={recoveryKey}
+      geometry={flightGeometry}
+      style={[styles.recoveryOverlay, overlayStyle]}
+    >
       <PlayerBackdrop
         style={styles.backdrop}
         screenWidth={screenWidth}
@@ -92,7 +95,6 @@ export const ExpandablePlayer = ({ style }: ExpandablePlayerProps) => {
         isLight={isLight}
         playlist={playlist}
         progress={progress}
-        miniStyle={miniStyle}
         isExpanded={expanded}
         onPlayPause={togglePlay}
         miniPan={gesture.miniPan}
@@ -123,6 +125,6 @@ export const ExpandablePlayer = ({ style }: ExpandablePlayerProps) => {
         restingContainerStyle={restingContainerStyle}
       />
       {modal}
-    </View>
+    </ExpandFlightScope>
   )
 }

@@ -1,7 +1,8 @@
 import { BlurView } from 'expo-blur'
 import { LinearGradient } from 'expo-linear-gradient'
 import { type ComponentRef, type RefObject } from 'react'
-import { Platform, StyleSheet, View } from 'react-native'
+import { Platform, StyleSheet, View, type ViewStyle } from 'react-native'
+import Animated, { type AnimatedStyle } from 'react-native-reanimated'
 import { useGlassBlurTarget } from './blurTargetContext'
 import { supportsAndroidBackdropBlur } from './blurTargets'
 import { createGlassStyles, getGlassFill, GLASS } from './glass'
@@ -33,15 +34,19 @@ import { getWebGlassStyle } from './webGlass'
  * provider's target and `null` opts out of it.
  * @param root0.isLight - Active theme; selects the fill, rim and blur tint.
  * @param root0.radius - Corner radius of the hairline rim; matches the host shape.
+ * @param root0.radiusStyle - Animated corner-radius override for surfaces whose
+ * shape grows with the expand flight.
  */
 export const GlassSurface = ({
   blurTarget,
   isLight,
   radius,
+  radiusStyle,
 }: {
   blurTarget?: null | RefObject<ComponentRef<typeof View> | null>
   isLight: boolean
   radius: number
+  radiusStyle?: AnimatedStyle<ViewStyle>
 }) => {
   const glass = createGlassStyles(isLight, radius)
   const isWeb = Platform.OS === 'web'
@@ -58,12 +63,14 @@ export const GlassSurface = ({
     : glass.fill
 
   return (
-    <View
+    <Animated.View
       pointerEvents='none'
-      style={[StyleSheet.absoluteFill, styles.clip, { borderRadius: radius }]}
+      style={[StyleSheet.absoluteFill, styles.clip, { borderRadius: radius }, radiusStyle]}
     >
       {isWeb ? (
-        <View style={[StyleSheet.absoluteFill, getWebGlassStyle(isLight, radius)]} />
+        <Animated.View
+          style={[StyleSheet.absoluteFill, getWebGlassStyle(isLight, radius), radiusStyle]}
+        />
       ) : (
         <>
           <BlurView
@@ -91,8 +98,8 @@ export const GlassSurface = ({
         />
       )}
       {/* Web carries its rim on the glass sheet itself. */}
-      {!isWeb && <View style={[StyleSheet.absoluteFill, glass.rim]} />}
-    </View>
+      {!isWeb && <Animated.View style={[StyleSheet.absoluteFill, glass.rim, radiusStyle]} />}
+    </Animated.View>
   )
 }
 

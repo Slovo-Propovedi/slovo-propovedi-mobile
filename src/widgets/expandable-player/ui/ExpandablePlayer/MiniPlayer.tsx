@@ -6,7 +6,7 @@ import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
 import { focusPreviousRegionEntry } from 'shared/lib/list-navigation'
 import { focusPreviousCycleStopFromPill } from 'shared/lib/tab-cycle'
 import { useNonTouchPlatform } from 'shared/lib/tv'
-import { GlassIsland, usePageBlurTarget } from 'shared/ui'
+import { GlassIsland } from 'shared/ui'
 import { useIsWideLayout, useLayoutBaseWidth, WIDE_MINI_PLAYER_MAX_WIDTH } from 'shared/ui/layout'
 import { useMiniPillDpadGate } from '../../lib/useMiniPillDpadGate'
 import { miniPillColumnStyle } from './commonStyles'
@@ -27,7 +27,6 @@ export const MiniPlayer = forwardRef<ViewInstance, MiniPlayerProps>(
       miniBarRestingStyle,
       miniBarStyle,
       miniPan,
-      miniStyle,
       miniStyles,
       onPlayPause,
       onPress,
@@ -35,13 +34,10 @@ export const MiniPlayer = forwardRef<ViewInstance, MiniPlayerProps>(
       playlist,
       progress,
       showSpinner,
-      tabBarHeight,
       tuckStyle,
     },
     ref,
   ) => {
-    // The pill frosts the page target (search overlay included), never chrome's.
-    const pageBlurTarget = usePageBlurTarget()
     // Wide windows move the transport left of the artwork; phones keep compact.
     const isWideLayout = useIsWideLayout()
     // The pill is SIZED on its natively centred column (`getWideMiniPlayerGeometry`)
@@ -87,8 +83,7 @@ export const MiniPlayer = forwardRef<ViewInstance, MiniPlayerProps>(
               onPress={onPress}
               {...(focusGate.hostTarget ?? {})}
               isLight={isLight}
-              glassStyle={miniStyle}
-              blurTarget={pageBlurTarget}
+              showGlass={false}
               accessibilityRole={MINI_PLAYER_ROW_ROLE}
               onKeyDown={webArrowGroup.containerProps.onKeyDown}
               tabIndex={isNonTouch || isCovered ? -1 : undefined}
@@ -116,7 +111,6 @@ export const MiniPlayer = forwardRef<ViewInstance, MiniPlayerProps>(
                 miniStyles={miniStyles}
                 onPlayPause={onPlayPause}
                 showSpinner={showSpinner}
-                tabBarHeight={tabBarHeight}
                 currentTheme={currentTheme}
                 isWideLayout={isWideLayout}
               />

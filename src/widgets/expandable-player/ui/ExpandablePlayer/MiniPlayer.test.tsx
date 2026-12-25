@@ -1,7 +1,7 @@
 import { createCtx } from '@reatom/framework'
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native'
-import { type ComponentProps, type ComponentRef, createRef, type ReactNode } from 'react'
-import { Platform, StyleSheet, type TextStyle, type View } from 'react-native'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
+import { type ComponentProps, type ReactNode } from 'react'
+import { Platform, StyleSheet, type TextStyle } from 'react-native'
 import { type GestureType } from 'react-native-gesture-handler'
 import { type SharedValue } from 'react-native-reanimated'
 import { onboardingTargetRectsAtom, onboardingTourAtom } from 'features/onboarding'
@@ -11,8 +11,7 @@ import { useDomArrowGroup } from 'shared/lib/arrow-group'
 import { installFakePointerMedia } from 'shared/lib/testing'
 import { mockMeasureInWindow } from 'shared/mocks/measure'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
-import { BlurTargetProvider, getGlassBorder, getGlassFill, GLASS } from 'shared/ui'
-import { registerBlurTarget, unregisterBlurTarget } from 'shared/ui/glass/blurTargets'
+import { getGlassBorder, getGlassFill, GLASS } from 'shared/ui'
 import { DarkTheme, FONT_SIZES, LightTheme } from 'shared/ui/theme'
 import { MiniPlayer } from './MiniPlayer'
 import {
@@ -28,6 +27,22 @@ jest.mock('expo-router', () => ({
   useNavigation: () => ({ addListener: jest.fn() }),
   usePathname: () => '/listen',
 }))
+
+jest.mock('../../model/expandFlightContext', () => {
+  const mutable = (value: number) => ({ value })
+  const geometry = {
+    barProgress: mutable(0),
+    contentWidthShared: mutable(390),
+    fontScaleShared: mutable(1),
+    forceWide: false,
+    fullScreenHeightShared: mutable(800),
+    screenWidthShared: mutable(400),
+    tabBarHeightShared: mutable(98),
+    wideBottomInsetShared: mutable(20),
+  }
+
+  return { useExpandFlightGeometry: () => geometry }
+})
 
 jest.mock('features/onboarding', () => {
   const actual = jest.requireActual('features/onboarding')
@@ -193,7 +208,6 @@ const baseProps: MiniPlayerProps = {
   miniBarRestingStyle: {},
   miniBarStyle: {},
   miniPan: {} as GestureType,
-  miniStyle: {},
   miniStyles: createMiniStyles(LightTheme),
   onPlayPause: mockOnPlayPause,
   onPress: mockOnPress,
@@ -201,7 +215,6 @@ const baseProps: MiniPlayerProps = {
   playlist: null,
   progress: { value: 0 } as unknown as SharedValue<number>,
   showSpinner: false,
-  tabBarHeight: 98,
 }
 
 const renderMiniPlayer = (overrides: Partial<MiniPlayerProps> = {}) =>
@@ -219,31 +232,25 @@ describe('<MiniPlayer>', () => {
       instance => StyleSheet.flatten(instance.props.style)?.backgroundColor === color,
     ) ?? []
 
-  test('renders the pill as frosted glass over the page', async () => {
+  test('renders the track identity in a transparent host with no glass of its own', async () => {
     await renderMiniPlayer()
 
     const blurs = screen.root?.queryAll(
       instance => instance.props.intensity === GLASS.blur.intensity,
     )
 
-    expect(blurs).toHaveLength(1)
-    // The fill is a layer ABOVE the blur: the native snapshot is opaque, so a
-    // backgroundColor underneath it would never show through.
-    expect(findFill(getGlassFill(true))).toHaveLength(1)
-    expect(StyleSheet.flatten(blurs?.[0]?.props.style)?.backgroundColor).toBeUndefined()
+    expect(blurs).toHaveLength(0)
+    expect(findFill(getGlassFill(true))).toHaveLength(0)
     expect(
       screen.root?.queryAll(instance => {
         const flat = StyleSheet.flatten(instance.props.style)
 
         return flat?.borderColor === getGlassBorder(true) && flat?.borderWidth === 1
       }),
-    ).toHaveLength(1)
-    // The pill itself carries no shadow: the glass reads as floating without one.
-    expect(
-      screen.root?.queryAll(
-        instance => StyleSheet.flatten(instance.props.style)?.boxShadow !== undefined,
-      ),
     ).toHaveLength(0)
+    // The content host stays presentational-only: no glass, no shadow — the
+    // container sheet paints the single pill substrate behind the content.
+    expect(screen.getByText(AUDIO.title)).toBeTruthy()
   })
 
   test('drops its own shadow while tucked under the search row', async () => {
@@ -259,25 +266,13 @@ describe('<MiniPlayer>', () => {
   })
 
   test('does not paint a solid background over the pill glass', async () => {
-    // The pill itself must stay background-free; any opaque fill here (or in the
-    // layers below it) hides the BlurView backdrop and the pill reads as solid.
+    // The pill host stays background-free: the container sheet's glass is the
+    // only substrate under the content.
     const { getByRole } = await renderMiniPlayer()
 
     const pill = getByRole('button', { name: TITLE_NAME_PATTERN })
 
     expect(StyleSheet.flatten(pill.props.style)?.backgroundColor).toBeUndefined()
-  })
-
-  test('fades the glass shell from miniStyle without fading the pill content', async () => {
-    await renderMiniPlayer({ miniStyle: { opacity: 0.4 } })
-
-    const shell =
-      screen.root?.queryAll(node => StyleSheet.flatten(node.props.style)?.opacity === 0.4)[0] ??
-      null
-
-    if (!shell) throw new Error('glass shell wrapper was not rendered')
-    expect(within(shell).queryByText(AUDIO.title)).toBeNull()
-    expect(screen.getByText(AUDIO.title)).toBeTruthy()
   })
 
   test('positions the pill in a natively centred column, not from a screen offset', async () => {
@@ -308,7 +303,7 @@ describe('<MiniPlayer>', () => {
     expect(StyleSheet.flatten(pillStyles[0].props.style)?.left).toBeUndefined()
   })
 
-  test('uses the dark glass recipe in the dark theme', async () => {
+  test('uses the dark theme content without its own glass in the dark theme', async () => {
     await renderMiniPlayer({
       currentTheme: DarkTheme,
       isLight: false,
@@ -319,45 +314,15 @@ describe('<MiniPlayer>', () => {
       instance => instance.props.intensity === GLASS.blur.intensity,
     )
 
-    expect(blurs).toHaveLength(1)
-    expect(findFill(getGlassFill(false))).toHaveLength(1)
-    expect(StyleSheet.flatten(blurs?.[0]?.props.style)?.backgroundColor).toBeUndefined()
+    expect(blurs).toHaveLength(0)
+    expect(findFill(getGlassFill(false))).toHaveLength(0)
     expect(
       screen.root?.queryAll(instance => {
         const flat = StyleSheet.flatten(instance.props.style)
 
         return flat?.borderColor === getGlassBorder(false) && flat?.borderWidth === 1
       }),
-    ).toHaveLength(1)
-  })
-
-  test('frosts the page the current route publishes', async () => {
-    Object.defineProperty(Platform, 'OS', { configurable: true, value: 'android' })
-    Object.defineProperty(Platform, 'Version', { configurable: true, value: 35 })
-    const pageTarget = createRef<ComponentRef<typeof View>>()
-    await act(async () => {
-      registerBlurTarget('/listen', pageTarget)
-    })
-
-    try {
-      await renderWithProviders(<MiniPlayer {...baseProps} />, {
-        AdditionalWrapper: BlurTargetProvider,
-      })
-
-      const blur = screen.root?.queryAll(
-        instance => instance.props.intensity === GLASS.blur.intensity,
-      )[0]
-
-      // The pill floats over the page, so it samples
-      // the page target the route publishes.
-      expect(blur?.props.blurTarget).toBe(pageTarget)
-    } finally {
-      await act(async () => {
-        unregisterBlurTarget('/listen', pageTarget)
-      })
-      Object.defineProperty(Platform, 'OS', { configurable: true, value: 'ios' })
-      Object.defineProperty(Platform, 'Version', { configurable: true, value: undefined })
-    }
+    ).toHaveLength(0)
   })
 
   test('renders the track title and reserves the artwork slot without its own image', async () => {

@@ -38,21 +38,27 @@ const Harness = ({
 }) => {
   const barProgress = useSharedValue(1)
   const contentWidthShared = useSharedValue(CONTENT_WIDTH)
+  const fontScaleShared = useSharedValue(1)
   const fullScreenHeightShared = useSharedValue(initialHeight)
   const geometryReapplyTick = useSharedValue(0)
   const progress = useSharedValue(0)
   const screenWidthShared = useSharedValue(initialWidth)
   const tabBarHeightShared = useSharedValue(TAB_BAR_HEIGHT)
+  const wideBottomInsetShared = useSharedValue(WIDE_BOTTOM_INSET)
 
   useGeometryAnimatedStyles({
-    barProgress,
-    contentWidthShared,
-    fullScreenHeightShared,
+    flightGeometry: {
+      barProgress,
+      contentWidthShared,
+      fontScaleShared,
+      forceWide: false,
+      fullScreenHeightShared,
+      screenWidthShared,
+      tabBarHeightShared,
+      wideBottomInsetShared,
+    },
     geometryReapplyTick,
     progress,
-    screenWidthShared,
-    tabBarHeightShared,
-    wideBottomInset: WIDE_BOTTOM_INSET,
   })
   onChannels({ contentWidthShared, fullScreenHeightShared, screenWidthShared })
 

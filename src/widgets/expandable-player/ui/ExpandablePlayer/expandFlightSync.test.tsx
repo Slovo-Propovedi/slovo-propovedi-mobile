@@ -1,0 +1,171 @@
+import { type ReactNode } from 'react'
+import * as Reanimated from 'react-native-reanimated'
+import { makeMutable } from 'react-native-reanimated'
+import { renderHookWithProviders } from 'shared/mocks/renderWithProviders'
+import { getIsWideLayoutSync } from 'shared/ui/layout'
+import { getExpandArtworkFlight } from '../../lib/expandArtworkFlight'
+import { getExpandArtworkPose, getExpandArtworkSheetRide } from '../../lib/expandArtworkStage'
+import { type ExpandFlightGeometry, ExpandFlightProvider } from '../../model/expandFlightContext'
+import { useGeometryAnimatedStyles } from '../../model/useGeometryAnimatedStyles'
+import { getFullscreenArtworkSize } from '../FullscreenContent/expandedLayoutStyles'
+import { getFullscreenMiddleArea } from '../FullscreenContent/useFullscreenCollapseStyles'
+import { getMiniArtworkCenterXOffset, getMiniArtworkSize } from './miniArtworkSlot'
+import { useMiniPillContentStyle } from './useMiniPillContentStyle'
+import { usePersistentCoverStyle } from './usePersistentCoverStyle'
+
+// The flight is driven only by the provider's channels: these window values
+// are deliberately different from the channels below, so a layer still reading
+// local render-time dimensions would land on the wrong geometry.
+let mockWindowHeight = 700
+let mockWindowWidth = 360
+
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ fontScale: 1, height: mockWindowHeight, width: mockWindowWidth }),
+}))
+
+jest.mock('shared/ui/layout', () => ({
+  ...jest.requireActual('shared/ui/layout'),
+  useBarBottomPadding: () => 12,
+  useLayoutBaseWidth: () => 360,
+}))
+
+jest.mock('../../lib/useMiniPillShiftTranslateY', () => ({
+  useMiniPillShiftTranslateY: () => ({ value: 0 }),
+}))
+
+type StyleWorklet = () => Record<string, unknown>
+
+const worklets: StyleWorklet[] = []
+
+const makeGeometry = (): ExpandFlightGeometry => ({
+  barProgress: makeMutable(0),
+  contentWidthShared: makeMutable(360),
+  fontScaleShared: makeMutable(1),
+  forceWide: false,
+  fullScreenHeightShared: makeMutable(800),
+  screenWidthShared: makeMutable(400),
+  tabBarHeightShared: makeMutable(98),
+  wideBottomInsetShared: makeMutable(20),
+})
+
+const expectedFlight = (geometry: ExpandFlightGeometry) => {
+  const screenWidth = geometry.screenWidthShared.value
+  const fullScreenHeight = geometry.fullScreenHeightShared.value
+  const isWideLayout = getIsWideLayoutSync(screenWidth, fullScreenHeight, geometry.forceWide)
+  const wideBottomInset = geometry.wideBottomInsetShared.value
+
+  return getExpandArtworkFlight({
+    barProgress: geometry.barProgress.value,
+    contentWidth: geometry.contentWidthShared.value,
+    fullScreenHeight,
+    fullSize: getFullscreenArtworkSize(screenWidth),
+    isWideLayout,
+    middleAreaHeight: getFullscreenMiddleArea(
+      { height: fullScreenHeight, width: screenWidth },
+      wideBottomInset,
+      geometry.fontScaleShared.value,
+    ).height,
+    miniCenterXOffset: getMiniArtworkCenterXOffset(isWideLayout),
+    miniSize: getMiniArtworkSize(isWideLayout),
+    screenWidth,
+    tabBarHeight: geometry.tabBarHeightShared.value,
+    wideBottomInset,
+  })
+}
+
+const renderFlight = async (progressValue: number) => {
+  const geometry = makeGeometry()
+  const progress = makeMutable(progressValue)
+
+  const Wrapper = ({ children }: { children?: ReactNode }) => (
+    <ExpandFlightProvider value={geometry}>{children}</ExpandFlightProvider>
+  )
+
+  await renderHookWithProviders(
+    () => {
+      useMiniPillContentStyle(progress)
+      usePersistentCoverStyle({ progress, tabBarHeight: 98 })
+      useGeometryAnimatedStyles({
+        flightGeometry: geometry,
+        geometryReapplyTick: makeMutable(0),
+        progress,
+      })
+    },
+    { AdditionalWrapper: Wrapper },
+  )
+
+  if (worklets.length < 3) throw new Error('flight worklets were not registered')
+
+  return {
+    // Registration order: pill content, cover pose, container geometry.
+    container: worklets[2],
+    content: worklets[0],
+    cover: worklets[1],
+    geometry,
+  }
+}
+
+const expectedCoverStyle = (flight: ReturnType<typeof expectedFlight>) => {
+  const pose = getExpandArtworkPose(0.05, flight, false)
+
+  return {
+    borderRadius: pose.radius,
+    opacity: pose.opacity,
+    transform: [
+      { translateX: pose.translateX },
+      { translateY: pose.translateY },
+      { scale: pose.scale },
+    ],
+  }
+}
+
+describe('expand flight geometry channels', () => {
+  beforeEach(() => {
+    mockWindowHeight = 700
+    mockWindowWidth = 360
+    worklets.length = 0
+    jest.spyOn(Reanimated, 'useAnimatedStyle').mockImplementation(((worklet: StyleWorklet) => {
+      worklets.push(worklet)
+
+      return {}
+    }) as unknown as typeof Reanimated.useAnimatedStyle)
+  })
+
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  test('content ride, cover pose and container share identical flight inputs', async () => {
+    const { container, content, cover, geometry } = await renderFlight(0.05)
+    const flight = expectedFlight(geometry)
+
+    expect(content()).toMatchObject({
+      transform: [{ translateY: getExpandArtworkSheetRide(0.05, flight) }],
+    })
+    expect(cover()).toMatchObject(expectedCoverStyle(flight))
+    expect(container().top).toBeCloseTo(flight.sheetTop * 0.95, 1)
+  })
+
+  test('a channel change after a collapse moves content, cover and container together', async () => {
+    const { container, content, cover, geometry } = await renderFlight(0.05)
+    const oldFlight = expectedFlight(geometry)
+
+    // A resize / tab-bar remeasure after mount changes the shared channels
+    // without a hook remount: every layer must read the new live geometry.
+    geometry.tabBarHeightShared.value = 130
+    geometry.fullScreenHeightShared.value = 900
+    geometry.screenWidthShared.value = 500
+    geometry.contentWidthShared.value = 500
+    geometry.wideBottomInsetShared.value = 28
+
+    const liveFlight = expectedFlight(geometry)
+
+    expect(liveFlight.sheetTop).not.toBe(oldFlight.sheetTop)
+    expect(content()).toMatchObject({
+      transform: [{ translateY: getExpandArtworkSheetRide(0.05, liveFlight) }],
+    })
+    expect(cover()).toMatchObject(expectedCoverStyle(liveFlight))
+    expect(container().top).toBeCloseTo(liveFlight.sheetTop * 0.95, 1)
+  })
+})

@@ -30,7 +30,6 @@ import { useMiniPillContentStyle } from './useMiniPillContentStyle'
  * @param root0.playing - Whether playback is active.
  * @param root0.playlist - Current playlist, if any.
  * @param root0.progress - Expand/collapse progress driving the early pill-content fade.
- * @param root0.tabBarHeight - Measured height of the floating tab row.
  * @param root0.showSpinner - Whether the transport shows the buffering spinner.
  */
 export const MiniPlayerContent = ({
@@ -44,7 +43,6 @@ export const MiniPlayerContent = ({
   playlist,
   progress,
   showSpinner,
-  tabBarHeight,
 }: {
   audio: AudioPlayerData
   currentTheme: ThemeColors
@@ -56,13 +54,12 @@ export const MiniPlayerContent = ({
   playlist: null | PlaylistData
   progress: SharedValue<number>
   showSpinner: boolean
-  tabBarHeight: number
 }) => {
   const expandFocus = useMiniPillFocusTarget(MINI_PILL_FOCUS_SLOTS.compactExpand)
   const { ref: expandRef, ...expandFocusProps } = expandFocus ?? {}
   const expandTargetRef = usePlayerFocusTarget('expand', expandRef)
   const isNonTouch = useNonTouchPlatform()
-  const contentStyle = useMiniPillContentStyle(progress, tabBarHeight)
+  const contentStyle = useMiniPillContentStyle(progress)
 
   return (
     <Animated.View style={[styles.content, contentStyle]}>

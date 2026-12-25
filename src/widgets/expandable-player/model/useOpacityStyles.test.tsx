@@ -40,11 +40,10 @@ describe('useOpacityStyles', () => {
     if (!progress) throw new Error('progress was not exposed')
 
     return {
-      // Registration order: backdrop(dim), mini shell, full, sheetVisibility.
+      // Registration order: backdrop(dim), full, sheetVisibility.
       backdrop: worklets[0],
-      miniShell: worklets[1],
       progress,
-      sheetVisibility: worklets[3],
+      sheetVisibility: worklets[2],
     }
   }
 
@@ -72,18 +71,5 @@ describe('useOpacityStyles', () => {
     expect(backdrop().opacity).toBeCloseTo(0.25, 10)
     progress.value = 1
     expect(backdrop().opacity).toBeCloseTo(0.5, 10)
-  })
-
-  test('fades the pill shell over the same early window as its content', async () => {
-    const { miniShell, progress } = await renderStyles()
-
-    progress.value = 0
-    expect(miniShell().opacity).toBe(1)
-    progress.value = 0.075
-    expect(miniShell().opacity).toBeCloseTo(0.5, 10)
-    progress.value = 0.15
-    expect(miniShell().opacity).toBe(0)
-    progress.value = 0.4
-    expect(miniShell().opacity).toBe(0)
   })
 })

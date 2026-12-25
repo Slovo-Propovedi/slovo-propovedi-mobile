@@ -1,12 +1,12 @@
 import { act, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import * as Reanimated from 'react-native-reanimated'
-import { type SharedValue, useSharedValue } from 'react-native-reanimated'
+import { makeMutable, type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { isSearchChromeRetractAtom } from 'features/sermon-search/@x/barMorph'
 import { type AudioPlayerData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
-import { usePersistentSharedValue } from 'shared/mocks/usePersistentSharedValue'
 import { RADIUSES } from 'shared/ui/theme'
+import { type ExpandFlightGeometry, ExpandFlightProvider } from '../../model/expandFlightContext'
 import { miniPillOpacitySv } from '../../model/miniPillFade'
 import { queueMorphActiveSv } from '../../model/queueMorphActive'
 import { showDetailsAtom } from '../../model/showDetailsAtom'
@@ -67,6 +67,17 @@ const worklets: StyleWorklet[] = []
 const progressRef: { current: null | SharedValue<number> } = { current: null }
 const readProgress = (): null | SharedValue<number> => progressRef.current
 
+const createGeometry = (): ExpandFlightGeometry => ({
+  barProgress: makeMutable(0),
+  contentWidthShared: makeMutable(400),
+  fontScaleShared: makeMutable(1),
+  forceWide: false,
+  fullScreenHeightShared: makeMutable(800),
+  screenWidthShared: makeMutable(400),
+  tabBarHeightShared: makeMutable(98),
+  wideBottomInsetShared: makeMutable(20),
+})
+
 const Harness = ({ onReady }: { onReady: (progress: SharedValue<number>) => void }) => {
   const progress = useSharedValue(0)
   onReady(progress)
@@ -82,23 +93,25 @@ const Harness = ({ onReady }: { onReady: (progress: SharedValue<number>) => void
   )
 }
 
-const renderCover = async () => {
+const renderCover = async (geometry = createGeometry()) => {
   worklets.length = 0
   progressRef.current = null
   miniPillOpacitySv.value = 1
   queueMorphActiveSv.value = false
 
   const view = await renderWithProviders(
-    <Harness
-      onReady={progress => {
-        progressRef.current = progress
-      }}
-    />,
+    <ExpandFlightProvider value={geometry}>
+      <Harness
+        onReady={progress => {
+          progressRef.current = progress
+        }}
+      />
+    </ExpandFlightProvider>,
   )
   const progress = readProgress()
   if (!progress) throw new Error('progress was not exposed')
 
-  return { ctx: view.ctx, pose: () => worklets.at(-1)?.(), progress }
+  return { ctx: view.ctx, geometry, pose: () => worklets.at(-1)?.(), progress }
 }
 
 const findArtwork = () =>
@@ -203,39 +216,20 @@ describe('<PersistentCover>', () => {
     expect(pose()?.opacity).toBe(0)
   })
 
-  test('reads rotated window geometry from the pre-paint shared channels on the next frame', async () => {
-    jest
-      .spyOn(Reanimated, 'useSharedValue')
-      .mockImplementation(usePersistentSharedValue as unknown as typeof Reanimated.useSharedValue)
+  test('reads rotated window geometry from the shared channels on the next frame', async () => {
+    const { geometry, pose } = await renderCover()
 
-    const { rerender } = await renderWithProviders(
-      <Harness
-        onReady={progress => {
-          progressRef.current = progress
-        }}
-      />,
-    )
-    const compactPose = worklets.at(-1) as StyleWorklet
+    expect(pose()?.transform[2].scale).toBeCloseTo(36 / 248, 10)
 
-    expect(compactPose().transform[2].scale).toBeCloseTo(36 / 248, 10)
+    geometry.screenWidthShared.value = 1024
+    geometry.contentWidthShared.value = 1024
 
-    mockWindowWidth = 1024
-    await rerender(
-      <Harness
-        onReady={progress => {
-          progressRef.current = progress
-        }}
-      />,
-    )
-    const widePose = worklets.at(-1) as StyleWorklet
-
-    expect(widePose().transform[2].scale).toBeCloseTo(
+    // The previously registered worklet reads the live shared channels, not
+    // geometry captured at an earlier render.
+    expect(pose()?.transform[2].scale).toBeCloseTo(
       getMiniArtworkSize(true) / getFullscreenArtworkSize(1024),
       10,
     )
-    // The previously registered worklet must also see the channel update, not
-    // the geometry captured at the commit before the rotation.
-    expect(compactPose()).toEqual(widePose())
   })
 
   test('starts on the mini slot relative to the expanding sheet and lands on the cover slot', async () => {
@@ -296,6 +290,26 @@ describe('<PersistentCover>', () => {
 
     progress.value = 1
     expect(pose()?.borderRadius).toBe(RADIUSES.slider)
+  })
+
+  test('a channel change after a collapse moves the cover with the new geometry', async () => {
+    const { geometry, pose } = await renderCover()
+    pose()
+    geometry.tabBarHeightShared.value = 130
+    geometry.fullScreenHeightShared.value = 900
+    geometry.screenWidthShared.value = 500
+    geometry.contentWidthShared.value = 500
+    geometry.wideBottomInsetShared.value = 28
+
+    const livePose = pose()
+
+    expect(livePose).toBeDefined()
+    // The pose is derived live from the changed channels, never from inputs
+    // captured when the cover mounted before the collapse.
+    expect(livePose?.transform[2].scale).toBeCloseTo(
+      getMiniArtworkSize(false) / getFullscreenArtworkSize(500),
+      10,
+    )
   })
 
   test('keeps Reatom atoms out of the animated style worklet closure', async () => {
