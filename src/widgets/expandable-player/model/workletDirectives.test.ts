@@ -1,0 +1,46 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+// Same contract as the tab-bar/search/marquee worklet tests: the reanimated
+// babel plugin strips the directive from transpiled output and jest runs on the
+// JS thread, so only the source can prove a helper is callable from a worklet.
+// A helper without the directive captured by a gesture worklet becomes a remote
+// function on native and throws "Tried to synchronously call a Remote Function"
+// on the UI runtime — the queue pager pull crashed there on native only.
+const WORKLET_HELPERS: Array<[string, string[]]> = [
+  [
+    'queuePager.ts',
+    [
+      'getQueuePagerTranslateY',
+      'getPagerGestureDecision',
+      'getPagerDragProgress',
+      'getPagerPullDecision',
+      'getPagerRestProgress',
+      'getPagerSwitchTarget',
+    ],
+  ],
+  ['queuePagerControls.ts', ['animateQueuePagerTo', 'switchQueuePager', 'springBackQueuePager']],
+]
+
+const readSource = (file: string) => readFileSync(join(__dirname, file), 'utf8')
+
+const getDeclaration = (source: string, name: string) => {
+  const start = source.indexOf(`export const ${name} = `)
+  if (start === -1) throw new Error(`No declaration found for ${name}`)
+
+  const rest = source.slice(start)
+  const stops = [rest.indexOf('\nexport const ', 1), rest.indexOf('\n/**', 1)].filter(
+    index => index > 0,
+  )
+  const end = stops.length > 0 ? Math.min(...stops) : rest.length
+
+  return rest.slice(0, end)
+}
+
+describe('queue pager worklet directives', () => {
+  test.each(WORKLET_HELPERS)('%s declares its UI-thread helpers as worklets', (file, names) => {
+    const source = readSource(file)
+
+    for (const name of names) expect(getDeclaration(source, name)).toMatch(/'worklet'/)
+  })
+})

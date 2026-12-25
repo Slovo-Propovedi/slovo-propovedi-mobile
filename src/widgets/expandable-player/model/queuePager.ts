@@ -93,10 +93,13 @@ export const getPagerPullDecision = ({
 }: {
   translationY: number
   velocityY: number
-}): 'back' | 'switch' =>
-  translationY >= QUEUE_PAGER_PAGE_SWITCH_THRESHOLD || velocityY >= QUEUE_PAGER_SWITCH_VELOCITY
+}): 'back' | 'switch' => {
+  'worklet'
+  return translationY >= QUEUE_PAGER_PAGE_SWITCH_THRESHOLD ||
+    velocityY >= QUEUE_PAGER_SWITCH_VELOCITY
     ? 'switch'
     : 'back'
+}
 
 /**
  * Rest progress of the page: 0 = queue, 1 = history.
