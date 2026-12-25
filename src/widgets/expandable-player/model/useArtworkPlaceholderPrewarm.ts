@@ -4,19 +4,22 @@ import { historyAtom, isHistoryLoadedAtom } from 'entities/listening-history'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { getBlurhashPlaceholder } from 'shared/ui'
+import { useSplashReleased } from 'shared/ui/splash-screen'
 import { buildArtworkPrewarmTargets } from '../lib/buildArtworkPrewarmTargets'
 
-// Two idle frames after hydration/first paint keep the startup burst clear;
-// the per-frame batch is small so each rAF callback stays well under a frame.
+// Two idle frames after the splash release keep the first meaningful paint
+// clear: the per-frame batch is small so each rAF callback stays well under a
+// frame, and the decode ticks cannot land inside the startup burst.
 export const PREWARM_DEFER_FRAMES = 2
 export const PREWARM_BATCH_SIZE = 2
 
 /**
  * Fills the shared BlurHash placeholder LRU in the background once startup
- * hydration settles: the current track's cover shapes first, then recent
- * history covers. Work is deferred by {@link PREWARM_DEFER_FRAMES} frames and
- * chunked by {@link PREWARM_BATCH_SIZE} per animation frame, survives context
- * updates, and cancels its pending frame on unmount.
+ * hydration settles and the splash releases (first meaningful paint done): the
+ * current track's cover shapes first, then recent history covers. Work is
+ * deferred by {@link PREWARM_DEFER_FRAMES} frames and chunked by
+ * {@link PREWARM_BATCH_SIZE} per animation frame, survives context updates,
+ * and cancels its pending frame on unmount.
  * @param audio - Current sermon audio, or null before hydration.
  * @param playlist - Current playlist context, or null without one.
  */
@@ -26,11 +29,12 @@ export const useArtworkPlaceholderPrewarm = (
 ): void => {
   const ctx = useCtx()
   const [isHistoryLoaded] = useAtom(isHistoryLoadedAtom)
+  const isSplashReleased = useSplashReleased()
   const startedRef = useRef(false)
   const frameRef = useRef<null | number>(null)
 
   useEffect(() => {
-    if (startedRef.current || !isHistoryLoaded) return
+    if (startedRef.current || !isHistoryLoaded || !isSplashReleased) return
 
     const history = ctx.get(historyAtom)
     if (audio === null && history.length === 0) return
@@ -62,7 +66,7 @@ export const useArtworkPlaceholderPrewarm = (
     }
 
     frameRef.current = requestAnimationFrame(step)
-  }, [audio, ctx, isHistoryLoaded, playlist])
+  }, [audio, ctx, isHistoryLoaded, isSplashReleased, playlist])
 
   useEffect(
     () => () => {

@@ -21,6 +21,7 @@ import { type AudioPlayerData } from 'entities/sermon'
 import { blurhashToDataUri } from 'shared/lib/blurhash/blurhashPreview'
 import { installManualFrames } from 'shared/mocks'
 import { renderHookWithProviders } from 'shared/mocks/renderWithProviders'
+import { markSplashReleased, resetSplashStateForTests } from 'shared/ui/splash-screen'
 import {
   PREWARM_BATCH_SIZE,
   PREWARM_DEFER_FRAMES,
@@ -72,14 +73,18 @@ const renderPrewarm = async ({
   ctx,
   history = [],
   isLoaded = true,
+  isSplashReleased = true,
 }: {
   audio: AudioPlayerData | null
   ctx: ReturnType<typeof createCtx>
   history?: ListeningHistoryEntry[]
   isLoaded?: boolean
+  isSplashReleased?: boolean
 }) => {
   historyAtom(ctx, history)
   isHistoryLoadedAtom(ctx, isLoaded)
+  resetSplashStateForTests()
+  if (isSplashReleased) markSplashReleased()
 
   return renderHookWithProviders(
     ({ currentAudio }: { currentAudio: AudioPlayerData | null }) => {
@@ -154,6 +159,26 @@ describe('useArtworkPlaceholderPrewarm', () => {
 
     await act(async () => {
       isHistoryLoadedAtom(ctx, true)
+    })
+    for (let frame = 0; frame < PREWARM_DEFER_FRAMES + 1; frame += 1) frames.flush()
+
+    expect(mockedDecode).toHaveBeenCalled()
+  })
+
+  test('waits for the splash release before starting prewarm ticks', async () => {
+    const ctx = createCtx()
+    await renderPrewarm({
+      audio: makeAudio('SPLASH'),
+      ctx,
+      history: [makeHistoryEntry('SPLASH-HIST')],
+      isSplashReleased: false,
+    })
+
+    for (let frame = 0; frame < PREWARM_DEFER_FRAMES + 2; frame += 1) frames.flush()
+    expect(mockedDecode).not.toHaveBeenCalled()
+
+    await act(async () => {
+      markSplashReleased()
     })
     for (let frame = 0; frame < PREWARM_DEFER_FRAMES + 1; frame += 1) frames.flush()
 
