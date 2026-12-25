@@ -28,7 +28,7 @@ const NATIVE_PATCH_SECTION = `diff --git a/node_modules/expo-audio/android/src/m
 -old
 +new
 `
-const PATCH_PATH = 'patches/react-native+0.88.1-0.patch'
+const PATCH_PATH = 'patches/react-native+0.88.2-0.patch'
 
 const git = (dir, ...args) =>
   execFileSync('git', args, { cwd: dir, encoding: 'utf8', env: GIT_ENV })

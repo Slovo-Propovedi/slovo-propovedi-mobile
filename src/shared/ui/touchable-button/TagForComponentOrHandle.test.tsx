@@ -1,8 +1,9 @@
-// Guard for the react-native patch of tagForComponentOrHandle: a numeric react
-// tag is exactly what native nextFocus* props expect, so it must be returned
-// without findNodeHandle. Routing numbers through findNodeHandle during render
-// made every TouchableOpacity with nextFocus routes log the dev-mode
-// "findNodeHandle inside its render()" error (slider cards on Android phones).
+// Guard for the upstream numeric fast-path of tagForComponentOrHandle
+// (react-native-tvos 0.88.2-0): a numeric react tag is exactly what native
+// nextFocus* props expect, so it is returned without findNodeHandle. Routing
+// numbers through findNodeHandle during render made every TouchableOpacity with
+// nextFocus routes log the dev-mode "findNodeHandle inside its render()" error
+// (slider cards on Android phones).
 
 const mockedFindNodeHandle = jest.fn()
 
@@ -34,7 +35,7 @@ describe('tagForComponentOrHandle', () => {
     mockedFindNodeHandle.mockReturnValue(7)
 
     expect(tagForComponentOrHandle(component)).toBe(7)
-    expect(mockedFindNodeHandle).toHaveBeenCalledWith(component, true)
+    expect(mockedFindNodeHandle).toHaveBeenCalledWith(component)
   })
 
   test('drops absent targets without findNodeHandle', () => {

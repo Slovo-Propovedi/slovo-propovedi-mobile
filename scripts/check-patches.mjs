@@ -55,16 +55,8 @@ export const PATCH_PROBES = {
     requiresSourceBuild: true,
   },
   'react-native': {
-    files: [
-      'node_modules/react-native/Libraries/Components/TV/tagForComponentOrHandle.js',
-      'node_modules/react-native/Libraries/Components/Touchable/TouchableOpacity.js',
-    ],
+    files: ['node_modules/react-native/Libraries/Components/Touchable/TouchableOpacity.js'],
     requiredSignatures: ['_accessibilityStateSig', 'React.Fragment'],
-    fileSignatures: {
-      'node_modules/react-native/Libraries/Components/TV/tagForComponentOrHandle.js': [
-        "typeof component === 'number'",
-      ],
-    },
   },
   'react-native-draggable-flatlist': {
     files: [
