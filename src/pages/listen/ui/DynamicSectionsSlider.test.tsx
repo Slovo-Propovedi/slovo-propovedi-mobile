@@ -1,6 +1,6 @@
 import { createCtx } from '@reatom/framework'
 import { act, fireEvent } from '@testing-library/react-native'
-import { isPlayerExpandedAtom } from 'entities/player'
+import { isPlayerExpandedAtom } from 'entities/player/@x/sheet'
 import { type PlaylistData } from 'entities/playlist'
 import {
   dynamicSectionsAtom,
@@ -44,14 +44,9 @@ jest.mock('entities/section', () => {
   }
 })
 
-jest.mock('entities/player', () => {
-  const { atom } = jest.requireActual('@reatom/framework')
-
-  return {
-    isPlayerExpandedAtom: atom(false, 'testIsPlayerExpandedAtom'),
-    usePlayNewSermon: jest.fn(() => mockPlayNewSermon),
-  }
-})
+jest.mock('entities/player', () => ({
+  usePlayNewSermon: jest.fn(() => mockPlayNewSermon),
+}))
 
 jest.mock('shared/lib/network', () => ({
   useOfflineRetry: jest.fn(),
