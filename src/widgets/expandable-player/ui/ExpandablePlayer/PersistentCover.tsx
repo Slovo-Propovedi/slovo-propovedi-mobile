@@ -34,7 +34,12 @@ export const PersistentCover = ({
   const { frame, poseStyle } = usePersistentCoverStyle({ progress, tabBarHeight })
 
   return (
-    <Animated.View pointerEvents='none' style={[styles.layer, frame, poseStyle]}>
+    <Animated.View
+      pointerEvents='none'
+      accessibilityElementsHidden
+      style={[styles.layer, frame, poseStyle]}
+      importantForAccessibility='no-hide-descendants'
+    >
       <ArtworkSquare audio={audio} blurhash={blurhash} backgroundColor={backgroundColor} />
     </Animated.View>
   )
