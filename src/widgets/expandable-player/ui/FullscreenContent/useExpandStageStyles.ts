@@ -7,7 +7,7 @@ import {
   useReducedMotion,
 } from 'react-native-reanimated'
 import { useBarBottomPadding, useIsWideLayout } from 'shared/ui/layout'
-import { MIN_TOUCH_TARGET, PLAYER_SIZES } from 'shared/ui/theme'
+import { PLAYER_SIZES } from 'shared/ui/theme'
 import {
   getExpandSecondaryOpacity,
   getExpandTitlePose,
@@ -19,7 +19,11 @@ import {
   MINI_WIDE_ARTWORK_SIZE,
   MINI_WIDE_CONTROL_GAP,
 } from '../ExpandablePlayer/miniStyles'
-import { MINI_WIDE_ACTION_BOX_SIZE, WIDE_SKIP_GLYPH_SIZE } from '../ExpandablePlayer/miniWideStyles'
+import {
+  MINI_WIDE_ACTION_BOX_SIZE,
+  MINI_WIDE_TRACK_INFO_INSET,
+  MINI_WIDE_TRANSPORT_WIDTH,
+} from '../ExpandablePlayer/miniWideStyles'
 import { getFullscreenArtworkSize } from './expandedLayoutStyles'
 import { type ExpandStaging, useExpandStaging } from './expandStagingContext'
 import { getFullscreenMiddleArea } from './useFullscreenCollapseStyles'
@@ -29,11 +33,11 @@ const getMiniArtworkCenterX = (isWideLayout: boolean): number =>
     ? MINI_CONTENT_SIDE_INSET +
       MINI_WIDE_ACTION_BOX_SIZE +
       MINI_WIDE_CONTROL_GAP +
-      MIN_TOUCH_TARGET * 3 +
+      MINI_WIDE_TRANSPORT_WIDTH +
       MINI_WIDE_CONTROL_GAP +
       MINI_WIDE_ACTION_BOX_SIZE +
       MINI_WIDE_CONTROL_GAP +
-      (MINI_WIDE_ARTWORK_SIZE - WIDE_SKIP_GLYPH_SIZE) / 2 +
+      MINI_WIDE_TRACK_INFO_INSET +
       MINI_WIDE_ARTWORK_SIZE / 2
     : MINI_CONTENT_SIDE_INSET + MINI_ARTWORK_SIZE / 2
 

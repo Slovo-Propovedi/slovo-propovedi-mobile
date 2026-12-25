@@ -19,7 +19,10 @@ export const MINI_WIDE_ACTION_HIT_SLOP = (MIN_TOUCH_TARGET - MINI_WIDE_ACTION_BO
 
 // prev/play/next each keep a 48dp touch box; the fixed three-button slot is what
 // centres the transport between the repeat toggle and the heart.
-const MINI_WIDE_TRANSPORT_WIDTH = MIN_TOUCH_TARGET * 3
+export const MINI_WIDE_TRANSPORT_WIDTH = MIN_TOUCH_TARGET * 3
+// Leading inset of the track-info row: the transport glyph's air on the
+// heart→artwork seam (see the trackInfo style below).
+export const MINI_WIDE_TRACK_INFO_INSET = (MIN_TOUCH_TARGET - WIDE_SKIP_GLYPH_SIZE) / 2
 
 // The wide pill's toolbar. Icons share the wider 48dp artwork box of the tall
 // pill; hitSlop restores their 48dp touch target.
@@ -75,7 +78,7 @@ export const createWideMiniStyles = (theme: ThemeColors) =>
     // air and reads narrower than the heart→next seam (both gaps stay
     // MINI_WIDE_CONTROL_GAP).
     trackInfo: {
-      marginLeft: (MIN_TOUCH_TARGET - WIDE_SKIP_GLYPH_SIZE) / 2,
+      marginLeft: MINI_WIDE_TRACK_INFO_INSET,
     },
     transportCluster: {
       alignItems: 'center',

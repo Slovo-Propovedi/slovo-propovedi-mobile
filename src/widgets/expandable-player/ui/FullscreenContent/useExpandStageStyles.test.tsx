@@ -1,6 +1,16 @@
 import { act, render, renderHook } from '@testing-library/react-native'
 import * as Reanimated from 'react-native-reanimated'
 import Animated, { type SharedValue, useSharedValue } from 'react-native-reanimated'
+import {
+  MINI_CONTENT_SIDE_INSET,
+  MINI_WIDE_ARTWORK_SIZE,
+  MINI_WIDE_CONTROL_GAP,
+} from '../ExpandablePlayer/miniStyles'
+import {
+  MINI_WIDE_ACTION_BOX_SIZE,
+  MINI_WIDE_TRACK_INFO_INSET,
+  MINI_WIDE_TRANSPORT_WIDTH,
+} from '../ExpandablePlayer/miniWideStyles'
 import { ExpandStagingContext } from './expandStagingContext'
 import {
   useExpandSecondaryStyle,
@@ -11,6 +21,7 @@ import {
 
 let mockWindowHeight = 800
 let mockWindowWidth = 400
+let mockIsWideLayout = false
 
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
@@ -20,7 +31,7 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
 jest.mock('shared/ui/layout', () => ({
   ...jest.requireActual('shared/ui/layout'),
   useBarBottomPadding: () => 20,
-  useIsWideLayout: () => false,
+  useIsWideLayout: () => mockIsWideLayout,
 }))
 
 interface CapturedStyle {
@@ -90,6 +101,7 @@ describe('useExpandStagingValue', () => {
   beforeEach(() => {
     mockWindowHeight = 800
     mockWindowWidth = 400
+    mockIsWideLayout = false
   })
 
   test('derives the artwork start pose from the mini artwork slot to the cover slot', async () => {
@@ -99,6 +111,29 @@ describe('useExpandStagingValue', () => {
     expect(result.current.artworkStart.scale).toBeCloseTo(36 / 248, 5)
     expect(result.current.artworkStart.translateX).toBe(-166)
     expect(result.current.artworkStart.translateY).toBe(-233)
+    expect(result.current.isSettled).toBe(false)
+  })
+
+  test('derives the wide artwork start pose from the wide pill layout constants', async () => {
+    mockIsWideLayout = true
+    const progress = { value: 0 } as unknown as SharedValue<number>
+    const { result } = await renderHook(() => useExpandStagingValue(progress, false))
+
+    const expectedCenterX =
+      MINI_CONTENT_SIDE_INSET +
+      MINI_WIDE_ACTION_BOX_SIZE +
+      MINI_WIDE_CONTROL_GAP +
+      MINI_WIDE_TRANSPORT_WIDTH +
+      MINI_WIDE_CONTROL_GAP +
+      MINI_WIDE_ACTION_BOX_SIZE +
+      MINI_WIDE_CONTROL_GAP +
+      MINI_WIDE_TRACK_INFO_INSET +
+      MINI_WIDE_ARTWORK_SIZE / 2
+
+    expect(expectedCenterX).toBe(284)
+    expect(result.current.artworkStart.scale).toBeCloseTo(MINI_WIDE_ARTWORK_SIZE / 248, 5)
+    expect(result.current.artworkStart.translateX).toBe(expectedCenterX - mockWindowWidth / 2)
+    expect(result.current.artworkStart.translateY).toBe(-225)
     expect(result.current.isSettled).toBe(false)
   })
 })
