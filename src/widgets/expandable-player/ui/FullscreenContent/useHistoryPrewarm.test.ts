@@ -1,4 +1,5 @@
 import { act } from '@testing-library/react-native'
+import { setupFakeTimers, teardownFakeTimers } from 'shared/mocks'
 import { renderHookWithProviders } from 'shared/mocks/renderWithProviders'
 import { HISTORY_PREWARM_DELAY_MS, useHistoryPrewarm } from './useHistoryPrewarm'
 
@@ -9,11 +10,11 @@ const renderPrewarm = (isMorphing: boolean) =>
 
 describe('useHistoryPrewarm', () => {
   beforeEach(() => {
-    jest.useFakeTimers({ doNotFake: ['setImmediate'] })
+    setupFakeTimers()
   })
 
   afterEach(() => {
-    jest.useRealTimers()
+    teardownFakeTimers()
   })
 
   test('waits until the queue morph settles and the prewarm delay elapses', async () => {
@@ -75,6 +76,7 @@ describe('useHistoryPrewarm', () => {
     const { unmount } = await renderPrewarm(false)
 
     await unmount()
+    expect(jest.getTimerCount()).toBe(0)
     jest.advanceTimersByTime(HISTORY_PREWARM_DELAY_MS * 2)
   })
 })
