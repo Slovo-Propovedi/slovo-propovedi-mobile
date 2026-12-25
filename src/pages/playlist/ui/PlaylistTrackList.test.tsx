@@ -42,6 +42,7 @@ beforeEach(() => {
 
 const RESERVE = 158
 const LIST_TEST_ID = 'playlist-track-list'
+const SEPARATOR_COLOR = 'rgba(255,255,255,0.2)'
 const shared = (value: number) => ({ value }) as unknown as SharedValue<number>
 
 const buildTrack = (id: string, title: string): TracksListData[number] => ({
@@ -83,6 +84,8 @@ const listElement = ({
   onContainerFocus,
   renderItem = renderRow,
   reserveHeight = RESERVE,
+  sermons = data.map(row => row.sermon),
+  textColor = '#ffffff',
 }: {
   contentPull?: number
   data?: TracksListData
@@ -92,16 +95,21 @@ const listElement = ({
   onContainerFocus?: () => void
   renderItem?: ListRenderItem<TracksListData[number]>
   reserveHeight?: number
+  sermons?: TracksListData[number]['sermon'][]
+  textColor?: string
 } = {}) => (
   <PlaylistTrackList
     data={data}
+    sermons={sermons}
     style={{ flex: 1 }}
     emptyMessage='Пусто'
     onScroll={jest.fn()}
+    textColor={textColor}
     renderItem={renderItem}
     pullGesture={Gesture.Pan()}
     reserveHeight={reserveHeight}
     headerElement={headerElement}
+    separatorColor={SEPARATOR_COLOR}
     contentPull={shared(contentPull)}
     onContainerFocus={onContainerFocus}
     headerBlockHeight={headerBlockHeight}
@@ -171,29 +179,30 @@ describe('<PlaylistTrackList>', () => {
   test('moves every sermon row and its separator with the pull', async () => {
     const { container } = await renderWithProviders(listElement({ contentPull: 42 }))
 
-    expect(translations(container)).toEqual([42, 42, 42])
+    // 2 rows + 1 separator + summary footer, all translated as pull blocks.
+    expect(translations(container)).toEqual([42, 42, 42, 42])
   })
 
   test('keeps the header at its anchor while the cells translate', async () => {
     const { container, getByText } = await renderWithProviders(listElement({ contentPull: 42 }))
 
     expect(StyleSheet.flatten(getByText('Заголовок').props.style)?.transform).toBeUndefined()
-    expect(translations(container)).toEqual([42, 42, 42])
+    expect(translations(container)).toEqual([42, 42, 42, 42])
   })
 
   test('clamps the cells to the cover reserve, like the hero', async () => {
     const { container } = await renderWithProviders(listElement({ contentPull: RESERVE * 4 }))
 
-    expect(translations(container)).toEqual([RESERVE, RESERVE, RESERVE])
+    expect(translations(container)).toEqual([RESERVE, RESERVE, RESERVE, RESERVE])
   })
 
   test('returns the cells to rest when the pull collapses to zero', async () => {
     const { container, rerender } = await renderWithProviders(listElement({ contentPull: 42 }))
-    expect(translations(container)).toEqual([42, 42, 42])
+    expect(translations(container)).toEqual([42, 42, 42, 42])
 
     await rerender(listElement())
 
-    expect(translations(container)).toEqual([0, 0, 0])
+    expect(translations(container)).toEqual([0, 0, 0, 0])
   })
 
   test('translates the empty message with the pull', async () => {
@@ -221,6 +230,19 @@ describe('<PlaylistTrackList>', () => {
     await rerender(listElement())
 
     expect(footerHeights(container)).not.toContain(42)
+  })
+
+  test('shows the playlist summary in the footer', async () => {
+    await renderWithProviders(
+      listElement({
+        sermons: [
+          { ...buildTrack('s1', 'A').sermon, durationSeconds: 1800 },
+          { ...buildTrack('s2', 'B').sermon, durationSeconds: 1200 },
+        ],
+      }),
+    )
+
+    expect(screen.getByText('2 проповеди, 50 минут')).toBeTruthy()
   })
 
   test('colors the empty message from the palette', async () => {

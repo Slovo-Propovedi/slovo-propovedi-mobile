@@ -77,6 +77,7 @@ export const PlaylistScreenContent = ({
           renderItem={renderItem}
           data={search.tracksListData}
           onScroll={search.scrollHandler}
+          textColor={palette.colors.text}
           pullGesture={search.pullGesture}
           contentPull={search.contentPull}
           emptyMessage={search.emptyMessage}
@@ -86,6 +87,7 @@ export const PlaylistScreenContent = ({
           separatorRightInset={SLIDER_REST_INSET}
           separatorColor={palette.colors.separator}
           emptyMessageColor={palette.colors.textMuted}
+          sermons={search.allTracksData.map(row => row.sermon)}
           headerElement={
             <>
               {search.searchItem}

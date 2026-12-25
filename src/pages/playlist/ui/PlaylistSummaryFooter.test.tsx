@@ -1,0 +1,164 @@
+import { fireEvent, screen } from '@testing-library/react-native'
+import { type ReactNode } from 'react'
+import { StyleSheet, Text } from 'react-native'
+import { type SharedValue } from 'react-native-reanimated'
+import { type SermonData } from 'entities/sermon'
+import { renderWithProviders } from 'shared/mocks'
+import { PlaylistSummaryFooter } from './PlaylistSummaryFooter'
+
+const shared = (value: number) => ({ value }) as unknown as SharedValue<number>
+
+const buildSermon = (overrides: Partial<SermonData> = {}): SermonData => ({
+  artist: 'Проповедник',
+  artwork: null,
+  id: 'sermon-1',
+  title: 'Проповедь',
+  ...overrides,
+})
+
+const renderFooter = async ({
+  children,
+  onPressPreachersTitle,
+  reserveHeight = 158,
+  sermons,
+  textColor = '#ffffff',
+}: {
+  children?: ReactNode
+  onPressPreachersTitle?: () => void
+  reserveHeight?: number
+  sermons: SermonData[]
+  textColor?: string
+}) =>
+  renderWithProviders(
+    <PlaylistSummaryFooter
+      sermons={sermons}
+      textColor={textColor}
+      contentPull={shared(0)}
+      reserveHeight={reserveHeight}
+      separatorColor='rgba(255,255,255,0.2)'
+      onPressPreachersTitle={onPressPreachersTitle}
+    >
+      {children}
+    </PlaylistSummaryFooter>,
+  )
+
+describe('<PlaylistSummaryFooter>', () => {
+  test('renders singular count without duration when duration is unknown', async () => {
+    await renderFooter({ sermons: [buildSermon({ durationSeconds: null, id: 's1' })] })
+
+    expect(screen.getByText('1 проповедь')).toBeTruthy()
+  })
+
+  test('renders few-form count with formatted duration', async () => {
+    await renderFooter({
+      sermons: [
+        buildSermon({ durationSeconds: 1800, id: 's1' }),
+        buildSermon({ durationSeconds: 1800, id: 's2' }),
+      ],
+    })
+
+    expect(screen.getByText('2 проповеди, 1 час')).toBeTruthy()
+  })
+
+  test('renders many-form count without duration part when any is unknown', async () => {
+    await renderFooter({
+      sermons: [
+        buildSermon({ durationSeconds: 600, id: 's1' }),
+        buildSermon({ durationSeconds: undefined, id: 's2' }),
+        buildSermon({ durationSeconds: 600, id: 's3' }),
+        buildSermon({ durationSeconds: 600, id: 's4' }),
+        buildSermon({ durationSeconds: 600, id: 's5' }),
+      ],
+    })
+
+    expect(screen.getByText('5 проповедей')).toBeTruthy()
+  })
+
+  test('renders nothing for an empty playlist', async () => {
+    await renderFooter({ sermons: [] })
+
+    expect(screen.queryByText(/проповед/)).toBeNull()
+  })
+
+  test('renders children below the summary line', async () => {
+    await renderFooter({
+      children: <Text>Дочерний слот</Text>,
+      sermons: [buildSermon({ durationSeconds: 60, id: 's1' })],
+    })
+
+    expect(screen.getByText('Дочерний слот')).toBeTruthy()
+  })
+
+  test('renders a top divider with the separator color', async () => {
+    const { toJSON } = await renderFooter({
+      sermons: [buildSermon({ durationSeconds: 60, id: 's1' })],
+    })
+    const seen = new WeakSet<object>()
+    const tree = JSON.stringify(toJSON(), (_, value) => {
+      if (typeof value !== 'object' || value === null) return value
+      if (seen.has(value)) return undefined
+      seen.add(value)
+      return value
+    })
+
+    expect(tree).toContain('"borderTopWidth":')
+    expect(tree).toContain('"borderTopColor":"rgba(255,255,255,0.2)"')
+  })
+
+  test('applies text color to the summary line', async () => {
+    await renderFooter({
+      sermons: [buildSermon({ durationSeconds: 60, id: 's1' })],
+      textColor: '#112233',
+    })
+
+    expect(screen.getByText('1 проповедь, 1 минута')).toHaveStyle({ color: '#112233' })
+  })
+
+  test('renders preachers slider title when at least one preacher exists', async () => {
+    await renderFooter({
+      sermons: [buildSermon({ artist: 'Вовк Андрей Александрович', id: 's1' })],
+    })
+
+    expect(screen.getByLabelText('Проповедники в этом плейлисте')).toBeTruthy()
+  })
+
+  test('renders preacher short name caption for a full-name artist', async () => {
+    await renderFooter({
+      sermons: [buildSermon({ artist: 'Вовк Андрей Александрович', id: 's1' })],
+    })
+
+    expect(screen.getByText('Вовк А.А')).toBeTruthy()
+  })
+
+  test('does not render preachers slider when all artists are blank', async () => {
+    await renderFooter({
+      sermons: [buildSermon({ artist: '   ', id: 's1' }), buildSermon({ artist: '', id: 's2' })],
+    })
+
+    expect(screen.queryByText('Проповедники в этом плейлисте')).toBeNull()
+  })
+
+  test('invokes onPressPreachersTitle when the slider title is pressed', async () => {
+    const onPressPreachersTitle = jest.fn()
+    await renderFooter({
+      onPressPreachersTitle,
+      sermons: [buildSermon({ artist: 'Вовк Андрей Александрович', id: 's1' })],
+    })
+
+    fireEvent.press(screen.getByLabelText('Проповедники в этом плейлисте'))
+
+    expect(onPressPreachersTitle).toHaveBeenCalledTimes(1)
+  })
+
+  test('renders preacher initials in a round icon view with numeric borderRadius', async () => {
+    await renderFooter({
+      sermons: [buildSermon({ artist: 'Вовк Андрей Александрович', id: 's1' })],
+    })
+
+    const initials = screen.getByText('АА')
+    const avatarStyle = StyleSheet.flatten(initials.parent?.props.style)
+
+    expect(avatarStyle?.width).toEqual(avatarStyle?.height)
+    expect(avatarStyle?.borderRadius).toBe(Number(avatarStyle?.width) / 2)
+  })
+})

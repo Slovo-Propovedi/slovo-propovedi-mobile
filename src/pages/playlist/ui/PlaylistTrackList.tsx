@@ -8,16 +8,14 @@ import { useScreenChromePadding } from 'shared/ui/layout'
 import { INDENTS } from 'shared/ui/theme'
 import { PLAYLIST_LIST_TUNING, PLAYLIST_MAINTAIN_VISIBLE_POSITION } from './playlistListTuning'
 import { PlaylistPullBlock } from './PlaylistPullBlock'
-import { PlaylistPullFooterReserve } from './PlaylistPullFooterReserve'
 import { PlaylistRowFocusContext } from './playlistRowFocusContext'
 import { styles } from './PlaylistTrackList.styles'
 import { type PlaylistTrackListProps } from './PlaylistTrackList.types'
+import { PlaylistTrackListFooter } from './PlaylistTrackListFooter'
 import { TrackListHintChip } from './TrackListHintChip'
 import { type TracksListData } from './usePlaylistNavigationOptions'
 import { usePlaylistTrackListDecoration } from './usePlaylistTrackListDecoration'
 import { usePlaylistTrackListFocus } from './usePlaylistTrackListFocus'
-
-const DEFAULT_EMPTY_MESSAGE = 'Этот плейлист пустой'
 
 export const PlaylistTrackList = forwardRef<
   FlatList<TracksListData[number]>,
@@ -27,7 +25,7 @@ export const PlaylistTrackList = forwardRef<
     {
       contentPull,
       data,
-      emptyMessage = DEFAULT_EMPTY_MESSAGE,
+      emptyMessage = 'Этот плейлист пустой',
       emptyMessageColor,
       headerBlockHeight,
       headerElement,
@@ -38,7 +36,9 @@ export const PlaylistTrackList = forwardRef<
       reserveHeight,
       separatorColor,
       separatorRightInset,
+      sermons,
       style,
+      textColor,
     },
     ref,
   ) => {
@@ -71,12 +71,9 @@ export const PlaylistTrackList = forwardRef<
       listRef,
       onContainerFocus,
     })
-    // Native platforms keep their pre-gate defaults where the gate is off: no
-    // gate object, no context churn.
-    const rowFocusGate = isFocusGated ? getRowFocus : undefined
-
+    // Native platforms keep pre-gate defaults where the gate is off.
     return (
-      <PlaylistRowFocusContext.Provider value={rowFocusGate}>
+      <PlaylistRowFocusContext.Provider value={isFocusGated ? getRowFocus : undefined}>
         <GestureDetector gesture={pullGesture}>
           <ListFocusContainer
             style={styles.content}
@@ -100,18 +97,21 @@ export const PlaylistTrackList = forwardRef<
               ItemSeparatorComponent={Separator}
               ListHeaderComponent={headerElement}
               keyExtractor={(item, index) => item.id || `playlist-track-${index}`}
-              ListFooterComponent={
-                <PlaylistPullFooterReserve
-                  contentPull={contentPull}
-                  reserveHeight={reserveHeight}
-                />
-              }
               ListEmptyComponent={
                 <PlaylistPullBlock contentPull={contentPull} reserveHeight={reserveHeight}>
                   <Text style={{ color: emptyMessageColor, marginHorizontal: 'auto' }}>
                     {emptyMessage}
                   </Text>
                 </PlaylistPullBlock>
+              }
+              ListFooterComponent={
+                <PlaylistTrackListFooter
+                  sermons={sermons}
+                  textColor={textColor}
+                  contentPull={contentPull}
+                  reserveHeight={reserveHeight}
+                  separatorColor={separatorColor}
+                />
               }
               contentContainerStyle={{
                 paddingBottom: bottomChromeHeight + INDENTS.low,
