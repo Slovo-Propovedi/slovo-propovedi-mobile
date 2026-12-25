@@ -27,6 +27,20 @@ export const MAVEN_MIRROR_BLOCK = `    // withMavenCentralMirror: Aliyun proxies
           excludeGroup 'io.github.react-native-tvos'
         }
       }
+      // Huawei relay for the RN tvos group only: it serves Central-identical
+      // artifacts and covers networks where mavenCentral() is unreachable (self-hosted
+      // NAS runner). includeGroup keeps it out of resolution for everything else; if
+      // Huawei lacks a version's metadata, Gradle falls through to mavenCentral()
+      // (pinning happens only once metadata is found). Disabled together with the
+      // Aliyun mirrors on GitHub-hosted runners (MAVEN_ALIYUN_MIRROR=false): from
+      // US IPs Huawei's WAF is flaky and Central is directly reachable.
+      // mirrors.huaweicloud.com is used; repo.huaweicloud.com throttles (WAF).
+      maven {
+        url 'https://mirrors.huaweicloud.com/repository/maven/'
+        content {
+          includeGroup 'io.github.react-native-tvos'
+        }
+      }
     }
 `
 
