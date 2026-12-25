@@ -48,6 +48,7 @@ export const ExpandablePlayer = ({ style }: ExpandablePlayerProps) => {
     restingContainerStyle,
     screenHeight,
     screenWidth,
+    settledExpanded,
   } = useExpandAnimation(expanded, tabBarHeight)
 
   const gesture = useExpandablePlayerGesture({
@@ -114,6 +115,7 @@ export const ExpandablePlayer = ({ style }: ExpandablePlayerProps) => {
         currentTheme={currentTheme}
         containerStyle={containerStyle}
         onLayout={guardedContainerLayout}
+        isExpandedSettled={settledExpanded}
         onAddToPlaylist={openAddToPlaylist}
         backgroundImageStyle={backgroundImageStyle}
         restingContainerStyle={restingContainerStyle}

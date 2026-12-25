@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useAtom } from '@reatom/npm-react'
-import { View, type ViewStyle } from 'react-native'
+import { StyleSheet, View, type ViewStyle } from 'react-native'
 import Animated, { type AnimatedStyle } from 'react-native-reanimated'
 import { HelpHeaderButton, OnboardingTarget } from 'features/onboarding'
 import { type DpadFocusTarget, useNonTouchPlatform } from 'shared/lib/tv'
@@ -14,8 +14,10 @@ import {
   headerControlTop,
   HELP_BUTTON_RIGHT_OFFSET,
 } from './expandedControlsStyles'
+import { useExpandFocusInert } from './expandStagingContext'
 import { GRABBER_TOP_OFFSET } from './grabberStyles'
 import { StopAllCachingButton } from './StopAllCachingButton'
+import { useExpandSecondaryStyle } from './useExpandStageStyles'
 
 const COLLAPSE_PLAYER_LABEL = 'Свернуть плеер'
 
@@ -43,55 +45,59 @@ export const HeaderOverlay = ({
   const [toursDisabled] = useAtom(toursDisabledAtom)
   const { ref: collapseRef, ...collapseFocusProps } = collapseFocus ?? {}
   const isNonTouch = useNonTouchPlatform()
+  const secondaryStyle = useExpandSecondaryStyle()
+  const inertProps = useExpandFocusInert()
 
   return (
-    <Animated.View pointerEvents='box-none' style={[styles.headerGroup, style]}>
-      <View style={[styles.grabberAnchor, { top: insets.top + GRABBER_TOP_OFFSET }]}>
-        <View style={styles.grabber} />
-      </View>
-      {isNonTouch && (
+    <Animated.View {...inertProps} pointerEvents='box-none' style={[styles.headerGroup, style]}>
+      <Animated.View pointerEvents='box-none' style={[StyleSheet.absoluteFill, secondaryStyle]}>
+        <View style={[styles.grabberAnchor, { top: insets.top + GRABBER_TOP_OFFSET }]}>
+          <View style={styles.grabber} />
+        </View>
+        {isNonTouch && (
+          <View
+            style={[
+              styles.collapseButton,
+              { left: insets.left + COLLAPSE_BUTTON_LEFT_OFFSET, top: insetsTop },
+            ]}
+          >
+            <PlayerControlChip variant='favorite'>
+              <OnboardingTarget id='player-fullscreen.collapse'>
+                <IconButton
+                  ref={collapseRef}
+                  {...collapseFocusProps}
+                  onPress={onCollapse}
+                  hitSlop={INDENTS.low}
+                  accessibilityLabel={COLLAPSE_PLAYER_LABEL}
+                  Icon={
+                    <Ionicons
+                      name='chevron-down'
+                      color={COLORS.white}
+                      size={PLAYER_SIZES.fullscreenSecondaryIconSize}
+                    />
+                  }
+                />
+              </OnboardingTarget>
+            </PlayerControlChip>
+          </View>
+        )}
         <View
           style={[
-            styles.collapseButton,
-            { left: insets.left + COLLAPSE_BUTTON_LEFT_OFFSET, top: insetsTop },
+            styles.helpButton,
+            { right: insets.right + HELP_BUTTON_RIGHT_OFFSET, top: insetsTop },
           ]}
         >
-          <PlayerControlChip variant='favorite'>
-            <OnboardingTarget id='player-fullscreen.collapse'>
-              <IconButton
-                ref={collapseRef}
-                {...collapseFocusProps}
-                onPress={onCollapse}
-                hitSlop={INDENTS.low}
-                accessibilityLabel={COLLAPSE_PLAYER_LABEL}
-                Icon={
-                  <Ionicons
-                    name='chevron-down'
-                    color={COLORS.white}
-                    size={PLAYER_SIZES.fullscreenSecondaryIconSize}
-                  />
-                }
-              />
-            </OnboardingTarget>
+          <PlayerControlChip variant='favorite' visible={!toursDisabled}>
+            <HelpHeaderButton
+              scope='player'
+              dpadFocus={helpFocus}
+              tintColor={COLORS.white}
+              iconSize={PLAYER_SIZES.fullscreenSecondaryIconSize}
+            />
           </PlayerControlChip>
         </View>
-      )}
-      <View
-        style={[
-          styles.helpButton,
-          { right: insets.right + HELP_BUTTON_RIGHT_OFFSET, top: insetsTop },
-        ]}
-      >
-        <PlayerControlChip variant='favorite' visible={!toursDisabled}>
-          <HelpHeaderButton
-            scope='player'
-            dpadFocus={helpFocus}
-            tintColor={COLORS.white}
-            iconSize={PLAYER_SIZES.fullscreenSecondaryIconSize}
-          />
-        </PlayerControlChip>
-      </View>
-      <StopAllCachingButton styles={styles} insets={insets} />
+        <StopAllCachingButton styles={styles} insets={insets} />
+      </Animated.View>
     </Animated.View>
   )
 }

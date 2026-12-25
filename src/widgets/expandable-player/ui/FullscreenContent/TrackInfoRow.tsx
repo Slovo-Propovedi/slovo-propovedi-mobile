@@ -1,5 +1,4 @@
 import { memo } from 'react'
-import { View } from 'react-native'
 import Animated, {
   type SharedValue,
   useAnimatedStyle,
@@ -13,7 +12,9 @@ import { getTrackInfoExitPose } from '../../lib/getMorphPoses'
 import { getPlayerSubtitle } from '../../lib/getPlayerSubtitle'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { PlayerTrackText } from '../PlayerTrackText'
+import { useExpandFocusInert } from './expandStagingContext'
 import { PlayerFavoriteButtons } from './PlayerFavoriteButtons'
+import { useExpandSecondaryStyle, useExpandTitleStyle } from './useExpandStageStyles'
 
 /**
  * Bottom track row of the cover mode. It rides the artwork's upward travel and
@@ -56,10 +57,13 @@ export const TrackInfoRow = memo(
 
       return { opacity: pose.opacity, transform: [{ translateY: pose.translateY }] }
     })
+    const titleStyle = useExpandTitleStyle()
+    const secondaryStyle = useExpandSecondaryStyle()
+    const inertProps = useExpandFocusInert()
 
     return (
-      <Animated.View style={[styles.trackInfoRow, style]}>
-        <View style={styles.trackInfoTextContainer}>
+      <Animated.View {...inertProps} style={[styles.trackInfoRow, style]}>
+        <Animated.View style={[styles.trackInfoTextContainer, titleStyle]}>
           <PlayerTrackText
             fontSize={FONT_SIZES.xxl}
             title={audio.title || ''}
@@ -67,13 +71,15 @@ export const TrackInfoRow = memo(
             subtitle={getPlayerSubtitle(audio, playlist)}
             subtitleColor={withAlpha(COLORS.white, PLAYER_SUBTITLE_ALPHA)}
           />
-        </View>
-        <PlayerFavoriteButtons
-          audio={audio}
-          styles={styles}
-          focus={favoriteFocus}
-          onAddToPlaylist={onAddToPlaylist}
-        />
+        </Animated.View>
+        <Animated.View style={secondaryStyle}>
+          <PlayerFavoriteButtons
+            audio={audio}
+            styles={styles}
+            focus={favoriteFocus}
+            onAddToPlaylist={onAddToPlaylist}
+          />
+        </Animated.View>
       </Animated.View>
     )
   },

@@ -4,6 +4,7 @@ import * as Reanimated from 'react-native-reanimated'
 import { type AnimatedStyle, type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { type AudioPlayerData } from 'entities/sermon'
 import { getMorphArtworkFrame, type MorphRect } from '../../lib/getMorphPoses'
+import { ExpandStagingContext } from './expandStagingContext'
 import { MorphArtworkLayer } from './MorphArtworkLayer'
 import { type MorphFallbackSlots } from './morphFallbackSlots'
 
@@ -61,6 +62,7 @@ const Harness = ({
   coverStyle,
   onReady,
   restingProgress = 0,
+  stagingProgress,
 }: {
   backgroundColor?: string
   clipped?: boolean
@@ -68,6 +70,7 @@ const Harness = ({
   coverStyle?: AnimatedStyle<ViewStyle>
   onReady: (state: MorphLayerState) => void
   restingProgress?: number
+  stagingProgress?: SharedValue<number>
 }) => {
   const progress = useSharedValue(0)
   const cover = useSharedValue<MorphRect>(COVER)
@@ -76,7 +79,7 @@ const Harness = ({
 
   onReady({ cover, list, progress, scrollY })
 
-  return (
+  const layer = (
     <MorphArtworkLayer
       audio={AUDIO}
       blurhash={null}
@@ -92,6 +95,21 @@ const Harness = ({
       backgroundColor={backgroundColor}
     />
   )
+
+  return stagingProgress ? (
+    <ExpandStagingContext.Provider
+      value={{
+        artworkStart: { scale: 0.25, translateX: -140, translateY: -200 },
+        isSettled: false,
+        progress: stagingProgress,
+        reducedMotion: false,
+      }}
+    >
+      {layer}
+    </ExpandStagingContext.Provider>
+  ) : (
+    layer
+  )
 }
 
 const renderLayer = async (
@@ -101,6 +119,7 @@ const renderLayer = async (
     clipTop?: number
     coverStyle?: AnimatedStyle<ViewStyle>
     restingProgress?: number
+    stagingProgress?: SharedValue<number>
   } = {},
 ) => {
   worklets.length = 0
@@ -180,6 +199,35 @@ describe('<MorphArtworkLayer>', () => {
     const clipStyle = StyleSheet.flatten(layer?.parent?.props.style)
 
     expect(clipStyle).toEqual(expect.objectContaining({ overflow: 'hidden', top: 64 }))
+  })
+
+  test('scales and translates the artwork from the mini slot into the cover slot on expand', async () => {
+    const stagingProgress = { value: 0 } as unknown as SharedValue<number>
+    const { worklet } = await renderLayer({ stagingProgress })
+
+    expect(worklet()).toEqual({
+      height: 320,
+      left: 40,
+      top: 140,
+      transform: [{ translateX: -140 }, { translateY: -200 }, { scale: 0.25 }],
+      width: 320,
+    } as unknown as ArtworkStyle)
+
+    stagingProgress.value = 1
+
+    const landed = worklet() as unknown as {
+      height: number
+      left: number
+      top: number
+      transform: Array<Record<string, number>>
+      width: number
+    }
+
+    expect(landed.height).toBe(320)
+    expect(landed.left).toBe(40)
+    expect(landed.top).toBe(140)
+    expect(landed.width).toBe(320)
+    expect(landed.transform).toEqual([{ translateX: 0 }, { translateY: 0 }, { scale: 1 }])
   })
 
   test('keeps the wrapper anchored on the clip edge so toggling the clip never shifts the frame', async () => {

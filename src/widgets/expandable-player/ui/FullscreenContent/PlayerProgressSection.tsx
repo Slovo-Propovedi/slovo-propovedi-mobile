@@ -1,13 +1,16 @@
 import { useState } from 'react'
 import { Text, View } from 'react-native'
+import Animated from 'react-native-reanimated'
 import { type AudioPlayerData } from 'entities/sermon'
 import { millisToMinutesAndSeconds } from 'shared/lib/player'
 import { type DpadFocusTarget } from 'shared/lib/tv'
 import { PressableButton } from 'shared/ui/pressable-button'
 import { INDENTS } from 'shared/ui/theme'
 import { type createStyles } from '../ExpandablePlayer/styles'
+import { useExpandFocusInert } from './expandStagingContext'
 import { FullscreenDownloadProgressBar } from './FullscreenDownloadProgressBar'
 import { type SeekDirection } from './keyboardTargetGuards'
+import { useExpandSecondaryStyle } from './useExpandStageStyles'
 import { useProgressBarArrowSeek } from './useProgressBarArrowSeek'
 
 const SHOW_REMAINING_LABEL = 'Показать оставшееся время'
@@ -43,6 +46,8 @@ export const PlayerProgressSection = ({
   const [previewPosition, setPreviewPosition] = useState<null | number>(null)
   const [showsRemaining, setShowsRemaining] = useState(false)
   const [isBarFocused, setIsBarFocused] = useState(false)
+  const secondaryStyle = useExpandSecondaryStyle()
+  const inertProps = useExpandFocusInert()
 
   useProgressBarArrowSeek({ enabled: isBarFocused, startSeek, stopSeek, tapSeek })
 
@@ -54,7 +59,7 @@ export const PlayerProgressSection = ({
   const { ref: durationRef, ...durationChainProps } = durationFocus ?? {}
 
   return (
-    <View style={styles.progressSection}>
+    <Animated.View {...inertProps} style={[styles.progressSection, secondaryStyle]}>
       <View style={styles.progressBarSlot} testID='player-progress-bar-slot'>
         <FullscreenDownloadProgressBar
           hideTime
@@ -80,6 +85,6 @@ export const PlayerProgressSection = ({
           <Text style={[styles.timeText, styles.timeTextEnd]}>{durationLabel}</Text>
         </PressableButton>
       </View>
-    </View>
+    </Animated.View>
   )
 }

@@ -1,5 +1,6 @@
 import { type Ref } from 'react'
 import { View, type ViewInstance } from 'react-native'
+import Animated from 'react-native-reanimated'
 import { OnboardingTarget } from 'features/onboarding'
 import { type TrackCacheVisualState } from 'entities/offline-cache'
 import { PlayerRepeatToggle } from 'entities/player'
@@ -8,8 +9,10 @@ import { type DpadFocusTarget } from 'shared/lib/tv'
 import { playerTransportRow, playerTransportSlot } from 'shared/ui/layout'
 import { COLORS, PLAYER_ICON_ALPHA, withAlpha } from 'shared/ui/theme'
 import { type createStyles } from '../ExpandablePlayer/styles'
+import { useExpandFocusInert } from './expandStagingContext'
 import { PlayerMenuAnchor } from './PlayerMenuAnchor'
 import { PlayerPlaylistToggle } from './PlayerPlaylistToggle'
+import { useExpandSecondaryStyle } from './useExpandStageStyles'
 
 /**
  * Second controls row (repeat / playlist / ⋮-menu), laid out in the very same
@@ -76,44 +79,49 @@ export const PlayerActionsRow = ({
   showMenu: boolean
   styles: ReturnType<typeof createStyles>
   visualState: TrackCacheVisualState
-}) => (
-  <View style={playerTransportRow}>
-    <View style={playerTransportSlot('side')}>
-      <OnboardingTarget id='player-fullscreen.repeat'>
-        <PlayerRepeatToggle
-          showActiveCircle
-          style={styles.sideControl}
-          dpadFocus={actionFocus?.repeat}
-          inactiveColor={withAlpha(COLORS.white, PLAYER_ICON_ALPHA)}
+}) => {
+  const secondaryStyle = useExpandSecondaryStyle()
+  const inertProps = useExpandFocusInert()
+
+  return (
+    <Animated.View {...inertProps} style={[playerTransportRow, secondaryStyle]}>
+      <View style={playerTransportSlot('side')}>
+        <OnboardingTarget id='player-fullscreen.repeat'>
+          <PlayerRepeatToggle
+            showActiveCircle
+            style={styles.sideControl}
+            dpadFocus={actionFocus?.repeat}
+            inactiveColor={withAlpha(COLORS.white, PLAYER_ICON_ALPHA)}
+          />
+        </OnboardingTarget>
+      </View>
+      <View style={playerTransportSlot('center')}>
+        <PlayerPlaylistToggle
+          styles={styles}
+          isPlaylistOpen={isPlaylistOpen}
+          onOpenPlaylist={onOpenPlaylist}
+          dpadFocus={actionFocus?.playlist}
+          canOpenPlaylist={canOpenPlaylist}
+          playlistToggleRef={playlistToggleRef}
+          playlistCoverColor={playlistCoverColor}
         />
-      </OnboardingTarget>
-    </View>
-    <View style={playerTransportSlot('center')}>
-      <PlayerPlaylistToggle
-        styles={styles}
-        isPlaylistOpen={isPlaylistOpen}
-        onOpenPlaylist={onOpenPlaylist}
-        dpadFocus={actionFocus?.playlist}
-        canOpenPlaylist={canOpenPlaylist}
-        playlistToggleRef={playlistToggleRef}
-        playlistCoverColor={playlistCoverColor}
-      />
-    </View>
-    <View style={playerTransportSlot('side')}>
-      <PlayerMenuAnchor
-        audio={audio}
-        styles={styles}
-        isCached={isCached}
-        showMenu={showMenu}
-        setShowMenu={setShowMenu}
-        visualState={visualState}
-        dpadFocus={actionFocus?.menu}
-        onShowDetails={onShowDetails}
-        onToggleCache={onToggleCache}
-        onAddToPlaylist={onAddToPlaylist}
-        onOpenSoundSettings={onOpenSoundSettings}
-        onboardingTargetId='player-fullscreen.menu'
-      />
-    </View>
-  </View>
-)
+      </View>
+      <View style={playerTransportSlot('side')}>
+        <PlayerMenuAnchor
+          audio={audio}
+          styles={styles}
+          isCached={isCached}
+          showMenu={showMenu}
+          setShowMenu={setShowMenu}
+          visualState={visualState}
+          dpadFocus={actionFocus?.menu}
+          onShowDetails={onShowDetails}
+          onToggleCache={onToggleCache}
+          onAddToPlaylist={onAddToPlaylist}
+          onOpenSoundSettings={onOpenSoundSettings}
+          onboardingTargetId='player-fullscreen.menu'
+        />
+      </View>
+    </Animated.View>
+  )
+}

@@ -23,6 +23,19 @@ const WORKLET_HELPERS: Array<[string, string[]]> = [
   ],
   ['queuePagerControls.ts', ['animateQueuePagerTo', 'switchQueuePager', 'springBackQueuePager']],
   ['../ui/FullscreenContent/queueRowEntrance.ts', ['getQueueRowEntranceDelay']],
+  [
+    '../lib/expandStages.ts',
+    [
+      'clamp01',
+      'interpolate',
+      'ramp',
+      'finalPose',
+      'getExpandTitlePose',
+      'getExpandTransportPose',
+      'getExpandSecondaryOpacity',
+    ],
+  ],
+  ['../lib/expandArtworkStage.ts', ['getExpandArtworkPose', 'getExpandArtworkTransform']],
 ]
 
 const readSource = (file: string) => readFileSync(join(__dirname, file), 'utf8')

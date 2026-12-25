@@ -1,10 +1,12 @@
-import { View } from 'react-native'
+import Animated from 'react-native-reanimated'
 import { OnboardingTarget } from 'features/onboarding'
 import { SermonPlayerControls } from 'entities/player'
 import { type DpadFocusTarget } from 'shared/lib/tv'
 import { usePlayerFocusTarget } from '../../lib/usePlayerFocusTarget'
 import { type createStyles } from '../ExpandablePlayer/styles'
+import { useExpandFocusInert, useExpandStaging } from './expandStagingContext'
 import { useFullscreenTvInitialFocus } from './fullscreenTvFocusContext'
+import { useExpandTransportStyle } from './useExpandStageStyles'
 
 /**
  * Transport row of the fullscreen player: only the prev/play/next trio. The
@@ -33,13 +35,17 @@ export const PlayerControlsRow = ({
   styles: ReturnType<typeof createStyles>
 }) => {
   const { claimsInitialFocus, mode, releaseInitialFocus } = useFullscreenTvInitialFocus()
+  const staging = useExpandStaging()
+  const inertProps = useExpandFocusInert()
+  const isSettled = staging?.isSettled ?? true
+  const transportStyle = useExpandTransportStyle()
   const playChain = controlFocus?.play
-  const playFocusRef = usePlayerFocusTarget('playPause', playChain?.ref)
+  const playFocusRef = usePlayerFocusTarget('playPause', playChain?.ref, isSettled, true)
   const hasPlaySlots = mode !== 'none' || controlFocus !== undefined
   const playFocus: DpadFocusTarget | undefined = hasPlaySlots
     ? {
         ...playChain,
-        hasTVPreferredFocus: mode === 'none' ? undefined : claimsInitialFocus,
+        hasTVPreferredFocus: mode === 'none' ? undefined : claimsInitialFocus && isSettled,
         onFocus: event => {
           playChain?.onFocus?.(event)
           releaseInitialFocus()
@@ -57,7 +63,7 @@ export const PlayerControlsRow = ({
         }
 
   return (
-    <View style={styles.controlsRow}>
+    <Animated.View {...inertProps} style={[styles.controlsRow, transportStyle]}>
       <OnboardingTarget id='player-fullscreen.controls'>
         <SermonPlayerControls
           variant='fullscreen'
@@ -66,6 +72,6 @@ export const PlayerControlsRow = ({
           onLongPressSeek={startSeek}
         />
       </OnboardingTarget>
-    </View>
+    </Animated.View>
   )
 }

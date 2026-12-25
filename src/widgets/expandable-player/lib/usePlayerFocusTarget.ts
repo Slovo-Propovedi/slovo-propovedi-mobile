@@ -18,12 +18,15 @@ import {
  * @param target - Request target this control answers to.
  * @param externalRef - Optional roving/focus-chain ref to keep receiving the node.
  * @param isActive - Whether the target's page/owner is currently visible.
+ * @param keepPendingWhenInactive - Whether an inactive target keeps a matching
+ *   request pending until it becomes active (staged expand flight).
  * @returns Callback ref to attach to the control.
  */
 export const usePlayerFocusTarget = (
   target: PlayerFocusTarget,
   externalRef?: Ref<ViewInstance>,
   isActive = true,
+  keepPendingWhenInactive = false,
 ): RefCallback<ViewInstance> => {
   const ctx = useCtx()
   const [request] = useAtom(playerFocusRequestAtom)
@@ -37,8 +40,9 @@ export const usePlayerFocusTarget = (
     if (request !== target) return
     if (!isActive) {
       // A hidden page's control cannot take real focus; drop the request so a
-      // later page reveal cannot claim a stale handoff.
-      consumePlayerFocusRequest(ctx, target)
+      // later page reveal cannot claim a stale handoff. A staged expand target
+      // waits instead: the request lands once its reveal settles.
+      if (!keepPendingWhenInactive) consumePlayerFocusRequest(ctx, target)
       return
     }
     if (node === null || mountedNodeRef.current !== node) return
@@ -50,7 +54,7 @@ export const usePlayerFocusTarget = (
     else if (isTVPlatform()) requestNativeFocus(node)
     else return
     consumePlayerFocusRequest(ctx, target)
-  }, [ctx, isActive, node, request, target])
+  }, [ctx, isActive, keepPendingWhenInactive, node, request, target])
 
   const setNodeRef = useCallback((next: null | ViewInstance) => {
     mountedNodeRef.current = next

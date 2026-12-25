@@ -1,11 +1,14 @@
 import { screen } from '@testing-library/react-native'
 import { createRef, type ReactNode } from 'react'
 import { StyleSheet, type ViewInstance } from 'react-native'
+import * as Reanimated from 'react-native-reanimated'
+import { type SharedValue } from 'react-native-reanimated'
 import { type AudioPlayerData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks'
 import { PLAYER_TRANSPORT_SLOTS } from 'shared/ui/layout'
 import { COLORS, LightTheme, PLAYER_ICON_ALPHA, withAlpha } from 'shared/ui/theme'
 import { createStyles } from '../ExpandablePlayer/styles'
+import { ExpandStagingContext } from './expandStagingContext'
 import { PlayerActionsRow } from './PlayerActionsRow'
 
 const mockRepeatProps: Array<{ inactiveColor?: string; showActiveCircle?: boolean }> = []
@@ -214,5 +217,54 @@ describe('<PlayerActionsRow>', () => {
     await renderRow(false, playlistToggleRef)
 
     expect(playlistToggleRef.current).not.toBeNull()
+  })
+
+  test('stages the actions row from the expand progress, hidden before its window', async () => {
+    const worklets: Array<() => { opacity: number }> = []
+    const spy = jest.spyOn(Reanimated, 'useAnimatedStyle').mockImplementation(((
+      worklet: () => { opacity: number },
+    ) => {
+      worklets.push(worklet)
+
+      return {}
+    }) as unknown as typeof Reanimated.useAnimatedStyle)
+    const progress = { value: 0.8 } as unknown as SharedValue<number>
+
+    try {
+      await renderWithProviders(
+        <ExpandStagingContext.Provider
+          value={{
+            artworkStart: { scale: 0.2, translateX: -100, translateY: -200 },
+            isSettled: false,
+            progress,
+            reducedMotion: false,
+          }}
+        >
+          <PlayerActionsRow
+            audio={AUDIO}
+            styles={STYLES}
+            canOpenPlaylist
+            isCached={false}
+            showMenu={false}
+            visualState='cloud'
+            isPlaylistOpen={false}
+            setShowMenu={jest.fn()}
+            onShowDetails={jest.fn()}
+            onToggleCache={jest.fn()}
+            onOpenPlaylist={jest.fn()}
+            playlistCoverColor='#445566'
+            onOpenSoundSettings={jest.fn()}
+          />
+        </ExpandStagingContext.Provider>,
+      )
+
+      expect(worklets[0]()).toEqual({ opacity: 0 })
+
+      progress.value = 1
+
+      expect(worklets[0]()).toEqual({ opacity: 1 })
+    } finally {
+      spy.mockRestore()
+    }
   })
 })

@@ -13,6 +13,8 @@ export interface FullscreenContentProps {
   fullStyle: AnimatedStyle<ViewStyle>
   /** Whether the player is expanded (not in the collapse grace window). */
   isExpanded: boolean
+  /** Settled expand state: false while the expand flight reveals stages. */
+  isExpandedSettled?: boolean
   onAddToPlaylist?: (sermon: AudioPlayerData) => void
   onClose: () => void
   /** Expand/collapse progress driving the staged group hiding. */

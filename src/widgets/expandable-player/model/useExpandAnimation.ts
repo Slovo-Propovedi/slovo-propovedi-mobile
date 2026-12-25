@@ -32,6 +32,8 @@ interface UseExpandAnimationResult {
   restingContainerStyle: ReturnType<typeof getRestingContainerStyle>
   screenHeight: number
   screenWidth: number
+  /** Settled expand state (lags `expanded` until the flight completes). */
+  settledExpanded: boolean
 }
 
 export const useExpandAnimation = (
@@ -118,5 +120,6 @@ export const useExpandAnimation = (
     restingContainerStyle,
     screenHeight,
     screenWidth,
+    settledExpanded,
   }
 }

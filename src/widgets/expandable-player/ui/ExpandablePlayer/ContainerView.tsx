@@ -16,6 +16,7 @@ export const ContainerView = ({
   currentTheme,
   expanded,
   fullStyle,
+  isExpandedSettled = true,
   onAddToPlaylist,
   onLayout,
   onPreMountConsumed,
@@ -94,6 +95,7 @@ export const ContainerView = ({
             fullStyle={fullStyle}
             onClose={closeFullscreen}
             onAddToPlaylist={onAddToPlaylist}
+            isExpandedSettled={isExpandedSettled}
           />
         )}
       </Animated.View>

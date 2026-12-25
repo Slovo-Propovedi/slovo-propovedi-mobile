@@ -7,19 +7,17 @@ import Animated, {
 } from 'react-native-reanimated'
 import { type AudioPlayerData } from 'entities/sermon'
 import { RADIUSES } from 'shared/ui/theme'
+import { getExpandArtworkTransform } from '../../lib/expandArtworkStage'
 import { getMorphArtworkFrame, type MorphRect } from '../../lib/getMorphPoses'
 import { ArtworkSquare } from './ArtworkSquare'
+import { useExpandStaging } from './expandStagingContext'
 import { type MorphFallbackSlots } from './morphFallbackSlots'
 
 /**
- * Single shared artwork instance of the cover ↔ queue morph: always mounted at
- * the cover rest and for the whole flight (the queue rest paints its artwork
- * inside the compact row slot), with its square frame interpolating between
- * the two measured placeholder slots. The wrapper is anchored on the panel clip
- * edge in both modes and only its overflow toggles, so toggling the clip never
- * shifts the layer frame. Mounted on the list anchor (close start) it stays
- * transparent until its cover has painted, so the compact row's decoded cover
- * shows through the handoff instead of a blank placeholder frame.
+ * Single shared artwork instance of the cover ↔ queue morph: mounted at the
+ * cover rest and for the whole flight, with its square frame interpolating
+ * between the two measured placeholder slots. The wrapper stays anchored on
+ * the panel clip edge so toggling the overflow never shifts the layer frame.
  * @param root0 - Layer props.
  * @param root0.audio - Current sermon backing the artwork.
  * @param root0.backgroundColor - Cover palette colour painted under the image.
@@ -62,6 +60,7 @@ export const MorphArtworkLayer = ({
   scrollY?: SharedValue<number>
 }) => {
   const [isArtworkPainted, setIsArtworkPainted] = useState(restingProgress !== 1)
+  const staging = useExpandStaging()
   // Display and load error both settle the paint gate: an offline or cache-miss
   // cover must open the wrapper instead of leaving the cover slot blank.
   const settleArtwork = useCallback(() => setIsArtworkPainted(true), [])
@@ -71,8 +70,16 @@ export const MorphArtworkLayer = ({
     const liveFrom = coverRect.value.size > 0 ? coverRect.value : fallback.cover
     const liveTo = listRect.value.size > 0 ? listRect.value : fallback.list
     const listOffset = (scrollY?.value ?? 0) * progress.value
+    const frame = getMorphArtworkFrame(liveFrom, liveTo, progress.value, clipTop, listOffset)
 
-    return getMorphArtworkFrame(liveFrom, liveTo, progress.value, clipTop, listOffset)
+    if (!staging) return frame
+    const transform = getExpandArtworkTransform(
+      staging.progress.value,
+      staging.artworkStart,
+      staging.reducedMotion,
+    )
+
+    return { ...frame, transform }
   })
   // React-committed resting frame (Issue #63): plain props only, so render
   // never reads a shared value; the animated style interpolates live geometry.

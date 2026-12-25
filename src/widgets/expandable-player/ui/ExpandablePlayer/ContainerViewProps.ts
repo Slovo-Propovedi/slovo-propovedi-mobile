@@ -18,6 +18,8 @@ export interface ContainerViewProps {
   currentTheme: ThemeColors
   expanded: boolean
   fullStyle: AnimatedStyle<ViewStyle>
+  /** Settled expand state: false while the expand/collapse flight is staged. */
+  isExpandedSettled?: boolean
   onAddToPlaylist?: (sermon: AudioPlayerData) => void
   onLayout: (event: LayoutChangeEvent) => void
   /** Clears the drag pre-mount once expanded or AppState absorbs the mount. */
