@@ -4,7 +4,7 @@ import * as Reanimated from 'react-native-reanimated'
 import { makeMutable } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks/renderWithProviders'
-import { LightTheme, MIN_TOUCH_TARGET } from 'shared/ui/theme'
+import { COLORS, LightTheme, MIN_TOUCH_TARGET } from 'shared/ui/theme'
 import { ThemeContext } from 'shared/ui/theme/ThemeContext/themeContext'
 import { playerFocusRequestAtom } from '../../model/playerFocusRequest'
 import { BlurhashBackground } from '../ExpandablePlayer/BlurhashBackground'
@@ -97,6 +97,18 @@ describe('<PlaylistInlineStickyBand>', () => {
     expect(StyleSheet.flatten(screen.getByLabelText(HISTORY_ENTRY_LABEL).props.style)).toEqual(
       expect.objectContaining({ justifyContent: 'center', minHeight: MIN_TOUCH_TARGET }),
     )
+  })
+
+  test('paints the history entry with a transparent resting fill and white text', async () => {
+    await renderBand(0, { onOpenHistory: jest.fn() })
+
+    const button = screen.getByLabelText(HISTORY_ENTRY_LABEL)
+    expect(StyleSheet.flatten(button.props.style)).toMatchObject({
+      backgroundColor: 'transparent',
+    })
+    expect(StyleSheet.flatten(screen.getByText('История').props.style)).toMatchObject({
+      color: COLORS.white,
+    })
   })
 
   test('consumes the open-history focus request but leaves the queue request', async () => {

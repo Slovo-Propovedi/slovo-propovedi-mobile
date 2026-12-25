@@ -1,13 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native'
 import { PressableButton } from 'shared/ui'
-import {
-  FONT_SIZES,
-  INDENTS,
-  MIN_TOUCH_TARGET,
-  RADIUSES,
-  useTheme,
-  withAlpha,
-} from 'shared/ui/theme'
+import { COLORS, FONT_SIZES, INDENTS, MIN_TOUCH_TARGET, RADIUSES } from 'shared/ui/theme'
 import { usePlayerFocusTarget } from '../../lib/usePlayerFocusTarget'
 
 const CLEAR_LABEL = 'Очистить'
@@ -36,7 +29,6 @@ export const PlaylistHistoryBandActions = ({
   onClear: () => void
   showBackToQueue: boolean
 }) => {
-  const { currentTheme } = useTheme()
   const queueFocusRef = usePlayerFocusTarget('backToQueue')
 
   return (
@@ -44,24 +36,20 @@ export const PlaylistHistoryBandActions = ({
       {showBackToQueue ? (
         <PressableButton
           ref={queueFocusRef}
+          style={styles.button}
           onPress={onBackToQueue}
           accessibilityLabel={QUEUE_ACCESSIBILITY_LABEL}
-          style={[styles.button, { backgroundColor: withAlpha(currentTheme.primary, 0.16) }]}
         >
-          <Text style={[styles.buttonText, { color: currentTheme.primary }]}>{QUEUE_LABEL}</Text>
+          <Text style={styles.buttonText}>{QUEUE_LABEL}</Text>
         </PressableButton>
       ) : null}
       <PressableButton
         onPress={onClear}
         disabled={clearDisabled}
         accessibilityLabel={CLEAR_ACCESSIBILITY_LABEL}
-        style={[
-          styles.button,
-          { backgroundColor: withAlpha(currentTheme.text, 0.1) },
-          clearDisabled ? styles.buttonDisabled : undefined,
-        ]}
+        style={[styles.button, clearDisabled ? styles.buttonDisabled : undefined]}
       >
-        <Text style={[styles.buttonText, { color: currentTheme.text }]}>{CLEAR_LABEL}</Text>
+        <Text style={styles.buttonText}>{CLEAR_LABEL}</Text>
       </PressableButton>
     </View>
   )
@@ -74,6 +62,7 @@ const styles = StyleSheet.create({
     gap: INDENTS.low,
   },
   button: {
+    backgroundColor: 'transparent',
     borderRadius: RADIUSES.low,
     justifyContent: 'center',
     minHeight: MIN_TOUCH_TARGET,
@@ -84,6 +73,7 @@ const styles = StyleSheet.create({
     opacity: 0.4,
   },
   buttonText: {
+    color: COLORS.white,
     fontSize: FONT_SIZES.base,
     fontWeight: '600',
   },

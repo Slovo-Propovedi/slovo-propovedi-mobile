@@ -2,14 +2,7 @@ import { type LayoutChangeEvent, StyleSheet, Text, View, type ViewStyle } from '
 import { type AnimatedStyle, type SharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { PressableButton } from 'shared/ui'
-import {
-  FONT_SIZES,
-  INDENTS,
-  MIN_TOUCH_TARGET,
-  RADIUSES,
-  useTheme,
-  withAlpha,
-} from 'shared/ui/theme'
+import { COLORS, FONT_SIZES, INDENTS, MIN_TOUCH_TARGET, RADIUSES } from 'shared/ui/theme'
 import { usePlayerFocusTarget } from '../../lib/usePlayerFocusTarget'
 import { PlayerStickyBand } from './PlayerStickyBand'
 import { PlaylistInlineHeader } from './PlaylistInlineHeader'
@@ -51,7 +44,6 @@ export const PlaylistInlineStickyBand = ({
   playlist: PlaylistData
   scrollY: SharedValue<number>
 }) => {
-  const { currentTheme } = useTheme()
   const historyFocusRef = usePlayerFocusTarget('openHistory')
 
   return (
@@ -71,10 +63,10 @@ export const PlaylistInlineStickyBand = ({
           <PressableButton
             ref={historyFocusRef}
             onPress={onOpenHistory}
+            style={styles.entryButton}
             accessibilityLabel={HISTORY_ACCESSIBILITY_LABEL}
-            style={[styles.entryButton, { backgroundColor: withAlpha(currentTheme.primary, 0.16) }]}
           >
-            <Text style={[styles.entryText, { color: currentTheme.primary }]}>{HISTORY_LABEL}</Text>
+            <Text style={styles.entryText}>{HISTORY_LABEL}</Text>
           </PressableButton>
         ) : null}
       </View>
@@ -84,6 +76,7 @@ export const PlaylistInlineStickyBand = ({
 
 const styles = StyleSheet.create({
   entryButton: {
+    backgroundColor: 'transparent',
     borderRadius: RADIUSES.low,
     justifyContent: 'center',
     minHeight: MIN_TOUCH_TARGET,
@@ -96,6 +89,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   entryText: {
+    color: COLORS.white,
     fontSize: FONT_SIZES.base,
     fontWeight: '600',
   },
