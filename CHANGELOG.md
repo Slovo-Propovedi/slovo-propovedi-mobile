@@ -30,6 +30,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The frosted bottom islands now keep their white/dark theme tone over colorful cards and the tinted startup skeleton instead of picking up a pink cast: a theme-normalizing wash layer sits over the blur and fill in the shared glass recipe, while the player still uses one glass substrate across the expand flight
+- The persistent title's centre now follows its fast-start/decelerating path for the whole flight while its scale grows around that centre only in the final ~10%, so slow re-expand no longer drifts the title downward; every collapse writer (animation completion and gesture settle) normalizes progress to exact rest and the fullscreen pan clamps to [0, 1]
 - Re-expanding the player after a collapse now always starts from the collapsed rest state (backdrop, edge fades, glass radius, secondary controls, title color/pose and marquee viewport all reset), and the persistent title keeps its mini size until the final ~10% of the flight, then grows to fullscreen with the cover's last growth phase
 - Collapsing the fullscreen player no longer leaves a blank surface-colored pill for seconds before the mini player appears: the mini pill now stays mounted (inert) under the fullscreen sheet and the sheet hides on the animation progress alone instead of waiting for the fullscreen React teardown
 - Artwork placeholders are prewarmed in the background after app startup (the current track's cover shapes, its playlist hash and recent history covers, chunked per frame and cancellable) so expanding and collapsing the player hit the BlurHash cache instead of decoding synchronously in the first render

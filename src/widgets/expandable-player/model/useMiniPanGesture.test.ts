@@ -89,7 +89,11 @@ describe('useMiniPanGesture', () => {
     callbacks.onFinalize?.({}, false)
 
     expect(progress.value).toBe(0)
-    expect(mockedWithTiming).toHaveBeenLastCalledWith(0, { duration: COLLAPSE_DURATION_MS })
+    expect(mockedWithTiming).toHaveBeenLastCalledWith(
+      0,
+      { duration: COLLAPSE_DURATION_MS },
+      expect.any(Function),
+    )
     expect(onOpen).not.toHaveBeenCalled()
   })
 
@@ -100,7 +104,11 @@ describe('useMiniPanGesture', () => {
     callbacks.onFinalize?.({}, false)
 
     expect(progress.value).toBe(1)
-    expect(mockedWithTiming).toHaveBeenLastCalledWith(1, { duration: EXPAND_DURATION_MS })
+    expect(mockedWithTiming).toHaveBeenLastCalledWith(
+      1,
+      { duration: EXPAND_DURATION_MS },
+      expect.any(Function),
+    )
     // The atom flip belongs to the success path only: a cancel settles visually.
     expect(onOpen).not.toHaveBeenCalled()
   })

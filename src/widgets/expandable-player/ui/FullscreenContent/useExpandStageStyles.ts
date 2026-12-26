@@ -33,11 +33,11 @@ export const useExpandStagingValue = (
  */
 export const useExpandTransportStyle = (): AnimatedStyle<ViewStyle> => {
   const staging = useExpandStaging()
+  const progress = staging?.progress
+  const reducedMotion = staging?.reducedMotion ?? false
 
   return useAnimatedStyle(() => {
-    const progress = staging ? staging.progress.value : 0
-    const reducedMotion = staging ? staging.reducedMotion : false
-    const pose = getExpandTransportPose(progress, reducedMotion)
+    const pose = getExpandTransportPose(progress ? progress.value : 0, reducedMotion)
 
     return {
       opacity: pose.opacity,
@@ -51,8 +51,10 @@ export const useExpandTransportStyle = (): AnimatedStyle<ViewStyle> => {
  */
 export const useExpandSecondaryStyle = (): AnimatedStyle<ViewStyle> => {
   const staging = useExpandStaging()
+  const progress = staging?.progress
+  const reducedMotion = staging?.reducedMotion ?? false
 
   return useAnimatedStyle(() => ({
-    opacity: staging ? getExpandSecondaryOpacity(staging.progress.value, staging.reducedMotion) : 0,
+    opacity: progress ? getExpandSecondaryOpacity(progress.value, reducedMotion) : 0,
   }))
 }

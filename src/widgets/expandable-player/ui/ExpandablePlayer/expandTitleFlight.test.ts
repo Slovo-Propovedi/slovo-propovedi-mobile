@@ -216,29 +216,40 @@ describe('getExpandTitlePose', () => {
     })
   })
 
-  test('keeps the fast-start decelerating position profile over the full flight', () => {
-    const progressAt = (p: number) => getExpandTitleEase(p)
-    const anchorAt = (p: number) => {
+  test('keeps the block center on the fast-start decelerating profile over [0, 1]', () => {
+    const titleCenter = {
+      x: flight.miniRect.left + flight.miniRect.width / 2,
+      y: flight.miniRect.top + flight.miniRect.height / 2,
+    }
+    const fullCenter = {
+      x: flight.fullRect.left + flight.fullRect.width / 2,
+      y: flight.fullRect.top + flight.fullRect.height / 2,
+    }
+    const centerAt = (p: number) => {
       const pose = getExpandTitlePose(p, flight)
+      const left = flight.containerLeft * (1 - p) + flight.fullRect.left + pose.translateX
 
       return {
-        left: flight.containerLeft * (1 - p) + flight.fullRect.left + pose.translateX,
-        top: flight.containerTop * (1 - p) + flight.fullRect.top + pose.translateY,
+        x: left + (flight.fullRect.width * pose.clipScaleX) / 2,
+        y:
+          flight.containerTop * (1 - p) +
+          flight.fullRect.top +
+          pose.translateY +
+          (flight.fullRect.height * pose.clipScaleY) / 2,
       }
     }
     const expectedAt = (p: number) => {
-      const t = progressAt(p)
+      const t = getExpandTitleEase(p)
 
       return {
-        left: flight.miniRect.left + (flight.fullRect.left - flight.miniRect.left) * t,
-        top: flight.miniRect.top + (flight.fullRect.top - flight.miniRect.top) * t,
+        x: titleCenter.x + (fullCenter.x - titleCenter.x) * t,
+        y: titleCenter.y + (fullCenter.y - titleCenter.y) * t,
       }
     }
     const fraction = (p: number) =>
-      Math.abs(anchorAt(p).top - flight.miniRect.top) /
-      Math.abs(flight.fullRect.top - flight.miniRect.top)
+      Math.abs(centerAt(p).y - titleCenter.y) / Math.abs(fullCenter.y - titleCenter.y)
 
-    expect(anchorAt(0)).toEqual({ left: flight.miniRect.left, top: flight.miniRect.top })
+    expect(centerAt(0)).toEqual(titleCenter)
     expect(fraction(0.1)).toBeCloseTo(0.125, 10)
     expect(fraction(0.2) - fraction(0.1)).toBeCloseTo(0.125, 10)
     expect(fraction(0.6) - fraction(0.5)).toBeCloseTo(0.125, 10)
@@ -251,12 +262,12 @@ describe('getExpandTitlePose', () => {
     expect(finalVelocity).toBeLessThan(0.01)
     expect(getExpandTitleEase(0)).toBe(0)
     expect(getExpandTitleEase(1)).toBe(1)
-    for (const p of [0.1, 0.25, 0.5, 0.7, 0.8, 0.9]) {
-      expect(anchorAt(p).left).toBeCloseTo(expectedAt(p).left, 10)
-      expect(anchorAt(p).top).toBeCloseTo(expectedAt(p).top, 10)
+    for (const p of [0.1, 0.25, 0.5, 0.7, 0.8, 0.9, 0.95, 0.999]) {
+      expect(centerAt(p).x).toBeCloseTo(expectedAt(p).x, 10)
+      expect(centerAt(p).y).toBeCloseTo(expectedAt(p).y, 10)
     }
     expect(getExpandTitlePose(1, flight)).toEqual(getExpandTitlePose(1.2, flight))
-    expect(anchorAt(1)).toEqual({ left: flight.fullRect.left, top: flight.fullRect.top })
+    expect(centerAt(1)).toEqual(fullCenter)
   })
 
   test('keeps the rest scale until ~0.9, then grows to 1 in the last 10% without a kink', () => {

@@ -58,7 +58,11 @@ describe('useFullscreenPanGesture', () => {
     callbacks.onFinalize?.({}, false)
 
     expect(progress.value).toBe(0)
-    expect(mockedWithTiming).toHaveBeenLastCalledWith(0, { duration: COLLAPSE_DURATION_MS })
+    expect(mockedWithTiming).toHaveBeenLastCalledWith(
+      0,
+      { duration: COLLAPSE_DURATION_MS },
+      expect.any(Function),
+    )
     // The atom flip belongs to the success path only: a cancel settles visually.
     expect(close).not.toHaveBeenCalled()
   })
@@ -71,8 +75,22 @@ describe('useFullscreenPanGesture', () => {
     callbacks.onFinalize?.({}, false)
 
     expect(progress.value).toBe(1)
-    expect(mockedWithTiming).toHaveBeenLastCalledWith(1, { duration: EXPAND_DURATION_MS })
+    expect(mockedWithTiming).toHaveBeenLastCalledWith(
+      1,
+      { duration: EXPAND_DURATION_MS },
+      expect.any(Function),
+    )
     expect(close).not.toHaveBeenCalled()
+  })
+
+  test('clamps an upward drag to the fullscreen end', async () => {
+    const { callbacks, progress } = await renderGesture()
+
+    callbacks.onStart?.({})
+    callbacks.onUpdate?.({ translationY: -DRAG_SPAN })
+    callbacks.onEnd?.({ velocityY: 0 }, true)
+
+    expect(progress.value).toBe(1)
   })
 
   test('collapses and closes on a fast downward swipe', async () => {

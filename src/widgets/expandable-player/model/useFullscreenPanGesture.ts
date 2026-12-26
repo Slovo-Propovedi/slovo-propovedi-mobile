@@ -54,7 +54,7 @@ export const useFullscreenPanGesture = ({
           if (showDetails || showSoundSettings) return
           const dragProgress = e.translationY / (screenHeight - 100)
           // eslint-disable-next-line react-hooks/immutability -- Reanimated shared value: intentional .value mutation in gesture worklet
-          progress.value = Math.max(0, 1 - dragProgress)
+          progress.value = Math.min(1, Math.max(0, 1 - dragProgress))
         })
         .onEnd(e => {
           'worklet'

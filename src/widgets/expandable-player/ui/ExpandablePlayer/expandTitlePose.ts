@@ -72,13 +72,11 @@ const restTitlePose = (flight: ExpandTitleFlight): ExpandTitlePose => {
 }
 
 /**
- * Transform-only title pose over the shared flight channels: position travels
- * over the full flight [0, 1] (fast start, smooth 70%→100% deceleration) while
- * scale growth concentrates in the last 10% [0.9, 1] (quadratic ease-in, sync
- * with the cover's final growth); identity transforms at p = 1. Worklet-safe.
- * @param progress - Expand/collapse progress (0 = mini pill, 1 = fullscreen).
+ * Transform-only title pose: block center travels over [0, 1] (fast start,
+ * 70%→100% deceleration); scale grows around it only in [0.9, 1]. Worklet-safe.
+ * @param progress - Expand/collapse progress.
  * @param flight - Title flight derived from the shared channels.
- * @param reducedMotion - Whether reduced motion asks for the final pose at once.
+ * @param reducedMotion - Reduced motion takes the final pose at once.
  */
 export const getExpandTitlePose = (
   progress: number,
@@ -92,12 +90,15 @@ export const getExpandTitlePose = (
   const p = clamp01(progress)
   const t = getExpandTitleEase(p)
   const s = getExpandTitleScaleEase(p)
-  const targetLeft = interpolate(flight.miniRect.left, flight.fullRect.left, t)
-  const targetTop = interpolate(flight.miniRect.top, flight.fullRect.top, t)
-  const targetWidth = interpolate(flight.miniRect.width, flight.fullRect.width, s)
-  const targetHeight = interpolate(flight.miniRect.height, flight.fullRect.height, s)
-  const clipScaleX = ratio(targetWidth, flight.fullRect.width)
-  const clipScaleY = ratio(targetHeight, flight.fullRect.height)
+  const { fullRect: full, miniRect: mini } = flight
+  const centerX = interpolate(mini.left + mini.width / 2, full.left + full.width / 2, t)
+  const centerY = interpolate(mini.top + mini.height / 2, full.top + full.height / 2, t)
+  const targetWidth = interpolate(mini.width, full.width, s)
+  const targetHeight = interpolate(mini.height, full.height, s)
+  const targetLeft = centerX - targetWidth / 2
+  const targetTop = centerY - targetHeight / 2
+  const clipScaleX = ratio(targetWidth, full.width)
+  const clipScaleY = ratio(targetHeight, full.height)
   const glyphScale = interpolate(MINI_TO_FULL_FONT, 1, s)
   const containerLeft = flight.containerLeft * (1 - p)
   const containerTop = flight.containerTop * (1 - p)
@@ -107,15 +108,14 @@ export const getExpandTitlePose = (
     clipScaleY,
     contentScaleX: ratio(glyphScale, clipScaleX),
     contentScaleY: ratio(glyphScale, clipScaleY),
-    translateX: targetLeft - containerLeft - flight.fullRect.left,
-    translateY: targetTop - containerTop - flight.fullRect.top,
+    translateX: targetLeft - containerLeft - full.left,
+    translateY: targetTop - containerTop - full.top,
   }
 }
 
 /**
- * Effective marquee viewport in fullscreen layout units. Rest keeps the mini
- * overflow threshold through the flight; landing switches to the fullscreen
- * TrackInfoRow width. Worklet-safe.
+ * Effective marquee viewport in fullscreen units: the mini threshold in flight,
+ * the fullscreen TrackInfoRow width at p = 1. Worklet-safe.
  * @param progress - Expand/collapse progress.
  * @param flight - Title flight derived from the shared channels.
  */
