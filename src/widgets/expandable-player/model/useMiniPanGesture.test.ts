@@ -109,8 +109,9 @@ describe('useMiniPanGesture', () => {
       { duration: EXPAND_DURATION_MS },
       expect.any(Function),
     )
-    // The atom flip belongs to the success path only: a cancel settles visually.
-    expect(onOpen).not.toHaveBeenCalled()
+    // A cancel that lands on the fullscreen rest must flip the expanded atom
+    // too, otherwise the fullscreen sheet stays logically collapsed.
+    expect(onOpen).toHaveBeenCalledTimes(1)
   })
 
   test('leaves progress untouched when a failed activation never dragged', async () => {

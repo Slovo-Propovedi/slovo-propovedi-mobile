@@ -71,9 +71,13 @@ export const useMiniPanGesture = ({
     .onFinalize((_e, success) => {
       'worklet'
       // A cancelled gesture never runs onEnd: without settling here the sheet
-      // would stay frozen mid-drag. The atom flip stays on the success path.
+      // would stay frozen mid-drag. Settle to the nearest rest, and when that
+      // rest is fullscreen flip the expanded atom with it so the app state
+      // never stays collapsed behind a fullscreen sheet.
       if (success) return
+      const shouldOpen = progress.value >= SNAP_THRESHOLD
 
-      settleProgress(progress, progress.value >= SNAP_THRESHOLD ? 1 : 0)
+      settleProgress(progress, shouldOpen ? 1 : 0)
+      if (shouldOpen && onOpen) scheduleOnRN(onOpen)
     })
 }

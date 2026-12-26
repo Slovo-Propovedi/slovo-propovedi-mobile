@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { type SharedValue, withTiming } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { COLLAPSE_DURATION_MS, EXPAND_DURATION_MS } from './expandDurations'
@@ -7,7 +7,8 @@ import { COLLAPSE_DURATION_MS, EXPAND_DURATION_MS } from './expandDurations'
  * Animates the expand progress shared value. On first mount assigns directly
  * (no withTiming) to force the shared value onto the UI thread and re-trigger
  * dependent worklets; subsequent expanded changes animate with the matching
- * duration.
+ * duration, unless a gesture already carried progress to the target rest — then
+ * the settled state flips synchronously with no timing round-trip.
  *
  * `settledExpanded` is the state the progress last landed on, so it lags the
  * `expanded` prop until the 300/250 ms timing completes (see the `settled` flag
@@ -24,7 +25,7 @@ export const useProgressAnimation = (expanded: boolean, progress: SharedValue<nu
   const [settledExpanded, setSettledExpanded] = useState(expanded)
 
   // eslint-disable-next-line react-hooks/immutability -- Reanimated shared value: intentional .value mutation in effect (withTiming assignment below)
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (isFirstRunRef.current) {
       isFirstRunRef.current = false
       // eslint-disable-next-line react-hooks/immutability -- Reanimated shared value: intentional .value mutation in effect (first-run direct assignment)
@@ -32,6 +33,14 @@ export const useProgressAnimation = (expanded: boolean, progress: SharedValue<nu
       return
     }
     const target = expanded ? 1 : 0
+    // A gesture may have driven the sheet to rest before the atom flipped
+    // (quick swipe-up/down). Starting a timing for the value it already holds
+    // would leave the resting geometry on the old end until the animation
+    // callback round-trips; settle on the spot instead.
+    if (progress.value === target) {
+      scheduleOnRN(setSettledExpanded, expanded)
+      return
+    }
     progress.value = withTiming(
       target,
       { duration: expanded ? EXPAND_DURATION_MS : COLLAPSE_DURATION_MS },

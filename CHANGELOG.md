@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Cancelling a player swipe no longer leaves the player stuck out of sync with the sheet: a cancelled collapse closes the player (status bar and next swipe stay correct), a cancelled expand that lands fullscreen opens it, and a swift drag that reaches the resting end commits the resting geometry immediately
 - The frosted bottom islands now keep their white/dark theme tone over colorful cards and the tinted startup skeleton instead of picking up a pink cast: a theme-normalizing wash layer sits over the blur and fill in the shared glass recipe, while the player still uses one glass substrate across the expand flight
 - The persistent title's centre now follows its fast-start/decelerating path for the whole flight while its scale grows around that centre only in the final ~10%, so slow re-expand no longer drifts the title downward; every collapse writer (animation completion and gesture settle) normalizes progress to exact rest and the fullscreen pan clamps to [0, 1]
 - Re-expanding the player after a collapse now always starts from the collapsed rest state (backdrop, edge fades, glass radius, secondary controls, title color/pose and marquee viewport all reset), and the persistent title keeps its mini size until the final ~10% of the flight, then grows to fullscreen with the cover's last growth phase

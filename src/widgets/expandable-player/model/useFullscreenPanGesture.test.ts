@@ -63,8 +63,9 @@ describe('useFullscreenPanGesture', () => {
       { duration: COLLAPSE_DURATION_MS },
       expect.any(Function),
     )
-    // The atom flip belongs to the success path only: a cancel settles visually.
-    expect(close).not.toHaveBeenCalled()
+    // A cancel that lands on the collapsed rest must flip the expanded atom
+    // too, otherwise the sheet stays logically expanded at progress 0.
+    expect(close).toHaveBeenCalledTimes(1)
   })
 
   test('settles a cancelled drag back to the fullscreen sheet before the half point', async () => {
@@ -91,6 +92,16 @@ describe('useFullscreenPanGesture', () => {
     callbacks.onEnd?.({ velocityY: 0 }, true)
 
     expect(progress.value).toBe(1)
+  })
+
+  test('measures a drag from the progress it started on', async () => {
+    const { callbacks, progress } = await renderGesture()
+    progress.value = 0.4
+
+    callbacks.onStart?.({})
+    callbacks.onUpdate?.({ translationY: -DRAG_SPAN * 0.1 })
+
+    expect(progress.value).toBeCloseTo(0.5, 5)
   })
 
   test('collapses and closes on a fast downward swipe', async () => {

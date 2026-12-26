@@ -54,7 +54,7 @@ export const useFullscreenPanGesture = ({
           if (showDetails || showSoundSettings) return
           const dragProgress = e.translationY / (screenHeight - 100)
           // eslint-disable-next-line react-hooks/immutability -- Reanimated shared value: intentional .value mutation in gesture worklet
-          progress.value = Math.min(1, Math.max(0, 1 - dragProgress))
+          progress.value = Math.min(1, Math.max(0, startY.value - dragProgress))
         })
         .onEnd(e => {
           'worklet'
@@ -72,8 +72,13 @@ export const useFullscreenPanGesture = ({
           // activated has no mid-flight pose to settle.
           if (success || showDetails || showSoundSettings || !hasStarted.value) return
           hasStarted.value = false
+          const target = progress.value < 0.5 ? 0 : 1
 
-          settleProgress(progress, progress.value < 0.5 ? 0 : 1)
+          settleProgress(progress, target)
+          // A cancel that lands collapsed must close the fullscreen atom too,
+          // otherwise the player stays logically expanded over the list (light
+          // status bar, fullscreen pan still owning the next swipe).
+          if (target === 0) scheduleOnRN(close)
         })
     : Gesture.Pan().enabled(false)
 }
