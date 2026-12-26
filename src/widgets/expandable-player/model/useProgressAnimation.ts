@@ -1,7 +1,8 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
-import { type SharedValue, withTiming } from 'react-native-reanimated'
+import { type SharedValue, useAnimatedReaction, withTiming } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { COLLAPSE_DURATION_MS, EXPAND_DURATION_MS } from './expandDurations'
+import { expandGestureActiveSv } from './expandGestureActivity'
 
 /**
  * Animates the expand progress shared value. On first mount assigns directly
@@ -24,6 +25,29 @@ export const useProgressAnimation = (expanded: boolean, progress: SharedValue<nu
   const isFirstRunRef = useRef(true)
   const [settledExpanded, setSettledExpanded] = useState(expanded)
 
+  const commitSettled = useCallback((nextExpanded: boolean) => {
+    // A settle callback can reach JS after a new drag already took over the
+    // flight: leave the resting geometry on the drag's start pose. The
+    // reconciliation reaction below commits the new rest once the gesture ends.
+    if (expandGestureActiveSv.value) return
+    setSettledExpanded(nextExpanded)
+  }, [])
+
+  // Reconcile the settled state when a drag ends on a rest end that did not
+  // flip the expanded atom (for example a slow drag cancelled back to the pill),
+  // or when a skipped settle callback was queued behind a new drag.
+  useAnimatedReaction(
+    () => ({ active: expandGestureActiveSv.value, value: progress.value }),
+    (current, previous) => {
+      if (!previous || current.active) return
+      if (current.value === previous.value && current.active === previous.active) return
+
+      if (current.value === 1) scheduleOnRN(commitSettled, true)
+      else if (current.value === 0) scheduleOnRN(commitSettled, false)
+    },
+    [commitSettled],
+  )
+
   // eslint-disable-next-line react-hooks/immutability -- Reanimated shared value: intentional .value mutation in effect (withTiming assignment below)
   useLayoutEffect(() => {
     if (isFirstRunRef.current) {
@@ -38,7 +62,7 @@ export const useProgressAnimation = (expanded: boolean, progress: SharedValue<nu
     // would leave the resting geometry on the old end until the animation
     // callback round-trips; settle on the spot instead.
     if (progress.value === target) {
-      scheduleOnRN(setSettledExpanded, expanded)
+      scheduleOnRN(commitSettled, expanded)
       return
     }
     progress.value = withTiming(
@@ -53,10 +77,10 @@ export const useProgressAnimation = (expanded: boolean, progress: SharedValue<nu
         // value is a pure function of progress, and the next expand starts
         // deterministically from rest.
         progress.value = target
-        scheduleOnRN(setSettledExpanded, expanded)
+        scheduleOnRN(commitSettled, expanded)
       },
     )
-  }, [expanded, progress])
+  }, [commitSettled, expanded, progress])
 
   // A foreground snap cancels the timing and leaves progress at rest.
   const settleOnSnap = useCallback(() => setSettledExpanded(expanded), [expanded])

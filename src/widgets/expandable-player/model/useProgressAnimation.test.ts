@@ -1,6 +1,8 @@
 import { act, renderHook } from '@testing-library/react-native'
+import * as Reanimated from 'react-native-reanimated'
 import { makeMutable, withTiming } from 'react-native-reanimated'
 import { EXPAND_DURATION_MS } from './expandDurations'
+import { setExpandGestureActive } from './expandGestureActivity'
 import { useProgressAnimation } from './useProgressAnimation'
 
 const mockedWithTiming = withTiming as jest.Mock
@@ -8,6 +10,7 @@ const mockedWithTiming = withTiming as jest.Mock
 describe('useProgressAnimation', () => {
   beforeEach(() => {
     mockedWithTiming.mockClear()
+    setExpandGestureActive(false)
   })
 
   test('settles an expand immediately when a gesture already reached fullscreen', async () => {
@@ -79,5 +82,47 @@ describe('useProgressAnimation', () => {
     })
 
     expect(result.current.settledExpanded).toBe(true)
+  })
+
+  test('skips a settle commit queued behind a new drag and commits at rest after it ends', async () => {
+    const callbacks: Array<(finished: boolean) => void> = []
+    mockedWithTiming.mockImplementation((toValue, _config, callback) => {
+      if (typeof callback === 'function') callbacks.push(callback)
+      return toValue
+    })
+    type Reaction = (
+      current: { active: boolean; value: number },
+      previous?: { active: boolean; value: number },
+    ) => void
+    let reaction: Reaction | undefined
+    const spy = jest.spyOn(Reanimated, 'useAnimatedReaction').mockImplementation(((
+      _prepare: unknown,
+      react: Reaction,
+    ) => {
+      reaction = react
+    }) as unknown as typeof Reanimated.useAnimatedReaction)
+    const progress = makeMutable(0)
+    const { rerender, result } = await renderHook(
+      ({ expanded }: { expanded: boolean }) => useProgressAnimation(expanded, progress),
+      { initialProps: { expanded: true } },
+    )
+
+    expect(result.current.settledExpanded).toBe(true)
+    setExpandGestureActive(true)
+    await rerender({ expanded: false })
+    await act(async () => {
+      callbacks[0]?.(true)
+    })
+    expect(progress.value).toBe(0)
+    // The collapse settle reached JS while the new drag owned the flight.
+    expect(result.current.settledExpanded).toBe(true)
+
+    await act(async () => {
+      setExpandGestureActive(false)
+      reaction?.({ active: false, value: 0 }, { active: true, value: 0 })
+    })
+
+    expect(result.current.settledExpanded).toBe(false)
+    spy.mockRestore()
   })
 })

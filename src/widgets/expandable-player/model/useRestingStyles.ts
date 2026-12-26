@@ -1,11 +1,8 @@
 import { useMemo } from 'react'
 import { useIsWideLayout } from 'shared/ui/layout'
 import { getHealedMiniBarRestingStyle } from '../lib/getHealedMiniBarRestingStyle'
+import { getMiniRestingTops } from '../lib/getMiniRestingTops'
 import { getRestingContainerStyle } from '../lib/getRestingContainerStyle'
-
-interface MiniRestingTopsInput extends Omit<UseRestingStylesInput, 'barCollapsed' | 'expanded'> {
-  isWideLayout: boolean
-}
 
 interface UseRestingStylesInput {
   /** Bar state the morph has settled into (see `useAtomMorphDriver(oneLineBarMorphDriver)`). */
@@ -18,29 +15,6 @@ interface UseRestingStylesInput {
   tabBarHeight: number
   /** The chrome's bottom padding, the wide pill's rest line. */
   wideBottomInset: number
-}
-
-const getMiniRestingTops = ({
-  contentWidth,
-  fullScreenHeight,
-  isWideLayout,
-  screenWidth,
-  tabBarHeight,
-  wideBottomInset,
-}: MiniRestingTopsInput) => {
-  const restingTop = (barCollapsed: boolean) =>
-    getRestingContainerStyle({
-      barCollapsed,
-      contentWidth,
-      expanded: false,
-      fullScreenHeight,
-      isWideLayout,
-      screenWidth,
-      tabBarHeight,
-      wideBottomInset,
-    }).top
-
-  return { collapsed: restingTop(true), expanded: restingTop(false) }
 }
 
 /**

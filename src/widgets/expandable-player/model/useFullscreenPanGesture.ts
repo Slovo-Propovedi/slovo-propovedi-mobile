@@ -5,6 +5,7 @@ import { scheduleOnRN } from 'react-native-worklets'
 import { showDetailsAtom } from '../model/showDetailsAtom'
 import { showPlaylistAtom } from '../model/showPlaylistAtom'
 import { showSoundSettingsAtom } from '../model/showSoundSettingsAtom'
+import { setExpandGestureActive } from './expandGestureActivity'
 import { settleProgress } from './settleProgress'
 
 interface UseFullscreenPanGestureParams {
@@ -48,6 +49,7 @@ export const useFullscreenPanGesture = ({
           if (showDetails || showSoundSettings) return
           hasStarted.value = true
           startY.value = progress.value
+          setExpandGestureActive(true)
         })
         .onUpdate(e => {
           'worklet'
@@ -67,6 +69,7 @@ export const useFullscreenPanGesture = ({
         })
         .onFinalize((_e, success) => {
           'worklet'
+          setExpandGestureActive(false)
           // A cancelled gesture never runs onEnd: settle to the nearest rest so
           // the binary sheet cannot freeze mid-flight. A pan that never
           // activated has no mid-flight pose to settle.

@@ -3,6 +3,7 @@ import { Gesture } from 'react-native-gesture-handler'
 import { type SharedValue } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { getExpandedRestingBottom } from '../lib/getExpandedRestingBottom'
+import { setExpandGestureActive } from './expandGestureActivity'
 import { settleProgress } from './settleProgress'
 
 // Velocity threshold for fast swipe detection
@@ -52,6 +53,10 @@ export const useMiniPanGesture = ({
   return Gesture.Pan()
     .activeOffsetY(-10) // Only activate when swiping UP 10px (negative Y)
     .failOffsetY(5) // Fail immediately if swiping down more than 5px
+    .onStart(() => {
+      'worklet'
+      setExpandGestureActive(true)
+    })
     .onUpdate(e => {
       'worklet'
       // translationY is negative when swiping up; dragging back below the start
@@ -70,6 +75,7 @@ export const useMiniPanGesture = ({
     })
     .onFinalize((_e, success) => {
       'worklet'
+      setExpandGestureActive(false)
       // A cancelled gesture never runs onEnd: without settling here the sheet
       // would stay frozen mid-drag. Settle to the nearest rest, and when that
       // rest is fullscreen flip the expanded atom with it so the app state
