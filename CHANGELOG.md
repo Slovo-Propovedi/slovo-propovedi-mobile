@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Re-expanding the player after a collapse now always starts from the collapsed rest state (backdrop, edge fades, glass radius, secondary controls, title color/pose and marquee viewport all reset), and the persistent title keeps its mini size until the final ~10% of the flight, then grows to fullscreen with the cover's last growth phase
 - Collapsing the fullscreen player no longer leaves a blank surface-colored pill for seconds before the mini player appears: the mini pill now stays mounted (inert) under the fullscreen sheet and the sheet hides on the animation progress alone instead of waiting for the fullscreen React teardown
 - Artwork placeholders are prewarmed in the background after app startup (the current track's cover shapes, its playlist hash and recent history covers, chunked per frame and cancellable) so expanding and collapsing the player hit the BlurHash cache instead of decoding synchronously in the first render
 - The fullscreen queue now opens and closes without multi-second JS stalls: the History page list is prewarmed only after the queue morph settles (showing the pinned band and an empty list until then, then filling in place), and both pager lists bound their offscreen window so offscreen rows no longer mount in batches right after opening

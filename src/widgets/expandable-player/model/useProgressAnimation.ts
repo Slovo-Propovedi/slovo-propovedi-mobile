@@ -31,13 +31,20 @@ export const useProgressAnimation = (expanded: boolean, progress: SharedValue<nu
       progress.value = expanded ? 1 : 0
       return
     }
+    const target = expanded ? 1 : 0
     progress.value = withTiming(
-      expanded ? 1 : 0,
+      target,
       { duration: expanded ? EXPAND_DURATION_MS : COLLAPSE_DURATION_MS },
       finished => {
         // An interrupted animation hands over to the replacement, which owns
         // the settle commit.
-        if (finished) scheduleOnRN(setSettledExpanded, expanded)
+        if (!finished) return
+        // Normalize the completed flight to its exact resting target so no
+        // residual animated value survives a collapse: every derived flight
+        // value is a pure function of progress, and the next expand starts
+        // deterministically from rest.
+        progress.value = target
+        scheduleOnRN(setSettledExpanded, expanded)
       },
     )
   }, [expanded, progress])

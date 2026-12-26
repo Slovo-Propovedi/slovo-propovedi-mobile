@@ -80,7 +80,7 @@ const WORKLET_HELPERS: Array<[string, string[]]> = [
   ],
   ['../ui/ExpandablePlayer/getExpandTitleFullRect.ts', ['getExpandTitleFullRect']],
   ['../ui/ExpandablePlayer/expandTitleColor.ts', ['getTitleColorProgress']],
-  ['../ui/ExpandablePlayer/expandTitleEase.ts', ['getExpandTitleEase']],
+  ['../ui/ExpandablePlayer/expandTitleEase.ts', ['getExpandTitleEase', 'getExpandTitleScaleEase']],
   [
     '../ui/ExpandablePlayer/getExpandTitleFlightFromChannels.ts',
     ['getCompactMiniRect', 'getWideMiniRect', 'getExpandTitleFlightFromChannels'],

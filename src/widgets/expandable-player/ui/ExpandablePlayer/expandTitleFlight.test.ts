@@ -5,7 +5,7 @@ import { getMiniPlayerGeometry } from '../../lib/getMiniPlayerGeometry'
 import { getTrackTextHeight } from '../../lib/trackTextMetrics'
 import { type ExpandFlightGeometry } from '../../model/expandFlightContext'
 import { getFullscreenMiddleArea } from '../FullscreenContent/useFullscreenCollapseStyles'
-import { getExpandTitleEase } from './expandTitleEase'
+import { getExpandTitleEase, getExpandTitleScaleEase, TITLE_SCALE_START } from './expandTitleEase'
 import { getExpandTitlePose, getTitleMarqueeViewportWidth } from './expandTitlePose'
 import { getExpandArtworkFlightFromChannels } from './getExpandArtworkFlightFromChannels'
 import { getExpandTitleFlightFromChannels } from './getExpandTitleFlightFromChannels'
@@ -216,46 +216,29 @@ describe('getExpandTitlePose', () => {
     })
   })
 
-  test('starts moving fast and decelerates smoothly only in the last 30% of the flight', () => {
-    const titleCenter = {
-      x: flight.miniRect.left + flight.miniRect.width / 2,
-      y: flight.miniRect.top + flight.miniRect.height / 2,
-    }
-    const fullCenter = {
-      x: flight.fullRect.left + flight.fullRect.width / 2,
-      y: flight.fullRect.top + flight.fullRect.height / 2,
-    }
-    const screenCenter = (p: number) => {
+  test('keeps the fast-start decelerating position profile over the full flight', () => {
+    const progressAt = (p: number) => getExpandTitleEase(p)
+    const anchorAt = (p: number) => {
       const pose = getExpandTitlePose(p, flight)
-      const left = flight.containerLeft * (1 - p) + flight.fullRect.left + pose.translateX
-      const top = flight.containerTop * (1 - p) + flight.fullRect.top + pose.translateY
 
       return {
-        x: left + (flight.fullRect.width * pose.clipScaleX) / 2,
-        y: top + (flight.fullRect.height * pose.clipScaleY) / 2,
+        left: flight.containerLeft * (1 - p) + flight.fullRect.left + pose.translateX,
+        top: flight.containerTop * (1 - p) + flight.fullRect.top + pose.translateY,
       }
-    }
-    const progressAt = (p: number) => {
-      if (p <= 0.7) return p * 1.25
-
-      const u = (p - 0.7) / 0.3
-      const inverse = 1 - u
-
-      return 1 - (inverse * inverse * inverse) / 8
     }
     const expectedAt = (p: number) => {
       const t = progressAt(p)
 
       return {
-        x: titleCenter.x + (fullCenter.x - titleCenter.x) * t,
-        y: titleCenter.y + (fullCenter.y - titleCenter.y) * t,
+        left: flight.miniRect.left + (flight.fullRect.left - flight.miniRect.left) * t,
+        top: flight.miniRect.top + (flight.fullRect.top - flight.miniRect.top) * t,
       }
     }
     const fraction = (p: number) =>
-      Math.abs(screenCenter(p).y - titleCenter.y) / Math.abs(fullCenter.y - titleCenter.y)
+      Math.abs(anchorAt(p).top - flight.miniRect.top) /
+      Math.abs(flight.fullRect.top - flight.miniRect.top)
 
-    expect(screenCenter(0)).toEqual(titleCenter)
-    expect(screenCenter(0.1).y).toBeLessThan(titleCenter.y)
+    expect(anchorAt(0)).toEqual({ left: flight.miniRect.left, top: flight.miniRect.top })
     expect(fraction(0.1)).toBeCloseTo(0.125, 10)
     expect(fraction(0.2) - fraction(0.1)).toBeCloseTo(0.125, 10)
     expect(fraction(0.6) - fraction(0.5)).toBeCloseTo(0.125, 10)
@@ -269,11 +252,76 @@ describe('getExpandTitlePose', () => {
     expect(getExpandTitleEase(0)).toBe(0)
     expect(getExpandTitleEase(1)).toBe(1)
     for (const p of [0.1, 0.25, 0.5, 0.7, 0.8, 0.9]) {
-      expect(screenCenter(p).y).toBeCloseTo(expectedAt(p).y, 10)
-      expect(screenCenter(p).x).toBeCloseTo(expectedAt(p).x, 10)
+      expect(anchorAt(p).left).toBeCloseTo(expectedAt(p).left, 10)
+      expect(anchorAt(p).top).toBeCloseTo(expectedAt(p).top, 10)
     }
     expect(getExpandTitlePose(1, flight)).toEqual(getExpandTitlePose(1.2, flight))
-    expect(screenCenter(1)).toEqual(fullCenter)
+    expect(anchorAt(1)).toEqual({ left: flight.fullRect.left, top: flight.fullRect.top })
+  })
+
+  test('keeps the rest scale until ~0.9, then grows to 1 in the last 10% without a kink', () => {
+    const restClipX = flight.miniRect.width / flight.fullRect.width
+    const restClipY = flight.miniRect.height / flight.fullRect.height
+    const restGlyph = MINI_FONT / FULL_FONT
+    const scaleAt = (p: number) => {
+      const pose = getExpandTitlePose(p, flight)
+
+      return {
+        clipX: pose.clipScaleX,
+        clipY: pose.clipScaleY,
+        contentX: pose.contentScaleX,
+        contentY: pose.contentScaleY,
+      }
+    }
+    const scaledAt = (p: number) => {
+      const s = getExpandTitleScaleEase(p)
+
+      return {
+        clipX: restClipX + (1 - restClipX) * s,
+        clipY: restClipY + (1 - restClipY) * s,
+        contentX: (restGlyph + (1 - restGlyph) * s) / (restClipX + (1 - restClipX) * s),
+        contentY: (restGlyph + (1 - restGlyph) * s) / (restClipY + (1 - restClipY) * s),
+      }
+    }
+
+    expect(TITLE_SCALE_START).toBeCloseTo(0.9, 10)
+    expect(getExpandTitleScaleEase(0)).toBe(0)
+    expect(getExpandTitleScaleEase(TITLE_SCALE_START)).toBe(0)
+    expect(getExpandTitleScaleEase(1)).toBe(1)
+    for (const p of [0, 0.1, 0.5, 0.7, 0.89, TITLE_SCALE_START])
+      expect(scaleAt(p)).toEqual({
+        clipX: restClipX,
+        clipY: restClipY,
+        contentX: restGlyph / restClipX,
+        contentY: restGlyph / restClipY,
+      })
+    // Mid-window the quadratic ease-in has covered a quarter of the growth.
+    expect(getExpandTitleScaleEase(0.95)).toBeCloseTo(0.25, 10)
+    expect(scaleAt(0.95)).toEqual(scaledAt(0.95))
+    // Continuous velocity at the window start: the flat rest (zero speed) meets
+    // the zero-derivative ease-in with no kink.
+    const startRate = (scaleAt(TITLE_SCALE_START + 1e-5).clipX - restClipX) / 1e-5
+    const flatRate = (scaleAt(TITLE_SCALE_START - 1e-5).clipX - restClipX) / 1e-5
+    expect(Math.abs(startRate)).toBeLessThan(1e-3)
+    expect(flatRate).toBe(0)
+    // Monotonic growth through the window, landing on identity at p = 1.
+    let previous = -1
+    for (const p of [0.9, 0.92, 0.95, 0.98, 0.999, 1]) {
+      const { clipX, clipY } = scaleAt(p)
+      expect(clipX).toBeGreaterThan(previous)
+      expect(clipX).toBeGreaterThanOrEqual(restClipX)
+      expect(clipX).toBeLessThanOrEqual(1)
+      expect(clipY).toBeGreaterThanOrEqual(restClipY)
+      expect(clipY).toBeLessThanOrEqual(1)
+      expect(clipX).toBeCloseTo(scaledAt(p).clipX, 10)
+      expect(clipY).toBeCloseTo(scaledAt(p).clipY, 10)
+      expect(scaleAt(p).contentX * clipX).toBeCloseTo(
+        restGlyph + (1 - restGlyph) * getExpandTitleScaleEase(p),
+        10,
+      )
+      previous = clipX
+    }
+    expect(scaleAt(1)).toEqual({ clipX: 1, clipY: 1, contentX: 1, contentY: 1 })
   })
 
   test('moves the title slower than the cover because its displacement is smaller', () => {

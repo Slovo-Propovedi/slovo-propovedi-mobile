@@ -118,6 +118,19 @@ describe('expand stage styles', () => {
     expect(lateTransport.transform?.[1].scale).toBeCloseTo(0.8714285714285714, 10)
   })
 
+  test('holds the rest poses when the staging scope is absent', async () => {
+    worklets.length = 0
+    await renderHook(() => {
+      useExpandTransportStyle()
+      useExpandSecondaryStyle()
+    })
+
+    expect({ secondary: worklets[1](), transport: worklets[0]() }).toEqual({
+      secondary: { opacity: 0 },
+      transport: { opacity: 0, transform: [{ translateY: 28 }, { scale: 0.7 }] },
+    })
+  })
+
   test('renders reduced motion at the final pose immediately', async () => {
     await renderStaged(0, true)
 
