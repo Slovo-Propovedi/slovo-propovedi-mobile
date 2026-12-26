@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react-native'
 import { type ComponentRef, createRef, type RefObject } from 'react'
 import { Platform, StyleSheet, type View } from 'react-native'
-import { getGlassBorder, getGlassFill, getWebGlassFill, GLASS } from './glass'
+import { getGlassBorder, getGlassFill, getGlassWash, getWebGlassFill, GLASS } from './glass'
 import { GlassSurface } from './GlassSurface'
 
 jest.mock('expo-linear-gradient', () => {
@@ -129,6 +129,26 @@ describe('<GlassSurface>', () => {
     expect(StyleSheet.flatten(sheen?.[0]?.props.style)).toMatchObject({
       height: GLASS.android.sheen.heightPercent,
     })
+  })
+
+  test('normalizes the glass toward white over colorful content above blur and fill', async () => {
+    setPlatform('android')
+    await render(<GlassSurface isLight radius={28} />)
+
+    const washColor = getGlassWash(true)
+    const nodes = screen.root?.queryAll(() => true) ?? []
+    const blurIndex = nodes.findIndex(instance => instance.props.intensity === GLASS.blur.intensity)
+    const fillIndex = nodes.findIndex(
+      instance =>
+        StyleSheet.flatten(instance.props.style)?.backgroundColor ===
+        getGlassFill(true, GLASS.android.fillAlphaBoost),
+    )
+    const washIndex = nodes.findIndex(
+      instance => StyleSheet.flatten(instance.props.style)?.backgroundColor === washColor,
+    )
+
+    expect(washIndex).toBeGreaterThan(blurIndex)
+    expect(washIndex).toBeGreaterThan(fillIndex)
   })
 
   test('frames every native surface with the hairline rim', async () => {

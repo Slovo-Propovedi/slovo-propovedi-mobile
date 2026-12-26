@@ -5,7 +5,7 @@ import { Platform, StyleSheet, View, type ViewStyle } from 'react-native'
 import Animated, { type AnimatedStyle } from 'react-native-reanimated'
 import { useGlassBlurTarget } from './blurTargetContext'
 import { supportsAndroidBackdropBlur } from './blurTargets'
-import { createGlassStyles, getGlassFill, GLASS } from './glass'
+import { createGlassStyles, getGlassFill, getGlassWash, GLASS } from './glass'
 import { getWebGlassStyle } from './webGlass'
 
 /**
@@ -88,6 +88,11 @@ export const GlassSurface = ({
           <View style={[StyleSheet.absoluteFill, fill]} />
         </>
       )}
+      {/* Normalizes the frost toward the theme surface over colorful content. */}
+      <View
+        pointerEvents='none'
+        style={[StyleSheet.absoluteFill, { backgroundColor: getGlassWash(isLight) }]}
+      />
       {/* The sheen is a light-theme depth cue only: in the dark theme the user
           asked for a flat glass without the white top glow. */}
       {isLight && (
