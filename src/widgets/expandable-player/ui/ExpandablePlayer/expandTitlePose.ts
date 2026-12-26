@@ -1,7 +1,5 @@
 import { FULLSCREEN_TRACK_FONT_SIZE, MINI_TRACK_FONT_SIZE } from '../../lib/trackTextMetrics'
-
-/** Window start of the persistent title flight (same end as the cover: p = 1). */
-export const EXPAND_TITLE_START = 0.5
+import { getExpandTitleEase } from './expandTitleEase'
 
 const MINI_TO_FULL_FONT = MINI_TRACK_FONT_SIZE / FULLSCREEN_TRACK_FONT_SIZE
 
@@ -75,8 +73,9 @@ const restTitlePose = (flight: ExpandTitleFlight): ExpandTitlePose => {
 
 /**
  * Transform-only title pose over the shared flight channels: grows from the
- * mini slot to the fullscreen TrackInfoRow slot over [EXPAND_TITLE_START, 1]
- * and lands with identity transforms at p = 1. Worklet-safe.
+ * mini slot to the fullscreen TrackInfoRow slot over the full flight [0, 1]
+ * (fast start, smooth 70%→100% deceleration, identity transforms at p = 1).
+ * Worklet-safe.
  * @param progress - Expand/collapse progress (0 = mini pill, 1 = fullscreen).
  * @param flight - Title flight derived from the shared channels.
  * @param reducedMotion - Whether reduced motion asks for the final pose at once.
@@ -91,7 +90,7 @@ export const getExpandTitlePose = (
   if (reducedMotion || progress >= 1) return finalTitlePose()
 
   const p = clamp01(progress)
-  const t = clamp01((p - EXPAND_TITLE_START) / (1 - EXPAND_TITLE_START))
+  const t = getExpandTitleEase(p)
   const targetLeft = interpolate(flight.miniRect.left, flight.fullRect.left, t)
   const targetTop = interpolate(flight.miniRect.top, flight.fullRect.top, t)
   const targetWidth = interpolate(flight.miniRect.width, flight.fullRect.width, t)

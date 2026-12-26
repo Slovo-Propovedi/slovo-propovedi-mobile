@@ -13,6 +13,7 @@ import { useExpandFlightGeometry } from '../../model/expandFlightContext'
 import { queueMorphActiveSv } from '../../model/queueMorphActive'
 import { showDetailsAtom } from '../../model/showDetailsAtom'
 import { showPlaylistAtom } from '../../model/showPlaylistAtom'
+import { getTitleColorProgress } from './expandTitleColor'
 import { getExpandTitlePose, getTitleMarqueeViewportWidth } from './expandTitlePose'
 import { getExpandTitleFlightFromChannels } from './getExpandTitleFlightFromChannels'
 import { getExpandTitleFullRect } from './getExpandTitleFullRect'
@@ -84,13 +85,25 @@ export const usePersistentTitleStyle = ({
 
     if (reducedMotion) return { color: p > 0 ? fullTitleColor : currentTheme.text }
 
-    return { color: interpolateColor(p, [0, 1], [currentTheme.text, fullTitleColor]) }
+    return {
+      color: interpolateColor(
+        getTitleColorProgress(progress.value),
+        [0, 1],
+        [currentTheme.text, fullTitleColor],
+      ),
+    }
   })
   const subtitleColorStyle = useAnimatedStyle(() => {
     const p = clamp01(progress.value)
     if (reducedMotion) return { color: p > 0 ? fullSubtitleColor : currentTheme.text }
 
-    return { color: interpolateColor(p, [0, 1], [currentTheme.text, fullSubtitleColor]) }
+    return {
+      color: interpolateColor(
+        getTitleColorProgress(progress.value),
+        [0, 1],
+        [currentTheme.text, fullSubtitleColor],
+      ),
+    }
   })
   const viewportWidth = useDerivedValue(() => {
     const flight = getExpandTitleFlightFromChannels(channels)

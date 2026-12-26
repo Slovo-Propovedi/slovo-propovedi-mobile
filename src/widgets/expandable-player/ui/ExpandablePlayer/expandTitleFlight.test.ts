@@ -1,16 +1,12 @@
 import { makeMutable } from 'react-native-reanimated'
 import { APP_MAX_CONTENT_WIDTH } from 'shared/ui/layout'
 import { FONT_SIZES, INDENTS, MIN_TOUCH_TARGET } from 'shared/ui/theme'
-import { getArtworkMidProgress } from '../../lib/expandArtworkStage'
 import { getMiniPlayerGeometry } from '../../lib/getMiniPlayerGeometry'
 import { getTrackTextHeight } from '../../lib/trackTextMetrics'
 import { type ExpandFlightGeometry } from '../../model/expandFlightContext'
 import { getFullscreenMiddleArea } from '../FullscreenContent/useFullscreenCollapseStyles'
-import {
-  EXPAND_TITLE_START,
-  getExpandTitlePose,
-  getTitleMarqueeViewportWidth,
-} from './expandTitlePose'
+import { getExpandTitleEase } from './expandTitleEase'
+import { getExpandTitlePose, getTitleMarqueeViewportWidth } from './expandTitlePose'
 import { getExpandArtworkFlightFromChannels } from './getExpandArtworkFlightFromChannels'
 import { getExpandTitleFlightFromChannels } from './getExpandTitleFlightFromChannels'
 import {
@@ -220,11 +216,64 @@ describe('getExpandTitlePose', () => {
     })
   })
 
-  test('finishes in the same driver at p = 1 and starts at/after the cover phase-2 boundary', () => {
-    const coverFlight = getExpandArtworkFlightFromChannels(geometry)
+  test('starts moving fast and decelerates smoothly only in the last 30% of the flight', () => {
+    const titleCenter = {
+      x: flight.miniRect.left + flight.miniRect.width / 2,
+      y: flight.miniRect.top + flight.miniRect.height / 2,
+    }
+    const fullCenter = {
+      x: flight.fullRect.left + flight.fullRect.width / 2,
+      y: flight.fullRect.top + flight.fullRect.height / 2,
+    }
+    const screenCenter = (p: number) => {
+      const pose = getExpandTitlePose(p, flight)
+      const left = flight.containerLeft * (1 - p) + flight.fullRect.left + pose.translateX
+      const top = flight.containerTop * (1 - p) + flight.fullRect.top + pose.translateY
 
+      return {
+        x: left + (flight.fullRect.width * pose.clipScaleX) / 2,
+        y: top + (flight.fullRect.height * pose.clipScaleY) / 2,
+      }
+    }
+    const progressAt = (p: number) => {
+      if (p <= 0.7) return p * 1.25
+
+      const u = (p - 0.7) / 0.3
+      const inverse = 1 - u
+
+      return 1 - (inverse * inverse * inverse) / 8
+    }
+    const expectedAt = (p: number) => {
+      const t = progressAt(p)
+
+      return {
+        x: titleCenter.x + (fullCenter.x - titleCenter.x) * t,
+        y: titleCenter.y + (fullCenter.y - titleCenter.y) * t,
+      }
+    }
+    const fraction = (p: number) =>
+      Math.abs(screenCenter(p).y - titleCenter.y) / Math.abs(fullCenter.y - titleCenter.y)
+
+    expect(screenCenter(0)).toEqual(titleCenter)
+    expect(screenCenter(0.1).y).toBeLessThan(titleCenter.y)
+    expect(fraction(0.1)).toBeCloseTo(0.125, 10)
+    expect(fraction(0.2) - fraction(0.1)).toBeCloseTo(0.125, 10)
+    expect(fraction(0.6) - fraction(0.5)).toBeCloseTo(0.125, 10)
+    expect(fraction(0.8) - fraction(0.7)).toBeLessThan(0.125)
+    expect(fraction(1) - fraction(0.9)).toBeLessThan(fraction(0.8) - fraction(0.7))
+    const beforeDecel = (getExpandTitleEase(0.7) - getExpandTitleEase(0.699)) / 0.001
+    const afterDecel = (getExpandTitleEase(0.701) - getExpandTitleEase(0.7)) / 0.001
+    const finalVelocity = (getExpandTitleEase(1) - getExpandTitleEase(0.999)) / 0.001
+    expect(beforeDecel).toBeCloseTo(afterDecel, 1)
+    expect(finalVelocity).toBeLessThan(0.01)
+    expect(getExpandTitleEase(0)).toBe(0)
+    expect(getExpandTitleEase(1)).toBe(1)
+    for (const p of [0.1, 0.25, 0.5, 0.7, 0.8, 0.9]) {
+      expect(screenCenter(p).y).toBeCloseTo(expectedAt(p).y, 10)
+      expect(screenCenter(p).x).toBeCloseTo(expectedAt(p).x, 10)
+    }
     expect(getExpandTitlePose(1, flight)).toEqual(getExpandTitlePose(1.2, flight))
-    expect(EXPAND_TITLE_START).toBeGreaterThanOrEqual(getArtworkMidProgress(coverFlight))
+    expect(screenCenter(1)).toEqual(fullCenter)
   })
 
   test('moves the title slower than the cover because its displacement is smaller', () => {
@@ -245,7 +294,8 @@ describe('getExpandTitlePose', () => {
       coverFlight.endCenterY - coverRest.y,
     )
 
-    expect(titleDistance / (1 - EXPAND_TITLE_START)).toBeLessThan(coverDistance)
+    // Both layers run over the full [0, 1] flight; the smaller title distance
+    // makes its average speed lower than the cover's.
     expect(titleDistance).toBeLessThan(coverDistance)
   })
 
