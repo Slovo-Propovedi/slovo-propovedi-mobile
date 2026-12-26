@@ -26,7 +26,6 @@ import {
 
 const MINI_FONT = FONT_SIZES.lg
 const FULL_FONT = FONT_SIZES.xxl
-const MINI_PLAY_BOX_SIZE = MINI_ARTWORK_SIZE
 const FAVORITE_CLUSTER_WIDTH = 2 * MIN_TOUCH_TARGET - 2 * 3
 const WIDE_TRANSPORT_CLUSTER_WIDTH =
   2 * MINI_WIDE_ACTION_BOX_SIZE + MINI_WIDE_TRANSPORT_WIDTH + 2 * MINI_WIDE_CONTROL_GAP
@@ -84,7 +83,7 @@ describe('getExpandTitleFlightFromChannels — rest parity with the retired mini
       pill.width -
       MINI_CONTENT_SIDE_INSET -
       MINI_EXPANDED_TRANSPORT_RIGHT_INSET -
-      MINI_PLAY_BOX_SIZE -
+      MINI_ARTWORK_SIZE -
       MINI_ARTWORK_SIZE -
       INDENTS.low * 2
     const blockHeight = getTrackTextHeight(MINI_FONT, 1)
@@ -104,7 +103,7 @@ describe('getExpandTitleFlightFromChannels — rest parity with the retired mini
     const textWidth =
       pill.width -
       MINI_CONTENT_SIDE_INSET * 2 -
-      MINI_PLAY_BOX_SIZE -
+      MINI_ARTWORK_SIZE -
       MINI_ARTWORK_SIZE -
       INDENTS.low * 2
 

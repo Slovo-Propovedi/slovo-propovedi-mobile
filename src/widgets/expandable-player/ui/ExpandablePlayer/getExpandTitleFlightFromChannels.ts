@@ -9,7 +9,6 @@ import {
   MINI_ARTWORK_SIZE,
   MINI_CONTENT_SIDE_INSET,
   MINI_EXPANDED_TRANSPORT_RIGHT_INSET,
-  MINI_PLAY_BOX_SIZE,
   MINI_WIDE_ARTWORK_SIZE,
   MINI_WIDE_CONTROL_GAP,
 } from './miniStyles'
@@ -30,9 +29,9 @@ const getCompactMiniRect = (channels: ExpandFlightGeometry, pill: MiniPill): Exp
   'worklet'
   const collapsed = channels.barProgress.value >= 0.5
   const paddingRight = collapsed ? MINI_CONTENT_SIDE_INSET : MINI_EXPANDED_TRANSPORT_RIGHT_INSET
-  const expandWidth = channels.nonTouch ? MINI_PLAY_BOX_SIZE + INDENTS.lowest : 0
+  const expandWidth = channels.nonTouch ? MINI_ARTWORK_SIZE + INDENTS.lowest : 0
   const innerWidth = pill.width - MINI_CONTENT_SIDE_INSET - paddingRight
-  const trackInfoWidth = Math.max(0, innerWidth - MINI_PLAY_BOX_SIZE - expandWidth)
+  const trackInfoWidth = Math.max(0, innerWidth - MINI_ARTWORK_SIZE - expandWidth)
   const height = getTrackTextHeight(MINI_TRACK_FONT_SIZE, channels.fontScaleShared.value)
 
   return {

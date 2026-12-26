@@ -42,7 +42,7 @@ const ramp = (progress: number, start: number, end: number): number => {
   return clamp01((progress - start) / (end - start))
 }
 
-export const finalPose = (): ExpandStagePose => {
+const finalPose = (): ExpandStagePose => {
   'worklet'
   return { opacity: 1, scale: 1, translateX: 0, translateY: 0 }
 }
