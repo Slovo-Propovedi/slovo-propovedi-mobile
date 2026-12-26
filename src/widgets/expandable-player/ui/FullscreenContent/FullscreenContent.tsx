@@ -13,7 +13,7 @@ import { usePlayerKeyboardSeek } from './usePlayerKeyboardSeek'
 export const FullscreenContent = ({
   fullStyle,
   isExpanded,
-  isExpandedSettled = true,
+  isExpandedSettled = false,
   onAddToPlaylist,
   onClose,
   progress,
@@ -22,7 +22,7 @@ export const FullscreenContent = ({
   const insets = useOrientationInsets()
   const { coverStyle, headerStyle } = useFullscreenCollapseStyles(progress, insets.top)
   const staging = useExpandStagingValue(progress, isExpandedSettled)
-  const handlers = useFullscreenHandlers()
+  const handlers = useFullscreenHandlers(isExpanded)
   const {
     audio,
     handleCollapse,

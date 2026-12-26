@@ -19,7 +19,7 @@ export const ContainerView = (props: ContainerViewProps) => {
     expanded,
     fullScreenHeight,
     fullStyle,
-    isExpandedSettled = true,
+    isExpandedSettled = false,
     onAddToPlaylist,
     panGesture,
     playlist,

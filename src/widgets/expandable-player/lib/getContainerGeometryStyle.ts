@@ -15,11 +15,17 @@ interface ContainerGeometryInput {
 }
 
 /**
- * Container geometry during the expand/collapse transition. The start geometry
- * is the CURRENT mini pill (expanded or collapsed bar), not a fixed bottom —
- * expanding from the collapsed bottom line therefore lifts the pill out of the
- * row smoothly instead of jumping to the detached position first.
- * Worklet-safe: used directly by the container's animated style.
+ * LEGACY layout model of the container during the expand/collapse transition,
+ * kept test-only as the golden-parity oracle for the transform model
+ * (`getContainerTransformStyle`, `getGlassCapsuleRadii`, expand-stage tests).
+ * Production geometry is the static fullscreen box mapped by
+ * `getContainerTransformStyle`, and the capsule radius comes from
+ * `getContainerRestRadius`. The start geometry is the CURRENT mini pill
+ * (expanded or collapsed bar), not a fixed bottom — expanding from the
+ * collapsed bottom line therefore lifts the pill out of the row smoothly
+ * instead of jumping to the detached position first.
+ * Worklet-safe: parity tests evaluate it in the same worklet context as the
+ * transform model.
  * @param input - Morph progress, expand progress and screen geometry.
  * @param input.barProgress - Bottom-bar morph progress (0 = expanded pill, 1 = collapsed row).
  * @param input.contentWidth - Width the resting pill is sized from; defaults to `screenWidth`.

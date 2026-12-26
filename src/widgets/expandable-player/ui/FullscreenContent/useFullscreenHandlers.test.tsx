@@ -5,7 +5,7 @@ import {
   cancelCacheDownload,
   enqueueCache,
 } from 'entities/offline-cache'
-import { currentAudioAtom } from 'entities/player'
+import { currentAudioAtom, positionAtom } from 'entities/player'
 import { ctx } from 'shared/lib/reatom-ctx'
 import { renderHookWithProviders } from 'shared/mocks/renderWithProviders'
 import { isOnlineAtom } from 'shared/model'
@@ -81,7 +81,7 @@ jest.mock('entities/player', () => {
   }
 })
 
-const renderHandlers = () => renderHookWithProviders(() => useFullscreenHandlers(), { ctx })
+const renderHandlers = () => renderHookWithProviders(() => useFullscreenHandlers(true), { ctx })
 
 describe('useFullscreenHandlers handleOpenPlaylist', () => {
   beforeEach(() => {
@@ -312,5 +312,57 @@ describe('useFullscreenHandlers handleToggleCache', () => {
 
     expect(result.current.isQueued).toBe(true)
     expect(result.current.visualState).toBe('queued')
+  })
+})
+
+describe('useFullscreenHandlers position subscription gate', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    positionAtom(ctx, 0)
+  })
+
+  test('collapsed handlers do not re-render on position ticks', async () => {
+    let renderCount = 0
+    await renderHookWithProviders(
+      ({ isExpanded }: { isExpanded: boolean }) => {
+        renderCount += 1
+        return useFullscreenHandlers(isExpanded)
+      },
+      { ctx, initialProps: { isExpanded: false } },
+    )
+    const baseline = renderCount
+
+    await act(async () => {
+      positionAtom(ctx, 42000)
+    })
+
+    expect(renderCount).toBe(baseline)
+  })
+
+  test('the expand render reads the fresh position immediately', async () => {
+    const { rerender, result } = await renderHookWithProviders(
+      ({ isExpanded }: { isExpanded: boolean }) => useFullscreenHandlers(isExpanded),
+      { ctx, initialProps: { isExpanded: false } },
+    )
+
+    await act(async () => {
+      positionAtom(ctx, 42000)
+    })
+    await rerender({ isExpanded: true })
+
+    expect(result.current.position).toBe(42000)
+  })
+
+  test('expanded handlers re-render on position ticks', async () => {
+    const { result } = await renderHookWithProviders(
+      ({ isExpanded }: { isExpanded: boolean }) => useFullscreenHandlers(isExpanded),
+      { ctx, initialProps: { isExpanded: true } },
+    )
+
+    await act(async () => {
+      positionAtom(ctx, 5000)
+    })
+
+    expect(result.current.position).toBe(5000)
   })
 })

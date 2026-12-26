@@ -1,5 +1,4 @@
-import { getIsWideLayoutSync } from 'shared/ui/layout'
-import { getContainerGeometryStyle } from './getContainerGeometryStyle'
+import { getContainerRestRadius } from './getContainerRestRadius'
 import {
   type ContainerTransformChannels,
   getContainerTransformStyle,
@@ -30,21 +29,8 @@ export const getGlassCapsuleRadii = (
   channels: ContainerTransformChannels,
 ): GlassCapsuleRadii => {
   'worklet'
-  const screenWidth = channels.screenWidthShared.value
-  const fullScreenHeight = channels.fullScreenHeightShared.value
-  const isWideLayout = getIsWideLayoutSync(screenWidth, fullScreenHeight, channels.forceWide)
-  const geometry = getContainerGeometryStyle({
-    barProgress: isWideLayout ? 0 : channels.barProgress.value,
-    contentWidth: channels.contentWidthShared.value,
-    fullScreenHeight,
-    isWideLayout,
-    progress,
-    screenWidth,
-    tabBarHeight: channels.tabBarHeightShared.value,
-    wideBottomInset: channels.wideBottomInsetShared.value,
-  })
   const [, , { scaleX }, { scaleY }] = getContainerTransformStyle(progress, channels)
-  const radius = geometry.borderTopLeftRadius
+  const radius = getContainerRestRadius(progress, channels)
 
   return {
     radius,

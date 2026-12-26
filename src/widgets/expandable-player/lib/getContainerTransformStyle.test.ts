@@ -5,6 +5,7 @@ import { getContainerTransformStyle } from './getContainerTransformStyle'
 interface LayoutCase {
   barProgress: number
   contentWidth: number
+  forceWide?: boolean
   fullScreenHeight: number
   isWideLayout?: boolean
   label: string
@@ -57,12 +58,17 @@ const LAYOUTS: LayoutCase[] = [
   }),
   layoutCase('wide 1194x834', 1194, 834, { isWideLayout: true, wideBottomInset: 25 }),
   layoutCase('wide 768x600', 768, 600, { isWideLayout: true }),
+  layoutCase('forceWide 400x800', 400, 800, { forceWide: true }),
+  layoutCase('compact expanded 400x800 tall tab bar', 400, 800, {
+    tabBarHeight: 132,
+    wideBottomInset: BAR_BOTTOM_INSET_MIN,
+  }),
 ]
 
 const channelsFor = (layout: LayoutCase) => ({
   barProgress: { value: layout.barProgress },
   contentWidthShared: { value: layout.contentWidth },
-  forceWide: false,
+  forceWide: layout.forceWide ?? false,
   fullScreenHeightShared: { value: layout.fullScreenHeight },
   screenWidthShared: { value: layout.screenWidth },
   tabBarHeightShared: { value: layout.tabBarHeight },
@@ -74,7 +80,7 @@ const legacyGeometryAt = (layout: LayoutCase, progress: number) =>
     barProgress: layout.barProgress,
     contentWidth: layout.contentWidth,
     fullScreenHeight: layout.fullScreenHeight,
-    isWideLayout: layout.isWideLayout ?? false,
+    isWideLayout: layout.forceWide ?? layout.isWideLayout ?? false,
     progress,
     screenWidth: layout.screenWidth,
     tabBarHeight: layout.tabBarHeight,

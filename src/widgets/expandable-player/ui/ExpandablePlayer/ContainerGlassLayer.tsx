@@ -34,7 +34,7 @@ export const ContainerGlassLayer = ({
   currentTheme,
   flightGlassStyle,
   fullScreenHeight,
-  isExpandedSettled = true,
+  isExpandedSettled = false,
   playlist,
   progress,
   restingGlassStyle,

@@ -52,6 +52,7 @@ const WORKLET_HELPERS: Array<[string, string[]]> = [
   ['../lib/expandArtworkLocalPose.ts', ['getExpandArtworkLocalPose']],
   ['../lib/getBackdropCrossfadeOpacity.ts', ['getBackdropCrossfadeOpacity']],
   ['../lib/getContainerGeometryStyle.ts', ['getContainerGeometryStyle']],
+  ['../lib/getContainerRestRadius.ts', ['getContainerRestRadius']],
   [
     '../lib/getContainerTransformStyle.ts',
     ['getRestRectFromGeometry', 'getContainerTransformStyle'],

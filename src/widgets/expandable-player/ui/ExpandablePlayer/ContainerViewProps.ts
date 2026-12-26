@@ -21,7 +21,10 @@ export interface ContainerViewProps {
   /** Fullscreen layout height the container and glass box are laid out at. */
   fullScreenHeight: number
   fullStyle: AnimatedStyle<ViewStyle>
-  /** Settled expand state: false while the expand/collapse flight is staged. */
+  /**
+   * Settled expand state: false while the expand/collapse flight is staged.
+   * Defaults to false — the player's only cold-start state is the collapsed rest.
+   */
   isExpandedSettled?: boolean
   onAddToPlaylist?: (sermon: AudioPlayerData) => void
   panGesture: GestureType
