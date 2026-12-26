@@ -1,7 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react-native'
 import { useEffect } from 'react'
 import { Platform, StyleSheet } from 'react-native'
-import { type SharedValue } from 'react-native-reanimated'
+import { makeMutable, type SharedValue } from 'react-native-reanimated'
 import { PlayerRepeatToggle } from 'entities/player'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
@@ -17,6 +17,8 @@ import {
   RADIUSES,
   withAlpha,
 } from 'shared/ui/theme'
+import { getContainerTransformStyle } from '../../lib/getContainerTransformStyle'
+import { type ExpandFlightGeometry, ExpandFlightProvider } from '../../model/expandFlightContext'
 import { createStyles } from '../ExpandablePlayer/styles'
 import { expandedControlsStyles, PLAYER_ROWS_GAP } from './expandedControlsStyles'
 import { type FullscreenControlsFocus } from './fullscreenControlsFocus.types'
@@ -116,6 +118,20 @@ const SYNTHETIC_PLAYLIST: PlaylistData = {
   title: AUDIO.title,
 }
 
+const makeGeometry = (): ExpandFlightGeometry => ({
+  barProgress: makeMutable(0),
+  contentWidthShared: makeMutable(400),
+  fontScaleShared: makeMutable(1),
+  forceWide: false,
+  fullScreenHeightShared: makeMutable(800),
+  leftInsetShared: makeMutable(0),
+  nonTouch: false,
+  rightInsetShared: makeMutable(0),
+  screenWidthShared: makeMutable(400),
+  tabBarHeightShared: makeMutable(98),
+  wideBottomInsetShared: makeMutable(20),
+})
+
 const renderSection = (
   insets: { left: number; right: number },
   playlist: PlaylistData = PLAYLIST,
@@ -123,33 +139,37 @@ const renderSection = (
   listMode = false,
   showTrackInfo = !listMode,
   focusChain?: FullscreenControlsFocus,
+  progress: SharedValue<number> = makeMutable(1),
 ) =>
   renderWithProviders(
-    <PlayerControlsSection
-      position={0}
-      audio={AUDIO}
-      duration={1000}
-      insets={insets}
-      isCached={false}
-      showMenu={false}
-      seekTo={jest.fn()}
-      listMode={listMode}
-      playlist={playlist}
-      visualState='cloud'
-      tapSeek={jest.fn()}
-      stopSeek={jest.fn()}
-      startSeek={jest.fn()}
-      focusChain={focusChain}
-      setShowMenu={jest.fn()}
-      onShowDetails={jest.fn()}
-      onToggleCache={jest.fn()}
-      showTrackInfo={showTrackInfo}
-      onOpenPlaylist={onOpenPlaylist}
-      onOpenSoundSettings={jest.fn()}
-      styles={createStyles(LightTheme)}
-      trackInfoTravelY={{ value: 0 } as unknown as SharedValue<number>}
-      trackInfoProgress={{ value: 0 } as unknown as SharedValue<number>}
-    />,
+    <ExpandFlightProvider value={makeGeometry()}>
+      <PlayerControlsSection
+        position={0}
+        audio={AUDIO}
+        duration={1000}
+        insets={insets}
+        isCached={false}
+        showMenu={false}
+        seekTo={jest.fn()}
+        listMode={listMode}
+        playlist={playlist}
+        progress={progress}
+        visualState='cloud'
+        tapSeek={jest.fn()}
+        stopSeek={jest.fn()}
+        startSeek={jest.fn()}
+        focusChain={focusChain}
+        setShowMenu={jest.fn()}
+        onShowDetails={jest.fn()}
+        onToggleCache={jest.fn()}
+        showTrackInfo={showTrackInfo}
+        onOpenPlaylist={onOpenPlaylist}
+        onOpenSoundSettings={jest.fn()}
+        styles={createStyles(LightTheme)}
+        trackInfoTravelY={{ value: 0 } as unknown as SharedValue<number>}
+        trackInfoProgress={{ value: 0 } as unknown as SharedValue<number>}
+      />
+    </ExpandFlightProvider>,
   )
 
 describe('<PlayerControlsSection> strict focus chain', () => {
@@ -218,30 +238,33 @@ describe('<PlayerControlsSection> list mode sheet chain', () => {
       await renderWithProviders(
         <>
           <SheetListProbe id={55} />
-          <PlayerControlsSection
-            listMode
-            position={0}
-            audio={AUDIO}
-            duration={1000}
-            isCached={false}
-            showMenu={false}
-            seekTo={jest.fn()}
-            playlist={PLAYLIST}
-            visualState='cloud'
-            tapSeek={jest.fn()}
-            stopSeek={jest.fn()}
-            startSeek={jest.fn()}
-            focusChain={focusChain}
-            setShowMenu={jest.fn()}
-            onShowDetails={jest.fn()}
-            onToggleCache={jest.fn()}
-            onOpenPlaylist={jest.fn()}
-            insets={{ left: 0, right: 0 }}
-            onOpenSoundSettings={jest.fn()}
-            styles={createStyles(LightTheme)}
-            trackInfoTravelY={{ value: 0 } as unknown as SharedValue<number>}
-            trackInfoProgress={{ value: 0 } as unknown as SharedValue<number>}
-          />
+          <ExpandFlightProvider value={makeGeometry()}>
+            <PlayerControlsSection
+              listMode
+              position={0}
+              audio={AUDIO}
+              duration={1000}
+              isCached={false}
+              showMenu={false}
+              seekTo={jest.fn()}
+              playlist={PLAYLIST}
+              visualState='cloud'
+              tapSeek={jest.fn()}
+              stopSeek={jest.fn()}
+              startSeek={jest.fn()}
+              focusChain={focusChain}
+              setShowMenu={jest.fn()}
+              progress={makeMutable(1)}
+              onShowDetails={jest.fn()}
+              onToggleCache={jest.fn()}
+              onOpenPlaylist={jest.fn()}
+              insets={{ left: 0, right: 0 }}
+              onOpenSoundSettings={jest.fn()}
+              styles={createStyles(LightTheme)}
+              trackInfoTravelY={{ value: 0 } as unknown as SharedValue<number>}
+              trackInfoProgress={{ value: 0 } as unknown as SharedValue<number>}
+            />
+          </ExpandFlightProvider>
         </>,
       )
 
@@ -455,5 +478,37 @@ describe('<PlayerControlsSection> playlist toggle outside list mode', () => {
     expect(style.backgroundColor).toBeUndefined()
     expect(style.borderRadius).toBeUndefined()
     expect(paintedChips).toHaveLength(0)
+  })
+})
+
+describe('<PlayerControlsSection> vertical compensation', () => {
+  test('inverts only the vertical axis anchored to the bottom center', async () => {
+    const geometry = makeGeometry()
+    const progressValue = 0.5
+    const progress = makeMutable(progressValue)
+    await renderSection(
+      { left: 0, right: 0 },
+      PLAYLIST,
+      jest.fn(),
+      false,
+      true,
+      undefined,
+      progress,
+    )
+
+    const layer = screen.root?.queryAll(node => {
+      const style = StyleSheet.flatten(node.props.style)
+
+      return style?.transformOrigin === 'bottom center' && Array.isArray(style?.transform)
+    })[0]
+    const transform = StyleSheet.flatten(layer?.props.style)?.transform as Array<
+      Record<string, number>
+    >
+    const [, , { scaleX }, { scaleY }] = getContainerTransformStyle(progressValue, geometry)
+
+    expect(transform).toHaveLength(1)
+    expect(transform[0].scaleY).toBeCloseTo(1 / scaleY, 6)
+    expect(transform.some(entry => 'scaleX' in entry)).toBe(false)
+    expect(scaleX).not.toBe(1)
   })
 })

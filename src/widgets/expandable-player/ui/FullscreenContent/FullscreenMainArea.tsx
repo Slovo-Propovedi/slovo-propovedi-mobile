@@ -29,6 +29,7 @@ export const FullscreenMainArea = ({
   morphProgress,
   onAddToPlaylist,
   playlist,
+  progress,
   scrollY,
   sheetContainerRef,
   showCover,
@@ -44,6 +45,8 @@ export const FullscreenMainArea = ({
   morphProgress: SharedValue<number>
   onAddToPlaylist?: (sermon: AudioPlayerData) => void
   playlist: PlaylistData
+  /** Expand/collapse progress forwarded to the cover slot compensation. */
+  progress: SharedValue<number>
   scrollY: SharedValue<number>
   /** Ref of the inline queue container node (web focus handoff). */
   sheetContainerRef?: RefObject<null | ViewInstance>
@@ -72,6 +75,7 @@ export const FullscreenMainArea = ({
             audio={audio}
             styles={styles}
             insets={insets}
+            progress={progress}
             artworkStyle={coverStyle}
             tapSeek={handlers.tapSeek}
             stopSeek={handlers.stopSeek}

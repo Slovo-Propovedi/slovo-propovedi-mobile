@@ -11,6 +11,11 @@ export const createCommonStyles = (theme: ThemeColors) =>
       top: 0,
       zIndex: 150,
     },
+    // Resting hardware-blur representation: static committed layout only.
+    blurGlassLayer: {
+      overflow: 'hidden',
+      position: 'absolute',
+    },
     container: {
       overflow: 'hidden',
       position: 'absolute',
@@ -21,12 +26,19 @@ export const createCommonStyles = (theme: ThemeColors) =>
       transformOrigin: 'top left',
       zIndex: 200,
     },
-    // The single glass substrate under both the mini pill content and the
-    // fullscreen sheet; sits below the mini content layer and the container's
-    // cover/content root, above the page backdrop.
-    glassLayer: {
+    // Flight SVG representation: fullscreen box on the transform fast path.
+    flightGlassLayer: {
+      left: 0,
       overflow: 'hidden',
       position: 'absolute',
+      top: 0,
+      transformOrigin: 'top left',
+    },
+    // Fullscreen slot for the two glass representations; sits below the mini
+    // content layer and the container's cover/content root, above the page
+    // backdrop. The slot itself carries no geometry animation.
+    glassLayer: {
+      ...StyleSheet.absoluteFill,
       zIndex: 160,
     },
     // Full-screen wrapper for the whole widget (background-recovery remount subtree).

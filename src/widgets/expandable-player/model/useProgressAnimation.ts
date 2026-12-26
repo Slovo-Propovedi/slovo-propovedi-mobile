@@ -1,5 +1,10 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
-import { type SharedValue, useAnimatedReaction, withTiming } from 'react-native-reanimated'
+import {
+  type SharedValue,
+  useAnimatedReaction,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { COLLAPSE_DURATION_MS, EXPAND_DURATION_MS } from './expandDurations'
 import { expandGestureActiveSv } from './expandGestureActivity'
@@ -18,20 +23,37 @@ import { expandGestureActiveSv } from './expandGestureActivity'
  * destination on the flip paints the container/pill at the target a frame before
  * Reanimated asserts the start-of-morph value, then snaps them back — the native
  * collapse/expand flash.
+ *
+ * `settledExpandedSv` mirrors the settled state on the UI thread (written at
+ * the settle commit and pre-paint on every React commit) so UI-thread consumers
+ * (the glass flight state machine) never read a captured React prop.
  * @param expanded Whether the player is currently expanded.
  * @param progress The shared progress value to animate.
  */
 export const useProgressAnimation = (expanded: boolean, progress: SharedValue<number>) => {
   const isFirstRunRef = useRef(true)
   const [settledExpanded, setSettledExpanded] = useState(expanded)
+  const settledExpandedSv = useSharedValue(expanded)
 
-  const commitSettled = useCallback((nextExpanded: boolean) => {
-    // A settle callback can reach JS after a new drag already took over the
-    // flight: leave the resting geometry on the drag's start pose. The
-    // reconciliation reaction below commits the new rest once the gesture ends.
-    if (expandGestureActiveSv.value) return
-    setSettledExpanded(nextExpanded)
-  }, [])
+  const commitSettled = useCallback(
+    (nextExpanded: boolean) => {
+      // A settle callback can reach JS after a new drag already took over the
+      // flight: leave the resting geometry on the drag's start pose. The
+      // reconciliation reaction below commits the new rest once the gesture ends.
+      if (expandGestureActiveSv.value) return
+      // eslint-disable-next-line react-hooks/immutability -- Reanimated shared value: settle commit mirror for UI-thread consumers
+      settledExpandedSv.value = nextExpanded
+      setSettledExpanded(nextExpanded)
+    },
+    [settledExpandedSv],
+  )
+
+  // Pre-paint mirror of every React commit of the settled state (initial mount
+  // included), so the UI thread never observes a stale captured prop.
+  useLayoutEffect(() => {
+    // eslint-disable-next-line react-hooks/immutability -- Reanimated shared value: pre-paint settled-state mirror
+    settledExpandedSv.value = settledExpanded
+  }, [settledExpanded, settledExpandedSv])
 
   // Reconcile the settled state when a drag ends on a rest end that did not
   // flip the expanded atom (for example a slow drag cancelled back to the pill),
@@ -82,8 +104,9 @@ export const useProgressAnimation = (expanded: boolean, progress: SharedValue<nu
     )
   }, [commitSettled, expanded, progress])
 
-  // A foreground snap cancels the timing and leaves progress at rest.
-  const settleOnSnap = useCallback(() => setSettledExpanded(expanded), [expanded])
+  // A foreground snap cancels the timing and leaves progress at rest. It obeys
+  // the same gesture-ownership guard as every other settle commit.
+  const settleOnSnap = useCallback(() => commitSettled(expanded), [commitSettled, expanded])
 
-  return { settledExpanded, settleOnSnap }
+  return { settledExpanded, settledExpandedSv, settleOnSnap }
 }

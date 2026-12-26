@@ -49,11 +49,17 @@ const WORKLET_HELPERS: Array<[string, string[]]> = [
       'getExpandArtworkPose',
     ],
   ],
+  ['../lib/expandArtworkLocalPose.ts', ['getExpandArtworkLocalPose']],
   ['../lib/getBackdropCrossfadeOpacity.ts', ['getBackdropCrossfadeOpacity']],
+  ['../lib/getContainerGeometryStyle.ts', ['getContainerGeometryStyle']],
   [
     '../lib/getContainerTransformStyle.ts',
     ['getRestRectFromGeometry', 'getContainerTransformStyle'],
   ],
+  ['../lib/getFlightTransformStyle.ts', ['getFlightTransformStyle']],
+  ['../lib/getGlassCapsuleRadii.ts', ['getGlassCapsuleRadii']],
+  ['../lib/getGlassCrossfadeOpacity.ts', ['getGlassCrossfadeOpacity']],
+  ['../lib/getGlassFlightState.ts', ['getGlassFlightState']],
   [
     '../lib/getContainerLocalPose.ts',
     ['getContainerLocalPoseX', 'getContainerLocalPoseY', 'getContainerLocalScale'],
@@ -89,6 +95,7 @@ const WORKLET_HELPERS: Array<[string, string[]]> = [
   ['../ui/ExpandablePlayer/getExpandTitleFullRect.ts', ['getExpandTitleFullRect']],
   ['../ui/ExpandablePlayer/expandTitleColor.ts', ['getTitleColorProgress']],
   ['../ui/ExpandablePlayer/expandTitleEase.ts', ['getExpandTitleEase', 'getExpandTitleScaleEase']],
+  ['../ui/ExpandablePlayer/expandTitleLocalPose.ts', ['getLocalExpandTitlePose']],
   [
     '../ui/ExpandablePlayer/getExpandTitleFlightFromChannels.ts',
     ['getCompactMiniRect', 'getWideMiniRect', 'getExpandTitleFlightFromChannels'],

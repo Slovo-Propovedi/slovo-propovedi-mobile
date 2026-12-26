@@ -76,12 +76,14 @@ describe('useProgressAnimation', () => {
       expect.any(Function),
     )
     expect(result.current.settledExpanded).toBe(false)
+    expect(result.current.settledExpandedSv.value).toBe(false)
 
     await act(async () => {
       callbacks[0]?.(true)
     })
 
     expect(result.current.settledExpanded).toBe(true)
+    expect(result.current.settledExpandedSv.value).toBe(true)
   })
 
   test('skips a settle commit queued behind a new drag and commits at rest after it ends', async () => {
@@ -116,6 +118,7 @@ describe('useProgressAnimation', () => {
     expect(progress.value).toBe(0)
     // The collapse settle reached JS while the new drag owned the flight.
     expect(result.current.settledExpanded).toBe(true)
+    expect(result.current.settledExpandedSv.value).toBe(true)
 
     await act(async () => {
       setExpandGestureActive(false)
@@ -123,6 +126,59 @@ describe('useProgressAnimation', () => {
     })
 
     expect(result.current.settledExpanded).toBe(false)
+    expect(result.current.settledExpandedSv.value).toBe(false)
     spy.mockRestore()
+  })
+
+  test('keeps settledExpanded unchanged through a continuous hold sweeping 0↔1 without release', async () => {
+    type Reaction = (
+      current: { active: boolean; value: number },
+      previous?: { active: boolean; value: number },
+    ) => void
+    let reaction: Reaction | undefined
+    const spy = jest.spyOn(Reanimated, 'useAnimatedReaction').mockImplementation(((
+      _prepare: unknown,
+      react: Reaction,
+    ) => {
+      reaction = react
+    }) as unknown as typeof Reanimated.useAnimatedReaction)
+    const progress = makeMutable(0)
+    const { result } = await renderHook(
+      ({ expanded }: { expanded: boolean }) => useProgressAnimation(expanded, progress),
+      { initialProps: { expanded: false } },
+    )
+    setExpandGestureActive(true)
+    const sweep = [0, 0.5, 1, 0, 0.25, 1, 0, 1, 0]
+    let previous = { active: true, value: 0 }
+    for (const value of sweep) {
+      progress.value = value
+      const current = { active: true, value }
+      await act(async () => {
+        reaction?.(current, previous)
+      })
+      previous = current
+
+      // No 0/1 crossing while the drag is held may commit a resting state.
+      expect(result.current.settledExpanded).toBe(false)
+      expect(result.current.settledExpandedSv.value).toBe(false)
+    }
+    spy.mockRestore()
+  })
+
+  test('skips a foreground settle commit while a drag owns the flight', async () => {
+    mockedWithTiming.mockImplementation((toValue: number) => toValue)
+    const progress = makeMutable(0)
+    const { rerender, result } = await renderHook(
+      ({ expanded }: { expanded: boolean }) => useProgressAnimation(expanded, progress),
+      { initialProps: { expanded: false } },
+    )
+
+    await rerender({ expanded: true })
+    setExpandGestureActive(true)
+    await act(async () => {
+      result.current.settleOnSnap()
+    })
+
+    expect(result.current.settledExpanded).toBe(false)
   })
 })

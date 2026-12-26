@@ -1,8 +1,8 @@
 import { useMemo } from 'react'
 import { useIsWideLayout } from 'shared/ui/layout'
 import { getHealedMiniBarRestingStyle } from '../lib/getHealedMiniBarRestingStyle'
-import { getMiniRestingTops } from '../lib/getMiniRestingTops'
-import { getRestingContainerStyle } from '../lib/getRestingContainerStyle'
+import { getRestingGlassStyle } from '../lib/getRestingGlassStyle'
+import { getRestingTransformStyle } from '../lib/getRestingTransformStyle'
 
 interface UseRestingStylesInput {
   /** Bar state the morph has settled into (see `useAtomMorphDriver(oneLineBarMorphDriver)`). */
@@ -18,18 +18,14 @@ interface UseRestingStylesInput {
 }
 
 /**
- * React-committed (shadow-tree) resting geometry for the container and the mini
- * pill, restated for the SETTLED bar and expand state. The callers feed the
- * settled state (not the live props), so while a morph is in flight this layer
- * carries the START geometry — never the destination a frame early — and the
- * animated layer drives toward the target on top of it. At settle both layers
- * agree in the destination state up to the one-physical-pixel
- * `MINI_BAR_RESTING_HEAL_DP` width restatement the pill carries on purpose.
- *
- * `barExpandedTop` / `barCollapsedTop` are both mini resting tops regardless of
- * the settled state: the geometry guard derives its expectation from the live
- * morph progress (0 → expanded top, 1 → collapsed top), never from a separately
- * tracked settle flag.
+ * React-committed (shadow-tree) resting geometry for the container transform,
+ * the glass layout layer and the mini pill, restated for the SETTLED bar and
+ * expand state. The callers feed the settled state (not the live props), so
+ * while a morph is in flight this layer carries the START pose — never the
+ * destination a frame early — and the animated layer drives toward the target
+ * on top of it. At settle both layers agree in the destination state up to the
+ * one-physical-pixel `MINI_BAR_RESTING_HEAL_DP` width restatement the pill
+ * carries on purpose.
  *
  * In the wide layout the bar-collapse axis is forced to the expanded pose: the
  * tab island is anchored to the top, so the pill never folds into a bottom row.
@@ -56,7 +52,7 @@ export const useRestingStyles = ({
   const restingBarCollapsed = isWideLayout ? false : barCollapsed
 
   return useMemo(() => {
-    const restingContainerStyle = getRestingContainerStyle({
+    const restingTransformStyle = getRestingTransformStyle({
       barCollapsed: restingBarCollapsed,
       contentWidth,
       expanded,
@@ -66,8 +62,10 @@ export const useRestingStyles = ({
       tabBarHeight,
       wideBottomInset,
     })
-    const { collapsed: barCollapsedTop, expanded: barExpandedTop } = getMiniRestingTops({
+    const restingGlassStyle = getRestingGlassStyle({
+      barCollapsed: restingBarCollapsed,
       contentWidth,
+      expanded,
       fullScreenHeight,
       isWideLayout,
       screenWidth,
@@ -89,7 +87,7 @@ export const useRestingStyles = ({
       restingBarCollapsed,
     )
 
-    return { barCollapsedTop, barExpandedTop, miniBarRestingStyle, restingContainerStyle }
+    return { miniBarRestingStyle, restingGlassStyle, restingTransformStyle }
   }, [
     contentWidth,
     expanded,

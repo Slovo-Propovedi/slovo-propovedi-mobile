@@ -37,6 +37,9 @@ export const expandedLayoutStyles = StyleSheet.create({
   bottomContentContainer: {
     paddingBottom: INDENTS.high * 2,
     paddingHorizontal: INDENTS.medium,
+    // Vertical-only inverse compensation anchors to the bottom edge of the
+    // current sheet box; the width stays bound to the sheet.
+    transformOrigin: 'bottom center',
   },
 
   fullContainer: {

@@ -4,9 +4,8 @@ import { withTiming } from 'react-native-reanimated'
 import { oneLineBarMorphDriver } from 'widgets/tab-bar/@x/morph'
 import { renderHookWithProviders } from 'shared/mocks/renderWithProviders'
 import { usePersistentSharedValue } from 'shared/mocks/usePersistentSharedValue'
-import { getIsWideLayoutSync } from 'shared/ui/layout'
-import { getContainerGeometryStyle } from '../lib/getContainerGeometryStyle'
-import { getExpandTitlePose } from '../ui/ExpandablePlayer/expandTitlePose'
+import { getContainerTransformStyle } from '../lib/getContainerTransformStyle'
+import { getLocalExpandTitlePose } from '../ui/ExpandablePlayer/expandTitleLocalPose'
 import { getExpandTitleFlightFromChannels } from '../ui/ExpandablePlayer/getExpandTitleFlightFromChannels'
 import { setExpandGestureActive } from './expandGestureActivity'
 import { useExpandAnimation } from './useExpandAnimation'
@@ -49,37 +48,24 @@ const flushScheduled = async () => {
   })
 }
 
+type Transform = Array<Record<string, number>>
+
 const titleScreenTopAt = (render: ExpandAnimation, progress: number, useResting: boolean) => {
   const channels = render.flightGeometry
   const flight = getExpandTitleFlightFromChannels(channels)
-  const pose = getExpandTitlePose(progress, flight)
-  const screenWidth = channels.screenWidthShared.value
+  const pose = getLocalExpandTitlePose(progress, flight, channels)
   const fullScreenHeight = channels.fullScreenHeightShared.value
-  const isWideLayout = getIsWideLayoutSync(screenWidth, fullScreenHeight, channels.forceWide)
-  const container = useResting
-    ? render.restingContainerStyle
-    : getContainerGeometryStyle({
-        barProgress: channels.barProgress.value,
-        contentWidth: channels.contentWidthShared.value,
-        fullScreenHeight,
-        isWideLayout,
-        progress,
-        screenWidth,
-        tabBarHeight: channels.tabBarHeightShared.value,
-        wideBottomInset: channels.wideBottomInsetShared.value,
-      })
-  const containerHeight = fullScreenHeight - container.top - container.bottom
-  const top = container.top + flight.fullRect.top + pose.translateY
-  const bottom = top + flight.fullRect.height * pose.clipScaleY
+  const transform: Transform = useResting
+    ? (render.restingTransformStyle.transform as Transform)
+    : getContainerTransformStyle(progress, channels)
+  const [, { translateY }, , { scaleY }] = transform
+  const top = translateY + scaleY * (flight.fullRect.top + pose.translateY)
+  const bottom = top + flight.fullRect.height * scaleY * pose.clipScaleY
 
-  return { bottom, containerBottom: container.top + containerHeight, top }
+  return { bottom, containerBottom: translateY + scaleY * fullScreenHeight, top }
 }
 
-const restingGeometry = (render: ExpandAnimation) => {
-  const { bottom, left, top, width } = render.restingContainerStyle
-
-  return { bottom, left, top, width }
-}
+const restingGeometry = (render: ExpandAnimation) => render.restingTransformStyle.transform
 
 describe('title flight across the collapse settle into a slow re-expand', () => {
   beforeEach(() => {
@@ -153,7 +139,7 @@ describe('title flight across the collapse settle into a slow re-expand', () => 
     const restTop = titleScreenTopAt(latest(), 0, false).top
     let previousTop = restTop
     let previousResting = restingGeometry(latest())
-    let committedResting = latest().restingContainerStyle
+    let committedResting = latest().restingTransformStyle
     let didCommitChangeResting = false
 
     for (const p of [0.01, 0.02, 0.04, 0.08]) {
@@ -164,7 +150,7 @@ describe('title flight across the collapse settle into a slow re-expand', () => 
         await flushScheduled()
         const nextResting = restingGeometry(latest())
         didCommitChangeResting = JSON.stringify(nextResting) !== JSON.stringify(previousResting)
-        committedResting = latest().restingContainerStyle
+        committedResting = latest().restingTransformStyle
         previousResting = nextResting
       }
 
@@ -172,7 +158,7 @@ describe('title flight across the collapse settle into a slow re-expand', () => 
       // layout props until Reanimated re-emits them — model that device frame.
       const useResting = p === 0.04 && didCommitChangeResting
       const frame = titleScreenTopAt(
-        useResting ? { ...latest(), restingContainerStyle: committedResting } : latest(),
+        useResting ? { ...latest(), restingTransformStyle: committedResting } : latest(),
         p,
         useResting,
       )

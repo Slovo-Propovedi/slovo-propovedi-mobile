@@ -2,21 +2,14 @@ import { getIsWideLayoutSync } from 'shared/ui/layout'
 import { getMiniPlayerGeometry } from './getMiniPlayerGeometry'
 import { type MiniPlayerGeometry } from './getMiniPlayerGeometry.types'
 
-interface ContainerRestRect {
-  height: number
-  left: number
-  top: number
-  width: number
-}
-
-type ContainerTransform = [
+export type ContainerTransform = [
   { translateX: number },
   { translateY: number },
   { scaleX: number },
   { scaleY: number },
 ]
 
-interface ContainerTransformChannels {
+export interface ContainerTransformChannels {
   barProgress: { value: number }
   contentWidthShared: { value: number }
   forceWide: boolean
@@ -24,6 +17,13 @@ interface ContainerTransformChannels {
   screenWidthShared: { value: number }
   tabBarHeightShared: { value: number }
   wideBottomInsetShared: { value: number }
+}
+
+interface ContainerRestRect {
+  height: number
+  left: number
+  top: number
+  width: number
 }
 
 const getRestRectFromGeometry = (geometry: MiniPlayerGeometry): ContainerRestRect => {

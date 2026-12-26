@@ -124,6 +124,26 @@ describe('<FullscreenFocusScope> initial focus', () => {
     expect(getPlay().props.hasTVPreferredFocus).toBe(false)
   })
 
+  test('arms the TV play focus when a pre-mounted fullscreen expands after sitting collapsed', async () => {
+    isTvSpy.mockReturnValue(true)
+    jest.replaceProperty(Platform, 'OS', 'android')
+    const { rerender } = await renderRow({ isExpanded: false })
+
+    expect(getPlay().props.hasTVPreferredFocus).toBe(false)
+
+    await rerender(
+      <FullscreenFocusScope isExpanded hasOpenOverlay={false}>
+        <PlayerControlsRow
+          stopSeek={jest.fn()}
+          startSeek={jest.fn()}
+          styles={createStyles(LightTheme)}
+        />
+      </FullscreenFocusScope>,
+    )
+
+    expect(getPlay().props.hasTVPreferredFocus).toBe(true)
+  })
+
   test('desktop web with a fine pointer never autofocuses the play button', async () => {
     jest.replaceProperty(Platform, 'OS', 'web')
     await renderRow()

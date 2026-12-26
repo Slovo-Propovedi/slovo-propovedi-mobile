@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { AppState, type AppStateStatus } from 'react-native'
 import { type SharedValue } from 'react-native-reanimated'
+import { expandGestureActiveSv } from './expandGestureActivity'
 
 /**
  * Snap progress on foreground resume — cancels any in-flight withTiming
@@ -18,6 +19,8 @@ export const useAppStateSnap = (
   useEffect(() => {
     const handleAppStateChange = (nextAppState: AppStateStatus) => {
       if (nextAppState !== 'active') return
+      // A held drag owns the flight until its own finalize settles it.
+      if (expandGestureActiveSv.value) return
       progress.value = expanded ? 1 : 0
       onSnap?.()
     }

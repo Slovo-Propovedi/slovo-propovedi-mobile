@@ -68,6 +68,7 @@ export const FullscreenContent = ({
           styles={styles}
           insets={insets}
           playlist={playlist}
+          progress={progress}
           handlers={handlers}
           fullStyle={fullStyle}
           isExpanded={isExpanded}

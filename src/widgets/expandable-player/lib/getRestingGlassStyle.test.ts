@@ -12,7 +12,7 @@ import {
   WIDE_MINI_PLAYER_MAX_WIDTH,
 } from 'shared/ui/layout'
 import { PLAYER_SIZES } from 'shared/ui/theme'
-import { getRestingContainerStyle } from './getRestingContainerStyle'
+import { getRestingGlassStyle } from './getRestingGlassStyle'
 
 const PILL_RADIUS = PLAYER_SIZES.miniPlayerHeight / 2
 // The collapsed pill fills the uniform one-line row: its radius and top follow
@@ -22,7 +22,7 @@ const EXPANDED_BOTTOM = 98 - BAR_EXPANDED_ISLAND_TOP_MARGIN + BAR_PILL_ROW_GAP
 const COLLAPSED_BOTTOM = 98 - BAR_ROW_MIN_HEIGHT
 const COLLAPSED_SIDE_INSET = BAR_SIDE_INSET_COLLAPSED + BAR_CIRCLE_SIZE + BAR_OUTER_GAP
 
-describe('getRestingContainerStyle', () => {
+describe('getRestingGlassStyle', () => {
   const common = {
     barCollapsed: false,
     fullScreenHeight: 800,
@@ -32,7 +32,7 @@ describe('getRestingContainerStyle', () => {
   }
 
   test('expanded bar: returns the detached pill above the tab row', () => {
-    const style = getRestingContainerStyle({ expanded: false, ...common })
+    const style = getRestingGlassStyle({ expanded: false, ...common })
 
     expect(style).toEqual({
       borderBottomLeftRadius: PILL_RADIUS,
@@ -48,7 +48,7 @@ describe('getRestingContainerStyle', () => {
 
   test('expanded bar: centers the pill on the islands row content in the column', () => {
     const columnInset = (800 - CONTENT_COLUMN_WIDTH) / 2
-    const style = getRestingContainerStyle({
+    const style = getRestingGlassStyle({
       barCollapsed: false,
       expanded: false,
       fullScreenHeight: 800,
@@ -76,7 +76,7 @@ describe('getRestingContainerStyle', () => {
       const rowContentLeft = rowLeft + BAR_SIDE_INSET_EXPANDED
       const rowContentWidth =
         Math.min(screenWidth, CONTENT_COLUMN_WIDTH) - BAR_SIDE_INSET_EXPANDED * 2
-      const style = getRestingContainerStyle({
+      const style = getRestingGlassStyle({
         barCollapsed: false,
         expanded: false,
         fullScreenHeight: 800,
@@ -91,7 +91,7 @@ describe('getRestingContainerStyle', () => {
   )
 
   test('collapsed bar: sits in the row between the tab circle and the search circle', () => {
-    const style = getRestingContainerStyle({ ...common, barCollapsed: true, expanded: false })
+    const style = getRestingGlassStyle({ ...common, barCollapsed: true, expanded: false })
 
     expect(style).toEqual({
       borderBottomLeftRadius: COLLAPSED_PILL_RADIUS,
@@ -107,7 +107,7 @@ describe('getRestingContainerStyle', () => {
 
   test('collapsed bar: keeps the pill inside the centered column on large screens', () => {
     const columnInset = (800 - CONTENT_COLUMN_WIDTH) / 2
-    const style = getRestingContainerStyle({
+    const style = getRestingGlassStyle({
       barCollapsed: true,
       expanded: false,
       fullScreenHeight: 800,
@@ -129,7 +129,7 @@ describe('getRestingContainerStyle', () => {
   })
 
   test('expanded player: returns fullscreen geometry with zero radii regardless of the bar', () => {
-    const style = getRestingContainerStyle({ ...common, barCollapsed: true, expanded: true })
+    const style = getRestingGlassStyle({ ...common, barCollapsed: true, expanded: true })
 
     expect(style).toEqual({
       borderBottomLeftRadius: 0,
@@ -144,7 +144,7 @@ describe('getRestingContainerStyle', () => {
   })
 })
 
-describe('getRestingContainerStyle wide layout', () => {
+describe('getRestingGlassStyle wide layout', () => {
   const WIDE_PILL_RADIUS = PLAYER_SIZES.wideMiniPlayerHeight / 2
 
   test.each([{ bottom: BAR_BOTTOM_INSET_MIN }, { bottom: 20 }, { bottom: 25 }])(
@@ -152,7 +152,7 @@ describe('getRestingContainerStyle wide layout', () => {
     ({ bottom }) => {
       const screenWidth = 1194
       const pillInset = (screenWidth - WIDE_MINI_PLAYER_MAX_WIDTH) / 2
-      const style = getRestingContainerStyle({
+      const style = getRestingGlassStyle({
         // The one-line driver may have collapsed the bottom row while scrolling;
         // the wide pill must still rest in its expanded top-island pose.
         barCollapsed: true,

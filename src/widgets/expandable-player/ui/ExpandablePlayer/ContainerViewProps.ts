@@ -1,4 +1,4 @@
-import { type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native'
+import { type StyleProp, type ViewStyle } from 'react-native'
 import { type GestureType } from 'react-native-gesture-handler'
 import { type AnimatedStyle, type SharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
@@ -16,16 +16,24 @@ export interface ContainerViewProps {
   containerStyle: AnimatedStyle<ViewStyle>
   currentTheme: ThemeColors
   expanded: boolean
+  /** Animated transform style of the SVG flight glass layer. */
+  flightGlassStyle: AnimatedStyle<ViewStyle>
+  /** Fullscreen layout height the container and glass box are laid out at. */
+  fullScreenHeight: number
   fullStyle: AnimatedStyle<ViewStyle>
   /** Settled expand state: false while the expand/collapse flight is staged. */
   isExpandedSettled?: boolean
   onAddToPlaylist?: (sermon: AudioPlayerData) => void
-  onLayout: (event: LayoutChangeEvent) => void
   panGesture: GestureType
   playlist: null | PlaylistData
   /** Expand/collapse progress driving the staged group hiding. */
   progress: SharedValue<number>
-  restingContainerStyle: ViewStyle
+  restingGlassStyle: ViewStyle
+  restingTransformStyle: ViewStyle
+  /** Live window width the container and glass box are laid out at. */
+  screenWidth: number
+  /** UI-thread mirror of the settled expand state for the glass state machine. */
+  settledExpandedSv: SharedValue<boolean>
   /** Sheet layers visibility: hidden at the collapsed rest, visible in flight. */
   sheetVisibilityStyle: AnimatedStyle<ViewStyle>
   style?: StyleProp<NonGeometricStyle>

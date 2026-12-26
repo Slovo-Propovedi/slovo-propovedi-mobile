@@ -1,95 +1,87 @@
-import { StyleSheet, type ViewStyle } from 'react-native'
-import Animated, { type AnimatedStyle, useAnimatedStyle } from 'react-native-reanimated'
-import { searchFocusMorphDriver } from 'widgets/search-island/@x/morphDrivers'
-import { GlassSurface, usePageBlurTarget } from 'shared/ui'
-import { getIsWideLayoutSync } from 'shared/ui/layout'
-import { PLAYER_SIZES, RADIUSES, useTheme } from 'shared/ui/theme'
-import { MINI_PILL_TUCK_DISTANCE } from '../../lib/getMiniPlayerGeometry'
+import { useLayoutEffect } from 'react'
+import { View } from 'react-native'
+import { useSharedValue } from 'react-native-reanimated'
+import { useTheme } from 'shared/ui/theme'
 import { resolveArtworkBlurhash } from '../../lib/resolveArtworkBlurhash'
-import { useMiniPillShiftTranslateY } from '../../lib/useMiniPillShiftTranslateY'
-import { useExpandFlightGeometry } from '../../model/expandFlightContext'
-import { miniPillOpacitySv } from '../../model/miniPillFade'
+import { useGlassFlightOpacity } from '../../model/useGlassFlightOpacity'
+import { BlurGlassLayer } from './BlurGlassLayer'
 import { type ContainerViewProps } from './ContainerViewProps'
-import { PlayerBackdropSurface } from './PlayerBackdropSurface'
+import { FlightGlassLayer } from './FlightGlassLayer'
 
 /**
- * The player's single glass substrate. At the collapsed rest it is the pill's
- * own glass (same shared `GlassSurface` fill, blur, hairline rim, sheen and
- * radius); the growing sheet is that same surface, with the blurhash backdrop
- * crossfading over it. The cover sits in the container root above this layer,
- * and the transparent pill content host sits between the two.
- * @param root0 - Container geometry/style props plus the shared keyboard lift.
+ * The player's glass slot. Two sibling representations alternate by the flight
+ * state machine: the hardware-blur glass (shared `GlassSurface`) at settled
+ * rest, and the SVG-capsule flight glass on the transform fast path while the
+ * sheet moves. The slot itself never animates geometry.
+ * @param root0 - Container glass props.
  * @param root0.audio - Current track audio.
- * @param root0.containerStyle - Animated container geometry style.
  * @param root0.currentTheme - Active theme colors.
- * @param root0.keyboardLiftStyle - Keyboard lift of the collapsed chrome layer.
+ * @param root0.flightGlassStyle - Animated transform of the flight glass box.
+ * @param root0.fullScreenHeight - Fullscreen layout height of the flight box.
+ * @param root0.isExpandedSettled - Settled expand state committed by React.
  * @param root0.playlist - Current playlist, if any.
  * @param root0.progress - Expand/collapse progress (0 = mini pill, 1 = fullscreen).
- * @param root0.restingContainerStyle - Committed resting container geometry.
+ * @param root0.restingGlassStyle - Committed resting layout of the blur glass.
+ * @param root0.restingTransformStyle - Committed resting transform of the flight box.
+ * @param root0.screenWidth - Live window width of the flight box.
+ * @param root0.settledExpandedSv - UI-thread mirror of the settled expand state.
  * @param root0.style - Non-geometric consumer style.
  * @param root0.styles - Player style sheet.
  * @param root0.tabBarHeight - Measured height of the floating tab row.
  */
 export const ContainerGlassLayer = ({
   audio,
-  containerStyle,
   currentTheme,
-  keyboardLiftStyle,
+  flightGlassStyle,
+  fullScreenHeight,
+  isExpandedSettled = true,
   playlist,
   progress,
-  restingContainerStyle,
+  restingGlassStyle,
+  restingTransformStyle,
+  screenWidth,
+  settledExpandedSv,
   style,
   styles,
   tabBarHeight,
-}: { keyboardLiftStyle: AnimatedStyle<ViewStyle> } & ContainerViewProps) => {
+}: ContainerViewProps) => {
   const { isLight } = useTheme()
-  const pageBlurTarget = usePageBlurTarget()
-  const channels = useExpandFlightGeometry()
-  const focusProgress = searchFocusMorphDriver.progress
-  const pillShift = useMiniPillShiftTranslateY(tabBarHeight)
+  // Mirror the resting-layout truth on the UI thread only once React actually
+  // committed the resting styles for the new settled state: flipping this SV in
+  // the layout effect is the handover gate of the glass crossfade.
+  const restCommittedExpandedSv = useSharedValue(isExpandedSettled)
+  useLayoutEffect(() => {
+    restCommittedExpandedSv.value = isExpandedSettled
+  }, [isExpandedSettled, restCommittedExpandedSv])
+  const { blurOpacityStyle, flightOpacityStyle } = useGlassFlightOpacity(
+    progress,
+    settledExpandedSv,
+    restCommittedExpandedSv,
+  )
   const blurhash = resolveArtworkBlurhash(audio, playlist)
 
-  const radiusStyle = useAnimatedStyle(() => {
-    const isWideLayout = getIsWideLayoutSync(
-      channels.screenWidthShared.value,
-      channels.fullScreenHeightShared.value,
-      channels.forceWide,
-    )
-    const restRadius =
-      (isWideLayout ? PLAYER_SIZES.wideMiniPlayerHeight : PLAYER_SIZES.miniPlayerHeight) / 2
-    const expand = Math.min(Math.max(progress.value, 0), 1)
-
-    return { borderRadius: restRadius * (1 - expand) }
-  })
-  const tuckStyle = useAnimatedStyle(() => {
-    const p = progress.value
-    const tuckY = (MINI_PILL_TUCK_DISTANCE * focusProgress.value + pillShift.value) * (1 - p)
-
-    return {
-      opacity: p > 0 ? 1 : miniPillOpacitySv.value,
-      transform: [{ translateY: tuckY }],
-    }
-  })
-
   return (
-    <Animated.View
-      pointerEvents='none'
-      style={[styles.glassLayer, containerStyle, restingContainerStyle, style, keyboardLiftStyle]}
-    >
-      <Animated.View pointerEvents='none' style={[StyleSheet.absoluteFill, tuckStyle]}>
-        <GlassSurface
-          isLight={isLight}
-          radius={RADIUSES.round}
-          radiusStyle={radiusStyle}
-          blurTarget={pageBlurTarget}
-          key={isLight ? 'light' : 'dark'}
-        />
-        <PlayerBackdropSurface
-          blurhash={blurhash}
-          progress={progress}
-          fallbackColor={currentTheme.surface}
-        />
-      </Animated.View>
-    </Animated.View>
+    <View pointerEvents='none' style={[styles.glassLayer, style]}>
+      <BlurGlassLayer
+        styles={styles}
+        isLight={isLight}
+        progress={progress}
+        tabBarHeight={tabBarHeight}
+        blurOpacityStyle={blurOpacityStyle}
+        restingGlassStyle={restingGlassStyle}
+      />
+      <FlightGlassLayer
+        styles={styles}
+        isLight={isLight}
+        blurhash={blurhash}
+        progress={progress}
+        screenWidth={screenWidth}
+        currentTheme={currentTheme}
+        flightGlassStyle={flightGlassStyle}
+        fullScreenHeight={fullScreenHeight}
+        flightOpacityStyle={flightOpacityStyle}
+        restingTransformStyle={restingTransformStyle}
+      />
+    </View>
   )
 }

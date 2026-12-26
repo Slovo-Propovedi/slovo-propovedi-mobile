@@ -19,18 +19,43 @@ import {
   TAB_BAR_ISLAND_HEIGHT,
 } from 'shared/ui/layout'
 import { PLAYER_SIZES } from 'shared/ui/theme'
-import { getContainerGeometryStyle } from '../lib/getContainerGeometryStyle'
 import { MINI_BAR_RESTING_HEAL_DP } from '../lib/getHealedMiniBarRestingStyle'
 import { getMiniBarStyle } from '../lib/getMiniBarStyle'
 import { useExpandAnimation } from './useExpandAnimation'
 import * as geometrySharedValues from './useGeometrySharedValues'
 
 const TAB_BAR_HEIGHT = 98
-const PILL_RADIUS = PLAYER_SIZES.miniPlayerHeight / 2
 const EXPANDED_BOTTOM = TAB_BAR_HEIGHT - BAR_EXPANDED_ISLAND_TOP_MARGIN + BAR_PILL_ROW_GAP
 const COLLAPSED_BOTTOM = TAB_BAR_HEIGHT - BAR_ROW_MIN_HEIGHT
 const COLLAPSED_LEFT = BAR_SIDE_INSET_COLLAPSED + BAR_CIRCLE_SIZE + BAR_OUTER_GAP
 const NO_RENDER_MESSAGE = 'useExpandAnimation did not render'
+
+type Transform = Array<Record<string, number>>
+
+const rectFromTransform = (transform: Transform, screenWidth: number, fullScreenHeight: number) => {
+  const [{ translateX }, { translateY }, { scaleX }, { scaleY }] = transform
+  return {
+    height: fullScreenHeight * scaleY,
+    left: translateX,
+    top: translateY,
+    width: screenWidth * scaleX,
+  }
+}
+
+const expectRectClose = (
+  rect: { height: number; left: number; top: number; width: number },
+  expected: { height: number; left: number; top: number; width: number },
+) => {
+  expect(rect.height).toBeCloseTo(expected.height, 5)
+  expect(rect.left).toBeCloseTo(expected.left, 5)
+  expect(rect.top).toBeCloseTo(expected.top, 5)
+  expect(rect.width).toBeCloseTo(expected.width, 5)
+}
+
+const restingRect = (
+  render: ReturnType<typeof useExpandAnimation>,
+  screenWidth = mockWindowWidth,
+) => rectFromTransform(render.restingTransformStyle.transform as Transform, screenWidth, 800)
 
 const mockedWithTiming = withTiming as jest.Mock
 
@@ -150,7 +175,7 @@ describe('useExpandAnimation foreground snap', () => {
   })
 })
 
-describe('useExpandAnimation restingContainerStyle', () => {
+describe('useExpandAnimation restingTransformStyle', () => {
   const renderResting = async (
     barCollapsed: boolean,
   ): Promise<null | ReturnType<typeof useExpandAnimation>> => {
@@ -180,48 +205,37 @@ describe('useExpandAnimation restingContainerStyle', () => {
     return capturedResult
   }
 
-  test('returns the detached pill geometry when the bar is expanded', async () => {
+  test('returns the detached pill transform when the bar is expanded', async () => {
     const result = await renderResting(false)
 
     expect(result).not.toBeNull()
-    expect(result).toMatchObject({
-      barCollapsedTop: 800 - COLLAPSED_BOTTOM - TAB_BAR_ISLAND_HEIGHT,
-      barExpandedTop: 800 - EXPANDED_BOTTOM - PLAYER_SIZES.miniPlayerHeight,
-      restingContainerStyle: {
-        borderBottomLeftRadius: PILL_RADIUS,
-        borderBottomRightRadius: PILL_RADIUS,
-        borderTopLeftRadius: PILL_RADIUS,
-        borderTopRightRadius: PILL_RADIUS,
-        bottom: EXPANDED_BOTTOM,
-        left: BAR_SIDE_INSET_EXPANDED,
-        top: 800 - EXPANDED_BOTTOM - PLAYER_SIZES.miniPlayerHeight,
-        width: 400 - BAR_SIDE_INSET_EXPANDED * 2,
-      },
+    if (!result) throw new Error(NO_RENDER_MESSAGE)
+    expect(result.miniBarRestingStyle).toMatchObject({ bottom: EXPANDED_BOTTOM })
+    expectRectClose(restingRect(result), {
+      height: PLAYER_SIZES.miniPlayerHeight,
+      left: BAR_SIDE_INSET_EXPANDED,
+      top: 800 - EXPANDED_BOTTOM - PLAYER_SIZES.miniPlayerHeight,
+      width: 400 - BAR_SIDE_INSET_EXPANDED * 2,
     })
   })
 
-  test('restates the collapsed pill geometry when the bar is collapsed', async () => {
+  test('restates the collapsed pill transform when the bar is collapsed', async () => {
     const result = await renderResting(true)
 
     expect(result).not.toBeNull()
-    expect(result).toMatchObject({
-      miniBarRestingStyle: {
-        borderRadius: TAB_BAR_ISLAND_HEIGHT / 2,
-        bottom: COLLAPSED_BOTTOM,
-        height: TAB_BAR_ISLAND_HEIGHT,
-        right: COLLAPSED_LEFT,
-        width: 400 - COLLAPSED_LEFT * 2 + MINI_BAR_RESTING_HEAL_DP,
-      },
-      restingContainerStyle: {
-        borderBottomLeftRadius: TAB_BAR_ISLAND_HEIGHT / 2,
-        borderBottomRightRadius: TAB_BAR_ISLAND_HEIGHT / 2,
-        borderTopLeftRadius: TAB_BAR_ISLAND_HEIGHT / 2,
-        borderTopRightRadius: TAB_BAR_ISLAND_HEIGHT / 2,
-        bottom: COLLAPSED_BOTTOM,
-        left: COLLAPSED_LEFT,
-        top: 800 - COLLAPSED_BOTTOM - TAB_BAR_ISLAND_HEIGHT,
-        width: 400 - COLLAPSED_LEFT * 2,
-      },
+    if (!result) throw new Error(NO_RENDER_MESSAGE)
+    expect(result.miniBarRestingStyle).toMatchObject({
+      borderRadius: TAB_BAR_ISLAND_HEIGHT / 2,
+      bottom: COLLAPSED_BOTTOM,
+      height: TAB_BAR_ISLAND_HEIGHT,
+      right: COLLAPSED_LEFT,
+      width: 400 - COLLAPSED_LEFT * 2 + MINI_BAR_RESTING_HEAL_DP,
+    })
+    expectRectClose(restingRect(result), {
+      height: TAB_BAR_ISLAND_HEIGHT,
+      left: COLLAPSED_LEFT,
+      top: 800 - COLLAPSED_BOTTOM - TAB_BAR_ISLAND_HEIGHT,
+      width: 400 - COLLAPSED_LEFT * 2,
     })
   })
 
@@ -284,13 +298,15 @@ describe('useExpandAnimation bar-morph resting commit', () => {
     width: 400 - BAR_SIDE_INSET_EXPANDED * 2 - MINI_BAR_RESTING_HEAL_DP,
   }
   const COLLAPSED_CONTAINER = {
-    bottom: COLLAPSED_BOTTOM,
+    height: PLAYER_SIZES.miniPlayerHeight,
     left: COLLAPSED_LEFT,
+    top: 800 - COLLAPSED_BOTTOM - PLAYER_SIZES.miniPlayerHeight,
     width: 400 - COLLAPSED_LEFT * 2,
   }
   const EXPANDED_CONTAINER = {
-    bottom: EXPANDED_BOTTOM,
+    height: PLAYER_SIZES.miniPlayerHeight,
     left: BAR_SIDE_INSET_EXPANDED,
+    top: 800 - EXPANDED_BOTTOM - PLAYER_SIZES.miniPlayerHeight,
     width: 400 - BAR_SIDE_INSET_EXPANDED * 2,
   }
 
@@ -322,7 +338,7 @@ describe('useExpandAnimation bar-morph resting commit', () => {
     // animated layer asserts: it must carry the START geometry, never the
     // destination (that paints the pill at the target a frame early).
     expect(flipRender.miniBarRestingStyle).toMatchObject(COLLAPSED_PILL)
-    expect(flipRender.restingContainerStyle).toMatchObject(COLLAPSED_CONTAINER)
+    expectRectClose(restingRect(flipRender), COLLAPSED_CONTAINER)
 
     await act(async () => {
       advanceMorphFrames()
@@ -330,7 +346,7 @@ describe('useExpandAnimation bar-morph resting commit', () => {
 
     const settledRender = renders[renders.length - 1]
     expect(settledRender.miniBarRestingStyle).toMatchObject(EXPANDED_PILL)
-    expect(settledRender.restingContainerStyle).toMatchObject(EXPANDED_CONTAINER)
+    expectRectClose(restingRect(settledRender), EXPANDED_CONTAINER)
   })
 
   test('commits the destination resting geometry when the bar morph settles', async () => {
@@ -342,7 +358,7 @@ describe('useExpandAnimation bar-morph resting commit', () => {
 
     const settledRender = renders[renders.length - 1]
     expect(settledRender.miniBarRestingStyle).toMatchObject(COLLAPSED_PILL)
-    expect(settledRender.restingContainerStyle).toMatchObject(COLLAPSED_CONTAINER)
+    expectRectClose(restingRect(settledRender), COLLAPSED_CONTAINER)
   })
 })
 
@@ -363,12 +379,13 @@ describe('useExpandAnimation expand-morph resting commit', () => {
     width: 400 - BAR_SIDE_INSET_EXPANDED * 2 - MINI_BAR_RESTING_HEAL_DP,
   }
   const EXPANDED_CONTAINER = {
-    bottom: EXPANDED_BOTTOM,
+    height: PLAYER_SIZES.miniPlayerHeight,
     left: BAR_SIDE_INSET_EXPANDED,
+    top: 800 - EXPANDED_BOTTOM - PLAYER_SIZES.miniPlayerHeight,
     width: 400 - BAR_SIDE_INSET_EXPANDED * 2,
   }
   const FULLSCREEN_RESTING = {
-    bottom: 0,
+    height: 800,
     left: 0,
     top: 0,
     width: 400,
@@ -404,10 +421,7 @@ describe('useExpandAnimation expand-morph resting commit', () => {
     // jump to full size in one frame on native; the resting style must still
     // carry the START geometry the animated layer is morphing away from.
     expect(flipRender.miniBarRestingStyle).toMatchObject(EXPANDED_PILL)
-    expect(flipRender.restingContainerStyle).toMatchObject(EXPANDED_CONTAINER)
-    // The geometry guard still needs both settled mini tops during the morph.
-    expect(flipRender.barCollapsedTop).toEqual(expect.any(Number))
-    expect(flipRender.barExpandedTop).toEqual(expect.any(Number))
+    expectRectClose(restingRect(flipRender), EXPANDED_CONTAINER)
 
     await act(async () => {
       completions[0](true)
@@ -415,7 +429,7 @@ describe('useExpandAnimation expand-morph resting commit', () => {
 
     const settledRender = renders[renders.length - 1]
     expect(settledRender.miniBarRestingStyle).toMatchObject(EXPANDED_PILL)
-    expect(settledRender.restingContainerStyle).toMatchObject(FULLSCREEN_RESTING)
+    expectRectClose(restingRect(settledRender), FULLSCREEN_RESTING)
   })
 
   test('keeps the fullscreen resting geometry while the collapse morph is in flight', async () => {
@@ -424,7 +438,7 @@ describe('useExpandAnimation expand-morph resting commit', () => {
     // The start geometry is the fullscreen sheet: itself correct for the frames
     // before the animated layer asserts, so no frame paints the destination.
     expect(flipRender.miniBarRestingStyle).toMatchObject(EXPANDED_PILL)
-    expect(flipRender.restingContainerStyle).toMatchObject(FULLSCREEN_RESTING)
+    expectRectClose(restingRect(flipRender), FULLSCREEN_RESTING)
 
     await act(async () => {
       completions[0](true)
@@ -432,7 +446,7 @@ describe('useExpandAnimation expand-morph resting commit', () => {
 
     const settledRender = renders[renders.length - 1]
     expect(settledRender.miniBarRestingStyle).toMatchObject(EXPANDED_PILL)
-    expect(settledRender.restingContainerStyle).toMatchObject(EXPANDED_CONTAINER)
+    expectRectClose(restingRect(settledRender), EXPANDED_CONTAINER)
   })
 })
 
@@ -465,12 +479,6 @@ describe('useExpandAnimation first committed frame', () => {
     // No frame may paint the pill anywhere but its resting spot: the animated
     // layer's very first values must already agree with the React resting layer.
     const restingTop = 800 - EXPANDED_BOTTOM - PLAYER_SIZES.miniPlayerHeight
-    const containerStyle = result.containerStyle as unknown as {
-      bottom: number
-      left: number
-      top: number
-      width: number
-    }
 
     // The heal channels add a one-physical-pixel width offset to the pill's
     // committed geometry, so compare the geometry within that tolerance rather
@@ -484,9 +492,13 @@ describe('useExpandAnimation first committed frame', () => {
     const animatedPill = result.miniBarStyle as unknown as { bottom: number; width: number }
     expect(animatedPill.bottom).toBeCloseTo(restingBottom, 1)
     expect(Math.abs(animatedPill.width - restingWidth)).toBeCloseTo(MINI_BAR_RESTING_HEAL_DP, 5)
-    expect(containerStyle).toMatchObject({
-      bottom: EXPANDED_BOTTOM,
+    const containerStyle = result.containerStyle as unknown as { transform: Transform }
+    const rect = rectFromTransform(containerStyle.transform, 400, 800)
+
+    expectRectClose(rect, {
+      height: PLAYER_SIZES.miniPlayerHeight,
       left: BAR_SIDE_INSET_EXPANDED,
+      top: restingTop,
       width: 400 - BAR_SIDE_INSET_EXPANDED * 2,
     })
     // Regression: the collapsed container must not paint the sheet surface at
@@ -494,7 +506,6 @@ describe('useExpandAnimation first committed frame', () => {
     // visible in the pill shape while the background/fullscreen content hide.
     expect(containerStyle).not.toHaveProperty('opacity')
     expect(result.sheetVisibilityStyle).toMatchObject({ opacity: 0 })
-    expect(containerStyle.top).toBeCloseTo(restingTop, 1)
   })
 })
 
@@ -618,7 +629,8 @@ describe('useExpandAnimation window rotation', () => {
     const restingPillWidth = (render: ReturnType<typeof useExpandAnimation>) =>
       render.miniBarRestingStyle.width
     const restingContainerWidth = (render: ReturnType<typeof useExpandAnimation>) =>
-      render.restingContainerStyle.width
+      rectFromTransform(render.restingTransformStyle.transform as Transform, mockWindowWidth, 800)
+        .width
     const portraitWidth = 390 - BAR_SIDE_INSET_EXPANDED * 2
 
     expect(portraitWidth).toBe(340)
@@ -629,7 +641,7 @@ describe('useExpandAnimation window rotation', () => {
       portraitWidth - MINI_BAR_RESTING_HEAL_DP,
       5,
     )
-    expect(restingContainerWidth(renders[renders.length - 1])).toBe(portraitWidth)
+    expect(restingContainerWidth(renders[renders.length - 1])).toBeCloseTo(portraitWidth, 5)
 
     mockWindowWidth = 844
     mockWindowHeight = 390
@@ -644,7 +656,7 @@ describe('useExpandAnimation window rotation', () => {
     const rotated = renders[renders.length - 1]
 
     expect(restingPillWidth(rotated)).toBe(restingPillWidth(renders[0]))
-    expect(restingContainerWidth(rotated)).toBe(portraitWidth)
+    expect(restingContainerWidth(rotated)).toBeCloseTo(portraitWidth, 5)
     // The pill sits in the natively centred column: its style carries only the
     // 25dp inner inset, never the live 227dp column offset. The column itself
     // (full-width layer + maxWidth) is what Yoga re-centres on rotation.
@@ -660,79 +672,5 @@ describe('useExpandAnimation window rotation', () => {
     // A live-dimension change still bumps the heal tick in the same layout
     // effect, so cached no-diff worklets re-derive the re-centred geometry.
     expect(rotatedTick?.value).toBe(1)
-  })
-})
-
-describe('getContainerGeometryStyle (expand interpolation)', () => {
-  const geometry = (barProgress: number, progress: number) =>
-    getContainerGeometryStyle({
-      barProgress,
-      fullScreenHeight: 800,
-      progress,
-      screenWidth: 400,
-      tabBarHeight: TAB_BAR_HEIGHT,
-      wideBottomInset: 0,
-    })
-
-  test('starts from the expanded resting pill', () => {
-    expect(geometry(0, 0)).toEqual({
-      borderBottomLeftRadius: PILL_RADIUS,
-      borderBottomRightRadius: PILL_RADIUS,
-      borderTopLeftRadius: PILL_RADIUS,
-      borderTopRightRadius: PILL_RADIUS,
-      bottom: EXPANDED_BOTTOM,
-      left: BAR_SIDE_INSET_EXPANDED,
-      top: 800 - EXPANDED_BOTTOM - PLAYER_SIZES.miniPlayerHeight,
-      width: 400 - BAR_SIDE_INSET_EXPANDED * 2,
-    })
-  })
-
-  test('starts from the collapsed resting pill', () => {
-    expect(geometry(1, 0)).toEqual({
-      borderBottomLeftRadius: TAB_BAR_ISLAND_HEIGHT / 2,
-      borderBottomRightRadius: TAB_BAR_ISLAND_HEIGHT / 2,
-      borderTopLeftRadius: TAB_BAR_ISLAND_HEIGHT / 2,
-      borderTopRightRadius: TAB_BAR_ISLAND_HEIGHT / 2,
-      bottom: COLLAPSED_BOTTOM,
-      left: COLLAPSED_LEFT,
-      top: 800 - COLLAPSED_BOTTOM - TAB_BAR_ISLAND_HEIGHT,
-      width: 400 - COLLAPSED_LEFT * 2,
-    })
-  })
-
-  test('interpolates upward from the collapsed pill when expanding', () => {
-    const style = geometry(1, 0.5)
-
-    expect(style.bottom).toBe(COLLAPSED_BOTTOM / 2)
-    expect(style.left).toBe(COLLAPSED_LEFT / 2)
-    expect(style.top).toBe((800 - COLLAPSED_BOTTOM - TAB_BAR_ISLAND_HEIGHT) / 2)
-    expect(style.width).toBe(400 - COLLAPSED_LEFT)
-    expect(style.borderTopLeftRadius).toBe(TAB_BAR_ISLAND_HEIGHT / 4)
-  })
-
-  test('interpolates upward from the expanded pill when expanding', () => {
-    const style = geometry(0, 0.5)
-
-    expect(style.bottom).toBe(EXPANDED_BOTTOM / 2)
-    expect(style.left).toBe(BAR_SIDE_INSET_EXPANDED / 2)
-    expect(style.top).toBe((800 - EXPANDED_BOTTOM - PLAYER_SIZES.miniPlayerHeight) / 2)
-    expect(style.width).toBe(400 - BAR_SIDE_INSET_EXPANDED)
-    expect(style.borderTopLeftRadius).toBe(PILL_RADIUS / 2)
-  })
-
-  test('reaches fullscreen regardless of the resting bar state', () => {
-    const expected = {
-      borderBottomLeftRadius: 0,
-      borderBottomRightRadius: 0,
-      borderTopLeftRadius: 0,
-      borderTopRightRadius: 0,
-      bottom: 0,
-      left: 0,
-      top: 0,
-      width: 400,
-    }
-
-    expect(geometry(0, 1)).toEqual(expected)
-    expect(geometry(1, 1)).toEqual(expected)
   })
 })

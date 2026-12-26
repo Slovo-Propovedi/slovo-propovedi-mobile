@@ -1,3 +1,4 @@
+import { screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import { makeMutable, type SharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
@@ -5,6 +6,7 @@ import { type AudioPlayerData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { FONT_SIZES } from 'shared/ui/theme'
 import { type ExpandFlightGeometry, ExpandFlightProvider } from '../../model/expandFlightContext'
+import { getLocalExpandTitlePose } from './expandTitleLocalPose'
 import { getTitleMarqueeViewportWidth } from './expandTitlePose'
 import { getExpandTitleFlightFromChannels } from './getExpandTitleFlightFromChannels'
 import { PersistentTitleBlock } from './PersistentTitleBlock'
@@ -98,7 +100,11 @@ const makeGeometry = (): ExpandFlightGeometry => ({
 const renderTitle = async (
   progressValue: number,
   accessible = true,
-): Promise<{ progress: SharedValue<number>; rerender: (value: number) => Promise<void> }> => {
+): Promise<{
+  geometry: ExpandFlightGeometry
+  progress: SharedValue<number>
+  rerender: (value: number) => Promise<void>
+}> => {
   const geometry = makeGeometry()
   const progress = makeMutable(progressValue)
 
@@ -116,6 +122,7 @@ const renderTitle = async (
   const { rerender } = await renderWithProviders(render(accessible))
 
   return {
+    geometry,
     progress,
     rerender: async value => {
       progress.value = value
@@ -170,4 +177,34 @@ describe('<PersistentTitleBlock>', () => {
     expect(mockState.props.some(props => props.text === AUDIO.title)).toBe(true)
     expect(mockState.props.some(props => props.text === 'Бытие 1:5')).toBe(true)
   })
+})
+
+describe('<PersistentTitleBlock> local pose', () => {
+  test.each([0, 0.25, 0.5, 0.75, 0.9, 1])(
+    'composes the per-axis local pose into the container transform at p=%p',
+    async progressValue => {
+      const { geometry } = await renderTitle(progressValue)
+      const nodes =
+        screen.root?.queryAll(node =>
+          Array.isArray(StyleSheet.flatten(node.props.style)?.transform),
+        ) ?? []
+      const clip = nodes.find(
+        node => StyleSheet.flatten(node.props.style)?.transformOrigin === 'left top',
+      )
+      const outer = nodes.find(node => node !== clip)
+      const flight = getExpandTitleFlightFromChannels(geometry)
+      const pose = getLocalExpandTitlePose(progressValue, flight, geometry)
+      const outerTransform = StyleSheet.flatten(outer?.props.style)?.transform as Array<
+        Record<string, number>
+      >
+      const clipTransform = StyleSheet.flatten(clip?.props.style)?.transform as Array<
+        Record<string, number>
+      >
+
+      expect(outerTransform[0].translateX).toBeCloseTo(pose.translateX, 6)
+      expect(outerTransform[1].translateY).toBeCloseTo(pose.translateY, 6)
+      expect(clipTransform[0].scaleX).toBeCloseTo(pose.clipScaleX, 6)
+      expect(clipTransform[1].scaleY).toBeCloseTo(pose.clipScaleY, 6)
+    },
+  )
 })

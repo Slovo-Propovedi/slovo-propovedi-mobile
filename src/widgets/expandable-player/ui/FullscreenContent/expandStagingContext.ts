@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react'
 import { Platform } from 'react-native'
 import { type SharedValue } from 'react-native-reanimated'
+import { isDpadNavigationPlatform } from 'shared/lib/tv'
 
 export interface ExpandStaging {
   isSettled: boolean
@@ -18,12 +19,21 @@ export const ExpandStagingContext = createContext<ExpandStaging | null>(null)
 export const useExpandStaging = () => useContext(ExpandStagingContext)
 
 /**
- * Web inertness for controls that are still staged-invisible: removes them
- * from the Tab order and pointer focus until the expand flight settles.
- * @returns Web-only inert props while the flight is not settled.
+ * Inertness for controls that are still staged-invisible: removes them from the
+ * Tab order and pointer focus on web until the expand flight settles, and on
+ * D-pad platforms suppresses focus for the whole subtree (`focusable: false`
+ * plus Android TV's `tvFocusable: false`, which also blocks descendants).
+ * @returns Platform-appropriate inert props while the flight is not settled.
  */
-export const useExpandFocusInert = (): { inert?: boolean } => {
+export const useExpandFocusInert = (): {
+  focusable?: boolean
+  inert?: boolean
+  tvFocusable?: boolean
+} => {
   const staging = useExpandStaging()
+  if (!staging || staging.isSettled) return {}
+  if (Platform.OS === 'web') return { inert: true }
+  if (isDpadNavigationPlatform()) return { focusable: false, tvFocusable: false }
 
-  return Platform.OS === 'web' && staging && !staging.isSettled ? { inert: true } : {}
+  return {}
 }

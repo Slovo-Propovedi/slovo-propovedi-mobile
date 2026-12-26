@@ -31,6 +31,7 @@ export const FullscreenBody = ({
   onOpenDetails,
   onOpenSoundSettings,
   playlist,
+  progress,
   styles,
 }: FullscreenBodyProps) => {
   const playerMarkerRef = useFullscreenPlayerMarker(isExpanded)
@@ -62,6 +63,7 @@ export const FullscreenBody = ({
       <HeaderOverlay
         styles={styles}
         insets={insets}
+        progress={progress}
         style={headerStyle}
         onCollapse={onCollapse}
         helpFocus={focusChain.help}
@@ -73,6 +75,7 @@ export const FullscreenBody = ({
         insets={insets}
         handlers={handlers}
         playlist={playlist}
+        progress={progress}
         showCover={showCover}
         travelY={morphTravelY}
         coverStyle={coverStyle}
@@ -88,6 +91,7 @@ export const FullscreenBody = ({
         styles={styles}
         insets={insets}
         playlist={playlist}
+        progress={progress}
         focusChain={focusChain}
         seekTo={handlers.seekTo}
         showTrackInfo={showCover}

@@ -6,12 +6,14 @@ import { isSearchChromeRetractAtom } from 'features/sermon-search/@x/barMorph'
 import { type AudioPlayerData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { RADIUSES } from 'shared/ui/theme'
+import { getContainerTransformStyle } from '../../lib/getContainerTransformStyle'
 import { type ExpandFlightGeometry, ExpandFlightProvider } from '../../model/expandFlightContext'
 import { miniPillOpacitySv } from '../../model/miniPillFade'
 import { queueMorphActiveSv } from '../../model/queueMorphActive'
 import { showDetailsAtom } from '../../model/showDetailsAtom'
 import { showPlaylistAtom } from '../../model/showPlaylistAtom'
 import { getFullscreenArtworkSize } from '../FullscreenContent/expandedLayoutStyles'
+import { getExpandArtworkFlightFromChannels } from './getExpandArtworkFlightFromChannels'
 import { getMiniArtworkSize } from './miniArtworkSlot'
 import { PersistentCover } from './PersistentCover'
 
@@ -63,6 +65,37 @@ type StyleWorklet = () => {
   transform: Array<Record<string, number>>
 }
 
+const composedVisualScale = (
+  pose: ReturnType<StyleWorklet>,
+  progress: number,
+  geometry: ExpandFlightGeometry,
+) => {
+  const [, , { scaleX }, { scaleY }] = getContainerTransformStyle(progress, geometry)
+  const localScaleX = pose.transform[2].scaleX
+  const localScaleY = pose.transform[3].scaleY
+
+  return { x: localScaleX * scaleX, y: localScaleY * scaleY }
+}
+
+const composedScreenCenter = (
+  pose: ReturnType<StyleWorklet>,
+  progress: number,
+  geometry: ExpandFlightGeometry,
+) => {
+  const flight = getExpandArtworkFlightFromChannels(geometry)
+  const [{ translateX }, { translateY }, { scaleX }, { scaleY }] = getContainerTransformStyle(
+    progress,
+    geometry,
+  )
+  const local = pose.transform as Array<Record<string, number>>
+
+  return {
+    x: translateX + scaleX * (flight.endCenterX + (local[0]?.translateX ?? 0)),
+    y: translateY + scaleY * (flight.endCenterY + (local[1]?.translateY ?? 0)),
+  }
+}
+
+const NO_POSE_MESSAGE = 'cover pose was not evaluated'
 const worklets: StyleWorklet[] = []
 const progressRef: { current: null | SharedValue<number> } = { current: null }
 const readProgress = (): null | SharedValue<number> => progressRef.current
@@ -221,35 +254,53 @@ describe('<PersistentCover>', () => {
 
   test('reads rotated window geometry from the shared channels on the next frame', async () => {
     const { geometry, pose } = await renderCover()
+    const atRest = pose()
+    if (!atRest) throw new Error(NO_POSE_MESSAGE)
 
-    expect(pose()?.transform[2].scale).toBeCloseTo(36 / 248, 10)
+    expect(composedVisualScale(atRest, 0, geometry).x).toBeCloseTo(36 / 248, 10)
 
     geometry.screenWidthShared.value = 1024
     geometry.contentWidthShared.value = 1024
+    const rotated = pose()
+    if (!rotated) throw new Error(NO_POSE_MESSAGE)
 
     // The previously registered worklet reads the live shared channels, not
-    // geometry captured at an earlier render.
-    expect(pose()?.transform[2].scale).toBeCloseTo(
+    // geometry captured at an earlier render; the composed visual scale lands
+    // on the wide mini slot's ratio.
+    expect(composedVisualScale(rotated, 0, geometry).x).toBeCloseTo(
+      getMiniArtworkSize(true) / getFullscreenArtworkSize(1024),
+      10,
+    )
+    expect(composedVisualScale(rotated, 0, geometry).y).toBeCloseTo(
       getMiniArtworkSize(true) / getFullscreenArtworkSize(1024),
       10,
     )
   })
 
   test('starts on the mini slot relative to the expanding sheet and lands on the cover slot', async () => {
-    const { pose, progress } = await renderCover()
+    const { geometry, pose, progress } = await renderCover()
 
     progress.value = 0
-    expect(pose()).toEqual({
-      borderRadius: RADIUSES.low / (36 / 248),
-      opacity: 1,
-      transform: [{ translateX: -166 }, { translateY: -233 }, { scale: 36 / 248 }],
-    })
+    const rest = pose()
+    if (!rest) throw new Error(NO_POSE_MESSAGE)
+    const flight = getExpandArtworkFlightFromChannels(geometry)
+    const restCenter = composedScreenCenter(rest, 0, geometry)
+
+    expect(rest.transform).toHaveLength(4)
+    expect(rest.transform[2]).toHaveProperty('scaleX')
+    expect(rest.transform[3]).toHaveProperty('scaleY')
+    expect(restCenter.x).toBeCloseTo(flight.miniCenterX, 9)
+    expect(restCenter.y).toBeCloseTo(flight.sheetTop + flight.pillHeight / 2, 9)
+    expect(composedVisualScale(rest, 0, geometry).x).toBeCloseTo(
+      flight.miniSize / flight.fullSize,
+      9,
+    )
 
     progress.value = 1
     expect(pose()).toEqual({
       borderRadius: RADIUSES.slider,
       opacity: 1,
-      transform: [{ translateX: 0 }, { translateY: 0 }, { scale: 1 }],
+      transform: [{ translateX: 0 }, { translateY: 0 }, { scaleX: 1 }, { scaleY: 1 }],
     })
   })
 
@@ -282,14 +333,17 @@ describe('<PersistentCover>', () => {
   })
 
   test('keeps the visual cover radius at 8dp at rest and slider at fullscreen', async () => {
-    const { pose, progress } = await renderCover()
+    const { geometry, pose, progress } = await renderCover()
 
     progress.value = 0
     const rest = pose()
-    expect((rest?.borderRadius ?? 0) * (rest?.transform[2]?.scale ?? 0)).toBeCloseTo(
-      RADIUSES.low,
-      10,
-    )
+    if (!rest) throw new Error(NO_POSE_MESSAGE)
+    // The scalar local radius projects circular because the net visual scale
+    // stays uniform on both axes.
+    const net = composedVisualScale(rest, 0, geometry)
+
+    expect(net.x).toBeCloseTo(net.y, 9)
+    expect(rest.borderRadius * net.x).toBeCloseTo(RADIUSES.low, 10)
 
     progress.value = 1
     expect(pose()?.borderRadius).toBe(RADIUSES.slider)
@@ -307,9 +361,10 @@ describe('<PersistentCover>', () => {
     const livePose = pose()
 
     expect(livePose).toBeDefined()
+    if (!livePose) throw new Error(NO_POSE_MESSAGE)
     // The pose is derived live from the changed channels, never from inputs
     // captured when the cover mounted before the collapse.
-    expect(livePose?.transform[2].scale).toBeCloseTo(
+    expect(composedVisualScale(livePose, 0, geometry).x).toBeCloseTo(
       getMiniArtworkSize(false) / getFullscreenArtworkSize(500),
       10,
     )

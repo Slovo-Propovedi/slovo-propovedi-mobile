@@ -133,6 +133,18 @@ describe('<FullscreenContent> lateral safe-area insets', () => {
     expect(headerProps?.style).toEqual(expect.any(Object))
     expect(middleProps?.artworkStyle).toEqual(expect.any(Object))
   })
+
+  test('threads the expand progress into every compensation layer', async () => {
+    await renderContent()
+
+    const headerProps = jest.mocked(HeaderOverlay).mock.calls[0]?.[0]
+    const middleProps = jest.mocked(PlayerMiddleArea).mock.calls[0]?.[0]
+    const controlsProps = jest.mocked(PlayerControlsSection).mock.calls[0]?.[0]
+
+    expect(headerProps).toEqual(expect.objectContaining({ progress: PROGRESS }))
+    expect(middleProps).toEqual(expect.objectContaining({ progress: PROGRESS }))
+    expect(controlsProps).toEqual(expect.objectContaining({ progress: PROGRESS }))
+  })
 })
 
 describe('<FullscreenContent> TV focus scope', () => {
@@ -234,6 +246,27 @@ describe('<FullscreenContent> list mode', () => {
     expect(sheetsProps).toBeDefined()
     expect(sheetsProps).not.toHaveProperty('showPlaylist')
     expect(sheetsProps).not.toHaveProperty('playlist')
+  })
+
+  test('pre-mount tree renders header, middle and controls without the queue pager', async () => {
+    mockShowPlaylist = false
+
+    await render(
+      <FullscreenContent
+        fullStyle={{}}
+        isExpanded={false}
+        progress={PROGRESS}
+        onClose={jest.fn()}
+        isExpandedSettled={false}
+        styles={createStyles(LightTheme)}
+      />,
+    )
+
+    expect(jest.mocked(HeaderOverlay)).toHaveBeenCalledTimes(1)
+    expect(jest.mocked(PlayerMiddleArea)).toHaveBeenCalledTimes(1)
+    expect(jest.mocked(PlayerControlsSection)).toHaveBeenCalledTimes(1)
+    expect(jest.mocked(FullscreenSheets)).toHaveBeenCalledTimes(1)
+    expect(jest.mocked(PlaylistInlineView)).not.toHaveBeenCalled()
   })
 
   test('keeps the artwork outside list mode', async () => {

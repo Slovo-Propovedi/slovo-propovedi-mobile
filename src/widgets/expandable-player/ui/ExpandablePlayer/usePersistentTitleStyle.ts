@@ -14,7 +14,8 @@ import { queueMorphActiveSv } from '../../model/queueMorphActive'
 import { showDetailsAtom } from '../../model/showDetailsAtom'
 import { showPlaylistAtom } from '../../model/showPlaylistAtom'
 import { getTitleColorProgress } from './expandTitleColor'
-import { getExpandTitlePose, getTitleMarqueeViewportWidth } from './expandTitlePose'
+import { getLocalExpandTitlePose } from './expandTitleLocalPose'
+import { getTitleMarqueeViewportWidth } from './expandTitlePose'
 import { getExpandTitleFlightFromChannels } from './getExpandTitleFlightFromChannels'
 import { getExpandTitleFullRect } from './getExpandTitleFullRect'
 
@@ -60,7 +61,7 @@ export const usePersistentTitleStyle = ({
 
   const outerStyle = useAnimatedStyle(() => {
     const flight = getExpandTitleFlightFromChannels(channels)
-    const pose = getExpandTitlePose(progress.value, flight, reducedMotion)
+    const pose = getLocalExpandTitlePose(progress.value, flight, channels, reducedMotion)
     const hidden = isHidden || (queueMorphActiveSv.value && progress.value >= 1)
 
     return {
@@ -70,13 +71,13 @@ export const usePersistentTitleStyle = ({
   })
   const clipStyle = useAnimatedStyle(() => {
     const flight = getExpandTitleFlightFromChannels(channels)
-    const pose = getExpandTitlePose(progress.value, flight, reducedMotion)
+    const pose = getLocalExpandTitlePose(progress.value, flight, channels, reducedMotion)
 
     return { transform: [{ scaleX: pose.clipScaleX }, { scaleY: pose.clipScaleY }] }
   })
   const contentStyle = useAnimatedStyle(() => {
     const flight = getExpandTitleFlightFromChannels(channels)
-    const pose = getExpandTitlePose(progress.value, flight, reducedMotion)
+    const pose = getLocalExpandTitlePose(progress.value, flight, channels, reducedMotion)
 
     return { transform: [{ scaleX: pose.contentScaleX }, { scaleY: pose.contentScaleY }] }
   })

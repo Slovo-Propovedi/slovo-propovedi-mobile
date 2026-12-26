@@ -1,6 +1,6 @@
 import { getMiniPlayerGeometry } from './getMiniPlayerGeometry'
 
-interface RestingContainerStyleInput {
+interface RestingGlassStyleInput {
   /** Whether the bottom bar is collapsed into a single row. */
   barCollapsed: boolean
   /** Chrome content width the resting pill is sized from; defaults to `screenWidth`. */
@@ -14,23 +14,23 @@ interface RestingContainerStyleInput {
 }
 
 /**
- * Non-animated resting geometry of the player container for the current React
- * state. Committed through the React shadow tree, which never drops updates —
- * unlike Reanimated JS-triggered commits during the busy startup window
- * (Issue #63). The animated containerStyle overrides these values during
- * transitions; at rest both layers agree, in BOTH bar states (the mini pill is
- * restated for the collapsed bottom line too).
- * @param root0 - Input geometry parameters.
- * @param root0.barCollapsed - Whether the bottom bar is collapsed to one row.
- * @param root0.contentWidth - Width the resting pill is sized from; defaults to `screenWidth`.
- * @param root0.expanded - Whether the player is expanded to fullscreen.
- * @param root0.fullScreenHeight - Full device screen height.
- * @param root0.isWideLayout - Whether the wide layout applies.
- * @param root0.screenWidth - Current window width.
- * @param root0.tabBarHeight - Measured height of the floating tab row.
- * @param root0.wideBottomInset - The chrome's bottom padding, the wide pill's rest line.
+ * Non-animated resting LAYOUT of the hardware-blur glass layer for the current
+ * React state, committed through the React shadow tree (which never drops
+ * updates — unlike Reanimated JS-triggered commits, Issue #63). This layer is
+ * only visible at a settled rest (the flight glass is an SVG capsule on the
+ * container's transform path), so it carries no per-frame layout animation and
+ * exactly matches the resting pill/sheet silhouette at both ends.
+ * @param input - Input geometry parameters.
+ * @param input.barCollapsed - Whether the bottom bar is collapsed to one row.
+ * @param input.contentWidth - Width the resting pill is sized from; defaults to `screenWidth`.
+ * @param input.expanded - Whether the player is expanded to fullscreen.
+ * @param input.fullScreenHeight - Full device screen height.
+ * @param input.isWideLayout - Whether the wide layout applies.
+ * @param input.screenWidth - Current window width.
+ * @param input.tabBarHeight - Measured height of the floating tab row.
+ * @param input.wideBottomInset - The chrome's bottom padding, the wide pill's rest line.
  */
-export const getRestingContainerStyle = ({
+export const getRestingGlassStyle = ({
   barCollapsed,
   contentWidth,
   expanded,
@@ -39,7 +39,7 @@ export const getRestingContainerStyle = ({
   screenWidth,
   tabBarHeight,
   wideBottomInset,
-}: RestingContainerStyleInput) => {
+}: RestingGlassStyleInput) => {
   if (expanded)
     return {
       borderBottomLeftRadius: 0,

@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native'
-import Animated, { type AnimatedStyle } from 'react-native-reanimated'
+import Animated, { type AnimatedStyle, type SharedValue } from 'react-native-reanimated'
 import { type AudioPlayerData } from 'entities/sermon'
 import { hapticLight } from 'shared/lib/haptics'
 import { type MorphSlotProps } from '../../model/useMorphSlots'
@@ -8,6 +8,7 @@ import { type createStyles } from '../ExpandablePlayer/styles'
 import { DetailsOverlay } from './DetailsOverlay'
 import { type SeekDirection } from './keyboardTargetGuards'
 import { PlayerEdgeSeekZones } from './PlayerEdgeSeekZones'
+import { useExpandInverseScaleStyle } from './useExpandInverseScaleStyle'
 
 // Pan activates at 15px, so a pointer that moved further than this was a drag,
 // not a tap.
@@ -20,6 +21,7 @@ export const PlayerMiddleArea = ({
   insets,
   onCloseDetails,
   onTogglePlay,
+  progress,
   showDetails,
   startSeek,
   stopSeek,
@@ -34,6 +36,8 @@ export const PlayerMiddleArea = ({
   insets: { left: number; right: number; top: number }
   onCloseDetails: () => void
   onTogglePlay: () => void
+  /** Expand/collapse progress driving the placeholder compensation. */
+  progress: SharedValue<number>
   showDetails: boolean
   startSeek: (direction: SeekDirection) => void
   stopSeek: () => void
@@ -41,6 +45,10 @@ export const PlayerMiddleArea = ({
   tapSeek: (direction: SeekDirection) => void
 }) => {
   const pressStartRef = useRef<{ x: number; y: number } | null>(null)
+  // Centered per-axis inverse around the measured placeholder's own centre
+  // (the middle-area centre): its visual square and position stay unscaled
+  // while the container transforms around it.
+  const compensationStyle = useExpandInverseScaleStyle(progress)
 
   if (showDetails)
     return <DetailsOverlay audio={audio} styles={styles} insets={insets} onClose={onCloseDetails} />
@@ -77,7 +85,10 @@ export const PlayerMiddleArea = ({
       {/* The shared morph layer owns the artwork at every rest state, so this
           block only reserves the measured square slot. */}
       <Animated.View pointerEvents='none' style={[styles.fullscreenArtworkWrapper, artworkStyle]}>
-        <View {...(coverSlotProps ?? {})} style={styles.fullscreenArtwork} />
+        <Animated.View
+          {...(coverSlotProps ?? {})}
+          style={[styles.fullscreenArtwork, compensationStyle]}
+        />
       </Animated.View>
       <PlayerEdgeSeekZones tapSeek={tapSeek} stopSeek={stopSeek} startSeek={startSeek} />
     </View>

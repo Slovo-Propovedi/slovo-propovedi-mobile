@@ -4,8 +4,8 @@ import { useExpandPlayerTourAction } from '../../lib/useExpandPlayerTourAction'
 import { showMenuAtom } from '../../model/showMenuAtom'
 import { useArtworkPlaceholderPrewarm } from '../../model/useArtworkPlaceholderPrewarm'
 import { useBackgroundRecovery } from '../../model/useBackgroundRecovery'
-import { useContainerGeometryGuard } from '../../model/useContainerGeometryGuard'
 import { useExpandAnimation } from '../../model/useExpandAnimation'
+import { useGeometryReapplyOnThemeFlip } from '../../model/useGeometryReapplyOnThemeFlip'
 import { CollapsedMiniPlayer } from './CollapsedMiniPlayer'
 import { ContainerView } from './ContainerView'
 import { type ExpandablePlayerProps } from './ExpandablePlayerProps'
@@ -35,19 +35,21 @@ export const ExpandablePlayer = ({ style }: ExpandablePlayerProps) => {
 
   const {
     backdropStyle,
-    barCollapsedTop,
-    barExpandedTop,
     containerStyle,
     flightGeometry,
+    flightGlassStyle,
     forceGeometryReapply,
+    fullScreenHeight,
     fullStyle,
     miniBarRestingStyle,
     miniBarStyle,
     progress,
-    restingContainerStyle,
+    restingGlassStyle,
+    restingTransformStyle,
     screenHeight,
     screenWidth,
     settledExpanded,
+    settledExpandedSv,
     sheetVisibilityStyle,
   } = useExpandAnimation(expanded, tabBarHeight)
 
@@ -63,25 +65,19 @@ export const ExpandablePlayer = ({ style }: ExpandablePlayerProps) => {
   useArtworkPlaceholderPrewarm(audio, playlist)
 
   const recoveryKey = useBackgroundRecovery()
+  // Event-driven heal ticks: theme flip (glass key remount) + scope attach tick.
+  useGeometryReapplyOnThemeFlip(isLight, forceGeometryReapply)
 
   const { modal, openAddToPlaylist } = useAddToPlaylistModal()
 
-  const { onLayout: guardedContainerLayout } = useContainerGeometryGuard({
-    barCollapsedTop,
-    barExpandedTop,
-    barProgress: progress,
-    onMismatch: forceGeometryReapply,
-  })
-
   if (!audio) return null // height is geometry input (80dp guess), never a mount gate
-
-  const overlayStyle = isPillTucked ? styles.recoveryOverlayTucked : undefined
 
   return (
     <ExpandFlightScope
       key={recoveryKey}
       geometry={flightGeometry}
-      style={[styles.recoveryOverlay, overlayStyle]}
+      onAttach={forceGeometryReapply}
+      style={[styles.recoveryOverlay, isPillTucked ? styles.recoveryOverlayTucked : undefined]}
     >
       <PlayerBackdrop
         style={styles.backdrop}
@@ -115,14 +111,18 @@ export const ExpandablePlayer = ({ style }: ExpandablePlayerProps) => {
         playlist={playlist}
         progress={progress}
         fullStyle={fullStyle}
+        screenWidth={screenWidth}
         currentTheme={currentTheme}
         tabBarHeight={tabBarHeight}
         containerStyle={containerStyle}
-        onLayout={guardedContainerLayout}
+        flightGlassStyle={flightGlassStyle}
+        fullScreenHeight={fullScreenHeight}
         isExpandedSettled={settledExpanded}
         onAddToPlaylist={openAddToPlaylist}
+        restingGlassStyle={restingGlassStyle}
+        settledExpandedSv={settledExpandedSv}
         sheetVisibilityStyle={sheetVisibilityStyle}
-        restingContainerStyle={restingContainerStyle}
+        restingTransformStyle={restingTransformStyle}
       />
       {modal}
     </ExpandFlightScope>

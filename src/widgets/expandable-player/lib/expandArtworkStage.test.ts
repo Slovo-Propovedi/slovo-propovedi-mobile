@@ -4,7 +4,10 @@ import {
   getMiniArtworkSize,
 } from '../ui/ExpandablePlayer/miniArtworkSlot'
 import { type ExpandArtworkFlight, getExpandArtworkFlight } from './expandArtworkFlight'
+import { getExpandArtworkLocalPose } from './expandArtworkLocalPose'
 import { getArtworkMidProgress, getExpandArtworkPose } from './expandArtworkStage'
+import { getContainerGeometryStyle } from './getContainerGeometryStyle'
+import { getContainerTransformStyle } from './getContainerTransformStyle'
 
 const WINDOW = { height: 800, width: 400 }
 const TAB_BAR_HEIGHT = 98
@@ -223,5 +226,94 @@ describe('getExpandArtworkPose — reduced motion', () => {
       translateX: 0,
       translateY: 0,
     })
+  })
+})
+
+const channels = {
+  barProgress: { value: flightInput.barProgress },
+  contentWidthShared: { value: flightInput.contentWidth },
+  forceWide: false,
+  fullScreenHeightShared: { value: flightInput.fullScreenHeight },
+  screenWidthShared: { value: flightInput.screenWidth },
+  tabBarHeightShared: { value: flightInput.tabBarHeight },
+  wideBottomInsetShared: { value: flightInput.wideBottomInset },
+}
+
+describe('getExpandArtworkLocalPose — per-axis container-local conversion', () => {
+  const derived = flight()
+
+  test('divides the visual scale by each container axis scale', () => {
+    for (const p of [0, MID / 2, MID, (1 + MID) / 2, 1]) {
+      const pose = getExpandArtworkPose(p, derived)
+      const local = getExpandArtworkLocalPose(p, derived, channels)
+      const [, , { scaleX }, { scaleY }] = getContainerTransformStyle(p, channels)
+
+      expect(local.scaleX * scaleX).toBeCloseTo(pose.scale, 9)
+      expect(local.scaleY * scaleY).toBeCloseTo(pose.scale, 9)
+    }
+  })
+
+  test('composes to the legacy screen centre at every sampled progress', () => {
+    for (const p of [0, MID / 2, MID, (1 + MID) / 2, 0.9, 1]) {
+      const pose = getExpandArtworkPose(p, derived)
+      const legacy = getContainerGeometryStyle({ ...flightInput, progress: p })
+      const local = getExpandArtworkLocalPose(p, derived, channels)
+      const [{ translateX: cTx }, { translateY: cTy }, { scaleX }, { scaleY }] =
+        getContainerTransformStyle(p, channels)
+
+      expect(cTx + scaleX * (derived.endCenterX + local.translateX)).toBeCloseTo(
+        legacy.left + derived.endCenterX + pose.translateX,
+        9,
+      )
+      expect(cTy + scaleY * (derived.endCenterY + local.translateY)).toBeCloseTo(
+        legacy.top + derived.endCenterY + pose.translateY,
+        9,
+      )
+    }
+  })
+
+  test('divides the screen-space tuck offset by the Y axis scale', () => {
+    const p = 0
+    const tuckY = 96
+    const withoutTuck = getExpandArtworkLocalPose(p, derived, channels)
+    const withTuck = getExpandArtworkLocalPose(p, derived, channels, false, tuckY)
+    const [, { translateY: cTy }, , { scaleY }] = getContainerTransformStyle(p, channels)
+
+    expect(cTy + scaleY * (derived.endCenterY + withTuck.translateY)).toBeCloseTo(
+      cTy + scaleY * (derived.endCenterY + withoutTuck.translateY) + tuckY,
+      9,
+    )
+  })
+
+  test('keeps the scalar local radius (it projects circular under uniform visual scale)', () => {
+    const p = (1 + MID) / 2
+    const local = getExpandArtworkLocalPose(p, derived, channels)
+    const pose = getExpandArtworkPose(p, derived)
+    const [{ scaleX }, { scaleY }] = [
+      getContainerTransformStyle(p, channels)[2],
+      getContainerTransformStyle(p, channels)[3],
+    ]
+
+    expect(local.radius).toBe(pose.radius)
+    expect(local.scaleX * scaleX).toBeCloseTo(local.scaleY * scaleY, 9)
+    expect(local.radius * local.scaleX * scaleX).toBeCloseTo(pose.radius * pose.scale, 9)
+  })
+
+  test('composes the reduced-motion final pose to the legacy centre', () => {
+    const p = 0.5
+    const pose = getExpandArtworkPose(p, derived, true)
+    const legacy = getContainerGeometryStyle({ ...flightInput, progress: p })
+    const local = getExpandArtworkLocalPose(p, derived, channels, true)
+    const [{ translateX: cTx }, { translateY: cTy }, { scaleX }, { scaleY }] =
+      getContainerTransformStyle(p, channels)
+
+    expect(cTx + scaleX * (derived.endCenterX + local.translateX)).toBeCloseTo(
+      legacy.left + derived.endCenterX + pose.translateX,
+      9,
+    )
+    expect(cTy + scaleY * (derived.endCenterY + local.translateY)).toBeCloseTo(
+      legacy.top + derived.endCenterY + pose.translateY,
+      9,
+    )
   })
 })

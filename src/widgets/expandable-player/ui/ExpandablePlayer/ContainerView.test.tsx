@@ -1,21 +1,21 @@
 import { act, screen } from '@testing-library/react-native'
 import { AppState, type AppStateStatus, StyleSheet } from 'react-native'
 import { type GestureType } from 'react-native-gesture-handler'
-import { type SharedValue } from 'react-native-reanimated'
+import { makeMutable, type SharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { GlassSurface } from 'shared/ui'
-import { keyboardBottomInsetSv, setKeyboardLiftSuppressed } from 'shared/ui/layout'
 import { LightTheme, PLAYER_SIZES, RADIUSES } from 'shared/ui/theme'
 import { getMiniPlayerGeometry } from '../../lib/getMiniPlayerGeometry'
-import { getRestingContainerStyle } from '../../lib/getRestingContainerStyle'
+import { getRestingTransformStyle } from '../../lib/getRestingTransformStyle'
 import { COLLAPSE_DURATION_MS } from '../../model/expandDurations'
 import { BlurhashBackground } from './BlurhashBackground'
 import { ContainerView } from './ContainerView'
 import { createStyles } from './styles'
 
 const mockPageTarget = { current: null }
+const mockFullscreenContentMount = jest.fn()
 
 jest.mock('../../model/expandFlightContext', () => {
   const mutable = (value: number) => ({ value })
@@ -40,9 +40,16 @@ jest.mock('../../model/expandFlightContext', () => {
 })
 
 jest.mock('../FullscreenContent/FullscreenContent', () => {
+  const React = jest.requireActual('react')
   const { Text } = jest.requireActual('react-native')
   return {
-    FullscreenContent: () => <Text testID='fullscreen-content'>fullscreen</Text>,
+    FullscreenContent: () => {
+      React.useEffect(() => {
+        mockFullscreenContentMount()
+      }, [])
+
+      return <Text testID='fullscreen-content'>fullscreen</Text>
+    },
   }
 })
 
@@ -57,12 +64,16 @@ jest.mock('./BlurhashBackground', () => ({
 
 jest.mock('shared/ui', () => {
   const { Text, View } = jest.requireActual('react-native')
+  const glass = jest.requireActual('shared/ui/glass/glass')
   return {
     CoverImage: (props: { uri?: string }) => (
       <View testID='cover-image' accessibilityLabel={props.uri} />
     ),
-    createGlassStyles: jest.requireActual('shared/ui/glass/glass').createGlassStyles,
-    getGlassFill: jest.requireActual('shared/ui/glass/glass').getGlassFill,
+    createGlassStyles: glass.createGlassStyles,
+    getGlassBorder: glass.getGlassBorder,
+    getGlassFill: glass.getGlassFill,
+    getGlassWash: glass.getGlassWash,
+    GLASS: glass.GLASS,
     GlassSurface: jest.fn(() => <View testID='container-glass' />),
     MovingText: (props: { text: string }) => <Text>{props.text}</Text>,
     useMarqueeCycle: () => ({ leaderOverflows: { value: false } }),
@@ -105,12 +116,16 @@ const baseProps = {
   containerStyle: {},
   currentTheme: LightTheme,
   expanded: false,
+  flightGlassStyle: {},
+  fullScreenHeight: 800,
   fullStyle: {},
-  onLayout: jest.fn(),
   panGesture: {} as GestureType,
   playlist: PLAYLIST,
   progress: { value: 0 } as unknown as SharedValue<number>,
-  restingContainerStyle: {},
+  restingGlassStyle: { borderTopLeftRadius: PLAYER_SIZES.miniPlayerHeight / 2 },
+  restingTransformStyle: {},
+  screenWidth: 400,
+  settledExpandedSv: makeMutable(false),
   sheetVisibilityStyle: {},
   styles: createStyles(LightTheme),
   tabBarHeight: 98,
@@ -144,13 +159,16 @@ const emitState = (state: AppStateStatus) => {
 const findContainerNode = () =>
   screen.root?.queryAll(instance => StyleSheet.flatten(instance.props.style)?.zIndex === 200)[0]
 
-// The keyboard lift layer is the only node carrying a translateY transform.
-const findLift = () =>
-  screen.root?.queryAll(instance => {
-    const transform = StyleSheet.flatten(instance.props.style)?.transform
+const findGlassNode = () =>
+  screen.root?.queryAll(instance => StyleSheet.flatten(instance.props.style)?.zIndex === 160)[0]
 
-    return Array.isArray(transform) && transform.some(entry => 'translateY' in entry)
-  })[0]
+const CONTAINER_TRANSFORM = [
+  { translateX: 25 },
+  { translateY: 654 },
+  { scaleX: 0.875 },
+  { scaleY: 0.06 },
+]
+const RESTING_TRANSFORM = [{ translateX: 0 }, { translateY: 0 }, { scaleX: 1 }, { scaleY: 1 }]
 
 describe('<ContainerView> pointer events', () => {
   test('lets touches through the collapsed container so the mini pill receives them', async () => {
@@ -181,7 +199,7 @@ describe('<ContainerView> background artwork layers', () => {
     expect(overlayNodes ?? []).toHaveLength(0)
   })
 
-  test('renders the shared glass surface as the container substrate from the rest commit', async () => {
+  test('renders the shared glass surface as the container substrate', async () => {
     const { rerender } = await renderWithProviders(
       <ContainerView {...baseProps} expanded={false} />,
     )
@@ -191,11 +209,10 @@ describe('<ContainerView> background artwork layers', () => {
     expect(glassProps).toMatchObject({
       blurTarget: mockPageTarget,
       isLight: true,
-      radius: RADIUSES.round,
+      // The resting blur glass carries the committed static pill radius.
+      radius: PLAYER_SIZES.miniPlayerHeight / 2,
     })
-    expect(glassProps?.radiusStyle).toMatchObject({
-      borderRadius: PLAYER_SIZES.miniPlayerHeight / 2,
-    })
+    expect(glassProps?.radiusStyle).toBeUndefined()
     // The container root stays transparent: the shared glass paints the fill,
     // blur, hairline rim and sheen (one substrate for pill and fullscreen).
     expect(StyleSheet.flatten(findContainerNode()?.props.style)?.backgroundColor).toBeUndefined()
@@ -207,31 +224,27 @@ describe('<ContainerView> background artwork layers', () => {
     ).toHaveLength(1)
   })
 
-  test('keeps the container resting glass geometry identical to the mini pill geometry', () => {
+  test('keeps the container resting transform identical to the mini pill geometry', () => {
     for (const isWideLayout of [false, true]) {
+      const screenWidth = isWideLayout ? 1024 : 400
       const input = {
         barCollapsed: false,
         contentWidth: 390,
         expanded: false,
         fullScreenHeight: 800,
         isWideLayout,
-        screenWidth: isWideLayout ? 1024 : 400,
+        screenWidth,
         tabBarHeight: 98,
         wideBottomInset: 20,
       }
       const pill = getMiniPlayerGeometry({ ...input, barProgress: 0 })
-      const resting = getRestingContainerStyle(input)
+      const [{ translateX }, { translateY }, { scaleX }, { scaleY }] =
+        getRestingTransformStyle(input).transform
 
-      expect(resting).toEqual({
-        borderBottomLeftRadius: pill.radius,
-        borderBottomRightRadius: pill.radius,
-        borderTopLeftRadius: pill.radius,
-        borderTopRightRadius: pill.radius,
-        bottom: pill.bottom,
-        left: pill.left,
-        top: pill.top,
-        width: pill.width,
-      })
+      expect(translateX).toBeCloseTo(pill.left, 9)
+      expect(translateY).toBeCloseTo(pill.top, 9)
+      expect(translateX + screenWidth * scaleX).toBeCloseTo(pill.left + pill.width, 9)
+      expect(translateY + 800 * scaleY).toBeCloseTo(pill.top + pill.height, 9)
     }
   })
 })
@@ -263,111 +276,76 @@ describe('<ContainerView> edge fade layering', () => {
 })
 
 describe('<ContainerView> fullscreen gating', () => {
-  test('mounts FullscreenContent as soon as the expanded prop flips', async () => {
-    const { getByTestId, queryByTestId, rerender } = await renderWithProviders(
+  test('pre-mounts FullscreenContent at player idle while collapsed and hidden', async () => {
+    mockFullscreenContentMount.mockClear()
+    const { getByTestId } = await renderWithProviders(
+      <ContainerView {...baseProps} expanded={false} sheetVisibilityStyle={{ opacity: 0 }} />,
+    )
+    const content = getByTestId(FULLSCREEN_TEST_ID)
+
+    expect(content).toBeTruthy()
+    expect(mockFullscreenContentMount).toHaveBeenCalledTimes(1)
+    expect(StyleSheet.flatten(content.parent?.props.style)).toMatchObject({ opacity: 0 })
+  })
+
+  test('expand flip does not trigger a mount commit (already pre-mounted)', async () => {
+    mockFullscreenContentMount.mockClear()
+    const { getByTestId, rerender } = await renderWithProviders(
       <ContainerView {...baseProps} expanded={false} />,
     )
-    expect(queryByTestId(FULLSCREEN_TEST_ID)).toBeNull()
+    const idle = getByTestId(FULLSCREEN_TEST_ID)
+    expect(mockFullscreenContentMount).toHaveBeenCalledTimes(1)
 
     await rerender(<ContainerView {...baseProps} expanded />)
 
-    expect(getByTestId(FULLSCREEN_TEST_ID)).toBeTruthy()
+    expect(getByTestId(FULLSCREEN_TEST_ID)).toBe(idle)
+    expect(mockFullscreenContentMount).toHaveBeenCalledTimes(1)
   })
 
-  test('keeps FullscreenContent unmounted while collapsed', async () => {
-    const { queryByTestId } = await renderWithProviders(
+  test('keeps the same FullscreenContent mounted across repeated collapse/expand cycles', async () => {
+    jest.useFakeTimers({ doNotFake: ['setImmediate'] })
+    mockFullscreenContentMount.mockClear()
+    const { getByTestId, rerender } = await renderWithProviders(
       <ContainerView {...baseProps} expanded={false} />,
     )
+    const idle = getByTestId(FULLSCREEN_TEST_ID)
 
-    expect(queryByTestId(FULLSCREEN_TEST_ID)).toBeNull()
-  })
-
-  test('stays unmounted at rest after open → collapse', async () => {
-    jest.useFakeTimers({ doNotFake: ['setImmediate'] })
-    const { queryByTestId, rerender } = await renderWithProviders(
-      <ContainerView {...baseProps} expanded />,
-    )
-
+    await rerender(<ContainerView {...baseProps} expanded />)
     await rerender(<ContainerView {...baseProps} expanded={false} />)
-
     await act(async () => {
       jest.advanceTimersByTime(COLLAPSE_DURATION_MS * 2)
     })
-    expect(queryByTestId(FULLSCREEN_TEST_ID)).toBeNull()
-  })
+    expect(getByTestId(FULLSCREEN_TEST_ID)).toBe(idle)
 
-  test('keeps FullscreenContent mounted during the collapse window, then unmounts', async () => {
-    jest.useFakeTimers({ doNotFake: ['setImmediate'] })
-    const { getByTestId, queryByTestId, rerender } = await renderWithProviders(
-      <ContainerView {...baseProps} expanded />,
-    )
-    expect(getByTestId(FULLSCREEN_TEST_ID)).toBeTruthy()
-
+    await rerender(<ContainerView {...baseProps} expanded />)
     await rerender(<ContainerView {...baseProps} expanded={false} />)
-    expect(getByTestId(FULLSCREEN_TEST_ID)).toBeTruthy()
-
-    await act(async () => {
-      jest.advanceTimersByTime(COLLAPSE_DURATION_MS)
-    })
-    expect(queryByTestId(FULLSCREEN_TEST_ID)).toBeNull()
+    expect(getByTestId(FULLSCREEN_TEST_ID)).toBe(idle)
+    expect(mockFullscreenContentMount).toHaveBeenCalledTimes(1)
   })
 
-  test('unmounts FullscreenContent only after COLLAPSE_DURATION_MS', async () => {
+  test('keeps FullscreenContent mounted when AppState resumes collapsed', async () => {
     jest.useFakeTimers({ doNotFake: ['setImmediate'] })
-    const { getByTestId, queryByTestId, rerender } = await renderWithProviders(
-      <ContainerView {...baseProps} expanded />,
-    )
-    await rerender(<ContainerView {...baseProps} expanded={false} />)
-
-    await act(async () => {
-      jest.advanceTimersByTime(COLLAPSE_DURATION_MS - 1)
-    })
-    expect(getByTestId(FULLSCREEN_TEST_ID)).toBeTruthy()
-
-    await act(async () => {
-      jest.advanceTimersByTime(1)
-    })
-    expect(queryByTestId(FULLSCREEN_TEST_ID)).toBeNull()
-  })
-
-  test('re-expanding during the collapse window cancels the pending unmount', async () => {
-    jest.useFakeTimers({ doNotFake: ['setImmediate'] })
+    mockFullscreenContentMount.mockClear()
     const { getByTestId, rerender } = await renderWithProviders(
       <ContainerView {...baseProps} expanded />,
     )
+    const mounted = getByTestId(FULLSCREEN_TEST_ID)
+
     await rerender(<ContainerView {...baseProps} expanded={false} />)
-    await rerender(<ContainerView {...baseProps} expanded />)
-
-    await act(async () => {
-      jest.advanceTimersByTime(COLLAPSE_DURATION_MS * 2)
-    })
-    expect(getByTestId(FULLSCREEN_TEST_ID)).toBeTruthy()
-  })
-
-  test('snaps the mount flag immediately when AppState resumes while collapsed', async () => {
-    jest.useFakeTimers({ doNotFake: ['setImmediate'] })
-    const { getByTestId, queryByTestId, rerender } = await renderWithProviders(
-      <ContainerView {...baseProps} expanded />,
-    )
-    await rerender(<ContainerView {...baseProps} expanded={false} />)
-    expect(getByTestId(FULLSCREEN_TEST_ID)).toBeTruthy()
-
     await act(async () => {
       emitState('active')
-    })
-    expect(queryByTestId(FULLSCREEN_TEST_ID)).toBeNull()
-
-    await act(async () => {
       jest.advanceTimersByTime(COLLAPSE_DURATION_MS * 2)
     })
-    expect(queryByTestId(FULLSCREEN_TEST_ID)).toBeNull()
+
+    expect(getByTestId(FULLSCREEN_TEST_ID)).toBe(mounted)
+    expect(mockFullscreenContentMount).toHaveBeenCalledTimes(1)
   })
 
-  test('renders non-fullscreen layers while collapsed (MiniPlayer path unaffected)', async () => {
-    const { queryByTestId } = await renderWithProviders(
-      <ContainerView {...baseProps} expanded={false} />,
-    )
-    expect(queryByTestId(FULLSCREEN_TEST_ID)).toBeNull()
+  test('renders the pre-mounted fullscreen layer alongside non-fullscreen layers while collapsed', async () => {
+    await renderWithProviders(<ContainerView {...baseProps} expanded={false} />)
+
+    expect(screen.root?.queryAll(node => node.props.testID === FULLSCREEN_TEST_ID)).toHaveLength(1)
+    expect(screen.root?.queryAll(node => node.props.testID === COVER_TEST_ID)).toHaveLength(1)
   })
 
   test('mounts the album-art cover once across mini rest → expand → fullscreen rest', async () => {
@@ -427,35 +405,63 @@ describe('<ContainerView> fullscreen gating', () => {
     )
   })
 
-  test('follows the keyboard while collapsed and stays put at fullscreen', async () => {
-    keyboardBottomInsetSv.value = 200
+  test('keeps the container and the flight glass on the transform fast path', async () => {
+    await renderWithProviders(
+      <ContainerView
+        {...baseProps}
+        expanded={false}
+        containerStyle={{ transform: CONTAINER_TRANSFORM }}
+        flightGlassStyle={{ transform: CONTAINER_TRANSFORM }}
+        restingGlassStyle={{ left: 22, top: 12, width: 280 }}
+        restingTransformStyle={{ transform: RESTING_TRANSFORM }}
+      />,
+    )
+    const containerStyle = StyleSheet.flatten(findContainerNode()?.props.style)
+    const glassSlotStyle = StyleSheet.flatten(findGlassNode()?.props.style)
+    const flightGlassNode = screen.root?.queryAll(instance => {
+      const style = StyleSheet.flatten(instance.props.style)
+      return style?.transformOrigin === 'top left' && style?.width === 400 && style?.height === 800
+    })[0]
+    const flightGlassNodeStyle = StyleSheet.flatten(flightGlassNode?.props.style)
+    const blurNode = screen.root?.queryAll(
+      instance => StyleSheet.flatten(instance.props.style)?.left === 22,
+    )[0]
+    const blurStyle = StyleSheet.flatten(blurNode?.props.style)
 
-    try {
-      const { rerender } = await renderWithProviders(
-        <ContainerView {...baseProps} expanded={false} />,
-      )
-
-      expect(StyleSheet.flatten(findLift()?.props.style)?.transform).toEqual([{ translateY: -200 }])
-
-      await rerender(<ContainerView {...baseProps} expanded />)
-
-      expect(StyleSheet.flatten(findLift()?.props.style)?.transform).toEqual([{ translateY: 0 }])
-    } finally {
-      keyboardBottomInsetSv.value = 0
-    }
-  })
-
-  test('stays under the keyboard when the lift is suppressed', async () => {
-    keyboardBottomInsetSv.value = 200
-    setKeyboardLiftSuppressed(true)
-
-    try {
-      await renderWithProviders(<ContainerView {...baseProps} expanded={false} />)
-
-      expect(StyleSheet.flatten(findLift()?.props.style)?.transform).toEqual([{ translateY: 0 }])
-    } finally {
-      keyboardBottomInsetSv.value = 0
-      setKeyboardLiftSuppressed(false)
-    }
+    expect(containerStyle).toMatchObject({
+      height: 800,
+      left: 0,
+      position: 'absolute',
+      top: 0,
+      transformOrigin: 'top left',
+      width: 400,
+    })
+    // restingTransformStyle comes after the animated handle in the array and
+    // wins at the shadow-tree (last-wins) level.
+    expect(containerStyle?.transform).toEqual(RESTING_TRANSFORM)
+    // The glass slot is a plain fullscreen layer: no geometry animation.
+    expect(glassSlotStyle).toMatchObject({ position: 'absolute', zIndex: 160 })
+    expect(glassSlotStyle).not.toHaveProperty('transformOrigin')
+    expect(glassSlotStyle?.transform).toBeUndefined()
+    // Both representations are children of the slot; the flight glass shares
+    // the fullscreen transform box and the resting transform, no layout props.
+    expect(flightGlassNodeStyle).toMatchObject({
+      height: 800,
+      left: 0,
+      position: 'absolute',
+      top: 0,
+      transformOrigin: 'top left',
+      width: 400,
+    })
+    expect(flightGlassNodeStyle?.transform).toEqual(RESTING_TRANSFORM)
+    // The hardware-blur layer stays static at its committed resting layout.
+    expect(blurStyle).toMatchObject({
+      left: 22,
+      overflow: 'hidden',
+      position: 'absolute',
+      top: 12,
+      transform: [{ translateY: 0 }],
+      width: 280,
+    })
   })
 })

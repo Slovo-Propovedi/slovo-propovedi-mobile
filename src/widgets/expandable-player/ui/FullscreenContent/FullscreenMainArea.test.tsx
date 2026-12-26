@@ -106,6 +106,7 @@ const renderArea = ({
       handlers={handlers}
       playlist={PLAYLIST}
       travelY={SHARED(0)}
+      progress={SHARED(1)}
       showCover={showCover}
       coverStyle={coverStyle}
       isMorphing={isMorphing}

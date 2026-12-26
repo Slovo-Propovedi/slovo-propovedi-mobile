@@ -13,9 +13,23 @@ describe('player layers draw order', () => {
     const container = createCommonStyles(LightTheme).container
 
     expect(container.transformOrigin).toBe('top left')
-    // The keyboard lift is the only transform today; a pure translateY is
-    // origin-independent, so the static origin changes nothing before the switch.
+    // The transform is applied per-frame by the animated container style; the
+    // static style owns the clip and the origin only.
     expect(container).not.toHaveProperty('transform')
+    expect(container.overflow).toBe('hidden')
+    expect(container).not.toHaveProperty('borderRadius')
+  })
+
+  test('glass slot is a plain fullscreen host while the flight glass owns the transform', () => {
+    const styles = createCommonStyles(LightTheme)
+
+    expect(styles.glassLayer).not.toHaveProperty('transformOrigin')
+    expect(styles.glassLayer).not.toHaveProperty('transform')
+    expect(styles.glassLayer.position).toBe('absolute')
+    expect(styles.blurGlassLayer).not.toHaveProperty('transformOrigin')
+    expect(styles.blurGlassLayer.overflow).toBe('hidden')
+    expect(styles.flightGlassLayer.transformOrigin).toBe('top left')
+    expect(styles.flightGlassLayer.overflow).toBe('hidden')
   })
 
   test('mini pill layer carries no elevation', () => {

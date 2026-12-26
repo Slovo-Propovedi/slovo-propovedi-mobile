@@ -15,19 +15,24 @@ const FullscreenTvFocusScope = ({
   isExpanded: boolean
 }) => {
   const [claimState, setClaimState] = useState<ClaimState>('pending')
-  const isClaimAllowed = isExpanded && !hasOpenOverlay
 
-  // Arm only on the expand transition: a fullscreen opened already collapsed
-  // or with a layer (details, menu, queue, sound sheet) in front never claims.
+  // FullscreenContent is pre-mounted for the session, so the scope must arm on
+  // every expand transition, not only on mount. Collapsed resets to pending;
+  // an overlay in front spends the claim for that expand.
   useEffect(() => {
-    if (!isClaimAllowed) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect, react-hooks-extra/no-direct-set-state-in-use-effect -- the claim is spent on collapse or when an overlay owns focus
+    if (!isExpanded) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect, react-hooks-extra/no-direct-set-state-in-use-effect -- reset so the next expand arms the pre-mounted scope
+      setClaimState('pending')
+      return
+    }
+    if (hasOpenOverlay) {
+      // eslint-disable-next-line react-hooks-extra/no-direct-set-state-in-use-effect -- an overlay owns focus for this expand
       setClaimState('spent')
       return
     }
-    // eslint-disable-next-line react-hooks-extra/no-direct-set-state-in-use-effect -- armed after mount so the attached play button can take focus
+    // eslint-disable-next-line react-hooks-extra/no-direct-set-state-in-use-effect -- armed after mount/expand so the attached play button can take focus
     setClaimState(current => (current === 'pending' ? 'armed' : current))
-  }, [isClaimAllowed])
+  }, [hasOpenOverlay, isExpanded])
 
   const releaseInitialFocus = useCallback(() => {
     setClaimState(current => (current === 'armed' ? 'spent' : current))
@@ -59,9 +64,10 @@ const FullscreenTvFocusScope = ({
 /**
  * Focus scope of the fullscreen player on TV: a `TVFocusGuideView` with all
  * four traps keeps D-pad roving inside the player instead of visiting hidden
- * page controls, and arms a one-shot initial focus claim on play/pause after
- * the expand mount. The claim is spent on the first focus, on collapse, or when
- * an overlay is in front on open. Off TV the children are returned untouched:
+ * page controls, and arms a one-shot initial focus claim on play/pause on each
+ * expand transition (the content is pre-mounted while collapsed). The claim is
+ * spent on the first focus, reset on collapse, or held spent when an overlay is
+ * in front on open. Off TV the children are returned untouched:
  * desktop web keeps keyboard navigation but never claims autofocus on mount
  * (a fine pointer is present), and touch platforms never autofocus either.
  * @param props - Scope props.

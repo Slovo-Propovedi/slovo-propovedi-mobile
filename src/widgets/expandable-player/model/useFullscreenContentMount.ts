@@ -12,8 +12,10 @@ import { COLLAPSE_DURATION_MS } from './expandDurations'
  * unmounts after COLLAPSE_DURATION_MS (re-expanding inside that window cancels
  * the unmount). Nothing mounts mid-gesture: a mini drag keeps the sheet layers
  * (background, cover, edge fades) mounted from the first commit and the
- * fullscreen content joins on release.
- * @param expanded Whether the player is currently expanded.
+ * fullscreen content joins on release. Callers that need to pre-mount the
+ * subtree for the whole session (ContainerView while a playlist exists) latch
+ * the argument true; the grace logic below stays unchanged.
+ * @param expanded Whether the player is currently expanded (or pre-mounted).
  */
 export const useFullscreenContentMount = (expanded: boolean): boolean => {
   const [isGraceMounted, setIsGraceMounted] = useState(false)

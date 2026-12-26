@@ -3,7 +3,7 @@ import { Dimensions, useWindowDimensions } from 'react-native'
 import { type SharedValue, useAnimatedStyle, useReducedMotion } from 'react-native-reanimated'
 import { searchFocusMorphDriver } from 'widgets/search-island/@x/morphDrivers'
 import { useBarBottomPadding } from 'shared/ui/layout'
-import { getExpandArtworkPose } from '../../lib/expandArtworkStage'
+import { getExpandArtworkLocalPose } from '../../lib/expandArtworkLocalPose'
 import { MINI_PILL_TUCK_DISTANCE } from '../../lib/getMiniPlayerGeometry'
 import { useMiniPillShiftTranslateY } from '../../lib/useMiniPillShiftTranslateY'
 import { useExpandFlightGeometry } from '../../model/expandFlightContext'
@@ -19,6 +19,8 @@ import { getExpandArtworkFlightFromChannels } from './getExpandArtworkFlightFrom
  * Animated pose and render-time layer frame of the persistent cover. Flight
  * geometry comes from the SAME shared pre-paint channels the container and the
  * pill-content ride read, so every layer stays on one path at any drag speed.
+ * The pose is converted per axis into container-local coordinates: the cover's
+ * rendered body is the fullscreen slot's frame inside the scaled container.
  * @param input - Cover state and measured tab-row height.
  * @param input.progress - Expand/collapse progress (0 = mini pill, 1 = fullscreen).
  * @param input.tabBarHeight - Measured height of the floating tab row.
@@ -51,8 +53,8 @@ export const usePersistentCoverStyle = ({
   const poseStyle = useAnimatedStyle(() => {
     const flight = getExpandArtworkFlightFromChannels(channels)
     const p = progress.value
-    const pose = getExpandArtworkPose(p, flight, reducedMotion)
     const tuckY = (MINI_PILL_TUCK_DISTANCE * focusProgress.value + pillShift.value) * (1 - p)
+    const pose = getExpandArtworkLocalPose(p, flight, channels, reducedMotion, tuckY)
     const hidden = isHiddenMode || (queueMorphActiveSv.value && p >= 1)
 
     return {
@@ -60,8 +62,9 @@ export const usePersistentCoverStyle = ({
       opacity: hidden ? 0 : p > 0 ? 1 : miniPillOpacitySv.value,
       transform: [
         { translateX: pose.translateX },
-        { translateY: pose.translateY + tuckY },
-        { scale: pose.scale },
+        { translateY: pose.translateY },
+        { scaleX: pose.scaleX },
+        { scaleY: pose.scaleY },
       ],
     }
   })

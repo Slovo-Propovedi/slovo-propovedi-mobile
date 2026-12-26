@@ -1,42 +1,17 @@
 import { useCallback } from 'react'
 import { Dimensions, useWindowDimensions } from 'react-native'
-import { type SharedValue, type useAnimatedStyle, useSharedValue } from 'react-native-reanimated'
+import { useSharedValue } from 'react-native-reanimated'
 import { oneLineBarMorphDriver } from 'widgets/tab-bar/@x/morph'
 import { useAtomMorphDriver } from 'shared/lib/hooks/useAtomMorphDriver'
 import { useBarBottomPadding, useLayoutBaseWidth } from 'shared/ui/layout'
-import { type getMiniBarStyle } from '../lib/getMiniBarStyle'
-import { type getRestingContainerStyle } from '../lib/getRestingContainerStyle'
-import { type ExpandFlightGeometry } from './expandFlightContext'
 import { useAppStateSnap } from './useAppStateSnap'
+import { type UseExpandAnimationResult } from './useExpandAnimation.types'
 import { useExpandFlightGeometry } from './useExpandFlightGeometry'
 import { useGeometryAnimatedStyles } from './useGeometryAnimatedStyles'
+import { useGestureGatedSettled } from './useGestureGatedSettled'
 import { useOpacityStyles } from './useOpacityStyles'
 import { useProgressAnimation } from './useProgressAnimation'
 import { useRestingStyles } from './useRestingStyles'
-
-interface UseExpandAnimationResult {
-  backdropStyle: ReturnType<typeof useAnimatedStyle>
-  /** Resting mini top while the bar is collapsed to one row (morph progress 1). */
-  barCollapsedTop: number
-  /** Resting mini top while the bar is expanded / detached (morph progress 0). */
-  barExpandedTop: number
-  containerStyle: ReturnType<typeof useAnimatedStyle>
-  /** Shared pre-paint channels every flight layer derives from. */
-  flightGeometry: ExpandFlightGeometry
-  /** Stable reference — forces containerStyle worklet to re-run on the UI thread. */
-  forceGeometryReapply: () => void
-  fullStyle: ReturnType<typeof useAnimatedStyle>
-  miniBarRestingStyle: ReturnType<typeof getMiniBarStyle>
-  miniBarStyle: ReturnType<typeof useAnimatedStyle>
-  progress: SharedValue<number>
-  restingContainerStyle: ReturnType<typeof getRestingContainerStyle>
-  screenHeight: number
-  screenWidth: number
-  /** Settled expand state (lags `expanded` until the flight completes). */
-  settledExpanded: boolean
-  /** Sheet layers visibility: hidden at the collapsed rest, visible in flight. */
-  sheetVisibilityStyle: ReturnType<typeof useAnimatedStyle>
-}
 
 export const useExpandAnimation = (
   expanded: boolean,
@@ -44,8 +19,10 @@ export const useExpandAnimation = (
 ): UseExpandAnimationResult => {
   const progress = useSharedValue(0)
   // UI-thread mirror of the bar collapse (axis D); the shared flight channels
-  // carry the same `barProgress` shared value to every worklet.
-  const { settled: settledCollapsed } = useAtomMorphDriver(oneLineBarMorphDriver)
+  // carry the same `barProgress` shared value to every worklet. The React
+  // resting-state commit is gated on the drag owning the expand flight.
+  const { settled: barSettledCollapsed } = useAtomMorphDriver(oneLineBarMorphDriver)
+  const settledCollapsed = useGestureGatedSettled(barSettledCollapsed)
   const geometryReapplyTick = useSharedValue(0)
   const { fontScale, height: screenHeight, width: screenWidth } = useWindowDimensions()
   // The compact pill is sized from the orientation-independent layout base, so
@@ -70,20 +47,22 @@ export const useExpandAnimation = (
     tabBarHeight,
     wideBottomInset,
   })
-  const { settledExpanded, settleOnSnap } = useProgressAnimation(expanded, progress)
+  const { settledExpanded, settledExpandedSv, settleOnSnap } = useProgressAnimation(
+    expanded,
+    progress,
+  )
   useAppStateSnap(expanded, progress, settleOnSnap)
   // Resting geometry follows the SETTLED expand state (like `settledCollapsed`).
-  const { barCollapsedTop, barExpandedTop, miniBarRestingStyle, restingContainerStyle } =
-    useRestingStyles({
-      barCollapsed: settledCollapsed,
-      contentWidth,
-      expanded: settledExpanded,
-      fullScreenHeight,
-      screenWidth,
-      tabBarHeight,
-      wideBottomInset,
-    })
-  const { containerStyle, miniBarStyle } = useGeometryAnimatedStyles({
+  const { miniBarRestingStyle, restingGlassStyle, restingTransformStyle } = useRestingStyles({
+    barCollapsed: settledCollapsed,
+    contentWidth,
+    expanded: settledExpanded,
+    fullScreenHeight,
+    screenWidth,
+    tabBarHeight,
+    wideBottomInset,
+  })
+  const { containerStyle, flightGlassStyle, miniBarStyle } = useGeometryAnimatedStyles({
     flightGeometry,
     geometryReapplyTick,
     progress,
@@ -92,10 +71,9 @@ export const useExpandAnimation = (
 
   /**
    * Forces the containerStyle worklet to re-run and re-apply current (correct)
-   * geometry on the UI thread — the heal channel for the cached-props stomp
-   * (Issue #63). Alternating ±0.01dp offset defeats no-diff cache while keeping
-   * drift permanently bounded. Programmatic equivalent of a user interaction,
-   * which was empirically proven to always fix the stale geometry.
+   * transform on the UI thread — the heal channel for the cached-props stomp
+   * (Issue #63). Programmatic equivalent of an interaction, which was
+   * empirically proven to always fix the stale geometry.
    */
   const forceGeometryReapply = useCallback(() => {
     geometryReapplyTick.value += 1
@@ -104,19 +82,21 @@ export const useExpandAnimation = (
 
   return {
     backdropStyle,
-    barCollapsedTop,
-    barExpandedTop,
     containerStyle,
     flightGeometry,
+    flightGlassStyle,
     forceGeometryReapply,
+    fullScreenHeight,
     fullStyle,
     miniBarRestingStyle,
     miniBarStyle,
     progress,
-    restingContainerStyle,
+    restingGlassStyle,
+    restingTransformStyle,
     screenHeight,
     screenWidth,
     settledExpanded,
+    settledExpandedSv,
     sheetVisibilityStyle,
   }
 }

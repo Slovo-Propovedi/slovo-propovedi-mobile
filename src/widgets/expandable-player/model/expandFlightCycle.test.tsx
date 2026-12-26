@@ -53,6 +53,12 @@ const derivedAt = (progress: number) => ({
   titleColorProgress: getTitleColorProgress(progress),
 })
 
+const expectGlassRestRadius = (progress: number) => {
+  const legacyRadius = getContainerGeometryStyle({ ...HANDLE, progress }).borderTopLeftRadius
+
+  expect(legacyRadius).toBeCloseTo(REST_RADIUS * (1 - progress), 9)
+}
+
 describe('expand → collapse → re-expand cycle', () => {
   test('returns every flight-derived value to rest before the next flight', async () => {
     const callbacks: Array<(finished: boolean) => void> = []
@@ -79,6 +85,7 @@ describe('expand → collapse → re-expand cycle', () => {
       secondaryOpacity: 0,
       titleColorProgress: 0,
     })
+    expectGlassRestRadius(progress.value)
 
     await rerender({ expanded: true })
     await act(async () => {
@@ -101,6 +108,7 @@ describe('expand → collapse → re-expand cycle', () => {
       secondaryOpacity: 0,
       titleColorProgress: 0,
     })
+    expectGlassRestRadius(progress.value)
 
     // Slow re-expand start: the title must climb monotonically from its rest
     // slot and never dip below it while the sheet starts to grow.

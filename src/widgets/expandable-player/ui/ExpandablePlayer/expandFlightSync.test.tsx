@@ -4,7 +4,8 @@ import { makeMutable } from 'react-native-reanimated'
 import { renderHookWithProviders } from 'shared/mocks/renderWithProviders'
 import { getIsWideLayoutSync } from 'shared/ui/layout'
 import { getExpandArtworkFlight } from '../../lib/expandArtworkFlight'
-import { getExpandArtworkPose, getExpandArtworkSheetRide } from '../../lib/expandArtworkStage'
+import { getExpandArtworkLocalPose } from '../../lib/expandArtworkLocalPose'
+import { getExpandArtworkSheetRide } from '../../lib/expandArtworkStage'
 import { type ExpandFlightGeometry, ExpandFlightProvider } from '../../model/expandFlightContext'
 import { useGeometryAnimatedStyles } from '../../model/useGeometryAnimatedStyles'
 import { getFullscreenArtworkSize } from '../FullscreenContent/expandedLayoutStyles'
@@ -98,7 +99,7 @@ const renderFlight = async (progressValue: number) => {
     { AdditionalWrapper: Wrapper },
   )
 
-  if (worklets.length < 3) throw new Error('flight worklets were not registered')
+  if (worklets.length < 4) throw new Error('flight worklets were not registered')
 
   return {
     // Registration order: pill content, cover pose, container geometry.
@@ -109,8 +110,11 @@ const renderFlight = async (progressValue: number) => {
   }
 }
 
-const expectedCoverStyle = (flight: ReturnType<typeof expectedFlight>) => {
-  const pose = getExpandArtworkPose(0.05, flight, false)
+const expectedCoverStyle = (
+  flight: ReturnType<typeof expectedFlight>,
+  geometry: ExpandFlightGeometry,
+) => {
+  const pose = getExpandArtworkLocalPose(0.05, flight, geometry, false)
 
   return {
     borderRadius: pose.radius,
@@ -118,9 +122,16 @@ const expectedCoverStyle = (flight: ReturnType<typeof expectedFlight>) => {
     transform: [
       { translateX: pose.translateX },
       { translateY: pose.translateY },
-      { scale: pose.scale },
+      { scaleX: pose.scaleX },
+      { scaleY: pose.scaleY },
     ],
   }
+}
+
+const containerTransform = (worklet: StyleWorklet) => {
+  const frame = worklet() as { transform?: Array<Record<string, number>> }
+
+  return frame.transform ?? []
 }
 
 describe('expand flight geometry channels', () => {
@@ -146,8 +157,11 @@ describe('expand flight geometry channels', () => {
     expect(content()).toMatchObject({
       transform: [{ translateY: getExpandArtworkSheetRide(0.05, flight) }],
     })
-    expect(cover()).toMatchObject(expectedCoverStyle(flight))
-    expect(container().top).toBeCloseTo(flight.sheetTop * 0.95, 1)
+    expect(cover()).toMatchObject(expectedCoverStyle(flight, geometry))
+    const transform = containerTransform(container)
+
+    expect(transform[0].translateX).toBeCloseTo(flight.sheetLeft * 0.95, 1)
+    expect(transform[1].translateY).toBeCloseTo(flight.sheetTop * 0.95, 1)
   })
 
   test('a channel change after a collapse moves content, cover and container together', async () => {
@@ -168,7 +182,10 @@ describe('expand flight geometry channels', () => {
     expect(content()).toMatchObject({
       transform: [{ translateY: getExpandArtworkSheetRide(0.05, liveFlight) }],
     })
-    expect(cover()).toMatchObject(expectedCoverStyle(liveFlight))
-    expect(container().top).toBeCloseTo(liveFlight.sheetTop * 0.95, 1)
+    expect(cover()).toMatchObject(expectedCoverStyle(liveFlight, geometry))
+    const transform = containerTransform(container)
+
+    expect(transform[0].translateX).toBeCloseTo(liveFlight.sheetLeft * 0.95, 1)
+    expect(transform[1].translateY).toBeCloseTo(liveFlight.sheetTop * 0.95, 1)
   })
 })

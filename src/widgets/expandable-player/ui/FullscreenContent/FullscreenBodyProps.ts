@@ -1,5 +1,5 @@
 import { type ViewStyle } from 'react-native'
-import { type AnimatedStyle } from 'react-native-reanimated'
+import { type AnimatedStyle, type SharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { type createStyles } from '../ExpandablePlayer/styles'
@@ -23,5 +23,7 @@ export interface FullscreenBodyProps {
   onOpenDetails: () => void
   onOpenSoundSettings: () => void
   playlist: PlaylistData
+  /** Expand/collapse progress driving the fullscreen compensation layers. */
+  progress: SharedValue<number>
   styles: ReturnType<typeof createStyles>
 }

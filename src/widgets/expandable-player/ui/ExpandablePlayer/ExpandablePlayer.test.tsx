@@ -66,15 +66,9 @@ jest.mock('../../model/useBackgroundRecovery', () => ({
   useBackgroundRecovery: () => 'test-recovery-key',
 }))
 
-jest.mock('../../model/useContainerGeometryGuard', () => ({
-  useContainerGeometryGuard: () => ({ onLayout: jest.fn() }),
-}))
-
 jest.mock('../../model/useExpandAnimation', () => ({
   useExpandAnimation: jest.fn(() => ({
     backdropStyle: {},
-    barCollapsedTop: 755.27,
-    barExpandedTop: 679.45,
     containerStyle: {},
     flightGeometry: {
       barProgress: { value: 0 },
@@ -89,14 +83,18 @@ jest.mock('../../model/useExpandAnimation', () => ({
       tabBarHeightShared: { value: 98 },
       wideBottomInsetShared: { value: 20 },
     },
+    flightGlassStyle: {},
     forceGeometryReapply: jest.fn(),
+    fullScreenHeight: 800,
     fullStyle: {},
     miniBarRestingStyle: {},
     miniBarStyle: {},
     progress: { value: 0 },
-    restingContainerStyle: {},
+    restingGlassStyle: {},
+    restingTransformStyle: {},
     screenHeight: 800,
     screenWidth: 400,
+    settledExpandedSv: { value: false },
     sheetVisibilityStyle: {},
   })),
 }))

@@ -1,11 +1,13 @@
 import { makeMutable } from 'react-native-reanimated'
 import { APP_MAX_CONTENT_WIDTH } from 'shared/ui/layout'
 import { FONT_SIZES, INDENTS, MIN_TOUCH_TARGET } from 'shared/ui/theme'
+import { getContainerTransformStyle } from '../../lib/getContainerTransformStyle'
 import { getMiniPlayerGeometry } from '../../lib/getMiniPlayerGeometry'
 import { getTrackTextHeight } from '../../lib/trackTextMetrics'
 import { type ExpandFlightGeometry } from '../../model/expandFlightContext'
 import { getFullscreenMiddleArea } from '../FullscreenContent/useFullscreenCollapseStyles'
 import { getExpandTitleEase, getExpandTitleScaleEase, TITLE_SCALE_START } from './expandTitleEase'
+import { getLocalExpandTitlePose } from './expandTitleLocalPose'
 import { getExpandTitlePose, getTitleMarqueeViewportWidth } from './expandTitlePose'
 import { getExpandArtworkFlightFromChannels } from './getExpandArtworkFlightFromChannels'
 import { getExpandTitleFlightFromChannels } from './getExpandTitleFlightFromChannels'
@@ -400,6 +402,74 @@ describe('title aspect mismatch', () => {
     expect(flight.miniRect.width / flight.fullRect.width).not.toBeCloseTo(
       flight.miniRect.height / flight.fullRect.height,
       2,
+    )
+  })
+})
+
+describe('getLocalExpandTitlePose — per-axis container-local conversion', () => {
+  const geometry = makeGeometry()
+  const flight = getExpandTitleFlightFromChannels(geometry)
+  const channels = geometry
+
+  test('divides clip scales per axis and keeps the content compensation', () => {
+    for (const p of [0, 0.1, 0.5, 0.9, 0.95, 1]) {
+      const pose = getExpandTitlePose(p, flight)
+      const local = getLocalExpandTitlePose(p, flight, channels)
+      const [, , { scaleX }, { scaleY }] = getContainerTransformStyle(p, channels)
+
+      expect(local.clipScaleX * scaleX).toBeCloseTo(pose.clipScaleX, 9)
+      expect(local.clipScaleY * scaleY).toBeCloseTo(pose.clipScaleY, 9)
+      expect(local.contentScaleX).toBe(pose.contentScaleX)
+      expect(local.contentScaleY).toBe(pose.contentScaleY)
+    }
+  })
+
+  test('composes to the legacy screen block rect and glyph scale at sampled progress', () => {
+    for (const p of [0, 0.05, 0.25, 0.5, 0.75, 0.9, 0.95, 1]) {
+      const pose = getExpandTitlePose(p, flight)
+      const local = getLocalExpandTitlePose(p, flight, channels)
+      const [{ translateX: cTx }, { translateY: cTy }, { scaleX }, { scaleY }] =
+        getContainerTransformStyle(p, channels)
+      const legacyContainerLeft = flight.containerLeft * (1 - p)
+      const legacyContainerTop = flight.containerTop * (1 - p)
+
+      expect(cTx + scaleX * (flight.fullRect.left + local.translateX)).toBeCloseTo(
+        legacyContainerLeft + flight.fullRect.left + pose.translateX,
+        9,
+      )
+      expect(cTy + scaleY * (flight.fullRect.top + local.translateY)).toBeCloseTo(
+        legacyContainerTop + flight.fullRect.top + pose.translateY,
+        9,
+      )
+      expect(scaleX * local.clipScaleX).toBeCloseTo(pose.clipScaleX, 9)
+      expect(scaleY * local.clipScaleY).toBeCloseTo(pose.clipScaleY, 9)
+      expect(scaleX * local.clipScaleX * local.contentScaleX).toBeCloseTo(
+        pose.clipScaleX * pose.contentScaleX,
+        9,
+      )
+      expect(scaleY * local.clipScaleY * local.contentScaleY).toBeCloseTo(
+        pose.clipScaleY * pose.contentScaleY,
+        9,
+      )
+    }
+  })
+
+  test('composes the reduced-motion final pose to the legacy pose', () => {
+    const p = 0.5
+    const pose = getExpandTitlePose(p, flight, true)
+    const local = getLocalExpandTitlePose(p, flight, channels, true)
+    const [{ translateX: cTx }, { translateY: cTy }, { scaleX }, { scaleY }] =
+      getContainerTransformStyle(p, channels)
+    const legacyContainerLeft = flight.containerLeft * (1 - p)
+    const legacyContainerTop = flight.containerTop * (1 - p)
+
+    expect(cTx + scaleX * (flight.fullRect.left + local.translateX)).toBeCloseTo(
+      legacyContainerLeft + flight.fullRect.left + pose.translateX,
+      9,
+    )
+    expect(cTy + scaleY * (flight.fullRect.top + local.translateY)).toBeCloseTo(
+      legacyContainerTop + flight.fullRect.top + pose.translateY,
+      9,
     )
   })
 })
