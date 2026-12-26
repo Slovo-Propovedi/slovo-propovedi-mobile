@@ -35,4 +35,7 @@ export interface ContainerViewProps {
 }
 
 /** Consumer style must not carry geometry keys — enforced by compiler (Issue #63 invariant). */
-export type NonGeometricStyle = Omit<ViewStyle, 'bottom' | 'height' | 'left' | 'top' | 'width'>
+export type NonGeometricStyle = Omit<
+  ViewStyle,
+  'bottom' | 'height' | 'left' | 'top' | 'transform' | 'transformOrigin' | 'width'
+>

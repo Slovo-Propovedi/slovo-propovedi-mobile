@@ -14,6 +14,11 @@ export const createCommonStyles = (theme: ThemeColors) =>
     container: {
       overflow: 'hidden',
       position: 'absolute',
+      // Static origin for the incoming transform-model flight (M3): the
+      // container is laid out at fullscreen size and transform-mapped to the
+      // pill. A pure keyboard-lift translateY is origin-independent, so today's
+      // visuals are unchanged.
+      transformOrigin: 'top left',
       zIndex: 200,
     },
     // The single glass substrate under both the mini pill content and the

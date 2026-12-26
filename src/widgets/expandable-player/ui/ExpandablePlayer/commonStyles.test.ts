@@ -9,6 +9,15 @@ describe('player layers draw order', () => {
     expect(miniLayerStyle.zIndex).toBeLessThan(styles.container.zIndex)
   })
 
+  test('container pins the transform origin to the top-left corner for the transform model', () => {
+    const container = createCommonStyles(LightTheme).container
+
+    expect(container.transformOrigin).toBe('top left')
+    // The keyboard lift is the only transform today; a pure translateY is
+    // origin-independent, so the static origin changes nothing before the switch.
+    expect(container).not.toHaveProperty('transform')
+  })
+
   test('mini pill layer carries no elevation', () => {
     // Android reorders elevation only within sibling groups; the pill's order is
     // carried by zIndex, not elevation.

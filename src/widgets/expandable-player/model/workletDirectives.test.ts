@@ -51,6 +51,14 @@ const WORKLET_HELPERS: Array<[string, string[]]> = [
   ],
   ['../lib/getBackdropCrossfadeOpacity.ts', ['getBackdropCrossfadeOpacity']],
   [
+    '../lib/getContainerTransformStyle.ts',
+    ['getRestRectFromGeometry', 'getContainerTransformStyle'],
+  ],
+  [
+    '../lib/getContainerLocalPose.ts',
+    ['getContainerLocalPoseX', 'getContainerLocalPoseY', 'getContainerLocalScale'],
+  ],
+  [
     '../ui/FullscreenContent/useFullscreenCollapseStyles.ts',
     ['getBottomControlsContentHeight', 'getFullscreenMiddleArea'],
   ],
