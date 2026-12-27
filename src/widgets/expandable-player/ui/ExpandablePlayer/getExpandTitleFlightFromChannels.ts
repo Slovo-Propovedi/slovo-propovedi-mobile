@@ -94,6 +94,7 @@ export const getExpandTitleFlightFromChannels = (
     fullScreenHeight,
     insetsLeft: channels.leftInsetShared.value,
     insetsRight: channels.rightInsetShared.value,
+    insetsTop: channels.topInsetShared.value,
     screenWidth,
     wideBottomInset,
   })

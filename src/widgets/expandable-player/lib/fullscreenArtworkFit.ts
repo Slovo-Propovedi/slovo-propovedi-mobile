@@ -10,6 +10,18 @@ export const FULLSCREEN_ARTWORK_WIDTH_RATIO = 0.62
 // Vertical clearance between the fitted artwork band and the title row below it.
 export const FULLSCREEN_ARTWORK_BOTTOM_CLEARANCE = INDENTS.medium
 
+// Below this meaningful band height the top-centred square would be tiny, so
+// the artwork switches to the side-by-side layout (left of the titles).
+export const SIDE_ARTWORK_MIN_BAND = 80
+
+// Cap of the side-by-side artwork square (keeps it clear of the progress row).
+export const SIDE_ARTWORK_MAX_SIZE = 96
+
+// Gap between the side artwork and the shifted title block.
+export const SIDE_ARTWORK_TITLE_GAP = INDENTS.medium
+
+export type FullscreenArtworkLayout = 'side' | 'top'
+
 /**
  * Side of the centered fullscreen artwork square for a content width: the
  * shared ratio capped at the desktop width. The available band height
@@ -39,47 +51,4 @@ export const getFullscreenArtworkSize = (
 export const getFullscreenArtworkTopInset = (insetsTop: number): number => {
   'worklet'
   return headerControlTop(insetsTop) + MIN_TOUCH_TARGET
-}
-
-/** Vertical band and fitted square of the fullscreen artwork. */
-export interface FullscreenArtworkFit {
-  bandHeight: number
-  bandTop: number
-  centerY: number
-  size: number
-  top: number
-}
-
-/**
- * Fits the centered fullscreen artwork inside the band between the header
- * zone and the title clearance: the square is capped by the band height (not
- * only the width ratio), so a short landscape window no longer spills under
- * the grabber mark or onto the title row, and it is centred in that band.
- * Worklet-safe.
- * @param input - Fit inputs.
- * @param input.insetsTop - Top safe-area inset of the sheet.
- * @param input.middleAreaHeight - Height of the fullscreen middle area.
- * @param input.width - Content width available to the square.
- */
-export const getFullscreenArtworkFit = ({
-  insetsTop,
-  middleAreaHeight,
-  width,
-}: {
-  insetsTop: number
-  middleAreaHeight: number
-  width: number
-}): FullscreenArtworkFit => {
-  'worklet'
-  const bandTop = getFullscreenArtworkTopInset(insetsTop)
-  const bandHeight = Math.max(0, middleAreaHeight - bandTop - FULLSCREEN_ARTWORK_BOTTOM_CLEARANCE)
-  const size = getFullscreenArtworkSize(width, bandHeight)
-
-  return {
-    bandHeight,
-    bandTop,
-    centerY: bandTop + bandHeight / 2,
-    size,
-    top: bandTop + (bandHeight - size) / 2,
-  }
 }

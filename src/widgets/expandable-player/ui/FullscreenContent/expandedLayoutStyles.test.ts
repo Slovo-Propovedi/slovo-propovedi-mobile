@@ -1,8 +1,15 @@
 import { StyleSheet } from 'react-native'
 import { makeMutable } from 'react-native-reanimated'
 import { INDENTS, MIN_TOUCH_TARGET } from 'shared/ui/theme'
-import { getFullscreenArtworkSize } from '../../lib/fullscreenArtworkFit'
+import {
+  getFullscreenArtworkSize,
+  SIDE_ARTWORK_MAX_SIZE,
+  SIDE_ARTWORK_MIN_BAND,
+  SIDE_ARTWORK_TITLE_GAP,
+} from '../../lib/fullscreenArtworkFit'
+import { getFullscreenArtworkFit } from '../../lib/fullscreenArtworkLayout'
 import { getExpandArtworkFlightFromChannels } from '../ExpandablePlayer/getExpandArtworkFlightFromChannels'
+import { getExpandTitleFlightFromChannels } from '../ExpandablePlayer/getExpandTitleFlightFromChannels'
 import { headerControlTop } from './expandedControlsStyles'
 import { expandedLayoutStyles } from './expandedLayoutStyles'
 import { getFullscreenMiddleArea } from './useFullscreenCollapseStyles'
@@ -38,36 +45,89 @@ describe('fullscreen artwork square', () => {
     )
   })
 
-  test('keeps the flight cover between the header zone and the title clearance in landscape', () => {
-    const geometry = {
-      barProgress: makeMutable(0),
-      contentWidthShared: makeMutable(844),
-      fontScaleShared: makeMutable(1),
-      forceWide: false,
-      fullScreenHeightShared: makeMutable(390),
-      leftInsetShared: makeMutable(0),
-      nonTouch: false,
-      rightInsetShared: makeMutable(0),
-      screenWidthShared: makeMutable(844),
-      tabBarHeightShared: makeMutable(98),
-      topInsetShared: makeMutable(0),
-      wideBottomInsetShared: makeMutable(12),
-    }
-    const middle = getFullscreenMiddleArea({ height: 390, width: 844 }, 12, 1)
-    const topInset = headerControlTop(0) + MIN_TOUCH_TARGET
-    const clearance = INDENTS.medium
-    const flight = getExpandArtworkFlightFromChannels(geometry)
-    const top = flight.endCenterY - flight.fullSize / 2
-    const bottom = flight.endCenterY + flight.fullSize / 2
-
-    expect(top).toBeGreaterThanOrEqual(topInset)
-    expect(bottom).toBeLessThanOrEqual(middle.height - clearance)
-    expect(flight.fullSize).toBe(Math.min(844 * 0.62, 480, middle.height - topInset - clearance))
-    // Centred in the adjusted band: equal air above and below inside it.
-    expect(top - topInset).toBeCloseTo(middle.height - clearance - bottom, 5)
+  const landscapeGeometry = () => ({
+    barProgress: makeMutable(0),
+    contentWidthShared: makeMutable(844),
+    fontScaleShared: makeMutable(1),
+    forceWide: false,
+    fullScreenHeightShared: makeMutable(390),
+    leftInsetShared: makeMutable(0),
+    nonTouch: false,
+    rightInsetShared: makeMutable(0),
+    screenWidthShared: makeMutable(844),
+    tabBarHeightShared: makeMutable(98),
+    topInsetShared: makeMutable(0),
+    wideBottomInsetShared: makeMutable(12),
   })
 
-  test('leaves the portrait cover on the width ratio', () => {
+  test('switches landscape to the side-by-side layout with a meaningful artwork, left of the title block', () => {
+    const geometry = landscapeGeometry()
+    const middle = getFullscreenMiddleArea({ height: 390, width: 844 }, 12, 1)
+    const fit = getFullscreenArtworkFit({
+      fontScale: 1,
+      insetsLeft: 0,
+      insetsRight: 0,
+      insetsTop: 0,
+      middleAreaHeight: middle.height,
+      width: 844,
+    })
+
+    expect(fit.bandHeight).toBeLessThan(SIDE_ARTWORK_MIN_BAND)
+    expect(fit.layout).toBe('side')
+    // Never hidden/zero: a meaningful square capped at the side cap, not the tiny band.
+    expect(fit.size).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET)
+    expect(fit.size).toBeLessThanOrEqual(SIDE_ARTWORK_MAX_SIZE)
+    expect(fit.size).toBeGreaterThan(fit.bandHeight)
+    expect(fit.left).toBe(32)
+    expect(fit.titleSlotLeft).toBe(fit.left + fit.size + SIDE_ARTWORK_TITLE_GAP)
+    expect(fit.top).toBe(fit.centerY - fit.size / 2)
+
+    const flight = getExpandArtworkFlightFromChannels(geometry)
+    const titleFlight = getExpandTitleFlightFromChannels(geometry)
+
+    expect(flight.fullSize).toBe(fit.size)
+    expect(flight.endCenterX).toBe(fit.centerX)
+    expect(flight.endCenterY).toBe(fit.centerY)
+    expect(titleFlight.fullRect.left).toBe(fit.titleSlotLeft)
+    expect(titleFlight.fullRect.width).toBe(fit.titleSlotWidth)
+    expect(titleFlight.fullRect.left).toBeGreaterThan(fit.left + fit.size)
+  })
+
+  test('keeps adequate bands top-centred (tablet landscape) between the header zone and the title clearance', () => {
+    const middle = getFullscreenMiddleArea({ height: 768, width: 1024 }, 12, 1)
+    const fit = getFullscreenArtworkFit({
+      fontScale: 1,
+      insetsLeft: 0,
+      insetsRight: 0,
+      insetsTop: 0,
+      middleAreaHeight: middle.height,
+      width: 1024,
+    })
+    const topInset = headerControlTop(0) + MIN_TOUCH_TARGET
+    const clearance = INDENTS.medium
+
+    expect(fit.bandHeight).toBeGreaterThanOrEqual(SIDE_ARTWORK_MIN_BAND)
+    expect(fit.layout).toBe('top')
+    expect(fit.top).toBeGreaterThanOrEqual(topInset)
+    expect(fit.top + fit.size).toBeLessThanOrEqual(middle.height - clearance)
+    expect(fit.titleSlotLeft).toBe(32)
+  })
+
+  test('never hides the artwork: a collapsed band still yields a side-by-side square', () => {
+    const fit = getFullscreenArtworkFit({
+      fontScale: 1,
+      insetsLeft: 0,
+      insetsRight: 0,
+      insetsTop: 0,
+      middleAreaHeight: 0,
+      width: 484,
+    })
+
+    expect(fit.layout).toBe('side')
+    expect(fit.size).toBeGreaterThan(0)
+  })
+
+  test('leaves the portrait cover top-centred on the width ratio (unchanged)', () => {
     const geometry = {
       barProgress: makeMutable(0),
       contentWidthShared: makeMutable(390),
@@ -82,9 +142,21 @@ describe('fullscreen artwork square', () => {
       topInsetShared: makeMutable(0),
       wideBottomInsetShared: makeMutable(12),
     }
+    const middle = getFullscreenMiddleArea({ height: 844, width: 390 }, 12, 1)
+    const fit = getFullscreenArtworkFit({
+      fontScale: 1,
+      insetsLeft: 0,
+      insetsRight: 0,
+      insetsTop: 0,
+      middleAreaHeight: middle.height,
+      width: 390,
+    })
     const flight = getExpandArtworkFlightFromChannels(geometry)
 
+    expect(fit.layout).toBe('top')
     expect(flight.fullSize).toBe(390 * 0.62)
+    expect(flight.fullSize).toBe(fit.size)
+    expect(flight.endCenterX).toBe(195)
   })
 })
 

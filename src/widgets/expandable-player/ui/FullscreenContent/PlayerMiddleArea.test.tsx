@@ -4,11 +4,11 @@ import { makeMutable } from 'react-native-reanimated'
 import { type AudioPlayerData } from 'entities/sermon'
 import { hapticLight } from 'shared/lib/haptics'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
-import { INDENTS, LightTheme, MIN_TOUCH_TARGET, RADIUSES } from 'shared/ui/theme'
+import { LightTheme, MIN_TOUCH_TARGET, RADIUSES } from 'shared/ui/theme'
+import { getFullscreenArtworkFit } from '../../lib/fullscreenArtworkLayout'
 import { getContainerTransformStyle } from '../../lib/getContainerTransformStyle'
 import { type ExpandFlightGeometry, ExpandFlightProvider } from '../../model/expandFlightContext'
 import { createStyles } from '../ExpandablePlayer/styles'
-import { headerControlTop } from './expandedControlsStyles'
 import { ExpandStagingContext } from './expandStagingContext'
 import { PlayerMiddleArea } from './PlayerMiddleArea'
 import { getFullscreenMiddleArea } from './useFullscreenCollapseStyles'
@@ -192,7 +192,7 @@ describe('<PlayerMiddleArea> square cover', () => {
     expect(CoverImage).not.toHaveBeenCalled()
   })
 
-  test('fits the cover placeholder between the header zone and the title clearance in landscape', async () => {
+  test('reserves the side-by-side cover placeholder left of the title block in landscape (never hidden)', async () => {
     mockWindowWidth = 844
     mockWindowHeight = 390
     await renderMiddleArea()
@@ -203,28 +203,57 @@ describe('<PlayerMiddleArea> square cover', () => {
       return style?.aspectRatio === 1 && style?.borderRadius === RADIUSES.slider
     })[0]
     const placeholderStyle = StyleSheet.flatten(placeholder?.props.style)
-    const wrapperStyle = StyleSheet.flatten(placeholder?.parent?.props.style)
     const middle = getFullscreenMiddleArea(
       { height: mockWindowHeight, width: mockWindowWidth },
       mockBottomPadding,
       1,
     )
-    const topInset = headerControlTop(baseProps.insets.top) + MIN_TOUCH_TARGET
-    const clearance = INDENTS.medium
-    const band = middle.height - topInset - clearance
-    const expected = Math.min(mockWindowWidth * 0.62, 480, band)
+    const fit = getFullscreenArtworkFit({
+      fontScale: 1,
+      insetsLeft: baseProps.insets.left,
+      insetsRight: baseProps.insets.right,
+      insetsTop: baseProps.insets.top,
+      middleAreaHeight: middle.height,
+      width: mockWindowWidth,
+    })
 
-    expect(placeholderStyle?.width).toBeCloseTo(expected, 5)
-    expect(placeholderStyle?.height).toBeCloseTo(expected, 5)
-    expect(wrapperStyle?.paddingTop).toBeCloseTo(topInset, 5)
-    expect(wrapperStyle?.paddingBottom).toBeCloseTo(clearance, 5)
+    expect(fit.layout).toBe('side')
+    expect(fit.size).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET)
+    expect(Number(placeholderStyle?.width)).toBeCloseTo(fit.size, 5)
+    expect(Number(placeholderStyle?.height)).toBeCloseTo(fit.size, 5)
+    expect(Number(placeholderStyle?.left)).toBeCloseTo(fit.left, 5)
+    expect(Number(placeholderStyle?.top)).toBeCloseTo(fit.top, 5)
+  })
 
-    // Centred in the adjusted band: top clears the header zone, bottom clears the title.
-    const top = topInset + (band - expected) / 2
-    const bottom = top + expected
+  test('keeps the portrait placeholder top-centred between the header zone and the title clearance', async () => {
+    mockWindowWidth = 400
+    mockWindowHeight = 800
+    await renderMiddleArea()
 
-    expect(top).toBeGreaterThanOrEqual(topInset)
-    expect(bottom).toBeLessThanOrEqual(middle.height - clearance)
+    const placeholder = screen.root?.queryAll(node => {
+      const style = StyleSheet.flatten(node.props.style)
+
+      return style?.aspectRatio === 1 && style?.borderRadius === RADIUSES.slider
+    })[0]
+    const placeholderStyle = StyleSheet.flatten(placeholder?.props.style)
+    const middle = getFullscreenMiddleArea(
+      { height: mockWindowHeight, width: mockWindowWidth },
+      mockBottomPadding,
+      1,
+    )
+    const fit = getFullscreenArtworkFit({
+      fontScale: 1,
+      insetsLeft: baseProps.insets.left,
+      insetsRight: baseProps.insets.right,
+      insetsTop: baseProps.insets.top,
+      middleAreaHeight: middle.height,
+      width: mockWindowWidth,
+    })
+
+    expect(fit.layout).toBe('top')
+    expect(Number(placeholderStyle?.width)).toBeCloseTo(fit.size, 5)
+    expect(Number(placeholderStyle?.left)).toBeCloseTo(fit.left, 5)
+    expect(Number(placeholderStyle?.top)).toBeCloseTo(fit.top, 5)
   })
 })
 

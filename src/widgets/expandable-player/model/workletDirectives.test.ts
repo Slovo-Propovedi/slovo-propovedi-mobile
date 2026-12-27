@@ -68,10 +68,8 @@ const WORKLET_HELPERS: Array<[string, string[]]> = [
     '../ui/FullscreenContent/useFullscreenCollapseStyles.ts',
     ['getBottomControlsContentHeight', 'getFullscreenMiddleArea'],
   ],
-  [
-    '../lib/fullscreenArtworkFit.ts',
-    ['getFullscreenArtworkSize', 'getFullscreenArtworkTopInset', 'getFullscreenArtworkFit'],
-  ],
+  ['../lib/fullscreenArtworkFit.ts', ['getFullscreenArtworkSize', 'getFullscreenArtworkTopInset']],
+  ['../lib/fullscreenArtworkLayout.ts', ['getFullscreenArtworkFit']],
   [
     '../ui/ExpandablePlayer/miniArtworkSlot.ts',
     ['getMiniArtworkSize', 'getMiniArtworkCenterXOffset'],

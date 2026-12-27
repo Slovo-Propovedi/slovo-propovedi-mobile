@@ -7,12 +7,14 @@ import { type AudioPlayerData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { RADIUSES } from 'shared/ui/theme'
 import { getFullscreenArtworkSize } from '../../lib/fullscreenArtworkFit'
+import { getFullscreenArtworkFit } from '../../lib/fullscreenArtworkLayout'
 import { getContainerTransformStyle } from '../../lib/getContainerTransformStyle'
 import { type ExpandFlightGeometry, ExpandFlightProvider } from '../../model/expandFlightContext'
 import { miniPillOpacitySv } from '../../model/miniPillFade'
 import { queueMorphActiveSv } from '../../model/queueMorphActive'
 import { showDetailsAtom } from '../../model/showDetailsAtom'
 import { showPlaylistAtom } from '../../model/showPlaylistAtom'
+import { getFullscreenMiddleArea } from '../FullscreenContent/useFullscreenCollapseStyles'
 import { getExpandArtworkFlightFromChannels } from './getExpandArtworkFlightFromChannels'
 import { getMiniArtworkSize } from './miniArtworkSlot'
 import { PersistentCover } from './PersistentCover'
@@ -313,7 +315,7 @@ describe('<PersistentCover>', () => {
     })
   })
 
-  test('adopts the landscape cover frame from the early native frame while the window still reports portrait', async () => {
+  test('adopts the side-by-side landscape cover frame (left of the title) from the early native frame', async () => {
     mockWindowWidth = 400
     mockWindowHeight = 800
     mockNativeFrame = { height: 390, width: 844 }
@@ -321,16 +323,23 @@ describe('<PersistentCover>', () => {
     await renderCover()
     const artwork = findArtwork()
     const layerStyle = StyleSheet.flatten(artwork?.parent?.props.style)
+    const fit = getFullscreenArtworkFit({
+      fontScale: 1,
+      insetsLeft: 0,
+      insetsRight: 0,
+      insetsTop: 0,
+      middleAreaHeight: getFullscreenMiddleArea({ height: 390, width: 844 }, 20, 1).height,
+      width: 844,
+    })
 
-    // 844x390: middle area 104, band = 104 - 56 header - 16 clearance = 32,
-    // fitted square 32 centred in the band.
+    expect(fit.layout).toBe('side')
     expect(layerStyle).toMatchObject({
-      height: 32,
-      left: 406,
+      height: fit.size,
+      left: fit.left,
       overflow: 'hidden',
       position: 'absolute',
-      top: 56,
-      width: 32,
+      top: fit.top,
+      width: fit.size,
     })
   })
 

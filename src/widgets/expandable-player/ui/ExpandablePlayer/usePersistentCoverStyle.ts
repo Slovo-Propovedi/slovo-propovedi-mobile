@@ -3,7 +3,7 @@ import { type SharedValue, useAnimatedStyle, useReducedMotion } from 'react-nati
 import { searchFocusMorphDriver } from 'widgets/search-island/@x/morphDrivers'
 import { useBarBottomPadding } from 'shared/ui/layout'
 import { getExpandArtworkLocalPose } from '../../lib/expandArtworkLocalPose'
-import { getFullscreenArtworkFit } from '../../lib/fullscreenArtworkFit'
+import { getFullscreenArtworkFit } from '../../lib/fullscreenArtworkLayout'
 import { MINI_PILL_TUCK_DISTANCE } from '../../lib/getMiniPlayerGeometry'
 import { useMiniPillShiftTranslateY } from '../../lib/useMiniPillShiftTranslateY'
 import { useExpandFlightGeometry } from '../../model/expandFlightContext'
@@ -48,6 +48,9 @@ export const usePersistentCoverStyle = ({
     fontScale,
   )
   const fit = getFullscreenArtworkFit({
+    fontScale,
+    insetsLeft: insets.left,
+    insetsRight: insets.right,
     insetsTop: insets.top,
     middleAreaHeight: middleArea.height,
     width: windowWidth,
@@ -76,7 +79,7 @@ export const usePersistentCoverStyle = ({
   return {
     frame: {
       height: fit.size,
-      left: (windowWidth - fit.size) / 2,
+      left: fit.left,
       top: fit.top,
       width: fit.size,
     },

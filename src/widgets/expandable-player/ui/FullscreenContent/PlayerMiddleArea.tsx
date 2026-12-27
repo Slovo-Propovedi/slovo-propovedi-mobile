@@ -4,10 +4,7 @@ import Animated, { type AnimatedStyle, type SharedValue } from 'react-native-rea
 import { type AudioPlayerData } from 'entities/sermon'
 import { hapticLight } from 'shared/lib/haptics'
 import { useBarBottomPadding } from 'shared/ui/layout'
-import {
-  FULLSCREEN_ARTWORK_BOTTOM_CLEARANCE,
-  getFullscreenArtworkFit,
-} from '../../lib/fullscreenArtworkFit'
+import { getFullscreenArtworkFit } from '../../lib/fullscreenArtworkLayout'
 import { type MorphSlotProps } from '../../model/useMorphSlots'
 import { usePlayerWindowSize } from '../../model/usePlayerWindowSize'
 import { type createStyles } from '../ExpandablePlayer/styles'
@@ -57,6 +54,9 @@ export const PlayerMiddleArea = ({
   const bottomPadding = useBarBottomPadding()
   // Fitted cover slot, height-capped and band-centred like the persistent cover.
   const fit = getFullscreenArtworkFit({
+    fontScale,
+    insetsLeft: insets.left,
+    insetsRight: insets.right,
     insetsTop: insets.top,
     middleAreaHeight: getFullscreenMiddleArea(
       { height: windowHeight, width: windowWidth },
@@ -107,19 +107,18 @@ export const PlayerMiddleArea = ({
       />
       {/* The shared morph layer owns the artwork at every rest state, so this
           block only reserves the measured square slot. */}
-      <Animated.View
-        pointerEvents='none'
-        style={[
-          styles.fullscreenArtworkWrapper,
-          { paddingBottom: FULLSCREEN_ARTWORK_BOTTOM_CLEARANCE, paddingTop: fit.bandTop },
-          artworkStyle,
-        ]}
-      >
+      <Animated.View pointerEvents='none' style={[styles.fullscreenArtworkWrapper, artworkStyle]}>
         <Animated.View
           {...(coverSlotProps ?? {})}
           style={[
             styles.fullscreenArtwork,
-            { height: fit.size, width: fit.size },
+            {
+              height: fit.size,
+              left: fit.left,
+              position: 'absolute',
+              top: fit.top,
+              width: fit.size,
+            },
             compensationStyle,
           ]}
         />

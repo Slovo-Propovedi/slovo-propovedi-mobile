@@ -1,4 +1,4 @@
-import { getFullscreenArtworkFit } from '../../lib/fullscreenArtworkFit'
+import { getFullscreenArtworkFit } from '../../lib/fullscreenArtworkLayout'
 import { type MorphRect } from '../../lib/getMorphPoses'
 import { compactCoverSlot } from './PlaylistInlineView.styles'
 
@@ -19,24 +19,26 @@ export interface MorphFallbackSlots {
  * @param area.height - Middle-area height.
  * @param insets - Applied safe-area insets of the fullscreen content.
  * @param insets.left - Left safe-area inset.
+ * @param insets.right - Right safe-area inset.
  * @param insets.top - Top safe-area inset.
+ * @param fontScale - OS font scale (title row height in the side-by-side layout).
  */
 export const getMorphFallbackSlots = (
   area: { height: number; width: number },
-  insets: { left: number; top: number },
+  insets: { left: number; right?: number; top: number },
+  fontScale = 1,
 ): MorphFallbackSlots => {
   const fit = getFullscreenArtworkFit({
+    fontScale,
+    insetsLeft: insets.left,
+    insetsRight: insets.right ?? 0,
     insetsTop: insets.top,
     middleAreaHeight: area.height,
     width: area.width,
   })
 
   return {
-    cover: {
-      left: (area.width - fit.size) / 2,
-      size: fit.size,
-      top: fit.top,
-    },
+    cover: { left: fit.left, size: fit.size, top: fit.top },
     list: compactCoverSlot(insets),
   }
 }

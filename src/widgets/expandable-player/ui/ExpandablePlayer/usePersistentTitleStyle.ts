@@ -54,6 +54,7 @@ export const usePersistentTitleStyle = ({
     fullScreenHeight: windowHeight,
     insetsLeft: insets.left,
     insetsRight: insets.right,
+    insetsTop: insets.top,
     screenWidth: windowWidth,
     wideBottomInset: bottomPadding,
   })

@@ -4,6 +4,7 @@ import { type AnimatedStyle, type SharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { useMorphSlots } from '../../model/useMorphSlots'
+import { usePlayerWindowSize } from '../../model/usePlayerWindowSize'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { MorphArtworkLayer } from './MorphArtworkLayer'
 import { getMorphFallbackSlots } from './morphFallbackSlots'
@@ -13,12 +14,8 @@ import { compactCoverSlot } from './PlaylistInlineView.styles'
 import { type FullscreenHandlers } from './useFullscreenHandlers'
 import { useFullscreenMorphArea } from './useFullscreenMorphArea'
 
-// Middle area of the fullscreen player. It hosts the cover view and the inline
-// queue; during the queue morph both stay mounted and the shared artwork layer
-// bridges the two, interpolating one square between their measured slots. At
-// rest only the target view remains (cover at p=0, queue at p=1); the persistent
-// cover layer owns the cover rest and the mini → fullscreen flight, while the
-// queue rest paints its artwork inside the scrolling content.
+// Middle area of the fullscreen player: cover view and inline queue; the shared
+// artwork layer bridges the queue morph. The persistent cover owns the cover rest/flight.
 export const FullscreenMainArea = ({
   audio,
   blurhash,
@@ -60,10 +57,13 @@ export const FullscreenMainArea = ({
     isSettledLayoutRef,
     slots.containerProps.onLayout,
   )
-  const fallback = useMemo(() => getMorphFallbackSlots(area, insets), [area, insets])
+  const { fontScale } = usePlayerWindowSize()
+  const fallback = useMemo(
+    () => getMorphFallbackSlots(area, insets, fontScale),
+    [area, fontScale, insets],
+  )
   const showList = handlers.showPlaylist || isMorphing
-  // Anchor the committed static frame on the flight's start side (the settled
-  // side mid-morph), so render never reads the live morph shared value.
+  // Anchor the static frame on the flight's start side (no live morph SV in render).
   const restingProgress = isMorphing === handlers.showPlaylist ? 0 : 1
   const backgroundColor = playlist.cover?.primaryColor ?? undefined
 

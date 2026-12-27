@@ -1,10 +1,8 @@
 import { type SharedValue } from 'react-native-reanimated'
 import { useBarBottomPadding, useIsWideLayout } from 'shared/ui/layout'
 import { FONT_SIZES, INDENTS, MIN_TOUCH_TARGET, PLAYER_SIZES } from 'shared/ui/theme'
-import {
-  getFullscreenArtworkFit,
-  getFullscreenArtworkTopInset,
-} from '../../lib/fullscreenArtworkFit'
+import { getFullscreenArtworkTopInset } from '../../lib/fullscreenArtworkFit'
+import { getFullscreenArtworkFit } from '../../lib/fullscreenArtworkLayout'
 import { getCollapseHideThresholds } from '../../lib/getCollapseHideThresholds'
 import {
   FULLSCREEN_TRACK_FONT_SIZE,
@@ -12,7 +10,7 @@ import {
   TRACK_TEXT_LINE_HEIGHT_RATIO,
 } from '../../lib/trackTextMetrics'
 import { useCollapseHideStyles } from '../../model/useOpacityStyles'
-import { usePlayerWindowSize } from '../../model/usePlayerWindowSize'
+import { usePlayerViewport } from '../../model/usePlayerViewport'
 import { PLAYER_ROWS_GAP } from './expandedControlsStyles'
 
 // Track info row: two equal xxl lines (title + subtitle) with PlayerTrackText's
@@ -92,7 +90,7 @@ export const getFullscreenMiddleArea = (
  * @param insetsTop - Applied top safe-area inset of the header chrome.
  */
 export const useFullscreenCollapseStyles = (progress: SharedValue<number>, insetsTop: number) => {
-  const { fontScale, height, width } = usePlayerWindowSize()
+  const { fontScale, height, insets, width } = usePlayerViewport()
   const bottomPadding = useBarBottomPadding()
   const isWideLayout = useIsWideLayout()
   const miniPlayerHeight = isWideLayout
@@ -104,6 +102,9 @@ export const useFullscreenCollapseStyles = (progress: SharedValue<number>, inset
   // values): a one-stale-frame offset is acceptable for an opacity ramp.
   const { coverHideQ, headerHideQ } = getCollapseHideThresholds({
     artworkSize: getFullscreenArtworkFit({
+      fontScale,
+      insetsLeft: insets.left,
+      insetsRight: insets.right,
       insetsTop,
       middleAreaHeight: middleArea.height,
       width,

@@ -6,7 +6,7 @@ import { getIsWideLayoutSync } from 'shared/ui/layout'
 import { getExpandArtworkFlight } from '../../lib/expandArtworkFlight'
 import { getExpandArtworkLocalPose } from '../../lib/expandArtworkLocalPose'
 import { getExpandArtworkSheetRide } from '../../lib/expandArtworkStage'
-import { getFullscreenArtworkFit } from '../../lib/fullscreenArtworkFit'
+import { getFullscreenArtworkFit } from '../../lib/fullscreenArtworkLayout'
 import { type ExpandFlightGeometry, ExpandFlightProvider } from '../../model/expandFlightContext'
 import { useGeometryAnimatedStyles } from '../../model/useGeometryAnimatedStyles'
 import { getFullscreenMiddleArea } from '../FullscreenContent/useFullscreenCollapseStyles'
@@ -65,6 +65,9 @@ const expectedFlight = (geometry: ExpandFlightGeometry) => {
     geometry.fontScaleShared.value,
   ).height
   const fit = getFullscreenArtworkFit({
+    fontScale: geometry.fontScaleShared.value,
+    insetsLeft: geometry.leftInsetShared.value,
+    insetsRight: geometry.rightInsetShared.value,
     insetsTop: geometry.topInsetShared.value,
     middleAreaHeight,
     width: screenWidth,
@@ -73,6 +76,7 @@ const expectedFlight = (geometry: ExpandFlightGeometry) => {
   return getExpandArtworkFlight({
     barProgress: geometry.barProgress.value,
     contentWidth: geometry.contentWidthShared.value,
+    fullCenterX: fit.centerX,
     fullCenterY: fit.centerY,
     fullScreenHeight,
     fullSize: fit.size,
