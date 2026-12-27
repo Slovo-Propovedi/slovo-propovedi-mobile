@@ -20,6 +20,7 @@ export const PlaylistSummaryFooter = ({
   reserveHeight,
   separatorColor,
   sermons,
+  textColor,
 }: {
   contentPull: SharedValue<number>
   onPressPreacher?: (artist: string) => void
@@ -27,6 +28,7 @@ export const PlaylistSummaryFooter = ({
   reserveHeight: number
   separatorColor: ColorValue
   sermons: SermonData[]
+  textColor: string
 }) => {
   const { currentTheme } = useTheme()
   const { count, totalDurationSeconds } = computePlaylistSummary(sermons)
@@ -43,9 +45,10 @@ export const PlaylistSummaryFooter = ({
     <PlaylistPullBlock contentPull={contentPull} reserveHeight={reserveHeight}>
       <View style={[styles.container, { backgroundColor: withAlpha(currentTheme.primary, 0.12) }]}>
         <View style={[styles.divider, { borderTopColor: separatorColor }]} />
-        <Text style={[styles.summary, { color: currentTheme.text }]}>{summary}</Text>
+        <Text style={[styles.summary, { color: textColor }]}>{summary}</Text>
         <PlaylistPreachersSlider
           sermons={sermons}
+          textColor={textColor}
           onPressPreacher={onPressPreacher}
           onPressTitle={onPressPreachersTitle}
         />
