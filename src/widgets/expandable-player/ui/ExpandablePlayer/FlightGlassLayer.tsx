@@ -33,6 +33,7 @@ const SHEEN_LOCATIONS: readonly [number, number, number] = [
  * @param root0.flightOpacityStyle - Crossfade opacity of the flight glass (0 at rest, 1 in flight).
  * @param root0.isLight - Active theme for the glass paint.
  * @param root0.progress - Expand/collapse progress driving the sheet geometry and backdrop.
+ * @param root0.restingGlassStyle - Settled resting glass rect (plain shadow-tree fallback).
  * @param root0.styles - Player style sheet.
  */
 export const FlightGlassLayer = ({
@@ -41,6 +42,7 @@ export const FlightGlassLayer = ({
   flightOpacityStyle,
   isLight,
   progress,
+  restingGlassStyle,
   styles,
 }: {
   blurhash: null | string | undefined
@@ -48,6 +50,7 @@ export const FlightGlassLayer = ({
   flightOpacityStyle: AnimatedStyle<ViewStyle>
   isLight: boolean
   progress: ContainerViewProps['progress']
+  restingGlassStyle?: ContainerViewProps['collapsedGlassStyle']
   styles: ContainerViewProps['styles']
 }) => {
   const channels = useExpandFlightGeometry()
@@ -69,6 +72,17 @@ export const FlightGlassLayer = ({
   const backdropOpacityStyle = useAnimatedStyle(() => ({
     opacity: isPainted ? getFlightBackdropOpacity(progress.value) : 0,
   }))
+  // Plain committed resting rect AFTER the animated handle (shadow-tree
+  // last-wins): a Fabric commit that re-asserts static props mid-flight lands
+  // on the settled (start-pose) rect instead of stale first-generation values,
+  // and at both rests it equals the animated p=0/p=1 rect exactly.
+  const restingSheetStyle = restingGlassStyle && {
+    borderRadius: restingGlassStyle.borderTopLeftRadius,
+    height: restingGlassStyle.height,
+    left: restingGlassStyle.left,
+    top: restingGlassStyle.top,
+    width: restingGlassStyle.width,
+  }
   const fill = getGlassFill(isLight, Platform.OS === 'android' ? GLASS.android.fillAlphaBoost : 0)
   const wash = getGlassWash(isLight)
   const rim = getGlassBorder(isLight)
@@ -77,7 +91,7 @@ export const FlightGlassLayer = ({
     <Animated.View
       pointerEvents='none'
       testID='flight-glass'
-      style={[styles.flightGlassLayer, sheetStyle]}
+      style={[styles.flightGlassLayer, sheetStyle, restingSheetStyle]}
     >
       <Animated.View pointerEvents='none' style={[StyleSheet.absoluteFill, flightOpacityStyle]}>
         <Animated.View style={[StyleSheet.absoluteFill, rimStyle, { backgroundColor: fill }]}>

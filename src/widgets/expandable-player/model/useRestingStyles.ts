@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
-import { useIsWideLayout } from 'shared/ui/layout'
+import { isTVPlatform } from 'shared/lib/tv'
+import { getIsWideLayoutSync } from 'shared/ui/layout'
 import { getHealedMiniBarRestingStyle } from '../lib/getHealedMiniBarRestingStyle'
 import { getRestingGlassStyle } from '../lib/getRestingGlassStyle'
 import { getRestingTransformStyle } from '../lib/getRestingTransformStyle'
@@ -47,7 +48,10 @@ export const useRestingStyles = ({
   tabBarHeight,
   wideBottomInset,
 }: UseRestingStylesInput) => {
-  const isWideLayout = useIsWideLayout()
+  // Same viewport + predicate as the flight worklets read from their shared
+  // channels: the resting styles and the moving rect can never pick different
+  // layout modes for the same window.
+  const isWideLayout = getIsWideLayoutSync(screenWidth, fullScreenHeight, isTVPlatform())
   // Wide has no bottom row to fold into: the expanded pose is the only pose.
   const restingBarCollapsed = isWideLayout ? false : barCollapsed
 

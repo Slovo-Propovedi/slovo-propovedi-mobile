@@ -30,9 +30,20 @@ const makeGeometry = () => ({
 const renderLayer = async ({
   blurhash = null,
   progressValue,
+  restingGlassStyle,
 }: {
   blurhash?: null | string
   progressValue: number
+  restingGlassStyle?: {
+    borderBottomLeftRadius: number
+    borderBottomRightRadius: number
+    borderTopLeftRadius: number
+    borderTopRightRadius: number
+    height: number
+    left: number
+    top: number
+    width: number
+  }
 }) => {
   const progress = makeMutable(progressValue)
   const geometry = makeGeometry()
@@ -45,6 +56,7 @@ const renderLayer = async ({
         flightOpacityStyle={{}}
         currentTheme={LightTheme}
         styles={createStyles(LightTheme)}
+        restingGlassStyle={restingGlassStyle}
       />
     </ExpandFlightProvider>,
   )
@@ -77,6 +89,31 @@ describe('<FlightGlassLayer> native sheet surface', () => {
 
     expect(screen.root?.queryAll(node => node.props.clipPath !== undefined)).toHaveLength(0)
     expect(screen.root?.queryAll(node => node.props.rx !== undefined)).toHaveLength(0)
+  })
+})
+
+describe('<FlightGlassLayer> mid-flight commit defense', () => {
+  test('keeps the settled resting rect as a plain fallback after the animated sheet style', async () => {
+    const restingGlassStyle = {
+      borderBottomLeftRadius: 24,
+      borderBottomRightRadius: 24,
+      borderTopLeftRadius: 24,
+      borderTopRightRadius: 24,
+      height: 48,
+      left: 25,
+      top: 654,
+      width: 350,
+    }
+    await renderLayer({ progressValue: 0.8, restingGlassStyle })
+    const style = StyleSheet.flatten(screen.getByTestId('flight-glass').props.style)
+
+    expect(style).toMatchObject({
+      borderRadius: 24,
+      height: 48,
+      left: 25,
+      top: 654,
+      width: 350,
+    })
   })
 })
 

@@ -8,6 +8,7 @@ import { ContainerGlassLayer } from './ContainerGlassLayer'
 import { createStyles } from './styles'
 
 const mockBlurProps: Array<{ restingGlassStyle?: Record<string, unknown> }> = []
+const mockFlightProps: Array<Record<string, unknown>> = []
 
 jest.mock('./BlurGlassLayer', () => ({
   BlurGlassLayer: (props: { restingGlassStyle?: Record<string, unknown> }) => {
@@ -16,7 +17,13 @@ jest.mock('./BlurGlassLayer', () => ({
     return null
   },
 }))
-jest.mock('./FlightGlassLayer', () => ({ FlightGlassLayer: () => null }))
+jest.mock('./FlightGlassLayer', () => ({
+  FlightGlassLayer: (props: Record<string, unknown>) => {
+    mockFlightProps.push(props)
+
+    return null
+  },
+}))
 jest.mock('../../model/useGlassFlightOpacity', () => ({
   useGlassFlightOpacity: jest.fn(() => ({
     blurOpacityStyle: {},
@@ -61,6 +68,7 @@ const baseProps = {
 describe('<ContainerGlassLayer> rest-committed mirror', () => {
   beforeEach(() => {
     mockBlurProps.length = 0
+    mockFlightProps.length = 0
     jest.mocked(useGlassFlightOpacity).mockClear()
   })
 
@@ -85,5 +93,23 @@ describe('<ContainerGlassLayer> rest-committed mirror', () => {
     expect(mockBlurProps.at(-1)?.restingGlassStyle).toBe(EXPANDED_GLASS_STYLE)
     const lastCall = jest.mocked(useGlassFlightOpacity).mock.calls.at(-1)
     expect(lastCall?.[2]?.value).toBe(true)
+  })
+})
+
+describe('<ContainerGlassLayer> flight resting fallback', () => {
+  beforeEach(() => {
+    mockFlightProps.length = 0
+  })
+
+  test('passes the settled resting glass rect to the flight layer as the commit fallback', async () => {
+    const { rerender } = await renderWithProviders(
+      <ContainerGlassLayer {...baseProps} isExpandedSettled={false} />,
+    )
+
+    expect(mockFlightProps.at(-1)?.restingGlassStyle).toBe(COLLAPSED_GLASS_STYLE)
+
+    await rerender(<ContainerGlassLayer {...baseProps} isExpandedSettled />)
+
+    expect(mockFlightProps.at(-1)?.restingGlassStyle).toBe(EXPANDED_GLASS_STYLE)
   })
 })

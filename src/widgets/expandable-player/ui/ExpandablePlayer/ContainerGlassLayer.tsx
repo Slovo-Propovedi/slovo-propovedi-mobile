@@ -63,6 +63,10 @@ export const ContainerGlassLayer = ({
     restCommittedExpandedSv.value = layoutExpanded
   }, [layoutExpanded, restCommittedExpandedSv])
   const restingGlassStyle = layoutExpanded ? expandedGlassStyle : collapsedGlassStyle
+  // Settled (start-pose during a flight) glass rect as the flight layer's plain
+  // shadow-tree fallback — the same commit defense the container gets from
+  // `restingTransformStyle` after its animated handle.
+  const settledGlassStyle = isExpandedSettled ? expandedGlassStyle : collapsedGlassStyle
   const blurhash = resolveArtworkBlurhash(audio, playlist)
 
   return (
@@ -81,6 +85,7 @@ export const ContainerGlassLayer = ({
         blurhash={blurhash}
         progress={progress}
         currentTheme={currentTheme}
+        restingGlassStyle={settledGlassStyle}
         flightOpacityStyle={flightOpacityStyle}
       />
     </View>

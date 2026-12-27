@@ -19,7 +19,10 @@ interface RestingGlassStyleInput {
  * updates — unlike Reanimated JS-triggered commits, Issue #63). This layer is
  * only visible at a settled rest (the moving flight glass is the native
  * `FlightGlassLayer`), so it carries no per-frame layout animation and
- * exactly matches the resting pill/sheet silhouette at both ends.
+ * exactly matches the resting pill/sheet silhouette at both ends. It returns
+ * an EXPLICIT `height` from the same `getMiniPlayerGeometry` source the flight
+ * rect uses (never a parent-relative `bottom` stretch), so the resting rect is
+ * bit-identical to `getFlightSheetRect` at p=0/p=1 regardless of the host box.
  * @param input - Input geometry parameters.
  * @param input.barCollapsed - Whether the bottom bar is collapsed to one row.
  * @param input.contentWidth - Width the resting pill is sized from; defaults to `screenWidth`.
@@ -46,7 +49,7 @@ export const getRestingGlassStyle = ({
       borderBottomRightRadius: 0,
       borderTopLeftRadius: 0,
       borderTopRightRadius: 0,
-      bottom: 0,
+      height: fullScreenHeight,
       left: 0,
       top: 0,
       // The fullscreen sheet always spans the LIVE window, never the base.
@@ -68,7 +71,7 @@ export const getRestingGlassStyle = ({
     borderBottomRightRadius: geometry.radius,
     borderTopLeftRadius: geometry.radius,
     borderTopRightRadius: geometry.radius,
-    bottom: geometry.bottom,
+    height: geometry.height,
     left: geometry.left,
     top: geometry.top,
     width: geometry.width,

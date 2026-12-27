@@ -135,6 +135,33 @@ describe('getFlightSheetRect golden parity with the container transform', () => 
   )
 })
 
+describe('getFlightSheetRect mid-flight tracking (fast-flick model)', () => {
+  test.each(LAYOUTS)(
+    '$label: height follows progress linearly and matches the container transform at sampled frames',
+    layout => {
+      const channels = channelsFor(layout)
+      const rest = getFlightSheetRect(0, channels)
+
+      for (const p of [0.05, 0.2, 0.4, 0.6, 0.8, 0.95, 1]) {
+        const rect = getFlightSheetRect(p, channels)
+        const [{ translateX }, { translateY }, { scaleX }, { scaleY }] = getContainerTransformStyle(
+          p,
+          channels,
+        )
+
+        expect(rect.height).toBeCloseTo(
+          rest.height + (layout.fullScreenHeight - rest.height) * p,
+          9,
+        )
+        expect(rect.height).toBeCloseTo(layout.fullScreenHeight * scaleY, 9)
+        expect(rect.width).toBeCloseTo(layout.screenWidth * scaleX, 9)
+        expect(rect.left).toBeCloseTo(translateX, 9)
+        expect(rect.top).toBeCloseTo(translateY, 9)
+      }
+    },
+  )
+})
+
 describe('getContainerTransformStyle endpoints', () => {
   test.each(LAYOUTS)('$label: p=1 is the exact identity transform', layout => {
     expect(getContainerTransformStyle(1, channelsFor(layout))).toEqual([
