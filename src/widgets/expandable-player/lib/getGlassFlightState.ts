@@ -3,7 +3,7 @@
  * settled rest (progress exactly at its endpoint AND the settled SV AND the
  * committed resting-layout mirror agreeing with it) shows the hardware-blur
  * glass; any drag, interior progress, lagging settle commit or lagging resting
- * layout commit keeps the SVG flight glass so the silhouette never waits on
+ * layout commit keeps the flight glass surface so the silhouette never waits on
  * the shadow-tree layout.
  * Worklet-safe: used by the glass crossfade reaction.
  * @param progress - Expand/collapse progress (0 = pill, 1 = fullscreen).

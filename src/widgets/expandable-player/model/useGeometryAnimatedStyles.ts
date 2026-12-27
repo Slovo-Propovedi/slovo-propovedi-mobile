@@ -13,12 +13,11 @@ interface GeometryAnimatedStylesInput {
 }
 
 /**
- * Animated geometry styles of the content container, the SVG flight glass and
- * the mini pill, derived from the SAME shared pre-paint window channels as the
- * persistent cover and pill-content ride (`flightGeometry`). The container and
- * the flight glass share one transform worklet source and therefore move in
- * lockstep on the transform fast path; neither carries per-frame layout props.
- * The mini pill remains layout-positioned.
+ * Animated geometry styles of the content container and the mini pill, derived
+ * from the SAME shared pre-paint window channels as the persistent cover and
+ * pill-content ride (`flightGeometry`). The container moves on the transform
+ * fast path with no per-frame layout props; the mini pill remains
+ * layout-positioned.
  * @param input - Shared flight channels, heal tick and expand progress.
  * @param input.flightGeometry - Shared pre-paint geometry channels.
  * @param input.geometryReapplyTick - Alternating heal tick for the Issue #63 re-apply channel.
@@ -39,9 +38,6 @@ export const useGeometryAnimatedStyles = ({
     wideBottomInsetShared,
   } = flightGeometry
   const containerStyle = useAnimatedStyle(() =>
-    getFlightTransformStyle(progress.value, flightGeometry, geometryReapplyTick),
-  )
-  const flightGlassStyle = useAnimatedStyle(() =>
     getFlightTransformStyle(progress.value, flightGeometry, geometryReapplyTick),
   )
   const miniBarStyle = useAnimatedStyle(() => {
@@ -69,5 +65,5 @@ export const useGeometryAnimatedStyles = ({
     return { ...style, bottom: style.bottom - reapply }
   })
 
-  return { containerStyle, flightGlassStyle, miniBarStyle }
+  return { containerStyle, miniBarStyle }
 }

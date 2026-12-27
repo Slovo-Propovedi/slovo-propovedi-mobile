@@ -20,7 +20,7 @@ describe('player layers draw order', () => {
     expect(container).not.toHaveProperty('borderRadius')
   })
 
-  test('glass slot is a plain fullscreen host while the flight glass owns the transform', () => {
+  test('glass slot is a plain fullscreen host and the flight glass owns a screen-space rect', () => {
     const styles = createCommonStyles(LightTheme)
 
     expect(styles.glassLayer).not.toHaveProperty('transformOrigin')
@@ -28,7 +28,8 @@ describe('player layers draw order', () => {
     expect(styles.glassLayer.position).toBe('absolute')
     expect(styles.blurGlassLayer).not.toHaveProperty('transformOrigin')
     expect(styles.blurGlassLayer.overflow).toBe('hidden')
-    expect(styles.flightGlassLayer.transformOrigin).toBe('top left')
+    expect(styles.flightGlassLayer).not.toHaveProperty('transformOrigin')
+    expect(styles.flightGlassLayer).not.toHaveProperty('transform')
     expect(styles.flightGlassLayer.overflow).toBe('hidden')
   })
 

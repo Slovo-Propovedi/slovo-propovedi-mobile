@@ -51,7 +51,6 @@ const WORKLET_HELPERS: Array<[string, string[]]> = [
   ['../lib/expandArtworkLocalPose.ts', ['getExpandArtworkLocalPose']],
   ['../lib/getBackdropCrossfadeOpacity.ts', ['getBackdropCrossfadeOpacity']],
   ['../lib/getContainerGeometryStyle.ts', ['getContainerGeometryStyle']],
-  ['../lib/getContainerRestRadius.ts', ['getContainerRestRadius']],
   [
     '../lib/getContainerTransformStyle.ts',
     [
@@ -61,8 +60,8 @@ const WORKLET_HELPERS: Array<[string, string[]]> = [
       'getContainerTransformStyle',
     ],
   ],
+  ['../lib/getFlightSheetRect.ts', ['getFlightSheetRect']],
   ['../lib/getFlightTransformStyle.ts', ['getFlightTransformStyle']],
-  ['../lib/getGlassCapsuleRadii.ts', ['getGlassCapsuleRadii']],
   ['../lib/getGlassCrossfadeOpacity.ts', ['getGlassCrossfadeOpacity']],
   ['../lib/getGlassFlightState.ts', ['getGlassFlightState']],
   [

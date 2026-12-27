@@ -79,7 +79,6 @@ export const ExpandablePlayerStage = ({
           onAddToPlaylist={onAddToPlaylist}
           screenWidth={animation.screenWidth}
           containerStyle={animation.containerStyle}
-          flightGlassStyle={animation.flightGlassStyle}
           fullScreenHeight={animation.fullScreenHeight}
           isExpandedSettled={animation.settledExpanded}
           settledExpandedSv={animation.settledExpandedSv}

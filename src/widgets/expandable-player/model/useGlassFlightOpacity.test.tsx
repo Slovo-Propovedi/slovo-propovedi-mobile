@@ -72,7 +72,7 @@ describe('useGlassFlightOpacity', () => {
     }
   }
 
-  test('starts on the resting blur glass and switches to the SVG flight glass', async () => {
+  test('starts on the resting blur glass and switches to the flight glass surface', async () => {
     const harness = await setup({ progress: 0, restCommitted: false, settled: false })
     const timing = jest.mocked(Reanimated.withTiming)
 

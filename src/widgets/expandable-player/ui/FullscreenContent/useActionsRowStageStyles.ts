@@ -1,6 +1,10 @@
 import { type SharedValue, useAnimatedStyle } from 'react-native-reanimated'
 import { type ExpandFlightGeometry, useExpandFlightGeometry } from '../../model/expandFlightContext'
 import { getExpandActionsPose } from '../ExpandablePlayer/expandActionsPose'
+import {
+  type ExpandFlightGeometries,
+  useExpandFlightDerived,
+} from '../ExpandablePlayer/expandFlightDerivedContext'
 import { getExpandTransportFlightFromChannels } from '../ExpandablePlayer/getExpandTransportFlightFromChannels'
 import { useExpandStaging } from './expandStagingContext'
 
@@ -14,13 +18,14 @@ const REST_POSE = {
 const getSlotStyle = (
   progress: SharedValue<number> | undefined,
   channels: ExpandFlightGeometry,
+  derivedFlight: null | SharedValue<ExpandFlightGeometries>,
   reducedMotion: boolean,
   key: ActionSlotKey,
 ) => {
   'worklet'
   if (!progress) return REST_POSE
 
-  const flight = getExpandTransportFlightFromChannels(channels)
+  const flight = derivedFlight?.value.transport ?? getExpandTransportFlightFromChannels(channels)
   const slot = getExpandActionsPose(progress.value, flight, channels, reducedMotion)[key]
 
   return {
@@ -42,15 +47,18 @@ const getSlotStyle = (
 export const useActionsRowStageStyles = () => {
   const staging = useExpandStaging()
   const channels = useExpandFlightGeometry()
+  const derivedFlight = useExpandFlightDerived()
   const progress = staging?.progress
   const reducedMotion = staging?.reducedMotion ?? false
   const repeatStyle = useAnimatedStyle(() =>
-    getSlotStyle(progress, channels, reducedMotion, 'repeat'),
+    getSlotStyle(progress, channels, derivedFlight, reducedMotion, 'repeat'),
   )
   const queueStyle = useAnimatedStyle(() =>
-    getSlotStyle(progress, channels, reducedMotion, 'queue'),
+    getSlotStyle(progress, channels, derivedFlight, reducedMotion, 'queue'),
   )
-  const menuStyle = useAnimatedStyle(() => getSlotStyle(progress, channels, reducedMotion, 'menu'))
+  const menuStyle = useAnimatedStyle(() =>
+    getSlotStyle(progress, channels, derivedFlight, reducedMotion, 'menu'),
+  )
 
   return { menuStyle, queueStyle, repeatStyle }
 }

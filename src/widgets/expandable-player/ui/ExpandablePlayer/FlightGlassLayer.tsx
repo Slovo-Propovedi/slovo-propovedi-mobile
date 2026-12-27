@@ -1,66 +1,78 @@
-import { StyleSheet, type ViewStyle } from 'react-native'
+import { LinearGradient } from 'expo-linear-gradient'
+import { Platform, StyleSheet, type ViewStyle } from 'react-native'
 import Animated, { type AnimatedStyle, useAnimatedStyle } from 'react-native-reanimated'
+import { getGlassBorder, getGlassFill, getGlassWash, GLASS } from 'shared/ui'
 import { getFlightBackdropOpacity } from '../../lib/getBackdropCrossfadeOpacity'
+import { getFlightSheetRect } from '../../lib/getFlightSheetRect'
+import { useExpandFlightGeometry } from '../../model/expandFlightContext'
 import { expandGestureActiveSv } from '../../model/expandGestureActivity'
 import { type ContainerViewProps } from './ContainerViewProps'
-import { FlightGlassBackdropClip } from './FlightGlassBackdropClip'
-import { FlightGlassCapsule } from './FlightGlassCapsule'
 import { PlayerBackdropContent } from './PlayerBackdropContent'
 import { useBackdropPainted } from './useBackdropPainted'
 
+const SHEEN_COLORS = [
+  GLASS.android.sheen.colors[0],
+  GLASS.android.sheen.colors[1],
+  GLASS.android.sheen.colors[1],
+] as const
+const SHEEN_LOCATIONS: readonly [number, number, number] = [
+  0,
+  Number.parseFloat(GLASS.android.sheen.heightPercent) / 100,
+  1,
+]
+
 /**
- * Transform-driven glass layer used while the sheet is moving. It is laid out
- * once at the fullscreen box and receives the same transform as the content
- * container (same worklet source, keyboard lift included), so the SVG capsule
- * and the blurhash backdrop stay locked to the content rect on every frame.
- * The SVG silhouette crossfades in at flight start and out on settle; the
- * hardware-blur layer is a sibling under it. The backdrop's opacity lives on
- * the wrapper OUTSIDE the SVG clip (native ForeignObject draws child views
- * through View.draw, dropping their alpha) and is sequenced with the glass
- * handover so collapse never shows a bare translucent capsule.
+ * Native flight surface used while the sheet is moving: one layout+borderRadius
+ * animated View (exact circular corners, `borderRadius` on the Android
+ * synchronous UI-thread prop path) inside a fullscreen box that no longer
+ * redraws an SVG view per frame. It holds the glass tint (fill/wash/sheen/rim,
+ * crossfaded by the glass state machine) and the blurhash backdrop (sequenced
+ * with the glass handover so collapse never shows a bare translucent capsule).
  * @param root0 - Flight glass props.
  * @param root0.blurhash - Resolved artwork BlurHash of the current track.
  * @param root0.currentTheme - Active theme colors.
- * @param root0.flightGlassStyle - Animated transform of the flight glass box.
- * @param root0.flightOpacityStyle - Crossfade opacity of the SVG capsule (0 at rest, 1 in flight).
- * @param root0.fullScreenHeight - Fullscreen layout height of the box.
- * @param root0.glassFlightMix - Glass state machine crossfade mix (0 blur, 1 SVG).
- * @param root0.isLight - Active theme for the SVG glass paint.
- * @param root0.progress - Expand/collapse progress driving the backdrop crossfade.
- * @param root0.restingTransformStyle - Committed resting transform of the box.
- * @param root0.screenWidth - Live window width of the box.
+ * @param root0.flightOpacityStyle - Crossfade opacity of the flight glass (0 at rest, 1 in flight).
+ * @param root0.glassFlightMix - Glass state machine crossfade mix (0 blur, 1 flight).
+ * @param root0.isLight - Active theme for the glass paint.
+ * @param root0.progress - Expand/collapse progress driving the sheet geometry and backdrop.
  * @param root0.settledExpandedSv - UI-thread mirror of the settled expand state.
  * @param root0.styles - Player style sheet.
  */
 export const FlightGlassLayer = ({
   blurhash,
   currentTheme,
-  flightGlassStyle,
   flightOpacityStyle,
-  fullScreenHeight,
   glassFlightMix,
   isLight,
   progress,
-  restingTransformStyle,
-  screenWidth,
   settledExpandedSv,
   styles,
 }: {
   blurhash: null | string | undefined
   currentTheme: ContainerViewProps['currentTheme']
-  flightGlassStyle: ContainerViewProps['flightGlassStyle']
   flightOpacityStyle: AnimatedStyle<ViewStyle>
-  fullScreenHeight: number
   glassFlightMix: ContainerViewProps['progress']
   isLight: boolean
   progress: ContainerViewProps['progress']
-  restingTransformStyle: ContainerViewProps['restingTransformStyle']
-  screenWidth: number
   settledExpandedSv: ContainerViewProps['settledExpandedSv']
   styles: ContainerViewProps['styles']
 }) => {
+  const channels = useExpandFlightGeometry()
   const { isPainted, markPainted } = useBackdropPainted(blurhash)
-  const boxStyle = { height: fullScreenHeight, width: screenWidth }
+  const sheetStyle = useAnimatedStyle(() => {
+    const rect = getFlightSheetRect(progress.value, channels)
+
+    return {
+      borderRadius: rect.borderRadius,
+      height: rect.height,
+      left: rect.left,
+      top: rect.top,
+      width: rect.width,
+    }
+  })
+  const rimStyle = useAnimatedStyle(() => ({
+    borderRadius: getFlightSheetRect(progress.value, channels).borderRadius,
+  }))
   const backdropOpacityStyle = useAnimatedStyle(() => ({
     opacity: isPainted
       ? getFlightBackdropOpacity(
@@ -71,34 +83,44 @@ export const FlightGlassLayer = ({
         )
       : 0,
   }))
+  const fill = getGlassFill(isLight, Platform.OS === 'android' ? GLASS.android.fillAlphaBoost : 0)
+  const wash = getGlassWash(isLight)
+  const rim = getGlassBorder(isLight)
 
   return (
     <Animated.View
       pointerEvents='none'
-      style={[styles.flightGlassLayer, boxStyle, flightGlassStyle, restingTransformStyle]}
+      testID='flight-glass'
+      style={[styles.flightGlassLayer, sheetStyle]}
     >
       <Animated.View pointerEvents='none' style={[StyleSheet.absoluteFill, flightOpacityStyle]}>
-        <FlightGlassCapsule
-          isLight={isLight}
-          progress={progress}
-          screenWidth={screenWidth}
-          key={isLight ? 'light' : 'dark'}
-          fullScreenHeight={fullScreenHeight}
-        />
-      </Animated.View>
-      <Animated.View style={[StyleSheet.absoluteFill, backdropOpacityStyle]}>
-        <FlightGlassBackdropClip
-          progress={progress}
-          screenWidth={screenWidth}
-          fullScreenHeight={fullScreenHeight}
-        >
-          <PlayerBackdropContent
-            blurhash={blurhash}
-            isPainted={isPainted}
-            onPainted={markPainted}
-            fallbackColor={currentTheme.surface}
+        <Animated.View style={[StyleSheet.absoluteFill, rimStyle, { backgroundColor: fill }]}>
+          <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: wash }]} />
+          {isLight && (
+            <LinearGradient
+              pointerEvents='none'
+              colors={SHEEN_COLORS}
+              locations={SHEEN_LOCATIONS}
+              style={StyleSheet.absoluteFill}
+            />
+          )}
+          <Animated.View
+            pointerEvents='none'
+            style={[StyleSheet.absoluteFill, rimStyle, styles.flightGlassRim, { borderColor: rim }]}
           />
-        </FlightGlassBackdropClip>
+        </Animated.View>
+      </Animated.View>
+      <Animated.View
+        pointerEvents='none'
+        testID='flight-backdrop'
+        style={[StyleSheet.absoluteFill, backdropOpacityStyle]}
+      >
+        <PlayerBackdropContent
+          blurhash={blurhash}
+          isPainted={isPainted}
+          onPainted={markPainted}
+          fallbackColor={currentTheme.surface}
+        />
       </Animated.View>
     </Animated.View>
   )

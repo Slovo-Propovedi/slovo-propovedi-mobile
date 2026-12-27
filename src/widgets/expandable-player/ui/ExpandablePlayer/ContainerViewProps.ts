@@ -20,8 +20,6 @@ export interface ContainerViewProps {
   expanded: boolean
   /** Expanded-resting layout of the blur glass (fullscreen fill). */
   expandedGlassStyle: ViewStyle
-  /** Animated transform style of the SVG flight glass layer. */
-  flightGlassStyle: AnimatedStyle<ViewStyle>
   /** Fullscreen layout height the container and glass box are laid out at. */
   fullScreenHeight: number
   fullStyle: AnimatedStyle<ViewStyle>

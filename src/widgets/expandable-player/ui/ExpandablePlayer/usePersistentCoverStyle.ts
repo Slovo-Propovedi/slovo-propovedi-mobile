@@ -13,6 +13,7 @@ import { showDetailsAtom } from '../../model/showDetailsAtom'
 import { showPlaylistAtom } from '../../model/showPlaylistAtom'
 import { usePlayerViewport } from '../../model/usePlayerViewport'
 import { getFullscreenMiddleArea } from '../FullscreenContent/useFullscreenCollapseStyles'
+import { useExpandFlightDerived } from './expandFlightDerivedContext'
 import { getExpandArtworkFlightFromChannels } from './getExpandArtworkFlightFromChannels'
 
 /**
@@ -38,6 +39,7 @@ export const usePersistentCoverStyle = ({
   const [showDetails] = useAtom(showDetailsAtom)
   const [showPlaylist] = useAtom(showPlaylistAtom)
   const channels = useExpandFlightGeometry()
+  const derivedFlight = useExpandFlightDerived()
   // Shared values only: driver objects carry the Reatom atom Worklets freezes.
   const focusProgress = searchFocusMorphDriver.progress
   const pillShift = useMiniPillShiftTranslateY(tabBarHeight)
@@ -58,7 +60,7 @@ export const usePersistentCoverStyle = ({
   const isHiddenMode = showDetails || showPlaylist
 
   const poseStyle = useAnimatedStyle(() => {
-    const flight = getExpandArtworkFlightFromChannels(channels)
+    const flight = derivedFlight?.value.artwork ?? getExpandArtworkFlightFromChannels(channels)
     const p = progress.value
     const tuckY = (MINI_PILL_TUCK_DISTANCE * focusProgress.value + pillShift.value) * (1 - p)
     const pose = getExpandArtworkLocalPose(p, flight, channels, reducedMotion, tuckY)

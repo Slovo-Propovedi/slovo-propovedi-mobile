@@ -38,8 +38,10 @@ jest.mock('entities/player', () => {
 })
 
 jest.mock('shared/ui/layout', () => {
+  const actual = jest.requireActual('shared/ui/layout')
   const { atom } = jest.requireActual('@reatom/framework')
   return {
+    ...actual,
     BAR_MORPH_DURATION_MS: 300,
     BAR_OUTER_GAP: 6,
     BAR_PILL_ROW_GAP: 10,
@@ -87,7 +89,6 @@ jest.mock('../../model/useExpandAnimation', () => ({
       topInsetShared: { value: 0 },
       wideBottomInsetShared: { value: 20 },
     },
-    flightGlassStyle: {},
     forceGeometryReapply: jest.fn(),
     fullScreenHeight: 800,
     fullStyle: {},

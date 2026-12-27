@@ -14,7 +14,7 @@ export const getBackdropCrossfadeOpacity = (progress: number): number => {
 
 /**
  * Opacity of the flight backdrop combining the expand crossfade with the glass
- * handover. The backdrop must never vanish while the SVG capsule is still the
+ * handover. The backdrop must never vanish while the flight surface is still the
  * active glass (a bare translucent-white capsule reads as a white flash on
  * collapse): while the expanded settle mirror still holds (collapse flight and
  * its settle lag) it stays at 1; once it releases at progress 0 it fades out in
@@ -23,7 +23,7 @@ export const getBackdropCrossfadeOpacity = (progress: number): number => {
  * (the pre-committed resting layout never holds the backdrop early).
  * Worklet-safe.
  * @param progress - Expand/collapse progress (0 = mini pill, 1 = fullscreen).
- * @param glassFlightMix - Crossfade mix of the glass state machine (0 blur, 1 SVG).
+ * @param glassFlightMix - Crossfade mix of the glass state machine (0 blur, 1 flight surface).
  * @param holdsBackdrop - Expanded settle mirror holds the blurhash (collapse flight/lag).
  * @param gestureActive - Whether a drag currently owns the flight.
  */

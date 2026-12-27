@@ -12,7 +12,7 @@ import { scheduleOnRN } from 'react-native-worklets'
  * @param expanded - Live expand atom (the flight destination).
  * @param settledExpanded - Settled expand state (start pose while in flight).
  * @param progress - Expand/collapse progress shared value.
- * @param glassFlightMix - Glass state machine crossfade mix (0 blur, 1 SVG).
+ * @param glassFlightMix - Glass state machine crossfade mix (0 blur, 1 flight surface).
  */
 export const usePrecommittedGlassLayout = (
   expanded: boolean,

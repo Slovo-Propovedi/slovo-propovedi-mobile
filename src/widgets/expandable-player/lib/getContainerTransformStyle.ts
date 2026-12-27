@@ -22,6 +22,7 @@ export interface ContainerTransformChannels {
 interface ContainerRestRect {
   height: number
   left: number
+  radius: number
   top: number
   width: number
 }
@@ -31,12 +32,13 @@ const getRestRectFromGeometry = (geometry: MiniPlayerGeometry): ContainerRestRec
   return {
     height: geometry.height,
     left: geometry.left,
+    radius: geometry.radius,
     top: geometry.top,
     width: geometry.width,
   }
 }
 
-const getContainerRestRect = (channels: ContainerTransformChannels): ContainerRestRect => {
+export const getContainerRestRect = (channels: ContainerTransformChannels): ContainerRestRect => {
   'worklet'
   const screenWidth = channels.screenWidthShared.value
   const fullScreenHeight = channels.fullScreenHeightShared.value

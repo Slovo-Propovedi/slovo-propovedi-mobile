@@ -2,6 +2,7 @@ import { type SharedValue, useAnimatedStyle, useReducedMotion } from 'react-nati
 import { getExpandArtworkSheetRide } from '../../lib/expandArtworkStage'
 import { getExpandPillContentOpacity } from '../../lib/expandStages'
 import { useExpandFlightGeometry } from '../../model/expandFlightContext'
+import { useExpandFlightDerived } from './expandFlightDerivedContext'
 import { getExpandArtworkFlightFromChannels } from './getExpandArtworkFlightFromChannels'
 
 /**
@@ -13,10 +14,11 @@ import { getExpandArtworkFlightFromChannels } from './getExpandArtworkFlightFrom
  */
 export const useMiniPillContentStyle = (progress: SharedValue<number>) => {
   const channels = useExpandFlightGeometry()
+  const derivedFlight = useExpandFlightDerived()
   const reducedMotion = useReducedMotion()
 
   return useAnimatedStyle(() => {
-    const flight = getExpandArtworkFlightFromChannels(channels)
+    const flight = derivedFlight?.value.artwork ?? getExpandArtworkFlightFromChannels(channels)
     const p = progress.value
 
     return {

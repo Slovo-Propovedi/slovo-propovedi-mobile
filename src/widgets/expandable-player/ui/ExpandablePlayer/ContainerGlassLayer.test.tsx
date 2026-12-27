@@ -45,7 +45,6 @@ const baseProps = {
   currentTheme: LightTheme,
   expanded: false,
   expandedGlassStyle: EXPANDED_GLASS_STYLE,
-  flightGlassStyle: {},
   fullScreenHeight: 800,
   fullStyle: {},
   panGesture: {} as GestureType,

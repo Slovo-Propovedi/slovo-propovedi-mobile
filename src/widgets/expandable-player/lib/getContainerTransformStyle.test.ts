@@ -1,6 +1,7 @@
 import { BAR_BOTTOM_INSET_MIN } from 'shared/ui/layout'
 import { getContainerGeometryStyle } from './getContainerGeometryStyle'
 import { getContainerTransformStyle } from './getContainerTransformStyle'
+import { getFlightSheetRect } from './getFlightSheetRect'
 
 interface LayoutCase {
   barProgress: number
@@ -107,6 +108,29 @@ describe('getContainerTransformStyle golden parity with getContainerGeometryStyl
         layout.fullScreenHeight - legacy.bottom,
         9,
       )
+    },
+  )
+})
+
+describe('getFlightSheetRect golden parity with the container transform', () => {
+  const rows = LAYOUTS.flatMap(layout => PROGRESS_STEPS.map(progress => ({ ...layout, progress })))
+
+  test.each(rows)(
+    '$label at p=$progress gives the exact screen rect and circular corners of the transform',
+    ({ progress, ...layout }) => {
+      const legacy = legacyGeometryAt(layout, progress)
+      const channels = channelsFor(layout)
+      const [{ translateX }, { translateY }, { scaleX }, { scaleY }] = getContainerTransformStyle(
+        progress,
+        channels,
+      )
+      const rect = getFlightSheetRect(progress, channels)
+
+      expect(rect.left).toBeCloseTo(translateX, 9)
+      expect(rect.top).toBeCloseTo(translateY, 9)
+      expect(rect.width).toBeCloseTo(layout.screenWidth * scaleX, 9)
+      expect(rect.height).toBeCloseTo(layout.fullScreenHeight * scaleY, 9)
+      expect(rect.borderRadius).toBeCloseTo(legacy.borderTopLeftRadius, 9)
     },
   )
 })

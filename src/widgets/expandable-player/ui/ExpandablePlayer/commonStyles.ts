@@ -32,7 +32,9 @@ export const createCommonStyles = (theme: ThemeColors) =>
       overflow: 'hidden',
       position: 'absolute',
       top: 0,
-      transformOrigin: 'top left',
+    },
+    flightGlassRim: {
+      borderWidth: 1,
     },
     // Fullscreen slot for the two glass representations; sits below the mini
     // content layer and the container's cover/content root, above the page

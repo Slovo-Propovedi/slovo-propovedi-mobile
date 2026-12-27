@@ -17,10 +17,10 @@ interface ContainerGeometryInput {
 /**
  * LEGACY layout model of the container during the expand/collapse transition,
  * kept test-only as the golden-parity oracle for the transform model
- * (`getContainerTransformStyle`, `getGlassCapsuleRadii`, expand-stage tests).
+ * (`getContainerTransformStyle`, `getFlightSheetRect`, expand-stage tests).
  * Production geometry is the static fullscreen box mapped by
- * `getContainerTransformStyle`, and the capsule radius comes from
- * `getContainerRestRadius`. The start geometry is the CURRENT mini pill
+ * `getContainerTransformStyle`, and the flight surface rect comes from
+ * `getFlightSheetRect`. The start geometry is the CURRENT mini pill
  * (expanded or collapsed bar), not a fixed bottom — expanding from the
  * collapsed bottom line therefore lifts the pill out of the row smoothly
  * instead of jumping to the detached position first.

@@ -107,15 +107,14 @@ const renderHarness = async (initialWidth: number, initialHeight: number) => {
   const channels = readChannels()
   const controls = readControls()
   if (!channels || !controls) throw new Error('window channels were not exposed')
-  // Registration order: container transform, flight glass transform, pill layout.
-  if (worklets.length < 3) throw new Error('all animated styles were not registered')
+  // Registration order: container transform, pill layout.
+  if (worklets.length < 2) throw new Error('all animated styles were not registered')
 
   return {
     channels,
     containerWorklet: worklets[0],
     controls,
-    flightGlassWorklet: worklets[1],
-    miniBarWorklet: worklets[2],
+    miniBarWorklet: worklets[1],
   }
 }
 
@@ -243,65 +242,5 @@ describe('useGeometryAnimatedStyles container transform', () => {
     controls.geometryReapplyTick.value = 1
 
     expect(mini(miniBarWorklet()).bottom).toBeCloseTo(before - 0.02, 9)
-  })
-})
-
-describe('useGeometryAnimatedStyles flight glass transform', () => {
-  beforeEach(() => {
-    jest
-      .spyOn(Reanimated, 'useAnimatedStyle')
-      .mockImplementation(((worklet: StyleWorklet) =>
-        worklets.push(worklet)) as unknown as typeof Reanimated.useAnimatedStyle)
-  })
-
-  afterEach(() => {
-    keyboardBottomInsetSv.value = 0
-    setKeyboardLiftSuppressed(false)
-    jest.restoreAllMocks()
-  })
-
-  test('registers the flight glass transform from the same worklet source as the container', async () => {
-    const { containerWorklet, flightGlassWorklet } = await renderHarness(
-      COMPACT_WIDTH,
-      WINDOW_HEIGHT,
-    )
-    const containerStyle = containerWorklet()
-    const glass = flightGlassWorklet()
-
-    expect(worklets.length).toBeGreaterThanOrEqual(3)
-    expect(containerTransform(containerStyle).some(entry => 'scaleX' in entry)).toBe(true)
-    expect(containerTransform(glass)).toEqual(containerTransform(containerStyle))
-    // The glass layer is transform-only: no per-frame layout props remain.
-    expect(glass).not.toHaveProperty('top')
-    expect(glass).not.toHaveProperty('left')
-    expect(glass).not.toHaveProperty('width')
-    expect(glass).not.toHaveProperty('bottom')
-    expect(glass).not.toHaveProperty('borderTopLeftRadius')
-  })
-
-  test('folds the keyboard lift into the flight glass transform while collapsed', async () => {
-    const { containerWorklet, controls, flightGlassWorklet } = await renderHarness(
-      COMPACT_WIDTH,
-      WINDOW_HEIGHT,
-    )
-    const baseGlassY = containerTransform(flightGlassWorklet())[1].translateY
-
-    keyboardBottomInsetSv.value = 200
-    const liftedGlassY = containerTransform(flightGlassWorklet())[1].translateY
-
-    expect(liftedGlassY).toBeCloseTo(baseGlassY - 200, 9)
-    expect(containerTransform(containerWorklet())[1].translateY).toBeCloseTo(baseGlassY - 200, 9)
-
-    controls.progress.value = 0.4
-    expect(containerTransform(flightGlassWorklet())[1].translateY).not.toBeCloseTo(liftedGlassY, 9)
-  })
-
-  test('re-runs the flight glass transform on the heal tick with no reapply offset', async () => {
-    const { controls, flightGlassWorklet } = await renderHarness(COMPACT_WIDTH, WINDOW_HEIGHT)
-    const before = containerTransform(flightGlassWorklet())
-
-    controls.geometryReapplyTick.value = 1
-
-    expect(containerTransform(flightGlassWorklet())).toEqual(before)
   })
 })

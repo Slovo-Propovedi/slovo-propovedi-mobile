@@ -11,7 +11,7 @@ import { type ContainerViewProps } from './ContainerViewProps'
 /**
  * Resting hardware-blur glass (shared `GlassSurface` + BlurView) on the
  * committed settled layout. It is fully static: no layout props animate per
- * frame, and the crossfade opacity swaps it out for the SVG flight glass while
+ * frame, and the crossfade opacity swaps it out for the flight glass surface while
  * the sheet is moving.
  * @param root0 - Blur glass props.
  * @param root0.blurOpacityStyle - Crossfade opacity (1 at settled rest, 0 in flight).

@@ -69,7 +69,7 @@ export const useExpandAnimation = (
       tabBarHeight,
       wideBottomInset,
     })
-  const { containerStyle, flightGlassStyle, miniBarStyle } = useGeometryAnimatedStyles({
+  const { containerStyle, miniBarStyle } = useGeometryAnimatedStyles({
     flightGeometry,
     geometryReapplyTick,
     progress,
@@ -93,7 +93,6 @@ export const useExpandAnimation = (
     containerStyle,
     expandedGlassStyle,
     flightGeometry,
-    flightGlassStyle,
     forceGeometryReapply,
     fullScreenHeight,
     fullStyle,

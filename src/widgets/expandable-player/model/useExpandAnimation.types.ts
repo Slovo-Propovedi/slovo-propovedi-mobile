@@ -13,8 +13,6 @@ export interface UseExpandAnimationResult {
   expandedGlassStyle: ReturnType<typeof getRestingGlassStyle>
   /** Shared pre-paint channels every flight layer derives from. */
   flightGeometry: ExpandFlightGeometry
-  /** Animated transform style of the SVG flight glass layer. */
-  flightGlassStyle: ReturnType<typeof useAnimatedStyle>
   /** Stable reference — forces containerStyle worklet to re-run on the UI thread. */
   forceGeometryReapply: () => void
   /** Window (viewport) height the container box is laid out at. */

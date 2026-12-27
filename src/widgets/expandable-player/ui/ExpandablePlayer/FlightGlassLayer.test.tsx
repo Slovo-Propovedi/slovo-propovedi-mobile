@@ -2,26 +2,13 @@ import { render, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import { makeMutable } from 'react-native-reanimated'
 import { LightTheme } from 'shared/ui/theme'
-import { getGlassCapsuleRadii } from '../../lib/getGlassCapsuleRadii'
+import { getFlightSheetRect } from '../../lib/getFlightSheetRect'
 import { ExpandFlightProvider } from '../../model/expandFlightContext'
 import { FlightGlassLayer } from './FlightGlassLayer'
 import { createStyles } from './styles'
 
-jest.mock('./FlightGlassCapsule', () => {
-  const { View } = jest.requireActual('react-native')
-
-  return { FlightGlassCapsule: () => <View testID='flight-capsule' /> }
-})
-
-jest.mock('./PlayerBackdropContent', () => {
-  const { View } = jest.requireActual('react-native')
-
-  return { PlayerBackdropContent: () => <View testID='flight-backdrop' /> }
-})
-
 const WIDTH = 400
 const HEIGHT = 800
-const CLIP_ID = 'player-flight-glass-clip'
 const BACKDROP_TEST_ID = 'flight-backdrop'
 
 const makeGeometry = () => ({
@@ -40,10 +27,12 @@ const makeGeometry = () => ({
 })
 
 const renderLayer = async ({
+  blurhash = null,
   mix = 0,
   progressValue,
   settledExpanded = false,
 }: {
+  blurhash?: null | string
   mix?: number
   progressValue: number
   settledExpanded?: boolean
@@ -54,14 +43,10 @@ const renderLayer = async ({
     <ExpandFlightProvider value={geometry}>
       <FlightGlassLayer
         isLight
-        blurhash={null}
+        blurhash={blurhash}
         progress={progress}
-        screenWidth={WIDTH}
-        flightGlassStyle={{}}
         flightOpacityStyle={{}}
         currentTheme={LightTheme}
-        fullScreenHeight={HEIGHT}
-        restingTransformStyle={{}}
         glassFlightMix={makeMutable(mix)}
         styles={createStyles(LightTheme)}
         settledExpandedSv={makeMutable(settledExpanded)}
@@ -69,72 +54,41 @@ const renderLayer = async ({
     </ExpandFlightProvider>,
   )
 
-  return { expected: getGlassCapsuleRadii(progressValue, geometry) }
-}
-
-const ancestorsOf = (testId: string) => {
-  const ancestors: Array<ReturnType<typeof screen.getByTestId>> = []
-  let node = screen.getByTestId(testId).parent
-  while (node) {
-    ancestors.push(node)
-    node = node.parent
-  }
-
-  return ancestors
+  return { expected: getFlightSheetRect(progressValue, geometry) }
 }
 
 const backdropOpacity = () =>
-  ancestorsOf(BACKDROP_TEST_ID)
-    .map(node => StyleSheet.flatten(node.props.style)?.opacity)
-    .find(opacity => typeof opacity === 'number')
+  StyleSheet.flatten(screen.getByTestId(BACKDROP_TEST_ID).props.style)?.opacity
 
-describe('<FlightGlassLayer> Android clipPath rebuild', () => {
-  test('clips with clipRule nonzero so Android rebuilds the clip path from fresh radii', async () => {
+describe('<FlightGlassLayer> native sheet surface', () => {
+  test.each([0, 0.25, 0.5, 0.75, 1])(
+    'lays the flight sheet out in screen space with exact circular corners at p=%p',
+    async progressValue => {
+      const { expected } = await renderLayer({ progressValue })
+      const style = StyleSheet.flatten(screen.getByTestId('flight-glass').props.style)
+
+      expect(style).toMatchObject({
+        borderRadius: expected.borderRadius,
+        height: expected.height,
+        left: expected.left,
+        top: expected.top,
+        width: expected.width,
+      })
+    },
+  )
+
+  test('does not render an SVG view per frame (pure native layout+borderRadius)', async () => {
     await renderLayer({ progressValue: 0.5 })
-    const clipped = screen.root?.queryAll(node => node.props.clipPath === CLIP_ID)[0]
 
-    expect(clipped).toBeTruthy()
-    // react-native-svg Android caches a ClipPath's EVENODD group path (mPath)
-    // on the first draw and never clears it for an undrawn defs child; the
-    // NONZERO branch rebuilds the path from the child rect's current rx/ry.
-    expect(clipped?.props.clipRule).toBe(1)
+    expect(screen.root?.queryAll(node => node.props.clipPath !== undefined)).toHaveLength(0)
+    expect(screen.root?.queryAll(node => node.props.rx !== undefined)).toHaveLength(0)
   })
 })
 
-describe('<FlightGlassLayer> backdrop clipping', () => {
-  test.each([0, 0.25, 0.5, 0.75, 1])(
-    'clips the backdrop to the animated capsule radii at p=%p',
-    async progressValue => {
-      const { expected } = await renderLayer({ progressValue })
-      const clipRect = screen.root?.queryAll(
-        node =>
-          typeof node.props.rx === 'number' &&
-          node.props.width === WIDTH &&
-          node.props.height === HEIGHT,
-      )[0]
-      const clipped = screen.root?.queryAll(node => node.props.clipPath === CLIP_ID)[0]
-
-      expect(clipRect).toBeTruthy()
-      expect(clipRect?.props.rx).toBeCloseTo(expected.rx, 9)
-      expect(clipRect?.props.ry).toBeCloseTo(expected.ry, 9)
-      expect(clipped).toBeTruthy()
-      expect(ancestorsOf(BACKDROP_TEST_ID).some(node => node.props?.clipPath === CLIP_ID)).toBe(
-        true,
-      )
-    },
-  )
-})
-
-describe('<FlightGlassLayer> backdrop opacity (native ForeignObject drops child opacity)', () => {
-  test('drives the backdrop opacity from a layer wrapping the SVG clip', async () => {
+describe('<FlightGlassLayer> backdrop opacity (sequenced with the glass handover)', () => {
+  test('drives the backdrop opacity from a layer wrapping the backdrop content', async () => {
     await renderLayer({ mix: 0, progressValue: 0 })
-    const wrapper = ancestorsOf(BACKDROP_TEST_ID).find(node => {
-      const opacity = StyleSheet.flatten(node.props.style)?.opacity
 
-      return typeof opacity === 'number'
-    })
-
-    expect(wrapper).toBeTruthy()
     expect(backdropOpacity()).toBe(0)
   })
 

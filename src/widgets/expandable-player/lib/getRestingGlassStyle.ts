@@ -17,8 +17,8 @@ interface RestingGlassStyleInput {
  * Non-animated resting LAYOUT of the hardware-blur glass layer for the current
  * React state, committed through the React shadow tree (which never drops
  * updates — unlike Reanimated JS-triggered commits, Issue #63). This layer is
- * only visible at a settled rest (the flight glass is an SVG capsule on the
- * container's transform path), so it carries no per-frame layout animation and
+ * only visible at a settled rest (the moving flight glass is the native
+ * `FlightGlassLayer`), so it carries no per-frame layout animation and
  * exactly matches the resting pill/sheet silhouette at both ends.
  * @param input - Input geometry parameters.
  * @param input.barCollapsed - Whether the bottom bar is collapsed to one row.

@@ -13,7 +13,7 @@ import { getGlassFlightState } from '../lib/getGlassFlightState'
 import { expandGestureActiveSv } from './expandGestureActivity'
 
 /**
- * Crossfades the resting hardware-blur glass against the SVG flight glass. The
+ * Crossfades the resting hardware-blur glass against the flight glass surface. The
  * mix follows the UI-thread flight state machine (drag, interior progress,
  * lagging settle commit) and only animates on state transitions, so the glass
  * swap adds no per-frame JS or layout work. Every input is a shared value — no

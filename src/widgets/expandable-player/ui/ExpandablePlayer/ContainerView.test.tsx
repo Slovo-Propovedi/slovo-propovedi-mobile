@@ -124,7 +124,6 @@ const baseProps = {
   currentTheme: LightTheme,
   expanded: false,
   expandedGlassStyle: {},
-  flightGlassStyle: {},
   fullScreenHeight: 800,
   fullStyle: {},
   panGesture: {} as GestureType,
@@ -439,24 +438,18 @@ describe('<ContainerView> fullscreen gating', () => {
     )
   })
 
-  test('keeps the container and the flight glass on the transform fast path', async () => {
+  test('keeps the container on the transform fast path and the blur layer static', async () => {
     await renderWithProviders(
       <ContainerView
         {...baseProps}
         expanded={false}
         containerStyle={{ transform: CONTAINER_TRANSFORM }}
-        flightGlassStyle={{ transform: CONTAINER_TRANSFORM }}
         collapsedGlassStyle={{ left: 22, top: 12, width: 280 }}
         restingTransformStyle={{ transform: RESTING_TRANSFORM }}
       />,
     )
     const containerStyle = StyleSheet.flatten(findContainerNode()?.props.style)
     const glassSlotStyle = StyleSheet.flatten(findGlassNode()?.props.style)
-    const flightGlassNode = screen.root?.queryAll(instance => {
-      const style = StyleSheet.flatten(instance.props.style)
-      return style?.transformOrigin === 'top left' && style?.width === 400 && style?.height === 800
-    })[0]
-    const flightGlassNodeStyle = StyleSheet.flatten(flightGlassNode?.props.style)
     const blurNode = screen.root?.queryAll(
       instance => StyleSheet.flatten(instance.props.style)?.left === 22,
     )[0]
@@ -477,17 +470,6 @@ describe('<ContainerView> fullscreen gating', () => {
     expect(glassSlotStyle).toMatchObject({ position: 'absolute', zIndex: 160 })
     expect(glassSlotStyle).not.toHaveProperty('transformOrigin')
     expect(glassSlotStyle?.transform).toBeUndefined()
-    // Both representations are children of the slot; the flight glass shares
-    // the fullscreen transform box and the resting transform, no layout props.
-    expect(flightGlassNodeStyle).toMatchObject({
-      height: 800,
-      left: 0,
-      position: 'absolute',
-      top: 0,
-      transformOrigin: 'top left',
-      width: 400,
-    })
-    expect(flightGlassNodeStyle?.transform).toEqual(RESTING_TRANSFORM)
     // The hardware-blur layer stays static at its committed resting layout.
     expect(blurStyle).toMatchObject({
       left: 22,
