@@ -8,6 +8,7 @@ import {
   myPlaylistsAtom,
   myPlaylistsLoadedAtom,
   type PlaylistData,
+  playlistHandoffAtom,
 } from 'entities/playlist'
 import { dynamicSectionsAtom, type SectionData } from 'entities/section'
 import { type AudioPlayerData, toAudioPlayerData } from 'entities/sermon'
@@ -617,6 +618,7 @@ describe('<PlaylistScreen>', () => {
       params: { playlist: PLAYLIST_ID },
       pathname: '/listen/playlist-preachers',
     })
+    expect(ctx.get(playlistHandoffAtom)[PLAYLIST_ID]).toEqual(PLAYLIST)
   })
 
   test('opens the preacher playlist from a summary slider card', async () => {

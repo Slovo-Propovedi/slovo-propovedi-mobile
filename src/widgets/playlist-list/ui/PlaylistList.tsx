@@ -1,8 +1,7 @@
 import { StatusBar, type StatusBarStyle } from 'expo-status-bar'
-import { forwardRef, type ReactElement, useRef } from 'react'
+import { type ReactElement, useRef } from 'react'
 import { type FlatList, StyleSheet, Text, View } from 'react-native'
 import Animated from 'react-native-reanimated'
-import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
 import { type ListFocusGate } from 'shared/lib/list-navigation'
 import { ListFocusContainer, webScrollHostProps } from 'shared/ui'
 import { useCollapsingNavbarDriver } from 'shared/ui/collapsing-navbar-driver'
@@ -15,11 +14,14 @@ import { type PlaylistListItemData } from '../model'
 import { PlaylistListHintChip } from './PlaylistListHintChip'
 import { PlaylistListItem } from './PlaylistListItem'
 import { PlaylistListSeparator } from './PlaylistListSeparator'
+import { PlaylistListSkeleton } from './PlaylistListSkeleton'
 
 const INITIAL_NUM_TO_RENDER = 12
 const EMPTY_TEXT = 'Нет плейлистов'
 
 interface PlaylistListProps {
+  /** Text shown when the list has no rows. */
+  emptyText?: string
   listFooter?: (focus: ListFocusGate | undefined) => ReactElement
   onPressPlaylist: (item: PlaylistListItemData) => void
   playlists: PlaylistListItemData[]
@@ -31,91 +33,87 @@ interface PlaylistListProps {
 // шапка прозрачна, поэтому заголовок является первым элементом списка и
 // передаётся драйверу навбара (появляется при скролле). Нижний контентный
 // отступ резервирует место под плавающий мини-плеер и таб-бар.
-export const PlaylistList = forwardRef<FlatList<PlaylistListItemData>, PlaylistListProps>(
-  ({ listFooter, onPressPlaylist, playlists, title }, forwardedRef) => {
-    const { currentTheme, isLight } = useTheme()
-    const { bottomChromeHeight } = useScreenChromePadding()
-    const {
-      darkenStart,
-      headerHeight,
-      onTitleLayout,
-      scrollHandler,
-      scrollY,
-      titleAppearThreshold,
-    } = useCollapsingHeader()
+export const PlaylistList = ({
+  emptyText = EMPTY_TEXT,
+  listFooter,
+  onPressPlaylist,
+  playlists,
+  title,
+}: PlaylistListProps) => {
+  const { currentTheme, isLight } = useTheme()
+  const { bottomChromeHeight } = useScreenChromePadding()
+  const { darkenStart, headerHeight, onTitleLayout, scrollHandler, scrollY, titleAppearThreshold } =
+    useCollapsingHeader()
 
-    useCollapsingNavbarDriver({ darkenStart, scrollY, threshold: titleAppearThreshold, title })
+  useCollapsingNavbarDriver({ darkenStart, scrollY, threshold: titleAppearThreshold, title })
 
-    const listRef = useRef<FlatList<PlaylistListItemData>>(null)
-    // FlatList refs cannot be merged by spread: keep the local handle for the
-    // focus scroll while still exposing the list to the owner.
-    const setListRef = useMergedRef(listRef, forwardedRef)
+  const listRef = useRef<FlatList<PlaylistListItemData>>(null)
 
-    // Each playlist row is a single roving stop; an optional footer create row
-    // joins the same flat rove as the trailing stop.
-    const hasFooter = listFooter !== undefined
-    const {
-      containerProps,
-      getRowFocus,
-      handleScrollToIndexFailed,
-      listFocusModel,
-      listScrollEnabled,
-    } = usePlaylistListFocus({ elementCount: playlists.length, hasFooter, listRef })
-    const footerFocus = hasFooter ? getRowFocus(playlists.length) : undefined
-    const { handleHeaderLayout, onLayout, viewport } = usePlaylistListViewport(headerHeight)
+  // Each playlist row is a single roving stop; an optional footer create row
+  // joins the same flat rove as the trailing stop.
+  const hasFooter = listFooter !== undefined
+  const {
+    containerProps,
+    getRowFocus,
+    handleScrollToIndexFailed,
+    listFocusModel,
+    listScrollEnabled,
+  } = usePlaylistListFocus({ elementCount: playlists.length, hasFooter, listRef })
+  const footerFocus = hasFooter ? getRowFocus(playlists.length) : undefined
+  const { handleHeaderLayout, onLayout, viewport } = usePlaylistListViewport(headerHeight)
 
-    const statusBarStyle: StatusBarStyle = isLight ? 'dark' : 'light'
+  const statusBarStyle: StatusBarStyle = isLight ? 'dark' : 'light'
 
-    return (
-      <ListFocusContainer
-        viewport={viewport}
-        bindings={containerProps}
-        style={[styles.container, { backgroundColor: currentTheme.background }]}
-      >
-        <StatusBar style={statusBarStyle} />
-        <Animated.FlatList
-          {...webScrollHostProps()}
-          ref={setListRef}
-          data={playlists}
-          onLayout={onLayout}
-          onScroll={scrollHandler}
-          scrollEventThrottle={16}
-          keyExtractor={item => item.id}
-          scrollEnabled={listScrollEnabled}
-          initialNumToRender={INITIAL_NUM_TO_RENDER}
-          ItemSeparatorComponent={PlaylistListSeparator}
-          onScrollToIndexFailed={handleScrollToIndexFailed}
-          ListFooterComponent={listFooter === undefined ? undefined : listFooter(footerFocus)}
-          ListEmptyComponent={
-            <Text style={[styles.emptyText, { color: currentTheme.textMuted }]}>{EMPTY_TEXT}</Text>
-          }
-          contentContainerStyle={{
-            paddingBottom: bottomChromeHeight + INDENTS.low,
-            paddingTop: headerHeight + TITLE_TOP_GAP,
-          }}
-          renderItem={({ index, item }) => (
-            <PlaylistListItem
-              item={item}
-              listFocus={getRowFocus(index)}
-              onPress={() => onPressPlaylist(item)}
-            />
-          )}
-          ListHeaderComponent={
-            <View onLayout={handleHeaderLayout}>
-              <View onLayout={onTitleLayout} style={styles.titleContainer}>
-                <Text style={[styles.title, { color: currentTheme.text }]}>{title}</Text>
-              </View>
-              {/* Full-bleed rule between the content title and the first card. */}
-              <View style={[styles.topHairline, { borderTopColor: currentTheme.surface }]} />
+  return (
+    <ListFocusContainer
+      viewport={viewport}
+      bindings={containerProps}
+      style={[styles.container, { backgroundColor: currentTheme.background }]}
+    >
+      <StatusBar style={statusBarStyle} />
+      <Animated.FlatList
+        {...webScrollHostProps()}
+        ref={listRef}
+        data={playlists}
+        onLayout={onLayout}
+        onScroll={scrollHandler}
+        scrollEventThrottle={16}
+        keyExtractor={item => item.id}
+        scrollEnabled={listScrollEnabled}
+        initialNumToRender={INITIAL_NUM_TO_RENDER}
+        ItemSeparatorComponent={PlaylistListSeparator}
+        onScrollToIndexFailed={handleScrollToIndexFailed}
+        ListFooterComponent={listFooter === undefined ? undefined : listFooter(footerFocus)}
+        ListEmptyComponent={
+          <Text style={[styles.emptyText, { color: currentTheme.textMuted }]}>{emptyText}</Text>
+        }
+        contentContainerStyle={{
+          paddingBottom: bottomChromeHeight + INDENTS.low,
+          paddingTop: headerHeight + TITLE_TOP_GAP,
+        }}
+        renderItem={({ index, item }) => (
+          <PlaylistListItem
+            item={item}
+            listFocus={getRowFocus(index)}
+            onPress={() => onPressPlaylist(item)}
+          />
+        )}
+        ListHeaderComponent={
+          <View onLayout={handleHeaderLayout}>
+            <View onLayout={onTitleLayout} style={styles.titleContainer}>
+              <Text style={[styles.title, { color: currentTheme.text }]}>{title}</Text>
             </View>
-          }
-        />
-        <PlaylistListHintChip model={listFocusModel} />
-      </ListFocusContainer>
-    )
-  },
-)
-PlaylistList.displayName = 'PlaylistList'
+            {/* Full-bleed rule between the content title and the first card. */}
+            <View style={[styles.topHairline, { borderTopColor: currentTheme.surface }]} />
+          </View>
+        }
+      />
+      <PlaylistListHintChip model={listFocusModel} />
+    </ListFocusContainer>
+  )
+}
+// Скелетон тела списка — статик по Composition API, как `TracksListItem.Skeleton`.
+PlaylistList.Skeleton = PlaylistListSkeleton
 
 const styles = StyleSheet.create({
   container: { flex: 1 },

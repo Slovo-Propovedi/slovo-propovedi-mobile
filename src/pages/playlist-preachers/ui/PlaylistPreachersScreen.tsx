@@ -1,70 +1,51 @@
 import { usePathname } from 'expo-router'
-import { StatusBar } from 'expo-status-bar'
-import { useMemo, useRef } from 'react'
-import { ActivityIndicator, type FlatList, StyleSheet, View } from 'react-native'
-import Animated from 'react-native-reanimated'
-import { useListFocusRows } from 'shared/lib/list-focus-rows'
-import { BlurBackdrop, EmptyState, webScrollHostProps } from 'shared/ui'
+import { useMemo } from 'react'
+import { PlaylistList, type PlaylistListItemData } from 'widgets/playlist-list'
+import { BRAND_PLACEHOLDER_BLURHASH } from 'shared/brand'
+import { APP_ICON_URI } from 'shared/lib/app-icon'
+import { BlurBackdrop } from 'shared/ui'
 import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
-import { useScreenChromePadding } from 'shared/ui/layout'
-import { INDENTS, useTheme } from 'shared/ui/theme'
 import { useListenNavigation } from '../../listen/lib/useListenNavigation'
-import { getPlaylistPreachers, type PlaylistPreacher } from '../../playlist/lib/playlistPreachers'
+import { getPlaylistPreachers } from '../../playlist/lib/playlistPreachers'
 import { usePlaylistScreenSource } from '../../playlist/lib/usePlaylistScreenSource'
-import { PlaylistPreacherRow } from './PlaylistPreacherRow'
 
+const TITLE = 'Проповедники'
 const EMPTY_MESSAGE = 'В этом плейлисте нет проповедников'
 
+// Preachers have no cover art: every row gets the branded fallback artwork and
+// its matching BlurHash in the standard artwork slot (never the letter tile).
+const toPreacherItem = (artist: string): PlaylistListItemData => ({
+  artwork: APP_ICON_URI,
+  blurhash: BRAND_PLACEHOLDER_BLURHASH,
+  id: artist,
+  title: artist,
+})
+
+/**
+ * Preachers of one playlist: the playlist-list page design (collapsing header,
+ * playlist-list rows with brand placeholders) over the playlist's preachers.
+ */
 export const PlaylistPreachersScreen = () => {
   const pathname = usePathname()
-  const { currentTheme, isLight } = useTheme()
-  const { bottomChromeHeight } = useScreenChromePadding()
   const { isLoading, playlist } = usePlaylistScreenSource()
   const { navigateToPreacherPlaylist } = useListenNavigation()
   const preachers = useMemo(() => getPlaylistPreachers(playlist?.sermons ?? []), [playlist])
-  const listRef = useRef<FlatList<PlaylistPreacher>>(null)
-  const { containerProps, getRowFocus, handleScrollToIndexFailed } = useListFocusRows({
-    elementCount: preachers.length,
-    elementsPerRow: 1,
-    enableHeaderFocusEscape: true,
-    listRef,
-  })
+  const items = preachers.map(preacher => toPreacherItem(preacher.artist))
 
   return (
     <InsetSyncView edges={INSET_SYNC_LATERAL_EDGES}>
       <BlurBackdrop routeKey={pathname}>
-        <View style={[styles.container, { backgroundColor: currentTheme.background }]}>
-          <StatusBar style={isLight ? 'dark' : 'light'} />
-          <View {...containerProps} style={styles.container}>
-            <Animated.FlatList
-              {...webScrollHostProps()}
-              ref={listRef}
-              data={preachers}
-              keyExtractor={preacher => preacher.artist}
-              onScrollToIndexFailed={handleScrollToIndexFailed}
-              contentContainerStyle={{ paddingBottom: bottomChromeHeight + INDENTS.low }}
-              ListEmptyComponent={
-                isLoading ? (
-                  <ActivityIndicator size='large' color={currentTheme.primary} />
-                ) : (
-                  <EmptyState message={EMPTY_MESSAGE} />
-                )
-              }
-              renderItem={({ index, item }) => (
-                <PlaylistPreacherRow
-                  preacher={item}
-                  listFocus={getRowFocus(index)}
-                  onPress={() => navigateToPreacherPlaylist(item.artist)}
-                />
-              )}
-            />
-          </View>
-        </View>
+        {isLoading ? (
+          <PlaylistList.Skeleton />
+        ) : (
+          <PlaylistList
+            title={TITLE}
+            playlists={items}
+            emptyText={EMPTY_MESSAGE}
+            onPressPlaylist={item => navigateToPreacherPlaylist(item.id)}
+          />
+        )}
       </BlurBackdrop>
     </InsetSyncView>
   )
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1 },
-})

@@ -1,10 +1,33 @@
-import { useAction } from '@reatom/npm-react'
-import { useRouter } from 'expo-router'
-import { type PlaylistData, rememberPlaylistHandoff } from 'entities/playlist'
+import { type Ctx } from '@reatom/framework'
+import { useAction, useCtx } from '@reatom/npm-react'
+import { usePathname, useRouter } from 'expo-router'
+import {
+  peekCachedPlaylist,
+  type PlaylistData,
+  playlistHandoffAtom,
+  rememberPlaylistHandoff,
+} from 'entities/playlist'
+import { dynamicSectionsAtom } from 'entities/section'
 import { useNavigationGuard } from 'shared/routing'
 
+// Callers that only pass the id have already resolved the full playlist into
+// one of the in-memory tiers. Hand the same tier snapshot over so the preachers
+// page paints on its first frame.
+const findPlaylistToHandOff = (ctx: Ctx, playlistId: string): PlaylistData | undefined => {
+  if (ctx.get(playlistHandoffAtom)[playlistId]) return undefined
+
+  const fromSections = ctx
+    .get(dynamicSectionsAtom)
+    .flatMap(section => section.playlists ?? [])
+    .find(playlist => playlist.id === playlistId)
+
+  return fromSections ?? peekCachedPlaylist(ctx, playlistId)
+}
+
 export const useListenNavigation = () => {
+  const ctx = useCtx()
   const router = useRouter()
+  const currentPathname = usePathname()
   const runGuarded = useNavigationGuard()
   const rememberHandoff = useAction(rememberPlaylistHandoff)
 
@@ -29,11 +52,19 @@ export const useListenNavigation = () => {
     })
   }
 
-  const navigateToPlaylistPreachers = (playlistId: string) => {
+  const navigateToPlaylistPreachers = (playlist: PlaylistData | string) => {
+    const playlistId = typeof playlist === 'string' ? playlist : playlist.id
+    const knownPlaylist =
+      typeof playlist === 'string' ? findPlaylistToHandOff(ctx, playlistId) : playlist
+    const targetPathname = currentPathname.startsWith('/search')
+      ? '/search/playlist-preachers'
+      : '/listen/playlist-preachers'
+
     runGuarded(() => {
+      if (knownPlaylist) void rememberHandoff(knownPlaylist)
       router.push({
         params: { playlist: playlistId },
-        pathname: '/listen/playlist-preachers',
+        pathname: targetPathname,
       })
     })
   }
