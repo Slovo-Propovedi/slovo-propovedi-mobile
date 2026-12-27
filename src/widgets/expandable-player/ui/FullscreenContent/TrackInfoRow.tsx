@@ -12,14 +12,15 @@ import { FULLSCREEN_TRACK_FONT_SIZE, getTrackTextHeight } from '../../lib/trackT
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { useExpandFocusInert } from './expandStagingContext'
 import { PlayerFavoriteButtons } from './PlayerFavoriteButtons'
-import { useExpandSecondaryStyle } from './useExpandStageStyles'
+import { useFavoritesRevealStyle } from './useFavoritesRevealStyle'
 
 /**
  * Bottom track row of the cover mode. The persistent title block owns the
  * fullscreen title/subtitle; this row reserves the exact text slot and keeps
- * the favorites cluster (fading in over the late expand window only). It rides
- * the artwork's upward travel and fades out while the cover collapses into the
- * queue. Memoized so the content's per-position-tick re-renders never reach it.
+ * the favorites cluster (sliding out from behind the title block, revealed as
+ * it clears the block's rect). It rides the artwork's upward travel and fades
+ * out while the cover collapses into the queue. Memoized so the content's
+ * per-position-tick re-renders never reach it.
  * @param root0 - Row props.
  * @param root0.audio - Current sermon backing the favorites.
  * @param root0.favoriteFocus - Native focus targets of the favorite cluster.
@@ -51,7 +52,7 @@ export const TrackInfoRow = memo(
 
       return { opacity: pose.opacity, transform: [{ translateY: pose.translateY }] }
     })
-    const secondaryStyle = useExpandSecondaryStyle()
+    const favoritesStyle = useFavoritesRevealStyle()
     const inertProps = useExpandFocusInert()
 
     return (
@@ -63,7 +64,7 @@ export const TrackInfoRow = memo(
             { height: getTrackTextHeight(FULLSCREEN_TRACK_FONT_SIZE, fontScale) },
           ]}
         />
-        <Animated.View style={secondaryStyle}>
+        <Animated.View style={favoritesStyle}>
           <PlayerFavoriteButtons
             audio={audio}
             styles={styles}

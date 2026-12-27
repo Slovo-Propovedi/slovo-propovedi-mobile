@@ -1,4 +1,3 @@
-import { View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { OnboardingTarget } from 'features/onboarding'
 import { PlayerRepeatToggle } from 'entities/player'
@@ -9,7 +8,7 @@ import { useExpandFocusInert } from './expandStagingContext'
 import { type PlayerActionsRowProps } from './PlayerActionsRow.types'
 import { PlayerMenuAnchor } from './PlayerMenuAnchor'
 import { PlayerPlaylistToggle } from './PlayerPlaylistToggle'
-import { useExpandSecondaryStyle } from './useExpandStageStyles'
+import { useActionsRowStageStyles } from './useActionsRowStageStyles'
 
 /**
  * Second controls row (repeat / playlist / ⋮-menu), laid out in the very same
@@ -56,17 +55,13 @@ export const PlayerActionsRow = ({
   styles,
   visualState,
 }: PlayerActionsRowProps) => {
-  const secondaryStyle = useExpandSecondaryStyle()
+  const { menuStyle, queueStyle, repeatStyle } = useActionsRowStageStyles()
   const inertProps = useExpandFocusInert()
   const actionsMarkerRef = useDomMarkerRef(PLAYER_ACTIONS_ATTRIBUTE)
 
   return (
-    <Animated.View
-      ref={actionsMarkerRef}
-      {...inertProps}
-      style={[playerTransportRow, secondaryStyle]}
-    >
-      <View style={playerTransportSlot('side')}>
+    <Animated.View ref={actionsMarkerRef} {...inertProps} style={playerTransportRow}>
+      <Animated.View style={[playerTransportSlot('side'), repeatStyle]}>
         <OnboardingTarget id='player-fullscreen.repeat'>
           <PlayerRepeatToggle
             showActiveCircle
@@ -75,8 +70,8 @@ export const PlayerActionsRow = ({
             inactiveColor={withAlpha(COLORS.white, PLAYER_ICON_ALPHA)}
           />
         </OnboardingTarget>
-      </View>
-      <View style={playerTransportSlot('center')}>
+      </Animated.View>
+      <Animated.View style={[playerTransportSlot('center'), queueStyle]}>
         <PlayerPlaylistToggle
           styles={styles}
           isPlaylistOpen={isPlaylistOpen}
@@ -86,8 +81,8 @@ export const PlayerActionsRow = ({
           playlistToggleRef={playlistToggleRef}
           playlistCoverColor={playlistCoverColor}
         />
-      </View>
-      <View style={playerTransportSlot('side')}>
+      </Animated.View>
+      <Animated.View style={[playerTransportSlot('side'), menuStyle]}>
         <PlayerMenuAnchor
           audio={audio}
           styles={styles}
@@ -102,7 +97,7 @@ export const PlayerActionsRow = ({
           onOpenSoundSettings={onOpenSoundSettings}
           onboardingTargetId='player-fullscreen.menu'
         />
-      </View>
+      </Animated.View>
     </Animated.View>
   )
 }

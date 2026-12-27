@@ -93,6 +93,13 @@ const WORKLET_HELPERS: Array<[string, string[]]> = [
     ],
   ],
   ['../ui/ExpandablePlayer/getExpandTitleFullRect.ts', ['getExpandTitleFullRect']],
+  ['../ui/ExpandablePlayer/expandTitleScreenRect.ts', ['getExpandTitleScreenRect']],
+  ['../ui/ExpandablePlayer/expandFavoritesPose.ts', ['getExpandFavoritesPose']],
+  [
+    '../ui/ExpandablePlayer/expandActionsPose.ts',
+    ['finalSlotPose', 'getActionsRestScreenY', 'getExpandActionsPose'],
+  ],
+  ['../ui/FullscreenContent/useActionsRowStageStyles.ts', ['getSlotStyle']],
   ['../ui/ExpandablePlayer/expandTitleColor.ts', ['getTitleColorProgress']],
   [
     '../ui/ExpandablePlayer/expandTitleEase.ts',

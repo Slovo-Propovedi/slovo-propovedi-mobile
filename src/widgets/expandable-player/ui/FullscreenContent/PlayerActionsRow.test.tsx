@@ -2,11 +2,12 @@ import { screen } from '@testing-library/react-native'
 import { createRef, type ReactNode } from 'react'
 import { StyleSheet, type ViewInstance } from 'react-native'
 import * as Reanimated from 'react-native-reanimated'
-import { type SharedValue } from 'react-native-reanimated'
+import { makeMutable, type SharedValue } from 'react-native-reanimated'
 import { type AudioPlayerData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks'
 import { PLAYER_TRANSPORT_SLOTS } from 'shared/ui/layout'
 import { COLORS, LightTheme, PLAYER_ICON_ALPHA, withAlpha } from 'shared/ui/theme'
+import { type ExpandFlightGeometry, ExpandFlightProvider } from '../../model/expandFlightContext'
 import { createStyles } from '../ExpandablePlayer/styles'
 import { ExpandStagingContext } from './expandStagingContext'
 import { PlayerActionsRow } from './PlayerActionsRow'
@@ -49,6 +50,19 @@ jest.mock('./PlayerMenuAnchor', () => {
 
 const STYLES = createStyles(LightTheme)
 const PLAYER_ICON_WHITE = withAlpha(COLORS.white, PLAYER_ICON_ALPHA)
+const makeGeometry = (): ExpandFlightGeometry => ({
+  barProgress: makeMutable(0),
+  contentWidthShared: makeMutable(400),
+  fontScaleShared: makeMutable(1),
+  forceWide: false,
+  fullScreenHeightShared: makeMutable(800),
+  leftInsetShared: makeMutable(0),
+  nonTouch: false,
+  rightInsetShared: makeMutable(0),
+  screenWidthShared: makeMutable(400),
+  tabBarHeightShared: makeMutable(98),
+  wideBottomInsetShared: makeMutable(20),
+})
 // Transport geometry the actions row mirrors: its slots must reproduce these
 // exact widths and margins so each button lands in a transport column.
 const SIDE_SLOT = PLAYER_TRANSPORT_SLOTS.side
@@ -93,27 +107,46 @@ const AUDIO: AudioPlayerData = {
   title: 'T',
 }
 
+const Row = ({
+  isPlaylistOpen = false,
+  playlistToggleRef,
+}: {
+  isPlaylistOpen?: boolean
+  playlistToggleRef?: React.RefObject<null | ViewInstance>
+}) => (
+  <PlayerActionsRow
+    audio={AUDIO}
+    styles={STYLES}
+    canOpenPlaylist
+    isCached={false}
+    showMenu={false}
+    visualState='cloud'
+    setShowMenu={jest.fn()}
+    onShowDetails={jest.fn()}
+    onToggleCache={jest.fn()}
+    onOpenPlaylist={jest.fn()}
+    playlistCoverColor='#445566'
+    onOpenSoundSettings={jest.fn()}
+    isPlaylistOpen={isPlaylistOpen}
+    playlistToggleRef={playlistToggleRef}
+  />
+)
+
 const renderRow = (
   isPlaylistOpen = false,
   playlistToggleRef?: React.RefObject<null | ViewInstance>,
+  progress?: SharedValue<number>,
 ) =>
   renderWithProviders(
-    <PlayerActionsRow
-      audio={AUDIO}
-      styles={STYLES}
-      canOpenPlaylist
-      isCached={false}
-      showMenu={false}
-      visualState='cloud'
-      setShowMenu={jest.fn()}
-      onShowDetails={jest.fn()}
-      onToggleCache={jest.fn()}
-      onOpenPlaylist={jest.fn()}
-      playlistCoverColor='#445566'
-      onOpenSoundSettings={jest.fn()}
-      isPlaylistOpen={isPlaylistOpen}
-      playlistToggleRef={playlistToggleRef}
-    />,
+    <ExpandFlightProvider value={makeGeometry()}>
+      {progress ? (
+        <ExpandStagingContext.Provider value={{ isSettled: false, progress, reducedMotion: false }}>
+          <Row isPlaylistOpen={isPlaylistOpen} playlistToggleRef={playlistToggleRef} />
+        </ExpandStagingContext.Provider>
+      ) : (
+        <Row isPlaylistOpen={isPlaylistOpen} playlistToggleRef={playlistToggleRef} />
+      )}
+    </ExpandFlightProvider>,
   )
 
 describe('<PlayerActionsRow>', () => {
@@ -219,49 +252,41 @@ describe('<PlayerActionsRow>', () => {
     expect(playlistToggleRef.current).not.toBeNull()
   })
 
-  test('stages the actions row from the expand progress, hidden before its window', async () => {
-    const worklets: Array<() => { opacity: number }> = []
+  test('stages the queue from play, then spreads repeat and menu from the queue slot', async () => {
+    interface SlotStyle {
+      opacity: number
+      transform: Array<Record<string, number>>
+    }
+    const worklets: Array<() => SlotStyle> = []
     const spy = jest.spyOn(Reanimated, 'useAnimatedStyle').mockImplementation(((
-      worklet: () => { opacity: number },
+      worklet: () => SlotStyle,
     ) => {
       worklets.push(worklet)
 
       return {}
     }) as unknown as typeof Reanimated.useAnimatedStyle)
-    const progress = { value: 0.8 } as unknown as SharedValue<number>
+    const progress = makeMutable(0.8) as SharedValue<number>
+    const restTransform = [{ translateX: 0 }, { translateY: 0 }, { scaleX: 1 }, { scaleY: 1 }]
 
     try {
-      await renderWithProviders(
-        <ExpandStagingContext.Provider
-          value={{
-            isSettled: false,
-            progress,
-            reducedMotion: false,
-          }}
-        >
-          <PlayerActionsRow
-            audio={AUDIO}
-            styles={STYLES}
-            canOpenPlaylist
-            isCached={false}
-            showMenu={false}
-            visualState='cloud'
-            isPlaylistOpen={false}
-            setShowMenu={jest.fn()}
-            onShowDetails={jest.fn()}
-            onToggleCache={jest.fn()}
-            onOpenPlaylist={jest.fn()}
-            playlistCoverColor='#445566'
-            onOpenSoundSettings={jest.fn()}
-          />
-        </ExpandStagingContext.Provider>,
-      )
+      await renderRow(false, undefined, progress)
 
-      expect(worklets[0]()).toEqual({ opacity: 0 })
+      expect(worklets).toHaveLength(3)
+      for (const worklet of worklets) expect(worklet().opacity).toBe(0)
+
+      progress.value = 0.9
+      for (const worklet of worklets) expect(worklet().opacity).toBe(0)
+
+      progress.value = 0.95
+      expect(worklets[0]().opacity).toBe(0)
+      expect(worklets[0]().transform[0].translateX).toBeGreaterThan(0)
+      expect(worklets[1]().opacity).toBe(1)
+      expect(worklets[2]().opacity).toBe(0)
+      expect(worklets[2]().transform[0].translateX).toBeLessThan(0)
 
       progress.value = 1
-
-      expect(worklets[0]()).toEqual({ opacity: 1 })
+      for (const worklet of worklets)
+        expect(worklet()).toEqual({ opacity: 1, transform: restTransform })
     } finally {
       spy.mockRestore()
     }

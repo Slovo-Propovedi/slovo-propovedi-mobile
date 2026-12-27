@@ -1,8 +1,9 @@
 import { render } from '@testing-library/react-native'
 import * as Reanimated from 'react-native-reanimated'
-import { type SharedValue, useSharedValue } from 'react-native-reanimated'
+import { makeMutable, type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { type AudioPlayerData } from 'entities/sermon'
 import { LightTheme } from 'shared/ui/theme'
+import { type ExpandFlightGeometry, ExpandFlightProvider } from '../../model/expandFlightContext'
 import { createStyles } from '../ExpandablePlayer/styles'
 import { ExpandStagingContext } from './expandStagingContext'
 import { TrackInfoRow } from './TrackInfoRow'
@@ -24,6 +25,20 @@ jest.mock('./PlayerFavoriteButtons', () => {
   return { PlayerFavoriteButtons: () => <Text>{FAVORITES_LABEL}</Text> }
 })
 
+const makeGeometry = (): ExpandFlightGeometry => ({
+  barProgress: makeMutable(0),
+  contentWidthShared: makeMutable(400),
+  fontScaleShared: makeMutable(1),
+  forceWide: false,
+  fullScreenHeightShared: makeMutable(800),
+  leftInsetShared: makeMutable(0),
+  nonTouch: false,
+  rightInsetShared: makeMutable(0),
+  screenWidthShared: makeMutable(400),
+  tabBarHeightShared: makeMutable(98),
+  wideBottomInsetShared: makeMutable(20),
+})
+
 const worklets: Array<() => Record<string, unknown>> = []
 
 interface TrackInfoState {
@@ -34,30 +49,39 @@ interface TrackInfoState {
 const stateRef: { current: null | TrackInfoState } = { current: null }
 const readState = (): null | TrackInfoState => stateRef.current
 
-const Harness = ({ onReady }: { onReady: (state: TrackInfoState) => void }) => {
+const Harness = ({
+  onReady,
+  reducedMotion = false,
+}: {
+  onReady: (state: TrackInfoState) => void
+  reducedMotion?: boolean
+}) => {
   const progress = useSharedValue(0)
   const travelY = useSharedValue(TRAVEL_Y)
 
   onReady({ progress, travelY })
 
   return (
-    <ExpandStagingContext.Provider value={{ isSettled: false, progress, reducedMotion: false }}>
-      <TrackInfoRow
-        audio={AUDIO}
-        travelY={travelY}
-        progress={progress}
-        styles={createStyles(LightTheme)}
-      />
-    </ExpandStagingContext.Provider>
+    <ExpandFlightProvider value={makeGeometry()}>
+      <ExpandStagingContext.Provider value={{ isSettled: false, progress, reducedMotion }}>
+        <TrackInfoRow
+          audio={AUDIO}
+          travelY={travelY}
+          progress={progress}
+          styles={createStyles(LightTheme)}
+        />
+      </ExpandStagingContext.Provider>
+    </ExpandFlightProvider>
   )
 }
 
-const renderRow = async () => {
+const renderRow = async (reducedMotion = false) => {
   worklets.length = 0
   stateRef.current = null
 
   const result = await render(
     <Harness
+      reducedMotion={reducedMotion}
       onReady={state => {
         stateRef.current = state
       }}
@@ -90,18 +114,23 @@ describe('<TrackInfoRow>', () => {
     expect(result.getByText(FAVORITES_LABEL)).toBeTruthy()
   })
 
-  test('keeps the favorites cluster fade-only over the late secondary window', async () => {
+  test('slides the favorites cluster out from behind the title block and reveals it only after clearing', async () => {
     const { progress } = await renderRow()
-    const secondaryWorklet = worklets[worklets.length - 1]
+    const favoritesWorklet = worklets[worklets.length - 1]
 
-    expect(secondaryWorklet()).toEqual({ opacity: 0 })
-    progress.value = 0.85
-    expect(secondaryWorklet()).toEqual({ opacity: 0 })
-    progress.value = 0.925
-    expect(secondaryWorklet().opacity).toBeCloseTo(0.5, 10)
+    expect(favoritesWorklet()).toMatchObject({ opacity: 0 })
+    expect(favoritesWorklet().transform).toBeDefined()
+    progress.value = 0.9
+    expect(favoritesWorklet()).toMatchObject({ opacity: 0 })
     progress.value = 1
-    expect(secondaryWorklet()).toEqual({ opacity: 1 })
-    expect(secondaryWorklet()).not.toHaveProperty('transform')
+    expect(favoritesWorklet()).toEqual({ opacity: 1, transform: [{ translateX: 0 }] })
+  })
+
+  test('reduced motion exposes the favorites cluster at its final pose immediately', async () => {
+    await renderRow(true)
+    const favoritesWorklet = worklets[worklets.length - 1]
+
+    expect(favoritesWorklet()).toEqual({ opacity: 1, transform: [{ translateX: 0 }] })
   })
 
   test('stays opaque and in place while the artwork is large', async () => {
