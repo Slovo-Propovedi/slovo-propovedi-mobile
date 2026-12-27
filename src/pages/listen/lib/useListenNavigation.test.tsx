@@ -1,9 +1,13 @@
 import { playlistHandoffAtom } from 'entities/playlist'
+import { dynamicSectionsAtom, type SectionData } from 'entities/section'
 import { renderHookWithProviders } from 'shared/mocks/renderWithProviders'
 import { useListenNavigation } from './useListenNavigation'
 
+const LISTEN_PLAYLIST_PATHNAME = '/listen/playlist'
 const mockPush = jest.fn()
+let mockPathname = LISTEN_PLAYLIST_PATHNAME
 jest.mock('expo-router', () => ({
+  usePathname: () => mockPathname,
   useRouter: () => ({ push: mockPush }),
 }))
 
@@ -16,9 +20,18 @@ const mockPlaylist = {
   title: 'Test Playlist',
 }
 
+const makeSection = (playlist: typeof mockPlaylist): SectionData => ({
+  id: 'section-1',
+  itemsSize: 'small',
+  playlists: [playlist],
+  title: 'Раздел',
+  transform: 'short',
+})
+
 describe('useListenNavigation', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockPathname = LISTEN_PLAYLIST_PATHNAME
   })
 
   test('navigateToPlaylist calls router.push with correct pathname', async () => {
@@ -91,6 +104,38 @@ describe('useListenNavigation', () => {
     expect(mockPush).toHaveBeenCalledWith({
       params: { playlist: 'pl-1' },
       pathname: '/listen/playlist-preachers',
+    })
+  })
+
+  test('navigateToPlaylistPreachers hands off the playlist passed by the caller', async () => {
+    const { ctx, result } = await renderHookWithProviders(() => useListenNavigation())
+    result.current.navigateToPlaylistPreachers(mockPlaylist)
+
+    expect(ctx.get(playlistHandoffAtom)[mockPlaylist.id]).toBe(mockPlaylist)
+    expect(mockPush).toHaveBeenCalledWith({
+      params: { playlist: mockPlaylist.id },
+      pathname: '/listen/playlist-preachers',
+    })
+  })
+
+  test('navigateToPlaylistPreachers hands off the playlist known from the sections atom', async () => {
+    const { ctx, result } = await renderHookWithProviders(() => useListenNavigation())
+    dynamicSectionsAtom(ctx, [makeSection(mockPlaylist)])
+
+    result.current.navigateToPlaylistPreachers(mockPlaylist.id)
+
+    expect(ctx.get(playlistHandoffAtom)[mockPlaylist.id]).toEqual(mockPlaylist)
+  })
+
+  test('navigateToPlaylistPreachers keeps the search stack mirror route when opened from search', async () => {
+    mockPathname = '/search/playlist'
+    const { result } = await renderHookWithProviders(() => useListenNavigation())
+
+    result.current.navigateToPlaylistPreachers('pl-1')
+
+    expect(mockPush).toHaveBeenCalledWith({
+      params: { playlist: 'pl-1' },
+      pathname: '/search/playlist-preachers',
     })
   })
 })

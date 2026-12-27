@@ -119,7 +119,7 @@ export const PlaylistScreen = () => {
             imageHeight={playlist.cover?.imageHeight}
             isPlayAllDisabled={playAllTarget === null}
             onPressPreacher={navigateToPreacherPlaylist}
-            onPressPreachersTitle={() => navigateToPlaylistPreachers(playlist.id)}
+            onPressPreachersTitle={() => navigateToPlaylistPreachers(playlist)}
             onPressPlayAll={() => void handlePressPlayAll(playAllTarget ?? undefined)}
           />
         )}

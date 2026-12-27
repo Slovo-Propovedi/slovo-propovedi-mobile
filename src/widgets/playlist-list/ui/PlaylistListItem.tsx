@@ -4,6 +4,7 @@ import { PlaylistLetterAvatar } from 'shared/ui'
 import { useLayoutBaseWidth } from 'shared/ui/layout'
 import { INDENTS } from 'shared/ui/theme'
 import { type PlaylistListItemData } from '../model'
+import { PlaylistListItemSkeleton } from './PlaylistListItemSkeleton'
 
 // The list content has no horizontal padding: the row self-margins to the
 // 24dp page gutter together with its own 12dp padding (12 + 12).
@@ -47,3 +48,7 @@ export const PlaylistListItem = ({
     />
   )
 }
+
+// Скелетон прикреплён к строке как `PlaylistListItem.Skeleton` — единый
+// источник плейсхолдера строки списка плейлистов.
+PlaylistListItem.Skeleton = PlaylistListItemSkeleton

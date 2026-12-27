@@ -15,6 +15,7 @@ const mockLoadMyPlaylists = jest.fn()
 const mockLoadSectionSettings = jest.fn()
 
 jest.mock('expo-router', () => ({
+  usePathname: () => '/listen',
   useRouter: () => ({ push: mockPush }),
 }))
 
