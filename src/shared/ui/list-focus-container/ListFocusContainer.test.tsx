@@ -105,6 +105,13 @@ const findFocusable = (container: { queryAll: (fn: (node: unknown) => boolean) =
     node => (node as { props?: { focusable?: unknown } }).props?.focusable === true,
   )[0] as { props: Record<string, unknown> } | undefined
 
+const findCollapsableOptOut = (container: {
+  queryAll: (fn: (node: unknown) => boolean) => unknown[]
+}) =>
+  container.queryAll(
+    node => (node as { props?: { collapsable?: unknown } }).props?.collapsable === false,
+  )
+
 describe('<ListFocusContainer>', () => {
   beforeEach(() => {
     mockFindNodeHandle.mockReset()
@@ -344,5 +351,21 @@ describe('<ListFocusContainer>', () => {
 
     expect(getByTestId('target-id')).toHaveTextContent('none')
     expect(mockFindNodeHandle).not.toHaveBeenCalled()
+  })
+
+  test('forwards the GestureDetector collapsable opt-out to its root view', async () => {
+    const plain = await renderWithProviders(
+      <ListFocusContainer collapsable={false} bindings={{ onKeyDown: jest.fn() }}>
+        <Text>row</Text>
+      </ListFocusContainer>,
+    )
+    const gated = await renderWithProviders(
+      <ListFocusContainer collapsable={false} bindings={createBindings({})}>
+        <Text>row</Text>
+      </ListFocusContainer>,
+    )
+
+    expect(findCollapsableOptOut(plain.container)).toHaveLength(1)
+    expect(findCollapsableOptOut(gated.container)).toHaveLength(1)
   })
 })
