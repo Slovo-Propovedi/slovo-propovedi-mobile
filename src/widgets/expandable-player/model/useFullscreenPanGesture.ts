@@ -2,6 +2,10 @@ import { useAtom } from '@reatom/npm-react'
 import { Gesture } from 'react-native-gesture-handler'
 import { type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
+import {
+  type ContainerTransformChannels,
+  getContainerCollapseTravel,
+} from '../lib/getContainerTransformStyle'
 import { showDetailsAtom } from '../model/showDetailsAtom'
 import { showPlaylistAtom } from '../model/showPlaylistAtom'
 import { showSoundSettingsAtom } from '../model/showSoundSettingsAtom'
@@ -9,11 +13,12 @@ import { setExpandGestureActive } from './expandGestureActivity'
 import { settleProgress } from './settleProgress'
 
 interface UseFullscreenPanGestureParams {
+  /** Shared pre-paint geometry channels: the collapse travel derives from them. */
+  channels: ContainerTransformChannels
   close: () => void
   disabled?: boolean
   expanded: boolean
   progress: SharedValue<number>
-  screenHeight: number
 }
 
 /**
@@ -22,18 +27,18 @@ interface UseFullscreenPanGestureParams {
  * the transport playlist toggle and the Back/Escape cascade only), and the
  * pager pull gesture owns downward drags on the queue surface.
  * @param root0 - Fullscreen collapse gesture params.
+ * @param root0.channels - Shared pre-paint geometry channels (collapse travel source).
  * @param root0.close - Collapses the sheet to the mini pill.
  * @param root0.disabled - External disable flag (e.g. Open menu).
  * @param root0.expanded - Whether the fullscreen sheet is expanded.
  * @param root0.progress - Expand/collapse progress shared value.
- * @param root0.screenHeight - Screen height in dp.
  */
 export const useFullscreenPanGesture = ({
+  channels,
   close,
   disabled = false,
   expanded,
   progress,
-  screenHeight,
 }: UseFullscreenPanGestureParams) => {
   const [showPlaylist] = useAtom(showPlaylistAtom)
   const [showDetails] = useAtom(showDetailsAtom)
@@ -54,7 +59,9 @@ export const useFullscreenPanGesture = ({
         .onUpdate(e => {
           'worklet'
           if (showDetails || showSoundSettings) return
-          const dragProgress = e.translationY / (screenHeight - 100)
+          const collapseTravel = getContainerCollapseTravel(channels)
+          if (collapseTravel <= 0) return
+          const dragProgress = e.translationY / collapseTravel
           // eslint-disable-next-line react-hooks/immutability -- Reanimated shared value: intentional .value mutation in gesture worklet
           progress.value = Math.min(1, Math.max(0, startY.value - dragProgress))
         })

@@ -36,6 +36,36 @@ const getRestRectFromGeometry = (geometry: MiniPlayerGeometry): ContainerRestRec
   }
 }
 
+const getContainerRestRect = (channels: ContainerTransformChannels): ContainerRestRect => {
+  'worklet'
+  const screenWidth = channels.screenWidthShared.value
+  const fullScreenHeight = channels.fullScreenHeightShared.value
+  const isWideLayout = getIsWideLayoutSync(screenWidth, fullScreenHeight, channels.forceWide)
+  return getRestRectFromGeometry(
+    getMiniPlayerGeometry({
+      barProgress: isWideLayout ? 0 : channels.barProgress.value,
+      contentWidth: channels.contentWidthShared.value,
+      fullScreenHeight,
+      isWideLayout,
+      screenWidth,
+      tabBarHeight: channels.tabBarHeightShared.value,
+      wideBottomInset: channels.wideBottomInsetShared.value,
+    }),
+  )
+}
+
+/**
+ * Collapse drag travel: the sheet-top distance from the fullscreen top (0) to
+ * the collapsed pill top. The collapse pan normalizes the finger travel by this
+ * span so the sheet top tracks the finger one-to-one, because the transform
+ * maps the top to `rest.top * (1 - progress)`.
+ * @param channels - Pre-paint window geometry channels.
+ */
+export const getContainerCollapseTravel = (channels: ContainerTransformChannels): number => {
+  'worklet'
+  return getContainerRestRect(channels).top
+}
+
 /**
  * Transform of the container's static fullscreen box (transform origin:
  * top-left) over the expand/collapse flight. It maps the fullscreen-size layout
@@ -53,18 +83,7 @@ export const getContainerTransformStyle = (
   'worklet'
   const screenWidth = channels.screenWidthShared.value
   const fullScreenHeight = channels.fullScreenHeightShared.value
-  const isWideLayout = getIsWideLayoutSync(screenWidth, fullScreenHeight, channels.forceWide)
-  const rest = getRestRectFromGeometry(
-    getMiniPlayerGeometry({
-      barProgress: isWideLayout ? 0 : channels.barProgress.value,
-      contentWidth: channels.contentWidthShared.value,
-      fullScreenHeight,
-      isWideLayout,
-      screenWidth,
-      tabBarHeight: channels.tabBarHeightShared.value,
-      wideBottomInset: channels.wideBottomInsetShared.value,
-    }),
-  )
+  const rest = getContainerRestRect(channels)
   const expand = Math.min(Math.max(progress, 0), 1)
   const restScaleX = rest.width / screenWidth
   const restScaleY = rest.height / fullScreenHeight

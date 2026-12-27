@@ -19,10 +19,10 @@ export const ExpandablePlayer = ({ style }: ExpandablePlayerProps) => {
   const styles = createStyles(state.currentTheme)
   const animation = useExpandAnimation(state.expanded, state.tabBarHeight)
   const gesture = useExpandablePlayerGesture({
+    channels: animation.flightGeometry,
     disabled: showMenu,
     expanded: state.expanded,
     progress: animation.progress,
-    screenHeight: animation.screenHeight,
     tabBarHeight: state.tabBarHeight,
   })
 

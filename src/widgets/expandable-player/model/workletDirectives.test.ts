@@ -54,7 +54,12 @@ const WORKLET_HELPERS: Array<[string, string[]]> = [
   ['../lib/getContainerRestRadius.ts', ['getContainerRestRadius']],
   [
     '../lib/getContainerTransformStyle.ts',
-    ['getRestRectFromGeometry', 'getContainerTransformStyle'],
+    [
+      'getRestRectFromGeometry',
+      'getContainerRestRect',
+      'getContainerCollapseTravel',
+      'getContainerTransformStyle',
+    ],
   ],
   ['../lib/getFlightTransformStyle.ts', ['getFlightTransformStyle']],
   ['../lib/getGlassCapsuleRadii.ts', ['getGlassCapsuleRadii']],

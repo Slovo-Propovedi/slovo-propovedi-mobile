@@ -20,13 +20,23 @@ jest.mock('entities/player', () => jest.requireActual('entities/player/playerShe
 const mockedUseMiniPanGesture = jest.mocked(useMiniPanGesture)
 const progress = makeMutable(0)
 
+const channels = {
+  barProgress: makeMutable(0),
+  contentWidthShared: makeMutable(400),
+  forceWide: false,
+  fullScreenHeightShared: makeMutable(800),
+  screenWidthShared: makeMutable(400),
+  tabBarHeightShared: makeMutable(90),
+  wideBottomInsetShared: makeMutable(12),
+}
+
 const renderGesture = async () =>
   renderHookWithProviders(() =>
     useExpandablePlayerGesture({
+      channels,
       disabled: false,
       expanded: false,
       progress,
-      screenHeight: 800,
       tabBarHeight: 90,
     }),
   )
