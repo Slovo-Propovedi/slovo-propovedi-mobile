@@ -68,6 +68,8 @@ const LOADING_PLAYLIST_ID = 'pl-loading'
 const FIRST_PREACHER = 'Вовк Андрей Александрович'
 const SECOND_PREACHER = 'Иванов Иван Иванович'
 const TITLE = 'Проповедники'
+const PLAYLIST_TITLE = 'Плейлист с проповедями'
+const FULL_TITLE = `${TITLE} в плейлисте ${PLAYLIST_TITLE}`
 const EMPTY_MESSAGE = 'В этом плейлисте нет проповедников'
 
 const makeSermon = (artist: string, id: string): SermonData => ({
@@ -86,7 +88,7 @@ const PLAYLIST: PlaylistData = {
     makeSermon(SECOND_PREACHER, 'sermon-2'),
     makeSermon(FIRST_PREACHER, 'sermon-3'),
   ],
-  title: 'Плейлист с проповедями',
+  title: PLAYLIST_TITLE,
 }
 
 const makeSection = (playlist: PlaylistData): SectionData => ({
@@ -115,10 +117,10 @@ describe('<PlaylistPreachersScreen>', () => {
     mockParams.playlist = PLAYLIST_ID
   })
 
-  test('renders the title and each unique preacher full name in playlist order', async () => {
+  test('renders the title with the playlist name and each unique preacher full name', async () => {
     const { getAllByText, getByText } = await renderScreen(PLAYLIST)
 
-    expect(getByText(TITLE)).toBeTruthy()
+    expect(getByText(FULL_TITLE)).toBeTruthy()
     expect(getByText(FIRST_PREACHER)).toBeTruthy()
     expect(getByText(SECOND_PREACHER)).toBeTruthy()
     expect(getAllByText(FIRST_PREACHER)).toHaveLength(1)
@@ -181,6 +183,7 @@ describe('<PlaylistPreachersScreen>', () => {
       ctx,
     })
 
+    expect(getByText(FULL_TITLE)).toBeTruthy()
     expect(getByText(FIRST_PREACHER)).toBeTruthy()
     expect(queryAllByText(EMPTY_MESSAGE)).toHaveLength(0)
   })
@@ -196,11 +199,13 @@ describe('<PlaylistPreachersScreen>', () => {
     expect(getByText(EMPTY_MESSAGE)).toBeTruthy()
   })
 
-  test('shows the empty state when the playlist param is missing', async () => {
+  test('falls back to the plain title while the playlist is unresolved', async () => {
     mockParams.playlist = undefined
 
-    const { getByText } = await renderScreen()
+    const { getByText, queryByText } = await renderScreen()
 
+    expect(getByText(TITLE)).toBeTruthy()
+    expect(queryByText(/в плейлисте/)).toBeNull()
     expect(getByText(EMPTY_MESSAGE)).toBeTruthy()
   })
 })
