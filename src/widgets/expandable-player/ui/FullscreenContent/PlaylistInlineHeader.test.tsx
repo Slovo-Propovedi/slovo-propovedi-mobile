@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native'
 import { type PlaylistData } from 'entities/playlist'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
-import { LightTheme } from 'shared/ui/theme'
+import { COLORS, LightTheme, PLAYER_SUBTITLE_ALPHA, withAlpha } from 'shared/ui/theme'
 import { ThemeContext } from 'shared/ui/theme/ThemeContext/themeContext'
 import { PlaylistInlineHeader } from './PlaylistInlineHeader'
 
@@ -41,14 +41,16 @@ describe('<PlaylistInlineHeader>', () => {
     expect(subtitle.parent).toBe(title.parent)
   })
 
-  test('styles the bold title with the primary text token and the subtitle muted', async () => {
+  test('pins the bold title to white and the subtitle to translucent white in every theme', async () => {
     const { getByText } = await renderHeader()
 
     const titleStyle = StyleSheet.flatten(getByText(CONTINUATION_TITLE).props.style)
     const subtitleStyle = StyleSheet.flatten(getByText(CONTINUATION_SUBTITLE).props.style)
 
-    expect(titleStyle).toMatchObject({ color: LightTheme.text, fontWeight: 'bold' })
-    expect(subtitleStyle).toMatchObject({ color: LightTheme.textMuted })
+    expect(titleStyle).toMatchObject({ color: COLORS.white, fontWeight: 'bold' })
+    expect(subtitleStyle).toMatchObject({
+      color: withAlpha(COLORS.white, PLAYER_SUBTITLE_ALPHA),
+    })
   })
 
   test('keeps both lines single-line with tail ellipsis', async () => {

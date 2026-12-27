@@ -31,6 +31,7 @@ src/entities/listening-history/
     ├── getResumePosition.ts  # Вычисление позиции resume для usePlayNewSermon
     ├── getEntrySermon.ts     # getEntrySermon(entry): sermon из entry.sermon ?? entry.playlist.sermons[0]
     ├── resolveEntryPlaylist.ts   # resolvePlaylistBySermon(playlistId, sermonId, fallback): live dynamicSectionsAtom (через @x entities/section/@x/listening-history) → sections-cache → fallback-плейлист
+    ├── resolveEntryFallbackPlaylist.ts # resolveEntryFallbackPlaylist(sermon, originPlaylist): история → полный плейлист (общий для экрана истории и страницы истории плеера)
     ├── sortAndCapEntries.ts  # Дедупликация по sermon.id + сортировка по lastPlayedAt desc + обрезка до MAX_HISTORY_ENTRIES
     ├── upsertHistoryProgress.ts # Чистый upsert прогресса (create-or-update) для flushHistoryProgressAction — вынесен из lib/flushHistoryProgress.ts (лимит строк)
     ├── loadHistory.ts        # loadHistoryAction — гидрация каталога: reconcile со снапшотом, слияние с in-memory (каталог и per-sermon прогресс — только до первой гидрации), sortAndCapEntries, ставит isHistoryLoadedAtom (finally)
@@ -86,7 +87,7 @@ export type { ListeningHistory, ListeningHistoryEntry }
 
 ### Тап по записи истории (usePlaybackChoice)
 
-Экран истории не держит собственный press-хук: тап по строке открывает выбор контекста через `features/playback-choice` (см. [playback-choice.md](./playback-choice.md)). `handlePress` (`src/pages/history/ui/HistoryScreen.tsx`) **сначала** резолвит полный плейлист записи — `resolveEntryFallbackPlaylist` (`src/pages/history/lib/`) вызывает `resolvePlaylistBySermon(entry.playlist.id, sermon.id, entry.playlist)`: live `dynamicSectionsAtom` → sections-cache → снапшот записи — и только затем вызывает `openChoice(sermon, resolved ?? entry.playlist)`.
+Экран истории не держит собственный press-хук: тап по строке открывает выбор контекста через `features/playback-choice` (см. [playback-choice.md](./playback-choice.md)). `handlePress` (`src/pages/history/ui/HistoryScreen.tsx`) **сначала** резолвит полный плейлист записи — `resolveEntryFallbackPlaylist` (`src/entities/listening-history/lib/`, общий с виджетом истории плеера) вызывает `resolvePlaylistBySermon(entry.playlist.id, sermon.id, entry.playlist)`: live `dynamicSectionsAtom` → sections-cache → снапшот записи — и только затем вызывает `openChoice(sermon, resolved ?? entry.playlist)`.
 
 Зачем резолв до выбора: `originPlaylist` уходит в диалог, который открывается при **любом** числе кандидатов (его первая строка — «Слушать без плейлиста»), и подсвечивается там подписью «Плейлист, в котором было прослушано». Без резолва диалог предлагал бы однотрековый снапшот записи: очередь кончалась бы после этой проповеди, `handleQueueEnd` помечал бы запись завершённой, а следующий запуск начинал бы воспроизведение с 0:00. С разрешённым полным плейлистом очередь доигрывает дальше, а resume/завершение считаются по правилам плейлиста; снапшот остаётся последним резервом, если плейлист не нашёлся. Сбой резолва (чтение хранилища может отклониться) `handlePress` гасит через `.catch(() => undefined)` и откатывается на снапшот записи, а ошибки запуска воспроизведения по-прежнему ловятся в `usePlaybackChoice` → `reportError(error, errorMessage)`.
 

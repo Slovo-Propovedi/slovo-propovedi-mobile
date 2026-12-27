@@ -1,4 +1,4 @@
-import { type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native'
+import { type StyleProp, type ViewStyle } from 'react-native'
 import { type GestureType } from 'react-native-gesture-handler'
 import { type AnimatedStyle, type SharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
@@ -12,26 +12,42 @@ import { type createStyles } from './styles'
  */
 export interface ContainerViewProps {
   audio: AudioPlayerData
-  backgroundImageStyle: AnimatedStyle<ViewStyle>
   closeFullscreen: () => void
+  /** Collapsed-resting layout of the blur glass (pill rect). */
+  collapsedGlassStyle: ViewStyle
   containerStyle: AnimatedStyle<ViewStyle>
   currentTheme: ThemeColors
   expanded: boolean
+  /** Expanded-resting layout of the blur glass (fullscreen fill). */
+  expandedGlassStyle: ViewStyle
+  /** Fullscreen layout height the container and glass box are laid out at. */
+  fullScreenHeight: number
   fullStyle: AnimatedStyle<ViewStyle>
+  /**
+   * Settled expand state: false while the expand/collapse flight is staged.
+   * Defaults to false — the player's only cold-start state is the collapsed rest.
+   */
+  isExpandedSettled?: boolean
   onAddToPlaylist?: (sermon: AudioPlayerData) => void
-  onLayout: (event: LayoutChangeEvent) => void
-  /** Clears the drag pre-mount once expanded or AppState absorbs the mount. */
-  onPreMountConsumed?: () => void
   panGesture: GestureType
   playlist: null | PlaylistData
-  /** A mini drag revealed the content ahead of the `expanded` atom flip. */
-  preMounted?: boolean
   /** Expand/collapse progress driving the staged group hiding. */
   progress: SharedValue<number>
-  restingContainerStyle: ViewStyle
+  restingTransformStyle: ViewStyle
+  /** Live window width the container and glass box are laid out at. */
+  screenWidth: number
+  /** UI-thread mirror of the settled expand state for the glass state machine. */
+  settledExpandedSv: SharedValue<boolean>
+  /** Sheet layers visibility: hidden at the collapsed rest, visible in flight. */
+  sheetVisibilityStyle: AnimatedStyle<ViewStyle>
   style?: StyleProp<NonGeometricStyle>
   styles: ReturnType<typeof createStyles>
+  /** Measured height of the floating tab row (mini-pill flight geometry). */
+  tabBarHeight: number
 }
 
 /** Consumer style must not carry geometry keys — enforced by compiler (Issue #63 invariant). */
-export type NonGeometricStyle = Omit<ViewStyle, 'bottom' | 'height' | 'left' | 'top' | 'width'>
+export type NonGeometricStyle = Omit<
+  ViewStyle,
+  'bottom' | 'height' | 'left' | 'top' | 'transform' | 'transformOrigin' | 'width'
+>

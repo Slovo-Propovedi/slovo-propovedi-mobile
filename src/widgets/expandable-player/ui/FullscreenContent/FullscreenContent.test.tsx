@@ -7,12 +7,12 @@ import { FullscreenContent } from './FullscreenContent'
 import { FullscreenSheets } from './FullscreenSheets'
 import { HeaderOverlay } from './HeaderOverlay'
 import { PlayerControlsSection } from './PlayerControlsSection'
-import { PlayerEdgeFades } from './PlayerEdgeFades'
 import { PlayerMiddleArea } from './PlayerMiddleArea'
 import { PlaylistInlineView } from './PlaylistInlineView'
 import { usePlayerKeyboardSeek } from './usePlayerKeyboardSeek'
 
 jest.mock('shared/ui/layout', () => ({
+  ...jest.requireActual('shared/ui/layout'),
   useBarBottomPadding: () => 20,
   useIsWideLayout: () => false,
   useOrientationInsets: () => ({ left: 24, right: 36, top: 4 }),
@@ -22,7 +22,6 @@ jest.mock('./HeaderOverlay', () => ({ HeaderOverlay: jest.fn(() => null) }))
 jest.mock('./PlayerMiddleArea', () => ({ PlayerMiddleArea: jest.fn(() => null) }))
 jest.mock('./PlayerControlsSection', () => ({ PlayerControlsSection: jest.fn(() => null) }))
 jest.mock('./PlaylistInlineView', () => ({ PlaylistInlineView: jest.fn(() => null) }))
-jest.mock('./PlayerEdgeFades', () => ({ PlayerEdgeFades: jest.fn(() => null) }))
 jest.mock('./FullscreenSheets', () => ({ FullscreenSheets: jest.fn(() => null) }))
 jest.mock('./MorphArtworkLayer', () => ({ MorphArtworkLayer: () => null }))
 
@@ -117,15 +116,11 @@ describe('<FullscreenContent> lateral safe-area insets', () => {
 
     const middleProps = jest.mocked(PlayerMiddleArea).mock.calls[0]?.[0]
     const controlsProps = jest.mocked(PlayerControlsSection).mock.calls[0]?.[0]
-    const edgeFadesProps = jest.mocked(PlayerEdgeFades).mock.calls[0]?.[0]
 
     expect(middleProps).toEqual(
       expect.objectContaining({ insets: { left: 24, right: 36, top: 4 } }),
     )
     expect(controlsProps).toEqual(
-      expect.objectContaining({ insets: { left: 24, right: 36, top: 4 } }),
-    )
-    expect(edgeFadesProps).toEqual(
       expect.objectContaining({ insets: { left: 24, right: 36, top: 4 } }),
     )
   })
@@ -138,6 +133,18 @@ describe('<FullscreenContent> lateral safe-area insets', () => {
 
     expect(headerProps?.style).toEqual(expect.any(Object))
     expect(middleProps?.artworkStyle).toEqual(expect.any(Object))
+  })
+
+  test('threads the expand progress into every compensation layer', async () => {
+    await renderContent()
+
+    const headerProps = jest.mocked(HeaderOverlay).mock.calls[0]?.[0]
+    const middleProps = jest.mocked(PlayerMiddleArea).mock.calls[0]?.[0]
+    const controlsProps = jest.mocked(PlayerControlsSection).mock.calls[0]?.[0]
+
+    expect(headerProps).toEqual(expect.objectContaining({ progress: PROGRESS }))
+    expect(middleProps).toEqual(expect.objectContaining({ progress: PROGRESS }))
+    expect(controlsProps).toEqual(expect.objectContaining({ progress: PROGRESS }))
   })
 })
 
@@ -240,6 +247,27 @@ describe('<FullscreenContent> list mode', () => {
     expect(sheetsProps).toBeDefined()
     expect(sheetsProps).not.toHaveProperty('showPlaylist')
     expect(sheetsProps).not.toHaveProperty('playlist')
+  })
+
+  test('pre-mount tree renders header, middle and controls without the queue pager', async () => {
+    mockShowPlaylist = false
+
+    await render(
+      <FullscreenContent
+        fullStyle={{}}
+        isExpanded={false}
+        progress={PROGRESS}
+        onClose={jest.fn()}
+        isExpandedSettled={false}
+        styles={createStyles(LightTheme)}
+      />,
+    )
+
+    expect(jest.mocked(HeaderOverlay)).toHaveBeenCalledTimes(1)
+    expect(jest.mocked(PlayerMiddleArea)).toHaveBeenCalledTimes(1)
+    expect(jest.mocked(PlayerControlsSection)).toHaveBeenCalledTimes(1)
+    expect(jest.mocked(FullscreenSheets)).toHaveBeenCalledTimes(1)
+    expect(jest.mocked(PlaylistInlineView)).not.toHaveBeenCalled()
   })
 
   test('keeps the artwork outside list mode', async () => {

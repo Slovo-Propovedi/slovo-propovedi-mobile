@@ -4,7 +4,6 @@ import { createKeyDownEvent } from '../../lib/testing/createKeyEvent'
 import { installFakeDom } from '../../lib/testing/installFakeDom'
 import { requestNativeFocus } from '../../lib/tv/requestNativeFocus'
 import { renderWithProviders } from '../../mocks/renderWithProviders'
-import { MODAL_MIN_WIDTH } from '../modal.styles'
 import { DarkTheme, LightTheme } from '../theme/constants'
 import { themeModeAtom } from '../theme/model'
 import { ConfirmDialog } from './ConfirmDialog'
@@ -360,25 +359,23 @@ describe('<ConfirmDialog> width and body scroll contract', () => {
     return StyleSheet.flatten(dialog?.props.style)
   }
 
-  test('sizes to its content up to the 600 max width column on TV', async () => {
+  test('stretches to full width capped at the 600 max width column on TV', async () => {
     isTvSpy.mockReturnValue(true)
     jest.replaceProperty(Platform, 'OS', 'android')
     await renderWithProviders(<ConfirmDialog {...defaultProps} />)
 
     const style = flattenDialogStyle()
 
-    expect(style.width).toBeUndefined()
-    expect(style.minWidth).toBe(MODAL_MIN_WIDTH)
+    expect(style.width).toBe('100%')
     expect(style.maxWidth).toBe(DESKTOP_COLUMN_WIDTH)
   })
 
-  test('sizes to its content up to the 600 max width column off TV', async () => {
+  test('stretches to full width capped at the 600 max width column off TV', async () => {
     await renderWithProviders(<ConfirmDialog {...defaultProps} />)
 
     const style = flattenDialogStyle()
 
-    expect(style.width).toBeUndefined()
-    expect(style.minWidth).toBe(MODAL_MIN_WIDTH)
+    expect(style.width).toBe('100%')
     expect(style.maxWidth).toBe(DESKTOP_COLUMN_WIDTH)
   })
 

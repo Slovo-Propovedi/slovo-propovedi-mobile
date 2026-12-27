@@ -3,6 +3,7 @@ import { type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native'
 import { renderHookWithProviders } from '../../../mocks'
 import { COLLAPSE_SCROLL_THRESHOLD, EXPAND_TOP_THRESHOLD } from '../bottomBarLayout'
 import { isBarCollapsedAtom, setBarCollapsed } from '../model'
+import { barCollapseSuspendedSv } from './barCollapseSuspension'
 import { useBarCollapseOnScroll } from './useBarCollapseOnScroll'
 
 // Reanimated's setup mock has no useAnimatedScrollHandler; the driver test needs
@@ -37,9 +38,9 @@ const scrollEventAt = (y: number, contentHeight?: number) =>
     ...(contentHeight === undefined ? {} : { contentSize: { height: contentHeight, width: 0 } }),
   }) as unknown as NativeSyntheticEvent<NativeScrollEvent>
 
-const renderDriver = async (isSuspended = false) => {
+const renderDriver = async () => {
   const ctx = createCtx()
-  const { result } = await renderHookWithProviders(() => useBarCollapseOnScroll({ isSuspended }), {
+  const { result } = await renderHookWithProviders(() => useBarCollapseOnScroll(), {
     ctx,
   })
 
@@ -52,6 +53,10 @@ const renderDriver = async (isSuspended = false) => {
 }
 
 describe('useBarCollapseOnScroll', () => {
+  beforeEach(() => {
+    barCollapseSuspendedSv.value = false
+  })
+
   test('collapses only after the offset passes the collapse threshold', async () => {
     const { ctx, scrollTo } = await renderDriver()
 
@@ -252,11 +257,17 @@ describe('useBarCollapseOnScroll', () => {
     expect(changeCount).toBe(3)
   })
 
-  test('ignores scroll while suspended', async () => {
-    const { ctx, scrollTo } = await renderDriver(true)
+  test('ignores scroll while the shared suspension channel is active', async () => {
+    barCollapseSuspendedSv.value = true
+    const { ctx, scrollTo } = await renderDriver()
 
     scrollTo(COLLAPSE_SCROLL_THRESHOLD + 100)
 
     expect(ctx.get(isBarCollapsedAtom)).toBe(false)
+
+    barCollapseSuspendedSv.value = false
+    scrollTo(COLLAPSE_SCROLL_THRESHOLD + 140)
+
+    expect(ctx.get(isBarCollapsedAtom)).toBe(true)
   })
 })

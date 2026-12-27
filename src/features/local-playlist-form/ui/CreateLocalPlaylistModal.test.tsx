@@ -4,7 +4,6 @@ import { createKeyDownEvent } from 'shared/lib/testing/createKeyEvent'
 import { installFakeDom } from 'shared/lib/testing/installFakeDom'
 import { requestNativeFocus } from 'shared/lib/tv/requestNativeFocus'
 import { renderWithProviders } from 'shared/mocks'
-import { MODAL_MIN_WIDTH } from 'shared/ui/modal.styles'
 import { CreateLocalPlaylistModal } from './CreateLocalPlaylistModal'
 
 jest.mock('shared/lib/tv/requestNativeFocus', () => ({ requestNativeFocus: jest.fn() }))
@@ -223,13 +222,12 @@ describe('<CreateLocalPlaylistModal>', () => {
     expect(screen.queryByLabelText(NAME_LABEL)).toBeNull()
   })
 
-  test('keeps a readable minimum width instead of stretching to the modal shell', async () => {
+  test('stretches to the full shell width', async () => {
     await renderWithProviders(<CreateLocalPlaylistModal visible onClose={jest.fn()} />)
 
     const container = StyleSheet.flatten(screen.getByText(FORM_TITLE).parent?.parent?.props.style)
 
-    expect(container.minWidth).toBe(MODAL_MIN_WIDTH)
-    expect(container.width).toBeUndefined()
+    expect(container.width).toBe('100%')
   })
 })
 

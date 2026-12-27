@@ -25,6 +25,8 @@ export interface PlayerControlsSectionProps {
   /** Ref of the playlist toggle button (web focus handoff). */
   playlistToggleRef?: Ref<ViewInstance>
   position: number
+  /** Expand/collapse progress driving the section's vertical compensation. */
+  progress: SharedValue<number>
   seekTo: (position: number) => void
   setShowMenu: (show: boolean) => void
   showMenu: boolean

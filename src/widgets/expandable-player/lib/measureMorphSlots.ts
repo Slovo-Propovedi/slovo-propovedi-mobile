@@ -55,7 +55,10 @@ export const measureMorphSlots = (targets: MorphSlotTargets) => {
     travelY.value = Math.max(coverRect.value.top - listRect.value.top, 0)
   }
 
-  container.measureInWindow((x, y) => {
+  container.measureInWindow((x, y, width, height) => {
+    // The incoming sheet lays out in the mini pill's box while it expands: a
+    // zero/short middle-area box cannot produce valid slot coordinates.
+    if (![x, y, width, height].every(Number.isFinite) || width <= 0 || height <= 0) return
     originRef.current = { x, y }
     measureSlot(coverRef.current, coverRect, originRef.current, updateTravel)
     measureSlot(listRef.current, listRect, originRef.current, updateTravel)

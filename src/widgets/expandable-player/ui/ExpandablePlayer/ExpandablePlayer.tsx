@@ -1,123 +1,61 @@
 import { useAtom } from '@reatom/npm-react'
-import { View } from 'react-native'
 import { useAddToPlaylistModal } from 'features/add-to-playlist'
 import { useExpandPlayerTourAction } from '../../lib/useExpandPlayerTourAction'
 import { showMenuAtom } from '../../model/showMenuAtom'
+import { useArtworkPlaceholderPrewarm } from '../../model/useArtworkPlaceholderPrewarm'
 import { useBackgroundRecovery } from '../../model/useBackgroundRecovery'
-import { useContainerGeometryGuard } from '../../model/useContainerGeometryGuard'
 import { useExpandAnimation } from '../../model/useExpandAnimation'
-import { CollapsedMiniPlayer } from './CollapsedMiniPlayer'
-import { ContainerView } from './ContainerView'
+import { useGeometryReapplyOnThemeFlip } from '../../model/useGeometryReapplyOnThemeFlip'
 import { type ExpandablePlayerProps } from './ExpandablePlayerProps'
-import { PlayerBackdrop } from './PlayerBackdrop'
+import { ExpandablePlayerStage } from './ExpandablePlayerStage'
+import { ExpandFlightScope } from './ExpandFlightScope'
 import { createStyles } from './styles'
 import { useExpandablePlayerGesture } from './useExpandablePlayerGesture'
 import { useExpandablePlayerState } from './useExpandablePlayerState'
 
 export const ExpandablePlayer = ({ style }: ExpandablePlayerProps) => {
-  const {
-    audio,
-    currentTheme,
-    expanded,
-    isBarCollapsed,
-    isBuffering,
-    isLight,
-    isPillTucked,
-    playing,
-    playlist,
-    tabBarHeight,
-    togglePlay,
-  } = useExpandablePlayerState()
-
+  const state = useExpandablePlayerState()
   const [showMenu] = useAtom(showMenuAtom)
-  const styles = createStyles(currentTheme)
-
-  const {
-    backdropStyle,
-    backgroundImageStyle,
-    barCollapsedTop,
-    barExpandedTop,
-    containerStyle,
-    forceGeometryReapply,
-    fullStyle,
-    miniBarRestingStyle,
-    miniBarStyle,
-    miniStyle,
-    progress,
-    restingContainerStyle,
-    screenHeight,
-    screenWidth,
-  } = useExpandAnimation(expanded, tabBarHeight)
-
+  const styles = createStyles(state.currentTheme)
+  const animation = useExpandAnimation(state.expanded, state.tabBarHeight)
   const gesture = useExpandablePlayerGesture({
+    channels: animation.flightGeometry,
     disabled: showMenu,
-    expanded,
-    progress,
-    screenHeight,
-    tabBarHeight,
+    expanded: state.expanded,
+    progress: animation.progress,
+    tabBarHeight: state.tabBarHeight,
   })
 
-  useExpandPlayerTourAction({ expand: gesture.handleMiniTap, hasAudio: audio !== null })
+  useExpandPlayerTourAction({ expand: gesture.handleMiniTap, hasAudio: state.audio !== null })
+  useArtworkPlaceholderPrewarm(state.audio, state.playlist)
 
   const recoveryKey = useBackgroundRecovery()
+  // Event-driven heal ticks: theme flip (glass key remount) + scope attach tick.
+  useGeometryReapplyOnThemeFlip(state.isLight, animation.forceGeometryReapply)
 
   const { modal, openAddToPlaylist } = useAddToPlaylistModal()
 
-  const { onLayout: guardedContainerLayout } = useContainerGeometryGuard({
-    barCollapsedTop,
-    barExpandedTop,
-    barProgress: progress,
-    onMismatch: forceGeometryReapply,
-  })
-
-  // Height is a geometry input (80dp guess until measured), never a mount gate.
-  if (!audio) return null
-
-  const overlayStyle = isPillTucked ? styles.recoveryOverlayTucked : undefined
+  if (!state.audio) return null // height is geometry input (80dp guess), never a mount gate
 
   return (
-    <View key={recoveryKey} style={[styles.recoveryOverlay, overlayStyle]}>
-      <PlayerBackdrop
-        style={styles.backdrop}
-        screenWidth={screenWidth}
-        screenHeight={screenHeight}
-        backdropStyle={backdropStyle}
-      />
-      {!expanded && (
-        <CollapsedMiniPlayer
-          audio={audio}
-          playing={playing}
-          isLight={isLight}
-          playlist={playlist}
-          miniStyle={miniStyle}
-          onPlayPause={togglePlay}
-          miniPan={gesture.miniPan}
-          isBuffering={isBuffering}
-          miniBarStyle={miniBarStyle}
-          currentTheme={currentTheme}
-          tabBarHeight={tabBarHeight}
-          barCollapsed={isBarCollapsed}
-          onPress={gesture.handleMiniTap}
-          miniBarRestingStyle={miniBarRestingStyle}
-        />
-      )}
-      <ContainerView
-        {...gesture.containerProps}
-        audio={audio}
+    <ExpandFlightScope
+      key={recoveryKey}
+      geometry={animation.flightGeometry}
+      onAttach={animation.forceGeometryReapply}
+      style={[
+        styles.recoveryOverlay,
+        state.isPillTucked ? styles.recoveryOverlayTucked : undefined,
+      ]}
+    >
+      <ExpandablePlayerStage
+        state={state}
         style={style}
         styles={styles}
-        expanded={expanded}
-        playlist={playlist}
-        progress={progress}
-        fullStyle={fullStyle}
-        currentTheme={currentTheme}
-        containerStyle={containerStyle}
-        onLayout={guardedContainerLayout}
+        gesture={gesture}
+        animation={animation}
         onAddToPlaylist={openAddToPlaylist}
-        backgroundImageStyle={backgroundImageStyle}
-        restingContainerStyle={restingContainerStyle}
       />
       {modal}
-    </View>
+    </ExpandFlightScope>
   )
 }

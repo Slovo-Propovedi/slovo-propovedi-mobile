@@ -28,6 +28,7 @@ const SEEK_INTERVAL_HARDENING_SIGNATURE = 'it > 0.0'
 // package fixed the issue itself and the patch must be deleted.
 // `requiredSignatures` proves a marker-carrying file actually received every
 // patched symbol — a marker alone cannot tell a full apply from a partial one.
+// `fileSignatures` overrides those signatures for one patched file.
 // `forbiddenSignatures` proves the patch actually REMOVED code, which presence
 // checks alone cannot express.
 export const PATCH_PROBES = {
@@ -52,6 +53,10 @@ export const PATCH_PROBES = {
     files: [EXPO_INTENT_LAUNCHER_MODULE_PATH],
     requiredSignatures: ['toJSSafeBundle', 'toJSSafeValue', 'isActivityAvailable'],
     requiresSourceBuild: true,
+  },
+  'react-native': {
+    files: ['node_modules/react-native/Libraries/Components/Touchable/TouchableOpacity.js'],
+    requiredSignatures: ['_accessibilityStateSig', 'React.Fragment'],
   },
   'react-native-draggable-flatlist': {
     files: [
@@ -300,7 +305,7 @@ export const verifyPatch = file => {
           filePath,
           source: readFileOrNull(filePath),
           fixSignature: probe.fixSignature,
-          requiredSignatures: probe.requiredSignatures,
+          requiredSignatures: probe.fileSignatures?.[filePath] ?? probe.requiredSignatures,
           forbiddenSignatures: probe.forbiddenSignatures,
         }),
       )

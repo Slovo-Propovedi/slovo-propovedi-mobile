@@ -1,80 +1,65 @@
 import { useCallback } from 'react'
-import { Dimensions, useWindowDimensions } from 'react-native'
-import { type SharedValue, type useAnimatedStyle, useSharedValue } from 'react-native-reanimated'
+import { useSharedValue } from 'react-native-reanimated'
 import { oneLineBarMorphDriver } from 'widgets/tab-bar/@x/morph'
 import { useAtomMorphDriver } from 'shared/lib/hooks/useAtomMorphDriver'
-import { useLayoutEffectSharedValue } from 'shared/lib/hooks/useLayoutEffectSharedValue'
 import { useBarBottomPadding, useLayoutBaseWidth } from 'shared/ui/layout'
-import { type getMiniBarStyle } from '../lib/getMiniBarStyle'
-import { type getRestingContainerStyle } from '../lib/getRestingContainerStyle'
 import { useAppStateSnap } from './useAppStateSnap'
+import { type UseExpandAnimationResult } from './useExpandAnimation.types'
+import { useExpandFlightGeometry } from './useExpandFlightGeometry'
 import { useGeometryAnimatedStyles } from './useGeometryAnimatedStyles'
-import { useGeometrySharedValues } from './useGeometrySharedValues'
+import { useGestureGatedSettled } from './useGestureGatedSettled'
 import { useOpacityStyles } from './useOpacityStyles'
+import { usePlayerViewport } from './usePlayerViewport'
 import { useProgressAnimation } from './useProgressAnimation'
 import { useRestingStyles } from './useRestingStyles'
-import { useTabBarHeightShared } from './useTabBarHeightShared'
-
-interface UseExpandAnimationResult {
-  backdropStyle: ReturnType<typeof useAnimatedStyle>
-  backgroundImageStyle: ReturnType<typeof useAnimatedStyle>
-  /** Resting mini top while the bar is collapsed to one row (morph progress 1). */
-  barCollapsedTop: number
-  /** Resting mini top while the bar is expanded / detached (morph progress 0). */
-  barExpandedTop: number
-  containerStyle: ReturnType<typeof useAnimatedStyle>
-  /** Stable reference — forces containerStyle worklet to re-run on the UI thread. */
-  forceGeometryReapply: () => void
-  fullStyle: ReturnType<typeof useAnimatedStyle>
-  miniBarRestingStyle: ReturnType<typeof getMiniBarStyle>
-  miniBarStyle: ReturnType<typeof useAnimatedStyle>
-  miniStyle: ReturnType<typeof useAnimatedStyle>
-  progress: SharedValue<number>
-  restingContainerStyle: ReturnType<typeof getRestingContainerStyle>
-  screenHeight: number
-  screenWidth: number
-}
 
 export const useExpandAnimation = (
   expanded: boolean,
   tabBarHeight: number,
 ): UseExpandAnimationResult => {
   const progress = useSharedValue(0)
-  // UI-thread mirror of the bar collapse (axis D).
-  const { progress: barProgress, settled: settledCollapsed } =
-    useAtomMorphDriver(oneLineBarMorphDriver)
+  // UI-thread mirror of the bar collapse (axis D); the shared flight channels
+  // carry the same `barProgress` shared value to every worklet. The React
+  // resting-state commit is gated on the drag owning the expand flight.
+  const { settled: barSettledCollapsed } = useAtomMorphDriver(oneLineBarMorphDriver)
+  const settledCollapsed = useGestureGatedSettled(barSettledCollapsed)
   const geometryReapplyTick = useSharedValue(0)
-  const { height: screenHeight, width: screenWidth } = useWindowDimensions()
+  const viewport = usePlayerViewport()
+  const { fontScale, height: screenHeight, width: screenWidth } = viewport
   // The compact pill is sized from the orientation-independent layout base, so
   // a phone rotation moves it without resizing it. `screenWidth` stays live: it
   // centres the pill and spans the fullscreen sheet.
   const contentWidth = useLayoutBaseWidth()
-  // On web `Dimensions.get('screen')` is the physical `window.screen.height`,
-  // larger than the viewport; absolute player geometry would overshoot and spawn
-  // a document-level scrollbar. Clamp to the viewport (native window == screen).
-  const fullScreenHeight = Math.min(Dimensions.get('screen').height, screenHeight)
-  // Pre-paint window channels: the animated worklets must not run on a closure
-  // that is re-registered after the commit (one stale frame after a rotation).
-  const { contentWidthShared, fullScreenHeightShared, screenWidthShared } = useGeometrySharedValues(
-    {
-      contentWidth,
-      fullScreenHeight,
-      geometryReapplyTick,
-      screenWidth,
-    },
-  )
-  const tabBarHeightShared = useTabBarHeightShared(tabBarHeight)
-  // Mirrors `expanded` (1 = expanded, 0 = collapsed), not the pill's real mount
-  // flag: on expand the pill unmounts with the tap, while the sheet must stay
-  // transparent only at collapsed rest and solid from the first expand frame.
-  const expandedShared = useLayoutEffectSharedValue(expanded ? 1 : 0)
-  const { settledExpanded, settleOnSnap } = useProgressAnimation(expanded, progress)
-  useAppStateSnap(expanded, progress, settleOnSnap)
+  // The fullscreen box spans the app root, which is the window (viewport) on
+  // every platform. Never clamp against `Dimensions.get('screen')`: on web it
+  // is the physical `window.screen.height`, which can be SHORTER than the
+  // viewport (headless rigs, zoomed-out desktop windows), pulling the whole
+  // fullscreen geometry above the real bottom (the sheet leaves a band and the
+  // pill content splits from the glass). Native window == screen, so the
+  // viewport height is the one authority everywhere.
+  const fullScreenHeight = screenHeight
   // One authority for the wide pill's rest line: the same chrome bottom padding
   // the islands row uses, threaded to the pure geometry as a plain number.
   const wideBottomInset = useBarBottomPadding()
+  // ONE source of truth for the expand-flight inputs, shared through
+  // ExpandFlightScope with the container, persistent cover and content ride.
+  const flightGeometry = useExpandFlightGeometry({
+    contentWidth,
+    fontScale,
+    fullScreenHeight,
+    geometryReapplyTick,
+    insets: viewport.insets,
+    screenWidth,
+    tabBarHeight,
+    wideBottomInset,
+  })
+  const { settledExpanded, settledExpandedSv, settleOnSnap } = useProgressAnimation(
+    expanded,
+    progress,
+  )
+  useAppStateSnap(expanded, progress, settleOnSnap)
   // Resting geometry follows the SETTLED expand state (like `settledCollapsed`).
-  const { barCollapsedTop, barExpandedTop, miniBarRestingStyle, restingContainerStyle } =
+  const { collapsedGlassStyle, expandedGlassStyle, miniBarRestingStyle, restingTransformStyle } =
     useRestingStyles({
       barCollapsed: settledCollapsed,
       contentWidth,
@@ -85,24 +70,17 @@ export const useExpandAnimation = (
       wideBottomInset,
     })
   const { containerStyle, miniBarStyle } = useGeometryAnimatedStyles({
-    barProgress,
-    contentWidthShared,
-    expandedShared,
-    fullScreenHeightShared,
+    flightGeometry,
     geometryReapplyTick,
     progress,
-    screenWidthShared,
-    tabBarHeightShared,
-    wideBottomInset,
   })
-  const { backdropStyle, backgroundImageStyle, fullStyle, miniStyle } = useOpacityStyles(progress)
+  const { backdropStyle, fullStyle, sheetVisibilityStyle } = useOpacityStyles(progress)
 
   /**
    * Forces the containerStyle worklet to re-run and re-apply current (correct)
-   * geometry on the UI thread — the heal channel for the cached-props stomp
-   * (Issue #63). Alternating ±0.01dp offset defeats no-diff cache while keeping
-   * drift permanently bounded. Programmatic equivalent of a user interaction,
-   * which was empirically proven to always fix the stale geometry.
+   * transform on the UI thread — the heal channel for the cached-props stomp
+   * (Issue #63). Programmatic equivalent of an interaction, which was
+   * empirically proven to always fix the stale geometry.
    */
   const forceGeometryReapply = useCallback(() => {
     geometryReapplyTick.value += 1
@@ -111,18 +89,21 @@ export const useExpandAnimation = (
 
   return {
     backdropStyle,
-    backgroundImageStyle,
-    barCollapsedTop,
-    barExpandedTop,
+    collapsedGlassStyle,
     containerStyle,
+    expandedGlassStyle,
+    flightGeometry,
     forceGeometryReapply,
+    fullScreenHeight,
     fullStyle,
     miniBarRestingStyle,
     miniBarStyle,
-    miniStyle,
     progress,
-    restingContainerStyle,
+    restingTransformStyle,
     screenHeight,
     screenWidth,
+    settledExpanded,
+    settledExpandedSv,
+    sheetVisibilityStyle,
   }
 }

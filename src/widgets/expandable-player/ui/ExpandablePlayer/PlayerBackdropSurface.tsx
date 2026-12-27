@@ -1,7 +1,8 @@
-import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
-import { BlurhashBackground } from './BlurhashBackground'
-import { isValidBlurhash } from './isValidBlurhash'
+import Animated, { type SharedValue, useAnimatedStyle } from 'react-native-reanimated'
+import { getBackdropCrossfadeOpacity } from '../../lib/getBackdropCrossfadeOpacity'
+import { PlayerBackdropContent } from './PlayerBackdropContent'
+import { useBackdropPainted } from './useBackdropPainted'
 
 // The visible backdrop of the player: the blurhash artwork stretched cover over
 // its theme fallback, dimmed by the scrim. Shared by the real background layer
@@ -9,56 +10,77 @@ import { isValidBlurhash } from './isValidBlurhash'
 // from the same props — the band copy only has to line its frame up with the
 // window (see PlaylistInlineStickyBand).
 //
-// Until the blurhash decodes, paint nothing (neither the surface fallback nor
-// the scrim): a fresh layer would otherwise show a solid slab over the pixels
-// already behind it, while a transparent layer coincides with them — the
-// container surface under the real backdrop, the warm real backdrop under the
-// band copy that mounts on expand. The image stays mounted at zero opacity so
-// it decodes; a missing/invalid hash or a decode error settles at once to the
-// surface fallback.
+// Until the blurhash is actually DISPLAYED, paint nothing (neither the surface
+// fallback nor the scrim): a fresh layer would otherwise show a solid slab over
+// the pixels already behind it, while a transparent layer coincides with them —
+// the container surface under the real backdrop, the warm real backdrop under
+// the band copy that mounts on expand. The gate is onDisplay, not onLoad: a
+// ready resource (cached blurhash) reports onLoad before its native image view
+// paints, and revealing then would paint this view's fallbackColor slab for a
+// frame. When a flight progress is supplied, the painted gate settles to that
+// progress (the expand crossfade) instead of an independent opacity timeline.
 const styles = StyleSheet.create({
-  backdrop: {
+  fill: {
     ...StyleSheet.absoluteFill,
   },
-  scrim: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0, 0, 0, 0.3)',
-  },
-  undecoded: {
+  hidden: {
     ...StyleSheet.absoluteFill,
     opacity: 0,
   },
 })
+
+const AnimatedBackdropSurface = ({
+  children,
+  isPainted,
+  progress,
+}: {
+  children: React.ReactNode
+  isPainted: boolean
+  progress: SharedValue<number>
+}) => {
+  const opacityStyle = useAnimatedStyle(() => ({
+    opacity: isPainted ? getBackdropCrossfadeOpacity(progress.value) : 0,
+  }))
+
+  return (
+    <Animated.View pointerEvents='none' style={[styles.fill, opacityStyle]}>
+      {children}
+    </Animated.View>
+  )
+}
 
 /**
  * Fills its parent with the player backdrop (blurhash artwork plus scrim).
  * @param root0 - Surface props.
  * @param root0.blurhash - Resolved artwork BlurHash of the current track.
  * @param root0.fallbackColor - Theme surface painted while there is no hash.
+ * @param root0.progress - Expand/collapse progress driving the crossfade opacity.
  */
 export const PlayerBackdropSurface = ({
   blurhash,
   fallbackColor,
+  progress,
 }: {
   blurhash: null | string | undefined
   fallbackColor: string
+  progress?: SharedValue<number>
 }) => {
-  const validHash = isValidBlurhash(blurhash) ? blurhash : null
-  const [decodedHash, setDecodedHash] = useState<null | string>(null)
-  const isPainted = validHash === null || decodedHash === validHash
-  const markDecoded = () => setDecodedHash(validHash)
-
-  return (
-    <>
-      <View style={isPainted ? styles.backdrop : styles.undecoded}>
-        <BlurhashBackground
-          blurhash={blurhash}
-          onLoad={markDecoded}
-          onError={markDecoded}
-          fallbackColor={fallbackColor}
-        />
-      </View>
-      {isPainted && <View pointerEvents='none' style={styles.scrim} />}
-    </>
+  const { isPainted, markPainted } = useBackdropPainted(blurhash)
+  const content = (
+    <PlayerBackdropContent
+      blurhash={blurhash}
+      isPainted={isPainted}
+      onPainted={markPainted}
+      fallbackColor={fallbackColor}
+    />
   )
+
+  if (progress)
+    return (
+      <AnimatedBackdropSurface progress={progress} isPainted={isPainted}>
+        {content}
+      </AnimatedBackdropSurface>
+    )
+
+  return <View style={isPainted ? styles.fill : styles.hidden}>{content}</View>
 }

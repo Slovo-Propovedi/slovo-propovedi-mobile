@@ -23,6 +23,7 @@ import { usePlaylistInlineKeyboardFocus } from './usePlaylistInlineKeyboardFocus
 import { usePlaylistInlineListLayout } from './usePlaylistInlineListLayout'
 import { usePlaylistInlineRowRenderer } from './usePlaylistInlineRowRenderer'
 import { usePlaylistInlineScrollGuards } from './usePlaylistInlineScrollGuards'
+import { useQueuePageReturnReset } from './useQueuePageReturnReset'
 
 /**
  * Borderless queue list of the inline fullscreen view: the compact cover and
@@ -34,6 +35,7 @@ export const PlaylistInlineList = memo(
     currentAudioId,
     enterStyle,
     headerBlockHeight = 0,
+    isCascadeOpen = false,
     isListSettled = true,
     listHeader,
     onAddToPlaylist,
@@ -45,6 +47,7 @@ export const PlaylistInlineList = memo(
     currentAudioId?: string
     enterStyle?: AnimatedStyle<ViewStyle>
     headerBlockHeight?: number
+    isCascadeOpen?: boolean
     isListSettled?: boolean
     listHeader?: React.ReactElement
     onAddToPlaylist?: (sermon: AudioPlayerData) => void
@@ -79,6 +82,7 @@ export const PlaylistInlineList = memo(
       })
 
     usePlaylistInlineExitScroll(listFocusModel, listRef)
+    useQueuePageReturnReset(listRef, scrollY)
     const listScrollEnabled = useListScrollEnabled(listFocusModel)
     const handleScroll = useAnimatedScrollHandler(createPlaylistInlineScrollHandler({ scrollY }))
 
@@ -87,6 +91,7 @@ export const PlaylistInlineList = memo(
       cacheTrigger,
       enterStyle,
       getRowFocus,
+      isCascadeOpen,
       playlist,
       stickyHeader,
     })
@@ -109,6 +114,7 @@ export const PlaylistInlineList = memo(
           onScroll={handleScroll}
           listHeader={listHeader}
           onLayout={handleListLayout}
+          isCascadeOpen={isCascadeOpen}
           onScrollEndDrag={handleDragEnd}
           scrollEnabled={listScrollEnabled}
           onScrollBeginDrag={handleDragStart}

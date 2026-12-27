@@ -1,15 +1,14 @@
-import { type Ref } from 'react'
-import { View, type ViewInstance } from 'react-native'
+import Animated from 'react-native-reanimated'
 import { OnboardingTarget } from 'features/onboarding'
-import { type TrackCacheVisualState } from 'entities/offline-cache'
 import { PlayerRepeatToggle } from 'entities/player'
-import { type AudioPlayerData } from 'entities/sermon'
-import { type DpadFocusTarget } from 'shared/lib/tv'
+import { PLAYER_ACTIONS_ATTRIBUTE, useDomMarkerRef } from 'shared/lib/tab-cycle'
 import { playerTransportRow, playerTransportSlot } from 'shared/ui/layout'
 import { COLORS, PLAYER_ICON_ALPHA, withAlpha } from 'shared/ui/theme'
-import { type createStyles } from '../ExpandablePlayer/styles'
+import { useExpandFocusInert } from './expandStagingContext'
+import { type PlayerActionsRowProps } from './PlayerActionsRow.types'
 import { PlayerMenuAnchor } from './PlayerMenuAnchor'
 import { PlayerPlaylistToggle } from './PlayerPlaylistToggle'
+import { useActionsRowStageStyles } from './useActionsRowStageStyles'
 
 /**
  * Second controls row (repeat / playlist / ⋮-menu), laid out in the very same
@@ -18,11 +17,11 @@ import { PlayerPlaylistToggle } from './PlayerPlaylistToggle'
  * no padding of its own and both rows share one content box. In list mode the
  * playlist button acts as back-to-cover.
  * @param root0 - Row props.
- * @param root0.audio - Current sermon for the menu anchor.
  * @param root0.actionFocus - Native focus targets of the three actions.
  * @param root0.actionFocus.menu - Focus target of the menu anchor.
  * @param root0.actionFocus.playlist - Focus target of the playlist toggle.
  * @param root0.actionFocus.repeat - Focus target of the repeat toggle.
+ * @param root0.audio - Current sermon for the menu anchor.
  * @param root0.canOpenPlaylist - Whether the current context is a real playlist.
  * @param root0.isCached - Whether the current sermon is available offline.
  * @param root0.isPlaylistOpen - Whether the inline queue is open.
@@ -55,65 +54,50 @@ export const PlayerActionsRow = ({
   showMenu,
   styles,
   visualState,
-}: {
-  actionFocus?: { menu?: DpadFocusTarget; playlist?: DpadFocusTarget; repeat?: DpadFocusTarget }
-  audio: AudioPlayerData
-  /** Whether the current context is a real playlist (the playlist button acts on press). */
-  canOpenPlaylist: boolean
-  isCached?: boolean
-  /** Whether the inline queue is open, turning the playlist button into back-to-cover. */
-  isPlaylistOpen?: boolean
-  onAddToPlaylist?: (sermon: AudioPlayerData) => void
-  onOpenPlaylist: () => void
-  onOpenSoundSettings: () => void
-  onShowDetails: () => void
-  onToggleCache: () => void
-  /** Cover palette primary color; the active icon darkens it for contrast. */
-  playlistCoverColor?: null | string
-  /** Ref of the playlist toggle button (web focus handoff). */
-  playlistToggleRef?: Ref<ViewInstance>
-  setShowMenu: (show: boolean) => void
-  showMenu: boolean
-  styles: ReturnType<typeof createStyles>
-  visualState: TrackCacheVisualState
-}) => (
-  <View style={playerTransportRow}>
-    <View style={playerTransportSlot('side')}>
-      <OnboardingTarget id='player-fullscreen.repeat'>
-        <PlayerRepeatToggle
-          showActiveCircle
-          style={styles.sideControl}
-          dpadFocus={actionFocus?.repeat}
-          inactiveColor={withAlpha(COLORS.white, PLAYER_ICON_ALPHA)}
+}: PlayerActionsRowProps) => {
+  const { menuStyle, queueStyle, repeatStyle } = useActionsRowStageStyles()
+  const inertProps = useExpandFocusInert()
+  const actionsMarkerRef = useDomMarkerRef(PLAYER_ACTIONS_ATTRIBUTE)
+
+  return (
+    <Animated.View ref={actionsMarkerRef} {...inertProps} style={playerTransportRow}>
+      <Animated.View style={[playerTransportSlot('side'), repeatStyle]}>
+        <OnboardingTarget id='player-fullscreen.repeat'>
+          <PlayerRepeatToggle
+            showActiveCircle
+            style={styles.sideControl}
+            dpadFocus={actionFocus?.repeat}
+            inactiveColor={withAlpha(COLORS.white, PLAYER_ICON_ALPHA)}
+          />
+        </OnboardingTarget>
+      </Animated.View>
+      <Animated.View style={[playerTransportSlot('center'), queueStyle]}>
+        <PlayerPlaylistToggle
+          styles={styles}
+          isPlaylistOpen={isPlaylistOpen}
+          onOpenPlaylist={onOpenPlaylist}
+          dpadFocus={actionFocus?.playlist}
+          canOpenPlaylist={canOpenPlaylist}
+          playlistToggleRef={playlistToggleRef}
+          playlistCoverColor={playlistCoverColor}
         />
-      </OnboardingTarget>
-    </View>
-    <View style={playerTransportSlot('center')}>
-      <PlayerPlaylistToggle
-        styles={styles}
-        isPlaylistOpen={isPlaylistOpen}
-        onOpenPlaylist={onOpenPlaylist}
-        dpadFocus={actionFocus?.playlist}
-        canOpenPlaylist={canOpenPlaylist}
-        playlistToggleRef={playlistToggleRef}
-        playlistCoverColor={playlistCoverColor}
-      />
-    </View>
-    <View style={playerTransportSlot('side')}>
-      <PlayerMenuAnchor
-        audio={audio}
-        styles={styles}
-        isCached={isCached}
-        showMenu={showMenu}
-        setShowMenu={setShowMenu}
-        visualState={visualState}
-        dpadFocus={actionFocus?.menu}
-        onShowDetails={onShowDetails}
-        onToggleCache={onToggleCache}
-        onAddToPlaylist={onAddToPlaylist}
-        onOpenSoundSettings={onOpenSoundSettings}
-        onboardingTargetId='player-fullscreen.menu'
-      />
-    </View>
-  </View>
-)
+      </Animated.View>
+      <Animated.View style={[playerTransportSlot('side'), menuStyle]}>
+        <PlayerMenuAnchor
+          audio={audio}
+          styles={styles}
+          isCached={isCached}
+          showMenu={showMenu}
+          setShowMenu={setShowMenu}
+          visualState={visualState}
+          dpadFocus={actionFocus?.menu}
+          onShowDetails={onShowDetails}
+          onToggleCache={onToggleCache}
+          onAddToPlaylist={onAddToPlaylist}
+          onOpenSoundSettings={onOpenSoundSettings}
+          onboardingTargetId='player-fullscreen.menu'
+        />
+      </Animated.View>
+    </Animated.View>
+  )
+}

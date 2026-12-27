@@ -4,7 +4,7 @@ import { useWindowDimensions } from 'react-native'
 import { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated'
 import { useIsBarCollapseSuspended } from 'features/sermon-search/@x/suspension'
 import { useNonTouchPlatform } from 'shared/lib/tv'
-import { setBarCollapsed, useOrientationInsets } from 'shared/ui/layout'
+import { barCollapseSuspendedSv, setBarCollapsed, useOrientationInsets } from 'shared/ui/layout'
 import {
   playlistSearchFieldFocusedAtom,
   playlistSearchQueryAtom,
@@ -35,8 +35,7 @@ export const useCollapsingHeader = (
   const { bottom, top } = useOrientationInsets()
   const applyBarCollapsed = useAction(setBarCollapsed)
   const setSearchFieldFocused = useAction(setPlaylistSearchFieldFocused)
-  const isSuspended = useIsBarCollapseSuspended()
-  const isSuspendedSv = useBooleanMirror(isSuspended)
+  useIsBarCollapseSuspended()
   const wasBarCollapsedSv = useSharedValue(false)
 
   const [searchQuery] = useAtom(playlistSearchQueryAtom)
@@ -93,7 +92,7 @@ export const useCollapsingHeader = (
       isQueryEmpty: isSearchQueryEmptySv,
       isRevealed: isRevealedSv,
       isSearchFieldFocused,
-      isSuspended: isSuspendedSv,
+      isSuspended: barCollapseSuspendedSv,
       previousOffset: previousOffsetSv,
       revealHeight,
       scrollY,

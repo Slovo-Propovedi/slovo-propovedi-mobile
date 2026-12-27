@@ -69,14 +69,16 @@ describe('onboarding scenario data', () => {
 
     // A notable release replaces the cards with its own novelties; old cards are
     // dropped, not accumulated. This unreleased cycle ships the playlist summary
-    // footer and its preachers slider.
-    expect(whatsNew.steps).toHaveLength(2)
+    // footer, preachers slider, player history and smooth player expand.
+    expect(whatsNew.steps).toHaveLength(4)
     expect(whatsNew.steps.map(step => step.title)).toEqual([
       'Сводка в конце плейлиста',
       'Проповедники в этом плейлисте',
+      'История в плеере',
+      'Плавный разворот плеера',
     ])
 
-    // Both cards are plain: no target and no route, so the tour starts wherever the
+    // All cards are plain: no target and no route, so the tour starts wherever the
     // user is and never navigates (a playlist route needs an id).
     whatsNew.steps.forEach(step => {
       expect(step.route).toBeUndefined()
@@ -86,7 +88,7 @@ describe('onboarding scenario data', () => {
     })
     expect(whatsNew.steps[0].text).toContain('сводка')
 
-    // No platform gates: both cards show on every platform.
+    // No platform gates: every card shows on every platform.
     expect(whatsNew.steps.every(step => step.skipIf === undefined)).toBe(true)
   })
 
@@ -130,12 +132,12 @@ describe('onboarding scenario data', () => {
     expect(deck.filter(entry => entry.entryStepIndexes.length > 0)).toHaveLength(2)
   })
 
-  test('whatsNew is a two-card deck with no navigation transitions', () => {
+  test('whatsNew is a deck of plain cards with no transitions', () => {
     const whatsNew = scenariosById.whatsNew
     const whatsNewDeck = buildTourDeck(whatsNew.steps)
 
-    expect(whatsNewDeck).toHaveLength(2)
-    expect(whatsNewDeck.map(entry => entry.cardIndex)).toEqual([0, 1])
+    expect(whatsNewDeck).toHaveLength(4)
+    expect(whatsNewDeck.map(entry => entry.cardIndex)).toEqual([0, 1, 2, 3])
     expect(whatsNewDeck.every(entry => entry.entryStepIndexes.length === 0)).toBe(true)
     expect(whatsNewDeck.every(entry => entry.exitStepIndexes.length === 0)).toBe(true)
   })

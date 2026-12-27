@@ -15,7 +15,7 @@ interface TabIslandRestingInput {
 // shadow-tree props, and Reanimated commits only first-render animated values
 // there — without this layer a collapsed island reverts to the expanded launch
 // geometry on a system theme flip (same mechanism as Issue #63; see
-// expandable-player getRestingContainerStyle).
+// expandable-player getRestingTransformStyle).
 //
 // The height comes from the settled one-line flag (48 only when the bar is
 // one-line), the width from the settled shape flag — a collapsed island's width

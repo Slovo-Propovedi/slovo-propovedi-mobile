@@ -2,7 +2,6 @@ import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { type PlaylistData } from 'entities/playlist'
 import { ModalHeader } from 'shared/ui'
 import { Modal } from 'shared/ui/modal'
-import { MODAL_MIN_WIDTH } from 'shared/ui/modal.styles'
 import { PressableButton } from 'shared/ui/pressable-button'
 import { FONT_SIZES, INDENTS, useTheme } from 'shared/ui/theme'
 
@@ -63,8 +62,8 @@ export const ContinuePlaybackDialog = ({
 
 const styles = StyleSheet.create({
   container: {
-    minWidth: MODAL_MIN_WIDTH,
     paddingTop: INDENTS.medium,
+    width: '100%',
   },
   header: { paddingTop: 0 },
   list: {

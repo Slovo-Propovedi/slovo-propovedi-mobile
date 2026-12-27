@@ -1,5 +1,5 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons'
-import { useAction, useAtom } from '@reatom/npm-react'
+import { useAction, useAtom, useCtx } from '@reatom/npm-react'
 import { useRef, useState } from 'react'
 import { type ViewInstance } from 'react-native'
 import { openPlayerSheetAction } from 'entities/player'
@@ -9,6 +9,7 @@ import { type DpadFocusTarget } from 'shared/lib/tv'
 import { SermonShareModal } from 'shared/ui'
 import { IconButton } from 'shared/ui/icon-button'
 import { AnchoredDropdown, type AnchorRect } from 'shared/ui/menu'
+import { resetQueuePagerToQueue } from '../../model/queuePagerState'
 import { showDetailsAtom } from '../../model/showDetailsAtom'
 import { showPlaylistAtom } from '../../model/showPlaylistAtom'
 import { showSoundSettingsAtom } from '../../model/showSoundSettingsAtom'
@@ -40,6 +41,7 @@ export const MiniPlayerMenuAnchor = ({
   dpadFocus?: DpadFocusTarget
   styles: ReturnType<typeof createWideMiniStyles>
 }) => {
+  const ctx = useCtx()
   const [isMenuOpen, setMenuOpen] = useState(false)
   const [isShareVisible, setShareVisible] = useState(false)
   const [anchor, setAnchor] = useState<AnchorRect | null>(null)
@@ -66,6 +68,7 @@ export const MiniPlayerMenuAnchor = ({
 
   const handleShowDetails = () => {
     void openPlayerSheet().then(() => {
+      resetQueuePagerToQueue(ctx, false)
       setShowPlaylist(false)
       setShowDetails(true)
     })

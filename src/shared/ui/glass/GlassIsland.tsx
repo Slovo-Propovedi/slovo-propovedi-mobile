@@ -40,18 +40,19 @@ export const GlassIsland = forwardRef<ViewInstance, GlassIslandProps>((props, re
     onKeyDown,
     onPress,
     pointerEvents,
+    showGlass = true,
     tabIndex,
   } = props
   const radius = RADIUSES.round
   const hostStyles = [hostStyle, createGlassStyles(isLight, radius).containerPlain, animatedStyle]
-  const glass = (
+  const glass = showGlass ? (
     <GlassSurface
       radius={radius}
       isLight={isLight}
       blurTarget={blurTarget}
       key={isLight ? 'light' : 'dark'}
     />
-  )
+  ) : null
   const pointerProps = pointerEvents === undefined ? {} : { pointerEvents }
 
   if (onPress)

@@ -1,49 +1,22 @@
-import { type LayoutChangeEvent, useWindowDimensions, View, type ViewStyle } from 'react-native'
-import Animated, {
-  type AnimatedStyle,
-  type SharedValue,
-  useAnimatedStyle,
-} from 'react-native-reanimated'
+import { useAtom } from '@reatom/npm-react'
+import { type LayoutChangeEvent, StyleSheet, Text, View, type ViewStyle } from 'react-native'
+import { type AnimatedStyle, type SharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
-import { markListFocusExcluded } from 'shared/lib/list-navigation'
-import { useTheme } from 'shared/ui/theme'
-import { getBandCopyShift } from '../../lib/getBandCopyShift'
-import { PlayerBackdropSurface } from '../ExpandablePlayer/PlayerBackdropSurface'
+import { PressableButton } from 'shared/ui'
+import { COLORS, FONT_SIZES, INDENTS, MIN_TOUCH_TARGET, RADIUSES } from 'shared/ui/theme'
+import { usePlayerFocusTarget } from '../../lib/usePlayerFocusTarget'
+import { queuePagerPageAtom } from '../../model/queuePagerState'
+import { PlayerStickyBand } from './PlayerStickyBand'
 import { PlaylistInlineHeader } from './PlaylistInlineHeader'
-import {
-  PLAYLIST_INLINE_COVER_BLOCK_HEIGHT,
-  playlistInlineStyles,
-  playlistInlineViewportOffset,
-} from './PlaylistInlineView.styles'
+import { PLAYLIST_INLINE_COVER_BLOCK_HEIGHT } from './PlaylistInlineView.styles'
 
-// Pin the band above the scrolling rows explicitly: the native sticky wrapper
-// alone paints by document order, where a later row could draw over the band.
-// Same zIndex ScrollViewStickyHeader puts on its native sticky wrapper.
-const BAND_CELL_STYLE: ViewStyle = { zIndex: 10 }
+const HISTORY_LABEL = 'История'
+const HISTORY_ACCESSIBILITY_LABEL = 'Открыть историю прослушивания'
 
 /**
- * Pinned playlist header cell of the inline queue.
- *
- * Queue rows must hard-clip under the header (like the cover block under the
- * top edge), so the band cannot be transparent — yet it must not read as a
- * rectangle either. The cell therefore hosts an opaque copy of the player
- * backdrop: a full-window frame, shifted by the queue viewport's offset in the
- * window, clipped to the band and kept on the window at every list offset by a
- * worklet translateY (`getBandCopyShift`). When the cell pins, its origin sits
- * exactly on the queue viewport, so the shift is 0 and the static copy frame
- * coincides with the real window-sized backdrop; in flow the shift cancels the
- * cell's `pin - scrollY` drop (and the pull-down overscroll) so the frame
- * still coincides. The real top gradient ends at the queue viewport top, so
- * the region under the band is gradient-free artwork plus scrim and the copy
- * carries exactly `PlayerBackdropSurface` — pixel-identical at the pin and
- * only a blurred-image shift on a stale scroll frame. It reads as transparent
- * while occluding the rows.
- *
- * Only the copy carries a positional worklet: rows stay React-committed (a
- * second scroll offset on visible row content double-applies and flickers).
- * The copy's transform exists to keep alignment; its worst-case artifact is a
- * sub-frame shift of gradient-free blurred artwork, while a misaligned or
- * alpha-gated copy could paint a solid surface slab on a stale scroll frame.
+ * Pinned playlist header cell of the inline queue: the continuation header
+ * hosted in the shared player-backdrop band. On non-touch platforms a
+ * focusable «История» entry stands in for the touch pull gesture.
  * @param root0 - Band props.
  * @param root0.blurhash - Resolved artwork BlurHash of the current track.
  * @param root0.enterStyle - Queue morph enter pose shared with the header.
@@ -52,6 +25,7 @@ const BAND_CELL_STYLE: ViewStyle = { zIndex: 10 }
  * @param root0.insets.right - Right safe-area inset.
  * @param root0.insets.top - Top safe-area inset.
  * @param root0.onLayout - Reports the band cell height for the TV viewport trim.
+ * @param root0.onOpenHistory - Opens the history page (non-touch entry).
  * @param root0.playlist - Queue supplying the continuation subtitle.
  * @param root0.scrollY - Live list offset keeping the copy frame on the window.
  */
@@ -60,6 +34,7 @@ export const PlaylistInlineStickyBand = ({
   enterStyle,
   insets,
   onLayout,
+  onOpenHistory,
   playlist,
   scrollY,
 }: {
@@ -67,36 +42,61 @@ export const PlaylistInlineStickyBand = ({
   enterStyle?: AnimatedStyle<ViewStyle>
   insets: { left: number; right: number; top: number }
   onLayout?: (event: LayoutChangeEvent) => void
+  onOpenHistory?: () => void
   playlist: PlaylistData
   scrollY: SharedValue<number>
 }) => {
-  const { currentTheme } = useTheme()
-  const { height, width } = useWindowDimensions()
-  const viewport = playlistInlineViewportOffset(insets)
-  const copyStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateY: getBandCopyShift(scrollY.value, PLAYLIST_INLINE_COVER_BLOCK_HEIGHT) },
-    ],
-  }))
+  const [pagerPage] = useAtom(queuePagerPageAtom)
+  const historyFocusRef = usePlayerFocusTarget('openHistory', undefined, pagerPage === 'queue')
 
   return (
-    <Animated.View
+    <PlayerStickyBand
+      insets={insets}
+      scrollY={scrollY}
+      blurhash={blurhash}
       onLayout={onLayout}
-      ref={markListFocusExcluded}
-      style={[BAND_CELL_STYLE, enterStyle]}
+      enterStyle={enterStyle}
+      pinOffset={PLAYLIST_INLINE_COVER_BLOCK_HEIGHT}
     >
-      <View pointerEvents='none' style={playlistInlineStyles.bandMask}>
-        <Animated.View
-          style={[
-            playlistInlineStyles.bandCopy,
-            { height, left: -viewport.left, top: -viewport.top, width },
-            copyStyle,
-          ]}
-        >
-          <PlayerBackdropSurface blurhash={blurhash} fallbackColor={currentTheme.surface} />
-        </Animated.View>
+      <View style={styles.entryRow}>
+        <View style={styles.headerColumn}>
+          <PlaylistInlineHeader playlist={playlist} />
+        </View>
+        {onOpenHistory ? (
+          <PressableButton
+            ref={historyFocusRef}
+            onPress={onOpenHistory}
+            style={styles.entryButton}
+            accessibilityLabel={HISTORY_ACCESSIBILITY_LABEL}
+          >
+            <Text style={styles.entryText}>{HISTORY_LABEL}</Text>
+          </PressableButton>
+        ) : null}
       </View>
-      <PlaylistInlineHeader playlist={playlist} />
-    </Animated.View>
+    </PlayerStickyBand>
   )
 }
+
+const styles = StyleSheet.create({
+  entryButton: {
+    backgroundColor: 'transparent',
+    borderRadius: RADIUSES.low,
+    justifyContent: 'center',
+    minHeight: MIN_TOUCH_TARGET,
+    paddingHorizontal: INDENTS.low,
+    paddingVertical: INDENTS.lowest,
+  },
+  entryRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  entryText: {
+    color: COLORS.white,
+    fontSize: FONT_SIZES.base,
+    fontWeight: '600',
+  },
+  headerColumn: {
+    flex: 1,
+  },
+})

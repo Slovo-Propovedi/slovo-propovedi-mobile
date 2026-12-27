@@ -55,7 +55,6 @@ const config: KnipConfig = {
   // knip cannot load app.config.ts at all without EXPO_PUBLIC_* env vars, so these
   // would always read as unused.
   ignoreDependencies: [
-    '@feature-sliced/steiger-plugin', // steiger.config.ts — FSD rule set
     // jest imports jest.config.ts natively on Node with built-in TS support
     // (CI pins Node 24); ts-node remains the fallback loader for older Node —
     // either way implicit, never imported.

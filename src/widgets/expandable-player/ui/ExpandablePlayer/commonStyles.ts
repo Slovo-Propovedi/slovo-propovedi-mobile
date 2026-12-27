@@ -11,11 +11,37 @@ export const createCommonStyles = (theme: ThemeColors) =>
       top: 0,
       zIndex: 150,
     },
-    container: {
-      backgroundColor: theme.surface,
+    // Resting hardware-blur representation: static committed layout only.
+    blurGlassLayer: {
       overflow: 'hidden',
       position: 'absolute',
+    },
+    container: {
+      overflow: 'hidden',
+      position: 'absolute',
+      // Static origin for the incoming transform-model flight (M3): the
+      // container is laid out at fullscreen size and transform-mapped to the
+      // pill. A pure keyboard-lift translateY is origin-independent, so today's
+      // visuals are unchanged.
+      transformOrigin: 'top left',
       zIndex: 200,
+    },
+    // Flight SVG representation: fullscreen box on the transform fast path.
+    flightGlassLayer: {
+      left: 0,
+      overflow: 'hidden',
+      position: 'absolute',
+      top: 0,
+    },
+    flightGlassRim: {
+      borderWidth: 1,
+    },
+    // Fullscreen slot for the two glass representations; sits below the mini
+    // content layer and the container's cover/content root, above the page
+    // backdrop. The slot itself carries no geometry animation.
+    glassLayer: {
+      ...StyleSheet.absoluteFill,
+      zIndex: 160,
     },
     // Full-screen wrapper for the whole widget (background-recovery remount subtree).
     // pointerEvents must live inside StyleSheet.create (NOT inline): on web RNW only
@@ -60,9 +86,12 @@ export const miniLayerStyle = StyleSheet.create({
     alignItems: 'center',
     bottom: 0,
     left: 0,
+    // Pill content paints above the container's glass substrate and below the
+    // container root (cover + fullscreen content, zIndex 200).
     position: 'absolute',
     right: 0,
     top: 0,
+    zIndex: 180,
   },
 }).layer
 

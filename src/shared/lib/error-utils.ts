@@ -69,3 +69,30 @@ export const getErrorDetail = (error: unknown): string => {
 
   return 'Нет деталей'
 }
+
+const MAX_APP_STACK_FRAMES = 5
+const STACK_FRAME_PATTERN = /^\s*at\s/
+const INTERNAL_FRAME_PATTERN = /node_modules|react-native|react-native-reanimated|Libraries[\\/]/i
+const APP_FRAME_PATTERN = /(?:^|[\s(@\\/])(?:src|app)[\\/]|\.(?:[cm]?[jt]sx?):\d+/i
+
+const isStackFrame = (line: string) => STACK_FRAME_PATTERN.test(line)
+
+// Internal frames (node_modules, React Native, Reanimated) point at code this
+// repo cannot fix; only the app's own call chain helps diagnose a crash.
+const isAppFrame = (line: string) =>
+  !INTERNAL_FRAME_PATTERN.test(line) && APP_FRAME_PATTERN.test(line)
+
+// Short form of an error detail for the modal and its copy button: the first
+// line (error name + message) plus the top app-code stack frames. The full
+// trace stays in the console. Stack-less details (HTTP statuses, JSON) pass
+// through unchanged.
+export const formatErrorDetail = (detail: string): string => {
+  const [headline = '', ...rest] = detail.split('\n')
+  if (rest.length === 0) return detail
+
+  const frameLines = rest.map(line => line.trim()).filter(isStackFrame)
+  if (frameLines.length === 0) return detail
+
+  const appFrames = frameLines.filter(isAppFrame).slice(0, MAX_APP_STACK_FRAMES)
+  return [headline.trim(), ...appFrames].join('\n')
+}

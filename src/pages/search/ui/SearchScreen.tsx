@@ -1,6 +1,4 @@
-import { useAtom } from '@reatom/npm-react'
 import { StyleSheet, View } from 'react-native'
-import { isPlayerExpandedAtom } from 'entities/player/@x/sheet'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData, type SermonData } from 'entities/sermon'
 import { DEFAULT_ROW_GUTTER } from 'entities/track-list'
@@ -28,7 +26,6 @@ export const SearchScreen = ({
   onPreacherPress: (artist: string) => void
   onSermonPress: (sermon: SermonData) => void
 }) => {
-  const [isPlayerExpanded] = useAtom(isPlayerExpandedAtom)
   const { handlePreacherPress, handleRemoveFromSearchHistory, handleSermonPress } =
     useSearchResultActions({ onPreacherPress, onSermonPress })
   const page = useSearchPageState({ onFirstSermonChange })
@@ -79,7 +76,6 @@ export const SearchScreen = ({
         listViewport={listViewport}
         showResults={page.showResults}
         listFocusModel={listFocusModel}
-        isPlayerExpanded={isPlayerExpanded}
         getRowFocus={getSuggestionRowFocus}
         isListFocusWithin={isListFocusWithin}
         showSuggestions={page.showSuggestions}

@@ -1,4 +1,5 @@
-import { useAtom } from '@reatom/npm-react'
+import { atom } from '@reatom/framework'
+import { useAtom, useCtx } from '@reatom/npm-react'
 import { useCallback } from 'react'
 import {
   currentAudioAtom,
@@ -9,14 +10,22 @@ import {
   usePlayer,
   useSeekControls,
 } from 'entities/player'
+import { resetQueuePagerToQueue } from '../../model/queuePagerState'
 import { useAudioCacheState } from './useAudioCacheState'
 import { useCollapseCascade } from './useCollapseCascade'
 import { useFullscreenTourActions } from './useFullscreenTourActions'
 
-export const useFullscreenHandlers = () => {
+// Static stand-in for the hidden collapsed tree: it never updates, so position
+// ticks cannot re-render the pre-mounted FullscreenContent while collapsed.
+// On expand the hook switches to positionAtom and that render reads the fresh
+// position straight from the atom (no stale display frame).
+const COLLAPSED_POSITION_ATOM = atom(0, 'collapsedPositionAtom')
+
+export const useFullscreenHandlers = (isExpanded: boolean) => {
+  const ctx = useCtx()
   const [audio] = useAtom(currentAudioAtom)
   const [duration] = useAtom(durationAtom)
-  const [position] = useAtom(positionAtom)
+  const [position] = useAtom(isExpanded ? positionAtom : COLLAPSED_POSITION_ATOM)
   const [playlist] = useAtom(currentPlaylistAtom)
   const { seekTo } = usePlayer()
   const { togglePlay } = useGuardedTogglePlay()
@@ -40,9 +49,12 @@ export const useFullscreenHandlers = () => {
   const updateShowDetails = useCallback(
     (value: boolean) => {
       setShowDetails(value)
-      if (value) setShowPlaylist(false)
+      if (!value) return
+
+      resetQueuePagerToQueue(ctx, false)
+      setShowPlaylist(false)
     },
-    [setShowDetails, setShowPlaylist],
+    [ctx, setShowDetails, setShowPlaylist],
   )
 
   useFullscreenTourActions({

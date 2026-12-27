@@ -10,6 +10,9 @@ export const MINI_WIDE_ICON_SIZE = FONT_SIZES.xl
 // keeps the three transport icons one family without the skip triangles
 // dominating (feedback 2026-11-27).
 export const WIDE_SKIP_GLYPH_SIZE = 28
+// The wide pill plays at size Small × 2 (40); the persistent transport keeps the
+// same visual ratio at the wide rest.
+export const MINI_WIDE_PLAY_GLYPH_SIZE = 40
 // Repeat and favorite are the lighter edge actions: one shared glyph/box pair,
 // a touch smaller than the heart's previous 20-in-44 (feedback 2026-11-27).
 export const MINI_WIDE_ACTION_ICON_SIZE = 18
@@ -19,7 +22,10 @@ export const MINI_WIDE_ACTION_HIT_SLOP = (MIN_TOUCH_TARGET - MINI_WIDE_ACTION_BO
 
 // prev/play/next each keep a 48dp touch box; the fixed three-button slot is what
 // centres the transport between the repeat toggle and the heart.
-const MINI_WIDE_TRANSPORT_WIDTH = MIN_TOUCH_TARGET * 3
+export const MINI_WIDE_TRANSPORT_WIDTH = MIN_TOUCH_TARGET * 3
+// Leading inset of the track-info row: the transport glyph's air on the
+// heart→artwork seam (see the trackInfo style below).
+export const MINI_WIDE_TRACK_INFO_INSET = (MIN_TOUCH_TARGET - WIDE_SKIP_GLYPH_SIZE) / 2
 
 // The wide pill's toolbar. Icons share the wider 48dp artwork box of the tall
 // pill; hitSlop restores their 48dp touch target.
@@ -75,15 +81,18 @@ export const createWideMiniStyles = (theme: ThemeColors) =>
     // air and reads narrower than the heart→next seam (both gaps stay
     // MINI_WIDE_CONTROL_GAP).
     trackInfo: {
-      marginLeft: (MIN_TOUCH_TARGET - WIDE_SKIP_GLYPH_SIZE) / 2,
+      marginLeft: MINI_WIDE_TRACK_INFO_INSET,
     },
     transportCluster: {
       alignItems: 'center',
       flexDirection: 'row',
       gap: MINI_WIDE_CONTROL_GAP,
     },
-    // Fixed slot for the always-visible prev/play/next buttons.
+    // Fixed slot of the persistent transport trio (reserved placeholder here).
     transportControls: {
       width: MINI_WIDE_TRANSPORT_WIDTH,
+    },
+    transportSlot: {
+      height: MIN_TOUCH_TARGET,
     },
   })

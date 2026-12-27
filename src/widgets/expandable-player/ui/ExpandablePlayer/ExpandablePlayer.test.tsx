@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react-native'
+import { act, screen } from '@testing-library/react-native'
 import { StyleSheet, type ViewStyle } from 'react-native'
 import { withTiming } from 'react-native-reanimated'
 import { type TestInstance } from 'test-renderer'
@@ -16,6 +16,7 @@ import { useExpandAnimation } from '../../model/useExpandAnimation'
 import { ExpandablePlayer } from './ExpandablePlayer'
 
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   useNavigation: () => ({ addListener: jest.fn() }),
 }))
 
@@ -37,8 +38,10 @@ jest.mock('entities/player', () => {
 })
 
 jest.mock('shared/ui/layout', () => {
+  const actual = jest.requireActual('shared/ui/layout')
   const { atom } = jest.requireActual('@reatom/framework')
   return {
+    ...actual,
     BAR_MORPH_DURATION_MS: 300,
     BAR_OUTER_GAP: 6,
     BAR_PILL_ROW_GAP: 10,
@@ -66,26 +69,37 @@ jest.mock('../../model/useBackgroundRecovery', () => ({
   useBackgroundRecovery: () => 'test-recovery-key',
 }))
 
-jest.mock('../../model/useContainerGeometryGuard', () => ({
-  useContainerGeometryGuard: () => ({ onLayout: jest.fn() }),
-}))
-
 jest.mock('../../model/useExpandAnimation', () => ({
   useExpandAnimation: jest.fn(() => ({
     backdropStyle: {},
-    backgroundImageStyle: {},
-    barCollapsedTop: 755.27,
-    barExpandedTop: 679.45,
+    collapsedGlassStyle: {},
     containerStyle: {},
+    expandedGlassStyle: {},
+    flightGeometry: {
+      barProgress: { value: 0 },
+      contentWidthShared: { value: 390 },
+      fontScaleShared: { value: 1 },
+      forceWide: false,
+      fullScreenHeightShared: { value: 800 },
+      leftInsetShared: { value: 0 },
+      nonTouch: false,
+      rightInsetShared: { value: 0 },
+      screenWidthShared: { value: 400 },
+      tabBarHeightShared: { value: 98 },
+      topInsetShared: { value: 0 },
+      wideBottomInsetShared: { value: 20 },
+    },
     forceGeometryReapply: jest.fn(),
+    fullScreenHeight: 800,
     fullStyle: {},
     miniBarRestingStyle: {},
     miniBarStyle: {},
-    miniStyle: {},
     progress: { value: 0 },
-    restingContainerStyle: {},
+    restingTransformStyle: {},
     screenHeight: 800,
     screenWidth: 400,
+    settledExpandedSv: { value: false },
+    sheetVisibilityStyle: {},
   })),
 }))
 
@@ -97,9 +111,7 @@ jest.mock('./useExpandablePlayerGesture', () => ({
   useExpandablePlayerGesture: () => ({
     containerProps: {
       closeFullscreen: jest.fn(),
-      onPreMountConsumed: jest.fn(),
       panGesture: {},
-      preMounted: false,
     },
     handleMiniTap: jest.fn(),
     miniPan: {},
@@ -122,15 +134,30 @@ jest.mock('./miniStyles', () => ({ createMiniStyles: () => ({}) }))
 
 // Captures the animated props the real MiniPlayer would receive, so the tuck
 // transform is asserted without rendering the whole glass pill.
-const mockMiniPlayerProps: Array<{ isTucked?: boolean; tuckStyle?: ViewStyle }> = []
+const mockMiniPlayerProps: Array<{
+  isCovered?: boolean
+  isTucked?: boolean
+  tuckStyle?: ViewStyle
+}> = []
 
 jest.mock('./MiniPlayer', () => {
   const { PressableButton } = jest.requireActual('../../../../shared/ui/pressable-button')
   return {
-    MiniPlayer: (props: { isTucked?: boolean; onPlayPause: () => void; tuckStyle?: ViewStyle }) => {
+    MiniPlayer: (props: {
+      isCovered?: boolean
+      isTucked?: boolean
+      onPlayPause: () => void
+      tuckStyle?: ViewStyle
+    }) => {
       mockMiniPlayerProps.push(props)
 
-      return <PressableButton onPress={props.onPlayPause} accessibilityLabel='play-pause' />
+      return (
+        <PressableButton
+          onPress={props.onPlayPause}
+          accessibilityLabel='play-pause'
+          focusable={props.isCovered ? false : undefined}
+        />
+      )
     },
   }
 })
@@ -177,6 +204,17 @@ const findPointerGate = (node: null | TestInstance): null | TestInstance => {
   return null
 }
 
+const findA11yGate = (node: null | TestInstance): null | TestInstance => {
+  let current = node
+
+  while (current !== null) {
+    if (current.props['aria-hidden'] !== undefined) return current
+    current = current.parent
+  }
+
+  return null
+}
+
 const findPlayerRoot = () =>
   screen.root?.queryAll(instance => {
     const flat = StyleSheet.flatten(instance.props.style)
@@ -215,14 +253,27 @@ describe('<ExpandablePlayer>', () => {
     mockedWithTiming.mockImplementation(defaultWithTimingImpl)
   })
 
-  test('mini-player play/pause press delegates to useGuardedTogglePlay', async () => {
+  test('keeps the mini pill mounted and inert under the expanded sheet', async () => {
+    isPlayerExpandedAtom(ctx, true)
+    const { queryByLabelText } = await renderWithProviders(<ExpandablePlayer />, { ctx })
+
+    const button = queryByLabelText(PLAY_PAUSE_LABEL, { includeHiddenElements: true })
+
+    expect(button).toBeTruthy()
+    expect(mockMiniPlayerProps.at(-1)?.isCovered).toBe(true)
+    expect(button?.props.focusable).toBe(false)
+    expect(findPointerGate(button)?.props.pointerEvents).toBe('none')
+    expect(findA11yGate(button)?.props['aria-hidden']).toBe(true)
+  })
+
+  test('keeps the pill layer announced and focusable while the sheet is closed', async () => {
     const { getByLabelText } = await renderWithProviders(<ExpandablePlayer />, { ctx })
 
-    await act(async () => {
-      fireEvent.press(getByLabelText(PLAY_PAUSE_LABEL))
-    })
+    const button = getByLabelText(PLAY_PAUSE_LABEL)
 
-    expect(mockTogglePlay).toHaveBeenCalledTimes(1)
+    expect(mockMiniPlayerProps.at(-1)?.isCovered).toBe(false)
+    expect(button.props.focusable).not.toBe(false)
+    expect(findA11yGate(button)?.props['aria-hidden']).toBe(false)
   })
 
   test('renders the mini pill on the first frame before the tab bar is measured', async () => {

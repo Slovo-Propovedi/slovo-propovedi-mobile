@@ -2,10 +2,13 @@ import { createCtx } from '@reatom/framework'
 import { act, fireEvent, screen } from '@testing-library/react-native'
 import { type ReactNode } from 'react'
 import { Platform, StyleSheet } from 'react-native'
+import { makeMutable } from 'react-native-reanimated'
 import { installFakePointerMedia } from 'shared/lib/testing'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { toursDisabledAtom } from 'shared/model'
 import { COLORS, INDENTS, LightTheme, PLAYER_SIZES, RADIUSES, withAlpha } from 'shared/ui/theme'
+import { getContainerTransformStyle } from '../../lib/getContainerTransformStyle'
+import { type ExpandFlightGeometry, ExpandFlightProvider } from '../../model/expandFlightContext'
 import { createStyles } from '../ExpandablePlayer/styles'
 import { HeaderOverlay } from './HeaderOverlay'
 
@@ -50,13 +53,35 @@ const GRABBER_FILL = withAlpha(COLORS.white, 0.5)
 const FAVORITE_CHIP_SIZE = 31
 const FAVORITE_CHIP_FILL = withAlpha('#ffffff', 0.25)
 
-const renderOverlay = (ctx?: ReturnType<typeof createCtx>) =>
+const makeGeometry = (): ExpandFlightGeometry => ({
+  barProgress: makeMutable(0),
+  contentWidthShared: makeMutable(400),
+  fontScaleShared: makeMutable(1),
+  forceWide: false,
+  fullScreenHeightShared: makeMutable(800),
+  leftInsetShared: makeMutable(0),
+  nonTouch: false,
+  rightInsetShared: makeMutable(0),
+  screenWidthShared: makeMutable(400),
+  tabBarHeightShared: makeMutable(98),
+  topInsetShared: makeMutable(0),
+  wideBottomInsetShared: makeMutable(20),
+})
+
+const renderOverlay = (
+  ctx?: ReturnType<typeof createCtx>,
+  progressValue = 1,
+  geometry = makeGeometry(),
+) =>
   renderWithProviders(
-    <HeaderOverlay
-      onCollapse={mockCollapse}
-      styles={createStyles(LightTheme)}
-      insets={{ left: LEFT_INSET, right: RIGHT_INSET, top: TOP_INSET }}
-    />,
+    <ExpandFlightProvider value={geometry}>
+      <HeaderOverlay
+        onCollapse={mockCollapse}
+        styles={createStyles(LightTheme)}
+        progress={makeMutable(progressValue)}
+        insets={{ left: LEFT_INSET, right: RIGHT_INSET, top: TOP_INSET }}
+      />
+    </ExpandFlightProvider>,
     ctx ? { ctx } : undefined,
   )
 
@@ -283,5 +308,43 @@ describe('<HeaderOverlay> collapse chevron', () => {
     await renderOverlay()
 
     expect(screen.queryByLabelText(COLLAPSE_LABEL)).toBeNull()
+  })
+})
+
+describe('<HeaderOverlay> compensation layers', () => {
+  const layerWithOrigin = (origin: string) =>
+    screen.root?.queryAll(node => {
+      const style = StyleSheet.flatten(node.props.style)
+
+      return style?.transformOrigin === origin && Array.isArray(style?.transform)
+    })[0]
+
+  test.each([{ origin: 'top left' }, { origin: 'top center' }, { origin: 'top right' }])(
+    'inverts the container scale per axis on the $origin cluster layer',
+    async ({ origin }) => {
+      const geometry = makeGeometry()
+      const progressValue = 0.5
+      await renderOverlay(undefined, progressValue, geometry)
+
+      const layer = layerWithOrigin(origin)
+      const transform = StyleSheet.flatten(layer?.props.style)?.transform as Array<
+        Record<string, number>
+      >
+      const [, , { scaleX }, { scaleY }] = getContainerTransformStyle(progressValue, geometry)
+
+      expect(transform.find(entry => 'scaleX' in entry)?.scaleX).toBeCloseTo(1 / scaleX, 6)
+      expect(transform.find(entry => 'scaleY' in entry)?.scaleY).toBeCloseTo(1 / scaleY, 6)
+    },
+  )
+
+  test('keeps the identity transform at the fullscreen rest', async () => {
+    await renderOverlay(undefined, 1, makeGeometry())
+
+    for (const origin of ['top left', 'top center', 'top right']) {
+      const transform = StyleSheet.flatten(layerWithOrigin(origin)?.props.style)
+        ?.transform as Array<Record<string, number>>
+
+      expect(transform).toEqual([{ scaleX: 1 }, { scaleY: 1 }])
+    }
   })
 })

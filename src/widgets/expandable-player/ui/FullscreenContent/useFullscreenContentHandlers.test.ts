@@ -7,6 +7,7 @@ import { createKeyDownEvent } from 'shared/lib/testing/createKeyEvent'
 import { installFakeDom } from 'shared/lib/testing/installFakeDom'
 import { getSharedTestCtx, renderHookWithProviders } from 'shared/mocks/renderWithProviders'
 import { playerFocusRequestAtom } from '../../model/playerFocusRequest'
+import { queuePagerPageAtom, queuePagerProgressSv } from '../../model/queuePagerState'
 import { showDetailsAtom } from '../../model/showDetailsAtom'
 import { showMenuAtom } from '../../model/showMenuAtom'
 import { showPlaylistAtom } from '../../model/showPlaylistAtom'
@@ -40,6 +41,26 @@ const renderHandlers = async ({
 
   return result
 }
+
+test('the playlist toggle returns the pager to the queue before closing the queue', async () => {
+  const ctx = createCtx()
+  const setShowPlaylist = jest.fn()
+  queuePagerPageAtom(ctx, 'history')
+  queuePagerProgressSv.value = 1
+  const { result } = await renderHookWithProviders(
+    () => useFullscreenContentHandlers(jest.fn(), jest.fn(), jest.fn(), setShowPlaylist, jest.fn()),
+    { ctx },
+  )
+
+  await act(async () => {
+    result.current.handleBackToCover()
+  })
+
+  expect(ctx.get(queuePagerPageAtom)).toBe('queue')
+  expect(queuePagerProgressSv.value).toBe(0)
+  expect(setShowPlaylist).toHaveBeenCalledWith(false)
+  queuePagerProgressSv.value = 0
+})
 
 describe('useFullscreenContentHandlers collapse focus request', () => {
   let restorePlatform: ReturnType<typeof jest.replaceProperty>

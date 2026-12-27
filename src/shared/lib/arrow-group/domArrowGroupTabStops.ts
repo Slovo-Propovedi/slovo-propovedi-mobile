@@ -39,6 +39,17 @@ export const applyRovingMemberTabStops = (nodes: unknown[], state: DomArrowGroup
 }
 
 /**
+ * Disarms a DOM arrow group: the container and every member leave the tab
+ * order, so an inert (covered) group cannot leave a ghost Tab stop behind.
+ * @param container - Group container host.
+ * @param nodes - Focusable member nodes in document order.
+ */
+export const disarmDomArrowGroupTabStops = (container: unknown, nodes: unknown[]): void => {
+  applyTabIndex(container, -1)
+  nodes.forEach(node => applyTabIndex(node, -1))
+}
+
+/**
  * Arms a DOM arrow group. With the container as its tab stop the container is
  * the single native Tab stop and every member is skipped by native Tab; in
  * roving-member mode (a non-focusable host such as the non-touch mini pill)

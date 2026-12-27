@@ -18,6 +18,7 @@ interface MiniPillElementTargetInput {
   getElementRef: (index: number) => Ref<ViewInstance>
   hostTag: number | undefined
   index: number
+  isCovered: boolean
   isEntered: boolean
   isNonTouch: boolean
   tags: ReadonlyMap<number, number>
@@ -56,7 +57,8 @@ export const bindMiniPillElementNode = ({
 /**
  * Builds one mini-pill button's native D-pad target. On touch platforms the
  * buttons are gated by entry and Up returns to the pill host; on non-touch
- * platforms they are always focusable and Up leads to the page above.
+ * platforms they are always focusable and Up leads to the page above. A covered
+ * pill (under the fullscreen sheet) leaves the native focus chain entirely.
  * @param input - Current gate state and the button's roving index.
  * @param input.elementCount - Roving control count of the active pill layout.
  * @param input.focusRequest - One-shot focus request index, if any.
@@ -64,6 +66,7 @@ export const bindMiniPillElementNode = ({
  * @param input.getElementRef - Stable ref callback of the roving element.
  * @param input.hostTag - Native tag of the pill host (touch entry target).
  * @param input.index - Flat roving index of the button.
+ * @param input.isCovered - Whether the fullscreen sheet covers the pill.
  * @param input.isEntered - Whether the touch pill has been entered.
  * @param input.isNonTouch - Whether the platform has no touch-primary input.
  * @param input.tags - Native focus tags of the mounted pill buttons.
@@ -78,12 +81,14 @@ export const buildMiniPillElementTarget = ({
   getElementRef,
   hostTag,
   index,
+  isCovered,
   isEntered,
   isNonTouch,
   tags,
   trackFocusedOrdinal,
   upTarget,
 }: MiniPillElementTargetInput): DpadFocusTarget | undefined => {
+  if (isCovered) return { focusable: false }
   if (!gateActive) return undefined
 
   const selfTag = tags.get(index)

@@ -1,12 +1,16 @@
-import { act, screen } from '@testing-library/react-native'
-import { StyleSheet } from 'react-native'
+import { createCtx } from '@reatom/framework'
+import { act, fireEvent, screen } from '@testing-library/react-native'
+import { Platform, StyleSheet } from 'react-native'
 import * as Reanimated from 'react-native-reanimated'
 import { type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData, type SermonData } from 'entities/sermon'
-import { renderWithProviders } from 'shared/mocks/renderWithProviders'
-import { LightTheme } from 'shared/ui/theme'
+import { getSharedTestCtx, renderWithProviders } from 'shared/mocks/renderWithProviders'
+import { COLORS, LightTheme, PLAYER_SUBTITLE_ALPHA, withAlpha } from 'shared/ui/theme'
 import { ThemeContext } from 'shared/ui/theme/ThemeContext/themeContext'
+import { playerFocusRequestAtom } from '../../model/playerFocusRequest'
+import { isQueueListWarmedAtom } from '../../model/queueListWarmed'
+import { queuePagerPageAtom } from '../../model/queuePagerState'
 import { BlurhashBackground } from '../ExpandablePlayer/BlurhashBackground'
 import { createStyles } from '../ExpandablePlayer/styles'
 import { playerLateralGutter } from './playerLateralGutter'
@@ -34,6 +38,8 @@ jest.mock('./CompactPlaylistCoverRow', () => {
 
   return { CompactPlaylistCoverRow: () => <MockText>compact-cover-row</MockText> }
 })
+
+jest.mock('./PlaylistHistoryView', () => ({ PlaylistHistoryView: jest.fn(() => null) }))
 
 jest.mock('./PlaylistInlineList', () => {
   const { createElement, Fragment } = jest.requireActual('react')
@@ -173,6 +179,24 @@ describe('<PlaylistInlineView>', () => {
     expect(enterWorklet()).toEqual({ opacity: 0, transform: [{ translateY: 24 }] })
   })
 
+  test('fades the compact artwork with the enter pose without sliding it', async () => {
+    await renderView()
+
+    const morphProgress = morphProgressRef.current
+    const artworkFadeWorklet = enterWorklets[1]
+
+    if (!morphProgress || !artworkFadeWorklet)
+      throw new Error('artwork fade pose was not registered')
+
+    expect(artworkFadeWorklet()).toEqual({ opacity: 1 })
+
+    morphProgress.value = 0.85
+    expect(artworkFadeWorklet()).toEqual({ opacity: 0.5 })
+
+    morphProgress.value = 0.7
+    expect(artworkFadeWorklet()).toEqual({ opacity: 0 })
+  })
+
   test('renders the compact cover, the continuation header and the inline list', async () => {
     const { getByText } = await renderView()
 
@@ -215,6 +239,46 @@ describe('<PlaylistInlineView>', () => {
     expect(listProps).not.toHaveProperty('isCompactRowHidden')
   })
 
+  test('passes the cold cascade to the first queue open, then immediate mode after it settles', async () => {
+    const ctx = createCtx()
+    isQueueListWarmedAtom(ctx, false)
+    const progress = (p: SharedValue<number>) => {
+      morphProgressRef.current = p
+    }
+    const render = (isMorphing: boolean) =>
+      renderWithProviders(<ViewHarness onProgress={progress} isMorphing={isMorphing} />, { ctx })
+    const latestListProps = () => jest.mocked(PlaylistInlineList).mock.calls.at(-1)?.[0]
+
+    const first = await render(true)
+    expect(latestListProps()?.isCascadeOpen).toBe(true)
+    expect(ctx.get(isQueueListWarmedAtom)).toBe(false)
+
+    await first.rerender(<ViewHarness isMorphing={false} onProgress={progress} />)
+    expect(ctx.get(isQueueListWarmedAtom)).toBe(true)
+    expect(latestListProps()?.isCascadeOpen).toBe(true)
+
+    await first.unmount()
+    await render(false)
+    expect(latestListProps()?.isCascadeOpen).toBe(false)
+  })
+
+  test('opens the history page and hands focus to the return-to-queue control', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      await renderView()
+      const ctx = getSharedTestCtx()
+
+      await act(async () => {
+        fireEvent.press(screen.getByLabelText('Открыть историю прослушивания'))
+      })
+
+      expect(ctx.get(queuePagerPageAtom)).toBe('history')
+      expect(ctx.get(playerFocusRequestAtom)).toBe('backToQueue')
+    } finally {
+      restorePlatform.restore()
+    }
+  })
+
   test('leaves the pinned playlist header without any background fill', async () => {
     const { getByText } = await renderView()
 
@@ -238,22 +302,31 @@ describe('<PlaylistInlineView>', () => {
     )
   })
 
-  test('tints the pinned band texts with the theme text and muted tokens', async () => {
+  test('pins the band texts to fixed white over the artwork backdrop', async () => {
     const { getByText } = await renderView()
 
     const titleStyle = StyleSheet.flatten(getByText(CONTINUATION_TITLE).props.style)
     const subtitleStyle = StyleSheet.flatten(getByText(CONTINUATION_SUBTITLE).props.style)
 
-    // Dark text in the light theme; the fixed white title would be invisible here.
-    expect(titleStyle?.color).toBe(LightTheme.text)
-    expect(subtitleStyle?.color).toBe(LightTheme.textMuted)
+    // The band rides the artwork backdrop, not the theme surface: dark theme
+    // colors stay light in the light theme too.
+    expect(titleStyle?.color).toBe(COLORS.white)
+    expect(subtitleStyle?.color).toBe(withAlpha(COLORS.white, PLAYER_SUBTITLE_ALPHA))
   })
 
   test('wraps the list in one panel-edge clip with no padded translating block', async () => {
     const { getByText } = await renderView()
 
     const list = getByText('inline-list:Плейлист')
-    const clip = list?.parent
+    let clip = list?.parent
+    while (
+      clip &&
+      !(
+        StyleSheet.flatten(clip.props.style)?.flex === 1 &&
+        StyleSheet.flatten(clip.props.style)?.overflow === 'hidden'
+      )
+    )
+      clip = clip.parent
 
     expect(StyleSheet.flatten(clip?.props.style)).toEqual(
       expect.objectContaining({ flex: 1, overflow: 'hidden' }),

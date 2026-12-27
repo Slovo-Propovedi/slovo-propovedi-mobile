@@ -1,4 +1,6 @@
-import { type SharedValue } from 'react-native-reanimated'
+import { fireEvent, screen } from '@testing-library/react-native'
+import { StyleSheet, type ViewStyle } from 'react-native'
+import { type AnimatedStyle, type SharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
@@ -9,6 +11,19 @@ import { MorphArtworkLayer } from './MorphArtworkLayer'
 import { PlayerMiddleArea } from './PlayerMiddleArea'
 import { PlaylistInlineView } from './PlaylistInlineView'
 import { type FullscreenHandlers } from './useFullscreenHandlers'
+
+let mockWindowHeight = 800
+let mockWindowWidth = 400
+
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ fontScale: 1, height: mockWindowHeight, width: mockWindowWidth }),
+}))
+
+jest.mock('shared/ui/layout', () => ({
+  ...jest.requireActual('shared/ui/layout'),
+  useBarBottomPadding: () => 20,
+}))
 
 jest.mock('../../model/useMorphSlots', () => ({
   useMorphSlots: () => ({
@@ -69,6 +84,7 @@ const HANDLERS: FullscreenHandlers = {
 }
 
 interface AreaOptions {
+  coverStyle?: AnimatedStyle<ViewStyle>
   handlers?: FullscreenHandlers
   isMorphing?: boolean
   scrollY?: SharedValue<number>
@@ -76,6 +92,7 @@ interface AreaOptions {
 }
 
 const renderArea = ({
+  coverStyle,
   handlers = HANDLERS,
   isMorphing = false,
   scrollY = SHARED(0),
@@ -89,7 +106,9 @@ const renderArea = ({
       handlers={handlers}
       playlist={PLAYLIST}
       travelY={SHARED(0)}
+      progress={SHARED(1)}
       showCover={showCover}
+      coverStyle={coverStyle}
       isMorphing={isMorphing}
       morphProgress={SHARED(1)}
       styles={createStyles(LightTheme)}
@@ -118,15 +137,51 @@ describe('<FullscreenMainArea> cover derivation', () => {
   })
 })
 
+describe('<FullscreenMainArea> first-frame morph geometry', () => {
+  const findMainArea = () =>
+    screen.root?.queryAll(
+      node =>
+        typeof node.props.onLayout === 'function' &&
+        StyleSheet.flatten(node.props.style)?.flex === 1,
+    )[0]
+
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockWindowHeight = 800
+    mockWindowWidth = 400
+  })
+
+  test('seeds the fallback cover from the fullscreen window before any layout', async () => {
+    await renderArea({ handlers: { ...HANDLERS, showPlaylist: true }, isMorphing: true })
+
+    expect(lastLayerProps()?.fallback.cover).toEqual({ left: 76, size: 248, top: 153 })
+  })
+
+  test('ignores a transient zero-height layout of the expanding sheet', async () => {
+    await renderArea({ handlers: { ...HANDLERS, showPlaylist: true }, isMorphing: true })
+    const mainArea = findMainArea()
+    if (!mainArea) throw new Error('main area was not rendered')
+
+    fireEvent(mainArea, 'layout', {
+      nativeEvent: { layout: { height: 0, width: 350, x: 0, y: 0 } },
+    })
+
+    // The incoming sheet lays out in the mini pill's box: its middle area is
+    // transiently zero-high and must not turn the cover fallback into a square
+    // centered around the screen top.
+    expect(lastLayerProps()?.fallback.cover).toEqual({ left: 76, size: 248, top: 153 })
+  })
+})
+
 describe('<FullscreenMainArea> persistent artwork layer', () => {
   beforeEach(() => {
     jest.clearAllMocks()
   })
 
-  test('keeps the layer mounted at the cover rest', async () => {
+  test('leaves the cover rest to the persistent cover layer (no second instance)', async () => {
     await renderArea()
 
-    expect(MorphArtworkLayer).toHaveBeenCalled()
+    expect(MorphArtworkLayer).not.toHaveBeenCalled()
   })
 
   test('leaves the list rest artwork to the inline queue content', async () => {
@@ -135,7 +190,7 @@ describe('<FullscreenMainArea> persistent artwork layer', () => {
     expect(MorphArtworkLayer).not.toHaveBeenCalled()
   })
 
-  test('keeps the layer mounted during the morph flight', async () => {
+  test('mounts the layer for the queue morph flight', async () => {
     await renderArea({
       handlers: { ...HANDLERS, showPlaylist: true },
       isMorphing: true,
@@ -146,13 +201,13 @@ describe('<FullscreenMainArea> persistent artwork layer', () => {
   })
 
   test('stays hidden under the details overlay', async () => {
-    await renderArea({ handlers: { ...HANDLERS, showDetails: true } })
+    await renderArea({ handlers: { ...HANDLERS, showDetails: true }, isMorphing: true })
 
     expect(MorphArtworkLayer).not.toHaveBeenCalled()
   })
 
   test('passes the cover palette as the layer background', async () => {
-    await renderArea()
+    await renderArea({ handlers: { ...HANDLERS, showPlaylist: true }, isMorphing: true })
 
     expect(lastLayerProps()).toEqual(
       expect.objectContaining({ backgroundColor: PLAYLIST.cover?.primaryColor }),
@@ -170,13 +225,52 @@ describe('<FullscreenMainArea> persistent artwork layer', () => {
     })
 
     expect(lastLayerProps()?.clipTop).toBeGreaterThan(0)
+    expect(lastLayerProps()?.clipped).toBe(true)
     expect(lastLayerProps()?.scrollY).toBe(scrollY)
   })
 
-  test('leaves the panel clip out of cover mode', async () => {
-    await renderArea()
+  test('keeps the clip edge anchored while the queue morph closes', async () => {
+    await renderArea({
+      handlers: { ...HANDLERS, showPlaylist: false },
+      isMorphing: true,
+      showCover: true,
+    })
 
-    expect(lastLayerProps()?.clipTop).toBeUndefined()
+    expect(lastLayerProps()?.clipTop).toBeGreaterThan(0)
+    expect(lastLayerProps()?.clipped).toBe(true)
+  })
+
+  test('passes the start anchor as resting progress for the opening flight', async () => {
+    await renderArea({
+      handlers: { ...HANDLERS, showPlaylist: true },
+      isMorphing: true,
+      showCover: true,
+    })
+
+    expect(lastLayerProps()).toEqual(expect.objectContaining({ restingProgress: 0 }))
+  })
+
+  test('does not gate the morph flight on the collapse cover ramp', async () => {
+    const coverStyle = { opacity: 0 } as unknown as AnimatedStyle<ViewStyle>
+
+    await renderArea({
+      coverStyle,
+      handlers: { ...HANDLERS, showPlaylist: true },
+      isMorphing: true,
+      showCover: true,
+    })
+
+    expect(lastLayerProps()?.coverStyle).toBeUndefined()
+  })
+
+  test('passes the list anchor as resting progress for the closing flight', async () => {
+    await renderArea({
+      handlers: { ...HANDLERS, showPlaylist: false },
+      isMorphing: true,
+      showCover: true,
+    })
+
+    expect(lastLayerProps()).toEqual(expect.objectContaining({ restingProgress: 1 }))
   })
 })
 

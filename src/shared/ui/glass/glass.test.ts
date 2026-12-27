@@ -1,4 +1,11 @@
-import { createGlassStyles, getGlassBorder, getGlassFill, getGlassTint, GLASS } from './glass'
+import {
+  createGlassStyles,
+  getGlassBorder,
+  getGlassFill,
+  getGlassTint,
+  getGlassWash,
+  GLASS,
+} from './glass'
 import { getWebGlassStyle } from './webGlass'
 
 const BACKDROP_FILTER = 'blur(1px) saturate(140%)'
@@ -23,6 +30,11 @@ describe('glass recipe', () => {
   test('draws a white hairline rim in both themes', () => {
     expect(getGlassBorder(true)).toBe('rgba(255, 255, 255, 0.25)')
     expect(getGlassBorder(false)).toBe('rgba(255, 255, 255, 0.12)')
+  })
+
+  test('normalizes the frosted tint toward the theme surface over colorful content', () => {
+    expect(getGlassWash(true)).toBe('rgba(255, 255, 255, 0.65)')
+    expect(getGlassWash(false)).toBe('rgba(0, 0, 0, 0.5)')
   })
 
   test('every island host is shadowless', () => {

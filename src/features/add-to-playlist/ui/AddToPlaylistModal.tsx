@@ -4,7 +4,6 @@ import { Platform, StyleSheet, View, type ViewInstance } from 'react-native'
 import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
 import { focusDomNode } from 'shared/lib/tab-cycle/webTabCycle.dom'
 import { Modal } from 'shared/ui/modal'
-import { MODAL_MIN_WIDTH } from 'shared/ui/modal.styles'
 import { INDENTS } from 'shared/ui/theme'
 import { type AddToPlaylistBindings } from '../lib/addToPlaylistControls'
 import { type AddToPlaylistState } from '../lib/addToPlaylistState'
@@ -86,7 +85,7 @@ export const AddToPlaylistModal = ({
 
 const styles = StyleSheet.create({
   container: {
-    minWidth: MODAL_MIN_WIDTH,
     paddingTop: INDENTS.medium,
+    width: '100%',
   },
 })

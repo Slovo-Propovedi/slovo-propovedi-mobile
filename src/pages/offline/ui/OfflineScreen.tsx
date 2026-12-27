@@ -43,10 +43,8 @@ export const OfflineScreen = () => {
   const [isPlaying] = useAtom(isPlayingAtom)
   const [isCachingEnabled] = useAtom(sermonCachingEnabledAtom)
   const { bottomChromeHeight } = useScreenChromePadding()
-  const isBarCollapseSuspended = useIsBarCollapseSuspended()
-  const { onScroll } = useBarCollapseOnScroll({
-    isSuspended: isBarCollapseSuspended,
-  })
+  useIsBarCollapseSuspended()
+  const { onScroll } = useBarCollapseOnScroll()
   const tracksListStyles = createTracksListStyles(currentTheme)
   const { modal, openAddToPlaylist } = useAddToPlaylistModal()
   const getOfflinePlaylist = useCallback(() => buildOfflinePlaylist(items), [items])

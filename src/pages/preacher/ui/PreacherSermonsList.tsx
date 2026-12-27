@@ -36,12 +36,10 @@ export const PreacherSermonsList = ({
   const { currentTheme } = useTheme()
   const { bottomChromeHeight } = useScreenChromePadding()
   const { modal, onSermonPress } = useSermonPlayback()
-  const isBarCollapseSuspended = useIsBarCollapseSuspended()
+  useIsBarCollapseSuspended()
   // Pagination mounts rows above the viewport, so the driver also needs the
   // content-size signal to re-baseline instead of reading the shift as a scroll.
-  const { onContentSizeChange, onScroll } = useBarCollapseOnScroll({
-    isSuspended: isBarCollapseSuspended,
-  })
+  const { onContentSizeChange, onScroll } = useBarCollapseOnScroll()
   const listRef = useRef<FlatList<SermonData>>(null)
   const { containerProps, getRowFocus } = useListFocusRows({
     elementCount: items.length * STOPS_PER_ROW,

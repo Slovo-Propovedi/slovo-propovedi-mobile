@@ -66,7 +66,8 @@ export const useSliderKeyboardNavigation = ({
 }: SliderKeyboardNavigationOptions): SliderKeyboardNavigationProps => {
   const onKeyDown = useCallback(
     (event: unknown) => {
-      if (isSuspended || !isSliderKeyEvent(event)) return
+      const suspended = typeof isSuspended === 'function' ? isSuspended() : isSuspended
+      if (suspended || !isSliderKeyEvent(event)) return
       if (event.key === 'Tab') {
         handleSliderTabKey(event, tabExit)
 

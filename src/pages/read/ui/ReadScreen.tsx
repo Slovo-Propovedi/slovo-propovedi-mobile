@@ -22,11 +22,9 @@ export const ReadScreen = () => {
   const isWide = useIsWideLayout()
   const { currentTheme } = useTheme()
   const tourScrollableRef = useTourScrollable()
-  const isBarCollapseSuspended = useIsBarCollapseSuspended()
+  useIsBarCollapseSuspended()
   // Called before the flag gate below: hooks must run on every render.
-  const { onContentSizeChange, onScroll } = useBarCollapseOnScroll({
-    isSuspended: isBarCollapseSuspended,
-  })
+  const { onContentSizeChange, onScroll } = useBarCollapseOnScroll()
 
   // Флаги не загружены / нет доступа — экран не показывает контент.
   // Видимая блокировка таба остаётся в CustomTabBar (диалог «Скоро будет доступно»).

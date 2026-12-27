@@ -1,6 +1,8 @@
+export { useDomMarkerRef } from './useDomMarkerRef'
 export { useFullscreenPlayerMarker } from './useFullscreenPlayerMarker'
 export { useWebTabCycleRoot } from './useWebTabCycleRoot'
 export { focusDomNode } from './webTabCycle.dom'
 export { focusFirstListStopIn } from './webTabCycle.listStop'
+export { PLAYER_ACTIONS_ATTRIBUTE, PLAYER_TRANSPORT_ATTRIBUTE } from './webTabCycle.markers'
 export { markMergedBottomBar, markWideTabbar } from './webTabCycle.markers'
 export { focusPreviousCycleStopFromPill } from './webTabCycle.steps'

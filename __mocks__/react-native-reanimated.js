@@ -107,6 +107,7 @@ jest.mock('react-native-reanimated', () => {
     withDelay: (_delay, value) => value,
     withRepeat: value => value,
     withSequence: (...values) => values[values.length - 1],
+    withSpring: jest.fn(toValue => toValue),
     withTiming: jest.fn((toValue, _config, callback) => {
       // Animations complete synchronously in tests; invoke the completion
       // callback so exit-animation state (e.g. unmount-after-collapse) is

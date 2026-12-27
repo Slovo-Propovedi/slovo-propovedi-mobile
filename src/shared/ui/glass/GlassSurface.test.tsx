@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react-native'
 import { type ComponentRef, createRef, type RefObject } from 'react'
 import { Platform, StyleSheet, type View } from 'react-native'
-import { getGlassBorder, getGlassFill, getWebGlassFill, GLASS } from './glass'
+import { getGlassBorder, getGlassFill, getGlassWash, getWebGlassFill, GLASS } from './glass'
 import { GlassSurface } from './GlassSurface'
 
 jest.mock('expo-linear-gradient', () => {
@@ -131,11 +131,43 @@ describe('<GlassSurface>', () => {
     })
   })
 
+  test('normalizes the glass toward white over colorful content above blur and fill', async () => {
+    setPlatform('android')
+    await render(<GlassSurface isLight radius={28} />)
+
+    const washColor = getGlassWash(true)
+    const nodes = screen.root?.queryAll(() => true) ?? []
+    const blurIndex = nodes.findIndex(instance => instance.props.intensity === GLASS.blur.intensity)
+    const fillIndex = nodes.findIndex(
+      instance =>
+        StyleSheet.flatten(instance.props.style)?.backgroundColor ===
+        getGlassFill(true, GLASS.android.fillAlphaBoost),
+    )
+    const washIndex = nodes.findIndex(
+      instance => StyleSheet.flatten(instance.props.style)?.backgroundColor === washColor,
+    )
+
+    expect(washIndex).toBeGreaterThan(blurIndex)
+    expect(washIndex).toBeGreaterThan(fillIndex)
+  })
+
   test('frames every native surface with the hairline rim', async () => {
     setPlatform('android')
     await render(<GlassSurface isLight radius={28} />)
 
     expect(findRim()).toHaveLength(1)
+  })
+
+  test('applies an animated radius override to the clip and the hairline rim', async () => {
+    setPlatform('android')
+    await render(<GlassSurface isLight radius={999} radiusStyle={{ borderRadius: 12 }} />)
+
+    const root = StyleSheet.flatten(screen.root?.props.style)
+    const rim = findRim()[0]
+
+    expect(root?.overflow).toBe('hidden')
+    expect(root?.borderRadius).toBe(12)
+    expect(StyleSheet.flatten(rim?.props.style)?.borderRadius).toBe(12)
   })
 
   test('android 12+ blurs the registered page backdrop with dimezis', async () => {

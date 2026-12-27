@@ -1,9 +1,10 @@
-import { type RefObject, useMemo, useState } from 'react'
+import { type RefObject, useMemo, useRef } from 'react'
 import { StyleSheet, View, type ViewInstance, type ViewStyle } from 'react-native'
 import { type AnimatedStyle, type SharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { useMorphSlots } from '../../model/useMorphSlots'
+import { usePlayerWindowSize } from '../../model/usePlayerWindowSize'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { MorphArtworkLayer } from './MorphArtworkLayer'
 import { getMorphFallbackSlots } from './morphFallbackSlots'
@@ -11,12 +12,10 @@ import { PlayerMiddleArea } from './PlayerMiddleArea'
 import { PlaylistInlineView } from './PlaylistInlineView'
 import { compactCoverSlot } from './PlaylistInlineView.styles'
 import { type FullscreenHandlers } from './useFullscreenHandlers'
+import { useFullscreenMorphArea } from './useFullscreenMorphArea'
 
-// Middle area of the fullscreen player. It hosts the cover view and the inline
-// queue; during the morph both stay mounted and the shared artwork layer bridges
-// the two, interpolating one square between their measured slots. At rest only
-// the target view remains (cover at p=0, queue at p=1); the queue rest paints its
-// artwork inside the scrolling content.
+// Middle area of the fullscreen player: cover view and inline queue; the shared
+// artwork layer bridges the queue morph. The persistent cover owns the cover rest/flight.
 export const FullscreenMainArea = ({
   audio,
   blurhash,
@@ -27,6 +26,7 @@ export const FullscreenMainArea = ({
   morphProgress,
   onAddToPlaylist,
   playlist,
+  progress,
   scrollY,
   sheetContainerRef,
   showCover,
@@ -42,6 +42,8 @@ export const FullscreenMainArea = ({
   morphProgress: SharedValue<number>
   onAddToPlaylist?: (sermon: AudioPlayerData) => void
   playlist: PlaylistData
+  /** Expand/collapse progress forwarded to the cover slot compensation. */
+  progress: SharedValue<number>
   scrollY: SharedValue<number>
   /** Ref of the inline queue container node (web focus handoff). */
   sheetContainerRef?: RefObject<null | ViewInstance>
@@ -49,27 +51,31 @@ export const FullscreenMainArea = ({
   styles: ReturnType<typeof createStyles>
   travelY: SharedValue<number>
 }) => {
-  const [area, setArea] = useState({ height: 0, width: 0 })
-  const slots = useMorphSlots(travelY)
-  const fallback = useMemo(() => getMorphFallbackSlots(area, insets), [area, insets])
+  const isSettledLayoutRef = useRef(false)
+  const slots = useMorphSlots(travelY, isSettledLayoutRef)
+  const { area, handleLayout } = useFullscreenMorphArea(
+    isSettledLayoutRef,
+    slots.containerProps.onLayout,
+  )
+  const { fontScale } = usePlayerWindowSize()
+  const fallback = useMemo(
+    () => getMorphFallbackSlots(area, insets, fontScale),
+    [area, fontScale, insets],
+  )
   const showList = handlers.showPlaylist || isMorphing
+  // Anchor the static frame on the flight's start side (no live morph SV in render).
+  const restingProgress = isMorphing === handlers.showPlaylist ? 0 : 1
   const backgroundColor = playlist.cover?.primaryColor ?? undefined
 
   return (
-    <View
-      {...slots.containerProps}
-      style={styles.spacer}
-      onLayout={event => {
-        setArea(event.nativeEvent.layout)
-        slots.containerProps.onLayout()
-      }}
-    >
+    <View {...slots.containerProps} style={styles.spacer} onLayout={handleLayout}>
       {showCover && (
         <View style={StyleSheet.absoluteFill} pointerEvents={isMorphing ? 'none' : 'auto'}>
           <PlayerMiddleArea
             audio={audio}
             styles={styles}
             insets={insets}
+            progress={progress}
             artworkStyle={coverStyle}
             tapSeek={handlers.tapSeek}
             stopSeek={handlers.stopSeek}
@@ -104,18 +110,19 @@ export const FullscreenMainArea = ({
           />
         </View>
       )}
-      {showCover && !handlers.showDetails && (
+      {isMorphing && !handlers.showDetails && (
         <MorphArtworkLayer
           audio={audio}
           scrollY={scrollY}
+          clipped={showList}
           blurhash={blurhash}
           fallback={fallback}
-          coverStyle={coverStyle}
           progress={morphProgress}
           listRect={slots.listRect}
           coverRect={slots.coverRect}
+          restingProgress={restingProgress}
           backgroundColor={backgroundColor}
-          clipTop={showList ? compactCoverSlot(insets).top : undefined}
+          clipTop={compactCoverSlot(insets).top}
         />
       )}
     </View>

@@ -19,7 +19,10 @@ const COPY_BUTTON_TEXT = 'Скопировать'
 const TITLE = 'Ошибка'
 const FALLBACK_MESSAGE = 'Произошла ошибка'
 const ERROR_MESSAGE = 'Network request failed'
-const ERROR_STACK = 'at fetchData (app.js:10:5)'
+const ERROR_APP_FRAME = '    at fetchData (src/features/playlist/lib/load.ts:10:5)'
+const ERROR_INTERNAL_FRAME =
+  '    at updateProps (node_modules/react-native/Libraries/Renderer/ReactFabric-dev.js:10:1)'
+const ERROR_STACK = [`Error: ${ERROR_MESSAGE}`, ERROR_APP_FRAME, ERROR_INTERNAL_FRAME].join('\n')
 
 const onCloseMock = jest.fn()
 
@@ -93,7 +96,7 @@ describe('<ErrorModal>', () => {
 
     fireEvent.press(screen.getByText(COPY_BUTTON_TEXT))
 
-    const expected = `Error: ${ERROR_MESSAGE}\n\nStack trace:\n${ERROR_STACK}`
+    const expected = `Error: ${ERROR_MESSAGE}\n${ERROR_APP_FRAME.trim()}`
     expect(mockedSetStringAsync).toHaveBeenCalledTimes(1)
     expect(mockedSetStringAsync).toHaveBeenCalledWith(expected)
   })

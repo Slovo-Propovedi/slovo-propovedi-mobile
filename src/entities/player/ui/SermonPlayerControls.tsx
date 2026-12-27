@@ -1,6 +1,7 @@
 import { useAction, useAtom } from '@reatom/npm-react'
 import { type OpaqueColorValue, type StyleProp, type ViewStyle } from 'react-native'
 import { currentAudioAtom, currentPlaylistAtom, setCurrentAudioAction } from '../model'
+import { type FullscreenTransportChrome } from './FullscreenControls.types'
 import { PlayerControls } from './PlayerControls/PlayerControls'
 import {
   type ControlsNames,
@@ -11,6 +12,7 @@ import {
 type PlayerControlsVariant = 'default' | 'fullscreen'
 
 export const SermonPlayerControls = ({
+  chrome,
   color,
   excludeButtons,
   focusSlots,
@@ -21,6 +23,8 @@ export const SermonPlayerControls = ({
   style,
   variant,
 }: {
+  /** Fullscreen-only persistent transport slot overrides and colour styling. */
+  chrome?: FullscreenTransportChrome
   /** Icon tint for the default (non-fullscreen) variant; fullscreen keeps its white icons. */
   color?: OpaqueColorValue | string
   excludeButtons?: ControlsNames[]
@@ -43,6 +47,7 @@ export const SermonPlayerControls = ({
       size={size}
       style={style}
       color={color}
+      chrome={chrome}
       variant={variant}
       focusSlots={focusSlots}
       currentAudio={currentAudio}

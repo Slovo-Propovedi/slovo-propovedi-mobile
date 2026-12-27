@@ -1,102 +1,69 @@
-import { StatusBar } from 'expo-status-bar'
 import { GestureDetector } from 'react-native-gesture-handler'
-import Animated, { useAnimatedStyle } from 'react-native-reanimated'
-import { getEffectiveKeyboardLift, keyboardBottomInsetSv } from 'shared/ui/layout'
-import { resolveArtworkBlurhash } from '../../lib/resolveArtworkBlurhash'
-import { useFullscreenContentMount } from '../../model/useFullscreenContentMount'
-import { FullscreenContent } from '../FullscreenContent/FullscreenContent'
+import Animated from 'react-native-reanimated'
+import { FullscreenTvFocusProviderRoot } from '../FullscreenContent/FullscreenFocusScope'
+import { useFullscreenOverlayOpen } from '../FullscreenContent/useFullscreenOverlayOpen'
+import { ContainerGlassLayer } from './ContainerGlassLayer'
+import { ContainerLayers } from './ContainerLayers'
 import { type ContainerViewProps } from './ContainerViewProps'
-import { PlayerBackdropSurface } from './PlayerBackdropSurface'
 
-export const ContainerView = ({
-  audio,
-  backgroundImageStyle,
-  closeFullscreen,
-  containerStyle,
-  currentTheme,
-  expanded,
-  fullStyle,
-  onAddToPlaylist,
-  onLayout,
-  onPreMountConsumed,
-  panGesture,
-  playlist,
-  preMounted,
-  progress,
-  restingContainerStyle,
-  style,
-  styles,
-}: ContainerViewProps) => {
-  // FullscreenContent stays mounted through the collapse animation so the exit
-  // fade is visible, then unmounts to stop its per-tick re-render storm (Issue #100).
-  const isFullscreenContentMounted = useFullscreenContentMount(
+export const ContainerView = (props: ContainerViewProps) => {
+  const {
+    containerStyle,
     expanded,
-    preMounted,
-    onPreMountConsumed,
-  )
-  // The collapsed container doubles as the mini overlay under the pill, so it
-  // follows the keyboard with the rest of the bottom chrome. At fullscreen the
-  // shift is zero: the keyboard is irrelevant for the full-window sheet.
-  const keyboardLiftStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateY: expanded ? 0 : getEffectiveKeyboardLift(keyboardBottomInsetSv.value) },
-    ],
-  }))
+    fullScreenHeight,
+    panGesture,
+    restingTransformStyle,
+    screenWidth,
+    style,
+    styles,
+  } = props
+  const hasOpenOverlay = useFullscreenOverlayOpen()
+  // Both layers are laid out at the fullscreen box from the committed window
+  // geometry and mapped to the pill/sheet by the same transform (parent viewport
+  // fills the window: ExpandFlightScope's recoveryOverlay is absoluteFill).
+  const boxStyle = {
+    height: fullScreenHeight,
+    left: 0,
+    position: 'absolute' as const,
+    top: 0,
+    width: screenWidth,
+  }
 
   return (
-    <GestureDetector gesture={panGesture}>
-      <Animated.View
-        onLayout={onLayout}
-        // Fullscreen-only layer: at rest the container is invisible yet still
-        // sits above the mini pill in the web paint order (the pill's parent
-        // layer carries a transform, which makes its zIndex local to that
-        // stacking context). Without this gate the container swallows every
-        // tap/swipe aimed at the pill on web. Must be the PROP, not a style
-        // key — see docs/features/web.md «pointerEvents на web».
-        pointerEvents={expanded ? 'auto' : 'none'}
-        style={[
-          styles.container,
-          // containerStyle (animated) wins at the NATIVE level for live animation
-          // (Reanimated applies above static styles — round-3 law).
-          // restingContainerStyle AFTER it wins at the SHADOW-TREE level (array
-          // resolution is last-wins) — so the shadow tree always carries the correct
-          // React-committed resting geometry; any Yoga relayout re-writes CORRECT
-          // values instead of stale attach-era ones. This is the Issue #63
-          // root-cause neutralization (Layer 6). Also doubles as the fallback if
-          // the animated layer never attaches. During a morph the hook feeds the
-          // SETTLED (start) state here — never the destination a frame early.
-          //
-          // Consumer `style` must NOT carry geometry keys (top/bottom/left/width/height):
-          // enforced by NonGeometricStyle type (Issue #63 invariant).
-          //
-          containerStyle,
-          restingContainerStyle,
-          { backgroundColor: currentTheme.surface },
-          style,
-          keyboardLiftStyle,
-        ]}
-      >
-        <Animated.View style={[styles.backgroundContainer, backgroundImageStyle]}>
-          {/* Blurhash artwork layer (theme surface when no hash); fades in over the
-              surface. The playlist hash covers sermons whose own hash is absent,
-              so the first frame paints artwork instead of grey. */}
-          <PlayerBackdropSurface
-            fallbackColor={currentTheme.surface}
-            blurhash={resolveArtworkBlurhash(audio, playlist)}
-          />
+    <>
+      <ContainerGlassLayer {...props} />
+      <GestureDetector gesture={panGesture}>
+        <Animated.View
+          // Fullscreen-only layer: at rest the container sits above the mini pill
+          // in the web paint order and must let pill taps through; the persistent
+          // transport is its one interactive child at the collapsed rest.
+          pointerEvents={expanded ? 'auto' : 'box-none'}
+          style={[
+            styles.container,
+            boxStyle,
+            // containerStyle (animated) wins at the NATIVE level for live
+            // animation; restingTransformStyle AFTER it wins at the SHADOW-TREE
+            // level (array resolution is last-wins) so Yoga relayouts re-write
+            // the settled resting transform instead of stale attach-era values
+            // (Issue #63). During a morph the hook feeds the SETTLED (start)
+            // state here — never the destination a frame early.
+            //
+            // Consumer `style` must NOT carry geometry/transform keys: enforced
+            // by NonGeometricStyle type (Issue #63 invariant).
+            //
+            // The root carries no background and no opacity: the single glass
+            // substrate lives in ContainerGlassLayer below, and the persistent
+            // cover stays mounted and visible at the collapsed rest.
+            containerStyle,
+            restingTransformStyle,
+            style,
+          ]}
+        >
+          <FullscreenTvFocusProviderRoot isExpanded={expanded} hasOpenOverlay={hasOpenOverlay}>
+            <ContainerLayers {...props} />
+          </FullscreenTvFocusProviderRoot>
         </Animated.View>
-        {expanded && <StatusBar style='light' />}
-        {isFullscreenContentMounted && (
-          <FullscreenContent
-            styles={styles}
-            progress={progress}
-            isExpanded={expanded}
-            fullStyle={fullStyle}
-            onClose={closeFullscreen}
-            onAddToPlaylist={onAddToPlaylist}
-          />
-        )}
-      </Animated.View>
-    </GestureDetector>
+      </GestureDetector>
+    </>
   )
 }

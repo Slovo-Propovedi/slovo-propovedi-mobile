@@ -102,9 +102,10 @@ export const isInsideOverlay = (target: unknown): boolean => {
   return target.closest(OVERLAY_SELECTOR) !== null
 }
 
-export const focusDomNode = (node: unknown): boolean => {
+export const focusDomNode = (node: unknown, options?: { preventScroll?: boolean }): boolean => {
   if (!isRecord(node) || typeof node.focus !== 'function') return false
-  node.focus()
+  if (options === undefined) node.focus()
+  else node.focus(options)
 
   return true
 }

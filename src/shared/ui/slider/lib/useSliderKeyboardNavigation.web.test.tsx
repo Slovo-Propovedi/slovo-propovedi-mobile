@@ -34,7 +34,7 @@ const renderNavigation = async ({
 }: {
   currentIndex?: number
   handle?: SliderFocusHandle
-  isSuspended?: boolean
+  isSuspended?: (() => boolean) | boolean
   tabExit?: SliderTabExit
 } = {}) => {
   const sliderHandle = handle ?? createHandle(currentIndex)
@@ -413,6 +413,21 @@ describe('useSliderKeyboardNavigation (web)', () => {
     expect(focused).toBe('card:2:2')
     expect(pressTitle('ArrowUp', 2)).toBe(true)
     expect(focused).toBe('card:1:2')
+  })
+
+  test('reads a suspension getter per key event without a render subscription', async () => {
+    let suspended = true
+    const { handle, onKeyDown } = await renderNavigation({ isSuspended: () => suspended })
+    const blocked = arrow('ArrowRight')
+
+    onKeyDown?.(blocked)
+    expect(handle.focusItem).not.toHaveBeenCalled()
+
+    suspended = false
+    const allowed = arrow('ArrowRight')
+
+    onKeyDown?.(allowed)
+    expect(handle.focusItem).toHaveBeenCalledWith(1)
   })
 
   test('ignores a foreign event that has no key', async () => {

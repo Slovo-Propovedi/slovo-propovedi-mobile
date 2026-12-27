@@ -1,6 +1,5 @@
 import { Platform, StatusBar, StyleSheet } from 'react-native'
 import { APP_MAX_CONTENT_WIDTH } from '../layout/appMaxWidth'
-import { MODAL_MIN_WIDTH } from '../modal.styles'
 import { COLORS } from '../theme/colors'
 import { FONT_SIZES, INDENTS, RADIUSES } from '../theme/themed'
 
@@ -51,17 +50,17 @@ export const styles = StyleSheet.create({
     textAlign: 'center',
   },
   dialog: {
-    // Content-fit size: no fixed width/height, only a readable minimum and the
-    // viewport-relative caps. Desktop-web caps to the shared centered column;
-    // undefined on native.
+    // Full-width shell inside the padded backdrop; desktop-web caps it to the
+    // shared centered column (undefined on native). Height stays content-fit:
+    // only the viewport-relative cap limits it.
     alignSelf: 'center',
     backgroundColor: COLORS.surface,
     borderRadius: RADIUSES.middle,
     maxHeight: '85%',
     maxWidth: APP_MAX_CONTENT_WIDTH,
-    minWidth: MODAL_MIN_WIDTH,
     overflow: 'hidden',
     padding: INDENTS.high,
+    width: '100%',
   },
   // Fills the TV focus-guide wrapper with the backdrop box so the dialog's
   // percentage maxHeight resolves against the viewport and the guide centers

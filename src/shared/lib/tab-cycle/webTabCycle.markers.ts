@@ -1,5 +1,7 @@
 export const FULLSCREEN_PLAYER_ATTRIBUTE = 'data-fullscreen-player'
 export const FULLSCREEN_PLAYER_SELECTOR = `[${FULLSCREEN_PLAYER_ATTRIBUTE}="true"]`
+export const PLAYER_TRANSPORT_ATTRIBUTE = 'data-player-transport'
+export const PLAYER_ACTIONS_ATTRIBUTE = 'data-player-actions'
 const MERGED_BOTTOM_BAR_ATTRIBUTE = 'data-merged-bottom-bar'
 const WIDE_TABBAR_ATTRIBUTE = 'data-wide-tabbar'
 
@@ -34,6 +36,17 @@ const setDomAttribute = (node: unknown, name: string, value: null | string): voi
   }
   const setAttribute = Reflect.get(node, 'setAttribute')
   if (typeof setAttribute === 'function') setAttribute.call(node, name, value)
+}
+
+/**
+ * Sets or clears a boolean data marker on a DOM node (native/non-DOM nodes
+ * are ignored).
+ * @param node - Host node.
+ * @param attribute - Data attribute name.
+ * @param active - Whether the marker should be present.
+ */
+export const markDomAttribute = (node: unknown, attribute: string, active: boolean): void => {
+  setDomAttribute(node, attribute, active ? 'true' : null)
 }
 
 /**

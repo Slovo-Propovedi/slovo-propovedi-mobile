@@ -10,16 +10,18 @@ interface Rgba {
 const HEX_LENGTHS: Record<number, number> = { 3: 1, 6: 2, 8: 2 }
 
 const parseHex = (hex: string): null | Rgba => {
+  'worklet'
   const digits = hex.slice(1)
   const step = HEX_LENGTHS[digits.length]
 
   if (!step) return null
 
-  const channels = []
+  const channels: number[] = []
   for (let index = 0; index < digits.length; index += step)
     channels.push(parseInt(digits.slice(index, index + step), 16))
 
-  if (channels.some(channel => Number.isNaN(channel))) return null
+  for (let index = 0; index < channels.length; index += 1)
+    if (Number.isNaN(channels[index])) return null
 
   const [red, green, blue, alpha] = channels
   const scale = step === 1 ? 17 : 1
@@ -33,20 +35,23 @@ const parseHex = (hex: string): null | Rgba => {
 }
 
 const parseRgb = (rgb: string): null | Rgba => {
-  const numbers = rgb
-    .replace(/^rgba?\(|\)$/g, '')
-    .split(',')
-    .map(part => Number.parseFloat(part.trim()))
+  'worklet'
+  const parts = rgb.replace(/^rgba?\(|\)$/g, '').split(',')
+  const numbers: number[] = []
+  for (let index = 0; index < parts.length; index += 1)
+    numbers.push(Number.parseFloat(parts[index].trim()))
 
   if (numbers.length < 3) return null
 
   const [red, green, blue, alpha = 1] = numbers
-  if ([red, green, blue, alpha].some(number => Number.isNaN(number))) return null
+  if (Number.isNaN(red) || Number.isNaN(green) || Number.isNaN(blue) || Number.isNaN(alpha))
+    return null
 
   return { alpha, blue, green, red }
 }
 
 const parseColor = (color: ColorValue): null | Rgba => {
+  'worklet'
   if (typeof color !== 'string') return null
 
   if (color.startsWith('#')) return parseHex(color)
@@ -70,6 +75,7 @@ const parseColor = (color: ColorValue): null | Rgba => {
 export function withAlpha(color: string, alpha: number): string
 export function withAlpha(color: ColorValue, alpha: number): ColorValue
 export function withAlpha(color: ColorValue, alpha: number): ColorValue {
+  'worklet'
   const rgba = parseColor(color)
 
   if (!rgba) return color

@@ -1,6 +1,7 @@
 import { createCtx, type Ctx } from '@reatom/framework'
 import { act, fireEvent, screen } from '@testing-library/react-native'
 import { Platform, StyleSheet } from 'react-native'
+import { type SharedValue } from 'react-native-reanimated'
 import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
 import { type DpadFocusTarget } from 'shared/lib/tv'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
@@ -17,6 +18,26 @@ interface TVRemoteEventLike {
 type TVRemoteHandler = (event: TVRemoteEventLike) => void
 
 const mockIsWideLayout = { value: true }
+
+jest.mock('../../model/expandFlightContext', () => {
+  const mutable = (value: number) => ({ value })
+  const geometry = {
+    barProgress: mutable(0),
+    contentWidthShared: mutable(390),
+    fontScaleShared: mutable(1),
+    forceWide: false,
+    fullScreenHeightShared: mutable(800),
+    leftInsetShared: mutable(0),
+    nonTouch: false,
+    rightInsetShared: mutable(0),
+    screenWidthShared: mutable(400),
+    tabBarHeightShared: mutable(98),
+    topInsetShared: mutable(0),
+    wideBottomInsetShared: mutable(20),
+  }
+
+  return { useExpandFlightGeometry: () => geometry }
+})
 
 jest.mock('expo-router', () => ({
   useIsFocused: () => true,
@@ -170,9 +191,7 @@ const AUDIO = {
 }
 
 const REPEAT_LABEL = 'Повтор: выключен'
-const PREV_LABEL = 'Предыдущая проповедь'
 const PLAY_LABEL = 'Воспроизвести'
-const NEXT_LABEL = 'Следующая проповедь'
 const FAVORITE_LABEL = 'Добавить в избранное'
 const MENU_LABEL = 'Меню плеера'
 const TEXT_SERMON_LABEL = 'Текст проповеди'
@@ -180,25 +199,13 @@ const PLAYLIST_LABEL = 'Открыть плейлист'
 const EXPAND_LABEL = 'Развернуть плеер'
 const TV_WIDE_CONTROLS = [
   REPEAT_LABEL,
-  PREV_LABEL,
-  PLAY_LABEL,
-  NEXT_LABEL,
   FAVORITE_LABEL,
   MENU_LABEL,
   TEXT_SERMON_LABEL,
   PLAYLIST_LABEL,
   EXPAND_LABEL,
 ]
-const WIDE_CONTROLS = [
-  REPEAT_LABEL,
-  PREV_LABEL,
-  PLAY_LABEL,
-  NEXT_LABEL,
-  FAVORITE_LABEL,
-  MENU_LABEL,
-  TEXT_SERMON_LABEL,
-  PLAYLIST_LABEL,
-]
+const WIDE_CONTROLS = [REPEAT_LABEL, FAVORITE_LABEL, MENU_LABEL, TEXT_SERMON_LABEL, PLAYLIST_LABEL]
 const TITLE_NAME_PATTERN = new RegExp(AUDIO.title)
 const ACTION_DOWN = 0
 const ACTION_UP = 1
@@ -213,23 +220,21 @@ const fireTVEvent = async (event: TVRemoteEventLike) => {
   })
 }
 
-const renderPill = (ctx: Ctx = createCtx()) =>
+const renderPill = (ctx: Ctx = createCtx(), isCovered = false) =>
   renderWithProviders(
     <MiniPlayer
       isLight
       audio={AUDIO}
-      miniStyle={{}}
-      playing={false}
       playlist={null}
       miniBarStyle={{}}
       onPress={jest.fn()}
-      showSpinner={false}
       barCollapsed={false}
+      isCovered={isCovered}
       miniPan={{} as never}
       miniBarRestingStyle={{}}
       currentTheme={LightTheme}
       miniStyles={createMiniStyles(LightTheme)}
-      onPlayPause={jest.fn().mockResolvedValue(undefined)}
+      progress={{ value: 0 } as unknown as SharedValue<number>}
     />,
     { ctx },
   )
@@ -275,6 +280,13 @@ describe('<MiniPlayer> D-pad gate', () => {
     for (const label of WIDE_CONTROLS) expect(getControl(label).props.focusable).toBe(false)
   })
 
+  test('covered pill leaves the focus chain: host and controls are non-focusable', async () => {
+    await renderPill(createCtx(), true)
+
+    expect(getHost().props.focusable).toBe(false)
+    for (const label of WIDE_CONTROLS) expect(getControl(label).props.focusable).toBe(false)
+  })
+
   test('Down enters the player and focuses the first wide control', async () => {
     await renderPill()
     await enterPill()
@@ -283,7 +295,6 @@ describe('<MiniPlayer> D-pad gate', () => {
     for (const label of WIDE_CONTROLS) expect(getControl(label).props.focusable).toBe(true)
 
     expect(getControl(REPEAT_LABEL).props.hasTVPreferredFocus).toBe(true)
-    expect(getControl(PLAY_LABEL).props.hasTVPreferredFocus).toBe(false)
   })
 
   test('a focused control drops the pending entry request', async () => {
@@ -291,7 +302,7 @@ describe('<MiniPlayer> D-pad gate', () => {
     await enterPill()
 
     await act(async () => {
-      fireEvent(getControl(PLAY_LABEL), 'focus')
+      fireEvent(getControl(FAVORITE_LABEL), 'focus')
     })
 
     expect(getControl(REPEAT_LABEL).props.hasTVPreferredFocus).toBe(false)
@@ -384,14 +395,11 @@ describe('<MiniPlayer> D-pad gate', () => {
     expect(getControl(REPEAT_LABEL).props.focusable).toBe(true)
   })
 
-  test('the compact pill has a single roving stop on play/pause', async () => {
+  test('the compact pill leaves its play slot to the persistent transport', async () => {
     mockIsWideLayout.value = false
     await renderPill()
-    await enterPill()
 
-    expect(getHost().props.focusable).toBe(true)
-    expect(getControl(PLAY_LABEL).props.focusable).toBe(true)
-    expect(getControl(PLAY_LABEL).props.hasTVPreferredFocus).toBe(true)
+    expect(screen.queryByRole('button', { name: PLAY_LABEL })).toBeNull()
   })
 
   test('shows the host focus ring when native focus lands on the mini pill', async () => {
@@ -405,8 +413,8 @@ describe('<MiniPlayer> D-pad gate', () => {
 
     const ring = screen.getByTestId(FOCUS_RING_TEST_ID)
     expect(ring).toBeTruthy()
-    // Inside the host bounds: the pill host clips its children (miniContainer
-    // overflow hidden), so an outside-inset ring disappears entirely.
+    // The ring sits flush with the host bounds, so the rounded pill keeps it
+    // fully visible inside its frame.
     expect(StyleSheet.flatten(ring.props.style)).toMatchObject({
       bottom: 0,
       left: 0,
@@ -467,12 +475,19 @@ describe('<MiniPlayer> D-pad gate on TV', () => {
     expect(getControl(PLAYLIST_LABEL).props.nextFocusRight).toBe(42)
   })
 
-  test('wires both compact pill buttons on TV (play then expand)', async () => {
+  test('wires the compact expand chevron on TV (the play slot is persistent)', async () => {
     mockIsWideLayout.value = false
     await renderPill()
 
     expect(getHost().props.focusable).toBe(false)
-    expect(getControl(PLAY_LABEL).props.focusable).toBe(true)
+    expect(screen.queryByRole('button', { name: PLAY_LABEL })).toBeNull()
     expect(getControl(EXPAND_LABEL).props.focusable).toBe(true)
+  })
+
+  test('covered pill buttons are non-focusable on TV too', async () => {
+    await renderPill(createCtx(), true)
+
+    expect(getHost().props.focusable).toBe(false)
+    for (const label of TV_WIDE_CONTROLS) expect(getControl(label).props.focusable).toBe(false)
   })
 })

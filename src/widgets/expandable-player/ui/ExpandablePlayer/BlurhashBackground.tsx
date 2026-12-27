@@ -13,11 +13,13 @@ import { isValidBlurhash } from './isValidBlurhash'
 export const BlurhashBackground = ({
   blurhash,
   fallbackColor,
+  onDisplay,
   onError,
   onLoad,
 }: {
   blurhash: null | string | undefined
   fallbackColor: string
+  onDisplay?: () => void
   onError?: () => void
   onLoad?: () => void
 }) => {
@@ -34,6 +36,7 @@ export const BlurhashBackground = ({
       onLoad={onLoad}
       onError={onError}
       contentFit='cover'
+      onDisplay={onDisplay}
       allowDownscaling={false}
       style={[styles.fill, { backgroundColor: fallbackColor }]}
     />

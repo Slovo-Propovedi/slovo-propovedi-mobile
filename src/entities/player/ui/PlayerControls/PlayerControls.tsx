@@ -5,6 +5,7 @@ import { useGuardedTogglePlay } from '../../lib/useGuardedTogglePlay'
 import { usePlayer } from '../../lib/usePlayer'
 import { usePlayerState } from '../../lib/usePlayerState'
 import { FullscreenControls } from '../FullscreenControls'
+import { type FullscreenTransportChrome } from '../FullscreenControls.types'
 import { DefaultControls } from './DefaultControls'
 import {
   type ControlsNames,
@@ -18,6 +19,7 @@ import { usePlayerTrackState } from './usePlayerTrackState'
 type PlayerControlsVariant = 'default' | 'fullscreen'
 
 export const PlayerControls = ({
+  chrome,
   color,
   currentAudio,
   currentPlaylist,
@@ -31,6 +33,8 @@ export const PlayerControls = ({
   style,
   variant = 'default',
 }: {
+  /** Fullscreen-only persistent transport slot overrides and colour styling. */
+  chrome?: FullscreenTransportChrome
   /** Icon tint for the default (non-fullscreen) variant; fullscreen keeps its white icons. */
   color?: OpaqueColorValue | string
   currentAudio: AudioPlayerData | null
@@ -81,6 +85,7 @@ export const PlayerControls = ({
   const renderFullscreenControls = () => (
     <FullscreenControls
       style={style}
+      chrome={chrome}
       isPlaying={isPlaying}
       buttonSize={buttonSize}
       togglePlay={togglePlay}

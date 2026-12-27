@@ -20,44 +20,42 @@ jest.mock('entities/player', () => jest.requireActual('entities/player/playerShe
 const mockedUseMiniPanGesture = jest.mocked(useMiniPanGesture)
 const progress = makeMutable(0)
 
+const channels = {
+  barProgress: makeMutable(0),
+  contentWidthShared: makeMutable(400),
+  forceWide: false,
+  fullScreenHeightShared: makeMutable(800),
+  screenWidthShared: makeMutable(400),
+  tabBarHeightShared: makeMutable(90),
+  wideBottomInsetShared: makeMutable(12),
+}
+
 const renderGesture = async () =>
   renderHookWithProviders(() =>
     useExpandablePlayerGesture({
+      channels,
       disabled: false,
       expanded: false,
       progress,
-      screenHeight: 800,
       tabBarHeight: 90,
     }),
   )
 
 const renderParams = () => mockedUseMiniPanGesture.mock.calls[0][0]
 
-describe('useExpandablePlayerGesture pre-mount lifecycle', () => {
+describe('useExpandablePlayerGesture screen mount', () => {
   beforeEach(() => {
     mockedUseMiniPanGesture.mockClear()
     jest.mocked(useFullscreenPanGesture).mockClear()
   })
 
-  test('exposes the drag pre-mount and clears it through the consumed callback', async () => {
-    const { result } = await renderGesture()
-    expect(result.current.containerProps.preMounted).toBe(false)
-
-    await act(async () => {
-      renderParams().onPreMount?.()
-    })
-    expect(result.current.containerProps.preMounted).toBe(true)
-
-    await act(async () => {
-      result.current.containerProps.onPreMountConsumed()
-    })
-    expect(result.current.containerProps.preMounted).toBe(false)
-  })
-
-  test('wires the gesture end callback to the same pre-mount clear', async () => {
+  test('leaves the fullscreen mount to the expanded flip, with no drag pre-mount callback', async () => {
     const { result } = await renderGesture()
 
-    expect(renderParams().onPreMountEnd).toBe(result.current.containerProps.onPreMountConsumed)
+    expect(result.current.containerProps).not.toHaveProperty('preMounted')
+    expect(result.current.containerProps).not.toHaveProperty('onPreMountConsumed')
+    expect(renderParams()).not.toHaveProperty('onPreMount')
+    expect(renderParams()).not.toHaveProperty('onPreMountEnd')
   })
 
   describe('keyboard-only autofocus request', () => {

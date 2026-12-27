@@ -1,24 +1,29 @@
-import { useOrientationInsets } from 'shared/ui/layout'
+import { usePlayerViewport } from '../../model/usePlayerViewport'
+import { ExpandStagingContext } from './expandStagingContext'
 import { FullscreenBody } from './FullscreenBody'
 import { type FullscreenContentProps } from './FullscreenContentProps'
-import { FullscreenFocusScope } from './FullscreenFocusScope'
+import { FullscreenFocusTrap } from './FullscreenFocusScope'
 import { FullscreenSheets } from './FullscreenSheets'
+import { useExpandStagingValue } from './useExpandStageStyles'
 import { useFullscreenCollapseStyles } from './useFullscreenCollapseStyles'
 import { useFullscreenContentHandlers } from './useFullscreenContentHandlers'
 import { useFullscreenHandlers } from './useFullscreenHandlers'
 import { usePlayerKeyboardSeek } from './usePlayerKeyboardSeek'
 
 export const FullscreenContent = ({
+  focusChain,
   fullStyle,
   isExpanded,
+  isExpandedSettled = false,
   onAddToPlaylist,
   onClose,
   progress,
   styles,
 }: FullscreenContentProps) => {
-  const insets = useOrientationInsets()
+  const { insets } = usePlayerViewport()
   const { coverStyle, headerStyle } = useFullscreenCollapseStyles(progress, insets.top)
-  const handlers = useFullscreenHandlers()
+  const staging = useExpandStagingValue(progress, isExpandedSettled)
+  const handlers = useFullscreenHandlers(isExpanded)
   const {
     audio,
     handleCollapse,
@@ -53,31 +58,32 @@ export const FullscreenContent = ({
 
   if (!audio || !playlist) return null
 
-  const hasOpenOverlay =
-    handlers.showDetails || handlers.showMenu || handlers.showPlaylist || handlers.showSoundSettings
-
   return (
-    <FullscreenFocusScope isExpanded={isExpanded} hasOpenOverlay={hasOpenOverlay}>
-      <FullscreenBody
-        audio={audio}
-        styles={styles}
-        insets={insets}
-        playlist={playlist}
-        handlers={handlers}
-        fullStyle={fullStyle}
-        isExpanded={isExpanded}
-        coverStyle={coverStyle}
-        headerStyle={headerStyle}
-        onCollapse={handleCollapsePress}
-        onAddToPlaylist={onAddToPlaylist}
-        onOpenDetails={handleOpenDetails}
-        onClosePlaylist={handleBackToCover}
-        onOpenSoundSettings={handleOpenSoundSettings}
-      />
-      <FullscreenSheets
-        showSoundSettings={showSoundSettings}
-        closeSoundSettings={handleCloseSoundSettings}
-      />
-    </FullscreenFocusScope>
+    <ExpandStagingContext.Provider value={staging}>
+      <FullscreenFocusTrap>
+        <FullscreenBody
+          audio={audio}
+          styles={styles}
+          insets={insets}
+          playlist={playlist}
+          progress={progress}
+          handlers={handlers}
+          fullStyle={fullStyle}
+          isExpanded={isExpanded}
+          coverStyle={coverStyle}
+          focusChain={focusChain}
+          headerStyle={headerStyle}
+          onCollapse={handleCollapsePress}
+          onAddToPlaylist={onAddToPlaylist}
+          onOpenDetails={handleOpenDetails}
+          onClosePlaylist={handleBackToCover}
+          onOpenSoundSettings={handleOpenSoundSettings}
+        />
+        <FullscreenSheets
+          showSoundSettings={showSoundSettings}
+          closeSoundSettings={handleCloseSoundSettings}
+        />
+      </FullscreenFocusTrap>
+    </ExpandStagingContext.Provider>
   )
 }

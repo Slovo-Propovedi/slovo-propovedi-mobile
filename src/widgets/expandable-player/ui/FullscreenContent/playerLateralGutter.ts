@@ -11,7 +11,11 @@ const PLAYER_LATERAL_GUTTER = INDENTS.highest
  * Shared gutter plus one lateral safe-area inset.
  * @param inset - Side safe-area inset in dp.
  */
-export const playerLateralGutterEdge = (inset: number) => PLAYER_LATERAL_GUTTER + inset
+export const playerLateralGutterEdge = (inset: number) => {
+  'worklet'
+
+  return PLAYER_LATERAL_GUTTER + inset
+}
 
 /**
  * Left and right gutter of the player surface with its safe-area insets.

@@ -7,8 +7,11 @@ import Animated, {
 import { WEB_TEXT_STYLE } from './marquee-styles'
 import { REPEAT_SPACER } from './marquee-utils'
 
+const AnimatedText = Animated.createAnimatedComponent(Text)
+
 interface MarqueeTextRowProps {
   animatedStyle: AnimatedStyle<ViewStyle>
+  animatedTextStyle?: AnimatedStyle<TextStyle>
   isWeb: boolean
   needsMarquee: SharedValue<boolean>
   needsRepeat: boolean
@@ -20,13 +23,17 @@ interface MarqueeTextRowProps {
 // duplicate that slides in exactly as the first copy leaves the clip box.
 export const MarqueeTextRow = ({
   animatedStyle,
+  animatedTextStyle,
   isWeb,
   needsMarquee,
   needsRepeat,
   text,
   textStyle,
 }: MarqueeTextRowProps) => {
-  const visibleTextStyle: StyleProp<TextStyle> = isWeb ? [textStyle, WEB_TEXT_STYLE] : textStyle
+  const baseTextStyle: StyleProp<TextStyle> = isWeb ? [textStyle, WEB_TEXT_STYLE] : textStyle
+  const visibleTextStyle = animatedTextStyle
+    ? ([baseTextStyle, animatedTextStyle] as StyleProp<TextStyle>)
+    : baseTextStyle
 
   // `needsRepeat` is JS state and can lag the UI-thread width animation, so the
   // duplicate is gated by the geometric flag the UI thread already has: it may
@@ -40,15 +47,23 @@ export const MarqueeTextRow = ({
       renderToHardwareTextureAndroid
       style={[animatedStyle, { alignSelf: 'flex-start', flexDirection: 'row' }]}
     >
-      <Text ellipsizeMode='clip' style={visibleTextStyle} numberOfLines={isWeb ? undefined : 1}>
+      <AnimatedText
+        ellipsizeMode='clip'
+        style={visibleTextStyle}
+        numberOfLines={isWeb ? undefined : 1}
+      >
         {text}
-      </Text>
+      </AnimatedText>
       {needsRepeat && (
         <Animated.View style={[repeatVisibilityStyle, { flexDirection: 'row' }]}>
           <View style={{ width: REPEAT_SPACER }} />
-          <Text ellipsizeMode='clip' style={visibleTextStyle} numberOfLines={isWeb ? undefined : 1}>
+          <AnimatedText
+            ellipsizeMode='clip'
+            style={visibleTextStyle}
+            numberOfLines={isWeb ? undefined : 1}
+          >
             {text}
-          </Text>
+          </AnimatedText>
         </Animated.View>
       )}
     </Animated.View>

@@ -1,30 +1,16 @@
 import { StyleSheet } from 'react-native'
 import { APP_MAX_CONTENT_WIDTH } from 'shared/ui/layout'
 import { INDENTS, RADIUSES } from 'shared/ui/theme'
-
-// Desktop-web cap for the fullscreen artwork square.
-const FULLSCREEN_ARTWORK_MAX_WIDTH = 480
-
-// Side ratio of the artwork square within the fullscreen content width. Smaller
-// than the old 80% so the cover reads as one element inside the player rather
-// than filling the whole middle area (user smoke feedback: tune on device).
-const FULLSCREEN_ARTWORK_WIDTH_RATIO = 0.62
+import {
+  FULLSCREEN_ARTWORK_MAX_WIDTH,
+  FULLSCREEN_ARTWORK_WIDTH_RATIO,
+} from '../../lib/fullscreenArtworkFit'
 
 // Percentage string for the style; derived from the single ratio so the style,
 // the morph fallback slots and the collapse threshold can never drift apart.
 const FULLSCREEN_ARTWORK_WIDTH_PERCENT: `${number}%` = `${Math.round(
   FULLSCREEN_ARTWORK_WIDTH_RATIO * 100,
 )}%`
-
-/**
- * Side of the centered fullscreen artwork square for a content width: the
- * shared ratio capped at the desktop width. The static style keeps the same
- * pair as a percentage and a max-width; the pixel-sized derivations (morph
- * fallback slots, collapse threshold) go through this helper.
- * @param width - Content width available to the square.
- */
-export const getFullscreenArtworkSize = (width: number) =>
-  Math.min(width * FULLSCREEN_ARTWORK_WIDTH_RATIO, FULLSCREEN_ARTWORK_MAX_WIDTH)
 
 export const expandedLayoutStyles = StyleSheet.create({
   backgroundContainer: {
@@ -34,6 +20,9 @@ export const expandedLayoutStyles = StyleSheet.create({
   bottomContentContainer: {
     paddingBottom: INDENTS.high * 2,
     paddingHorizontal: INDENTS.medium,
+    // Vertical-only inverse compensation anchors to the bottom edge of the
+    // current sheet box; the width stays bound to the sheet.
+    transformOrigin: 'bottom center',
   },
 
   fullContainer: {

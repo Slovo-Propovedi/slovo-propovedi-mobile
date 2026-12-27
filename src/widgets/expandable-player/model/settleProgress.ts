@@ -14,7 +14,14 @@ export const settleProgress = (progress: SharedValue<number>, target: 0 | 1) => 
   'worklet'
   if (progress.value === target) return
 
-  progress.value = withTiming(target, {
-    duration: target === 1 ? EXPAND_DURATION_MS : COLLAPSE_DURATION_MS,
-  })
+  progress.value = withTiming(
+    target,
+    {
+      duration: target === 1 ? EXPAND_DURATION_MS : COLLAPSE_DURATION_MS,
+    },
+    finished => {
+      'worklet'
+      if (finished) progress.value = target
+    },
+  )
 }

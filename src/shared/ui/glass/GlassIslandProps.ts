@@ -34,6 +34,8 @@ export interface GlassIslandProps {
   onKeyDown?: (event: unknown) => void
   onPress?: () => void
   pointerEvents?: 'auto' | 'box-none' | 'box-only' | 'none'
+  /** Paints the shared glass surface; false is a transparent host over an ancestor substrate. */
+  showGlass?: boolean
   /** Web: explicit tab stop of the pressable host (-1 removes it from Tab). */
   tabIndex?: -1 | 0
 }

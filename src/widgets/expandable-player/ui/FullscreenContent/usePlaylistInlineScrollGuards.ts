@@ -3,8 +3,8 @@ import { useCallback, useRef } from 'react'
 /**
  * Drag/momentum guards of the inline queue: report whether the user's finger
  * or fling currently owns the offset. The shared list-focus rove consults this
- * probe so its programmatic scroll never fights a gesture; the close pan reads
- * the shared scroll value instead.
+ * probe so its programmatic scroll never fights a gesture; the pager pull
+ * gesture reads the shared scroll value instead.
  */
 export const usePlaylistInlineScrollGuards = () => {
   const isDraggingRef = useRef(false)

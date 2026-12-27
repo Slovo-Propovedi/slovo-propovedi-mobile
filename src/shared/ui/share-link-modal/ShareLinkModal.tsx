@@ -16,12 +16,10 @@ const COPY_ICON = 'copy-outline'
 const SEND_TEXT = 'Отправить ссылку'
 const COPY_TEXT = 'Копировать ссылку'
 const QR_SIZE = 220
-// The white QR card is the widest element; the column matches its outer width
-// so the title and action rows align with the card's left edge. The modal frame
-// keeps one uniform padding on all four sides around that block.
-const QR_CARD_SIZE = QR_SIZE + 2 * INDENTS.medium
+// Uniform shell padding; content stretches to the shell width — the title row,
+// the QR card and the action rows all span the inner width (the QR code itself
+// stays centered at its natural size).
 const MODAL_PADDING = INDENTS.high
-const SHARE_MODAL_WIDTH = QR_CARD_SIZE + 2 * MODAL_PADDING
 // Past QR byte-mode capacity (~2953 bytes) the qrcode core throws during render,
 // crashing the modal on open; 1000 also keeps codes comfortably scannable.
 // Longer links fall back to the send/copy rows only.
@@ -91,19 +89,19 @@ export const ShareLinkModal = ({
 
 const styles = StyleSheet.create({
   container: {
-    alignSelf: 'center',
     paddingBottom: MODAL_PADDING,
     paddingHorizontal: MODAL_PADDING,
     paddingTop: MODAL_PADDING,
-    width: SHARE_MODAL_WIDTH,
+    width: '100%',
   },
   header: { paddingTop: 0 },
   qrCard: {
-    alignSelf: 'center',
+    alignItems: 'center',
     backgroundColor: '#ffffff',
     borderRadius: RADIUSES.high,
     marginBottom: INDENTS.medium,
     padding: INDENTS.medium,
+    width: '100%',
   },
   title: {
     fontSize: FONT_SIZES.lg,

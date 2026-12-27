@@ -1,8 +1,11 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { Platform } from 'react-native'
 import { pressGestureGrant, pressGestureTerminate } from 'shared/lib/testing'
 import { PlayerControlButton } from './control-button'
 import { PlayerControlButtonType } from './control-button.types'
 
+const ORIGINAL_PLATFORM = Platform.OS
+const ICON_COLOR_STYLE = { color: 'rgb(10, 20, 30)' }
 const mockEntypoSpy = jest.fn()
 
 jest.mock('@expo/vector-icons', () => {
@@ -28,6 +31,48 @@ const getLastIconProps = async (props = {}) => {
 describe('<PlayerControlButton>', () => {
   beforeEach(() => {
     mockEntypoSpy.mockClear()
+  })
+
+  afterEach(() => {
+    Platform.OS = ORIGINAL_PLATFORM
+  })
+
+  test('passes the animated colour style straight to the icon on native', async () => {
+    const iconProps = await getLastIconProps({ iconColorStyle: ICON_COLOR_STYLE })
+
+    expect(iconProps.style).toContain(ICON_COLOR_STYLE)
+  })
+
+  test('on web, inherits the animated icon colour from a wrapper instead of styling the icon', async () => {
+    Platform.OS = 'web'
+    const iconProps = await getLastIconProps({ iconColorStyle: ICON_COLOR_STYLE })
+
+    expect(iconProps.color).toBe('inherit')
+    expect(iconProps.style).toBeUndefined()
+    const wrappers = screen.root?.queryAll(node => node.props.style === ICON_COLOR_STYLE) ?? []
+    expect(wrappers).toHaveLength(1)
+  })
+
+  test('on web, keeps the static icon colour when no animated colour style is passed', async () => {
+    Platform.OS = 'web'
+    const iconProps = await getLastIconProps({ color: 'red' })
+
+    expect(iconProps.color).toBeUndefined()
+    const hasColorStyle = iconProps.style?.some?.(
+      (s: Record<string, unknown>) => s?.color === 'red',
+    )
+    expect(hasColorStyle).toBe(true)
+  })
+
+  test('on web, disabled icons ignore the animated colour and stay disabled', async () => {
+    Platform.OS = 'web'
+    const iconProps = await getLastIconProps({ iconColorStyle: ICON_COLOR_STYLE, isDisabled: true })
+
+    expect(iconProps.color).toBeUndefined()
+    const hasDisabledStyle = iconProps.style?.some?.(
+      (s: Record<string, unknown>) => s?.color === '#d3d3d3',
+    )
+    expect(hasDisabledStyle).toBe(true)
   })
 
   test('renders a button', async () => {

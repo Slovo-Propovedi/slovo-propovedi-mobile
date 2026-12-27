@@ -34,7 +34,7 @@ interface SliderProps<D extends object> {
   dpadSliderIndex?: number
   isDescriptionTitleOnSlideLarge?: boolean
   /** Web: another surface (the expanded player) owns the arrow keys. */
-  isKeyboardNavigationSuspended?: boolean
+  isKeyboardNavigationSuspended?: (() => boolean) | boolean
   items: SliderItemsElement<D>[]
   itemsRows?: number
   itemsSize?: SliderItemSize

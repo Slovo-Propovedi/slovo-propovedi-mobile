@@ -42,9 +42,10 @@
 # name alone (new native module, manifest, plugin, ...). patches/ holds native
 # Kotlin/Swift that patch-package applies into node_modules at build time and
 # compiles into the APK, so a patch edit needs a new APK, not a JS-only OTA —
-# EXCEPT patches for JS-only web packages below: those never compile into the
-# APK, so a change to such a patch is JS-only for release gating. Unknown
-# patch files still count as native (safe default for future native patches).
+# EXCEPT JS-only patches: patches of the web-only packages below and any patch
+# whose hunks all touch JS/TS/JSON files (extension checked per hunk's target
+# path in the patch content). Unknown/mixed patch files still count as native
+# (safe default for future native patches).
 
 set -euo pipefail
 
@@ -106,10 +107,53 @@ fi
 # Web-only JS packages: a patch on them never compiles into the APK, so its
 # changes are JS-only for release gating.
 JS_ONLY_PATCH_PACKAGES=(react-native-web)
+# Content-aware JS-only patches: every hunk target path ends in one of these.
+JS_ONLY_PATCH_EXTENSIONS_RE='\.(js|jsx|ts|tsx|mjs|cjs|json)$'
+
+read_file_at_cur() {
+  if [ -n "$CUR_REF" ]; then
+    git show "$CUR_REF:$1" 2> /dev/null || true
+  else
+    cat "$1" 2> /dev/null || true
+  fi
+}
+
+is_js_only_patch() {
+  local patch_file=$1
+  local package=${patch_file#patches/}
+  package=${package%%+*}
+
+  local pkg
+  for pkg in "${JS_ONLY_PATCH_PACKAGES[@]}"; do
+    if [ "$package" = "$pkg" ]; then
+      return 0
+    fi
+  done
+
+  local targets
+  targets=$(read_file_at_cur "$patch_file" \
+    | grep -E '^diff --git a/.* b/' \
+    | sed -E 's#^diff --git a/.* b/##' \
+    || true)
+
+  if [ -z "$targets" ]; then
+    return 1
+  fi
+
+  if printf '%s\n' "$targets" | grep -Ev "$JS_ONLY_PATCH_EXTENSIONS_RE" > /dev/null; then
+    return 1
+  fi
+
+  return 0
+}
 
 JS_ONLY_PATCH_EXCLUDES=()
-for pkg in "${JS_ONLY_PATCH_PACKAGES[@]}"; do
-  JS_ONLY_PATCH_EXCLUDES+=(":(exclude,glob)patches/${pkg}+*.patch")
+CHANGED_PATCHES=$(git diff --name-only "$DIFF_BASE" -- patches/ \
+  | grep -E '^patches/.*\.patch$' || true)
+for patch_file in $CHANGED_PATCHES; do
+  if is_js_only_patch "$patch_file"; then
+    JS_ONLY_PATCH_EXCLUDES+=(":(exclude,literal)${patch_file}")
+  fi
 done
 
 NAME_CHANGED=$(git diff --name-only "$DIFF_BASE" -- \

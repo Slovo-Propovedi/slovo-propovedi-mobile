@@ -3,6 +3,7 @@ import { Gesture } from 'react-native-gesture-handler'
 import { type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { getExpandedRestingBottom } from '../lib/getExpandedRestingBottom'
+import { setExpandGestureActive } from './expandGestureActivity'
 import { settleProgress } from './settleProgress'
 
 // Velocity threshold for fast swipe detection
@@ -11,14 +12,16 @@ const VELOCITY_THRESHOLD = 500
 // Progress threshold for snap decision
 const SNAP_THRESHOLD = 0.3
 
+// Upward activation travel (smaller = pill follows the finger sooner). The
+// downward fail guard stays symmetric so vertical page scrolling over the pill
+// still falls through; the detector wraps only the pill, never the page.
+const ACTIVE_OFFSET_Y = -5
+const FAIL_OFFSET_Y = 5
+
 interface UseMiniPanGestureParams {
   /** Called when gesture decides to open the player. */
   isWideLayout: boolean
   onOpen?: () => void
-  /** Called on the first drag frame, before `onOpen` can flip the atom. */
-  onPreMount?: () => void
-  /** Called when a pre-mounting drag ends or cancels. */
-  onPreMountEnd?: () => void
   /** Shared progress value (0 = collapsed, 1 = expanded). */
   progress: SharedValue<number>
   /** Measured tab bar height used to compute the mini player bottom offset. */
@@ -34,8 +37,6 @@ interface UseMiniPanGestureParams {
  * @param params - The parameters object.
  * @param params.isWideLayout - Whether the wide layout applies.
  * @param params.onOpen - Called when gesture decides to open the player.
- * @param params.onPreMount - Called on the first drag frame, before `onOpen` can flip the atom.
- * @param params.onPreMountEnd - Called when a pre-mounting drag ends without opening.
  * @param params.progress - Shared progress value (0 = collapsed, 1 = expanded).
  * @param params.tabBarHeight - Measured tab bar height.
  * @param params.wideBottomInset - The chrome's bottom padding, the wide pill's rest line.
@@ -43,22 +44,10 @@ interface UseMiniPanGestureParams {
 export const useMiniPanGesture = ({
   isWideLayout,
   onOpen,
-  onPreMount,
-  onPreMountEnd,
   progress,
   tabBarHeight,
   wideBottomInset,
 }: UseMiniPanGestureParams) => {
-  // One-shot latch: the content pre-mount must fire on the first drag frame
-  // only, never once per frame. Reset on activation so a new drag pre-mounts
-  // again after a cancelled one.
-  const preMountFired = useSharedValue(false)
-  const finishPreMount = () => {
-    'worklet'
-    if (!preMountFired.value) return
-    preMountFired.value = false
-    if (onPreMountEnd) scheduleOnRN(onPreMountEnd)
-  }
   // Distance from the screen bottom to the expanded pill's real resting edge, so
   // a full swipe-up lands exactly on the expanded bar state. The height is read
   // at call time (the gesture is rebuilt on every render), so a rotation or a
@@ -66,45 +55,59 @@ export const useMiniPanGesture = ({
   const dragDistance =
     Dimensions.get('window').height -
     getExpandedRestingBottom(tabBarHeight, isWideLayout, wideBottomInset)
+  const startTouchY = useSharedValue(0)
+  const primaryTouchId = useSharedValue<null | number>(null)
 
   return Gesture.Pan()
-    .activeOffsetY(-10) // Only activate when swiping UP 10px (negative Y)
-    .failOffsetY(5) // Fail immediately if swiping down more than 5px
+    .activeOffsetY(ACTIVE_OFFSET_Y)
+    .failOffsetY(FAIL_OFFSET_Y)
+    .onBegin(event => {
+      'worklet'
+      startTouchY.value = event.absoluteY
+    })
+    .onTouchesDown(event => {
+      'worklet'
+      if (primaryTouchId.value !== null) return
+      const touch = event.changedTouches[0]
+      primaryTouchId.value = touch?.id ?? null
+      if (touch) startTouchY.value = touch.absoluteY
+    })
     .onStart(() => {
       'worklet'
-      preMountFired.value = false
+      setExpandGestureActive(true)
     })
     .onUpdate(e => {
       'worklet'
-      // translationY is negative when swiping up; dragging back below the start
-      // point (positive) must not paint the sheet, so the ramp floors at 0.
-      const normalizedProgress = Math.max(0, -e.translationY) / dragDistance
-      // eslint-disable-next-line react-hooks/immutability -- Reanimated shared value: intentional .value mutation in gesture worklet
+      // Measure total travel from touch-down absoluteY: RNGH resets pan
+      // translation at activation, so translationY would drop the activation
+      // travel and leave the sheet lagging behind the finger. Dragging back
+      // below the start point floors at 0.
+      const dragTranslationY = e.absoluteY - startTouchY.value
+      const normalizedProgress = Math.max(0, -dragTranslationY) / dragDistance
+      // eslint-disable-next-line react-hooks/immutability -- Reanimated shared value: intentional drag write in gesture worklet
       progress.value = Math.min(1, normalizedProgress)
-      // Mount the fullscreen content while `expanded` is still false, so the
-      // growing sheet reveals real content instead of an empty rectangle.
-      if (preMountFired.value || progress.value <= 0) return
-      preMountFired.value = true
-      if (onPreMount) scheduleOnRN(onPreMount)
     })
     .onEnd(e => {
       'worklet'
       const shouldOpen = progress.value >= SNAP_THRESHOLD || e.velocityY < -VELOCITY_THRESHOLD
 
       settleProgress(progress, shouldOpen ? 1 : 0)
-      // On open the atom absorbs the pre-mount (cleared once expanded flips);
-      // on a settle back the pre-mount must clear immediately so the content
-      // unmounts at collapsed rest instead of lingering (Issue #100).
-      if (!shouldOpen) finishPreMount()
+      // The atom flip owns the fullscreen mount and the release animation; the
+      // drag itself never schedules a React commit mid-gesture.
       if (shouldOpen && onOpen) scheduleOnRN(onOpen)
     })
     .onFinalize((_e, success) => {
       'worklet'
+      primaryTouchId.value = null
+      setExpandGestureActive(false)
       // A cancelled gesture never runs onEnd: without settling here the sheet
-      // would stay frozen mid-drag. The atom flip stays on the success path.
+      // would stay frozen mid-drag. Settle to the nearest rest, and when that
+      // rest is fullscreen flip the expanded atom with it so the app state
+      // never stays collapsed behind a fullscreen sheet.
       if (success) return
+      const shouldOpen = progress.value >= SNAP_THRESHOLD
 
-      settleProgress(progress, progress.value >= SNAP_THRESHOLD ? 1 : 0)
-      finishPreMount()
+      settleProgress(progress, shouldOpen ? 1 : 0)
+      if (shouldOpen && onOpen) scheduleOnRN(onOpen)
     })
 }

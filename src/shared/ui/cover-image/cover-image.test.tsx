@@ -139,6 +139,16 @@ describe('<CoverImage>', () => {
     expect(screen.getByTestId('my-cover')).toBeTruthy()
   })
 
+  test('reports when the image is actually displayed', async () => {
+    const onDisplay = jest.fn()
+
+    await renderWithProviders(
+      <CoverImage eager testID='cover' uri={URI_STUB} onDisplay={onDisplay} />,
+    )
+
+    expect(onDisplay).toHaveBeenCalledTimes(1)
+  })
+
   test('shows the card-size preview of a stored cover', async () => {
     await renderWithProviders(<CoverImage testID='cover' uri={STORED_URI} />)
 
@@ -157,5 +167,15 @@ describe('<CoverImage>', () => {
     await act(async () => screen.getByTestId('cover').props.onError())
 
     expect(screen.getByTestId('cover').props.source).toEqual({ uri: STORED_URI })
+  })
+
+  test('reports a load error after routing the fallback', async () => {
+    const onError = jest.fn()
+
+    await renderWithProviders(<CoverImage testID='cover' uri={STORED_URI} onError={onError} />)
+
+    await act(async () => screen.getByTestId('cover').props.onError())
+
+    expect(onError).toHaveBeenCalledTimes(1)
   })
 })

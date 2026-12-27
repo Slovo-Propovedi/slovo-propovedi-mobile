@@ -36,9 +36,8 @@ export const RecentSearchesSection = ({
   const ctx = useCtx()
   const [history] = useAtom(searchHistoryAtom)
   const { bottomChromeSpaceStyle } = useScreenChromePadding()
-  const { onContentSizeChange, onScroll } = useBarCollapseOnScroll({
-    isSuspended: useIsBarCollapseSuspended(),
-  })
+  useIsBarCollapseSuspended()
+  const { onContentSizeChange, onScroll } = useBarCollapseOnScroll()
   const [isDialogVisible, setDialogVisible] = useState(false)
 
   const handleRemove = useCallback(

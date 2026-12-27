@@ -1,7 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import { renderWithProviders } from 'shared/mocks'
-import { MODAL_MIN_WIDTH } from 'shared/ui/modal.styles'
 import { ThemeDialog } from './ThemeDialog'
 
 const TITLE = 'Тема оформления'
@@ -23,12 +22,11 @@ describe('<ThemeDialog>', () => {
     expect(onDismiss).toHaveBeenCalledTimes(1)
   })
 
-  test('keeps a readable minimum width instead of shrinking to its content', async () => {
+  test('stretches to the full shell width', async () => {
     await renderWithProviders(<ThemeDialog visible onDismiss={jest.fn()} />)
 
     const container = StyleSheet.flatten(screen.getByText(TITLE).parent?.parent?.props.style)
 
-    expect(container.minWidth).toBe(MODAL_MIN_WIDTH)
-    expect(container.width).toBeUndefined()
+    expect(container.width).toBe('100%')
   })
 })

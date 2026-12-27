@@ -10,8 +10,6 @@ import { FullscreenMainArea } from './FullscreenMainArea'
 import { useFullscreenTvInitialFocus } from './fullscreenTvFocusContext'
 import { HeaderOverlay } from './HeaderOverlay'
 import { PlayerControlsSection } from './PlayerControlsSection'
-import { PlayerEdgeFades } from './PlayerEdgeFades'
-import { useFullscreenControlsFocusChain } from './useFullscreenControlsFocusChain'
 import { usePlaylistSheetFocusHandoff } from './usePlaylistSheetFocusHandoff'
 import { usePlaylistSheetWebFocusHandoff } from './usePlaylistSheetWebFocusHandoff'
 
@@ -21,6 +19,7 @@ import { usePlaylistSheetWebFocusHandoff } from './usePlaylistSheetWebFocusHando
 export const FullscreenBody = ({
   audio,
   coverStyle,
+  focusChain,
   fullStyle,
   handlers,
   headerStyle,
@@ -32,21 +31,21 @@ export const FullscreenBody = ({
   onOpenDetails,
   onOpenSoundSettings,
   playlist,
+  progress,
   styles,
 }: FullscreenBodyProps) => {
   const playerMarkerRef = useFullscreenPlayerMarker(isExpanded)
-  // Shared with the inline queue and the close pan: the list's offset gates the
-  // downward close gesture and hides the compact row in list mode.
+  // Shared with the inline queue: the list's offset gates the pager pull
+  // gesture, shifts the band copy and feeds the close morph hand-off.
   const { isMorphing, progress: morphProgress } = useMorphTransition(handlers.showPlaylist)
   const morphTravelY = useSharedValue(0)
   const { mode } = useFullscreenTvInitialFocus()
-  const focusChain = useFullscreenControlsFocusChain(mode === 'tv')
   const sheetContainerRef = useRef<null | ViewInstance>(null)
   const playlistToggleRef = useRef<null | ViewInstance>(null)
   usePlaylistSheetFocusHandoff({
     isActive: mode === 'tv',
     isOpen: handlers.showPlaylist,
-    toggleNode: focusChain.getNode('playlist'),
+    toggleNode: focusChain?.getNode('playlist') ?? null,
   })
   usePlaylistSheetWebFocusHandoff({
     isOpen: handlers.showPlaylist,
@@ -59,22 +58,27 @@ export const FullscreenBody = ({
   const showCover = !handlers.showPlaylist || isMorphing
 
   return (
-    <Animated.View ref={playerMarkerRef} style={[styles.fullContainer, fullStyle]}>
+    <Animated.View
+      ref={playerMarkerRef}
+      pointerEvents='box-none'
+      style={[styles.fullContainer, fullStyle]}
+    >
       <HeaderOverlay
         styles={styles}
         insets={insets}
+        progress={progress}
         style={headerStyle}
         onCollapse={onCollapse}
-        helpFocus={focusChain.help}
-        collapseFocus={focusChain.collapse}
+        helpFocus={focusChain?.help}
+        collapseFocus={focusChain?.collapse}
       />
-      <PlayerEdgeFades insets={insets} />
       <FullscreenMainArea
         audio={audio}
         styles={styles}
         insets={insets}
         handlers={handlers}
         playlist={playlist}
+        progress={progress}
         showCover={showCover}
         travelY={morphTravelY}
         coverStyle={coverStyle}
@@ -90,6 +94,7 @@ export const FullscreenBody = ({
         styles={styles}
         insets={insets}
         playlist={playlist}
+        progress={progress}
         focusChain={focusChain}
         seekTo={handlers.seekTo}
         showTrackInfo={showCover}

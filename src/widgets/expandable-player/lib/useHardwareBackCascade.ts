@@ -6,14 +6,15 @@ import { ctx } from 'shared/lib/reatom-ctx'
 import { isDpadNavigationPlatform } from 'shared/lib/tv'
 import { exitInlineListFocus, inlineListFocusEnteredAtom } from '../model/inlineListFocusAtom'
 import { requestExpandFocusOnKeyboardClose } from '../model/playerFocusRequest'
+import { queuePagerPageAtom, resetQueuePagerToQueue } from '../model/queuePagerState'
 import { showDetailsAtom } from '../model/showDetailsAtom'
 import { showMenuAtom } from '../model/showMenuAtom'
 import { showPlaylistAtom } from '../model/showPlaylistAtom'
 import { showSoundSettingsAtom } from '../model/showSoundSettingsAtom'
 
 // Hardware-back cascade of the fullscreen player, topmost layer first: details →
-// menu → sound settings → inline list focus (D-pad platforms) → playlist →
-// expanded player → router history. The list-focus layer leaves the queue's
+// menu → sound settings → inline list focus (D-pad platforms) → history page →
+// playlist → expanded player → router history. The list-focus layer leaves the queue's
 // D-pad focus before the playlist view returns to the cover; on a touch phone
 // and on web (no keyboard D-pad entry) it is inert. The search route owns no
 // layer here: back on `/search` walks the router history (to the previous tab),
@@ -55,8 +56,16 @@ const handleHardwareBack = (): boolean => {
     return true
   }
 
+  if (currentShowPlaylist && ctx.get(queuePagerPageAtom) === 'history') {
+    void ctx.schedule(() => {
+      resetQueuePagerToQueue(ctx, true)
+    })
+    return true
+  }
+
   if (currentShowPlaylist) {
     void ctx.schedule(() => {
+      resetQueuePagerToQueue(ctx, false)
       showPlaylistAtom(ctx, false)
     })
     return true
@@ -66,6 +75,7 @@ const handleHardwareBack = (): boolean => {
     void ctx.schedule(() => {
       // Collapsing the player resets the queue flag so a later expand starts
       // from the cover instead of reopening a stale queue.
+      resetQueuePagerToQueue(ctx, false)
       showPlaylistAtom(ctx, false)
       requestExpandFocusOnKeyboardClose(ctx)
       void closePlayerSheetAction(ctx)

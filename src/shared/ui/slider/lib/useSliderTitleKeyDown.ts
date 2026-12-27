@@ -13,11 +13,13 @@ import { type SliderTabExit } from './sliderTabExit.types'
  */
 export const useSliderTitleKeyDown = (
   focusHandleRef: SliderFocusHandleRef,
-  isSuspended: boolean,
+  isSuspended: (() => boolean) | boolean,
   tabExit: SliderTabExit,
 ): ((event: unknown) => void) =>
   useCallback(
-    (event: unknown) =>
-      void handleSliderTitleKeyDown(event, focusHandleRef.current, isSuspended, tabExit),
+    (event: unknown) => {
+      const suspended = typeof isSuspended === 'function' ? isSuspended() : isSuspended
+      void handleSliderTitleKeyDown(event, focusHandleRef.current, suspended, tabExit)
+    },
     [focusHandleRef, isSuspended, tabExit],
   )

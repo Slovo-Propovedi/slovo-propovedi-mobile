@@ -39,6 +39,11 @@ export const GLASS = {
   // silhouette on flat backgrounds.
   fillAlpha: { dark: 0.6, light: 0.75 },
   fillColor: { dark: '48, 48, 48', light: '232, 232, 232' },
+  // Theme-normalizing wash over blur and fill: colorful page content (brand
+  // skeleton cards, covers) must not tint the islands pink at rest. Light glass
+  // normalizes toward white, dark toward black; the backdrop still whispers
+  // through.
+  wash: { dark: 0.5, light: 0.65 },
   web: {
     // Classic glassmorphism, nearly blurless like the native recipe:
     // `backdrop-filter: blur(1px) saturate(140%)`. GlassSurface bypasses
@@ -69,6 +74,9 @@ export const getGlassFill = (isLight: boolean, alphaBoost = 0) => {
 
 export const getGlassBorder = (isLight: boolean) =>
   rgba(GLASS.border.color, isLight ? GLASS.border.alpha.light : GLASS.border.alpha.dark)
+
+export const getGlassWash = (isLight: boolean) =>
+  rgba(isLight ? '255, 255, 255' : '0, 0, 0', isLight ? GLASS.wash.light : GLASS.wash.dark)
 
 export const getWebGlassFill = (isLight: boolean) =>
   isLight

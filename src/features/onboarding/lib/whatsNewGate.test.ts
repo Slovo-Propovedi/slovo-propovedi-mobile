@@ -17,6 +17,8 @@ describe('resolveWhatsNewContent', () => {
     expect(content.steps.map(step => step.title)).toEqual([
       'Сводка в конце плейлиста',
       'Проповедники в этом плейлисте',
+      'История в плеере',
+      'Плавный разворот плеера',
     ])
   })
 

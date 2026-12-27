@@ -1,5 +1,4 @@
 import { StyleSheet } from 'react-native'
-import { MODAL_MIN_WIDTH } from 'shared/ui/modal.styles'
 import { COLORS, FONT_SIZES, INDENTS, MIN_TOUCH_TARGET, RADIUSES } from 'shared/ui/theme'
 
 export const styles = StyleSheet.create({
@@ -59,8 +58,8 @@ export const styles = StyleSheet.create({
     marginTop: INDENTS.medium,
   },
   modalBody: {
-    minWidth: MODAL_MIN_WIDTH,
     padding: INDENTS.medium,
+    width: '100%',
   },
   modalCancel: {
     alignItems: 'center',

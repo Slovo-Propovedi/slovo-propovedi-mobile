@@ -48,12 +48,13 @@ const SEND_TEXT = 'Отправить ссылку'
 const QR_TEST_ID = 'qr-code'
 const BACKDROP_TEST_ID = 'modal-backdrop'
 const MAX_QR_URL_LENGTH = 1000
-const QR_SIZE = 220
-// INDENTS.medium is the white QR card's padding around the code.
-const QR_CARD_PADDING = 16
-const SHARE_COLUMN_WIDTH = QR_SIZE + 2 * QR_CARD_PADDING
+const DESKTOP_COLUMN_WIDTH = 600
 const MODAL_PADDING = 24
-const SHARE_MODAL_WIDTH = SHARE_COLUMN_WIDTH + 2 * MODAL_PADDING
+
+jest.mock('../layout/appMaxWidth', () => ({
+  ...jest.requireActual('../layout/appMaxWidth'),
+  APP_MAX_CONTENT_WIDTH: DESKTOP_COLUMN_WIDTH,
+}))
 
 const renderModal = async ({
   isVisible = true,
@@ -154,16 +155,25 @@ describe('<ShareLinkModal>', () => {
     expect(screen.getByTestId(QR_TEST_ID)).toBeTruthy()
   })
 
-  test('frames the QR column with uniform padding on all four sides', async () => {
+  test('stretches the column, its QR card and rows to the shell inner width', async () => {
     await renderModal()
 
-    const column = StyleSheet.flatten(screen.getByText(TITLE).parent?.parent?.props.style)
+    const column = screen.getByText(TITLE).parent?.parent
+    const columnStyle = StyleSheet.flatten(column?.props.style)
+    const shellStyle = StyleSheet.flatten(column?.parent?.props.style)
+    const qrCardStyle = StyleSheet.flatten(screen.getByTestId(QR_TEST_ID).parent?.props.style)
 
-    expect(column.width).toBe(SHARE_MODAL_WIDTH)
-    expect(column.paddingHorizontal).toBe(MODAL_PADDING)
-    expect(column.paddingTop).toBe(MODAL_PADDING)
-    expect(column.paddingBottom).toBe(MODAL_PADDING)
-    expect(column.alignSelf).toBe('center')
+    expect(columnStyle.width).toBe('100%')
+    expect(columnStyle.paddingHorizontal).toBe(MODAL_PADDING)
+    expect(columnStyle.paddingTop).toBe(MODAL_PADDING)
+    expect(columnStyle.paddingBottom).toBe(MODAL_PADDING)
+    expect(columnStyle.alignSelf).toBeUndefined()
+    expect(qrCardStyle.width).toBe('100%')
+    expect(qrCardStyle.alignItems).toBe('center')
+    // The shared shell is full width up to the 600 px desktop column.
+    expect(shellStyle.width).toBe('100%')
+    expect(shellStyle.maxWidth).toBe(DESKTOP_COLUMN_WIDTH)
+    expect(shellStyle.alignSelf).toBe('center')
   })
 
   test('keeps the title/X row flush with the uniform frame padding', async () => {

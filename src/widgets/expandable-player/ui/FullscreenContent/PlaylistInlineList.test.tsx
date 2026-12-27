@@ -20,6 +20,10 @@ import { inlineListFocusAtom } from '../../model/inlineListFocusAtom'
 import { showPlaylistAtom } from '../../model/showPlaylistAtom'
 import { PlaylistInlineList } from './PlaylistInlineList'
 import {
+  INLINE_PLAYER_COLD_INITIAL_NUM_TO_RENDER,
+  INLINE_PLAYER_LIST_TUNING,
+} from './playlistInlineListConfig'
+import {
   PLAYLIST_INLINE_FOCUS_RING_INSET,
   playlistInlineListContent,
 } from './PlaylistInlineView.styles'
@@ -169,6 +173,7 @@ const FALLBACK_AUDIO_ID = 'outside-playlist'
 const ListHarness = ({
   currentAudioId = FALLBACK_AUDIO_ID,
   headerBlockHeight,
+  isCascadeOpen,
   isListSettled,
   listHeader,
   onScrollY,
@@ -178,6 +183,7 @@ const ListHarness = ({
 }: {
   currentAudioId?: string
   headerBlockHeight?: number
+  isCascadeOpen?: boolean
   isListSettled?: boolean
   listHeader?: React.ReactElement
   onScrollY?: (scrollY: SharedValue<number>) => void
@@ -193,6 +199,7 @@ const ListHarness = ({
       scrollY={scrollY}
       playlist={playlist}
       onAddToPlaylist={jest.fn()}
+      isCascadeOpen={isCascadeOpen}
       isListSettled={isListSettled}
       currentAudioId={currentAudioId}
       headerBlockHeight={headerBlockHeight}
@@ -297,6 +304,35 @@ describe('<PlaylistInlineList>', () => {
 
   afterEach(() => {
     jest.restoreAllMocks()
+  })
+
+  const ancestorWithZeroOpacity = (node: null | TestInstance): null | TestInstance => {
+    let current = node?.parent ?? null
+
+    while (current !== null) {
+      if (StyleSheet.flatten(current.props?.style)?.opacity === 0) return current
+      current = current.parent
+    }
+
+    return null
+  }
+
+  test('cold open renders a reduced first batch and fades its rows in from transparent', async () => {
+    await renderWithProviders(<ListHarness isCascadeOpen playlist={PLAYLIST} />)
+
+    expect(getScrollView()?.props.initialNumToRender).toBe(INLINE_PLAYER_COLD_INITIAL_NUM_TO_RENDER)
+    const firstRow = screen.getByText('Sermon s1')
+    expect(ancestorWithZeroOpacity(firstRow)).toBeTruthy()
+  })
+
+  test('warmed open renders the full first batch with no entrance wrapper', async () => {
+    await renderWithProviders(<ListHarness playlist={PLAYLIST} />)
+
+    expect(getScrollView()?.props.initialNumToRender).toBe(
+      INLINE_PLAYER_LIST_TUNING.initialNumToRender,
+    )
+    const firstRow = screen.getByText('Sermon s1')
+    expect(ancestorWithZeroOpacity(firstRow)).toBeNull()
   })
 
   test('leaves the FlatList without flex:1 so the TV list viewport does not collapse', async () => {

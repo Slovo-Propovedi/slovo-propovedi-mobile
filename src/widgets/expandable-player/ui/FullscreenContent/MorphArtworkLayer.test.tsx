@@ -1,9 +1,10 @@
-import { render, screen } from '@testing-library/react-native'
+import { act, render, screen } from '@testing-library/react-native'
 import { StyleSheet, type ViewStyle } from 'react-native'
 import * as Reanimated from 'react-native-reanimated'
 import { type AnimatedStyle, type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { type AudioPlayerData } from 'entities/sermon'
-import { type MorphRect } from '../../lib/getMorphPoses'
+import { getMorphArtworkFrame, type MorphRect } from '../../lib/getMorphPoses'
+import { ExpandStagingContext } from './expandStagingContext'
 import { MorphArtworkLayer } from './MorphArtworkLayer'
 import { type MorphFallbackSlots } from './morphFallbackSlots'
 
@@ -56,14 +57,20 @@ const readState = (): MorphLayerState | null => stateRef.current
 
 const Harness = ({
   backgroundColor,
+  clipped,
   clipTop,
   coverStyle,
   onReady,
+  restingProgress = 0,
+  stagingProgress,
 }: {
   backgroundColor?: string
+  clipped?: boolean
   clipTop?: number
   coverStyle?: AnimatedStyle<ViewStyle>
   onReady: (state: MorphLayerState) => void
+  restingProgress?: number
+  stagingProgress?: SharedValue<number>
 }) => {
   const progress = useSharedValue(0)
   const cover = useSharedValue<MorphRect>(COVER)
@@ -72,27 +79,46 @@ const Harness = ({
 
   onReady({ cover, list, progress, scrollY })
 
-  return (
+  const layer = (
     <MorphArtworkLayer
       audio={AUDIO}
       blurhash={null}
       listRect={list}
       scrollY={scrollY}
       clipTop={clipTop}
+      clipped={clipped}
       coverRect={cover}
       fallback={FALLBACK}
       progress={progress}
       coverStyle={coverStyle}
+      restingProgress={restingProgress}
       backgroundColor={backgroundColor}
     />
+  )
+
+  return stagingProgress ? (
+    <ExpandStagingContext.Provider
+      value={{
+        isSettled: false,
+        progress: stagingProgress,
+        reducedMotion: false,
+      }}
+    >
+      {layer}
+    </ExpandStagingContext.Provider>
+  ) : (
+    layer
   )
 }
 
 const renderLayer = async (
   props: {
     backgroundColor?: string
+    clipped?: boolean
     clipTop?: number
     coverStyle?: AnimatedStyle<ViewStyle>
+    restingProgress?: number
+    stagingProgress?: SharedValue<number>
   } = {},
 ) => {
   worklets.length = 0
@@ -161,7 +187,7 @@ describe('<MorphArtworkLayer>', () => {
   })
 
   test('clips the artwork under the panel edge in list mode', async () => {
-    const { worklet } = await renderLayer({ clipTop: 64 })
+    const { worklet } = await renderLayer({ clipped: true, clipTop: 64 })
 
     // Geometry is re-based onto the clip window so the square keeps its place.
     expect(worklet()).toEqual({ height: 320, left: 40, top: 76, width: 320 })
@@ -174,8 +200,49 @@ describe('<MorphArtworkLayer>', () => {
     expect(clipStyle).toEqual(expect.objectContaining({ overflow: 'hidden', top: 64 }))
   })
 
+  test('leaves the mini → fullscreen flight to the persistent cover (no expand transform)', async () => {
+    const stagingProgress = { value: 0 } as unknown as SharedValue<number>
+    const { worklet } = await renderLayer({ stagingProgress })
+
+    expect(worklet()).toEqual({
+      height: 320,
+      left: 40,
+      top: 140,
+      width: 320,
+    } as unknown as ArtworkStyle)
+
+    stagingProgress.value = 0.4
+
+    expect(worklet()).toEqual({
+      height: 320,
+      left: 40,
+      top: 140,
+      width: 320,
+    } as unknown as ArtworkStyle)
+  })
+
+  test('keeps the wrapper anchored on the clip edge so toggling the clip never shifts the frame', async () => {
+    const findLayer = () =>
+      screen.root?.queryAll(
+        node => StyleSheet.flatten(node.props.style)?.borderRadius !== undefined,
+      )[0]
+    const view = await render(<Harness clipped clipTop={64} onReady={() => undefined} />)
+    const layer = findLayer()
+
+    expect(StyleSheet.flatten(layer?.parent?.props.style)).toEqual(
+      expect.objectContaining({ overflow: 'hidden', top: 64 }),
+    )
+
+    await view.rerender(<Harness clipTop={64} onReady={() => undefined} />)
+
+    const wrapperStyle = StyleSheet.flatten(findLayer()?.parent?.props.style)
+
+    expect(findLayer()).toBe(layer)
+    expect(wrapperStyle).toEqual(expect.objectContaining({ overflow: 'visible', top: 64 }))
+  })
+
   test('rides the frozen list offset only while the list side is the morph target', async () => {
-    const { progress, scrollY, worklet } = await renderLayer({ clipTop: 64 })
+    const { progress, scrollY, worklet } = await renderLayer({ clipped: true, clipTop: 64 })
 
     // Close-from-scrolled: the list stayed at 40px when the morph started, so the
     // artwork starts on the scrolled compact slot, then converges to the cover.
@@ -185,6 +252,127 @@ describe('<MorphArtworkLayer>', () => {
 
     progress.value = 0
     expect(worklet()).toEqual({ height: 320, left: 40, top: 76, width: 320 })
+  })
+})
+
+describe('<MorphArtworkLayer> mount stability', () => {
+  const findLayer = () =>
+    screen.root?.queryAll(
+      node => StyleSheet.flatten(node.props.style)?.borderRadius !== undefined,
+    )[0]
+  const noop = () => undefined
+
+  test('keeps the same artwork view when the panel clip turns on and off', async () => {
+    const view = await render(<Harness clipTop={64} onReady={noop} />)
+    const first = findLayer()
+
+    expect(first).toBeTruthy()
+
+    await view.rerender(<Harness onReady={noop} />)
+    const second = findLayer()
+
+    expect(second).toBe(first)
+  })
+
+  test('keeps an open wrapper in cover mode so the tree shape never switches', async () => {
+    await renderLayer()
+
+    const layer = findLayer()
+    const wrapperStyle = StyleSheet.flatten(layer?.parent?.props.style)
+
+    expect(wrapperStyle).toEqual(expect.objectContaining({ overflow: 'visible', top: 0 }))
+  })
+
+  test('stays transparent until its cover displays when mounted at the list anchor', async () => {
+    await renderLayer({ clipped: true, clipTop: 64, restingProgress: 1 })
+
+    const wrapperStyle = () => StyleSheet.flatten(findLayer()?.parent?.props.style)
+
+    expect(wrapperStyle()?.opacity).toBe(0)
+
+    const onDisplay = mockCoverImageProps.at(-1)?.onDisplay as (() => void) | undefined
+
+    await act(async () => {
+      onDisplay?.()
+    })
+
+    expect(wrapperStyle()?.opacity).not.toBe(0)
+  })
+
+  test('stays transparent until its cover settles with a load error', async () => {
+    await renderLayer({ clipped: true, clipTop: 64, restingProgress: 1 })
+
+    const wrapperStyle = () => StyleSheet.flatten(findLayer()?.parent?.props.style)
+
+    expect(wrapperStyle()?.opacity).toBe(0)
+
+    const onError = mockCoverImageProps.at(-1)?.onError as (() => void) | undefined
+
+    await act(async () => {
+      onError?.()
+    })
+
+    expect(wrapperStyle()?.opacity).not.toBe(0)
+  })
+
+  test('shows its cover immediately when mounted at the cover rest', async () => {
+    await renderLayer()
+
+    expect(StyleSheet.flatten(findLayer()?.parent?.props.style)?.opacity).not.toBe(0)
+  })
+
+  test('commits the resting frame as a static style so a native relayout keeps the square', async () => {
+    await renderLayer()
+
+    const committed = StyleSheet.flatten(findLayer()?.props.style)
+
+    expect(committed).toEqual(
+      expect.objectContaining(getMorphArtworkFrame(FALLBACK.cover, FALLBACK.list, 0, 0, 0)),
+    )
+  })
+
+  test('commits the list rest frame from the resting progress, not the live shared value', async () => {
+    await renderLayer({ clipTop: 64, restingProgress: 1 })
+
+    const committed = StyleSheet.flatten(findLayer()?.props.style)
+
+    expect(committed).toEqual(
+      expect.objectContaining(getMorphArtworkFrame(FALLBACK.cover, FALLBACK.list, 1, 64, 0)),
+    )
+  })
+
+  test('never reads a shared value during render', async () => {
+    const reads: string[] = []
+    const guarded = <T,>(name: string, initial: T): SharedValue<T> => {
+      let current = initial
+
+      return {
+        get value() {
+          reads.push(name)
+
+          return current
+        },
+        set value(next: T) {
+          current = next
+        },
+      } as unknown as SharedValue<T>
+    }
+
+    await render(
+      <MorphArtworkLayer
+        clipTop={64}
+        audio={AUDIO}
+        blurhash={null}
+        fallback={FALLBACK}
+        restingProgress={1}
+        scrollY={guarded('scrollY', 0)}
+        progress={guarded('progress', 0)}
+        listRect={guarded('listRect', LIST)}
+        coverRect={guarded('coverRect', COVER)}
+      />,
+    )
+
+    expect(reads).toEqual([])
   })
 })
 
@@ -217,8 +405,11 @@ describe('<MorphArtworkLayer> opacity composition', () => {
 
     await renderLayer({ coverStyle })
 
-    const rootStyle = screen.root?.props.style
+    const layer = screen.root?.queryAll(
+      node => StyleSheet.flatten(node.props.style)?.borderRadius !== undefined,
+    )[0]
+    const layerStyle = layer?.props.style
 
-    expect(Array.isArray(rootStyle) && rootStyle.includes(coverStyle)).toBe(true)
+    expect(Array.isArray(layerStyle) && layerStyle.includes(coverStyle)).toBe(true)
   })
 })

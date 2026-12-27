@@ -59,11 +59,11 @@ const fireTVEvent = async (event: TVRemoteEventLike) => {
   })
 }
 
-const renderGate = (elementCount = ELEMENT_COUNT, enabled = true) =>
+const renderGate = (elementCount = ELEMENT_COUNT, isCovered = false) =>
   renderHookWithProviders(
-    (props: { elementCount: number; enabled: boolean }) =>
-      useMiniPillDpadGate({ elementCount: props.elementCount, enabled: props.enabled }),
-    { initialProps: { elementCount, enabled } },
+    (props: { elementCount: number; isCovered: boolean }) =>
+      useMiniPillDpadGate({ elementCount: props.elementCount, isCovered: props.isCovered }),
+    { initialProps: { elementCount, isCovered } },
   )
 
 interface TargetWithRef {
@@ -318,5 +318,31 @@ describe('useMiniPillDpadGate', () => {
     // A bubbling child focus must not flip the roving state back to the pill.
     expect(result.current.getElementTarget(0)).toMatchObject({ focusable: true })
     expect(result.current.hostTarget).toMatchObject({ focusable: true })
+  })
+
+  test('marks covered targets non-focusable and clears the entry for the next collapse', async () => {
+    const { rerender, result } = await renderGate()
+    await enterViaHost(result.current)
+    expect(result.current.getElementTarget(0)).toMatchObject({ focusable: true })
+    const focusCalls = mockRequestNativeFocus.mock.calls.length
+
+    await act(async () => {
+      rerender({ elementCount: ELEMENT_COUNT, isCovered: true })
+    })
+
+    // The permanently mounted pill must leave the native focus chain under the
+    // sheet, without stealing focus back to its covered host.
+    expect(result.current.hostTarget).toEqual({ focusable: false })
+    expect(result.current.getElementTarget(0)).toEqual({ focusable: false })
+    expect(mockRequestNativeFocus).toHaveBeenCalledTimes(focusCalls)
+
+    await act(async () => {
+      rerender({ elementCount: ELEMENT_COUNT, isCovered: false })
+    })
+
+    // Uncovered again: the roving entry is cleared, so the host is the only
+    // entry target exactly as on a fresh mount.
+    expect(result.current.hostTarget).toMatchObject({ focusable: true })
+    expect(result.current.getElementTarget(0)).toMatchObject({ focusable: false })
   })
 })

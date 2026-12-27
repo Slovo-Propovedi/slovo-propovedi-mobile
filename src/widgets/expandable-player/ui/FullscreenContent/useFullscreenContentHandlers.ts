@@ -1,6 +1,7 @@
 import { useCtx } from '@reatom/npm-react'
 import { useCallback } from 'react'
 import { requestExpandFocusOnKeyboardClose } from '../../model/playerFocusRequest'
+import { resetQueuePagerToQueue } from '../../model/queuePagerState'
 
 /**
  * Stable callbacks for the fullscreen player, so the memoized layers skip
@@ -21,7 +22,10 @@ export const useFullscreenContentHandlers = (
   const ctx = useCtx()
 
   return {
-    handleBackToCover: useCallback(() => setShowPlaylist(false), [setShowPlaylist]),
+    handleBackToCover: useCallback(() => {
+      resetQueuePagerToQueue(ctx, false)
+      setShowPlaylist(false)
+    }, [ctx, setShowPlaylist]),
     handleCloseSoundSettings: useCallback(
       () => setShowSoundSettings(false),
       [setShowSoundSettings],

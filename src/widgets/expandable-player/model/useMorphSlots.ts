@@ -17,8 +17,13 @@ const EMPTY_RECT: MorphRect = { left: 0, size: 0, top: 0 }
  * itself lives in a plain module function (`measureMorphSlots`); both views
  * report their layout here, and the shared artwork layer reads the rects.
  * @param travelY - Shared vertical distance between the two slots.
+ * @param isSettledLayoutRef - Whether the middle area holds its settled
+ *   fullscreen layout; transient expanding-sheet layouts are not measurable.
  */
-export const useMorphSlots = (travelY: SharedValue<number>) => {
+export const useMorphSlots = (
+  travelY: SharedValue<number>,
+  isSettledLayoutRef?: RefObject<boolean>,
+) => {
   const containerRef = useRef<null | ViewInstance>(null)
   const coverRef = useRef<null | ViewInstance>(null)
   const listRef = useRef<null | ViewInstance>(null)
@@ -27,8 +32,9 @@ export const useMorphSlots = (travelY: SharedValue<number>) => {
   const listRect = useSharedValue<MorphRect>(EMPTY_RECT)
 
   const measure = useCallback(() => {
+    if (isSettledLayoutRef && !isSettledLayoutRef.current) return
     measureMorphSlots({ containerRef, coverRect, coverRef, listRect, listRef, originRef, travelY })
-  }, [coverRect, listRect, travelY])
+  }, [coverRect, isSettledLayoutRef, listRect, travelY])
 
   const containerProps = useMemo(() => ({ onLayout: measure, ref: containerRef }), [measure])
   const coverSlotProps = useMemo(() => ({ onLayout: measure, ref: coverRef }), [measure])

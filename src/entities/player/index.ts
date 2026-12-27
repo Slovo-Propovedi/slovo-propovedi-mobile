@@ -37,7 +37,6 @@ export {
   currentAudioAtom,
   currentPlaylistAtom,
   durationAtom,
-  isBufferingAtom,
   isPlayingAtom,
   positionAtom,
   repeatModeAtom,
@@ -58,10 +57,6 @@ export { closePlayerSheetAction, isPlayerExpandedAtom, openPlayerSheetAction } f
 export { resetPlaybackAction } from './resetPlayback'
 
 export { type TrackToggleNotice, trackToggleNoticeAtom } from './trackToggleNotice'
-export { BufferingIndicator } from './ui/control-button/BufferingIndicator'
-export { PlayerControlButton } from './ui/control-button/control-button'
-export { PlayerControlButtonType } from './ui/control-button/control-button.types'
-export { PlayerControlsSize } from './ui/PlayerControls/PlayerControls.types'
 export { PlayerProgressBar } from './ui/PlayerProgressBar/PlayerProgressBar'
 export { PlayerRepeatToggle } from './ui/PlayerRepeatToggle'
 export { SermonPlayerControls } from './ui/SermonPlayerControls'

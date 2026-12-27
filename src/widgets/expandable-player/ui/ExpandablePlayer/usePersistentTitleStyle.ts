@@ -1,0 +1,100 @@
+import { useAtom } from '@reatom/npm-react'
+import {
+  type SharedValue,
+  useAnimatedStyle,
+  useDerivedValue,
+  useReducedMotion,
+} from 'react-native-reanimated'
+import { useBarBottomPadding } from 'shared/ui/layout'
+import { type ThemeColors } from 'shared/ui/theme'
+import { useExpandFlightGeometry } from '../../model/expandFlightContext'
+import { queueMorphActiveSv } from '../../model/queueMorphActive'
+import { showDetailsAtom } from '../../model/showDetailsAtom'
+import { showPlaylistAtom } from '../../model/showPlaylistAtom'
+import { usePlayerViewport } from '../../model/usePlayerViewport'
+import { useExpandFlightDerived } from './expandFlightDerivedContext'
+import { getLocalExpandTitlePose } from './expandTitleLocalPose'
+import { getTitleMarqueeViewportWidth } from './expandTitlePose'
+import { getExpandTitleFlightFromChannels } from './getExpandTitleFlightFromChannels'
+import { getExpandTitleFullRect } from './getExpandTitleFullRect'
+import { useTitleColorStyles } from './useTitleColorStyles'
+
+/**
+ * Shared styles of the persistent title block: the same flight channels as the
+ * cover and container drive its transform-only growth; the fullscreen base
+ * frame is committed from the layout constants. Also returns the shared
+ * colour styles and marquee viewport.
+ * @param input - Title style input.
+ * @param input.currentTheme - Active theme (rest text colour source).
+ * @param input.progress - Expand/collapse progress (0 = mini pill, 1 = fullscreen).
+ */
+export const usePersistentTitleStyle = ({
+  currentTheme,
+  progress,
+}: {
+  currentTheme: ThemeColors
+  progress: SharedValue<number>
+}) => {
+  const { fontScale, height: windowHeight, insets, width: windowWidth } = usePlayerViewport()
+  const bottomPadding = useBarBottomPadding()
+  const reducedMotion = useReducedMotion()
+  const channels = useExpandFlightGeometry()
+  const derivedFlight = useExpandFlightDerived()
+  const [showDetails] = useAtom(showDetailsAtom)
+  const [showPlaylist] = useAtom(showPlaylistAtom)
+  const isHidden = showDetails || showPlaylist
+  const fullRect = getExpandTitleFullRect({
+    fontScale,
+    fullScreenHeight: windowHeight,
+    insetsLeft: insets.left,
+    insetsRight: insets.right,
+    insetsTop: insets.top,
+    screenWidth: windowWidth,
+    wideBottomInset: bottomPadding,
+  })
+  const { subtitleColorStyle, titleColorStyle } = useTitleColorStyles(currentTheme, progress)
+
+  const outerStyle = useAnimatedStyle(() => {
+    const flight = derivedFlight?.value.title ?? getExpandTitleFlightFromChannels(channels)
+    const pose = getLocalExpandTitlePose(progress.value, flight, channels, reducedMotion)
+    const hidden = isHidden || (queueMorphActiveSv.value && progress.value >= 1)
+
+    return {
+      opacity: hidden ? 0 : 1,
+      transform: [{ translateX: pose.translateX }, { translateY: pose.translateY }],
+    }
+  })
+  const clipStyle = useAnimatedStyle(() => {
+    const flight = derivedFlight?.value.title ?? getExpandTitleFlightFromChannels(channels)
+    const pose = getLocalExpandTitlePose(progress.value, flight, channels, reducedMotion)
+
+    return { transform: [{ scaleX: pose.clipScaleX }, { scaleY: pose.clipScaleY }] }
+  })
+  const contentStyle = useAnimatedStyle(() => {
+    const flight = derivedFlight?.value.title ?? getExpandTitleFlightFromChannels(channels)
+    const pose = getLocalExpandTitlePose(progress.value, flight, channels, reducedMotion)
+
+    return { transform: [{ scaleX: pose.contentScaleX }, { scaleY: pose.contentScaleY }] }
+  })
+  const viewportWidth = useDerivedValue(() => {
+    const flight = derivedFlight?.value.title ?? getExpandTitleFlightFromChannels(channels)
+
+    return getTitleMarqueeViewportWidth(progress.value, flight)
+  })
+
+  return {
+    clipStyle,
+    contentStyle,
+    frame: {
+      height: fullRect.height,
+      left: fullRect.left,
+      top: fullRect.top,
+      width: fullRect.width,
+    },
+    isHidden,
+    outerStyle,
+    subtitleColorStyle,
+    titleColorStyle,
+    viewportWidth,
+  }
+}

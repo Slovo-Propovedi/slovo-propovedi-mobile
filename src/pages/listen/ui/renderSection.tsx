@@ -9,8 +9,8 @@ import { Slider } from 'shared/ui'
 
 export interface RenderSectionProps {
   index: number
-  /** The expanded player owns the arrow keys on web. */
-  isKeyboardNavigationSuspended: boolean
+  /** The expanded player owns the arrow keys on web (read per key event). */
+  isKeyboardNavigationSuspended: () => boolean
   navigateToPlaylistList: (sectionId: string) => void
   onItemPress: (playlist: PlaylistData) => void
   /** Marks this section's title row as part of the page header block (first section). */

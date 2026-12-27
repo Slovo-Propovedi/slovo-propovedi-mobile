@@ -1,5 +1,4 @@
 import { StyleSheet } from 'react-native'
-import { MODAL_MIN_WIDTH } from '../modal.styles'
 import { FONT_SIZES, INDENTS, MIN_TOUCH_TARGET, RADIUSES } from '../theme/themed'
 
 export const styles = StyleSheet.create({
@@ -7,8 +6,8 @@ export const styles = StyleSheet.create({
     alignItems: 'flex-end',
   },
   modal: {
-    minWidth: MODAL_MIN_WIDTH,
     padding: INDENTS.medium,
+    width: '100%',
   },
   option: {
     alignItems: 'center',

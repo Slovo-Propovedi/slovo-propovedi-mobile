@@ -1,6 +1,5 @@
 import { StyleSheet } from 'react-native'
 import { APP_MAX_CONTENT_WIDTH } from 'shared/ui/layout'
-import { MODAL_MIN_WIDTH } from 'shared/ui/modal.styles'
 import { FONT_SIZES, INDENTS, RADIUSES } from 'shared/ui/theme'
 
 export const updateDialogStyles = StyleSheet.create({
@@ -14,13 +13,14 @@ export const updateDialogStyles = StyleSheet.create({
     gap: INDENTS.medium,
   },
   dialog: {
-    // Content-fit: readable minimum, capped to the shared centered column;
-    // undefined maxWidth on native.
+    // Full-width shell: the backdrop's horizontal padding supplies the side
+    // margins; desktop-web caps it to the shared centered column, undefined on
+    // native.
     alignSelf: 'center',
     borderRadius: RADIUSES.middle,
     maxWidth: APP_MAX_CONTENT_WIDTH,
-    minWidth: MODAL_MIN_WIDTH,
     padding: INDENTS.high,
+    width: '100%',
   },
   header: { paddingTop: 0 },
   link: {

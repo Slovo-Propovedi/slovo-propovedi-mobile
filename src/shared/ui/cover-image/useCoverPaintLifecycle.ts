@@ -19,17 +19,20 @@ import { useState } from 'react'
  * @param params - Eager flag, viewport proximity, loading source and callbacks.
  * @param params.eager - Player covers skip the queue and load near the viewport.
  * @param params.isNear - Whether a lazy cover is close enough to load.
+ * @param params.onDisplay - Reports that the real image is on screen.
  * @param params.onLoaded - Releases the cover queue slot (called on load).
  * @param params.source - Currently loading source; a new source resets the paint.
  */
 export const useCoverPaintLifecycle = ({
   eager,
   isNear,
+  onDisplay,
   onLoaded,
   source,
 }: {
   eager: boolean
   isNear: boolean
+  onDisplay?: () => void
   onLoaded: () => void
   source: string
 }) => {
@@ -37,7 +40,10 @@ export const useCoverPaintLifecycle = ({
   const isPlaceholderVisible = paintedSource !== source && (eager || isNear)
 
   const handleLoad = () => onLoaded()
-  const handleDisplay = () => setPaintedSource(source)
+  const handleDisplay = () => {
+    setPaintedSource(source)
+    onDisplay?.()
+  }
 
   return { handleDisplay, handleLoad, isPlaceholderVisible }
 }

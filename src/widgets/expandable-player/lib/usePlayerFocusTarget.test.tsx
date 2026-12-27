@@ -43,6 +43,24 @@ describe('usePlayerFocusTarget', () => {
     expect(secondNode.focus).not.toHaveBeenCalled()
   })
 
+  test('focuses without scrolling so an off-screen band cannot scroll its clip area', async () => {
+    const ctx = createCtx()
+    const { result } = await renderHookWithProviders(
+      () => usePlayerFocusTarget('openHistory', undefined),
+      { ctx },
+    )
+    const node = { focus: jest.fn() }
+
+    await act(async () => {
+      result.current(node as never)
+    })
+    await act(async () => {
+      playerFocusRequestAtom(ctx, 'openHistory')
+    })
+
+    expect(node.focus).toHaveBeenCalledWith({ preventScroll: true })
+  })
+
   test('does not focus a node for a different request target', async () => {
     const ctx = createCtx()
     const { result } = await renderHookWithProviders(

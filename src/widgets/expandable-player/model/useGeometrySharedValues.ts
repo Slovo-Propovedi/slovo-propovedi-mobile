@@ -24,7 +24,7 @@ interface UseGeometrySharedValuesInput {
  * to re-derive and re-apply.
  * @param input - Current window geometry and the heal tick shared value.
  * @param input.contentWidth - Chrome content width the compact pill is sized from.
- * @param input.fullScreenHeight - Full device screen height (web-clamped).
+ * @param input.fullScreenHeight - Full device window (viewport) height.
  * @param input.geometryReapplyTick - Alternating heal tick shared value.
  * @param input.screenWidth - Current window width.
  */
