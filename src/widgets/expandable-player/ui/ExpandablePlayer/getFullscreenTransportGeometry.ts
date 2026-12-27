@@ -20,7 +20,7 @@ export interface FullscreenTransportGeometry {
  * uses — no measurement. Worklet-safe.
  * @param input - Window, insets and chrome bottom padding.
  * @param input.bottomInset - Chrome bottom padding (the actions row baseline).
- * @param input.fullScreenHeight - Full device screen height (web-clamped).
+ * @param input.fullScreenHeight - Window (viewport) height.
  * @param input.insetsLeft - Left safe-area inset.
  * @param input.insetsRight - Right safe-area inset.
  * @param input.screenWidth - Live window width.

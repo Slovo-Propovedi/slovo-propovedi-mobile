@@ -1,5 +1,5 @@
 import { useAtom } from '@reatom/npm-react'
-import { Dimensions, useWindowDimensions } from 'react-native'
+import { useWindowDimensions } from 'react-native'
 import { type SharedValue, useAnimatedStyle, useReducedMotion } from 'react-native-reanimated'
 import { searchFocusMorphDriver } from 'widgets/search-island/@x/morphDrivers'
 import { useBarBottomPadding } from 'shared/ui/layout'
@@ -41,7 +41,7 @@ export const usePersistentCoverStyle = ({
   // Shared values only: driver objects carry the Reatom atom Worklets freezes.
   const focusProgress = searchFocusMorphDriver.progress
   const pillShift = useMiniPillShiftTranslateY(tabBarHeight)
-  const fullScreenHeight = Math.min(Dimensions.get('screen').height, windowHeight)
+  const fullScreenHeight = windowHeight
   const fullSize = getFullscreenArtworkSize(windowWidth)
   const middleArea = getFullscreenMiddleArea(
     { height: fullScreenHeight, width: windowWidth },

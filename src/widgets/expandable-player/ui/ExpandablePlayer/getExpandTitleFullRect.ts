@@ -11,7 +11,7 @@ import { type ExpandTitleRect } from './expandTitlePose'
  * constants (no measurement). Worklet-safe.
  * @param input - Window geometry, font scale, insets and chrome bottom padding.
  * @param input.fontScale - OS font scale.
- * @param input.fullScreenHeight - Full device screen height (web-clamped).
+ * @param input.fullScreenHeight - Full device window (viewport) height.
  * @param input.insetsLeft - Left safe-area inset.
  * @param input.insetsRight - Right safe-area inset.
  * @param input.screenWidth - Live window width.

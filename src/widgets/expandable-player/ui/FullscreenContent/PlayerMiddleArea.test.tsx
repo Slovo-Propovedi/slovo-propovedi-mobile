@@ -1,5 +1,5 @@
 import { fireEvent, screen } from '@testing-library/react-native'
-import { StyleSheet } from 'react-native'
+import { Platform, StyleSheet } from 'react-native'
 import { makeMutable } from 'react-native-reanimated'
 import { type AudioPlayerData } from 'entities/sermon'
 import { hapticLight } from 'shared/lib/haptics'
@@ -8,6 +8,7 @@ import { LightTheme, RADIUSES } from 'shared/ui/theme'
 import { getContainerTransformStyle } from '../../lib/getContainerTransformStyle'
 import { type ExpandFlightGeometry, ExpandFlightProvider } from '../../model/expandFlightContext'
 import { createStyles } from '../ExpandablePlayer/styles'
+import { ExpandStagingContext } from './expandStagingContext'
 import { PlayerMiddleArea } from './PlayerMiddleArea'
 
 jest.mock('shared/lib/haptics', () => ({ hapticLight: jest.fn() }))
@@ -109,6 +110,48 @@ describe('<PlayerMiddleArea> tap-to-toggle', () => {
     const surface = screen.getByTestId(PLAYER_MIDDLE_AREA_TAP)
 
     expect(surface.props.focusable).toBe(false)
+  })
+})
+
+describe('<PlayerMiddleArea> staged inert', () => {
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  const renderStaged = async (isSettled: boolean) => {
+    const progress = makeMutable(0)
+
+    return renderWithProviders(
+      <ExpandFlightProvider value={makeGeometry()}>
+        <ExpandStagingContext.Provider value={{ isSettled, progress, reducedMotion: false }}>
+          <PlayerMiddleArea {...baseProps} />
+        </ExpandStagingContext.Provider>
+      </ExpandFlightProvider>,
+    )
+  }
+
+  const inertNodes = () => screen.root?.queryAll(node => node.props.inert === true) ?? []
+
+  test('is inert on web while the expand flight is not settled, so it cannot intercept pill taps', async () => {
+    const restore = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      await renderStaged(false)
+
+      expect(inertNodes().length).toBeGreaterThan(0)
+    } finally {
+      restore.restore()
+    }
+  })
+
+  test('releases inert once the flight settles', async () => {
+    const restore = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      await renderStaged(true)
+
+      expect(inertNodes()).toHaveLength(0)
+    } finally {
+      restore.restore()
+    }
   })
 })
 

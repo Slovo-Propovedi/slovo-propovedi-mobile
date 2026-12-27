@@ -15,7 +15,7 @@ export interface ExpandFlightGeometry {
   fontScaleShared: SharedValue<number>
   /** Platform-forced wide layout flag (Android TV). */
   forceWide: boolean
-  /** Full device screen height (the window height after the web clamp). */
+  /** Full device screen height (the window/viewport height). */
   fullScreenHeightShared: SharedValue<number>
   /** Live left safe-area inset. */
   leftInsetShared: SharedValue<number>

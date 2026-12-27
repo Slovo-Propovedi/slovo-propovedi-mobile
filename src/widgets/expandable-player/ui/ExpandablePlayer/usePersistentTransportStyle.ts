@@ -1,4 +1,4 @@
-import { Dimensions, useWindowDimensions } from 'react-native'
+import { useWindowDimensions } from 'react-native'
 import {
   interpolateColor,
   type SharedValue,
@@ -45,7 +45,7 @@ export const usePersistentTransportStyle = ({
   const channels = useExpandFlightGeometry()
   const focusProgress = searchFocusMorphDriver.progress
   const pillShift = useMiniPillShiftTranslateY(tabBarHeight)
-  const fullScreenHeight = Math.min(Dimensions.get('screen').height, windowHeight)
+  const fullScreenHeight = windowHeight
   const fullscreen = getFullscreenTransportGeometry({
     bottomInset: bottomPadding,
     fullScreenHeight,

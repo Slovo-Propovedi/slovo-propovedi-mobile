@@ -273,6 +273,22 @@ describe('getExpandTransportPose — rest, final and stages', () => {
     }
   })
 
+  test('wide rest puts each button on its own wide pill slot, not stacked on play', () => {
+    const geometry = wideGeometry()
+    const flight = getExpandTransportFlightFromChannels(geometry)
+    const slots = wideTrioSlots()
+    const pose = getExpandTransportPose(0, flight)
+    const sideScale = WIDE_SKIP_GLYPH_SIZE / PLAYER_SIZES.fullscreenControlSize
+    const playScale = MINI_WIDE_PLAY_GLYPH_SIZE / PLAYER_SIZES.fullscreenPlaySize
+
+    expect(pose.prev).toEqual({ ...slots.prev, opacity: 1, scale: sideScale })
+    expect(pose.play).toEqual({ ...slots.play, opacity: 1, scale: playScale })
+    expect(pose.next).toEqual({ ...slots.next, opacity: 1, scale: sideScale })
+    // The trio must never overlap: each glyph has its own fixed three-slot column.
+    expect(pose.prev.centerX).toBeLessThan(pose.play.centerX)
+    expect(pose.play.centerX).toBeLessThan(pose.next.centerX)
+  })
+
   test('wide rest shows all three buttons throughout the flight', () => {
     const geometry = wideGeometry()
     const flight = getExpandTransportFlightFromChannels(geometry)

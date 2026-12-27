@@ -32,6 +32,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The wide mini player's prev/play/next trio now rests on its three pill transport slots instead of stacking on the play button, and on web the mini pill's buttons respond again: the pre-mounted fullscreen tap layer no longer intercepts pill taps, so play only toggles playback while favorites, repeat, menu, expand and a tap on the pill body work as before
+- The player's fullscreen box now always uses the window height on web, so a display reported shorter than the viewport no longer lifts the glass, cover, title and transport above the mini pill
+- The flight glass now clips its blurhash backdrop to the same animated capsule silhouette, keeping the rounded corners through the expand/collapse morph
 - A slow re-expand started right after a collapse no longer lets the queued collapse settle overwrite the container resting geometry mid-drag, so the persistent title no longer drops below its rest slot or hides while the sheet grows
 - Cancelling a player swipe no longer leaves the player stuck out of sync with the sheet: a cancelled collapse closes the player (status bar and next swipe stay correct), a cancelled expand that lands fullscreen opens it, and a swift drag that reaches the resting end commits the resting geometry immediately
 - The frosted bottom islands now keep their white/dark theme tone over colorful cards and the tinted startup skeleton instead of picking up a pink cast: a theme-normalizing wash layer sits over the blur and fill in the shared glass recipe, while the player still uses one glass substrate across the expand flight

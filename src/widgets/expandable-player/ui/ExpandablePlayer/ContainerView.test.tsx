@@ -1,5 +1,5 @@
 import { act, screen } from '@testing-library/react-native'
-import { AppState, type AppStateStatus, StyleSheet } from 'react-native'
+import { AppState, type AppStateStatus, Platform, StyleSheet } from 'react-native'
 import { type GestureType } from 'react-native-gesture-handler'
 import { makeMutable, type SharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
@@ -186,6 +186,33 @@ describe('<ContainerView> pointer events', () => {
     await renderWithProviders(<ContainerView {...baseProps} expanded />)
 
     expect(findContainerNode()?.props.pointerEvents).toBe('auto')
+  })
+
+  test('marks the pre-mounted fullscreen sheet inert on web until the expanded rest settles', async () => {
+    const restore = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      const findSheetNode = () => {
+        let node = screen.getByTestId(FULLSCREEN_TEST_ID).parent
+
+        while (node && node.props.pointerEvents === undefined) node = node.parent
+
+        return node
+      }
+
+      const { rerender } = await renderWithProviders(
+        <ContainerView {...baseProps} expanded={false} />,
+      )
+
+      expect(findSheetNode()?.props.inert).toBe(true)
+
+      await rerender(<ContainerView {...baseProps} expanded isExpandedSettled={false} />)
+      expect(findSheetNode()?.props.inert).toBe(true)
+
+      await rerender(<ContainerView {...baseProps} expanded isExpandedSettled />)
+      expect(findSheetNode()?.props.inert).toBeUndefined()
+    } finally {
+      restore.restore()
+    }
   })
 })
 

@@ -1,6 +1,7 @@
 import { StyleSheet, type ViewStyle } from 'react-native'
 import Animated, { type AnimatedStyle } from 'react-native-reanimated'
 import { type ContainerViewProps } from './ContainerViewProps'
+import { FlightGlassBackdropClip } from './FlightGlassBackdropClip'
 import { FlightGlassCapsule } from './FlightGlassCapsule'
 import { PlayerBackdropSurface } from './PlayerBackdropSurface'
 
@@ -62,11 +63,17 @@ export const FlightGlassLayer = ({
           fullScreenHeight={fullScreenHeight}
         />
       </Animated.View>
-      <PlayerBackdropSurface
-        blurhash={blurhash}
+      <FlightGlassBackdropClip
         progress={progress}
-        fallbackColor={currentTheme.surface}
-      />
+        screenWidth={screenWidth}
+        fullScreenHeight={fullScreenHeight}
+      >
+        <PlayerBackdropSurface
+          blurhash={blurhash}
+          progress={progress}
+          fallbackColor={currentTheme.surface}
+        />
+      </FlightGlassBackdropClip>
     </Animated.View>
   )
 }

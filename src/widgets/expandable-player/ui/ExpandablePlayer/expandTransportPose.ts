@@ -10,19 +10,11 @@ const restPose = (flight: ExpandTransportFlight): ExpandTransportPose => {
   'worklet'
 
   return {
-    next: {
-      centerX: flight.mini.play.centerX,
-      centerY: flight.mini.play.centerY,
-      opacity: flight.wide ? 1 : 0,
-      scale: flight.wide ? flight.mini.next.scale : 1,
-    },
+    // Each button rests on its own mini slot (compact prev/next slots already
+    // coincide with play and stay hidden; wide slots are the three fixed columns).
+    next: { ...flight.mini.next, opacity: flight.wide ? 1 : 0 },
     play: { ...flight.mini.play, opacity: 1 },
-    prev: {
-      centerX: flight.mini.play.centerX,
-      centerY: flight.mini.play.centerY,
-      opacity: flight.wide ? 1 : 0,
-      scale: flight.wide ? flight.mini.prev.scale : 1,
-    },
+    prev: { ...flight.mini.prev, opacity: flight.wide ? 1 : 0 },
   }
 }
 

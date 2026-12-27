@@ -1,5 +1,5 @@
 import { StatusBar } from 'expo-status-bar'
-import { StyleSheet } from 'react-native'
+import { Platform, StyleSheet } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { resolveArtworkBlurhash } from '../../lib/resolveArtworkBlurhash'
 import { useFullscreenContentMount } from '../../model/useFullscreenContentMount'
@@ -40,6 +40,12 @@ export const ContainerLayers = (props: ContainerViewProps) => {
   const { mode } = useFullscreenTvInitialFocus()
   const focusChain = useFullscreenControlsFocusChain(mode === 'tv')
   const transportStaging = useExpandStagingValue(progress, expanded === isExpandedSettled)
+  // Pre-mounted fullscreen content must not hit-test on web while collapsed or
+  // in flight: pointerEvents='none' on the wrapper is not enough there because
+  // descendants with their own pointerEvents='auto' re-enable hits under it
+  // (RNW polyfill). DOM `inert` blocks the whole subtree (native parity).
+  const sheetInertProps =
+    Platform.OS === 'web' && !(expanded && isExpandedSettled) ? { inert: true } : {}
 
   return (
     <>
@@ -69,6 +75,7 @@ export const ContainerLayers = (props: ContainerViewProps) => {
       {expanded && <StatusBar style='light' />}
       {isMounted && (
         <Animated.View
+          {...sheetInertProps}
           pointerEvents={expanded ? 'box-none' : 'none'}
           style={[StyleSheet.absoluteFill, sheetVisibilityStyle]}
         >

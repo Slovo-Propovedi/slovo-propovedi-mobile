@@ -1,5 +1,5 @@
 import { useCallback } from 'react'
-import { Dimensions, useWindowDimensions } from 'react-native'
+import { useWindowDimensions } from 'react-native'
 import { useSharedValue } from 'react-native-reanimated'
 import { oneLineBarMorphDriver } from 'widgets/tab-bar/@x/morph'
 import { useAtomMorphDriver } from 'shared/lib/hooks/useAtomMorphDriver'
@@ -29,10 +29,14 @@ export const useExpandAnimation = (
   // a phone rotation moves it without resizing it. `screenWidth` stays live: it
   // centres the pill and spans the fullscreen sheet.
   const contentWidth = useLayoutBaseWidth()
-  // On web `Dimensions.get('screen')` is the physical `window.screen.height`,
-  // larger than the viewport; absolute player geometry would overshoot and spawn
-  // a document-level scrollbar. Clamp to the viewport (native window == screen).
-  const fullScreenHeight = Math.min(Dimensions.get('screen').height, screenHeight)
+  // The fullscreen box spans the app root, which is the window (viewport) on
+  // every platform. Never clamp against `Dimensions.get('screen')`: on web it
+  // is the physical `window.screen.height`, which can be SHORTER than the
+  // viewport (headless rigs, zoomed-out desktop windows), pulling the whole
+  // fullscreen geometry above the real bottom (the sheet leaves a band and the
+  // pill content splits from the glass). Native window == screen, so the
+  // viewport height is the one authority everywhere.
+  const fullScreenHeight = screenHeight
   // One authority for the wide pill's rest line: the same chrome bottom padding
   // the islands row uses, threaded to the pure geometry as a plain number.
   const wideBottomInset = useBarBottomPadding()

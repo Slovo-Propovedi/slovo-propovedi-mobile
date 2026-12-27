@@ -6,6 +6,7 @@ import { hapticLight } from 'shared/lib/haptics'
 import { type MorphSlotProps } from '../../model/useMorphSlots'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { DetailsOverlay } from './DetailsOverlay'
+import { useExpandFocusInert } from './expandStagingContext'
 import { type SeekDirection } from './keyboardTargetGuards'
 import { PlayerEdgeSeekZones } from './PlayerEdgeSeekZones'
 import { useExpandInverseScaleStyle } from './useExpandInverseScaleStyle'
@@ -45,6 +46,9 @@ export const PlayerMiddleArea = ({
   tapSeek: (direction: SeekDirection) => void
 }) => {
   const pressStartRef = useRef<{ x: number; y: number } | null>(null)
+  // Staged-invisible middle area (tap surface + edge seek zones) must not
+  // intercept pointer events on the collapsed pill it overlaps on web.
+  const inertProps = useExpandFocusInert()
   // Centered per-axis inverse around the measured placeholder's own centre
   // (the middle-area centre): its visual square and position stay unscaled
   // while the container transforms around it.
@@ -54,7 +58,7 @@ export const PlayerMiddleArea = ({
     return <DetailsOverlay audio={audio} styles={styles} insets={insets} onClose={onCloseDetails} />
 
   return (
-    <View style={styles.spacer}>
+    <View {...inertProps} style={styles.spacer}>
       <Pressable
         tabIndex={-1}
         focusable={false}

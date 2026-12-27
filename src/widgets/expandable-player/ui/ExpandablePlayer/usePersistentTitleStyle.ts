@@ -1,5 +1,5 @@
 import { useAtom } from '@reatom/npm-react'
-import { Dimensions, useWindowDimensions } from 'react-native'
+import { useWindowDimensions } from 'react-native'
 import {
   interpolateColor,
   type SharedValue,
@@ -52,7 +52,7 @@ export const usePersistentTitleStyle = ({
   const fullSubtitleColor = withAlpha(COLORS.white, PLAYER_SUBTITLE_ALPHA)
   const fullRect = getExpandTitleFullRect({
     fontScale,
-    fullScreenHeight: Math.min(Dimensions.get('screen').height, windowHeight),
+    fullScreenHeight: windowHeight,
     insetsLeft: insets.left,
     insetsRight: insets.right,
     screenWidth: windowWidth,

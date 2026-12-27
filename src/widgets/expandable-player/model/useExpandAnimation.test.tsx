@@ -61,6 +61,7 @@ const mockedWithTiming = withTiming as jest.Mock
 
 let mockWindowWidth = 400
 let mockWindowHeight = 800
+let mockScreenHeight = 800
 
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
@@ -71,7 +72,7 @@ jest.mock('react-native/Libraries/Utilities/Dimensions', () => ({
   __esModule: true,
   default: {
     addEventListener: jest.fn(),
-    get: () => ({ height: mockWindowHeight, scale: 2, width: mockWindowWidth }),
+    get: () => ({ height: mockScreenHeight, scale: 2, width: mockWindowWidth }),
     removeEventListener: jest.fn(),
   },
 }))
@@ -84,6 +85,7 @@ beforeEach(() => {
   mockListeners.length = 0
   mockWindowWidth = 400
   mockWindowHeight = 800
+  mockScreenHeight = 800
   jest
     .spyOn(Reanimated, 'useSharedValue')
     .mockImplementation(usePersistentSharedValue as unknown as typeof Reanimated.useSharedValue)
@@ -672,5 +674,28 @@ describe('useExpandAnimation window rotation', () => {
     // A live-dimension change still bumps the heal tick in the same layout
     // effect, so cached no-diff worklets re-derive the re-centred geometry.
     expect(rotatedTick?.value).toBe(1)
+  })
+})
+
+describe('useExpandAnimation full-screen box height', () => {
+  test('uses the viewport height when the reported screen is shorter than the window', async () => {
+    const geometrySpy = jest.spyOn(geometrySharedValues, 'useGeometrySharedValues')
+    const Harness = () => {
+      const result = useExpandAnimation(false, TAB_BAR_HEIGHT)
+
+      return <Text testID='harness'>{String(result.progress.value)}</Text>
+    }
+
+    mockWindowWidth = 1440
+    mockWindowHeight = 813
+    // Web can report a display shorter than the viewport (headless rigs, zoomed-out
+    // windows); the overlay lays out on the app root = the viewport, so the raw
+    // `screen` height must never clamp it shorter.
+    mockScreenHeight = 600
+    await renderWithProviders(<Harness />)
+
+    const channels = geometrySpy.mock.results.at(-1)?.value
+
+    expect(channels?.fullScreenHeightShared.value).toBe(813)
   })
 })

@@ -13,7 +13,7 @@ export interface UseExpandAnimationResult {
   flightGlassStyle: ReturnType<typeof useAnimatedStyle>
   /** Stable reference — forces containerStyle worklet to re-run on the UI thread. */
   forceGeometryReapply: () => void
-  /** Full device screen height (web-clamped) the container box is laid out at. */
+  /** Window (viewport) height the container box is laid out at. */
   fullScreenHeight: number
   fullStyle: ReturnType<typeof useAnimatedStyle>
   miniBarRestingStyle: ReturnType<typeof getMiniBarStyle>
