@@ -1,0 +1,89 @@
+import { StatusBar } from 'expo-status-bar'
+import { StyleSheet } from 'react-native'
+import Animated from 'react-native-reanimated'
+import { resolveArtworkBlurhash } from '../../lib/resolveArtworkBlurhash'
+import { useFullscreenContentMount } from '../../model/useFullscreenContentMount'
+import { ExpandStagingContext } from '../FullscreenContent/expandStagingContext'
+import { FullscreenContent } from '../FullscreenContent/FullscreenContent'
+import { useFullscreenTvInitialFocus } from '../FullscreenContent/fullscreenTvFocusContext'
+import { useExpandStagingValue } from '../FullscreenContent/useExpandStageStyles'
+import { useFullscreenControlsFocusChain } from '../FullscreenContent/useFullscreenControlsFocusChain'
+import { type ContainerViewProps } from './ContainerViewProps'
+import { PersistentCover } from './PersistentCover'
+import { PersistentTitleBlock } from './PersistentTitleBlock'
+import { PersistentTransport } from './PersistentTransport'
+import { PlayerEdgeFadesLayer } from './PlayerEdgeFadesLayer'
+
+/**
+ * Layers of the transformed player container: edge fades, persistent cover,
+ * persistent title, persistent transport and the pre-mounted fullscreen sheet.
+ * Owns the shared fullscreen focus chain so the persistent transport and the
+ * fullscreen controls resolve the same TV targets.
+ * @param props - Player container props.
+ */
+export const ContainerLayers = (props: ContainerViewProps) => {
+  const {
+    audio,
+    closeFullscreen,
+    expanded,
+    fullStyle,
+    isExpandedSettled = false,
+    onAddToPlaylist,
+    playlist,
+    progress,
+    sheetVisibilityStyle,
+    styles,
+    tabBarHeight,
+  } = props
+  const isMounted = useFullscreenContentMount(expanded || playlist !== null)
+  const blurhash = resolveArtworkBlurhash(audio, playlist)
+  const { mode } = useFullscreenTvInitialFocus()
+  const focusChain = useFullscreenControlsFocusChain(mode === 'tv')
+  const transportStaging = useExpandStagingValue(progress, expanded === isExpandedSettled)
+
+  return (
+    <>
+      <PlayerEdgeFadesLayer progress={progress} />
+      <PersistentCover
+        audio={audio}
+        blurhash={blurhash}
+        progress={progress}
+        tabBarHeight={tabBarHeight}
+        backgroundColor={playlist?.cover?.primaryColor ?? undefined}
+      />
+      <PersistentTitleBlock
+        audio={audio}
+        playlist={playlist}
+        progress={progress}
+        accessible={expanded}
+      />
+      <ExpandStagingContext.Provider value={transportStaging}>
+        <PersistentTransport
+          expanded={expanded}
+          progress={progress}
+          focusChain={focusChain}
+          tabBarHeight={tabBarHeight}
+          isExpandedSettled={isExpandedSettled}
+        />
+      </ExpandStagingContext.Provider>
+      {expanded && <StatusBar style='light' />}
+      {isMounted && (
+        <Animated.View
+          pointerEvents={expanded ? 'box-none' : 'none'}
+          style={[StyleSheet.absoluteFill, sheetVisibilityStyle]}
+        >
+          <FullscreenContent
+            styles={styles}
+            progress={progress}
+            isExpanded={expanded}
+            fullStyle={fullStyle}
+            focusChain={focusChain}
+            onClose={closeFullscreen}
+            onAddToPlaylist={onAddToPlaylist}
+            isExpandedSettled={isExpandedSettled}
+          />
+        </Animated.View>
+      )}
+    </>
+  )
+}

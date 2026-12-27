@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react-native'
+import { act, screen } from '@testing-library/react-native'
 import { StyleSheet, type ViewStyle } from 'react-native'
 import { withTiming } from 'react-native-reanimated'
 import { type TestInstance } from 'test-renderer'
@@ -16,6 +16,7 @@ import { useExpandAnimation } from '../../model/useExpandAnimation'
 import { ExpandablePlayer } from './ExpandablePlayer'
 
 jest.mock('expo-router', () => ({
+  useIsFocused: () => true,
   useNavigation: () => ({ addListener: jest.fn() }),
 }))
 
@@ -270,16 +271,6 @@ describe('<ExpandablePlayer>', () => {
     expect(mockMiniPlayerProps.at(-1)?.isCovered).toBe(false)
     expect(button.props.focusable).not.toBe(false)
     expect(findA11yGate(button)?.props['aria-hidden']).toBe(false)
-  })
-
-  test('mini-player play/pause press delegates to useGuardedTogglePlay', async () => {
-    const { getByLabelText } = await renderWithProviders(<ExpandablePlayer />, { ctx })
-
-    await act(async () => {
-      fireEvent.press(getByLabelText(PLAY_PAUSE_LABEL))
-    })
-
-    expect(mockTogglePlay).toHaveBeenCalledTimes(1)
   })
 
   test('renders the mini pill on the first frame before the tab bar is measured', async () => {

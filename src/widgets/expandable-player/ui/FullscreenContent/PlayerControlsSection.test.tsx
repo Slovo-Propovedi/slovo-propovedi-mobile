@@ -173,7 +173,7 @@ const renderSection = (
   )
 
 describe('<PlayerControlsSection> strict focus chain', () => {
-  test('threads the chain targets into progress, transport and actions rows', async () => {
+  test('threads the chain targets into progress and actions rows', async () => {
     const focusChain: FullscreenControlsFocus = {
       addToPlaylist: { nextFocusDown: 2 },
       duration: { nextFocusDown: 4 },
@@ -194,9 +194,10 @@ describe('<PlayerControlsSection> strict focus chain', () => {
       durationFocus: focusChain.duration,
       progressFocus: focusChain.progressBar,
     })
-    expect(mockControlsRowProps.mock.calls.at(-1)?.[0]).toMatchObject({
-      controlFocus: { next: focusChain.next, play: focusChain.play, prev: focusChain.prev },
-    })
+    expect(mockControlsRowProps.mock.calls.at(-1)?.[0]).toEqual(
+      expect.objectContaining({ styles: expect.any(Object) }),
+    )
+    expect(mockControlsRowProps.mock.calls.at(-1)?.[0]).not.toHaveProperty('controlFocus')
     expect(jest.mocked(PlayerRepeatToggle).mock.calls.at(-1)?.[0]).toMatchObject({
       dpadFocus: focusChain.repeat,
     })

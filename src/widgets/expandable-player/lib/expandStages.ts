@@ -3,16 +3,10 @@ import { RADIUSES } from 'shared/ui/theme'
 // Pose windows of the mini → fullscreen expand over its single progress
 // (0 = mini pill, 1 = fullscreen); they run in reverse on close.
 
-/** Transport reveal window, overlapping the titles. */
-export const EXPAND_TRANSPORT_START = 0.5
-export const EXPAND_TRANSPORT_END = 0.85
 /** Progress at which the remaining controls make their quick opacity reveal. */
 export const EXPAND_SECONDARY_START = 0.85
-/** End of the early fade of the pill's own title/transport during expand. */
+/** End of the early fade of the pill's remaining content during expand. */
 export const EXPAND_PILL_CONTENT_FADE_END = 0.15
-
-const TRANSPORT_START_SCALE = 0.7
-const TRANSPORT_START_OFFSET = 28
 
 /** Artwork pose adds the cover corner radius (layer dp) driven with the scale. */
 export interface ExpandArtworkPose extends ExpandStagePose {
@@ -53,27 +47,6 @@ export const finalArtworkPose = (): ExpandArtworkPose => {
 }
 
 /**
- * Fades, scales and shifts the transport row into place.
- * @param progress - Expand progress (0 = mini pill, 1 = fullscreen).
- * @param reducedMotion - Whether the system asks for reduced motion.
- */
-export const getExpandTransportPose = (
-  progress: number,
-  reducedMotion = false,
-): ExpandStagePose => {
-  'worklet'
-  if (reducedMotion) return finalPose()
-  const t = ramp(progress, EXPAND_TRANSPORT_START, EXPAND_TRANSPORT_END)
-
-  return {
-    opacity: t,
-    scale: interpolate(TRANSPORT_START_SCALE, 1, t),
-    translateX: 0,
-    translateY: interpolate(TRANSPORT_START_OFFSET, 0, t),
-  }
-}
-
-/**
  * Quick opacity reveal of the remaining controls.
  * @param progress - Expand progress (0 = mini pill, 1 = fullscreen).
  * @param reducedMotion - Whether the system asks for reduced motion.
@@ -86,9 +59,11 @@ export const getExpandSecondaryOpacity = (progress: number, reducedMotion = fals
 }
 
 /**
- * Opacity of the mini pill's own title/transport content while the sheet grows:
- * fades out smoothly over the first slice of the flight instead of vanishing on
- * the first drag frame; reverses on collapse.
+ * Opacity of the mini pill's remaining (non-persistent) content while the
+ * sheet grows: the persistent cover, title and transport fly on their own
+ * layers; only the placeholders/expand chevron/download strip fade over the
+ * first slice of the flight instead of vanishing on the first drag frame.
+ * Reverses on collapse.
  * @param progress - Expand/collapse progress (0 = mini pill, 1 = fullscreen).
  * @param reducedMotion - Whether the system asks for reduced motion.
  */

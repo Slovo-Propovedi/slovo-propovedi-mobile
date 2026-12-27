@@ -58,6 +58,11 @@ jest.mock('./PlayerEdgeFadesLayer', () => {
   return { PlayerEdgeFadesLayer: () => <View testID='player-edge-fades' /> }
 })
 
+jest.mock('./PersistentTransport', () => {
+  const { View } = jest.requireActual('react-native')
+  return { PersistentTransport: () => <View testID='persistent-transport' /> }
+})
+
 jest.mock('./BlurhashBackground', () => ({
   BlurhashBackground: jest.fn(() => null),
 }))
@@ -171,10 +176,10 @@ const CONTAINER_TRANSFORM = [
 const RESTING_TRANSFORM = [{ translateX: 0 }, { translateY: 0 }, { scaleX: 1 }, { scaleY: 1 }]
 
 describe('<ContainerView> pointer events', () => {
-  test('lets touches through the collapsed container so the mini pill receives them', async () => {
+  test('lets touches through the collapsed container while keeping the transport interactive', async () => {
     await renderWithProviders(<ContainerView {...baseProps} expanded={false} />)
 
-    expect(findContainerNode()?.props.pointerEvents).toBe('none')
+    expect(findContainerNode()?.props.pointerEvents).toBe('box-none')
   })
 
   test('captures touches once the container is expanded to fullscreen', async () => {

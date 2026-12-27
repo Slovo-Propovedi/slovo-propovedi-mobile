@@ -13,6 +13,7 @@ import { type AudioPlayerData } from 'entities/sermon'
 import { useIsWideLayout, useKeyboardLiftStyle } from 'shared/ui/layout'
 import { type ThemeColors } from 'shared/ui/theme'
 import { miniLayerStyle } from './commonStyles'
+import { type MiniPillFocusGate } from './miniPillFocusContext'
 import { MiniPlayer } from './MiniPlayer'
 import { createMiniStyles } from './miniStyles'
 import { useMiniPillTuck } from './useMiniPillTuck'
@@ -24,15 +25,13 @@ import { useMiniPillTuck } from './useMiniPillTuck'
  * @param root0.audio - Current track audio.
  * @param root0.barCollapsed - Whether the bar (and pill) rests in the collapsed row.
  * @param root0.currentTheme - Active theme colors.
- * @param root0.isBuffering - Whether playback is buffering (shows the spinner).
+ * @param root0.focusGate - Shared mini-pill D-pad gate.
  * @param root0.isExpanded - Whether the fullscreen sheet covers the pill.
  * @param root0.isLight - Active theme flag for the shared glass layers.
  * @param root0.miniBarRestingStyle - React-committed resting pill geometry for the current bar state.
  * @param root0.miniBarStyle - Animated pill geometry during the bar morph.
  * @param root0.miniPan - Pan gesture that expands the player.
- * @param root0.onPlayPause - Play/pause toggle handler.
  * @param root0.onPress - Tap handler that expands the player.
- * @param root0.playing - Whether playback is active.
  * @param root0.playlist - Current playlist, if any.
  * @param root0.progress - Expand/collapse progress driving the early pill-content fade.
  * @param root0.tabBarHeight - Measured height of the floating tab row.
@@ -41,15 +40,13 @@ export const CollapsedMiniPlayer = ({
   audio,
   barCollapsed,
   currentTheme,
-  isBuffering,
+  focusGate,
   isExpanded,
   isLight,
   miniBarRestingStyle,
   miniBarStyle,
   miniPan,
-  onPlayPause,
   onPress,
-  playing,
   playlist,
   progress,
   tabBarHeight,
@@ -57,15 +54,13 @@ export const CollapsedMiniPlayer = ({
   audio: AudioPlayerData
   barCollapsed: boolean
   currentTheme: ThemeColors
-  isBuffering: boolean
+  focusGate: MiniPillFocusGate
   isExpanded: boolean
   isLight: boolean
   miniBarRestingStyle: ViewStyle
   miniBarStyle: AnimatedStyle<ViewStyle>
   miniPan: GestureType
-  onPlayPause: () => Promise<void>
   onPress: () => void
-  playing: boolean
   playlist: null | PlaylistData
   /** Expand/collapse progress driving the early pill-content fade. */
   progress: SharedValue<number>
@@ -102,7 +97,6 @@ export const CollapsedMiniPlayer = ({
     >
       <MiniPlayer
         audio={audio}
-        playing={playing}
         miniPan={miniPan}
         onPress={onPress}
         isLight={isLight}
@@ -110,11 +104,10 @@ export const CollapsedMiniPlayer = ({
         ref={miniTargetRef}
         playlist={playlist}
         progress={progress}
+        focusGate={focusGate}
         tuckStyle={tuckStyle}
         isCovered={isExpanded}
         miniStyles={miniStyles}
-        onPlayPause={onPlayPause}
-        showSpinner={isBuffering}
         barCollapsed={barCollapsed}
         miniBarStyle={miniBarStyle}
         currentTheme={currentTheme}

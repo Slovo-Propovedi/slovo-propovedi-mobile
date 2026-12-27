@@ -10,7 +10,6 @@ import { FullscreenMainArea } from './FullscreenMainArea'
 import { useFullscreenTvInitialFocus } from './fullscreenTvFocusContext'
 import { HeaderOverlay } from './HeaderOverlay'
 import { PlayerControlsSection } from './PlayerControlsSection'
-import { useFullscreenControlsFocusChain } from './useFullscreenControlsFocusChain'
 import { usePlaylistSheetFocusHandoff } from './usePlaylistSheetFocusHandoff'
 import { usePlaylistSheetWebFocusHandoff } from './usePlaylistSheetWebFocusHandoff'
 
@@ -20,6 +19,7 @@ import { usePlaylistSheetWebFocusHandoff } from './usePlaylistSheetWebFocusHando
 export const FullscreenBody = ({
   audio,
   coverStyle,
+  focusChain,
   fullStyle,
   handlers,
   headerStyle,
@@ -40,13 +40,12 @@ export const FullscreenBody = ({
   const { isMorphing, progress: morphProgress } = useMorphTransition(handlers.showPlaylist)
   const morphTravelY = useSharedValue(0)
   const { mode } = useFullscreenTvInitialFocus()
-  const focusChain = useFullscreenControlsFocusChain(mode === 'tv')
   const sheetContainerRef = useRef<null | ViewInstance>(null)
   const playlistToggleRef = useRef<null | ViewInstance>(null)
   usePlaylistSheetFocusHandoff({
     isActive: mode === 'tv',
     isOpen: handlers.showPlaylist,
-    toggleNode: focusChain.getNode('playlist'),
+    toggleNode: focusChain?.getNode('playlist') ?? null,
   })
   usePlaylistSheetWebFocusHandoff({
     isOpen: handlers.showPlaylist,
@@ -59,15 +58,19 @@ export const FullscreenBody = ({
   const showCover = !handlers.showPlaylist || isMorphing
 
   return (
-    <Animated.View ref={playerMarkerRef} style={[styles.fullContainer, fullStyle]}>
+    <Animated.View
+      ref={playerMarkerRef}
+      pointerEvents='box-none'
+      style={[styles.fullContainer, fullStyle]}
+    >
       <HeaderOverlay
         styles={styles}
         insets={insets}
         progress={progress}
         style={headerStyle}
         onCollapse={onCollapse}
-        helpFocus={focusChain.help}
-        collapseFocus={focusChain.collapse}
+        helpFocus={focusChain?.help}
+        collapseFocus={focusChain?.collapse}
       />
       <FullscreenMainArea
         audio={audio}

@@ -24,6 +24,23 @@ export const getExpandTitleEase = (progress: number): number => {
 }
 
 /**
+ * Closed-form inverse of {@link getExpandTitleEase}: maps an eased title
+ * position back to its flight progress. Worklet-safe.
+ * @param eased - Title ease value in [0, 1].
+ */
+export const invertExpandTitleEase = (eased: number): number => {
+  'worklet'
+  if (eased <= 0) return 0
+  if (eased >= 1) return 1
+  if (eased <= TITLE_DECEL_START * TITLE_FAST_VELOCITY) return eased / TITLE_FAST_VELOCITY
+
+  const inverse = Math.cbrt(8 * (1 - eased))
+  const u = 1 - inverse
+
+  return TITLE_DECEL_START + (1 - TITLE_DECEL_START) * u
+}
+
+/**
  * Title scale ramp: 0 through the body of the flight, then a quadratic
  * ease-in over the last 10% to 1, matching the cover's final growth curve.
  * Derivative is zero at the window start (no kink against the flat rest).

@@ -7,15 +7,7 @@ import { requestPlayPauseFocusOnKeyboardOpen } from '../../model/playerFocusRequ
 import { useFullscreenPanGesture } from '../../model/useFullscreenPanGesture'
 import { useMiniPanGesture } from '../../model/useMiniPanGesture'
 
-interface UseExpandablePlayerGestureInput {
-  disabled: boolean
-  expanded: boolean
-  progress: SharedValue<number>
-  screenHeight: number
-  tabBarHeight: number
-}
-
-interface UseExpandablePlayerGestureResult {
+export interface UseExpandablePlayerGestureResult {
   /** Gesture-driven props the fullscreen sheet container consumes. */
   containerProps: {
     closeFullscreen: () => void
@@ -23,6 +15,14 @@ interface UseExpandablePlayerGestureResult {
   }
   handleMiniTap: () => void
   miniPan: ReturnType<typeof useMiniPanGesture>
+}
+
+interface UseExpandablePlayerGestureInput {
+  disabled: boolean
+  expanded: boolean
+  progress: SharedValue<number>
+  screenHeight: number
+  tabBarHeight: number
 }
 
 export const useExpandablePlayerGesture = ({

@@ -1,24 +1,19 @@
-import { createCtx } from '@reatom/framework'
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, screen } from '@testing-library/react-native'
 import { type ComponentProps, type ReactNode } from 'react'
 import { Platform, StyleSheet } from 'react-native'
 import { type GestureType } from 'react-native-gesture-handler'
 import { type SharedValue } from 'react-native-reanimated'
-import { onboardingTargetRectsAtom, onboardingTourAtom } from 'features/onboarding'
 import { type AudioPlayerData } from 'entities/sermon'
 import { useDomArrowGroup } from 'shared/lib/arrow-group'
 import { installFakePointerMedia } from 'shared/lib/testing'
-import { mockMeasureInWindow } from 'shared/mocks/measure'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { getGlassBorder, getGlassFill, GLASS } from 'shared/ui'
 import { DarkTheme, LightTheme } from 'shared/ui/theme'
 import { MiniPlayer } from './MiniPlayer'
 import {
   createMiniStyles,
-  MINI_ARTWORK_SIZE,
   MINI_CONTENT_SIDE_INSET,
   MINI_EXPANDED_TRANSPORT_RIGHT_INSET,
-  MINI_PLAY_HIT_SLOP,
 } from './miniStyles'
 
 jest.mock('expo-router', () => ({
@@ -169,10 +164,7 @@ type MiniPlayerProps = ComponentProps<typeof MiniPlayer>
 
 const AUDIO_URL = 'https://example.com/audio.mp3'
 const ARTWORK_URL = 'https://example.com/artwork.jpg'
-const PLAY_LABEL = 'Воспроизвести'
 const EXPAND_PLAYER_LABEL = 'Развернуть плеер'
-const PAUSE_LABEL = 'Пауза'
-const PLAY_GLYPH = 'controller-play'
 const FINE_POINTER_QUERY = '(pointer: fine)'
 
 const AUDIO: AudioPlayerData = {
@@ -188,7 +180,6 @@ const AUDIO: AudioPlayerData = {
 // The row is exposed by its accessible name, which includes the track title.
 const TITLE_NAME_PATTERN = new RegExp(AUDIO.title)
 
-const mockOnPlayPause = jest.fn().mockResolvedValue(undefined)
 const mockOnPress = jest.fn()
 
 const baseProps: MiniPlayerProps = {
@@ -200,12 +191,9 @@ const baseProps: MiniPlayerProps = {
   miniBarStyle: {},
   miniPan: {} as GestureType,
   miniStyles: createMiniStyles(LightTheme),
-  onPlayPause: mockOnPlayPause,
   onPress: mockOnPress,
-  playing: false,
   playlist: null,
   progress: { value: 0 } as unknown as SharedValue<number>,
-  showSpinner: false,
 }
 
 const renderMiniPlayer = (overrides: Partial<MiniPlayerProps> = {}) =>
@@ -332,26 +320,6 @@ describe('<MiniPlayer>', () => {
     expect(getByRole('button', { name: TITLE_NAME_PATTERN })).toBeTruthy()
   })
 
-  test('pressing the play/pause button calls onPlayPause', async () => {
-    const { getByRole } = await renderMiniPlayer()
-
-    await fireEvent.press(getByRole('button', { name: PLAY_LABEL }))
-
-    expect(mockOnPlayPause).toHaveBeenCalledTimes(1)
-  })
-
-  test('keeps the transport control inside the same visual box as the artwork', async () => {
-    const { getByRole } = await renderMiniPlayer()
-
-    const playButton = getByRole('button', { name: PLAY_LABEL })
-
-    expect(StyleSheet.flatten(playButton.props.style)).toMatchObject({
-      height: MINI_ARTWORK_SIZE,
-      width: MINI_ARTWORK_SIZE,
-    })
-    expect(playButton.props.hitSlop).toBe(MINI_PLAY_HIT_SLOP)
-  })
-
   test('expanded bar: the transport sits on the search circle axis', async () => {
     const { getByRole } = await renderMiniPlayer({ barCollapsed: false })
 
@@ -392,78 +360,20 @@ describe('<MiniPlayer>', () => {
     })
   })
 
-  test('shows the play icon when paused and the pause icon when playing', async () => {
-    const paused = await renderMiniPlayer({ playing: false })
-    expect(paused.getByRole('button', { name: PLAY_LABEL })).toBeTruthy()
-
-    const playing = await renderMiniPlayer({ playing: true })
-    expect(playing.getByRole('button', { name: PAUSE_LABEL })).toBeTruthy()
-  })
-
-  test('gates the buffering spinner on showSpinner', async () => {
-    const buffering = await renderMiniPlayer({ showSpinner: true })
-    expect(buffering.getByRole('button', { name: PLAY_LABEL })).toBeTruthy()
-    expect(buffering.queryByText(PLAY_GLYPH)).toBeNull()
-
-    const ready = await renderMiniPlayer({ showSpinner: false })
-    expect(ready.getByText(PLAY_GLYPH)).toBeTruthy()
-    expect(ready.getByRole('button', { name: PLAY_LABEL })).toBeTruthy()
-  })
-
-  test('keeps the tappable spinner while buffering even when playing', async () => {
-    const { getByRole, queryByRole } = await renderMiniPlayer({
-      playing: true,
-      showSpinner: true,
-    })
-
-    const spinner = getByRole('button', { name: PAUSE_LABEL })
-
-    expect(spinner.props.hitSlop).toBe(MINI_PLAY_HIT_SLOP)
-    expect(StyleSheet.flatten(spinner.props.style)).toMatchObject({
-      height: MINI_ARTWORK_SIZE,
-      width: MINI_ARTWORK_SIZE,
-    })
-    expect(queryByRole('button', { name: PLAY_LABEL })).toBeNull()
-  })
-
-  test('pressing the buffering spinner calls onPlayPause', async () => {
-    const { getByRole } = await renderMiniPlayer({ showSpinner: true })
-
-    fireEvent.press(getByRole('button', { name: PLAY_LABEL }))
-
-    expect(mockOnPlayPause).toHaveBeenCalledTimes(1)
-  })
-
-  test('registers the play/pause onboarding target while the pause step is active', async () => {
-    const measureSpy = mockMeasureInWindow({ height: 4, width: 3, x: 1, y: 2 })
-    const ctx = createCtx()
-    onboardingTourAtom(ctx, { deckIndex: 2, scenarioId: 'player', skippedDeckIndexes: [] })
-
-    await renderWithProviders(<MiniPlayer {...baseProps} />, { ctx })
-
-    await waitFor(() =>
-      expect(
-        Object.values(ctx.get(onboardingTargetRectsAtom)['player.mini-play-pause'] ?? {}),
-      ).toEqual([{ height: 4, width: 3, x: 1, y: 2 }]),
-    )
-
-    measureSpy.mockRestore()
-  })
-
   test('wide layout swaps the compact transport for the wide row', async () => {
     mockIsWideLayout.value = true
 
-    const { getByText, queryByRole } = await renderMiniPlayer()
+    const { getByText, queryByTestId } = await renderMiniPlayer()
 
     expect(getByText(WIDE_ROW_TEXT)).toBeTruthy()
-    expect(queryByRole('button', { name: PLAY_LABEL })).toBeNull()
+    expect(queryByTestId('mini-transport-slot')).toBeNull()
   })
 
-  test('compact layout keeps the single play button', async () => {
-    const { getByRole, queryByText } = await renderMiniPlayer()
+  test('compact layout reserves the transport slot for the persistent transport', async () => {
+    const { getByTestId, queryByText } = await renderMiniPlayer()
 
     expect(queryByText(WIDE_ROW_TEXT)).toBeNull()
-    expect(getByRole('button', { name: PLAY_LABEL })).toBeTruthy()
+    expect(getByTestId('mini-transport-slot')).toBeTruthy()
   })
 
   test('shows the expand chevron in the compact pill on desktop web', async () => {

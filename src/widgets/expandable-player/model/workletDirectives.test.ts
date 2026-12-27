@@ -31,7 +31,6 @@ const WORKLET_HELPERS: Array<[string, string[]]> = [
       'ramp',
       'finalPose',
       'finalArtworkPose',
-      'getExpandTransportPose',
       'getExpandSecondaryOpacity',
       'getExpandPillContentOpacity',
     ],
@@ -95,11 +94,32 @@ const WORKLET_HELPERS: Array<[string, string[]]> = [
   ],
   ['../ui/ExpandablePlayer/getExpandTitleFullRect.ts', ['getExpandTitleFullRect']],
   ['../ui/ExpandablePlayer/expandTitleColor.ts', ['getTitleColorProgress']],
-  ['../ui/ExpandablePlayer/expandTitleEase.ts', ['getExpandTitleEase', 'getExpandTitleScaleEase']],
+  [
+    '../ui/ExpandablePlayer/expandTitleEase.ts',
+    ['getExpandTitleEase', 'invertExpandTitleEase', 'getExpandTitleScaleEase'],
+  ],
   ['../ui/ExpandablePlayer/expandTitleLocalPose.ts', ['getLocalExpandTitlePose']],
   [
     '../ui/ExpandablePlayer/getExpandTitleFlightFromChannels.ts',
     ['getCompactMiniRect', 'getWideMiniRect', 'getExpandTitleFlightFromChannels'],
+  ],
+  ['../ui/ExpandablePlayer/getFullscreenTransportGeometry.ts', ['getFullscreenTransportGeometry']],
+  ['../ui/ExpandablePlayer/expandTransportPhase.ts', ['smoothstep', 'phase', 'buttonPose']],
+  [
+    '../ui/ExpandablePlayer/expandTransportPose.ts',
+    ['restPose', 'finalPose', 'getExpandTransportPose'],
+  ],
+  [
+    '../ui/ExpandablePlayer/solveTransportWaitProgress.ts',
+    ['getTitleTopAtProgress', 'bisectTitleTop', 'solveTransportWaitProgress'],
+  ],
+  [
+    '../ui/ExpandablePlayer/expandTransportLocalPose.ts',
+    ['getLocalExpandTransportPose', 'getTransportSlotStyle'],
+  ],
+  [
+    '../ui/ExpandablePlayer/getExpandTransportFlightFromChannels.ts',
+    ['compactMiniPose', 'wideMiniPose', 'getExpandTransportFlightFromChannels'],
   ],
   ['../../../shared/ui/theme/withAlpha.ts', ['parseHex', 'parseRgb', 'parseColor', 'withAlpha']],
   ['../../../pages/admin-cover-edit/lib/zoomGestures.ts', ['clampScale']],

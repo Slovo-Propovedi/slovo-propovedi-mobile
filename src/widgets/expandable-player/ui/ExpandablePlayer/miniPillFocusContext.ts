@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react'
+import { type ViewInstance } from 'react-native'
 import { type DpadFocusTarget } from 'shared/lib/tv'
 
 const MINI_PILL_ELEMENT_COUNT = 9
@@ -50,6 +51,13 @@ const MiniPillFocusContext = createContext<((slot: number) => DpadFocusTarget | 
 )
 
 export const MiniPillFocusProvider = MiniPillFocusContext.Provider
+
+/** Gate returned by `useMiniPillDpadGate`, shared by the pill and persistent transport. */
+export interface MiniPillFocusGate {
+  getElementTarget: (index: number) => DpadFocusTarget | undefined
+  hostRef: (node: null | ViewInstance) => void
+  hostTarget: DpadFocusTarget | undefined
+}
 
 /**
  * Native D-pad target of one mini-pill control. Returns undefined off the

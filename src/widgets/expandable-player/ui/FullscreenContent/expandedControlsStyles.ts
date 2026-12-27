@@ -64,6 +64,12 @@ export const expandedControlsStyles = StyleSheet.create({
     marginBottom: PLAYER_ROWS_GAP,
   },
 
+  // Reserved height of the transport row owned by the persistent transport.
+  controlsRowSlot: {
+    height: PLAYER_SIZES.fullscreenPlaySize,
+    width: PLAYER_SIZES.fullscreenPlaySize,
+  },
+
   helpButton: {
     alignItems: 'center',
     height: 48,

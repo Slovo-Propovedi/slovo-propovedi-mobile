@@ -88,7 +88,7 @@ const buildMergedStops = (
  */
 export const resolveCyclePlan = (root: unknown): CyclePlan => {
   const playerRoot = firstRendered(root, FULLSCREEN_PLAYER_SELECTOR)
-  if (playerRoot !== null) return resolveFullscreenPlayerPlan(playerRoot)
+  if (playerRoot !== null) return resolveFullscreenPlayerPlan(playerRoot, root)
   const tabbar = firstRendered(root, TABBAR_SELECTOR)
   const pill = findPill(root)
   const pillStop = resolvePillStop(pill)

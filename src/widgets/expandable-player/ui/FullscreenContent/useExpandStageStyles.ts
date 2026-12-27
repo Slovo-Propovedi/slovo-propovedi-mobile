@@ -1,12 +1,11 @@
 import { useMemo } from 'react'
-import { type ViewStyle } from 'react-native'
 import {
   type AnimatedStyle,
   type SharedValue,
   useAnimatedStyle,
   useReducedMotion,
 } from 'react-native-reanimated'
-import { getExpandSecondaryOpacity, getExpandTransportPose } from '../../lib/expandStages'
+import { getExpandSecondaryOpacity } from '../../lib/expandStages'
 import { type ExpandStaging, useExpandStaging } from './expandStagingContext'
 
 /**
@@ -29,27 +28,9 @@ export const useExpandStagingValue = (
 }
 
 /**
- * Fade + scale + shift of the transport row during the staged expand.
- */
-export const useExpandTransportStyle = (): AnimatedStyle<ViewStyle> => {
-  const staging = useExpandStaging()
-  const progress = staging?.progress
-  const reducedMotion = staging?.reducedMotion ?? false
-
-  return useAnimatedStyle(() => {
-    const pose = getExpandTransportPose(progress ? progress.value : 0, reducedMotion)
-
-    return {
-      opacity: pose.opacity,
-      transform: [{ translateY: pose.translateY }, { scale: pose.scale }],
-    }
-  })
-}
-
-/**
  * Quick opacity reveal of the remaining controls after the lead elements land.
  */
-export const useExpandSecondaryStyle = (): AnimatedStyle<ViewStyle> => {
+export const useExpandSecondaryStyle = (): AnimatedStyle<{ opacity: number }> => {
   const staging = useExpandStaging()
   const progress = staging?.progress
   const reducedMotion = staging?.reducedMotion ?? false

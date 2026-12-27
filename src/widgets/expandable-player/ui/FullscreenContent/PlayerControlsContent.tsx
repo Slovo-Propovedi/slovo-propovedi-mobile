@@ -52,7 +52,7 @@ export const PlayerControlsContent = ({
     listMode && progressChain
       ? { ...progressChain, nextFocusUp: sheetListTarget, ref: progressFocusRef }
       : webListProgressFocus
-  const { actionFocus, controlFocus, favoriteFocus } = getControlsSectionFocus(focusChain)
+  const { actionFocus, favoriteFocus } = getControlsSectionFocus(focusChain)
 
   return (
     <>
@@ -78,14 +78,9 @@ export const PlayerControlsContent = ({
         progressFocus={progressFocus}
         durationFocus={focusChain?.duration}
       />
-      <View style={styles.controlsArea}>
+      <View pointerEvents='box-none' style={styles.controlsArea}>
         <BoundaryHint styles={styles} />
-        <PlayerControlsRow
-          styles={styles}
-          stopSeek={stopSeek}
-          startSeek={startSeek}
-          controlFocus={controlFocus}
-        />
+        <PlayerControlsRow styles={styles} />
         <PlayerActionsRow
           audio={audio}
           styles={styles}

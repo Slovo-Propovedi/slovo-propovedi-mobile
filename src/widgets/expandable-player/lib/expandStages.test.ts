@@ -1,64 +1,13 @@
 import {
   EXPAND_PILL_CONTENT_FADE_END,
   EXPAND_SECONDARY_START,
-  EXPAND_TRANSPORT_END,
-  EXPAND_TRANSPORT_START,
   getExpandPillContentOpacity,
   getExpandSecondaryOpacity,
-  getExpandTransportPose,
 } from './expandStages'
 
 describe('expand stage windows', () => {
-  test('overlap in order: transport then secondary controls', () => {
-    expect(EXPAND_TRANSPORT_START).toBeLessThan(EXPAND_TRANSPORT_END)
-    expect(EXPAND_SECONDARY_START).toBe(EXPAND_TRANSPORT_END)
-  })
-})
-
-describe('getExpandTransportPose', () => {
-  test('stays hidden until after the titles begin, then follows them into place', () => {
-    expect(getExpandTransportPose(0)).toEqual({
-      opacity: 0,
-      scale: 0.7,
-      translateX: 0,
-      translateY: 28,
-    })
-    expect(getExpandTransportPose(EXPAND_TRANSPORT_START)).toEqual({
-      opacity: 0,
-      scale: 0.7,
-      translateX: 0,
-      translateY: 28,
-    })
-  })
-
-  test('fades, scales and shifts into place over its window', () => {
-    const mid = getExpandTransportPose((EXPAND_TRANSPORT_START + EXPAND_TRANSPORT_END) / 2)
-
-    expect(mid.opacity).toBeCloseTo(0.5, 10)
-    expect(mid.scale).toBeCloseTo(0.85, 10)
-    expect(mid.translateX).toBe(0)
-    expect(mid.translateY).toBeCloseTo(14, 10)
-    expect(getExpandTransportPose(EXPAND_TRANSPORT_END)).toEqual({
-      opacity: 1,
-      scale: 1,
-      translateX: 0,
-      translateY: 0,
-    })
-    expect(getExpandTransportPose(1)).toEqual({
-      opacity: 1,
-      scale: 1,
-      translateX: 0,
-      translateY: 0,
-    })
-  })
-
-  test('snaps the transport to the final pose under reduced motion', () => {
-    expect(getExpandTransportPose(0, true)).toEqual({
-      opacity: 1,
-      scale: 1,
-      translateX: 0,
-      translateY: 0,
-    })
+  test('keeps the secondary reveal after the early pill-content fade', () => {
+    expect(EXPAND_PILL_CONTENT_FADE_END).toBeLessThan(EXPAND_SECONDARY_START)
   })
 })
 
@@ -76,8 +25,7 @@ describe('getExpandSecondaryOpacity', () => {
 })
 
 describe('getExpandPillContentOpacity', () => {
-  test('fades the pill title/transport out smoothly over the early flight window', () => {
-    expect(EXPAND_PILL_CONTENT_FADE_END).toBeLessThan(EXPAND_TRANSPORT_START)
+  test('fades the remaining pill content out smoothly over the early flight window', () => {
     expect(getExpandPillContentOpacity(0)).toBe(1)
     expect(getExpandPillContentOpacity(EXPAND_PILL_CONTENT_FADE_END / 2)).toBeCloseTo(0.5, 10)
     expect(getExpandPillContentOpacity(EXPAND_PILL_CONTENT_FADE_END)).toBe(0)
@@ -101,13 +49,9 @@ describe('getExpandPillContentOpacity', () => {
 })
 
 describe('expand staging on the close path', () => {
-  test('un-stages secondary controls first, then transport in reverse', () => {
+  test('keeps the secondary controls staged out until their late window', () => {
     expect(getExpandSecondaryOpacity(0.9)).toBeLessThan(1)
-    expect(getExpandTransportPose(0.9).opacity).toBe(1)
-
     expect(getExpandSecondaryOpacity(0.7)).toBe(0)
-    expect(getExpandTransportPose(0.7).opacity).toBeLessThan(1)
-
-    expect(getExpandTransportPose(0.5).opacity).toBe(0)
+    expect(getExpandSecondaryOpacity(0.5)).toBe(0)
   })
 })

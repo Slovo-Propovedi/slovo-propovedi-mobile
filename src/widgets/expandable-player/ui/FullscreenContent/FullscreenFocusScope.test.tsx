@@ -1,42 +1,34 @@
-import { fireEvent, screen } from '@testing-library/react-native'
-import { type ReactNode } from 'react'
-import { Platform } from 'react-native'
-import { type DpadFocusTarget } from 'shared/lib/tv'
+import { act, fireEvent, screen } from '@testing-library/react-native'
+import { Platform, Text } from 'react-native'
 import { renderWithProviders } from 'shared/mocks'
-import { LightTheme } from 'shared/ui/theme'
-import { createStyles } from '../ExpandablePlayer/styles'
-import { FullscreenFocusScope } from './FullscreenFocusScope'
-import { PlayerControlsRow } from './PlayerControlsRow'
+import { PressableButton } from 'shared/ui/pressable-button'
+import { FullscreenFocusTrap, FullscreenTvFocusProviderRoot } from './FullscreenFocusScope'
+import { useFullscreenTvInitialFocus } from './fullscreenTvFocusContext'
 
-const PLAY_LABEL = 'play'
+const Probe = () => {
+  const { claimsInitialFocus, mode, releaseInitialFocus } = useFullscreenTvInitialFocus()
 
-const mockSermonControlsProps = jest.fn()
-const mockPlayNode = { focus: jest.fn() }
+  return (
+    <PressableButton accessibilityLabel='probe' onPress={releaseInitialFocus}>
+      <Text>{`${mode}:${claimsInitialFocus}`}</Text>
+    </PressableButton>
+  )
+}
 
-jest.mock('features/onboarding', () => ({
-  OnboardingTarget: ({ children }: { children: ReactNode }) => children,
-}))
-
-jest.mock('entities/player', () => {
-  const { useLayoutEffect } = jest.requireActual('react')
-  const { PressableButton } = jest.requireActual('shared/ui/pressable-button')
-
-  return {
-    SermonPlayerControls: (props: { focusSlots?: { play?: DpadFocusTarget } }) => {
-      mockSermonControlsProps(props)
-      const { ref, ...focusProps } = props.focusSlots?.play ?? {}
-
-      useLayoutEffect(() => {
-        if (typeof ref !== 'function') return
-
-        ref(mockPlayNode as never)
-        return () => ref(null)
-      }, [ref])
-
-      return <PressableButton {...focusProps} accessibilityLabel={PLAY_LABEL} />
-    },
-  }
-})
+const renderScope = ({
+  hasOpenOverlay = false,
+  isExpanded = true,
+}: {
+  hasOpenOverlay?: boolean
+  isExpanded?: boolean
+} = {}) =>
+  renderWithProviders(
+    <FullscreenTvFocusProviderRoot isExpanded={isExpanded} hasOpenOverlay={hasOpenOverlay}>
+      <FullscreenFocusTrap>
+        <Probe />
+      </FullscreenFocusTrap>
+    </FullscreenTvFocusProviderRoot>,
+  )
 
 const findFocusGuide = () =>
   screen.root?.queryAll(
@@ -47,30 +39,7 @@ const findFocusGuide = () =>
       node.props.trapFocusRight === true,
   ) ?? []
 
-const renderRow = ({
-  hasOpenOverlay = false,
-  isExpanded = true,
-}: {
-  hasOpenOverlay?: boolean
-  isExpanded?: boolean
-} = {}) =>
-  renderWithProviders(
-    <FullscreenFocusScope isExpanded={isExpanded} hasOpenOverlay={hasOpenOverlay}>
-      <PlayerControlsRow
-        stopSeek={jest.fn()}
-        startSeek={jest.fn()}
-        styles={createStyles(LightTheme)}
-      />
-    </FullscreenFocusScope>,
-  )
-
-const getPlay = () => screen.getByRole('button', { name: PLAY_LABEL })
-
-const getLastFocusSlots = () =>
-  mockSermonControlsProps.mock.calls.at(-1)?.[0]?.focusSlots as
-    { play?: DpadFocusTarget } | undefined
-
-describe('<FullscreenFocusScope> initial focus', () => {
+describe('<FullscreenFocusTrap> and TV focus provider', () => {
   let isTvSpy: jest.SpyInstance
 
   beforeEach(() => {
@@ -87,93 +56,61 @@ describe('<FullscreenFocusScope> initial focus', () => {
   test('traps D-pad focus inside the fullscreen player on TV', async () => {
     isTvSpy.mockReturnValue(true)
     jest.replaceProperty(Platform, 'OS', 'android')
-    await renderRow()
+    await renderScope()
 
     expect(findFocusGuide()).toHaveLength(1)
   })
 
   test('leaves the player untouched off TV and desktop web', async () => {
-    await renderRow()
+    await renderScope()
 
     expect(findFocusGuide()).toHaveLength(0)
-    expect(getLastFocusSlots()).toBeUndefined()
-    expect(mockPlayNode.focus).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'probe' })).toHaveTextContent('none:false')
   })
 
-  test('arms the TV play focus after mount and spends it on first focus', async () => {
+  test('arms the TV play focus on expand and spends it on first focus', async () => {
     isTvSpy.mockReturnValue(true)
     jest.replaceProperty(Platform, 'OS', 'android')
-    const { rerender } = await renderRow()
+    const { rerender } = await renderScope({ isExpanded: false })
 
-    expect(getPlay().props.hasTVPreferredFocus).toBe(true)
+    expect(screen.getByRole('button', { name: 'probe' })).toHaveTextContent('tv:false')
 
-    await fireEvent(getPlay(), 'focus')
-
-    expect(getPlay().props.hasTVPreferredFocus).toBe(false)
-
-    await rerender(
-      <FullscreenFocusScope isExpanded hasOpenOverlay={false}>
-        <PlayerControlsRow
-          stopSeek={jest.fn()}
-          startSeek={jest.fn()}
-          styles={createStyles(LightTheme)}
-        />
-      </FullscreenFocusScope>,
+    const tree = (isExpanded: boolean, hasOpenOverlay = false) => (
+      <FullscreenTvFocusProviderRoot isExpanded={isExpanded} hasOpenOverlay={hasOpenOverlay}>
+        <FullscreenFocusTrap>
+          <Probe />
+        </FullscreenFocusTrap>
+      </FullscreenTvFocusProviderRoot>
     )
+    await rerender(tree(true))
+    expect(screen.getByRole('button', { name: 'probe' })).toHaveTextContent('tv:true')
 
-    expect(getPlay().props.hasTVPreferredFocus).toBe(false)
-  })
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'probe' }))
+    })
+    expect(screen.getByRole('button', { name: 'probe' })).toHaveTextContent('tv:false')
 
-  test('arms the TV play focus when a pre-mounted fullscreen expands after sitting collapsed', async () => {
-    isTvSpy.mockReturnValue(true)
-    jest.replaceProperty(Platform, 'OS', 'android')
-    const { rerender } = await renderRow({ isExpanded: false })
+    await rerender(tree(true))
+    expect(screen.getByRole('button', { name: 'probe' })).toHaveTextContent('tv:false')
 
-    expect(getPlay().props.hasTVPreferredFocus).toBe(false)
-
-    await rerender(
-      <FullscreenFocusScope isExpanded hasOpenOverlay={false}>
-        <PlayerControlsRow
-          stopSeek={jest.fn()}
-          startSeek={jest.fn()}
-          styles={createStyles(LightTheme)}
-        />
-      </FullscreenFocusScope>,
-    )
-
-    expect(getPlay().props.hasTVPreferredFocus).toBe(true)
-  })
-
-  test('desktop web with a fine pointer never autofocuses the play button', async () => {
-    jest.replaceProperty(Platform, 'OS', 'web')
-    await renderRow()
-
-    expect(getPlay().props.hasTVPreferredFocus).not.toBe(true)
-    expect(mockPlayNode.focus).not.toHaveBeenCalled()
-    expect(getLastFocusSlots()).toBeUndefined()
-  })
-
-  test('touch platforms never claim the play focus', async () => {
-    jest.replaceProperty(Platform, 'OS', 'ios')
-    await renderRow()
-
-    expect(mockPlayNode.focus).not.toHaveBeenCalled()
-    expect(getLastFocusSlots()).toBeUndefined()
+    await rerender(tree(false))
+    await rerender(tree(true))
+    expect(screen.getByRole('button', { name: 'probe' })).toHaveTextContent('tv:true')
   })
 
   test('skips the claim when the fullscreen opens with an overlay', async () => {
     isTvSpy.mockReturnValue(true)
     jest.replaceProperty(Platform, 'OS', 'android')
-    await renderRow({ hasOpenOverlay: true })
+    await renderScope({ hasOpenOverlay: true })
 
-    expect(getPlay().props.hasTVPreferredFocus).toBe(false)
+    expect(screen.getByRole('button', { name: 'probe' })).toHaveTextContent('tv:false')
   })
 
   test('skips the claim when the fullscreen opens collapsed', async () => {
     isTvSpy.mockReturnValue(true)
     jest.replaceProperty(Platform, 'OS', 'android')
-    await renderRow({ isExpanded: false })
+    await renderScope({ isExpanded: false })
 
-    expect(getPlay().props.hasTVPreferredFocus).toBe(false)
+    expect(screen.getByRole('button', { name: 'probe' })).toHaveTextContent('tv:false')
   })
 })

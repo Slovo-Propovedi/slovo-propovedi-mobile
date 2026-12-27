@@ -16,6 +16,7 @@ export const PlayerControlsSection = (props: PlayerControlsSectionProps) => {
 
   return (
     <Animated.View
+      pointerEvents='box-none'
       style={[
         styles.bottomContentContainer,
         {

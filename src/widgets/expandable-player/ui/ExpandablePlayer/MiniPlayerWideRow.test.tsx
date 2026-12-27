@@ -4,7 +4,7 @@ import { type ReactNode } from 'react'
 import { Platform, type StyleProp, type TextStyle } from 'react-native'
 import { type TestInstance } from 'test-renderer'
 import { UNAVAILABLE_TAB_MESSAGE, UNAVAILABLE_TAB_TITLE } from 'widgets/tab-bar/ui/useTabPress'
-import { isPlayerExpandedAtom, PlayerControlsSize } from 'entities/player'
+import { isPlayerExpandedAtom } from 'entities/player'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
@@ -21,7 +21,7 @@ import { showPlaylistAtom } from '../../model/showPlaylistAtom'
 import { showSoundSettingsAtom } from '../../model/showSoundSettingsAtom'
 import { MiniPlayerWideRow } from './MiniPlayerWideRow'
 import { createMiniStyles } from './miniStyles'
-import { MINI_WIDE_ACTION_ICON_SIZE, WIDE_SKIP_GLYPH_SIZE } from './miniWideStyles'
+import { MINI_WIDE_ACTION_ICON_SIZE } from './miniWideStyles'
 
 const ADD_TO_FAVORITES_LABEL = 'Добавить в избранное'
 const REMOVE_FROM_FAVORITES_LABEL = 'Убрать из избранного'
@@ -36,9 +36,6 @@ const SHARE_MENU_TEXT = 'Поделиться проповедью'
 const SHARE_COPY_TEXT = 'Копировать ссылку'
 const MODAL_BACKDROP_TEST_ID = 'modal-backdrop'
 const REPEAT_OFF_LABEL = 'Повтор: выключен'
-const PREV_LABEL = 'Предыдущая проповедь'
-const NEXT_LABEL = 'Следующая проповедь'
-const PLAY_LABEL = 'Воспроизвести'
 const DROPDOWN_TEST_ID = 'anchored-dropdown'
 const TRANSPORT_CLUSTER_TEST_ID = 'mini-transport-cluster'
 const ARTWORK_URL = 'https://example.com/artwork.jpg'
@@ -125,7 +122,6 @@ const mockSnapshotMembership = jest.fn()
 const mockDropdownProps = jest.fn()
 const mockPlayerMenuProps = jest.fn()
 const mockRepeatToggleProps = jest.fn()
-const mockTransportProps = jest.fn()
 
 // The icon tints of the pill's transport must follow the active theme, exactly
 // like the compact pill's play button. Mocking the hook pins the theme instead
@@ -151,12 +147,6 @@ jest.mock('entities/playlist', () => ({
 jest.mock('entities/player', () => {
   const { action, atom } = jest.requireActual('@reatom/framework')
   const { Pressable, Text } = jest.requireActual('react-native')
-  const { PlayerControlButton } = jest.requireActual(
-    'entities/player/ui/control-button/control-button',
-  )
-  const { PlayerControlButtonType } = jest.requireActual(
-    'entities/player/ui/control-button/control-button.types',
-  )
   // The open action mirrors the real one: the sheet atom flips a microtask after
   // the call, so a handler that fire-and-forgets it would show the overlay first.
   const mockIsPlayerExpandedAtom = atom(false, 'mockIsPlayerExpandedAtom')
@@ -173,8 +163,6 @@ jest.mock('entities/player', () => {
       await Promise.resolve()
       mockIsPlayerExpandedAtom(ctx, true)
     }, 'mockOpenPlayerSheet'),
-    PlayerControlButtonType,
-    PlayerControlsSize: { Small: 20 },
     PlayerRepeatToggle: (props: { inactiveColor?: string; size?: number }) => {
       mockRepeatToggleProps(props)
 
@@ -182,31 +170,6 @@ jest.mock('entities/player', () => {
         <Pressable accessibilityRole='button' accessibilityLabel='Повтор: выключен'>
           <Text>repeat</Text>
         </Pressable>
-      )
-    },
-    SermonPlayerControls: ({
-      color,
-      excludeButtons = [],
-      prevNextSize,
-      size,
-    }: {
-      color?: string
-      excludeButtons?: string[]
-      prevNextSize?: number
-      size?: number
-    }) => {
-      mockTransportProps({ color, prevNextSize, size })
-
-      return (
-        <>
-          {!excludeButtons.includes(PlayerControlButtonType.Prev) && (
-            <PlayerControlButton type={PlayerControlButtonType.Prev} />
-          )}
-          <PlayerControlButton type={PlayerControlButtonType.Play} />
-          {!excludeButtons.includes(PlayerControlButtonType.Next) && (
-            <PlayerControlButton type={PlayerControlButtonType.Next} />
-          )}
-        </>
       )
     },
   }
@@ -336,7 +299,8 @@ const findIndexByLabel = (label: string) =>
 
 const findIndexByText = (text: string) => findNodeIndex(node => node.props.children === text)
 
-const findIndexByArtwork = () => findNodeIndex(node => node.props.testID === 'mini-artwork-slot')
+const findIndexByTestId = (testID: string) => findNodeIndex(node => node.props.testID === testID)
+const findIndexByArtwork = () => findIndexByTestId('mini-artwork-slot')
 const findIndexByTitleSlot = () => findNodeIndex(node => node.props.testID === 'mini-title-slot')
 
 const expectAscending = (positions: number[]) => {
@@ -359,37 +323,30 @@ describe('<MiniPlayerWideRow>', () => {
     jest.restoreAllMocks()
   })
 
-  test('renders repeat, transport, favorite, text and menu controls', async () => {
-    const { getByLabelText, getByRole } = await renderRow()
+  test('renders repeat, the reserved transport slot, favorite, text and menu controls', async () => {
+    const { getByLabelText, getByRole, getByTestId, queryByRole } = await renderRow()
 
     expect(getByRole('button', { name: REPEAT_OFF_LABEL })).toBeTruthy()
-    expect(getByRole('button', { name: PREV_LABEL })).toBeTruthy()
-    expect(getByRole('button', { name: PLAY_LABEL })).toBeTruthy()
-    expect(getByRole('button', { name: NEXT_LABEL })).toBeTruthy()
+    expect(getByTestId('mini-transport-slot')).toBeTruthy()
+    expect(queryByRole('button', { name: /Воспроизвести|Пауза/ })).toBeNull()
     expect(getByLabelText(ADD_TO_FAVORITES_LABEL)).toBeTruthy()
     expect(getByLabelText(TEXT_SERMON_LABEL)).toBeTruthy()
     expect(getByLabelText(MENU_LABEL)).toBeTruthy()
   })
 
-  test('themes the transport glyphs and the repeat toggle from the dark theme', async () => {
+  test('themes the repeat toggle from the dark theme', async () => {
     await renderRow()
 
-    expect(mockTransportProps).toHaveBeenCalledWith(
-      expect.objectContaining({ color: DarkTheme.text }),
-    )
     expect(mockRepeatToggleProps).toHaveBeenCalledWith(
       expect.objectContaining({ inactiveColor: DarkTheme.text }),
     )
   })
 
-  test('themes the transport glyphs and the repeat toggle from the light theme', async () => {
+  test('themes the repeat toggle from the light theme', async () => {
     mockUseTheme.mockReturnValue(LIGHT_CONTEXT)
 
     await renderRow()
 
-    expect(mockTransportProps).toHaveBeenCalledWith(
-      expect.objectContaining({ color: LightTheme.text }),
-    )
     expect(mockRepeatToggleProps).toHaveBeenCalledWith(
       expect.objectContaining({ inactiveColor: LightTheme.text }),
     )
@@ -404,17 +361,11 @@ describe('<MiniPlayerWideRow>', () => {
     expect(getByText(`Ionicons:heart-outline:${MINI_WIDE_ACTION_ICON_SIZE}`)).toBeTruthy()
   })
 
-  test('prev/next sit between the base and play/pause glyph sizes', async () => {
-    await renderRow()
+  test('reserves the fixed wide transport slot for the persistent trio', async () => {
+    const { getByTestId } = await renderRow()
+    const slot = getByTestId('mini-transport-slot')
 
-    expect(mockTransportProps).toHaveBeenCalledWith(
-      expect.objectContaining({
-        prevNextSize: WIDE_SKIP_GLYPH_SIZE,
-        size: PlayerControlsSize.Small,
-      }),
-    )
-    expect(WIDE_SKIP_GLYPH_SIZE).toBeGreaterThan(PlayerControlsSize.Small)
-    expect(WIDE_SKIP_GLYPH_SIZE).toBeLessThan(PlayerControlsSize.Small * 2)
+    expect(slot).toBeTruthy()
   })
 
   test('toggles the favorite from the heart button', async () => {
@@ -799,9 +750,7 @@ describe('<MiniPlayerWideRow>', () => {
 
       expectAscending([
         findIndexByLabel(REPEAT_OFF_LABEL),
-        findIndexByLabel(PREV_LABEL),
-        findIndexByLabel(PLAY_LABEL),
-        findIndexByLabel(NEXT_LABEL),
+        findIndexByTestId('mini-transport-slot'),
         findIndexByLabel(ADD_TO_FAVORITES_LABEL),
         findIndexByArtwork(),
         findIndexByTitleSlot(),
@@ -840,9 +789,7 @@ describe('<MiniPlayerWideRow>', () => {
 
     expectAscending([
       findIndexByLabel(REPEAT_OFF_LABEL),
-      findIndexByLabel(PREV_LABEL),
-      findIndexByLabel(PLAY_LABEL),
-      findIndexByLabel(NEXT_LABEL),
+      findIndexByTestId('mini-transport-slot'),
       findIndexByLabel(ADD_TO_FAVORITES_LABEL),
       findIndexByArtwork(),
       findIndexByTitleSlot(),
@@ -866,9 +813,7 @@ describe('<MiniPlayerWideRow>', () => {
       expect(getByLabelText(OPEN_PLAYLIST_LABEL)).toBeTruthy()
       expect(getByLabelText(REPEAT_OFF_LABEL)).toBeTruthy()
       expect(getByLabelText(ADD_TO_FAVORITES_LABEL)).toBeTruthy()
-      expect(getByLabelText(PREV_LABEL)).toBeTruthy()
-      expect(getByLabelText(PLAY_LABEL)).toBeTruthy()
-      expect(getByLabelText(NEXT_LABEL)).toBeTruthy()
+      expect(getByTestId('mini-transport-slot')).toBeTruthy()
       expect(getByTestId(TRANSPORT_CLUSTER_TEST_ID)).not.toHaveStyle({ marginLeft: 'auto' })
     })
   })

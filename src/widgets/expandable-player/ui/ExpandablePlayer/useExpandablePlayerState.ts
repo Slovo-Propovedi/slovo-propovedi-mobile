@@ -2,14 +2,7 @@ import { useAtom } from '@reatom/npm-react'
 import { useRef } from 'react'
 import { useIsSearchFieldVisible } from 'features/sermon-search'
 import { isSearchChromeRetractAtom } from 'features/sermon-search/@x/barMorph'
-import {
-  currentAudioAtom,
-  currentPlaylistAtom,
-  isBufferingAtom,
-  isPlayerExpandedAtom,
-  isPlayingAtom,
-  useGuardedTogglePlay,
-} from 'entities/player'
+import { currentAudioAtom, currentPlaylistAtom, isPlayerExpandedAtom } from 'entities/player'
 import { isBarCollapsedAtom, tabBarHeightAtom } from 'shared/ui/layout'
 import { PLAYER_SIZES, useTheme } from 'shared/ui/theme'
 
@@ -35,11 +28,8 @@ export const useExpandablePlayerState = () => {
   const [isBarCollapsed] = useAtom(isBarCollapsedAtom)
   const isSearchFieldVisible = useIsSearchFieldVisible()
   const [isSearchFieldRetracted] = useAtom(isSearchChromeRetractAtom)
-  const [playing] = useAtom(isPlayingAtom)
   const [expanded] = useAtom(isPlayerExpandedAtom)
   const [playlist] = useAtom(currentPlaylistAtom)
-  const [isBuffering] = useAtom(isBufferingAtom)
-  const { togglePlay } = useGuardedTogglePlay()
 
   return {
     audio,
@@ -51,15 +41,14 @@ export const useExpandablePlayerState = () => {
     // and pulls the player back into the compact line. Focus hides the player
     // entirely (see ExpandablePlayer), so it does not affect the pose.
     isBarCollapsed: isBarCollapsed && !isSearchFieldVisible,
-    isBuffering,
     isLight,
     // The mini pill tucks under the bottom islands only while the input field
     // itself has focus; dialogs that hold the search focus leave it in place.
     // Its whole subtree must drop below the tab bar's zIndex 10 while tucked.
     isPillTucked: isSearchFieldRetracted && !expanded,
-    playing,
     playlist,
     tabBarHeight,
-    togglePlay,
   }
 }
+
+export type ExpandablePlayerState = ReturnType<typeof useExpandablePlayerState>

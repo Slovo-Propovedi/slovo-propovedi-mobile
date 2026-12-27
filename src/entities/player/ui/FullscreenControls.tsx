@@ -1,10 +1,14 @@
-import { type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native'
+import { type StyleProp, type ViewStyle } from 'react-native'
+import Animated from 'react-native-reanimated'
 import { playerTransportRow, playerTransportSlot } from 'shared/ui/layout'
 import { COLORS } from 'shared/ui/theme'
-import { BufferingIndicator } from './control-button/BufferingIndicator'
 import { PlayerControlButton } from './control-button/control-button'
 import { PlayerControlButtonType } from './control-button/control-button.types'
+import { type FullscreenTransportChrome } from './FullscreenControls.types'
+import { FullscreenTransportSideButton } from './FullscreenTransportSideButton'
+import { FullscreenTransportSpinner } from './FullscreenTransportSpinner'
 import { getExcludedButtons } from './getExcludedButtons'
+import { getFullscreenSlotLayerProps } from './getFullscreenSlotLayerProps'
 import {
   type ControlsNames,
   type PlayerControlsFocusSlots,
@@ -14,6 +18,7 @@ import {
 // play fix the three columns, and the actions row mirrors those same slots.
 export const FullscreenControls = ({
   buttonSize,
+  chrome,
   excludeButtons,
   focusSlots,
   isBuffering,
@@ -27,6 +32,8 @@ export const FullscreenControls = ({
   toggleTrack,
 }: {
   buttonSize: number
+  /** Optional persistent-transport slot overrides and colour styling. */
+  chrome?: FullscreenTransportChrome
   excludeButtons?: ControlsNames[]
   /** Native D-pad focus gate props per transport button. */
   focusSlots?: PlayerControlsFocusSlots
@@ -41,68 +48,62 @@ export const FullscreenControls = ({
   toggleTrack: (dir: 'next' | 'prev') => Promise<void>
 }) => {
   const excludedButtons = getExcludedButtons(excludeButtons)
-  const showSpinner = isBuffering
+  const buttonColor = chrome?.buttonColor ?? COLORS.white
+  const iconColorStyle = chrome?.iconColorStyle
+  const playSlot = chrome?.slot?.play
+  const sideProps = {
+    buttonSize,
+    chrome,
+    isDisabled: isTrackButtonDisabled,
+    onLongPressSeek,
+    onPressOutSeek,
+    toggleTrack,
+  }
 
   return (
-    <View style={[playerTransportRow, style]}>
+    <Animated.View pointerEvents='box-none' style={[playerTransportRow, style]}>
       {!excludedButtons[PlayerControlButtonType.Prev] && (
-        <View style={playerTransportSlot('side')}>
-          <PlayerControlButton
-            size={buttonSize}
-            color={COLORS.white}
-            onPressOut={onPressOutSeek}
-            dpadFocus={focusSlots?.prev}
-            isDisabled={isTrackButtonDisabled}
-            type={PlayerControlButtonType.Prev}
-            onPress={() => void toggleTrack('prev')}
-            onLongPress={onLongPressSeek ? () => onLongPressSeek('backward') : undefined}
-          />
-        </View>
+        <FullscreenTransportSideButton
+          {...sideProps}
+          kind='prev'
+          slot={chrome?.slot?.prev}
+          dpadFocus={focusSlots?.prev}
+        />
       )}
-      {!excludedButtons[PlayerControlButtonType.Play] &&
-        (showSpinner ? (
-          <View style={[playerTransportSlot('center'), { height: playButtonSize }]}>
-            <BufferingIndicator
-              size='large'
-              color={COLORS.white}
+      {!excludedButtons[PlayerControlButtonType.Play] && (
+        <Animated.View
+          {...getFullscreenSlotLayerProps(playSlot)}
+          ref={playSlot?.layerRef}
+          style={[playerTransportSlot('center'), { height: playButtonSize }, playSlot?.layerStyle]}
+        >
+          {isBuffering ? (
+            <FullscreenTransportSpinner
+              chrome={chrome}
               onPress={togglePlay}
               isPlaying={isPlaying}
               dpadFocus={focusSlots?.play}
-              style={styles.bufferingTarget}
             />
-          </View>
-        ) : (
-          <View style={[playerTransportSlot('center'), { height: playButtonSize }]}>
+          ) : (
             <PlayerControlButton
-              color={COLORS.white}
+              color={buttonColor}
               onPress={togglePlay}
               size={playButtonSize}
               dpadFocus={focusSlots?.play}
+              hitSlop={chrome?.buttonHitSlop}
+              iconColorStyle={iconColorStyle}
               type={isPlaying ? PlayerControlButtonType.Pause : PlayerControlButtonType.Play}
             />
-          </View>
-        ))}
-      {!excludedButtons[PlayerControlButtonType.Next] && (
-        <View style={playerTransportSlot('side')}>
-          <PlayerControlButton
-            size={buttonSize}
-            color={COLORS.white}
-            onPressOut={onPressOutSeek}
-            dpadFocus={focusSlots?.next}
-            isDisabled={isTrackButtonDisabled}
-            type={PlayerControlButtonType.Next}
-            onPress={() => void toggleTrack('next')}
-            onLongPress={onLongPressSeek ? () => onLongPressSeek('forward') : undefined}
-          />
-        </View>
+          )}
+        </Animated.View>
       )}
-    </View>
+      {!excludedButtons[PlayerControlButtonType.Next] && (
+        <FullscreenTransportSideButton
+          {...sideProps}
+          kind='next'
+          slot={chrome?.slot?.next}
+          dpadFocus={focusSlots?.next}
+        />
+      )}
+    </Animated.View>
   )
 }
-
-const styles = StyleSheet.create({
-  bufferingTarget: {
-    height: '100%',
-    width: '100%',
-  },
-})

@@ -1,5 +1,6 @@
 import { Entypo } from '@expo/vector-icons'
 import {
+  type ColorValue,
   type GestureResponderEvent,
   type OpaqueColorValue,
   type PressableProps,
@@ -7,6 +8,7 @@ import {
   StyleSheet,
   type ViewStyle,
 } from 'react-native'
+import Animated, { type AnimatedStyle } from 'react-native-reanimated'
 import { match } from 'ts-pattern'
 import { type DpadFocusTarget } from 'shared/lib/tv'
 import { IconButton } from 'shared/ui/icon-button'
@@ -14,10 +16,13 @@ import { COLORS } from 'shared/ui/theme/colors'
 import { PlayerControlButtonType } from './control-button.types'
 import { getControlLabel } from './getControlLabel'
 
+const AnimatedEntypo = Animated.createAnimatedComponent(Entypo)
+
 export const PlayerControlButton = ({
   color,
   dpadFocus,
   hitSlop,
+  iconColorStyle,
   isDisabled,
   onLongPress,
   onPress,
@@ -30,6 +35,8 @@ export const PlayerControlButton = ({
   /** Native D-pad gate props of the control (focusable/nextFocus/ref). */
   dpadFocus?: DpadFocusTarget
   hitSlop?: PressableProps['hitSlop']
+  /** Optional animated colour style used by the persistent transport. */
+  iconColorStyle?: AnimatedStyle<{ color?: ColorValue }>
   isDisabled?: boolean | null
   onLongPress?: (event: GestureResponderEvent) => void
   onPress?: (event: GestureResponderEvent) => void
@@ -52,11 +59,12 @@ export const PlayerControlButton = ({
       disabled={Boolean(isDisabled)}
       accessibilityLabel={getControlLabel(type)}
       Icon={
-        <Entypo
+        <AnimatedEntypo
           size={size}
           style={[
             styles.icon,
             color !== undefined ? { color } : null,
+            iconColorStyle,
             isDisabled && styles.iconDisabled,
           ]}
           name={match(type)

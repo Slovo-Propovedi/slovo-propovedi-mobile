@@ -2645,3 +2645,56 @@ describe('web natural Tab cycle', () => {
     expect(sequence).not.toContain('mini-pill')
   })
 })
+
+test('fullscreen player: persistent transport joins the cycle between progress and actions', () => {
+  const env = setupCycle([
+    {
+      attrs: {},
+      children: [
+        {
+          attrs: { 'data-player-transport': 'true' },
+          children: [button('t-prev'), button('t-play'), button('t-next')],
+          id: 'fs-transport',
+        },
+        {
+          attrs: { 'data-fullscreen-player': 'true' },
+          children: [
+            button('fs-collapse'),
+            button('fs-tour'),
+            {
+              attrs: {},
+              children: [
+                { attrs: { role: 'slider', tabindex: '0' }, id: 'fs-progress' },
+                button('fs-duration'),
+                {
+                  attrs: { 'data-player-actions': 'true' },
+                  children: [button('fs-repeat'), button('fs-playlist-toggle'), button('fs-menu')],
+                  id: 'fs-actions',
+                },
+              ],
+              id: 'fs-controls',
+            },
+          ],
+          id: 'fs-player',
+        },
+      ],
+      id: 'fs-container',
+    },
+    button('page-pill'),
+  ])
+  const plan = resolveCyclePlan(env.root)
+  const ids = plan.stops.map(stop => (stop.node as FakeNode).id)
+
+  expect(ids).toEqual([
+    'fs-collapse',
+    'fs-tour',
+    'fs-progress',
+    'fs-duration',
+    't-prev',
+    't-play',
+    't-next',
+    'fs-repeat',
+    'fs-playlist-toggle',
+    'fs-menu',
+  ])
+})

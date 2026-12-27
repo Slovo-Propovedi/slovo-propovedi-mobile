@@ -3,6 +3,7 @@ import { type AnimatedStyle, type SharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { type createStyles } from '../ExpandablePlayer/styles'
+import { type FullscreenControlsFocus } from './fullscreenControlsFocus.types'
 import { type FullscreenHandlers } from './useFullscreenHandlers'
 
 /**
@@ -12,6 +13,8 @@ import { type FullscreenHandlers } from './useFullscreenHandlers'
 export interface FullscreenBodyProps {
   audio: AudioPlayerData
   coverStyle: AnimatedStyle<ViewStyle>
+  /** Shared fullscreen controls focus chain (TV). */
+  focusChain?: FullscreenControlsFocus
   fullStyle: AnimatedStyle<ViewStyle>
   handlers: FullscreenHandlers
   headerStyle: AnimatedStyle<ViewStyle>

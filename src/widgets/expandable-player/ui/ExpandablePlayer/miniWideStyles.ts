@@ -10,6 +10,9 @@ export const MINI_WIDE_ICON_SIZE = FONT_SIZES.xl
 // keeps the three transport icons one family without the skip triangles
 // dominating (feedback 2026-11-27).
 export const WIDE_SKIP_GLYPH_SIZE = 28
+// The wide pill plays at size Small × 2 (40); the persistent transport keeps the
+// same visual ratio at the wide rest.
+export const MINI_WIDE_PLAY_GLYPH_SIZE = 40
 // Repeat and favorite are the lighter edge actions: one shared glyph/box pair,
 // a touch smaller than the heart's previous 20-in-44 (feedback 2026-11-27).
 export const MINI_WIDE_ACTION_ICON_SIZE = 18
@@ -85,8 +88,11 @@ export const createWideMiniStyles = (theme: ThemeColors) =>
       flexDirection: 'row',
       gap: MINI_WIDE_CONTROL_GAP,
     },
-    // Fixed slot for the always-visible prev/play/next buttons.
+    // Fixed slot of the persistent transport trio (reserved placeholder here).
     transportControls: {
       width: MINI_WIDE_TRANSPORT_WIDTH,
+    },
+    transportSlot: {
+      height: MIN_TOUCH_TARGET,
     },
   })

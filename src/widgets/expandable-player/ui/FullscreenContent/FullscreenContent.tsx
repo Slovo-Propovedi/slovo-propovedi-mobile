@@ -2,7 +2,7 @@ import { useOrientationInsets } from 'shared/ui/layout'
 import { ExpandStagingContext } from './expandStagingContext'
 import { FullscreenBody } from './FullscreenBody'
 import { type FullscreenContentProps } from './FullscreenContentProps'
-import { FullscreenFocusScope } from './FullscreenFocusScope'
+import { FullscreenFocusTrap } from './FullscreenFocusScope'
 import { FullscreenSheets } from './FullscreenSheets'
 import { useExpandStagingValue } from './useExpandStageStyles'
 import { useFullscreenCollapseStyles } from './useFullscreenCollapseStyles'
@@ -11,6 +11,7 @@ import { useFullscreenHandlers } from './useFullscreenHandlers'
 import { usePlayerKeyboardSeek } from './usePlayerKeyboardSeek'
 
 export const FullscreenContent = ({
+  focusChain,
   fullStyle,
   isExpanded,
   isExpandedSettled = false,
@@ -57,12 +58,9 @@ export const FullscreenContent = ({
 
   if (!audio || !playlist) return null
 
-  const hasOpenOverlay =
-    handlers.showDetails || handlers.showMenu || handlers.showPlaylist || handlers.showSoundSettings
-
   return (
     <ExpandStagingContext.Provider value={staging}>
-      <FullscreenFocusScope isExpanded={isExpanded} hasOpenOverlay={hasOpenOverlay}>
+      <FullscreenFocusTrap>
         <FullscreenBody
           audio={audio}
           styles={styles}
@@ -73,6 +71,7 @@ export const FullscreenContent = ({
           fullStyle={fullStyle}
           isExpanded={isExpanded}
           coverStyle={coverStyle}
+          focusChain={focusChain}
           headerStyle={headerStyle}
           onCollapse={handleCollapsePress}
           onAddToPlaylist={onAddToPlaylist}
@@ -84,7 +83,7 @@ export const FullscreenContent = ({
           showSoundSettings={showSoundSettings}
           closeSoundSettings={handleCloseSoundSettings}
         />
-      </FullscreenFocusScope>
+      </FullscreenFocusTrap>
     </ExpandStagingContext.Provider>
   )
 }
