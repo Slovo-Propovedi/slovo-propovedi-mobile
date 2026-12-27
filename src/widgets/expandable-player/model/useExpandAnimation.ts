@@ -59,15 +59,16 @@ export const useExpandAnimation = (
   )
   useAppStateSnap(expanded, progress, settleOnSnap)
   // Resting geometry follows the SETTLED expand state (like `settledCollapsed`).
-  const { miniBarRestingStyle, restingGlassStyle, restingTransformStyle } = useRestingStyles({
-    barCollapsed: settledCollapsed,
-    contentWidth,
-    expanded: settledExpanded,
-    fullScreenHeight,
-    screenWidth,
-    tabBarHeight,
-    wideBottomInset,
-  })
+  const { collapsedGlassStyle, expandedGlassStyle, miniBarRestingStyle, restingTransformStyle } =
+    useRestingStyles({
+      barCollapsed: settledCollapsed,
+      contentWidth,
+      expanded: settledExpanded,
+      fullScreenHeight,
+      screenWidth,
+      tabBarHeight,
+      wideBottomInset,
+    })
   const { containerStyle, flightGlassStyle, miniBarStyle } = useGeometryAnimatedStyles({
     flightGeometry,
     geometryReapplyTick,
@@ -88,7 +89,9 @@ export const useExpandAnimation = (
 
   return {
     backdropStyle,
+    collapsedGlassStyle,
     containerStyle,
+    expandedGlassStyle,
     flightGeometry,
     flightGlassStyle,
     forceGeometryReapply,
@@ -97,7 +100,6 @@ export const useExpandAnimation = (
     miniBarRestingStyle,
     miniBarStyle,
     progress,
-    restingGlassStyle,
     restingTransformStyle,
     screenHeight,
     screenWidth,

@@ -82,8 +82,9 @@ export const ExpandablePlayerStage = ({
           flightGlassStyle={animation.flightGlassStyle}
           fullScreenHeight={animation.fullScreenHeight}
           isExpandedSettled={animation.settledExpanded}
-          restingGlassStyle={animation.restingGlassStyle}
           settledExpandedSv={animation.settledExpandedSv}
+          expandedGlassStyle={animation.expandedGlassStyle}
+          collapsedGlassStyle={animation.collapsedGlassStyle}
           sheetVisibilityStyle={animation.sheetVisibilityStyle}
           restingTransformStyle={animation.restingTransformStyle}
         />

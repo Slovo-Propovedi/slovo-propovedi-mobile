@@ -7,10 +7,22 @@ import { useGlassFlightOpacity } from '../../model/useGlassFlightOpacity'
 import { ContainerGlassLayer } from './ContainerGlassLayer'
 import { createStyles } from './styles'
 
-jest.mock('./BlurGlassLayer', () => ({ BlurGlassLayer: () => null }))
+const mockBlurProps: Array<{ restingGlassStyle?: Record<string, unknown> }> = []
+
+jest.mock('./BlurGlassLayer', () => ({
+  BlurGlassLayer: (props: { restingGlassStyle?: Record<string, unknown> }) => {
+    mockBlurProps.push(props)
+
+    return null
+  },
+}))
 jest.mock('./FlightGlassLayer', () => ({ FlightGlassLayer: () => null }))
 jest.mock('../../model/useGlassFlightOpacity', () => ({
-  useGlassFlightOpacity: jest.fn(() => ({ blurOpacityStyle: {}, flightOpacityStyle: {} })),
+  useGlassFlightOpacity: jest.fn(() => ({
+    blurOpacityStyle: {},
+    flightOpacityStyle: {},
+    glassFlightMix: { value: 0 },
+  })),
 }))
 
 const AUDIO: AudioPlayerData = {
@@ -22,19 +34,23 @@ const AUDIO: AudioPlayerData = {
   title: 'Тестовая проповедь',
 }
 
+const COLLAPSED_GLASS_STYLE = { left: 12 }
+const EXPANDED_GLASS_STYLE = { left: 0 }
+
 const baseProps = {
   audio: AUDIO,
   closeFullscreen: jest.fn(),
+  collapsedGlassStyle: COLLAPSED_GLASS_STYLE,
   containerStyle: {},
   currentTheme: LightTheme,
   expanded: false,
+  expandedGlassStyle: EXPANDED_GLASS_STYLE,
   flightGlassStyle: {},
   fullScreenHeight: 800,
   fullStyle: {},
   panGesture: {} as GestureType,
   playlist: null,
   progress: { value: 0 } as unknown as SharedValue<number>,
-  restingGlassStyle: {},
   restingTransformStyle: {},
   screenWidth: 400,
   settledExpandedSv: { value: false } as unknown as SharedValue<boolean>,
@@ -44,6 +60,11 @@ const baseProps = {
 }
 
 describe('<ContainerGlassLayer> rest-committed mirror', () => {
+  beforeEach(() => {
+    mockBlurProps.length = 0
+    jest.mocked(useGlassFlightOpacity).mockClear()
+  })
+
   test('defaults the committed resting layout to collapsed when the prop is omitted', async () => {
     await renderWithProviders(<ContainerGlassLayer {...baseProps} />)
 
@@ -51,5 +72,19 @@ describe('<ContainerGlassLayer> rest-committed mirror', () => {
     const restCommittedExpandedSv = lastCall?.[2]
 
     expect(restCommittedExpandedSv?.value).toBe(false)
+    expect(mockBlurProps.at(-1)?.restingGlassStyle).toBe(COLLAPSED_GLASS_STYLE)
+  })
+
+  test('switches the blur glass to the expanded resting style when the settled flag flips', async () => {
+    const { rerender } = await renderWithProviders(
+      <ContainerGlassLayer {...baseProps} isExpandedSettled={false} />,
+    )
+    expect(mockBlurProps.at(-1)?.restingGlassStyle).toBe(COLLAPSED_GLASS_STYLE)
+
+    await rerender(<ContainerGlassLayer {...baseProps} isExpandedSettled />)
+
+    expect(mockBlurProps.at(-1)?.restingGlassStyle).toBe(EXPANDED_GLASS_STYLE)
+    const lastCall = jest.mocked(useGlassFlightOpacity).mock.calls.at(-1)
+    expect(lastCall?.[2]?.value).toBe(true)
   })
 })

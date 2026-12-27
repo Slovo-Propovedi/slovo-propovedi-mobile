@@ -119,16 +119,17 @@ const PLAYLIST: PlaylistData = {
 const baseProps = {
   audio: AUDIO,
   closeFullscreen: jest.fn(),
+  collapsedGlassStyle: { borderTopLeftRadius: PLAYER_SIZES.miniPlayerHeight / 2 },
   containerStyle: {},
   currentTheme: LightTheme,
   expanded: false,
+  expandedGlassStyle: {},
   flightGlassStyle: {},
   fullScreenHeight: 800,
   fullStyle: {},
   panGesture: {} as GestureType,
   playlist: PLAYLIST,
   progress: { value: 0 } as unknown as SharedValue<number>,
-  restingGlassStyle: { borderTopLeftRadius: PLAYER_SIZES.miniPlayerHeight / 2 },
   restingTransformStyle: {},
   screenWidth: 400,
   settledExpandedSv: makeMutable(false),
@@ -445,7 +446,7 @@ describe('<ContainerView> fullscreen gating', () => {
         expanded={false}
         containerStyle={{ transform: CONTAINER_TRANSFORM }}
         flightGlassStyle={{ transform: CONTAINER_TRANSFORM }}
-        restingGlassStyle={{ left: 22, top: 12, width: 280 }}
+        collapsedGlassStyle={{ left: 22, top: 12, width: 280 }}
         restingTransformStyle={{ transform: RESTING_TRANSFORM }}
       />,
     )

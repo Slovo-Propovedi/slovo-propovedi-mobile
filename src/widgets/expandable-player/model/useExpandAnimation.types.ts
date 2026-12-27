@@ -6,7 +6,11 @@ import { type ExpandFlightGeometry } from './expandFlightContext'
 
 export interface UseExpandAnimationResult {
   backdropStyle: ReturnType<typeof useAnimatedStyle>
+  /** Collapsed-resting layout of the blur glass (pill rect). */
+  collapsedGlassStyle: ReturnType<typeof getRestingGlassStyle>
   containerStyle: ReturnType<typeof useAnimatedStyle>
+  /** Expanded-resting layout of the blur glass (fullscreen fill). */
+  expandedGlassStyle: ReturnType<typeof getRestingGlassStyle>
   /** Shared pre-paint channels every flight layer derives from. */
   flightGeometry: ExpandFlightGeometry
   /** Animated transform style of the SVG flight glass layer. */
@@ -19,7 +23,6 @@ export interface UseExpandAnimationResult {
   miniBarRestingStyle: ReturnType<typeof getMiniBarStyle>
   miniBarStyle: ReturnType<typeof useAnimatedStyle>
   progress: SharedValue<number>
-  restingGlassStyle: ReturnType<typeof getRestingGlassStyle>
   restingTransformStyle: ReturnType<typeof getRestingTransformStyle>
   screenHeight: number
   screenWidth: number

@@ -62,16 +62,17 @@ export const useRestingStyles = ({
       tabBarHeight,
       wideBottomInset,
     })
-    const restingGlassStyle = getRestingGlassStyle({
+    const glassInput = {
       barCollapsed: restingBarCollapsed,
       contentWidth,
-      expanded,
       fullScreenHeight,
       isWideLayout,
       screenWidth,
       tabBarHeight,
       wideBottomInset,
-    })
+    }
+    const collapsedGlassStyle = getRestingGlassStyle({ ...glassInput, expanded: false })
+    const expandedGlassStyle = getRestingGlassStyle({ ...glassInput, expanded: true })
     // The committed width must differ from the UI-thread value for Yoga to
     // re-lay the marquee box out (see getHealedMiniBarRestingStyle).
     const miniBarRestingStyle = getHealedMiniBarRestingStyle(
@@ -87,7 +88,7 @@ export const useRestingStyles = ({
       restingBarCollapsed,
     )
 
-    return { miniBarRestingStyle, restingGlassStyle, restingTransformStyle }
+    return { collapsedGlassStyle, expandedGlassStyle, miniBarRestingStyle, restingTransformStyle }
   }, [
     contentWidth,
     expanded,

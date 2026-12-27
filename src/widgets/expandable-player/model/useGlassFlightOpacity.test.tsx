@@ -212,6 +212,35 @@ describe('useGlassFlightOpacity', () => {
     expect(await harness.converge()).toBe('rest')
   })
 
+  test('hands over to blur glass within the crossfade when a drag reaches the pill and releases', async () => {
+    const harness = await setup({ progress: 1, restCommitted: true, settled: true })
+    expect(await harness.converge()).toBe('rest')
+
+    // Drag all the way to the pill: the endpoint pre-commit flips the layout
+    // mirror during the drag (blur hidden), the settle mirror still holds.
+    await act(async () => {
+      setExpandGestureActive(true)
+      harness.progress.value = 0.4
+    })
+    expect(await harness.converge()).toBe('flight')
+    await act(async () => {
+      harness.progress.value = 0
+      harness.restCommittedExpandedSv.value = false
+    })
+    expect(harness.prepare()).toBe('flight')
+
+    // Release at the pill: the UI settle mirror flips together with the
+    // gesture end (no React settle commit involved), so the glass enters
+    // rest and the backdrop releases with the ~100 ms blur crossfade.
+    await act(async () => {
+      setExpandGestureActive(false)
+      harness.settledExpandedSv.value = false
+    })
+
+    expect(await harness.converge()).toBe('rest')
+    expect(harness.opacities()).toEqual({ blur: 1, flight: 0 })
+  })
+
   test('rapid collapse/expand cycling converges at every rest and never paints blur over a stale layout', async () => {
     const harness = await setup({ progress: 0, restCommitted: false, settled: false })
     expect(await harness.converge()).toBe('rest')

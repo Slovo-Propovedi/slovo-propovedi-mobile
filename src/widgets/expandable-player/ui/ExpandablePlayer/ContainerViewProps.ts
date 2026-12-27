@@ -13,9 +13,13 @@ import { type createStyles } from './styles'
 export interface ContainerViewProps {
   audio: AudioPlayerData
   closeFullscreen: () => void
+  /** Collapsed-resting layout of the blur glass (pill rect). */
+  collapsedGlassStyle: ViewStyle
   containerStyle: AnimatedStyle<ViewStyle>
   currentTheme: ThemeColors
   expanded: boolean
+  /** Expanded-resting layout of the blur glass (fullscreen fill). */
+  expandedGlassStyle: ViewStyle
   /** Animated transform style of the SVG flight glass layer. */
   flightGlassStyle: AnimatedStyle<ViewStyle>
   /** Fullscreen layout height the container and glass box are laid out at. */
@@ -31,7 +35,6 @@ export interface ContainerViewProps {
   playlist: null | PlaylistData
   /** Expand/collapse progress driving the staged group hiding. */
   progress: SharedValue<number>
-  restingGlassStyle: ViewStyle
   restingTransformStyle: ViewStyle
   /** Live window width the container and glass box are laid out at. */
   screenWidth: number

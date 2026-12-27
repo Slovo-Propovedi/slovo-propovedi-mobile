@@ -32,7 +32,7 @@ export const BlurGlassLayer = ({
   blurOpacityStyle: AnimatedStyle<ViewStyle>
   isLight: boolean
   progress: ContainerViewProps['progress']
-  restingGlassStyle: ContainerViewProps['restingGlassStyle']
+  restingGlassStyle: ContainerViewProps['collapsedGlassStyle']
   styles: ContainerViewProps['styles']
   tabBarHeight: number
 }) => {

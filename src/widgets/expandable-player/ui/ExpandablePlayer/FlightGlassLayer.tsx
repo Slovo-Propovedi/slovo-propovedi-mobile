@@ -27,7 +27,6 @@ import { useBackdropPainted } from './useBackdropPainted'
  * @param root0.glassFlightMix - Glass state machine crossfade mix (0 blur, 1 SVG).
  * @param root0.isLight - Active theme for the SVG glass paint.
  * @param root0.progress - Expand/collapse progress driving the backdrop crossfade.
- * @param root0.restCommittedExpandedSv - UI-thread mirror of the committed resting layout.
  * @param root0.restingTransformStyle - Committed resting transform of the box.
  * @param root0.screenWidth - Live window width of the box.
  * @param root0.settledExpandedSv - UI-thread mirror of the settled expand state.
@@ -42,7 +41,6 @@ export const FlightGlassLayer = ({
   glassFlightMix,
   isLight,
   progress,
-  restCommittedExpandedSv,
   restingTransformStyle,
   screenWidth,
   settledExpandedSv,
@@ -56,7 +54,6 @@ export const FlightGlassLayer = ({
   glassFlightMix: ContainerViewProps['progress']
   isLight: boolean
   progress: ContainerViewProps['progress']
-  restCommittedExpandedSv: ContainerViewProps['settledExpandedSv']
   restingTransformStyle: ContainerViewProps['restingTransformStyle']
   screenWidth: number
   settledExpandedSv: ContainerViewProps['settledExpandedSv']
@@ -69,7 +66,7 @@ export const FlightGlassLayer = ({
       ? getFlightBackdropOpacity(
           progress.value,
           glassFlightMix.value,
-          settledExpandedSv.value || restCommittedExpandedSv.value,
+          settledExpandedSv.value,
           expandGestureActiveSv.value,
         )
       : 0,

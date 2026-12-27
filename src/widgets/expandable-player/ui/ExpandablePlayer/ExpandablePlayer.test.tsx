@@ -70,7 +70,9 @@ jest.mock('../../model/useBackgroundRecovery', () => ({
 jest.mock('../../model/useExpandAnimation', () => ({
   useExpandAnimation: jest.fn(() => ({
     backdropStyle: {},
+    collapsedGlassStyle: {},
     containerStyle: {},
+    expandedGlassStyle: {},
     flightGeometry: {
       barProgress: { value: 0 },
       contentWidthShared: { value: 390 },
@@ -92,7 +94,6 @@ jest.mock('../../model/useExpandAnimation', () => ({
     miniBarRestingStyle: {},
     miniBarStyle: {},
     progress: { value: 0 },
-    restingGlassStyle: {},
     restingTransformStyle: {},
     screenHeight: 800,
     screenWidth: 400,

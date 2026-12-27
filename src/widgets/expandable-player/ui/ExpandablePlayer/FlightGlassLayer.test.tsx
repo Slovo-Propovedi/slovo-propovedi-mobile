@@ -42,12 +42,10 @@ const makeGeometry = () => ({
 const renderLayer = async ({
   mix = 0,
   progressValue,
-  restCommitted = false,
   settledExpanded = false,
 }: {
   mix?: number
   progressValue: number
-  restCommitted?: boolean
   settledExpanded?: boolean
 }) => {
   const progress = makeMutable(progressValue)
@@ -67,7 +65,6 @@ const renderLayer = async ({
         glassFlightMix={makeMutable(mix)}
         styles={createStyles(LightTheme)}
         settledExpandedSv={makeMutable(settledExpanded)}
-        restCommittedExpandedSv={makeMutable(restCommitted)}
       />
     </ExpandFlightProvider>,
   )
@@ -142,10 +139,12 @@ describe('<FlightGlassLayer> backdrop opacity (native ForeignObject drops child 
   })
 
   test('keeps the blurhash visible through a collapse flight and its settle lag', async () => {
-    await renderLayer({ mix: 1, progressValue: 0.1, restCommitted: true, settledExpanded: true })
+    await renderLayer({ mix: 1, progressValue: 0.1, settledExpanded: true })
     expect(backdropOpacity()).toBe(1)
 
-    await renderLayer({ mix: 1, progressValue: 0, restCommitted: true, settledExpanded: false })
+    // The expanded settle mirror has not flipped yet (settle lag): the flight
+    // glass still holds the blurhash regardless of the pre-committed layout.
+    await renderLayer({ mix: 1, progressValue: 0, settledExpanded: true })
     expect(backdropOpacity()).toBe(1)
   })
 
@@ -161,7 +160,12 @@ describe('<FlightGlassLayer> backdrop opacity (native ForeignObject drops child 
     await renderLayer({ mix: 1, progressValue: 0.3 })
     expect(backdropOpacity()).toBeCloseTo(0.3, 9)
 
-    await renderLayer({ mix: 0, progressValue: 1, restCommitted: true, settledExpanded: true })
+    // Even when the expanded resting layout was pre-committed (mix already 0),
+    // expanding keeps the progressive fade driven by progress.
+    await renderLayer({ mix: 0, progressValue: 0.3, settledExpanded: false })
+    expect(backdropOpacity()).toBeCloseTo(0.3, 9)
+
+    await renderLayer({ mix: 0, progressValue: 1, settledExpanded: true })
     expect(backdropOpacity()).toBe(1)
   })
 })

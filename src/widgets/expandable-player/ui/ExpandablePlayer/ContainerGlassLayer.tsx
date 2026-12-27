@@ -4,6 +4,7 @@ import { useSharedValue } from 'react-native-reanimated'
 import { useTheme } from 'shared/ui/theme'
 import { resolveArtworkBlurhash } from '../../lib/resolveArtworkBlurhash'
 import { useGlassFlightOpacity } from '../../model/useGlassFlightOpacity'
+import { usePrecommittedGlassLayout } from '../../model/usePrecommittedGlassLayout'
 import { BlurGlassLayer } from './BlurGlassLayer'
 import { type ContainerViewProps } from './ContainerViewProps'
 import { FlightGlassLayer } from './FlightGlassLayer'
@@ -15,13 +16,15 @@ import { FlightGlassLayer } from './FlightGlassLayer'
  * sheet moves. The slot itself never animates geometry.
  * @param root0 - Container glass props.
  * @param root0.audio - Current track audio.
+ * @param root0.collapsedGlassStyle - Collapsed-resting layout of the blur glass.
  * @param root0.currentTheme - Active theme colors.
+ * @param root0.expanded - Live expand atom (flight destination).
+ * @param root0.expandedGlassStyle - Expanded-resting layout of the blur glass.
  * @param root0.flightGlassStyle - Animated transform of the flight glass box.
  * @param root0.fullScreenHeight - Fullscreen layout height of the flight box.
  * @param root0.isExpandedSettled - Settled expand state committed by React.
  * @param root0.playlist - Current playlist, if any.
  * @param root0.progress - Expand/collapse progress (0 = mini pill, 1 = fullscreen).
- * @param root0.restingGlassStyle - Committed resting layout of the blur glass.
  * @param root0.restingTransformStyle - Committed resting transform of the flight box.
  * @param root0.screenWidth - Live window width of the flight box.
  * @param root0.settledExpandedSv - UI-thread mirror of the settled expand state.
@@ -31,13 +34,15 @@ import { FlightGlassLayer } from './FlightGlassLayer'
  */
 export const ContainerGlassLayer = ({
   audio,
+  collapsedGlassStyle,
   currentTheme,
+  expanded,
+  expandedGlassStyle,
   flightGlassStyle,
   fullScreenHeight,
   isExpandedSettled = false,
   playlist,
   progress,
-  restingGlassStyle,
   restingTransformStyle,
   screenWidth,
   settledExpandedSv,
@@ -46,18 +51,27 @@ export const ContainerGlassLayer = ({
   tabBarHeight,
 }: ContainerViewProps) => {
   const { isLight } = useTheme()
-  // Mirror the resting-layout truth on the UI thread only once React actually
-  // committed the resting styles for the new settled state: flipping this SV in
-  // the layout effect is the handover gate of the glass crossfade.
+  // Mirror the committed blur-glass resting layout on the UI thread: flipping
+  // this SV is the glass crossfade handover gate. The layout is pre-committed
+  // while the blur is hidden (or at a rest endpoint), so the handover never
+  // waits for the heavy settled-state React commit.
   const restCommittedExpandedSv = useSharedValue(isExpandedSettled)
-  useLayoutEffect(() => {
-    restCommittedExpandedSv.value = isExpandedSettled
-  }, [isExpandedSettled, restCommittedExpandedSv])
   const { blurOpacityStyle, flightOpacityStyle, glassFlightMix } = useGlassFlightOpacity(
     progress,
     settledExpandedSv,
     restCommittedExpandedSv,
   )
+  const layoutExpanded = usePrecommittedGlassLayout(
+    expanded,
+    isExpandedSettled,
+    progress,
+    glassFlightMix,
+  )
+  useLayoutEffect(() => {
+    // eslint-disable-next-line react-hooks/immutability -- Reanimated shared value: committed resting-layout mirror
+    restCommittedExpandedSv.value = layoutExpanded
+  }, [layoutExpanded, restCommittedExpandedSv])
+  const restingGlassStyle = layoutExpanded ? expandedGlassStyle : collapsedGlassStyle
   const blurhash = resolveArtworkBlurhash(audio, playlist)
 
   return (
@@ -83,7 +97,6 @@ export const ContainerGlassLayer = ({
         settledExpandedSv={settledExpandedSv}
         flightOpacityStyle={flightOpacityStyle}
         restingTransformStyle={restingTransformStyle}
-        restCommittedExpandedSv={restCommittedExpandedSv}
       />
     </View>
   )
