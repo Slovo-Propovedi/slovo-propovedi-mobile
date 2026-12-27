@@ -1,4 +1,4 @@
-import { getErrorMessage } from './error-utils'
+import { formatErrorDetail, getErrorMessage } from './error-utils'
 
 const AXIOS_MESSAGE = 'Request failed with status code 400'
 
@@ -46,5 +46,39 @@ describe('getErrorMessage', () => {
     expect(getErrorMessage(new Error('boom'))).toBe('boom')
     expect(getErrorMessage('boom')).toBe('boom')
     expect(getErrorMessage(null)).toBe('Неизвестная ошибка')
+  })
+})
+
+describe('formatErrorDetail', () => {
+  const HEADLINE = 'TypeError: playlist is undefined'
+  const APP_FRAMES = Array.from(
+    { length: 7 },
+    (_, index) => `    at appStep${index} (src/pages/listen/ui/ListenScreen.tsx:${index + 1}:3)`,
+  )
+  const NATIVE_FRAME =
+    '    at renderWithHooks (node_modules/react-native/Libraries/Renderer/ReactFabric-dev.js:100:5)'
+
+  test('keeps the headline and at most five app frames, dropping internals', () => {
+    const detail = [HEADLINE, APP_FRAMES[0], NATIVE_FRAME, ...APP_FRAMES.slice(1)].join('\n')
+
+    expect(formatErrorDetail(detail)).toBe(
+      [HEADLINE, ...APP_FRAMES.slice(0, 5).map(frame => frame.trim())].join('\n'),
+    )
+  })
+
+  test('keeps only the headline when no frame belongs to app code', () => {
+    const detail = [HEADLINE, NATIVE_FRAME, NATIVE_FRAME].join('\n')
+
+    expect(formatErrorDetail(detail)).toBe(HEADLINE)
+  })
+
+  test('leaves stack-less multi-line details unchanged', () => {
+    const detail = '{\n  "status": 400\n}'
+
+    expect(formatErrorDetail(detail)).toBe(detail)
+  })
+
+  test('returns an empty detail untouched', () => {
+    expect(formatErrorDetail('')).toBe('')
   })
 })

@@ -1,4 +1,5 @@
 import { act, fireEvent, screen } from '@testing-library/react-native'
+import { setStringAsync } from 'expo-clipboard'
 import { Text as MockText, Platform } from 'react-native'
 import { createKeyDownEvent } from '../../lib/testing/createKeyEvent'
 import { installFakeDom } from '../../lib/testing/installFakeDom'
@@ -15,6 +16,7 @@ jest.mock('../../lib/tv/requestNativeFocus', () => ({
 }))
 
 const mockedRequestNativeFocus = requestNativeFocus as jest.Mock
+const mockedSetStringAsync = setStringAsync as jest.MockedFunction<typeof setStringAsync>
 
 jest.mock('@expo/vector-icons', () => ({
   Ionicons: (props: { name: string }) => <MockText>{props.name}</MockText>,
@@ -39,6 +41,7 @@ const expectedCopyText = `ОШИБКА: ${MESSAGE}\n\nДЕТАЛИ:\n${DETAIL}`
 describe('<ErrorDialog>', () => {
   beforeEach(() => {
     onDismissMock.mockClear()
+    mockedSetStringAsync.mockClear()
   })
 
   test('does not render content when visible=false', async () => {
@@ -65,6 +68,29 @@ describe('<ErrorDialog>', () => {
     expect(screen.getByText(DETAIL)).toBeTruthy()
   })
 
+  test('shows and copies only the app frames of a long stack', async () => {
+    const detail = [
+      'TypeError: long failure',
+      '    at loadPlaylist (src/pages/playlist/ui/PlaylistScreen.tsx:42:7)',
+      '    at updateProps (node_modules/react-native/Libraries/Renderer/ReactFabric-dev.js:10:1)',
+    ].join('\n')
+
+    await renderWithProviders(<ErrorDialog {...defaultProps} detail={detail} />)
+
+    expect(screen.queryByText(/node_modules/)).toBeNull()
+    expect(screen.getByText(/loadPlaylist \(src\/pages\/playlist/)).toBeTruthy()
+
+    await act(async () => {
+      fireEvent.press(screen.getByText(COPY_LABEL))
+    })
+
+    expect(mockedSetStringAsync).toHaveBeenCalledWith(
+      `ОШИБКА: ${MESSAGE}\n\nДЕТАЛИ:\n` +
+        'TypeError: long failure\n' +
+        'at loadPlaylist (src/pages/playlist/ui/PlaylistScreen.tsx:42:7)',
+    )
+  })
+
   test('copy button initially shows copy label', async () => {
     await renderWithProviders(<ErrorDialog {...defaultProps} />)
 
@@ -72,15 +98,14 @@ describe('<ErrorDialog>', () => {
   })
 
   test('pressing copy calls setStringAsync with formatted error text', async () => {
-    const clipboard = jest.requireMock('expo-clipboard') as { setStringAsync: jest.Mock }
     await renderWithProviders(<ErrorDialog {...defaultProps} />)
 
     await act(async () => {
       fireEvent.press(screen.getByText(COPY_LABEL))
     })
 
-    expect(clipboard.setStringAsync).toHaveBeenCalledTimes(1)
-    expect(clipboard.setStringAsync).toHaveBeenCalledWith(expectedCopyText)
+    expect(mockedSetStringAsync).toHaveBeenCalledTimes(1)
+    expect(mockedSetStringAsync).toHaveBeenCalledWith(expectedCopyText)
   })
 
   test('copy button changes to copied label after press', async () => {

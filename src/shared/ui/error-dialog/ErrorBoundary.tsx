@@ -18,7 +18,8 @@ class ErrorBoundaryInternal extends Component<Props, State> {
     return { error }
   }
 
-  public componentDidCatch(_error: Error, errorInfo: ErrorInfo) {
+  public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+    console.error('[ErrorBoundary]', error.stack ?? error.message, errorInfo.componentStack)
     this.setState({ errorInfo })
   }
 

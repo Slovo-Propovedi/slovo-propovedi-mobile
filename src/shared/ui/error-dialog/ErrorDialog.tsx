@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons'
 import { Modal, Platform, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { formatErrorDetail } from '../../lib/error-utils'
 import { useEscapeKey } from '../../lib/escape-key/useEscapeKey'
 import { APP_MAX_CONTENT_WIDTH } from '../layout/appMaxWidth'
 import { ModalCloseButton } from '../modal-header/ModalCloseButton'
@@ -21,7 +22,8 @@ export const ErrorDialog = ({
   visible: boolean
 }) => {
   const { currentTheme } = useTheme()
-  const { copied, handleCopy } = useErrorCopy(message, detail)
+  const conciseDetail = formatErrorDetail(detail)
+  const { copied, handleCopy } = useErrorCopy(message, conciseDetail)
 
   useEscapeKey({
     enabled: Platform.OS === 'web' && visible,
@@ -43,7 +45,7 @@ export const ErrorDialog = ({
                   Детали ошибки:
                 </Text>
                 <Text selectable style={[styles.detailText, { color: currentTheme.text }]}>
-                  {detail}
+                  {conciseDetail}
                 </Text>
               </View>
             </ScrollView>

@@ -1,6 +1,7 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons'
 import { setStringAsync } from 'expo-clipboard'
 import { type ReactNode } from 'react'
+import { formatErrorDetail } from '../../lib/error-utils'
 import { ConfirmDialog } from '../confirm-dialog/ConfirmDialog'
 import { COLORS } from '../theme/colors'
 
@@ -20,7 +21,7 @@ export const ErrorModal = ({
   const handleCopy = () => {
     if (!error) return
 
-    const errorText = `Error: ${error.message}\n\nStack trace:\n${error.stack || 'No stack trace available'}`
+    const errorText = error.stack ? formatErrorDetail(error.stack) : `Error: ${error.message}`
 
     // Clipboard copy is cosmetic: a rejected write is not actionable for the user.
     void setStringAsync(errorText).catch(() => {})
