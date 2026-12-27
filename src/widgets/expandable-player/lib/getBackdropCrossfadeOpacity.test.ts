@@ -30,17 +30,17 @@ describe('getBackdropCrossfadeOpacity', () => {
 })
 
 describe('getFlightBackdropOpacity', () => {
-  test('keeps the textured backdrop visible through collapse and the settle handover', () => {
+  test('fades the textured backdrop out progressively with the collapse drag', () => {
     for (const p of [1, 0.8, 0.5, 0.3, 0.1, 0.02, 0]) {
-      const backdrop = getFlightBackdropOpacity(p, 1, true, false)
-      const blur = 1 - getGlassCrossfadeOpacity(1)
+      const backdrop = getFlightBackdropOpacity(p, 1, true)
 
-      expect(Math.max(backdrop, blur)).toBeGreaterThan(0.5)
+      expect(backdrop).toBeCloseTo(getBackdropCrossfadeOpacity(p), 10)
     }
+  })
 
-    // Settle handover: the blur glass crossfades in while the backdrop holds the surface.
+  test('hands the collapsed endpoint backdrop over with the blur-glass crossfade', () => {
     for (const mix of [1, 0.75, 0.5, 0.25, 0.1]) {
-      const backdrop = getFlightBackdropOpacity(0, mix, false, false)
+      const backdrop = getFlightBackdropOpacity(0, mix, false)
       const blur = 1 - getGlassCrossfadeOpacity(mix)
 
       expect(backdrop).toBeCloseTo(getGlassCrossfadeOpacity(mix), 10)
@@ -48,12 +48,12 @@ describe('getFlightBackdropOpacity', () => {
     }
 
     // True rest releases the backdrop to the translucent pill glass.
-    expect(getFlightBackdropOpacity(0, 0, false, false)).toBe(0)
+    expect(getFlightBackdropOpacity(0, 0, false)).toBe(0)
   })
 
   test('keeps the progressive crossfade while expanding', () => {
-    expect(getFlightBackdropOpacity(0.3, 1, false, false)).toBeCloseTo(0.3, 10)
-    expect(getFlightBackdropOpacity(0.6, 1, false, true)).toBeCloseTo(0.6, 10)
-    expect(getFlightBackdropOpacity(1, 1, true, false)).toBe(1)
+    expect(getFlightBackdropOpacity(0.3, 1, false)).toBeCloseTo(0.3, 10)
+    expect(getFlightBackdropOpacity(0.6, 1, true)).toBeCloseTo(0.6, 10)
+    expect(getFlightBackdropOpacity(1, 1, false)).toBe(1)
   })
 })

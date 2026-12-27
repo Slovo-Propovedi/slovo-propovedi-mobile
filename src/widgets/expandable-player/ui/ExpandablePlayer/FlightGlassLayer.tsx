@@ -35,7 +35,6 @@ const SHEEN_LOCATIONS: readonly [number, number, number] = [
  * @param root0.glassFlightMix - Glass state machine crossfade mix (0 blur, 1 flight).
  * @param root0.isLight - Active theme for the glass paint.
  * @param root0.progress - Expand/collapse progress driving the sheet geometry and backdrop.
- * @param root0.settledExpandedSv - UI-thread mirror of the settled expand state.
  * @param root0.styles - Player style sheet.
  */
 export const FlightGlassLayer = ({
@@ -45,7 +44,6 @@ export const FlightGlassLayer = ({
   glassFlightMix,
   isLight,
   progress,
-  settledExpandedSv,
   styles,
 }: {
   blurhash: null | string | undefined
@@ -54,7 +52,6 @@ export const FlightGlassLayer = ({
   glassFlightMix: ContainerViewProps['progress']
   isLight: boolean
   progress: ContainerViewProps['progress']
-  settledExpandedSv: ContainerViewProps['settledExpandedSv']
   styles: ContainerViewProps['styles']
 }) => {
   const channels = useExpandFlightGeometry()
@@ -75,12 +72,7 @@ export const FlightGlassLayer = ({
   }))
   const backdropOpacityStyle = useAnimatedStyle(() => ({
     opacity: isPainted
-      ? getFlightBackdropOpacity(
-          progress.value,
-          glassFlightMix.value,
-          settledExpandedSv.value,
-          expandGestureActiveSv.value,
-        )
+      ? getFlightBackdropOpacity(progress.value, glassFlightMix.value, expandGestureActiveSv.value)
       : 0,
   }))
   const fill = getGlassFill(isLight, Platform.OS === 'android' ? GLASS.android.fillAlphaBoost : 0)

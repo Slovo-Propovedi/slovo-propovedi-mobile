@@ -82,7 +82,6 @@ export const ContainerGlassLayer = ({
         progress={progress}
         currentTheme={currentTheme}
         glassFlightMix={glassFlightMix}
-        settledExpandedSv={settledExpandedSv}
         flightOpacityStyle={flightOpacityStyle}
       />
     </View>
