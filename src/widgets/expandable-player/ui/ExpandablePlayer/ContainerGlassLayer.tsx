@@ -81,7 +81,6 @@ export const ContainerGlassLayer = ({
         blurhash={blurhash}
         progress={progress}
         currentTheme={currentTheme}
-        glassFlightMix={glassFlightMix}
         flightOpacityStyle={flightOpacityStyle}
       />
     </View>

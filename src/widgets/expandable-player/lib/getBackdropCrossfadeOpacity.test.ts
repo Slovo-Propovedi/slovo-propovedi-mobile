@@ -2,7 +2,6 @@ import {
   getBackdropCrossfadeOpacity,
   getFlightBackdropOpacity,
 } from './getBackdropCrossfadeOpacity'
-import { getGlassCrossfadeOpacity } from './getGlassCrossfadeOpacity'
 
 describe('getBackdropCrossfadeOpacity', () => {
   test('ramps linearly across the whole flight from glass to blurhash', () => {
@@ -31,29 +30,23 @@ describe('getBackdropCrossfadeOpacity', () => {
 
 describe('getFlightBackdropOpacity', () => {
   test('fades the textured backdrop out progressively with the collapse drag', () => {
-    for (const p of [1, 0.8, 0.5, 0.3, 0.1, 0.02, 0]) {
-      const backdrop = getFlightBackdropOpacity(p, 1, true)
-
-      expect(backdrop).toBeCloseTo(getBackdropCrossfadeOpacity(p), 10)
-    }
+    for (const p of [1, 0.8, 0.5, 0.3, 0.1, 0.02, 0])
+      expect(getFlightBackdropOpacity(p)).toBeCloseTo(getBackdropCrossfadeOpacity(p), 10)
   })
 
-  test('hands the collapsed endpoint backdrop over with the blur-glass crossfade', () => {
-    for (const mix of [1, 0.75, 0.5, 0.25, 0.1]) {
-      const backdrop = getFlightBackdropOpacity(0, mix, false)
-      const blur = 1 - getGlassCrossfadeOpacity(mix)
+  test('stays monotonic through the exact-zero settle endpoint with no jump', () => {
+    const sweep = [0.05, 0.02, 0.01, 0.001, 0]
+    const opacities = sweep.map(getFlightBackdropOpacity)
 
-      expect(backdrop).toBeCloseTo(getGlassCrossfadeOpacity(mix), 10)
-      expect(Math.max(backdrop, blur)).toBeGreaterThanOrEqual(0.5)
-    }
+    for (let index = 1; index < opacities.length; index += 1)
+      expect(opacities[index]).toBeLessThanOrEqual(opacities[index - 1])
 
-    // True rest releases the backdrop to the translucent pill glass.
-    expect(getFlightBackdropOpacity(0, 0, false)).toBe(0)
+    expect(opacities.at(-1)).toBe(0)
   })
 
   test('keeps the progressive crossfade while expanding', () => {
-    expect(getFlightBackdropOpacity(0.3, 1, false)).toBeCloseTo(0.3, 10)
-    expect(getFlightBackdropOpacity(0.6, 1, true)).toBeCloseTo(0.6, 10)
-    expect(getFlightBackdropOpacity(1, 1, false)).toBe(1)
+    expect(getFlightBackdropOpacity(0.3)).toBeCloseTo(0.3, 10)
+    expect(getFlightBackdropOpacity(0.6)).toBeCloseTo(0.6, 10)
+    expect(getFlightBackdropOpacity(1)).toBe(1)
   })
 })

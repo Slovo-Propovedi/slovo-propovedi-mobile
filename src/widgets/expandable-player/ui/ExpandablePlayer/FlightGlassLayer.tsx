@@ -5,7 +5,6 @@ import { getGlassBorder, getGlassFill, getGlassWash, GLASS } from 'shared/ui'
 import { getFlightBackdropOpacity } from '../../lib/getBackdropCrossfadeOpacity'
 import { getFlightSheetRect } from '../../lib/getFlightSheetRect'
 import { useExpandFlightGeometry } from '../../model/expandFlightContext'
-import { expandGestureActiveSv } from '../../model/expandGestureActivity'
 import { type ContainerViewProps } from './ContainerViewProps'
 import { PlayerBackdropContent } from './PlayerBackdropContent'
 import { useBackdropPainted } from './useBackdropPainted'
@@ -32,7 +31,6 @@ const SHEEN_LOCATIONS: readonly [number, number, number] = [
  * @param root0.blurhash - Resolved artwork BlurHash of the current track.
  * @param root0.currentTheme - Active theme colors.
  * @param root0.flightOpacityStyle - Crossfade opacity of the flight glass (0 at rest, 1 in flight).
- * @param root0.glassFlightMix - Glass state machine crossfade mix (0 blur, 1 flight).
  * @param root0.isLight - Active theme for the glass paint.
  * @param root0.progress - Expand/collapse progress driving the sheet geometry and backdrop.
  * @param root0.styles - Player style sheet.
@@ -41,7 +39,6 @@ export const FlightGlassLayer = ({
   blurhash,
   currentTheme,
   flightOpacityStyle,
-  glassFlightMix,
   isLight,
   progress,
   styles,
@@ -49,7 +46,6 @@ export const FlightGlassLayer = ({
   blurhash: null | string | undefined
   currentTheme: ContainerViewProps['currentTheme']
   flightOpacityStyle: AnimatedStyle<ViewStyle>
-  glassFlightMix: ContainerViewProps['progress']
   isLight: boolean
   progress: ContainerViewProps['progress']
   styles: ContainerViewProps['styles']
@@ -71,9 +67,7 @@ export const FlightGlassLayer = ({
     borderRadius: getFlightSheetRect(progress.value, channels).borderRadius,
   }))
   const backdropOpacityStyle = useAnimatedStyle(() => ({
-    opacity: isPainted
-      ? getFlightBackdropOpacity(progress.value, glassFlightMix.value, expandGestureActiveSv.value)
-      : 0,
+    opacity: isPainted ? getFlightBackdropOpacity(progress.value) : 0,
   }))
   const fill = getGlassFill(isLight, Platform.OS === 'android' ? GLASS.android.fillAlphaBoost : 0)
   const wash = getGlassWash(isLight)

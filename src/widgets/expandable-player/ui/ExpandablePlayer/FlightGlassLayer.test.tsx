@@ -29,11 +29,9 @@ const makeGeometry = () => ({
 
 const renderLayer = async ({
   blurhash = null,
-  mix = 0,
   progressValue,
 }: {
   blurhash?: null | string
-  mix?: number
   progressValue: number
 }) => {
   const progress = makeMutable(progressValue)
@@ -46,7 +44,6 @@ const renderLayer = async ({
         progress={progress}
         flightOpacityStyle={{}}
         currentTheme={LightTheme}
-        glassFlightMix={makeMutable(mix)}
         styles={createStyles(LightTheme)}
       />
     </ExpandFlightProvider>,
@@ -83,26 +80,26 @@ describe('<FlightGlassLayer> native sheet surface', () => {
   })
 })
 
-describe('<FlightGlassLayer> backdrop opacity (symmetric crossfade with the glass handover)', () => {
+describe('<FlightGlassLayer> backdrop opacity (symmetric crossfade)', () => {
   test('drives the backdrop opacity from a layer wrapping the backdrop content', async () => {
-    await renderLayer({ mix: 0, progressValue: 0 })
+    await renderLayer({ progressValue: 0 })
 
     expect(backdropOpacity()).toBe(0)
   })
 
   test('fades the blurhash out progressively with a collapse drag', async () => {
-    await renderLayer({ mix: 1, progressValue: 0.8 })
+    await renderLayer({ progressValue: 0.8 })
     expect(backdropOpacity()).toBeCloseTo(0.8, 9)
 
-    await renderLayer({ mix: 1, progressValue: 0.3 })
+    await renderLayer({ progressValue: 0.3 })
     expect(backdropOpacity()).toBeCloseTo(0.3, 9)
 
-    await renderLayer({ mix: 1, progressValue: 0.05 })
+    await renderLayer({ progressValue: 0.05 })
     expect(backdropOpacity()).toBeCloseTo(0.05, 9)
   })
 
   test('keeps the flight glass tint visible independently of the backdrop opacity', async () => {
-    await renderLayer({ mix: 1, progressValue: 0.05 })
+    await renderLayer({ progressValue: 0.05 })
     const fill = getGlassFill(true, Platform.OS === 'android' ? GLASS.android.fillAlphaBoost : 0)
     const tint = screen.root?.queryAll(
       node => StyleSheet.flatten(node.props.style)?.backgroundColor === fill,
@@ -113,24 +110,17 @@ describe('<FlightGlassLayer> backdrop opacity (symmetric crossfade with the glas
     expect(StyleSheet.flatten(tint?.props.style)?.opacity).not.toBe(0)
   })
 
-  test('releases the backdrop with the blur-glass handover, then at true rest', async () => {
-    await renderLayer({ mix: 0.5, progressValue: 0 })
-    expect(backdropOpacity()).toBeCloseTo(0.5, 9)
+  test('hides the backdrop at the collapsed rest', async () => {
+    await renderLayer({ progressValue: 0 })
 
-    await renderLayer({ mix: 0, progressValue: 0 })
     expect(backdropOpacity()).toBe(0)
   })
 
   test('keeps the progressive crossfade while expanding and full blurhash at the expanded rest', async () => {
-    await renderLayer({ mix: 1, progressValue: 0.3 })
+    await renderLayer({ progressValue: 0.3 })
     expect(backdropOpacity()).toBeCloseTo(0.3, 9)
 
-    // Even when the expanded resting layout was pre-committed (mix already 0),
-    // expanding keeps the progressive fade driven by progress.
-    await renderLayer({ mix: 0, progressValue: 0.3 })
-    expect(backdropOpacity()).toBeCloseTo(0.3, 9)
-
-    await renderLayer({ mix: 0, progressValue: 1 })
+    await renderLayer({ progressValue: 1 })
     expect(backdropOpacity()).toBe(1)
   })
 })
