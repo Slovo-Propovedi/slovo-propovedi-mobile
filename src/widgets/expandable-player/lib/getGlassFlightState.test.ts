@@ -59,9 +59,9 @@ describe('glass crossfade opacity', () => {
     expect(getGlassCrossfadeOpacity(2)).toBe(1)
   })
 
-  test('keeps the boundary crossfade short so it reads as a quick swap', () => {
-    expect(GLASS_FLIGHT_CROSSFADE_MS).toBeGreaterThan(0)
-    expect(GLASS_FLIGHT_CROSSFADE_MS).toBeLessThanOrEqual(50)
+  test('keeps the boundary crossfade smooth across several 60fps frames', () => {
+    expect(GLASS_FLIGHT_CROSSFADE_MS).toBeGreaterThanOrEqual(80)
+    expect(GLASS_FLIGHT_CROSSFADE_MS).toBeLessThanOrEqual(120)
   })
 })
 
