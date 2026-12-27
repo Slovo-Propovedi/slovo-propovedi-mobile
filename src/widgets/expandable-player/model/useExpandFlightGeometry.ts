@@ -3,9 +3,9 @@ import { type SharedValue } from 'react-native-reanimated'
 import { oneLineBarMorphDriver } from 'widgets/tab-bar/@x/morph'
 import { useLayoutEffectSharedValue } from 'shared/lib/hooks/useLayoutEffectSharedValue'
 import { isTVPlatform, useNonTouchPlatform } from 'shared/lib/tv'
-import { useOrientationInsets } from 'shared/ui/layout'
 import { type ExpandFlightGeometry } from './expandFlightContext'
 import { useGeometrySharedValues } from './useGeometrySharedValues'
+import { type usePlayerViewport } from './usePlayerViewport'
 import { useTabBarHeightShared } from './useTabBarHeightShared'
 
 interface UseExpandFlightGeometryInput {
@@ -13,6 +13,7 @@ interface UseExpandFlightGeometryInput {
   fontScale: number
   fullScreenHeight: number
   geometryReapplyTick: SharedValue<number>
+  insets: ReturnType<typeof usePlayerViewport>['insets']
   screenWidth: number
   tabBarHeight: number
   wideBottomInset: number
@@ -29,6 +30,7 @@ interface UseExpandFlightGeometryInput {
  * @param input.fontScale - OS font scale used by the fullscreen middle-area seed.
  * @param input.fullScreenHeight - Full device window (viewport) height.
  * @param input.geometryReapplyTick - Alternating heal tick bumped on resizes.
+ * @param input.insets - Rotation-fresh safe-area insets paired with the viewport.
  * @param input.screenWidth - Live window width.
  * @param input.tabBarHeight - Measured height of the floating tab row.
  * @param input.wideBottomInset - Chrome bottom padding, the wide pill's rest line.
@@ -38,6 +40,7 @@ export const useExpandFlightGeometry = ({
   fontScale,
   fullScreenHeight,
   geometryReapplyTick,
+  insets,
   screenWidth,
   tabBarHeight,
   wideBottomInset,
@@ -51,9 +54,9 @@ export const useExpandFlightGeometry = ({
     },
   )
   const tabBarHeightShared = useTabBarHeightShared(tabBarHeight)
-  const insets = useOrientationInsets()
   const leftInsetShared = useLayoutEffectSharedValue(insets.left)
   const rightInsetShared = useLayoutEffectSharedValue(insets.right)
+  const topInsetShared = useLayoutEffectSharedValue(insets.top)
   const fontScaleShared = useLayoutEffectSharedValue(fontScale)
   const wideBottomInsetShared = useLayoutEffectSharedValue(wideBottomInset)
   const barProgress = oneLineBarMorphDriver.progress
@@ -72,6 +75,7 @@ export const useExpandFlightGeometry = ({
       rightInsetShared,
       screenWidthShared,
       tabBarHeightShared,
+      topInsetShared,
       wideBottomInsetShared,
     }),
     [
@@ -85,6 +89,7 @@ export const useExpandFlightGeometry = ({
       rightInsetShared,
       screenWidthShared,
       tabBarHeightShared,
+      topInsetShared,
       wideBottomInsetShared,
     ],
   )

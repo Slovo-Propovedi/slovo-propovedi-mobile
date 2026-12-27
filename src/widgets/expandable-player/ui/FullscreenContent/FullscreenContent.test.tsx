@@ -12,6 +12,7 @@ import { PlaylistInlineView } from './PlaylistInlineView'
 import { usePlayerKeyboardSeek } from './usePlayerKeyboardSeek'
 
 jest.mock('shared/ui/layout', () => ({
+  ...jest.requireActual('shared/ui/layout'),
   useBarBottomPadding: () => 20,
   useIsWideLayout: () => false,
   useOrientationInsets: () => ({ left: 24, right: 36, top: 4 }),

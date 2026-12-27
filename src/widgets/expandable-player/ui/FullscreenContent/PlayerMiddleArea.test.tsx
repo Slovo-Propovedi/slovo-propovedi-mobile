@@ -4,11 +4,11 @@ import { makeMutable } from 'react-native-reanimated'
 import { type AudioPlayerData } from 'entities/sermon'
 import { hapticLight } from 'shared/lib/haptics'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
-import { LightTheme, RADIUSES } from 'shared/ui/theme'
+import { INDENTS, LightTheme, MIN_TOUCH_TARGET, RADIUSES } from 'shared/ui/theme'
 import { getContainerTransformStyle } from '../../lib/getContainerTransformStyle'
 import { type ExpandFlightGeometry, ExpandFlightProvider } from '../../model/expandFlightContext'
 import { createStyles } from '../ExpandablePlayer/styles'
-import { getFullscreenArtworkSize } from './expandedLayoutStyles'
+import { headerControlTop } from './expandedControlsStyles'
 import { ExpandStagingContext } from './expandStagingContext'
 import { PlayerMiddleArea } from './PlayerMiddleArea'
 import { getFullscreenMiddleArea } from './useFullscreenCollapseStyles'
@@ -65,6 +65,7 @@ const makeGeometry = (): ExpandFlightGeometry => ({
   rightInsetShared: makeMutable(0),
   screenWidthShared: makeMutable(400),
   tabBarHeightShared: makeMutable(98),
+  topInsetShared: makeMutable(0),
   wideBottomInsetShared: makeMutable(20),
 })
 
@@ -191,28 +192,39 @@ describe('<PlayerMiddleArea> square cover', () => {
     expect(CoverImage).not.toHaveBeenCalled()
   })
 
-  test('caps the cover placeholder square by the middle-area height in landscape', async () => {
+  test('fits the cover placeholder between the header zone and the title clearance in landscape', async () => {
     mockWindowWidth = 844
     mockWindowHeight = 390
     await renderMiddleArea()
 
-    const placeholderStyle = StyleSheet.flatten(
-      screen.root?.queryAll(node => {
-        const style = StyleSheet.flatten(node.props.style)
+    const placeholder = screen.root?.queryAll(node => {
+      const style = StyleSheet.flatten(node.props.style)
 
-        return style?.aspectRatio === 1 && style?.borderRadius === RADIUSES.slider
-      })[0]?.props.style,
-    )
+      return style?.aspectRatio === 1 && style?.borderRadius === RADIUSES.slider
+    })[0]
+    const placeholderStyle = StyleSheet.flatten(placeholder?.props.style)
+    const wrapperStyle = StyleSheet.flatten(placeholder?.parent?.props.style)
     const middle = getFullscreenMiddleArea(
       { height: mockWindowHeight, width: mockWindowWidth },
       mockBottomPadding,
       1,
     )
-    const expected = getFullscreenArtworkSize(mockWindowWidth, middle.height)
+    const topInset = headerControlTop(baseProps.insets.top) + MIN_TOUCH_TARGET
+    const clearance = INDENTS.medium
+    const band = middle.height - topInset - clearance
+    const expected = Math.min(mockWindowWidth * 0.62, 480, band)
 
     expect(placeholderStyle?.width).toBeCloseTo(expected, 5)
     expect(placeholderStyle?.height).toBeCloseTo(expected, 5)
-    expect(Number(placeholderStyle?.height)).toBeLessThanOrEqual(middle.height)
+    expect(wrapperStyle?.paddingTop).toBeCloseTo(topInset, 5)
+    expect(wrapperStyle?.paddingBottom).toBeCloseTo(clearance, 5)
+
+    // Centred in the adjusted band: top clears the header zone, bottom clears the title.
+    const top = topInset + (band - expected) / 2
+    const bottom = top + expected
+
+    expect(top).toBeGreaterThanOrEqual(topInset)
+    expect(bottom).toBeLessThanOrEqual(middle.height - clearance)
   })
 })
 

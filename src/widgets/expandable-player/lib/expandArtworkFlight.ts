@@ -17,6 +17,8 @@ export interface ExpandArtworkFlight {
 interface ExpandArtworkFlightInput {
   barProgress: number
   contentWidth: number
+  /** Fullscreen centre Y of the fitted square; defaults to the middle area's centre. */
+  fullCenterY?: number
   fullScreenHeight: number
   fullSize: number
   isWideLayout: boolean
@@ -48,7 +50,7 @@ export const getExpandArtworkFlight = (input: ExpandArtworkFlightInput): ExpandA
 
   return {
     endCenterX: input.screenWidth / 2,
-    endCenterY: input.middleAreaHeight / 2,
+    endCenterY: input.fullCenterY ?? input.middleAreaHeight / 2,
     fullSize: input.fullSize,
     miniCenterX: pill.left + input.miniCenterXOffset,
     miniSize: input.miniSize,

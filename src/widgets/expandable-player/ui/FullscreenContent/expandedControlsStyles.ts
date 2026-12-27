@@ -15,7 +15,10 @@ const PLAYLIST_TOGGLE_SIZE = 50
 
 // The two top-corner controls (help, stop-all) share one vertical anchor, so
 // the stop-all square never drifts from its neighbour.
-export const headerControlTop = (topInset: number): number => topInset + INDENTS.low
+export const headerControlTop = (topInset: number): number => {
+  'worklet'
+  return topInset + INDENTS.low
+}
 
 // Vertical breathing room between the transport trio and the actions row: a
 // noticeably wider gap than the old INDENTS.low (8), so the two rows read apart.

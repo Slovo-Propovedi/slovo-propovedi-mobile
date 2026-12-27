@@ -236,6 +236,7 @@ const channels = {
   fullScreenHeightShared: { value: flightInput.fullScreenHeight },
   screenWidthShared: { value: flightInput.screenWidth },
   tabBarHeightShared: { value: flightInput.tabBarHeight },
+  topInsetShared: { value: 0 },
   wideBottomInsetShared: { value: flightInput.wideBottomInset },
 }
 

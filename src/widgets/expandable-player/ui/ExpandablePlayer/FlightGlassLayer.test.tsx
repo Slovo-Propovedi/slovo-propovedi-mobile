@@ -35,6 +35,7 @@ const makeGeometry = () => ({
   rightInsetShared: makeMutable(0),
   screenWidthShared: makeMutable(WIDTH),
   tabBarHeightShared: makeMutable(98),
+  topInsetShared: makeMutable(0),
   wideBottomInsetShared: makeMutable(20),
 })
 

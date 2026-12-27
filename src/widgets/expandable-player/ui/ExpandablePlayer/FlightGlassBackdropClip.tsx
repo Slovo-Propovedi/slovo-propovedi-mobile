@@ -12,6 +12,7 @@ import { useExpandFlightGeometry } from '../../model/expandFlightContext'
 const AnimatedRect = Animated.createAnimatedComponent(Rect)
 const GLASS_CLIP_ID = 'player-flight-glass-clip'
 const CLIP_URL = `url(#${GLASS_CLIP_ID})`
+const NO_FILL = 'none'
 
 /**
  * Clips the flight backdrop (blurhash + scrim) to the SAME animated capsule
@@ -64,6 +65,19 @@ export const FlightGlassBackdropClip = ({
       <ForeignObject x={0} y={0} width={screenWidth} clipPath={CLIP_URL} height={fullScreenHeight}>
         {children}
       </ForeignObject>
+      {/* Android renders a ClipPath's Rect as an undrawn defs child whose mPath
+          stays null, so its rx/ry updates early-return in VirtualView.invalidate
+          and the SVG never redraws the clip. A transparent RENDERED rect with
+          the same animated props owns a path, so every radii update invalidates
+          the SvgView and the clip path is rebuilt from the fresh values. */}
+      <AnimatedRect
+        x={0}
+        y={0}
+        fill={NO_FILL}
+        width={screenWidth}
+        height={fullScreenHeight}
+        animatedProps={clipProps}
+      />
     </Svg>
   )
 }

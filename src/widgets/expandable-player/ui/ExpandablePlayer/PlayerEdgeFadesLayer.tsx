@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native'
 import Animated, { type SharedValue, useAnimatedStyle } from 'react-native-reanimated'
-import { useOrientationInsets } from 'shared/ui/layout'
 import { getFlightEndOpacity } from '../../lib/getFlightEndOpacity'
+import { usePlayerViewport } from '../../model/usePlayerViewport'
 import { PlayerEdgeFades } from '../FullscreenContent/PlayerEdgeFades'
 
 // Readability edge fades mounted with the sheet from the first commit: hidden
@@ -12,7 +12,7 @@ import { PlayerEdgeFades } from '../FullscreenContent/PlayerEdgeFades'
 // scales with the transformed sheet box exactly like the old layout box, and it
 // is fully transparent until the tail window where the container is near identity.
 export const PlayerEdgeFadesLayer = ({ progress }: { progress: SharedValue<number> }) => {
-  const insets = useOrientationInsets()
+  const { insets } = usePlayerViewport()
   const opacityStyle = useAnimatedStyle(() => ({
     opacity: getFlightEndOpacity(progress.value),
   }))

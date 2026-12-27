@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
-import { useWindowDimensions } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { usePlayerWindowSize } from '../model/usePlayerWindowSize'
 
 // Geometry shared by the expandable-player bottom sheets (playlist queue,
 // sound settings) — defined here so both sheets stay in lockstep:
@@ -17,7 +17,7 @@ export const FINAL_SNAP_INDEX = 0
  * Memoized on [topInset, windowHeight] — recomputes only on rotation/inset changes.
  */
 export const useSheetSnapMetrics = () => {
-  const { height: windowHeight } = useWindowDimensions()
+  const { height: windowHeight } = usePlayerWindowSize()
   const { top: topInset } = useSafeAreaInsets()
 
   const snapPoints = useMemo(

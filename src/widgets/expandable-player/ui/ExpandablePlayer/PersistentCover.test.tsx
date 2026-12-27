@@ -6,19 +6,21 @@ import { isSearchChromeRetractAtom } from 'features/sermon-search/@x/barMorph'
 import { type AudioPlayerData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { RADIUSES } from 'shared/ui/theme'
+import { getFullscreenArtworkSize } from '../../lib/fullscreenArtworkFit'
 import { getContainerTransformStyle } from '../../lib/getContainerTransformStyle'
 import { type ExpandFlightGeometry, ExpandFlightProvider } from '../../model/expandFlightContext'
 import { miniPillOpacitySv } from '../../model/miniPillFade'
 import { queueMorphActiveSv } from '../../model/queueMorphActive'
 import { showDetailsAtom } from '../../model/showDetailsAtom'
 import { showPlaylistAtom } from '../../model/showPlaylistAtom'
-import { getFullscreenArtworkSize } from '../FullscreenContent/expandedLayoutStyles'
 import { getExpandArtworkFlightFromChannels } from './getExpandArtworkFlightFromChannels'
 import { getMiniArtworkSize } from './miniArtworkSlot'
 import { PersistentCover } from './PersistentCover'
 
 let mockWindowHeight = 800
 let mockWindowWidth = 400
+let mockNativeFrame: { height: number; width: number } | null = null
+let mockFrameInsets: { bottom: number; left: number; right: number; top: number } | null = null
 
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
@@ -28,6 +30,8 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
 jest.mock('shared/ui/layout', () => ({
   ...jest.requireActual('shared/ui/layout'),
   useBarBottomPadding: () => 20,
+  useNativeFrameInsets: () => mockFrameInsets,
+  useNativeWindowFrame: () => mockNativeFrame,
 }))
 
 jest.mock('../../lib/useMiniPillShiftTranslateY', () => ({
@@ -111,6 +115,7 @@ const createGeometry = (): ExpandFlightGeometry => ({
   rightInsetShared: makeMutable(0),
   screenWidthShared: makeMutable(400),
   tabBarHeightShared: makeMutable(98),
+  topInsetShared: makeMutable(0),
   wideBottomInsetShared: makeMutable(20),
 })
 
@@ -160,6 +165,8 @@ describe('<PersistentCover>', () => {
   beforeEach(() => {
     mockWindowHeight = 800
     mockWindowWidth = 400
+    mockNativeFrame = null
+    mockFrameInsets = null
     jest.spyOn(Reanimated, 'useAnimatedStyle').mockImplementation(((worklet: StyleWorklet) => {
       worklets.push(worklet)
 
@@ -267,12 +274,14 @@ describe('<PersistentCover>', () => {
     // The previously registered worklet reads the live shared channels, not
     // geometry captured at an earlier render; the composed visual scale lands
     // on the wide mini slot's ratio.
+    const rotatedFlight = getExpandArtworkFlightFromChannels(geometry)
+
     expect(composedVisualScale(rotated, 0, geometry).x).toBeCloseTo(
-      getMiniArtworkSize(true) / getFullscreenArtworkSize(1024),
+      getMiniArtworkSize(true) / rotatedFlight.fullSize,
       10,
     )
     expect(composedVisualScale(rotated, 0, geometry).y).toBeCloseTo(
-      getMiniArtworkSize(true) / getFullscreenArtworkSize(1024),
+      getMiniArtworkSize(true) / rotatedFlight.fullSize,
       10,
     )
   })
@@ -304,17 +313,40 @@ describe('<PersistentCover>', () => {
     })
   })
 
+  test('adopts the landscape cover frame from the early native frame while the window still reports portrait', async () => {
+    mockWindowWidth = 400
+    mockWindowHeight = 800
+    mockNativeFrame = { height: 390, width: 844 }
+    mockFrameInsets = { bottom: 12, left: 0, right: 0, top: 0 }
+    await renderCover()
+    const artwork = findArtwork()
+    const layerStyle = StyleSheet.flatten(artwork?.parent?.props.style)
+
+    // 844x390: middle area 104, band = 104 - 56 header - 16 clearance = 32,
+    // fitted square 32 centred in the band.
+    expect(layerStyle).toMatchObject({
+      height: 32,
+      left: 406,
+      overflow: 'hidden',
+      position: 'absolute',
+      top: 56,
+      width: 32,
+    })
+  })
+
   test('frames the layer on the window-derived fullscreen cover slot', async () => {
     await renderCover()
     const artwork = findArtwork()
     const layerStyle = StyleSheet.flatten(artwork?.parent?.props.style)
 
+    // 400x800: fitted square 248, centred in the band below the 56dp header
+    // zone and above the 16dp title clearance (middle area 514 → band 442).
     expect(layerStyle).toMatchObject({
       height: 248,
       left: 76,
       overflow: 'hidden',
       position: 'absolute',
-      top: 133,
+      top: 153,
       width: 248,
     })
   })

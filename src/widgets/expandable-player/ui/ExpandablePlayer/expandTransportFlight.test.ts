@@ -46,6 +46,7 @@ const makeGeometry = (overrides: Partial<ExpandFlightGeometry> = {}): ExpandFlig
   rightInsetShared: makeMutable(0),
   screenWidthShared: makeMutable(COMPACT_WIDTH),
   tabBarHeightShared: makeMutable(TAB_BAR_HEIGHT),
+  topInsetShared: makeMutable(0),
   wideBottomInsetShared: makeMutable(BOTTOM_INSET),
   ...overrides,
 })

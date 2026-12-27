@@ -1,7 +1,10 @@
-import { useWindowDimensions } from 'react-native'
 import { type SharedValue } from 'react-native-reanimated'
 import { useBarBottomPadding, useIsWideLayout } from 'shared/ui/layout'
 import { FONT_SIZES, INDENTS, MIN_TOUCH_TARGET, PLAYER_SIZES } from 'shared/ui/theme'
+import {
+  getFullscreenArtworkFit,
+  getFullscreenArtworkTopInset,
+} from '../../lib/fullscreenArtworkFit'
 import { getCollapseHideThresholds } from '../../lib/getCollapseHideThresholds'
 import {
   FULLSCREEN_TRACK_FONT_SIZE,
@@ -9,8 +12,8 @@ import {
   TRACK_TEXT_LINE_HEIGHT_RATIO,
 } from '../../lib/trackTextMetrics'
 import { useCollapseHideStyles } from '../../model/useOpacityStyles'
-import { headerControlTop, PLAYER_ROWS_GAP } from './expandedControlsStyles'
-import { getFullscreenArtworkSize } from './expandedLayoutStyles'
+import { usePlayerWindowSize } from '../../model/usePlayerWindowSize'
+import { PLAYER_ROWS_GAP } from './expandedControlsStyles'
 
 // Track info row: two equal xxl lines (title + subtitle) with PlayerTrackText's
 // default 2dp line gap.
@@ -89,7 +92,7 @@ export const getFullscreenMiddleArea = (
  * @param insetsTop - Applied top safe-area inset of the header chrome.
  */
 export const useFullscreenCollapseStyles = (progress: SharedValue<number>, insetsTop: number) => {
-  const { fontScale, height, width } = useWindowDimensions()
+  const { fontScale, height, width } = usePlayerWindowSize()
   const bottomPadding = useBarBottomPadding()
   const isWideLayout = useIsWideLayout()
   const miniPlayerHeight = isWideLayout
@@ -100,9 +103,13 @@ export const useFullscreenCollapseStyles = (progress: SharedValue<number>, inset
   // Render-time dims on purpose (the geometry worklets use pre-paint shared
   // values): a one-stale-frame offset is acceptable for an opacity ramp.
   const { coverHideQ, headerHideQ } = getCollapseHideThresholds({
-    artworkSize: getFullscreenArtworkSize(width, middleArea.height),
+    artworkSize: getFullscreenArtworkFit({
+      insetsTop,
+      middleAreaHeight: middleArea.height,
+      width,
+    }).size,
     controlsHeight: BOTTOM_CONTROLS_CONTENT_HEIGHT + bottomPadding,
-    headerHeight: headerControlTop(insetsTop) + MIN_TOUCH_TARGET,
+    headerHeight: getFullscreenArtworkTopInset(insetsTop),
     pillHeight: height - miniPlayerHeight,
     screenHeight: height,
   })

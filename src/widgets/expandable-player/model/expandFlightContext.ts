@@ -27,6 +27,8 @@ export interface ExpandFlightGeometry {
   screenWidthShared: SharedValue<number>
   /** Measured height of the floating tab row. */
   tabBarHeightShared: SharedValue<number>
+  /** Live top safe-area inset (the fullscreen header / grabber zone). */
+  topInsetShared: SharedValue<number>
   /** The chrome's bottom padding, the wide pill's rest line. */
   wideBottomInsetShared: SharedValue<number>
 }

@@ -72,6 +72,7 @@ const channelsFor = (layout: LayoutCase) => ({
   fullScreenHeightShared: { value: layout.fullScreenHeight },
   screenWidthShared: { value: layout.screenWidth },
   tabBarHeightShared: { value: layout.tabBarHeight },
+  topInsetShared: { value: 0 },
   wideBottomInsetShared: { value: layout.wideBottomInset },
 })
 

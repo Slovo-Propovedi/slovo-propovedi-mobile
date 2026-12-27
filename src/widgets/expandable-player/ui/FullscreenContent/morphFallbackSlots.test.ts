@@ -10,7 +10,7 @@ describe('getMorphFallbackSlots', () => {
     expect(getMorphFallbackSlots({ height: 600, width: 400 }, INSETS).cover).toEqual({
       left: 76,
       size: 248,
-      top: 176,
+      top: 196,
     })
   })
 
@@ -18,7 +18,7 @@ describe('getMorphFallbackSlots', () => {
     expect(getMorphFallbackSlots({ height: 600, width: 1000 }, INSETS).cover).toEqual({
       left: 260,
       size: 480,
-      top: 60,
+      top: 80,
     })
   })
 

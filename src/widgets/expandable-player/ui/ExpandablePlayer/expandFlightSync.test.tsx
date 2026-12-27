@@ -6,9 +6,9 @@ import { getIsWideLayoutSync } from 'shared/ui/layout'
 import { getExpandArtworkFlight } from '../../lib/expandArtworkFlight'
 import { getExpandArtworkLocalPose } from '../../lib/expandArtworkLocalPose'
 import { getExpandArtworkSheetRide } from '../../lib/expandArtworkStage'
+import { getFullscreenArtworkFit } from '../../lib/fullscreenArtworkFit'
 import { type ExpandFlightGeometry, ExpandFlightProvider } from '../../model/expandFlightContext'
 import { useGeometryAnimatedStyles } from '../../model/useGeometryAnimatedStyles'
-import { getFullscreenArtworkSize } from '../FullscreenContent/expandedLayoutStyles'
 import { getFullscreenMiddleArea } from '../FullscreenContent/useFullscreenCollapseStyles'
 import { getMiniArtworkCenterXOffset, getMiniArtworkSize } from './miniArtworkSlot'
 import { useMiniPillContentStyle } from './useMiniPillContentStyle'
@@ -50,6 +50,7 @@ const makeGeometry = (): ExpandFlightGeometry => ({
   rightInsetShared: makeMutable(0),
   screenWidthShared: makeMutable(400),
   tabBarHeightShared: makeMutable(98),
+  topInsetShared: makeMutable(0),
   wideBottomInsetShared: makeMutable(20),
 })
 
@@ -58,18 +59,25 @@ const expectedFlight = (geometry: ExpandFlightGeometry) => {
   const fullScreenHeight = geometry.fullScreenHeightShared.value
   const isWideLayout = getIsWideLayoutSync(screenWidth, fullScreenHeight, geometry.forceWide)
   const wideBottomInset = geometry.wideBottomInsetShared.value
+  const middleAreaHeight = getFullscreenMiddleArea(
+    { height: fullScreenHeight, width: screenWidth },
+    wideBottomInset,
+    geometry.fontScaleShared.value,
+  ).height
+  const fit = getFullscreenArtworkFit({
+    insetsTop: geometry.topInsetShared.value,
+    middleAreaHeight,
+    width: screenWidth,
+  })
 
   return getExpandArtworkFlight({
     barProgress: geometry.barProgress.value,
     contentWidth: geometry.contentWidthShared.value,
+    fullCenterY: fit.centerY,
     fullScreenHeight,
-    fullSize: getFullscreenArtworkSize(screenWidth),
+    fullSize: fit.size,
     isWideLayout,
-    middleAreaHeight: getFullscreenMiddleArea(
-      { height: fullScreenHeight, width: screenWidth },
-      wideBottomInset,
-      geometry.fontScaleShared.value,
-    ).height,
+    middleAreaHeight,
     miniCenterXOffset: getMiniArtworkCenterXOffset(isWideLayout),
     miniSize: getMiniArtworkSize(isWideLayout),
     screenWidth,

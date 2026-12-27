@@ -1,7 +1,10 @@
 import { StyleSheet } from 'react-native'
 import { makeMutable } from 'react-native-reanimated'
+import { INDENTS, MIN_TOUCH_TARGET } from 'shared/ui/theme'
+import { getFullscreenArtworkSize } from '../../lib/fullscreenArtworkFit'
 import { getExpandArtworkFlightFromChannels } from '../ExpandablePlayer/getExpandArtworkFlightFromChannels'
-import { expandedLayoutStyles, getFullscreenArtworkSize } from './expandedLayoutStyles'
+import { headerControlTop } from './expandedControlsStyles'
+import { expandedLayoutStyles } from './expandedLayoutStyles'
 import { getFullscreenMiddleArea } from './useFullscreenCollapseStyles'
 
 describe('fullscreen artwork square', () => {
@@ -35,7 +38,7 @@ describe('fullscreen artwork square', () => {
     )
   })
 
-  test('keeps the flight cover square inside the landscape middle area', () => {
+  test('keeps the flight cover between the header zone and the title clearance in landscape', () => {
     const geometry = {
       barProgress: makeMutable(0),
       contentWidthShared: makeMutable(844),
@@ -47,14 +50,41 @@ describe('fullscreen artwork square', () => {
       rightInsetShared: makeMutable(0),
       screenWidthShared: makeMutable(844),
       tabBarHeightShared: makeMutable(98),
+      topInsetShared: makeMutable(0),
       wideBottomInsetShared: makeMutable(12),
     }
     const middle = getFullscreenMiddleArea({ height: 390, width: 844 }, 12, 1)
+    const topInset = headerControlTop(0) + MIN_TOUCH_TARGET
+    const clearance = INDENTS.medium
+    const flight = getExpandArtworkFlightFromChannels(geometry)
+    const top = flight.endCenterY - flight.fullSize / 2
+    const bottom = flight.endCenterY + flight.fullSize / 2
+
+    expect(top).toBeGreaterThanOrEqual(topInset)
+    expect(bottom).toBeLessThanOrEqual(middle.height - clearance)
+    expect(flight.fullSize).toBe(Math.min(844 * 0.62, 480, middle.height - topInset - clearance))
+    // Centred in the adjusted band: equal air above and below inside it.
+    expect(top - topInset).toBeCloseTo(middle.height - clearance - bottom, 5)
+  })
+
+  test('leaves the portrait cover on the width ratio', () => {
+    const geometry = {
+      barProgress: makeMutable(0),
+      contentWidthShared: makeMutable(390),
+      fontScaleShared: makeMutable(1),
+      forceWide: false,
+      fullScreenHeightShared: makeMutable(844),
+      leftInsetShared: makeMutable(0),
+      nonTouch: false,
+      rightInsetShared: makeMutable(0),
+      screenWidthShared: makeMutable(390),
+      tabBarHeightShared: makeMutable(98),
+      topInsetShared: makeMutable(0),
+      wideBottomInsetShared: makeMutable(12),
+    }
     const flight = getExpandArtworkFlightFromChannels(geometry)
 
-    expect(flight.fullSize).toBe(getFullscreenArtworkSize(844, middle.height))
-    expect(flight.fullSize).toBeLessThanOrEqual(middle.height)
-    expect(flight.endCenterY + flight.fullSize / 2).toBeLessThanOrEqual(middle.height)
+    expect(flight.fullSize).toBe(390 * 0.62)
   })
 })
 

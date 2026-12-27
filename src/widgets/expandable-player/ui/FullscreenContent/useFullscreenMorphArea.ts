@@ -1,6 +1,7 @@
 import { type RefObject, useCallback, useMemo, useState } from 'react'
-import { type LayoutChangeEvent, useWindowDimensions } from 'react-native'
+import { type LayoutChangeEvent } from 'react-native'
 import { useBarBottomPadding } from 'shared/ui/layout'
+import { usePlayerWindowSize } from '../../model/usePlayerWindowSize'
 import { getFullscreenMiddleArea } from './useFullscreenCollapseStyles'
 
 // A settled fullscreen middle area fills most of the seeded box; the
@@ -21,7 +22,7 @@ export const useFullscreenMorphArea = (
   isSettledLayoutRef: RefObject<boolean>,
   onSettledLayout: () => void,
 ) => {
-  const { fontScale, height: windowHeight, width: windowWidth } = useWindowDimensions()
+  const { fontScale, height: windowHeight, width: windowWidth } = usePlayerWindowSize()
   const bottomPadding = useBarBottomPadding()
   const seededArea = useMemo(
     () =>
@@ -32,7 +33,19 @@ export const useFullscreenMorphArea = (
       ),
     [bottomPadding, fontScale, windowHeight, windowWidth],
   )
-  const [area, setArea] = useState(seededArea)
+  // The measured area is only valid for the window it was measured in: a
+  // rotation adopts the new seed in the SAME render (no seed→layout double
+  // commit), and the next settled layout re-measures for the new window.
+  const seedKey = `${windowWidth}x${windowHeight}`
+  const [measured, setMeasured] = useState<{
+    height: number
+    seedKey: string
+    width: number
+  } | null>(null)
+  const area =
+    measured !== null && measured.seedKey === seedKey
+      ? { height: measured.height, width: measured.width }
+      : seededArea
   const handleLayout = useCallback(
     (event: LayoutChangeEvent) => {
       const { height, width } = event.nativeEvent.layout
@@ -41,12 +54,17 @@ export const useFullscreenMorphArea = (
       if (height < seededArea.height * SETTLED_AREA_MIN_RATIO) return
 
       isSettledLayoutRef.current = true
-      setArea(current =>
-        current.height === height && current.width === width ? current : { height, width },
+      setMeasured(current =>
+        current !== null &&
+        current.seedKey === seedKey &&
+        current.height === height &&
+        current.width === width
+          ? current
+          : { height, seedKey, width },
       )
       onSettledLayout()
     },
-    [isSettledLayoutRef, onSettledLayout, seededArea.height],
+    [isSettledLayoutRef, onSettledLayout, seedKey, seededArea.height],
   )
 
   return { area, handleLayout }

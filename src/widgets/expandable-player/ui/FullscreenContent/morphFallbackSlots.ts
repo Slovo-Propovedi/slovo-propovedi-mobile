@@ -1,5 +1,5 @@
+import { getFullscreenArtworkFit } from '../../lib/fullscreenArtworkFit'
 import { type MorphRect } from '../../lib/getMorphPoses'
-import { getFullscreenArtworkSize } from './expandedLayoutStyles'
 import { compactCoverSlot } from './PlaylistInlineView.styles'
 
 /** Static per-mode slot geometry, used until the placeholders are measured. */
@@ -9,10 +9,11 @@ export interface MorphFallbackSlots {
 }
 
 /**
- * Mirrors the layout styles of both slots: the centered 62% cover square of the
- * middle area and the compact square below the top-corner chrome. Keeping this
- * derived from the same constants means the first morph frames land exactly on
- * the real slots even before `onLayout` measurements arrive.
+ * Mirrors the layout styles of both slots: the centered fitted cover square of
+ * the middle area (between the header zone and the title clearance) and the
+ * compact square below the top-corner chrome. Keeping this derived from the
+ * same constants means the first morph frames land exactly on the real slots
+ * even before `onLayout` measurements arrive.
  * @param area - Measured size of the middle area.
  * @param area.width - Middle-area width.
  * @param area.height - Middle-area height.
@@ -24,13 +25,17 @@ export const getMorphFallbackSlots = (
   area: { height: number; width: number },
   insets: { left: number; top: number },
 ): MorphFallbackSlots => {
-  const coverSize = getFullscreenArtworkSize(area.width, area.height)
+  const fit = getFullscreenArtworkFit({
+    insetsTop: insets.top,
+    middleAreaHeight: area.height,
+    width: area.width,
+  })
 
   return {
     cover: {
-      left: (area.width - coverSize) / 2,
-      size: coverSize,
-      top: (area.height - coverSize) / 2,
+      left: (area.width - fit.size) / 2,
+      size: fit.size,
+      top: fit.top,
     },
     list: compactCoverSlot(insets),
   }

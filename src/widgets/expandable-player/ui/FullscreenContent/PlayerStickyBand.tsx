@@ -1,4 +1,4 @@
-import { type LayoutChangeEvent, useWindowDimensions, View, type ViewStyle } from 'react-native'
+import { type LayoutChangeEvent, View, type ViewStyle } from 'react-native'
 import Animated, {
   type AnimatedStyle,
   type SharedValue,
@@ -7,6 +7,7 @@ import Animated, {
 import { markListFocusExcluded } from 'shared/lib/list-navigation'
 import { useTheme } from 'shared/ui/theme'
 import { getBandCopyShift } from '../../lib/getBandCopyShift'
+import { usePlayerWindowSize } from '../../model/usePlayerWindowSize'
 import { PlayerBackdropSurface } from '../ExpandablePlayer/PlayerBackdropSurface'
 import { playlistInlineStyles, playlistInlineViewportOffset } from './PlaylistInlineView.styles'
 
@@ -52,7 +53,7 @@ export const PlayerStickyBand = ({
   scrollY?: SharedValue<number>
 }) => {
   const { currentTheme } = useTheme()
-  const { height, width } = useWindowDimensions()
+  const { height, width } = usePlayerWindowSize()
   const viewport = playlistInlineViewportOffset(insets)
   const copyStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: getBandCopyShift(scrollY?.value ?? 0, pinOffset) }],

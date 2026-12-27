@@ -1,4 +1,3 @@
-import { useWindowDimensions } from 'react-native'
 import {
   interpolateColor,
   type SharedValue,
@@ -7,13 +6,14 @@ import {
   useReducedMotion,
 } from 'react-native-reanimated'
 import { searchFocusMorphDriver } from 'widgets/search-island/@x/morphDrivers'
-import { useBarBottomPadding, useOrientationInsets } from 'shared/ui/layout'
+import { useBarBottomPadding } from 'shared/ui/layout'
 import { COLORS, type ThemeColors } from 'shared/ui/theme'
 import { clamp01 } from '../../lib/expandStages'
 import { MINI_PILL_TUCK_DISTANCE } from '../../lib/getMiniPlayerGeometry'
 import { useMiniPillShiftTranslateY } from '../../lib/useMiniPillShiftTranslateY'
 import { useExpandFlightGeometry } from '../../model/expandFlightContext'
 import { miniPillOpacitySv } from '../../model/miniPillFade'
+import { usePlayerViewport } from '../../model/usePlayerViewport'
 import { getTitleColorProgress } from './expandTitleColor'
 import { getLocalExpandTransportPose, getTransportSlotStyle } from './expandTransportLocalPose'
 import { getExpandTransportFlightFromChannels } from './getExpandTransportFlightFromChannels'
@@ -38,9 +38,8 @@ export const usePersistentTransportStyle = ({
   progress: SharedValue<number>
   tabBarHeight: number
 }) => {
-  const { height: windowHeight, width: windowWidth } = useWindowDimensions()
+  const { height: windowHeight, insets, width: windowWidth } = usePlayerViewport()
   const bottomPadding = useBarBottomPadding()
-  const insets = useOrientationInsets()
   const reducedMotion = useReducedMotion()
   const channels = useExpandFlightGeometry()
   const focusProgress = searchFocusMorphDriver.progress

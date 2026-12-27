@@ -12,6 +12,7 @@ const CHANNELS = {
   fullScreenHeightShared: { value: 800 },
   screenWidthShared: { value: 400 },
   tabBarHeightShared: { value: 98 },
+  topInsetShared: { value: 0 },
   wideBottomInsetShared: { value: 20 },
 }
 const PROGRESS_STEPS = [0, 0.25, 0.5, 0.75, 1]

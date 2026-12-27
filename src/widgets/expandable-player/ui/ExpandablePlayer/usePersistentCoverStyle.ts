@@ -1,9 +1,9 @@
 import { useAtom } from '@reatom/npm-react'
-import { useWindowDimensions } from 'react-native'
 import { type SharedValue, useAnimatedStyle, useReducedMotion } from 'react-native-reanimated'
 import { searchFocusMorphDriver } from 'widgets/search-island/@x/morphDrivers'
 import { useBarBottomPadding } from 'shared/ui/layout'
 import { getExpandArtworkLocalPose } from '../../lib/expandArtworkLocalPose'
+import { getFullscreenArtworkFit } from '../../lib/fullscreenArtworkFit'
 import { MINI_PILL_TUCK_DISTANCE } from '../../lib/getMiniPlayerGeometry'
 import { useMiniPillShiftTranslateY } from '../../lib/useMiniPillShiftTranslateY'
 import { useExpandFlightGeometry } from '../../model/expandFlightContext'
@@ -11,7 +11,7 @@ import { miniPillOpacitySv } from '../../model/miniPillFade'
 import { queueMorphActiveSv } from '../../model/queueMorphActive'
 import { showDetailsAtom } from '../../model/showDetailsAtom'
 import { showPlaylistAtom } from '../../model/showPlaylistAtom'
-import { getFullscreenArtworkSize } from '../FullscreenContent/expandedLayoutStyles'
+import { usePlayerViewport } from '../../model/usePlayerViewport'
 import { getFullscreenMiddleArea } from '../FullscreenContent/useFullscreenCollapseStyles'
 import { getExpandArtworkFlightFromChannels } from './getExpandArtworkFlightFromChannels'
 
@@ -32,7 +32,7 @@ export const usePersistentCoverStyle = ({
   progress: SharedValue<number>
   tabBarHeight: number
 }) => {
-  const { fontScale, height: windowHeight, width: windowWidth } = useWindowDimensions()
+  const { fontScale, height: windowHeight, insets, width: windowWidth } = usePlayerViewport()
   const bottomPadding = useBarBottomPadding()
   const reducedMotion = useReducedMotion()
   const [showDetails] = useAtom(showDetailsAtom)
@@ -47,7 +47,11 @@ export const usePersistentCoverStyle = ({
     bottomPadding,
     fontScale,
   )
-  const fullSize = getFullscreenArtworkSize(windowWidth, middleArea.height)
+  const fit = getFullscreenArtworkFit({
+    insetsTop: insets.top,
+    middleAreaHeight: middleArea.height,
+    width: windowWidth,
+  })
   const isHiddenMode = showDetails || showPlaylist
 
   const poseStyle = useAnimatedStyle(() => {
@@ -71,10 +75,10 @@ export const usePersistentCoverStyle = ({
 
   return {
     frame: {
-      height: fullSize,
-      left: (windowWidth - fullSize) / 2,
-      top: (middleArea.height - fullSize) / 2,
-      width: fullSize,
+      height: fit.size,
+      left: (windowWidth - fit.size) / 2,
+      top: fit.top,
+      width: fit.size,
     },
     poseStyle,
   }

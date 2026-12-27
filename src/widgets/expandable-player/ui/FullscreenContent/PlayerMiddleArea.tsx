@@ -1,13 +1,17 @@
 import { useRef } from 'react'
-import { Pressable, StyleSheet, useWindowDimensions, View, type ViewStyle } from 'react-native'
+import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native'
 import Animated, { type AnimatedStyle, type SharedValue } from 'react-native-reanimated'
 import { type AudioPlayerData } from 'entities/sermon'
 import { hapticLight } from 'shared/lib/haptics'
 import { useBarBottomPadding } from 'shared/ui/layout'
+import {
+  FULLSCREEN_ARTWORK_BOTTOM_CLEARANCE,
+  getFullscreenArtworkFit,
+} from '../../lib/fullscreenArtworkFit'
 import { type MorphSlotProps } from '../../model/useMorphSlots'
+import { usePlayerWindowSize } from '../../model/usePlayerWindowSize'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { DetailsOverlay } from './DetailsOverlay'
-import { getFullscreenArtworkSize } from './expandedLayoutStyles'
 import { useExpandFocusInert } from './expandStagingContext'
 import { type SeekDirection } from './keyboardTargetGuards'
 import { PlayerEdgeSeekZones } from './PlayerEdgeSeekZones'
@@ -49,15 +53,18 @@ export const PlayerMiddleArea = ({
   tapSeek: (direction: SeekDirection) => void
 }) => {
   const pressStartRef = useRef<{ x: number; y: number } | null>(null)
-  const { fontScale, height: windowHeight, width: windowWidth } = useWindowDimensions()
+  const { fontScale, height: windowHeight, width: windowWidth } = usePlayerWindowSize()
   const bottomPadding = useBarBottomPadding()
-  // Pixel size of the cover slot, height-capped like the visible persistent
-  // cover so the morph measures and flies the same square in landscape.
-  const coverSize = getFullscreenArtworkSize(
-    windowWidth,
-    getFullscreenMiddleArea({ height: windowHeight, width: windowWidth }, bottomPadding, fontScale)
-      .height,
-  )
+  // Fitted cover slot, height-capped and band-centred like the persistent cover.
+  const fit = getFullscreenArtworkFit({
+    insetsTop: insets.top,
+    middleAreaHeight: getFullscreenMiddleArea(
+      { height: windowHeight, width: windowWidth },
+      bottomPadding,
+      fontScale,
+    ).height,
+    width: windowWidth,
+  })
   // Staged-invisible middle area (tap surface + edge seek zones) must not
   // intercept pointer events on the collapsed pill it overlaps on web.
   const inertProps = useExpandFocusInert()
@@ -100,12 +107,19 @@ export const PlayerMiddleArea = ({
       />
       {/* The shared morph layer owns the artwork at every rest state, so this
           block only reserves the measured square slot. */}
-      <Animated.View pointerEvents='none' style={[styles.fullscreenArtworkWrapper, artworkStyle]}>
+      <Animated.View
+        pointerEvents='none'
+        style={[
+          styles.fullscreenArtworkWrapper,
+          { paddingBottom: FULLSCREEN_ARTWORK_BOTTOM_CLEARANCE, paddingTop: fit.bandTop },
+          artworkStyle,
+        ]}
+      >
         <Animated.View
           {...(coverSlotProps ?? {})}
           style={[
             styles.fullscreenArtwork,
-            { height: coverSize, width: coverSize },
+            { height: fit.size, width: fit.size },
             compensationStyle,
           ]}
         />

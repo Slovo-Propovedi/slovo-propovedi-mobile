@@ -154,7 +154,7 @@ describe('<FullscreenMainArea> first-frame morph geometry', () => {
   test('seeds the fallback cover from the fullscreen window before any layout', async () => {
     await renderArea({ handlers: { ...HANDLERS, showPlaylist: true }, isMorphing: true })
 
-    expect(lastLayerProps()?.fallback.cover).toEqual({ left: 76, size: 248, top: 133 })
+    expect(lastLayerProps()?.fallback.cover).toEqual({ left: 76, size: 248, top: 153 })
   })
 
   test('ignores a transient zero-height layout of the expanding sheet', async () => {
@@ -169,7 +169,7 @@ describe('<FullscreenMainArea> first-frame morph geometry', () => {
     // The incoming sheet lays out in the mini pill's box: its middle area is
     // transiently zero-high and must not turn the cover fallback into a square
     // centered around the screen top.
-    expect(lastLayerProps()?.fallback.cover).toEqual({ left: 76, size: 248, top: 133 })
+    expect(lastLayerProps()?.fallback.cover).toEqual({ left: 76, size: 248, top: 153 })
   })
 })
 

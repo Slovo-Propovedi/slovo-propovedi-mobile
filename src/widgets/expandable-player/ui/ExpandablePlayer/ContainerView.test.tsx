@@ -30,6 +30,7 @@ jest.mock('../../model/expandFlightContext', () => {
     rightInsetShared: mutable(0),
     screenWidthShared: mutable(400),
     tabBarHeightShared: mutable(98),
+    topInsetShared: mutable(0),
     wideBottomInsetShared: mutable(20),
   }
 

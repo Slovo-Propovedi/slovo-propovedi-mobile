@@ -71,6 +71,7 @@ const Harness = ({
       rightInsetShared: useSharedValue(0),
       screenWidthShared,
       tabBarHeightShared,
+      topInsetShared: useSharedValue(0),
       wideBottomInsetShared,
     },
     geometryReapplyTick,

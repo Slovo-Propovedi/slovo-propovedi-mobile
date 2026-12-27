@@ -6,7 +6,7 @@ import { COLORS, INDENTS, RADIUSES, withAlpha } from 'shared/ui/theme'
 // the player (the user asked for a wider bar) and tinted translucent white on
 // the dark artwork backdrop.
 const GRABBER_WIDTH = 48
-const GRABBER_HEIGHT = 4
+export const GRABBER_HEIGHT = 4
 export const GRABBER_TOP_OFFSET = INDENTS.low
 
 export const grabberStyles = StyleSheet.create({

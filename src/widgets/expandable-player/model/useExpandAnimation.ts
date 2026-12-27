@@ -1,5 +1,4 @@
 import { useCallback } from 'react'
-import { useWindowDimensions } from 'react-native'
 import { useSharedValue } from 'react-native-reanimated'
 import { oneLineBarMorphDriver } from 'widgets/tab-bar/@x/morph'
 import { useAtomMorphDriver } from 'shared/lib/hooks/useAtomMorphDriver'
@@ -10,6 +9,7 @@ import { useExpandFlightGeometry } from './useExpandFlightGeometry'
 import { useGeometryAnimatedStyles } from './useGeometryAnimatedStyles'
 import { useGestureGatedSettled } from './useGestureGatedSettled'
 import { useOpacityStyles } from './useOpacityStyles'
+import { usePlayerViewport } from './usePlayerViewport'
 import { useProgressAnimation } from './useProgressAnimation'
 import { useRestingStyles } from './useRestingStyles'
 
@@ -24,7 +24,8 @@ export const useExpandAnimation = (
   const { settled: barSettledCollapsed } = useAtomMorphDriver(oneLineBarMorphDriver)
   const settledCollapsed = useGestureGatedSettled(barSettledCollapsed)
   const geometryReapplyTick = useSharedValue(0)
-  const { fontScale, height: screenHeight, width: screenWidth } = useWindowDimensions()
+  const viewport = usePlayerViewport()
+  const { fontScale, height: screenHeight, width: screenWidth } = viewport
   // The compact pill is sized from the orientation-independent layout base, so
   // a phone rotation moves it without resizing it. `screenWidth` stays live: it
   // centres the pill and spans the fullscreen sheet.
@@ -47,6 +48,7 @@ export const useExpandAnimation = (
     fontScale,
     fullScreenHeight,
     geometryReapplyTick,
+    insets: viewport.insets,
     screenWidth,
     tabBarHeight,
     wideBottomInset,

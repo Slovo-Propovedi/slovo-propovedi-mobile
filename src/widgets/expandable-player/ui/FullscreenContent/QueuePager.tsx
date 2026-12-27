@@ -1,6 +1,6 @@
 import { useAtom, useCtx } from '@reatom/npm-react'
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
-import { type LayoutChangeEvent, useWindowDimensions, View, type ViewInstance } from 'react-native'
+import { type LayoutChangeEvent, View, type ViewInstance } from 'react-native'
 import { GestureDetector } from 'react-native-gesture-handler'
 import Animated, {
   type SharedValue,
@@ -11,6 +11,7 @@ import { requestQueuePagerBandFocus } from '../../model/playerFocusRequest'
 import { getQueuePagerTranslateYPercent } from '../../model/queuePager'
 import { animateQueuePagerTo } from '../../model/queuePagerControls'
 import { queuePagerPageAtom, queuePagerProgressSv } from '../../model/queuePagerState'
+import { usePlayerWindowSize } from '../../model/usePlayerWindowSize'
 import { useQueueListCascade } from '../../model/useQueueListCascade'
 import { useQueuePagerGesture } from '../../model/useQueuePagerGesture'
 import { useQueuePagerWheel } from '../../model/useQueuePagerWheel'
@@ -61,7 +62,7 @@ export const QueuePager = ({
   // relayouts the FlatList under the flight. The real clip height replaces the
   // seed on the first layout; both ends stay top-aligned (translate = -height,
   // queue page offset = +height).
-  const { height: windowHeight } = useWindowDimensions()
+  const { height: windowHeight } = usePlayerWindowSize()
   const initialHeight = Math.max(windowHeight, 1)
   const [pageHeight, setPageHeight] = useState(initialHeight)
   const [clipNode, setClipNode] = useState<unknown>(null)

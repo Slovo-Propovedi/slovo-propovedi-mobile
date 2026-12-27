@@ -1,4 +1,4 @@
-import { useOrientationInsets } from 'shared/ui/layout'
+import { usePlayerViewport } from '../../model/usePlayerViewport'
 import { ExpandStagingContext } from './expandStagingContext'
 import { FullscreenBody } from './FullscreenBody'
 import { type FullscreenContentProps } from './FullscreenContentProps'
@@ -20,7 +20,7 @@ export const FullscreenContent = ({
   progress,
   styles,
 }: FullscreenContentProps) => {
-  const insets = useOrientationInsets()
+  const { insets } = usePlayerViewport()
   const { coverStyle, headerStyle } = useFullscreenCollapseStyles(progress, insets.top)
   const staging = useExpandStagingValue(progress, isExpandedSettled)
   const handlers = useFullscreenHandlers(isExpanded)

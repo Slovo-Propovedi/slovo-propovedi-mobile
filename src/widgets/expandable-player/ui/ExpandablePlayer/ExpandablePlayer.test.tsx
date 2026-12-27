@@ -82,6 +82,7 @@ jest.mock('../../model/useExpandAnimation', () => ({
       rightInsetShared: { value: 0 },
       screenWidthShared: { value: 400 },
       tabBarHeightShared: { value: 98 },
+      topInsetShared: { value: 0 },
       wideBottomInsetShared: { value: 20 },
     },
     flightGlassStyle: {},

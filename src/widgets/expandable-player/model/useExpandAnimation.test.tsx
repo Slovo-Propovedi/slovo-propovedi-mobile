@@ -62,10 +62,18 @@ const mockedWithTiming = withTiming as jest.Mock
 let mockWindowWidth = 400
 let mockWindowHeight = 800
 let mockScreenHeight = 800
+let mockNativeFrame: { height: number; width: number } | null = null
+let mockFrameInsets: { bottom: number; left: number; right: number; top: number } | null = null
 
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
   default: () => ({ fontScale: 1, height: mockWindowHeight, width: mockWindowWidth }),
+}))
+
+jest.mock('shared/ui/layout', () => ({
+  ...jest.requireActual('shared/ui/layout'),
+  useNativeFrameInsets: () => mockFrameInsets,
+  useNativeWindowFrame: () => mockNativeFrame,
 }))
 
 jest.mock('react-native/Libraries/Utilities/Dimensions', () => ({
@@ -86,6 +94,8 @@ beforeEach(() => {
   mockWindowWidth = 400
   mockWindowHeight = 800
   mockScreenHeight = 800
+  mockNativeFrame = null
+  mockFrameInsets = null
   jest
     .spyOn(Reanimated, 'useSharedValue')
     .mockImplementation(usePersistentSharedValue as unknown as typeof Reanimated.useSharedValue)
@@ -697,5 +707,48 @@ describe('useExpandAnimation full-screen box height', () => {
     const channels = geometrySpy.mock.results.at(-1)?.value
 
     expect(channels?.fullScreenHeightShared.value).toBe(813)
+  })
+})
+
+describe('useExpandAnimation rotation viewport', () => {
+  test('adopts the landscape arrangement from the early native frame while the window still reports portrait', async () => {
+    const geometrySpy = jest.spyOn(geometrySharedValues, 'useGeometrySharedValues')
+    const Harness = () => {
+      const result = useExpandAnimation(false, TAB_BAR_HEIGHT)
+
+      return <Text testID='harness'>{String(result.progress.value)}</Text>
+    }
+
+    mockWindowWidth = 390
+    mockWindowHeight = 844
+    // The trusted native frame (rotation's early event) describes the target
+    // orientation; the RN Dimensions event has not flipped yet.
+    mockNativeFrame = { height: 390, width: 844 }
+    mockFrameInsets = { bottom: 12, left: 0, right: 0, top: 0 }
+    await renderWithProviders(<Harness />)
+
+    const channels = geometrySpy.mock.results.at(-1)?.value
+
+    expect(channels?.screenWidthShared.value).toBe(844)
+    expect(channels?.fullScreenHeightShared.value).toBe(390)
+  })
+
+  test('keeps the live window dimensions when the native frame is the same orientation (ordinary resize)', async () => {
+    const geometrySpy = jest.spyOn(geometrySharedValues, 'useGeometrySharedValues')
+    const Harness = () => {
+      const result = useExpandAnimation(false, TAB_BAR_HEIGHT)
+
+      return <Text testID='harness'>{String(result.progress.value)}</Text>
+    }
+
+    mockWindowWidth = 400
+    mockWindowHeight = 800
+    mockNativeFrame = { height: 780, width: 390 }
+    await renderWithProviders(<Harness />)
+
+    const channels = geometrySpy.mock.results.at(-1)?.value
+
+    expect(channels?.screenWidthShared.value).toBe(400)
+    expect(channels?.fullScreenHeightShared.value).toBe(800)
   })
 })

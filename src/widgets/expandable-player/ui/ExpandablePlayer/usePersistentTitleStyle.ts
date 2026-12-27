@@ -1,5 +1,4 @@
 import { useAtom } from '@reatom/npm-react'
-import { useWindowDimensions } from 'react-native'
 import {
   interpolateColor,
   type SharedValue,
@@ -7,12 +6,13 @@ import {
   useDerivedValue,
   useReducedMotion,
 } from 'react-native-reanimated'
-import { useBarBottomPadding, useOrientationInsets } from 'shared/ui/layout'
+import { useBarBottomPadding } from 'shared/ui/layout'
 import { COLORS, PLAYER_SUBTITLE_ALPHA, type ThemeColors, withAlpha } from 'shared/ui/theme'
 import { useExpandFlightGeometry } from '../../model/expandFlightContext'
 import { queueMorphActiveSv } from '../../model/queueMorphActive'
 import { showDetailsAtom } from '../../model/showDetailsAtom'
 import { showPlaylistAtom } from '../../model/showPlaylistAtom'
+import { usePlayerViewport } from '../../model/usePlayerViewport'
 import { getTitleColorProgress } from './expandTitleColor'
 import { getLocalExpandTitlePose } from './expandTitleLocalPose'
 import { getTitleMarqueeViewportWidth } from './expandTitlePose'
@@ -40,9 +40,8 @@ export const usePersistentTitleStyle = ({
   currentTheme: ThemeColors
   progress: SharedValue<number>
 }) => {
-  const { fontScale, height: windowHeight, width: windowWidth } = useWindowDimensions()
+  const { fontScale, height: windowHeight, insets, width: windowWidth } = usePlayerViewport()
   const bottomPadding = useBarBottomPadding()
-  const insets = useOrientationInsets()
   const reducedMotion = useReducedMotion()
   const channels = useExpandFlightGeometry()
   const [showDetails] = useAtom(showDetailsAtom)

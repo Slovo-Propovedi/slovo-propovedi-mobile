@@ -61,6 +61,7 @@ const makeGeometry = (): ExpandFlightGeometry => ({
   rightInsetShared: makeMutable(0),
   screenWidthShared: makeMutable(400),
   tabBarHeightShared: makeMutable(98),
+  topInsetShared: makeMutable(0),
   wideBottomInsetShared: makeMutable(20),
 })
 // Transport geometry the actions row mirrors: its slots must reproduce these
