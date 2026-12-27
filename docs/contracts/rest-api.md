@@ -227,7 +227,7 @@ Rate limiting аутентификации — в разделе «Аутент�
 
 `SermonEntity` и `PlaylistSermon` (проекция проповеди внутри плейлиста и в ответе `GET /sermons`) несут `duration: number | null` — **nullable integer, целое число секунд** (не миллисекунд). Заполняется из аудиофайла в форме админки при загрузке аудио (`durationSeconds` → `duration` в запросе) либо бэкенд-скриптом бэкфилла для записей, загруженных раньше; `null` означает **«длительность неизвестна»** (не ноль). В `CreateSermonDto`/`UpdateSermonDto` поле опционально и nullable (`duration?: number | null`).
 
-Клиент переносит его в доменное `SermonData.durationSeconds` (`entities/sermon` — мапперы ставят `duration ?? null`); значение используется для сводки плейлиста: суммарная длительность показывается только если `durationSeconds` заполнено у **всех** проповедей плейлиста (см. [screens/playlist.md](../screens/playlist.md) → «Строка сводки»).
+Клиент переносит его в доменное `SermonData.durationSeconds` (`entities/sermon` и `entities/playlist` — мапперы `mapSermonEntityToSermonData` / `mapPlaylistSermonToSermonShape` ставят `duration ?? null`, включая вложенные проповеди плейлиста и секций); значение используется для сводки плейлиста: суммарная длительность показывается только если `durationSeconds` заполнено у **всех** проповедей плейлиста (см. [screens/playlist.md](../screens/playlist.md) → «Строка сводки»).
 
 ## Фабрики мок-данных (FAKER)
 

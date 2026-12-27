@@ -50,4 +50,13 @@ describe('mapSectionPlaylistToPlaylistData', () => {
       primaryColor: '#445566',
     })
   })
+
+  test('projects nested sermon duration into durationSeconds', () => {
+    const playlist = sectionsMocks.getSectionControllerFindOneResponseMock().playlists[0]
+    const sermon = playlist.sermons[0]
+    if (!sermon) throw new Error('faker must return at least one sermon')
+    sermon.duration = 900
+
+    expect(mapSectionPlaylistToPlaylistData(playlist).sermons[0]?.durationSeconds).toBe(900)
+  })
 })

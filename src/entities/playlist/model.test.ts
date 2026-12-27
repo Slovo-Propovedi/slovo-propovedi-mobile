@@ -86,6 +86,15 @@ describe('playlistDataSchema', () => {
 
     expect(result.cover).toBeUndefined()
   })
+
+  test('preserves sermon durationSeconds through schema parse', () => {
+    const result = playlistDataSchema.parse({
+      ...validPlaylist,
+      sermons: [{ ...validSermon, durationSeconds: 1800 }],
+    })
+
+    expect(result.sermons[0]?.durationSeconds).toBe(1800)
+  })
 })
 
 describe('playlistsArraySchema', () => {

@@ -3,6 +3,15 @@ import { mapPlaylistEntityToPlaylistData } from './mapPlaylistEntityToPlaylistDa
 
 const BLURHASH = 'LKO2?wKcjK'
 
+const firstSermonOf = (
+  entity: ReturnType<typeof playlistsMocks.getPlaylistControllerCreateResponseMock>,
+) => {
+  const [sermon] = entity.sermons
+  if (!sermon) throw new Error('faker must return at least one sermon')
+
+  return sermon
+}
+
 describe('mapPlaylistEntityToPlaylistData', () => {
   test('normalizes empty-string artwork to null', () => {
     const entity = playlistsMocks.getPlaylistControllerCreateResponseMock({ artwork: '' })
@@ -27,8 +36,7 @@ describe('mapPlaylistEntityToPlaylistData', () => {
 
   test('projects nested sermon artworkBlurhash', () => {
     const entity = playlistsMocks.getPlaylistControllerCreateResponseMock()
-    const firstSermon = entity.sermons[0]
-    if (!firstSermon) throw new Error('faker must return at least one sermon')
+    const firstSermon = firstSermonOf(entity)
     Object.assign(firstSermon, { artworkBlurhash: BLURHASH })
 
     expect(mapPlaylistEntityToPlaylistData(entity).sermons[0]?.artworkBlurhash).toBe(BLURHASH)
@@ -71,5 +79,21 @@ describe('mapPlaylistEntityToPlaylistData', () => {
     entity.cover = null
 
     expect(mapPlaylistEntityToPlaylistData(entity).cover).toBeNull()
+  })
+
+  test('projects nested sermon duration into durationSeconds', () => {
+    const entity = playlistsMocks.getPlaylistControllerCreateResponseMock()
+    const firstSermon = firstSermonOf(entity)
+    firstSermon.duration = 1800
+
+    expect(mapPlaylistEntityToPlaylistData(entity).sermons[0]?.durationSeconds).toBe(1800)
+  })
+
+  test('projects an unknown nested sermon duration as null', () => {
+    const entity = playlistsMocks.getPlaylistControllerCreateResponseMock()
+    const firstSermon = firstSermonOf(entity)
+    firstSermon.duration = null
+
+    expect(mapPlaylistEntityToPlaylistData(entity).sermons[0]?.durationSeconds).toBeNull()
   })
 })
