@@ -91,6 +91,19 @@ const backdropOpacity = () =>
     .map(node => StyleSheet.flatten(node.props.style)?.opacity)
     .find(opacity => typeof opacity === 'number')
 
+describe('<FlightGlassLayer> Android clipPath rebuild', () => {
+  test('clips with clipRule nonzero so Android rebuilds the clip path from fresh radii', async () => {
+    await renderLayer({ progressValue: 0.5 })
+    const clipped = screen.root?.queryAll(node => node.props.clipPath === CLIP_ID)[0]
+
+    expect(clipped).toBeTruthy()
+    // react-native-svg Android caches a ClipPath's EVENODD group path (mPath)
+    // on the first draw and never clears it for an undrawn defs child; the
+    // NONZERO branch rebuilds the path from the child rect's current rx/ry.
+    expect(clipped?.props.clipRule).toBe(1)
+  })
+})
+
 describe('<FlightGlassLayer> backdrop clipping', () => {
   test.each([0, 0.25, 0.5, 0.75, 1])(
     'clips the backdrop to the animated capsule radii at p=%p',

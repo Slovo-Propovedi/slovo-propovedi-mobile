@@ -32,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- On Android the fullscreen backdrop now follows the flight capsule and lands square at the settled fullscreen player instead of staying frozen at the resting pill radii (the Android SVG clipPath no longer reuses its first-draw path cache)
 - In a short landscape window the fullscreen artwork no longer shrinks into a tiny top-centred square or disappears: when the fitted band drops below 80 dp the cover moves to the left of the title/subtitle block (up to 96 dp, title block shifted right, vertically centred), while portrait and roomy landscape keep the top-centred layout; the placeholder, persistent cover, flight target and title slot all derive from one fit helper
 - In a short landscape window the fullscreen artwork is now fitted between the header/grabber zone and a clearance above the title row (centred in that band), and the flight, cover frame, morph fallback and cover slot share the same fit so nothing overlaps the grabber or the title
 - Rotating the device now re-lays the fullscreen player out in one commit from the early native frame: the artwork/title/controls arrangement no longer lingers in portrait while the device is already landscape (and vice versa), so there is no stale frame or jump
