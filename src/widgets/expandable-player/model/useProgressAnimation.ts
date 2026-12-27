@@ -7,7 +7,7 @@ import {
 } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { COLLAPSE_DURATION_MS, EXPAND_DURATION_MS } from './expandDurations'
-import { expandGestureActiveSv } from './expandGestureActivity'
+import { expandGestureActiveSv, progressRestTargetSv } from './expandGestureActivity'
 
 /**
  * Animates the expand progress shared value. On first mount assigns directly
@@ -64,10 +64,20 @@ export const useProgressAnimation = (expanded: boolean, progress: SharedValue<nu
       if (!previous || current.active) return
       if (current.value === previous.value && current.active === previous.active) return
 
-      if (current.value === 1) scheduleOnRN(commitSettled, true)
-      else if (current.value === 0) scheduleOnRN(commitSettled, false)
+      if (current.value === 1) {
+        // eslint-disable-next-line react-hooks/immutability -- Reanimated shared value: UI-thread settle mirror
+        settledExpandedSv.value = true
+
+        progressRestTargetSv.value = 1
+        scheduleOnRN(commitSettled, true)
+      } else if (current.value === 0) {
+        settledExpandedSv.value = false
+
+        progressRestTargetSv.value = 0
+        scheduleOnRN(commitSettled, false)
+      }
     },
-    [commitSettled],
+    [commitSettled, settledExpandedSv],
   )
 
   // eslint-disable-next-line react-hooks/immutability -- Reanimated shared value: intentional .value mutation in effect (withTiming assignment below)
@@ -80,10 +90,14 @@ export const useProgressAnimation = (expanded: boolean, progress: SharedValue<nu
     }
     const target = expanded ? 1 : 0
     // A gesture may have driven the sheet to rest before the atom flipped
-    // (quick swipe-up/down). Starting a timing for the value it already holds
-    // would leave the resting geometry on the old end until the animation
-    // callback round-trips; settle on the spot instead.
-    if (progress.value === target) {
+    // (quick swipe-up/down). The JS read of `progress.value` can lag the
+    // UI-thread settle, so the reached-rest marker proves the flight already
+    // landed; settle on the spot instead of starting a timing for a value it
+    // already holds. Consume the marker so no later flip reuses it.
+    const reachedRest = progressRestTargetSv.value
+
+    if (reachedRest !== -1) progressRestTargetSv.value = -1
+    if (progress.value === target || reachedRest === target) {
       scheduleOnRN(commitSettled, expanded)
       return
     }

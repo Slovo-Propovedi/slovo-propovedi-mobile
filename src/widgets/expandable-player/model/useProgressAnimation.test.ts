@@ -1,4 +1,5 @@
 import { act, renderHook } from '@testing-library/react-native'
+import { useRef } from 'react'
 import * as Reanimated from 'react-native-reanimated'
 import { makeMutable, withTiming } from 'react-native-reanimated'
 import { EXPAND_DURATION_MS } from './expandDurations'
@@ -6,6 +7,17 @@ import { setExpandGestureActive } from './expandGestureActivity'
 import { useProgressAnimation } from './useProgressAnimation'
 
 const mockedWithTiming = withTiming as jest.Mock
+
+// The shared Reanimated mock's useSharedValue creates a new mutable per render,
+// which re-runs effects whose deps include the shared value (production keeps
+// one stable object). Mirror production stability for the multi-render settle
+// timeline test.
+const stabilizeSharedValues = () =>
+  jest.spyOn(Reanimated, 'useSharedValue').mockImplementation(((initial: number) => {
+    const ref = useRef<{ value: number } | undefined>(undefined)
+    if (!ref.current) ref.current = makeMutable(initial)
+    return ref.current
+  }) as unknown as typeof Reanimated.useSharedValue)
 
 describe('useProgressAnimation', () => {
   beforeEach(() => {
@@ -180,5 +192,81 @@ describe('useProgressAnimation', () => {
     })
 
     expect(result.current.settledExpanded).toBe(false)
+  })
+
+  test('mirrors the reached rest on the UI thread before the JS settle commit runs', async () => {
+    type Reaction = (
+      current: { active: boolean; value: number },
+      previous?: { active: boolean; value: number },
+    ) => void
+    let reaction: Reaction | undefined
+    const spy = jest.spyOn(Reanimated, 'useAnimatedReaction').mockImplementation(((
+      _prepare: unknown,
+      react: Reaction,
+    ) => {
+      reaction = react
+    }) as unknown as typeof Reanimated.useAnimatedReaction)
+    const progress = makeMutable(0)
+    const { result } = await renderHook(
+      ({ expanded }: { expanded: boolean }) => useProgressAnimation(expanded, progress),
+      { initialProps: { expanded: true } },
+    )
+    // The JS settle commit is queued behind the heavy React commit.
+    setExpandGestureActive(true)
+
+    await act(async () => {
+      reaction?.({ active: false, value: 0 }, { active: false, value: 0.1 })
+    })
+
+    expect(result.current.settledExpandedSv.value).toBe(false)
+    expect(result.current.settledExpanded).toBe(true)
+    setExpandGestureActive(false)
+    spy.mockRestore()
+  })
+
+  test('skips restarting a timing when the UI-thread settle reached the target with a stale JS progress read', async () => {
+    type Reaction = (
+      current: { active: boolean; value: number },
+      previous?: { active: boolean; value: number },
+    ) => void
+    let reaction: Reaction | undefined
+    const sharedSpy = stabilizeSharedValues()
+    const spy = jest.spyOn(Reanimated, 'useAnimatedReaction').mockImplementation(((
+      _prepare: unknown,
+      react: Reaction,
+    ) => {
+      reaction = react
+    }) as unknown as typeof Reanimated.useAnimatedReaction)
+    const progress = makeMutable(1)
+    const { rerender, result } = await renderHook(
+      ({ expanded }: { expanded: boolean }) => useProgressAnimation(expanded, progress),
+      { initialProps: { expanded: true } },
+    )
+    setExpandGestureActive(true)
+    await act(async () => {
+      reaction?.({ active: false, value: 0 }, { active: false, value: 0.1 })
+    })
+    expect(result.current.settledExpandedSv.value).toBe(false)
+    setExpandGestureActive(false)
+
+    // The UI settle finished on the UI thread, but the JS read still shows the drag pose.
+    progress.value = 0.4
+    mockedWithTiming.mockClear()
+    await rerender({ expanded: false })
+
+    expect(result.current.settledExpanded).toBe(false)
+    expect(mockedWithTiming).not.toHaveBeenCalled()
+
+    // The consumed rest marker does not leak into the next non-gesture flip.
+    mockedWithTiming.mockClear()
+    await rerender({ expanded: true })
+
+    expect(mockedWithTiming).toHaveBeenCalledWith(
+      1,
+      { duration: EXPAND_DURATION_MS },
+      expect.any(Function),
+    )
+    spy.mockRestore()
+    sharedSpy.mockRestore()
   })
 })
