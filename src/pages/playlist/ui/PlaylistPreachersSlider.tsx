@@ -74,6 +74,7 @@ export const PlaylistPreachersSlider = ({
       items={items}
       title={TITLE}
       titleTextAlign='left'
+      textColor={textColor}
       onPressTitle={onPressTitle}
       borderRadius={cardWidth / 2}
       titleFontSize={FONT_SIZES.h3}

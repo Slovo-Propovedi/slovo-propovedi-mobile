@@ -5,6 +5,9 @@ import { type SermonData } from 'entities/sermon'
 import { renderWithProviders } from 'shared/mocks'
 import { PlaylistSummaryFooter } from './PlaylistSummaryFooter'
 
+const PREACHER_ARTIST = 'Вовк Андрей Александрович'
+const PREACHER_SHORT_NAME = 'Вовк А.А'
+
 const shared = (value: number) => ({ value }) as unknown as SharedValue<number>
 
 const buildSermon = (overrides: Partial<SermonData> = {}): SermonData => ({
@@ -77,6 +80,16 @@ describe('<PlaylistSummaryFooter>', () => {
     expect(screen.getByText('2 проповеди, 1 час')).toBeTruthy()
   })
 
+  test('renders many-form hours with the count for long playlists', async () => {
+    await renderFooter({
+      sermons: [1, 2, 3, 4, 5].map(index =>
+        buildSermon({ durationSeconds: 7200, id: `s${index}` }),
+      ),
+    })
+
+    expect(screen.getByText('5 проповедей, 10 часов')).toBeTruthy()
+  })
+
   test('renders many-form count without duration part when any is unknown', async () => {
     await renderFooter({
       sermons: [
@@ -122,9 +135,20 @@ describe('<PlaylistSummaryFooter>', () => {
     expect(screen.getByText('1 проповедь, 1 минута')).toHaveStyle({ color: '#112233' })
   })
 
+  test('applies the palette text color to the slider title and captions', async () => {
+    await renderFooter({
+      sermons: [buildSermon({ artist: PREACHER_ARTIST, id: 's1' })],
+      textColor: '#112233',
+    })
+
+    expect(screen.getByTestId('title')).toHaveStyle({ color: '#112233' })
+    expect(screen.getByText(PREACHER_SHORT_NAME)).toHaveStyle({ color: '#112233' })
+    expect(screen.getByText('АА')).toHaveStyle({ color: '#112233' })
+  })
+
   test('renders preachers slider title when at least one preacher exists', async () => {
     await renderFooter({
-      sermons: [buildSermon({ artist: 'Вовк Андрей Александрович', id: 's1' })],
+      sermons: [buildSermon({ artist: PREACHER_ARTIST, id: 's1' })],
     })
 
     expect(screen.getByLabelText('Проповедники в этом плейлисте')).toBeTruthy()
@@ -132,10 +156,10 @@ describe('<PlaylistSummaryFooter>', () => {
 
   test('renders preacher short name caption for a full-name artist', async () => {
     await renderFooter({
-      sermons: [buildSermon({ artist: 'Вовк Андрей Александрович', id: 's1' })],
+      sermons: [buildSermon({ artist: PREACHER_ARTIST, id: 's1' })],
     })
 
-    expect(screen.getByText('Вовк А.А')).toBeTruthy()
+    expect(screen.getByText(PREACHER_SHORT_NAME)).toBeTruthy()
   })
 
   test('does not render preachers slider when all artists are blank', async () => {
@@ -150,7 +174,7 @@ describe('<PlaylistSummaryFooter>', () => {
     const onPressPreachersTitle = jest.fn()
     await renderFooter({
       onPressPreachersTitle,
-      sermons: [buildSermon({ artist: 'Вовк Андрей Александрович', id: 's1' })],
+      sermons: [buildSermon({ artist: PREACHER_ARTIST, id: 's1' })],
     })
 
     fireEvent.press(screen.getByLabelText('Проповедники в этом плейлисте'))
@@ -162,17 +186,17 @@ describe('<PlaylistSummaryFooter>', () => {
     const onPressPreacher = jest.fn()
     await renderFooter({
       onPressPreacher,
-      sermons: [buildSermon({ artist: 'Вовк Андрей Александрович', id: 's1' })],
+      sermons: [buildSermon({ artist: PREACHER_ARTIST, id: 's1' })],
     })
 
-    fireEvent.press(screen.getByText('Вовк А.А'))
+    fireEvent.press(screen.getByText(PREACHER_SHORT_NAME))
 
-    expect(onPressPreacher).toHaveBeenCalledWith('Вовк Андрей Александрович')
+    expect(onPressPreacher).toHaveBeenCalledWith(PREACHER_ARTIST)
   })
 
   test('renders preacher initials in a round icon view with numeric borderRadius', async () => {
     await renderFooter({
-      sermons: [buildSermon({ artist: 'Вовк Андрей Александрович', id: 's1' })],
+      sermons: [buildSermon({ artist: PREACHER_ARTIST, id: 's1' })],
     })
 
     const initials = screen.getByText('АА')

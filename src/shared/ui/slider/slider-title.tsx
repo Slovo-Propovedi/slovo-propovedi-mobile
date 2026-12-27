@@ -29,6 +29,7 @@ export const SliderTitle = ({
   onKeyDown,
   onPress,
   pageHeaderTitle = false,
+  textColor,
   title,
 }: {
   /** Android D-pad: explicit render-order index in the listen slider chain. */
@@ -39,6 +40,8 @@ export const SliderTitle = ({
   onPress?: (event: GestureResponderEvent) => void
   /** Marks the title row as part of the page header block (first section only). */
   pageHeaderTitle?: boolean
+  /** Overrides the themed title color with a palette color. */
+  textColor?: string
   title?: string
 }) => {
   const { currentTheme } = useTheme()
@@ -62,10 +65,13 @@ export const SliderTitle = ({
   const nativeFocusable =
     Platform.OS === 'android' ? isTVPlatform() && (dpadGate?.isEntered ?? true) : undefined
   const titleText = (
-    <Text testID='title' style={[sliderStyles.title, { fontSize }]}>
+    <Text
+      testID='title'
+      style={[sliderStyles.title, { fontSize }, textColor ? { color: textColor } : undefined]}
+    >
       {title}
       {INLINE_ARROW_GAP}
-      <Entypo size={fontSize} name='chevron-right' color={currentTheme.text} />
+      <Entypo size={fontSize} name='chevron-right' color={textColor ?? currentTheme.text} />
     </Text>
   )
   // Last child + own zIndex: the ring is painted above the title glyphs.

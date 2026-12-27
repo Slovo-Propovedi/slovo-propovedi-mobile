@@ -469,6 +469,26 @@ describe('<SliderItem/>', () => {
     })
   })
 
+  test('paints the under-card caption with an explicit textColor override', async () => {
+    await renderWithProviders(
+      <SliderItem textColor='#112233' title={propsStub.title} artwork={propsStub.artwork} />,
+    )
+
+    expect(StyleSheet.flatten(screen.getByText(propsStub.title).props.style)).toEqual(
+      expect.objectContaining({ color: '#112233' }),
+    )
+  })
+
+  test('keeps the themed caption color when textColor is not given', async () => {
+    const { ctx } = await renderWithProviders(
+      <SliderItem title={propsStub.title} artwork={propsStub.artwork} />,
+    )
+
+    expect(StyleSheet.flatten(screen.getByText(propsStub.title).props.style)).toEqual(
+      expect.objectContaining({ color: ctx.get(currentThemeAtom).text }),
+    )
+  })
+
   test('hugs the android card ring to the card content, not the column stride', async () => {
     jest.replaceProperty(Platform, 'OS', 'android')
     await renderWithProviders(

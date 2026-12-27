@@ -45,6 +45,8 @@ interface SliderProps<D extends object> {
   /** Wraps the rendered section title (e.g. In an onboarding target); falls back to the bare title. */
   renderTitleWrapper?: (title: ReactElement) => ReactElement
   style?: StyleProp<ViewStyle>
+  /** Overrides the themed text color of the title and item captions. */
+  textColor?: string
   title?: string
   titleFontSize?: FontSizes[keyof FontSizes]
   titleTextAlign?: SliderItemTextAlign
@@ -66,6 +68,7 @@ export const Slider = <D extends object>({
   pageHeaderTitle = false,
   renderTitleWrapper,
   style,
+  textColor,
   title,
   titleFontSize = FONT_SIZES.h2,
   titleTextAlign,
@@ -83,6 +86,7 @@ export const Slider = <D extends object>({
   const titleElement = (
     <SliderTitle
       title={title}
+      textColor={textColor}
       onPress={onPressTitle}
       fontSize={titleFontSize}
       dpadSliderIndex={dpadSliderIndex}
@@ -106,6 +110,7 @@ export const Slider = <D extends object>({
           itemsRows={itemsRows}
           itemsSize={itemsSize}
           transform={transform}
+          textColor={textColor}
           onPressItem={onPressItem}
           borderRadius={borderRadius}
           focusHandleRef={focusHandleRef}
