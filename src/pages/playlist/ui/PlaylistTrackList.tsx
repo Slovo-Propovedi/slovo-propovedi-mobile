@@ -40,6 +40,7 @@ export const PlaylistTrackList = forwardRef<
       separatorRightInset,
       sermons,
       style,
+      textColor,
     },
     ref,
   ) => {
@@ -108,6 +109,7 @@ export const PlaylistTrackList = forwardRef<
               ListFooterComponent={
                 <PlaylistTrackListFooter
                   sermons={sermons}
+                  textColor={textColor}
                   contentPull={contentPull}
                   reserveHeight={reserveHeight}
                   separatorColor={separatorColor}

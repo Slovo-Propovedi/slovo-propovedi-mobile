@@ -48,10 +48,12 @@ export const PlaylistPreachersSlider = ({
   onPressPreacher,
   onPressTitle,
   sermons,
+  textColor,
 }: {
   onPressPreacher?: (artist: string) => void
   onPressTitle?: () => void
   sermons: SermonData[]
+  textColor: string
 }) => {
   const { currentTheme } = useTheme()
   const baseWidth = useSliderLayoutBase()
@@ -61,8 +63,8 @@ export const PlaylistPreachersSlider = ({
   ).cardWidth
   const preachers = useMemo(() => getPlaylistPreachers(sermons), [sermons])
   const items: PreacherItem[] = useMemo(
-    () => buildItems(preachers, cardWidth, currentTheme.primary, currentTheme.text),
-    [cardWidth, currentTheme.primary, currentTheme.text, preachers],
+    () => buildItems(preachers, cardWidth, currentTheme.primary, textColor),
+    [cardWidth, currentTheme.primary, preachers, textColor],
   )
 
   if (items.length === 0) return null
