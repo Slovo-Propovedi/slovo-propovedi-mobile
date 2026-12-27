@@ -14,7 +14,7 @@ export interface ExpandArtworkPose extends ExpandStagePose {
 }
 
 /** Opacity, scale and offset of one staged expand element. */
-export interface ExpandStagePose {
+interface ExpandStagePose {
   opacity: number
   scale: number
   translateX: number
