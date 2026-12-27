@@ -89,17 +89,18 @@ export const getFullscreenMiddleArea = (
  * @param insetsTop - Applied top safe-area inset of the header chrome.
  */
 export const useFullscreenCollapseStyles = (progress: SharedValue<number>, insetsTop: number) => {
-  const { height, width } = useWindowDimensions()
+  const { fontScale, height, width } = useWindowDimensions()
   const bottomPadding = useBarBottomPadding()
   const isWideLayout = useIsWideLayout()
   const miniPlayerHeight = isWideLayout
     ? PLAYER_SIZES.wideMiniPlayerHeight
     : PLAYER_SIZES.miniPlayerHeight
+  const middleArea = getFullscreenMiddleArea({ height, width }, bottomPadding, fontScale)
 
   // Render-time dims on purpose (the geometry worklets use pre-paint shared
   // values): a one-stale-frame offset is acceptable for an opacity ramp.
   const { coverHideQ, headerHideQ } = getCollapseHideThresholds({
-    artworkSize: getFullscreenArtworkSize(width),
+    artworkSize: getFullscreenArtworkSize(width, middleArea.height),
     controlsHeight: BOTTOM_CONTROLS_CONTENT_HEIGHT + bottomPadding,
     headerHeight: headerControlTop(insetsTop) + MIN_TOUCH_TARGET,
     pillHeight: height - miniPlayerHeight,

@@ -8,8 +8,24 @@ import { LightTheme, RADIUSES } from 'shared/ui/theme'
 import { getContainerTransformStyle } from '../../lib/getContainerTransformStyle'
 import { type ExpandFlightGeometry, ExpandFlightProvider } from '../../model/expandFlightContext'
 import { createStyles } from '../ExpandablePlayer/styles'
+import { getFullscreenArtworkSize } from './expandedLayoutStyles'
 import { ExpandStagingContext } from './expandStagingContext'
 import { PlayerMiddleArea } from './PlayerMiddleArea'
+import { getFullscreenMiddleArea } from './useFullscreenCollapseStyles'
+
+let mockWindowWidth = 400
+let mockWindowHeight = 800
+let mockBottomPadding = 12
+
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ fontScale: 1, height: mockWindowHeight, width: mockWindowWidth }),
+}))
+
+jest.mock('shared/ui/layout', () => ({
+  ...jest.requireActual('shared/ui/layout'),
+  useBarBottomPadding: () => mockBottomPadding,
+}))
 
 jest.mock('shared/lib/haptics', () => ({ hapticLight: jest.fn() }))
 
@@ -75,6 +91,12 @@ const renderMiddleArea = (props = baseProps, geometry = makeGeometry()) =>
 const PLAYER_MIDDLE_AREA_TAP = 'player-middle-area-tap'
 const START = { pageX: 100, pageY: 300 }
 const mockedHapticLight = jest.mocked(hapticLight)
+
+beforeEach(() => {
+  mockWindowWidth = 400
+  mockWindowHeight = 800
+  mockBottomPadding = 12
+})
 
 describe('<PlayerMiddleArea> tap-to-toggle', () => {
   beforeEach(() => {
@@ -158,12 +180,39 @@ describe('<PlayerMiddleArea> staged inert', () => {
 describe('<PlayerMiddleArea> square cover', () => {
   beforeEach(() => {
     CoverImage.mockClear()
+    mockWindowWidth = 400
+    mockWindowHeight = 800
+    mockBottomPadding = 12
   })
 
   test('never renders its own cover; the shared layer owns the artwork at rest', async () => {
     await renderMiddleArea()
 
     expect(CoverImage).not.toHaveBeenCalled()
+  })
+
+  test('caps the cover placeholder square by the middle-area height in landscape', async () => {
+    mockWindowWidth = 844
+    mockWindowHeight = 390
+    await renderMiddleArea()
+
+    const placeholderStyle = StyleSheet.flatten(
+      screen.root?.queryAll(node => {
+        const style = StyleSheet.flatten(node.props.style)
+
+        return style?.aspectRatio === 1 && style?.borderRadius === RADIUSES.slider
+      })[0]?.props.style,
+    )
+    const middle = getFullscreenMiddleArea(
+      { height: mockWindowHeight, width: mockWindowWidth },
+      mockBottomPadding,
+      1,
+    )
+    const expected = getFullscreenArtworkSize(mockWindowWidth, middle.height)
+
+    expect(placeholderStyle?.width).toBeCloseTo(expected, 5)
+    expect(placeholderStyle?.height).toBeCloseTo(expected, 5)
+    expect(Number(placeholderStyle?.height)).toBeLessThanOrEqual(middle.height)
   })
 })
 

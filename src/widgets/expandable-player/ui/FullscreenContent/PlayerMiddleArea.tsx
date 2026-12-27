@@ -1,15 +1,18 @@
 import { useRef } from 'react'
-import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native'
+import { Pressable, StyleSheet, useWindowDimensions, View, type ViewStyle } from 'react-native'
 import Animated, { type AnimatedStyle, type SharedValue } from 'react-native-reanimated'
 import { type AudioPlayerData } from 'entities/sermon'
 import { hapticLight } from 'shared/lib/haptics'
+import { useBarBottomPadding } from 'shared/ui/layout'
 import { type MorphSlotProps } from '../../model/useMorphSlots'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { DetailsOverlay } from './DetailsOverlay'
+import { getFullscreenArtworkSize } from './expandedLayoutStyles'
 import { useExpandFocusInert } from './expandStagingContext'
 import { type SeekDirection } from './keyboardTargetGuards'
 import { PlayerEdgeSeekZones } from './PlayerEdgeSeekZones'
 import { useExpandInverseScaleStyle } from './useExpandInverseScaleStyle'
+import { getFullscreenMiddleArea } from './useFullscreenCollapseStyles'
 
 // Pan activates at 15px, so a pointer that moved further than this was a drag,
 // not a tap.
@@ -46,6 +49,15 @@ export const PlayerMiddleArea = ({
   tapSeek: (direction: SeekDirection) => void
 }) => {
   const pressStartRef = useRef<{ x: number; y: number } | null>(null)
+  const { fontScale, height: windowHeight, width: windowWidth } = useWindowDimensions()
+  const bottomPadding = useBarBottomPadding()
+  // Pixel size of the cover slot, height-capped like the visible persistent
+  // cover so the morph measures and flies the same square in landscape.
+  const coverSize = getFullscreenArtworkSize(
+    windowWidth,
+    getFullscreenMiddleArea({ height: windowHeight, width: windowWidth }, bottomPadding, fontScale)
+      .height,
+  )
   // Staged-invisible middle area (tap surface + edge seek zones) must not
   // intercept pointer events on the collapsed pill it overlaps on web.
   const inertProps = useExpandFocusInert()
@@ -91,7 +103,11 @@ export const PlayerMiddleArea = ({
       <Animated.View pointerEvents='none' style={[styles.fullscreenArtworkWrapper, artworkStyle]}>
         <Animated.View
           {...(coverSlotProps ?? {})}
-          style={[styles.fullscreenArtwork, compensationStyle]}
+          style={[
+            styles.fullscreenArtwork,
+            { height: coverSize, width: coverSize },
+            compensationStyle,
+          ]}
         />
       </Animated.View>
       <PlayerEdgeSeekZones tapSeek={tapSeek} stopSeek={stopSeek} startSeek={startSeek} />

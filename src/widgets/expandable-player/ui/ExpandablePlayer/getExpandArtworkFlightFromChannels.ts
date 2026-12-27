@@ -31,7 +31,7 @@ export const getExpandArtworkFlightFromChannels = (
     barProgress: channels.barProgress.value,
     contentWidth: channels.contentWidthShared.value,
     fullScreenHeight,
-    fullSize: getFullscreenArtworkSize(screenWidth),
+    fullSize: getFullscreenArtworkSize(screenWidth, middleAreaHeight),
     isWideLayout,
     middleAreaHeight,
     miniCenterXOffset: getMiniArtworkCenterXOffset(isWideLayout),

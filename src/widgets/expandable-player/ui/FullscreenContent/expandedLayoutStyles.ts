@@ -18,15 +18,22 @@ const FULLSCREEN_ARTWORK_WIDTH_PERCENT: `${number}%` = `${Math.round(
 
 /**
  * Side of the centered fullscreen artwork square for a content width: the
- * shared ratio capped at the desktop width. The static style keeps the same
- * pair as a percentage and a max-width; the pixel-sized derivations (morph
- * fallback slots, collapse threshold) go through this helper.
+ * shared ratio capped at the desktop width. The available middle-area height
+ * caps it too, so a short landscape window (where `0.62·width` would spill
+ * over the title and controls) keeps the square inside its slot instead of
+ * overflowing the middle area. The static style keeps the same pair as a
+ * percentage and a max-width; the pixel-sized derivations (persistent cover,
+ * morph fallback slots, collapse threshold) go through this helper.
  * @param width - Content width available to the square.
+ * @param maxHeight - Middle-area height the square must fit into; defaults to the desktop cap.
  */
-export const getFullscreenArtworkSize = (width: number) => {
+export const getFullscreenArtworkSize = (
+  width: number,
+  maxHeight: number = FULLSCREEN_ARTWORK_MAX_WIDTH,
+) => {
   'worklet'
 
-  return Math.min(width * FULLSCREEN_ARTWORK_WIDTH_RATIO, FULLSCREEN_ARTWORK_MAX_WIDTH)
+  return Math.min(width * FULLSCREEN_ARTWORK_WIDTH_RATIO, FULLSCREEN_ARTWORK_MAX_WIDTH, maxHeight)
 }
 
 export const expandedLayoutStyles = StyleSheet.create({

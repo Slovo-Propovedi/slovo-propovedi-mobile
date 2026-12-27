@@ -1,9 +1,8 @@
-import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import Animated, { type SharedValue, useAnimatedStyle } from 'react-native-reanimated'
 import { getBackdropCrossfadeOpacity } from '../../lib/getBackdropCrossfadeOpacity'
-import { BlurhashBackground } from './BlurhashBackground'
-import { isValidBlurhash } from './isValidBlurhash'
+import { PlayerBackdropContent } from './PlayerBackdropContent'
+import { useBackdropPainted } from './useBackdropPainted'
 
 // The visible backdrop of the player: the blurhash artwork stretched cover over
 // its theme fallback, dimmed by the scrim. Shared by the real background layer
@@ -27,10 +26,6 @@ const styles = StyleSheet.create({
   hidden: {
     ...StyleSheet.absoluteFill,
     opacity: 0,
-  },
-  scrim: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0, 0, 0, 0.3)',
   },
 })
 
@@ -70,20 +65,14 @@ export const PlayerBackdropSurface = ({
   fallbackColor: string
   progress?: SharedValue<number>
 }) => {
-  const validHash = isValidBlurhash(blurhash) ? blurhash : null
-  const [paintedHash, setPaintedHash] = useState<null | string>(null)
-  const isPainted = validHash === null || paintedHash === validHash
-  const markPainted = () => setPaintedHash(validHash)
+  const { isPainted, markPainted } = useBackdropPainted(blurhash)
   const content = (
-    <>
-      <BlurhashBackground
-        blurhash={blurhash}
-        onError={markPainted}
-        onDisplay={markPainted}
-        fallbackColor={fallbackColor}
-      />
-      {isPainted && <View pointerEvents='none' style={styles.scrim} />}
-    </>
+    <PlayerBackdropContent
+      blurhash={blurhash}
+      isPainted={isPainted}
+      onPainted={markPainted}
+      fallbackColor={fallbackColor}
+    />
   )
 
   if (progress)

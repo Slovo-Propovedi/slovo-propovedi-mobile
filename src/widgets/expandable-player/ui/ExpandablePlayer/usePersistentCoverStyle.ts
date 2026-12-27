@@ -42,12 +42,12 @@ export const usePersistentCoverStyle = ({
   const focusProgress = searchFocusMorphDriver.progress
   const pillShift = useMiniPillShiftTranslateY(tabBarHeight)
   const fullScreenHeight = windowHeight
-  const fullSize = getFullscreenArtworkSize(windowWidth)
   const middleArea = getFullscreenMiddleArea(
     { height: fullScreenHeight, width: windowWidth },
     bottomPadding,
     fontScale,
   )
+  const fullSize = getFullscreenArtworkSize(windowWidth, middleArea.height)
   const isHiddenMode = showDetails || showPlaylist
 
   const poseStyle = useAnimatedStyle(() => {

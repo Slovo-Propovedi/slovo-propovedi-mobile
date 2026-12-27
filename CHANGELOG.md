@@ -32,6 +32,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- In landscape the fullscreen artwork square is now capped by the available middle-area height (the persistent cover, flight, morph fallback and cover slot share the same capped size), so it no longer fills nearly the whole height and no longer overlaps the title and controls; portrait keeps the width ratio
+- On native the mini pill at rest no longer shows the blurhash backdrop instead of the translucent glass: the flight backdrop's opacity moved onto a layer wrapping the SVG clip (native ForeignObject drops child view opacity), and the backdrop now stays visible through a collapse flight and its settle handover so a bare white capsule no longer flashes before the blur glass takes over; the expanded rest keeps the blurhash and the collapsed rest releases it to 0
 - The wide mini player's prev/play/next trio now rests on its three pill transport slots instead of stacking on the play button, and on web the mini pill's buttons respond again: the pre-mounted fullscreen tap layer no longer intercepts pill taps, so play only toggles playback while favorites, repeat, menu, expand and a tap on the pill body work as before
 - The player's fullscreen box now always uses the window height on web, so a display reported shorter than the viewport no longer lifts the glass, cover, title and transport above the mini pill
 - The flight glass now clips its blurhash backdrop to the same animated capsule silhouette, keeping the rounded corners through the expand/collapse morph

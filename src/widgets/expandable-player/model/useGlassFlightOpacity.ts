@@ -54,5 +54,5 @@ export const useGlassFlightOpacity = (
     opacity: getGlassCrossfadeOpacity(mix.value),
   }))
 
-  return { blurOpacityStyle, flightOpacityStyle }
+  return { blurOpacityStyle, flightOpacityStyle, glassFlightMix: mix }
 }

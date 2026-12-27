@@ -24,7 +24,7 @@ export const getMorphFallbackSlots = (
   area: { height: number; width: number },
   insets: { left: number; top: number },
 ): MorphFallbackSlots => {
-  const coverSize = getFullscreenArtworkSize(area.width)
+  const coverSize = getFullscreenArtworkSize(area.width, area.height)
 
   return {
     cover: {

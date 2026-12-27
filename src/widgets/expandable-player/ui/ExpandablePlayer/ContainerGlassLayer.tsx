@@ -53,7 +53,7 @@ export const ContainerGlassLayer = ({
   useLayoutEffect(() => {
     restCommittedExpandedSv.value = isExpandedSettled
   }, [isExpandedSettled, restCommittedExpandedSv])
-  const { blurOpacityStyle, flightOpacityStyle } = useGlassFlightOpacity(
+  const { blurOpacityStyle, flightOpacityStyle, glassFlightMix } = useGlassFlightOpacity(
     progress,
     settledExpandedSv,
     restCommittedExpandedSv,
@@ -77,10 +77,13 @@ export const ContainerGlassLayer = ({
         progress={progress}
         screenWidth={screenWidth}
         currentTheme={currentTheme}
+        glassFlightMix={glassFlightMix}
         flightGlassStyle={flightGlassStyle}
         fullScreenHeight={fullScreenHeight}
+        settledExpandedSv={settledExpandedSv}
         flightOpacityStyle={flightOpacityStyle}
         restingTransformStyle={restingTransformStyle}
+        restCommittedExpandedSv={restCommittedExpandedSv}
       />
     </View>
   )
