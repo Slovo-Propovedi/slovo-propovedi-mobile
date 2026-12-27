@@ -8,7 +8,6 @@ import { PreacherPlaylistScreen } from './PreacherPlaylistScreen'
 
 const mockParams: { artist?: string } = {}
 const mockSetOptions = jest.fn()
-const mockSetHeaderTitle = jest.fn()
 const mockUseScreenTransitionTracking = jest.fn()
 const mockOpenAddAllToPlaylist = jest.fn()
 const mockOpenAddToPlaylist = jest.fn()
@@ -30,10 +29,6 @@ jest.mock('expo-router/react-navigation', () => ({
 jest.mock('shared/routing', () => ({
   ...jest.requireActual('shared/routing'),
   useScreenTransitionTracking: () => mockUseScreenTransitionTracking(),
-}))
-
-jest.mock('shared/routing/useHeaderTitle', () => ({
-  useHeaderTitle: () => mockSetHeaderTitle,
 }))
 
 jest.mock('../lib/usePreacherPlaylistSource', () => ({
@@ -205,12 +200,12 @@ describe('<PreacherPlaylistScreen>', () => {
     })
   })
 
-  test('sets the header title to the preacher full name', async () => {
+  test('does not set a stack header title (the name lives in the hero)', async () => {
     await renderScreen()
 
     expect(mockUseScreenTransitionTracking).toHaveBeenCalled()
     expect(mockSource).toHaveBeenCalledWith(ARTIST)
-    expect(mockSetHeaderTitle).toHaveBeenCalledWith(ARTIST)
+    expect(mockSetOptions).not.toHaveBeenCalledWith({ headerTitle: ARTIST })
   })
 
   test('renders the preacher sermons through the playlist track rows', async () => {
@@ -275,7 +270,9 @@ describe('<PreacherPlaylistScreen>', () => {
 
     expect(screen.getByText(INVALID_ARTIST_MESSAGE)).toBeTruthy()
     expect(mockSource).toHaveBeenCalledWith('')
-    expect(mockSetHeaderTitle).not.toHaveBeenCalled()
+    expect(mockSetOptions).not.toHaveBeenCalledWith(
+      expect.objectContaining({ headerTitle: expect.anything() }),
+    )
   })
 
   test('threads the preacher page share builder into the header actions island', async () => {

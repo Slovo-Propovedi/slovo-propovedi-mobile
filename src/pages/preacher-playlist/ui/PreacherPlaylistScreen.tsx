@@ -1,8 +1,7 @@
 import { useLocalSearchParams, usePathname } from 'expo-router'
-import { useEffect, useMemo } from 'react'
+import { useMemo } from 'react'
 import { View } from 'react-native'
 import { useScreenTransitionTracking } from 'shared/routing'
-import { useHeaderTitle } from 'shared/routing/useHeaderTitle'
 import { BlurBackdrop, EmptyState, FocusRingSurfaceProvider } from 'shared/ui'
 import { useTheme } from 'shared/ui/theme'
 import { PlaylistScreenContent } from '../../playlist/ui/PlaylistScreenContent'
@@ -25,7 +24,6 @@ export const PreacherPlaylistScreen = () => {
   const { currentTheme, isLight } = useTheme()
   const { artist: artistParam } = useLocalSearchParams<{ artist?: string }>()
   const artist = parseArtist(artistParam)
-  const setHeaderTitle = useHeaderTitle()
   const {
     isLoading,
     isLoadingMore,
@@ -33,10 +31,6 @@ export const PreacherPlaylistScreen = () => {
   } = usePreacherPlaylistSource(artist ?? '')
   const content = usePreacherPlaylistContent(resolvedPlaylist, isLoading, isLight)
   const styles = useMemo(() => createStyles(currentTheme), [currentTheme])
-
-  useEffect(() => {
-    if (artist) setHeaderTitle(artist)
-  }, [artist, setHeaderTitle])
 
   return (
     <BlurBackdrop routeKey={pathname}>

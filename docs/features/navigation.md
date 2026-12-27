@@ -81,7 +81,7 @@
 - `playlist` — прозрачная шапка;
 - `playlist-preachers` — прозрачная шапка (`headerTransparent: true`, `title: ''`) — страница «Проповедники плейлиста» (см. [../screens/playlist-preachers.md](../screens/playlist-preachers.md));
 - `preacher` — нативная шапка, заголовок задаётся именем проповедника из параметров (`useHeaderTitle`); вход — тап по проповеднику в выдаче поиска (в стеке «Слушать»); из выдачи поиска пушится `/search/preacher` внутри маршрута `search`;
-- `preacher-playlist` — прозрачная шапка (`headerTransparent: true`, `title: ''`), заголовок задаётся полным именем проповедника (`useHeaderTitle`); страница проповедника-плейлиста (см. [../screens/preacher-playlist.md](../screens/preacher-playlist.md));
+- `preacher-playlist` — прозрачная шапка без заголовка (`headerTransparent: true`, `title: ''`) — только кнопка «Назад», имя проповедника живёт в hero под обложкой; страница проповедника-плейлиста (см. [../screens/preacher-playlist.md](../screens/preacher-playlist.md));
 - `playlist-edit` — нативная шапка с заголовком «Редактировать плейлист» (экран редактирования локального плейлиста, см. [../screens/playlist-edit.md](../screens/playlist-edit.md)).
 
 Экраны реэкспортируются из `src/pages/` (`app/(tabs)/listen/index.tsx` → `ListenScreen`, `my-playlists.tsx` → `MyPlaylistsScreen`, `playlist.tsx` → `PlaylistScreen`, `playlist-preachers.tsx` → `PlaylistPreachersScreen`, `playlist-edit.tsx` → `PlaylistEditScreen`, `playlist-list.tsx` → `PlaylistListScreen`, `preacher.tsx` → `PreacherScreen`, `preacher-playlist.tsx` → `PreacherPlaylistScreen`).

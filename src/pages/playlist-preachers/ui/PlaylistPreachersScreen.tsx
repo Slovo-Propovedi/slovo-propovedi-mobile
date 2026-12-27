@@ -12,6 +12,9 @@ import { usePlaylistScreenSource } from '../../playlist/lib/usePlaylistScreenSou
 const TITLE = 'Проповедники'
 const EMPTY_MESSAGE = 'В этом плейлисте нет проповедников'
 
+const buildTitle = (playlistTitle?: string) =>
+  playlistTitle ? `${TITLE} в плейлисте ${playlistTitle}` : TITLE
+
 // Preachers have no cover art: every row gets the branded fallback artwork and
 // its matching BlurHash in the standard artwork slot (never the letter tile).
 const toPreacherItem = (artist: string): PlaylistListItemData => ({
@@ -39,9 +42,9 @@ export const PlaylistPreachersScreen = () => {
           <PlaylistList.Skeleton />
         ) : (
           <PlaylistList
-            title={TITLE}
             playlists={items}
             emptyText={EMPTY_MESSAGE}
+            title={buildTitle(playlist?.title)}
             onPressPlaylist={item => navigateToPreacherPlaylist(item.id)}
           />
         )}
