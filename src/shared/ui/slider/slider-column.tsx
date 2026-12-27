@@ -43,6 +43,7 @@ interface SliderColumnProps<D extends object> {
   /** Web focus roving: records the focused card as the slider's tab stop. */
   onItemFocus?: (globalIndex: number) => void
   onPressItem?: (data: D, event: GestureResponderEvent) => void
+  textColor?: string
   titleTextAlign?: SliderItemTextAlign
   transform?: SliderItemTransform
   whereIsSlideTitleLocated?: WhereIsSlideTitleLocated
@@ -66,6 +67,7 @@ export const SliderColumn = <D extends object>({
   onFocusColumn,
   onItemFocus,
   onPressItem,
+  textColor,
   titleTextAlign,
   transform,
   whereIsSlideTitleLocated,
@@ -89,6 +91,7 @@ export const SliderColumn = <D extends object>({
             itemIndex={itemIndex}
             itemsSize={itemsSize}
             transform={transform}
+            textColor={textColor}
             entryFocus={entryFocus}
             getItemRef={getItemRef}
             onItemFocus={onItemFocus}

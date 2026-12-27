@@ -26,6 +26,7 @@ interface SliderFlatListProps<D extends object> {
   itemsRows: number
   itemsSize: SliderItemSize
   onPressItem?: (data: D, event: GestureResponderEvent) => void
+  textColor?: string
   titleTextAlign?: SliderItemTextAlign
   transform?: SliderItemTransform
   whereIsSlideTitleLocated?: WhereIsSlideTitleLocated
@@ -41,6 +42,7 @@ export const SliderFlatList = <D extends object>({
   itemsRows,
   itemsSize,
   onPressItem,
+  textColor,
   titleTextAlign,
   transform,
   whereIsSlideTitleLocated,
@@ -58,6 +60,7 @@ export const SliderFlatList = <D extends object>({
       columnIndex={index}
       itemsSize={itemsSize}
       transform={transform}
+      textColor={textColor}
       onPressItem={onPressItem}
       dpadGrid={model.dpadGrid}
       cardWidth={model.cardWidth}

@@ -33,6 +33,7 @@ interface SliderColumnItemProps<D extends object> {
   onItemFocus?: (globalIndex: number) => void
   onPressItem?: (data: D, event: GestureResponderEvent) => void
   onSlideFocus?: () => void
+  textColor?: string
   titleTextAlign?: SliderItemTextAlign
   transform?: SliderItemTransform
   whereIsSlideTitleLocated?: WhereIsSlideTitleLocated
@@ -60,6 +61,7 @@ export const SliderColumnItem = <D extends object>({
   onItemFocus,
   onPressItem,
   onSlideFocus,
+  textColor,
   titleTextAlign,
   transform,
   whereIsSlideTitleLocated,
@@ -88,6 +90,7 @@ export const SliderColumnItem = <D extends object>({
       blurhash={blurhash}
       transform={transform}
       cardWidth={cardWidth}
+      textColor={textColor}
       imageWidth={imageWidth}
       testID={SLIDER_ITEM_ID}
       imageHeight={imageHeight}

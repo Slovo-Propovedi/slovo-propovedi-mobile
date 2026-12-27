@@ -37,6 +37,7 @@ export const SliderItem = ({
   style,
   tabIndex,
   testID,
+  textColor,
   title,
   titleTextAlign,
   transform,
@@ -64,6 +65,7 @@ export const SliderItem = ({
       artwork={artwork}
       blurhash={blurhash}
       transform={transform}
+      textColor={textColor}
       textRadius={textRadius}
       imageWidth={imageWidth}
       artworkIcon={artworkIcon}

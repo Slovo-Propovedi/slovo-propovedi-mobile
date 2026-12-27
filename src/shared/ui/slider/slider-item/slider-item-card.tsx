@@ -32,6 +32,7 @@ interface SliderItemCardProps {
   radius: number
   size: SliderItemSize
   style?: StyleProp<ViewStyle>
+  textColor?: string
   textRadius?: number
   title?: string
   titleTextAlign?: SliderItemTextAlign
@@ -54,6 +55,7 @@ export const SliderItemCard = ({
   radius,
   size,
   style,
+  textColor,
   textRadius = radius,
   title,
   titleTextAlign,
@@ -93,6 +95,7 @@ export const SliderItemCard = ({
         <SliderItemText
           maxLines={2}
           title={title ?? ''}
+          textColor={textColor}
           borderRadius={borderRadius}
           textBorderRadius={textRadius}
           style={styles.underCardTitle}

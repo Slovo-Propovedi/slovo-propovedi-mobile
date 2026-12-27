@@ -9,6 +9,19 @@ import { SLIDER_FOCUS_RING_TEST_ID } from './slider-focus-ring'
 import { SLIDER_REST_INSET } from './slider-layout.lib'
 import { SliderTitle } from './slider-title'
 
+const mockEntypoSpy = jest.fn()
+
+jest.mock('@expo/vector-icons', () => {
+  const Actual = jest.requireActual('@expo/vector-icons')
+  return {
+    ...Actual,
+    Entypo: (props: Record<string, unknown>) => {
+      mockEntypoSpy(props)
+      return <Actual.Entypo {...props} />
+    },
+  }
+})
+
 const TITLE = 'Секция'
 
 const readButtonStyle = () =>
@@ -33,6 +46,16 @@ describe('<SliderTitle/>', () => {
     await fireEvent(screen.getByRole('button', { name: TITLE }), 'focus')
 
     expect(screen.queryByTestId(SLIDER_FOCUS_RING_TEST_ID)).toBeNull()
+  })
+
+  test('applies an explicit textColor to the title text and its chevron', async () => {
+    mockEntypoSpy.mockClear()
+    await renderWithProviders(<SliderTitle title={TITLE} fontSize={24} textColor='#112233' />)
+
+    expect(readTitleTextStyle()).toMatchObject({ color: '#112233' })
+    expect(mockEntypoSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ color: '#112233', name: 'chevron-right' }),
+    )
   })
 
   test('hugs its content on web and keeps the title text on the rest line', async () => {
