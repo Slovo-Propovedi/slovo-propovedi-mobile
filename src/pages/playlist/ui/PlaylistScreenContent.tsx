@@ -80,7 +80,6 @@ export const PlaylistScreenContent = ({
           sermons={search.allSermons}
           data={search.tracksListData}
           onScroll={search.scrollHandler}
-          textColor={palette.colors.text}
           pullGesture={search.pullGesture}
           contentPull={search.contentPull}
           onPressPreacher={onPressPreacher}

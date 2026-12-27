@@ -36,6 +36,4 @@ export interface PlaylistTrackListProps {
   /** Full sermon list for the footer summary (count/duration). */
   sermons: SermonData[]
   style: StyleProp<ViewStyle>
-  /** Palette text color for the summary line. */
-  textColor: string
 }

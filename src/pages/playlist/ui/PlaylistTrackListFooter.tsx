@@ -12,7 +12,6 @@ export const PlaylistTrackListFooter = ({
   reserveHeight,
   separatorColor,
   sermons,
-  textColor,
 }: {
   contentPull: SharedValue<number>
   /** Hides the summary footer block (preacher page) while keeping the end reserve. */
@@ -22,13 +21,11 @@ export const PlaylistTrackListFooter = ({
   reserveHeight: number
   separatorColor: ColorValue
   sermons: SermonData[]
-  textColor: string
 }) => (
   <>
     {isSummaryFooterHidden ? null : (
       <PlaylistSummaryFooter
         sermons={sermons}
-        textColor={textColor}
         contentPull={contentPull}
         reserveHeight={reserveHeight}
         separatorColor={separatorColor}

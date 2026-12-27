@@ -88,7 +88,6 @@ const listElement = ({
   renderItem = renderRow,
   reserveHeight = RESERVE,
   sermons = data.map(row => row.sermon),
-  textColor = '#ffffff',
 }: {
   contentPull?: number
   data?: TracksListData
@@ -102,7 +101,6 @@ const listElement = ({
   renderItem?: ListRenderItem<TracksListData[number]>
   reserveHeight?: number
   sermons?: TracksListData[number]['sermon'][]
-  textColor?: string
 } = {}) => (
   <PlaylistTrackList
     data={data}
@@ -110,7 +108,6 @@ const listElement = ({
     style={{ flex: 1 }}
     emptyMessage='Пусто'
     onScroll={jest.fn()}
-    textColor={textColor}
     renderItem={renderItem}
     pullGesture={Gesture.Pan()}
     reserveHeight={reserveHeight}
