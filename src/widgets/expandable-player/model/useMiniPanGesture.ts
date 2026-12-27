@@ -1,6 +1,6 @@
 import { Dimensions } from 'react-native'
 import { Gesture } from 'react-native-gesture-handler'
-import { type SharedValue } from 'react-native-reanimated'
+import { type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { getExpandedRestingBottom } from '../lib/getExpandedRestingBottom'
 import { setExpandGestureActive } from './expandGestureActivity'
@@ -11,6 +11,12 @@ const VELOCITY_THRESHOLD = 500
 
 // Progress threshold for snap decision
 const SNAP_THRESHOLD = 0.3
+
+// Upward activation travel (smaller = pill follows the finger sooner). The
+// downward fail guard stays symmetric so vertical page scrolling over the pill
+// still falls through; the detector wraps only the pill, never the page.
+const ACTIVE_OFFSET_Y = -5
+const FAIL_OFFSET_Y = 5
 
 interface UseMiniPanGestureParams {
   /** Called when gesture decides to open the player. */
@@ -49,19 +55,36 @@ export const useMiniPanGesture = ({
   const dragDistance =
     Dimensions.get('window').height -
     getExpandedRestingBottom(tabBarHeight, isWideLayout, wideBottomInset)
+  const startTouchY = useSharedValue(0)
+  const primaryTouchId = useSharedValue<null | number>(null)
 
   return Gesture.Pan()
-    .activeOffsetY(-10) // Only activate when swiping UP 10px (negative Y)
-    .failOffsetY(5) // Fail immediately if swiping down more than 5px
+    .activeOffsetY(ACTIVE_OFFSET_Y)
+    .failOffsetY(FAIL_OFFSET_Y)
+    .onBegin(event => {
+      'worklet'
+      startTouchY.value = event.absoluteY
+    })
+    .onTouchesDown(event => {
+      'worklet'
+      if (primaryTouchId.value !== null) return
+      const touch = event.changedTouches[0]
+      primaryTouchId.value = touch?.id ?? null
+      if (touch) startTouchY.value = touch.absoluteY
+    })
     .onStart(() => {
       'worklet'
       setExpandGestureActive(true)
     })
     .onUpdate(e => {
       'worklet'
-      // translationY is negative when swiping up; dragging back below the start
-      // point (positive) must not paint the sheet, so the ramp floors at 0.
-      const normalizedProgress = Math.max(0, -e.translationY) / dragDistance
+      // Measure total travel from touch-down absoluteY: RNGH resets pan
+      // translation at activation, so translationY would drop the activation
+      // travel and leave the sheet lagging behind the finger. Dragging back
+      // below the start point floors at 0.
+      const dragTranslationY = e.absoluteY - startTouchY.value
+      const normalizedProgress = Math.max(0, -dragTranslationY) / dragDistance
+      // eslint-disable-next-line react-hooks/immutability -- Reanimated shared value: intentional drag write in gesture worklet
       progress.value = Math.min(1, normalizedProgress)
     })
     .onEnd(e => {
@@ -75,6 +98,7 @@ export const useMiniPanGesture = ({
     })
     .onFinalize((_e, success) => {
       'worklet'
+      primaryTouchId.value = null
       setExpandGestureActive(false)
       // A cancelled gesture never runs onEnd: without settling here the sheet
       // would stay frozen mid-drag. Settle to the nearest rest, and when that

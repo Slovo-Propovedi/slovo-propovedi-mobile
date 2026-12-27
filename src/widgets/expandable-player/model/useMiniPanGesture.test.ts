@@ -19,11 +19,40 @@ jest.mock('react-native/Libraries/Utilities/Dimensions', () => ({
   },
 }))
 
+interface PanCallbacks {
+  activeOffsetY?: number
+  failOffsetY?: number
+  onBegin?: (event: PanEvent) => void
+  onEnd?: (event: PanEvent, success?: boolean) => void
+  onFinalize?: (event: PanEvent, success?: boolean) => void
+  onStart?: (event: PanEvent) => void
+  onTouchesDown?: (event: { changedTouches: Array<{ absoluteY: number; id: number }> }) => void
+  onUpdate?: (event: PanEvent) => void
+}
+
+interface PanEvent {
+  absoluteY?: number
+  translationY?: number
+  velocityY?: number
+}
+
 const { __gestureMock } = jest.requireMock('react-native-gesture-handler') as {
   __gestureMock: {
-    pan: () => Record<string, ((...args: unknown[]) => unknown) | undefined>
+    pan: () => PanCallbacks
     reset: () => void
   }
+}
+
+const TOUCH_START_Y = 400
+const touchAt = (absoluteY: number, id = 1) => ({ absoluteY, id })
+
+const beginTouch = (callbacks: PanCallbacks, absoluteY = TOUCH_START_Y) => {
+  callbacks.onBegin?.({ absoluteY })
+  callbacks.onTouchesDown?.({ changedTouches: [touchAt(absoluteY)] })
+}
+
+const updateAt = (callbacks: PanCallbacks, absoluteY: number, translationY = 0) => {
+  callbacks.onUpdate?.({ absoluteY, translationY })
 }
 
 const mockedWithTiming = withTiming as jest.Mock
@@ -57,7 +86,8 @@ describe('useMiniPanGesture', () => {
   test('clamps a downward overshoot below the start point to zero progress', async () => {
     const { callbacks, progress } = await renderGesture()
 
-    callbacks.onUpdate?.({ translationY: 40 })
+    beginTouch(callbacks)
+    updateAt(callbacks, TOUCH_START_Y + 40)
 
     expect(progress.value).toBe(0)
   })
@@ -66,7 +96,8 @@ describe('useMiniPanGesture', () => {
     const { callbacks, progress } = await renderGesture()
     const halfDrag = -dragDistance() / 2
 
-    callbacks.onUpdate?.({ translationY: halfDrag })
+    beginTouch(callbacks)
+    updateAt(callbacks, TOUCH_START_Y + halfDrag)
 
     expect(progress.value).toBeCloseTo(0.5, 5)
   })
@@ -74,9 +105,10 @@ describe('useMiniPanGesture', () => {
   test('keeps dragging on the shared progress without touching JS before release', async () => {
     const { callbacks, onOpen, progress } = await renderGesture()
 
+    beginTouch(callbacks)
     callbacks.onStart?.({})
-    callbacks.onUpdate?.({ translationY: -dragDistance() * 0.1 })
-    callbacks.onUpdate?.({ translationY: -dragDistance() * 0.2 })
+    updateAt(callbacks, TOUCH_START_Y - dragDistance() * 0.1)
+    updateAt(callbacks, TOUCH_START_Y - dragDistance() * 0.2)
 
     expect(progress.value).toBeCloseTo(0.2, 5)
     expect(onOpen).not.toHaveBeenCalled()
@@ -85,7 +117,8 @@ describe('useMiniPanGesture', () => {
   test('settles a cancelled drag back to the pill when below the snap threshold', async () => {
     const { callbacks, onOpen, progress } = await renderGesture()
 
-    callbacks.onUpdate?.({ translationY: -dragDistance() * 0.2 })
+    beginTouch(callbacks)
+    updateAt(callbacks, TOUCH_START_Y - dragDistance() * 0.2)
     callbacks.onFinalize?.({}, false)
 
     expect(progress.value).toBe(0)
@@ -100,7 +133,8 @@ describe('useMiniPanGesture', () => {
   test('settles a cancelled drag up to the expanded sheet above the snap threshold', async () => {
     const { callbacks, onOpen, progress } = await renderGesture()
 
-    callbacks.onUpdate?.({ translationY: -dragDistance() * (SNAP_THRESHOLD + 0.2) })
+    beginTouch(callbacks)
+    updateAt(callbacks, TOUCH_START_Y - dragDistance() * (SNAP_THRESHOLD + 0.2))
     callbacks.onFinalize?.({}, false)
 
     expect(progress.value).toBe(1)
@@ -129,7 +163,8 @@ describe('useMiniPanGesture', () => {
   test('settles once and opens the player on a successful drag', async () => {
     const { callbacks, onOpen, progress } = await renderGesture()
 
-    callbacks.onUpdate?.({ translationY: -dragDistance() * 0.6 })
+    beginTouch(callbacks)
+    updateAt(callbacks, TOUCH_START_Y - dragDistance() * 0.6)
     callbacks.onEnd?.({ velocityY: 0 }, true)
     callbacks.onFinalize?.({}, true)
 
@@ -141,10 +176,38 @@ describe('useMiniPanGesture', () => {
   test('a fast upward flick opens the player from a short drag', async () => {
     const { callbacks, onOpen, progress } = await renderGesture()
 
-    callbacks.onUpdate?.({ translationY: -dragDistance() * 0.1 })
+    beginTouch(callbacks)
+    updateAt(callbacks, TOUCH_START_Y - dragDistance() * 0.1)
     callbacks.onEnd?.({ velocityY: -600 }, true)
 
     expect(progress.value).toBe(1)
     expect(onOpen).toHaveBeenCalledTimes(1)
+  })
+
+  test('uses a 5 dp upward activation travel and keeps the 5 dp downward fail guard', async () => {
+    const { callbacks } = await renderGesture()
+
+    expect(callbacks.activeOffsetY).toBe(-5)
+    expect(callbacks.failOffsetY).toBe(5)
+  })
+
+  test('measures the drag from touch-down absoluteY, including the activation travel', async () => {
+    const { callbacks, progress } = await renderGesture()
+
+    beginTouch(callbacks)
+    callbacks.onStart?.({})
+    updateAt(callbacks, TOUCH_START_Y - dragDistance() * 0.2, -dragDistance() * 0.05)
+
+    expect(progress.value).toBeCloseTo(0.2, 5)
+  })
+
+  test('keeps the first touch as the drag origin when a second finger touches down', async () => {
+    const { callbacks, progress } = await renderGesture()
+
+    beginTouch(callbacks, TOUCH_START_Y)
+    callbacks.onTouchesDown?.({ changedTouches: [touchAt(700, 2)] })
+    updateAt(callbacks, TOUCH_START_Y - dragDistance() * 0.3)
+
+    expect(progress.value).toBeCloseTo(0.3, 5)
   })
 })
