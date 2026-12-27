@@ -102,7 +102,7 @@ jest.mock('entities/offline-cache', () => {
 })
 
 jest.mock('entities/track-list', () => {
-  const { Pressable, Text } = jest.requireActual('react-native')
+  const { Pressable, Text, View } = jest.requireActual('react-native')
   return {
     createTracksListStyles: () => ({
       container: {},
@@ -113,6 +113,13 @@ jest.mock('entities/track-list', () => {
       <Pressable onPress={onPress} testID={`track-${title}`}>
         <Text>{title}</Text>
       </Pressable>
+    ),
+    TracksListSkeleton: ({ rowCount = 6 }: { rowCount?: number }) => (
+      <View testID='tracks-list-skeleton'>
+        {Array.from({ length: rowCount }, (_, index) => (
+          <View key={index} testID='tracks-list-item-skeleton' />
+        ))}
+      </View>
     ),
   }
 })
@@ -191,7 +198,11 @@ describe('<PreacherPlaylistScreen>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockParams.artist = ARTIST
-    mockSource.mockReturnValue({ isLoading: false, playlist: buildPlaylist() })
+    mockSource.mockReturnValue({
+      isLoading: false,
+      isLoadingMore: false,
+      playlist: buildPlaylist(),
+    })
   })
 
   test('sets the header title to the preacher full name', async () => {
@@ -226,13 +237,34 @@ describe('<PreacherPlaylistScreen>', () => {
     expect(queryByText(SUMMARY_TEXT)).toBeNull()
   })
 
-  test('shows the loading spinner while the virtual playlist loads', async () => {
-    mockSource.mockReturnValue({ isLoading: true, playlist: undefined })
+  test('paints the hero and skeleton rows immediately while the first page loads', async () => {
+    mockSource.mockReturnValue({
+      isLoading: true,
+      isLoadingMore: false,
+      playlist: buildPlaylist([]),
+    })
 
-    const { container } = await renderScreen()
+    const { container, getAllByTestId } = await renderScreen()
 
-    expect(container.queryAll(node => node.type === 'ActivityIndicator')).toHaveLength(1)
+    expect(screen.getByText(ARTIST)).toBeTruthy()
+    expect(getAllByTestId('tracks-list-item-skeleton')).toHaveLength(6)
+    expect(container.queryAll(node => node.type === 'ActivityIndicator')).toHaveLength(0)
     expect(screen.queryByText(INVALID_ARTIST_MESSAGE)).toBeNull()
+  })
+
+  test('shows the first page rows immediately while later pages keep loading', async () => {
+    mockSource.mockReturnValue({
+      isLoading: false,
+      isLoadingMore: true,
+      playlist: buildPlaylist([SERMON_1]),
+    })
+
+    const { container, queryAllByTestId } = await renderScreen()
+
+    expect(screen.getByText(SERMON_1.title)).toBeTruthy()
+    expect(screen.queryByText(SERMON_2.title)).toBeNull()
+    expect(queryAllByTestId('tracks-list-item-skeleton')).toHaveLength(0)
+    expect(container.queryAll(node => node.type === 'ActivityIndicator')).toHaveLength(1)
   })
 
   test('shows the invalid preacher state without fetching for a missing artist', async () => {
@@ -258,7 +290,11 @@ describe('<PreacherPlaylistScreen>', () => {
   })
 
   test('disables sharing while the virtual playlist is loading', async () => {
-    mockSource.mockReturnValue({ isLoading: true, playlist: buildPlaylist() })
+    mockSource.mockReturnValue({
+      isLoading: true,
+      isLoadingMore: false,
+      playlist: buildPlaylist(),
+    })
 
     const { ctx } = await renderScreen()
 

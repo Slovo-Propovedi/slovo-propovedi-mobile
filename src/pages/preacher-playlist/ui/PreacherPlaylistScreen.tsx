@@ -6,11 +6,12 @@ import { useHeaderTitle } from 'shared/routing/useHeaderTitle'
 import { BlurBackdrop, EmptyState, FocusRingSurfaceProvider } from 'shared/ui'
 import { useTheme } from 'shared/ui/theme'
 import { PlaylistScreenContent } from '../../playlist/ui/PlaylistScreenContent'
-import { PlaylistStatusView } from '../../playlist/ui/PlaylistStatusView'
 import { createStyles, screenStyles } from '../../playlist/ui/styles'
 import { parseArtist } from '../../preacher/lib/parseArtist'
 import { usePreacherPlaylistContent } from '../lib/usePreacherPlaylistContent'
 import { usePreacherPlaylistSource } from '../lib/usePreacherPlaylistSource'
+import { PreacherPlaylistLoadingFooter } from './PreacherPlaylistLoadingFooter'
+import { PreacherPlaylistLoadingView } from './PreacherPlaylistLoadingView'
 
 const INVALID_ARTIST_MESSAGE = 'Проповедник не найден'
 
@@ -25,7 +26,11 @@ export const PreacherPlaylistScreen = () => {
   const { artist: artistParam } = useLocalSearchParams<{ artist?: string }>()
   const artist = parseArtist(artistParam)
   const setHeaderTitle = useHeaderTitle()
-  const { isLoading, playlist: resolvedPlaylist } = usePreacherPlaylistSource(artist ?? '')
+  const {
+    isLoading,
+    isLoadingMore,
+    playlist: resolvedPlaylist,
+  } = usePreacherPlaylistSource(artist ?? '')
   const content = usePreacherPlaylistContent(resolvedPlaylist, isLoading, isLight)
   const styles = useMemo(() => createStyles(currentTheme), [currentTheme])
 
@@ -40,43 +45,39 @@ export const PreacherPlaylistScreen = () => {
           <EmptyState message={INVALID_ARTIST_MESSAGE} />
         </View>
       ) : (
-        <FocusRingSurfaceProvider
-          backgroundColor={isLoading ? undefined : content.palette.bottomColor}
-        >
+        <FocusRingSurfaceProvider backgroundColor={content.palette.bottomColor}>
           {isLoading ? (
-            <PlaylistStatusView
-              styles={styles}
-              notFound={false}
-              theme={currentTheme}
-              statusBarStyle={content.statusBarStyle}
-            />
+            <PreacherPlaylistLoadingView content={content} theme={currentTheme} />
           ) : (
-            <PlaylistScreenContent
-              theme={currentTheme}
-              isHeroControlsHidden
-              modal={content.modal}
-              title={content.title}
-              isSummaryFooterHidden
-              search={content.search}
-              artwork={content.artwork}
-              listRef={content.listRef}
-              palette={content.palette}
-              blurhash={content.blurhash}
-              dialog={content.renderDialog()}
-              renderItem={content.renderItem}
-              imageWidth={content.imageWidth}
-              cacheStatus={content.cacheStatus}
-              description={content.description}
-              imageHeight={content.imageHeight}
-              onActionFocus={content.onActionFocus}
-              statusBarStyle={content.statusBarStyle}
-              onHeaderLayout={content.onHeaderLayout}
-              onScrollToList={content.onScrollToList}
-              onPressPlayAll={content.onPressPlayAll}
-              listStyle={screenStyles.transparentList}
-              onContainerFocus={content.onContainerFocus}
-              isPlayAllDisabled={content.isPlayAllDisabled}
-            />
+            <>
+              <PlaylistScreenContent
+                theme={currentTheme}
+                isHeroControlsHidden
+                modal={content.modal}
+                title={content.title}
+                isSummaryFooterHidden
+                search={content.search}
+                artwork={content.artwork}
+                listRef={content.listRef}
+                palette={content.palette}
+                blurhash={content.blurhash}
+                dialog={content.renderDialog()}
+                renderItem={content.renderItem}
+                imageWidth={content.imageWidth}
+                cacheStatus={content.cacheStatus}
+                description={content.description}
+                imageHeight={content.imageHeight}
+                onActionFocus={content.onActionFocus}
+                statusBarStyle={content.statusBarStyle}
+                onHeaderLayout={content.onHeaderLayout}
+                onScrollToList={content.onScrollToList}
+                onPressPlayAll={content.onPressPlayAll}
+                listStyle={screenStyles.transparentList}
+                onContainerFocus={content.onContainerFocus}
+                isPlayAllDisabled={content.isPlayAllDisabled}
+              />
+              {isLoadingMore ? <PreacherPlaylistLoadingFooter /> : null}
+            </>
           )}
           {content.floatingHeader}
         </FocusRingSurfaceProvider>
