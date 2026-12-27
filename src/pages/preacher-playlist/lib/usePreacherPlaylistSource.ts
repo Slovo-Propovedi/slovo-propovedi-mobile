@@ -7,9 +7,10 @@ const VIRTUAL_PLAYLIST_ID_PREFIX = 'preacher:'
 /**
  * Builds the virtual playlist of a preacher: the full name becomes the title,
  * the cover stays empty so the branded fallback artwork paints the hero, and
- * every page of the preacher's sermons is drained into the list.
+ * every page of the preacher's sermons is drained into the list in the background.
  * @param artist - Parsed preacher name from the route params.
- * @returns Loading flag (until every page is drained) and the virtual playlist.
+ * @returns First-page loading flag, background page loading flag and the virtual
+ *   playlist (the first page renders immediately, later pages merge as they arrive).
  */
 export const usePreacherPlaylistSource = (artist: string) => {
   const { hasMore, isLoading, isLoadingMore, items, loadMore, loadMoreFailed } =
@@ -33,7 +34,5 @@ export const usePreacherPlaylistSource = (artist: string) => {
     [artist, items],
   )
 
-  const hasPendingPages = hasMore && !loadMoreFailed
-
-  return { isLoading: isLoading || isLoadingMore || hasPendingPages, playlist }
+  return { isLoading, isLoadingMore, playlist }
 }

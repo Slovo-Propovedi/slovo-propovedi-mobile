@@ -70,16 +70,27 @@ describe('usePreacherPlaylistSource', () => {
     expect(result.current.isLoading).toBe(true)
   })
 
-  test('drains every page until the cursor ends', async () => {
+  test('renders the first page while the remaining pages are still pending', async () => {
+    const loadMore = jest.fn<Promise<void>, []>()
+    mockUsePreacherSermons.mockReturnValue(
+      createState({ hasMore: true, items: [buildSermon('s1')], loadMore }),
+    )
+
+    const { result } = await renderSource(ARTIST)
+
+    expect(loadMore).toHaveBeenCalledTimes(1)
+    expect(result.current.isLoading).toBe(false)
+    expect(result.current.playlist?.sermons.map(sermon => sermon.id)).toEqual(['s1'])
+  })
+
+  test('merges drained pages into the playlist without blocking the rendered rows', async () => {
     const loadMore = jest.fn<Promise<void>, []>()
     mockUsePreacherSermons.mockReturnValue(
       createState({ hasMore: true, items: [buildSermon('s1')], loadMore }),
     )
 
     const { rerender, result } = await renderSource(ARTIST)
-
-    expect(loadMore).toHaveBeenCalledTimes(1)
-    expect(result.current.isLoading).toBe(true)
+    expect(result.current.isLoading).toBe(false)
 
     mockUsePreacherSermons.mockReturnValue(
       createState({ hasMore: false, items: [buildSermon('s1'), buildSermon('s2')] }),
@@ -88,6 +99,18 @@ describe('usePreacherPlaylistSource', () => {
 
     expect(result.current.isLoading).toBe(false)
     expect(result.current.playlist?.sermons.map(sermon => sermon.id)).toEqual(['s1', 's2'])
+  })
+
+  test('reports a background page load separately from the first-page loading', async () => {
+    mockUsePreacherSermons.mockReturnValue(
+      createState({ hasMore: true, isLoadingMore: true, items: [buildSermon('s1')] }),
+    )
+
+    const { result } = await renderSource(ARTIST)
+
+    expect(result.current.isLoading).toBe(false)
+    expect(result.current.isLoadingMore).toBe(true)
+    expect(result.current.playlist?.sermons.map(sermon => sermon.id)).toEqual(['s1'])
   })
 
   test('waits instead of starting another page while one is in flight or failed', async () => {
