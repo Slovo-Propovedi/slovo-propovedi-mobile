@@ -1,7 +1,8 @@
 import { useMemo } from 'react'
 import { type PlaylistData } from 'entities/playlist'
+import { type PreacherPressTarget } from 'shared/routing'
 import { useListenNavigation } from '../../listen/lib/useListenNavigation'
-import { buildPlaylistFooterSummary, type PreacherPressTarget } from './playlistScreenSummary'
+import { buildPlaylistFooterSummary } from './playlistScreenSummary'
 
 /**
  * Footer summary of the opened playlist plus its summary-actions: the server
@@ -11,10 +12,7 @@ import { buildPlaylistFooterSummary, type PreacherPressTarget } from './playlist
 export const usePlaylistFooterControls = (playlist: PlaylistData) => {
   const { navigateToPlaylistPreachers, navigateToPreacherPlaylist } = useListenNavigation()
   const summary = useMemo(() => buildPlaylistFooterSummary(playlist), [playlist])
-  // T010: navigateToPreacherPlaylist will accept { preacher } | { artist };
-  // until then the uuid rides its single string argument.
-  const onPressPreacher = (target: PreacherPressTarget) =>
-    navigateToPreacherPlaylist('artist' in target ? target.artist : target.preacher)
+  const onPressPreacher = (target: PreacherPressTarget) => navigateToPreacherPlaylist(target)
 
   return {
     onPressPreacher,

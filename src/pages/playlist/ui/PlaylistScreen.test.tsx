@@ -637,6 +637,24 @@ describe('<PlaylistScreen>', () => {
     })
   })
 
+  test('opens the preacher playlist with the preacher id from a server slider card', async () => {
+    const ctx = createCtx()
+    const serverPlaylist: PlaylistData = {
+      ...PLAYLIST,
+      durationSeconds: 3600,
+      preachers: [{ avatar: null, id: 'p-1', name: PREACHER_FULL_NAME }],
+    }
+    dynamicSectionsAtom(ctx, [makeSection({ playlists: [serverPlaylist] })])
+
+    const { getByText } = await renderScreen(ctx)
+    await fireEvent.press(getByText(PREACHER_SHORT_NAME))
+
+    expect(mockRouterPush).toHaveBeenCalledWith({
+      params: { preacher: 'p-1' },
+      pathname: '/listen/preacher-playlist',
+    })
+  })
+
   test('shows the summary from the server aggregates for a server playlist', async () => {
     const ctx = createCtx()
     const serverPlaylist: PlaylistData = {

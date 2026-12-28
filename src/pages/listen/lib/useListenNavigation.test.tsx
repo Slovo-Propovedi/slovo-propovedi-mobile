@@ -87,11 +87,22 @@ describe('useListenNavigation', () => {
 
   test('navigateToPreacherPlaylist opens the preacher playlist page with the artist', async () => {
     const { result } = await renderHookWithProviders(() => useListenNavigation())
-    result.current.navigateToPreacherPlaylist('Вовк Андрей Александрович')
+    result.current.navigateToPreacherPlaylist({ artist: 'Вовк Андрей Александрович' })
 
     expect(mockPush).toHaveBeenCalledTimes(1)
     expect(mockPush).toHaveBeenCalledWith({
       params: { artist: 'Вовк Андрей Александрович' },
+      pathname: '/listen/preacher-playlist',
+    })
+  })
+
+  test('navigateToPreacherPlaylist opens the preacher playlist page with the preacher id', async () => {
+    const { result } = await renderHookWithProviders(() => useListenNavigation())
+    result.current.navigateToPreacherPlaylist({ preacher: 'preacher-uuid' })
+
+    expect(mockPush).toHaveBeenCalledTimes(1)
+    expect(mockPush).toHaveBeenCalledWith({
+      params: { preacher: 'preacher-uuid' },
       pathname: '/listen/preacher-playlist',
     })
   })

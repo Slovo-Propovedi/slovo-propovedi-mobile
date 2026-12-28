@@ -6,7 +6,7 @@ import { BlurBackdrop, EmptyState, FocusRingSurfaceProvider } from 'shared/ui'
 import { useTheme } from 'shared/ui/theme'
 import { PlaylistScreenContent } from '../../playlist/ui/PlaylistScreenContent'
 import { createStyles, screenStyles } from '../../playlist/ui/styles'
-import { parseArtist } from '../../preacher/lib/parseArtist'
+import { parsePreacherTarget } from '../lib/parsePreacherTarget'
 import { usePreacherPlaylistContent } from '../lib/usePreacherPlaylistContent'
 import { usePreacherPlaylistSource } from '../lib/usePreacherPlaylistSource'
 import { PreacherPlaylistLoadingFooter } from './PreacherPlaylistLoadingFooter'
@@ -22,21 +22,24 @@ export const PreacherPlaylistScreen = () => {
   useScreenTransitionTracking()
   const pathname = usePathname()
   const { currentTheme, isLight } = useTheme()
-  const { artist: artistParam } = useLocalSearchParams<{ artist?: string }>()
-  const artist = parseArtist(artistParam)
+  const { artist: artistParam, preacher: preacherParam } = useLocalSearchParams<{
+    artist?: string
+    preacher?: string
+  }>()
+  const target = parsePreacherTarget({ artist: artistParam, preacher: preacherParam })
   const {
     hasMore,
     isLoading,
     isLoadingMore,
     loadMore,
     playlist: resolvedPlaylist,
-  } = usePreacherPlaylistSource(artist ?? '')
+  } = usePreacherPlaylistSource(target)
   const content = usePreacherPlaylistContent(resolvedPlaylist, isLoading, isLight)
   const styles = useMemo(() => createStyles(currentTheme), [currentTheme])
 
   return (
     <BlurBackdrop routeKey={pathname}>
-      {artist === null ? (
+      {target === null ? (
         <View style={styles.centered}>
           <EmptyState message={INVALID_ARTIST_MESSAGE} />
         </View>

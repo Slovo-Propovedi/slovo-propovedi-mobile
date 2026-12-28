@@ -6,7 +6,8 @@ import { renderWithProviders } from 'shared/mocks'
 import { buildPreacherPlaylistShareUrl } from '../lib/buildPreacherPlaylistShareUrl'
 import { PreacherPlaylistScreen } from './PreacherPlaylistScreen'
 
-const mockParams: { artist?: string } = {}
+const mockParams: { artist?: string; preacher?: string } = {}
+const PREACHER_ID = '0190f3f0-5b7c-7a2d-8d0e-1c2b3a4d5e6f'
 const mockSetOptions = jest.fn()
 const mockUseScreenTransitionTracking = jest.fn()
 const mockOpenAddAllToPlaylist = jest.fn()
@@ -193,6 +194,7 @@ const getHeaderSlot = (slot: 'headerLeft' | 'headerRight') => {
 describe('<PreacherPlaylistScreen>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    delete mockParams.preacher
     mockParams.artist = ARTIST
     mockSource.mockReturnValue({
       hasMore: false,
@@ -207,8 +209,25 @@ describe('<PreacherPlaylistScreen>', () => {
     await renderScreen()
 
     expect(mockUseScreenTransitionTracking).toHaveBeenCalled()
-    expect(mockSource).toHaveBeenCalledWith(ARTIST)
+    expect(mockSource).toHaveBeenCalledWith({ artist: ARTIST })
     expect(mockSetOptions).not.toHaveBeenCalledWith({ headerTitle: ARTIST })
+  })
+
+  test('passes the preacher uuid route param to the source', async () => {
+    mockParams.artist = undefined
+    mockParams.preacher = PREACHER_ID
+
+    await renderScreen()
+
+    expect(mockSource).toHaveBeenCalledWith({ preacher: PREACHER_ID })
+  })
+
+  test('prefers the preacher uuid when both route params are present', async () => {
+    mockParams.preacher = PREACHER_ID
+
+    await renderScreen()
+
+    expect(mockSource).toHaveBeenCalledWith({ preacher: PREACHER_ID })
   })
 
   test('renders the preacher sermons through the playlist track rows', async () => {
@@ -319,14 +338,14 @@ describe('<PreacherPlaylistScreen>', () => {
     expect(container.queryAll(node => node.type === 'ActivityIndicator')).toHaveLength(1)
   })
 
-  test('shows the invalid preacher state without fetching for a missing artist', async () => {
+  test('shows the invalid preacher state without fetching for a missing target', async () => {
     mockParams.artist = undefined
     mockSource.mockReturnValue({ isLoading: false, playlist: undefined })
 
     await renderScreen()
 
     expect(screen.getByText(INVALID_ARTIST_MESSAGE)).toBeTruthy()
-    expect(mockSource).toHaveBeenCalledWith('')
+    expect(mockSource).toHaveBeenCalledWith(null)
     expect(mockSetOptions).not.toHaveBeenCalledWith(
       expect.objectContaining({ headerTitle: expect.anything() }),
     )
@@ -362,6 +381,7 @@ describe('<PreacherPlaylistScreen>', () => {
 
   test('disables sharing when the preacher playlist is not found', async () => {
     mockParams.artist = undefined
+    delete mockParams.preacher
     mockSource.mockReturnValue({ isLoading: false, playlist: undefined })
 
     const { ctx } = await renderScreen()

@@ -1,6 +1,7 @@
 import { type ColorValue } from 'react-native'
 import { type SharedValue } from 'react-native-reanimated'
-import { type FooterSummary, type PreacherPressTarget } from '../lib/playlistScreenSummary'
+import { type PreacherPressTarget } from 'shared/routing'
+import { type FooterSummary } from '../lib/playlistScreenSummary'
 import { PlaylistPullFooterReserve } from './PlaylistPullFooterReserve'
 import { PlaylistSummaryFooter } from './PlaylistSummaryFooter'
 

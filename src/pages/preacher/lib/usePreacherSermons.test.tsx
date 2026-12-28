@@ -174,6 +174,32 @@ describe('usePreacherSermons', () => {
     expect(result.current.items.map(sermon => sermon.id)).toEqual(['first', 'second'])
   })
 
+  test('clears previous sermons and enters loading when the artist changes', async () => {
+    const secondPage = deferred<APITypes.AllSermonsResponse>()
+    mockFindAll
+      .mockResolvedValueOnce(buildPage([buildSermon('first', ARTIST)], null))
+      .mockReturnValueOnce(secondPage.promise)
+
+    const { rerender, result } = await renderHookWithProviders(
+      ({ artist }: { artist: string }) => usePreacherSermons(artist),
+      { initialProps: { artist: ARTIST } },
+    )
+    await flushAsync()
+    expect(result.current.items.map(sermon => sermon.id)).toEqual(['first'])
+
+    await rerender({ artist: OTHER_ARTIST })
+
+    expect(result.current.isLoading).toBe(true)
+    expect(result.current.items).toEqual([])
+
+    await act(async () => {
+      secondPage.resolve(buildPage([buildSermon('second', OTHER_ARTIST)], null))
+    })
+    await flushAsync()
+
+    expect(result.current.items.map(sermon => sermon.id)).toEqual(['second'])
+  })
+
   test('drops the late response of the previous artist after an artist change', async () => {
     const firstArtistPage = deferred<APITypes.AllSermonsResponse>()
     const secondArtistSermon = buildSermon(SECOND_ARTIST_NAME, OTHER_ARTIST)

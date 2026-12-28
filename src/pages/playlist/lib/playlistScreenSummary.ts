@@ -8,8 +8,6 @@ export interface FooterSummary {
   totalDurationSeconds: null | number
 }
 
-export type PreacherPressTarget = { artist: string } | { preacher: string }
-
 const EMPTY_SUMMARY: FooterSummary = { count: 0, preachers: [], totalDurationSeconds: null }
 
 const hasServerAggregates = (playlist: PlaylistData) =>

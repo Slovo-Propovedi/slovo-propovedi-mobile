@@ -8,7 +8,7 @@ import {
   rememberPlaylistHandoff,
 } from 'entities/playlist'
 import { dynamicSectionsAtom } from 'entities/section'
-import { useNavigationGuard } from 'shared/routing'
+import { type PreacherPressTarget, useNavigationGuard } from 'shared/routing'
 
 // Callers that only pass the id have already resolved the full playlist into
 // one of the in-memory tiers. Hand the same tier snapshot over so the preachers
@@ -69,10 +69,10 @@ export const useListenNavigation = () => {
     })
   }
 
-  const navigateToPreacherPlaylist = (artist: string) => {
+  const navigateToPreacherPlaylist = (target: PreacherPressTarget) => {
     runGuarded(() => {
       router.push({
-        params: { artist },
+        params: 'preacher' in target ? { preacher: target.preacher } : { artist: target.artist },
         pathname: '/listen/preacher-playlist',
       })
     })

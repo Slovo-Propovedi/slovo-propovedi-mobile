@@ -19,6 +19,19 @@ export const usePreacherSermons = (artist: string) => {
   const [isLoading, setIsLoading] = useState(() => Boolean(trimmedArtist))
   const [isLoadingMore, setIsLoadingMore] = useState(false)
   const [loadMoreFailed, setLoadMoreFailed] = useState(false)
+  const [syncedArtist, setSyncedArtist] = useState(trimmedArtist)
+
+  // Adjust derived state during render on an artist change: the first page
+  // loading state must be visible immediately and stale sermons of the previous
+  // preacher must never render under the new one.
+  if (syncedArtist !== trimmedArtist) {
+    setSyncedArtist(trimmedArtist)
+    setItems([])
+    setHasMore(false)
+    setIsLoading(Boolean(trimmedArtist))
+    setIsLoadingMore(false)
+    setLoadMoreFailed(false)
+  }
 
   const artistRef = useRef('')
   const cursorRef = useRef<null | string>(null)

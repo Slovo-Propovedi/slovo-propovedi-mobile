@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { getPreacherInitials, getPreacherShortName } from 'entities/sermon'
+import { type PreacherPressTarget } from 'shared/routing'
 import {
   getSliderCardLayout,
   getSliderLayoutViewport,
@@ -11,7 +12,7 @@ import {
 } from 'shared/ui'
 import { FONT_SIZES, useTheme } from 'shared/ui/theme'
 import { withAlpha } from 'shared/ui/theme/withAlpha'
-import { type FooterSummary, type PreacherPressTarget } from '../lib/playlistScreenSummary'
+import { type FooterSummary } from '../lib/playlistScreenSummary'
 
 const TITLE = 'Проповедники в этом плейлисте'
 

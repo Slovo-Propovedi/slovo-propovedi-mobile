@@ -3,6 +3,7 @@ import { fireEvent } from '@testing-library/react-native'
 import { myPlaylistsLoadedAtom, type PlaylistData, playlistHandoffAtom } from 'entities/playlist'
 import { dynamicSectionsAtom, type SectionData } from 'entities/section'
 import { type SermonData } from 'entities/sermon'
+import { preachersMocks } from 'shared/api/generated'
 import { APP_ICON_URI } from 'shared/lib/app-icon'
 import { renderWithProviders } from 'shared/mocks'
 import { PlaylistPreachersScreen } from './PlaylistPreachersScreen'
@@ -152,6 +153,20 @@ describe('<PlaylistPreachersScreen>', () => {
 
     expect(mockPush).toHaveBeenCalledWith({
       params: { artist: SECOND_PREACHER },
+      pathname: '/listen/preacher-playlist',
+    })
+  })
+
+  test('opens the preacher playlist route with the server preacher id', async () => {
+    const preacher = preachersMocks.getPreacherControllerFindOneResponseMock()
+    const serverPlaylist: PlaylistData = { ...PLAYLIST, preachers: [preacher] }
+
+    const { getByText } = await renderScreen(serverPlaylist)
+
+    await fireEvent.press(getByText(preacher.name))
+
+    expect(mockPush).toHaveBeenCalledWith({
+      params: { preacher: preacher.id },
       pathname: '/listen/preacher-playlist',
     })
   })

@@ -2,7 +2,8 @@ import { type ReactElement } from 'react'
 import { type ColorValue, type ListRenderItem, type StyleProp, type ViewStyle } from 'react-native'
 import { type GestureType } from 'react-native-gesture-handler'
 import { type SharedValue, type useAnimatedScrollHandler } from 'react-native-reanimated'
-import { type FooterSummary, type PreacherPressTarget } from '../lib/playlistScreenSummary'
+import { type PreacherPressTarget } from 'shared/routing'
+import { type FooterSummary } from '../lib/playlistScreenSummary'
 import { type TracksListData } from './usePlaylistNavigationOptions'
 
 export interface PlaylistTrackListProps {

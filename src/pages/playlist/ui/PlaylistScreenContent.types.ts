@@ -8,8 +8,9 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native'
+import { type PreacherPressTarget } from 'shared/routing'
 import { type ThemeColors } from 'shared/ui/theme'
-import { type FooterSummary, type PreacherPressTarget } from '../lib/playlistScreenSummary'
+import { type FooterSummary } from '../lib/playlistScreenSummary'
 import { type ArtworkPaletteResult } from '../lib/useArtworkPalette'
 import { type PlaylistCacheStatus } from '../lib/usePlaylistCacheStatus'
 import { type TracksListData } from './usePlaylistNavigationOptions'
