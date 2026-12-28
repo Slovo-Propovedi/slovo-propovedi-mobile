@@ -1,0 +1,331 @@
+import { act, screen } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
+import * as Reanimated from 'react-native-reanimated'
+import { makeMutable } from 'react-native-reanimated'
+import { type AudioPlayerData } from 'entities/sermon'
+import { renderWithProviders } from 'shared/mocks/renderWithProviders'
+import { LightTheme } from 'shared/ui/theme'
+import { MORPH_ARTWORK_END } from '../../lib/getMorphPoses'
+import { getFullscreenFavoritesRect, getQueueCompactSlots } from '../../lib/queueMorphGeometry'
+import { type ExpandFlightGeometry, ExpandFlightProvider } from '../../model/expandFlightContext'
+import { playlistScrollYSv } from '../../model/playlistScrollY'
+import { showPlaylistAtom } from '../../model/showPlaylistAtom'
+import { ExpandStagingContext } from '../FullscreenContent/expandStagingContext'
+import { type FullscreenControlsFocus } from '../FullscreenContent/fullscreenControlsFocus.types'
+import { PersistentFavorites } from './PersistentFavorites'
+import { createStyles } from './styles'
+
+const STYLES = createStyles(LightTheme)
+
+const mockWindowHeight = 800
+const mockWindowWidth = 400
+
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ fontScale: 1, height: mockWindowHeight, width: mockWindowWidth }),
+}))
+
+jest.mock('shared/ui/layout', () => ({
+  ...jest.requireActual('shared/ui/layout'),
+  useBarBottomPadding: () => 20,
+  useLayoutBaseWidth: () => 400,
+  useNativeFrameInsets: () => null,
+  useNativeWindowFrame: () => null,
+}))
+
+jest.mock('shared/lib/list-navigation', () => ({
+  ...jest.requireActual('shared/lib/list-navigation'),
+  useFocusTarget: (slot: string) => (slot === 'sheetList' ? 77 : undefined),
+  useFocusTargetRegistration: () => jest.fn(),
+  useSheetChromeDownFocus: () => ({
+    focusHandlersFor: (slot: string) => ({ chromeDown: slot }),
+  }),
+}))
+
+const mockFavoritesProps: Array<Record<string, unknown>> = []
+let mockFavoritesMounts = 0
+
+jest.mock('../FullscreenContent/PlayerFavoriteButtons', () => {
+  const { Text } = jest.requireActual('react-native')
+  const { useEffect } = jest.requireActual('react')
+
+  return {
+    PlayerFavoriteButtons: (props: Record<string, unknown>) => {
+      useEffect(() => {
+        mockFavoritesMounts += 1
+      }, [])
+      mockFavoritesProps.push(props)
+
+      return <Text>favorite-buttons</Text>
+    },
+  }
+})
+
+const AUDIO: AudioPlayerData = {
+  artist: 'Автор',
+  artwork: null,
+  audioUrl: 'https://example.com/audio.mp3',
+  id: 'sermon-1',
+  title: 'Тестовая проповедь',
+}
+
+const makeGeometry = (): ExpandFlightGeometry => ({
+  barProgress: makeMutable(0),
+  contentWidthShared: makeMutable(400),
+  fontScaleShared: makeMutable(1),
+  forceWide: false,
+  fullScreenHeightShared: makeMutable(800),
+  leftInsetShared: makeMutable(0),
+  nonTouch: false,
+  rightInsetShared: makeMutable(0),
+  screenWidthShared: makeMutable(400),
+  tabBarHeightShared: makeMutable(98),
+  topInsetShared: makeMutable(0),
+  wideBottomInsetShared: makeMutable(20),
+})
+
+const FOCUS_CHAIN: FullscreenControlsFocus = {
+  addToPlaylist: { nextFocusUp: 2 },
+  favorite: { nextFocusUp: 1 },
+  getNode: () => null,
+}
+
+type PoseWorklet = () => { opacity: number; transform: Array<Record<string, number>> }
+
+const worklets: PoseWorklet[] = []
+
+const renderFavorites = async ({
+  expanded = true,
+  isExpandedSettled = true,
+  isMorphing = false,
+  showPlaylist = false,
+  isQueueSurface = showPlaylist,
+  morphProgress = 0,
+  progress = 1,
+}: {
+  expanded?: boolean
+  isExpandedSettled?: boolean
+  isMorphing?: boolean
+  isQueueSurface?: boolean
+  morphProgress?: number
+  progress?: number
+  showPlaylist?: boolean
+} = {}) => {
+  mockFavoritesProps.length = 0
+  mockFavoritesMounts = 0
+  worklets.length = 0
+  playlistScrollYSv.value = 0
+  const geometry = makeGeometry()
+  const progressSv = makeMutable(progress)
+  const morphSv = makeMutable(morphProgress)
+  const stagingProgress = makeMutable(progress)
+
+  const view = await renderWithProviders(
+    <ExpandFlightProvider value={geometry}>
+      <ExpandStagingContext.Provider
+        value={{
+          isSettled: expanded && isExpandedSettled,
+          progress: stagingProgress,
+          reducedMotion: false,
+        }}
+      >
+        <PersistentFavorites
+          audio={AUDIO}
+          styles={STYLES}
+          expanded={expanded}
+          progress={progressSv}
+          isMorphing={isMorphing}
+          morphProgress={morphSv}
+          focusChain={FOCUS_CHAIN}
+          onAddToPlaylist={jest.fn()}
+          isQueueSurface={isQueueSurface}
+          isExpandedSettled={isExpandedSettled}
+        />
+      </ExpandStagingContext.Provider>
+    </ExpandFlightProvider>,
+  )
+  const ctx = view.ctx
+  await act(async () => {
+    showPlaylistAtom(ctx, showPlaylist)
+  })
+
+  return { geometry, morphSv, progressSv, view }
+}
+
+const lastPose = (): PoseWorklet => {
+  const worklet = worklets.at(-1)
+  if (!worklet) throw new Error('favorites pose was not evaluated')
+
+  return worklet
+}
+
+describe('<PersistentFavorites>', () => {
+  beforeEach(() => {
+    jest.spyOn(Reanimated, 'useAnimatedStyle').mockImplementation(((worklet: PoseWorklet) => {
+      worklets.push(worklet)
+
+      return {}
+    }) as unknown as typeof Reanimated.useAnimatedStyle)
+  })
+
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  test('stays one mounted cluster while the queue morph runs', async () => {
+    const { morphSv, progressSv, view } = await renderFavorites({ isQueueSurface: true })
+    const first = screen.getByText('favorite-buttons')
+
+    for (const value of [0.2, 0.5, MORPH_ARTWORK_END, 1]) {
+      morphSv.value = value
+      progressSv.value = 1
+      await view.rerender(
+        <ExpandFlightProvider value={makeGeometry()}>
+          <ExpandStagingContext.Provider
+            value={{ isSettled: true, progress: progressSv, reducedMotion: false }}
+          >
+            <PersistentFavorites
+              expanded
+              audio={AUDIO}
+              isQueueSurface
+              styles={STYLES}
+              isExpandedSettled
+              isMorphing={false}
+              progress={progressSv}
+              morphProgress={morphSv}
+              focusChain={FOCUS_CHAIN}
+              onAddToPlaylist={jest.fn()}
+            />
+          </ExpandStagingContext.Provider>
+        </ExpandFlightProvider>,
+      )
+      expect(screen.getByText('favorite-buttons')).toBe(first)
+    }
+    expect(mockFavoritesMounts).toBe(1)
+  })
+
+  test('rests on the fullscreen TrackInfoRow favorites slot with the cover view', async () => {
+    const { geometry } = await renderFavorites()
+    const full = getFullscreenFavoritesRect({
+      fontScale: 1,
+      fullScreenHeight: 800,
+      insetsLeft: 0,
+      insetsRight: 0,
+      insetsTop: 0,
+      screenWidth: 400,
+      wideBottomInset: 20,
+    })
+    const pose = lastPose()()
+    const artifactStyle = StyleSheet.flatten(
+      screen.root?.queryAll(
+        node => StyleSheet.flatten(node.props.style)?.position === 'absolute',
+      )?.[0]?.props.style,
+    )
+
+    expect(pose.opacity).toBe(1)
+    expect(pose.transform[0].translateX).toBe(0)
+    expect(pose.transform[1].translateY).toBe(0)
+    expect(full.width).toBeGreaterThan(0)
+    expect(artifactStyle).toBeDefined()
+    expect(geometry.screenWidthShared.value).toBe(400)
+  })
+
+  test('flies to the compact queue row favorites slot over the artwork window', async () => {
+    const { geometry, morphSv, progressSv, view } = await renderFavorites({
+      isQueueSurface: true,
+      morphProgress: MORPH_ARTWORK_END,
+      showPlaylist: true,
+    })
+    const compact = getQueueCompactSlots(geometry).favorites
+    const full = getFullscreenFavoritesRect({
+      fontScale: 1,
+      fullScreenHeight: 800,
+      insetsLeft: 0,
+      insetsRight: 0,
+      insetsTop: 0,
+      screenWidth: 400,
+      wideBottomInset: 20,
+    })
+    morphSv.value = MORPH_ARTWORK_END
+    progressSv.value = 1
+    const pose = lastPose()()
+
+    expect(pose.opacity).toBe(1)
+    expect(full.left + pose.transform[0].translateX).toBeCloseTo(compact.left, 6)
+    expect(full.top + pose.transform[1].translateY).toBeCloseTo(compact.top, 6)
+
+    // Halfway through the artwork window the cluster is halfway across.
+    morphSv.value = MORPH_ARTWORK_END / 2
+    const mid = lastPose()()
+
+    expect(full.left + mid.transform[0].translateX).toBeCloseTo((full.left + compact.left) / 2, 6)
+    expect(full.top + mid.transform[1].translateY).toBeCloseTo((full.top + compact.top) / 2, 6)
+    expect(view).toBeDefined()
+  })
+
+  test('follows the queue scroll offset at queue rest', async () => {
+    const { geometry, morphSv, progressSv, view } = await renderFavorites({
+      isQueueSurface: true,
+      morphProgress: 1,
+      showPlaylist: true,
+    })
+    const compact = getQueueCompactSlots(geometry).favorites
+    const full = getFullscreenFavoritesRect({
+      fontScale: 1,
+      fullScreenHeight: 800,
+      insetsLeft: 0,
+      insetsRight: 0,
+      insetsTop: 0,
+      screenWidth: 400,
+      wideBottomInset: 20,
+    })
+    playlistScrollYSv.value = 30
+    morphSv.value = 1
+    progressSv.value = 1
+    const pose = lastPose()()
+
+    expect(full.top + pose.transform[1].translateY).toBeCloseTo(compact.top - 30, 6)
+    expect(view).toBeDefined()
+  })
+
+  test('hides and becomes inert when the fullscreen cover is not settled or the player is collapsed', async () => {
+    await renderFavorites({ expanded: false, isExpandedSettled: false, progress: 0 })
+    const pose = lastPose()()
+
+    expect(pose.opacity).toBe(0)
+    const hidden = screen.root?.queryAll(
+      node => node.props.importantForAccessibility === 'no-hide-descendants',
+    )
+
+    expect(hidden?.length).toBeGreaterThan(0)
+  })
+
+  test('uses the fullscreen focus chain with the cover view', async () => {
+    await renderFavorites()
+    const focus = mockFavoritesProps.at(-1)?.focus as
+      { addToPlaylist?: { nextFocusUp?: number }; favorite?: { nextFocusUp?: number } } | undefined
+
+    expect(focus?.favorite?.nextFocusUp).toBe(1)
+    expect(focus?.addToPlaylist?.nextFocusUp).toBe(2)
+  })
+
+  test('retargets the queue focus chain at compact-row focus seams at queue rest', async () => {
+    await renderFavorites({ isQueueSurface: true, morphProgress: 1, showPlaylist: true })
+    const focus = mockFavoritesProps.at(-1)?.focus as
+      | {
+          addToPlaylist?: {
+            chromeDown?: string
+            nextFocusDown?: number
+            ref?: unknown
+          }
+          favorite?: { chromeDown?: string; nextFocusDown?: number }
+        }
+      | undefined
+
+    expect(focus?.addToPlaylist?.nextFocusDown).toBe(77)
+    expect(focus?.addToPlaylist?.chromeDown).toBe('addToPlaylist')
+    expect(focus?.addToPlaylist?.ref).toEqual(expect.any(Function))
+    expect(focus?.favorite?.nextFocusDown).toBe(77)
+    expect(focus?.favorite?.chromeDown).toBe('favorite')
+  })
+})

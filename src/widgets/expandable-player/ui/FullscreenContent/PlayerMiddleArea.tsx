@@ -5,7 +5,6 @@ import { type AudioPlayerData } from 'entities/sermon'
 import { hapticLight } from 'shared/lib/haptics'
 import { useBarBottomPadding } from 'shared/ui/layout'
 import { getFullscreenArtworkFit } from '../../lib/fullscreenArtworkLayout'
-import { type MorphSlotProps } from '../../model/useMorphSlots'
 import { usePlayerWindowSize } from '../../model/usePlayerWindowSize'
 import { type createStyles } from '../ExpandablePlayer/styles'
 import { DetailsOverlay } from './DetailsOverlay'
@@ -22,7 +21,6 @@ const MAX_TAP_DRIFT_PX = 10
 export const PlayerMiddleArea = ({
   artworkStyle,
   audio,
-  coverSlotProps,
   insets,
   onCloseDetails,
   onTogglePlay,
@@ -36,8 +34,6 @@ export const PlayerMiddleArea = ({
   /** Staged collapse opacity of the artwork wrapper. */
   artworkStyle?: AnimatedStyle<ViewStyle>
   audio: AudioPlayerData
-  /** Placeholder geometry handed to the shared morph layer. */
-  coverSlotProps?: MorphSlotProps
   insets: { left: number; right: number; top: number }
   onCloseDetails: () => void
   onTogglePlay: () => void
@@ -109,7 +105,6 @@ export const PlayerMiddleArea = ({
           block only reserves the measured square slot. */}
       <Animated.View pointerEvents='none' style={[styles.fullscreenArtworkWrapper, artworkStyle]}>
         <Animated.View
-          {...(coverSlotProps ?? {})}
           style={[
             styles.fullscreenArtwork,
             {

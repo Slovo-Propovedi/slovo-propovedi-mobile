@@ -3,8 +3,6 @@ import { type AnimatedStyle, type SharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
 import { markListFocusExcluded } from 'shared/lib/list-navigation'
-import { type MorphSlotProps } from '../../model/useMorphSlots'
-import { type createStyles } from '../ExpandablePlayer/styles'
 import { CompactPlaylistCoverRow } from './CompactPlaylistCoverRow'
 import { PlaylistInlineList } from './PlaylistInlineList'
 import { PlaylistInlineStickyBand } from './PlaylistInlineStickyBand'
@@ -14,10 +12,7 @@ import { PlaylistInlineStickyBand } from './PlaylistInlineStickyBand'
  * compact-cover header cell and pinned «Продолжение» band.
  * @param root0 - Queue page props.
  * @param root0.audio - Current sermon backing the compact cover row.
- * @param root0.artworkEnterStyle - Queue morph enter fade for the compact artwork.
- * @param root0.backgroundColor - Cover palette colour painted under the artwork.
  * @param root0.blurhash - Resolved artwork BlurHash.
- * @param root0.coverStyle - Staged collapse opacity shared with the artwork group.
  * @param root0.enterStyle - Queue morph enter pose.
  * @param root0.handleBandLayout - Measures the sticky band height.
  * @param root0.handleCoverLayout - Measures the compact cover block height.
@@ -28,20 +23,15 @@ import { PlaylistInlineStickyBand } from './PlaylistInlineStickyBand'
  * @param root0.insets.top - Top safe-area inset.
  * @param root0.isCascadeOpen - Whether rows fade in one by one on this cold open.
  * @param root0.isMorphing - Whether the cover/queue morph is in flight.
- * @param root0.listSlotProps - Placeholder geometry for the shared morph layer.
  * @param root0.onAddToPlaylist - Opens the add-to-playlist modal.
  * @param root0.onOpenHistory - Opens the history page (non-touch entry).
  * @param root0.playlist - Queue playlist.
  * @param root0.scrollY - Live queue scroll offset.
  * @param root0.sheetContainerRef - Ref of the sheet container (web focus handoff).
- * @param root0.styles - Fullscreen player styles.
  */
 export const PlaylistInlineQueuePage = ({
-  artworkEnterStyle,
   audio,
-  backgroundColor,
   blurhash,
-  coverStyle,
   enterStyle,
   handleBandLayout,
   handleCoverLayout,
@@ -49,19 +39,14 @@ export const PlaylistInlineQueuePage = ({
   insets,
   isCascadeOpen,
   isMorphing,
-  listSlotProps,
   onAddToPlaylist,
   onOpenHistory,
   playlist,
   scrollY,
   sheetContainerRef,
-  styles,
 }: {
-  artworkEnterStyle?: AnimatedStyle<ViewStyle>
   audio: AudioPlayerData
-  backgroundColor?: string
   blurhash?: null | string
-  coverStyle?: AnimatedStyle<ViewStyle>
   enterStyle: AnimatedStyle<ViewStyle>
   handleBandLayout: (event: LayoutChangeEvent) => void
   handleCoverLayout: (event: LayoutChangeEvent) => void
@@ -69,13 +54,11 @@ export const PlaylistInlineQueuePage = ({
   insets: { left: number; right: number; top: number }
   isCascadeOpen: boolean
   isMorphing: boolean
-  listSlotProps?: MorphSlotProps
   onAddToPlaylist?: (sermon: AudioPlayerData) => void
   onOpenHistory?: () => void
   playlist: PlaylistData
   scrollY: SharedValue<number>
   sheetContainerRef?: React.RefObject<null | ViewInstance>
-  styles: ReturnType<typeof createStyles>
 }) => (
   <PlaylistInlineList
     scrollY={scrollY}
@@ -87,6 +70,15 @@ export const PlaylistInlineQueuePage = ({
     onAddToPlaylist={onAddToPlaylist}
     headerBlockHeight={headerBlockHeight}
     sheetContainerRef={sheetContainerRef}
+    listHeader={
+      <View
+        ref={markListFocusExcluded}
+        onLayout={handleCoverLayout}
+        testID='playlist-inline-cover-block'
+      >
+        <CompactPlaylistCoverRow />
+      </View>
+    }
     stickyHeader={
       <PlaylistInlineStickyBand
         insets={insets}
@@ -97,25 +89,6 @@ export const PlaylistInlineQueuePage = ({
         onLayout={handleBandLayout}
         onOpenHistory={onOpenHistory}
       />
-    }
-    listHeader={
-      <View
-        ref={markListFocusExcluded}
-        onLayout={handleCoverLayout}
-        testID='playlist-inline-cover-block'
-      >
-        <CompactPlaylistCoverRow
-          audio={audio}
-          styles={styles}
-          blurhash={blurhash}
-          coverStyle={coverStyle}
-          enterStyle={enterStyle}
-          slotProps={listSlotProps}
-          backgroundColor={backgroundColor}
-          onAddToPlaylist={onAddToPlaylist}
-          artworkEnterStyle={artworkEnterStyle}
-        />
-      </View>
     }
   />
 )

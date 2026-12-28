@@ -49,6 +49,7 @@ const WORKLET_HELPERS: Array<[string, string[]]> = [
     ],
   ],
   ['../lib/expandArtworkLocalPose.ts', ['getExpandArtworkLocalPose']],
+  ['../ui/ExpandablePlayer/queueCoverPose.ts', ['getQueueCoverLocalPose']],
   ['../lib/queueMorphGeometry.ts', ['getQueueCompactSlots', 'getFullscreenFavoritesRect']],
   [
     '../lib/queueMorphPose.ts',

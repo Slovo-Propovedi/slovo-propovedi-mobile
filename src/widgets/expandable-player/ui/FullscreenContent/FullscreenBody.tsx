@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { type ViewInstance } from 'react-native'
-import Animated, { useSharedValue } from 'react-native-reanimated'
+import Animated from 'react-native-reanimated'
 import { useFullscreenPlayerMarker } from 'shared/lib/tab-cycle'
 import { resolveArtworkBlurhash } from '../../lib/resolveArtworkBlurhash'
 import { playlistScrollYSv } from '../../model/playlistScrollY'
@@ -36,9 +36,6 @@ export const FullscreenBody = ({
   styles,
 }: FullscreenBodyProps) => {
   const playerMarkerRef = useFullscreenPlayerMarker(isExpanded)
-  // Shared with the inline queue: the list's offset gates the pager pull
-  // gesture, shifts the band copy and feeds the close morph hand-off.
-  const morphTravelY = useSharedValue(0)
   const { mode } = useFullscreenTvInitialFocus()
   const sheetContainerRef = useRef<null | ViewInstance>(null)
   const playlistToggleRef = useRef<null | ViewInstance>(null)
@@ -80,7 +77,6 @@ export const FullscreenBody = ({
         playlist={playlist}
         progress={progress}
         showCover={showCover}
-        travelY={morphTravelY}
         coverStyle={coverStyle}
         isMorphing={isMorphing}
         scrollY={playlistScrollYSv}
@@ -106,9 +102,7 @@ export const FullscreenBody = ({
         stopSeek={handlers.stopSeek}
         onShowDetails={onOpenDetails}
         startSeek={handlers.startSeek}
-        trackInfoTravelY={morphTravelY}
         listMode={handlers.showPlaylist}
-        trackInfoProgress={morphProgress}
         onAddToPlaylist={onAddToPlaylist}
         setShowMenu={handlers.setShowMenu}
         visualState={handlers.visualState}

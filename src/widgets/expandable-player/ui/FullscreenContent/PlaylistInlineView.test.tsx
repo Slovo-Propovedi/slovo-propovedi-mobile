@@ -12,7 +12,6 @@ import { playerFocusRequestAtom } from '../../model/playerFocusRequest'
 import { isQueueListWarmedAtom } from '../../model/queueListWarmed'
 import { queuePagerPageAtom } from '../../model/queuePagerState'
 import { BlurhashBackground } from '../ExpandablePlayer/BlurhashBackground'
-import { createStyles } from '../ExpandablePlayer/styles'
 import { playerLateralGutter } from './playerLateralGutter'
 import { PlaylistInlineList } from './PlaylistInlineList'
 import { PlaylistInlineView } from './PlaylistInlineView'
@@ -89,7 +88,6 @@ const CONTINUATION_TITLE = 'Продолжение'
 const CONTINUATION_SUBTITLE = `Из: ${PLAYLIST.title}`
 
 const INSETS = { left: 0, right: 0, top: 0 }
-const STYLES = createStyles(LightTheme)
 
 interface EnterPose {
   opacity: number
@@ -124,14 +122,12 @@ const ViewHarness = ({
       <PlaylistInlineView
         audio={AUDIO}
         insets={INSETS}
-        styles={STYLES}
         scrollY={scrollY}
         blurhash={BLURHASH}
         playlist={PLAYLIST}
         isMorphing={isMorphing}
         onAddToPlaylist={jest.fn()}
         morphProgress={morphProgress}
-        backgroundColor={PLAYLIST.cover?.primaryColor ?? undefined}
       />
     </ThemeContext.Provider>
   )
@@ -177,24 +173,6 @@ describe('<PlaylistInlineView>', () => {
 
     morphProgress.value = 0.7
     expect(enterWorklet()).toEqual({ opacity: 0, transform: [{ translateY: 24 }] })
-  })
-
-  test('fades the compact artwork with the enter pose without sliding it', async () => {
-    await renderView()
-
-    const morphProgress = morphProgressRef.current
-    const artworkFadeWorklet = enterWorklets[1]
-
-    if (!morphProgress || !artworkFadeWorklet)
-      throw new Error('artwork fade pose was not registered')
-
-    expect(artworkFadeWorklet()).toEqual({ opacity: 1 })
-
-    morphProgress.value = 0.85
-    expect(artworkFadeWorklet()).toEqual({ opacity: 0.5 })
-
-    morphProgress.value = 0.7
-    expect(artworkFadeWorklet()).toEqual({ opacity: 0 })
   })
 
   test('renders the compact cover, the continuation header and the inline list', async () => {

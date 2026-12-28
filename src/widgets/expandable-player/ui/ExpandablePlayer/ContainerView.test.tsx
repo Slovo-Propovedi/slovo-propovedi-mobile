@@ -64,6 +64,11 @@ jest.mock('./PersistentTransport', () => {
   return { PersistentTransport: () => <View testID='persistent-transport' /> }
 })
 
+jest.mock('./PersistentFavorites', () => {
+  const { View } = jest.requireActual('react-native')
+  return { PersistentFavorites: () => <View testID='persistent-favorites' /> }
+})
+
 jest.mock('./BlurhashBackground', () => ({
   BlurhashBackground: jest.fn(() => null),
 }))

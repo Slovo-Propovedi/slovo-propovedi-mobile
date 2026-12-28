@@ -9,11 +9,12 @@ import { RADIUSES } from 'shared/ui/theme'
 import { getFullscreenArtworkSize } from '../../lib/fullscreenArtworkFit'
 import { getFullscreenArtworkFit } from '../../lib/fullscreenArtworkLayout'
 import { getContainerTransformStyle } from '../../lib/getContainerTransformStyle'
+import { MORPH_ARTWORK_END } from '../../lib/getMorphPoses'
+import { getQueueCompactSlots } from '../../lib/queueMorphGeometry'
 import { type ExpandFlightGeometry, ExpandFlightProvider } from '../../model/expandFlightContext'
 import { miniPillOpacitySv } from '../../model/miniPillFade'
-import { queueMorphActiveSv } from '../../model/queueMorphActive'
+import { playlistScrollYSv } from '../../model/playlistScrollY'
 import { showDetailsAtom } from '../../model/showDetailsAtom'
-import { showPlaylistAtom } from '../../model/showPlaylistAtom'
 import { getFullscreenMiddleArea } from '../FullscreenContent/useFullscreenCollapseStyles'
 import { getExpandArtworkFlightFromChannels } from './getExpandArtworkFlightFromChannels'
 import { getMiniArtworkSize } from './miniArtworkSlot'
@@ -121,7 +122,15 @@ const createGeometry = (): ExpandFlightGeometry => ({
   wideBottomInsetShared: makeMutable(20),
 })
 
-const Harness = ({ onReady }: { onReady: (progress: SharedValue<number>) => void }) => {
+const Harness = ({
+  isQueueSurface = false,
+  morph,
+  onReady,
+}: {
+  isQueueSurface?: boolean
+  morph: SharedValue<number>
+  onReady: (progress: SharedValue<number>) => void
+}) => {
   const progress = useSharedValue(0)
   onReady(progress)
 
@@ -130,21 +139,29 @@ const Harness = ({ onReady }: { onReady: (progress: SharedValue<number>) => void
       audio={AUDIO}
       tabBarHeight={98}
       progress={progress}
+      morphProgress={morph}
       blurhash='LKO2?wKcjK'
       backgroundColor='#445566'
+      isQueueSurface={isQueueSurface}
     />
   )
 }
 
-const renderCover = async (geometry = createGeometry()) => {
+const renderCover = async (
+  geometry = createGeometry(),
+  options: { isQueueSurface?: boolean; morph?: number } = {},
+) => {
   worklets.length = 0
   progressRef.current = null
   miniPillOpacitySv.value = 1
-  queueMorphActiveSv.value = false
+  playlistScrollYSv.value = 0
+  const morph = makeMutable(options.morph ?? 0)
 
   const view = await renderWithProviders(
     <ExpandFlightProvider value={geometry}>
       <Harness
+        morph={morph}
+        isQueueSurface={options.isQueueSurface}
         onReady={progress => {
           progressRef.current = progress
         }}
@@ -154,7 +171,14 @@ const renderCover = async (geometry = createGeometry()) => {
   const progress = readProgress()
   if (!progress) throw new Error('progress was not exposed')
 
-  return { ctx: view.ctx, geometry, pose: () => worklets.at(-1)?.(), progress }
+  return {
+    ctx: view.ctx,
+    geometry,
+    morph,
+    pose: () => worklets.at(-1)?.(),
+    progress,
+    rerender: view.rerender,
+  }
 }
 
 const findArtwork = () =>
@@ -204,19 +228,12 @@ describe('<PersistentCover>', () => {
     expect(findArtwork()).toBe(first)
   })
 
-  test('stays mounted (hidden) while the queue or details own the surface', async () => {
+  test('stays mounted (hidden) while the details overlay owns the surface', async () => {
     const { ctx, pose, progress } = await renderCover()
     const first = findArtwork()
 
     progress.value = 0.3
     await act(async () => {
-      showPlaylistAtom(ctx, true)
-    })
-    expect(pose()?.opacity).toBe(0)
-    expect(findArtwork()).toBe(first)
-
-    await act(async () => {
-      showPlaylistAtom(ctx, false)
       showDetailsAtom(ctx, true)
     })
     expect(pose()?.opacity).toBe(0)
@@ -229,36 +246,121 @@ describe('<PersistentCover>', () => {
     expect(countArtwork()).toBe(1)
   })
 
-  test('hides for the inline-queue morph at fullscreen without unmounting', async () => {
-    const { pose, progress } = await renderCover()
+  test('flies continuously to the compact queue cover slot without disappearing', async () => {
+    const geometry = createGeometry()
+    const {
+      geometry: live,
+      morph,
+      pose,
+      progress,
+    } = await renderCover(geometry, {
+      isQueueSurface: true,
+      morph: 0,
+    })
+    const flight = getExpandArtworkFlightFromChannels(live)
+    const compact = getQueueCompactSlots(live).cover
     progress.value = 1
 
-    await act(async () => {
-      queueMorphActiveSv.value = true
-    })
-    expect(pose()?.opacity).toBe(0)
-    expect(countArtwork()).toBe(1)
+    const atCover = pose()
+    if (!atCover) throw new Error(NO_POSE_MESSAGE)
+    const coverCenter = composedScreenCenter(atCover, 1, live)
 
-    await act(async () => {
-      queueMorphActiveSv.value = false
-    })
-    expect(pose()?.opacity).toBe(1)
+    expect(atCover.opacity).toBe(1)
+    expect(coverCenter.x).toBeCloseTo(flight.endCenterX, 6)
+    expect(coverCenter.y).toBeCloseTo(flight.endCenterY, 6)
+
+    for (const value of [0.15, 0.35, MORPH_ARTWORK_END / 2, MORPH_ARTWORK_END, 1]) {
+      morph.value = value
+      const sampled = pose()
+      if (!sampled) throw new Error(NO_POSE_MESSAGE)
+      expect(sampled.opacity).toBe(1)
+    }
+
+    morph.value = MORPH_ARTWORK_END
+    const landed = pose()
+    if (!landed) throw new Error(NO_POSE_MESSAGE)
+    const landedCenter = composedScreenCenter(landed, 1, live)
+    const landedSize = flight.fullSize * composedVisualScale(landed, 1, live).x
+
+    expect(landedCenter.x).toBeCloseTo(compact.left + compact.size / 2, 6)
+    expect(landedCenter.y).toBeCloseTo(compact.top + compact.size / 2, 6)
+    expect(landedSize).toBeCloseTo(compact.size, 6)
   })
 
-  test('reveals the cover when collapse starts mid queue-close morph', async () => {
-    const { pose, progress } = await renderCover()
-    progress.value = 1
-
-    await act(async () => {
-      queueMorphActiveSv.value = true
+  test('lands halfway between the two slots at half the artwork window', async () => {
+    const geometry = createGeometry()
+    const {
+      geometry: live,
+      morph,
+      pose,
+      progress,
+    } = await renderCover(geometry, {
+      isQueueSurface: true,
     })
-    expect(pose()?.opacity).toBe(0)
-
-    progress.value = 0.6
-    expect(pose()?.opacity).toBe(1)
-
+    const flight = getExpandArtworkFlightFromChannels(live)
+    const compact = getQueueCompactSlots(live).cover
     progress.value = 1
-    expect(pose()?.opacity).toBe(0)
+    morph.value = MORPH_ARTWORK_END / 2
+    const mid = pose()
+    if (!mid) throw new Error(NO_POSE_MESSAGE)
+    const center = composedScreenCenter(mid, 1, live)
+    const size = flight.fullSize * composedVisualScale(mid, 1, live).x
+    const compactCenterX = compact.left + compact.size / 2
+    const compactCenterY = compact.top + compact.size / 2
+
+    expect(center.x).toBeCloseTo((flight.endCenterX + compactCenterX) / 2, 6)
+    expect(center.y).toBeCloseTo((flight.endCenterY + compactCenterY) / 2, 6)
+    expect(size).toBeCloseTo((flight.fullSize + compact.size) / 2, 6)
+  })
+
+  test('follows the queue scroll offset on the landed compact slot', async () => {
+    const geometry = createGeometry()
+    const {
+      geometry: live,
+      morph,
+      pose,
+      progress,
+    } = await renderCover(geometry, {
+      isQueueSurface: true,
+      morph: 1,
+    })
+    const compact = getQueueCompactSlots(live).cover
+    playlistScrollYSv.value = 40
+    progress.value = 1
+    morph.value = 1
+    const landed = pose()
+    if (!landed) throw new Error(NO_POSE_MESSAGE)
+    const center = composedScreenCenter(landed, 1, live)
+
+    expect(center.x).toBeCloseTo(compact.left + compact.size / 2, 6)
+    expect(center.y).toBeCloseTo(compact.top + compact.size / 2 - 40, 6)
+  })
+
+  test('clips the landed cover at the panel edge only while the queue surface is active', async () => {
+    const geometry = createGeometry()
+    const clipTop = getQueueCompactSlots(geometry).clipTop
+    const findClipWindow = () =>
+      screen.root?.queryAll(node => {
+        const style = StyleSheet.flatten(node.props.style)
+
+        return style?.overflow === 'hidden' && style?.top !== undefined
+      })[0]
+    const view = await renderCover(geometry, { isQueueSurface: true, morph: 1 })
+
+    expect(StyleSheet.flatten(findClipWindow()?.props.style)?.top).toBe(clipTop)
+
+    await view.rerender(
+      <ExpandFlightProvider value={geometry}>
+        <Harness
+          morph={view.morph}
+          isQueueSurface={false}
+          onReady={progress => {
+            progressRef.current = progress
+          }}
+        />
+      </ExpandFlightProvider>,
+    )
+    expect(StyleSheet.flatten(findClipWindow()?.props.style)?.top).toBe(0)
   })
 
   test('reads rotated window geometry from the shared channels on the next frame', async () => {

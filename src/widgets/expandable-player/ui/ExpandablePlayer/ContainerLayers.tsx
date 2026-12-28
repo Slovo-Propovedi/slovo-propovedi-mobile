@@ -13,6 +13,7 @@ import { useExpandStagingValue } from '../FullscreenContent/useExpandStageStyles
 import { useFullscreenControlsFocusChain } from '../FullscreenContent/useFullscreenControlsFocusChain'
 import { type ContainerViewProps } from './ContainerViewProps'
 import { PersistentCover } from './PersistentCover'
+import { PersistentFavorites } from './PersistentFavorites'
 import { PersistentTitleBlock } from './PersistentTitleBlock'
 import { PersistentTransport } from './PersistentTransport'
 import { PlayerEdgeFadesLayer } from './PlayerEdgeFadesLayer'
@@ -46,6 +47,7 @@ export const ContainerLayers = (props: ContainerViewProps) => {
   const { isMorphing, progress: morphProgress } = useMorphTransition(showPlaylist)
   const isQueueSurface = showPlaylist || isMorphing
   const transportStaging = useExpandStagingValue(progress, expanded === isExpandedSettled)
+  const favoritesStaging = useExpandStagingValue(progress, expanded && isExpandedSettled)
   // Pre-mounted fullscreen content must not hit-test on web while collapsed or
   // in flight: pointerEvents='none' on the wrapper is not enough there because
   // descendants with their own pointerEvents='auto' re-enable hits under it
@@ -61,6 +63,8 @@ export const ContainerLayers = (props: ContainerViewProps) => {
         blurhash={blurhash}
         progress={progress}
         tabBarHeight={tabBarHeight}
+        morphProgress={morphProgress}
+        isQueueSurface={isQueueSurface}
         backgroundColor={playlist?.cover?.primaryColor ?? undefined}
       />
       <PersistentTitleBlock
@@ -71,6 +75,20 @@ export const ContainerLayers = (props: ContainerViewProps) => {
         morphProgress={morphProgress}
         isQueueSurface={isQueueSurface}
       />
+      <ExpandStagingContext.Provider value={favoritesStaging}>
+        <PersistentFavorites
+          audio={audio}
+          styles={styles}
+          expanded={expanded}
+          progress={progress}
+          isMorphing={isMorphing}
+          focusChain={focusChain}
+          morphProgress={morphProgress}
+          isQueueSurface={isQueueSurface}
+          onAddToPlaylist={onAddToPlaylist}
+          isExpandedSettled={isExpandedSettled === true}
+        />
+      </ExpandStagingContext.Provider>
       <ExpandStagingContext.Provider value={transportStaging}>
         <PersistentTransport
           expanded={expanded}

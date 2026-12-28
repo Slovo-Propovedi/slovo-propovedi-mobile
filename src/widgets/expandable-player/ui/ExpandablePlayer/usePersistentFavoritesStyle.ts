@@ -1,0 +1,105 @@
+import { type SharedValue, useAnimatedStyle, useReducedMotion } from 'react-native-reanimated'
+import { useBarBottomPadding } from 'shared/ui/layout'
+import { INDENTS, MIN_TOUCH_TARGET } from 'shared/ui/theme'
+import { getContainerLocalPoseX, getContainerLocalPoseY } from '../../lib/getContainerLocalPose'
+import { getContainerTransformStyle } from '../../lib/getContainerTransformStyle'
+import { getFullscreenFavoritesRect, getQueueCompactSlots } from '../../lib/queueMorphGeometry'
+import { getQueueFavoritesSlot } from '../../lib/queueMorphPose'
+import { useExpandFlightGeometry } from '../../model/expandFlightContext'
+import { playlistScrollYSv } from '../../model/playlistScrollY'
+import { usePlayerViewport } from '../../model/usePlayerViewport'
+import { headerControlTop } from '../FullscreenContent/expandedControlsStyles'
+import { getExpandFavoritesPose } from './expandFavoritesPose'
+import { useExpandFlightDerived } from './expandFlightDerivedContext'
+import { getExpandTitleFlightFromChannels } from './getExpandTitleFlightFromChannels'
+
+/**
+ * Animated pose and frame of the persistent favorites cluster: it emerges
+ * from behind the fullscreen title during the expand flight, then flies from
+ * the fullscreen TrackInfoRow slot into the compact queue row favorites slot
+ * over the artwork window, following the queue scroll and clipping under the
+ * panel edge. Never unmounts across the queue morph.
+ * @param input - Favorites style input.
+ * @param input.isQueueSurface - Whether the queue surface owns the clip window.
+ * @param input.morphProgress - Queue morph progress (0 = cover, 1 = list).
+ * @param input.progress - Expand/collapse progress (0 = mini pill, 1 = fullscreen).
+ */
+export const usePersistentFavoritesStyle = ({
+  isQueueSurface,
+  morphProgress,
+  progress,
+}: {
+  isQueueSurface: boolean
+  morphProgress: SharedValue<number>
+  progress: SharedValue<number>
+}) => {
+  const { fontScale, height: windowHeight, insets, width: windowWidth } = usePlayerViewport()
+  const bottomPadding = useBarBottomPadding()
+  const reducedMotion = useReducedMotion()
+  const channels = useExpandFlightGeometry()
+  const derivedFlight = useExpandFlightDerived()
+  const fullRect = getFullscreenFavoritesRect({
+    fontScale,
+    fullScreenHeight: windowHeight,
+    insetsLeft: insets.left,
+    insetsRight: insets.right,
+    insetsTop: insets.top,
+    screenWidth: windowWidth,
+    wideBottomInset: bottomPadding,
+  })
+  const clipTop = headerControlTop(insets.top) + MIN_TOUCH_TARGET + INDENTS.low
+
+  const poseStyle = useAnimatedStyle(() => {
+    const p = progress.value
+    const titleFlight = derivedFlight?.value.title ?? getExpandTitleFlightFromChannels(channels)
+    const expandPose = getExpandFavoritesPose(p, titleFlight, channels, reducedMotion)
+    const opacity = p <= 0 ? 0 : expandPose.opacity
+    const q = morphProgress.value
+    if (q <= 0)
+      return {
+        opacity,
+        transform: [{ translateX: expandPose.translateX }, { translateY: 0 }],
+      }
+
+    const channelsFullRect = getFullscreenFavoritesRect({
+      fontScale: channels.fontScaleShared.value,
+      fullScreenHeight: channels.fullScreenHeightShared.value,
+      insetsLeft: channels.leftInsetShared.value,
+      insetsRight: channels.rightInsetShared.value,
+      insetsTop: channels.topInsetShared.value,
+      screenWidth: channels.screenWidthShared.value,
+      wideBottomInset: channels.wideBottomInsetShared.value,
+    })
+    const compact = getQueueCompactSlots(channels).favorites
+    const target = getQueueFavoritesSlot(channelsFullRect, compact, q, playlistScrollYSv.value)
+    const [{ translateX: cx }, { translateY: cy }, { scaleX: sx }, { scaleY: sy }] =
+      getContainerTransformStyle(p, channels)
+    const baseScreenLeft = cx + sx * (channelsFullRect.left + expandPose.translateX)
+    const baseScreenTop = cy + sy * channelsFullRect.top
+    const targetLeft = target.left + (baseScreenLeft - channelsFullRect.left)
+    const targetTop = target.top + (baseScreenTop - channelsFullRect.top)
+
+    return {
+      opacity,
+      transform: [
+        {
+          translateX: getContainerLocalPoseX(targetLeft, cx, sx, channelsFullRect.left),
+        },
+        {
+          translateY: getContainerLocalPoseY(targetTop, cy, sy, channelsFullRect.top),
+        },
+      ],
+    }
+  })
+
+  return {
+    clipTop,
+    frame: {
+      height: fullRect.height,
+      left: fullRect.left,
+      top: fullRect.top - (isQueueSurface ? clipTop : 0),
+      width: fullRect.width,
+    },
+    poseStyle,
+  }
+}

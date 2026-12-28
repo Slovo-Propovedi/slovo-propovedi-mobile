@@ -35,7 +35,5 @@ export interface PlayerControlsSectionProps {
   stopSeek: () => void
   styles: ReturnType<typeof createStyles>
   tapSeek: (direction: 'backward' | 'forward') => void
-  trackInfoProgress: SharedValue<number>
-  trackInfoTravelY: SharedValue<number>
   visualState: TrackCacheVisualState
 }

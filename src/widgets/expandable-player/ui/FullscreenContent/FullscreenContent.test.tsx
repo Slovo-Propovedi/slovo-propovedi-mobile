@@ -23,7 +23,6 @@ jest.mock('./PlayerMiddleArea', () => ({ PlayerMiddleArea: jest.fn(() => null) }
 jest.mock('./PlayerControlsSection', () => ({ PlayerControlsSection: jest.fn(() => null) }))
 jest.mock('./PlaylistInlineView', () => ({ PlaylistInlineView: jest.fn(() => null) }))
 jest.mock('./FullscreenSheets', () => ({ FullscreenSheets: jest.fn(() => null) }))
-jest.mock('./MorphArtworkLayer', () => ({ MorphArtworkLayer: () => null }))
 
 // The queue-sheet ref is gone from the fullscreen layer; the handlers contract
 // only carries the inline-list state now.

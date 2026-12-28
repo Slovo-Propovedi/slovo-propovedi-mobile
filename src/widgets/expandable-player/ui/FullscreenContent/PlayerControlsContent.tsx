@@ -32,8 +32,6 @@ export const PlayerControlsContent = ({
   stopSeek,
   styles,
   tapSeek,
-  trackInfoProgress,
-  trackInfoTravelY,
   visualState,
 }: PlayerControlsSectionProps) => {
   // In list mode the button turns the queue back into the cover, so it stays
@@ -52,20 +50,11 @@ export const PlayerControlsContent = ({
     listMode && progressChain
       ? { ...progressChain, nextFocusUp: sheetListTarget, ref: progressFocusRef }
       : webListProgressFocus
-  const { actionFocus, favoriteFocus } = getControlsSectionFocus(focusChain)
+  const { actionFocus } = getControlsSectionFocus(focusChain)
 
   return (
     <>
-      {showTrackInfo && (
-        <TrackInfoRow
-          audio={audio}
-          styles={styles}
-          travelY={trackInfoTravelY}
-          progress={trackInfoProgress}
-          favoriteFocus={favoriteFocus}
-          onAddToPlaylist={onAddToPlaylist}
-        />
-      )}
+      {showTrackInfo && <TrackInfoRow styles={styles} />}
       <PlayerProgressSection
         audio={audio}
         seekTo={seekTo}

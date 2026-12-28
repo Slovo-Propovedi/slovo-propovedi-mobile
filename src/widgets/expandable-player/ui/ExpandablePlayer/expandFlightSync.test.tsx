@@ -101,7 +101,12 @@ const renderFlight = async (progressValue: number) => {
   await renderHookWithProviders(
     () => {
       useMiniPillContentStyle(progress)
-      usePersistentCoverStyle({ progress, tabBarHeight: 98 })
+      usePersistentCoverStyle({
+        isQueueSurface: false,
+        morphProgress: makeMutable(0),
+        progress,
+        tabBarHeight: 98,
+      })
       useGeometryAnimatedStyles({
         flightGeometry: geometry,
         geometryReapplyTick: makeMutable(0),

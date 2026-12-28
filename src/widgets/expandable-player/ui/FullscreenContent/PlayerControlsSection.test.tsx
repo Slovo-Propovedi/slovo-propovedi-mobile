@@ -167,8 +167,6 @@ const renderSection = (
         onOpenPlaylist={onOpenPlaylist}
         onOpenSoundSettings={jest.fn()}
         styles={createStyles(LightTheme)}
-        trackInfoTravelY={{ value: 0 } as unknown as SharedValue<number>}
-        trackInfoProgress={{ value: 0 } as unknown as SharedValue<number>}
       />
     </ExpandFlightProvider>,
   )
@@ -263,8 +261,6 @@ describe('<PlayerControlsSection> list mode sheet chain', () => {
               insets={{ left: 0, right: 0 }}
               onOpenSoundSettings={jest.fn()}
               styles={createStyles(LightTheme)}
-              trackInfoTravelY={{ value: 0 } as unknown as SharedValue<number>}
-              trackInfoProgress={{ value: 0 } as unknown as SharedValue<number>}
             />
           </ExpandFlightProvider>
         </>,
