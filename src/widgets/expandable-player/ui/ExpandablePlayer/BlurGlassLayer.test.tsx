@@ -24,10 +24,21 @@ jest.mock('shared/ui', () => {
   }
 })
 
+jest.mock('../../lib/useMiniPillShiftTranslateY', () => ({
+  useMiniPillShiftTranslateY: () => ({ value: 0 }),
+}))
+
 const WIDTH = 400
 const HEIGHT = 800
 const TAB_BAR_HEIGHT = 98
 const WIDE_BOTTOM_INSET = 20
+
+interface CapturedReaction {
+  prepare: () => unknown
+  react: Reaction
+}
+
+type Reaction = (current: unknown, previous?: unknown) => void
 
 interface Rect {
   height: number
@@ -39,6 +50,7 @@ interface Rect {
 type StyleWorklet = () => Record<string, unknown>
 
 const worklets: StyleWorklet[] = []
+const reactions: CapturedReaction[] = []
 
 const mapGeometry = (barProgress: SharedValue<number>): ExpandFlightGeometry => ({
   barProgress,
@@ -88,21 +100,51 @@ const contentRectAt = (barProgress: number): Rect => {
   }
 }
 
-// Effective rect of the blur glass: native animated worklets win over the committed shadow-tree style.
+// Effective layout of the blur glass: native animated worklets win over the
+// committed shadow-tree style (last-wins per key).
+const glassLayoutAt = (
+  committed: Record<string, unknown>,
+  geometry: ExpandFlightGeometry,
+  barProgress: number,
+) => {
+  geometry.barProgress.value = barProgress
+  const effective: Record<string, unknown> = { ...committed }
+  let transform: Array<Record<string, number>> = []
+  for (const worklet of worklets) {
+    const { transform: workletTransform, ...rest } = worklet()
+    Object.assign(effective, rest)
+    if (Array.isArray(workletTransform)) transform = workletTransform
+  }
+
+  return { effective, transform }
+}
+
+// Screen-space rect of the blur glass after composing its static layout with
+// the compositor transform (transform origin: top left, translate in screen dp).
 const glassRectAt = (
   committed: Record<string, unknown>,
   geometry: ExpandFlightGeometry,
   barProgress: number,
 ): Rect => {
-  geometry.barProgress.value = barProgress
-  const effective: Record<string, unknown> = { ...committed }
-  for (const worklet of worklets) Object.assign(effective, worklet())
+  const { effective, transform } = glassLayoutAt(committed, geometry, barProgress)
+  let translateX = 0
+  let translateY = 0
+  let scaleX = 1
+  let scaleY = 1
+  for (const entry of transform) {
+    if (typeof entry.translateX === 'number') translateX = entry.translateX
+    if (typeof entry.translateY === 'number') translateY = entry.translateY
+    if (typeof entry.scaleX === 'number') scaleX = entry.scaleX
+    if (typeof entry.scaleY === 'number') scaleY = entry.scaleY
+  }
+  const width = effective.width as number
+  const height = effective.height as number
 
   return {
-    height: effective.height as number,
-    left: effective.left as number,
-    top: effective.top as number,
-    width: effective.width as number,
+    height: height * scaleY,
+    left: (effective.left as number) + translateX,
+    top: (effective.top as number) + translateY,
+    width: width * scaleX,
   }
 }
 
@@ -116,29 +158,36 @@ const assertRect = (actual: Rect, expected: Rect) => {
 const renderLayer = async (
   geometry: ExpandFlightGeometry,
   restingGlassStyle: ReturnType<typeof restingGlassAt>,
-) => {
-  await renderWithProviders(
+  progress: SharedValue<number> = makeMutable(0),
+) =>
+  renderWithProviders(
     <ExpandFlightProvider value={geometry}>
       <BlurGlassLayer
         isLight
+        progress={progress}
         blurOpacityStyle={{}}
-        progress={makeMutable(0)}
         tabBarHeight={TAB_BAR_HEIGHT}
         styles={createStyles(LightTheme)}
         restingGlassStyle={restingGlassStyle}
       />
     </ExpandFlightProvider>,
   )
-}
 
 describe('<BlurGlassLayer> bar-morph substrate tracking', () => {
   beforeEach(() => {
     worklets.length = 0
+    reactions.length = 0
     jest.spyOn(Reanimated, 'useAnimatedStyle').mockImplementation(((worklet: StyleWorklet) => {
       worklets.push(worklet)
 
       return {}
     }) as unknown as typeof Reanimated.useAnimatedStyle)
+    jest.spyOn(Reanimated, 'useAnimatedReaction').mockImplementation(((
+      prepare: () => unknown,
+      react: Reaction,
+    ) => {
+      reactions.push({ prepare, react })
+    }) as unknown as typeof Reanimated.useAnimatedReaction)
   })
 
   afterEach(() => {
@@ -184,6 +233,73 @@ describe('<BlurGlassLayer> bar-morph substrate tracking', () => {
       expect(delta.dy).toBeCloseTo(contentDeltas[index].dy, 6)
       expect(delta.dw).toBeCloseTo(contentDeltas[index].dw, 6)
     }
+  })
+
+  test('moves the morph on a compositor transform only — no per-frame layout or radius props', async () => {
+    const committed = restingGlassAt(false)
+    const geometry = mapGeometry(makeMutable(0))
+    await renderLayer(geometry, committed)
+
+    const frames = [0, 0.25, 0.5, 0.75, 1]
+    const outputsAt = (barProgress: number) => {
+      geometry.barProgress.value = barProgress
+
+      return worklets.map(worklet => worklet())
+    }
+    const firstFrame = outputsAt(frames[0])
+    const movingWorklets = firstFrame
+      .map((style, index) => ({
+        later: frames.slice(1).map(frame => outputsAt(frame)[index]),
+        style,
+      }))
+      .filter(({ later, style }) =>
+        later.some(other => JSON.stringify(other) !== JSON.stringify(style)),
+      )
+
+    expect(movingWorklets.length).toBeGreaterThan(0)
+    for (const { style } of movingWorklets)
+      // Per-frame output is the transform matrix only; layout props and corner
+      // radii must stay on the static base (layout + outline invalidation cost).
+      expect(Object.keys(style)).toEqual(['transform'])
+
+    // The static base layout stays the committed resting rect on every frame.
+    for (const frame of frames) {
+      const { effective } = glassLayoutAt(committed, geometry, frame)
+      expect(effective.left).toBeCloseTo(committed.left, 6)
+      expect(effective.top).toBeCloseTo(committed.top, 6)
+      expect(effective.width).toBeCloseTo(committed.width, 6)
+      expect(effective.height).toBeCloseTo(committed.height, 6)
+      expect(effective.borderTopLeftRadius).toBeCloseTo(committed.borderTopLeftRadius, 6)
+    }
+  })
+
+  test('adopts the settled resting base on the UI thread at the landing frame', async () => {
+    const geometry = mapGeometry(makeMutable(0))
+    const progress = makeMutable(0)
+    const expandedBar = restingGlassAt(false)
+    const collapsed = restingGlassAt(true)
+    await renderLayer(geometry, expandedBar, progress)
+
+    const reaction = reactions.at(-1)
+    if (!reaction) throw new Error('base layout reaction was not registered')
+    const drive = () => reaction.react(reaction.prepare())
+
+    // Mid-morph: the base stays the committed start pose (no flip mid-flight).
+    geometry.barProgress.value = 0.5
+    drive()
+    const mid = glassLayoutAt(expandedBar, geometry, 0.5)
+    expect(mid.effective.left).toBeCloseTo(expandedBar.left, 6)
+    assertRect(glassRectAt(expandedBar, geometry, 0.5), contentRectAt(0.5))
+
+    // Landing frame: the live rect is the resting pose — the base adopts it and
+    // the transform returns to identity in the same UI pass.
+    geometry.barProgress.value = 1
+    drive()
+    const landed = glassLayoutAt(collapsed, geometry, 1)
+    expect(landed.effective.left).toBeCloseTo(collapsed.left, 6)
+    expect(landed.effective.width).toBeCloseTo(collapsed.width, 6)
+    expect(landed.effective.borderTopLeftRadius).toBeCloseTo(collapsed.borderTopLeftRadius, 6)
+    assertRect(glassRectAt(collapsed, geometry, 1), contentRectAt(1))
   })
 })
 

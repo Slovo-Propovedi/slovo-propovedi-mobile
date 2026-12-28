@@ -443,7 +443,7 @@ describe('<ContainerView> fullscreen gating', () => {
     )
   })
 
-  test('keeps the container on the transform fast path and the blur layer static', async () => {
+  test('keeps the container and the blur glass on the transform fast path', async () => {
     await renderWithProviders(
       <ContainerView
         {...baseProps}
@@ -475,14 +475,16 @@ describe('<ContainerView> fullscreen gating', () => {
     expect(glassSlotStyle).toMatchObject({ position: 'absolute', zIndex: 160 })
     expect(glassSlotStyle).not.toHaveProperty('transformOrigin')
     expect(glassSlotStyle?.transform).toBeUndefined()
-    // The hardware-blur layer stays static at its committed resting layout.
+    // The hardware-blur layer keeps the committed resting layout as its static
+    // base and moves only on the compositor transform (no per-frame layout).
     expect(blurStyle).toMatchObject({
       left: 22,
       overflow: 'hidden',
       position: 'absolute',
       top: 12,
-      transform: [{ translateY: 0 }],
+      transformOrigin: 'top left',
       width: 280,
     })
+    expect(Array.isArray(blurStyle?.transform)).toBe(true)
   })
 })

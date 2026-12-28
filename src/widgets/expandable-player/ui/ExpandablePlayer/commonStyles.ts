@@ -11,10 +11,12 @@ export const createCommonStyles = (theme: ThemeColors) =>
       top: 0,
       zIndex: 150,
     },
-    // Resting hardware-blur representation: static committed layout only.
+    // Resting glass representation: static committed layout, moved on a
+    // compositor transform during the bar morph / expand flight (origin top left).
     blurGlassLayer: {
       overflow: 'hidden',
       position: 'absolute',
+      transformOrigin: 'top left',
     },
     container: {
       overflow: 'hidden',
