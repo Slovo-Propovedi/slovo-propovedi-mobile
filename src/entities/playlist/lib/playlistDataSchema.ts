@@ -1,6 +1,6 @@
 import z from 'zod'
 import { sectionSchema } from 'entities/section/@x/playlist'
-import { type SectionShape, type SermonShape } from 'shared/model'
+import { type PreacherShape, type SectionShape, type SermonShape } from 'shared/model'
 
 /**
  * Минимальная структурная проверка вложенной проповеди (SermonShape).
@@ -23,6 +23,16 @@ const isSermonShape = (value: unknown): value is SermonShape =>
   typeof value.artist === 'string' &&
   'artwork' in value &&
   (value.artwork === null || typeof value.artwork === 'string')
+
+const isPreacherShape = (value: unknown): value is PreacherShape =>
+  typeof value === 'object' &&
+  value !== null &&
+  'id' in value &&
+  typeof value.id === 'string' &&
+  'name' in value &&
+  typeof value.name === 'string' &&
+  'avatar' in value &&
+  (value.avatar === null || typeof value.avatar === 'string')
 
 /**
  * Данные серверной обложки, которые потребляет клиент.
@@ -54,7 +64,10 @@ export const playlistDataSchema = z.object({
   artworkBlurhash: z.string().nullish(),
   cover: coverDataSchema.nullable().optional(),
   description: z.string().optional(),
+  // Серверные агрегаты; опциональны: локальные и легаси-кэш-плейлисты их не несут.
+  durationSeconds: z.number().int().nonnegative().nullable().optional(),
   id: z.string(),
+  preachers: z.array(z.custom<PreacherShape>(isPreacherShape)).optional(),
   sections: z.lazy((): z.ZodType<SectionShape[]> => z.array(sectionSchema)).optional(),
   sermons: z.array(z.custom<SermonShape>(isSermonShape)),
   title: z.string(),

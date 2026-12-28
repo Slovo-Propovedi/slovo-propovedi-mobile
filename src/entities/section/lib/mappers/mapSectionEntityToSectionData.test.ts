@@ -1,6 +1,8 @@
-import { coversMocks, sectionsMocks } from 'shared/api/generated'
+import { coversMocks, preachersMocks, sectionsMocks } from 'shared/api/generated'
 import { mapSectionEntityToSectionData, normalizeItemsRows } from './mapSectionEntityToSectionData'
 import { mapSectionPlaylistToPlaylistData } from './mapSectionPlaylistToPlaylistData'
+
+const MISSING_SERMON = 'faker must return at least one sermon'
 
 const createSectionEntity = (itemsRows: null | number) =>
   sectionsMocks.getSectionControllerFindOneResponseMock({ itemsRows })
@@ -54,9 +56,52 @@ describe('mapSectionPlaylistToPlaylistData', () => {
   test('projects nested sermon duration into durationSeconds', () => {
     const playlist = sectionsMocks.getSectionControllerFindOneResponseMock().playlists[0]
     const sermon = playlist.sermons[0]
-    if (!sermon) throw new Error('faker must return at least one sermon')
+    if (!sermon) throw new Error(MISSING_SERMON)
     sermon.duration = 900
 
     expect(mapSectionPlaylistToPlaylistData(playlist).sermons[0]?.durationSeconds).toBe(900)
+  })
+
+  test('derive playlist durationSeconds and preachers from its sermons', () => {
+    const playlist = sectionsMocks.getSectionControllerFindOneResponseMock().playlists[0]
+    const sermon = playlist.sermons[0]
+    if (!sermon) throw new Error(MISSING_SERMON)
+    const preacher = preachersMocks.getPreacherControllerFindOneResponseMock({
+      avatar: null,
+      name: 'Pastor John',
+    })
+    playlist.sermons = [{ ...sermon, duration: 900, preachers: [preacher] }]
+
+    const mapped = mapSectionPlaylistToPlaylistData(playlist)
+
+    expect(mapped.durationSeconds).toBe(900)
+    expect(mapped.preachers).toEqual([{ avatar: null, id: preacher.id, name: 'Pastor John' }])
+  })
+
+  test('nulls playlist durationSeconds when any sermon duration is unknown', () => {
+    const playlist = sectionsMocks.getSectionControllerFindOneResponseMock().playlists[0]
+    const sermon = playlist.sermons[0]
+    if (!sermon) throw new Error(MISSING_SERMON)
+    playlist.sermons = [
+      { ...sermon, duration: 900 },
+      { ...sermon, duration: null, id: `${sermon.id}-2` },
+    ]
+
+    expect(mapSectionPlaylistToPlaylistData(playlist).durationSeconds).toBeNull()
+  })
+
+  test('deduplicates playlist preachers by id across sermons', () => {
+    const playlist = sectionsMocks.getSectionControllerFindOneResponseMock().playlists[0]
+    const sermon = playlist.sermons[0]
+    if (!sermon) throw new Error(MISSING_SERMON)
+    const preacher = preachersMocks.getPreacherControllerFindOneResponseMock({ avatar: null })
+    playlist.sermons = [
+      { ...sermon, preachers: [preacher] },
+      { ...sermon, id: `${sermon.id}-2`, preachers: [preacher] },
+    ]
+
+    expect(mapSectionPlaylistToPlaylistData(playlist).preachers).toEqual([
+      { avatar: null, id: preacher.id, name: preacher.name },
+    ])
   })
 })

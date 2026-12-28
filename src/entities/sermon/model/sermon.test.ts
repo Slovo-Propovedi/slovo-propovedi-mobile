@@ -98,6 +98,21 @@ describe('sermonSchema', () => {
     expect(result.youtubeUrl).toBeNull()
   })
 
+  test('parses sermon with preachers, keeping null avatar', () => {
+    const preachers = [
+      { avatar: 'https://example.com/avatar.jpg', id: 'preacher-1', name: 'Pastor John' },
+      { avatar: null, id: 'preacher-2', name: 'Pastor Paul' },
+    ]
+    const result = sermonSchema.parse({ ...validSermon, preachers })
+    expect(result.preachers).toEqual(preachers)
+    expect(result.preachers?.[1]?.avatar).toBeNull()
+  })
+
+  test('parses legacy persisted sermon with missing preachers', () => {
+    const result = sermonSchema.parse(validSermon)
+    expect(result.preachers).toBeUndefined()
+  })
+
   test('throws on missing required field: artist', () => {
     const { artist: _, ...noArtist } = validSermon
     expect(() => sermonSchema.parse(noArtist)).toThrow()

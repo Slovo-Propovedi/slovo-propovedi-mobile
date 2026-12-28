@@ -48,6 +48,18 @@ describe('playlist per-id cache', () => {
     await expect(readCachedPlaylist(ctx, 'a')).resolves.toBeUndefined()
   })
 
+  test('reads a legacy cached playlist without aggregates', async () => {
+    const ctx = createCtx()
+    await AsyncStorage.setItem(CACHED_PLAYLISTS, JSON.stringify({ a: PLAYLIST_A }))
+    cachedPlaylistsAtom(ctx, {})
+
+    const stored = await readCachedPlaylist(ctx, 'a')
+
+    expect(stored).toEqual(PLAYLIST_A)
+    expect(stored?.durationSeconds).toBeUndefined()
+    expect(stored?.preachers).toBeUndefined()
+  })
+
   test('evicts the oldest entries beyond the bound', () => {
     let bounded = putBoundedPlaylist({}, PLAYLIST_A, 2)
     bounded = putBoundedPlaylist(bounded, PLAYLIST_B, 2)

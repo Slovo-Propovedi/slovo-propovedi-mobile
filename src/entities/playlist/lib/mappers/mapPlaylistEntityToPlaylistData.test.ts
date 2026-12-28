@@ -1,7 +1,8 @@
-import { coversMocks, playlistsMocks } from 'shared/api/generated'
+import { coversMocks, playlistsMocks, preachersMocks } from 'shared/api/generated'
 import { mapPlaylistEntityToPlaylistData } from './mapPlaylistEntityToPlaylistData'
 
 const BLURHASH = 'LKO2?wKcjK'
+const PREACHER_NAME = 'Pastor John'
 
 const firstSermonOf = (
   entity: ReturnType<typeof playlistsMocks.getPlaylistControllerCreateResponseMock>,
@@ -95,5 +96,50 @@ describe('mapPlaylistEntityToPlaylistData', () => {
     firstSermon.duration = null
 
     expect(mapPlaylistEntityToPlaylistData(entity).sermons[0]?.durationSeconds).toBeNull()
+  })
+
+  test('maps the playlist durationSeconds aggregate', () => {
+    const entity = playlistsMocks.getPlaylistControllerCreateResponseMock({ durationSeconds: 7200 })
+
+    expect(mapPlaylistEntityToPlaylistData(entity).durationSeconds).toBe(7200)
+  })
+
+  test('keeps a null playlist durationSeconds aggregate', () => {
+    const entity = playlistsMocks.getPlaylistControllerCreateResponseMock({ durationSeconds: null })
+
+    expect(mapPlaylistEntityToPlaylistData(entity).durationSeconds).toBeNull()
+  })
+
+  test('maps the playlist preachers and preserves a null avatar', () => {
+    const john = preachersMocks.getPreacherControllerFindOneResponseMock({
+      avatar: null,
+      name: PREACHER_NAME,
+    })
+    const paul = preachersMocks.getPreacherControllerFindOneResponseMock({
+      avatar: 'https://example.org/paul.jpg',
+      name: 'Pastor Paul',
+    })
+    const entity = playlistsMocks.getPlaylistControllerCreateResponseMock({
+      preachers: [john, paul],
+    })
+
+    expect(mapPlaylistEntityToPlaylistData(entity).preachers).toEqual([
+      { avatar: null, id: john.id, name: PREACHER_NAME },
+      { avatar: 'https://example.org/paul.jpg', id: paul.id, name: 'Pastor Paul' },
+    ])
+  })
+
+  test('maps nested sermon preachers', () => {
+    const entity = playlistsMocks.getPlaylistControllerCreateResponseMock()
+    const firstSermon = firstSermonOf(entity)
+    const preacher = preachersMocks.getPreacherControllerFindOneResponseMock({
+      avatar: null,
+      name: PREACHER_NAME,
+    })
+    firstSermon.preachers = [preacher]
+
+    expect(mapPlaylistEntityToPlaylistData(entity).sermons[0]?.preachers).toEqual([
+      { avatar: null, id: preacher.id, name: PREACHER_NAME },
+    ])
   })
 })

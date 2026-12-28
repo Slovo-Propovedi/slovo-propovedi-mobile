@@ -1,4 +1,4 @@
-import { coversMocks, sermonsMocks } from 'shared/api/generated'
+import { coversMocks, preachersMocks, sermonsMocks } from 'shared/api/generated'
 import { mapSermonEntityToSermonData } from './mapSermonEntityToSermonData'
 
 describe('mapSermonEntityToSermonData', () => {
@@ -71,5 +71,32 @@ describe('mapSermonEntityToSermonData', () => {
     const entity = sermonsMocks.getSermonControllerFindOneResponseMock({ duration: null })
 
     expect(mapSermonEntityToSermonData(entity).durationSeconds).toBeNull()
+  })
+
+  test('maps the sermon preachers, keeping null avatar', () => {
+    const entity = sermonsMocks.getSermonControllerFindOneResponseMock()
+    const preacher = preachersMocks.getPreacherControllerFindOneResponseMock({
+      avatar: null,
+      name: 'Pastor John',
+    })
+    entity.preachers = [preacher]
+
+    expect(mapSermonEntityToSermonData(entity).preachers).toEqual([
+      { avatar: null, id: preacher.id, name: 'Pastor John' },
+    ])
+  })
+
+  test('maps empty preachers to an empty array', () => {
+    const entity = sermonsMocks.getSermonControllerFindOneResponseMock()
+    entity.preachers = []
+
+    expect(mapSermonEntityToSermonData(entity).preachers).toEqual([])
+  })
+
+  test('maps missing preachers to an empty array', () => {
+    const entity = sermonsMocks.getSermonControllerFindOneResponseMock()
+    Reflect.deleteProperty(entity, 'preachers')
+
+    expect(mapSermonEntityToSermonData(entity).preachers).toEqual([])
   })
 })
