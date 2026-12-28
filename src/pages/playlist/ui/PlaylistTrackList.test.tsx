@@ -83,6 +83,7 @@ const listElement = ({
   headerElement = <Text>Заголовок</Text>,
   isSummaryFooterHidden,
   onContainerFocus,
+  onEndReached,
   onPressPreacher,
   onPressPreachersTitle,
   renderItem = renderRow,
@@ -97,6 +98,7 @@ const listElement = ({
   headerElement?: ReactElement
   isSummaryFooterHidden?: boolean
   onContainerFocus?: () => void
+  onEndReached?: () => void
   onPressPreacher?: (artist: string) => void
   onPressPreachersTitle?: () => void
   renderItem?: ListRenderItem<TracksListData[number]>
@@ -113,6 +115,7 @@ const listElement = ({
     textColor={textColor}
     renderItem={renderItem}
     pullGesture={Gesture.Pan()}
+    onEndReached={onEndReached}
     reserveHeight={reserveHeight}
     headerElement={headerElement}
     separatorColor={SEPARATOR_COLOR}
@@ -268,6 +271,17 @@ describe('<PlaylistTrackList>', () => {
 
     expect(screen.queryByText('2 проповеди, 1 час')).toBeNull()
     expect(footerHeights(container)).toContain(42)
+  })
+
+  test('forwards reaching the list end to the owner', async () => {
+    const onEndReached = jest.fn()
+    const { getByTestId } = await renderWithProviders(listElement({ onEndReached }))
+
+    await act(async () => {
+      getByTestId(LIST_TEST_ID).props.onEndReached()
+    })
+
+    expect(onEndReached).toHaveBeenCalledTimes(1)
   })
 
   test('forwards a preacher title press to the owner', async () => {

@@ -25,8 +25,10 @@ export const PreacherPlaylistScreen = () => {
   const { artist: artistParam } = useLocalSearchParams<{ artist?: string }>()
   const artist = parseArtist(artistParam)
   const {
+    hasMore,
     isLoading,
     isLoadingMore,
+    loadMore,
     playlist: resolvedPlaylist,
   } = usePreacherPlaylistSource(artist ?? '')
   const content = usePreacherPlaylistContent(resolvedPlaylist, isLoading, isLight)
@@ -69,6 +71,9 @@ export const PreacherPlaylistScreen = () => {
                 listStyle={screenStyles.transparentList}
                 onContainerFocus={content.onContainerFocus}
                 isPlayAllDisabled={content.isPlayAllDisabled}
+                onEndReached={() => {
+                  if (hasMore && !isLoadingMore) void loadMore()
+                }}
               />
               {isLoadingMore ? <PreacherPlaylistLoadingFooter /> : null}
             </>

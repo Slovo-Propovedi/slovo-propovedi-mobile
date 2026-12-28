@@ -147,6 +147,7 @@ jest.mock('expo-linear-gradient', () => {
   return { LinearGradient: (props: Record<string, unknown>) => <View {...props} /> }
 })
 
+const LIST_TEST_ID = 'playlist-track-list'
 const ARTIST = 'Вовк Андрей Александрович'
 const INVALID_ARTIST_MESSAGE = 'Проповедник не найден'
 const HERO_PLAY_LABEL = 'Слушать плейлист'
@@ -194,8 +195,10 @@ describe('<PreacherPlaylistScreen>', () => {
     jest.clearAllMocks()
     mockParams.artist = ARTIST
     mockSource.mockReturnValue({
+      hasMore: false,
       isLoading: false,
       isLoadingMore: false,
+      loadMore: jest.fn(),
       playlist: buildPlaylist(),
     })
   })
@@ -247,10 +250,64 @@ describe('<PreacherPlaylistScreen>', () => {
     expect(screen.queryByText(INVALID_ARTIST_MESSAGE)).toBeNull()
   })
 
-  test('shows the first page rows immediately while later pages keep loading', async () => {
+  test('loads the next page when the list end is reached', async () => {
+    const loadMore = jest.fn()
     mockSource.mockReturnValue({
+      hasMore: true,
+      isLoading: false,
+      isLoadingMore: false,
+      loadMore,
+      playlist: buildPlaylist([SERMON_1]),
+    })
+
+    const { getByTestId } = await renderScreen()
+
+    await act(async () => {
+      getByTestId(LIST_TEST_ID).props.onEndReached()
+    })
+
+    expect(loadMore).toHaveBeenCalledTimes(1)
+  })
+
+  test('does not load when there is no next page or one is already loading', async () => {
+    const loadMore = jest.fn()
+    mockSource.mockReturnValue({
+      hasMore: false,
+      isLoading: false,
+      isLoadingMore: false,
+      loadMore,
+      playlist: buildPlaylist([SERMON_1]),
+    })
+    const { getByTestId, rerender } = await renderScreen()
+
+    await act(async () => {
+      getByTestId(LIST_TEST_ID).props.onEndReached()
+    })
+    expect(loadMore).not.toHaveBeenCalled()
+
+    mockSource.mockReturnValue({
+      hasMore: true,
       isLoading: false,
       isLoadingMore: true,
+      loadMore,
+      playlist: buildPlaylist([SERMON_1]),
+    })
+    await act(async () => {
+      rerender(<PreacherPlaylistScreen />)
+    })
+
+    await act(async () => {
+      getByTestId(LIST_TEST_ID).props.onEndReached()
+    })
+    expect(loadMore).not.toHaveBeenCalled()
+  })
+
+  test('shows the footer indicator while the next page loads', async () => {
+    mockSource.mockReturnValue({
+      hasMore: true,
+      isLoading: false,
+      isLoadingMore: true,
+      loadMore: jest.fn(),
       playlist: buildPlaylist([SERMON_1]),
     })
 

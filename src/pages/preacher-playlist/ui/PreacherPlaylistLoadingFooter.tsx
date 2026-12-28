@@ -4,7 +4,7 @@ import { INDENTS, useTheme } from 'shared/ui/theme'
 
 /**
  * Footer loading indicator of the preacher page: a small spinner above the
- * bottom chrome while the remaining sermon pages merge in the background.
+ * bottom chrome while the next sermon page loads on scroll.
  */
 export const PreacherPlaylistLoadingFooter = () => {
   const { currentTheme } = useTheme()

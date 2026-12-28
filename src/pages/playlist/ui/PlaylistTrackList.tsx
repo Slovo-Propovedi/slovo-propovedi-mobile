@@ -16,10 +16,9 @@ import { type TracksListData } from './usePlaylistNavigationOptions'
 import { usePlaylistTrackListDecoration } from './usePlaylistTrackListDecoration'
 import { usePlaylistTrackListFocus } from './usePlaylistTrackListFocus'
 
-export const PlaylistTrackList = forwardRef<
-  FlatList<TracksListData[number]>,
-  PlaylistTrackListProps
->(
+type TrackList = FlatList<TracksListData[number]>
+
+export const PlaylistTrackList = forwardRef<TrackList, PlaylistTrackListProps>(
   (
     {
       contentPull,
@@ -30,6 +29,7 @@ export const PlaylistTrackList = forwardRef<
       headerElement,
       isSummaryFooterHidden,
       onContainerFocus,
+      onEndReached,
       onPressPreacher,
       onPressPreachersTitle,
       onScroll,
@@ -54,7 +54,7 @@ export const PlaylistTrackList = forwardRef<
     })
 
     // Local handle for the focus scroll while still exposing the list to the owner.
-    const listRef = useRef<FlatList<TracksListData[number]> | null>(null)
+    const listRef = useRef<null | TrackList>(null)
     const setListRef = useMergedRef(listRef, ref)
     const {
       containerProps,
@@ -88,6 +88,7 @@ export const PlaylistTrackList = forwardRef<
               ref={setListRef}
               onScroll={onScroll}
               scrollEventThrottle={16}
+              onEndReached={onEndReached}
               onLayout={handleListLayout}
               scrollEnabled={listScrollEnabled}
               onScrollToIndexFailed={handleScrollToIndexFailed}
