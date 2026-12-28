@@ -66,7 +66,14 @@ export const SearchSuggestionsBlock = ({
           getRowFocus={getRowFocus}
           onSelect={suggestion => {
             if (suggestion.category === 'preacher') {
-              onPreacherPress({ preacher: suggestion.id })
+              onPreacherPress({
+                identity: {
+                  avatar: suggestion.avatar,
+                  id: suggestion.id,
+                  name: suggestion.value,
+                },
+                preacher: suggestion.id,
+              })
               return
             }
             typeQuery(suggestion.value)

@@ -563,7 +563,10 @@ describe('<SearchScreen>', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Проповедники' }))
     await fireEvent.press(screen.getByText(PREACHER.name))
 
-    expect(onPreacherPress).toHaveBeenCalledWith({ preacher: PREACHER.id })
+    expect(onPreacherPress).toHaveBeenCalledWith({
+      identity: { avatar: PREACHER.avatar, id: PREACHER.id, name: PREACHER.name },
+      preacher: PREACHER.id,
+    })
   })
 
   test('keeps the scope pill and shows in-flow suggestions while typing an unsubmitted query', async () => {
@@ -587,7 +590,14 @@ describe('<SearchScreen>', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: SUGGESTION_LABEL }))
 
-    expect(onPreacherPress).toHaveBeenCalledWith({ preacher: SUGGESTION_HINT.id })
+    expect(onPreacherPress).toHaveBeenCalledWith({
+      identity: {
+        avatar: SUGGESTION_HINT.avatar,
+        id: SUGGESTION_HINT.id,
+        name: SUGGESTION_HINT.name,
+      },
+      preacher: SUGGESTION_HINT.id,
+    })
     expect(ctx.get(searchQueryAtom)).toBe('иван')
     expect(ctx.get(submittedSearchQueryAtom)).toBeNull()
     expect(getScopeBlock()).toHaveStyle({ height: SCOPE_BLOCK_HEIGHT })

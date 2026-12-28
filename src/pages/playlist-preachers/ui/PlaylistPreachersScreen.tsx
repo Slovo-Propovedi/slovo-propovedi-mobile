@@ -52,8 +52,9 @@ export const PlaylistPreachersScreen = () => {
     const preacher = preachers.find(candidate => (candidate.id ?? candidate.name) === item.id)
     if (preacher === undefined) return
 
+    const { avatar, id, name } = preacher
     navigateToPreacherPlaylist(
-      preacher.id !== undefined ? { preacher: preacher.id } : { artist: preacher.name },
+      id !== undefined ? { identity: { avatar, id, name }, preacher: id } : { artist: name },
     )
   }
 

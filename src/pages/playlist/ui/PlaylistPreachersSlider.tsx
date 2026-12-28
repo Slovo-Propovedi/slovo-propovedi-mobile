@@ -36,6 +36,9 @@ const toSliderPreacher = ({ avatar, id, name }: SummaryPreacher): SliderPreacher
   shortName: getPreacherShortName(name),
 })
 
+const buildPreacherTarget = ({ avatar, id, name }: SliderPreacher): PreacherPressTarget =>
+  id !== undefined ? { identity: { avatar, id, name }, preacher: id } : { artist: name }
+
 const buildItems = (
   preachers: SummaryPreacher[],
   cardWidth: number,
@@ -102,11 +105,7 @@ export const PlaylistPreachersSlider = ({
       onPressTitle={onPressTitle}
       borderRadius={cardWidth / 2}
       titleFontSize={FONT_SIZES.h3}
-      onPressItem={preacher =>
-        onPressPreacher?.(
-          preacher.id !== undefined ? { preacher: preacher.id } : { artist: preacher.name },
-        )
-      }
+      onPressItem={preacher => onPressPreacher?.(buildPreacherTarget(preacher))}
     />
   )
 }

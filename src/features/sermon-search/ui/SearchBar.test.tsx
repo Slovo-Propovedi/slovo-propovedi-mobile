@@ -525,7 +525,10 @@ describe('<SearchBar>', () => {
     await fireEvent.changeText(input, 'иван')
     await fireEvent.press(getByRole('button', { name: /Иван Златоуст/ }))
 
-    expect(onPreacherPress).toHaveBeenCalledWith({ preacher: IVAN_HINT.id })
+    expect(onPreacherPress).toHaveBeenCalledWith({
+      identity: { avatar: IVAN_HINT.avatar, id: IVAN_HINT.id, name: IVAN_HINT.name },
+      preacher: IVAN_HINT.id,
+    })
     expect(ctx.get(searchQueryAtom)).toBe('иван')
   })
 

@@ -1,3 +1,4 @@
+import { preacherHandoffAtom } from 'entities/preacher'
 import { renderHookWithProviders } from 'shared/mocks/renderWithProviders'
 import { useSearchNavigation } from './useSearchNavigation'
 
@@ -9,6 +10,7 @@ jest.mock('expo-router', () => ({
 
 const PREACHER_ID = 'preacher-uuid'
 const ARTIST = 'Вовк Андрей Александрович'
+const PREACHER_PATH = '/search/preacher-playlist'
 
 describe('useSearchNavigation', () => {
   beforeEach(() => {
@@ -22,7 +24,7 @@ describe('useSearchNavigation', () => {
 
     expect(mockPush).toHaveBeenCalledWith({
       params: { preacher: PREACHER_ID },
-      pathname: '/search/preacher-playlist',
+      pathname: PREACHER_PATH,
     })
   })
 
@@ -33,7 +35,20 @@ describe('useSearchNavigation', () => {
 
     expect(mockPush).toHaveBeenCalledWith({
       params: { artist: ARTIST },
-      pathname: '/search/preacher-playlist',
+      pathname: PREACHER_PATH,
+    })
+  })
+
+  test('remembers the handed-off preacher identity before opening the route', async () => {
+    const identity = { avatar: null, id: PREACHER_ID, name: ARTIST }
+    const { ctx, result } = await renderHookWithProviders(() => useSearchNavigation())
+
+    result.current.navigateToPreacher({ identity, preacher: PREACHER_ID })
+
+    expect(ctx.get(preacherHandoffAtom)[PREACHER_ID]).toEqual(identity)
+    expect(mockPush).toHaveBeenCalledWith({
+      params: { preacher: PREACHER_ID },
+      pathname: PREACHER_PATH,
     })
   })
 })

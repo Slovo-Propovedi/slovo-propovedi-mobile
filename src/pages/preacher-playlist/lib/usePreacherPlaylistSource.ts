@@ -1,83 +1,66 @@
+import { useAtom, useCtx } from '@reatom/npm-react'
 import { useEffect, useMemo, useState } from 'react'
 import { type PlaylistData } from 'entities/playlist'
-import { preachersApi } from 'shared/api'
+import { findPreacherHandoff, preacherHandoffAtom } from 'entities/preacher'
 import { reportError } from 'shared/model/error-dialog'
 import { type PreacherPressTarget } from 'shared/routing'
 import { usePreacherSermons } from '../../preacher/lib/usePreacherSermons'
 import { usePreacherSermonsById } from '../../preacher/lib/usePreacherSermonsById'
+import { resolvePreacherIdentity } from './resolvePreacherIdentity'
+import {
+  parsePreacherTargetParams,
+  type ResolvedTarget,
+  selectResolvedIdentity,
+} from './resolvePreacherTargetState'
 
 const VIRTUAL_PLAYLIST_ID_PREFIX = 'preacher:'
 const LOAD_ERROR_MESSAGE = 'Не удалось загрузить проповедника'
-
-interface ResolvedTarget {
-  key: string
-  name: null | string
-}
-
-const normalizeName = (name: string) => name.trim().toLowerCase()
-
-const resolveName = async ({
-  artist,
-  preacher,
-}: {
-  artist: string
-  preacher: string
-}): Promise<null | string> => {
-  if (preacher) {
-    const entity = await preachersApi.getPreachers().preacherControllerFindOne(preacher)
-    return entity.name
-  }
-  if (!artist) return null
-
-  const response = await preachersApi.getPreachers().preacherControllerFindAll({ search: artist })
-  const normalizedArtist = normalizeName(artist)
-  return (
-    response.preachers.find(
-      preacherEntity => normalizeName(preacherEntity.name) === normalizedArtist,
-    )?.name ?? null
-  )
-}
 
 /**
  * Builds the virtual playlist of a preacher: the resolved full name becomes the
  * title, the cover stays empty so the branded fallback artwork paints the hero,
  * and the next sermon page loads on demand when the list end is reached.
- * A `preacher` uuid resolves the name through `GET /preachers/{id}` and pages
- * its sermons through `GET /preachers/{id}/sermons`; a legacy `artist` resolves
- * through the exact-name match of `GET /preachers?search=` and keeps the
- * search-based `usePreacherSermons` fallback.
+ * The identity comes from the navigation handoff first (the caller already
+ * knew `{ id, name, avatar }`), then for a uuid from `GET /preachers/{id}`, and
+ * for a legacy artist from the identity cache or the exact-name match of
+ * `GET /preachers?search=`. A handoff hit skips the lookup request entirely;
+ * the handoff-less path is unchanged.
  * @param target - Parsed route target, or `null` when the params are invalid.
  * @returns First-page loading flag, next-page loading flag, pagination state and
  *   the virtual playlist (the first page renders immediately, later pages merge
  *   as they are requested).
  */
 export const usePreacherPlaylistSource = (target: null | PreacherPressTarget) => {
-  const preacherParam = target !== null && 'preacher' in target ? target.preacher.trim() : ''
-  const artistParam = target !== null && 'artist' in target ? target.artist.trim() : ''
-  const isPreacherTarget = preacherParam !== ''
-  const targetKey = preacherParam
-    ? `preacher:${preacherParam}`
-    : artistParam
-      ? `artist:${artistParam}`
-      : ''
+  const ctx = useCtx()
+  const [handoffs] = useAtom(preacherHandoffAtom)
+  const { artistParam, isPreacherTarget, preacherParam, targetKey } =
+    parsePreacherTargetParams(target)
+  const handoffIdentity = target === null ? undefined : findPreacherHandoff(handoffs, target)
 
   const [resolved, setResolved] = useState<null | ResolvedTarget>(null)
-  const isResolved = targetKey !== '' && resolved?.key === targetKey
-  const resolvedName = isResolved ? resolved.name : null
+  const { identity: resolvedIdentity, isResolved } = selectResolvedIdentity(
+    targetKey,
+    handoffIdentity,
+    resolved,
+  )
+  const resolvedName = resolvedIdentity?.name ?? null
   const isResolving = targetKey !== '' && !isResolved
 
   useEffect(() => {
-    if (!targetKey) return
+    if (!targetKey || handoffIdentity !== undefined) return
     let isActive = true
 
     const load = async () => {
       try {
-        const name = await resolveName({ artist: artistParam, preacher: preacherParam })
-        if (isActive) setResolved({ key: targetKey, name })
+        const identity = await resolvePreacherIdentity(ctx, {
+          artist: artistParam,
+          preacher: preacherParam,
+        })
+        if (isActive) setResolved({ identity, key: targetKey })
       } catch (error) {
         if (!isActive) return
         reportError(error, LOAD_ERROR_MESSAGE)
-        setResolved({ key: targetKey, name: null })
+        setResolved({ identity: null, key: targetKey })
       }
     }
 
@@ -86,9 +69,9 @@ export const usePreacherPlaylistSource = (target: null | PreacherPressTarget) =>
     return () => {
       isActive = false
     }
-  }, [artistParam, preacherParam, targetKey])
+  }, [artistParam, ctx, handoffIdentity, preacherParam, targetKey])
 
-  // The uuid target pages its sermons only after the name resolved, so a
+  // The uuid target pages its sermons only after the identity resolved, so a
   // missing preacher never fires a second failing request; the artist fallback
   // keeps the search-based source.
   const artistSermons = usePreacherSermons(isPreacherTarget ? '' : (resolvedName ?? ''))

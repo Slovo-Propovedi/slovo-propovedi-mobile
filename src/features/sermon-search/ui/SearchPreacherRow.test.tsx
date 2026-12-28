@@ -79,12 +79,26 @@ describe('<SearchPreacherRow>', () => {
     })
   })
 
-  test('opens the preacher page by uuid on press', async () => {
+  test('opens the preacher page by uuid on press with the identity handoff', async () => {
     const { onPress } = await renderRow()
 
     fireEvent.press(screen.getByRole('button', { name: ARTIST }))
 
-    expect(onPress).toHaveBeenCalledWith({ preacher: PREACHER_ID })
+    expect(onPress).toHaveBeenCalledWith({
+      identity: { avatar: null, id: PREACHER_ID, name: ARTIST },
+      preacher: PREACHER_ID,
+    })
+  })
+
+  test('includes the avatar in the handed-off preacher identity', async () => {
+    const { onPress } = await renderRow({ avatar: AVATAR })
+
+    fireEvent.press(screen.getByRole('button', { name: ARTIST }))
+
+    expect(onPress).toHaveBeenCalledWith({
+      identity: { avatar: AVATAR, id: PREACHER_ID, name: ARTIST },
+      preacher: PREACHER_ID,
+    })
   })
 
   test('always targets the preacher id and never falls back to the artist', async () => {
@@ -92,7 +106,10 @@ describe('<SearchPreacherRow>', () => {
 
     fireEvent.press(screen.getByRole('button', { name: ARTIST }))
 
-    expect(onPress).toHaveBeenCalledWith({ preacher: '' })
+    expect(onPress).toHaveBeenCalledWith({
+      identity: { avatar: null, id: '', name: ARTIST },
+      preacher: '',
+    })
   })
 
   test('forwards the row gutter to the track row', async () => {

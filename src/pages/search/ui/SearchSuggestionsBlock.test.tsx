@@ -26,16 +26,16 @@ const SUGGESTION = preachersMocks.getPreacherControllerFindOneResponseMock({
 })
 const SUGGESTION_HEIGHT = 120
 
-const renderBlock = async (isVisible: boolean) => {
+const renderBlock = async (isVisible: boolean, onPreacherPress = jest.fn()) => {
   const ctx = getSharedTestCtx()
   distinctValuesAtom(ctx, { artists: [], books: [], preachers: [SUGGESTION] })
 
   const buildElement = (visible: boolean) => (
-    <SearchSuggestionsBlock query='иван' isVisible={visible} onPreacherPress={jest.fn()} />
+    <SearchSuggestionsBlock query='иван' isVisible={visible} onPreacherPress={onPreacherPress} />
   )
   const result = await renderWithProviders(buildElement(isVisible), { ctx })
 
-  return { ...result, buildElement }
+  return { ...result, buildElement, onPreacherPress }
 }
 
 const measureSlot = async () => {
@@ -69,6 +69,18 @@ describe('<SearchSuggestionsBlock>', () => {
 
     expect(getSlotHeight()).toBe(SUGGESTION_HEIGHT)
     expect(screen.getByText(SUGGESTION.name)).toBeTruthy()
+  })
+
+  test('opens the preacher by uuid with the suggestion identity on press', async () => {
+    const { getByText, onPreacherPress } = await renderBlock(true)
+    await measureSlot()
+
+    await fireEvent.press(getByText(SUGGESTION.name))
+
+    expect(onPreacherPress).toHaveBeenCalledWith({
+      identity: { avatar: SUGGESTION.avatar, id: SUGGESTION.id, name: SUGGESTION.name },
+      preacher: SUGGESTION.id,
+    })
   })
 
   test('collapses by height on blur instead of unmounting the list', async () => {

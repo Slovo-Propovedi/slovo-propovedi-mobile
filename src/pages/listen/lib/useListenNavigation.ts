@@ -7,6 +7,7 @@ import {
   playlistHandoffAtom,
   rememberPlaylistHandoff,
 } from 'entities/playlist'
+import { rememberPreacherHandoff } from 'entities/preacher'
 import { dynamicSectionsAtom } from 'entities/section'
 import { type PreacherPressTarget, useNavigationGuard } from 'shared/routing'
 
@@ -30,6 +31,7 @@ export const useListenNavigation = () => {
   const currentPathname = usePathname()
   const runGuarded = useNavigationGuard()
   const rememberHandoff = useAction(rememberPlaylistHandoff)
+  const rememberPreacher = useAction(rememberPreacherHandoff)
 
   const navigateToPlaylist = (playlist: PlaylistData) => {
     runGuarded(() => {
@@ -71,6 +73,7 @@ export const useListenNavigation = () => {
 
   const navigateToPreacherPlaylist = (target: PreacherPressTarget) => {
     runGuarded(() => {
+      if (target.identity) void rememberPreacher(target.identity)
       router.push({
         params: 'preacher' in target ? { preacher: target.preacher } : { artist: target.artist },
         pathname: '/listen/preacher-playlist',

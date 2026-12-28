@@ -1,111 +1,98 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { type SermonData } from 'entities/sermon'
-import { reportError } from 'shared/model/error-dialog'
-
-const LOAD_ERROR_MESSAGE = 'Не удалось загрузить проповеди проповедника'
-
-type LoadSermonPage = (cursor?: string) => Promise<{
-  nextCursor: null | string
-  sermons: SermonData[]
-}>
+import { loadFirstSermonsPage } from './loadFirstSermonsPage'
+import { initialSermonsState, loadMoreSermons, type LoadSermonPage } from './paginatedSermons'
+import { type SermonsCache } from './sermonsCache'
 
 /**
  * Cursor-paged sermon list shared by the artist-name and preacher-uuid
- * sources. A blank `sourceKey` disables fetching; changing it starts a new
- * generation, so an in-flight page of the previous source is dropped instead
- * of leaking into the new list.
+ * sources. Changing `sourceKey` starts a new generation and drops late pages;
+ * an optional cache paints a stored snapshot first and refreshes it.
  * @param sourceKey - Identity of the source; blank disables fetching.
- * @param loadPage - Fetches the first page (no cursor) or the page after `cursor`.
+ * @param loadPage - Fetches the first page or the page after a cursor.
+ * @param cache - Optional per-source snapshot cache.
  */
-export const usePaginatedSermons = (sourceKey: string, loadPage: LoadSermonPage) => {
-  const [items, setItems] = useState<SermonData[]>([])
-  const [hasMore, setHasMore] = useState(false)
-  const [isLoading, setIsLoading] = useState(() => Boolean(sourceKey))
+export const usePaginatedSermons = (
+  sourceKey: string,
+  loadPage: LoadSermonPage,
+  cache?: SermonsCache,
+) => {
+  const initial = initialSermonsState(sourceKey, cache)
+  const [items, setItems] = useState<SermonData[]>(initial.items)
+  const [hasMore, setHasMore] = useState(initial.hasMore)
+  const [isLoading, setIsLoading] = useState(initial.isLoading)
   const [isLoadingMore, setIsLoadingMore] = useState(false)
   const [loadMoreFailed, setLoadMoreFailed] = useState(false)
   const [syncedKey, setSyncedKey] = useState(sourceKey)
 
-  // Adjust derived state during render on a source change: the first page
-  // loading state must be visible immediately and stale sermons of the previous
-  // source must never render under the new one.
+  // Adjust derived state during render on a source change: cached items paint
+  // immediately, otherwise the first-page loader shows.
   if (syncedKey !== sourceKey) {
+    const next = initialSermonsState(sourceKey, cache)
     setSyncedKey(sourceKey)
-    setItems([])
-    setHasMore(false)
-    setIsLoading(Boolean(sourceKey))
+    setItems(next.items)
+    setHasMore(next.hasMore)
+    setIsLoading(next.isLoading)
     setIsLoadingMore(false)
     setLoadMoreFailed(false)
   }
 
   const sourceKeyRef = useRef('')
   const loadPageRef = useRef(loadPage)
+  const cacheRef = useRef(cache)
   const cursorRef = useRef<null | string>(null)
   const isLoadingMoreRef = useRef(false)
   const generationRef = useRef(0)
+  const refreshEpochRef = useRef(0)
+  const itemsRef = useRef(items)
+
+  useEffect(() => {
+    itemsRef.current = items
+  }, [items])
 
   useEffect(() => {
     loadPageRef.current = loadPage
+    cacheRef.current = cache
     const generation = ++generationRef.current
     sourceKeyRef.current = sourceKey
     cursorRef.current = null
     isLoadingMoreRef.current = false
+    refreshEpochRef.current += 1
 
-    const load = async () => {
-      setIsLoading(true)
-      setLoadMoreFailed(false)
+    void loadFirstSermonsPage({
+      cache,
+      cursorRef,
+      generation,
+      generationRef,
+      itemsRef,
+      loadPageRef,
+      refreshEpochRef,
+      setHasMore,
+      setIsLoading,
+      setItems,
+      setLoadMoreFailed,
+      sourceKey,
+    })
+  }, [cache, loadPage, sourceKey])
 
-      if (!sourceKey) {
-        setItems([])
-        setHasMore(false)
-        setIsLoading(false)
-        return
-      }
-
-      try {
-        const page = await loadPageRef.current()
-        if (generationRef.current !== generation) return
-
-        cursorRef.current = page.nextCursor
-        setItems(page.sermons)
-        setHasMore(page.nextCursor !== null)
-      } catch (error) {
-        if (generationRef.current !== generation) return
-        reportError(error, LOAD_ERROR_MESSAGE)
-        setItems([])
-        setHasMore(false)
-      } finally {
-        if (generationRef.current === generation) setIsLoading(false)
-      }
-    }
-
-    void load()
-  }, [loadPage, sourceKey])
-
-  const loadMore = useCallback(async () => {
-    const cursor = cursorRef.current
-    if (!sourceKeyRef.current || cursor === null || isLoadingMoreRef.current) return
-
-    const generation = generationRef.current
-    isLoadingMoreRef.current = true
-    setIsLoadingMore(true)
-    setLoadMoreFailed(false)
-
-    try {
-      const page = await loadPageRef.current(cursor)
-      if (generationRef.current !== generation) return
-
-      cursorRef.current = page.nextCursor
-      setItems(current => [...current, ...page.sermons])
-      setHasMore(page.nextCursor !== null)
-    } catch (error) {
-      if (generationRef.current !== generation) return
-      setLoadMoreFailed(true)
-      reportError(error, LOAD_ERROR_MESSAGE)
-    } finally {
-      isLoadingMoreRef.current = false
-      if (generationRef.current === generation) setIsLoadingMore(false)
-    }
-  }, [])
+  const loadMore = useCallback(
+    () =>
+      loadMoreSermons({
+        cacheRef,
+        cursorRef,
+        generationRef,
+        isLoadingMoreRef,
+        itemsRef,
+        loadPageRef,
+        refreshEpochRef,
+        setHasMore,
+        setIsLoadingMore,
+        setItems,
+        setLoadMoreFailed,
+        sourceKeyRef,
+      }),
+    [],
+  )
 
   return { hasMore, isLoading, isLoadingMore, items, loadMore, loadMoreFailed }
 }

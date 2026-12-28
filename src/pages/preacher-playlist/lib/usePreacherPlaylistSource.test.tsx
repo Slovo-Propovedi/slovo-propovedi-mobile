@@ -1,4 +1,12 @@
+import AsyncStorage from '@react-native-async-storage/async-storage'
+import { createCtx } from '@reatom/framework'
 import { act, waitFor } from '@testing-library/react-native'
+import {
+  mapPreacherEntityToPreacherItem,
+  readCachedPreacherIdentity,
+  rememberPreacherHandoff,
+  writeCachedPreacherIdentity,
+} from 'entities/preacher'
 import { type SermonData } from 'entities/sermon'
 import { type APITypes } from 'shared/api'
 import { preachersMocks, sermonsMocks } from 'shared/api/generated'
@@ -104,21 +112,27 @@ const flushAsync = async () => {
     })
 }
 
-const renderSource = (target: null | PreacherPressTarget) =>
+const renderSource = (target: null | PreacherPressTarget, ctx = createCtx()) =>
   renderHookWithProviders(
     ({ value }: { value: null | PreacherPressTarget }) => usePreacherPlaylistSource(value),
-    { initialProps: { value: target } },
+    { ctx, initialProps: { value: target } },
   )
 
-const renderResolvedSource = async (target: PreacherPressTarget) => {
-  const rendered = await renderSource(target)
+const renderResolvedSource = async (target: PreacherPressTarget, ctx = createCtx()) => {
+  const rendered = await renderSource(target, ctx)
   await flushAsync()
   return rendered
 }
 
 describe('usePreacherPlaylistSource', () => {
-  beforeEach(() => {
-    jest.resetAllMocks()
+  beforeEach(async () => {
+    jest.clearAllMocks()
+    mockFindAll.mockReset()
+    mockFindOne.mockReset()
+    mockFindSermons.mockReset()
+    mockReportError.mockReset()
+    mockUsePreacherSermons.mockReset()
+    await AsyncStorage.clear()
     mockFindAll.mockResolvedValue(buildAllResponse([buildPreacher({ name: ARTIST })]))
     mockFindOne.mockResolvedValue(buildPreacher({ name: ARTIST }))
     mockFindSermons.mockResolvedValue(buildSermonsPage([]))
@@ -338,5 +352,73 @@ describe('usePreacherPlaylistSource', () => {
     expect(mockFindAll).not.toHaveBeenCalled()
     expect(result.current.playlist).toBeUndefined()
     expect(result.current.isLoading).toBe(false)
+  })
+
+  test('renders a preacher uuid from the navigation handoff without findOne', async () => {
+    const preacher = buildPreacher({ name: PREACHER_NAME })
+    const ctx = createCtx()
+    rememberPreacherHandoff(ctx, mapPreacherEntityToPreacherItem(preacher))
+
+    const { result } = await renderSource({ preacher: preacher.id }, ctx)
+
+    expect(mockFindOne).not.toHaveBeenCalled()
+    expect(result.current.playlist?.title).toBe(PREACHER_NAME)
+    await flushAsync()
+    expect(mockFindOne).not.toHaveBeenCalled()
+    expect(mockFindSermons).toHaveBeenCalledWith(preacher.id, { take: PREACHER_PAGE_SIZE })
+  })
+
+  test('resolves a handoff-less artist from the identity cache without searching', async () => {
+    const cachedIdentity = { avatar: null, id: 'cached-preacher', name: ARTIST }
+    await writeCachedPreacherIdentity(createCtx(), ARTIST.toLowerCase(), cachedIdentity)
+    const ctx = createCtx()
+
+    const { result } = await renderResolvedSource({ artist: ARTIST }, ctx)
+
+    expect(mockFindAll).not.toHaveBeenCalled()
+    expect(result.current.playlist?.title).toBe(ARTIST)
+    expect(mockUsePreacherSermons).toHaveBeenLastCalledWith(ARTIST)
+  })
+
+  test('resolves an artist from the navigation handoff without searching', async () => {
+    const ctx = createCtx()
+    rememberPreacherHandoff(ctx, { avatar: null, id: 'handoff-preacher', name: ARTIST })
+
+    const { result } = await renderSource({ artist: ARTIST }, ctx)
+    await flushAsync()
+
+    expect(mockFindAll).not.toHaveBeenCalled()
+    expect(result.current.playlist?.title).toBe(ARTIST)
+    expect(mockUsePreacherSermons).toHaveBeenLastCalledWith(ARTIST)
+  })
+
+  test('stores the resolved artist identity in the cache for the next open', async () => {
+    const exact = buildPreacher({ name: ARTIST })
+    mockFindAll.mockResolvedValue(buildAllResponse([exact]))
+    const ctx = createCtx()
+
+    await renderResolvedSource({ artist: ARTIST }, ctx)
+
+    expect(mockFindAll).toHaveBeenCalledTimes(1)
+    await waitFor(async () =>
+      expect(await readCachedPreacherIdentity(ctx, ARTIST.toLowerCase())).toEqual(
+        mapPreacherEntityToPreacherItem(exact),
+      ),
+    )
+  })
+
+  test('caches the uuid-resolved identity under the normalized name', async () => {
+    const preacher = buildPreacher({ name: PREACHER_NAME })
+    mockFindOne.mockResolvedValue(preacher)
+    const ctx = createCtx()
+
+    await renderSource({ preacher: preacher.id }, ctx)
+    await flushAsync()
+
+    await waitFor(async () =>
+      expect(await readCachedPreacherIdentity(ctx, PREACHER_NAME.toLowerCase())).toEqual(
+        mapPreacherEntityToPreacherItem(preacher),
+      ),
+    )
   })
 })

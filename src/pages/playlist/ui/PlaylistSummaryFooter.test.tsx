@@ -158,18 +158,22 @@ describe('<PlaylistSummaryFooter>', () => {
     expect(onPressPreachersTitle).toHaveBeenCalledTimes(1)
   })
 
-  test('forwards a server preacher card press with the preacher id', async () => {
+  test('forwards a server preacher card press with the preacher id and identity', async () => {
+    const avatar = 'https://example.com/avatar.png'
     const onPressPreacher = jest.fn()
     await renderFooter({
       onPressPreacher,
       summary: buildSummary({
-        preachers: [{ avatar: null, id: PREACHER_ID, name: PREACHER_ARTIST }],
+        preachers: [{ avatar, id: PREACHER_ID, name: PREACHER_ARTIST }],
       }),
     })
 
     fireEvent.press(screen.getByText(PREACHER_SHORT_NAME))
 
-    expect(onPressPreacher).toHaveBeenCalledWith({ preacher: PREACHER_ID })
+    expect(onPressPreacher).toHaveBeenCalledWith({
+      identity: { avatar, id: PREACHER_ID, name: PREACHER_ARTIST },
+      preacher: PREACHER_ID,
+    })
   })
 
   test('forwards a local preacher card press with the artist name', async () => {

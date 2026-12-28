@@ -313,7 +313,10 @@ describe('<PlaylistTrackList>', () => {
 
     await fireEvent.press(screen.getByText('Вовк А.А'))
 
-    expect(onPressPreacher).toHaveBeenCalledWith({ preacher: 'p-1' })
+    expect(onPressPreacher).toHaveBeenCalledWith({
+      identity: { avatar: null, id: 'p-1', name: 'Вовк Андрей Александрович' },
+      preacher: 'p-1',
+    })
   })
 
   test('colors the empty message from the palette', async () => {

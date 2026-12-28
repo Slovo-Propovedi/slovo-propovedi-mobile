@@ -24,7 +24,10 @@ describe('<PlaylistPreachersSlider>', () => {
 
     fireEvent.press(screen.getByText('Вовк А.А'))
 
-    expect(onPressPreacher).toHaveBeenCalledWith({ preacher: 'preacher-1' })
+    expect(onPressPreacher).toHaveBeenCalledWith({
+      identity: { avatar: null, id: PREACHER_ID, name: PREACHER_NAME },
+      preacher: PREACHER_ID,
+    })
   })
 
   test('invokes onPressPreacher with the artist name for a preacher without an id', async () => {

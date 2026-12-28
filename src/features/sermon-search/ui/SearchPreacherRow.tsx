@@ -50,8 +50,13 @@ export const SearchPreacherRow = memo(
         cacheState={NEUTRAL_CACHE_STATE}
         renderMenuButton={renderNoMenuButton}
         artwork={hasAvatar ? avatar : APP_ICON_URI}
-        onPress={() => onPress({ preacher: preacherId })}
         blurhash={hasAvatar ? undefined : BRAND_PLACEHOLDER_BLURHASH}
+        onPress={() =>
+          onPress({
+            identity: { avatar: avatar ?? null, id: preacherId, name: artist },
+            preacher: preacherId,
+          })
+        }
       />
     )
   },

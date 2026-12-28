@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Playlist pages now end with a summary footer: the sermon count and total duration (duration only when known for every sermon) plus a pastel «Проповедники в этом плейлисте» slider of round preacher cards; the block title opens a preachers list page, and each preacher has a playlist-layout page with the full name in the title, the branded placeholder cover, no hero buttons and no preachers block, shareable at `/listen/preacher-playlist?artist=…`
 - Preachers are now a first-class entity: the admin area has a preachers catalog and editor at `/admin/preachers` where a preacher can be created, edited and deleted with an avatar picked via the cover picker, and the admin sermon form links a sermon to one or more preachers, keeping the sermon-preacher relations in sync
 - Search suggestions for preachers now show avatars and open the preacher's page, with preacher results coming from the server catalog; preacher pages open by preacher id (uuid) and fall back to matching by name
+- Preacher pages open instantly: the source screen hands over the known preacher identity and a background-refreshed cache serves the sermon list on repeat visits.
 
 ### Changed
 

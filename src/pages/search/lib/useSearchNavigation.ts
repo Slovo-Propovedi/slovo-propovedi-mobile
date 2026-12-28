@@ -2,6 +2,7 @@ import { useAction, useCtx } from '@reatom/npm-react'
 import { useRouter } from 'expo-router'
 import { useCallback } from 'react'
 import { type PlaylistData, rememberPlaylistHandoff } from 'entities/playlist'
+import { rememberPreacherHandoff } from 'entities/preacher'
 import { isScreenTransitioningAtom } from 'shared/model'
 import { type PreacherPressTarget, useNavigationGuard } from 'shared/routing'
 
@@ -17,6 +18,7 @@ export const useSearchNavigation = () => {
   const router = useRouter()
   const runGuarded = useNavigationGuard()
   const rememberHandoff = useAction(rememberPlaylistHandoff)
+  const rememberPreacher = useAction(rememberPreacherHandoff)
 
   const navigateToPlaylist = useCallback(
     (playlist: PlaylistData) => {
@@ -38,13 +40,14 @@ export const useSearchNavigation = () => {
     (target: PreacherPressTarget) => {
       runGuarded(() => {
         isScreenTransitioningAtom(ctx, true)
+        if (target.identity) void rememberPreacher(target.identity)
         router.push({
           params: 'preacher' in target ? { preacher: target.preacher } : { artist: target.artist },
           pathname: '/search/preacher-playlist',
         })
       })
     },
-    [ctx, router, runGuarded],
+    [ctx, rememberPreacher, router, runGuarded],
   )
 
   return { navigateToPlaylist, navigateToPreacher }

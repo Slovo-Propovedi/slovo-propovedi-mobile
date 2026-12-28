@@ -1,6 +1,7 @@
 import { createCtx } from '@reatom/framework'
 import { fireEvent } from '@testing-library/react-native'
 import { myPlaylistsLoadedAtom, type PlaylistData, playlistHandoffAtom } from 'entities/playlist'
+import { preacherHandoffAtom } from 'entities/preacher'
 import { dynamicSectionsAtom, type SectionData } from 'entities/section'
 import { type SermonData } from 'entities/sermon'
 import { preachersMocks } from 'shared/api/generated'
@@ -182,17 +183,22 @@ describe('<PlaylistPreachersScreen>', () => {
     })
   })
 
-  test('opens the preacher playlist route with the server preacher id', async () => {
+  test('opens the preacher playlist route with the server preacher id and identity handoff', async () => {
     const preacher = preachersMocks.getPreacherControllerFindOneResponseMock({ avatar: null })
     const serverPlaylist: PlaylistData = { ...PLAYLIST, preachers: [preacher] }
 
-    const { getByText } = await renderScreen(serverPlaylist)
+    const { ctx, getByText } = await renderScreen(serverPlaylist)
 
     await fireEvent.press(getByText(preacher.name))
 
     expect(mockPush).toHaveBeenCalledWith({
       params: { preacher: preacher.id },
       pathname: '/listen/preacher-playlist',
+    })
+    expect(ctx.get(preacherHandoffAtom)[preacher.id]).toEqual({
+      avatar: preacher.avatar,
+      id: preacher.id,
+      name: preacher.name,
     })
   })
 

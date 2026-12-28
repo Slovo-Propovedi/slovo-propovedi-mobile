@@ -1,4 +1,4 @@
-export { type PreacherPressTarget } from './preacherPressTarget'
+export { type PreacherIdentity, type PreacherPressTarget } from './preacherPressTarget'
 export { SUB_SCREENS } from './rootStackScreens'
 export { useColdStartLinkRecovery } from './useColdStartLinkRecovery'
 export { useNavigationGuard } from './useNavigationGuard'

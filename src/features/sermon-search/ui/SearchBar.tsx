@@ -82,7 +82,14 @@ export const SearchBar = ({
   const handleSubmit = useSearchBarSubmit({ inputRef, onSubmit })
   const handleSelectSuggestion = (suggestion: Suggestion) => {
     if (suggestion.category === 'preacher' && onPreacherPress !== undefined) {
-      onPreacherPress({ preacher: suggestion.id })
+      onPreacherPress({
+        identity: {
+          avatar: suggestion.avatar,
+          id: suggestion.id,
+          name: suggestion.value,
+        },
+        preacher: suggestion.id,
+      })
       return
     }
     selectSuggestion(suggestion.value)
