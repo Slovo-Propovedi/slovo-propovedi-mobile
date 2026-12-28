@@ -27,6 +27,7 @@ const entity = (overrides: Partial<APITypes.SermonEntity> = {}): APITypes.Sermon
   duration: null,
   id: 's1',
   playlists: [],
+  preachers: [],
   textFileUrl: null,
   title: 'Сила веры',
   verse: 16,

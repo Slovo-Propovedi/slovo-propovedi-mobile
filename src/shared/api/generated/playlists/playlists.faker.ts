@@ -5,7 +5,7 @@
  * REST API сервиса «Слово.Проповеди».
  * Позволяет управлять проповедями, плейлистами, разделами, загружать файлы и работать с пользователями.
  *
- * OpenAPI spec version: 0.25.0
+ * OpenAPI spec version: 0.26.1
  */
 import { faker } from '@faker-js/faker'
 
@@ -55,7 +55,18 @@ export const getPlaylistControllerCreateResponseMock = (
   ]),
   createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
   description: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  durationSeconds: faker.helpers.arrayElement([faker.number.int(), null]),
   id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  preachers: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      avatar: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      id: faker.string.uuid(),
+      name: faker.string.alpha({ length: { min: 10, max: 200 } }),
+    }),
+  ),
   sections: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       borderRadius: faker.datatype.boolean(),
@@ -128,6 +139,17 @@ export const getPlaylistControllerCreateResponseMock = (
               title: faker.string.alpha({ length: { min: 10, max: 20 } }),
             })),
             position: faker.number.int(),
+            preachers: Array.from(
+              { length: faker.number.int({ min: 1, max: 10 }) },
+              (_, i) => i + 1,
+            ).map(() => ({
+              avatar: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+                null,
+              ]),
+              id: faker.string.uuid(),
+              name: faker.string.alpha({ length: { min: 10, max: 200 } }),
+            })),
             textFileUrl: faker.helpers.arrayElement([
               faker.string.alpha({ length: { min: 10, max: 20 } }),
               null,
@@ -205,6 +227,16 @@ export const getPlaylistControllerCreateResponseMock = (
         }),
       ),
       position: faker.number.int(),
+      preachers: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => ({
+          avatar: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
+          id: faker.string.uuid(),
+          name: faker.string.alpha({ length: { min: 10, max: 200 } }),
+        }),
+      ),
       textFileUrl: faker.helpers.arrayElement([
         faker.string.alpha({ length: { min: 10, max: 20 } }),
         null,
@@ -249,7 +281,18 @@ export const getPlaylistControllerCreateResponseMock200 = (
   ]),
   createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
   description: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  durationSeconds: faker.helpers.arrayElement([faker.number.int(), null]),
   id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  preachers: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      avatar: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      id: faker.string.uuid(),
+      name: faker.string.alpha({ length: { min: 10, max: 200 } }),
+    }),
+  ),
   sections: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       borderRadius: faker.datatype.boolean(),
@@ -322,6 +365,17 @@ export const getPlaylistControllerCreateResponseMock200 = (
               title: faker.string.alpha({ length: { min: 10, max: 20 } }),
             })),
             position: faker.number.int(),
+            preachers: Array.from(
+              { length: faker.number.int({ min: 1, max: 10 }) },
+              (_, i) => i + 1,
+            ).map(() => ({
+              avatar: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+                null,
+              ]),
+              id: faker.string.uuid(),
+              name: faker.string.alpha({ length: { min: 10, max: 200 } }),
+            })),
             textFileUrl: faker.helpers.arrayElement([
               faker.string.alpha({ length: { min: 10, max: 20 } }),
               null,
@@ -399,6 +453,16 @@ export const getPlaylistControllerCreateResponseMock200 = (
         }),
       ),
       position: faker.number.int(),
+      preachers: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => ({
+          avatar: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
+          id: faker.string.uuid(),
+          name: faker.string.alpha({ length: { min: 10, max: 200 } }),
+        }),
+      ),
       textFileUrl: faker.helpers.arrayElement([
         faker.string.alpha({ length: { min: 10, max: 20 } }),
         null,
@@ -471,7 +535,18 @@ export const getPlaylistControllerFindAllResponseMock = (
       ]),
       createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
       description: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      durationSeconds: faker.helpers.arrayElement([faker.number.int(), null]),
       id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      preachers: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => ({
+          avatar: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
+          id: faker.string.uuid(),
+          name: faker.string.alpha({ length: { min: 10, max: 200 } }),
+        }),
+      ),
       sections: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
         () => ({
           borderRadius: faker.datatype.boolean(),
@@ -546,6 +621,17 @@ export const getPlaylistControllerFindAllResponseMock = (
                 title: faker.string.alpha({ length: { min: 10, max: 20 } }),
               })),
               position: faker.number.int(),
+              preachers: Array.from(
+                { length: faker.number.int({ min: 1, max: 10 }) },
+                (_, i) => i + 1,
+              ).map(() => ({
+                avatar: faker.helpers.arrayElement([
+                  faker.string.alpha({ length: { min: 10, max: 20 } }),
+                  null,
+                ]),
+                id: faker.string.uuid(),
+                name: faker.string.alpha({ length: { min: 10, max: 200 } }),
+              })),
               textFileUrl: faker.helpers.arrayElement([
                 faker.string.alpha({ length: { min: 10, max: 20 } }),
                 null,
@@ -623,6 +709,17 @@ export const getPlaylistControllerFindAllResponseMock = (
             title: faker.string.alpha({ length: { min: 10, max: 20 } }),
           })),
           position: faker.number.int(),
+          preachers: Array.from(
+            { length: faker.number.int({ min: 1, max: 10 }) },
+            (_, i) => i + 1,
+          ).map(() => ({
+            avatar: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              null,
+            ]),
+            id: faker.string.uuid(),
+            name: faker.string.alpha({ length: { min: 10, max: 200 } }),
+          })),
           textFileUrl: faker.helpers.arrayElement([
             faker.string.alpha({ length: { min: 10, max: 20 } }),
             null,
@@ -672,7 +769,18 @@ export const getPlaylistControllerFindAllResponseMock200 = (
       ]),
       createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
       description: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      durationSeconds: faker.helpers.arrayElement([faker.number.int(), null]),
       id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      preachers: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => ({
+          avatar: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
+          id: faker.string.uuid(),
+          name: faker.string.alpha({ length: { min: 10, max: 200 } }),
+        }),
+      ),
       sections: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
         () => ({
           borderRadius: faker.datatype.boolean(),
@@ -747,6 +855,17 @@ export const getPlaylistControllerFindAllResponseMock200 = (
                 title: faker.string.alpha({ length: { min: 10, max: 20 } }),
               })),
               position: faker.number.int(),
+              preachers: Array.from(
+                { length: faker.number.int({ min: 1, max: 10 }) },
+                (_, i) => i + 1,
+              ).map(() => ({
+                avatar: faker.helpers.arrayElement([
+                  faker.string.alpha({ length: { min: 10, max: 20 } }),
+                  null,
+                ]),
+                id: faker.string.uuid(),
+                name: faker.string.alpha({ length: { min: 10, max: 200 } }),
+              })),
               textFileUrl: faker.helpers.arrayElement([
                 faker.string.alpha({ length: { min: 10, max: 20 } }),
                 null,
@@ -824,6 +943,17 @@ export const getPlaylistControllerFindAllResponseMock200 = (
             title: faker.string.alpha({ length: { min: 10, max: 20 } }),
           })),
           position: faker.number.int(),
+          preachers: Array.from(
+            { length: faker.number.int({ min: 1, max: 10 }) },
+            (_, i) => i + 1,
+          ).map(() => ({
+            avatar: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              null,
+            ]),
+            id: faker.string.uuid(),
+            name: faker.string.alpha({ length: { min: 10, max: 200 } }),
+          })),
           textFileUrl: faker.helpers.arrayElement([
             faker.string.alpha({ length: { min: 10, max: 20 } }),
             null,
@@ -895,7 +1025,18 @@ export const getPlaylistControllerFindOneResponseMock = (
   ]),
   createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
   description: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  durationSeconds: faker.helpers.arrayElement([faker.number.int(), null]),
   id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  preachers: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      avatar: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      id: faker.string.uuid(),
+      name: faker.string.alpha({ length: { min: 10, max: 200 } }),
+    }),
+  ),
   sections: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       borderRadius: faker.datatype.boolean(),
@@ -968,6 +1109,17 @@ export const getPlaylistControllerFindOneResponseMock = (
               title: faker.string.alpha({ length: { min: 10, max: 20 } }),
             })),
             position: faker.number.int(),
+            preachers: Array.from(
+              { length: faker.number.int({ min: 1, max: 10 }) },
+              (_, i) => i + 1,
+            ).map(() => ({
+              avatar: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+                null,
+              ]),
+              id: faker.string.uuid(),
+              name: faker.string.alpha({ length: { min: 10, max: 200 } }),
+            })),
             textFileUrl: faker.helpers.arrayElement([
               faker.string.alpha({ length: { min: 10, max: 20 } }),
               null,
@@ -1045,6 +1197,16 @@ export const getPlaylistControllerFindOneResponseMock = (
         }),
       ),
       position: faker.number.int(),
+      preachers: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => ({
+          avatar: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
+          id: faker.string.uuid(),
+          name: faker.string.alpha({ length: { min: 10, max: 200 } }),
+        }),
+      ),
       textFileUrl: faker.helpers.arrayElement([
         faker.string.alpha({ length: { min: 10, max: 20 } }),
         null,
@@ -1089,7 +1251,18 @@ export const getPlaylistControllerFindOneResponseMock200 = (
   ]),
   createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
   description: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  durationSeconds: faker.helpers.arrayElement([faker.number.int(), null]),
   id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  preachers: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      avatar: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      id: faker.string.uuid(),
+      name: faker.string.alpha({ length: { min: 10, max: 200 } }),
+    }),
+  ),
   sections: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       borderRadius: faker.datatype.boolean(),
@@ -1162,6 +1335,17 @@ export const getPlaylistControllerFindOneResponseMock200 = (
               title: faker.string.alpha({ length: { min: 10, max: 20 } }),
             })),
             position: faker.number.int(),
+            preachers: Array.from(
+              { length: faker.number.int({ min: 1, max: 10 }) },
+              (_, i) => i + 1,
+            ).map(() => ({
+              avatar: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+                null,
+              ]),
+              id: faker.string.uuid(),
+              name: faker.string.alpha({ length: { min: 10, max: 200 } }),
+            })),
             textFileUrl: faker.helpers.arrayElement([
               faker.string.alpha({ length: { min: 10, max: 20 } }),
               null,
@@ -1239,6 +1423,16 @@ export const getPlaylistControllerFindOneResponseMock200 = (
         }),
       ),
       position: faker.number.int(),
+      preachers: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => ({
+          avatar: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
+          id: faker.string.uuid(),
+          name: faker.string.alpha({ length: { min: 10, max: 200 } }),
+        }),
+      ),
       textFileUrl: faker.helpers.arrayElement([
         faker.string.alpha({ length: { min: 10, max: 20 } }),
         null,
@@ -1308,7 +1502,18 @@ export const getPlaylistControllerUpdateResponseMock = (
   ]),
   createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
   description: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  durationSeconds: faker.helpers.arrayElement([faker.number.int(), null]),
   id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  preachers: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      avatar: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      id: faker.string.uuid(),
+      name: faker.string.alpha({ length: { min: 10, max: 200 } }),
+    }),
+  ),
   sections: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       borderRadius: faker.datatype.boolean(),
@@ -1381,6 +1586,17 @@ export const getPlaylistControllerUpdateResponseMock = (
               title: faker.string.alpha({ length: { min: 10, max: 20 } }),
             })),
             position: faker.number.int(),
+            preachers: Array.from(
+              { length: faker.number.int({ min: 1, max: 10 }) },
+              (_, i) => i + 1,
+            ).map(() => ({
+              avatar: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+                null,
+              ]),
+              id: faker.string.uuid(),
+              name: faker.string.alpha({ length: { min: 10, max: 200 } }),
+            })),
             textFileUrl: faker.helpers.arrayElement([
               faker.string.alpha({ length: { min: 10, max: 20 } }),
               null,
@@ -1458,6 +1674,16 @@ export const getPlaylistControllerUpdateResponseMock = (
         }),
       ),
       position: faker.number.int(),
+      preachers: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => ({
+          avatar: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
+          id: faker.string.uuid(),
+          name: faker.string.alpha({ length: { min: 10, max: 200 } }),
+        }),
+      ),
       textFileUrl: faker.helpers.arrayElement([
         faker.string.alpha({ length: { min: 10, max: 20 } }),
         null,
@@ -1502,7 +1728,18 @@ export const getPlaylistControllerUpdateResponseMock200 = (
   ]),
   createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
   description: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  durationSeconds: faker.helpers.arrayElement([faker.number.int(), null]),
   id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  preachers: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      avatar: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      id: faker.string.uuid(),
+      name: faker.string.alpha({ length: { min: 10, max: 200 } }),
+    }),
+  ),
   sections: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       borderRadius: faker.datatype.boolean(),
@@ -1575,6 +1812,17 @@ export const getPlaylistControllerUpdateResponseMock200 = (
               title: faker.string.alpha({ length: { min: 10, max: 20 } }),
             })),
             position: faker.number.int(),
+            preachers: Array.from(
+              { length: faker.number.int({ min: 1, max: 10 }) },
+              (_, i) => i + 1,
+            ).map(() => ({
+              avatar: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+                null,
+              ]),
+              id: faker.string.uuid(),
+              name: faker.string.alpha({ length: { min: 10, max: 200 } }),
+            })),
             textFileUrl: faker.helpers.arrayElement([
               faker.string.alpha({ length: { min: 10, max: 20 } }),
               null,
@@ -1652,6 +1900,16 @@ export const getPlaylistControllerUpdateResponseMock200 = (
         }),
       ),
       position: faker.number.int(),
+      preachers: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => ({
+          avatar: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
+          id: faker.string.uuid(),
+          name: faker.string.alpha({ length: { min: 10, max: 200 } }),
+        }),
+      ),
       textFileUrl: faker.helpers.arrayElement([
         faker.string.alpha({ length: { min: 10, max: 20 } }),
         null,
