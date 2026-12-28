@@ -1,4 +1,4 @@
-import { StyleSheet, View } from 'react-native'
+import { StyleSheet } from 'react-native'
 import Animated, { type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { type AudioPlayerData } from 'entities/sermon'
 import { ArtworkSquare } from '../FullscreenContent/ArtworkSquare'
@@ -40,7 +40,7 @@ export const PersistentCover = ({
   tabBarHeight: number
 }) => {
   const zeroMorph = useSharedValue(0)
-  const { clipTop, frame, poseStyle } = usePersistentCoverStyle({
+  const { clipWindowStyle, frame, poseStyle } = usePersistentCoverStyle({
     isQueueSurface,
     morphProgress: morphProgress ?? zeroMorph,
     progress,
@@ -48,16 +48,16 @@ export const PersistentCover = ({
   })
 
   return (
-    <View
+    <Animated.View
       pointerEvents='none'
       accessibilityElementsHidden
+      style={[styles.clipWindow, clipWindowStyle]}
       importantForAccessibility='no-hide-descendants'
-      style={[styles.clipWindow, { top: isQueueSurface ? clipTop : 0 }]}
     >
       <Animated.View style={[styles.layer, frame, poseStyle]}>
         <ArtworkSquare audio={audio} blurhash={blurhash} backgroundColor={backgroundColor} />
       </Animated.View>
-    </View>
+    </Animated.View>
   )
 }
 

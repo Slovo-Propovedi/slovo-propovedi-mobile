@@ -116,13 +116,13 @@ const renderFlight = async (progressValue: number) => {
     { AdditionalWrapper: Wrapper },
   )
 
-  if (worklets.length < 4) throw new Error('flight worklets were not registered')
+  if (worklets.length < 5) throw new Error('flight worklets were not registered')
 
   return {
-    // Registration order: pill content, cover pose, container geometry.
-    container: worklets[2],
+    // Registration order: pill content, cover clip, cover pose, container geometry.
+    container: worklets[3],
     content: worklets[0],
-    cover: worklets[1],
+    cover: worklets[2],
     geometry,
   }
 }

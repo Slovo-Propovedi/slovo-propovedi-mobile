@@ -1,16 +1,8 @@
-import { FONT_SIZES } from 'shared/ui/theme'
 import { MORPH_ARTWORK_END } from './getMorphPoses'
-import { type QueueRect, type QueueSquare } from './queueMorphGeometry'
-import { FULLSCREEN_TRACK_FONT_SIZE } from './trackTextMetrics'
 
 const clamp01 = (value: number): number => {
   'worklet'
   return Math.min(Math.max(value, 0), 1)
-}
-
-const interpolate = (from: number, to: number, progress: number): number => {
-  'worklet'
-  return from + (to - from) * progress
 }
 
 /**
@@ -24,91 +16,42 @@ export const getQueueMorphWindowProgress = (queueProgress: number): number => {
 }
 
 /**
- * Square cover flight from its fullscreen slot to the compact queue slot over
- * the artwork window; the list scroll offset follows the queue progress so a
- * scrolled open/close starts from the scrolled slot. Worklet-safe.
- * @param full - Fullscreen cover square.
- * @param compact - Compact queue cover square.
+ * Queue-flight weight: the artwork-window progress attenuated by the expand
+ * progress. At fullscreen rest it is the raw window progress; once a player
+ * collapse overlaps a queue-close flight it fades to zero at the pill, so the
+ * expand pose always wins at p = 0 instead of leaving a stale queue pose.
+ * Worklet-safe.
  * @param queueProgress - Queue morph progress (0 = cover, 1 = list).
- * @param scrollY - Live queue list offset.
+ * @param expandProgress - Expand/collapse progress (0 = mini pill, 1 = fullscreen).
  */
-export const getQueueSquareFlight = (
-  full: QueueSquare,
-  compact: QueueSquare,
-  queueProgress: number,
-  scrollY: number,
-): QueueSquare => {
+export const getQueueMorphWeight = (queueProgress: number, expandProgress: number): number => {
   'worklet'
-  const t = getQueueMorphWindowProgress(queueProgress)
-  const scrollOffset = scrollY * clamp01(queueProgress)
-  if (t <= 0) return { left: full.left, size: full.size, top: full.top - scrollOffset }
-  if (t >= 1) return { left: compact.left, size: compact.size, top: compact.top - scrollOffset }
-
-  return {
-    left: interpolate(full.left, compact.left, t),
-    size: interpolate(full.size, compact.size, t),
-    top: interpolate(full.top, compact.top, t) - scrollOffset,
-  }
+  return getQueueMorphWindowProgress(queueProgress) * clamp01(expandProgress)
 }
 
 /**
- * Title/subtitle flight over the artwork window: the rendered block rectangle
- * interpolates to the compact slot while the glyph scale shrinks uniformly to
- * the compact font size. Worklet-safe.
- * @param full - Fullscreen title block rect.
- * @param compact - Compact queue title slot rect.
- * @param queueProgress - Queue morph progress (0 = cover, 1 = list).
+ * Vertical local offset of the queue's persistent layers: the queue page's
+ * pager-column travel (history pull moves the queue page down by one page
+ * height) minus the list scroll, both following the queue progress and fading
+ * out with the expand progress so a collapse lands cleanly on the pill.
+ * Worklet-safe.
  * @param scrollY - Live queue list offset.
- */
-export const getQueueTitleSlot = (
-  full: QueueRect,
-  compact: QueueRect,
-  queueProgress: number,
-  scrollY: number,
-): { glyphScale: number; rect: QueueRect } => {
-  'worklet'
-  const t = getQueueMorphWindowProgress(queueProgress)
-  const scrollOffset = scrollY * clamp01(queueProgress)
-  const compactGlyph = FONT_SIZES.lg / FULLSCREEN_TRACK_FONT_SIZE
-  if (t <= 0) return { glyphScale: 1, rect: { ...full, top: full.top - scrollOffset } }
-  if (t >= 1)
-    return { glyphScale: compactGlyph, rect: { ...compact, top: compact.top - scrollOffset } }
-
-  return {
-    glyphScale: interpolate(1, compactGlyph, t),
-    rect: {
-      height: interpolate(full.height, compact.height, t),
-      left: interpolate(full.left, compact.left, t),
-      top: interpolate(full.top, compact.top, t) - scrollOffset,
-      width: interpolate(full.width, compact.width, t),
-    },
-  }
-}
-
-/**
- * Favorites cluster flight over the artwork window; the list scroll offset
- * follows the queue progress. Worklet-safe.
- * @param full - Fullscreen favorites slot rect.
- * @param compact - Compact queue favorites slot rect.
+ * @param pagerProgress - Queue pager progress (0 = queue page, 1 = history page).
+ * @param pagerPageHeight - Measured pager page height in dp.
  * @param queueProgress - Queue morph progress (0 = cover, 1 = list).
- * @param scrollY - Live queue list offset.
+ * @param expandProgress - Expand/collapse progress (0 = mini pill, 1 = fullscreen).
  */
-export const getQueueFavoritesSlot = (
-  full: QueueRect,
-  compact: QueueRect,
-  queueProgress: number,
+export const getQueueLayerOffsetY = (
   scrollY: number,
-): QueueRect => {
+  pagerProgress: number,
+  pagerPageHeight: number,
+  queueProgress: number,
+  expandProgress: number,
+): number => {
   'worklet'
-  const t = getQueueMorphWindowProgress(queueProgress)
-  const scrollOffset = scrollY * clamp01(queueProgress)
-  if (t <= 0) return { ...full, top: full.top - scrollOffset }
-  if (t >= 1) return { ...compact, top: compact.top - scrollOffset }
+  const pagerOffset = clamp01(pagerProgress) * Math.max(pagerPageHeight, 0)
+  const q = clamp01(queueProgress)
+  const p = clamp01(expandProgress)
 
-  return {
-    height: interpolate(full.height, compact.height, t),
-    left: interpolate(full.left, compact.left, t),
-    top: interpolate(full.top, compact.top, t) - scrollOffset,
-    width: interpolate(full.width, compact.width, t),
-  }
+  return (pagerOffset - scrollY) * q * p
 }

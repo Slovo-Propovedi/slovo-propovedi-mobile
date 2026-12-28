@@ -9,10 +9,9 @@ import { getFullscreenMiddleArea } from '../ui/FullscreenContent/useFullscreenCo
 import { MORPH_ARTWORK_END } from './getMorphPoses'
 import { getFullscreenFavoritesRect, getQueueCompactSlots } from './queueMorphGeometry'
 import {
-  getQueueFavoritesSlot,
+  getQueueLayerOffsetY,
+  getQueueMorphWeight,
   getQueueMorphWindowProgress,
-  getQueueSquareFlight,
-  getQueueTitleSlot,
 } from './queueMorphPose'
 import { FULLSCREEN_TRACK_FONT_SIZE, getTrackTextHeight } from './trackTextMetrics'
 
@@ -112,14 +111,7 @@ describe('getFullscreenFavoritesRect — TrackInfoRow favorites slot', () => {
   })
 })
 
-describe('queue morph flight window — parity with the artwork window', () => {
-  const FULL = { left: 40, size: 320, top: 140 }
-  const COMPACT = { left: 32, size: 80, top: 64 }
-  const FULL_TITLE = { height: 59.6, left: 32, top: 400, width: 278 }
-  const COMPACT_TITLE = { height: 44.7, left: 124, top: 81.65, width: 154 }
-  const FULL_FAVORITES = { height: 48, left: 310, top: 405.8, width: 90 }
-  const COMPACT_FAVORITES = { height: 48, left: 278, top: 80, width: 90 }
-
+describe('queue morph flight window — parity and offsets', () => {
   test('normalizes progress into the shared artwork window', () => {
     expect(getQueueMorphWindowProgress(0)).toBe(0)
     expect(getQueueMorphWindowProgress(MORPH_ARTWORK_END / 2)).toBeCloseTo(0.5, 10)
@@ -127,75 +119,31 @@ describe('queue morph flight window — parity with the artwork window', () => {
     expect(getQueueMorphWindowProgress(1)).toBe(1)
   })
 
-  test('cover, title and favorites land on their compact slots at MORPH_ARTWORK_END', () => {
-    expect(getQueueSquareFlight(FULL, COMPACT, MORPH_ARTWORK_END, 0)).toEqual(COMPACT)
-    expect(getQueueTitleSlot(FULL_TITLE, COMPACT_TITLE, MORPH_ARTWORK_END, 0).rect).toEqual(
-      COMPACT_TITLE,
-    )
-    expect(getQueueFavoritesSlot(FULL_FAVORITES, COMPACT_FAVORITES, MORPH_ARTWORK_END, 0)).toEqual(
-      COMPACT_FAVORITES,
-    )
+  test('attenuates the queue flight with the expand progress so a collapse chains cleanly', () => {
+    expect(getQueueMorphWeight(0, 1)).toBe(0)
+    expect(getQueueMorphWeight(MORPH_ARTWORK_END, 1)).toBe(1)
+    expect(getQueueMorphWeight(MORPH_ARTWORK_END / 2, 1)).toBeCloseTo(0.5, 10)
+    expect(getQueueMorphWeight(MORPH_ARTWORK_END, 0.5)).toBe(0.5)
+    expect(getQueueMorphWeight(MORPH_ARTWORK_END, 0)).toBe(0)
   })
 
-  test('starts exactly on the fullscreen slots and stays there until the morph starts', () => {
-    expect(getQueueSquareFlight(FULL, COMPACT, 0, 0)).toEqual(FULL)
-    expect(getQueueTitleSlot(FULL_TITLE, COMPACT_TITLE, 0, 0)).toEqual({
-      glyphScale: 1,
-      rect: FULL_TITLE,
-    })
-    expect(getQueueFavoritesSlot(FULL_FAVORITES, COMPACT_FAVORITES, 0, 0)).toEqual(FULL_FAVORITES)
+  test('combines the queue scroll and pager column offsets with the morph progress', () => {
+    const PAGE = 500
+
+    expect(getQueueLayerOffsetY(0, 0, PAGE, 0, 1)).toBe(0)
+    expect(getQueueLayerOffsetY(0, 0, PAGE, 1, 1)).toBe(0)
+    expect(getQueueLayerOffsetY(40, 0, PAGE, 1, 1)).toBe(-40)
+    expect(getQueueLayerOffsetY(0, 0.5, PAGE, 1, 1)).toBe(250)
+    expect(getQueueLayerOffsetY(40, 0.5, PAGE, 1, 1)).toBe(210)
+    expect(getQueueLayerOffsetY(0, 1, PAGE, 1, 1)).toBe(PAGE)
   })
 
-  test('all three elements are at the same fraction of their travel at every sample', () => {
-    const fraction = (from: number, to: number, value: number) => (value - from) / (to - from)
+  test('scales both offsets with the queue progress and fades them out with the expand progress', () => {
+    const PAGE = 500
 
-    for (const progress of [0.1, 0.2, 0.35, 0.5, 0.6, MORPH_ARTWORK_END]) {
-      const cover = getQueueSquareFlight(FULL, COMPACT, progress, 0)
-      const title = getQueueTitleSlot(FULL_TITLE, COMPACT_TITLE, progress, 0)
-      const favorites = getQueueFavoritesSlot(FULL_FAVORITES, COMPACT_FAVORITES, progress, 0)
-
-      expect(fraction(FULL.left, COMPACT.left, cover.left)).toBeCloseTo(
-        getQueueMorphWindowProgress(progress),
-        10,
-      )
-      expect(fraction(FULL_TITLE.width, COMPACT_TITLE.width, title.rect.width)).toBeCloseTo(
-        getQueueMorphWindowProgress(progress),
-        10,
-      )
-      expect(fraction(FULL_FAVORITES.top, COMPACT_FAVORITES.top, favorites.top)).toBeCloseTo(
-        getQueueMorphWindowProgress(progress),
-        10,
-      )
-    }
-  })
-
-  test('title glyphs scale uniformly from fullscreen to the compact font size', () => {
-    const half = getQueueTitleSlot(FULL_TITLE, COMPACT_TITLE, MORPH_ARTWORK_END / 2, 0)
-
-    expect(half.glyphScale).toBeCloseTo((1 + TITLE_RATIO) / 2, 10)
-    expect(
-      getQueueTitleSlot(FULL_TITLE, COMPACT_TITLE, MORPH_ARTWORK_END, 0).glyphScale,
-    ).toBeCloseTo(TITLE_RATIO, 10)
-  })
-
-  test('a scrolled queue shifts the landed slots upward with the list offset', () => {
-    const scrollY = 40
-
-    expect(getQueueSquareFlight(FULL, COMPACT, 1, scrollY)).toEqual({
-      ...COMPACT,
-      top: COMPACT.top - scrollY,
-    })
-    expect(getQueueTitleSlot(FULL_TITLE, COMPACT_TITLE, 1, scrollY).rect.top).toBe(
-      COMPACT_TITLE.top - scrollY,
-    )
-    expect(getQueueFavoritesSlot(FULL_FAVORITES, COMPACT_FAVORITES, 1, scrollY).top).toBe(
-      COMPACT_FAVORITES.top - scrollY,
-    )
-    // The offset follows the queue progress: the cover rest pays nothing.
-    const window = 0.5 / MORPH_ARTWORK_END
-    expect(getQueueSquareFlight(FULL, COMPACT, 0.5, scrollY).top).toBeCloseTo(
-      FULL.top + (COMPACT.top - FULL.top) * window - scrollY * 0.5,
-      10,
-    )
+    expect(getQueueLayerOffsetY(0, 1, PAGE, 0.5, 1)).toBe(PAGE / 2)
+    expect(getQueueLayerOffsetY(0, 1, PAGE, 1, 0.5)).toBe(PAGE / 2)
+    expect(getQueueLayerOffsetY(0, 1, PAGE, 1, 0)).toBe(0)
+    expect(getQueueLayerOffsetY(100, 1, PAGE, 1, 0)).toBe(0)
   })
 })

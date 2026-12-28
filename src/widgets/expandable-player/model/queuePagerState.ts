@@ -10,6 +10,13 @@ import { animateQueuePagerTo } from './queuePagerControls'
  */
 export const queuePagerProgressSv = makeMutable(0)
 
+/**
+ * Measured height of one pager page (the queue viewport), mirrored on the UI
+ * thread so the persistent queue layers ride the pager column by the same
+ * page-height term and clip at the same bottom edge.
+ */
+export const queuePagerPageHeightSv = makeMutable(0)
+
 /** Settled page of the queue pager, read by the back/Escape cascade. */
 export const queuePagerPageAtom = atom<QueuePagerPage>('queue', 'queuePagerPageAtom')
 

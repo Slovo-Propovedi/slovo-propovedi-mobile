@@ -55,12 +55,7 @@ const WORKLET_HELPERS: Array<[string, string[]]> = [
   ['../lib/queueMorphGeometry.ts', ['getQueueCompactSlots', 'getFullscreenFavoritesRect']],
   [
     '../lib/queueMorphPose.ts',
-    [
-      'getQueueMorphWindowProgress',
-      'getQueueSquareFlight',
-      'getQueueTitleSlot',
-      'getQueueFavoritesSlot',
-    ],
+    ['getQueueMorphWindowProgress', 'getQueueMorphWeight', 'getQueueLayerOffsetY'],
   ],
   ['../lib/getBackdropCrossfadeOpacity.ts', ['getBackdropCrossfadeOpacity']],
   ['../lib/getContainerGeometryStyle.ts', ['getContainerGeometryStyle']],

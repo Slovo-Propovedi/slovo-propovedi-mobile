@@ -14,6 +14,7 @@ import { getQueueCompactSlots } from '../../lib/queueMorphGeometry'
 import { type ExpandFlightGeometry, ExpandFlightProvider } from '../../model/expandFlightContext'
 import { miniPillOpacitySv } from '../../model/miniPillFade'
 import { playlistScrollYSv } from '../../model/playlistScrollY'
+import { queuePagerPageHeightSv, queuePagerProgressSv } from '../../model/queuePagerState'
 import { showDetailsAtom } from '../../model/showDetailsAtom'
 import { getFullscreenMiddleArea } from '../FullscreenContent/useFullscreenCollapseStyles'
 import { getExpandArtworkFlightFromChannels } from './getExpandArtworkFlightFromChannels'
@@ -155,6 +156,8 @@ const renderCover = async (
   progressRef.current = null
   miniPillOpacitySv.value = 1
   playlistScrollYSv.value = 0
+  queuePagerProgressSv.value = 0
+  queuePagerPageHeightSv.value = 0
   const morph = makeMutable(options.morph ?? 0)
 
   const view = await renderWithProviders(
@@ -172,6 +175,7 @@ const renderCover = async (
   if (!progress) throw new Error('progress was not exposed')
 
   return {
+    clip: () => worklets.at(-2)?.(),
     ctx: view.ctx,
     geometry,
     morph,
@@ -339,15 +343,12 @@ describe('<PersistentCover>', () => {
   test('clips the landed cover at the panel edge only while the queue surface is active', async () => {
     const geometry = createGeometry()
     const clipTop = getQueueCompactSlots(geometry).clipTop
-    const findClipWindow = () =>
-      screen.root?.queryAll(node => {
-        const style = StyleSheet.flatten(node.props.style)
-
-        return style?.overflow === 'hidden' && style?.top !== undefined
-      })[0]
     const view = await renderCover(geometry, { isQueueSurface: true, morph: 1 })
+    queuePagerPageHeightSv.value = 480
+    const queueClip = view.clip() as { bottom?: number; top?: number }
 
-    expect(StyleSheet.flatten(findClipWindow()?.props.style)?.top).toBe(clipTop)
+    expect(queueClip.top).toBe(clipTop)
+    expect(queueClip.bottom).toBe(800 - clipTop - 480)
 
     await view.rerender(
       <ExpandFlightProvider value={geometry}>
@@ -360,7 +361,99 @@ describe('<PersistentCover>', () => {
         />
       </ExpandFlightProvider>,
     )
-    expect(StyleSheet.flatten(findClipWindow()?.props.style)?.top).toBe(0)
+    const fullClip = view.clip() as { bottom?: number; top?: number }
+
+    expect(fullClip.top).toBe(0)
+    expect(fullClip.bottom).toBe(0)
+  })
+
+  test('rides the queue pager column down with the history pull and leaves the viewport at history rest', async () => {
+    const geometry = createGeometry()
+    const {
+      geometry: live,
+      morph,
+      pose,
+      progress,
+    } = await renderCover(geometry, {
+      isQueueSurface: true,
+      morph: 1,
+    })
+    const compact = getQueueCompactSlots(live).cover
+    const clipTop = getQueueCompactSlots(live).clipTop
+    const PAGE_HEIGHT = 480
+    progress.value = 1
+    morph.value = 1
+    queuePagerPageHeightSv.value = PAGE_HEIGHT
+
+    queuePagerProgressSv.value = 0.5
+    const midPose = pose()
+    if (!midPose) throw new Error(NO_POSE_MESSAGE)
+    const midCenter = composedScreenCenter(midPose, 1, live)
+
+    expect(midCenter.x).toBeCloseTo(compact.left + compact.size / 2, 6)
+    expect(midCenter.y).toBeCloseTo(compact.top + compact.size / 2 + PAGE_HEIGHT / 2, 6)
+
+    queuePagerProgressSv.value = 1
+    const historyPose = pose()
+    if (!historyPose) throw new Error(NO_POSE_MESSAGE)
+    const historyCenter = composedScreenCenter(historyPose, 1, live)
+    const historyTop = historyCenter.y - compact.size / 2
+    const clipBottom = clipTop + PAGE_HEIGHT
+
+    expect(historyCenter.y).toBeCloseTo(compact.top + compact.size / 2 + PAGE_HEIGHT, 6)
+    expect(historyTop).toBeGreaterThanOrEqual(clipBottom)
+  })
+
+  test('chains a player collapse that overlaps the queue-close flight without a stale pose near the pill', async () => {
+    const geometry = createGeometry()
+    const {
+      geometry: live,
+      morph,
+      pose,
+      progress,
+    } = await renderCover(geometry, {
+      isQueueSurface: true,
+      morph: 1,
+    })
+    const flight = getExpandArtworkFlightFromChannels(live)
+    const compact = getQueueCompactSlots(live).cover
+    progress.value = 1
+    morph.value = 1
+
+    // Pager rest: cover sits on the compact slot.
+    const queuePose = pose()
+    if (!queuePose) throw new Error(NO_POSE_MESSAGE)
+    expect(composedScreenCenter(queuePose, 1, live).x).toBeCloseTo(
+      compact.left + compact.size / 2,
+      6,
+    )
+
+    // Both flights overlap mid-way: the pose stays a valid scaled square.
+    progress.value = 0.5
+    morph.value = 0.5
+    const overlap = pose()
+    if (!overlap) throw new Error(NO_POSE_MESSAGE)
+    const overlapScale = composedVisualScale(overlap, 0.5, live)
+
+    expect(overlapScale.x).toBeGreaterThan(0)
+    expect(overlapScale.y).toBeGreaterThan(0)
+
+    // Collapse lands on the pill even with a residual queue-close progress.
+    progress.value = 0
+    morph.value = 0.5
+    const landed = pose()
+    if (!landed) throw new Error(NO_POSE_MESSAGE)
+    const landedCenter = composedScreenCenter(landed, 0, live)
+    const landedScale = composedVisualScale(landed, 0, live)
+    const landedSizeX = flight.fullSize * landedScale.x
+    const landedSizeY = flight.fullSize * landedScale.y
+    const miniCenterX = flight.miniCenterX
+    const miniCenterY = flight.sheetTop + flight.pillHeight / 2
+
+    expect(landedCenter.x).toBeCloseTo(miniCenterX, 6)
+    expect(landedCenter.y).toBeCloseTo(miniCenterY, 6)
+    expect(landedSizeX).toBeCloseTo(flight.miniSize, 6)
+    expect(landedSizeY).toBeCloseTo(flight.miniSize, 6)
   })
 
   test('reads rotated window geometry from the shared channels on the next frame', async () => {

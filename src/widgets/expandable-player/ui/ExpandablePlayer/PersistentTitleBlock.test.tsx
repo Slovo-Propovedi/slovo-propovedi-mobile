@@ -9,6 +9,7 @@ import { MORPH_ARTWORK_END } from '../../lib/getMorphPoses'
 import { getQueueCompactSlots } from '../../lib/queueMorphGeometry'
 import { type ExpandFlightGeometry, ExpandFlightProvider } from '../../model/expandFlightContext'
 import { playlistScrollYSv } from '../../model/playlistScrollY'
+import { queuePagerPageHeightSv, queuePagerProgressSv } from '../../model/queuePagerState'
 import { showPlaylistAtom } from '../../model/showPlaylistAtom'
 import { getLocalExpandTitlePose } from './expandTitleLocalPose'
 import { getTitleMarqueeViewportWidth } from './expandTitlePose'
@@ -219,12 +220,16 @@ describe('<PersistentTitleBlock> queue pose', () => {
     mockState.mountCount = 0
     mockState.props.length = 0
     playlistScrollYSv.value = 0
+    queuePagerProgressSv.value = 0
+    queuePagerPageHeightSv.value = 0
   })
 
   interface TitlePoseInput {
     geometry: ExpandFlightGeometry
     isQueueSurface?: boolean
     morphProgress: number
+    pageHeight?: number
+    pagerProgress?: number
     progress: number
     scrollY?: number
     showPlaylist?: boolean
@@ -234,11 +239,15 @@ describe('<PersistentTitleBlock> queue pose', () => {
     geometry,
     isQueueSurface = true,
     morphProgress,
+    pageHeight = 0,
+    pagerProgress = 0,
     progress,
     scrollY = 0,
     showPlaylist = false,
   }: TitlePoseInput) => {
     playlistScrollYSv.value = scrollY
+    queuePagerProgressSv.value = pagerProgress
+    queuePagerPageHeightSv.value = pageHeight
     const progressSv = makeMutable(progress)
     const morphSv = makeMutable(morphProgress)
     const view = await renderWithProviders(
@@ -472,6 +481,78 @@ describe('<PersistentTitleBlock> queue pose', () => {
       expect(screen.getByText(AUDIO.title)).toBe(firstTitle)
     }
     expect(mockState.mountCount).toBe(2)
+  })
+
+  test('rides the queue pager column down with the history pull', async () => {
+    const geometry = makeGeometry()
+    const compact = getQueueCompactSlots(geometry).title
+    await renderTitlePose({
+      geometry,
+      morphProgress: 1,
+      pageHeight: 480,
+      pagerProgress: 0.5,
+      progress: 1,
+      showPlaylist: true,
+    })
+
+    expect(readComposedTitle(geometry).top).toBeCloseTo(compact.top + 240, 6)
+  })
+
+  test('leaves the queue viewport at history rest and clips the queue layers there', async () => {
+    const geometry = makeGeometry()
+    const clipTop = getQueueCompactSlots(geometry).clipTop
+    const compact = getQueueCompactSlots(geometry).title
+    const pageHeight = 480
+    const view = await renderTitlePose({
+      geometry,
+      morphProgress: 1,
+      pageHeight,
+      pagerProgress: 1,
+      progress: 1,
+      showPlaylist: true,
+    })
+    const pose = readComposedTitle(geometry)
+    const clipWindow = screen.root?.queryAll(node => {
+      const style = StyleSheet.flatten(node.props.style)
+
+      return style?.overflow === 'hidden' && style?.top !== undefined
+    })[0]
+    const clipStyle = StyleSheet.flatten(clipWindow?.props.style)
+    const clipBottom = clipTop + pageHeight
+
+    expect(pose.top).toBeCloseTo(compact.top + pageHeight, 6)
+    expect(pose.top).toBeGreaterThanOrEqual(clipBottom)
+    expect(clipStyle).toEqual(expect.objectContaining({ top: clipTop }))
+    expect(view).toBeDefined()
+  })
+
+  test('keeps the expand pose when a player collapse overlaps the queue-close flight', async () => {
+    const geometry = makeGeometry()
+    const base = await renderTitlePose({
+      geometry,
+      isQueueSurface: false,
+      morphProgress: 0,
+      progress: 0,
+    })
+    const basePose = readComposedTitle(geometry)
+    const baseGlyph = readGlyphScale()
+
+    await renderTitlePose({
+      geometry,
+      isQueueSurface: false,
+      morphProgress: 0.5,
+      progress: 0,
+    })
+    const overlapPose = readComposedTitle(geometry)
+    const overlapGlyph = readGlyphScale()
+
+    expect(overlapPose.left).toBeCloseTo(basePose.left, 6)
+    expect(overlapPose.top).toBeCloseTo(basePose.top, 6)
+    expect(overlapPose.width).toBeCloseTo(basePose.width, 6)
+    expect(overlapPose.height).toBeCloseTo(basePose.height, 6)
+    expect(overlapGlyph.x).toBeCloseTo(baseGlyph.x, 6)
+    expect(overlapGlyph.y).toBeCloseTo(baseGlyph.y, 6)
+    expect(base).toBeDefined()
   })
 
   test('keeps the queue-rest title readable by assistive tech', async () => {

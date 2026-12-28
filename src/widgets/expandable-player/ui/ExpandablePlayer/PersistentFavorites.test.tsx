@@ -9,6 +9,7 @@ import { MORPH_ARTWORK_END } from '../../lib/getMorphPoses'
 import { getFullscreenFavoritesRect, getQueueCompactSlots } from '../../lib/queueMorphGeometry'
 import { type ExpandFlightGeometry, ExpandFlightProvider } from '../../model/expandFlightContext'
 import { playlistScrollYSv } from '../../model/playlistScrollY'
+import { queuePagerPageHeightSv, queuePagerProgressSv } from '../../model/queuePagerState'
 import { showPlaylistAtom } from '../../model/showPlaylistAtom'
 import { ExpandStagingContext } from '../FullscreenContent/expandStagingContext'
 import { type FullscreenControlsFocus } from '../FullscreenContent/fullscreenControlsFocus.types'
@@ -101,6 +102,8 @@ const renderFavorites = async ({
   showPlaylist = false,
   isQueueSurface = showPlaylist,
   morphProgress = 0,
+  pageHeight = 0,
+  pagerProgress = 0,
   progress = 1,
 }: {
   expanded?: boolean
@@ -108,6 +111,8 @@ const renderFavorites = async ({
   isMorphing?: boolean
   isQueueSurface?: boolean
   morphProgress?: number
+  pageHeight?: number
+  pagerProgress?: number
   progress?: number
   showPlaylist?: boolean
 } = {}) => {
@@ -115,6 +120,8 @@ const renderFavorites = async ({
   mockFavoritesMounts = 0
   worklets.length = 0
   playlistScrollYSv.value = 0
+  queuePagerProgressSv.value = pagerProgress
+  queuePagerPageHeightSv.value = pageHeight
   const geometry = makeGeometry()
   const progressSv = makeMutable(progress)
   const morphSv = makeMutable(morphProgress)
@@ -327,5 +334,82 @@ describe('<PersistentFavorites>', () => {
     expect(focus?.addToPlaylist?.ref).toEqual(expect.any(Function))
     expect(focus?.favorite?.nextFocusDown).toBe(77)
     expect(focus?.favorite?.chromeDown).toBe('favorite')
+  })
+
+  test('rides the queue pager column down with the history pull', async () => {
+    const { geometry, morphSv, progressSv } = await renderFavorites({
+      isQueueSurface: true,
+      morphProgress: 1,
+      pageHeight: 480,
+      pagerProgress: 0.5,
+      progress: 1,
+      showPlaylist: true,
+    })
+    const compact = getQueueCompactSlots(geometry).favorites
+    const full = getFullscreenFavoritesRect({
+      fontScale: 1,
+      fullScreenHeight: 800,
+      insetsLeft: 0,
+      insetsRight: 0,
+      insetsTop: 0,
+      screenWidth: 400,
+      wideBottomInset: 20,
+    })
+    morphSv.value = 1
+    progressSv.value = 1
+    const pose = lastPose()()
+
+    expect(full.top + pose.transform[1].translateY).toBeCloseTo(compact.top + 240, 6)
+  })
+
+  test('leaves the queue viewport at history rest and clips the layer there', async () => {
+    const { geometry, morphSv, progressSv } = await renderFavorites({
+      isQueueSurface: true,
+      morphProgress: 1,
+      pageHeight: 480,
+      pagerProgress: 1,
+      progress: 1,
+      showPlaylist: true,
+    })
+    const compact = getQueueCompactSlots(geometry).favorites
+    const clipTop = getQueueCompactSlots(geometry).clipTop
+    const full = getFullscreenFavoritesRect({
+      fontScale: 1,
+      fullScreenHeight: 800,
+      insetsLeft: 0,
+      insetsRight: 0,
+      insetsTop: 0,
+      screenWidth: 400,
+      wideBottomInset: 20,
+    })
+    morphSv.value = 1
+    progressSv.value = 1
+    const pose = lastPose()()
+    const clip = (worklets[0] as unknown as () => { bottom?: number; top?: number })()
+
+    expect(full.top + pose.transform[1].translateY).toBeCloseTo(compact.top + 480, 6)
+    expect(full.top + pose.transform[1].translateY).toBeGreaterThanOrEqual(clipTop + 480)
+    expect(clip.top).toBe(clipTop)
+    expect(clip.bottom).toBe(800 - clipTop - 480)
+  })
+
+  test('keeps the expand pose when a player collapse overlaps the queue-close flight', async () => {
+    const base = await renderFavorites({
+      isQueueSurface: false,
+      morphProgress: 0,
+      progress: 0,
+    })
+    const basePose = lastPose()()
+    const baseMorph = base.morphSv
+
+    const overlap = await renderFavorites({
+      isQueueSurface: false,
+      morphProgress: 0.5,
+      progress: 0,
+    })
+    const overlapPose = lastPose()()
+
+    expect(overlapPose).toEqual(basePose)
+    expect(overlap.morphSv).not.toBe(baseMorph)
   })
 })

@@ -1,14 +1,8 @@
 import { RADIUSES } from 'shared/ui/theme'
 import { type ExpandArtworkFlight } from '../../lib/expandArtworkFlight'
 import { getExpandArtworkLocalPose } from '../../lib/expandArtworkLocalPose'
-import {
-  getContainerLocalPoseX,
-  getContainerLocalPoseY,
-  getContainerLocalScale,
-} from '../../lib/getContainerLocalPose'
-import { getContainerTransformStyle } from '../../lib/getContainerTransformStyle'
 import { getQueueCompactSlots } from '../../lib/queueMorphGeometry'
-import { getQueueSquareFlight } from '../../lib/queueMorphPose'
+import { getQueueLayerOffsetY, getQueueMorphWeight } from '../../lib/queueMorphPose'
 import { type ExpandFlightGeometry } from '../../model/expandFlightContext'
 
 /** Container-local cover pose, including the cover ↔ queue flight. */
@@ -21,10 +15,12 @@ interface QueueCoverLocalPose {
 }
 
 /**
- * Container-local cover pose including the queue morph: over the artwork
- * window the cover shrinks and flies to the compact queue slot (following the
- * list scroll); the corner radius projects circular at the compact size.
- * Worklet-safe: called directly from the cover's animated style.
+ * Container-local cover pose including the queue morph: the flight is blended
+ * in container-local space and attenuated by the expand progress, so at p = 1
+ * it lands on the compact queue slot (following the list scroll and pager
+ * column) while an overlapping player collapse fades the queue term out and
+ * arrives exactly on the mini pill at p = 0. Worklet-safe: called directly from
+ * the cover's animated style.
  * @param progress - Expand/collapse progress (0 = mini pill, 1 = fullscreen).
  * @param flight - Screen-space cover flight geometry.
  * @param channels - Pre-paint window geometry channels.
@@ -32,6 +28,8 @@ interface QueueCoverLocalPose {
  * @param tuckY - Screen-space tuck/pill-shift offset in dp.
  * @param queueProgress - Queue morph progress (0 = cover, 1 = list).
  * @param scrollY - Live queue list offset.
+ * @param pagerProgress - Queue pager progress (0 = queue page, 1 = history page).
+ * @param pagerPageHeight - Measured pager page height in dp.
  */
 export const getQueueCoverLocalPose = (
   progress: number,
@@ -41,10 +39,12 @@ export const getQueueCoverLocalPose = (
   tuckY = 0,
   queueProgress = 0,
   scrollY = 0,
+  pagerProgress = 0,
+  pagerPageHeight = 0,
 ): QueueCoverLocalPose => {
   'worklet'
   const base = getExpandArtworkLocalPose(progress, flight, channels, reducedMotion, tuckY)
-  if (queueProgress <= 0)
+  if (queueProgress <= 0 || progress <= 0)
     return {
       borderRadius: base.radius,
       scaleX: base.scaleX,
@@ -53,32 +53,26 @@ export const getQueueCoverLocalPose = (
       translateY: base.translateY,
     }
 
-  const [{ translateX: cx }, { translateY: cy }, { scaleX: sx }, { scaleY: sy }] =
-    getContainerTransformStyle(progress, channels)
   const compact = getQueueCompactSlots(channels).cover
-  const fullSquare = {
-    left: flight.endCenterX - flight.fullSize / 2,
-    size: flight.fullSize,
-    top: flight.endCenterY - flight.fullSize / 2,
-  }
-  const target = getQueueSquareFlight(fullSquare, compact, queueProgress, scrollY)
-  const baseCenterX = cx + sx * (flight.endCenterX + base.translateX)
-  const baseCenterY = cy + sy * (flight.endCenterY + base.translateY)
-  const baseSizeX = flight.fullSize * base.scaleX * sx
-  const baseSizeY = flight.fullSize * base.scaleY * sy
-  const targetCenterX = target.left + target.size / 2 + (baseCenterX - flight.endCenterX)
-  const targetCenterY = target.top + target.size / 2 + (baseCenterY - flight.endCenterY)
-  const targetSizeX = target.size + (baseSizeX - flight.fullSize)
-  const targetSizeY = target.size + (baseSizeY - flight.fullSize)
-  const visualScaleX = flight.fullSize > 0 ? targetSizeX / flight.fullSize : 1
-  const visualScaleY = flight.fullSize > 0 ? targetSizeY / flight.fullSize : 1
-  const netScale = (visualScaleX + visualScaleY) / 2
+  const weight = getQueueMorphWeight(queueProgress, progress)
+  const offsetY = getQueueLayerOffsetY(
+    scrollY,
+    pagerProgress,
+    pagerPageHeight,
+    queueProgress,
+    progress,
+  )
+  const fullSize = flight.fullSize > 0 ? flight.fullSize : 1
+  const restScale = compact.size / fullSize
+  const restRadius = restScale > 0 ? RADIUSES.slider / restScale : RADIUSES.slider
+  const restTranslateX = compact.left + compact.size / 2 - flight.endCenterX
+  const restTranslateY = compact.top + compact.size / 2 - flight.endCenterY
 
   return {
-    borderRadius: netScale > 0 ? RADIUSES.slider / netScale : base.radius,
-    scaleX: getContainerLocalScale(visualScaleX, sx),
-    scaleY: getContainerLocalScale(visualScaleY, sy),
-    translateX: getContainerLocalPoseX(targetCenterX, cx, sx, flight.endCenterX),
-    translateY: getContainerLocalPoseY(targetCenterY, cy, sy, flight.endCenterY),
+    borderRadius: base.radius + (restRadius - base.radius) * weight,
+    scaleX: base.scaleX + (restScale - base.scaleX) * weight,
+    scaleY: base.scaleY + (restScale - base.scaleY) * weight,
+    translateX: base.translateX + (restTranslateX - base.translateX) * weight,
+    translateY: base.translateY + (restTranslateY - base.translateY) * weight + offsetY,
   }
 }

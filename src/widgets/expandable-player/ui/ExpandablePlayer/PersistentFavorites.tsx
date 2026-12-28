@@ -1,5 +1,5 @@
 import { useAtom } from '@reatom/npm-react'
-import { StyleSheet, View } from 'react-native'
+import { StyleSheet } from 'react-native'
 import Animated, { type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { type AudioPlayerData } from 'entities/sermon'
 import {
@@ -64,7 +64,7 @@ export const PersistentFavorites = ({
   const registerSheetAction = useFocusTargetRegistration('sheetAction')
   const { focusHandlersFor } = useSheetChromeDownFocus()
   const { favoriteFocus } = getControlsSectionFocus(focusChain)
-  const { clipTop, frame, poseStyle } = usePersistentFavoritesStyle({
+  const { clipWindowStyle, frame, poseStyle } = usePersistentFavoritesStyle({
     isQueueSurface,
     morphProgress: morphProgress ?? zeroMorph,
     progress,
@@ -83,12 +83,12 @@ export const PersistentFavorites = ({
   const isActive = expanded && isExpandedSettled
 
   return (
-    <View
+    <Animated.View
       {...inertProps}
       accessibilityElementsHidden={!isActive}
+      style={[localStyles.clipWindow, clipWindowStyle]}
       pointerEvents={isActive && !isMorphing ? 'box-none' : 'none'}
       importantForAccessibility={isActive ? 'yes' : 'no-hide-descendants'}
-      style={[localStyles.clipWindow, { top: isQueueSurface ? clipTop : 0 }]}
     >
       <Animated.View style={[localStyles.layer, frame, poseStyle]}>
         <PlayerFavoriteButtons
@@ -98,7 +98,7 @@ export const PersistentFavorites = ({
           onAddToPlaylist={onAddToPlaylist}
         />
       </Animated.View>
-    </View>
+    </Animated.View>
   )
 }
 

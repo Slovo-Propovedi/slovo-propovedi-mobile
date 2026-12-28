@@ -45,7 +45,7 @@ export const ContainerLayers = (props: ContainerViewProps) => {
   const focusChain = useFullscreenControlsFocusChain(mode === 'tv')
   const [showPlaylist] = useAtom(showPlaylistAtom)
   const { isMorphing, progress: morphProgress } = useMorphTransition(showPlaylist)
-  const isQueueSurface = showPlaylist || isMorphing
+  const isQueueSurface = (showPlaylist || isMorphing) && expanded
   const transportStaging = useExpandStagingValue(progress, expanded === isExpandedSettled)
   const favoritesStaging = useExpandStagingValue(progress, expanded && isExpandedSettled)
   // Pre-mounted fullscreen content must not hit-test on web while collapsed or

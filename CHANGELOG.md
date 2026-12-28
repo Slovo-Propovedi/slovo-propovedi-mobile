@@ -39,6 +39,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Swiping down from the open queue to the History page now carries the persistent cover, title/subtitle and favorite buttons away with the queue page: their queue poses include the pager-column offset and the queue layers clip at the queue viewport bottom, so the current-sermon block no longer stays pinned above the history page and is fully hidden at history rest
+- Rapidly collapsing the player right after closing the queue no longer leaves a stale, shrunken or translucent cover near the mini pill: the queue poses now blend in container-local space and fade out with the expand progress, so an overlapping queue-close and player-collapse chain smoothly and land exactly on the pill
 - The fullscreen queue's pinned header band no longer drags its backdrop copy with the enter slide: the copy now compensates the band's enter offset so its frame stays aligned with the window backdrop while only the header content slides, and it no longer trails the flying cover/title/favorites during the queue open/close
 - Playlist pages paint cached content on the first frame with a real loading skeleton instead of a bare spinner, and resolve fresh data in the background.
 - List pagination spinners render inline in the list content, and playlist list headers keep side gutters for long titles.

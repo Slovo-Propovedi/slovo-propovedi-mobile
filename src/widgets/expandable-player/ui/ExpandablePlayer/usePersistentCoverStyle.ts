@@ -9,6 +9,7 @@ import { useMiniPillShiftTranslateY } from '../../lib/useMiniPillShiftTranslateY
 import { useExpandFlightGeometry } from '../../model/expandFlightContext'
 import { miniPillOpacitySv } from '../../model/miniPillFade'
 import { playlistScrollYSv } from '../../model/playlistScrollY'
+import { queuePagerPageHeightSv, queuePagerProgressSv } from '../../model/queuePagerState'
 import { showDetailsAtom } from '../../model/showDetailsAtom'
 import { usePlayerViewport } from '../../model/usePlayerViewport'
 import { headerControlTop } from '../FullscreenContent/expandedControlsStyles'
@@ -65,6 +66,15 @@ export const usePersistentCoverStyle = ({
   })
   const clipTop = headerControlTop(insets.top) + MIN_TOUCH_TARGET + INDENTS.low
 
+  const clipWindowStyle = useAnimatedStyle(() => {
+    if (!isQueueSurface) return { bottom: 0, top: 0 }
+
+    return {
+      bottom: channels.fullScreenHeightShared.value - clipTop - queuePagerPageHeightSv.value,
+      top: clipTop,
+    }
+  })
+
   const poseStyle = useAnimatedStyle(() => {
     const flight = derivedFlight?.value.artwork ?? getExpandArtworkFlightFromChannels(channels)
     const p = progress.value
@@ -77,6 +87,8 @@ export const usePersistentCoverStyle = ({
       tuckY,
       morphProgress.value,
       playlistScrollYSv.value,
+      queuePagerProgressSv.value,
+      queuePagerPageHeightSv.value,
     )
 
     return {
@@ -93,6 +105,7 @@ export const usePersistentCoverStyle = ({
 
   return {
     clipTop,
+    clipWindowStyle,
     frame: {
       height: fit.size,
       left: fit.left,

@@ -4,7 +4,11 @@ import * as Reanimated from 'react-native-reanimated'
 import { makeMutable, withSpring, withTiming } from 'react-native-reanimated'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { playerFocusRequestAtom } from '../../model/playerFocusRequest'
-import { queuePagerPageAtom, queuePagerProgressSv } from '../../model/queuePagerState'
+import {
+  queuePagerPageAtom,
+  queuePagerPageHeightSv,
+  queuePagerProgressSv,
+} from '../../model/queuePagerState'
 import { PlaylistHistoryView } from './PlaylistHistoryView'
 import { QueuePager } from './QueuePager'
 import { HISTORY_PREWARM_DELAY_MS } from './useHistoryPrewarm'
@@ -46,6 +50,7 @@ describe('<QueuePager>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     queuePagerProgressSv.value = 0
+    queuePagerPageHeightSv.value = 0
     queuePagerPageAtom(getSharedTestCtx(), 'queue')
   })
 
@@ -258,5 +263,24 @@ describe('<QueuePager>', () => {
     } finally {
       spy.mockRestore()
     }
+  })
+
+  test('mirrors the measured page height to the shared channel used by the persistent queue layers', async () => {
+    await renderPager()
+    const clip = screen.root?.queryAll(node => {
+      const style = StyleSheet.flatten(node.props.style)
+
+      return (
+        typeof node.props.onLayout === 'function' &&
+        style?.flex === 1 &&
+        style?.overflow === 'hidden'
+      )
+    })[0]
+
+    await act(async () => {
+      clip?.props.onLayout?.({ nativeEvent: { layout: { height: PAGE_HEIGHT } } })
+    })
+
+    expect(queuePagerPageHeightSv.value).toBe(PAGE_HEIGHT)
   })
 })

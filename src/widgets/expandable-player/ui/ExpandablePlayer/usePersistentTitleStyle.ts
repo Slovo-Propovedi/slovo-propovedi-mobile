@@ -12,6 +12,7 @@ import { getQueueMorphWindowProgress } from '../../lib/queueMorphPose'
 import { FULLSCREEN_TRACK_FONT_SIZE } from '../../lib/trackTextMetrics'
 import { useExpandFlightGeometry } from '../../model/expandFlightContext'
 import { playlistScrollYSv } from '../../model/playlistScrollY'
+import { queuePagerPageHeightSv, queuePagerProgressSv } from '../../model/queuePagerState'
 import { showDetailsAtom } from '../../model/showDetailsAtom'
 import { usePlayerViewport } from '../../model/usePlayerViewport'
 import { headerControlTop } from '../FullscreenContent/expandedControlsStyles'
@@ -64,6 +65,14 @@ export const usePersistentTitleStyle = ({
   })
   const clipTop = headerControlTop(insets.top) + MIN_TOUCH_TARGET + INDENTS.low
   const { subtitleColorStyle, titleColorStyle } = useTitleColorStyles(currentTheme, progress)
+  const clipWindowStyle = useAnimatedStyle(() => {
+    if (!isQueueSurface) return { bottom: 0, top: 0 }
+
+    return {
+      bottom: channels.fullScreenHeightShared.value - clipTop - queuePagerPageHeightSv.value,
+      top: clipTop,
+    }
+  })
   const pose = useDerivedValue(() => {
     const flight = derivedFlight?.value.title ?? getExpandTitleFlightFromChannels(channels)
 
@@ -74,6 +83,8 @@ export const usePersistentTitleStyle = ({
       reducedMotion,
       morphProgress.value,
       playlistScrollYSv.value,
+      queuePagerProgressSv.value,
+      queuePagerPageHeightSv.value,
     )
   })
   const outerStyle = useAnimatedStyle(() => ({
@@ -102,6 +113,7 @@ export const usePersistentTitleStyle = ({
   return {
     clipStyle,
     clipTop,
+    clipWindowStyle,
     contentStyle,
     frame: {
       height: fullRect.height,

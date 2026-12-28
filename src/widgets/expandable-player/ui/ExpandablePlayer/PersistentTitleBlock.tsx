@@ -1,4 +1,4 @@
-import { StyleSheet, View } from 'react-native'
+import { StyleSheet } from 'react-native'
 import Animated, { type SharedValue, useSharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { type AudioPlayerData } from 'entities/sermon'
@@ -50,11 +50,11 @@ export const PersistentTitleBlock = ({
   const fullSubtitleColor = withAlpha(COLORS.white, PLAYER_SUBTITLE_ALPHA)
 
   return (
-    <View
+    <Animated.View
       pointerEvents='none'
       accessibilityElementsHidden={hidden}
+      style={[styles.clipWindow, titleStyle.clipWindowStyle]}
       importantForAccessibility={hidden ? 'no-hide-descendants' : 'yes'}
-      style={[styles.clipWindow, { top: isQueueSurface ? titleStyle.clipTop : 0 }]}
     >
       <Animated.View style={[styles.layer, titleStyle.frame, titleStyle.outerStyle]}>
         <Animated.View style={[styles.clip, titleStyle.clipStyle]}>
@@ -71,7 +71,7 @@ export const PersistentTitleBlock = ({
           />
         </Animated.View>
       </Animated.View>
-    </View>
+    </Animated.View>
   )
 }
 

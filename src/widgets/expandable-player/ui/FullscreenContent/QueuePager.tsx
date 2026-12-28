@@ -1,6 +1,6 @@
 import { useAtom, useCtx } from '@reatom/npm-react'
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
-import { type LayoutChangeEvent, View, type ViewInstance } from 'react-native'
+import { View, type ViewInstance } from 'react-native'
 import { GestureDetector } from 'react-native-gesture-handler'
 import Animated, {
   type SharedValue,
@@ -18,6 +18,7 @@ import { useQueuePagerWheel } from '../../model/useQueuePagerWheel'
 import { PlaylistHistoryView } from './PlaylistHistoryView'
 import { playlistInlineStyles } from './PlaylistInlineView.styles'
 import { useHistoryPrewarm } from './useHistoryPrewarm'
+import { useQueuePagerPageHeight } from './useQueuePagerPageHeight'
 
 /**
  * Two-page vertical pager of the queue surface: history above, queue below,
@@ -65,21 +66,10 @@ export const QueuePager = ({
   // queue page offset = +height).
   const { height: windowHeight } = usePlayerWindowSize()
   const initialHeight = Math.max(windowHeight, 1)
-  const [pageHeight, setPageHeight] = useState(initialHeight)
+  const { handleClipLayout, pageHeight, pageHeightSv } = useQueuePagerPageHeight(initialHeight)
   const [clipNode, setClipNode] = useState<unknown>(null)
-  const pageHeightSv = useSharedValue(initialHeight)
   const historyScrollY = useSharedValue(0)
   const handleClipRef = useCallback((node: null | ViewInstance) => setClipNode(node), [])
-  const handleClipLayout = useCallback(
-    (event: LayoutChangeEvent) => {
-      const { height } = event.nativeEvent.layout
-      if (!Number.isFinite(height) || height <= 0) return
-      setPageHeight(current => (current === height ? current : height))
-      // eslint-disable-next-line react-hooks/immutability -- Reanimated shared value: intentional measurement write
-      pageHeightSv.value = height
-    },
-    [pageHeightSv],
-  )
   // Each open starts on the queue page and the cover morph never slides the
   // pager: the pre-paint reset keeps a stale history pose from flashing before
   // the first frame, on mount and whenever the morph starts (a switch animation
