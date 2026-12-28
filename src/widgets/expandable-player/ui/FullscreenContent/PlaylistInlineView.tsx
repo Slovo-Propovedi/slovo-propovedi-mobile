@@ -90,6 +90,7 @@ export const PlaylistInlineView = memo(
               playlist={playlist}
               enterStyle={enterStyle}
               isMorphing={isMorphing}
+              morphProgress={morphProgress}
               isCascadeOpen={isCascadeOpen}
               onAddToPlaylist={onAddToPlaylist}
               handleBandLayout={handleBandLayout}

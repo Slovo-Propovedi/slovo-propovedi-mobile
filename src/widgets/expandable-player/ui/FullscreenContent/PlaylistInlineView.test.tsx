@@ -201,6 +201,15 @@ describe('<PlaylistInlineView>', () => {
     expect(queryByLabelText('Показать обложку')).toBeNull()
   })
 
+  test('threads the morph progress into the pinned band copy', async () => {
+    await renderView()
+    const listProps = jest.mocked(PlaylistInlineList).mock.calls[0]?.[0]
+    const stickyHeader = listProps?.stickyHeader as
+      { props?: { morphProgress?: unknown } } | undefined
+
+    expect(stickyHeader?.props?.morphProgress).toBe(morphProgressRef.current)
+  })
+
   test('feeds the compact block and the playlist header to the list as header nodes', async () => {
     await renderView()
 

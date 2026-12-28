@@ -3,10 +3,12 @@ import Animated, {
   type AnimatedStyle,
   type SharedValue,
   useAnimatedStyle,
+  useReducedMotion,
 } from 'react-native-reanimated'
 import { markListFocusExcluded } from 'shared/lib/list-navigation'
 import { useTheme } from 'shared/ui/theme'
 import { getBandCopyShift } from '../../lib/getBandCopyShift'
+import { getListEnterPose } from '../../lib/getMorphPoses'
 import { usePlayerWindowSize } from '../../model/usePlayerWindowSize'
 import { PlayerBackdropSurface } from '../ExpandablePlayer/PlayerBackdropSurface'
 import { playlistInlineStyles, playlistInlineViewportOffset } from './PlaylistInlineView.styles'
@@ -30,6 +32,7 @@ const BAND_CELL_STYLE: ViewStyle = { zIndex: 10 }
  * @param root0.insets.left - Left safe-area inset.
  * @param root0.insets.right - Right safe-area inset.
  * @param root0.insets.top - Top safe-area inset.
+ * @param root0.morphProgress - Queue morph progress (0 = cover, 1 = list), compensating the enter offset.
  * @param root0.onLayout - Reports the band cell height for the TV viewport trim.
  * @param root0.pinOffset - Content Y at which the band pins.
  * @param root0.scrollY - Live list offset keeping the copy frame on the window;
@@ -40,6 +43,7 @@ export const PlayerStickyBand = ({
   children,
   enterStyle,
   insets,
+  morphProgress,
   onLayout,
   pinOffset,
   scrollY,
@@ -48,16 +52,24 @@ export const PlayerStickyBand = ({
   children: React.ReactNode
   enterStyle?: AnimatedStyle<ViewStyle>
   insets: { left: number; right: number; top: number }
+  morphProgress?: SharedValue<number>
   onLayout?: (event: LayoutChangeEvent) => void
   pinOffset: number
   scrollY?: SharedValue<number>
 }) => {
   const { currentTheme } = useTheme()
   const { height, width } = usePlayerWindowSize()
+  const reducedMotion = useReducedMotion()
   const viewport = playlistInlineViewportOffset(insets)
-  const copyStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: getBandCopyShift(scrollY?.value ?? 0, pinOffset) }],
-  }))
+  const copyStyle = useAnimatedStyle(() => {
+    const enterOffset = morphProgress
+      ? getListEnterPose(morphProgress.value, reducedMotion).translateY
+      : 0
+
+    return {
+      transform: [{ translateY: getBandCopyShift(scrollY?.value ?? 0, pinOffset, enterOffset) }],
+    }
+  })
 
   return (
     <Animated.View

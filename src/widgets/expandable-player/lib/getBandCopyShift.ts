@@ -15,13 +15,20 @@
  * worst-case artifact is a sub-frame shift of a blurred image — never a solid
  * slab, because the copy is always opaque and always aligned.
  *
+ * The same alignment holds during the queue morph: the cell's enter pose
+ * translates the whole band (including this copy), so `enterOffset` — the
+ * enter pose's translateY — is subtracted as well. Otherwise the backdrop
+ * slice trails the real window backdrop by the enter offset while the band
+ * slides in/out.
+ *
  * Worklet-safe: called directly by the band copy's animated style.
  * @param scrollY - Live vertical list offset.
  * @param pinOffset - Content Y at which the sticky header pins (cover block height).
- * @returns Copy translateY: the negative in-flow distance to the pin, 0 once pinned.
+ * @param enterOffset - Band enter pose translateY in dp (0 at rest / reduced motion).
+ * @returns Copy translateY: the negative in-flow distance to the pin minus the enter offset.
  */
-export const getBandCopyShift = (scrollY: number, pinOffset: number): number => {
+export const getBandCopyShift = (scrollY: number, pinOffset: number, enterOffset = 0): number => {
   'worklet'
 
-  return Math.min(scrollY - pinOffset, 0)
+  return Math.min(scrollY - pinOffset, 0) - enterOffset
 }

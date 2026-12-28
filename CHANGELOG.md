@@ -39,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The fullscreen queue's pinned header band no longer drags its backdrop copy with the enter slide: the copy now compensates the band's enter offset so its frame stays aligned with the window backdrop while only the header content slides, and it no longer trails the flying cover/title/favorites during the queue open/close
 - Playlist pages paint cached content on the first frame with a real loading skeleton instead of a bare spinner, and resolve fresh data in the background.
 - List pagination spinners render inline in the list content, and playlist list headers keep side gutters for long titles.
 - The fullscreen expand/collapse substrate no longer jumps or hangs at the endpoints: the resting glass rect now uses the same explicit `height` and viewport geometry source as the animated flight rect (the wide-layout predicate is shared too), and the flight glass carries the settled resting rect as its plain shadow-tree fallback so a mid-flight commit cannot leave it stuck before fullscreen size

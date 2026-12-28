@@ -1,7 +1,7 @@
 import { act, fireEvent, screen } from '@testing-library/react-native'
 import { Dimensions, Platform, StyleSheet } from 'react-native'
 import * as Reanimated from 'react-native-reanimated'
-import { makeMutable } from 'react-native-reanimated'
+import { makeMutable, type SharedValue } from 'react-native-reanimated'
 import { type PlaylistData } from 'entities/playlist'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks/renderWithProviders'
 import { COLORS, LightTheme, MIN_TOUCH_TARGET } from 'shared/ui/theme'
@@ -31,6 +31,7 @@ jest.mock('expo-router', () => ({
 const INSETS = { left: 12, right: 0, top: 24 }
 const BLURHASH = 'LEHV6nWB2yk8pyo0adR*.7kCMdnj'
 const HISTORY_ENTRY_LABEL = 'Открыть историю прослушивания'
+const COPY_WORKLET_MISSING = 'the band copy style worklet was not registered'
 const WINDOW = Dimensions.get('window')
 
 const PLAYLIST: PlaylistData = {
@@ -52,7 +53,13 @@ interface CopyStyle {
 
 const copyWorklets: Array<() => CopyStyle> = []
 
-const renderBand = async (scrollY = 0, { onOpenHistory }: { onOpenHistory?: () => void } = {}) => {
+const renderBand = async (
+  scrollY = 0,
+  {
+    morphProgress,
+    onOpenHistory,
+  }: { morphProgress?: SharedValue<number>; onOpenHistory?: () => void } = {},
+) => {
   const scrollYShared = makeMutable(scrollY)
 
   await renderWithProviders(
@@ -62,6 +69,7 @@ const renderBand = async (scrollY = 0, { onOpenHistory }: { onOpenHistory?: () =
         blurhash={BLURHASH}
         playlist={PLAYLIST}
         scrollY={scrollYShared}
+        morphProgress={morphProgress}
         onOpenHistory={onOpenHistory}
       />
     </ThemeContext.Provider>,
@@ -212,7 +220,7 @@ describe('<PlaylistInlineStickyBand>', () => {
     const scrollY = await renderBand(0)
     const copyStyle = copyWorklets[0]
 
-    if (!copyStyle) throw new Error('the band copy style worklet was not registered')
+    if (!copyStyle) throw new Error(COPY_WORKLET_MISSING)
 
     expect(copyStyle()).toEqual({
       transform: [{ translateY: -PLAYLIST_INLINE_COVER_BLOCK_HEIGHT }],
@@ -250,12 +258,45 @@ describe('<PlaylistInlineStickyBand>', () => {
     await renderBand(0)
     const copyStyle = copyWorklets[0]
 
-    if (!copyStyle) throw new Error('the band copy style worklet was not registered')
+    if (!copyStyle) throw new Error(COPY_WORKLET_MISSING)
 
     // Alignment is positional now, so the copy is always opaque: it can never
     // step to a misaligned solid slice on a stale scroll offset.
     expect(copyStyle()).not.toHaveProperty('opacity')
     expect(copyWorklets).toHaveLength(1)
     expect(StyleSheet.flatten(findCopyFrame()?.props.style).opacity).toBeUndefined()
+  })
+
+  test('cancels the band enter translate so the copy stays on the window during the morph', async () => {
+    const morphProgress = makeMutable(0)
+    await renderBand(0, { morphProgress })
+    const copyStyle = copyWorklets[0]
+
+    if (!copyStyle) throw new Error(COPY_WORKLET_MISSING)
+
+    // At the queue-morph start the cell is translated 24 dp below its final
+    // slot; the copy must subtract that offset too or the visible backdrop
+    // slice trails the real window backdrop.
+    expect(copyStyle()).toEqual({
+      transform: [{ translateY: -PLAYLIST_INLINE_COVER_BLOCK_HEIGHT - 24 }],
+    })
+
+    morphProgress.value = 1
+    expect(copyStyle()).toEqual({
+      transform: [{ translateY: -PLAYLIST_INLINE_COVER_BLOCK_HEIGHT }],
+    })
+  })
+
+  test('keeps the copy uncompensated under reduced motion', async () => {
+    jest.spyOn(Reanimated, 'useReducedMotion').mockReturnValue(true)
+    const morphProgress = makeMutable(0)
+    await renderBand(0, { morphProgress })
+    const copyStyle = copyWorklets[0]
+
+    if (!copyStyle) throw new Error(COPY_WORKLET_MISSING)
+
+    expect(copyStyle()).toEqual({
+      transform: [{ translateY: -PLAYLIST_INLINE_COVER_BLOCK_HEIGHT }],
+    })
   })
 })

@@ -23,6 +23,7 @@ import { PlaylistInlineStickyBand } from './PlaylistInlineStickyBand'
  * @param root0.insets.top - Top safe-area inset.
  * @param root0.isCascadeOpen - Whether rows fade in one by one on this cold open.
  * @param root0.isMorphing - Whether the cover/queue morph is in flight.
+ * @param root0.morphProgress - Queue morph progress forwarded to the sticky band copy.
  * @param root0.isOpen - Whether the queue is the open surface (not pre-mounted only).
  * @param root0.onAddToPlaylist - Opens the add-to-playlist modal.
  * @param root0.onOpenHistory - Opens the history page (non-touch entry).
@@ -41,6 +42,7 @@ export const PlaylistInlineQueuePage = ({
   isCascadeOpen,
   isMorphing,
   isOpen,
+  morphProgress,
   onAddToPlaylist,
   onOpenHistory,
   playlist,
@@ -57,6 +59,7 @@ export const PlaylistInlineQueuePage = ({
   isCascadeOpen: boolean
   isMorphing: boolean
   isOpen: boolean
+  morphProgress: SharedValue<number>
   onAddToPlaylist?: (sermon: AudioPlayerData) => void
   onOpenHistory?: () => void
   playlist: PlaylistData
@@ -92,6 +95,7 @@ export const PlaylistInlineQueuePage = ({
         playlist={playlist}
         enterStyle={enterStyle}
         onLayout={handleBandLayout}
+        morphProgress={morphProgress}
         onOpenHistory={onOpenHistory}
       />
     }

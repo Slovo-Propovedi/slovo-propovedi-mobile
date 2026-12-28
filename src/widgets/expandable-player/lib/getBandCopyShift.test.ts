@@ -27,4 +27,25 @@ describe('getBandCopyShift', () => {
       expect(screenTop + getBandCopyShift(scrollY, PIN_OFFSET)).toBe(0)
     }
   })
+
+  test('subtracts the enter offset so the copy stays on the window during the morph', () => {
+    expect(getBandCopyShift(0, PIN_OFFSET, 24)).toBe(-120)
+    expect(getBandCopyShift(48, PIN_OFFSET, 12)).toBe(-60)
+    expect(getBandCopyShift(PIN_OFFSET, PIN_OFFSET, 24)).toBe(-24)
+  })
+
+  test('cancels the in-flow and enter misalignment together at every offset', () => {
+    for (const scrollY of [-20, 0, 24, 48, 84, 95])
+      for (const enterOffset of [0, 12, 24]) {
+        const screenTop = PIN_OFFSET - scrollY + enterOffset
+
+        expect(screenTop + getBandCopyShift(scrollY, PIN_OFFSET, enterOffset)).toBe(0)
+      }
+  })
+
+  test('keeps the pinned copy on the window while the band enter pose is translated', () => {
+    expect(getBandCopyShift(PIN_OFFSET + 150, PIN_OFFSET)).toBe(0)
+    for (const enterOffset of [12, 24])
+      expect(getBandCopyShift(PIN_OFFSET + 150, PIN_OFFSET, enterOffset)).toBe(-enterOffset)
+  })
 })
