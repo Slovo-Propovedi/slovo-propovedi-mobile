@@ -1,3 +1,4 @@
+import { type PreacherItem } from 'entities/preacher'
 import { isVerseRangeTuple, serializeVerseInput } from 'entities/sermon'
 import { type APITypes } from 'shared/api'
 
@@ -12,7 +13,9 @@ export interface SermonFormValues {
   coverId: null | string
   description: string
   durationSeconds: null | number
+  preachersTouched: boolean
   selectedPlaylistIds: string[]
+  selectedPreachers: PreacherItem[]
   textFileUrl: string
   title: string
   verseEnd: string
@@ -42,7 +45,10 @@ export const initialFormValues = (initial?: APITypes.SermonEntity | null): Sermo
     coverId: initial?.cover?.id ?? null,
     description: initial?.description ?? '',
     durationSeconds: initial?.duration ?? null,
+    preachersTouched: false,
     selectedPlaylistIds: initial?.playlists.map(playlist => playlist.id) ?? [],
+    selectedPreachers:
+      initial?.preachers.map(({ avatar, id, name }) => ({ avatar, id, name })) ?? [],
     textFileUrl: initial?.textFileUrl ?? '',
     title: initial?.title ?? '',
     verseEnd: chapterIsRange && verseIsRange ? String(verse[1]) : '',

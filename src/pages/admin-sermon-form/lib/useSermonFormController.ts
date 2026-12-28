@@ -1,6 +1,7 @@
 import { useAction } from '@reatom/npm-react'
 import { useRouter } from 'expo-router'
 import { useCallback, useState } from 'react'
+import { type PreacherItem } from 'entities/preacher'
 import { type APITypes, sermonsApi } from 'shared/api'
 import { getErrorMessage } from 'shared/lib/error-utils'
 import { type TouchedMap, useFormTouched } from 'shared/lib/hooks/useFormTouched'
@@ -8,14 +9,10 @@ import { isEmpty } from 'shared/lib/utils/isEmpty'
 import { omitEqualFields } from 'shared/lib/utils/omitEqualFields'
 import { showToast } from 'shared/model'
 import { initialFormValues, type SermonFormValues } from './sermonFormInitialValues'
-import {
-  applyChapterEndChange,
-  buildCreateSermonDto,
-  buildUpdateSermonDto,
-  resolveVerse,
-  verseError,
-} from './sermonFormState'
-import { sermonValidationError } from './sermonFormValidation'
+import { buildCreateSermonDto, buildUpdateSermonDto } from './sermonFormPayload'
+import { applyChapterEndChange, resolveVerse, verseError } from './sermonFormState'
+import { sermonRequiredError, sermonValidationError } from './sermonFormValidation'
+import { togglePreacherSelection } from './sermonPreacherBinding'
 
 export interface SermonFormController {
   error: null | string
@@ -24,6 +21,7 @@ export interface SermonFormController {
   markTouched: (key: 'artist' | 'title') => void
   onChange: <K extends keyof SermonFormValues>(key: K, value: SermonFormValues[K]) => void
   onChapterEndChange: (value: string) => void
+  onTogglePreacher: (preacher: PreacherItem) => void
   save: () => Promise<void>
   touched: TouchedMap<'artist' | 'title'>
   values: SermonFormValues
@@ -31,8 +29,6 @@ export interface SermonFormController {
 
 const CREATE_SUCCESS_MESSAGE = 'Проповедь создана'
 const UPDATE_SUCCESS_MESSAGE = 'Проповедь сохранена'
-const TITLE_REQUIRED_MESSAGE = 'Укажите название проповеди'
-const ARTIST_REQUIRED_MESSAGE = 'Укажите проповедника'
 const REQUIRED_FIELDS = ['title', 'artist'] as const
 
 /**
@@ -74,16 +70,17 @@ export const useSermonFormController = ({
     [],
   )
 
+  const onTogglePreacher = useCallback(
+    (preacher: PreacherItem) => setValues(prev => togglePreacherSelection(prev, preacher)),
+    [],
+  )
+
   const save = useCallback(async () => {
     markAllTouched(REQUIRED_FIELDS)
-    if (values.title.trim().length === 0) {
-      setError(TITLE_REQUIRED_MESSAGE)
-      showToastAction(TITLE_REQUIRED_MESSAGE)
-      return
-    }
-    if (values.artist.trim().length === 0) {
-      setError(ARTIST_REQUIRED_MESSAGE)
-      showToastAction(ARTIST_REQUIRED_MESSAGE)
+    const requiredError = sermonRequiredError(values)
+    if (requiredError !== '') {
+      setError(requiredError)
+      showToastAction(requiredError)
       return
     }
     if (verseError(values) !== '' || resolveVerse(values) === undefined) return
@@ -122,6 +119,7 @@ export const useSermonFormController = ({
     markTouched,
     onChange,
     onChapterEndChange,
+    onTogglePreacher,
     save,
     touched,
     values,

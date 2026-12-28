@@ -1,19 +1,24 @@
 import { type APITypes } from 'shared/api'
-import { coversMocks } from 'shared/api/generated'
+import { coversMocks, preachersMocks } from 'shared/api/generated'
 import { initialFormValues, type SermonFormValues } from './sermonFormInitialValues'
-import {
-  applyChapterEndChange,
-  buildCreateSermonDto,
-  buildUpdateSermonDto,
-  isRangeMode,
-  resolveVerse,
-  verseError,
-} from './sermonFormState'
+import { buildCreateSermonDto, buildUpdateSermonDto } from './sermonFormPayload'
+import { applyChapterEndChange, isRangeMode, resolveVerse, verseError } from './sermonFormState'
+import { togglePreacherSelection } from './sermonPreacherBinding'
 
 const baseValues = (overrides: Partial<SermonFormValues> = {}): SermonFormValues => ({
   ...initialFormValues(null),
   ...overrides,
 })
+
+const AVATAR_URL = 'https://cdn.test/avatar.png'
+
+const preacher = (overrides: Partial<APITypes.PreacherEntity> = {}): APITypes.PreacherEntity =>
+  preachersMocks.getPreacherControllerFindOneResponseMock({
+    avatar: AVATAR_URL,
+    id: 'p1',
+    name: 'Иоанн',
+    ...overrides,
+  })
 
 const entity = (overrides: Partial<APITypes.SermonEntity> = {}): APITypes.SermonEntity => ({
   artist: 'Иоанн',
@@ -65,6 +70,53 @@ describe('initialFormValues', () => {
   test('prefills duration from the entity', () => {
     expect(initialFormValues(entity({ duration: 245 })).durationSeconds).toBe(245)
     expect(initialFormValues(entity({ duration: null })).durationSeconds).toBeNull()
+  })
+
+  test('prefills selected preachers from the entity and leaves the picker untouched', () => {
+    const withAvatar = preacher({ avatar: AVATAR_URL, id: 'p1', name: 'Иоанн' })
+    const withoutAvatar = preacher({ avatar: null, id: 'p2', name: 'Павел' })
+
+    const values = initialFormValues(entity({ preachers: [withAvatar, withoutAvatar] }))
+
+    expect(values.selectedPreachers).toEqual([
+      { avatar: AVATAR_URL, id: 'p1', name: 'Иоанн' },
+      { avatar: null, id: 'p2', name: 'Павел' },
+    ])
+    expect(values.preachersTouched).toBe(false)
+    expect(initialFormValues(null).selectedPreachers).toEqual([])
+    expect(initialFormValues(null).preachersTouched).toBe(false)
+  })
+})
+
+describe('togglePreacherSelection', () => {
+  test('adds an unselected preacher and marks the picker touched', () => {
+    const next = togglePreacherSelection(baseValues(), preacher())
+
+    expect(next.selectedPreachers).toEqual([{ avatar: AVATAR_URL, id: 'p1', name: 'Иоанн' }])
+    expect(next.preachersTouched).toBe(true)
+  })
+
+  test('removes an already selected preacher and keeps the picker touched', () => {
+    const first = preacher({ id: 'p1' })
+    const second = preacher({ id: 'p2' })
+    const next = togglePreacherSelection(
+      baseValues({ preachersTouched: true, selectedPreachers: [first, second] }),
+      first,
+    )
+
+    expect(next.selectedPreachers).toEqual([second])
+    expect(next.preachersTouched).toBe(true)
+  })
+
+  test('clears the selection when the last selected preacher is removed', () => {
+    const only = preacher({ id: 'p1' })
+    const next = togglePreacherSelection(
+      baseValues({ preachersTouched: true, selectedPreachers: [only] }),
+      only,
+    )
+
+    expect(next.selectedPreachers).toEqual([])
+    expect(next.preachersTouched).toBe(true)
   })
 })
 
@@ -193,6 +245,23 @@ describe('buildCreateSermonDto', () => {
     expect(buildCreateSermonDto(baseValues({ durationSeconds: 245 })).duration).toBe(245)
     expect(buildCreateSermonDto(baseValues({ durationSeconds: null })).duration).toBeUndefined()
   })
+
+  test('sends selected preacher ids when the picker was touched', () => {
+    const dto = buildCreateSermonDto(
+      baseValues({
+        preachersTouched: true,
+        selectedPreachers: [preacher({ id: 'p1' }), preacher({ id: 'p2' })],
+      }),
+    )
+
+    expect(dto.preacherIds).toEqual(['p1', 'p2'])
+  })
+
+  test('omits preacherIds when the picker was untouched', () => {
+    const dto = buildCreateSermonDto(baseValues())
+
+    expect(dto).not.toHaveProperty('preacherIds')
+  })
 })
 
 describe('buildUpdateSermonDto', () => {
@@ -201,6 +270,30 @@ describe('buildUpdateSermonDto', () => {
 
     expect(dto.playlistsIds).toEqual([])
     expect(dto.book).toBeNull()
+    expect(dto).not.toHaveProperty('preacherIds')
+  })
+
+  test('omits preacherIds for an untouched prefilled selection', () => {
+    const dto = buildUpdateSermonDto(baseValues({ selectedPreachers: [preacher({ id: 'p1' })] }))
+
+    expect(dto).not.toHaveProperty('preacherIds')
+  })
+
+  test('sends selected preacher ids when the picker was touched', () => {
+    const dto = buildUpdateSermonDto(
+      baseValues({
+        preachersTouched: true,
+        selectedPreachers: [preacher({ id: 'p1' }), preacher({ id: 'p2' })],
+      }),
+    )
+
+    expect(dto.preacherIds).toEqual(['p1', 'p2'])
+  })
+
+  test('sends an empty preacherIds array when the selection was cleared', () => {
+    const dto = buildUpdateSermonDto(baseValues({ preachersTouched: true, selectedPreachers: [] }))
+
+    expect(dto.preacherIds).toEqual([])
   })
 
   test('sends the attached coverId', () => {

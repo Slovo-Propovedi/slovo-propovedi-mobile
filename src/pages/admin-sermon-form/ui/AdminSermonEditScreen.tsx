@@ -53,6 +53,7 @@ const SermonEditForm = ({ id, initial }: { id: string; initial: APITypes.SermonE
     markTouched,
     onChange,
     onChapterEndChange,
+    onTogglePreacher,
     save,
     touched,
     values,
@@ -80,6 +81,7 @@ const SermonEditForm = ({ id, initial }: { id: string; initial: APITypes.SermonE
         onChange={onChange}
         onSubmit={submitOnEnter}
         markTouched={markTouched}
+        onTogglePreacher={onTogglePreacher}
         onChapterEndChange={onChapterEndChange}
       />
     </>
