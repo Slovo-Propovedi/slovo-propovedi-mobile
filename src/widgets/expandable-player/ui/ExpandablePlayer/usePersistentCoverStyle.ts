@@ -5,6 +5,7 @@ import { useBarBottomPadding } from 'shared/ui/layout'
 import { INDENTS, MIN_TOUCH_TARGET } from 'shared/ui/theme'
 import { getFullscreenArtworkFit } from '../../lib/fullscreenArtworkLayout'
 import { MINI_PILL_TUCK_DISTANCE } from '../../lib/getMiniPlayerGeometry'
+import { getQueueClipWindow } from '../../lib/queueClipWindow'
 import { getQueueFlightOffset } from '../../lib/queueFlightOffset'
 import { useMiniPillShiftTranslateY } from '../../lib/useMiniPillShiftTranslateY'
 import { useExpandFlightGeometry } from '../../model/expandFlightContext'
@@ -68,12 +69,20 @@ export const usePersistentCoverStyle = ({
   })
   const clipTop = headerControlTop(insets.top) + MIN_TOUCH_TARGET + INDENTS.low
 
-  const clipWindowStyle = useQueueClipWindowStyle(isQueueSurface, clipTop)
+  const clipWindowStyle = useQueueClipWindowStyle(isQueueSurface, clipTop, morphProgress, progress)
 
   const poseStyle = useAnimatedStyle(() => {
     const flight = derivedFlight?.value.artwork ?? getExpandArtworkFlightFromChannels(channels)
     const p = progress.value
     const tuckY = (MINI_PILL_TUCK_DISTANCE * focusProgress.value + pillShift.value) * (1 - p)
+    const clip = getQueueClipWindow({
+      clipTop,
+      expandProgress: p,
+      fullScreenHeight: channels.fullScreenHeightShared.value,
+      isQueueSurface,
+      morphProgress: morphProgress.value,
+      pageHeight: queuePagerPageHeightSv.value,
+    })
     const pose = getQueueCoverLocalPose(
       p,
       flight,
@@ -95,7 +104,7 @@ export const usePersistentCoverStyle = ({
       opacity: showDetails ? 0 : p > 0 ? 1 : miniPillOpacitySv.value,
       transform: [
         { translateX: pose.translateX },
-        { translateY: pose.translateY },
+        { translateY: pose.translateY + clip.layerOffsetY },
         { scaleX: pose.scaleX },
         { scaleY: pose.scaleY },
       ],
@@ -108,7 +117,7 @@ export const usePersistentCoverStyle = ({
     frame: {
       height: fit.size,
       left: fit.left,
-      top: fit.top - (isQueueSurface ? clipTop : 0),
+      top: fit.top,
       width: fit.size,
     },
     poseStyle,

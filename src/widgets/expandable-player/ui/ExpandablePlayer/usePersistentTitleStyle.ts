@@ -1,29 +1,17 @@
 import { useAtom } from '@reatom/npm-react'
-import {
-  type SharedValue,
-  useAnimatedStyle,
-  useDerivedValue,
-  useReducedMotion,
-} from 'react-native-reanimated'
+import { type SharedValue, useAnimatedStyle, useReducedMotion } from 'react-native-reanimated'
 import { useBarBottomPadding } from 'shared/ui/layout'
-import { FONT_SIZES, INDENTS, MIN_TOUCH_TARGET, type ThemeColors } from 'shared/ui/theme'
-import { getQueueFlightOffset } from '../../lib/queueFlightOffset'
-import { getQueueCompactSlots } from '../../lib/queueMorphGeometry'
-import { getQueueMorphWindowProgress } from '../../lib/queueMorphPose'
-import { FULLSCREEN_TRACK_FONT_SIZE } from '../../lib/trackTextMetrics'
+import { INDENTS, MIN_TOUCH_TARGET, type ThemeColors } from 'shared/ui/theme'
 import { useExpandFlightGeometry } from '../../model/expandFlightContext'
-import { playlistScrollYSv } from '../../model/playlistScrollY'
-import { queuePagerPageHeightSv, queuePagerProgressSv } from '../../model/queuePagerState'
 import { showDetailsAtom } from '../../model/showDetailsAtom'
 import { usePlayerViewport } from '../../model/usePlayerViewport'
 import { headerControlTop } from '../FullscreenContent/expandedControlsStyles'
 import { useExpandFlightDerived } from './expandFlightDerivedContext'
-import { getLocalQueueTitlePose } from './expandQueueTitleLocalPose'
-import { getTitleMarqueeViewportWidth } from './expandTitlePose'
-import { getExpandTitleFlightFromChannels } from './getExpandTitleFlightFromChannels'
 import { getExpandTitleFullRect } from './getExpandTitleFullRect'
 import { useQueueClipWindowStyle } from './useQueueClipWindowStyle'
 import { useTitleColorStyles } from './useTitleColorStyles'
+import { useTitleQueuePose } from './useTitleQueuePose'
+import { useTitleQueueViewportWidth } from './useTitleQueueViewportWidth'
 
 /**
  * Shared styles of the persistent title block: the same flight channels as the
@@ -67,24 +55,15 @@ export const usePersistentTitleStyle = ({
   })
   const clipTop = headerControlTop(insets.top) + MIN_TOUCH_TARGET + INDENTS.low
   const { subtitleColorStyle, titleColorStyle } = useTitleColorStyles(currentTheme, progress)
-  const clipWindowStyle = useQueueClipWindowStyle(isQueueSurface, clipTop)
-  const pose = useDerivedValue(() => {
-    const flight = derivedFlight?.value.title ?? getExpandTitleFlightFromChannels(channels)
-
-    return getLocalQueueTitlePose(
-      progress.value,
-      flight,
-      channels,
-      reducedMotion,
-      getQueueFlightOffset({
-        expandP: progress.value,
-        morphQ: morphProgress.value,
-        pageHeight: queuePagerPageHeightSv.value,
-        pagerProgress: queuePagerProgressSv.value,
-        reducedMotion,
-        scrollY: playlistScrollYSv.value,
-      }),
-    )
+  const clipWindowStyle = useQueueClipWindowStyle(isQueueSurface, clipTop, morphProgress, progress)
+  const pose = useTitleQueuePose({
+    channels,
+    clipTop,
+    derivedFlight,
+    isQueueSurface,
+    morphProgress,
+    progress,
+    reducedMotion,
   })
   const outerStyle = useAnimatedStyle(() => ({
     opacity: isHidden ? 0 : 1,
@@ -96,17 +75,11 @@ export const usePersistentTitleStyle = ({
   const contentStyle = useAnimatedStyle(() => ({
     transform: [{ scaleX: pose.value.contentScaleX }, { scaleY: pose.value.contentScaleY }],
   }))
-  const viewportWidth = useDerivedValue(() => {
-    const flight = derivedFlight?.value.title ?? getExpandTitleFlightFromChannels(channels)
-    const baseWidth = getTitleMarqueeViewportWidth(progress.value, flight)
-    const queueProgress = morphProgress.value
-    if (queueProgress <= 0) return baseWidth
-
-    const compact = getQueueCompactSlots(channels).title
-    const t = getQueueMorphWindowProgress(queueProgress)
-    const compactViewport = compact.width / (FONT_SIZES.lg / FULLSCREEN_TRACK_FONT_SIZE)
-
-    return baseWidth + (compactViewport - baseWidth) * t
+  const viewportWidth = useTitleQueueViewportWidth({
+    channels,
+    derivedFlight,
+    morphProgress,
+    progress,
   })
 
   return {
@@ -117,7 +90,7 @@ export const usePersistentTitleStyle = ({
     frame: {
       height: fullRect.height,
       left: fullRect.left,
-      top: fullRect.top - (isQueueSurface ? clipTop : 0),
+      top: fullRect.top,
       width: fullRect.width,
     },
     isHidden,

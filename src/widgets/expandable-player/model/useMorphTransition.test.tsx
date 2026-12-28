@@ -123,4 +123,53 @@ describe('useMorphTransition', () => {
       timingSpy.mockRestore()
     }
   })
+
+  test('animates the close with the same timing config as the open', async () => {
+    const timingSpy = jest
+      .spyOn(Reanimated, 'withTiming')
+      .mockImplementation(((toValue: number) => toValue) as never)
+    try {
+      const view = await renderHarness(false)
+      await act(async () => {
+        view.rerender(<Harness showPlaylist onReady={exposeState} />)
+      })
+      const openConfig = timingSpy.mock.calls.at(-1)?.[1]
+
+      const closing = await renderHarness(true)
+      await act(async () => {
+        closing.rerender(<Harness showPlaylist={false} onReady={exposeState} />)
+      })
+      const closeCall = timingSpy.mock.calls.at(-1)
+
+      expect(openConfig).toEqual({ duration: EXPAND_DURATION_MS })
+      expect(closeCall?.[0]).toBe(0)
+      expect(closeCall?.[1]).toEqual(openConfig)
+    } finally {
+      timingSpy.mockRestore()
+    }
+  })
+
+  test('reverses a mid-open close from the live progress without restarting from a stale end', async () => {
+    const timingSpy = jest
+      .spyOn(Reanimated, 'withTiming')
+      .mockImplementation(((toValue: number) => toValue) as never)
+    try {
+      const view = await renderHarness(false)
+      await act(async () => {
+        view.rerender(<Harness showPlaylist onReady={exposeState} />)
+      })
+      const progress = requireProgress()
+
+      progress.value = 0.6
+      await act(async () => {
+        view.rerender(<Harness showPlaylist={false} onReady={exposeState} />)
+      })
+
+      expect(timingSpy.mock.calls.at(-1)?.[0]).toBe(0)
+      expect(progress.value).toBe(0.6)
+      expect(morphingRef.current).toBe(true)
+    } finally {
+      timingSpy.mockRestore()
+    }
+  })
 })

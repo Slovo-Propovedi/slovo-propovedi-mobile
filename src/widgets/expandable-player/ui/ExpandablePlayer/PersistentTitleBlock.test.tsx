@@ -270,6 +270,16 @@ describe('<PersistentTitleBlock> queue pose', () => {
     return { ...view, morphSv, progressSv }
   }
 
+  const findClipWindowTop = () => {
+    const clipWindow = screen.root?.queryAll(node => {
+      const style = StyleSheet.flatten(node.props.style)
+
+      return style?.overflow === 'hidden' && style?.top !== undefined && style?.bottom !== undefined
+    })[0]
+
+    return (StyleSheet.flatten(clipWindow?.props.style)?.top as number | undefined) ?? 0
+  }
+
   const readComposedTitle = (geometry: ExpandFlightGeometry) => {
     const nodes =
       screen.root?.queryAll(node =>
@@ -299,7 +309,7 @@ describe('<PersistentTitleBlock> queue pose', () => {
       height: flight.fullRect.height * clipScaleY,
       left: flight.fullRect.left + translateX,
       opacity: outerStyle.opacity,
-      top: flight.fullRect.top + translateY,
+      top: flight.fullRect.top + findClipWindowTop() + translateY,
       translateX,
       translateY,
       width: flight.fullRect.width * clipScaleX,
@@ -563,5 +573,95 @@ describe('<PersistentTitleBlock> queue pose', () => {
     )
 
     expect(hidden).toHaveLength(0)
+  })
+
+  test('drops the viewport clip for the whole queue-close flight so the title flies visibly to the fullscreen slot', async () => {
+    const geometry = makeGeometry()
+    const clipTop = getQueueCompactSlots(geometry).clipTop
+    const view = await renderTitlePose({
+      geometry,
+      isQueueSurface: true,
+      morphProgress: 1,
+      pageHeight: 480,
+      progress: 1,
+      showPlaylist: true,
+    })
+    const findClipTop = () => {
+      const clipWindow = screen.root?.queryAll(node => {
+        const style = StyleSheet.flatten(node.props.style)
+
+        return (
+          style?.overflow === 'hidden' && style?.top !== undefined && style?.bottom !== undefined
+        )
+      })[0]
+
+      return StyleSheet.flatten(clipWindow?.props.style)?.top
+    }
+
+    const rerender = () =>
+      view.rerender(
+        <ExpandFlightProvider value={geometry}>
+          <PersistentTitleBlock
+            accessible
+            audio={AUDIO}
+            isQueueSurface
+            playlist={PLAYLIST}
+            progress={view.progressSv}
+            morphProgress={view.morphSv}
+          />
+        </ExpandFlightProvider>,
+      )
+
+    for (const q of [0.99, 0.7, 0.4, 0.02, 0]) {
+      await act(async () => {
+        view.morphSv.value = q
+      })
+      await rerender()
+      expect(findClipTop()).toBe(0)
+    }
+
+    const flight = getExpandTitleFlightFromChannels(geometry)
+    expect(readComposedTitle(geometry).top).toBeCloseTo(flight.fullRect.top, 6)
+
+    await act(async () => {
+      view.morphSv.value = 1
+    })
+    await rerender()
+    expect(findClipTop()).toBe(clipTop)
+  })
+
+  test('has no visibility or position gap when the queue surface flag flips at the queue-close end', async () => {
+    const geometry = makeGeometry()
+    const flight = getExpandTitleFlightFromChannels(geometry)
+    const findClip = () =>
+      screen.root?.queryAll(node => {
+        const style = StyleSheet.flatten(node.props.style)
+
+        return (
+          style?.overflow === 'hidden' && style?.top !== undefined && style?.bottom !== undefined
+        )
+      })[0]
+    await renderTitlePose({
+      geometry,
+      isQueueSurface: true,
+      morphProgress: 0,
+      progress: 1,
+    })
+    const surfaceTop = readComposedTitle(geometry).top
+    const surfaceClip = findClip()
+
+    await renderTitlePose({
+      geometry,
+      isQueueSurface: false,
+      morphProgress: 0,
+      progress: 1,
+    })
+    const restTop = readComposedTitle(geometry).top
+    const restClip = findClip()
+
+    expect(surfaceTop).toBeCloseTo(restTop, 6)
+    expect(surfaceTop).toBeCloseTo(flight.fullRect.top, 6)
+    expect(StyleSheet.flatten(surfaceClip?.props.style)?.top).toBe(0)
+    expect(StyleSheet.flatten(restClip?.props.style)?.top).toBe(0)
   })
 })

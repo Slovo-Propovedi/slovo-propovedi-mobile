@@ -89,6 +89,7 @@ const composedScreenCenter = (
   pose: ReturnType<StyleWorklet>,
   progress: number,
   geometry: ExpandFlightGeometry,
+  clipTop = 0,
 ) => {
   const flight = getExpandArtworkFlightFromChannels(geometry)
   const [{ translateX }, { translateY }, { scaleX }, { scaleY }] = getContainerTransformStyle(
@@ -99,7 +100,7 @@ const composedScreenCenter = (
 
   return {
     x: translateX + scaleX * (flight.endCenterX + (local[0]?.translateX ?? 0)),
-    y: translateY + scaleY * (flight.endCenterY + (local[1]?.translateY ?? 0)),
+    y: translateY + scaleY * (clipTop + flight.endCenterY + (local[1]?.translateY ?? 0)),
   }
 }
 
@@ -334,7 +335,7 @@ describe('<PersistentCover>', () => {
     morph.value = 1
     const landed = pose()
     if (!landed) throw new Error(NO_POSE_MESSAGE)
-    const center = composedScreenCenter(landed, 1, live)
+    const center = composedScreenCenter(landed, 1, live, getQueueCompactSlots(live).clipTop)
 
     expect(center.x).toBeCloseTo(compact.left + compact.size / 2, 6)
     expect(center.y).toBeCloseTo(compact.top + compact.size / 2 - 40, 6)
@@ -344,6 +345,7 @@ describe('<PersistentCover>', () => {
     const geometry = createGeometry()
     const clipTop = getQueueCompactSlots(geometry).clipTop
     const view = await renderCover(geometry, { isQueueSurface: true, morph: 1 })
+    view.progress.value = 1
     queuePagerPageHeightSv.value = 480
     const queueClip = view.clip() as { bottom?: number; top?: number }
 
@@ -388,7 +390,7 @@ describe('<PersistentCover>', () => {
     queuePagerProgressSv.value = 0.5
     const midPose = pose()
     if (!midPose) throw new Error(NO_POSE_MESSAGE)
-    const midCenter = composedScreenCenter(midPose, 1, live)
+    const midCenter = composedScreenCenter(midPose, 1, live, clipTop)
 
     expect(midCenter.x).toBeCloseTo(compact.left + compact.size / 2, 6)
     expect(midCenter.y).toBeCloseTo(compact.top + compact.size / 2 + PAGE_HEIGHT / 2, 6)
@@ -396,7 +398,7 @@ describe('<PersistentCover>', () => {
     queuePagerProgressSv.value = 1
     const historyPose = pose()
     if (!historyPose) throw new Error(NO_POSE_MESSAGE)
-    const historyCenter = composedScreenCenter(historyPose, 1, live)
+    const historyCenter = composedScreenCenter(historyPose, 1, live, clipTop)
     const historyTop = historyCenter.y - compact.size / 2
     const clipBottom = clipTop + PAGE_HEIGHT
 
@@ -615,6 +617,75 @@ describe('<PersistentCover>', () => {
     // `patch`/`actual` stale and the next transaction throws in actualize.
     expect(freezeAtomsInWorkletClosure(pose.__closure)).toEqual([])
     expect(ctx.get(isSearchChromeRetractAtom)).toBe(false)
+  })
+
+  test('drops the viewport clip for the whole queue-close flight so the cover flies visibly to the fullscreen slot', async () => {
+    const geometry = createGeometry()
+    const closeView = await renderCover(geometry, { isQueueSurface: true, morph: 1 })
+    const clipTop = getQueueCompactSlots(geometry).clipTop
+    queuePagerPageHeightSv.value = 480
+    closeView.progress.value = 1
+
+    for (const q of [0.99, 0.7, 0.4, 0.02, 0]) {
+      closeView.morph.value = q
+      expect(closeView.clip()).toEqual({ bottom: 0, top: 0 })
+    }
+
+    closeView.morph.value = 1
+    expect(closeView.clip()).toEqual({ bottom: 800 - clipTop - 480, top: clipTop })
+  })
+
+  test('has no visibility or position gap when the queue surface flag flips at the queue-close end', async () => {
+    const geometry = createGeometry()
+    const surfaceView = await renderCover(geometry, { isQueueSurface: true, morph: 0 })
+    surfaceView.progress.value = 1
+    const surfaceClip = surfaceView.clip()
+    const surfacePose = surfaceView.pose()
+
+    const restView = await renderCover(geometry, { isQueueSurface: false, morph: 0 })
+    restView.progress.value = 1
+    const restClip = restView.clip()
+    const restPose = restView.pose()
+
+    expect(surfaceClip).toEqual(restClip)
+    expect(surfaceClip).toEqual({ bottom: 0, top: 0 })
+    expect(surfacePose).toEqual(restPose)
+  })
+
+  test('cancels the active clip top inside the layer pose so the clip gate never shifts pixels', async () => {
+    const geometry = createGeometry()
+    const view = await renderCover(geometry, { isQueueSurface: true, morph: 1 })
+    queuePagerPageHeightSv.value = 480
+    view.progress.value = 1
+    const compact = getQueueCompactSlots(geometry).cover
+    const flight = getExpandArtworkFlightFromChannels(geometry)
+    const activeClip = view.clip() as unknown as { top: number }
+    const activePose = view.pose()
+    if (!activePose) throw new Error(NO_POSE_MESSAGE)
+
+    // The pose compensates the wrapper clip top, so the composed screen centre
+    // still lands on the compact slot.
+    const composed = (clipTop: number, pose: typeof activePose) => {
+      const transform = pose.transform as Array<Record<string, number>>
+
+      return {
+        x: (transform[0]?.translateX ?? 0) + flight.endCenterX,
+        y: clipTop + (transform[1]?.translateY ?? 0) + flight.endCenterY,
+      }
+    }
+    const landed = composed(activeClip.top, activePose)
+
+    expect(landed.x).toBeCloseTo(compact.left + compact.size / 2, 6)
+    expect(landed.y).toBeCloseTo(compact.top + compact.size / 2, 6)
+
+    view.morph.value = 0
+    const restClip = view.clip() as unknown as { top: number }
+    const restPose = view.pose()
+    if (!restPose) throw new Error(NO_POSE_MESSAGE)
+    const rest = composed(restClip.top, restPose)
+
+    expect(rest.x).toBeCloseTo(flight.endCenterX, 6)
+    expect(rest.y).toBeCloseTo(flight.endCenterY, 6)
   })
 })
 

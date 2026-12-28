@@ -166,6 +166,13 @@ const lastPose = (): PoseWorklet => {
   return worklet
 }
 
+const lastClipTop = (): number => {
+  const worklet = worklets[0] as unknown as (() => { top?: number }) | undefined
+  const clip = worklet?.()
+
+  return clip?.top ?? 0
+}
+
 describe('<PersistentFavorites>', () => {
   beforeEach(() => {
     jest.spyOn(Reanimated, 'useAnimatedStyle').mockImplementation(((worklet: PoseWorklet) => {
@@ -291,7 +298,7 @@ describe('<PersistentFavorites>', () => {
     progressSv.value = 1
     const pose = lastPose()()
 
-    expect(full.top + pose.transform[1].translateY).toBeCloseTo(compact.top - 30, 6)
+    expect(full.top + lastClipTop() + pose.transform[1].translateY).toBeCloseTo(compact.top - 30, 6)
     expect(view).toBeDefined()
   })
 
@@ -359,7 +366,10 @@ describe('<PersistentFavorites>', () => {
     progressSv.value = 1
     const pose = lastPose()()
 
-    expect(full.top + pose.transform[1].translateY).toBeCloseTo(compact.top + 240, 6)
+    expect(full.top + lastClipTop() + pose.transform[1].translateY).toBeCloseTo(
+      compact.top + 240,
+      6,
+    )
   })
 
   test('leaves the queue viewport at history rest and clips the layer there', async () => {
@@ -386,9 +396,10 @@ describe('<PersistentFavorites>', () => {
     progressSv.value = 1
     const pose = lastPose()()
     const clip = (worklets[0] as unknown as () => { bottom?: number; top?: number })()
+    const visualTop = full.top + (clip.top ?? 0) + pose.transform[1].translateY
 
-    expect(full.top + pose.transform[1].translateY).toBeCloseTo(compact.top + 480, 6)
-    expect(full.top + pose.transform[1].translateY).toBeGreaterThanOrEqual(clipTop + 480)
+    expect(visualTop).toBeCloseTo(compact.top + 480, 6)
+    expect(visualTop).toBeGreaterThanOrEqual(clipTop + 480)
     expect(clip.top).toBe(clipTop)
     expect(clip.bottom).toBe(800 - clipTop - 480)
   })
@@ -411,5 +422,51 @@ describe('<PersistentFavorites>', () => {
 
     expect(overlapPose).toEqual(basePose)
     expect(overlap.morphSv).not.toBe(baseMorph)
+  })
+
+  test('drops the viewport clip for the whole queue-close flight so the cluster flies visibly to the fullscreen slot', async () => {
+    const { morphSv, progressSv } = await renderFavorites({
+      isQueueSurface: true,
+      morphProgress: 1,
+      pageHeight: 480,
+      progress: 1,
+      showPlaylist: true,
+    })
+    const clipAt = () => (worklets[0] as unknown as () => { bottom: number; top: number })()
+    const clipTop = getQueueCompactSlots(makeGeometry()).clipTop
+    morphSv.value = 1
+    progressSv.value = 1
+
+    for (const q of [0.99, 0.7, 0.4, 0.02, 0]) {
+      morphSv.value = q
+      expect(clipAt()).toEqual({ bottom: 0, top: 0 })
+    }
+
+    morphSv.value = 1
+    expect(clipAt()).toEqual({ bottom: 800 - clipTop - 480, top: clipTop })
+  })
+
+  test('has no visibility or position gap when the queue surface flag flips at the queue-close end', async () => {
+    const surface = await renderFavorites({
+      isQueueSurface: true,
+      morphProgress: 0,
+      progress: 1,
+    })
+    const surfaceClip = (worklets[0] as unknown as () => { bottom: number; top: number })()
+    const surfacePose = lastPose()()
+
+    const rest = await renderFavorites({
+      isQueueSurface: false,
+      morphProgress: 0,
+      progress: 1,
+    })
+    const restClip = (worklets[0] as unknown as () => { bottom: number; top: number })()
+    const restPose = lastPose()()
+
+    expect(surfaceClip).toEqual(restClip)
+    expect(surfaceClip).toEqual({ bottom: 0, top: 0 })
+    expect(surfacePose).toEqual(restPose)
+    expect(surface).toBeDefined()
+    expect(rest).toBeDefined()
   })
 })

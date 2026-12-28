@@ -1,6 +1,7 @@
 import { type SharedValue, useAnimatedStyle, useReducedMotion } from 'react-native-reanimated'
 import { useBarBottomPadding } from 'shared/ui/layout'
 import { INDENTS, MIN_TOUCH_TARGET } from 'shared/ui/theme'
+import { getQueueClipWindow } from '../../lib/queueClipWindow'
 import { getQueueFlightOffset } from '../../lib/queueFlightOffset'
 import { getFullscreenFavoritesRect, getQueueCompactSlots } from '../../lib/queueMorphGeometry'
 import { useExpandFlightGeometry } from '../../model/expandFlightContext'
@@ -51,13 +52,21 @@ export const usePersistentFavoritesStyle = ({
   })
   const clipTop = headerControlTop(insets.top) + MIN_TOUCH_TARGET + INDENTS.low
 
-  const clipWindowStyle = useQueueClipWindowStyle(isQueueSurface, clipTop)
+  const clipWindowStyle = useQueueClipWindowStyle(isQueueSurface, clipTop, morphProgress, progress)
   const poseStyle = useAnimatedStyle(() => {
     const p = progress.value
     const titleFlight = derivedFlight?.value.title ?? getExpandTitleFlightFromChannels(channels)
     const expandPose = getExpandFavoritesPose(p, titleFlight, channels, reducedMotion)
     const opacity = p <= 0 ? 0 : expandPose.opacity
     const q = morphProgress.value
+    const clip = getQueueClipWindow({
+      clipTop,
+      expandProgress: p,
+      fullScreenHeight: channels.fullScreenHeightShared.value,
+      isQueueSurface,
+      morphProgress: q,
+      pageHeight: queuePagerPageHeightSv.value,
+    })
     const queueFlight = getQueueFlightOffset({
       expandP: p,
       morphQ: q,
@@ -69,7 +78,7 @@ export const usePersistentFavoritesStyle = ({
     if (q <= 0 || p <= 0 || queueFlight.weight <= 0)
       return {
         opacity,
-        transform: [{ translateX: expandPose.translateX }, { translateY: 0 }],
+        transform: [{ translateX: expandPose.translateX }, { translateY: clip.layerOffsetY }],
       }
 
     const channelsFullRect = getFullscreenFavoritesRect({
@@ -93,7 +102,7 @@ export const usePersistentFavoritesStyle = ({
         {
           translateX: expandPose.translateX + (restTranslateX - expandPose.translateX) * weight,
         },
-        { translateY: restTranslateY * weight + offsetY },
+        { translateY: restTranslateY * weight + offsetY + clip.layerOffsetY },
       ],
     }
   })
@@ -104,7 +113,7 @@ export const usePersistentFavoritesStyle = ({
     frame: {
       height: fullRect.height,
       left: fullRect.left,
-      top: fullRect.top - (isQueueSurface ? clipTop : 0),
+      top: fullRect.top,
       width: fullRect.width,
     },
     poseStyle,

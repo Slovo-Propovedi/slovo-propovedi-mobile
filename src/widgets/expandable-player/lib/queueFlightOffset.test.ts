@@ -117,7 +117,7 @@ describe('single queue context source structure', () => {
   const ROOT = join(__dirname, '..')
   const CONSUMERS = [
     'ui/ExpandablePlayer/usePersistentCoverStyle.ts',
-    'ui/ExpandablePlayer/usePersistentTitleStyle.ts',
+    'ui/ExpandablePlayer/useTitleQueuePose.ts',
     'ui/ExpandablePlayer/usePersistentFavoritesStyle.ts',
     'ui/FullscreenContent/PlayerStickyBand.tsx',
     'ui/FullscreenContent/PlaylistInlineView.tsx',
@@ -136,6 +136,21 @@ describe('single queue context source structure', () => {
       const source = readFileSync(join(ROOT, file), 'utf8')
 
       expect(source).not.toMatch(/getQueueLayerOffsetY|getQueueMorphWeight/)
+    }
+  })
+
+  test('every queue clip consumer calls the one clip helper', () => {
+    const CLIP_CONSUMERS = [
+      'ui/ExpandablePlayer/useQueueClipWindowStyle.ts',
+      'ui/ExpandablePlayer/usePersistentCoverStyle.ts',
+      'ui/ExpandablePlayer/usePersistentFavoritesStyle.ts',
+      'ui/ExpandablePlayer/useTitleQueuePose.ts',
+    ]
+
+    for (const file of CLIP_CONSUMERS) {
+      const source = readFileSync(join(ROOT, file), 'utf8')
+
+      expect(source).toContain('getQueueClipWindow(')
     }
   })
 })
