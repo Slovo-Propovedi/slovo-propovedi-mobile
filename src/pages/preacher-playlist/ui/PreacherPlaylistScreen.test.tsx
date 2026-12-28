@@ -351,6 +351,39 @@ describe('<PreacherPlaylistScreen>', () => {
     )
   })
 
+  test('shows the invalid preacher state when the preacher uuid cannot be resolved', async () => {
+    mockParams.artist = undefined
+    mockParams.preacher = PREACHER_ID
+    mockSource.mockReturnValue({
+      hasMore: false,
+      isLoading: false,
+      isLoadingMore: false,
+      loadMore: jest.fn(),
+      playlist: undefined,
+    })
+
+    await renderScreen()
+
+    expect(screen.getByText(INVALID_ARTIST_MESSAGE)).toBeTruthy()
+    expect(mockSource).toHaveBeenCalledWith({ preacher: PREACHER_ID })
+  })
+
+  test('keeps the loading view while the preacher uuid is resolving', async () => {
+    mockParams.artist = undefined
+    mockParams.preacher = PREACHER_ID
+    mockSource.mockReturnValue({
+      hasMore: false,
+      isLoading: true,
+      isLoadingMore: false,
+      loadMore: jest.fn(),
+      playlist: undefined,
+    })
+
+    await renderScreen()
+
+    expect(screen.queryByText(INVALID_ARTIST_MESSAGE)).toBeNull()
+  })
+
   test('threads the preacher page share builder into the header actions island', async () => {
     const { ctx } = await renderScreen()
 

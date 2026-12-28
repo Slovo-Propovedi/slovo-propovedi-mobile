@@ -87,12 +87,12 @@ describe('<SearchPreacherRow>', () => {
     expect(onPress).toHaveBeenCalledWith({ preacher: PREACHER_ID })
   })
 
-  test('falls back to the artist target when the row has no preacher id', async () => {
-    const { onPress } = await renderRow({ preacherId: undefined })
+  test('always targets the preacher id and never falls back to the artist', async () => {
+    const { onPress } = await renderRow({ preacherId: '' })
 
     fireEvent.press(screen.getByRole('button', { name: ARTIST }))
 
-    expect(onPress).toHaveBeenCalledWith({ artist: ARTIST })
+    expect(onPress).toHaveBeenCalledWith({ preacher: '' })
   })
 
   test('forwards the row gutter to the track row', async () => {

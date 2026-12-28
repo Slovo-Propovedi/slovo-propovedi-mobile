@@ -1,9 +1,15 @@
 import { type PlaylistData } from 'entities/playlist'
 import { type SermonData } from 'entities/sermon'
+import { type APITypes } from 'shared/api'
+import { preachersMocks } from 'shared/api/generated'
 import { buildPlaylistFooterSummary } from './playlistScreenSummary'
 
 const PREACHER_FULL_NAME = 'Вовк Андрей Александрович'
 const PREACHER_SHORT_NAME = 'Вовк Андрей'
+const AVATAR_URI = 'https://example.com/a.png'
+
+const buildPreacher = (overrides: Partial<APITypes.PreacherEntity> = {}) =>
+  preachersMocks.getPreacherControllerFindOneResponseMock(overrides)
 
 const buildSermon = (overrides: Partial<SermonData> = {}): SermonData => ({
   artist: 'Проповедник',
@@ -26,8 +32,8 @@ describe('buildPlaylistFooterSummary', () => {
     const playlist = buildPlaylist({
       durationSeconds: 3600,
       preachers: [
-        { avatar: null, id: 'p-1', name: PREACHER_FULL_NAME },
-        { avatar: 'https://example.com/a.png', id: 'p-2', name: 'Иванов Иван' },
+        buildPreacher({ avatar: null, id: 'p-1', name: PREACHER_FULL_NAME }),
+        buildPreacher({ avatar: AVATAR_URI, id: 'p-2', name: 'Иванов Иван' }),
       ],
       sermons: [buildSermon({ id: 's1' }), buildSermon({ id: 's2' })],
     })
@@ -35,8 +41,8 @@ describe('buildPlaylistFooterSummary', () => {
     expect(buildPlaylistFooterSummary(playlist)).toEqual({
       count: 2,
       preachers: [
-        { id: 'p-1', name: PREACHER_FULL_NAME },
-        { id: 'p-2', name: 'Иванов Иван' },
+        { avatar: null, id: 'p-1', name: PREACHER_FULL_NAME },
+        { avatar: AVATAR_URI, id: 'p-2', name: 'Иванов Иван' },
       ],
       totalDurationSeconds: 3600,
     })
@@ -54,13 +60,13 @@ describe('buildPlaylistFooterSummary', () => {
 
   test('takes the server path when only preachers are present', () => {
     const playlist = buildPlaylist({
-      preachers: [{ avatar: null, id: 'p-1', name: PREACHER_SHORT_NAME }],
+      preachers: [buildPreacher({ avatar: null, id: 'p-1', name: PREACHER_SHORT_NAME })],
       sermons: [buildSermon({ durationSeconds: 600, id: 's1' })],
     })
 
     expect(buildPlaylistFooterSummary(playlist)).toEqual({
       count: 1,
-      preachers: [{ id: 'p-1', name: PREACHER_SHORT_NAME }],
+      preachers: [{ avatar: null, id: 'p-1', name: PREACHER_SHORT_NAME }],
       totalDurationSeconds: null,
     })
   })
@@ -89,7 +95,7 @@ describe('buildPlaylistFooterSummary', () => {
 
     expect(buildPlaylistFooterSummary(playlist)).toEqual({
       count: 3,
-      preachers: [{ name: PREACHER_FULL_NAME }],
+      preachers: [{ avatar: null, name: PREACHER_FULL_NAME }],
       totalDurationSeconds: 3060,
     })
   })
@@ -116,7 +122,7 @@ describe('buildPlaylistFooterSummary', () => {
   test('returns an empty summary for an empty server playlist', () => {
     const playlist = buildPlaylist({
       durationSeconds: 3600,
-      preachers: [{ avatar: null, id: 'p-1', name: PREACHER_SHORT_NAME }],
+      preachers: [buildPreacher({ avatar: null, id: 'p-1', name: PREACHER_SHORT_NAME })],
       sermons: [],
     })
 

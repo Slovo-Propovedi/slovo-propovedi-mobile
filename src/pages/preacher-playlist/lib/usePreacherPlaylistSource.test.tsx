@@ -1,7 +1,7 @@
 import { act, waitFor } from '@testing-library/react-native'
 import { type SermonData } from 'entities/sermon'
 import { type APITypes } from 'shared/api'
-import { preachersMocks } from 'shared/api/generated'
+import { preachersMocks, sermonsMocks } from 'shared/api/generated'
 import { renderHookWithProviders } from 'shared/mocks'
 import { type PreacherPressTarget } from 'shared/routing'
 import { usePreacherPlaylistSource } from './usePreacherPlaylistSource'
@@ -9,6 +9,7 @@ import { usePreacherPlaylistSource } from './usePreacherPlaylistSource'
 const mockUsePreacherSermons = jest.fn()
 const mockFindAll = jest.fn()
 const mockFindOne = jest.fn()
+const mockFindSermons = jest.fn()
 const mockReportError = jest.fn()
 
 jest.mock('../../preacher/lib/usePreacherSermons', () => ({
@@ -20,6 +21,7 @@ jest.mock('shared/api', () => ({
     getPreachers: () => ({
       preacherControllerFindAll: (...args: unknown[]) => mockFindAll(...args),
       preacherControllerFindOne: (...args: unknown[]) => mockFindOne(...args),
+      preacherControllerFindSermons: (...args: unknown[]) => mockFindSermons(...args),
     }),
   },
 }))
@@ -29,6 +31,25 @@ jest.mock('shared/model/error-dialog', () => ({
 }))
 
 const ARTIST = 'Вовк Андрей Александрович'
+const PREACHER_PAGE_SIZE = 20
+const PREACHER_NAME = 'Пётр Петров'
+
+// One factory call per file: the generated mock builds the whole nested
+// sermon/playlist graph on every call, so pages and sermons derive from one
+// module-level template instead of regenerating it per fixture.
+const PAGE_TEMPLATE = sermonsMocks.getSermonControllerFindAllResponseMock()
+const SERMON_TEMPLATE = PAGE_TEMPLATE.sermons[0]
+
+const buildServerSermon = (id: string, artist: string): APITypes.SermonEntity => ({
+  ...SERMON_TEMPLATE,
+  artist,
+  id,
+})
+
+const buildSermonsPage = (
+  sermons: APITypes.SermonEntity[],
+  nextCursor: null | string = null,
+): APITypes.AllSermonsResponse => ({ ...PAGE_TEMPLATE, nextCursor, sermons })
 
 interface PreacherSermonsState {
   hasMore: boolean
@@ -74,6 +95,15 @@ const deferred = <T,>() => {
   return { promise, resolve }
 }
 
+// Flushes the sequential promise chain of the source (identity resolution then
+// the sermon page) and lets React commit each state update.
+const flushAsync = async () => {
+  for (let turn = 0; turn < 10; turn += 1)
+    await act(async () => {
+      await Promise.resolve()
+    })
+}
+
 const renderSource = (target: null | PreacherPressTarget) =>
   renderHookWithProviders(
     ({ value }: { value: null | PreacherPressTarget }) => usePreacherPlaylistSource(value),
@@ -82,39 +112,100 @@ const renderSource = (target: null | PreacherPressTarget) =>
 
 const renderResolvedSource = async (target: PreacherPressTarget) => {
   const rendered = await renderSource(target)
-  await act(async () => {})
+  await flushAsync()
   return rendered
 }
 
 describe('usePreacherPlaylistSource', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    jest.resetAllMocks()
     mockFindAll.mockResolvedValue(buildAllResponse([buildPreacher({ name: ARTIST })]))
+    mockFindOne.mockResolvedValue(buildPreacher({ name: ARTIST }))
+    mockFindSermons.mockResolvedValue(buildSermonsPage([]))
     mockUsePreacherSermons.mockReturnValue(createState())
   })
 
-  test('resolves a preacher uuid and builds the virtual playlist from its sermons', async () => {
-    const preacher = buildPreacher({ name: 'Пётр Петров' })
-    const items = [buildSermon('s1'), buildSermon('s2')]
+  test('resolves a preacher uuid and loads its sermons through the paginated preacher endpoint', async () => {
+    const preacher = buildPreacher({ name: PREACHER_NAME })
+    const sermon = buildServerSermon('s1', preacher.name)
     mockFindOne.mockResolvedValue(preacher)
-    mockUsePreacherSermons.mockReturnValue(createState({ items }))
+    mockFindSermons.mockResolvedValue(buildSermonsPage([sermon]))
 
     const { result } = await renderResolvedSource({ preacher: preacher.id })
 
     expect(mockFindOne).toHaveBeenCalledWith(preacher.id)
     expect(mockFindAll).not.toHaveBeenCalled()
-    expect(mockUsePreacherSermons).toHaveBeenLastCalledWith(preacher.name)
+    expect(mockFindSermons).toHaveBeenCalledTimes(1)
+    expect(mockFindSermons).toHaveBeenCalledWith(preacher.id, { take: PREACHER_PAGE_SIZE })
+    expect(mockUsePreacherSermons).toHaveBeenLastCalledWith('')
     expect(result.current.isLoading).toBe(false)
-    expect(result.current.playlist).toMatchObject({
-      artwork: null,
-      sermons: items,
-      title: preacher.name,
+    expect(result.current.hasMore).toBe(false)
+    expect(result.current.playlist).toMatchObject({ artwork: null, title: preacher.name })
+    expect(result.current.playlist?.sermons.map(item => item.id)).toEqual(['s1'])
+  })
+
+  test('paginates the preacher uuid sermons with the next cursor', async () => {
+    const preacher = buildPreacher({ name: PREACHER_NAME })
+    const first = buildServerSermon('s1', preacher.name)
+    const second = buildServerSermon('s2', preacher.name)
+    mockFindOne.mockResolvedValue(preacher)
+    mockFindSermons
+      .mockResolvedValueOnce(buildSermonsPage([first], 'c1'))
+      .mockResolvedValueOnce(buildSermonsPage([second]))
+
+    const { result } = await renderResolvedSource({ preacher: preacher.id })
+
+    expect(result.current.hasMore).toBe(true)
+    expect(result.current.playlist?.sermons.map(sermon => sermon.id)).toEqual(['s1'])
+
+    await act(async () => {
+      await result.current.loadMore()
     })
-    expect(result.current.playlist?.id).toBeTruthy()
+
+    expect(mockFindSermons).toHaveBeenNthCalledWith(1, preacher.id, { take: PREACHER_PAGE_SIZE })
+    expect(mockFindSermons).toHaveBeenNthCalledWith(2, preacher.id, {
+      cursor: 'c1',
+      take: PREACHER_PAGE_SIZE,
+    })
+    expect(result.current.hasMore).toBe(false)
+    expect(result.current.playlist?.sermons.map(sermon => sermon.id)).toEqual(['s1', 's2'])
+  })
+
+  test('drops the late sermons response of the previous preacher uuid', async () => {
+    const firstPreacher = buildPreacher({ name: PREACHER_NAME })
+    const secondPreacher = buildPreacher({ name: 'Иван Иванов' })
+    const firstPage = deferred<APITypes.AllSermonsResponse>()
+    const secondSermon = buildServerSermon('s2', secondPreacher.name)
+    mockFindOne.mockImplementation((id: string) =>
+      Promise.resolve(id === firstPreacher.id ? firstPreacher : secondPreacher),
+    )
+    mockFindSermons.mockImplementation((id: string) => {
+      if (id === firstPreacher.id) return firstPage.promise
+
+      return Promise.resolve(buildSermonsPage([secondSermon]))
+    })
+
+    const { rerender, result } = await renderSource({ preacher: firstPreacher.id })
+    await flushAsync()
+
+    await rerender({ value: { preacher: secondPreacher.id } })
+    await flushAsync()
+
+    expect(result.current.playlist?.title).toBe(secondPreacher.name)
+    expect(result.current.playlist?.sermons.map(sermon => sermon.id)).toEqual(['s2'])
+
+    await act(async () => {
+      firstPage.resolve(buildSermonsPage([buildServerSermon('s1', firstPreacher.name)]))
+    })
+    await flushAsync()
+
+    expect(result.current.playlist?.title).toBe(secondPreacher.name)
+    expect(result.current.playlist?.sermons.map(sermon => sermon.id)).toEqual(['s2'])
+    expect(result.current.hasMore).toBe(false)
   })
 
   test('keeps the progressive loading state while the preacher uuid resolves', async () => {
-    const preacher = buildPreacher({ name: 'Пётр Петров' })
+    const preacher = buildPreacher({ name: PREACHER_NAME })
     const pending = deferred<APITypes.PreacherEntity>()
     mockFindOne.mockReturnValue(pending.promise)
 
@@ -122,12 +213,15 @@ describe('usePreacherPlaylistSource', () => {
 
     expect(result.current.isLoading).toBe(true)
     expect(result.current.playlist).toBeUndefined()
+    expect(mockFindSermons).not.toHaveBeenCalled()
 
     await act(async () => {
       pending.resolve(preacher)
     })
+    await flushAsync()
 
-    await waitFor(() => expect(result.current.playlist?.title).toBe(preacher.name))
+    expect(result.current.playlist?.title).toBe(preacher.name)
+    expect(mockFindSermons).toHaveBeenCalledWith(preacher.id, { take: PREACHER_PAGE_SIZE })
   })
 
   test('reports a failed uuid resolution and returns no playlist', async () => {
@@ -138,6 +232,7 @@ describe('usePreacherPlaylistSource', () => {
     await waitFor(() => expect(result.current.isLoading).toBe(false))
     expect(result.current.playlist).toBeUndefined()
     expect(mockReportError).toHaveBeenCalled()
+    expect(mockFindSermons).not.toHaveBeenCalled()
   })
 
   test('resolves an artist fallback through the exact-name preacher search', async () => {
@@ -151,6 +246,7 @@ describe('usePreacherPlaylistSource', () => {
 
     expect(mockFindAll).toHaveBeenCalledWith({ search: ARTIST })
     expect(mockFindOne).not.toHaveBeenCalled()
+    expect(mockFindSermons).not.toHaveBeenCalled()
     expect(mockUsePreacherSermons).toHaveBeenLastCalledWith(exact.name)
     expect(result.current.playlist).toMatchObject({ sermons: items, title: exact.name })
   })
@@ -169,6 +265,7 @@ describe('usePreacherPlaylistSource', () => {
 
     expect(mockFindAll).not.toHaveBeenCalled()
     expect(mockFindOne).not.toHaveBeenCalled()
+    expect(mockFindSermons).not.toHaveBeenCalled()
     expect(mockUsePreacherSermons).toHaveBeenCalledWith('')
     expect(result.current.playlist).toBeUndefined()
     expect(result.current.isLoading).toBe(false)

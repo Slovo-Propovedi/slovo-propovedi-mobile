@@ -4,6 +4,7 @@ import { FlatList, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useAdminListHeaderActions } from 'widgets/admin-list-header'
 import { type PreacherItem, usePreachers } from 'entities/preacher'
+import { useSilentRefetchOnFocus } from 'shared/lib/hooks/useSilentRefetchOnFocus'
 import { createRefreshControl, PullToRefresh } from 'shared/ui'
 import { INSET_SYNC_LATERAL_EDGES, InsetSyncView } from 'shared/ui/inset-sync'
 import { INDENTS, useTheme } from 'shared/ui/theme'
@@ -26,6 +27,7 @@ export const AdminPreachersScreen = () => {
   const [search, setSearch] = useState('')
   const { isError, isLoading, isLoadingMore, isRefreshing, loadMore, preachers, refresh } =
     usePreachers(search)
+  useSilentRefetchOnFocus(useCallback(async () => refresh(), [refresh]))
 
   const openEditor = useCallback(
     (id: string) => {

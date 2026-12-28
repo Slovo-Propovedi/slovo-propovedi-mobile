@@ -115,7 +115,7 @@ describe('<PlaylistSummaryFooter>', () => {
 
   test('applies the palette text color to the slider title and captions', async () => {
     await renderFooter({
-      summary: buildSummary({ preachers: [{ name: PREACHER_ARTIST }] }),
+      summary: buildSummary({ preachers: [{ avatar: null, name: PREACHER_ARTIST }] }),
       textColor: '#112233',
     })
 
@@ -125,13 +125,17 @@ describe('<PlaylistSummaryFooter>', () => {
   })
 
   test('renders preachers slider title when at least one preacher exists', async () => {
-    await renderFooter({ summary: buildSummary({ preachers: [{ name: PREACHER_ARTIST }] }) })
+    await renderFooter({
+      summary: buildSummary({ preachers: [{ avatar: null, name: PREACHER_ARTIST }] }),
+    })
 
     expect(screen.getByLabelText(SLIDER_TITLE)).toBeTruthy()
   })
 
   test('renders preacher short name caption for a full-name preacher', async () => {
-    await renderFooter({ summary: buildSummary({ preachers: [{ name: PREACHER_ARTIST }] }) })
+    await renderFooter({
+      summary: buildSummary({ preachers: [{ avatar: null, name: PREACHER_ARTIST }] }),
+    })
 
     expect(screen.getByText(PREACHER_SHORT_NAME)).toBeTruthy()
   })
@@ -146,7 +150,7 @@ describe('<PlaylistSummaryFooter>', () => {
     const onPressPreachersTitle = jest.fn()
     await renderFooter({
       onPressPreachersTitle,
-      summary: buildSummary({ preachers: [{ name: PREACHER_ARTIST }] }),
+      summary: buildSummary({ preachers: [{ avatar: null, name: PREACHER_ARTIST }] }),
     })
 
     fireEvent.press(screen.getByLabelText(SLIDER_TITLE))
@@ -158,7 +162,9 @@ describe('<PlaylistSummaryFooter>', () => {
     const onPressPreacher = jest.fn()
     await renderFooter({
       onPressPreacher,
-      summary: buildSummary({ preachers: [{ id: PREACHER_ID, name: PREACHER_ARTIST }] }),
+      summary: buildSummary({
+        preachers: [{ avatar: null, id: PREACHER_ID, name: PREACHER_ARTIST }],
+      }),
     })
 
     fireEvent.press(screen.getByText(PREACHER_SHORT_NAME))
@@ -170,7 +176,7 @@ describe('<PlaylistSummaryFooter>', () => {
     const onPressPreacher = jest.fn()
     await renderFooter({
       onPressPreacher,
-      summary: buildSummary({ preachers: [{ name: PREACHER_ARTIST }] }),
+      summary: buildSummary({ preachers: [{ avatar: null, name: PREACHER_ARTIST }] }),
     })
 
     fireEvent.press(screen.getByText(PREACHER_SHORT_NAME))
@@ -179,7 +185,9 @@ describe('<PlaylistSummaryFooter>', () => {
   })
 
   test('renders preacher initials in a round icon view with numeric borderRadius', async () => {
-    await renderFooter({ summary: buildSummary({ preachers: [{ name: PREACHER_ARTIST }] }) })
+    await renderFooter({
+      summary: buildSummary({ preachers: [{ avatar: null, name: PREACHER_ARTIST }] }),
+    })
 
     const initials = screen.getByText('АА')
     const avatarStyle = StyleSheet.flatten(initials.parent?.props.style)

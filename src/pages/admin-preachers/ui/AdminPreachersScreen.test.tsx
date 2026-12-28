@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { type APITypes } from 'shared/api'
 import { preachersMocks } from 'shared/api/generated'
 import { renderWithProviders } from 'shared/mocks'
@@ -6,6 +6,10 @@ import { AdminPreachersScreen } from './AdminPreachersScreen'
 
 const mockFindAll = jest.fn()
 const mockPush = jest.fn()
+
+// useFocusEffect: capture the latest callback so tests can simulate a re-focus
+// (returning to the catalog after editing a preacher).
+let mockFocusCallback: () => void = () => {}
 
 jest.mock('shared/api', () => ({
   preachersApi: {
@@ -25,6 +29,13 @@ jest.mock('expo-router', () => {
         options?.headerRight
           ? React.createElement(React.Fragment, null, options.headerRight())
           : null,
+    },
+    useFocusEffect: (callback: () => () => void | void) => {
+      const { useEffect } = jest.requireActual('react') as {
+        useEffect: (effect: () => (() => void) | void, deps: unknown[]) => void
+      }
+      mockFocusCallback = callback
+      useEffect(callback, [callback])
     },
     useIsFocused: () => true,
     useRouter: () => ({ push: mockPush }),
@@ -53,6 +64,7 @@ const buildResponse = (preachers: APITypes.PreacherEntity[]) =>
 describe('<AdminPreachersScreen>', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockFocusCallback = () => {}
   })
 
   test('renders a row per preacher and opens its editor by UUID', async () => {
@@ -109,6 +121,34 @@ describe('<AdminPreachersScreen>', () => {
     await renderWithProviders(<AdminPreachersScreen />)
 
     expect(await screen.findByText('Не удалось загрузить проповедников')).toBeTruthy()
+  })
+
+  test('refetches the catalog when the screen regains focus, keeping rows visible meanwhile', async () => {
+    const first = buildPreacher('first')
+    const second = buildPreacher('second')
+    let resolveRefresh: (response: unknown) => void = () => {}
+    mockFindAll.mockResolvedValueOnce(buildResponse([first])).mockReturnValueOnce(
+      new Promise(resolve => {
+        resolveRefresh = resolve
+      }),
+    )
+
+    await renderWithProviders(<AdminPreachersScreen />)
+    await screen.findByText(first.name)
+    expect(mockFindAll).toHaveBeenCalledTimes(1)
+
+    await act(async () => {
+      mockFocusCallback()
+    })
+
+    expect(screen.getByText(first.name)).toBeTruthy()
+    expect(mockFindAll).toHaveBeenCalledTimes(2)
+
+    await act(async () => {
+      resolveRefresh(buildResponse([first, second]))
+    })
+
+    expect(await screen.findByText(second.name)).toBeTruthy()
   })
 
   test('reveals the next client-side page on end reach', async () => {

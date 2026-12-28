@@ -9,6 +9,8 @@ jest.mock('entities/preacher', () => ({ usePreachers: jest.fn() }))
 jest.mock('expo-router', () => ({ useIsFocused: () => true }))
 
 const mockedUsePreachers = usePreachers as jest.MockedFunction<typeof usePreachers>
+const IVAN_AVATAR = 'https://cdn.test/ivan.png'
+const SEARCH_LABEL = 'Поиск проповедников'
 
 const buildPreacher = (
   id: string,
@@ -41,7 +43,7 @@ describe('<PreacherPicker>', () => {
   })
 
   test('lists catalog preachers with selection markers and selected preachers with remove affordance', async () => {
-    const ivan = buildPreacher('p1', 'Иван', 'https://cdn.test/ivan.png')
+    const ivan = buildPreacher('p1', 'Иван', IVAN_AVATAR)
     const petr = buildPreacher('p2', 'Пётр')
     mockedUsePreachers.mockReturnValue(makeState({ preachers: [ivan, petr] }))
 
@@ -65,7 +67,7 @@ describe('<PreacherPicker>', () => {
   })
 
   test('removes a selected preacher through the selected row button', async () => {
-    const ivan = buildPreacher('p1', 'Иван', 'https://cdn.test/ivan.png')
+    const ivan = buildPreacher('p1', 'Иван', IVAN_AVATAR)
     mockedUsePreachers.mockReturnValue(makeState({ preachers: [ivan] }))
     const onToggle = jest.fn()
 
@@ -79,9 +81,20 @@ describe('<PreacherPicker>', () => {
     mockedUsePreachers.mockReturnValue(makeState())
     const { getByLabelText } = await renderPicker([])
 
-    await fireEvent.changeText(getByLabelText('Поиск проповедников'), 'Пётр')
+    await fireEvent.changeText(getByLabelText(SEARCH_LABEL), 'Пётр')
 
     expect(mockedUsePreachers).toHaveBeenLastCalledWith('Пётр')
+  })
+
+  test('shows the empty search state without phantom selected rows when the query matches nothing', async () => {
+    const ivan = buildPreacher('p1', 'Иван', IVAN_AVATAR)
+    mockedUsePreachers.mockReturnValue(makeState({ preachers: [] }))
+    const { getByLabelText, queryByRole, queryByText } = await renderPicker([ivan])
+
+    await fireEvent.changeText(getByLabelText(SEARCH_LABEL), 'Пётр')
+
+    expect(queryByText('Ничего не найдено')).toBeTruthy()
+    expect(queryByRole('checkbox')).toBeNull()
   })
 
   test('loads the next catalog page on demand', async () => {

@@ -16,7 +16,8 @@ const NO_RESULTS = 'Ничего не найдено'
 const LOAD_MORE = 'Показать ещё'
 
 // Выбранные из предзаполнения могут не попасть в загруженную страницу каталога —
-// добавляем их к списку, чтобы их отметка была видна рядом с остальными.
+// без активного поиска добавляем их к списку, чтобы их отметка была видна рядом
+// с остальными.
 const mergeSelectedPreachers = (
   preachers: PreacherItem[],
   selected: PreacherItem[],
@@ -41,8 +42,9 @@ export const PreacherPicker = ({
   const [search, setSearch] = useState('')
   const { hasMore, isError, isLoading, loadMore, preachers } = usePreachers(search)
   const selectedIds = selected.map(preacher => preacher.id)
+  const hasSearch = search.trim() !== ''
   const options = orderSelectedFirst(
-    mergeSelectedPreachers(preachers, selected),
+    hasSearch ? preachers : mergeSelectedPreachers(preachers, selected),
     selectedIds,
     preacher => preacher.id,
   )
@@ -89,7 +91,7 @@ export const PreacherPicker = ({
         </View>
       ) : isError ? (
         <Text style={[pickerStyles.hint, { color: currentTheme.textMuted }]}>{LOAD_ERROR}</Text>
-      ) : search.trim() !== '' && options.length === 0 ? (
+      ) : hasSearch && options.length === 0 ? (
         <Text style={[pickerStyles.hint, { color: currentTheme.textMuted }]}>{NO_RESULTS}</Text>
       ) : (
         <>

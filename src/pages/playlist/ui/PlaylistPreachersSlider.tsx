@@ -19,6 +19,7 @@ const TITLE = 'Проповедники в этом плейлисте'
 type PreacherItem = SliderItemsElement<SliderPreacher>
 
 interface SliderPreacher {
+  avatar: null | string
   id?: string
   initials: string
   name: string
@@ -27,7 +28,8 @@ interface SliderPreacher {
 
 type SummaryPreacher = FooterSummary['preachers'][number]
 
-const toSliderPreacher = ({ id, name }: SummaryPreacher): SliderPreacher => ({
+const toSliderPreacher = ({ avatar, id, name }: SummaryPreacher): SliderPreacher => ({
+  avatar,
   id,
   initials: getPreacherInitials(name),
   name,
@@ -42,10 +44,8 @@ const buildItems = (
 ) =>
   preachers.map(preacher => {
     const item = toSliderPreacher(preacher)
-
-    return {
-      artwork: null,
-      artworkIcon: (
+    const artworkIcon =
+      item.avatar === null ? (
         <View
           style={[
             styles.avatar,
@@ -59,7 +59,11 @@ const buildItems = (
         >
           <Text style={[styles.initials, { color: textColor }]}>{item.initials}</Text>
         </View>
-      ),
+      ) : undefined
+
+    return {
+      artwork: item.avatar,
+      artworkIcon,
       data: item,
       title: item.shortName,
     }

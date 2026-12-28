@@ -20,14 +20,19 @@ type SummaryPreacher = FooterSummary['preachers'][number]
 const buildTitle = (playlistTitle?: string) =>
   playlistTitle ? `${TITLE} в плейлисте ${playlistTitle}` : TITLE
 
-// Preachers have no cover art: every row gets the branded fallback artwork and
-// its matching BlurHash in the standard artwork slot (never the letter tile).
-const toPreacherItem = ({ id, name }: SummaryPreacher): PlaylistListItemData => ({
-  artwork: APP_ICON_URI,
-  blurhash: BRAND_PLACEHOLDER_BLURHASH,
-  id: id ?? name,
-  title: name,
-})
+// A row shows the preacher avatar when the server set one; otherwise it gets
+// the branded fallback artwork and its matching BlurHash in the standard
+// artwork slot (never the letter tile).
+const toPreacherItem = ({ avatar, id, name }: SummaryPreacher): PlaylistListItemData => {
+  const hasAvatar = avatar != null
+
+  return {
+    artwork: hasAvatar ? avatar : APP_ICON_URI,
+    blurhash: hasAvatar ? undefined : BRAND_PLACEHOLDER_BLURHASH,
+    id: id ?? name,
+    title: name,
+  }
+}
 
 /**
  * Preachers of one playlist: the playlist-list page design (collapsing header,

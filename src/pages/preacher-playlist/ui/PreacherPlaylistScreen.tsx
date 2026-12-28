@@ -36,10 +36,11 @@ export const PreacherPlaylistScreen = () => {
   } = usePreacherPlaylistSource(target)
   const content = usePreacherPlaylistContent(resolvedPlaylist, isLoading, isLight)
   const styles = useMemo(() => createStyles(currentTheme), [currentTheme])
+  const isNotFound = target === null || (resolvedPlaylist === undefined && !isLoading)
 
   return (
     <BlurBackdrop routeKey={pathname}>
-      {target === null ? (
+      {isNotFound ? (
         <View style={styles.centered}>
           <EmptyState message={INVALID_ARTIST_MESSAGE} />
         </View>

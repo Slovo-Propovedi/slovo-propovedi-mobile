@@ -4,7 +4,7 @@ import { computePlaylistSummary } from './playlistSummary'
 
 export interface FooterSummary {
   count: number
-  preachers: Array<{ id?: string; name: string }>
+  preachers: Array<{ avatar: null | string; id?: string; name: string }>
   totalDurationSeconds: null | number
 }
 
@@ -25,12 +25,15 @@ export const buildPlaylistFooterSummary = (playlist: PlaylistData): FooterSummar
   if (hasServerAggregates(playlist))
     return {
       count: playlist.sermons.length,
-      preachers: (playlist.preachers ?? []).map(({ id, name }) => ({ id, name })),
+      preachers: (playlist.preachers ?? []).map(({ avatar, id, name }) => ({ avatar, id, name })),
       totalDurationSeconds: playlist.durationSeconds ?? null,
     }
 
   const { count, totalDurationSeconds } = computePlaylistSummary(playlist.sermons)
-  const preachers = getPlaylistPreachers(playlist.sermons).map(({ artist }) => ({ name: artist }))
+  const preachers = getPlaylistPreachers(playlist.sermons).map(({ artist }) => ({
+    avatar: null,
+    name: artist,
+  }))
 
   return { count, preachers, totalDurationSeconds }
 }

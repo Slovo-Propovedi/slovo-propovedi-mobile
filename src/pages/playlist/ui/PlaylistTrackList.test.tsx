@@ -287,7 +287,7 @@ describe('<PlaylistTrackList>', () => {
         onPressPreachersTitle,
         summary: {
           count: 1,
-          preachers: [{ name: 'Вовк Андрей Александрович' }],
+          preachers: [{ avatar: null, name: 'Вовк Андрей Александрович' }],
           totalDurationSeconds: 60,
         },
       }),
@@ -305,7 +305,7 @@ describe('<PlaylistTrackList>', () => {
         onPressPreacher,
         summary: {
           count: 1,
-          preachers: [{ id: 'p-1', name: 'Вовк Андрей Александрович' }],
+          preachers: [{ avatar: null, id: 'p-1', name: 'Вовк Андрей Александрович' }],
           totalDurationSeconds: 60,
         },
       }),

@@ -24,14 +24,22 @@ const OTHER_ARTIST = PREACHER_NAME
 const PAGE_SIZE = 20
 const AUTO_CONTINUE_PAGE_LIMIT = 10
 
-const buildSermon = (id: string, artist: string) =>
-  sermonsMocks.getSermonControllerFindOneResponseMock({ artist, id })
+// The generated faker response builds the whole nested sermon/playlist graph on
+// every call (several seconds each), so every fixture derives from one
+// module-level template instead of regenerating it per page and sermon.
+const PAGE_TEMPLATE = sermonsMocks.getSermonControllerFindAllResponseMock()
+const SERMON_TEMPLATE = PAGE_TEMPLATE.sermons[0]
+
+const buildSermon = (id: string, artist: string): APITypes.SermonEntity => ({
+  ...SERMON_TEMPLATE,
+  artist,
+  id,
+})
 
 const buildPage = (
   sermons: APITypes.SermonEntity[],
   nextCursor: null | string,
-): APITypes.AllSermonsResponse =>
-  sermonsMocks.getSermonControllerFindAllResponseMock({ nextCursor, sermons })
+): APITypes.AllSermonsResponse => ({ ...PAGE_TEMPLATE, nextCursor, sermons })
 
 const deferred = <T,>() => {
   let resolve!: (value: T) => void
@@ -54,7 +62,9 @@ const flushAsync = async () => {
 
 describe('usePreacherSermons', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
+    // reset (not clear): a timed-out test must not leak queued once-values
+    // into the next test.
+    jest.resetAllMocks()
   })
 
   test('is loading while the first page is in flight', async () => {

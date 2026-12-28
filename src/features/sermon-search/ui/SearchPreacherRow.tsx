@@ -36,7 +36,7 @@ export const SearchPreacherRow = memo(
     avatar?: null | string
     listFocus?: ListFocusGate
     onPress: (target: PreacherPressTarget) => void
-    preacherId?: string
+    preacherId: string
     rowGutter?: number
   }) => {
     const hasAvatar = avatar != null
@@ -50,8 +50,8 @@ export const SearchPreacherRow = memo(
         cacheState={NEUTRAL_CACHE_STATE}
         renderMenuButton={renderNoMenuButton}
         artwork={hasAvatar ? avatar : APP_ICON_URI}
+        onPress={() => onPress({ preacher: preacherId })}
         blurhash={hasAvatar ? undefined : BRAND_PLACEHOLDER_BLURHASH}
-        onPress={() => onPress(preacherId ? { preacher: preacherId } : { artist })}
       />
     )
   },
