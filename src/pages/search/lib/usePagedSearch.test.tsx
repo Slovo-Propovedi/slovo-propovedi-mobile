@@ -1,4 +1,5 @@
-import { act, waitFor } from '@testing-library/react-native'
+import { faker } from '@faker-js/faker'
+import { act } from '@testing-library/react-native'
 import { mapAllSermonsResponse, type SermonData } from 'entities/sermon'
 import { playlistsMocks, preachersMocks, sermonsMocks } from 'shared/api/generated'
 import {
@@ -69,8 +70,24 @@ const buildSermonData = (sermon: SermonEntity): SermonData =>
 
 const QUERY = 'вера'
 const DEBOUNCE_SETTLE_MS = 500
+const FLUSH_TURNS = 20
 
 describe('usePagedSearch', () => {
+  let fakerIntSpy: jest.SpyInstance
+
+  beforeAll(() => {
+    // The generated Mocks factories build a deeply nested default response
+    // (sections → playlists → sermons → preachers) before spreading the
+    // override, so their 1..10 array sizes explode into tens of thousands of
+    // discarded faker values per call. Pin the length generator to 1 so the
+    // discarded default stays tiny; real values come from the overrides.
+    fakerIntSpy = jest.spyOn(faker.number, 'int').mockReturnValue(1)
+  })
+
+  afterAll(() => {
+    fakerIntSpy.mockRestore()
+  })
+
   beforeEach(() => {
     setupFakeTimers()
     jest.clearAllMocks()
@@ -87,10 +104,20 @@ describe('usePagedSearch', () => {
     teardownFakeTimers()
   })
 
+  // Lets sequential promise chains (fetch → map → setState) finish inside act
+  // without waitFor's fake-timer/act interleaving under full-suite load.
+  const flushAsync = async () => {
+    for (let turn = 0; turn < FLUSH_TURNS; turn += 1)
+      await act(async () => {
+        await Promise.resolve()
+      })
+  }
+
   const settleDebounce = async () => {
     await act(async () => {
       await jest.advanceTimersByTimeAsync(DEBOUNCE_SETTLE_MS)
     })
+    await flushAsync()
   }
 
   test('does not fetch below the minimum query length', async () => {
@@ -124,8 +151,8 @@ describe('usePagedSearch', () => {
     const { result } = await renderHookWithProviders(() => usePagedSearch(QUERY))
 
     await settleDebounce()
-    await waitFor(() => expect(result.current.sermons.items).toHaveLength(2))
 
+    expect(result.current.sermons.items).toHaveLength(2)
     expect(mockSermonFindAll).toHaveBeenCalledWith({ search: QUERY, take: 20 })
     expect(mockPlaylistFindAll).toHaveBeenCalledWith({ limit: 20, page: 1, search: QUERY })
     expect(mockPreacherFindAll).toHaveBeenCalledWith({ search: QUERY })
@@ -142,8 +169,8 @@ describe('usePagedSearch', () => {
     const { result } = await renderHookWithProviders(() => usePagedSearch(QUERY))
 
     await settleDebounce()
-    await waitFor(() => expect(result.current.preachers.isLoading).toBe(false))
 
+    expect(result.current.preachers.isLoading).toBe(false)
     expect(result.current.preachers.items).toEqual([])
   })
 
@@ -155,7 +182,8 @@ describe('usePagedSearch', () => {
     await renderHookWithProviders(() => usePagedSearch(QUERY))
 
     await settleDebounce()
-    await waitFor(() => expect(mockSetCachedSearchResults).toHaveBeenCalled())
+
+    expect(mockSetCachedSearchResults).toHaveBeenCalled()
   })
 
   test('loads the next sermon page through the cursor and appends it', async () => {
@@ -167,14 +195,15 @@ describe('usePagedSearch', () => {
 
     const { result } = await renderHookWithProviders(() => usePagedSearch(QUERY))
     await settleDebounce()
-    await waitFor(() => expect(result.current.sermons.items).toHaveLength(1))
+    expect(result.current.sermons.items).toHaveLength(1)
     expect(result.current.sermons.hasMore).toBe(true)
 
     await act(async () => {
       result.current.sermons.loadMore()
     })
+    await flushAsync()
 
-    await waitFor(() => expect(result.current.sermons.items).toHaveLength(2))
+    expect(result.current.sermons.items).toHaveLength(2)
     expect(mockSermonFindAll).toHaveBeenLastCalledWith({
       cursor: 'cursor-1',
       search: QUERY,
@@ -194,14 +223,15 @@ describe('usePagedSearch', () => {
 
     const { result } = await renderHookWithProviders(() => usePagedSearch(QUERY))
     await settleDebounce()
-    await waitFor(() => expect(result.current.playlists.items).toHaveLength(2))
+    expect(result.current.playlists.items).toHaveLength(2)
     expect(result.current.playlists.hasMore).toBe(true)
 
     await act(async () => {
       result.current.playlists.loadMore()
     })
+    await flushAsync()
 
-    await waitFor(() => expect(result.current.playlists.items).toHaveLength(3))
+    expect(result.current.playlists.items).toHaveLength(3)
     expect(mockPlaylistFindAll).toHaveBeenLastCalledWith({ limit: 20, page: 2, search: QUERY })
     expect(result.current.playlists.hasMore).toBe(false)
   })
@@ -215,7 +245,8 @@ describe('usePagedSearch', () => {
     const { result } = await renderHookWithProviders(() => usePagedSearch(QUERY))
 
     await settleDebounce()
-    await waitFor(() => expect(result.current.sermons.items).toHaveLength(1))
+
+    expect(result.current.sermons.items).toHaveLength(1)
     expect(result.current.sermons.items[0].id).toBe(cached.id)
     expect(result.current.sermons.hasMore).toBe(false)
   })
@@ -238,14 +269,16 @@ describe('usePagedSearch', () => {
       { initialProps: { query: 'вера' } },
     )
     await settleDebounce()
-    await waitFor(() => expect(mockSermonFindAll).toHaveBeenCalledTimes(1))
+    expect(mockSermonFindAll).toHaveBeenCalledTimes(1)
 
     await rerender({ query: 'любовь' })
     await settleDebounce()
-    await waitFor(() => expect(result.current.sermons.items[0]?.id).toBe(fresh.id))
+    expect(result.current.sermons.items[0]?.id).toBe(fresh.id)
 
-    resolveFirst(buildSermonPage([stale]))
-    await act(async () => {})
+    await act(async () => {
+      resolveFirst(buildSermonPage([stale]))
+    })
+    await flushAsync()
 
     expect(result.current.sermons.items.map(item => item.id)).toEqual([fresh.id])
   })
