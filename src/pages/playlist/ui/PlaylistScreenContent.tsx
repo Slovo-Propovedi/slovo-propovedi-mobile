@@ -11,61 +11,37 @@ import { useHeaderBlockHeight } from './useHeaderBlockHeight'
 /**
  * Loaded playlist content: hero header, track list, search pill and the screen dialogs.
  * @param props - Hero metadata, list wiring and palette-derived page colors.
- * @param props.artwork - Playlist artwork URI.
- * @param props.blurhash - Playlist cover BlurHash shown while the artwork loads.
- * @param props.cacheStatus - Shared cache-status snapshot for the hero tracks.
- * @param props.description - Playlist description, if any.
- * @param props.dialog - Screen confirmation dialog element.
- * @param props.imageHeight - Original cover height; decodes the placeholder at the source aspect.
- * @param props.imageWidth - Original cover width; decodes the placeholder at the source aspect.
- * @param props.isHeroControlsHidden - Hides the hero action buttons row.
- * @param props.isPlayAllDisabled - Whether there is no playable target.
- * @param props.isSummaryFooterHidden - Hides the summary footer block.
- * @param props.listRef - Ref to the track list for scroll-to-list.
- * @param props.listStyle - Track list container style.
- * @param props.modal - Add-to-playlist modal element.
- * @param props.onActionFocus - Reports a focused hero action for chrome scroll.
- * @param props.onContainerFocus - Scrolls the list into view when its container gains focus.
- * @param props.onHeaderLayout - Measures the header wrapper height.
- * @param props.onPressPlayAll - Starts the smart play-all target.
- * @param props.onPressPreacher - Opens the preacher page from a summary slider card.
- * @param props.onPressPreachersTitle - Opens the playlist preachers page.
- * @param props.onScrollToList - Scrolls the list past the header.
- * @param props.palette - Artwork palette.
- * @param props.renderItem - Track row renderer.
- * @param props.search - Filtered rows, header measurements and the in-flow pill.
- * @param props.statusBarStyle - Status-bar style for the palette background.
- * @param props.theme - Active theme fallback colors.
- * @param props.title - Playlist title.
  */
-export const PlaylistScreenContent = ({
-  artwork,
-  blurhash,
-  cacheStatus,
-  description,
-  dialog,
-  imageHeight,
-  imageWidth,
-  isHeroControlsHidden,
-  isPlayAllDisabled,
-  isSummaryFooterHidden,
-  listRef,
-  listStyle,
-  modal,
-  onActionFocus,
-  onContainerFocus,
-  onHeaderLayout,
-  onPressPlayAll,
-  onPressPreacher,
-  onPressPreachersTitle,
-  onScrollToList,
-  palette,
-  renderItem,
-  search,
-  statusBarStyle,
-  theme,
-  title,
-}: PlaylistScreenContentProps) => {
+export const PlaylistScreenContent = (props: PlaylistScreenContentProps) => {
+  const {
+    artwork,
+    blurhash,
+    cacheStatus,
+    description,
+    dialog,
+    imageHeight,
+    imageWidth,
+    isHeroControlsHidden,
+    isPlayAllDisabled,
+    isSummaryFooterHidden,
+    listRef,
+    listStyle,
+    modal,
+    onActionFocus,
+    onContainerFocus,
+    onEndReached,
+    onHeaderLayout,
+    onPressPlayAll,
+    onPressPreacher,
+    onPressPreachersTitle,
+    onScrollToList,
+    palette,
+    renderItem,
+    search,
+    statusBarStyle,
+    theme,
+    title,
+  } = props
   const { handleInfoBlockLayout, headerBlockHeight } = useHeaderBlockHeight()
 
   return (
@@ -78,6 +54,7 @@ export const PlaylistScreenContent = ({
           style={listStyle}
           renderItem={renderItem}
           sermons={search.allSermons}
+          onEndReached={onEndReached}
           data={search.tracksListData}
           onScroll={search.scrollHandler}
           textColor={palette.colors.text}

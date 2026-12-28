@@ -1,7 +1,7 @@
 # Страница проповедника-плейлиста
 
 **Маршрут:** `/listen/preacher-playlist?artist=<имя проповедника>` (стек «Слушать») и зеркало `/search/preacher-playlist?artist=<имя проповедника>` (стек поиска)
-**Файлы:** `app/(tabs)/listen/preacher-playlist.tsx` и `app/(tabs)/search/preacher-playlist.tsx` → `export { PreacherPlaylistScreen as default }` из `pages/preacher-playlist` (`src/pages/preacher-playlist/ui/PreacherPlaylistScreen.tsx`; загрузочная шапка со скелетами — `ui/PreacherPlaylistLoadingView.tsx`, футер фоновой догрузки — `ui/PreacherPlaylistLoadingFooter.tsx`; данные — `lib/usePreacherPlaylistSource.ts`, обвязка контента — `lib/usePreacherPlaylistContent.ts`, ссылка шаринга — `lib/buildPreacherPlaylistShareUrl.ts`)
+**Файлы:** `app/(tabs)/listen/preacher-playlist.tsx` и `app/(tabs)/search/preacher-playlist.tsx` → `export { PreacherPlaylistScreen as default }` из `pages/preacher-playlist` (`src/pages/preacher-playlist/ui/PreacherPlaylistScreen.tsx`; загрузочная шапка со скелетами — `ui/PreacherPlaylistLoadingView.tsx`, футер догрузки при прокрутке — `ui/PreacherPlaylistLoadingFooter.tsx`; данные — `lib/usePreacherPlaylistSource.ts`, обвязка контента — `lib/usePreacherPlaylistContent.ts`, ссылка шаринга — `lib/buildPreacherPlaylistShareUrl.ts`)
 **Статус:** готов
 
 ## Что делает
@@ -27,9 +27,9 @@
 
 - `artist` из `useLocalSearchParams<{ artist?: string }>()` валидируется `parseArtist` (`src/pages/preacher/lib/parseArtist.ts`): `trim`, непустая строка, ≤ 200 символов; невалидный/отсутствующий параметр → `EmptyState` «Проповедник не найден» без сетевых запросов.
 - Виртуальный плейлист собирает `usePreacherPlaylistSource(artist)`: `{ id: 'preacher:<artist>', title: artist, artwork: null, sermons: items }`.
-- Проповеди — общий источник страницы проповедника `usePreacherSermons(artist)` (`src/pages/preacher/lib/usePreacherSermons.ts`): курсорная пагинация `GET /sermons` (`sermonControllerFindAll({ search: artist, take: 20, cursor? })`), точная фильтрация по `artist` — клиентская (серверного фильтра по проповеднику нет); первая страница отдаётся сразу (`isLoading` — только пока она грузится), а пока `nextCursor !== null` и не было ошибки, `usePreacherPlaylistSource` в фоне догружает следующие страницы (`isLoadingMore`) и сливает их в список по мере прихода. При ошибке страницы — `reportError('Не удалось загрузить проповеди проповедника')`: ошибка первой страницы даёт пустой список, ошибка догрузки оставляет уже загруженные проповеди и останавливает фоновую догрузку.
+- Проповеди — общий источник страницы проповедника `usePreacherSermons(artist)` (`src/pages/preacher/lib/usePreacherSermons.ts`): курсорная пагинация `GET /sermons` (`sermonControllerFindAll({ search: artist, take: 20, cursor? })`), точная фильтрация по `artist` — клиентская (серверного фильтра по проповеднику нет); первая страница отдаётся сразу (`isLoading` — только пока она грузится), а следующая страница догружается по достижении конца списка (infinity-scroll: `onEndReached` у `PlaylistTrackList` → `loadMore`, пока `hasMore` и не идёт загрузка; `isLoadingMore`) и сливается в список. При ошибке страницы — `reportError('Не удалось загрузить проповеди проповедника')`: ошибка первой страницы даёт пустой список, ошибка догрузки оставляет уже загруженные проповеди; следующее достижение конца списка повторяет запрос.
 - `usePreacherPlaylistContent` переиспользует хуки экрана плейлиста (`useArtworkPalette`, `usePlaylistSearchScreen`, `usePlaylistTrackActions`, `usePlaylistAddToPlaylist`, `usePlaylistHeaderChrome` и т.д.); палитра — брендовая (`artwork: null`/`cover` отсутствует), `buildShareUrl` — `buildPreacherPlaylistShareUrl`, но передаётся в `usePlaylistHeaderChrome` только при разрешённом (`resolvedPlaylist !== undefined`) и не загружающемся плейлисте, иначе `undefined` и шаринг недоступен.
-- Загрузка: страница рисуется мгновенно — hero-шапка и заголовок видны сразу; пока грузится первая страница, под hero показываются 6 строк скелетона `TracksListSkeleton` (`PreacherPlaylistLoadingView`); оставшиеся страницы догружаются в фоне с маленьким индикатором внизу (`PreacherPlaylistLoadingFooter`); список проповедей виртуализирован (`Animated.FlatList` с существующим тюнингом).
+- Загрузка: страница рисуется мгновенно — hero-шапка и заголовок видны сразу; пока грузится первая страница, под hero показываются 6 строк скелетона `TracksListSkeleton` (`PreacherPlaylistLoadingView`); следующие страницы догружаются по достижении конца списка (infinity-scroll) с маленьким индикатором внизу (`PreacherPlaylistLoadingFooter`); список проповедей виртуализирован (`Animated.FlatList` с существующим тюнингом).
 
 ## Куда можно перейти
 
@@ -40,10 +40,10 @@
 
 ## Состояния
 
-- Загрузка: hero и заголовок видны сразу; пока грузится первая страница — 6 строк `TracksListSkeleton` под hero; остальные страницы догружаются в фоне с маленьким индикатором внизу (`PreacherPlaylistLoadingFooter`); список виртуализирован (`Animated.FlatList`).
+- Загрузка: hero и заголовок видны сразу; пока грузится первая страница — 6 строк `TracksListSkeleton` под hero; следующая страница догружается по достижении конца списка (infinity-scroll) с маленьким индикатором внизу (`PreacherPlaylistLoadingFooter`); список виртуализирован (`Animated.FlatList`).
 - Пусто: пустой список — «Этот плейлист пустой» (при фильтре — «Ничего не найдено»).
 - Невалидный параметр `artist`: `EmptyState` «Проповедник не найден».
-- Ошибка: первая страница — `reportError`, пустой список; догрузка — `reportError`, остаётся уже загруженный список (фоновая догрузка остановлена, отдельной кнопки повтора на странице нет).
+- Ошибка: первая страница — `reportError`, пустой список; догрузка — `reportError`, остаётся уже загруженный список (следующее достижение конца списка повторяет запрос, отдельной кнопки повтора на странице нет).
 - Офлайн: отдельного кэша у источника проповедника нет (как у [preacher.md](./preacher.md)); офлайн-кэш скачанных проповедей и их проигрывание — как на странице плейлиста.
 - TV/Tab: общая модель плейлиста; детальный порядок фокуса на TV — проверить на устройстве после установки релиза.
 

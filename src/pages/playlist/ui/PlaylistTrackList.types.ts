@@ -19,6 +19,8 @@ export interface PlaylistTrackListProps {
   isSummaryFooterHidden?: boolean
   /** Called when the unentered list container gains D-pad focus. */
   onContainerFocus?: () => void
+  /** Called when the list scrolls near its end (infinity-scroll pagination). */
+  onEndReached?: () => void
   /** Opens the preacher page from a summary slider card. */
   onPressPreacher?: (artist: string) => void
   /** Opens the playlist preachers page from the summary slider title. */
