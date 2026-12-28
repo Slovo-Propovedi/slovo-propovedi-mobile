@@ -1,3 +1,4 @@
+import { isFlightActive } from '../../lib/expandStages'
 import { FULLSCREEN_TRACK_FONT_SIZE, MINI_TRACK_FONT_SIZE } from '../../lib/trackTextMetrics'
 import { getExpandTitleEase, getExpandTitleScaleEase } from './expandTitleEase'
 
@@ -114,8 +115,7 @@ export const getExpandTitlePose = (
 }
 
 /**
- * Effective marquee viewport in fullscreen units: the mini threshold in flight,
- * the fullscreen TrackInfoRow width at p = 1. Worklet-safe.
+ * Mini threshold at the collapsed rest (progress 0), fullscreen width in flight. Worklet-safe.
  * @param progress - Expand/collapse progress.
  * @param flight - Title flight derived from the shared channels.
  */
@@ -124,7 +124,7 @@ export const getTitleMarqueeViewportWidth = (
   flight: ExpandTitleFlight,
 ): number => {
   'worklet'
-  if (progress >= 1) return flight.fullRect.width
+  if (isFlightActive(progress)) return flight.fullRect.width
 
   return flight.miniRect.width / MINI_TO_FULL_FONT
 }

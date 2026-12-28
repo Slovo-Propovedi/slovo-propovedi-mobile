@@ -7,14 +7,13 @@ import {
 } from 'react-native-reanimated'
 import { useBarBottomPadding } from 'shared/ui/layout'
 import { COLORS, type ThemeColors } from 'shared/ui/theme'
-import { clamp01 } from '../../lib/expandStages'
 import { getPillTuckScreenY } from '../../lib/pillGroupPose'
 import { usePillTuckDrivers } from '../../lib/usePillTuckDrivers'
 import { useExpandFlightGeometry } from '../../model/expandFlightContext'
 import { miniPillOpacitySv } from '../../model/miniPillFade'
 import { usePlayerViewport } from '../../model/usePlayerViewport'
 import { useExpandFlightDerived } from './expandFlightDerivedContext'
-import { getTitleColorProgress } from './expandTitleColor'
+import { getTransportIconColorProgress } from './expandTransportColor'
 import { getLocalExpandTransportPose, getTransportSlotStyle } from './expandTransportLocalPose'
 import { getExpandTransportFlightFromChannels } from './getExpandTransportFlightFromChannels'
 import { getFullscreenTransportGeometry } from './getFullscreenTransportGeometry'
@@ -77,18 +76,13 @@ export const usePersistentTransportStyle = ({
 
     return getTransportSlotStyle(localPose.value.prev, fade)
   })
-  const iconColorStyle = useAnimatedStyle(() => {
-    const p = clamp01(progress.value)
-    if (reducedMotion) return { color: p > 0 ? COLORS.white : currentTheme.text }
-
-    return {
-      color: interpolateColor(
-        getTitleColorProgress(progress.value),
-        [0, 1],
-        [currentTheme.text, COLORS.white],
-      ),
-    }
-  })
+  const iconColorStyle = useAnimatedStyle(() => ({
+    color: interpolateColor(
+      getTransportIconColorProgress(progress.value),
+      [0, 1],
+      [currentTheme.text, COLORS.white],
+    ),
+  }))
   const rowStyle = {
     alignItems: 'flex-start' as const,
     height: fullScreenHeight,

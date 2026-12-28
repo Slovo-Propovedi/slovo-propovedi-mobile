@@ -178,6 +178,17 @@ describe('<PersistentTitleBlock>', () => {
     expect(subtitle?.followCycle).toBe(title?.publishCycle)
   })
 
+  test('hands the marquee the fullscreen overflow viewport from the first flight frame', async () => {
+    await renderTitle(0.01)
+
+    const geometry = makeGeometry()
+    const flight = getExpandTitleFlightFromChannels(geometry)
+    const title = mockState.props.find(props => props.text === AUDIO.title)
+
+    expect(title?.viewportWidth?.value).toBe(flight.fullRect.width)
+    expect(title?.viewportWidth?.value).toBe(getTitleMarqueeViewportWidth(0.01, flight))
+  })
+
   test('keeps the title readable by assistive tech when active', async () => {
     await renderTitle(1)
 

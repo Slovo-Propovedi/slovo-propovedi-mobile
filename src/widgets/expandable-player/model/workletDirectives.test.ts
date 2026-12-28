@@ -27,6 +27,7 @@ const WORKLET_HELPERS: Array<[string, string[]]> = [
     '../lib/expandStages.ts',
     [
       'clamp01',
+      'isFlightActive',
       'interpolate',
       'ramp',
       'finalPose',
@@ -114,6 +115,7 @@ const WORKLET_HELPERS: Array<[string, string[]]> = [
   ],
   ['../ui/FullscreenContent/useActionsRowStageStyles.ts', ['getSlotStyle']],
   ['../ui/ExpandablePlayer/expandTitleColor.ts', ['getTitleColorProgress']],
+  ['../ui/ExpandablePlayer/expandTransportColor.ts', ['getTransportIconColorProgress']],
   [
     '../ui/ExpandablePlayer/expandTitleEase.ts',
     ['getExpandTitleEase', 'invertExpandTitleEase', 'getExpandTitleScaleEase'],

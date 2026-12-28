@@ -26,6 +26,19 @@ export const clamp01 = (value: number): number => {
   return Math.min(Math.max(value, 0), 1)
 }
 
+/**
+ * Whether the player is anywhere inside the expand/collapse flight: any
+ * non-zero progress, including the very first expand frame. The collapsed pill
+ * rest is exactly progress 0. Flight-owned colour and overflow gates read this
+ * so they flip at flight start and return to the pill state only at the rest.
+ * Worklet-safe.
+ * @param progress - Expand/collapse progress (0 = mini pill, 1 = fullscreen).
+ */
+export const isFlightActive = (progress: number): boolean => {
+  'worklet'
+  return progress > 0
+}
+
 export const interpolate = (from: number, to: number, progress: number): number => {
   'worklet'
   return from + (to - from) * progress

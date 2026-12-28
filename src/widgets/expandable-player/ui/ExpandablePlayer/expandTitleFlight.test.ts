@@ -378,14 +378,12 @@ describe('getTitleMarqueeViewportWidth', () => {
   const geometry = makeGeometry()
   const flight = getExpandTitleFlightFromChannels(geometry)
 
-  test('matches mini text overflow at rest and fullscreen TrackInfoRow at the end', () => {
+  test('uses the mini threshold only at the pill rest and the fullscreen slot from flight start', () => {
     expect(getTitleMarqueeViewportWidth(0, flight)).toBe(
       flight.miniRect.width / (MINI_FONT / FULL_FONT),
     )
-    expect(getTitleMarqueeViewportWidth(0.5, flight)).toBe(
-      flight.miniRect.width / (MINI_FONT / FULL_FONT),
-    )
-    expect(getTitleMarqueeViewportWidth(1, flight)).toBe(flight.fullRect.width)
+    for (const progress of [0.01, 0.1, 0.25, 0.5, 0.75, 0.9, 0.99, 1])
+      expect(getTitleMarqueeViewportWidth(progress, flight)).toBe(flight.fullRect.width)
   })
 })
 
