@@ -1,5 +1,11 @@
 import { type ReactElement } from 'react'
-import { type ColorValue, type ListRenderItem, type StyleProp, type ViewStyle } from 'react-native'
+import {
+  type ColorValue,
+  type FlatList,
+  type ListRenderItem,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native'
 import { type GestureType } from 'react-native-gesture-handler'
 import { type SharedValue, type useAnimatedScrollHandler } from 'react-native-reanimated'
 import { type PreacherPressTarget } from 'shared/routing'
@@ -16,6 +22,8 @@ export interface PlaylistTrackListProps {
   /** Measured title+description block above the rows; trims the TV focus viewport. */
   headerBlockHeight?: number
   headerElement: ReactElement
+  /** Shows the inline footer spinner while the next list page loads. */
+  isLoadingMore?: boolean
   /** Hides the summary footer block (preacher page) while keeping the pull-end reserve. */
   isSummaryFooterHidden?: boolean
   /** Called when the unentered list container gains D-pad focus. */
@@ -42,3 +50,5 @@ export interface PlaylistTrackListProps {
   /** Palette text color for the summary line. */
   textColor: string
 }
+
+export type TrackList = FlatList<TracksListData[number]>

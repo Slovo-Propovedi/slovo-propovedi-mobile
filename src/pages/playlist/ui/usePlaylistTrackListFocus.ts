@@ -13,7 +13,8 @@ import { type TracksListData } from './usePlaylistNavigationOptions'
 const ROVING_STOPS_PER_ROW = 2
 
 // Focus wiring of the track list: roving stops, D-pad gate, Back exit and the
-// measured list viewport the container ring and hint chip anchor to.
+// measured list viewport the container ring and hint chip anchor to. Native
+// platforms keep pre-gate defaults where the gate is off.
 export const usePlaylistTrackListFocus = ({
   dataLength,
   headerBlockHeight = 0,

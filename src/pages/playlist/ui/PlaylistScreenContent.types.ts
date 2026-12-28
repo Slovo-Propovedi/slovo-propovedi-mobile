@@ -33,6 +33,8 @@ export interface PlaylistScreenContentProps {
   imageWidth?: null | number
   /** Hides the hero action buttons row (the preacher page shows no hero buttons). */
   isHeroControlsHidden?: boolean
+  /** Shows the inline footer spinner while the next list page loads. */
+  isLoadingMore?: boolean
   /** Whether there is no playable target. */
   isPlayAllDisabled: boolean
   /** Hides the summary footer block (preacher page) while keeping the pull-end reserve. */

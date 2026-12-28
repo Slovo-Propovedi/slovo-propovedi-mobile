@@ -1,12 +1,16 @@
-import { type ColorValue } from 'react-native'
+import { ActivityIndicator, type ColorValue } from 'react-native'
 import { type SharedValue } from 'react-native-reanimated'
 import { type PreacherPressTarget } from 'shared/routing'
+import { INDENTS } from 'shared/ui/theme'
 import { type FooterSummary } from '../lib/playlistScreenSummary'
 import { PlaylistPullFooterReserve } from './PlaylistPullFooterReserve'
 import { PlaylistSummaryFooter } from './PlaylistSummaryFooter'
 
+const FOOTER_LOADER_STYLE = { paddingVertical: INDENTS.medium }
+
 export const PlaylistTrackListFooter = ({
   contentPull,
+  isLoadingMore = false,
   isSummaryFooterHidden = false,
   onPressPreacher,
   onPressPreachersTitle,
@@ -16,6 +20,8 @@ export const PlaylistTrackListFooter = ({
   textColor,
 }: {
   contentPull: SharedValue<number>
+  /** Shows the inline footer spinner while the next list page loads. */
+  isLoadingMore?: boolean
   /** Hides the summary footer block (preacher page) while keeping the end reserve. */
   isSummaryFooterHidden?: boolean
   onPressPreacher?: (target: PreacherPressTarget) => void
@@ -26,6 +32,7 @@ export const PlaylistTrackListFooter = ({
   textColor: string
 }) => (
   <>
+    {isLoadingMore ? <ActivityIndicator style={FOOTER_LOADER_STYLE} /> : null}
     {isSummaryFooterHidden ? null : (
       <PlaylistSummaryFooter
         summary={summary}

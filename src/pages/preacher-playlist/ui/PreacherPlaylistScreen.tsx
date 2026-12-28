@@ -9,7 +9,6 @@ import { createStyles, screenStyles } from '../../playlist/ui/styles'
 import { parsePreacherTarget } from '../lib/parsePreacherTarget'
 import { usePreacherPlaylistContent } from '../lib/usePreacherPlaylistContent'
 import { usePreacherPlaylistSource } from '../lib/usePreacherPlaylistSource'
-import { PreacherPlaylistLoadingFooter } from './PreacherPlaylistLoadingFooter'
 import { PreacherPlaylistLoadingView } from './PreacherPlaylistLoadingView'
 
 const INVALID_ARTIST_MESSAGE = 'Проповедник не найден'
@@ -62,6 +61,7 @@ export const PreacherPlaylistScreen = () => {
                 listRef={content.listRef}
                 palette={content.palette}
                 blurhash={content.blurhash}
+                isLoadingMore={isLoadingMore}
                 dialog={content.renderDialog()}
                 renderItem={content.renderItem}
                 imageWidth={content.imageWidth}
@@ -80,7 +80,6 @@ export const PreacherPlaylistScreen = () => {
                   if (hasMore && !isLoadingMore) void loadMore()
                 }}
               />
-              {isLoadingMore ? <PreacherPlaylistLoadingFooter /> : null}
             </>
           )}
           {content.floatingHeader}

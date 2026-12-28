@@ -321,7 +321,7 @@ describe('<PreacherPlaylistScreen>', () => {
     expect(loadMore).not.toHaveBeenCalled()
   })
 
-  test('shows the footer indicator while the next page loads', async () => {
+  test('shows the footer indicator inside the list while the next page loads', async () => {
     mockSource.mockReturnValue({
       hasMore: true,
       isLoading: false,
@@ -335,7 +335,11 @@ describe('<PreacherPlaylistScreen>', () => {
     expect(screen.getByText(SERMON_1.title)).toBeTruthy()
     expect(screen.queryByText(SERMON_2.title)).toBeNull()
     expect(queryAllByTestId('tracks-list-item-skeleton')).toHaveLength(0)
-    expect(container.queryAll(node => node.type === 'ActivityIndicator')).toHaveLength(1)
+    const spinners = container.queryAll(node => node.type === 'ActivityIndicator')
+    expect(spinners).toHaveLength(1)
+    let ancestor = spinners[0].parent
+    while (ancestor && ancestor.props.testID !== LIST_TEST_ID) ancestor = ancestor.parent
+    expect(ancestor).not.toBeNull()
   })
 
   test('shows the invalid preacher state without fetching for a missing target', async () => {

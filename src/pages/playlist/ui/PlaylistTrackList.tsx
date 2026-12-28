@@ -1,5 +1,5 @@
 import { forwardRef, useRef } from 'react'
-import { type FlatList, Text } from 'react-native'
+import { Text } from 'react-native'
 import { GestureDetector } from 'react-native-gesture-handler'
 import Animated from 'react-native-reanimated'
 import { useMergedRef } from 'shared/lib/hooks/useMergedRef'
@@ -9,14 +9,11 @@ import { PLAYLIST_LIST_TUNING, PLAYLIST_MAINTAIN_VISIBLE_POSITION } from './play
 import { PlaylistPullBlock } from './PlaylistPullBlock'
 import { PlaylistRowFocusContext } from './playlistRowFocusContext'
 import { getContentContainerStyle, styles } from './PlaylistTrackList.styles'
-import { type PlaylistTrackListProps } from './PlaylistTrackList.types'
+import { type PlaylistTrackListProps, type TrackList } from './PlaylistTrackList.types'
 import { PlaylistTrackListFooter } from './PlaylistTrackListFooter'
 import { TrackListHintChip } from './TrackListHintChip'
-import { type TracksListData } from './usePlaylistNavigationOptions'
 import { usePlaylistTrackListDecoration } from './usePlaylistTrackListDecoration'
 import { usePlaylistTrackListFocus } from './usePlaylistTrackListFocus'
-
-type TrackList = FlatList<TracksListData[number]>
 
 export const PlaylistTrackList = forwardRef<TrackList, PlaylistTrackListProps>(
   (
@@ -27,6 +24,7 @@ export const PlaylistTrackList = forwardRef<TrackList, PlaylistTrackListProps>(
       emptyMessageColor,
       headerBlockHeight,
       headerElement,
+      isLoadingMore,
       isSummaryFooterHidden,
       onContainerFocus,
       onEndReached,
@@ -72,7 +70,6 @@ export const PlaylistTrackList = forwardRef<TrackList, PlaylistTrackListProps>(
       listRef,
       onContainerFocus,
     })
-    // Native platforms keep pre-gate defaults where the gate is off.
     return (
       <PlaylistRowFocusContext.Provider value={isFocusGated ? getRowFocus : undefined}>
         <GestureDetector gesture={pullGesture}>
@@ -113,6 +110,7 @@ export const PlaylistTrackList = forwardRef<TrackList, PlaylistTrackListProps>(
                   textColor={textColor}
                   contentPull={contentPull}
                   reserveHeight={reserveHeight}
+                  isLoadingMore={isLoadingMore}
                   separatorColor={separatorColor}
                   onPressPreacher={onPressPreacher}
                   isSummaryFooterHidden={isSummaryFooterHidden}

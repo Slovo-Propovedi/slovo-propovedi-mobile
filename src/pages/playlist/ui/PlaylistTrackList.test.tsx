@@ -83,6 +83,7 @@ const listElement = ({
   emptyMessageColor,
   headerBlockHeight,
   headerElement = <Text>Заголовок</Text>,
+  isLoadingMore,
   isSummaryFooterHidden,
   onContainerFocus,
   onEndReached,
@@ -98,6 +99,7 @@ const listElement = ({
   emptyMessageColor?: string
   headerBlockHeight?: number
   headerElement?: ReactElement
+  isLoadingMore?: boolean
   isSummaryFooterHidden?: boolean
   onContainerFocus?: () => void
   onEndReached?: () => void
@@ -120,6 +122,7 @@ const listElement = ({
     onEndReached={onEndReached}
     reserveHeight={reserveHeight}
     headerElement={headerElement}
+    isLoadingMore={isLoadingMore}
     separatorColor={SEPARATOR_COLOR}
     contentPull={shared(contentPull)}
     onPressPreacher={onPressPreacher}
@@ -267,6 +270,17 @@ describe('<PlaylistTrackList>', () => {
 
     expect(screen.queryByText('2 проповеди, 1 час')).toBeNull()
     expect(footerHeights(container)).toContain(42)
+  })
+
+  test('shows an inline footer spinner only while the next page loads', async () => {
+    const { container, rerender } = await renderWithProviders(listElement({ isLoadingMore: true }))
+
+    const spinners = container.queryAll(node => node.type === 'ActivityIndicator')
+    expect(spinners).toHaveLength(1)
+    expect(StyleSheet.flatten(spinners[0].props.style)?.paddingVertical).toBe(INDENTS.medium)
+
+    await rerender(listElement())
+    expect(container.queryAll(node => node.type === 'ActivityIndicator')).toHaveLength(0)
   })
 
   test('forwards reaching the list end to the owner', async () => {

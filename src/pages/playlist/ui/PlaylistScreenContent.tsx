@@ -22,6 +22,7 @@ export const PlaylistScreenContent = (props: PlaylistScreenContentProps) => {
     imageHeight,
     imageWidth,
     isHeroControlsHidden,
+    isLoadingMore,
     isPlayAllDisabled,
     isSummaryFooterHidden,
     listRef,
@@ -57,6 +58,7 @@ export const PlaylistScreenContent = (props: PlaylistScreenContentProps) => {
           renderItem={renderItem}
           onEndReached={onEndReached}
           data={search.tracksListData}
+          isLoadingMore={isLoadingMore}
           onScroll={search.scrollHandler}
           textColor={palette.colors.text}
           pullGesture={search.pullGesture}
