@@ -12,7 +12,7 @@ import { styles } from './SearchListItem.styles'
  * three search groups share the same row height — without pulling in the track
  * row's cache badge and dots menu, which do not apply to playlists/preachers.
  * @param root0 - Row props.
- * @param root0.artwork - Cover URI; omitted rows (preachers) keep the track row height via a min-height text column.
+ * @param root0.artwork - Cover URI; omitted rows keep the track row height via a min-height text column.
  * @param root0.artworkNode - Custom artwork node (e.g. A letter tile) rendered in the artwork slot.
  * @param root0.blurhash - BlurHash placeholder shown while the artwork loads.
  * @param root0.imageHeight - Original cover height; decodes the placeholder at the source aspect.

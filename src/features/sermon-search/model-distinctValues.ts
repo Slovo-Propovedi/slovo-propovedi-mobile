@@ -29,7 +29,11 @@ const loadDistinctValues = async (ctx: Ctx, currentRequestId: number): Promise<v
     const response = await sermonsApi.getSermons().sermonControllerGetDistinctValues()
     if (currentRequestId !== requestId) return
 
-    const values: DistinctValues = { artists: response.artists, books: response.books }
+    const values: DistinctValues = {
+      artists: response.artists,
+      books: response.books,
+      preachers: response.preachers,
+    }
     void setCachedDistinctValues(values).catch(error =>
       console.error('Distinct values cache write failed:', error),
     )

@@ -2,9 +2,10 @@ import { useCtx } from '@reatom/npm-react'
 import { useCallback } from 'react'
 import { addSearchEntryAction, removeSearchEntryAction } from 'entities/search-history'
 import { type SermonData, toAudioPlayerData } from 'entities/sermon'
+import { type PreacherPressTarget } from 'shared/routing'
 
 interface SearchResultActionsParams {
-  onPreacherPress: (artist: string) => void
+  onPreacherPress: (target: PreacherPressTarget) => void
   onSermonPress: (sermon: SermonData) => void
 }
 
@@ -39,8 +40,8 @@ export const useSearchResultActions = ({
   )
 
   const handlePreacherPress = useCallback(
-    (artist: string) => {
-      onPreacherPress(artist)
+    (target: PreacherPressTarget) => {
+      onPreacherPress(target)
     },
     [onPreacherPress],
   )

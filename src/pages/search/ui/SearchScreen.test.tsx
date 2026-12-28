@@ -7,8 +7,10 @@ import { type TestInstance } from 'test-renderer'
 import { searchQueryAtom } from 'features/sermon-search'
 import { distinctValuesAtom } from 'features/sermon-search/model-distinctValues'
 import { useFeatureFlag } from 'entities/feature-flags'
+import { type PreacherItem } from 'entities/preacher'
 import { searchHistoryAtom } from 'entities/search-history'
 import { type AudioPlayerData, type SermonData } from 'entities/sermon'
+import { preachersMocks } from 'shared/api/generated'
 import { isKeyboardFocusAtom } from 'shared/lib/focus-visibility/isKeyboardFocus'
 import { type ListFocusGate } from 'shared/lib/list-navigation'
 import { createKeyDownEvent, installFakeDom } from 'shared/lib/testing'
@@ -92,7 +94,9 @@ jest.mock('shared/api', () => ({
   sermonsApi: {
     getSermons: () => ({
       sermonControllerFindAll: jest.fn(),
-      sermonControllerGetDistinctValues: jest.fn().mockResolvedValue({ artists: [], books: [] }),
+      sermonControllerGetDistinctValues: jest
+        .fn()
+        .mockResolvedValue({ artists: [], books: [], preachers: [] }),
     }),
   },
 }))
@@ -172,11 +176,31 @@ const CLEAR_LABEL = 'Очистить'
 const CANCEL_LABEL = 'Отмена'
 const FIELD_CANCEL_LABEL = 'Закрыть поиск'
 const CLEAR_DIALOG_TITLE = 'Очистить историю поиска?'
-const SUGGESTION = 'Иван Златоуст'
-const SUGGESTION_LABEL = `${SUGGESTION}, проповедник`
-const ARTISTS = ['Откровение', 'Откровение Иоанна']
-const ARTIST_ROW = `${ARTISTS[0]}, проповедник`
-const SECOND_ARTIST_ROW = `${ARTISTS[1]}, проповедник`
+const SUGGESTION_HINT = preachersMocks.getPreacherControllerFindOneResponseMock({
+  avatar: null,
+  name: 'Иван Златоуст',
+})
+const SUGGESTION_LABEL = `${SUGGESTION_HINT.name}, проповедник`
+const ARTIST_HINTS = [
+  preachersMocks.getPreacherControllerFindOneResponseMock({
+    avatar: null,
+    name: 'Откровение',
+  }),
+  preachersMocks.getPreacherControllerFindOneResponseMock({
+    avatar: null,
+    name: 'Откровение Иоанна',
+  }),
+]
+const ARTIST_ROW = `${ARTIST_HINTS[0].name}, проповедник`
+const SECOND_ARTIST_ROW = `${ARTIST_HINTS[1].name}, проповедник`
+const BOOK = 'Матфея'
+const BOOK_LABEL = `${BOOK}, книга`
+
+const withPreachers = (preachers: PreacherItem[]) => ({
+  artists: [],
+  books: [],
+  preachers,
+})
 
 const SERMON: SermonData = {
   artist: 'Иван',
@@ -200,7 +224,10 @@ const PLAYLIST = {
   title: 'Плейлист веры',
 }
 
-const PREACHER = 'Иван'
+const PREACHER = preachersMocks.getPreacherControllerFindOneResponseMock({
+  avatar: null,
+  name: 'Иван',
+})
 
 const createGroup = <T,>(items: T[]) => ({
   hasMore: false,
@@ -308,7 +335,7 @@ const renderScreen = async ({
   readEnabled = false,
   submitted = false,
 }: {
-  distinctValues?: { artists: string[]; books: string[] }
+  distinctValues?: { artists: string[]; books: string[]; preachers: PreacherItem[] }
   focused?: boolean
   history?: SermonData[]
   paged?: PagedSearch
@@ -534,13 +561,13 @@ describe('<SearchScreen>', () => {
     })
 
     await fireEvent.press(screen.getByRole('button', { name: 'Проповедники' }))
-    await fireEvent.press(screen.getByText(PREACHER))
+    await fireEvent.press(screen.getByText(PREACHER.name))
 
-    expect(onPreacherPress).toHaveBeenCalledWith(PREACHER)
+    expect(onPreacherPress).toHaveBeenCalledWith({ preacher: PREACHER.id })
   })
 
   test('keeps the scope pill and shows in-flow suggestions while typing an unsubmitted query', async () => {
-    await renderScreen({ distinctValues: { artists: [SUGGESTION], books: [] } })
+    await renderScreen({ distinctValues: withPreachers([SUGGESTION_HINT]) })
     await focusField()
 
     await fireEvent.changeText(screen.getByPlaceholderText(SEARCH_PLACEHOLDER), 'иван')
@@ -551,14 +578,31 @@ describe('<SearchScreen>', () => {
     expect(screen.queryByRole('button', { name: 'Проповеди' })).toBeNull()
   })
 
-  test('fills the query from a suggestion without submitting or leaving the field', async () => {
-    const { ctx } = await renderScreen({ distinctValues: { artists: [SUGGESTION], books: [] } })
+  test('opens the preacher page by uuid from a tapped suggestion', async () => {
+    const { ctx, onPreacherPress } = await renderScreen({
+      distinctValues: withPreachers([SUGGESTION_HINT]),
+    })
     await focusField()
     await fireEvent.changeText(screen.getByPlaceholderText(SEARCH_PLACEHOLDER), 'иван')
 
     await fireEvent.press(screen.getByRole('button', { name: SUGGESTION_LABEL }))
 
-    expect(ctx.get(searchQueryAtom)).toBe(SUGGESTION)
+    expect(onPreacherPress).toHaveBeenCalledWith({ preacher: SUGGESTION_HINT.id })
+    expect(ctx.get(searchQueryAtom)).toBe('иван')
+    expect(ctx.get(submittedSearchQueryAtom)).toBeNull()
+    expect(getScopeBlock()).toHaveStyle({ height: SCOPE_BLOCK_HEIGHT })
+  })
+
+  test('fills the query from a book suggestion without submitting or leaving the field', async () => {
+    const { ctx } = await renderScreen({
+      distinctValues: { artists: [], books: [BOOK], preachers: [] },
+    })
+    await focusField()
+    await fireEvent.changeText(screen.getByPlaceholderText(SEARCH_PLACEHOLDER), 'мат')
+
+    await fireEvent.press(screen.getByRole('button', { name: BOOK_LABEL }))
+
+    expect(ctx.get(searchQueryAtom)).toBe(BOOK)
     expect(ctx.get(submittedSearchQueryAtom)).toBeNull()
     expect(getScopeBlock()).toHaveStyle({ height: SCOPE_BLOCK_HEIGHT })
   })
@@ -637,7 +681,7 @@ describe('<SearchScreen>', () => {
   })
 
   test('hides the suggestions once the query is submitted', async () => {
-    await renderScreen({ distinctValues: { artists: [SUGGESTION], books: [] }, query: 'вера' })
+    await renderScreen({ distinctValues: withPreachers([SUGGESTION_HINT]), query: 'вера' })
     await focusField()
     await fireEvent.changeText(screen.getByPlaceholderText(SEARCH_PLACEHOLDER), 'иван')
 
@@ -650,7 +694,7 @@ describe('<SearchScreen>', () => {
 
   test('keeps the suggestions across a blur and restores them when a submitted query is edited', async () => {
     await renderScreen({
-      distinctValues: { artists: [SUGGESTION], books: [] },
+      distinctValues: withPreachers([SUGGESTION_HINT]),
       query: 'иван',
     })
 
@@ -738,7 +782,7 @@ describe('<SearchScreen>', () => {
     const dom = installFakeDom()
     try {
       const { ctx } = await renderScreen({
-        distinctValues: { artists: [SUGGESTION], books: [] },
+        distinctValues: withPreachers([SUGGESTION_HINT]),
         focused: true,
         paged: createPaged({ sermons: createGroup([SERMON]) }),
       })
@@ -1124,7 +1168,7 @@ describe('<SearchScreen>', () => {
 
     const renderTypingScreen = async (query = 'отк') =>
       renderScreen({
-        distinctValues: { artists: ARTISTS, books: [] },
+        distinctValues: withPreachers(ARTIST_HINTS),
         focused: true,
         paged: createPaged({ sermons: createGroup([SERMON, SECOND_SERMON]) }),
         query,

@@ -1,6 +1,9 @@
 import { memo } from 'react'
 import { TracksListItem, type TracksListItemProps } from 'entities/track-list'
+import { BRAND_PLACEHOLDER_BLURHASH } from 'shared/brand'
+import { APP_ICON_URI } from 'shared/lib/app-icon'
 import { type ListFocusGate } from 'shared/lib/list-navigation'
+import { type PreacherPressTarget } from 'shared/routing'
 
 // A preacher has no audio, so the track row gets a neutral, cache-off state:
 // no status badge, no download progress and no cache action in the menu.
@@ -23,23 +26,33 @@ const renderNoMenuButton = () => <></>
 export const SearchPreacherRow = memo(
   ({
     artist,
+    avatar,
     listFocus,
     onPress,
+    preacherId,
     rowGutter,
   }: {
     artist: string
+    avatar?: null | string
     listFocus?: ListFocusGate
-    onPress: (artist: string) => void
+    onPress: (target: PreacherPressTarget) => void
+    preacherId?: string
     rowGutter?: number
-  }) => (
-    <TracksListItem
-      title={artist}
-      isPlaying={false}
-      listFocus={listFocus}
-      rowGutter={rowGutter}
-      onPress={() => onPress(artist)}
-      cacheState={NEUTRAL_CACHE_STATE}
-      renderMenuButton={renderNoMenuButton}
-    />
-  ),
+  }) => {
+    const hasAvatar = avatar != null
+
+    return (
+      <TracksListItem
+        title={artist}
+        isPlaying={false}
+        listFocus={listFocus}
+        rowGutter={rowGutter}
+        cacheState={NEUTRAL_CACHE_STATE}
+        renderMenuButton={renderNoMenuButton}
+        artwork={hasAvatar ? avatar : APP_ICON_URI}
+        blurhash={hasAvatar ? undefined : BRAND_PLACEHOLDER_BLURHASH}
+        onPress={() => onPress(preacherId ? { preacher: preacherId } : { artist })}
+      />
+    )
+  },
 )

@@ -5,6 +5,7 @@ import Animated, { useAnimatedStyle } from 'react-native-reanimated'
 import { SearchSuggestions, typeSearchInput } from 'features/sermon-search'
 import { useMorphClock } from 'shared/lib/hooks/useMorphClock'
 import { type ListFocusGate } from 'shared/lib/list-navigation'
+import { type PreacherPressTarget } from 'shared/routing'
 import { RESULTS_TRANSITION_DURATION_MS } from '../lib/resultsTransition'
 
 /**
@@ -20,6 +21,7 @@ import { RESULTS_TRANSITION_DURATION_MS } from '../lib/resultsTransition'
  * @param root0 - Suggestion block props.
  * @param root0.getRowFocus - Roving focus gate factory of the suggestion rows.
  * @param root0.isVisible - Whether the block is expanded on an unsubmitted query.
+ * @param root0.onPreacherPress - Opens the tapped preacher hint by uuid.
  * @param root0.query - The live query the suggestions match against.
  * @param root0.rowGutter - Horizontal gutter matching the results rows.
  * @returns The collapsible in-flow suggestion list.
@@ -27,11 +29,13 @@ import { RESULTS_TRANSITION_DURATION_MS } from '../lib/resultsTransition'
 export const SearchSuggestionsBlock = ({
   getRowFocus,
   isVisible,
+  onPreacherPress,
   query,
   rowGutter,
 }: {
   getRowFocus?: (index: number) => ListFocusGate | undefined
   isVisible: boolean
+  onPreacherPress: (target: PreacherPressTarget) => void
   query: string
   rowGutter?: number
 }) => {
@@ -60,7 +64,13 @@ export const SearchSuggestionsBlock = ({
           variant='list'
           rowGutter={rowGutter}
           getRowFocus={getRowFocus}
-          onSelect={suggestion => typeQuery(suggestion.value)}
+          onSelect={suggestion => {
+            if (suggestion.category === 'preacher') {
+              onPreacherPress({ preacher: suggestion.id })
+              return
+            }
+            typeQuery(suggestion.value)
+          }}
         />
       </View>
     </Animated.View>

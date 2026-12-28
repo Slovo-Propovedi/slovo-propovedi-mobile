@@ -1,20 +1,25 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  collectMatchingPreachers,
   fetchPlaylistSearchPage,
   fetchSermonSearchPage,
   MIN_QUERY_LENGTH,
 } from 'features/sermon-search'
 import { type PlaylistData } from 'entities/playlist'
+import { type PreacherItem } from 'entities/preacher'
 import { type SermonData } from 'entities/sermon'
 import { buildFirstPageState, fetchFirstPage } from './fetchFirstPage'
 import { createEmptyGroup, type GroupState, isEmptyGroup, type PagedSearch } from './pagedGroup'
 
 const DEBOUNCE_DELAY_MS = 400
 
+// `GET /preachers?search=` returns the full match set (no pagination), so the
+// preachers group never loads more pages.
+const loadMorePreachers = () => undefined
+
 export const usePagedSearch = (query: string): PagedSearch => {
   const [sermons, setSermons] = useState<GroupState<SermonData>>(createEmptyGroup)
   const [playlists, setPlaylists] = useState<GroupState<PlaylistData>>(createEmptyGroup)
+  const [preachers, setPreachers] = useState<GroupState<PreacherItem>>(createEmptyGroup)
   const requestIdRef = useRef(0)
   const activeQueryRef = useRef('')
   const cursorRef = useRef<null | string>(null)
@@ -36,11 +41,13 @@ export const usePagedSearch = (query: string): PagedSearch => {
       if (!isActive) {
         setSermons(state => (isEmptyGroup(state) ? state : createEmptyGroup<SermonData>()))
         setPlaylists(state => (isEmptyGroup(state) ? state : createEmptyGroup<PlaylistData>()))
+        setPreachers(state => (isEmptyGroup(state) ? state : createEmptyGroup<PreacherItem>()))
         return
       }
 
       setSermons(() => ({ ...createEmptyGroup(), isLoading: true }))
       setPlaylists(() => ({ ...createEmptyGroup(), isLoading: true }))
+      setPreachers(() => ({ ...createEmptyGroup(), isLoading: true }))
     }, 0)
 
     if (!isActive) return () => clearTimeout(prepareTimer)
@@ -55,6 +62,7 @@ export const usePagedSearch = (query: string): PagedSearch => {
         const firstPage = buildFirstPageState(pages)
         setSermons(firstPage.sermons)
         setPlaylists(firstPage.playlists)
+        setPreachers(firstPage.preachers)
       })()
     }, DEBOUNCE_DELAY_MS)
 
@@ -111,20 +119,9 @@ export const usePagedSearch = (query: string): PagedSearch => {
     })
   }, [playlists.hasMore])
 
-  const preachers = useMemo(
-    () => collectMatchingPreachers(sermons.items, trimmedQuery),
-    [sermons.items, trimmedQuery],
-  )
-
   return {
     playlists: { ...playlists, loadMore: loadMorePlaylists },
-    preachers: {
-      hasMore: sermons.hasMore,
-      isLoading: sermons.isLoading,
-      isLoadingMore: sermons.isLoadingMore,
-      items: preachers,
-      loadMore: loadMoreSermons,
-    },
+    preachers: { ...preachers, loadMore: loadMorePreachers },
     sermons: { ...sermons, loadMore: loadMoreSermons },
   }
 }

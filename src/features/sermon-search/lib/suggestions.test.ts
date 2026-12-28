@@ -1,54 +1,66 @@
+import { preachersMocks } from 'shared/api/generated'
 import { getSuggestions } from './suggestions'
 
-const ARTISTS = ['Иван Златоуст', 'Иоанн Кронштадтский', 'Пётр']
+const makePreacher = (name: string, avatar: null | string = null) =>
+  preachersMocks.getPreacherControllerFindOneResponseMock({ avatar, name })
+
+const IVAN = makePreacher('Иван Златоуст', 'https://example.com/ivan.png')
+const IOANN = makePreacher('Иоанн Кронштадтский')
+const PETR = makePreacher('Пётр')
+const PREACHERS = [IVAN, IOANN, PETR]
 const BOOKS = ['Матфея', 'Иоанна', 'Бытие']
-const IVAN = 'Иван Златоуст'
+
+const suggestionOf = (preacher: ReturnType<typeof makePreacher>) => ({
+  avatar: preacher.avatar,
+  category: 'preacher' as const,
+  id: preacher.id,
+  value: preacher.name,
+})
 
 describe('getSuggestions', () => {
   test('returns an empty list for an empty query', () => {
-    expect(getSuggestions(ARTISTS, BOOKS, '   ', 8)).toEqual([])
+    expect(getSuggestions(PREACHERS, BOOKS, '   ', 8)).toEqual([])
   })
 
-  test('matches case-insensitively', () => {
+  test('matches case-insensitively and keeps the hint avatar and id', () => {
     const suggestions = getSuggestions([IVAN], ['Матфея'], 'ИВАН', 8)
 
-    expect(suggestions).toEqual([{ category: 'artist', value: IVAN }])
+    expect(suggestions).toEqual([suggestionOf(IVAN)])
   })
 
   test('ranks startsWith matches above contains matches', () => {
-    const suggestions = getSuggestions(['Иоанн', 'Анна'], [], 'анн', 8)
+    const anna = makePreacher('Анна')
+    const ioann = makePreacher('Иоанн')
+    const suggestions = getSuggestions([ioann, anna], [], 'анн', 8)
 
-    expect(suggestions).toEqual([
-      { category: 'artist', value: 'Анна' },
-      { category: 'artist', value: 'Иоанн' },
-    ])
+    expect(suggestions).toEqual([suggestionOf(anna), suggestionOf(ioann)])
   })
 
   test('limits the number of suggestions', () => {
-    const suggestions = getSuggestions(['Иван 1', 'Иван 2', 'Иван 3'], [], 'иван', 2)
+    const suggestions = getSuggestions(
+      [makePreacher('Иван 1'), makePreacher('Иван 2'), makePreacher('Иван 3')],
+      [],
+      'иван',
+      2,
+    )
 
     expect(suggestions).toHaveLength(2)
   })
 
   test('returns an empty list when nothing matches', () => {
-    expect(getSuggestions(ARTISTS, BOOKS, 'zzz', 8)).toEqual([])
+    expect(getSuggestions(PREACHERS, BOOKS, 'zzz', 8)).toEqual([])
   })
 
-  test('combines artists and books', () => {
-    const suggestions = getSuggestions(['Иван'], ['Иоанна'], 'и', 8)
+  test('combines preacher hints and books', () => {
+    const suggestions = getSuggestions([IVAN], ['Иоанна'], 'и', 8)
 
-    expect(suggestions).toEqual([
-      { category: 'artist', value: 'Иван' },
-      { category: 'book', value: 'Иоанна' },
-    ])
+    expect(suggestions).toEqual([suggestionOf(IVAN), { category: 'book', value: 'Иоанна' }])
   })
 
-  test('places artists before books when ranks are equal', () => {
-    const suggestions = getSuggestions(['Иоанн'], ['Ивана'], 'и', 8)
+  test('places preacher hints before books when ranks are equal', () => {
+    const ioann = makePreacher('Иоанн')
+    const suggestions = getSuggestions([ioann], ['Ивана'], 'и', 8)
 
-    expect(suggestions).toEqual([
-      { category: 'artist', value: 'Иоанн' },
-      { category: 'book', value: 'Ивана' },
-    ])
+    expect(suggestions).toEqual([suggestionOf(ioann), { category: 'book', value: 'Ивана' }])
   })
 })

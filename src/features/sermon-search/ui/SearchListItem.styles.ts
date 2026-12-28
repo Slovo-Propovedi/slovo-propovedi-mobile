@@ -19,8 +19,8 @@ export const styles = StyleSheet.create({
   texts: {
     flex: 1,
     justifyContent: 'center',
-    // Keeps rows without artwork (preachers) as tall as artwork rows, matching
-    // TracksListItem's album-art-driven height.
+    // Keeps artwork-less rows as tall as artwork rows, matching TracksListItem's
+    // album-art-driven height.
     minHeight: TRACK_LIST_ITEM_SIZES.albumArtSize,
   },
   title: {

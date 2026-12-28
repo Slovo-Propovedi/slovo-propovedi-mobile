@@ -1,7 +1,12 @@
-import { StyleSheet, Text } from 'react-native'
+import { Ionicons } from '@expo/vector-icons'
+import { StyleSheet, Text, View } from 'react-native'
+import { BRAND_PLACEHOLDER_BLURHASH } from 'shared/brand'
+import { APP_ICON_URI } from 'shared/lib/app-icon'
+import { CoverImage } from 'shared/ui/cover-image'
 import { PressableButton } from 'shared/ui/pressable-button'
-import { FONT_SIZES, INDENTS, useTheme } from 'shared/ui/theme'
+import { FONT_SIZES, INDENTS, RADIUSES, useTheme } from 'shared/ui/theme'
 import { type Suggestion, SUGGESTION_CATEGORY_LABELS } from '../lib/suggestions'
+import { SUGGESTION_AVATAR_SIZE, SUGGESTION_ICON_SIZE } from './suggestionListMetrics'
 
 /**
  * A single row of the legacy floating dropdown.
@@ -28,6 +33,17 @@ export const SearchSuggestionRow = ({
         { backgroundColor: pressed ? currentTheme.card : 'transparent' },
       ]}
     >
+      <View style={styles.leading}>
+        {suggestion.category === 'preacher' ? (
+          <CoverImage
+            style={styles.avatar}
+            uri={suggestion.avatar ?? APP_ICON_URI}
+            blurhash={suggestion.avatar === null ? BRAND_PLACEHOLDER_BLURHASH : undefined}
+          />
+        ) : (
+          <Ionicons name='search' size={SUGGESTION_ICON_SIZE} color={currentTheme.textMuted} />
+        )}
+      </View>
       <Text numberOfLines={1} style={[styles.value, { color: currentTheme.text }]}>
         {suggestion.value}
       </Text>
@@ -37,9 +53,21 @@ export const SearchSuggestionRow = ({
 }
 
 const styles = StyleSheet.create({
+  avatar: {
+    borderRadius: RADIUSES.low,
+    height: SUGGESTION_AVATAR_SIZE,
+    width: SUGGESTION_AVATAR_SIZE,
+  },
   category: {
     fontSize: FONT_SIZES.sm,
     marginLeft: INDENTS.middle,
+  },
+  leading: {
+    alignItems: 'center',
+    height: SUGGESTION_AVATAR_SIZE,
+    justifyContent: 'center',
+    marginRight: INDENTS.middle,
+    width: SUGGESTION_AVATAR_SIZE,
   },
   row: {
     alignItems: 'center',

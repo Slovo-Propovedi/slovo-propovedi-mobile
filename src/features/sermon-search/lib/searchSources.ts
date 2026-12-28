@@ -1,6 +1,7 @@
 import { mapPlaylistEntityToPlaylistData, type PlaylistData } from 'entities/playlist'
+import { mapPreacherEntityToPreacherItem, type PreacherItem } from 'entities/preacher'
 import { mapAllSermonsResponse, type SermonData } from 'entities/sermon'
-import { type APITypes, playlistsApi, sermonsApi } from 'shared/api'
+import { type APITypes, playlistsApi, preachersApi, sermonsApi } from 'shared/api'
 import { getCachedPlaylistSearch, setCachedPlaylistSearch } from './playlistSearchCache'
 import { getCachedSearchResults, setCachedSearchResults } from './searchCache'
 
@@ -51,6 +52,22 @@ export const fetchSermonSearchPage = async (
       console.error('Search cache read failed:', cacheError)
       return { fromNetwork: false, nextCursor: null, sermons: [] }
     }
+  }
+}
+
+/**
+ * Fetches matching preachers from the catalog (`GET /preachers?search=`). The
+ * endpoint returns the whole match set (no pagination) and never rejects:
+ * failures log and yield an empty list like the other search sources.
+ * @param query - Trimmed search query.
+ */
+export const fetchPreacherSearchPage = async (query: string): Promise<PreacherItem[]> => {
+  try {
+    const response = await preachersApi.getPreachers().preacherControllerFindAll({ search: query })
+    return response.preachers.map(mapPreacherEntityToPreacherItem)
+  } catch (error) {
+    console.error('fetchPreacherSearchPage network failed:', error)
+    return []
   }
 }
 

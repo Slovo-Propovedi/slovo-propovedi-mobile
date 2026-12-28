@@ -2,6 +2,8 @@ import { StyleSheet } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { SearchPlaylistRow, SearchPreacherRow } from 'features/sermon-search'
 import { type PlaylistData } from 'entities/playlist'
+import { type PreacherItem } from 'entities/preacher'
+import { type PreacherPressTarget } from 'shared/routing'
 import { webScrollHostProps } from 'shared/ui'
 import { type SearchResultsFocus } from '../lib/useSearchListFocus'
 import { type useSearchResultsListProps } from './useSearchResultsListProps'
@@ -54,9 +56,9 @@ export const PreacherResults = ({
   rowGutter,
 }: {
   focus: Focus
-  items: string[]
+  items: PreacherItem[]
   listProps: ListProps
-  onPress: (artist: string) => void
+  onPress: (target: PreacherPressTarget) => void
   rowGutter?: number
 }) => (
   <Animated.FlatList
@@ -64,11 +66,13 @@ export const PreacherResults = ({
     {...listProps}
     {...focusProps(focus)}
     data={items}
-    keyExtractor={artist => artist}
+    keyExtractor={preacher => preacher.id}
     renderItem={({ index, item }) => (
       <SearchPreacherRow
-        artist={item}
         onPress={onPress}
+        artist={item.name}
+        avatar={item.avatar}
+        preacherId={item.id}
         rowGutter={rowGutter}
         listFocus={focus.getRowFocus(index)}
       />

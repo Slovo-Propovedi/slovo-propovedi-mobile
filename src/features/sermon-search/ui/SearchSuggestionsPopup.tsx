@@ -1,7 +1,7 @@
 import { ScrollView, StyleSheet } from 'react-native'
 import { TAB_BAR_ISLAND_HEIGHT_EXPANDED } from 'shared/ui/layout'
 import { INDENTS, RADIUSES, useTheme } from 'shared/ui/theme'
-import { type Suggestion } from '../lib/suggestions'
+import { getSuggestionKey, type Suggestion } from '../lib/suggestions'
 import { SearchSuggestionRow } from './SearchSuggestionRow'
 
 /**
@@ -27,8 +27,8 @@ export const SearchSuggestionsPopup = ({
       {suggestions.map(suggestion => (
         <SearchSuggestionRow
           suggestion={suggestion}
+          key={getSuggestionKey(suggestion)}
           onPress={() => onSelect(suggestion)}
-          key={`${suggestion.category}:${suggestion.value}`}
         />
       ))}
     </ScrollView>

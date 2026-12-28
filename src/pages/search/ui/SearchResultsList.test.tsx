@@ -2,6 +2,7 @@ import { act, fireEvent, screen } from '@testing-library/react-native'
 import { type ReactElement } from 'react'
 import { Platform, StyleSheet } from 'react-native'
 import { type SermonData } from 'entities/sermon'
+import { preachersMocks } from 'shared/api/generated'
 import { type ListFocusGate } from 'shared/lib/list-navigation'
 import { createKeyDownEvent } from 'shared/lib/testing'
 import { renderWithProviders } from 'shared/mocks'
@@ -18,6 +19,7 @@ interface MockSermonRowProps {
 }
 
 const mockRowRemovers: Array<{ handler?: () => void; id: string }> = []
+let mockPreacherRowProps: null | Record<string, unknown> = null
 const mockRowFocus = new Map<string, ListFocusGate | undefined>()
 const mockRowFavoriteWrappers = new Map<
   string,
@@ -35,9 +37,11 @@ jest.mock('features/sermon-search', () => {
     SearchPlaylistRow: ({ rowGutter }: { rowGutter?: number }) => (
       <Text>{`playlist:${rowGutter}`}</Text>
     ),
-    SearchPreacherRow: ({ rowGutter }: { rowGutter?: number }) => (
-      <Text>{`preacher:${rowGutter}`}</Text>
-    ),
+    SearchPreacherRow: (props: { rowGutter?: number }) => {
+      mockPreacherRowProps = props
+
+      return <Text>{`preacher:${props.rowGutter}`}</Text>
+    },
     SearchResultsRow: ({
       favoriteButtonWrapper,
       listFocus,
@@ -107,7 +111,10 @@ const PLAYLIST = {
   title: 'Плейлист веры',
 }
 
-const PREACHER = 'Иван'
+const PREACHER = preachersMocks.getPreacherControllerFindOneResponseMock({
+  avatar: null,
+  name: 'Иван',
+})
 
 const createGroup = <T,>(items: T[], isLoading = false) => ({
   hasMore: false,
@@ -177,6 +184,7 @@ describe('<SearchResultsList>', () => {
   let mockOnContentSizeChange: jest.Mock
 
   beforeEach(() => {
+    mockPreacherRowProps = null
     mockRowFocus.clear()
     mockRowFavoriteWrappers.clear()
     mockOnScroll = jest.fn()
@@ -349,6 +357,12 @@ describe('<SearchResultsList>', () => {
     })
 
     expect(screen.getByText('preacher:24')).toBeTruthy()
+    expect(mockPreacherRowProps).toMatchObject({
+      artist: PREACHER.name,
+      avatar: PREACHER.avatar,
+      preacherId: PREACHER.id,
+      rowGutter: 24,
+    })
   })
 
   test('keeps each row remove-from-history handler stable across unrelated renders', async () => {

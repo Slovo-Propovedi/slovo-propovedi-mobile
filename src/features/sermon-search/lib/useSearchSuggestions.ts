@@ -16,6 +16,6 @@ export const useSearchSuggestions = (query: string): Suggestion[] => {
   return useMemo(() => {
     if (!distinctValues) return []
 
-    return getSuggestions(distinctValues.artists, distinctValues.books, query, MAX_SUGGESTIONS)
+    return getSuggestions(distinctValues.preachers, distinctValues.books, query, MAX_SUGGESTIONS)
   }, [distinctValues, query])
 }

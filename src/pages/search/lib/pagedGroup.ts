@@ -1,4 +1,5 @@
 import { type PlaylistData } from 'entities/playlist'
+import { type PreacherItem } from 'entities/preacher'
 import { type SermonData } from 'entities/sermon'
 
 export interface GroupState<T> {
@@ -10,7 +11,7 @@ export interface GroupState<T> {
 
 export interface PagedSearch {
   playlists: PagedGroup<PlaylistData>
-  preachers: PagedGroup<string>
+  preachers: PagedGroup<PreacherItem>
   sermons: PagedGroup<SermonData>
 }
 

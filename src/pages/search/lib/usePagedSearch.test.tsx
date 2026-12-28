@@ -1,6 +1,6 @@
 import { act, waitFor } from '@testing-library/react-native'
 import { mapAllSermonsResponse, type SermonData } from 'entities/sermon'
-import { playlistsMocks, sermonsMocks } from 'shared/api/generated'
+import { playlistsMocks, preachersMocks, sermonsMocks } from 'shared/api/generated'
 import {
   mockConsole,
   renderHookWithProviders,
@@ -11,6 +11,7 @@ import { usePagedSearch } from './usePagedSearch'
 
 const mockSermonFindAll = jest.fn()
 const mockPlaylistFindAll = jest.fn()
+const mockPreacherFindAll = jest.fn()
 const mockGetCachedSearchResults = jest.fn()
 const mockSetCachedSearchResults = jest.fn()
 const mockGetCachedPlaylistSearch = jest.fn()
@@ -19,6 +20,9 @@ const mockSetCachedPlaylistSearch = jest.fn()
 jest.mock('shared/api', () => ({
   playlistsApi: {
     getPlaylists: () => ({ playlistControllerFindAll: mockPlaylistFindAll }),
+  },
+  preachersApi: {
+    getPreachers: () => ({ preacherControllerFindAll: mockPreacherFindAll }),
   },
   sermonsApi: {
     getSermons: () => ({ sermonControllerFindAll: mockSermonFindAll }),
@@ -52,6 +56,14 @@ const buildSermonPage = (sermons: SermonEntity[], nextCursor: null | string = nu
 const buildPlaylistPage = (playlists: PlaylistEntity[], count: number) =>
   playlistsMocks.getPlaylistControllerFindAllResponseMock({ count, playlists })
 
+const buildPreacherPage = (
+  preachers: ReturnType<typeof preachersMocks.getPreacherControllerFindOneResponseMock>[],
+) =>
+  preachersMocks.getPreacherControllerFindAllResponseMock({
+    count: preachers.length,
+    preachers,
+  })
+
 const buildSermonData = (sermon: SermonEntity): SermonData =>
   mapAllSermonsResponse(buildSermonPage([sermon]))[0]
 
@@ -64,6 +76,7 @@ describe('usePagedSearch', () => {
     jest.clearAllMocks()
     mockSermonFindAll.mockResolvedValue(buildSermonPage([]))
     mockPlaylistFindAll.mockResolvedValue(buildPlaylistPage([], 0))
+    mockPreacherFindAll.mockResolvedValue(buildPreacherPage([]))
     mockGetCachedSearchResults.mockResolvedValue(undefined)
     mockSetCachedSearchResults.mockResolvedValue(undefined)
     mockGetCachedPlaylistSearch.mockResolvedValue(undefined)
@@ -87,15 +100,26 @@ describe('usePagedSearch', () => {
 
     expect(mockSermonFindAll).not.toHaveBeenCalled()
     expect(mockPlaylistFindAll).not.toHaveBeenCalled()
+    expect(mockPreacherFindAll).not.toHaveBeenCalled()
     expect(result.current.sermons).toMatchObject({ hasMore: false, isLoading: false, items: [] })
+    expect(result.current.preachers).toMatchObject({
+      hasMore: false,
+      isLoading: false,
+      items: [],
+    })
   })
 
-  test('fetches both groups after the debounce and derives preachers from sermons', async () => {
+  test('fetches all groups after the debounce and maps preachers from the catalog', async () => {
     const sermon = sermonsMocks.getSermonControllerFindOneResponseMock({ artist: 'Вера' })
     const other = sermonsMocks.getSermonControllerFindOneResponseMock({ artist: 'Пётр' })
     const playlist = playlistsMocks.getPlaylistControllerCreateResponseMock()
+    const preacher = preachersMocks.getPreacherControllerFindOneResponseMock({
+      avatar: null,
+      name: 'Вера',
+    })
     mockSermonFindAll.mockResolvedValue(buildSermonPage([sermon, other]))
     mockPlaylistFindAll.mockResolvedValue(buildPlaylistPage([playlist], 1))
+    mockPreacherFindAll.mockResolvedValue(buildPreacherPage([preacher]))
 
     const { result } = await renderHookWithProviders(() => usePagedSearch(QUERY))
 
@@ -104,8 +128,23 @@ describe('usePagedSearch', () => {
 
     expect(mockSermonFindAll).toHaveBeenCalledWith({ search: QUERY, take: 20 })
     expect(mockPlaylistFindAll).toHaveBeenCalledWith({ limit: 20, page: 1, search: QUERY })
+    expect(mockPreacherFindAll).toHaveBeenCalledWith({ search: QUERY })
     expect(result.current.playlists.items.map(item => item.id)).toEqual([playlist.id])
-    expect(result.current.preachers.items).toEqual(['Вера'])
+    expect(result.current.preachers.items).toEqual([
+      { avatar: preacher.avatar, id: preacher.id, name: preacher.name },
+    ])
+  })
+
+  test('keeps preachers empty when the catalog request fails', async () => {
+    mockConsole('error')
+    mockPreacherFindAll.mockRejectedValue(new Error('offline'))
+
+    const { result } = await renderHookWithProviders(() => usePagedSearch(QUERY))
+
+    await settleDebounce()
+    await waitFor(() => expect(result.current.preachers.isLoading).toBe(false))
+
+    expect(result.current.preachers.items).toEqual([])
   })
 
   test('caches the first network page', async () => {

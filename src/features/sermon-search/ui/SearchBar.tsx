@@ -2,7 +2,9 @@ import { useAtom } from '@reatom/npm-react'
 import { Platform, View } from 'react-native'
 import { useEscapeKey } from 'shared/lib/escape-key'
 import { usePageSearchFocusTarget } from 'shared/lib/list-navigation'
+import { type PreacherPressTarget } from 'shared/routing'
 import { useTheme } from 'shared/ui/theme'
+import { type Suggestion } from '../lib/suggestions'
 import { useSearchBarModel } from '../lib/useSearchBarModel'
 import { useSearchBarSubmit } from '../lib/useSearchBarSubmit'
 import { useSearchFieldFocusTarget } from '../lib/useSearchFieldFocusTarget'
@@ -23,6 +25,7 @@ export const SearchBar = ({
   nextFocusDown,
   onFieldFocusTargetChange,
   onFocusChange,
+  onPreacherPress,
   onSubmit,
   registersPageSearch = false,
   showSuggestions = true,
@@ -36,6 +39,8 @@ export const SearchBar = ({
   /** Reports the field's native tag for sibling controls' explicit Left routes. */
   onFieldFocusTargetChange?: (tag: number | undefined) => void
   onFocusChange?: (isFocused: boolean) => void
+  /** Opens the tapped preacher hint; without it the popup only fills the query. */
+  onPreacherPress?: (target: PreacherPressTarget) => void
   onSubmit?: () => void
   /** Android D-pad: register this visible field as the page's `pageSearch` target. */
   registersPageSearch?: boolean
@@ -51,7 +56,7 @@ export const SearchBar = ({
     handleClearQuery,
     handleEscapeBlur,
     handleFocusChange,
-    handleSelectSuggestion,
+    handleSelectSuggestion: selectSuggestion,
     hasSelectedSuggestion,
     inputRef,
     inputValue,
@@ -75,6 +80,13 @@ export const SearchBar = ({
   const isQueryEmpty = inputValue.length === 0
   const showSubmittedLabel = isSubmitted && !isFocused
   const handleSubmit = useSearchBarSubmit({ inputRef, onSubmit })
+  const handleSelectSuggestion = (suggestion: Suggestion) => {
+    if (suggestion.category === 'preacher' && onPreacherPress !== undefined) {
+      onPreacherPress({ preacher: suggestion.id })
+      return
+    }
+    selectSuggestion(suggestion.value)
+  }
 
   return (
     <View style={styles.container} pointerEvents='box-none'>
@@ -104,10 +116,7 @@ export const SearchBar = ({
         setActionRef={selectionControl.setRightActionRef}
       />
       {showSuggestions && isFocused && !hasSelectedSuggestion && (
-        <SearchSuggestions
-          query={inputValue}
-          onSelect={suggestion => handleSelectSuggestion(suggestion.value)}
-        />
+        <SearchSuggestions query={inputValue} onSelect={handleSelectSuggestion} />
       )}
     </View>
   )
