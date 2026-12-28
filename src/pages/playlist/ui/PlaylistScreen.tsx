@@ -4,12 +4,12 @@ import { useHistoryProgressMap, useHistorySermonIds } from 'entities/listening-h
 import { useScreenTransitionTracking } from 'shared/routing'
 import { BlurBackdrop, FocusRingSurfaceProvider } from 'shared/ui'
 import { useTheme } from 'shared/ui/theme'
-import { useListenNavigation } from '../../listen/lib/useListenNavigation'
 import { EMPTY_PLAYLIST } from '../lib/emptyPlaylist'
 import { getPlaylistScreenStatusBarStyle } from '../lib/playlistHeaderPresentation'
 import { useArtworkPalette } from '../lib/useArtworkPalette'
 import { usePlaylistAddToPlaylist } from '../lib/usePlaylistAddToPlaylist'
 import { usePlaylistCacheStatus } from '../lib/usePlaylistCacheStatus'
+import { usePlaylistFooterControls } from '../lib/usePlaylistFooterControls'
 import { usePlaylistPlaybackTarget } from '../lib/usePlaylistPlaybackTarget'
 import { usePlaylistPlayerState } from '../lib/usePlaylistPlayerState'
 import { usePlaylistScreenSource } from '../lib/usePlaylistScreenSource'
@@ -24,11 +24,9 @@ import { usePlaylistSearchScreen } from './usePlaylistSearchScreen'
 
 export const PlaylistScreen = () => {
   useScreenTransitionTracking()
-  // The blur target is keyed by the CURRENT path: the screen is mounted from
-  // both the listen stack and the search route; `usePathname()` resolves it.
+  // Blur target is keyed by the current path (mounted from listen and search stacks).
   const pathname = usePathname()
   const { currentTheme, isLight } = useTheme()
-  const { navigateToPlaylistPreachers, navigateToPreacherPlaylist } = useListenNavigation()
   const {
     isImportingCustomPlaylist,
     isLoading,
@@ -38,6 +36,7 @@ export const PlaylistScreen = () => {
   const isStatusOnly = isImportingCustomPlaylist || isLoading || notFound
   const playlist = resolvedPlaylist ?? EMPTY_PLAYLIST
   const { artwork, description, sermons: list = [], title } = playlist
+  const { onPressPreacher, onPressPreachersTitle, summary } = usePlaylistFooterControls(playlist)
 
   const palette = useArtworkPalette(playlist.cover)
   const statusBarStyle = getPlaylistScreenStatusBarStyle(isStatusOnly, isLight, palette)
@@ -100,6 +99,7 @@ export const PlaylistScreen = () => {
             modal={modal}
             title={title}
             search={search}
+            summary={summary}
             artwork={artwork}
             listRef={listRef}
             palette={palette}
@@ -110,6 +110,7 @@ export const PlaylistScreen = () => {
             description={description}
             statusBarStyle={statusBarStyle}
             onActionFocus={handleActionFocus}
+            onPressPreacher={onPressPreacher}
             blurhash={playlist.cover?.blurhash}
             onHeaderLayout={handleHeaderLayout}
             onScrollToList={handleScrollToList}
@@ -118,8 +119,7 @@ export const PlaylistScreen = () => {
             listStyle={screenStyles.transparentList}
             imageHeight={playlist.cover?.imageHeight}
             isPlayAllDisabled={playAllTarget === null}
-            onPressPreacher={navigateToPreacherPlaylist}
-            onPressPreachersTitle={() => navigateToPlaylistPreachers(playlist)}
+            onPressPreachersTitle={onPressPreachersTitle}
             onPressPlayAll={() => void handlePressPlayAll(playAllTarget ?? undefined)}
           />
         )}

@@ -53,6 +53,7 @@ export const PreacherPlaylistScreen = () => {
                 title={content.title}
                 isSummaryFooterHidden
                 search={content.search}
+                summary={content.summary}
                 artwork={content.artwork}
                 listRef={content.listRef}
                 palette={content.palette}

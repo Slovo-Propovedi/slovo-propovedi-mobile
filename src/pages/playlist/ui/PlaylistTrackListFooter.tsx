@@ -1,6 +1,6 @@
 import { type ColorValue } from 'react-native'
 import { type SharedValue } from 'react-native-reanimated'
-import { type SermonData } from 'entities/sermon'
+import { type FooterSummary, type PreacherPressTarget } from '../lib/playlistScreenSummary'
 import { PlaylistPullFooterReserve } from './PlaylistPullFooterReserve'
 import { PlaylistSummaryFooter } from './PlaylistSummaryFooter'
 
@@ -11,23 +11,23 @@ export const PlaylistTrackListFooter = ({
   onPressPreachersTitle,
   reserveHeight,
   separatorColor,
-  sermons,
+  summary,
   textColor,
 }: {
   contentPull: SharedValue<number>
   /** Hides the summary footer block (preacher page) while keeping the end reserve. */
   isSummaryFooterHidden?: boolean
-  onPressPreacher?: (artist: string) => void
+  onPressPreacher?: (target: PreacherPressTarget) => void
   onPressPreachersTitle?: () => void
   reserveHeight: number
   separatorColor: ColorValue
-  sermons: SermonData[]
+  summary: FooterSummary
   textColor: string
 }) => (
   <>
     {isSummaryFooterHidden ? null : (
       <PlaylistSummaryFooter
-        sermons={sermons}
+        summary={summary}
         textColor={textColor}
         contentPull={contentPull}
         reserveHeight={reserveHeight}

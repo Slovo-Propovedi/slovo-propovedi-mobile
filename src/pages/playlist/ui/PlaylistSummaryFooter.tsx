@@ -1,12 +1,11 @@
 import { type ColorValue, StyleSheet, Text, View } from 'react-native'
 import { type SharedValue } from 'react-native-reanimated'
-import { type SermonData } from 'entities/sermon'
 import { formatDurationText } from 'shared/lib/durationText'
 import { pluralize } from 'shared/lib/pluralize'
 import { SLIDER_REST_INSET } from 'shared/ui'
 import { FONT_SIZES, INDENTS, useTheme } from 'shared/ui/theme'
 import { withAlpha } from 'shared/ui/theme/withAlpha'
-import { computePlaylistSummary } from '../lib/playlistSummary'
+import { type FooterSummary, type PreacherPressTarget } from '../lib/playlistScreenSummary'
 import { PlaylistPreachersSlider } from './PlaylistPreachersSlider'
 import { PlaylistPullBlock } from './PlaylistPullBlock'
 
@@ -19,19 +18,19 @@ export const PlaylistSummaryFooter = ({
   onPressPreachersTitle,
   reserveHeight,
   separatorColor,
-  sermons,
+  summary,
   textColor,
 }: {
   contentPull: SharedValue<number>
-  onPressPreacher?: (artist: string) => void
+  onPressPreacher?: (target: PreacherPressTarget) => void
   onPressPreachersTitle?: () => void
   reserveHeight: number
   separatorColor: ColorValue
-  sermons: SermonData[]
+  summary: FooterSummary
   textColor: string
 }) => {
   const { currentTheme } = useTheme()
-  const { count, totalDurationSeconds } = computePlaylistSummary(sermons)
+  const { count, preachers, totalDurationSeconds } = summary
 
   if (count === 0) return null
 
@@ -39,15 +38,15 @@ export const PlaylistSummaryFooter = ({
     totalDurationSeconds === null || totalDurationSeconds < SECONDS_PER_MINUTE
       ? ''
       : `, ${formatDurationText(totalDurationSeconds)}`
-  const summary = `${count} ${pluralize(count, COUNT_FORMS)}${duration}`
+  const summaryLine = `${count} ${pluralize(count, COUNT_FORMS)}${duration}`
 
   return (
     <PlaylistPullBlock contentPull={contentPull} reserveHeight={reserveHeight}>
       <View style={[styles.container, { backgroundColor: withAlpha(currentTheme.primary, 0.12) }]}>
         <View style={[styles.divider, { borderTopColor: separatorColor }]} />
-        <Text style={[styles.summary, { color: textColor }]}>{summary}</Text>
+        <Text style={[styles.summary, { color: textColor }]}>{summaryLine}</Text>
         <PlaylistPreachersSlider
-          sermons={sermons}
+          preachers={preachers}
           textColor={textColor}
           onPressPreacher={onPressPreacher}
           onPressTitle={onPressPreachersTitle}

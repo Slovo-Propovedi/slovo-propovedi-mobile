@@ -2,7 +2,7 @@ import { type ReactElement } from 'react'
 import { type ColorValue, type ListRenderItem, type StyleProp, type ViewStyle } from 'react-native'
 import { type GestureType } from 'react-native-gesture-handler'
 import { type SharedValue, type useAnimatedScrollHandler } from 'react-native-reanimated'
-import { type SermonData } from 'entities/sermon'
+import { type FooterSummary, type PreacherPressTarget } from '../lib/playlistScreenSummary'
 import { type TracksListData } from './usePlaylistNavigationOptions'
 
 export interface PlaylistTrackListProps {
@@ -22,7 +22,7 @@ export interface PlaylistTrackListProps {
   /** Called when the list scrolls near its end (infinity-scroll pagination). */
   onEndReached?: () => void
   /** Opens the preacher page from a summary slider card. */
-  onPressPreacher?: (artist: string) => void
+  onPressPreacher?: (target: PreacherPressTarget) => void
   /** Opens the playlist preachers page from the summary slider title. */
   onPressPreachersTitle?: () => void
   onScroll: ReturnType<typeof useAnimatedScrollHandler>
@@ -35,9 +35,9 @@ export interface PlaylistTrackListProps {
   separatorColor: ColorValue
   /** Playlist-only right margin so the divider stops on the content gutter. */
   separatorRightInset?: number
-  /** Full sermon list for the footer summary (count/duration). */
-  sermons: SermonData[]
   style: StyleProp<ViewStyle>
+  /** Ready footer summary (count/duration/preachers); server or client computed. */
+  summary: FooterSummary
   /** Palette text color for the summary line. */
   textColor: string
 }

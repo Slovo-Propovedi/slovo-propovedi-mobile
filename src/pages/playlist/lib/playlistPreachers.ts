@@ -1,6 +1,6 @@
 import { getPreacherInitials, getPreacherShortName, type SermonData } from 'entities/sermon'
 
-export interface PlaylistPreacher {
+interface PlaylistPreacher {
   artist: string
   initials: string
   shortName: string
