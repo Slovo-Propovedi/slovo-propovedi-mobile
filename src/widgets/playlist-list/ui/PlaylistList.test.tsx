@@ -122,7 +122,7 @@ describe('<PlaylistList>', () => {
   })
 
   test('leaves the row gutter to the rows and rules a hairline above the first card', async () => {
-    const { container } = await renderWithProviders(
+    const { container, getByText } = await renderWithProviders(
       <PlaylistList
         title={TITLE}
         onPressPlaylist={jest.fn()}
@@ -136,6 +136,10 @@ describe('<PlaylistList>', () => {
     const contentStyle = StyleSheet.flatten(list.props.contentContainerStyle)
     // The rows self-margin to the 24dp gutter; the list adds no inner pad.
     expect(contentStyle.paddingHorizontal).toBeUndefined()
+
+    // The title keeps the same 24dp content gutter.
+    const titleContainer = getByText(TITLE).parent
+    expect(StyleSheet.flatten(titleContainer?.props.style)?.paddingHorizontal).toBe(INDENTS.high)
 
     const hairlines = container.queryAll(
       node =>

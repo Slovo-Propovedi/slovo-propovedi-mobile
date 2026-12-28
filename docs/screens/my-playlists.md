@@ -27,7 +27,8 @@
   «Избранные»).
 - **Обычный режим** (`MyPlaylistsNormalView`, `src/pages/my-playlists/ui/MyPlaylistsNormalView.tsx`)
   — то же тело списка, что у серверного списка секции: общий виджет `PlaylistList`
-  (`src/widgets/playlist-list/`) — схлопывающийся контентный заголовок, **плоские** строки
+  (`src/widgets/playlist-list/`) — схлопывающийся контентный заголовок (центрирован с
+  боковыми полями 24, `INDENTS.high`), **плоские** строки
   (`ListItemBase` card-вариант без фона и радиуса, плитка обложки
   `getListItemCardArtworkSize(useLayoutBaseWidth())`; строка сама несёт `marginHorizontal: 12` —
   гуттер 24, контейнер списка без горизонтального паддинга) и разделители

@@ -119,6 +119,10 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   emptyText: { fontSize: FONT_SIZES.md, marginHorizontal: 'auto', marginTop: INDENTS.high },
   title: { fontSize: FONT_SIZES.h1 },
-  titleContainer: { alignItems: 'center', paddingBottom: INDENTS.high },
+  titleContainer: {
+    alignItems: 'center',
+    paddingBottom: INDENTS.high,
+    paddingHorizontal: INDENTS.high,
+  },
   topHairline: { borderTopWidth: StyleSheet.hairlineWidth },
 })

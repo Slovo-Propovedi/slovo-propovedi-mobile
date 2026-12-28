@@ -42,6 +42,10 @@ const styles = StyleSheet.create({
     height: FONT_SIZES.h1,
     width: '50%',
   },
-  titleContainer: { alignItems: 'center', paddingBottom: INDENTS.high },
+  titleContainer: {
+    alignItems: 'center',
+    paddingBottom: INDENTS.high,
+    paddingHorizontal: INDENTS.high,
+  },
   topHairline: { borderTopWidth: StyleSheet.hairlineWidth },
 })
