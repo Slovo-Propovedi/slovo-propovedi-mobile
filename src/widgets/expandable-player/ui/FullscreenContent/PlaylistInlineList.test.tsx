@@ -15,7 +15,7 @@ import {
 import { createKeyDownEvent, createKeyEvent } from 'shared/lib/testing'
 import { getSharedTestCtx, renderWithProviders } from 'shared/mocks'
 import { FOCUS_RING_TEST_ID, useListFocusTargetId } from 'shared/ui'
-import { INDENTS } from 'shared/ui/theme'
+import { COLORS, INDENTS } from 'shared/ui/theme'
 import { inlineListFocusAtom } from '../../model/inlineListFocusAtom'
 import { showPlaylistAtom } from '../../model/showPlaylistAtom'
 import { PlaylistInlineList } from './PlaylistInlineList'
@@ -175,6 +175,7 @@ const ListHarness = ({
   headerBlockHeight,
   isCascadeOpen,
   isListSettled,
+  isOpen,
   listHeader,
   onScrollY,
   playlist,
@@ -185,6 +186,7 @@ const ListHarness = ({
   headerBlockHeight?: number
   isCascadeOpen?: boolean
   isListSettled?: boolean
+  isOpen?: boolean
   listHeader?: React.ReactElement
   onScrollY?: (scrollY: SharedValue<number>) => void
   playlist: PlaylistData
@@ -196,6 +198,7 @@ const ListHarness = ({
 
   return (
     <PlaylistInlineList
+      isOpen={isOpen}
       scrollY={scrollY}
       playlist={playlist}
       onAddToPlaylist={jest.fn()}
@@ -1196,5 +1199,93 @@ describe('<PlaylistInlineList> sheet container Up chain', () => {
     await fireTVEvent({ eventKeyAction: 1, eventType: 'up' })
 
     expect(mockRequestNativeFocus).not.toHaveBeenCalled()
+  })
+})
+
+const SCROLLBAR_THUMB_ID = 'player-list-scrollbar'
+const getScrollbarThumb = () =>
+  screen.root?.queryAll(node => node.props.testID === SCROLLBAR_THUMB_ID) ?? []
+
+const measureQueueList = async (contentHeight: number, viewportHeight: number) => {
+  const list = getScrollView()
+  if (!list) throw new Error('queue list was not found')
+  await act(async () => {
+    list.props.onLayout?.({
+      nativeEvent: { layout: { height: viewportHeight, width: 320, x: 0, y: 0 } },
+    })
+    list.props.onContentSizeChange?.(320, contentHeight)
+  })
+}
+
+describe('<PlaylistInlineList> scrollbar visibility', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    showPlaylistAtom(getSharedTestCtx(), true)
+    isKeyboardFocusAtom(getSharedTestCtx(), false)
+  })
+
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  test('hides the native scrollbar while the queue is closed or in flight', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'ios')
+    try {
+      const view = await renderWithProviders(
+        <ListHarness isOpen={false} playlist={PLAYLIST} isListSettled={false} />,
+      )
+
+      expect(getScrollView()?.props.showsVerticalScrollIndicator).toBe(false)
+      expect(getScrollView()?.props.indicatorStyle).toBe('white')
+
+      await view.rerender(<ListHarness isOpen playlist={PLAYLIST} isListSettled={false} />)
+
+      expect(getScrollView()?.props.showsVerticalScrollIndicator).toBe(false)
+      expect(getScrollbarThumb()).toHaveLength(0)
+    } finally {
+      restorePlatform.restore()
+    }
+  })
+
+  test('shows a white native scrollbar once the queue is open and settled', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'ios')
+    try {
+      await renderWithProviders(<ListHarness isOpen isListSettled playlist={PLAYLIST} />)
+
+      expect(getScrollView()?.props.showsVerticalScrollIndicator).toBe(true)
+      expect(getScrollView()?.props.indicatorStyle).toBe('white')
+    } finally {
+      restorePlatform.restore()
+    }
+  })
+
+  test('draws a white Android scrollbar only while the queue is open and settled', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    try {
+      const view = await renderWithProviders(
+        <ListHarness isListSettled isOpen={false} playlist={PLAYLIST} />,
+      )
+
+      expect(getScrollView()?.props.showsVerticalScrollIndicator).toBe(false)
+      expect(getScrollbarThumb()).toHaveLength(0)
+
+      await view.rerender(<ListHarness isOpen playlist={PLAYLIST} isListSettled={false} />)
+      expect(getScrollbarThumb()).toHaveLength(0)
+
+      await view.rerender(<ListHarness isOpen isListSettled playlist={PLAYLIST} />)
+      expect(getScrollView()?.props.showsVerticalScrollIndicator).toBe(false)
+      expect(getScrollbarThumb()).toHaveLength(1)
+
+      await measureQueueList(1600, 400)
+
+      const thumb = getScrollbarThumb()[0]
+      const thumbStyle = StyleSheet.flatten(thumb?.props.style)
+      expect(thumbStyle).toEqual(
+        expect.objectContaining({ backgroundColor: COLORS.white, opacity: 1 }),
+      )
+      expect(Number(thumbStyle?.height)).toBeGreaterThan(0)
+    } finally {
+      restorePlatform.restore()
+    }
   })
 })

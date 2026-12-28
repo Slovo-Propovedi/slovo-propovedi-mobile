@@ -23,6 +23,7 @@ const QUEUE_CHILD_TEXT = 'queue-page-child'
 
 interface HistoryViewProps {
   isHistoryReady: boolean
+  isShown?: boolean
   onBackToQueue: () => void
 }
 
@@ -33,10 +34,11 @@ interface TransformStyle {
   transform: Array<{ translateY: number | string }>
 }
 
-const renderPager = async (ctx = getSharedTestCtx(), isMorphing = false) =>
+const renderPager = async (ctx = getSharedTestCtx(), isMorphing = false, isOpen = true) =>
   renderWithProviders(
     <QueuePager
       insets={INSETS}
+      isOpen={isOpen}
       audioId='sermon-1'
       isMorphing={isMorphing}
       queueScrollY={makeMutable(0)}
@@ -282,5 +284,43 @@ describe('<QueuePager>', () => {
     })
 
     expect(queuePagerPageHeightSv.value).toBe(PAGE_HEIGHT)
+  })
+
+  test('exposes the history scrollbar only when the settled queue shows the history page', async () => {
+    const ctx = getSharedTestCtx()
+    const view = await renderPager(ctx)
+
+    expect(latestHistoryProps().isShown).toBe(false)
+
+    await act(async () => {
+      queuePagerPageAtom(ctx, 'history')
+    })
+    expect(latestHistoryProps().isShown).toBe(true)
+
+    await view.rerender(
+      <QueuePager
+        isOpen
+        isMorphing
+        insets={INSETS}
+        audioId='sermon-1'
+        queueScrollY={makeMutable(0)}
+      >
+        <Text>{QUEUE_CHILD_TEXT}</Text>
+      </QueuePager>,
+    )
+    expect(latestHistoryProps().isShown).toBe(false)
+
+    await view.rerender(
+      <QueuePager
+        isOpen={false}
+        insets={INSETS}
+        audioId='sermon-1'
+        isMorphing={false}
+        queueScrollY={makeMutable(0)}
+      >
+        <Text>{QUEUE_CHILD_TEXT}</Text>
+      </QueuePager>,
+    )
+    expect(latestHistoryProps().isShown).toBe(false)
   })
 })

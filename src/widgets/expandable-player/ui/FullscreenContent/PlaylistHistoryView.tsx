@@ -25,6 +25,7 @@ const PlaylistHistoryViewContent = ({
   historyScrollY,
   insets,
   isHistoryReady,
+  isShown = false,
   onBackToQueue,
 }: {
   audioId?: string
@@ -32,6 +33,7 @@ const PlaylistHistoryViewContent = ({
   historyScrollY: React.ComponentProps<typeof PlaylistHistoryList>['historyScrollY']
   insets: { left: number; right: number; top: number }
   isHistoryReady: boolean
+  isShown?: boolean
   onBackToQueue: () => void
 }) => {
   const [entries] = useAtom(historyAtom)
@@ -74,6 +76,7 @@ const PlaylistHistoryViewContent = ({
       <PlaylistHistoryList
         band={band}
         rows={rows}
+        isShown={isShown}
         cacheTrigger={cacheTrigger}
         historyScrollY={historyScrollY}
         onPress={entry => void handlePress(entry)}
@@ -115,6 +118,7 @@ const PlaylistHistoryViewContent = ({
  * @param root0.insets.right - Right safe-area inset.
  * @param root0.insets.top - Top safe-area inset.
  * @param root0.isHistoryReady - Whether the history list subtree may mount.
+ * @param root0.isShown - Whether the settled pager currently shows this page.
  * @param root0.onBackToQueue - Returns the pager to the queue page.
  */
 export const PlaylistHistoryView = memo(PlaylistHistoryViewContent)

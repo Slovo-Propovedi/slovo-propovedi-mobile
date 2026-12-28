@@ -92,6 +92,7 @@ export const QueuePager = ({
     queueScrollY,
   })
   useQueuePagerWheel({ enabled: !isMorphing, historyScrollY, node: clipNode, queueScrollY })
+  const isHistoryShown = isOpen && !isMorphing && pagerPage === 'history'
   const columnStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: getQueuePagerTranslateYPercent(queuePagerProgressSv.value) }],
   }))
@@ -105,6 +106,7 @@ export const QueuePager = ({
               insets={insets}
               audioId={audioId}
               blurhash={blurhash}
+              isShown={isHistoryShown}
               isHistoryReady={isHistoryReady}
               historyScrollY={historyScrollY}
               onBackToQueue={handleBackToQueue}

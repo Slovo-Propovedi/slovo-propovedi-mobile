@@ -1,6 +1,6 @@
 import { useAtom } from '@reatom/npm-react'
 import { memo, useMemo, useRef } from 'react'
-import { type FlatList } from 'react-native'
+import { type FlatList, Platform } from 'react-native'
 import { useAnimatedScrollHandler } from 'react-native-reanimated'
 import { useHistoryProgressMap } from 'entities/listening-history'
 import { cacheUpdateTriggerAtom } from 'entities/offline-cache'
@@ -8,11 +8,13 @@ import { useListScrollEnabled } from 'shared/lib/list-focus-rows'
 import { ListFocusContainer } from 'shared/ui'
 import { useSheetMenuActions } from '../PlaylistBottomSheet/useSheetMenuActions'
 import { createPlaylistInlineScrollHandler } from './createPlaylistInlineScrollHandler'
+import { PlayerListScrollbar } from './PlayerListScrollbar'
 import { PlaylistInlineFlatList } from './PlaylistInlineFlatList'
 import { PlaylistInlineHintChip } from './PlaylistInlineHintChip'
 import { type PlaylistInlineListProps } from './PlaylistInlineListProps'
 import { playlistInlineStyles } from './PlaylistInlineView.styles'
 import { buildQueueItems, QUEUE_HEADER_ITEMS, type QueueItem } from './playlistQueueData'
+import { useListScrollbarMetrics } from './useListScrollbarMetrics'
 import { usePlaylistInlineExitScroll } from './usePlaylistInlineExitScroll'
 import { usePlaylistInlineKeyboardFocus } from './usePlaylistInlineKeyboardFocus'
 import { usePlaylistInlineListLayout } from './usePlaylistInlineListLayout'
@@ -44,6 +46,9 @@ export const PlaylistInlineList = memo(
   }: PlaylistInlineListProps) => {
     const [cacheTrigger] = useAtom(cacheUpdateTriggerAtom)
     const { handleListLayout, viewport } = usePlaylistInlineListLayout(headerBlockHeight)
+    const isScrollbarShown = isOpen && isListSettled
+    const { contentHeight, handleContentSizeChange, handleLayout, viewportHeight } =
+      useListScrollbarMetrics(handleListLayout)
     const progressMap = useHistoryProgressMap()
     const listRef = useRef<FlatList<QueueItem>>(null)
     const rows = useMemo(
@@ -100,15 +105,24 @@ export const PlaylistInlineList = memo(
           renderItem={renderItem}
           onScroll={handleScroll}
           listHeader={listHeader}
-          onLayout={handleListLayout}
+          onLayout={handleLayout}
           isCascadeOpen={isCascadeOpen}
           onScrollEndDrag={handleDragEnd}
           scrollEnabled={listScrollEnabled}
+          isScrollbarShown={isScrollbarShown}
           onScrollBeginDrag={handleDragStart}
           onMomentumScrollEnd={handleMomentumEnd}
           onMomentumScrollBegin={handleMomentumStart}
+          onContentSizeChange={handleContentSizeChange}
           onScrollToIndexFailed={handleScrollToIndexFailed}
         />
+        {Platform.OS === 'android' && isScrollbarShown ? (
+          <PlayerListScrollbar
+            scrollY={scrollY}
+            contentHeight={contentHeight}
+            viewportHeight={viewportHeight}
+          />
+        ) : null}
         <PlaylistInlineHintChip model={listFocusModel} />
       </ListFocusContainer>
     )

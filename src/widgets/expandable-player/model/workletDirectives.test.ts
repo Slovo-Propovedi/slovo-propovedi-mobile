@@ -58,6 +58,7 @@ const WORKLET_HELPERS: Array<[string, string[]]> = [
   ['../lib/pillGroupPose.ts', ['getPillGroupReveal', 'blendPillGroupValue', 'getPillTuckScreenY']],
   ['../lib/queueMorphPose.ts', ['getQueueMorphWindowProgress']],
   ['../lib/queueFlightOffset.ts', ['getQueueFlightOffset']],
+  ['../lib/getListScrollbarThumbStyle.ts', ['getListScrollbarThumbStyle']],
   ['../lib/getBackdropCrossfadeOpacity.ts', ['getBackdropCrossfadeOpacity']],
   ['../lib/getContainerGeometryStyle.ts', ['getContainerGeometryStyle']],
   [

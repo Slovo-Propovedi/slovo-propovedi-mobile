@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
-import { StyleSheet } from 'react-native'
+import { Platform, StyleSheet } from 'react-native'
 import { makeMutable } from 'react-native-reanimated'
 import {
   HISTORY_PLAYBACK_ERROR_MESSAGE,
@@ -94,10 +94,12 @@ const renderView = async ({
   audioId = 'current',
   entries = [],
   isHistoryReady = true,
+  isShown = true,
 }: {
   audioId?: string
   entries?: ListeningHistoryEntry[]
   isHistoryReady?: boolean
+  isShown?: boolean
 } = {}) => {
   const ctx = getSharedTestCtx()
   historyAtom(ctx, entries)
@@ -105,6 +107,7 @@ const renderView = async ({
     <PlaylistHistoryView
       insets={INSETS}
       audioId={audioId}
+      isShown={isShown}
       onBackToQueue={jest.fn()}
       isHistoryReady={isHistoryReady}
       historyScrollY={makeMutable(0)}
@@ -289,4 +292,75 @@ describe('<PlaylistHistoryView>', () => {
       expect(screen.getByText(CLEAR_DIALOG_TITLE)).toBeTruthy()
     })
   })
+
+  test('hides the native scrollbar while the history page is not shown', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'ios')
+    try {
+      await renderView({ entries: [makeEntry('a', 1000)], isShown: false })
+
+      const list = getHistoryList()
+      expect(list?.props.showsVerticalScrollIndicator).toBe(false)
+      expect(list?.props.indicatorStyle).toBe('white')
+    } finally {
+      restorePlatform.restore()
+    }
+  })
+
+  test('shows a white native scrollbar on the shown history page', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'ios')
+    try {
+      await renderView({ entries: [makeEntry('a', 1000)], isShown: true })
+
+      const list = getHistoryList()
+      expect(list?.props.showsVerticalScrollIndicator).toBe(true)
+      expect(list?.props.indicatorStyle).toBe('white')
+    } finally {
+      restorePlatform.restore()
+    }
+  })
+
+  test('draws a white Android scrollbar on the shown history page only', async () => {
+    const restorePlatform = jest.replaceProperty(Platform, 'OS', 'android')
+    try {
+      const view = await renderView({ entries: [makeEntry('a', 1000)], isShown: false })
+
+      expect(getScrollbarThumb()).toHaveLength(0)
+      expect(getHistoryList()?.props.showsVerticalScrollIndicator).toBe(false)
+
+      await view.rerender(
+        <PlaylistHistoryView
+          isShown
+          isHistoryReady
+          insets={INSETS}
+          audioId='current'
+          onBackToQueue={jest.fn()}
+          historyScrollY={makeMutable(0)}
+        />,
+      )
+
+      expect(getHistoryList()?.props.showsVerticalScrollIndicator).toBe(false)
+      expect(getScrollbarThumb()).toHaveLength(1)
+
+      const list = getHistoryList()
+      await act(async () => {
+        list?.props.onLayout?.({
+          nativeEvent: { layout: { height: 400, width: 320, x: 0, y: 0 } },
+        })
+        list?.props.onContentSizeChange?.(320, 1600)
+      })
+
+      const thumbStyle = StyleSheet.flatten(getScrollbarThumb()[0]?.props.style)
+      expect(thumbStyle).toEqual(
+        expect.objectContaining({ backgroundColor: COLORS.white, opacity: 1 }),
+      )
+      expect(Number(thumbStyle?.height)).toBeGreaterThan(0)
+    } finally {
+      restorePlatform.restore()
+    }
+  })
 })
+
+const SCROLLBAR_THUMB_ID = 'player-list-scrollbar'
+const getHistoryList = () => screen.root?.queryAll(node => isInvertedList(node.props))[0] ?? null
+const getScrollbarThumb = () =>
+  screen.root?.queryAll(node => node.props.testID === SCROLLBAR_THUMB_ID) ?? []
