@@ -5,7 +5,7 @@
  * REST API сервиса «Слово.Проповеди».
  * Позволяет управлять проповедями, плейлистами, разделами, загружать файлы и работать с пользователями.
  *
- * OpenAPI spec version: 0.26.1
+ * OpenAPI spec version: 0.27.1
  */
 import { faker } from '@faker-js/faker'
 
@@ -65,8 +65,19 @@ export const getSectionControllerCreateResponseMock = (
         null,
       ]),
       description: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      durationSeconds: faker.helpers.arrayElement([faker.number.int(), null]),
       id: faker.string.alpha({ length: { min: 10, max: 20 } }),
       position: faker.number.int(),
+      preachers: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => ({
+          avatar: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
+          id: faker.string.uuid(),
+          name: faker.string.alpha({ length: { min: 10, max: 200 } }),
+        }),
+      ),
       sections: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
         () => ({
           id: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -182,8 +193,19 @@ export const getSectionControllerCreateResponseMock200 = (
         null,
       ]),
       description: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      durationSeconds: faker.helpers.arrayElement([faker.number.int(), null]),
       id: faker.string.alpha({ length: { min: 10, max: 20 } }),
       position: faker.number.int(),
+      preachers: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => ({
+          avatar: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
+          id: faker.string.uuid(),
+          name: faker.string.alpha({ length: { min: 10, max: 200 } }),
+        }),
+      ),
       sections: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
         () => ({
           id: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -327,8 +349,20 @@ export const getSectionControllerFindAllResponseMock = (
             null,
           ]),
           description: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          durationSeconds: faker.helpers.arrayElement([faker.number.int(), null]),
           id: faker.string.alpha({ length: { min: 10, max: 20 } }),
           position: faker.number.int(),
+          preachers: Array.from(
+            { length: faker.number.int({ min: 1, max: 10 }) },
+            (_, i) => i + 1,
+          ).map(() => ({
+            avatar: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              null,
+            ]),
+            id: faker.string.uuid(),
+            name: faker.string.alpha({ length: { min: 10, max: 200 } }),
+          })),
           sections: Array.from(
             { length: faker.number.int({ min: 1, max: 10 }) },
             (_, i) => i + 1,
@@ -457,8 +491,20 @@ export const getSectionControllerFindAllResponseMock200 = (
             null,
           ]),
           description: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          durationSeconds: faker.helpers.arrayElement([faker.number.int(), null]),
           id: faker.string.alpha({ length: { min: 10, max: 20 } }),
           position: faker.number.int(),
+          preachers: Array.from(
+            { length: faker.number.int({ min: 1, max: 10 }) },
+            (_, i) => i + 1,
+          ).map(() => ({
+            avatar: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              null,
+            ]),
+            id: faker.string.uuid(),
+            name: faker.string.alpha({ length: { min: 10, max: 200 } }),
+          })),
           sections: Array.from(
             { length: faker.number.int({ min: 1, max: 10 }) },
             (_, i) => i + 1,
@@ -623,8 +669,19 @@ export const getSectionControllerFindOneResponseMock = (
         null,
       ]),
       description: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      durationSeconds: faker.helpers.arrayElement([faker.number.int(), null]),
       id: faker.string.alpha({ length: { min: 10, max: 20 } }),
       position: faker.number.int(),
+      preachers: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => ({
+          avatar: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
+          id: faker.string.uuid(),
+          name: faker.string.alpha({ length: { min: 10, max: 200 } }),
+        }),
+      ),
       sections: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
         () => ({
           id: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -740,8 +797,19 @@ export const getSectionControllerFindOneResponseMock200 = (
         null,
       ]),
       description: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      durationSeconds: faker.helpers.arrayElement([faker.number.int(), null]),
       id: faker.string.alpha({ length: { min: 10, max: 20 } }),
       position: faker.number.int(),
+      preachers: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => ({
+          avatar: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
+          id: faker.string.uuid(),
+          name: faker.string.alpha({ length: { min: 10, max: 200 } }),
+        }),
+      ),
       sections: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
         () => ({
           id: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -882,8 +950,19 @@ export const getSectionControllerUpdateResponseMock = (
         null,
       ]),
       description: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      durationSeconds: faker.helpers.arrayElement([faker.number.int(), null]),
       id: faker.string.alpha({ length: { min: 10, max: 20 } }),
       position: faker.number.int(),
+      preachers: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => ({
+          avatar: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
+          id: faker.string.uuid(),
+          name: faker.string.alpha({ length: { min: 10, max: 200 } }),
+        }),
+      ),
       sections: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
         () => ({
           id: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -999,8 +1078,19 @@ export const getSectionControllerUpdateResponseMock200 = (
         null,
       ]),
       description: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      durationSeconds: faker.helpers.arrayElement([faker.number.int(), null]),
       id: faker.string.alpha({ length: { min: 10, max: 20 } }),
       position: faker.number.int(),
+      preachers: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => ({
+          avatar: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
+          id: faker.string.uuid(),
+          name: faker.string.alpha({ length: { min: 10, max: 200 } }),
+        }),
+      ),
       sections: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
         () => ({
           id: faker.string.alpha({ length: { min: 10, max: 20 } }),

@@ -5,7 +5,7 @@
  * REST API сервиса «Слово.Проповеди».
  * Позволяет управлять проповедями, плейлистами, разделами, загружать файлы и работать с пользователями.
  *
- * OpenAPI spec version: 0.26.1
+ * OpenAPI spec version: 0.27.1
  */
 import * as zod from 'zod'
 
@@ -208,6 +208,8 @@ export const preacherControllerFindSermons200ResponseSermonsItemPlaylistsItemSec
   new RegExp('^#[0-9a-fA-F]{6}$')
 export const preacherControllerFindSermons200ResponseSermonsItemPlaylistsItemSectionsItemPlaylistsItemCoverOneBottomColorRegExp =
   new RegExp('^#[0-9a-fA-F]{6}$')
+export const preacherControllerFindSermons200ResponseSermonsItemPlaylistsItemSectionsItemPlaylistsItemPreachersItemNameMax = 200
+
 export const preacherControllerFindSermons200ResponseSermonsItemPlaylistsItemSectionsItemPlaylistsItemSermonsItemPreachersItemNameMax = 200
 
 export const preacherControllerFindSermons200ResponseSermonsItemPlaylistsItemSectionsItemPlaylistsItemSermonsItemCoverOnePrimaryColorRegExp =
@@ -576,6 +578,33 @@ export const PreacherControllerFindSermons200Response = zod.object({
                     ])
                     .describe(
                       'Полные данные обложки: сервер отдаёт здесь цвет нижней полосы (bottomColor) и основной цвет (primaryColor), рассчитанные на сервере — единые для всех платформ. null — обложка не назначена.',
+                    ),
+                  durationSeconds: zod
+                    .int()
+                    .nullable()
+                    .describe(
+                      'Общая длительность всех проповедей плейлиста в секундах (серверный агрегат); null, если у части проповедей длительность не заполнена. Пересчитывается сервером при добавлении/удалении проповеди из плейлиста и при изменении длительности проповеди.',
+                    ),
+                  preachers: zod
+                    .array(
+                      zod.object({
+                        id: zod.uuid().describe('UUID v7 проповедника'),
+                        name: zod
+                          .string()
+                          .max(
+                            preacherControllerFindSermons200ResponseSermonsItemPlaylistsItemSectionsItemPlaylistsItemPreachersItemNameMax,
+                          )
+                          .describe('ФИО проповедника'),
+                        avatar: zod
+                          .string()
+                          .nullable()
+                          .describe(
+                            'Публичный URL аватарки — проекция обложки (cover.fileUrl из `/covers`); null — аватарка не назначена, клиент показывает заглушку.',
+                          ),
+                      }),
+                    )
+                    .describe(
+                      'Уникальные проповедники проповедей плейлиста (серверный агрегат); пересчитывается при изменении состава плейлиста.',
                     ),
                   position: zod.int(),
                   sections: zod.array(

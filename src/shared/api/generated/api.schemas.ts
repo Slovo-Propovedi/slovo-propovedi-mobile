@@ -5,7 +5,7 @@
  * REST API сервиса «Слово.Проповеди».
  * Позволяет управлять проповедями, плейлистами, разделами, загружать файлы и работать с пользователями.
  *
- * OpenAPI spec version: 0.26.1
+ * OpenAPI spec version: 0.27.1
  */
 export interface HealthResponse {
   status: string
@@ -260,11 +260,6 @@ export const SectionEntityWhereIsSlideTitleLocated = {
   bothOnAndUnder: 'bothOnAndUnder',
 } as const
 
-export interface SectionRef {
-  id: string
-  title: string
-}
-
 export interface PreacherEntity {
   /**
    * Публичный URL аватарки — проекция обложки (cover.fileUrl из `/covers`); null — аватарка не назначена, клиент показывает заглушку.
@@ -278,6 +273,11 @@ export interface PreacherEntity {
    * @maxLength 200
    */
   name: string
+}
+
+export interface SectionRef {
+  id: string
+  title: string
 }
 
 export type PlaylistSermonPlaylistsItem = {
@@ -330,8 +330,15 @@ export interface SectionPlaylist {
   /** Полные данные обложки: сервер отдаёт здесь цвет нижней полосы (bottomColor) и основной цвет (primaryColor), рассчитанные на сервере — единые для всех платформ. null — обложка не назначена. */
   cover: CoverDto | null
   description: string
+  /**
+   * Общая длительность всех проповедей плейлиста в секундах (серверный агрегат); null, если у части проповедей длительность не заполнена. Пересчитывается сервером при добавлении/удалении проповеди из плейлиста и при изменении длительности проповеди.
+   * @nullable
+   */
+  durationSeconds: number | null
   id: string
   position: number
+  /** Уникальные проповедники проповедей плейлиста (серверный агрегат); пересчитывается при изменении состава плейлиста. */
+  preachers: PreacherEntity[]
   sections: SectionRef[]
   sermons: PlaylistSermon[]
   title: string
