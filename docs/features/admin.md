@@ -1,6 +1,6 @@
 # Интерфейс администратора (admin)
 
-Зона `/admin` — отдельный стек внутри приложения (см. [navigation.md](./navigation.md) и [`../architecture.md`](../architecture.md)). Доступ — после входа в `/admin/login`; аутентификация — `entities/auth` (JWT в `expo-secure-store`). После успешного входа `signIn` сразу рефетчит фича-флаги (см. [feature-flags.md](./feature-flags.md)), поэтому гейтед-табы открываются по персональному срезу без возврата в foreground. Табы: «Главная», «Разделы», «Плейлисты», «Проповеди»; «Обложки», «Инструменты», «Флаги» и «Пользователи» — стековые экраны (как «Источники импорта»), открываются строками блока «Дополнительно» на «Главной».
+Зона `/admin` — отдельный стек внутри приложения (см. [navigation.md](./navigation.md) и [`../architecture.md`](../architecture.md)). Доступ — после входа в `/admin/login`; аутентификация — `entities/auth` (JWT в `expo-secure-store`). После успешного входа `signIn` сразу рефетчит фича-флаги (см. [feature-flags.md](./feature-flags.md)), поэтому гейтед-табы открываются по персональному срезу без возврата в foreground. Табы: «Главная», «Разделы», «Плейлисты», «Проповеди»; «Обложки», «Проповедники», «Инструменты», «Флаги» и «Пользователи» — стековые экраны (как «Источники импорта»), открываются строками блока «Дополнительно» на «Главной».
 
 Экраны админки оперируют **generated-типами** (`APITypes.*` из `shared/api`), а не доменными `SectionData`/`PlaylistData`: CRUD-формы работают с сущностями API напрямую.
 
@@ -86,12 +86,20 @@
 - **Детали (раздел/плейлист/проповедь/пользователь)** — действие «Редактировать» вынесено из тела страницы в шапку (`headerRight`, иконка `create-outline`, `accessibilityLabel='Редактировать'`) через `useAdminDetailHeader`; в теле остаются только удаление/смена пароля.
 - **URL-поля форм** — поле ввода ссылки (`EditableUrlField` из `shared/ui/form`) показывает значение read-only текстом с встроенной кнопкой-карандашом; тап переводит в режим ввода, Enter/blur/галочка возвращают read-only. Enter не отправляет форму, а завершает редактирование поля (коммитит URL). Используется для YouTube, URL обложки и URL файлов аудио/текста.
 - **Плейсхолдеры и фокус полей** — общие примитивы `shared/ui/form` (`FormField`, `EditableUrlField`) красят `placeholderTextColor` в `currentTheme.placeholder` (тусклее `textMuted`, чтобы подсказка не читалась как значение) и дают сфокусированному `TextInput` рамку `currentTheme.primary` (`borderWidth: 2`, радиус из `RADIUSES.low`); в покое — прежняя тонкая рамка `textMuted`. Инлайн-рамка обязательна, т.к. цвета темы нельзя захватывать в `StyleSheet.create`.
-- **Обязательные поля: звёздочка + inline-подсветка.** Примитивы `shared/ui/form` (`FormField`, `SelectField`, `FormGroupTitle`) принимают `required` и рисуют красную звёздочку (`RequiredAsterisk`, `COLORS.error`) после подписи. Контроллеры форм отслеживают тронутые поля через общий `useFormTouched` (`shared/lib/hooks/useFormTouched`: `markTouched` на `onBlur`, `markAllTouched` при отправке) и красят пустое тронутое обязательное поле красной рамкой (`invalid`, цвет `COLORS.error`, `borderWidth: 2`) — до попытки отправки. Обязательные поля: раздел/плейлист — «Название»; проповедь — «Название», «Проповедник»; пользователь — «Имя», «Email», «Логин», «Пароль» (пароль только в create). Невалидную отправку по-прежнему блокирует валидация в контроллере с тостом — подсветка лишь дублирует её визуально.
+- **Обязательные поля: звёздочка + inline-подсветка.** Примитивы `shared/ui/form` (`FormField`, `SelectField`, `FormGroupTitle`) принимают `required` и рисуют красную звёздочку (`RequiredAsterisk`, `COLORS.error`) после подписи. Контроллеры форм отслеживают тронутые поля через общий `useFormTouched` (`shared/lib/hooks/useFormTouched`: `markTouched` на `onBlur`, `markAllTouched` при отправке) и красят пустое тронутое обязательное поле красной рамкой (`invalid`, цвет `COLORS.error`, `borderWidth: 2`) — до попытки отправки. Обязательные поля: раздел/плейлист — «Название»; проповедь — «Название», «Проповедник»; проповедник — «ФИО»; пользователь — «Имя», «Email», «Логин», «Пароль» (пароль только в create). Невалидную отправку по-прежнему блокирует валидация в контроллере с тостом — подсветка лишь дублирует её визуально.
 - **Keyboard-avoidance форм** — тело каждой формы (раздел/плейлист/проповедь/пользователь) скроллится через общий `FormScrollView` (`src/shared/ui/form/FormScrollView.tsx`). В edge-to-edge Android `windowSoftInputMode=adjustResize` больше не уменьшает окно (см. [navigation.md](./navigation.md) → «Клавиатура»), поэтому механика раздвоена: на iOS — прежний `KeyboardAvoidingView` (`behavior='padding'`, `keyboardVerticalOffset = safe-area.top + высота шапки стека`), на Android контент получает анимированный паддинг высотой клавиатуры — `KeyboardInsetPadding` (`src/shared/ui/keyboard/KeyboardInsetPadding.tsx`) растит контент по общему `keyboardBottomInsetSv` и создаёт прокрутку, в которую поле можно поднять. Фокус поля прокручивает его над клавиатурой кроссплатформенно (`useFormFieldScroll` → `scrollFocusedFieldIntoView`, `shared/ui/form/lib/`): на iOS — нативный `scrollResponderScrollNativeHandleToKeyboard` (отступ 16 dp), на Android — ручное измерение позиции поля (`UIManager.measureInWindow`) и `scrollTo`; если фокус пришёл раньше клавиатуры, целевой offset копится до `onContentSizeChange` ScrollView — паддинг клавиатуры уже разложен и диапазон прокрутки существует, — а не скроллится сразу по `keyboardDidShow`, где `scrollTo` клампится к старой (короткой) высоте контента. Скролл использует `keyboardDismissMode='on-drag'` (жест по контенту скрывает клавиатуру) и `keyboardShouldPersistTaps='handled'` (тап по кнопке при поднятой клавиатуре срабатывает сразу). Фокус-скролл подключён у `FormField`, `EditableUrlField` и сырых пикеров (`SermonPicker`, `PlaylistPicker` формы плейлиста/раздела, HEX/BlurHash-поля редактора обложки). Кнопка «Сохранить» живёт в шапке (`headerRight`) и остаётся доступной при поднятой клавиатуре.
 
 ### Обложки проповедей из плейлиста
 
 Ручная синхронизация обложек детали плейлиста: пункт «Установить обложки из плейлиста» меню `⋯` у заголовка «Проповеди плейлиста (N)». По подтверждению каждая проповедь плейлиста обновляется точечно через `sermonControllerUpdate` (`PATCH /sermons/{id}`) с `artwork` плейлиста; `playlistsIds` собирается из `item.playlists` (полный список связей). Массального эндпоинта нет — это N последовательных `PATCH` из `useSetArtworkFromPlaylist` (`src/pages/admin-playlist-detail/lib/`); частичный отказ не откатывается, а показывается тостом. Пустая обложка плейлиста (`''`) — no-op с тостом. См. [screens/admin-playlists.md](../screens/admin-playlists.md) → «Деталь».
+
+## Проповедники (preachers)
+
+Серверная сущность с UUID, ФИО и аватаркой-обложкой; связь с проповедями — многие-ко-многим (`sermon_preacher`). Экраны: [screens/admin-preachers.md](../screens/admin-preachers.md) (каталог), [screens/admin-preacher-edit.md](../screens/admin-preacher-edit.md) (редактор). Доменные детали, поиск, UUID-навигация и агрегаты плейлиста — [`features/preachers.md`](../features/preachers.md).
+
+- **Каталог:** `GET /preachers?search=` через `usePreachers` — серверный поиск по ФИО (дебаунс 300 мс, `search` ≤ 200), серверной пагинации нет (клиентское окно по 20 строк), вход — строка «Проповедники» блока «Дополнительно» на главной (доступна всем ролям админки).
+- **Редактор:** `POST /preachers` (create), `GET /preachers/{id}` (edit), `PATCH /preachers/{id}`, `DELETE /preachers/{id}`; поля — обязательное ФИО (≤ 200) и обложка-аватарка через `CoverPicker` (`coverId` в DTO: `undefined` — не трогали, `null` — снять); «Сохранить» в шапке, disabled пока форма не изменена; удаление с подтверждением, связи `sermon_preacher` расвязываются, проповеди остаются.
+- **Форма проповеди:** блок «Проповедники» (`PreacherPicker`) — мультивыбор из каталога; `preacherIds` уходит только при тронутом пикере (нетронутое предзаполнение поле опускает, очистка → `[]`).
 
 ## Проповеди (sermons)
 
@@ -109,7 +117,7 @@
 
 ### Автодополнение
 
-`GET /sermons/distinct-values` (`SermonDistinctValuesResponse` — `{artists, books}`) даёт ранее использованных проповедников и книги. Форма грузит их один раз (`useSermonSuggestions`) и показывает тапабельные подсказки под полями «Проповедник» и «Книга» (`SuggestionField`); ошибка загрузки тихо деградирует к пустому списку. Список открывается сразу при фокусе на поле, даже пустом: тогда показываются первые до `SUGGESTION_LIMIT = 10` значений; при непустом вводе — case-insensitive substring с исключением точного совпадения; блюр скрывает ряд (с задержкой `BLUR_HIDE_DELAY_MS`, чтобы тап по чипу не потерялся).
+`GET /sermons/distinct-values` (`SermonDistinctValuesResponse` — `{artists, books, preachers}`) даёт ранее использованных проповедников-строк, книги и подсказки проповедников (`PreacherHint[]` с `id`/`avatar`). Форма грузит их один раз (`useSermonSuggestions`) и показывает тапабельные подсказки под полями «Проповедник» и «Книга» (`SuggestionField`); ошибка загрузки тихо деградирует к пустому списку. Список открывается сразу при фокусе на поле, даже пустом: тогда показываются первые до `SUGGESTION_LIMIT = 10` значений; при непустом вводе — case-insensitive substring с исключением точного совпадения; блюр скрывает ряд (с задержкой `BLUR_HIDE_DELAY_MS`, чтобы тап по чипу не потерялся).
 
 ### Загрузка файлов
 
@@ -184,7 +192,7 @@
 
 ## Реализованные / нереализованные разделы
 
-Готовы: «Главная» ([admin-home.md](../screens/admin-home.md)), «Разделы» ([admin-sections.md](../screens/admin-sections.md)), «Плейлисты» ([admin-playlists.md](../screens/admin-playlists.md)), «Проповеди» ([admin-sermons.md](../screens/admin-sermons.md)), «Обложки» ([admin-covers.md](../screens/admin-covers.md)), «Инструменты» ([admin-tools.md](../screens/admin-tools.md)), «Флаги» ([admin-flags.md](../screens/admin-flags.md)) и «Пользователи» ([admin-users.md](../screens/admin-users.md)) — «Обложки», «Инструменты», «Флаги» и «Пользователи» открываются строками главной админки, «Флаги» и «Пользователи» доступны только роли admin, Создание проповеди доступно из шапки списка проповедей и быстрых действий главной (см. «Создание проповеди»).
+Готовы: «Главная» ([admin-home.md](../screens/admin-home.md)), «Разделы» ([admin-sections.md](../screens/admin-sections.md)), «Плейлисты» ([admin-playlists.md](../screens/admin-playlists.md)), «Проповеди» ([admin-sermons.md](../screens/admin-sermons.md)), «Проповедники» ([admin-preachers.md](../screens/admin-preachers.md), [admin-preacher-edit.md](../screens/admin-preacher-edit.md)), «Обложки» ([admin-covers.md](../screens/admin-covers.md)), «Инструменты» ([admin-tools.md](../screens/admin-tools.md)), «Флаги» ([admin-flags.md](../screens/admin-flags.md)) и «Пользователи» ([admin-users.md](../screens/admin-users.md)) — «Обложки», «Проповедники», «Инструменты», «Флаги» и «Пользователи» открываются строками главной админки, «Флаги» и «Пользователи» доступны только роли admin, Создание проповеди доступно из шапки списка проповедей и быстрых действий главной (см. «Создание проповеди»).
 
 ## Связанные документы
 
@@ -192,11 +200,14 @@
 - [../screens/admin-playlists.md](../screens/admin-playlists.md) — экраны плейлистов
 - [../screens/admin-sermons.md](../screens/admin-sermons.md) — экраны проповедей
 - [../screens/admin-covers.md](../screens/admin-covers.md) — каталог обложек
+- [../screens/admin-preachers.md](../screens/admin-preachers.md) — каталог проповедников
+- [../screens/admin-preacher-edit.md](../screens/admin-preacher-edit.md) — редактор проповедника
+- [preachers.md](./preachers.md) — домен проповедника, поиск, UUID-навигация, агрегаты плейлиста
 - [../screens/admin-cover-edit.md](../screens/admin-cover-edit.md) — цвета, BlurHash, замена изображения
 - [../screens/admin-tools.md](../screens/admin-tools.md) — поиск файлов и осиротевшие файлы
 - [../screens/admin-users.md](../screens/admin-users.md) — управление пользователями
 - [../screens/admin-flags.md](../screens/admin-flags.md) — управление фича-флагами
 - [../screens/admin-invidious.md](../screens/admin-invidious.md) — источники импорта (Invidious-инстансы)
 - [../screens/admin-home.md](../screens/admin-home.md) — дашборд
-- [../contracts/rest-api.md](../contracts/rest-api.md) — эндпоинты section/playlist/sermon/files/users/invidious-instances
+- [../contracts/rest-api.md](../contracts/rest-api.md) — эндпоинты section/playlist/sermon/preacher/files/users/invidious-instances
 - [state.md](./state.md) — состояние (Reatom)

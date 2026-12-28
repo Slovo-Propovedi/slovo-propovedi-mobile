@@ -43,6 +43,7 @@
 | [`features/images.md`](./features/images.md)                           | Кэширование и рендеринг изображений (expo-image)                            |
 | [`features/web.md`](./features/web.md)                                 | Web-платформа: PWA, Service Worker, офлайн-кеш аудио, десктопный layout     |
 | [`features/navigation.md`](./features/navigation.md)                   | Навигация expo-router: табы, стеки, маршруты                                |
+| [`features/preachers.md`](./features/preachers.md)                     | Проповедники: домен, админ-CRUD, поиск, uuid-навигация, агрегаты плейлиста  |
 | [`features/tv-navigation.md`](./features/tv-navigation.md)             | Клавиатура/TV: модель фокуса списков, D-pad, Enter-патч, подсказка клавиш   |
 | [`features/inset-sync.md`](./features/inset-sync.md)                   | Гибрид инсетов: JS-кэш по ориентации + нативный мост (`InsetSyncView`)     |
 | [`features/deep-links.md`](./features/deep-links.md)                   | Android App Links: prod-only intent-filter, assetlinks.json, nginx, тестирование |
@@ -70,6 +71,8 @@
 | [`screens/about.md`](./screens/about.md)                               | Экран «О приложении»                                                        |
 | [`screens/admin-login.md`](./screens/admin-login.md)                   | Вход в интерфейс администратора                                             |
 | [`screens/admin-home.md`](./screens/admin-home.md)                     | Главная админки (дашборд, счётчики, быстрые действия)                       |
+| [`screens/admin-preachers.md`](./screens/admin-preachers.md)           | Админ: каталог проповедников                                                 |
+| [`screens/admin-preacher-edit.md`](./screens/admin-preacher-edit.md)   | Админ: редактор проповедника (создание/правка/удаление)                      |
 | [`contracts/rest-api.md`](./contracts/rest-api.md)                     | REST API и сгенерированный клиент (Orval)                                   |
 | [`contracts/storage.md`](./contracts/storage.md)                       | AsyncStorage: ключи, токены, позиция                                        |
 | [`contracts/local-db.md`](./contracts/local-db.md)                     | Встроенная БД `src/shared/api/db/`                                          |
