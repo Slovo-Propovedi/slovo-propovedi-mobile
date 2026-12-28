@@ -236,7 +236,7 @@ Rate limiting аутентификации — в разделе «Аутент�
 
 ## Проповедники: сущность, агрегаты и связи проповеди
 
-Спецификация 0.26.x добавила сущность проповедника, её CRUD, агрегаты плейлиста и связь многие-ко-многим с проповедями.
+Спецификация 0.26.x добавила сущность проповедника, её CRUD, агрегаты плейлиста и связь многие-ко-многим с проповедями; 0.27.1 распространила агрегаты на `SectionPlaylist`.
 
 **Эндпоинты и типы:**
 
@@ -254,7 +254,7 @@ Rate limiting аутентификации — в разделе «Аутент�
 **Агрегаты плейлиста:**
 
 - `PlaylistEntity` несёт `durationSeconds: number | null` (сумма длительностей всех проповедей; `null`, если у части проповедей `duration` не заполнена; пересчитывается сервером при изменении состава/длительности) и `preachers: PreacherEntity[]` (уникальные проповедники проповедей плейлиста; пересчитывается при изменении состава).
-- `mapPlaylistEntityToPlaylistData` переносит оба поля в `PlaylistData` (`durationSeconds: apiPlaylist.durationSeconds ?? null`, `preachers: apiPlaylist.preachers ?? []`); `playlistDataSchema` держит их опциональными — локальные плейлисты и legacy-кэши без агрегатов валидны, а `mapSectionPlaylistToPlaylistData` их не несёт (`SectionPlaylist` без агрегатов). Сводка плейлиста выбирает серверный путь, если хотя бы одно поле определено, иначе считает на клиенте (см. [../screens/playlist.md](../screens/playlist.md) → «Строка сводки»).
+- `mapPlaylistEntityToPlaylistData` переносит оба поля в `PlaylistData` (`durationSeconds: apiPlaylist.durationSeconds ?? null`, `preachers: apiPlaylist.preachers ?? []`); `playlistDataSchema` держит их опциональными — локальные плейлисты и legacy-кэши без агрегатов валидны. Спецификация 0.27.1 добавила те же агрегаты в `SectionPlaylist` обязательными полями (`durationSeconds: number | null` — сумма длительностей или `null`; `preachers: PreacherEntity[]` — уникальные проповедники плейлиста), и `mapSectionPlaylistToPlaylistData` мапит их напрямую (`?? null` / `?? []` — страховка легаси-формы), без клиентского вычисления агрегатов. Сводка плейлиста выбирает серверный путь, если хотя бы одно поле определено, иначе считает на клиенте (см. [../screens/playlist.md](../screens/playlist.md) → «Строка сводки»).
 - `SermonDistinctValuesResponse.preachers: PreacherHint[]` — уникальные проповедники с `id`/`avatar` для подсказок поиска; кэш `cachedDistinctValues` хранит их в форме `PreacherItem[]` (zod требует `preachers`, legacy-кэш без поля инвалидируется).
 
 ## Фабрики мок-данных (FAKER)
