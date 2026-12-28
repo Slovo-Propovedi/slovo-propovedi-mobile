@@ -351,6 +351,13 @@ jest.mock('entities/track-list', () => {
         </Pressable>
       )
     },
+    TracksListSkeleton: ({ rowCount = 6 }: { rowCount?: number }) => (
+      <View testID='tracks-list-skeleton'>
+        {Array.from({ length: rowCount }, (_, index) => (
+          <View key={index} testID='tracks-list-item-skeleton' />
+        ))}
+      </View>
+    ),
   }
 })
 
@@ -428,6 +435,7 @@ const CLEAR_CACHE_TEXT = 'Удалить из офлайн все'
 const MENU_BUTTON_LABEL = 'Меню плейлиста'
 const HEADER_SLOTS_UNSET_ERROR = 'header slots were not set via navigation options'
 const FLOATING_HEADER_TEST_ID = 'playlist-floating-header'
+const INFO_BLOCK_TEST_ID = 'playlist-info-block'
 const PLAYING_INDICATOR_PREFIX = 'playing-indicator-'
 
 const SERMON_1 = {
@@ -781,7 +789,7 @@ describe('<PlaylistScreen>', () => {
     expect(await findByText(NOT_FOUND_TEXT)).toBeTruthy()
   })
 
-  test('keeps the loading state while resolving the playlist from cache', async () => {
+  test('paints the hero header and skeleton rows while resolving the playlist from cache', async () => {
     mockParams.playlist = 'cached-playlist'
     let resolveCache!: (p?: PlaylistData) => void
     mockResolvePlaylistFromCache.mockReturnValue(
@@ -790,9 +798,11 @@ describe('<PlaylistScreen>', () => {
       }),
     )
 
-    const { container, queryByText } = await renderScreen()
+    const { container, getAllByTestId, getByTestId, queryByText } = await renderScreen()
     const spinner = container.queryAll(node => node.type === 'ActivityIndicator')
-    expect(spinner).toHaveLength(1)
+    expect(spinner).toHaveLength(0)
+    expect(getByTestId(INFO_BLOCK_TEST_ID)).toBeTruthy()
+    expect(getAllByTestId('tracks-list-item-skeleton')).toHaveLength(6)
     expect(queryByText(NOT_FOUND_TEXT)).toBeNull()
 
     await act(async () => {
@@ -802,13 +812,15 @@ describe('<PlaylistScreen>', () => {
     expect(queryByText(PLAYLIST_TITLE)).toBeTruthy()
   })
 
-  test('keeps the loading state instead of not-found while a custom link imports', async () => {
+  test('paints the loading view instead of not-found while a custom link imports', async () => {
     mockParams.playlist = undefined
     mockParams.custom = ''
 
-    const { container, queryByText } = await renderScreen()
+    const { container, getAllByTestId, getByTestId, queryByText } = await renderScreen()
     const spinner = container.queryAll(node => node.type === 'ActivityIndicator')
-    expect(spinner).toHaveLength(1)
+    expect(spinner).toHaveLength(0)
+    expect(getByTestId(INFO_BLOCK_TEST_ID)).toBeTruthy()
+    expect(getAllByTestId('tracks-list-item-skeleton')).toHaveLength(6)
     expect(queryByText(NOT_FOUND_TEXT)).toBeNull()
   })
 
@@ -886,8 +898,7 @@ describe('<PlaylistScreen>', () => {
       let header = title.parent
       while (
         header &&
-        (typeof header.props.onLayout !== 'function' ||
-          header.props.testID === 'playlist-info-block')
+        (typeof header.props.onLayout !== 'function' || header.props.testID === INFO_BLOCK_TEST_ID)
       )
         header = header.parent
       if (!header) throw new Error('the measured header wrapper was not found')

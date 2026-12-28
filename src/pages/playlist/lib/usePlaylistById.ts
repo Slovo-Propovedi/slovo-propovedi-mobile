@@ -3,9 +3,11 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   buildLocalPlaylist,
   buildSermonIndex,
+  cachedPlaylistsAtom,
   myPlaylistsAtom,
   myPlaylistsLoadedAtom,
   playlistHandoffAtom,
+  writeCachedPlaylist,
 } from 'entities/playlist'
 import { dynamicSectionsAtom } from 'entities/section'
 import {
@@ -23,10 +25,12 @@ interface PlaylistResolution extends ResolvedPlaylist {
  *
  * Tier order: a local playlist (built synchronously from `myPlaylistsAtom`),
  * the navigation handoff (the caller already held the full playlist), the live
- * sections atom, the per-id persisted snapshot (revalidated in the background),
- * the legacy full-sections snapshot and finally the API. Handoff/sections/local
- * data render on the first frame and never trigger a refetch, matching the
- * established stale-tolerant tier semantics; only the per-id cache revalidates.
+ * sections atom, the per-id persisted snapshot (painted synchronously from the
+ * warm map and revalidated in the background), the legacy full-sections
+ * snapshot and finally the API. Handoff/sections/local data render on the first
+ * frame and never trigger a refetch, matching the established stale-tolerant
+ * tier semantics; only the per-id cache revalidates. A server handoff snapshot
+ * is also written to the per-id cache for the next cold open.
  * @param playlistId - Playlist id from the route param.
  * @returns Loading/not-found flags and the resolved playlist, if any.
  */
@@ -36,6 +40,7 @@ export const usePlaylistById = (playlistId: string) => {
   const [localPlaylists] = useAtom(myPlaylistsAtom)
   const [myPlaylistsLoaded] = useAtom(myPlaylistsLoadedAtom)
   const [handoffPlaylists] = useAtom(playlistHandoffAtom)
+  const [cachedPlaylists] = useAtom(cachedPlaylistsAtom)
   const [resolution, setResolution] = useState<PlaylistResolution>({
     playlist: undefined,
     playlistId: '',
@@ -57,6 +62,14 @@ export const usePlaylistById = (playlistId: string) => {
     () => sections.flatMap(section => section.playlists ?? []).find(p => p.id === playlistId),
     [sections, playlistId],
   )
+
+  // A server handoff snapshot is session-scoped: persist it so the next cold
+  // open hits the per-id cache. Local playlists own their persisted source, so
+  // they wait for hydration and never enter the server snapshot cache.
+  useEffect(() => {
+    if (!playlistId || !handoffPlaylist || !myPlaylistsLoaded || isLocal) return
+    void writeCachedPlaylist(ctx, handoffPlaylist)
+  }, [ctx, handoffPlaylist, isLocal, myPlaylistsLoaded, playlistId])
 
   useEffect(() => {
     if (!playlistId || isLocal || handoffPlaylist || playlistFromSections) return
@@ -89,7 +102,8 @@ export const usePlaylistById = (playlistId: string) => {
   if (handoffPlaylist) return { isLoading: false, notFound: false, playlist: handoffPlaylist }
 
   const currentResolution = resolution.playlistId === playlistId ? resolution : null
-  const playlist = playlistFromSections ?? currentResolution?.playlist
+  const playlist =
+    playlistFromSections ?? currentResolution?.playlist ?? cachedPlaylists[playlistId]
   const resolvedTier: ResolvedTier = playlistFromSections
     ? 'sections'
     : (currentResolution?.tier ?? null)

@@ -11,6 +11,7 @@ export {
   parseCustomPlaylistParams,
 } from './lib/customPlaylistShare'
 export { mapPlaylistEntityToPlaylistData } from './lib/mappers/mapPlaylistEntityToPlaylistData'
+export { cachedPlaylistsAtom } from './lib/playlist-cache/cachedPlaylistsAtom'
 export { peekCachedPlaylist, readCachedPlaylist } from './lib/playlist-cache/readCachedPlaylist'
 export { writeCachedPlaylist } from './lib/playlist-cache/writeCachedPlaylist'
 export { type PlaylistData, playlistDataSchema } from './lib/playlistDataSchema'
